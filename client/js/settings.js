@@ -9,6 +9,8 @@ const DEFAULTS = {
   sensitivity: 1,
   quality: 'medium',
   botSkill: 'regular',
+  // The battle the title screen plays behind the menus (menu.js TITLE_SCENES).
+  titleScene: 'tengo',
   shadows: true,
   // Whether your own guns kick the camera when they fire.
   recoil: true,

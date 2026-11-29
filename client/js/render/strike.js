@@ -38,8 +38,8 @@ import * as ESSEX from './essex.js';
 /** How long the battle runs before it goes round again, seconds. */
 export const LOOP = 300;
 
-const G = 9.81;
-const KN = 0.5144;
+export const G = 9.81;
+export const KN = 0.5144;
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 const _u = new THREE.Vector3();
@@ -48,13 +48,15 @@ const _q2 = new THREE.Quaternion();
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _m = new THREE.Matrix4();
 const UP = new THREE.Vector3(0, 1, 0);
-const smooth = (k) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
+export const smooth = (k) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
 const rnd = (a, b) => a + Math.random() * (b - a);
 // A fixed sequence, so the battle's choices -- which gun fires at whom, how
 // wide a stick falls -- are the same every time it plays.
 let seed = 1;
-const srand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-const sr = (a, b) => a + srand() * (b - a);
+/** Start the fixed sequence over: the same battle every time round. */
+export const reseed = (n) => { seed = n; };
+export const srand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+export const sr = (a, b) => a + srand() * (b - a);
 
 /** How far off anything is drawn at all, and how far an aeroplane is. */
 const SHIP_FAR = 17000;
@@ -72,7 +74,7 @@ const GUNS_FAR = 9000;
  * second, eased in and out over the first and last few seconds, for that long.
  * `speeds` are [t, knots]: rung down or up from t, taking ten seconds to come.
  */
-class Track {
+export class Track {
   constructor({ x, z, heading, knots, turns = [], speeds = [] }) {
     this.dt = 0.1;
     const n = Math.ceil((LOOP + 200) / this.dt);
@@ -121,13 +123,16 @@ Track._p = {};
  * a `lod` has a welded stand-in of herself (proxy.js) drawn instead whenever
  * the camera is further off than `lodAt`.
  */
-class Hull {
-  constructor(id, track, ocean, wakes, { lod = 0, lodAt = 900, name = id } = {}) {
+export class Hull {
+  constructor(id, track, ocean, wakes, { lod = 0, lodAt = 900, name = id, dp = id !== 'yamato', side = null, prep = null } = {}) {
     this.id = name;
+    this.side = side;
     this.cls = id;
     this.track = track;
     this.ocean = ocean;
     const built = buildShip(id);
+    // Anything done to her model before her stand-in is made from it.
+    prep?.(built);
     this.built = built;
     this.group = built.group;
     this.length = built.length;
@@ -150,7 +155,7 @@ class Hull {
       m, next: srand() * 2, target: null, cal: built.secMounts?.includes(m) ? 155 : (m.userData.muzzles && m.userData.muzzles.length === 2 ? 127 : 25),
     }));
     // A destroyer's main guns are dual-purpose: they go up at aeroplanes too.
-    if (id !== 'yamato') for (const t of built.turrets || []) this.aa.push({ m: t, next: srand() * 3, target: null, cal: 127 });
+    if (dp) for (const t of built.turrets || []) this.aa.push({ m: t, next: srand() * 3, target: null, cal: 127 });
     this.turrets = built.turrets || [];
     // Where each turret stood when she was built: trained fore and aft.
     this.stowed = this.turrets.map((t) => t.rotation.y);
@@ -170,6 +175,9 @@ class Hull {
     this.trim = this.trimTo = 0;
     this.sink = this.sinkTo = 0;
     this.sinkRate = 0;
+    // Bow up (negative) or down, radians: a ship going by the stern.
+    this.pitch = this.pitchTo = 0;
+    this.pitchRate = 0;
     this.gone = false;
     this.silent = false;
     this.mainTarget = null;
@@ -227,10 +235,11 @@ class Hull {
     this.list = ease(this.list, this.listTo, this.listRate, 12);
     this.trim = ease(this.trim, this.trimTo, 0, 12);
     this.sink = ease(this.sink, this.sinkTo, this.sinkRate, 10);
+    this.pitch = ease(this.pitch, this.pitchTo, this.pitchRate, 10);
     const att = this.ocean.attitude(p.x, p.z, p.h, this.length, this.beam);
     const settle = 1 - smooth(Math.abs(this.list) / 0.6);
     g.position.set(p.x, att.heave * 0.6 * settle - this.trim * 0.2 - this.sink, p.z);
-    g.rotation.set(att.pitch * 0.6 * settle + this.trim * 0.01, p.h, att.roll * 0.5 * settle + this.list - p.rate * 2.2);
+    g.rotation.set(att.pitch * 0.6 * settle + this.trim * 0.01 + this.pitch, p.h, att.roll * 0.5 * settle + this.list - p.rate * 2.2);
     if (g.visible || this.near) g.updateMatrixWorld(true);
     else g.updateMatrix();
     if (this.proxy?.visible) {
@@ -263,7 +272,25 @@ class Hull {
 
 // --------------------------------------------------------------- aircraft --
 
-const MODELS = { hellcat: hellcatModel, dauntless: dauntlessModel, avenger: avengerModel };
+export const MODELS = { hellcat: hellcatModel, dauntless: dauntlessModel, avenger: avengerModel };
+
+/** Turn an aeroplane's airscrew: about her hub's own axis where it has one. */
+export function spinProp(m, a) {
+  const p = m.userData.prop;
+  if (!p) return;
+  const ax = p.userData.axis;
+  if (ax === 'x') p.rotation.x += a;
+  else if (ax === 'y') p.rotation.y += a;
+  else p.rotation.z += a;
+}
+
+/** Show or hide what she carries: her bomb or fish, and what is under her wings. */
+export function arm(m, on) {
+  const u = m.userData;
+  if (u.store) u.store.visible = on;
+  for (const s of u.wingStores || []) s.visible = on;
+  for (const s of Object.values(u.stores || {})) if (s && s.isObject3D) s.visible = on;
+}
 
 /**
  * An aeroplane's path: points in time, joined so her speed and her heading
@@ -272,7 +299,7 @@ const MODELS = { hellcat: hellcatModel, dauntless: dauntlessModel, avenger: aven
  * or a short leg after a long one would kick). A point may carry its own
  * velocity `v`, which then is its tangent.
  */
-class Path {
+export class Path {
   constructor(pts) {
     this.pts = pts.slice().sort((a, b) => a.t - b.t);
     const P = this.pts;
@@ -326,9 +353,10 @@ class Path {
  * on the take-off run integrated for her type off that deck -- then is handed
  * to her path at the speed and height the run left her at.
  */
-class Flight {
-  constructor(kind, pts, { kill = null, events = [], deck = null } = {}) {
+export class Flight {
+  constructor(kind, pts, { kill = null, events = [], deck = null, side = null } = {}) {
     this.kind = kind;
+    this.side = side;
     this.path = new Path(pts);
     this.kill = kill;
     this.deck = deck;
@@ -353,6 +381,7 @@ class Flight {
 
   reset() {
     this.down = null;
+    this.wrecked = false;
     this.next = 0;
     this.live = false;
     this.gunsTill = 0;
@@ -366,8 +395,7 @@ class Flight {
       // Wheels down and wings folded on a deck; up and spread in the air.
       u.gear?.(this.deck ? 0 : 1);
       u.fold?.(this.deck ? 1 : 0);
-      if (u.store) u.store.visible = true;
-      for (const s of u.wingStores || []) s.visible = true;
+      arm(this.model, true);
     }
   }
 
@@ -443,7 +471,7 @@ function deckPose(d, t, out) {
  * of metres wide, freshest at the head and fading out behind. One ribbon of
  * quads per fish, laid on the sea.
  */
-class TorpTracks {
+export class TorpTracks {
   constructor(scene, ocean, max = 16, pts = 48) {
     this.ocean = ocean;
     this.max = max;
@@ -530,7 +558,7 @@ const LAUNCH_Z = -30;
 /** Seconds between one aeroplane leaving the deck and the next. */
 const LAUNCH_EVERY = 5.5;
 
-export class Strike {
+export class Battle {
   /**
    * `scene` the title scene's, `ocean` its sea (ships ride its waves), `wakes`
    * the map their wakes are drawn into; `fx` is { effects, flak, bombs,
@@ -545,6 +573,370 @@ export class Strike {
     this.eye = new THREE.Vector3();
     seed = 1;
 
+    this.deckY = 0;
+    this.stage(ocean, wakes);
+    for (const s of this.ships) s.addTo(scene);
+
+    this.tracks = new TorpTracks(scene, ocean);
+    this.flights = [];
+    // The aeroplanes and moments the camera is sent after, by part.
+    this.cast = {};
+    this.torps = [];
+    this.events = [];
+    this.writeScript();
+    for (const f of this.flights) f.make(scene);
+    this.reset();
+  }
+
+  /** Put the ships on the sea: `this.ships`, and the ones whose guns go up, `this.gunners`. */
+  stage() { this.ships = []; this.gunners = []; }
+
+  /** The battle's script: its flights and its moments. */
+  writeScript() {}
+
+  reset() {
+    seed = 7;
+    this.t = 0;
+    for (const s of this.ships) s.reset();
+    for (const f of this.flights) f.reset();
+    this.torps.length = 0;
+    this.ev = 0;
+    // Spent one-off moments from the last time round go.
+    this.events = this.events.filter((e) => !e.once);
+    this.cast.bomb = null;
+    this.cast.magazine = null;
+  }
+
+  // --- what happens ------------------------------------------------------
+
+  /** A torpedo off an Avenger's bay: it runs at the ship and hits her or passes. */
+  dropTorpedo(f, e) {
+    const { effects } = this.fx;
+    const p = f.pos.clone();
+    const SPEED = 24;
+    // Where she will be when it gets there: a few rounds of guessing do it.
+    const aimZ = e.lz + (e.hit ? 0 : (e.lz > 0 ? 95 : -95) + 40 * e.side);
+    let tHit = this.t + 20;
+    const tgt = new THREE.Vector3();
+    for (let k = 0; k < 4; k++) {
+      e.track.local(tHit, e.side * 17, 0, aimZ, tgt);
+      tHit = this.t + 1.2 + Math.hypot(tgt.x - p.x, tgt.z - p.z) / SPEED;
+    }
+    const dir = new THREE.Vector3(tgt.x - p.x, 0, tgt.z - p.z).normalize();
+    // The fish goes in nose first: a short white burst and it is running.
+    effects.splash(p.x + dir.x * 40, p.z + dir.z * 40, 140, { kind: 'drop' });
+    const tp = {
+      x: p.x + dir.x * 40, z: p.z + dir.z * 40, dir, t0: this.t + 1.2, tHit: e.hit ? tHit : tHit + 30, hit: e.hit,
+      ship: e.ship || this.yamato, side: e.side, lz: e.lz, trail: [], done: false, gone: 0,
+    };
+    this.torps.push(tp);
+    if (f === this.cast.torpA) this.cast.fishA = tp;
+    if (f === this.cast.torpB) this.cast.fishB = tp;
+    f.model?.userData.bay?.(1);
+    if (f.model) arm(f.model, false);
+  }
+
+  torpedoHit(tp) {
+    const { effects } = this.fx;
+    const s = tp.ship;
+    if (s.gone) return;
+    const hp = s.world(tp.side * (s.beam / 2 + 2), 0, tp.lz, new THREE.Vector3());
+    effects.splash(hp.x, hp.z, 640, { kind: 'torp' });
+    this.later(0.25, () => effects.splash(hp.x + rnd(-6, 6), hp.z + rnd(-6, 6), 540, { kind: 'torp', child: true }));
+    effects.explosion(hp.x, 4, hp.z, 1.2);
+    // She takes water on that side, and goes over towards it.
+    if (!s.listRate) s.listTo += -tp.side * 0.04;
+    s.trimTo += tp.lz > 0 ? 1 : -0.5;
+    s.burn(tp.side * (s.beam / 2 - 3), 9, tp.lz, 0.55, 10);
+  }
+
+  dropBomb(f, e) {
+    const { effects, bombs, bursts } = this.fx;
+    const p = f.pos, v = f.vel;
+    const deck = e.y ?? 14;
+    const y1 = e.hit ? deck : 0;
+    const a = 0.5 * G, b = -v.y, c = -(p.y - y1);
+    const T = (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a);
+    const land = e.track.local(this.t + T, e.lx + (e.hit ? 0 : sr(-1, 1) > 0 ? 34 : -34), 0, e.lz + (e.hit ? 0 : sr(-30, 30)), new THREE.Vector3());
+    const s = e.ship || this.yamato;
+    const hero = e.hero;
+    bombs.drop(p.x, p.y, p.z, land.x, land.z, e.hit, effects, 1.6, v.length(), {
+      p: p.clone(), v: v.clone(), len: 1.6, r: 0.18,
+      land: (x, z) => {
+        if (s.gone) return;
+        if (e.hit) {
+          const y = deck;
+          effects.explosion(x, y, z, 1.8);
+          effects.debris?.(x, y, z, 16, 1.2);
+          bursts?.blast(x, y + 4, z, { size: 34, duration: 1.6, debris: 60, light: false, plume: true, ring: false, linger: 2 });
+          s.burn(e.lx, deck - 2, e.lz, 0.85, 14);
+          e.onHit?.(x, y, z);
+        } else {
+          effects.splash(x, z, 340, { kind: 'bomb' });
+        }
+        if (hero && this.cast.bomb) this.cast.bomb.landed = this.t;
+      },
+    });
+    if (hero && bombs.live.length) this.cast.bomb = { b: bombs.live[bombs.live.length - 1], t0: this.t, T, landed: 0 };
+    if (f.model) arm(f.model, false);
+  }
+
+  later(d, fn) {
+    const e = { t: this.t + d, fn, once: true };
+    // Into its place among those still to come.
+    let i = this.ev;
+    while (i < this.events.length && this.events[i].t <= e.t) i++;
+    this.events.splice(i, 0, e);
+  }
+
+  // --- every frame --------------------------------------------------------
+
+  /** `eye` is where the camera is: what is far from it is drawn cheaply or not at all. */
+  update(dt, eye = null) {
+    this.t += dt;
+    const t = this.t;
+    if (eye) this.eye.copy(eye);
+    const { flames } = this.fx;
+
+    for (const s of this.ships) { s.cull(this.eye); s.update(t, dt, flames); }
+
+    // The script's own moments.
+    while (this.ev < this.events.length && this.events[this.ev].t <= t) {
+      const e = this.events[this.ev++];
+      const Y = e.ship || this.yamato;
+      if (e.fn) e.fn();
+      else if (e.k === 'salvo') this.salvo(e);
+      else if (e.k === 'train') { Y.mainTarget = e.target; Y.mainTurrets = e.turrets; }
+      else if (e.k === 'list') { Y.listTo = e.to; Y.listRate = e.rate; }
+      else if (e.k === 'silent') { Y.silent = true; Y.mainTarget = null; }
+      else if (e.k === 'magazine') this.magazine();
+      else if (e.k === 'sink') { Y.sinkTo = e.to; Y.sinkRate = e.rate; }
+      else if (e.k === 'gone') Y.gone = true;
+      else this.onEvent?.(e);
+    }
+    // Spent one-off moments come off, so the list does not grow round the loop.
+    if (this.ev > 64) {
+      const keep = this.events.slice(0, this.ev).filter((e) => !e.once);
+      this.events.splice(0, this.ev, ...keep);
+      this.ev = keep.length;
+    }
+
+    // The aircraft.
+    const live = [];
+    for (const f of this.flights) {
+      const m = f.model;
+      if (!m) continue;
+      if (f.wrecked) { m.visible = false; continue; }
+      if (f.down) { this.fall(f, dt); if (!f.down.gone) live.push(f); continue; }
+      if (f.deck && t < f.deck.endT) { this.onDeck(f, t, dt); continue; }
+      const inAir = t >= f.path.t0 && t <= f.path.t1;
+      f.live = inAir;
+      if (!inAir) { m.visible = false; continue; }
+      const v0 = f.vel.clone();
+      f.path.at(t, f.pos, f.vel);
+      f.acc.subVectors(f.vel, v0).divideScalar(Math.max(1e-3, dt));
+      f.acc.clampLength(0, 60);
+      f.orient(dt);
+      m.visible = f.pos.distanceToSquared(this.eye) < PLANE_FAR * PLANE_FAR;
+      if (m.visible) {
+        m.position.copy(f.pos);
+        m.quaternion.copy(f.quat);
+        spinProp(m, dt * 60);
+      }
+      while (f.next < f.events.length && f.events[f.next].t <= t) {
+        const e = f.events[f.next++];
+        if (e.k === 'torp') this.dropTorpedo(f, e);
+        else if (e.k === 'bomb') this.dropBomb(f, e);
+        else if (e.k === 'guns') f.gunsTill = t + e.dur;
+        else this.onFlightEvent?.(f, e);
+      }
+      if (f.deck) m.userData.gear?.(Math.min(1, (t - f.deck.liftAt - 1.2) / 2.5));
+      if (f.gunsTill && t < f.gunsTill) this.strafeBurst(f, dt);
+      if (f.kill && t >= f.kill.t) this.shoot(f);
+      live.push(f);
+    }
+
+    // The torpedoes, running.
+    for (const tp of this.torps) {
+      if (tp.done || t < tp.t0) continue;
+      tp.x += tp.dir.x * 24 * dt;
+      tp.z += tp.dir.z * 24 * dt;
+      const last = tp.trail[tp.trail.length - 1];
+      if (!last || Math.hypot(tp.x - last[0], tp.z - last[1]) > 5) tp.trail.push([tp.x, tp.z, t]);
+      if (tp.trail.length > 60) tp.trail.shift();
+      if (t >= tp.tHit) {
+        tp.done = true;
+        tp.gone = t;
+        if (tp.hit) this.torpedoHit(tp);
+      }
+    }
+    // Spent fish whose tracks have faded come off.
+    for (let i = this.torps.length - 1; i >= 0; i--) if (this.torps[i].done && t - this.torps[i].gone > 7) this.torps.splice(i, 1);
+    this.tracks.update(this.torps.filter((tp) => t >= tp.t0), t);
+
+    // Where she went: oil and wreckage burning on the sea, and the column of
+    // smoke standing over it.
+    const mg = this.cast.magazine;
+    if (mg && t - mg.t < 40) {
+      const k = Math.min(1, (t - mg.t) / 2) * (1 - smooth((t - mg.t - 28) / 12));
+      flames.at('magazine0', mg.p.x, 6, mg.p.z, 1.0 * k, 70);
+      flames.at('magazine1', mg.p.x + 50, 4, mg.p.z - 30, 0.8 * k, 50);
+      flames.at('magazine2', mg.p.x - 45, 4, mg.p.z + 35, 0.8 * k, 50);
+    }
+
+    // Every gun in reach of the camera at whatever is in reach of it.
+    for (const s of this.gunners) if (s.near && !s.silent) this.antiAircraft(s, live, dt);
+  }
+
+  /** An aeroplane on a carrier's deck, from her spot to the end of her take-off run. */
+  onDeck(f, t, dt) {
+    const d = f.deck, m = f.model, u = m.userData;
+    const hull = d.hull;
+    const pose = deckPose(d, t, f.deckPose || (f.deckPose = {}));
+    // Drawn only when her carrier is drawn in full: from further off she is
+    // a speck on a stand-in.
+    m.visible = hull.group.visible && t >= 0;
+    f.live = pose.airborne;
+    if (!m.visible && !pose.airborne) return;
+    const g = hull.group;
+    // On her carrier's deck, riding with her; once off it, on the line the
+    // carrier is steaming, clear of her pitching.
+    const y = (d.deckY ?? this.deckY) + pose.y;
+    const prev = f.pos.clone();
+    if (pose.airborne) d.track.local(t, pose.x, y, pose.z, f.pos);
+    else f.pos.set(pose.x, y, pose.z).applyMatrix4(g.matrix);
+    f.vel.subVectors(f.pos, prev).divideScalar(Math.max(1e-3, dt));
+    _e.set(-pose.pitch, pose.yaw, 0, 'YXZ');
+    _q.setFromEuler(_e);
+    if (pose.airborne) { _e.set(0, d.track.at(t).h, 0, 'YXZ'); _q2.setFromEuler(_e); }
+    else _q2.copy(g.quaternion);
+    f.quat.multiplyQuaternions(_q2, _q);
+    f.fresh = false;
+    m.position.copy(f.pos);
+    m.quaternion.copy(f.quat);
+    u.fold?.(pose.fold);
+    u.gear?.(t > d.liftAt + 1.2 ? Math.min(1, (t - d.liftAt - 1.2) / 2.5) : 0);
+    spinProp(m, dt * pose.prop);
+  }
+
+  /** A fighter's six fifties: the flicker on her wings and the sea torn up ahead of her. */
+  strafeBurst(f, dt) {
+    const { effects } = this.fx;
+    const fwd = _v.set(0, 0, 1).applyQuaternion(f.quat);
+    if (srand() < dt * 30) {
+      for (const sx of [-4.2, 4.2]) {
+        const w = _w.set(sx, -0.2, 1.5).applyQuaternion(f.quat).add(f.pos);
+        effects.wingGun(w.x, w.y, w.z, fwd.x, fwd.y, fwd.z);
+      }
+    }
+    // Where the rounds are going in: the sea, or her decks.
+    if (srand() < dt * 18 && fwd.y < -0.05) {
+      const k = -f.pos.y / fwd.y;
+      const x = f.pos.x + fwd.x * k + sr(-8, 8), z = f.pos.z + fwd.z * k + sr(-8, 8);
+      effects.spout(x, z, 12.7);
+      for (const s of this.gunners) {
+        if (Math.hypot(s.pose.x - x, s.pose.z - z) < s.length / 2) effects.strike(x, 10, z, 12.7);
+      }
+    }
+  }
+
+  /** Hit: she comes off her path, burning, and goes in. */
+  shoot(f) {
+    const { effects } = this.fx;
+    f.down = { vel: f.vel.clone(), spin: sr(1.4, 2.6) * (srand() < 0.5 ? -1 : 1), t: 0, gone: false };
+    effects.strike(f.pos.x, f.pos.y, f.pos.z, 127);
+    effects.explosion(f.pos.x, f.pos.y, f.pos.z, 0.35, f.vel);
+  }
+
+  fall(f, dt) {
+    const { effects } = this.fx;
+    const d = f.down, m = f.model;
+    if (d.gone) { m.visible = false; return; }
+    d.t += dt;
+    d.vel.y -= G * dt * 0.8;
+    d.vel.multiplyScalar(1 - dt * 0.05);
+    f.pos.addScaledVector(d.vel, dt);
+    f.vel.copy(d.vel);
+    m.position.copy(f.pos);
+    _q.setFromAxisAngle(_v.set(0, 0, 1), d.spin * dt);
+    f.quat.multiply(_q);
+    m.quaternion.copy(f.quat);
+    m.visible = f.pos.distanceToSquared(this.eye) < PLANE_FAR * PLANE_FAR;
+    // Burning, and the smoke streaming back.
+    if (m.visible) {
+      effects.air.puff(f.pos.x, f.pos.y, f.pos.z, -d.vel.x * 0.1, 1, -d.vel.z * 0.1, { life: 0.6, size: 2.2, grow: 5, burn: 0.95, tone: 0.1 });
+      effects.air.puff(f.pos.x, f.pos.y, f.pos.z, -d.vel.x * 0.05, 2, -d.vel.z * 0.05, { life: 7, size: 4, grow: 14, burn: 0, tone: 0.18 });
+    }
+    const sea = this.ocean.heightAt ? this.ocean.heightAt(f.pos.x, f.pos.z) : 0;
+    if (f.pos.y <= sea + 1) {
+      d.gone = true;
+      m.visible = false;
+      effects.splash(f.pos.x, f.pos.z, 300, { kind: 'bomb' });
+      effects.explosion(f.pos.x, 2, f.pos.z, 0.5, d.vel);
+    }
+  }
+
+  /**
+   * A ship's guns at the aeroplanes in reach: each mounting laid on the
+   * nearest and putting up a burst at where she will be -- the light guns
+   * hosing tracer, the 12.7s and the 15.5s bursting black.
+   */
+  antiAircraft(s, live, dt) {
+    const { effects, flak } = this.fx;
+    const sp = s.group.position;
+    // Only at the other side's, where there are sides.
+    const near = live.filter((f) => !f.down && !f.deck && (!s.side || f.side !== s.side) && f.pos.distanceToSquared(sp) < 4600 * 4600 && f.pos.y > 20);
+    const shown = s.group.visible;
+    for (const g of s.aa) {
+      const m = g.m;
+      const cal = g.cal;
+      // Every frame, laid on whatever it is engaging: round and up after her.
+      if (g.target && (g.target.down || !g.target.live)) g.target = null;
+      if (g.target && shown) {
+        const tof = g.target.pos.distanceTo(sp) / (cal < 75 ? 900 : 700);
+        _v.copy(g.target.vel).multiplyScalar(tof).add(g.target.pos);
+        s.layOn(m, _v, dt, cal < 75 ? 1.6 : 0.7, cal < 75 ? 1.4 : 0.6);
+      }
+      g.next -= dt;
+      if (g.next > 0 || !near.length) continue;
+      g.next = cal >= 127 ? sr(1.4, 2.6) : sr(0.25, 0.7);
+      const mp = muzzleWorld(m, 0, new THREE.Vector3());
+      let best = null, bd = Infinity;
+      for (const f of near) {
+        const d = f.pos.distanceToSquared(mp);
+        if (d < bd) { bd = d; best = f; }
+      }
+      if (!best) continue;
+      const range = Math.sqrt(bd);
+      if (cal < 75 && range > 2600) continue;
+      g.target = best;
+      // Lead her by the time of flight, and miss -- nearly every burst does.
+      const tof = range / (cal < 75 ? 900 : 700);
+      const spread = cal < 75 ? 30 + range * 0.03 : 60 + range * 0.05;
+      flak.fire(mp.x, mp.y, mp.z,
+        best.pos.x + best.vel.x * tof, best.pos.y + best.vel.y * tof, best.pos.z + best.vel.z * tof,
+        cal, cal < 75 ? 9 : 6, effects, spread, 4);
+      if (cal >= 127 && shown && srand() < 0.5) effects.muzzle(mp.x, mp.y, mp.z, s.pose.h + m.rotation.y, cal, _v.subVectors(best.pos, mp).normalize());
+    }
+  }
+
+  dispose() {
+    for (const s of this.ships) {
+      this.scene.remove(s.group);
+      if (s.proxy) this.scene.remove(s.proxy);
+      s.dispose();
+    }
+    for (const f of this.flights) if (f.model) this.scene.remove(f.model);
+    this.scene.remove(this.tracks.mesh);
+  }
+}
+
+/**
+ * The last sortie of the Yamato: the title screen's first battle, and the one
+ * it plays unless a captain has chosen another (see menu.js).
+ */
+export class Strike extends Battle {
+  stage(ocean, wakes) {
     // The Yamato, steaming south-west at twenty-two knots in the middle of her
     // ring of destroyers, turning hard to comb each attack as it comes.
     const yTurns = [[86, -0.024, 24], [130, 0.03, 24], [178, -0.026, 26], [212, 0.02, 20]];
@@ -582,18 +974,9 @@ export class Strike {
     this.cvTrack = this.carrierTracks[0];
 
     this.ships = [this.yamato, ...this.escorts, ...this.carriers];
-    for (const s of this.ships) s.addTo(scene);
+    // The ships whose guns go up at the aeroplanes, and the ones strafed.
+    this.gunners = [this.yamato, ...this.escorts];
     this.deckY = ESSEX.FD;
-
-    this.tracks = new TorpTracks(scene, ocean);
-    this.flights = [];
-    // The aeroplanes and moments the camera is sent after, by part.
-    this.cast = {};
-    this.torps = [];
-    this.events = [];
-    this.writeScript();
-    for (const f of this.flights) f.make(scene);
-    this.reset();
   }
 
   // --- the script -------------------------------------------------------
@@ -829,92 +1212,6 @@ export class Strike {
     this.events.sort((a, b) => a.t - b.t);
   }
 
-  reset() {
-    seed = 7;
-    this.t = 0;
-    for (const s of this.ships) s.reset();
-    for (const f of this.flights) f.reset();
-    this.torps.length = 0;
-    this.ev = 0;
-    // Spent one-off moments from the last time round go.
-    this.events = this.events.filter((e) => !e.once);
-    this.cast.bomb = null;
-    this.cast.magazine = null;
-  }
-
-  // --- what happens ------------------------------------------------------
-
-  /** A torpedo off an Avenger's bay: it runs at the ship and hits her or passes. */
-  dropTorpedo(f, e) {
-    const { effects } = this.fx;
-    const p = f.pos.clone();
-    const SPEED = 24;
-    // Where she will be when it gets there: a few rounds of guessing do it.
-    const aimZ = e.lz + (e.hit ? 0 : (e.lz > 0 ? 95 : -95) + 40 * e.side);
-    let tHit = this.t + 20;
-    const tgt = new THREE.Vector3();
-    for (let k = 0; k < 4; k++) {
-      e.track.local(tHit, e.side * 17, 0, aimZ, tgt);
-      tHit = this.t + 1.2 + Math.hypot(tgt.x - p.x, tgt.z - p.z) / SPEED;
-    }
-    const dir = new THREE.Vector3(tgt.x - p.x, 0, tgt.z - p.z).normalize();
-    // The fish goes in nose first: a short white burst and it is running.
-    effects.splash(p.x + dir.x * 40, p.z + dir.z * 40, 140, { kind: 'drop' });
-    const tp = {
-      x: p.x + dir.x * 40, z: p.z + dir.z * 40, dir, t0: this.t + 1.2, tHit: e.hit ? tHit : tHit + 30, hit: e.hit,
-      ship: this.yamato, side: e.side, lz: e.lz, trail: [], done: false, gone: 0,
-    };
-    this.torps.push(tp);
-    if (f === this.cast.torpA) this.cast.fishA = tp;
-    if (f === this.cast.torpB) this.cast.fishB = tp;
-    f.model?.userData.bay?.(1);
-    if (f.model?.userData.store) f.model.userData.store.visible = false;
-  }
-
-  torpedoHit(tp) {
-    const { effects } = this.fx;
-    const s = tp.ship;
-    if (s.gone) return;
-    const hp = s.world(tp.side * (s.beam / 2 + 2), 0, tp.lz, new THREE.Vector3());
-    effects.splash(hp.x, hp.z, 640, { kind: 'torp' });
-    this.later(0.25, () => effects.splash(hp.x + rnd(-6, 6), hp.z + rnd(-6, 6), 540, { kind: 'torp', child: true }));
-    effects.explosion(hp.x, 4, hp.z, 1.2);
-    // She takes water on that side, and goes over towards it.
-    if (!s.listRate) s.listTo += -tp.side * 0.04;
-    s.trimTo += tp.lz > 0 ? 1 : -0.5;
-    s.burn(tp.side * (s.beam / 2 - 3), 9, tp.lz, 0.55, 10);
-  }
-
-  dropBomb(f, e) {
-    const { effects, bombs, bursts } = this.fx;
-    const p = f.pos, v = f.vel;
-    const y1 = e.hit ? 14 : 0;
-    const a = 0.5 * G, b = -v.y, c = -(p.y - y1);
-    const T = (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a);
-    const land = e.track.local(this.t + T, e.lx + (e.hit ? 0 : sr(-1, 1) > 0 ? 34 : -34), 0, e.lz + (e.hit ? 0 : sr(-30, 30)), new THREE.Vector3());
-    const s = this.yamato;
-    const hero = e.hero;
-    bombs.drop(p.x, p.y, p.z, land.x, land.z, e.hit, effects, 1.6, v.length(), {
-      p: p.clone(), v: v.clone(), len: 1.6, r: 0.18,
-      land: (x, z) => {
-        if (s.gone) return;
-        if (e.hit) {
-          const y = 14;
-          effects.explosion(x, y, z, 1.8);
-          effects.debris?.(x, y, z, 16, 1.2);
-          bursts?.blast(x, y + 4, z, { size: 34, duration: 1.6, debris: 60, light: false, plume: true, ring: false, linger: 2 });
-          s.burn(e.lx, 12, e.lz, 0.85, 14);
-        } else {
-          effects.splash(x, z, 340, { kind: 'bomb' });
-        }
-        if (hero && this.cast.bomb) this.cast.bomb.landed = this.t;
-      },
-    });
-    if (hero && bombs.live.length) this.cast.bomb = { b: bombs.live[bombs.live.length - 1], t0: this.t, T, landed: 0 };
-    for (const st of f.model?.userData.wingStores || []) st.visible = false;
-    if (f.model?.userData.store) f.model.userData.store.visible = false;
-  }
-
   /** A salvo of Type 3 shell, and its bursts in among the formation. */
   salvo(e) {
     const { effects } = this.fx;
@@ -970,248 +1267,4 @@ export class Strike {
     // column (see update).
   }
 
-  later(d, fn) {
-    const e = { t: this.t + d, fn, once: true };
-    // Into its place among those still to come.
-    let i = this.ev;
-    while (i < this.events.length && this.events[i].t <= e.t) i++;
-    this.events.splice(i, 0, e);
-  }
-
-  // --- every frame --------------------------------------------------------
-
-  /** `eye` is where the camera is: what is far from it is drawn cheaply or not at all. */
-  update(dt, eye = null) {
-    this.t += dt;
-    const t = this.t;
-    if (eye) this.eye.copy(eye);
-    const { flames } = this.fx;
-
-    for (const s of this.ships) { s.cull(this.eye); s.update(t, dt, flames); }
-
-    // The script's own moments.
-    while (this.ev < this.events.length && this.events[this.ev].t <= t) {
-      const e = this.events[this.ev++];
-      const Y = this.yamato;
-      if (e.fn) e.fn();
-      else if (e.k === 'salvo') this.salvo(e);
-      else if (e.k === 'train') { Y.mainTarget = e.target; Y.mainTurrets = e.turrets; }
-      else if (e.k === 'list') { Y.listTo = e.to; Y.listRate = e.rate; }
-      else if (e.k === 'silent') { Y.silent = true; Y.mainTarget = null; }
-      else if (e.k === 'magazine') this.magazine();
-      else if (e.k === 'sink') { Y.sinkTo = e.to; Y.sinkRate = e.rate; }
-      else if (e.k === 'gone') Y.gone = true;
-    }
-    // Spent one-off moments come off, so the list does not grow round the loop.
-    if (this.ev > 64) {
-      const keep = this.events.slice(0, this.ev).filter((e) => !e.once);
-      this.events.splice(0, this.ev, ...keep);
-      this.ev = keep.length;
-    }
-
-    // The aircraft.
-    const live = [];
-    for (const f of this.flights) {
-      const m = f.model;
-      if (!m) continue;
-      if (f.down) { this.fall(f, dt); if (!f.down.gone) live.push(f); continue; }
-      if (f.deck && t < f.deck.endT) { this.onDeck(f, t, dt); continue; }
-      const inAir = t >= f.path.t0 && t <= f.path.t1;
-      f.live = inAir;
-      if (!inAir) { m.visible = false; continue; }
-      const v0 = f.vel.clone();
-      f.path.at(t, f.pos, f.vel);
-      f.acc.subVectors(f.vel, v0).divideScalar(Math.max(1e-3, dt));
-      f.acc.clampLength(0, 60);
-      f.orient(dt);
-      m.visible = f.pos.distanceToSquared(this.eye) < PLANE_FAR * PLANE_FAR;
-      if (m.visible) {
-        m.position.copy(f.pos);
-        m.quaternion.copy(f.quat);
-        if (m.userData.prop) m.userData.prop.rotation.z += dt * 60;
-      }
-      while (f.next < f.events.length && f.events[f.next].t <= t) {
-        const e = f.events[f.next++];
-        if (e.k === 'torp') this.dropTorpedo(f, e);
-        else if (e.k === 'bomb') this.dropBomb(f, e);
-        else if (e.k === 'guns') f.gunsTill = t + e.dur;
-      }
-      if (f.deck) m.userData.gear?.(Math.min(1, (t - f.deck.liftAt - 1.2) / 2.5));
-      if (f.gunsTill && t < f.gunsTill) this.strafeBurst(f, dt);
-      if (f.kill && t >= f.kill.t) this.shoot(f);
-      live.push(f);
-    }
-
-    // The torpedoes, running.
-    for (const tp of this.torps) {
-      if (tp.done || t < tp.t0) continue;
-      tp.x += tp.dir.x * 24 * dt;
-      tp.z += tp.dir.z * 24 * dt;
-      const last = tp.trail[tp.trail.length - 1];
-      if (!last || Math.hypot(tp.x - last[0], tp.z - last[1]) > 5) tp.trail.push([tp.x, tp.z, t]);
-      if (tp.trail.length > 60) tp.trail.shift();
-      if (t >= tp.tHit) {
-        tp.done = true;
-        tp.gone = t;
-        if (tp.hit) this.torpedoHit(tp);
-      }
-    }
-    // Spent fish whose tracks have faded come off.
-    for (let i = this.torps.length - 1; i >= 0; i--) if (this.torps[i].done && t - this.torps[i].gone > 7) this.torps.splice(i, 1);
-    this.tracks.update(this.torps.filter((tp) => t >= tp.t0), t);
-
-    // Where she went: oil and wreckage burning on the sea, and the column of
-    // smoke standing over it.
-    const mg = this.cast.magazine;
-    if (mg && t - mg.t < 40) {
-      const k = Math.min(1, (t - mg.t) / 2) * (1 - smooth((t - mg.t - 28) / 12));
-      flames.at('magazine0', mg.p.x, 6, mg.p.z, 1.0 * k, 70);
-      flames.at('magazine1', mg.p.x + 50, 4, mg.p.z - 30, 0.8 * k, 50);
-      flames.at('magazine2', mg.p.x - 45, 4, mg.p.z + 35, 0.8 * k, 50);
-    }
-
-    // Every gun in reach of the camera at whatever is in reach of it.
-    for (const s of [this.yamato, ...this.escorts]) if (s.near && !s.silent) this.antiAircraft(s, live, dt);
-  }
-
-  /** An aeroplane on a carrier's deck, from her spot to the end of her take-off run. */
-  onDeck(f, t, dt) {
-    const d = f.deck, m = f.model, u = m.userData;
-    const hull = d.hull;
-    const pose = deckPose(d, t, f.deckPose || (f.deckPose = {}));
-    // Drawn only when her carrier is drawn in full: from further off she is
-    // a speck on a stand-in.
-    m.visible = hull.group.visible && t >= 0;
-    f.live = pose.airborne;
-    if (!m.visible && !pose.airborne) return;
-    const g = hull.group;
-    // On her carrier's deck, riding with her; once off it, on the line the
-    // carrier is steaming, clear of her pitching.
-    const y = this.deckY + pose.y;
-    const prev = f.pos.clone();
-    if (pose.airborne) d.track.local(t, pose.x, y, pose.z, f.pos);
-    else f.pos.set(pose.x, y, pose.z).applyMatrix4(g.matrix);
-    f.vel.subVectors(f.pos, prev).divideScalar(Math.max(1e-3, dt));
-    _e.set(-pose.pitch, pose.yaw, 0, 'YXZ');
-    _q.setFromEuler(_e);
-    if (pose.airborne) { _e.set(0, d.track.at(t).h, 0, 'YXZ'); _q2.setFromEuler(_e); }
-    else _q2.copy(g.quaternion);
-    f.quat.multiplyQuaternions(_q2, _q);
-    f.fresh = false;
-    m.position.copy(f.pos);
-    m.quaternion.copy(f.quat);
-    u.fold?.(pose.fold);
-    u.gear?.(t > d.liftAt + 1.2 ? Math.min(1, (t - d.liftAt - 1.2) / 2.5) : 0);
-    if (u.prop) u.prop.rotation.z += dt * pose.prop;
-  }
-
-  /** A fighter's six fifties: the flicker on her wings and the sea torn up ahead of her. */
-  strafeBurst(f, dt) {
-    const { effects } = this.fx;
-    const fwd = _v.set(0, 0, 1).applyQuaternion(f.quat);
-    if (srand() < dt * 30) {
-      for (const sx of [-4.2, 4.2]) {
-        const w = _w.set(sx, -0.2, 1.5).applyQuaternion(f.quat).add(f.pos);
-        effects.wingGun(w.x, w.y, w.z, fwd.x, fwd.y, fwd.z);
-      }
-    }
-    // Where the rounds are going in: the sea, or her decks.
-    if (srand() < dt * 18 && fwd.y < -0.05) {
-      const k = -f.pos.y / fwd.y;
-      const x = f.pos.x + fwd.x * k + sr(-8, 8), z = f.pos.z + fwd.z * k + sr(-8, 8);
-      effects.spout(x, z, 12.7);
-      for (const s of [this.yamato, ...this.escorts]) {
-        if (Math.hypot(s.pose.x - x, s.pose.z - z) < s.length / 2) effects.strike(x, 10, z, 12.7);
-      }
-    }
-  }
-
-  /** Hit: she comes off her path, burning, and goes in. */
-  shoot(f) {
-    const { effects } = this.fx;
-    f.down = { vel: f.vel.clone(), spin: sr(1.4, 2.6) * (srand() < 0.5 ? -1 : 1), t: 0, gone: false };
-    effects.strike(f.pos.x, f.pos.y, f.pos.z, 127);
-    effects.explosion(f.pos.x, f.pos.y, f.pos.z, 0.35, f.vel);
-  }
-
-  fall(f, dt) {
-    const { effects } = this.fx;
-    const d = f.down, m = f.model;
-    if (d.gone) { m.visible = false; return; }
-    d.t += dt;
-    d.vel.y -= G * dt * 0.8;
-    d.vel.multiplyScalar(1 - dt * 0.05);
-    f.pos.addScaledVector(d.vel, dt);
-    f.vel.copy(d.vel);
-    m.position.copy(f.pos);
-    _q.setFromAxisAngle(_v.set(0, 0, 1), d.spin * dt);
-    f.quat.multiply(_q);
-    m.quaternion.copy(f.quat);
-    m.visible = f.pos.distanceToSquared(this.eye) < PLANE_FAR * PLANE_FAR;
-    // Burning, and the smoke streaming back.
-    if (m.visible) {
-      effects.air.puff(f.pos.x, f.pos.y, f.pos.z, -d.vel.x * 0.1, 1, -d.vel.z * 0.1, { life: 0.6, size: 2.2, grow: 5, burn: 0.95, tone: 0.1 });
-      effects.air.puff(f.pos.x, f.pos.y, f.pos.z, -d.vel.x * 0.05, 2, -d.vel.z * 0.05, { life: 7, size: 4, grow: 14, burn: 0, tone: 0.18 });
-    }
-    const sea = this.ocean.heightAt ? this.ocean.heightAt(f.pos.x, f.pos.z) : 0;
-    if (f.pos.y <= sea + 1) {
-      d.gone = true;
-      m.visible = false;
-      effects.splash(f.pos.x, f.pos.z, 300, { kind: 'bomb' });
-      effects.explosion(f.pos.x, 2, f.pos.z, 0.5, d.vel);
-    }
-  }
-
-  /**
-   * A ship's guns at the aeroplanes in reach: each mounting laid on the
-   * nearest and putting up a burst at where she will be -- the light guns
-   * hosing tracer, the 12.7s and the 15.5s bursting black.
-   */
-  antiAircraft(s, live, dt) {
-    const { effects, flak } = this.fx;
-    const sp = s.group.position;
-    const near = live.filter((f) => !f.down && !f.deck && f.pos.distanceToSquared(sp) < 4600 * 4600 && f.pos.y > 20);
-    const shown = s.group.visible;
-    for (const g of s.aa) {
-      const m = g.m;
-      const cal = g.cal;
-      // Every frame, laid on whatever it is engaging: round and up after her.
-      if (g.target && (g.target.down || !g.target.live)) g.target = null;
-      if (g.target && shown) {
-        const tof = g.target.pos.distanceTo(sp) / (cal < 75 ? 900 : 700);
-        _v.copy(g.target.vel).multiplyScalar(tof).add(g.target.pos);
-        s.layOn(m, _v, dt, cal < 75 ? 1.6 : 0.7, cal < 75 ? 1.4 : 0.6);
-      }
-      g.next -= dt;
-      if (g.next > 0 || !near.length) continue;
-      g.next = cal >= 127 ? sr(1.4, 2.6) : sr(0.25, 0.7);
-      const mp = muzzleWorld(m, 0, new THREE.Vector3());
-      let best = null, bd = Infinity;
-      for (const f of near) {
-        const d = f.pos.distanceToSquared(mp);
-        if (d < bd) { bd = d; best = f; }
-      }
-      if (!best) continue;
-      const range = Math.sqrt(bd);
-      if (cal < 75 && range > 2600) continue;
-      g.target = best;
-      // Lead her by the time of flight, and miss -- nearly every burst does.
-      const tof = range / (cal < 75 ? 900 : 700);
-      const spread = cal < 75 ? 30 + range * 0.03 : 60 + range * 0.05;
-      flak.fire(mp.x, mp.y, mp.z,
-        best.pos.x + best.vel.x * tof, best.pos.y + best.vel.y * tof, best.pos.z + best.vel.z * tof,
-        cal, cal < 75 ? 9 : 6, effects, spread, 4);
-      if (cal >= 127 && shown && srand() < 0.5) effects.muzzle(mp.x, mp.y, mp.z, s.pose.h + m.rotation.y, cal, _v.subVectors(best.pos, mp).normalize());
-    }
-  }
-
-  dispose() {
-    for (const s of this.ships) {
-      this.scene.remove(s.group);
-      if (s.proxy) this.scene.remove(s.proxy);
-      s.dispose();
-    }
-    for (const f of this.flights) if (f.model) this.scene.remove(f.model);
-    this.scene.remove(this.tracks.mesh);
-  }
 }
