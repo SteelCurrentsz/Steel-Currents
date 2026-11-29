@@ -1,4 +1,9 @@
-// The title screen: the American carrier strikes on the Yamato, filmed.
+// The title screen: a battle, filmed. Which one is the captain's choice
+// (Options -- see TITLE_SCENES): the American carrier strikes on the Yamato,
+// Operation Ten-Go, unless they have chosen the Denmark Strait or Midway.
+//
+// What follows is about Ten-Go; the other two are scripted and filmed the
+// same way, in render/denmark.js and render/midway.js.
 //
 // The battle itself is the script in render/strike.js -- four Essexes far to
 // the east flying off their deck loads, the Yamato in her ring of destroyers
@@ -21,7 +26,7 @@ import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
 import { WakeField } from './render/wakefield.js';
 import { Strike, LOOP } from './render/strike.js';
-import { currentQuality } from './settings.js';
+import { currentQuality, getSettings } from './settings.js';
 
 /** Which way the sun is: an afternoon sun, low enough to light the smoke from the side. */
 const SUN = new THREE.Vector3(0.62, 0.42, -0.66).normalize();
@@ -43,6 +48,9 @@ uniform vec3 uHaze;
 uniform vec3 uSun;
 uniform vec3 uSunCol;
 uniform float uTime;
+uniform float uCover;
+uniform vec3 uCloudDark;
+uniform vec3 uCloudLit;
 varying vec3 vDir;
 
 float hash21(vec2 p) {
@@ -74,10 +82,10 @@ void main() {
   if (d.y > 0.0) {
     vec2 p = d.xz / (d.y + 0.08) * 0.9 + vec2(uTime * 0.004, uTime * 0.0015);
     float c = fbm(p * 1.3);
-    float cov = smoothstep(0.42, 0.74, c);
+    float cov = smoothstep(0.42 - uCover, 0.74 - uCover * 0.8, c);
     // Lit on the side towards the sun, grey underneath.
     float lit = 0.72 + 0.4 * pow(s, 3.0);
-    vec3 cloud = mix(vec3(0.52, 0.56, 0.6), vec3(0.97, 0.96, 0.93), smoothstep(0.5, 0.9, c)) * lit;
+    vec3 cloud = mix(uCloudDark, uCloudLit, smoothstep(0.5, 0.9, c)) * lit;
     col = mix(col, cloud, cov * smoothstep(0.0, 0.08, d.y) * 0.92);
   }
   gl_FragColor = vec4(col, 1.0);
@@ -90,6 +98,57 @@ void main() {
 const HAZE = 0xaebbc4;
 
 const UPV = new THREE.Vector3(0, 1, 0);
+
+/**
+ * The battles the title screen can play, in the order the options list them.
+ * `id` is what is stored in the settings; Ten-Go is the default.
+ */
+export const TITLE_SCENES = [
+  { id: 'tengo', name: 'Operation Ten-Go', when: '7 April 1945' },
+  { id: 'denmark', name: 'Battle of the Denmark Strait', when: '24 May 1941' },
+  { id: 'midway', name: 'Battle of Midway', when: '4 June 1942' },
+];
+
+/**
+ * Each battle's weather and where it is fetched from. `load` resolves to its
+ * module: `{ Battle, shots(battle), LOOP }`.
+ */
+const SCENARIOS = {
+  tengo: {
+    ships: ['yamato', 'yukikaze', 'yugumo', 'essex'],
+    load: () => Promise.resolve({ Battle: Strike, shots: tenGoShots, LOOP }),
+    sun: SUN, top: 0x3e6489, haze: HAZE, sunCol: 0xfff0d6, fog: 0.000085, sea: 3,
+    cover: 0, cloudDark: 0x858f99, cloudLit: 0xf7f5ed,
+    light: 0xfff0dc, lightK: 2.1, sky: 0xc4d2dd, ground: 0x3a4852, ambient: 1.45,
+    overcast: 0.25, wind: { x: -4, z: 2 },
+  },
+  // The Denmark Strait at six in the morning: the Arctic half-light under a
+  // low grey overcast, a long sea running, the sun a pale smear low in the
+  // north-east and the haze thick enough to lose a battleship in at twelve miles.
+  denmark: {
+    ships: ['hood', 'kgv', 'bismarck', 'hipper'],
+    load: () => import('./render/denmark.js'),
+    sun: new THREE.Vector3(0.55, 0.2, 0.81).normalize(), top: 0x56626e, haze: 0x97a2aa, sunCol: 0xd9dde0, fog: 0.00011, sea: 5,
+    cover: 0.3, cloudDark: 0x5d666e, cloudLit: 0xb9c0c5,
+    light: 0xe2e6ea, lightK: 1.25, sky: 0xaab4bc, ground: 0x2c363d, ambient: 1.7,
+    overcast: 0.85, wind: { x: 6, z: -3 },
+  },
+  // The Central Pacific a little after ten in the morning: a high sun, a deep
+  // blue sky with broken cumulus over the Kido Butai, and a long low swell.
+  midway: {
+    ships: ['akagi', 'soryu', 'enterprise', 'hornet', 'yukikaze'],
+    load: () => import('./render/midway.js'),
+    sun: new THREE.Vector3(-0.35, 0.72, 0.6).normalize(), top: 0x2f5f91, haze: 0xa9bfcc, sunCol: 0xfff4de, fog: 0.00007, sea: 3,
+    cover: 0.06, cloudDark: 0x8d98a3, cloudLit: 0xfbfaf4,
+    light: 0xfff3e0, lightK: 2.3, sky: 0xc9d8e4, ground: 0x34485a, ambient: 1.4,
+    overcast: 0.15, wind: { x: 3, z: 4 },
+  },
+};
+
+/** Which battle the title screen plays: the captain's choice, or Ten-Go. */
+export function titleSceneId(s = getSettings()) {
+  return SCENARIOS[s.titleScene] ? s.titleScene : 'tengo';
+}
 const ease = (k) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -112,6 +171,9 @@ export class TitleScene {
         uSun: { value: SUN.clone() },
         uSunCol: { value: new THREE.Color(0xfff0d6) },
         uTime: { value: 0 },
+        uCover: { value: 0 },
+        uCloudDark: { value: new THREE.Color(0x858f99) },
+        uCloudLit: { value: new THREE.Color(0xf7f5ed) },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -142,7 +204,9 @@ export class TitleScene {
     const sun = new THREE.DirectionalLight(0xfff0dc, 2.1);
     sun.position.copy(SUN).multiplyScalar(4000);
     this.scene.add(sun);
-    this.scene.add(new THREE.HemisphereLight(0xc4d2dd, 0x3a4852, 1.45));
+    this.sun = sun;
+    this.hemi = new THREE.HemisphereLight(0xc4d2dd, 0x3a4852, 1.45);
+    this.scene.add(this.hemi);
 
     // -- the battle's effects ------------------------------------------------
     this.effects = new Effects(this.scene, q.particles);
@@ -174,239 +238,74 @@ export class TitleScene {
     this.cam = { pos: V(0, 30, 0), look: V(0, 30, 1000), fov: 50 };
     this.prev = null;
 
-    // The fleet, fetched behind the title: the battle starts when it is in.
-    loadShips(['yamato', 'yukikaze', 'yugumo', 'essex']).then(() => {
-      try { this.begin(); } catch (e) { console.error('Steel Currents: the strike would not stage', e); }
+    this.loop = LOOP;
+    this.scenarioId = null;
+    this.setScenario(titleSceneId());
+  }
+
+  /**
+   * Play another of the battles (TITLE_SCENES). The sea, the sky and the
+   * effects stay; the weather is changed over, the old battle is taken off
+   * the water, and the new one starts when its ships are in -- the camera
+   * drifting over the sea under its sky until they are.
+   */
+  setScenario(id) {
+    if (!SCENARIOS[id]) id = 'tengo';
+    if (id === this.scenarioId) return;
+    this.scenarioId = id;
+    const sc = SCENARIOS[id];
+    const token = (this.token = (this.token || 0) + 1);
+    this.strike?.dispose();
+    this.strike = null;
+    this.shots = null;
+    this.time = 0;
+    this.weather(sc);
+    Promise.all([sc.load(), loadShips(sc.ships)]).then(([mod]) => {
+      if (token !== this.token) return;
+      try { this.begin(mod); } catch (e) { console.error('Steel Currents: the title battle would not stage', e); }
     }).catch(() => { /* the sea alone, until they can be fetched */ });
   }
 
-  begin() {
-    this.strike = new Strike(this.scene, this.ocean, this.wakes, {
-      effects: this.effects, flak: this.flak, bombs: this.bombs, flames: this.flames, bursts: this.bursts,
-    });
-    this.shots = this.writeShots();
-    this.clock = 0;
-    this.shotIx = -1;
+  /** The sky, the sea and the light for a battle. */
+  weather(sc) {
+    const u = this.skyMat.uniforms;
+    u.uTop.value.set(sc.top);
+    u.uHaze.value.set(sc.haze);
+    u.uSun.value.copy(sc.sun);
+    u.uSunCol.value.set(sc.sunCol);
+    u.uCover.value = sc.cover;
+    u.uCloudDark.value.set(sc.cloudDark);
+    u.uCloudLit.value.set(sc.cloudLit);
+    this.scene.fog.color.set(sc.haze);
+    this.scene.fog.density = sc.fog;
+    this.ocean.setSeaState(sc.sea);
+    const o = this.ocean.material.uniforms;
+    o.uLightDir.value.copy(sc.sun);
+    o.uFogColor.value.set(sc.haze);
+    o.uFogDensity.value = sc.fog;
+    this.ocean.setGlare(sc.sun.x * 5200, sc.sun.z * 5200, 3600);
+    this.sun.color.set(sc.light);
+    this.sun.intensity = sc.lightK;
+    this.sun.position.copy(sc.sun).multiplyScalar(4000);
+    this.hemi.color.set(sc.sky);
+    this.hemi.groundColor.set(sc.ground);
+    this.hemi.intensity = sc.ambient;
+    const atm = { preset: 'day', overcast: sc.overcast, sunDir: sc.sun };
+    this.effects.splashes.setAtmosphere(atm);
+    this.effects.blasts.setAtmosphere({ ...atm, wind: sc.wind });
+    this.flames.wind.x = sc.wind.x;
+    this.flames.wind.z = sc.wind.z;
   }
 
-  // --- the shots ----------------------------------------------------------
-
-  /**
-   * Every shot: from when to when, how it moves (`at(t, u, cam)` sets the
-   * camera's position, what it looks at and its field of view), and how long
-   * it takes to glide in from the shot before -- none, and it is a cut.
-   */
-  writeShots() {
-    const S = this.strike;
-    const Y = S.yamatoTrack, C = S.cvTrack;
-    const Ya = S.yamato, CV = S.carriers[0];
-    const FD = S.deckY;
-    const cast = S.cast;
-    const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _t = new THREE.Vector3();
-    const _q = new THREE.Quaternion();
-    // The way an aeroplane is facing, and her right.
-    const frame = (f) => {
-      _f.set(0, 0, 1).applyQuaternion(f.quat);
-      _r.set(-1, 0, 0).applyQuaternion(f.quat);
-      return [_f, _r];
-    };
-    const chase = (f, back, up, side, ahead = 400) => (t, u, c) => {
-      const [fw, rt] = frame(f);
-      c.pos.copy(f.pos).addScaledVector(fw, -back).addScaledVector(rt, side);
-      c.pos.y += up;
-      c.look.copy(f.pos).addScaledVector(fw, ahead);
-    };
-    // Eased onto a moving thing from wherever the camera was looking.
-    const follow = (c, p, k = 0.08) => { c.look.lerp(p, k); };
-    return [
-      // ---- the carriers.
-      // From high on the Essex's island, over her deck load spotted aft with
-      // wings folded: the first Hellcat taxies up, spreads her wings, runs up
-      // and goes away down the deck under the lens and off the bow.
-      { t0: 0, t1: 10, at: (t, u, c) => {
-        CV.world(-15, FD + 17, -24 + 4 * u, c.pos);
-        const aft = CV.world(3, FD, -72, _t);
-        if (u < 0.02) c.look.copy(aft);
-        const f = cast.launch;
-        follow(c, t > 3.8 ? f.pos : aft, 0.035);
-        c.fov = 50;
-      } },
-      // From among the deck load aft, the next one away up the deck and off.
-      { t0: 10, t1: 20, at: (t, u, c) => {
-        CV.world(10.5, FD + 2.0, -40 + 6 * u, c.pos);
-        CV.world(-2, FD + 6 + 20 * ease((u - 0.5) * 2), 140, c.look);
-        c.fov = 56;
-      } },
-      // The task group from above: the carriers in their box, each flying off.
-      { t0: 20, t1: 31, at: (t, u, c) => {
-        C.local(t, -900 + 150 * u, 300 - 80 * u, -1300 + 200 * u, c.pos);
-        C.local(t, 600, 0, 900, c.look);
-        c.fov = 40;
-      } },
-      // ---- the strike.
-      // Out over the cloud with the formation.
-      { t0: 31, t1: 41, at: chase(cast.lead, 60, 14, 26, 700) },
-      // And the whole of it going over the lens.
-      { t0: 41, t1: 51, at: (t, u, c) => {
-        if (!c.fix) c.fix = cast.lead.path.at(47, new THREE.Vector3()).add(_t.set(-40, -90, -60));
-        c.pos.copy(c.fix);
-        if (u < 0.02) c.look.copy(cast.lead.pos);
-        follow(c, cast.lead.pos, 0.06);
-        c.fov = 52;
-      } },
-      // ---- the Yamato.
-      // From high on her quarter, her ring of destroyers about her.
-      { t0: 51, t1: 60, at: (t, u, c) => {
-        Y.local(t, -560 + 160 * u, 260 - 120 * u, -820 + 260 * u, c.pos);
-        Y.local(t, 0, 20, 160, c.look);
-        c.fov = 46;
-      } },
-      // Down on the water off her bow, her turrets training round and up.
-      { t0: 60, t1: 67.5, at: (t, u, c) => {
-        Y.local(t, 58 + 6 * u, 9, 118 - 10 * u, c.pos);
-        Ya.world(0, 22, 18, c.look);
-        c.fov = 52;
-      } },
-      // Over the back of No.2 turret, along her barrels, as the main battery fires.
-      { t0: 67.5, t1: 74, at: (t, u, c) => {
-        const m = Ya.turrets[1];
-        m.getWorldPosition(_t);
-        m.getWorldQuaternion(_q);
-        _f.set(0, 0, 1).applyQuaternion(_q).setY(0).normalize();
-        c.pos.copy(_t).addScaledVector(_f, -30 + 4 * u);
-        c.pos.y += 9;
-        c.pos.x += -_f.z * 7;
-        c.pos.z += _f.x * 7;
-        c.look.copy(_t).addScaledVector(_f, 300);
-        c.look.y += 110;
-        c.fov = 60;
-      } },
-      // Her Type 3 shell bursting in among the dive bombers.
-      { t0: 74, t1: 84, at: (t, u, c) => {
-        const f = cast.diveA;
-        const [fw, rt] = frame(f);
-        c.pos.copy(f.pos).addScaledVector(rt, 240 - 60 * u).addScaledVector(fw, -220 + 80 * u);
-        c.pos.y += 40;
-        c.look.copy(f.pos).addScaledVector(fw, 330);
-        c.fov = 54;
-      } },
-      // A Hellcat going in ahead of them, guns going.
-      { t0: 84, t1: 92, at: chase(cast.strafeA, 24, 4, 5, 500) },
-      // Over the shoulder of a Dauntless, seventy degrees down, the Yamato
-      // filling the windscreen.
-      { t0: 92, t1: 103.6, at: chase(cast.diveA, 20, 4.5, 1.5, 500) },
-      // And down with her bomb.
-      { t0: 103.6, t1: 110, at: (t, u, c) => {
-        const B = cast.bomb;
-        if (!B) { chase(cast.diveA, 20, 4.5, 1.5, 500)(t, u, c); return; }
-        const b = B.b;
-        // Where it is going in, and the camera riding down the line to it.
-        _t.set(b.x1, 14, b.z1);
-        if (!B.landed) {
-          _f.set(b.x, b.y, b.z).sub(_t);
-          if (_f.lengthSq() > 400) B.dir = _f.normalize().clone();
-        }
-        _f.copy(B.dir || UPV);
-        if (!B.landed) {
-          c.pos.set(b.x, b.y, b.z).addScaledVector(_f, 10);
-          c.pos.y += 1.5;
-          c.look.copy(_t);
-        } else {
-          // It is in: the camera thrown back and up off the blast, looking at the fire.
-          if (!c.fix) c.fix = _t.clone().addScaledVector(_f, 170).add(new THREE.Vector3(0, 50, 0));
-          c.pos.lerp(c.fix, 0.12);
-          follow(c, _t, 0.1);
-        }
-        c.fov = 58;
-      } },
-      // From her own upperworks, the next ones coming down out of the sun.
-      { t0: 110, t1: 122, at: (t, u, c) => {
-        Ya.world(11, 30, -36, c.pos);
-        const f = cast.diveA2;
-        const aft = Ya.world(0, 700, -900, _t);
-        if (u < 0.02) c.look.copy(aft);
-        follow(c, f.live && !f.down ? f.pos : aft, 0.06);
-        c.fov = 64;
-      } },
-      // Down on the sea behind an Avenger making her run.
-      { t0: 122, t1: 138, at: chase(cast.torpA, 32, 5, 11, 400) },
-      // The fish running in, from the sea off her port beam.
-      { t0: 138, t1: 154, at: (t, u, c) => {
-        Y.local(t, 560, 5, -220 + 80 * u, c.pos);
-        Y.local(t, 0, 16, 30, c.look);
-        c.fov = 40;
-      } },
-      // Round her, burning, every gun she has firing.
-      { t0: 154, t1: 168, glide: 1.5, at: (t, u, c) => {
-        const a = 2.4 + u * 1.6;
-        Y.local(t, Math.sin(a) * 520, 90 - 40 * u, Math.cos(a) * 520, c.pos);
-        Y.local(t, 0, 24, 0, c.look);
-        c.fov = 40;
-      } },
-      // One of her destroyers going past at thirty knots, a Hellcat on her.
-      { t0: 168, t1: 179, at: (t, u, c) => {
-        const E = S.escorts[3];
-        if (!c.fix) c.fix = E.track.local(173.5, 46, 5, 0, new THREE.Vector3());
-        c.pos.copy(c.fix);
-        E.world(0, 6, 0, _t);
-        if (u < 0.02) c.look.copy(_t);
-        follow(c, _t, 0.15);
-        c.fov = 48;
-      } },
-      // The main battery again, from low on her quarter.
-      { t0: 179, t1: 190, at: (t, u, c) => {
-        Y.local(t, -230 - 20 * u, 8, -270 + 60 * u, c.pos);
-        Y.local(t, 0, 34, 90, c.look);
-        c.fov = 48;
-      } },
-      // A second dive, and the bombs going in, from overhead.
-      { t0: 190, t1: 197, at: chase(cast.diveB, 22, 5, -2, 500) },
-      { t0: 197, t1: 208, at: (t, u, c) => {
-        Y.local(t, 180, 760 - 160 * u, -260, c.pos);
-        Y.local(t, 0, 0, 10, c.look);
-        c.fov = 42;
-      } },
-      // The Avengers again, from high astern, as she turns to comb them.
-      { t0: 208, t1: 222, at: (t, u, c) => {
-        Y.local(t, -140, 380 - 60 * u, -980 + 140 * u, c.pos);
-        Y.local(t, 0, 0, 380, c.look);
-        c.fov = 42;
-      } },
-      // An Avenger shot up over her, going in.
-      { t0: 222, t1: 234, at: (t, u, c) => {
-        const f = cast.downed;
-        Y.local(t, 560, 14, -520 + 60 * u, c.pos);
-        if (f.live && !(f.down && f.down.gone)) c.hold = f.pos.clone();
-        follow(c, c.hold || Y.local(t, 0, 30, 0, _t), 0.2);
-        c.fov = 40;
-      } },
-      // Listing, burning, low on the water off her port bow.
-      { t0: 234, t1: 248, at: (t, u, c) => {
-        Y.local(t, 520 - 60 * u, 9, 330 - 40 * u, c.pos);
-        Y.local(t, 0, 12, -20, c.look);
-        c.fov = 38;
-      } },
-      // From her starboard side as she stops and rolls over.
-      { t0: 248, t1: 263, at: (t, u, c) => {
-        Y.local(t, -470 + 40 * u, 7, 120 - 40 * u, c.pos);
-        Y.local(t, 0, 12 + 10 * u, 0, c.look);
-        c.fov = 40;
-      } },
-      // Her magazines, from two miles off.
-      { t0: 263, t1: 284, at: (t, u, c) => {
-        if (!c.fix) c.fix = Y.local(263, 1500, 16, 950, new THREE.Vector3());
-        c.pos.copy(c.fix);
-        Y.local(263, 0, 60 + 160 * ease((u - 0.35) / 0.65), 0, c.look);
-        c.fov = 38;
-      } },
-      // And up and away over the column as the last of them go home.
-      { t0: 284, t1: LOOP, at: (t, u, c) => {
-        const e = ease(u);
-        Y.local(263, 1500 - 200 * e, 16 + 600 * e, 950 + 700 * e, c.pos);
-        Y.local(263, 0, 220 - 120 * e, 0, c.look);
-        c.fov = 36 + 6 * e;
-      } },
-    ];
+  begin(mod) {
+    this.strike = new mod.Battle(this.scene, this.ocean, this.wakes, {
+      effects: this.effects, flak: this.flak, bombs: this.bombs, flames: this.flames, bursts: this.bursts,
+    });
+    this.loop = mod.LOOP;
+    this.shots = mod.shots(this.strike);
+    this.clock = 0;
+    this.shotIx = -1;
+    this.prev = null;
   }
 
   // --- every frame ----------------------------------------------------------
@@ -436,7 +335,7 @@ export class TitleScene {
       fade = 1 - ease(this.time / 2.5);
     } else {
       this.clock += dt;
-      if (this.clock >= LOOP) {
+      if (this.clock >= this.loop) {
         // Round again: everything put back as it was at the start.
         this.clock = 0;
         this.strike.reset();
@@ -464,7 +363,7 @@ export class TitleScene {
         if (k >= 1) this.prev = null;
       }
       // In from black at the top, out to black at the end.
-      fade = Math.max(1 - ease(t / 2), ease((t - (LOOP - 2.5)) / 2.5));
+      fade = Math.max(1 - ease(t / 2), ease((t - (this.loop - 2.5)) / 2.5));
     }
 
     // Never under the sea, whatever a shot asks.
@@ -503,4 +402,223 @@ export class TitleScene {
       if (o.geometry) o.geometry.dispose();
     });
   }
+}
+
+// --- the shots ----------------------------------------------------------
+
+/**
+ * Every shot: from when to when, how it moves (`at(t, u, cam)` sets the
+ * camera's position, what it looks at and its field of view), and how long
+ * it takes to glide in from the shot before -- none, and it is a cut.
+ */
+function tenGoShots(S) {
+  const Y = S.yamatoTrack, C = S.cvTrack;
+  const Ya = S.yamato, CV = S.carriers[0];
+  const FD = S.deckY;
+  const cast = S.cast;
+  const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _t = new THREE.Vector3();
+  const _q = new THREE.Quaternion();
+  // The way an aeroplane is facing, and her right.
+  const frame = (f) => {
+    _f.set(0, 0, 1).applyQuaternion(f.quat);
+    _r.set(-1, 0, 0).applyQuaternion(f.quat);
+    return [_f, _r];
+  };
+  const chase = (f, back, up, side, ahead = 400) => (t, u, c) => {
+    const [fw, rt] = frame(f);
+    c.pos.copy(f.pos).addScaledVector(fw, -back).addScaledVector(rt, side);
+    c.pos.y += up;
+    c.look.copy(f.pos).addScaledVector(fw, ahead);
+  };
+  // Eased onto a moving thing from wherever the camera was looking.
+  const follow = (c, p, k = 0.08) => { c.look.lerp(p, k); };
+  return [
+    // ---- the carriers.
+    // From high on the Essex's island, over her deck load spotted aft with
+    // wings folded: the first Hellcat taxies up, spreads her wings, runs up
+    // and goes away down the deck under the lens and off the bow.
+    { t0: 0, t1: 10, at: (t, u, c) => {
+      CV.world(-15, FD + 17, -24 + 4 * u, c.pos);
+      const aft = CV.world(3, FD, -72, _t);
+      if (u < 0.02) c.look.copy(aft);
+      const f = cast.launch;
+      follow(c, t > 3.8 ? f.pos : aft, 0.035);
+      c.fov = 50;
+    } },
+    // From among the deck load aft, the next one away up the deck and off.
+    { t0: 10, t1: 20, at: (t, u, c) => {
+      CV.world(10.5, FD + 2.0, -40 + 6 * u, c.pos);
+      CV.world(-2, FD + 6 + 20 * ease((u - 0.5) * 2), 140, c.look);
+      c.fov = 56;
+    } },
+    // The task group from above: the carriers in their box, each flying off.
+    { t0: 20, t1: 31, at: (t, u, c) => {
+      C.local(t, -900 + 150 * u, 300 - 80 * u, -1300 + 200 * u, c.pos);
+      C.local(t, 600, 0, 900, c.look);
+      c.fov = 40;
+    } },
+    // ---- the strike.
+    // Out over the cloud with the formation.
+    { t0: 31, t1: 41, at: chase(cast.lead, 60, 14, 26, 700) },
+    // And the whole of it going over the lens.
+    { t0: 41, t1: 51, at: (t, u, c) => {
+      if (!c.fix) c.fix = cast.lead.path.at(47, new THREE.Vector3()).add(_t.set(-40, -90, -60));
+      c.pos.copy(c.fix);
+      if (u < 0.02) c.look.copy(cast.lead.pos);
+      follow(c, cast.lead.pos, 0.06);
+      c.fov = 52;
+    } },
+    // ---- the Yamato.
+    // From high on her quarter, her ring of destroyers about her.
+    { t0: 51, t1: 60, at: (t, u, c) => {
+      Y.local(t, -560 + 160 * u, 260 - 120 * u, -820 + 260 * u, c.pos);
+      Y.local(t, 0, 20, 160, c.look);
+      c.fov = 46;
+    } },
+    // Down on the water off her bow, her turrets training round and up.
+    { t0: 60, t1: 67.5, at: (t, u, c) => {
+      Y.local(t, 58 + 6 * u, 9, 118 - 10 * u, c.pos);
+      Ya.world(0, 22, 18, c.look);
+      c.fov = 52;
+    } },
+    // Over the back of No.2 turret, along her barrels, as the main battery fires.
+    { t0: 67.5, t1: 74, at: (t, u, c) => {
+      const m = Ya.turrets[1];
+      m.getWorldPosition(_t);
+      m.getWorldQuaternion(_q);
+      _f.set(0, 0, 1).applyQuaternion(_q).setY(0).normalize();
+      c.pos.copy(_t).addScaledVector(_f, -30 + 4 * u);
+      c.pos.y += 9;
+      c.pos.x += -_f.z * 7;
+      c.pos.z += _f.x * 7;
+      c.look.copy(_t).addScaledVector(_f, 300);
+      c.look.y += 110;
+      c.fov = 60;
+    } },
+    // Her Type 3 shell bursting in among the dive bombers.
+    { t0: 74, t1: 84, at: (t, u, c) => {
+      const f = cast.diveA;
+      const [fw, rt] = frame(f);
+      c.pos.copy(f.pos).addScaledVector(rt, 240 - 60 * u).addScaledVector(fw, -220 + 80 * u);
+      c.pos.y += 40;
+      c.look.copy(f.pos).addScaledVector(fw, 330);
+      c.fov = 54;
+    } },
+    // A Hellcat going in ahead of them, guns going.
+    { t0: 84, t1: 92, at: chase(cast.strafeA, 24, 4, 5, 500) },
+    // Over the shoulder of a Dauntless, seventy degrees down, the Yamato
+    // filling the windscreen.
+    { t0: 92, t1: 103.6, at: chase(cast.diveA, 20, 4.5, 1.5, 500) },
+    // And down with her bomb.
+    { t0: 103.6, t1: 110, at: (t, u, c) => {
+      const B = cast.bomb;
+      if (!B) { chase(cast.diveA, 20, 4.5, 1.5, 500)(t, u, c); return; }
+      const b = B.b;
+      // Where it is going in, and the camera riding down the line to it.
+      _t.set(b.x1, 14, b.z1);
+      if (!B.landed) {
+        _f.set(b.x, b.y, b.z).sub(_t);
+        if (_f.lengthSq() > 400) B.dir = _f.normalize().clone();
+      }
+      _f.copy(B.dir || UPV);
+      if (!B.landed) {
+        c.pos.set(b.x, b.y, b.z).addScaledVector(_f, 10);
+        c.pos.y += 1.5;
+        c.look.copy(_t);
+      } else {
+        // It is in: the camera thrown back and up off the blast, looking at the fire.
+        if (!c.fix) c.fix = _t.clone().addScaledVector(_f, 170).add(new THREE.Vector3(0, 50, 0));
+        c.pos.lerp(c.fix, 0.12);
+        follow(c, _t, 0.1);
+      }
+      c.fov = 58;
+    } },
+    // From her own upperworks, the next ones coming down out of the sun.
+    { t0: 110, t1: 122, at: (t, u, c) => {
+      Ya.world(11, 30, -36, c.pos);
+      const f = cast.diveA2;
+      const aft = Ya.world(0, 700, -900, _t);
+      if (u < 0.02) c.look.copy(aft);
+      follow(c, f.live && !f.down ? f.pos : aft, 0.06);
+      c.fov = 64;
+    } },
+    // Down on the sea behind an Avenger making her run.
+    { t0: 122, t1: 138, at: chase(cast.torpA, 32, 5, 11, 400) },
+    // The fish running in, from the sea off her port beam.
+    { t0: 138, t1: 154, at: (t, u, c) => {
+      Y.local(t, 560, 5, -220 + 80 * u, c.pos);
+      Y.local(t, 0, 16, 30, c.look);
+      c.fov = 40;
+    } },
+    // Round her, burning, every gun she has firing.
+    { t0: 154, t1: 168, glide: 1.5, at: (t, u, c) => {
+      const a = 2.4 + u * 1.6;
+      Y.local(t, Math.sin(a) * 520, 90 - 40 * u, Math.cos(a) * 520, c.pos);
+      Y.local(t, 0, 24, 0, c.look);
+      c.fov = 40;
+    } },
+    // One of her destroyers going past at thirty knots, a Hellcat on her.
+    { t0: 168, t1: 179, at: (t, u, c) => {
+      const E = S.escorts[3];
+      if (!c.fix) c.fix = E.track.local(173.5, 46, 5, 0, new THREE.Vector3());
+      c.pos.copy(c.fix);
+      E.world(0, 6, 0, _t);
+      if (u < 0.02) c.look.copy(_t);
+      follow(c, _t, 0.15);
+      c.fov = 48;
+    } },
+    // The main battery again, from low on her quarter.
+    { t0: 179, t1: 190, at: (t, u, c) => {
+      Y.local(t, -230 - 20 * u, 8, -270 + 60 * u, c.pos);
+      Y.local(t, 0, 34, 90, c.look);
+      c.fov = 48;
+    } },
+    // A second dive, and the bombs going in, from overhead.
+    { t0: 190, t1: 197, at: chase(cast.diveB, 22, 5, -2, 500) },
+    { t0: 197, t1: 208, at: (t, u, c) => {
+      Y.local(t, 180, 760 - 160 * u, -260, c.pos);
+      Y.local(t, 0, 0, 10, c.look);
+      c.fov = 42;
+    } },
+    // The Avengers again, from high astern, as she turns to comb them.
+    { t0: 208, t1: 222, at: (t, u, c) => {
+      Y.local(t, -140, 380 - 60 * u, -980 + 140 * u, c.pos);
+      Y.local(t, 0, 0, 380, c.look);
+      c.fov = 42;
+    } },
+    // An Avenger shot up over her, going in.
+    { t0: 222, t1: 234, at: (t, u, c) => {
+      const f = cast.downed;
+      Y.local(t, 560, 14, -520 + 60 * u, c.pos);
+      if (f.live && !(f.down && f.down.gone)) c.hold = f.pos.clone();
+      follow(c, c.hold || Y.local(t, 0, 30, 0, _t), 0.2);
+      c.fov = 40;
+    } },
+    // Listing, burning, low on the water off her port bow.
+    { t0: 234, t1: 248, at: (t, u, c) => {
+      Y.local(t, 520 - 60 * u, 9, 330 - 40 * u, c.pos);
+      Y.local(t, 0, 12, -20, c.look);
+      c.fov = 38;
+    } },
+    // From her starboard side as she stops and rolls over.
+    { t0: 248, t1: 263, at: (t, u, c) => {
+      Y.local(t, -470 + 40 * u, 7, 120 - 40 * u, c.pos);
+      Y.local(t, 0, 12 + 10 * u, 0, c.look);
+      c.fov = 40;
+    } },
+    // Her magazines, from two miles off.
+    { t0: 263, t1: 284, at: (t, u, c) => {
+      if (!c.fix) c.fix = Y.local(263, 1500, 16, 950, new THREE.Vector3());
+      c.pos.copy(c.fix);
+      Y.local(263, 0, 60 + 160 * ease((u - 0.35) / 0.65), 0, c.look);
+      c.fov = 38;
+    } },
+    // And up and away over the column as the last of them go home.
+    { t0: 284, t1: LOOP, at: (t, u, c) => {
+      const e = ease(u);
+      Y.local(263, 1500 - 200 * e, 16 + 600 * e, 950 + 700 * e, c.pos);
+      Y.local(263, 0, 220 - 120 * e, 0, c.look);
+      c.fov = 36 + 6 * e;
+    } },
+  ];
 }

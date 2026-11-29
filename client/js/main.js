@@ -4,7 +4,7 @@
 import { letGoBoards } from './render/boardgl.js';
 import { GPU, setGpuLevel } from './render/gpusafe.js';
 import * as THREE from '../../vendor/three.module.js';
-import { TitleScene } from './menu.js';
+import { TitleScene, titleSceneId } from './menu.js';
 import { ShipyardScene, hullSheet, armsSheet } from './shipyard.js';
 import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } from './render/ships.js';
 import { paintGateHulls } from './gatehulls.js';
@@ -1973,6 +1973,7 @@ const optVol = document.getElementById('opt-volume');
 const optSens = document.getElementById('opt-sens');
 const optSkill = document.getElementById('opt-skill');
 const optQuality = document.getElementById('opt-quality');
+const optTitle = document.getElementById('opt-title');
 const optShadows = document.getElementById('opt-shadows');
 const optPotato = document.getElementById('opt-potato');
 const optRecoil = document.getElementById('opt-recoil');
@@ -1987,6 +1988,7 @@ optVol.value = settings.volume;
 optSens.value = Math.round(settings.sensitivity * 100);
 optSkill.value = settings.botSkill;
 optQuality.value = settings.quality;
+if (optTitle) optTitle.value = titleSceneId(settings);
 optShadows.checked = settings.shadows;
 if (optPotato) optPotato.checked = settings.potato === true;
 optRecoil.checked = settings.recoil;
@@ -2010,6 +2012,13 @@ optSens.oninput = () => {
   document.getElementById('sens-val').textContent = s.toFixed(1);
 };
 optSkill.onchange = () => setSettings({ botSkill: optSkill.value });
+// Which battle plays behind the menus: changed over at once, behind a fade.
+if (optTitle) {
+  optTitle.onchange = () => {
+    setSettings({ titleScene: optTitle.value });
+    title?.setScenario(titleSceneId());
+  };
+}
 optQuality.onchange = () => { setSettings({ quality: optQuality.value }); applyQuality(); toast('Quality applies to the next battle.'); };
 optShadows.onchange = () => setSettings({ shadows: optShadows.checked });
 if (optPotato) {
