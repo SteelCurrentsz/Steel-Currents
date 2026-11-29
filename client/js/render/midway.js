@@ -413,9 +413,9 @@ export function shots(S) {
     } },
     // The four of them from above, turning together, their screen out round them.
     { t0: 31, t1: 43, at: (t, u, c) => {
-      Ka.track.local(t, 2400 - 200 * u, 900 - 100 * u, -2600 + 400 * u, c.pos);
-      Ak.track.local(t, -900, 0, 600, c.look);
-      c.fov = 42;
+      Ka.track.local(t, 1500 - 150 * u, 380 - 60 * u, -1500 + 300 * u, c.pos);
+      Ak.track.local(t, -700, 0, -300, c.look);
+      c.fov = 50;
     } },
     // ---- the torpedo planes. Low over the sea with them.
     { t0: 43, t1: 56, at: chase(cast.devLead, 30, 5, 10, 500) },
