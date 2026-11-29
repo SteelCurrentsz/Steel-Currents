@@ -8981,12 +8981,65 @@ check('the Credits screen credits the model the Tillman is drawn from, after the
     && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the credit is not as its licence asks');
 });
 
-check('Premium Equipment, Ships has a screen, and the Tillman is free to sail while ads are off', () => {
+check('Premium Equipment, Ships has a screen, and the Tillman is free to sail in a browser, where there are no ads', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="screen-premium-ships"'), 'there is no Premium Ships screen');
   assert.ok(html.includes('data-premium="ships"'), 'the store has no Ships department');
-  assert.equal(ADS_REQUIRED, false, 'premium hulls are locked behind ads already');
+  assert.equal(ADS_REQUIRED, false, 'premium hulls are locked behind ads outside the app');
   assert.ok(premiumUnlocked('tillman'), 'the Tillman is locked');
+});
+
+// Inside the iOS app: a stand-in for Capacitor's native bridge and the AdMob
+// plugin behind it, and a fresh copy of the store module that finds it.
+const appAds = await (async () => {
+  const calls = [];
+  let closeEarly = false;
+  const store = new Map();
+  const prev = { cap: globalThis.Capacitor, ls: globalThis.localStorage };
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  globalThis.Capacitor = {
+    isNativePlatform: () => true,
+    getPlatform: () => 'ios',
+    isPluginAvailable: (n) => n === 'AdMob',
+    nativePromise: async (plugin, method, opts) => {
+      calls.push({ plugin, method, opts });
+      if (method === 'requestConsentInfo') return { status: 'OBTAINED', isConsentFormAvailable: true, canRequestAds: true };
+      if (method === 'trackingAuthorizationStatus') return { status: 'notDetermined' };
+      if (method === 'showRewardVideoAd' && closeEarly) throw new Error('Rewarded ad dismissed before earning a reward.');
+      if (method === 'showRewardVideoAd') return { type: 'coins', amount: 1 };
+      return {};
+    },
+  };
+  try {
+    const m = await import('../client/js/premium.js?in-app');
+    const out = { required: m.ADS_REQUIRED, lockedBefore: !m.premiumUnlocked('tillman') };
+    out.unlocked = await m.unlockWithAd('tillman');
+    out.openAfter = m.premiumUnlocked('tillman');
+    closeEarly = true;
+    out.earlyClose = await m.unlockWithAd('aki');
+    out.akiLocked = !m.premiumUnlocked('aki');
+    out.calls = calls;
+    return out;
+  } finally {
+    globalThis.Capacitor = prev.cap;
+    globalThis.localStorage = prev.ls;
+  }
+})();
+
+check('In the app, a premium hull unlocks only after an AdMob rewarded video is watched to the end', () => {
+  assert.equal(appAds.required, true, 'the app does not ask for an ad');
+  assert.ok(appAds.lockedBefore, 'the Tillman is unlocked before any ad');
+  assert.ok(appAds.unlocked && appAds.openAfter, 'watching the ad did not unlock the Tillman');
+  assert.ok(!appAds.earlyClose && appAds.akiLocked, 'an ad closed early still unlocked the Aki');
+  const order = appAds.calls.map((c) => c.method);
+  assert.ok(appAds.calls.every((c) => c.plugin === 'AdMob'), 'a call went to some other plugin');
+  for (const [a, b] of [['requestConsentInfo', 'initialize'], ['requestTrackingAuthorization', 'initialize'],
+    ['initialize', 'prepareRewardVideoAd'], ['prepareRewardVideoAd', 'showRewardVideoAd']]) {
+    assert.ok(order.indexOf(a) >= 0 && order.indexOf(a) < order.indexOf(b), `${a} did not come before ${b}`);
+  }
+  assert.equal(order.filter((m) => m === 'initialize').length, 1, 'AdMob was initialised more than once');
+  const prep = appAds.calls.find((c) => c.method === 'prepareRewardVideoAd').opts;
+  assert.match(prep.adId, /^ca-app-pub-\d+\/\d+$/, 'the rewarded ad unit ID is not an AdMob unit ID');
 });
 
 check('USS Tillman throws a Kingfisher off a catapult trained out over her quarter, on the simulation\'s clock', () => {

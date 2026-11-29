@@ -86,12 +86,22 @@ Your game data is hosted on:
 ### 6.3 Multiplayer Servers
 Player connection data (IP address, port, bandwidth) is necessary for multiplayer functionality but is not stored permanently.
 
+### 6.4 Advertising (iOS and Android apps)
+The mobile apps show optional rewarded video ads, served by Google AdMob, when you choose to unlock a premium ship. To serve and measure those ads, Google may collect:
+- Device advertising identifiers (IDFA on iOS, only if you allow tracking; Advertising ID on Android)
+- IP address and approximate location derived from it
+- Device type, operating system and app version
+- Ad interactions (impressions, clicks, whether a video was watched)
+
+On iOS you are asked whether to allow tracking, and you can change this at any time in Settings > Privacy & Security > Tracking. In the EEA, UK, Switzerland and US states with privacy laws you are asked for consent through Google's consent form before personalized ads are shown. If you decline, you may still see non-personalized ads. Google's use of this data is described at https://policies.google.com/technologies/partner-sites.
+
+The web version of the game shows no ads.
+
 ## 7. Data Sharing
 
 We **do NOT**:
 - Sell your personal data to third parties
-- Share data for marketing purposes
-- Disclose data to advertisers
+- Share data for marketing purposes, other than the advertising described in Section 6.4
 - Share data without consent (except as required by law)
 
 We **may** share data with:

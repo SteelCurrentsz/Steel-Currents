@@ -1634,7 +1634,7 @@ function renderPremiumSpecial() {
     card.querySelector('button').onclick = async () => {
       audio.click();
       if (!premiumUnlocked(id)) {
-        if (!(await unlockWithAd(id))) { toast('No advertisement could be played. Try again later.'); return; }
+        if (!(await unlockWithAd(id))) { toast('The ad was not watched to the end. Try again in a moment.'); return; }
         toast(`${c.fullName || c.name} is unlocked.`);
         renderPremiumSpecial();
         return;
@@ -1672,7 +1672,7 @@ function renderPremiumShips() {
     card.querySelector('button').onclick = async () => {
       audio.click();
       if (!premiumUnlocked(id)) {
-        if (!(await unlockWithAd(id))) { toast('No advertisement could be played. Try again later.'); return; }
+        if (!(await unlockWithAd(id))) { toast('The ad was not watched to the end. Try again in a moment.'); return; }
         toast(`${c.fullName || c.name} is unlocked.`);
         renderPremiumShips();
         return;
