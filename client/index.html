@@ -292,11 +292,9 @@
       </label>
       <div class="field">
         <span>Host a battle</span>
-        <div class="mp-modes">
-          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Each captain commissions his own side &mdash; ships, guns, tanks, bombers, towns &mdash; and both sides see everything.</span></button>
-          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>The same, under custom battle rules: each side sees only what its own lookouts find.</span></button>
-          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each and whatever she launches. One against one, up to a dozen against a dozen.</span></button>
-          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>All of you aboard one Yamato against the American carriers. Sink them all, or stay afloat ten minutes.</span></button>
+        <div class="mp-host">
+          <button class="btn" id="mp-host" type="button">Host a Battle</button>
+          <span class="muted">You get a four-character code straight away. Send it to your friends, and choose the battle while they come aboard.</span>
         </div>
       </div>
       <div class="field">
@@ -326,7 +324,17 @@
       <div class="mpl-code">
         <span>Battle code</span><b id="mpl-code">----</b>
         <button class="btn ghost" id="mpl-copy" type="button">Copy</button>
-        <span class="muted">Give it to the captains you want in this battle.</span>
+        <span class="muted">Send it to the captains you want in this battle.</span>
+      </div>
+      <div class="field" id="mpl-mode-field">
+        <span>Battle</span>
+        <p class="muted" id="mpl-mode-wait">The host is choosing the battle…</p>
+        <div class="mp-modes" id="mpl-modes">
+          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Each captain commissions his own side &mdash; ships, guns, tanks, bombers, towns &mdash; and both sides see everything.</span></button>
+          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>The same, under custom battle rules: each side sees only what its own lookouts find.</span></button>
+          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each and whatever she launches. One against one, up to a dozen against a dozen.</span></button>
+          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>All of you aboard one Yamato against the American carriers. Sink them all, or stay afloat ten minutes.</span></button>
+        </div>
       </div>
       <div class="field" id="mpl-side-field">
         <span>Your side</span>
@@ -335,7 +343,7 @@
           <button class="btn ghost" id="mpl-side-1" type="button">Enemy</button>
         </div>
       </div>
-      <div class="field">
+      <div class="field" id="mpl-field-field">
         <span>Battlefield</span>
         <div class="mpl-settings">
           <b id="mpl-place"></b>

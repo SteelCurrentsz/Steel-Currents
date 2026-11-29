@@ -44,7 +44,15 @@ export const HOLD_OUT = 600;
 /** What she is up against: the carriers of a fast carrier task group. */
 export const STATIONS_FLEET = ['essex', 'enterprise', 'hornet', 'lexington', 'essex', 'ranger'];
 
+// Four characters, letters and figures, with none that read as another
+// (no O or 0, no I or 1). A lobby has its code the moment it is opened --
+// before the host has chosen what kind of battle it is -- so he can send it
+// to his friends while he sets the rest up.
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** How many captains a lobby takes before its mode has been chosen. */
+const OPEN_MAX = 24;
+const modeOf = (lb) => (lb.mode ? MP_MODES[lb.mode] : null);
+const maxOf = (lb) => modeOf(lb)?.max ?? OPEN_MAX;
 
 const num = (v) => (Number.isFinite(v) ? v : undefined);
 const shipIds = (a, cap) => (Array.isArray(a) ? a.filter((id) => typeof id === 'string' && SHIP_CLASSES[id]).slice(0, cap) : []);
@@ -114,14 +122,14 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
   };
 
   const summary = (lb) => ({
-    code: lb.code, mode: lb.mode, name: MP_MODES[lb.mode].name,
+    code: lb.code, mode: lb.mode, name: modeOf(lb)?.name || 'Choosing a battle',
     host: lb.members.get(lb.hostId)?.player.name || 'Captain',
-    players: lb.members.size, max: MP_MODES[lb.mode].max,
+    players: lb.members.size, max: maxOf(lb),
     place: lb.settings.place || '',
   });
 
   const openList = () => [...lobbies.values()]
-    .filter((lb) => lb.phase === 'lobby' && lb.members.size < MP_MODES[lb.mode].max).map(summary);
+    .filter((lb) => lb.phase === 'lobby' && lb.members.size < maxOf(lb)).map(summary);
 
   function broadcast(lb, msg) {
     for (const m of lb.members.values()) m.player.send(msg);
@@ -135,7 +143,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
     }));
     for (const m of lb.members.values()) {
       m.player.send({
-        t: 'mpLobby', code: lb.code, mode: lb.mode, name: MP_MODES[lb.mode].name,
+        t: 'mpLobby', code: lb.code, mode: lb.mode, name: modeOf(lb)?.name || 'Multiplayer Battle',
         settings: lb.settings, members, you: m.player.id, host: m.player.id === lb.hostId,
       });
     }
@@ -143,7 +151,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
 
   /** The side with fewer captains on it, the host's first when they are even. */
   function lighterSide(lb) {
-    if (MP_MODES[lb.mode].coop) return 0;
+    if (modeOf(lb)?.coop) return 0;
     const n = [0, 0];
     for (const m of lb.members.values()) n[m.team]++;
     return n[1] < n[0] ? 1 : 0;
@@ -179,9 +187,11 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
 
   /** Why the host cannot start yet, or '' if he can. */
   function blocker(lb) {
-    const mode = MP_MODES[lb.mode];
+    const mode = modeOf(lb);
+    if (!mode) return 'Choose what kind of battle this is first.';
     const members = [...lb.members.values()];
     if (members.some((m) => !m.ready && m.player.id !== lb.hostId)) return 'Not everyone is ready.';
+    if (mode.fleet && !lb.settings.fixed) return 'Set the battlefield and commission your own forces first.';
     if (mode.fleet && members.some((m) => !m.forces)) return 'Every captain has to commission his forces first.';
     if (!mode.coop) {
       const n = [0, 0];
@@ -189,6 +199,26 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
       if (!n[0] || !n[1]) return 'There has to be a captain on each side.';
     }
     return '';
+  }
+
+  /**
+   * The kind of battle settled, or changed: everybody's forces and readiness
+   * start again, because what they had was for another battle.
+   */
+  function setMode(lb, mode) {
+    lb.mode = mode;
+    const M = MP_MODES[mode];
+    lb.settings = mode === 'stations'
+      ? { ...cleanSettings({ ...lb.settings, mapId: 'open_ocean' }), place: 'Open ocean', fixed: true }
+      : mode === 'fvf'
+        ? { ...cleanSettings(lb.settings), place: MAP_PRESETS.find((p) => p.id === lb.settings.mapId)?.name || '', fixed: true }
+        : { ...cleanSettings(lb.settings), fixed: false };
+    for (const m of lb.members.values()) {
+      m.forces = null;
+      m.ready = false;
+      if (M.coop) m.team = 0;
+      if (mode === 'fvf' && !m.classId) m.classId = 'fletcher';
+    }
   }
 
   /** The 'joined' message a captain gets once his battle has been raised. */
@@ -331,17 +361,33 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
         return true;
 
       case 'mpHost': {
-        if (!MP_MODES[msg.mode]) { player.send({ t: 'error', msg: 'There is no such battle.' }); return true; }
+        // A lobby and its code first, and nothing else: what kind of battle
+        // it is, and where, the host settles once it is open (see mpMode).
         if (player.lobby) leave(player);
-        const settings = msg.mode === 'stations'
-          ? cleanSettings({ ...msg.settings, mapId: 'open_ocean' }) : cleanSettings(msg.settings);
-        const fresh = { code: newCode(), mode: msg.mode, hostId: player.id, phase: 'lobby', settings, members: new Map() };
+        const fresh = {
+          code: newCode(), mode: null, hostId: player.id, phase: 'lobby',
+          settings: { ...cleanSettings(msg.settings), fixed: false }, members: new Map(),
+        };
         lobbies.set(fresh.code, fresh);
         join(player, fresh, msg.name);
-        const m = fresh.members.get(player.id);
-        m.team = 0;
-        if (MP_MODES[msg.mode].fleet && msg.forces) m.forces = cleanForces(msg.forces, 0);
+        fresh.members.get(player.id).team = 0;
+        if (MP_MODES[msg.mode]) setMode(fresh, msg.mode);
         sendLobby(fresh);
+        return true;
+      }
+
+      case 'mpMode': {
+        if (!me || player.id !== lb.hostId) return true;
+        if (!MP_MODES[msg.mode]) { player.send({ t: 'error', msg: 'There is no such battle.' }); return true; }
+        if (lb.members.size > MP_MODES[msg.mode].max) {
+          player.send({ t: 'error', msg: `${MP_MODES[msg.mode].name} takes ${MP_MODES[msg.mode].max} captains at most.` });
+          return true;
+        }
+        if (lb.mode !== msg.mode) {
+          setMode(lb, msg.mode);
+          broadcast(lb, { t: 'chat', sys: 1, from: 'Lobby', msg: `The host has chosen ${MP_MODES[msg.mode].name}.` });
+        }
+        sendLobby(lb);
         return true;
       }
 
@@ -349,7 +395,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
         const code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         const to = lobbies.get(code);
         if (!to || to.phase !== 'lobby') { player.send({ t: 'error', msg: 'There is no battle forming under that code.' }); return true; }
-        if (to.members.size >= MP_MODES[to.mode].max && !to.members.has(player.id)) {
+        if (to.members.size >= maxOf(to) && !to.members.has(player.id)) {
           player.send({ t: 'error', msg: 'That battle is full.' });
           return true;
         }
@@ -364,7 +410,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
         return true;
 
       case 'mpSide': {
-        if (!me || MP_MODES[lb.mode].coop) return true;
+        if (!me || !lb.mode || MP_MODES[lb.mode].coop) return true;
         const team = msg.team === 1 ? 1 : 0;
         if (me.team !== team) {
           me.team = team;
@@ -384,7 +430,21 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
       }
 
       case 'mpForces': {
-        if (!me || !MP_MODES[lb.mode].fleet) return true;
+        if (!me || !modeOf(lb)?.fleet) return true;
+        // The host's first forces set the battlefield, off his briefing: the
+        // place, the hour, the weather. Everybody else lays out on that.
+        if (player.id === lb.hostId && msg.settings) {
+          const next = cleanSettings(msg.settings);
+          const was = lb.settings;
+          const moved = !was.fixed || ['mapId', 'seed', 'half', 'lon', 'lat'].some((k) => was[k] !== next[k]);
+          lb.settings = { ...next, fixed: true };
+          if (moved) {
+            for (const o of lb.members.values()) if (o !== me && o.forces) { o.forces = null; o.ready = false; }
+          }
+        } else if (!lb.settings.fixed) {
+          player.send({ t: 'error', msg: 'Wait for the host to set the battlefield first.' });
+          return true;
+        }
         me.forces = cleanForces(msg.forces, me.team);
         me.ready = true;
         sendLobby(lb);
@@ -401,6 +461,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
         lb.settings = {
           ...was, time: next.time, weather: next.weather, fog: next.fog,
           ...(lb.mode === 'fvf' ? { mapId: next.mapId, place: MAP_PRESETS.find((p) => p.id === next.mapId)?.name || '' } : {}),
+          fixed: was.fixed,
         };
         sendLobby(lb);
         return true;
@@ -408,6 +469,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
 
       case 'mpReady': {
         if (!me) return true;
+        if (!lb.mode) { player.send({ t: 'error', msg: 'The host has not chosen the battle yet.' }); return true; }
         if (MP_MODES[lb.mode].fleet && !me.forces) {
           player.send({ t: 'error', msg: 'Commission your forces first.' });
           return true;
@@ -434,7 +496,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
       case 'chat': {
         if (player.room || !lb) return false;
         const text = String(msg.msg || '').slice(0, 140).trim();
-        if (text) broadcast(lb, { t: 'chat', from: player.name, team: me.team, msg: text });
+        if (text) broadcast(lb, { t: 'chat', from: player.name, team: modeOf(lb)?.coop ? 0 : me.team, msg: text });
         return true;
       }
 

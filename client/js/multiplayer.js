@@ -41,7 +41,6 @@ export class Multiplayer {
     Object.assign(this, { show, current, toast, click, getSettings, setSettings, buildShipPicker, onBriefing, onJoined, inBattle });
     this.net = null;
     this.lobby = null;       // the last mpLobby message, while in one
-    this.hosting = null;     // the fleet mode being set up to host, before its lobby exists
     this.battle = false;     // in a battle the service is running
     this.chatLog = [];
     this.bind();
@@ -62,8 +61,11 @@ export class Multiplayer {
     net.on('error', (m) => this.toast(m.msg || 'The battle service refused that.'));
     net.on('joined', (m) => {
       this.lobby = null;
-      this.hosting = null;
       this.battle = true;
+      // Nothing left holding the keys from the lobby: a chat line still
+      // focused there, now off the screen, swallowed the Enter that should
+      // have opened the battle's.
+      document.activeElement?.blur?.();
       this.chatUi();
       this.onJoined(m, net);
     });
@@ -98,8 +100,10 @@ export class Multiplayer {
   bind() {
     const $ = (id) => document.getElementById(id);
     $('mp-name').oninput = (e) => this.setSettings({ name: e.target.value || 'Captain' });
+    $('mp-host').onclick = () => { this.click(); this.host(); };
+    // The host's choice of battle, in his lobby -- with the code already up.
     for (const b of document.querySelectorAll('[data-mp]')) {
-      b.onclick = () => { this.click(); this.host(b.dataset.mp); };
+      b.onclick = () => { this.click(); this.send({ t: 'mpMode', mode: b.dataset.mp }); };
     }
     $('mp-join').onclick = () => {
       this.click();
@@ -176,7 +180,8 @@ export class Multiplayer {
     $('mp-chat-open').onclick = () => this.openChat();
     window.addEventListener('keydown', (e) => {
       if (!this.battle || !this.inBattle() || e.key !== 'Enter') return;
-      if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
+      const el = document.activeElement;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el?.tagName) && el.offsetParent !== null) return;
       e.preventDefault();
       this.openChat();
     });
@@ -197,27 +202,31 @@ export class Multiplayer {
       + `<span>${l.players}/${l.max}</span></button>`).join('');
   }
 
-  /** Host a battle. The fleet modes are set up on the briefing first, so the field exists before anybody joins. */
-  host(mode) {
-    const M = MP_MODES[mode];
-    if (!M) return;
+  /**
+   * Host a battle: a lobby, and its code, at once. What kind of battle it is
+   * and where it is fought are chosen in the lobby, with the code already on
+   * the screen to be sent to whoever is wanted in it.
+   */
+  host() {
     this.link();
-    if (M.fleet) {
-      this.hosting = mode;
-      this.onBriefing({ mode, name: M.name, arcade: !!M.arcade, side: 0, locked: null, hosting: true });
-      return;
+    if (this.send({ t: 'mpHost', name: this.name(), settings: { time: 'day', weather: 'sunny' } })) {
+      this.toast('Opening a lobby…');
     }
-    this.hosting = null;
-    this.send({ t: 'mpHost', mode, name: this.name(), settings: { time: 'day', weather: 'sunny' } });
   }
 
   /** Commission (or re-commission) this captain's forces for the lobby he is in. */
   commission() {
     const L = this.lobby;
-    if (!L) return;
+    if (!L || !L.mode) return;
     const M = MP_MODES[L.mode];
     const me = this.me();
-    this.onBriefing({ mode: L.mode, name: M.name, arcade: !!M.arcade, side: me?.team || 0, locked: L.settings, hosting: false });
+    // The host sets the battlefield on his own briefing, the first time he
+    // commissions; after that it is fixed for him too once anybody else has
+    // laid out on it. Everybody else waits for it.
+    const othersLaid = L.members.some((p) => p.id !== L.you && p.forces);
+    const free = L.host && (!L.settings.fixed || !othersLaid);
+    if (!free && !L.settings.fixed) { this.toast('Wait for the host to set the battlefield first.'); return; }
+    this.onBriefing({ mode: L.mode, name: M.name, arcade: !!M.arcade, side: me?.team || 0, locked: free ? null : L.settings });
   }
 
   /** The plotting board's Sortie, in a fleet mode: the forces go to the lobby. */
@@ -226,15 +235,11 @@ export class Multiplayer {
       classId: req.classId, allyClasses: req.allyClasses, wing: req.wing, allyWings: req.allyWings,
       allyGuns: req.allyGuns, allyBombers: req.allyBombers, airGroup: req.airGroup, vls: req.vls, layout: plan,
     };
-    if (this.hosting && !this.lobby) {
-      const settings = {
-        mapId: req.mapId, seed: req.seed, half: req.half, lon: req.lon, lat: req.lat, place: req.place,
-        time: req.time, weather: req.weather, fog: req.fog,
-      };
-      if (this.send({ t: 'mpHost', mode: this.hosting, name: this.name(), settings, forces })) this.toast('Opening the lobby…');
-      return;
-    }
-    if (this.send({ t: 'mpForces', forces })) {
+    const settings = this.lobby?.host ? {
+      mapId: req.mapId, seed: req.seed, half: req.half, lon: req.lon, lat: req.lat, place: req.place,
+      time: req.time, weather: req.weather, fog: req.fog,
+    } : undefined;
+    if (this.send({ t: 'mpForces', forces, settings })) {
       this.toast('Your forces are commissioned. Ready.');
       this.show('mplobby');
     }
@@ -242,13 +247,12 @@ export class Multiplayer {
 
   /** Back off the briefing: to the lobby if there is one, otherwise to the Multiplayer screen. */
   back() {
-    this.hosting = null;
     this.show(this.lobby ? 'mplobby' : 'mp');
   }
 
   /** What the plotting board's Sortie key says, for this captain. */
   goLabel() {
-    return this.lobby ? 'Ready' : 'Open Lobby';
+    return 'Ready';
   }
 
   me() { return this.lobby?.members.find((m) => m.id === this.lobby.you) || null; }
@@ -258,7 +262,6 @@ export class Multiplayer {
   onLobby(m) {
     const first = !this.lobby || this.lobby.code !== m.code;
     this.lobby = m;
-    this.hosting = null;
     if (first) {
       this.chatLog = this.chatLog.slice(-20);
       this.renderChat();
@@ -272,11 +275,30 @@ export class Multiplayer {
     const L = this.lobby;
     if (!L) return;
     const $ = (id) => document.getElementById(id);
-    const M = MP_MODES[L.mode];
+    const M = MP_MODES[L.mode] || null;
     const me = this.me();
-    $('mpl-title').textContent = M.name;
-    $('mpl-sub').textContent = M.blurb;
+    $('mpl-title').textContent = M ? M.name : 'Multiplayer Battle';
+    $('mpl-sub').textContent = M ? M.blurb
+      : L.host ? 'Send the code to your friends, and choose the battle while they come aboard.'
+        : 'You are aboard. The host is choosing the battle.';
     $('mpl-code').textContent = L.code;
+    // The kind of battle: the host's to choose, and to change while it is
+    // still forming; everybody else is shown what he chose.
+    $('mpl-modes').hidden = !L.host;
+    $('mpl-mode-wait').hidden = L.host || !!M;
+    $('mpl-mode-field').hidden = !L.host && !!M;
+    for (const b of document.querySelectorAll('#mpl-modes [data-mp]')) b.classList.toggle('on', b.dataset.mp === L.mode);
+    // Nothing else is settled until it has been chosen.
+    for (const id of ['mpl-side-field', 'mpl-field-field', 'mpl-ship-field']) $(id).hidden = !M;
+    $('mpl-forces').hidden = true;
+    $('mpl-ready').hidden = true;
+    $('mpl-start').hidden = !L.host;
+    if (!M) {
+      this.renderRoster(L, null);
+      $('mpl-start').disabled = true;
+      $('mpl-note').textContent = L.host ? 'Choose a battle above.' : 'Waiting for the host to choose the battle.';
+      return;
+    }
     // Sides: none in Battle Stations, where everybody is aboard her.
     $('mpl-side-field').hidden = !!M.coop;
     $('mpl-side-0').classList.toggle('on', me?.team === 0);
@@ -291,7 +313,7 @@ export class Multiplayer {
     $('mpl-fog').checked = !!s.fog;
     for (const id of ['mpl-map', 'mpl-time', 'mpl-weather', 'mpl-fog']) $(id).disabled = !L.host || (!!M.fleet);
     $('mpl-map-wrap').hidden = L.mode !== 'fvf';
-    $('mpl-place').textContent = M.fleet ? (s.place || 'Open sea')
+    $('mpl-place').textContent = M.fleet ? (s.fixed ? (s.place || 'Open sea') : 'Set by the host on his briefing')
       : L.mode === 'stations' ? 'Open ocean, out of sight of land' : '';
     // A ship of his own, in Fleet VS Fleet.
     $('mpl-ship-field').hidden = L.mode !== 'fvf';
@@ -299,7 +321,29 @@ export class Multiplayer {
       this.shipPicked = me.cls;
       this.buildShipPicker($('mpl-ships'), me.cls, (id) => { this.shipPicked = id; this.send({ t: 'mpShip', classId: id }); });
     }
-    // The roster: a column a side, or the one crew.
+    this.renderRoster(L, M);
+    // The keys at the foot.
+    $('mpl-forces').hidden = !M.fleet;
+    $('mpl-forces').disabled = !!M.fleet && !L.host && !s.fixed;
+    $('mpl-forces').textContent = me?.forces ? 'Change My Forces' : 'Commission My Forces';
+    $('mpl-ready').hidden = !!L.host;
+    $('mpl-ready').textContent = me?.ready ? 'Not Ready' : 'Ready';
+    $('mpl-start').hidden = !L.host;
+    const why = this.blocker();
+    $('mpl-start').disabled = !!why;
+    $('mpl-note').textContent = why || (L.host ? 'Everyone is ready.' : 'Waiting for the host to start the battle.');
+  }
+
+  /** The captains aboard: a column a side, or the one crew. */
+  renderRoster(L, M) {
+    const $ = (id) => document.getElementById(id);
+    if (!M) {
+      const list = L.members.map((p) => `<li class="${p.id === L.you ? 'you' : ''}"><span class="nm">${esc(p.name)}`
+        + `${p.host ? ' <i title="Host">&#9733;</i>' : ''}</span><span class="what"></span><span class="rdy"></span></li>`).join('');
+      $('mpl-team-0').innerHTML = `<h4>Aboard</h4><ul>${list}</ul>`;
+      $('mpl-team-1').innerHTML = '<h4>Sides</h4><ul><li class="muted">Taken once the battle is chosen</li></ul>';
+      return;
+    }
     const row = (p) => `<li class="${p.id === L.you ? 'you' : ''}">`
       + `<span class="nm">${esc(p.name)}${p.host ? ' <i title="Host">&#9733;</i>' : ''}</span>`
       + `<span class="what">${M.fleet ? (p.forces ? `${p.forces} commissioned` : 'commissioning…')
@@ -310,21 +354,14 @@ export class Multiplayer {
     $('mpl-team-1').innerHTML = M.coop
       ? '<h4>Against</h4><ul><li>American fast carrier task group</li><li class="muted">A carrier more for every hand aboard</li></ul>'
       : `<h4>Enemy side</h4><ul>${side(1)}</ul>`;
-    // The keys at the foot.
-    $('mpl-forces').hidden = !M.fleet;
-    $('mpl-forces').textContent = me?.forces ? 'Change My Forces' : 'Commission My Forces';
-    $('mpl-ready').hidden = !!L.host;
-    $('mpl-ready').textContent = me?.ready ? 'Not Ready' : 'Ready';
-    $('mpl-start').hidden = !L.host;
-    const why = this.blocker();
-    $('mpl-start').disabled = !!why;
-    $('mpl-note').textContent = why || (L.host ? 'Everyone is ready.' : 'Waiting for the host to start the battle.');
   }
 
   /** Why the host cannot start yet -- the same rules the service applies. */
   blocker() {
     const L = this.lobby;
     const M = MP_MODES[L.mode];
+    if (!M) return 'Choose a battle above.';
+    if (M.fleet && !L.settings.fixed) return 'Commission your forces: that sets the battlefield for everyone.';
     if (L.members.some((p) => !p.ready && !p.host)) return 'Waiting for every captain to be ready.';
     if (M.fleet && L.members.some((p) => !p.forces)) return 'Waiting for every captain to commission his forces.';
     if (!M.coop && (!L.members.some((p) => p.team === 0) || !L.members.some((p) => p.team === 1))) {

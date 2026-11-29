@@ -3788,3 +3788,7 @@ body:not(.in-battle) .mp-chat { display: none; }
 @media (max-width: 640px) {
   .mp-modes, .mpl-roster { grid-template-columns: 1fr; }
 }
+.mp-mode.on { border-color: var(--red); border-left-color: var(--sand); background: rgba(192, 33, 44, 0.18); }
+.mp-host { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.mp-host .muted { flex: 1 1 16rem; }
+.btn:disabled[id="mpl-forces"] { opacity: 0.5; }
