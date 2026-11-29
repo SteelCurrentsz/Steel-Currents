@@ -441,7 +441,7 @@ export function shots(S) {
       c.fov = 40;
     } },
     // ---- the Dauntlesses. With them over the cloud, out of the sun.
-    { t0: 92, t1: 100, at: chase(cast.diveA2, 50, 10, 30, 900) },
+    { t0: 92, t1: 100, at: chase(cast.diveA, 45, 9, 22, 900) },
     // The lead pushing over.
     { t0: 100, t1: 107, at: (t, u, c) => {
       const f = cast.diveA;
@@ -507,7 +507,8 @@ export function shots(S) {
     { t0: 170, t1: 176, at: chase(cast.valA, 22, 5, 2, 500) },
     // From Yorktown's island, the bombs coming down on her.
     { t0: 176, t1: 194, at: (t, u, c) => {
-      Yk.world(-14, HORNET.FD + 16, -8, c.pos);
+      // From the port deck edge abaft the island, across her flight deck.
+      Yk.world(11, HORNET.FD + 7, -60, c.pos);
       const f = cast.valA;
       const aft = Yk.world(0, 700, -1000, _t);
       if (u < 0.02) c.look.copy(aft);
@@ -540,9 +541,9 @@ export function shots(S) {
     { t0: 276, t1: LOOP, at: (t, u, c) => {
       const e = ease(u);
       const m = Ak.track.local(276, -900, 0, -1200, _t);
-      c.pos.set(m.x + 2200 + 800 * e, 120 + 1100 * e, m.z - 2600 - 900 * e);
-      c.look.set(m.x, 40, m.z);
-      c.fov = 44;
+      c.pos.set(m.x + 1800 + 500 * e, 60 + 420 * e, m.z - 2200 - 500 * e);
+      c.look.set(m.x, 60, m.z);
+      c.fov = 46;
     } },
   ];
 }
