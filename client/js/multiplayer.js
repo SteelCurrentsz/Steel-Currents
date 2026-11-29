@@ -61,10 +61,14 @@ export class Multiplayer {
     net.on('mpLobby', (m) => this.onLobby(m));
     net.on('mpLeft', () => { this.lobby = null; });
     net.on('chat', (m) => this.onChat(m));
-    net.on('error', (m) => this.toast(m.msg || 'The battle service refused that.'));
+    net.on('error', (m) => {
+      this.toast(m.msg || 'The battle service refused that.');
+      this.startDone();
+    });
     net.on('joined', (m) => {
       this.lobby = null;
       this.battle = true;
+      this.startDone();
       // Nothing left holding the keys from the lobby: a chat line still
       // focused there, now off the screen, swallowed the Enter that should
       // have opened the battle's.
@@ -141,7 +145,27 @@ export class Multiplayer {
       if (MP_MODES[this.lobby.mode].fleet && !me.forces) { this.commission(); return; }
       this.send({ t: 'mpReady', on: !me.ready });
     };
-    $('mpl-start').onclick = () => { this.click(); this.send({ t: 'mpStart' }); };
+    // Start always answers. A button that is simply switched off says
+    // nothing on a phone, where the note saying why is off the bottom of the
+    // screen: it says what is still wanted instead, and once it has been
+    // pressed, that the battle is being raised.
+    $('mpl-start').onclick = () => {
+      this.click();
+      const why = this.lobby ? this.blocker() : 'You are not in a lobby.';
+      if (why) { this.toast(why); return; }
+      if (this.starting) return;
+      if (this.send({ t: 'mpStart' })) {
+        this.starting = true;
+        $('mpl-start').textContent = 'Raising the battle…';
+        this.toast('Raising the battle…');
+        clearTimeout(this.startWait);
+        this.startWait = setTimeout(() => {
+          this.starting = false;
+          $('mpl-start').textContent = 'Start Battle';
+          if (this.lobby) this.toast('The battle service did not answer. Try Start again.');
+        }, 30000);
+      }
+    };
     $('mpl-copy').onclick = () => {
       this.click();
       const code = this.lobby?.code;
@@ -188,6 +212,14 @@ export class Multiplayer {
       e.preventDefault();
       this.openChat();
     });
+  }
+
+  /** Start has been answered, one way or the other. */
+  startDone() {
+    this.starting = false;
+    clearTimeout(this.startWait);
+    const b = document.getElementById('mpl-start');
+    if (b) b.textContent = 'Start Battle';
   }
 
   openChat() {
@@ -298,7 +330,7 @@ export class Multiplayer {
     $('mpl-start').hidden = !L.host;
     if (!M) {
       this.renderRoster(L, null);
-      $('mpl-start').disabled = true;
+      $('mpl-start').classList.add('waiting');
       $('mpl-note').textContent = L.host ? 'Choose a battle above.' : 'Waiting for the host to choose the battle.';
       return;
     }
@@ -333,7 +365,7 @@ export class Multiplayer {
     $('mpl-ready').textContent = me?.ready ? 'Not Ready' : 'Ready';
     $('mpl-start').hidden = !L.host;
     const why = this.blocker();
-    $('mpl-start').disabled = !!why;
+    $('mpl-start').classList.toggle('waiting', !!why);
     $('mpl-note').textContent = why || (L.host ? 'Everyone is ready.' : 'Waiting for the host to start the battle.');
   }
 

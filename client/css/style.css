@@ -3792,3 +3792,16 @@ body:not(.in-battle) .mp-chat { display: none; }
 .mp-host { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .mp-host .muted { flex: 1 1 16rem; }
 .btn:disabled[id="mpl-forces"] { opacity: 0.5; }
+/* Start not yet available: still pressable, so it can say why. */
+#mpl-start.waiting { background: #3a2626; color: rgba(255, 255, 255, 0.6); }
+/* Four keys at the foot of the lobby do not fit across a phone. */
+#screen-mplobby .panel-foot { flex-wrap: wrap; }
+#screen-mplobby .panel-foot .btn { flex: 1 1 auto; }
+#mpl-note { font-weight: 600; color: var(--sand); }
+/* The lobby's keys stay on the screen however far down it is scrolled: on a
+   phone held sideways the panel is several screens tall, and Start was the
+   last thing on it. */
+#screen-mplobby .panel-foot {
+  position: sticky; bottom: 0; z-index: 2;
+  background: rgba(9, 20, 33, 0.97); backdrop-filter: blur(6px);
+}
