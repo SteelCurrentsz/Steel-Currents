@@ -49,6 +49,9 @@ execFileSync('npx', [
   // hosts the battle in the page instead.
   'esbuild', 'client/js/main.js', ...(SPLIT ? ['client/js/simworker.js'] : []),
   `--define:__SIM_WORKER__=${SPLIT ? '"./simworker.js"' : '""'}`,
+  // A standalone page is not served by the battle service, so its
+  // Multiplayer button is sent to the public one (see multiplayer.js).
+  `--define:__MP_SERVER__=${JSON.stringify(process.env.MP_SERVER || 'wss://steelcurrents.com/ws')}`,
   // MINIFY=0 leaves the names in, for a profile that can be read.
   '--bundle', ...(process.env.MINIFY === '0' ? [] : ['--minify']),
   ...(SPLIT

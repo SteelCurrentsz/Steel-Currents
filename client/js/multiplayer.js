@@ -50,7 +50,10 @@ export class Multiplayer {
 
   link() {
     if (this.net) { this.net.connect(); return this.net; }
-    const net = new Net();
+    // Served by the battle service, the service is wherever the page came
+    // from; a standalone build (an artifact, the apps) names the public one.
+    // eslint-disable-next-line no-undef
+    const net = new Net(typeof __MP_SERVER__ !== 'undefined' && __MP_SERVER__ ? __MP_SERVER__ : undefined);
     this.net = net;
     net.on('open', () => { this.state(''); net.send({ t: 'mpList' }); if (this.lobby) net.send({ t: 'mpJoin', code: this.lobby.code, name: this.name() }); });
     net.on('close', () => this.state('No connection to the battle service. Trying again…'));
