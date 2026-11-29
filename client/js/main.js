@@ -669,6 +669,8 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
       case 'options': show('options'); break;
       case 'credits': show('credits'); break;
       case 'premium': show('premium'); break;
+      // A placeholder like the two above: there is no modding screen yet.
+      case 'modding': toast('Modding is coming soon.'); break;
       // Off a multiplayer captain's briefing, back to his lobby.
       case 'back': if (current === 'custom' && briefing.mp) mpUi.back(); else show('title'); break;
       case 'account': openAccount(); break;
