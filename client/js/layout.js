@@ -147,25 +147,34 @@ export class LayoutMap {
     this.half = this.world.half;
 
     // Team 0 is the captain's side and starts to the south, which is how the
-    // simulation lays its own spawn lines out.
+    // simulation lays its own spawn lines out. In a multiplayer battle a
+    // captain on the other side lays out side 1, at the north end, and his
+    // board shows nothing of anybody else's: the sides are the field's own,
+    // not his, so what he puts down is side 1's wherever it is raised.
+    this.mp = !!req.mp;
+    const T = req.mpSide === 1 ? 1 : 0;
+    this.side = T;
+    if (this.mp) this.barracksSide = T;
     this.tokens = [];
     const own = [req.classId, ...(req.allyClasses || [])];
-    own.forEach((id, i) => this.tokens.push(this.shipToken(id, 0, i, i === 0)));
-    (req.enemyClasses || []).forEach((id, i) => this.tokens.push(this.shipToken(id, 1, i, false)));
+    own.forEach((id, i) => this.tokens.push(this.shipToken(id, T, i, i === 0)));
+    (req.enemyClasses || []).forEach((id, i) => this.tokens.push(this.shipToken(id, 1 - T, i, false)));
     // Out of sight of land there is nowhere to site a gun, so whatever batteries
     // were ordered are not put on the chart at all -- nor into the battle (see
     // server/setup.js).
     // A tank can still go to sea in a landing craft, so it is always on the
     // chart.
     const open = isOpenSea(this.world);
-    (req.allyGuns || []).forEach((id, i) => { if (!open || BATTERIES[id]?.tank) this.tokens.push(this.gunToken(id, 0, i)); });
-    (req.enemyGuns || []).forEach((id, i) => { if (!open || BATTERIES[id]?.tank) this.tokens.push(this.gunToken(id, 1, i)); });
-    (req.allyBombers || []).forEach((id, i) => this.tokens.push(this.airToken(id, 0, i)));
+    (req.allyGuns || []).forEach((id, i) => { if (!open || BATTERIES[id]?.tank) this.tokens.push(this.gunToken(id, T, i)); });
+    (req.enemyGuns || []).forEach((id, i) => { if (!open || BATTERIES[id]?.tank) this.tokens.push(this.gunToken(id, 1 - T, i)); });
+    (req.allyBombers || []).forEach((id, i) => this.tokens.push(this.airToken(id, T, i)));
     // A barracks put down on another stretch of coast means nothing here.
     if (moved || open) this.barracksKept = [];
-    (req.enemyBombers || []).forEach((id, i) => this.tokens.push(this.airToken(id, 1, i)));
+    (req.enemyBombers || []).forEach((id, i) => this.tokens.push(this.airToken(id, 1 - T, i)));
 
     this.auto();
+    // A multiplayer captain's barracks are his own side's, all of them.
+    if (this.mp) this.barracksKept = this.barracksKept.filter((b) => b.team === T);
     for (const b of this.barracksKept) this.tokens.push(this.barracksToken(b.team, b.x, b.z, b.heading));
 
     // What a captain laid out is his, and it is not thrown away lightly. The
@@ -252,7 +261,10 @@ export class LayoutMap {
     const nb = this.tokens.filter((t) => t.kind === 'barracks').length;
     set('lay-barracks', this.placing === 'barracks', nb ? `+ Barracks (${nb})` : '+ Barracks');
     const side = document.getElementById('lay-barracks-side');
-    if (side) side.hidden = !(nb || na || this.placing === 'barracks' || this.placing === 'airbase');
+    const nc = this.works.cities.length;
+    if (side) {
+      side.hidden = this.mp || !(nb || na || nc || this.placing === 'barracks' || this.placing === 'airbase' || this.placing === 'city');
+    }
     document.getElementById('lay-barracks-ally')?.classList.toggle('on', this.barracksSide === 0);
     document.getElementById('lay-barracks-enemy')?.classList.toggle('on', this.barracksSide === 1);
     const bb = document.getElementById('lay-barracks');
@@ -278,7 +290,7 @@ export class LayoutMap {
   startPlacing(kind) {
     this.placing = this.placing === kind ? null : kind;
     this.hintOnce = this.placing === 'city'
-      ? 'Tap the chart where the town should stand -- anywhere on land, or by the water for a harbour.'
+      ? `Tap the chart where the${this.mp ? '' : this.barracksSide ? ' enemy' : ' allied'} town should stand -- anywhere on land.${this.mp ? '' : ' Tap a town to change its side.'}`
       : this.placing === 'walls' ? 'Tap the chart by the shore that should be walled.'
         : this.placing === 'airbase' ? `Tap the chart on dry land for a${this.barracksSide ? 'n enemy' : 'n allied'} air base: a runway and hangars. Drop bombers on it to base them there.`
         : this.placing === 'harbor' ? 'Tap the chart by the shore for a harbour. Drop ships on its quay to dock them there.'
@@ -304,7 +316,8 @@ export class LayoutMap {
     // town put down on a wall is built round it rather than taking it away.
     const next = 1 + Math.max(-1, ...Object.values(this.works).flat().map((a) => a.n ?? -1));
     // An air base is somebody's: the side the toggle is on when it goes down.
-    const side = kind === 'airbase' ? (this.barracksSide === 1 ? { t: 1 } : {}) : {};
+    // And so is a town: allied or enemy, the side the toggle is on.
+    const side = kind === 'airbase' || kind === 'city' ? (this.barracksSide === 1 ? { t: 1 } : {}) : {};
     if (!on) list.pop();
     else if (index >= 0 && list[index]) {
       const was = list[index];
@@ -457,14 +470,15 @@ export class LayoutMap {
     }
   }
 
-  /** An air base over to the other side, and its bombers out of its hangars. */
+  /** An air base or a town over to the other side, and an air base's bombers out of its hangars. */
   flipAirbase(c) {
-    const ask = this.works.airbases[c.ask];
+    const town = !c.kind;
+    const ask = (town ? this.works.cities : this.works.airbases)[c.ask];
     if (!ask) return;
     if (ask.t === 1) delete ask.t; else ask.t = 1;
     this.raise();
     this.relink();
-    this.flash = `Air base now ${ask.t === 1 ? 'enemy' : 'allied'}.`;
+    this.flash = `${town ? 'Town' : 'Air base'} now ${ask.t === 1 ? 'enemy' : 'allied'}.`;
     this.worksUi();
     this.dirty = true;
     this.paint();
@@ -606,14 +620,15 @@ export class LayoutMap {
     const guns = this.tokens.filter((t) => t.kind === 'gun');
     const why = this.blocker();
     if (this.readout) {
-      const mine = ships.filter((t) => t.team === 0).length;
+      const T = this.side || 0;
+      const mine = ships.filter((t) => t.team === T).length;
       const theirs = ships.length - mine;
-      const myGuns = guns.filter((t) => t.team === 0).length;
+      const myGuns = guns.filter((t) => t.team === T).length;
       const air = this.tokens.filter((t) => t.kind === 'air');
-      const myAir = air.filter((t) => t.team === 0).length;
+      const myAir = air.filter((t) => t.team === T).length;
       const across = Math.round((this.half * 2) / 0.9144 / 1000);
       const html = `<b>${this.req?.place || 'Open sea'}</b>`
-        + `<span>${mine} of yours against ${theirs}`
+        + `<span>${this.mp ? `${mine} of yours; the other side lays out its own` : `${mine} of yours against ${theirs}`}`
         + `${guns.length ? ` &middot; ${myGuns} of ${guns.length} batteries yours` : ''}`
         + `${air.length ? ` &middot; ${myAir} of ${air.length} squadrons yours` : ''}</span>`
         + `<span>${across}k yards across`
@@ -1468,7 +1483,7 @@ export class LayoutMap {
       // kept where it was put.
       if (d && d.t && d.t.kind === 'barracks') {
         const p = at(e);
-        if (d.mode === 'move' && d.down && Math.hypot(p.x - d.down.x, p.y - d.down.y) < 6) this.flipBarracks(d.t);
+        if (d.mode === 'move' && d.down && Math.hypot(p.x - d.down.x, p.y - d.down.y) < 6 && !this.mp) this.flipBarracks(d.t);
         this.keepBarracks();
         this.worksUi();
       }
@@ -1502,7 +1517,10 @@ export class LayoutMap {
         const c = d.plan.city;
         const p = at(e);
         // An air base tapped rather than dragged goes over to the other side.
-        if (c.kind === 'airbase' && d.down && Math.hypot(p.x - d.down.x, p.y - d.down.y) < 6) this.flipAirbase(c);
+        // So does a town. In a multiplayer battle neither does: everything a
+        // captain puts down there is his own side's.
+        const tapped = d.down && Math.hypot(p.x - d.down.x, p.y - d.down.y) < 6;
+        if ((c.kind === 'airbase' || !c.kind) && tapped && !this.mp) this.flipAirbase(c);
         else if (d.at) this.setWorks(kindOfSite(c), true, d.at, c.ask);
       }
       // A ship let go by a harbour's quay is taken alongside it, and a
@@ -1861,8 +1879,9 @@ export class LayoutMap {
     ctx.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255, 240, 210, 0.85)';
-    const label = c.kind === 'airbase' ? `AIR BASE · ${c.side ? 'ENEMY' : 'ALLIED'}` : worksName(c).toUpperCase();
-    if (c.kind === 'airbase') ctx.fillStyle = c.side ? 'rgba(255, 150, 130, 0.95)' : 'rgba(170, 210, 255, 0.95)';
+    const label = c.kind === 'airbase' ? `AIR BASE · ${c.side ? 'ENEMY' : 'ALLIED'}`
+      : !c.kind ? `${worksName(c).toUpperCase()} · ${c.side ? 'ENEMY' : 'ALLIED'}` : worksName(c).toUpperCase();
+    if (c.kind === 'airbase' || !c.kind) ctx.fillStyle = c.side ? 'rgba(255, 150, 130, 0.95)' : 'rgba(170, 210, 255, 0.95)';
     ctx.fillText(label, mid.x, mid.y - Math.max(10, (plan.D / 2) * s) - 6);
     // What is linked to it: the ships alongside, the bombers in its hangars.
     const n = this.tokens.filter((t) => (c.kind === 'harbor' ? t.dock : t.base) === c.index && Number.isInteger(c.index)).length;
@@ -2096,6 +2115,34 @@ export class LayoutMap {
     }
     for (let i = 0; i < out.length; i++) if (!out[i]) out[i] = null;
     return out;
+  }
+
+  /**
+   * One multiplayer captain's own side, off the board: his berths alone, in
+   * the shape server/mp.js takes. A quay or a hangar he docked something at
+   * is named by which of *his* harbours or air bases it is (`dk`, `bk`), not
+   * by its number among the works on his board -- the battle raises
+   * everybody's works together, and the numbers are different there.
+   */
+  mpResult() {
+    const r = this.result();
+    const T = this.side || 0;
+    const cities = this.world?.works?.cities || [];
+    const link = (b) => {
+      if (!b) return b;
+      const out = { ...b };
+      delete out.d; delete out.b;
+      if (Number.isInteger(b.d) && cities[b.d]?.kind === 'harbor') out.dk = cities[b.d].ask;
+      if (Number.isInteger(b.b) && cities[b.b]?.kind === 'airbase') { out.bk = cities[b.b].ask; out.k = b.k; }
+      return out;
+    };
+    return {
+      allies: (T ? r.enemies : r.allies).map(link),
+      allyGuns: T ? r.enemyGuns : r.allyGuns,
+      allyBombers: (T ? r.enemyBombers : r.allyBombers).map(link),
+      barracks: r.barracks.filter((b) => (b.side === 'enemy' ? 1 : 0) === T),
+      works: r.works,
+    };
   }
 
   result() {

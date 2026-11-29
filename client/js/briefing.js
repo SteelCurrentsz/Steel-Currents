@@ -434,6 +434,7 @@ export class Briefing {
   blocker() {
     const a = this.state.allyFleet.length;
     const e = this.state.enemyFleet.length;
+    if (this.mp) return a ? '' : 'Commission a ship to take the bridge of.';
     if (!a && !e) return 'Commission a ship for each side.';
     if (!a) return 'Your fleet is empty.';
     if (!e) return 'The enemy fleet is empty.';
@@ -474,13 +475,36 @@ export class Briefing {
    * everything from the start; all that changes here is the name on the sheet
    * and the flag that goes with the order.
    */
-  setMode(mode) {
-    this.arcade = mode === 'arcade';
+  setMode(mode, mp = null) {
+    // A multiplayer fleet battle (see server/mp.js): `{ name, arcade, side,
+    // locked }`. The captain commissions his own side and nothing of the
+    // other's, and a captain who joined somebody else's battle fights it
+    // where, when and in what weather the host set it -- `locked`.
+    this.mp = mp;
+    this.arcade = mode === 'arcade' || !!mp?.arcade;
     // A staged battle is fought to a script and watched from the director's
     // chair; the briefing is the same, and the chart after it grows a script.
     this.staged = mode === 'staged';
     const h = document.querySelector('#screen-custom .bh-left h2');
-    if (h) h.textContent = this.arcade ? 'Arcade Battle' : this.staged ? 'Staged Battle' : 'Custom Battle';
+    if (h) h.textContent = mp ? mp.name : this.arcade ? 'Arcade Battle' : this.staged ? 'Staged Battle' : 'Custom Battle';
+    document.getElementById('screen-custom')?.classList.toggle('mp-side', !!mp);
+    const other = document.getElementById('enemy-side');
+    if (other) other.textContent = mp ? 'Their forces are their own captains\'' : 'Enemy Forces';
+    const locked = mp?.locked || null;
+    for (const id of ['time-next', 'fog-next', 'weather-next', 'theatre-btn']) {
+      const b = document.getElementById(id);
+      if (b) b.disabled = !!locked;
+    }
+    if (locked) {
+      const st = this.state;
+      st.time = locked.time;
+      st.weather = locked.weather;
+      st.fog = !!locked.fog;
+      if (Number.isFinite(locked.lon) && Number.isFinite(locked.lat)) {
+        st.deploy = { ...st.deploy, lon: locked.lon, lat: locked.lat, name: locked.place || st.deploy.name };
+      }
+    }
+    if (this.el.canvas) this.render();
   }
 
   /** Called when the screen becomes visible: the canvas has no size until then. */
@@ -578,6 +602,25 @@ export class Briefing {
       lon: d.lon,
       lat: d.lat,
       private: true,
+      ...(this.mp ? this.mpRequest() : {}),
+    };
+  }
+
+  /**
+   * What a multiplayer captain's request differs in: none of the other side,
+   * which is nobody's business here but their own captains', and -- for a
+   * captain who joined -- the battlefield exactly as the host raised it.
+   */
+  mpRequest() {
+    const L = this.mp.locked;
+    return {
+      mp: true,
+      mpSide: this.mp.side === 1 ? 1 : 0,
+      enemyClasses: [], enemyWings: [], enemyGuns: [], enemyBombers: [], enemies: 0,
+      ...(L ? {
+        mapId: L.mapId, seed: L.seed, half: L.half, lon: L.lon, lat: L.lat, place: L.place,
+        time: L.time, weather: L.weather, fog: !!L.fog,
+      } : {}),
     };
   }
 }

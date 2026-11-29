@@ -16,6 +16,7 @@ import { SHIP_CLASSES, SHIP_ORDER } from '../shared/ships.js';
 import { crewBattle } from './setup.js';
 import { OpusCommander, opusWanted } from './opus.js';
 import { poolDoctrine } from '../shared/infantry.js';
+import { createMultiplayer } from './mp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -347,6 +348,9 @@ function createRoom(opts) {
   return room;
 }
 
+// The Multiplayer button's battles, gathered in lobbies of their own. See mp.js.
+const mp = createMultiplayer({ createRoom, crewBattle, doctrine: () => doctrine });
+
 /** Quick match: a public lobby if one is forming, otherwise a battle already
  *  under way that still has room, otherwise a fresh one. */
 function findPublicRoom() {
@@ -398,6 +402,7 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('close', () => {
+    mp.leave(player);
     if (player.room) player.room.leave(player.id);
     players.delete(player.id);
     broadcastLobby();
@@ -407,6 +412,8 @@ wss.on('connection', (ws, req) => {
 });
 
 function handle(player, msg) {
+  if (typeof msg?.t !== 'string') return;
+  if (mp.handle(player, msg)) return;
   switch (msg.t) {
     case 'ping':
       player.send({ t: 'pong', c: msg.c });
@@ -473,8 +480,8 @@ function handle(player, msg) {
 
     case 'chat': {
       if (!player.room) break;
-      const text = String(msg.msg || '').slice(0, 140);
-      player.room.broadcast({ t: 'chat', from: player.name, team: player.team, msg: text });
+      const text = String(msg.msg || '').slice(0, 140).trim();
+      if (text) player.room.broadcast({ t: 'chat', from: player.name, team: player.team, msg: text });
       break;
     }
 

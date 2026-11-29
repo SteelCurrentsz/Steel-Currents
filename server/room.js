@@ -57,6 +57,11 @@ export class Room {
     this.staff = [createStaff(0, SKILL_OF[this.botSkill] ?? 0.7),
       createStaff(1, SKILL_OF[this.botSkill] ?? 0.7)];
     this.private = !!opts.private;
+    // Which multiplayer battle this is, if it is one (see server/mp.js):
+    // 'arcadeFleet', 'customFleet', 'fvf' or 'stations'. A multiplayer battle
+    // is not a director's table: nobody conns the other side's ships, and in
+    // a fleet-versus-fleet battle nobody conns anybody's but his own.
+    this.mp = opts.mp || null;
     this.autoStart = opts.autoStart !== false;
     this.seed = opts.seed || ((Math.random() * 0xffffffff) >>> 0);
     this.world = generateWorld(this.seed, this.mapId, opts.time, opts.half, opts.place,
@@ -206,11 +211,45 @@ export class Room {
     return { units: unitIds(units), shots: this.stage.shots };
   }
 
+  /**
+   * Another hand aboard a ship somebody already has: Battle Stations, where a
+   * whole crew of players works one Yamato between them. Every order any of
+   * them gives goes to the same ship, so whoever last touched the helm has it.
+   */
+  seatCrew(player, ship) {
+    player.team = ship.team;
+    player.shipId = ship.id;
+    player.room = this;
+    this.players.set(player.id, player);
+    this.broadcastRoster();
+    return { ship };
+  }
+
+  /** Whether more than one player is aboard `ship` (Battle Stations). */
+  crewed(ship) {
+    if (this.mp !== 'stations' || !ship) return false;
+    let n = 0;
+    for (const p of this.players.values()) if (p.shipId === ship.id && ++n > 1) return true;
+    return false;
+  }
+
+  /** Whether `player` may give orders to `target`, in a multiplayer battle. */
+  mayCommand(player, own, target) {
+    if (!this.mp || !target) return true;
+    if (target.id === own.id) return true;
+    if (this.mp === 'fvf' || this.mp === 'stations') return false;
+    return target.team === own.team;
+  }
+
   leave(playerId) {
     const p = this.players.get(playerId);
     if (!p) return;
     const ship = this.state.ships.find((s) => s.id === p.shipId);
-    if (ship) {
+    // Somebody else still aboard her: she is theirs now, not a bot's.
+    const crew = ship ? [...this.players.values()].filter((q) => q.id !== playerId && q.shipId === ship.id) : [];
+    if (ship && crew.length) {
+      ship.playerId = crew[0].id;
+    } else if (ship) {
       // A captain who leaves mid-battle hands the bridge to a bot.
       if (this.phase === 'battle' && ship.alive) {
         ship.isBot = true;
@@ -605,6 +644,16 @@ export class Room {
     }
     const ship = this.shipOf(player);
     if (!ship) return;
+    // In a multiplayer battle an order that names a ship he may not conn is
+    // not carried out at all; and the fleets and the squadrons he forms off
+    // the plot are his own side's.
+    if (this.mp) {
+      if (typeof msg.ship === 'number' && msg.ship !== ship.id
+        && !this.mayCommand(player, ship, this.state.ships.find((q) => q.id === msg.ship))) return;
+      if (msg.t === 'group' || msg.t === 'vector') msg.tm = ship.team;
+      if (msg.t === 'group' && (this.mp === 'fvf' || this.mp === 'stations')) return;
+      if (msg.t === 'attack' && this.mp === 'fvf') return;
+    }
     // Forming a fleet or a squadron off the plot, or breaking one up, and
     // sending a squadron somewhere. These are orders to his side, not to his
     // own ship, so a captain whose ship has gone down can still give them.
@@ -716,7 +765,29 @@ export class Room {
       if (target && target.alive) this.hold(player, target);
     }
     switch (msg.t) {
-      case 'input': { const to = this.conned(ship, msg); if (to) applyInput(to, msg); break; }
+      case 'input': {
+        const to = this.conned(ship, msg);
+        if (!to) break;
+        // A ship with a crew of players aboard (Battle Stations): every one
+        // of their screens sends its telegraph up several times a second,
+        // and each sent the one it last saw -- so one hand rang her up to
+        // full and the next packet from another rang her back down, and every
+        // screen aboard was drawing her at a speed she was not making and
+        // being dragged back. Only a hand that has moved the telegraph is
+        // giving an order, and the rest of the crew are told (fleetSeq; see
+        // Game.onSnapshot) and take it up.
+        if (this.crewed(to) && typeof msg.notch === 'number') {
+          const mine = player.notchSent;
+          player.notchSent = msg.notch;
+          if (mine === undefined || mine === msg.notch) break;
+          const was = to.notch;
+          applyInput(to, msg);
+          if (to.notch !== was) to.fleetSeq = (to.fleetSeq || 0) + 1;
+          break;
+        }
+        applyInput(to, msg);
+        break;
+      }
       // A course order off the chart. It may be given to any ship on the
       // plot -- the giver's own division, and the enemy's line as well. That
       // is not how a battle works and it is not meant to be: the plot here is
@@ -736,7 +807,7 @@ export class Room {
             s.wayZ = null;
             s.rudderCmd = 0;
             s.fleetWay = false;
-            if (s !== target) s.fleetSeq = (s.fleetSeq || 0) + 1;
+            if (s !== target || this.crewed(s)) s.fleetSeq = (s.fleetSeq || 0) + 1;
           }
           break;
         }
@@ -752,7 +823,7 @@ export class Room {
           if (leg.ship.notch <= 1) leg.ship.notch = 4;
           // And a captain in one of them is told: his own helm and telegraph
           // take up what the fleet was given (see Game.onSnapshot).
-          if (leg.ship !== target) leg.ship.fleetSeq = (leg.ship.fleetSeq || 0) + 1;
+          if (leg.ship !== target || this.crewed(leg.ship)) leg.ship.fleetSeq = (leg.ship.fleetSeq || 0) + 1;
         }
         break;
       }
@@ -765,7 +836,7 @@ export class Room {
           ? membersOf(this.state, 'ship', target.fleet) : [target];
         for (const s of all) {
           applyInput(s, { notch: msg.notch });
-          if (s !== ship) s.fleetSeq = (s.fleetSeq || 0) + 1;
+          if (s !== ship || this.crewed(s)) s.fleetSeq = (s.fleetSeq || 0) + 1;
         }
         break;
       }

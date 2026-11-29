@@ -14,6 +14,7 @@ import { BATTERIES, BATTERY_ORDER, TANK_ORDER, TANKS, tankRoom } from '../../sha
 import { BOMBERS, BOMBER_ORDER, bomberOrder, airframeSheet, payloadSheet } from '../../shared/bombers.js';
 import { Battle } from './game.js';
 import { LocalNet } from './localnet.js';
+import { Multiplayer } from './multiplayer.js';
 import { ReplayNet } from './replaynet.js';
 import { Input } from './input.js';
 import { TouchControls, isTouchDevice } from './touch.js';
@@ -442,6 +443,7 @@ const touchControls = input.touch ? new TouchControls(input) : null;
 // phone it is most of the wait.
 let title = null;
 let battle = null;
+let mpBattle = false;
 let yard = null;
 let guns = null;
 let bombers = null;
@@ -596,7 +598,7 @@ function rebuild() {
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'premium', 'premium-ships', 'premium-special', 'pvp', 'custom', 'options', 'credits', 'fleet',
+const screens = ['gate', 'account', 'title', 'premium', 'premium-ships', 'premium-special', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 function show(name) {
@@ -655,11 +657,9 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
     switch (btn.dataset.action) {
       // The custom briefing under the staged battle's name: see Briefing.setMode.
       case 'pvp': briefing.setMode('staged'); show('custom'); briefing.show(); break;
-      // Other human captains, which is the one thing that needs a connection
-      // and the one mode not in the game yet. Everything else plays offline.
-      case 'multiplayer':
-        toast('Multiplayer Battle is coming soon, and will need a connection. Every other battle plays offline.');
-        break;
+      // Other human captains, which is the one thing that needs a connection.
+      // Everything else plays offline, alone. See multiplayer.js.
+      case 'multiplayer': mpUi.open(); break;
       // The custom briefing, under arcade rules: see Briefing.setMode.
       case 'arcade': briefing.setMode('arcade'); show('custom'); briefing.show(); break;
       case 'custom': briefing.setMode('custom'); show('custom'); briefing.show(); break;
@@ -669,7 +669,10 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
       case 'options': show('options'); break;
       case 'credits': show('credits'); break;
       case 'premium': show('premium'); break;
-      case 'back': show('title'); break;
+      // A placeholder like the two above: there is no modding screen yet.
+      case 'modding': toast('Modding is coming soon.'); break;
+      // Off a multiplayer captain's briefing, back to his lobby.
+      case 'back': if (current === 'custom' && briefing.mp) mpUi.back(); else show('title'); break;
       case 'account': openAccount(); break;
       default: break;
     }
@@ -1886,6 +1889,38 @@ document.getElementById('bomber-commission').onclick = () => {
   closeBombers();
 };
 
+// ------------------------------------------------------------ multiplayer --
+// The Multiplayer button's battles, over a socket of their own: the lobby,
+// the side, the forces, and the chat. A fleet mode's forces are commissioned
+// on the same briefing and plotting board as a custom battle's, showing only
+// the captain's own side. See multiplayer.js and server/mp.js.
+const mpUi = new Multiplayer({
+  show,
+  current: () => current,
+  toast,
+  click: () => audio.click(),
+  getSettings,
+  setSettings,
+  buildShipPicker,
+  inBattle: () => current === 'battle',
+  onBriefing: (mp) => {
+    briefing.setMode('custom', mp);
+    show('custom');
+    briefing.show();
+  },
+  onJoined: (m, link) => {
+    // Nobody here said which hulls would sail, so they are fetched now, from
+    // the roster; the battle waits for them no longer than any other does.
+    fullscreen.enterBattleView(document.documentElement);
+    boot.show('Bringing up the fleet');
+    const need = [...new Set((m.roster || []).map((r) => r.cls).filter(Boolean))];
+    const ships = loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of))).catch(() => {});
+    const grace = new Promise((r) => { setTimeout(r, HULL_GRACE); });
+    loadShips([]).then(() => Promise.race([ships, grace]), () => null).then(() => onJoined(m, link));
+  },
+});
+window.__mp = mpUi;   // a handle for the console, like __battle
+
 // ---------------------------------------------------- the order of battle --
 
 // Sortie no longer sends the fleets straight to sea: it opens a plan of the
@@ -1898,6 +1933,8 @@ const layout = new LayoutMap({
   onGo: (plan) => {
     audio.click();
     fullscreen.enterBattleView(document.documentElement);
+    // A multiplayer captain's forces go to his lobby, not to sea.
+    if (layoutReq.mp) { mpUi.submitForces(layoutReq, layout.mpResult()); return; }
     // A staged battle takes its script with it.
     const script = layoutReq.staged ? scriptEditor.result() : undefined;
     net.send({ ...layoutReq, layout: plan, script });
@@ -1919,6 +1956,7 @@ document.getElementById('custom-start').onclick = () => {
   if (why) { toast(why); return; }
   layoutReq = briefing.request();
   scriptEditor.enable(!!layoutReq.staged);
+  if (layoutReq.mp) document.getElementById('lay-go').textContent = mpUi.goLabel();
   show('lay');
   // The canvas has no box until the screen is up, so the chart is raised on the
   // next frame rather than drawn into a nought-by-nought canvas.
@@ -2052,12 +2090,14 @@ if (optFF) optFF.onchange = () => { setSettings({ friendlyFire: optFF.checked })
 
 net.on('error', (m) => toast(m.msg || 'The signal was refused.'));
 
-net.on('joined', (m) => {
+net.on('joined', (m) => onJoined(m, net));
+
+function onJoined(m, link) {
   // Building a fleet is the other place the game stops dead for a second or
   // two: every hull in the battle is lofted, plated, welded and dressed here.
   // It goes up behind the loading screen for the same reason the harbour does.
   boot.hold('Building the fleet', () => {
-    joinBattle(m);
+    joinBattle(m, null, link);
     // Every ship in it built behind this screen, a ship a frame, rather than
     // all of them in the battle's first frame and then each enemy again in
     // the frame he is sighted. The battle itself waits (see drawFrame).
@@ -2086,7 +2126,7 @@ net.on('joined', (m) => {
       }));
     });
   });
-});
+}
 
 /**
  * Every material in a scene compiled now, the hidden ones included.
@@ -2113,10 +2153,12 @@ function warmScene(scene, camera) {
   return done && typeof done.then === 'function' ? done.then(() => {}, () => {}) : Promise.resolve();
 }
 
-function joinBattle(m, replay = null) {
+function joinBattle(m, replay = null, link = net) {
   if (battle) { battle.dispose(); battle = null; }
+  // A battle the battle service is running, with other captains in it.
+  mpBattle = !replay && link !== net;
   battle = new Battle({
-    renderer, net: replay || net, input,
+    renderer, net: replay || link, input,
     world: m.world,
     shipId: m.shipId,
     team: m.team,
@@ -2128,7 +2170,7 @@ function joinBattle(m, replay = null) {
     director: !!m.director || !!replay,
     stage: m.stage || null,
     replay,
-    title: replay ? `Replay · ${replay.rec.title}` : 'Staged Battle',
+    title: replay ? `Replay · ${replay.rec.title}` : mpBattle ? 'Multiplayer Battle' : 'Staged Battle',
     onExit: (result) => (replay ? endReplay(replay) : endBattle(result)),
   });
   window.__battle = battle;   // handy handle for debugging in the console
@@ -2189,11 +2231,17 @@ net.on('countdown', (m) => { if (m.s > 0 && m.s <= 10) toast(`Battle begins in $
 function endBattle(result) {
   if (battle) { battle.dispose(); battle = null; }
   lastResult = result;
+  // A multiplayer battle is the battle service's, and is not recorded here:
+  // the captain is taken out of it, and there is no replay to offer.
+  const wasMp = mpBattle;
+  if (mpBattle) { mpBattle = false; mpUi.leaveBattle(); }
   // The replay is offered whenever there is a battle on record to play,
   // whether it was fought to a finish or left half way.
   const replayKey = document.getElementById('result-replay');
-  if (replayKey) replayKey.hidden = !(net.recording && net.recording.frames.length);
-  if (!(result && result.roster) && net.recording && net.recording.frames.length) {
+  const recorded = !wasMp && !!(net.recording && net.recording.frames.length);
+  if (replayKey) replayKey.hidden = !recorded;
+  if (wasMp && !(result && result.roster)) { show('mp'); mpUi.open(); return; }
+  if (!(result && result.roster) && recorded) {
     document.getElementById('result-title').textContent = 'Battle over';
     document.getElementById('result-sub').textContent = 'Left before the end.';
     document.getElementById('result-table').innerHTML = '';
@@ -2212,7 +2260,7 @@ function endBattle(result) {
 
 function renderResult(result) {
   document.getElementById('result-sub').textContent =
-    ({ points: 'Decided on points.', elimination: 'One fleet was wiped from the sea.', timeout: 'Time expired.', mutual: 'Both fleets went down.' })[result.reason] || '';
+    ({ points: 'Decided on points.', elimination: 'One fleet was wiped from the sea.', timeout: 'Time expired.', mutual: 'Both fleets went down.', survived: 'She stayed afloat until the strikes stopped coming.' })[result.reason] || '';
   const rows = result.roster
     .slice()
     .sort((a, b) => b.dmg - a.dmg)

@@ -89,9 +89,9 @@ const LATE_EVENTS = new Set([
 // What a pilot did wrong putting a seaplane down (see shared/alight.js).
 const SEA_FAULT = {
   'dropped in': 'Crashed — came down too hard: settle her on gently',
-  'too fast': 'Crashed — too fast onto the water: slow her nearly to the stall',
+  'too fast': 'Crashed — too fast onto the water: under 200 knots, nose level',
   'wing in': 'Crashed — a wing down: put her on wings level',
-  'nose in': 'Crashed — nose in: hold her nose up as she touches',
+  'nose in': 'Crashed — nose in: hold her nose level or up as she touches',
 };
 // What the batsman saw, for a captain watching one of his own go round.
 const WAVE_OFF = {
@@ -1387,6 +1387,7 @@ export class Battle {
     // the positions are exactly as far apart as the time between them.
     const st = Number.isFinite(snap.tick) ? snap.tick * DT : (snap.time || 0);
     const newest = this.snapshots[this.snapshots.length - 1];
+    this.noteLateness(now, st);
     // A clock that has gone backwards is a new battle on the same screen.
     if (newest && st < newest.st - 1) {
       this.snapshots = [];
@@ -1488,6 +1489,33 @@ export class Battle {
     this.clockOff = now - this.serverNow(now);
   }
 
+  /**
+   * How late snapshots are arriving, over a real network.
+   *
+   * Fifteen a second off a server across the internet, to a phone, do not come
+   * evenly: a cell connection holds them for a quarter of a second and hands
+   * over three at once. Drawn a fixed 0.15 s behind, the picture ran out of
+   * snapshots in every such gap -- ships stopped, then were carried on past the
+   * last one and put back when the late ones came in. So the delay is the
+   * worst lateness of the last few seconds, and falls back slowly once the
+   * connection steadies. A battle in this tab never waits on a network, and
+   * keeps the fixed delay.
+   */
+  noteLateness(now, st) {
+    if (this.net?.local) return;
+    const est = this.serverNow(now);
+    const late = est === null ? 0 : Math.max(0, est - st) / (this.timeScale || 1);
+    const was = this.lateness || 0;
+    const since = Math.max(0, now - (this.latenessAt || now));
+    this.latenessAt = now;
+    this.lateness = Math.max(Math.min(late, 1), was * Math.exp(-since / 6));
+  }
+
+  /** How far behind the server everybody else is drawn, in real seconds. */
+  interpDelay() {
+    return clamp(0.1 + (this.lateness || 0) * 1.2, INTERP_DELAY, 0.8);
+  }
+
   /** The server's clock, at a moment on ours. See syncClock. */
   serverNow(now) {
     const pts = this.clockPts;
@@ -1499,7 +1527,7 @@ export class Battle {
     // Both in the server's seconds, so run fast they stretch with it: the
     // snapshots come no oftener, and each one is that much more battle apart.
     const k = this.timeScale || 1;
-    return Math.min(best, pts[pts.length - 1].st + (EXTRAPOLATE + INTERP_DELAY) * k);
+    return Math.min(best, pts[pts.length - 1].st + (EXTRAPOLATE + this.interpDelay()) * k);
   }
 
   /**
@@ -1515,7 +1543,7 @@ export class Battle {
   stepRenderClock(now = performance.now() / 1000) {
     const est = this.serverNow(now);
     if (est === null) return this.renderST;
-    const want = est - INTERP_DELAY * (this.timeScale || 1);
+    const want = est - this.interpDelay() * (this.timeScale || 1);
     // Real time, not the frame's capped step: on a slow machine the capped
     // step runs short and the picture would fall steadily behind.
     const step = Math.min(0.5, Math.max(0, now - this.renderAt));
@@ -7629,7 +7657,7 @@ export class Battle {
     // Down on the water, or off it again: the pilot is told what he can do.
     if (!f.heavy && p.afloat !== !!f.wasAfloat) {
       if (p.afloat) {
-        this.hud.alert('Down on the water — taxi alongside a ship with a crane and stop to be hoisted in, or open up and pull back to take off');
+        this.hud.alert('Down on the water — taxi alongside a ship with a crane and stop there for 5 seconds to be hoisted in, or open up and pull back to take off');
         this.hud.ribbon('ON THE WATER — STOP ALONGSIDE A CRANE SHIP');
         this.hud.ribbon('OPEN UP AND PULL BACK TO TAKE OFF', 'miss');
       } else if (f.wasAfloat !== undefined) {
@@ -7637,6 +7665,12 @@ export class Battle {
         this.hud.ribbon('AIRBORNE');
       }
       f.wasAfloat = p.afloat;
+    }
+    // Stopped alongside under a crane: how long until it is swung out to her.
+    const cw = !f.heavy && p.afloat && pl && Number.isFinite(pl.cw) ? pl.cw : null;
+    if (cw !== f.craneWait) {
+      if (cw !== null && cw > 0) this.hud.ribbon(`ALONGSIDE — HOLD HER THERE, CRANE IN ${cw}s`);
+      f.craneWait = cw;
     }
     f.sent -= dt;
     if (f.sent <= 0) {

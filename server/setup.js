@@ -171,7 +171,10 @@ export function crewBattle(room, req, seat, limits = {}) {
   const enemyAir = berthsFrom(layout.enemyBombers, maxB);
   // The air bases are the captain's side's or the other's, as the chart had
   // them; a squadron the chart put in one of their hangars starts there.
-  setFieldSides(room.state, team);
+  // In a multiplayer battle every commander laid his side out on a board of
+  // its own, and the board wrote whose everything is in absolute terms: an
+  // air base, a town or a barracks marked 1 is side 1's, whoever drew it.
+  setFieldSides(room.state, limits.absolute ? 0 : team);
   const based = (bm, at) => { if (bm && at && Number.isInteger(at.b)) baseBomber(room.state, bm, at.b, at.k ?? -1); };
   gunsFrom(req.allyBombers, maxB).forEach((id, i) => {
     based(room.addBomberOnTeam(team, id, allyAir?.[i] ?? null), allyAir?.[i]);
@@ -190,7 +193,8 @@ export function crewBattle(room, req, seat, limits = {}) {
   if (ashore && Array.isArray(layout.barracks)) {
     for (const b of layout.barracks.slice(0, MAX_BARRACKS)) {
       if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.z)) continue;
-      room.addBarracksOnTeam(b.side === 'enemy' ? 1 - team : team, { x: b.x, z: b.z, h: b.h });
+      const side = limits.absolute ? (b.side === 'enemy' ? 1 : 0) : (b.side === 'enemy' ? 1 - team : team);
+      room.addBarracksOnTeam(side, { x: b.x, z: b.z, h: b.h });
     }
   }
   // And what soldiers have learned in battles before this one.
