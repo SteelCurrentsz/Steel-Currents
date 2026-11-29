@@ -124,13 +124,15 @@ Track._p = {};
  * the camera is further off than `lodAt`.
  */
 export class Hull {
-  constructor(id, track, ocean, wakes, { lod = 0, lodAt = 900, name = id, dp = id !== 'yamato', side = null } = {}) {
+  constructor(id, track, ocean, wakes, { lod = 0, lodAt = 900, name = id, dp = id !== 'yamato', side = null, prep = null } = {}) {
     this.id = name;
     this.side = side;
     this.cls = id;
     this.track = track;
     this.ocean = ocean;
     const built = buildShip(id);
+    // Anything done to her model before her stand-in is made from it.
+    prep?.(built);
     this.built = built;
     this.group = built.group;
     this.length = built.length;

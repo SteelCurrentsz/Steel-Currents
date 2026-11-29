@@ -79,8 +79,10 @@ export class Midway extends Battle {
     // ---- Task Force 16, far to the east, into the wind and launching:
     // Enterprise and Hornet, and Yorktown on her own to the north of them.
     const HU = -1.9;
+    // The Hornet model is ranged with the Doolittle raid's B-25s: by June they were long gone.
+    const noB25s = (b) => b.group.userData.deckload?.(0);
     this.enterprise = new Hull('enterprise', new Track({ x: 23000, z: -3000, heading: HU, knots: 28 }), ocean, wakes, { lod: 0.5, lodAt: 800, side: 'us' });
-    this.hornet = new Hull('hornet', new Track({ x: 25000, z: -5200, heading: HU, knots: 28 }), ocean, wakes, { lod: 0.5, lodAt: 800, side: 'us' });
+    this.hornet = new Hull('hornet', new Track({ x: 25000, z: -5200, heading: HU, knots: 28 }), ocean, wakes, { lod: 0.5, lodAt: 800, side: 'us', prep: noB25s });
     // Yorktown is a Hornet: the same class, three years older.
     const yTrack = new Track({
       x: 9000, z: 8000, heading: HU + 0.3, knots: 26,
@@ -88,7 +90,7 @@ export class Midway extends Battle {
       // Bombed, she stops; patched up, she gets under way; torpedoed, she stops for good.
       speeds: [[190, 4], [204, 16], [226, 0]],
     });
-    this.yorktown = new Hull('hornet', yTrack, ocean, wakes, { lod: 0.5, lodAt: 800, name: 'yorktown', side: 'us' });
+    this.yorktown = new Hull('hornet', yTrack, ocean, wakes, { lod: 0.5, lodAt: 800, name: 'yorktown', side: 'us', prep: noB25s });
     this.usScreen = [[1300, 300], [-1300, -200], [0, -1500]].map(([lx, lz], i) => {
       const p = yTrack.local(0, lx, 0, lz);
       return new Hull('fletcher', new Track({
