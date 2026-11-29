@@ -57,6 +57,11 @@ export class Room {
     this.staff = [createStaff(0, SKILL_OF[this.botSkill] ?? 0.7),
       createStaff(1, SKILL_OF[this.botSkill] ?? 0.7)];
     this.private = !!opts.private;
+    // Which multiplayer battle this is, if it is one (see server/mp.js):
+    // 'arcadeFleet', 'customFleet', 'fvf' or 'stations'. A multiplayer battle
+    // is not a director's table: nobody conns the other side's ships, and in
+    // a fleet-versus-fleet battle nobody conns anybody's but his own.
+    this.mp = opts.mp || null;
     this.autoStart = opts.autoStart !== false;
     this.seed = opts.seed || ((Math.random() * 0xffffffff) >>> 0);
     this.world = generateWorld(this.seed, this.mapId, opts.time, opts.half, opts.place,
@@ -206,11 +211,37 @@ export class Room {
     return { units: unitIds(units), shots: this.stage.shots };
   }
 
+  /**
+   * Another hand aboard a ship somebody already has: Battle Stations, where a
+   * whole crew of players works one Yamato between them. Every order any of
+   * them gives goes to the same ship, so whoever last touched the helm has it.
+   */
+  seatCrew(player, ship) {
+    player.team = ship.team;
+    player.shipId = ship.id;
+    player.room = this;
+    this.players.set(player.id, player);
+    this.broadcastRoster();
+    return { ship };
+  }
+
+  /** Whether `player` may give orders to `target`, in a multiplayer battle. */
+  mayCommand(player, own, target) {
+    if (!this.mp || !target) return true;
+    if (target.id === own.id) return true;
+    if (this.mp === 'fvf' || this.mp === 'stations') return false;
+    return target.team === own.team;
+  }
+
   leave(playerId) {
     const p = this.players.get(playerId);
     if (!p) return;
     const ship = this.state.ships.find((s) => s.id === p.shipId);
-    if (ship) {
+    // Somebody else still aboard her: she is theirs now, not a bot's.
+    const crew = ship ? [...this.players.values()].filter((q) => q.id !== playerId && q.shipId === ship.id) : [];
+    if (ship && crew.length) {
+      ship.playerId = crew[0].id;
+    } else if (ship) {
       // A captain who leaves mid-battle hands the bridge to a bot.
       if (this.phase === 'battle' && ship.alive) {
         ship.isBot = true;
@@ -605,6 +636,16 @@ export class Room {
     }
     const ship = this.shipOf(player);
     if (!ship) return;
+    // In a multiplayer battle an order that names a ship he may not conn is
+    // not carried out at all; and the fleets and the squadrons he forms off
+    // the plot are his own side's.
+    if (this.mp) {
+      if (typeof msg.ship === 'number' && msg.ship !== ship.id
+        && !this.mayCommand(player, ship, this.state.ships.find((q) => q.id === msg.ship))) return;
+      if (msg.t === 'group' || msg.t === 'vector') msg.tm = ship.team;
+      if (msg.t === 'group' && (this.mp === 'fvf' || this.mp === 'stations')) return;
+      if (msg.t === 'attack' && this.mp === 'fvf') return;
+    }
     // Forming a fleet or a squadron off the plot, or breaking one up, and
     // sending a squadron somewhere. These are orders to his side, not to his
     // own ship, so a captain whose ship has gone down can still give them.

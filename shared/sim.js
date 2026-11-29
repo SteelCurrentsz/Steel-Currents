@@ -22082,6 +22082,20 @@ export function setFieldSides(state, team) {
     const c = state.world.works.cities[f.i];
     f.team = c.side ? 1 - team : team;
   }
+  // And every town, by the same rule: whose it is decides whose heavies go
+  // for it (see orderHeavies in server/command.js).
+  for (const c of state.world?.works?.cities || []) {
+    if (!c.kind || c.kind === 'city') c.team = c.side ? 1 - team : team;
+  }
+}
+
+/**
+ * A battle that is won by holding on: the side named keeps a ship afloat for
+ * `seconds` of battle and it is theirs, whatever is left of the other side.
+ * Sinking everything the other side has still wins it sooner.
+ */
+export function setSurvival(state, team, seconds) {
+  state.surviveFor = { team: team === 1 ? 1 : 0, t: Math.max(1, Number(seconds) || 600) };
 }
 
 /** The airfield numbered `i` among the works. */
@@ -22472,6 +22486,9 @@ export function step(state, dt = DT) {
   if (state.world?.works) stepWorks(state.world, dt, state.events, worksDice(state));
   if (state.tick % 3 === 0) stepDetection(state);
   if (!state.over) checkElimination(state);
+  if (!state.over && state.surviveFor && state.t >= state.surviveFor.t) {
+    finish(state, state.surviveFor.team, 'survived');
+  }
   const ev = state.events;
   state.events = [];
   return ev;

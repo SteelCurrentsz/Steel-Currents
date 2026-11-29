@@ -275,6 +275,112 @@
   </div>
 </section>
 
+<!-- ========================= MULTIPLAYER ========================== -->
+<!-- The one screen in the game that needs a connection: battles against, or
+     beside, other captains. Everything else is fought alone on this device.
+     See js/multiplayer.js and server/mp.js. -->
+<section id="screen-mp" class="screen panel-screen">
+  <div class="panel wide">
+    <header class="panel-head">
+      <h2>Multiplayer Battle</h2>
+      <p>Against other captains, or beside them, over the battle service. Every other battle in the game is fought alone, on this device.</p>
+    </header>
+    <div class="panel-body">
+      <label class="field">
+        <span>Captain</span>
+        <input id="mp-name" maxlength="18" placeholder="Captain" />
+      </label>
+      <div class="field">
+        <span>Host a battle</span>
+        <div class="mp-modes">
+          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Each captain commissions his own side &mdash; ships, guns, tanks, bombers, towns &mdash; and both sides see everything.</span></button>
+          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>The same, under custom battle rules: each side sees only what its own lookouts find.</span></button>
+          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each and whatever she launches. One against one, up to a dozen against a dozen.</span></button>
+          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>All of you aboard one Yamato against the American carriers. Sink them all, or stay afloat ten minutes.</span></button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Join a battle</span>
+        <div class="mp-join">
+          <input id="mp-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button class="btn" id="mp-join" type="button">Join</button>
+          <button class="btn ghost" id="mp-refresh" type="button">Refresh</button>
+        </div>
+        <div class="room-list" id="mp-list"><p class="muted">Looking for battles…</p></div>
+      </div>
+      <p class="mp-state muted" id="mp-state" hidden></p>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="mp-back" type="button">Back</button>
+    </footer>
+  </div>
+</section>
+
+<section id="screen-mplobby" class="screen panel-screen">
+  <div class="panel wide">
+    <header class="panel-head">
+      <h2 id="mpl-title">Multiplayer Battle</h2>
+      <p id="mpl-sub"></p>
+    </header>
+    <div class="panel-body">
+      <div class="mpl-code">
+        <span>Battle code</span><b id="mpl-code">----</b>
+        <button class="btn ghost" id="mpl-copy" type="button">Copy</button>
+        <span class="muted">Give it to the captains you want in this battle.</span>
+      </div>
+      <div class="field" id="mpl-side-field">
+        <span>Your side</span>
+        <div class="mpl-sides">
+          <button class="btn ghost" id="mpl-side-0" type="button">Allied</button>
+          <button class="btn ghost" id="mpl-side-1" type="button">Enemy</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Battlefield</span>
+        <div class="mpl-settings">
+          <b id="mpl-place"></b>
+          <label id="mpl-map-wrap">Sea <select id="mpl-map"></select></label>
+          <label>Hour <select id="mpl-time"></select></label>
+          <label>Weather <select id="mpl-weather"></select></label>
+          <label><input type="checkbox" id="mpl-fog" /> Fog</label>
+        </div>
+      </div>
+      <div class="field" id="mpl-ship-field" hidden>
+        <span>Your ship</span>
+        <div class="ship-picker mpl-ships" id="mpl-ships"></div>
+      </div>
+      <div class="field">
+        <span>Captains</span>
+        <div class="mpl-roster">
+          <div class="mpl-team t0" id="mpl-team-0"></div>
+          <div class="mpl-team t1" id="mpl-team-1"></div>
+        </div>
+      </div>
+      <div class="field">
+        <span>Chat</span>
+        <div class="mpl-chat">
+          <div class="mpl-chat-log" id="mpl-chat-log"></div>
+          <form id="mpl-chat-form" autocomplete="off"><input id="mpl-chat-input" maxlength="140" placeholder="Say something to the lobby" /></form>
+        </div>
+      </div>
+      <p class="mpl-note" id="mpl-note" role="status"></p>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="mpl-leave" type="button">Leave</button>
+      <button class="btn ghost" id="mpl-forces" type="button">Commission My Forces</button>
+      <button class="btn" id="mpl-ready" type="button">Ready</button>
+      <button class="btn" id="mpl-start" type="button">Start Battle</button>
+    </footer>
+  </div>
+</section>
+
+<!-- The chat over a multiplayer battle: Enter to talk. -->
+<div id="mp-chat" class="mp-chat" hidden>
+  <div class="mp-chat-log" id="mp-chat-log"></div>
+  <form id="mp-chat-form" autocomplete="off"><input id="mp-chat-input" maxlength="140" placeholder="Talk to everyone in the battle (Enter)" /></form>
+  <button class="mp-chat-open" id="mp-chat-open" type="button" aria-label="Chat">Chat</button>
+</div>
+
 <!-- ========================= CUSTOM BATTLE ======================== -->
 <section id="screen-custom" class="screen briefing">
   <canvas id="custom-map-canvas" class="briefing-map"></canvas>
@@ -1569,8 +1675,8 @@
       <button class="lay-x" id="lay-barracks-x" type="button" aria-label="Take away the last barracks" title="Take away the last barracks" hidden>&times;</button>
     </div>
     <div class="lay-work lay-side" id="lay-barracks-side" hidden>
-      <button class="btn ghost on" id="lay-barracks-ally" type="button" title="New barracks and air bases are allied">Allied</button>
-      <button class="btn ghost" id="lay-barracks-enemy" type="button" title="New barracks and air bases are enemy">Enemy</button>
+      <button class="btn ghost on" id="lay-barracks-ally" type="button" title="New towns, barracks and air bases are allied">Allied</button>
+      <button class="btn ghost" id="lay-barracks-enemy" type="button" title="New towns, barracks and air bases are enemy">Enemy</button>
     </div>
   </div>
   <p id="lay-hint" class="deploy-hint"></p>

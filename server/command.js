@@ -606,6 +606,14 @@ function orderHeavies(state, staff, seen) {
     // with her speed and everything else about the problem stays the same.
     aims.push({ x: c.x, z: c.z, id: c.id, worth: c.worth * (0.3 + slow * 1.6) });
   }
+  // And the other side's towns, which do not move and are always on the
+  // chart: worth a stick when nothing afloat or ashore is worth more. A town
+  // nobody has given a side (one raised before towns had sides) is nobody's.
+  for (const c of state.world?.works?.cities || []) {
+    if (c.kind && c.kind !== 'city') continue;
+    if (!Number.isInteger(c.team) || c.team === staff.team) continue;
+    aims.push({ x: c.x, z: c.z, id: 0, worth: 60 });
+  }
   aims.sort((a, b) => b.worth - a.worth);
   staff.bomberAt = aims.length ? aims[0] : null;
   if (!aims.length) return;

@@ -81,8 +81,8 @@ function cleanOne(a) {
     ...(Number.isFinite(a.x) && Number.isFinite(a.z) ? { x: Math.round(a.x), z: Math.round(a.z) } : {}),
     // In what order the board put them down, towns and walls counted together.
     ...(Number.isFinite(a.n) ? { n: Math.max(0, Math.round(a.n)) } : {}),
-    // Whose an airfield is, off the board: 1 the enemy's, otherwise the
-    // captain's own side.
+    // Whose a town or an airfield is, off the board: 1 the enemy's,
+    // otherwise the captain's own side.
     ...(a.t === 1 ? { t: 1 } : {}),
     // How big a town was asked for, across its front and back from it, when
     // its corners were dragged out on the board. Left to itself a town is
@@ -134,6 +134,9 @@ export function raiseWorks(world, ask) {
     if (!c) return;
     // Which of the towns asked for this is, and which of the towns built.
     c.ask = k;
+    // And whose it is, as the board had it: 1 the enemy's, otherwise the
+    // captain's own side -- the same rule an air base keeps.
+    c.side = ca.t === 1 ? 1 : 0;
     c.index = works.cities.length;
     c.base = c.index * CITY_IDS;
     works.cities.push(c);
