@@ -225,6 +225,14 @@ export class Room {
     return { ship };
   }
 
+  /** Whether more than one player is aboard `ship` (Battle Stations). */
+  crewed(ship) {
+    if (this.mp !== 'stations' || !ship) return false;
+    let n = 0;
+    for (const p of this.players.values()) if (p.shipId === ship.id && ++n > 1) return true;
+    return false;
+  }
+
   /** Whether `player` may give orders to `target`, in a multiplayer battle. */
   mayCommand(player, own, target) {
     if (!this.mp || !target) return true;
@@ -757,7 +765,29 @@ export class Room {
       if (target && target.alive) this.hold(player, target);
     }
     switch (msg.t) {
-      case 'input': { const to = this.conned(ship, msg); if (to) applyInput(to, msg); break; }
+      case 'input': {
+        const to = this.conned(ship, msg);
+        if (!to) break;
+        // A ship with a crew of players aboard (Battle Stations): every one
+        // of their screens sends its telegraph up several times a second,
+        // and each sent the one it last saw -- so one hand rang her up to
+        // full and the next packet from another rang her back down, and every
+        // screen aboard was drawing her at a speed she was not making and
+        // being dragged back. Only a hand that has moved the telegraph is
+        // giving an order, and the rest of the crew are told (fleetSeq; see
+        // Game.onSnapshot) and take it up.
+        if (this.crewed(to) && typeof msg.notch === 'number') {
+          const mine = player.notchSent;
+          player.notchSent = msg.notch;
+          if (mine === undefined || mine === msg.notch) break;
+          const was = to.notch;
+          applyInput(to, msg);
+          if (to.notch !== was) to.fleetSeq = (to.fleetSeq || 0) + 1;
+          break;
+        }
+        applyInput(to, msg);
+        break;
+      }
       // A course order off the chart. It may be given to any ship on the
       // plot -- the giver's own division, and the enemy's line as well. That
       // is not how a battle works and it is not meant to be: the plot here is
@@ -777,7 +807,7 @@ export class Room {
             s.wayZ = null;
             s.rudderCmd = 0;
             s.fleetWay = false;
-            if (s !== target) s.fleetSeq = (s.fleetSeq || 0) + 1;
+            if (s !== target || this.crewed(s)) s.fleetSeq = (s.fleetSeq || 0) + 1;
           }
           break;
         }
@@ -793,7 +823,7 @@ export class Room {
           if (leg.ship.notch <= 1) leg.ship.notch = 4;
           // And a captain in one of them is told: his own helm and telegraph
           // take up what the fleet was given (see Game.onSnapshot).
-          if (leg.ship !== target) leg.ship.fleetSeq = (leg.ship.fleetSeq || 0) + 1;
+          if (leg.ship !== target || this.crewed(leg.ship)) leg.ship.fleetSeq = (leg.ship.fleetSeq || 0) + 1;
         }
         break;
       }
@@ -806,7 +836,7 @@ export class Room {
           ? membersOf(this.state, 'ship', target.fleet) : [target];
         for (const s of all) {
           applyInput(s, { notch: msg.notch });
-          if (s !== ship) s.fleetSeq = (s.fleetSeq || 0) + 1;
+          if (s !== ship || this.crewed(s)) s.fleetSeq = (s.fleetSeq || 0) + 1;
         }
         break;
       }

@@ -53,6 +53,8 @@ export class LocalNet extends EventTarget {
    */
   constructor(opts = {}) {
     super();
+    // A battle hosted in this tab: no network between it and the picture.
+    this.local = true;
     this.connected = false;
     this.ping = 0;
     this.room = null;
