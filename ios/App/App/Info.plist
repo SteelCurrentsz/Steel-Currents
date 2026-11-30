@@ -23,10 +23,10 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>GADApplicationIdentifier</key>
-	<!-- Google's TEST AdMob app ID. Replace with your own (ca-app-pub-...~...) before release. -->
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<!-- Steel Currents: Naval Battles, iOS (AdMob app ID). -->
+	<string>ca-app-pub-8205130858062893~8322726925</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Steel Currents shows a short video ad when you unlock a premium ship. Allowing tracking lets those ads be relevant to you; the game works the same either way.</string>
+	<string>Steel Currents shows ads: short videos you choose to watch to open Premium Equipment, and an ad after some battles. Allowing tracking lets those ads be more relevant to you; the game works the same either way.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

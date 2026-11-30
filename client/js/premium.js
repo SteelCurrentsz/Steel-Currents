@@ -16,9 +16,11 @@
 // ios/App/App/Info.plist and the Android manifest (docs/ADS.md).
 
 /**
- * AdMob settings. The unit IDs are Google's public test units, which always
- * fill with a test ad and pay nothing. Never click a live ad on your own
- * device: AdMob bans accounts for it, which is what test mode is for.
+ * AdMob settings. While `testing` is true every request is a test ad that
+ * pays nothing, whatever the unit ID, so it is safe to carry real IDs here.
+ * The iOS interstitial is Steel Currents' own; the other unit IDs are Google's
+ * public test units until the real ones are made in the AdMob console. Never
+ * click a live ad on your own device: AdMob bans accounts for it.
  */
 const ADMOB = {
   testing: true,
@@ -27,7 +29,7 @@ const ADMOB = {
     android: 'ca-app-pub-3940256099942544/5224354917',
   },
   interstitial: {
-    ios: 'ca-app-pub-3940256099942544/4411468910',
+    ios: 'ca-app-pub-8205130858062893/7013961799', // After every second battle
     android: 'ca-app-pub-3940256099942544/1033173712',
   },
 };
