@@ -10,11 +10,9 @@
 # Android phone (download it from the run's page, "Artifacts" at the bottom,
 # unzip it and open the .apk). And the release bundle (.aab) that Google Play
 # takes, with a report of how big Play will say the download is. The bundle is
-# signed with the upload key when the repository has these secrets, and
-# unsigned (so Play will refuse it) when it does not:
-#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
-#   ANDROID_KEY_PASSWORD
-# See docs/ANDROID.md.
+# signed with the upload key (android/upload.jks.enc, encrypted) when the
+# repository has the secret ANDROID_KEYSTORE_PASSWORD, and unsigned (so Play
+# will refuse it) when it does not. See docs/ANDROID.md.
 name: Android test build
 
 on:
@@ -82,14 +80,20 @@ jobs:
       # ---- The release bundle for Google Play ------------------------------
       # After the APK is safely uploaded, so a problem here cannot cost it.
 
-      - name: Upload key (when the repository has one)
+      # The upload key is kept in the repository encrypted (android/upload.jks.enc)
+      # and opened here with the one secret, ANDROID_KEYSTORE_PASSWORD. Without
+      # that secret the bundle is built unsigned.
+      - name: Upload key (when the repository has its password)
         id: key
         env:
-          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSPW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          if [ -n "$KSPW" ] && [ -f android/upload.jks.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KSPW \
+              -in android/upload.jks.enc -out "$RUNNER_TEMP/upload.jks"
             echo "file=$RUNNER_TEMP/upload.jks" >> "$GITHUB_OUTPUT"
+          else
+            echo "No ANDROID_KEYSTORE_PASSWORD secret: building the bundle unsigned."
           fi
 
       - name: Build the release bundle
@@ -97,8 +101,8 @@ jobs:
         env:
           ANDROID_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: upload
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           for attempt in 1 2 3 4; do
             ./gradlew bundleRelease -PversionCode=${{ github.run_number }} --no-daemon && exit 0

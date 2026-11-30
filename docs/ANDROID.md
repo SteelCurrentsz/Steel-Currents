@@ -38,17 +38,21 @@ the fix is to move the game's files into a Play Asset Delivery "install-time
 asset pack" (a `gamedata` module in `android/`), which Capacitor reads the same
 way. Check the current figures in Play Console before relying on any of this.
 
-**Signing:** Play only takes a bundle signed with an *upload key*. The cloud
-build signs with one when the repository has these secrets (GitHub >
-Settings > Secrets and variables > Actions), and makes an unsigned bundle,
-which Play refuses, when it does not:
+**Signing:** Play only takes a bundle signed with an *upload key*. The key is
+in the repository as `android/upload.jks.enc`, encrypted with a long random
+password. The cloud build opens it with one GitHub secret, and signs the
+bundle with it:
 
-| Secret | What |
+| Secret (GitHub > Settings > Secrets and variables > Actions) | What |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | the upload keystore file, base64 |
-| `ANDROID_KEYSTORE_PASSWORD` | its password |
-| `ANDROID_KEY_ALIAS` | the key's name in it |
-| `ANDROID_KEY_PASSWORD` | the key's password |
+| `ANDROID_KEYSTORE_PASSWORD` | the password that opens the key (the same password is the key's own) |
+
+Without that secret the bundle is unsigned, and Play refuses it. The key's
+name inside is `upload`. The password is not written anywhere in the
+repository, so keep a copy somewhere safe; if it is lost, nothing can open the
+key, and a new upload key has to be made and registered with Google. The
+repository is public, so the password must stay secret: anyone can download the
+encrypted file.
 
 With Play App Signing (on by default for new apps) Google keeps the key that
 signs what players get; the upload key only proves an upload is yours, and a
@@ -64,7 +68,7 @@ These are still to do:
 1. **Real ads:** `testing: false` in `client/js/premium.js`, once the test
    build has been tried on a phone. The Android AdMob app and both units are
    already in.
-2. **Upload key:** create it and add the four secrets above.
+2. **Upload key:** add the `ANDROID_KEYSTORE_PASSWORD` secret above.
 3. **Play Console:** create the app (package `com.steelcurrents.game`), the
    store listing, content rating, the Data safety form (it collects the device
    advertising ID and uses AdMob), the privacy policy link, and the ads
