@@ -34,8 +34,10 @@ const SHUFFLE_OVER = Number(process.env.SHUFFLE_OVER || 4e6);
 // own module, base64, rather than in a file beside it: the host holds a
 // version to so many files, and a few kilobytes is not worth one of them.
 // The small aeroplanes go inline too: with the seaplanes in, a file each
-// took the build past the five hundred and eleven its host will hold.
-const INLINE_UNDER = Number(process.env.INLINE_UNDER || 230e3);
+// took the build past the five hundred and eleven its host will hold -- and
+// with the Samidare and the five ships off their models, the small boats and
+// the rest of the aircraft as well.
+const INLINE_UNDER = Number(process.env.INLINE_UNDER || 460e3);
 
 // Split, the ships fetched on demand (see loadShips in ships.js) are chunks of
 // their own beside the page, so the page does not wait on their hulls: the
