@@ -258,7 +258,7 @@ import {
   LOA as LOA_TILLMAN,
 } from '../client/js/render/tillman.js';
 import { tillmanSurfaceY, MOUNT_SEATS as TILLMAN_SEATS } from '../client/js/render/tillmanHull.js';
-import { ADS_REQUIRED, premiumUnlocked } from '../client/js/premium.js';
+import { ADS_REQUIRED, gateOpen } from '../client/js/premium.js';
 import { buildMissouri } from '../client/js/render/missouri.js';
 import { missouriSurfaceY, MOUNT_SEATS as MISSOURI_SEATS } from '../client/js/render/missouriHull.js';
 import {
@@ -5063,7 +5063,7 @@ check('the ten ships of late November 2026 come in their yards or the store, are
     if (m.era === 'premium') {
       assert.ok(PREMIUM_ORDER.includes(m.id) && !SHIP_ORDER.includes(m.id), `${m.id} is not in the store alone`);
       assert.ok(cls.premium, `${m.id} is not marked premium`);
-      assert.ok(premiumUnlocked(m.id), `${m.id} is locked`);
+      assert.ok(gateOpen('ships'), `${m.id} is locked`);
     } else {
       assert.ok(SHIP_ORDER.includes(m.id), `${m.id} is not in the yard`);
       const era = WWI_ORDER.includes(m.id) ? 'wwi' : MODERN_ORDER.includes(m.id) ? 'modern' : WWII_ORDER.includes(m.id) ? 'wwii' : null;
@@ -5273,7 +5273,7 @@ check('the ships of the end of November 2026 come in their yards or the store, a
     if (m.era === 'premium') {
       assert.ok(PREMIUM_ORDER.includes(m.id) && !SHIP_ORDER.includes(m.id), `${m.id} is not in the store alone`);
       assert.ok(cls.premium, `${m.id} is not marked premium`);
-      assert.ok(premiumUnlocked(m.id), `${m.id} is locked`);
+      assert.ok(gateOpen('ships'), `${m.id} is locked`);
     } else {
       assert.ok(SHIP_ORDER.includes(m.id), `${m.id} is not in the yard`);
       assert.ok(WWII_ORDER.includes(m.id), `${m.id} is not in the Second World War's yard`);
@@ -6416,7 +6416,7 @@ for (const [id, J] of Object.entries(US_BATTLESHIPS)) {
     assert.equal(order[i - 1], J.after, `before the ${cls.name} comes ${order[i - 1]}`);
     assert.equal(SHIP_ORDER.includes(id), !J.premium, 'she is in the wrong list');
     assert.ok(PLAYABLE.includes(id), 'a fleet cannot have her in it');
-    if (J.premium) assert.ok(premiumUnlocked(id), 'she is locked');
+    if (J.premium) assert.ok(gateOpen('ships'), 'she is locked');
     else assert.equal(WWII_ORDER.indexOf(id), WWII_ORDER.indexOf(J.after) + 1, 'she is not next to her in the yard');
     assert.equal(cls.fullName, J.fullName);
     assert.equal(cls.type, 'BB');
@@ -9025,12 +9025,105 @@ check('the Credits screen credits the model the Tillman is drawn from, after the
     && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the credit is not as its licence asks');
 });
 
-check('Premium Equipment, Ships has a screen, and the Tillman is free to sail while ads are off', () => {
+check('Premium Equipment, Ships has a screen, and the Tillman is free to sail in a browser, where there are no ads', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="screen-premium-ships"'), 'there is no Premium Ships screen');
   assert.ok(html.includes('data-premium="ships"'), 'the store has no Ships department');
-  assert.equal(ADS_REQUIRED, false, 'premium hulls are locked behind ads already');
-  assert.ok(premiumUnlocked('tillman'), 'the Tillman is locked');
+  assert.equal(ADS_REQUIRED, false, 'premium hulls are locked behind ads outside the app');
+  assert.ok(gateOpen('ships'), 'the Tillman is locked');
+});
+
+// Inside the iOS app: a stand-in for Capacitor's native bridge and the AdMob
+// plugin behind it, and a fresh copy of the store module that finds it.
+const appAds = await (async () => {
+  const calls = [];
+  let closeEarly = false;
+  const store = new Map();
+  const prev = { cap: globalThis.Capacitor, ls: globalThis.localStorage, now: Date.now };
+  let clock = 1_800_000_000_000;
+  Date.now = () => clock;
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  globalThis.Capacitor = {
+    isNativePlatform: () => true,
+    getPlatform: () => 'ios',
+    isPluginAvailable: (n) => n === 'AdMob',
+    nativePromise: async (plugin, method, opts) => {
+      calls.push({ plugin, method, opts });
+      if (method === 'requestConsentInfo') return { status: 'OBTAINED', isConsentFormAvailable: true, canRequestAds: true };
+      if (method === 'trackingAuthorizationStatus') return { status: 'notDetermined' };
+      if (method === 'showRewardVideoAd' && closeEarly) throw new Error('Rewarded ad dismissed before earning a reward.');
+      if (method === 'showRewardVideoAd') return { type: 'coins', amount: 1 };
+      return {};
+    },
+  };
+  try {
+    const m = await import('../client/js/premium.js?in-app');
+    const hour = 3600 * 1000;
+    const out = { required: m.ADS_REQUIRED, rules: m.GATES };
+    out.lockedBefore = Object.keys(m.GATES).every((g) => !m.gateOpen(g));
+    // One ad is not enough; the second opens Ships, and nothing else.
+    out.first = await m.watchAdForGate('ships');
+    out.shipsAfterOne = m.gateOpen('ships');
+    out.second = await m.watchAdForGate('ships');
+    out.shipsAfterTwo = m.gateOpen('ships');
+    out.othersAfterShips = ['equipment', 'aircraft', 'special', 'modern'].map((g) => m.gateOpen(g));
+    // An ad closed early does not count toward the next department.
+    closeEarly = true;
+    out.early = await m.watchAdForGate('aircraft');
+    closeEarly = false;
+    out.aircraftAfterEarly = m.gateState('aircraft').watched;
+    // Modern: two ads, three hours.
+    await m.watchAdForGate('modern');
+    out.modern = await m.watchAdForGate('modern');
+    // Time passes: four hours on, Modern has lapsed and Ships (five hours) has not.
+    clock += 4 * hour;
+    out.fourHours = { modern: m.gateOpen('modern'), ships: m.gateOpen('ships') };
+    clock += 1.5 * hour;
+    out.fiveHalf = { ships: m.gateOpen('ships') };
+    // After lapsing it asks for two fresh ads, not one.
+    out.modernAgain = m.gateState('modern').watched;
+    // Battles: the first is free, the second plays an ad, the third is free, the fourth plays one.
+    calls.length = 0;
+    out.battles = [];
+    for (let i = 0; i < 4; i++) {
+      const before = calls.filter((c) => c.method === 'showInterstitial').length;
+      await m.afterBattle();
+      out.battles.push(calls.filter((c) => c.method === 'showInterstitial').length - before);
+    }
+    out.calls = calls;
+    return out;
+  } finally {
+    globalThis.Capacitor = prev.cap;
+    globalThis.localStorage = prev.ls;
+    Date.now = prev.now;
+  }
+})();
+
+check('In the app, each Premium Equipment department is opened by 2 AdMob rewarded videos for 5 hours, and Modern equipment by 2 for 3', () => {
+  assert.equal(appAds.required, true, 'the app does not ask for an ad');
+  for (const d of ['ships', 'equipment', 'aircraft', 'special']) {
+    assert.deepEqual(appAds.rules[d], { ads: 2, hours: 5 }, `${d} is not 2 ads for 5 hours`);
+  }
+  assert.deepEqual(appAds.rules.modern, { ads: 2, hours: 3 }, 'Modern is not 2 ads for 3 hours');
+  assert.ok(appAds.lockedBefore, 'something is open before any ad');
+  assert.ok(appAds.first.earned && !appAds.first.open && !appAds.shipsAfterOne, 'one ad opened Ships');
+  assert.ok(appAds.second.earned && appAds.shipsAfterTwo, 'two ads did not open Ships');
+  assert.deepEqual(appAds.othersAfterShips, [false, false, false, false], 'watching for Ships opened another pass');
+  assert.ok(!appAds.early.earned && appAds.aircraftAfterEarly === 0, 'an ad closed early counted');
+  assert.ok(appAds.modern.open && appAds.modern.hours === 3, 'two ads did not open Modern');
+  assert.deepEqual(appAds.fourHours, { modern: false, ships: true }, 'Modern should lapse at 3 hours and Ships hold to 5');
+  assert.deepEqual(appAds.fiveHalf, { ships: false }, 'Ships did not lapse after 5 hours');
+  assert.equal(appAds.modernAgain, 0, 'a lapsed pass kept its count');
+});
+
+check('In the app, the first battle has no ad, the second plays an AdMob interstitial, and so on in turn', () => {
+  assert.deepEqual(appAds.battles, [0, 1, 0, 1], 'an interstitial did not play after every second battle');
+  assert.ok(appAds.calls.every((c) => c.plugin === 'AdMob'), 'a call went to some other plugin');
+  const order = appAds.calls.map((c) => c.method);
+  const inter = appAds.calls.find((c) => c.method === 'prepareInterstitial');
+  assert.ok(inter, 'no interstitial was loaded');
+  assert.match(inter.opts.adId, /^ca-app-pub-\d+\/\d+$/, 'the interstitial unit ID is not an AdMob unit ID');
+  assert.ok(order.indexOf('prepareInterstitial') < order.indexOf('showInterstitial'), 'an interstitial was shown before it was loaded');
 });
 
 check('USS Tillman throws a Kingfisher off a catapult trained out over her quarter, on the simulation\'s clock', () => {
@@ -32737,7 +32830,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
     assert.ok(html.includes('data-premium="special"'), 'no Special department');
     assert.ok(html.includes('Godzilla Minus One') && html.includes('ArachnoBoy'), 'her model is not credited');
-    assert.ok(premiumUnlocked('monsterone'));
+    assert.ok(gateOpen('special'));
   });
 
   check('Monster One\'s breath winds up, lights her from tail to head, strikes with ten kilotons, and cools for two and a half minutes', () => {

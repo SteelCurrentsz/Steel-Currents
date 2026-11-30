@@ -197,13 +197,13 @@
     <div class="panel-body">
       <div class="premium-cats">
         <button class="premium-cat" type="button" data-premium="ships">
-          <b>Ships</b><span>Premium hulls</span></button>
+          <b>Ships</b><span>Premium hulls</span><small class="gate-state" data-gate-state="ships"></small></button>
         <button class="premium-cat" type="button" data-premium="equipment">
-          <b>Equipment</b><span>Fittings and upgrades</span></button>
+          <b>Equipment</b><span>Fittings and upgrades</span><small class="gate-state" data-gate-state="equipment"></small></button>
         <button class="premium-cat" type="button" data-premium="aircraft">
-          <b>Aircraft</b><span>Premium airframes</span></button>
+          <b>Aircraft</b><span>Premium airframes</span><small class="gate-state" data-gate-state="aircraft"></small></button>
         <button class="premium-cat premium-special" type="button" data-premium="special">
-          <b>Special</b><span>Monster One</span></button>
+          <b>Special</b><span>Monster One</span><small class="gate-state" data-gate-state="special"></small></button>
       </div>
     </div>
     <footer class="panel-foot">
@@ -1932,6 +1932,21 @@
       <button class="btn era-btn" type="button" data-era="premium">Premium<em>Tillman &amp; the store&rsquo;s hulls</em></button>
     </div>
     <button class="btn ghost era-cancel" id="era-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- The ad pass: asked for whenever a locked door is tried (a Premium Equipment
+     department, or Modern equipment). Watch its videos and it opens for some
+     hours; see premium.js. -->
+<div id="gate-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="era-box">
+    <h3 id="gate-title"></h3>
+    <p class="era-sub" id="gate-text"></p>
+    <div class="gate-bar" aria-hidden="true"><i id="gate-fill"></i></div>
+    <div class="era-choices">
+      <button class="btn era-btn" id="gate-watch" type="button">Watch ad</button>
+    </div>
+    <button class="btn ghost era-cancel" id="gate-cancel" type="button">Not now</button>
   </div>
 </div>
 
