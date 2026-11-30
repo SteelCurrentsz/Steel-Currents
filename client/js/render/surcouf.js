@@ -72,7 +72,10 @@ const SHIP = krissShip({
   paints: { steel: P.steel, steelDark: P.steelDark, gun: P.gun, gunDark: P.gunDark },
   // Her pressure hull, the only part of her that is watertight: everything
   // outside it free-flooding casing and tanks.
-  armour: { citadel: [-40, 44], deck: 0.8, foot: -5.4, inset: 0.6, barbette: 0 },
+  armour: { citadel: [-34, 30], deck: 0.8, foot: -4.6, inset: 0.8, barbette: 0 },
+  // Her keel is a bar under her round pressure hull: her insides start over
+  // the hull, not the bar.
+  floor: 1.2,
   own: { turrets: (g) => mainTurret(g, casingY(CLS.turrets[0].z) + 0.62), mountings, after },
 });
 

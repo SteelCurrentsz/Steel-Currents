@@ -3518,7 +3518,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 6.3, 25.4], [0, -7.2, 22.8]], length: 186, beam: 20, draft: 7.5, superstructure: 1.15 },
+      funnels: [[0, 6.0, 23.5], [0, -7.5, 22.3]], length: 186, beam: 20, draft: 7.5, superstructure: 1.15 },
     hp: 27800,
     maxSpeed: 32.5 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -5474,7 +5474,7 @@ export const SHIP_CLASSES = {
     torpedoes: {
       mounts: [
         { id: 0, x: 0, z: 11.9, angle: 0, arc: 0.30, tubes: 2, my: 1.75,
-          bores: [[-0.82, 0, 3.6], [0.82, 0, 3.6]],
+          bores: [[-0.82, 1.75, 3.6], [0.82, 1.75, 3.6]],
           // Out of the two mouths in her bow, either side of the stem.
           launch: { eject: 10, stagger: 0.5, lanes: [-0.82, 0.82], lie: 0, muzzle: 3.6, height: 1.75,
             fish: { len: 7.0, r: 0.267, kind: 'g7a' } } },
@@ -17668,8 +17668,8 @@ export const SHIP_CLASSES = {
       // launch the model on her deck flies: off the round-up, through the sag
       // the bow leaves under her, and climbing away. A Zero is off and away
       // well ahead of a B5N with a fish under her.
-      runOut: { fighter: 286, dive: 279, torpedo: 251 },
-      runHeight: { fighter: 25.6, dive: 25.3, torpedo: 22.3 },
+      runOut: { fighter: 296, dive: 286.5, torpedo: 256.8 },
+      runHeight: { fighter: 20.3, dive: 19.7, torpedo: 16.7 },
       rearm: 40, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1300, dropSpread: 0.05,
       // A Suisei's 500 kg semi-armour-piercing bomb beats about a hundred
@@ -18890,8 +18890,8 @@ export const SHIP_CLASSES = {
       // measured off the integrated launch the model on her deck actually
       // flies -- so the aeroplane the simulation starts flying is the one that
       // just went off the bow, in the same place at the same height.
-      runOut: { fighter: 297, dive: 279, torpedo: 274 },
-      runHeight: { fighter: 23.0, dive: 20.8, torpedo: 19.7 },
+      runOut: { fighter: 284.1, dive: 265.6, torpedo: 261.2 },
+      runHeight: { fighter: 21.7, dive: 19.5, torpedo: 18.4 },
       rearm: 42, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1400, dropSpread: 0.05,
       // What a dive bomber does when it gets there. A thousand-pound

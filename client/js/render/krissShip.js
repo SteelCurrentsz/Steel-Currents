@@ -57,8 +57,10 @@ const BUILDERS = {
  * ctx)` builds her main battery and `own.mountings(g, ctx)` the rest of her
  * guns and tubes -- `{ sec, aa, torp, caps }` -- in place of the model's, and
  * `own.after(g, ctx)` works whatever moves on her once they are built.
+ * `floor` is how far over her keel line her insides start: a model whose
+ * keel is a bar under a rounder bottom (the Surcouf's) wants them higher.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {} }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12 }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -411,7 +413,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
           transparent: glass, opacity: glass ? 0.55 : 1, depthWrite: !glass,
           alphaTest: glass ? 0 : 0.45,
         });
-        if (c.tex && !glass && typeof document !== 'undefined') {
+        if (c.tex && !glass && typeof document !== 'undefined' && typeof Image !== 'undefined') {
           const img = new Image();
           const tex = new THREE.Texture(img);
           tex.flipY = false;
@@ -483,7 +485,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (extra) extra(g, ctx);
     // Her insides kept under her decks as the model draws them: nothing of
     // them showing through where a deck steps down.
-    buildInterior(g, { loa: LOA, shellAt, keelY: (t) => keelY(t) + 0.12, sheer: deckOver, zAt, roofAt: surface.surfaceY,
+    buildInterior(g, { loa: LOA, shellAt, keelY: (t) => keelY(t) + floor, sheer: deckOver, zAt, roofAt: surface.surfaceY,
       openTop: (z) => deckOver((2 * z) / LOA) - 0.2 });
     mergeStatic(g, bySection(LOA));
     // After the weld, which knows nothing of a picture on a mesh.
