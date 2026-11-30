@@ -6,10 +6,15 @@
 # the android/ project or the ad settings (client/js/premium.js) change on the
 # development branch.
 #
-# It makes a debug APK: a test build that installs straight onto an Android
-# phone. Download it from the run's page ("Artifacts" at the bottom), unzip it
-# and open the .apk. Google Play needs a signed release build instead; see
-# docs/ANDROID.md.
+# It makes two things. A debug APK: a test build that installs straight onto an
+# Android phone (download it from the run's page, "Artifacts" at the bottom,
+# unzip it and open the .apk). And the release bundle (.aab) that Google Play
+# takes, with a report of how big Play will say the download is. The bundle is
+# signed with the upload key when the repository has these secrets, and
+# unsigned (so Play will refuse it) when it does not:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+#   ANDROID_KEY_PASSWORD
+# See docs/ANDROID.md.
 name: Android test build
 
 on:
@@ -70,6 +75,61 @@ jobs:
         with:
           name: steel-currents-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+      # ---- The release bundle for Google Play ------------------------------
+      # After the APK is safely uploaded, so a problem here cannot cost it.
+
+      - name: Upload key (when the repository has one)
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "file=$RUNNER_TEMP/upload.jks" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the release bundle
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for attempt in 1 2 3 4; do
+            ./gradlew bundleRelease -PversionCode=${{ github.run_number }} --no-daemon && exit 0
+            echo "Attempt $attempt failed; trying again in 90 seconds"
+            sleep 90
+          done
+          exit 1
+
+      # How big Google Play will call the download: the bundle is turned into
+      # the APKs a phone would get, signed with a throwaway key, and measured.
+      - name: Measure the Play download size
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          ls -l "$AAB"
+          URL=$(gh api repos/google/bundletool/releases/latest --jq '.assets[] | select(.name|test("^bundletool-all-.*\\.jar$")) | .browser_download_url')
+          curl -sL -o "$RUNNER_TEMP/bundletool.jar" "$URL"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass android -keypass android \
+            -alias k -keyalg RSA -keysize 2048 -validity 2 -dname "CN=throwaway"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$AAB" --output="$RUNNER_TEMP/out.apks" \
+            --ks="$RUNNER_TEMP/throwaway.jks" --ks-pass=pass:android --ks-key-alias=k --key-pass=pass:android
+          echo "Compressed download size Play would show (bytes):"
+          java -jar "$RUNNER_TEMP/bundletool.jar" get-size total --apks="$RUNNER_TEMP/out.apks"
+          jarsigner -verify "$AAB" >/dev/null 2>&1 && echo "bundle: SIGNED" || echo "bundle: unsigned"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steel-currents-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
