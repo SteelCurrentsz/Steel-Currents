@@ -491,6 +491,10 @@ import {
 } from '../client/js/render/breakers.js';
 import { Wake, WakeField, waveReach } from '../client/js/render/wakefield.js';
 import { ShipView, BattleScene } from '../client/js/render/scene.js';
+import { loadTown } from '../client/js/render/townModel.js';
+// The town's models come down behind the title in the game (see loadTown);
+// the checks have them from the start, as every battle does.
+await loadTown();
 import { torpedoGeometry, TORPEDO_KINDS, Torpedoes } from '../client/js/render/torpedo.js';
 import { Seakeeping, rollPeriod, rollHeed, pitchPeriod, pitchHeed, heaveHeed }
   from '../client/js/render/seakeeping.js';
@@ -10427,7 +10431,8 @@ check('the title\'s battle: the Yamato alone in her destroyers, and four carrier
   // destroyer screen round her, and every aeroplane that starts on a deck is
   // spotted on it, taxied up and run off it on its wheels, not conjured in
   // the air over it.
-  const { Strike, LOOP } = await import('../client/js/render/strike.js');
+  const { Strike, LOOP, essexReady } = await import('../client/js/render/strike.js');
+  await essexReady();
   const ESSEX = await import('../client/js/render/essex.js');
   await loadShips(['yamato', 'yukikaze', 'yugumo', 'essex']);
   const ocean = { attitude: () => ({ heave: 0, pitch: 0, roll: 0 }), heightAt: () => 0 };

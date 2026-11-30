@@ -4,7 +4,32 @@
 // the renderers that draw them in place of their own box-built ones want
 // them.
 import * as THREE from '../../../vendor/three.module.js';
-import { TOWN_MODELS } from './townModels.data.js';
+
+// The models themselves are six megabytes of script, and nothing but a battle
+// draws them: imported outright, they were the biggest part of what the page
+// fetched before its first frame -- half of it, zipped. They are fetched now
+// once the title is up (see loadTown), and every battle waits for them the way
+// it waits for its aircraft. Asked for before they are in, a model is not
+// there, and the town is drawn with its own box-built pieces.
+let TOWN_MODELS = {};
+let townLoad = null;
+let townIn = false;
+
+/** Fetch the models, once; resolves when they are in. */
+export function loadTown() {
+  if (!townLoad) {
+    townLoad = import('./townModels.data.js').then((m) => {
+      TOWN_MODELS = m.TOWN_MODELS;
+      // Anything asked for before they came was "no model": ask again.
+      TOWN.clear();
+      townIn = true;
+    }, (e) => { townLoad = null; throw e; });
+  }
+  return townLoad;
+}
+
+/** Whether the models are in. */
+export const townReady = () => townIn;
 
 // Colours are packed as paint is seen, and drawn as linear light.
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
