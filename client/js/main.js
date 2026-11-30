@@ -32,7 +32,7 @@ import { setCullPixels } from './render/pixelcull.js';
 import { setLodPx } from './render/lod.js';
 import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
-import { ADS_REQUIRED, premiumUnlocked, unlockWithAd } from './premium.js';
+import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle } from './premium.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
@@ -620,6 +620,8 @@ function show(name) {
   if (name !== 'battle') input.enabled = false;
   // The gate's three ships, drawn as their own models once they are in.
   if (name === 'gate') paintGateHulls();
+  // Each department says whether it is open, and for how long.
+  if (name === 'premium') renderGateStates();
 }
 
 const fsBtn = document.getElementById('btn-fullscreen');
@@ -886,17 +888,14 @@ function openEra(side) {
 }
 function closeEra() { eraEl.hidden = true; }
 for (const b of eraEl.querySelectorAll('[data-era]')) {
-  b.onclick = () => {
+  b.onclick = async () => {
     audio.click();
     closeEra();
-    if (b.dataset.era === 'premium') {
-      // Only the hulls this captain has unlocked; the rest are in the store.
-      const open = PREMIUM_ORDER.filter((id) => premiumUnlocked(id));
-      if (!open.length) { toast('Unlock a hull in the Premium Equipment store first.'); return; }
-      openYard(eraSide, { order: open });
-      return;
-    }
-    openYard(eraSide, { order: ERA_ORDER[b.dataset.era] });
+    const era = b.dataset.era;
+    // The store's hulls and the missile age are held behind their ad passes.
+    if (era === 'premium' && !(await askGate('ships', 'Premium Ships'))) return;
+    if (era === 'modern' && !(await askGate('modern', 'Modern equipment'))) return;
+    openYard(eraSide, { order: ERA_ORDER[era] });
   };
 }
 document.getElementById('era-cancel').onclick = () => { audio.click(); closeEra(); };
@@ -1589,16 +1588,87 @@ document.getElementById('yard-commission').onclick = () => {
 
 // ---------------------------------------------------- premium equipment --
 //
-// The store's three departments, and its hulls. A premium hull is free to
-// sail while the game is in development; once it is published she is
-// unlocked by watching an ad (see premium.js).
+// The store's departments, and its hulls. In the app they are opened by a
+// pass -- a few ads, then everything premium is open for some hours (see
+// premium.js); in a browser they are free.
+
+/** Whole hours and minutes, for the time a pass has left. */
+function timeLeft(ms) {
+  const m = Math.max(1, Math.ceil(ms / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
+}
+
+/** What each department's door says under its name: its ads, or its time left. */
+function renderGateStates() {
+  for (const el of document.querySelectorAll('[data-gate-state]')) {
+    const g = gateState(el.dataset.gateState);
+    el.textContent = !g.ads ? '' : g.open ? `Open · ${timeLeft(g.msLeft)} left`
+      : `Locked · ${g.needed} ads for ${g.hours} h`;
+  }
+}
+
+// The pass popup: what is being unlocked, the ads watched so far, and the
+// button that plays the next one. Resolves true once the pass is open, false
+// if the captain says "Not now" (or taps outside).
+const gateEl = document.getElementById('gate-pick');
+const gateWatch = document.getElementById('gate-watch');
+let gateDone = null;
+
+function drawGate(name, title) {
+  const g = gateState(name);
+  document.getElementById('gate-title').textContent = title;
+  document.getElementById('gate-text').textContent =
+    `Watch ${g.needed} short ads to open this for ${g.hours} hours. ${g.watched} of ${g.needed} watched.`;
+  document.getElementById('gate-fill').style.width = `${(g.watched / g.needed) * 100}%`;
+  gateWatch.textContent = g.watched ? `Watch ad ${g.watched + 1} of ${g.needed}` : 'Watch ad';
+}
+
+/** Open the pass `name` if it is not open: resolves whether it is open now. */
+function askGate(name, title) {
+  if (gateOpen(name)) return Promise.resolve(true);
+  drawGate(name, title);
+  gateEl.hidden = false;
+  gateWatch.focus();
+  return new Promise((resolve) => {
+    gateDone = resolve;
+    gateWatch.onclick = async () => {
+      audio.resume();
+      audio.click();
+      gateWatch.disabled = true;
+      try {
+        const r = await watchAdForGate(name);
+        if (!r.earned) toast('The ad was not watched to the end. Try again in a moment.');
+        else if (r.open) {
+          toast(`Open for ${r.hours} hours.`);
+          closeGate(true);
+          return;
+        }
+      } finally {
+        gateWatch.disabled = false;
+        if (!gateEl.hidden) drawGate(name, title);
+      }
+    };
+  });
+}
+function closeGate(opened) {
+  gateEl.hidden = true;
+  const done = gateDone;
+  gateDone = null;
+  done?.(opened);
+}
+document.getElementById('gate-cancel').onclick = () => { audio.click(); closeGate(false); };
+gateEl.addEventListener('click', (e) => { if (e.target === gateEl && !gateWatch.disabled) closeGate(false); });
 
 for (const btn of document.querySelectorAll('[data-premium]')) {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', async () => {
     audio.resume();
     audio.click();
-    if (btn.dataset.premium === 'ships') { renderPremiumShips(); show('premium-ships'); return; }
-    if (btn.dataset.premium === 'special') { renderPremiumSpecial(); show('premium-special'); return; }
+    const dept = btn.dataset.premium;
+    const name = btn.querySelector('b').textContent;
+    if (!(await askGate(dept, `Premium ${name}`))) return;
+    renderGateStates();
+    if (dept === 'ships') { renderPremiumShips(); show('premium-ships'); return; }
+    if (dept === 'special') { renderPremiumSpecial(); show('premium-special'); return; }
     toast('This department is not stocked yet.');
   });
 }
@@ -1614,7 +1684,7 @@ function renderPremiumSpecial() {
   list.innerHTML = '';
   for (const id of SPECIAL_ORDER) {
     const c = SHIP_CLASSES[id];
-    const open = premiumUnlocked(id);
+    const open = gateOpen('special');
     const B = MONSTER.breath;
     const card = document.createElement('div');
     card.className = 'ship-card premium-ship special';
@@ -1623,22 +1693,17 @@ function renderPremiumSpecial() {
       <div class="bl">${c.blurb}</div>
       <div class="ps-stats">100 m tall · ${MONSTER.speed.deep} kn deep · ${B.kt} kt breath, ${B.range / 1000} km · `
       + `${Math.floor(B.cooldown / 60)}:${String(B.cooldown % 60).padStart(2, '0')} cooldown</div>
-      <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED
-        ? (open ? 'Unlocked' : 'Watch an ad to unlock') : 'Free while the game is in development'}</span>
-      <span class="ps-btns"><button class="btn" type="button">${open ? 'Your fleet' : 'Watch ad'}</button>`
+      <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>
+      <span class="ps-btns"><button class="btn" type="button">${open ? 'Your fleet' : 'Unlock'}</button>`
       + `${open ? '<button class="btn ghost ps-enemy" type="button">Enemy fleet</button>' : ''}</span></div>`;
     card.querySelector('.ps-enemy')?.addEventListener('click', () => {
       audio.click();
       openYard('enemy', { order: SPECIAL_ORDER, at: id, from: 'premium-special' });
     });
-    card.querySelector('button').onclick = async () => {
+    card.querySelector('button').onclick = () => {
       audio.click();
-      if (!premiumUnlocked(id)) {
-        if (!(await unlockWithAd(id))) { toast('The ad was not watched to the end. Try again in a moment.'); return; }
-        toast(`${c.fullName || c.name} is unlocked.`);
-        renderPremiumSpecial();
-        return;
-      }
+      // The pass ran out while she was on the shelf: back to the store's door.
+      if (!gateOpen('special')) { show('premium'); return; }
       openYard('ally', { order: SPECIAL_ORDER, at: id, from: 'premium-special' });
     };
     list.appendChild(card);
@@ -1650,7 +1715,7 @@ function renderPremiumShips() {
   list.innerHTML = '';
   for (const id of PREMIUM_ORDER) {
     const c = SHIP_CLASSES[id];
-    const open = premiumUnlocked(id);
+    const open = gateOpen('ships');
     const guns = c.turrets.reduce((n, t) => n + t.guns, 0);
     const inches = Math.round(c.gun.caliber / 25.4);
     const card = document.createElement('div');
@@ -1660,23 +1725,18 @@ function renderPremiumShips() {
       <div class="bl">${c.blurb}</div>
       <div class="ps-stats">${guns} × ${inches}" · ${Math.round(c.maxSpeed / KNOTS)} kn · `
       + `${Math.round(c.armor.belt / 25.4)}" belt · ${c.datasheet.displacement.toLocaleString('en-US')} t</div>
-      <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED
-        ? (open ? 'Unlocked' : 'Watch an ad to unlock') : 'Free while the game is in development'}</span>
-      <span class="ps-btns"><button class="btn" type="button">${open ? 'Your fleet' : 'Watch ad'}</button>`
+      <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>
+      <span class="ps-btns"><button class="btn" type="button">${open ? 'Your fleet' : 'Unlock'}</button>`
       + `${open ? '<button class="btn ghost ps-enemy" type="button">Enemy fleet</button>' : ''}</span></div>`;
     // She can be commissioned into the enemy's order of battle too.
     card.querySelector('.ps-enemy')?.addEventListener('click', () => {
       audio.click();
       openYard('enemy', { order: PREMIUM_ORDER, at: id, from: 'premium-ships' });
     });
-    card.querySelector('button').onclick = async () => {
+    card.querySelector('button').onclick = () => {
       audio.click();
-      if (!premiumUnlocked(id)) {
-        if (!(await unlockWithAd(id))) { toast('The ad was not watched to the end. Try again in a moment.'); return; }
-        toast(`${c.fullName || c.name} is unlocked.`);
-        renderPremiumShips();
-        return;
-      }
+      // The pass ran out while she was on the shelf: back to the store's door.
+      if (!gateOpen('ships')) { show('premium'); return; }
       openYard('ally', { order: PREMIUM_ORDER, at: id, from: 'premium-ships' });
     };
     list.appendChild(card);
@@ -1792,9 +1852,10 @@ function openBomberEra(side) {
 }
 function closeBomberEra() { bomberEraEl.hidden = true; }
 for (const b of bomberEraEl.querySelectorAll('[data-bera]')) {
-  b.onclick = () => {
+  b.onclick = async () => {
     audio.click();
     closeBomberEra();
+    if (b.dataset.bera === 'modern' && !(await askGate('modern', 'Modern equipment'))) return;
     openBombers(bomberEraSide, b.dataset.bera);
   };
 }
@@ -2253,6 +2314,9 @@ function endBattle(result) {
       result.winner < 0 ? 'Draw' : result.winner === result.yourTeam ? 'Victory' : 'Battle over';
     renderResult(result);
     show('result');
+    // Every second battle carries an ad (premium.js); it plays over the
+    // Results screen once that is up. Never needed to carry on.
+    setTimeout(() => { afterBattle().catch(() => {}); }, 700);
   } else {
     show('title');
   }

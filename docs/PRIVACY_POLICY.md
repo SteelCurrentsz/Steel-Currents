@@ -87,7 +87,7 @@ Your game data is hosted on:
 Player connection data (IP address, port, bandwidth) is necessary for multiplayer functionality but is not stored permanently.
 
 ### 6.4 Advertising (iOS and Android apps)
-The mobile apps show optional rewarded video ads, served by Google AdMob, when you choose to unlock a premium ship. To serve and measure those ads, Google may collect:
+The mobile apps show ads served by Google AdMob: optional rewarded videos that you choose to watch to open Premium Equipment and Modern equipment for a few hours, and a full-screen ad after every second battle. To serve and measure those ads, Google may collect:
 - Device advertising identifiers (IDFA on iOS, only if you allow tracking; Advertising ID on Android)
 - IP address and approximate location derived from it
 - Device type, operating system and app version

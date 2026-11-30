@@ -1,8 +1,26 @@
 # Ads: AdMob rewarded videos
 
-In the iOS and Android apps, each premium hull in the Premium Equipment store
-unlocks after the captain watches one rewarded video from Google AdMob. In a
-browser there are no ads and every premium hull is free.
+In the iOS and Android apps, ads pay for the game in two places. In a browser
+there are no ads and everything is free.
+
+**Passes** (rewarded videos the captain chooses to watch). Each pass opens
+for a number of hours, then asks again:
+
+| Pass | Opens | Videos | Lasts |
+| --- | --- | --- | --- |
+| Ships | Premium Equipment > Ships (and the Premium hulls in the yard) | 2 | 5 hours |
+| Equipment | Premium Equipment > Equipment | 2 | 5 hours |
+| Aircraft | Premium Equipment > Aircraft | 2 | 5 hours |
+| Special | Premium Equipment > Special | 2 | 5 hours |
+| Modern | The Modern era in the ship yard and the bomber yard | 2 | 3 hours |
+
+Opening the whole store takes 8 videos. The numbers are the `GATES` table at
+the top of `client/js/premium.js`; change them there. Modding will be one more
+line in that table when the screen exists.
+
+**Interstitial** (a full-screen ad on the Results screen). The first battle has
+no ad, the second has one, the third none, the fourth one, and so on
+(`BATTLES_PER_AD = 2`). A battle left before its end shows no ad.
 
 The code is in `client/js/premium.js`. It talks to the
 [`@capacitor-community/admob`](https://github.com/capacitor-community/admob)
@@ -19,8 +37,9 @@ nothing. Do everything below before release.
 1. Sign up at <https://admob.google.com> and add payment details.
 2. **Apps > Add app**, once for iOS and once for Android. Each gets an
    **app ID** like `ca-app-pub-1234567890123456~1234567890`.
-3. In each app, **Ad units > Add ad unit > Rewarded**. Each gets an **ad unit
-   ID** like `ca-app-pub-1234567890123456/1234567890`.
+3. In each app, **Ad units > Add ad unit**: one **Rewarded** and one
+   **Interstitial**. Each gets an **ad unit ID** like
+   `ca-app-pub-1234567890123456/1234567890`.
 4. **Privacy & messaging**: create a GDPR message and a US state regulations
    message for both apps. Without them the consent form never appears and ads
    in Europe earn little or nothing.
@@ -30,7 +49,9 @@ nothing. Do everything below before release.
 | What | Where |
 | --- | --- |
 | iOS rewarded unit ID | `ADMOB.rewarded.ios` in `client/js/premium.js` |
+| iOS interstitial unit ID | `ADMOB.interstitial.ios` in `client/js/premium.js` |
 | Android rewarded unit ID | `ADMOB.rewarded.android` in `client/js/premium.js` |
+| Android interstitial unit ID | `ADMOB.interstitial.android` in `client/js/premium.js` |
 | Go live | `ADMOB.testing = false` in `client/js/premium.js` |
 | iOS app ID | `GADApplicationIdentifier` in `ios/App/App/Info.plist` |
 | Android app ID | the Android manifest, below |
@@ -79,20 +100,18 @@ in the Data safety form.
 
 ## 3. app-ads.txt
 
-AdMob only pays fully once it can verify you own the app. Put your
-developer website (`https://steelcurrents.com`) in both store listings, then
-add `client/app-ads.txt` (the server serves `client/` at the site root) with
-the line AdMob shows you under **Apps > app-ads.txt**, which looks like:
-
-```
-google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0
-```
+Already done: `client/app-ads.txt` holds the publisher line
+(`google.com, pub-8205130858062893, DIRECT, f08c47fec0942fa0`) and the server
+serves it at `https://steelcurrents.com/app-ads.txt`. It only needs the
+site deployed, and `https://steelcurrents.com` entered as the developer website
+in both store listings. AdMob checks it a few days after the app is live.
 
 ## 4. Check before you submit
 
-- `ONLY='rewarded video' npm test` passes.
-- On a phone with test IDs: open the Premium Equipment store, tap **Watch
-  ad** on a locked hull, watch to the end, and the hull says **Unlocked**.
-  Close one early and the hull stays locked.
+- `ONLY='In the app' npm test` passes.
+- On a phone with test IDs: open the Premium Equipment store, tap a locked
+  department, and watch two ads; it then reads **Open** with its time left.
+  Close an ad early and it does not count. Fight two battles to a finish: the
+  second shows an interstitial.
 - `docs/PRIVACY_POLICY.md` (section 6.4 covers AdMob) is published at the
   privacy URL in both store listings.
