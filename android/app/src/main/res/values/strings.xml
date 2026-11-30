@@ -4,7 +4,6 @@
     <string name="title_activity_main">Steel Currents</string>
     <string name="package_name">com.steelcurrents.game</string>
     <string name="custom_url_scheme">com.steelcurrents.game</string>
-    <!-- Google's TEST AdMob app ID. Replace with the Android app's own ID
-         (ca-app-pub-...~...) from the AdMob console before release. -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- Steel Currents: Naval Battles, Android (AdMob app ID). -->
+    <string name="admob_app_id">ca-app-pub-8205130858062893~1135336194</string>
 </resources>
