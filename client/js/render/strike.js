@@ -33,7 +33,20 @@ import { dauntlessModel } from './dauntlessModel.js';
 import { avengerModel } from './avengerModel.js';
 import { AERO, launchProfile } from './aero.js';
 import { standIn } from './proxy.js';
-import * as ESSEX from './essex.js';
+// The Essex's own numbers -- her flight deck's height and how far forward it
+// runs -- come with her hull, which is a megabyte and more of model. Imported
+// outright, it was fetched before the game's first frame; fetched here, it
+// comes down behind the title, which needs her hull anyway (see loadShips),
+// and the battle is not staged until she is in (see essexReady).
+let ESSEX = null;
+let essexLoad = null;
+export function essexReady() {
+  if (!essexLoad) {
+    essexLoad = import('./essex.js').then((m) => { ESSEX = m; return m; },
+      (e) => { essexLoad = null; throw e; });
+  }
+  return essexLoad;
+}
 
 /** How long the battle runs before it goes round again, seconds. */
 export const LOOP = 300;

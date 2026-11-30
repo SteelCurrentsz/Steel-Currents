@@ -25,7 +25,7 @@ import { ExplosionSystem } from './render/explosion.js';
 import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
 import { WakeField } from './render/wakefield.js';
-import { Strike, LOOP } from './render/strike.js';
+import { Strike, LOOP, essexReady } from './render/strike.js';
 import { currentQuality, getSettings } from './settings.js';
 
 /** Which way the sun is: an afternoon sun, low enough to light the smoke from the side. */
@@ -116,7 +116,7 @@ export const TITLE_SCENES = [
 const SCENARIOS = {
   tengo: {
     ships: ['yamato', 'yukikaze', 'yugumo', 'essex'],
-    load: () => Promise.resolve({ Battle: Strike, shots: tenGoShots, LOOP }),
+    load: () => essexReady().then(() => ({ Battle: Strike, shots: tenGoShots, LOOP })),
     sun: SUN, top: 0x3e6489, haze: HAZE, sunCol: 0xfff0d6, fog: 0.000085, sea: 3,
     cover: 0, cloudDark: 0x858f99, cloudLit: 0xf7f5ed,
     light: 0xfff0dc, lightK: 2.1, sky: 0xc4d2dd, ground: 0x3a4852, ambient: 1.45,
@@ -260,7 +260,9 @@ export class TitleScene {
     this.shots = null;
     this.time = 0;
     this.weather(sc);
-    Promise.all([sc.load(), loadShips(sc.ships)]).then(([mod]) => {
+    // Settled once this battle is on the water, or could not be: what is only
+    // wanted later waits for it rather than sharing the line (see main.js).
+    this.ready = Promise.all([sc.load(), loadShips(sc.ships)]).then(([mod]) => {
       if (token !== this.token) return;
       try { this.begin(mod); } catch (e) { console.error('Steel Currents: the title battle would not stage', e); }
     }).catch(() => { /* the sea alone, until they can be fetched */ });
