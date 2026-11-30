@@ -7,7 +7,7 @@
 // Her hull, her casing and her sail are the model -- "Balao (World of
 // Warships)" by KojfDiscord, under Creative Commons Attribution 4.0 -- cut by
 // build/prepare-balao-hull.mjs (see build/kriss-hull.mjs), and put together by
-// krissShip.js. Her tubes are in her hull; she dives as the U-48 does (see
+// krissShip.js. Her tubes are in her hull; she dives as every boat here does (see
 // scene.js).
 import * as D from './balaoHull.data.js';
 import { krissShip } from './krissShip.js';

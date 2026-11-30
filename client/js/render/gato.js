@@ -9,7 +9,7 @@
 // build/prepare-gato-hull.mjs (see build/kriss-hull.mjs), and put together by
 // krissShip.js. The model draws no guns: her 5"/25 abaft her tower and her
 // two Oerlikons on its gun decks are the fleet's own mountings. Her tubes are
-// in her hull; she dives as the U-48 does (see scene.js).
+// in her hull; she dives as every boat here does (see scene.js).
 import * as D from './gatoHull.data.js';
 import { krissShip } from './krissShip.js';
 

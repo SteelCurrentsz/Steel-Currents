@@ -32,6 +32,11 @@ export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the US Navy ----
   // A Cleveland's quarterdeck: two catapults on their turntables either side
   // of the crane, stowed pointing forward and trained out over her quarters.
+  cleveland: {
+    aero: 'kingfisher', pair: true, at: [6.2, 8.8, -79.3], a: 8,
+    base: 0, rest: 0.1, out: 1.16, back: -3, front: 18,
+    cut: [[3.4, 9.6, 6.3, 13, -84, -60], [-9.6, -3.4, 6.3, 13, -84, -60]],
+  },
   fargo: {
     aero: 'kingfisher', pair: true, at: [5.8, 7.4, -86.5], a: 8,
     base: 0, rest: 0.1, out: 1.16, back: -3, front: 20,

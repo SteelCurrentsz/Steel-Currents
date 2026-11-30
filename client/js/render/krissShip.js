@@ -52,9 +52,13 @@ const BUILDERS = {
  * (`import * as D from './<ship>Hull.data.js'`); `paints` the colours of what
  * is built here (her guns, her gear); `main`, `tubes` the kinds her model's
  * turrets and banks were cut as; `armour` where her citadel runs:
- * `{ citadel: [z0, z1], deck, foot, inset, barbette }`.
+ * `{ citadel: [z0, z1], deck, foot, inset, barbette }`. `own` is for a ship
+ * whose model draws less than she carries (the Surcouf's): `own.turrets(g,
+ * ctx)` builds her main battery and `own.mountings(g, ctx)` the rest of her
+ * guns and tubes -- `{ sec, aa, torp, caps }` -- in place of the model's, and
+ * `own.after(g, ctx)` works whatever moves on her once they are built.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {} }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {} }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -484,9 +488,23 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     mergeStatic(g, bySection(LOA));
     // After the weld, which knows nothing of a picture on a mesh.
     const cardMeshes = cards(g);
-    const turrets = mainBattery(g);
-    mountings(g);
-    const tubeCaps = CLS.dive ? tubeDoors(g) : null;
+    let turrets, tubeCaps;
+    if (own.turrets) {
+      turrets = own.turrets(g, ctx);
+      g.userData.turrets = turrets;
+    } else turrets = mainBattery(g);
+    if (own.mountings) {
+      const m = own.mountings(g, ctx);
+      g.userData.secMounts = m.sec || [];
+      g.userData.aaMounts = m.aa || [];
+      g.userData.torpMounts = m.torp || [];
+      g.userData.rbuMounts = [];
+      tubeCaps = m.caps || null;
+    } else {
+      mountings(g);
+      tubeCaps = CLS.dive ? tubeDoors(g) : null;
+    }
+    if (own.after) own.after(g, ctx);
     mergeMoving(g);
     g.userData.classId = id;
     if (tubeCaps) g.userData.tubeCaps = tubeCaps;
@@ -502,7 +520,9 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   /** Every piece of her and where it sits, for the tests. */
   function parts() {
     const out = [];
-    const builders = [...STATIC, ['mainBattery', mainBattery], ['mountings', mountings]];
+    const builders = [...STATIC,
+      ['mainBattery', own.turrets ? (g) => own.turrets(g, ctx) : mainBattery],
+      ['mountings', own.mountings ? (g) => own.mountings(g, ctx) : mountings]];
     for (const [name, b] of builders) {
       const g = new THREE.Group();
       b(g);
