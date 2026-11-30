@@ -36,6 +36,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # Keeps Gradle's downloads between runs, so most of them are not asked
+      # for again.
+      - uses: gradle/actions/setup-gradle@v4
+
       - run: npm ci
 
       # The game itself: the client, the simulation and every model, packed
@@ -45,9 +49,17 @@ jobs:
       # Copy www/ into the Android project and wire in the plugins.
       - run: npx cap sync android
 
+      # Maven Central now and then answers GitHub's shared servers with
+      # "429 Too Many Requests"; it passes, so a failed build is tried again.
       - name: Build the debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          for attempt in 1 2 3 4; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            echo "Attempt $attempt failed; trying again in 90 seconds"
+            sleep 90
+          done
+          exit 1
 
       - name: Size
         run: ls -l android/app/build/outputs/apk/debug/
