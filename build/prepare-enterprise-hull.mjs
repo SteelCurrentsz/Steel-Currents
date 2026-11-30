@@ -34,8 +34,11 @@ await prepare({
   loa: 251.4, draught: 7.9, bow: '+z', groupDepth: 2,
   paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
   deckFallback: 12,
-  decimate: true, hullTris: 70000, hullError: 0.004, amax: 2.0,
+  decimate: true, hullTris: 110000, hullError: 0.0008, amax: 2.0,
   rigging: { y: 20 },
+  // The model's middle is a quarter of a metre to port of her hull's, her
+  // island and galleries hung out further to starboard.
+  shiftX: 0.23,
   // Her island to starboard, at her deck edge.
   carrier: { minY: 12, island: { x0: -20, x1: -6.0, z0: -25, z1: 47.5, face: -6.4 } },
   kinds: {

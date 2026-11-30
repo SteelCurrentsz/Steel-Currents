@@ -32,8 +32,11 @@ await prepare({
   deckFallback: 12,
   decimate: true, hullTris: 70000, hullError: 0.004, amax: 2.0,
   rigging: { y: 18 },
+  // The model's middle is two metres to starboard of her hull's: her island
+  // and her galleries hang out over that side.
+  shiftX: 1.97,
   // Her island to starboard, out over her side, its funnel raked outboard.
-  carrier: { minY: 11, island: { x0: -30, x1: -16.5, z0: -24, z1: 16, face: -17 } },
+  carrier: { minY: 11, island: { x0: -32, x1: -18.5, z0: -24, z1: 16, face: -19 } },
   kinds: {
     // Her eight twin 12.7 cm, in sponsons two a side forward and aft, each
     // trained out on her beam.

@@ -26526,9 +26526,7 @@ check("the sea is kept out of a hull by her own plating, and off her deck by her
   // alongside her. And her deck edge must be where her deck is drawn, not
   // where her sheer says it was meant to be: a deck edge read high lets a sea
   // stand on a deck that is lower than it.
-  // (The Yorktown here is the Hornet: the Enterprise's model reads half a
-  // metre fuller under her waterline amidships than its plating is.)
-  for (const id of ['fletcher', 'spee', 'bismarck', 'hornet']) {
+  for (const id of ['fletcher', 'spee', 'bismarck', 'enterprise']) {
     const built = buildShip(id);
     const plan = hullPlan(built.group.userData.lines, built.group);
     assert.ok(plan, `the ${id} gave the sea nothing to keep out of`);
