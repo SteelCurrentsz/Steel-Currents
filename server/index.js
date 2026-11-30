@@ -34,6 +34,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 // `client/` is the web root; `vendor/`, `shared/` and `server/` are mounted
@@ -179,7 +180,7 @@ function withPreloads(html) {
 // revalidate against means "download it again". Now a browser that has the
 // file asks with its tag and gets a 304, and one that has not gets it zipped.
 const served = new Map();
-const ZIPPABLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg']);
+const ZIPPABLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt']);
 
 // Tagged by what is in a file, not by when it was written. Every deploy checks
 // the game out afresh, so every file on the host is new by its clock even when
