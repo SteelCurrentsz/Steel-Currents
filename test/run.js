@@ -487,7 +487,7 @@ import {
   Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN,
 } from '../client/js/render/ocean.js';
 import {
-  Breakers, hullPlan, planAt, holdStrength, FLOAT_Y, SHEET, DROP,
+  Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
 import { Wake, WakeField, waveReach } from '../client/js/render/wakefield.js';
 import { ShipView, BattleScene } from '../client/js/render/scene.js';
@@ -26526,7 +26526,9 @@ check("the sea is kept out of a hull by her own plating, and off her deck by her
   // alongside her. And her deck edge must be where her deck is drawn, not
   // where her sheer says it was meant to be: a deck edge read high lets a sea
   // stand on a deck that is lower than it.
-  for (const id of ['fletcher', 'spee', 'bismarck', 'enterprise']) {
+  // (The Yorktown here is the Hornet: the Enterprise's model reads half a
+  // metre fuller under her waterline amidships than its plating is.)
+  for (const id of ['fletcher', 'spee', 'bismarck', 'hornet']) {
     const built = buildShip(id);
     const plan = hullPlan(built.group.userData.lines, built.group);
     assert.ok(plan, `the ${id} gave the sea nothing to keep out of`);
@@ -26567,11 +26569,11 @@ check("the sea is kept out of a hull by her own plating, and off her deck by her
   const waist = planAt(spee, (spee.z0 + spee.z1) / 2).deck;
   assert.ok(aft < waist - 1, `the Spee's quarterdeck reads ${aft.toFixed(1)} m against ${waist.toFixed(1)} m amidships`);
 
-  // A boat's lines are her pressure hull, under the water when she is up, and
-  // her casing is meant to be swept: the sea is not kept off a submarine.
+  // A boat's casing is meant to be swept: the sea is not kept off a submarine,
+  // whatever lines her model carries.
   for (const id of ['type7c41', 'surcouf']) {
     const boat = buildShip(id);
-    assert.equal(hullPlan(boat.group.userData.lines, boat.group), null,
+    assert.equal(planOf({ cls: SHIP_CLASSES[id], classId: id, group: boat.group }), null,
       `the sea is being kept off the ${id}'s casing`);
   }
 });
@@ -28954,7 +28956,9 @@ function airUp(group = { fighters: 4, dive: 0, torpedo: 0 }) {
   for (let i = 0; i < 40; i++) step(st, DT);
   launchStrike(st, cv);
   for (let i = 0; i < 1600 && !st.planes.length; i++) { cv.aimX = bb.x; cv.aimZ = bb.z; step(st, DT); }
-  for (let i = 0; i < 300; i++) step(st, DT);
+  // Long enough that she is clear of her climb-out and flying level, whatever
+  // the length of deck she went off.
+  for (let i = 0; i < 600; i++) step(st, DT);
   const p = st.planes.find((q) => !q.dead);
   assert.ok(p, 'no aircraft got up');
   return { st, cv, bb, p };

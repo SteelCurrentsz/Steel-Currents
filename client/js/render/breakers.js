@@ -375,7 +375,7 @@ export function holdSoftness(plan) { return Math.min(1.1, Math.max(0.5, plan.fre
 // over her plating is the better part of a frame for a big ship.
 const PLANS = new Map();
 
-function planOf(view) {
+export function planOf(view) {
   const cls = view.cls;
   if (!cls || cls.dive) return null;
   const key = view.classId || cls.id;
