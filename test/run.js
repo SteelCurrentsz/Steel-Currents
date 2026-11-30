@@ -9072,15 +9072,16 @@ const appAds = await (async () => {
     out.early = await m.watchAdForGate('aircraft');
     closeEarly = false;
     out.aircraftAfterEarly = m.gateState('aircraft').watched;
-    // Modern: two ads, three hours.
-    await m.watchAdForGate('modern');
+    // Modern: four ads, three hours.
+    for (let i = 0; i < 3; i++) await m.watchAdForGate('modern');
+    out.modernAfterThree = m.gateOpen('modern');
     out.modern = await m.watchAdForGate('modern');
     // Time passes: four hours on, Modern has lapsed and Ships (five hours) has not.
     clock += 4 * hour;
     out.fourHours = { modern: m.gateOpen('modern'), ships: m.gateOpen('ships') };
     clock += 1.5 * hour;
     out.fiveHalf = { ships: m.gateOpen('ships') };
-    // After lapsing it asks for two fresh ads, not one.
+    // After lapsing it asks for four fresh ads, not one.
     out.modernAgain = m.gateState('modern').watched;
     // Battles: the first is free, the second plays an ad, the third is free, the fourth plays one.
     calls.length = 0;
@@ -9099,19 +9100,20 @@ const appAds = await (async () => {
   }
 })();
 
-check('In the app, each Premium Equipment department is opened by 2 AdMob rewarded videos for 5 hours, and Modern equipment by 2 for 3', () => {
+check('In the app, each Premium Equipment department is opened by 2 AdMob rewarded videos for 5 hours, and Modern equipment by 4 for 3', () => {
   assert.equal(appAds.required, true, 'the app does not ask for an ad');
   for (const d of ['ships', 'equipment', 'aircraft', 'special']) {
     assert.deepEqual(appAds.rules[d], { ads: 2, hours: 5 }, `${d} is not 2 ads for 5 hours`);
   }
-  assert.deepEqual(appAds.rules.modern, { ads: 2, hours: 3 }, 'Modern is not 2 ads for 3 hours');
+  assert.deepEqual(appAds.rules.modern, { ads: 4, hours: 3 }, 'Modern is not 4 ads for 3 hours');
   assert.deepEqual(appAds.rules.modding, { ads: 4, hours: 5 }, 'Modding is not 4 ads for 5 hours');
   assert.ok(appAds.lockedBefore, 'something is open before any ad');
   assert.ok(appAds.first.earned && !appAds.first.open && !appAds.shipsAfterOne, 'one ad opened Ships');
   assert.ok(appAds.second.earned && appAds.shipsAfterTwo, 'two ads did not open Ships');
   assert.deepEqual(appAds.othersAfterShips, [false, false, false, false], 'watching for Ships opened another pass');
   assert.ok(!appAds.early.earned && appAds.aircraftAfterEarly === 0, 'an ad closed early counted');
-  assert.ok(appAds.modern.open && appAds.modern.hours === 3, 'two ads did not open Modern');
+  assert.ok(!appAds.modernAfterThree, 'three ads opened Modern');
+  assert.ok(appAds.modern.open && appAds.modern.hours === 3, 'four ads did not open Modern');
   assert.deepEqual(appAds.fourHours, { modern: false, ships: true }, 'Modern should lapse at 3 hours and Ships hold to 5');
   assert.deepEqual(appAds.fiveHalf, { ships: false }, 'Ships did not lapse after 5 hours');
   assert.equal(appAds.modernAgain, 0, 'a lapsed pass kept its count');

@@ -12,7 +12,7 @@ for a number of hours, then asks again:
 | Equipment | Premium Equipment > Equipment | 2 | 5 hours |
 | Aircraft | Premium Equipment > Aircraft | 2 | 5 hours |
 | Special | Premium Equipment > Special | 2 | 5 hours |
-| Modern | The Modern era in the ship yard and the bomber yard | 2 | 3 hours |
+| Modern | The Modern era in the ship yard and the bomber yard | 4 | 3 hours |
 | Modding | The Modding screen (not built yet) | 4 | 5 hours |
 
 Opening the whole store takes 8 videos. The numbers are the `GATES` table at
