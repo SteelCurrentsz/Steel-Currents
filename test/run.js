@@ -9105,6 +9105,7 @@ check('In the app, each Premium Equipment department is opened by 2 AdMob reward
     assert.deepEqual(appAds.rules[d], { ads: 2, hours: 5 }, `${d} is not 2 ads for 5 hours`);
   }
   assert.deepEqual(appAds.rules.modern, { ads: 2, hours: 3 }, 'Modern is not 2 ads for 3 hours');
+  assert.deepEqual(appAds.rules.modding, { ads: 4, hours: 5 }, 'Modding is not 4 ads for 5 hours');
   assert.ok(appAds.lockedBefore, 'something is open before any ad');
   assert.ok(appAds.first.earned && !appAds.first.open && !appAds.shipsAfterOne, 'one ad opened Ships');
   assert.ok(appAds.second.earned && appAds.shipsAfterTwo, 'two ads did not open Ships');

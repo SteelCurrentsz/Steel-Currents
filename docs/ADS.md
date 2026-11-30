@@ -13,10 +13,11 @@ for a number of hours, then asks again:
 | Aircraft | Premium Equipment > Aircraft | 2 | 5 hours |
 | Special | Premium Equipment > Special | 2 | 5 hours |
 | Modern | The Modern era in the ship yard and the bomber yard | 2 | 3 hours |
+| Modding | The Modding screen (not built yet) | 4 | 5 hours |
 
 Opening the whole store takes 8 videos. The numbers are the `GATES` table at
-the top of `client/js/premium.js`; change them there. Modding will be one more
-line in that table when the screen exists.
+the top of `client/js/premium.js`; change them there. Modding's pass is already in
+that table; its button asks for it once the screen exists.
 
 **Interstitial** (a full-screen ad on the Results screen). The first battle has
 no ad, the second has one, the third none, the fourth one, and so on

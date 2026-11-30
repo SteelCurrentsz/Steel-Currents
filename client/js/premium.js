@@ -37,8 +37,8 @@ const ADMOB = {
 /**
  * The passes: how many rewarded videos open each, and for how many hours.
  * The four Premium Equipment departments are 2 videos for 5 hours each (8
- * to open the whole store); Modern equipment is 2 for 3. Add an entry here
- * (Modding, when it exists) and ask for it with gateOpen / watchAdForGate.
+ * to open the whole store); Modern equipment is 2 for 3; Modding is 4 for 5.
+ * Add an entry here and ask for it with gateOpen / watchAdForGate.
  */
 export const GATES = {
   ships: { ads: 2, hours: 5 },
@@ -46,6 +46,8 @@ export const GATES = {
   aircraft: { ads: 2, hours: 5 },
   special: { ads: 2, hours: 5 },
   modern: { ads: 2, hours: 3 },
+  // Modding has no screen yet; its button asks for this pass once it does.
+  modding: { ads: 4, hours: 5 },
 };
 /** An interstitial after every this-many'th battle: 2 is every second one. */
 export const BATTLES_PER_AD = 2;
