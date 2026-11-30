@@ -18,8 +18,8 @@
 /**
  * AdMob settings. While `testing` is true every request is a test ad that
  * pays nothing, whatever the unit ID, so it is safe to carry real IDs here.
- * Steel Currents' own units are in for iOS (rewarded, interstitial) and Android
- * (rewarded); the rest are Google's public test units until they are made. Never
+ * Steel Currents' own units are in for both iOS and Android. A unit ID is
+ * only good in the app it was made in. Never
  * click a live ad on your own device: AdMob bans accounts for it.
  */
 const ADMOB = {
@@ -30,7 +30,7 @@ const ADMOB = {
   },
   interstitial: {
     ios: 'ca-app-pub-8205130858062893/7013961799', // After every second battle
-    android: 'ca-app-pub-3940256099942544/1033173712',
+    android: 'ca-app-pub-8205130858062893/8043313290', // After every second battle
   },
 };
 
