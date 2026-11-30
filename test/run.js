@@ -1501,7 +1501,7 @@ check('every catapult hands her scout over where and the way the plot has her, a
   // the flight on the bearing she ended up on rather than down the girder,
   // fifty degrees off the way she was flying.
   const ships = [
-    ['iowa', () => buildIowa({ breakaway: false })], ['cleveland', buildCleveland],
+    ['iowa', () => buildIowa({ breakaway: false })], ['cleveland', () => buildShip('cleveland')],
     ['baltimore', buildBaltimore], ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts],
     // Not the Yamatos: their catapults are their models' own, and do not train.
     ['fuso', buildFuso], ['kongo', buildKongo],
@@ -2671,7 +2671,7 @@ check('a ship\'s helicopter goes up off her pad, fights as she is loaded, and co
     for (const load of ['as', 'asw']) {
       const state = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
       const c = addShip(state, { name: 'Her', classId: id, team: 0, index: 0 });
-      const foe = addShip(state, { name: 'Foe', classId: load === 'asw' ? 'type7c41' : 'fletcher', team: 1, index: 0 });
+      const foe = addShip(state, { name: 'Foe', classId: load === 'asw' ? 'type7c' : 'fletcher', team: 1, index: 0 });
       c.x = 0; c.z = -6000; c.heading = 0; foe.x = 1500; foe.z = 3000;
       const cls = SHIP_CLASSES[id];
       setAirGroup(c, cls, { torpedo: 1, load: { torpedo: load } });

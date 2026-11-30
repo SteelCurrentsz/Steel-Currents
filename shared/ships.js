@@ -3627,11 +3627,11 @@ export const SHIP_CLASSES = {
       catapult: true, deckRun: 8.6, deckCycle: 30,
       // The height the catapult shot leaves her at, off the integrated
       // profile: a scout is thrown off level and climbs from there.
-      runHeight: 25.7,
+      runHeight: 24.9,
       // Where the shot leaves her: a hundred and forty metres out, on the
       // bearing the catapult was trained to, which is well round on the bow.
       // Measured off the integrated catapult shot, not guessed.
-      runOut: 131, runBearing: 1.701, runHeading: 1.161, launchSpeed: 32,
+      runOut: 133.1, runBearing: 1.76, runHeading: 1.16, launchSpeed: 32,
       // Nothing for a captain to balance -- she embarks scouts and that is all
       // there is aboard -- so there is no hangar to re-stow and no `group`.
       flight: { fighters: 0, dive: 2, torpedo: 0 },
