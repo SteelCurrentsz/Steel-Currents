@@ -3,7 +3,8 @@
 # Run it from a phone: GitHub > this repository > Actions > "Android test
 # build" > Run workflow (the button only appears once this file is on the
 # repository's default branch). It also runs by itself whenever this file or
-# the android/ project changes on the development branch.
+# the android/ project or the ad settings (client/js/premium.js) change on the
+# development branch.
 #
 # It makes a debug APK: a test build that installs straight onto an Android
 # phone. Download it from the run's page ("Artifacts" at the bottom), unzip it
@@ -18,6 +19,7 @@ on:
     paths:
       - .github/workflows/android.yml
       - android/**
+      - client/js/premium.js
 
 jobs:
   apk:
