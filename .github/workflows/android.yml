@@ -1,0 +1,61 @@
+# Builds the Android app on GitHub's servers, so no computer is needed.
+#
+# Run it from a phone: GitHub > this repository > Actions > "Android test
+# build" > Run workflow (the button only appears once this file is on the
+# repository's default branch). It also runs by itself whenever this file or
+# the android/ project changes on the development branch.
+#
+# It makes a debug APK: a test build that installs straight onto an Android
+# phone. Download it from the run's page ("Artifacts" at the bottom), unzip it
+# and open the .apk. Google Play needs a signed release build instead; see
+# docs/ANDROID.md.
+name: Android test build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/quirky-sagan-3od3en]
+    paths:
+      - .github/workflows/android.yml
+      - android/**
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+
+      # The game itself: the client, the simulation and every model, packed
+      # into www/ (about 230 MB, which takes a few minutes).
+      - run: npm run build
+
+      # Copy www/ into the Android project and wire in the plugins.
+      - run: npx cap sync android
+
+      - name: Build the debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Size
+        run: ls -l android/app/build/outputs/apk/debug/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steel-currents-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

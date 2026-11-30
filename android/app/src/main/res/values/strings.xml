@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Steel Currents</string>
+    <string name="title_activity_main">Steel Currents</string>
+    <string name="package_name">com.steelcurrents.game</string>
+    <string name="custom_url_scheme">com.steelcurrents.game</string>
+    <!-- Google's TEST AdMob app ID. Replace with the Android app's own ID
+         (ca-app-pub-...~...) from the AdMob console before release. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

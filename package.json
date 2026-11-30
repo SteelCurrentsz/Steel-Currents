@@ -29,6 +29,7 @@
     "ws": "8.18.0"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "world-atlas": "^2.0.2"
   }
 }
