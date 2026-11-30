@@ -124,7 +124,8 @@ jobs:
             --ks="$RUNNER_TEMP/throwaway.jks" --ks-pass=pass:android --ks-key-alias=k --key-pass=pass:android
           echo "Compressed download size Play would show (bytes):"
           java -jar "$RUNNER_TEMP/bundletool.jar" get-size total --apks="$RUNNER_TEMP/out.apks"
-          jarsigner -verify "$AAB" >/dev/null 2>&1 && echo "bundle: SIGNED" || echo "bundle: unsigned"
+          # jarsigner exits 0 even for an unsigned file, so read what it says.
+          if jarsigner -verify "$AAB" 2>&1 | grep -qi "unsigned"; then echo "bundle: UNSIGNED"; else echo "bundle: SIGNED"; fi
 
       - uses: actions/upload-artifact@v4
         with:
