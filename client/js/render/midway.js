@@ -26,6 +26,7 @@ import { navalAirModel } from './navalAirModel.js';
 import * as AKAGI from './akagi.js';
 import * as SORYU from './soryu.js';
 import * as HORNET from './hornet.js';
+import * as ENTERPRISE from './enterprise.js';
 
 /** How long the battle runs before it goes round again, seconds. */
 export const LOOP = 300;
@@ -38,8 +39,8 @@ MODELS.wildcat ||= () => navalAirModel('wildcat');
 // The Val's legs are fixed in their spats: they never come up.
 MODELS.val ||= () => { const m = navalAirModel('val'); m.userData.gear?.(0); m.userData.gear = () => {}; return m; };
 
-/** The Enterprise's flight deck: its height, and how far forward it runs. Her model does not export the second. */
-const ENT_FD = 17.0, ENT_FWD = 130.4;
+/** The Enterprise's flight deck: its height, and how far forward it runs, off her model. */
+const ENT_FD = ENTERPRISE.FD, ENT_FWD = ENTERPRISE.FD_FWD;
 /** Where the aeroplanes are spotted, her own frame: metres to port and ahead of midships. */
 const PARK = [[-6.5, -46], [6.5, -46], [-6.5, -60], [6.5, -60], [-6.5, -74], [6.5, -74], [-6.5, -88], [6.5, -88], [0, -102]];
 const LAUNCH_Z = -30;

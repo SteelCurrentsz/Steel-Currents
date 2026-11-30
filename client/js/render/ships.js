@@ -4,12 +4,6 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
-import { buildEnterprise } from './enterprise.js';
-import { buildCleveland } from './cleveland.js';
-import { buildUboat } from './uboat.js';
-import { buildSurcouf } from './surcouf.js';
-import { buildSboat } from './sboat.js';
-import { buildShinano } from './shinano.js';
 import { buildInterior, bySection } from './interior.js';
 import { sectionAt } from '../../../shared/sim.js';
 import { mergeStatic, weldLoose } from './merge.js';
@@ -144,6 +138,9 @@ const SCULPTED = {
   fiji: () => import('./fiji.js').then((m) => { KRISS.fiji = m.buildFiji; }),
   lion: () => import('./lion.js').then((m) => { KRISS.lion = m.buildLion; }),
   gato: () => import('./gato.js').then((m) => { KRISS.gato = m.buildGato; }),
+  cleveland: () => import('./cleveland.js').then((m) => { KRISS.cleveland = m.buildCleveland; }),
+  sboat: () => import('./sboat.js').then((m) => { KRISS.sboat = m.buildSboat; }),
+  surcouf: () => import('./surcouf.js').then((m) => { KRISS.surcouf = m.buildSurcouf; }),
   // The Iowa, off the owner's model of her sister the Missouri (see
   // iowaModel.js); iowa.js, her hull lofted through her lines, is what she
   // was drawn as before.
@@ -154,6 +151,7 @@ const SCULPTED = {
   tennessee: () => import('./tennessee.js').then((m) => { KRISS.tennessee = m.buildTennessee; }),
   shimakaze: () => import('./shimakaze.js').then((m) => { KRISS.shimakaze = m.buildShimakaze; }),
   yugumo: () => import('./yugumo.js').then((m) => { KRISS.yugumo = m.buildYugumo; }),
+  samidare: () => import('./samidare.js').then((m) => { KRISS.samidare = m.buildSamidare; }),
   dunkerque: () => import('./dunkerque.js').then((m) => { KRISS.dunkerque = m.buildDunkerque; }),
   texas: () => import('./texas.js').then((m) => { KRISS.texas = m.buildTexas; }),
   newmexico: () => import('./newmexico.js').then((m) => { KRISS.newmexico = m.buildNewMexico; }),
@@ -173,6 +171,8 @@ const SCULPTED = {
   essex: () => import('./essex.js').then((m) => { CARRIERS.essex = m.buildEssex; }),
   lexington: () => import('./lexington.js').then((m) => { CARRIERS.lexington = m.buildLexington; }),
   ranger: () => import('./ranger.js').then((m) => { CARRIERS.ranger = m.buildRanger; }),
+  enterprise: () => import('./enterprise.js').then((m) => { CARRIERS.enterprise = m.buildEnterprise; }),
+  shinano: () => import('./shinano.js').then((m) => { CARRIERS.shinano = m.buildShinano; }),
   victory: () => import('./victory.js').then((m) => { KRISS.victory = m.buildVictory; }),
   bismarck: () => import('./bismarck.js')
     .then((m) => { buildBismarck = m.buildBismarck; buildTirpitz = m.buildTirpitz; }),
@@ -227,7 +227,7 @@ function sculptOf(classId) {
  *  Shokaku carry the aircraft on their decks and in their hangars. */
 function needs(classId) {
   const k = sculptOf(classId);
-  return [...(k ? [k] : []), ...(['shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'illustrious', 'aki'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
+  return [...(k ? [k] : []), ...(['shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
 }
 
 /** Whether a class can be built now, without waiting for anything. */
@@ -832,43 +832,6 @@ function buildModel(classId) {
   // off her class data instead: her length, her beam and her turrets where
   // the simulation has them, which is all a battle needs of her.
   if (!shipReady(cls.id)) return buildGenerated(cls);
-  // The Big E is modelled rather than generated: a Yorktown's flight deck,
-  // island, galleries and catwalks are not a shape a procedural hull can be
-  // talked into, and she is the one ship in the game a captain can walk round.
-  if (cls.id === 'enterprise') {
-    const built = buildEnterprise();
-    // Keep whatever the model hung on the group -- her lifts run off
-    // userData.step -- rather than replacing it wholesale.
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-      // Where an aeroplane coming aboard has to end up.
-      flightDeckY: built.flightDeckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets, lifts: built.lifts,
-      deckPlane: built.deckPlane,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts), torpMounts: [],
-    };
-  }
-  // And the Fletcher, for the same reason: a flush-decker with five open
-  // gunhouses, two banks of tubes on the centreline and the depth charge gear
-  // aft is a particular ship, not a length and a beam.
-  // And the Cleveland: four triple turrets, a bullnosed tower bridge, and two
-  // catapults right aft that train out and throw her scouts off.
-  if (cls.id === 'cleveland') {
-    const built = buildCleveland();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
   // And the two Panzerschiffe, the Graf Spee and the Admiral Scheer: the
   // owner's model of the Scheer, each armed off her own datasheet.
   if (cls.id === 'spee' || cls.id === 'scheer') {
@@ -975,6 +938,10 @@ function buildModel(classId) {
       // A submarine's bow and stern caps, which the scene swings when a
       // tube fires (see stepDive in scene.js).
       tubeCaps: built.tubeCaps || null,
+      // The mines still on her rails, the S-100's.
+      mineRack: built.mineRack || null,
+      // The aeroplane on her deck, where she works her own (the Surcouf's).
+      deckPlane: built.deckPlane || undefined,
     };
   }
 
@@ -1020,56 +987,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: [],
-    };
-  }
-
-  // And U-48, which is not a ship at all: two hulls, one of them not
-  // watertight, a tower instead of a bridge, and five tubes that do not train.
-  if (cls.id === 'u48') {
-    const built = buildUboat();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-      tubeCaps: built.tubeCaps,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-      tubeCaps: built.tubeCaps,
-    };
-  }
-
-  // And the Surcouf: the same two hulls the U-48 has, with a cruiser's turret
-  // standing on the casing forward of the tower and a hangar abaft it.
-  if (cls.id === 'surcouf') {
-    const built = buildSurcouf();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-      tubeCaps: built.tubeCaps,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-      tubeCaps: built.tubeCaps,
-    };
-  }
-
-  // And the S-100: her own lines, her tubes in her forecastle and her mines
-  // on the rails over her stern.
-  if (cls.id === 'sboat') {
-    const built = buildSboat();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-      mineRack: built.mineRack,
     };
   }
 
@@ -1612,22 +1529,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts), torpMounts: [],
       rbuMounts: built.rbuMounts || [],
-    };
-  }
-
-  // And the Shinano: an armoured flight deck on a battleship hull, with two
-  // lifts that run and a hangar under them.
-  if (cls.id === 'shinano') {
-    const built = buildShinano();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-      flightDeckY: built.flightDeckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets, lifts: built.lifts,
-      deckPlane: built.deckPlane,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts), torpMounts: [],
     };
   }
 

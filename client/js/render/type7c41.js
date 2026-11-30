@@ -9,7 +9,7 @@
 // U-boat 3D Model" by kriss50 (https://skfb.ly/pt97Q), under Creative Commons
 // Attribution 4.0 -- cut by build/prepare-type7c41-hull.mjs (see
 // build/kriss-hull.mjs), and put together by krissShip.js. Her tubes' outer
-// doors are the model's own; she dives as the U-48 does (see scene.js).
+// doors are the model's own; she dives as every boat here does (see scene.js).
 import * as D from './type7c41Hull.data.js';
 import { krissShip } from './krissShip.js';
 
