@@ -25,6 +25,7 @@ import { loadNavalAir } from './navalAirModel.js';
 import { loadDauntless } from './dauntlessModel.js';
 import { fitSeaplanes } from './seaplaneFit.js';
 import { SEAPLANE_FITS } from './seaplaneFits.js';
+import { composeDesign, donorsOf } from './composite.js';
 
 /**
  * The ships built off the owner's sculpts, fetched when they are wanted.
@@ -226,6 +227,10 @@ function sculptOf(classId) {
 /** What has to be fetched before a class can be built. The Shinano and the
  *  Shokaku carry the aircraft on their decks and in their hangars. */
 function needs(classId) {
+  // A design off the Modding screen is drawn from the ships her parts came
+  // off (composite.js): every one of them has to be in first.
+  const design = SHIP_CLASSES[classId]?.custom;
+  if (design) return [...new Set(donorsOf(SHIP_CLASSES[classId]).flatMap(needs))];
   const k = sculptOf(classId);
   return [...(k ? [k] : []), ...(['shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
 }
@@ -858,6 +863,16 @@ function buildModel(classId) {
   // off her class data instead: her length, her beam and her turrets where
   // the simulation has them, which is all a battle needs of her.
   if (!shipReady(cls.id)) return buildGenerated(cls);
+  // A design: put together from her donors' own models, or, if that goes
+  // wrong, drawn off her numbers as any ship whose model has not come is.
+  if (cls.custom) {
+    try {
+      return composeDesign(cls, buildModel);
+    } catch (e) {
+      console.warn(`Steel Currents: ${cls.name} drawn plain:`, e);
+      return buildGenerated(cls);
+    }
+  }
   // And the two Panzerschiffe, the Graf Spee and the Admiral Scheer: the
   // owner's model of the Scheer, each armed off her own datasheet.
   if (cls.id === 'spee' || cls.id === 'scheer') {

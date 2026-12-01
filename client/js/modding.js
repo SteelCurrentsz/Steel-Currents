@@ -1,20 +1,31 @@
-// The Modding screen: the ship designer, the captain's designs, the ones he
+// The Modding screen: the design dock, the captain's designs, the ones he
 // saved off the market, and the market itself.
 //
-// The rules a design is held to are shared/modding.js; this file only draws
-// them. Everything is worked out again on each change, so what the captain
-// sees is always what the battle will build.
+// A design is put together out of parts of the game's own ships -- one's
+// hull, another's superstructure, a third's turrets, a fourth's boilers --
+// and stands in the dock (dock.js) as she will be drawn at sea. The rules a
+// design is held to are shared/modding.js; this file only shows them.
+// Everything is worked out again on each change, so what the captain sees is
+// always what the battle will build.
+//
+// A part off a Premium Equipment ship needs the Premium Ships pass, and a
+// part off a missile-age ship the Modern pass (premium.js): to fit one, to
+// save, show or sail a design that has one, and to get one off the market.
 
 import {
-  catalog, stockBlueprint, stockPower, evaluate, cleanBlueprint, hullLimits, registerDesign, designClass,
+  catalog, stockBlueprint, evaluate, cleanBlueprint, hullLimits, registerDesign, designClass,
+  lockOf, partLocks, turretVariants,
 } from '../../shared/modding.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
 import * as kept from './designs.js';
 import { ADS_REQUIRED, gateOpen, upgradeState, watchAdForUpgrade } from './premium.js';
 import { serviceHttp } from './net.js';
 import { getSettings } from './settings.js';
+import { Dock } from './dock.js';
 
 const KNOTS = 0.514444;
+const PREVIEW = 'mod_preview';
+const PASS = { ships: 'Premium Ships', modern: 'Modern equipment' };
 let hooks = {
   show: () => {}, toast: () => {}, click: () => {}, openYard: () => {}, askGate: async () => true,
 };
@@ -31,6 +42,8 @@ let tab = 'design';
 let draft = null;
 let editing = null; // { index } of the own design being edited, if one is
 let market = { sort: 'new', items: null, error: null, loading: false };
+let dock = null;
+let previewTimer = 0;
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -43,6 +56,11 @@ export function openModding() {
   render();
 }
 
+/** Off the screen: the dock stops drawing. */
+export function pauseModding() {
+  dock?.stop();
+}
+
 function render() {
   for (const b of document.querySelectorAll('[data-mod-tab]')) {
     const t = b.dataset.modTab;
@@ -53,10 +71,54 @@ function render() {
     }
   }
   const body = $('modding-body');
-  if (tab === 'design') renderDesign(body);
-  else if (tab === 'market') renderMarket(body);
-  else renderList(body, tab);
+  $('mod-dock').hidden = tab !== 'design';
+  if (tab === 'design') {
+    renderDesign(body);
+    if (!dock) {
+      dock = new Dock($('md-dock'), { onStatus: (s) => { $('md-dock-status').textContent = s; } });
+      // A handle for the console, as window.__yard is for the yard.
+      window.__dock = dock;
+    }
+    dock.start();
+    showInDock(true);
+  } else {
+    dock?.stop();
+    if (tab === 'market') renderMarket(body);
+    else renderList(body, tab);
+  }
 }
+
+/** The draft in the dock: after a moment's pause, so dragging a slider does not rebuild her at every step. */
+function showInDock(now = false) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    const cls = designClass(draft, captain(), { preview: true });
+    if (!cls || !dock) return;
+    cls.id = PREVIEW;
+    SHIP_CLASSES[PREVIEW] = cls;
+    dock.show(PREVIEW);
+  }, now ? 0 : 350);
+}
+
+// --------------------------------------------------------------- locks --
+
+/** Whether a captain may use this part now; asks for its pass if not. */
+async function mayUse(id) {
+  const lock = lockOf(String(id || '').split(':')[0]);
+  if (!lock || !ADS_REQUIRED || gateOpen(lock)) return true;
+  return hooks.askGate(lock, PASS[lock]);
+}
+
+/** Every pass a design needs, asked for in turn. Resolves whether all are open. */
+async function locksOk(bp) {
+  if (!ADS_REQUIRED) return true;
+  for (const lock of partLocks(bp)) {
+    if (!gateOpen(lock) && !(await hooks.askGate(lock, PASS[lock]))) return false;
+  }
+  return true;
+}
+
+const lockLabel = (lock) => (lock ? ` · ${lock === 'ships' ? 'Premium' : 'Modern'}${ADS_REQUIRED && !gateOpen(lock) ? ' 🔒' : ''}` : '');
 
 // ------------------------------------------------------------- design --
 
@@ -83,8 +145,16 @@ function dpm(c) {
   return barrels * (c.gun.shells?.ap?.damage || 0) * 60 / Math.max(0.5, c.gun.reload);
 }
 
-function option(value, label, selected, modern = false) {
-  return `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(label)}${modern ? ' · Modern' : ''}</option>`;
+function option(value, label, selected, lock = null) {
+  return `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(label)}${esc(lockLabel(lock))}</option>`;
+}
+
+const typeName = { DD: 'Destroyers', CL: 'Light cruisers', CA: 'Heavy cruisers', CB: 'Large cruisers', BB: 'Battleships' };
+function byType(list, sel, label) {
+  return ['DD', 'CL', 'CA', 'CB', 'BB'].map((t) => {
+    const rows = list.filter((h) => SHIP_CLASSES[h.key].type === t);
+    return rows.length ? `<optgroup label="${typeName[t]}">${rows.map((h) => option(h.key, label(h), h.key === sel, h.lock)).join('')}</optgroup>` : '';
+  }).join('');
 }
 
 function renderDesign(body) {
@@ -93,34 +163,39 @@ function renderDesign(body) {
   draft = bp;
   const lim = hullLimits(bp.hull);
   const hull = SHIP_CLASSES[bp.hull];
-  const types = ['DD', 'CL', 'CA', 'CB', 'BB'];
-  const typeName = { DD: 'Destroyers', CL: 'Light cruisers', CA: 'Heavy cruisers', CB: 'Large cruisers', BB: 'Battleships' };
-  const hullOpts = types.map((t) => `<optgroup label="${typeName[t]}">${cat.hulls.filter((h) => h.type === t)
-    .map((h) => option(h.key, `${h.name} — ${fmt(h.displacement)} t`, h.key === bp.hull, h.modern)).join('')}</optgroup>`).join('');
+  const variants = turretVariants(bp.main.gun);
   const gunOpts = (list, sel, none) => (none ? option('', 'None', !sel) : '')
-    + list.map((g) => option(g.key, `${g.name} (${g.caliber} mm${g.perMount ? `, ${g.perMount}/mount` : ''}) — ${g.from}`, g.key === sel, g.modern)).join('');
+    + list.map((g) => option(g.key, `${g.name} (${g.caliber} mm${g.perMount ? `, ${g.perMount}/mount` : ''}${g.variants ? `, ${g.variants.join('/')}-gun` : ''}) — ${g.from}`, g.key === sel, g.lock)).join('');
   const torpOpts = option('', 'None', !bp.torp.gun)
-    + cat.torpedoes.map((t) => option(t.key, `${t.name} (${t.tubes} tubes) — ${t.from}`, t.key === bp.torp.gun, t.modern)).join('');
+    + cat.torpedoes.map((t) => option(t.key, `${t.name} (${t.tubes} tubes) — ${t.from}`, t.key === bp.torp.gun, t.lock)).join('');
   const slots = hull.turrets.map((t, i) => `<label class="mod-slot"><span>Turret ${esc(t.name ?? i + 1)}</span>
-      <select data-slot="${i}">${[0, 1, 2, 3, 4].map((n) => option(n, n ? `${n} gun${n > 1 ? 's' : ''}` : 'Removed', bp.main.slots[i] === n)).join('')}</select></label>`).join('');
+      <select data-slot="${i}">${[0, ...variants].map((n) => option(n, n ? `${n}-gun turret` : 'Removed', bp.main.slots[i] === n)).join('')}</select></label>`).join('');
   const aaRows = [0, 1, 2].map((k) => {
     const a = bp.aa[k] || { gun: '', mounts: 0 };
     return `<div class="mod-row"><select data-aa="${k}">${gunOpts(cat.aa, a.gun, true)}</select>
       <input type="number" min="0" max="${lim.aa}" value="${a.mounts}" data-aa-mounts="${k}" aria-label="Mounts"></div>`;
   }).join('');
-  const range = (key, label, max, value, unit, step = 1) => `<label class="mod-range"><span>${label}</span>
-      <input type="range" min="0" max="${max}" step="${step}" value="${value}" data-armor="${key}">
-      <output>${value} ${unit}</output></label>`;
+  const range = (key, label, max, value) => `<label class="mod-range"><span>${label}</span>
+      <input type="range" min="0" max="${max}" step="1" value="${value}" data-armor="${key}">
+      <output>${value} mm</output></label>`;
 
   body.innerHTML = `
   <div class="mod-grid">
     <div class="mod-form">
       <label class="field"><span>Name</span><input id="md-name" maxlength="32" value="${esc(bp.name)}"></label>
-      <label class="field"><span>Hull</span><select id="md-hull">${hullOpts}</select>
-        <small class="mod-note">Choosing a hull starts from that ship as she was built.</small></label>
+      <fieldset class="mod-set"><legend>Hull</legend>
+        <select id="md-hull">${byType(cat.hulls, bp.hull, (h) => `${h.name} — ${fmt(h.displacement)} t`)}</select>
+        <small class="mod-note">Her plating, decks and barbettes. Choosing one starts from that ship as she was built.</small></fieldset>
+      <fieldset class="mod-set"><legend>Superstructure</legend>
+        <select data-k="superstructure">${byType(cat.superstructures, bp.superstructure, (b) => `${b.name} — radar ${(b.radar / 1000).toFixed(1)} km`)}</select>
+        <small class="mod-note">Bridge, fire control, funnels and masts off another ship, scaled to fit. A bigger one sees further and lays the guns better, but it is heavy, carried high, and easy to spot.</small></fieldset>
+      <fieldset class="mod-set"><legend>Machinery</legend>
+        <select data-k="plant">${byType(cat.plants, bp.plant, (p) => `${p.name} — ${fmt(p.power)} shp, ${fmt(p.weight)} t`)}</select>
+        <small class="mod-note">Boilers and turbines off another ship. More power is more weight.</small></fieldset>
       <fieldset class="mod-set"><legend>Main battery</legend>
         <select data-k="main">${gunOpts(cat.main, bp.main.gun, false)}</select>
         <div class="mod-slots">${slots}</div>
+        <small class="mod-note">Turrets come as their ship carried them. Each stands on one of this hull's barbettes.</small>
       </fieldset>
       <fieldset class="mod-set"><legend>Secondary battery</legend>
         <div class="mod-row"><select data-k="sec">${gunOpts(cat.secondary, bp.sec.gun, true)}</select>
@@ -135,86 +210,111 @@ function renderDesign(body) {
         <small class="mod-note">${lim.torp ? `Banks (up to ${lim.torp}).` : 'This hull has no room for torpedo banks.'}</small>
       </fieldset>
       <fieldset class="mod-set"><legend>Armour</legend>
-        ${range('belt', 'Belt', lim.armor.belt, bp.armor.belt, 'mm')}
-        ${range('deck', 'Deck', lim.armor.deck, bp.armor.deck, 'mm')}
-        ${range('bow', 'Bow and stern', lim.armor.bow, bp.armor.bow, 'mm')}
-        ${range('superstructure', 'Superstructure', lim.armor.superstructure, bp.armor.superstructure, 'mm')}
-      </fieldset>
-      <fieldset class="mod-set"><legend>Machinery</legend>
-        <label class="mod-range"><span>Power</span>
-          <input type="range" min="${lim.power[0]}" max="${lim.power[1]}" step="500" value="${bp.power}" id="md-power">
-          <output id="md-power-out">${fmt(bp.power)} shp</output></label>
-        <small class="mod-note">Her own machinery made ${fmt(stockPower(bp.hull))} shp. More power is more weight.</small>
-      </fieldset>
-      <fieldset class="mod-set"><legend>Bridge and fire control</legend>
-        <select data-k="bridge">${cat.bridges.map((b) => option(b.key, `${b.name} — radar ${(b.radar / 1000).toFixed(1)} km`, b.key === bp.bridge, b.modern)).join('')}</select>
-        <small class="mod-note">A bigger bridge sees further and lays the guns better, but it is heavy, carried high, and easy to spot.</small>
+        <label class="field"><span>Copy a ship's armour scheme</span><select id="md-armor-from">${option('', 'Choose a ship…', true)}${byType(cat.hulls, '', (h) => `${h.name} — ${SHIP_CLASSES[h.key].armor.belt} mm belt`)}</select></label>
+        ${range('belt', 'Belt', lim.armor.belt, bp.armor.belt)}
+        ${range('deck', 'Deck', lim.armor.deck, bp.armor.deck)}
+        ${range('bow', 'Bow and stern', lim.armor.bow, bp.armor.bow)}
+        ${range('superstructure', 'Superstructure', lim.armor.superstructure, bp.armor.superstructure)}
       </fieldset>
     </div>
     <aside class="mod-stats" id="md-stats"></aside>
   </div>
   <div class="mod-actions">
     <button class="btn" type="button" id="md-save">${editing ? 'Save changes' : 'Save to my designs'}</button>
-    <button class="btn ghost" type="button" id="md-view">View in 3D</button>
+    <button class="btn ghost" type="button" id="md-view">View at sea</button>
     <button class="btn ghost" type="button" id="md-publish">Publish to market</button>
     <button class="btn ghost" type="button" id="md-new">Start over</button>
   </div>`;
 
-  // Every control writes into the draft and the figures are worked out again.
-  const recompute = () => renderStats();
+  // Every control writes into the draft and the figures and the dock follow.
+  const changed = () => { renderStats(); showInDock(); };
+  // A part that needs a pass is only fitted once the pass is open.
+  const pick = (el, apply, before) => el.addEventListener('change', async (e) => {
+    const v = e.target.value;
+    if (!(await mayUse(v))) { e.target.value = before(); return; }
+    apply(v);
+  });
   $('md-name').addEventListener('input', (e) => { draft.name = e.target.value; });
-  $('md-hull').addEventListener('change', (e) => {
+  pick($('md-hull'), (v) => {
     hooks.click();
     const name = draft.name;
-    draft = stockBlueprint(e.target.value);
+    draft = stockBlueprint(v);
     if (name && !/\(as built\)$/.test(name)) draft.name = name;
     renderDesign(body);
-  });
-  body.querySelector('[data-k="main"]').addEventListener('change', (e) => { draft.main.gun = e.target.value; recompute(); });
+    showInDock(true);
+  }, () => draft.hull);
+  pick(body.querySelector('[data-k="superstructure"]'), (v) => { draft.superstructure = v; changed(); }, () => draft.superstructure);
+  pick(body.querySelector('[data-k="plant"]'), (v) => { draft.plant = v; changed(); }, () => draft.plant);
+  pick(body.querySelector('[data-k="main"]'), (v) => {
+    draft.main.gun = v;
+    // Her turrets as the new gun's ship carried them.
+    draft = cleanBlueprint(draft);
+    renderDesign(body);
+    showInDock();
+  }, () => draft.main.gun);
   for (const s of body.querySelectorAll('[data-slot]')) {
-    s.addEventListener('change', (e) => { draft.main.slots[Number(s.dataset.slot)] = Number(e.target.value); recompute(); });
+    s.addEventListener('change', (e) => { draft.main.slots[Number(s.dataset.slot)] = Number(e.target.value); changed(); });
   }
-  body.querySelector('[data-k="sec"]').addEventListener('change', (e) => {
-    draft.sec.gun = e.target.value || null;
+  pick(body.querySelector('[data-k="sec"]'), (v) => {
+    draft.sec.gun = v || null;
     if (draft.sec.gun && !draft.sec.mounts) { draft.sec.mounts = 2; body.querySelector('[data-n="sec"]').value = 2; }
-    recompute();
-  });
-  body.querySelector('[data-n="sec"]').addEventListener('input', (e) => { draft.sec.mounts = Number(e.target.value) || 0; recompute(); });
-  body.querySelector('[data-k="torp"]').addEventListener('change', (e) => {
-    draft.torp.gun = e.target.value || null;
+    changed();
+  }, () => draft.sec.gun || '');
+  body.querySelector('[data-n="sec"]').addEventListener('input', (e) => { draft.sec.mounts = Number(e.target.value) || 0; changed(); });
+  pick(body.querySelector('[data-k="torp"]'), (v) => {
+    draft.torp.gun = v || null;
     if (draft.torp.gun && !draft.torp.mounts) { draft.torp.mounts = 1; body.querySelector('[data-n="torp"]').value = 1; }
-    recompute();
-  });
-  body.querySelector('[data-n="torp"]').addEventListener('input', (e) => { draft.torp.mounts = Number(e.target.value) || 0; recompute(); });
+    changed();
+  }, () => draft.torp.gun || '');
+  body.querySelector('[data-n="torp"]').addEventListener('input', (e) => { draft.torp.mounts = Number(e.target.value) || 0; changed(); });
   const aaRead = () => {
     draft.aa = [0, 1, 2].map((k) => ({
       gun: body.querySelector(`[data-aa="${k}"]`).value,
       mounts: Number(body.querySelector(`[data-aa-mounts="${k}"]`).value) || 0,
     })).filter((a) => a.gun && a.mounts > 0);
-    recompute();
+    changed();
   };
-  for (const el of body.querySelectorAll('[data-aa], [data-aa-mounts]')) el.addEventListener('input', aaRead);
-  for (const el of body.querySelectorAll('[data-armor]')) {
+  [0, 1, 2].forEach((k) => {
+    const sel = body.querySelector(`[data-aa="${k}"]`);
+    let was = sel.value;
+    sel.addEventListener('change', async () => {
+      if (!(await mayUse(sel.value))) { sel.value = was; return; }
+      was = sel.value;
+      const n = body.querySelector(`[data-aa-mounts="${k}"]`);
+      if (sel.value && !Number(n.value)) n.value = 2;
+      aaRead();
+    });
+    body.querySelector(`[data-aa-mounts="${k}"]`).addEventListener('input', aaRead);
+  });
+  const armorInputs = body.querySelectorAll('[data-armor]');
+  for (const el of armorInputs) {
     el.addEventListener('input', (e) => {
       draft.armor[el.dataset.armor] = Number(e.target.value);
       el.nextElementSibling.textContent = `${e.target.value} mm`;
-      recompute();
+      changed();
     });
   }
-  $('md-power').addEventListener('input', (e) => {
-    draft.power = Number(e.target.value);
-    $('md-power-out').textContent = `${fmt(draft.power)} shp`;
-    recompute();
-  });
-  body.querySelector('[data-k="bridge"]').addEventListener('change', (e) => { draft.bridge = e.target.value; recompute(); });
+  pick($('md-armor-from'), (v) => {
+    const a = SHIP_CLASSES[v]?.armor;
+    if (!a) return;
+    for (const el of armorInputs) {
+      const k = el.dataset.armor;
+      const mm = Math.min(Number(el.max), a[k] ?? 0);
+      draft.armor[k] = mm;
+      el.value = mm;
+      el.nextElementSibling.textContent = `${mm} mm`;
+    }
+    changed();
+  }, () => '');
   $('md-save').addEventListener('click', () => { hooks.click(); saveDraft(); });
-  $('md-view').addEventListener('click', () => { hooks.click(); view(draft); });
+  $('md-view').addEventListener('click', () => { hooks.click(); viewAtSea(draft); });
   $('md-publish').addEventListener('click', () => { hooks.click(); publish(draft); });
   $('md-new').addEventListener('click', () => {
     hooks.click();
     editing = null;
     draft = stockBlueprint(draft.hull);
     renderDesign(body);
+    showInDock(true);
   });
   renderStats();
 }
@@ -236,7 +336,7 @@ function renderStats() {
   const w = st.weights;
   const gun = c.gun;
   const rows = [
-    ['Speed', `${st.knots} kn`, bar(st.knots / sc.knots)],
+    ['Speed', `${st.knots} kn · ${fmt(st.power)} shp`, bar(st.knots / sc.knots)],
     ['Firepower', `${st.barrels} × ${esc(gun.name)} · ${fmt(dpm(c))} dmg/min`, bar(dpm(c) / sc.dpm)],
     ['Range', `${(gun.range / 1000).toFixed(1)} km`, ''],
     ['Armour', `${draft.armor.belt} mm belt · ${draft.armor.deck} mm deck`, bar(draft.armor.belt / sc.belt)],
@@ -245,8 +345,9 @@ function renderStats() {
     ['Spotted at', `${(c.concealment / 1000).toFixed(1)} km`, ''],
     ['Radar', `${(c.radarRange / 1000).toFixed(1)} km`, ''],
     ['Turning', `${(c.turnRate * 57.3).toFixed(1)}°/s`, ''],
+    ['Superstructure', st.superScale < 0.999 ? `scaled to ${Math.round(st.superScale * 100)}%` : 'full size', ''],
   ];
-  const modernLocked = ev.modern && ADS_REQUIRED && !gateOpen('modern');
+  const locked = ADS_REQUIRED ? ev.locks.filter((l) => !gateOpen(l)) : [];
   el.innerHTML = `
     <h3 class="mod-h">Displacement</h3>
     <div class="mod-weight${over ? ' over' : ''}">
@@ -261,25 +362,18 @@ function renderStats() {
     <h3 class="mod-h">Where the tonnes go</h3>
     <table class="mod-table small">${[
     ['Hull, fuel and crew', w.hull], ['Armour', w.armor], ['Main battery', w.main], ['Secondary battery', w.secondary],
-    ['Anti-aircraft', w.aa], ['Torpedoes', w.torpedoes], ['Machinery', w.machinery], ['Bridge', w.bridge],
+    ['Anti-aircraft', w.aa], ['Torpedoes', w.torpedoes], ['Machinery', w.machinery], ['Superstructure', w.bridge],
   ].map(([k, v]) => `<tr><th>${k}</th><td>${fmt(v)} t</td></tr>`).join('')}</table>
     ${ev.problems.map((p) => `<p class="mod-bad">${esc(p)}</p>`).join('')}
     ${ev.warnings.map((p) => `<p class="mod-warn">${esc(p)}</p>`).join('')}
-    ${modernLocked ? '<p class="mod-warn">Uses Modern equipment: saving it opens the Modern pass.</p>' : ''}
+    ${locked.map((l) => `<p class="mod-warn">Uses ${PASS[l]} parts: saving or sailing her needs that pass open.</p>`).join('')}
     ${ev.ok ? '<p class="mod-good">Ready to sail.</p>' : ''}`;
-}
-
-/** A design with modern parts needs the Modern pass, as the yard's Modern era does. */
-async function modernOk(bp) {
-  const ev = evaluate(bp);
-  if (!ev.modern || gateOpen('modern')) return true;
-  return hooks.askGate('modern', 'Modern equipment');
 }
 
 async function saveDraft() {
   const ev = evaluate(draft);
   if (!ev.ok) { hooks.toast(ev.problems[0] || 'She cannot be built like that.'); return; }
-  if (!(await modernOk(ev.blueprint))) return;
+  if (!(await locksOk(ev.blueprint))) return;
   const entry = { blueprint: ev.blueprint, author: captain() };
   let res = kept.put('mine', entry, editing ? editing.index : null);
   if (res.full) {
@@ -294,12 +388,16 @@ async function saveDraft() {
   }
 }
 
-async function view(bp) {
+/** A design on the water in the yard: to be looked over, and got if `get` is given. */
+async function viewAtSea(bp, get = null) {
   const ev = evaluate(bp);
   if (!ev.ok) { hooks.toast(ev.problems[0] || 'She cannot be built like that.'); return; }
-  if (!(await modernOk(ev.blueprint))) return;
   const id = registerDesign(ev.blueprint, captain());
-  if (id) hooks.openYard('ally', { order: [id], at: id, from: 'modding' });
+  if (!id) return;
+  hooks.openYard('ally', {
+    order: [id], at: id, from: 'modding',
+    preview: get ? { label: 'Get this design', onPick: get } : { label: 'Back to the dock', onPick: async () => true },
+  });
 }
 
 const captain = () => String(getSettings().name || 'Captain').slice(0, 24);
@@ -324,8 +422,8 @@ function renderList(body, which) {
     <div class="mod-listhead"><p>${items.length} of ${cap} slots used.${u.owned ? '' : ` Watch ${u.needed} ads to make it ${cap + kept.EXTRA_SLOTS}, for good.`}</p>${more}</div>
     ${items.length ? '' : `<p class="mod-note">${which === 'mine' ? 'Nothing here yet. Design one on the Design tab.' : 'Nothing saved yet. Find designs on the Market tab.'}</p>`}
     <div class="mod-cards">${items.map((e, i) => card(e.blueprint, e.author, which === 'mine'
-    ? [['edit', 'Edit'], ['view', 'View in 3D'], ['publish', 'Publish'], ['delete', 'Delete']]
-    : [['copy', 'Copy to my designs'], ['view', 'View in 3D'], ['delete', 'Delete']], i)).join('')}</div>`;
+    ? [['edit', 'Edit in dock'], ['view', 'View at sea'], ['publish', 'Publish'], ['delete', 'Delete']]
+    : [['copy', 'Copy to my designs'], ['view', 'View at sea'], ['delete', 'Delete']], i)).join('')}</div>`;
   $('md-more')?.addEventListener('click', () => { hooks.click(); upgrade(which); });
   for (const b of body.querySelectorAll('[data-act]')) {
     b.addEventListener('click', async () => {
@@ -333,7 +431,7 @@ function renderList(body, which) {
       const i = Number(b.dataset.i);
       const e = items[i];
       if (b.dataset.act === 'edit') { draft = structuredClone(e.blueprint); editing = { index: i }; tab = 'design'; render(); }
-      if (b.dataset.act === 'view') view(e.blueprint);
+      if (b.dataset.act === 'view') { if (await locksOk(e.blueprint)) viewAtSea(e.blueprint); }
       if (b.dataset.act === 'publish') publish(e.blueprint);
       if (b.dataset.act === 'delete') { kept.remove(which, i); hooks.toast(`${e.blueprint.name} deleted.`); render(); }
       if (b.dataset.act === 'copy') {
@@ -351,13 +449,18 @@ function renderList(body, which) {
 
 function card(bp, author, actions, i, extra = '') {
   const ev = evaluate(bp);
-  const hull = SHIP_CLASSES[ev.blueprint?.hull];
-  const gun = SHIP_CLASSES[ev.blueprint?.main.gun]?.gun;
+  const b = ev.blueprint;
+  const hull = SHIP_CLASSES[b?.hull];
+  const gun = SHIP_CLASSES[b?.main.gun]?.gun;
   const st = ev.stats;
+  const locks = ev.locks || [];
+  const locked = ADS_REQUIRED ? locks.filter((l) => !gateOpen(l)) : [];
+  const parts = b ? `${esc(hull?.name || '')} hull · ${esc(SHIP_CLASSES[b.superstructure]?.name || '')} superstructure · ${esc(SHIP_CLASSES[b.plant]?.name || '')} machinery` : '';
   return `<div class="ship-card mod-card">
-    <div class="type">${esc(hull?.typeName || '')} · ${esc(hull?.fullName || hull?.name || '')} hull${author ? ` · by ${esc(author)}` : ''}</div>
+    <div class="type">${esc(hull?.typeName || '')}${author ? ` · by ${esc(author)}` : ''}${locks.map((l) => ` · <span class="mod-lock">${PASS[l]}${locked.includes(l) ? ' 🔒' : ''}</span>`).join('')}</div>
     <div class="nm">${esc(bp.name)}</div>
-    <div class="bl">${st ? `${st.barrels} × ${esc(gun?.name || '')} · ${st.knots} kn · ${bp.armor.belt} mm belt · ${fmt(st.displacement)} t` : ''}${extra}</div>
+    <div class="bl">${st ? `${st.barrels} × ${esc(gun?.name || '')} · ${st.knots} kn · ${b.armor.belt} mm belt · ${fmt(st.displacement)} t` : ''}${extra}</div>
+    <div class="bl mod-parts">${parts}</div>
     ${ev.ok ? '' : '<div class="mod-bad">Cannot be built under the current rules.</div>'}
     <div class="ps-btns">${actions.map(([a, label]) => `<button class="btn${a === 'delete' ? ' ghost' : ''}" type="button" data-act="${a}" data-i="${i}">${label}</button>`).join('')}</div>
   </div>`;
@@ -396,6 +499,26 @@ async function loadMarket() {
   if (tab === 'market') render();
 }
 
+/**
+ * Take a design off the market into the saved list -- only with every pass
+ * its parts need open. Resolves whether it was taken.
+ */
+async function getFromMarket(it) {
+  if (!(await locksOk(it.blueprint))) return false;
+  const entry = { blueprint: it.blueprint, author: it.author, marketId: it.id };
+  let res = kept.put('saved', entry);
+  if (res.full) {
+    const slot = await chooseSlot('saved', 'Replace which saved design?');
+    if (slot == null) return false;
+    res = kept.put('saved', entry, slot);
+  }
+  if (!res.ok) return false;
+  hooks.toast(`${it.blueprint.name} saved. Find her in the yard under My designs.`);
+  fetch(api(`/api/market/${encodeURIComponent(it.id)}/save`), { method: 'POST' }).catch(() => {});
+  render();
+  return true;
+}
+
 function renderMarket(body) {
   if (!market.items && !market.loading && !market.error) { loadMarket(); return; }
   const items = market.items || [];
@@ -405,30 +528,20 @@ function renderMarket(body) {
         ${option('new', 'Newest', market.sort === 'new')}${option('top', 'Most saved', market.sort === 'top')}</select></label>
       <button class="btn ghost" type="button" id="md-refresh">Refresh</button>
     </div>
+    <p class="mod-note">See a design on the water before you get it. Designs built with Premium or Modern parts need that pass open to get.</p>
     ${market.loading ? '<p class="mod-note">Loading the market…</p>' : ''}
     ${market.error ? `<p class="mod-bad">${esc(market.error)}</p>` : ''}
     ${!market.loading && !market.error && !items.length ? '<p class="mod-note">Nobody has published a design yet. Be the first: Publish one from My designs.</p>' : ''}
     <div class="mod-cards">${items.map((it, i) => card(it.blueprint, it.author,
-    [['save', 'Save'], ['view', 'View in 3D']], i, ` · saved ${fmt(it.saves || 0)}×`)).join('')}</div>`;
+    [['sea', 'View at sea'], ['get', 'Get']], i, ` · saved ${fmt(it.saves || 0)}×`)).join('')}</div>`;
   $('md-sort').addEventListener('change', (e) => { market.sort = e.target.value; loadMarket(); });
   $('md-refresh').addEventListener('click', () => { hooks.click(); loadMarket(); });
   for (const b of body.querySelectorAll('[data-act]')) {
-    b.addEventListener('click', async () => {
+    b.addEventListener('click', () => {
       hooks.click();
       const it = items[Number(b.dataset.i)];
-      if (b.dataset.act === 'view') { view(it.blueprint); return; }
-      const entry = { blueprint: it.blueprint, author: it.author, marketId: it.id };
-      let res = kept.put('saved', entry);
-      if (res.full) {
-        const slot = await chooseSlot('saved', 'Replace which saved design?');
-        if (slot == null) return;
-        res = kept.put('saved', entry, slot);
-      }
-      if (res.ok) {
-        hooks.toast(`${it.blueprint.name} saved. Find her in the yard under My designs.`);
-        fetch(api(`/api/market/${encodeURIComponent(it.id)}/save`), { method: 'POST' }).catch(() => {});
-        render();
-      }
+      if (b.dataset.act === 'sea') viewAtSea(it.blueprint, () => getFromMarket(it));
+      else getFromMarket(it);
     });
   }
 }
@@ -436,7 +549,7 @@ function renderMarket(body) {
 async function publish(bp) {
   const ev = evaluate(bp);
   if (!ev.ok) { hooks.toast(ev.problems[0] || 'She cannot be built like that.'); return; }
-  if (!(await modernOk(ev.blueprint))) return;
+  if (!(await locksOk(ev.blueprint))) return;
   try {
     // Sent as plain text so the browser need not ask the service first
     // whether it may (the app's page is not the service's own).

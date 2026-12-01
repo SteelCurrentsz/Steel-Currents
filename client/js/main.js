@@ -35,7 +35,7 @@ import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII
 import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
-import { openModding, initModding } from './modding.js';
+import { openModding, initModding, pauseModding } from './modding.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
@@ -630,6 +630,8 @@ function show(name) {
   if (name === 'gate') paintGateHulls();
   // Each department says whether it is open, and for how long.
   if (name === 'premium') renderGateStates();
+  // The design dock draws only while it can be seen.
+  if (name !== 'modding') pauseModding();
 }
 
 const fsBtn = document.getElementById('btn-fullscreen');
@@ -853,7 +855,7 @@ document.getElementById('deploy-close').onclick = () => { audio.click(); show('c
 // `order` is the list the yard walks: the fleet's hulls, or the Premium
 // Equipment store's when it was opened from there (`from`: the screen it goes
 // back to).
-const yardUi = { side: 'ally', index: 0, ag: null, troops: null, refit: null, order: SHIP_ORDER, from: null };
+const yardUi = { side: 'ally', index: 0, ag: null, troops: null, refit: null, order: SHIP_ORDER, from: null, preview: null };
 
 /** The hull on the water, or the one `d` along the yard's list from her. */
 function yardShip(d = 0) {
@@ -861,8 +863,12 @@ function yardShip(d = 0) {
   return yardUi.order[(((yardUi.index + d) % n) + n) % n];
 }
 
-function openYard(side, { order = SHIP_ORDER, at = null, from = null } = {}) {
+function openYard(side, { order = SHIP_ORDER, at = null, from = null, preview = null } = {}) {
   yardUi.side = side;
+  // A design off the market, shown on the water before the captain takes it:
+  // the yard's button gets it for him rather than commissioning anything.
+  yardUi.preview = preview;
+  document.getElementById('yard-commission').textContent = preview ? preview.label : 'Commission Vessel';
   if (order !== yardUi.order || at !== null) {
     yardUi.order = order;
     yardUi.index = Math.max(0, at === null ? 0 : order.indexOf(at));
@@ -906,13 +912,16 @@ for (const b of eraEl.querySelectorAll('[data-era]')) {
     if (era === 'designs') {
       let ids = designIds();
       if (!ids.length) { toast('No designs yet. Make one on the Modding screen.'); return; }
-      // A design with modern parts sails only while the Modern pass is open,
-      // as the Modern era's own hulls do.
-      const modernIds = ids.filter((id) => SHIP_CLASSES[id]?.custom?.modern);
-      if (modernIds.length && !gateOpen('modern') && !(await askGate('modern', 'Modern equipment'))) {
-        ids = ids.filter((id) => !modernIds.includes(id));
-        if (!ids.length) return;
+      // A design with Premium or Modern parts sails only while that pass is
+      // open, as the store's hulls and the Modern era's do.
+      const PASSES = { ships: 'Premium Ships', modern: 'Modern equipment' };
+      for (const lock of Object.keys(PASSES)) {
+        const need = ids.filter((id) => SHIP_CLASSES[id]?.custom?.locks?.includes(lock));
+        if (need.length && !gateOpen(lock) && !(await askGate(lock, PASSES[lock]))) {
+          ids = ids.filter((id) => !need.includes(id));
+        }
       }
+      if (!ids.length) return;
       openYard(eraSide, { order: ids });
       return;
     }
@@ -931,6 +940,7 @@ function closeYard() {
   closeVls();
   closeTroops();
   yardUi.refit = null;
+  yardUi.preview = null;
   yard?.detach();
   show(yardUi.from || 'custom');
 }
@@ -1587,8 +1597,16 @@ searchEl.addEventListener('keydown', (e) => {
 document.getElementById('yard-prev').onclick = () => { audio.click(); stepYard(-1); };
 document.getElementById('yard-next').onclick = () => { audio.click(); stepYard(1); };
 document.getElementById('yard-back').onclick = () => { audio.click(); closeYard(); };
-document.getElementById('yard-commission').onclick = () => {
+document.getElementById('yard-commission').onclick = async () => {
   audio.click();
+  if (yardUi.preview) {
+    const pv = yardUi.preview;
+    if (await pv.onPick()) {
+      yardUi.preview = null;
+      closeYard();
+    }
+    return;
+  }
   const id = yardShip();
   const whose = yardUi.side === 'ally' ? 'your' : 'the enemy';
   // A carrier goes with the air group the yard has her balanced at, and keeps

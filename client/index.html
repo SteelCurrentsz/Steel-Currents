@@ -228,6 +228,13 @@
       <button type="button" class="mod-tab" data-mod-tab="saved" role="tab">Saved</button>
       <button type="button" class="mod-tab" data-mod-tab="market" role="tab">Market</button>
     </nav>
+    <!-- The dock: the design in an empty space ruled with a grid, to be
+         turned and looked over (dock.js). Shown on the Design tab. -->
+    <div class="mod-dock" id="mod-dock" hidden>
+      <canvas id="md-dock" aria-label="Your design in 3D"></canvas>
+      <p class="mod-dock-status" id="md-dock-status"></p>
+      <p class="mod-dock-hint">Drag to turn · pinch or scroll to zoom</p>
+    </div>
     <div class="panel-body mod-body" id="modding-body"></div>
     <footer class="panel-foot">
       <button class="btn ghost" data-action="back">Back</button>

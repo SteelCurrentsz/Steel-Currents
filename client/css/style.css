@@ -267,8 +267,20 @@ html, body {
 .mod-cards { display: grid; gap: 1rem; }
 .mod-card .ps-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
 .slot-choices { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.8rem 0; }
+/* The design dock: the ship in a void ruled with a glowing grid (dock.js). */
+.mod-dock { position: relative; height: min(46vh, 480px); border-bottom: 1px solid var(--panel-line); background: #020b14; }
+.mod-dock[hidden] { display: none; }
+.mod-dock canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.mod-dock canvas:active { cursor: grabbing; }
+.mod-dock-status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; pointer-events: none;
+  color: #8fe9ff; font-family: var(--ui); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 0 12px rgba(63, 216, 255, 0.6); }
+.mod-dock-status:empty { display: none; }
+.mod-dock-hint { position: absolute; left: 0.8rem; bottom: 0.5rem; margin: 0; color: rgba(143, 233, 255, 0.65); font-size: 0.8rem; pointer-events: none; }
+.mod-lock { color: #f3d9a4; }
+.mod-parts { color: var(--steel); font-size: 0.88rem; }
 @media (max-width: 760px) {
   .mod-tab { padding: 0.7rem 0.45rem; font-size: 0.85rem; letter-spacing: 0.02em; }
+  .mod-dock { height: 38vh; }
   .mod-grid { grid-template-columns: 1fr; }
   .mod-stats { position: static; }
   .mod-range { grid-template-columns: 1fr 5.5rem; }

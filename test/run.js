@@ -9176,8 +9176,13 @@ check('Modding: armour, guns and machinery all come out of one weight budget, an
   const base = Modding.evaluate(iowa).stats;
   const armoured = Modding.evaluate({ ...iowa, armor: { ...iowa.armor, belt: iowa.armor.belt + 100 } }).stats;
   assert.ok(armoured.displacement > base.displacement && armoured.knots < base.knots, 'more armour cost her nothing');
-  const driven = Modding.evaluate({ ...iowa, power: Math.round(iowa.power * 1.5) }).stats;
-  assert.ok(driven.knots > base.knots + 2 && driven.displacement > base.displacement, 'more power was free, or gave no speed');
+  // Machinery off a ship with half as much power again: faster, and heavier.
+  const big = Modding.catalog().plants.find((p) => p.power > Modding.stockPower('iowa') * 1.4 && SHIP_CLASSES[p.key].type === 'BB');
+  const driven = Modding.evaluate({ ...iowa, plant: big.key }).stats;
+  assert.ok(driven.knots > base.knots + 2 && driven.displacement > base.displacement, `${big.key}'s machinery was free, or gave no speed`);
+  // And a destroyer's in a battleship: lighter, and far slower.
+  const small = Modding.evaluate({ ...iowa, plant: 'fletcher' }).stats;
+  assert.ok(small.knots < base.knots - 5 && small.displacement < base.displacement, 'a destroyer plant drove a battleship as fast as her own');
   // Everything at once is too much for any hull.
   const all = Modding.evaluate({ ...iowa, armor: { belt: 500, deck: 250, bow: 200, superstructure: 120 } });
   assert.ok(!all.ok && all.problems.some((p) => p.startsWith('Overweight')), 'maximum armour everywhere was allowed');
@@ -9196,7 +9201,57 @@ check('Modding: armour, guns and machinery all come out of one weight budget, an
   // A design's id is the same wherever it is worked out, and another design's is not.
   const a = Modding.cleanBlueprint(iowa);
   assert.equal(Modding.blueprintId(a), Modding.blueprintId(Modding.cleanBlueprint(JSON.parse(JSON.stringify(iowa)))));
-  assert.notEqual(Modding.blueprintId(a), Modding.blueprintId({ ...a, power: a.power + 500 }));
+  assert.notEqual(Modding.blueprintId(a), Modding.blueprintId({ ...a, plant: 'yamato' }));
+});
+
+check('Modding: parts come off real ships -- turrets as they were built, a superstructure where a turret is not, locked parts named', () => {
+  const iowa = Modding.stockBlueprint('iowa');
+  // The Iowa's 16-inch came only in triples: a twin or a quad is put back to one.
+  assert.deepEqual(Modding.cleanBlueprint({ ...iowa, main: { gun: 'iowa', slots: [2, 4, 1] } }).main.slots, [3, 3, 3]);
+  assert.deepEqual(Modding.turretVariants('pensacola'), [2, 3], "the Pensacola's twins and triples are not both offered");
+  // A superstructure is scaled to the hull it stands on, never enlarged.
+  assert.equal(Modding.superScale('iowa', 'iowa'), 1);
+  assert.ok(Modding.superScale('cleveland', 'yamato') < 0.6, "the Yamato's tower was not scaled down for a cruiser");
+  assert.equal(Modding.superScale('yamato', 'fletcher'), 1, "a destroyer's bridge was enlarged");
+  // A turret cannot stand where another ship's bridge does.
+  const fl = Modding.stockBlueprint('fletcher');
+  const crowded = Modding.evaluate({ ...fl, superstructure: 'iowa' });
+  assert.ok(crowded.problems.some((p) => p.includes("superstructure")), "a turret was let stand inside the Iowa's superstructure");
+  // Parts off the store's ships need the Premium Ships pass, the missile age's the Modern pass.
+  assert.deepEqual(Modding.partLocks(iowa), []);
+  assert.deepEqual(Modding.partLocks({ ...iowa, main: { gun: 'tillman', slots: [4, 4, 4] } }), ['ships']);
+  assert.deepEqual(Modding.partLocks({ ...iowa, superstructure: 'burke', plant: 'tillman' }), ['modern', 'ships']);
+  assert.ok(Modding.catalog().hulls.some((h) => h.key === 'tillman' && h.lock === 'ships'), 'the premium hulls are not in the catalogue, or not locked');
+  // A design of the first kind -- bridge and a hand-set power -- still reads.
+  const v1 = Modding.cleanBlueprint({ ...fl, superstructure: undefined, plant: undefined, bridge: 'fletcher', power: 99999 });
+  assert.ok(v1 && v1.superstructure === 'fletcher' && v1.plant === 'fletcher', 'an earlier design could not be read');
+});
+
+check('Modding: a design is drawn from her donors\' own models, every part where it belongs', () => {
+  const bp = { ...Modding.stockBlueprint('cleveland'), name: 'Composite', superstructure: 'yamato' };
+  const id = Modding.registerDesign(bp, 'T');
+  assert.ok(id, 'the design was refused');
+  const built = buildShipModel(id);
+  const cls = SHIP_CLASSES[id];
+  assert.equal(built.turrets.length, cls.turrets.length, 'her turrets were not all put aboard');
+  assert.equal(built.aaMounts.filter(Boolean).length, cls.aa.guns.reduce((n, g) => n + g.mounts.length, 0), 'her light guns were not all put aboard');
+  let tris = 0;
+  let nan = false;
+  built.group.traverse((o) => {
+    if (!o.isMesh) return;
+    const a = o.geometry.attributes.position.array;
+    tris += a.length / 9;
+    for (let i = 0; i < a.length && !nan; i++) if (!Number.isFinite(a[i])) nan = true;
+  });
+  assert.ok(!nan, 'a vertex came out NaN');
+  assert.ok(tris > 50000, `she was drawn plain (${Math.round(tris)} triangles), not off her donors' models`);
+  const box = new THREE.Box3().setFromObject(built.group);
+  assert.ok(box.max.z - box.min.z < cls.hull.length * 1.05, 'something stands out past her bow or stern');
+  assert.ok(box.max.x - box.min.x < cls.hull.beam * 1.25, 'something hangs out past her sides');
+  // Every turret keeps hold of its own guns, not its donor's.
+  for (const t of built.turrets) {
+    if (t.userData.gunNode) assert.ok(t.getObjectById(t.userData.gunNode.id), 'a turret elevates another ship\'s guns');
+  }
 });
 
 check('Modding: a battle handed designs sails them under their own classes, and fights', () => {
@@ -9225,7 +9280,7 @@ check('Modding: a battle handed designs sails them under their own classes, and 
 
 check('Modding: the market takes only designs that can be built, and counts each captain who saves one once', () => {
   const mk = createMarket({ dir: null, now: () => 1000 });
-  const ok = { ...Modding.stockBlueprint('baltimore'), name: 'Fast Baltimore', power: 200000 };
+  const ok = { ...Modding.stockBlueprint('baltimore'), name: 'Fast Baltimore', armor: { belt: 140, deck: 60, bow: 25, superstructure: 20 } };
   const r = mk.publish({ blueprint: ok, author: 'Ann<script>' }, '1.2.3.4');
   assert.equal(r.code, 201, `a legal design was refused: ${r.error}`);
   assert.equal(r.item.author, 'Annscript', 'the author name was not cleaned');
@@ -9236,7 +9291,7 @@ check('Modding: the market takes only designs that can be built, and counts each
   mk.save(r.item.id, '9.9.9.9');
   mk.save(r.item.id, '9.9.9.9');
   assert.equal(mk.list({ sort: 'top' }).items[0].saves, 1, 'one captain saving twice counted twice');
-  for (let i = 0; i < 6; i++) mk.publish({ blueprint: { ...ok, power: 150000 + i * 1000 } }, '7.7.7.7');
+  for (let i = 0; i < 6; i++) mk.publish({ blueprint: { ...ok, name: `Baltimore ${i}` } }, '7.7.7.7');
   assert.equal(mk.list().total, 6, 'one address published more than five designs at once');
 });
 

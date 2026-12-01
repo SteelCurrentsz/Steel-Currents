@@ -18,14 +18,14 @@
 // or she simply sinks to her armour belt. Every hull "as built" weighs and
 // sails exactly as the real ship does; everything else is a trade.
 
-import { SHIP_CLASSES, SHIP_ORDER, PLAYABLE, MODERN_SHIPS, CIVIL_SHIPS } from './ships.js';
+import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, PLAYABLE, MODERN_SHIPS, CIVIL_SHIPS } from './ships.js';
 import { KNOTS } from './math.js';
 
 /** What a blueprint may be built on: warship hulls. */
 export const HULL_TYPES = ['DD', 'CL', 'CA', 'CB', 'BB'];
 
 /** The blueprint format this code reads. */
-export const BLUEPRINT_VERSION = 1;
+export const BLUEPRINT_VERSION = 2;
 
 // Steel, tonnes a cubic metre.
 const STEEL = 7.85;
@@ -67,10 +67,57 @@ const isHull = (id) => {
   const c = SHIP_CLASSES[id];
   // Not a motor torpedo boat: a hull of a few hundred tonnes has no room for
   // anything a designer would put on it.
-  return !!c && HULL_TYPES.includes(c.type) && !c.dive && !CIVIL_SHIPS.has(id) && SHIP_ORDER.includes(id)
+  return !!c && HULL_TYPES.includes(c.type) && !c.dive && !CIVIL_SHIPS.has(id)
+    && (SHIP_ORDER.includes(id) || PREMIUM_ORDER.includes(id))
     && c.datasheet.displacement >= 500;
 };
 const modern = (id) => MODERN_SHIPS.has(id);
+
+/**
+ * The pass a part needs before a captain may use it, as the ship it comes off
+ * does: a Premium Equipment hull's parts need the Premium Ships pass, the
+ * missile age's need the Modern pass (premium.js). Null for anything else.
+ */
+export function lockOf(id) {
+  if (PREMIUM_ORDER.includes(id)) return 'ships';
+  if (MODERN_SHIPS.has(id)) return 'modern';
+  return null;
+}
+
+/** The turrets a ship's main gun was really mounted in: so many barrels a house. */
+export function turretVariants(id) {
+  const c = SHIP_CLASSES[id];
+  return c ? [...new Set(c.turrets.map((t) => clamp(t.guns, 1, 4)))].sort((a, b) => a - b) : [];
+}
+
+/**
+ * How much a ship's superstructure is scaled to stand on another's hull: never
+ * enlarged, and shrunk to fit her beam and her length.
+ */
+export function superScale(hullId, superId) {
+  const A = SHIP_CLASSES[hullId].hull;
+  const B = SHIP_CLASSES[superId].hull;
+  return Math.min(1, A.beam / B.beam, A.length / B.length);
+}
+
+/**
+ * Where a ship's superstructure runs along her, metres from amidships (bow
+ * +): between her foremost after turret and her aftmost forward one, clear of
+ * their barbettes.
+ */
+export function superFootprint(superId) {
+  const c = SHIP_CLASSES[superId];
+  const L = c.hull.length;
+  const r = barbetteRadius(c.gun.caliber, Math.max(...c.turrets.map((t) => t.guns)));
+  const fore = c.turrets.filter((t) => t.z > 0).map((t) => t.z);
+  const aft = c.turrets.filter((t) => t.z <= 0).map((t) => t.z);
+  return [aft.length ? Math.max(...aft) + r : -0.35 * L, fore.length ? Math.min(...fore) - r : 0.35 * L];
+}
+
+/** A turret's barbette, metres across its radius, for a gun of that size and so many barrels. */
+function barbetteRadius(caliberMm, guns) {
+  return 1.6 * Math.max(0.8, (caliberMm / 1000) * 9) * (1 + 0.12 * (guns - 1));
+}
 
 let CATALOG = null;
 
@@ -88,19 +135,24 @@ export function catalog() {
   const aa = [];
   const torpedoes = [];
   const bridges = [];
+  const plants = [];
   const seen = { main: new Set(), sec: new Set(), aa: new Set(), torp: new Set() };
-  for (const id of SHIP_ORDER) {
+  for (const id of [...SHIP_ORDER, ...PREMIUM_ORDER]) {
     if (!isHull(id)) continue;
     const c = SHIP_CLASSES[id];
     const m = modern(id);
+    const lock = lockOf(id);
     hulls.push({ key: id, name: c.fullName || c.name, type: c.type, typeName: c.typeName,
-      displacement: c.datasheet.displacement, length: c.hull.length, slots: c.turrets.length, modern: m });
-    bridges.push({ key: id, name: `${c.fullName || c.name}`, size: c.hull.superstructure, radar: c.radarRange, modern: m });
+      displacement: c.datasheet.displacement, length: c.hull.length, slots: c.turrets.length, modern: m, lock });
+    bridges.push({ key: id, name: `${c.fullName || c.name}`, size: c.hull.superstructure, radar: c.radarRange, modern: m, lock });
+    plants.push({ key: id, name: c.fullName || c.name, power: stockPower(id),
+      weight: Math.round(stockPower(id) / POWER_DENSITY[c.type]), modern: m, lock });
     const g = c.gun;
-    const gk = `${g.name}|${g.caliber}`;
+    const variants = turretVariants(id);
+    const gk = `${g.name}|${g.caliber}|${variants.join(',')}`;
     if (!seen.main.has(gk)) {
       seen.main.add(gk);
-      main.push({ key: id, name: g.name, caliber: g.caliber, from: c.name, modern: m });
+      main.push({ key: id, name: g.name, caliber: g.caliber, variants, from: c.name, modern: m, lock });
     }
     if (c.secondary && c.secondary.mounts?.length) {
       const s = c.secondary;
@@ -108,7 +160,7 @@ export function catalog() {
       const sk = `${s.name}|${s.caliber}|${per}`;
       if (!seen.sec.has(sk)) {
         seen.sec.add(sk);
-        secondary.push({ key: id, name: s.name, caliber: s.caliber, perMount: per, from: c.name, modern: m });
+        secondary.push({ key: id, name: s.name, caliber: s.caliber, perMount: per, from: c.name, modern: m, lock });
       }
     }
     (c.aa?.guns || []).forEach((a, i) => {
@@ -117,7 +169,7 @@ export function catalog() {
       const ak = `${a.name}|${a.caliber}|${per}`;
       if (seen.aa.has(ak)) return;
       seen.aa.add(ak);
-      aa.push({ key: `${id}:${i}`, name: a.name, caliber: a.caliber, perMount: per, from: c.name, modern: m });
+      aa.push({ key: `${id}:${i}`, name: a.name, caliber: a.caliber, perMount: per, from: c.name, modern: m, lock });
     });
     const t = c.torpedoes;
     if (t && !t.inHull && t.mounts?.length) {
@@ -125,13 +177,14 @@ export function catalog() {
       const tk = `${t.name}|${tubes}`;
       if (!seen.torp.has(tk)) {
         seen.torp.add(tk);
-        torpedoes.push({ key: id, name: t.name, tubes, from: c.name, modern: m });
+        torpedoes.push({ key: id, name: t.name, tubes, from: c.name, modern: m, lock });
       }
     }
   }
   const byCal = (a, b) => b.caliber - a.caliber || a.name.localeCompare(b.name);
   main.sort(byCal); secondary.sort(byCal); aa.sort(byCal);
-  CATALOG = { hulls, main, secondary, aa, torpedoes, bridges };
+  plants.sort((a, b) => a.power - b.power);
+  CATALOG = { hulls, main, secondary, aa, torpedoes, bridges, superstructures: bridges, plants };
   return CATALOG;
 }
 
@@ -198,7 +251,7 @@ export function stockPower(hullId) {
 
 // ---------------------------------------------------------- blueprints --
 
-/** The hull as she was built: her own guns, armour, machinery and bridge. */
+/** The hull as she was built: her own turrets, armour, machinery and superstructure. */
 export function stockBlueprint(hullId, name = null) {
   const c = SHIP_CLASSES[hullId];
   if (!c || !isHull(hullId)) return null;
@@ -214,8 +267,8 @@ export function stockBlueprint(hullId, name = null) {
     aa,
     torp: t && !t.inHull && t.mounts?.length ? { gun: hullId, mounts: t.mounts.length } : { gun: null, mounts: 0 },
     armor: { belt: c.armor.belt, deck: c.armor.deck, bow: c.armor.bow, superstructure: c.armor.superstructure },
-    power: stockPower(hullId),
-    bridge: hullId,
+    superstructure: hullId,
+    plant: hullId,
   };
 }
 
@@ -231,7 +284,6 @@ export function hullLimits(hullId) {
     sec: Math.max(c.secondary?.mounts?.length || 0, 2 * Math.max(1, Math.floor(L / 45))),
     aa: Math.max(4, Math.floor(L / 5), ...(c.aa?.guns || []).map((g) => g.mounts.length)),
     torp: Math.max(c.torpedoes && !c.torpedoes.inHull ? c.torpedoes.mounts.length : 0, c.type === 'BB' || c.type === 'CB' ? 0 : 4),
-    power: [Math.round(stockPower(hullId) * 0.3), Math.round(stockPower(hullId) * 2)],
     armor: {
       belt: Math.max(500, c.armor.belt), deck: Math.max(250, c.armor.deck),
       bow: 200, superstructure: 120,
@@ -255,7 +307,11 @@ export function cleanBlueprint(bp) {
   const part = (id) => (typeof id === 'string' && isHull(id) ? id : null);
   const mainGun = part(bp.main?.gun) || hull;
   const slotsIn = Array.isArray(bp.main?.slots) ? bp.main.slots : [];
-  const slots = c.turrets.map((_, i) => int(slotsIn[i] ?? 0, 0, 4));
+  // A turret is mounted as it was built: so many barrels as the gun's own
+  // ship carried in one of her houses, or none at all.
+  const variants = turretVariants(mainGun);
+  const fit = (n) => (n <= 0 ? 0 : variants.reduce((b, v) => (Math.abs(v - n) < Math.abs(b - n) ? v : b), variants[0]));
+  const slots = c.turrets.map((_, i) => fit(int(slotsIn[i] ?? 0, 0, 4)));
   const secGun = part(bp.sec?.gun);
   const sec = secGun && SHIP_CLASSES[secGun].secondary?.mounts?.length
     ? { gun: secGun, mounts: int(bp.sec.mounts, 0, lim.sec) } : { gun: null, mounts: 0 };
@@ -279,8 +335,10 @@ export function cleanBlueprint(bp) {
       belt: int(a.belt, 0, lim.armor.belt), deck: int(a.deck, 0, lim.armor.deck),
       bow: int(a.bow, 0, lim.armor.bow), superstructure: int(a.superstructure, 0, lim.armor.superstructure),
     },
-    power: int(bp.power, lim.power[0], lim.power[1]),
-    bridge: part(bp.bridge) || hull,
+    // A design of the first kind named its bridge `bridge` and set its power
+    // by hand; it is read as that ship's superstructure and its own hull's plant.
+    superstructure: part(bp.superstructure) || part(bp.bridge) || hull,
+    plant: part(bp.plant) || hull,
   };
 }
 
@@ -299,8 +357,9 @@ function weighOut(bp) {
   const c = SHIP_CLASSES[bp.hull];
   const type = c.type;
   const gun = SHIP_CLASSES[bp.main.gun].gun;
-  const br = SHIP_CLASSES[bp.bridge];
-  const bridgeSize = br.hull.superstructure;
+  const br = SHIP_CLASSES[bp.superstructure];
+  const scale = superScale(bp.hull, bp.superstructure);
+  const bridgeSize = br.hull.superstructure * scale;
   const armor = armorWeights(type, c.hull, bp.armor, bridgeSize);
   const main = batteryWeight(gun.caliber, bp.main.slots.filter((n) => n > 0));
   const s = bp.sec.gun ? SHIP_CLASSES[bp.sec.gun].secondary : null;
@@ -312,15 +371,19 @@ function weighOut(bp) {
   }
   const t = bp.torp.gun ? SHIP_CLASSES[bp.torp.gun].torpedoes : null;
   const torp = t ? bp.torp.mounts * torpWeight(t.mounts[0].tubes || 1) : 0;
-  const machinery = bp.power / POWER_DENSITY[type];
-  // The bridge, its fire control and its masts, in proportion to the hull it
-  // stands on: a battleship's tower is a building.
-  const superstructure = 0.05 * c.datasheet.displacement * (bridgeSize / c.hull.superstructure);
+  // The plant: another ship's boilers and turbines, as heavy as hers were.
+  const pl = SHIP_CLASSES[bp.plant];
+  const power = stockPower(bp.plant);
+  const machinery = power / POWER_DENSITY[pl.type];
+  // The superstructure off the ship it was built for -- bridge, fire control,
+  // funnels, masts -- as heavy as hers was, and lighter by the cube of
+  // whatever it was scaled down by to stand on this hull.
+  const superstructure = 0.05 * br.datasheet.displacement * scale ** 3;
   const armorTotal = armor.belt + armor.deck + armor.ends + armor.superstructure;
   const fitted = armorTotal + main + sec + aa + torp + machinery + superstructure;
   // What is carried high, where it makes her roll.
   const top = main + sec + aa + torp + superstructure + armor.superstructure;
-  return { armor, armorTotal, main, sec, aa, torp, machinery, superstructure, fitted, top };
+  return { armor, armorTotal, main, sec, aa, torp, machinery, superstructure, fitted, top, power, scale };
 }
 
 const HULL_CACHE = new Map();
@@ -344,6 +407,17 @@ function hullBase(hullId) {
 }
 
 /**
+ * The passes a design needs, off the ships its parts come from: 'ships' for
+ * a Premium Equipment hull's, 'modern' for the missile age's.
+ */
+export function partLocks(input) {
+  const bp = input && input.v ? input : cleanBlueprint(input);
+  if (!bp) return [];
+  const ids = [bp.hull, bp.superstructure, bp.plant, bp.main.gun, bp.sec.gun, bp.torp.gun, ...bp.aa.map((a) => a.gun.split(':')[0])];
+  return [...new Set(ids.filter(Boolean).map(lockOf).filter(Boolean))].sort();
+}
+
+/**
  * Work a blueprint out: what she weighs, how fast she goes, what she can take
  * and whether she can be built at all. `problems` are what makes her
  * impossible; `warnings` are what she pays for being built that way.
@@ -364,11 +438,11 @@ export function evaluate(input) {
   // her own displacement and power.
   const v0 = c.maxSpeed / KNOTS;
   const p0 = stockPower(bp.hull);
-  const knots = v0 * (bp.power / p0) ** (1 / 3) * (base.design / displacement) ** (2 / 9);
+  const knots = v0 * (w.power / p0) ** (1 / 3) * (base.design / displacement) ** (2 / 9);
 
   // Turrets have to fit the hull: a barbette is about one and a half times a
   // turret's own breadth across, and the hull is only so wide.
-  const barbette = 2 * 1.6 * Math.max(0.8, (gun.caliber / 1000) * 9) * (1 + 0.12 * (Math.max(...bp.main.slots) - 1));
+  const barbette = 2 * barbetteRadius(gun.caliber, Math.max(1, ...bp.main.slots));
   const roomFor = c.hull.beam * 0.8;
   if (barbette > roomFor) {
     problems.push(`The ${gun.name} turrets need ${round(barbette, 1)} m barbettes; her beam only has room for ${round(roomFor, 1)} m.`);
@@ -388,15 +462,25 @@ export function evaluate(input) {
   const roll = clamp((topRatio / Math.max(0.01, base.topRatio) - 1) / (MAX_TOPWEIGHT - 1), 0, 1);
   if (roll > 0.25 && topRatio <= topLimit) warnings.push('Tender: she rolls more than her designers meant, and her gunnery is less steady.');
   if (knots < MIN_KNOTS) problems.push(`Too slow: ${round(knots, 1)} kn. She needs at least ${MIN_KNOTS}.`);
-  const modernParts = [bp.hull, bp.main.gun, bp.sec.gun, bp.torp.gun, bp.bridge, ...bp.aa.map((a) => a.gun.split(':')[0])]
-    .filter((id) => id && modern(id));
+
+  // The superstructure stands where its own ship had it, scaled to this hull:
+  // a turret cannot be put where the bridge is.
+  const [s0, s1] = superFootprint(bp.superstructure).map((z) => z * w.scale);
+  const r = barbetteRadius(gun.caliber, Math.max(1, ...bp.main.slots)) * 0.8;
+  c.turrets.forEach((t, i) => {
+    if (bp.main.slots[i] > 0 && t.z + r > s0 && t.z - r < s1) {
+      problems.push(`Turret ${t.name ?? i + 1} would stand inside the ${SHIP_CLASSES[bp.superstructure].name}'s superstructure. Remove it, or use another superstructure.`);
+    }
+  });
+  const locks = partLocks(bp);
 
   return {
     ok: problems.length === 0,
     problems,
     warnings,
     blueprint: bp,
-    modern: modernParts.length > 0,
+    modern: locks.includes('modern'),
+    locks,
     stats: {
       displacement: Math.round(displacement),
       design: Math.round(base.design),
@@ -407,8 +491,9 @@ export function evaluate(input) {
         machinery: Math.round(w.machinery), bridge: Math.round(w.superstructure),
       },
       knots: round(knots, 1),
-      power: bp.power,
+      power: w.power,
       stockPower: p0,
+      superScale: w.scale,
       barrels,
       roll,
       topRatio,
@@ -418,6 +503,9 @@ export function evaluate(input) {
 }
 
 // ---------------------------------------------------------- the class --
+
+/** About how high her weather deck stands, metres, for a ship of her kind. */
+const freeboard = (c) => (c.type === 'DD' ? 5.5 : 8.5 + c.hull.beam * 0.08);
 
 /** Light guns along her deck edges, in pairs, a mount to a gun position. */
 function deckMounts(c, n, { span = 0.6, inboard = 0.85, height = 2, arc = 1.85, rest = null } = {}) {
@@ -434,6 +522,8 @@ function deckMounts(c, n, { span = 0.6, inboard = 0.85, height = 2, arc = 1.85, 
       out.push({
         x: side * (B / 2) * inboard, z, angle: side * Math.PI / 2, arc,
         rest: rest == null ? side * Math.PI / 2 : rest, guns: 1, my: deck + height,
+        // Not one of the hull's own positions: it stands on her weather deck.
+        deck: true,
       });
     }
   }
@@ -469,7 +559,7 @@ export function designClass(input, author = '', { preview = false } = {}) {
   cls.name = bp.name;
   cls.fullName = bp.name;
   cls.className = bp.name;
-  cls.custom = { blueprint: bp, author: text(author, 24), modern: ev.modern };
+  cls.custom = { blueprint: bp, author: text(author, 24), modern: ev.modern, locks: ev.locks };
   cls.blurb = `A ${base.typeName.toLowerCase()} designed on the ${base.fullName || base.name}'s hull`
     + `${author ? ` by ${text(author, 24)}` : ''}: ${st.barrels} x ${SHIP_CLASSES[bp.main.gun].gun.name}, `
     + `${bp.armor.belt} mm belt, ${st.knots} kn.`;
@@ -477,7 +567,11 @@ export function designClass(input, author = '', { preview = false } = {}) {
   cls.hull = {
     ...copy(base.hull),
     draft: round(base.hull.draft + (st.displacement - st.design) / (base.hull.length * base.hull.beam * 0.72 * 1.025), 2),
-    superstructure: SHIP_CLASSES[bp.bridge].hull.superstructure,
+    superstructure: round(SHIP_CLASSES[bp.superstructure].hull.superstructure * st.superScale, 3),
+    // Her smoke comes out of the funnels her superstructure brought with it.
+    funnels: (SHIP_CLASSES[bp.superstructure].hull.funnels || []).map(([x, z, y]) => [
+      round(x * st.superScale, 2), round(z * st.superScale, 2),
+      round(freeboard(base) + (y - freeboard(SHIP_CLASSES[bp.superstructure])) * st.superScale, 2)]),
   };
 
   // Main battery on the hull's own barbettes.
@@ -505,14 +599,20 @@ export function designClass(input, author = '', { preview = false } = {}) {
     cls.secondary = null;
   }
 
-  // Light anti-aircraft guns along her deck edges.
+  // Light anti-aircraft guns where the hull carried hers, as many as she had
+  // room for, and along her deck edges past that.
   const guns = [];
   let dps = 0;
   let range = 0;
+  const seats = (base.aa?.guns || []).flatMap((g) => g.mounts.map((m) => copy(m)));
+  let used = 0;
   bp.aa.forEach((a, k) => {
     const p = aaPart(a.gun);
     const per = p.gun.mounts[0].guns || 1;
-    const spots = deckMounts(base, a.mounts, { span: 0.55 - k * 0.1, inboard: 0.9 - k * 0.08, height: 1.5 + k });
+    const own = seats.slice(used, used + a.mounts);
+    used += own.length;
+    const spots = [...own.map(({ piece: _p, ...m }) => m),
+      ...(a.mounts > own.length ? deckMounts(base, a.mounts - own.length, { span: 0.55 - k * 0.1, inboard: 0.9 - k * 0.08, height: 1.5 + k }) : [])];
     const { piece, build, model, mounts, ...rest } = copy(p.gun);
     guns.push({ ...rest, mounts: spots.map((m) => ({ ...m, guns: per })) });
     dps += aaShare(p.cls, p.gun) * per * a.mounts;
@@ -544,13 +644,13 @@ export function designClass(input, author = '', { preview = false } = {}) {
   };
 
   // Performance off what she weighs and what drives her.
-  const pr = bp.power / st.stockPower;
+  const pr = st.power / st.stockPower;
   cls.maxSpeed = st.knots * KNOTS;
   cls.reverseSpeed = base.reverseSpeed * st.knots / v0;
   cls.accel = round(base.accel * clamp((pr / ratio) ** 0.7, 0.4, 2), 3);
   cls.turnRate = round(base.turnRate * (1 / ratio) ** 0.3 * (1 - 0.15 * st.roll), 4);
   cls.hp = Math.round(base.hp * ratio ** 0.8);
-  const bridge = SHIP_CLASSES[bp.bridge];
+  const bridge = SHIP_CLASSES[bp.superstructure];
   cls.radarRange = bridge.radarRange;
   cls.concealment = Math.round(base.concealment * (cls.hull.superstructure / base.hull.superstructure) ** 0.4 * ratio ** 0.1);
   cls.fireDetectPenalty = Math.round(base.fireDetectPenalty * (gun.caliber / base.gun.caliber) ** 0.5);
