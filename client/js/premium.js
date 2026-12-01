@@ -1,11 +1,13 @@
 // The Premium Equipment store: what it takes to sail one of its hulls.
 //
 // In the iOS and Android apps Google AdMob (the @capacitor-community/admob
-// plugin) pays for the game in two places:
+// plugin) pays for the game in three places:
 //
 //  * Passes. Each GATES entry below is a pass: watch its rewarded videos and
 //    that part of the game is open for its hours, then it asks again. Each
 //    Premium Equipment department has its own, and so does Modern equipment.
+//  * Steel Scraps, the currency: a video in the store's Steel Scraps
+//    department pays for them (SCRAPS below).
 //  * An interstitial plays on the Results screen after every BATTLES_PER_AD'th
 //    battle (the first is free, the second has the ad, and so on).
 //
@@ -53,6 +55,15 @@ export const GATES = {
 export const BATTLES_PER_AD = 2;
 
 /**
+ * Steel Scraps, the game's currency. Earned two ways: a rewarded video in the
+ * store's Steel Scraps department pays `perAd`, up to `adsPerRound` of them,
+ * after which the department rests for `restHours` and then starts over; and
+ * every BATTLES_PER_AD'th battle fought to its Results screen pays
+ * `perBattles`, however long or short it was, with no limit.
+ */
+export const SCRAPS = { perAd: 100, adsPerRound: 10, restHours: 12, perBattles: 50 };
+
+/**
  * Unlocks that are kept for good once their videos are watched: room for more
  * designs on the Modding screen. Five videos each.
  */
@@ -66,6 +77,7 @@ export const UPGRADES = {
 const GATES_KEY = 'steel-currents:ad-gates';
 const UPGRADES_KEY = 'steel-currents:ad-upgrades';
 const BATTLES_KEY = 'steel-currents:battles-fought';
+const SCRAPS_KEY = 'steel-currents:scraps';
 
 /** Capacitor's native bridge, present only inside the iOS or Android app. */
 function bridge() {
@@ -309,17 +321,103 @@ export async function watchAdForUpgrade(name) {
   return { ...upgradeState(name), earned };
 }
 
+// ---------------------------------------------------------- Steel Scraps --
+
+function readScraps() {
+  const s = store(SCRAPS_KEY, {}) || {};
+  const r = {
+    balance: Math.max(0, Math.floor(Number(s.balance) || 0)),
+    watched: Math.max(0, Math.floor(Number(s.watched) || 0)),
+    until: Number(s.until) || 0,
+  };
+  // The rest is over: a fresh round of videos.
+  if (r.watched >= SCRAPS.adsPerRound && r.until <= Date.now()) { r.watched = 0; r.until = 0; }
+  return r;
+}
+
+const scrapListeners = new Set();
+
+function writeScraps(r, gained) {
+  save(SCRAPS_KEY, r);
+  for (const fn of scrapListeners) { try { fn(r.balance, gained); } catch { /* a listener's own trouble */ } }
+}
+
+/** Call `fn(balance, gained)` whenever Steel Scraps are earned or spent. Returns an unsubscribe. */
+export function onScraps(fn) {
+  scrapListeners.add(fn);
+  return () => scrapListeners.delete(fn);
+}
+
+/** The captain's Steel Scraps. */
+export function scrapsBalance() {
+  return readScraps().balance;
+}
+
+/**
+ * The Steel Scraps department: the balance, how many of this round's videos
+ * are watched, and, once the round is used up, how long until it starts over.
+ */
+export function scrapsState() {
+  const r = readScraps();
+  const resting = r.watched >= SCRAPS.adsPerRound;
+  return {
+    ads: ADS_REQUIRED, balance: r.balance, watched: r.watched, max: SCRAPS.adsPerRound,
+    perAd: SCRAPS.perAd, resting, msLeft: resting ? Math.max(0, r.until - Date.now()) : 0,
+  };
+}
+
+function addScraps(n) {
+  const r = readScraps();
+  r.balance += n;
+  writeScraps(r, n);
+  return r.balance;
+}
+
+/**
+ * Take `n` Steel Scraps for something bought. Returns false, taking
+ * nothing, if the captain has fewer than that.
+ */
+export function spendScraps(n) {
+  n = Math.floor(Number(n) || 0);
+  const r = readScraps();
+  if (n <= 0 || r.balance < n) return false;
+  r.balance -= n;
+  writeScraps(r, -n);
+  return true;
+}
+
+/**
+ * Watch one video for SCRAPS.perAd Steel Scraps. The tenth of a round starts
+ * the rest; while it lasts no video is played. `earned` says whether this
+ * one paid; the rest is scrapsState().
+ */
+export async function watchAdForScraps() {
+  if (!ADS_REQUIRED || scrapsState().resting) return { ...scrapsState(), earned: false };
+  const earned = await playRewardedAd();
+  if (earned) {
+    const r = readScraps();
+    r.balance += SCRAPS.perAd;
+    r.watched += 1;
+    if (r.watched >= SCRAPS.adsPerRound) r.until = Date.now() + SCRAPS.restHours * 3600 * 1000;
+    writeScraps(r, SCRAPS.perAd);
+  }
+  return { ...scrapsState(), earned };
+}
+
 // ----------------------------------------------------- after each battle --
 
 /**
  * A battle has gone to a finish and its Results screen is up. Every
- * BATTLES_PER_AD'th one plays an interstitial over it. Resolves whether one
- * played; never throws, and never holds the captain up if no ad is ready.
+ * BATTLES_PER_AD'th one pays SCRAPS.perBattles Steel Scraps (in the app and in
+ * a browser alike) and, in the app, plays an interstitial over it. Resolves
+ * whether an ad played; never throws, and never holds the captain up if no
+ * ad is ready.
  */
 export async function afterBattle() {
-  if (!ADS_REQUIRED) return false;
   const n = battlesFought() + 1;
   save(BATTLES_KEY, n);
+  if (n % BATTLES_PER_AD === 0) addScraps(SCRAPS.perBattles);
+  if (!ADS_REQUIRED) return false;
   const next = () => { if ((n + 1) % BATTLES_PER_AD === 0) loadInterstitial(); };
   if (n % BATTLES_PER_AD !== 0) { next(); return false; }
   try {

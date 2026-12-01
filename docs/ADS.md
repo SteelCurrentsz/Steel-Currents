@@ -1,7 +1,8 @@
 # Ads: AdMob rewarded videos
 
-In the iOS and Android apps, ads pay for the game in two places. In a browser
-there are no ads and everything is free.
+In the iOS and Android apps, ads pay for the game in three places: passes,
+Steel Scraps and the interstitial. In a browser there are no ads and
+everything is free.
 
 **Passes** (rewarded videos the captain chooses to watch). Each pass opens
 for a number of hours, then asks again:
@@ -25,6 +26,17 @@ for a number of hours, then asks again:
 Opening the whole store takes 8 videos. The numbers are the `GATES` table at
 the top of `client/js/premium.js`; change them there. Modding's pass is in that
 table too.
+
+**Steel Scraps** (the currency; premium.js, `SCRAPS`). The balance shows on
+the title screen under the fullscreen button. Earned two ways:
+
+| Way | Pays | Limit |
+| --- | --- | --- |
+| Premium Equipment > Steel Scraps: one rewarded video | 100 | 10 videos, then a 12-hour rest before the round starts over |
+| Every second battle fought to its Results screen, however long | 50 | None. Pays in a browser too |
+
+Scraps are kept on the device (localStorage `steel-currents:scraps`), like the
+passes. `spendScraps(n)` takes them for anything sold later.
 
 **Interstitial** (a full-screen ad on the Results screen). The first battle has
 no ad, the second has one, the third none, the fourth one, and so on

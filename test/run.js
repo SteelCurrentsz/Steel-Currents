@@ -9111,6 +9111,30 @@ const appAds = await (async () => {
     out.upgradeYearOn = m.upgradeOwned('mineSlots');
     out.savedSlotsStill = m.upgradeState('savedSlots');
     out.upgrades = m.UPGRADES;
+    // Steel Scraps: the four battles above paid 50 each second one.
+    out.scrapsRules = m.SCRAPS;
+    out.scrapsAfterBattles = m.scrapsBalance();
+    const heard = [];
+    m.onScraps((b, g) => heard.push(g));
+    closeEarly = true;
+    out.scrapsEarly = await m.watchAdForScraps();
+    closeEarly = false;
+    out.scrapsTen = [];
+    for (let i = 0; i < 10; i++) out.scrapsTen.push((await m.watchAdForScraps()).earned);
+    out.scrapsAfterTen = m.scrapsState();
+    const shown = calls.filter((c) => c.method === 'showRewardVideoAd').length;
+    out.scrapsEleventh = await m.watchAdForScraps();
+    out.scrapsEleventhPlayed = calls.filter((c) => c.method === 'showRewardVideoAd').length - shown;
+    // A battle pays even while the ads rest.
+    await m.afterBattle();
+    await m.afterBattle();
+    out.scrapsBattleWhileResting = m.scrapsBalance();
+    clock += 11 * hour;
+    out.scrapsElevenHours = m.scrapsState().resting;
+    clock += 1.1 * hour;
+    out.scrapsTwelveHours = m.scrapsState();
+    out.scrapsSpend = [m.spendScraps(5000), m.spendScraps(300), m.scrapsBalance()];
+    out.scrapsHeard = heard;
     return out;
   } finally {
     globalThis.Capacitor = prev.cap;
@@ -9156,6 +9180,31 @@ check('In the app, five ads each make room for five more designs for good, own a
   assert.ok(appAds.upgradeYearOn, 'the slots were taken back');
   assert.ok(!appAds.savedSlotsStill.owned && appAds.savedSlotsStill.watched === 0, 'watching for own slots counted toward saved ones');
   assert.deepEqual(appAds.rules.modding, { ads: 4, hours: 5 }, 'Modding is not 4 ads for 5 hours');
+});
+
+check('Steel Scraps: an ad pays 100, ten to a round then a 12-hour rest, and every second battle pays 50', () => {
+  assert.deepEqual(appAds.scrapsRules, { perAd: 100, adsPerRound: 10, restHours: 12, perBattles: 50 });
+  assert.equal(appAds.scrapsAfterBattles, 100, 'four battles did not pay 50 twice');
+  assert.ok(!appAds.scrapsEarly.earned && appAds.scrapsEarly.balance === 100, 'an ad closed early paid');
+  assert.deepEqual(appAds.scrapsTen, Array(10).fill(true), 'ten ads did not all pay');
+  const t = appAds.scrapsAfterTen;
+  assert.ok(t.balance === 1100 && t.resting && t.watched === 10, `after ten ads: ${JSON.stringify(t)}`);
+  assert.ok(Math.abs(t.msLeft - 12 * 3600 * 1000) < 1000, 'the rest is not 12 hours');
+  assert.ok(!appAds.scrapsEleventh.earned && appAds.scrapsEleventhPlayed === 0, 'an eleventh ad played in the rest');
+  assert.equal(appAds.scrapsBattleWhileResting, 1150, 'battles did not pay during the rest');
+  assert.ok(appAds.scrapsElevenHours, 'the rest ended before 12 hours');
+  const r = appAds.scrapsTwelveHours;
+  assert.ok(!r.resting && r.watched === 0 && r.balance === 1150, `the round did not start over after 12 hours: ${JSON.stringify(r)}`);
+  assert.deepEqual(appAds.scrapsSpend, [false, true, 850], 'spending is wrong');
+  assert.deepEqual(appAds.scrapsHeard, [...Array(10).fill(100), 50, -300], 'the counter was not told of every change');
+});
+
+check('Steel Scraps: a counter on the title screen under the fullscreen button, and a department in the store', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const title = html.slice(html.indexOf('id="screen-title"'), html.indexOf('</section>', html.indexOf('id="screen-title"')));
+  assert.ok(title.includes('id="scraps-counter"'), 'no counter on the title screen');
+  const store = html.slice(html.indexOf('id="screen-premium"'), html.indexOf('</section>', html.indexOf('id="screen-premium"')));
+  assert.ok(store.includes('id="premium-scraps"') && store.includes('Steel Scraps'), 'no Steel Scraps department in the store');
 });
 
 check('Modding: every hull as built is a legal design that weighs and sails as the ship herself', () => {

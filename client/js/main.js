@@ -33,7 +33,7 @@ import { setCullPixels } from './render/pixelcull.js';
 import { setLodPx } from './render/lod.js';
 import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
-import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle } from './premium.js';
+import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
 import { KNOTS } from '../../shared/math.js';
@@ -648,8 +648,9 @@ if (fullscreen.supported()) {
   });
 } else {
   // iPhone Safari has no element fullscreen; offering a dead control is worse
-  // than offering none.
+  // than offering none. The Steel Scraps counter takes its corner.
   fsBtn.remove();
+  document.body.classList.add('no-fs');
 }
 
 function toast(msg) {
@@ -1647,7 +1648,102 @@ function renderGateStates() {
     el.textContent = !g.ads ? '' : g.open ? `Open · ${timeLeft(g.msLeft)} left`
       : `Locked · ${g.needed} ads for ${g.hours} h`;
   }
+  const sc = scrapsState();
+  document.getElementById('scraps-state').textContent = `You have ${sc.balance.toLocaleString()}`
+    + (!sc.ads ? '' : sc.resting ? ` · more in ${timeLeft(sc.msLeft)}` : ` · ${sc.max - sc.watched} of ${sc.max} ads left`);
 }
+
+// ---------------------------------------------------------- Steel Scraps --
+//
+// The counter on the title screen, and the store's department that pays them
+// for ads (premium.js has the rules).
+
+const scrapsCount = document.getElementById('scraps-count');
+const scrapsCounter = document.getElementById('scraps-counter');
+const scrapsGain = document.getElementById('scraps-gain');
+scrapsCount.textContent = scrapsBalance().toLocaleString();
+scrapsCounter.onclick = () => { audio.resume(); audio.click(); show('premium'); };
+
+/** The counter runs up to its new figure, and what was earned rises off it. */
+function countTo(to, gained) {
+  const from = Number(scrapsCount.dataset.n ?? to - (gained || 0)) || 0;
+  scrapsCount.dataset.n = String(to);
+  cancelAnimationFrame(countTo.raf);
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 700);
+    scrapsCount.textContent = Math.round(from + (to - from) * (1 - (1 - k) ** 3)).toLocaleString();
+    if (k < 1) countTo.raf = requestAnimationFrame(step);
+  };
+  countTo.raf = requestAnimationFrame(step);
+  if (gained > 0) {
+    scrapsGain.textContent = `+${gained}`;
+    for (const [el, cls] of [[scrapsGain, 'go'], [scrapsCounter, 'bump']]) {
+      el.classList.remove(cls);
+      void el.offsetWidth; // start the animation over
+      el.classList.add(cls);
+    }
+  }
+}
+scrapsCount.dataset.n = String(scrapsBalance());
+onScraps((balance, gained) => {
+  countTo(balance, gained);
+  if (current === 'premium') renderGateStates();
+  if (gained > 0 && current === 'result') toast(`+${gained} Steel Scraps for two battles fought.`);
+});
+
+const scrapsEl = document.getElementById('scraps-pick');
+const scrapsWatch = document.getElementById('scraps-watch');
+let scrapsTimer = 0;
+
+function drawScraps() {
+  const sc = scrapsState();
+  document.getElementById('scraps-have').textContent = sc.balance.toLocaleString();
+  const text = document.getElementById('scraps-text');
+  if (!sc.ads) {
+    text.textContent = `In the Steel Currents app, each ad pays ${sc.perAd} Steel Scraps, ${sc.max} ads every ${SCRAPS.restHours} hours. `
+      + `Every second battle pays ${SCRAPS.perBattles}, here or in the app.`;
+  } else if (sc.resting) {
+    text.textContent = `All ${sc.max} ads watched. More in ${timeLeft(sc.msLeft)}. Every second battle still pays ${SCRAPS.perBattles}.`;
+  } else {
+    text.textContent = `Watch an ad for ${sc.perAd} Steel Scraps. ${sc.watched} of ${sc.max} watched; `
+      + `after ${sc.max}, more in ${SCRAPS.restHours} hours. Every second battle pays ${SCRAPS.perBattles}.`;
+  }
+  document.getElementById('scraps-fill').style.width = `${(sc.watched / sc.max) * 100}%`;
+  scrapsWatch.style.display = sc.ads ? '' : 'none';
+  scrapsWatch.disabled = sc.resting;
+  scrapsWatch.textContent = sc.resting ? `More in ${timeLeft(sc.msLeft)}` : `Watch ad · +${sc.perAd}`;
+}
+
+function openScraps() {
+  drawScraps();
+  scrapsEl.hidden = false;
+  (ADS_REQUIRED ? scrapsWatch : document.getElementById('scraps-close')).focus();
+  clearInterval(scrapsTimer);
+  scrapsTimer = setInterval(() => { if (!scrapsWatch.dataset.busy) drawScraps(); }, 30000);
+}
+function closeScraps() {
+  scrapsEl.hidden = true;
+  clearInterval(scrapsTimer);
+  renderGateStates();
+}
+scrapsWatch.onclick = async () => {
+  audio.resume();
+  audio.click();
+  scrapsWatch.disabled = true;
+  scrapsWatch.dataset.busy = '1';
+  try {
+    const r = await watchAdForScraps();
+    if (r.earned) toast(`+${r.perAd} Steel Scraps.`);
+    else if (!r.resting) toast('The ad was not watched to the end. Try again in a moment.');
+  } finally {
+    delete scrapsWatch.dataset.busy;
+    drawScraps();
+  }
+};
+document.getElementById('scraps-close').onclick = () => { audio.click(); closeScraps(); };
+scrapsEl.addEventListener('click', (e) => { if (e.target === scrapsEl && !scrapsWatch.dataset.busy) closeScraps(); });
+document.getElementById('premium-scraps').onclick = () => { audio.resume(); audio.click(); openScraps(); };
 
 // The pass popup: what is being unlocked, the ads watched so far, and the
 // button that plays the next one. Resolves true once the pass is open, false

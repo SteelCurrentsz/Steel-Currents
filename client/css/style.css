@@ -219,6 +219,52 @@ html, body {
 .gate-bar { width: 100%; height: 8px; margin: 0.4rem 0 1rem; background: rgba(255, 255, 255, 0.1); }
 .gate-bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width 0.3s ease; }
 
+/* ---- Steel Scraps: the counter on the title screen, under the fullscreen
+   button, and the store's department that pays them. ---- */
+.scraps-counter {
+  position: absolute; z-index: 5;
+  right: max(1rem, env(safe-area-inset-right));
+  top: calc(max(1rem, env(safe-area-inset-top)) + 44px + 0.5rem);
+  display: flex; align-items: center; gap: 0.5rem;
+  min-height: 40px; padding: 0 0.85rem;
+  background: rgba(8, 19, 31, 0.72); border: 1px solid var(--panel-line);
+  color: var(--sand); font-family: var(--ui); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* No fullscreen button (iPhone): the counter takes its corner. */
+body.no-fs .scraps-counter { top: max(1rem, env(safe-area-inset-top)); }
+.scraps-counter:hover, .scraps-counter:focus-visible { border-color: rgba(230, 207, 156, 0.55); }
+.scraps-counter:focus-visible { outline: 2px solid var(--sand); outline-offset: 2px; }
+.scraps-counter b { font-size: 1.15rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.scraps-word { color: var(--steel); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; }
+.scraps-counter.bump b { animation: scraps-bump 0.6s ease; }
+@keyframes scraps-bump { 0% { color: var(--sand); } 30% { color: #fff; transform: scale(1.18); } 100% { color: var(--sand); transform: none; } }
+/* What was just earned, rising off the counter. */
+.scraps-gain {
+  position: absolute; right: 0.85rem; top: 100%; pointer-events: none;
+  font-style: normal; font-weight: 700; color: #f2d27a; opacity: 0;
+}
+.scraps-gain.go { animation: scraps-rise 1.6s ease-out; }
+@keyframes scraps-rise { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px); } }
+
+/* A torn steel plate, drawn: riveted, rough-edged, catching the light. */
+.scrap-icon {
+  width: 20px; height: 18px; flex: none; position: relative; display: inline-block;
+  background: linear-gradient(135deg, #e3e8ee 0%, #8b96a2 45%, #5a6570 70%, #b9c2cb 100%);
+  clip-path: polygon(8% 12%, 38% 0, 52% 10%, 78% 4%, 100% 30%, 92% 55%, 100% 82%, 70% 100%, 46% 90%, 18% 100%, 0 72%, 6% 44%);
+}
+.scrap-icon::after {
+  content: ''; position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  left: 28%; top: 32%; background: #3d464f; box-shadow: 8px 0 #3d464f, 0 6px #3d464f, 8px 6px #3d464f;
+}
+
+.premium-scraps { grid-column: 1 / -1; border-left-color: #b9c2cb; }
+.premium-scraps b { color: #dfe5eb; }
+.scraps-have { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0.2rem 0 0.4rem; }
+.scraps-have b { font-family: var(--ui); font-size: 1.8rem; color: var(--sand); font-variant-numeric: tabular-nums; }
+.scraps-have .scrap-icon { width: 28px; height: 25px; }
+#scraps-fill { background: #b9c2cb; }
+
 /* ---- Modding: the designer, the design lists and the market. ---- */
 .mod-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--panel-line); overflow-x: auto; }
 .mod-tab {

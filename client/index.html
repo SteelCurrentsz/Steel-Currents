@@ -87,6 +87,13 @@
   </div>
   <div class="version">1.25</div>
   <div class="net-state" id="offline-state" hidden></div>
+  <!-- The captain's Steel Scraps, under the fullscreen button. Earned in the
+       store's Steel Scraps department and every second battle (premium.js). -->
+  <button class="scraps-counter" id="scraps-counter" type="button" title="Steel Scraps: earn more in Premium Equipment">
+    <span class="scrap-icon" aria-hidden="true"></span>
+    <b id="scraps-count">0</b><span class="scraps-word">Steel Scraps</span>
+    <i class="scraps-gain" id="scraps-gain" aria-hidden="true"></i>
+  </button>
 </section>
 
 <!-- ============================ GATE ============================= -->
@@ -204,6 +211,8 @@
           <b>Aircraft</b><span>Premium airframes</span><small class="gate-state" data-gate-state="aircraft"></small></button>
         <button class="premium-cat premium-special" type="button" data-premium="special">
           <b>Special</b><span>Monster One</span><small class="gate-state" data-gate-state="special"></small></button>
+        <button class="premium-cat premium-scraps" type="button" id="premium-scraps">
+          <b>Steel Scraps</b><span>Watch an ad for 100 Steel Scraps</span><small class="gate-state" id="scraps-state"></small></button>
       </div>
     </div>
     <footer class="panel-foot">
@@ -1988,6 +1997,21 @@
       <button class="btn era-btn" id="gate-watch" type="button">Watch ad</button>
     </div>
     <button class="btn ghost era-cancel" id="gate-cancel" type="button">Not now</button>
+  </div>
+</div>
+
+<!-- The Steel Scraps department: an ad pays 100, ten to a round, then it
+     rests for 12 hours; see premium.js. -->
+<div id="scraps-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="scraps-title">
+  <div class="era-box">
+    <h3 id="scraps-title">Steel Scraps</h3>
+    <p class="scraps-have"><span class="scrap-icon" aria-hidden="true"></span><b id="scraps-have">0</b></p>
+    <p class="era-sub" id="scraps-text"></p>
+    <div class="gate-bar" aria-hidden="true"><i id="scraps-fill"></i></div>
+    <div class="era-choices">
+      <button class="btn era-btn" id="scraps-watch" type="button">Watch ad</button>
+    </div>
+    <button class="btn ghost era-cancel" id="scraps-close" type="button">Close</button>
   </div>
 </div>
 
