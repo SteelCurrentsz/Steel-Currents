@@ -38,8 +38,9 @@ import { dauntlessModel } from './dauntlessModel.js';
 import { avengerModel } from './avengerModel.js';
 import { devastatorModel } from './devastatorModel.js';
 import { b25Model, B25 } from './b25Model.js';
-import { b29Model, b29Ready } from './b29Model.js';
-import { b52Model, b52Ready } from './b52Model.js';
+import { b29Model, b29Ready, loadB29 } from './b29Model.js';
+import { b52Model, b52Ready, loadB52 } from './b52Model.js';
+import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
 import { navalAirModel } from './navalAirModel.js';
 
 // ---------------------------------------------------------------------------
@@ -5791,9 +5792,11 @@ function heavyBomber(kind) {
   // anything that keeps a model of her can ask again.
   if (kind === 'silverplate' && b29Ready()) return b29Bomber();
   if (kind === 'stratofortress' && b52Ready()) return b52Bomber();
+  // And the Lancaster, the Fortress, the Heinkel and the Junkers the same.
+  if (MODEL_HEAVIES.includes(kind) && heavyReady(kind)) return modelBomber(kind);
   const g = new THREE.Group();
   const s = HEAVY[kind] || HEAVY.lancaster;
-  if (kind === 'silverplate' || kind === 'stratofortress') g.userData.stub = true;
+  if (kind === 'silverplate' || kind === 'stratofortress' || MODEL_HEAVIES.includes(kind)) g.userData.stub = true;
   const p = heavy(g, 0, 0, 0, 0, s);
   // Her skin, the same flush-riveted alloy under paint every other machine in
   // this file wears. Done here rather than by the caller because a bomber is
@@ -5894,6 +5897,133 @@ function b52Bomber() {
   return g;
 }
 
+/**
+ * The Lancaster, the Fortress, the Heinkel or the Junkers off the owner's
+ * model (heavyModels.js), wrapped the way every heavy here is: her
+ * airscrews, her bay doors and her turrets where the bomber yard and the
+ * battle look for them, and her stick hung in her bay -- as many bombs as her
+ * loft carries, on crutches spaced down the bay the same way.
+ *
+ * Her cutaway ghosts her plating the way a loft's does. The model is her
+ * outside and nothing else, so what it shows inside her is the loft's own
+ * structure, built the first time it is asked for and moved so that its bay
+ * lies in hers.
+ */
+function modelBomber(kind) {
+  const s = HEAVY[kind];
+  const g = new THREE.Group();
+  const p = heavyModel(kind, s.turrets);
+  g.add(p);
+  const bay = p.userData.bay;
+  p.userData.rack = [];
+  p.userData.stores = [];
+  if (bay && s.bay) {
+    const b = s.bay;
+    const len = bay.z1 - bay.z0;
+    const zc = (bay.z0 + bay.z1) / 2;
+    // Hung from the roof of the bay, clear of her keel and of the doors.
+    const y = bay.y + bay.deep * 0.45;
+    const bl = Math.min(b.bombLen || 1.9, (len * 0.84) / Math.max(1, Math.ceil(b.n / (b.n > 4 ? 2 : 1))) - 0.1);
+    for (let i = 0; i < b.n; i++) {
+      const cr = new THREE.Group();
+      const rows = b.n > 4 ? Math.ceil(b.n / 2) : b.n;
+      const j = b.n > 4 ? Math.floor(i / 2) : i;
+      cr.position.set(
+        b.n > 4 ? (i % 2 ? 1 : -1) * bay.x * 0.45 : 0,
+        y,
+        zc - len * 0.42 + len * 0.84 * (rows === 1 ? 0.5 : j / (rows - 1)),
+      );
+      p.add(cr);
+      bomb(cr, bl, Math.min(b.bombR || 0.23, bay.x * 0.42));
+      p.userData.rack.push(cr);
+    }
+  }
+  // What she carries under her wings as well (the Junkers), on a crutch up
+  // to the wing over it.
+  for (const u of MODEL_STORES[kind] || []) {
+    for (const sd of [-1, 1]) {
+      const cr = new THREE.Group();
+      cr.position.set(sd * u.x, u.y, u.z);
+      p.add(cr);
+      box(p, M.gunDark, 0.14, u.wing - u.y - u.r + 0.06, 0.5, sd * u.x, (u.wing + u.y + u.r) / 2, u.z);
+      bomb(cr, u.len, u.r);
+      p.userData.stores.push(cr);
+    }
+  }
+  dressPlane(g);
+  g.userData.plane = p;
+  g.userData.props = p.userData.props;
+  g.userData.rack = p.userData.rack;
+  g.userData.parts = p.userData.parts;
+  g.userData.turrets = p.userData.turrets;
+  g.userData.kind = kind;
+  g.userData.bayZ = bay ? (bay.z0 + bay.z1) / 2 : s.bay?.z;
+  // Her plating, and a ghost of each paint on it, for the cutaway.
+  const skin = [];
+  const ghosts = new Map();
+  g.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || o.material.transparent) return;
+    let ghost = ghosts.get(o.material);
+    if (!ghost) {
+      ghost = new THREE.MeshBasicMaterial({
+        color: 0xc6ccd2, transparent: true, opacity: 0.065,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      ghosts.set(o.material, ghost);
+    }
+    skin.push({ o, solid: o.material, ghost });
+  });
+  g.userData.skin = skin;
+  let inside = null;
+  g.userData.cutaway = (on) => {
+    if (on && !inside) inside = loftInside(kind, bay, p);
+    if (inside && !inside.parent) { p.add(inside); p.userData.insideGroup = inside; }
+    for (const q of skin) q.o.material = on ? q.ghost : q.solid;
+    if (inside) inside.visible = !!on;
+  };
+  return g;
+}
+
+/** Under-wing stores on the modelled heavies, measured off the models: [x, y, z], the wing over it, and the bomb. */
+const MODEL_STORES = {
+  junkers: [{ x: 1.55, y: 1.34, z: 2.50, wing: 1.71, len: 2.20, r: 0.25 }],
+};
+
+/**
+ * The structure inside her loft -- frames, floor, spars, crew stations --
+ * lifted out and moved so the loft's bay lies along the model's.
+ */
+function loftInside(kind, bay, p) {
+  const s = HEAVY[kind];
+  const tmp = new THREE.Group();
+  const lp = heavy(tmp, 0, 0, 0, 0, s);
+  dressPlane(tmp);
+  const IN = lp.userData.insideGroup;
+  if (!IN) return null;
+  // The loft's bay: its middle along her, and its belly line, which is where
+  // the stick on its crutches is hung from.
+  const cr = lp.userData.rack[0];
+  const loftBelly = cr ? cr.position.y - s.bay.deep * 0.52 : s.cl - s.body.h * 0.5;
+  IN.parent.remove(IN);
+  IN.updateMatrixWorld(true);
+  const extent = new THREE.Box3().setFromObject(IN);
+  if (bay) {
+    // Squeezed along her, about the bay, where the loft's cabin runs longer
+    // than the model's: nothing of it out past her nose or her tail turret.
+    const zc = (bay.z0 + bay.z1) / 2;
+    const hull = new THREE.Box3();
+    for (const o of p.children) if (o.isMesh) hull.expandByObject(o);
+    const nose = hull.max.z - 0.6, tail = hull.min.z + 0.6;
+    const fwd = extent.max.z - s.bay.z, aft = s.bay.z - extent.min.z;
+    const k = Math.min(1, fwd > 0 ? (nose - zc) / fwd : 1, aft > 0 ? (zc - tail) / aft : 1);
+    IN.scale.z = k;
+    IN.position.set(0, bay.keel - loftBelly, zc - k * s.bay.z);
+  }
+  // Nothing of the loft's outside is wanted, and it was never drawn.
+  IN.visible = false;
+  return IN;
+}
+
 // The nine machines, so they can be looked at and measured without a ship
 // round them.
 export { wildcat, dauntless, avenger, arado, kingfisher, besson, loire, walrus, kor1, ro43 };
@@ -5906,3 +6036,18 @@ export { airframe, wing, radial, inline, greenhouse, empennage, insignia,
 // And the heavy squadrons, which are not flown off anything and so are asked
 // for by name rather than by role.
 export { heavyBomber, HEAVY, HEAVY_KINDS, bomb, layTurret };
+
+/** Whether a heavy is drawn as herself now, rather than as a stand-in for a model still on its way. */
+export function heavyIsReady(kind) {
+  if (kind === 'silverplate') return b29Ready();
+  if (kind === 'stratofortress') return b52Ready();
+  if (MODEL_HEAVIES.includes(kind)) return heavyReady(kind);
+  return true;
+}
+
+/** Fetch whatever model a heavy is drawn off, if she is drawn off one. */
+export function loadHeavyFor(kind) {
+  if (kind === 'silverplate') return loadB29();
+  if (kind === 'stratofortress') return loadB52();
+  return loadHeavy(kind);
+}

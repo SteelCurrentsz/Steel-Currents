@@ -13,9 +13,7 @@
 // is not being shown.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { heavyBomber } from './planekit.js';
-import { b29Ready } from './b29Model.js';
-import { b52Ready } from './b52Model.js';
+import { heavyBomber, heavyIsReady } from './planekit.js';
 import { weld, HoleField, holeRows } from './planes.js';
 import { VIC } from '../../../shared/formation.js';
 
@@ -51,7 +49,7 @@ export class Heavies {
     let b = this.batches.get(kind);
     // A stand-in, built before her own model was in: thrown away and built
     // again now that it is.
-    if (b && b.stub && (kind === 'stratofortress' ? b52Ready() : b29Ready())) { this.drop(b); this.batches.delete(kind); b = null; }
+    if (b && b.stub && heavyIsReady(kind)) { this.drop(b); this.batches.delete(kind); b = null; }
     if (b) return b;
     const g = heavyBomber(kind);
     // Her airscrews turn, so they are lifted out and drawn as batches of their

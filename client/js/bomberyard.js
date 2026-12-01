@@ -15,9 +15,7 @@
 
 import * as THREE from '../../vendor/three.module.js';
 import { skyDome } from './render/scene.js';
-import { heavyBomber, HEAVY, layTurret } from './render/planekit.js';
-import { b29Ready, loadB29 } from './render/b29Model.js';
-import { b52Ready, loadB52 } from './render/b52Model.js';
+import { heavyBomber, HEAVY, layTurret, heavyIsReady, loadHeavyFor } from './render/planekit.js';
 import { BOMBERS } from '../../shared/bombers.js';
 
 // How far under her the city is. A heavy bombed from eighteen thousand feet --
@@ -496,21 +494,15 @@ export class BomberScene {
   setBomber(id) {
     if (this.id === id) return;
     this.id = id;
-    // The Superfortress is the owner's model, fetched on its own; until it is
-    // in she is drawn as a stand-in, and put up again as herself once it is.
-    if (id === 'silverplate' && !b29Ready()) {
-      loadB29().then(() => {
-        if (this.id !== 'silverplate') return;
+    // The Superfortress, the B-52H, the Lancaster, the Fortress, the Heinkel
+    // and the Junkers are the owner's models, each fetched on its own; until
+    // hers is in she is drawn as a stand-in, and put up again as herself once
+    // it is.
+    if (!heavyIsReady(id)) {
+      loadHeavyFor(id).then(() => {
+        if (this.id !== id) return;
         this.id = null;
-        this.setBomber('silverplate');
-      }, () => {});
-    }
-    // And the B-52H the same.
-    if (id === 'stratofortress' && !b52Ready()) {
-      loadB52().then(() => {
-        if (this.id !== 'stratofortress') return;
-        this.id = null;
-        this.setBomber('stratofortress');
+        this.setBomber(id);
       }, () => {});
     }
     if (this.plane) {
@@ -560,7 +552,7 @@ export class BomberScene {
     this.lays = this.turrets.map((t, i) => ({ t, az: 0, el: 0, phase: i * 1.7 }));
     // Where the lamp hangs: just under the open bay, on the centreline.
     this.bayAt = this.hoist.length
-      ? new THREE.Vector3(0, this.hoist[0].home.y - 0.9, spec.bay.z)
+      ? new THREE.Vector3(0, this.hoist[0].home.y - 0.9, this.plane.userData.bayZ ?? spec.bay.z)
       : null;
     for (const cr of this.rack) cr.visible = true;
     this.orbit.range = this.orbit.target = this.fitRange();
