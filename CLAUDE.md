@@ -61,7 +61,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 ## Models
 
 Most ship and aircraft models are the owner's Creative Commons (attribution)
-models, credited on the Credits screen. Add a credit there for any new one. The
-Lancaster, B-17, He 111, Ju 88 and G4M are built in code
-(`client/js/render/planekit.js`); the B-29 and B-52H are the owner's imported
-models.
+models, credited on the Credits screen. Add a credit there for any new one. All
+seven heavy bombers are drawn from the owner's models (`assets/models/*.glb`,
+turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
+procedural lofts in `client/js/render/planekit.js` stand in until a model has
+loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
+The G4M Betty model was made with Meshy.
