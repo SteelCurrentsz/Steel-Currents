@@ -38,10 +38,11 @@ import { dauntlessModel } from './dauntlessModel.js';
 import { avengerModel } from './avengerModel.js';
 import { devastatorModel } from './devastatorModel.js';
 import { b25Model, B25 } from './b25Model.js';
-import { b29Model, b29Ready, loadB29 } from './b29Model.js';
+import { b29Model, b29Ready, loadB29, B29 } from './b29Model.js';
 import { b52Model, b52Ready, loadB52 } from './b52Model.js';
 import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
 import { airman } from './airman.js';
+import { buildInterior } from './bomberInterior.js';
 import { navalAirModel } from './navalAirModel.js';
 
 // ---------------------------------------------------------------------------
@@ -5798,9 +5799,8 @@ function b29Bomber() {
   g.userData.parts = p.userData.parts;
   g.userData.turrets = p.userData.turrets;
   g.userData.bomb = p.userData.bomb;
-  g.userData.skin = [];
-  g.userData.cutaway = () => {};
   g.userData.kind = 'silverplate';
+  fitOut(g, p, 'silverplate', { ...B29.bay, deep: 1.7 });
   // Her doors open and her weapon goes, in battle as well as in the yard:
   // see Heavies.batch.
   g.userData.liftTrims = true;
@@ -5823,9 +5823,8 @@ function b52Bomber() {
   g.userData.rackKind = 'alcm';
   g.userData.parts = [];
   g.userData.turrets = [];
-  g.userData.skin = [];
-  g.userData.cutaway = () => {};
   g.userData.kind = 'stratofortress';
+  fitOut(g, p, 'stratofortress', null);
   g.userData.liftTrims = true;
   return g;
 }
@@ -5856,18 +5855,22 @@ function modelBomber(kind) {
     const zc = (bay.z0 + bay.z1) / 2;
     // Hung from the roof of the bay, clear of her keel and of the doors.
     const y = bay.y + bay.deep * 0.45;
-    const bl = Math.min(b.bombLen || 1.9, (len * 0.84) / Math.max(1, Math.ceil(b.n / (b.n > 4 ? 2 : 1))) - 0.1);
+    const bl = Math.min(b.bombLen || 1.9, (len * 0.84) / Math.max(1, Math.ceil(b.n / (bay.x > 0.5 || b.n > 4 ? 2 : 1))) - 0.1);
+    // In two columns either side of her keel where the bay is wide enough,
+    // with the catwalk through between them; in one down the middle where it
+    // is not.
+    const cols = bay.x > 0.5 || b.n > 4 ? 2 : 1;
     for (let i = 0; i < b.n; i++) {
       const cr = new THREE.Group();
-      const rows = b.n > 4 ? Math.ceil(b.n / 2) : b.n;
-      const j = b.n > 4 ? Math.floor(i / 2) : i;
+      const rows = Math.ceil(b.n / cols);
+      const j = cols === 2 ? Math.floor(i / 2) : i;
       cr.position.set(
-        b.n > 4 ? (i % 2 ? 1 : -1) * bay.x * 0.45 : 0,
+        cols === 2 ? (i % 2 ? 1 : -1) * bay.x * 0.55 : 0,
         y,
         zc - len * 0.42 + len * 0.84 * (rows === 1 ? 0.5 : j / (rows - 1)),
       );
       p.add(cr);
-      bomb(cr, bl, Math.min(b.bombR || 0.23, bay.x * 0.42));
+      bomb(cr, bl, Math.min(b.bombR || 0.23, bay.x * (cols === 2 ? 0.36 : 0.42)));
       p.userData.rack.push(cr);
     }
   }
@@ -5906,29 +5909,7 @@ function modelBomber(kind) {
   g.userData.turrets = p.userData.turrets;
   g.userData.kind = kind;
   g.userData.bayZ = bay ? (bay.z0 + bay.z1) / 2 : s.bay?.z;
-  // Her plating, and a ghost of each paint on it, for the cutaway.
-  const skin = [];
-  const ghosts = new Map();
-  g.traverse((o) => {
-    if (!o.isMesh || Array.isArray(o.material) || o.material.transparent || aboard(o)) return;
-    let ghost = ghosts.get(o.material);
-    if (!ghost) {
-      ghost = new THREE.MeshBasicMaterial({
-        color: 0xc6ccd2, transparent: true, opacity: 0.065,
-        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-      });
-      ghosts.set(o.material, ghost);
-    }
-    skin.push({ o, solid: o.material, ghost });
-  });
-  g.userData.skin = skin;
-  let inside = null;
-  g.userData.cutaway = (on) => {
-    if (on && !inside) inside = loftInside(kind, bay, p);
-    if (inside && !inside.parent) { p.add(inside); p.userData.insideGroup = inside; }
-    for (const q of skin) q.o.material = on ? q.ghost : q.solid;
-    if (inside) inside.visible = !!on;
-  };
+  fitOut(g, p, kind, bay);
   return g;
 }
 
@@ -5959,38 +5940,54 @@ const MODEL_STORES = {
 };
 
 /**
- * The structure inside her loft -- frames, floor, spars, crew stations --
- * lifted out and moved so the loft's bay lies along the model's.
+ * Her inside, for the cutaway and for walking through: her plating with a
+ * ghost of each paint on it, and the interior built to her own shape
+ * (interior.js) the first time either asks for it. The cutaway shows its
+ * structure, floor, stations and crew with her plating ghosted; walking
+ * aboard shows the lining too, and her plating solid.
  */
-function loftInside(kind, bay, p) {
-  const s = HEAVY[kind];
-  const tmp = new THREE.Group();
-  const lp = heavy(tmp, 0, 0, 0, 0, s);
-  dressPlane(tmp);
-  const IN = lp.userData.insideGroup;
-  if (!IN) return null;
-  // The loft's bay: its middle along her, and its belly line, which is where
-  // the stick on its crutches is hung from.
-  const cr = lp.userData.rack[0];
-  const loftBelly = cr ? cr.position.y - s.bay.deep * 0.52 : s.cl - s.body.h * 0.5;
-  IN.parent.remove(IN);
-  IN.updateMatrixWorld(true);
-  const extent = new THREE.Box3().setFromObject(IN);
-  if (bay) {
-    // Squeezed along her, about the bay, where the loft's cabin runs longer
-    // than the model's: nothing of it out past her nose or her tail turret.
-    const zc = (bay.z0 + bay.z1) / 2;
-    const hull = new THREE.Box3();
-    for (const o of p.children) if (o.isMesh) hull.expandByObject(o);
-    const nose = hull.max.z - 0.6, tail = hull.min.z + 0.6;
-    const fwd = extent.max.z - s.bay.z, aft = s.bay.z - extent.min.z;
-    const k = Math.min(1, fwd > 0 ? (nose - zc) / fwd : 1, aft > 0 ? (zc - tail) / aft : 1);
-    IN.scale.z = k;
-    IN.position.set(0, bay.keel - loftBelly, zc - k * s.bay.z);
-  }
-  // Nothing of the loft's outside is wanted, and it was never drawn.
-  IN.visible = false;
-  return IN;
+function fitOut(g, p, kind, bay) {
+  const skin = [];
+  const ghosts = new Map();
+  g.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || o.material.transparent || aboard(o)) return;
+    let ghost = ghosts.get(o.material);
+    if (!ghost) {
+      ghost = new THREE.MeshBasicMaterial({
+        color: 0xc6ccd2, transparent: true, opacity: 0.065,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      ghosts.set(o.material, ghost);
+    }
+    skin.push({ o, solid: o.material, ghost });
+  });
+  g.userData.skin = skin;
+  let inner = null;
+  const fit = () => {
+    if (!inner) {
+      inner = buildInterior({ kind, p, spec: HEAVY[kind], bay });
+      inner.group.visible = false;
+      p.add(inner.group);
+      p.userData.insideGroup = inner.group;
+    }
+    return inner;
+  };
+  g.userData.cutaway = (on) => {
+    if (on) fit();
+    for (const q of skin) q.o.material = on ? q.ghost : q.solid;
+    if (inner) {
+      inner.group.visible = !!on;
+      if (inner.lining) inner.lining.visible = false;
+    }
+  };
+  /** Aboard her, or not: her inside shown whole, and where a man can walk in it. */
+  g.userData.aboard = (on) => {
+    const it = fit();
+    for (const q of skin) q.o.material = q.solid;
+    it.group.visible = !!on;
+    if (it.lining) it.lining.visible = !!on;
+    return it.walk;
+  };
 }
 
 // The nine machines, so they can be looked at and measured without a ship

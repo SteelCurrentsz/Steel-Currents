@@ -485,6 +485,12 @@ export class BomberScene {
     // What the flak does to the men aboard her: see `casualties`.
     this.gore = new Gore(this.scene);
     this.crew = [];
+    // Walking aboard her: see `walkAboard`.
+    this.walking = false;
+    this.walker = null;
+    this.keys = {};
+    this.cabinLamp = new THREE.PointLight(0xffdcae, 0, 9, 1.4);
+    this.scene.add(this.cabinLamp);
 
     this.plane = null;
     this.id = null;
@@ -514,6 +520,7 @@ export class BomberScene {
   /** Put a different bomber over the target. */
   setBomber(id) {
     if (this.id === id) return;
+    if (this.walking) this.walkAboard(false);
     this.id = id;
     // The Superfortress, the B-52H, the Lancaster, the Fortress, the Heinkel
     // and the Junkers are the owner's models, each fetched on its own; until
@@ -599,7 +606,11 @@ export class BomberScene {
     this.el = el;
     const o = this.orbit;
     const down = (e) => {
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // Aboard her, a finger on the left half of the screen walks and one on
+      // the right half looks; a mouse drags to look.
+      const r = el.getBoundingClientRect();
+      const walkStick = this.walking && e.pointerType === 'touch' && e.clientX - r.left < r.width / 2;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick: walkStick });
       if (this.pointers.size === 2) this.pinch = this.spread();
       try { el.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
     };
@@ -607,7 +618,18 @@ export class BomberScene {
       const prev = this.pointers.get(e.pointerId);
       if (!prev) return;
       const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.pointers.set(e.pointerId, { ...prev, x: e.clientX, y: e.clientY });
+      if (this.walking) {
+        const w = this.walker;
+        if (prev.stick) {
+          // The stick: how far the finger is from where it went down.
+          w.stick = [clamp((e.clientX - prev.x0) / 60, -1, 1), clamp((e.clientY - prev.y0) / 60, -1, 1)];
+        } else {
+          w.yaw -= dx * 0.005;
+          w.pitch = clamp(w.pitch - dy * 0.004, -1.2, 1.2);
+        }
+        return;
+      }
       if (this.pointers.size === 1) {
         this.touched = true;
         o.yaw -= dx * 0.006;
@@ -622,18 +644,32 @@ export class BomberScene {
       }
     };
     const up = (e) => {
+      if (this.pointers.get(e.pointerId)?.stick && this.walker) this.walker.stick = [0, 0];
       this.pointers.delete(e.pointerId);
       if (this.pointers.size < 2) this.pinch = 0;
       try { el.releasePointerCapture(e.pointerId); } catch { /* already gone */ }
     };
     const wheel = (e) => {
       e.preventDefault();
+      if (this.walking) return;
       this.touched = true;
       o.target = clamp(o.target * (1 + Math.sign(e.deltaY) * 0.12),
         this.minRange(), this.maxRange());
       this.ranged = true;
     };
-    this.handlers = { down, move, up, wheel };
+    // The keys, for walking: WASD or the arrows, Shift to hurry.
+    const key = (on) => (e) => {
+      if (!this.walking) return;
+      const k = e.code;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(k)) {
+        this.keys[k] = on;
+        e.preventDefault();
+      }
+    };
+    const keydown = key(true), keyup = key(false);
+    window.addEventListener('keydown', keydown);
+    window.addEventListener('keyup', keyup);
+    this.handlers = { down, move, up, wheel, keydown, keyup };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -643,7 +679,10 @@ export class BomberScene {
 
   detach() {
     if (!this.el || !this.handlers) return;
-    const { down, move, up, wheel } = this.handlers;
+    const { down, move, up, wheel, keydown, keyup } = this.handlers;
+    window.removeEventListener('keydown', keydown);
+    window.removeEventListener('keyup', keyup);
+    if (this.walking) this.walkAboard(false);
     this.el.removeEventListener('pointerdown', down);
     this.el.removeEventListener('pointermove', move);
     this.el.removeEventListener('pointerup', up);
@@ -746,6 +785,8 @@ export class BomberScene {
       const want = this.phase === 'load' || this.phase === 'shutup' ? -0.24 : 0.42;
       o.pitch += (want - o.pitch) * Math.min(1, dt * 1.1);
     }
+
+    if (this.walking) { this.stepAboard(dt); return; }
 
     // The camera walks round her, always looking at the aeroplane.
     const focusY = this.cl || 2.4;
@@ -980,6 +1021,88 @@ export class BomberScene {
     if (swapped) { this.gore.clear(); this.mustered(); }
     this.hurtThisRun = 0;
     this.nextNear = 6 + Math.random() * 6;
+  }
+
+  /**
+   * Aboard her, or back out: the camera at a man's eye on her floor, her
+   * inside shown whole (bomberInterior.js), and the keys and the screen
+   * turned to walking. Says whether he is aboard.
+   */
+  walkAboard(on) {
+    if (on) {
+      const walk = this.plane?.userData.aboard?.(true);
+      if (!walk) return false;
+      if (this.cut) this.setCutaway(false);
+      this.walk = walk;
+      this.walking = true;
+      this.walker = { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, stick: [0, 0], bob: 0 };
+      this.keys = {};
+      this.camera.near = 0.03;
+      this.camera.fov = 70;
+      this.camera.updateProjectionMatrix();
+      this.cabinLamp.intensity = 2.2;
+      this.mustered();
+      return true;
+    }
+    this.walking = false;
+    this.walker = null;
+    this.plane?.userData.aboard?.(false);
+    this.camera.near = 0.5;
+    this.camera.fov = 42;
+    this.camera.updateProjectionMatrix();
+    this.cabinLamp.intensity = 0;
+    return false;
+  }
+
+  /**
+   * One step of walking her: where he wants to go, kept to her floor -- in
+   * from her sides, through her bulkheads only by their doors, round what
+   * stands in his way, up over her spars, and stooping where her deckhead
+   * comes down -- and the camera at his eye.
+   */
+  stepAboard(dt) {
+    const w = this.walker, W = this.walk, K = this.keys;
+    let fwd = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - w.stick[1];
+    let side = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + w.stick[0];
+    // The arrows turn him, as well as walking him.
+    w.yaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0)) * dt * 1.8;
+    const len = Math.hypot(fwd, side);
+    if (len > 1) { fwd /= len; side /= len; }
+    const speed = K.ShiftLeft || K.ShiftRight ? 2.6 : 1.4;
+    const sn = Math.sin(w.yaw), cs = Math.cos(w.yaw);
+    // Facing +z at yaw nought; his right is -x.
+    let nx = w.x + (fwd * sn - side * cs) * speed * dt;
+    let nz = w.z + (fwd * cs + side * sn) * speed * dt;
+    nz = clamp(nz, W.z0, W.z1);
+    // A bulkhead is passed through its door and nowhere else.
+    for (const b of W.walls) {
+      if ((w.z - b.z) * (nz - b.z) < 0 && Math.abs(nx) > b.door) nz = w.z;
+    }
+    // What stands on her floor: walked round, not through.
+    const R = 0.2;
+    for (const t of W.things) {
+      const dx = nx - t.x, dz = nz - t.z;
+      const d = Math.hypot(dx, dz), m = t.r + R;
+      if (d < m && d > 1e-4) { nx = t.x + (dx / d) * m; nz = t.z + (dz / d) * m; }
+    }
+    const half = Math.max(0, W.half(nz) - R);
+    nx = clamp(nx, -half, half);
+    nz = clamp(nz, W.z0, W.z1);
+    const moved = Math.hypot(nx - w.x, nz - w.z);
+    w.x = nx; w.z = nz;
+    // His feet on her floor, or on a spar he is stepping over; his eye a
+    // man's height above them, or as high as her deckhead lets him stand.
+    let feet = W.floorAt(w.z);
+    for (const h of W.humps) if (Math.abs(w.z - h.z) < h.len / 2 + 0.15) feet += h.h;
+    const room = W.ceil(w.z) - feet;
+    const eye = clamp(room - 0.1, 0.45, 1.62);
+    w.bob += moved * 7;
+    const want = feet + eye + Math.sin(w.bob) * 0.025;
+    w.y += (want - w.y) * Math.min(1, dt * 10);
+    this.camera.position.set(w.x, w.y, w.z);
+    this.camera.rotation.set(w.pitch, w.yaw + Math.PI, 0, 'YXZ');
+    this.cabinLamp.position.set(w.x, w.y + 0.2, w.z);
+    this.sky.position.copy(this.camera.position);
   }
 
   /** Her skin off, so what is inside her reads. */

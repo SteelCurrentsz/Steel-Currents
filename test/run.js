@@ -31859,6 +31859,53 @@ check("the owner's B-29 is built with turning airscrews, swinging doors and the 
   assert.ok(Math.abs(dim.z - 30.18) < 0.8, `she is ${dim.z.toFixed(2)} m long`);
 });
 
+const { BomberScene } = await import('../client/js/bomberyard.js');
+const { loadB29: loadB29i } = await import('../client/js/render/b29Model.js');
+await loadB29i();
+check('every bomber has an inside built to her own shape, and a man can walk the length of her', () => {
+  for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+    const g = heavyBomber(kind);
+    const walk = g.userData.aboard(true);
+    assert.ok(walk, `there is no way aboard the ${kind}`);
+    const len = BOMBERS[kind].length;
+    assert.ok(walk.z1 - walk.z0 > len * 0.6, `the ${kind}'s inside runs ${(walk.z1 - walk.z0).toFixed(1)} m of her ${len}`);
+    // Her floor is inside her, under her deckhead, and somewhere along her a
+    // man can stand up.
+    let stand = false;
+    for (let z = walk.z0; z <= walk.z1; z += 0.5) {
+      assert.ok(walk.ceil(z) > walk.floorAt(z), `the ${kind}'s floor is over her deckhead at ${z.toFixed(1)}`);
+      if (walk.ceil(z) - walk.floorAt(z) > 1.6 && walk.half(z) > 0.3) stand = true;
+    }
+    assert.ok(stand, `nowhere aboard the ${kind} can a man stand up`);
+    let men = 0;
+    g.userData.plane.userData.insideGroup.traverse((o) => { if (o.userData.airman) men += 1; });
+    assert.ok(men >= 1, `nobody is at a station aboard the ${kind}`);
+    g.userData.aboard(false);
+    assert.equal(g.userData.plane.userData.insideGroup.visible, false, `the ${kind}'s inside is still drawn with nobody aboard`);
+  }
+});
+
+check('walking aboard her in the yard keeps to her floor, ducks under her deckhead and goes through doors', () => {
+  const y = Object.create(BomberScene.prototype);
+  const W = { z0: -5, z1: 5, floorAt: () => 1, half: () => 0.8, ceil: (z) => (z > 3 ? 2.2 : 3),
+    humps: [], walls: [{ z: 0, door: 0.25 }], things: [{ x: 0, z: -2, r: 0.3 }], start: [0, 1, -4] };
+  Object.assign(y, { walk: W, walker: { x: 0.6, z: -0.3, y: 2.6, yaw: 0, pitch: 0, stick: [0, 0], bob: 0 }, keys: { KeyW: true },
+    camera: new THREE.PerspectiveCamera(), cabinLamp: new THREE.PointLight(), sky: new THREE.Object3D() });
+  for (let i = 0; i < 30; i++) y.stepAboard(1 / 30);
+  // Off to the side of the door, the bulkhead stops him.
+  assert.ok(y.walker.z < 0, 'he walked through a bulkhead beside its door');
+  y.walker.x = 0;
+  for (let i = 0; i < 150; i++) y.stepAboard(1 / 30);
+  assert.ok(y.walker.z > 3.5, 'he could not walk through the door');
+  assert.ok(Math.abs(y.walker.x) <= 0.8, 'he walked out through her side');
+  // Under a low deckhead he stoops.
+  assert.ok(y.walker.y < 1 + 2.2 - 1 + 0.2 && y.walker.y > 1, `under a 1.2 m deckhead his eye is ${y.walker.y.toFixed(2)} up`);
+  // And he goes round a man rather than through him.
+  Object.assign(y.walker, { x: 0, z: -3 });
+  for (let i = 0; i < 40; i++) y.stepAboard(1 / 30);
+  assert.ok(Math.hypot(y.walker.x, y.walker.z + 2) > 0.45, 'he walked through a man');
+});
+
 const { airman, Gore, POSES } = await import('../client/js/render/airman.js');
 check('an airman is rigged, posed, animated, and comes apart when a shell bursts beside him', () => {
   // Every pose puts his pieces somewhere different, and every one of them
@@ -31999,9 +32046,9 @@ check("the owner's Lancaster, Fortress, Heinkel, Junkers and Betty are built off
     assert.notEqual(g.userData.skin[0].o.material, before, `the ${kind}'s plating did not go to a ghost`);
     const inside = p.userData.insideGroup;
     assert.ok(inside && inside.visible, `the ${kind}'s cutaway shows nothing inside her`);
-    let pieces = 0;
-    inside.traverse((o) => { if (o.isMesh) pieces += 1; });
-    assert.ok(pieces > 100, `the inside of the ${kind} is ${pieces} pieces`);
+    let men = 0;
+    inside.traverse((o) => { if (o.userData.airman) men += 1; });
+    assert.ok(men >= 2, `the ${kind} has ${men} men at her stations`);
     const ib = new THREE.Box3().setFromObject(inside);
     assert.ok(ib.max.z < body.max.z && ib.min.z > body.min.z, `the ${kind}'s insides stick out of her`);
     g.userData.cutaway(false);

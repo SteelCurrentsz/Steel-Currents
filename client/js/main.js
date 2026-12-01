@@ -2024,6 +2024,7 @@ function openBombers(side, era = bomberUi.era) {
 }
 
 function closeBombers() {
+  setWalking(false);
   bombers?.detach();
   show('custom');
 }
@@ -2065,6 +2066,16 @@ function renderBombers() {
   const cut = document.getElementById('bomber-cutaway');
   cut.setAttribute('aria-pressed', 'false');
   bombers.setCutaway(false);
+  // And off her, if he was aboard the last one.
+  setWalking(false);
+}
+
+/** Aboard the bomber in the yard, or off her. */
+function setWalking(on) {
+  const ok = bombers ? bombers.walkAboard(on) : false;
+  document.getElementById('bomber-walk').setAttribute('aria-pressed', ok ? 'true' : 'false');
+  document.getElementById('screen-bombers').classList.toggle('walking', ok);
+  if (ok) document.getElementById('bomber-cutaway').setAttribute('aria-pressed', 'false');
 }
 
 function stepBombers(dir) {
@@ -2079,8 +2090,13 @@ document.getElementById('bomber-back').onclick = () => { audio.click(); closeBom
 document.getElementById('bomber-cutaway').onclick = (e) => {
   audio.click();
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  if (on) setWalking(false);
   e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
   bombers?.setCutaway(on);
+};
+document.getElementById('bomber-walk').onclick = (e) => {
+  audio.click();
+  setWalking(e.currentTarget.getAttribute('aria-pressed') !== 'true');
 };
 document.getElementById('bomber-commission').onclick = () => {
   audio.click();
