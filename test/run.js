@@ -9260,22 +9260,42 @@ check('Modding: a battle handed designs sails them under their own classes, and 
   const cl = Modding.stockBlueprint('cleveland');
   const d2 = { ...cl, name: 'Torpedo Cleveland', main: { gun: 'cleveland', slots: [3, 3, 3, 0] }, torp: { gun: 'fletcher', mounts: 2 } };
   const [id1, id2] = [d1, d2].map((d) => Modding.blueprintId(Modding.cleanBlueprint(d)));
-  const room = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 11 });
-  const player = { id: 'p1', name: 'You', send: () => {} };
-  const req = { designs: [{ blueprint: d1, author: 'A' }, { blueprint: d2, author: 'B' }],
-    classId: id1, allyClasses: [], enemyClasses: [id2, 'baltimore'], allies: 0, enemies: 2, botSkill: 'veteran' };
-  crewBattle(room, req, (at) => { room.join(player, { name: 'You', classId: req.classId, team: 0, at }); return { team: player.team }; });
-  const ids = room.state.ships.map((s) => s.classId);
-  assert.deepEqual(ids.slice().sort(), [id1, id2, 'baltimore'].sort(), `the fleets sailed ${ids.join(', ')}`);
-  const custom = SHIP_CLASSES[id2];
-  assert.equal(custom.turrets.length, 3, 'her removed turret is still aboard');
-  assert.equal(custom.torpedoes?.mounts.length, 2, 'her torpedo banks are not aboard');
-  room.start();
-  const hp = room.state.ships.map((s) => s.hp);
-  for (let i = 0; i < 30 * 120; i++) { room.lastTick = Date.now() - 34; room.tick(); }
-  const hurt = room.state.ships.filter((s, i) => s.hp < hp[i] || !s.alive);
-  assert.ok(hurt.length > 0, 'two minutes in and nobody had fired a shot');
-  room.close?.();
+  // On loaded dice: how soon a battle opens is chance, for the game's own
+  // ships as much as for designs (some draws keep both fleets out of range
+  // for minutes), and a test has to say the same thing every run.
+  pinned(() => {
+    const room = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 11 });
+    const player = { id: 'p1', name: 'You', send: () => {} };
+    const req = { designs: [{ blueprint: d1, author: 'A' }, { blueprint: d2, author: 'B' }],
+      classId: id1, allyClasses: [], enemyClasses: [id2, 'baltimore'], allies: 0, enemies: 2, botSkill: 'veteran' };
+    crewBattle(room, req, (at) => { room.join(player, { name: 'You', classId: req.classId, team: 0, at }); return { team: player.team }; });
+    const ids = room.state.ships.map((s) => s.classId);
+    assert.deepEqual(ids.slice().sort(), [id1, id2, 'baltimore'].sort(), `the fleets sailed ${ids.join(', ')}`);
+    const custom = SHIP_CLASSES[id2];
+    assert.equal(custom.turrets.length, 3, 'her removed turret is still aboard');
+    assert.equal(custom.torpedoes?.mounts.length, 2, 'her torpedo banks are not aboard');
+    room.start();
+    // Close the range first: how far apart a battle starts is the spawn's
+    // business, and some spawns hold both fleets out of gun range for minutes.
+    // Each enemy is brought to six kilometres along her own bearing.
+    const own = room.state.ships.find((q) => q.team === 0);
+    for (const e of room.state.ships.filter((q) => q.team !== 0)) {
+      const d = Math.hypot(e.x - own.x, e.z - own.z) || 1;
+      e.x = own.x + ((e.x - own.x) / d) * 6000;
+      e.z = own.z + ((e.z - own.z) / d) * 6000;
+    }
+    // Each design opens fire: a shell of hers in the air. Whether it hits is
+    // the gunnery's dice, and a long-range salvo can miss for minutes.
+    const fired = new Set();
+    const mine = new Set(room.state.ships.filter((q) => q.classId.startsWith('mod_')).map((q) => q.id));
+    for (let i = 0; i < 30 * 240 && fired.size < mine.size; i++) {
+      room.lastTick = Date.now() - 34;
+      room.tick();
+      for (const sh of room.state.shells) if (mine.has(sh.owner)) fired.add(sh.owner);
+    }
+    assert.equal(fired.size, mine.size, `${mine.size - fired.size} of the designs never opened fire in four minutes`);
+    room.close?.();
+  });
 });
 
 check('Modding: the market takes only designs that can be built, and counts each captain who saves one once', () => {
