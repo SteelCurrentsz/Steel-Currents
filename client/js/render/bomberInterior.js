@@ -311,7 +311,7 @@ function cyl(g, m, r, h, x, y, z, seg = 10) {
  * ({ z0, z1, y, deep }) if she has one, and `keep` anything aboard her
  * already (her turret gunners) that the walker should not walk through.
  */
-export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
+export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null, record = null }) {
   const M = mats();
   const hull = hullOf(p);
   const mid = bay ? (bay.z0 + bay.z1) / 2 : 0;
@@ -384,7 +384,7 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
     const s = at((bay.z0 + bay.z1) / 2);
     // Over it, if it is low in her belly and a man can still stand on top
     // of it; otherwise through it.
-    over = roof - s.bottom < (s.top - s.bottom) * 0.55 && s.top - (roof + 0.04) > 1.35;
+    over = roof - s.bottom < (s.top - s.bottom) * 0.55 && s.top - (roof + 0.04) > 1.2;
     if (over) {
       for (let i = 0; i < S.length; i++) {
         const z = S[i].z;
@@ -396,10 +396,25 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
   }
   const inBay = (z) => bay && !over && z > bay.z0 && z < bay.z1;
   // How wide she is at the floor: in from her skin a hand's breadth.
+  // Off her own section, not a ray across her: a wing that runs through
+  // her fuselage would otherwise make her floor as wide as the wing.
+  // The narrower of a ray straight across her and the widest her section
+  // is at that height.
+  const sectionHalf = (s, y) => {
+    let h = 0;
+    for (let k = 0; k < RAYS; k++) {
+      const [x0, y0] = point(s, k, LINE), [x1, y1] = point(s, (k + 1) % RAYS, LINE);
+      if ((y0 - y) * (y1 - y) > 0 || y0 === y1) continue;
+      const x = x0 + ((y - y0) / (y1 - y0)) * (x1 - x0);
+      h = Math.max(h, Math.abs(x));
+    }
+    return h || 0.2;
+  };
   const half = S.map((s, i) => {
     const segs = hull.body.slice(s.z);
     const l = cast(segs, 0, floor[i] + 0.04, -1, 0), r = cast(segs, 0, floor[i] + 0.04, 1, 0);
-    let h = Math.min(Number.isFinite(l) ? l : 0.3, Number.isFinite(r) ? r : 0.3) - LINE - 0.02;
+    const across = Math.min(Number.isFinite(l) ? l : 9, Number.isFinite(r) ? r : 9) - LINE;
+    let h = Math.min(across, sectionHalf(s, floor[i] + 0.04)) - 0.02;
     if (inBay(s.z)) h = Math.min(h, 0.16);
     return Math.max(0.12, h);
   });
@@ -443,6 +458,42 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
   const humps = [];      // spars across the floor: { z, h, len }
   const things = [];     // what stands on the floor: { x, z, r }
   const crew = [];
+
+  // Every man put aboard is tried against her skin: moved in from her side,
+  // down from her deckhead, made smaller, until nothing of him is outside
+  // her -- and left out altogether if that cannot be done.
+  // Worked out once, by build/fit-crew.mjs, and kept in crewFits.js: what
+  // each man in turn needed, or null where he could not be fitted. With
+  // `record`, worked out here instead and written into it.
+  let nth = 0;
+  const within = record ? insideOf(hull) : null;
+  const place = (man, fit) => {
+    const home = man.position, s0 = man.children[0].scale.x;
+    const sideIn = Math.sign(home.x) || 0;
+    man.position.set(home.x - sideIn * fit[0], home.y + fit[1], home.z + fit[2]);
+    man.children[0].scale.setScalar(s0 * fit[3]);
+  };
+  const fitMan = (man) => {
+    const k = nth++;
+    if (!record) {
+      const fit = fits ? fits[k] : [0, 0, 0, 1];
+      if (fit === null) return;
+      place(man, fit || [0, 0, 0, 1]);
+      group.add(man);
+      crew.push(man);
+      return;
+    }
+    group.add(man);
+    const home = man.position.clone(), s0 = man.children[0].scale.x;
+    for (const fit of FIT_TRIES) {
+      man.position.copy(home);
+      man.children[0].scale.setScalar(s0);
+      place(man, fit);
+      if (outside(man, within, p, 3) === 0) { crew.push(man); record.push(fit); return; }
+    }
+    group.remove(man);
+    record.push(null);
+  };
 
   // ---- the spars, to step over ---------------------------------------------
   for (const zL of I.spars || []) {
@@ -513,8 +564,7 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
       group.add(wheel);
       const man = airman({ pose: 'pilot', seed: seed++ });
       man.position.set(x, hips, deckZ + 0.04);
-      group.add(man);
-      crew.push(man);
+      fitMan(man);
       things.push({ x, z: deckZ + 0.1, r: 0.38 });
     }
     // The panel across in front of them, and its dials.
@@ -534,8 +584,7 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
       const man = airman({ pose: 'seated', seed: seed++ });
       man.position.set(ex, floor[ei] + 0.58, ez);
       man.rotation.y = ex > 0 ? Math.PI / 2 : -Math.PI / 2;
-      group.add(man);
-      crew.push(man);
+      fitMan(man);
       box(group, M.panel, 0.06, 0.6, 0.55, Math.sign(ex) * (half[ei] - 0.02), floor[ei] + 1.05, ez);
       things.push({ x: ex, z: ez, r: 0.35 });
     }
@@ -549,8 +598,7 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
       box(group, M.canvas, Math.min(0.56, half[i] * 1.8), 0.06, 1.2, 0, floor[i] + 0.03, az - 0.2);
       const man = airman({ pose: 'prone', seed: seed++ });
       man.position.set(0, floor[i] + 0.16, az - 0.55);
-      group.add(man);
-      crew.push(man);
+      fitMan(man);
       // The sight, ahead of his face.
       box(group, M.dark, 0.16, 0.24, 0.16, 0, floor[i] + 0.2, az + 0.5);
       box(group, M.panel, 0.3, 0.2, 0.05, half[i] - 0.15, floor[i] + 0.45, az);
@@ -583,8 +631,7 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1 }) {
     const man = airman({ pose: 'seated', seed: seed++ });
     man.position.set(mx, fy + 0.54, z);
     man.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2;
-    group.add(man);
-    crew.push(man);
+    fitMan(man);
     things.push({ x: wall - sd * 0.25, z, r: 0.3 }, { x: mx, z, r: 0.32 });
   };
   station(I.navZ, I.navX, 'nav');
@@ -697,4 +744,66 @@ export function walkStep(w, W, move, dt) {
   w.bob = (w.bob || 0) + moved * 7;
   const want = feet + eye + Math.sin(w.bob) * 0.025;
   w.y += (want - w.y) * Math.min(1, dt * 10);
+}
+
+/**
+ * Whether a point (in the model's own frame) is inside her: her skin and
+ * her glazing, sliced across her where the point is, are met by a ray out
+ * from it in every one of eight directions. A point that some ray gets out
+ * from without meeting either is outside her -- a man clipping through her
+ * side, or a gunner whose elbow is out through his turret.
+ */
+export function insideTest(p) {
+  return insideOf(hullOf(p));
+}
+
+/** How many sampled points of a man are outside `p`. */
+export { outside as pointsOutside };
+
+// What a man is tried at, in turn, until he fits: in from her side, down,
+// and smaller.
+const FIT_TRIES = [];
+for (const k of [1, 0.9, 0.8, 0.7, 0.62]) {
+  for (const dz of [0, -0.25, 0.25, -0.5]) {
+    for (const dy of [0, -0.06, -0.14, -0.24, -0.36, 0.08]) for (const dx of [0, 0.08, 0.2]) FIT_TRIES.push([dx, dy, dz, k]);
+  }
+}
+
+function insideOf(h) {
+  const cache = new Map();
+  const dirs = Array.from({ length: 8 }, (_, k) => [Math.sin((k / 8) * Math.PI * 2), Math.cos((k / 8) * Math.PI * 2)]);
+  return (x, y, z) => {
+    const key = Math.round(z * 20);
+    let segs = cache.get(key);
+    if (!segs) {
+      segs = h.body.slice(key / 20).concat(h.glass.slice(key / 20));
+      cache.set(key, segs);
+    }
+    if (segs.length < 8) return false;
+    // A point inside her has her all round it; a gap in her skin -- a hatch,
+    // the seam of a door -- lets one ray out, or two. A point outside her has
+    // the whole of the open sky on one side of it, and three rays and more
+    // get away.
+    let away = 0;
+    for (const [dx, dy] of dirs) if (!hitsAlong(segs, x, y, dx, dy, 12).length && ++away >= 3) return false;
+    return true;
+  };
+}
+
+/** How many of the points of a man, sampled, are outside her (in `p`'s frame). */
+function outside(man, inside, p, every = 9) {
+  const v = new THREE.Vector3();
+  man.updateMatrixWorld(true);
+  p.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(p.matrixWorld).invert();
+  let out = 0;
+  man.traverse((o) => {
+    if (!o.isMesh || !o.geometry.attributes.color) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += every) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+      if (!inside(v.x, v.y, v.z)) out++;
+    }
+  });
+  return out;
 }

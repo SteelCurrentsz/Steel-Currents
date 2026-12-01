@@ -43,6 +43,7 @@ import { b52Model, b52Ready, loadB52 } from './b52Model.js';
 import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
 import { airman } from './airman.js';
 import { buildInterior } from './bomberInterior.js';
+import { CREW_FITS, GUNNER_FITS } from './crewFits.js';
 import { navalAirModel } from './navalAirModel.js';
 
 // ---------------------------------------------------------------------------
@@ -5874,20 +5875,16 @@ function modelBomber(kind) {
       p.userData.rack.push(cr);
     }
   }
-  // A gunner in each of her turrets but the ball, behind his guns and
-  // turning with them. The ring is stood on its head (see heavyModel), so he
-  // sits in a holder that stands him the right way up again.
+  // A gunner in each of her turrets but the ball (see placeGunner), sized
+  // and seated to the room the model has round his guns.
   for (const t of p.userData.turrets) {
     if (t.name === 'ball' || (MODEL_NO_GUNNER[kind] || []).includes(t.name)) continue;
-    // Sized and seated to the space the model has round his guns: by
-    // default his eyes level with them and his seat behind them, but in a
-    // tail or a nose too narrow for that he is smaller and higher.
-    const fit = (MODEL_GUNNER[kind] || {})[t.name] || {};
-    const sc = fit.scale || Math.max(0.58, Math.min(1, t.r / 0.62));
-    const holder = new THREE.Group();
-    holder.scale.y = -1;
-    t.ring.add(holder);
-    crewman(holder, { x: 0, y: (fit.y ?? -0.62) * sc, z: (fit.z ?? -0.34) * sc, scale: sc, pose: fit.pose || 'gunner' });
+    // Fitted by build/fit-crew.mjs where it has been (crewFits.js): null is
+    // a turret no man fits in.
+    const fitted = (GUNNER_FITS[kind] || {})[t.name];
+    if (fitted === null) continue;
+    const fit = fitted || (MODEL_GUNNER[kind] || {})[t.name] || {};
+    placeGunner(p, t, fit);
   }
   // What she carries under her wings as well (the Junkers), on a crutch up
   // to the wing over it.
@@ -5911,6 +5908,28 @@ function modelBomber(kind) {
   g.userData.bayZ = bay ? (bay.z0 + bay.z1) / 2 : s.bay?.z;
   fitOut(g, p, kind, bay);
   return g;
+}
+
+/**
+ * A gunner at his turret: `fit` says where his hips are from the guns'
+ * pivot (`y`, `z`, in his own heights), how big he is, how he sits, and
+ * whether he turns with his guns or -- sat well away from them, the way a
+ * Fortress's tail gunner knelt forward of his -- stays where he is.
+ */
+function placeGunner(p, t, fit) {
+  const sc = fit.scale || Math.max(0.58, Math.min(1, t.r / 0.62));
+  const y = (fit.y ?? -0.62) * sc, z = (fit.z ?? -0.34) * sc;
+  if (fit.fixed) {
+    const holder = new THREE.Group();
+    holder.position.set(t.at[0] + Math.sin(t.home) * z, t.at[1] + y, t.at[2] + Math.cos(t.home) * z);
+    holder.rotation.y = t.home;
+    p.add(holder);
+    return crewman(holder, { x: 0, y: 0, z: 0, scale: sc, pose: fit.pose || 'gunner' });
+  }
+  const holder = new THREE.Group();
+  holder.scale.y = -1;
+  t.ring.add(holder);
+  return crewman(holder, { x: 0, y, z, scale: sc, pose: fit.pose || 'gunner' });
 }
 
 /** Turrets on the modelled heavies too tight for a man drawn in them: the Betty's tail cone. */
@@ -5965,7 +5984,7 @@ function fitOut(g, p, kind, bay) {
   let inner = null;
   const fit = () => {
     if (!inner) {
-      inner = buildInterior({ kind, p, spec: HEAVY[kind], bay });
+      inner = buildInterior({ kind, p, spec: HEAVY[kind], bay, fits: CREW_FITS[kind] || null, record: CREW_RECORD?.[kind] || null });
       inner.group.visible = false;
       p.add(inner.group);
       p.userData.insideGroup = inner.group;
@@ -6002,6 +6021,11 @@ export { airframe, wing, radial, inline, greenhouse, empennage, insignia,
 // And the heavy squadrons, which are not flown off anything and so are asked
 // for by name rather than by role.
 export { heavyBomber, HEAVY, HEAVY_KINDS, bomb, layTurret };
+
+/** For build/fit-crew.mjs: interiors built from now on record their crew's fits into `out[kind]`. */
+let CREW_RECORD = null;
+export function recordCrewFits(out) { CREW_RECORD = out; }
+export { placeGunner };
 
 /** Whether a heavy is drawn as herself now, rather than as a stand-in for a model still on its way. */
 export function heavyIsReady(kind) {

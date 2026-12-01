@@ -34432,5 +34432,43 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
   });
 }
 
+{
+  const { insideTest } = await import('../client/js/render/bomberInterior.js');
+  const { layTurret: layT } = await import('../client/js/render/planekit.js');
+  check('every airman aboard every bomber, at his station and in his turret, is inside her skin', () => {
+    // Every few points of every man, in her own frame, tried against her
+    // airframe and glazing -- each gunner across the whole of his traverse.
+    const v = new THREE.Vector3();
+    for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+      const g = heavyBomber(kind);
+      g.userData.aboard(true);
+      const p = g.userData.plane;
+      const inside = insideTest(p);
+      const men = [];
+      p.traverse((o) => { if (o.userData.airman) men.push(o); });
+      for (const m of men) {
+        const tur = (g.userData.turrets || []).find((t) => { let f = false; t.ring.traverse((o) => { if (o === m) f = true; }); return f; });
+        for (const k of tur ? [0, -1, -0.5, 0.5, 1] : [0]) {
+          if (tur) layT(tur, tur.home + k * tur.arc, 0);
+          g.updateMatrixWorld(true);
+          let out = 0, n = 0, at = null;
+          m.traverse((o) => {
+            if (!o.isMesh || !o.geometry.attributes.color) return;
+            const pos = o.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i += 3) {
+              p.worldToLocal(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+              n++;
+              if (!inside(v.x, v.y, v.z)) { out++; at = at || v.toArray().map((q) => q.toFixed(2)).join(', '); }
+            }
+          });
+          assert.ok(n > 0, `a man aboard the ${kind} has nothing to him`);
+          assert.equal(out, 0, `${out} of ${n} points of ${tur ? `the ${tur.name} gunner` : `a ${m.userData.pose}`} aboard the ${kind} are outside her, e.g. at (${at})`);
+        }
+        if (tur) layT(tur, tur.home, 0);
+      }
+    }
+  });
+}
+
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);
 process.exit(failures === 0 ? 0 : 1);
