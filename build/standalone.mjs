@@ -38,6 +38,9 @@ const SHUFFLE_OVER = Number(process.env.SHUFFLE_OVER || 4e6);
 // with the Samidare and the five ships off their models, the small boats and
 // the rest of the aircraft as well.
 const INLINE_UNDER = Number(process.env.INLINE_UNDER || 460e3);
+// And these whatever their size: the four Second World War heavies came as
+// one file so as to cost the build one file, not two.
+const INLINE_ALWAYS = new Set(['heavyModel.data.js']);
 
 // Split, the ships fetched on demand (see loadShips in ships.js) are chunks of
 // their own beside the page, so the page does not wait on their hulls: the
@@ -180,7 +183,7 @@ if (!SPLIT) {
     // The biggest hulls packed tighter (pack-data.mjs, shuffled): what keeps
     // the whole build inside what its host will hold for one version.
     let { module, bytes } = packDataFile(src, bin, { shuffle: src.length > SHUFFLE_OVER });
-    if (bytes && bytes.length < INLINE_UNDER) { module = packData(src); bytes = null; }
+    if (bytes && (bytes.length < INLINE_UNDER || INLINE_ALWAYS.has(f))) { module = packData(src); bytes = null; }
     fs.writeFileSync(out('split', f), module);
     if (bytes) { fs.writeFileSync(out('split', bin), bytes); bins.set(f, bin); }
     const size = module.length + (bytes ? bytes.length : 0);

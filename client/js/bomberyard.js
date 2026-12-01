@@ -15,9 +15,9 @@
 
 import * as THREE from '../../vendor/three.module.js';
 import { skyDome } from './render/scene.js';
-import { heavyBomber, HEAVY, layTurret } from './render/planekit.js';
-import { b29Ready, loadB29 } from './render/b29Model.js';
-import { b52Ready, loadB52 } from './render/b52Model.js';
+import { heavyBomber, HEAVY, layTurret, heavyIsReady, loadHeavyFor } from './render/planekit.js';
+import { airman, Gore } from './render/airman.js';
+import { walkStep } from './render/bomberInterior.js';
 import { BOMBERS } from '../../shared/bombers.js';
 
 // How far under her the city is. A heavy bombed from eighteen thousand feet --
@@ -325,6 +325,23 @@ class Flak {
     this.nextTracer = 0.2;
   }
 
+  /**
+   * One burst where it is put: the one in a hundred that comes close enough
+   * to put splinters through her skin (see the yard's `casualties`).
+   */
+  burstAt(at, span) {
+    const size = span * 0.12;
+    const puff = new THREE.Sprite(this.puffMat.clone());
+    puff.position.copy(at);
+    puff.scale.setScalar(size * 0.4);
+    this.group.add(puff);
+    const flash = new THREE.Sprite(this.flashMat.clone());
+    flash.position.copy(at);
+    flash.scale.setScalar(size * 1.4);
+    this.group.add(flash);
+    this.live.push({ puff, flash, t: 0, size, drift: GROUND * 0.16 });
+  }
+
   /** One burst, somewhere round her but never on her. */
   burst(span) {
     const r = this.rand;
@@ -466,6 +483,15 @@ export class BomberScene {
     this.scene.add(this.draw);
 
     this.flak = new Flak(this.scene);
+    // What the flak does to the men aboard her: see `casualties`.
+    this.gore = new Gore(this.scene);
+    this.crew = [];
+    // Walking aboard her: see `walkAboard`.
+    this.walking = false;
+    this.walker = null;
+    this.keys = {};
+    this.cabinLamp = new THREE.PointLight(0xffdcae, 0, 9, 1.4);
+    this.scene.add(this.cabinLamp);
 
     this.plane = null;
     this.id = null;
@@ -495,22 +521,17 @@ export class BomberScene {
   /** Put a different bomber over the target. */
   setBomber(id) {
     if (this.id === id) return;
+    if (this.walking) this.walkAboard(false);
     this.id = id;
-    // The Superfortress is the owner's model, fetched on its own; until it is
-    // in she is drawn as a stand-in, and put up again as herself once it is.
-    if (id === 'silverplate' && !b29Ready()) {
-      loadB29().then(() => {
-        if (this.id !== 'silverplate') return;
+    // The Superfortress, the B-52H, the Lancaster, the Fortress, the Heinkel
+    // and the Junkers are the owner's models, each fetched on its own; until
+    // hers is in she is drawn as a stand-in, and put up again as herself once
+    // it is.
+    if (!heavyIsReady(id)) {
+      loadHeavyFor(id).then(() => {
+        if (this.id !== id) return;
         this.id = null;
-        this.setBomber('silverplate');
-      }, () => {});
-    }
-    // And the B-52H the same.
-    if (id === 'stratofortress' && !b52Ready()) {
-      loadB52().then(() => {
-        if (this.id !== 'stratofortress') return;
-        this.id = null;
-        this.setBomber('stratofortress');
+        this.setBomber(id);
       }, () => {});
     }
     if (this.plane) {
@@ -557,10 +578,14 @@ export class BomberScene {
     });
     // And what each gunner is doing with his turret, which is his own to
     // decide: they do not all point the same way.
-    this.lays = this.turrets.map((t, i) => ({ t, az: 0, el: 0, phase: i * 1.7 }));
+    this.lays = this.turrets.map((t, i) => ({ t, az: 0, el: 0, phase: i * 1.7, gunner: null }));
+    this.gore.clear();
+    this.mustered();
+    this.hurtThisRun = 0;
+    this.nextNear = 6 + Math.random() * 6;
     // Where the lamp hangs: just under the open bay, on the centreline.
     this.bayAt = this.hoist.length
-      ? new THREE.Vector3(0, this.hoist[0].home.y - 0.9, spec.bay.z)
+      ? new THREE.Vector3(0, this.hoist[0].home.y - 0.9, this.plane.userData.bayZ ?? spec.bay.z)
       : null;
     for (const cr of this.rack) cr.visible = true;
     this.orbit.range = this.orbit.target = this.fitRange();
@@ -582,7 +607,11 @@ export class BomberScene {
     this.el = el;
     const o = this.orbit;
     const down = (e) => {
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // Aboard her, a finger on the left half of the screen walks and one on
+      // the right half looks; a mouse drags to look.
+      const r = el.getBoundingClientRect();
+      const walkStick = this.walking && e.pointerType === 'touch' && e.clientX - r.left < r.width / 2;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick: walkStick });
       if (this.pointers.size === 2) this.pinch = this.spread();
       try { el.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
     };
@@ -590,7 +619,18 @@ export class BomberScene {
       const prev = this.pointers.get(e.pointerId);
       if (!prev) return;
       const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.pointers.set(e.pointerId, { ...prev, x: e.clientX, y: e.clientY });
+      if (this.walking) {
+        const w = this.walker;
+        if (prev.stick) {
+          // The stick: how far the finger is from where it went down.
+          w.stick = [clamp((e.clientX - prev.x0) / 60, -1, 1), clamp((e.clientY - prev.y0) / 60, -1, 1)];
+        } else {
+          w.yaw -= dx * 0.005;
+          w.pitch = clamp(w.pitch - dy * 0.004, -1.2, 1.2);
+        }
+        return;
+      }
       if (this.pointers.size === 1) {
         this.touched = true;
         o.yaw -= dx * 0.006;
@@ -605,18 +645,32 @@ export class BomberScene {
       }
     };
     const up = (e) => {
+      if (this.pointers.get(e.pointerId)?.stick && this.walker) this.walker.stick = [0, 0];
       this.pointers.delete(e.pointerId);
       if (this.pointers.size < 2) this.pinch = 0;
       try { el.releasePointerCapture(e.pointerId); } catch { /* already gone */ }
     };
     const wheel = (e) => {
       e.preventDefault();
+      if (this.walking) return;
       this.touched = true;
       o.target = clamp(o.target * (1 + Math.sign(e.deltaY) * 0.12),
         this.minRange(), this.maxRange());
       this.ranged = true;
     };
-    this.handlers = { down, move, up, wheel };
+    // The keys, for walking: WASD or the arrows, Shift to hurry.
+    const key = (on) => (e) => {
+      if (!this.walking) return;
+      const k = e.code;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(k)) {
+        this.keys[k] = on;
+        e.preventDefault();
+      }
+    };
+    const keydown = key(true), keyup = key(false);
+    window.addEventListener('keydown', keydown);
+    window.addEventListener('keyup', keyup);
+    this.handlers = { down, move, up, wheel, keydown, keyup };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -626,7 +680,10 @@ export class BomberScene {
 
   detach() {
     if (!this.el || !this.handlers) return;
-    const { down, move, up, wheel } = this.handlers;
+    const { down, move, up, wheel, keydown, keyup } = this.handlers;
+    window.removeEventListener('keydown', keydown);
+    window.removeEventListener('keyup', keyup);
+    if (this.walking) this.walkAboard(false);
     this.el.removeEventListener('pointerdown', down);
     this.el.removeEventListener('pointermove', move);
     this.el.removeEventListener('pointerup', up);
@@ -708,6 +765,9 @@ export class BomberScene {
     this.runIn(dt);
     this.flak.update(dt, this.span);
     this.manTurrets(dt);
+    this.casualties(dt);
+    for (const m of this.crew) m.userData.update(dt);
+    this.gore.update(dt);
     // On while she is being bombed up, off the moment the doors start to shut.
     const want = this.phase === 'load' ? 5.5 : 0;
     this.lamp.intensity += (want - this.lamp.intensity) * Math.min(1, dt * 2.2);
@@ -726,6 +786,8 @@ export class BomberScene {
       const want = this.phase === 'load' || this.phase === 'shutup' ? -0.24 : 0.42;
       o.pitch += (want - o.pitch) * Math.min(1, dt * 1.1);
     }
+
+    if (this.walking) { this.stepAboard(dt); return; }
 
     // The camera walks round her, always looking at the aeroplane.
     const focusY = this.cl || 2.4;
@@ -766,7 +828,9 @@ export class BomberScene {
       } else if (this.phase === 'shut') { this.phase = 'home'; this.clock = 3.5; }
       else if (this.phase === 'home') {
         // Bombed up again. The armourers load from the after station forward,
-        // because that is the end the trolley comes up to.
+        // because that is the end the trolley comes up to. And whoever was
+        // hit over the target has been taken off her, and replaced.
+        this.freshCrew();
         this.phase = 'load';
         this.clock = 1.2;
         this.next = this.rack.length - 1;
@@ -856,6 +920,13 @@ export class BomberScene {
     const at = new THREE.Vector3();
     for (const q of this.lays) {
       const t = q.t;
+      // A turret whose gunner is dead lays itself nowhere: its guns sag on
+      // their trunnions and it swings no more.
+      if (q.gunner && !q.gunner.userData.alive) {
+        q.el += (-t.down * 0.6 - q.el) * Math.min(1, dt * 0.8);
+        layTurret(t, q.az, q.el);
+        continue;
+      }
       // The nearest thing worth looking at, or a slow search if there is not
       // one: a gunner does not sit still.
       let best = null;
@@ -887,10 +958,131 @@ export class BomberScene {
     }
   }
 
+  /**
+   * Who is aboard her: every airman on the aeroplane, and each turret's own
+   * gunner, so a turret whose gunner is killed goes quiet.
+   */
+  mustered() {
+    this.crew = [];
+    if (!this.plane) return;
+    this.plane.traverse((o) => { if (o.userData.airman) this.crew.push(o); });
+    for (const q of this.lays) {
+      q.gunner = null;
+      q.t.ring.traverse((o) => { if (o.userData.airman) q.gunner = o; });
+    }
+  }
+
+  /**
+   * Over the target, now and then, a burst close enough to come through her
+   * skin -- and the man nearest it is hit. A splinter wounds him; a bigger
+   * one kills him; a shell bursting at his elbow takes him apart. No more
+   * than three of them a sortie: she has to get home.
+   */
+  casualties(dt) {
+    const over = this.phase === 'in' || this.phase === 'open' || this.phase === 'drop' || this.phase === 'shut';
+    if (!over || !this.crew.length || this.hurtThisRun >= 3) return;
+    this.nextNear -= dt;
+    if (this.nextNear > 0) return;
+    this.nextNear = 7 + Math.random() * 9;
+    // Only a man who can be seen: with her skin on, that is her gunners in
+    // their turrets; with it off, all of them.
+    const seen = (m) => { for (let n = m; n; n = n.parent) if (n.visible === false) return false; return true; };
+    const alive = this.crew.filter((m) => m.userData.alive && seen(m));
+    if (!alive.length) return;
+    const man = alive[Math.floor(Math.random() * alive.length)];
+    man.updateMatrixWorld(true);
+    const at = new THREE.Vector3().setFromMatrixPosition(man.matrixWorld);
+    // Where it came from: off to one side of her and a little above or
+    // below, a few metres out.
+    const side = at.x >= 0 ? 1 : -1;
+    const from = at.clone().add(new THREE.Vector3(side * (3 + Math.random() * 3), (Math.random() - 0.4) * 3, (Math.random() - 0.5) * 4));
+    this.flak.burstAt(from, this.span);
+    const roll = Math.random();
+    const power = roll < 0.4 ? 0.35 + Math.random() * 0.45 : roll < 0.82 ? 1.1 + Math.random() * 1.4 : 3.2 + Math.random() * 1.5;
+    // The splinters come in from the burst's side, about his chest.
+    const hitAt = at.clone().add(new THREE.Vector3(0, 0.45, 0)).lerp(from, 0.06);
+    man.userData.hit(hitAt, power, this.gore);
+    this.hurtThisRun++;
+  }
+
+  /** A fresh crew for the next sortie: the dead and the wounded taken off. */
+  freshCrew() {
+    let swapped = false;
+    for (const m of this.crew) {
+      if (m.userData.alive && !m.userData.wounded) continue;
+      const fresh = airman({ ...m.userData.spec });
+      fresh.position.copy(m.position);
+      fresh.rotation.copy(m.rotation);
+      fresh.visible = m.visible;
+      const parent = m.parent;
+      parent.remove(m);
+      parent.add(fresh);
+      swapped = true;
+    }
+    if (swapped) { this.gore.clear(); this.mustered(); }
+    this.hurtThisRun = 0;
+    this.nextNear = 6 + Math.random() * 6;
+  }
+
+  /**
+   * Aboard her, or back out: the camera at a man's eye on her floor, her
+   * inside shown whole (bomberInterior.js), and the keys and the screen
+   * turned to walking. Says whether he is aboard.
+   */
+  walkAboard(on) {
+    if (on) {
+      const walk = this.plane?.userData.aboard?.(true);
+      if (!walk) return false;
+      if (this.cut) this.setCutaway(false);
+      this.walk = walk;
+      this.walking = true;
+      this.walker = { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, stick: [0, 0], bob: 0 };
+      this.keys = {};
+      this.camera.near = 0.03;
+      this.camera.fov = 70;
+      this.camera.updateProjectionMatrix();
+      this.cabinLamp.intensity = 2.2;
+      this.mustered();
+      return true;
+    }
+    this.walking = false;
+    this.walker = null;
+    this.plane?.userData.aboard?.(false);
+    this.camera.near = 0.5;
+    this.camera.fov = 42;
+    this.camera.updateProjectionMatrix();
+    this.cabinLamp.intensity = 0;
+    return false;
+  }
+
+  /**
+   * One step of walking her: where he wants to go, kept to her floor -- in
+   * from her sides, through her bulkheads only by their doors, round what
+   * stands in his way, up over her spars, and stooping where her deckhead
+   * comes down -- and the camera at his eye.
+   */
+  stepAboard(dt) {
+    const w = this.walker, K = this.keys;
+    walkStep(w, this.walk, {
+      fwd: (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - w.stick[1],
+      side: (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + w.stick[0],
+      // The arrows turn him, as well as walking him.
+      turn: (K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0),
+      run: K.ShiftLeft || K.ShiftRight,
+    }, dt);
+    this.camera.position.set(w.x, w.y, w.z);
+    this.camera.rotation.set(w.pitch, w.yaw + Math.PI, 0, 'YXZ');
+    this.cabinLamp.position.set(w.x, w.y + 0.2, w.z);
+    this.sky.position.copy(this.camera.position);
+  }
+
   /** Her skin off, so what is inside her reads. */
   setCutaway(on) {
     this.cut = !!on;
     this.plane?.userData.cutaway?.(this.cut);
+    // A modelled bomber's crew below decks come aboard with her structure,
+    // the first time it is shown.
+    this.mustered();
   }
 
   /** A bomb, copied off the crutch it was hanging on and let go. */

@@ -20014,8 +20014,7 @@ check('the inside of her is modelled, and drawn only when her skin is off', () =
     const body = new THREE.Box3().setFromObject(p);
     let men = 0;
     IN.traverse((o) => {
-      if (!o.isMesh || !o.material || !o.material.color) return;
-      if (o.material.color.getHex() !== 0xb59234) return;     // a Mae West
+      if (!o.userData.airman) return;
       men += 1;
       const at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
       assert.ok(body.containsPoint(at), `a man aboard the ${kind} is outside her`);
@@ -31860,6 +31859,210 @@ check("the owner's B-29 is built with turning airscrews, swinging doors and the 
   assert.ok(Math.abs(dim.z - 30.18) < 0.8, `she is ${dim.z.toFixed(2)} m long`);
 });
 
+const { BomberScene } = await import('../client/js/bomberyard.js');
+const { loadB29: loadB29i } = await import('../client/js/render/b29Model.js');
+await loadB29i();
+check('every bomber has an inside built to her own shape, and a man can walk the length of her', () => {
+  for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+    const g = heavyBomber(kind);
+    const walk = g.userData.aboard(true);
+    assert.ok(walk, `there is no way aboard the ${kind}`);
+    const len = BOMBERS[kind].length;
+    assert.ok(walk.z1 - walk.z0 > len * 0.6, `the ${kind}'s inside runs ${(walk.z1 - walk.z0).toFixed(1)} m of her ${len}`);
+    // Her floor is inside her, under her deckhead, and somewhere along her a
+    // man can stand up.
+    let stand = false;
+    for (let z = walk.z0; z <= walk.z1; z += 0.5) {
+      assert.ok(walk.ceil(z) > walk.floorAt(z), `the ${kind}'s floor is over her deckhead at ${z.toFixed(1)}`);
+      if (walk.ceil(z) - walk.floorAt(z) > 1.6 && walk.half(z) > 0.3) stand = true;
+    }
+    assert.ok(stand, `nowhere aboard the ${kind} can a man stand up`);
+    let men = 0;
+    g.userData.plane.userData.insideGroup.traverse((o) => { if (o.userData.airman) men += 1; });
+    assert.ok(men >= 1, `nobody is at a station aboard the ${kind}`);
+    g.userData.aboard(false);
+    assert.equal(g.userData.plane.userData.insideGroup.visible, false, `the ${kind}'s inside is still drawn with nobody aboard`);
+  }
+});
+
+check('walking aboard her in the yard keeps to her floor, ducks under her deckhead and goes through doors', () => {
+  const y = Object.create(BomberScene.prototype);
+  const W = { z0: -5, z1: 5, floorAt: () => 1, half: () => 0.8, ceil: (z) => (z > 3 ? 2.2 : 3),
+    humps: [], walls: [{ z: 0, door: 0.25 }], things: [{ x: 0, z: -2, r: 0.3 }], start: [0, 1, -4] };
+  Object.assign(y, { walk: W, walker: { x: 0.6, z: -0.3, y: 2.6, yaw: 0, pitch: 0, stick: [0, 0], bob: 0 }, keys: { KeyW: true },
+    camera: new THREE.PerspectiveCamera(), cabinLamp: new THREE.PointLight(), sky: new THREE.Object3D() });
+  for (let i = 0; i < 30; i++) y.stepAboard(1 / 30);
+  // Off to the side of the door, the bulkhead stops him.
+  assert.ok(y.walker.z < 0, 'he walked through a bulkhead beside its door');
+  y.walker.x = 0;
+  for (let i = 0; i < 150; i++) y.stepAboard(1 / 30);
+  assert.ok(y.walker.z > 3.5, 'he could not walk through the door');
+  assert.ok(Math.abs(y.walker.x) <= 0.8, 'he walked out through her side');
+  // Under a low deckhead he stoops.
+  assert.ok(y.walker.y < 1 + 2.2 - 1 + 0.2 && y.walker.y > 1, `under a 1.2 m deckhead his eye is ${y.walker.y.toFixed(2)} up`);
+  // And he goes round a man rather than through him.
+  Object.assign(y.walker, { x: 0, z: -3 });
+  for (let i = 0; i < 40; i++) y.stepAboard(1 / 30);
+  assert.ok(Math.hypot(y.walker.x, y.walker.z + 2) > 0.45, 'he walked through a man');
+});
+
+const { airman, Gore, POSES } = await import('../client/js/render/airman.js');
+check('an airman is rigged, posed, animated, and comes apart when a shell bursts beside him', () => {
+  // Every pose puts his pieces somewhere different, and every one of them
+  // keeps him in one piece: no joint left open by more than a few centimetres.
+  const scene = new THREE.Scene();
+  const gore = new Gore(scene);
+  const tips = (m) => {
+    m.updateMatrixWorld(true);
+    const out = {};
+    for (const [k, b] of Object.entries(m.userData.bones)) out[k] = new THREE.Vector3().setFromMatrixPosition(b.node.matrixWorld);
+    return out;
+  };
+  const standing = tips(airman({ pose: 'standing' }));
+  assert.ok(standing.neck.y > 1.4 && standing.neck.y < 1.7, `his neck is ${standing.neck.y.toFixed(2)} m up standing`);
+  assert.ok(standing.kneeL.y > 0.35 && standing.kneeL.y < 0.6, 'his knees are not where knees are');
+  for (const pose of Object.keys(POSES)) {
+    const m = airman({ pose, seed: 3 });
+    scene.add(m);
+    const at = tips(m);
+    if (pose === 'pilot' || pose === 'seated' || pose === 'gunner') {
+      // Sitting: knees forward of his hips and about level with them.
+      assert.ok(at.kneeL.z > at.hipL.z + 0.25 && Math.abs(at.kneeL.y - at.hipL.y) < 0.2, `seated ${pose}, his knees are not in front of him`);
+      assert.ok(at.neck.y > 0.45, `seated ${pose}, his head is not over his hips`);
+    }
+    if (pose === 'prone') assert.ok(at.neck.z > 0.4 && at.neck.y < 0.3, 'lying on his front, his head is not ahead of him');
+    // Animated: a few seconds of him moves him, and a pose is reached and held.
+    const before = m.userData.bones.neck.node.rotation.y;
+    for (let i = 0; i < 120; i++) m.userData.update(1 / 30);
+    assert.ok(Number.isFinite(m.userData.bones.neck.node.rotation.y), 'he came apart animating');
+    if (pose === 'pilot') assert.notEqual(m.userData.bones.neck.node.rotation.y, before, 'he never looks about him');
+  }
+  // A splinter wounds him; he bleeds, and lives.
+  const a = airman({ pose: 'gunner', seed: 4 });
+  scene.add(a);
+  a.updateMatrixWorld(true);
+  a.userData.hit(new THREE.Vector3(0.3, 0.4, 0.3), 0.5, gore);
+  assert.ok(a.userData.alive && a.userData.wounded, 'a splinter killed him, or did nothing');
+  assert.ok(gore.live.length > 5, 'a man hit bled nothing into the air');
+  // A bigger one kills him: he slumps, and a pool spreads under him.
+  const b = airman({ pose: 'pilot', seed: 5 });
+  scene.add(b);
+  b.updateMatrixWorld(true);
+  b.userData.hit(new THREE.Vector3(0, 0.5, 0.4), 1.8, gore);
+  assert.ok(!b.userData.alive, 'a heavy splinter left him alive');
+  for (let i = 0; i < 90; i++) { b.userData.update(1 / 30); gore.update(1 / 30); }
+  assert.ok(b.userData.bones.spine.node.rotation.x > 0.4, 'dead, he still sits up straight');
+  // A shell bursting at his elbow takes something off him, and it goes.
+  const c = airman({ pose: 'gunner', seed: 6 });
+  scene.add(c);
+  c.updateMatrixWorld(true);
+  c.userData.hit(new THREE.Vector3(0.6, 0.9, 0.4), 4, gore);
+  assert.ok(!c.userData.alive, 'blown apart, he lives');
+  assert.equal(gore.pieces.length, 1, 'nothing came off him');
+  const piece = gore.pieces[0].node;
+  const y0 = piece.position.y;
+  for (let i = 0; i < 60; i++) gore.update(1 / 30);
+  assert.ok(piece.position.y < y0 - 1, 'what came off him hangs in the air');
+  gore.clear();
+  assert.equal(gore.pieces.length, 0, 'what came off him was not cleared away');
+});
+
+const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');
+await loadHeavies();
+check("the owner's Lancaster, Fortress, Heinkel, Junkers and Betty are built off their models, whole and flying", () => {
+  for (const kind of MODEL_HEAVIES) {
+    assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
+    const g = heavyBomber(kind);
+    const p = g.userData.plane;
+    const spec = HEAVY[kind];
+    assert.ok(!g.userData.stub && p.userData.sculpt, `the ${kind} is still the stand-in`);
+    // Her real size, wingtip to wingtip and nose to tail.
+    const body = new THREE.Box3();
+    for (const o of p.children) if (o.isMesh) body.expandByObject(o);
+    const dim = body.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(dim.x - BOMBERS[kind].span) < 0.6, `the ${kind} is ${dim.x.toFixed(2)} m across`);
+    assert.ok(Math.abs(dim.z - BOMBERS[kind].length) < 1.0, `the ${kind} is ${dim.z.toFixed(2)} m long`);
+    // In flight trim: nothing of her wheels hangs under her belly, and her
+    // fuselage's centreline is where the hand-built heavies have theirs.
+    assert.ok(body.min.y > spec.cl - 3.2, `something of the ${kind} hangs ${(spec.cl - body.min.y).toFixed(2)} m under her`);
+    // A turning airscrew on every engine, each where the engine is.
+    assert.equal(g.userData.props.length, spec.nacelles.length * 2, `the ${kind} has ${g.userData.props.length} airscrews`);
+    for (const h of g.userData.props) {
+      assert.ok(Math.abs(h.position.x) > 1 && h.position.z > 0, `an airscrew of the ${kind} is not out on a wing ahead of it`);
+    }
+    // Bay doors that swing down and out about their hinges.
+    const doors = g.userData.parts.filter((q) => q.name === 'bayPort' || q.name === 'bayStbd');
+    assert.equal(doors.length, 2, `the ${kind}'s bay has ${doors.length} doors`);
+    for (const d of doors) {
+      d.node.updateMatrixWorld(true);
+      const shut = new THREE.Box3().setFromObject(d.node);
+      d.node.rotation.z = d.open;
+      d.node.updateMatrixWorld(true);
+      const open = new THREE.Box3().setFromObject(d.node);
+      d.node.rotation.z = 0;
+      assert.ok(open.min.y < shut.min.y - 0.2, `the ${kind}'s ${d.name} door does not swing down`);
+      const out = d.name === 'bayStbd' ? open.max.x > shut.max.x : open.min.x < shut.min.x;
+      assert.ok(out, `the ${kind}'s ${d.name} door swings in rather than out`);
+    }
+    // Her stick, inside her bay.
+    assert.equal(g.userData.rack.length, spec.bay.n, `the ${kind} carries ${g.userData.rack.length} of ${spec.bay.n}`);
+    const bay = p.userData.bay;
+    for (const cr of g.userData.rack) {
+      assert.ok(cr.position.z > bay.z0 && cr.position.z < bay.z1 && cr.position.y > bay.keel,
+        `a bomb hangs outside the ${kind}'s bay`);
+    }
+    // Every powered gun position the catalogue names, in its order, its
+    // barrels drawn, and laying where it is laid.
+    assert.deepEqual(g.userData.turrets.map((t) => t.name), spec.turrets.map((t) => t.name),
+      `the ${kind}'s turrets are not the ones the catalogue fights`);
+    for (const t of g.userData.turrets) {
+      let n = 0;
+      t.cradle.traverse((o) => { if (o.isMesh) n += o.geometry.index.count / 3; });
+      assert.ok(n > 20, `the ${kind}'s ${t.name} has no guns in it`);
+      // Laid level on her bearing, the barrels lie along it.
+      layTurret(t, t.home, 0);
+      t.ring.updateMatrixWorld(true);
+      // (They reach out ahead of their mounting along it, at least: a gun in
+      // a ball mount is mostly behind its ball.)
+      const bb = new THREE.Box3().setFromObject(t.cradle);
+      let reach = -Infinity;
+      for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) {
+        reach = Math.max(reach, (x - t.at[0]) * Math.sin(t.home) + (z - t.at[2]) * Math.cos(t.home));
+      }
+      assert.ok(reach > 0.2, `the ${kind}'s ${t.name} guns do not reach out along their own bearing`);
+      // And a positive elevation lifts their muzzles.
+      const lo = bb.max.y;
+      layTurret(t, t.home, Math.min(t.up, 0.5));
+      t.ring.updateMatrixWorld(true);
+      if (t.up > 0.1) {
+        assert.ok(new THREE.Box3().setFromObject(t.cradle).max.y > lo + 0.05,
+          `the ${kind}'s ${t.name} goes down when it is laid up`);
+      }
+    }
+    // Her cutaway ghosts her plating and shows the structure inside her, and
+    // putting her skin back on undoes both.
+    const before = g.userData.skin[0].o.material;
+    g.userData.cutaway(true);
+    assert.notEqual(g.userData.skin[0].o.material, before, `the ${kind}'s plating did not go to a ghost`);
+    const inside = p.userData.insideGroup;
+    assert.ok(inside && inside.visible, `the ${kind}'s cutaway shows nothing inside her`);
+    let men = 0;
+    inside.traverse((o) => { if (o.userData.airman) men += 1; });
+    assert.ok(men >= 2, `the ${kind} has ${men} men at her stations`);
+    const ib = new THREE.Box3().setFromObject(inside);
+    assert.ok(ib.max.z < body.max.z && ib.min.z > body.min.z, `the ${kind}'s insides stick out of her`);
+    g.userData.cutaway(false);
+    assert.equal(g.userData.skin[0].o.material, before, `the ${kind}'s plating did not come back`);
+    assert.equal(inside.visible, false, `the ${kind}'s structure stayed up with her skin back on`);
+    // The guns the simulation fights are where the model has them.
+    for (const [k, t] of g.userData.turrets.entries()) {
+      const [up, fwd] = BOMBERS[kind].postAt[k];
+      assert.ok(Math.abs(t.at[1] - spec.cl - up) < 0.05 && Math.abs(t.at[2] - fwd) < 0.05,
+        `the ${kind}'s ${t.name} is not where the catalogue says it is`);
+    }
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Infantry
 // ---------------------------------------------------------------------------
@@ -34224,6 +34427,44 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
         g.userData.recover();
         g.userData.step(t0 + 100);
         assert.ok(c.plane.visible, `${id}'s scout craned back aboard is not on her catapult`);
+      }
+    }
+  });
+}
+
+{
+  const { insideTest } = await import('../client/js/render/bomberInterior.js');
+  const { layTurret: layT } = await import('../client/js/render/planekit.js');
+  check('every airman aboard every bomber, at his station and in his turret, is inside her skin', () => {
+    // Every few points of every man, in her own frame, tried against her
+    // airframe and glazing -- each gunner across the whole of his traverse.
+    const v = new THREE.Vector3();
+    for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+      const g = heavyBomber(kind);
+      g.userData.aboard(true);
+      const p = g.userData.plane;
+      const inside = insideTest(p);
+      const men = [];
+      p.traverse((o) => { if (o.userData.airman) men.push(o); });
+      for (const m of men) {
+        const tur = (g.userData.turrets || []).find((t) => { let f = false; t.ring.traverse((o) => { if (o === m) f = true; }); return f; });
+        for (const k of tur ? [0, -1, -0.5, 0.5, 1] : [0]) {
+          if (tur) layT(tur, tur.home + k * tur.arc, 0);
+          g.updateMatrixWorld(true);
+          let out = 0, n = 0, at = null;
+          m.traverse((o) => {
+            if (!o.isMesh || !o.geometry.attributes.color) return;
+            const pos = o.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i += 3) {
+              p.worldToLocal(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+              n++;
+              if (!inside(v.x, v.y, v.z)) { out++; at = at || v.toArray().map((q) => q.toFixed(2)).join(', '); }
+            }
+          });
+          assert.ok(n > 0, `a man aboard the ${kind} has nothing to him`);
+          assert.equal(out, 0, `${out} of ${n} points of ${tur ? `the ${tur.name} gunner` : `a ${m.userData.pose}`} aboard the ${kind} are outside her, e.g. at (${at})`);
+        }
+        if (tur) layT(tur, tur.home, 0);
       }
     }
   });

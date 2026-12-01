@@ -1,0 +1,167 @@
+// The owner's Second World War heavies, as the game draws them: the
+// Lancaster, the Fortress, the Heinkel, the Junkers and the Betty.
+//
+// build/heavy-source.mjs turns each model into pieces -- her airframe, her
+// glass, one airscrew, the two doors of her bomb bay and the inside of it,
+// and the barrels of each of her powered gun positions -- each painted at
+// every point off the model's own textures. This decodes them and puts her
+// together: airscrews on their hubs, doors on their hinges and guns in
+// mountings that train, in the frame the hand-built heavies are drawn in
+// (nose +z, her fuselage's centreline `cl` metres up). What she carries in
+// her bay is hung there by planekit, which has the bombs.
+import * as THREE from '../../../vendor/three.module.js';
+import { decodePiece } from './sculpt.js';
+
+/** The kinds drawn off a model of their own, rather than lofted. */
+export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty'];
+
+// All four in the one file, fetched together -- loadShips waits on it with
+// the other aircraft before a battle or the bomber yard can want them -- and
+// not imported with the game: it is three megabytes. One file rather than
+// four because the published build is held to so many by its host.
+let DATA = {};
+let loading = null;
+
+/** Fetch all four. */
+export function loadHeavies() {
+  loading ||= import('./heavyModel.data.js').then((m) => {
+    DATA = m.HEAVIES;
+  }, (e) => { loading = null; throw e; });
+  return loading;
+}
+
+/** Fetch one of them -- which is to say all four. */
+export function loadHeavy(kind) {
+  return MODEL_HEAVIES.includes(kind) ? loadHeavies() : Promise.resolve();
+}
+
+/** Whether she can be built off her model now, without waiting for anything. */
+export function heavyReady(kind) { return !!DATA[kind]; }
+
+const GEOS = {};
+/** Every piece of her, decoded once and shared by everything that draws her. */
+function geometries(kind) {
+  if (GEOS[kind]) return GEOS[kind];
+  const g = {};
+  for (const [k, v] of Object.entries(DATA[kind].pieces)) {
+    if (v === null) g[k] = null;
+    else g[k] = Array.isArray(v) ? v.map(decodePiece) : decodePiece(v);
+  }
+  GEOS[kind] = g;
+  return g;
+}
+
+// How each is finished. The Fortress is bare alloy and polished; the other
+// three are painted, and a painted aeroplane has a soft sheen at most.
+const FINISH = {
+  lancaster: { specular: 0x1c1f22, shininess: 12 },
+  fortress: { specular: 0x80868c, shininess: 60 },
+  heinkel: { specular: 0x2a2e32, shininess: 16 },
+  junkers: { specular: 0x2a2e32, shininess: 16 },
+  betty: { specular: 0x2a2e32, shininess: 16 },
+};
+
+const MATS = {};
+/** What she is made of: her paint, her airscrews, her glass, her guns and the dark inside of her bay. */
+function materials(kind) {
+  if (MATS[kind]) return MATS[kind];
+  const f = FINISH[kind];
+  const m = {
+    skin: new THREE.MeshPhongMaterial({ vertexColors: true, specular: f.specular, shininess: f.shininess }),
+    // Thin blades, seen edge-on as often as not: both faces drawn.
+    prop: new THREE.MeshPhongMaterial({
+      vertexColors: true, specular: 0x30353a, shininess: 30, side: THREE.DoubleSide,
+    }),
+    glass: new THREE.MeshPhongMaterial({
+      color: 0x6f8794, specular: 0xe6eef2, shininess: 120,
+      transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide,
+    }),
+    bay: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    gun: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x444a50, shininess: 40 }),
+  };
+  // Painted in their own colours: dressPlane leaves them alone.
+  for (const x of Object.values(m)) x.userData.painted = true;
+  MATS[kind] = m;
+  return m;
+}
+
+/**
+ * One of them, nose +z, in her own group with her centreline `cl` up.
+ *
+ * `userData.props` are her airscrew hubs, each turning about its own z;
+ * `userData.parts` her bay doors (`node`, swung about z by `open` times how
+ * far the bay is open); `userData.turrets` her powered gun positions, each a
+ * ring that trains and a cradle that elevates, as every heavy's are (see
+ * layTurret), with the arcs `arcs` gives them by name; `userData.bay` where
+ * her bay is, for whatever hangs a stick in it.
+ */
+export function heavyModel(kind, arcs = []) {
+  const g = geometries(kind);
+  const M = materials(kind);
+  const meta = DATA[kind].meta;
+  const p = new THREE.Group();
+  for (const geo of g.body) p.add(new THREE.Mesh(geo, M.skin));
+  // Her glazing, where the model has any of its own: a Meshy model's is
+  // painted on her (the Betty).
+  if (g.glass && g.glass.attributes.position.count) {
+    const glass = new THREE.Mesh(g.glass, M.glass);
+    glass.renderOrder = 2;
+    p.add(glass);
+  }
+  if (g.bay) p.add(new THREE.Mesh(g.bay, M.bay));
+  // Her airscrews, all the one shape, each a little round from the last so
+  // they do not stand in step.
+  p.userData.props = meta.hubs.map((h, i) => {
+    const hub = new THREE.Group();
+    hub.position.fromArray(h);
+    hub.rotation.z = i * 0.7;
+    hub.add(new THREE.Mesh(g.prop, M.prop));
+    p.add(hub);
+    return hub;
+  });
+  // The bay doors, each on the hinge along the top of it, swinging down and
+  // out: the port one (on -x) the other way round from the starboard.
+  p.userData.parts = [];
+  const bay = meta.bay;
+  if (bay && g.doorL) {
+    const zc = (bay.z0 + bay.z1) / 2;
+    for (const [side, name, sx] of [['L', 'bayPort', -1], ['R', 'bayStbd', 1]]) {
+      const hinge = new THREE.Group();
+      hinge.position.set(sx * bay.x, bay.y, zc);
+      hinge.add(new THREE.Mesh(side === 'L' ? g.doorL : g.doorR, M.skin));
+      p.add(hinge);
+      p.userData.parts.push({ name, node: hinge, axis: 'z', open: sx * bay.open });
+    }
+  }
+  p.userData.bay = bay;
+  // Her guns, in their mountings. Each set of barrels is drawn where the
+  // model has it, in a cradle inside a ring turned to the bearing it lies on;
+  // the ring is stood on its head, and the barrels inside the cradle with
+  // it, so that a positive elevation lifts them -- the sense every gunner in
+  // the game lays his guns in (see layTurret).
+  const deg = (v, d) => (((v === undefined ? d : v) * Math.PI) / 180);
+  p.userData.turrets = meta.guns.map((q, k) => {
+    const o = arcs.find((a) => a.name === q.name) || {};
+    const ring = new THREE.Group();
+    ring.position.fromArray(q.at);
+    ring.rotation.y = q.home;
+    ring.scale.y = -1;
+    const cradle = new THREE.Group();
+    ring.add(cradle);
+    const barrels = new THREE.Mesh(g.guns[k], M.gun);
+    barrels.rotation.y = -q.home;
+    barrels.scale.y = -1;
+    cradle.add(barrels);
+    p.add(ring);
+    return {
+      name: q.name, ring, cradle, home: q.home,
+      arc: deg(o.arc, 180), up: deg(o.up, 60), down: deg(o.down, 30),
+      at: q.at.slice(), r: o.r || 0.5, guns: o.guns || 2,
+    };
+  });
+  p.userData.kind = kind;
+  p.userData.span = meta.span;
+  p.userData.length = meta.length;
+  p.userData.sculpt = true;
+  return p;
+}

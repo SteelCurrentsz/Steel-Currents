@@ -983,6 +983,7 @@ input[type="range"] { accent-color: var(--red); }
 .fly-btn.chaff.spent { opacity: 0.35; }
 .fly-btn.bombcam { font-size: 0.5rem; line-height: 1.25; }
 .fly-btn.brakes { font-size: 0.5rem; line-height: 1.25; }
+.fly-btn.walk { font-size: 0.5rem; line-height: 1.25; }
 .fly-btn.brakes.on {
   background: rgba(230, 207, 156, 0.24); border-color: rgba(230, 207, 156, 0.85);
   color: var(--sand);
@@ -2189,6 +2190,17 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
   opacity: 0.8;
 }
 .yard-extra:hover { opacity: 1; }
+/* Under the cutaway key. */
+.yard-walk { top: calc(max(1.6rem, env(safe-area-inset-top)) + 6.2rem); }
+.yard-walk-hint {
+  display: none; position: absolute; left: 50%; bottom: max(1.2rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%); margin: 0; max-width: min(34rem, 86vw); text-align: center;
+  font-size: 0.85rem; opacity: 0.8; pointer-events: none;
+}
+/* Aboard her, the sheets and the name are out of the way. */
+#screen-bombers.walking .yard-sheet,
+#screen-bombers.walking .yard-head { display: none; }
+#screen-bombers.walking .yard-walk-hint { display: block; }
 .yard-extra[aria-pressed="true"] {
   background: var(--sand); border-color: var(--sand); color: #0b141d; opacity: 1;
 }

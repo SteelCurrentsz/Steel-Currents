@@ -400,7 +400,7 @@ class HudBase {
       flyDamageParts: $('fly-damage-parts'),
       flyGuns: $('fly-guns'), flyDrop: $('fly-drop'), flyLeave: $('fly-leave'),
       flyArms: $('fly-arms'), flyBombCam: $('fly-bombcam'), flyMoves: $('fly-moves'),
-      flyBrakes: $('fly-brakes'),
+      flyBrakes: $('fly-brakes'), flyWalk: $('fly-walk'),
       flyHover: $('fly-hover'),
       flyLock: $('fly-lock'), flyLockLabel: $('fly-lock-label'),
       flyLockOn: $('fly-lockon'), flyMsl: $('fly-msl'),
@@ -1492,6 +1492,7 @@ class HudBase {
     if (el.flyArms) el.flyArms.onclick = () => this.togglePanel('arms');
     if (el.flyBombCam) el.flyBombCam.onclick = () => this.flyFns.bombCam?.();
     if (el.flyBrakes) el.flyBrakes.onclick = () => this.flyFns.brakes?.();
+    if (el.flyWalk) el.flyWalk.onclick = () => this.flyFns.walk?.();
     if (el.flyHover) el.flyHover.onclick = () => this.flyFns.hover?.();
     if (el.flyLockOn) el.flyLockOn.onclick = () => this.flyFns.lock?.();
     if (el.flyMsl) el.flyMsl.onclick = () => this.flyFns.missile?.();
@@ -1646,6 +1647,11 @@ class HudBase {
     if (!b) return;
     b.hidden = !has;
     b.classList.toggle('on', !!has && !!out);
+  }
+
+  /** The key down out of a heavy's cockpit and into the body of her: a heavy only. */
+  setWalkAboard(on) {
+    if (this.el.flyWalk) this.el.flyWalk.hidden = !on;
   }
 
   /**
