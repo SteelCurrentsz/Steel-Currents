@@ -270,8 +270,9 @@ export const BOMBERS = {
     // Every gun position aboard, powered or not, in the order the model
     // builds them -- the simulation fights each one, and each can be shot out.
     posts: ['dorsal', 'tail'],
-    // Where each one is on her, [up, forward] in metres off her middle.
-    postAt: [[1.02, -1.80], [0.06, -9.40]],
+    // Where each one is on her, [up, forward] in metres off her middle and
+    // her centreline, as the owner's model has them (build/heavy-source.mjs).
+    postAt: [[1.52, -0.79], [0.52, -9.81]],
     guns: 5,
     calibre: '20 mm Type 99, 7.7 mm Type 92',
     arcs: 'Dorsal 360°, tail 60°',

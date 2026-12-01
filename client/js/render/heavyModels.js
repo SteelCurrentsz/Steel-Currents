@@ -1,5 +1,5 @@
-// The owner's four Second World War heavies, as the game draws them: the
-// Lancaster, the Fortress, the Heinkel and the Junkers.
+// The owner's Second World War heavies, as the game draws them: the
+// Lancaster, the Fortress, the Heinkel, the Junkers and the Betty.
 //
 // build/heavy-source.mjs turns each model into pieces -- her airframe, her
 // glass, one airscrew, the two doors of her bomb bay and the inside of it,
@@ -13,7 +13,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
 
 /** The kinds drawn off a model of their own, rather than lofted. */
-export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers'];
+export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty'];
 
 // All four in the one file, fetched together -- loadShips waits on it with
 // the other aircraft before a battle or the bomber yard can want them -- and
@@ -58,6 +58,7 @@ const FINISH = {
   fortress: { specular: 0x80868c, shininess: 60 },
   heinkel: { specular: 0x2a2e32, shininess: 16 },
   junkers: { specular: 0x2a2e32, shininess: 16 },
+  betty: { specular: 0x2a2e32, shininess: 16 },
 };
 
 const MATS = {};
@@ -100,9 +101,13 @@ export function heavyModel(kind, arcs = []) {
   const meta = DATA[kind].meta;
   const p = new THREE.Group();
   for (const geo of g.body) p.add(new THREE.Mesh(geo, M.skin));
-  const glass = new THREE.Mesh(g.glass, M.glass);
-  glass.renderOrder = 2;
-  p.add(glass);
+  // Her glazing, where the model has any of its own: a Meshy model's is
+  // painted on her (the Betty).
+  if (g.glass && g.glass.attributes.position.count) {
+    const glass = new THREE.Mesh(g.glass, M.glass);
+    glass.renderOrder = 2;
+    p.add(glass);
+  }
   if (g.bay) p.add(new THREE.Mesh(g.bay, M.bay));
   // Her airscrews, all the one shape, each a little round from the last so
   // they do not stand in step.

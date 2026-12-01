@@ -1,8 +1,8 @@
-// The owner's four Second World War heavies, from the glbs they came as to
-// the pieces the game flies: the Lancaster, the Fortress, the Heinkel and the
-// Junkers.
+// The owner's Second World War heavies, from the glbs they came as to the
+// pieces the game flies: the Lancaster, the Fortress, the Heinkel, the
+// Junkers and the Betty.
 //
-//   node build/heavy-source.mjs [lancaster|fortress|heinkel|junkers ...]
+//   node build/heavy-source.mjs [lancaster|fortress|heinkel|junkers|betty ...]
 //     ->  client/js/render/heavyModel.data.js
 //
 // All four go in the one data file. The published build is held to so many
@@ -20,6 +20,7 @@
 //   "B-17" by Bomber3749, CC BY 4.0 (https://skfb.ly/pvX9u)
 //   "He 111 H-16 (War Thunder)" by KojfDiscord, CC BY 4.0 (https://skfb.ly/pBBs7)
 //   "Ju 88 A-4 (War Thunder)" by KojfDiscord, CC BY 4.0 (https://skfb.ly/puRR6)
+//   and the owner's own model of the G4M1 Betty, made with Meshy (no credit due)
 //
 // The same road build/b29-source.mjs takes the Superfortress down, written
 // once for four aeroplanes: each is turned into the game's frame (nose +z, up
@@ -275,6 +276,35 @@ const toByte = (x) => Math.max(0, Math.min(255, Math.round(x * 255)));
 const packed = (m) => packPieceCompact(m, (i) => [toByte(m.C[i * 3]), toByte(m.C[i * 3 + 1]), toByte(m.C[i * 3 + 2])]).toString('base64');
 const r3 = (v) => +v.toFixed(3);
 
+/**
+ * A gun the model has no barrel for, made: a round barrel of `len` metres
+ * and radius `r`, from its mounting out along `home`, with a thicker breech
+ * about the mounting itself.
+ */
+function barrel({ len, r, colour = [0.12, 0.12, 0.13] }, home) {
+  const m = { P: [], N: [], C: [], T: [] };
+  const hs = Math.sin(home), hc = Math.cos(home);
+  const tube = (a0, a1, rad) => {
+    const n = 10, i0 = m.P.length / 3;
+    for (let k = 0; k <= n; k++) {
+      const th = (k / n) * Math.PI * 2, cx = Math.cos(th), cy = Math.sin(th);
+      for (const a of [a0, a1]) {
+        // Across the bearing, up, and along it.
+        m.P.push(cx * rad * hc + a * hs, cy * rad, -cx * rad * hs + a * hc);
+        m.N.push(cx * hc, cy, -cx * hs);
+        m.C.push(...colour);
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      const a = i0 + k * 2;
+      m.T.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  };
+  tube(-0.25, 0.35, r * 2.2);
+  tube(0, len, r);
+  return m;
+}
+
 async function build(kind, K) {
   if (!K) throw new Error(`no such heavy: ${kind}`);
   const model = flatten(readFileSync(path.join(ROOT, 'assets/models', K.src)));
@@ -287,9 +317,13 @@ async function build(kind, K) {
   const S = K.scale || 1;
   for (let i = 0; i < P.length / 3; i++) {
     const p = K.turn(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
-    const n = K.turn(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
+    // A normal is turned the same way, and put back to unit length: a model
+    // stretched to her real proportions (`turn` may scale each axis) has
+    // normals that are no longer.
+    const n = (K.turnNormal || K.turn)(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
+    const nl = Math.hypot(n[0], n[1], n[2]) || 1;
     P[i * 3] = p[0] * S; P[i * 3 + 1] = p[1] * S; P[i * 3 + 2] = p[2] * S;
-    N[i * 3] = n[0]; N[i * 3 + 1] = n[1]; N[i * 3 + 2] = n[2];
+    N[i * 3] = n[0] / nl; N[i * 3 + 1] = n[1] / nl; N[i * 3 + 2] = n[2] / nl;
   }
   // A turn that mirrors her would turn every face inside out.
   if (K.mirrors) for (let t = 0; t < model.T.length; t += 3) { const a = model.T[t + 1]; model.T[t + 1] = model.T[t + 2]; model.T[t + 2] = a; }
@@ -535,7 +569,8 @@ async function build(kind, K) {
       }
     }
     if (prop) { PIECE[t] = PROP; continue; }
-    const gun = glass ? -1 : GUNS.findIndex((q) => (q.boxes || (q.box ? [q.box] : [])).some((b) => inBox(c, b)) && !(q.not && q.not(m, c)));
+    const gun = glass ? -1 : GUNS.findIndex((q) => ((q.boxes || (q.box ? [q.box] : [])).some((b) => inBox(c, b)) || (q.near && q.near(c)))
+      && !(q.not && q.not(m, c)));
     if (gun >= 0) { PIECE[t] = GUN0 + gun; continue; }
     if (glass) { PIECE[t] = GLASS; continue; }
     // An engine modelled down to its last bolt, in a material of its own,
@@ -560,7 +595,11 @@ async function build(kind, K) {
       for (let k = 0; k < 3; k++) {
         const v = model.T[t * 3 + k];
         const mt = model.M[t] % 1000;
-        const c = (MARK.includes(mt) && MARKC[MARK.indexOf(mt) % 4]) || K.tint?.(mt) || await colourOf(v, mt);
+        // A model with no paint of her own (the Meshy ones) is painted here,
+        // off where each point of her is and which way it faces.
+        const c = (MARK.includes(mt) && MARKC[MARK.indexOf(mt) % 4]) || K.tint?.(mt)
+          || (K.paint && K.paint(unplace([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]), [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]))
+          || await colourOf(v, mt);
         const q = (x) => Math.round(x * 1e4);
         const id = `${q(P[v * 3])},${q(P[v * 3 + 1])},${q(P[v * 3 + 2])}`;
         let n = key.get(id);
@@ -643,7 +682,7 @@ async function build(kind, K) {
   const guns = [];
   for (const [k, q] of GUNS.entries()) {
     const at = place(q.at);
-    const g = await piece(GUN0 + k, q.keep || 0.6, at);
+    const g = q.make ? barrel(q.make, q.home) : await piece(GUN0 + k, q.keep || 0.6, at);
     let sx = 0, sz = 0, far = 0;
     for (let i = 0; i < g.P.length / 3; i++) {
       const d = Math.hypot(g.P[i * 3], g.P[i * 3 + 2]);
@@ -729,6 +768,53 @@ const within = (p, x, y, z) => {
   return near >= x[0] && Math.max(a, b) <= x[1]
     && p.lo[1] >= y[0] && p.hi[1] <= y[1] && p.lo[2] >= z[0] && p.hi[2] <= z[1];
 };
+
+// The Betty's Meshy model is a unit long; these stretch it to her span
+// (24.89 m, along its z) and her length (19.97 m, along its x).
+const BETTY = { sx: 24.89 / 1.907, sy: 12.5, sz: 19.97 / 1.670 };
+/** A point of her as the game has her (turned, stretched) back to the model's own. */
+const bettyRaw = (c) => [-c[2] / BETTY.sz, c[1] / BETTY.sy, c[0] / BETTY.sx];
+/** And the other way. */
+const bettyAt = ([x, y, z]) => [z * BETTY.sx, y * BETTY.sy, -x * BETTY.sz];
+/** How far a point is from a segment, in a plane. */
+function segment(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+const IJN_GREEN = [0.21, 0.26, 0.19], IJN_GREY = [0.6, 0.62, 0.56], HINO = [0.66, 0.09, 0.09], WHITE = [0.86, 0.86, 0.84];
+/**
+ * Her paint, at a point of her and the way it faces, both in the model's own
+ * frame (nose -x, span z, up y): green above and grey below, her cowlings
+ * black, the inboard leading edges yellow, the glazing dark, the hinomaru on
+ * her wings, above and below, and ringed in white on her fuselage.
+ */
+function BETTY_PAINT([x, y, z], n) {
+  const az = Math.abs(z);
+  // Her airscrews: dark blades and spinner ahead of the cowling.
+  if (x < -0.395 && Math.hypot(y + 0.08, az - 0.229) < 0.13) return [0.22, 0.2, 0.18];
+  // The cowlings.
+  if (x < -0.3 && Math.hypot(y + 0.08, az - 0.229) < 0.085) return [0.08, 0.08, 0.09];
+  // The glazing: her nose, the cockpit, the dorsal blister, the tail cone.
+  const GLASS = [0.16, 0.22, 0.27];
+  if (az < 0.07 && ((x < -0.6 && y > -0.07) || (x > -0.52 && x < -0.36 && y > 0.025)
+    || (x > 0.03 && x < 0.11 && y > 0.05) || (x > 0.805 && y > -0.05 && y < 0.04))) return GLASS;
+  // The hinomaru on her wings, top and bottom, out near the tips.
+  if (az > 0.3 && Math.hypot(x - 0.0, az - 0.66) < 0.058 && y > -0.06 && y < -0.01) return HINO;
+  // And on her fuselage, ringed in white.
+  if (az > 0.02 && az < 0.1 && Math.abs(x - 0.45) < 0.06 && Math.abs(n[2]) > 0.35) {
+    const d = Math.hypot(x - 0.45, y - 0.03);
+    if (d < 0.04) return HINO;
+    if (d < 0.05) return WHITE;
+  }
+  // Yellow along the inboard leading edges, fuselage to nacelle.
+  if (x < 0.1 && az > 0.105 && az < 0.165 && n[0] < -0.5 && y > -0.08 && y < 0.02) return [0.85, 0.6, 0.1];
+  // Green over grey: on the wings by which way the skin faces, on her
+  // fuselage and her nacelles by how high it is.
+  const onWing = az > 0.12 && y > -0.09 && y < 0.03 && !(Math.hypot(y + 0.08, az - 0.229) < 0.09);
+  if (onWing) return n[1] >= 0 ? IJN_GREEN : IJN_GREY;
+  return y > -0.05 || n[1] > 0.5 ? IJN_GREEN : IJN_GREY;
+}
 
 const KINDS = {
   // S for Sugar as she is at Hendon: on her wheels, nine degrees nose-up, with
@@ -848,6 +934,40 @@ const KINDS = {
     keep: 0.12,
     fine: 0.3,
   },
+  // The G4M1, off the owner's Meshy model: one welded skin with no paint of
+  // its own, nose along -x, a unit long, wheels down. Stretched to her real
+  // span and length (Meshy's proportions are not quite hers), her wheels
+  // left behind, her airscrews and her dorsal gun cut out of her by where
+  // they are, and painted here (BETTY_PAINT) in the Navy's green over grey.
+  betty: {
+    src: 'Meshy_AI_Mitsubishi_G4M_Betty__1201134407_low_poly-maximum-compressed.glb',
+    credit: 'the owner\'s Meshy model of the G4M1',
+    turn: (x, y, z) => [z * BETTY.sx, y * BETTY.sy, -x * BETTY.sz],
+    turnNormal: (x, y, z) => [z / BETTY.sx, y / BETTY.sy, -x / BETTY.sz],
+    cl: 2.40, datum: [0, -0.047 * BETTY.sy, 0],
+    drop: (c) => {
+      const [x, y, z] = bettyRaw(c);
+      // Her main wheels and legs, and the doors of their wells hanging open.
+      return (Math.abs(Math.abs(z) - 0.229) < 0.08 && y < -0.15 && x > -0.27 && x < -0.05)
+        || (Math.abs(Math.abs(z) - 0.229) < 0.075 && y < -0.138 && x > -0.3 && x < 0.02)
+        || (x > 0.5 && x < 0.66 && Math.abs(z) < 0.05 && y < -0.135);
+    },
+    glass: () => false,
+    paint: (c, n) => BETTY_PAINT(bettyRaw(c), [-n[2], n[1], n[0]]),
+    // Her two Kasei, each a three-bladed airscrew ahead of a black cowling.
+    engines: [[0.229 * BETTY.sx, -0.08 * BETTY.sy, 0.43 * BETTY.sz]],
+    propR: 1.75, propAft: 0.5, propFwd: 0.6, hubR: 0.3,
+    // The Type 92 in her dorsal blister, stowed aft and up; and the 20 mm in
+    // her tail cone, which the model is too small to have and is made.
+    guns: [
+      { name: 'dorsal', at: bettyAt([0.07, 0.075, 0]), home: Math.PI,
+        near: (c) => { const [x, y, z] = bettyRaw(c); return Math.abs(z) < 0.012 && segment([x, y], [0.095, 0.083], [0.178, 0.114]) < 0.009; } },
+      { name: 'tail', at: bettyAt([0.825, -0.005, 0]), home: Math.PI, make: { len: 1.3, r: 0.035 } },
+    ],
+    bay: { z0: -0.1 * BETTY.sz, z1: 0.2 * BETTY.sz, y: -0.125 * BETTY.sy, x: 0.055 * BETTY.sx, deep: 0.6 },
+    keep: 0.4,
+    fine: 0.25,
+  },
 };
 
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));
@@ -864,7 +984,8 @@ for (const kind of pick.length ? pick : Object.keys(KINDS)) HEAVIES[kind] = awai
 const text = [
   '// Generated by build/heavy-source.mjs from the owner\'s models of the Lancaster',
   '// (mgg8, CC0), the B-17 (Bomber3749, CC BY 4.0), the He 111 and the Ju 88',
-  '// (KojfDiscord, CC BY 4.0). Do not hand-edit -- regenerate from assets/models.',
+  '// (KojfDiscord, CC BY 4.0), and the owner\'s own Meshy model of the G4M.',
+  '// Do not hand-edit -- regenerate from assets/models.',
   `export const HEAVIES = ${JSON.stringify(Object.fromEntries(Object.keys(KINDS).filter((k) => HEAVIES[k]).map((k) => [k, HEAVIES[k]])))};`,
   '',
 ].join('\n');

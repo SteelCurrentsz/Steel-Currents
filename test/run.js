@@ -31862,7 +31862,7 @@ check("the owner's B-29 is built with turning airscrews, swinging doors and the 
 
 const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');
 await loadHeavies();
-check("the owner's Lancaster, Fortress, Heinkel and Junkers are built off their models, whole and flying", () => {
+check("the owner's Lancaster, Fortress, Heinkel, Junkers and Betty are built off their models, whole and flying", () => {
   for (const kind of MODEL_HEAVIES) {
     assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
     const g = heavyBomber(kind);
