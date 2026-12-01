@@ -20014,8 +20014,7 @@ check('the inside of her is modelled, and drawn only when her skin is off', () =
     const body = new THREE.Box3().setFromObject(p);
     let men = 0;
     IN.traverse((o) => {
-      if (!o.isMesh || !o.material || !o.material.color) return;
-      if (o.material.color.getHex() !== 0xb59234) return;     // a Mae West
+      if (!o.userData.airman) return;
       men += 1;
       const at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
       assert.ok(body.containsPoint(at), `a man aboard the ${kind} is outside her`);
@@ -31858,6 +31857,67 @@ check("the owner's B-29 is built with turning airscrews, swinging doors and the 
   const dim = all.getSize(new THREE.Vector3());
   assert.ok(Math.abs(dim.x - 43.05) < 0.6, `she is ${dim.x.toFixed(2)} m across`);
   assert.ok(Math.abs(dim.z - 30.18) < 0.8, `she is ${dim.z.toFixed(2)} m long`);
+});
+
+const { airman, Gore, POSES } = await import('../client/js/render/airman.js');
+check('an airman is rigged, posed, animated, and comes apart when a shell bursts beside him', () => {
+  // Every pose puts his pieces somewhere different, and every one of them
+  // keeps him in one piece: no joint left open by more than a few centimetres.
+  const scene = new THREE.Scene();
+  const gore = new Gore(scene);
+  const tips = (m) => {
+    m.updateMatrixWorld(true);
+    const out = {};
+    for (const [k, b] of Object.entries(m.userData.bones)) out[k] = new THREE.Vector3().setFromMatrixPosition(b.node.matrixWorld);
+    return out;
+  };
+  const standing = tips(airman({ pose: 'standing' }));
+  assert.ok(standing.neck.y > 1.4 && standing.neck.y < 1.7, `his neck is ${standing.neck.y.toFixed(2)} m up standing`);
+  assert.ok(standing.kneeL.y > 0.35 && standing.kneeL.y < 0.6, 'his knees are not where knees are');
+  for (const pose of Object.keys(POSES)) {
+    const m = airman({ pose, seed: 3 });
+    scene.add(m);
+    const at = tips(m);
+    if (pose === 'pilot' || pose === 'seated' || pose === 'gunner') {
+      // Sitting: knees forward of his hips and about level with them.
+      assert.ok(at.kneeL.z > at.hipL.z + 0.25 && Math.abs(at.kneeL.y - at.hipL.y) < 0.2, `seated ${pose}, his knees are not in front of him`);
+      assert.ok(at.neck.y > 0.45, `seated ${pose}, his head is not over his hips`);
+    }
+    if (pose === 'prone') assert.ok(at.neck.z > 0.4 && at.neck.y < 0.3, 'lying on his front, his head is not ahead of him');
+    // Animated: a few seconds of him moves him, and a pose is reached and held.
+    const before = m.userData.bones.neck.node.rotation.y;
+    for (let i = 0; i < 120; i++) m.userData.update(1 / 30);
+    assert.ok(Number.isFinite(m.userData.bones.neck.node.rotation.y), 'he came apart animating');
+    if (pose === 'pilot') assert.notEqual(m.userData.bones.neck.node.rotation.y, before, 'he never looks about him');
+  }
+  // A splinter wounds him; he bleeds, and lives.
+  const a = airman({ pose: 'gunner', seed: 4 });
+  scene.add(a);
+  a.updateMatrixWorld(true);
+  a.userData.hit(new THREE.Vector3(0.3, 0.4, 0.3), 0.5, gore);
+  assert.ok(a.userData.alive && a.userData.wounded, 'a splinter killed him, or did nothing');
+  assert.ok(gore.live.length > 5, 'a man hit bled nothing into the air');
+  // A bigger one kills him: he slumps, and a pool spreads under him.
+  const b = airman({ pose: 'pilot', seed: 5 });
+  scene.add(b);
+  b.updateMatrixWorld(true);
+  b.userData.hit(new THREE.Vector3(0, 0.5, 0.4), 1.8, gore);
+  assert.ok(!b.userData.alive, 'a heavy splinter left him alive');
+  for (let i = 0; i < 90; i++) { b.userData.update(1 / 30); gore.update(1 / 30); }
+  assert.ok(b.userData.bones.spine.node.rotation.x > 0.4, 'dead, he still sits up straight');
+  // A shell bursting at his elbow takes something off him, and it goes.
+  const c = airman({ pose: 'gunner', seed: 6 });
+  scene.add(c);
+  c.updateMatrixWorld(true);
+  c.userData.hit(new THREE.Vector3(0.6, 0.9, 0.4), 4, gore);
+  assert.ok(!c.userData.alive, 'blown apart, he lives');
+  assert.equal(gore.pieces.length, 1, 'nothing came off him');
+  const piece = gore.pieces[0].node;
+  const y0 = piece.position.y;
+  for (let i = 0; i < 60; i++) gore.update(1 / 30);
+  assert.ok(piece.position.y < y0 - 1, 'what came off him hangs in the air');
+  gore.clear();
+  assert.equal(gore.pieces.length, 0, 'what came off him was not cleared away');
 });
 
 const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');

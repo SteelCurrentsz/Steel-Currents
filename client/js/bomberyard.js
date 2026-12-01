@@ -16,6 +16,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { skyDome } from './render/scene.js';
 import { heavyBomber, HEAVY, layTurret, heavyIsReady, loadHeavyFor } from './render/planekit.js';
+import { airman, Gore } from './render/airman.js';
 import { BOMBERS } from '../../shared/bombers.js';
 
 // How far under her the city is. A heavy bombed from eighteen thousand feet --
@@ -323,6 +324,23 @@ class Flak {
     this.nextTracer = 0.2;
   }
 
+  /**
+   * One burst where it is put: the one in a hundred that comes close enough
+   * to put splinters through her skin (see the yard's `casualties`).
+   */
+  burstAt(at, span) {
+    const size = span * 0.12;
+    const puff = new THREE.Sprite(this.puffMat.clone());
+    puff.position.copy(at);
+    puff.scale.setScalar(size * 0.4);
+    this.group.add(puff);
+    const flash = new THREE.Sprite(this.flashMat.clone());
+    flash.position.copy(at);
+    flash.scale.setScalar(size * 1.4);
+    this.group.add(flash);
+    this.live.push({ puff, flash, t: 0, size, drift: GROUND * 0.16 });
+  }
+
   /** One burst, somewhere round her but never on her. */
   burst(span) {
     const r = this.rand;
@@ -464,6 +482,9 @@ export class BomberScene {
     this.scene.add(this.draw);
 
     this.flak = new Flak(this.scene);
+    // What the flak does to the men aboard her: see `casualties`.
+    this.gore = new Gore(this.scene);
+    this.crew = [];
 
     this.plane = null;
     this.id = null;
@@ -549,7 +570,11 @@ export class BomberScene {
     });
     // And what each gunner is doing with his turret, which is his own to
     // decide: they do not all point the same way.
-    this.lays = this.turrets.map((t, i) => ({ t, az: 0, el: 0, phase: i * 1.7 }));
+    this.lays = this.turrets.map((t, i) => ({ t, az: 0, el: 0, phase: i * 1.7, gunner: null }));
+    this.gore.clear();
+    this.mustered();
+    this.hurtThisRun = 0;
+    this.nextNear = 6 + Math.random() * 6;
     // Where the lamp hangs: just under the open bay, on the centreline.
     this.bayAt = this.hoist.length
       ? new THREE.Vector3(0, this.hoist[0].home.y - 0.9, this.plane.userData.bayZ ?? spec.bay.z)
@@ -700,6 +725,9 @@ export class BomberScene {
     this.runIn(dt);
     this.flak.update(dt, this.span);
     this.manTurrets(dt);
+    this.casualties(dt);
+    for (const m of this.crew) m.userData.update(dt);
+    this.gore.update(dt);
     // On while she is being bombed up, off the moment the doors start to shut.
     const want = this.phase === 'load' ? 5.5 : 0;
     this.lamp.intensity += (want - this.lamp.intensity) * Math.min(1, dt * 2.2);
@@ -758,7 +786,9 @@ export class BomberScene {
       } else if (this.phase === 'shut') { this.phase = 'home'; this.clock = 3.5; }
       else if (this.phase === 'home') {
         // Bombed up again. The armourers load from the after station forward,
-        // because that is the end the trolley comes up to.
+        // because that is the end the trolley comes up to. And whoever was
+        // hit over the target has been taken off her, and replaced.
+        this.freshCrew();
         this.phase = 'load';
         this.clock = 1.2;
         this.next = this.rack.length - 1;
@@ -848,6 +878,13 @@ export class BomberScene {
     const at = new THREE.Vector3();
     for (const q of this.lays) {
       const t = q.t;
+      // A turret whose gunner is dead lays itself nowhere: its guns sag on
+      // their trunnions and it swings no more.
+      if (q.gunner && !q.gunner.userData.alive) {
+        q.el += (-t.down * 0.6 - q.el) * Math.min(1, dt * 0.8);
+        layTurret(t, q.az, q.el);
+        continue;
+      }
       // The nearest thing worth looking at, or a slow search if there is not
       // one: a gunner does not sit still.
       let best = null;
@@ -879,10 +916,79 @@ export class BomberScene {
     }
   }
 
+  /**
+   * Who is aboard her: every airman on the aeroplane, and each turret's own
+   * gunner, so a turret whose gunner is killed goes quiet.
+   */
+  mustered() {
+    this.crew = [];
+    if (!this.plane) return;
+    this.plane.traverse((o) => { if (o.userData.airman) this.crew.push(o); });
+    for (const q of this.lays) {
+      q.gunner = null;
+      q.t.ring.traverse((o) => { if (o.userData.airman) q.gunner = o; });
+    }
+  }
+
+  /**
+   * Over the target, now and then, a burst close enough to come through her
+   * skin -- and the man nearest it is hit. A splinter wounds him; a bigger
+   * one kills him; a shell bursting at his elbow takes him apart. No more
+   * than three of them a sortie: she has to get home.
+   */
+  casualties(dt) {
+    const over = this.phase === 'in' || this.phase === 'open' || this.phase === 'drop' || this.phase === 'shut';
+    if (!over || !this.crew.length || this.hurtThisRun >= 3) return;
+    this.nextNear -= dt;
+    if (this.nextNear > 0) return;
+    this.nextNear = 7 + Math.random() * 9;
+    // Only a man who can be seen: with her skin on, that is her gunners in
+    // their turrets; with it off, all of them.
+    const seen = (m) => { for (let n = m; n; n = n.parent) if (n.visible === false) return false; return true; };
+    const alive = this.crew.filter((m) => m.userData.alive && seen(m));
+    if (!alive.length) return;
+    const man = alive[Math.floor(Math.random() * alive.length)];
+    man.updateMatrixWorld(true);
+    const at = new THREE.Vector3().setFromMatrixPosition(man.matrixWorld);
+    // Where it came from: off to one side of her and a little above or
+    // below, a few metres out.
+    const side = at.x >= 0 ? 1 : -1;
+    const from = at.clone().add(new THREE.Vector3(side * (3 + Math.random() * 3), (Math.random() - 0.4) * 3, (Math.random() - 0.5) * 4));
+    this.flak.burstAt(from, this.span);
+    const roll = Math.random();
+    const power = roll < 0.4 ? 0.35 + Math.random() * 0.45 : roll < 0.82 ? 1.1 + Math.random() * 1.4 : 3.2 + Math.random() * 1.5;
+    // The splinters come in from the burst's side, about his chest.
+    const hitAt = at.clone().add(new THREE.Vector3(0, 0.45, 0)).lerp(from, 0.06);
+    man.userData.hit(hitAt, power, this.gore);
+    this.hurtThisRun++;
+  }
+
+  /** A fresh crew for the next sortie: the dead and the wounded taken off. */
+  freshCrew() {
+    let swapped = false;
+    for (const m of this.crew) {
+      if (m.userData.alive && !m.userData.wounded) continue;
+      const fresh = airman({ ...m.userData.spec });
+      fresh.position.copy(m.position);
+      fresh.rotation.copy(m.rotation);
+      fresh.visible = m.visible;
+      const parent = m.parent;
+      parent.remove(m);
+      parent.add(fresh);
+      swapped = true;
+    }
+    if (swapped) { this.gore.clear(); this.mustered(); }
+    this.hurtThisRun = 0;
+    this.nextNear = 6 + Math.random() * 6;
+  }
+
   /** Her skin off, so what is inside her reads. */
   setCutaway(on) {
     this.cut = !!on;
     this.plane?.userData.cutaway?.(this.cut);
+    // A modelled bomber's crew below decks come aboard with her structure,
+    // the first time it is shown.
+    this.mustered();
   }
 
   /** A bomb, copied off the crutch it was hanging on and let go. */

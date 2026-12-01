@@ -52,6 +52,10 @@ export class Heavies {
     if (b && b.stub && heavyIsReady(kind)) { this.drop(b); this.batches.delete(kind); b = null; }
     if (b) return b;
     const g = heavyBomber(kind);
+    // Her crew stay out of it: at a formation's range a man in a turret is
+    // a pixel, and a dozen of them in every machine would be most of the
+    // triangles in the sky.
+    g.traverse((o) => { if (o.userData.airman) o.visible = false; });
     // Her airscrews turn, so they are lifted out and drawn as batches of their
     // own -- nothing welded into a body can move. The same trick the carrier
     // aircraft use; see `flightModels`.

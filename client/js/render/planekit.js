@@ -41,6 +41,7 @@ import { b25Model, B25 } from './b25Model.js';
 import { b29Model, b29Ready, loadB29 } from './b29Model.js';
 import { b52Model, b52Ready, loadB52 } from './b52Model.js';
 import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
+import { airman } from './airman.js';
 import { navalAirModel } from './navalAirModel.js';
 
 // ---------------------------------------------------------------------------
@@ -4744,96 +4745,28 @@ function nacelle(nac, o) {
 }
 
 /**
- * A man, and the one thing he is doing.
- *
- * Seven of these are the difference between a fuselage with furniture in it
- * and an aeroplane with a crew aboard. They are built at the scale a man is:
- * about 1.75 m standing, 1.30 m from the seat pan to the top of the helmet
- * sitting down. `ry` turns him, `pose` is what he is at.
+ * A man, and the one thing he is doing: an airman off the owner's model
+ * (airman.js), rigged and posed. `pose` is what he is at -- 'pilot' at the
+ * column, 'seated' at a table or a panel, 'gunner' at his guns, 'prone' over
+ * the bomb sight, 'standing' -- and `ry` turns him. Seated and lying, his
+ * hips are at (x, y, z); standing, his feet. `scale` makes him smaller where
+ * the turret he is in is smaller than a man.
  */
 function crewman(p, o) {
-  const g = new THREE.Group();
-  g.position.set(o.x, o.y, o.z);
+  const pose = o.pose || 'seated';
+  const g = airman({ pose, scale: o.scale || 1, seed: CREW_SEED++ });
+  // Lying on his front his hips are a hand's breadth off the floor he is on.
+  g.position.set(o.x, o.y + (pose === 'prone' ? 0.03 : 0), o.z);
   g.rotation.y = o.ry || 0;
   p.add(g);
-  const pose = o.pose || 'seated';
-  const S = o.scale || 1;
-  const suit = P.suit;
-  // Torso, and the Mae West over it. A box with the corners eased off rather
-  // than a box: at this size an unrounded chest reads as a crate in a chair.
-  const torso = (lean) => {
-    const t = new THREE.Group();
-    t.rotation.x = lean;
-    g.add(t);
-    airframe(t, suit, [
-      { z: -0.16 * S, w: 0.44 * S, h: 0.30 * S, y: 0 },
-      { z: 0.10 * S, w: 0.48 * S, h: 0.34 * S, y: 0.02 * S },
-      { z: 0.34 * S, w: 0.46 * S, h: 0.32 * S, y: 0.02 * S },
-      { z: 0.52 * S, w: 0.36 * S, h: 0.26 * S, y: 0 },
-    ], { seg: 10, e: 0.86, mBot: suit });
-    // The life jacket, over his chest and round his neck.
-    airframe(t, P.maewest, [
-      { z: 0.26 * S, w: 0.40 * S, h: 0.30 * S, y: 0.02 * S },
-      { z: 0.44 * S, w: 0.38 * S, h: 0.28 * S, y: 0.02 * S },
-      { z: 0.52 * S, w: 0.30 * S, h: 0.22 * S, y: 0 },
-    ], { seg: 10, e: 0.86, capF: false, capA: false, mBot: P.maewest });
-    return t;
-  };
-  const head = (t, at) => {
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.115 * S, 10, 8), P.helmet);
-    h.position.set(0, at[0], at[1]);
-    h.scale.set(1, 1.1, 1.18);
-    t.add(h);
-    // The oxygen mask, which is what you actually see of a bomber crew's face.
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.062 * S, 8, 6), P.panelBlack);
-    m.position.set(0, at[0] - 0.03 * S, at[1] + 0.09 * S);
-    t.add(m);
-    return h;
-  };
-  const limb = (t, x, y, z, len, rx, r = 0.055) => {
-    const a = cyl(t, suit, r * S, r * 0.92 * S, len * S, x * S, y * S, z * S, 7);
-    a.rotation.x = rx;
-    return a;
-  };
-  if (pose === 'prone') {
-    // The bomb aimer, flat on his front over the sight with his head up.
-    const t = torso(Math.PI / 2);
-    t.position.y = 0.16 * S;
-    head(t, [0.10 * S, 0.60 * S]);
-    for (const sd of [-1, 1]) {
-      limb(t, sd * 0.22, -0.02 * S, -0.34 * S, 0.5, 0.1, 0.06);   // legs aft
-      limb(t, sd * 0.24, -0.06 * S, 0.38 * S, 0.42, 0.5, 0.05);   // arms forward
-    }
-  } else if (pose === 'standing') {
-    const t = torso(0);
-    t.position.y = 0.92 * S;
-    t.rotation.x = -Math.PI / 2;
-    head(t, [0.02 * S, 0.60 * S]);
-    for (const sd of [-1, 1]) {
-      const l = cyl(g, suit, 0.075 * S, 0.065 * S, 0.88 * S, sd * 0.11 * S, 0.46 * S, 0, 7);
-      l.rotation.x = 0;
-      limb(t, sd * 0.27, 0, 0.18 * S, 0.5, 0.2, 0.055);
-    }
-  } else {
-    // Seated: hips at the origin, thighs forward, back against the seat.
-    const t = torso(-Math.PI / 2 + (o.lean || 0.12));
-    t.position.y = 0.06 * S;
-    head(t, [0.02 * S, 0.62 * S]);
-    for (const sd of [-1, 1]) {
-      const th = cyl(g, suit, 0.085 * S, 0.075 * S, 0.44 * S,
-        sd * 0.12 * S, 0.02 * S, 0.22 * S, 7);
-      th.rotation.x = Math.PI / 2;
-      const sh = cyl(g, suit, 0.068 * S, 0.06 * S, 0.44 * S,
-        sd * 0.12 * S, -0.20 * S, 0.40 * S, 7);
-      sh.rotation.x = 0.12;
-      // Boots on the floor.
-      box(g, P.helmet, 0.11 * S, 0.09 * S, 0.24 * S,
-        sd * 0.12 * S, -0.40 * S, 0.46 * S);
-      // Arms forward to whatever he is holding.
-      limb(t, sd * 0.26, 0.02 * S, 0.30 * S, 0.46, 0.55, 0.055);
-    }
-  }
+  (p.userData.crew || (p.userData.crew = [])).push(g);
   return g;
+}
+let CREW_SEED = 1;
+/** Whether a piece is part of a man: the cutaway draws the men solid. */
+function aboard(o) {
+  for (let n = o; n; n = n.parent) if (n.userData.airman) return true;
+  return false;
 }
 
 /** A seat: pan, back, side frames and the straps over it. */
@@ -5007,7 +4940,7 @@ function bomberInside(p, s, CL, belly) {
   // The pilot, on the port side with his engineer beside him on the machines
   // that carried one.
   crewSeat(IN, { x: sideways, y: deckY, z: deckZ, armour: true, legs: deckY - FL });
-  crewman(IN, { x: sideways, y: deckY + 0.10, z: deckZ + 0.04, pose: 'seated' });
+  crewman(IN, { x: sideways, y: deckY + 0.10, z: deckZ + 0.04, pose: 'pilot' });
   // The column: a post out of the floor with the spectacle grip on top of it.
   const col = new THREE.Group();
   col.position.set(sideways, FL, deckZ + 0.62);
@@ -5158,7 +5091,7 @@ function bomberInside(p, s, CL, belly) {
     const sc = Math.max(0.58, Math.min(1, t.r / 0.62));
     box(t.ring, P.seat, t.r * 0.62, 0.06, t.r * 0.5, 0, -t.r * 0.10, -t.r * 0.18);
     box(t.ring, P.seat, t.r * 0.62, t.r * 0.5, 0.05, 0, t.r * 0.14, -t.r * 0.40);
-    crewman(t.ring, { x: 0, y: -t.r * 0.04, z: -t.r * 0.16, scale: sc, lean: 0.02 });
+    crewman(t.ring, { x: 0, y: -t.r * 0.04, z: -t.r * 0.16, scale: sc, pose: 'gunner' });
   }
   const tail = (p.userData.turrets || []).find((t) => t.name === 'tail');
   if (tail && I.tracks !== false) {
@@ -5811,7 +5744,7 @@ function heavyBomber(kind) {
   const ghosts = new Map();
   const skin = [];
   g.traverse((o) => {
-    if (!o.isMesh || o.userData.inside || Array.isArray(o.material)) return;
+    if (!o.isMesh || o.userData.inside || Array.isArray(o.material) || aboard(o)) return;
     const solid = o.material;
     let ghost = ghosts.get(solid);
     if (!ghost) {
@@ -5938,6 +5871,21 @@ function modelBomber(kind) {
       p.userData.rack.push(cr);
     }
   }
+  // A gunner in each of her turrets but the ball, behind his guns and
+  // turning with them. The ring is stood on its head (see heavyModel), so he
+  // sits in a holder that stands him the right way up again.
+  for (const t of p.userData.turrets) {
+    if (t.name === 'ball' || (MODEL_NO_GUNNER[kind] || []).includes(t.name)) continue;
+    // Sized and seated to the space the model has round his guns: by
+    // default his eyes level with them and his seat behind them, but in a
+    // tail or a nose too narrow for that he is smaller and higher.
+    const fit = (MODEL_GUNNER[kind] || {})[t.name] || {};
+    const sc = fit.scale || Math.max(0.58, Math.min(1, t.r / 0.62));
+    const holder = new THREE.Group();
+    holder.scale.y = -1;
+    t.ring.add(holder);
+    crewman(holder, { x: 0, y: (fit.y ?? -0.62) * sc, z: (fit.z ?? -0.34) * sc, scale: sc, pose: fit.pose || 'gunner' });
+  }
   // What she carries under her wings as well (the Junkers), on a crutch up
   // to the wing over it.
   for (const u of MODEL_STORES[kind] || []) {
@@ -5962,7 +5910,7 @@ function modelBomber(kind) {
   const skin = [];
   const ghosts = new Map();
   g.traverse((o) => {
-    if (!o.isMesh || Array.isArray(o.material) || o.material.transparent) return;
+    if (!o.isMesh || Array.isArray(o.material) || o.material.transparent || aboard(o)) return;
     let ghost = ghosts.get(o.material);
     if (!ghost) {
       ghost = new THREE.MeshBasicMaterial({
@@ -5983,6 +5931,27 @@ function modelBomber(kind) {
   };
   return g;
 }
+
+/** Turrets on the modelled heavies too tight for a man drawn in them: the Betty's tail cone. */
+const MODEL_NO_GUNNER = { betty: ['tail'], fortress: ['chin'] };
+/**
+ * Where a modelled heavy's gunner sits, by turret, where the default does not
+ * fit her: `y` and `z` of his hips from the guns' pivot, in his own heights
+ * (scaled with him), and `scale`.
+ */
+const MODEL_GUNNER = {
+  // Her tail gunner sits a little higher than his guns' line would put him.
+  lancaster: { tail: { y: -0.48, z: -0.3, scale: 0.86 } },
+  // The Fortress's knelt in the tail cone, forward of his guns.
+  fortress: { tail: { y: 0.0, z: -1.35, scale: 0.7, pose: 'kneeling' } },
+  // The Heinkel's nose gunner knelt in the glazing behind his gun; the
+  // gondola gunners of her and the Junkers lay on their fronts, head aft.
+  heinkel: {
+    nose: { y: -0.14, z: -1.3, scale: 0.72, pose: 'kneeling' },
+    gondola: { y: 0.16, z: -1.05, scale: 0.72, pose: 'prone' },
+  },
+  junkers: { gondola: { y: 0.14, z: -0.95, scale: 0.7, pose: 'prone' } },
+};
 
 /** Under-wing stores on the modelled heavies, measured off the models: [x, y, z], the wing over it, and the bomb. */
 const MODEL_STORES = {
