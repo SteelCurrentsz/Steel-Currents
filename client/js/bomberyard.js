@@ -17,6 +17,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { skyDome } from './render/scene.js';
 import { heavyBomber, HEAVY, layTurret, heavyIsReady, loadHeavyFor } from './render/planekit.js';
 import { airman, Gore } from './render/airman.js';
+import { walkStep } from './render/bomberInterior.js';
 import { BOMBERS } from '../../shared/bombers.js';
 
 // How far under her the city is. A heavy bombed from eighteen thousand feet --
@@ -1061,44 +1062,14 @@ export class BomberScene {
    * comes down -- and the camera at his eye.
    */
   stepAboard(dt) {
-    const w = this.walker, W = this.walk, K = this.keys;
-    let fwd = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - w.stick[1];
-    let side = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + w.stick[0];
-    // The arrows turn him, as well as walking him.
-    w.yaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0)) * dt * 1.8;
-    const len = Math.hypot(fwd, side);
-    if (len > 1) { fwd /= len; side /= len; }
-    const speed = K.ShiftLeft || K.ShiftRight ? 2.6 : 1.4;
-    const sn = Math.sin(w.yaw), cs = Math.cos(w.yaw);
-    // Facing +z at yaw nought; his right is -x.
-    let nx = w.x + (fwd * sn - side * cs) * speed * dt;
-    let nz = w.z + (fwd * cs + side * sn) * speed * dt;
-    nz = clamp(nz, W.z0, W.z1);
-    // A bulkhead is passed through its door and nowhere else.
-    for (const b of W.walls) {
-      if ((w.z - b.z) * (nz - b.z) < 0 && Math.abs(nx) > b.door) nz = w.z;
-    }
-    // What stands on her floor: walked round, not through.
-    const R = 0.2;
-    for (const t of W.things) {
-      const dx = nx - t.x, dz = nz - t.z;
-      const d = Math.hypot(dx, dz), m = t.r + R;
-      if (d < m && d > 1e-4) { nx = t.x + (dx / d) * m; nz = t.z + (dz / d) * m; }
-    }
-    const half = Math.max(0, W.half(nz) - R);
-    nx = clamp(nx, -half, half);
-    nz = clamp(nz, W.z0, W.z1);
-    const moved = Math.hypot(nx - w.x, nz - w.z);
-    w.x = nx; w.z = nz;
-    // His feet on her floor, or on a spar he is stepping over; his eye a
-    // man's height above them, or as high as her deckhead lets him stand.
-    let feet = W.floorAt(w.z);
-    for (const h of W.humps) if (Math.abs(w.z - h.z) < h.len / 2 + 0.15) feet += h.h;
-    const room = W.ceil(w.z) - feet;
-    const eye = clamp(room - 0.1, 0.45, 1.62);
-    w.bob += moved * 7;
-    const want = feet + eye + Math.sin(w.bob) * 0.025;
-    w.y += (want - w.y) * Math.min(1, dt * 10);
+    const w = this.walker, K = this.keys;
+    walkStep(w, this.walk, {
+      fwd: (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - w.stick[1],
+      side: (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + w.stick[0],
+      // The arrows turn him, as well as walking him.
+      turn: (K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0),
+      run: K.ShiftLeft || K.ShiftRight,
+    }, dt);
     this.camera.position.set(w.x, w.y, w.z);
     this.camera.rotation.set(w.pitch, w.yaw + Math.PI, 0, 'YXZ');
     this.cabinLamp.position.set(w.x, w.y + 0.2, w.z);

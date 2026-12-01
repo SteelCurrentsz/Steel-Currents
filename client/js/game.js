@@ -23,7 +23,13 @@ import {
   ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, storeOf, rearGunOf, rearSeatOf,
 } from './render/planes.js';
 import { cutFromHoles, breakCut, piecesOf, Pieces } from './render/breakup.js';
-import { HEAVY, HEAVY_KINDS } from './render/planekit.js';
+import { HEAVY, HEAVY_KINDS, heavyBomber } from './render/planekit.js';
+import { walkStep } from './render/bomberInterior.js';
+import { Gore } from './render/airman.js';
+
+// Scratch for the camera aboard a heavy.
+const CABIN_E = new THREE.Euler();
+const CABIN_Q = new THREE.Quaternion();
 import { b29Ready, b29Geometries, b29Materials } from './render/b29Model.js';
 import { BOMBERS } from '../../shared/bombers.js';
 import { audio } from './audio.js';
@@ -1128,6 +1134,7 @@ export class Battle {
       brakes: () => this.toggleBrakes(),
       hover: () => this.toggleHover(),
       move: (kind) => this.flyMove(kind),
+      walk: () => this.enterCabin(),
     });
     // The shell camera, beside the target plate: ride the rounds this ship is
     // firing.
@@ -1201,12 +1208,14 @@ export class Battle {
     document.getElementById('lamp-leave')?.addEventListener('click', () => this.leaveLamp(), mine);
     // The human view: a pin in her plan, and you on your own two feet there.
     this.man = null;
+    // Aboard one of the heavies, on foot: see enterCabin.
+    this.cabin = null;
     this.hud.onHumanPlan = () => this.humanPanel();
     this.hud.onHumanDeploy = (x, z) => this.deployMan(x, z);
     this.hud.onHumanBridge = () => this.deployBridge();
     this.hud.onHumanAshore = (where) => this.deployAshore(where);
     this.hud.bindHumanStick(() => { this.jumpAsked = true; });
-    document.getElementById('human-leave')?.addEventListener('click', () => this.leaveMan(), mine);
+    document.getElementById('human-leave')?.addEventListener('click', () => (this.cabin ? this.leaveCabin() : this.leaveMan()), mine);
     const fireKey = document.getElementById('gun-fire');
     if (fireKey) {
       fireKey.addEventListener('pointerdown', (e) => { e.preventDefault(); this.pullTrigger(); }, mine);
@@ -5121,6 +5130,8 @@ export class Battle {
           break;
         }
         case 'turretOut': {
+          // Aboard her, the gunner in it is the one it happened to.
+          if (this.cabin && this.cabin.id === ev.i) this.cabinHit(ev.k);
           // One of a heavy's turrets shot out. Her own pilot hears it off the
           // snapshot (see stepFlight); a captain watching her is told here.
           if (ev.tm === this.team && !(this.flight && this.flight.id === ev.i)
@@ -5461,6 +5472,12 @@ export class Battle {
     // A heavy's bombs off the keyboard as well as the DROP key, and out of the
     // bomb bay without leaving the battle.
     if (this.flight && this.flight.heavy && code === 'KeyG') { this.letGo(); return; }
+    // Out of her cockpit and back down her, on foot; and back again.
+    if (code === 'KeyI' && (this.cabin || (this.flight && this.flight.heavy) || this.watching?.kind === 'bomber')) {
+      if (this.cabin) this.leaveCabin(); else this.enterCabin();
+      return;
+    }
+    if (this.cabin && code === 'Escape') { this.leaveCabin(); return; }
     if (this.bombSight && code === 'Escape') { this.closeBombSight(); audio.click(); return; }
     // Out of a turret before out of anything else.
     if (this.turret && code === 'Escape') { this.manTurret({ turret: this.turret.name }); return; }
@@ -5491,6 +5508,8 @@ export class Battle {
       if (this.commandBat.tank && ['KeyQ', 'KeyE', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) return;
     }
     // Walking about her, the walking keys walk him and Space jumps.
+    // Aboard a heavy on foot, the walking keys walk him and nothing else.
+    if (this.cabin && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) return;
     if (this.man) {
       if (code === 'Space') { this.jumpAsked = true; return; }
       if (code === 'Escape') { this.leaveMan(); return; }
@@ -7177,6 +7196,7 @@ export class Battle {
     this.hud.setWatchBanner(null);
     this.hud.setFlyOffer(false);
     this.hud.setCockpit(true, this.flight.id);
+    this.hud.setWalkAboard(true);
     this.hud.setArmament('BOMBS');
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
@@ -7308,6 +7328,114 @@ export class Battle {
     return (ax, ay, az, bx, by, bz) => solidHit(w, ax, ay, az, bx, by, bz, 2);
   }
 
+  /**
+   * Down out of her cockpit and into the body of her, on foot.
+   *
+   * The heavy being flown -- or the one being watched -- is handed to her own
+   * crew, as leaving the cockpit always does, and the man goes aft of the
+   * flight deck: she flies on in her formation with him aboard, drawn whole
+   * round him (bomberInterior.js), her crew at their stations and her
+   * gunners in their turrets. Stick or WASD walks him, the drag looks, I or
+   * Escape takes him off her again.
+   */
+  enterCabin() {
+    const id = this.flight?.heavy ? this.flight.id : this.watching?.kind === 'bomber' ? this.watching.id : null;
+    if (id === null || id === undefined) return;
+    const bm = (this.bombersNow || []).find((q) => q.i === id);
+    if (!bm) return;
+    const kind = bm.b || 'lancaster';
+    const g = heavyBomber(kind);
+    const walk = g.userData.aboard?.(true);
+    if (!walk) { this.hud.alert('There is no room to walk aboard her'); return; }
+    if (this.flight) this.leaveFlight();
+    if (this.man) this.leaveMan(true);
+    this.watching = null;
+    this.hud.setWatching(null);
+    this.hud.setWatchBanner(null);
+    this.freeCamera(false);
+    if (this.hud.panel) this.hud.togglePanel(this.hud.panel);
+    const sc = this.scene.heavies.scene;
+    g.rotation.order = 'YXZ';
+    sc.add(g);
+    const lamp = new THREE.PointLight(0xffdcae, 2.2, 9, 1.4);
+    g.add(lamp);
+    const crew = [];
+    g.traverse((o) => { if (o.userData.airman) crew.push(o); });
+    this.cabin = {
+      id, kind, g, walk, lamp, crew, gore: new Gore(sc), seen: true, missed: 0,
+      w: { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, bob: 0 },
+    };
+    this.hud.setHumanSight({ where: `Aboard the ${BOMBERS[kind]?.name || 'bomber'}` });
+    this.hud.alert('Aboard her -- stick or WASD to walk, drag to look, I to come away');
+    audio.click();
+  }
+
+  /** Off her again: back to watching her from outside. */
+  leaveCabin(why = null) {
+    const c = this.cabin;
+    if (!c) return;
+    this.cabin = null;
+    c.gore.clear();
+    c.g.parent?.remove(c.g);
+    c.gore.drops.parent?.remove(c.gore.drops);
+    this.hud.setHumanSight(null);
+    this.input.orbiting = false;
+    const cam = this.scene.camera;
+    cam.near = 2;
+    cam.updateProjectionMatrix();
+    if (why) this.hud.alert(why);
+    else if ((this.bombersNow || []).some((q) => q.i === c.id)) {
+      this.watching = { kind: 'bomber', id: c.id };
+      this.hud.setWatching(this.watching);
+      this.hud.setWatchBanner(this.watching, this.watchPov);
+    }
+    audio.click();
+  }
+
+  /** Where the machine he is aboard is this frame, and her airscrews turning. */
+  placeCabin(x, y, z, h, bank, pitch, dt) {
+    const g = this.cabin.g;
+    g.position.set(x, y, z);
+    g.rotation.set(-pitch, h, -bank, 'YXZ');
+    for (const hub of g.userData.props || []) hub.rotation.z += dt * 22;
+  }
+
+  /** One frame aboard: his head off the drag, his feet off the stick and the keys, her crew at work. */
+  stepCabin(dt) {
+    const c = this.cabin;
+    const look = this.input.takeMouse();
+    c.w.yaw = wrapAngle(c.w.yaw - look.x);
+    c.w.pitch = clamp(c.w.pitch - look.y, -1.3, 1.3);
+    const k = this.input;
+    const key = (...q) => (q.some((x) => k.down(x)) ? 1 : 0);
+    const st = this.hud.stick || { x: 0, y: 0 };
+    walkStep(c.w, c.walk, {
+      fwd: clamp(key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown') + st.y, -1, 1),
+      side: clamp(key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + st.x, -1, 1),
+      run: !!key('ShiftLeft', 'ShiftRight') || Math.hypot(st.x, st.y) > 0.96,
+    }, dt);
+    for (const m of c.crew) m.userData.update(dt);
+    c.gore.update(dt);
+  }
+
+  /**
+   * A turret of hers shot out with him aboard: the gunner in it is hit --
+   * killed, as often as not, and now and then blown apart.
+   */
+  cabinHit(k) {
+    const c = this.cabin;
+    const t = (c.g.userData.turrets || [])[k];
+    if (!t) return;
+    let man = null;
+    t.ring.traverse((o) => { if (o.userData.airman) man = o; });
+    if (!man || !man.userData.alive) return;
+    man.updateMatrixWorld(true);
+    const at = new THREE.Vector3().setFromMatrixPosition(man.matrixWorld);
+    at.y += 0.5;
+    const r = Math.random();
+    man.userData.hit(at.add(new THREE.Vector3(0.2, 0, 0.2)), r < 0.25 ? 0.7 : r < 0.8 ? 1.8 : 4, c.gore);
+  }
+
   leaveFlight(lost = false, crashed = false) {
     if (!this.flight) return;
     // `land` gives her back to the autopilot and drops the claim on her, so
@@ -7328,6 +7456,7 @@ export class Battle {
     this.turret = null;
     this.hud.setAirGun(null);
     this.hud.setCockpit(false);
+    this.hud.setWalkAboard(false);
     if (lost) this.hud.alert(heavy ? 'The squadron is gone' : 'Aircraft down');
   }
 
@@ -9140,7 +9269,10 @@ export class Battle {
     // back to the bridge.
     if (this.man && (this.watching || this.flight || this.gun || this.lamp)) this.leaveMan(true);
     if (this.man) this.stepMan(dt);
-    if (!this.watching && !this.gun && !this.lamp && !this.man) {
+    // Anything else that wants the camera takes him off her.
+    if (this.cabin && (this.watching || this.flight || this.gun || this.lamp || this.man)) this.leaveCabin();
+    if (this.cabin) this.stepCabin(dt);
+    if (!this.watching && !this.gun && !this.lamp && !this.man && !this.cabin) {
       const m = this.input.takeMouse();
       const zoom = this.scoped ? 0.35 : 1;
       this.yaw = wrapAngle(this.yaw + m.x * zoom);
@@ -9155,7 +9287,7 @@ export class Battle {
     // whether you are on your own bridge or watching somebody else -- walking
     // away from a contact is how you let go of it.
     const pan = this.input.takePan();
-    if (this.man) { pan.x = 0; pan.y = 0; }
+    if (this.man || this.cabin) { pan.x = 0; pan.y = 0; }
     // The moment the hand stops, whatever it had walked so far is forgotten.
     // Otherwise a twitch here and a twitch a minute later eventually add up to
     // a walk and let go of a ship nobody meant to let go of.
@@ -10378,10 +10510,27 @@ export class Battle {
       // Forming up over her airfield: each machine where she is on her own,
       // on the ground or round the circle, interpolated the same way.
       const poses = bm.fp ? this.formPoses(bm, nx, t, x, y, z) : null;
-      this.scene.heavies.add(
-        bm.b || 'lancaster', x, y, z, h, bank, 0.05,
-        Math.max(1, bm.n || 1), holes, hspan, mask, trim, poses,
-      );
+      // The machine a man is walking through is drawn whole -- inside,
+      // crew and all -- and the rest of her formation as it always is.
+      let drawn = mask;
+      if (this.cabin && this.cabin.id === bm.i) {
+        const st = 31 - Math.clz32(mask & -mask);
+        drawn = mask & ~(1 << st);
+        const own = poses && poses[st];
+        if (own) this.placeCabin(own.x, own.y, own.z, own.h, own.bank || 0, 0.06, dt);
+        else {
+          const [ox, oy, oz] = VIC[st] || [0, 0, 0];
+          const sn = Math.sin(h), cs = Math.cos(h);
+          this.placeCabin(x + cs * ox + sn * oz, y + oy, z - sn * ox + cs * oz, h, bank, 0.05, dt);
+        }
+        this.cabin.seen = true;
+      }
+      if (drawn) {
+        this.scene.heavies.add(
+          bm.b || 'lancaster', x, y, z, h, bank, 0.05,
+          Math.max(1, bm.n || 1), holes, hspan, drawn, trim, poses,
+        );
+      }
       heavies.push({ ...bm, x, y, z, h, bank });
       if (!poses) this.heavyAir(bm, x, y, z, h, bank, 0.05, gs, mask);
     }
@@ -10393,6 +10542,12 @@ export class Battle {
     }
     this.bombersNow = heavies;
     this.scene.heavies.end();
+    // The machine he was aboard is not in the sky any more.
+    if (this.cabin) {
+      if (!this.cabin.seen && ++this.cabin.missed > 20) this.leaveCabin('She is gone');
+      else if (this.cabin.seen) this.cabin.missed = 0;
+      if (this.cabin) this.cabin.seen = false;
+    }
     // Forget the flights that are no longer up, so the map does not grow.
     for (const id of [...this.planeTurn.keys()]) {
       if (!planes.some((q) => q.i === id)) {
@@ -11176,6 +11331,20 @@ export class Battle {
     // up -- the stick is still read and still sent, see stepFlight -- so
     // coming off the camera puts you straight back at the controls.
     const riding = this.shellCam && this.watching && this.watching.kind === 'shell';
+    // Aboard a heavy, on foot: his eye in her frame, carried with her.
+    if (this.cabin) {
+      const c = this.cabin;
+      c.g.updateMatrixWorld(true);
+      cam.fov = 72;
+      cam.near = 0.03;
+      cam.updateProjectionMatrix();
+      cam.position.set(c.w.x, c.w.y, c.w.z).applyMatrix4(c.g.matrixWorld);
+      CABIN_E.set(c.w.pitch, c.w.yaw + Math.PI, 0, 'YXZ');
+      cam.quaternion.copy(c.g.quaternion).multiply(CABIN_Q.setFromEuler(CABIN_E));
+      c.lamp.position.set(c.w.x, c.w.y + 0.2, c.w.z);
+      this.input.orbiting = true;
+      return;
+    }
     // On his own two feet: a man's eye, a man's field of view, and a near
     // plane close enough that the rail in front of him is not cut away.
     if (this.man) {
