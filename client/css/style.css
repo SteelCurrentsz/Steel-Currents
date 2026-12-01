@@ -219,6 +219,62 @@ html, body {
 .gate-bar { width: 100%; height: 8px; margin: 0.4rem 0 1rem; background: rgba(255, 255, 255, 0.1); }
 .gate-bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width 0.3s ease; }
 
+/* ---- Modding: the designer, the design lists and the market. ---- */
+.mod-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--panel-line); overflow-x: auto; }
+.mod-tab {
+  flex: 1 0 auto; padding: 0.8rem 1.1rem; background: transparent; border: 0; border-bottom: 3px solid transparent;
+  color: var(--steel); font-family: var(--ui); font-size: 1.05rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+}
+.mod-tab.active { color: var(--sand); border-bottom-color: var(--red); }
+.mod-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.mod-form { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.mod-set { border: 1px solid var(--panel-line); padding: 0.7rem 0.9rem 0.9rem; margin: 0; display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; }
+.mod-set legend { color: var(--sand); font-family: var(--ui); letter-spacing: 0.06em; text-transform: uppercase; padding: 0 0.3rem; }
+.mod-form select, .mod-form input[type="number"], .mod-form input:not([type]), .mod-listhead select {
+  width: 100%; min-width: 0; padding: 0.45rem 0.5rem; background: rgba(0, 0, 0, 0.35); color: var(--sand);
+  border: 1px solid var(--panel-line); font: inherit; font-size: 0.95rem;
+}
+.mod-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.2rem; gap: 0.5rem; }
+.mod-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; }
+.mod-slot { display: flex; flex-direction: column; gap: 0.25rem; color: var(--steel); font-size: 0.9rem; }
+.mod-range { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 6.5rem; align-items: center; gap: 0.6rem; color: var(--steel); font-size: 0.95rem; }
+.mod-range input { width: 100%; accent-color: var(--red); }
+.mod-range output { color: var(--sand); text-align: right; font-variant-numeric: tabular-nums; }
+.mod-note { color: var(--steel); font-size: 0.85rem; margin: 0; line-height: 1.4; }
+.mod-stats { position: sticky; top: 0; border: 1px solid var(--panel-line); padding: 0.9rem 1rem; background: rgba(0, 0, 0, 0.25); min-width: 0; }
+.mod-h { margin: 0.2rem 0 0.4rem; color: var(--sand); font-family: var(--ui); font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.mod-bar { position: relative; height: 6px; margin-top: 0.3rem; background: rgba(255, 255, 255, 0.1); }
+.mod-bar i { display: block; height: 100%; background: var(--sand); }
+.mod-bar.big { height: 12px; }
+.mod-bar.big i { background: var(--steel); }
+.mod-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--sand); }
+.mod-weight.over .mod-bar i, .mod-bar.bad i { background: var(--red); }
+.mod-bar.warn i { background: #d9a440; }
+.mod-weight p { margin: 0.4rem 0 0.8rem; color: var(--steel); }
+.mod-weight strong { color: var(--sand); }
+.mod-table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.95rem; }
+.mod-table th { text-align: left; color: var(--steel); font-weight: normal; padding: 0.35rem 0.6rem 0.35rem 0; vertical-align: top; white-space: nowrap; }
+.mod-table td { color: var(--sand); padding: 0.35rem 0; text-align: right; overflow-wrap: anywhere; }
+.mod-table.small { font-size: 0.88rem; }
+.mod-bad, .mod-warn, .mod-good { margin: 0.4rem 0 0; padding: 0.5rem 0.7rem; font-size: 0.92rem; line-height: 1.4; }
+.mod-bad { color: #ffb3b3; border-left: 3px solid var(--red); background: rgba(192, 33, 44, 0.15); }
+.mod-warn { color: #f3d9a4; border-left: 3px solid #d9a440; background: rgba(217, 164, 64, 0.12); }
+.mod-good { color: #bfe3c1; border-left: 3px solid #4f9a5a; background: rgba(79, 154, 90, 0.12); }
+.mod-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.mod-listhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.mod-listhead p { margin: 0; color: var(--steel); }
+.mod-inline { flex-direction: row; align-items: center; gap: 0.5rem; }
+.mod-cards { display: grid; gap: 1rem; }
+.mod-card .ps-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+.slot-choices { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.8rem 0; }
+@media (max-width: 760px) {
+  .mod-tab { padding: 0.7rem 0.45rem; font-size: 0.85rem; letter-spacing: 0.02em; }
+  .mod-grid { grid-template-columns: 1fr; }
+  .mod-stats { position: static; }
+  .mod-range { grid-template-columns: 1fr 5.5rem; }
+  .mod-range span { grid-column: 1 / -1; }
+}
+
 .field { display: flex; flex-direction: column; gap: 0.4rem; font-size: 1rem; }
 .field > span {
   letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.82rem; color: var(--steel);

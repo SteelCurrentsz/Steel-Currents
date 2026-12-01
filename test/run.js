@@ -259,6 +259,8 @@ import {
 } from '../client/js/render/tillman.js';
 import { tillmanSurfaceY, MOUNT_SEATS as TILLMAN_SEATS } from '../client/js/render/tillmanHull.js';
 import { ADS_REQUIRED, gateOpen } from '../client/js/premium.js';
+import * as Modding from '../shared/modding.js';
+import { createMarket } from '../server/market.js';
 import { buildMissouri } from '../client/js/render/missouri.js';
 import { missouriSurfaceY, MOUNT_SEATS as MISSOURI_SEATS } from '../client/js/render/missouriHull.js';
 import {
@@ -9096,6 +9098,19 @@ const appAds = await (async () => {
       out.battles.push(calls.filter((c) => c.method === 'showInterstitial').length - before);
     }
     out.calls = calls;
+    // The permanent unlocks: five videos each for five more design slots,
+    // kept for good, and the two counted separately.
+    out.upgradeBefore = m.upgradeOwned('mineSlots');
+    for (let i = 0; i < 4; i++) await m.watchAdForUpgrade('mineSlots');
+    out.upgradeAfterFour = m.upgradeOwned('mineSlots');
+    closeEarly = true;
+    out.upgradeEarly = (await m.watchAdForUpgrade('mineSlots')).earned;
+    closeEarly = false;
+    out.upgradeFifth = await m.watchAdForUpgrade('mineSlots');
+    clock += 1000 * 24 * 3600 * 365;
+    out.upgradeYearOn = m.upgradeOwned('mineSlots');
+    out.savedSlotsStill = m.upgradeState('savedSlots');
+    out.upgrades = m.UPGRADES;
     return out;
   } finally {
     globalThis.Capacitor = prev.cap;
@@ -9131,6 +9146,98 @@ check('In the app, the first battle has no ad, the second plays an AdMob interst
   assert.ok(inter, 'no interstitial was loaded');
   assert.match(inter.opts.adId, /^ca-app-pub-\d+\/\d+$/, 'the interstitial unit ID is not an AdMob unit ID');
   assert.ok(order.indexOf('prepareInterstitial') < order.indexOf('showInterstitial'), 'an interstitial was shown before it was loaded');
+});
+
+check('In the app, five ads each make room for five more designs for good, own and saved counted apart', () => {
+  assert.deepEqual(appAds.upgrades, { mineSlots: { ads: 5 }, savedSlots: { ads: 5 } }, 'the slot unlocks are not five ads each');
+  assert.ok(!appAds.upgradeBefore && !appAds.upgradeAfterFour, 'the unlock came before the fifth ad');
+  assert.equal(appAds.upgradeEarly, false, 'an ad closed early counted toward an unlock');
+  assert.ok(appAds.upgradeFifth.earned && appAds.upgradeFifth.owned, 'five ads did not unlock the slots');
+  assert.ok(appAds.upgradeYearOn, 'the slots were taken back');
+  assert.ok(!appAds.savedSlotsStill.owned && appAds.savedSlotsStill.watched === 0, 'watching for own slots counted toward saved ones');
+  assert.deepEqual(appAds.rules.modding, { ads: 4, hours: 5 }, 'Modding is not 4 ads for 5 hours');
+});
+
+check('Modding: every hull as built is a legal design that weighs and sails as the ship herself', () => {
+  const hulls = Modding.catalog().hulls;
+  assert.ok(hulls.length >= 100, `only ${hulls.length} hulls to design on`);
+  for (const h of hulls) {
+    const ev = Modding.evaluate(Modding.stockBlueprint(h.key));
+    const c = SHIP_CLASSES[h.key];
+    assert.ok(ev.ok, `${h.key} as built is refused: ${ev.problems.join('; ')}`);
+    assert.ok(Math.abs(ev.stats.displacement - c.datasheet.displacement) <= c.datasheet.displacement * 0.01,
+      `${h.key} as built weighs ${ev.stats.displacement} t, not her ${c.datasheet.displacement} t`);
+    assert.ok(Math.abs(ev.stats.knots - c.maxSpeed / KNOTS) < 0.3, `${h.key} as built makes ${ev.stats.knots} kn`);
+  }
+});
+
+check('Modding: armour, guns and machinery all come out of one weight budget, and a ship that cannot be built is refused', () => {
+  const iowa = Modding.stockBlueprint('iowa');
+  const base = Modding.evaluate(iowa).stats;
+  const armoured = Modding.evaluate({ ...iowa, armor: { ...iowa.armor, belt: iowa.armor.belt + 100 } }).stats;
+  assert.ok(armoured.displacement > base.displacement && armoured.knots < base.knots, 'more armour cost her nothing');
+  const driven = Modding.evaluate({ ...iowa, power: Math.round(iowa.power * 1.5) }).stats;
+  assert.ok(driven.knots > base.knots + 2 && driven.displacement > base.displacement, 'more power was free, or gave no speed');
+  // Everything at once is too much for any hull.
+  const all = Modding.evaluate({ ...iowa, armor: { belt: 500, deck: 250, bow: 200, superstructure: 120 } });
+  assert.ok(!all.ok && all.problems.some((p) => p.startsWith('Overweight')), 'maximum armour everywhere was allowed');
+  // A battleship's guns will not go on a destroyer: they do not fit her and she could not carry them.
+  const fl = Modding.stockBlueprint('fletcher');
+  const silly = Modding.evaluate({ ...fl, main: { gun: 'iowa', slots: [1, 1, 1, 1, 1] } });
+  assert.ok(!silly.ok, '16-inch guns on a Fletcher were allowed');
+  for (const why of ['barbettes', 'Overweight', 'Top-heavy']) {
+    assert.ok(silly.problems.some((p) => p.includes(why)), `16-inch guns on a Fletcher were not refused for: ${why}`);
+  }
+  assert.equal(Modding.designClass({ ...fl, main: { gun: 'iowa', slots: [1, 1, 1, 1, 1] } }), null, 'an illegal design was built into a class');
+  // Not a design at all.
+  for (const junk of [null, 7, 'x', { hull: 'nope' }, { hull: 'sboat' }, { hull: 'nimitz' }]) {
+    assert.equal(Modding.cleanBlueprint(junk), null, `${JSON.stringify(junk)} was read as a design`);
+  }
+  // A design's id is the same wherever it is worked out, and another design's is not.
+  const a = Modding.cleanBlueprint(iowa);
+  assert.equal(Modding.blueprintId(a), Modding.blueprintId(Modding.cleanBlueprint(JSON.parse(JSON.stringify(iowa)))));
+  assert.notEqual(Modding.blueprintId(a), Modding.blueprintId({ ...a, power: a.power + 500 }));
+});
+
+check('Modding: a battle handed designs sails them under their own classes, and fights', () => {
+  const iowa = Modding.stockBlueprint('iowa');
+  const d1 = { ...iowa, name: 'Super Iowa', main: { gun: 'yamato', slots: [3, 3, 0] } };
+  const cl = Modding.stockBlueprint('cleveland');
+  const d2 = { ...cl, name: 'Torpedo Cleveland', main: { gun: 'cleveland', slots: [3, 3, 3, 0] }, torp: { gun: 'fletcher', mounts: 2 } };
+  const [id1, id2] = [d1, d2].map((d) => Modding.blueprintId(Modding.cleanBlueprint(d)));
+  const room = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 11 });
+  const player = { id: 'p1', name: 'You', send: () => {} };
+  const req = { designs: [{ blueprint: d1, author: 'A' }, { blueprint: d2, author: 'B' }],
+    classId: id1, allyClasses: [], enemyClasses: [id2, 'baltimore'], allies: 0, enemies: 2, botSkill: 'veteran' };
+  crewBattle(room, req, (at) => { room.join(player, { name: 'You', classId: req.classId, team: 0, at }); return { team: player.team }; });
+  const ids = room.state.ships.map((s) => s.classId);
+  assert.deepEqual(ids.slice().sort(), [id1, id2, 'baltimore'].sort(), `the fleets sailed ${ids.join(', ')}`);
+  const custom = SHIP_CLASSES[id2];
+  assert.equal(custom.turrets.length, 3, 'her removed turret is still aboard');
+  assert.equal(custom.torpedoes?.mounts.length, 2, 'her torpedo banks are not aboard');
+  room.start();
+  const hp = room.state.ships.map((s) => s.hp);
+  for (let i = 0; i < 30 * 120; i++) { room.lastTick = Date.now() - 34; room.tick(); }
+  const hurt = room.state.ships.filter((s, i) => s.hp < hp[i] || !s.alive);
+  assert.ok(hurt.length > 0, 'two minutes in and nobody had fired a shot');
+  room.close?.();
+});
+
+check('Modding: the market takes only designs that can be built, and counts each captain who saves one once', () => {
+  const mk = createMarket({ dir: null, now: () => 1000 });
+  const ok = { ...Modding.stockBlueprint('baltimore'), name: 'Fast Baltimore', power: 200000 };
+  const r = mk.publish({ blueprint: ok, author: 'Ann<script>' }, '1.2.3.4');
+  assert.equal(r.code, 201, `a legal design was refused: ${r.error}`);
+  assert.equal(r.item.author, 'Annscript', 'the author name was not cleaned');
+  assert.equal(mk.publish({ blueprint: ok, author: 'Bob' }, '5.6.7.8').item.id, r.item.id, 'the same design was listed twice');
+  const bad = mk.publish({ blueprint: { ...Modding.stockBlueprint('fletcher'), main: { gun: 'iowa', slots: [1, 1, 1, 1, 1] } } }, '1.2.3.4');
+  assert.equal(bad.code, 422, 'an illegal design was published');
+  assert.equal(mk.publish({ nonsense: true }, '1.2.3.4').code, 400, 'nonsense was published');
+  mk.save(r.item.id, '9.9.9.9');
+  mk.save(r.item.id, '9.9.9.9');
+  assert.equal(mk.list({ sort: 'top' }).items[0].saves, 1, 'one captain saving twice counted twice');
+  for (let i = 0; i < 6; i++) mk.publish({ blueprint: { ...ok, power: 150000 + i * 1000 } }, '7.7.7.7');
+  assert.equal(mk.list().total, 6, 'one address published more than five designs at once');
 });
 
 check('USS Tillman throws a Kingfisher off a catapult trained out over her quarter, on the simulation\'s clock', () => {

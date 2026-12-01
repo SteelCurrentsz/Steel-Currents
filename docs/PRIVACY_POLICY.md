@@ -86,7 +86,10 @@ Your game data is hosted on:
 ### 6.3 Multiplayer Servers
 Player connection data (IP address, port, bandwidth) is necessary for multiplayer functionality but is not stored permanently.
 
-### 6.4 Advertising (iOS and Android apps)
+### 6.4 Design market
+When you publish a ship design from the Modding screen, the design, its name and your captain name are stored on our server and shown publicly to everyone who opens the market. Don't use your real name as your captain name if you don't want it shown. Your IP address is used, in memory only, to limit how often designs can be published and to count each save once; it is not stored with the design. Designs you keep on your device stay on your device.
+
+### 6.5 Advertising (iOS and Android apps)
 The mobile apps show ads served by Google AdMob: optional rewarded videos that you choose to watch to open Premium Equipment and Modern equipment for a few hours, and a full-screen ad after every second battle. To serve and measure those ads, Google may collect:
 - Device advertising identifiers (IDFA on iOS, only if you allow tracking; Advertising ID on Android)
 - IP address and approximate location derived from it
@@ -101,7 +104,7 @@ The web version of the game shows no ads.
 
 We **do NOT**:
 - Sell your personal data to third parties
-- Share data for marketing purposes, other than the advertising described in Section 6.4
+- Share data for marketing purposes, other than the advertising described in Section 6.5
 - Share data without consent (except as required by law)
 
 We **may** share data with:

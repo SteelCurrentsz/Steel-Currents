@@ -18,7 +18,8 @@ import { buildSnapshot, scoreboard } from '../shared/protocol.js';
 import {
   addBarracks, infantryOf, commandSoldier, driveSoldier, shootRifle, reloadRifle, doctrineIn, doctrineOut,
 } from '../shared/infantry.js';
-import { getClass, SHIP_ORDER, PLAYABLE } from '../shared/ships.js';
+import { getClass, SHIP_ORDER } from '../shared/ships.js';
+import { isPlayable } from '../shared/modding.js';
 import { setLamp } from '../shared/searchlights.js';
 import { setGroup, fleetCourse, membersOf, vectorFlight } from '../shared/groups.js';
 import { createBotBrain, stepBot, BOT_NAMES } from './bots.js';
@@ -161,7 +162,8 @@ export class Room {
   join(player, { name, classId, team, at = null }) {
     if (this.players.size >= this.maxPlayers) return { error: 'Room is full' };
     if (this.phase === 'ended') return { error: 'That battle is over' };
-    const cls = PLAYABLE.includes(classId) ? classId : 'fletcher';
+    // One of the game's own hulls, or a design the battle was handed (setup.js).
+    const cls = isPlayable(classId) ? classId : 'fletcher';
     const t = this.pickTeam(team);
     const ship = addShip(this.state, {
       name: (name || 'Captain').slice(0, 18),

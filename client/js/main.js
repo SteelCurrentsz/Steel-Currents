@@ -34,9 +34,15 @@ import { setLodPx } from './render/lod.js';
 import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle } from './premium.js';
+import { registerAll as registerDesigns, designIds } from './designs.js';
+import { openModding, initModding } from './modding.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
+
+// The designs kept on this device, built into their classes before anything
+// -- a fleet restored from last time, the yard -- looks for them.
+registerDesigns();
 
 /**
  * The loading screen.
@@ -600,7 +606,7 @@ function rebuild() {
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'premium', 'premium-ships', 'premium-special', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
+const screens = ['gate', 'account', 'title', 'premium', 'premium-ships', 'premium-special', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 function show(name) {
@@ -673,8 +679,10 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
       case 'options': show('options'); break;
       case 'credits': show('credits'); break;
       case 'premium': show('premium'); break;
-      // A placeholder like the two above: there is no modding screen yet.
-      case 'modding': toast('Modding is coming soon.'); break;
+      // Designing ships, held behind its own ad pass (premium.js).
+      case 'modding':
+        askGate('modding', 'Modding').then((open) => { if (open) openModding(); });
+        break;
       // Off a multiplayer captain's briefing, back to his lobby.
       case 'back': if (current === 'custom' && briefing.mp) mpUi.back(); else show('title'); break;
       case 'account': openAccount(); break;
@@ -894,6 +902,20 @@ for (const b of eraEl.querySelectorAll('[data-era]')) {
     audio.click();
     closeEra();
     const era = b.dataset.era;
+    // The captain's own designs and the ones he saved off the market.
+    if (era === 'designs') {
+      let ids = designIds();
+      if (!ids.length) { toast('No designs yet. Make one on the Modding screen.'); return; }
+      // A design with modern parts sails only while the Modern pass is open,
+      // as the Modern era's own hulls do.
+      const modernIds = ids.filter((id) => SHIP_CLASSES[id]?.custom?.modern);
+      if (modernIds.length && !gateOpen('modern') && !(await askGate('modern', 'Modern equipment'))) {
+        ids = ids.filter((id) => !modernIds.includes(id));
+        if (!ids.length) return;
+      }
+      openYard(eraSide, { order: ids });
+      return;
+    }
     // The store's hulls and the missile age are held behind their ad passes.
     if (era === 'premium' && !(await askGate('ships', 'Premium Ships'))) return;
     if (era === 'modern' && !(await askGate('modern', 'Modern equipment'))) return;
@@ -1659,6 +1681,12 @@ function closeGate(opened) {
   done?.(opened);
 }
 document.getElementById('gate-cancel').onclick = () => { audio.click(); closeGate(false); };
+
+// The Modding screen, handed what it needs (modding.js).
+initModding({
+  show, toast, askGate, openYard,
+  click: () => { audio.resume(); audio.click(); },
+});
 gateEl.addEventListener('click', (e) => { if (e.target === gateEl && !gateWatch.disabled) closeGate(false); });
 
 for (const btn of document.querySelectorAll('[data-premium]')) {

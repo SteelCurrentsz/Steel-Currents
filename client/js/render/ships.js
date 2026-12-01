@@ -409,12 +409,16 @@ function buildHull(cls) {
         const ax = a[wTopKey] * side, bx = b[wTopKey] * side;
         const ax2 = a[wBotKey] * side, bx2 = b[wBotKey] * side;
         const ay = yTop(a), by = yTop(b), ay2 = yBot(a), by2 = yBot(b);
+        // Wound so each face looks outboard: these were the other way round,
+        // which turned the plating's faces in towards the keel, so it was
+        // culled from outside and a generated hull was drawn hollow -- every
+        // compartment in her showing through her sides.
         if (side === 1) {
-          pos.push(ax, ay, a.z, ax2, ay2, a.z, bx2, by2, b.z);
-          pos.push(ax, ay, a.z, bx2, by2, b.z, bx, by, b.z);
-        } else {
           pos.push(ax, ay, a.z, bx2, by2, b.z, ax2, ay2, a.z);
           pos.push(ax, ay, a.z, bx, by, b.z, bx2, by2, b.z);
+        } else {
+          pos.push(ax, ay, a.z, ax2, ay2, a.z, bx2, by2, b.z);
+          pos.push(ax, ay, a.z, bx2, by2, b.z, bx, by, b.z);
         }
       }
     }
@@ -440,8 +444,9 @@ function buildHull(cls) {
     const band = bandOf(-1 + (2 * (i + 0.5)) / stations);
     let deckPos = deckBands.get(band);
     if (!deckPos) deckBands.set(band, (deckPos = []));
-    deckPos.push(-a.w, a.deckY, a.z, a.w, a.deckY, a.z, b.w, b.deckY, b.z);
-    deckPos.push(-a.w, a.deckY, a.z, b.w, b.deckY, b.z, -b.w, b.deckY, b.z);
+    // Wound to face up, for the same reason as the plating above.
+    deckPos.push(-a.w, a.deckY, a.z, b.w, b.deckY, b.z, a.w, a.deckY, a.z);
+    deckPos.push(-a.w, a.deckY, a.z, -b.w, b.deckY, b.z, b.w, b.deckY, b.z);
   }
   for (const deckPos of deckBands.values()) {
     const deckGeo = new THREE.BufferGeometry();
@@ -572,31 +577,51 @@ function addSuperstructure(group, cls, deckY) {
   }
 
   const superWidth = B * 0.62;
+  // The deckhouses stand clear of her turrets. They used to go at the same
+  // fractions of her length whatever she carried, which suits nobody's real
+  // layout: a Baltimore's second turret and her third were built into them.
+  // Each is drawn over the longest stretch of its own part of the deck that
+  // no barbette stands on, and where there is none to speak of, as it was.
+  const tr = Math.max(0.8, ((cls.gun?.caliber || 127) / 1000) * 9) * 1.6 + 1.5;
+  const zones = (cls.turrets || []).map((t) => [t.z - tr, t.z + tr]);
+  const clearOf = (lo, hi) => {
+    let parts = [[lo, hi]];
+    for (const [a, b] of zones) {
+      parts = parts.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]]
+        : [[p, Math.min(q, a)], [Math.max(p, b), q]].filter(([x, y]) => y - x > 0.5)));
+    }
+    const best = parts.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+    return best && best[1] - best[0] >= (hi - lo) * 0.35 ? best : [lo, hi];
+  };
+  const [f0, f1] = clearOf(L * 0.04, L * 0.24);
+  const fz = (f0 + f1) / 2;
+  const fLen = Math.min(L * 0.16, f1 - f0);
   // Forward superstructure block and bridge tower.
-  const fwd = box(superWidth, 6 * s, L * 0.16, PALETTE.super, 'sfw' + cls.id);
-  fwd.position.set(0, deckY + 3 * s, L * 0.14);
+  const fwd = box(superWidth, 6 * s, fLen, PALETTE.super, 'sfw' + cls.id);
+  fwd.position.set(0, deckY + 3 * s, fz);
   group.add(fwd);
-  const bridge = box(superWidth * 0.78, 4.5 * s, L * 0.075, PALETTE.super, 'sbr' + cls.id);
-  bridge.position.set(0, deckY + 6 * s + 2.2 * s, L * 0.16);
+  const fUp = Math.min(fz + L * 0.02, fz + fLen / 2 - L * 0.0375);
+  const bridge = box(superWidth * 0.78, 4.5 * s, Math.min(L * 0.075, fLen * 0.7), PALETTE.super, 'sbr' + cls.id);
+  bridge.position.set(0, deckY + 6 * s + 2.2 * s, fUp);
   group.add(bridge);
-  const conning = box(superWidth * 0.5, 3.4 * s, L * 0.045, PALETTE.super, 'scn' + cls.id);
-  conning.position.set(0, deckY + 10.5 * s + 1.6 * s, L * 0.165);
+  const conning = box(superWidth * 0.5, 3.4 * s, Math.min(L * 0.045, fLen * 0.45), PALETTE.super, 'scn' + cls.id);
+  conning.position.set(0, deckY + 10.5 * s + 1.6 * s, fUp);
   group.add(conning);
 
   // Director on top, then a lattice mast.
   const dir = cyl(1.5 * s, 1.7 * s, 2.2 * s, PALETTE.turretTop, 'dir' + cls.id, 8);
-  dir.position.set(0, deckY + 14 * s, L * 0.165);
+  dir.position.set(0, deckY + 14 * s, fUp);
   group.add(dir);
   const mastH = (type === 'BB' ? 26 : type === 'DD' ? 16 : 20) * (0.7 + s * 0.3);
   const mast = cyl(0.22, 0.5, mastH, PALETTE.mast, 'mst' + cls.id, 6);
-  mast.position.set(0, deckY + 14 * s + mastH / 2, L * 0.15);
+  mast.position.set(0, deckY + 14 * s + mastH / 2, fUp - L * 0.015);
   group.add(mast);
   const yard = box(B * 0.5, 0.25, 0.25, PALETTE.mast, 'yrd' + cls.id);
-  yard.position.set(0, deckY + 14 * s + mastH * 0.78, L * 0.15);
+  yard.position.set(0, deckY + 14 * s + mastH * 0.78, fUp - L * 0.015);
   group.add(yard);
   // Radar array: the aerial that separates a 1944 refit from a 1939 ship.
   const radar = box(B * 0.2, 2.4, 0.3, PALETTE.mast, 'rdr' + cls.id);
-  radar.position.set(0, deckY + 14 * s + mastH * 0.95, L * 0.15);
+  radar.position.set(0, deckY + 14 * s + mastH * 0.95, fUp - L * 0.015);
   group.add(radar);
 
   // Funnels.
@@ -613,9 +638,10 @@ function addSuperstructure(group, cls, deckY) {
     group.add(cap);
   }
 
-  // Aft deckhouse.
-  const aft = box(superWidth * 0.85, 4.4 * s, L * 0.12, PALETTE.super, 'saf' + cls.id);
-  aft.position.set(0, deckY + 2.2 * s, -L * 0.2);
+  // Aft deckhouse, clear of the after turrets the same way.
+  const [a0, a1] = clearOf(-L * 0.28, -L * 0.1);
+  const aft = box(superWidth * 0.85, 4.4 * s, Math.min(L * 0.12, a1 - a0), PALETTE.super, 'saf' + cls.id);
+  aft.position.set(0, deckY + 2.2 * s, (a0 + a1) / 2);
   group.add(aft);
 
   // Secondary and AA mounts along the waist. Each is its own group, because

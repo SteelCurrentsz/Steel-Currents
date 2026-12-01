@@ -15,6 +15,7 @@ import {
 } from '../shared/sim.js';
 import { isTank } from '../shared/batteries.js';
 import { getClass } from '../shared/ships.js';
+import { registerDesigns } from '../shared/modding.js';
 import { isOpenSea } from '../shared/world.js';
 import { BOMBER_MAX } from '../shared/bombers.js';
 import { MAX_BARRACKS } from '../shared/infantry.js';
@@ -82,6 +83,13 @@ export function crewBattle(room, req, seat, limits = {}) {
   const layout = req.layout || {};
   const allyAt = berthsFrom(layout.allies, maxA + 1);
   const enemyAt = berthsFrom(layout.enemies, maxE);
+
+  // The designs in either fleet, from the Modding screen: each comes as its
+  // blueprint and is built into its class here, where the battle runs -- the
+  // battle's own thread, or the battle service -- by the same rules the
+  // designer used. A fleet entry naming one that cannot be built sails as the
+  // room's default instead.
+  registerDesigns(req.designs);
 
   const before = new Set(room.state.ships.map((q) => q.id));
   const res = seat(allyAt?.[0] ?? null) || {};

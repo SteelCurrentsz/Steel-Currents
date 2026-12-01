@@ -17,6 +17,7 @@ import { crewBattle } from './setup.js';
 import { OpusCommander, opusWanted } from './opus.js';
 import { poolDoctrine } from '../shared/infantry.js';
 import { createMultiplayer } from './mp.js';
+import { createMarket } from './market.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -56,7 +57,11 @@ function safeResolve(urlPath) {
   return full;
 }
 
+// The design market (market.js), kept under DATA_DIR.
+const market = createMarket({ dir: process.env.DATA_DIR || path.join(ROOT, 'server', 'data') });
+
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/api/market') && market.handle(req, res)) return;
   // Hosting platforms poll this to decide whether the instance is live.
   if (req.url.startsWith('/healthz')) {
     return json(res, 200, { ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) });

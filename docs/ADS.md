@@ -13,11 +13,18 @@ for a number of hours, then asks again:
 | Aircraft | Premium Equipment > Aircraft | 2 | 5 hours |
 | Special | Premium Equipment > Special | 2 | 5 hours |
 | Modern | The Modern era in the ship yard and the bomber yard | 4 | 3 hours |
-| Modding | The Modding screen (not built yet) | 4 | 5 hours |
+| Modding | The Modding screen (docs/MODDING.md) | 4 | 5 hours |
+
+**Permanent unlocks** (premium.js, `UPGRADES`): 5 videos each, kept for good.
+
+| Unlock | Gives |
+| --- | --- |
+| mineSlots | Own designs on the Modding screen: 5 slots become 10 |
+| savedSlots | Designs saved from the market: 5 slots become 10 |
 
 Opening the whole store takes 8 videos. The numbers are the `GATES` table at
-the top of `client/js/premium.js`; change them there. Modding's pass is already in
-that table; its button asks for it once the screen exists.
+the top of `client/js/premium.js`; change them there. Modding's pass is in that
+table too.
 
 **Interstitial** (a full-screen ad on the Results screen). The first battle has
 no ad, the second has one, the third none, the fourth one, and so on
@@ -114,5 +121,5 @@ in both store listings. AdMob checks it a few days after the app is live.
   department, and watch two ads; it then reads **Open** with its time left.
   Close an ad early and it does not count. Fight two battles to a finish: the
   second shows an interstitial.
-- `docs/PRIVACY_POLICY.md` (section 6.4 covers AdMob) is published at the
+- `docs/PRIVACY_POLICY.md` (section 6.5 covers AdMob, 6.4 the design market) is published at the
   privacy URL in both store listings.

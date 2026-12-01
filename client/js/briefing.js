@@ -13,6 +13,7 @@ import {
 import { silhouette, turret, bomber } from './silhouette.js';
 import { getSettings } from './settings.js';
 import { drawWorld } from './worldmap.js';
+import { designsFor } from './designs.js';
 
 const TIME_NAMES = { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' };
 
@@ -569,6 +570,9 @@ export class Briefing {
       classId: s.allyFleet[0],
       allyClasses: s.allyFleet.slice(1),
       enemyClasses: s.enemyFleet,
+      // The blueprints of any designs off the Modding screen in either fleet:
+      // the battle builds them into ships where it runs (server/setup.js).
+      designs: designsFor([...s.allyFleet, ...s.enemyFleet]),
       // And what each of them embarks, hull by hull, in the same order: her
       // own first, then her consorts', then the enemy's.
       wing: s.allyWings[0] || null,

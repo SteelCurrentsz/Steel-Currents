@@ -52,7 +52,19 @@ export const GATES = {
 /** An interstitial after every this-many'th battle: 2 is every second one. */
 export const BATTLES_PER_AD = 2;
 
+/**
+ * Unlocks that are kept for good once their videos are watched: room for more
+ * designs on the Modding screen. Five videos each.
+ */
+export const UPGRADES = {
+  // Personal designs: 5 slots, 10 with this.
+  mineSlots: { ads: 5 },
+  // Designs saved from the market: 5 slots, 10 with this.
+  savedSlots: { ads: 5 },
+};
+
 const GATES_KEY = 'steel-currents:ad-gates';
+const UPGRADES_KEY = 'steel-currents:ad-upgrades';
 const BATTLES_KEY = 'steel-currents:battles-fought';
 
 /** Capacitor's native bridge, present only inside the iOS or Android app. */
@@ -255,6 +267,46 @@ export async function watchAdForGate(name) {
     writeGate(name, g);
   }
   return { ...gateState(name), earned };
+}
+
+// -------------------------------------------------- permanent unlocks --
+
+function readUpgrade(name) {
+  const u = store(UPGRADES_KEY, {})?.[name];
+  return { watched: Math.max(0, Math.floor(Number(u?.watched) || 0)), owned: !!u?.owned };
+}
+
+/** Whether the permanent unlock `name` is this captain's. Always, in a browser. */
+export function upgradeOwned(name) {
+  return !ADS_REQUIRED || readUpgrade(name).owned;
+}
+
+/** Where the captain stands on a permanent unlock: owned, or so many videos of so many. */
+export function upgradeState(name) {
+  const rule = UPGRADES[name];
+  if (!rule) throw new Error(`no such unlock: ${name}`);
+  const u = readUpgrade(name);
+  return { ads: ADS_REQUIRED, owned: !ADS_REQUIRED || u.owned, watched: u.owned ? rule.ads : u.watched, needed: rule.ads };
+}
+
+/**
+ * Watch one video toward the permanent unlock `name`. It is the captain's for
+ * good on the last one. `earned` says whether this video counted.
+ */
+export async function watchAdForUpgrade(name) {
+  const rule = UPGRADES[name];
+  if (!rule) throw new Error(`no such unlock: ${name}`);
+  if (upgradeOwned(name)) return { ...upgradeState(name), earned: false };
+  const earned = await playRewardedAd();
+  if (earned) {
+    const u = readUpgrade(name);
+    u.watched += 1;
+    if (u.watched >= rule.ads) u.owned = true;
+    const all = store(UPGRADES_KEY, {}) || {};
+    all[name] = u;
+    save(UPGRADES_KEY, all);
+  }
+  return { ...upgradeState(name), earned };
 }
 
 // ----------------------------------------------------- after each battle --

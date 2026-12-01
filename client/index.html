@@ -212,6 +212,39 @@
   </div>
 </section>
 
+<!-- ============================ MODDING ============================ -->
+<!-- Ships of the captain's own design, out of the parts every ship in the
+     game is built from, and the public market where designs are shared.
+     Held behind its own ad pass in the app; drawn by modding.js. -->
+<section id="screen-modding" class="screen panel-screen">
+  <div class="panel wide mod-panel">
+    <header class="panel-head">
+      <h2>Modding</h2>
+      <p>Design your own ship. Every tonne counts: armour, guns and machinery all come out of the hull's budget.</p>
+    </header>
+    <nav class="mod-tabs" role="tablist">
+      <button type="button" class="mod-tab" data-mod-tab="design" role="tab">Design</button>
+      <button type="button" class="mod-tab" data-mod-tab="mine" role="tab">My designs</button>
+      <button type="button" class="mod-tab" data-mod-tab="saved" role="tab">Saved</button>
+      <button type="button" class="mod-tab" data-mod-tab="market" role="tab">Market</button>
+    </nav>
+    <div class="panel-body mod-body" id="modding-body"></div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- A full list of designs: which one a new design takes the place of. -->
+<div id="slot-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="slot-title">
+  <div class="era-box">
+    <h3 id="slot-title">No room left</h3>
+    <p class="era-sub" id="slot-sub">Choose a design to replace.</p>
+    <div class="slot-choices" id="slot-choices"></div>
+    <button class="btn ghost era-cancel" id="slot-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
 <!-- ===================== PREMIUM EQUIPMENT: SPECIAL ================ -->
 <!-- What sails with a fleet and is not a ship: Monster One. Opens in the
      yard like a hull, to be looked over and commissioned into a fleet. -->
@@ -1930,6 +1963,7 @@
       <button class="btn era-btn" type="button" data-era="modern">Modern<em>Post WWII&ndash;Missile Age</em></button>
       <button class="btn era-btn" type="button" data-era="civil">Transport and Cargo<em>Merchantmen &amp; Transports</em></button>
       <button class="btn era-btn" type="button" data-era="premium">Premium<em>Tillman &amp; the store&rsquo;s hulls</em></button>
+      <button class="btn era-btn" type="button" data-era="designs">My designs<em>Built on the Modding screen</em></button>
     </div>
     <button class="btn ghost era-cancel" id="era-cancel" type="button">Cancel</button>
   </div>

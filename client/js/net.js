@@ -9,6 +9,9 @@ export const PUBLIC_SERVER = 'steelcurrents.com';
 /** Where the battle service lives for however this build is being served. */
 export function serviceUrl() {
   if (globalThis.STEEL_CURRENTS_SERVER) return globalThis.STEEL_CURRENTS_SERVER;
+  // Inside the iOS or Android app the page is served from the app itself
+  // (https://localhost on Android), which has no battle service behind it.
+  if (globalThis.Capacitor?.isNativePlatform?.()) return `wss://${PUBLIC_SERVER}/ws`;
   // Served over the web (steelcurrents.com, a staging host, or localhost during
   // development): the service is the same origin that handed us the page.
   if (location.protocol === 'https:') return `wss://${location.host}/ws`;
@@ -70,4 +73,12 @@ export class Net extends EventTarget {
   send(msg) {
     if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(msg));
   }
+}
+
+/**
+ * Where the battle service answers plain web requests (the design market):
+ * the same host as serviceUrl, over http(s).
+ */
+export function serviceHttp() {
+  return serviceUrl().replace(/^ws/, 'http').replace(/\/ws$/, '');
 }
