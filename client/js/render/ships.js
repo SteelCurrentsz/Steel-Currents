@@ -80,6 +80,8 @@ const SCULPTED = {
   // The two Yamatos, each off her own whole-ship model (see yamato.js, musashi.js).
   yamato: () => import('./yamato.js').then((m) => { KRISS.yamato = m.buildYamato; }),
   musashi: () => import('./musashi.js').then((m) => { KRISS.musashi = m.buildMusashi; }),
+  // And the super Yamato, on the Yamato's model grown (see satsuma.js).
+  satsuma: () => import('./satsuma.js').then((m) => { KRISS.satsuma = m.buildSatsuma; }),
   fuso: () => import('./fuso.js').then((m) => { buildFuso = m.buildFuso; }),
   mutsu: () => import('./mutsu.js').then((m) => { buildMutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),

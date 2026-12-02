@@ -85,6 +85,11 @@ export async function prepare(cfg) {
   const OUT_DATA = path.isAbsolute(cfg.out) ? cfg.out : path.join(ROOT, cfg.out);
   const model = await flatten(readFileSync(SRC), cfg.groupDepth ?? 3);
   const { j } = model;
+  // `skin`: every face of the model as it came, traced through every cut
+  // and every face taken off her, so the model itself -- its own faces, its
+  // own normals and its own pictures -- can be drawn over what is cut here.
+  model.O = Array.from({ length: model.T.length / 3 }, (_, i) => i);
+  const SOURCE = { T: model.T.slice(), M: model.M.slice(), nv: model.P.length / 3 };
   /** The model's pieces an `auto` kind is cut from: by number, or by a pattern their names match. */
   const autoNodes = (A) => A.nodes || (A.names ? j.nodes.map((n, i) => (new RegExp(A.names).test(n?.name || '') ? i : -1)).filter((i) => i >= 0) : null);
   const LOA = cfg.loa;
@@ -98,6 +103,11 @@ export async function prepare(cfg) {
       const x = P[i], z = P[i + 2];
       if (cfg.bow === '+x') { P[i] = -z; P[i + 2] = x; } else if (cfg.bow === '-x') { P[i] = z; P[i + 2] = -x; } else if (cfg.bow === '-z') { P[i] = -x; P[i + 2] = -z; }
     }
+    const NS = model.NS;
+    for (let i = 0; i < NS.length; i += 3) {
+      const x = NS[i], z = NS[i + 2];
+      if (cfg.bow === '+x') { NS[i] = -z; NS[i + 2] = x; } else if (cfg.bow === '-x') { NS[i] = z; NS[i + 2] = -x; } else if (cfg.bow === '-z') { NS[i] = -x; NS[i + 2] = -z; }
+    }
   }
   // `yaw`: a model drawn turned a degree or so off its own axis, its bow off
   // to one side of its stern, is turned back square (radians, about her
@@ -108,6 +118,11 @@ export async function prepare(cfg) {
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], z = P[i + 2];
       P[i] = x * c + z * s; P[i + 2] = -x * s + z * c;
+    }
+    const NS = model.NS;
+    for (let i = 0; i < NS.length; i += 3) {
+      const x = NS[i], z = NS[i + 2];
+      NS[i] = x * c + z * s; NS[i + 2] = -x * s + z * c;
     }
   }
   // Pieces scaled away to nothing, left over in the export.
@@ -126,12 +141,12 @@ export async function prepare(cfg) {
     // And strays the export left lying about her, named in her description.
     for (const l of box.keys()) if (cfg.drop && cfg.drop.includes(j.nodes[l]?.name)) gone.add(l);
     if (gone.size) {
-      const T2 = [], G2 = [], L2 = [], M2 = [];
+      const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
       for (let t = 0; t < model.T.length / 3; t++) {
         if (gone.has(model.L[t])) continue;
-        T2.push(model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+        T2.push(model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]);
       }
-      model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+      model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
       console.log(`dropped ${gone.size} empty pieces`);
     }
   }
@@ -425,13 +440,13 @@ export async function prepare(cfg) {
     });
     for (const g of loose.values()) console.log(`  floating: ${g.n}t in ${g.runs} runs, nodes ${[...g.nodes].join('/')} x ${g.lo[0].toFixed(2)}..${g.hi[0].toFixed(2)} y ${g.lo[1].toFixed(2)}..${g.hi[1].toFixed(2)} z ${g.lo[2].toFixed(2)}..${g.hi[2].toFixed(2)}`);
     if (process.env.FLOATERS) process.exit(0);
-    const T2 = [], G2 = [], L2 = [], M2 = [];
+    const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
     let gone = 0;
     for (let t = 0; t < nf; t++) {
       if (runOf[t] >= 0 && loose.has(rfind(runOf[t]))) { gone++; continue; }
-      T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+      T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]);
     }
-    model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+    model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
     console.log(`floaters: ${loose.size} pieces, ${gone} faces, taken off her`);
   }
 
@@ -569,23 +584,23 @@ export async function prepare(cfg) {
     }
     const BAND = 0.6;
     const GUN_NODES = new Set(Object.values(cfg.kinds || {}).flatMap((k) => (k.auto && autoNodes(k.auto)) || []));
-    const T2 = [], G2 = [], L2 = [], M2 = [];
+    const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
     let gone = 0;
     for (let t = 0; t < nf; t++) {
       const v = [0, 1, 2].map((k) => T[t * 3 + k] * 3);
       const cx = (P[v[0]] + P[v[1]] + P[v[2]]) / 3, cy = (P[v[0] + 1] + P[v[1] + 1] + P[v[2] + 1]) / 3, cz = (P[v[0] + 2] + P[v[1] + 2] + P[v[2] + 2]) / 3;
       // Never her guns: a mounting stood on a sponson flush with her flight
       // deck is inside its outline, and is hers to keep.
-      if (GUN_NODES.has(model.L[t])) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]); continue; }
+      if (GUN_NODES.has(model.L[t])) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]); continue; }
       let carve = onDeck.has(t);
       if (!carve && !inIsland(cx, cz) && cz > FD_AFT - 0.5 && cz < FD_FWD + 0.5 && cy > deckAt(cz) - 0.35) {
         const out = cx > 0 ? planAt('port', cz) : planAt('stbd', cz);
         carve = out > BAND && Math.abs(cx) < out - BAND;
       }
       if (carve) { gone++; continue; }
-      T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+      T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]);
     }
-    model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+    model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
     const round = (a) => Array.from(a, (v) => +v.toFixed(2));
     DECK = { y: +FD.toFixed(3), flat: { aft: FD_AFT, fwd: FD_FWD }, drop: { aft: 0, fwd: 0 }, z0: plan.z0, dz: plan.dz, nz: plan.nz, port: round(plan.port), stbd: round(plan.stbd),
       ...(PRO ? { profile: PRO.map(([z, y]) => [z, +y.toFixed(3)]) } : {}) };
@@ -1027,10 +1042,10 @@ export async function prepare(cfg) {
       return w;
     };
     let split = 0;
-    const T2 = [], G2 = [], L2 = [], M2 = [], K2 = new Map(), X2 = new Set();
+    const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [], K2 = new Map(), X2 = new Set();
     const put = (t, a, b, c) => {
       const nt = T2.length / 3;
-      T2.push(a, b, c); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+      T2.push(a, b, c); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]);
       if (kindOf.has(t)) K2.set(nt, [kindOf.get(t), mountIx.get(t)]);
       if (NOT_HERS.has(t)) X2.add(nt);
     };
@@ -1048,7 +1063,7 @@ export async function prepare(cfg) {
       }
       for (const poly of [upp, down]) for (let k = 1; k + 1 < poly.length; k++) put(t, poly[0], poly[k], poly[k + 1]);
     }
-    model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+    model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
     remap(K2, X2);
     console.log(`${LEVEL} m: ${split} triangles of her shell cut along it`);
   }
@@ -1102,10 +1117,10 @@ export async function prepare(cfg) {
         cut.set(k, w);
         return w;
       };
-      const T2 = [], G2 = [], L2 = [], M2 = [], K2 = new Map(), X2 = new Set();
+      const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [], K2 = new Map(), X2 = new Set();
       const put = (t, a, b, c) => {
         const nt = T2.length / 3;
-        T2.push(a, b, c); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+        T2.push(a, b, c); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]);
         if (kindOf.has(t)) K2.set(nt, [kindOf.get(t), mountIx.get(t)]);
         if (NOT_HERS.has(t)) X2.add(nt);
       };
@@ -1127,7 +1142,7 @@ export async function prepare(cfg) {
         }
         made += n;
       }
-      model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+      model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
       remap(K2, X2);
     }
     rebuildKinds();
@@ -1615,6 +1630,7 @@ export async function prepare(cfg) {
       pieces.get(lf).push(t);
     }
     const isBarrel = new Uint8Array(m.T.length / 3);
+    // (1 a barrel's; 2, set for her skin alone, what goes up with the barrels.)
     for (const tris of pieces.values()) {
       let px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity, py0 = Infinity, py1 = -Infinity;
       for (const t of tris) for (let k = 0; k < 3; k++) {
@@ -1634,7 +1650,7 @@ export async function prepare(cfg) {
       const map = new Map();
       const P = [], T = [], C = [];
       for (let t = 0; t < m.T.length / 3; t++) {
-        if (isBarrel[t] !== want) continue;
+        if ((isBarrel[t] === 1 ? 1 : 0) !== want) continue;
         for (let k = 0; k < 3; k++) {
           const v = m.T[t * 3 + k];
           let w = map.get(v);
@@ -1645,7 +1661,7 @@ export async function prepare(cfg) {
       }
       return { P, T, C };
     };
-    return { house: part(0), barrels: part(1), face };
+    return { house: part(0), barrels: part(1), face, isBarrel };
   }
   function boresOf(bar, guns, face, given = null) {
     const xs = [];
@@ -1676,6 +1692,7 @@ export async function prepare(cfg) {
     return { fits, pitch: Math.atan(slope) };
   }
   const DEBUG = {};
+  const SKIN_CUT = {};
   const paintOf = (m) => {
     const byV = new Uint8Array(m.P.length / 3);
     for (let t = 0; t < m.T.length / 3; t++) for (let k = 0; k < 3; k++) byV[m.T[t * 3 + k]] = m.C[t];
@@ -1777,6 +1794,27 @@ export async function prepare(cfg) {
       return { house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null, trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3) };
     }
     const sp = splitBarrels({ ...local, LF: raw.LF }, guns, minLen, test);
+    // Which of the mounting's faces are its barrels, for its skin.
+    // And what stands before its face -- the canvas blast bags round the
+    // barrels where they go through it -- goes up with them.
+    {
+      // A bag is round its barrel: nothing further off any barrel's axis
+      // than `bagR` goes, whatever else stands before the face.
+      const f = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
+      const fits = boresOf(sp.barrels, guns, f, spec.cuts || null).fits;
+      const R = spec.bagR ?? 1.3;
+      const T = local.T, P = local.P;
+      for (let t = 0; t < T.length / 3 && spec.bags !== false; t++) {
+        if (sp.isBarrel[t]) continue;
+        let fore = true;
+        for (let k = 0; k < 3; k++) {
+          const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+          if (z < f + (spec.bagGap ?? 0.05) || !fits.some((b) => Math.hypot(x - b.x, y - b.yAt(z)) < R)) fore = false;
+        }
+        if (fore) sp.isBarrel[t] = 2;
+      }
+    }
+    (SKIN_CUT[kind] || (SKIN_CUT[kind] = {}))[template] = { tris: [...g0].sort((a, b) => a - b), isBarrel: sp.isBarrel };
     const { house, barrels } = sp;
     const face = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
     const { fits, pitch } = boresOf(barrels, guns, face, spec.cuts || null);
@@ -1872,6 +1910,9 @@ export async function prepare(cfg) {
   }
   if (process.env.DUMP) dumpGlb(process.env.DUMP, hull, MOUNTS, DEBUG, PALETTE);
 
+  // ---- her skin ----------------------------------------------------------------------
+  if (cfg.skin) writeSkin(cfg, { model, SRC: SOURCE, KINDS, kindOf, NOT_HERS, WIRE, GUNS, MOUNTS, SCREWS, SKIN_CUT });
+
   // ---- write --------------------------------------------------------------------------
   writeFileSync(OUT_DATA,
     `// Generated by ${cfg.script} from the owner's model,\n`
@@ -1900,6 +1941,183 @@ export async function prepare(cfg) {
     + `// Her cut-out cards -- railings, nets, aerial wires -- with their pictures.\n`
     + `export const CARDS = ${JSON.stringify(CARDS)};\n`);
   console.log('wrote', path.relative(ROOT, OUT_DATA), `${(readFileSync(OUT_DATA).length / 1e6).toFixed(2)} MB`);
+}
+
+// ---- her skin ----------------------------------------------------------------------
+// The model as it came -- every face of it, its own normals, its own texture
+// coordinates and its own pictures -- sorted into what the game draws apart:
+// her hull, her rigging, and each of her mountings and its barrels, each in
+// the frame krissShip.js stands it in (the frame of its own seat, and of its
+// trunnion). Nothing of it is decimated, cut or repainted: what is not hers
+// (strays, floaters, what her description takes off) is left out, and
+// whatever the pipeline gives her and her model does not draw is built as
+// before. See skin.js.
+function writeSkin(cfg, { model, SRC, KINDS, kindOf, NOT_HERS, WIRE, GUNS, MOUNTS, SCREWS, SKIN_CUT }) {
+  const OUT = path.isAbsolute(cfg.skin.out) ? cfg.skin.out : path.join(ROOT, cfg.skin.out);
+  const { j, views } = model;
+  const groups = [];
+  const gid = new Map();
+  const G = (key, frame = {}) => {
+    if (!gid.has(key)) { gid.set(key, groups.length); groups.push({ key, ...frame }); }
+    return gid.get(key);
+  };
+  const HULL = G('hull', { kind: 'hull' }), WIRES = G('wire', { kind: 'wire' });
+  const mountOf = new Map();
+  for (const kind of Object.keys(KINDS)) {
+    KINDS[kind].forEach((set, i) => {
+      if (kind === 'screw') {
+        const sc = SCREWS[i];
+        const g = G(`screw#${i}`, { kind: 'screw', at: [sc.x, sc.y, sc.z] });
+        for (const t of set) mountOf.set(t, g);
+        return;
+      }
+      if (!GUNS[kind] || !MOUNTS[kind]) return;
+      const S = MOUNTS[kind][i];
+      const piece = (GUNS[kind].each && GUNS[kind].each[i]) || GUNS[kind];
+      const cut = SKIN_CUT[kind] && SKIN_CUT[kind][i];
+      const house = G(`${kind}#${i}`, { kind: 'house', seat: S });
+      const guns = cut ? G(`${kind}#${i}/guns`, { kind: 'guns', seat: S, trunnion: piece.trunnion, pitch: piece.pitch }) : house;
+      if (cut) cut.tris.forEach((t, k) => mountOf.set(t, cut.isBarrel[k] ? guns : house));
+      else for (const t of set) mountOf.set(t, house);
+    });
+  }
+  const ntri = SRC.T.length / 3;
+  const lab = new Int32Array(ntri).fill(-1);
+  for (let t = 0; t < model.T.length / 3; t++) {
+    const o = model.O[t];
+    if (o === undefined || lab[o] >= 0 || NOT_HERS.has(t)) continue;
+    let g;
+    if (kindOf.has(t)) { g = mountOf.get(t); if (g === undefined) continue; } else g = model.L[t] === WIRE ? WIRES : HULL;
+    lab[o] = g;
+  }
+  // Normals the model lacks, off its own faces.
+  const P = model.P, NS = model.NS.slice(0, SRC.nv * 3), UV = model.UV;
+  {
+    const acc = new Float64Array(SRC.nv * 3);
+    for (let t = 0; t < ntri; t++) {
+      const [a, b, c] = [SRC.T[t * 3], SRC.T[t * 3 + 1], SRC.T[t * 3 + 2]];
+      if (!Number.isNaN(NS[a * 3]) && !Number.isNaN(NS[b * 3]) && !Number.isNaN(NS[c * 3])) continue;
+      const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
+      const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      for (const v of [a, b, c]) for (let k = 0; k < 3; k++) acc[v * 3 + k] += n[k];
+    }
+    for (let v = 0; v < SRC.nv; v++) {
+      if (!Number.isNaN(NS[v * 3])) continue;
+      const l = Math.hypot(acc[v * 3], acc[v * 3 + 1], acc[v * 3 + 2]) || 1;
+      for (let k = 0; k < 3; k++) NS[v * 3 + k] = l === 1 && !acc[v * 3 + k] ? (k === 1 ? 1 : 0) : acc[v * 3 + k] / l;
+    }
+  }
+  // A point of the model in the frame of its group.
+  const place = (gr, p, n) => {
+    if (gr.kind === 'screw') return [[p[0] - gr.at[0], p[1] - gr.at[1], p[2] - gr.at[2]], n];
+    if (!gr.seat) return [p, n];
+    const S = gr.seat, c = Math.cos(-S.rest), sn = Math.sin(-S.rest);
+    const x = p[0] - S.x, z = p[2] - S.z;
+    let q = [x * c + z * sn, p[1] - S.y, -x * sn + z * c];
+    let m = [n[0] * c + n[2] * sn, n[1], -n[0] * sn + n[2] * c];
+    if (gr.kind === 'guns') {
+      const [, ty, tz] = gr.trunnion, pc = Math.cos(gr.pitch), ps = Math.sin(gr.pitch);
+      const dy = q[1] - ty, dz = q[2] - tz;
+      q = [q[0], dy * pc - dz * ps, dy * ps + dz * pc];
+      m = [m[0], m[1] * pc - m[2] * ps, m[1] * ps + m[2] * pc];
+    }
+    return [q, m];
+  };
+  const tris = writeSkinModule(OUT, cfg, { groups, lab, T: SRC.T, M: SRC.M, P, NS, UV, j, views, place });
+  const gone = lab.filter((l) => l < 0).length;
+  console.log(`skin: ${tris} of ${ntri} faces in ${groups.length} groups; ${gone} left out;`,
+    path.relative(ROOT, OUT), `${(readFileSync(OUT).length / 1e6).toFixed(2)} MB`);
+}
+
+
+/**
+ * Write a skin data module (see skin.js): every face `lab` puts in a group,
+ * per group and material, each point placed in its group's frame by
+ * `place(group, point, normal)`, with the model's materials and pictures.
+ * Returns how many faces went in.
+ */
+export function writeSkinModule(out, cfg, { groups, lab, T, M, P, NS, UV, j, views, place }) {
+  const chunks = [];
+  let tris = 0;
+  for (let g = 0; g < groups.length; g++) {
+    const byMat = new Map();
+    for (let t = 0; t < lab.length; t++) {
+      if (lab[t] !== g) continue;
+      const m = M[t];
+      if (!byMat.has(m)) byMat.set(m, []);
+      byMat.get(m).push(t);
+    }
+    for (const [mat, list] of byMat) {
+      const map = new Map(), pos = [], nor = [], uv = [], idx = [];
+      for (const t of list) {
+        for (let k = 0; k < 3; k++) {
+          const v = T[t * 3 + k];
+          let w = map.get(v);
+          if (w === undefined) {
+            w = pos.length / 3; map.set(v, w);
+            const [q, n] = place(groups[g], [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], [NS[v * 3], NS[v * 3 + 1], NS[v * 3 + 2]]);
+            pos.push(...q); nor.push(...n); uv.push(UV[v * 2], UV[v * 2 + 1]);
+          }
+          idx.push(w);
+        }
+      }
+      tris += list.length;
+      const nv = pos.length / 3;
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], ulo = [Infinity, Infinity], uhi = [-Infinity, -Infinity];
+      for (let i = 0; i < pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], pos[i]); hi[i % 3] = Math.max(hi[i % 3], pos[i]); }
+      for (let i = 0; i < uv.length; i++) { ulo[i % 2] = Math.min(ulo[i % 2], uv[i]); uhi[i % 2] = Math.max(uhi[i % 2], uv[i]); }
+      const wide = nv > 65535;
+      const bytes = nv * 6 + nv * 4 + nv * 4 + idx.length * (wide ? 4 : 2);
+      const buf = Buffer.alloc(bytes);
+      let o = 0;
+      // Positions and texture coordinates over the chunk's own box, sixteen
+      // bits a value: a tenth of a millimetre on a mounting, a few on her hull.
+      for (let i = 0; i < nv * 3; i++) { const c = i % 3, span = hi[c] - lo[c] || 1; buf.writeUInt16LE(Math.round(((pos[i] - lo[c]) / span) * 65535), o); o += 2; }
+      for (let i = 0; i < nv; i++) {
+        // A signed byte each, x, y, z, and one spare to keep the rest aligned.
+        for (let c = 0; c < 3; c++) { buf.writeInt8(Math.max(-127, Math.min(127, Math.round(nor[i * 3 + c] * 127))), o); o += 1; }
+        o += 1;
+      }
+      for (let i = 0; i < nv * 2; i++) { const c = i % 2, span = uhi[c] - ulo[c] || 1; buf.writeUInt16LE(Math.round(((uv[i] - ulo[c]) / span) * 65535), o); o += 2; }
+      for (const w of idx) { if (wide) buf.writeUInt32LE(w, o); else buf.writeUInt16LE(w, o); o += wide ? 4 : 2; }
+      chunks.push({
+        g, mat, nv, ni: idx.length,
+        lo, hi, ulo, uhi,
+        b64: buf.toString('base64'),
+      });
+    }
+  }
+  let MATS = (j.materials || []).map((m) => {
+    const pb = m.pbrMetallicRoughness || {};
+    // A model drawn with no picture of its colour at all (only its relief,
+    // a normal map) is painted `cfg.paint`, sRGB, as the ship it is on is.
+    const bare = !pb.baseColorTexture && !pb.baseColorFactor && cfg.paint;
+    return {
+      name: m.name || '', tex: pb.baseColorTexture ? j.textures[pb.baseColorTexture.index].source : -1,
+      normal: m.normalTexture ? j.textures[m.normalTexture.index].source : -1,
+      color: bare ? [...cfg.paint.map((c) => +toLin(c / 255).toFixed(4)), 1] : pb.baseColorFactor || [1, 1, 1, 1],
+      alpha: m.alphaMode || 'OPAQUE', cutoff: m.alphaCutoff ?? 0.5,
+      double: !!m.doubleSided,
+    };
+  });
+  let IMAGES = (j.images || []).map((im) => {
+    const b = views[im.bufferView];
+    return `data:${im.mimeType};base64,${Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString('base64')}`;
+  });
+  // Pictures of its own made for it at build (see gun-finish.mjs).
+  if (cfg.dress) ({ MATS, IMAGES } = cfg.dress(MATS, IMAGES));
+  writeFileSync(out,
+    `// Generated by ${cfg.script} from the owner's model,\n`
+    + `// ${cfg.credit}.\n`
+    + `// Do not hand-edit -- regenerate from the source assets instead.\n`
+    + `// ${cfg.what || 'The model as it came, sorted into her hull, her rigging and her mountings'} (see skin.js).\n`
+    + (cfg.more || '')
+    + `export const GROUPS = ${JSON.stringify(groups)};\n`
+    + `export const MATS = ${JSON.stringify(MATS)};\n`
+    + `export const IMAGES = ${JSON.stringify(IMAGES)};\n`
+    + `export const CHUNKS = ${JSON.stringify(chunks)};\n`);
+  return tris;
 }
 
 // ---- which way her faces face (see prepare-brooklyn-hull.mjs) ---------------------

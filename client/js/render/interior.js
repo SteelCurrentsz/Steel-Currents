@@ -1500,7 +1500,9 @@ export function buildInterior(g, hull) {
       // Not through the machinery: that space is one space from the tank top
       // to the deck over it, which is why it is the one that sinks her.
       if (li === 0 && t > -0.22 && t < 0.22) continue;
-      const half = roomAt(hull, z, 0.12, y0 + 0.1, y1 - 0.1) * 0.94;
+      // As wide as she is the narrower side of it: where her bow fines away
+      // a plate cut to her breadth at its middle stands out of her.
+      const half = Math.min(...[-0.6, 0, 0.6].map((dz) => roomAt(hull, z + dz, 0.12, y0 + 0.1, y1 - 0.1))) * 0.94;
       if (half < 0.6) continue;
       box(inside, M.bulkhead, half * 2, hgt * 0.94, 0.16, 0, (y0 + y1) / 2, z);
       // A door through it, so it reads as a bulkhead and not a wall.
@@ -1531,11 +1533,24 @@ export function buildInterior(g, hull) {
     // forefoot: run out to a fixed station it hangs below the bottom of her.
     const aft = Math.max(-0.92, reachAt(hull, y0, -1));
     const fwd = Math.min(0.92, reachAt(hull, y0, 1));
+    // In lengths, each no higher than the deck over it: toward her ends her
+    // deck comes down below the flat it was struck from amidships, and a
+    // bulkhead run out at the height of that flat stands up through it.
     for (const [ca, cb] of [[aft, -0.24], [0.24, fwd]]) {
       if (cb - ca < 0.08) continue;
       const za = zOf(hull, ca);
       const zb = zOf(hull, cb);
-      box(inside, M.bulkhead, 0.16, hgt * 0.94, zb - za, 0, (y0 + y1) / 2, (za + zb) / 2);
+      const n = Math.max(1, Math.ceil((zb - za) / 6));
+      for (let k = 0; k < n; k++) {
+        const z0 = za + ((zb - za) * k) / n, z1 = za + ((zb - za) * (k + 1)) / n;
+        const top = Math.min(y0 + hgt * 0.97, ...[z0, (z0 + z1) / 2, z1].map((z) => hull.sheer(Math.max(-1, Math.min(1, z / (hull.loa / 2)))) - 0.12));
+        if (top - y0 < 0.6) continue;
+        // Nor out through her where she is too fine to hold it: at her stem
+        // her two sides close on her centreline.
+        const tz = (z) => Math.max(-1, Math.min(1, z / (hull.loa / 2)));
+        if ([z0, z1].some((z) => [y0 + hgt * 0.03, top].some((y) => hull.shellAt(tz(z), y) < 0.35))) continue;
+        box(inside, M.bulkhead, 0.16, top - y0 - hgt * 0.03, z1 - z0, 0, (y0 + hgt * 0.03 + top) / 2, (z0 + z1) / 2);
+      }
     }
     // And a ladder down to the deck below, abaft the machinery.
     const zl = zOf(hull, -0.34);

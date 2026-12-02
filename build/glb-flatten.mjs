@@ -67,7 +67,7 @@ export async function flatten(buf, groupDepth = 3) {
     }
     return { out, n };
   };
-  const P = [], N = [], UV = [], T = [], G = [], L = [], M = [];
+  const P = [], N = [], NS = [], UV = [], T = [], G = [], L = [], M = [];
   const walk = (ni, parent, depth, group) => {
     const n = j.nodes[ni];
     const w = mul(parent, compose(n));
@@ -76,16 +76,34 @@ export async function flatten(buf, groupDepth = 3) {
       const a = [w[0], w[1], w[2], w[4], w[5], w[6], w[8], w[9], w[10]];
       const det = a[0] * (a[4] * a[8] - a[5] * a[7]) - a[3] * (a[1] * a[8] - a[2] * a[7]) + a[6] * (a[1] * a[5] - a[2] * a[4]);
       const flip = det < 0;
+      // The normal matrix: the cofactors of `a`, which is its inverse
+      // transposed times its determinant, signed so it never turns a normal
+      // inside out.
+      const sg = flip ? -1 : 1;
+      const co = [
+        a[4] * a[8] - a[5] * a[7], a[5] * a[6] - a[3] * a[8], a[3] * a[7] - a[4] * a[6],
+        a[2] * a[7] - a[1] * a[8], a[0] * a[8] - a[2] * a[6], a[1] * a[6] - a[0] * a[7],
+        a[1] * a[5] - a[2] * a[4], a[2] * a[3] - a[0] * a[5], a[0] * a[4] - a[1] * a[3],
+      ].map((v) => v * sg);
       for (const prim of j.meshes[n.mesh].primitives) {
         if (prim.mode !== undefined && prim.mode !== 4) continue;
         const pos = acc(prim.attributes.POSITION);
         const uv = prim.attributes.TEXCOORD_0 !== undefined ? acc(prim.attributes.TEXCOORD_0) : null;
+        const nrm = prim.attributes.NORMAL !== undefined ? acc(prim.attributes.NORMAL) : null;
         const base = P.length / 3;
         const nv = pos.out.length / pos.n;
         for (let k = 0; k < nv; k++) {
           const x = pos.out[k * pos.n], y = pos.out[k * pos.n + 1], z = pos.out[k * pos.n + 2];
           P.push(w[0] * x + w[4] * y + w[8] * z + w[12], w[1] * x + w[5] * y + w[9] * z + w[13], w[2] * x + w[6] * y + w[10] * z + w[14]);
           N.push(0, 1, 0);
+          // The model's own normals, where it has them, turned as it is
+          // (NaN where it has none: worked out from its faces instead).
+          if (nrm) {
+            const u = nrm.out[k * nrm.n], v = nrm.out[k * nrm.n + 1], w2 = nrm.out[k * nrm.n + 2];
+            const nx = co[0] * u + co[3] * v + co[6] * w2, ny = co[1] * u + co[4] * v + co[7] * w2, nz = co[2] * u + co[5] * v + co[8] * w2;
+            const l = Math.hypot(nx, ny, nz) || 1;
+            NS.push(nx / l, ny / l, nz / l);
+          } else NS.push(NaN, NaN, NaN);
           if (uv) UV.push(uv.out[k * 2], uv.out[k * 2 + 1]); else UV.push(0, 0);
         }
         const idx = prim.indices !== undefined ? acc(prim.indices).out : Float64Array.from({ length: nv }, (_, i) => i);
@@ -100,5 +118,5 @@ export async function flatten(buf, groupDepth = 3) {
   };
   const I = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   for (const r of j.scenes[j.scene || 0].nodes) walk(r, I, 0, -1);
-  return { P, N, UV, T, G, L, M, j, views };
+  return { P, N, NS, UV, T, G, L, M, j, views };
 }

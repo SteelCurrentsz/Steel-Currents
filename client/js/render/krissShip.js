@@ -56,11 +56,17 @@ const BUILDERS = {
  * whose model draws less than she carries (the Surcouf's): `own.turrets(g,
  * ctx)` builds her main battery and `own.mountings(g, ctx)` the rest of her
  * guns and tubes -- `{ sec, aa, torp, caps }` -- in place of the model's, and
- * `own.after(g, ctx)` works whatever moves on her once they are built.
+ * `own.after(g, ctx)` works whatever moves on her once they are built, and
+ * `own.light(g, battery, spec, ctx, seat)` may build any one mounting of her
+ * light battery itself (or return nothing for the model's own), on the seat
+ * her model cut for the one it stands in place of.
  * `floor` is how far over her keel line her insides start: a model whose
  * keel is a bar under a rounder bottom (the Surcouf's) wants them higher.
+ * `skin` is her model itself (see skin.js), drawn in place of the painted
+ * hull, mountings and screws cut here: what is cut still stands for her in
+ * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12 }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -172,11 +178,13 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     m.userData.mounting = true;
     m.userData.trainRate = trainRate;
     if (name) m.userData.name = name;
-    m.add(new THREE.Mesh(piece.house, materials().sheet));
+    const skinKey = skinning && ix >= 0 && skin.has(`${kind}#${ix}`) ? `${kind}#${ix}` : null;
+    if (skinKey) m.userData.skinKey = skinKey;
+    else m.add(new THREE.Mesh(piece.house, materials().sheet));
     const cradle = new THREE.Group();
     cradle.position.set(...piece.trunnion);
     cradle.rotation.x = -piece.pitch;
-    if (piece.guns) cradle.add(new THREE.Mesh(piece.guns, materials().sheet));
+    if (piece.guns && !skinKey) cradle.add(new THREE.Mesh(piece.guns, materials().sheet));
     m.add(cradle);
     arm(m, cradle, piece.muzzles);
     g.add(m);
@@ -213,7 +221,15 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   /** One mounting of a battery: the model's own, or the fleet's, on her deck. */
   function lightGun(g, battery, spec, trainRate) {
     let a;
-    if (battery.piece) {
+    // A gun of hers drawn off another model, on the seat her own model cut
+    // for the one it stands in place of (`own.light`, the Satsuma's).
+    const mine = own.light && own.light(g, battery, spec, ctx, battery.piece ? seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`) : null);
+    if (mine) {
+      a = mine;
+      a.userData.mounting = true;
+      a.userData.dynamic = true;
+      a.userData.trainRate = a.userData.trainRate || trainRate;
+    } else if (battery.piece) {
       const s = seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`);
       a = sculpted(g, battery.piece, s.x, s.y, s.z, stowed(spec), trainRate, undefined, s.ix);
     } else {
@@ -396,7 +412,8 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       hub.position.set(s.x, s.y, s.z);
       hub.userData.dynamic = true;
       hub.userData.screw = { hand: s.x < 0 ? -1 : 1 };
-      hub.add(new THREE.Mesh(screwGeo[i], materials().sheet));
+      if (skinning && skin.has(`screw#${i}`)) for (const m of skin.meshes(`screw#${i}`)) hub.add(m);
+      else hub.add(new THREE.Mesh(screwGeo[i], materials().sheet));
       g.add(hub);
     });
   }
@@ -496,17 +513,162 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
 
   // --------------------------------------------------------- build ----
   const STATIC = [['hull', hullModel], ['depthCharges', depthCharges], ['armour', armour], ['screws', screws]];
+  // Whether what is being built is drawn in her skin: her ship is, the
+  // pieces her tests measure are not.
+  let skinning = false;
+  const MOUNT_AT = (kind, ix) => (D.MOUNTS[kind] || [])[ix] || null;
+  /** Her skin over what the welds left: her hull, and every mounting's house and barrels. */
+  function dressSkin(g) {
+    g.traverse((o) => {
+      const key = o.userData && o.userData.skinKey;
+      if (!key) return;
+      // A mounting drawn off a model of its own (the Satsuma's 51 cm) carries
+      // that model's skin; every other one is drawn off hers.
+      const sk = o.userData.skin || skin;
+      // Each in the frame it was cut in: where the skin's seat and trunnion
+      // were, which for a ship cut bigger than her skin (the Satsuma's) may
+      // be a hand off where her own cut puts them.
+      const [kind, ix] = key.split('#');
+      const seat = MOUNT_AT(kind, +ix);
+      const at = sk.frame(key), k = sk.scale;
+      const off = new THREE.Vector3();
+      if (at && at.seat && seat) {
+        const dx = at.seat.x * k - seat.x, dz = at.seat.z * k - seat.z, c = Math.cos(-seat.rest), sn = Math.sin(-seat.rest);
+        off.set(dx * c + dz * sn, at.seat.y * k - seat.y, -dx * sn + dz * c);
+      }
+      for (const m of sk.meshes(key)) { m.position.copy(off); o.add(m); }
+      const cradle = o.userData.gunNode;
+      const gat = sk.frame(`${key}/guns`);
+      if (cradle && cradle !== o) {
+        const d = new THREE.Vector3();
+        if (gat && gat.trunnion) d.set(off.x, gat.trunnion[1] * k - cradle.position.y + off.y, gat.trunnion[2] * k - cradle.position.z + off.z);
+        for (const m of sk.meshes(`${key}/guns`)) { m.position.copy(d); cradle.add(m); }
+      }
+    });
+  }
+  /**
+   * Her insides kept inside her model's own shell. They are built off her
+   * lines, a metre apart along her and half a metre up her; where she fines
+   * away to her stem, her counter and her skeg, a box cut to the breadth at
+   * one station stands out of her at the next. Every point of them is held
+   * a hand inside her side at its own station and height -- the narrower of
+   * her breadths either side of it -- and above her keel.
+   */
+  function insideHer(g) {
+    g.updateMatrixWorld(true);
+    const inv = g.matrixWorld.clone().invert();
+    const v = new THREE.Vector3();
+    const tOf = (z) => Math.max(-1, Math.min(1, (2 * z) / LOA));
+    const bAt = skin.bottomAt();
+    const under = (x, z) => {
+      let lo = null;
+      for (const [dx, dz] of [[0, 0], [-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]]) {
+        const b = bAt(x + dx, z + dz);
+        if (b !== null && (lo === null || b > lo)) lo = b;
+      }
+      return lo;
+    };
+    // Her breadth as her lines have it and as her model's own faces have
+    // it, the narrower, either side of the point and over and under it.
+    const wide = skin.breadthAt();
+    const room = (z, y, side = 0) => {
+      let r = Infinity;
+      for (const dz of [-1.2, -0.6, 0, 0.6, 1.2]) r = Math.min(r, shellAt(tOf(z + dz), y));
+      for (const dz of [-0.4, 0, 0.4]) for (const dy of [-0.2, 0, 0.2]) for (const sd of side ? [side] : [-1, 1]) r = Math.min(r, wide(z + dz, y + dy, sd));
+      return Math.min(r, shellAt(tOf(z), y - 0.3), shellAt(tOf(z), y + 0.3)) - 0.3;
+    };
+    const near = (p) => p.y < deckOver(tOf(p.z)) - 0.05 && (Math.abs(p.x) > room(p.z, p.y, Math.sign(p.x)) - 1.2 || Math.abs(p.z) > LOA * 0.36);
+    function fine(o, m) {
+      const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+      // Its position first: what is measured and cut by.
+      const names = ['position', ...Object.keys(src.attributes).filter((n) => n !== 'position')];
+      const A = names.map((n) => src.attributes[n]);
+      const out = names.map(() => []);
+      let cut = 0;
+      const vals = (a, i) => { const r = []; for (let c = 0; c < a.itemSize; c++) r.push(a.array[i * a.itemSize + c]); return r; };
+      const lerp = (x, y) => x.map((v, c) => (v + y[c]) / 2);
+      const push = (tri) => tri.forEach((vert) => vert.forEach((val, ai) => out[ai].push(...val)));
+      const split = (tri, depth) => {
+        // tri: three vertices, each an array of attribute values; [0] the position.
+        const w = tri.map((vt) => new THREE.Vector3(...vt[0]).applyMatrix4(m));
+        const e = [w[0].distanceTo(w[1]), w[1].distanceTo(w[2]), w[2].distanceTo(w[0])];
+        const longest = Math.max(...e);
+        if (depth > 18 || longest < 1.0 || !w.some(near)) { push(tri); return; }
+        cut++;
+        const k = e.indexOf(longest), a = tri[k], b = tri[(k + 1) % 3], c = tri[(k + 2) % 3];
+        const mid = a.map((val, ai) => lerp(val, b[ai]));
+        split([a, mid, c], depth + 1);
+        split([mid, b, c], depth + 1);
+      };
+      const n = A[0].count;
+      for (let t = 0; t < n; t += 3) split([t, t + 1, t + 2].map((i) => A.map((a) => vals(a, i))), 0);
+      if (!cut) return;
+      const geo = new THREE.BufferGeometry();
+      names.forEach((nm, ai) => geo.setAttribute(nm, new THREE.BufferAttribute(new (A[ai].array.constructor)(out[ai]), A[ai].itemSize, A[ai].normalized)));
+      o.geometry = geo;
+    }
+    const lo0 = (p) => Math.max(p.y, keelY(tOf(p.z)) + 0.5);
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      let inside = false;
+      for (let n = o; n && n !== g; n = n.parent) if (n.userData && n.userData.inside) { inside = true; break; }
+      if (!inside) return;
+      const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      const back = m.clone().invert();
+      // A long face whose corners are inside her can still cut across where
+      // she hollows between them: such faces near her side are cut small
+      // first, so each corner of them can be held inside her.
+      fine(o, m);
+      // Each point a hand inside her; and a face any point of which would
+      // have to go further than that to get inside her is taken out whole:
+      // drawn in to her side it would be a sheet stretched across her.
+      if (o.geometry.index) o.geometry = o.geometry.toNonIndexed();
+      const pos = o.geometry.attributes.position;
+      let moved = null;
+      const to = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      for (let t = 0; t + 2 < pos.count; t += 3) {
+        let far = 0, any = false;
+        for (let k = 0; k < 3; k++) {
+          v.fromBufferAttribute(pos, t + k).applyMatrix4(m);
+          to[k].copy(v);
+          // Only below her deck: what stands over it (a deckhouse's insides)
+          // is inside her superstructure, which her lines do not draw.
+          if (v.y > deckOver(tOf(v.z)) - 0.05) continue;
+          const b = under(v.x, v.z);
+          const lo = Math.max(keelY(tOf(v.z - 1)), keelY(tOf(v.z)), keelY(tOf(v.z + 1)), b === null ? -Infinity : b) + 0.3;
+          const y = Math.max(v.y, lo);
+          const r = Math.max(0, room(v.z, y, Math.sign(v.x) || 1));
+          const x = Math.sign(v.x) * Math.min(Math.abs(v.x), r);
+          if (x === v.x && y === v.y) continue;
+          any = true;
+          far = Math.max(far, Math.hypot(x - v.x, y - v.y));
+          to[k].set(x, y, v.z);
+        }
+        if (!any) continue;
+        if (!moved) { o.geometry = o.geometry.clone(); moved = o.geometry.attributes.position; }
+        if (far > 0.6) for (let k = 1; k < 3; k++) to[k].copy(to[0].set(0, lo0(to[0]), to[0].z));
+        for (let k = 0; k < 3; k++) { to[k].applyMatrix4(back); moved.setXYZ(t + k, to[k].x, to[k].y, to[k].z); }
+      }
+      if (moved) { moved.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); }
+    });
+  }
   function build(extra = null) {
+    skinning = !!skin;
+    try { return built(extra); } finally { skinning = false; }
+  }
+  function built(extra) {
     const g = new THREE.Group();
-    for (const [, b] of STATIC) b(g);
+    for (const [name, b] of STATIC) if (!(skinning && name === 'hull')) b(g);
     if (extra) extra(g, ctx);
     // Her insides kept under her decks as the model draws them: nothing of
     // them showing through where a deck steps down.
     buildInterior(g, { loa: LOA, shellAt, keelY: (t) => keelY(t) + floor, sheer: deckOver, zAt, roofAt: surface.surfaceY,
       openTop: (z) => deckOver((2 * z) / LOA) - 0.2 });
+    if (skinning) insideHer(g);
     mergeStatic(g, bySection(LOA));
     // After the weld, which knows nothing of a picture on a mesh.
-    const cardMeshes = cards(g);
+    if (skinning) skin.hull(g, LOA / skin.scale);
+    const cardMeshes = skinning ? [] : cards(g);
     let turrets, tubeCaps;
     if (own.turrets) {
       turrets = own.turrets(g, ctx);
@@ -525,6 +687,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     }
     if (own.after) own.after(g, ctx);
     mergeMoving(g);
+    if (skinning) dressSkin(g);
     g.userData.classId = id;
     // How light her paint is over her waterline, off her hull as the model
     // paints it: what ships.js lightens a dark ship by (see lighten there).
@@ -565,7 +728,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   const ctx = {
     CLS, LOA, BEAM, M, P, materials, gunPiece, sculpted, surfaceY: surface.surfaceY, seatY: surface.seatY, deckAt,
     zAt, keelY, deckOver, shellAt, LINES, MOUNT_SEATS: D.MOUNTS, SCREWS: D.SCREWS, MEASURED: D.MEASURED, EXTRA: D.EXTRA,
-    build, parts, charges, stowed,
+    build, parts, charges, stowed, skin,
   };
   return ctx;
 }
