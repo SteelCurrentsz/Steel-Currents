@@ -550,6 +550,10 @@ export function armsSheet(cls, group = null, vls = null) {
     rows.push([`${count(tubes(cls))} ${cls.torpedoes.tubeLabel || '21"'} tubes`,
       `${num(d.torpedoesCarried ?? tubes(cls))} fish`]);
   }
+  if (cls.kaiten) {
+    // The manned torpedoes on her deck, steered in by hand and not reloaded.
+    rows.push([`${count(cls.kaiten.carried)} Kaiten`, 'on deck']);
+  }
   if (cls.mines) {
     // The mines on her rails, which nothing else in the yard carries.
     rows.push([`${count(cls.mines.rails.length)} mine rails`, `${num(cls.mines.carried)} mines`]);

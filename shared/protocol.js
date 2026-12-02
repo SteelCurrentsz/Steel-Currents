@@ -187,6 +187,9 @@ export function shipSnapshot(ship, full, state = null) {
   // aft. Anyone can count the mines on a boat's stern through a glass.
   // The B-25s still on a carrier's flight deck: anyone can count them.
   if (cls.planes && cls.planes.deckload) s.dl = ship.deckload ?? 0;
+  // Her Kaiten's cradles, which of them are empty: anyone can count the
+  // manned torpedoes on a boat's casing.
+  if (cls.kaiten) s.kg = ship.ktGone || 0;
   if (cls.mines) {
     s.mnl = ship.mnLeft;
     s.mnc = Math.max(0, Math.round((ship.mnCool || 0) * 10) / 10);
@@ -453,6 +456,10 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // it go, which the client draws off her rack. Nothing is in the water
       // yet.
       a: tp.aboard || tp.air > 0 ? 1 : undefined,
+      // A Kaiten: how high it is against the sea (its deck's height while it
+      // is pushed off her, then as deep as its pilot holds it), how far its
+      // nose is down, and whether it is still on her.
+      ...(tp.kaiten ? { y: r1(tp.kaiten.y ?? 0), p: r3(tp.kaiten.pitch || 0), kp: tp.kaiten.phase === 'push' ? 1 : undefined } : {}),
     });
   }
   // The missiles in the air, and on their rails. Everybody gets them: a

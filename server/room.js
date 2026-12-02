@@ -10,7 +10,7 @@ import {
   commandBattery, pinBattery, layBattery, triggerBattery, trainBattery, orderAttack, driveTank, tankGround,
   callEscort, canCallEscort,
   fireMissile, retargetMissile, setAegisAuto, CODE_MISSILE, fireLocked, dropChaff,
- dockShip, castOffShip, baseBomber,
+ dockShip, castOffShip, baseBomber, launchKaiten, driveKaiten,
 } from '../shared/sim.js';
 import { BATTERIES } from '../shared/batteries.js';
 import { generateWorld, MAP_PRESETS } from '../shared/world.js';
@@ -646,6 +646,15 @@ export class Room {
     }
     const ship = this.shipOf(player);
     if (!ship) return;
+    // A Kaiten's pilot's hands, on one of the boat's he is conning (or his
+    // own): left and right, up and down. Its pilot steers it in whatever has
+    // become of the boat that let it go.
+    if (msg.t === 'kdrive') {
+      const tp = this.state.torps.find((q) => q.id === Number(msg.i) && q.kaiten);
+      const from = tp && this.state.ships.find((s) => s.id === tp.owner);
+      if (from && (from.id === ship.id || this.mayCommand(player, ship, from))) driveKaiten(this.state, from, tp.id, msg.st, msg.dv);
+      return;
+    }
     // In a multiplayer battle an order that names a ship he may not conn is
     // not carried out at all; and the fleets and the squadrons he forms off
     // the plot are his own side's.
@@ -844,6 +853,15 @@ export class Room {
       }
       case 'fire': { const to = this.conned(ship, msg); if (to) this.onWord(to, 'main', () => fireGuns(this.state, to)); break; }
       case 'torp': { const to = this.conned(ship, msg); if (to) this.onWord(to, 'torp', () => fireTorpedoes(this.state, to)); break; }
+      // The next of her Kaiten off her deck; the screen that asked is told
+      // which one, so it can ride it in, or why not.
+      case 'kaiten': {
+        const to = this.conned(ship, msg);
+        if (!to) break;
+        const k = launchKaiten(this.state, to);
+        player.send(typeof k === 'string' ? { t: 'nokaiten', why: k } : { t: 'kaitenGo', i: k.id, ship: to.id });
+        break;
+      }
       // A missile: 't' a Tomahawk, 'h' a Harpoon, laid on the ship `tg` --
       // or on whatever is nearest, if she names none.
       case 'msl': {

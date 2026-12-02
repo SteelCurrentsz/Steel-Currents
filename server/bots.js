@@ -27,7 +27,7 @@ import {
   fireGuns, fireTorpedoes, fireMissile, launchStrike, leadPoint, solveBallistic, useRepair,
   useSmoke, canFire, steerToward, sonarContact, assignedReady, submerged, layMine,
   torpedoVisible, assignMount, mountBears, manGun, layGun, lightMounts, aaBattery,
-  applyInput, gunsDrowned, directParties, shipClass, hasCrane, craneFor, HOIST_SPEED, oneWay,
+  applyInput, gunsDrowned, directParties, shipClass, hasCrane, craneFor, HOIST_SPEED, oneWay, launchKaiten,
 } from '../shared/sim.js';
 import { stationPoint } from './command.js';
 import { setLamp } from '../shared/searchlights.js';
@@ -424,6 +424,17 @@ function stepCaptain(state, ship, brain, dt, conned = false, staff = null) {
     fireAssigned(state, ship, brain, cls, 'torps');
   }
 
+  // Her Kaiten: one at a time at a ship she is closing, from inside a few
+  // miles, its pilot steering it in himself (see launchKaiten). A boat with a
+  // captain on her bridge lets them go when he says so.
+  if (!conned && cls.kaiten && ship.ktLeft > 0 && canSee && !submerged(target)) {
+    brain.kaitenTimer = (brain.kaitenTimer ?? 20) - dt;
+    if (brain.kaitenTimer <= 0 && d < 7000) {
+      launchKaiten(state, ship);
+      brain.kaitenTimer = 40 + state.rng() * 30;
+    }
+  }
+
   // Missiles: a Tomahawk now and then at whatever she is fighting, from out
   // past gun range, and her Harpoons kept for when it is close. A ship with a
   // captain on her bridge fires hers when he says so, and not otherwise.
@@ -752,7 +763,7 @@ function torpedoThreat(state, ship, cls) {
   const close = cls.hull.length * 0.5 + 45;
   for (const tp of state.torps) {
     if (tp.team === ship.team) continue;
-    if (tp.aboard) continue;
+    if (tp.aboard || tp.kaiten?.phase === 'push') continue;
     const dx = tp.x - ship.x;
     const dz = tp.z - ship.z;
     if (dx * dx + dz * dz > 7000 * 7000) continue;

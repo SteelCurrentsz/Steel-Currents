@@ -39,6 +39,8 @@ import { TANK_ARMOUR, tankStrike } from '../shared/tankarmor.js';
 import { buildMonsterOne } from '../client/js/render/monster.js';
 import { AIR_MISSILES, SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, PLAYABLE, MODERN_ORDER, WWII_ORDER, WWI_ORDER, CIVIL_ORDER } from '../shared/ships.js';
 import { shipSnapshot, buildSnapshot } from '../shared/protocol.js';
+import { launchKaiten, driveKaiten, kaitenSpec } from '../shared/sim.js';
+import { TORPEDOES, torpedoDamage } from '../shared/torpedoes.js';
 import { HULL_TOUGHNESS, FLOOD_CHOKE, realismSpread, realismBias, UR_SETTLE } from '../shared/sim.js';
 import { layMine, troopsFor } from '../shared/sim.js';
 import { holeDeck, seaNearMiss } from '../shared/sim.js';
@@ -5238,6 +5240,186 @@ check('the Lion carries nine 16-inch in three triples, the King George V\'s 5.25
   assert.deepEqual(L.secondary.shells, K.secondary.shells);
   assert.equal(L.secondary.mounts.reduce((n, m) => n + m.guns, 0), 16);
   assert.equal(lightMounts(L).filter((m) => m.guns === 8).length, 6);
+});
+
+// ---- the Nagato and the I-53, and the Kaiten ------------------------------
+// The Nagato off KojfDiscord's model and the I-53 off the owner's, each cut by
+// build/prepare-<ship>-hull.mjs and put together by krissShip.js; the Kaiten
+// off the owner's model of one (build/prepare-kaiten.mjs, render/kaiten.js).
+check('the Nagato and the I-53 come in their yards, are credited, and build with every mounting their datasheets list', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-credits"'));
+  const at = screen.indexOf('>IJN Nagato (War Thunder) Spearhead</a>');
+  assert.ok(at >= 0, 'the Nagato is not credited');
+  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+  assert.ok(credit.includes('KojfDiscord') && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the Nagato\'s credit is not as its licence asks');
+  assert.ok(/I-53[^<]*Kaiten/.test(screen), 'the I-53 and her Kaiten are not credited');
+  const i = SHIP_ORDER.indexOf('nagato');
+  assert.equal(SHIP_ORDER[i - 1], 'mutsu', 'the Nagato does not follow her sister');
+  assert.ok(WWII_ORDER.includes('nagato') && WWII_ORDER.includes('i53'), 'they are not in the Second World War yard');
+  assert.equal(SHIP_ORDER[SHIP_ORDER.indexOf('i53') - 1], 'balao', 'the I-53 does not follow the fleet boats');
+  for (const id of ['nagato', 'i53']) {
+    const cls = SHIP_CLASSES[id];
+    const built = buildShip(id);
+    assert.equal(built.group.userData.classId, id);
+    assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
+    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
+    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light guns`);
+    assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0, `${id}: tubes`);
+  }
+});
+
+check('the Nagato carries eight 41 cm in four twins, eighteen casemate 14 cm, four twin 12.7 cm and her 25 mm', () => {
+  const N = SHIP_CLASSES.nagato, M = SHIP_CLASSES.mutsu;
+  assert.equal(N.className, 'Nagato');
+  assert.equal(N.gun.caliber, 410);
+  assert.equal(N.gun.name, M.gun.name);
+  assert.deepEqual(N.gun.shells, M.gun.shells);
+  assert.deepEqual(N.turrets.map((t) => t.guns), [2, 2, 2, 2]);
+  assert.deepEqual(N.turrets.map((t) => Math.sign(t.z)), [1, 1, -1, -1]);
+  assert.equal(N.secondary.mounts.length, 18);
+  assert.equal(N.aa.guns.find((g) => g.caliber === 127).mounts.length, 4);
+  assert.ok(N.hull.length > M.hull.length && N.hull.beam > M.hull.beam, 'she is not the rebuilt Nagato, longer and bulged');
+  assert.ok(N.maxSpeed < M.maxSpeed, 'her rebuilding did not cost her speed');
+});
+
+check('every torpedo is its own: one speed, one range and one warhead wherever it is carried', () => {
+  const by = new Map();
+  for (const c of Object.values(SHIP_CLASSES)) {
+    const T = c.torpedoes;
+    if (!T) continue;
+    assert.ok(TORPEDOES[T.type], `the ${c.id}'s torpedo is not in the catalogue`);
+    const was = by.get(T.type);
+    if (was) {
+      assert.equal(T.speed, was.speed, `the ${T.type} runs at another speed out of the ${c.id}`);
+      assert.equal(T.damage, was.damage, `the ${T.type} hits harder or softer out of the ${c.id}`);
+      assert.equal(T.range, was.range, `the ${T.type} runs another distance out of the ${c.id}`);
+    } else by.set(T.type, T);
+  }
+  // Each torpedo its own: no two in the catalogue are the same weapon.
+  const seen = new Set();
+  for (const [id, t] of Object.entries(TORPEDOES)) {
+    const key = `${t.speed}/${torpedoDamage(id)}/${t.range}`;
+    assert.ok(!seen.has(key), `${id} is another torpedo under a new name`);
+    seen.add(key);
+  }
+  // A heavier warhead hits harder: the Long Lance's half ton against a G7a's.
+  assert.ok(torpedoDamage('type93') > torpedoDamage('g7a'));
+  assert.equal(SHIP_CLASSES.i53.torpedoes.type, 'type95');
+  assert.ok(SHIP_CLASSES.i53.torpedoes.speed > SHIP_CLASSES.gato.torpedoes.speed, 'a Type 95 is no faster than a Mark 14');
+});
+
+check('the I-53 carries six bow tubes and six Kaiten, thirty knots and four times a Mark 14', () => {
+  const I = SHIP_CLASSES.i53;
+  assert.deepEqual(I.torpedoes.mounts.map((m) => m.tubes), [6]);
+  assert.ok(I.torpedoes.inHull);
+  assert.equal(I.kaiten.carried, 6);
+  assert.equal(I.kaiten.racks.length, 6);
+  const K = kaitenSpec(I);
+  assert.ok(Math.abs(K.speed / KNOTS - 30) < 1e-9, `a Kaiten runs at ${K.speed / KNOTS} kn`);
+  assert.equal(K.damage, 4 * SHIP_CLASSES.gato.torpedoes.damage, 'a Kaiten is not four Mark 14s');
+  for (const c of Object.values(SHIP_CLASSES)) {
+    // (The G7e, on its batteries, made thirty knots too: none is slower.)
+    if (c.torpedoes) assert.ok(c.torpedoes.speed >= K.speed, `the ${c.id}'s torpedoes are slower than a Kaiten`);
+  }
+});
+
+/** An I-53 and a ship ahead of her, on an open sea. */
+function kaitenRange(gap = 2000, foeClass = 'fletcher') {
+  const world = generateWorld(4242, 'open_ocean');
+  world.islands = [];
+  const state = createState(world, { mode: 'deathmatch' });
+  const sub = addShip(state, { name: 'I', classId: 'i53', team: 0, index: 0 });
+  const foe = addShip(state, { name: 'F', classId: foeClass, team: 1, index: 0 });
+  sub.x = 0; sub.z = 0; sub.heading = 0; sub.notch = 1;
+  foe.x = 0; foe.z = gap; foe.heading = Math.PI / 2; foe.notch = 1;
+  return { state, sub, foe };
+}
+
+check('a Kaiten is pushed off her deck to her side, then runs at thirty knots; six and no more', () => {
+  const { state, sub } = kaitenRange();
+  const tp = launchKaiten(state, sub);
+  assert.equal(typeof tp, 'object', `not launched: ${tp}`);
+  assert.equal(launchKaiten(state, sub), 'busy', 'a second went while the first was still on her deck');
+  assert.equal(sub.ktLeft, 5);
+  const rack = SHIP_CLASSES.i53.kaiten.racks[tp.kaiten.rack];
+  // Pushed across her deck, staying alongside, before it is in the sea.
+  let across = 0;
+  for (let t = 0; t < 30 && tp.kaiten.phase === 'push'; t += DT) {
+    step(state, DT);
+    const lt = worldToLocal(tp.x - sub.x, tp.z - sub.z, sub.heading);
+    across = Math.max(across, Math.abs(lt.x));
+    assert.ok(Math.abs(lt.z - rack.z) < 0.5, 'it moved along her while it was being pushed off');
+    assert.ok(tp.speed === 0 || tp.kaiten.phase !== 'push', 'it was running while still on her deck');
+  }
+  assert.equal(tp.kaiten.phase, 'run', 'it never went over her side');
+  assert.ok(across > SHIP_CLASSES.i53.hull.beam / 2, 'it went into the sea on her deck, not over her side');
+  for (let t = 0; t < 15; t += DT) step(state, DT);
+  assert.ok(Math.abs(tp.speed / KNOTS - 30) < 0.01, `it runs at ${(tp.speed / KNOTS).toFixed(1)} kn`);
+  // The rest, one after another; then she has none.
+  let n = 1;
+  for (let t = 0; t < 200 && n < 6; t += DT) {
+    if (typeof launchKaiten(state, sub) === 'object') n++;
+    step(state, DT);
+  }
+  assert.equal(n, 6);
+  assert.equal(sub.ktLeft, 0);
+  assert.equal(sub.ktGone, 0b111111);
+  assert.equal(launchKaiten(state, sub), 'empty', 'a seventh Kaiten');
+  assert.equal(buildSnapshot(state, 0, sub.id).ships.find((s) => s.i === sub.id).kg, 0b111111, 'her cradles are not empty on the wire');
+});
+
+check('its pilot steers a Kaiten left and right, down, and up no further than the surface', () => {
+  const { state, sub } = kaitenRange(20000);
+  const tp = launchKaiten(state, sub);
+  for (let t = 0; t < 30 && tp.kaiten.phase === 'push'; t += DT) step(state, DT);
+  // Up to its speed first: a rudder bites as the water goes past it.
+  for (let t = 0; t < 10; t += DT) step(state, DT);
+  const h0 = tp.heading;
+  driveKaiten(state, sub, tp.id, 1, 0);
+  for (let t = 0; t < 5; t += DT) step(state, DT);
+  assert.ok(angleDelta(h0, tp.heading) > 0.2, 'it would not come round to starboard');
+  driveKaiten(state, sub, tp.id, -1, 0);
+  for (let t = 0; t < 10; t += DT) step(state, DT);
+  assert.ok(angleDelta(h0, tp.heading) < -0.2, 'it would not come round to port');
+  driveKaiten(state, sub, tp.id, 0, 1);
+  const d0 = tp.kaiten.depth;
+  for (let t = 0; t < 5; t += DT) step(state, DT);
+  assert.ok(tp.kaiten.depth > d0 + 3, 'it would not go down');
+  driveKaiten(state, sub, tp.id, 0, -1);
+  for (let t = 0; t < 30; t += DT) step(state, DT);
+  assert.equal(tp.kaiten.depth, 0, 'it would not come up to the surface, or went past it');
+  // Not another boat's to steer.
+  const other = addShip(state, { name: 'O', classId: 'i53', team: 0, index: 1 });
+  assert.ok(!driveKaiten(state, other, tp.id, 1, 1), 'another boat steered her Kaiten');
+});
+
+check('a Kaiten strikes four times as hard as a Mark 14, and goes under a keel if it is held too deep', () => {
+  const hit = (depth) => {
+    const { state, sub, foe } = kaitenRange(1500, 'baltimore');
+    const tp = launchKaiten(state, sub);
+    const hp = foe.hp;
+    let struck = false;
+    for (let t = 0; t < 200 && !struck; t += DT) {
+      if (tp.kaiten.phase === 'run') driveKaiten(state, sub, tp.id, 0, clamp((depth - tp.kaiten.depth) * 2, -1, 1));
+      step(state, DT);
+      struck = (state.events || []).some((e) => e.e === 'torpHit') || foe.hp < hp;
+    }
+    return { struck, loss: hp - foe.hp };
+  };
+  const shallow = hit(3);
+  assert.ok(shallow.struck, 'it never struck her');
+  const deep = hit(30);
+  assert.ok(!deep.struck, 'it struck her from under her keel');
+  // Against what a Mark 14 does to the same ship, the same way.
+  const { state, foe } = kaitenRange(1500, 'baltimore');
+  const hp = foe.hp;
+  state.torps.push({ id: 999999, owner: -1, team: 0, x: foe.x, z: foe.z - 40, heading: 0, speed: 15, range: 4000, travelled: 0,
+    damage: SHIP_CLASSES.gato.torpedoes.damage, detection: 1000, arming: 0, flood: 0.6, kind: 'mk15', age: 30 });
+  for (let t = 0; t < 10 && foe.hp >= hp; t += DT) step(state, DT);
+  const mk14 = hp - foe.hp;
+  assert.ok(mk14 > 0, 'the Mark 14 did nothing');
+  assert.ok(shallow.loss > 3 * mk14, `a Kaiten did ${shallow.loss.toFixed(0)} to a Mark 14's ${mk14.toFixed(0)}`);
 });
 
 check('the Kumotori model sails as the B-65', () => {

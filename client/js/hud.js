@@ -331,6 +331,24 @@ export function arsenal(cls) {
       mines: true,
     });
   }
+  // Her Kaiten: six on her deck, each let go in turn and steered in by hand.
+  if (cls.kaiten) {
+    const K = cls.kaiten;
+    rows.push({
+      name: K.name,
+      caliber: null,
+      barrels: K.racks.length,
+      mounts: K.racks.length,
+      reload: null,
+      range: null,
+      role: 'surface',
+      pen: null,
+      band: 'Kaiten',
+      note: `${K.carried} on deck, 30 kn, steered by hand; not reloaded`,
+      specs: K.racks.map((m) => ({ ...m, angle: m.side > 0 ? Math.PI / 2 : -Math.PI / 2, arc: 0.3, guns: 1 })),
+      kaiten: true,
+    });
+  }
   return rows;
 }
 
@@ -985,12 +1003,14 @@ class HudBase {
     // and there is no bridge on a shell to swap to, so the swap goes away.
     const shell = watch.kind === 'shell';
     const missile = watch.kind === 'missile';
+    const kaiten = watch.kind === 'kaiten';
     this.el.watchWhat.textContent = shell
       ? `Riding ${watch.name}'s salvo`
       : missile ? `Riding ${watch.name} \u00b7 N retarget \u00b7 J next`
-        : `${pov ? 'Aboard' : 'Watching'} ${watch.name}`;
+        : kaiten ? 'Kaiten \u00b7 A/D steer \u00b7 W up \u00b7 S down \u00b7 X next \u00b7 H back'
+          : `${pov ? 'Aboard' : 'Watching'} ${watch.name}`;
     const swap = document.getElementById('watch-swap');
-    if (swap) swap.hidden = shell || missile;
+    if (swap) swap.hidden = shell || missile || kaiten;
   }
 
   buildFor(classId) {
@@ -2087,6 +2107,7 @@ class HudBase {
       // a sonar contact without being asked.
       if (w.charges) this.buildChargeControls(entry);
       if (w.mines) this.buildMineControls(entry);
+      if (w.kaiten) this.buildKaitenControls(entry);
       // Press it and she appears underneath with that battery lit up on her.
       //
       // A list of guns tells you what she carries and not where any of it is,
@@ -2185,6 +2206,40 @@ class HudBase {
 
   /** Say what pressing the lay-mine key does. */
   onMines(fn) { this.onMineLay = fn; }
+
+  /** The Kaiten row's one control: the word to let the next one go. */
+  buildKaitenControls(entry) {
+    const box = document.createElement('div');
+    box.className = 'arms-dc';
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'arms-dc-fire';
+    go.innerHTML = '<span>LAUNCH KAITEN</span><b></b>';
+    go.onclick = (e) => { e.stopPropagation(); this.onKaitenGo?.(); };
+    box.appendChild(go);
+    entry.fireEl = go;
+    entry.row.appendChild(box);
+  }
+
+  /** Say what pressing the launch-Kaiten key does. */
+  onKaiten(fn) { this.onKaitenGo = fn; }
+
+  /** The Kaiten row, every frame: how many are still on her deck. */
+  paintKaiten(entry, own) {
+    const K = this.shown.kaiten;
+    if (!K) return;
+    let gone = 0;
+    for (let k = own.kg || 0; k; k >>= 1) gone += k & 1;
+    const left = Math.max(0, K.carried - gone);
+    if (entry.el) {
+      entry.el.textContent = left <= 0 ? 'All launched' : `${left} of ${K.carried} on deck · X to launch`;
+      entry.el.classList.toggle('masked', left <= 0);
+    }
+    if (entry.fireEl) {
+      entry.fireEl.classList.toggle('spent', left <= 0);
+      entry.fireEl.querySelector('b').textContent = left > 0 ? `${left}` : '';
+    }
+  }
 
   /** The mine row, every frame: what is left on the rails, and whether the next is aft. */
   paintMines(entry, own) {
@@ -2703,6 +2758,7 @@ class HudBase {
       // laid, and its row reads what is loaded and what the sonar has.
       if (w.charges) { this.paintCharges(entry, own); continue; }
       if (w.mines) { this.paintMines(entry, own); continue; }
+      if (w.kaiten) { this.paintKaiten(entry, own); continue; }
       if (w.shell) {
         entry.shellOwn = w.shell === 'main' ? own.st : (own.ss || own.st);
         this.paintShell(entry, entry.shellOwn);

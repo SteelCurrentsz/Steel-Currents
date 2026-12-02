@@ -689,6 +689,8 @@ function batteryKind(row) {
   // And the mine rails, which are worked the same way: the word is given and
   // the party rolls the next one over the stern.
   if (row.mines) return 'mine';
+  // And the Kaiten on her deck: the word is given and the next goes off.
+  if (row.kaiten) return 'kaiten';
   return null;
 }
 
@@ -858,7 +860,8 @@ export class Battle {
       this.armsBoard.onPick((i) => (batteryKind(row) === 'dc'
         ? this.dropCharges(i)
         : batteryKind(row) === 'mine' ? this.layMine()
-          : this.manGun(batteryKind(row), i, row)));
+          : batteryKind(row) === 'kaiten' ? this.launchKaiten()
+            : this.manGun(batteryKind(row), i, row)));
     });
     // And an aeroplane's own armament: pressing a turret puts you in it, and
     // pressing the one you are in gets you out again.
@@ -881,6 +884,8 @@ export class Battle {
     });
     // The mine rails: one order, let the next one go.
     this.hud.onMines?.(() => this.layMine());
+    // The Kaiten: the next off her deck, and ride it in.
+    this.hud.onKaiten?.(() => this.launchKaiten());
     this.hud.onDepthCharges?.((msg) => {
       const ship = this.conned();
       if (msg.k === 'drop') this.dropCharges(null);
@@ -1297,6 +1302,12 @@ export class Battle {
           bad: 'cannot', dead: 'cannot' }[m?.why] || 'cannot';
         const what = { breath: 'Atomic breath', tail: 'Tail', grab: 'Grab', throw: 'Throw', pose: 'Posture', roar: 'Roar', bite: 'Bite', crush: 'Crush', mark: 'Mark', gnaw: 'Gnaw', spit: 'Throw' }[m?.a] || 'Order';
         this.hud.alert(`${what}: ${why}`);
+      }),
+      // A Kaiten gone off her deck at our word: ride it in and steer it.
+      this.net.on('kaitenGo', (m) => { if (m && m.i) this.rideKaiten(m.i); }),
+      this.net.on('nokaiten', (m) => {
+        this.hud.alert(m && m.why === 'empty' ? 'No Kaiten left on deck'
+          : m && m.why === 'busy' ? 'Kaiten still going over the side' : 'Cannot launch a Kaiten');
       }),
       this.net.on('nomine', (m) => {
         this.hud.alert(m && m.why === 'empty' ? 'Mine rails empty'
@@ -2548,6 +2559,89 @@ export class Battle {
     if (!cls.mines) return;
     this.net.send({ t: 'mine', ship: this.conned() });
     audio.click();
+  }
+
+  /**
+   * Let the next Kaiten go off her deck. The simulation answers with the one
+   * it let go (`kaitenGo`), and the camera goes with it; or why not.
+   */
+  launchKaiten() {
+    const cls = getClass(this.shownShip()?.c || this.cls.id);
+    if (!cls.kaiten) return;
+    this.net.send({ t: 'kaiten', ship: this.conned() });
+    audio.click();
+  }
+
+  /**
+   * Into a Kaiten of hers: the camera rides close behind it, and the driving
+   * keys and the stick are its pilot's hands -- A and D (or the stick across)
+   * to put it left and right, S to take it down and W to bring it up as far as
+   * the surface. Escape or H back to her bridge; it runs on as it was left.
+   */
+  rideKaiten(id) {
+    if (this.shellCam) this.toggleShellCam();
+    this.kaitenLast = null;
+    // The word that it has gone can come a snapshot before the Kaiten does:
+    // a moment's grace before the ride is given up for want of it.
+    this.kaitenWait = 2;
+    this.kaitenDrive = { st: 0, dv: 0, at: 0 };
+    this.watching = { kind: 'kaiten', id, name: 'Kaiten' };
+    this.watchPov = false;
+    // Close behind it and a little above, looking the way it goes: the
+    // fourteen metres of it filling the lower middle of the picture.
+    const own = this.shownShip();
+    this.watchYaw = own ? own.h : this.yaw;
+    this.watchPitch = 0.06;
+    this.watchEl = 0.12;
+    this.watchDist = 0.85;
+    this.watchDistNow = 0.85;
+    this.watchFov = 52;
+    this.watchFovNow = 52;
+    this.hud.setWatching(this.watching);
+    this.hud.setWatchBanner(this.watching, false);
+  }
+
+  /** Whether the camera is riding one of her Kaiten. */
+  ridingKaiten() {
+    return this.watching?.kind === 'kaiten';
+  }
+
+  /**
+   * The Kaiten being ridden, every frame: its pilot's hands sent up the wire
+   * when they move, and every so often while they are held, so a lost word
+   * does not leave it turning; and once it has gone in, a moment on the
+   * spot and back to her bridge.
+   */
+  stepKaiten(dt) {
+    if (!this.ridingKaiten()) {
+      if (this.kaitenStick) { this.kaitenStick = false; this.hud.setTankStick(false); }
+      return;
+    }
+    const k = (this.torpsNow || []).find((q) => q.i === this.watching.id);
+    if (!k) {
+      if (!this.kaitenLast && this.kaitenWait > 0) { this.kaitenWait -= dt; return; }
+      if (this.kaitenLast) this.kaitenLast.t -= dt;
+      if (!this.kaitenLast || this.kaitenLast.t <= 0) this.cameraHome();
+      return;
+    }
+    if (!this.kaitenStick && !this.commandBat && !this.man) { this.kaitenStick = true; this.hud.setTankStick(true); }
+    // Still going over her side: nothing to steer yet.
+    if (k.kp) return;
+    const st = this.hud.stick || { x: 0, y: 0 };
+    const keys = this.input;
+    const key = (...codes) => (codes.some((x) => keys.down(x)) ? 1 : 0);
+    const steer = clamp(st.x + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'), -1, 1);
+    // Up on the stick or W is up, toward the surface; down or S takes it deeper.
+    const dive = clamp(-st.y + key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp'), -1, 1);
+    const q = (v) => Math.round(v * 20) / 20;
+    const d = this.kaitenDrive || (this.kaitenDrive = { st: 0, dv: 0, at: 0 });
+    const now = performance.now();
+    const changed = q(steer) !== d.st || q(dive) !== d.dv;
+    if (!changed && now - d.at < (steer || dive ? 700 : 4000)) return;
+    d.st = q(steer);
+    d.dv = q(dive);
+    d.at = now;
+    this.net.send({ t: 'kdrive', i: k.i, st: d.st, dv: d.dv });
   }
 
   /**
@@ -5517,6 +5611,8 @@ export class Battle {
     }
     // Monster One's own keys, when she is the one being conned.
     if (this.conningMonster() && this.monsterKey(code)) return;
+    // Riding a Kaiten, the driving keys are its pilot's (see stepKaiten).
+    if (this.ridingKaiten() && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) return;
     switch (code) {
       case 'KeyW': this.setNotch(this.connedNotch() + 1); audio.click(); break;
       case 'KeyS': this.setNotch(this.connedNotch() - 1); audio.click(); break;
@@ -5550,6 +5646,8 @@ export class Battle {
       case 'KeyK': if (!this.director) this.toggleDock(); break;
       // The racks. One key, because there is one order: let go.
       case 'KeyG': this.dropCharges(null); break;
+      // The next Kaiten off her deck, ridden in.
+      case 'KeyX': this.launchKaiten(); break;
       case 'KeyC': {
         if (this.watching) {
           this.watchPov = !this.watchPov;
@@ -6092,6 +6190,20 @@ export class Battle {
       }
       const hold = this.missileHold;
       if (hold && hold.t > 0) return { x: hold.x, y: Math.max(4, hold.y), z: hold.z, span: 70, eye: 3, close: true };
+      return null;
+    }
+    if (this.watching.kind === 'kaiten') {
+      // Riding a Kaiten: close behind it and a little over it, swinging
+      // round behind it as its pilot turns it, under the sea with it once it
+      // is down -- and over her deck with it while it is pushed off.
+      const k = (this.torpsNow || []).find((x) => x.i === this.watching.id);
+      if (k) {
+        const y = this.scene.kaitens ? this.scene.kaitens.heightOf(k.i) : (k.y ?? -3);
+        this.kaitenLast = { x: k.x, z: k.z, t: 3 };
+        return { x: k.x, y: y + 0.6, z: k.z, span: 22, eye: 1.2, close: true, chase: true, h: k.h, under: y < -0.5 };
+      }
+      const last = this.kaitenLast;
+      if (last && last.t > 0) return { x: last.x, y: 4, z: last.z, span: 60, eye: 3, close: true };
       return null;
     }
     if (this.watching.kind === 'torp') {
@@ -9246,6 +9358,7 @@ export class Battle {
     const ls = this.localShip;
     const settings = getSettings();
     if (this.torpLast && this.torpLast.t > 0) this.torpLast.t -= dt;
+    this.stepKaiten(dt);
     this.penCam?.update(dt);
     this.hud.setSpecPlate(this.specInfo());
     // A clock for whatever on a ship moves of its own accord: the carrier's
@@ -9758,6 +9871,9 @@ export class Battle {
       // has gone over it.
       // The B-25s still on her flight deck: one fewer for each that has gone.
       if (s.dl != null) view.group.userData.deckload?.(s.dl);
+      // The Kaiten still on her cradles: each gone from her deck the moment
+      // it is pushed off it.
+      if (s.kg != null) view.group.userData.kaitens?.(s.kg);
       // A landing craft's ramp, down on the beach or wound up.
       if (cls.ramp) view.group.userData.ramp?.(Boolean(s.rp), dt);
       if (cls.mines && view.mineRack && s.mnl != null) {
@@ -10135,6 +10251,12 @@ export class Battle {
         o: tp.o,
         tm: tp.tm,
         k: tp.k,
+        // A Kaiten's height against the sea and its pitch, and whether it is
+        // still going over her side.
+        ...(tp.k === 'kaiten' ? {
+          y: prev && prev.y != null ? lerp(tp.y, prev.y, t) : tp.y,
+          p: tp.p || 0, kp: tp.kp,
+        } : {}),
       };
     });
     this.scene.torpsNow = this.torpsNow;

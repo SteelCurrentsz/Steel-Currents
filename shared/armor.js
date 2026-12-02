@@ -155,6 +155,9 @@ const TURRET_ROOF = {
   frithjof: 150, stalingrad: 125, tosa: 230,
   // The Akizuki's enclosed 10 cm gunhouses, splinter-proof; the Gato has none.
   akizuki: 3, gato: 0,
+  // The Nagato's 41 cm gunhouses as rebuilt, their roofs thickened to 250 mm;
+  // the I-53 has no gun to put a roof on.
+  nagato: 250, i53: 0,
   // The Arkhangelsk's, the Royal Sovereign's fifteen-inch gunhouses as built.
   arkhangelsk: 127,
   // The Fiji's triple 6-inch gunhouses, an inch of plate; and her twin 4-inch.
@@ -177,6 +180,8 @@ const SEC_ROOF = {
   frithjof: 50, stalingrad: 25, tosa: 25,
   // The Gato's 5"/25: an open gun on her casing.
   gato: 0, arkhangelsk: 76, fiji: 6, lion: 25,
+  // The Nagato's 14 cm casemate shields; the I-53 has no secondary.
+  nagato: 25, i53: 0,
   // The Mogamis' 127 mm behind splinter shields, their 100 mm and the Yodo's
   // 127 mm in light enclosed gunhouses.
   suzuya: 3, mogami: 6, yodo: 6,

@@ -13,6 +13,7 @@ import { Shells, Flak, Bombs } from './ordnance.js';
 import { Rockets } from './rockets.js';
 import { Missiles } from './missiles.js';
 import { Torpedoes } from './torpedo.js';
+import { Kaitens } from './kaiten.js';
 import { DepthCharges } from './depthcharge.js';
 import { Mines } from './mines.js';
 import { Flights } from './planes.js';
@@ -2899,6 +2900,9 @@ export class BattleScene {
     // The fish in the water, each drawn as the torpedo it is and running at
     // its depth under the sea. See torpedo.js.
     this.torpedoes = new Torpedoes(this.scene, this.ocean, 48);
+    // And the Kaiten, drawn off the owner's model of one, at the depth its
+    // pilot holds it. See kaiten.js.
+    this.kaitens = new Kaitens(this.scene);
     // And the depth charges going down, which is the other half of the same
     // fight: the fish is what a boat does to a ship and this is what the ship
     // does back. See depthcharge.js.
@@ -3305,7 +3309,11 @@ export class BattleScene {
     // moment for one of these to land in (see holdLinks).
     if (this.linkHold > 0) this.linkHold = Math.max(0, this.linkHold - dt);
     if (!this.nukes.busy && !(this.linkHold > 0)) linkPending(this.renderer);
-    this.torpedoes.update(dt, this.torpsNow || []);
+    {
+      const all = this.torpsNow || [];
+      this.torpedoes.update(dt, all.filter((tp) => tp.k !== 'kaiten'));
+      this.kaitens.update(dt, all.filter((tp) => tp.k === 'kaiten'));
+    }
     this.missiles.update(this.missilesNow || [], dt);
     this.charges.update(dt, this.chargesNow || []);
     this.mines.update(dt, this.minesNow || []);
