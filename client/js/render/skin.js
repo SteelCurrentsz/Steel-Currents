@@ -137,8 +137,9 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
     });
     if (d.tex >= 0) texture(d.tex, [m, color]);
     // Its relief, where the model has one: a glTF normal map, its green
-    // the other way up from three's without tangents of its own.
-    if (d.normal >= 0) { m.normalScale.set(1, -1); texture(d.normal, [m, color], true); }
+    // the other way up from three's without tangents of its own -- unless it
+    // was baked for three's frame already (`normalY` 1, see gun-finish.mjs).
+    if (d.normal >= 0) { m.normalScale.set(1, d.normalY ?? -1); texture(d.normal, [m, color], true); }
     m.name = d.name;
     m.userData.skin = true;
     // Its own paint: not to be swapped for a painted surface (see dressShip).

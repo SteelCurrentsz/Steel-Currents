@@ -50,6 +50,35 @@ function dark() {
   return m;
 }
 
+// Behind each gunport, the steel shield its barrel slides up through, and
+// the floor and walls of the trough in her face its jacket lies in: seen only when her
+// guns are raised and their jackets go up with them (see
+// build/prepare-shikishima-gun.mjs).
+let plateGeos = null;
+const plateMat = new THREE.MeshPhongMaterial({ color: 0x3d4149, specular: 0x14161a, shininess: 12, side: THREE.DoubleSide });
+function plates() {
+  if (!plateGeos) {
+    plateGeos = (G.shields || []).map(([x0, y0, x1, y1, z]) => {
+      const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
+      geo.translate((x0 + x1) / 2, (y0 + y1) / 2, z);
+      return geo;
+    });
+    for (const [x0, z0, x1, z1, y] of G.floors || []) {
+      const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+      geo.rotateX(-Math.PI / 2);
+      geo.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
+      plateGeos.push(geo);
+    }
+    for (const [x, z0, z1, y0, y1] of G.walls || []) {
+      const geo = new THREE.PlaneGeometry(z1 - z0, y1 - y0);
+      geo.rotateY(Math.PI / 2);
+      geo.translate(x, (y0 + y1) / 2, (z0 + z1) / 2);
+      plateGeos.push(geo);
+    }
+  }
+  return plateGeos.map((geo) => { const m = new THREE.Mesh(geo, plateMat); m.name = 'gunport plating'; return m; });
+}
+
 /** Her three 51 cm twins, each on its barbette, trained and laid as the Yamato's are. */
 function mainBattery(g, ctx) {
   const seats = ctx.MOUNT_SEATS.main;
@@ -69,6 +98,7 @@ function mainBattery(g, ctx) {
     m.userData.skin = GUN;
     m.userData.skinKey = 'main';
     m.add(dark());
+    for (const p of plates()) m.add(p);
     const cradle = new THREE.Group();
     cradle.position.set(...G.trunnion);
     cradle.rotation.x = -G.pitch;
