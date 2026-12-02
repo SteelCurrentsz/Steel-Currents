@@ -10602,7 +10602,27 @@ check('the Yamato and the Musashi build with every mounting their datasheets lis
     assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light mounts`);
     built.turrets.forEach((t, i) => {
       const p = piece('main', i);
-      assert.ok(t.children.some((c) => c.isMesh && c.geometry === p.house), `${id}: No.${i + 1} is not her model's turret`);
+      // Her model's own turret: the piece cut from it, or the model itself
+      // drawn over it, every face of it (see skin.js).
+      const skinned = t.userData.skinKey === `main#${i}`;
+      assert.ok(skinned ? t.children.some((c) => c.isMesh && c.name === `skin:main#${i}`)
+        : t.children.some((c) => c.isMesh && c.geometry === p.house), `${id}: No.${i + 1} is not her model's turret`);
+      if (skinned) {
+        // And its barrels, on its cradle, reaching to its muzzles.
+        const cradle = t.userData.gunNode;
+        const bar = cradle.children.filter((c) => c.isMesh && c.name === `skin:main#${i}/guns`);
+        assert.ok(bar.length, `${id}: No.${i + 1} has no barrels of her model's on its cradle`);
+        for (const [mx, my, mz] of p.muzzles) {
+          let tip = -Infinity;
+          for (const b of bar) {
+            const bp = b.geometry.attributes.position;
+            for (let k = 0; k < bp.count; k++) {
+              if (Math.abs(bp.getX(k) - mx) < 0.8 && Math.abs(bp.getY(k) - my) < 0.8) tip = Math.max(tip, bp.getZ(k));
+            }
+          }
+          assert.ok(Math.abs(tip - mz) < 0.1, `${id}: a muzzle at ${mz.toFixed(2)} m on a drawn barrel that ends at ${tip.toFixed(2)} m`);
+        }
+      }
       // Every muzzle the flash and the shell come out of is the end of a barrel.
       const gp = p.guns.attributes.position;
       assert.equal(p.muzzles.length, 3);
@@ -10618,6 +10638,46 @@ check('the Yamato and the Musashi build with every mounting their datasheets lis
       const w = p.house.boundingBox.max.x - p.house.boundingBox.min.x;
       assert.ok(w > 13 && w < 18, `${id}: a gunhouse ${w.toFixed(1)} m across`);
     });
+  }
+});
+
+check('the Satsuma is the Yamato grown, with three 51 cm twins whose barrels reach their muzzles', async () => {
+  await loadShips(['satsuma']);
+  const C = SHIP_CLASSES.satsuma, Y = SHIP_CLASSES.yamato;
+  const GROW = 283 / 263;
+  assert.equal(C.hull.length, 283);
+  assert.ok(Math.abs(C.hull.beam - Y.hull.beam * GROW) < 0.1, `a beam of ${C.hull.beam} m`);
+  assert.ok(Math.abs(C.hull.draft - Y.hull.draft * GROW) < 0.1, `a draught of ${C.hull.draft} m`);
+  assert.equal(C.gun.caliber, 510);
+  assert.equal(C.turrets.length, 3);
+  assert.ok(C.turrets.every((t) => t.guns === 2), 'not three twins');
+  const built = buildShip('satsuma');
+  const g = built.group;
+  g.updateMatrixWorld(true);
+  assert.equal(built.turrets.length, 3);
+  assert.equal(built.secMounts.length, C.secondary.mounts.length);
+  assert.equal(built.aaMounts.length, lightMounts(C).length);
+  const box = new THREE.Box3().setFromObject(g);
+  // Her hull, stem to stern, and her beam, off her drawn model.
+  assert.ok(Math.abs(box.max.z - box.min.z - 283) < 6, `drawn ${(box.max.z - box.min.z).toFixed(1)} m long`);
+  const p = new THREE.Vector3();
+  for (const t of built.turrets) {
+    assert.ok(t.children.some((c) => c.isMesh && c.name === 'skin:main'), `${t.userData.name} has no 51 cm gunhouse`);
+    const cradle = t.userData.gunNode;
+    const bar = cradle.children.filter((c) => c.isMesh && c.name === 'skin:main/guns');
+    assert.ok(bar.length, `${t.userData.name} has no barrels on its cradle`);
+    assert.equal(t.userData.muzzles.length, 2);
+    for (const mz of t.userData.muzzles) {
+      let tip = -Infinity;
+      for (const b of bar) {
+        const bp = b.geometry.attributes.position;
+        for (let k = 0; k < bp.count; k++) {
+          p.fromBufferAttribute(bp, k);
+          if (Math.abs(p.x - mz.x) < 0.8 && Math.abs(p.y - mz.y) < 0.8) tip = Math.max(tip, p.z);
+        }
+      }
+      assert.ok(Math.abs(tip - mz.z) < 0.15, `${t.userData.name}: a muzzle at ${mz.z.toFixed(2)} m on a barrel that ends at ${tip.toFixed(2)} m`);
+    }
   }
 });
 

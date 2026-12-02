@@ -19796,6 +19796,58 @@ SHIP_CLASSES.yamato = {
   },
 };
 
+// IJN Satsuma: the "super Yamato", the Design A-150 that was to follow the
+// Yamatos and was never laid down. What little is known of her is a ship of
+// around 90,000 tonnes on the Yamato's lines with six 51 cm guns in three twin
+// turrets; she is drawn as the Yamato's own model grown alike every way by the
+// cube root of 90,000 / 72,000 -- 283 m over all, 41.9 m in the beam, 11.2 m
+// of draught (see satsuma.js) -- her secondaries and her light battery the
+// Yamato's of 1945, where they stand on her, and her main battery the owner's
+// 51 cm twin turret on the Yamato's barbettes.
+{
+  const GROW = 283 / 263;
+  const Y = SHIP_CLASSES.yamato;
+  const at = (m) => ({ ...m, x: +(m.x * GROW).toFixed(3), z: +(m.z * GROW).toFixed(3), ...(m.my !== undefined ? { my: +(m.my * GROW).toFixed(2) } : {}) });
+  // Where her 51 cm stand (the Yamato's barbettes, grown) and how high their
+  // muzzles are, off her model (shikishimaGun.data.js on satsumaHull.data.js).
+  const MY = [10.04, 13.16, 12.24];
+  SHIP_CLASSES.satsuma = {
+    ...Y,
+    id: 'satsuma',
+    name: 'Satsuma',
+    fullName: 'IJN Satsuma',
+    className: 'Satsuma',
+    blurb: 'The super Yamato that was never built: six 51 cm guns on a hull grown a fifth again in tonnage.',
+    hull: { ...Y.hull, funnels: Y.hull.funnels.map(([x, z, h]) => [x * GROW, z * GROW, h * GROW]), length: 283, beam: 41.9, draft: 11.2 },
+    // A quarter again the Yamato's tonnage.
+    hp: Math.round(Y.hp * 1.25),
+    accel: 0.33,
+    turnRate: 0.046,
+    concealment: 17600,
+    // Armoured against her own 51 cm, as the A-150 was to be.
+    armor: { ...Y.armor, belt: 460, deck: 230, citadel: 460 },
+    turrets: Y.turrets.map((t, i) => ({ ...at(t), guns: 2, my: MY[i] })),
+    gun: {
+      ...Y.gun,
+      name: '51 cm/45 Type 98',
+      caliber: 510,
+      // Muzzle to pivot, stowed (see shikishimaGun.data.js).
+      reach: 24.92,
+      reload: 33,
+      traverse: 0.055,
+      range: 26000,
+      shells: {
+        ap: { ...Y.gun.shells.ap, caliber: 510, damage: 21400, pen: 880, velocity: 800, fuseArm: 85 },
+        he: { ...Y.gun.shells.he, caliber: 510, damage: 10100, pen: 85, velocity: 770, fireChance: 0.3 },
+      },
+    },
+    secondary: { ...Y.secondary, reach: +(Y.secondary.reach * GROW).toFixed(2), mounts: Y.secondary.mounts.map(at) },
+    aa: { ...Y.aa, guns: Y.aa.guns.map((g) => ({ ...g, mounts: g.mounts.map(at) })) },
+    planes: { ...Y.planes, deckRun: +(Y.planes.deckRun * GROW).toFixed(1), runHeight: +(Y.planes.runHeight * GROW).toFixed(1), runOut: +(Y.planes.runOut * GROW).toFixed(1) },
+    datasheet: { ...Y.datasheet, displacement: 90000, mainRounds: 600 },
+  };
+}
+
 // The Maya is her sister's hull and the same model, as she was rebuilt after
 // the bomb that wrecked No.3 at Rabaul: the turret landed, and on its barbette
 // a pair of 12.7 cm twins, one a side and trained outboard, with 25 mm triples
@@ -24326,7 +24378,7 @@ export const HULL_TOUGHNESS = 2.3;
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'yamato', 'musashi',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'yamato', 'musashi', 'satsuma',
   'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'hosho', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
