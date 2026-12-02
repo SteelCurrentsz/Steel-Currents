@@ -117,6 +117,15 @@ export const SEAPLANE_FITS = {
   tone: {
     aero: 'jake', pair: true, at: [7.3, 8.3, -36], base: PI, out: -1.2, back: -3, front: 15,
   },
+  // The Shikishima (the class `satsuma`), on the Yamato's model grown: a
+  // catapult on each quarter, its turntable on a pedestal at her deck edge,
+  // stowed fore and aft with its fore end a touch outboard and trained out
+  // over her side to shoot. The model's girders are bare; each is cut away
+  // and drawn here, a Jake on its car.
+  satsuma: {
+    aero: 'jake', pair: true, at: [11, 11.7, -123.4], base: 0, rest: 0.04, out: 0.9, back: -7.2, front: 12.4,
+    cut: [[9.6, 13.2, 10.45, 12.6, -131.5, -109.5], [-13.2, -9.6, 10.45, 12.6, -131.5, -109.5]],
+  },
   // Her great catapult on her quarterdeck, and the scout on it.
   oyodo: {
     aero: 'jake', at: [0, 8.6, -70], base: 0, back: -14, front: 14, out: 1.2,

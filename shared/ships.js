@@ -20043,7 +20043,7 @@ SHIP_CLASSES.yamato = {
   },
 };
 
-// IJN Satsuma: the "super Yamato", the Design A-150 that was to follow the
+// IJN Shikishima (the class `satsuma`): the "super Yamato", the Design A-150 that was to follow the
 // Yamatos and was never laid down. What little is known of her is a ship of
 // around 90,000 tonnes on the Yamato's lines with six 51 cm guns in three twin
 // turrets; she is drawn as the Yamato's own model grown alike every way by the
@@ -20141,10 +20141,13 @@ SHIP_CLASSES.yamato = {
   SHIP_CLASSES.satsuma = {
     ...Y,
     id: 'satsuma',
-    name: 'Satsuma',
-    fullName: 'IJN Satsuma',
-    className: 'Satsuma',
-    blurb: 'The super Yamato that was never built: six 51 cm guns on a hull grown a fifth again in tonnage.',
+    // Shown as the Shikishima: the name the owner gives the super Yamato she
+    // has been built up into, her 51 cm, her 100 mm and her 40 mm. Her class
+    // keeps its id, `satsuma`, so nothing saved against it is lost.
+    name: 'Shikishima',
+    fullName: 'IJN Shikishima',
+    className: 'Shikishima',
+    blurb: 'The super Yamato that was never built: six 51 cm guns, twelve 100 mm dual-purpose twins and fourteen 40 mm on a hull grown a fifth again in tonnage.',
     hull: { ...Y.hull, funnels: Y.hull.funnels.map(([x, z, h]) => [x * GROW, z * GROW, h * GROW]), length: 283, beam: 41.9, draft: 11.2 },
     // A quarter again the Yamato's tonnage.
     hp: Math.round(Y.hp * 1.25),
@@ -20192,7 +20195,7 @@ SHIP_CLASSES.yamato = {
         for (const [lx, lz] of [[-3.19, -2.08], [3.19, -2.08]]) {
           const x = +(t.x + lx * c + lz * s).toFixed(3), z = +(t.z - lx * s + lz * c).toFixed(3);
           const side = Math.sign(x) * Math.PI / 2;
-          ROOF.push({ x, z, angle: side, arc: 3.1, rest: side, my: +(MAIN[i].my + 3.4).toFixed(2), turret: t.name, roof: [lx, lz] });
+          ROOF.push({ x, z, angle: side, arc: 3.1, rest: side, guns: 3, my: +(MAIN[i].my + 3.4).toFixed(2), turret: t.name, roof: [lx, lz] });
         }
       });
       let k = 0;
@@ -20206,8 +20209,20 @@ SHIP_CLASSES.yamato = {
         return { ...g, ...r, mounts };
       });
     })() },
-    planes: { ...Y.planes, deckRun: +(Y.planes.deckRun * GROW).toFixed(1), runHeight: +(Y.planes.runHeight * GROW).toFixed(1), runOut: +(Y.planes.runOut * GROW).toFixed(1) },
-    datasheet: { ...Y.datasheet, displacement: 90000, mainRounds: 600 },
+    // Her Jakes off her two quarterdeck catapults, which train out over her
+    // side to shoot (see seaplaneFits.js): where the shot hands each over --
+    // how far out and on what bearing, how high, and heading down the
+    // girder -- measured off the launch as it is drawn.
+    planes: { ...Y.planes, deckRun: +(Y.planes.deckRun * GROW).toFixed(1), runHeight: 28.8, runOut: 120.6, runBearing: 1.932, runHeading: 0.9 },
+    datasheet: {
+      ...Y.datasheet, displacement: 90000, mainRounds: 600,
+      // Twelve 100 mm twins, fourteen 40 mm twins and twenty-eight 25 mm triples.
+      tertiary: [
+        { caliber: 100, label: '100mm', barrels: 24, rounds: 12000 },
+        { caliber: 40, label: '40mm', barrels: 28, rounds: 56000 },
+        { caliber: 25, label: '25mm', barrels: 84, rounds: 252000 },
+      ],
+    },
   };
 }
 

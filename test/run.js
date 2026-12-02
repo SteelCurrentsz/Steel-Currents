@@ -1511,8 +1511,9 @@ check('every catapult hands her scout over where and the way the plot has her, a
   const ships = [
     ['iowa', () => buildIowa({ breakaway: false })], ['cleveland', () => buildShip('cleveland')],
     ['baltimore', buildBaltimore], ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts],
-    // Not the Yamatos: their catapults are their models' own, and do not train.
-    ['fuso', buildFuso], ['kongo', buildKongo],
+    // Not the Yamato and the Musashi: their catapults are their models' own,
+    // and do not train. The Shikishima's do (the class `satsuma`).
+    ['fuso', buildFuso], ['kongo', buildKongo], ['satsuma', () => buildShip('satsuma')],
     ['bismarck', buildBismarck],
     ['spee', buildSpee], ['scheer', buildScheer], ['soyuz', () => buildSoyuz().group],
   ];

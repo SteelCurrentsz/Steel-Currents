@@ -1,4 +1,5 @@
-// IJN Satsuma: the "super Yamato", on the Yamato's own model drawn bigger.
+// IJN Shikishima (the class `satsuma`, first built as the Satsuma): the
+// "super Yamato", on the Yamato's own model drawn bigger.
 //
 // The Design A-150 that was to follow the Yamatos was never built, and what
 // is known of her is guesswork: around 90,000 tonnes at deep load against the
