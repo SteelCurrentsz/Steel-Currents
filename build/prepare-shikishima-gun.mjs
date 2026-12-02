@@ -44,7 +44,7 @@ const CREASE = 38;
 /** The broad sway taken out of its relief, texels of its 1024 picture. */
 const SWAY = 14;
 /** Her paint, sRGB. */
-const PAINT = [108, 114, 128];
+const PAINT = [84, 88, 99];
 
 const model = await flatten(readFileSync(path.join(ROOT, SRC)), 3);
 const { P, NS, UV, T, M, j, views } = model;

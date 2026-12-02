@@ -440,7 +440,7 @@ export function finish(model, relief, opts) {
     const topside = Math.max(0, n[1]) * 0.05;
     let shade = (0.5 + 0.5 * ao ** 1.15) * (1 + blot * 0.08 + fine * 0.03 + topside) * (1 - streak * 0.14 - low * 0.1);
     shade *= 1 + Math.max(-0.14, Math.min(0.1, cv * 0.6));
-    const rust = Math.min(1, streak * 0.25 + low * 0.06);
+    const rust = Math.min(1, streak * 0.4 + low * 0.08);
     const c = [0, 1, 2].map((k) => {
       const base = paint[k] * (1 - rust) + [112, 86, 70][k] * rust;
       return Math.max(0, Math.min(255, Math.round(base * shade)));
