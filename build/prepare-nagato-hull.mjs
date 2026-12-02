@@ -96,6 +96,10 @@ await prepare({
       { x: [-7, 7], y: [9.6, 16.0], z: [40.0, 66.0] },
       { x: [-7, 7], y: [4.8, 8.8], z: [-81.0, -55.0] },
       { x: [-7, 7], y: [8.0, 12.5], z: [-70.0, -40.0] },
-    ], gun: { guns: 2, minLen: 5, tris: 5000, barrelTris: 1200, rests: [0, 0, Math.PI, Math.PI], test: BARREL } },
+    // Each trains about the middle of its barbette, measured off the model:
+    // the foot of the gunhouse the model draws is up at its face, and a turret
+    // turned about that swung its back across her deck.
+    ], gun: { guns: 2, minLen: 5, tris: 5000, barrelTris: 1200, rests: [0, 0, Math.PI, Math.PI], test: BARREL,
+      pivots: [[0, 62.7], [0, 48.3], [0, -62.9], [0, -50.3]] } },
   },
 });
