@@ -506,9 +506,24 @@ export class TutorialCoach {
       this.sent = [];
       this.started = false;
       this.paint();
+      // Started now, not on the next frame: a key pressed the moment the card
+      // changes must not land before the step has looked at the battle.
+      this.startStep();
       return;
     }
     this.finish();
+  }
+
+  /** Run the step's own start, once the battle is up. False if it moved on. */
+  startStep() {
+    const b = this.getBattle();
+    const st = this.step();
+    if (!st || !b || b.building || !b.ownSnap) return true;
+    this.started = true;
+    // A step that cannot be done on a touchscreen is passed over there.
+    if (st.skipOnTouch && isTouch()) { this.advance(); return false; }
+    try { st.start?.(b, this.memo); } catch { /* the check copes */ }
+    return true;
   }
 
   finish() {
@@ -559,12 +574,7 @@ export class TutorialCoach {
     if (this.finished) return;
     const st = this.step();
     if (!st) return;
-    if (!this.started) {
-      this.started = true;
-      // A step that cannot be done on a touchscreen is passed over there.
-      if (st.skipOnTouch && isTouch()) { this.advance(); return; }
-      try { st.start?.(b, this.memo); } catch { /* the check below copes */ }
-    }
+    if (!this.started && !this.startStep()) return;
     // Text that reads the battle is kept up to date.
     if (typeof st.text === 'function') {
       const t = st.text(b);
