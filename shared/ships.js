@@ -15,6 +15,7 @@
 // 'dp' for a dual-purpose mounting that does both.
 
 import { KNOTS } from './math.js';
+import { applyTorpedo } from './torpedoes.js';
 
 const AP = 'ap';
 const HE = 'he';
@@ -808,12 +809,14 @@ export const SHIP_CLASSES = {
         { id: 1, x: -0.013, z: -10.492, angle: 0, arc: 2.44, rest: 0, tubes: 5, my: 5.67,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.346, -0.662, 0.018, 0.719, 1.399], lie: -0.058, muzzle: 3.442, fish: { len: 7, r: 0.267, kind: 'mk15' } } },
       ],
+      // The mk15: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk15',
       name: 'Mk 15 torpedo', role: 'surface', caliber: 533,
       reach: 4.2,
       // How fast the bank comes round on its training gear. A quintuple mount
       // is fifteen tons of tubes and it does not swing quickly.
       traverse: 0.30,
-      reload: 62, damage: 12800, speed: 30 * KNOTS, range: 8500,
+      reload: 62,
       detection: 1100, arming: 400, spread: 0.09, floodChance: 0.32,
       // Each fish blown out of its tube along the bank, a third of a second
       // apart, and over her side: five tubes, `lanes` across the bank, the
@@ -1160,10 +1163,12 @@ export const SHIP_CLASSES = {
         { id: 1, x: -0.078, z: -21.14, angle: 0, arc: 2.53, mask: [[-1.04, -0.79], [-0.78, -0.67], [-0.64, 0.55], [2.5, 2.54]], rest: 0, tubes: 4, my: 3.16,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.044, -0.301, 0.442, 1.184], lie: 0.185, muzzle: 3.785, height: 3.16, fish: { len: 7.2, r: 0.267, kind: 'mk9' } } },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21" Mk IX torpedo', role: 'surface', caliber: 533,
       reach: 3.87,
       traverse: 0.28,
-      reload: 70, damage: 12400, speed: 38 * KNOTS, range: 9500,
+      reload: 70,
       detection: 1100, arming: 400, spread: 0.08, floodChance: 0.32,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.044, -0.301, 0.442, 1.184], lie: 0.185, muzzle: 3.785, height: 3.2,
@@ -1276,10 +1281,12 @@ export const SHIP_CLASSES = {
         { id: 0, x: -0.044, z: -12.183, angle: -0.01, arc: 2.59, mask: [[-1.03, -0.91], [-0.87, -0.81], [-0.8, -0.74], [-0.64, -0.58], [-0.57, 0.64], [0.72, 0.78], [0.89, 0.96]], rest: 0, tubes: 3, my: 3.03,
           launch: { eject: 12, stagger: 0.35, lanes: [-0.671, 0.002, 0.676], lie: -0.774, muzzle: 2.826, height: 3.03, fish: { len: 7.2, r: 0.267, kind: 'mk9' } } },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21" Mk IX torpedo', role: 'surface', caliber: 533,
       reach: 2.88,
       traverse: 0.28,
-      reload: 70, damage: 12400, speed: 38 * KNOTS, range: 9500,
+      reload: 70,
       detection: 1100, arming: 400, spread: 0.08, floodChance: 0.32,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-0.671, 0.002, 0.676], lie: -0.774, muzzle: 2.826, height: 3.03,
@@ -1396,10 +1403,12 @@ export const SHIP_CLASSES = {
         { id: 1, x: -0.027, z: -16.371, angle: 0, arc: 2.61, mask: [[-2.63, -2.5], [-1.11, -0.98], [-0.96, -0.77], [-0.71, 1.1], [2.5, 2.63]], rest: 0, tubes: 4, my: 4.35,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.262, -0.451, 0.446, 1.256], lie: 2.268, muzzle: 5.858, height: 4.35, fish: { len: 7.18, r: 0.267, kind: 'g7a' } } },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 5.93,
       traverse: 0.26,
-      reload: 75, damage: 13500, speed: 40 * KNOTS, range: 7500,
+      reload: 75,
       detection: 1200, arming: 400, spread: 0.08, floodChance: 0.33,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.262, -0.451, 0.446, 1.256], lie: 2.268, muzzle: 5.858, height: 4.4,
@@ -1520,10 +1529,12 @@ export const SHIP_CLASSES = {
         { id: 0, x: 0, z: -2.798, angle: 0, arc: 2.37, mask: [[-0.68, 0.61]], rest: 0, tubes: 4, my: 4.97,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.016, -0.369, 0.363, 1.016], lie: 2.255, muzzle: 5.845, height: 4.97, fish: { len: 7.18, r: 0.267, kind: 'g7a' } } },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 5.89,
       traverse: 0.26,
-      reload: 75, damage: 13500, speed: 40 * KNOTS, range: 7500,
+      reload: 75,
       detection: 1200, arming: 400, spread: 0.08, floodChance: 0.33,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.016, -0.369, 0.363, 1.016], lie: 2.255, muzzle: 5.845, height: 4.97,
@@ -1662,10 +1673,12 @@ export const SHIP_CLASSES = {
         { id: 1, x: 0.058, z: -21.675, angle: 0.04, arc: 2.88, mask: [[-2.86, -2.33], [-0.97, 0.54], [0.54, 0.82], [0.82, 0.94], [2.24, 2.3], [2.34, 2.95]], rest: 0, tubes: 3, my: 3.98,
           launch: { eject: 12, stagger: 0.35, lanes: [-0.711, 0.003, 0.716], lie: 1.358, muzzle: 4.958, height: 3.98, fish: { len: 7.2, r: 0.267, kind: 'w270' } } },
       ],
+      // The si270: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'si270',
       name: 'W 270/533.4 torpedo', role: 'surface', caliber: 533,
       reach: 4.99,
       traverse: 0.28,
-      reload: 70, damage: 11800, speed: 38 * KNOTS, range: 8000,
+      reload: 70,
       detection: 1100, arming: 400, spread: 0.08, floodChance: 0.31,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-0.711, 0.003, 0.716], lie: 1.358, muzzle: 4.958, height: 4.0,
@@ -1805,11 +1818,13 @@ export const SHIP_CLASSES = {
         { id: 0, x: 0, z: -1.9, angle: -0.01, arc: 2.59, rest: 0, tubes: 4, my: 3.78,
           mask: [[-0.83, 0.75]] },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
       reach: 4.33,
       traverse: 0.22,
       // Oxygen: half a ton of explosive, a long run, and no wake to speak of.
-      reload: 150, damage: 16200, speed: 36 * KNOTS, range: 10000,
+      reload: 150,
       detection: 800, arming: 400, spread: 0.07, floodChance: 0.38,
       // Each fish blown out of its tube at twelve metres a second, the four
       // tubes a third of a second apart, from where it lies in the tube --
@@ -2005,11 +2020,13 @@ export const SHIP_CLASSES = {
         { id: 1, x: 0, z: -13.3, angle: 0, arc: 2.56, rest: 0, tubes: 4, my: 4.38,
           mask: [[-2.54, -2.33], [-0.76, 0.76], [2.33, 2.54]] },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
       reach: 4.33,
       traverse: 0.22,
       // Oxygen: half a ton of explosive, a long run, and no wake to speak of.
-      reload: 90, damage: 16200, speed: 36 * KNOTS, range: 10000,
+      reload: 90,
       detection: 800, arming: 400, spread: 0.07, floodChance: 0.38,
       // Each fish blown out of its tube at twelve metres a second, the four
       // tubes a third of a second apart, from where it lies in the tube --
@@ -2281,11 +2298,13 @@ export const SHIP_CLASSES = {
         { id: 2, x: 0.157, z: -20.92, angle: 0, arc: 2.5, rest: 0, tubes: 3, my: 4.95,
           launch: { eject: 12, stagger: 0.35, lanes: [-0.838, 0, 0.838], lie: 1.719, muzzle: 4.519, height: 5.4, fish: { len: 5.6, r: 0.24, kind: 'type93' } } },
       ],
+      // The type90: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type90',
       name: 'Type 90 torpedo', role: 'surface', caliber: 610,
       reach: 5.03,
       traverse: 0.22,
       // Compressed air, not oxygen: a shorter run than a Long Lance, and a wake.
-      reload: 100, damage: 14000, speed: 40 * KNOTS, range: 7000,
+      reload: 100,
       detection: 1100, arming: 400, spread: 0.07, floodChance: 0.34,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-0.851, -0.013, 0.825], lie: 2.1, muzzle: 5.027, height: 5.4,
@@ -2405,10 +2424,12 @@ export const SHIP_CLASSES = {
         { id: 2, x: 0, z: -22.096, angle: 0, arc: 2.5, rest: 0, tubes: 5, my: 4.52,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.609, -0.8, 0.001, 0.805, 1.613], lie: 1.821, muzzle: 4.621, height: 5.6, fish: { len: 5.6, r: 0.24, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
       reach: 5.22,
       traverse: 0.2,
-      reload: 120, damage: 16200, speed: 36 * KNOTS, range: 10000,
+      reload: 120,
       detection: 800, arming: 400, spread: 0.06, floodChance: 0.38,
       // Each fish blown out of its tube, the five a third of a second apart,
       // along the lanes the model's tubes lie in.
@@ -2537,10 +2558,12 @@ export const SHIP_CLASSES = {
         { id: 1, x: 0, z: -11.105, angle: 0, arc: 2.5, rest: 0, tubes: 4, my: 4.47,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.124, -0.374, 0.374, 1.124], lie: 1.851, muzzle: 4.651, height: 5.7, fish: { len: 5.6, r: 0.24, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
       reach: 5.74,
       traverse: 0.22,
-      reload: 90, damage: 16200, speed: 36 * KNOTS, range: 10000,
+      reload: 90,
       detection: 800, arming: 400, spread: 0.07, floodChance: 0.38,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.617, -0.746, 0.746, 1.616], lie: 2.6, muzzle: 5.737, height: 5.7,
@@ -2672,10 +2695,12 @@ export const SHIP_CLASSES = {
         { id: 1, x: 0, z: -11.118, angle: 0, arc: 2.5, rest: 0, tubes: 4, my: 3.72,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.356, -0.449, 0.553, 1.423], lie: 0.364, muzzle: 4.337, height: 3.7, fish: { len: 5.6, r: 0.24, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
       reach: 4.92,
       traverse: 0.22,
-      reload: 90, damage: 16200, speed: 36 * KNOTS, range: 10000,
+      reload: 90,
       detection: 800, arming: 400, spread: 0.07, floodChance: 0.38,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.351, -0.458, 0.567, 1.424], lie: 1.015, muzzle: 4.803, height: 4.9,
@@ -2836,10 +2861,12 @@ export const SHIP_CLASSES = {
           launch: { eject: 14, stagger: 0, lanes: [0.179], lie: 0, muzzle: 5.148, height: 6.07,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
       ],
+      // The yu6: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'yu6',
       name: 'Yu-6 533 mm homing torpedo', role: 'surface', caliber: 533, kind: 'yu6',
       reach: 5.15,
       traverse: 0,
-      reload: 75, damage: 12000, speed: 45 * KNOTS, range: 8000,
+      reload: 75,
       detection: 1100, arming: 300, spread: 0, floodChance: 0.35,
       // Her seeker: how far ahead it hears a ship, how wide, how hard the fish
       // can turn onto one, and how far it runs out before it starts listening.
@@ -3002,10 +3029,12 @@ export const SHIP_CLASSES = {
           launch: { eject: 14, stagger: 0.6, lanes: [-0.33, 0.33], lie: 0, muzzle: 3.8, height: 5.6,
             fish: { len: 7.2, r: 0.267, kind: 'test71' } } },
       ],
+      // The test71: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'test71',
       name: 'TEST-71ME 533 mm homing torpedo', role: 'surface', caliber: 533, kind: 'test71',
       reach: 3.8,
       traverse: 0,
-      reload: 80, damage: 11500, speed: 40 * KNOTS, range: 9000,
+      reload: 80,
       detection: 1100, arming: 300, spread: 0.04, floodChance: 0.35,
       // Her seeker: how far ahead it hears a ship or a boat, how wide, how
       // hard the fish can turn onto one, and how far it runs out before it
@@ -3388,10 +3417,12 @@ export const SHIP_CLASSES = {
           launch: { eject: 9, stagger: 0.4, lanes: [-0.351, -0.004, 0.352], lie: 0, muzzle: 1.88, height: 7.23,
             fish: { len: 2.59, r: 0.162, kind: 'mk46' } } },
       ],
+      // The mk46: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk46',
       name: 'Mk 46 324 mm homing torpedo', role: 'surface', caliber: 324, kind: 'mk46', tubeLabel: '324 mm',
       reach: 1.88,
       traverse: 0.5,
-      reload: 45, damage: 7000, speed: 40 * KNOTS, range: 7500,
+      reload: 45,
       detection: 900, arming: 200, spread: 0.05, floodChance: 0.3,
       homing: { seek: 1400, cone: 0.8, turn: 0.2, after: 150 },
     },
@@ -3905,10 +3936,12 @@ export const SHIP_CLASSES = {
           launch: { eject: 12, stagger: 0.35, lanes: [-0.713, 0.05, 0.829, 1.598], lie: 0.2, muzzle: 3.77, height: 4.83,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21 in Mk IX torpedo', role: 'surface', caliber: 533,
       reach: 3.77,
       traverse: 0.22,
-      reload: 90, damage: 13500, speed: 35 * KNOTS, range: 6400,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
     },
     // Her four twin 4 in Mk XIX HA mountings, two a side abreast her funnel:
@@ -4060,10 +4093,12 @@ export const SHIP_CLASSES = {
           launch: { eject: 12, stagger: 0.35, lanes: [-0.713, 0.058, 0.827, 1.603], lie: 0.2, muzzle: 3.77, height: 8.32,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
       ],
+      // The mk7: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk7',
       name: '21 in Mk VII torpedo', role: 'surface', caliber: 533,
       reach: 3.77,
       traverse: 0.22,
-      reload: 90, damage: 14000, speed: 33 * KNOTS, range: 7300,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
     },
     // Her four twin 4 in Mk XIX HA mountings, two a side abreast her funnels:
@@ -4352,11 +4387,13 @@ export const SHIP_CLASSES = {
           launch: { eject: 12, stagger: 0.4, lanes: [-1.195, -0.399, 0.398, 1.195], lie: 0.6, muzzle: 5.07, height: 6.71,
             fish: { len: 7.2, r: 0.267, kind: 'g7a' } } },
       ],
+      // The si270: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'si270',
       name: '533 mm SI 270 torpedo', role: 'surface', caliber: 533, kind: 'g7a',
       tubeLabel: '533 mm',
       reach: 5.07,
       traverse: 0.22,
-      reload: 90, damage: 13200, speed: 40 * KNOTS, range: 8000,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
     },
     // Her twenty 75 mm dual-purpose guns: twelve in round shields down her
@@ -4488,10 +4525,12 @@ export const SHIP_CLASSES = {
         { id: 2, x: -8.655, z: -20.835, angle: -1.57, arc: 1.22, rest: 0, tubes: 3, my: 6.17 },
         { id: 3, x: 8.717, z: -20.835, angle: 1.57, arc: 1.22, rest: 0, tubes: 3, my: 6.17 },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 4.64,
       traverse: 0.26,
-      reload: 78, damage: 13700, speed: 32 * KNOTS, range: 6000,
+      reload: 78,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       // Out of the tubes and over her side, off the model's own banks: three
       // tubes eight metres long, so a G7a goes in at its full seven.
@@ -4662,10 +4701,12 @@ export const SHIP_CLASSES = {
       // its splinter-proof housing with the muzzles out of its after end. An
       // afterthought on a commerce raider and a real threat at close quarters.
       mounts: own(PANZER_TUBES),
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 4.78,
       traverse: 0.24,
-      reload: 84, damage: 13700, speed: 32 * KNOTS, range: 6000,
+      reload: 84,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       // Out of the tubes and over her quarter, off the model's own banks:
       // four tubes side by side, long enough for a whole G7a.
@@ -4781,10 +4822,12 @@ export const SHIP_CLASSES = {
     torpedoes: {
       // Her two quadruple banks in their housings on her quarterdeck.
       mounts: own(PANZER_TUBES),
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 4.78,
       traverse: 0.24,
-      reload: 84, damage: 13700, speed: 32 * KNOTS, range: 6000,
+      reload: 84,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.159, -0.399, 0.36, 1.118], lie: 0.7, muzzle: 4.78,
@@ -4913,12 +4956,14 @@ export const SHIP_CLASSES = {
           launch: { eject: 9, stagger: 0, lanes: [0], lie: -3.11, muzzle: 0.8, wet: true, clear: 4.2,
             fish: { len: 7.16, r: 0.267, kind: 'g7e' } } },
       ],
+      // The g7e: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7e',
       name: 'G7e torpedo', role: 'surface', caliber: 533,
       reach: 0.55,
       // In the hull, and aimed by aiming the boat.
       inHull: true,
       traverse: 0.0,
-      reload: 96, damage: 14200, speed: 30 * KNOTS, range: 5000,
+      reload: 96,
       // Electric, so no wake at all.
       detection: 700, arming: 300, spread: 0.035, floodChance: 0.38,
     },
@@ -5014,12 +5059,14 @@ export const SHIP_CLASSES = {
           launch: { eject: 9, stagger: 0, lanes: [0], lie: -3.11, muzzle: 0.8, wet: true, clear: 4.2,
             fish: { len: 7.16, r: 0.267, kind: 'g7e' } } },
       ],
+      // The g7e: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7e',
       name: 'G7e torpedo', role: 'surface', caliber: 533,
       reach: 0.55,
       // In the hull, and aimed by aiming the boat.
       inHull: true,
       traverse: 0.0,
-      reload: 96, damage: 14200, speed: 30 * KNOTS, range: 5000,
+      reload: 96,
       // Electric, so no wake at all.
       detection: 700, arming: 300, spread: 0.035, floodChance: 0.38,
     },
@@ -5120,11 +5167,13 @@ export const SHIP_CLASSES = {
           launch: { eject: 9, stagger: 0.6, lanes: [-0.55, 0.55, -0.55, 0.55], lie: -3.11, muzzle: 0.3, wet: true, clear: 4.2,
             fish: { len: 6.6, r: 0.267, kind: 'mk8' } } },
       ],
+      // The mk8: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk8',
       name: '21-inch Mark VIII', role: 'surface', caliber: 533,
       reach: 0.55,
       inHull: true,
       traverse: 0.0,
-      reload: 110, damage: 15500, speed: 45 * KNOTS, range: 4570,
+      reload: 110,
       detection: 1200, arming: 300, spread: 0.035, floodChance: 0.4,
     },
     secondary: null,
@@ -5280,6 +5329,8 @@ export const SHIP_CLASSES = {
         { id: 1, x: -1.55, z: -17.5, angle: -1.5708, arc: 1.22, tubes: 3, my: 3.21, inHull: false, launch: SURCOUF_TRIPLE },
         { id: 2, x: 1.55, z: -17.5, angle: 1.5708, arc: 1.22, tubes: 3, my: 3.21, inHull: false, launch: SURCOUF_TRIPLE },
       ],
+      // The m1924v: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'm1924v',
       name: '550 mm 1924V', role: 'surface', caliber: 550,
       // Six 55 cm and four 40 cm, which is why she does not say twenty-one inch.
       tubeLabel: '55/40 cm',
@@ -5289,7 +5340,7 @@ export const SHIP_CLASSES = {
       reach: 2.9,
       inHull: true,
       traverse: 0.10,
-      reload: 104, damage: 15800, speed: 39 * KNOTS, range: 3000,
+      reload: 104,
       detection: 900, arming: 300, spread: 0.04, floodChance: 0.40,
     },
     secondary: null,
@@ -5479,12 +5530,14 @@ export const SHIP_CLASSES = {
           launch: { eject: 10, stagger: 0.5, lanes: [-0.82, 0.82], lie: 0, muzzle: 3.6, height: 1.75,
             fish: { len: 7.0, r: 0.267, kind: 'g7a' } } },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       tubeLabel: '53.3 cm',
       reach: 3.6,
       inHull: true,
       traverse: 0.0,
-      reload: 110, damage: 14200, speed: 40 * KNOTS, range: 7500,
+      reload: 110,
       detection: 900, arming: 300, spread: 0.04, floodChance: 0.38,
     },
     secondary: null,
@@ -6085,10 +6138,12 @@ export const SHIP_CLASSES = {
         { id: 0, x: -12.5, z: -23.5, angle: -1.63, arc: 1.4, tubes: 3, my: 4.83 },
         { id: 1, x: 12.5, z: -23.5, angle: 1.63, arc: 1.4, tubes: 3, my: 4.83 },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 3.41,
       traverse: 0.2,
-      reload: 90, damage: 13700, speed: 32 * KNOTS, range: 6000,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: { eject: 12, stagger: 0.35, lanes: [-1.188, -0.396, 0.396], lie: 0.31, muzzle: 3.413, height: 4.83 },
     },
@@ -6507,10 +6562,12 @@ export const SHIP_CLASSES = {
         { id: 0, x: -12.244, z: -4.201, angle: -1.57, arc: 1.4, tubes: 4, my: 5.31 },
         { id: 1, x: 12.244, z: -4.201, angle: 1.57, arc: 1.4, tubes: 4, my: 5.31 },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 4.5,
       traverse: 0.2,
-      reload: 90, damage: 13700, speed: 32 * KNOTS, range: 6000,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: { eject: 12, stagger: 0.35, lanes: [-1.328, -0.443, 0.443, 1.328], lie: 1.0, muzzle: 4.5, height: 5.31 },
     },
@@ -7193,10 +7250,12 @@ export const SHIP_CLASSES = {
         { id: 1, x: 14.4, z: -22.0, angle: 1.42, arc: 1.17, tubes: 4, my: 6.62,
           mask: [[0.27, 0.35]] },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 3.41,
       traverse: 0.2,
-      reload: 90, damage: 13700, speed: 32 * KNOTS, range: 6000,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       // Each fish blown out of its tube at twelve metres a second, the four
       // tubes a third of a second apart, from where it lies in the tube --
@@ -7877,11 +7936,13 @@ export const SHIP_CLASSES = {
         { id: 2, port: true, x: 7.7, z: -48.4, angle: 1.57, arc: 0.35, rest: 1.57, tubes: 2, my: 5.0 },
         { id: 3, port: true, x: -7.7, z: -48.4, angle: -1.57, arc: 0.35, rest: -1.57, tubes: 2, my: 5.0 },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21" Mk IX torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       reach: 3.4,
       traverse: 0.35,
-      reload: 120, damage: 13800, speed: 40 * KNOTS, range: 10000,
+      reload: 120,
       detection: 1200, arming: 400, spread: 0.06, floodChance: 0.36,
       launch: {
         eject: 9, stagger: 0.4, lanes: [-0.9, 0.9], lie: -0.2, muzzle: 3.4, wet: true, clear: 4.5,
@@ -8033,11 +8094,13 @@ export const SHIP_CLASSES = {
         { id: 2, port: true, x: 6.7, z: -50.5, angle: 1.57, arc: 0.35, rest: 1.57, tubes: 2, my: 5.0 },
         { id: 3, port: true, x: -6.7, z: -50.5, angle: -1.57, arc: 0.35, rest: -1.57, tubes: 2, my: 5.0 },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21" Mk IX torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       reach: 3.4,
       traverse: 0.35,
-      reload: 120, damage: 13800, speed: 40 * KNOTS, range: 10000,
+      reload: 120,
       detection: 1200, arming: 400, spread: 0.06, floodChance: 0.36,
       launch: {
         eject: 9, stagger: 0.4, lanes: [-0.9, 0.9], lie: -0.2, muzzle: 3.4, wet: true, clear: 4.5,
@@ -8346,6 +8409,8 @@ export const SHIP_CLASSES = {
         { id: 0, x: 2.4, z: 88.0, angle: 0.2, arc: 0.3, tubes: 1, my: -3.6 },
         { id: 1, x: -2.4, z: 88.0, angle: -0.2, arc: 0.3, tubes: 1, my: -3.6 },
       ],
+      // The mk4: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk4',
       name: '21" Mk IV torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       // Breech to the end of the tube, a pace inside the sluice door in her
@@ -8355,7 +8420,7 @@ export const SHIP_CLASSES = {
       // The tube does not train: the gyro angle set on the fish turns it a
       // few degrees off the line of the tube once it is out.
       traverse: 0.35,
-      reload: 150, damage: 13800, speed: 40 * KNOTS, range: 11000,
+      reload: 150,
       detection: 1300, arming: 400, spread: 0.06, floodChance: 0.36,
       // Under the water: the fish is pushed out along its tube, through the
       // sluice in her side, and runs once it is clear of her.
@@ -8892,6 +8957,8 @@ export const SHIP_CLASSES = {
         { id: 0, x: 2.4, z: 72.0, angle: 0.17, arc: 0.3, tubes: 1, my: -3.6 },
         { id: 1, x: -2.4, z: 72.0, angle: -0.17, arc: 0.3, tubes: 1, my: -3.6 },
       ],
+      // The mk1: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk1',
       name: '24.5" Mk I torpedo', role: 'surface', caliber: 622,
       tubeLabel: '24.5"',
       // Breech to the sluice door in her side the fish leaves by.
@@ -8903,7 +8970,7 @@ export const SHIP_CLASSES = {
       traverse: 0.35,
       // Oxygen-enriched air: fifteen thousand yards at thirty-five knots, and
       // much less of a wake than a cold-air fish.
-      reload: 150, damage: 15600, speed: 35 * KNOTS, range: 13700,
+      reload: 150,
       detection: 1300, arming: 450, spread: 0.05, floodChance: 0.40,
       // Under the water: the fish is pushed out along its tube, through the
       // sluice in her side, and runs once it is clear of her (rnguns.js
@@ -13238,6 +13305,166 @@ export const SHIP_CLASSES = {
     },
   },
 
+  nagato: {
+    // IJN Nagato, the name ship of the first battleships in the world to
+    // carry sixteen-inch guns, as she fought in 1944: eight 41 cm/45 in four
+    // twin turrets, two forward and two aft, their elevation raised to
+    // forty-three degrees in her rebuilding of 1934-36, which also gave her
+    // bulges, a lengthened stern, new machinery, one trunked funnel for her
+    // two and the pagoda over her bridge. Eighteen 14 cm in casemates, four
+    // twin 12.7 cm and her 25 mm against aircraft. Yamamoto's flagship at
+    // Pearl Harbor and at Midway, she fought at the Philippine Sea and Leyte
+    // Gulf, and she was the only Japanese battleship afloat at the surrender.
+    //
+    // She is drawn from the owner's model of her (see nagato.js and
+    // build/prepare-nagato-hull.mjs) -- "IJN Nagato (War Thunder) Spearhead"
+    // by KojfDiscord, CC BY 4.0 -- credited on the Credits screen, every gun
+    // of hers the model's own. At her own length after her rebuilding,
+    // 224.94 m, and floated at 9.49 m.
+    id: 'nagato',
+    name: 'Nagato',
+    fullName: 'IJN Nagato',
+    className: 'Nagato',
+    type: 'BB',
+    typeName: 'Battleship',
+    nation: 'jpn',
+    blurb: 'The first battleship with sixteen-inch guns, rebuilt with a pagoda and bulges: eight 41 cm, eighteen 14 cm, and the last of Japan\'s battleships afloat in 1945.',
+    hull: {
+      // Where her trunked funnel comes out, [across, along, up] in metres
+      // off her model: what she makes smoke from. See funnelsOf in game.js.
+      funnels: [[0, 1.5, 26.0]], length: 224.94, beam: 34.19, draft: 9.49, superstructure: 1.5 },
+    hp: 80600,
+    // Twenty-five knots after her rebuilding, on four shafts: her new boilers
+    // made more power, but her bulges and her extra thousands of tons took
+    // most of it back.
+    maxSpeed: 25 * KNOTS,
+    reverseSpeed: 6 * KNOTS,
+    accel: 0.34,
+    turnRate: 0.046,
+    rudderShift: 14,
+    speedLossInTurn: 0.17,
+    concealment: 16000,
+    fireDetectPenalty: 7000,
+    // Her Type 21 air search set on her foretop from 1942, and the Type 22
+    // surface sets of 1944.
+    radarRange: 9500,
+    repairCooldown: 100,
+    repairHeal: 0.13,
+    smokeCharges: 0,
+    // Her sister's twelve inches of belt, with the bulges over it, and her
+    // deck thickened over her magazines and machinery in her rebuilding.
+    armor: { belt: 305, deck: 102, citadel: 305, bow: 25, superstructure: 25 },
+    turrets: [
+      // Where the model has them: No.1 low on her forecastle and No.2
+      // superfiring over it; No.3 superfiring over No.4 aft.
+      { id: 0, name: 'No.1', x: 0, z: 62.7, angle: 0, arc: 2.61, rest: 0, guns: 2, my: 8.31, lift: [[-0.85, -0.46, -0.008], [0.47, 0.9, -0.008]], mask: [[-0.83, -0.37, -0.008], [-0.38, -0.23, 0], [-0.24, -0.16, 0.123], [-0.17, -0.09, 0.009], [-0.1, -0.07, 0], [-0.08, -0.02, 0.018], [-0.03, 0.03, 0.123], [0.02, 0.08, 0.018], [0.07, 0.1, 0.009], [0.09, 0.19, 0], [0.18, 0.33, 0.009], [0.32, 0.38, 0], [0.37, 0.66, -0.008], [0.67, 0.89, -0.008]] },
+      { id: 1, name: 'No.2', x: 0, z: 48.3, angle: 0, arc: 2.65, rest: 0, guns: 2, my: 11.64, lift: [[-0.01, 0.08, 0.035], [0.16, 0.26, -0.008]], mask: [[0, 0.07, 0.035], [0.18, 0.24, -0.008]] },
+      { id: 2, name: 'No.3', x: 0, z: -50.3, angle: 3.14, arc: 3, rest: Math.PI, guns: 2, my: 9.32, lift: [[2.83, 2.86, 0.009], [2.85, 2.91, 0.035], [2.9, 3.05, 0.07], [3.04, 3.09, 0.035], [3.08, 3.1, 0.009], [-3.12, -3.08, -0.008], [-3.09, -3.06, 0.035], [-3.07, -3.02, 0.044], [-3.03, -2.88, 0.07], [-2.89, -2.83, 0.044], [-2.84, -2.8, -0.008]], mask: [[0.13, 0.17, 0.437], [0.16, 0.24, 0.175], [0.23, 0.26, 0.14], [0.25, 0.31, 0.07], [2.85, 2.88, 0.009], [2.87, 2.93, 0.035], [2.92, 3.03, 0.07], [3.02, 3.07, 0.035], [3.06, 3.09, 0.009], [-3.1, -3.06, -0.008], [-3.07, -3.04, 0.035], [-3.05, -3.01, 0.044], [-3.02, -2.9, 0.07], [-2.91, -2.85, 0.044], [-2.86, -2.81, -0.008], [-0.31, -0.27, 0.07], [-0.28, -0.25, 0.105], [-0.26, -0.18, 0.14], [-0.19, -0.16, 0.175], [-0.17, -0.13, 0.262]] },
+      { id: 3, name: 'No.4', x: 0, z: -62.9, angle: -3.13, arc: 2.62, rest: Math.PI, guns: 2, my: 6.04, lift: [[2.43, 2.56, -0.008], [-2.54, -2.43, -0.008]], mask: [[2.45, 2.54, -0.008], [2.9, 2.96, 0.018], [2.95, 2.98, 0], [2.97, 3.09, 0.009], [3.08, 3.12, 0.018], [3.11, -3.11, 0.027], [-3.12, -3.08, 0.018], [-3.09, -2.94, 0.009], [-2.95, -2.9, 0], [-2.53, -2.45, -0.008]] },
+    ],
+    gun: {
+      name: '41 cm/45 3rd Year Type', role: 'surface',
+      // Three below the horizontal to forty-three up, as she was rebuilt.
+      elev: { min: -0.052, max: 0.75 },
+      // Pivot to muzzle on the model's turret.
+      reach: 16.4,
+      caliber: 410, reload: 30, traverse: 0.05, range: 23000, sigma: 1.4,
+      shells: shells(410, 13600, 6300, 620, 790, 0.26),
+    },
+    torpedoes: null,
+    // Eighteen 14 cm/50 3rd Year Type singles in casemates, nine a side, the
+    // model's own: six a side in her hull on her main deck, the after two
+    // pairs abaft her funnel, and three a side a deck higher under her
+    // pagoda. Their elevation was raised to thirty-five degrees when she was
+    // rebuilt.
+    secondary: {
+      name: '14 cm/50 3rd Year Type', role: 'surface', piece: 'sec',
+      elev: { min: -0.122, max: 0.61 },
+      reach: 3.3,
+      caliber: 140, reload: 7.5, traverse: 0.14, range: 12500, sigma: 1.5,
+      shells: shells(140, 2300, 1900, 125, 850, 0.10),
+      mounts: [
+        { x: 11.671, z: 34.265, angle: 1.35, arc: 1.2, rest: 0.524, guns: 1, my: 5.04 },
+        { x: 12.096, z: 26.128, angle: 1.35, arc: 1.2, rest: 0.524, guns: 1, my: 5.02 },
+        { x: 12.377, z: 18.092, angle: 1.35, arc: 1.2, rest: 0.524, guns: 1, my: 4.87 },
+        { x: 12.601, z: 9.987, angle: 1.35, arc: 1.2, rest: 0.524, guns: 1, my: 4.94 },
+        { x: 12.305, z: -16.454, angle: 1.8, arc: 1.2, rest: 2.68, guns: 1, my: 4.94 },
+        { x: 11.331, z: -23.45, angle: 1.72, arc: 1.43, rest: 2.68, guns: 1, my: 4.82, mask: [[3.02, 3.1, -0.008], [3.09, 3.12, 0], [3.11, -3.11, 0.027]] },
+        { x: 8.579, z: 30.739, angle: 1.37, arc: 1.42, rest: 0.524, guns: 1, my: 8.1, lift: [[-0.05, 0.05, -0.008]], mask: [[-0.07, 0], [-0.01, 0.01, 0.123], [0, 0.03, 0.018], [0.02, 0.08, 0.027]] },
+        { x: 9.148, z: 21.955, angle: 1.35, arc: 1.2, rest: 0.524, guns: 1, my: 8.06 },
+        { x: 9.698, z: 13.741, angle: 1.35, arc: 1.2, rest: 0.524, guns: 1, my: 7.97 },
+        { x: -11.698, z: 34.277, angle: -1.35, arc: 1.2, rest: -0.524, guns: 1, my: 4.97 },
+        { x: -12.092, z: 26.13, angle: -1.35, arc: 1.2, rest: -0.524, guns: 1, my: 4.96 },
+        { x: -12.376, z: 18.106, angle: -1.35, arc: 1.2, rest: -0.524, guns: 1, my: 4.95 },
+        { x: -12.58, z: 9.991, angle: -1.35, arc: 1.2, rest: -0.524, guns: 1, my: 4.86 },
+        { x: -12.263, z: -16.454, angle: -1.8, arc: 1.2, rest: -2.68, guns: 1, my: 5.03 },
+        { x: -11.318, z: -23.45, angle: -1.72, arc: 1.43, rest: -2.68, guns: 1, my: 4.99, mask: [[3.11, -3.11, 0.027], [-3.12, -3.09, 0], [-3.1, -3.02, -0.008]] },
+        { x: -8.578, z: 30.739, angle: -1.37, arc: 1.42, rest: -0.524, guns: 1, my: 8.02, lift: [[-0.05, 0.05, -0.008]], mask: [[-0.08, -0.02, 0.027], [-0.03, 0, 0.018], [-0.01, 0.01, 0.123], [0, 0.07]] },
+        { x: -9.173, z: 21.969, angle: -1.35, arc: 1.2, rest: -0.524, guns: 1, my: 7.99 },
+        { x: -9.697, z: 13.765, angle: -1.35, arc: 1.2, rest: -0.524, guns: 1, my: 7.97 },
+      ],
+    },
+    aa: {
+      range: 6400, dps: 70,
+      guns: [
+        // Four 12.7 cm/40 Type 89 twins in their shields, two a side: abreast
+        // her pagoda, and abreast her mainmast a deck lower.
+        { name: '12.7 cm Type 89', caliber: 127, role: 'dp', reload: 4.0, range: 6800, piece: 'ha',
+          elev: { min: -0.14, max: 1.57 },
+          mounts: [
+            { x: 8.179, z: 23.683, angle: 1.571, arc: 2.6, rest: 1.571, guns: 2, my: 14.35 },
+            { x: -8.288, z: 23.683, angle: -1.571, arc: 2.6, rest: -1.571, guns: 2, my: 14.18 },
+            { x: 5.851, z: -16.453, angle: 1.571, arc: 2.6, rest: 1.571, guns: 2, my: 10.71 },
+            { x: -5.851, z: -16.563, angle: -1.571, arc: 2.6, rest: -1.571, guns: 2, my: 10.71 },
+          ] },
+        // Twenty-six triple 25 mm Type 96, where the model has them: on the
+        // roofs of No.2 and No.3, about her pagoda and her funnel, abreast
+        // her mainmast and on her quarterdeck.
+        { name: '25 mm Type 96', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
+          elev: { min: -0.175, max: 1.396 },
+          mounts: [
+            { x: 1.543, z: 46.646, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 14.73 },
+            { x: -1.503, z: 46.645, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 14.73 },
+            { x: 6.655, z: 38.112, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 10.41 },
+            { x: -6.655, z: 36.911, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 10.41 },
+            { x: 3.798, z: 36.051, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 21.97 },
+            { x: -3.796, z: 36.051, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 21.97 },
+            { x: 4.926, z: 33.494, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 14.77 },
+            { x: -4.923, z: 33.494, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 14.77 },
+            { x: 4.726, z: 31.121, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 28.67 },
+            { x: -4.736, z: 31.102, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 28.67 },
+            { x: 5.015, z: 27.708, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 22.6 },
+            { x: -5.014, z: 27.747, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 22.6 },
+            { x: -0.019, z: 22.386, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 15.84 },
+            { x: 12.425, z: -0.252, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 7.5 },
+            { x: -12.425, z: -0.213, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 7.5 },
+            { x: 5.195, z: -0.703, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 16.14 },
+            { x: -5.146, z: -0.701, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 16.14 },
+            { x: 3.341, z: -3.051, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 18.73 },
+            { x: -3.341, z: -3.049, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 18.65 },
+            { x: 12.217, z: -11.609, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 7.37 },
+            { x: -12.217, z: -11.57, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 7.37 },
+            { x: 1.503, z: -46.829, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 12.4 },
+            { x: -1.543, z: -46.829, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 12.4 },
+            { x: 2.253, z: -94.211, angle: 1.571, arc: 2.6, rest: 1.571, guns: 3, my: 5.67 },
+            { x: -2.292, z: -94.211, angle: -1.571, arc: 2.6, rest: -1.571, guns: 3, my: 5.67 },
+            { x: -0.02, z: -101.185, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 5.55 },
+          ] },
+      ],
+    },
+    planes: null,
+    datasheet: {
+      displacement: 43580,
+      aircraft: 0,
+      mainRounds: 800,
+      secondary: { caliber: 140, label: '14cm', barrels: 18, rounds: 2160 },
+      tertiary: [
+        { caliber: 127, label: '12.7cm', barrels: 8, rounds: 3200 },
+        { caliber: 25, label: '25mm', barrels: 78, rounds: 39000 },
+      ],
+    },
+  },
+
   agincourt: {
     // HMS Agincourt, the only battleship ever built with seven turrets:
     // fourteen 12-inch in seven twins, every one on her centreline -- Sunday,
@@ -13341,12 +13568,14 @@ export const SHIP_CLASSES = {
         { id: 1, x: 2.0, z: 44.0, angle: Math.PI / 2, arc: 0.3, tubes: 1, my: -3.2 },
         { id: 2, x: 0, z: -93.25, angle: Math.PI, arc: 0.3, tubes: 1, my: -2.6 },
       ],
+      // The mk2: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk2',
       name: '21" Mk II torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       reach: 6.25,
       inHull: true,
       traverse: 0.35,
-      reload: 150, damage: 12800, speed: 35 * KNOTS, range: 9500,
+      reload: 150,
       detection: 1300, arming: 400, spread: 0.06, floodChance: 0.34,
       launch: {
         eject: 9, stagger: 0, lanes: [0], lie: 3.1, muzzle: 6.25, wet: true, clear: 4.5,
@@ -14069,13 +14298,15 @@ export const SHIP_CLASSES = {
         { id: 2, port: true, x: -4.987, z: -16.55, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 4, my: -1.2 },
         { id: 3, port: true, x: -4.598, z: -32.65, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 4, my: -1.2 },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       reach: 4.8,
       traverse: 0.3,
       // Oxygen: twenty kilometres at forty-eight knots or forty at thirty-six,
       // and next to no wake.
-      reload: 84, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 84,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       // Out of her under the water at each torpedo room: the fish lies wholly
       // inside her, athwartships, until it is fired, and is pushed out
@@ -14239,13 +14470,15 @@ export const SHIP_CLASSES = {
         { id: 2, port: true, x: -1.331, z: -71.4, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 4, my: -1.2 },
         { id: 3, port: true, x: -1.15, z: -77.5, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 4, my: -1.2 },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       reach: 4.8,
       traverse: 0.3,
       // Oxygen: twenty kilometres at forty-eight knots or forty at thirty-six,
       // and next to no wake.
-      reload: 84, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 84,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       // Out of her under the water at each torpedo room: the fish lies wholly
       // inside her, athwartships, until it is fired, and is pushed out
@@ -14414,13 +14647,15 @@ export const SHIP_CLASSES = {
         { id: 2, port: true, x: -5.06, z: -13.73, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 4, my: -1.2 },
         { id: 3, port: true, x: -4.76, z: -33.53, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 4, my: -1.2 },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       reach: 4.8,
       traverse: 0.3,
       // Oxygen: twenty kilometres at forty-eight knots or forty at thirty-six,
       // and next to no wake.
-      reload: 84, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 84,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       // Out of her under the water at each torpedo room: the fish lies wholly
       // inside her, athwartships, until it is fired, and is pushed out
@@ -14578,11 +14813,13 @@ export const SHIP_CLASSES = {
         { id: 0, x: 0, z: -6.387, angle: 0, arc: 1.5, rest: 0, tubes: 4, my: 6.36 },
         { id: 1, x: 0, z: -24.666, angle: 0, arc: 1.5, rest: 0, tubes: 4, my: 6.42 },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       reach: 4.72,
       traverse: 0.3,
-      reload: 80, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 80,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       launch: {
         eject: 9, stagger: 0.35, lanes: [-1.117, -0.372, 0.372, 1.117], lie: 0.14, muzzle: 4.64, height: 6.36,
@@ -14729,11 +14966,13 @@ export const SHIP_CLASSES = {
         { id: 1, x: -5.327, z: -24.541, angle: 0, arc: 1.5, rest: 0, tubes: 4, my: 5.22,
           launch: { eject: 9, stagger: 0.35, lanes: [-0.839, -0.105, 0.629, 1.353], lie: 0.48, muzzle: 4.98, height: 5.22, fish: { len: 9.0, r: 0.305, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       reach: 5.05,
       traverse: 0.3,
-      reload: 84, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 84,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       launch: {
         eject: 9, stagger: 0.35, lanes: [-1.1, -0.367, 0.367, 1.1], lie: 0.48, muzzle: 4.98, height: 5.22,
@@ -14883,11 +15122,13 @@ export const SHIP_CLASSES = {
         { id: 2, port: true, x: -6.71, z: -25.55, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 3, my: -1.2 },
         { id: 3, port: true, x: -6.71, z: -45.7, angle: -1.57, arc: 0.6, rest: -1.57, tubes: 3, my: -1.2 },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       reach: 4.8,
       traverse: 0.3,
-      reload: 84, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 84,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       launch: {
         eject: 9, stagger: 0.35, lanes: [-0.7, 0, 0.7], lie: 0.2, muzzle: 4.8, wet: true, clear: 4.5,
@@ -15039,10 +15280,12 @@ export const SHIP_CLASSES = {
         { id: 2, x: -6.96, z: -2.3, angle: -Math.PI / 2, arc: 0.6, tubes: 4, my: 5.65 },
         { id: 3, x: 6.96, z: -2.3, angle: Math.PI / 2, arc: 0.6, tubes: 4, my: 5.65 },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
       reach: 5.71,
       traverse: 0.28,
-      reload: 84, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 84,
       // No wake at all, which is the whole point of running one on oxygen:
       // the first anybody knew about a Long Lance was the hit.
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
@@ -15972,10 +16215,12 @@ export const SHIP_CLASSES = {
           launch: { eject: 12, stagger: 0.35, lanes: [-1.242, -0.621, 0, 0.621, 1.242], lie: 0.2, muzzle: 4.02, height: 5.05,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
       ],
+      // The mk15: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk15',
       name: '21 in Mk 15 torpedo', role: 'surface', caliber: 533,
       reach: 4.02,
       traverse: 0.2,
-      reload: 90, damage: 13000, speed: 45 * KNOTS, range: 5500,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
     },
     // Her six 76 mm singles, dual-purpose, the gun the Leviathan carries:
@@ -16230,10 +16475,12 @@ export const SHIP_CLASSES = {
           launch: { eject: 12, stagger: 0.35, lanes: [-0.663, 0.058, 0.76, 1.482], lie: 0.2, muzzle: 3.5, height: 5.83,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21 in Mk IX torpedo', role: 'surface', caliber: 533,
       reach: 3.5,
       traverse: 0.2,
-      reload: 90, damage: 13500, speed: 35 * KNOTS, range: 6400,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
     },
     // Her 6 in twins, dual-purpose: one superfiring over B, one over X, and
@@ -20140,11 +20387,13 @@ Object.assign(SHIP_CLASSES, {
         { id: 2, port: true, x: 10, z: -62, angle: 1.57, arc: 0.35, rest: 1.57, tubes: 1, my: 2 },
         { id: 3, port: true, x: -10, z: -62, angle: -1.57, arc: 0.35, rest: -1.57, tubes: 1, my: 2 },
       ],
+      // The mk2: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk2',
       name: '21" Mk II torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       reach: 3.4,
       traverse: 0.35,
-      reload: 120, damage: 12500, speed: 35 * KNOTS, range: 8000,
+      reload: 120,
       detection: 1200, arming: 400, spread: 0.06, floodChance: 0.34,
       launch: {
         eject: 9, stagger: 0.4, lanes: [0], lie: -0.2, muzzle: 3.4, wet: true, clear: 4.5,
@@ -20596,10 +20845,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 1, x: -5.817, z: -12.98, angle: -1.57, arc: 1.8, rest: 0, tubes: 4, my: 5.42,
           launch: { eject: 9, stagger: 0.35, lanes: [-1.17,-0.498,0.174,0.846], lie: -2.56, muzzle: 0.94, height: 5.42, fish: { len: 7, r: 0.267, kind: 'mk15' } } },
       ],
+      // The mk15: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk15',
       name: 'Mk 15 torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       traverse: 0.3,
-      reload: 70, damage: 12800, speed: 30 * KNOTS, range: 8500,
+      reload: 70,
       detection: 1100, arming: 400, spread: 0.09, floodChance: 0.32,
       reach: 0.94,
       launch: {
@@ -20837,10 +21088,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 1, x: -5.32, z: -20.737, angle: -1.57, arc: 1.8, rest: 0, tubes: 4, my: 5.9,
           launch: { eject: 9, stagger: 0.35, lanes: [-1.313,-0.55,0.219,0.985], lie: 0.74, muzzle: 5.24, height: 5.9, fish: { len: 9, r: 0.305, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       traverse: 0.3,
-      reload: 84, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 84,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       reach: 5.04,
       launch: {
@@ -20942,10 +21195,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 9, x: -5.164, z: 15.192, angle: -1.57, arc: 1.8, rest: 0, tubes: 4, my: 5.22,
           launch: { eject: 9, stagger: 0.35, lanes: [-1.613,-0.838,-0.063,0.712], lie: -3.13, muzzle: 1.37, height: 5.22, fish: { len: 9, r: 0.305, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       traverse: 0.3,
-      reload: 90, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 90,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       reach: 2.09,
       launch: {
@@ -21021,10 +21276,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 1, x: 0.565, z: -19.461, angle: 1.57, arc: 2.2, rest: 0, tubes: 3, my: 5.33,
           launch: { eject: 9, stagger: 0.35, lanes: [-1.439,-0.565,0.309], lie: 0.93, muzzle: 5.13, height: 5.33, fish: { len: 8.4, r: 0.267, kind: 'type93' } } },
       ],
+      // The yr6: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'yr6',
       name: '53 cm 6th Year Type torpedo', role: 'surface', caliber: 533, kind: 'type93',
       tubeLabel: '53 cm',
       traverse: 0.3,
-      reload: 80, damage: 12000, speed: 36 * KNOTS, range: 7000,
+      reload: 80,
       detection: 1100, arming: 400, spread: 0.07, floodChance: 0.32,
       reach: 3.56,
       launch: {
@@ -21172,10 +21429,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 1, x: -0.116, z: -13.144, angle: 3.14, arc: 2.6, rest: 3.14, tubes: 2, my: 5.62,
           launch: { eject: 9, stagger: 0.35, lanes: [-1.264,1.272], lie: -1.71, muzzle: 2.79, height: 5.62, fish: { len: 9, r: 0.305, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: '610 mm Type 93 torpedo', role: 'surface', caliber: 610, kind: 'type93',
       tubeLabel: '610 mm',
       traverse: 0.3,
-      reload: 80, damage: 17600, speed: 40 * KNOTS, range: 11000,
+      reload: 80,
       detection: 900, arming: 450, spread: 0.06, floodChance: 0.40,
       reach: 4.28,
       launch: {
@@ -21262,10 +21521,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 1, x: -6.834, z: -3.699, angle: -1.57, arc: 1.8, rest: 0, tubes: 3, my: 6.27,
           launch: { eject: 9, stagger: 0.35, lanes: [-1.014,0.646,1.089], lie: -0.89, muzzle: 2.61, height: 6.27, fish: { len: 7, r: 0.267, kind: 'mk15' } } },
       ],
+      // The t5338: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 't5338',
       name: '53-38 torpedo', role: 'surface', caliber: 533,
       tubeLabel: '533 mm',
       traverse: 0.3,
-      reload: 80, damage: 13000, speed: 34 * KNOTS, range: 8000,
+      reload: 80,
       detection: 1100, arming: 400, spread: 0.08, floodChance: 0.33,
       reach: 2.61,
       launch: {
@@ -21358,11 +21619,13 @@ Object.assign(SHIP_CLASSES, {
         { id: 0, port: true, x: 8.6, z: -24, angle: 1.57, arc: 0.35, rest: 1.57, tubes: 3, my: 5 },
         { id: 1, port: true, x: -8.6, z: -24, angle: -1.57, arc: 0.35, rest: -1.57, tubes: 3, my: 5 },
       ],
+      // The m1923d: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'm1923d',
       name: '550 mm Model 1923D torpedo', role: 'surface', caliber: 550,
       tubeLabel: '550 mm',
       reach: 3.4,
       traverse: 0.3,
-      reload: 90, damage: 14000, speed: 39 * KNOTS, range: 9000,
+      reload: 90,
       detection: 1100, arming: 400, spread: 0.07, floodChance: 0.34,
       launch: {
         eject: 9, stagger: 0.4, lanes: [-0.7,0,0.7], lie: -0.2, muzzle: 3.4, wet: true, clear: 4.5,
@@ -21453,11 +21716,13 @@ Object.assign(SHIP_CLASSES, {
         { id: 2, port: true, x: 8.2, z: -9, angle: 1.57, arc: 0.35, rest: 1.57, tubes: 2, my: 5 },
         { id: 3, port: true, x: -8.2, z: -9, angle: -1.57, arc: 0.35, rest: -1.57, tubes: 2, my: 5 },
       ],
+      // The si270: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'si270',
       name: '533 mm W270 torpedo', role: 'surface', caliber: 533,
       tubeLabel: '533 mm',
       reach: 3.4,
       traverse: 0.3,
-      reload: 90, damage: 13000, speed: 40 * KNOTS, range: 8000,
+      reload: 90,
       detection: 1100, arming: 400, spread: 0.07, floodChance: 0.33,
       launch: {
         eject: 9, stagger: 0.4, lanes: [-0.4,0.4], lie: -0.2, muzzle: 3.4, wet: true, clear: 4.5,
@@ -22982,10 +23247,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 0, port: true, x: 11.4, z: 2.6, angle: 1.57, arc: 0.35, rest: 1.57, tubes: 4, my: 2.9 },
         { id: 1, port: true, x: -11.4, z: 2.6, angle: -1.57, arc: 0.35, rest: -1.57, tubes: 4, my: 2.9 },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 3.2,
       traverse: 0.35,
-      reload: 90, damage: 13700, speed: 32 * KNOTS, range: 7000,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: {
         eject: 9, stagger: 0.35, lanes: [-1.02, -0.36, 0.34, 1.01], lie: -0.2, muzzle: 3.2, wet: true, clear: 4.5,
@@ -23107,10 +23374,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 0, x: -10.163, z: -34.39, angle: -1.57, arc: 1.4, rest: -0.0002, tubes: 4, my: 6.79 },
         { id: 1, x: 10.163, z: -34.36, angle: 1.57, arc: 1.4, rest: -0.0054, tubes: 4, my: 6.79 },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 5.94,
       traverse: 0.26,
-      reload: 85, damage: 13700, speed: 32 * KNOTS, range: 7000,
+      reload: 85,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.186, -0.416, 0.394, 1.167], lie: 1.0, muzzle: 5.9,
@@ -23221,10 +23490,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 0, x: -12.436, z: -21.414, angle: -1.57, arc: 1.4, rest: -0.0001, tubes: 5, my: 6.45 },
         { id: 1, x: 12.411, z: -21.414, angle: 1.57, arc: 1.4, rest: -0.0001, tubes: 5, my: 6.45 },
       ],
+      // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
       reach: 5.61,
       traverse: 0.26,
-      reload: 90, damage: 13700, speed: 32 * KNOTS, range: 7000,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.295, -0.765, -0.341, 0.42, 1.253], lie: 0.8, muzzle: 5.534,
@@ -23479,11 +23750,13 @@ Object.assign(SHIP_CLASSES, {
         { id: 0, x: -5.91, z: -21.425, angle: -1.57, arc: 1.4, rest: -0.1381, tubes: 3, my: 4.63 },
         { id: 1, x: 5.91, z: -21.425, angle: 1.57, arc: 1.4, rest: 0.1359, tubes: 3, my: 4.64 },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21" Mk IX torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       reach: 3.96,
       traverse: 0.3,
-      reload: 75, damage: 13800, speed: 40 * KNOTS, range: 10000,
+      reload: 75,
       detection: 1200, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: {
         eject: 9, stagger: 0.35, lanes: [-0.6, 0.1, 0.8], lie: 1.0, muzzle: 3.9,
@@ -23673,11 +23946,13 @@ Object.assign(SHIP_CLASSES, {
           launch: { eject: 9, stagger: 0.5, lanes: [-0.6, 0.6, -0.6, 0.6], lie: -3.11, muzzle: 0.5, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
       ],
+      // The mk14: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk14',
       name: 'Mark 14 torpedo', role: 'surface', caliber: 533,
       reach: 0.6,
       inHull: true,
       traverse: 0.0,
-      reload: 100, damage: 14800, speed: 46 * KNOTS, range: 4100,
+      reload: 100,
       detection: 1100, arming: 300, spread: 0.035, floodChance: 0.4,
     },
     secondary: null,
@@ -23761,11 +24036,13 @@ Object.assign(SHIP_CLASSES, {
           launch: { eject: 9, stagger: 0.5, lanes: [-0.6, 0.6, -0.6, 0.6], lie: -3.11, muzzle: 0.5, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
       ],
+      // The mk14: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk14',
       name: 'Mark 14 torpedo', role: 'surface', caliber: 533,
       reach: 0.6,
       inHull: true,
       traverse: 0.0,
-      reload: 100, damage: 14800, speed: 46 * KNOTS, range: 4100,
+      reload: 100,
       detection: 1100, arming: 300, spread: 0.035, floodChance: 0.4,
     },
     // Her deck gun: the 5"/25 wet mount the fleet boats were given from 1944
@@ -23802,6 +24079,135 @@ Object.assign(SHIP_CLASSES, {
       secondary: { caliber: 127, label: '5"/25', barrels: 1, rounds: 140 },
       tertiary: [
         { caliber: 20, label: '20mm', barrels: 2, rounds: 3000 },
+      ],
+    },
+  },
+  i53: {
+    // IJN I-53, a Type C3 boat of the I-52 class: a hundred and eight metres,
+    // six 53 cm tubes in her bow and nineteen Type 95s, the Long Lance's
+    // oxygen drive in a submarine's torpedo. Commissioned in 1944, she was
+    // refitted early in 1945 to carry Kaiten -- her deck gun landed and six of
+    // the manned torpedoes put on cradles on her casing in its place -- and
+    // took them out against the American convoys off Okinawa and the
+    // Philippines. On 24 July 1945 her Kaiten sank the destroyer escort
+    // Underhill. She survived the war.
+    //
+    // She is drawn from the owner's model of her (see i53.js and
+    // build/prepare-i53-hull.mjs), credited on the Credits screen, and her six
+    // Kaiten from the owner's model of one (kaiten.js).
+    id: 'i53',
+    name: 'I-53',
+    fullName: 'IJN I-53',
+    className: 'Type C3',
+    type: 'SS',
+    typeName: 'Submarine',
+    nation: 'jpn',
+    blurb: 'Six bow tubes and six Kaiten on her deck: manned torpedoes, steered in by hand, each hitting four times as hard as a Mark 14.',
+    hull: { length: 108.7, beam: 9.3, draft: 7.0, superstructure: 0.9 },
+    hp: 12700,
+    // Seventeen and a half knots on the surface on her two diesels; six and
+    // a half under it.
+    maxSpeed: 17.7 * KNOTS,
+    reverseSpeed: 5 * KNOTS,
+    accel: 0.5,
+    turnRate: 0.075,
+    rudderShift: 4.2,
+    speedLossInTurn: 0.18,
+    concealment: 4000,
+    fireDetectPenalty: 4600,
+    // Her Type 22 surface search set.
+    radarRange: 8000,
+    repairCooldown: 96,
+    repairHeal: 0.07,
+    smokeCharges: 0,
+    armor: { belt: 18, deck: 6, citadel: 18, bow: 6, superstructure: 6 },
+    dive: {
+      periscope: 12, max: 36,
+      rate: 2.4, blow: 3.4,
+      oxygen: 900, recharge: 95,
+      speed: 6.5 * KNOTS,
+      concealment: 1400,
+    },
+    // Her deck gun was landed for the Kaiten: she has no gun but her 25 mm.
+    turrets: [],
+    gun: {
+      name: 'None', role: 'surface',
+      elev: { min: -0.1, max: 0.6 },
+      reach: 0.5,
+      caliber: 20, reload: 9999, traverse: 1, range: 1000, sigma: 1.4,
+      shells: shells(20, 1, 1, 1, 800, 0.004),
+    },
+    // Six 53 cm tubes in her bow, inside her pressure hull, and the Type 95:
+    // oxygen, fifty knots, and next to no wake.
+    torpedoes: {
+      mounts: [
+        { id: 0, x: 0, z: 48.0, angle: 0, arc: 0.30, tubes: 6, my: -1.8,
+          bores: [[-0.62, 0.0, 0.5], [0.62, 0.0, 0.5], [-0.62, -1.0, 0.5], [0.62, -1.0, 0.5], [-0.62, -2.0, 0.5], [0.62, -2.0, 0.5]],
+          launch: { eject: 9, stagger: 0.5, lanes: [-0.62, 0.62, -0.62, 0.62, -0.62, 0.62], lie: -3.11, muzzle: 0.5, wet: true, clear: 4.2,
+            fish: { len: 7.15, r: 0.267, kind: 'type95' } } },
+      ],
+      // The type95: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type95',
+      name: 'Type 95 torpedo', role: 'surface', caliber: 533,
+      tubeLabel: '53 cm',
+      reach: 0.6,
+      inHull: true,
+      traverse: 0.0,
+      reload: 100,
+      // Oxygen: the wake of a Long Lance, which is to say almost none.
+      detection: 800, arming: 300, spread: 0.035, floodChance: 0.4,
+    },
+    // The Kaiten: six on her casing, three abaft her tower and three forward
+    // of it, each on its cradle. Each goes in turn (see launchKaiten in
+    // sim.js): pushed off its cradle to her side and over it, and once it is
+    // in the sea it runs at thirty knots and its pilot steers it -- left and
+    // right, down, and up as far as the surface -- until it strikes or its
+    // oxygen is gone. There are six and no more: they are not reloaded.
+    kaiten: {
+      type: 'kaiten',
+      name: 'Type 1 Kaiten',
+      carried: 6,
+      // Where each one lies, in the order they go, and the side it is
+      // pushed off: the outer two of each three first, then the middle one
+      // across where one of them was.
+      racks: [
+        { x: -1.95, z: -9.0, y: 6.75, side: -1 },
+        { x: 1.95, z: -9.0, y: 6.75, side: 1 },
+        { x: 0, z: -21.5, y: 6.75, side: -1 },
+        { x: -1.95, z: 26.0, y: 6.75, side: -1 },
+        { x: 1.95, z: 26.0, y: 6.75, side: 1 },
+        { x: 0, z: 31.5, y: 6.75, side: 1 },
+      ],
+      // Pushed off sideways at a metre and a half a second, and clear of her
+      // side by this much before it drops into the sea.
+      push: 1.5, clear: 1.4,
+      // How hard its pilot can put it round, radians a second, and how fast
+      // it goes up or down, metres a second.
+      turn: 0.1, climb: 1.2,
+      // The depth it goes in at and the deepest it can be taken.
+      startDepth: 3, maxDepth: 40,
+      // Its periscope and its wake, at thirty knots under a few metres of sea.
+      detection: 1000,
+    },
+    // A twin 25 mm Type 96 on the after end of her bridge.
+    aa: {
+      range: 2600, dps: 10,
+      guns: [
+        { name: '25 mm Type 96', caliber: 25, role: 'aa', reload: 0.16, range: 2600, elev: { min: -0.17, max: 1.40 }, build: 'twin25',
+          mounts: [
+            { x: 0, z: 3.5, angle: Math.PI, arc: 2.4, rest: Math.PI, guns: 2, my: 10.3 },
+          ] },
+      ],
+    },
+    planes: null,
+    datasheet: {
+      displacement: 2095,
+      aircraft: 0,
+      mainRounds: 0,
+      torpedoesCarried: 19,
+      kaiten: 6,
+      tertiary: [
+        { caliber: 25, label: '25mm', barrels: 2, rounds: 2000 },
       ],
     },
   },
@@ -23871,10 +24277,12 @@ Object.assign(SHIP_CLASSES, {
         { id: 0, x: 0, z: -9.685, angle: 0, arc: 2.5, rest: 0, tubes: 4, my: 5.1,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.169, -0.392, 0.392, 1.169], lie: -0.635, muzzle: 2.165, height: 5.1, fish: { len: 5.6, r: 0.24, kind: 'type93' } } },
       ],
+      // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
       reach: 2.33,
       traverse: 0.22,
-      reload: 90, damage: 16200, speed: 36 * KNOTS, range: 10000,
+      reload: 90,
       detection: 800, arming: 400, spread: 0.07, floodChance: 0.38,
       launch: {
         eject: 12, stagger: 0.35, lanes: [-1.169, -0.392, 0.392, 1.169], lie: -0.635, muzzle: 2.165, height: 5.1,
@@ -24116,10 +24524,12 @@ Object.assign(SHIP_CLASSES, {
           launch: { eject: 12, stagger: 0.35, lanes: [-0.726, -0.013, 0.704], lie: 0.18, muzzle: 3.781, height: 6.25,
             fish: { len: 7.2, r: 0.267, kind: 'mk1' } } },
       ],
+      // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk9',
       name: '21 in Mk IX torpedo', role: 'surface', caliber: 533,
       reach: 3.83,
       traverse: 0.22,
-      reload: 90, damage: 13500, speed: 35 * KNOTS, range: 6400,
+      reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
     },
     // Her four twin 4-inch Mk XVI HA on her after shelter deck, two a side.
@@ -24488,13 +24898,23 @@ for (const [id, s] of Object.entries(FITTED_SCOUTS)) {
 //
 // Raised again from 1.8: battles were still decided by the first few good
 // salvoes. Every hull now takes about a quarter more before she is wrecked.
+// Every torpedo battery carries the torpedo it names, at that torpedo's own
+// speed, range and warhead (shared/torpedoes.js): the same fish hits as hard
+// and runs as fast out of every ship that carries it.
+for (const c of Object.values(SHIP_CLASSES)) {
+  if (!c.torpedoes) continue;
+  if (!c.torpedoes.type) throw new Error(`the ${c.id}'s torpedoes do not say which torpedo they are`);
+  // A class built off another's (the Maya off the Takao) has her own copy.
+  c.torpedoes = applyTorpedo({ ...c.torpedoes }, KNOTS);
+}
+
 export const HULL_TOUGHNESS = 2.3;
 // Not a submarine: a pressure hull split by a charge is a boat lost, however
 // much else she could have taken.
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'yamato', 'musashi', 'satsuma',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma',
   'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'hosho', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**

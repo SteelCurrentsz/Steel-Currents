@@ -84,6 +84,7 @@ const SCULPTED = {
   satsuma: () => import('./satsuma.js').then((m) => { KRISS.satsuma = m.buildSatsuma; }),
   fuso: () => import('./fuso.js').then((m) => { buildFuso = m.buildFuso; }),
   mutsu: () => import('./mutsu.js').then((m) => { buildMutsu = m.buildMutsu; }),
+  nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { buildAgincourt = m.buildAgincourt; }),
   kongo: () => import('./kongo.js').then((m) => { buildKongo = m.buildKongo; }),
   matsu: () => import('./matsu.js').then((m) => { buildMatsu = m.buildMatsu; }),
@@ -142,6 +143,7 @@ const SCULPTED = {
   fiji: () => import('./fiji.js').then((m) => { KRISS.fiji = m.buildFiji; }),
   lion: () => import('./lion.js').then((m) => { KRISS.lion = m.buildLion; }),
   gato: () => import('./gato.js').then((m) => { KRISS.gato = m.buildGato; }),
+  i53: () => import('./i53.js').then((m) => { KRISS.i53 = m.buildI53; }),
   cleveland: () => import('./cleveland.js').then((m) => { KRISS.cleveland = m.buildCleveland; }),
   sboat: () => import('./sboat.js').then((m) => { KRISS.sboat = m.buildSboat; }),
   surcouf: () => import('./surcouf.js').then((m) => { KRISS.surcouf = m.buildSurcouf; }),
@@ -755,7 +757,101 @@ export function buildShip(classId) {
   const built = buildShipModel(classId);
   if (shipReady(classId)) laySoot(built.group, classId);
   weldLoose(built.group, handedOver(built));
+  lighten(built.group);
   return built;
+}
+
+/**
+ * How light, on average, a ship is drawn: the linear luminance of her paint
+ * over all of her, the lighter ships' own -- a cruiser in light grey, a
+ * Kriegsmarine destroyer. A ship painted darker -- a submarine's black,
+ * Measure 21's navy blue, the Imperial Navy's grey -- drew as a black shape on
+ * the sea with every gun and platform on her lost in it; she is lifted to it,
+ * by no more than MAX_LIFT. A ship already that light is drawn as painted.
+ */
+export const LIGHT_SHIP = 0.33;
+const MAX_LIFT = 8;
+/** The mean luminance of a geometry's own colours, worked out once. */
+const VC_MEAN = new WeakMap();
+const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+function vcMean(geo) {
+  if (VC_MEAN.has(geo)) return VC_MEAN.get(geo);
+  const c = geo.getAttribute('color');
+  const p = geo.getAttribute('position');
+  let v = 1;
+  if (c && c.count) {
+    // What is seen of her: her paint over the waterline. The red under it is
+    // most of a hull's points and none of what anyone looks at.
+    let sum = 0, n = 0, all = 0;
+    for (let i = 0; i < c.count; i++) {
+      const l = lum(c.getX(i), c.getY(i), c.getZ(i));
+      all += l;
+      if (p && p.getY(i) < 0.3) continue;
+      sum += l; n++;
+    }
+    v = n ? sum / n : all / c.count;
+  }
+  VC_MEAN.set(geo, v);
+  return v;
+}
+/** Whether a mesh is part of what is seen of her: not her insides, nothing see-through. */
+function outside(o, group) {
+  for (let n = o; n && n !== group; n = n.parent) if (n.userData && n.userData.inside) return false;
+  return o.name !== 'funnel mouths';
+}
+
+/**
+ * Lift a dark ship's paint, all of it in proportion, until she is as light on
+ * average as LIGHT_SHIP: her colours keep their order, so her boot topping is
+ * still darker than her side and her deck than her plating. Her materials are
+ * her own copies, so no other ship is changed by it.
+ */
+function lighten(group) {
+  // Her own paint is what her model is painted with, where she has one (the
+  // meshes coloured point by point); the fittings built on her in a colour of
+  // their own -- a deck cargo of Kaiten, a rack of mines -- do not say how dark
+  // she is.
+  const tally = { model: [0, 0], all: [0, 0] };
+  group.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !outside(o, group)) return;
+    const m = [].concat(o.material)[0];
+    if (!m || !m.color || m.transparent) return;
+    const pos = o.geometry.getAttribute('position');
+    if (!pos) return;
+    const tris = o.geometry.index ? o.geometry.index.count / 3 : pos.count / 3;
+    const own = !!m.vertexColors;
+    const tint = lum(m.color.r, m.color.g, m.color.b) * (own ? vcMean(o.geometry) : 1);
+    for (const k of own ? ['model', 'all'] : ['all']) { tally[k][0] += tint * tris; tally[k][1] += tris; }
+  });
+  // A ship off one of the owner's models has measured her own paint as it was
+  // cut (krissShip.js); any other, here.
+  let mean = group.userData.paintMean;
+  if (!(mean > 0)) {
+    const [sum, n] = tally.model[1] ? tally.model : tally.all;
+    if (!n) return 1;
+    mean = sum / n;
+    group.userData.paintMean = mean;
+  }
+  const k = Math.min(MAX_LIFT, LIGHT_SHIP / Math.max(mean, 1e-3));
+  if (k < 1.05) return 1;
+  const copies = new Map();
+  const lifted = (m) => {
+    if (!m || !m.color || m.transparent) return m;
+    let c = copies.get(m);
+    if (!c) {
+      c = m.clone();
+      c.color.multiplyScalar(k);
+      copies.set(m, c);
+    }
+    return c;
+  };
+  group.traverse((o) => {
+    // (A Kaiten on her deck is drawn in its own paint, as it is in the sea.)
+    if (!o.isMesh || o.name === 'funnel mouths' || o.name === 'kaiten') return;
+    o.material = Array.isArray(o.material) ? o.material.map(lifted) : lifted(o.material);
+  });
+  group.userData.lifted = k;
+  return k;
 }
 
 /**

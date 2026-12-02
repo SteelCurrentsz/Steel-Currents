@@ -4,9 +4,10 @@
 
 import {
   clamp, lerp, wrapAngle, angleDelta, approachAngle, approach, dist, dist2,
-  headingTo, localToWorld, worldToLocal, pointInBox, makeRng, gauss, TAU,
+  headingTo, localToWorld, worldToLocal, pointInBox, makeRng, gauss, TAU, KNOTS,
 } from './math.js';
 import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS } from './ships.js';
+import { TORPEDOES, torpedoDamage } from './torpedoes.js';
 import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
 import { BOMBERS } from './bombers.js';
@@ -319,6 +320,10 @@ export function addShip(state, {
     // is what the pistols are wound to, and `dcAuto` is whether her own
     // anti-submarine officer is allowed to attack without being asked. See the
     // depth charge section.
+    // Her Kaiten, if she carries them: how many are still on her deck, and
+    // which cradles are empty (bit k for rack k). They are not reloaded.
+    ktLeft: cls.kaiten ? cls.kaiten.carried : 0,
+    ktGone: 0,
     dcLeft: cls.depthCharges ? cls.depthCharges.carried : 0,
     dcMounts: chargeMounts(cls).map((_, i) => ({ id: i, cooldown: 0 })),
     dcSet: cls.depthCharges ? cls.depthCharges.set : 0,
@@ -9897,6 +9902,179 @@ function steerHoming(state, tp, dt) {
   tp.heading = wrapAngle(tp.heading + clamp(off, -H.turn * dt, H.turn * dt));
 }
 
+// ---------------------------------------------------------------------------
+// Kaiten
+// ---------------------------------------------------------------------------
+//
+// The manned torpedo: a Long Lance's engine with a man sat in it, carried on
+// a submarine's deck and let go at a ship. A Kaiten is a torpedo in
+// state.torps like any other -- it runs, it is seen, it strikes -- with a
+// `kaiten` of its own besides: where it is on its way off her deck, how deep
+// its pilot is holding it, and which way he is putting it.
+//
+// It goes off her deck in two movements. First it is pushed off its cradle
+// sideways, at a walking pace, to her side and out past it (`push`) -- in her
+// own frame, carried along with her, and harmless. Then it drops into the sea
+// clear of her, its engine starts, and it runs up to its thirty knots on the
+// course she was steering. From then on its pilot steers it: left and right,
+// down, and up as far as the surface and no further. A Kaiten held too deep
+// goes under its target's keel; one at the surface strikes like any other.
+// Its pilot fires it himself, so there is no arming run: it goes off against
+// the first hull it meets.
+
+/** The torpedo a class's Kaiten are, from the catalogue. */
+export function kaitenSpec(cls) {
+  const K = cls && cls.kaiten;
+  if (!K) return null;
+  const T = TORPEDOES[K.type || 'kaiten'];
+  return { ...K, speed: T.speed * KNOTS, range: T.range, damage: torpedoDamage(K.type || 'kaiten') };
+}
+
+/** Her Kaiten still on her deck being pushed off it. One at a time: the crew on the casing have one to push. */
+const kaitenOnDeck = (state, ship) => state.torps.some((tp) => tp.kaiten && tp.owner === ship.id && tp.kaiten.phase === 'push' && !tp.dead);
+
+/**
+ * Let her next Kaiten go. Returns the torpedo, or a reason it was not let go:
+ * 'none' (she carries none), 'empty' (all six are gone), 'busy' (the last is
+ * still being pushed off), 'dead'.
+ */
+export function launchKaiten(state, ship) {
+  const cls = shipClass(ship);
+  const K = kaitenSpec(cls);
+  if (!K) return 'none';
+  if (!ship.alive) return 'dead';
+  if (!(ship.ktLeft > 0)) return 'empty';
+  if (kaitenOnDeck(state, ship)) return 'busy';
+  const k = K.racks.findIndex((_, i) => !((ship.ktGone || 0) & (1 << i)));
+  if (k < 0) return 'empty';
+  const rack = K.racks[k];
+  const side = rack.side || (rack.x >= 0 ? 1 : -1);
+  const at = localToWorld(rack.x, rack.z, ship.heading);
+  const tp = {
+    id: eid(), owner: ship.id, team: ship.team,
+    x: ship.x + at.x, z: ship.z + at.z,
+    heading: ship.heading, speed: 0, range: K.range, travelled: 0,
+    damage: K.damage, detection: K.detection ?? 1000, arming: 0, flood: 0.6,
+    kind: 'kaiten',
+    kaiten: {
+      rack: k, phase: 'push', side,
+      // In her frame while it is on her: across, along, and its height
+      // against her waterline.
+      lx: rack.x, lz: rack.z, ly: rack.y,
+      toX: side * (cls.hull.beam / 2 + (K.clear ?? 1.4)),
+      // Under the sea, once it is running: how deep, and what its pilot is
+      // doing with it.
+      depth: 0, steer: 0, dive: 0, top: K.speed,
+      // A bot's pilot steers for the nearest enemy himself; a player's is the
+      // player.
+      manual: !ship.isBot,
+    },
+  };
+  state.torps.push(tp);
+  ship.ktGone = (ship.ktGone || 0) | (1 << k);
+  ship.ktLeft -= 1;
+  state.events.push({ e: 'kaitenLaunch', ship: ship.id, i: tp.id, rack: k, x: r(tp.x), z: r(tp.z) });
+  return tp;
+}
+
+/**
+ * Her pilot's hands on a Kaiten of hers that is running: `steer` from -1 (to
+ * port) to 1 (to starboard), `dive` from -1 (up, as far as the surface) to 1
+ * (down). Held until he moves them again.
+ */
+export function driveKaiten(state, ship, id, steer, dive) {
+  const tp = state.torps.find((q) => q.id === id && q.kaiten && !q.dead);
+  if (!tp || tp.owner !== ship.id) return false;
+  const K = tp.kaiten;
+  K.steer = clamp(Number(steer) || 0, -1, 1);
+  K.dive = clamp(Number(dive) || 0, -1, 1);
+  K.manual = true;
+  return true;
+}
+
+/** How far down a ship goes, from the surface: her keel, or a boat's at the depth she is at. */
+function hullBottom(target, cls) {
+  return (cls.dive ? target.depth || 0 : 0) + cls.hull.draft;
+}
+
+/** Whether a Kaiten at its depth meets this hull, or goes over or under her. */
+export function kaitenMeets(tp, target, cls) {
+  const d = tp.kaiten.depth;
+  const top = cls.dive ? (target.depth || 0) - 2 : -Infinity;
+  return d <= hullBottom(target, cls) + 0.5 && d >= top;
+}
+
+/**
+ * A bot's Kaiten pilot: for the nearest enemy ahead of him, led by the time it
+ * will take to get there, at two-thirds of her draught.
+ */
+function kaitenPilot(state, tp, K) {
+  let best = null, bd = Infinity;
+  for (const s of state.ships) {
+    if (!s.alive || s.team === tp.team || !mayHurt(state, tp.team, s)) continue;
+    const d = dist(tp.x, tp.z, s.x, s.z);
+    if (d > 9000 || d >= bd) continue;
+    if (Math.abs(angleDelta(tp.heading, headingTo(tp.x, tp.z, s.x, s.z))) > 1.3) continue;
+    best = s; bd = d;
+  }
+  if (!best) { K.steer = 0; K.dive = K.depth > 3 ? -1 : 0; return; }
+  const lead = bd / Math.max(1, tp.speed);
+  const ax = best.x + Math.sin(best.heading || 0) * (best.speed || 0) * lead;
+  const az = best.z + Math.cos(best.heading || 0) * (best.speed || 0) * lead;
+  K.steer = clamp(angleDelta(tp.heading, headingTo(tp.x, tp.z, ax, az)) * 3, -1, 1);
+  const want = hullBottom(best, shipClass(best)) * 0.6;
+  K.dive = clamp((want - K.depth) * 0.8, -1, 1);
+}
+
+/**
+ * A Kaiten's tick before it is a torpedo like any other. True while it is
+ * still on her: pushed across her deck in her frame, or falling into the sea.
+ */
+function stepKaiten(state, tp, dt) {
+  const K = tp.kaiten;
+  const ship = state.ships.find((s) => s.id === tp.owner);
+  const cls = ship ? shipClass(ship) : null;
+  const spec = cls ? kaitenSpec(cls) : null;
+  if (K.phase === 'push') {
+    // Pushed off its cradle to her side and out past it, carried along with
+    // her; and if she is gone from under it, it is in the sea already.
+    if (ship && ship.alive) {
+      const step = (spec?.push ?? 1.5) * dt;
+      const left = K.toX - K.lx;
+      K.lx += clamp(left, -step, step);
+      const at = localToWorld(K.lx, K.lz, ship.heading);
+      tp.x = ship.x + at.x;
+      tp.z = ship.z + at.z;
+      tp.heading = ship.heading;
+      // Its height against the sea: her deck's, as deep as she is.
+      K.y = K.ly - (ship.depth || 0) - (ship.sink || 0);
+      if (Math.abs(K.toX - K.lx) > 1e-6) return true;
+      tp.speed = Math.max(0, ship.speed || 0);
+    }
+    // Over her side and into the sea, at the depth it fell to, and its
+    // engine started.
+    K.phase = 'run';
+    K.depth = Math.max(spec?.startDepth ?? 3, -(K.y ?? 0));
+    K.age = 0;
+    state.events.push({ e: 'kaitenAway', i: tp.id, ship: tp.owner, x: r(tp.x), z: r(tp.z) });
+    return true;
+  }
+  // Running: its pilot's hands, then up to its speed.
+  K.age = (K.age || 0) + dt;
+  if (!K.manual) kaitenPilot(state, tp, K);
+  const turn = spec?.turn ?? 0.1, climb = spec?.climb ?? 1.2;
+  // A rudder bites as the water goes past it: it steers as well at speed and
+  // hardly at all before it has way on.
+  const way = clamp(tp.speed / Math.max(1, K.top), 0.2, 1);
+  tp.heading = wrapAngle(tp.heading + K.steer * turn * way * dt);
+  K.depth = clamp(K.depth + K.dive * climb * dt, 0, spec?.maxDepth ?? 40);
+  K.y = -K.depth;
+  // How far its nose is down, for its picture: the way it is going up or down.
+  K.pitch = clamp(K.dive, -1, 1) * 0.12 * (K.depth > 0.05 || K.dive > 0 ? 1 : 0);
+  tp.speed = Math.min(K.top, tp.speed + 2.0 * dt);
+  return false;
+}
+
 function stepTorpedoes(state, dt) {
   const out = [];
   for (const tp of state.torps) {
@@ -9911,6 +10089,8 @@ function stepTorpedoes(state, dt) {
       out.push(tp);
       continue;
     }
+    // A Kaiten on its way off her deck is hers until it is in the sea.
+    if (tp.kaiten && stepKaiten(state, tp, dt)) { out.push(tp); continue; }
     if (tp.aboard) {
       // Still in her tube, or in the air between it and the sea: carried
       // along with her, in her own frame, and harmless. It waits its turn in
@@ -9970,6 +10150,9 @@ function stepTorpedoes(state, dt) {
         // Not the ship that fired it while it is still getting clear of her.
         if (target.id === tp.owner && tp.age < 10) continue;
         const cls = shipClass(target);
+        // A Kaiten held too deep goes under her keel, and one at the surface
+        // passes over a boat deep under it.
+        if (tp.kaiten && !kaitenMeets(tp, target, cls)) continue;
         // Swept along the run it made this tick, not only where it ended up,
         // so a fish fired into a ship from close aboard cannot step over her.
         const px = tp.x - Math.sin(tp.heading) * tp.speed * dt;
@@ -9982,7 +10165,8 @@ function stepTorpedoes(state, dt) {
         if (!at) continue;
         if (severed(target, cls, worldToLocal(at.x - target.x, at.z - target.z, target.heading).z)) continue;
         tp.x = at.x; tp.z = at.z;
-        if (!tp.aerial && tp.age <= TORP_ARM_TIME) {
+        // (A Kaiten's pilot fires it himself: it has no arming run.)
+        if (!tp.aerial && !tp.kaiten && tp.age <= TORP_ARM_TIME) {
           // A dud: it hits her and that is all. Her plating is dented, the
           // fish breaks up against her side, and nobody is any the worse.
           state.events.push({ e: 'torpDud', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner });
@@ -10019,8 +10203,11 @@ function stepTorpedoes(state, dt) {
         // The anti-torpedo protection of a big hull cuts the opening down but
         // does not close it: that is what the bulges were for.
         const side = lt.x >= 0 ? 1 : -1;
+        // A Kaiten's ton and a half of explosive opens as much more of her
+        // as it carries more than a Mark 14 (see TORPEDOES in torpedoes.js).
+        const rent = tp.kaiten ? tp.damage / torpedoDamage('mk14') : 1;
         openHull(state, target, hole,
-          (34 + state.rng() * 30) * TORP_RENT * (1 - reduction), side, 4 + state.rng() * 2.5);
+          (34 + state.rng() * 30) * TORP_RENT * (1 - reduction) * rent, side, 4 + state.rng() * 2.5);
         if (owner) owner.ribbons.torps++;
         state.events.push({ e: 'torpHit', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner, ...(tp.aerial ? { air: 1 } : {}) });
         // And the column of water it throws up her side, which is a wave like
@@ -11239,7 +11426,7 @@ function rbuTarget(state, ship, cls, spec) {
     if (d < hd) { held = { kind, id, x: aim.x, z: aim.z, hold: true }; hd = d; }
   };
   for (const tp of state.torps) {
-    if (tp.dead || tp.aboard || tp.air > 0 || tp.team === ship.team) continue;
+    if (tp.dead || tp.aboard || tp.kaiten?.phase === 'push' || tp.air > 0 || tp.team === ship.team) continue;
     const d = dist(ship.x, ship.z, tp.x, tp.z);
     if (d > R.sonar || d >= bd) continue;
     // Its closest approach to her, as she is going and as it is.
@@ -11526,7 +11713,7 @@ function rbuSplash(state, sh) {
   const A = sh.asw;
   for (const tp of state.torps) {
     if (!A.kill) break;
-    if (tp.dead || tp.aboard || tp.air > 0 || tp.team === sh.team) continue;
+    if (tp.dead || tp.aboard || tp.kaiten?.phase === 'push' || tp.air > 0 || tp.team === sh.team) continue;
     if (dist(tp.x, tp.z, sh.x, sh.z) > A.kill) continue;
     tp.dead = true;
     state.events.push({ e: 'torpKill', x: r(tp.x), z: r(tp.z), i: tp.id, ship: sh.owner });

@@ -43,6 +43,13 @@ export const TORPEDO_KINDS = {
     blades: [4, 4], stud: true,
     paint: { head: 0x26282b, flask: 0x1d1f22, after: 0x202326, tail: 0x2a2c2f, joint: 0x6d2a24, screw: 0xc39a52 },
   },
+  // The submarines' Type 95: the Long Lance's oxygen drive in a 53 cm body,
+  // seven metres, black as the Type 93.
+  type95: {
+    len: 7.15, r: 0.267, nose: 'ogive', head: 0.21, flask: 0.42, cone: 4.3, fin: 0.94,
+    blades: [4, 4], stud: true,
+    paint: { head: 0x26282b, flask: 0x1d1f22, after: 0x202326, tail: 0x2a2c2f, joint: 0x6d2a24, screw: 0xc39a52 },
+  },
   // The German G7a: a blunt head, a short tail and a dull green warhead.
   g7a: {
     len: 7.18, r: 0.267, nose: 'blunt', head: 0.24, flask: 0.33, cone: 3.6, fin: 0.98,

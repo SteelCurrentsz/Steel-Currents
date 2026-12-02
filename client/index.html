@@ -221,6 +221,25 @@
   </div>
 </section>
 
+<!-- ============================ TUTORIAL ============================ -->
+<!-- One button for each part of the game. Each puts the captain into a small
+     battle set up to teach it, with a card that says what to do and an arrow
+     on the control that does it. See tutorial.js. -->
+<section id="screen-tutorial" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Tutorial</h2>
+      <p>Pick a lesson. Each one is a short battle with instructions and arrows to guide you. Finish one for <b id="tut-reward">20</b> Steel Scraps.</p>
+    </header>
+    <div class="panel-body">
+      <div class="premium-cats tut-lessons" id="tut-lessons"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
 <!-- ============================ MODDING ============================ -->
 <!-- Ships of the captain's own design, out of the parts every ship in the
      game is built from, and the public market where designs are shared.
@@ -840,6 +859,10 @@
       <p class="credit">"<a href="https://skfb.ly/6WYUF" target="_blank" rel="noopener">Gato Sub</a>"
         by AcesWild1965 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://sketchfab.com/3d-models/ijn-nagato-war-thunder-spearhead-72d62280a7da4e8c88f1d34431eb379e" target="_blank" rel="noopener">IJN Nagato (War Thunder) Spearhead</a>"
+        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">The I-53 submarine and the Kaiten manned torpedoes on her deck are drawn from the Steel Currents team's own models.</p>
       <p class="credit">"<a href="https://skfb.ly/pLHuN" target="_blank" rel="noopener">IJN Akizuki (War Thunder)</a>"
         by KojfDiscord is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -1164,6 +1187,11 @@
     </div>
   </div>
 
+  <!-- The top-left column: the missile radar, the event log and the battle
+       chat, one under the other in a single flex column, so none of them can
+       ever be drawn over another. When the screen is too short for all of them
+       the column wraps and the next one goes alongside. -->
+  <div class="hud-stack" id="hud-stack">
   <!-- The missile radar: only on a ship that carries missiles. A fire button
        for each kind she carries and what is left of it (and, on a VLS ship,
        her Aegis switch), the ship the next one goes for, and every one of
@@ -1190,6 +1218,7 @@
       <button type="button" class="ev-shrink" id="ev-shrink" hidden>Minimise</button>
     </div>
     <ol class="ev-list" id="ev-list"></ol>
+  </div>
   </div>
   <div class="hud-right" id="hud-right">
     <!-- The one way into the free camera. It used to start the moment anybody

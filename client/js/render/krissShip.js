@@ -84,6 +84,23 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   let cached = null;
   const slices = () => (cached || (cached = decodeSlices(D.HULL_B64)));
   const surface = surfaceOf(D.SURFACE);
+  let meanPaint = null;
+  function paintMean() {
+    if (meanPaint !== null) return meanPaint;
+    let sum = 0, n = 0;
+    for (const geo of slices()) {
+      const c = geo.getAttribute('color');
+      const p = geo.getAttribute('position');
+      if (!c) continue;
+      for (let i = 0; i < c.count; i++) {
+        if (p && p.getY(i) < 0.3) continue;
+        sum += 0.2126 * c.getX(i) + 0.7152 * c.getY(i) + 0.0722 * c.getZ(i);
+        n++;
+      }
+    }
+    meanPaint = n ? sum / n : 0;
+    return meanPaint;
+  }
   let mats = null;
   function materials() {
     if (mats) return mats;
@@ -673,6 +690,9 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     mergeMoving(g);
     if (skinning) dressSkin(g);
     g.userData.classId = id;
+    // How light her paint is over her waterline, off her hull as the model
+    // paints it: what ships.js lightens a dark ship by (see lighten there).
+    g.userData.paintMean = paintMean();
     if (tubeCaps) g.userData.tubeCaps = tubeCaps;
     if (g.userData.torpMounts.length && !CLS.torpedoes.inHull) g.userData.step = fitTubes(g, g.userData.torpMounts, CLS.torpedoes);
     dressShip(g);

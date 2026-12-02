@@ -36,6 +36,7 @@ import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
+import { LESSONS, LESSON_REWARD, TutorialCoach, lessonsDone } from './tutorial.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
@@ -606,7 +607,7 @@ function rebuild() {
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'premium', 'premium-ships', 'premium-special', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
+const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 function show(name) {
@@ -676,9 +677,9 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
       // The custom briefing, under arcade rules: see Briefing.setMode.
       case 'arcade': briefing.setMode('arcade'); show('custom'); briefing.show(); break;
       case 'custom': briefing.setMode('custom'); show('custom'); briefing.show(); break;
-      // Placeholders on the title menu: neither is in the game yet.
+      // A placeholder on the title menu: not in the game yet.
       case 'campaign': toast('Campaign is coming soon.'); break;
-      case 'tutorial': toast('Tutorial is coming soon.'); break;
+      case 'tutorial': openTutorial(); break;
       case 'options': show('options'); break;
       case 'credits': show('credits'); break;
       case 'premium': show('premium'); break;
@@ -2451,6 +2452,15 @@ net.on('countdown', (m) => { if (m.s > 0 && m.s <= 10) toast(`Battle begins in $
 
 function endBattle(result) {
   if (battle) { battle.dispose(); battle = null; }
+  // A lesson goes back to the lesson list, whichever way it ended: it is not
+  // a battle to be scored, replayed or counted towards the Steel Scraps.
+  if (coach.active) {
+    coach.end();
+    // Over by itself -- sunk, or won -- rather than left: the room goes too.
+    if (result && result.roster) net.send({ t: 'leave' });
+    openTutorial();
+    return;
+  }
   lastResult = result;
   // A multiplayer battle is the battle service's, and is not recorded here:
   // the captain is taken out of it, and there is no replay to offer.
@@ -2703,3 +2713,75 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
     boot.say('Could not put to sea — reload to try again', 1);
   }
 }));
+
+
+// -------------------------------------------------------------- tutorial --
+//
+// The lesson list, and each lesson's battle. A lesson is fought on this
+// device like any custom battle -- its fleets go through the briefing's own
+// request, so it is built exactly as one would be -- and the coach lays its
+// card and its arrows over it. See tutorial.js.
+
+const coach = new TutorialCoach({
+  getBattle: () => battle,
+  net,
+  onFinish: () => {},
+  // Out of the lesson: the battle is left, and endBattle brings the list up.
+  onQuit: () => {
+    audio.click();
+    if (battle) battle.leave();
+    else { coach.end(); openTutorial(); }
+  },
+});
+window.__tutorial = coach;   // a handle for the console, like __battle
+
+function openTutorial() {
+  const list = document.getElementById('tut-lessons');
+  const done = lessonsDone();
+  document.getElementById('tut-reward').textContent = String(LESSON_REWARD);
+  list.innerHTML = '';
+  LESSONS.forEach((lesson, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'premium-cat tut-lesson' + (done[lesson.id] ? ' done' : '');
+    const n = document.createElement('i');
+    n.textContent = String(i + 1);
+    const t = document.createElement('b');
+    t.textContent = lesson.title;
+    const d = document.createElement('span');
+    d.textContent = lesson.blurb;
+    const st = document.createElement('small');
+    st.className = 'gate-state';
+    st.textContent = done[lesson.id] ? 'Completed' : `+${LESSON_REWARD} Steel Scraps`;
+    b.append(n, t, d, st);
+    b.onclick = () => { audio.resume(); audio.click(); startLesson(lesson); };
+    list.appendChild(b);
+  });
+  show('tutorial');
+}
+
+// Every lesson is fought on open water, whatever the captain last picked on
+// his own briefing: a coastline is a lesson of its own.
+const TUTORIAL_SEA = {
+  lon: -30, lat: 45, name: 'North Atlantic Ocean',
+  km: 32.0, w: 32.0, h: 32.0, room: 64.0, pins: null,
+};
+
+function startLesson(lesson) {
+  // The briefing builds the request, so the lesson's battle is raised the
+  // same way a custom one is. The captain's own custom battle is put back
+  // as it was afterwards.
+  const keep = JSON.parse(JSON.stringify(briefing.state));
+  briefing.loadState({ ...lesson.fleet, deploy: TUTORIAL_SEA });
+  const req = briefing.request();
+  briefing.loadState(keep);
+  fullscreen.enterBattleView(document.documentElement);
+  coach.begin(lesson);
+  net.send({
+    ...req,
+    roomName: `Tutorial: ${lesson.title}`,
+    botSkill: 'rookie',
+    ...(lesson.extra || {}),
+  });
+  toast(`Lesson: ${lesson.title}`);
+}

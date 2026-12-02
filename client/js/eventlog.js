@@ -70,23 +70,16 @@ export class EventLog {
     this.place();
   }
 
-  /** Down the corner, below the missile radar if she has one up. */
+  /**
+   * Down the corner, below the missile radar if she has one up. The column it
+   * is in (.hud-stack) does the placing now; all that is left here is to clear
+   * whatever an older placing left on it.
+   */
   place() {
-    const { box, radar } = this.el;
+    const { box } = this.el;
     if (!box) return;
-    const r = radar && !radar.hidden ? radar.getBoundingClientRect() : null;
     box.style.top = '';
     box.style.left = '';
-    if (!r || !(r.height > 0)) return;
-    // Under it where there is room for it; on a short screen, where the radar
-    // runs most of the way down, alongside it at the top instead.
-    const h = box.offsetHeight || 90;
-    if (r.bottom + 6 + h <= window.innerHeight - 80) {
-      box.style.top = `${Math.round(r.bottom + 6)}px`;
-    } else {
-      box.style.top = `${Math.round(r.top)}px`;
-      box.style.left = `${Math.round(r.right + 6)}px`;
-    }
   }
 
   setBig(on) {
