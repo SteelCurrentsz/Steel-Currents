@@ -433,53 +433,29 @@ export class Multiplayer {
   }
 
   chatUi() {
-    document.getElementById('mp-chat').hidden = !this.battle;
+    const box = document.getElementById('mp-chat');
+    box.hidden = !this.battle;
     cancelAnimationFrame(this.placeFrame);
-    if (this.battle) {
-      const loop = () => { this.placeChat(); this.placeFrame = requestAnimationFrame(loop); };
-      loop();
-    }
+    if (this.battle) this.placeChat();
   }
 
   /**
-   * The chat sits in the top left, under the event log -- or under the
-   * missile radar, or in the corner, whichever of them is up -- and as wide
-   * as what it sits under, so it is always in sight and never over the ship.
+   * The chat sits in the top left, at the foot of the column the event log
+   * and the missile radar are in (.hud-stack), so the three of them are laid
+   * out by one flex column and can never be drawn over one another. It used
+   * to be placed by hand every frame under whichever of them ended lowest,
+   * and a frame in which one had grown or moved was a frame they overlapped.
    */
   placeChat() {
     const box = document.getElementById('mp-chat');
-    if (!box || box.hidden) return;
-    let above = null;
-    for (const id of ['event-log', 'msl-radar']) {
-      const el = document.getElementById(id);
-      if (!el || el.hidden || el.classList.contains('big')) continue;
-      const r = el.getBoundingClientRect();
-      if (r.height > 0 && (!above || r.bottom > above.bottom)) above = r;
-    }
-    let top = above ? Math.round(above.bottom + 6) : 12;
-    let left = above ? Math.round(above.left) : 12;
-    const width = above ? Math.max(170, Math.round(above.width)) : 250;
-    // Down to her own plate, on the left, and no further: on a phone there
-    // is not much between the two, and the chat gives up lines rather than
-    // cover her bars. With no room for two lines it goes alongside instead.
-    const plate = document.querySelector('.ship-plate');
-    const pr = plate && plate.offsetParent !== null ? plate.getBoundingClientRect() : null;
-    const BUTTON = 24;
-    let room = pr && pr.height > 0 && pr.left < left + width ? pr.top - 6 - top - BUTTON : 999;
-    if (room < 30 && above) {
-      top = Math.round(above.top);
-      left = Math.round(above.right + 6);
-      room = 999;
-    }
-    const tall = Math.max(30, Math.min(room, 70));
-    const at = `${top},${left},${width},${tall}`;
-    if (box.dataset.at !== at) {
-      box.dataset.at = at;
-      box.style.top = `${top}px`;
-      box.style.left = `${left}px`;
-      box.style.width = `${width}px`;
-      box.style.setProperty('--chat-tall', `${tall}px`);
-    }
+    const stack = document.getElementById('hud-stack');
+    if (!box || !stack) return;
+    if (box.parentElement !== stack) stack.appendChild(box);
+    box.style.top = '';
+    box.style.left = '';
+    box.style.width = '';
+    box.dataset.at = '';
+    box.style.setProperty('--chat-tall', '70px');
   }
 
   /** The battle is over and the captain has gone back to port. */

@@ -221,6 +221,25 @@
   </div>
 </section>
 
+<!-- ============================ TUTORIAL ============================ -->
+<!-- One button for each part of the game. Each puts the captain into a small
+     battle set up to teach it, with a card that says what to do and an arrow
+     on the control that does it. See tutorial.js. -->
+<section id="screen-tutorial" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Tutorial</h2>
+      <p>Pick a lesson. Each one is a short battle with instructions and arrows to guide you. Finish one for <b id="tut-reward">20</b> Steel Scraps.</p>
+    </header>
+    <div class="panel-body">
+      <div class="premium-cats tut-lessons" id="tut-lessons"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
 <!-- ============================ MODDING ============================ -->
 <!-- Ships of the captain's own design, out of the parts every ship in the
      game is built from, and the public market where designs are shared.
@@ -1161,6 +1180,11 @@
     </div>
   </div>
 
+  <!-- The top-left column: the missile radar, the event log and the battle
+       chat, one under the other in a single flex column, so none of them can
+       ever be drawn over another. When the screen is too short for all of them
+       the column wraps and the next one goes alongside. -->
+  <div class="hud-stack" id="hud-stack">
   <!-- The missile radar: only on a ship that carries missiles. A fire button
        for each kind she carries and what is left of it (and, on a VLS ship,
        her Aegis switch), the ship the next one goes for, and every one of
@@ -1187,6 +1211,7 @@
       <button type="button" class="ev-shrink" id="ev-shrink" hidden>Minimise</button>
     </div>
     <ol class="ev-list" id="ev-list"></ol>
+  </div>
   </div>
   <div class="hud-right" id="hud-right">
     <!-- The one way into the free camera. It used to start the moment anybody

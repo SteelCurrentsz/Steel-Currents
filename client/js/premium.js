@@ -374,6 +374,16 @@ function addScraps(n) {
 }
 
 /**
+ * Pay `n` Steel Scraps for something earned in the game -- a tutorial lesson
+ * finished (see tutorial.js). Returns the new balance.
+ */
+export function awardScraps(n) {
+  n = Math.floor(Number(n) || 0);
+  if (n <= 0) return scrapsBalance();
+  return addScraps(n);
+}
+
+/**
  * Take `n` Steel Scraps for something bought. Returns false, taking
  * nothing, if the captain has fewer than that.
  */

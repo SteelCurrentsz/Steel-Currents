@@ -3278,9 +3278,27 @@ body.dir-clean .fs-toggle, body.dir-clean .toast { display: none !important; }
    has left, what the next one goes for, and her missiles in the air on a
    scope. Beside the fullscreen key, which has the very corner in battle on a
    desktop; on a touch screen that key moves to the top edge (see .fs-toggle). */
-.msl-radar {
-  position: absolute; top: max(0.7rem, env(safe-area-inset-top)); z-index: 7;
+/* The top-left column: the missile radar, the event log and the battle chat.
+   They used to be three absolutely placed boxes, each told by script where the
+   others ended -- and whenever one of them grew, appeared or went away between
+   two of those sums they were drawn on top of one another. One flex column
+   cannot overlap itself: each goes under the one before, and when the screen
+   is too short the column wraps and the next one goes alongside. */
+.hud-stack {
+  position: absolute; z-index: 7;
+  top: max(0.7rem, env(safe-area-inset-top));
   left: calc(max(0.8rem, env(safe-area-inset-left)) + 52px);
+  display: flex; flex-direction: column; flex-wrap: wrap;
+  align-content: flex-start; align-items: flex-start; gap: 6px;
+  /* Down to just above her own plate in the bottom left, and no further. */
+  max-height: max(150px, calc(88vh - 330px));
+  pointer-events: none;
+}
+.hud-stack > * { pointer-events: auto; flex: none; }
+/* The whole log brought up large sits over everything else on the screen. */
+.hud-stack:has(.event-log.big) { z-index: 30; }
+.msl-radar {
+  position: relative;
   width: min(192px, 26vw); padding: 5px;
   background: rgba(6, 16, 28, 0.78); border: 1px solid var(--panel-line);
   font: 600 10px/1.2 var(--stencil, inherit); letter-spacing: 0.1em; color: var(--steel);
@@ -3328,8 +3346,7 @@ body.dir-clean .fs-toggle, body.dir-clean .toast { display: none !important; }
    that has one up (eventlog.js sets its top). Four short lines; the title
    brings the whole log up large in the middle of the screen. */
 .event-log {
-  position: absolute; top: max(0.7rem, env(safe-area-inset-top)); z-index: 7;
-  left: calc(max(0.8rem, env(safe-area-inset-left)) + 52px);
+  position: relative;
   width: min(250px, 34vw); padding: 3px 5px 4px;
   background: rgba(6, 16, 28, 0.72); border: 1px solid var(--panel-line);
   font: 500 10px/1.25 var(--ui); letter-spacing: 0.02em; color: var(--steel);
@@ -3373,7 +3390,7 @@ body.dir-clean .fs-toggle, body.dir-clean .toast { display: none !important; }
 .event-log.big .ev-list { overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; }
 .event-log.big .ev-list li { white-space: normal; padding: 4px 0; }
 @media (pointer: coarse) {
-  .event-log { left: max(0.7rem, env(safe-area-inset-left)); }
+  .hud-stack { left: max(0.7rem, env(safe-area-inset-left)); }
 }
 @media (max-width: 700px), (max-height: 500px) {
   .event-log { width: 170px; font-size: 9px; }
@@ -3885,12 +3902,13 @@ body.cc-sight .cc-vig { display: none; }
 .mpl-chat input { width: 100%; }
 
 .mp-chat {
-  /* Kept in the top left, under the event log (or the missile radar): see
-     Multiplayer.placeChat, which sets top, left and width every frame. */
+  /* Kept in the top left, at the foot of the column the event log and the
+     missile radar are in (.hud-stack): see Multiplayer.chatUi. */
   position: fixed; z-index: 8; left: max(0.8rem, env(safe-area-inset-left)); top: 8rem;
   width: min(250px, 34vw); display: flex; flex-direction: column; gap: 3px;
   pointer-events: none;
 }
+.hud-stack > .mp-chat { position: relative; left: auto; top: auto; z-index: auto; pointer-events: none; }
 .mp-chat[hidden] { display: none; }
 /* Always shown: the last few lines, on the same plate as the event log. */
 .mp-chat-log {
@@ -3943,4 +3961,72 @@ body:not(.in-battle) .mp-chat { display: none; }
 #screen-mplobby .panel-foot {
   position: sticky; bottom: 0; z-index: 2;
   background: rgba(9, 20, 33, 0.97); backdrop-filter: blur(6px);
+}
+
+/* ------------------------------------------------------------ tutorial --
+   The lesson list off the title menu, and the coach laid over a lesson's
+   battle: a card that says what to do, an arrow, and a ring round the
+   control that does it. See tutorial.js. */
+.tut-lessons { grid-template-columns: repeat(2, 1fr); }
+.tut-lesson { position: relative; padding: 1.1rem 1.2rem 1rem 3.4rem; }
+.tut-lesson i {
+  position: absolute; left: 1rem; top: 1.15rem; width: 1.7rem; height: 1.7rem;
+  display: flex; align-items: center; justify-content: center; font-style: normal;
+  font: 700 0.95rem/1 var(--ui); color: var(--sand); border: 1px solid var(--panel-line); border-radius: 50%;
+}
+.tut-lesson b { font-size: 1.35rem; }
+.tut-lesson.done { border-left-color: var(--ally); }
+.tut-lesson.done i { background: var(--ally); color: #08131f; border-color: var(--ally); }
+.tut-lesson.done .gate-state { color: var(--ally); }
+@media (max-width: 640px) { .tut-lessons { grid-template-columns: 1fr; } }
+
+.tut-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.tut-layer.waiting { display: none; }
+.tut-card {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  top: max(3.4rem, calc(env(safe-area-inset-top) + 2.8rem));
+  width: min(440px, calc(100vw - 32px)); padding: 0.7rem 0.9rem 0.65rem;
+  background: rgba(6, 16, 28, 0.93); border: 1px solid var(--panel-line);
+  border-left: 3px solid var(--sand); box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
+  color: #e8edf1; font-family: var(--ui); pointer-events: auto;
+  transition: border-color 0.2s ease;
+}
+.tut-card.ok, .tut-card.won { border-left-color: var(--ally); }
+.tut-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.tut-title { font: 600 0.8rem/1.2 var(--stencil); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sand); }
+.tut-count { font-size: 0.8rem; color: var(--steel); letter-spacing: 0.06em; }
+.tut-text { margin: 0.35rem 0 0.3rem; font-size: 1.02rem; line-height: 1.35; }
+.tut-card.won .tut-text { color: var(--ally); font-weight: 700; font-size: 1.15rem; }
+.tut-key { margin: 0 0 0.35rem; font-size: 0.82rem; color: var(--steel); letter-spacing: 0.04em; }
+.tut-key[hidden] { display: none; }
+.tut-bar { display: flex; align-items: center; gap: 0.45rem; }
+.tut-gap { flex: 1; }
+.tut-bar button {
+  font: 600 0.78rem/1 var(--ui); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  padding: 0.45rem 0.8rem; min-height: 32px; color: var(--sand);
+  background: rgba(6, 16, 28, 0.9); border: 1px solid var(--panel-line);
+}
+.tut-bar button:hover { border-color: rgba(230, 207, 156, 0.6); }
+.tut-bar button[hidden] { display: none; }
+.tut-bar .tut-next { background: var(--red); border-color: var(--red); color: #fff; }
+.tut-bar .tut-quit { color: var(--steel); }
+.tut-ring {
+  position: absolute; left: 0; top: 0; border: 2px solid var(--sand); border-radius: 4px;
+  box-shadow: 0 0 0 3px rgba(230, 207, 156, 0.25), 0 0 18px rgba(230, 207, 156, 0.45);
+  animation: tut-pulse 1.1s ease-in-out infinite;
+}
+.tut-arrow { position: absolute; left: 0; top: 0; width: 44px; height: 44px; }
+.tut-arrow svg {
+  width: 100%; height: 100%; display: block; fill: var(--sand);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  animation: tut-bob 0.9s ease-in-out infinite;
+}
+.tut-ring[hidden], .tut-arrow[hidden] { display: none; }
+@keyframes tut-bob { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(3px); } }
+@keyframes tut-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .tut-ring, .tut-arrow svg { animation: none; } }
+/* On a short phone screen the card goes lower and smaller. */
+@media (max-height: 500px) {
+  .tut-card { top: max(2.6rem, env(safe-area-inset-top)); padding: 0.45rem 0.7rem; }
+  .tut-text { font-size: 0.9rem; margin: 0.2rem 0; }
 }

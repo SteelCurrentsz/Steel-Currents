@@ -6706,6 +6706,11 @@ export class Battle {
     this.hud.setWatchBanner(null);
     this.hud.setFlyOffer(false);
     this.hud.setCockpit(true, this.flight.id);
+    // The cursor back: a captain who had been laying her guns with the pointer
+    // captured took the aeroplane with it still captured, and the cockpit is
+    // flown by dragging a cursor he could no longer see -- she sat on the
+    // centre of the screen whatever the mouse did.
+    this.input.releaseLock();
     this.hud.setArmament(this.flight.load && this.flight.load.key);
     this.hud.setFlyMissiles(hasRack(this.flight.rack), rackLabel(this.flight.rack));
     if (hasRack(this.flight.rack)) this.hud.alert('Missiles armed — nose on a target, R to lock, F to fire');
@@ -7196,6 +7201,11 @@ export class Battle {
     this.hud.setWatchBanner(null);
     this.hud.setFlyOffer(false);
     this.hud.setCockpit(true, this.flight.id);
+    // The cursor back: a captain who had been laying her guns with the pointer
+    // captured took the aeroplane with it still captured, and the cockpit is
+    // flown by dragging a cursor he could no longer see -- she sat on the
+    // centre of the screen whatever the mouse did.
+    this.input.releaseLock();
     this.hud.setWalkAboard(true);
     this.hud.setArmament('BOMBS');
     // Nothing that size is rolled or looped.
@@ -7499,6 +7509,10 @@ export class Battle {
   stepFlight(dt, sdt = dt) {
     const f = this.flight;
     if (!f) return;
+    // A captured mouse flies her, as a drag does (see the stick below); a
+    // turret's own camera takes it instead.
+    const mouse = this.turret ? null : this.input.takeMouse?.();
+    const mouseAim = this.input.locked ? mouse : null;
     const snap = this.snapshots[this.snapshots.length - 1];
     const pl = f.heavy
       ? snap && (snap.bombers || []).find((q) => q.i === f.id)
@@ -7631,6 +7645,17 @@ export class Battle {
     }
 
     const stick = this.hud.fly || { throttle: 1, aimX: 0, aimY: 0 };
+    // The mouse with the pointer captured -- a captain who was laying her guns
+    // when he took her -- is the view she flies after, the same as a drag
+    // across the glass, put back into the screen pixels steerAim turns into an
+    // angle (the sensitivity in Options stays in it). It is taken every frame
+    // either way, so nothing piles up to swing the ship's camera round when
+    // the pilot comes home; a drag with the cursor free comes in through the
+    // cockpit's own pointer events, and is not counted twice.
+    if (mouseAim && (mouseAim.x || mouseAim.y)) {
+      stick.aimX += mouseAim.x / 0.0016;
+      stick.aimY += mouseAim.y / 0.0016;
+    }
     const p = f.pilot;
     const keys = this.input;
     // Every manoeuvre is the pilot's own. There are no set pieces: the view
@@ -9272,7 +9297,10 @@ export class Battle {
     // Anything else that wants the camera takes him off her.
     if (this.cabin && (this.watching || this.flight || this.gun || this.lamp || this.man)) this.leaveCabin();
     if (this.cabin) this.stepCabin(dt);
-    if (!this.watching && !this.gun && !this.lamp && !this.man && !this.cabin) {
+    // Not while flying, either: the mouse is the pilot's then (see stepFlight),
+    // and taking it here turned the ship's camera behind the cockpit while the
+    // aeroplane held her nose on the middle of the screen.
+    if (!this.watching && !this.flight && !this.gun && !this.lamp && !this.man && !this.cabin) {
       const m = this.input.takeMouse();
       const zoom = this.scoped ? 0.35 : 1;
       this.yaw = wrapAngle(this.yaw + m.x * zoom);
