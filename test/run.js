@@ -3421,10 +3421,12 @@ check('the Fuso is commissioned before the Mutsu, after the Kongo and the Amagi'
   const i = SHIP_ORDER.indexOf('fuso');
   assert.ok(i >= 0, 'the Fuso is not in the yard');
   assert.deepEqual(SHIP_ORDER.slice(i - 2, i), ['kongo', 'amagi'], `before the Fuso come ${SHIP_ORDER.slice(i - 2, i).join(', ')}`);
-  // And her near-sister the Ise, and then the Mutsu between them and the Yamato.
+  // And her near-sister the Ise, and then the Mutsu and her sister the
+  // Nagato between them and the Yamato.
   assert.equal(SHIP_ORDER[i + 1], 'ise', `after the Fuso comes ${SHIP_ORDER[i + 1]}`);
   assert.equal(SHIP_ORDER[i + 2], 'mutsu', `after the Ise comes ${SHIP_ORDER[i + 2]}`);
-  assert.equal(SHIP_ORDER[i + 3], 'yamato', `after the Mutsu comes ${SHIP_ORDER[i + 3]}`);
+  assert.equal(SHIP_ORDER[i + 3], 'nagato', `after the Mutsu comes ${SHIP_ORDER[i + 3]}`);
+  assert.equal(SHIP_ORDER[i + 4], 'yamato', `after the Nagato comes ${SHIP_ORDER[i + 4]}`);
   const cls = SHIP_CLASSES.fuso;
   assert.equal(cls.fullName, 'IJN Fuso');
   assert.equal(cls.type, 'BB', 'she is not a battleship');
