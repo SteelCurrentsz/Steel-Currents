@@ -556,7 +556,7 @@ export class TutorialCoach {
     this.el.count.textContent = `${this.i + 1} / ${n}`;
     this.el.text.textContent = typeof st.text === 'function' ? (b ? st.text(b) : '') : st.text;
     this.el.key.hidden = !st.key;
-    if (st.key) this.el.key.textContent = `Keyboard: ${st.key}`;
+    if (st.key) this.el.key.textContent = `Desktop: ${st.key}`;
     const last = this.i === n - 1;
     // A step with nothing to watch for is read, then Next.
     this.el.next.hidden = !!st.done && !last;
