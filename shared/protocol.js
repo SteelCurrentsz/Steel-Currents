@@ -459,7 +459,12 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // A Kaiten: how high it is against the sea (its deck's height while it
       // is pushed off her, then as deep as its pilot holds it), how far its
       // nose is down, and whether it is still on her.
-      ...(tp.kaiten ? { y: r1(tp.kaiten.y ?? 0), p: r3(tp.kaiten.pitch || 0), kp: tp.kaiten.phase === 'push' ? 1 : undefined } : {}),
+      // And how far it has rolled, coming off her deck, and whether it is
+      // homing on a ship by itself.
+      ...(tp.kaiten ? {
+        y: r1(tp.kaiten.y ?? 0), p: r3(tp.kaiten.pitch || 0), kp: tp.kaiten.phase === 'push' ? 1 : undefined,
+        r: tp.kaiten.roll ? r3(tp.kaiten.roll) : undefined, hm: tp.kaiten.homing ? 1 : undefined,
+      } : {}),
     });
   }
   // The missiles in the air, and on their rails. Everybody gets them: a

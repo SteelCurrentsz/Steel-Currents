@@ -5339,7 +5339,7 @@ function kaitenRange(gap = 2000, foeClass = 'fletcher') {
   return { state, sub, foe };
 }
 
-check('a Kaiten is pushed off her deck to her side, then runs at thirty knots; six and no more', () => {
+check('a Kaiten rolls off her deck over her side into the sea, then runs at thirty knots; six and no more', () => {
   const { state, sub } = kaitenRange();
   const tp = launchKaiten(state, sub);
   assert.equal(typeof tp, 'object', `not launched: ${tp}`);
@@ -5356,6 +5356,7 @@ check('a Kaiten is pushed off her deck to her side, then runs at thirty knots; s
     assert.ok(tp.speed === 0 || tp.kaiten.phase !== 'push', 'it was running while still on her deck');
   }
   assert.equal(tp.kaiten.phase, 'run', 'it never went over her side');
+  assert.ok(tp.age < 4, `it took ${tp.age.toFixed(1)} s to roll off her: it should just roll off`);
   assert.ok(across > SHIP_CLASSES.i53.hull.beam / 2, 'it went into the sea on her deck, not over her side');
   for (let t = 0; t < 15; t += DT) step(state, DT);
   assert.ok(Math.abs(tp.speed / KNOTS - 30) < 0.01, `it runs at ${(tp.speed / KNOTS).toFixed(1)} kn`);
@@ -5397,6 +5398,42 @@ check('its pilot steers a Kaiten left and right, down, and up no further than th
   assert.ok(!driveKaiten(state, other, tp.id, 1, 1), 'another boat steered her Kaiten');
 });
 
+check('a Kaiten left to itself homes on a ship off its course, turning less hard than a modern homing torpedo', () => {
+  const { state, sub, foe } = kaitenRange(1500);
+  foe.x = 350; foe.z = 1400;
+  const tp = launchKaiten(state, sub);
+  const hp = foe.hp;
+  let locked = false;
+  for (let t = 0; t < 240 && foe.hp >= hp; t += DT) {
+    step(state, DT);
+    if (tp.kaiten.lock === foe.id) locked = true;
+  }
+  assert.ok(locked, 'it never found her');
+  assert.ok(foe.hp < hp, 'it ran past her');
+  const K = kaitenSpec(SHIP_CLASSES.i53);
+  for (const c of Object.values(SHIP_CLASSES)) {
+    const H = c.torpedoes && c.torpedoes.homing;
+    if (H) assert.ok(H.turn > K.turn, `the ${c.id}'s homing torpedo turns no harder than a Kaiten`);
+  }
+});
+
+check('the I-53 is drawn at her own beam and depth, and her Kaiten a metre across', () => {
+  const built = buildShip('i53');
+  const box = new THREE.Box3();
+  built.group.updateMatrixWorld(true);
+  built.group.traverse((o) => { if (o.isMesh && o.name !== 'kaiten' && !(o.material && o.material.transparent)) box.expandByObject(o); });
+  const size = box.getSize(new THREE.Vector3());
+  assert.ok(size.x < 10.5, `she is ${size.x.toFixed(1)} m across: her beam is 9.3`);
+  assert.ok(Math.abs(size.z - 108.7) < 3, `she is ${size.z.toFixed(1)} m long`);
+  assert.ok(box.min.y > -6.5, `her keel is ${(-box.min.y).toFixed(1)} m down`);
+  let k = null;
+  built.group.traverse((o) => { if (!k && o.name === 'kaiten') k = o; });
+  assert.ok(k, 'no Kaiten on her deck');
+  k.geometry.computeBoundingBox();
+  const kb = k.geometry.boundingBox;
+  assert.ok(kb.max.x - kb.min.x < 1.4, `a Kaiten is ${(kb.max.x - kb.min.x).toFixed(2)} m across`);
+});
+
 check('a Kaiten strikes four times as hard as a Mark 14, and goes under a keel if it is held too deep', () => {
   const hit = (depth) => {
     const { state, sub, foe } = kaitenRange(1500, 'baltimore');
@@ -5404,7 +5441,9 @@ check('a Kaiten strikes four times as hard as a Mark 14, and goes under a keel i
     const hp = foe.hp;
     let struck = false;
     for (let t = 0; t < 200 && !struck; t += DT) {
-      if (tp.kaiten.phase === 'run') driveKaiten(state, sub, tp.id, 0, clamp((depth - tp.kaiten.depth) * 2, -1, 1));
+      // His hands kept on it the whole way -- let go, it homes, and goes
+      // to her draught by itself.
+      if (tp.kaiten.phase === 'run') driveKaiten(state, sub, tp.id, 1e-3, clamp((depth - tp.kaiten.depth) * 2, -1, 1) || 1e-3);
       step(state, DT);
       struck = (state.events || []).some((e) => e.e === 'torpHit') || foe.hp < hp;
     }

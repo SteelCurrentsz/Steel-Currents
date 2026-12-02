@@ -24118,7 +24118,7 @@ Object.assign(SHIP_CLASSES, {
     typeName: 'Submarine',
     nation: 'jpn',
     blurb: 'Six bow tubes and six Kaiten on her deck: manned torpedoes, steered in by hand, each hitting four times as hard as a Mark 14.',
-    hull: { length: 108.7, beam: 9.3, draft: 7.0, superstructure: 0.9 },
+    hull: { length: 108.7, beam: 9.3, draft: 5.25, superstructure: 0.9 },
     hp: 12700,
     // Seventeen and a half knots on the surface on her two diesels; six and
     // a half under it.
@@ -24174,10 +24174,11 @@ Object.assign(SHIP_CLASSES, {
     },
     // The Kaiten: six on her casing, three abaft her tower and three forward
     // of it, each on its cradle. Each goes in turn (see launchKaiten in
-    // sim.js): pushed off its cradle to her side and over it, and once it is
-    // in the sea it runs at thirty knots and its pilot steers it -- left and
-    // right, down, and up as far as the surface -- until it strikes or its
-    // oxygen is gone. There are six and no more: they are not reloaded.
+    // sim.js): it rolls off its cradle over her side into the sea, and runs
+    // at thirty knots, homing on the nearest enemy ahead of it -- clumsily,
+    // turning less hard than a modern homing torpedo -- unless its pilot
+    // steers it himself: left and right, down, and up as far as the surface.
+    // There are six and no more: they are not reloaded.
     kaiten: {
       type: 'kaiten',
       name: 'Type 1 Kaiten',
@@ -24186,19 +24187,24 @@ Object.assign(SHIP_CLASSES, {
       // pushed off: the outer two of each three first, then the middle one
       // across where one of them was.
       racks: [
-        { x: -1.95, z: -9.0, y: 6.75, side: -1 },
-        { x: 1.95, z: -9.0, y: 6.75, side: 1 },
-        { x: 0, z: -21.5, y: 6.75, side: -1 },
-        { x: -1.95, z: 26.0, y: 6.75, side: -1 },
-        { x: 1.95, z: 26.0, y: 6.75, side: 1 },
-        { x: 0, z: 31.5, y: 6.75, side: 1 },
+        { x: -1.45, z: -9.0, y: 4.95, side: -1 },
+        { x: 1.45, z: -9.0, y: 4.95, side: 1 },
+        { x: 0, z: -21.5, y: 4.95, side: -1 },
+        { x: -1.45, z: 26.0, y: 4.95, side: -1 },
+        { x: 1.45, z: 26.0, y: 4.95, side: 1 },
+        { x: 0, z: 31.5, y: 4.95, side: 1 },
       ],
-      // Pushed off sideways at a metre and a half a second, and clear of her
-      // side by this much before it drops into the sea.
-      push: 1.5, clear: 1.4,
-      // How hard its pilot can put it round, radians a second, and how fast
-      // it goes up or down, metres a second.
-      turn: 0.1, climb: 1.2,
+      // Let go off its cradle, it rolls across her casing -- quicker every
+      // second, `roll` metres a second more -- over her side, and drops in
+      // this far clear of it.
+      roll: 2.5, clear: 1.0,
+      // How hard it can be put round, radians a second -- by its pilot's
+      // hands or by itself -- and how fast it goes up or down, metres a
+      // second. A modern homing torpedo turns at 0.14 to 0.2.
+      turn: 0.11, climb: 1.5,
+      // Left to itself it runs in on the nearest enemy ahead of it, inside
+      // this many metres and this far either side of its course.
+      seek: 2000, cone: 0.6,
       // The depth it goes in at and the deepest it can be taken.
       startDepth: 3, maxDepth: 40,
       // Its periscope and its wake, at thirty knots under a few metres of sea.
@@ -24210,7 +24216,7 @@ Object.assign(SHIP_CLASSES, {
       guns: [
         { name: '25 mm Type 96', caliber: 25, role: 'aa', reload: 0.16, range: 2600, elev: { min: -0.17, max: 1.40 }, build: 'twin25',
           mounts: [
-            { x: 0, z: 3.5, angle: Math.PI, arc: 2.4, rest: Math.PI, guns: 2, my: 10.3 },
+            { x: 0, z: 3.5, angle: Math.PI, arc: 2.4, rest: Math.PI, guns: 2, my: 7.7 },
           ] },
       ],
     },

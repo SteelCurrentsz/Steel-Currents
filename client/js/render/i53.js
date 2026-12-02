@@ -23,7 +23,7 @@ const SHIP = krissShip({
   id: 'i53', data: D,
   paints: { steel: 0x34373a, steelDark: 0x1a1c1e, gun: 0x34373a, gunDark: 0x1a1c1e, cradle: 0x2a2c2e },
   // Her pressure hull, from her forward torpedo room to her after one.
-  armour: { citadel: [-44, 42], deck: 0.8, foot: -5.8, inset: 0.6, barbette: 0 },
+  armour: { citadel: [-44, 42], deck: 0.8, foot: -4.4, inset: 0.5, barbette: 0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
