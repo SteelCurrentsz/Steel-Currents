@@ -16,8 +16,9 @@
 // She is cut from the model at that size by build/prepare-satsuma-hull.mjs
 // (satsumaHull.data.js: her lines, decks, armour and where every mounting
 // stands), and drawn as the model draws itself -- the Yamato's skin, every
-// face of it with its own pictures, grown (see skin.js). Her secondaries and
-// her light battery are the Yamato's of 1945, each where it stands on her.
+// face of it with its own pictures, grown (see skin.js). Her 15.5 cm triples
+// are the Yamato's; her light battery is the Shikishima's, on the Yamato's
+// seats (see below).
 // Her main battery is the owner's 51 cm twin turret, every face of the model
 // as it came (shikishimaGun.data.js, see build/prepare-shikishima-gun.mjs and
 // packedModel.js), on the Yamato's three barbettes.
@@ -28,6 +29,7 @@ import { krissShip } from './krissShip.js';
 import { packedModel } from './packedModel.js';
 import { yamatoSkin } from './yamato.js';
 import { arm } from './mounts.js';
+import { gunPiece as yukikazeGun, yukikazeMaterials } from './yukikazeHull.js';
 
 /** How much bigger than the Yamato she is drawn, every way. */
 export const SATSUMA_SCALE = 283 / 263;
@@ -66,13 +68,126 @@ function mainBattery(g, ctx) {
   });
 }
 
+// ---------------------------------------------------- her light battery --
+// The Shikishima's, on the Yamato's seats:
+//
+//   * her twelve 100 mm/65 twins, six a side -- three on the barbettes the
+//     Yamato's shielded 12.7 cm stood on, three over them in the tubs her
+//     open ones stood in -- each a destroyer's gunhouse: the owner's sculpt of
+//     the Yukikaze's (see yukikazeHull.js), its guns on their own cradle;
+//   * her twenty-four 40 mm twins, each in the Yamato's own shielded pod
+//     (her model's 25 mm triple's), the three 25 mm barrels of it taken out
+//     and two 40 mm put through it in their place, on a cradle that elevates;
+//   * her open 25 mm triples, the Yamato's, as her model draws them.
+const stowedOf = (spec) => (spec.rest === undefined ? spec.angle : spec.rest);
+
+// The Yukikaze's sculpt, painted her lighter grey: drawn in the Yamato's, as
+// the rest of her is seen beside it.
+let houseMat = null;
+function gunhouse() {
+  if (!houseMat) {
+    houseMat = yukikazeMaterials().plating.clone();
+    houseMat.color.setRGB(0.62, 0.64, 0.68);
+  }
+  return houseMat;
+}
+
+/** A 100 mm twin in its gunhouse, on the seat of the 12.7 cm it stands in place of. */
+function hundred(g, seat, spec, M) {
+  const piece = yukikazeGun('twin');
+  const m = new THREE.Group();
+  m.position.set(seat.x, seat.y, seat.z);
+  m.rotation.y = stowedOf(spec);
+  m.add(new THREE.Mesh(piece.house, gunhouse()));
+  const cradle = new THREE.Group();
+  cradle.position.set(...piece.trunnion);
+  cradle.add(new THREE.Mesh(piece.guns, M.gun));
+  m.add(cradle);
+  arm(m, cradle, piece.muzzles);
+  g.add(m);
+  return m;
+}
+
+// The pod as her model draws it, without its 25 mm: every face of it but
+// those of the three barrels standing out of its face over its slots.
+const BARRELS = (x, y, z) => y > 1.2 && z > 0.9 && Math.abs(x) < 0.6;
+const stripped = new Map();
+function podOnly(geo) {
+  if (stripped.has(geo)) return stripped.get(geo);
+  const p = geo.attributes.position, ix = geo.index;
+  const keep = [];
+  for (let t = 0; t < ix.count; t += 3) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 3; k++) { const v = ix.getX(t + k); x += p.getX(v) / 3; y += p.getY(v) / 3; z += p.getZ(v) / 3; }
+    if (!BARRELS(x, y, z)) keep.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+  }
+  const out = geo.clone();
+  out.setIndex(keep);
+  stripped.set(geo, out);
+  return out;
+}
+const POD = {
+  get scale() { return SKIN.scale; },
+  frame: (key) => SKIN.frame(key),
+  has: (key) => SKIN.has(key),
+  meshes: (key) => SKIN.meshes(key).map((m) => { m.geometry = podOnly(m.geometry); return m; }),
+  ready: () => SKIN.ready(),
+};
+
+// A 40 mm/60 barrel, turned: its jacket, the recoil spring over its breech
+// end, and the cone of its flash hider; its bore dark. Along +z from its
+// breech, 2.4 m to its muzzle.
+const BORE = 2.4;
+let barrelGeo = null;
+function barrel() {
+  if (barrelGeo) return barrelGeo;
+  const prof = [[0, -0.55], [0.11, -0.55], [0.11, -0.05], [0.085, -0.05], [0.085, 0.55], [0.07, 0.6], [0.058, 0.65],
+    [0.05, BORE - 0.42], [0.055, BORE - 0.4], [0.098, BORE - 0.03], [0.1, BORE], [0.022, BORE], [0.022, BORE - 0.3], [0, BORE - 0.3]];
+  const geo = new THREE.LatheGeometry(prof.map(([r, z]) => new THREE.Vector2(r, z)), 20);
+  geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+  barrelGeo = geo;
+  return geo;
+}
+const POD_TRUNNION = [0, 1.32, 0.42];
+const POD_GUNS = [-0.24, 0.24];
+/** A 40 mm twin in the Yamato's pod, on the seat of the 25 mm triple it stands in place of. */
+function forty(g, seat, spec, M) {
+  const m = new THREE.Group();
+  m.position.set(seat.x, seat.y, seat.z);
+  m.rotation.y = stowedOf(spec);
+  m.userData.skin = POD;
+  m.userData.skinKey = `aa3#${seat.ix}`;
+  const cradle = new THREE.Group();
+  cradle.position.set(...POD_TRUNNION);
+  for (const x of POD_GUNS) {
+    const b = new THREE.Mesh(barrel(), M.gun);
+    b.position.x = x;
+    cradle.add(b);
+    // Its breech and the slide it recoils in, inside the pod.
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.9), M.gunDark);
+    slide.position.set(x, 0, -0.25);
+    cradle.add(slide);
+  }
+  m.add(cradle);
+  arm(m, cradle, POD_GUNS.map((x) => [x, 0, BORE]));
+  g.add(m);
+  return m;
+}
+
+function light(g, battery, spec, ctx, seat) {
+  if (battery.draw === 'hundred') return hundred(g, seat, spec, ctx.M);
+  if (battery.draw === 'forty') return forty(g, seat, spec, ctx.M);
+  return null;
+}
+
 const SHIP = krissShip({
   id: 'satsuma', data: D,
   paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
   // The Yamato's citadel, deck, foot and barbettes, grown with her.
   armour: { citadel: [-75 * SATSUMA_SCALE, 66 * SATSUMA_SCALE], deck: 3.2 * SATSUMA_SCALE, foot: -3.6 * SATSUMA_SCALE, inset: 1.6 * SATSUMA_SCALE, barbette: 6.2 * SATSUMA_SCALE },
   skin: SKIN,
-  own: { turrets: mainBattery },
+  own: { turrets: mainBattery, light },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

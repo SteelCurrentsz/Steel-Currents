@@ -56,7 +56,10 @@ const BUILDERS = {
  * whose model draws less than she carries (the Surcouf's): `own.turrets(g,
  * ctx)` builds her main battery and `own.mountings(g, ctx)` the rest of her
  * guns and tubes -- `{ sec, aa, torp, caps }` -- in place of the model's, and
- * `own.after(g, ctx)` works whatever moves on her once they are built.
+ * `own.after(g, ctx)` works whatever moves on her once they are built, and
+ * `own.light(g, battery, spec, ctx, seat)` may build any one mounting of her
+ * light battery itself (or return nothing for the model's own), on the seat
+ * her model cut for the one it stands in place of.
  * `floor` is how far over her keel line her insides start: a model whose
  * keel is a bar under a rounder bottom (the Surcouf's) wants them higher.
  * `skin` is her model itself (see skin.js), drawn in place of the painted
@@ -201,7 +204,15 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   /** One mounting of a battery: the model's own, or the fleet's, on her deck. */
   function lightGun(g, battery, spec, trainRate) {
     let a;
-    if (battery.piece) {
+    // A gun of hers drawn off another model, on the seat her own model cut
+    // for the one it stands in place of (`own.light`, the Satsuma's).
+    const mine = own.light && own.light(g, battery, spec, ctx, battery.piece ? seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`) : null);
+    if (mine) {
+      a = mine;
+      a.userData.mounting = true;
+      a.userData.dynamic = true;
+      a.userData.trainRate = a.userData.trainRate || trainRate;
+    } else if (battery.piece) {
       const s = seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`);
       a = sculpted(g, battery.piece, s.x, s.y, s.z, stowed(spec), trainRate, undefined, s.ix);
     } else {

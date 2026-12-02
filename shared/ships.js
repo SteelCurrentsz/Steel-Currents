@@ -19922,7 +19922,24 @@ SHIP_CLASSES.yamato = {
       },
     },
     secondary: { ...Y.secondary, reach: +(Y.secondary.reach * GROW).toFixed(2), mounts: Y.secondary.mounts.map((m, i) => ({ ...at(m), ...SEC[i] })) },
-    aa: { ...Y.aa, guns: (() => { let k = 0; return Y.aa.guns.map((g) => ({ ...g, mounts: g.mounts.map((m) => ({ ...at(m), ...AA[k++] })) })); })() },
+    // The Shikishima's: where the Yamato had twelve 12.7 cm twins, twelve
+    // 100 mm/65 -- the Akizukis' gun, its reload bettered -- in destroyers'
+    // gunhouses; where she had her shielded 25 mm triples, twin 40 mm in
+    // the same pods; her open 25 mm triples as they were. Each on the
+    // Yamato's seat (`piece`) for the gun it stands in place of, drawn as
+    // satsuma.js draws it (`draw`).
+    aa: { ...Y.aa, range: 9500, dps: 260, guns: (() => {
+      const REFIT = {
+        ha: { name: '100 mm/65 Type 98', caliber: 100, role: 'dp', reload: 2.6, range: 9500, draw: 'hundred', elev: { min: -0.175, max: 1.57 }, guns: 2 },
+        hb: { name: '100 mm/65 Type 98', caliber: 100, role: 'dp', reload: 2.6, range: 9500, draw: 'hundred', elev: { min: -0.175, max: 1.57 }, guns: 2 },
+        aa3: { name: '40 mm Type 5 twin', caliber: 40, role: 'aa', reload: 0.5, range: 3800, draw: 'forty', elev: { min: -0.175, max: 1.48 }, guns: 2 },
+      };
+      let k = 0;
+      return Y.aa.guns.map((g) => {
+        const { guns, ...r } = REFIT[g.piece] || {};
+        return { ...g, ...r, mounts: g.mounts.map((m) => ({ ...at(m), ...(guns ? { guns } : {}), ...AA[k++] })) };
+      });
+    })() },
     planes: { ...Y.planes, deckRun: +(Y.planes.deckRun * GROW).toFixed(1), runHeight: +(Y.planes.runHeight * GROW).toFixed(1), runOut: +(Y.planes.runOut * GROW).toFixed(1) },
     datasheet: { ...Y.datasheet, displacement: 90000, mainRounds: 600 },
   };
