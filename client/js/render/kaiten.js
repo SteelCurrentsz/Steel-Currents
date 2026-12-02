@@ -37,8 +37,8 @@ export const KAITEN_KEEL = -D.LO[1];
 /** Its length. */
 export const KAITEN_LENGTH = D.HI[2] - D.LO[2];
 
-/** Black, as they were painted: the oxygen engine's steel under the paint. */
-export const KAITEN_COLOUR = 0x202326;
+/** Black as they were painted, drawn a dark grey so the shape of one reads against the sea. */
+export const KAITEN_COLOUR = 0xa3a9af;
 
 let mat = null;
 export function kaitenMaterial() {
