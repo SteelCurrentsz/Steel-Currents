@@ -289,7 +289,15 @@ export const LESSONS = [
         text: 'Fire her guns: hold a FIRE button, or Space.',
         target: '#fly-guns',
         key: 'Space',
-        done: (b, m) => { if (b.hud?.fly?.firing || b.input?.down?.('Space')) m.fired = (m.fired || 0) + 1; return (m.fired || 0) > 10; },
+        // Half a second of firing, however fast the frames come; and out of
+        // the cockpit already is nothing to be stuck behind.
+        done: (b, m) => {
+          if (!b.flight) return true;
+          const now = performance.now();
+          if (b.hud?.fly?.firing || b.input?.down?.('Space')) m.fired = (m.fired || 0) + Math.min(250, now - (m.at || now));
+          m.at = now;
+          return (m.fired || 0) > 500;
+        },
       },
       {
         text: 'Q and E roll her. When you are done, leave the cockpit and she flies on by herself.',
