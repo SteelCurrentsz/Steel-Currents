@@ -88,7 +88,7 @@ export const LESSONS = [
         text: 'Look around. Move the mouse, or drag across the sea, to turn the view round your ship.',
         key: 'Mouse / drag',
         start: (b, m) => { m.yaw = b.yaw; },
-        done: (b, m) => turned(b, m.yaw) > 0.6,
+        done: (b, m) => turned(b, m.yaw) > 0.35,
       },
       {
         text: 'She is steered from the plot, not a wheel. Tap open water on the plot and she will turn and steam for that spot.',
