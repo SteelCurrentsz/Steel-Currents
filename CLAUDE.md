@@ -9,9 +9,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Work on `claude/quirky-sagan-3od3en`.
 - Render deploys from `claude/steel-currents-warship-game-ddpcli` (set in the
   Render dashboard, not in the repo).
-- Push to the Render branch **only when the user asks** ("push to Render").
-  Then: `git push origin claude/quirky-sagan-3od3en:claude/steel-currents-warship-game-ddpcli`
-  (it should be a fast-forward).
+- **Push every change to the Render branch, every time** (the owner's standing
+  instruction). The owner's other accounts push there too, so first bring
+  their work in, then push to both branches:
+  `git fetch origin claude/steel-currents-warship-game-ddpcli && git merge --no-edit FETCH_HEAD`
+  then `git push origin HEAD:claude/quirky-sagan-3od3en HEAD:claude/steel-currents-warship-game-ddpcli`.
+  Never force-push it; resolve merge conflicts keeping both sides' work.
 - Do not open pull requests unless asked.
 - The repo is public. Never commit secrets. The Android keystore is committed
   encrypted (`android/upload.jks.enc`); its password lives only in the GitHub
