@@ -175,7 +175,14 @@ export async function prepare(cfg) {
     model.P[i + 1] = model.P[i + 1] * SCALE - SINK;
     model.P[i + 2] = (model.P[i + 2] - ZC) * SCALE;
   }
-  const BEAM = (hi[0] - lo[0]) * SCALE;
+  // `squash: [across, up]`: a model drawn fatter than the ship -- broader and
+  // taller for her length than she was -- is brought to her own beam and
+  // depth, about her centreline and her waterline, her length left as it is.
+  if (cfg.squash) {
+    const [sx, sy] = cfg.squash;
+    for (let i = 0; i < model.P.length; i += 3) { model.P[i] *= sx; model.P[i + 1] *= sy; }
+  }
+  const BEAM = (hi[0] - lo[0]) * SCALE * (cfg.squash ? cfg.squash[0] : 1);
   if (process.env.MIDSHIPS) {
     // Her sides a metre either side of her waterline, every twenty metres.
     const out = [];
@@ -214,7 +221,7 @@ export async function prepare(cfg) {
     console.log('centreline', out.join('  '));
     process.exit(0);
   }
-  console.log(`${cfg.name}: x${SCALE.toFixed(2)}, ${LOA} m long, ${BEAM.toFixed(2)} m across, keel ${(lo[1] * SCALE - SINK).toFixed(2)}, truck ${(hi[1] * SCALE - SINK).toFixed(2)}`);
+  console.log(`${cfg.name}: x${SCALE.toFixed(2)}, ${LOA} m long, ${BEAM.toFixed(2)} m across, keel ${((lo[1] * SCALE - SINK) * (cfg.squash ? cfg.squash[1] : 1)).toFixed(2)}, truck ${((hi[1] * SCALE - SINK) * (cfg.squash ? cfg.squash[1] : 1)).toFixed(2)}`);
 
   // ---- her rigging -----------------------------------------------------------------
   // Stays, aerials and halyards drawn as runs of a few faces, a hand's breadth

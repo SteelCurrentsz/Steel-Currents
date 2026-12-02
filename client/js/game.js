@@ -2606,6 +2606,12 @@ export class Battle {
     return this.watching?.kind === 'kaiten';
   }
 
+  /** A Kaiten of the ship under this captain's orders, by id. */
+  ownKaiten(id) {
+    const k = (this.torpsNow || []).find((q) => q.i === id && q.k === 'kaiten');
+    return k && (k.o === this.shipId || k.o === this.conned()) ? k : null;
+  }
+
   /**
    * The Kaiten being ridden, every frame: its pilot's hands sent up the wire
    * when they move, and every so often while they are held, so a lost word
@@ -2613,6 +2619,9 @@ export class Battle {
    * spot and back to her bridge.
    */
   stepKaiten(dt) {
+    // One of hers picked off the plot, or followed in on the torpedo camera,
+    // is ridden like one just let go: its pilot's hands go with the camera.
+    if (this.watching?.kind === 'torp' && this.ownKaiten(this.watching.id)) this.rideKaiten(this.watching.id);
     if (!this.ridingKaiten()) {
       if (this.kaitenStick) { this.kaitenStick = false; this.hud.setTankStick(false); }
       return;
@@ -2625,6 +2634,13 @@ export class Battle {
       return;
     }
     if (!this.kaitenStick && !this.commandBat && !this.man) { this.kaitenStick = true; this.hud.setTankStick(true); }
+    // What its pilot sees on the banner: how deep it is, and whether it is
+    // running in on a ship by itself.
+    const said = `Kaiten \u00b7 ${k.kp ? 'going over the side' : `${Math.max(0, Math.round(-(k.y ?? 0)))} m${k.hm ? ' \u00b7 homing' : ''}`}`;
+    if (said !== this.watching.name) {
+      this.watching.name = said;
+      this.hud.setWatchBanner(this.watching, false);
+    }
     // Still going over her side: nothing to steer yet.
     if (k.kp) return;
     const st = this.hud.stick || { x: 0, y: 0 };
@@ -10255,7 +10271,8 @@ export class Battle {
         // still going over her side.
         ...(tp.k === 'kaiten' ? {
           y: prev && prev.y != null ? lerp(tp.y, prev.y, t) : tp.y,
-          p: tp.p || 0, kp: tp.kp,
+          p: tp.p || 0, kp: tp.kp, hm: tp.hm,
+          r: prev && prev.r != null && tp.r != null ? lerp(tp.r, prev.r, t) : tp.r || 0,
         } : {}),
       };
     });

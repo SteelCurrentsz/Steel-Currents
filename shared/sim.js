@@ -9961,7 +9961,7 @@ export function launchKaiten(state, ship) {
       // In her frame while it is on her: across, along, and its height
       // against her waterline.
       lx: rack.x, lz: rack.z, ly: rack.y,
-      toX: side * (cls.hull.beam / 2 + (K.clear ?? 1.4)),
+      toX: side * (cls.hull.beam / 2 + (K.clear ?? 1.0)),
       // Under the sea, once it is running: how deep, and what its pilot is
       // doing with it.
       depth: 0, steer: 0, dive: 0, top: K.speed,
@@ -10005,30 +10005,44 @@ export function kaitenMeets(tp, target, cls) {
 }
 
 /**
- * A bot's Kaiten pilot: for the nearest enemy ahead of him, led by the time it
- * will take to get there, at two-thirds of her draught.
+ * What a Kaiten runs in on by itself when nobody's hands are on it: the
+ * nearest enemy ahead of it, inside `seek` metres and `cone` either side of its
+ * course, led by the time it will take to get there, at two-thirds of her
+ * draught -- a homing torpedo, but a clumsy one, turning no harder than its
+ * `turn`, which is less than a modern seeker's. Nothing ahead: it runs straight
+ * on at the depth it was left at.
  */
-function kaitenPilot(state, tp, K) {
+function kaitenHoming(state, tp, K, spec) {
+  const seek = spec?.seek ?? 2000, cone = spec?.cone ?? 0.6;
   let best = null, bd = Infinity;
   for (const s of state.ships) {
     if (!s.alive || s.team === tp.team || !mayHurt(state, tp.team, s)) continue;
     const d = dist(tp.x, tp.z, s.x, s.z);
-    if (d > 9000 || d >= bd) continue;
-    if (Math.abs(angleDelta(tp.heading, headingTo(tp.x, tp.z, s.x, s.z))) > 1.3) continue;
+    if (d > seek || d >= bd) continue;
+    const c = s.id === K.lock ? cone * 1.3 : cone;
+    if (Math.abs(angleDelta(tp.heading, headingTo(tp.x, tp.z, s.x, s.z))) > c) continue;
     best = s; bd = d;
   }
-  if (!best) { K.steer = 0; K.dive = K.depth > 3 ? -1 : 0; return; }
+  K.lock = best ? best.id : 0;
+  // Nothing ahead: straight on, at the depth its pilot left it.
+  if (!best) return { steer: 0, dive: 0 };
   const lead = bd / Math.max(1, tp.speed);
   const ax = best.x + Math.sin(best.heading || 0) * (best.speed || 0) * lead;
   const az = best.z + Math.cos(best.heading || 0) * (best.speed || 0) * lead;
-  K.steer = clamp(angleDelta(tp.heading, headingTo(tp.x, tp.z, ax, az)) * 3, -1, 1);
   const want = hullBottom(best, shipClass(best)) * 0.6;
-  K.dive = clamp((want - K.depth) * 0.8, -1, 1);
+  return {
+    steer: clamp(angleDelta(tp.heading, headingTo(tp.x, tp.z, ax, az)) * 4, -1, 1),
+    dive: clamp((want - K.depth) * 0.8, -1, 1),
+  };
 }
 
 /**
  * A Kaiten's tick before it is a torpedo like any other. True while it is
- * still on her: pushed across her deck in her frame, or falling into the sea.
+ * still on her: rolling off her deck in her frame, or dropping into the sea.
+ *
+ * It is let go off its cradle and rolls: across her casing to her side,
+ * quicker with every turn, over the edge and down into the sea -- and once it
+ * is in, its engine starts and it runs.
  */
 function stepKaiten(state, tp, dt) {
   const K = tp.kaiten;
@@ -10036,42 +10050,55 @@ function stepKaiten(state, tp, dt) {
   const cls = ship ? shipClass(ship) : null;
   const spec = cls ? kaitenSpec(cls) : null;
   if (K.phase === 'push') {
-    // Pushed off its cradle to her side and out past it, carried along with
-    // her; and if she is gone from under it, it is in the sea already.
     if (ship && ship.alive) {
-      const step = (spec?.push ?? 1.5) * dt;
-      const left = K.toX - K.lx;
-      K.lx += clamp(left, -step, step);
+      const edge = cls.hull.beam / 2;
+      const sgn = Math.sign(K.toX - K.lx) || K.side || 1;
+      // Rolling across her deck, and then off it: a body a metre across
+      // turns once for every three metres it goes.
+      K.vx = (K.vx || 0.4) + (spec?.roll ?? 2.5) * dt;
+      const step = Math.min(Math.abs(K.toX - K.lx), K.vx * dt);
+      K.lx += sgn * step;
+      K.roll = (K.roll || 0) + sgn * (step / 0.5);
+      // Past her side it is falling: her deck's height, less what it has
+      // fallen since.
+      if (Math.abs(K.lx) > edge) {
+        K.vy = (K.vy || 0) + G * dt;
+        K.ly -= K.vy * dt;
+      }
       const at = localToWorld(K.lx, K.lz, ship.heading);
       tp.x = ship.x + at.x;
       tp.z = ship.z + at.z;
       tp.heading = ship.heading;
-      // Its height against the sea: her deck's, as deep as she is.
       K.y = K.ly - (ship.depth || 0) - (ship.sink || 0);
-      if (Math.abs(K.toX - K.lx) > 1e-6) return true;
+      // Still on her, or still in the air beside her.
+      if (K.y > -0.3 && Math.abs(K.toX - K.lx) > 1e-6) return true;
+      if (K.y > -0.3 && (K.vy || 0) > 0) return true;
       tp.speed = Math.max(0, ship.speed || 0);
     }
-    // Over her side and into the sea, at the depth it fell to, and its
-    // engine started.
+    // In the sea, at the depth it went in to, and its engine started.
     K.phase = 'run';
+    K.roll = 0;
     K.depth = Math.max(spec?.startDepth ?? 3, -(K.y ?? 0));
     K.age = 0;
     state.events.push({ e: 'kaitenAway', i: tp.id, ship: tp.owner, x: r(tp.x), z: r(tp.z) });
     return true;
   }
-  // Running: its pilot's hands, then up to its speed.
+  // Running. Its pilot's hands while they are on it; when they come off it
+  // runs in on what it can see by itself (kaitenHoming).
   K.age = (K.age || 0) + dt;
-  if (!K.manual) kaitenPilot(state, tp, K);
-  const turn = spec?.turn ?? 0.1, climb = spec?.climb ?? 1.2;
-  // A rudder bites as the water goes past it: it steers as well at speed and
-  // hardly at all before it has way on.
-  const way = clamp(tp.speed / Math.max(1, K.top), 0.2, 1);
-  tp.heading = wrapAngle(tp.heading + K.steer * turn * way * dt);
-  K.depth = clamp(K.depth + K.dive * climb * dt, 0, spec?.maxDepth ?? 40);
+  const hands = K.manual && (K.steer || K.dive);
+  const go = hands ? { steer: K.steer, dive: K.dive } : kaitenHoming(state, tp, K, spec);
+  K.homing = hands ? 0 : K.lock ? 1 : 0;
+  const turn = spec?.turn ?? 0.11, climb = spec?.climb ?? 1.5;
+  // A rudder bites as the water goes past it: hardly at all before it has
+  // way on.
+  const way = clamp(tp.speed / Math.max(1, K.top), 0.5, 1);
+  tp.heading = wrapAngle(tp.heading + go.steer * turn * way * dt);
+  K.depth = clamp(K.depth + go.dive * climb * dt, 0, spec?.maxDepth ?? 40);
   K.y = -K.depth;
   // How far its nose is down, for its picture: the way it is going up or down.
-  K.pitch = clamp(K.dive, -1, 1) * 0.12 * (K.depth > 0.05 || K.dive > 0 ? 1 : 0);
-  tp.speed = Math.min(K.top, tp.speed + 2.0 * dt);
+  K.pitch = clamp(go.dive, -1, 1) * 0.12 * (K.depth > 0.05 || go.dive > 0 ? 1 : 0);
+  tp.speed = Math.min(K.top, tp.speed + 2.5 * dt);
   return false;
 }
 

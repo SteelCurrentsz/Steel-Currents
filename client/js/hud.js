@@ -1007,7 +1007,7 @@ class HudBase {
     this.el.watchWhat.textContent = shell
       ? `Riding ${watch.name}'s salvo`
       : missile ? `Riding ${watch.name} \u00b7 N retarget \u00b7 J next`
-        : kaiten ? 'Kaiten \u00b7 A/D steer \u00b7 W up \u00b7 S down \u00b7 X next \u00b7 H back'
+        : kaiten ? `${watch.name} \u00b7 A/D steer \u00b7 W up \u00b7 S down \u00b7 let go to home \u00b7 X next \u00b7 H back`
           : `${pov ? 'Aboard' : 'Watching'} ${watch.name}`;
     const swap = document.getElementById('watch-swap');
     if (swap) swap.hidden = shell || missile || kaiten;

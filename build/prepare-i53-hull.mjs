@@ -23,8 +23,8 @@ const paint = (f) => {
   if (f.kind) return 'light';
   if (f.cy < -0.02) return 'bottom';
   if (f.cy < BOOT) return 'boot';
-  if (f.up && f.cy < 5.8) return 'deck';
-  return f.cy < 5.0 ? 'hull' : 'light';
+  if (f.up && f.cy < 4.4) return 'deck';
+  return f.cy < 3.75 ? 'hull' : 'light';
 };
 
 await prepare({
@@ -32,15 +32,17 @@ await prepare({
   src: 'assets/models/I-53Submarine-maximum-compressed.glb',
   out: 'client/js/render/i53Hull.data.js',
   credit: 'the owner\'s I-53 model (assets/models/I-53Submarine-maximum-compressed.glb)',
-  // 108.7 m over all; floated so her casing stands as high over the sea as a
-  // fleet boat's does, her keel 7 m down.
-  loa: 108.7, draught: 7.0, bow: '+x', groupDepth: 2,
-  paints: PAINTS, paint, paintLines: [0, BOOT, 5.0], deckPaints: ['deck'],
-  deckFallback: 5.2, sideIn: 0.4, cutAll: true, hullTris: 30000,
+  // 108.7 m over all, 9.3 m in the beam and 5.1 m deep. The model is drawn
+  // fatter than she was -- 11.8 m across and as much too tall for her length
+  // -- so she is brought to her own beam and depth (`squash`), and floated at
+  // 7 m before it, which puts her keel 5.25 m down.
+  loa: 108.7, draught: 7.0, bow: '+x', groupDepth: 2, squash: [0.79, 0.75],
+  paints: PAINTS, paint, paintLines: [0, BOOT, 3.75], deckPaints: ['deck'],
+  deckFallback: 3.9, sideIn: 0.4, cutAll: true, hullTris: 30000,
   // The model's own Kaiten and their cradles, abaft her tower and forward of it.
   removeFaces: [
-    { x: [-3.4, 3.4], y: [Number(process.env.KY || 5.55), 9.0], z: [-30.0, -0.4] },
-    { x: [-3.4, 3.4], y: [Number(process.env.KY || 5.55), 9.0], z: [17.6, 37.6] },
+    { x: [-2.7, 2.7], y: [4.16, 6.8], z: [-30.0, -0.4] },
+    { x: [-2.7, 2.7], y: [4.16, 6.8], z: [17.6, 37.6] },
   ],
   kinds: {},
 });

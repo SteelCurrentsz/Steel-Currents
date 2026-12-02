@@ -90,7 +90,8 @@ export class Kaitens {
       this.heights.set(k.i, y);
       const d = this.dummy;
       d.position.set(k.x, y, k.z);
-      d.rotation.set(k.p || 0, k.h, 0);
+      // Its pitch, its course, and how far it has rolled coming off her deck.
+      d.rotation.set(k.p || 0, k.h, k.r || 0);
       d.updateMatrix();
       this.mesh.setMatrixAt(n++, d.matrix);
     }
