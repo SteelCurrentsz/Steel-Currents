@@ -1,0 +1,69 @@
+# Steel Currents: notes for Claude
+
+WW2 naval game. Web build at steelcurrents.com (Render) plus Capacitor iOS and
+Android apps. Docs for each part are in `docs/` (ADS.md, ANDROID.md, MODDING.md,
+PRIVACY_POLICY.md); read the relevant one before changing that part.
+
+## Branches and deploys
+
+- Work on `claude/quirky-sagan-3od3en`.
+- Render deploys from `claude/steel-currents-warship-game-ddpcli` (set in the
+  Render dashboard, not in the repo).
+- Push to the Render branch **only when the user asks** ("push to Render").
+  Then: `git push origin claude/quirky-sagan-3od3en:claude/steel-currents-warship-game-ddpcli`
+  (it should be a fast-forward).
+- Do not open pull requests unless asked.
+- The repo is public. Never commit secrets. The Android keystore is committed
+  encrypted (`android/upload.jks.enc`); its password lives only in the GitHub
+  secret `ANDROID_KEYSTORE_PASSWORD`. GitHub Actions secrets can't be set from
+  here (the proxy blocks it), so don't try to get round that.
+
+## Ads and currency (client/js/premium.js)
+
+- AdMob `ADMOB.testing` stays `true` until the user says to go live. Never
+  suggest tapping live ads on their own device.
+- Passes (`GATES`): Premium Equipment departments 2 ads / 5 h; Modern 4 ads / 3 h;
+  Modding 4 ads / 5 h. Permanent unlocks (`UPGRADES`): 5 ads each for +5 own
+  and +5 saved design slots. Interstitial after every second battle.
+- Steel Scraps (`SCRAPS`): 100 per ad, 10 ads then a 12 h rest; 50 for every
+  second battle, no limit. Nothing costs scraps yet (`spendScraps` is ready).
+- In a browser there are no ads and passes are free; scraps still come from
+  battles.
+- All of this is stored in the device's localStorage, so it is lost on
+  uninstall or cleared data. Moving it to Capacitor Preferences or server
+  accounts has been offered, not done.
+
+## Modding
+
+- Rules in `shared/modding.js` (weight budget, speed, stability, part locks),
+  3D dock in `client/js/dock.js`, parts built from donor ship models in
+  `client/js/render/composite.js`, market in `server/market.js`.
+- The market is a JSON file under `DATA_DIR`; Render's disk is ephemeral, so it
+  is wiped on every deploy unless a persistent disk is mounted
+  (`DATA_DIR=/var/data`).
+
+## Tests
+
+- `npm test` takes well over an hour; run it in the background with output
+  streamed to a file (`node --max-old-space-size=6144 test/run.js > log 2>&1`),
+  not through a pipe. Quick checks of one module are better while working.
+- Known failing before the Steel Scraps work was added, not yet investigated:
+  the Hōshō's B4Ys not bombing, a Tone flak arc, and the Yodo's yard order.
+
+## Open items for the user
+
+- Render persistent disk for the market (`DATA_DIR=/var/data`).
+- Set `ADMOB.testing` to `false` for release.
+- Apple Developer account (iOS cloud build, TestFlight); Play Console setup and
+  closed test; store icons and screenshots.
+- Multiplayer lobbies don't accept custom designs; the market has no moderation.
+
+## Models
+
+Most ship and aircraft models are the owner's Creative Commons (attribution)
+models, credited on the Credits screen. Add a credit there for any new one. All
+seven heavy bombers are drawn from the owner's models (`assets/models/*.glb`,
+turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
+procedural lofts in `client/js/render/planekit.js` stand in until a model has
+loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
+The G4M Betty model was made with Meshy.
