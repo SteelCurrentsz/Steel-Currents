@@ -33,8 +33,7 @@ import { arm } from './mounts.js';
 import { lightMounts } from '../../../shared/sim.js';
 import { MOGAMI_SEC } from './mogamiSec.data.js';
 import { decodePiece } from './sculpt.js';
-import { faceProjected, texturedMaterials } from './texturedShip.js';
-import { gunPiece as yukikazeGun, yukikazeMaterials } from './yukikazeHull.js';
+import { gunPiece as yukikazeGun } from './yukikazeHull.js';
 
 /** How much bigger than the Yamato she is drawn, every way. */
 export const SATSUMA_SCALE = 283 / 263;
@@ -91,16 +90,80 @@ function mainBattery(g, ctx) {
 //     more of them on the roofs of her 51 cm turrets.
 const stowedOf = (spec) => (spec.rest === undefined ? spec.angle : spec.rest);
 
-// The Yukikaze's sculpt, painted her lighter grey: drawn in the Yamato's, as
-// the rest of her is seen beside it.
-let houseMat = null;
-function gunhouse() {
-  if (!houseMat) {
-    houseMat = yukikazeMaterials().plating.clone();
-    houseMat.color.setRGB(0.62, 0.64, 0.68);
+// Her 100 mm are drawn in the Yamato's own plating, as the rest of her is:
+// the weathered, rust-streaked steel of her model's 12.7 cm gunhouse (its
+// picture), laid on each face of them from the plain run of plating along
+// the middle of that picture, at the scale it lies on her own mountings.
+// Their sculpts' own shading (their ports, their seams) is kept, as a
+// darkening of it, and nothing of their lighter paint.
+const PLATE = { u0: 0.13, u1: 0.57, v0: 0.566, v1: 0.632, perMetre: 0.05 };
+const plated = new Map();
+function inPlating(geo) {
+  if (plated.has(geo)) return plated.get(geo);
+  const src = geo.index ? geo.toNonIndexed() : geo.clone();
+  const p = src.attributes.position, n = p.count;
+  const uv = new Float32Array(n * 2);
+  const W = PLATE.u1 - PLATE.u0, H = PLATE.v1 - PLATE.v0, D = PLATE.perMetre;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  for (let t = 0; t < n; t += 3) {
+    a.fromBufferAttribute(p, t); b.fromBufferAttribute(p, t + 1); c.fromBufferAttribute(p, t + 2);
+    e1.subVectors(b, a); e2.subVectors(c, a); e1.cross(e2);
+    const nx = Math.abs(e1.x), ny = Math.abs(e1.y), nz = Math.abs(e1.z);
+    const ax = ny >= nx && ny >= nz ? 1 : nx >= nz ? 0 : 2;
+    const pick = (v) => (ax === 1 ? [v.x, v.z] : ax === 0 ? [v.z, v.y] : [v.x, v.y]);
+    const q = [pick(a), pick(b), pick(c)];
+    // The whole face from one place in the run, so none is torn across it.
+    const cu = (q[0][0] + q[1][0] + q[2][0]) / 3 * D, cv = (q[0][1] + q[1][1] + q[2][1]) / 3 * D;
+    const su = Math.floor(cu / W) * W, sv = Math.floor(cv / H) * H;
+    for (let k = 0; k < 3; k++) {
+      uv[(t + k) * 2] = PLATE.u0 + q[k][0] * D - su;
+      uv[(t + k) * 2 + 1] = PLATE.v0 + q[k][1] * D - sv;
+    }
   }
-  return houseMat;
+  src.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  // Its shading against its commonest shade: the paint gone, the shadow kept.
+  const col = src.attributes.color;
+  if (col) {
+    const lum = new Float32Array(col.count);
+    for (let i = 0; i < col.count; i++) lum[i] = Math.max(col.getX(i), col.getY(i), col.getZ(i));
+    const sorted = Float32Array.from(lum).sort();
+    const base = sorted[Math.floor(sorted.length * 0.7)] || 1;
+    for (let i = 0; i < col.count; i++) {
+      const k = Math.min(1, lum[i] / base);
+      col.setXYZ(i, k, k, k);
+    }
+  }
+  plated.set(geo, src);
+  return src;
 }
+let plateMat = null;
+function plating() {
+  if (!plateMat) {
+    // The 12.7 cm gunhouse's own material, its picture put on it as it
+    // comes in (see skin.js), followed here.
+    const from = SKIN.meshes('ha#0')[0].material;
+    plateMat = from.clone();
+    plateMat.vertexColors = true;
+    plateMat.side = THREE.DoubleSide;
+    plateMat.userData = { ...from.userData };
+    const follow = () => {
+      if (plateMat.map !== from.map || plateMat.normalMap !== from.normalMap) {
+        plateMat.map = from.map; plateMat.normalMap = from.normalMap;
+        plateMat.normalScale.copy(from.normalScale);
+        plateMat.color.copy(from.color);
+        plateMat.needsUpdate = true;
+      }
+    };
+    plateMat.userData.follow = follow;
+    follow();
+  }
+  return plateMat;
+}
+const platedMesh = (geo) => {
+  const m = new THREE.Mesh(inPlating(geo), plating());
+  m.onBeforeRender = plateMat.userData.follow;
+  return m;
+};
 
 /** A 100 mm twin in its gunhouse, on the seat of the 12.7 cm it stands in place of. */
 function hundred(g, seat, spec, M) {
@@ -108,10 +171,10 @@ function hundred(g, seat, spec, M) {
   const m = new THREE.Group();
   m.position.set(seat.x, seat.y, seat.z);
   m.rotation.y = stowedOf(spec);
-  m.add(new THREE.Mesh(piece.house, gunhouse()));
+  m.add(platedMesh(piece.house));
   const cradle = new THREE.Group();
   cradle.position.set(...piece.trunnion);
-  cradle.add(new THREE.Mesh(piece.guns, M.gun));
+  cradle.add(platedMesh(piece.guns));
   m.add(cradle);
   arm(m, cradle, piece.muzzles);
   g.add(m);
@@ -124,29 +187,22 @@ let mogamiTwin = null;
 function mogamiPiece() {
   if (!mogamiTwin) {
     const p = MOGAMI_SEC;
-    // Painted her darker grey, and drawn in the Yukikaze gunhouse's steel
-    // (see gunhouse), as the 100 mm beside it are.
-    const paint = (geo) => {
-      const c = geo.attributes.color;
-      if (c) for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.6, c.getY(i) * 0.62, c.getZ(i) * 0.66);
-      return geo;
-    };
-    mogamiTwin = { house: paint(faceProjected(decodePiece(p.house))), guns: paint(faceProjected(decodePiece(p.guns))), trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch };
+    // Drawn in the Yamato's plating, as the 100 mm beside it are (see inPlating).
+    mogamiTwin = { house: decodePiece(p.house), guns: decodePiece(p.guns), trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch };
   }
   return mogamiTwin;
 }
 /** One of her upper 100 mm, the Mogami's, in the tub the Yamato's open 12.7 cm stood in. */
 function upperHundred(g, seat, spec) {
   const piece = mogamiPiece();
-  const M = gunhouse();
   const m = new THREE.Group();
   m.position.set(seat.x, seat.y, seat.z);
   m.rotation.y = stowedOf(spec);
-  m.add(new THREE.Mesh(piece.house, M));
+  m.add(platedMesh(piece.house));
   const cradle = new THREE.Group();
   cradle.position.set(...piece.trunnion);
   cradle.rotation.x = -piece.pitch;
-  cradle.add(new THREE.Mesh(piece.guns, M));
+  cradle.add(platedMesh(piece.guns));
   m.add(cradle);
   arm(m, cradle, piece.muzzles);
   g.add(m);
@@ -244,15 +300,30 @@ function roof(g, spec, ctx) {
 
 // The drums her model stands the pods it does not keep on, out at her deck
 // edge abreast the 100 mm (see ships.js): taken out of her hull's skin,
-// every face of them over her deck there, so the deck is clear.
-const DRUM = { r: 2.18, over: 8.6 };
-const patchMats = new Map();
+// every face of them over her deck there, so the deck is clear, and the
+// sponsons they stood out over her side on, so her side is clean.
+const DRUM = { r: 2.18, over: 8.6, under: 6 };
 function clearDrums(g, ctx) {
   const kept = lightMounts(ctx.CLS).filter((m) => !m.turret);
   const gone = (ctx.MOUNT_SEATS.aa3 || []).filter((q) => !kept.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 0.8));
   if (!gone.length) return;
-  g.traverse((o) => {
-    if (!o.isMesh || o.name !== 'skin:hull') return;
+  // Her side abreast each, off her plating clear of them all.
+  const hullMeshes = [];
+  g.traverse((o) => { if (o.isMesh && o.name === 'skin:hull') hullMeshes.push(o); });
+  const sides = gone.map((q) => {
+    let w = 0;
+    for (const o of hullMeshes) {
+      const p = o.geometry.attributes.position;
+      for (let v = 0; v < p.count; v++) {
+        const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
+        if (Math.sign(x) !== Math.sign(q.x) || y < 5 || y > DRUM.over || Math.abs(z - q.z) > 8) continue;
+        if (gone.some((r) => Math.hypot(x - r.x, z - r.z) < DRUM.r + 0.8)) continue;
+        w = Math.max(w, Math.abs(x));
+      }
+    }
+    return w || Math.abs(q.x) + 1.22;
+  });
+  for (const o of hullMeshes) {
     const p = o.geometry.attributes.position, ix = o.geometry.index;
     const keep = [];
     let cut = 0;
@@ -260,14 +331,14 @@ function clearDrums(g, ctx) {
       let x = 0, y = 0, z = 0;
       for (let k = 0; k < 3; k++) { const v = ix.getX(t + k); x += p.getX(v) / 3; y += p.getY(v) / 3; z += p.getZ(v) / 3; }
       if (y > DRUM.over && gone.some((q) => Math.hypot(x - q.x, z - q.z) < DRUM.r)) { cut++; continue; }
+      // And the sponson under it: every face of it out past her side.
+      if (y > DRUM.under && gone.some((q, i) => Math.hypot(x - q.x, z - q.z) < DRUM.r + 0.6
+        && [0, 1, 2].some((k) => Math.abs(p.getX(ix.getX(t + k))) > sides[i] + 0.05))) { cut++; continue; }
       keep.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
     }
     if (cut) o.geometry.setIndex(keep);
-  });
-  // Her deck's picture has the drum's foot painted in it there: each spot is
-  // laid over with a disc of her own planking, a hand over the deck, its
-  // picture taken off clear deck along her at the same breadth (her planks
-  // run fore and aft, so they carry on through it).
+  }
+  // Her deck's picture has the drum's foot painted in it there (see below).
   const decks = [];
   g.traverse((o) => { if (o.isMesh && o.name === 'skin:hull') decks.push(o); });
   if (!decks.length) return;
@@ -319,80 +390,78 @@ function clearDrums(g, ctx) {
   for (let dz = 6; dz <= 70; dz += 1) SHIFTS.push([0, dz], [0, -dz]);
   const seats = Object.values(ctx.MOUNT_SEATS).flat().filter((q) => q && q.x !== undefined);
   const clear = (x, z) => !seats.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4);
+  // Each spot, painted over in her deck's picture itself with the planking
+  // the nearest clear, level deck along her at the same breadth carries,
+  // its edge blended into what is round it: no more of her drawn over it,
+  // so nothing to show at an edge or through her bulwark.
+  const R = DRUM.r + 0.7, FEATHER = 0.6, STEP = 0.05;
+  const repaints = new Map();
   for (const q of gone) {
-    const RINGS = 11, SEG = 48, R = DRUM.r + 0.7;
-    const pts = [[q.x, q.z]];
-    for (let i = 1; i <= RINGS; i++) for (let j = 0; j < SEG; j++) {
-      const a = (j / SEG) * Math.PI * 2;
-      pts.push([q.x + Math.cos(a) * (R * i) / RINGS, q.z + Math.sin(a) * (R * i) / RINGS]);
-    }
-    const inward = (k) => (k <= SEG ? 0 : k - SEG);
-    // Her deck, and where the spot runs out under her bulwark, on into it
-    // at the deck's height (hidden there); nothing out past her side.
-    const ats = pts.map(([x, z]) => deckHit(x, z));
-    const y0 = ats[0] ? ats[0].y : null;
-    if (y0 === null) continue;
-    const ys = ats.map((h) => (!h ? null : Math.abs(h.y - y0) < 0.15 ? h.y : h.y > y0 ? y0 : null));
-    // Its picture: off the clear deck along her, wholly level with it, the
-    // nearest place there is one; where a point of it runs into her bulwark
-    // there too, the point inboard of it.
-    let srcs = null;
-    for (const [, dz] of SHIFTS) {
-      if (!pts.every(([x, z]) => clear(x, z + dz))) continue;
-      const s = pts.map(([x, z]) => {
-        const h = deckHit(x, z + dz);
-        return h && Math.abs(h.y - y0) < 0.15 ? h : null;
-      });
-      // Level deck wherever the spot is on her deck, but for a stray point.
-      const miss = s.filter((h, k) => !h && ats[k] && Math.abs(ats[k].y - y0) < 0.15).length;
-      if (!s[0] || miss > pts.length * 0.03) continue;
-      for (let k = 1; k < s.length; k++) if (!s[k]) s[k] = s[inward(k)];
-      srcs = s;
-      break;
-    }
-    if (!srcs) continue;
-    const pos = [], uv = [], ok = [];
-    let mat = null, key = null;
-    pts.forEach(([x, z], k) => {
-      const y = ys[k], src = srcs[k];
-      if (y === null || !src) { pos.push(x, y0, z); uv.push(0, 0); ok.push(false); return; }
-      mat = mat || src.mesh.material;
-      key = key || src.mesh.userData.mergeKey;
-      pos.push(x, y + 0.03, z); uv.push(src.u, src.v); ok.push(true);
-    });
-    const id = (i, j) => (i === 0 ? 0 : 1 + (i - 1) * SEG + (j % SEG));
-    const idx = [];
-    const tri = (a, b, c) => { if (ok[a] && ok[b] && ok[c]) idx.push(a, c, b); };
-    for (let j = 0; j < SEG; j++) tri(0, id(1, j), id(1, j + 1));
-    for (let i = 1; i < RINGS; i++) for (let j = 0; j < SEG; j++) {
-      tri(id(i, j), id(i + 1, j), id(i + 1, j + 1));
-      tri(id(i, j), id(i + 1, j + 1), id(i, j + 1));
-    }
-    if (!mat || !idx.length) continue;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    // Drawn over the deck it lies on, not fighting it for the same depth.
-    if (!patchMats.has(mat)) {
-      const pm = mat.clone();
-      pm.polygonOffset = true; pm.polygonOffsetFactor = -2; pm.polygonOffsetUnits = -4;
-      patchMats.set(mat, pm);
-    }
-    const m = new THREE.Mesh(geo, patchMats.get(mat));
-    // Its pictures come in after it is built: taken up as they do.
-    m.onBeforeRender = () => {
-      const pm = m.material;
-      if (pm.map !== mat.map || pm.normalMap !== mat.normalMap) {
-        pm.map = mat.map; pm.normalMap = mat.normalMap; pm.normalScale.copy(mat.normalScale); pm.color.copy(mat.color);
-        pm.needsUpdate = true;
+    const at = deckHit(q.x, q.z);
+    if (!at || repainted.has(at.mesh.material)) continue;
+    const level = (h) => h && Math.abs(h.y - at.y) < 0.15;
+    let dz = null;
+    for (const [, d] of SHIFTS) {
+      let ok = true, miss = 0, n = 0;
+      for (let x = -R - FEATHER; x <= R + FEATHER && ok; x += 0.5) {
+        for (let z = -R - FEATHER; z <= R + FEATHER; z += 0.5) {
+          if (Math.hypot(x, z) > R + FEATHER) continue;
+          if (!clear(q.x + x, q.z + z + d)) { ok = false; break; }
+          if (!level(deckHit(q.x + x, q.z + z))) continue;
+          n++;
+          if (!level(deckHit(q.x + x, q.z + z + d))) miss++;
+        }
       }
-    };
-    m.name = 'skin:hull';
-    m.userData.mergeKey = key;
-    g.add(m);
+      if (ok && miss <= n * 0.03) { dz = d; break; }
+    }
+    if (dz === null) continue;
+    const mat = at.mesh.material;
+    if (!repaints.has(mat)) repaints.set(mat, []);
+    const list = repaints.get(mat);
+    for (let x = -R - FEATHER; x <= R + FEATHER; x += STEP) {
+      for (let z = -R - FEATHER; z <= R + FEATHER; z += STEP) {
+        const r = Math.hypot(x, z);
+        if (r > R + FEATHER) continue;
+        const to = deckHit(q.x + x, q.z + z), from = deckHit(q.x + x, q.z + z + dz);
+        if (!level(to) || !level(from) || to.mesh.material !== mat || from.mesh.material !== mat) continue;
+        list.push(to.u, to.v, from.u, from.v, r <= R ? 1 : 1 - (r - R) / FEATHER);
+      }
+    }
   }
+  for (const [mat, list] of repaints) repaint(mat, list);
+}
+
+// Her deck's pictures, painted over where the spots were (see clearDrums):
+// her own copy of each (the Yamato's skin is not the Satsuma's), done once,
+// when it has come in.
+const repainted = new Set();
+function repaint(mat, list) {
+  if (repainted.has(mat) || typeof document === 'undefined') return;
+  repainted.add(mat);
+  SKIN.ready().then(() => {
+    const tex = mat.map, img = tex && tex.image;
+    if (!img || !img.width) return;
+    const W = img.width, H = img.height;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const c2 = cv.getContext('2d');
+    c2.drawImage(img, 0, 0);
+    const data = c2.getImageData(0, 0, W, H);
+    const was = new Uint8ClampedArray(data.data);
+    const px = (u, n) => Math.min(n - 1, Math.floor((u - Math.floor(u)) * n));
+    const done = new Float32Array(W * H);
+    for (let i = 0; i < list.length; i += 5) {
+      const d = px(list[i + 1], H) * W + px(list[i], W);
+      const w = list[i + 4];
+      if (w <= done[d]) continue;
+      done[d] = w;
+      const s = px(list[i + 3], H) * W + px(list[i + 2], W);
+      for (let k = 0; k < 3; k++) data.data[d * 4 + k] = was[d * 4 + k] * (1 - w) + was[s * 4 + k] * w;
+    }
+    c2.putImageData(data, 0, 0);
+    tex.image = cv;
+    tex.needsUpdate = true;
+  });
 }
 
 function light(g, battery, spec, ctx, seat) {
