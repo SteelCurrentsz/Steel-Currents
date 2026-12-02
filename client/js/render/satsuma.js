@@ -30,6 +30,9 @@ import { packedModel } from './packedModel.js';
 import { yamatoSkin } from './yamato.js';
 import { arm } from './mounts.js';
 import { lightMounts } from '../../../shared/sim.js';
+import { MOGAMI_SEC } from './mogamiSec.data.js';
+import { decodePiece } from './sculpt.js';
+import { faceProjected, texturedMaterials } from './texturedShip.js';
 import { gunPiece as yukikazeGun, yukikazeMaterials } from './yukikazeHull.js';
 
 /** How much bigger than the Yamato she is drawn, every way. */
@@ -75,8 +78,9 @@ function mainBattery(g, ctx) {
 //   * her twelve 100 mm/65 twins, six a side: three on the barbettes the
 //     Yamato's shielded 12.7 cm stood on, each in a destroyer's gunhouse --
 //     the owner's sculpt of the Yukikaze's (see yukikazeHull.js), its guns on
-//     their own cradle -- and three over them in the tubs, open twins with
-//     no gunhouse, as the Yamato's model draws hers there;
+//     their own cradle -- and three over them in the tubs, open-backed
+//     twins with no gunhouse: the Mogami's, the same gun as her model draws
+//     it (mogamiSec.data.js);
 //   * her fourteen 40 mm twins, each in the Yamato's own shielded pod (her
 //     model's 25 mm triple's), the three 25 mm barrels of it taken out and
 //     two 40 mm put through it in their place, on a cradle that elevates --
@@ -107,6 +111,41 @@ function hundred(g, seat, spec, M) {
   const cradle = new THREE.Group();
   cradle.position.set(...piece.trunnion);
   cradle.add(new THREE.Mesh(piece.guns, M.gun));
+  m.add(cradle);
+  arm(m, cradle, piece.muzzles);
+  g.add(m);
+  return m;
+}
+
+// The Mogami's 100 mm twin, as the owner's model of her draws it (the same
+// gun, mogamiSec.data.js): open at the back, its shield over the breeches.
+let mogamiTwin = null;
+function mogamiPiece() {
+  if (!mogamiTwin) {
+    const p = MOGAMI_SEC;
+    // Painted her darker grey, and drawn in the Yukikaze gunhouse's steel
+    // (see gunhouse), as the 100 mm beside it are.
+    const paint = (geo) => {
+      const c = geo.attributes.color;
+      if (c) for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.6, c.getY(i) * 0.62, c.getZ(i) * 0.66);
+      return geo;
+    };
+    mogamiTwin = { house: paint(faceProjected(decodePiece(p.house))), guns: paint(faceProjected(decodePiece(p.guns))), trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch };
+  }
+  return mogamiTwin;
+}
+/** One of her upper 100 mm, the Mogami's, in the tub the Yamato's open 12.7 cm stood in. */
+function upperHundred(g, seat, spec) {
+  const piece = mogamiPiece();
+  const M = gunhouse();
+  const m = new THREE.Group();
+  m.position.set(seat.x, seat.y, seat.z);
+  m.rotation.y = stowedOf(spec);
+  m.add(new THREE.Mesh(piece.house, M));
+  const cradle = new THREE.Group();
+  cradle.position.set(...piece.trunnion);
+  cradle.rotation.x = -piece.pitch;
+  cradle.add(new THREE.Mesh(piece.guns, M));
   m.add(cradle);
   arm(m, cradle, piece.muzzles);
   g.add(m);
@@ -358,6 +397,7 @@ function clearDrums(g, ctx) {
 function light(g, battery, spec, ctx, seat) {
   if (spec.turret) return roof(g, spec, ctx);
   if (battery.draw === 'hundred') return hundred(g, seat, spec, ctx.M);
+  if (battery.draw === 'mogami') return upperHundred(g, seat, spec);
   if (battery.draw === 'forty') return forty(g, seat, spec, ctx.M);
   return null;
 }

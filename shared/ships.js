@@ -19931,7 +19931,7 @@ SHIP_CLASSES.yamato = {
     aa: { ...Y.aa, range: 9500, dps: 260, guns: (() => {
       const REFIT = {
         ha: { name: '100 mm/65 Type 98', caliber: 100, role: 'dp', reload: 2.6, range: 9500, draw: 'hundred', elev: { min: -0.175, max: 1.57 }, guns: 2 },
-        hb: { name: '100 mm/65 Type 98', caliber: 100, role: 'dp', reload: 2.6, range: 9500, elev: { min: -0.175, max: 1.57 }, guns: 2 },
+        hb: { name: '100 mm/65 Type 98', caliber: 100, role: 'dp', reload: 2.6, range: 9500, draw: 'mogami', elev: { min: -0.175, max: 1.57 }, guns: 2 },
         aa3: { name: '40 mm Type 5 twin', caliber: 40, role: 'aa', reload: 0.5, range: 3800, draw: 'forty', elev: { min: -0.175, max: 1.48 }, guns: 2 },
       };
       // And a 25 mm triple in each of the two railed platforms on the back
