@@ -59,7 +59,8 @@ const BUILDERS = {
  * `own.after(g, ctx)` works whatever moves on her once they are built, and
  * `own.light(g, battery, spec, ctx, seat)` may build any one mounting of her
  * light battery itself (or return nothing for the model's own), on the seat
- * her model cut for the one it stands in place of.
+ * her model cut for the one it stands in place of (none for one on a
+ * turret's roof, `spec.turret`).
  * `floor` is how far over her keel line her insides start: a model whose
  * keel is a bar under a rounder bottom (the Surcouf's) wants them higher.
  * `skin` is her model itself (see skin.js), drawn in place of the painted
@@ -206,7 +207,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     let a;
     // A gun of hers drawn off another model, on the seat her own model cut
     // for the one it stands in place of (`own.light`, the Satsuma's).
-    const mine = own.light && own.light(g, battery, spec, ctx, battery.piece ? seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`) : null);
+    const mine = own.light && own.light(g, battery, spec, ctx, battery.piece && !spec.turret ? seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`) : null);
     if (mine) {
       a = mine;
       a.userData.mounting = true;

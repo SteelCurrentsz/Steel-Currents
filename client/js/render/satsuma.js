@@ -29,6 +29,7 @@ import { krissShip } from './krissShip.js';
 import { packedModel } from './packedModel.js';
 import { yamatoSkin } from './yamato.js';
 import { arm } from './mounts.js';
+import { lightMounts } from '../../../shared/sim.js';
 import { gunPiece as yukikazeGun, yukikazeMaterials } from './yukikazeHull.js';
 
 /** How much bigger than the Yamato she is drawn, every way. */
@@ -71,14 +72,18 @@ function mainBattery(g, ctx) {
 // ---------------------------------------------------- her light battery --
 // The Shikishima's, on the Yamato's seats:
 //
-//   * her twelve 100 mm/65 twins, six a side -- three on the barbettes the
-//     Yamato's shielded 12.7 cm stood on, three over them in the tubs her
-//     open ones stood in -- each a destroyer's gunhouse: the owner's sculpt of
-//     the Yukikaze's (see yukikazeHull.js), its guns on their own cradle;
-//   * her twenty-four 40 mm twins, each in the Yamato's own shielded pod
-//     (her model's 25 mm triple's), the three 25 mm barrels of it taken out
-//     and two 40 mm put through it in their place, on a cradle that elevates;
-//   * her open 25 mm triples, the Yamato's, as her model draws them.
+//   * her twelve 100 mm/65 twins, six a side: three on the barbettes the
+//     Yamato's shielded 12.7 cm stood on, each in a destroyer's gunhouse --
+//     the owner's sculpt of the Yukikaze's (see yukikazeHull.js), its guns on
+//     their own cradle -- and three over them in the tubs, open twins with
+//     no gunhouse, as the Yamato's model draws hers there;
+//   * her fourteen 40 mm twins, each in the Yamato's own shielded pod (her
+//     model's 25 mm triple's), the three 25 mm barrels of it taken out and
+//     two 40 mm put through it in their place, on a cradle that elevates --
+//     not the five a side out at her deck edge abreast the 100 mm, which
+//     the Shikishima has not;
+//   * her open 25 mm triples, the Yamato's, as her model draws them, and six
+//     more of them on the roofs of her 51 cm turrets.
 const stowedOf = (spec) => (spec.rest === undefined ? spec.angle : spec.rest);
 
 // The Yukikaze's sculpt, painted her lighter grey: drawn in the Yamato's, as
@@ -175,7 +180,183 @@ function forty(g, seat, spec, M) {
   return m;
 }
 
+// A 25 mm triple on a 51 cm turret's roof, in one of the two railed
+// platforms on the back of it: the Yamato's own open triple, as her model
+// draws it, riding round with the turret -- the scene puts it where its spot
+// on the roof has trained to each frame (see `ride` in scene.js) and lays it
+// in her frame like every other.
+const ROOF_FLOOR = 4.08;
+function roof(g, spec, ctx) {
+  const carrier = (g.userData.turrets || []).find((t) => t.userData.name === spec.turret);
+  let base;
+  if (carrier) base = carrier.position;
+  else {
+    // Built on its own (her parts, for the tests): on the turret's seat.
+    const t = ctx.CLS.turrets.find((q) => q.name === spec.turret);
+    base = ctx.MOUNT_SEATS.main.reduce((a, q) => (Math.hypot(q.x - t.x, q.z - t.z) < Math.hypot(a.x - t.x, a.z - t.z) ? q : a));
+  }
+  const r = carrier ? carrier.rotation.y : ctx.stowed(ctx.CLS.turrets.find((q) => q.name === spec.turret));
+  const [lx, lz] = spec.roof, c = Math.cos(r), sn = Math.sin(r);
+  const a = ctx.sculpted(g, 'aa2', base.x + lx * c + lz * sn, base.y + ROOF_FLOOR, base.z - lx * sn + lz * c, stowedOf(spec), 2.4, undefined, 0);
+  if (carrier) a.userData.ride = { turret: carrier, x: lx, y: ROOF_FLOOR, z: lz };
+  return a;
+}
+
+// The drums her model stands the pods it does not keep on, out at her deck
+// edge abreast the 100 mm (see ships.js): taken out of her hull's skin,
+// every face of them over her deck there, so the deck is clear.
+const DRUM = { r: 2.18, over: 8.6 };
+const patchMats = new Map();
+function clearDrums(g, ctx) {
+  const kept = lightMounts(ctx.CLS).filter((m) => !m.turret);
+  const gone = (ctx.MOUNT_SEATS.aa3 || []).filter((q) => !kept.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 0.8));
+  if (!gone.length) return;
+  g.traverse((o) => {
+    if (!o.isMesh || o.name !== 'skin:hull') return;
+    const p = o.geometry.attributes.position, ix = o.geometry.index;
+    const keep = [];
+    let cut = 0;
+    for (let t = 0; t < ix.count; t += 3) {
+      let x = 0, y = 0, z = 0;
+      for (let k = 0; k < 3; k++) { const v = ix.getX(t + k); x += p.getX(v) / 3; y += p.getY(v) / 3; z += p.getZ(v) / 3; }
+      if (y > DRUM.over && gone.some((q) => Math.hypot(x - q.x, z - q.z) < DRUM.r)) { cut++; continue; }
+      keep.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+    }
+    if (cut) o.geometry.setIndex(keep);
+  });
+  // Her deck's picture has the drum's foot painted in it there: each spot is
+  // laid over with a disc of her own planking, a hand over the deck, its
+  // picture taken off clear deck along her at the same breadth (her planks
+  // run fore and aft, so they carry on through it).
+  const decks = [];
+  g.traverse((o) => { if (o.isMesh && o.name === 'skin:hull') decks.push(o); });
+  if (!decks.length) return;
+  // Her deck's faces out there, binned by the metre: the highest under a
+  // point is the deck at it, with its picture's coordinates there.
+  const CELL = 1, bins = new Map();
+  const reach = Math.max(...gone.map((q) => Math.abs(q.z))) + 70;
+  for (const o of decks) {
+    const p = o.geometry.attributes.position, t = o.geometry.attributes.uv, ix = o.geometry.index;
+    if (!t) continue;
+    for (let f = 0; f < ix.count; f += 3) {
+      const v = [ix.getX(f), ix.getX(f + 1), ix.getX(f + 2)];
+      const P = v.map((i) => [p.getX(i), p.getY(i), p.getZ(i)]);
+      if (Math.min(...P.map((a) => Math.abs(a[0]))) < 13 || Math.abs(P[0][2]) > reach) continue;
+      const ux = P[1][0] - P[0][0], uz = P[1][2] - P[0][2], wx = P[2][0] - P[0][0], wz = P[2][2] - P[0][2];
+      const area = ux * wz - uz * wx;
+      if (Math.abs(area) < 1e-6) continue;
+      // Facing up, near enough.
+      const uy = P[1][1] - P[0][1], wy = P[2][1] - P[0][1];
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      if (Math.abs(ny) < 0.9 * Math.hypot(nx, ny, nz)) continue;
+      const tri = { P, T: v.map((i) => [t.getX(i), t.getY(i)]), area, mesh: o };
+      const x0 = Math.floor(Math.min(P[0][0], P[1][0], P[2][0]) / CELL), x1 = Math.floor(Math.max(P[0][0], P[1][0], P[2][0]) / CELL);
+      const z0 = Math.floor(Math.min(P[0][2], P[1][2], P[2][2]) / CELL), z1 = Math.floor(Math.max(P[0][2], P[1][2], P[2][2]) / CELL);
+      for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) {
+        const k = `${i},${j}`;
+        if (!bins.has(k)) bins.set(k, []);
+        bins.get(k).push(tri);
+      }
+    }
+  }
+  const deckHit = (x, z) => {
+    let best = null;
+    for (const tr of bins.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) || []) {
+      const [a, b, c] = tr.P;
+      const l1 = ((b[0] - x) * (c[2] - z) - (b[2] - z) * (c[0] - x)) / tr.area;
+      const l2 = ((c[0] - x) * (a[2] - z) - (c[2] - z) * (a[0] - x)) / tr.area;
+      const l3 = 1 - l1 - l2;
+      if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+      const y = l1 * a[1] + l2 * b[1] + l3 * c[1];
+      if (best && best.y >= y) continue;
+      best = { y, u: l1 * tr.T[0][0] + l2 * tr.T[1][0] + l3 * tr.T[2][0], v: l1 * tr.T[0][1] + l2 * tr.T[1][1] + l3 * tr.T[2][1], mesh: tr.mesh };
+    }
+    return best;
+  };
+  // Where, along her from a spot, at the same breadth, the deck is clear
+  // and level with it: the nearest the whole disc can be lifted off.
+  const SHIFTS = [];
+  for (let dz = 6; dz <= 70; dz += 1) SHIFTS.push([0, dz], [0, -dz]);
+  const seats = Object.values(ctx.MOUNT_SEATS).flat().filter((q) => q && q.x !== undefined);
+  const clear = (x, z) => !seats.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4);
+  for (const q of gone) {
+    const RINGS = 11, SEG = 48, R = DRUM.r + 0.7;
+    const pts = [[q.x, q.z]];
+    for (let i = 1; i <= RINGS; i++) for (let j = 0; j < SEG; j++) {
+      const a = (j / SEG) * Math.PI * 2;
+      pts.push([q.x + Math.cos(a) * (R * i) / RINGS, q.z + Math.sin(a) * (R * i) / RINGS]);
+    }
+    const inward = (k) => (k <= SEG ? 0 : k - SEG);
+    // Her deck, and where the spot runs out under her bulwark, on into it
+    // at the deck's height (hidden there); nothing out past her side.
+    const ats = pts.map(([x, z]) => deckHit(x, z));
+    const y0 = ats[0] ? ats[0].y : null;
+    if (y0 === null) continue;
+    const ys = ats.map((h) => (!h ? null : Math.abs(h.y - y0) < 0.15 ? h.y : h.y > y0 ? y0 : null));
+    // Its picture: off the clear deck along her, wholly level with it, the
+    // nearest place there is one; where a point of it runs into her bulwark
+    // there too, the point inboard of it.
+    let srcs = null;
+    for (const [, dz] of SHIFTS) {
+      if (!pts.every(([x, z]) => clear(x, z + dz))) continue;
+      const s = pts.map(([x, z]) => {
+        const h = deckHit(x, z + dz);
+        return h && Math.abs(h.y - y0) < 0.15 ? h : null;
+      });
+      // Level deck wherever the spot is on her deck, but for a stray point.
+      const miss = s.filter((h, k) => !h && ats[k] && Math.abs(ats[k].y - y0) < 0.15).length;
+      if (!s[0] || miss > pts.length * 0.03) continue;
+      for (let k = 1; k < s.length; k++) if (!s[k]) s[k] = s[inward(k)];
+      srcs = s;
+      break;
+    }
+    if (!srcs) continue;
+    const pos = [], uv = [], ok = [];
+    let mat = null, key = null;
+    pts.forEach(([x, z], k) => {
+      const y = ys[k], src = srcs[k];
+      if (y === null || !src) { pos.push(x, y0, z); uv.push(0, 0); ok.push(false); return; }
+      mat = mat || src.mesh.material;
+      key = key || src.mesh.userData.mergeKey;
+      pos.push(x, y + 0.03, z); uv.push(src.u, src.v); ok.push(true);
+    });
+    const id = (i, j) => (i === 0 ? 0 : 1 + (i - 1) * SEG + (j % SEG));
+    const idx = [];
+    const tri = (a, b, c) => { if (ok[a] && ok[b] && ok[c]) idx.push(a, c, b); };
+    for (let j = 0; j < SEG; j++) tri(0, id(1, j), id(1, j + 1));
+    for (let i = 1; i < RINGS; i++) for (let j = 0; j < SEG; j++) {
+      tri(id(i, j), id(i + 1, j), id(i + 1, j + 1));
+      tri(id(i, j), id(i + 1, j + 1), id(i, j + 1));
+    }
+    if (!mat || !idx.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    // Drawn over the deck it lies on, not fighting it for the same depth.
+    if (!patchMats.has(mat)) {
+      const pm = mat.clone();
+      pm.polygonOffset = true; pm.polygonOffsetFactor = -2; pm.polygonOffsetUnits = -4;
+      patchMats.set(mat, pm);
+    }
+    const m = new THREE.Mesh(geo, patchMats.get(mat));
+    // Its pictures come in after it is built: taken up as they do.
+    m.onBeforeRender = () => {
+      const pm = m.material;
+      if (pm.map !== mat.map || pm.normalMap !== mat.normalMap) {
+        pm.map = mat.map; pm.normalMap = mat.normalMap; pm.normalScale.copy(mat.normalScale); pm.color.copy(mat.color);
+        pm.needsUpdate = true;
+      }
+    };
+    m.name = 'skin:hull';
+    m.userData.mergeKey = key;
+    g.add(m);
+  }
+}
+
 function light(g, battery, spec, ctx, seat) {
+  if (spec.turret) return roof(g, spec, ctx);
   if (battery.draw === 'hundred') return hundred(g, seat, spec, ctx.M);
   if (battery.draw === 'forty') return forty(g, seat, spec, ctx.M);
   return null;
@@ -187,7 +368,7 @@ const SHIP = krissShip({
   // The Yamato's citadel, deck, foot and barbettes, grown with her.
   armour: { citadel: [-75 * SATSUMA_SCALE, 66 * SATSUMA_SCALE], deck: 3.2 * SATSUMA_SCALE, foot: -3.6 * SATSUMA_SCALE, inset: 1.6 * SATSUMA_SCALE, barbette: 6.2 * SATSUMA_SCALE },
   skin: SKIN,
-  own: { turrets: mainBattery, light },
+  own: { turrets: (g, ctx) => { clearDrums(g, ctx); return mainBattery(g, ctx); }, light },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
