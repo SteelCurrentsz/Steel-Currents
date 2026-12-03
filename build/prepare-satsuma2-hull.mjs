@@ -95,9 +95,17 @@ await prepare({
     cut: CUT, slab: SLAB, insert: INSERT, no2: NO2, no4: NO4,
     // Her deck about No.2, the highest of it under her barbette, and about her No.4.
     deck2: 8.45, deck4: 9.45,
-    turret: 102, barbette: 9.6, wire: 148,
-    // The Shikishima's after 15.5 cm, its barbette and the deckhouse under it.
-    drop: [48], clear: [{ nodes: [144], x: [-6.5, 6.5], y: [9.7, 30], z: [-56.5, -48.5] }], loa: 263 * KZ + INSERT,
+    turret: 102, barbette: 9.45, ring: [100, 144], wire: 148,
+    // The Shikishima's after 15.5 cm, its barbette and the deckhouse under
+    // it, with its rails, its fittings and what of her superstructure was
+    // fixed to it: everything over her deck there.
+    drop: [48], clear: [
+      { nodes: [42, 122, 138, 144, 148], x: [-11, 11], y: [9.55, 30], z: [-56.5, -48.4] },
+      // and forward to where her tower rises: the deckhouse's walls and top.
+      { nodes: [42, 122, 138, 144, 148], x: [-11, 11], y: [9.55, 17], z: [-48.4, -44] },
+      // A piece of the after 15.5 cm drawn into the forward one's.
+      { nodes: [46], z: [-56.5, -44] },
+    ], loa: 263 * KZ + INSERT,
   }),
   paintLines: Y.paintLines.map((n) => n * KY),
   deckFallback: Y.deckFallback * KY,

@@ -25,13 +25,14 @@
  * the forward end of the slice copied into the gap is `cut + slab`.
  * `no2` is No.2's seat ({ z, y }); `no4` where her No.4's seat comes
  * ({ z, y }, in her metres once lengthened, before she is centred again);
- * `loa` her length over all once lengthened; `barbette` the radius taken
- * about No.2 (besides the turret's own piece); `drop` the model's pieces
+ * `loa` her length over all once lengthened; `barbette` the radius about
+ * No.2 that its barbette stands inside, every point of it, in the model's
+ * pieces `ring` (besides the turret's own piece); `drop` the model's pieces
  * she does not carry, and `clear` boxes ({ x, y, z, nodes }) of what she
  * does not carry drawn into her other pieces; and `deck2` / `deck4` the height
  * of her deck about each; `turret` the model's piece that draws No.2.
  */
-export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, drop = [], clear = [], wire = -1, loa }) {
+export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, ring = [], drop = [], clear = [], wire = -1, loa }) {
   return (m) => {
     const { P, NS, UV } = m;
     const N = m.N;
@@ -152,9 +153,10 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
     let no4Faces = 0;
     for (let t = 0; t < n2; t++) {
       const v = tri(t);
-      let cx = 0, cy = 0, cz = 0;
-      for (const i of v) { cx += P[i * 3] / 3; cy += P[i * 3 + 1] / 3; cz += P[i * 3 + 2] / 3; }
-      const mine = m.L[t] === turret || (Math.hypot(cx, cz - no2.z) < barbette && cy > deck2 + 0.05);
+      let cy = 0;
+      for (const i of v) cy += P[i * 3 + 1] / 3;
+      const mine = m.L[t] === turret || (ring.includes(m.L[t]) && cy > deck2 + 0.05
+        && v.every((i) => Math.hypot(P[i * 3], P[i * 3 + 2] - no2.z) < barbette));
       if (!mine) continue;
       const w = copyTri(t, (x, y, z, nx, ny, nz) => [-x, raise(y), no4.z - (z - no2.z), -nx, ny, -nz]);
       push(w[0], w[1], w[2], meta(t)); no4Faces++;

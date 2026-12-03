@@ -126,6 +126,12 @@ export const SEAPLANE_FITS = {
     aero: 'jake', pair: true, at: [11, 11.7, -123.4], base: 0, rest: 0.04, out: 0.9, back: -7.2, front: 12.4,
     cut: [[9.6, 13.2, 10.45, 12.6, -131.5, -109.5], [-13.2, -9.6, 10.45, 12.6, -131.5, -109.5]],
   },
+  // The Satsuma, the Shikishima lengthened aft: her catapults the same, 11 m
+  // further aft in her and out at her broader deck edge.
+  satsuma2: {
+    aero: 'jake', pair: true, at: [11.56, 11.92, -134.4], base: 0, rest: 0.04, out: 0.9, back: -7.2, front: 12.4,
+    cut: [[10.09, 13.88, 10.65, 12.84, -142.5, -120.5], [-13.88, -10.09, 10.65, 12.84, -142.5, -120.5]],
+  },
   // Her great catapult on her quarterdeck, and the scout on it.
   oyodo: {
     aero: 'jake', at: [0, 8.6, -70], base: 0, back: -14, front: 14, out: 1.2,

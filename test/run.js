@@ -10905,6 +10905,34 @@ check('the Satsuma is the Yamato grown, with three 51 cm twins whose barrels rea
   }
 });
 
+check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4 superfiring aft over No.3', async () => {
+  await loadShips(['satsuma', 'satsuma2']);
+  const C = SHIP_CLASSES.satsuma2, K = SHIP_CLASSES.satsuma;
+  assert.equal(C.hull.length, 305);
+  assert.equal(C.gun.caliber, 510);
+  assert.equal(C.turrets.length, 4);
+  assert.ok(C.turrets.every((t) => t.guns === 2), 'not four twins');
+  const built = buildShip('satsuma2');
+  const g = built.group;
+  g.updateMatrixWorld(true);
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 1);
+  assert.equal(built.aaMounts.length, lightMounts(C).length);
+  const box = new THREE.Box3().setFromObject(g);
+  assert.ok(Math.abs(box.max.z - box.min.z - 305) < 6, `drawn ${(box.max.z - box.min.z).toFixed(1)} m long`);
+  // Her fore part is the Shikishima's: No.1 and No.2 as far from her stem.
+  const stem = (c) => c.hull.length / 2;
+  for (const i of [0, 1]) assert.ok(Math.abs((stem(C) - C.turrets[i].z) - (stem(K) - K.turrets[i].z)) < 0.05, `${C.turrets[i].name} moved from her stem`);
+  // No.4 abaft her superstructure, facing aft, higher than No.3 and forward of it.
+  const [, , n3, n4] = built.turrets;
+  assert.ok(n4.position.z > n3.position.z + 20 && n4.position.y > n3.position.y + 2, 'No.4 does not superfire over No.3');
+  assert.ok(Math.abs(Math.abs(n4.rotation.y) - Math.PI) < 0.05, 'No.4 is not stowed facing aft');
+  for (const t of built.turrets) {
+    assert.ok(t.children.some((c) => c.isMesh && c.name === 'skin:main'), `${t.userData.name} has no 51 cm gunhouse`);
+    assert.equal(t.userData.muzzles.length, 2);
+  }
+});
+
 check('the Musashi carries no boats slung outboard of her sides, and neither ship has anything adrift', () => {
   const at = new THREE.Vector3();
   for (const id of ['yamato', 'musashi']) {

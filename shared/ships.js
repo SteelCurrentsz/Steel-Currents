@@ -20229,6 +20229,80 @@ SHIP_CLASSES.yamato = {
   };
 }
 
+// IJN Satsuma (the class `satsuma2`): the Shikishima lengthened aft for a
+// fourth twin 51 cm turret -- eight guns where she has six -- and a little
+// broader. Her fore part is the Shikishima's to her length: her stem, No.1
+// and No.2, her forward 15.5 cm and her superstructure stand where the
+// Shikishima's do from her bow. Abaft her superstructure she is 22 m longer,
+// and her No.4 stands there on a barbette like No.2's, superfiring aft over
+// No.3 (see build/prepare-satsuma2-hull.mjs). The Shikishima's after 15.5 cm,
+// which stood there, she does not carry. 305 m over all, 44.0 m in the beam,
+// 11.4 m of draught. Everything else on her is the Shikishima's, where it
+// stands on her: each place moved as her hull is (`on`).
+{
+  const K = SHIP_CLASSES.satsuma;
+  // Her breadth and her height against the Shikishima's; and along her, aft
+  // of where she was parted, 22 m further aft, all centred again.
+  const RX = (44.0 / 38.9) / (283 / 263), RY = (11.4 / 10.4) / (283 / 263);
+  const INSERT = 22, CUT = -56.4;
+  const Z = (z) => +((z < CUT ? z - INSERT : z) + INSERT / 2).toFixed(3);
+  const on = (m) => ({ ...m, x: +(m.x * RX).toFixed(3), z: Z(m.z), ...(m.my !== undefined ? { my: +(m.my * RY).toFixed(2) } : {}) });
+  // Her four 51 cm twins: the Shikishima's three where her hull carries
+  // them, and her No.4 on its barbette abaft her superstructure, turned aft,
+  // as high over No.3 as No.2 is over No.1. Their arcs measured off her own
+  // model by build/survey-arcs.mjs (see `ARCS` below).
+  const [T1, T2, T3] = K.turrets.map(on);
+  const T4 = { ...T2, id: 3, name: 'No.4', x: -T2.x, z: +(T3.z + (T1.z - T2.z)).toFixed(3), angle: Math.PI, rest: Math.PI, my: +(T3.my + (T2.my - T1.my)).toFixed(2) };
+  const turrets = [T1, T2, T3, T4];
+  // A 25 mm triple either side of the back of each turret roof, as the
+  // Shikishima has them (see her class), on all four.
+  const ROOF = [];
+  turrets.forEach((t) => {
+    const r = t.rest ?? t.angle, c = Math.cos(r), sn = Math.sin(r);
+    for (const [lx, lz] of [[-3.19, -2.08], [3.19, -2.08]]) {
+      const x = +(t.x + lx * c + lz * sn).toFixed(3), z = +(t.z - lx * sn + lz * c).toFixed(3);
+      const side = Math.sign(x) * Math.PI / 2;
+      ROOF.push({ x, z, angle: side, arc: 3.1, rest: side, guns: 3, my: +(t.my + 3.4).toFixed(2), turret: t.name, roof: [lx, lz] });
+    }
+  });
+  const aa = {
+    ...K.aa,
+    guns: K.aa.guns.map((g) => {
+      const mounts = g.mounts.filter((m) => !m.turret).map(on);
+      return { ...g, mounts: g.piece === 'aa2' ? [...mounts, ...ROOF] : mounts };
+    }),
+  };
+  SHIP_CLASSES.satsuma2 = {
+    ...K,
+    id: 'satsuma2',
+    name: 'Satsuma',
+    fullName: 'IJN Satsuma',
+    className: 'Satsuma',
+    blurb: 'The Shikishima lengthened for a fourth turret: eight 51 cm guns in four twins, twelve 100 mm dual-purpose twins and fourteen 40 mm.',
+    hull: { ...K.hull, funnels: K.hull.funnels.map(([x, z, h]) => [x * RX, Z(z), h * RY]), length: 305, beam: 44.0, draft: 11.4 },
+    // A tenth again the Shikishima's tonnage.
+    hp: Math.round(K.hp * 1.1),
+    accel: 0.31,
+    turnRate: 0.043,
+    concealment: 18200,
+    turrets,
+    secondary: { ...K.secondary, mounts: [on(K.secondary.mounts[0])] },
+    aa,
+    // Her catapults on her quarters, 11 m further aft in her than the
+    // Shikishima's: where the shot hands each Jake over moved with them.
+    planes: { ...K.planes, runOut: 125.3, runBearing: 2.012 },
+    datasheet: {
+      ...K.datasheet, displacement: 100000, mainRounds: 800,
+      // Twelve 100 mm twins, fourteen 40 mm twins and thirty 25 mm triples.
+      tertiary: [
+        { caliber: 100, label: '100mm', barrels: 24, rounds: 12000 },
+        { caliber: 40, label: '40mm', barrels: 28, rounds: 56000 },
+        { caliber: 25, label: '25mm', barrels: 90, rounds: 270000 },
+      ],
+    },
+  };
+}
+
 // The Maya is her sister's hull and the same model, as she was rebuilt after
 // the bomb that wrecked No.3 at Rabaul: the turret landed, and on its barbette
 // a pair of 12.7 cm twins, one a side and trained outboard, with 25 mm triples
@@ -24938,7 +25012,7 @@ export const HULL_TOUGHNESS = 2.3;
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
   'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'hosho', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
