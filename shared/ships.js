@@ -20232,8 +20232,8 @@ SHIP_CLASSES.yamato = {
 // IJN Satsuma (the class `satsuma2`): the Shikishima lengthened aft for a
 // fourth twin 51 cm turret -- eight guns where she has six -- and a little
 // broader. Her fore part is the Shikishima's to her length: her stem, No.1
-// and No.2, her two 15.5 cm and her superstructure stand where the
-// Shikishima's do from her bow, the after 15.5 cm raised 3.1 m to fire over
+// and No.2, her two secondary triples (20.3 cm in her) and her superstructure stand where the
+// Shikishima's do from her bow, the after one raised 3.1 m to fire over
 // her No.4. Abaft it she is 25.2 m longer, and her No.4 stands there on a
 // barbette like No.2's, superfiring aft over No.3 (see
 // build/prepare-satsuma2-hull.mjs). 308.2 m over all, 44.0 m in the beam,
@@ -20269,20 +20269,25 @@ SHIP_CLASSES.yamato = {
   // build/prepare-satsuma2-hull.mjs). Four 100 mm twins in gunhouses a side,
   // not three, the four the same distance apart from her foremost to her
   // aftermost: the new one in the bay abaft the foremost, the middle one
-  // moved aft. Six 40 mm pods a side out at her deck edge abreast them, the
+  // moved aft, the two between further out, clear of the open 100 mm over
+  // them. Six 40 mm pods a side out at her deck edge abreast them, the
   // Yamato's five and a sixth abaft them. And three more open 25 mm triples
-  // a side on her deck abreast her No.4.
+  // a side, each paired abreast with one on her deck round her
+  // superstructure.
   const side = (x) => Math.sign(x) * Math.PI / 2;
   const HUNDRED_Z = { 1: [-1.227, -8.663], [-1]: [-1.24, -8.69] };
   const EDGE = [[20.74, [7.87, 1.44, -4.97, -11.4, -17.87, -24.31]], [-20.53, [7.87, 1.43, -4.99, -11.41, -17.89, -24.33]]];
   const MORE = {
     ha: (mounts) => {
       const [fwd, mid] = [0, 2].map((k) => mounts.slice(k, k + 2));
-      const at = (m, z) => ({ x: m.x, z, angle: side(m.x), arc: 2.97, rest: m.rest, guns: 2, my: m.my });
+      const at = (m, z) => ({ x: Math.sign(m.x) * 15.2, z, angle: side(m.x), arc: 2.97, rest: m.rest, guns: 2, my: m.my });
       return [...fwd, ...fwd.map((m) => at(m, HUNDRED_Z[Math.sign(m.x)][0])), ...fwd.map((m) => at(m, HUNDRED_Z[Math.sign(m.x)][1])), ...mounts.slice(4)];
     },
     aa3: (mounts) => [...mounts, ...EDGE.flatMap(([x, zs]) => zs.map((z) => ({ x, z, angle: side(x), arc: 2.6, rest: side(x), guns: 2, my: 11.24 })))],
-    aa2: (mounts) => [...mounts, ...[16.508, -16.509].flatMap((x) => [-46, -55, -64].map((z) => ({ x, z, angle: side(x), arc: 2.8, rest: side(x), guns: 3, my: 11.79 })))],
+    aa2: (mounts) => [...mounts, ...[[16.2, 21.121], [-16.2, 21.064], [16.8, -32.733], [-16.8, -32.87], [16.4, -38.566], [-16.4, -38.667]].map(([x, z]) => {
+      const by = mounts.reduce((a, m) => (Math.abs(m.z - z) + Math.abs(m.x - x) < Math.abs(a.z - z) + Math.abs(a.x - x) ? m : a));
+      return { x, z, angle: side(x), arc: 2.8, rest: side(x), guns: 3, my: by.my };
+    })],
   };
   const aa = {
     ...K.aa,
@@ -20300,7 +20305,7 @@ SHIP_CLASSES.yamato = {
     name: 'Satsuma',
     fullName: 'IJN Satsuma',
     className: 'Satsuma',
-    blurb: 'The Shikishima lengthened for a fourth turret: eight 51 cm guns in four twins, six 15.5 cm, fourteen 100 mm dual-purpose twins and twenty-six 40 mm.',
+    blurb: 'The Shikishima lengthened for a fourth turret: eight 51 cm guns in four twins, six 20.3 cm, fourteen 100 mm dual-purpose twins and twenty-six 40 mm.',
     hull: { ...K.hull, funnels: K.hull.funnels.map(([x, z, h]) => [x * RX, Z(z), h * RY]), length: 308.2, beam: 44.0, draft: 11.4 },
     // A tenth again the Shikishima's tonnage.
     hp: Math.round(K.hp * 1.1),
@@ -20314,15 +20319,26 @@ SHIP_CLASSES.yamato = {
     // see radarSet), where the Shikishima's are the Yamato's.
     radarRange: 12500,
     turrets,
-    // Her 15.5 cm triples where the Shikishima has them, the after one
-    // raised 3.1 m on its barbette to fire over No.4.
-    secondary: { ...K.secondary, mounts: K.secondary.mounts.map(on).map((m, i) => (i === 1 ? { ...m, my: +(m.my + 3.1).toFixed(2) } : m)) },
+    // Her two triples where the Shikishima has her 15.5 cm, the after one
+    // raised 3.1 m on its barbette to fire over No.4 -- the same gunhouses,
+    // as her model draws them, but rebored for the heavy cruisers' 20.3 cm:
+    // its shell, reaching further, a little slower to load.
+    secondary: {
+      ...K.secondary,
+      name: '20.3 cm/50 Type 3 No.2',
+      caliber: 203,
+      reload: 10.5,
+      range: 17600,
+      shells: { ap: { ...K.secondary.shells.ap, caliber: 203, damage: 5000, pen: 255, velocity: 840, fuseArm: 34 }, he: { ...K.secondary.shells.he, caliber: 203, damage: 3250, pen: 34, velocity: 806.4, fireChance: 0.15 } },
+      mounts: K.secondary.mounts.map(on).map((m, i) => (i === 1 ? { ...m, my: +(m.my + 3.1).toFixed(2) } : m)),
+    },
     aa,
     // Her catapults on her quarters, 12.6 m further aft in her than the
     // Shikishima's: where the shot hands each Jake over moved with them.
     planes: { ...K.planes, runOut: 125.6, runBearing: 2.026 },
     datasheet: {
       ...K.datasheet, displacement: 100000, mainRounds: 800,
+      secondary: { caliber: 203, label: '20.3cm', barrels: 6, rounds: 1500 },
       // Fourteen 100 mm twins, twenty-six 40 mm twins and thirty-six 25 mm triples.
       tertiary: [
         { caliber: 100, label: '100mm', barrels: 28, rounds: 14000 },

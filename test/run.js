@@ -10953,6 +10953,11 @@ check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4
     assert.equal(battery('aa3').filter((m) => m.x * s > 19).length, 6);
   }
   assert.equal(battery('hb').length, 6);
+  // Her secondary triples in the Shikishima's gunhouses, carrying 20.3 cm:
+  // reaching further, a little slower to load.
+  assert.equal(C.secondary.caliber, 203);
+  assert.ok(C.secondary.range > K.secondary.range && C.secondary.reload > K.secondary.reload);
+  assert.equal(C.datasheet.secondary.caliber, 203);
   assert.equal(battery('aa2').length - K.aa.guns.find((g) => g.piece === 'aa2').mounts.length, 8);
   for (const t of built.turrets) {
     assert.ok(t.children.some((c) => c.isMesh && c.name === 'skin:main'), `${t.userData.name} has no 51 cm gunhouse`);

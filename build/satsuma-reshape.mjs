@@ -17,9 +17,10 @@
 //      is `insert` metres further forward -- its picture taken off her own
 //      faces there -- so her plating, its paint and its weathering run on
 //      as the length of her forward of the cut, not one slice of them over
-//      and over; and her deck is the slice's planking turned end for end at
-//      every other copy, so that it runs on unbroken (forward of her deck
-//      is her superstructure's and her deckhouses' footings, not planking).
+//      and over; and her deck as her deck was where it lies before she was
+//      parted, abreast her No.3, run aft to the middle of the gap and back
+//      (forward of her deck is her superstructure's and her deckhouses'
+//      footings, not planking).
 //   3. No.2's barbette and turret, as the model draws them, are drawn again
 //      abaft her after superstructure, turned to face aft and raised to fire
 //      over No.3, as No.2 fires over No.1: her No.4.
@@ -209,7 +210,17 @@ export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4,
         if (w1 < -1e-4 || w2 < -1e-4 || w3 < -1e-4) continue;
         const along = w1 * P[a * 3 + ic] + w2 * P[b * 3 + ic] + w3 * P[c * 3 + ic];
         const off = Math.abs(along - p[ic]);
-        if (off < bd) { bd = off; best = [w1 * UV[a * 2] + w2 * UV[b * 2] + w3 * UV[c * 2], w1 * UV[a * 2 + 1] + w2 * UV[b * 2 + 1] + w3 * UV[c * 2 + 1]]; }
+        if (off < bd) {
+          bd = off;
+          best = [w1 * UV[a * 2] + w2 * UV[b * 2] + w3 * UV[c * 2], w1 * UV[a * 2 + 1] + w2 * UV[b * 2 + 1] + w3 * UV[c * 2 + 1]];
+          // and its picture anywhere across the plane it lies in
+          best.across = (q) => {
+            const v1 = ((B[1] - C[1]) * (q[ia] - C[0]) + (C[0] - B[0]) * (q[ib] - C[1])) / d;
+            const v2 = ((C[1] - A[1]) * (q[ia] - C[0]) + (A[0] - C[0]) * (q[ib] - C[1])) / d;
+            const v3 = 1 - v1 - v2;
+            return [v1 * UV[a * 2] + v2 * UV[b * 2] + v3 * UV[c * 2], v1 * UV[a * 2 + 1] + v2 * UV[b * 2 + 1] + v3 * UV[c * 2 + 1]];
+          };
+        }
       }
       return best;
     };
@@ -238,16 +249,24 @@ export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4,
           const w = copyTri(t, (x, y, zz, nx, ny, nz) => [x, y, zz - k * slab, nx, ny, nz]);
           if (paint) {
             // Her side painted as she is `insert` metres forward of where it
-            // lies; her deck as the slice is, turned end for end every other
-            // copy (so it meets the slice at the cut, and her after part,
-            // the copies being even in number, as the slice's after end).
+            // lies; her deck as hers was there before she was lengthened
+            // (the deck about her No.3, under her No.4's barbette in her),
+            // run aft from the cut to halfway and back again, so that it
+            // meets her deck unbroken at either end of the gap.
             // (her deck, not the ledge along the top of her belt)
             const deck = paint[1] > 0.7 && Math.min(...tri(t).map((i) => P[i * 3 + 1])) > deckAt - 1.5;
-            const src = (zp) => {
-              const q = cut - zp, f = Math.min(slab, Math.max(0, q - (k - 1) * slab));
-              return k % 2 ? cut + f : cut + slab - f;
-            };
-            const uv = w.map((i) => pictureAt(P[i * 3], P[i * 3 + 1], deck ? src(P[i * 3 + 2]) : P[i * 3 + 2] + insert, paint, m.M[t]));
+            const src = (zp) => { const q = cut - zp; return cut - Math.min(q, insert - q); };
+            // (A face of her deck painted whole off the one face of hers
+            // under its middle, not each corner off its own: the deck's
+            // picture is in pieces, and a face across two would be smeared
+            // over what lies between them.)
+            let uv;
+            if (deck) {
+              const c = [0, 1, 2].map((k) => w.reduce((q, i) => q + P[i * 3 + k] / 3, 0));
+              const zc0 = src(c[2]);
+              const at = pictureAt(c[0], c[1], zc0, paint, m.M[t]);
+              uv = at ? w.map((i) => at.across([P[i * 3], P[i * 3 + 1], P[i * 3 + 2] - c[2] + zc0])) : [null];
+            } else uv = w.map((i) => pictureAt(P[i * 3], P[i * 3 + 1], P[i * 3 + 2] + insert, paint, m.M[t]));
             if (uv.every(Boolean)) w.forEach((i, j) => { UV[i * 2] = uv[j][0]; UV[i * 2 + 1] = uv[j][1]; });
           }
           push(w[0], w[1], w[2], d); filled++;
