@@ -112,15 +112,20 @@ const PLATFORM = [42];
 // again there. Her side is 21.8 m out (21.6 m to port) there.
 const PODS = [{ x: 20.75, z: -17.87, side: 21.8 }, { x: -20.51, z: -17.89, side: 21.6 }];
 const POD_STEP = -6.44;
-// And six more 25 mm triples, each set beside one of the open triples on her
-// deck round her superstructure, a pair abreast as the Yamato has hers: the
-// one forward of it, and the two abaft it, a side, each drawn again
-// outboard of the one it pairs with, its foot ring with it.
+// And eight more 25 mm triples, in pairs either side of her: three a side
+// in a line on her after deck beside her after turrets, the same distance
+// apart -- abaft No.3 and abreast its fore side, clear of its gunhouse as it
+// trains, and abreast No.4, under its gunhouse on its tall barbette -- and
+// one a side on her forecastle ahead of No.1. Each an open triple of hers on
+// her deck (the one abreast her after superstructure, or for the forecastle
+// pair the one abreast No.1), its foot ring with it, drawn again there.
 const AA2 = [82, 84, 86, 88, 90, 92, 94, 96, 138];
+const AFT_TRIPLES = { x: 12.4, z: [-84.4, -69.7, -55.0] };
 const TRIPLES = [
-  { x: 10.386, z: 21.121, to: 16.2 }, { x: -10.432, z: 21.064, to: -16.2 },
-  { x: 12.672, z: -32.733, to: 16.8 }, { x: -12.395, z: -32.87, to: -16.8 },
-  { x: 11.678, z: -38.566, to: 16.4 }, { x: -11.459, z: -38.667, to: -16.4 },
+  { x: 12.672, z: -32.733, at: AFT_TRIPLES.z.map((z) => [AFT_TRIPLES.x, 0, z]) },
+  { x: -12.395, z: -32.87, at: AFT_TRIPLES.z.map((z) => [-AFT_TRIPLES.x, 0, z]) },
+  { x: 10.517, z: 57.454, at: [[6.3, -0.07, 80.2]] },
+  { x: -10.548, z: 57.417, at: [[-6.3, -0.07, 80.2]] },
 ];
 const ALSO = [
   ...HA.flatMap((h, i) => {
@@ -142,7 +147,7 @@ const ALSO = [
     { x: p.x, z: p.z, r: 2.6, nodes: [78, 80], to: [[0, 0, POD_STEP]] },
     { x: p.x, z: p.z, r: 2.7, nodes: [144], pick: (v, c) => c[1] > 9.95 || (c[1] > 6 && v.every((q) => Math.abs(q[0]) > p.side)), to: [[0, 0, POD_STEP]] },
   ]),
-  ...TRIPLES.map((t) => ({ x: t.x, z: t.z, r: 2.6, nodes: AA2, to: [[t.to - t.x, 0, 0]] })),
+  ...TRIPLES.map((t) => ({ x: t.x, z: t.z, r: 2.6, nodes: AA2, to: t.at.map(([x, dy, z]) => [x - t.x, dy, z - t.z]) })),
 ];
 
 const OUT_SKIN = 'client/js/render/satsuma2Skin.data.js';
