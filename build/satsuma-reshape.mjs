@@ -7,7 +7,10 @@
 //
 //   1. She is cut through, square across, just forward of No.3's barbette,
 //      and everything abaft the cut -- No.3, her quarterdeck, her stern, her
-//      screws and rudders -- is moved `insert` metres aft.
+//      screws and rudders -- is moved `insert` metres aft. What stands
+//      across the cut over her deck and stays where it is (`fixed`: her after
+//      15.5 cm, its barrels laid aft over the cut, and its barbette) is
+//      neither cut nor moved nor drawn into the gap.
 //   2. The gap is closed with copies of the slice of her just forward of the
 //      cut, `slab` metres long, where she is plain deck and plating: so her
 //      planking runs on, and her side, its paint and its weathering, are
@@ -29,10 +32,11 @@
  * No.2 that its barbette stands inside, every point of it, in the model's
  * pieces `ring` (besides the turret's own piece); `drop` the model's pieces
  * she does not carry, and `clear` boxes ({ x, y, z, nodes }) of what she
- * does not carry drawn into her other pieces; and `deck2` / `deck4` the height
+ * does not carry drawn into her other pieces; `fixed` boxes, the same, of
+ * what stays where it is; and `deck2` / `deck4` the height
  * of her deck about each; `turret` the model's piece that draws No.2.
  */
-export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, ring = [], drop = [], clear = [], wire = -1, loa }) {
+export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, ring = [], drop = [], clear = [], fixed = [], wire = -1, loa }) {
   return (m) => {
     const { P, NS, UV } = m;
     const N = m.N;
@@ -41,22 +45,26 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
       return P.length / 3 - 1;
     };
     const tri = (t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]];
-    const meta = (t) => ({ G: m.G[t], L: m.L[t], M: m.M[t] });
+    const meta = (t) => ({ G: m.G[t], L: m.L[t], M: m.M[t], S: still ? still[t] : 0 });
+    let still = null, still2 = null;
     let T2 = [], G2 = [], L2 = [], M2 = [];
-    const push = (a, b, c, d) => { T2.push(a, b, c); G2.push(d.G); L2.push(d.L); M2.push(d.M); };
-    const commit = () => { m.T = T2; m.G = G2; m.L = L2; m.M = M2; T2 = []; G2 = []; L2 = []; M2 = []; };
+    const push = (a, b, c, d) => { T2.push(a, b, c); G2.push(d.G); L2.push(d.L); M2.push(d.M); if (still2) still2.push(d.S || 0); };
+    const commit = () => {
+      m.T = T2; m.G = G2; m.L = L2; m.M = M2; T2 = []; G2 = []; L2 = []; M2 = [];
+      if (still2) { still = still2; still2 = []; }
+    };
 
     // ---- 0: what she does not carry ---------------------------------------
     // (The Shikishima's after 15.5 cm turret and its barbette stand where
     // her No.4 comes.)
+    const inside = (b, t) => {
+      if (b.nodes && !b.nodes.includes(m.L[t])) return false;
+      const c = [0, 1, 2].map((k) => tri(t).reduce((q, i) => q + P[i * 3 + k] / 3, 0));
+      return ['x', 'y', 'z'].every((a, k) => !b[a] || (c[k] >= b[a][0] && c[k] <= b[a][1]));
+    };
     {
       const gone = new Set(drop);
       const n0 = m.T.length / 3;
-      const inside = (b, t) => {
-        if (b.nodes && !b.nodes.includes(m.L[t])) return false;
-        const c = [0, 1, 2].map((k) => tri(t).reduce((q, i) => q + P[i * 3 + k] / 3, 0));
-        return ['x', 'y', 'z'].every((a, k) => !b[a] || (c[k] >= b[a][0] && c[k] <= b[a][1]));
-      };
       for (let t = 0; t < n0; t++) {
         if (gone.has(m.L[t]) || clear.some((b) => inside(b, t))) continue;
         const v = tri(t); push(v[0], v[1], v[2], meta(t));
@@ -67,6 +75,10 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
     // over the gap, not cut into it.
     const zs = (t) => tri(t).map((i) => P[i * 3 + 2]);
     const long = (t) => m.L[t] === wire && Math.max(...zs(t)) - Math.min(...zs(t)) > slab;
+    // What stays where it is: marked once, and the mark carried with each
+    // face through the cuts (a fixed face is never cut).
+    still = Uint8Array.from({ length: m.T.length / 3 }, (_, t) => (fixed.some((b) => inside(b, t)) ? 1 : 0));
+    still2 = [];
 
     // ---- split every face across z = plane ---------------------------------
     const lerpV = (a, b, plane) => {
@@ -89,7 +101,7 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
       for (let t = 0; t < n; t++) {
         const v = tri(t), d = meta(t);
         const s = v.map((i) => Math.sign(P[i * 3 + 2] - plane));
-        if (!(s.includes(1) && s.includes(-1)) || long(t)) { push(v[0], v[1], v[2], d); continue; }
+        if (!(s.includes(1) && s.includes(-1)) || long(t) || still[t]) { push(v[0], v[1], v[2], d); continue; }
         made++;
         // Walk the polygon round, putting in a point where an edge crosses.
         const fore = [], aft = [];
@@ -121,6 +133,7 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
     let moved = 0, filled = 0;
     for (let t = 0; t < n; t++) {
       const v = tri(t), d = meta(t), z = zc(t);
+      if (still[t]) { push(v[0], v[1], v[2], d); continue; }
       if (long(t)) {
         const w = copyTri(t, (x, y, zz, nx, ny, nz) => [x, y, zz < cut ? zz - insert : zz, nx, ny, nz]);
         push(w[0], w[1], w[2], d); moved++;

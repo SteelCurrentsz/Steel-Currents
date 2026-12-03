@@ -5,16 +5,16 @@
 // (https://skfb.ly/pzJ8Q), under Creative Commons Attribution 4.0.
 //
 //                Satsuma    Shikishima
-//   over all     305 m      283 m
+//   over all     313.8 m    283 m
 //   beam          44.0 m     41.9 m
 //   draught       11.4 m     11.2 m
 //
 // Her fore part is the Shikishima's to her length: her stem, No.1 and No.2,
-// her forward 15.5 cm and her superstructure stand where the Shikishima's do
-// from her bow. She is lengthened 22 m abaft her superstructure, so that it
-// stands further forward in her, and No.2 is drawn again there as her No.4,
-// superfiring aft over No.3; the Shikishima's after 15.5 cm, which stood
-// there, she does not carry. See build/satsuma-reshape.mjs.
+// her 15.5 cm and her superstructure stand where the Shikishima's do from her
+// bow. She is lengthened 30.8 m abaft her after 15.5 cm, so that her
+// superstructure stands further forward in her, and No.2 is drawn again there
+// as her No.4, superfiring aft over No.3, its gunhouse clear of the after
+// 15.5 cm's muzzles. See build/satsuma-reshape.mjs.
 //
 // Cut through build/kriss-hull.mjs by the Yamato's own description
 // (build/yamato-config.mjs), every place in it moved to hers, and drawn as
@@ -38,7 +38,7 @@ const KZ = 283 / 263;
 /** Her breadth and her depth against the Yamato's. */
 const KX = 44.0 / 38.9, KY = 11.4 / 10.4;
 /** How far she is lengthened, and where: just forward of No.3's barbette. */
-const INSERT = 22, CUT = -56.4, SLAB = 2.2;
+const INSERT = 30.8, CUT = -56.4, SLAB = 2.2;
 
 /** A length along the Yamato, in the Satsuma's metres, abaft the cut moved aft and all centred again. */
 const Z = (z) => { const s = z * KZ; return (s < CUT ? s - INSERT : s) + INSERT / 2; };
@@ -68,8 +68,9 @@ const kinds = Object.fromEntries(Object.entries(Y.kinds).map(([k, spec]) => {
   }
   return [k, s];
 }));
-// Her forward 15.5 cm triple alone.
-kinds.sec = { ...kinds.sec, nodes: [46], boxes: [kinds.sec.boxes[0]], gun: { ...kinds.sec.gun, rests: [0] } };
+// Her after 15.5 cm stays where it is when she is lengthened (`fixed`),
+// though its barrels reach aft over the cut: its box only centred again.
+kinds.sec = { ...kinds.sec, boxes: [kinds.sec.boxes[0], { ...box(Y.kinds.sec.boxes[1]), z: Y.kinds.sec.boxes[1].z.map((v) => v * KZ + INSERT / 2) }] };
 // And her No.4, No.2's box turned end for end onto her No.4's seat: cut after
 // No.3, under it.
 {
@@ -95,16 +96,12 @@ await prepare({
     cut: CUT, slab: SLAB, insert: INSERT, no2: NO2, no4: NO4,
     // Her deck about No.2, the highest of it under her barbette, and about her No.4.
     deck2: 8.45, deck4: 9.45,
-    turret: 102, barbette: 9.45, ring: [100, 144], wire: 148,
-    // The Shikishima's after 15.5 cm, its barbette and the deckhouse under
-    // it, with its rails, its fittings and what of her superstructure was
-    // fixed to it: everything over her deck there.
-    drop: [48], clear: [
-      { nodes: [42, 122, 138, 144, 148], x: [-11, 11], y: [9.55, 30], z: [-56.5, -48.4] },
-      // and forward to where her tower rises: the deckhouse's walls and top.
-      { nodes: [42, 122, 138, 144, 148], x: [-11, 11], y: [9.55, 17], z: [-48.4, -44] },
-      // A piece of the after 15.5 cm drawn into the forward one's.
-      { nodes: [46], z: [-56.5, -44] },
+    turret: 102, barbette: 8.9, ring: [100, 144], wire: 148,
+    // Her after 15.5 cm, its barrels laid aft over the cut, and its
+    // barbette, standing over her deck across it: left where they are.
+    fixed: [
+      { nodes: [46, 48] },
+      { nodes: [144], x: [-11, 11], y: [9.6, 30], z: [-58, -44] },
     ], loa: 263 * KZ + INSERT,
   }),
   paintLines: Y.paintLines.map((n) => n * KY),

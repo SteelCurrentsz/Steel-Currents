@@ -10905,10 +10905,10 @@ check('the Satsuma is the Yamato grown, with three 51 cm twins whose barrels rea
   }
 });
 
-check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4 superfiring aft over No.3', async () => {
+check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4 superfiring aft over No.3, and both her 15.5 cm', async () => {
   await loadShips(['satsuma', 'satsuma2']);
   const C = SHIP_CLASSES.satsuma2, K = SHIP_CLASSES.satsuma;
-  assert.equal(C.hull.length, 305);
+  assert.equal(C.hull.length, 313.8);
   assert.equal(C.gun.caliber, 510);
   assert.equal(C.turrets.length, 4);
   assert.ok(C.turrets.every((t) => t.guns === 2), 'not four twins');
@@ -10916,17 +10916,24 @@ check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4
   const g = built.group;
   g.updateMatrixWorld(true);
   assert.equal(built.turrets.length, 4);
-  assert.equal(built.secMounts.length, 1);
+  assert.equal(built.secMounts.length, 2);
   assert.equal(built.aaMounts.length, lightMounts(C).length);
   const box = new THREE.Box3().setFromObject(g);
-  assert.ok(Math.abs(box.max.z - box.min.z - 305) < 6, `drawn ${(box.max.z - box.min.z).toFixed(1)} m long`);
+  assert.ok(Math.abs(box.max.z - box.min.z - 313.8) < 6, `drawn ${(box.max.z - box.min.z).toFixed(1)} m long`);
   // Her fore part is the Shikishima's: No.1 and No.2 as far from her stem.
   const stem = (c) => c.hull.length / 2;
   for (const i of [0, 1]) assert.ok(Math.abs((stem(C) - C.turrets[i].z) - (stem(K) - K.turrets[i].z)) < 0.05, `${C.turrets[i].name} moved from her stem`);
+  // And her 15.5 cm, fore and aft of her superstructure, the after one facing aft.
+  for (const i of [0, 1]) assert.ok(Math.abs((stem(C) - C.secondary.mounts[i].z) - (stem(K) - K.secondary.mounts[i].z)) < 0.05, `15.5 cm ${i + 1} moved from her stem`);
   // No.4 abaft her superstructure, facing aft, higher than No.3 and forward of it.
   const [, , n3, n4] = built.turrets;
   assert.ok(n4.position.z > n3.position.z + 20 && n4.position.y > n3.position.y + 2, 'No.4 does not superfire over No.3');
   assert.ok(Math.abs(Math.abs(n4.rotation.y) - Math.PI) < 0.05, 'No.4 is not stowed facing aft');
+  // The after 15.5 cm's muzzles, laid aft, short of No.4's gunhouse.
+  const aft = built.secMounts.reduce((a, b) => (a.position.z < b.position.z ? a : b));
+  const tip = Math.min(...aft.userData.muzzles.map((m) => (aft.userData.gunNode || aft).localToWorld(m.clone()).z));
+  const house = new THREE.Box3().setFromObject(n4.children.find((c) => c.isMesh && c.name === 'skin:main'));
+  assert.ok(tip > house.max.z + 0.3, `the after 15.5 cm's muzzles (${tip.toFixed(1)}) reach No.4's gunhouse (${house.max.z.toFixed(1)})`);
   for (const t of built.turrets) {
     assert.ok(t.children.some((c) => c.isMesh && c.name === 'skin:main'), `${t.userData.name} has no 51 cm gunhouse`);
     assert.equal(t.userData.muzzles.length, 2);
