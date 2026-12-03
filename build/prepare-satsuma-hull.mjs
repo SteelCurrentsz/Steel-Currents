@@ -1,3 +1,7 @@
+// donotredo: the Shikishima is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this file as they are when the ships
+// are redone before release.
+//
 // IJN Satsuma, the "super Yamato", off the Yamato's own model -- "Yamato" by
 // vvmilleriii (https://skfb.ly/pzJ8Q), under Creative Commons Attribution
 // 4.0 -- drawn bigger alike in every direction (see satsuma.js), and cut

@@ -1,3 +1,7 @@
+// donotredo: the Yamato, the Shikishima and the Satsuma are finished and
+// checked (no holes, no misshapes, nothing extra). Leave their models and
+// this file as they are when the ships are redone before release.
+//
 // IJN Yamato's description, for build/kriss-hull.mjs: what build/prepare-
 // yamato-hull.mjs cuts her by, and build/prepare-satsuma-hull.mjs cuts the
 // Satsuma by, her model drawn bigger.

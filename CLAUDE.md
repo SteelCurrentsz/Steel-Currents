@@ -61,6 +61,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   closed test; store icons and screenshots.
 - Multiplayer lobbies don't accept custom designs; the market has no moderation.
 
+## Finished ships (donotredo)
+
+The Yamato (`yamato`), the Shikishima (`satsuma`) and the Satsuma (`satsuma2`)
+are finished and checked: no holes, no misshapes, nothing extra. The owner is
+redoing every ship model before release; **leave these three alone**. Their
+files are marked `donotredo` (grep for it): their classes in `shared/ships.js`,
+`client/js/render/{yamato,satsuma,satsuma2}.js`, and in `build/`
+`yamato-config.mjs`, `prepare-yamato-hull.mjs`, `prepare-satsuma-hull.mjs`,
+`prepare-satsuma2-hull.mjs`, `satsuma-reshape.mjs` and
+`prepare-shikishima-gun.mjs`. The data they write
+(`client/js/render/{yamato,satsuma,satsuma2}{Hull,Skin}.data.js` and the 51 cm
+gun's data) counts as theirs too.
+
 ## Models
 
 Most ship and aircraft models are the owner's Creative Commons (attribution)

@@ -19846,6 +19846,10 @@ export const SHIP_CLASSES = {
 
 };
 
+// donotredo: the Yamato is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this class as they are when the ships
+// are redone before release.
+//
 // The Yamato off her own model, as she sailed on her last sortie in April 1945:
 // her sister's design and her sister's machinery, but her wing 15.5 cm turrets
 // landed in 1944 for six more twin 12.7 cm high-angle mounts, and forty-six
@@ -20046,6 +20050,10 @@ SHIP_CLASSES.yamato = {
   },
 };
 
+// donotredo: the Shikishima is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this class as they are when the ships
+// are redone before release.
+//
 // IJN Shikishima (the class `satsuma`): the "super Yamato", the Design A-150 that was to follow the
 // Yamatos and was never laid down. What little is known of her is a ship of
 // around 90,000 tonnes on the Yamato's lines with six 51 cm guns in three twin
@@ -20229,6 +20237,10 @@ SHIP_CLASSES.yamato = {
   };
 }
 
+// donotredo: the Satsuma is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this class as they are when the ships
+// are redone before release.
+//
 // IJN Satsuma (the class `satsuma2`): the Shikishima lengthened aft for a
 // fourth twin 51 cm turret -- eight guns where she has six -- and a little
 // broader. Her fore part is the Shikishima's to her length: her stem, No.1

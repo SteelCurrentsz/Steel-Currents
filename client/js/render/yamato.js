@@ -1,3 +1,7 @@
+// donotredo: the Yamato is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this file as they are when the ships
+// are redone before release.
+//
 // IJN Yamato, drawn from the owner's model of her.
 //
 // Sixty-five thousand tonnes, two hundred and sixty-three metres and nine

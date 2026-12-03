@@ -1,3 +1,7 @@
+// donotredo: the Satsuma is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this file as they are when the ships
+// are redone before release.
+//
 // The Satsuma made from the Shikishima's model (see build/prepare-satsuma2-hull.mjs):
 // her fore part left as the Shikishima's, and her after part lengthened, to
 // carry a second twin 51 cm turret aft, superfiring over her No.3.
@@ -185,17 +189,17 @@ export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4,
     let found = 0, missed = 0;
     // (Failing a face lying the same way there -- a ledge of hers that runs
     // out forward -- off her side there, as it is seen from abeam.)
-    const pictureAt = (x, y, z, nrm, mat) => {
-      const best = faceAt(x, y, z, nrm, mat, false) || faceAt(x, y, z, nrm, mat, true);
+    const pictureAt = (x, y, z, nrm, mat, reach = 3) => {
+      const best = faceAt(x, y, z, nrm, mat, false, reach) || faceAt(x, y, z, nrm, mat, true, reach);
       if (best) found++; else missed++;
       return best;
     };
-    const faceAt = (x, y, z, nrm, mat, abeam) => {
+    const faceAt = (x, y, z, nrm, mat, abeam, reach = 3) => {
       const flat = !abeam && Math.abs(nrm[1]) > 0.7;
       // across (a, b) the face is seen; `c` the way it is seen along.
       const [ia, ib, ic] = flat ? [0, 2, 1] : [1, 2, 0];
       const p = [x, y, z];
-      let best = null, bd = 3;
+      let best = null, bd = reach;
       for (const t of byZ.get(Math.floor(z)) || []) {
         if (m.M[t] !== mat) continue;
         const fn = NRM.get(t);
@@ -227,6 +231,7 @@ export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4,
     const copies = Math.round(insert / slab);
     if (Math.abs(copies * slab - insert) > 1e-6 || copies % 2) throw new Error('the slice must go into the gap an even number of times');
     let moved = 0, filled = 0;
+    const sideAt = new Map();
     for (let t = 0; t < n; t++) {
       const v = tri(t), d = meta(t), z = zc(t);
       if (still[t]) { push(v[0], v[1], v[2], d); continue; }
@@ -245,8 +250,14 @@ export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4,
       push(v[0], v[1], v[2], d);
       if (z < cut + slab) {
         const paint = HULL.has(m.L[t]) ? fnorm(t) : null;
+        // Her side, bilge and bottom in each slice drawn a little long, 1.5 cm
+        // past either end, so the slices overlap: the slice is cut out of
+        // her at two places, and where she curves the two sections are not
+        // the same line, so slices butted end to end left a hairline crack
+        // at every joint, seen from afar as a pale seam down her side.
+        const lap = paint && paint[1] < 0.7 ? 1 + 0.03 / slab : 1, mid = cut + slab / 2;
         for (let k = 1; k <= copies; k++) {
-          const w = copyTri(t, (x, y, zz, nx, ny, nz) => [x, y, zz - k * slab, nx, ny, nz]);
+          const w = copyTri(t, (x, y, zz, nx, ny, nz) => [x, y, mid + (zz - mid) * lap - k * slab, nx, ny, nz]);
           if (paint) {
             // Her side painted as she is `insert` metres forward of where it
             // lies; her deck as hers was there before she was lengthened
@@ -266,7 +277,25 @@ export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4,
               const zc0 = src(c[2]);
               const at = pictureAt(c[0], c[1], zc0, paint, m.M[t]);
               uv = at ? w.map((i) => at.across([P[i * 3], P[i * 3 + 1], P[i * 3 + 2] - c[2] + zc0])) : [null];
-            } else uv = w.map((i) => pictureAt(P[i * 3], P[i * 3 + 1], P[i * 3 + 2] + insert, paint, m.M[t]));
+            } else {
+              // Her side corner by corner, off her plating `insert` forward
+              // of it: one picture for each point, whichever face it is a
+              // corner of, so that her slices meet without a step in their
+              // pictures (where two faces either side of a slice took the
+              // same point off two pieces of her picture, the step drew a
+              // pale seam down her side at every slice, seen from afar).
+              uv = w.map((i) => {
+                const key = `${m.M[t]}|${Math.round(P[i * 3] * 1000)},${Math.round(P[i * 3 + 1] * 1000)},${Math.round(P[i * 3 + 2] * 1000)}`;
+                if (!sideAt.has(key)) sideAt.set(key, pictureAt(P[i * 3], P[i * 3 + 1], P[i * 3 + 2] + insert, paint, m.M[t]));
+                return sideAt.get(key);
+              });
+            }
+            // (A face whose corners fell on pieces of her picture far apart
+            // -- her bilge keel's, run out from her plating forward of it --
+            // stretched across all between them, a smear of stripes: such a
+            // face keeps the slice's own picture.)
+            const spread = (q) => Math.max(...[[0, 1], [1, 2], [0, 2]].map(([a, b]) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1])));
+            if (!deck && uv.every(Boolean) && spread(uv) > 3 * spread(w.map((i) => [UV[i * 2], UV[i * 2 + 1]])) + 0.01) uv = [null];
             if (uv.every(Boolean)) w.forEach((i, j) => { UV[i * 2] = uv[j][0]; UV[i * 2 + 1] = uv[j][1]; });
           }
           push(w[0], w[1], w[2], d); filled++;

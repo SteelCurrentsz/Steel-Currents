@@ -1,3 +1,7 @@
+// donotredo: the Shikishima is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this file as they are when the ships
+// are redone before release.
+//
 // IJN Shikishima (the class `satsuma`, first built as the Satsuma): the
 // "super Yamato", on the Yamato's own model drawn bigger.
 //

@@ -1,3 +1,7 @@
+// donotredo: the Yamato, the Shikishima and the Satsuma are finished and
+// checked (no holes, no misshapes, nothing extra). Leave their models and
+// this file as they are when the ships are redone before release.
+//
 // The Satsuma's main battery: the owner's model of the 51 cm twin turret
 // (assets/models/Shikishima510mmGun-balanced-compressed.glb), every face of
 // it, in the frame krissShip.js trains a turret in: its gunhouse about its

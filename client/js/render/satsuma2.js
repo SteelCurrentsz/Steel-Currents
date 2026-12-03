@@ -1,3 +1,7 @@
+// donotredo: the Satsuma is finished and checked (no holes, no misshapes,
+// nothing extra). Leave her model and this file as they are when the ships
+// are redone before release.
+//
 // IJN Satsuma (the class `satsuma2`): the Shikishima lengthened aft for a
 // fourth twin 51 cm turret -- eight guns where she has six.
 //
