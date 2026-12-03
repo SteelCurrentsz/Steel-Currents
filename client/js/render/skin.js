@@ -28,8 +28,17 @@ const b64bytes = (s) => {
 /**
  * Her skin, off her skin data module `S`, drawn `scale` times as big as the
  * model was cut (a ship built to her model's lines larger than it).
+ *
+ * `scale` may instead be `[across, up, along]`: her hull -- her plating, her
+ * superstructure and her rigging -- drawn longer, wider or deeper than her
+ * model, each way by its own measure (the Satsuma's, the Shikishima's lines
+ * stretched). Her mountings are then drawn alike every way at `mounts` (by
+ * default as long as she is grown), each on its seat where her stretched
+ * hull carries it: a turret is not squashed with the hull under it.
  */
-export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {}) {
+export function skinOf(S, { scale: given = 1, mounts = null, shininess = 18, specular = 0x262a2e } = {}) {
+  const AX = Array.isArray(given) ? given.slice() : [given, given, given];
+  const scale = mounts ?? (Array.isArray(given) ? given[2] : given);
   const byKey = new Map();
   S.GROUPS.forEach((g, i) => byKey.set(g.key, i));
   const chunksOf = S.GROUPS.map(() => []);
@@ -37,8 +46,11 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
 
   // ------------------------------------------------------- decoding ----
   const raw = new Map();
+  const HULLISH = new Set(['hull', 'wire']);
   function decode(c) {
     if (raw.has(c)) return raw.get(c);
+    // Her hull stretched each way by its own measure; a mounting alike every way.
+    const sc = HULLISH.has(S.GROUPS[c.g].key) ? AX : [scale, scale, scale];
     const bytes = b64bytes(c.b64);
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     const nv = c.nv;
@@ -52,10 +64,11 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
     const uv = new Float32Array(nv * 2);
     for (let i = 0; i < nv * 3; i++) {
       const k = i % 3;
-      pos[i] = (c.lo[k] + (q[i] / 65535) * (c.hi[k] - c.lo[k])) * scale;
+      pos[i] = (c.lo[k] + (q[i] / 65535) * (c.hi[k] - c.lo[k])) * sc[k];
     }
     for (let i = 0; i < nv; i++) {
-      const x = n8[i * 4] / 127, y = n8[i * 4 + 1] / 127, z = n8[i * 4 + 2] / 127;
+      // A normal goes the other way to a stretch: over each measure, not times it.
+      const x = n8[i * 4] / 127 / sc[0], y = n8[i * 4 + 1] / 127 / sc[1], z = n8[i * 4 + 2] / 127 / sc[2];
       const l = Math.hypot(x, y, z) || 1;
       nor[i * 3] = x / l; nor[i * 3 + 1] = y / l; nor[i * 3 + 2] = z / l;
     }
@@ -169,7 +182,7 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
    */
   const sections = new Map();
   function hull(group, loa) {
-    const half = (loa * scale) / 2;
+    const half = (loa * AX[2]) / 2;
     const g = byKey.get('hull');
     for (const c of chunksOf[g] || []) {
       if (!sections.has(c)) {
@@ -226,8 +239,8 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
     const g = byKey.get('hull');
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const c of chunksOf[g] || []) {
-      x0 = Math.min(x0, c.lo[0] * scale); x1 = Math.max(x1, c.hi[0] * scale);
-      z0 = Math.min(z0, c.lo[2] * scale); z1 = Math.max(z1, c.hi[2] * scale);
+      x0 = Math.min(x0, c.lo[0] * AX[0]); x1 = Math.max(x1, c.hi[0] * AX[0]);
+      z0 = Math.min(z0, c.lo[2] * AX[2]); z1 = Math.max(z1, c.hi[2] * AX[2]);
     }
     const nx = Math.ceil((x1 - x0) / CELL) + 1, nz = Math.ceil((z1 - z0) / CELL) + 1;
     const low = new Float32Array(nx * nz).fill(Infinity);
@@ -279,8 +292,8 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
     const g = byKey.get('hull');
     let y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const c of chunksOf[g] || []) {
-      y0 = Math.min(y0, c.lo[1] * scale); y1 = Math.max(y1, c.hi[1] * scale);
-      z0 = Math.min(z0, c.lo[2] * scale); z1 = Math.max(z1, c.hi[2] * scale);
+      y0 = Math.min(y0, c.lo[1] * AX[1]); y1 = Math.max(y1, c.hi[1] * AX[1]);
+      z0 = Math.min(z0, c.lo[2] * AX[2]); z1 = Math.max(z1, c.hi[2] * AX[2]);
     }
     const nz = Math.ceil((z1 - z0) / CZ) + 1, ny = Math.ceil((y1 - y0) / CY) + 1;
     const far = [new Float32Array(nz * ny), new Float32Array(nz * ny)];
@@ -320,5 +333,5 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
   }
   /** Once every picture of hers asked for so far has come in. */
   const ready = () => Promise.all(waiting);
-  return { has, frame, meshes, hull, material, scale, ready, bottomAt, breadthAt, groups: S.GROUPS };
+  return { has, frame, meshes, hull, material, scale, axes: AX, ready, bottomAt, breadthAt, groups: S.GROUPS };
 }
