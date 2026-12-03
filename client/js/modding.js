@@ -16,7 +16,7 @@ import {
   catalog, stockBlueprint, evaluate, cleanBlueprint, hullLimits, registerDesign, designClass,
   lockOf, partLocks, turretVariants,
 } from '../../shared/modding.js';
-import { SHIP_CLASSES } from '../../shared/ships.js';
+import { SHIP_CLASSES, radarSet } from '../../shared/ships.js';
 import * as kept from './designs.js';
 import { ADS_REQUIRED, gateOpen, upgradeState, watchAdForUpgrade } from './premium.js';
 import { serviceHttp } from './net.js';
@@ -343,7 +343,7 @@ function renderStats() {
     ['Hit points', fmt(c.hp), bar(c.hp / sc.hp)],
     ['Anti-aircraft', `${c.aa.dps} dps`, bar(c.aa.dps / Math.max(1, sc.aa))],
     ['Spotted at', `${(c.concealment / 1000).toFixed(1)} km`, ''],
-    ['Radar', `${(c.radarRange / 1000).toFixed(1)} km`, ''],
+    ['Radar', radarLine(c), ''],
     ['Turning', `${(c.turnRate * 57.3).toFixed(1)}°/s`, ''],
     ['Superstructure', st.superScale < 0.999 ? `scaled to ${Math.round(st.superScale * 100)}%` : 'full size', ''],
   ];
@@ -564,4 +564,12 @@ async function publish(bp) {
   } catch (e) {
     hooks.toast(e.message && e.message !== 'Failed to fetch' ? e.message : 'Could not reach the market. It needs an internet connection.');
   }
+}
+
+/** Her set as the stat sheet reads it: reach, kind, and how long it takes to hold a contact. */
+function radarLine(c) {
+  const set = radarSet(c);
+  if (!(set.range > 0)) return 'none';
+  const kind = { modern: 'modern', late: 'late-war', early: 'early-war' }[set.grade] || '';
+  return `${(set.range / 1000).toFixed(1)} km · ${kind} · ${set.sweep} s to hold a contact`;
 }

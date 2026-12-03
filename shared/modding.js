@@ -18,7 +18,7 @@
 // or she simply sinks to her armour belt. Every hull "as built" weighs and
 // sails exactly as the real ship does; everything else is a trade.
 
-import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, PLAYABLE, MODERN_SHIPS, CIVIL_SHIPS } from './ships.js';
+import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, PLAYABLE, MODERN_SHIPS, CIVIL_SHIPS, radarSet } from './ships.js';
 import { KNOTS } from './math.js';
 
 /** What a blueprint may be built on: warship hulls. */
@@ -652,6 +652,13 @@ export function designClass(input, author = '', { preview = false } = {}) {
   cls.hp = Math.round(base.hp * ratio ** 0.8);
   const bridge = SHIP_CLASSES[bp.superstructure];
   cls.radarRange = bridge.radarRange;
+  // The bridge's set, sweep and weather and all: a wartime set on a modern
+  // hull is still a wartime set. Her own echo stays her hull's.
+  {
+    const set = radarSet(bridge);
+    cls.radarSweep = set.sweep;
+    cls.radarResist = set.resist;
+  }
   cls.concealment = Math.round(base.concealment * (cls.hull.superstructure / base.hull.superstructure) ** 0.4 * ratio ** 0.1);
   cls.fireDetectPenalty = Math.round(base.fireDetectPenalty * (gun.caliber / base.gun.caliber) ** 0.5);
 

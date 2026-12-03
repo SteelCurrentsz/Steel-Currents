@@ -81,7 +81,7 @@ import { craneSpot, HOIST_TIME, HOIST_SPEED, HOIST_REACH, HOIST_WAIT, aloftFoe, 
 import { alightFault, vStallOf, unstickSpeed, SEAPLANES, waterTrim } from '../shared/alight.js';
 import { SEAPLANE_FITS } from '../client/js/render/seaplaneFits.js';
 import { cutModel } from '../client/js/render/seaplaneFit.js';
-import { FITTED_SCOUTS } from '../shared/ships.js';
+import { FITTED_SCOUTS, radarSet } from '../shared/ships.js';
 import { Pilot as SeaPilot, instruct as seaInstruct } from '../shared/pilot.js';
 import { createStaff, stepStaff, setCourse } from '../server/command.js';
 import {
@@ -11319,7 +11319,9 @@ check('damage control shores her first and only pumps on the second call', () =>
 });
 
 check('concealment: a destroyer is invisible before it opens fire', () => {
-  const { state, a, b } = duel('fletcher', 'iowa', 8000);
+  // The Yamato's wartime set holds a destroyer no further out than six and a
+  // half kilometres (see radarSet): at eight she is dark to it.
+  const { state, a, b } = duel('fletcher', 'yamato', 8000);
   a.aimX = b.x; a.aimZ = b.z;
   for (let i = 0; i < 10; i++) step(state, DT);
   assert.equal(a.spottedBy[1], false, 'DD inside 8 km should still be dark to a BB');
@@ -11328,6 +11330,63 @@ check('concealment: a destroyer is invisible before it opens fire', () => {
   assert.ok(fireGuns(state, a) > 0, 'destroyer should get a salvo away');
   for (let i = 0; i < 10; i++) step(state, DT);
   assert.equal(a.spottedBy[1], true, 'firing should light the destroyer up');
+});
+
+check('radar: every ship her own set, a big echo is held first, a set takes a sweep or two, and a storm blinds the old ones', () => {
+  // When each side first has the other, in seconds, null for never.
+  const sighting = (aCls, bCls, gap, weather = 'sunny', arcade = false, secs = 15) => {
+    const { state, a, b } = duel(aCls, bCls, gap);
+    state.world.weather = weather; state.world.fog = false; state.world.arcade = arcade;
+    let ab = null, ba = null;
+    for (let i = 0; i < secs / DT; i++) {
+      step(state, DT);
+      if (ab == null && b.spottedBy[0]) ab = state.t;
+      if (ba == null && a.spottedBy[1]) ba = state.t;
+    }
+    return [ab, ba];
+  };
+  // Some have no set at all, and their sets are not all the same set.
+  assert.equal(radarSet(SHIP_CLASSES.fubuki).range, 0);
+  assert.equal(radarSet(SHIP_CLASSES.burke).grade, 'modern');
+  assert.equal(radarSet(SHIP_CLASSES.iowa).grade, 'late');
+  assert.equal(radarSet(SHIP_CLASSES.fletcher).grade, 'early');
+  assert.ok(radarSet(SHIP_CLASSES.yamato).echo > radarSet(SHIP_CLASSES.fletcher).echo, 'a battleship is no bigger an echo than a destroyer');
+
+  // The Burke's SPY-1 has a Fletcher ten kilometres out at once; the
+  // Fletcher's wartime set never has the Burke's small echo at all.
+  let [ab, ba] = sighting('burke', 'fletcher', 10000);
+  assert.ok(ab != null && ab < 1.5, `the Burke took ${ab} s to have the Fletcher`);
+  assert.equal(ba, null, 'the Fletcher had the Burke on a wartime set');
+
+  // Inside the Iowa's reach, the Fletcher's set has the battleship at once
+  // (she is a mountain of steel) and the Iowa needs a few sweeps for the
+  // destroyer's small blip: the destroyer spots first.
+  [ab, ba] = sighting('fletcher', 'iowa', 8500);
+  assert.ok(ab != null && ba != null && ab < ba, `the Fletcher at ${ab} s, the Iowa at ${ba} s`);
+  assert.ok(ba >= 2, `the Iowa's set built a track in ${ba} s`);
+
+  // A ship with no set sees what her lookouts see and no more.
+  [ab, ba] = sighting('fletcher', 'fubuki', 6000);
+  assert.ok(ab != null, 'the Fletcher\'s set did not have the Fubuki at six kilometres');
+  assert.equal(ba, null, 'the Fubuki saw the Fletcher at six kilometres with no set');
+
+  // Weather: a thunderstorm takes the Iowa's set in on a destroyer, and a
+  // super typhoon takes even the Burke's in, though by much less.
+  assert.equal(sighting('fletcher', 'iowa', 8500, 'thunder')[1], null, 'a thunderstorm did nothing to the Iowa\'s set');
+  assert.ok(sighting('burke', 'fletcher', 13000)[0] != null, 'the Burke lost a Fletcher at thirteen kilometres on a clear day');
+  assert.equal(sighting('burke', 'fletcher', 13000, 'super_typhoon')[0], null, 'a super typhoon did nothing to the Burke\'s set');
+  assert.ok(sighting('burke', 'fletcher', 10000, 'super_typhoon')[0] != null, 'a super typhoon blinded a modern set altogether');
+  // And it is the radar, not the eyes: fog does nothing to a set.
+  {
+    const { state, a, b } = duel('burke', 'fletcher', 10000);
+    state.world.weather = 'sunny'; state.world.fog = true;
+    for (let i = 0; i < 3 / DT; i++) step(state, DT);
+    assert.ok(b.spottedBy[0], 'the Burke\'s set lost a destroyer in a fog');
+  }
+
+  // Arcade: none of it. Everything is seen at once, whatever the weather.
+  [ab, ba] = sighting('fubuki', 'fletcher', 13000, 'super_typhoon', true, 1);
+  assert.ok(ab != null && ba != null && ab < 0.2 && ba < 0.2, 'an arcade battle kept a ship hidden');
 });
 
 check('a hull answers the helm and loses speed in the turn', () => {
@@ -34071,15 +34130,23 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     let [seen, d] = at(20);
     assert.ok(SIM.submerged(mo) && SIM.monsterHalfUnder(mo), `at ${d} m she is not half under`);
     assert.ok(seen, 'half under, the lookouts lost her');
-    // Right down: out of the lookouts' sight, but inside a radar set's reach.
+    // Right down: out of the lookouts' sight, but inside a radar set's reach
+    // -- once the set has held her a few sweeps (see radarSet).
     far.x = 0; far.z = -6000; near.x = 0; near.z = 3000;
-    [seen, d] = at(50);
+    const held = (depth, s) => { let r; for (let i = 0; i < s * 10; i++) r = at(depth); return r; };
+    [seen, d] = held(50, 8);
     assert.ok(!SIM.monsterHalfUnder(mo), `at ${d} m she is still half under`);
     assert.ok(seen, `deep, ${Math.round(Math.hypot(near.x - mo.x, near.z - mo.z))} m off a Fletcher's radar, she was not on it`);
-    // Nobody's set reaching her and nobody close: down is down.
-    near.x = 0; near.z = 8000;
+    // Nobody's set reaching her and nobody close: down is down. A Fletcher's
+    // set holds something her size ten kilometres out, which is further than
+    // this field is wide -- but in a super typhoon her wartime set has a
+    // third of that left (see radarWeatherOf).
+    far.x = 0; far.z = -11500; near.x = 0; near.z = 11500;
+    const wx = state.world.weather;
+    state.world.weather = 'super_typhoon';
     [seen] = at(50);
-    assert.ok(!seen, 'deep and out of every set\'s reach, she was seen');
+    assert.ok(!seen, `deep and out of every set's reach, she was seen: ${ships.map((q) => Math.round(Math.hypot(q.x - mo.x, q.z - mo.z)))} m off`);
+    state.world.weather = wx;
     // Arcade: on both plots, at any depth.
     state.world.arcade = true;
     [seen] = at(50);

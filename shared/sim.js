@@ -6,7 +6,7 @@ import {
   clamp, lerp, wrapAngle, angleDelta, approachAngle, approach, dist, dist2,
   headingTo, localToWorld, worldToLocal, pointInBox, makeRng, gauss, TAU, KNOTS,
 } from './math.js';
-import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS } from './ships.js';
+import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS, radarSet } from './ships.js';
 import { TORPEDOES, torpedoDamage } from './torpedoes.js';
 import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
@@ -37,6 +37,7 @@ import {
 import {
   MAP_HALF, blockedByLand, islandAt, islandRadius, landAt, spawnPoint, getWeather,
   groundHeight, keelGround, addGouge, gougeWire, soilAt, addCrater, addNukeCrater, floodNear, craterWire, landCeiling, sightOf, drawnGround, shoreDistance,
+  radarWeatherOf,
 } from './world.js';
 import {
   worksImpact, blastWorks, stepWorks, clearForBattery, siteOnWorks, worksCeiling, breachedAt,
@@ -3155,7 +3156,7 @@ const UR_FIX = 40;
  */
 export function realismSpread(state, ship, d) {
   if (!state.ultraRealism) return 1;
-  return realismTime(state) * radarFactor(ship, d);
+  return realismTime(state) * radarFactor(ship, d, state.world);
 }
 
 /** The time part of it: UR_OPEN at the first shot, one after half an hour. */
@@ -3167,11 +3168,14 @@ export function realismTime(state) {
   return 1 + (UR_OPEN - 1) * left;
 }
 
-/** Her radar's part of it: under one with the target in reach, over one without radar. */
-export function radarFactor(ship, d) {
-  const radar = shipClass(ship).radarRange || 0;
-  if (radar <= 0) return 1.5;
-  return d <= radar ? 0.65 : 1.05;
+/**
+ * Her radar's part of it: under one with the target in reach, over one without
+ * radar. Her set's reach is what the weather leaves of it (see radarWeatherOf).
+ */
+export function radarFactor(ship, d, world = null) {
+  const set = radarSet(shipClass(ship));
+  if (set.range <= 0) return 1.5;
+  return d <= set.range * radarWeatherOf(world, set.resist) ? 0.65 : 1.05;
 }
 
 /**
@@ -3187,7 +3191,7 @@ export function realismBias(state, ship, d) {
     ship.urErr = clamp(gauss(state.rng), -2, 2);
   }
   const time = (realismTime(state) - 1) / (UR_OPEN - 1);
-  return ship.urErr * d * (0.012 + 0.07 * time) * radarFactor(ship, d);
+  return ship.urErr * d * (0.012 + 0.07 * time) * radarFactor(ship, d, state.world);
 }
 
 /**
@@ -21712,6 +21716,9 @@ export function monsterHalfUnder(ship) {
   return !!shipClass(ship).monster && submerged(ship) && ship.depth <= MONSTER.deep * 0.5;
 }
 
+/** How often the lookouts and the sets report: every third tick (see step). */
+const DETECT_DT = 3 * DT;
+
 function stepDetection(state) {
   for (const s of state.ships) {
     // A wreck stays in sight of whoever had her in sight when she went, and
@@ -21751,9 +21758,11 @@ function stepDetection(state) {
     // so a ship with a set has her at any depth within its reach.
     const down = tc.dive && submerged(target) && !monsterHalfUnder(target);
     if (down) conceal = tc.dive.concealment;
-    // Weather shortens the range a lookout can pick her up at. Radar below is
-    // left alone, which is the whole point of radar: in a rain squall a set is
-    // worth more than every pair of eyes on the ship.
+    // Weather shortens the range a lookout can pick her up at. It does much
+    // less to a radar set, which is the whole point of radar: in a rain squall
+    // a set is worth more than every pair of eyes on the ship. Much less is
+    // not nothing, though -- a typhoon's rain and seas fill a wartime scope
+    // with clutter (see radarWeatherOf). Fog does nothing to a set at all.
     conceal *= sightOf(state.world);
     if (target.fires > 0) conceal *= 1.25;
     // A lit searchlight is the brightest thing on the sea, and it gives her
@@ -21763,22 +21772,53 @@ function stepDetection(state) {
       conceal = Math.max(conceal, LAMP_SEEN * sightOf(state.world));
     }
 
-    for (const observer of state.ships) {
-      if (!observer.alive || observer.team === target.team) continue;
-      // His side has her already: nobody else on it need look.
-      if (target.spottedBy[observer.team]) continue;
-      const oc = shipClass(observer);
-      const d = dist(observer.x, observer.z, target.x, target.z);
-      // Smoke lying between them, or over either of them, hides her from his
-      // lookouts until she is close aboard -- and from his set, which in this
-      // war could not be trusted through a screen to tell a ship from it.
-      const smoked = smokeBetween(state, observer.x, observer.z, target.x, target.z);
-      const radar = d < oc.radarRange * 0.55 && !smoked
-        && !(tc.dive && submerged(target) && !tc.monster);
-      if (d > (smoked ? conceal * 0.22 : conceal) && !radar) continue;
-      if (d > 900 && landHides(state.world, observer.x, mastheadOf(observer), observer.z,
-        target.x, mastheadOf(target), target.z)) continue;
-      target.spottedBy[observer.team] = true;
+    // On a radar set she is her echo (see radarSet): a battleship is a
+    // great deal of steel to send a pulse back and is held a long way out,
+    // a destroyer much nearer in and a surfaced boat nearer still. Which is
+    // how a destroyer with a good set has a battleship on her plot well
+    // before the battleship's set has her. A boat that is down returns
+    // nothing at all.
+    const echo = radarSet(tc).echo;
+    const unechoed = tc.dive && submerged(target) && !tc.monster;
+    if (!target.radarHold) target.radarHold = [0, 0];
+    for (let team = 0; team < 2; team++) {
+      if (team === target.team) continue;
+      let seen = false;
+      let rate = 0;
+      for (const observer of state.ships) {
+        if (!observer.alive || observer.team !== team) continue;
+        const d = dist(observer.x, observer.z, target.x, target.z);
+        // Smoke lying between them, or over either of them, hides her from his
+        // lookouts until she is close aboard -- and from his set, which in this
+        // war could not be trusted through a screen to tell a ship from it.
+        const smoked = smokeBetween(state, observer.x, observer.z, target.x, target.z);
+        const eyes = d <= (smoked ? conceal * 0.22 : conceal);
+        let set = null;
+        if (!eyes && !smoked && !unechoed) {
+          set = radarSet(shipClass(observer));
+          // Her set reaches as far as its range, times her echo, times what
+          // the weather has left of it: a storm's clutter swallows a blip.
+          if (!(set.range > 0 && d < set.range * echo * radarWeatherOf(state.world, set.resist))) set = null;
+        }
+        if (!eyes && !set) continue;
+        if (d > 900 && landHides(state.world, observer.x, mastheadOf(observer), observer.z,
+          target.x, mastheadOf(target), target.z)) continue;
+        if (eyes) { seen = true; break; }
+        // On the set, but not on the plot until it has been held a sweep or
+        // so -- longer in heavy weather, when the blip comes and goes in the
+        // clutter. The quickest set on his side that has her sets the pace.
+        const wx = radarWeatherOf(state.world, set.resist);
+        rate = Math.max(rate, set.sweep > 0 ? wx / set.sweep : Infinity);
+      }
+      // A ship somebody has in sight is a ship his side's sets are already
+      // tracking; one nobody has is a contact to be built up sweep by sweep,
+      // and lost the moment no set holds her.
+      let hold = target.radarHold[team];
+      if (seen) hold = 1;
+      else if (rate > 0) hold = Math.min(1, hold + DETECT_DT * rate);
+      else hold = 0;
+      target.radarHold[team] = hold;
+      if (seen || hold >= 1) target.spottedBy[team] = true;
     }
   }
   // Aircraft spot for their own side -- and a Hawkeye with her radar, a very
@@ -21788,7 +21828,9 @@ function stepDetection(state) {
     for (const target of state.ships) {
       if (!target.alive || target.team === p.team) continue;
       if (aew && submerged(target) && !shipClass(target).monster) continue;
-      if (dist(p.x, p.z, target.x, target.z) < (aew ? AEW_RADAR : 3200)) target.spottedBy[p.team] = true;
+      // The Hawkeye's set is a modern one, and shrugs off most of a storm.
+      const reach = aew ? AEW_RADAR * radarWeatherOf(state.world, 0.7) : 3200;
+      if (dist(p.x, p.z, target.x, target.z) < reach) target.spottedBy[p.team] = true;
     }
   }
   // And so do the heavies, a great deal further -- which is the one thing a

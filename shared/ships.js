@@ -3387,6 +3387,9 @@ export const SHIP_CLASSES = {
     fireDetectPenalty: 3600,
     // SPY-1: further than anything else at sea.
     radarRange: 22000,
+    // And on somebody else's set she is a good deal smaller than she is:
+    // see radarSet.
+    radarEcho: 0.6,
     repairCooldown: 60,
     repairHeal: 0.11,
     smokeCharges: 2,
@@ -24949,6 +24952,42 @@ export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57'
  * everything else is WWII.
  */
 export const MODERN_SHIPS = new Set(['chapayev', 'stalingrad', 'vanguard', 'guangzhou', 'sovremenny', 'slava', 'nakhimov', 'burke', 'ticonderoga', 'desmoines', 'leviathan', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov']);
+
+/**
+ * A ship's radar set, and what she looks like on everybody else's.
+ *
+ *   range    how far out the set holds a ship of an ordinary size (an echo of
+ *            one), in metres; nought for a ship with no set at all. A big
+ *            ship is held further out than this and a small one nearer in.
+ *   sweep    how many seconds a contact has to be held, sweep after sweep,
+ *            before the plot believes it and her side has the ship: the
+ *            1940s A-scopes needed an operator to pick a blip out of the
+ *            grass, a modern set tracks on its first look.
+ *   resist   how much of what the weather does to an echo the set shrugs
+ *            off, nought to one: rain, hail and a high sea return echoes of
+ *            their own, and a wartime set was blinded by them where a
+ *            modern one filters them out.
+ *   echo     how big a target SHE is on somebody else's set, as a multiple
+ *            of an ordinary ship's echo: off her size, which her
+ *            concealment already stands for, unless the class says.
+ *
+ * A class may set radarSweep, radarResist and radarEcho to say otherwise;
+ * otherwise they come off the set's range and the ship's era.
+ */
+export function radarSet(cls) {
+  const range = cls.radarRange || 0;
+  const modern = MODERN_SHIPS.has(cls.id) || cls.modern === true || range >= 16000;
+  const grade = range <= 0 ? null : modern ? 'modern' : range >= 12000 ? 'late' : 'early';
+  const G = { modern: [1, 0.7], late: [3, 0.25], early: [6, 0] }[grade] || [0, 0];
+  const echo = cls.radarEcho ?? Math.min(1.2, Math.max(0.5, Math.sqrt((cls.concealment || 10000) / 12000)));
+  return {
+    range,
+    grade,
+    sweep: cls.radarSweep ?? G[0],
+    resist: cls.radarResist ?? G[1],
+    echo,
+  };
+}
 // And the Great War's: the dreadnoughts that sailed as they were before 1919.
 export const WWI_SHIPS = new Set(['agincourt', 'revenge']);
 // And the ships that are not warships at all, whatever war they sailed in:
