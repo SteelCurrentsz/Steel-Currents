@@ -1,60 +1,119 @@
-// IJN Satsuma (the class `satsuma2`): bigger again than the Shikishima (the
-// class `satsuma`, see build/prepare-satsuma-hull.mjs), on the same hull --
-// the Yamato's own model, "Yamato" by vvmilleriii (https://skfb.ly/pzJ8Q),
-// under Creative Commons Attribution 4.0 -- with her lines kept, but drawn
-// longer and wider than the Shikishima's rather than bigger alike every way:
-// longer for the fourth twin 51 cm turret she is to carry (eight guns in four
-// twins, where the Shikishima has six in three), and a little wider for it.
+// IJN Satsuma (the class `satsuma2`): the Shikishima (the class `satsuma`, see
+// build/prepare-satsuma-hull.mjs) lengthened aft for a second twin 51 cm
+// turret there -- eight guns in four twins, where the Shikishima has six in
+// three -- and a little broader. Off the same model, "Yamato" by vvmilleriii
+// (https://skfb.ly/pzJ8Q), under Creative Commons Attribution 4.0.
 //
-//                Satsuma    Shikishima   Yamato
-//   over all     305 m      283 m        263 m
-//   beam          44.0 m     41.9 m       38.9 m
-//   draught       11.4 m     11.2 m       10.4 m
+//                Satsuma    Shikishima
+//   over all     305 m      283 m
+//   beam          44.0 m     41.9 m
+//   draught       11.4 m     11.2 m
+//
+// Her fore part is the Shikishima's to her length: her stem, No.1 and No.2,
+// her forward 15.5 cm and her superstructure stand where the Shikishima's do
+// from her bow. She is lengthened 22 m abaft her superstructure, so that it
+// stands further forward in her, and No.2 is drawn again there as her No.4,
+// superfiring aft over No.3; the Shikishima's after 15.5 cm, which stood
+// there, she does not carry. See build/satsuma-reshape.mjs.
 //
 // Cut through build/kriss-hull.mjs by the Yamato's own description
-// (build/yamato-config.mjs), every box in it moved to her size -- along her,
-// across her and up her each by its own measure.
+// (build/yamato-config.mjs), every place in it moved to hers, and drawn as
+// the model draws itself (satsuma2Skin.data.js; its pictures are the
+// Yamato's own, yamatoSkin.data.js, not written twice).
 //
 //   node build/prepare-satsuma2-hull.mjs
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { prepare } from './kriss-hull.mjs';
 import { yamatoConfig } from './yamato-config.mjs';
+import { satsumaReshape } from './satsuma-reshape.mjs';
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const Y = yamatoConfig();
-/** Her size against the Yamato's: along her, across her, and up her. */
-export const SATSUMA2_GROW = { z: 305 / 263, x: 44.0 / 38.9, y: 11.4 / 10.4 };
-const G = SATSUMA2_GROW;
-const ax = { x: G.x, y: G.y, z: G.z };
+
+// ---- her size ------------------------------------------------------------------
+/** The Shikishima's length against the Yamato's: her fore part is drawn so. */
+const KZ = 283 / 263;
+/** Her breadth and her depth against the Yamato's. */
+const KX = 44.0 / 38.9, KY = 11.4 / 10.4;
+/** How far she is lengthened, and where: just forward of No.3's barbette. */
+const INSERT = 22, CUT = -56.4, SLAB = 2.2;
+
+/** A length along the Yamato, in the Satsuma's metres, abaft the cut moved aft and all centred again. */
+const Z = (z) => { const s = z * KZ; return (s < CUT ? s - INSERT : s) + INSERT / 2; };
+const ax = { x: (v) => v * KX, y: (v) => v * KY, z: Z };
 /** A box in the Yamato's metres, in hers. */
-const box = (b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Array.isArray(v) && ax[k] ? v.map((n) => n * ax[k]) : v]));
-const across = (G.x + G.z) / 2;
+const box = (b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Array.isArray(v) && ax[k] ? v.map(ax[k]) : v]));
+
+// ---- her turrets -----------------------------------------------------------
+// No.2's seat as the Shikishima has it, and her No.4's: abaft her
+// superstructure, as far forward of No.3 as No.2 is of No.1, and as high
+// over it. (Seats as the Shikishima's cut finds them.)
+const NO1 = { z: 59.440 / (305 / 283), y: 8.505 };
+const NO2 = { z: 33.294 / (305 / 283), y: 11.683 };
+const NO3 = { z: -71.889 / (305 / 283) - INSERT, y: 10.741 };
+const NO4 = { z: NO3.z + (NO1.z - NO2.z), y: NO3.y + (NO2.y - NO1.y) };
+
 const kinds = Object.fromEntries(Object.entries(Y.kinds).map(([k, spec]) => {
   const s = { ...spec };
   if (s.boxes) s.boxes = s.boxes.map(box);
-  if (s.auto) s.auto = { ...s.auto, regions: s.auto.regions.map(box), size: s.auto.size.map((n) => n * across) };
+  if (s.auto) s.auto = { ...s.auto, regions: s.auto.regions.map(box), size: s.auto.size.map((n) => n * (KX + KZ) / 2) };
   if (s.gun) {
     const g = { ...s.gun };
-    if (g.minLen) g.minLen *= G.z;
+    if (g.minLen) g.minLen *= KZ;
     // Her barrels are the Yamato's drawn to her size: their test, in the Yamato's metres.
-    if (g.test) { const t = g.test; g.test = (p) => t({ ...p, px0: p.px0 / G.x, px1: p.px1 / G.x, py0: p.py0 / G.y, py1: p.py1 / G.y, pz0: p.pz0 / G.z, pz1: p.pz1 / G.z, face: p.face / G.z }); }
+    if (g.test) { const t = g.test; g.test = (p) => t({ ...p, px0: p.px0 / KX, px1: p.px1 / KX, py0: p.py0 / KY, py1: p.py1 / KY, pz0: p.pz0 / KZ, pz1: p.pz1 / KZ, face: p.face / KZ }); }
     s.gun = g;
   }
   return [k, s];
 }));
+// Her forward 15.5 cm triple alone.
+kinds.sec = { ...kinds.sec, nodes: [46], boxes: [kinds.sec.boxes[0]], gun: { ...kinds.sec.gun, rests: [0] } };
+// And her No.4, No.2's box turned end for end onto her No.4's seat: cut after
+// No.3, under it.
+{
+  const b2 = kinds.main.boxes[1];
+  const c = INSERT / 2;
+  const z2 = NO2.z + c, z4 = NO4.z + c, dy = NO4.y - NO2.y;
+  const no4 = { x: b2.x.map((v) => -v).reverse(), y: b2.y.map((v) => v + dy), z: b2.z.map((v) => z4 - (v - z2)).reverse() };
+  kinds.main = { ...kinds.main, boxes: [...kinds.main.boxes, no4], gun: { ...kinds.main.gun, rests: [0, 0, Math.PI, Math.PI] } };
+}
 
+const OUT_SKIN = 'client/js/render/satsuma2Skin.data.js';
 await prepare({
   ...Y,
   name: 'Satsuma', script: 'build/prepare-satsuma2-hull.mjs',
   out: 'client/js/render/satsuma2Hull.data.js',
-  // Drawn to her length first, alike every way, and then brought to her beam
-  // and her depth about her centreline and her waterline (`squash`): so the
-  // draught given here is the one that, squashed, floats her at 11.4 m.
-  loa: 305, draught: 11.4 * G.z / G.y,
-  squash: [G.x / G.z, G.y / G.z],
-  paintLines: Y.paintLines.map((n) => n * G.y),
-  deckFallback: Y.deckFallback * G.y,
-  amax: Y.amax * G.x * G.z,
-  rigging: { ...Y.rigging, y: Y.rigging.y * G.y },
-  // Her skin is to be drawn from the Yamato's when she is put together.
-  skin: null,
+  // Drawn first at the Shikishima's length, then brought to her beam and her
+  // depth about her centreline and her waterline (`squash`): the draught
+  // given here is the one that, squashed, floats her at 11.4 m. Then
+  // lengthened to her own (`reshape`).
+  loa: 263 * KZ, draught: 11.4 * KZ / KY,
+  squash: [KX / KZ, KY / KZ],
+  reshape: satsumaReshape({
+    cut: CUT, slab: SLAB, insert: INSERT, no2: NO2, no4: NO4,
+    // Her deck about No.2, the highest of it under her barbette, and about her No.4.
+    deck2: 8.45, deck4: 9.45,
+    turret: 102, barbette: 9.6, wire: 148,
+    // The Shikishima's after 15.5 cm, its barbette and the deckhouse under it.
+    drop: [48], clear: [{ nodes: [144], x: [-6.5, 6.5], y: [9.7, 30], z: [-56.5, -48.5] }], loa: 263 * KZ + INSERT,
+  }),
+  paintLines: Y.paintLines.map((n) => n * KY),
+  deckFallback: Y.deckFallback * KY,
+  amax: Y.amax * KX * KZ,
+  rigging: { ...Y.rigging, y: Y.rigging.y * KY },
+  skin: { out: OUT_SKIN },
   kinds,
 });
+
+// Her pictures are the Yamato's own: taken from her module, not written again.
+{
+  const file = path.join(ROOT, OUT_SKIN);
+  const own = readFileSync(file, 'utf8');
+  const yam = readFileSync(path.join(ROOT, 'client/js/render/yamatoSkin.data.js'), 'utf8');
+  const line = (s) => s.split('\n').find((l) => l.startsWith('export const IMAGES = '));
+  if (line(own) !== line(yam)) throw new Error('the Satsuma\'s pictures are not the Yamato\'s');
+  writeFileSync(file, own.replace(line(own), "export { IMAGES } from './yamatoSkin.data.js';"));
+  console.log(`skin: pictures taken from yamatoSkin.data.js, ${(readFileSync(file).length / 1e6).toFixed(2)} MB`);
+}

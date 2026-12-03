@@ -92,7 +92,7 @@ export async function prepare(cfg) {
   const SOURCE = { T: model.T.slice(), M: model.M.slice(), nv: model.P.length / 3 };
   /** The model's pieces an `auto` kind is cut from: by number, or by a pattern their names match. */
   const autoNodes = (A) => A.nodes || (A.names ? j.nodes.map((n, i) => (new RegExp(A.names).test(n?.name || '') ? i : -1)).filter((i) => i >= 0) : null);
-  const LOA = cfg.loa;
+  let LOA = cfg.loa;
   const DRAUGHT = cfg.draught;
 
   // ---- her frame ---------------------------------------------------------------
@@ -196,6 +196,18 @@ export async function prepare(cfg) {
   if (cfg.squash) {
     const [sx, sy] = cfg.squash;
     for (let i = 0; i < model.P.length; i += 3) { model.P[i] *= sx; model.P[i + 1] *= sy; }
+  }
+  // `reshape(model)`: a ship built off another's model, changed before any
+  // of her is cut -- a piece of her moved, taken off or drawn again
+  // somewhere else (the Satsuma's, see build/satsuma-reshape.mjs) -- in her
+  // own metres. What it does is her model from here on, for her cut and her
+  // skin alike: every face it leaves her is one of her model's own.
+  if (cfg.reshape) {
+    // It may make her longer: her length over all is then what it says.
+    const r = cfg.reshape(model);
+    if (r && r.loa) LOA = r.loa;
+    model.O = Array.from({ length: model.T.length / 3 }, (_, i) => i);
+    SOURCE.T = model.T.slice(); SOURCE.M = model.M.slice(); SOURCE.nv = model.P.length / 3;
   }
   const BEAM = (hi[0] - lo[0]) * SCALE * (cfg.squash ? cfg.squash[0] : 1);
   if (process.env.MIDSHIPS) {

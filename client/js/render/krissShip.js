@@ -532,12 +532,10 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       const [kind, ix] = key.split('#');
       const seat = MOUNT_AT(kind, +ix);
       const at = sk.frame(key), k = sk.scale;
-      // Where her hull carries the seat: stretched with it, if it is.
-      const [kx, ky, kz] = sk.axes || [k, k, k];
       const off = new THREE.Vector3();
       if (at && at.seat && seat) {
-        const dx = at.seat.x * kx - seat.x, dz = at.seat.z * kz - seat.z, c = Math.cos(-seat.rest), sn = Math.sin(-seat.rest);
-        off.set(dx * c + dz * sn, at.seat.y * ky - seat.y, -dx * sn + dz * c);
+        const dx = at.seat.x * k - seat.x, dz = at.seat.z * k - seat.z, c = Math.cos(-seat.rest), sn = Math.sin(-seat.rest);
+        off.set(dx * c + dz * sn, at.seat.y * k - seat.y, -dx * sn + dz * c);
       }
       for (const m of sk.meshes(key)) { m.position.copy(off); o.add(m); }
       const cradle = o.userData.gunNode;
@@ -670,7 +668,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (skinning) insideHer(g);
     mergeStatic(g, bySection(LOA));
     // After the weld, which knows nothing of a picture on a mesh.
-    if (skinning) skin.hull(g, LOA / (skin.axes ? skin.axes[2] : skin.scale));
+    if (skinning) skin.hull(g, LOA / skin.scale);
     const cardMeshes = skinning ? [] : cards(g);
     let turrets, tubeCaps;
     if (own.turrets) {
