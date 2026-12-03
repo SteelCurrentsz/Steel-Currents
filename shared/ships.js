@@ -20285,6 +20285,12 @@ SHIP_CLASSES.yamato = {
     accel: 0.31,
     turnRate: 0.043,
     concealment: 18200,
+    // The improved sets of a ship completed after the Shikishima: a Type 21
+    // Kai 3 air-search array on her tower roof besides the Type 21 and the
+    // Type 22 on her rangefinder, with the Type 22's better receiver. Held
+    // further, and quicker to pick a ship out of the clutter (a late set,
+    // see radarSet), where the Shikishima's are the Yamato's.
+    radarRange: 12500,
     turrets,
     // Her 15.5 cm triples where the Shikishima has them, the after one
     // raised 3.1 m on its barbette to fire over No.4.

@@ -13,10 +13,14 @@
 // 51 cm twins, the owner's model of the turret, each on a barbette of her
 // model's; her two 15.5 cm triples, fore and aft of her superstructure; her
 // 100 mm and 40 mm on the Yamato's seats; and a 25 mm triple either side of
-// the back of each turret roof.
+// the back of each turret roof. Over her tower's own radars, the model's
+// Type 21 and Type 22, she carries a bigger set on the roof of her tower:
+// a Type 21 Kai 3 air-search array, standing on two posts at its fore edge.
 import * as D from './satsuma2Hull.data.js';
 import * as S from './satsuma2Skin.data.js';
+import * as THREE from '../../../vendor/three.module.js';
 import { skinOf } from './skin.js';
+import { typeTwentyOne } from './ijnguns.js';
 import { shikishimaShip, skinReady as gunReady } from './satsuma.js';
 
 /** Her length forward, against the Yamato's: the Shikishima's. */
@@ -38,7 +42,19 @@ const SHIP = shikishimaShip({
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
 export const DRAUGHT = 11.4;
 export const satsuma2SurfaceY = SHIP.surfaceY;
-export const buildSatsuma2 = () => SHIP.build();
+/** Her tower roof (her metres): where the Kai 3 array stands on it. */
+const ROOF = { y: 45.3, z: 12.1 }, KAI = { w: 4.4, h: 2.4, post: 0.6 };
+function kaiThree(g, ctx) {
+  const y = ROOF.y + KAI.post + KAI.h / 2;
+  typeTwentyOne(g, ctx.M, 0, y, ROOF.z, 0, KAI.w, KAI.h);
+  const post = new THREE.BoxGeometry(0.14, KAI.post + 0.1, 0.14);
+  for (const x of [-KAI.w / 2 + 0.3, KAI.w / 2 - 0.3]) {
+    const m = new THREE.Mesh(post, ctx.M.steelDark);
+    m.position.set(x, ROOF.y + (KAI.post + 0.1) / 2, ROOF.z);
+    g.add(m);
+  }
+}
+export const buildSatsuma2 = () => SHIP.build(kaiThree);
 export const satsuma2Parts = SHIP.parts;
 /** Once her pictures have come in (for a picture of her taken at once). */
 export const skinReady = () => Promise.all([SKIN.ready(), gunReady()]);

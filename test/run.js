@@ -10937,6 +10937,11 @@ check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4
   assert.ok(Math.min(...tips.map((t) => t.z)) < house.max.z, 'the after 15.5 cm does not reach over No.4');
   const low = Math.min(...tips.map((t) => t.y));
   assert.ok(low > house.max.y + 0.4, `the after 15.5 cm's muzzles (${low.toFixed(2)} m up) are not clear over No.4's gunhouse (${house.max.y.toFixed(2)} m)`);
+  // Her tower top as the Shikishima's, its rangefinder and its radars (not
+  // taken off as adrift, her model being drawn broader), and a better set
+  // than hers.
+  assert.ok(box.max.y > 49.5, `her tower stops at ${box.max.y.toFixed(1)} m`);
+  assert.ok(C.radarRange > K.radarRange && radarSet(C).sweep < radarSet(K).sweep, 'her radar is no better than the Shikishima\'s');
   for (const t of built.turrets) {
     assert.ok(t.children.some((c) => c.isMesh && c.name === 'skin:main'), `${t.userData.name} has no 51 cm gunhouse`);
     assert.equal(t.userData.muzzles.length, 2);

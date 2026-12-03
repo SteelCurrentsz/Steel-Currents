@@ -112,6 +112,10 @@ await prepare({
       { nodes: [144], x: [-11, 11], y: [9.6, 30], z: [-58, -44] },
     ], loa: 263 * KZ + INSERT,
   }),
+  // Her tower top -- its rangefinder and the radars on it -- stands a hair
+  // off the tower in the model; drawn to her breadth the hair is wider than
+  // the floaters' reach, and it would be taken off her as hanging in the air.
+  floaters: { ...Y.floaters, keep: [{ x: [-11, 11], y: [37, 52], z: [8, 19] }] },
   paintLines: Y.paintLines.map((n) => n * KY),
   deckFallback: Y.deckFallback * KY,
   amax: Y.amax * KX * KZ,
