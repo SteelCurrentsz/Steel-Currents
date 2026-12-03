@@ -5460,16 +5460,14 @@ export const SHIP_CLASSES = {
     // diesels and forty-three knots, two 53.3 cm tubes in the forecastle and
     // the armoured Kalottenbrücke over her wheelhouse. The British called her
     // an E-boat, and through four years in the Channel and the North Sea her
-    // flotillas sank more than a hundred ships between them -- with torpedoes
-    // on a dark night, and with the mines they laid across the convoy routes
-    // and were gone before anybody knew the sea had been closed.
+    // flotillas sank more than a hundred ships between them, with torpedoes
+    // fired from close in on a dark night by boats that were gone again
+    // before the escorts could find them.
     //
     // She fights unlike anything else here. She has nothing that will stop a
     // shell, and every gun in this game goes through her; what she has is her
-    // speed, her size and her silhouette, which is barely above the sea, and a
-    // weapon nothing else carries. Six mines on rails over her quarters, rolled
-    // off the stern one after another into the path of whatever is chasing
-    // her -- and she draws so little water that her own mines pass under her.
+    // speed, her size and her silhouette, which is barely above the sea, and
+    // the two torpedoes in her bow.
     //
     // She is drawn from the owner's model of her (see sboat.js and
     // build/prepare-sboat-hull.mjs) -- "S-100 (War Thunder)" by KojfDiscord,
@@ -5482,7 +5480,7 @@ export const SHIP_CLASSES = {
     type: 'DD',
     typeName: 'Schnellboot',
     nation: 'ger',
-    blurb: 'A Schnellboot: forty-three knots, two torpedo tubes in her forecastle and six mines on the rails over her stern.',
+    blurb: 'A Schnellboot: forty-three knots, two torpedo tubes in her forecastle and two reloads on her deck.',
     // Where her smoke comes from: the generator on her transom, which is what
     // an S-boat laid her screen with.
     hull: { funnels: [[0.9, -16.8, 2.3]], length: 34.94, beam: 5.28, draft: 1.67, superstructure: 0.5, heavePeriod: 2.4 },
@@ -5508,7 +5506,7 @@ export const SHIP_CLASSES = {
     // Wood. The only armour aboard is the twelve millimetres of the
     // Kalottenbrücke over her wheelhouse.
     armor: { belt: 6, deck: 6, citadel: 6, bow: 4, superstructure: 12 },
-    // The 3.7 cm Flak M42 aft, on its bandstand between the mine rails. It is
+    // The 3.7 cm Flak M42 aft, on its bandstand on her quarterdeck. It is
     // her heaviest gun and an anti-aircraft gun first: what it does to a ship
     // is knock her upperworks about.
     turrets: [
@@ -5560,36 +5558,13 @@ export const SHIP_CLASSES = {
           ] },
       ],
     },
-    // The mines.
-    //
-    // Six UMB moored contact mines on two rails over her quarters, three a
-    // side, in place of her reload torpedoes. Each is rolled off the stern on
-    // its sinker, goes to the end of its mooring `set` metres under the
-    // surface and arms `arming` seconds later; from then on it goes off
-    // against any hull deep enough to touch its horns -- hers too, if she ever
-    // drew that much, which she does not.
-    mines: {
-      name: 'UMB moored mine', role: 'surface',
-      carried: 6,
-      // How long the party takes to run the next one aft to the stern.
-      reload: 5,
-      arming: 25,
-      set: 2.4,
-      reach: 1.2,
-      damage: 15000,
-      // The ends of the two rails at her transom, starboard first.
-      rails: [
-        { id: 0, x: 1.82, z: -17.4, my: 1.3 },
-        { id: 1, x: -1.82, z: -17.4, my: 1.3 },
-      ],
-    },
     planes: null,
     datasheet: {
       displacement: 117,
       aircraft: 0,
       mainRounds: 1000,
-      // The two in the tubes: her reloads went ashore for the mines.
-      torpedoesCarried: 2,
+      // The two in the tubes and the two reloads on her deck.
+      torpedoesCarried: 4,
       secondary: null,
       tertiary: [
         { caliber: 20, label: '2cm', barrels: 3, rounds: 6000 },

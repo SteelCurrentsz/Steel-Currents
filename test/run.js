@@ -42,7 +42,7 @@ import { shipSnapshot, buildSnapshot } from '../shared/protocol.js';
 import { launchKaiten, driveKaiten, kaitenSpec } from '../shared/sim.js';
 import { TORPEDOES, torpedoDamage } from '../shared/torpedoes.js';
 import { HULL_TOUGHNESS, FLOOD_CHOKE, realismSpread, realismBias, UR_SETTLE } from '../shared/sim.js';
-import { layMine, troopsFor } from '../shared/sim.js';
+import { troopsFor } from '../shared/sim.js';
 import { holeDeck, seaNearMiss } from '../shared/sim.js';
 import {
   addBarracks, addSoldier, dryLand, footing, woundSoldier, blastInfantry, shootRifle, clearLine, orderSquads,
@@ -339,6 +339,7 @@ import { Battle, airArsenal, poseBetween, recoilKick, blastScale, floatBetween, 
 import { readSettings } from '../client/js/settings.js';
 import { ordnanceSheet } from '../client/js/battery.js';
 import { shellLength, bombGeometry, bombAim, bombStep } from '../client/js/render/ordnance.js';
+import { BOMB_MODEL } from '../client/js/render/bombModel.data.js';
 import {
   weld, flightModels, typeOf, Flights, gunsOf, storeOf, rearGunOf,
 } from '../client/js/render/planes.js';
@@ -4976,9 +4977,7 @@ check('the Samidare, S-100, Cleveland, Surcouf, Shinano and Enterprise are off t
   }
   // The Samidare comes in the yard after the Yugumo.
   assert.equal(SHIP_ORDER.indexOf('samidare'), SHIP_ORDER.indexOf('yugumo') + 1, 'the Samidare is not after the Yugumo');
-  // The S-100 still carries her mines, the Surcouf her Besson, the carriers
-  // their lifts.
-  assert.equal(buildShip('sboat').mineRack.length, SHIP_CLASSES.sboat.mines.carried);
+  // The Surcouf still carries her Besson, the carriers their lifts.
   assert.ok(buildShip('surcouf').deckPlane, 'the Surcouf has no Besson on her deck');
   for (const id of ['shinano', 'enterprise']) assert.ok(buildShip(id).lifts.length >= 2, `the ${id} has no lifts`);
 });
@@ -30255,69 +30254,37 @@ check('a launch on deck waves off whoever is coming in, and holds for one in the
   assert.ok(launchAfter, 'the launch never picked up again');
 });
 
-check('the S-100 is in the yard after the Surcouf, and she carries mines', () => {
+check('the S-100 is in the yard after the Surcouf, a torpedo boat and no minelayer', () => {
   const i = SHIP_ORDER.indexOf('sboat');
   assert.ok(i > 0, 'the S-boat is not in the yard');
   assert.equal(SHIP_ORDER[i - 1], 'surcouf', 'she is not next after the Surcouf');
   const cls = SHIP_CLASSES.sboat;
   assert.ok(cls.maxSpeed > SHIP_CLASSES.fletcher.maxSpeed, 'an S-boat is slower than a destroyer');
-  assert.ok(cls.mines && cls.mines.carried > 0, 'she has no mines');
-  // Her mines ride deeper than she draws, so she runs over her own.
-  assert.ok(cls.mines.set > cls.hull.draft, 'she cannot cross her own minefield');
+  assert.ok(cls.torpedoes && cls.torpedoes.mounts.length, 'she has no torpedoes');
+  assert.ok(!cls.mines, 'she still carries mines');
+  assert.ok(!('mines' in createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' })), 'the sea still has mines in it');
   const built = buildShip('sboat');
-  assert.equal(built.mineRack.length, cls.mines.carried, 'her rails do not carry what her sheet says');
+  assert.ok(!built.mineRack, 'her mine rails are still drawn');
   const rows = arsenal(cls);
-  assert.ok(rows.some((w) => w.mines), 'her mines are not in the arsenal');
+  assert.ok(!rows.some((w) => w.mines), 'mines are still in her arsenal');
+  assert.ok(!Object.values(SHIP_CLASSES).some((c) => c.mines), 'some ship still carries mines');
 });
 
-check('a mine goes over the stern, arms, and opens up the first ship over it', () => {
-  const world = generateWorld(4242, 'open_ocean');
-  world.islands = [];
-  const st = createState(world, { mode: 'deathmatch' });
-  const boat = addShip(st, { name: 'S', classId: 'sboat', team: 0, index: 0 });
-  const dd = addShip(st, { name: 'D', classId: 'fletcher', team: 1, index: 0 });
-  boat.x = 0; boat.z = 0; boat.heading = 0; boat.notch = 1;
-  dd.x = 3000; dd.z = 3000;
-  const cls = SHIP_CLASSES.sboat;
-  assert.equal(layMine(st, boat), 1, 'the first mine did not go');
-  assert.equal(boat.mnLeft, cls.mines.carried - 1);
-  // The party has to run the next one aft.
-  assert.equal(layMine(st, boat), 0, 'two mines went at once');
-  const m = st.mines[0];
-  assert.ok(m.z < -cls.hull.length * 0.45, 'the mine did not go in under her stern');
-  // Not armed yet: a ship over it now is not touched.
-  dd.x = m.x; dd.z = m.z; dd.heading = 0;
-  const hp = dd.hp;
-  for (let k = 0; k < 30; k++) step(st, DT);
-  assert.equal(dd.hp, hp, 'a mine went off before it had armed');
-  dd.x = 3000; dd.z = 3000;
-  for (let k = 0; k < Math.ceil(cls.mines.arming / DT); k++) step(st, DT);
-  // The S-boat herself goes over it and nothing happens: she draws too little.
-  boat.x = m.x; boat.z = m.z;
-  const own = boat.hp;
-  for (let k = 0; k < 10; k++) step(st, DT);
-  assert.equal(boat.hp, own, 'the S-boat set off her own mine');
-  assert.equal(st.mines.length, 1);
-  boat.x = -3000;
-  // A destroyer does not.
-  dd.x = m.x + 1; dd.z = m.z;
-  const events = [];
-  for (let k = 0; k < 10; k++) events.push(...step(st, DT));
-  assert.ok(events.some((e) => e.e === 'mineHit' && e.victim === dd.id), 'the mine did not go off');
-  assert.ok(dd.hp < hp, 'the destroyer took no damage');
-  assert.equal(st.mines.length, 0, 'the mine is still in the water');
-});
-
-check('her mines are on her own side\'s plot and nobody else\'s', () => {
-  const world = generateWorld(4242, 'open_ocean');
-  world.islands = [];
-  const st = createState(world, { mode: 'deathmatch' });
-  const boat = addShip(st, { name: 'S', classId: 'sboat', team: 0, index: 0 });
-  addShip(st, { name: 'D', classId: 'fletcher', team: 1, index: 0 });
-  layMine(st, boat);
-  assert.equal(buildSnapshot(st, 0, boat.id).mines.length, 1);
-  assert.equal(buildSnapshot(st, 1, 0).mines.length, 0, 'the enemy can see her mines');
-  assert.equal(shipSnapshot(boat, false, st).mnl, SHIP_CLASSES.sboat.mines.carried - 1);
+check('every bomb an aeroplane hangs or drops is the owner\'s bomb model, but the atomic bomb', () => {
+  const tris = BOMB_MODEL.index.length / 3;
+  assert.equal(bombGeometry().index.count / 3, tris, 'the falling bomb is not the model');
+  flightModels();
+  for (const [kind, load] of [['dauntless'], ['ju87c'], ['suisei'], ['b4y', 'bombs'], ['val'], ['firefly', 'bombs'], ['mitchell']]) {
+    const st = storeOf(kind, load || null);
+    assert.ok(st && st.geo, `${kind} drops nothing`);
+    const n = st.geo.index ? st.geo.index.count / 3 : st.geo.attributes.position.count / 3;
+    // A Firefly's crutch is welded to her bomb.
+    assert.ok(n >= tris && n < tris + 40, `${kind}'s bomb is not the model (${n} triangles)`);
+    for (const x of st.extra || []) {
+      const m = x.geo.index ? x.geo.index.count / 3 : x.geo.attributes.position.count / 3;
+      assert.ok(m >= tris && m < tris + 40, `${kind}'s ${x.name} is not the model`);
+    }
+  }
 });
 
 check('a staged battle\'s clean screen keeps a faint X in the corner to bring the HUD back', () => {

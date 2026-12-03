@@ -13,6 +13,7 @@
 // on her inboard leading edges, a brown airscrew with yellow bands at the tips,
 // and her greenhouse glazed.
 import * as THREE from '../../../vendor/three.module.js';
+import { fitBombTo } from './bombModel.js';
 
 // Her sculpt is several hundred kilobytes, and nothing on the title screen
 // flies her, so it is not imported with the rest of the game: it is fetched by
@@ -104,6 +105,8 @@ export function suiseiGeometries() {
   if (GEOS) return GEOS;
   GEOS = {};
   for (const [k, b64] of Object.entries(SUISEI_PIECES)) GEOS[k] = decode(b64);
+  // Her bomb is the game's bomb (see bombModel.js), where hers hung.
+  GEOS.store = fitBombTo(GEOS.store);
   return GEOS;
 }
 

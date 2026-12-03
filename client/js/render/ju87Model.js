@@ -13,6 +13,7 @@
 // Trägergruppe 186's 72 and 73 greens over 65 blue.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, paintedMaterial, LW } from './sculptKit.js';
+import { fitBombTo } from './bombModel.js';
 
 // Her sculpt is half a megabyte, and nothing on the title screen flies her, so
 // it is fetched by loadJu87() -- which loadShips (ships.js) waits on before a
@@ -67,6 +68,8 @@ export function ju87Geometries(variant = 'c') {
   if (!RAW) {
     RAW = {};
     for (const [k, b64] of Object.entries(PIECES)) RAW[k] = decodePiece(b64);
+    // The C's bombs are the game's bomb (see bombModel.js), where hers hung.
+    for (const k of ['store', 'bombL', 'bombR']) RAW[k] = fitBombTo(RAW[k]);
   }
   const g = { ...RAW };
   if (variant === 'c') {

@@ -811,7 +811,7 @@ function outside(o, group) {
 function lighten(group) {
   // Her own paint is what her model is painted with, where she has one (the
   // meshes coloured point by point); the fittings built on her in a colour of
-  // their own -- a deck cargo of Kaiten, a rack of mines -- do not say how dark
+  // their own -- a deck cargo of Kaiten -- do not say how dark
   // she is.
   const tally = { model: [0, 0], all: [0, 0] };
   group.traverse((o) => {
@@ -1080,8 +1080,6 @@ function buildModel(classId) {
       // A submarine's bow and stern caps, which the scene swings when a
       // tube fires (see stepDive in scene.js).
       tubeCaps: built.tubeCaps || null,
-      // The mines still on her rails, the S-100's.
-      mineRack: built.mineRack || null,
       // The aeroplane on her deck, where she works her own (the Surcouf's).
       deckPlane: built.deckPlane || undefined,
     };

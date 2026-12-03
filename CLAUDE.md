@@ -83,3 +83,9 @@ turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
 procedural lofts in `client/js/render/planekit.js` stand in until a model has
 loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
 The G4M Betty model was made with Meshy.
+Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
+owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
+cut off its display stand by `build/prepare-bomb.mjs` into
+`render/bombModel.data.js` and fitted by `render/bombModel.js`.
+
+There are no naval mines: they were taken out and the S-100 is a torpedo boat.

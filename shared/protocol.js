@@ -183,17 +183,11 @@ export function shipSnapshot(ship, full, state = null) {
   // How far up each of her box launchers is. Anyone can see a battleship
   // raising her Tomahawk boxes, and what it means.
   if (ship.missiles && ship.missiles.boxes.length) s.ml = ship.missiles.boxes.map((b) => r2(b.raise));
-  // The mines still on her rails, and how long until the next one is rolled
-  // aft. Anyone can count the mines on a boat's stern through a glass.
   // The B-25s still on a carrier's flight deck: anyone can count them.
   if (cls.planes && cls.planes.deckload) s.dl = ship.deckload ?? 0;
   // Her Kaiten's cradles, which of them are empty: anyone can count the
   // manned torpedoes on a boat's casing.
   if (cls.kaiten) s.kg = ship.ktGone || 0;
-  if (cls.mines) {
-    s.mnl = ship.mnLeft;
-    s.mnc = Math.max(0, Math.round((ship.mnCool || 0) * 10) / 10);
-  }
   // The fleet she is in, if any: either side's, since the enemy's line can
   // be formed into fleets off the plot as well as one's own.
   if (ship.fleet) s.fg = ship.fleet;
@@ -488,12 +482,6 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
   const charges = (state.charges || []).map((c) => ({
     i: c.id, x: r1(c.x), y: r1(c.y), z: r1(c.z), tm: c.team,
   }));
-  // The mines, to the side that laid them and nobody else. A mine on its
-  // mooring is under the sea and nobody can see it; the side that laid it
-  // knows where, because the boat that laid it wrote it down.
-  const mines = (state.mines || [])
-    .filter((m) => m.team === team || ended)
-    .map((m) => ({ i: m.id, x: r1(m.x), z: r1(m.z), tm: m.team, ar: m.age >= m.arming ? 1 : 0 }));
   /**
    * How the leading aeroplane of a flight has been knocked about.
    *
@@ -791,7 +779,7 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
     t: 'snap',
     tick: state.tick,
     time: r1(state.t),
-    ships, contacts, shells, torps, missiles, charges, mines, planes, batteries, bombers,
+    ships, contacts, shells, torps, missiles, charges, planes, batteries, bombers,
     // The soldiers, as rows of numbers (see soldierWire), the barracks they
     // came out of, and the orders this side's squads are under.
     sd: state.inf ? soldierWire(state, team, ended) : undefined,

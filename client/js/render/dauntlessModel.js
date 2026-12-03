@@ -9,6 +9,7 @@
 // the Hellcat she flies with (see hellcatModel.js).
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, paintedMaterial, USN } from './sculptKit.js';
+import { fitBombTo } from './bombModel.js';
 
 // Fetched by loadDauntless() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
@@ -60,6 +61,8 @@ export function dauntlessGeometries() {
   if (GEOS) return GEOS;
   const raw = {};
   for (const [k, b64] of Object.entries(PIECES)) raw[k] = decodePiece(b64);
+  // Her bombs are the game's bomb (see bombModel.js), where hers hung.
+  for (const k of ['store', 'bombL', 'bombR']) raw[k] = fitBombTo(raw[k]);
   GEOS = { ...raw };
   GEOS.body = weldPieces(raw.body, raw.lugs);
   GEOS.wingOutL = weldPieces(raw.wingOutL, raw.rackL);

@@ -17,6 +17,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SHELL_PROFILE } from './shellModel.data.js';
+import { bombModelGeometry } from './bombModel.js';
 
 /** How long a shell of this bore is drawn, in metres. */
 export function shellLength(caliber) {
@@ -429,69 +430,13 @@ export class Flak {
 // ---------------------------------------------------------------- the bombs --
 
 /**
- * A bomb: a body, an ogive nose and a box tail on four fins.
+ * A bomb: the game's bomb, off the owner's model of one (see bombModel.js).
  *
- * Built pointing down +Z, one long and one across, so an instance can be
- * scaled and laid along the line it is falling on.
+ * Built pointing down +Z, one long and 0.27 across its body, so an instance
+ * can be scaled and laid along the line it is falling on.
  */
 export function bombGeometry() {
-  const RINGS = [
-    // [z along the bomb, radius], nose first.
-    [0.50, 0.00], [0.45, 0.10], [0.39, 0.17], [0.30, 0.23],
-    [0.18, 0.26], [-0.06, 0.27], [-0.24, 0.24], [-0.34, 0.20],
-    [-0.42, 0.17], [-0.50, 0.15],
-  ];
-  const N = 10;
-  const pos = [];
-  const idx = [];
-  for (const [z, r] of RINGS) {
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      pos.push(Math.cos(a) * r, Math.sin(a) * r, z);
-    }
-  }
-  for (let k = 0; k < RINGS.length - 1; k++) {
-    for (let i = 0; i < N; i++) {
-      const j = (i + 1) % N;
-      idx.push(k * N + i, (k + 1) * N + i, (k + 1) * N + j,
-        k * N + i, (k + 1) * N + j, k * N + j);
-    }
-  }
-  // The cruciform tail: four vanes standing off the body aft, which is what a
-  // bomb is steered by and what says "bomb" rather than "shell" at any range
-  // you would see one from.
-  const fin = (ax, ay) => {
-    const base = pos.length / 3;
-    const t = 0.018;                                  // half the vane's thickness
-    // Eight corners of a thin slab: out along (ax, ay), thick across it, and
-    // running from the tail forward to the after end of the body.
-    for (const r of [0.11, 0.31]) {
-      for (const wsg of [-1, 1]) {
-        for (const z of [-0.52, -0.20]) {
-          pos.push(ax * r - ay * wsg * t, ay * r + ax * wsg * t, z);
-        }
-      }
-    }
-    const at = (ri, wi, zi) => base + (ri * 2 + wi) * 2 + zi;
-    const quad = (a, b, c, d) => {
-      // Both windings, so a vane is solid whichever side of it you are on
-      // without having to reason about which way each face points.
-      idx.push(a, b, c, a, c, d, a, d, c, a, c, b);
-    };
-    quad(at(0, 0, 0), at(0, 0, 1), at(0, 1, 1), at(0, 1, 0));   // inboard end
-    quad(at(1, 0, 0), at(1, 0, 1), at(1, 1, 1), at(1, 1, 0));   // outboard edge
-    quad(at(0, 0, 0), at(0, 0, 1), at(1, 0, 1), at(1, 0, 0));   // one face
-    quad(at(0, 1, 0), at(0, 1, 1), at(1, 1, 1), at(1, 1, 0));   // and the other
-    quad(at(0, 0, 0), at(0, 1, 0), at(1, 1, 0), at(1, 0, 0));   // the tail edge
-    quad(at(0, 0, 1), at(0, 1, 1), at(1, 1, 1), at(1, 0, 1));   // and forward
-  };
-  fin(1, 0); fin(-1, 0); fin(0, 1); fin(0, -1);
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
+  return bombModelGeometry(1, 0.27);
 }
 
 // Gravity, and how hard the air holds a bomb back.

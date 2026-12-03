@@ -45,6 +45,7 @@ import { airman } from './airman.js';
 import { buildInterior } from './bomberInterior.js';
 import { CREW_FITS, GUNNER_FITS } from './crewFits.js';
 import { navalAirModel } from './navalAirModel.js';
+import { bombMesh } from './bombModel.js';
 
 // ---------------------------------------------------------------------------
 // The skin of an aeroplane
@@ -413,12 +414,10 @@ export const P = {
   cockadeBlue: new THREE.MeshLambertMaterial({ color: 0x1f3f7a }),
   cockadeRed: new THREE.MeshLambertMaterial({ color: 0xaa2b28 }),
   // What she carries. A torpedo is a polished steel case with a dull grey
-  // warhead on the end of it; a bomb is olive drab with a bright band round
-  // the nose that says it is filled.
+  // warhead on the end of it; a bomb is olive drab.
   steel: new THREE.MeshLambertMaterial({ color: 0x6e757c }),
   warhead: new THREE.MeshLambertMaterial({ color: 0x4a5058 }),
   bombBody: new THREE.MeshLambertMaterial({ color: 0x3d4438 }),
-  bombBand: new THREE.MeshLambertMaterial({ color: 0xb0a253 }),
   // Bomber Command, 1943: dark green and dark earth above, and the matt black
   // underneath that is the whole point of a night bomber. It is the darkest
   // paint in the game and it has to stay readable against a burning city, so
@@ -731,43 +730,14 @@ function torpedo(p, len = 4.2, r = 0.26) {
   return g;
 }
 
-/** A general-purpose bomb on its crutch: ogive nose, body, cone and box tail. */
-function bomb(p, len = 1.9, r = 0.23) {
+/**
+ * A bomb on its crutch: the game's bomb (see bombModel.js), `len` long and
+ * `r` across its body, nose along +z.
+ */
+function bomb(p, len = 1.9, r = 0.23, mat = P.bombBody) {
   const g = new THREE.Group();
   p.add(g);
-  airframe(g, P.bombBody, [
-    { z: -len * 0.50, w: r * 0.7, h: r * 0.7, y: 0 },
-    { z: -len * 0.34, w: r * 1.5, h: r * 1.5, y: 0 },
-    { z: -len * 0.18, w: r * 2, h: r * 2, y: 0 },
-    { z: len * 0.16, w: r * 2, h: r * 2, y: 0 },
-    { z: len * 0.34, w: r * 1.7, h: r * 1.7, y: 0 },
-    { z: len * 0.46, w: r * 1.1, h: r * 1.1, y: 0 },
-    { z: len * 0.50, w: r * 0.45, h: r * 0.45, y: 0 },
-  ], { flat: 0, e: 1, mBot: P.bombBody, seg: 12 });
-  // The yellow band round the nose that says she is filled, and the fuse in
-  // the end of her.
-  cyl(g, P.bombBand, r * 1.02, r * 1.02, 0.09, 0, 0, len * 0.26, 14)
-    .rotation.x = Math.PI / 2;
-  cyl(g, P.bright, r * 0.2, r * 0.2, 0.14, 0, 0, len * 0.53, 8)
-    .rotation.x = Math.PI / 2;
-  // The box tail: four fins in a square shroud, the way a general-purpose
-  // bomb of the war was finned.
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const f = box(g, P.bombBody, 0.03, r * 0.9, len * 0.3, 0, 0, -len * 0.36);
-    f.position.set(Math.sin(a) * r * 0.95, Math.cos(a) * r * 0.95, -len * 0.36);
-    f.rotation.z = a;
-  }
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const f = box(g, P.bombBody, r * 2.0, 0.025, len * 0.2, 0, 0, -len * 0.40);
-    f.position.set(Math.sin(a) * r * 1.35, Math.cos(a) * r * 1.35, -len * 0.40);
-    f.rotation.z = a;
-  }
-  // The suspension lugs on her back.
-  for (const z of [-len * 0.12, len * 0.12]) {
-    box(g, M.gunDark, 0.1, 0.09, 0.07, 0, r * 1.02, z);
-  }
+  g.add(bombMesh(len, r, mat));
   return g;
 }
 
@@ -4178,44 +4148,16 @@ function b4yStores(p, opts = {}) {
     if (show('torpedo')) parts.push({ name: 'store', node: fish, axis: 'z', open: 0, fall: true, load: 'torpedo', loads: B4Y_LOADS });
     else fish.parent.remove(fish);
   }
-  // Or her two 250 kg bombs -- Type 98 No. 25s, grey, a red band round the
-  // nose -- side by side on the same crutches.
+  // Or her two 250 kg bombs -- Type 98 No. 25s, the game's bomb (see
+  // bombModel.js) in the Navy's grey -- side by side on the same crutches.
   if (show('bombs')) {
-    const grey = new THREE.MeshLambertMaterial({ color: 0x55595c });
-    const band = new THREE.MeshLambertMaterial({ color: 0x8c2020 });
-    const steel = new THREE.MeshLambertMaterial({ color: 0x3c4044 });
-    const R = 0.15;
     for (const s of [-1, 1]) {
       const b = new THREE.Group();
       b.position.set(s * 0.29, 1.0, -0.05);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.78, 16), grey);
-      body.rotation.x = Math.PI / 2;
-      b.add(body);
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(R, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), grey);
-      nose.rotation.x = Math.PI / 2;
-      nose.scale.y = 1.6;
-      nose.position.z = 0.39;
-      b.add(nose);
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.01, R * 1.01, 0.07, 16), band);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.z = 0.26;
-      b.add(ring);
-      const tail = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.32, 0.55, 16), grey);
-      tail.rotation.x = Math.PI / 2;
-      tail.position.z = -0.665;
-      b.add(tail);
-      for (let k = 0; k < 4; k++) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.2, 0.34), steel);
-        fin.rotation.z = (k * Math.PI) / 2 + Math.PI / 4;
-        fin.position.set(0, 0, -0.8);
-        fin.translateY(0.1);
-        b.add(fin);
-      }
-      // The ring that braces her fins.
-      const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.09, 16, 1, true), steel);
-      hoop.rotation.x = Math.PI / 2;
-      hoop.position.z = -0.86;
-      b.add(hoop);
+      // Nose 0.63 m ahead of her middle and the ring round her fins 0.9 aft.
+      const m = bombMesh(1.535, 0.15, NAVY_GREY);
+      m.position.z = -0.1375;
+      b.add(m);
       p.add(b);
       parts.push({ name: s < 0 ? 'bomb' : 'bomb1', node: b, axis: 'z', open: 0, fall: true, load: 'bombs', loads: B4Y_LOADS });
     }
@@ -4250,41 +4192,17 @@ function tenzanStores(p) {
 }
 
 /**
- * A Navy bomb, grey with a red band round its nose, its four fins in their
- * bracing ring: `r` its radius and `len` its body, metres. Nose along +z.
+ * A Navy bomb: the game's bomb (see bombModel.js) in the Navy's grey, `r` its
+ * radius and `len` its body, metres. Nose along +z, about the middle of its
+ * body: its nose is `1.6 r` ahead of that and its tail fins `1.16 len` aft.
  */
+const NAVY_GREY = new THREE.MeshLambertMaterial({ color: 0x55595c });
 function navyBomb(r, len) {
-  const grey = new THREE.MeshLambertMaterial({ color: 0x55595c });
-  const band = new THREE.MeshLambertMaterial({ color: 0x8c2020 });
-  const steel = new THREE.MeshLambertMaterial({ color: 0x3c4044 });
   const b = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), grey);
-  body.rotation.x = Math.PI / 2;
-  b.add(body);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), grey);
-  nose.rotation.x = Math.PI / 2;
-  nose.scale.y = 1.6;
-  nose.position.z = len / 2;
-  b.add(nose);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, len * 0.09, 16), band);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.z = len / 3;
-  b.add(ring);
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.32, len * 0.7, 16), grey);
-  tail.rotation.x = Math.PI / 2;
-  tail.position.z = -len * 0.85;
-  b.add(tail);
-  for (let k = 0; k < 4; k++) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.016, r * 1.33, len * 0.44), steel);
-    fin.rotation.z = (k * Math.PI) / 2 + Math.PI / 4;
-    fin.position.set(0, 0, -len * 1.03);
-    fin.translateY(r * 0.67);
-    b.add(fin);
-  }
-  const hoop = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.33, r * 1.33, len * 0.12, 16, 1, true), steel);
-  hoop.rotation.x = Math.PI / 2;
-  hoop.position.z = -len * 1.1;
-  b.add(hoop);
+  const nose = len / 2 + r * 1.6, tail = -len * 1.16;
+  const m = bombMesh(nose - tail, r, NAVY_GREY);
+  m.position.z = (nose + tail) / 2;
+  b.add(m);
   return b;
 }
 
@@ -4359,24 +4277,11 @@ function fireflyStores(p, opts = {}) {
     for (const s of [-1, 1]) {
       const b = new THREE.Group();
       b.position.set(s * 2.62, 0.8, 1.55);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 1.15, 14), olive);
-      body.rotation.x = Math.PI / 2;
-      b.add(body);
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.235, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), olive);
-      nose.rotation.x = Math.PI / 2;
-      nose.position.z = 0.575;
-      b.add(nose);
-      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.07, 0.55, 14), olive);
-      tail.rotation.x = -Math.PI / 2;
-      tail.position.z = -0.85;
-      b.add(tail);
-      for (let k = 0; k < 4; k++) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.3, 0.32), steel);
-        fin.position.set(0, 0, -1.0);
-        fin.rotation.z = (k * Math.PI) / 2;
-        fin.translateY(0.15);
-        b.add(fin);
-      }
+      // The game's bomb (see bombModel.js), nose 0.81 m ahead of the rack and
+      // fins 1.16 aft of it.
+      const m = bombMesh(1.97, 0.235, olive);
+      m.position.z = -0.175;
+      b.add(m);
       // The rack's crutches over it.
       const rack = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.7), steel);
       rack.position.set(0, 0.28, 0);

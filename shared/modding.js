@@ -665,7 +665,7 @@ export function designClass(input, author = '', { preview = false } = {}) {
   // Nothing the hull carried that the design did not ask for: no aircraft,
   // no missiles, no cargo.
   cls.planes = null;
-  for (const k of ['missiles', 'rbu', 'mines', 'cargo', 'lampSpots', 'beaches', 'ramp', 'landed', 'dive']) delete cls[k];
+  for (const k of ['missiles', 'rbu', 'cargo', 'lampSpots', 'beaches', 'ramp', 'landed', 'dive']) delete cls[k];
 
   const secSrc = cls.secondary;
   cls.datasheet = {
