@@ -12,13 +12,20 @@
 //      15.5 cm, its barrels laid aft over the cut, and its barbette) is
 //      neither cut nor moved nor drawn into the gap.
 //   2. The gap is closed with copies of the slice of her just forward of the
-//      cut, `slab` metres long, where she is plain deck and plating: so her
-//      planking runs on, and her side, its paint and its weathering, are
-//      drawn as the model draws them, not stretched.
+//      cut, `slab` metres long, where she is plain deck and plating: her
+//      shape there, run on. Each copy of her side (`hull`) is painted as she
+//      is `insert` metres further forward -- its picture taken off her own
+//      faces there -- so her plating, its paint and its weathering run on
+//      as the length of her forward of the cut, not one slice of them over
+//      and over; and her deck is the slice's planking turned end for end at
+//      every other copy, so that it runs on unbroken (forward of her deck
+//      is her superstructure's and her deckhouses' footings, not planking).
 //   3. No.2's barbette and turret, as the model draws them, are drawn again
 //      abaft her after superstructure, turned to face aft and raised to fire
 //      over No.3, as No.2 fires over No.1: her No.4.
-//   4. She is centred again on her new length.
+//   4. Her after 15.5 cm is raised (`lift`), its barbette drawn up taller,
+//      to fire over her No.4 as the Shikishima's fires over No.3.
+//   5. She is centred again on her new length.
 //
 // Every face of hers is still one of the model's own faces, or a piece of one
 // cut square across; only where they are is changed.
@@ -34,9 +41,15 @@
  * she does not carry, and `clear` boxes ({ x, y, z, nodes }) of what she
  * does not carry drawn into her other pieces; `fixed` boxes, the same, of
  * what stays where it is; and `deck2` / `deck4` the height
- * of her deck about each; `turret` the model's piece that draws No.2.
+ * of her deck about each; `turret` the model's piece that draws No.2;
+ * `hull` the model's pieces her plating and her deck are (her deck
+ * about `deckAt` m up); and `lift`
+ * ({ x, z, r, from, top, by, nodes, whole, cap }) what is raised: the
+ * pieces `whole` by `by`, and in `nodes` every point within `r` of (x, z)
+ * over `from` (below `cap`) -- those over `top` by `by`, those between
+ * drawn up.
  */
-export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, ring = [], drop = [], clear = [], fixed = [], wire = -1, loa }) {
+export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, ring = [], drop = [], clear = [], fixed = [], hull = [], lift = null, wire = -1, loa }) {
   return (m) => {
     const { P, NS, UV } = m;
     const N = m.N;
@@ -70,6 +83,24 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
         const v = tri(t); push(v[0], v[1], v[2], meta(t));
       }
       commit();
+    }
+    // ---- her after 15.5 cm raised ------------------------------------------
+    if (lift) {
+      const up = new Set(), whole = new Set(lift.whole || []), nodes = new Set(lift.nodes || []);
+      for (let t = 0; t < m.T.length / 3; t++) {
+        const L = m.L[t];
+        if (!whole.has(L) && !nodes.has(L)) continue;
+        for (const i of tri(t)) {
+          const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+          if (whole.has(L) || (Math.hypot(x - lift.x, z - lift.z) < lift.r && y > lift.from && y < (lift.cap ?? Infinity))) up.add(i);
+        }
+      }
+      const k = (lift.top - lift.from + lift.by) / (lift.top - lift.from);
+      for (const i of up) {
+        const y = P[i * 3 + 1];
+        P[i * 3 + 1] = y >= lift.top ? y + lift.by : lift.from + (y - lift.from) * k;
+      }
+      console.log(`Satsuma: ${up.size} points of her after 15.5 cm raised ${lift.by} m`);
     }
     // A run of her rigging or her rails longer than the slice is drawn out
     // over the gap, not cut into it.
@@ -128,8 +159,62 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
     // ---- 1 and 2: part her, move her after part aft, fill the gap ----------
     const s1 = split(cut), s2 = split(cut + slab);
     const n = m.T.length / 3;
+    // Her plating and her deck as they are (before anything is moved), to
+    // take each copy's picture off: by the metre along her.
+    const HULL = new Set(hull), byZ = new Map();
+    const fnorm = (t) => {
+      const [a, b, c] = tri(t);
+      const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
+      const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+      return [nx / l, ny / l, nz / l];
+    };
+    const NRM = new Map();
+    for (let t = 0; t < n; t++) {
+      if (!HULL.has(m.L[t]) || still[t]) continue;
+      NRM.set(t, fnorm(t));
+      const z = zs(t);
+      for (let b = Math.floor(Math.min(...z)); b <= Math.floor(Math.max(...z)); b++) {
+        if (!byZ.has(b)) byZ.set(b, []);
+        byZ.get(b).push(t);
+      }
+    }
+    // Her picture at (x, y, z) on a face lying as `nrm` does: off the face of
+    // hers there that lies the same way and is nearest.
+    let found = 0, missed = 0;
+    // (Failing a face lying the same way there -- a ledge of hers that runs
+    // out forward -- off her side there, as it is seen from abeam.)
+    const pictureAt = (x, y, z, nrm, mat) => {
+      const best = faceAt(x, y, z, nrm, mat, false) || faceAt(x, y, z, nrm, mat, true);
+      if (best) found++; else missed++;
+      return best;
+    };
+    const faceAt = (x, y, z, nrm, mat, abeam) => {
+      const flat = !abeam && Math.abs(nrm[1]) > 0.7;
+      // across (a, b) the face is seen; `c` the way it is seen along.
+      const [ia, ib, ic] = flat ? [0, 2, 1] : [1, 2, 0];
+      const p = [x, y, z];
+      let best = null, bd = 3;
+      for (const t of byZ.get(Math.floor(z)) || []) {
+        if (m.M[t] !== mat) continue;
+        const fn = NRM.get(t);
+        if (abeam ? Math.abs(fn[0]) < 0.3 || Math.sign(fn[0]) !== Math.sign(x) : flat ? Math.abs(fn[1]) < 0.5 || Math.sign(fn[1]) !== Math.sign(nrm[1]) : Math.abs(fn[0]) < 0.3 || Math.sign(fn[0]) !== Math.sign(nrm[0])) continue;
+        const [a, b, c] = tri(t);
+        const A = [P[a * 3 + ia], P[a * 3 + ib]], B = [P[b * 3 + ia], P[b * 3 + ib]], C = [P[c * 3 + ia], P[c * 3 + ib]];
+        const d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
+        if (Math.abs(d) < 1e-12) continue;
+        const w1 = ((B[1] - C[1]) * (p[ia] - C[0]) + (C[0] - B[0]) * (p[ib] - C[1])) / d;
+        const w2 = ((C[1] - A[1]) * (p[ia] - C[0]) + (A[0] - C[0]) * (p[ib] - C[1])) / d;
+        const w3 = 1 - w1 - w2;
+        if (w1 < -1e-4 || w2 < -1e-4 || w3 < -1e-4) continue;
+        const along = w1 * P[a * 3 + ic] + w2 * P[b * 3 + ic] + w3 * P[c * 3 + ic];
+        const off = Math.abs(along - p[ic]);
+        if (off < bd) { bd = off; best = [w1 * UV[a * 2] + w2 * UV[b * 2] + w3 * UV[c * 2], w1 * UV[a * 2 + 1] + w2 * UV[b * 2 + 1] + w3 * UV[c * 2 + 1]]; }
+      }
+      return best;
+    };
     const copies = Math.round(insert / slab);
-    if (Math.abs(copies * slab - insert) > 1e-6) throw new Error('the slice must go into the gap a whole number of times');
+    if (Math.abs(copies * slab - insert) > 1e-6 || copies % 2) throw new Error('the slice must go into the gap an even number of times');
     let moved = 0, filled = 0;
     for (let t = 0; t < n; t++) {
       const v = tri(t), d = meta(t), z = zc(t);
@@ -148,8 +233,23 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
       }
       push(v[0], v[1], v[2], d);
       if (z < cut + slab) {
+        const paint = HULL.has(m.L[t]) ? fnorm(t) : null;
         for (let k = 1; k <= copies; k++) {
           const w = copyTri(t, (x, y, zz, nx, ny, nz) => [x, y, zz - k * slab, nx, ny, nz]);
+          if (paint) {
+            // Her side painted as she is `insert` metres forward of where it
+            // lies; her deck as the slice is, turned end for end every other
+            // copy (so it meets the slice at the cut, and her after part,
+            // the copies being even in number, as the slice's after end).
+            // (her deck, not the ledge along the top of her belt)
+            const deck = paint[1] > 0.7 && Math.min(...tri(t).map((i) => P[i * 3 + 1])) > deckAt - 1.5;
+            const src = (zp) => {
+              const q = cut - zp, f = Math.min(slab, Math.max(0, q - (k - 1) * slab));
+              return k % 2 ? cut + f : cut + slab - f;
+            };
+            const uv = w.map((i) => pictureAt(P[i * 3], P[i * 3 + 1], deck ? src(P[i * 3 + 2]) : P[i * 3 + 2] + insert, paint, m.M[t]));
+            if (uv.every(Boolean)) w.forEach((i, j) => { UV[i * 2] = uv[j][0]; UV[i * 2 + 1] = uv[j][1]; });
+          }
           push(w[0], w[1], w[2], d); filled++;
         }
       }
@@ -178,7 +278,8 @@ export function satsumaReshape({ cut, slab, insert, no2, no4, barbette = 0, deck
     // (No.4's faces first: the list is otherwise in the model's order.)
     commit();
 
-    // ---- 4: centred on her new length --------------------------------------
+    console.log(`Satsuma: the gap painted off her own plating and deck forward of it at ${found} points (${missed} not found, left as the slice is)`);
+    // ---- 5: centred on her new length --------------------------------------
     for (let i = 2; i < P.length; i += 3) P[i] += insert / 2;
     console.log(`Satsuma: parted at ${cut} m (${s1} faces cut, ${s2} at the slice), ${moved} faces moved ${insert} m aft,`
       + ` ${filled} drawn into the gap in ${copies} slices, ${no4Faces} drawn as her No.4`);

@@ -3,7 +3,7 @@
 //
 // Her hull is the Yamato's model -- "Yamato" by vvmilleriii
 // (https://skfb.ly/pzJ8Q), under Creative Commons Attribution 4.0 -- drawn
-// to the Shikishima's length forward, broadened, and lengthened 30.8 m abaft
+// to the Shikishima's length forward, broadened, and lengthened 25.2 m abaft
 // her after 15.5 cm, with No.2's barbette drawn again there for her No.4,
 // superfiring aft over No.3 (see build/prepare-satsuma2-hull.mjs and
 // build/satsuma-reshape.mjs). She is cut from it into satsuma2Hull.data.js
@@ -22,7 +22,7 @@ import { shikishimaShip, skinReady as gunReady } from './satsuma.js';
 /** Her length forward, against the Yamato's: the Shikishima's. */
 const KZ = 283 / 263;
 /** How far she is lengthened, abaft where she is parted (her own metres, before centring again). */
-const INSERT = 30.8, CUT = -56.4;
+const INSERT = 25.2, CUT = -55.6;
 /** A length along the Yamato's citadel, in hers. */
 const along = (z) => { const s = z * KZ; return (s < CUT ? s - INSERT : s) + INSERT / 2; };
 
