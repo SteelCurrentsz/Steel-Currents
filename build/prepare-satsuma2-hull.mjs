@@ -106,12 +106,9 @@ const HA = [
 const HUNDREDS = HA.map((h) => [0, 1, 2, 3].map((k) => +(h.fwd + (h.aft - h.fwd) * k / 3).toFixed(3)));
 /** The model's piece her platform is. */
 const PLATFORM = [42];
-// Six 40 mm pods a side at her deck edge abreast them, as the Yamato's five
-// are, and a sixth abaft them at their spacing: the aftermost's pod, its
-// drum over her deck and the sponson it stands out over her side on, drawn
-// again there. Her side is 21.8 m out (21.6 m to port) there.
-const PODS = [{ x: 20.75, z: -17.87, side: 21.8 }, { x: -20.51, z: -17.89, side: 21.6 }];
-const POD_STEP = -6.44;
+// Five 40 mm pods a side at her deck edge abreast them, as the Yamato's
+// are: the model draws them there already (a sixth, abaft them, was drawn
+// for a time and taken off again: it crowded the pod inboard of it).
 // And eight more 25 mm triples, in pairs either side of her: three a side
 // in a line on her after deck beside her after turrets, the same distance
 // apart -- abaft No.3 and abreast its fore side, clear of its gunhouse as it
@@ -127,6 +124,9 @@ const TRIPLES = [
   { x: 10.517, z: 57.454, at: [[6.3, -0.07, 80.2]] },
   { x: -10.548, z: 57.417, at: [[-6.3, -0.07, 80.2]] },
 ];
+// The open 25 mm triple either side of No.4 abaft her new ones, close by
+// the aftermost of them, taken off: its gun and its foot ring.
+const GONE_TRIPLES = [{ x: 12.20, z: -90.18 }, { x: -12.21, z: -90.40 }];
 const ALSO = [
   ...HA.flatMap((h, i) => {
     const [, z1, z2] = HUNDREDS[i], s = Math.sign(h.x);
@@ -143,10 +143,7 @@ const ALSO = [
       { x: h.x, z: h.fwd, r: 4.4, nodes: PLATFORM, pick: (v, c) => c[1] > 9.6 && c[1] < 12.62 && v.every((p) => p[0] * s > 11.8), to: [[h.out - h.x, 0.01, z1 - h.fwd], [h.out - h.x, 0.02, z2 - h.fwd]] },
     ];
   }),
-  ...PODS.flatMap((p) => [
-    { x: p.x, z: p.z, r: 2.6, nodes: [78, 80], to: [[0, 0, POD_STEP]] },
-    { x: p.x, z: p.z, r: 2.7, nodes: [144], pick: (v, c) => c[1] > 9.95 || (c[1] > 6 && v.every((q) => Math.abs(q[0]) > p.side)), to: [[0, 0, POD_STEP]] },
-  ]),
+  ...GONE_TRIPLES.map((t) => ({ x: t.x, z: t.z, r: 2.6, nodes: AA2, to: [], move: true })),
   ...TRIPLES.map((t) => ({ x: t.x, z: t.z, r: 2.6, nodes: AA2, to: t.at.map(([x, dy, z]) => [x - t.x, dy, z - t.z]) })),
 ];
 

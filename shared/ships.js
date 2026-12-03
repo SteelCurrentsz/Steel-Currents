@@ -20270,13 +20270,14 @@ SHIP_CLASSES.yamato = {
   // not three, the four the same distance apart from her foremost to her
   // aftermost: the new one in the bay abaft the foremost, the middle one
   // moved aft, the two between further out, clear of the open 100 mm over
-  // them. Six 40 mm pods a side out at her deck edge abreast them, the
-  // Yamato's five and a sixth abaft them. And eight more open 25 mm triples,
-  // in pairs either side: three a side in a line beside her after turrets,
-  // the same distance apart, and one a side on her forecastle ahead of No.1.
+  // them. Five 40 mm pods a side out at her deck edge abreast them, as the
+  // Yamato's are. And eight more open 25 mm triples, in pairs either side:
+  // three a side in a line beside her after turrets, the same distance
+  // apart, and one a side on her forecastle ahead of No.1 -- the Shikishima's
+  // pair under No.4, close abaft the aftermost of them, taken off.
   const side = (x) => Math.sign(x) * Math.PI / 2;
   const HUNDRED_Z = { 1: [-1.227, -8.663], [-1]: [-1.24, -8.69] };
-  const EDGE = [[20.74, [7.87, 1.44, -4.97, -11.4, -17.87, -24.31]], [-20.53, [7.87, 1.43, -4.99, -11.41, -17.89, -24.33]]];
+  const EDGE = [[20.74, [7.87, 1.44, -4.97, -11.4, -17.87]], [-20.53, [7.87, 1.43, -4.99, -11.41, -17.89]]];
   const MORE = {
     ha: (mounts) => {
       const [fwd, mid] = [0, 2].map((k) => mounts.slice(k, k + 2));
@@ -20284,14 +20285,14 @@ SHIP_CLASSES.yamato = {
       return [...fwd, ...fwd.map((m) => at(m, HUNDRED_Z[Math.sign(m.x)][0])), ...fwd.map((m) => at(m, HUNDRED_Z[Math.sign(m.x)][1])), ...mounts.slice(4)];
     },
     aa3: (mounts) => [...mounts, ...EDGE.flatMap(([x, zs]) => zs.map((z) => ({ x, z, angle: side(x), arc: 2.6, rest: side(x), guns: 2, my: 11.24 })))],
-    aa2: (mounts) => [...mounts, ...[[12.4, -84.4], [12.4, -69.7], [12.4, -55.0], [6.3, 80.2]].flatMap(([x, z]) => [x, -x].map((sx) => {
+    aa2: (mounts) => [...mounts.filter((m) => !(Math.abs(m.z + 90.3) < 1 && Math.abs(Math.abs(m.x) - 12.2) < 1)), ...[[12.4, -84.4], [12.4, -69.7], [12.4, -55.0], [6.3, 80.2]].flatMap(([x, z]) => [x, -x].map((sx) => {
       const by = mounts.reduce((a, m) => (Math.abs(m.z - z) + Math.abs(m.x - sx) < Math.abs(a.z - z) + Math.abs(a.x - sx) ? m : a));
       return { x: sx, z, angle: side(sx), arc: 2.8, rest: side(sx), guns: 3, my: +(by.my + (z > 70 ? -0.07 : 0)).toFixed(2) };
     }))],
   };
   const aa = {
     ...K.aa,
-    // Her heavier battery: two 100 mm, twelve 40 mm and eight 25 mm more.
+    // Her heavier battery: two 100 mm, ten 40 mm and eight 25 mm more.
     dps: 320,
     guns: K.aa.guns.map((g) => {
       let mounts = g.mounts.filter((m) => !m.turret).map(on);
@@ -20305,7 +20306,7 @@ SHIP_CLASSES.yamato = {
     name: 'Satsuma',
     fullName: 'IJN Satsuma',
     className: 'Satsuma',
-    blurb: 'The Shikishima lengthened for a fourth turret: eight 51 cm guns in four twins, six 20.3 cm, fourteen 100 mm dual-purpose twins and twenty-six 40 mm.',
+    blurb: 'The Shikishima lengthened for a fourth turret: eight 51 cm guns in four twins, six 20.3 cm, fourteen 100 mm dual-purpose twins and twenty-four 40 mm.',
     hull: { ...K.hull, funnels: K.hull.funnels.map(([x, z, h]) => [x * RX, Z(z), h * RY]), length: 308.2, beam: 44.0, draft: 11.4 },
     // A tenth again the Shikishima's tonnage.
     hp: Math.round(K.hp * 1.1),
@@ -20339,11 +20340,11 @@ SHIP_CLASSES.yamato = {
     datasheet: {
       ...K.datasheet, displacement: 100000, mainRounds: 800,
       secondary: { caliber: 203, label: '20.3cm', barrels: 6, rounds: 1500 },
-      // Fourteen 100 mm twins, twenty-six 40 mm twins and thirty-eight 25 mm triples.
+      // Fourteen 100 mm twins, twenty-four 40 mm twins and thirty-six 25 mm triples.
       tertiary: [
         { caliber: 100, label: '100mm', barrels: 28, rounds: 14000 },
-        { caliber: 40, label: '40mm', barrels: 52, rounds: 104000 },
-        { caliber: 25, label: '25mm', barrels: 114, rounds: 342000 },
+        { caliber: 40, label: '40mm', barrels: 48, rounds: 96000 },
+        { caliber: 25, label: '25mm', barrels: 108, rounds: 324000 },
       ],
     },
   };
