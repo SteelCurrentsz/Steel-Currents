@@ -49,7 +49,7 @@
  * over `from` (below `cap`) -- those over `top` by `by`, those between
  * drawn up.
  */
-export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, ring = [], drop = [], clear = [], fixed = [], hull = [], lift = null, wire = -1, loa }) {
+export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4, barbette = 0, deck2, deck4, turret, ring = [], drop = [], clear = [], fixed = [], hull = [], lift = null, wire = -1, loa, also = [] }) {
   return (m) => {
     const { P, NS, UV } = m;
     const N = m.N;
@@ -281,6 +281,39 @@ export function satsumaReshape({ deckAt = Infinity, cut, slab, insert, no2, no4,
     console.log(`Satsuma: the gap painted off her own plating and deck forward of it at ${found} points (${missed} not found, left as the slice is)`);
     // ---- 5: centred on her new length --------------------------------------
     for (let i = 2; i < P.length; i += 3) P[i] += insert / 2;
+
+    // ---- 6: what more she carries -------------------------------------------
+    // Each of `also` ({ x, z, r, nodes, pick, to, move, within }, her metres
+    // once centred): every face of the model's pieces `nodes` standing wholly
+    // within `r` of (x, z) that `pick` (its points, its centre) takes, drawn
+    // again moved by each [dx, dy, dz] of `to` -- or, with `move`, moved
+    // there and no longer where it was; and with `within`, only those of
+    // them within that of (x, z) drawn again (the rest only taken away).
+    let alsoFaces = 0;
+    for (const a of also) {
+      const nodes = new Set(a.nodes);
+      const n6 = m.T.length / 3, gone = new Set();
+      for (let t = 0; t < n6; t++) {
+        if (!nodes.has(m.L[t]) || still[t]) continue;
+        const v = tri(t).map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+        if (!v.every((p) => Math.hypot(p[0] - a.x, p[2] - a.z) < a.r)) continue;
+        const c = [0, 1, 2].map((k) => (v[0][k] + v[1][k] + v[2][k]) / 3);
+        if (a.pick && !a.pick(v, c)) continue;
+        if (a.move) gone.add(t);
+        if (a.within && !v.every((p) => Math.hypot(p[0] - a.x, p[2] - a.z) < a.within)) continue;
+        for (const [dx, dy, dz] of a.to) {
+          const w = copyTri(t, (x, y, z, nx, ny, nz) => [x + dx, y + dy, z + dz, nx, ny, nz]);
+          T2.push(...w); G2.push(m.G[t]); L2.push(m.L[t]); M2.push(m.M[t]); still2.push(0);
+          alsoFaces++;
+        }
+      }
+      const T3 = T2, G3 = G2, L3 = L2, M3 = M2, S3 = still2;
+      T2 = []; G2 = []; L2 = []; M2 = []; still2 = [];
+      for (let t = 0; t < n6; t++) if (!gone.has(t)) { const v = tri(t); push(v[0], v[1], v[2], meta(t)); }
+      T2.push(...T3); G2.push(...G3); L2.push(...L3); M2.push(...M3); still2.push(...S3);
+      commit();
+    }
+    if (also.length) console.log(`Satsuma: ${alsoFaces} faces of what more she carries drawn`);
     console.log(`Satsuma: parted at ${cut} m (${s1} faces cut, ${s2} at the slice), ${moved} faces moved ${insert} m aft,`
       + ` ${filled} drawn into the gap in ${copies} slices, ${no4Faces} drawn as her No.4`);
     return { loa };

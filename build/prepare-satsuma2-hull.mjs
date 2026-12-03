@@ -86,6 +86,50 @@ kinds.sec = { ...kinds.sec, boxes: [kinds.sec.boxes[0], { ...box(Y.kinds.sec.box
   kinds.main = { ...kinds.main, boxes: [...kinds.main.boxes, no4], gun: { ...kinds.main.gun, rests: [0, 0, Math.PI, Math.PI] } };
 }
 
+// ---- what more she carries ------------------------------------------------
+// (Her metres, once centred: where her cut finds each seat.)
+// Four 100 mm twins in gunhouses a side where the Shikishima has three, the
+// four the same distance apart from her foremost to her aftermost: the
+// foremost's barbette, as the model draws it out from her superstructure's
+// side, drawn again in the bay between it and the next (the next's own
+// barbette left as it is, the new one and the one moved aft over it). Her
+// cut finds a seat by the 12.7 cm on it; the two that have none are written
+// into her data after it (each the foremost's, where it comes): the
+// gunhouses on them are the 100 mm's own (satsuma.js). The round house on
+// the platform abaft the middle one moved 2 m aft, clear of it.
+const HA = [
+  { x: 13.09, fwd: 6.21, mid: -5.67, aft: -16.10, house: { x: 13.22, z: -10.92, nodes: [64, 70, 42] } },
+  { x: -12.89, fwd: 6.21, mid: -5.73, aft: -16.14, house: { x: -13.03, z: -10.94, nodes: [64, 72, 42] } },
+];
+/** Where each of her four 100 mm a side stands along her, foremost first. */
+const HUNDREDS = HA.map((h) => [0, 1, 2, 3].map((k) => +(h.fwd + (h.aft - h.fwd) * k / 3).toFixed(3)));
+/** The model's piece her platform is. */
+const PLATFORM = [42];
+// Six 40 mm pods a side at her deck edge abreast them, as the Yamato's five
+// are, and a sixth abaft them at their spacing: the aftermost's pod, its
+// drum over her deck and the sponson it stands out over her side on, drawn
+// again there. Her side is 21.8 m out (21.6 m to port) there.
+const PODS = [{ x: 20.75, z: -17.87, side: 21.8 }, { x: -20.51, z: -17.89, side: 21.6 }];
+const POD_STEP = -6.44;
+// And six more 25 mm triples, three a side on her deck abreast her No.4, each
+// the one abreast her after 15.5 cm drawn again, its foot ring with it.
+const TRIPLES = [{ x: 12.672, z: -32.733, nodes: [94, 138] }, { x: -12.395, z: -32.87, nodes: [92, 138] }];
+const TRIPLE_AT = { x: 16.5, z: [-46, -55, -64] };
+const ALSO = [
+  ...HA.flatMap((h, i) => {
+    const [, z1] = HUNDREDS[i], s = Math.sign(h.x);
+    return [
+      { x: h.house.x, z: h.house.z, r: 1.7, nodes: h.house.nodes, pick: (v) => Math.min(...v.map((p) => p[1])) > 12.4, to: [[0, 0, -2]], move: true },
+      { x: h.x, z: h.fwd, r: 4.4, nodes: PLATFORM, pick: (v, c) => c[1] > 9.6 && c[1] < 12.62 && v.every((p) => p[0] * s > 11.8), to: [[0, 0.01, z1 - h.fwd]] },
+    ];
+  }),
+  ...PODS.flatMap((p) => [
+    { x: p.x, z: p.z, r: 2.6, nodes: [78, 80], to: [[0, 0, POD_STEP]] },
+    { x: p.x, z: p.z, r: 2.7, nodes: [144], pick: (v, c) => c[1] > 9.95 || (c[1] > 6 && v.every((q) => Math.abs(q[0]) > p.side)), to: [[0, 0, POD_STEP]] },
+  ]),
+  ...TRIPLES.map((t) => ({ x: t.x, z: t.z, r: 2.6, nodes: t.nodes, to: TRIPLE_AT.z.map((z) => [Math.sign(t.x) * TRIPLE_AT.x - t.x, 0, z - t.z]) })),
+];
+
 const OUT_SKIN = 'client/js/render/satsuma2Skin.data.js';
 await prepare({
   ...Y,
@@ -111,6 +155,7 @@ await prepare({
       { nodes: [46, 48] },
       { nodes: [144], x: [-11, 11], y: [9.6, 30], z: [-58, -44] },
     ], loa: 263 * KZ + INSERT,
+    also: ALSO,
   }),
   // Her tower top -- its rangefinder and the radars on it -- stands a hair
   // off the tower in the model; drawn to her breadth the hair is wider than
@@ -123,6 +168,22 @@ await prepare({
   skin: { out: OUT_SKIN },
   kinds,
 });
+
+// Her two seats a side for 100 mm with no 12.7 cm of the model's on them:
+// the foremost's, on her platform where each comes.
+{
+  const file = path.join(ROOT, 'client/js/render/satsuma2Hull.data.js');
+  const src = readFileSync(file, 'utf8');
+  const head = 'export const MOUNTS = ';
+  const line = src.split('\n').find((l) => l.startsWith(head));
+  const MOUNTS = JSON.parse(line.slice(head.length).replace(/;$/, ''));
+  for (const [i, h] of HA.entries()) {
+    const fwd = MOUNTS.ha.find((q) => Math.hypot(q.x - h.x, q.z - h.fwd) < 0.8);
+    for (const z of HUNDREDS[i].slice(1, 3)) MOUNTS.ha.push({ ...fwd, z });
+  }
+  writeFileSync(file, src.replace(line, `${head}${JSON.stringify(MOUNTS)};`));
+  console.log(`ha: ${MOUNTS.ha.length} seats, ${HUNDREDS.map((zs) => zs.join('/')).join(' and ')}`);
+}
 
 // Her pictures are the Yamato's own: taken from her module, not written again.
 {

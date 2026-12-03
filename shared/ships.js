@@ -20265,10 +20265,32 @@ SHIP_CLASSES.yamato = {
       ROOF.push({ x, z, angle: side, arc: 3.1, rest: side, guns: 3, my: +(t.my + 3.4).toFixed(2), turret: t.name, roof: [lx, lz] });
     }
   });
+  // What more she carries than the Shikishima (see
+  // build/prepare-satsuma2-hull.mjs). Four 100 mm twins in gunhouses a side,
+  // not three, the four the same distance apart from her foremost to her
+  // aftermost: the new one in the bay abaft the foremost, the middle one
+  // moved aft. Six 40 mm pods a side out at her deck edge abreast them, the
+  // Yamato's five and a sixth abaft them. And three more open 25 mm triples
+  // a side on her deck abreast her No.4.
+  const side = (x) => Math.sign(x) * Math.PI / 2;
+  const HUNDRED_Z = { 1: [-1.227, -8.663], [-1]: [-1.24, -8.69] };
+  const EDGE = [[20.74, [7.87, 1.44, -4.97, -11.4, -17.87, -24.31]], [-20.53, [7.87, 1.43, -4.99, -11.41, -17.89, -24.33]]];
+  const MORE = {
+    ha: (mounts) => {
+      const [fwd, mid] = [0, 2].map((k) => mounts.slice(k, k + 2));
+      const at = (m, z) => ({ x: m.x, z, angle: side(m.x), arc: 2.97, rest: m.rest, guns: 2, my: m.my });
+      return [...fwd, ...fwd.map((m) => at(m, HUNDRED_Z[Math.sign(m.x)][0])), ...fwd.map((m) => at(m, HUNDRED_Z[Math.sign(m.x)][1])), ...mounts.slice(4)];
+    },
+    aa3: (mounts) => [...mounts, ...EDGE.flatMap(([x, zs]) => zs.map((z) => ({ x, z, angle: side(x), arc: 2.6, rest: side(x), guns: 2, my: 11.24 })))],
+    aa2: (mounts) => [...mounts, ...[16.508, -16.509].flatMap((x) => [-46, -55, -64].map((z) => ({ x, z, angle: side(x), arc: 2.8, rest: side(x), guns: 3, my: 11.79 })))],
+  };
   const aa = {
     ...K.aa,
+    // Her heavier battery: two 100 mm, twelve 40 mm and six 25 mm more.
+    dps: 320,
     guns: K.aa.guns.map((g) => {
-      const mounts = g.mounts.filter((m) => !m.turret).map(on);
+      let mounts = g.mounts.filter((m) => !m.turret).map(on);
+      if (MORE[g.piece]) mounts = MORE[g.piece](mounts);
       return { ...g, mounts: g.piece === 'aa2' ? [...mounts, ...ROOF] : mounts };
     }),
   };
@@ -20278,7 +20300,7 @@ SHIP_CLASSES.yamato = {
     name: 'Satsuma',
     fullName: 'IJN Satsuma',
     className: 'Satsuma',
-    blurb: 'The Shikishima lengthened for a fourth turret: eight 51 cm guns in four twins, six 15.5 cm, twelve 100 mm dual-purpose twins and fourteen 40 mm.',
+    blurb: 'The Shikishima lengthened for a fourth turret: eight 51 cm guns in four twins, six 15.5 cm, fourteen 100 mm dual-purpose twins and twenty-six 40 mm.',
     hull: { ...K.hull, funnels: K.hull.funnels.map(([x, z, h]) => [x * RX, Z(z), h * RY]), length: 308.2, beam: 44.0, draft: 11.4 },
     // A tenth again the Shikishima's tonnage.
     hp: Math.round(K.hp * 1.1),
@@ -20301,11 +20323,11 @@ SHIP_CLASSES.yamato = {
     planes: { ...K.planes, runOut: 125.6, runBearing: 2.026 },
     datasheet: {
       ...K.datasheet, displacement: 100000, mainRounds: 800,
-      // Twelve 100 mm twins, fourteen 40 mm twins and thirty 25 mm triples.
+      // Fourteen 100 mm twins, twenty-six 40 mm twins and thirty-six 25 mm triples.
       tertiary: [
-        { caliber: 100, label: '100mm', barrels: 24, rounds: 12000 },
-        { caliber: 40, label: '40mm', barrels: 28, rounds: 56000 },
-        { caliber: 25, label: '25mm', barrels: 90, rounds: 270000 },
+        { caliber: 100, label: '100mm', barrels: 28, rounds: 14000 },
+        { caliber: 40, label: '40mm', barrels: 52, rounds: 104000 },
+        { caliber: 25, label: '25mm', barrels: 108, rounds: 324000 },
       ],
     },
   };

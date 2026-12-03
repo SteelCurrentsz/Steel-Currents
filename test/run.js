@@ -10942,6 +10942,18 @@ check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4
   // than hers.
   assert.ok(box.max.y > 49.5, `her tower stops at ${box.max.y.toFixed(1)} m`);
   assert.ok(C.radarRange > K.radarRange && radarSet(C).sweep < radarSet(K).sweep, 'her radar is no better than the Shikishima\'s');
+  // Her heavier light battery: four 100 mm in gunhouses a side, the same
+  // distance apart; six 40 mm a side out at her deck edge; six more 25 mm.
+  const battery = (piece) => C.aa.guns.find((g) => g.piece === piece).mounts;
+  for (const s of [1, -1]) {
+    const zs = battery('ha').filter((m) => Math.sign(m.x) === s).map((m) => m.z).sort((a, b) => b - a);
+    assert.equal(zs.length, 4);
+    const gaps = zs.slice(1).map((z, i) => zs[i] - z);
+    assert.ok(Math.max(...gaps) - Math.min(...gaps) < 0.1, `her 100 mm stand ${gaps.map((g) => g.toFixed(2)).join(', ')} m apart`);
+    assert.equal(battery('aa3').filter((m) => m.x * s > 19).length, 6);
+  }
+  assert.equal(battery('hb').length, 6);
+  assert.equal(battery('aa2').length - K.aa.guns.find((g) => g.piece === 'aa2').mounts.length, 8);
   for (const t of built.turrets) {
     assert.ok(t.children.some((c) => c.isMesh && c.name === 'skin:main'), `${t.userData.name} has no 51 cm gunhouse`);
     assert.equal(t.userData.muzzles.length, 2);
