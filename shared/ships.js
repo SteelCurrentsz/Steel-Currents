@@ -25368,6 +25368,143 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  wasp: {
+    // USS Wasp (CV-7): the last carrier built to the Washington Treaty's
+    // tonnage, what was left after the Yorktowns -- a Ranger made over, with
+    // an island and a funnel, the first deck-edge lift, and seventy-odd
+    // aircraft on fourteen thousand seven hundred tons. She twice flew
+    // Spitfires off to Malta in the spring of 1942, covered the landings on
+    // Guadalcanal, and was sunk by three torpedoes from I-19 on 15 September
+    // 1942, south-east of San Cristobal.
+    //
+    // She is drawn from the owner's model of her (see wasp.js and
+    // build/prepare-wasp-hull.mjs) -- "CV-7 USS Wasp (War Thunder)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: eight 5"/25 singles at the corners of her flight
+    // deck, 4 quadruple 1.1-inch and 29 Oerlikons.
+    id: 'wasp',
+    name: 'Wasp',
+    fullName: 'USS Wasp CV-7',
+    className: 'Wasp',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'usa',
+    blurb: 'A treaty carrier on the leftover tonnage: Spitfires to Malta twice, then Guadalcanal.',
+    hull: { length: 225.9, beam: 24.6, draft: 6.1, superstructure: 0.6, flightDeck: true },
+    hp: 38000,
+    maxSpeed: 29.5 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.5,
+    turnRate: 0.063,
+    rudderShift: 10.5,
+    speedLossInTurn: 0.18,
+    concealment: 13600,
+    fireDetectPenalty: 5000,
+    radarRange: 14000,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // No belt at all: a protective deck over her machinery and a little
+    // plating round her magazines and her steering gear.
+    armor: { belt: 16, deck: 32, citadel: 32, bow: 13, superstructure: 13 },
+    // Her eight 5"/25 singles, two at each corner of her flight deck.
+    turrets: [
+      { id: 0, name: 'S1', x: -14.699, z: 74.878, angle: -1.57, arc: 1.8, rest: -1.5332, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 1, name: 'P1', x: 13.995, z: 74.521, angle: 1.57, arc: 1.8, rest: 1.6071, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 2, name: 'S2', x: -14.699, z: 66.06, angle: -1.57, arc: 1.8, rest: -1.5332, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 3, name: 'P2', x: 13.995, z: 66.307, angle: 1.57, arc: 1.8, rest: 1.6071, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 4, name: 'S3', x: -14.548, z: -86.108, angle: -1.57, arc: 1.8, rest: -1.5357, guns: 1, my: 16.94, piece: 'dp' },
+      { id: 5, name: 'P3', x: 14.05, z: -86.739, angle: 1.57, arc: 1.8, rest: 1.6085, guns: 1, my: 16.94, piece: 'dp' },
+      { id: 6, name: 'S4', x: -14.548, z: -95.098, angle: -1.57, arc: 1.8, rest: -1.5344, guns: 1, my: 16.94, piece: 'dp' },
+      { id: 7, name: 'P4', x: 14.05, z: -95.242, angle: 1.57, arc: 1.8, rest: 1.6085, guns: 1, my: 16.94, piece: 'dp' },
+    ],
+    gun: {
+      name: '5"/25 Mk 10', role: 'dp',
+      elev: { min: -0.262, max: 1.484 },
+      reach: 3.78,
+      caliber: 127, reload: 3.5, traverse: 0.5, range: 7400, sigma: 2.2,
+      shells: shells(127, 1900, 1650, 64, 657, 0.07),
+    },
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 4200, dps: 95,
+      guns: [
+        // Her quadruple 1.1-inch "Chicago pianos", the model's own: fore and
+        // aft of her island, and in her gallery to port.
+        { name: '1.1"/75 quad', caliber: 28, role: 'aa', reload: 0.4, range: 2800, piece: 'aa4',
+          mounts: [
+          { x: -12.79, z: 27.483, angle: -1.57, arc: 1.8, rest: 0, guns: 4, my: 22.55 },
+          { x: -14.802, z: 31.147, angle: -1.57, arc: 1.8, rest: 0, guns: 4, my: 20.34 },
+          { x: -12.79, z: -21.849, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 4, my: 22.55 },
+          { x: -15.214, z: -24.98, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 4, my: 20.34 },
+          ] },
+        // And her Oerlikons, along her galleries.
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.1, range: 1800, piece: 'aa1',
+          mounts: [
+          { x: -15.64, z: 56.242, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: -15.64, z: 53.021, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: -15.667, z: 49.828, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -15.667, z: 46.785, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -15.612, z: 43.653, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 17.47, z: 41.106, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: -15.688, z: 40.446, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 17.731, z: 38.269, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: -15.537, z: 37.672, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 17.958, z: 35.948, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: 18.122, z: 33.736, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 18.04, z: 30.666, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 19.36 },
+          { x: 17.937, z: -32.724, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 17.319, z: -35.704, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 17.154, z: -38.857, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: 17.044, z: -43.053, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 17.044, z: -47.002, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 19.36 },
+          { x: 16.584, z: -50.099, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 16.309, z: -53.204, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: 16.158, z: -56.394, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: -16.553, z: -59.1, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: 15.794, z: -59.567, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: -15.928, z: -61.97, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 15.471, z: -62.637, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: -15.07, z: -65.191, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 19.36 },
+          { x: -14.974, z: -68.344, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -14.836, z: -71.537, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: -14.905, z: -75.603, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -14.795, z: -78.845, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 4, perSquadron: 18, cruiseSpeed: 74, strikeRange: 12500,
+      touchdown: { z: -100, y: 21.3 },
+      // Her air group off Guadalcanal: Wildcats, Dauntlesses and Avengers.
+      types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'avenger' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 268.8, dive: 253.6, torpedo: 249.5 },
+      runHeight: { fighter: 24.1, dive: 22.1, torpedo: 21.1 },
+      rearm: 46, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
+      floodChance: 0.25, hp: 1300, dropSpread: 0.05,
+      bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
+      // Seventy-two aircraft, in any mix a captain likes.
+      group: {
+        total: 72,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 72, dive: 72, torpedo: 72 },
+        minStrike: 0,
+        default: { fighters: 29, dive: 28, torpedo: 15 },
+      },
+    },
+    datasheet: {
+      displacement: 14700,
+      aircraft: 0,
+      mainRounds: 3000,
+      secondary: null,
+      tertiary: [
+        { caliber: 28, label: '1.1"', barrels: 16, rounds: 24000 },
+        { caliber: 20, label: '20mm', barrels: 29, rounds: 69600 },
+      ],
+    },
+  },
 });
 
 /**
@@ -25466,7 +25603,7 @@ for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
   'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
-  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'hosho', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
+  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'wasp', 'hosho', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
  * The yard's list split by era, for the choice the ship icon offers before the
