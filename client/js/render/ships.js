@@ -158,6 +158,16 @@ const SCULPTED = {
   trento: () => import('./trento.js').then((m) => { KRISS.trento = m.buildTrento; }),
   nakhimov: () => import('./nakhimov.js').then((m) => { KRISS.nakhimov = m.buildNakhimov; }),
   maine: () => import('./maine.js').then((m) => { KRISS.maine = m.buildMaine; }),
+  nevada: () => import('./nevada.js').then((m) => { KRISS.nevada = m.buildNevada; }),
+  ironduke: () => import('./ironduke.js').then((m) => { KRISS.ironduke = m.buildIronDuke; }),
+  g3: () => import('./g3.js').then((m) => { KRISS.g3 = m.buildG3; }),
+  n3: () => import('./n3.js').then((m) => { KRISS.n3 = m.buildN3; }),
+  pt: () => import('./pt.js').then((m) => { KRISS.pt = m.buildPt; }),
+  wasp: () => import('./wasp.js').then((m) => { CARRIERS.wasp = m.buildWasp; }),
+  ryujo: () => import('./ryujo.js').then((m) => { CARRIERS.ryujo = m.buildRyujo; }),
+  midwaycv: () => import('./midwaycv.js').then((m) => { CARRIERS.midwaycv = m.buildMidwayCV; }),
+  bearn: () => import('./bearn.js').then((m) => { CARRIERS.bearn = m.buildBearn; }),
+  aquila: () => import('./aquila.js').then((m) => { CARRIERS.aquila = m.buildAquila; }),
   tennessee: () => import('./tennessee.js').then((m) => { KRISS.tennessee = m.buildTennessee; }),
   shimakaze: () => import('./shimakaze.js').then((m) => { KRISS.shimakaze = m.buildShimakaze; }),
   yugumo: () => import('./yugumo.js').then((m) => { KRISS.yugumo = m.buildYugumo; }),
@@ -241,7 +251,7 @@ function needs(classId) {
   const design = SHIP_CLASSES[classId]?.custom;
   if (design) return [...new Set(donorsOf(SHIP_CLASSES[classId]).flatMap(needs))];
   const k = sculptOf(classId);
-  return [...(k ? [k] : []), ...(['shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
+  return [...(k ? [k] : []), ...(['wasp', 'ryujo', 'midwaycv', 'bearn', 'aquila', 'shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
 }
 
 /** Whether a class can be built now, without waiting for anything. */

@@ -525,6 +525,10 @@ export async function prepare(cfg) {
       const TOL = C.tol ?? 0.08;
       if (Math.min(...off) < -TOL || Math.max(...off) > TOL) continue;
       if (Math.abs(nrm(t)[1]) < 0.9) continue;
+      // `half`: no plate further out than this off her centreline is her
+      // flight deck -- the Ryujo's wireless masts, hinged down level with it
+      // and reaching far out over her side, are not.
+      if (C.half && [0, 1, 2].some((k) => Math.abs(P[T[t * 3 + k] * 3]) > C.half)) continue;
       onDeck.add(t);
     }
     if (!PRO) {
@@ -1721,7 +1725,10 @@ export async function prepare(cfg) {
   let CUR_KIND = '';
   function gunKind(kind, spec) {
     CUR_KIND = kind;
-    const { guns, minLen = 1.5, tris = 1400, barrelTris = 400, inside = 0.4, test = null, whole = false, tubes = 0, error = 0.003, template = 0 } = spec;
+    const { minLen = 1.5, tris = 1400, barrelTris = 400, inside = 0.4, test = null, whole = false, tubes = 0, error = 0.003, template = 0 } = spec;
+    // `guns` may be a list, one count a mounting: a battery of triples and
+    // twins of the one gun (the Nevada's) cut as one kind.
+    const guns = Array.isArray(spec.guns) ? spec.guns[template] : spec.guns;
     const g0 = KINDS[kind][template];
     const raw = groupMesh(g0);
     const s = seatOf(raw, { ...spec, rest: (spec.rests && spec.rests[template] !== undefined) ? spec.rests[template] : spec.rest,

@@ -673,7 +673,7 @@ function check(name, fn) {
   if (ONLY && !ONLY.split('||').some((o) => name.includes(o))) return;
   if (PARTS > 1 && (seen++ % PARTS) !== PART) return;
   try { fn(); console.log(`  ok   ${name}`); }
-  catch (err) { failures++; console.log(`  FAIL ${name}\n       ${err.message}`); }
+  catch (err) { failures++; console.log(`  FAIL ${name}\n       ${process.env.STACK ? err.stack : err.message}`); }
 }
 
 /**
@@ -5573,6 +5573,113 @@ check('the Ranger carries seventy aircraft', () => {
   for (const role of ['fighter', 'dive', 'torpedo']) {
     assert.ok(Math.abs(P.runOut[role] - e[role].z) < 6 && Math.abs(P.runHeight[role] - e[role].y) < 1.5,
       `her deck leaves her ${role}s at ${e[role].z.toFixed(0)}, ${e[role].y.toFixed(1)} up, and the simulation puts them up at ${P.runOut[role]}, ${P.runHeight[role]}`);
+  }
+});
+
+// ---- the ships of early December 2026 -------------------------------------
+// Each off the owner's model of her by build/prepare-<ship>-hull.mjs, armed
+// with the model's own guns: the battleships by krissShip.js, the carriers by
+// carrier.js. The Elco PT boat, the N3 and the G3 are not among them: their
+// models are licensed for no commercial use.
+const DEC26 = [
+  { id: 'nevada', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-nevada-war-thunder-5da2b73f8e1c44218999666ccb9530c3', title: 'USS Nevada (War Thunder)', by: 'KojfDiscord' },
+  { id: 'ironduke', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f', title: 'HMS Iron Duke (War Thunder)', by: 'KojfDiscord' },
+  { id: 'wasp', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/cv-7-uss-wasp-war-thunder-ac6b5efada80485ea8d109e485051545', title: 'CV-7 USS Wasp (War Thunder)', by: 'KojfDiscord' },
+  { id: 'ryujo', type: 'CV', nation: 'jpn', era: 'wwii', link: 'https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782', title: 'CVL IJN Ryujo (War Thunder)', by: 'KojfDiscord' },
+  { id: 'midwaycv', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-midway-6925890e1e8b43e6a0f2816becba0d00', title: 'USS Midway', by: 'shangus930' },
+  { id: 'bearn', type: 'CV', nation: 'fra', era: 'wwii', link: 'https://sketchfab.com/3d-models/bearn-world-of-warships-c761167e76af4478b4b87f46e636b25d', title: 'Béarn (World of Warships)', by: 'KojfDiscord' },
+  { id: 'aquila', type: 'CV', nation: 'ita', era: 'wwii', link: 'https://sketchfab.com/3d-models/aquila-world-of-warships-60c17de24241480984abc30d62e83c0e', title: 'Aquila (World of Warships)', by: 'KojfDiscord' },
+];
+check('the ships of early December 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-credits"'));
+  for (const m of DEC26) {
+    const cls = SHIP_CLASSES[m.id];
+    assert.ok(cls, `${m.id} is not a class`);
+    assert.equal(cls.nation, m.nation, `${m.id}: her nation`);
+    assert.equal(cls.type, m.type, `${m.id}: her type`);
+    assert.ok(SHIP_ORDER.includes(m.id), `${m.id} is not in the yard`);
+    const era = WWI_ORDER.includes(m.id) ? 'wwi' : MODERN_ORDER.includes(m.id) ? 'modern' : WWII_ORDER.includes(m.id) ? 'wwii' : null;
+    assert.equal(era, m.era, `${m.id}: her yard`);
+    const at = screen.indexOf(`>${m.title}</a>`);
+    assert.ok(at >= 0, `${m.title} is not credited`);
+    const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+    assert.ok(credit.includes(m.link) && credit.includes(m.by)
+      && credit.includes('http://creativecommons.org/licenses/by/4.0/'), `${m.title}'s credit is not as its licence asks`);
+    const built = buildShip(m.id);
+    assert.equal(built.group.userData.classId, m.id);
+    assert.equal(built.turrets.length, cls.turrets.length, `${m.id}: turrets`);
+    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${m.id}: secondaries`);
+    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${m.id}: light guns`);
+    assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0, `${m.id}: tubes`);
+  }
+  // Nothing licensed for no commercial use is in the game, or credited as if
+  // it were: the ships traced off such models name them only as references.
+  for (const by of ['ThomasBeerens', 'Venphoto', 'Maid Nelson']) {
+    for (let at = screen.indexOf(by); at >= 0; at = screen.indexOf(by, at + 1)) {
+      const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+      assert.ok(!credit.includes('creativecommons.org') && credit.includes('built afresh'), `${by}'s model is credited as carried`);
+    }
+  }
+});
+
+// ---- the traced ships: the G3, the N3 and the Elco PT boat ------------------
+// Measured off reference models the game may not carry (build/trace-ship.mjs)
+// and built afresh, in the Satsuma's plating and teak.
+check('the G3, the N3 and the PT boat are traced, not copied, and build with every mounting their datasheets list', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-credits"'));
+  assert.ok(/The G3, the N3 and the Elco PT boat are built afresh/.test(screen), 'the traced ships are not noted on the credits');
+  const want = { g3: ['BB', 'gbr', 'wwii'], n3: ['BB', 'gbr', 'wwii'], pt: ['DD', 'usa', 'wwii'] };
+  for (const [id, [type, nation, era]] of Object.entries(want)) {
+    const cls = SHIP_CLASSES[id];
+    assert.ok(cls, `${id} is not a class`);
+    assert.equal(cls.type, type, `${id}: her type`);
+    assert.equal(cls.nation, nation, `${id}: her nation`);
+    assert.ok(SHIP_ORDER.includes(id) && WWII_ORDER.includes(id), `${id} is not in the Second World War's yard`);
+    const src = readFileSync(new URL(`../client/js/render/${id}Hull.data.js`, import.meta.url), 'utf8');
+    assert.ok(src.includes('traced (not copied)'), `${id}: her data does not say it is traced`);
+    const r = readFileSync(new URL(`../client/js/render/${id}.js`, import.meta.url), 'utf8');
+    assert.ok(/look: 'satsuma'/.test(r), `${id} is not in the Satsuma's look`);
+    const built = buildShip(id);
+    assert.equal(built.group.userData.classId, id);
+    assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
+    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
+    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light guns`);
+  }
+  assert.equal(SHIP_CLASSES.n3.gun.caliber, 457, 'the N3 does not carry 18-inch guns');
+  assert.equal(SHIP_CLASSES.g3.gun.caliber, 406, 'the G3 does not carry 16-inch guns');
+  assert.equal(SHIP_CLASSES.pt.torpedoes.type, 'mk8us', 'the PT boat does not fire the Mark 8');
+});
+
+check('the December carriers fly their air groups off decks the simulation agrees with', () => {
+  const want = {
+    wasp: ['wildcat', 'dauntless', 'avenger'],
+    ryujo: ['zero', 'b5n', 'b5n'],
+    midwaycv: ['corsair', 'dauntless', 'avenger'],
+    bearn: ['d373', 'ln401', 'pl7'],
+    aquila: ['re2001', 're2001g', 're2001g'],
+  };
+  for (const [id, types] of Object.entries(want)) {
+    const P = SHIP_CLASSES[id].planes;
+    assert.deepEqual([P.types.fighter, P.types.dive, P.types.torpedo], types, `${id}: her air group`);
+    const d = P.group.default;
+    assert.equal(d.fighters + d.dive + d.torpedo, P.group.total, `${id}: her default group is not her total`);
+    const e = buildShip(id).group.userData.deck.endPoses;
+    for (const role of ['fighter', 'dive', 'torpedo']) {
+      assert.ok(Math.abs(P.runOut[role] - e[role].z) < 6 && Math.abs(P.runHeight[role] - e[role].y) < 1.5,
+        `${id}: her deck leaves her ${role}s at ${e[role].z.toFixed(0)}, ${e[role].y.toFixed(1)} up, and the simulation puts them up at ${P.runOut[role]}, ${P.runHeight[role]}`);
+    }
+  }
+});
+
+check('the French and Italian carriers\' aeroplanes fly, each with her airscrew and her store', () => {
+  const models = flightModels();
+  for (const [kind, store] of [['d373', null], ['ln401', 'bombs'], ['pl7', 'torpedo'], ['re2001', null], ['re2001g', 'bombs']]) {
+    assert.ok(AIRFRAMES[kind], `the ${kind} has no flight model`);
+    const parts = (models[kind].parts || []).map((q) => q.name);
+    assert.ok(parts.includes('prop'), `the ${kind} has no airscrew`);
+    assert.equal(parts.includes('store'), !!store, `the ${kind} ${store ? 'carries nothing' : 'has been given something to drop'}`);
   }
 });
 
@@ -11787,8 +11894,10 @@ check('every ship with tubes is seen firing them: each fish fits its own tube an
         assert.ok(L.lie + fish.len / 2 <= L.muzzle + 1e-6, `${id}'s fish stands out of the muzzle of bank ${i}`);
       });
       // Fired: every fish is first seen in the bank it was fired from -- or,
-      // out of a tube in her hull, inside her -- and every one goes in.
-      const box = new THREE.Box3().setFromObject(L.wet || T.inHull ? g : bank).expandByScalar(0.05);
+      // out of a tube in her hull, or one built with her hull behind a
+      // launcher of no body of its own (`port`: the PT boat's), inside her --
+      // and every one goes in.
+      const box = new THREE.Box3().setFromObject(L.wet || T.inHull || spec.port ? g : bank).expandByScalar(0.05);
       g.userData.dropped.splice(0);
       g.userData.step?.(0);
       g.userData.fireTubes(i, 0);

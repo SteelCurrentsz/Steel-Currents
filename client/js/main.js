@@ -1069,6 +1069,7 @@ function renderAirGroup() {
     bf109: 'Bf-109', ju87c: 'Ju 87C Stuka', ju87d: 'Ju 87D Stuka',
     seafire: 'Seafire', firefly: 'Firefly', corsair: 'Corsair',
     a5m: 'A5M', b4y: 'B4Y', val: 'Val', tenzan: 'Tenzan',
+    d373: 'D.373', ln401: 'LN.401', pl7: 'PL.7', re2001: 'Re.2001', re2001g: 'Re.2001 G',
   };
   const ROLES = { fighters: ['fighter', 'Hellcat', 'escort'], dive: ['dive', 'Dauntless', 'bombs'],
     torpedo: ['torpedo', 'Avenger', 'torpedoes'] };

@@ -5572,6 +5572,504 @@ export const SHIP_CLASSES = {
     },
   },
 
+  pt: {
+    // An Elco 80-foot PT boat, the motor torpedo boat the US Navy built more
+    // of than any other: plywood and mahogany, three Packard V-12s of 1,350
+    // horsepower each, forty-one knots, four 21-inch Mark 8s in Mark 18 tubes,
+    // a twin .50 in a tub either side of her cockpit and a 20 mm Oerlikon on
+    // her stern. Kennedy's PT-109 was one; so was every boat of the squadrons
+    // that fought the Tokyo Express down the Slot by night in 1942 and 1943.
+    //
+    // Like the S-100 she has nothing that will stop a shell, and lives by her
+    // speed, her size and the dark.
+    //
+    // She is traced off the owner's reference model of one ("Elco 80ft PT" by
+    // ThomasBeerens), not carried: that model's licence is non-commercial, so
+    // build/prepare-pt-hull.mjs measures her lines, her cabin and where her
+    // guns stand off it, and builds her afresh out of those numbers
+    // (build/trace-ship.mjs).
+    id: 'pt',
+    name: 'PT boat',
+    fullName: 'PT boat (Elco 80 ft)',
+    className: 'Elco 80 ft',
+    type: 'DD',
+    typeName: 'Motor Torpedo Boat',
+    nation: 'usa',
+    blurb: 'An Elco PT boat: plywood, three Packards, forty-one knots and four torpedoes.',
+    // Her exhausts come out through her transom, which is where her smoke
+    // generator was too.
+    hull: { funnels: [[0, -12.0, 1.4]], length: 24.46, beam: 6.3, draft: 1.6, superstructure: 0.4, heavePeriod: 2.0 },
+    hp: 1700,
+    maxSpeed: 41 * KNOTS,
+    reverseSpeed: 8 * KNOTS,
+    accel: 2.3,
+    turnRate: 0.23,
+    rudderShift: 1.2,
+    speedLossInTurn: 0.25,
+    // Smaller and lower than even an S-boat.
+    concealment: 2700,
+    fireDetectPenalty: 3000,
+    // The SO radar on her mast came later in the war: early boats went in blind.
+    radarRange: 0,
+    repairCooldown: 70,
+    repairHeal: 0.10,
+    smokeCharges: 3,
+    lampSpots: [{ x: 0, y: 3.4, z: 2.6, side: 0, name: 'Cockpit' }],
+    // Wood, all of her: a quarter-inch of plate round her cockpit at most.
+    armor: { belt: 3, deck: 3, citadel: 3, bow: 2, superstructure: 6 },
+    // The 20 mm Oerlikon on her stern: her heaviest gun.
+    turrets: [
+      { id: 0, name: 'Stern gun', x: 0, z: -9.552, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 1, my: 2.59,
+        open: true },
+    ],
+    gun: {
+      name: '20mm Oerlikon', role: 'dp',
+      elev: { min: -0.17, max: 1.48 },
+      reach: 1.8,
+      caliber: 20, reload: 0.12, traverse: 1.0, range: 2200, sigma: 1.1,
+      shells: shells(20, 70, 60, 25, 840, 0.02),
+    },
+    // Her four Mark 18 tubes, two a side, each splayed out at its muzzle: the
+    // forward pair abreast her cockpit, the after pair abreast her engine
+    // room. They do not train: a PT boat is aimed by pointing her.
+    torpedoes: {
+      mounts: [
+        { id: 0, x: 2.55, z: -0.5, angle: 0.11, arc: 0.2, port: true, tubes: 1, my: 2.0,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 1, x: -2.55, z: -0.5, angle: -0.11, arc: 0.2, port: true, tubes: 1, my: 2.0,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 2, x: 1.85, z: -8.7, angle: 0.18, arc: 0.2, port: true, tubes: 1, my: 1.7,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 3, x: -1.85, z: -8.7, angle: -0.18, arc: 0.2, port: true, tubes: 1, my: 1.7,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+      ],
+      // The mk8us: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk8us',
+      name: 'Mark 8 torpedo', role: 'surface', caliber: 533,
+      tubeLabel: '21"',
+      reach: 3.45,
+      // Fixed on her deck, aimed by aiming the boat: the tubes are built with
+      // her hull, and what fires is the launcher in each (`port`).
+      traverse: 0.0,
+      // No reloads: four fish, and then home.
+      reload: 600,
+      detection: 900, arming: 300, spread: 0.04, floodChance: 0.36,
+    },
+    secondary: null,
+    // Her two twin .50-calibre Brownings, each in its tub: the starboard one
+    // abreast her cockpit, the port one aft of her day cabin.
+    aa: {
+      range: 1600, dps: 8,
+      guns: [
+        { name: '.50 cal M2 Browning twin', caliber: 12.7, role: 'aa', reload: 0.1, range: 1600, piece: 'aa2',
+          elev: { min: -0.17, max: 1.40 },
+          mounts: [
+            { x: -1.238, z: 1.249, angle: -1.57, arc: 3.0, rest: 3.1412, guns: 2, my: 3.43 },
+            { x: 0.928, z: -5.388, angle: 1.57, arc: 3.0, rest: -0.0004, guns: 2, my: 3.43 },
+          ] },
+      ],
+    },
+    planes: null,
+    datasheet: {
+      displacement: 56,
+      aircraft: 0,
+      mainRounds: 1200,
+      torpedoesCarried: 4,
+      secondary: null,
+      tertiary: [
+        { caliber: 12.7, label: '.50', barrels: 4, rounds: 8000 },
+      ],
+    },
+  },
+  g3: {
+    // G3: the battlecruiser the Admiralty ordered in October 1921, four of
+    // her, and cancelled four months later when the Washington Treaty capped
+    // a capital ship at 35,000 tons. She was to have been 48,000: nine 16-inch
+    // in three triples, all of them forward of her machinery so her armour
+    // could be laid thick over a short citadel -- A and B forward, X abaft her
+    // tower -- fourteen inches of belt, inclined, and thirty-two knots. What
+    // was learnt drawing her went into the Nelsons, which are her shrunk to
+    // the treaty and slowed to twenty-three.
+    //
+    // She is traced off the owner's reference model of her as she might have
+    // been refitted ("G3 Class Battlecruiser" by HMS Maid Nelson), not carried:
+    // that model's licence is non-commercial, so build/prepare-g3-hull.mjs
+    // measures her lines, the plan of her upperworks and where her guns stand
+    // off it, and builds her afresh out of those numbers (build/trace-ship.mjs).
+    id: 'g3',
+    name: 'G3',
+    fullName: 'HMS G3',
+    className: 'G3',
+    type: 'BB',
+    typeName: 'Battlecruiser',
+    nation: 'gbr',
+    blurb: 'The battlecruiser the Washington Treaty cancelled: nine sixteen-inch guns forward of her machinery, and thirty-two knots.',
+    hull: {
+      // Where her funnels come out, [across, along, up] in metres: what she
+      // makes smoke from. See funnelsOf in game.js.
+      funnels: [[0, -32, 26.5], [0, -16, 26.5]], length: 260.9, beam: 31.8, draft: 9.9, superstructure: 1.4 },
+    hp: 80000,
+    // Thirty-two knots designed for, on four shafts: as fast as a Hood with
+    // more armour than a Nelson.
+    maxSpeed: 32 * KNOTS,
+    reverseSpeed: 8 * KNOTS,
+    accel: 0.42,
+    turnRate: 0.044,
+    rudderShift: 15,
+    speedLossInTurn: 0.16,
+    concealment: 16000,
+    fireDetectPenalty: 6900,
+    radarRange: 12500,
+    repairCooldown: 100,
+    repairHeal: 0.14,
+    smokeCharges: 0,
+    // Fourteen inches of belt, inclined eighteen degrees; eight inches of deck
+    // over her magazines; seventeen on her turret faces.
+    armor: { belt: 356, deck: 203, citadel: 356, bow: 25, superstructure: 25 },
+    turrets: [
+      // A and B forward, B superfiring, trained ahead; X abaft her tower,
+      // trained astern. B and X carry an eight-barrelled pom-pom on the roof.
+      { id: 0, name: 'A', x: 0, z: 71.727, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 9.88 },
+      { id: 1, name: 'B', x: 0, z: 52.516, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 12.74 },
+      { id: 2, name: 'X', x: 0, z: 3.554, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 3, my: 10 },
+    ],
+    gun: {
+      name: '16"/45 Mk I', role: 'surface',
+      // Three below the horizontal to forty up.
+      elev: { min: -0.052, max: 0.70 },
+      reach: 24.7,
+      caliber: 406, reload: 30, traverse: 0.05, range: 21000, sigma: 1.45,
+      // The 2,048 lb shell the Nelsons were given: 823 m/s.
+      shells: shells(406, 13200, 6100, 610, 823, 0.26),
+    },
+    torpedoes: {
+      // Two submerged 24.5-inch tubes in her bow, as the Nelsons had.
+      mounts: [
+        { id: 0, x: 2.4, z: 88.0, angle: 0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
+        { id: 1, x: -2.4, z: 88.0, angle: -0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
+      ],
+      // The mk1: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk1',
+      name: '24.5" Mk I torpedo', role: 'surface', caliber: 622,
+      tubeLabel: '24.5"',
+      reach: 8.1,
+      inHull: true,
+      traverse: 0.35,
+      reload: 150,
+      detection: 1300, arming: 450, spread: 0.05, floodChance: 0.40,
+      launch: {
+        eject: 9, stagger: 0, lanes: [0], lie: 4.0, muzzle: 8.1, wet: true, clear: 4.5,
+        fish: { len: 7.8, r: 0.311, kind: 'mk1' },
+      },
+    },
+    // Her sixteen 6-inch/50 in eight twin turrets: two pairs abreast B, two
+    // pairs on her quarterdeck.
+    secondary: {
+      name: '6"/50 Mk XXII', role: 'surface',
+      // Five below the horizontal to sixty up, in the Mk XVIII turret.
+      elev: { min: -0.087, max: 1.05 },
+      reach: 10.5,
+      caliber: 152, reload: 7.5, traverse: 0.14, range: 14000, sigma: 1.35,
+      shells: shells(152, 2900, 2300, 150, 898, 0.10),
+      piece: 'sec',
+      mounts: [
+          { x: -11.625, z: 40.369, angle: -1.57, arc: 1.75, rest: 0, guns: 2, my: 9.24 },
+          { x: 11.626, z: 40.369, angle: 1.57, arc: 1.75, rest: -0.0033, guns: 2, my: 9.24 },
+          { x: -9.283, z: 31.852, angle: -1.57, arc: 1.75, rest: 0, guns: 2, my: 10.67 },
+          { x: 9.283, z: 31.852, angle: 1.57, arc: 1.75, rest: 0.001, guns: 2, my: 10.67 },
+          { x: -8.899, z: -81.372, angle: -1.57, arc: 1.75, rest: -3.1391, guns: 2, my: 12.48 },
+          { x: 8.9, z: -81.372, angle: 1.57, arc: 1.75, rest: 3.1416, guns: 2, my: 12.48 },
+          { x: -8.797, z: -92.874, angle: -1.57, arc: 1.75, rest: 3.1416, guns: 2, my: 9.24 },
+          { x: 8.797, z: -92.874, angle: 1.57, arc: 1.75, rest: 3.1404, guns: 2, my: 9.24 },
+      ],
+    },
+    aa: {
+      range: 8000, dps: 95,
+      guns: [
+        // Her four 4.7-inch/40 high-angle guns, a pair either side of her
+        // after superstructure.
+        { name: '4.7"/40 QF Mk VIII', caliber: 120, role: 'dp', reload: 4.0, range: 8000, piece: 'dp',
+          elev: { min: -0.087, max: 1.57 },
+          mounts: [
+          { x: -10.24, z: -51.736, angle: -1.57, arc: 2.6, rest: -0.0007, guns: 1, my: 12.19 },
+          { x: 10.24, z: -51.736, angle: 1.57, arc: 2.6, rest: -0.0007, guns: 1, my: 12.19 },
+          { x: -11.759, z: -72.413, angle: -1.57, arc: 2.6, rest: -3.141, guns: 1, my: 12.19 },
+          { x: 11.759, z: -72.413, angle: 1.57, arc: 2.6, rest: -3.1415, guns: 1, my: 12.19 },
+          ] },
+        // Her sixteen eight-barrelled pom-poms about her funnels and her
+        // after superstructure.
+        { name: '2-pdr Mk VIII', caliber: 40, role: 'aa', reload: 0.5, range: 3400, piece: 'pom',
+          elev: { min: -0.17, max: 1.40 },
+          mounts: [
+          { x: -3.785, z: -22.601, angle: -1.57, arc: 2.6, rest: -1.9107, guns: 8, my: 16.05 },
+          { x: 3.785, z: -22.601, angle: 1.57, arc: 2.6, rest: 1.2309, guns: 8, my: 16.05 },
+          { x: -3.815, z: -40.636, angle: -1.57, arc: 2.6, rest: 1.2309, guns: 8, my: 16.28 },
+          { x: 3.815, z: -40.636, angle: 1.57, arc: 2.6, rest: -1.9107, guns: 8, my: 16.28 },
+          { x: 10.662, z: -62.671, angle: 1.57, arc: 2.6, rest: -1.2256, guns: 8, my: 12.41 },
+          { x: -10.662, z: -62.671, angle: -1.57, arc: 2.6, rest: 1.2135, guns: 8, my: 12.41 },
+          { x: -3.831, z: -74.027, angle: -1.57, arc: 2.6, rest: -1.2138, guns: 8, my: 12.03 },
+          { x: 3.831, z: -74.027, angle: 1.57, arc: 2.6, rest: 1.2138, guns: 8, my: 12.03 },
+          { x: -3.815, z: -100.523, angle: -1.57, arc: 2.6, rest: -1.9107, guns: 8, my: 13.1 },
+          { x: 3.815, z: -100.523, angle: 1.57, arc: 2.6, rest: 1.2309, guns: 8, my: 13.1 },
+          { x: -3.785, z: -105.205, angle: -1.57, arc: 2.6, rest: -1.9107, guns: 8, my: 16.05 },
+          { x: 3.785, z: -105.205, angle: 1.57, arc: 2.6, rest: 1.2309, guns: 8, my: 16.05 },
+          { x: -3.785, z: -111.799, angle: -1.57, arc: 2.6, rest: -1.9107, guns: 8, my: 16.05 },
+          { x: 3.785, z: -111.799, angle: 1.57, arc: 2.6, rest: 1.2309, guns: 8, my: 16.05 },
+          { x: -3.815, z: -116.716, angle: -1.57, arc: 2.6, rest: -1.9107, guns: 8, my: 13.1 },
+          { x: 3.815, z: -116.716, angle: 1.57, arc: 2.6, rest: 1.2309, guns: 8, my: 13.1 },
+          ] },
+        // And her Oerlikons, on her forecastle, round her tower and along
+        // her decks.
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'aa1',
+          elev: { min: -0.17, max: 1.48 },
+          mounts: [
+          { x: -1.524, z: 90.826, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.28 },
+          { x: 1.524, z: 90.826, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.28 },
+          { x: -3.357, z: 88.715, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.27 },
+          { x: 3.357, z: 88.715, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.27 },
+          { x: -4.481, z: 85.847, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.25 },
+          { x: 4.481, z: 85.847, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.25 },
+          { x: -4.481, z: 82.918, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.22 },
+          { x: 4.481, z: 82.918, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.22 },
+          { x: 3.473, z: 27.72, angle: 1.57, arc: 2.6, rest: -2.4673, guns: 1, my: 12.99 },
+          { x: -3.526, z: 27.583, angle: -1.57, arc: 2.6, rest: 2.2451, guns: 1, my: 12.99 },
+          { x: -4.987, z: 24.683, angle: -1.57, arc: 2.6, rest: 1.9742, guns: 1, my: 15.55 },
+          { x: -8.088, z: 24.771, angle: -1.57, arc: 2.6, rest: -2.2063, guns: 1, my: 8.56 },
+          { x: 4.987, z: 24.683, angle: 1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 15.55 },
+          { x: 8.087, z: 24.771, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 8.56 },
+          { x: -5.392, z: 23.738, angle: -1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 18.8 },
+          { x: 5.392, z: 23.738, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 18.8 },
+          { x: -6.15, z: 18.152, angle: -1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 18.35 },
+          { x: 6.15, z: 18.152, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 18.35 },
+          { x: -6.151, z: 16.344, angle: -1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 18.35 },
+          { x: 6.151, z: 16.344, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 18.35 },
+          { x: -6.534, z: -19.871, angle: -1.57, arc: 2.6, rest: -1.6595, guns: 1, my: 8.04 },
+          { x: 6.534, z: -19.871, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 8.04 },
+          { x: -11.087, z: -23.103, angle: -1.57, arc: 2.6, rest: -1.6595, guns: 1, my: 8.04 },
+          { x: 11.087, z: -23.103, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 8.04 },
+          { x: -8.544, z: -26.185, angle: -1.57, arc: 2.6, rest: -1.6596, guns: 1, my: 8.04 },
+          { x: 8.544, z: -26.185, angle: 1.57, arc: 2.6, rest: 1.6596, guns: 1, my: 8.04 },
+          { x: -5.789, z: -55.798, angle: -1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 11.83 },
+          { x: 5.789, z: -55.798, angle: 1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 11.83 },
+          { x: -10.264, z: -56.746, angle: -1.57, arc: 2.6, rest: -1.6594, guns: 1, my: 11.71 },
+          { x: 10.264, z: -56.746, angle: 1.57, arc: 2.6, rest: 1.6594, guns: 1, my: 11.71 },
+          { x: -10.264, z: -68.794, angle: -1.57, arc: 2.6, rest: -1.6594, guns: 1, my: 11.71 },
+          { x: 10.264, z: -68.794, angle: 1.57, arc: 2.6, rest: 1.6594, guns: 1, my: 11.71 },
+          { x: -7.547, z: -102.831, angle: -1.57, arc: 2.6, rest: -1.6594, guns: 1, my: 8.04 },
+          { x: 7.547, z: -102.831, angle: 1.57, arc: 2.6, rest: 1.6594, guns: 1, my: 8.04 },
+          { x: -6.996, z: -108.619, angle: -1.57, arc: 2.6, rest: -1.6595, guns: 1, my: 8.04 },
+          { x: 6.996, z: -108.619, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 8.04 },
+          { x: -3.074, z: -123.392, angle: -1.57, arc: 2.6, rest: 0.4703, guns: 1, my: 8.89 },
+          { x: 2.84, z: -123.625, angle: 1.57, arc: 2.6, rest: -1.1005, guns: 1, my: 8.89 },
+          ] },
+      ],
+    },
+    planes: null,
+    datasheet: {
+      displacement: 48400,
+      aircraft: 0,
+      mainRounds: 900,
+      secondary: { caliber: 152, label: '6"', barrels: 16, rounds: 2400 },
+      tertiary: [
+        { caliber: 120, label: '4.7"', barrels: 4, rounds: 1200 },
+        // The sixteen she fights with; the two on B's and X's roofs are drawn with
+        // the turrets and do not fire.
+        { caliber: 40, label: '2pdr', barrels: 128, rounds: 120000 },
+        { caliber: 20, label: '20mm', barrels: 38, rounds: 91200 },
+      ],
+    },
+  },
+  n3: {
+    // N3: the battleship the Admiralty drew in 1921 to go with the G3s, and
+    // never ordered once the Washington Treaty was signed. Nine 18-inch in
+    // three triples, all forward of her machinery as in the G3, fifteen inches
+    // of belt and twenty-three knots: the biggest guns a British ship was ever
+    // seriously meant to carry, on a ship slower than the G3 by nine knots and
+    // the better armoured for it.
+    //
+    // She is traced off the owner's reference model of her as she might have
+    // been refitted ("N3 Class Battleship Refit" by HMS Maid Nelson), not
+    // carried: that model's licence is non-commercial, so
+    // build/prepare-n3-hull.mjs measures her lines, the plan of her
+    // upperworks and where her guns stand off it, and builds her afresh out
+    // of those numbers (build/trace-ship.mjs). Her secondaries are the
+    // refit's twin 5.25-inch, her light guns its Bofors and Oerlikons.
+    id: 'n3',
+    name: 'N3',
+    fullName: 'HMS N3',
+    className: 'N3',
+    type: 'BB',
+    typeName: 'Battleship',
+    nation: 'gbr',
+    blurb: 'Nine eighteen-inch guns, all forward: the battleship the Washington Treaty kept off the slips.',
+    hull: {
+      // Where her funnel comes out, [across, along, up] in metres: what she
+      // makes smoke from. See funnelsOf in game.js.
+      funnels: [[0, -40, 28.0]], length: 249.9, beam: 32.4, draft: 10.1, superstructure: 1.45 },
+    hp: 84000,
+    // Twenty-three knots, as the Nelsons that came of her.
+    maxSpeed: 23 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.34,
+    turnRate: 0.046,
+    rudderShift: 15,
+    speedLossInTurn: 0.17,
+    concealment: 15800,
+    fireDetectPenalty: 7000,
+    radarRange: 12500,
+    repairCooldown: 100,
+    repairHeal: 0.14,
+    smokeCharges: 0,
+    // Fifteen inches of belt, inclined; eight inches of deck; eighteen on
+    // her turret faces.
+    armor: { belt: 381, deck: 203, citadel: 381, bow: 25, superstructure: 25 },
+    turrets: [
+      // A and B forward, B superfiring, trained ahead; X abaft her tower,
+      // trained astern. B and X carry a twin STAAG Bofors on the roof.
+      { id: 0, name: 'A', x: 0, z: 55.39, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 10.57 },
+      { id: 1, name: 'B', x: 0, z: 37.724, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 13.66 },
+      { id: 2, name: 'X', x: 0, z: -9.567, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 3, my: 10.86 },
+    ],
+    gun: {
+      name: '18"/45 Mk II', role: 'surface',
+      // Three below the horizontal to forty up.
+      elev: { min: -0.052, max: 0.70 },
+      reach: 27.8,
+      caliber: 457, reload: 36, traverse: 0.045, range: 21500, sigma: 1.45,
+      // The 2,916 lb shell decided on in 1920: 808 m/s.
+      shells: shells(457, 15400, 7200, 750, 808, 0.27),
+    },
+    torpedoes: {
+      // Two submerged 24.5-inch tubes in her bow, as the Nelsons had.
+      mounts: [
+        { id: 0, x: 2.4, z: 82.0, angle: 0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
+        { id: 1, x: -2.4, z: 82.0, angle: -0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
+      ],
+      // The mk1: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk1',
+      name: '24.5" Mk I torpedo', role: 'surface', caliber: 622,
+      tubeLabel: '24.5"',
+      reach: 8.1,
+      inHull: true,
+      traverse: 0.35,
+      reload: 150,
+      detection: 1300, arming: 450, spread: 0.05, floodChance: 0.40,
+      launch: {
+        eject: 9, stagger: 0, lanes: [0], lie: 4.0, muzzle: 8.1, wet: true, clear: 4.5,
+        fish: { len: 7.8, r: 0.311, kind: 'mk1' },
+      },
+    },
+    // Her six twin 5.25-inch: two pairs abreast B, a pair on her quarterdeck.
+    secondary: {
+      name: '5.25" QF Mk I', role: 'dp',
+      elev: { min: -0.087, max: 1.22 },
+      reach: 9.7,
+      caliber: 133, reload: 6, traverse: 0.18, range: 11000, sigma: 1.25,
+      shells: shells(133, 2100, 1800, 110, 792, 0.08),
+      piece: 'sec',
+      mounts: [
+          { x: -10.95, z: 28.116, angle: -1.57, arc: 1.75, rest: 0, guns: 2, my: 9.06 },
+          { x: 10.95, z: 28.116, angle: 1.57, arc: 1.75, rest: 0, guns: 2, my: 9.06 },
+          { x: 9.069, z: 20.025, angle: 1.57, arc: 1.75, rest: -0.004, guns: 2, my: 10.83 },
+          { x: -9.067, z: 20.025, angle: -1.57, arc: 1.75, rest: -0.0021, guns: 2, my: 10.83 },
+          { x: 6.081, z: -107.011, angle: 1.57, arc: 1.75, rest: 3.1372, guns: 2, my: 15.28 },
+          { x: -6.083, z: -107.011, angle: -1.57, arc: 1.75, rest: 3.1369, guns: 2, my: 15.28 },
+      ],
+    },
+    aa: {
+      range: 4500, dps: 130,
+      guns: [
+        // Her eight sextuple Bofors Mk VI: a pair abreast her tower, a pair
+        // over her after superstructure.
+        { name: '40 mm Bofors Mk VI sextuple', caliber: 40, role: 'aa', reload: 0.26, range: 3400, piece: 'aa6',
+          elev: { min: -0.17, max: 1.57 },
+          mounts: [
+          { x: 10.051, z: 11.528, angle: 1.57, arc: 2.6, rest: -1.6722, guns: 6, my: 11.76 },
+          { x: -10.051, z: 11.528, angle: -1.57, arc: 2.6, rest: 1.68, guns: 6, my: 11.76 },
+          { x: 10.014, z: 5.121, angle: 1.57, arc: 2.6, rest: -1.6721, guns: 6, my: 11.76 },
+          { x: -10.014, z: 5.121, angle: -1.57, arc: 2.6, rest: 1.6766, guns: 6, my: 11.76 },
+          { x: 4.187, z: -61.491, angle: 1.57, arc: 2.6, rest: -1.4595, guns: 6, my: 20.48 },
+          { x: -4.187, z: -61.491, angle: -1.57, arc: 2.6, rest: 1.4694, guns: 6, my: 20.48 },
+          { x: 4.187, z: -87.782, angle: 1.57, arc: 2.6, rest: -1.6722, guns: 6, my: 24.12 },
+          { x: -4.187, z: -87.782, angle: -1.57, arc: 2.6, rest: 1.6821, guns: 6, my: 24.12 },
+          ] },
+        // A twin Bofors either side of her mainmast.
+        { name: '40 mm Bofors Mk V twin', caliber: 40, role: 'aa', reload: 0.3, range: 3400, piece: 'aa2',
+          elev: { min: -0.17, max: 1.57 },
+          mounts: [
+          { x: 7.152, z: -95.94, angle: 1.57, arc: 2.6, rest: -1.8275, guns: 2, my: 17.21 },
+          { x: -7.185, z: -95.952, angle: -1.57, arc: 2.6, rest: 1.7977, guns: 2, my: 17.21 },
+          ] },
+        // Four twin STAAGs, stabilised and with their own radar, abreast her
+        // tower and her after superstructure.
+        { name: '40 mm Bofors STAAG twin', caliber: 40, role: 'aa', reload: 0.3, range: 3600, piece: 'staag',
+          elev: { min: -0.17, max: 1.57 },
+          mounts: [
+          { x: 8.889, z: 8.11, angle: 1.57, arc: 2.6, rest: 1.5727, guns: 2, my: 15.65 },
+          { x: -8.889, z: 8.11, angle: -1.57, arc: 2.6, rest: -1.5715, guns: 2, my: 15.65 },
+          { x: 8.889, z: -61.023, angle: 1.57, arc: 2.6, rest: -1.5715, guns: 2, my: 15.32 },
+          { x: -8.889, z: -61.023, angle: -1.57, arc: 2.6, rest: 1.5727, guns: 2, my: 15.32 },
+          ] },
+        // Twelve single Bofors Mk VII along her decks.
+        { name: '40 mm Bofors Mk VII', caliber: 40, role: 'aa', reload: 0.5, range: 3200, piece: 'aa1',
+          elev: { min: -0.17, max: 1.57 },
+          mounts: [
+          { x: -2.613, z: -31.684, angle: -1.57, arc: 2.6, rest: -0.9517, guns: 1, my: 12.45 },
+          { x: 2.613, z: -31.684, angle: 1.57, arc: 2.6, rest: 0.9517, guns: 1, my: 12.45 },
+          { x: -11.061, z: -38.747, angle: -1.57, arc: 2.6, rest: -0.9517, guns: 1, my: 8.7 },
+          { x: 11.061, z: -38.747, angle: 1.57, arc: 2.6, rest: 0.9518, guns: 1, my: 8.7 },
+          { x: -13.59, z: -43.513, angle: -1.57, arc: 2.6, rest: -0.9517, guns: 1, my: 8.7 },
+          { x: 13.59, z: -43.514, angle: 1.57, arc: 2.6, rest: 0.9515, guns: 1, my: 8.7 },
+          { x: -12.753, z: -60.439, angle: -1.57, arc: 2.6, rest: -1.688, guns: 1, my: 8.7 },
+          { x: 12.753, z: -60.439, angle: 1.57, arc: 2.6, rest: 1.688, guns: 1, my: 8.7 },
+          { x: -2.177, z: -113.484, angle: -1.57, arc: 2.6, rest: -1.8371, guns: 1, my: 13.66 },
+          { x: 2.177, z: -113.484, angle: 1.57, arc: 2.6, rest: 1.8371, guns: 1, my: 13.66 },
+          { x: -2.127, z: -121.61, angle: -1.57, arc: 2.6, rest: -1.8372, guns: 1, my: 9.28 },
+          { x: 2.127, z: -121.61, angle: 1.57, arc: 2.6, rest: 1.8372, guns: 1, my: 9.28 },
+          ] },
+        // And her Oerlikons, on her forecastle and round her tower.
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
+          elev: { min: -0.17, max: 1.48 },
+          mounts: [
+          { x: -1.58, z: 83.873, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.7 },
+          { x: 1.58, z: 83.873, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.7 },
+          { x: -3.481, z: 81.685, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.68 },
+          { x: 3.481, z: 81.685, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.68 },
+          { x: -4.646, z: 78.711, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.66 },
+          { x: 4.646, z: 78.711, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.66 },
+          { x: -4.646, z: 75.675, angle: -1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.64 },
+          { x: 4.646, z: 75.675, angle: 1.57, arc: 2.6, rest: 0.0887, guns: 1, my: 8.64 },
+          { x: 3.6, z: 18.695, angle: 1.57, arc: 2.6, rest: -2.4673, guns: 1, my: 17.37 },
+          { x: -3.655, z: 18.552, angle: -1.57, arc: 2.6, rest: 2.2451, guns: 1, my: 17.37 },
+          { x: -5.227, z: 15.827, angle: -1.57, arc: 2.6, rest: 2.4669, guns: 1, my: 17.37 },
+          { x: 5.227, z: 15.827, angle: 1.57, arc: 2.6, rest: -2.4669, guns: 1, my: 17.37 },
+          { x: -5.17, z: 13.342, angle: -1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 19.91 },
+          { x: 5.17, z: 13.342, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 19.91 },
+          { x: -5.59, z: 12.031, angle: -1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 23.4 },
+          { x: 5.59, z: 12.031, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 23.4 },
+          { x: -6.375, z: 6.24, angle: -1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 22.93 },
+          { x: 6.375, z: 6.24, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 22.93 },
+          { x: -6.377, z: 4.366, angle: -1.57, arc: 2.6, rest: -1.4821, guns: 1, my: 22.93 },
+          { x: 6.377, z: 4.366, angle: 1.57, arc: 2.6, rest: 1.6595, guns: 1, my: 22.93 },
+          { x: -5.126, z: 3.974, angle: -1.57, arc: 2.6, rest: 2.2063, guns: 1, my: 29.59 },
+          { x: 5.126, z: 3.974, angle: 1.57, arc: 2.6, rest: -2.2063, guns: 1, my: 29.59 },
+          { x: -0.003, z: -1.213, angle: 3.14, arc: 2.8, rest: -3.0529, guns: 1, my: 27.86 },
+          ] },
+      ],
+    },
+    planes: null,
+    datasheet: {
+      displacement: 48500,
+      aircraft: 0,
+      mainRounds: 800,
+      secondary: { caliber: 133, label: '5.25in', barrels: 12, rounds: 4800 },
+      tertiary: [
+        { caliber: 40, label: '40mm', barrels: 72, rounds: 72000 },
+        { caliber: 20, label: '20mm', barrels: 23, rounds: 55200 },
+      ],
+    },
+  },
+
   morosini: {
     // RN Francesco Morosini, a battleship of the Regia Marina on the lines of
     // the Caracciolo class -- the four fast battleships laid down in 1914 and
@@ -13803,6 +14301,143 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  ironduke: {
+    // HMS Iron Duke, the name ship of the last class of British dreadnought
+    // to carry 13.5-inch guns: ten of them in five twin turrets on the
+    // centreline -- A and B forward, Q between her funnels and her mainmast,
+    // X and Y aft -- twelve 6-inch in casemates in her side, two 3-inch
+    // high-angle guns, the first a British battleship was given, and four
+    // submerged 21-inch tubes. Completed in March 1914, she was Jellicoe's
+    // flagship at Jutland, where she put seven of her shells into the
+    // Konig in a few minutes of firing. She was a gunnery training ship after
+    // the London Treaty, bombed at Scapa Flow in 1939, and scrapped in 1946.
+    //
+    // She is drawn from the owner's model of her (see ironduke.js and
+    // build/prepare-ironduke-hull.mjs) -- "HMS Iron Duke (War Thunder)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen.
+    id: 'ironduke',
+    name: 'Iron Duke',
+    fullName: 'HMS Iron Duke',
+    className: 'Iron Duke',
+    type: 'BB',
+    typeName: 'Battleship',
+    nation: 'gbr',
+    blurb: "Ten thirteen-and-a-half-inch guns on the centreline: Jellicoe's flagship at Jutland, at the head of the Grand Fleet.",
+    hull: {
+      // Where her funnels come out, [across, along, up] in metres off her
+      // model: what she makes smoke from. See funnelsOf in game.js.
+      funnels: [[0, 9.4, 24.6], [0, -5.2, 24.2]], length: 189.8, beam: 27.4, draft: 9.0, superstructure: 1.3 },
+    hp: 46000,
+    // Twenty-one knots designed for, on four shafts.
+    maxSpeed: 21.25 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.33,
+    turnRate: 0.047,
+    rudderShift: 14,
+    speedLossInTurn: 0.16,
+    concealment: 14800,
+    fireDetectPenalty: 6600,
+    // No radar: she was a gunnery training ship by the time there was any.
+    radarRange: 0,
+    repairCooldown: 100,
+    repairHeal: 0.13,
+    smokeCharges: 0,
+    // Twelve inches of belt amidships, nine and eight at her ends, ten-inch
+    // barbettes, and two and a half inches of deck at most.
+    armor: { belt: 305, deck: 64, citadel: 305, bow: 102, superstructure: 25 },
+    turrets: [
+      // A on her forecastle and B superfiring over it, trained ahead; Q
+      // abaft her funnels and X and Y on her quarterdeck, trained astern;
+      // each where the model stood it.
+      { id: 0, name: 'A', x: 0, z: 48.344, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 8.81 },
+      { id: 1, name: 'B', x: 0, z: 37.137, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 11.88 },
+      { id: 2, name: 'Q', x: 0, z: -14.962, angle: 3.14, arc: 2.2, rest: -3.1416, guns: 2, my: 7.06 },
+      { id: 3, name: 'X', x: 0, z: -45.95, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 7.76 },
+      { id: 4, name: 'Y', x: 0, z: -59.505, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 6.59 },
+    ],
+    gun: {
+      name: '13.5"/45 Mk V', role: 'surface',
+      // Five below the horizontal to twenty up in her Mk II turrets.
+      elev: { min: -0.087, max: 0.349 },
+      // Pivot to muzzle on the model's turret.
+      reach: 13.31,
+      caliber: 343, reload: 30, traverse: 0.05, range: 21000, sigma: 1.45,
+      // The 1,400 lb heavy shell: 760 m/s.
+      shells: shells(343, 10500, 4900, 470, 760, 0.2),
+    },
+    torpedoes: {
+      // Her four submerged 21-inch tubes, two a side: a pair forward of A's
+      // barbette and a pair abaft Y's, each to a sluice door in her side
+      // three metres under the water (`bores`: the door, off the middle of her).
+      mounts: [
+        { id: 0, x: 1.5, z: 78, angle: Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
+        { id: 1, x: -1.5, z: 78, angle: -Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
+        { id: 2, x: 1.5, z: -74, angle: Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
+        { id: 3, x: -1.5, z: -74, angle: -Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
+      ],
+      // The mk2: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
+      type: 'mk2',
+      name: '21" Mk II torpedo', role: 'surface', caliber: 533,
+      tubeLabel: '21"',
+      reach: 6.25,
+      inHull: true,
+      traverse: 0.35,
+      reload: 150,
+      detection: 1300, arming: 400, spread: 0.06, floodChance: 0.34,
+      launch: {
+        eject: 9, stagger: 0, lanes: [0], lie: 3.1, muzzle: 6.25, wet: true, clear: 4.5,
+        fish: { len: 6.0, r: 0.267, kind: 'mk15' },
+      },
+    },
+    // Twelve 6-inch/45 Mk VII singles, six a side in casemates: five along
+    // her upper deck abreast her forward turrets and bridge, and one a deck
+    // up at the after end of the battery. The model's own.
+    secondary: {
+      name: '6"/45 BL Mk VII', role: 'surface',
+      elev: { min: -0.122, max: 0.262 },
+      reach: 1.34,
+      caliber: 152, reload: 7.5, traverse: 0.14, range: 12000, sigma: 1.5,
+      shells: shells(152, 3300, 2500, 150, 773, 0.12),
+      piece: 'sec',
+      mounts: [
+        { x: 11.562, z: 16.143, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 8.23 },
+        { x: 12.023, z: 19.071, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.91 },
+        { x: 11.673, z: 27.432, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.92 },
+        { x: 11.071, z: 35.07, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.92 },
+        { x: 9.965, z: 42.29, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.93 },
+        { x: 8.8, z: 50.326, angle: 1.3, arc: 0.95, rest: 1.3, guns: 1, my: 6.2 },
+        { x: -11.562, z: 16.143, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 8.23 },
+        { x: -12.023, z: 19.071, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.91 },
+        { x: -11.673, z: 27.432, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.92 },
+        { x: -11.071, z: 35.07, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.92 },
+        { x: -9.965, z: 42.29, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.93 },
+        { x: -8.8, z: 50.326, angle: -1.3, arc: 0.95, rest: -1.3, guns: 1, my: 6.2 },
+      ],
+    },
+    aa: {
+      range: 5000, dps: 12,
+      guns: [
+        // Her two QF 3-inch 20 cwt high-angle guns, the model's own, one a
+        // side on her after superstructure.
+        { name: 'QF 3" 20 cwt', caliber: 76, role: 'dp', reload: 3.0, range: 5000, piece: 'aa',
+          elev: { min: -0.175, max: 1.57 },
+          mounts: [
+          { x: 2.58, z: -31.965, angle: 1.57, arc: 2.6, rest: 1.5708, guns: 1, my: 12.95 },
+          { x: -2.729, z: -31.984, angle: -1.57, arc: 2.6, rest: -1.5708, guns: 1, my: 12.89 },
+          ] },
+      ],
+    },
+    planes: null,
+    datasheet: {
+      displacement: 25000,
+      aircraft: 0,
+      mainRounds: 1000,
+      secondary: { caliber: 152, label: '6"', barrels: 12, rounds: 1800 },
+      tertiary: [
+        { caliber: 76, label: '3"', barrels: 2, rounds: 600 },
+      ],
+    },
+  },
 
   musashi: {
     // IJN Musashi, Yamato's sister and the second of the class: nine 46 cm/45
@@ -16809,6 +17444,118 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  ryujo: {
+    // IJN Ryujo: a light carrier built to slip under the Washington Treaty's
+    // ten thousand tons, and given a second hangar on top of the first while
+    // she was building -- so top-heavy that she had to be rebuilt twice, her
+    // forecastle raised a deck and her guns cut down, after the Fourth Fleet
+    // Incident of 1935. She flew over Shanghai in 1937, covered the landings
+    // in Malaya and the Philippines, raided the Aleutians, and was sunk by
+    // the Saratoga's aircraft at the Eastern Solomons on 24 August 1942.
+    //
+    // She is drawn from the owner's model of her (see ryujo.js and
+    // build/prepare-ryujo-hull.mjs) -- "CVL IJN Ryujo (War Thunder)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: four twin 12.7 cm/40 in sponsons under the edges of
+    // her flight deck, and her light guns.
+    id: 'ryujo',
+    name: 'Ryujo',
+    fullName: 'IJN Ryujo',
+    className: 'Ryujo',
+    type: 'CV',
+    typeName: 'Light Carrier',
+    nation: 'jpn',
+    blurb: 'A treaty light carrier with two hangars on a cruiser\'s hull: Zeros and Kates, sunk at the Eastern Solomons.',
+    hull: { length: 180.0, beam: 20.8, draft: 7.1, superstructure: 0.5, flightDeck: true },
+    hp: 30000,
+    maxSpeed: 29 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.5,
+    turnRate: 0.068,
+    rudderShift: 10,
+    speedLossInTurn: 0.18,
+    concealment: 12600,
+    fireDetectPenalty: 5000,
+    // No radar: she was lost before the fleet's carriers were given any.
+    radarRange: 0,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // Splinter plating over her machinery and magazines: no more.
+    armor: { belt: 25, deck: 25, citadel: 25, bow: 10, superstructure: 10 },
+    // Her four twin 12.7 cm/40 Type 89, two a side in sponsons.
+    turrets: [
+      { id: 0, name: 'S1', x: -13.528, z: 10.092, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 2, my: 13.78, piece: 'dp' },
+      { id: 1, name: 'S2', x: -13.435, z: 24.106, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 2, my: 13.78, piece: 'dp' },
+      { id: 2, name: 'P1', x: 14.411, z: 2.717, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 2, my: 13.78, piece: 'dp' },
+      { id: 3, name: 'P2', x: 14.51, z: 23.353, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 2, my: 13.78, piece: 'dp' },
+    ],
+    gun: {
+      name: '12.7 cm/40 Type 89', role: 'dp',
+      elev: { min: -0.140, max: 1.571 },
+      reach: 3.64,
+      caliber: 127, reload: 4.0, traverse: 0.28, range: 8000, sigma: 2.1,
+      shells: shells(127, 1900, 1600, 60, 720, 0.07),
+    },
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 3600, dps: 60,
+      guns: [
+        // Her 25 mm Type 96 triples, the model's own.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, elev: { min: -0.17, max: 1.40 }, piece: 'aa3',
+          mounts: [
+          { x: -11.922, z: -9.381, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.99 },
+          { x: -12.02, z: -52.708, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.71 },
+          { x: -12.02, z: -66.428, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.71 },
+          { x: 13.803, z: -15.495, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 11.73 },
+          { x: 13.101, z: -56.568, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 12.71 },
+          { x: 13.101, z: -66.428, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 12.71 },
+          ] },
+        // And her 13.2 mm Type 93 machine guns, the model's own.
+        { name: '13.2 mm Type 93', caliber: 13, role: 'aa', reload: 0.12, range: 1500, elev: { min: -0.17, max: 1.48 }, piece: 'mg',
+          mounts: [
+          { x: -9.689, z: 56.498, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.68 },
+          { x: 10.872, z: 56.498, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.68 },
+          { x: -11.463, z: -71.292, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.69 },
+          { x: 13.033, z: -71.292, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.69 },
+          { x: -11.463, z: -76.534, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.69 },
+          { x: 13.033, z: -76.539, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.69 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 2, perSquadron: 18, cruiseSpeed: 64, strikeRange: 11500,
+      touchdown: { z: -76, y: 16.5 },
+      // Her air group at the Eastern Solomons: Zeros, and Kates with bombs
+      // or a torpedo.
+      types: { fighter: 'zero', dive: 'b5n', torpedo: 'b5n' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 215.5, dive: 184.8, torpedo: 184.8 },
+      runHeight: { fighter: 19.0, dive: 15.9, torpedo: 15.9 },
+      rearm: 48, torpDamage: 9000, torpSpeed: 42 * KNOTS, torpRange: 3000,
+      floodChance: 0.27, hp: 1100, dropSpread: 0.05,
+      bombDamage: 4000, bombHit: 0.4, bombFire: 0.34, bombPen: 88, bombBore: 0.34,
+      // Thirty-six aircraft, in any mix a captain likes.
+      group: {
+        total: 36,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 36, dive: 36, torpedo: 36 },
+        minStrike: 0,
+        default: { fighters: 24, dive: 3, torpedo: 9 },
+      },
+    },
+    datasheet: {
+      displacement: 10600,
+      aircraft: 0,
+      mainRounds: 2400,
+      secondary: null,
+      tertiary: [
+        { caliber: 25, label: '25mm', barrels: 18, rounds: 36000 },
+        { caliber: 13, label: '13mm', barrels: 6, rounds: 14400 },
+      ],
+    },
+  },
 
   soryu: {
     // IJN Sōryū, the first fleet carrier the Navy designed from the keel up
@@ -18746,6 +19493,282 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  bearn: {
+    // Béarn: France's only aircraft carrier of the war, laid down as the
+    // fifth Normandie-class battleship and finished in 1927 as a carrier
+    // under the Washington Treaty -- slow, at twenty-one knots, with her
+    // island and funnels to starboard and lifts that took a minute to work.
+    // She was carrying American aircraft home from Halifax in June 1940 when
+    // France fell, and sat at Martinique for the rest of the war's fighting.
+    //
+    // She is drawn from the owner's model of her (see bearn.js and
+    // build/prepare-bearn-hull.mjs) -- "Béarn (World of Warships)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: six 155 mm in shields at her deck edge, eight 75 mm
+    // high-angle singles, six 37 mm twins and four quadruple 13.2 mm.
+    id: 'bearn',
+    name: 'Béarn',
+    fullName: 'Béarn',
+    className: 'Béarn',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'fra',
+    blurb: 'A Normandie-class battleship finished as a carrier: slow, stately, and France\'s only flat-top of the war.',
+    hull: { length: 182.6, beam: 27.1, draft: 9.3, superstructure: 0.6, flightDeck: true },
+    hp: 42000,
+    maxSpeed: 21.5 * KNOTS,
+    reverseSpeed: 6 * KNOTS,
+    accel: 0.4,
+    turnRate: 0.058,
+    rudderShift: 12,
+    speedLossInTurn: 0.2,
+    concealment: 13400,
+    fireDetectPenalty: 5000,
+    radarRange: 0,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // What was left of a battleship's: an 83 mm belt and a 25 mm deck.
+    armor: { belt: 83, deck: 25, citadel: 70, bow: 20, superstructure: 13 },
+    // Her six 155 mm/50 Modèle 1920, in shields on sponsons at the edge of
+    // her flight deck: two pairs forward, a pair aft.
+    turrets: [
+      { id: 0, name: 'S1', x: -11.535, z: 52.874, angle: -1.57, arc: 1.8, rest: -0.9063, guns: 1, my: 13.61, piece: 'main' },
+      { id: 1, name: 'P1', x: 11.325, z: 53.042, angle: 1.57, arc: 1.8, rest: 1.3554, guns: 1, my: 13.61, piece: 'main' },
+      { id: 2, name: 'S2', x: -12.097, z: 47.049, angle: -1.57, arc: 1.8, rest: -0.9056, guns: 1, my: 13.61, piece: 'main' },
+      { id: 3, name: 'P2', x: 11.888, z: 47.221, angle: 1.57, arc: 1.8, rest: 1.3571, guns: 1, my: 13.61, piece: 'main' },
+      { id: 4, name: 'P3', x: 11.603, z: -64.413, angle: 1.57, arc: 1.8, rest: 1.9872, guns: 1, my: 14.39, piece: 'main' },
+      { id: 5, name: 'S3', x: -11.406, z: -64.625, angle: -1.57, arc: 1.8, rest: -1.8796, guns: 1, my: 14.39, piece: 'main' },
+    ],
+    gun: {
+      name: '155 mm/50 Modèle 1920', role: 'surface',
+      elev: { min: -0.087, max: 0.698 },
+      reach: 2.48,
+      caliber: 155, reload: 8.0, traverse: 0.2, range: 19000, sigma: 1.9,
+      shells: shells(155, 2700, 2100, 57, 850, 0.1),
+    },
+    torpedoes: null,
+    // Her eight 75 mm/50 Modèle 1924 high-angle singles, four at either end.
+    secondary: {
+      name: '75 mm/50 Modèle 1924', role: 'dp',
+      elev: { min: -0.175, max: 1.571 },
+      reach: 1.0,
+      caliber: 75, reload: 4.0, traverse: 0.4, range: 8000, sigma: 1.4,
+      shells: shells(75, 800, 650, 6, 850, 0.04),
+      piece: 'dp',
+      mounts: [
+        { x: -14.038, z: 43.512, angle: -1.57, arc: 1.8, rest: -1.6973, guns: 1, my: 14.48 },
+        { x: 14.019, z: 43.202, angle: 1.57, arc: 1.8, rest: 0.2392, guns: 1, my: 12.46 },
+        { x: -15.593, z: 40.8, angle: -1.57, arc: 1.8, rest: -1.7169, guns: 1, my: 14.48 },
+        { x: 14.097, z: 39.8, angle: 1.57, arc: 1.8, rest: 0.1872, guns: 1, my: 12.44 },
+        { x: 13.765, z: -55.788, angle: 1.57, arc: 1.8, rest: 0.89, guns: 1, my: 13.34 },
+        { x: -13.771, z: -55.788, angle: -1.57, arc: 1.8, rest: 2.9742, guns: 1, my: 13.33 },
+        { x: 13.538, z: -59.674, angle: 1.57, arc: 1.8, rest: 0.8708, guns: 1, my: 13.33 },
+        { x: -13.542, z: -59.674, angle: -1.57, arc: 1.8, rest: 2.9754, guns: 1, my: 13.33 },
+      ],
+    },
+    aa: {
+      range: 3400, dps: 55,
+      guns: [
+        // Her 37 mm Modèle 1933 twins in the galleries aft.
+        { name: '37 mm/50 Modèle 1933 twin', caliber: 37, role: 'aa', reload: 0.6, range: 3000, piece: 'aa2',
+          elev: { min: -0.17, max: 1.40 },
+          mounts: [
+          { x: -14.23, z: -34.366, angle: -1.57, arc: 1.8, rest: -1.6005, guns: 2, my: 15.16 },
+          { x: 14.226, z: -34.444, angle: 1.57, arc: 1.8, rest: 1.5398, guns: 2, my: 15.16 },
+          { x: -14.23, z: -37.305, angle: -1.57, arc: 1.8, rest: -1.6011, guns: 2, my: 15.16 },
+          { x: 14.226, z: -37.381, angle: 1.57, arc: 1.8, rest: 1.5403, guns: 2, my: 15.16 },
+          { x: -13.966, z: -44.101, angle: -1.57, arc: 1.8, rest: -1.6005, guns: 2, my: 15.16 },
+          { x: 13.961, z: -44.177, angle: 1.57, arc: 1.8, rest: 1.5444, guns: 2, my: 15.16 },
+          ] },
+        // And her quadruple 13.2 mm Hotchkiss, by her island and aft.
+        { name: '13.2 mm Hotchkiss quad', caliber: 13, role: 'aa', reload: 0.12, range: 1500, piece: 'mg',
+          elev: { min: -0.17, max: 1.48 },
+          mounts: [
+          { x: -14.404, z: 35.418, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 27.83 },
+          { x: 14.581, z: 34.99, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4, my: 14.32 },
+          { x: -14.422, z: -49.654, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 14.25 },
+          { x: 14.417, z: -49.654, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4, my: 14.25 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 2, perSquadron: 20, cruiseSpeed: 62, strikeRange: 11000,
+      touchdown: { z: -56, y: 17.0 },
+      // Her air group of 1939-40: Dewoitine D.373 fighters, Loire-Nieuport
+      // LN.401 dive bombers and Levasseur PL.7 torpedo bombers.
+      types: { fighter: 'd373', dive: 'ln401', torpedo: 'pl7' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 224.1, dive: 202.4, torpedo: 261.3 },
+      runHeight: { fighter: 19.4, dive: 17.4, torpedo: 14.7 },
+      rearm: 52, torpDamage: 8000, torpSpeed: 35 * KNOTS, torpRange: 3000,
+      floodChance: 0.24, hp: 1000, dropSpread: 0.06,
+      bombDamage: 3800, bombHit: 0.4, bombFire: 0.3, bombPen: 80, bombBore: 0.32,
+      // Forty aircraft, in any mix a captain likes.
+      group: {
+        total: 40,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 40, dive: 40, torpedo: 40 },
+        minStrike: 0,
+        default: { fighters: 12, dive: 16, torpedo: 12 },
+      },
+    },
+    datasheet: {
+      displacement: 22146,
+      aircraft: 0,
+      mainRounds: 1200,
+      secondary: { caliber: 75, label: '75mm', barrels: 8, rounds: 2400 },
+      tertiary: [
+        { caliber: 37, label: '37mm', barrels: 12, rounds: 18000 },
+        { caliber: 13, label: '13mm', barrels: 16, rounds: 38400 },
+      ],
+    },
+  },
+  aquila: {
+    // Aquila: the Regia Marina's carrier, the liner Roma rebuilt at Genoa
+    // from 1941 once Matapan had shown what ships without aircraft came to --
+    // bulged and re-engined with two cruisers' turbines, a flight deck and
+    // island on top, and two catapults at the fore end of her deck for her
+    // Reggiane fighters. She was all but finished at the armistice in
+    // September 1943, seized by the Germans, damaged by bombers and by
+    // Italian human torpedoes, and never commissioned.
+    //
+    // She is drawn from the owner's model of her (see aquila.js and
+    // build/prepare-aquila-hull.mjs) -- "Aquila (World of Warships)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: eight 135 mm/45 singles, twelve 65 mm/64
+    // high-angle singles and twenty-two sextuple 20 mm Breda.
+    id: 'aquila',
+    name: 'Aquila',
+    fullName: 'RN Aquila',
+    className: 'Aquila',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'ita',
+    blurb: 'A liner rebuilt as Italy\'s carrier, with catapults for her Reggianes: finished at the armistice, never commissioned.',
+    hull: { length: 231.5, beam: 29.4, draft: 7.3, superstructure: 0.6, flightDeck: true },
+    hp: 44000,
+    maxSpeed: 30 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.5,
+    turnRate: 0.06,
+    rudderShift: 11,
+    speedLossInTurn: 0.18,
+    concealment: 13800,
+    fireDetectPenalty: 5000,
+    radarRange: 12000,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // A liner's hull: concrete in her bulges, and 80 mm over her magazines
+    // and her petrol.
+    armor: { belt: 60, deck: 80, citadel: 60, bow: 13, superstructure: 13 },
+    // Her eight 135 mm/45 OTO 1938 singles in sponsons, four a side, at
+    // either end of her island.
+    turrets: [
+      { id: 0, name: 'S1', x: -12.884, z: 30.165, angle: -1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 1, name: 'P1', x: 12.835, z: 30.165, angle: 1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 2, name: 'S2', x: -14.862, z: 26.209, angle: -1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 3, name: 'P2', x: 14.813, z: 26.209, angle: 1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 4, name: 'S3', x: -14.862, z: -33.923, angle: -1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+      { id: 5, name: 'P3', x: 14.813, z: -33.923, angle: 1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+      { id: 6, name: 'S4', x: -12.884, z: -37.879, angle: -1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+      { id: 7, name: 'P4', x: 12.835, z: -37.879, angle: 1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+    ],
+    gun: {
+      name: '135 mm/45 OTO 1938', role: 'surface',
+      elev: { min: -0.087, max: 0.785 },
+      reach: 5.01,
+      caliber: 135, reload: 7.0, traverse: 0.25, range: 19600, sigma: 1.9,
+      shells: shells(135, 2300, 1800, 33, 825, 0.09),
+    },
+    torpedoes: null,
+    // Her twelve 65 mm/64 high-angle singles, six a side.
+    secondary: {
+      name: '65 mm/64 Ansaldo 1939', role: 'dp',
+      elev: { min: -0.175, max: 1.396 },
+      reach: 2.73,
+      caliber: 65, reload: 2.0, traverse: 0.5, range: 8000, sigma: 1.4,
+      shells: shells(65, 600, 500, 4, 950, 0.03),
+      piece: 'dp',
+      mounts: [
+        { x: -12.95, z: 62.433, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 12.78 },
+        { x: 12.902, z: 62.433, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 12.78 },
+        { x: -13.361, z: 55.308, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 15.3 },
+        { x: 13.313, z: 55.308, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 15.3 },
+        { x: -14.43, z: 43.719, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 15.3 },
+        { x: 14.381, z: 43.719, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 15.3 },
+        { x: -14.71, z: -54.213, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 14.89 },
+        { x: 14.662, z: -54.213, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 14.89 },
+        { x: -13.728, z: -64.898, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 14.92 },
+        { x: 13.68, z: -64.898, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 14.92 },
+        { x: -13.679, z: -72.021, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 12.5 },
+        { x: 13.631, z: -72.021, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 12.5 },
+      ],
+    },
+    aa: {
+      range: 2800, dps: 90,
+      guns: [
+        // Her sextuple 20 mm Breda, along her galleries and on her island.
+        { name: '20 mm/65 Breda sextuple', caliber: 20, role: 'aa', reload: 0.1, range: 2200, piece: 'aa6',
+          elev: { min: -0.17, max: 1.48 },
+          mounts: [
+          { x: -0.024, z: 108.926, angle: 0, arc: 2.5, rest: 0, guns: 6, my: 13.71 },
+          { x: -11.434, z: 89.697, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 13.63 },
+          { x: 11.387, z: 89.739, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 13.63 },
+          { x: -11.718, z: 30.328, angle: -1.57, arc: 1.8, rest: 3.1416, guns: 6, my: 17.82 },
+          { x: -12.442, z: 27.178, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 6, my: 20.01 },
+          { x: -12.442, z: 23.816, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 6, my: 22.06 },
+          { x: 14.196, z: 19.246, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: 14.895, z: 15.685, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: 15.432, z: 12.124, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: -17.383, z: 8.43, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 17.83 },
+          { x: -17.357, z: 4.448, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 19.99 },
+          { x: -17.357, z: 0.037, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 19.99 },
+          { x: 15.511, z: -2.125, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: -17.002, z: -3.996, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 17.83 },
+          { x: 14.977, z: -5.684, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: 14.211, z: -9.247, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: -12.442, z: -16.397, angle: -1.57, arc: 1.8, rest: 0, guns: 6, my: 22.06 },
+          { x: -12.442, z: -19.605, angle: -1.57, arc: 1.8, rest: 0, guns: 6, my: 20.09 },
+          { x: -12.004, z: -22.833, angle: -1.57, arc: 1.8, rest: 0, guns: 6, my: 17.83 },
+          { x: -11.75, z: -91.024, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 13.86 },
+          { x: 11.716, z: -91.007, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 13.87 },
+          { x: -0.121, z: -107.209, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 6, my: 11.47 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 3, perSquadron: 17, cruiseSpeed: 72, strikeRange: 11500,
+      touchdown: { z: -97, y: 18.5 },
+      // Her air group as planned: Reggiane Re.2001 fighters, and the
+      // Re.2001 fitted to carry a bomb or a torpedo.
+      types: { fighter: 're2001', dive: 're2001g', torpedo: 're2001g' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 254.1, dive: 250.3, torpedo: 250.3 },
+      runHeight: { fighter: 21.1, dive: 19.5, torpedo: 19.5 },
+      rearm: 48, torpDamage: 8400, torpSpeed: 40 * KNOTS, torpRange: 3000,
+      floodChance: 0.24, hp: 1100, dropSpread: 0.06,
+      bombDamage: 3200, bombHit: 0.42, bombFire: 0.3, bombPen: 70, bombBore: 0.3,
+      // Fifty-one aircraft, in any mix a captain likes.
+      group: {
+        total: 51,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 51, dive: 51, torpedo: 51 },
+        minStrike: 0,
+        default: { fighters: 27, dive: 12, torpedo: 12 },
+      },
+    },
+    datasheet: {
+      displacement: 27800,
+      aircraft: 0,
+      mainRounds: 1600,
+      secondary: { caliber: 65, label: '65mm', barrels: 12, rounds: 4800 },
+      tertiary: [
+        { caliber: 20, label: '20mm', barrels: 132, rounds: 316800 },
+      ],
+    },
+  },
 
   lexington: {
     // USS Lexington (CV-2), "Lady Lex": laid down in 1921 as a battlecruiser,
@@ -19490,6 +20513,134 @@ export const SHIP_CLASSES = {
       tertiary: [
         { caliber: 40, label: '40mm', barrels: 28, rounds: 33600 },
         { caliber: 20, label: '20mm', barrels: 71, rounds: 170400 },
+      ],
+    },
+  },
+  midwaycv: {
+    // USS Midway (CVB-41): the first of the big carriers, laid down in 1943
+    // to carry the air group of an Essex behind an armoured flight deck --
+    // two hundred and ninety-five metres, forty-five thousand tons, and the
+    // first American ship too broad for the Panama Canal. Completed a week
+    // after the Japanese surrender, she sails as she was in 1945, with
+    // 18 single 5"/54 along her galleries in place of a twin battery.
+    //
+    // She is drawn from the owner's model of her (see midwaycv.js and
+    // build/prepare-midwaycv-hull.mjs) -- "USS Midway" by shangus930, CC BY
+    // 4.0 -- credited on the Credits screen, and armed as the model arms her.
+    // (Her id is not 'midway', which names the battle.)
+    id: 'midwaycv',
+    name: 'Midway',
+    fullName: 'USS Midway CVB-41',
+    className: 'Midway',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'usa',
+    blurb: 'The first of the big carriers: an armoured flight deck, too broad for the Panama Canal, and a hundred and thirty aircraft.',
+    hull: { length: 295.0, beam: 34.4, draft: 10.0, superstructure: 0.55, flightDeck: true },
+    hp: 70000,
+    maxSpeed: 33 * KNOTS,
+    reverseSpeed: 8 * KNOTS,
+    accel: 0.45,
+    turnRate: 0.05,
+    rudderShift: 12,
+    speedLossInTurn: 0.17,
+    concealment: 15500,
+    fireDetectPenalty: 5600,
+    radarRange: 20000,
+    repairCooldown: 90,
+    repairHeal: 0.11,
+    smokeCharges: 0,
+    // Seven and a half inches of belt, and three and a half inches of
+    // armour in her flight deck: the first American carrier to have it.
+    armor: { belt: 193, deck: 89, citadel: 193, bow: 25, superstructure: 25 },
+    // Her single 5"/54 Mk 39, the model's own, along her galleries.
+    turrets: [
+      { id: 0, name: 'S1', x: -16.659, z: 73.794, angle: -1.57, arc: 1.8, rest: -0.0001, guns: 1, my: 12.37, piece: 'five' },
+      { id: 1, name: 'S2', x: -17.646, z: 63.687, angle: -1.57, arc: 1.8, rest: -0.0008, guns: 1, my: 12.37, piece: 'five' },
+      { id: 2, name: 'S3', x: -18.693, z: 52.819, angle: -1.57, arc: 1.8, rest: -0.0008, guns: 1, my: 12.37, piece: 'five' },
+      { id: 3, name: 'P1', x: 19.031, z: 49.266, angle: 1.57, arc: 1.8, rest: -0.0011, guns: 1, my: 12.37, piece: 'five' },
+      { id: 4, name: 'P2', x: 19.031, z: 39.291, angle: 1.57, arc: 1.8, rest: -0.0001, guns: 1, my: 12.37, piece: 'five' },
+      { id: 5, name: 'P3', x: 19.031, z: -19.021, angle: 1.57, arc: 1.8, rest: -0.0001, guns: 1, my: 12.37, piece: 'five' },
+      { id: 6, name: 'S4', x: -18.775, z: -33.484, angle: -1.57, arc: 1.8, rest: -0.0008, guns: 1, my: 12.37, piece: 'five' },
+      { id: 7, name: 'P4', x: 19.031, z: -33.484, angle: 1.57, arc: 1.8, rest: -0.0014, guns: 1, my: 12.37, piece: 'five' },
+      { id: 8, name: 'S5', x: -18.775, z: -43.566, angle: -1.57, arc: 1.8, rest: -0.0014, guns: 1, my: 12.37, piece: 'five' },
+      { id: 9, name: 'P5', x: 19.031, z: -43.565, angle: 1.57, arc: 1.8, rest: -0.0016, guns: 1, my: 12.37, piece: 'five' },
+      { id: 10, name: 'S6', x: -18.775, z: -57.136, angle: -1.57, arc: 1.8, rest: 3.1408, guns: 1, my: 12.37, piece: 'five' },
+      { id: 11, name: 'P6', x: 19.03, z: -57.136, angle: 1.57, arc: 1.8, rest: 3.1405, guns: 1, my: 12.37, piece: 'five' },
+      { id: 12, name: 'S7', x: -18.775, z: -67.222, angle: -1.57, arc: 1.8, rest: -3.1413, guns: 1, my: 12.37, piece: 'five' },
+      { id: 13, name: 'P7', x: 19.03, z: -67.222, angle: 1.57, arc: 1.8, rest: -3.1411, guns: 1, my: 12.37, piece: 'five' },
+      { id: 14, name: 'P8', x: 19.03, z: -78.011, angle: 1.57, arc: 1.8, rest: -3.1412, guns: 1, my: 12.37, piece: 'five' },
+      { id: 15, name: 'S8', x: -18.776, z: -78.009, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 1, my: 12.37, piece: 'five' },
+      { id: 16, name: 'S9', x: -18.775, z: -91.391, angle: -1.57, arc: 1.8, rest: -3.1415, guns: 1, my: 12.37, piece: 'five' },
+      { id: 17, name: 'P9', x: 19.031, z: -91.392, angle: 1.57, arc: 1.8, rest: -3.1406, guns: 1, my: 12.37, piece: 'five' },
+    ],
+    gun: {
+      name: '5"/54 Mk 16', role: 'dp',
+      elev: { min: -0.175, max: 1.484 },
+      reach: 7.26,
+      caliber: 127, reload: 3.5, traverse: 0.5, range: 9600, sigma: 2.0,
+      shells: shells(127, 2000, 1800, 70, 808, 0.07),
+    },
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 4600, dps: 150,
+      guns: [
+        // Her quadruple Bofors, the model's own, about her galleries, her
+        // island and her ends.
+        { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.24, range: 3600, piece: 'aa4',
+          mounts: [
+          { x: 3.17, z: 143.773, angle: 1.57, arc: 1.8, rest: -0.0814, guns: 4, my: 13.64 },
+          { x: -2.91, z: 143.768, angle: -1.57, arc: 1.8, rest: 0.0157, guns: 4, my: 13.66 },
+          { x: 17.009, z: 74.07, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 17.957, z: 64.258, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -18.398, z: 58.978, angle: -1.57, arc: 1.8, rest: -1.5587, guns: 4, my: 10.57 },
+          { x: 18.848, z: 55.025, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -19.121, z: 45.683, angle: -1.57, arc: 1.8, rest: -1.4719, guns: 4, my: 15.37 },
+          { x: -19.121, z: 38.117, angle: -1.57, arc: 1.8, rest: -1.5694, guns: 4, my: 18.72 },
+          { x: 19.097, z: 34.003, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -4.365, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -13.658, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -24.132, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -83.541, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -103.899, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -19.024, z: -103.905, angle: -1.57, arc: 1.8, rest: -1.4533, guns: 4, my: 10.58 },
+          { x: 19.097, z: -111.742, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -19.023, z: -111.75, angle: -1.57, arc: 1.8, rest: -1.5601, guns: 4, my: 10.6 },
+          { x: 17.669, z: -123.015, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -17.588, z: -123.019, angle: -1.57, arc: 1.8, rest: -1.5959, guns: 4, my: 10.57 },
+          { x: -3.621, z: -144.717, angle: -1.57, arc: 1.8, rest: -3.1109, guns: 4, my: 10.58 },
+          { x: 3.88, z: -144.717, angle: 1.57, arc: 1.8, rest: -3.1152, guns: 4, my: 10.58 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 4, perSquadron: 32, cruiseSpeed: 82, strikeRange: 15500,
+      touchdown: { z: -128, y: 18.2 },
+      // Her air group of 1945-46: Corsairs, Dauntlesses and Avengers.
+      types: { fighter: 'corsair', dive: 'dauntless', torpedo: 'avenger' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 315.0, dive: 289.8, torpedo: 284.9 },
+      runHeight: { fighter: 21.7, dive: 19.2, torpedo: 18.1 },
+      rearm: 40, torpDamage: 9200, torpSpeed: 33 * KNOTS, torpRange: 4200,
+      floodChance: 0.25, hp: 1500, dropSpread: 0.05,
+      bombDamage: 4600, bombHit: 0.44, bombFire: 0.34, bombPen: 100, bombBore: 0.38,
+      // A hundred and twenty-eight aircraft, in any mix a captain likes.
+      group: {
+        total: 128,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 128, dive: 128, torpedo: 128 },
+        minStrike: 0,
+        default: { fighters: 64, dive: 40, torpedo: 24 },
+      },
+    },
+    datasheet: {
+      displacement: 45000,
+      aircraft: 0,
+      mainRounds: 7000,
+      secondary: null,
+      tertiary: [
+        { caliber: 40, label: '40mm', barrels: 84, rounds: 100800 },
       ],
     },
   },
@@ -22323,6 +23474,141 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 40500, aircraft: 2, mainRounds: 1200, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }, { caliber: 20, label: '20mm', barrels: 8, rounds: 20000 }] },
   },
+  nevada: {
+    // USS Nevada (BB-36), the first American battleship with oil-fired
+    // boilers, all-or-nothing armour and triple turrets: ten 14-inch/45, a
+    // triple and a twin forward and a twin and a triple aft. Beached at Pearl
+    // Harbor, the only battleship to get under way that morning, she was
+    // raised and rebuilt in 1942 with a new bridge, one funnel and eight twin
+    // 5-inch/38 in place of her casemates; she fired on Utah Beach, at
+    // Cherbourg and on the beaches of the south of France, and then at Iwo
+    // Jima and Okinawa. She sails as she was in 1944.
+    //
+    // She is drawn from the owner's model (see nevada.js and build/prepare-nevada-hull.mjs)
+    // -- "USS Nevada (War Thunder)" by KojfDiscord, CC BY 4.0 -- credited on the Credits screen.
+    id: 'nevada',
+    name: "Nevada",
+    fullName: "USS Nevada (BB-36)",
+    className: "Nevada",
+    type: 'BB',
+    typeName: 'Battleship',
+    nation: 'usa',
+    blurb: "Ten fourteen-inch guns on the first all-or-nothing hull: the one battleship that got under way at Pearl Harbor, and back in the line off Normandy.",
+    hull: {
+      // Where her funnel comes out, [across, along, up] in metres off her
+      // model: what she makes smoke from. See funnelsOf in game.js.
+      funnels: [[0, 1, 28]], length: 177.7, beam: 32.9, draft: 8.7, superstructure: 1.3 },
+    hp: 56000,
+    // Twenty and a half knots on her two shafts after her rebuilding.
+    maxSpeed: 20.5 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.3,
+    turnRate: 0.048,
+    rudderShift: 14,
+    speedLossInTurn: 0.16,
+    concealment: 14800,
+    fireDetectPenalty: 6600,
+    radarRange: 14000,
+    repairCooldown: 100,
+    repairHeal: 0.13,
+    smokeCharges: 0,
+    // Thirteen and a half inches of belt over her machinery and magazines,
+    // and an armour deck of three inches over a splinter deck of two: the
+    // first all-or-nothing scheme.
+    armor: { belt: 343, deck: 127, citadel: 343, bow: 25, superstructure: 25 },
+    turrets: [
+      { id: 0, name: 'No.1', x: 0.091, z: 49.367, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 9.58 },
+      { id: 1, name: 'No.2', x: 0, z: 36.688, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 12.84 },
+      { id: 2, name: 'No.3', x: 0, z: -38.427, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 10.74 },
+      { id: 3, name: 'No.4', x: 0.139, z: -51.439, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 7.48 },
+    ],
+    gun: {
+      name: '14"/45 Mk 8', role: 'surface',
+      elev: { min: -0.087, max: 0.52 },
+      caliber: 356, reload: 30, traverse: 0.06, range: 21000, sigma: 1.45,
+      // The 1,500 lb armour-piercing shell, 792 m/s.
+      shells: shells(356, 10800, 4900, 500, 792, 0.22),
+      reach: 10.94,
+    },
+    torpedoes: null,
+    // Her sixteen 5-inch/38 in eight twin Mk 28 gunhouses, four a side.
+    secondary: {
+      name: '5"/38 Mk 28', role: 'dp', elev: { min: -0.26, max: 1.48 }, caliber: 127, reload: 4.0, traverse: 0.44, range: 8200, sigma: 1.15, shells: shells(127, 1900, 1650, 76, 792, 0.07), piece: 'sec',
+      reach: 2.98,
+      mounts: [
+        { x: 11.474, z: 19.882, angle: 1.57, arc: 1.8, rest: 0, guns: 2, my: 9.79 },
+        { x: -11.474, z: 19.884, angle: -1.57, arc: 1.8, rest: 0, guns: 2, my: 9.79 },
+        { x: 11.698, z: 9.713, angle: 1.57, arc: 1.8, rest: 0, guns: 2, my: 12.3 },
+        { x: -11.699, z: 9.713, angle: -1.57, arc: 1.8, rest: 0, guns: 2, my: 12.3 },
+        { x: 11.698, z: -2.922, angle: 1.57, arc: 1.8, rest: -3.1416, guns: 2, my: 12.3 },
+        { x: -11.699, z: -2.933, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 2, my: 12.3 },
+        { x: 11.697, z: -13.041, angle: 1.57, arc: 1.8, rest: -3.1416, guns: 2, my: 10.83 },
+        { x: -11.698, z: -12.306, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 2, my: 9.79 },
+      ],
+    },
+    aa: {
+      range: 5400, dps: 90,
+      guns: [
+        // Her eight quadruple 40 mm Bofors about her superstructure, the model's own.
+        { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.26, range: 3400, elev: { min: -0.26, max: 1.57 }, piece: 'aa4',
+          mounts: [
+          { x: 0, z: 19.954, angle: 0, arc: 2.5, rest: 0, guns: 4, my: 16.73 },
+          { x: 6.13, z: 16.296, angle: 1.57, arc: 1.8, rest: 1.571, guns: 4, my: 13.76 },
+          { x: -6.131, z: 16.295, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 4, my: 13.76 },
+          { x: 10.757, z: 3.395, angle: 1.57, arc: 1.8, rest: 1.5711, guns: 4, my: 14.43 },
+          { x: -10.758, z: 3.395, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 4, my: 14.39 },
+          { x: 6.462, z: -13.082, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4, my: 13.74 },
+          { x: -6.463, z: -13.082, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 13.74 },
+          { x: 0, z: -20.452, angle: 3.14, arc: 2.5, rest: -3.1389, guns: 4, my: 13.95 },
+          ] },
+        // And her Oerlikons along her decks and galleries, the model's own.
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.1, range: 1800, elev: { min: -0.17, max: 1.48 }, piece: 'aa1',
+          mounts: [
+          { x: 0.003, z: 81.958, angle: 0, arc: 2.5, rest: 0, guns: 1, my: 8.9 },
+          { x: 0.003, z: 77.723, angle: 0, arc: 2.5, rest: 0, guns: 1, my: 9.11 },
+          { x: -7.355, z: 32.141, angle: -1.57, arc: 1.8, rest: -3.1303, guns: 1, my: 8.97 },
+          { x: 7.357, z: 32.141, angle: 1.57, arc: 1.8, rest: -3.13, guns: 1, my: 8.97 },
+          { x: -8.797, z: 29.426, angle: -1.57, arc: 1.8, rest: -3.1371, guns: 1, my: 8.93 },
+          { x: 8.796, z: 29.426, angle: 1.57, arc: 1.8, rest: -3.1414, guns: 1, my: 8.93 },
+          { x: -6.339, z: 27.78, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 10.97 },
+          { x: 6.771, z: 27.069, angle: 1.57, arc: 1.8, rest: -3.1369, guns: 1, my: 10.97 },
+          { x: -7.181, z: 26.331, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 11.26 },
+          { x: -7.181, z: 24.137, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 11.26 },
+          { x: 7.185, z: 24.137, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 11.29 },
+          { x: -2.638, z: 24.108, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 13.42 },
+          { x: 2.634, z: 24.108, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 13.44 },
+          { x: -14.101, z: 4.64, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 11.18 },
+          { x: 14.096, z: 4.64, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 11.15 },
+          { x: -14.005, z: 2.237, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 11.18 },
+          { x: 14, z: 2.023, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 11.19 },
+          { x: 7.203, z: -17.449, angle: 1.57, arc: 1.8, rest: -0.0496, guns: 1, my: 8.69 },
+          { x: 12.941, z: -17.46, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.22 },
+          { x: -12.943, z: -17.461, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.22 },
+          { x: -9.734, z: -18.087, angle: -1.57, arc: 1.8, rest: -0.0758, guns: 1, my: 8.62 },
+          { x: -12.932, z: -19.748, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.21 },
+          { x: 12.933, z: -19.748, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.21 },
+          { x: -3.408, z: -20.651, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 11.32 },
+          { x: 3.407, z: -20.651, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 11.31 },
+          { x: 12.917, z: -22.033, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.21 },
+          { x: -12.916, z: -22.033, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.22 },
+          { x: -3.408, z: -23.544, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 11.34 },
+          { x: 3.407, z: -23.544, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 11.34 },
+          { x: -3.376, z: -26.703, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 10.47 },
+          { x: 3.406, z: -26.705, angle: 1.57, arc: 1.8, rest: 0, guns: 1, my: 9.84 },
+          { x: -9.391, z: -32.128, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.52 },
+          { x: 9.39, z: -32.128, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.52 },
+          { x: -9.391, z: -35.092, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.52 },
+          { x: 9.39, z: -35.092, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.52 },
+          { x: -7.423, z: -61.612, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.57 },
+          { x: 7.427, z: -61.612, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.57 },
+          { x: 3.471, z: -83.414, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.66 },
+          { x: -3.494, z: -83.414, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.64 },
+          ] },
+      ],
+    },
+    planes: null,
+    datasheet: { displacement: 34000, aircraft: 0, mainRounds: 1000, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 32, rounds: 64000 }, { caliber: 20, label: '20mm', barrels: 39, rounds: 97500 }] },
+  },
 
   // ---- the ships of late November 2026 ------------------------------------
   hannover: {
@@ -25097,6 +26383,143 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  wasp: {
+    // USS Wasp (CV-7): the last carrier built to the Washington Treaty's
+    // tonnage, what was left after the Yorktowns -- a Ranger made over, with
+    // an island and a funnel, the first deck-edge lift, and seventy-odd
+    // aircraft on fourteen thousand seven hundred tons. She twice flew
+    // Spitfires off to Malta in the spring of 1942, covered the landings on
+    // Guadalcanal, and was sunk by three torpedoes from I-19 on 15 September
+    // 1942, south-east of San Cristobal.
+    //
+    // She is drawn from the owner's model of her (see wasp.js and
+    // build/prepare-wasp-hull.mjs) -- "CV-7 USS Wasp (War Thunder)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: eight 5"/25 singles at the corners of her flight
+    // deck, 4 quadruple 1.1-inch and 29 Oerlikons.
+    id: 'wasp',
+    name: 'Wasp',
+    fullName: 'USS Wasp CV-7',
+    className: 'Wasp',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'usa',
+    blurb: 'A treaty carrier on the leftover tonnage: Spitfires to Malta twice, then Guadalcanal.',
+    hull: { length: 225.9, beam: 24.6, draft: 6.1, superstructure: 0.6, flightDeck: true },
+    hp: 38000,
+    maxSpeed: 29.5 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.5,
+    turnRate: 0.063,
+    rudderShift: 10.5,
+    speedLossInTurn: 0.18,
+    concealment: 13600,
+    fireDetectPenalty: 5000,
+    radarRange: 14000,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // No belt at all: a protective deck over her machinery and a little
+    // plating round her magazines and her steering gear.
+    armor: { belt: 16, deck: 32, citadel: 32, bow: 13, superstructure: 13 },
+    // Her eight 5"/25 singles, two at each corner of her flight deck.
+    turrets: [
+      { id: 0, name: 'S1', x: -14.699, z: 74.878, angle: -1.57, arc: 1.8, rest: -1.5332, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 1, name: 'P1', x: 13.995, z: 74.521, angle: 1.57, arc: 1.8, rest: 1.6071, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 2, name: 'S2', x: -14.699, z: 66.06, angle: -1.57, arc: 1.8, rest: -1.5332, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 3, name: 'P2', x: 13.995, z: 66.307, angle: 1.57, arc: 1.8, rest: 1.6071, guns: 1, my: 16.57, piece: 'dp' },
+      { id: 4, name: 'S3', x: -14.548, z: -86.108, angle: -1.57, arc: 1.8, rest: -1.5357, guns: 1, my: 16.94, piece: 'dp' },
+      { id: 5, name: 'P3', x: 14.05, z: -86.739, angle: 1.57, arc: 1.8, rest: 1.6085, guns: 1, my: 16.94, piece: 'dp' },
+      { id: 6, name: 'S4', x: -14.548, z: -95.098, angle: -1.57, arc: 1.8, rest: -1.5344, guns: 1, my: 16.94, piece: 'dp' },
+      { id: 7, name: 'P4', x: 14.05, z: -95.242, angle: 1.57, arc: 1.8, rest: 1.6085, guns: 1, my: 16.94, piece: 'dp' },
+    ],
+    gun: {
+      name: '5"/25 Mk 10', role: 'dp',
+      elev: { min: -0.262, max: 1.484 },
+      reach: 3.78,
+      caliber: 127, reload: 3.5, traverse: 0.5, range: 7400, sigma: 2.2,
+      shells: shells(127, 1900, 1650, 64, 657, 0.07),
+    },
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 4200, dps: 95,
+      guns: [
+        // Her quadruple 1.1-inch "Chicago pianos", the model's own: fore and
+        // aft of her island, and in her gallery to port.
+        { name: '1.1"/75 quad', caliber: 28, role: 'aa', reload: 0.4, range: 2800, piece: 'aa4',
+          mounts: [
+          { x: -12.79, z: 27.483, angle: -1.57, arc: 1.8, rest: 0, guns: 4, my: 22.55 },
+          { x: -14.802, z: 31.147, angle: -1.57, arc: 1.8, rest: 0, guns: 4, my: 20.34 },
+          { x: -12.79, z: -21.849, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 4, my: 22.55 },
+          { x: -15.214, z: -24.98, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 4, my: 20.34 },
+          ] },
+        // And her Oerlikons, along her galleries.
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.1, range: 1800, piece: 'aa1',
+          mounts: [
+          { x: -15.64, z: 56.242, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: -15.64, z: 53.021, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: -15.667, z: 49.828, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -15.667, z: 46.785, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -15.612, z: 43.653, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 17.47, z: 41.106, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: -15.688, z: 40.446, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 17.731, z: 38.269, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: -15.537, z: 37.672, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 17.958, z: 35.948, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: 18.122, z: 33.736, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 18.04, z: 30.666, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 19.36 },
+          { x: 17.937, z: -32.724, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 17.319, z: -35.704, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 17.154, z: -38.857, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: 17.044, z: -43.053, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 17.044, z: -47.002, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 19.36 },
+          { x: 16.584, z: -50.099, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: 16.309, z: -53.204, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: 16.158, z: -56.394, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: -16.553, z: -59.1, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: 15.794, z: -59.567, angle: 1.57, arc: 1.8, rest: 1.5685, guns: 1, my: 19.36 },
+          { x: -15.928, z: -61.97, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: 15.471, z: -62.637, angle: 1.57, arc: 1.8, rest: 1.5731, guns: 1, my: 19.36 },
+          { x: -15.07, z: -65.191, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 19.36 },
+          { x: -14.974, z: -68.344, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -14.836, z: -71.537, angle: -1.57, arc: 1.8, rest: -1.5731, guns: 1, my: 19.36 },
+          { x: -14.905, z: -75.603, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          { x: -14.795, z: -78.845, angle: -1.57, arc: 1.8, rest: -1.5685, guns: 1, my: 19.36 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 4, perSquadron: 18, cruiseSpeed: 74, strikeRange: 12500,
+      touchdown: { z: -100, y: 21.3 },
+      // Her air group off Guadalcanal: Wildcats, Dauntlesses and Avengers.
+      types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'avenger' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 268.8, dive: 253.6, torpedo: 249.5 },
+      runHeight: { fighter: 24.1, dive: 22.1, torpedo: 21.1 },
+      rearm: 46, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
+      floodChance: 0.25, hp: 1300, dropSpread: 0.05,
+      bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
+      // Seventy-two aircraft, in any mix a captain likes.
+      group: {
+        total: 72,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 72, dive: 72, torpedo: 72 },
+        minStrike: 0,
+        default: { fighters: 29, dive: 28, torpedo: 15 },
+      },
+    },
+    datasheet: {
+      displacement: 14700,
+      aircraft: 0,
+      mainRounds: 3000,
+      secondary: null,
+      tertiary: [
+        { caliber: 28, label: '1.1"', barrels: 16, rounds: 24000 },
+        { caliber: 20, label: '20mm', barrels: 29, rounds: 69600 },
+      ],
+    },
+  },
 });
 
 /**
@@ -25194,8 +26617,8 @@ export const HULL_TOUGHNESS = 2.3;
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
-  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'hosho', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'liberty', 'victory', 'higgins', 'lcm'];
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
+  'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
  * The yard's list split by era, for the choice the ship icon offers before the
@@ -25245,7 +26668,7 @@ export function radarSet(cls) {
   };
 }
 // And the Great War's: the dreadnoughts that sailed as they were before 1919.
-export const WWI_SHIPS = new Set(['agincourt', 'revenge', 'tiger']);
+export const WWI_SHIPS = new Set(['ironduke', 'agincourt', 'revenge', 'tiger']);
 // And the ships that are not warships at all, whatever war they sailed in:
 // the merchantmen and the transports, in a yard of their own beside the
 // Modern one.

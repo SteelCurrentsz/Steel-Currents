@@ -48,6 +48,10 @@ export const TORPEDOES = {
   // The destroyers' Mark 15: 374 kg of TNT, and the medium setting the fleet
   // fired it at, thirty-three and a half knots for ten thousand yards.
   mk15: { name: 'Mark 15', caliber: 533, warhead: 374, filler: 'tnt', speed: 33.5, range: 9100 },
+  // The PT boats' Mark 8, a Great War design fired from their Mark 18 tubes
+  // until the Mark 13 replaced it in 1943: 211 kg (466 lb) of TNT, sixteen
+  // thousand yards at thirty-six knots (capped at the game's RANGE_CAP).
+  mk8us: { name: 'Mark 8', caliber: 533, warhead: 211, filler: 'tnt', speed: 36, range: 14630 },
   // The Burke's lightweight Mark 46, homing: a small warhead for a boat.
   mk46: { name: 'Mark 46', caliber: 324, warhead: 44, filler: 'pbx', speed: 40, range: 7500, damage: 7000 },
 

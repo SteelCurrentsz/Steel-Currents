@@ -20,7 +20,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { SLOTS, slotAt } from '../../../shared/formation.js';
 import {
   wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43,
-  jake, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair, muzzlesOf, dressPlane,
+  jake, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, muzzlesOf, dressPlane,
 } from './planekit.js';
 import {
   ZERO, ZERO_SEGS, zeroGeometries, zeroMaterial, zeroSegOf,
@@ -1102,6 +1102,12 @@ export function flightModels() {
   make('tenzan', (g) => tenzan(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Illustrious's Corsairs.
   make('corsair', (g) => corsair(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
+  // And the Bearn's and the Aquila's plain stand-ins (see plainKit).
+  make('d373', (g) => d373(g, 0, 0, 0, 0, false, { gear: false }));
+  make('ln401', (g) => ln401(g, 0, 0, 0, 0, false, { gear: false }));
+  make('pl7', (g) => pl7(g, 0, 0, 0, 0, false, { gear: false }));
+  make('re2001', (g) => re2001(g, 0, 0, 0, 0, false, { gear: false }));
+  make('re2001g', (g) => re2001g(g, 0, 0, 0, 0, false, { gear: false }));
   // And the Devastator the Hornet's torpedo squadron flew at Midway.
   out.devastator = devastatorFlightModel();
   MUZZLES.devastator = DEVASTATOR.guns.slice().sort((a, b) => a[0] - b[0]);
@@ -1166,7 +1172,7 @@ export const ROLE_TYPE = {
   fighter: 'hellcat', dive: 'dauntless', torpedo: 'avenger', scout: 'dauntless',
 };
 
-const TYPES = new Set(['hellcat', 'wildcat', 'dauntless', 'avenger', 'devastator', 'mitchell', 'f18', 'f35', 'rafale', 'nh90', 'su33', 'mig29k', 'su25', 'ka52', 'e2d', 'sh60', 'ka27', 'seafire', 'firefly', 'a5m', 'b4y', 'val', 'tenzan', 'corsair', 'arado', 'kingfisher',
+const TYPES = new Set(['hellcat', 'wildcat', 'dauntless', 'avenger', 'devastator', 'mitchell', 'f18', 'f35', 'rafale', 'nh90', 'su33', 'mig29k', 'su25', 'ka52', 'e2d', 'sh60', 'ka27', 'seafire', 'firefly', 'a5m', 'b4y', 'val', 'tenzan', 'corsair', 'd373', 'ln401', 'pl7', 're2001', 're2001g', 'arado', 'kingfisher',
   'besson', 'loire', 'walrus', 'kor1', 'ro43', 'zero', 'suisei', 'b5n', 'jake', 'bf109', 'ju87c', 'ju87d']);
 
 /** The machine a flight is: what her ship flies, or what her job takes. */

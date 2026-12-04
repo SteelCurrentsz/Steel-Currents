@@ -75,10 +75,11 @@ function wrap(canvas, metres) {
  * `target`, everything darker keeps its ratio to it, and everything brighter
  * is pulled in over a soft knee so a weld bead lifts without blowing out. The
  * scale is taken from luminance and applied to all three channels, so the warm
- * cast of a rust streak survives it.
+ * cast of a rust streak survives it. `H`: a tile that is not square is N
+ * across and H up.
  */
-function unitGain(g, N, target = 232, knee = 0.42) {
-  const img = g.getImageData(0, 0, N, N);
+export function unitGain(g, N, target = 232, knee = 0.42, H = N) {
+  const img = g.getImageData(0, 0, N, H);
   const d = img.data;
   let sum = 0;
   for (let i = 0; i < d.length; i += 4) {
