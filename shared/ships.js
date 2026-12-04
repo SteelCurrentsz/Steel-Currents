@@ -5634,21 +5634,22 @@ export const SHIP_CLASSES = {
     // room. They do not train: a PT boat is aimed by pointing her.
     torpedoes: {
       mounts: [
-        { id: 0, x: 2.55, z: -0.5, angle: 0.11, arc: 0.2, tubes: 1, my: 2.0, bores: [[0, 0, 3.45]],
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, height: 2.0, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
-        { id: 1, x: -2.55, z: -0.5, angle: -0.11, arc: 0.2, tubes: 1, my: 2.0, bores: [[0, 0, 3.45]],
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, height: 2.0, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
-        { id: 2, x: 1.85, z: -8.7, angle: 0.18, arc: 0.2, tubes: 1, my: 1.7, bores: [[0, 0, 3.45]],
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, height: 1.7, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
-        { id: 3, x: -1.85, z: -8.7, angle: -0.18, arc: 0.2, tubes: 1, my: 1.7, bores: [[0, 0, 3.45]],
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, height: 1.7, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 0, x: 2.55, z: -0.5, angle: 0.11, arc: 0.2, port: true, tubes: 1, my: 2.0,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 1, x: -2.55, z: -0.5, angle: -0.11, arc: 0.2, port: true, tubes: 1, my: 2.0,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 2, x: 1.85, z: -8.7, angle: 0.18, arc: 0.2, port: true, tubes: 1, my: 1.7,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 3, x: -1.85, z: -8.7, angle: -0.18, arc: 0.2, port: true, tubes: 1, my: 1.7,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
       ],
       // The mk8us: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk8us',
       name: 'Mark 8 torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
       reach: 3.45,
-      inHull: true,
+      // Fixed on her deck, aimed by aiming the boat: the tubes are built with
+      // her hull, and what fires is the launcher in each (`port`).
       traverse: 0.0,
       // No reloads: four fish, and then home.
       reload: 600,
@@ -5744,8 +5745,8 @@ export const SHIP_CLASSES = {
     torpedoes: {
       // Two submerged 24.5-inch tubes in her bow, as the Nelsons had.
       mounts: [
-        { id: 0, x: 2.4, z: 88.0, angle: 0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 0.5]] },
-        { id: 1, x: -2.4, z: 88.0, angle: -0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 0.5]] },
+        { id: 0, x: 2.4, z: 88.0, angle: 0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
+        { id: 1, x: -2.4, z: 88.0, angle: -0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
       ],
       // The mk1: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk1',
@@ -5871,7 +5872,9 @@ export const SHIP_CLASSES = {
       secondary: { caliber: 152, label: '6"', barrels: 16, rounds: 2400 },
       tertiary: [
         { caliber: 120, label: '4.7"', barrels: 4, rounds: 1200 },
-        { caliber: 40, label: '2pdr', barrels: 144, rounds: 120000 },
+        // The sixteen she fights with; the two on B's and X's roofs are drawn with
+        // the turrets and do not fire.
+        { caliber: 40, label: '2pdr', barrels: 128, rounds: 120000 },
         { caliber: 20, label: '20mm', barrels: 38, rounds: 91200 },
       ],
     },
@@ -5939,8 +5942,8 @@ export const SHIP_CLASSES = {
     torpedoes: {
       // Two submerged 24.5-inch tubes in her bow, as the Nelsons had.
       mounts: [
-        { id: 0, x: 2.4, z: 82.0, angle: 0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 0.5]] },
-        { id: 1, x: -2.4, z: 82.0, angle: -0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 0.5]] },
+        { id: 0, x: 2.4, z: 82.0, angle: 0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
+        { id: 1, x: -2.4, z: 82.0, angle: -0.17, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 8.1]] },
       ],
       // The mk1: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk1',

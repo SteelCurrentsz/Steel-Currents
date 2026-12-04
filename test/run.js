@@ -11894,8 +11894,10 @@ check('every ship with tubes is seen firing them: each fish fits its own tube an
         assert.ok(L.lie + fish.len / 2 <= L.muzzle + 1e-6, `${id}'s fish stands out of the muzzle of bank ${i}`);
       });
       // Fired: every fish is first seen in the bank it was fired from -- or,
-      // out of a tube in her hull, inside her -- and every one goes in.
-      const box = new THREE.Box3().setFromObject(L.wet || T.inHull ? g : bank).expandByScalar(0.05);
+      // out of a tube in her hull, or one built with her hull behind a
+      // launcher of no body of its own (`port`: the PT boat's), inside her --
+      // and every one goes in.
+      const box = new THREE.Box3().setFromObject(L.wet || T.inHull || spec.port ? g : bank).expandByScalar(0.05);
       g.userData.dropped.splice(0);
       g.userData.step?.(0);
       g.userData.fireTubes(i, 0);
