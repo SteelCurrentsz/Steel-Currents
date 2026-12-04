@@ -2,69 +2,65 @@
 //
 //   node build/zero-source.mjs    ->  client/js/render/zeroModel.data.js
 //
-// Wants the decimator (see build/sculpt-source.mjs):
+// Wants the decimator and the meshopt decoder (see build/sculpt-source.mjs):
 //
 //   npm i --no-save meshoptimizer@0.22
 //
-// The sculpt is one welded skin of a quarter of a million triangles with no
-// colour in it, her gear down and her cockpit open: a frame of canopy bars
-// with nothing between them and the seat showing through. What comes out is
-// the same aeroplane in her own frame (nose +z, up +y, wheels on y = 0, span
-// the 11 m an A6M5 had), decimated to what a sky full of them can afford,
-// with her greenhouse glazed over so the cockpit is sealed, every triangle
-// tagged with what it is -- skin, wing, cowling, glass, airscrew, leg, tyre --
-// and the whole of her cut into the pieces she can lose: each wing at its root
-// and again outboard, her tail aft of the roundel, her airscrew, and her three
-// legs on the hinges they retract about. The paint itself is laid in the
-// shader (see zeroModel.js), so a roundel is a crisp circle however big the
-// triangles under it are.
+// She is drawn from the owner's newer sculpt of her
+// (assets/models/NewA6MZero-balanced-compressed.glb): one welded skin of a
+// million triangles with no colour in it, modelled in flight -- her gear up
+// and its doors shut, her cockpit open, a frame of canopy bars with nothing
+// between them and her pilot in his seat, and the wire of her aerial from the
+// mast to the fin. Her legs come from the owner's earlier sculpt of her
+// (assets/models/a6m-zero.glb), which was modelled sitting on them: the new
+// one is laid into the old one's frame first -- pitched up the nine degrees
+// the old one sat at and set on its fuselage -- so the legs hang from her
+// wing where they did, and every number below, read off the old one, still
+// holds for her.
+//
+// What comes out is the aeroplane in her own frame (nose +z, up +y, wheels on
+// y = 0, span the 11 m an A6M5 had), decimated to what a sky full of them can
+// afford, with her greenhouse glazed over so the cockpit is sealed, every
+// triangle tagged with what it is -- skin, wing, cowling, glass, airscrew,
+// leg, tyre -- and the whole of her cut into the pieces she can lose: each
+// wing at its root and again outboard, her tail aft of the roundel, her
+// airscrew, and her three legs on the hinges they retract about. The paint
+// itself is laid in the shader (see zeroModel.js), so a roundel is a crisp
+// circle however big the triangles under it are.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, simplifier } from './sculpt-source.mjs';
+import { ROOT, simplifier, readSource, readCompressed } from './sculpt-source.mjs';
 
-const SRC = path.join(ROOT, 'assets/models/a6m-zero.glb');
+const SRC = path.join(ROOT, 'assets/models/NewA6MZero-balanced-compressed.glb');
+const LEGS = path.join(ROOT, 'assets/models/a6m-zero.glb');
 const OUT = path.join(ROOT, 'client/js/render/zeroModel.data.js');
 
-// ---- read ---------------------------------------------------------------
-function readGlb(file) {
-  const b = readFileSync(file);
-  let off = 12, json = null, bin = null;
-  while (off < b.length) {
-    const len = b.readUInt32LE(off), type = b.toString('ascii', off + 4, off + 8);
-    if (type === 'JSON') json = JSON.parse(b.toString('utf8', off + 8, off + 8 + len));
-    else bin = b.subarray(off + 8, off + 8 + len);
-    off += 8 + len;
-  }
-  const acc = (i) => {
-    const a = json.accessors[i], v = json.bufferViews[a.bufferView];
-    const n = { SCALAR: 1, VEC3: 3 }[a.type];
-    const T = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array }[a.componentType];
-    const start = bin.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0);
-    return new T(bin.buffer.slice(start, start + a.count * n * T.BYTES_PER_ELEMENT));
-  };
-  const p = json.meshes[0].primitives[0];
-  return { pos: acc(p.attributes.POSITION), nor: acc(p.attributes.NORMAL), idx: acc(p.indices) };
-}
-
-const g = readGlb(SRC);
-// The sculpt's frame: nose toward -x, span along z, up +y, about a unit and a
+// The sculpts' frame: nose toward -x, span along z, up +y, about a unit and a
 // half long. Measured in "src" metres first -- the sculpt turned into the
 // game's frame at a span of twelve -- because that is what every number below
 // was read off; the last step scales her to her real span and sets her down.
 const S0 = 12 / 1.9;
-const nv0 = g.pos.length / 3;
-const P = new Float64Array(nv0 * 3);
-const N = new Float64Array(nv0 * 3);
-for (let i = 0; i < nv0; i++) {
-  P[i * 3] = g.pos[i * 3 + 2] * S0;
-  P[i * 3 + 1] = g.pos[i * 3 + 1] * S0;
-  P[i * 3 + 2] = -g.pos[i * 3] * S0;
-  N[i * 3] = g.nor[i * 3 + 2];
-  N[i * 3 + 1] = g.nor[i * 3 + 1];
-  N[i * 3 + 2] = -g.nor[i * 3];
+/** A sculpt in the game's axes, at a span of twelve, turned `pitch` nose-up and lifted `lift`. */
+function frame(m, pitch = 0, lift = 0) {
+  const n = m.P.length / 3;
+  const P = new Float64Array(n * 3), N = new Float64Array(n * 3);
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  for (let i = 0; i < n; i++) {
+    const x = m.P[i * 3 + 2] * S0, y = m.P[i * 3 + 1] * S0, z = -m.P[i * 3] * S0;
+    P[i * 3] = x; P[i * 3 + 1] = y * c + z * s + lift; P[i * 3 + 2] = -y * s + z * c;
+    const nx = m.N[i * 3 + 2], ny = m.N[i * 3 + 1], nz = -m.N[i * 3];
+    N[i * 3] = nx; N[i * 3 + 1] = ny * c + nz * s; N[i * 3 + 2] = -ny * s + nz * c;
+  }
+  return { P, N, T: m.T };
 }
-const T0 = g.idx;
+// The new sculpt is modelled level; the old one sat nine degrees nose-up on
+// her wheels, and was read so. Fitted along her belly and her spine aft of
+// the cockpit.
+const NEW_SRC = await readCompressed(SRC);
+const LEVEL = frame(NEW_SRC);
+const NEW = frame(NEW_SRC, 0.156, 0.06);
+const OLD = frame(readSource(LEGS));
 
 // ---- what she is made of ------------------------------------------------
 export const TAG = {
@@ -125,6 +121,56 @@ function classify(cx, cy, cz) {
   return { seg: 'body', tag: TAG.skin };
 }
 
+// ---- her skin, and her legs off the old sculpt -------------------------
+// The wire of her aerial, from the head of her mast to her fin, is left off:
+// a hair's breadth of it decimates to a ragged line of slivers. It is what
+// stands over her spine between the two, on her centreline, read with her
+// level as she was modelled.
+const cen = (m, t) => [0, 1, 2].map((c) => (m.P[m.T[t] * 3 + c] + m.P[m.T[t + 1] * 3 + c] + m.P[m.T[t + 2] * 3 + c]) / 3);
+const isWire = (t) => {
+  const [x, y, z] = cen(LEVEL, t);
+  return Math.abs(x) < 0.03 && y > 1.25 && z > -3.0 && z < 0.22;
+};
+const PP0 = [], NN0 = [], T0 = [];
+const fromOld = [];
+const keep = (m, t) => {
+  fromOld.push(m === OLD);
+  for (let k = 0; k < 3; k++) {
+    const v = m.T[t + k];
+    T0.push(PP0.length / 3);
+    PP0.push(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]);
+    NN0.push(m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]);
+  }
+};
+let wire = 0, stub = 0, legTris = 0;
+const isLeg = (seg) => seg === 'gearL' || seg === 'gearR' || seg === 'gearT';
+for (let t = 0; t < NEW.T.length; t += 3) {
+  if (isWire(t)) { wire++; continue; }
+  // Whatever of her own would be read as a leg -- the tail wheel's stub
+  // under her sternpost -- gives way to the legs she is given.
+  if (classify(...cen(NEW, t)).seg === 'gearT') { stub++; continue; }
+  keep(NEW, t);
+}
+for (let t = 0; t < OLD.T.length; t += 3) {
+  if (!isLeg(classify(...cen(OLD, t)).seg)) continue;
+  keep(OLD, t); legTris++;
+}
+console.log(`her skin: ${NEW.T.length / 3 - wire - stub} triangles (${wire} of aerial wire and ${stub} of tail-wheel stub left off); her legs: ${legTris}`);
+// Welded again by position, so the decimator sees one skin rather than a
+// million loose triangles.
+const P = [], N = [];
+{
+  const at = new Map(), remap = [];
+  for (let i = 0; i < PP0.length / 3; i++) {
+    const k = `${Math.round(PP0[i * 3] * 1e4)},${Math.round(PP0[i * 3 + 1] * 1e4)},${Math.round(PP0[i * 3 + 2] * 1e4)},${Math.round(NN0[i * 3] * 20)},${Math.round(NN0[i * 3 + 1] * 20)},${Math.round(NN0[i * 3 + 2] * 20)}`;
+    let j = at.get(k);
+    if (j === undefined) { j = P.length / 3; at.set(k, j); P.push(PP0[i * 3], PP0[i * 3 + 1], PP0[i * 3 + 2]); N.push(NN0[i * 3], NN0[i * 3 + 1], NN0[i * 3 + 2]); }
+    remap.push(j);
+  }
+  for (let i = 0; i < T0.length; i++) T0[i] = remap[T0[i]];
+}
+const nv0 = P.length / 3;
+
 // ---- tag every triangle -------------------------------------------------
 const triSeg = [];
 const triTag = new Uint8Array(T0.length / 3);
@@ -133,7 +179,10 @@ for (let t = 0; t < T0.length; t += 3) {
   const cx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3;
   const cy = (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3;
   const cz = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
-  const k = classify(cx, cy, cz);
+  let k = classify(cx, cy, cz);
+  // Only the legs she is given are legs: the underside of her own wing, where
+  // it hangs low enough to be taken for one, is wing.
+  if (!fromOld[t / 3] && (k.seg === 'gearL' || k.seg === 'gearR')) k = { seg: (Math.abs(cx) > CLIP ? 'wingOut' : 'wingIn') + (cx > 0 ? 'R' : 'L'), tag: TAG.wing };
   triSeg.push(k.seg);
   triTag[t / 3] = k.tag;
 }
@@ -237,12 +286,15 @@ for (let iz = 0; iz < NZ; iz++) {
     const x = P[i * 3], y = P[i * 3 + 1] - CY;
     if (y < -0.02 || Math.abs(x) > 0.7) continue;
     const r = Math.hypot(x, y);
+    // Her canopy stands seven tenths of a metre over the sill; her mast, aft
+    // of it, stands higher, and is not glazed over.
+    if (r > 0.78) continue;
     const a = Math.atan2(x, y);           // 0 straight up, +-pi/2 at the sills
     const ia = Math.round((a / Math.PI + 0.5) * (NA - 1));
     if (ia < 0 || ia >= NA) continue;
     for (let d = -1; d <= 1; d++) {
       const j = ia + d;
-      if (j >= 0 && j < NA) row[j] = Math.max(row[j], Math.min(0.6, r));
+      if (j >= 0 && j < NA) row[j] = Math.max(row[j], Math.min(0.74, r));
     }
   }
 }
@@ -396,10 +448,21 @@ for (const name of PIECES) {
   console.log(name, pieces[name].P.length / 3, 'points', pieces[name].T.length / 3, 'triangles');
 }
 const r3 = (a) => a.map((v) => Math.round(v * 1000) / 1000);
+// Her airscrew turns about the middle of her spinner, read off it.
+const HUB = (() => {
+  const pc = pieces.prop, sum = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < pc.G.length; i++) {
+    if (pc.G[i] !== TAG.spinner) continue;
+    for (let c = 0; c < 3; c++) sum[c] += pc.P[i * 3 + c];
+    n++;
+  }
+  return [0, sum[1] / n, sum[2] / n];
+})();
 const meta = {
   span: 11.0,
   // Her airscrew turns about this point, about +z.
-  prop: r3(tp([0, THRUST_Y, 4.3])),
+  prop: r3(HUB),
   propR: Math.round(1.6 * K * 1000) / 1000,
   // Each main leg swings inward about a fore-and-aft hinge at its top; the
   // tail wheel back and up about a thwartships one.
@@ -423,7 +486,7 @@ const meta = {
     wingInR: r3(tp([0.9, -0.3, 1.8])),
     wingOutL: r3(tp([-CLIP, -0.2, 1.9])),
     wingOutR: r3(tp([CLIP, -0.2, 1.9])),
-    prop: r3(tp([0, THRUST_Y, 4.3])),
+    prop: r3(HUB),
   },
   // Her exhausts, either side of the cowling, for the smoke when she starts.
   exhaust: [r3(tp([-0.66, THRUST_Y - 0.25, 3.25])), r3(tp([0.66, THRUST_Y - 0.25, 3.25]))],
@@ -433,7 +496,7 @@ const meta = {
 console.log('total', total, 'triangles', JSON.stringify(meta));
 
 writeFileSync(OUT, `// Generated by build/zero-source.mjs from the owner's A6M Zero.
-// Do not hand-edit -- regenerate from assets/models/a6m-zero.glb instead.
+// Do not hand-edit -- regenerate from assets/models/NewA6MZero-balanced-compressed.glb\n// (her legs from assets/models/a6m-zero.glb) instead.
 export const ZERO_PIECES = ${JSON.stringify(out, null, 0).replace(/","/g, '",\n  "')};
 export const ZERO_META = ${JSON.stringify(meta)};
 `);
