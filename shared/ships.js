@@ -19741,6 +19741,134 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  midwaycv: {
+    // USS Midway (CVB-41): the first of the big carriers, laid down in 1943
+    // to carry the air group of an Essex behind an armoured flight deck --
+    // two hundred and ninety-five metres, forty-five thousand tons, and the
+    // first American ship too broad for the Panama Canal. Completed a week
+    // after the Japanese surrender, she sails as she was in 1945, with
+    // 18 single 5"/54 along her galleries in place of a twin battery.
+    //
+    // She is drawn from the owner's model of her (see midwaycv.js and
+    // build/prepare-midwaycv-hull.mjs) -- "USS Midway" by shangus930, CC BY
+    // 4.0 -- credited on the Credits screen, and armed as the model arms her.
+    // (Her id is not 'midway', which names the battle.)
+    id: 'midwaycv',
+    name: 'Midway',
+    fullName: 'USS Midway CVB-41',
+    className: 'Midway',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'usa',
+    blurb: 'The first of the big carriers: an armoured flight deck, too broad for the Panama Canal, and a hundred and thirty aircraft.',
+    hull: { length: 295.0, beam: 34.4, draft: 10.0, superstructure: 0.55, flightDeck: true },
+    hp: 70000,
+    maxSpeed: 33 * KNOTS,
+    reverseSpeed: 8 * KNOTS,
+    accel: 0.45,
+    turnRate: 0.05,
+    rudderShift: 12,
+    speedLossInTurn: 0.17,
+    concealment: 15500,
+    fireDetectPenalty: 5600,
+    radarRange: 20000,
+    repairCooldown: 90,
+    repairHeal: 0.11,
+    smokeCharges: 0,
+    // Seven and a half inches of belt, and three and a half inches of
+    // armour in her flight deck: the first American carrier to have it.
+    armor: { belt: 193, deck: 89, citadel: 193, bow: 25, superstructure: 25 },
+    // Her single 5"/54 Mk 39, the model's own, along her galleries.
+    turrets: [
+      { id: 0, name: 'S1', x: -16.659, z: 73.794, angle: -1.57, arc: 1.8, rest: -0.0001, guns: 1, my: 12.37, piece: 'five' },
+      { id: 1, name: 'S2', x: -17.646, z: 63.687, angle: -1.57, arc: 1.8, rest: -0.0008, guns: 1, my: 12.37, piece: 'five' },
+      { id: 2, name: 'S3', x: -18.693, z: 52.819, angle: -1.57, arc: 1.8, rest: -0.0008, guns: 1, my: 12.37, piece: 'five' },
+      { id: 3, name: 'P1', x: 19.031, z: 49.266, angle: 1.57, arc: 1.8, rest: -0.0011, guns: 1, my: 12.37, piece: 'five' },
+      { id: 4, name: 'P2', x: 19.031, z: 39.291, angle: 1.57, arc: 1.8, rest: -0.0001, guns: 1, my: 12.37, piece: 'five' },
+      { id: 5, name: 'P3', x: 19.031, z: -19.021, angle: 1.57, arc: 1.8, rest: -0.0001, guns: 1, my: 12.37, piece: 'five' },
+      { id: 6, name: 'S4', x: -18.775, z: -33.484, angle: -1.57, arc: 1.8, rest: -0.0008, guns: 1, my: 12.37, piece: 'five' },
+      { id: 7, name: 'P4', x: 19.031, z: -33.484, angle: 1.57, arc: 1.8, rest: -0.0014, guns: 1, my: 12.37, piece: 'five' },
+      { id: 8, name: 'S5', x: -18.775, z: -43.566, angle: -1.57, arc: 1.8, rest: -0.0014, guns: 1, my: 12.37, piece: 'five' },
+      { id: 9, name: 'P5', x: 19.031, z: -43.565, angle: 1.57, arc: 1.8, rest: -0.0016, guns: 1, my: 12.37, piece: 'five' },
+      { id: 10, name: 'S6', x: -18.775, z: -57.136, angle: -1.57, arc: 1.8, rest: 3.1408, guns: 1, my: 12.37, piece: 'five' },
+      { id: 11, name: 'P6', x: 19.03, z: -57.136, angle: 1.57, arc: 1.8, rest: 3.1405, guns: 1, my: 12.37, piece: 'five' },
+      { id: 12, name: 'S7', x: -18.775, z: -67.222, angle: -1.57, arc: 1.8, rest: -3.1413, guns: 1, my: 12.37, piece: 'five' },
+      { id: 13, name: 'P7', x: 19.03, z: -67.222, angle: 1.57, arc: 1.8, rest: -3.1411, guns: 1, my: 12.37, piece: 'five' },
+      { id: 14, name: 'P8', x: 19.03, z: -78.011, angle: 1.57, arc: 1.8, rest: -3.1412, guns: 1, my: 12.37, piece: 'five' },
+      { id: 15, name: 'S8', x: -18.776, z: -78.009, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 1, my: 12.37, piece: 'five' },
+      { id: 16, name: 'S9', x: -18.775, z: -91.391, angle: -1.57, arc: 1.8, rest: -3.1415, guns: 1, my: 12.37, piece: 'five' },
+      { id: 17, name: 'P9', x: 19.031, z: -91.392, angle: 1.57, arc: 1.8, rest: -3.1406, guns: 1, my: 12.37, piece: 'five' },
+    ],
+    gun: {
+      name: '5"/54 Mk 16', role: 'dp',
+      elev: { min: -0.175, max: 1.484 },
+      reach: 7.26,
+      caliber: 127, reload: 3.5, traverse: 0.5, range: 9600, sigma: 2.0,
+      shells: shells(127, 2000, 1800, 70, 808, 0.07),
+    },
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 4600, dps: 150,
+      guns: [
+        // Her quadruple Bofors, the model's own, about her galleries, her
+        // island and her ends.
+        { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.24, range: 3600, piece: 'aa4',
+          mounts: [
+          { x: 3.17, z: 143.773, angle: 1.57, arc: 1.8, rest: -0.0814, guns: 4, my: 13.64 },
+          { x: -2.91, z: 143.768, angle: -1.57, arc: 1.8, rest: 0.0157, guns: 4, my: 13.66 },
+          { x: 17.009, z: 74.07, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 17.957, z: 64.258, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -18.398, z: 58.978, angle: -1.57, arc: 1.8, rest: -1.5587, guns: 4, my: 10.57 },
+          { x: 18.848, z: 55.025, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -19.121, z: 45.683, angle: -1.57, arc: 1.8, rest: -1.4719, guns: 4, my: 15.37 },
+          { x: -19.121, z: 38.117, angle: -1.57, arc: 1.8, rest: -1.5694, guns: 4, my: 18.72 },
+          { x: 19.097, z: 34.003, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -4.365, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -13.658, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -24.132, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -83.541, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: 19.097, z: -103.899, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -19.024, z: -103.905, angle: -1.57, arc: 1.8, rest: -1.4533, guns: 4, my: 10.58 },
+          { x: 19.097, z: -111.742, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -19.023, z: -111.75, angle: -1.57, arc: 1.8, rest: -1.5601, guns: 4, my: 10.6 },
+          { x: 17.669, z: -123.015, angle: 1.57, arc: 1.8, rest: 1.5737, guns: 4, my: 10.38 },
+          { x: -17.588, z: -123.019, angle: -1.57, arc: 1.8, rest: -1.5959, guns: 4, my: 10.57 },
+          { x: -3.621, z: -144.717, angle: -1.57, arc: 1.8, rest: -3.1109, guns: 4, my: 10.58 },
+          { x: 3.88, z: -144.717, angle: 1.57, arc: 1.8, rest: -3.1152, guns: 4, my: 10.58 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 4, perSquadron: 32, cruiseSpeed: 82, strikeRange: 15500,
+      touchdown: { z: -128, y: 18.2 },
+      // Her air group of 1945-46: Corsairs, Dauntlesses and Avengers.
+      types: { fighter: 'corsair', dive: 'dauntless', torpedo: 'avenger' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 315.0, dive: 289.8, torpedo: 284.9 },
+      runHeight: { fighter: 21.7, dive: 19.2, torpedo: 18.1 },
+      rearm: 40, torpDamage: 9200, torpSpeed: 33 * KNOTS, torpRange: 4200,
+      floodChance: 0.25, hp: 1500, dropSpread: 0.05,
+      bombDamage: 4600, bombHit: 0.44, bombFire: 0.34, bombPen: 100, bombBore: 0.38,
+      // A hundred and twenty-eight aircraft, in any mix a captain likes.
+      group: {
+        total: 128,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 128, dive: 128, torpedo: 128 },
+        minStrike: 0,
+        default: { fighters: 64, dive: 40, torpedo: 24 },
+      },
+    },
+    datasheet: {
+      displacement: 45000,
+      aircraft: 0,
+      mainRounds: 7000,
+      secondary: null,
+      tertiary: [
+        { caliber: 40, label: '40mm', barrels: 84, rounds: 100800 },
+      ],
+    },
+  },
 
   liberty: {
     // A Liberty ship: one of the 2,710 emergency cargo ships the United
@@ -25715,7 +25843,7 @@ for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
   'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
-  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
+  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
  * The yard's list split by era, for the choice the ship icon offers before the
