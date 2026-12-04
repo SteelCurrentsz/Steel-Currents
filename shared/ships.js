@@ -18994,6 +18994,282 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  bearn: {
+    // Béarn: France's only aircraft carrier of the war, laid down as the
+    // fifth Normandie-class battleship and finished in 1927 as a carrier
+    // under the Washington Treaty -- slow, at twenty-one knots, with her
+    // island and funnels to starboard and lifts that took a minute to work.
+    // She was carrying American aircraft home from Halifax in June 1940 when
+    // France fell, and sat at Martinique for the rest of the war's fighting.
+    //
+    // She is drawn from the owner's model of her (see bearn.js and
+    // build/prepare-bearn-hull.mjs) -- "Béarn (World of Warships)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: six 155 mm in shields at her deck edge, eight 75 mm
+    // high-angle singles, six 37 mm twins and four quadruple 13.2 mm.
+    id: 'bearn',
+    name: 'Béarn',
+    fullName: 'Béarn',
+    className: 'Béarn',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'fra',
+    blurb: 'A Normandie-class battleship finished as a carrier: slow, stately, and France\'s only flat-top of the war.',
+    hull: { length: 182.6, beam: 27.1, draft: 9.3, superstructure: 0.6, flightDeck: true },
+    hp: 42000,
+    maxSpeed: 21.5 * KNOTS,
+    reverseSpeed: 6 * KNOTS,
+    accel: 0.4,
+    turnRate: 0.058,
+    rudderShift: 12,
+    speedLossInTurn: 0.2,
+    concealment: 13400,
+    fireDetectPenalty: 5000,
+    radarRange: 0,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // What was left of a battleship's: an 83 mm belt and a 25 mm deck.
+    armor: { belt: 83, deck: 25, citadel: 70, bow: 20, superstructure: 13 },
+    // Her six 155 mm/50 Modèle 1920, in shields on sponsons at the edge of
+    // her flight deck: two pairs forward, a pair aft.
+    turrets: [
+      { id: 0, name: 'S1', x: -11.535, z: 52.874, angle: -1.57, arc: 1.8, rest: -0.9063, guns: 1, my: 13.61, piece: 'main' },
+      { id: 1, name: 'P1', x: 11.325, z: 53.042, angle: 1.57, arc: 1.8, rest: 1.3554, guns: 1, my: 13.61, piece: 'main' },
+      { id: 2, name: 'S2', x: -12.097, z: 47.049, angle: -1.57, arc: 1.8, rest: -0.9056, guns: 1, my: 13.61, piece: 'main' },
+      { id: 3, name: 'P2', x: 11.888, z: 47.221, angle: 1.57, arc: 1.8, rest: 1.3571, guns: 1, my: 13.61, piece: 'main' },
+      { id: 4, name: 'P3', x: 11.603, z: -64.413, angle: 1.57, arc: 1.8, rest: 1.9872, guns: 1, my: 14.39, piece: 'main' },
+      { id: 5, name: 'S3', x: -11.406, z: -64.625, angle: -1.57, arc: 1.8, rest: -1.8796, guns: 1, my: 14.39, piece: 'main' },
+    ],
+    gun: {
+      name: '155 mm/50 Modèle 1920', role: 'surface',
+      elev: { min: -0.087, max: 0.698 },
+      reach: 2.48,
+      caliber: 155, reload: 8.0, traverse: 0.2, range: 19000, sigma: 1.9,
+      shells: shells(155, 2700, 2100, 57, 850, 0.1),
+    },
+    torpedoes: null,
+    // Her eight 75 mm/50 Modèle 1924 high-angle singles, four at either end.
+    secondary: {
+      name: '75 mm/50 Modèle 1924', role: 'dp',
+      elev: { min: -0.175, max: 1.571 },
+      reach: 1.0,
+      caliber: 75, reload: 4.0, traverse: 0.4, range: 8000, sigma: 1.4,
+      shells: shells(75, 800, 650, 6, 850, 0.04),
+      piece: 'dp',
+      mounts: [
+        { x: -14.038, z: 43.512, angle: -1.57, arc: 1.8, rest: -1.6973, guns: 1, my: 14.48 },
+        { x: 14.019, z: 43.202, angle: 1.57, arc: 1.8, rest: 0.2392, guns: 1, my: 12.46 },
+        { x: -15.593, z: 40.8, angle: -1.57, arc: 1.8, rest: -1.7169, guns: 1, my: 14.48 },
+        { x: 14.097, z: 39.8, angle: 1.57, arc: 1.8, rest: 0.1872, guns: 1, my: 12.44 },
+        { x: 13.765, z: -55.788, angle: 1.57, arc: 1.8, rest: 0.89, guns: 1, my: 13.34 },
+        { x: -13.771, z: -55.788, angle: -1.57, arc: 1.8, rest: 2.9742, guns: 1, my: 13.33 },
+        { x: 13.538, z: -59.674, angle: 1.57, arc: 1.8, rest: 0.8708, guns: 1, my: 13.33 },
+        { x: -13.542, z: -59.674, angle: -1.57, arc: 1.8, rest: 2.9754, guns: 1, my: 13.33 },
+      ],
+    },
+    aa: {
+      range: 3400, dps: 55,
+      guns: [
+        // Her 37 mm Modèle 1933 twins in the galleries aft.
+        { name: '37 mm/50 Modèle 1933 twin', caliber: 37, role: 'aa', reload: 0.6, range: 3000, piece: 'aa2',
+          elev: { min: -0.17, max: 1.40 },
+          mounts: [
+          { x: -14.23, z: -34.366, angle: -1.57, arc: 1.8, rest: -1.6005, guns: 2, my: 15.16 },
+          { x: 14.226, z: -34.444, angle: 1.57, arc: 1.8, rest: 1.5398, guns: 2, my: 15.16 },
+          { x: -14.23, z: -37.305, angle: -1.57, arc: 1.8, rest: -1.6011, guns: 2, my: 15.16 },
+          { x: 14.226, z: -37.381, angle: 1.57, arc: 1.8, rest: 1.5403, guns: 2, my: 15.16 },
+          { x: -13.966, z: -44.101, angle: -1.57, arc: 1.8, rest: -1.6005, guns: 2, my: 15.16 },
+          { x: 13.961, z: -44.177, angle: 1.57, arc: 1.8, rest: 1.5444, guns: 2, my: 15.16 },
+          ] },
+        // And her quadruple 13.2 mm Hotchkiss, by her island and aft.
+        { name: '13.2 mm Hotchkiss quad', caliber: 13, role: 'aa', reload: 0.12, range: 1500, piece: 'mg',
+          elev: { min: -0.17, max: 1.48 },
+          mounts: [
+          { x: -14.404, z: 35.418, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 27.83 },
+          { x: 14.581, z: 34.99, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4, my: 14.32 },
+          { x: -14.422, z: -49.654, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 14.25 },
+          { x: 14.417, z: -49.654, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4, my: 14.25 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 2, perSquadron: 20, cruiseSpeed: 62, strikeRange: 11000,
+      touchdown: { z: -56, y: 17.0 },
+      // Her air group of 1939-40: Dewoitine D.373 fighters, Loire-Nieuport
+      // LN.401 dive bombers and Levasseur PL.7 torpedo bombers.
+      types: { fighter: 'd373', dive: 'ln401', torpedo: 'pl7' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 224.1, dive: 202.4, torpedo: 261.3 },
+      runHeight: { fighter: 19.4, dive: 17.4, torpedo: 14.7 },
+      rearm: 52, torpDamage: 8000, torpSpeed: 35 * KNOTS, torpRange: 3000,
+      floodChance: 0.24, hp: 1000, dropSpread: 0.06,
+      bombDamage: 3800, bombHit: 0.4, bombFire: 0.3, bombPen: 80, bombBore: 0.32,
+      // Forty aircraft, in any mix a captain likes.
+      group: {
+        total: 40,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 40, dive: 40, torpedo: 40 },
+        minStrike: 0,
+        default: { fighters: 12, dive: 16, torpedo: 12 },
+      },
+    },
+    datasheet: {
+      displacement: 22146,
+      aircraft: 0,
+      mainRounds: 1200,
+      secondary: { caliber: 75, label: '75mm', barrels: 8, rounds: 2400 },
+      tertiary: [
+        { caliber: 37, label: '37mm', barrels: 12, rounds: 18000 },
+        { caliber: 13, label: '13mm', barrels: 16, rounds: 38400 },
+      ],
+    },
+  },
+  aquila: {
+    // Aquila: the Regia Marina's carrier, the liner Roma rebuilt at Genoa
+    // from 1941 once Matapan had shown what ships without aircraft came to --
+    // bulged and re-engined with two cruisers' turbines, a flight deck and
+    // island on top, and two catapults at the fore end of her deck for her
+    // Reggiane fighters. She was all but finished at the armistice in
+    // September 1943, seized by the Germans, damaged by bombers and by
+    // Italian human torpedoes, and never commissioned.
+    //
+    // She is drawn from the owner's model of her (see aquila.js and
+    // build/prepare-aquila-hull.mjs) -- "Aquila (World of Warships)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: eight 135 mm/45 singles, twelve 65 mm/64
+    // high-angle singles and twenty-two sextuple 20 mm Breda.
+    id: 'aquila',
+    name: 'Aquila',
+    fullName: 'RN Aquila',
+    className: 'Aquila',
+    type: 'CV',
+    typeName: 'Aircraft Carrier',
+    nation: 'ita',
+    blurb: 'A liner rebuilt as Italy\'s carrier, with catapults for her Reggianes: finished at the armistice, never commissioned.',
+    hull: { length: 231.5, beam: 29.4, draft: 7.3, superstructure: 0.6, flightDeck: true },
+    hp: 44000,
+    maxSpeed: 30 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.5,
+    turnRate: 0.06,
+    rudderShift: 11,
+    speedLossInTurn: 0.18,
+    concealment: 13800,
+    fireDetectPenalty: 5000,
+    radarRange: 12000,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // A liner's hull: concrete in her bulges, and 80 mm over her magazines
+    // and her petrol.
+    armor: { belt: 60, deck: 80, citadel: 60, bow: 13, superstructure: 13 },
+    // Her eight 135 mm/45 OTO 1938 singles in sponsons, four a side, at
+    // either end of her island.
+    turrets: [
+      { id: 0, name: 'S1', x: -12.884, z: 30.165, angle: -1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 1, name: 'P1', x: 12.835, z: 30.165, angle: 1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 2, name: 'S2', x: -14.862, z: 26.209, angle: -1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 3, name: 'P2', x: 14.813, z: 26.209, angle: 1.57, arc: 1.8, rest: -0.0004, guns: 1, my: 14.68, piece: 'main' },
+      { id: 4, name: 'S3', x: -14.862, z: -33.923, angle: -1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+      { id: 5, name: 'P3', x: 14.813, z: -33.923, angle: 1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+      { id: 6, name: 'S4', x: -12.884, z: -37.879, angle: -1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+      { id: 7, name: 'P4', x: 12.835, z: -37.879, angle: 1.57, arc: 1.8, rest: 3.1412, guns: 1, my: 14.69, piece: 'main' },
+    ],
+    gun: {
+      name: '135 mm/45 OTO 1938', role: 'surface',
+      elev: { min: -0.087, max: 0.785 },
+      reach: 5.01,
+      caliber: 135, reload: 7.0, traverse: 0.25, range: 19600, sigma: 1.9,
+      shells: shells(135, 2300, 1800, 33, 825, 0.09),
+    },
+    torpedoes: null,
+    // Her twelve 65 mm/64 high-angle singles, six a side.
+    secondary: {
+      name: '65 mm/64 Ansaldo 1939', role: 'dp',
+      elev: { min: -0.175, max: 1.396 },
+      reach: 2.73,
+      caliber: 65, reload: 2.0, traverse: 0.5, range: 8000, sigma: 1.4,
+      shells: shells(65, 600, 500, 4, 950, 0.03),
+      piece: 'dp',
+      mounts: [
+        { x: -12.95, z: 62.433, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 12.78 },
+        { x: 12.902, z: 62.433, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 12.78 },
+        { x: -13.361, z: 55.308, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 15.3 },
+        { x: 13.313, z: 55.308, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 15.3 },
+        { x: -14.43, z: 43.719, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 15.3 },
+        { x: 14.381, z: 43.719, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 15.3 },
+        { x: -14.71, z: -54.213, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 14.89 },
+        { x: 14.662, z: -54.213, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 14.89 },
+        { x: -13.728, z: -64.898, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 14.92 },
+        { x: 13.68, z: -64.898, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 14.92 },
+        { x: -13.679, z: -72.021, angle: -1.57, arc: 1.8, rest: -1.571, guns: 1, my: 12.5 },
+        { x: 13.631, z: -72.021, angle: 1.57, arc: 1.8, rest: 1.5706, guns: 1, my: 12.5 },
+      ],
+    },
+    aa: {
+      range: 2800, dps: 90,
+      guns: [
+        // Her sextuple 20 mm Breda, along her galleries and on her island.
+        { name: '20 mm/65 Breda sextuple', caliber: 20, role: 'aa', reload: 0.1, range: 2200, piece: 'aa6',
+          elev: { min: -0.17, max: 1.48 },
+          mounts: [
+          { x: -0.024, z: 108.926, angle: 0, arc: 2.5, rest: 0, guns: 6, my: 13.71 },
+          { x: -11.434, z: 89.697, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 13.63 },
+          { x: 11.387, z: 89.739, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 13.63 },
+          { x: -11.718, z: 30.328, angle: -1.57, arc: 1.8, rest: 3.1416, guns: 6, my: 17.82 },
+          { x: -12.442, z: 27.178, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 6, my: 20.01 },
+          { x: -12.442, z: 23.816, angle: -1.57, arc: 1.8, rest: -3.1416, guns: 6, my: 22.06 },
+          { x: 14.196, z: 19.246, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: 14.895, z: 15.685, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: 15.432, z: 12.124, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: -17.383, z: 8.43, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 17.83 },
+          { x: -17.357, z: 4.448, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 19.99 },
+          { x: -17.357, z: 0.037, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 19.99 },
+          { x: 15.511, z: -2.125, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: -17.002, z: -3.996, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 17.83 },
+          { x: 14.977, z: -5.684, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: 14.211, z: -9.247, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 15.08 },
+          { x: -12.442, z: -16.397, angle: -1.57, arc: 1.8, rest: 0, guns: 6, my: 22.06 },
+          { x: -12.442, z: -19.605, angle: -1.57, arc: 1.8, rest: 0, guns: 6, my: 20.09 },
+          { x: -12.004, z: -22.833, angle: -1.57, arc: 1.8, rest: 0, guns: 6, my: 17.83 },
+          { x: -11.75, z: -91.024, angle: -1.57, arc: 1.8, rest: -1.57, guns: 6, my: 13.86 },
+          { x: 11.716, z: -91.007, angle: 1.57, arc: 1.8, rest: 1.57, guns: 6, my: 13.87 },
+          { x: -0.121, z: -107.209, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 6, my: 11.47 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 3, perSquadron: 17, cruiseSpeed: 72, strikeRange: 11500,
+      touchdown: { z: -97, y: 18.5 },
+      // Her air group as planned: Reggiane Re.2001 fighters, and the
+      // Re.2001 fitted to carry a bomb or a torpedo.
+      types: { fighter: 're2001', dive: 're2001g', torpedo: 're2001g' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 254.1, dive: 250.3, torpedo: 250.3 },
+      runHeight: { fighter: 21.1, dive: 19.5, torpedo: 19.5 },
+      rearm: 48, torpDamage: 8400, torpSpeed: 40 * KNOTS, torpRange: 3000,
+      floodChance: 0.24, hp: 1100, dropSpread: 0.06,
+      bombDamage: 3200, bombHit: 0.42, bombFire: 0.3, bombPen: 70, bombBore: 0.3,
+      // Fifty-one aircraft, in any mix a captain likes.
+      group: {
+        total: 51,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 51, dive: 51, torpedo: 51 },
+        minStrike: 0,
+        default: { fighters: 27, dive: 12, torpedo: 12 },
+      },
+    },
+    datasheet: {
+      displacement: 27800,
+      aircraft: 0,
+      mainRounds: 1600,
+      secondary: { caliber: 65, label: '65mm', barrels: 12, rounds: 4800 },
+      tertiary: [
+        { caliber: 20, label: '20mm', barrels: 132, rounds: 316800 },
+      ],
+    },
+  },
 
   lexington: {
     // USS Lexington (CV-2), "Lady Lex": laid down in 1921 as a battlecruiser,
@@ -25843,7 +26119,7 @@ for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
   'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
-  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
+  'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
  * The yard's list split by era, for the choice the ship icon offers before the

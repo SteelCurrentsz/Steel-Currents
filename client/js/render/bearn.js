@@ -1,0 +1,30 @@
+// Béarn, drawn from the owner's model of her.
+//
+// France's only carrier of the war: a Normandie-class battleship finished as
+// a flat-top in 1927, her island and funnels to starboard.
+//
+// Her hull, her island and her guns are the model -- "Béarn (World of
+// Warships)" by KojfDiscord, under Creative Commons Attribution 4.0 -- cut by
+// build/prepare-bearn-hull.mjs (see build/kriss-hull.mjs), and put together
+// by carrier.js with her runway, her lifts, her hangar and her air group, and
+// her deck evolution.
+import * as D from './bearnHull.data.js';
+import { carrier } from './carrier.js';
+
+const SHIP = carrier({
+  id: 'bearn', data: D,
+  paints: { steel: 0x8e979e, steelDark: 0x5b6268, deckSteel: 0x6a6258 },
+  lifts: [
+    // Her three lifts on her centreline, forward, amidships and aft.
+    { z: 38, hw: 7.0, hd: 7.5, ch: 0.5 },
+    { z: -6, hw: 7.0, hd: 7.5, ch: 0.5 },
+    { z: -46, hw: 7.0, hd: 7.5, ch: 0.5 },
+  ],
+  hangar: { y: 8.0, z: [-62, 60], hw: 10 },
+  citadel: { z: [-50, 50], deck: 3.0, top: 3.4, foot: -3.0 },
+});
+
+export const { LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;
+export const bearnSurfaceY = SHIP.surfaceY;
+export const buildBearn = () => SHIP.build();
+export const bearnParts = SHIP.parts;
