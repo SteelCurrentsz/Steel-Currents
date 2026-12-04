@@ -1721,7 +1721,10 @@ export async function prepare(cfg) {
   let CUR_KIND = '';
   function gunKind(kind, spec) {
     CUR_KIND = kind;
-    const { guns, minLen = 1.5, tris = 1400, barrelTris = 400, inside = 0.4, test = null, whole = false, tubes = 0, error = 0.003, template = 0 } = spec;
+    const { minLen = 1.5, tris = 1400, barrelTris = 400, inside = 0.4, test = null, whole = false, tubes = 0, error = 0.003, template = 0 } = spec;
+    // `guns` may be a list, one count a mounting: a battery of triples and
+    // twins of the one gun (the Nevada's) cut as one kind.
+    const guns = Array.isArray(spec.guns) ? spec.guns[template] : spec.guns;
     const g0 = KINDS[kind][template];
     const raw = groupMesh(g0);
     const s = seatOf(raw, { ...spec, rest: (spec.rests && spec.rests[template] !== undefined) ? spec.rests[template] : spec.rest,

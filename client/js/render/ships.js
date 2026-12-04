@@ -158,6 +158,8 @@ const SCULPTED = {
   trento: () => import('./trento.js').then((m) => { KRISS.trento = m.buildTrento; }),
   nakhimov: () => import('./nakhimov.js').then((m) => { KRISS.nakhimov = m.buildNakhimov; }),
   maine: () => import('./maine.js').then((m) => { KRISS.maine = m.buildMaine; }),
+  nevada: () => import('./nevada.js').then((m) => { KRISS.nevada = m.buildNevada; }),
+  ironduke: () => import('./ironduke.js').then((m) => { KRISS.ironduke = m.buildIronDuke; }),
   tennessee: () => import('./tennessee.js').then((m) => { KRISS.tennessee = m.buildTennessee; }),
   shimakaze: () => import('./shimakaze.js').then((m) => { KRISS.shimakaze = m.buildShimakaze; }),
   yugumo: () => import('./yugumo.js').then((m) => { KRISS.yugumo = m.buildYugumo; }),
