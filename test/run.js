@@ -246,6 +246,8 @@ import { buildMutsu } from '../client/js/render/mutsu.js';
 import { mutsuSurfaceY, MOUNT_SEATS as MUTSU_SEATS } from '../client/js/render/mutsuHull.js';
 import { buildAgincourt } from '../client/js/render/agincourt.js';
 import { agincourtSurfaceY, MOUNT_SEATS as AGINCOURT_SEATS } from '../client/js/render/agincourtHull.js';
+import { buildTiger } from '../client/js/render/tiger.js';
+import { tigerSurfaceY, MOUNT_SEATS as TIGER_SEATS, gunPiece as tigerGun } from '../client/js/render/tigerHull.js';
 import { sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremennyHull.js';
 import { buildSlava } from '../client/js/render/slava.js';
 import { buildLiberty } from '../client/js/render/liberty.js';
@@ -8047,7 +8049,7 @@ check('the Credits screen credits the model the Mutsu is drawn from', () => {
 });
 
 check('HMS Agincourt is in the Great War\'s yard with the Revenge, armed with seven twin 12-inch', () => {
-  assert.deepEqual([...WWI_ORDER].sort(), ['agincourt', 'revenge'], 'the Great War yard is not the Agincourt and the Revenge');
+  assert.deepEqual([...WWI_ORDER].sort(), ['agincourt', 'revenge', 'tiger'], 'the Great War yard is not the Agincourt, the Revenge and the Tiger');
   assert.ok(!WWII_ORDER.includes('agincourt'), 'she is in the Second World War yard');
   assert.ok(!MODERN_ORDER.includes('agincourt'), 'she is in the Modern yard');
   // And the ship icon offers the Great War first, left of the Second.
@@ -8115,6 +8117,79 @@ check('every gun on the Agincourt trains inside its stops and fires only where h
       `the 6-inch at ${m.x}, ${m.z} trains across her deck`);
   }
   surveyedArcsHold('agincourt');
+});
+
+check('HMS Tiger is in the Great War\'s yard, armed with four twin 13.5-inch, twelve 6-inch and four submerged tubes', () => {
+  assert.ok(WWI_ORDER.includes('tiger') && !WWII_ORDER.includes('tiger') && !MODERN_ORDER.includes('tiger'), 'she is not in the Great War yard alone');
+  const cls = SHIP_CLASSES.tiger;
+  assert.equal(cls.fullName, 'HMS Tiger');
+  assert.equal(cls.typeName, 'Battlecruiser');
+  assert.equal(cls.nation, 'gbr');
+  assert.deepEqual(cls.turrets.map((t) => t.name), ['A', 'B', 'Q', 'X']);
+  assert.ok(cls.turrets.every((t) => t.guns === 2 && Math.abs(t.x) < 0.1), 'a turret of hers is not a twin on her centreline');
+  assert.equal(cls.gun.caliber, 343);
+  assert.equal(cls.secondary.caliber, 152);
+  assert.equal(cls.secondary.mounts.length, 12);
+  assert.equal(cls.secondary.mounts.filter((m) => m.x < 0).length, 6, 'she has not six 6-inch a side');
+  assert.equal(cls.aa.guns[0].caliber, 76);
+  assert.equal(cls.aa.guns[0].mounts.length, 2);
+  assert.ok(cls.torpedoes.inHull, 'her tubes are not submerged');
+  assert.equal(cls.torpedoes.mounts.reduce((n, m) => n + m.tubes, 0), 4);
+  assert.ok(cls.torpedoes.mounts.every((m) => m.my < -1), 'a tube of hers is not under the water');
+  const built = buildTiger();
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 12);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
+  assert.equal(built.torpMounts.length, 4);
+  assert.ok(Math.abs(built.length - 214.6) < 0.01, `she is ${built.length} m long`);
+  // Every turret and 3-inch of hers stands on her, not in the air.
+  for (const [kind, list] of [['turret', TIGER_SEATS.turrets], ['3-inch', TIGER_SEATS.aa]]) {
+    for (const st of list) {
+      const y = st.seat ?? st.y;
+      let top = -99;
+      for (let r = 0; r <= 3; r += 0.5) {
+        for (let a = 0; a < 8; a++) top = Math.max(top, tigerSurfaceY(st.x + r * Math.sin(a), st.z + r * Math.cos(a)));
+      }
+      assert.ok(top > y - 1.5, `her ${kind} at ${st.x}, ${st.z} stands ${y} m up over nothing (${top})`);
+    }
+  }
+});
+
+check('the Tiger\'s 6-inch each train and lay in a port of her side, not fixed and not across her', () => {
+  const cls = SHIP_CLASSES.tiger;
+  const built = buildTiger();
+  const cas = tigerGun('cas');
+  for (const [i, spec] of cls.secondary.mounts.entries()) {
+    const m = built.secMounts[i];
+    // It trains: a mounting the scene turns, with a barrel that elevates.
+    assert.ok(m.userData.dynamic && m.userData.gunNode && m.userData.gunNode !== m, `the 6-inch at ${spec.z} does not train and lay`);
+    // Its ball is in her side, inboard of its port's face, and its barrel
+    // comes out through the port.
+    const seat = TIGER_SEATS.casemates.find((s) => Math.hypot(s.x - spec.x, s.z - spec.z) < 0.6);
+    assert.ok(seat && Math.abs(seat.face) > Math.abs(seat.x), `the 6-inch at ${spec.x}, ${spec.z} has no port`);
+    assert.ok(cas.muzzles[0][2] > Math.abs(seat.face - seat.x) + 2, 'its barrel does not reach out of its port');
+    // And it fires out of its own side, never across her deck.
+    assert.ok(Math.sign(spec.angle) === Math.sign(spec.x) && spec.arc < Math.PI / 2, `the 6-inch at ${spec.x}, ${spec.z} trains across her deck`);
+  }
+});
+
+check('every gun on the Tiger trains inside its stops and fires only where her fire clears her', () => {
+  const cls = SHIP_CLASSES.tiger;
+  const far = solveBallistic(cls.gun, 12000, 12).elev;
+  const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
+  // All four bear on either beam at a battle range.
+  for (const t of cls.turrets) {
+    for (const b of [Math.PI / 2, -Math.PI / 2]) {
+      assert.ok(fires(t, b, far), `${t.name} cannot fire on her ${b > 0 ? 'port' : 'starboard'} beam`);
+    }
+  }
+  surveyedArcsHold('tiger');
+});
+
+check('the Credits screen credits the models the Tiger is drawn from', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-credits"'));
+  assert.ok(screen.includes('HMS Tiger'), 'her models are not credited');
 });
 
 check('the Credits screen credits the model the Agincourt is drawn from', () => {

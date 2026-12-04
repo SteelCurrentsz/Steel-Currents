@@ -88,6 +88,8 @@ const SCULPTED = {
   mutsu: () => import('./mutsu.js').then((m) => { buildMutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { buildAgincourt = m.buildAgincourt; }),
+  // And the Tiger, off the owner's models of her (see tiger.js).
+  tiger: () => import('./tiger.js').then((m) => { KRISS.tiger = m.buildTiger; }),
   kongo: () => import('./kongo.js').then((m) => { buildKongo = m.buildKongo; }),
   matsu: () => import('./matsu.js').then((m) => { buildMatsu = m.buildMatsu; }),
   yukikaze: () => import('./yukikaze.js').then((m) => { buildYukikaze = m.buildYukikaze; }),
