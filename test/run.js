@@ -8119,7 +8119,7 @@ check('every gun on the Agincourt trains inside its stops and fires only where h
   surveyedArcsHold('agincourt');
 });
 
-check('HMS Tiger is in the Great War\'s yard, armed with four twin 13.5-inch, twelve 6-inch and four submerged tubes', () => {
+check('HMS Tiger is in the Great War\'s yard, armed with four twin 13.5-inch, ten 6-inch and four submerged tubes', () => {
   assert.ok(WWI_ORDER.includes('tiger') && !WWII_ORDER.includes('tiger') && !MODERN_ORDER.includes('tiger'), 'she is not in the Great War yard alone');
   const cls = SHIP_CLASSES.tiger;
   assert.equal(cls.fullName, 'HMS Tiger');
@@ -8129,8 +8129,8 @@ check('HMS Tiger is in the Great War\'s yard, armed with four twin 13.5-inch, tw
   assert.ok(cls.turrets.every((t) => t.guns === 2 && Math.abs(t.x) < 0.1), 'a turret of hers is not a twin on her centreline');
   assert.equal(cls.gun.caliber, 343);
   assert.equal(cls.secondary.caliber, 152);
-  assert.equal(cls.secondary.mounts.length, 12);
-  assert.equal(cls.secondary.mounts.filter((m) => m.x < 0).length, 6, 'she has not six 6-inch a side');
+  assert.equal(cls.secondary.mounts.length, 10);
+  assert.equal(cls.secondary.mounts.filter((m) => m.x < 0).length, 5, 'she has not five 6-inch a side');
   assert.equal(cls.aa.guns[0].caliber, 76);
   assert.equal(cls.aa.guns[0].mounts.length, 2);
   assert.ok(cls.torpedoes.inHull, 'her tubes are not submerged');
@@ -8138,7 +8138,7 @@ check('HMS Tiger is in the Great War\'s yard, armed with four twin 13.5-inch, tw
   assert.ok(cls.torpedoes.mounts.every((m) => m.my < -1), 'a tube of hers is not under the water');
   const built = buildTiger();
   assert.equal(built.turrets.length, 4);
-  assert.equal(built.secMounts.length, 12);
+  assert.equal(built.secMounts.length, 10);
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
   assert.equal(built.torpMounts.length, 4);
   assert.ok(Math.abs(built.length - 214.6) < 0.01, `she is ${built.length} m long`);

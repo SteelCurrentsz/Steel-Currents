@@ -5,22 +5,23 @@
 //
 // Reads the models as the owner uploaded them, from assets/models/:
 //
-//   HMSTigerHull-balanced-compressed.glb            her, whole: hull, decks, bridge,
-//                                                   funnels, masts, turrets, rigged
-//   HMSTigerSuperstructure-balanced-compressed.glb  her, whole again, finer above her
-//                                                   waterline: bridge, conning tower,
-//                                                   funnels, casemates, turrets, rigged
+//   HMSTigerHull-balanced-compressed.glb            her, whole: hull, stem and stern,
+//                                                   decks, bridge, funnels, masts,
+//                                                   turrets, screws, rigged
+//   HMSTigerSuperstructure-balanced-compressed.glb  her again, blunt at both ends
 //   13.5InchDualBarrelBritish-balanced-compressed.glb  her 13.5-inch Mk V twin
 //   QF3inch-balanced-compressed.glb                 the QF 3-inch 20 cwt on its pedestal
 //
 // The two models of her are the same ship twice over, drawn bow to opposite
 // ends, and lie over each other wherever they are put together. Only one is
-// used: the second, "superstructure", model. Its bridge, its conning tower,
-// its casemates in her side and its funnels are crisp where the first's are
-// soft, and its hull is whole from her keel to her forecastle -- stem, stern,
-// bilge keels and all -- so she is that one model, with no seam between two.
-// (The first's screws and rudders are all it has that the second has not;
-// tiger.js draws her four screws, which turn.)
+// used: the first, "hull", model. The second draws her blunt at both ends --
+// no stem to speak of and no counter -- where the first has her whole: her
+// raked stem and forefoot, her counter stern, her rudder, her bilge keels;
+// and its bridge, funnels and casemates are as good as the second's. So she
+// is that one model, whole, with no seam between two.
+// (Its screws and shafts are crumpled into the hull, so prepare-tiger-hull
+// cuts them off, keeping its skeg and rudder, and tiger.js draws her four
+// screws, which turn, on their shafts and A-brackets.)
 //
 // Here, in order:
 //
@@ -62,19 +63,19 @@ const wanted = (name) => !only.length || only.includes(name);
 export const PAINTS = ['grey', 'deck', 'steel deck', 'boot', 'red'];
 const GREY = 0, BOOT = 3, RED = 4;
 
-// The model's frame: length along X with her bow at +X, Y up, beam along Z.
-// Her hull runs from her stern at -0.9501 to her stem at 0.9463, which is
-// 214.6 m; her keel is flat at -0.3725. Floated at 9.9 m. Her breadth over
+// The model's frame: length along X with her bow at -X, Y up, beam along Z.
+// Her hull runs from her stem at -0.9526 to her stern at 0.9532, which is
+// 214.6 m; her keel is flat at -0.2650. Floated at 9.9 m. Her breadth over
 // the model's is NARROW: the model draws her far too broad for her length.
 export const LOA = 214.6;
-export const MODEL = { x0: -0.9501, x1: 0.9463, keel: -0.3725 };
+export const MODEL = { x0: -0.9526, x1: 0.9532, keel: -0.2650 };
 export const UNIT = LOA / (MODEL.x1 - MODEL.x0);
 export const DRAFT = 9.9;
 export const NARROW = 0.8;
 const XC = (MODEL.x0 + MODEL.x1) / 2;
 const WL = MODEL.keel + DRAFT / UNIT;
 /** The model's point in her frame, metres. */
-export const toShip = (x, y, z) => [-z * UNIT * NARROW, (y - WL) * UNIT, (x - XC) * UNIT];
+export const toShip = (x, y, z) => [z * UNIT * NARROW, (y - WL) * UNIT, -(x - XC) * UNIT];
 // Her boot topping, from 0.6 m under her waterline to 0.9 m over it.
 const BOOT_LO = -0.6, BOOT_HI = 0.9;
 
@@ -107,14 +108,14 @@ function dropSmall(m, s, size, tris) {
 
 // ---- her ----------------------------------------------------------------------------
 if (wanted('ship')) {
-  const raw = await readCompressed(asset('HMSTigerSuperstructure-balanced-compressed.glb'));
+  const raw = await readCompressed(asset('HMSTigerHull-balanced-compressed.glb'));
   console.log('ship', raw.P.length / 3, 'points', raw.T.length / 3, 'triangles');
   const P = new Array(raw.P.length), N = new Array(raw.N.length);
   for (let i = 0; i < raw.P.length; i += 3) {
     const p = toShip(raw.P[i], raw.P[i + 1], raw.P[i + 2]);
     P[i] = p[0]; P[i + 1] = p[1]; P[i + 2] = p[2];
     // Normals through the inverse transpose of the narrowing.
-    const nx = -raw.N[i + 2] / NARROW, ny = raw.N[i + 1], nz = raw.N[i];
+    const nx = raw.N[i + 2] / NARROW, ny = raw.N[i + 1], nz = -raw.N[i];
     const l = Math.hypot(nx, ny, nz) || 1;
     N[i] = nx / l; N[i + 1] = ny / l; N[i + 2] = nz / l;
   }
