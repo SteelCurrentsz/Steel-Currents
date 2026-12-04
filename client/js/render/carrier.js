@@ -30,7 +30,7 @@ import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
-import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair } from './planekit.js';
+import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, plainExhaust } from './planekit.js';
 import { ZERO } from './zeroModel.js';
 import { B5N } from './b5nModel.js';
 import { SUISEI } from './suiseiModel.js';
@@ -71,6 +71,13 @@ const TYPES = {
   // carries the torpedo her load gives her unless she is told otherwise. The
   // A5M's exhausts come out under her cowling's lip, and the B4Y's collector
   // ring empties under her nose.
+  // The Bearn's and the Aquila's: plain stand-ins for aeroplanes the game has
+  // no model of yet (see plainKit). None of them folds.
+  d373: { spread: 5.75, folded: 5.75, build: (g, x, y, z, ry, f, o) => d373(g, x, y, z, ry, false, o), exhaust: () => plainExhaust('d373') },
+  ln401: { spread: 7.0, folded: 7.0, build: (g, x, y, z, ry, f, o) => ln401(g, x, y, z, ry, false, o), exhaust: () => plainExhaust('ln401') },
+  pl7: { spread: 9.0, folded: 9.0, loads: ['torpedo', 'bombs'], build: (g, x, y, z, ry, f, o) => pl7(g, x, y, z, ry, false, { load: 'torpedo', ...o }), exhaust: () => plainExhaust('pl7') },
+  re2001: { spread: 5.5, folded: 5.5, build: (g, x, y, z, ry, f, o) => re2001(g, x, y, z, ry, false, o), exhaust: () => plainExhaust('re2001') },
+  re2001g: { spread: 5.5, folded: 5.5, loads: ['bombs', 'torpedo'], build: (g, x, y, z, ry, f, o) => re2001g(g, x, y, z, ry, false, { load: 'bombs', ...o }), exhaust: () => plainExhaust('re2001g') },
   a5m: { spread: 4.63, folded: 4.63, build: (g, x, y, z, ry, f, o) => a5m(g, x, y, z, ry, false, o),
     exhaust: () => [[0.42, 1.22, 2.62], [-0.42, 1.22, 2.62]] },
   b4y: { spread: 6.71, folded: 6.71, loads: ['torpedo', 'bombs'], build: (g, x, y, z, ry, f, o) => b4y(g, x, y, z, ry, false, { load: 'torpedo', ...o }),

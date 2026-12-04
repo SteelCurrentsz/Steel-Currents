@@ -5914,6 +5914,123 @@ function fitOut(g, p, kind, bay) {
   };
 }
 
+/**
+ * A plain aeroplane for a carrier whose own aircraft the game has no model
+ * of yet -- the Bearn's and the Aquila's -- drawn from a short description:
+ * a body lofted to her length, her engine (a radial in its cowling or an
+ * inline under a long nose), one wing or two, her tail, her guns, her gear,
+ * her national markings, and the store her role carries. Low in detail by
+ * intent: it stands in until a model of her is made.
+ *
+ *   len, span        metres, nose to tail and tip to tip
+ *   engine           'radial' or 'inline'
+ *   nation           'fra' (cockades and rudder stripes) or 'ita' (fasci)
+ *   biplane          a second wing over the first, on struts
+ *   gull             the inverted gull of a dive bomber's wing, in metres down at the crank
+ *   guns             wing guns a side
+ *   stores           what she can carry: [] (a fighter), ['bombs'], ['torpedo'], or both
+ */
+const PLAIN = {
+  // Dewoitine D.373: the Aeronavale's carrier fighter of 1939.
+  d373: { len: 7.4, span: 11.5, engine: 'radial', nation: 'fra', guns: 2, stores: [] },
+  // Loire-Nieuport LN.401: her dive bomber, an inverted gull on a Hispano.
+  ln401: { len: 9.75, span: 14.0, engine: 'inline', nation: 'fra', gull: 0.35, guns: 1, stores: ['bombs'] },
+  // Levasseur PL.7: her torpedo bomber, a big biplane.
+  pl7: { len: 11.6, span: 18.0, engine: 'inline', nation: 'fra', biplane: true, guns: 0, stores: ['torpedo', 'bombs'] },
+  // Reggiane Re.2001 OR: the Aquila's fighter, and as a fighter-bomber.
+  re2001: { len: 8.36, span: 11.0, engine: 'inline', nation: 'ita', guns: 1, stores: [] },
+  re2001g: { len: 8.36, span: 11.0, engine: 'inline', nation: 'ita', guns: 1, stores: ['bombs', 'torpedo'] },
+};
+function plainKit(kind, g, x, y, z, ry, opts = {}) {
+  const S = PLAIN[kind];
+  paint(S.nation === 'ita' ? 'rai' : 'france');
+  const p = new THREE.Group();
+  p.position.set(x, y, z);
+  p.rotation.y = ry;
+  g.add(p);
+  const L = S.len, B = S.span / 2;
+  const k = L / 8.5;
+  const cl = sitline(1.3 * k, 0.12);
+  const z0 = -L * 0.55, z1 = L * 0.42;
+  // Her body, aft to forward.
+  const st = [[0.00, 0.16, 0.45], [0.18, 0.38, 0.74], [0.36, 0.62, 1.02], [0.55, 0.86, 1.28], [0.72, 1.00, 1.42], [0.86, 1.02, 1.42], [1.00, 0.90, 1.24]];
+  airframe(p, M.planeTop, st.map(([f, w, h]) => {
+    const zz = z0 + f * (z1 - z0);
+    return { z: zz, w: w * k, h: h * k, y: cl(zz) + (1 - Math.min(1, f * 2)) * 0.3 * k };
+  }), { flat: 0.1, e: 0.95, mBot: M.planeBottom });
+  if (S.engine === 'radial') radial(p, 0.72 * k, cl(z1 + 0.3), z1 + 0.3, 2.9 * k);
+  else inline(p, 0.55 * k, cl(z1 + 0.4), z1 + 0.9 * k, 2.9 * k);
+  greenhouse(p, 0.8 * k, 0.55 * k, cl(L * 0.02) + 0.72 * k, -L * 0.12, L * 0.1, S.biplane ? 2 : 3);
+  // Her wing, or her two, each half off her centreline.
+  const wingAt = (yy, zz, span, chord, gull = 0) => {
+    for (const s of [-1, 1]) {
+      const w = new THREE.Group();
+      w.position.set(s * 0.45 * k, yy, zz);
+      w.rotation.z = -s * (gull ? -0.12 : 0.05);
+      p.add(w);
+      const sw = wing(w, M.planeTop, M.planeBottom, {
+        side: s, x: 0, y: 0, z: 0, span, rootC: chord, tipC: chord * 0.62,
+        sweep: chord * 0.2, thick: 0.12, camber: 0.022, twist: -0.02, rootCap: false,
+      });
+      ctrlSurface(w, M.planeTop, sw, 0.6, 0.94);
+      for (let i = 0; i < (S.guns || 0); i++) wingGun(w, sw, 0.3 + i * 0.12, 0.045, 0.3, 0.6);
+      const r = chord * 0.32;
+      if (S.nation === 'ita') fasci(w, s * span * 0.72, 0.12, -chord * 0.1, r);
+      else cockade(w, s * span * 0.72, 0.12, -chord * 0.1, r);
+    }
+  };
+  const chord = S.biplane ? 2.0 * k : 2.1 * k;
+  wingAt(cl(L * 0.05) - 0.5 * k - (S.gull || 0), L * 0.12, B - 0.45 * k, chord, S.gull);
+  if (S.biplane) {
+    const top = cl(L * 0.05) + 1.25 * k;
+    wingAt(top, L * 0.18, B - 0.2 * k, chord);
+    // The interplane struts, and the cabane over her back.
+    for (const s of [-1, 1]) {
+      for (const dz of [-0.5 * chord, 0.1 * chord]) {
+        strut(p, M.planeBottom, [s * B * 0.62, cl(L * 0.05) - 0.45 * k, L * 0.12 + dz], [s * B * 0.62, top, L * 0.18 + dz], 0.05);
+        strut(p, M.planeBottom, [s * 0.35 * k, cl(L * 0.05) + 0.6 * k, L * 0.12 + dz], [s * 0.5 * k, top, L * 0.18 + dz], 0.045);
+      }
+    }
+  }
+  // Markings on her flanks.
+  for (const s of [-1, 1]) {
+    if (S.nation === 'ita') fasci(p, s * 0.42 * k, cl(-L * 0.3) + 0.12, -L * 0.3, 0.3 * k, false);
+    else cockade(p, s * 0.42 * k, cl(-L * 0.3) + 0.12, -L * 0.3, 0.3 * k, false);
+  }
+  const tail = empennage(p, 1.3 * k, 1.1 * k, 3.6 * k, 0.9 * k, cl(z0 + 0.6) + 0.3 * k, z0 + 0.7);
+  if (S.nation === 'fra') rudderStripes(p, cl(z0 + 0.6) + 0.95 * k, z0 + 0.3, 1.0 * k, 0.8 * k);
+  // Her store, under her belly: a bomb, or a torpedo, whichever her load is.
+  const loads = S.stores || [];
+  const load = loads.includes(opts.load) ? opts.load : loads[0];
+  if (load) {
+    const belly = cl(L * 0.1) - 0.75 * k;
+    const store = new THREE.Group();
+    store.position.set(0, belly - 0.32, L * 0.08);
+    p.add(store);
+    if (load === 'torpedo') torpedo(store, 5.0, 0.23);
+    else bomb(store, 2.0, 0.23);
+    (p.userData.parts || (p.userData.parts = [])).push({ name: 'store', node: store, axis: 'z', open: 0, fall: true, load, loads });
+  }
+  if (opts.gear !== false) {
+    const mains = [-1, 1].map((s) => ({ s, g: mainGear(p, s, s * 1.3 * k, L * 0.2, 1.0 * k, 0.35 * k) }));
+    gearRig(p, mains, tailGear(p, z0 + 0.4, 0.15, 1.0, 0.3), { main: [1.6, 0.4, 0.4], tail: [-1.2, 0.5, 0.4] });
+  }
+  aerial(p, 0, cl(-L * 0.12) + 0.9 * k, -L * 0.12, 0.55, tail.finTop);
+  return p;
+}
+const d373 = (g, x, y, z, ry, folded, opts = {}) => plainKit('d373', g, x, y, z, ry, opts);
+const ln401 = (g, x, y, z, ry, folded, opts = {}) => plainKit('ln401', g, x, y, z, ry, opts);
+const pl7 = (g, x, y, z, ry, folded, opts = {}) => plainKit('pl7', g, x, y, z, ry, opts);
+const re2001 = (g, x, y, z, ry, folded, opts = {}) => plainKit('re2001', g, x, y, z, ry, opts);
+const re2001g = (g, x, y, z, ry, folded, opts = {}) => plainKit('re2001g', g, x, y, z, ry, opts);
+/** Where a plain machine's exhausts are: either side of her nose, just aft of her engine. */
+function plainExhaust(kind) {
+  const L = PLAIN[kind].len, k = L / 8.5, z = L * 0.42 - 0.2 * k;
+  const y = 1.3 * k + 0.12 * z;
+  return [[0.5 * k, y, z], [-0.5 * k, y, z]];
+}
+export { d373, ln401, pl7, re2001, re2001g, PLAIN, plainExhaust };
+
 // The nine machines, so they can be looked at and measured without a ship
 // round them.
 export { wildcat, dauntless, avenger, arado, kingfisher, besson, loire, walrus, kor1, ro43 };

@@ -328,6 +328,35 @@ export const AERO = {
     thrust: 10200, vMax: 77, name: 'B4Y1',
     helix: 0.048, gLimit: 4.5,
   },
+  // The Bearn's air group of 1939: the Dewoitine D.373 parasol fighter, the
+  // Loire-Nieuport LN.401 dive bomber and the Levasseur PL.7 torpedo biplane;
+  // and the Aquila's Reggiane Re.2001, as a fighter and a fighter-bomber.
+  d373: {
+    mass: 1730, wing: 16.5, span: 11.50, clMax: 1.50, cd0: 0.0300,
+    thrust: 8600, vMax: 110, name: 'D.373',
+    helix: 0.085, gLimit: 7.0,
+  },
+  ln401: {
+    mass: 2800, wing: 27.0, span: 14.00, clMax: 1.50, cd0: 0.0300,
+    thrust: 9400, vMax: 105, name: 'LN.401',
+    helix: 0.060, gLimit: 6.0,
+    brake: 0.110,
+  },
+  pl7: {
+    mass: 3900, wing: 74.0, span: 18.00, clMax: 1.70, cd0: 0.0450,
+    thrust: 8200, vMax: 60, name: 'PL.7',
+    helix: 0.046, gLimit: 4.0,
+  },
+  re2001: {
+    mass: 3240, wing: 20.4, span: 11.00, clMax: 1.50, cd0: 0.0230,
+    thrust: 12600, vMax: 150, name: 'Re.2001 OR',
+    helix: 0.076, gLimit: 7.0,
+  },
+  re2001g: {
+    mass: 3700, wing: 20.4, span: 11.00, clMax: 1.50, cd0: 0.0250,
+    thrust: 12600, vMax: 138, name: 'Re.2001 G',
+    helix: 0.070, gLimit: 6.0,
+  },
   // The Aichi D3A1 -- "Val" -- the dive bomber the Navy went to war with
   // off the Akagi and the Soryu: fixed spatted legs, an elliptical wing with
   // dive brakes under it, a 1,070 hp Kinsei, and a 250 kg bomb on a crutch

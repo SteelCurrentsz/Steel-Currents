@@ -299,6 +299,11 @@ const FLIGHT_NAME = {
   corsair: 'her Corsairs',
   a5m: 'her A5Ms',
   b4y: 'her B4Ys',
+  d373: 'her D.373s',
+  ln401: 'her LN.401s',
+  pl7: 'her PL.7s',
+  re2001: 'her Re.2001s',
+  re2001g: 'her Re.2001s',
   val: 'her Vals',
   tenzan: 'her Tenzans',
   firefly: 'her Fireflies',
@@ -337,6 +342,8 @@ const PART_ORDER = ['engine', 'tanks', 'wings', 'tail', 'crew', 'body'];
 /** What the aeroplane herself is called, for the pilot's own corner. */
 const PLANE_NAME = {
   seafire: 'Supermarine Seafire', firefly: 'Fairey Firefly', corsair: 'Vought Corsair',
+  d373: 'Dewoitine D.373', ln401: 'Loire-Nieuport LN.401', pl7: 'Levasseur PL.7',
+  re2001: 'Reggiane Re.2001 OR', re2001g: 'Reggiane Re.2001 G',
   a5m: 'Mitsubishi A5M', b4y: 'Yokosuka B4Y1', val: 'Aichi D3A1 Val', tenzan: 'Nakajima B6N2 Tenzan',
   hellcat: 'F6F Hellcat', wildcat: 'F4F Wildcat', dauntless: 'SBD Dauntless', avenger: 'TBF Avenger',
   devastator: 'TBD-1 Devastator', mitchell: 'B-25B Mitchell',
@@ -362,6 +369,11 @@ const GUN_CALIBRE = {
   corsair: 12.7,      // six fifties in the wings
   a5m: 7.7,           // two Type 89s in the top of her fuselage
   b4y: 7.7,           // her gunner's Type 92: she has no gun forward
+  d373: 7.5,          // two MAC 1934s in the wings
+  ln401: 20,          // the Hispano firing through her airscrew hub
+  pl7: 7.7,           // her gunners' Lewis guns
+  re2001: 12.7,       // two Bredas in the cowling
+  re2001g: 12.7,
   val: 7.7,           // two Type 97s in the top of her cowling
   tenzan: 7.7,        // a Type 97 in her port wing
   firefly: 20,        // four Hispanos in the wings
@@ -415,6 +427,7 @@ const GUN_CALIBRE = {
  */
 const GUN_COUNT = {
   seafire: 2, firefly: 4, corsair: 6, a5m: 2, b4y: 1, val: 2, tenzan: 1,
+  d373: 2, ln401: 1, pl7: 1, re2001: 2, re2001g: 2,
   hellcat: 6, wildcat: 4, dauntless: 2, avenger: 2, devastator: 1, mitchell: 1, f18: 1, f35: 1, rafale: 1, nh90: 1, su33: 1, mig29k: 1, su25: 2, ka52: 1, sh60: 1, ka27: 1, arado: 3, kingfisher: 1, besson: 1, loire: 1, walrus: 1, kor1: 1, ro43: 1,
   zero: 4, suisei: 2, b5n: 1, jake: 1,
   bf109: 4, ju87c: 2, ju87d: 2,
