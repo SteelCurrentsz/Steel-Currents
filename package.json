@@ -11,6 +11,7 @@
     "build:world": "node build/genworld.mjs",
     "build": "node build/standalone.mjs --split --www",
     "build:offline": "node build/standalone.mjs",
+    "build:artifact": "SHUFFLE_OVER=0 node build/standalone.mjs --split --bundle-data",
     "sync:ios": "npm run build && npx cap sync ios",
     "open:ios": "npm run sync:ios && npx cap open ios"
   },

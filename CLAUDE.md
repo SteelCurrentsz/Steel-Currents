@@ -21,6 +21,18 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   secret `ANDROID_KEYSTORE_PASSWORD`. GitHub Actions secrets can't be set from
   here (the proxy blocks it), so don't try to get round that.
 
+## Artifact (public web page)
+
+- The claude.ai artifact "Steel Currents" (slug `c087b66a-2ba3-4e48-ad48-12209e464bf2`,
+  public) is the split build. Republish it with `npm run build:artifact`, then
+  upload `build/split/` with publish_files.
+- The host holds at most 512 files and 256 MiB per version, 256 paths and
+  64 MiB per call. `build:artifact` bundles each data module into its chunk
+  (only the `.wasm` strings stay beside the page) and packs every hull tight;
+  the 4 Dec 2026 build was 398 files, 250 MiB, so there is little room left.
+- Uploads are patches: remove stale files first (in their own call), then
+  send changed files in batches with `index.html` and `sw.js` last.
+
 ## Ads and currency (client/js/premium.js)
 
 - AdMob `ADMOB.testing` stays `true` until the user says to go live. Never

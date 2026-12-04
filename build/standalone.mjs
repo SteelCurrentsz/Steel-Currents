@@ -48,7 +48,48 @@ const INLINE_ALWAYS = new Set(['heavyModel.data.js']);
 // it is itself fetched. The entry is `main.js` in the chunk directory.
 const CHUNKS = out('chunks');
 fs.rmSync(CHUNKS, { recursive: true, force: true });
-execFileSync('npx', [
+// --bundle-data (with --split): each data file's module, packed, goes into the
+// chunk that imports it rather than beside it as a file of its own; only its
+// packed strings (`.wasm`) are left beside the page. A file fewer for every
+// data file: what keeps the build under the five hundred and twelve files its
+// artifact host will hold for one version.
+const BUNDLE_DATA = SPLIT && process.argv.includes('--bundle-data');
+const packedBins = new Map();
+let packedRaw = 0, packedSent = 0;
+function packOne(f, src) {
+  const bin = f.replace(/\.js$/, '.wasm');
+  // The biggest hulls packed tighter (pack-data.mjs, shuffled): what keeps
+  // the whole build inside what its host will hold for one version.
+  let { module, bytes } = packDataFile(src, bin, { shuffle: src.length > SHUFFLE_OVER });
+  if (bytes && (bytes.length < INLINE_UNDER || INLINE_ALWAYS.has(f))) { module = packData(src); bytes = null; }
+  packedRaw += src.length; packedSent += module.length + (bytes ? bytes.length : 0);
+  return { module, bin, bytes };
+}
+const MP_SERVER = JSON.stringify(process.env.MP_SERVER || 'wss://steel-currents-naval-battles.onrender.com/ws');
+if (BUNDLE_DATA) {
+  const esbuild = await import('esbuild');
+  const unpackPath = JSON.stringify(path.join(ROOT, 'client/js/unpack.js'));
+  await esbuild.build({
+    entryPoints: ['client/js/main.js', 'client/js/simworker.js'],
+    absWorkingDir: ROOT,
+    define: { __SIM_WORKER__: '"./simworker.js"', __MP_SERVER__: MP_SERVER },
+    bundle: true, minify: process.env.MINIFY !== '0',
+    format: 'esm', splitting: true, outdir: CHUNKS, chunkNames: 'chunk-[hash]',
+    logLevel: 'warning',
+    plugins: [{
+      name: 'packed-data',
+      setup(b) {
+        b.onLoad({ filter: /\.data\.js$/ }, (args) => {
+          const { module, bin, bytes } = packOne(path.basename(args.path), fs.readFileSync(args.path, 'utf8'));
+          if (bytes) packedBins.set(bin, bytes);
+          // The packed module's strings are fetched from beside the chunk it
+          // lands in (`new URL(..., import.meta.url)`), which is beside the page.
+          return { contents: module.replace("from './unpack.js'", `from ${unpackPath}`), loader: 'js', resolveDir: path.dirname(args.path) };
+        });
+      },
+    }],
+  });
+} else execFileSync('npx', [
   // Split, the battle's own thread (simworker.js) is an entry of its own,
   // sharing its chunks with the page; a single file cannot start one, and
   // hosts the battle in the page instead.
@@ -56,7 +97,7 @@ execFileSync('npx', [
   `--define:__SIM_WORKER__=${SPLIT ? '"./simworker.js"' : '""'}`,
   // A standalone page is not served by the battle service, so its
   // Multiplayer button is sent to the public one (see multiplayer.js).
-  `--define:__MP_SERVER__=${JSON.stringify(process.env.MP_SERVER || 'wss://steel-currents-naval-battles.onrender.com/ws')}`,
+  `--define:__MP_SERVER__=${MP_SERVER}`,
   // MINIFY=0 leaves the names in, for a profile that can be read.
   '--bundle', ...(process.env.MINIFY === '0' ? [] : ['--minify']),
   ...(SPLIT
@@ -175,34 +216,33 @@ if (!SPLIT) {
   // base64 in it: a third smaller, and the page fits its host. Named `.wasm`
   // only because that is the one kind of binary file the artifact host will
   // serve; it is gzip, and unpack.js fetches it as plain bytes.
-  let raw = 0, sent = 0;
   const bins = new Map();
   for (const f of named) {
     const src = fs.readFileSync(path.join(HULLS, f), 'utf8');
-    const bin = f.replace(/\.js$/, '.wasm');
-    // The biggest hulls packed tighter (pack-data.mjs, shuffled): what keeps
-    // the whole build inside what its host will hold for one version.
-    let { module, bytes } = packDataFile(src, bin, { shuffle: src.length > SHUFFLE_OVER });
-    if (bytes && (bytes.length < INLINE_UNDER || INLINE_ALWAYS.has(f))) { module = packData(src); bytes = null; }
+    const { module, bin, bytes } = packOne(f, src);
     fs.writeFileSync(out('split', f), module);
     if (bytes) { fs.writeFileSync(out('split', bin), bytes); bins.set(f, bin); }
-    const size = module.length + (bytes ? bytes.length : 0);
-    raw += src.length; sent += size;
-    console.log(`build/split/${f} — ${Math.round(size / 1024)} KB${bytes ? ` (${Math.round(src.length / 1024)} KB unpacked)` : ''}`);
+    console.log(`build/split/${f} — ${Math.round((module.length + (bytes ? bytes.length : 0)) / 1024)} KB${bytes ? ` (${Math.round(src.length / 1024)} KB unpacked)` : ''}`);
   }
-  console.log(`data files: ${(sent / 1e6).toFixed(1)} MB sent for ${(raw / 1e6).toFixed(1)} MB of data`);
+  for (const [bin, bytes] of packedBins) {
+    fs.writeFileSync(out('split', bin), bytes);
+    bins.set(bin, bin);
+    console.log(`build/split/${bin} — ${Math.round(bytes.length / 1024)} KB`);
+  }
+  console.log(`data files: ${(packedSent / 1e6).toFixed(1)} MB sent for ${(packedRaw / 1e6).toFixed(1)} MB of data`);
   // The offline keeper beside the page (client/sw.js), with the list it keeps
   // written in, as the server writes it into its own: the page, its chunks and
   // the aircraft to take over with, then the hulls behind them.
   // A page put up anywhere as these files plays with no signal once opened.
   const files = ['./', './unpack.js', './simworker.js', ...chunks.map((f) => `./${f}`),
-    ...named.flatMap((f) => (bins.has(f) ? [`./${f}`, `./${bins.get(f)}`] : [`./${f}`]))];
+    ...named.flatMap((f) => (bins.has(f) ? [`./${f}`, `./${bins.get(f)}`] : [`./${f}`])),
+    ...[...packedBins.keys()].map((b) => `./${b}`)];
   const shell = files.filter((f) => !/\.data\.(js|wasm)$/.test(f) || /Model\.data\.(js|wasm)$/.test(f));
   // Over what every file holds, the data files' too: a hull rebuilt under
   // the same name is a new version, or the worker would hand out the old one.
   const version = crypto.createHash('sha1')
     .update(html).update(every).update(named.join())
-    .update([...named, ...bins.values()].map((f) => fs.readFileSync(out('split', f))).reduce((h, b) => h.update(b), crypto.createHash('sha1')).digest())
+    .update([...named, ...new Set(bins.values())].map((f) => fs.readFileSync(out('split', f))).reduce((h, b) => h.update(b), crypto.createHash('sha1')).digest())
     .digest('hex').slice(0, 12);
   const worker = fs.readFileSync(path.join(ROOT, 'client/sw.js'), 'utf8');
   fs.writeFileSync(out('split', 'sw.js'),
