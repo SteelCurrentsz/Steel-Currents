@@ -525,6 +525,10 @@ export async function prepare(cfg) {
       const TOL = C.tol ?? 0.08;
       if (Math.min(...off) < -TOL || Math.max(...off) > TOL) continue;
       if (Math.abs(nrm(t)[1]) < 0.9) continue;
+      // `half`: no plate further out than this off her centreline is her
+      // flight deck -- the Ryujo's wireless masts, hinged down level with it
+      // and reaching far out over her side, are not.
+      if (C.half && [0, 1, 2].some((k) => Math.abs(P[T[t * 3 + k] * 3]) > C.half)) continue;
       onDeck.add(t);
     }
     if (!PRO) {

@@ -16945,6 +16945,118 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  ryujo: {
+    // IJN Ryujo: a light carrier built to slip under the Washington Treaty's
+    // ten thousand tons, and given a second hangar on top of the first while
+    // she was building -- so top-heavy that she had to be rebuilt twice, her
+    // forecastle raised a deck and her guns cut down, after the Fourth Fleet
+    // Incident of 1935. She flew over Shanghai in 1937, covered the landings
+    // in Malaya and the Philippines, raided the Aleutians, and was sunk by
+    // the Saratoga's aircraft at the Eastern Solomons on 24 August 1942.
+    //
+    // She is drawn from the owner's model of her (see ryujo.js and
+    // build/prepare-ryujo-hull.mjs) -- "CVL IJN Ryujo (War Thunder)" by
+    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
+    // the model arms her: four twin 12.7 cm/40 in sponsons under the edges of
+    // her flight deck, and her light guns.
+    id: 'ryujo',
+    name: 'Ryujo',
+    fullName: 'IJN Ryujo',
+    className: 'Ryujo',
+    type: 'CV',
+    typeName: 'Light Carrier',
+    nation: 'jpn',
+    blurb: 'A treaty light carrier with two hangars on a cruiser\'s hull: Zeros and Kates, sunk at the Eastern Solomons.',
+    hull: { length: 180.0, beam: 20.8, draft: 7.1, superstructure: 0.5, flightDeck: true },
+    hp: 30000,
+    maxSpeed: 29 * KNOTS,
+    reverseSpeed: 7 * KNOTS,
+    accel: 0.5,
+    turnRate: 0.068,
+    rudderShift: 10,
+    speedLossInTurn: 0.18,
+    concealment: 12600,
+    fireDetectPenalty: 5000,
+    // No radar: she was lost before the fleet's carriers were given any.
+    radarRange: 0,
+    repairCooldown: 90,
+    repairHeal: 0.1,
+    smokeCharges: 0,
+    // Splinter plating over her machinery and magazines: no more.
+    armor: { belt: 25, deck: 25, citadel: 25, bow: 10, superstructure: 10 },
+    // Her four twin 12.7 cm/40 Type 89, two a side in sponsons.
+    turrets: [
+      { id: 0, name: 'S1', x: -13.528, z: 10.092, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 2, my: 13.78, piece: 'dp' },
+      { id: 1, name: 'S2', x: -13.435, z: 24.106, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 2, my: 13.78, piece: 'dp' },
+      { id: 2, name: 'P1', x: 14.411, z: 2.717, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 2, my: 13.78, piece: 'dp' },
+      { id: 3, name: 'P2', x: 14.51, z: 23.353, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 2, my: 13.78, piece: 'dp' },
+    ],
+    gun: {
+      name: '12.7 cm/40 Type 89', role: 'dp',
+      elev: { min: -0.140, max: 1.571 },
+      reach: 3.64,
+      caliber: 127, reload: 4.0, traverse: 0.28, range: 8000, sigma: 2.1,
+      shells: shells(127, 1900, 1600, 60, 720, 0.07),
+    },
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 3600, dps: 60,
+      guns: [
+        // Her 25 mm Type 96 triples, the model's own.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, elev: { min: -0.17, max: 1.40 }, piece: 'aa3',
+          mounts: [
+          { x: -11.922, z: -9.381, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.99 },
+          { x: -12.02, z: -52.708, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.71 },
+          { x: -12.02, z: -66.428, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.71 },
+          { x: 13.803, z: -15.495, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 11.73 },
+          { x: 13.101, z: -56.568, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 12.71 },
+          { x: 13.101, z: -66.428, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 12.71 },
+          ] },
+        // And her 13.2 mm Type 93 machine guns, the model's own.
+        { name: '13.2 mm Type 93', caliber: 13, role: 'aa', reload: 0.12, range: 1500, elev: { min: -0.17, max: 1.48 }, piece: 'mg',
+          mounts: [
+          { x: -9.689, z: 56.498, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.68 },
+          { x: 10.872, z: 56.498, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.68 },
+          { x: -11.463, z: -71.292, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.69 },
+          { x: 13.033, z: -71.292, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.69 },
+          { x: -11.463, z: -76.534, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.69 },
+          { x: 13.033, z: -76.539, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.69 },
+          ] },
+      ],
+    },
+    planes: {
+      squadrons: 2, perSquadron: 18, cruiseSpeed: 64, strikeRange: 11500,
+      touchdown: { z: -76, y: 16.5 },
+      // Her air group at the Eastern Solomons: Zeros, and Kates with bombs
+      // or a torpedo.
+      types: { fighter: 'zero', dive: 'b5n', torpedo: 'b5n' },
+      // Where her deck leaves each type, off the integrated deck run.
+      runOut: { fighter: 215.5, dive: 184.8, torpedo: 184.8 },
+      runHeight: { fighter: 19.0, dive: 15.9, torpedo: 15.9 },
+      rearm: 48, torpDamage: 9000, torpSpeed: 42 * KNOTS, torpRange: 3000,
+      floodChance: 0.27, hp: 1100, dropSpread: 0.05,
+      bombDamage: 4000, bombHit: 0.4, bombFire: 0.34, bombPen: 88, bombBore: 0.34,
+      // Thirty-six aircraft, in any mix a captain likes.
+      group: {
+        total: 36,
+        min: { fighters: 0, dive: 0, torpedo: 0 },
+        max: { fighters: 36, dive: 36, torpedo: 36 },
+        minStrike: 0,
+        default: { fighters: 24, dive: 3, torpedo: 9 },
+      },
+    },
+    datasheet: {
+      displacement: 10600,
+      aircraft: 0,
+      mainRounds: 2400,
+      secondary: null,
+      tertiary: [
+        { caliber: 25, label: '25mm', barrels: 18, rounds: 36000 },
+        { caliber: 13, label: '13mm', barrels: 6, rounds: 14400 },
+      ],
+    },
+  },
 
   soryu: {
     // IJN Sōryū, the first fleet carrier the Navy designed from the keel up
@@ -25603,7 +25715,7 @@ for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
   'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
-  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'wasp', 'hosho', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
+  'grafzeppelin', 'implacable', 'illustrious', 'lexington', 'hornet', 'enterprise', 'essex', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
  * The yard's list split by era, for the choice the ship icon offers before the

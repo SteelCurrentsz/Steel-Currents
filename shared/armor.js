@@ -141,7 +141,7 @@ const TURRET_ROOF = {
   // and fourteen-inch gunhouses, the Littorios' and the Montanas', the treaty
   // cruisers' thin gunhouses, the Atlanta's and the light cruisers' splinter
   // proof mounts, and the Project 1144's AK-100.
-  revenge: 127, roma: 200, doria: 100, tennessee: 127, wasp: 3, ironduke: 76, nevada: 127, maine: 184, wichita: 51, pensacola: 38, neworleans: 64, fargo: 76, atlanta: 3,
+  revenge: 127, roma: 200, doria: 100, tennessee: 127, ryujo: 6, wasp: 3, ironduke: 76, nevada: 127, maine: 184, wichita: 51, pensacola: 38, neworleans: 64, fargo: 76, atlanta: 3,
   furutaka: 25, kitakami: 3, tenryu: 3, yubari: 3, oyodo: 25, kirov: 50, algerie: 70, trento: 40, nakhimov: 13,
   // And those of the end of the month: the battleships' heavy gunhouses, the
   // super cruisers' and the cruisers' lighter ones.
