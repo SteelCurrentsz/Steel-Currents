@@ -673,7 +673,7 @@ function check(name, fn) {
   if (ONLY && !ONLY.split('||').some((o) => name.includes(o))) return;
   if (PARTS > 1 && (seen++ % PARTS) !== PART) return;
   try { fn(); console.log(`  ok   ${name}`); }
-  catch (err) { failures++; console.log(`  FAIL ${name}\n       ${err.message}`); }
+  catch (err) { failures++; console.log(`  FAIL ${name}\n       ${process.env.STACK ? err.stack : err.message}`); }
 }
 
 /**
@@ -5613,8 +5613,43 @@ check('the ships of early December 2026 come in their yards, are credited, and b
     assert.equal(built.aaMounts.length, lightMounts(cls).length, `${m.id}: light guns`);
     assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0, `${m.id}: tubes`);
   }
-  // Nothing licensed for no commercial use is in the game, or credited.
-  for (const by of ['ThomasBeerens', 'Venphoto', 'Maid Nelson']) assert.ok(!screen.includes(by), `${by}'s model is credited`);
+  // Nothing licensed for no commercial use is in the game, or credited as if
+  // it were: the ships traced off such models name them only as references.
+  for (const by of ['ThomasBeerens', 'Venphoto', 'Maid Nelson']) {
+    for (let at = screen.indexOf(by); at >= 0; at = screen.indexOf(by, at + 1)) {
+      const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+      assert.ok(!credit.includes('creativecommons.org') && credit.includes('built afresh'), `${by}'s model is credited as carried`);
+    }
+  }
+});
+
+// ---- the traced ships: the G3, the N3 and the Elco PT boat ------------------
+// Measured off reference models the game may not carry (build/trace-ship.mjs)
+// and built afresh, in the Satsuma's plating and teak.
+check('the G3, the N3 and the PT boat are traced, not copied, and build with every mounting their datasheets list', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-credits"'));
+  assert.ok(/The G3, the N3 and the Elco PT boat are built afresh/.test(screen), 'the traced ships are not noted on the credits');
+  const want = { g3: ['BB', 'gbr', 'wwii'], n3: ['BB', 'gbr', 'wwii'], pt: ['DD', 'usa', 'wwii'] };
+  for (const [id, [type, nation, era]] of Object.entries(want)) {
+    const cls = SHIP_CLASSES[id];
+    assert.ok(cls, `${id} is not a class`);
+    assert.equal(cls.type, type, `${id}: her type`);
+    assert.equal(cls.nation, nation, `${id}: her nation`);
+    assert.ok(SHIP_ORDER.includes(id) && WWII_ORDER.includes(id), `${id} is not in the Second World War's yard`);
+    const src = readFileSync(new URL(`../client/js/render/${id}Hull.data.js`, import.meta.url), 'utf8');
+    assert.ok(src.includes('traced (not copied)'), `${id}: her data does not say it is traced`);
+    const r = readFileSync(new URL(`../client/js/render/${id}.js`, import.meta.url), 'utf8');
+    assert.ok(/look: 'satsuma'/.test(r), `${id} is not in the Satsuma's look`);
+    const built = buildShip(id);
+    assert.equal(built.group.userData.classId, id);
+    assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
+    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
+    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light guns`);
+  }
+  assert.equal(SHIP_CLASSES.n3.gun.caliber, 457, 'the N3 does not carry 18-inch guns');
+  assert.equal(SHIP_CLASSES.g3.gun.caliber, 406, 'the G3 does not carry 16-inch guns');
+  assert.equal(SHIP_CLASSES.pt.torpedoes.type, 'mk8us', 'the PT boat does not fire the Mark 8');
 });
 
 check('the December carriers fly their air groups off decks the simulation agrees with', () => {

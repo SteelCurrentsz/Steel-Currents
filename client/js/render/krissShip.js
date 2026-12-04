@@ -27,6 +27,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { arm } from './mounts.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
+import { satsumaMaps } from './satsumaLook.js';
 import { buildInterior, bySection } from './interior.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { lightMounts } from '../../../shared/sim.js';
@@ -67,7 +68,7 @@ const BUILDERS = {
  * hull, mountings and screws cut here: what is cut still stands for her in
  * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -104,8 +105,11 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   let mats = null;
   function materials() {
     if (mats) return mats;
-    const plate = steelMap();
-    const planks = woodMap();
+    // `look: 'satsuma'`: the Satsuma's weathered plating and teak (see
+    // satsumaLook.js), for a ship built afresh with no pictures of her own.
+    const L = look === 'satsuma' ? satsumaMaps() : null;
+    const plate = (L && L.steel) || steelMap();
+    const planks = (L && L.wood) || woodMap();
     mats = {
       plating: new THREE.MeshPhongMaterial({ vertexColors: true, map: plate, specularMap: plate, specular: 0x3a4148, shininess: 30, side: THREE.DoubleSide }),
       deck: new THREE.MeshPhongMaterial({ vertexColors: true, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5, side: THREE.DoubleSide }),
