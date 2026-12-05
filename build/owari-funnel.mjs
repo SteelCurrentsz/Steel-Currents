@@ -64,7 +64,7 @@ function funnels(x, y, z) {
   if (y < FOOT || y > 0.02 || x < -0.142 || x > 0.142) return false;
   if (Math.abs(z) > half(y)) return false;
   // The figure standing on its cap, and the fittings by him.
-  if (y > -0.0195 && x > -0.037 && x < 0.047) return false;
+  if (y > -0.009 && x > -0.037 && x < 0.047) return false;
   // The stay's stub off the top of the raked cap.
   if (x > 0.077 && y > 0.0195 - 0.94 * (x - 0.077)) return false;
   // The stays off the cap's corners, and a stub on the top of the after one.
@@ -106,7 +106,7 @@ export async function owariFunnel({ scale = 62, z = 0, y = 0, faces = 60000 } = 
       if (fz !== undefined && Math.abs(z) > fz && Math.abs(z) < 0.056) P[v * 3 + 2] = Math.sign(z) * fz;
     }
   }
-  return cut(model, funnels, { scale, z, y, faces, min: 2000, name: 'funnel' });
+  return cut(model, funnels, { scale, z, y, faces, min: 2000, name: 'funnel', fill: (lo, hi, n) => !(lo[1] < FOOT + 0.003 && n > 300) });
 }
 
 /**
@@ -133,9 +133,55 @@ export async function owariTower({ scale = 62, z = 0, y = 0, faces = 30000 } = {
   return { P, T };
 }
 
+/**
+ * The holes the cut left in it closed: each loop of edges that only one of
+ * its faces has, that `fill(lo, hi)` (the loop's bounds) says to close, is
+ * closed with a fan of faces from its middle. The faces `T` with those added.
+ */
+function closeHoles(T, P, fill) {
+  const count = new Map(), key = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);
+  for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const q = key(T[t + k], T[t + (k + 1) % 3]); count.set(q, (count.get(q) || 0) + 1); }
+  // The edges only one face has, each from its start, the way that face runs.
+  const from = new Map();
+  for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) {
+    const a = T[t + k], b = T[t + (k + 1) % 3];
+    if (count.get(key(a, b)) !== 1) continue;
+    if (!from.has(a)) from.set(a, []);
+    from.get(a).push(b);
+  }
+  const out = T.slice(), loops = [];
+  for (const [s0] of from) {
+    while (from.get(s0)?.length) {
+      const loop = [s0];
+      let v = s0;
+      for (let n = 0; n < 100000; n++) {
+        const next = from.get(v);
+        if (!next || !next.length) break;
+        v = next.pop();
+        if (v === s0) break;
+        loop.push(v);
+      }
+      if (v === s0 && loop.length >= 3) loops.push(loop);
+    }
+  }
+  let closed = 0;
+  for (const loop of loops) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], c = [0, 0, 0];
+    for (const v of loop) for (let k = 0; k < 3; k++) { const p = P[v * 3 + k]; lo[k] = Math.min(lo[k], p); hi[k] = Math.max(hi[k], p); c[k] += p / loop.length; }
+    if (process.env.HOLES) console.log(`  hole of ${loop.length}: ${lo.map((p) => p.toFixed(4))} .. ${hi.map((p) => p.toFixed(4))}`);
+    if (!fill(lo, hi, loop.length)) continue;
+    const m = P.length / 3;
+    P.push(...c);
+    for (let i = 0; i < loop.length; i++) out.push(loop[(i + 1) % loop.length], loop[i], m);
+    closed++;
+  }
+  console.log(`  ${loops.length} holes, ${closed} closed`);
+  return out;
+}
+
 /** The faces of `model` that `keep(x, y, z)` says are the piece's, cut down and turned to her frame. */
-async function cut(model, keep, { scale, z, y, faces, min, name }) {
-  const P = model.P, T0 = model.T, nv = P.length / 3;
+async function cut(model, keep, { scale, z, y, faces, min, name, fill }) {
+  const P = Array.from(model.P), T0 = model.T, nv = P.length / 3;
   // Its faces, the same point wherever the model repeats one.
   const weld = new Map(), id = new Int32Array(nv);
   for (let v = 0; v < nv; v++) {
@@ -162,6 +208,7 @@ async function cut(model, keep, { scale, z, y, faces, min, name }) {
     for (let t = 0; t < T.length; t += 3) if (size.get(find(T[t])) >= min) T2.push(T[t], T[t + 1], T[t + 2]);
     T = T2;
   }
+  if (fill) T = closeHoles(T, P, fill);
   // Its points, packed.
   const at = new Map(), Q = [];
   const idx = Uint32Array.from(T, (v) => {

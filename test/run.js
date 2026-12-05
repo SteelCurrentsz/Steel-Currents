@@ -4468,7 +4468,7 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
   assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
 });
 
-check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, twelve 12.7 cm and fourteen triple 25 mm, every added gun in a pair across her', () => {
+check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, twelve 12.7 cm and eighteen triple 25 mm, every added gun in a pair across her', () => {
   const C = SHIP_CLASSES.owari, I = SHIP_CLASSES.ise;
   assert.equal(SHIP_ORDER.indexOf('owari'), SHIP_ORDER.indexOf('hyuga') + 1);
   assert.ok(WWII_ORDER.includes('owari'), 'she is not in the WWII yard');
@@ -4480,10 +4480,15 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, t
   assert.ok(C.radarRange > 0, 'she has no radar');
   const by = Object.fromEntries(C.aa.guns.map((g) => [g.piece, g]));
   assert.equal(by.ha.mounts.length + by.ha2.mounts.length, 6);
-  assert.equal(by.aa.mounts.length, 14);
+  assert.equal(by.aa.mounts.length, 18);
   assert.ok(/triple/.test(by.aa.name));
   assert.equal(C.datasheet.tertiary[0].barrels, 12);
-  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 42);
+  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 54);
+  // Her forecastle triples are clear of No.1's guns however it trains.
+  const no1 = C.turrets[0];
+  for (const m of by.aa.mounts.filter((n) => n.z > no1.z)) {
+    assert.ok(Math.hypot(m.x - no1.x, m.z - no1.z) > C.gun.reach + 1.5, `the triple at ${m.x}, ${m.z} is in the way of No.1's guns`);
+  }
   // Each of her added guns has its fellow on her other side.
   for (const g of [by.ha2, by.aa]) for (const m of g.mounts) {
     assert.ok(g.mounts.some((n) => n.x === -m.x && n.z === m.z && n.my === m.my), `the ${g.name} at ${m.x}, ${m.z} has no fellow`);
@@ -4492,7 +4497,22 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, t
   assert.equal(built.turrets.length, 6);
   assert.equal(built.aaMounts.length, lightMounts(C).length);
   assert.equal(built.secMounts.length, 16);
-  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 14, 'her triples are not the Satsuma\'s');
+  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 18, 'her triples are not the Satsuma\'s');
+  // No.2 stands on a barbette all round, down to her forecastle deck: no
+  // looking in under her turret from any side.
+  {
+    built.group.updateMatrixWorld(true);
+    const meshes = [];
+    built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const rc = new THREE.Raycaster(), c = new THREE.Vector3(0, 0, 47.75);
+    for (let a = 0; a < 360; a += 30) for (const y of [8, 10]) {
+      const d = new THREE.Vector3(-Math.sin((a * Math.PI) / 180), 0, -Math.cos((a * Math.PI) / 180));
+      rc.set(c.clone().setY(y).addScaledVector(d, -12), d);
+      rc.far = 12.5;
+      const hit = rc.intersectObjects(meshes, false)[0];
+      assert.ok(hit, `No.2's barbette is open at ${a} degrees, ${y} m up`);
+    }
+  }
   // Her radar, in the Yamato's pictures, on her rangefinder's arms.
   let radar = null;
   built.group.traverse((o) => { if (o.userData.skinKey === 'radar') radar = o; });

@@ -4,16 +4,19 @@
 //
 //   - her funnel, its platform, her boats, their chocks and davits, the boat
 //     crane and the twin 25 mm about the funnel taken off her;
-//   - the trunked funnel of the owner's Owari model (build/owari-funnel.mjs)
-//     stood in its place on her boat deck, its after leg carried down to her
-//     upper deck abaft it, and the stump of the Ise's uptakes under it gone;
+//   - the trunked funnel of the owner's Owari model (build/owari-funnel.mjs,
+//     the holes its cut leaves closed) stood in its place on a plain
+//     deckhouse (BASE) in place of the boat deck's after end and the Ise's
+//     slanted plates about her old funnel's foot;
 //   - forward of it, against its forward leg, the Owari model's deckhouse
 //     with its two 25 mm tubs, between her funnel and her pagoda;
+//   - a round barbette under No.2, which the model leaves open under the
+//     forward half of its turret (BARBETTE2);
 //   - a twin 12.7 cm each side abreast her mainmast, the Ise's own mounting;
-//   - fourteen triple 25 mm, seven a side: abreast No.5, either side of her
-//     funnel over her battery, either side of No.1, and one in each tub of
-//     that deckhouse. The triple the Hyuga carries (krissShip draws the
-//     Satsuma's on it).
+//   - eighteen triple 25 mm, nine a side: abreast No.5, either side of her
+//     funnel over her battery, on her forecastle well forward of No.1, one
+//     in each tub of that deckhouse and two on her boat deck either side of
+//     it. The triple the Hyuga carries (krissShip draws the Satsuma's on it).
 //
 // Her twin 41 cm are the Ise's turrets as they are (shared/ships.js arms
 // them); her radar is build/prepare-owari-radar.mjs's.
@@ -34,12 +37,25 @@ const OUT = 'client/js/render/owariHull.data.js';
  */
 const FUNNEL = { z: 5, y: 9.5 };
 /**
- * Abaft the boat deck's after end, `aft.z` (its wall, z 2.3 to 2.7 m), her
- * upper deck is 7.2 m up: her funnel's after leg is carried down to it, the
- * lowest `over` metres of the leg drawn out down to it, so that it stands on
- * her deck and not on the air.
+ * The deckhouse her funnel stands on, in place of the Ise's boat deck's
+ * after end, which ran out on a slant either side of her old funnel's foot,
+ * with slanted plates down it: a plain house from her upper deck (`deck`) to
+ * the boat deck's height (`top`), as broad as the boat deck (`half` each
+ * side, its sides in line with the boat deck's), from her funnel's after
+ * face (`z0`) forward to where the Ise's boat deck runs whole (`z1`), so
+ * that both her funnel's legs stand on it.
  */
-const AFT_LEG = { z0: 2.3, z1: 2.7, deck: 7.2, over: 6 };
+const BASE = { z0: -3.84, z1: 10.45, half: 8.9, deck: 7.1, top: 9.54 };
+/**
+ * No.2's barbette: the model stands her turret on a plate with nothing under
+ * the forward half of it -- open down to her forecastle deck, four metres --
+ * and the rest of it on a narrowing skirt. A round barbette under it, from
+ * her forecastle deck (`y[0]`) to just under the plate (`y[1]`), on the
+ * plate's own circle (`c`, `r`, a hand inside its edge), roofed over at the
+ * top where the plate is missing. Her turret turns on its middle, abaft the
+ * plate's (MOUNTS main, z 46.6), within it.
+ */
+const BARBETTE2 = { c: [0, 47.75], r: 4.7, y: [7.3, 11.15], n: 64 };
 /** The model's pieces her funnel, the deckhouse and their faces are drawn as: her superstructure's. */
 const SUPER = 241;
 
@@ -68,10 +84,15 @@ function goes(x, y, z, l, e) {
   // inside her funnel's foot and shows through the new one's arch, and the
   // ladder up it.
   if (z > -2.6 && z < 10.6 && Math.abs(x) < 2.3 && y > 9.6 && y < 12.6 && !TURRETS.includes(l)) return true;
-  // The plates of the Ise's funnel's foot either side of its after end,
-  // which stood out beside her new funnel's after leg and hung under the boat
-  // deck's after edge.
-  if (l === SUPER && z > 1.5 && z < 6 && Math.abs(x) > 2.8 && Math.abs(x) < 6.0 && y > 7.15 && y < 13.3) return true;
+  // The boat deck's after end and all that stood on it or slanted down from
+  // it, where the deckhouse her funnel stands on goes (BASE).
+  if (z > BASE.z0 - 0.06 && z < 10.15 && Math.abs(x) < BASE.half + 0.15 && y > 7.25 && y < 13.3 && !TURRETS.includes(l)) return true;
+  // And the foot of the slanted plate down its starboard after corner,
+  // left standing forward of it.
+  if (l === SUPER && z > 9.4 && z < 14.1 && Math.abs(x) > 6.8 && Math.abs(x) < 8.8 && y > 9.6 && y < 11.1) return true;
+  // The small fittings on her boat deck where her triple 25 mm stand
+  // either side of the deckhouse forward of her funnel.
+  if (z > 12.5 && z < 20.5 && Math.abs(x) > 4.7 && Math.abs(x) < 8.75 && y > 9.58 && y < 11 && e < 2 && !TURRETS.includes(l)) return true;
   // The small fittings on her boat deck where the deckhouse forward of her
   // funnel stands: not her pagoda's legs (235) or its long members.
   if (z > 13.6 && z < 22.0 && Math.abs(x) < 4.6 && y > 9.65 && y < 18 && l !== 235 && e < 3 && !TURRETS.includes(l)) return true;
@@ -80,18 +101,10 @@ function goes(x, y, z, l, e) {
 
 const funnel = await owariFunnel({ z: FUNNEL.z, y: FUNNEL.y });
 const tower = await owariTower({ z: FUNNEL.z, y: FUNNEL.y });
-// Her funnel's after leg carried down to her upper deck (AFT_LEG), and the
-// feet of both legs and of the deckhouse set down a hand into her deck, so
-// that nothing stands clear of it.
-{
-  const { z0, z1, deck, over } = AFT_LEG, top = FUNNEL.y + over;
-  for (let i = 0; i < funnel.P.length; i += 3) {
-    const y = funnel.P[i + 1], z = funnel.P[i + 2];
-    if (y >= top) continue;
-    const g = z <= z0 ? deck : z >= z1 ? FUNNEL.y : deck + ((FUNNEL.y - deck) * (z - z0)) / (z1 - z0);
-    funnel.P[i + 1] = y < FUNNEL.y + 0.2 ? g - 0.05 : g + ((y - FUNNEL.y) * (top - g)) / over;
-  }
-  for (let i = 0; i < tower.P.length; i += 3) if (tower.P[i + 1] < FUNNEL.y + 0.25) tower.P[i + 1] = FUNNEL.y - 0.05;
+// The feet of her funnel's legs and of the deckhouse forward of it set down a
+// hand into the deck they stand on, so that nothing stands clear of it.
+for (const piece of [funnel, tower]) {
+  for (let i = 0; i < piece.P.length; i += 3) if (piece.P[i + 1] < FUNNEL.y + 0.2) piece.P[i + 1] = FUNNEL.y - 0.05;
 }
 
 function reshape(m) {
@@ -122,6 +135,31 @@ function reshape(m) {
   const base2 = m.P.length / 3;
   for (let i = 0; i < tower.P.length; i += 3) addV(tower.P[i], tower.P[i + 1], tower.P[i + 2]);
   for (let t = 0; t < tower.T.length; t += 3) face(base2 + tower.T[t], base2 + tower.T[t + 1], base2 + tower.T[t + 2]);
+  // The deckhouse her funnel stands on (BASE): its sides, its after end and
+  // its top, each a flat plate of her superstructure's.
+  const quad = (q, out) => {
+      const [a, b, c] = q.map((p) => addV(...p)), d = addV(...q[3]);
+      const u = [0, 1, 2].map((k) => q[1][k] - q[0][k]), w = [0, 1, 2].map((k) => q[2][k] - q[0][k]);
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) { face(a, b, c); face(a, c, d); } else { face(a, c, b); face(a, d, c); }
+  };
+  {
+    const { z0, z1, half: h, deck, top } = BASE;
+    for (const s of [1, -1]) quad([[s * h, deck, z0], [s * h, deck, z1], [s * h, top, z1], [s * h, top, z0]], [s, 0, 0]);
+    quad([[-h, deck, z0], [h, deck, z0], [h, top, z0], [-h, top, z0]], [0, 0, -1]);
+    quad([[-h, top, z0], [h, top, z0], [h, top, z1], [-h, top, z1]], [0, 1, 0]);
+  }
+  // No.2's barbette (BARBETTE2).
+  {
+    const { c, r, y: [y0, y1], n } = BARBETTE2;
+    const at = (k, h) => { const a = (2 * Math.PI * k) / n; return [c[0] + r * Math.sin(a), h, c[1] + r * Math.cos(a)]; };
+    for (let k = 0; k < n; k++) {
+      const a = (2 * Math.PI * (k + 0.5)) / n;
+      quad([at(k, y0), at(k + 1, y0), at(k + 1, y1), at(k, y1)], [Math.sin(a), 0, Math.cos(a)]);
+    }
+    const mid = addV(c[0], y1, c[1]), ring = Array.from({ length: n }, (_, k) => addV(...at(k, y1)));
+    for (let k = 0; k < n; k++) face(mid, ring[k], ring[(k + 1) % n]);
+  }
   console.log(`the Owari: ${gone} faces of the Ise's funnel and boats off, ${funnel.T.length / 3} of her funnel and ${tower.T.length / 3} of the deckhouse forward of it on`);
   m.T = T; m.G = G; m.L = L; m.M = M;
 }
@@ -142,6 +180,8 @@ await prepare({
 const pair = (x, z) => [[x, z, Math.PI / 2], [-x, z, -Math.PI / 2]];
 /** The tubs on the deckhouse forward of her funnel, a triple 25 mm in each. */
 const TUB = tubSeat({ z: FUNNEL.z, y: FUNNEL.y });
+/** The two triple 25 mm a side on her boat deck either side of that deckhouse, on its plating (BASE.top). */
+const BOAT_DECK = { x: 6.3, z: [14.5, 18.5] };
 /** Her triple 25 mm over her battery, on the deck ise.js carries out over it (iseLines CASEMATES), not the model's trench under it. */
 const OVER_BATTERY = { y: 7.0, z: [3, 16] };
 await plantGuns(OUT, {
@@ -149,8 +189,9 @@ await plantGuns(OUT, {
   aa: { from: ['hyuga', 'aa'], at: [
     ...pair(11.0, -52.5), ...pair(11.0, -48.6),
     ...pair(11.6, 5.0), ...pair(11.6, 9.7), ...pair(11.6, 14.0),
-    ...pair(6.0, 67.5),
+    ...pair(5.0, 76.5),
     ...pair(TUB.x, TUB.z),
+    ...pair(BOAT_DECK.x, BOAT_DECK.z[0]), ...pair(BOAT_DECK.x, BOAT_DECK.z[1]),
   ], r: 0.6 },
 });
 {
@@ -161,7 +202,8 @@ await plantGuns(OUT, {
   for (const kind of ['aa', 'ha2']) {
     for (const s of MOUNTS[kind]) {
       if (kind === 'aa' && Math.abs(Math.abs(s.x) - TUB.x) < 0.01 && s.z === TUB.z) s.y = TUB.y;
-      else if (kind === 'aa' && s.z >= OVER_BATTERY.z[0] && s.z <= OVER_BATTERY.z[1]) s.y = OVER_BATTERY.y;
+      else if (kind === 'aa' && Math.abs(Math.abs(s.x) - BOAT_DECK.x) < 0.01 && BOAT_DECK.z.includes(s.z)) s.y = BASE.top;
+      else if (kind === 'aa' && Math.abs(s.x) > 10 && s.z >= OVER_BATTERY.z[0] && s.z <= OVER_BATTERY.z[1]) s.y = OVER_BATTERY.y;
     }
     // Each the same height as its fellow on her other side: the higher of the two.
     for (const s of MOUNTS[kind]) {
