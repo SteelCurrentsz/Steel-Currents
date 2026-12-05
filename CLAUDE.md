@@ -21,6 +21,23 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   secret `ANDROID_KEYSTORE_PASSWORD`. GitHub Actions secrets can't be set from
   here (the proxy blocks it), so don't try to get round that.
 
+## Ship data CDN (GitHub Pages)
+
+- Render (Pro plan since 5 Dec 2026) used to send every hull itself; that was
+  nearly all its bandwidth. `.github/workflows/cdn.yml` now builds the split
+  game on every push to the Render branch and publishes it to GitHub Pages
+  (`https://steelcurrentsz.github.io/Steel-Currents/`) with
+  `cdn-manifest.json` (`build/cdn-manifest.mjs`).
+- `server/index.js` (`cdnRedirect`) sends `/js/render/*.data.js` to Pages only
+  when the manifest's source hash matches the file on Render, so a hull Pages
+  hasn't caught up with is served by Render as before. `DATA_CDN=off` (Render
+  env var) turns it off; `DATA_CDN=<url>` points it elsewhere.
+- The offline worker (`client/sw.js`) keeps the CDN files under Render's own
+  names and answers requests to the CDN from its store, so offline play works.
+- Pages must be switched on once by the owner: Settings > Pages > Source:
+  GitHub Actions (the API for it is blocked from here). Until then the
+  manifest is missing and Render serves everything itself.
+
 ## Artifact (public web page)
 
 - The claude.ai artifact "Steel Currents" (slug `c087b66a-2ba3-4e48-ad48-12209e464bf2`,
@@ -68,6 +85,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 ## Open items for the user
 
 - Render persistent disk for the market (`DATA_DIR=/var/data`).
+- Turn on GitHub Pages for the ship data CDN (see above).
 - Set `ADMOB.testing` to `false` for release.
 - Apple Developer account (iOS cloud build, TestFlight); Play Console setup and
   closed test; store icons and screenshots.

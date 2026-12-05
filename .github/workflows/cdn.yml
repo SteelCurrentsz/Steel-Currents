@@ -1,0 +1,67 @@
+# Publishes the ships' data to GitHub Pages, the game's free CDN.
+#
+# Every push to the branch Render deploys from builds the split game
+# (build/standalone.mjs --split: each hull packed, see build/pack-data.mjs)
+# and puts it on Pages, with cdn-manifest.json saying which source each file
+# was built from. The server on Render sends browsers there for a ship's data
+# rather than sending the megabytes itself (see cdnRedirect in
+# server/index.js), which is most of the site's bandwidth. The Pages site is
+# also a whole copy of the game that plays on its own.
+#
+# Needs Pages turned on once: Settings > Pages > Source: GitHub Actions.
+name: Ship data CDN
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/steel-currents-warship-game-ddpcli]
+    paths:
+      - .github/workflows/cdn.yml
+      - build/**
+      - client/**
+      - shared/**
+      - vendor/**
+      - server/**
+      - package.json
+      - package-lock.json
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push takes the place of one still waiting.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the split game and its manifest
+        run: |
+          node build/standalone.mjs --split
+          node build/cdn-manifest.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/split
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
