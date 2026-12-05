@@ -99,6 +99,8 @@ import {
 import { twoFingerGesture, TouchControls } from '../client/js/touch.js';
 import { startManeuver, flyManeuver, pathOf } from '../shared/pilot.js';
 import { suiseiGeometries, SUISEI, SUISEI_SEGS, SUISEI_PARTS } from '../client/js/render/suiseiModel.js';
+import { CASEMATES as ISE_CASEMATES, BATTERY_WALL as ISE_BATTERY_WALL, along as iseAlong } from '../client/js/render/iseLines.js';
+import { ports as isePorts } from '../client/js/render/ise.js';
 import { Bombs, bombScale } from '../client/js/render/ordnance.js';
 import { Nukes } from '../client/js/render/nuke.js';
 import { enterDogfight, stepDogfight } from '../shared/dogfight.js';
@@ -4462,6 +4464,40 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
   assert.ok(at >= 0, 'the Hyuga\'s model is not credited');
   const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
   assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
+});
+
+check('the Ise\'s battery is in casemates: her forecastle deck out to her side over it, her side up to it, a port for each 14 cm', () => {
+  const C = ISE_CASEMATES, BATTERY_WALL = ISE_BATTERY_WALL, along = iseAlong, ports = isePorts;
+  const sec = SHIP_CLASSES.ise.secondary;
+  const P = ports(sec.mounts, sec.reach);
+  assert.ok(P.length >= 4, `her side is open in ${P.length} ports`);
+  // Each gun stands in a port, and between them her side stands whole.
+  for (const m of sec.mounts.filter((q) => q.x > 0)) assert.ok(P.some(([a, b]) => m.z > a && m.z < b), `the 14 cm at ${m.z} has no port`);
+  const whole = P.slice(1).reduce((n, p, i) => n + (p[0] - P[i][1]), 0);
+  assert.ok(whole > 5, `only ${whole.toFixed(1)} m of her side stands between her ports`);
+  // No barrel crosses her side where it is plated, trained anywhere over its arc.
+  for (const m of sec.mounts) {
+    for (let a = m.angle - m.arc; a <= m.angle + m.arc; a += 0.01) {
+      for (let s = 0; s <= sec.reach; s += 0.1) {
+        const x = Math.abs(m.x + s * Math.sin(a)), z = m.z + s * Math.cos(a);
+        if (z < C.z0 || z > C.z1 || x < along(C.side, z) - C.t - 0.12 || x > along(C.side, z) + 0.05) continue;
+        assert.ok(P.some(([p0, p1]) => z > p0 && z < p1), `the 14 cm at (${m.x}, ${m.z}) trained ${a.toFixed(2)} meets her side at ${z.toFixed(2)}`);
+      }
+    }
+  }
+  // Her deck over the battery clears every shield (6.96 m) and lies under
+  // the model's own where the two meet; her side stands outboard of every
+  // shield's middle, and her inner wall inboard of it.
+  for (const m of sec.mounts.filter((q) => q.x > 0)) {
+    for (let dz = -1.4; dz <= 1.4; dz += 0.2) assert.ok(along(C.roof, m.z + dz) - C.under > 6.955, `her deck over the 14 cm at ${m.z} comes down on its shield`);
+    assert.ok(along(C.side, m.z) > m.x + 0.5 && along(BATTERY_WALL.line, m.z) < m.x - 1.2, `the 14 cm at ${m.z} is not between her side and her inner wall`);
+  }
+  const built = buildShip('ise');
+  assert.equal(built.secMounts.length, sec.mounts.length);
+  // The model's rail along her old deck edge, its waterway bar and its side
+  // plate forward are off her, and the round of her gunwale is painted steel.
+  const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
+  assert.ok(/remove: \[-1, 1\]/.test(prep) && /upright: true/.test(prep) && /thin: 0\.25/.test(prep) && /gunwale\(f\)/.test(prep), 'the Ise\'s old deck edge is left on her');
 });
 
 check('the Implacable flies eighty-one Seafires, Fireflies and Avengers, the Fireflies with bombs or sixteen rockets', () => {

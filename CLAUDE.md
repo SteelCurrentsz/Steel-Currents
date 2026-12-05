@@ -121,8 +121,14 @@ Satsuma's own textured 25 mm triples (`render/yamatoGuns.js`, cut from the
 Yamato skin by `build/prepare-yamato-guns.mjs`, which only reads it); their
 12.7 cm are their own model's. Both are cut with `decimate: false`: thinned,
 their superstructures broke into slivers. Stray poles and ribbons in the
-model are taken off with `removeFaces` (`node:`, `minLen:`); `MARK=n,m`,
-`RUNS=metres` and `FACES=n` on a prepare script help find them. Where a model's
+model are taken off with `removeFaces` (`node:`, `minLen:`, `minY:`,
+`upright:`, `thin:`); `MARK=n,m`, `RUNS=metres`, `FACES=n` and `PROBE=box` on a
+prepare script help find them. The Ise's model drew her 14 cm battery as an
+open trench (forecastle deck short of her side, no side above her upper
+deck); `iseLines.js` (CASEMATES) and `ise.js` build her casemates: deck out to
+the side, side up to it with a port per gun (`ports()`, from each gun's arc),
+rail and lip; the model's old edge rail, waterway bar and forward side plate
+are removed in `prepare-ise-hull.mjs`. Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the

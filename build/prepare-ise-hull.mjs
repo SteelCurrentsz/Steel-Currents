@@ -14,6 +14,13 @@
 //   node build/prepare-ise-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
+import { CASEMATES, along } from '../client/js/render/iseLines.js';
+
+// The round of her gunwale along her battery, under the side ise.js carries
+// up to her forecastle deck there (see CASEMATES): plating, and not the
+// planking a face looking up is given, or it reads as a ledge along her.
+const gunwale = (f) => f.hull && f.cy > 3.2 && f.cy < 5.45 && f.cz > CASEMATES.z0 && f.cz < CASEMATES.z1
+  && Math.abs(f.cx) > along(CASEMATES.side, f.cz) - 0.6;
 
 await prepare({
   name: 'Ise', script: 'build/prepare-ise-hull.mjs',
@@ -21,7 +28,7 @@ await prepare({
   out: 'client/js/render/iseHull.data.js',
   credit: '"Japanese Battleship Hyūga" by kriss50 (https://skfb.ly/ptuAM), CC BY 4.0',
   loa: 215.8, draught: 9.2, bow: '+z',
-  paints: SATSUMA_PAINTS, paint: satsumaPaint, paintLines: [0, BOOT], deckPaints: ['wood'],
+  paints: SATSUMA_PAINTS, paint: (f) => (gunwale(f) ? 'grey' : satsumaPaint(f)), paintLines: [0, BOOT], deckPaints: ['wood'],
   deckFallback: 8, amax: 2.0,
   // Her model as drawn, every face of it: thinned, her platforms, rails and
   // ladders came apart into slivers.
@@ -39,7 +46,33 @@ await prepare({
     { node: 247, x: [-16, 16], y: [4.9, 6.3], z: [-32, 15], minLen: 6 },
     // And across her upper deck and her forecastle.
     { node: 247, x: [-16, 16], y: [6.3, 11], z: [-32, 110], minLen: 6 },
+    // The waterway bar along her forecastle deck's edge over her battery,
+    // which ise.js carries out to her side (see CASEMATES there): left on
+    // it, it would lie across her planking there as a grey ribbon. Its sides
+    // and the deck's edge under it, and its top.
+    ...[-1, 1].flatMap((s) => [
+      { node: 235, x: s < 0 ? [-14.2, -9.4] : [9.4, 14.2], y: [6.88, 7.3], z: [-6, 56], upright: true },
+      { node: 235, x: s < 0 ? [-14.2, -9.4] : [9.4, 14.2], y: [7.04, 7.3], z: [-6, 56], thin: 0.25 },
+      { node: 235, x: s < 0 ? [-9.4, -7.9] : [7.9, 9.4], y: [6.95, 7.4], z: [48, 69.4], upright: true },
+      { node: 235, x: s < 0 ? [-9.4, -7.9] : [7.9, 9.4], y: [7.1, 7.45], z: [48, 69.4], thin: 0.25 },
+      // And the plate the model draws as her side from abreast No.2 to her
+      // bow, and the lip on it, four long faces: abreast No.2 it stood in the
+      // battery and stood up out of the deck over it; ise.js draws it forward
+      // of the battery (CASEMATES.fore).
+      { x: s < 0 ? [-8.45, -7.9] : [7.9, 8.45], y: [4.7, 7.5], z: [55.7, 77.5], minLen: 15 },
+    ]),
   ],
+  // The rail the model runs along her forecastle deck's edge, from abaft her
+  // funnel to forward of No.2: ise.js carries that deck out to her side over
+  // her battery, and the rail out with it (see CASEMATES there), so the
+  // model's would stand in the middle of it. Its stanchions and its courses,
+  // and not the bitts and ladders beside them; and the scraps of plating
+  // along that edge.
+  remove: [-1, 1].flatMap((s) => [
+    { x: s < 0 ? [-13.9, -6.9] : [6.9, 13.9], y: [6.9, 8.4], z: [-6.5, 56.2], nodes: [247], minSize: 0.9, slack: 0.05, wires: true },
+    { x: s < 0 ? [-8.45, -7.85] : [7.85, 8.45], y: [7.1, 8.4], z: [55.5, 70.47], nodes: [247], minSize: 0.9, slack: 0.05, wires: true },
+    { x: s < 0 ? [-14, -9] : [9, 14], y: [6.9, 7.2], z: [-6, 56], nodes: [235], hullToo: true, slack: 0.05 },
+  ]),
   kinds: {
     // Her sixteen 14 cm/50, eight a side, in the battery under her upper deck
     // from abaft her funnel to No.2's barbette: each a round shield on its

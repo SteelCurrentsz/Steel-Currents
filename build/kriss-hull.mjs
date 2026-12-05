@@ -877,6 +877,20 @@ export async function prepare(cfg) {
       if (box.node !== undefined && model.L[t] !== box.node) continue;
       // `minLen`: only faces at least that long, a wire's and not a plate's.
       if (box.minLen && Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(P[v[a]] - P[v[b]], P[v[a] + 1] - P[v[b] + 1], P[v[a] + 2] - P[v[b] + 2]))) < box.minLen) continue;
+      // `minY`: only faces wholly at least that high.
+      if (box.minY !== undefined && Math.min(P[v[0] + 1], P[v[1] + 1], P[v[2] + 1]) < box.minY) continue;
+      if (box.upright || box.thin) {
+        const e1 = [0, 1, 2].map((k) => P[v[1] + k] - P[v[0] + k]), e2 = [0, 1, 2].map((k) => P[v[2] + k] - P[v[0] + k]);
+        const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+        const area2 = Math.hypot(...n);
+        // `upright`: only faces standing within thirty degrees of upright.
+        if (box.upright && (!area2 || Math.abs(n[1]) / area2 > 0.5)) continue;
+        // `thin`: only faces narrower than that, a bar's and not a deck's.
+        if (box.thin) {
+          const long = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(P[v[a]] - P[v[b]], P[v[a] + 1] - P[v[b] + 1], P[v[a] + 2] - P[v[b] + 2])));
+          if (!long || area2 / long >= box.thin) continue;
+        }
+      }
       NOT_HERS.add(t); n++;
     }
     console.log(`removeFaces: ${n} faces taken off her`);

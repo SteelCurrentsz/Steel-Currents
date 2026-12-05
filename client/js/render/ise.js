@@ -14,12 +14,16 @@
 //
 // The model draws her sixteen 14 cm in the battery under her upper deck, from
 // abaft her funnel to No.2's barbette, and cut free of her they train (see
-// build/prepare-ise-hull.mjs). But it draws nothing behind them: no inner
-// wall to the battery, so that from abeam the sea showed straight through
-// her between her two decks, gun to gun, from one side to the other; and
+// build/prepare-ise-hull.mjs). But it draws the battery as an open trench
+// down her side: her forecastle deck stops short of her side, her side stops
+// at her upper deck under it, and there is no inner wall behind the guns, so
+// that from abeam the sea showed straight through her. So her casemates are
+// built here (see CASEMATES in iseLines.js): her forecastle deck carried out
+// to her side, her side carried up to it with a port for each gun, the
+// battery's inner wall, and a rail and a lip along the deck's new edge. And
 // under her bridge, between the after end of her forward 12.7 cm sponson and
-// where the wall of the deck over the battery takes up again, that wall is
-// not drawn either. Both are plated here.
+// where the wall of the deck over the battery takes up again, the model
+// draws no wall either: it is plated here too.
 //
 // She wears the Satsuma's colours and her look (satsumaLook.js), as her
 // sister the Hyuga does. Her mainmast yard is the model's flat sheet taken
@@ -33,6 +37,7 @@ import { satsumaGuns } from './yamatoGuns.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { box } from './shipkit.js';
 import { seamPlates, rod } from './seams.js';
+import { BATTERY_WALL, CASEMATES, along } from './iseLines.js';
 
 const SHIP = krissShip({
   id: 'ise', data: D,
@@ -56,17 +61,47 @@ export const iseSurfaceY = SHIP.surfaceY;
  * stands out either side, along her the gap's length.
  */
 export const BRIDGE_GAP = { x: 8.8, y0: 7.05, y1: 9.56, z0: 25.4, z1: 28.35, t: 0.12 };
+export { BATTERY_WALL, CASEMATES } from './iseLines.js';
+const sideAt = (z) => along(CASEMATES.side, z);
+const roofAt = (z) => along(CASEMATES.roof, z);
+const WALL_END = BATTERY_WALL.line[BATTERY_WALL.line.length - 1][0];
+const wallAt = (z) => (z <= WALL_END ? along(BATTERY_WALL.line, z) : CASEMATES.fore.wall);
+const innerAt = (z) => Math.min(z <= WALL_END ? Math.max(wallAt(z), CASEMATES.inner) : CASEMATES.fore.deck, sideAt(z) - 0.06);
 /**
- * The inner wall of her battery: from the deck the guns stand on to the deck
- * over them, inboard of every gun's shield however it is trained -- a metre
- * and a half in from the middle of each -- from where the battery opens abaft
- * her funnel to where it closes at No.2's barbette. [z, x] along her, port
- * side; the starboard is its mirror.
+ * Where her side must stand open for her 14 cm, [z0, z1] along her: wherever
+ * a gun's barrel crosses her side trained anywhere over its arc, and abreast
+ * its shield, with a hand's breadth to spare; two ports with less than
+ * fifteen centimetres of side between them are one.
  */
-export const BATTERY_WALL = {
-  y0: 4.35, y1: 7.12, t: 0.1,
-  line: [[-9.2, 9.5], [4.8, 9.7], [10.0, 11.0], [19.2, 11.0], [26.5, 10.9], [34.2, 10.5], [41.2, 9.9], [49.0, 8.9], [54.8, 7.2], [57.8, 6.4]],
-};
+const SHIELD = 1.45, PIER = 0.15;
+export function ports(mounts, reach) {
+  const out = [];
+  for (const m of mounts) {
+    if (m.x <= 0) continue;
+    // Its shield, where it comes within a hand of her side.
+    const gap = sideAt(m.z) - CASEMATES.t - m.x;
+    const half = gap < SHIELD ? Math.sqrt(SHIELD * SHIELD - gap * gap) : 0;
+    let lo = half ? m.z - half : Infinity, hi = half ? m.z + half : -Infinity;
+    for (let a = m.angle - m.arc; a <= m.angle + m.arc + 1e-9; a += 0.005) {
+      for (let s = 0; s <= reach + 0.2; s += 0.05) {
+        const x = m.x + s * Math.sin(a), z = m.z + s * Math.cos(a);
+        // Wherever it is in her side's thickness, with a barrel's girth to
+        // spare: at a fine angle to her side it is in it for metres.
+        const o = sideAt(z);
+        if (x >= o - CASEMATES.t - 0.18 && x <= o + 0.1) { lo = Math.min(lo, z - 0.2); hi = Math.max(hi, z + 0.2); }
+      }
+    }
+    out.push([lo, hi]);
+  }
+  out.sort((p, q) => p[0] - q[0]);
+  const merged = [];
+  for (const p of out) {
+    const last = merged[merged.length - 1];
+    if (last && p[0] - last[1] < PIER) last[1] = Math.max(last[1], p[1]);
+    else merged.push([...p]);
+  }
+  return merged;
+}
 /** Her mainmast yard: across her, at the height and station of the model's. */
 export const YARD = { y: 39.4, z: -41.12, span: 9.9, r: 0.09 };
 /** Where her bow section's plating meets her citadel's. */
@@ -92,14 +127,118 @@ function batteryWalls(g, ctx) {
   for (const sgn of [-1, 1]) {
     box(g, M.steel, w.t, w.y1 - w.y0, w.z1 - w.z0, sgn * (w.x - w.t / 2), (w.y0 + w.y1) / 2, (w.z0 + w.z1) / 2);
   }
-  const b = BATTERY_WALL;
+  casemates(g, ctx);
+}
+/** Her casemate deck, her side up to it with its ports, and her battery's inner wall (see CASEMATES). */
+function casemates(g, ctx) {
+  const C = CASEMATES;
+  const sec = ctx.CLS.secondary;
+  const P = ports(sec.mounts, sec.reach);
+  const open = (z) => P.some(([a, b]) => z > a + 1e-6 && z < b - 1e-6);
+  // Stations along her: every half metre, and the ends of every port.
+  const zs = new Set();
+  for (let z = C.z0; z < C.z1; z += 0.5) zs.add(+z.toFixed(3));
+  zs.add(C.z1);
+  for (const [a, b] of P) { zs.add(a); zs.add(b); }
+  const Z = [...zs].filter((z) => z >= C.z0 && z <= C.z1).sort((a, b) => a - b);
+  const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+  const STEEL = lin(SHELL.side), WOOD = lin(0x736c66);
+  const parts = { deck: { p: [], c: [] }, steel: { p: [], c: [] } };
+  // A quad, a b c d round it, as two triangles.
+  const quad = (k, col, a, b, c, d) => {
+    const q = parts[k];
+    for (const v of [a, b, c, a, c, d]) { q.p.push(...v); q.c.push(...col); }
+  };
   for (const sgn of [-1, 1]) {
-    for (let i = 1; i < b.line.length; i++) {
-      const [za, xa] = b.line[i - 1], [zb, xb] = b.line[i];
-      const len = Math.hypot(zb - za, xb - xa);
-      box(g, M.steel, b.t, b.y1 - b.y0, len + 0.06, sgn * (xa + xb) / 2, (b.y0 + b.y1) / 2, (za + zb) / 2,
-        Math.atan2(sgn * (xb - xa), zb - za));
+    const X = (x) => sgn * x;
+    for (let i = 1; i < Z.length; i++) {
+      const za = Z[i - 1], zb = Z[i], zm = (za + zb) / 2;
+      const ya = roofAt(za), yb = roofAt(zb);
+      const ia = innerAt(za), ib = innerAt(zb), oa = sideAt(za), ob = sideAt(zb);
+      // Her deck, out to her side, planked over and plated under.
+      quad('deck', WOOD, [X(ia), ya, za], [X(oa), ya, za], [X(ob), yb, zb], [X(ib), yb, zb]);
+      quad('steel', STEEL, [X(ia), ya - C.under, za], [X(oa), ya - C.under, za], [X(ob), yb - C.under, zb], [X(ib), yb - C.under, zb]);
+      // Her side: whole, or up to the sill of a port.
+      const top = open(zm) ? [C.sill, C.sill] : [ya - C.under, yb - C.under];
+      for (const off of [0, C.t]) {
+        quad('steel', STEEL, [X(oa - off), C.foot, za], [X(ob - off), C.foot, zb], [X(ob - off), top[1], zb], [X(oa - off), top[0], za]);
+      }
+      if (open(zm)) quad('steel', STEEL, [X(oa), C.sill, za], [X(ob), C.sill, zb], [X(ob - C.t), C.sill, zb], [X(oa - C.t), C.sill, za]);
+      // The battery's inner wall, up to the deck over it.
+      if ((za < WALL_END) === (zb <= WALL_END)) {
+        const wa = wallAt(za), wb = wallAt(zb);
+        quad('steel', STEEL, [X(wa), BATTERY_WALL.y0, za], [X(wb), BATTERY_WALL.y0, zb], [X(wb), yb - C.under, zb], [X(wa), ya - C.under, za]);
+      }
+      // The lip along the deck's edge: its outer face, its inner and its top.
+      for (const off of [0, C.t]) quad('steel', STEEL, [X(oa - off), ya, za], [X(ob - off), yb, zb], [X(ob - off), yb + C.lip, zb], [X(oa - off), ya + C.lip, za]);
+      quad('steel', STEEL, [X(oa), ya + C.lip, za], [X(ob), yb + C.lip, zb], [X(ob - C.t), yb + C.lip, zb], [X(oa - C.t), ya + C.lip, za]);
     }
+    // The jambs of her ports.
+    for (const [a, b] of P) {
+      for (const z of [a, b]) {
+        if (z <= C.z0 || z >= C.z1) continue;
+        const o = sideAt(z), y = roofAt(z) - C.under;
+        quad('steel', STEEL, [X(o), C.sill, z], [X(o - C.t), C.sill, z], [X(o - C.t), y, z], [X(o), y, z]);
+      }
+    }
+    // Where the inner wall turns in to No.2's barbette, across to the
+    // battery's inboard side forward of it.
+    {
+      const z = WALL_END, y = roofAt(z) - C.under;
+      quad('steel', STEEL, [X(along(BATTERY_WALL.line, z)), BATTERY_WALL.y0, z], [X(C.fore.wall), BATTERY_WALL.y0, z], [X(C.fore.wall), y, z], [X(along(BATTERY_WALL.line, z)), y, z]);
+    }
+    // Her side forward of the battery as the model draws it, and its lip.
+    {
+      const { a, b, c, d } = C.fore.plate;
+      const at = (p, q, z) => { const k = (z - p[0]) / (q[0] - p[0]); return [p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]; };
+      const foot = (z) => at(...(z <= b[0] ? [a, b] : [b, c]), z)[1];
+      const steps = [C.z1, b[0], c[0]];
+      for (let i = 1; i < steps.length; i++) {
+        const za = steps[i - 1], zb = steps[i];
+        const [xa, ya] = at(d, c, za), [xb, yb] = at(d, c, zb);
+        quad('steel', STEEL, [X(xa), foot(za), za], [X(xb), foot(zb), zb], [X(xb), yb, zb], [X(xa), ya, za]);
+        quad('steel', STEEL, [X(xa - 0.02), ya - C.lip, za], [X(xb - 0.02), yb - C.lip, zb], [X(xb - 0.02), yb, zb], [X(xa - 0.02), ya, za]);
+        quad('steel', STEEL, [X(xa), ya, za], [X(xb), yb, zb], [X(xb - 0.02), yb, zb], [X(xa - 0.02), ya, za]);
+      }
+    }
+    // And the bulkhead across her after end, with the lip along its top.
+    const z = C.z0, y = roofAt(z);
+    quad('steel', STEEL, [X(innerAt(z)), C.foot, z], [X(sideAt(z)), C.foot, z], [X(sideAt(z)), y + C.lip, z], [X(innerAt(z)), y + C.lip, z]);
+    // Her rail, along her side and across the after end where her deck drops
+    // to her upper deck.
+    const R = C.rail;
+    const edge = [];
+    for (let x = innerAt(z) + 0.3; x < sideAt(z) - R.in; x += R.every) edge.push([x, z + R.in]);
+    const n = Math.ceil((C.z1 - 0.3 - z) / R.every);
+    for (let k = 0; k <= n; k++) { const zz = z + R.in + ((C.z1 - 0.3 - z - R.in) * k) / n; edge.push([sideAt(zz) - R.in, zz]); }
+    edge.push([R.to[1], R.to[0]]);
+    edge.forEach(([x, zz], k) => {
+      const y = k === edge.length - 1 ? roofAt(C.z1) + 0.11 : roofAt(zz);
+      if (k < edge.length - 1) rod(g, ctx.M.steel, [X(x), y, zz], [X(x), y + R.h[1], zz], R.post);
+      if (k) {
+        const [px, pz] = edge[k - 1], py = k - 1 === edge.length - 1 ? y : roofAt(pz);
+        for (const h of R.h) rod(g, ctx.M.steel, [X(px), py + h, pz], [X(x), y + h, zz], R.bar);
+      }
+    });
+  }
+  const mats = ctx.materials();
+  for (const [k, mat] of [['deck', mats.deck], ['steel', mats.plating]]) {
+    const q = parts[k];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3));
+    geo.computeVertexNormals();
+    const n = geo.getAttribute('normal'), pos = geo.getAttribute('position');
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      if (ay >= ax && ay >= az) { uv[i * 2] = x; uv[i * 2 + 1] = z; } else if (ax >= az) { uv[i * 2] = z; uv[i * 2 + 1] = y; } else { uv[i * 2] = x; uv[i * 2 + 1] = y; }
+    }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = `casemates-${k}`;
+    g.add(mesh);
   }
 }
 export const buildIse = () => SHIP.build(batteryWalls);
