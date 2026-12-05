@@ -1,14 +1,13 @@
-// N3, the 18-inch battleship the Washington Treaty kept off the slips, traced
-// off the owner's reference model of her as she might have been refitted.
+// N3, the 18-inch battleship the Washington Treaty kept off the slips, cut
+// from the owner's model of her as she might have been refitted.
 //
 // Nine 18-inch in three triples, all forward of her machinery -- A and B
 // forward, X abaft her tower -- six twin 5.25-inch, and Bofors and Oerlikons.
 //
-// Every face of her is built afresh by build/prepare-n3-hull.mjs (see
-// build/trace-ship.mjs) out of what was measured off the model -- "N3 Class
-// Battleship Refit" by HMS Maid Nelson, whose licence lets the game look at
-// it but not carry it -- and she is put together by krissShip.js with her
-// armour and her insides, as any ship cut by build/kriss-hull.mjs is.
+// She is cut from the model's own pieces by build/prepare-n3-hull.mjs --
+// "N3 Class Battleship Refit" by HMS Maid Nelson, used with the owner's permission -- and put
+// together by krissShip.js with her armour
+// and her insides, as any ship cut by build/kriss-hull.mjs is.
 import * as D from './n3Hull.data.js';
 import { krissShip } from './krissShip.js';
 

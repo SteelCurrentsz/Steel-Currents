@@ -1,5 +1,5 @@
-// The Satsuma's look, for ships built afresh rather than cut from a model of
-// their own (the G3, the N3, the PT boat; see build/trace-ship.mjs): the
+// The Satsuma's look, worn by the G3, the N3 and the PT boat in place of
+// their models' own pictures: the
 // weathered plating and the worn teak the Satsuma is drawn in, cut out of the
 // Yamato's own pictures -- "Yamato" by vvmilleriii (https://skfb.ly/pzJ8Q),
 // CC BY 4.0, credited on the Credits screen -- as two small tiles, so a ship

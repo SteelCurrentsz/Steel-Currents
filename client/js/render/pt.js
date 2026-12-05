@@ -1,14 +1,12 @@
-// An Elco 80-foot PT boat, traced off the owner's reference model of one.
+// An Elco 80-foot PT boat, cut from the owner's model of one.
 //
 // Twenty-four metres of plywood and mahogany on three Packards: four Mark 18
 // tubes on her deck, two a side, a twin .50 in a tub either side of her
 // cockpit and a 20 mm on her stern.
 //
-// Every face of her is built afresh by build/prepare-pt-hull.mjs (see
-// build/trace-ship.mjs) out of what was measured off the model -- "Elco 80ft
-// PT" by ThomasBeerens, whose licence lets the game look at it but not carry
-// it -- and she is put together by krissShip.js, as any ship cut by
-// build/kriss-hull.mjs is.
+// She is cut from the model's own pieces by build/prepare-pt-hull.mjs --
+// "Elco 80ft PT" by ThomasBeerens, used with the owner's permission -- and put
+// together by krissShip.js, as any ship cut by build/kriss-hull.mjs is.
 import * as D from './ptHull.data.js';
 import { krissShip } from './krissShip.js';
 

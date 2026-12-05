@@ -1,5 +1,4 @@
-// The Satsuma's look, for the ships built afresh off a reference model rather
-// than cut from one of their own (the G3, the N3, the PT boat): her weathered
+// The Satsuma's look, worn by the G3, the N3 and the PT boat: her weathered
 // plating and her worn teak, out of the Yamato's own pictures (see
 // build/prepare-satsuma-look.mjs), in place of the plating and planking
 // textures.js draws for every other ship.

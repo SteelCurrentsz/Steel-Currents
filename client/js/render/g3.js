@@ -1,14 +1,13 @@
-// G3, the battlecruiser the Washington Treaty cancelled, traced off the
-// owner's reference model of her.
+// G3, the battlecruiser the Washington Treaty cancelled, cut from the
+// owner's model of her.
 //
 // Nine 16-inch in three triples, all forward of her machinery -- A and B
 // forward, X abaft her tower -- eight twin 6-inch, and the light guns of a
 // wartime refit.
 //
-// Every face of her is built afresh by build/prepare-g3-hull.mjs (see
-// build/trace-ship.mjs) out of what was measured off the model -- "G3 Class
-// Battlecruiser" by HMS Maid Nelson, whose licence lets the game look at it
-// but not carry it -- and she is put together by krissShip.js with her armour
+// She is cut from the model's own pieces by build/prepare-g3-hull.mjs --
+// "G3 Class Battlecruiser" by HMS Maid Nelson, used with the owner's permission -- and put
+// together by krissShip.js with her armour
 // and her insides, as any ship cut by build/kriss-hull.mjs is.
 import * as D from './g3Hull.data.js';
 import { krissShip } from './krissShip.js';

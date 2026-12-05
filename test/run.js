@@ -5579,8 +5579,8 @@ check('the Ranger carries seventy aircraft', () => {
 // ---- the ships of early December 2026 -------------------------------------
 // Each off the owner's model of her by build/prepare-<ship>-hull.mjs, armed
 // with the model's own guns: the battleships by krissShip.js, the carriers by
-// carrier.js. The Elco PT boat, the N3 and the G3 are not among them: their
-// models are licensed for no commercial use.
+// carrier.js. The Elco PT boat, the N3 and the G3 have checks of their own
+// below.
 const DEC26 = [
   { id: 'nevada', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-nevada-war-thunder-5da2b73f8e1c44218999666ccb9530c3', title: 'USS Nevada (War Thunder)', by: 'KojfDiscord' },
   { id: 'ironduke', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f', title: 'HMS Iron Duke (War Thunder)', by: 'KojfDiscord' },
@@ -5613,23 +5613,22 @@ check('the ships of early December 2026 come in their yards, are credited, and b
     assert.equal(built.aaMounts.length, lightMounts(cls).length, `${m.id}: light guns`);
     assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0, `${m.id}: tubes`);
   }
-  // Nothing licensed for no commercial use is in the game, or credited as if
-  // it were: the ships traced off such models name them only as references.
-  for (const by of ['ThomasBeerens', 'Venphoto', 'Maid Nelson']) {
-    for (let at = screen.indexOf(by); at >= 0; at = screen.indexOf(by, at + 1)) {
-      const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-      assert.ok(!credit.includes('creativecommons.org') && credit.includes('built afresh'), `${by}'s model is credited as carried`);
-    }
-  }
+  // Venphoto's model is licensed for no commercial use and is not in the game.
+  assert.ok(!screen.includes('Venphoto'), 'Venphoto\'s model is credited');
 });
 
-// ---- the traced ships: the G3, the N3 and the Elco PT boat ------------------
-// Measured off reference models the game may not carry (build/trace-ship.mjs)
-// and built afresh, in the Satsuma's plating and teak.
-check('the G3, the N3 and the PT boat are traced, not copied, and build with every mounting their datasheets list', () => {
+// ---- the G3, the N3 and the Elco PT boat ------------------------------------
+// Cut from the owner's models of them, used with permission, in the Satsuma's
+// plating and teak.
+check('the G3, the N3 and the PT boat are credited, in the Satsuma\'s look, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  assert.ok(/The G3, the N3 and the Elco PT boat are built afresh/.test(screen), 'the traced ships are not noted on the credits');
+  for (const [title, by, licence] of [['G3 Class Battlecruiser', 'HMS Maid Nelson', 'by-nc-nd'], ['N3 Class Battleship Refit', 'HMS Maid Nelson', 'by-nc-nd'], ['Elco 80ft PT', 'ThomasBeerens', 'by-nc']]) {
+    const at = screen.indexOf(`>${title}</a>`);
+    assert.ok(at >= 0, `${title} is not credited`);
+    const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+    assert.ok(credit.includes(by) && credit.includes(`licenses/${licence}/4.0/`), `${title}'s credit is not as its licence asks`);
+  }
   const want = { g3: ['BB', 'gbr', 'wwii'], n3: ['BB', 'gbr', 'wwii'], pt: ['DD', 'usa', 'wwii'] };
   for (const [id, [type, nation, era]] of Object.entries(want)) {
     const cls = SHIP_CLASSES[id];
@@ -5637,8 +5636,6 @@ check('the G3, the N3 and the PT boat are traced, not copied, and build with eve
     assert.equal(cls.type, type, `${id}: her type`);
     assert.equal(cls.nation, nation, `${id}: her nation`);
     assert.ok(SHIP_ORDER.includes(id) && WWII_ORDER.includes(id), `${id} is not in the Second World War's yard`);
-    const src = readFileSync(new URL(`../client/js/render/${id}Hull.data.js`, import.meta.url), 'utf8');
-    assert.ok(src.includes('traced (not copied)'), `${id}: her data does not say it is traced`);
     const r = readFileSync(new URL(`../client/js/render/${id}.js`, import.meta.url), 'utf8');
     assert.ok(/look: 'satsuma'/.test(r), `${id} is not in the Satsuma's look`);
     const built = buildShip(id);

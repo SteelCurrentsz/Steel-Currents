@@ -5583,11 +5583,9 @@ export const SHIP_CLASSES = {
     // Like the S-100 she has nothing that will stop a shell, and lives by her
     // speed, her size and the dark.
     //
-    // She is traced off the owner's reference model of one ("Elco 80ft PT" by
-    // ThomasBeerens), not carried: that model's licence is non-commercial, so
-    // build/prepare-pt-hull.mjs measures her lines, her cabin and where her
-    // guns stand off it, and builds her afresh out of those numbers
-    // (build/trace-ship.mjs).
+    // She is cut from the owner's model of one ("Elco 80ft PT" by
+    // ThomasBeerens, used with the owner's permission) by
+    // build/prepare-pt-hull.mjs.
     id: 'pt',
     name: 'PT boat',
     fullName: 'PT boat (Elco 80 ft)',
@@ -5691,11 +5689,9 @@ export const SHIP_CLASSES = {
     // was learnt drawing her went into the Nelsons, which are her shrunk to
     // the treaty and slowed to twenty-three.
     //
-    // She is traced off the owner's reference model of her as she might have
-    // been refitted ("G3 Class Battlecruiser" by HMS Maid Nelson), not carried:
-    // that model's licence is non-commercial, so build/prepare-g3-hull.mjs
-    // measures her lines, the plan of her upperworks and where her guns stand
-    // off it, and builds her afresh out of those numbers (build/trace-ship.mjs).
+    // She is cut from the owner's model of her as she might have been
+    // refitted ("G3 Class Battlecruiser" by HMS Maid Nelson, used with the
+    // owner's permission) by build/prepare-g3-hull.mjs.
     id: 'g3',
     name: 'G3',
     fullName: 'HMS G3',
@@ -5887,12 +5883,9 @@ export const SHIP_CLASSES = {
     // seriously meant to carry, on a ship slower than the G3 by nine knots and
     // the better armoured for it.
     //
-    // She is traced off the owner's reference model of her as she might have
-    // been refitted ("N3 Class Battleship Refit" by HMS Maid Nelson), not
-    // carried: that model's licence is non-commercial, so
-    // build/prepare-n3-hull.mjs measures her lines, the plan of her
-    // upperworks and where her guns stand off it, and builds her afresh out
-    // of those numbers (build/trace-ship.mjs). Her secondaries are the
+    // She is cut from the owner's model of her as she might have been
+    // refitted ("N3 Class Battleship Refit" by HMS Maid Nelson, used with the
+    // owner's permission) by build/prepare-n3-hull.mjs. Her secondaries are the
     // refit's twin 5.25-inch, her light guns its Bofors and Oerlikons.
     id: 'n3',
     name: 'N3',
