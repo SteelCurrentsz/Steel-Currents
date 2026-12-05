@@ -164,18 +164,77 @@ function closeHoles(T, P, fill) {
       if (v === s0 && loop.length >= 3) loops.push(loop);
     }
   }
-  let closed = 0;
+  let closed = 0, clipped = 0;
   for (const loop of loops) {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], c = [0, 0, 0];
     for (const v of loop) for (let k = 0; k < 3; k++) { const p = P[v * 3 + k]; lo[k] = Math.min(lo[k], p); hi[k] = Math.max(hi[k], p); c[k] += p / loop.length; }
     if (process.env.HOLES) console.log(`  hole of ${loop.length}: ${lo.map((p) => p.toFixed(4))} .. ${hi.map((p) => p.toFixed(4))}`);
     if (!fill(lo, hi, loop.length)) continue;
-    const m = P.length / 3;
-    P.push(...c);
-    for (let i = 0; i < loop.length; i++) out.push(loop[(i + 1) % loop.length], loop[i], m);
+    const tris = earClip(loop.slice().reverse(), P);
+    if (tris) { out.push(...tris); clipped++; }
+    else {
+      if (process.env.HOLES) console.log(`  fanned: ${loop.length} at ${lo.map((p) => p.toFixed(4))} .. ${hi.map((p) => p.toFixed(4))}`);
+      const m = P.length / 3;
+      P.push(...c);
+      for (let i = 0; i < loop.length; i++) out.push(loop[(i + 1) % loop.length], loop[i], m);
+    }
     closed++;
   }
-  console.log(`  ${loops.length} holes, ${closed} closed`);
+  console.log(`  ${loops.length} holes, ${closed} closed, ${clipped} of them flat`);
+  return out;
+}
+
+/**
+ * A loop of points `poly` (indices into `P`) closed with faces between its
+ * own points, as it lies seen square on to it (Newell's normal), ear by ear:
+ * a plate as flat as the plating round it, with no point in its middle to
+ * crease it. Its faces, the way the loop runs; null if it will not go.
+ */
+function earClip(poly, P, axis = false) {
+  const n = [0, 0, 0];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i] * 3, b = poly[(i + 1) % poly.length] * 3;
+    n[0] += (P[a + 1] - P[b + 1]) * (P[a + 2] + P[b + 2]);
+    n[1] += (P[a + 2] - P[b + 2]) * (P[a] + P[b]);
+    n[2] += (P[a] - P[b]) * (P[a + 1] + P[b + 1]);
+  }
+  if (axis) {
+    // Seen along whichever of her three axes it faces most nearly.
+    const k = [0, 1, 2].reduce((b, i) => (Math.abs(n[i]) > Math.abs(n[b]) ? i : b), 0);
+    for (let i = 0; i < 3; i++) n[i] = i === k ? Math.sign(n[k]) : 0;
+  }
+  const ln = Math.hypot(...n);
+  if (!ln) return null;
+  for (let k = 0; k < 3; k++) n[k] /= ln;
+  const t = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const u = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+  const lu = Math.hypot(...u);
+  for (let k = 0; k < 3; k++) u[k] /= lu;
+  const w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+  const q = new Map(poly.map((v) => [v, [P[v * 3] * u[0] + P[v * 3 + 1] * u[1] + P[v * 3 + 2] * u[2], P[v * 3] * w[0] + P[v * 3 + 1] * w[1] + P[v * 3 + 2] * w[2]]]));
+  const cross = (a, b, c) => (q.get(b)[0] - q.get(a)[0]) * (q.get(c)[1] - q.get(a)[1]) - (q.get(b)[1] - q.get(a)[1]) * (q.get(c)[0] - q.get(a)[0]);
+  const inside = (p, a, b, c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+  const left = poly.slice(), out = [];
+  let guard = 0;
+  while (left.length > 3 && guard++ < 20000) {
+    let cut = false;
+    // A true ear if there is one; failing that, a point on a straight run of
+    // the loop, which closes nothing.
+    for (const flat of [false, true]) {
+      for (let i = 0; i < left.length && !cut; i++) {
+        const a = left[(i + left.length - 1) % left.length], b = left[i], c = left[(i + 1) % left.length];
+        const x = cross(a, b, c);
+        if (flat ? Math.abs(x) > 1e-12 : x <= 0) continue;
+        if (!flat && left.some((p) => p !== a && p !== b && p !== c && inside(p, a, b, c))) continue;
+        if (!flat) out.push(a, b, c);
+        left.splice(i, 1);
+        cut = true;
+      }
+      if (cut) break;
+    }
+    if (!cut) return axis ? null : earClip(poly, P, true);
+  }
+  if (left.length === 3) out.push(...left);
   return out;
 }
 

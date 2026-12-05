@@ -21277,9 +21277,9 @@ export const SHIP_CLASSES = {
 // IJN Owari: the Ise made over -- a heavier, faster ship on her hull, with
 // twelve 41 cm in her six twin turrets for the Ise's 35.6 cm, a Type 21 radar
 // on her pagoda, the trunked funnel of a Kii-class battleship for the Ise's,
-// and a stronger light battery: two more twin 12.7 cm, one each side abreast
-// her mainmast, and eighteen triple 25 mm, nine a side, two of them in the
-// tubs of the Kii's deckhouse forward of her funnel. She is drawn off the
+// and a stronger light battery: four more twin 12.7 cm, two a side, abreast
+// her mainmast and her funnel, and twenty-four triple 25 mm, twelve a side,
+// two of them in the tubs of the Kii's deckhouse forward of her funnel. She is drawn off the
 // Ise's model with those changes made to it (see owari.js and
 // build/prepare-owari-hull.mjs); her funnel is cut out of the owner's model
 // of the Owari (build/owari-funnel.mjs) and her radar out of the Yamato's
@@ -21316,23 +21316,27 @@ export const SHIP_CLASSES = {
       ...I.aa,
       guns: [
         I.aa.guns[0],
-        // Her extra pair of twin 12.7 cm, one each side abreast her mainmast.
-        { ...I.aa.guns[0], piece: 'ha2', mounts: twin(side(10.5, -43, 6.28)) },
+        // Her four extra twin 12.7 cm, two a side: abreast her mainmast, and
+        // on her upper deck abreast her funnel's after leg, outside the
+        // deckhouse it stands on.
+        { ...I.aa.guns[0], piece: 'ha2', mounts: twin([...side(10.5, -43, 6.28), ...side(8, -1, 8.62)]) },
         // The Ise's twin 25 mm about her pagoda and on her mainmast; those
         // about the Ise's funnel went with it.
         { ...I.aa.guns[1], mounts: I.aa.guns[1].mounts.filter((m) => m.z > 20 || m.z < -30) },
-        // Her eighteen triple 25 mm, nine a side: abreast No.5, either side
-        // of her funnel over her battery, on her forecastle well forward of
-        // No.1 (clear of its guns as it trains), one in each tub of the
-        // deckhouse between her funnel and her pagoda, and two on her boat
-        // deck either side of that deckhouse.
+        // Her twenty-four triple 25 mm, twelve a side: abreast No.5, either
+        // side of her funnel over her battery, on her forecastle well forward
+        // of No.1 (clear of its guns as it trains), one in each tub of the
+        // deckhouse between her funnel and her pagoda, three on her boat deck
+        // either side of that deckhouse, one on the deck before her pagoda
+        // and one on her upper deck abreast No.2's deckhouse.
         { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
           mounts: triple([
             ...side(11, -52.5, 5.84), ...side(11, -48.6, 5.73),
             ...side(11.6, 5, 7.98), ...side(11.6, 9.7, 7.98), ...side(11.6, 14, 7.98),
             ...side(5, 76.5, 8.58),
             ...side(2.455, 16.334, 17.4),
-            ...side(6.3, 14.5, 10.52), ...side(6.3, 18.5, 10.52),
+            ...side(6.3, 10.8, 10.52), ...side(6.3, 14.5, 10.52), ...side(6.3, 18.5, 10.52),
+            ...side(8.5, 30.5, 10.52), ...side(9.2, 45, 8.13),
           ]) },
       ],
     },
@@ -21341,8 +21345,8 @@ export const SHIP_CLASSES = {
       displacement: 48285,
       mainRounds: 1200,
       tertiary: [
-        { caliber: 127, label: '12.7cm', barrels: 12, rounds: 6000 },
-        { caliber: 25, label: '25mm', barrels: 66, rounds: 198000 },
+        { caliber: 127, label: '12.7cm', barrels: 16, rounds: 8000 },
+        { caliber: 25, label: '25mm', barrels: 84, rounds: 252000 },
       ],
     },
   };
