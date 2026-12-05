@@ -33,6 +33,11 @@ const at = (f) => new URL(f, self.location).pathname;
 const HOME = at('./');
 const SHELL = (OFFLINE.shell || ['./']).map(at);
 const FILES = OFFLINE.files.map(at);
+// The ships' CDN, when the server sends their data there (server/index.js):
+// a module that came from it asks it, not this site, for what sits beside
+// it, so those are answered from the store too, under this site's names.
+const CDN = OFFLINE.cdn ? new URL(`${OFFLINE.cdn}/`).href : null;
+const CDN_NAME = /^([A-Za-z0-9_]+\.data\.(js|wasm)|unpack\.js)$/;
 // Where the store notes the version it has every file of.
 const FILLED = at('./__filled');
 
@@ -159,6 +164,11 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (CDN && req.url.startsWith(CDN)) {
+    const name = url.href.slice(CDN.length).split('?')[0];
+    if (CDN_NAME.test(name)) e.respondWith(answer(req, `${HOME}js/render/${name}`));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(HOME)) return;
   if (/^(ws|api|healthz|sw\.js|__filled)/.test(url.pathname.slice(HOME.length))) return;

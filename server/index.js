@@ -79,6 +79,11 @@ const server = http.createServer((req, res) => {
     });
   }
   if (req.url.split('?')[0] === '/sw.js') return serveWorker(req, res);
+  const away = cdnRedirect(req.url);
+  if (away) {
+    res.writeHead(302, { Location: away, 'Cache-Control': 'no-cache' });
+    return res.end();
+  }
   const file = safeResolve(req.url);
   if (!file) return notFound(res);
   serveFile(req, res, file);
@@ -154,6 +159,82 @@ const OFFLINE_FILES = [path.join(ROOT, 'client/css/style.css'), ...everyModule()
 const SHELL = ['/', ...[path.join(ROOT, 'client/css/style.css'), ...BOOT,
   ...OFFLINE_FILES.filter((f) => /Model\.data\.js$/.test(f))].map(pageName)];
 
+// The ships' data from GitHub Pages, the game's free CDN.
+//
+// A hull is megabytes, and serving every ship to every new captain -- and
+// again after every deploy, as the offline store refills -- was nearly all the
+// bandwidth Render bills for. .github/workflows/cdn.yml publishes the split
+// build to Pages, each data file packed (build/pack-data.mjs) and its packed
+// strings beside it as `.data.wasm`, with cdn-manifest.json naming the source
+// each was packed from. A browser asking for a data file is sent there when,
+// and only when, that source is the very file this server has: a hull changed
+// in a deploy Pages has not caught up with is served from here, as before.
+//
+// The packed module asks for its strings and for unpack.js beside itself. A
+// module the offline store hands back is read as if it came from here, so
+// those come here too (`/js/render/x.data.wasm`, `/js/render/unpack.js`) and
+// are sent on to Pages in the same way -- and the store keeps them under these
+// names, so a ship it has put away is still there with no signal.
+//
+// DATA_CDN sets where the CDN is; DATA_CDN=off serves everything from here.
+const DATA_CDN = (process.env.DATA_CDN ?? 'https://steelcurrentsz.github.io/Steel-Currents').replace(/\/+$/, '');
+const CDN_ON = DATA_CDN && DATA_CDN !== 'off';
+let cdn = null;
+async function refreshCdn() {
+  try {
+    const res = await fetch(`${DATA_CDN}/cdn-manifest.json`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return;
+    const m = await res.json();
+    if (m && m.files && m.version) cdn = m;
+  } catch {
+    // Pages unreachable: keep what was known, or serve from here.
+  }
+}
+if (CDN_ON) {
+  refreshCdn();
+  // Pages deploys a few minutes after Render does; looked at again until then.
+  setInterval(refreshCdn, 2 * 60 * 1000).unref();
+}
+const DATA_PATH = /^\/js\/render\/([A-Za-z0-9_]+\.data)\.(js|wasm)$/;
+// The CDN's entry for a data file, if what it has is what is here.
+function cdnEntry(name) {
+  const entry = cdn && cdn.files[`${name}.js`];
+  if (!entry) return null;
+  const file = path.join(ROOT, 'client/js/render', `${name}.js`);
+  let st;
+  try { st = fs.statSync(file); } catch { return null; }
+  return contentTag(file, st) === entry.src.slice(0, 16) ? entry : null;
+}
+function cdnRedirect(url) {
+  if (!CDN_ON || !cdn) return null;
+  const at = url.split('?')[0];
+  if (at === '/js/render/unpack.js') return `${DATA_CDN}/unpack.js?v=${cdn.version.slice(0, 12)}`;
+  const m = DATA_PATH.exec(at);
+  if (!m) return null;
+  const entry = cdnEntry(m[1]);
+  if (!entry || (m[2] === 'wasm' && !entry.bin)) return null;
+  return `${DATA_CDN}/${m[1]}.${m[2]}?v=${entry.src.slice(0, 12)}`;
+}
+// What the offline store has to keep beside the data files sent to Pages: the
+// packed strings of each, and unpack.js. The aircraft's go with the shell.
+function cdnExtras() {
+  const all = [];
+  const shell = [];
+  if (!CDN_ON || !cdn) return { all, shell };
+  for (const f of OFFLINE_FILES) {
+    const m = /([A-Za-z0-9_]+\.data)\.js$/.exec(f);
+    if (!m || !f.startsWith(path.join(ROOT, 'client/js/render') + path.sep)) continue;
+    const entry = cdnEntry(m[1]);
+    if (!entry) continue;
+    if (!all.length) { all.push('/js/render/unpack.js'); shell.push('/js/render/unpack.js'); }
+    if (!entry.bin) continue;
+    const bin = `/js/render/${m[1]}.wasm`;
+    all.push(bin);
+    if (/Model\.data$/.test(m[1])) shell.push(bin);
+  }
+  return { all, shell };
+}
+
 function serveWorker(req, res) {
   let tags;
   let body;
@@ -163,8 +244,15 @@ function serveWorker(req, res) {
   } catch {
     return notFound(res);
   }
-  const version = crypto.createHash('sha1').update(tags).digest('hex').slice(0, 12);
-  const offline = { version, shell: SHELL, files: ['/', ...OFFLINE_FILES.map(pageName)] };
+  const extra = cdnExtras();
+  const version = crypto.createHash('sha1').update(tags).update(extra.all.join())
+    .digest('hex').slice(0, 12);
+  const offline = {
+    version,
+    ...(extra.all.length ? { cdn: DATA_CDN } : {}),
+    shell: [...SHELL, ...extra.shell],
+    files: ['/', ...OFFLINE_FILES.map(pageName), ...extra.all],
+  };
   const data = Buffer.from(`const OFFLINE = ${JSON.stringify(offline)};\n${body}`);
   send(req, res, {
     'Content-Type': MIME['.js'],
