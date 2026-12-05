@@ -21274,6 +21274,74 @@ export const SHIP_CLASSES = {
 
 };
 
+// IJN Owari: the Ise made over -- a heavier, faster ship on her hull, with
+// twelve 41 cm in her six twin turrets for the Ise's 35.6 cm, a Type 21 radar
+// on her pagoda, the trunked funnel of a Kii-class battleship for the Ise's,
+// and a stronger light battery: two more twin 12.7 cm, one each side abreast
+// her mainmast, and twelve triple 25 mm, six a side. She is drawn off the
+// Ise's model with those changes made to it (see owari.js and
+// build/prepare-owari-hull.mjs); her funnel is cut out of the owner's model
+// of the Owari (build/owari-funnel.mjs) and her radar out of the Yamato's
+// (build/prepare-owari-radar.mjs). Her turrets are the Ise's as the model
+// draws them, bored out.
+{
+  const I = SHIP_CLASSES.ise;
+  const side = (x, z, my, arc = 1.92) => [
+    { x, z, angle: 1.57, arc, rest: 1.5708, guns: 0, my },
+    { x: -x, z, angle: -1.57, arc, rest: -1.5708, guns: 0, my },
+  ];
+  const twin = (m) => m.map((s) => ({ ...s, guns: 2 }));
+  const triple = (m) => m.map((s) => ({ ...s, guns: 3 }));
+  SHIP_CLASSES.owari = {
+    ...I,
+    id: 'owari',
+    name: 'Owari',
+    fullName: 'IJN Owari',
+    className: 'Owari',
+    blurb: 'The Ise made over: twelve 41 cm in her six twin turrets, a Kii\'s trunked funnel, radar on her pagoda and twenty-nine knots.',
+    hull: { ...I.hull, funnels: [[0, 4.4, 26.8]] },
+    // Heavier than the Ise by her bigger guns and her machinery.
+    hp: 84000,
+    maxSpeed: 29 * KNOTS,
+    // A Type 21 on her pagoda: the Nagato's set, and the Yamato's.
+    radarRange: 9500,
+    gun: {
+      ...I.gun,
+      name: '41 cm/45 3rd Year Type',
+      caliber: 406, reload: 30, traverse: 0.06, range: 23000,
+      shells: shells(406, 13600, 6300, 620, 790, 0.26),
+    },
+    aa: {
+      ...I.aa,
+      guns: [
+        I.aa.guns[0],
+        // Her extra pair of twin 12.7 cm, one each side abreast her mainmast.
+        { ...I.aa.guns[0], piece: 'ha2', mounts: twin(side(10.5, -43, 6.28)) },
+        // The Ise's twin 25 mm about her pagoda and on her mainmast; those
+        // about the Ise's funnel went with it.
+        { ...I.aa.guns[1], mounts: I.aa.guns[1].mounts.filter((m) => m.z > 20 || m.z < -30) },
+        // Her twelve triple 25 mm, six a side: abreast No.5, either side of
+        // her funnel over her battery, and either side of No.1.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
+          mounts: triple([
+            ...side(11, -52.5, 5.84), ...side(11, -48.6, 5.73),
+            ...side(11.6, 5, 7.98), ...side(11.6, 9.7, 7.98), ...side(11.6, 14, 7.98),
+            ...side(6, 67.5, 8.44),
+          ]) },
+      ],
+    },
+    datasheet: {
+      ...I.datasheet,
+      displacement: 48285,
+      mainRounds: 1200,
+      tertiary: [
+        { caliber: 127, label: '12.7cm', barrels: 12, rounds: 6000 },
+        { caliber: 25, label: '25mm', barrels: 48, rounds: 144000 },
+      ],
+    },
+  };
+}
+
 // donotredo: the Yamato is finished and checked (no holes, no misshapes,
 // nothing extra). Leave her model and this class as they are when the ships
 // are redone before release.
@@ -26771,7 +26839,7 @@ export const HULL_TOUGHNESS = 2.3;
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
   'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**

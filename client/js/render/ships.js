@@ -179,6 +179,7 @@ const SCULPTED = {
   pennsylvania: () => import('./pennsylvania.js').then((m) => { KRISS.pennsylvania = m.buildPennsylvania; }),
   ise: () => import('./ise.js').then((m) => { KRISS.ise = m.buildIse; }),
   hyuga: () => import('./hyuga.js').then((m) => { KRISS.hyuga = m.buildHyuga; }),
+  owari: () => import('./owari.js').then((m) => { KRISS.owari = m.buildOwari; }),
   amagi: () => import('./amagi.js').then((m) => { KRISS.amagi = m.buildAmagi; }),
   type7c: () => import('./type7c.js').then((m) => { KRISS.type7c = m.buildType7c; }),
   type7c41: () => import('./type7c41.js').then((m) => { KRISS.type7c41 = m.buildType7c41; }),

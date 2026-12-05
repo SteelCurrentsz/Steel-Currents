@@ -3441,9 +3441,10 @@ check('the Fuso is commissioned before the Mutsu, after the Kongo and the Amagi'
   // the Yamato.
   assert.equal(SHIP_ORDER[i + 1], 'ise', `after the Fuso comes ${SHIP_ORDER[i + 1]}`);
   assert.equal(SHIP_ORDER[i + 2], 'hyuga', `after the Ise comes ${SHIP_ORDER[i + 2]}`);
-  assert.equal(SHIP_ORDER[i + 3], 'mutsu', `after the Hyuga comes ${SHIP_ORDER[i + 3]}`);
-  assert.equal(SHIP_ORDER[i + 4], 'nagato', `after the Mutsu comes ${SHIP_ORDER[i + 4]}`);
-  assert.equal(SHIP_ORDER[i + 5], 'yamato', `after the Nagato comes ${SHIP_ORDER[i + 5]}`);
+  assert.equal(SHIP_ORDER[i + 3], 'owari', `after the Hyuga comes ${SHIP_ORDER[i + 3]}`);
+  assert.equal(SHIP_ORDER[i + 4], 'mutsu', `after the Owari comes ${SHIP_ORDER[i + 4]}`);
+  assert.equal(SHIP_ORDER[i + 5], 'nagato', `after the Mutsu comes ${SHIP_ORDER[i + 5]}`);
+  assert.equal(SHIP_ORDER[i + 6], 'yamato', `after the Nagato comes ${SHIP_ORDER[i + 6]}`);
   const cls = SHIP_CLASSES.fuso;
   assert.equal(cls.fullName, 'IJN Fuso');
   assert.equal(cls.type, 'BB', 'she is not a battleship');
@@ -4452,7 +4453,7 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
     // In the Satsuma's shade: not lightened as a dark ship is.
     assert.ok(!(built.group.userData.lifted > 1), `${id}: her paint was lightened`);
   }
-  const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
+  const prep = readFileSync(new URL('../build/ise-config.mjs', import.meta.url), 'utf8');
   assert.ok(/SATSUMA_PAINTS/.test(prep) && /removeFaces/.test(prep), 'the Ise is not cut in the Satsuma\'s colours, or keeps her flat yard');
   // Neither is thinned out (thinned, their superstructures came apart into
   // slivers), and the Hyuga's rail through her superstructure is gone.
@@ -4465,6 +4466,45 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
   assert.ok(at >= 0, 'the Hyuga\'s model is not credited');
   const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
   assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
+});
+
+check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, twelve 12.7 cm and twelve triple 25 mm, every added gun in a pair across her', () => {
+  const C = SHIP_CLASSES.owari, I = SHIP_CLASSES.ise;
+  assert.equal(SHIP_ORDER.indexOf('owari'), SHIP_ORDER.indexOf('hyuga') + 1);
+  assert.ok(WWII_ORDER.includes('owari'), 'she is not in the WWII yard');
+  assert.equal(C.fullName, 'IJN Owari');
+  assert.deepEqual(C.turrets, I.turrets, 'her turrets are not the Ise\'s');
+  assert.equal(C.gun.caliber, 406);
+  assert.ok(Math.abs(C.maxSpeed / KNOTS - 29) < 1e-9, 'she does not make 29 knots');
+  assert.equal(C.datasheet.displacement, 48285);
+  assert.ok(C.radarRange > 0, 'she has no radar');
+  const by = Object.fromEntries(C.aa.guns.map((g) => [g.piece, g]));
+  assert.equal(by.ha.mounts.length + by.ha2.mounts.length, 6);
+  assert.equal(by.aa.mounts.length, 12);
+  assert.ok(/triple/.test(by.aa.name));
+  assert.equal(C.datasheet.tertiary[0].barrels, 12);
+  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 36);
+  // Each of her added guns has its fellow on her other side.
+  for (const g of [by.ha2, by.aa]) for (const m of g.mounts) {
+    assert.ok(g.mounts.some((n) => n.x === -m.x && n.z === m.z && n.my === m.my), `the ${g.name} at ${m.x}, ${m.z} has no fellow`);
+  }
+  const built = buildShip('owari');
+  assert.equal(built.turrets.length, 6);
+  assert.equal(built.aaMounts.length, lightMounts(C).length);
+  assert.equal(built.secMounts.length, 16);
+  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 12, 'her triples are not the Satsuma\'s');
+  // Her radar, in the Yamato's pictures, on her rangefinder's arms.
+  let radar = null;
+  built.group.traverse((o) => { if (o.userData.skinKey === 'radar') radar = o; });
+  assert.ok(radar && radar.children.some((c) => c.isMesh && c.geometry.attributes.uv), 'she has no radar drawn');
+  const box = new THREE.Box3().setFromObject(radar);
+  assert.ok(box.min.y > 38 && box.max.y < 42.5 && box.min.z > 25 && box.max.z < 29.5, `her radar is not on her rangefinder: ${JSON.stringify(box)}`);
+  // Her funnel is the Kii's, cut out of the owner's model, and credited.
+  const src = readFileSync(new URL('../build/prepare-owari-hull.mjs', import.meta.url), 'utf8');
+  assert.ok(/owariFunnel/.test(src), 'her funnel is not the Kii\'s');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-credits"'));
+  assert.ok(screen.includes('Owari'), 'the Owari\'s funnel model is not credited');
 });
 
 check('the Hyuga\'s side goes up flush to her forecastle deck from the break to her bow: no ledge down it, and no wall or rail of the model\'s standing on it', () => {
@@ -4552,7 +4592,7 @@ check('the Ise\'s battery is in casemates: her forecastle deck out to her side o
   assert.equal(built.secMounts.length, sec.mounts.length);
   // The model's rail along her old deck edge, its waterway bar and its side
   // plate forward are off her, and the round of her gunwale is painted steel.
-  const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
+  const prep = readFileSync(new URL('../build/ise-config.mjs', import.meta.url), 'utf8');
   assert.ok(/remove: \[-1, 1\]/.test(prep) && /upright: true/.test(prep) && /thin: 0\.25/.test(prep) && /gunwale\(f\)/.test(prep), 'the Ise\'s old deck edge is left on her');
   // Abaft the battery the model's forecastle deck ends on a slant over open
   // space: that edge is closed down to her upper deck as far as the inner
@@ -8266,11 +8306,12 @@ check('the Credits screen credits the model the Slava is drawn from', () => {
 check('the IJN Mutsu is commissioned after the Fuso, in the Second World War yard, armed as she was built', () => {
   const i = SHIP_ORDER.indexOf('mutsu');
   assert.ok(i >= 0, 'the Mutsu is not in the yard');
-  assert.equal(SHIP_ORDER[i - 1], 'hyuga', `before the Mutsu comes ${SHIP_ORDER[i - 1]}`);
-  assert.equal(SHIP_ORDER[i - 2], 'ise', `before the Hyuga comes ${SHIP_ORDER[i - 2]}`);
-  assert.equal(SHIP_ORDER[i - 3], 'fuso', `before the Ise comes ${SHIP_ORDER[i - 3]}`);
+  assert.equal(SHIP_ORDER[i - 1], 'owari', `before the Mutsu comes ${SHIP_ORDER[i - 1]}`);
+  assert.equal(SHIP_ORDER[i - 2], 'hyuga', `before the Owari comes ${SHIP_ORDER[i - 2]}`);
+  assert.equal(SHIP_ORDER[i - 3], 'ise', `before the Hyuga comes ${SHIP_ORDER[i - 3]}`);
+  assert.equal(SHIP_ORDER[i - 4], 'fuso', `before the Ise comes ${SHIP_ORDER[i - 4]}`);
   const w = WWII_ORDER.indexOf('mutsu');
-  assert.ok(w > 2 && WWII_ORDER[w - 1] === 'hyuga' && WWII_ORDER[w - 2] === 'ise' && WWII_ORDER[w - 3] === 'fuso', 'she is not in the Second World War yard after the Fuso, the Ise and the Hyuga');
+  assert.ok(w > 3 && WWII_ORDER[w - 1] === 'owari' && WWII_ORDER[w - 2] === 'hyuga' && WWII_ORDER[w - 3] === 'ise' && WWII_ORDER[w - 4] === 'fuso', 'she is not in the Second World War yard after the Fuso, the Ise, the Hyuga and the Owari');
   assert.ok(!MODERN_ORDER.includes('mutsu'), 'she is in the Modern yard');
   const cls = SHIP_CLASSES.mutsu;
   assert.equal(cls.fullName, 'IJN Mutsu');
