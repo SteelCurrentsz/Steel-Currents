@@ -99,7 +99,7 @@ import {
 import { twoFingerGesture, TouchControls } from '../client/js/touch.js';
 import { startManeuver, flyManeuver, pathOf } from '../shared/pilot.js';
 import { suiseiGeometries, SUISEI, SUISEI_SEGS, SUISEI_PARTS } from '../client/js/render/suiseiModel.js';
-import { CASEMATES as ISE_CASEMATES, BATTERY_WALL as ISE_BATTERY_WALL, along as iseAlong } from '../client/js/render/iseLines.js';
+import { CASEMATES as ISE_CASEMATES, BATTERY_WALL as ISE_BATTERY_WALL, along as iseAlong, edgeAt as iseEdgeAt } from '../client/js/render/iseLines.js';
 import { ports as isePorts, BARBETTE3 as ISE_BARBETTE3 } from '../client/js/render/ise.js';
 import { Bombs, bombScale } from '../client/js/render/ordnance.js';
 import { Nukes } from '../client/js/render/nuke.js';
@@ -4480,7 +4480,7 @@ check('the Ise\'s battery is in casemates: her forecastle deck out to her side o
     for (let a = m.angle - m.arc; a <= m.angle + m.arc; a += 0.01) {
       for (let s = 0; s <= sec.reach; s += 0.1) {
         const x = Math.abs(m.x + s * Math.sin(a)), z = m.z + s * Math.cos(a);
-        if (z < C.z0 || z > C.z1 || x < along(C.side, z) - C.t - 0.12 || x > along(C.side, z) + 0.05) continue;
+        if (z < C.z0 || z > C.z1 || x < iseEdgeAt(z) - C.t - 0.12 || x > iseEdgeAt(z) + 0.05) continue;
         assert.ok(P.some(([p0, p1]) => z > p0 && z < p1), `the 14 cm at (${m.x}, ${m.z}) trained ${a.toFixed(2)} meets her side at ${z.toFixed(2)}`);
       }
     }
@@ -4490,7 +4490,7 @@ check('the Ise\'s battery is in casemates: her forecastle deck out to her side o
   // shield's middle, and her inner wall inboard of it.
   for (const m of sec.mounts.filter((q) => q.x > 0)) {
     for (let dz = -1.4; dz <= 1.4; dz += 0.2) assert.ok(along(C.roof, m.z + dz) - C.under > 6.955, `her deck over the 14 cm at ${m.z} comes down on its shield`);
-    assert.ok(along(C.side, m.z) > m.x + 0.5 && along(BATTERY_WALL.line, m.z) < m.x - 1.2, `the 14 cm at ${m.z} is not between her side and her inner wall`);
+    assert.ok(iseEdgeAt(m.z) > m.x + 0.5 && along(BATTERY_WALL.line, m.z) < m.x - 1.2, `the 14 cm at ${m.z} is not between her side and her inner wall`);
   }
   const built = buildShip('ise');
   assert.equal(built.secMounts.length, sec.mounts.length);
@@ -4499,13 +4499,15 @@ check('the Ise\'s battery is in casemates: her forecastle deck out to her side o
   const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
   assert.ok(/remove: \[-1, 1\]/.test(prep) && /upright: true/.test(prep) && /thin: 0\.25/.test(prep) && /gunwale\(f\)/.test(prep), 'the Ise\'s old deck edge is left on her');
   // Abaft the battery the model's forecastle deck ends on a slant over open
-  // space: that edge is closed down to her upper deck as far as the after
-  // bulkhead, which stands just abaft her aftmost port (and not metres
-  // further aft, where it stood out as a box beside No.3), and the model's
-  // ladder, rail and lip on it are off her. And No.3's barbette is closed.
+  // space: that edge is closed down to her upper deck as far as the inner
+  // wall, and from there the battery's deck and side run along the slant to
+  // her side, as her sister the Hyuga's do (and not squared off across her,
+  // where it stood out as a box beside No.3); the model's ladder, rail and
+  // lip on it are off her. And No.3's barbette is closed.
   const W = C.well, wAt = (z) => W.a[1] + ((W.b[1] - W.a[1]) * (z - W.a[0])) / (W.b[0] - W.a[0]);
-  assert.ok(W.a[0] < C.z0 && wAt(C.z0) < along(BATTERY_WALL.line, C.z0) && wAt(W.b[0]) > along(BATTERY_WALL.line, W.b[0]), 'the edge abaft her battery does not meet her inner wall');
-  assert.ok(C.z0 < P[0][0] && P[0][0] - C.z0 < 1.5, `her casemate deck runs ${(P[0][0] - C.z0).toFixed(1)} m aft of her aftmost port`);
+  assert.ok(W.a[0] < C.z0 && Math.abs(wAt(C.z0) - along(BATTERY_WALL.line, C.z0)) < 0.05, 'the slant abaft her battery does not meet her inner wall at its after end');
+  for (let z = C.z0; z < C.z1; z += 0.5) assert.ok(Math.abs(iseEdgeAt(z) - Math.min(wAt(z), along(C.side, z))) < 1e-9, `her deck's edge at ${z} is neither the slant nor her side`);
+  assert.ok(wAt(P[0][0]) < along(C.side, P[0][0]), 'her aftmost port is not in the slant');
   assert.ok(W.y < along(C.roof, C.z0) + 0.01 && W.floor < W.y, 'the Ise\'s slanting edge is not closed under her deck');
   assert.ok(/nodes: \[247\], slack: 0\.05, wires: true \}/.test(prep) && /thin: 0\.12/.test(prep), 'the Ise\'s ladder off her slanting edge is left on her');
   let closed = 0, barbette = 0;

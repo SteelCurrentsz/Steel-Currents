@@ -130,9 +130,11 @@ the side, side up to it with a port per gun (`ports()`, from each gun's arc),
 rail and lip; the model's old edge rail, waterway bar and forward side plate
 are removed in `prepare-ise-hull.mjs`. Abaft the battery the model's
 forecastle deck ends on a slant over open space; `CASEMATES.well` closes that
-edge down to the upper deck and rails it, and the casemate deck starts at
-`z0` -2, just aft of the aftmost port (carried further aft it stood out as a
-box beside No.3). The model's ladder, rail and lip on that edge are removed. Where a model's
+edge down to the upper deck as far as the inner wall (`z0`), and from there
+the casemate deck and side follow the slant out to her side (`edgeAt`), as the
+Hyuga's does; the after two 14 cm a side fire aft through ports in it. The
+model's ladder, rail and lip on that edge are removed. No.3's barbette was
+open on its forward port quarter; `BARBETTE3` in ise.js plates it. Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the

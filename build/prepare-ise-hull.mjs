@@ -14,13 +14,15 @@
 //   node build/prepare-ise-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
-import { CASEMATES, along } from '../client/js/render/iseLines.js';
+import { CASEMATES, along, edgeAt } from '../client/js/render/iseLines.js';
 
 // The round of her gunwale along her battery, under the side ise.js carries
 // up to her forecastle deck there (see CASEMATES): plating, and not the
 // planking a face looking up is given, or it reads as a ledge along her.
+// Abaft where the slant her forecastle deck ends on meets her side, her
+// gunwale is the open deck's, as the model paints it.
 const gunwale = (f) => f.hull && f.cy > 3.2 && f.cy < 5.45 && f.cz > CASEMATES.z0 && f.cz < CASEMATES.z1
-  && Math.abs(f.cx) > along(CASEMATES.side, f.cz) - 0.6;
+  && along(CASEMATES.side, f.cz) - edgeAt(f.cz) < 0.3 && Math.abs(f.cx) > along(CASEMATES.side, f.cz) - 0.6;
 
 await prepare({
   name: 'Ise', script: 'build/prepare-ise-hull.mjs',
@@ -77,8 +79,9 @@ await prepare({
     { x: s < 0 ? [-13.9, -6.9] : [6.9, 13.9], y: [6.9, 8.4], z: [-6.5, 56.2], nodes: [247], minSize: 0.9, slack: 0.05, wires: true },
     { x: s < 0 ? [-8.45, -7.85] : [7.85, 8.45], y: [7.1, 8.4], z: [55.5, 70.47], nodes: [247], minSize: 0.9, slack: 0.05, wires: true },
     { x: s < 0 ? [-14, -9] : [9, 14], y: [6.9, 7.2], z: [-6, 56], nodes: [235], hullToo: true, slack: 0.05 },
-    // The ladder down off that slanting edge, and the broken rail along it,
-    // which ise.js draws whole (CASEMATES.well).
+    // The ladder down off her forecastle deck's slanting edge abaft her
+    // battery, and the broken rail along it, which ise.js draws whole
+    // (CASEMATES.well).
     { x: s < 0 ? [-8.4, -4.7] : [4.7, 8.4], y: [4.6, 8.1], z: [-10.1, -5.9], nodes: [247], slack: 0.05, wires: true },
     { x: s < 0 ? [-8.4, -6.2] : [6.2, 8.4], y: [4.6, 7.0], z: [-9.0, -5.9], nodes: [241], slack: 0.05 },
   ]),

@@ -37,7 +37,7 @@ import { satsumaGuns } from './yamatoGuns.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { box } from './shipkit.js';
 import { seamPlates, rod } from './seams.js';
-import { BATTERY_WALL, CASEMATES, along } from './iseLines.js';
+import { BATTERY_WALL, CASEMATES, along, edgeAt } from './iseLines.js';
 
 const SHIP = krissShip({
   id: 'ise', data: D,
@@ -68,7 +68,9 @@ export { BATTERY_WALL, CASEMATES } from './iseLines.js';
  * the plate her turret stands on.
  */
 export const BARBETTE3 = { c: [0, -10.12], r: 4.74, a: [-57, 3], y: [7.0, 9.6] };
-const sideAt = (z) => along(CASEMATES.side, z);
+// Her deck's edge over the battery: her side, or abaft it the slant her
+// forecastle deck ends on (see CASEMATES.well).
+const sideAt = edgeAt;
 const roofAt = (z) => along(CASEMATES.roof, z);
 const WALL_END = BATTERY_WALL.line[BATTERY_WALL.line.length - 1][0];
 const wallAt = (z) => (z <= WALL_END ? along(BATTERY_WALL.line, z) : CASEMATES.fore.wall);
@@ -76,18 +78,6 @@ const innerAt = (z) => Math.min(z <= WALL_END ? Math.max(wallAt(z), CASEMATES.in
 const WELL = CASEMATES.well;
 /** The model's slanting forecastle edge abaft the battery, x at z. */
 const wellAt = (z) => WELL.a[1] + ((WELL.b[1] - WELL.a[1]) * (z - WELL.a[0])) / (WELL.b[0] - WELL.a[0]);
-/** Where that edge meets the inner wall: forward of it, the battery's deck. */
-const WELL_END = (() => {
-  let lo = CASEMATES.z0, hi = WELL.b[0];
-  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (wellAt(m) < innerAt(m)) lo = m; else hi = m; }
-  return lo;
-})();
-/** The planking over the corner inboard of the inner wall, at x, z. */
-const wellDeckAt = (x, z) => {
-  if (z < CASEMATES.z0 || x <= wellAt(z)) return WELL.y;
-  const i = innerAt(z);
-  return x >= i ? roofAt(z) : WELL.y + ((roofAt(z) - WELL.y) * (x - wellAt(z))) / (i - wellAt(z));
-};
 /**
  * Where her side must stand open for her 14 cm, [z0, z1] along her: wherever
  * a gun's barrel crosses her side trained anywhere over its arc, and abreast
@@ -222,46 +212,24 @@ function casemates(g, ctx) {
         quad('steel', STEEL, [X(xa), ya, za], [X(xb), yb, zb], [X(xb - 0.02), yb, zb], [X(xa - 0.02), ya, za]);
       }
     }
-    // The scrap of corner forward of the after bulkhead between the model's
-    // slanting edge and the inner wall (see CASEMATES.well): planked over and
-    // plated under, out to where the battery's deck takes over.
+    // Under the model's slanting edge abaft her battery, down to her upper
+    // deck (see CASEMATES.well): forward of `z0` the battery's side carries
+    // that edge on out to her side.
     {
-      const W = [];
-      for (let z = C.z0; z < WELL_END; z += 0.5) W.push(z);
-      W.push(WELL_END);
-      for (let i = 1; i < W.length; i++) {
-        const za = W[i - 1], zb = W[i];
-        const ia = wellAt(za) - WELL.tuck, ib = wellAt(zb) - WELL.tuck, oa = innerAt(za), ob = innerAt(zb);
-        const ya = roofAt(za), yb = roofAt(zb);
-        quad('deck', WOOD, [X(ia), WELL.y, za], [X(oa), ya, za], [X(ob), yb, zb], [X(ib), WELL.y, zb]);
-        quad('steel', STEEL, [X(ia), WELL.y - C.under, za], [X(oa), ya - C.under, za], [X(ob), yb - C.under, zb], [X(ib), WELL.y - C.under, zb]);
-      }
-      // And under the model's edge abaft the bulkhead, down to her upper deck.
       const n = Math.ceil((C.z0 - WELL.a[0]) / 0.5);
       for (let k = 0; k < n; k++) {
         const za = WELL.a[0] + ((C.z0 - WELL.a[0]) * k) / n, zb = WELL.a[0] + ((C.z0 - WELL.a[0]) * (k + 1)) / n;
         quad('steel', STEEL, [X(wellAt(za)), WELL.floor, za], [X(wellAt(zb)), WELL.floor, zb], [X(wellAt(zb)), WELL.y, zb], [X(wellAt(za)), WELL.y, za]);
       }
     }
-    // And the bulkhead across her after end, with the lip along its top: from
-    // her side in to the model's edge.
-    const z = C.z0, y = roofAt(z), w0 = wellAt(z), i0 = innerAt(z);
-    quad('steel', STEEL, [X(i0), C.foot, z], [X(sideAt(z)), C.foot, z], [X(sideAt(z)), y + C.lip, z], [X(i0), y + C.lip, z]);
-    quad('steel', STEEL, [X(w0), C.foot, z], [X(i0), C.foot, z], [X(i0), y + C.lip, z], [X(w0), WELL.y + C.lip, z]);
-    // Her rail: along the model's slanting edge from her after deckhouse,
-    // across the after end where her deck drops to her upper deck, and along
-    // her side.
+    // Her rail: along that slanting edge from her after deckhouse, and on
+    // along her deck's edge over the battery, the slant and then her side.
     const R = C.rail;
     const edge = [];
-    {
-      const za = WELL.a[0] + 0.6, zb = z + R.in, n = Math.ceil((zb - za) / (R.every * 0.87));
-      for (let k = 0; k < n; k++) { const zz = za + ((zb - za) * k) / n; edge.push([wellAt(zz) - R.in, zz]); }
-    }
-    for (let x = wellAt(z + R.in) - R.in; x < sideAt(z) - R.in; x += R.every) edge.push([x, z + R.in]);
-    const n = Math.ceil((C.z1 - 0.3 - z) / R.every);
-    for (let k = 0; k <= n; k++) { const zz = z + R.in + ((C.z1 - 0.3 - z - R.in) * k) / n; edge.push([sideAt(zz) - R.in, zz]); }
+    const za = WELL.a[0] + 0.6, n = Math.ceil((C.z1 - 0.3 - za) / R.every);
+    for (let k = 0; k <= n; k++) { const zz = za + ((C.z1 - 0.3 - za) * k) / n; edge.push([sideAt(zz) - R.in, zz]); }
     edge.push([R.to[1], R.to[0]]);
-    const railY = (x, zz) => (zz < WELL_END && x < innerAt(zz) ? wellDeckAt(x, zz) : roofAt(zz));
+    const railY = (x, zz) => (zz < C.z0 ? WELL.y : roofAt(zz));
     edge.forEach(([x, zz], k) => {
       const y = k === edge.length - 1 ? roofAt(C.z1) + 0.11 : railY(x, zz);
       if (k < edge.length - 1) rod(g, ctx.M.steel, [X(x), y, zz], [X(x), y + R.h[1], zz], R.post);

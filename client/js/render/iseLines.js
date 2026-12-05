@@ -24,12 +24,12 @@ export const BATTERY_WALL = {
  * (`roof`, [z, y] of its planking, a centimetre or two under the model's own
  * where the two overlap), her side carried up to it (`side`, [z, x] of her
  * plating at her upper deck, where her hull's round of gunwale stops), a
- * bulkhead across the after end at `z0`, and a port in her side for each gun,
+ * slant she ends on abaft it (`well`), and a port in her side for each gun,
  * as long as its barrel sweeps her side over its arc (worked out from her
  * mountings, see `ports`) and from `sill` up to the deck over it.
  */
 export const CASEMATES = {
-  z0: -2.0, z1: 69.6, foot: 4.0, sill: 5.3, t: 0.08, under: 0.008,
+  z0: -1.65, z1: 69.6, foot: 4.0, sill: 5.3, t: 0.08, under: 0.008,
   // Her forecastle deck's planking, half a centimetre under the model's own:
   // it is drawn barely over her 14 cm's shields, at 6.97 m abreast her bridge.
   roof: [[-9.2, 7.115], [-4.6, 7.115], [-4.0, 6.982], [19, 6.975], [20, 6.965], [25.5, 6.965], [26.5, 6.985], [30, 6.993],
@@ -61,17 +61,23 @@ export const CASEMATES = {
   // and its two courses, which run on into the model's at `to` [z, x], its
   // first stanchion forward of the battery.
   rail: { in: 0.12, every: 1.6, h: [0.5, 1.0], post: 0.025, bar: 0.016, to: [70.49, 8.06] },
-  // Abaft her battery the model ends her forecastle deck on a slant, out
-  // from her after deckhouse at `a` to the inner wall at `b` [z, x], with
-  // nothing under its edge: a sheet over her upper deck with the hollow under
-  // it open. It is closed down to her upper deck (`floor`, its top at `y`)
-  // from `a` to the after bulkhead at `z0`, where her side goes up to the deck
-  // over the battery, and the rail runs along it; the scrap of corner between
-  // it and the inner wall forward of `z0` is planked over (tucked `tuck`
-  // under the model's edge). The model's ladder down off that edge, its rail
-  // and its lip are taken off her (see build/prepare-ise-hull.mjs).
-  well: { a: [-10.39, 4.65], b: [0.73, 10.96], y: 6.975, tuck: 0.1, floor: 4.7 },
+  // The model ends her forecastle deck abaft her battery on a slant, out
+  // from her after deckhouse at `a` through `b` [z, x], with nothing under
+  // its edge: a sheet over her upper deck with the hollow under it open. It
+  // is closed down to her upper deck (`floor`, its top at `y`) as far as
+  // `z0`, where the slant meets the battery's inner wall; forward of that the
+  // battery's deck runs out to the slant and its side stands along it, until
+  // the slant meets her side -- as her sister the Hyuga's does. Her two after
+  // 14 cm a side, trained aft, fire out of ports in it. The model's ladder
+  // down off that edge, its rail and its lip are taken off her (see
+  // build/prepare-ise-hull.mjs).
+  well: { a: [-10.39, 4.65], b: [0.73, 10.96], y: 6.975, floor: 4.7 },
 };
+/** Her deck's edge over the battery at z, x: her side, or abaft it the slant (`well`). */
+export function edgeAt(z) {
+  const W = CASEMATES.well;
+  return Math.min(along(CASEMATES.side, z), W.a[1] + ((W.b[1] - W.a[1]) * (z - W.a[0])) / (W.b[0] - W.a[0]));
+}
 /** A [z, v] table read at z. */
 export function along(t, z) {
   if (z <= t[0][0]) return t[0][1];
