@@ -2,7 +2,7 @@
 //
 // Two hundred and fourteen metres of the last of Fisher's "splendid cats":
 // eight 13.5-inch in four twin turrets -- A and B forward, Q abaft her
-// third funnel, X aft -- twelve 6-inch in a battery
+// third funnel, X aft -- ten 6-inch in a battery
 // in her side, two 3-inch high-angle guns and four submerged 21-inch tubes,
 // on a hull that made twenty-nine knots. She fought at the Dogger Bank and at
 // Jutland with Beatty's battlecruisers.
@@ -14,11 +14,11 @@
 //
 //   * her four turrets, the owner's 13.5-inch twin on its barbette, its
 //     barrels on a cradle that elevates;
-//   * her twelve 6-inch, each in its port in her side: its barrel swings in a
+//   * her ten 6-inch, each in its port in her side: its barrel swings in a
 //     ball in her plating, training and laying as the gun is aimed;
 //   * her two 3-inch, the owner's model of the gun on its pedestal;
 //   * her four submerged 21-inch tubes, two a side, forward and aft;
-//   * her four screws, which turn, and her rudder;
+//   * her four screws, which turn, on their shafts and A-brackets;
 //
 // and, inside her, her armour and her interior, fitted to her own lines.
 //
@@ -290,22 +290,28 @@ function armour(g, cls = CLS) {
   }
 }
 
-// ------------------------------------------------------- screws, rudder --
+// ------------------------------------------------------------- screws --
+
+/** A round bar from (x0, y0, z0) to (x1, y1, z1). */
+function bar(g, m, r, [x0, y0, z0], [x1, y1, z1], seg = 12) {
+  const d = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0);
+  const c = cyl(g, m, r, r, d.length(), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, seg);
+  c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return c;
+}
 
 // Her four screws, on the ends of her shafts (see prepare-tiger-hull.mjs):
-// her wing shafts come out of her well forward, carried on A-brackets.
+// each shaft run forward and up into her bottom, carried on an A-bracket
+// just forward of its boss. Her rudder and her skeg are the model's.
 function screws(g) {
   for (const s of TIGER_SCREWS) {
-    if (s.wing) {
-      // Its shaft, run forward into her from the hub, and the A-bracket
-      // that carries it a little forward of the screw.
-      const shaft = cyl(g, M.steelDark, 0.28, 0.28, 14.0, s.x, s.y + 0.5, s.z + 7.0, 12);
-      shaft.rotation.x = Math.PI / 2 - 0.07;
-      for (const lean of [-0.45, 0.45]) {
-        const strut = box(g, M.steel, 0.25, 2.6, 0.6, s.x + Math.sin(lean) * 0.9 * Math.sign(s.x), s.y + 1.3, s.z + 2.0);
-        strut.rotation.z = lean;
-      }
+    bar(g, M.steelDark, 0.26, [s.x, s.y, s.z + 0.4], [s.x, s.into.y, s.into.z]);
+    for (const [x0, y0, z0, x1, y1, z1] of s.legs) {
+      const leg = bar(g, M.steel, 0.16, [x0, y0, z0], [x1, y1, z1], 8);
+      leg.scale.set(1, 1, 2.2);
     }
+    // The bracket's bearing round the shaft.
+    cyl(g, M.steelDark, 0.42, 0.42, 0.9, s.x, s.legs[0][1], s.legs[0][2], 14).rotation.x = Math.PI / 2;
     const hub = new THREE.Group();
     hub.position.set(s.x, s.y, s.z);
     hub.userData.dynamic = true;
@@ -323,16 +329,6 @@ function screws(g) {
   }
 }
 
-/**
- * Her rudder: one balanced rudder on her centreline abaft her inner screws,
- * where her keel rises to her stern, on a stock that goes up into her.
- */
-function rudder(g) {
-  const z0 = -105.2, z1 = -101.8, foot = -9.4, head = -6.2;
-  box(g, M.steelDark, 0.5, head - foot, z1 - z0, 0, (head + foot) / 2, (z0 + z1) / 2);
-  cyl(g, M.steelDark, 0.3, 0.3, 5.0, 0, head + 2.4, z1 - 1.0, 10);
-}
-
 // ---------------------------------------------------------------- build ----
 
 const staticOf = (cls) => [
@@ -340,7 +336,6 @@ const staticOf = (cls) => [
   ['barbettes', barbettes],
   ['armour', (g) => armour(g, cls)],
   ['screws', screws],
-  ['rudder', rudder],
 ];
 
 /** The Tiger, armed off her datasheet. */

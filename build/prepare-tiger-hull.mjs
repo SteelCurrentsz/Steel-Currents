@@ -64,9 +64,9 @@ let m = (() => {
   console.log('her bbox', lo.map((v) => v.toFixed(2)).join(' '), '..', hi.map((v) => v.toFixed(2)).join(' '));
 }
 // Her breadth. build/tiger-source.mjs took the model in to 0.8 of its
-// breadth, which leaves her 29.8 m across her waterline; she was 27.6 m
+// breadth, which leaves her 29.5 m across her waterline; she was 27.6 m
 // (90 ft 6 in). Taken in the rest of the way here, her normals with her.
-export const BREADTH = 0.9243;
+export const BREADTH = 0.9356;
 for (let i = 0; i < m.P.length; i += 3) {
   m.P[i] *= BREADTH;
   const nx = m.N[i] / BREADTH, l = Math.hypot(nx, m.N[i + 1], m.N[i + 2]) || 1;
@@ -83,7 +83,7 @@ console.log('winding fixed:', fixWinding(m), 'of', m.T.length / 3, 'triangles we
 // her, and goes with them.
 {
   const rig = wires(m, { r: 0.22, minLen: 1.6, girth: 1.0, air: 1.4, loose: true, near: 0.35, crowd: 3,
-    only: (x, y) => y > 15.5 });
+    only: (x, y) => y > 11.0 });
   // And the stays the decimation pressed flat to her funnels and her masts,
   // which no longer stand out over anything: every run of thin faces high
   // over her decks that is long and straight and leans -- a stay leans, where
@@ -95,7 +95,7 @@ console.log('winding fixed:', fixWinding(m), 'of', m.T.length / 3, 'triangles we
     const byEdge = new Map();
     const ek = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);
     for (let t = 0; t < nf; t++) {
-      if (!thin[t] || middle(m, t)[1] < 15.5) continue;
+      if (!thin[t] || middle(m, t)[1] < 11.0) continue;
       for (let j = 0; j < 3; j++) {
         const k = ek(canonR[m.T[t * 3 + j]], canonR[m.T[t * 3 + (j + 1) % 3]]);
         if (!byEdge.has(k)) byEdge.set(k, []);
@@ -105,7 +105,7 @@ console.log('winding fixed:', fixWinding(m), 'of', m.T.length / 3, 'triangles we
     const group = new Int32Array(nf).fill(-1);
     let g = 0, stays = 0, faces = 0;
     for (let t0 = 0; t0 < nf; t0++) {
-      if (group[t0] >= 0 || !thin[t0] || middle(m, t0)[1] < 15.5) continue;
+      if (group[t0] >= 0 || !thin[t0] || middle(m, t0)[1] < 11.0) continue;
       const run = [t0];
       group[t0] = g;
       for (let q = 0; q < run.length; q++) {
@@ -139,7 +139,7 @@ console.log('winding fixed:', fixWinding(m), 'of', m.T.length / 3, 'triangles we
       const lean = Math.asin(Math.min(1, Math.abs(v[1]))) * 180 / Math.PI;
       // High aloft, over her foretop's rails, a wire that hangs plumb or
       // runs level is a wire too, if it is fine and long.
-      if ((hi - lo > 1.8 && off < 0.22 && lean > 12 && lean < 80) || (c[1] > 30 && hi - lo > 3 && off < 0.08)) {
+      if ((hi - lo > 1.8 && off < 0.22 && lean > 12 && lean < 80) || (c[1] > 20 && hi - lo > 3 && off < 0.08)) {
         for (const t of run) rig[t] = 1;
         stays++; faces += run.length;
       }
@@ -443,6 +443,127 @@ function capOn(within, paintOf) {
   return { n, tris, open };
 }
 
+// ---- her stern gear -----------------------------------------------------------------
+// The model's screws, shafts and brackets came out of its decimation crumpled
+// and fused into her bottom: blades folded into one another, a shaft bent
+// back on itself. They are cut off her, along her bottom as it runs either
+// side of them, and the cut plated over; tiger.js gives her four screws that
+// turn, on shafts and A-brackets of their own. Her balanced rudder, which
+// came through whole, and her keel are left as the model has them.
+//
+// Her bottom there: the lowest of her at every point, closed -- the highest
+// of that within a hand's span either way, then the lowest of that -- which
+// lifts it off anything hanging under her narrower than the span: a shaft, a
+// bracket's leg, a screw's disc.
+const STERN = { z0: -92.0, z1: -52.0, x0: 0.6, x1: 7.5, step: 0.25, wx: 0.9, wz: 1.75 };
+let bottomAt = null;
+{
+  const { P, T } = m;
+  const S = STERN, nx = Math.round((2 * S.x1) / S.step) + 1, nz = Math.round((S.z1 - S.z0) / S.step) + 1;
+  const low = new Float32Array(nx * nz).fill(NaN);
+  for (let t = 0; t < T.length; t += 3) {
+    const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3;
+    if (Math.max(P[a + 1], P[b + 1], P[c + 1]) > 1.0) continue;
+    const fn = faceNormal(m, T[t], T[t + 1], T[t + 2]);
+    if (fn[1] > -0.05 * Math.hypot(...fn)) continue;
+    const xs = [P[a], P[b], P[c]], zs = [P[a + 2], P[b + 2], P[c + 2]];
+    const d = (zs[1] - zs[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (zs[0] - zs[2]);
+    if (Math.abs(d) < 1e-12) continue;
+    const i0 = Math.max(0, Math.ceil((Math.min(...xs) + S.x1) / S.step)), i1 = Math.min(nx - 1, Math.floor((Math.max(...xs) + S.x1) / S.step));
+    const k0 = Math.max(0, Math.ceil((Math.min(...zs) - S.z0) / S.step)), k1 = Math.min(nz - 1, Math.floor((Math.max(...zs) - S.z0) / S.step));
+    for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) {
+      const x = -S.x1 + i * S.step, z = S.z0 + k * S.step;
+      const l1 = ((zs[1] - zs[2]) * (x - xs[2]) + (xs[2] - xs[1]) * (z - zs[2])) / d;
+      const l2 = ((zs[2] - zs[0]) * (x - xs[2]) + (xs[0] - xs[2]) * (z - zs[2])) / d;
+      const l3 = 1 - l1 - l2;
+      if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+      const y = l1 * P[a + 1] + l2 * P[b + 1] + l3 * P[c + 1];
+      const q = k * nx + i;
+      if (!(y <= low[q])) low[q] = y;
+    }
+  }
+  const raw = new Float32Array(nx * nz);
+  // Closed, over half a metre either way, which lifts it off the slivers
+  // of a bracket's leg left where her plating over it was torn.
+  {
+    const R = Math.round(0.5 / S.step);
+    const filt = (src, pick) => {
+      const out = new Float32Array(nx * nz).fill(NaN);
+      for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+        let v = NaN;
+        for (let di = -R; di <= R; di++) for (let dk = -R; dk <= R; dk++) {
+          const ii = i + di, kk = k + dk;
+          if (ii < 0 || ii >= nx || kk < 0 || kk >= nz) continue;
+          const q = src[kk * nx + ii];
+          if (!Number.isNaN(q) && (Number.isNaN(v) || pick(q, v))) v = q;
+        }
+        out[k * nx + i] = v;
+      }
+      return out;
+    };
+    raw.set(low);
+    low.set(filt(filt(low, (q, v) => q > v), (q, v) => q < v));
+  }
+  // Along her keel, where what the model hung there -- a skeg drawn as a
+  // loop of tube -- comes down to her keel's depth, her bottom is taken
+  // straight across from either side of it, a little under.
+  const KEEL = 0.6;
+  const keelAt = (z) => {
+    const k = Math.max(0, Math.min(nz - 1, Math.round((z - S.z0) / S.step)));
+    const a = raw[k * nx + Math.round((S.x1 - KEEL) / S.step)], b = raw[k * nx + Math.round((S.x1 + KEEL) / S.step)];
+    return Math.min(a, b) - 0.02;
+  };
+  bottomAt = (x, z) => {
+    if (Math.abs(x) < KEEL) return keelAt(z);
+    const fi = (x + S.x1) / S.step, fk = (z - S.z0) / S.step;
+    const i = Math.floor(fi), k = Math.floor(fk);
+    if (i < 0 || i >= nx - 1 || k < 0 || k >= nz - 1) return NaN;
+    const u = fi - i, w = fk - k, q = (ii, kk) => low[kk * nx + ii];
+    return (q(i, k) * (1 - u) + q(i + 1, k) * u) * (1 - w) + (q(i, k + 1) * (1 - u) + q(i + 1, k + 1) * u) * w;
+  };
+  if (process.env.STERNDBG) {
+    for (const z of [-90, -86, -80, -70, -60, -55]) {
+      console.log(z, [0.5, 1, 2, 3, 4, 5, 6, 7].map((x) => {
+        const i = Math.round((x + S.x1) / S.step), k = Math.round((z - S.z0) / S.step);
+        return `${x}:${bottomAt(x, z).toFixed(2)}/${low[k * nx + i].toFixed(2)}`;
+      }).join(' '));
+    }
+  }
+  // Cut along it, a few centimetres under, either side of her keel and
+  // forward of her rudder.
+  const LIP = 0.04;
+  const zone = (x, z) => Math.abs(x) > S.x0 && Math.abs(x) < S.x1 - 1 && z > S.z0 + 0.5 && z < S.z1 - 1
+    && !(Math.abs(x) < 0.6 && z < -91.1);
+  const g = (x, y, z) => {
+    if (!zone(x, z)) return -1;
+    const b = bottomAt(x, z);
+    return Number.isNaN(b) ? -1 : b - LIP - y;
+  };
+  cutAway(g, 'her stern gear');
+  const cap = capOn((x, y, z) => zone(x, z) && Math.abs(y - (bottomAt(x, z) - LIP)) < 0.06, RED);
+  console.log(`her stern gear: ${cap.n} cuts plated over, ${cap.tris} triangles, ${cap.open} open`);
+  // What the cut left hanging by nothing: a blade's tip beside her keel.
+  {
+    const drop = new Set();
+    for (const c of components(m)) {
+      if (c.tris.length > 600 || c.hi[1] > -2 || c.lo[2] < S.z0 - 2 || c.hi[2] > S.z1) continue;
+      for (const t of c.tris) drop.add(t);
+    }
+    m = subMesh(m, (t) => !drop.has(t));
+    console.log(`her stern gear: ${drop.size} triangles left loose taken off`);
+  }
+  // What the cut leaves open in her bottom -- where a shaft or a bracket's
+  // leg went into her -- is plated over.
+  const aft = (t) => { const [, cy, cz] = middle(m, t); return cz < S.z1 + 2 && cz > S.z0 - 8 && cy < -1; };
+  const sternPart = subMesh(m, aft), rest = subMesh(m, (t) => !aft(t));
+  const shut = closeSmallHoles(sternPart, 70);
+  for (let t = sternPart.C.length - shut.tris; t < sternPart.C.length; t++) sternPart.C[t] = RED;
+  append(rest, sternPart);
+  m = rest;
+  console.log(`her stern gear: ${shut.n} openings in her bottom plated over`);
+}
+if (process.env.DUMP && process.env.STAGE === 'stern') { await dump(process.env.DUMP, m); process.exit(0); }
+
 // ---- her turrets ----------------------------------------------------------------------
 // A and B forward, B superfiring over A from the deck over her forward
 // superstructure; Q amidships abaft her third funnel and X aft, both facing
@@ -453,27 +574,60 @@ function capOn(within, paintOf) {
 //
 // The 13.5-inch is put on its pivot MAIN_FACE metres behind its face, the
 // model's gunhouse face where hers is, and seated on her deck there.
-export const MAIN_SCALE = 12.5;
+// The model's gunhouses are ten metres long and seven across; the owner's
+// 13.5-inch is drawn to them.
+export const MAIN_SCALE = 10.5;
 const MAIN_FACE = (0.185 + 0.17) * MAIN_SCALE;
 export const TURRETS = [
-  { name: 'A', face: 83.0, z0: 68.3, z1: 83.4, deck: [9, 11], rest: 0, barrel: { z1: 97 } },
-  { name: 'B', face: 65.3, z0: 50.6, z1: 65.7, deck: [13, 14.5], rest: 0, barrel: { z1: 80 } },
-  { name: 'Q', face: -38.9, z0: -39.3, z1: -24.5, deck: [11.3, 12.8], rest: Math.PI, barrel: { z0: -53 } },
-  { name: 'X', face: -92.3, z0: -92.7, z1: -79.2, deck: [8.5, 10], rest: Math.PI, barrel: { z0: -103 } },
+  { name: 'A', face: 62.3, z0: 50.6, z1: 62.7, deck: [5.6, 6.9], lift: 0.6, rest: 0, barrel: { z1: 74.5 } },
+  { name: 'B', face: 48.0, z0: 37.4, z1: 48.8, deck: [7.9, 9.0], lift: 1.3, rest: 0, barrel: { z1: 59.5 } },
+  { name: 'Q', face: -29.0, z0: -29.6, z1: -18.2, deck: [5.6, 6.9], lift: 1.0, rest: Math.PI, barrel: { z0: -40.0 } },
+  { name: 'X', face: -70.7, z0: -71.2, z1: -60.0, deck: [3.4, 4.6], lift: 1.2, rest: Math.PI, barrel: { z0: -81.5 } },
 ].map((t) => ({ ...t, x: 0, z: +(t.face + (t.rest ? MAIN_FACE : -MAIN_FACE)).toFixed(2) }));
 for (const t of TURRETS) {
-  const foot = { x0: -5.75, x1: 5.75, z0: t.z0, z1: t.z1 };
+  const foot = { x0: -4.6, x1: 4.6, z0: t.z0, z1: t.z1 };
   const plane = deckPlane(foot, ...t.deck);
   const lift = 0.04;
-  const g = (x, y, z) => Math.min(x - foot.x0, foot.x1 - x, z - foot.z0, foot.z1 - z, y - plane.at(x, z) - lift, plane.at(x, z) + 9 - y);
+  const g = (x, y, z) => Math.min(x - foot.x0, foot.x1 - x, z - foot.z0, foot.z1 - z, y - plane.at(x, z) - lift, plane.at(x, z) + 6.5 - y);
   cutAway(g, `turret ${t.name}`);
   // Its barrels: from its face to past its muzzles, from a hand over her
   // deck up, as wide as the gunhouse.
   const b = t.barrel;
-  cutAway((x, y, z) => Math.min(x + 3.4, 3.4 - x, z - (b.z0 ?? t.z0 + 0.5), (b.z1 ?? t.z1 - 0.5) - z,
-    y - plane.at(x, z) - 0.9, plane.at(x, z) + 9 - y), `turret ${t.name}'s barrels`);
-  const cap = capOn((x, y, z) => z > t.z0 - 0.8 && z < t.z1 + 0.8 && Math.abs(x) < 7
+  cutAway((x, y, z) => Math.min(x + 2.6, 2.6 - x, z - (b.z0 ?? t.z0 + 0.5), (b.z1 ?? t.z1 - 0.5) - z,
+    y - plane.at(x, z) - 0.7, plane.at(x, z) + 6.5 - y), `turret ${t.name}'s barrels`);
+  const cap = capOn((x, y, z) => z > t.z0 - 0.8 && z < t.z1 + 0.8 && Math.abs(x) < 5.6
     && Math.abs(y - plane.at(x, z)) < 1.2, STEEL);
+  // The model has no deck under its turrets: each stood in a round hole
+  // down into her, ragged at its rim and open to her keel. Plate it with a
+  // steel disc a hair under her deck, wide enough to run in under the rim
+  // all round; her barbette (tiger.js) stands on it.
+  {
+    const { P, N, T, C } = m;
+    const R = 4.7, SEG = 64, base = P.length / 3;
+    P.push(t.x, plane.at(t.x, t.z) - 0.06, t.z); N.push(0, 1, 0);
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * 2 * Math.PI, x = t.x + R * Math.sin(a), z = t.z + R * Math.cos(a);
+      P.push(x, plane.at(x, z) - 0.06, z); N.push(0, 1, 0);
+    }
+    for (let i = 0; i < SEG; i++) {
+      const tri = [base, base + 1 + i, base + 1 + (i + 1) % SEG];
+      const [, ny] = faceNormal({ P }, ...tri);
+      if (ny > 0) T.push(...tri); else T.push(tri[0], tri[2], tri[1]);
+      C.push(STEEL);
+    }
+    console.log(`turret ${t.name}: its hole plated with a disc of ${R} m radius`);
+  }
+  // What the cut left of the deck's fittings about it, small and loose.
+  {
+    const drop = new Set();
+    for (const c of components(m)) {
+      if (c.tris.length > 120 || c.hi[0] - c.lo[0] > 8 || c.lo[1] < plane.at(0, t.z) - 0.5 || c.hi[1] > plane.at(0, t.z) + 4
+        || c.lo[2] < t.z0 - 3 || c.hi[2] > t.z1 + 1 || c.lo[0] < -6 || c.hi[0] > 6) continue;
+      for (const tr of c.tris) drop.add(tr);
+    }
+    m = subMesh(m, (tr) => !drop.has(tr));
+    console.log(`turret ${t.name}: ${drop.size} triangles left loose about it taken off`);
+  }
   t.seat = +(plane.at(0, t.z) + lift).toFixed(3);
   t.deckY = t.seat;
   console.log(`turret ${t.name}: pivot at ${t.z}, seat ${t.seat} (deck read at ${plane.kept}/${plane.n}); `
@@ -481,17 +635,22 @@ for (const t of TURRETS) {
 }
 
 // ---- the model's 3-inch ------------------------------------------------------------------
-// A pair on her after deck, either side abreast the step down to her
-// quarterdeck: cut off down to a hair over the deck, barrel and all.
+// A pair on her upper deck aft, either side at her deck edge abreast her
+// mainmast: cut off down to a hair over the deck, barrel and all.
 // tiger.js stands the owner's QF 3-inch there.
-export const AA_SEATS = [{ name: '3-inch', x: 9.34, z: -58.6 }];
+export const AA_SEATS = [{ name: '3-inch', x: 8.4, z: -43.8 }];
 for (const s of AA_SEATS) {
   for (const sg of [-1, 1]) {
-    const R = 2.4;
+    // Its pedestal down to the deck; its barrel, which reaches out over
+    // her rail, from over the rail's top.
+    const R = 1.3, REACH = 2.7;
     const foot = { x0: sg * s.x - R, x1: sg * s.x + R, z0: s.z - R, z1: s.z + R };
-    const plane = deckPlane(foot, 11, 12.8, 0.4);
+    const plane = deckPlane(foot, 5.8, 6.6, 0.4);
     const lift = 0.04;
-    const g = (x, y, z) => Math.min(R - Math.hypot(x - sg * s.x, z - s.z), y - plane.at(x, z) - lift, plane.at(x, z) + 5 - y);
+    const g = (x, y, z) => {
+      const r = Math.hypot(x - sg * s.x, z - s.z);
+      return Math.min(REACH - r, y - plane.at(x, z) - (r < R ? lift : 1.15), plane.at(x, z) + 3.5 - y);
+    };
     cutAway(g, `3-inch ${sg > 0 ? 'port' : 'stbd'}`);
     const cap = capOn((x, y, z) => Math.hypot(x - sg * s.x, z - s.z) < R + 0.5 && Math.abs(y - plane.at(x, z)) < 1.2, DECK);
     s[sg > 0 ? 'yPort' : 'yStbd'] = +(plane.at(sg * s.x, s.z) + lift).toFixed(3);
@@ -508,10 +667,10 @@ for (const s of AA_SEATS) {
 // whole, widening a little as it rises. A collar rings it where the new
 // meets the old, a band thickens its rim, and it is open at its top, dark
 // within, down to its uptakes.
-const FUNNEL_CUT = 19.0;
+const FUNNEL_CUT = 14.0;
 const FUNNELS = [];
 {
-  const guesses = [{ z: 21.9, a: 2.77, b: 3.95 }, { z: 2.62, a: 2.77, b: 3.85 }, { z: -16.45, a: 2.91, b: 4.0 }];
+  const guesses = [{ z: 16.2, a: 2.27, b: 2.95 }, { z: 2.2, a: 2.27, b: 2.95 }, { z: -11.1, a: 2.15, b: 2.95 }];
   const solve4 = (M, v) => {
     const A = M.map((row, i) => [...row, v[i]]);
     for (let i = 0; i < 4; i++) {
@@ -559,9 +718,9 @@ const FUNNELS = [];
   };
   for (const g of guesses) {
     // Its shape, as a straight line in height through the fits of its clean
-    // plating: from 22 m to 33 m, over its casing's clutter and under its rim.
+    // plating: from 15 m to 22 m, over its casing's clutter and under its rim.
     const fits = [];
-    for (let y = 22; y <= 33.01; y += 0.5) { const f = ovalAt(g, y); if (f && f.rms < 0.006) fits.push(f); }
+    for (let y = 15; y <= 22.01; y += 0.5) { const f = ovalAt(g, y); if (f && f.rms < 0.006) fits.push(f); }
     const line = (key) => {
       const n = fits.length, my = fits.reduce((s, f) => s + f.y, 0) / n, mv = fits.reduce((s, f) => s + f[key], 0) / n;
       let sxy = 0, sxx = 0;
@@ -574,12 +733,12 @@ const FUNNELS = [];
     let top = -Infinity;
     for (let i = 0; i < P.length / 3; i++) {
       const y = P[i * 3 + 1];
-      if (y < 30 || y > 37) continue;
+      if (y < 20 || y > 26) continue;
       const rho = Math.hypot((P[i * 3] - shape.x0(y)) / shape.a(y), (P[i * 3 + 2] - shape.z0(y)) / shape.b(y));
       if (rho > 0.9 && rho < 1.06) top = Math.max(top, y);
     }
     FUNNELS.push({ ...shape, top, n: fits.length });
-    console.log(`funnel at ${shape.z0(26).toFixed(2)}: ${fits.length} levels fitted, ${shape.a(FUNNEL_CUT).toFixed(2)} x ${shape.b(FUNNEL_CUT).toFixed(2)} at its foot, `
+    console.log(`funnel at ${shape.z0(18).toFixed(2)}: ${fits.length} levels fitted, ${shape.a(FUNNEL_CUT).toFixed(2)} x ${shape.b(FUNNEL_CUT).toFixed(2)} at its foot, `
       + `${shape.a(top).toFixed(2)} x ${shape.b(top).toFixed(2)} at its rim, ${top.toFixed(2)} m up`);
   }
   // The distance of (x, y, z) out from funnel f's plating, metres (inside < 0),
@@ -591,8 +750,8 @@ const FUNNELS = [];
     return { d: (rho - 1) / gl, gx: gx / gl, gz: gz / gl };
   };
   for (const f of FUNNELS) {
-    const lo = [f.x0(30) - 5, FUNNEL_CUT - 0.5, f.z0(30) - 6], hi = [f.x0(30) + 5, f.top + 1.5, f.z0(30) + 6];
-    cutBox([(x, y) => y - FUNNEL_CUT, (x, y) => f.top + 1 - y, (x, y, z) => 0.12 - outOf(f, x, y, z).d], [lo, hi], `funnel at ${f.z0(26).toFixed(1)}`);
+    const lo = [f.x0(18) - 4, FUNNEL_CUT - 0.5, f.z0(18) - 5], hi = [f.x0(18) + 4, f.top + 1.5, f.z0(18) + 5];
+    cutBox([(x, y) => y - FUNNEL_CUT, (x, y) => f.top + 1 - y, (x, y, z) => 0.12 - outOf(f, x, y, z).d], [lo, hi], `funnel at ${f.z0(18).toFixed(1)}`);
     // The fins left standing off it: faces just off its plating that face
     // neither out of it nor up.
     // And further out, and down its foot, the stubs still standing: long
@@ -600,7 +759,7 @@ const FUNNELS = [];
     let fins = 0;
     m = subMesh(m, (t) => {
       const [cx, cy, cz] = middle(m, t);
-      if (cy < 16.3 || cy > f.top + 1) return true;
+      if (cy < FUNNEL_CUT - 2.7 || cy > f.top + 1) return true;
       const o = outOf(f, cx, Math.max(cy, FUNNEL_CUT), cz);
       if (o.d > 1.0) return true;
       const n0 = faceNormal(m, m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]);
@@ -686,7 +845,7 @@ const FUNNELS = [];
       }
     }
     append(m, mesh);
-    console.log(`funnel at ${f.z0(26).toFixed(1)}: ${fins} faces of guys' stubs taken off it, drawn again in ${mesh.T.length / 3} triangles`);
+    console.log(`funnel at ${f.z0(18).toFixed(1)}: ${fins} faces of guys' stubs taken off it, drawn again in ${mesh.T.length / 3} triangles`);
   }
 }
 
@@ -712,7 +871,7 @@ const FUNNELS = [];
   let n = 0;
   for (let t = 0; t < nf; t++) {
     const [, cy] = middle(m, t);
-    if (cy < 15.5) continue;
+    if (cy < 11.0) continue;
     let best = 0, bj = 0;
     for (let j = 0; j < 3; j++) {
       const p = m.T[t * 3 + j] * 3, q = m.T[t * 3 + (j + 1) % 3] * 3;
@@ -738,7 +897,7 @@ const FUNNELS = [];
   for (let t = 0; t < nf; t++) {
     if (blade[t]) continue;
     const [cx, cy, cz] = middle(m, t);
-    if (cy < 16.3) continue;
+    if (cy < FUNNEL_CUT - 2.7) continue;
     for (const f of FUNNELS) {
       if (cy > f.top + 0.5) continue;
       const ya = Math.max(cy, FUNNEL_CUT);
@@ -783,8 +942,8 @@ const FUNNELS = [];
 if (process.env.DUMP && process.env.STAGE === 'cuts') { await dump(process.env.DUMP, m); process.exit(0); }
 
 // ---- her 6-inch casemates ------------------------------------------------------------
-// The model drew her twelve 6-inch as melted blisters on her side, barrels
-// and all, in a battery set in her side under her deck edge. Her side is cut
+// The model drew her ten 6-inch as melted blisters on her side, barrels and
+// all, in a battery set in her side under her deck edge. Her side is cut
 // away there, the length of the battery, from under the blisters to a hand
 // under her deck edge, and made again: a wall standing straight up under her
 // deck edge as the model has it -- its curve in plan is the sponson's at
@@ -794,17 +953,14 @@ if (process.env.DUMP && process.env.STAGE === 'cuts') { await dump(process.env.D
 // tiger.js stands a 6-inch in it whose barrel trains.
 //
 // Each run of her side cut: from z0 to z1, outboard of xin, and the guns in it.
-const EMB = { W: 3.3, H: 1.4, D: 1.3, y: 8.9 };
+const EMB = { W: 2.4, H: 0.95, D: 1.0, y: 5.0 };
 export const CASEMATES = [];
 const BATTERY = [
-  // Her main battery, one run from abaft her after gun to her fore one, her
-  // side made straight along it under her deck edge as it rises aft.
-  { z0: -53.0, z1: 38.0, xin: 10.6, guns: [27.9, 12.8, -1.6, -16.4, -46.8], straight: true, track: true,
-    loose: { z0: -60, z1: -50, y0: 7.8, y1: 10.6, xin: 10.6 } },
-  // The pair at the fore end of her battery, a deck up, in the side of her
-  // forecastle where it slants in towards her bow: they fire ahead.
-  { z0: 24.5, z1: 36.5, xin: 10.45, guns: [28.8], ylo: 10.9, flat: true, gunY: 12.35, H: 1.1, W: 2.6,
-    deck: [12.6, 14.6], deckX: [11.55, 11.1, 12.0, 10.65] },
+  // Her battery, five a side, one run from abaft her after gun to forward
+  // of her fore one, where the model set her side in over a ledge: her side
+  // made one again from under the ledge to under her deck edge.
+  { z0: -42.0, z1: 50.0, xin: 8.8, ylo: 2.9, yb: 4.3, guns: [23.6, 12.9, 1.5, -9.2, -36.5], straight: true, track: true,
+    deck: [5.6, 6.8], deckX: [12.3, 12.0, 11.7, 12.6, 11.4, 11.0, 10.5, 10.0, 9.5, 9.0] },
 ];
 
 /** Linear interpolation through (t, value) pairs sorted by t, held flat past either end. */
@@ -849,8 +1005,8 @@ function battery(run, sg) {
   // Her deck edge over the run, read at each gun and at either end, and the
   // top of the cut a hand under it.
   const deckAt = (z) => {
-    for (const x of run.deckX || [13.4, 12.95, 12.5, 13.9, 12.0, 11.55, 14.1]) {
-      const y = deckUnder(sg * x, z, ...(run.deck || [9.5, 12.6]));
+    for (const x of run.deckX) {
+      const y = deckUnder(sg * x, z, ...run.deck);
       if (Number.isFinite(y)) return y;
     }
     return null;
@@ -883,7 +1039,7 @@ function battery(run, sg) {
     return smoothTable(lerpTable(tab), z0, z1, 0.5, 1.5);
   })();
   const ytop = (z) => (track ? track(z) : fit(z)) - 0.3;
-  const ylo = run.ylo ?? 5.4, yb = run.flat ? ylo + 0.5 : 7.5;
+  const ylo = run.ylo, yb = run.flat ? ylo + 0.5 : run.yb;
   const W = run.W ?? EMB.W, H = run.H ?? EMB.H, gunY = run.gunY ?? EMB.y;
   const planes = [(x) => sg * x - xin, (x, y) => y - ylo, (x, y, z) => ytop(z) - y, (x, y, z) => z - z0, (x, y, z) => z1 - z];
   const g = (x, y, z) => Math.min(...planes.map((f) => f(x, y, z)));
@@ -1431,12 +1587,13 @@ if (process.env.STAGE === 'guns') {
 }
 
 // ---- where her guns stand ----------------------------------------------------------
-// Each turret on a barbette of its own, a metre over her deck round it; its
-// barbette's radius the gun's drum's.
+// Each turret on a barbette of its own, standing over her deck round it as
+// the model's does -- A's low, so B's barrels clear its roof; its barbette's
+// radius the gun's drum's.
 const BARBETTE_R = +(0.36 * S).toFixed(2);
 for (const t of TURRETS) {
   t.deck = t.seat;
-  t.seat = +(t.deck + 1.0).toFixed(3);
+  t.seat = +(t.deck + t.lift).toFixed(3);
   t.r = BARBETTE_R;
 }
 // B superfires over A: her barrels must clear A's roof trained fore and aft.
@@ -1455,24 +1612,46 @@ export const AA_MOUNTS = AA_SEATS.flatMap((s) => [
 // barbette and abaft X's, each to a sluice door in her side under her
 // waterline.
 export const TUBES = [
-  { z: 91.0, y: -3.0 },
-  { z: -96.0, y: -3.0 },
+  { z: 80.0, y: -3.0 },
+  { z: -80.0, y: -3.0 },
 ].flatMap(({ z, y }) => [1, -1].map((sg) => ({ x: sg * 1.5, y, z, angle: sg * Math.PI / 2 })));
 
 // ---- her lines, as the model has them --------------------------------------------
 const LINES = measureLines(m, st, { z0: -106.9963, dz: 1, nz: 214, y0: -10.5, dy: 0.5, ny: 56 }, deckY(0, 0));
 
-// Her four screws: two inner, close by her keel under her stern, and two
-// wing, further forward and out, each a little over her bottom there.
-const keelAt = (z) => LINES.keel[Math.max(0, Math.min(LINES.nz - 1, Math.round((z - LINES.z0) / LINES.dz)))];
+// Her four screws, which turn (tiger.js): two wing, forward, and two inner
+// abaft them, each on a shaft run forward and up into her bottom and carried
+// by an A-bracket just forward of its boss, its legs to her bottom either
+// side. Clear of her skeg and of her rudder, and of each other.
+const shaftEntry = (x, y, z) => {
+  // Up along the shaft, rising forward, until it is inside her.
+  const RISE = 0.025;
+  for (let d = 0; d < 40; d += 0.25) {
+    const zz = z + d, yy = y + d * RISE, b = bottomAt(x, zz);
+    if (!Number.isNaN(b) && yy > b + 0.35) return { z: +zz.toFixed(2), y: +yy.toFixed(2) };
+  }
+  throw new Error(`the shaft from ${x}, ${z} never meets her`);
+};
 export const SCREWS = [
-  { x: 3.14, z: -92.0, r: 2.2 },
-  { x: 6.84, z: -78.0, r: 2.2, wing: true },
+  { x: 3.0, y: -7.95, z: -85.9, r: 2.0, wing: true },
+  { x: 2.2, y: -7.3, z: -89.0, r: 1.6 },
 ].flatMap((s) => [1, -1].map((sg) => {
-  const y = +(Math.min(keelAt(s.z) + s.r + 0.5, -s.r - 1.2)).toFixed(2);
-  return { ...s, x: sg * s.x, y };
+  const x = sg * s.x;
+  const into = shaftEntry(x, s.y, s.z);
+  // The A-bracket, 1.6 m forward of the boss: a leg up and in, a leg up and
+  // out, each to her bottom.
+  const bz = s.z + 1.6, by = s.y + 1.6 * 0.025;
+  const legs = [-0.55, 0.55].map((lean) => {
+    let lx = x, ly = by;
+    for (let k = 0; k < 80; k++) {
+      lx += Math.sin(lean) * 0.1 * sg; ly += Math.cos(lean) * 0.1;
+      if (ly > bottomAt(lx, bz) + 0.3) break;
+    }
+    return [+x.toFixed(3), +by.toFixed(3), +bz.toFixed(3), +lx.toFixed(3), +ly.toFixed(3), +bz.toFixed(3)];
+  });
+  return { ...s, x, into, legs };
 }));
-console.log('her screws:', SCREWS.map((s) => `${s.x}/${s.z}@${s.y}`).join(' '));
+console.log('her screws:', SCREWS.map((s) => `${s.x}/${s.z}@${s.y} shaft to ${s.into.z}`).join(' '));
 
 // ---- slice, pack and write ------------------------------------------------------------
 // Her plating (0), her planked decks (1), and what stands on her deck (2),
