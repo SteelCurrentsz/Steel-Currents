@@ -20,20 +20,52 @@
 //   node build/prepare-hyuga-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, satsumaPaint } from './kriss-paints.mjs';
+import { FLUSH, along } from '../client/js/render/hyugaLines.js';
 
 const PI = Math.PI;
+/** From a to b out to starboard (s 1) or to port (s -1). */
+const span = (s, a, b) => (s > 0 ? [a, b] : [-b, -a]);
 /** Her flight deck, over her quarter abaft her mainmast, planked; the model draws it wound either way up. */
 const FLIGHT = { z: -28.5, y0: 10.9, y1: 12.0 };
 /** Her weather decks are planked up to here: the pagoda's and the funnel's platforms over them are steel. */
 const PLANKED = 9.9;
 function paint(f) {
   if (f.kind || !f.up) return satsumaPaint(f);
+  // The top of her hull under the side hyuga.js carries up flush to her
+  // forecastle deck (FLUSH), forward of the break: the ledge's planking and
+  // the flats rounding over into it, all under that side or at its foot,
+  // where a planked edge would show as a line along it.
+  if (f.hull && f.cy < 5.4 && f.cz > 11.5 && f.cz < 74.5) return satsumaPaint({ ...f, up: false });
+  // And forward of it, the knuckle where her hull meets the model's wall
+  // flaring out over it, up to her bow.
+  if (f.hull && f.cy < 7.0 && f.cz >= 72 && f.cz < 100) return satsumaPaint({ ...f, up: false });
   if (f.cz < FLIGHT.z && f.cy > FLIGHT.y0 && f.cy < FLIGHT.y1 && Math.abs(f.ny) > 0.95) return 'wood';
   // Her forecastle and her upper deck, whichever piece of the model draws
   // them: flat and low.
   if (f.cy > 4.5 && f.cy < PLANKED && Math.abs(f.ny) > 0.97) return 'wood';
   const k = satsumaPaint(f);
   return k === 'wood' && f.cy > PLANKED ? 'grey' : k;
+}
+
+/** The faces of the lip along the model's forecastle wall (see removeFaces). */
+function lipBoxes() {
+  // Windows sixteen metres long a metre apart, so that every face of it, some
+  // metres long, lies wholly in one; upright faces down to the ledge (the
+  // model draws its wall and lip as one, from the ledge up: all of it inside
+  // the side carried up, forward of where the slant meets it), flat ones only
+  // over the deck.
+  const out = [];
+  for (let z = 11.7; z < FLUSH.z1; z += 1) {
+    const zs = []; for (let q = z; q <= Math.min(z + 16, FLUSH.z1); q += 0.5) zs.push(q);
+    const x0 = Math.min(...zs.map((q) => along(FLUSH.inner, q))) + 0.05, x1 = Math.max(...zs.map((q) => along(FLUSH.side, q)));
+    const y0 = Math.min(...zs.map((q) => along(FLUSH.deck, q))), y1 = Math.max(...zs.map((q) => along(FLUSH.deck, q)));
+    const zz = [z, zs[zs.length - 1]];
+    for (const s of [1, -1]) {
+      out.push({ x: span(s, x0, x1), y: [4.5, y1 + 0.25], z: zz, upright: true });
+      out.push({ x: span(s, x0, x1), y: [y0 - 0.1, y1 + 0.25], z: zz, minY: y1 + 0.03, thin: 0.3 });
+    }
+  }
+  return out;
 }
 
 // Her 25 mm: triples on the sponsons along her flight deck and about her
@@ -70,6 +102,20 @@ await prepare({
     // Flat ribbons the model hangs down her sides abreast No.3 and No.4,
     // slanting across her plating (the Ise's, too).
     { node: 236, x: [-16, 16], y: [5.3, 6.0], z: [-29, 15], minLen: 10 },
+    // The rail the model runs along the wall of her forecastle, from the
+    // break to her bow, in from her side: hyuga.js carries her side up flush
+    // to her forecastle deck and runs her rail along its new edge.
+    ...[1, -1].flatMap((s) => [
+      { node: 236, x: span(s, 12.85, 13.95), y: [7.15, 8.32], z: [8.5, 20.0], thin: 0.12 },
+      { node: 238, x: span(s, 8.15, 13.0), y: [7.15, 8.5], z: [27.3, 67.1], thin: 0.12 },
+      { node: 236, x: span(s, 7.9, 8.2), y: [7.15, 8.65], z: [67.1, 74.6], thin: 0.12 },
+    ]),
+    // And the lip the model draws along the top of that wall, a hand or two
+    // over her forecastle deck: under the deck carried out over the ledge it
+    // would stand as a line along it. Its faces, upright and over the deck,
+    // in a band from just inboard of the wall out to her side, two metres at
+    // a time.
+    ...lipBoxes(),
     { x: [0.05, 3.6], y: [39.8, 42.3], z: [-42.7, -42.55] },
     { x: [-3.6, -0.05], y: [39.8, 42.3], z: [-42.7, -42.55] },
   ],

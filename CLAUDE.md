@@ -134,7 +134,13 @@ edge down to the upper deck as far as the inner wall (`z0`), and from there
 the casemate deck and side follow the slant out to her side (`edgeAt`), as the
 Hyuga's does; the after two 14 cm a side fire aft through ports in it. The
 model's ladder, rail and lip on that edge are removed. No.3's barbette was
-open on its forward port quarter; `BARBETTE3` in ise.js plates it. Where a model's
+open on its forward port quarter; `BARBETTE3` in ise.js plates it. The Hyuga's model draws her forecastle as a deckhouse in from her side, her upper deck
+running on outside it as a ledge down her side; `FLUSH` in `hyugaLines.js` and
+`flushSide()` in hyuga.js carry her side up flush to her forecastle deck from the
+break (a slant out to her side, as the Ise's) to where the model's wall flares
+out over her bow, deck it over, and run her rail along the new edge.
+`prepare-hyuga-hull.mjs` takes off the model's rail and its wall and lip in that
+band (`lipBoxes`) and paints the ledge grey under it. Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the

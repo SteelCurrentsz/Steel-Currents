@@ -100,6 +100,7 @@ import { twoFingerGesture, TouchControls } from '../client/js/touch.js';
 import { startManeuver, flyManeuver, pathOf } from '../shared/pilot.js';
 import { suiseiGeometries, SUISEI, SUISEI_SEGS, SUISEI_PARTS } from '../client/js/render/suiseiModel.js';
 import { CASEMATES as ISE_CASEMATES, BATTERY_WALL as ISE_BATTERY_WALL, along as iseAlong, edgeAt as iseEdgeAt } from '../client/js/render/iseLines.js';
+import { FLUSH as HYUGA_FLUSH, along as hyugaAlong, flushEdge as hyugaFlushEdge } from '../client/js/render/hyugaLines.js';
 import { ports as isePorts, BARBETTE3 as ISE_BARBETTE3 } from '../client/js/render/ise.js';
 import { Bombs, bombScale } from '../client/js/render/ordnance.js';
 import { Nukes } from '../client/js/render/nuke.js';
@@ -4464,6 +4465,61 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
   assert.ok(at >= 0, 'the Hyuga\'s model is not credited');
   const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
   assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
+});
+
+check('the Hyuga\'s side goes up flush to her forecastle deck from the break to her bow: no ledge down it, and no wall or rail of the model\'s standing on it', () => {
+  const F = HYUGA_FLUSH;
+  const built = buildShip('hyuga');
+  const g = built.group;
+  g.updateMatrixWorld(true);
+  // Her side at its foot and at her deck's edge, both sides, every few metres.
+  const want = [];
+  for (let z = 14; z < F.z1 - 1; z += 4) for (const sx of [1, -1]) for (const y of [F.foot, hyugaAlong(F.deck, z) - 2 * F.under]) want.push([sx * hyugaFlushEdge(z), y, z]);
+  const found = new Set();
+  const w = new THREE.Vector3();
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      w.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      want.forEach(([x, y, z], k) => { if (Math.abs(w.x - x) < 2e-3 && Math.abs(w.y - y) < 2e-3 && Math.abs(w.z - z) < 0.26) found.add(k); });
+    }
+  });
+  assert.equal(found.size, want.length, `her side is not plated up to her forecastle deck (${want.length - found.size} of ${want.length} corners missing)`);
+  // The slant from the break meets the model's wall where it ends, and runs
+  // out to her side; the new deck's edge never runs in of the model's wall.
+  assert.ok(Math.abs(hyugaFlushEdge(F.z0) - F.slant.x) < 1e-9, 'the slant does not start at the break');
+  for (let z = F.z0; z <= F.z1; z += 0.5) assert.ok(along(z) < hyugaFlushEdge(z) - 0.3, `her new deck is too narrow at ${z}`);
+  function along(z) { return hyugaAlong(F.inner, z); }
+  // Nothing of her hull or her fittings stands out through her side, from
+  // its foot to her forecastle deck, where it stands on her hull.
+  const zc = F.z0 + (hyugaAlong(F.side, 11) + 0.015 - F.slant.x) / F.slant.k;
+  const zs = [];
+  for (let z = Math.ceil(zc) + 0.25; z < F.z1 - 0.2; z += 0.75) zs.push(z);
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const out = [];
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    for (let q = o; q; q = q.parent) if (q.userData && q.userData.mounting) return;
+    const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count;
+    for (let t = 0; t < n; t += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, ix ? ix.getX(t + k) : t + k).applyMatrix4(o.matrixWorld);
+      for (const z of zs) {
+        for (let k = 0; k < 3; k++) {
+          const a = v[k], b = v[(k + 1) % 3];
+          if ((a.z - z) * (b.z - z) >= 0) continue;
+          const s = (z - a.z) / (b.z - a.z), x = Math.abs(a.x + (b.x - a.x) * s), y = a.y + (b.y - a.y) * s;
+          if (y > F.foot + 0.03 && y < hyugaAlong(F.deck, z) - 0.02 && x > hyugaFlushEdge(z) + 0.01) out.push(`${o.name || 'hull'} at z ${z}, y ${y.toFixed(2)}, ${(x - hyugaFlushEdge(z)).toFixed(2)} m out`);
+        }
+      }
+    }
+  });
+  assert.equal(out.length, 0, `through her side: ${out.slice(0, 4).join('; ')}`);
+  // The model's rail along its wall, and the wall's lip over her deck, are
+  // taken off; the ledge's planking under her side is painted out.
+  const hy = readFileSync(new URL('../build/prepare-hyuga-hull.mjs', import.meta.url), 'utf8');
+  assert.ok(/node: 238/.test(hy) && /lipBoxes\(\)/.test(hy), 'the model\'s rail or lip along her forecastle wall is kept');
+  assert.ok(/FLUSH/.test(hy) && /up: false/.test(hy), 'the ledge under her side is still planked');
 });
 
 check('the Ise\'s battery is in casemates: her forecastle deck out to her side over it, her side up to it, a port for each 14 cm', () => {
