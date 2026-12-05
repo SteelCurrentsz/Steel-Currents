@@ -70,6 +70,11 @@ export class Room {
     // Arcade rules ride on the world, which both the simulation and every
     // client are handed: see stepDetection.
     if (opts.arcade) this.world.arcade = true;
+    // And the two things a captain may ask an arcade battle to keep: the
+    // lookouts and their sets (spotting), and radar's firing solution. Both
+    // off unless asked for (see arcadeSeesAll and radarLive in sim.js).
+    if (opts.arcade && opts.arcadeSpot) this.world.arcadeSpot = true;
+    if (opts.arcade && opts.arcadeRadar) this.world.arcadeRadar = true;
     // A staged battle is fought under the same rule: every ship can see every
     // other, so nothing the script asks for waits on a lookout. See stage.js.
     this.staged = !!opts.staged;

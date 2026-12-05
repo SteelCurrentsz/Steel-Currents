@@ -403,7 +403,14 @@ const PLANE_PATIENCE = 45000;
     if (!(m && (m.t === 'quickmatch' || m.t === 'custom' || m.t === 'joinRoom'))) return send(m);
     m = namedFleet(m);
     const asked = Date.now();
-    const go = () => send({ ...m, ff: getSettings().friendlyFire === true, ur: getSettings().ultraRealism === true });
+    const go = () => send({
+      ...m,
+      ff: getSettings().friendlyFire === true,
+      ur: getSettings().ultraRealism === true,
+      // Arcade battles: whether to keep spotting, and radar's solution.
+      as: getSettings().arcadeSpotting === true,
+      ar: getSettings().arcadeRadar === true,
+    });
     const need = fleetOf(m);
     if (fleetReady(need) && townReady()) return go();
     boot.show('Bringing up the fleet');
@@ -2241,6 +2248,8 @@ const optRecoil = document.getElementById('opt-recoil');
 const optPenCam = document.getElementById('opt-pencam');
 const optFF = document.getElementById('opt-ff');
 const optUR = document.getElementById('opt-ur');
+const optArcSpot = document.getElementById('opt-arcade-spot');
+const optArcRadar = document.getElementById('opt-arcade-radar');
 const optMoAlly = document.getElementById('opt-mo-ally');
 const optMoEnemy = document.getElementById('opt-mo-enemy');
 
@@ -2256,6 +2265,8 @@ optRecoil.checked = settings.recoil;
 if (optPenCam) optPenCam.checked = settings.penCam !== false;
 if (optFF) optFF.checked = settings.friendlyFire === true;
 if (optUR) optUR.checked = settings.ultraRealism === true;
+if (optArcSpot) optArcSpot.checked = settings.arcadeSpotting === true;
+if (optArcRadar) optArcRadar.checked = settings.arcadeRadar === true;
 if (optMoAlly) optMoAlly.checked = settings.moBreathAlly !== false;
 if (optMoEnemy) optMoEnemy.checked = settings.moBreathEnemy !== false;
 document.getElementById('vol-val').textContent = settings.volume;
@@ -2294,6 +2305,20 @@ if (optPotato) {
 optRecoil.onchange = () => setSettings({ recoil: optRecoil.checked });
 if (optPenCam) optPenCam.onchange = () => setSettings({ penCam: optPenCam.checked });
 if (optUR) optUR.onchange = () => { setSettings({ ultraRealism: optUR.checked }); toast(optUR.checked ? 'Ultra-Realism Mechanics on from the next battle.' : 'Ultra-Realism Mechanics off from the next battle.'); };
+if (optArcSpot) {
+  optArcSpot.onchange = () => {
+    setSettings({ arcadeSpotting: optArcSpot.checked });
+    toast(optArcSpot.checked ? 'Arcade battles keep spotting from the next battle: ships must be sighted before they can be shot at.'
+      : 'Arcade battles off spotting from the next battle: every ship is seen.');
+  };
+}
+if (optArcRadar) {
+  optArcRadar.onchange = () => {
+    setSettings({ arcadeRadar: optArcRadar.checked });
+    toast(optArcRadar.checked ? 'Arcade battles keep radar accuracy from the next battle.'
+      : 'Arcade battles off radar accuracy from the next battle: every ship shoots alike.');
+  };
+}
 // Monster One's breath, on either side: told to a battle under way at once.
 for (const [el, key, who] of [[optMoAlly, 'moBreathAlly', 'Allied'], [optMoEnemy, 'moBreathEnemy', 'Enemy']]) {
   if (!el) continue;

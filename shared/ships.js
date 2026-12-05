@@ -26881,6 +26881,15 @@ export const MODERN_SHIPS = new Set(['chapayev', 'stalingrad', 'vanguard', 'guan
  *   echo     how big a target SHE is on somebody else's set, as a multiple
  *            of an ordinary ship's echo: off her size, which her
  *            concealment already stands for, unless the class says.
+ *   accuracy how much tighter her fall of shot is with a full firing
+ *            solution on her target (see solutionSpread in sim.js), as a
+ *            fraction: a fire-control set of 1944 ranged to a few yards
+ *            where an optical rangefinder ranged to a few hundred, but the
+ *            shells still fell where the guns threw them, so it is a
+ *            tenth or two and never more.
+ *   solve    how fast the set builds that solution, against a late-war
+ *            set's one: a modern set tracks and spots its own fall of shot
+ *            itself, an early one needed an operator to read it.
  *
  * A class may set radarSweep, radarResist and radarEcho to say otherwise;
  * otherwise they come off the set's range and the ship's era.
@@ -26889,13 +26898,15 @@ export function radarSet(cls) {
   const range = cls.radarRange || 0;
   const modern = MODERN_SHIPS.has(cls.id) || cls.modern === true || range >= 16000;
   const grade = range <= 0 ? null : modern ? 'modern' : range >= 12000 ? 'late' : 'early';
-  const G = { modern: [1, 0.7], late: [3, 0.25], early: [6, 0] }[grade] || [0, 0];
+  const G = { modern: [1, 0.7, 0.2, 1.6], late: [3, 0.25, 0.14, 1], early: [6, 0, 0.09, 0.7] }[grade] || [0, 0, 0, 0];
   const echo = cls.radarEcho ?? Math.min(1.2, Math.max(0.5, Math.sqrt((cls.concealment || 10000) / 12000)));
   return {
     range,
     grade,
     sweep: cls.radarSweep ?? G[0],
     resist: cls.radarResist ?? G[1],
+    accuracy: cls.radarAccuracy ?? G[2],
+    solve: cls.radarSolve ?? G[3],
     echo,
   };
 }
