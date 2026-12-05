@@ -856,14 +856,34 @@ function lighten(group) {
     if (!c) {
       c = m.clone();
       c.color.multiplyScalar(k);
+      // A model's skin whose pictures have not come in yet (skin.js puts
+      // them on its own material when they do, and sets its colour then):
+      // the copy follows it, lifted as it is.
+      if (m.userData.skin) c.userData.liftedFrom = m;
       copies.set(m, c);
     }
     return c;
+  };
+  const follow = (mat) => {
+    const from = mat && mat.userData.liftedFrom;
+    if (!from || (mat.map === from.map && mat.normalMap === from.normalMap)) return;
+    mat.map = from.map;
+    mat.normalMap = from.normalMap;
+    mat.normalScale.copy(from.normalScale);
+    mat.color.copy(from.color).multiplyScalar(k);
+    mat.needsUpdate = true;
   };
   group.traverse((o) => {
     // (A Kaiten on her deck is drawn in its own paint, as it is in the sea.)
     if (!o.isMesh || o.name === 'funnel mouths' || o.name === 'kaiten') return;
     o.material = Array.isArray(o.material) ? o.material.map(lifted) : lifted(o.material);
+    if ([].concat(o.material).some((mat) => mat && mat.userData.liftedFrom)) {
+      const before = o.onBeforeRender;
+      o.onBeforeRender = function (...a) {
+        for (const mat of [].concat(this.material)) follow(mat);
+        return before.apply(this, a);
+      };
+    }
   });
   group.userData.lifted = k;
   return k;

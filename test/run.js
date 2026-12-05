@@ -4428,7 +4428,7 @@ check('the Hyuga is a battlecarrier after the Ise: eight 35.6 cm, twenty-two Sui
   assert.equal(C.datasheet.tertiary[1].barrels, 27 * 3 + 10);
 });
 
-check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look, their seams closed and the Ise\'s flat yard gone', () => {
+check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look and her light guns, their seams closed and the Ise\'s flat yard gone', () => {
   for (const id of ['hyuga', 'ise']) {
     const cls = SHIP_CLASSES[id];
     const built = buildShip(id);
@@ -4438,6 +4438,15 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look, 
     const r = readFileSync(new URL(`../client/js/render/${id}.js`, import.meta.url), 'utf8');
     assert.ok(/look: 'satsuma'/.test(r), `${id} is not in the Satsuma's look`);
     assert.ok((built.group.userData.seams || 0) >= 3, `${id}: her hull's seams are open`);
+    // Her 12.7 cm twins and her 25 mm triples are the Satsuma's own, in their pictures.
+    const guns = (cls.aa.guns || []);
+    const want = { ha: guns.filter((g) => g.piece === 'ha').reduce((n, g) => n + g.mounts.length, 0),
+      triple: guns.filter((g) => g.caliber === 25 && /triple/.test(g.name)).reduce((n, g) => n + g.mounts.filter((m) => !m.turret).length, 0) };
+    for (const key of ['ha', 'triple']) {
+      const ms = built.aaMounts.filter((m) => m.userData.skinKey === key);
+      assert.equal(ms.length, want[key], `${id}: ${key} drawn as the Satsuma's`);
+      for (const m of ms) assert.ok(m.children.some((c) => c.isMesh && c.material.userData.skin && c.geometry.attributes.uv), `${id}: a ${key} without the Satsuma's mesh`);
+    }
   }
   const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
   assert.ok(/SATSUMA_PAINTS/.test(prep) && /removeFaces/.test(prep), 'the Ise is not cut in the Satsuma\'s colours, or keeps her flat yard');

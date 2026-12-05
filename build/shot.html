@@ -52,6 +52,8 @@ try {
   document.body.appendChild(renderer.domElement);
   renderer.domElement.style.width = (W * views.length) + 'px';
   renderer.setScissorTest(true);
+  // delay=ms: wait that long for a model's pictures to come in first.
+  if (q.get('delay')) await new Promise((res) => setTimeout(res, +q.get('delay')));
   views.forEach((v, i) => {
     const cam = new THREE.PerspectiveCamera(32, W / H, 0.05, 6000);
     const d = new THREE.Vector3(v[0], v[1], v[2]).normalize().multiplyScalar(r * zoom);

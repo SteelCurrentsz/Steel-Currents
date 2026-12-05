@@ -29,6 +29,7 @@
 // the slit between them: a bulkhead closes it (seams.js).
 import * as D from './iseHull.data.js';
 import { krissShip } from './krissShip.js';
+import { satsumaGuns } from './yamatoGuns.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { box } from './shipkit.js';
 import { seamPlates, rod } from './seams.js';
@@ -37,6 +38,9 @@ const SHIP = krissShip({
   id: 'ise', data: D,
   paints: { steel: 0x4c4f5a, steelDark: 0x383a43, gun: 0x4c4f5a, gunDark: 0x383a43, deckDark: 0x67594a },
   look: 'satsuma',
+  // Her 12.7 cm twins and her 25 mm triples: the Satsuma's own, textured as
+  // her model draws them (yamatoGuns.js).
+  own: { light: satsumaGuns },
   // Her belt from forward of No.1 to abaft No.6, her armour deck over it, and
   // the barbettes of her six turrets.
   armour: { citadel: [-70, 65], deck: 4.4, foot: -3.0, inset: 0.6, barbette: 4.4 },

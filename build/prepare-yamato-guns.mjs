@@ -1,0 +1,113 @@
+// The Yamato's own 12.7 cm Type 89 twin (its shielded Mod A gunhouse) and her
+// open 25 mm Type 96 triple, every face of them with its own picture, as her
+// model draws them -- "Yamato" by vvmilleriii (https://skfb.ly/pzJ8Q), under
+// Creative Commons Attribution 4.0 -- taken out of her skin
+// (yamatoSkin.data.js, which this only reads) into a module of their own, so
+// that the Ise and the Hyuga can carry the Satsuma's guns without loading the
+// whole of the Yamato.
+//
+// Each mounting is the one her model draws on her port side forward (`ha#0`,
+// `aa2#0`), in its own frame: its seat at the origin, facing +z. Its muzzles
+// are measured off its faces here: the foremost points of each barrel.
+//
+//   node build/prepare-yamato-guns.mjs
+import { writeFileSync } from 'node:fs';
+import * as S from '../client/js/render/yamatoSkin.data.js';
+
+const OUT = 'client/js/render/yamatoGuns.data.js';
+const PICK = [['ha#0', 'ha', 2], ['aa2#0', 'triple', 3]];
+/**
+ * What of a mounting is left out: the 12.7 cm gunhouse's railed apron, the
+ * ring of walkway round its foot out to 3.3 m from its pivot, forward of
+ * it, which stands on the Yamato's round barbette and out through the walls
+ * of the Ise's and the Hyuga's tubs, whose fronts are flat and nearer. The gunhouse stands on
+ * the deck of their tub as it does on hers.
+ */
+const BARREL = (x, y, z) => Math.abs(x) < 0.55 && y > 0.45 && y < 0.86 && z > 1.2;
+const LEAVE = { ha: (x, y, z) => Math.hypot(x, z) > 2.95 && z > 0.5 && y < 1.3 && !BARREL(x, y, z) };
+
+function decode(c) {
+  const b = Buffer.from(c.b64, 'base64');
+  const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  const q = new Uint16Array(buf, 0, c.nv * 3);
+  const pos = new Float32Array(c.nv * 3);
+  for (let i = 0; i < c.nv * 3; i++) pos[i] = c.lo[i % 3] + (q[i] / 65535) * (c.hi[i % 3] - c.lo[i % 3]);
+  return pos;
+}
+
+/** Chunk `c` without the faces any point of which `leave(x, y, z)` says to (its barrels kept). */
+function trim(c, leave) {
+  if (!leave) return c;
+  const b = Buffer.from(c.b64, 'base64');
+  const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  const pos = decode(c);
+  const wide = c.nv > 65535;
+  const idx = wide ? new Uint32Array(buf, c.nv * 14, c.ni) : new Uint16Array(buf, c.nv * 14, c.ni);
+  const keep = [];
+  for (let t = 0; t < idx.length; t += 3) {
+    const tri = [idx[t], idx[t + 1], idx[t + 2]];
+    if (tri.some((v) => leave(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]))) continue;
+    keep.push(...tri);
+  }
+  const head = Buffer.from(buf, 0, c.nv * 14);
+  const out = Buffer.concat([head, Buffer.from((wide ? Uint32Array : Uint16Array).from(keep).buffer)]);
+  console.log(`  ${c.ni / 3 - keep.length / 3} faces left out`);
+  return { ...c, ni: keep.length, b64: out.toString('base64') };
+}
+
+/** The muzzles of `n` barrels: the foremost points of the faces, split by x. */
+function muzzles(pos, n) {
+  let zmax = -Infinity;
+  for (let i = 2; i < pos.length; i += 3) zmax = Math.max(zmax, pos[i]);
+  const tip = [];
+  for (let i = 0; i < pos.length; i += 3) if (pos[i + 2] > zmax - 0.12) tip.push([pos[i], pos[i + 1], pos[i + 2]]);
+  tip.sort((a, b) => a[0] - b[0]);
+  const groups = [[tip[0]]];
+  for (let i = 1; i < tip.length; i++) {
+    if (tip[i][0] - tip[i - 1][0] > 0.08) groups.push([]);
+    groups[groups.length - 1].push(tip[i]);
+  }
+  if (groups.length !== n) throw new Error(`${groups.length} barrels found, not ${n}`);
+  const r = (v) => Math.round(v * 1000) / 1000;
+  return groups.map((g) => [0, 1, 2].map((k) => r(g.reduce((s, p) => s + p[k], 0) / g.length)));
+}
+
+const GROUPS = [], CHUNKS = [], MATS = [], IMAGES = [];
+const matOf = new Map(), imgOf = new Map();
+const img = (i) => {
+  if (i < 0) return -1;
+  if (!imgOf.has(i)) { imgOf.set(i, IMAGES.length); IMAGES.push(S.IMAGES[i]); }
+  return imgOf.get(i);
+};
+const mat = (i) => {
+  if (!matOf.has(i)) {
+    const d = S.MATS[i];
+    matOf.set(i, MATS.length);
+    MATS.push({ ...d, tex: img(d.tex), ...(d.normal !== undefined ? { normal: img(d.normal) } : {}) });
+  }
+  return matOf.get(i);
+};
+for (const [from, key, n] of PICK) {
+  const gi = S.GROUPS.findIndex((g) => g.key === from);
+  if (gi < 0) throw new Error(`no ${from} in her skin`);
+  const chunks = S.CHUNKS.filter((c) => c.g === gi);
+  const pos = chunks.flatMap((c) => [...decode(c)]);
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], pos[i]); hi[i % 3] = Math.max(hi[i % 3], pos[i]); }
+  const g = { key, from, seat: S.GROUPS[gi].seat, muzzles: muzzles(pos, n) };
+  console.log(key, 'lo', lo.map((v) => v.toFixed(2)).join(' '), 'hi', hi.map((v) => v.toFixed(2)).join(' '), 'muzzles', JSON.stringify(g.muzzles));
+  const at = GROUPS.length;
+  GROUPS.push(g);
+  for (const c of chunks) CHUNKS.push({ ...trim(c, LEAVE[key]), g: at, mat: mat(c.mat) });
+}
+
+const js = `// Generated by build/prepare-yamato-guns.mjs from yamatoSkin.data.js: the
+// Yamato's 12.7 cm twin and 25 mm triple, as her model draws them ("Yamato" by
+// vvmilleriii, https://skfb.ly/pzJ8Q, CC BY 4.0). Do not edit.
+export const GROUPS = ${JSON.stringify(GROUPS)};
+export const MATS = ${JSON.stringify(MATS)};
+export const CHUNKS = ${JSON.stringify(CHUNKS)};
+export const IMAGES = ${JSON.stringify(IMAGES)};
+`;
+writeFileSync(OUT, js);
+console.log(`${OUT}: ${(js.length / 1e6).toFixed(2)} MB`);

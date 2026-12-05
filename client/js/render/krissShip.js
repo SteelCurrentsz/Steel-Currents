@@ -530,6 +530,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       // A mounting drawn off a model of its own (the Satsuma's 51 cm) carries
       // that model's skin; every other one is drawn off hers.
       const sk = o.userData.skin || skin;
+      if (!sk) return;
       // Each in the frame it was cut in: where the skin's seat and trunnion
       // were, which for a ship cut bigger than her skin (the Satsuma's) may
       // be a hand off where her own cut puts them.
@@ -692,7 +693,9 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     }
     if (own.after) own.after(g, ctx);
     mergeMoving(g);
-    if (skinning) dressSkin(g);
+    // Hers, and any mounting drawn off another model's skin (`own.light`:
+    // the Satsuma's guns on the Ise and the Hyuga, see yamatoGuns.js).
+    dressSkin(g);
     g.userData.classId = id;
     // How light her paint is over her waterline, off her hull as the model
     // paints it: what ships.js lightens a dark ship by (see lighten there).
