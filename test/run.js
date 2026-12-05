@@ -100,7 +100,7 @@ import { twoFingerGesture, TouchControls } from '../client/js/touch.js';
 import { startManeuver, flyManeuver, pathOf } from '../shared/pilot.js';
 import { suiseiGeometries, SUISEI, SUISEI_SEGS, SUISEI_PARTS } from '../client/js/render/suiseiModel.js';
 import { CASEMATES as ISE_CASEMATES, BATTERY_WALL as ISE_BATTERY_WALL, along as iseAlong } from '../client/js/render/iseLines.js';
-import { ports as isePorts } from '../client/js/render/ise.js';
+import { ports as isePorts, BARBETTE3 as ISE_BARBETTE3 } from '../client/js/render/ise.js';
 import { Bombs, bombScale } from '../client/js/render/ordnance.js';
 import { Nukes } from '../client/js/render/nuke.js';
 import { enterDogfight, stepDogfight } from '../shared/dogfight.js';
@@ -4499,21 +4499,27 @@ check('the Ise\'s battery is in casemates: her forecastle deck out to her side o
   const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
   assert.ok(/remove: \[-1, 1\]/.test(prep) && /upright: true/.test(prep) && /thin: 0\.25/.test(prep) && /gunwale\(f\)/.test(prep), 'the Ise\'s old deck edge is left on her');
   // Abaft the battery the model's forecastle deck ends on a slant over open
-  // space: that corner is decked over out to the inner wall (it meets the
-  // wall forward of the bulkhead, and the deck there is the casemates'), and
-  // the model's ladder down into it, its rail and the edge's lip are off her.
+  // space: that edge is closed down to her upper deck as far as the after
+  // bulkhead, which stands just abaft her aftmost port (and not metres
+  // further aft, where it stood out as a box beside No.3), and the model's
+  // ladder, rail and lip on it are off her. And No.3's barbette is closed.
   const W = C.well, wAt = (z) => W.a[1] + ((W.b[1] - W.a[1]) * (z - W.a[0])) / (W.b[0] - W.a[0]);
-  assert.ok(W.a[0] < C.z0 && wAt(C.z0) < along(BATTERY_WALL.line, C.z0) && wAt(W.b[0]) > along(BATTERY_WALL.line, W.b[0]), 'the corner abaft her battery is not closed');
-  assert.ok(W.y < along(C.roof, C.z0) && W.floor < W.y, 'the Ise\'s corner deck is not under her casemate deck');
-  assert.ok(/nodes: \[247\], slack: 0\.05, wires: true \}/.test(prep) && /thin: 0\.12/.test(prep), 'the Ise\'s ladder into the corner abaft her battery is left on her');
-  const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  let decked = 0;
-  for (const o of meshes) {
+  assert.ok(W.a[0] < C.z0 && wAt(C.z0) < along(BATTERY_WALL.line, C.z0) && wAt(W.b[0]) > along(BATTERY_WALL.line, W.b[0]), 'the edge abaft her battery does not meet her inner wall');
+  assert.ok(C.z0 < P[0][0] && P[0][0] - C.z0 < 1.5, `her casemate deck runs ${(P[0][0] - C.z0).toFixed(1)} m aft of her aftmost port`);
+  assert.ok(W.y < along(C.roof, C.z0) + 0.01 && W.floor < W.y, 'the Ise\'s slanting edge is not closed under her deck');
+  assert.ok(/nodes: \[247\], slack: 0\.05, wires: true \}/.test(prep) && /thin: 0\.12/.test(prep), 'the Ise\'s ladder off her slanting edge is left on her');
+  let closed = 0, barbette = 0;
+  built.group.traverse((o) => {
+    if (!o.isMesh) return;
     const p = o.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) + 6) < 0.6 && Math.abs(Math.abs(p.getX(i)) - (wAt(p.getZ(i)) - W.tuck)) < 0.02 && Math.abs(p.getY(i) - W.y) < 0.01) decked++;
-  }
-  assert.ok(decked > 0, 'nothing decks the corner abaft the Ise\'s battery');
+    for (let i = 0; i < p.count; i++) {
+      const x = Math.abs(p.getX(i)), y = p.getY(i), z = p.getZ(i);
+      if (z > W.a[0] && z < C.z0 && Math.abs(x - wAt(z)) < 0.01 && Math.abs(y - W.floor) < 0.01) closed++;
+      if (Math.abs(Math.hypot(p.getX(i) - ISE_BARBETTE3.c[0], z - ISE_BARBETTE3.c[1]) - ISE_BARBETTE3.r) < 0.01 && Math.abs(y - ISE_BARBETTE3.y[0]) < 0.01) barbette++;
+    }
+  });
+  assert.ok(closed > 10, 'nothing closes the edge abaft the Ise\'s battery');
+  assert.ok(barbette > 20, 'No.3\'s barbette is left open');
 });
 
 check('the Implacable flies eighty-one Seafires, Fireflies and Avengers, the Fireflies with bombs or sixteen rockets', () => {

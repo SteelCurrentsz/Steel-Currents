@@ -29,7 +29,7 @@ export const BATTERY_WALL = {
  * mountings, see `ports`) and from `sill` up to the deck over it.
  */
 export const CASEMATES = {
-  z0: -9.2, z1: 69.6, foot: 4.0, sill: 5.3, t: 0.08, under: 0.008,
+  z0: -2.0, z1: 69.6, foot: 4.0, sill: 5.3, t: 0.08, under: 0.008,
   // Her forecastle deck's planking, half a centimetre under the model's own:
   // it is drawn barely over her 14 cm's shields, at 6.97 m abreast her bridge.
   roof: [[-9.2, 7.115], [-4.6, 7.115], [-4.0, 6.982], [19, 6.975], [20, 6.965], [25.5, 6.965], [26.5, 6.985], [30, 6.993],
@@ -61,15 +61,15 @@ export const CASEMATES = {
   // and its two courses, which run on into the model's at `to` [z, x], its
   // first stanchion forward of the battery.
   rail: { in: 0.12, every: 1.6, h: [0.5, 1.0], post: 0.025, bar: 0.016, to: [70.49, 8.06] },
-  // Abaft her funnel the model ends her forecastle deck on a slant, out
-  // from her after deckhouse at `a` to the inner wall [z, x], with nothing
-  // under its edge: a sheet hanging over her upper deck with the hollow
-  // under it open. Here the deck is carried out over the corner between that
-  // edge, the inner wall and the after bulkhead (planked at `y` along the
-  // model's edge, tucked `tuck` under it), and the edge abaft the bulkhead
-  // closed down to her upper deck (`floor`); the model's ladder down into the
-  // corner, and the rail round it, are taken off her (see
-  // build/prepare-ise-hull.mjs).
+  // Abaft her battery the model ends her forecastle deck on a slant, out
+  // from her after deckhouse at `a` to the inner wall at `b` [z, x], with
+  // nothing under its edge: a sheet over her upper deck with the hollow under
+  // it open. It is closed down to her upper deck (`floor`, its top at `y`)
+  // from `a` to the after bulkhead at `z0`, where her side goes up to the deck
+  // over the battery, and the rail runs along it; the scrap of corner between
+  // it and the inner wall forward of `z0` is planked over (tucked `tuck`
+  // under the model's edge). The model's ladder down off that edge, its rail
+  // and its lip are taken off her (see build/prepare-ise-hull.mjs).
   well: { a: [-10.39, 4.65], b: [0.73, 10.96], y: 6.975, tuck: 0.1, floor: 4.7 },
 };
 /** A [z, v] table read at z. */

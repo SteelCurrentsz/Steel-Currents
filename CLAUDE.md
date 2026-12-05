@@ -129,9 +129,10 @@ deck); `iseLines.js` (CASEMATES) and `ise.js` build her casemates: deck out to
 the side, side up to it with a port per gun (`ports()`, from each gun's arc),
 rail and lip; the model's old edge rail, waterway bar and forward side plate
 are removed in `prepare-ise-hull.mjs`. Abaft the battery the model's
-forecastle deck ended on a slant over open space (a dark line and a hole);
-`CASEMATES.well` decks that corner over to the inner wall and closes the edge
-under it, and the model's ladder, rail and lip there are removed. Where a model's
+forecastle deck ends on a slant over open space; `CASEMATES.well` closes that
+edge down to the upper deck and rails it, and the casemate deck starts at
+`z0` -2, just aft of the aftmost port (carried further aft it stood out as a
+box beside No.3). The model's ladder, rail and lip on that edge are removed. Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the

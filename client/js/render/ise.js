@@ -62,6 +62,12 @@ export const iseSurfaceY = SHIP.surfaceY;
  */
 export const BRIDGE_GAP = { x: 8.8, y0: 7.05, y1: 9.56, z0: 25.4, z1: 28.35, t: 0.12 };
 export { BATTERY_WALL, CASEMATES } from './iseLines.js';
+/**
+ * The open quarter of No.3's barbette: its circle [x, z] and radius, from and
+ * to (degrees round from ahead, to starboard), and from her deck to under
+ * the plate her turret stands on.
+ */
+export const BARBETTE3 = { c: [0, -10.12], r: 4.74, a: [-57, 3], y: [7.0, 9.6] };
 const sideAt = (z) => along(CASEMATES.side, z);
 const roofAt = (z) => along(CASEMATES.roof, z);
 const WALL_END = BATTERY_WALL.line[BATTERY_WALL.line.length - 1][0];
@@ -216,9 +222,9 @@ function casemates(g, ctx) {
         quad('steel', STEEL, [X(xa), ya, za], [X(xb), yb, zb], [X(xb - 0.02), yb, zb], [X(xa - 0.02), ya, za]);
       }
     }
-    // The corner abaft her battery inside the model's slanting edge (see
-    // CASEMATES.well): planked over and plated under, from that edge out to
-    // the inner wall, where the battery's deck takes over.
+    // The scrap of corner forward of the after bulkhead between the model's
+    // slanting edge and the inner wall (see CASEMATES.well): planked over and
+    // plated under, out to where the battery's deck takes over.
     {
       const W = [];
       for (let z = C.z0; z < WELL_END; z += 0.5) W.push(z);
@@ -231,18 +237,26 @@ function casemates(g, ctx) {
         quad('steel', STEEL, [X(ia), WELL.y - C.under, za], [X(oa), ya - C.under, za], [X(ob), yb - C.under, zb], [X(ib), WELL.y - C.under, zb]);
       }
       // And under the model's edge abaft the bulkhead, down to her upper deck.
-      const za = WELL.a[0], zb = C.z0;
-      quad('steel', STEEL, [X(wellAt(za)), WELL.floor, za], [X(wellAt(zb)), WELL.floor, zb], [X(wellAt(zb)), WELL.y, zb], [X(wellAt(za)), WELL.y, za]);
+      const n = Math.ceil((C.z0 - WELL.a[0]) / 0.5);
+      for (let k = 0; k < n; k++) {
+        const za = WELL.a[0] + ((C.z0 - WELL.a[0]) * k) / n, zb = WELL.a[0] + ((C.z0 - WELL.a[0]) * (k + 1)) / n;
+        quad('steel', STEEL, [X(wellAt(za)), WELL.floor, za], [X(wellAt(zb)), WELL.floor, zb], [X(wellAt(zb)), WELL.y, zb], [X(wellAt(za)), WELL.y, za]);
+      }
     }
     // And the bulkhead across her after end, with the lip along its top: from
     // her side in to the model's edge.
     const z = C.z0, y = roofAt(z), w0 = wellAt(z), i0 = innerAt(z);
     quad('steel', STEEL, [X(i0), C.foot, z], [X(sideAt(z)), C.foot, z], [X(sideAt(z)), y + C.lip, z], [X(i0), y + C.lip, z]);
     quad('steel', STEEL, [X(w0), C.foot, z], [X(i0), C.foot, z], [X(i0), y + C.lip, z], [X(w0), WELL.y + C.lip, z]);
-    // Her rail, along her side and across the after end where her deck drops
-    // to her upper deck, and on round the model's edge abaft it.
+    // Her rail: along the model's slanting edge from her after deckhouse,
+    // across the after end where her deck drops to her upper deck, and along
+    // her side.
     const R = C.rail;
-    const edge = [[wellAt(-9.75) - R.in, -9.75]];
+    const edge = [];
+    {
+      const za = WELL.a[0] + 0.6, zb = z + R.in, n = Math.ceil((zb - za) / (R.every * 0.87));
+      for (let k = 0; k < n; k++) { const zz = za + ((zb - za) * k) / n; edge.push([wellAt(zz) - R.in, zz]); }
+    }
     for (let x = wellAt(z + R.in) - R.in; x < sideAt(z) - R.in; x += R.every) edge.push([x, z + R.in]);
     const n = Math.ceil((C.z1 - 0.3 - z) / R.every);
     for (let k = 0; k <= n; k++) { const zz = z + R.in + ((C.z1 - 0.3 - z - R.in) * k) / n; edge.push([sideAt(zz) - R.in, zz]); }
@@ -256,6 +270,18 @@ function casemates(g, ctx) {
         for (const h of R.h) rod(g, ctx.M.steel, [X(px), py + h, pz], [X(x), y + h, zz], R.bar);
       }
     });
+  }
+  // No.3's barbette: the model leaves the quarter of it forward and to port
+  // open from her deck up to the plate it carries her turret on, a hole into
+  // the hollow of it under that plate's overhang. Plated round, on its own
+  // circle, to where the plating the model draws to starboard of it begins.
+  {
+    const B = BARBETTE3, n = Math.ceil((B.a[1] - B.a[0]) / 3);
+    const at = (k) => { const a = ((B.a[0] + ((B.a[1] - B.a[0]) * k) / n) * Math.PI) / 180; return [B.c[0] + B.r * Math.sin(a), B.c[1] + B.r * Math.cos(a)]; };
+    for (let k = 0; k < n; k++) {
+      const [xa, za] = at(k), [xb, zb] = at(k + 1);
+      quad('steel', STEEL, [xa, B.y[0], za], [xb, B.y[0], zb], [xb, B.y[1], zb], [xa, B.y[1], za]);
+    }
   }
   const mats = ctx.materials();
   for (const [k, mat] of [['deck', mats.deck], ['steel', mats.plating]]) {
