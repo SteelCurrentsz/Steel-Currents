@@ -140,7 +140,21 @@ running on outside it as a ledge down her side; `FLUSH` in `hyugaLines.js` and
 break (a slant out to her side, as the Ise's) to where the model's wall flares
 out over her bow, deck it over, and run her rail along the new edge.
 `prepare-hyuga-hull.mjs` takes off the model's rail and its wall and lip in that
-band (`lipBoxes`) and paints the ledge grey under it. Where a model's
+band (`lipBoxes`) and paints the ledge grey under it. The Owari is the Ise made over, cut from the same model by
+`prepare-owari-hull.mjs` (the Ise's description is in `build/ise-config.mjs`):
+the Ise's funnel, boats and boat crane go (`goes()`), the trunked funnel cut
+out of the owner's `KiiOwariSuperstructure` model (`build/owari-funnel.mjs`)
+stands in their place (its cut's holes closed by `closeHoles`) on a plain
+deckhouse (`BASE`) that replaces the boat deck's after end and the Ise's
+slanted funnel-foot plates. Forward of it stands the Kii model's deckhouse with its two
+25 mm tubs (`owariTower`: its port half, mirrored, as the model's tubs aren't
+symmetric), a triple in each tub (`tubSeat`). No.2 gets a round barbette
+(`BARBETTE2`): the model left her turret's plate open underneath. Her added
+12.7 cm (`ha2`) and eighteen 25 mm triples (`aa`) are planted with
+`plantGuns`; the forecastle pair stands clear of No.1's guns. Her radar is the Yamato's Type 21
+aerials cut from yamatoSkin (read only) by `prepare-owari-radar.mjs`; her
+casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
+Ise's hull data). Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
