@@ -178,6 +178,7 @@ const SCULPTED = {
   maryland: () => import('./maryland.js').then((m) => { KRISS.maryland = m.buildMaryland; }),
   pennsylvania: () => import('./pennsylvania.js').then((m) => { KRISS.pennsylvania = m.buildPennsylvania; }),
   ise: () => import('./ise.js').then((m) => { KRISS.ise = m.buildIse; }),
+  hyuga: () => import('./hyuga.js').then((m) => { KRISS.hyuga = m.buildHyuga; }),
   amagi: () => import('./amagi.js').then((m) => { KRISS.amagi = m.buildAmagi; }),
   type7c: () => import('./type7c.js').then((m) => { KRISS.type7c = m.buildType7c; }),
   type7c41: () => import('./type7c41.js').then((m) => { KRISS.type7c41 = m.buildType7c41; }),
@@ -251,7 +252,7 @@ function needs(classId) {
   const design = SHIP_CLASSES[classId]?.custom;
   if (design) return [...new Set(donorsOf(SHIP_CLASSES[classId]).flatMap(needs))];
   const k = sculptOf(classId);
-  return [...(k ? [k] : []), ...(['wasp', 'ryujo', 'midwaycv', 'bearn', 'aquila', 'shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
+  return [...(k ? [k] : []), ...(['wasp', 'ryujo', 'midwaycv', 'bearn', 'aquila', 'shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki', 'hyuga'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
 }
 
 /** Whether a class can be built now, without waiting for anything. */

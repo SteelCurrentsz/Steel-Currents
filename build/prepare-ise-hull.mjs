@@ -5,9 +5,15 @@
 // mainmast as one painted mesh, and her six twin 35.6 cm turrets, sixteen
 // 14 cm, four twin 12.7 cm, ten twin 25 mm and four screws cut free of her.
 //
+// Painted in the Satsuma's colours (SATSUMA_PAINTS) and drawn in her look
+// (satsumaLook.js), as her sister the battlecarrier Hyuga is. The model's
+// mainmast yard and its lifts, drawn as flat sheets -- the yard ten metres across and three
+// centimetres thick that reads as a paddle from most angles, is taken off
+// her; ise.js gives her a round spar and lifts in their place.
+//
 //   node build/prepare-ise-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_BB_PAINTS, ijnBBPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Ise', script: 'build/prepare-ise-hull.mjs',
@@ -15,8 +21,15 @@ await prepare({
   out: 'client/js/render/iseHull.data.js',
   credit: '"Japanese Battleship Hyūga" by kriss50 (https://skfb.ly/ptuAM), CC BY 4.0',
   loa: 215.8, draught: 9.2, bow: '+z',
-  paints: IJN_BB_PAINTS, paint: ijnBBPaint, paintLines: [0, BOOT], deckPaints: ['wood'],
+  paints: SATSUMA_PAINTS, paint: satsumaPaint, paintLines: [0, BOOT], deckPaints: ['wood'],
   deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Her mainmast yard: a flat sheet (see above), and not the mast it crosses;
+  // and its two lifts, up from its ends to the mast, flat straps likewise.
+  removeFaces: [
+    { x: [-5.2, 5.2], y: [38.9, 39.9], z: [-41.16, -41.07] },
+    { x: [0.04, 3.3], y: [39.7, 42.0], z: [-41.45, -41.1] },
+    { x: [-3.3, -0.04], y: [39.7, 42.0], z: [-41.45, -41.1] },
+  ],
   kinds: {
     // Her sixteen 14 cm/50, eight a side, in the battery under her upper deck
     // from abaft her funnel to No.2's barbette: each a round shield on its

@@ -20,13 +20,23 @@
 // under her bridge, between the after end of her forward 12.7 cm sponson and
 // where the wall of the deck over the battery takes up again, that wall is
 // not drawn either. Both are plated here.
+//
+// She wears the Satsuma's colours and her look (satsumaLook.js), as her
+// sister the Hyuga does. Her mainmast yard is the model's flat sheet taken
+// off her (see build/prepare-ise-hull.mjs), drawn here as the round spar it
+// was. And where the model's bow section meets the citadel's, 63.2 m
+// forward, the two do not follow the same line and the sea showed through
+// the slit between them: a bulkhead closes it (seams.js).
 import * as D from './iseHull.data.js';
 import { krissShip } from './krissShip.js';
+import * as THREE from '../../../vendor/three.module.js';
 import { box } from './shipkit.js';
+import { seamPlates, rod } from './seams.js';
 
 const SHIP = krissShip({
   id: 'ise', data: D,
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
+  paints: { steel: 0x4c4f5a, steelDark: 0x383a43, gun: 0x4c4f5a, gunDark: 0x383a43, deckDark: 0x67594a },
+  look: 'satsuma',
   // Her belt from forward of No.1 to abaft No.6, her armour deck over it, and
   // the barbettes of her six turrets.
   armour: { citadel: [-70, 65], deck: 4.4, foot: -3.0, inset: 0.6, barbette: 4.4 },
@@ -51,7 +61,27 @@ export const BATTERY_WALL = {
   y0: 4.35, y1: 7.12, t: 0.1,
   line: [[-9.2, 9.5], [4.8, 9.7], [10.0, 11.0], [19.2, 11.0], [26.5, 10.9], [34.2, 10.5], [41.2, 9.9], [49.0, 8.9], [54.8, 7.2], [57.8, 6.4]],
 };
-function batteryWalls(g, { M }) {
+/** Her mainmast yard: across her, at the height and station of the model's. */
+export const YARD = { y: 39.4, z: -41.12, span: 9.9, r: 0.09 };
+/** Where her bow section's plating meets her citadel's. */
+export const SEAMS = [63.17];
+/** The Satsuma's colours for her shell, as build/kriss-paints.mjs paints it. */
+export const SHELL = { bottom: 0x5c3427, boot: 0x17181b, side: 0x4c4f5a };
+function batteryWalls(g, ctx) {
+  const { M } = ctx;
+  seamPlates(g, ctx, SEAMS, SHELL);
+  {
+    const y = new THREE.Mesh(new THREE.CylinderGeometry(YARD.r * 0.6, YARD.r, YARD.span / 2, 8), M.steelDark);
+    // Two arms tapering to their ends, out from the mast either side.
+    for (const sgn of [-1, 1]) {
+      const arm = y.clone();
+      arm.rotation.z = -sgn * Math.PI / 2;
+      arm.position.set(sgn * YARD.span / 4, YARD.y, YARD.z);
+      g.add(arm);
+      // And its lift, from near its end up to the mast.
+      rod(g, M.steelDark, [sgn * 3.2, YARD.y + 0.05, -41.27], [sgn * 0.08, 41.9, -41.27]);
+    }
+  }
   const w = BRIDGE_GAP;
   for (const sgn of [-1, 1]) {
     box(g, M.steel, w.t, w.y1 - w.y0, w.z1 - w.z0, sgn * (w.x - w.t / 2), (w.y0 + w.y1) / 2, (w.z0 + w.z1) / 2);

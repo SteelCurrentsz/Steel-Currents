@@ -3433,12 +3433,14 @@ check('the Fuso is commissioned before the Mutsu, after the Kongo and the Amagi'
   const i = SHIP_ORDER.indexOf('fuso');
   assert.ok(i >= 0, 'the Fuso is not in the yard');
   assert.deepEqual(SHIP_ORDER.slice(i - 2, i), ['kongo', 'amagi'], `before the Fuso come ${SHIP_ORDER.slice(i - 2, i).join(', ')}`);
-  // And her near-sister the Ise, and then the Mutsu and her sister the
-  // Nagato between them and the Yamato.
+  // And her near-sister the Ise and the Ise's sister the battlecarrier
+  // Hyuga, and then the Mutsu and her sister the Nagato between them and
+  // the Yamato.
   assert.equal(SHIP_ORDER[i + 1], 'ise', `after the Fuso comes ${SHIP_ORDER[i + 1]}`);
-  assert.equal(SHIP_ORDER[i + 2], 'mutsu', `after the Ise comes ${SHIP_ORDER[i + 2]}`);
-  assert.equal(SHIP_ORDER[i + 3], 'nagato', `after the Mutsu comes ${SHIP_ORDER[i + 3]}`);
-  assert.equal(SHIP_ORDER[i + 4], 'yamato', `after the Nagato comes ${SHIP_ORDER[i + 4]}`);
+  assert.equal(SHIP_ORDER[i + 2], 'hyuga', `after the Ise comes ${SHIP_ORDER[i + 2]}`);
+  assert.equal(SHIP_ORDER[i + 3], 'mutsu', `after the Hyuga comes ${SHIP_ORDER[i + 3]}`);
+  assert.equal(SHIP_ORDER[i + 4], 'nagato', `after the Mutsu comes ${SHIP_ORDER[i + 4]}`);
+  assert.equal(SHIP_ORDER[i + 5], 'yamato', `after the Nagato comes ${SHIP_ORDER[i + 5]}`);
   const cls = SHIP_CLASSES.fuso;
   assert.equal(cls.fullName, 'IJN Fuso');
   assert.equal(cls.type, 'BB', 'she is not a battleship');
@@ -4398,6 +4400,53 @@ check('the Standards and the Ise are armed as they were and as their models arm 
   assert.equal(C.ise.turrets.filter((t) => t.z > 0).length, 2);
   for (const id of ['texas', 'newmexico', 'maryland', 'pennsylvania']) assert.equal(C[id].nation, 'usa');
   assert.equal(C.ise.nation, 'jpn');
+});
+
+// ---- the Hyuga, battlecarrier, and the Ise in the Satsuma's look -----------
+check('the Hyuga is a battlecarrier after the Ise: eight 35.6 cm, twenty-two Suiseis and floatplanes off her catapults', () => {
+  const C = SHIP_CLASSES.hyuga;
+  assert.equal(SHIP_ORDER.indexOf('hyuga'), SHIP_ORDER.indexOf('ise') + 1);
+  assert.ok(WWII_ORDER.includes('hyuga'), 'she is not in the WWII yard');
+  assert.equal(C.nation, 'jpn');
+  assert.equal(C.typeName, 'Battlecarrier');
+  assert.deepEqual(C.turrets.map((t) => t.guns), [2, 2, 2, 2]);
+  assert.equal(C.gun.caliber, 356);
+  // Two forward, two amidships facing aft; nothing where her flight deck is.
+  assert.equal(C.turrets.filter((t) => t.z > 0).length, 2);
+  assert.ok(C.turrets.every((t) => t.z > -30), 'a turret stands under her flight deck');
+  assert.equal(C.datasheet.aircraft, 22);
+  const P = C.planes;
+  assert.equal(P.flight.fighters + P.flight.dive + P.flight.torpedo, 22);
+  assert.equal(P.types.dive, 'suisei');
+  assert.ok(SEAPLANES.has(P.types.fighter), 'her other aircraft are not floatplanes');
+  assert.ok(oneWay(P), 'she takes her aircraft back aboard');
+  // Her guns: eight twin 12.7 cm, twenty-seven triple and ten single 25 mm.
+  const [ha, aa3, aa1] = C.aa.guns;
+  assert.equal(ha.mounts.length, 8);
+  assert.equal(aa3.mounts.length, 27);
+  assert.equal(aa1.mounts.length, 10);
+  assert.equal(C.datasheet.tertiary[1].barrels, 27 * 3 + 10);
+});
+
+check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look, their seams closed and the Ise\'s flat yard gone', () => {
+  for (const id of ['hyuga', 'ise']) {
+    const cls = SHIP_CLASSES[id];
+    const built = buildShip(id);
+    assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
+    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light mounts`);
+    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
+    const r = readFileSync(new URL(`../client/js/render/${id}.js`, import.meta.url), 'utf8');
+    assert.ok(/look: 'satsuma'/.test(r), `${id} is not in the Satsuma's look`);
+    assert.ok((built.group.userData.seams || 0) >= 3, `${id}: her hull's seams are open`);
+  }
+  const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
+  assert.ok(/SATSUMA_PAINTS/.test(prep) && /removeFaces/.test(prep), 'the Ise is not cut in the Satsuma\'s colours, or keeps her flat yard');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const screen = html.slice(html.indexOf('id="screen-credits"'));
+  const at = screen.indexOf('Ise-class battleship</a>');
+  assert.ok(at >= 0, 'the Hyuga\'s model is not credited');
+  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+  assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
 });
 
 check('the Implacable flies eighty-one Seafires, Fireflies and Avengers, the Fireflies with bombs or sixteen rockets', () => {
@@ -8086,10 +8135,11 @@ check('the Credits screen credits the model the Slava is drawn from', () => {
 check('the IJN Mutsu is commissioned after the Fuso, in the Second World War yard, armed as she was built', () => {
   const i = SHIP_ORDER.indexOf('mutsu');
   assert.ok(i >= 0, 'the Mutsu is not in the yard');
-  assert.equal(SHIP_ORDER[i - 1], 'ise', `before the Mutsu comes ${SHIP_ORDER[i - 1]}`);
-  assert.equal(SHIP_ORDER[i - 2], 'fuso', `before the Ise comes ${SHIP_ORDER[i - 2]}`);
+  assert.equal(SHIP_ORDER[i - 1], 'hyuga', `before the Mutsu comes ${SHIP_ORDER[i - 1]}`);
+  assert.equal(SHIP_ORDER[i - 2], 'ise', `before the Hyuga comes ${SHIP_ORDER[i - 2]}`);
+  assert.equal(SHIP_ORDER[i - 3], 'fuso', `before the Ise comes ${SHIP_ORDER[i - 3]}`);
   const w = WWII_ORDER.indexOf('mutsu');
-  assert.ok(w > 1 && WWII_ORDER[w - 1] === 'ise' && WWII_ORDER[w - 2] === 'fuso', 'she is not in the Second World War yard after the Fuso and the Ise');
+  assert.ok(w > 2 && WWII_ORDER[w - 1] === 'hyuga' && WWII_ORDER[w - 2] === 'ise' && WWII_ORDER[w - 3] === 'fuso', 'she is not in the Second World War yard after the Fuso, the Ise and the Hyuga');
   assert.ok(!MODERN_ORDER.includes('mutsu'), 'she is in the Modern yard');
   const cls = SHIP_CLASSES.mutsu;
   assert.equal(cls.fullName, 'IJN Mutsu');

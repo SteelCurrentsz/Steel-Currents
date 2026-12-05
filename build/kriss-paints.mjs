@@ -231,3 +231,19 @@ export function usnCruiserPaint(f) {
   if (f.up && f.cy > 2 && Math.abs(f.ny) > 0.9) return 'deck';
   return 'grey';
 }
+// The Satsuma's colours, for an Imperial Navy battleship worn in her look
+// (satsumaLook.js): the dark blue-grey of her plating and the brown of her
+// teak, each the mean of the Yamato's own pictures the Satsuma is drawn in
+// ("Yamato" by vvmilleriii, https://skfb.ly/pzJ8Q, CC BY 4.0), so that her
+// plating and planking tiles, brought to unit gain, multiply out to the
+// Satsuma's own; a black boot topping and her red-brown under water.
+export const SATSUMA_PAINTS = {
+  grey: 0x4c4f5a,
+  dark: 0x383a43,
+  deck: 0x4c4f5a,
+  steel: 0x44464f,
+  wood: 0x67594a,
+  boot: 0x17181b,
+  bottom: 0x5c3427,
+};
+export const satsumaPaint = ijnBBPaint;

@@ -13616,6 +13616,167 @@ export const SHIP_CLASSES = {
     },
   },
 
+  hyuga: {
+    // IJN Hyuga, the Ise's sister, as she was rebuilt in 1943: after Midway
+    // her two after turrets were taken off and a hangar and a flight deck
+    // built over her quarter in their place, for twenty-two aircraft thrown
+    // off two catapults -- Suisei dive bombers and floatplanes -- that she
+    // could not take back aboard. Eight 35.6 cm left in four twins, two
+    // forward and two amidships facing aft, eight twin 12.7 cm, and 25 mm
+    // and rocket launchers all along her flight deck's sponsons. She fought
+    // at Cape Engano as a battlecarrier, her aircraft already gone ashore,
+    // came home, and was sunk in the shallows off Kure in July 1945.
+    //
+    // She is drawn from the owner's model of her -- "Ise-class battleship" by
+    // kriss50 (https://skfb.ly/ptM6K), under Creative Commons Attribution
+    // 4.0, credited on the Credits screen (see hyuga.js and
+    // build/prepare-hyuga-hull.mjs) -- at her 219.6 m over all and floated at
+    // 9.0 m, in the Satsuma's colours and look, armed as the model arms her.
+    id: 'hyuga',
+    name: 'Hyuga',
+    fullName: 'IJN Hyuga',
+    className: 'Ise',
+    type: 'BB',
+    typeName: 'Battlecarrier',
+    nation: 'jpn',
+    hybrid: true,
+    blurb: 'Eight 35.6 cm forward and amidships, a flight deck where her after turrets stood, and twenty-two Suiseis and floatplanes off her two catapults: a battleship and a carrier at once.',
+    hull: {
+      funnels: [[0, 3.4, 25.6]], length: 219.6, beam: 33.8, draft: 9.0, superstructure: 1.45 },
+    hp: 68000,
+    // Twenty-five knots, on her four shafts as rebuilt in 1937.
+    maxSpeed: 25.1 * KNOTS,
+    reverseSpeed: 6 * KNOTS,
+    accel: 0.35,
+    turnRate: 0.047,
+    rudderShift: 14,
+    speedLossInTurn: 0.17,
+    concealment: 15800,
+    fireDetectPenalty: 6800,
+    // Her Type 21 and Type 13 air-search sets of 1944.
+    radarRange: 11000,
+    repairCooldown: 100,
+    repairHeal: 0.13,
+    smokeCharges: 0,
+    // The Ise's belt, deck and turret faces: her conversion took off guns,
+    // not armour.
+    armor: { belt: 299, deck: 100, citadel: 299, bow: 25, superstructure: 25 },
+    turrets: [
+      { id: 0, name: 'No.1', x: 0, z: 62.37, angle: 0, arc: 2.7, rest: 0, guns: 2, my: 9.61 },
+      { id: 1, name: 'No.2', x: 0, z: 49.78, angle: 0, arc: 2.55, rest: 0, guns: 2, my: 12.69 },
+      { id: 2, name: 'No.3', x: 0, z: -8.55, angle: Math.PI, arc: 2.3, rest: Math.PI, guns: 2, my: 10.54 },
+      { id: 3, name: 'No.4', x: 0, z: -21.08, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 2, my: 7.72 },
+    ],
+    gun: {
+      name: '35.6 cm/45 41st Year Type', role: 'surface',
+      elev: { min: -0.087, max: 0.75 },
+      reach: 14.18,
+      caliber: 356, reload: 24, traverse: 0.07, range: 20600, sigma: 1.4,
+      shells: shells(356, 10200, 4800, 480, 770, 0.24),
+    },
+    torpedoes: null,
+    // Her 14 cm came out with her conversion.
+    secondary: null,
+    aa: {
+      range: 6200, dps: 95,
+      guns: [
+        // Her eight twin 12.7 cm Type 89, four a side: abreast her pagoda on
+        // two levels, abreast her funnel and abaft it.
+        { name: '12.7 cm Type 89', caliber: 127, role: 'dp', reload: 4.0, range: 6200, piece: 'ha',
+          elev: { min: -0.14, max: 1.57 },
+          mounts: [
+          { x: -6.256, z: 40.704, angle: -1.57, arc: 1.92, rest: -1.536, guns: 2, my: 10.42 },
+          { x: 6.256, z: 40.951, angle: 1.57, arc: 1.92, rest: 1.606, guns: 2, my: 10.42 },
+          { x: -3.957, z: 33.508, angle: -1.57, arc: 1.92, rest: -1.536, guns: 2, my: 15.05 },
+          { x: 3.957, z: 33.755, angle: 1.57, arc: 1.92, rest: 1.606, guns: 2, my: 15.08 },
+          { x: -11.12, z: 24.327, angle: -1.57, arc: 1.92, rest: -1.536, guns: 2, my: 9.95 },
+          { x: 11.12, z: 24.573, angle: 1.57, arc: 1.92, rest: 1.606, guns: 2, my: 9.95 },
+          { x: -7.544, z: 2.028, angle: -1.57, arc: 1.92, rest: -1.536, guns: 2, my: 7.78 },
+          { x: 7.544, z: 2.274, angle: 1.57, arc: 1.92, rest: 1.606, guns: 2, my: 7.81 },
+          ] },
+        // Her triple 25 mm Type 96: about her pagoda, her funnel and her
+        // mainmast, along the sponsons either side of her flight deck, and
+        // two at its after end.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
+          mounts: [
+          { x: 0.038, z: 42.004, angle: 0, arc: 2.4, rest: 0.161, guns: 3, my: 19.9 },
+          { x: -2.782, z: 34.792, angle: -1.57, arc: 1.8, rest: -1.476, guns: 3, my: 23.75 },
+          { x: 2.781, z: 34.712, angle: 1.57, arc: 1.8, rest: 1.665, guns: 3, my: 23.75 },
+          { x: -3.264, z: 33.181, angle: -1.57, arc: 1.8, rest: -1.482, guns: 3, my: 34.65 },
+          { x: 3.264, z: 33.102, angle: 1.57, arc: 1.8, rest: 1.659, guns: 3, my: 34.65 },
+          { x: -3.532, z: 26.616, angle: -1.57, arc: 1.8, rest: -1.485, guns: 3, my: 28.83 },
+          { x: 3.531, z: 26.535, angle: 1.57, arc: 1.8, rest: 1.657, guns: 3, my: 28.83 },
+          { x: -3.981, z: 25.293, angle: -1.57, arc: 1.8, rest: -1.432, guns: 3, my: 23.75 },
+          { x: 3.944, z: 25.257, angle: 1.57, arc: 1.8, rest: -2.944, guns: 3, my: 23.75 },
+          { x: -4.424, z: 8.284, angle: -1.57, arc: 1.8, rest: -1.479, guns: 3, my: 20.17 },
+          { x: 4.424, z: 8.205, angle: 1.57, arc: 1.8, rest: 1.659, guns: 3, my: 20.17 },
+          { x: -4.65, z: -1.153, angle: -1.57, arc: 1.8, rest: -1.49, guns: 3, my: 20.17 },
+          { x: 4.65, z: -1.232, angle: 1.57, arc: 1.8, rest: 1.689, guns: 3, my: 20.17 },
+          { x: -3.522, z: -37.565, angle: -1.57, arc: 1.8, rest: -1.468, guns: 3, my: 19.26 },
+          { x: 3.486, z: -37.601, angle: 1.57, arc: 1.8, rest: -2.905, guns: 3, my: 19.26 },
+          { x: -3.522, z: -43.757, angle: -1.57, arc: 1.8, rest: -1.481, guns: 3, my: 19.26 },
+          { x: 3.486, z: -43.794, angle: 1.57, arc: 1.8, rest: -2.973, guns: 3, my: 19.26 },
+          { x: -17.415, z: -50.402, angle: -1.57, arc: 1.8, rest: -1.495, guns: 3, my: 10.95 },
+          { x: 17.414, z: -50.482, angle: 1.57, arc: 1.8, rest: 1.64, guns: 3, my: 10.95 },
+          { x: -16.675, z: -57.812, angle: -1.57, arc: 1.8, rest: -1.488, guns: 3, my: 10.95 },
+          { x: 16.676, z: -57.891, angle: 1.57, arc: 1.8, rest: 1.653, guns: 3, my: 10.95 },
+          { x: -15.418, z: -72.699, angle: -1.57, arc: 1.8, rest: -1.45, guns: 3, my: 10.95 },
+          { x: 15.416, z: -72.777, angle: 1.57, arc: 1.8, rest: 1.677, guns: 3, my: 10.95 },
+          { x: -13.164, z: -79.739, angle: -1.57, arc: 1.8, rest: -1.495, guns: 3, my: 10.95 },
+          { x: 13.165, z: -79.817, angle: 1.57, arc: 1.8, rest: 1.659, guns: 3, my: 10.95 },
+          { x: 4.343, z: -104.155, angle: 2.6, arc: 1.8, rest: -3.062, guns: 3, my: 12.98 },
+          { x: -4.42, z: -104.182, angle: -2.6, arc: 1.8, rest: -3.002, guns: 3, my: 12.95 },
+          ] },
+        // And her single 25 mm, on her flight deck.
+        { name: '25 mm Type 96 single', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
+          mounts: [
+          { x: -4.942, z: -53.749, angle: -1.57, arc: 1.8, rest: -2.421, guns: 1, my: 13.29 },
+          { x: 4.718, z: -53.786, angle: 1.57, arc: 1.8, rest: 2.299, guns: 1, my: 13.28 },
+          { x: -3.633, z: -61.044, angle: -1.57, arc: 1.8, rest: -2.479, guns: 1, my: 13.28 },
+          { x: 3.385, z: -61.291, angle: 1.57, arc: 1.8, rest: 2.233, guns: 1, my: 13.28 },
+          { x: -3.5, z: -68.389, angle: -1.57, arc: 1.8, rest: -2.42, guns: 1, my: 13.29 },
+          { x: 3.365, z: -68.525, angle: 1.57, arc: 1.8, rest: 2.289, guns: 1, my: 13.29 },
+          { x: -3.633, z: -74.856, angle: -1.57, arc: 1.8, rest: -2.48, guns: 1, my: 13.28 },
+          { x: 3.28, z: -74.873, angle: 1.57, arc: 1.8, rest: 2.302, guns: 1, my: 13.28 },
+          { x: 4.625, z: -86.448, angle: 1.57, arc: 1.8, rest: 3.041, guns: 1, my: 13.28 },
+          { x: -4.913, z: -86.45, angle: -1.57, arc: 1.8, rest: 3.038, guns: 1, my: 13.28 },
+          ] },
+      ],
+    },
+    // Twenty-two aircraft: fourteen Suisei dive bombers and eight
+    // floatplanes, off the two catapults on her sponsons abreast No.4, which
+    // throw them off forward and out over her side, turn and turn about. A
+    // battlecarrier cannot take them back aboard (her flight deck is a
+    // parking deck): each is thrown off and is gone, though a floatplane may
+    // be craned in again. The floatplanes fly over the strike as its cover,
+    // as her Zuiuns were meant to.
+    planes: {
+      squadrons: 4, perSquadron: 6, cruiseSpeed: 64, strikeRange: 10000,
+      cruiseOf: { suisei: 64, jake: 56 },
+      rearm: 90, hp: 900, dropSpread: 0.06,
+      torpDamage: 0, torpSpeed: 0, torpRange: 0, floodChance: 0,
+      bombDamage: 3200, bombHit: 0.38, bombFire: 0.3, bombPen: 70, bombBore: 0.3,
+      type: 'suisei',
+      types: { fighter: 'jake', dive: 'suisei', torpedo: 'suisei' },
+      catapult: true, deckRun: 8.6, deckCycle: 34,
+      // Off the forward end of a catapult (±13.2 m out, 15.4 m abaft her
+      // middle, 12.6 m up), trained twenty-odd degrees out, and on ninety
+      // metres down her line of flight from there.
+      runHeight: 16, runOut: 83, runBearing: 0.62, runHeading: 0.4, launchSpeed: 34,
+      flight: { fighters: 8, dive: 14, torpedo: 0 },
+    },
+    datasheet: {
+      displacement: 38676,
+      aircraft: 22,
+      mainRounds: 800,
+      secondary: null,
+      tertiary: [
+        { caliber: 127, label: '12.7cm', barrels: 16, rounds: 6400 },
+        { caliber: 25, label: '25mm', barrels: 91, rounds: 136500 },
+      ],
+    },
+  },
+
   mutsu: {
     // IJN Mutsu, the second of the two Nagatos: eight 41 cm/45 in four twin
     // turrets, two forward and two aft -- the first battleship in the world
@@ -26610,7 +26771,7 @@ export const HULL_TOUGHNESS = 2.3;
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
   'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
