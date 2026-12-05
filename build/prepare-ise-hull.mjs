@@ -22,13 +22,23 @@ await prepare({
   credit: '"Japanese Battleship Hyūga" by kriss50 (https://skfb.ly/ptuAM), CC BY 4.0',
   loa: 215.8, draught: 9.2, bow: '+z',
   paints: SATSUMA_PAINTS, paint: satsumaPaint, paintLines: [0, BOOT], deckPaints: ['wood'],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  deckFallback: 8, amax: 2.0,
+  // Her model as drawn, every face of it: thinned, her platforms, rails and
+  // ladders came apart into slivers.
+  decimate: false,
   // Her mainmast yard: a flat sheet (see above), and not the mast it crosses;
   // and its two lifts, up from its ends to the mast, flat straps likewise.
   removeFaces: [
     { x: [-5.2, 5.2], y: [38.9, 39.9], z: [-41.16, -41.07] },
     { x: [0.04, 3.3], y: [39.7, 42.0], z: [-41.45, -41.1] },
     { x: [-3.3, -0.04], y: [39.7, 42.0], z: [-41.45, -41.1] },
+    // Flat ribbons the model hangs down her sides from abreast her bridge
+    // to her quarter, tens of metres long and slanting across her plating:
+    // they read as broken poles through her.
+    { node: 245, x: [-15, 15], y: [4.9, 6.3], z: [-76, -29], minLen: 6 },
+    { node: 247, x: [-16, 16], y: [4.9, 6.3], z: [-32, 15], minLen: 6 },
+    // And across her upper deck and her forecastle.
+    { node: 247, x: [-16, 16], y: [6.3, 11], z: [-32, 110], minLen: 6 },
   ],
   kinds: {
     // Her sixteen 14 cm/50, eight a side, in the battery under her upper deck

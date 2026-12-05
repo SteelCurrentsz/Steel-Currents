@@ -29,14 +29,14 @@ export function yamatoGun(g, key, seat, rest) {
 }
 
 /**
- * An `own.light` for krissShip: her 12.7 cm (piece 'ha') and her 25 mm
- * triples drawn as the Satsuma's; anything else (her 25 mm twins and singles,
- * which the Yamato's model has none of) her own model's.
+ * An `own.light` for krissShip: her 25 mm triples drawn as the Satsuma's;
+ * anything else her own model's -- her 12.7 cm (the Ise class's open twins
+ * behind a shield, not the Yamato's enclosed gunhouse) and her 25 mm twins
+ * and singles, which the Yamato's model has none of.
  */
 export function satsumaGuns(g, battery, spec, ctx, seat) {
   if (!seat || spec.turret) return null;
   const rest = ctx.stowed(spec);
-  if (battery.piece === 'ha') return yamatoGun(g, 'ha', seat, rest);
   if (battery.caliber === 25 && /triple/.test(battery.name)) return yamatoGun(g, 'triple', seat, rest);
   return null;
 }

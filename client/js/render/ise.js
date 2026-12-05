@@ -36,10 +36,12 @@ import { seamPlates, rod } from './seams.js';
 
 const SHIP = krissShip({
   id: 'ise', data: D,
-  paints: { steel: 0x4c4f5a, steelDark: 0x383a43, gun: 0x4c4f5a, gunDark: 0x383a43, deckDark: 0x67594a },
-  look: 'satsuma',
-  // Her 12.7 cm twins and her 25 mm triples: the Satsuma's own, textured as
-  // her model draws them (yamatoGuns.js).
+  paints: { steel: 0x6b6d73, steelDark: 0x4e5055, gun: 0x6b6d73, gunDark: 0x4e5055, deckDark: 0x736c66 },
+  // In the Satsuma's look at its full strength, her paint the shade it is
+  // (not lightened as a dark ship's is).
+  look: 'satsuma', weathered: true, lift: false,
+  // Her 25 mm triples: the Satsuma's own, textured as her model draws them
+  // (yamatoGuns.js); her 12.7 cm her own model's.
   own: { light: satsumaGuns },
   // Her belt from forward of No.1 to abaft No.6, her armour deck over it, and
   // the barbettes of her six turrets.
@@ -70,7 +72,7 @@ export const YARD = { y: 39.4, z: -41.12, span: 9.9, r: 0.09 };
 /** Where her bow section's plating meets her citadel's. */
 export const SEAMS = [63.17];
 /** The Satsuma's colours for her shell, as build/kriss-paints.mjs paints it. */
-export const SHELL = { bottom: 0x5c3427, boot: 0x17181b, side: 0x4c4f5a };
+export const SHELL = { bottom: 0x5c3427, boot: 0x17181b, side: 0x6b6d73 };
 function batteryWalls(g, ctx) {
   const { M } = ctx;
   seamPlates(g, ctx, SEAMS, SHELL);

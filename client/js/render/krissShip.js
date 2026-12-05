@@ -68,7 +68,7 @@ const BUILDERS = {
  * hull, mountings and screws cut here: what is cut still stands for her in
  * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -107,7 +107,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (mats) return mats;
     // `look: 'satsuma'`: the Satsuma's weathered plating and teak (see
     // satsumaLook.js), for a ship built afresh with no pictures of her own.
-    const L = look === 'satsuma' ? satsumaMaps() : null;
+    const L = look === 'satsuma' ? satsumaMaps({ weathered }) : null;
     const plate = (L && L.steel) || steelMap();
     const planks = (L && L.wood) || woodMap();
     mats = {
@@ -699,7 +699,9 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     g.userData.classId = id;
     // How light her paint is over her waterline, off her hull as the model
     // paints it: what ships.js lightens a dark ship by (see lighten there).
-    g.userData.paintMean = paintMean();
+    // `lift: false`: her paint is the shade it is meant to be (the Satsuma's,
+    // on the Ise and the Hyuga), and not to be lightened as a dark ship's is.
+    g.userData.paintMean = lift ? paintMean() : 1;
     if (tubeCaps) g.userData.tubeCaps = tubeCaps;
     if (g.userData.torpMounts.length && !CLS.torpedoes.inHull) g.userData.step = fitTubes(g, g.userData.torpMounts, CLS.torpedoes);
     dressShip(g);

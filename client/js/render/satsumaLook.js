@@ -13,9 +13,9 @@ import * as THREE from '../../../vendor/three.module.js';
 import { STEEL, WOOD } from './satsumaLook.data.js';
 import { unitGain } from './textures.js';
 
-let maps;
+const made = new Map();
 
-function tile({ src, metres }) {
+function tile({ src, metres }, knee) {
   const c = document.createElement('canvas');
   c.width = 4; c.height = 4;
   const g = c.getContext('2d');
@@ -32,7 +32,7 @@ function tile({ src, metres }) {
     full.width = img.width; full.height = img.height;
     const fg = full.getContext('2d', { willReadFrequently: true });
     fg.drawImage(img, 0, 0);
-    unitGain(fg, img.width, 232, 0.42, img.height);
+    unitGain(fg, img.width, 232, knee, img.height);
     t.image = full;
     t.needsUpdate = true;
   };
@@ -40,9 +40,17 @@ function tile({ src, metres }) {
   return t;
 }
 
-/** Her plating and her teak, as `{ steel, wood }`; null where there is no DOM to draw them in. */
-export function satsumaMaps() {
-  if (maps !== undefined) return maps;
-  maps = typeof document === 'undefined' || typeof Image === 'undefined' ? null : { steel: tile(STEEL), wood: tile(WOOD) };
+/**
+ * Her plating and her teak, as `{ steel, wood }`; null where there is no DOM
+ * to draw them in. `weathered`: every streak of rust and grime and every seam
+ * of the pictures at its full strength, as they are on the Satsuma herself,
+ * rather than softened over its lights to sit under another ship's paint.
+ */
+export function satsumaMaps({ weathered = false } = {}) {
+  const key = weathered ? 'weathered' : 'soft';
+  if (made.has(key)) return made.get(key);
+  const knee = weathered ? 1 : 0.42;
+  const maps = typeof document === 'undefined' || typeof Image === 'undefined' ? null : { steel: tile(STEEL, knee), wood: tile(WOOD, knee) };
+  made.set(key, maps);
   return maps;
 }

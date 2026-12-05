@@ -632,6 +632,20 @@ export async function prepare(cfg) {
       [-0.4, -0.2, 0, 0.2, 0.4].map((f) => `${(f * LOA).toFixed(0)}:${planAt('stbd', f * LOA).toFixed(1)}|${planAt('port', f * LOA).toFixed(1)}`).join(' '));
   }
 
+  if (process.env.FACES) {
+    // FACES=node: that piece's faces, their middles, by the metre along her.
+    const n = +process.env.FACES, by = new Map();
+    for (let t = 0; t < model.T.length / 3; t++) {
+      if (model.L[t] !== n) continue;
+      const v = [0, 1, 2].map((k) => model.T[t * 3 + k] * 3);
+      const c = [0, 1, 2].map((k) => (model.P[v[0] + k] + model.P[v[1] + k] + model.P[v[2] + k]) / 3);
+      const z = Math.round(c[2] / 2) * 2;
+      if (!by.has(z)) by.set(z, []);
+      by.get(z).push(c.map((q) => q.toFixed(1)).join(','));
+    }
+    for (const [z, l] of [...by].sort((a, b) => a[0] - b[0])) console.log(z, l.length, [...new Set(l)].slice(0, 6).join(' | '));
+    process.exit(0);
+  }
   if (process.env.LIST) {
     const by = new Map();
     for (let t = 0; t < model.T.length / 3; t++) {
@@ -683,6 +697,21 @@ export async function prepare(cfg) {
     for (const p of list) p.mid = [0, 1, 2].map((c) => (p.lo[c] + p.hi[c]) / 2);
     return list;
   })();
+
+  // RUNS=metres: every run of faces at least that long one way and thin the
+  // others (a pole, a boom, a rail), with its piece and its two ends.
+  if (process.env.RUNS) {
+    const min = +process.env.RUNS;
+    for (const p of parts) {
+      const ext = [0, 1, 2].map((c) => p.hi[c] - p.lo[c]);
+      const sorted = [...ext].sort((a, b) => b - a);
+      // Thin along its own line, at whatever slope: few faces for its length.
+      const diag = Math.hypot(...ext);
+      if (diag < min || (sorted[1] > 2.5 && p.tris.length > diag * 4)) continue;
+      console.log(`${j.nodes[p.node]?.name} ${p.tris.length}t x ${p.lo[0].toFixed(2)}..${p.hi[0].toFixed(2)} y ${p.lo[1].toFixed(2)}..${p.hi[1].toFixed(2)} z ${p.lo[2].toFixed(2)}..${p.hi[2].toFixed(2)}`);
+    }
+    process.exit(0);
+  }
 
   // CLUSTERS=1: the runs of faces off her hull, gathered where they stand
   // within a hand of each other, and listed with their boxes -- what her
@@ -844,6 +873,8 @@ export async function prepare(cfg) {
     for (let t = 0; t < T.length / 3; t++) {
       const v = [0, 1, 2].map((k) => T[t * 3 + k] * 3);
       if (!v.every((i) => inBox(box, P[i], P[i + 1], P[i + 2]))) continue;
+      // `node`: only the faces of that piece of the model.
+      if (box.node !== undefined && model.L[t] !== box.node) continue;
       // `minLen`: only faces at least that long, a wire's and not a plate's.
       if (box.minLen && Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(P[v[a]] - P[v[b]], P[v[a] + 1] - P[v[b] + 1], P[v[a] + 2] - P[v[b] + 2]))) < box.minLen) continue;
       NOT_HERS.add(t); n++;
@@ -1173,7 +1204,9 @@ export async function prepare(cfg) {
   }
 
   // ---- her paint ---------------------------------------------------------------------
-  const PAINTS = cfg.paints;
+  // MARK=n,m: those pieces of the model painted red, to find them in a picture.
+  const MARK = (process.env.MARK || '').split(',').filter(Boolean).map(Number);
+  const PAINTS = MARK.length ? { ...cfg.paints, mark: 0xff2020 } : cfg.paints;
   const PAINT_IDS = Object.keys(PAINTS);
   const PI = Object.fromEntries(PAINT_IDS.map((k, i) => [k, i]));
   const nTri = model.T.length / 3;
@@ -1191,7 +1224,7 @@ export async function prepare(cfg) {
     };
   };
   for (let t = 0; t < nTri; t++) {
-    const k = cfg.paint(faceInfo(t));
+    const k = MARK.includes(model.L[t]) ? 'mark' : cfg.paint(faceInfo(t));
     if (!(k in PI)) throw new Error(`no paint ${k}`);
     lab[t] = PI[k];
   }

@@ -4438,18 +4438,24 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
     const r = readFileSync(new URL(`../client/js/render/${id}.js`, import.meta.url), 'utf8');
     assert.ok(/look: 'satsuma'/.test(r), `${id} is not in the Satsuma's look`);
     assert.ok((built.group.userData.seams || 0) >= 3, `${id}: her hull's seams are open`);
-    // Her 12.7 cm twins and her 25 mm triples are the Satsuma's own, in their pictures.
+    // Her 25 mm triples are the Satsuma's own, in their pictures; her 12.7 cm
+    // her own model's (the Ise class's open twins, not the Yamato's gunhouse).
     const guns = (cls.aa.guns || []);
-    const want = { ha: guns.filter((g) => g.piece === 'ha').reduce((n, g) => n + g.mounts.length, 0),
-      triple: guns.filter((g) => g.caliber === 25 && /triple/.test(g.name)).reduce((n, g) => n + g.mounts.filter((m) => !m.turret).length, 0) };
-    for (const key of ['ha', 'triple']) {
-      const ms = built.aaMounts.filter((m) => m.userData.skinKey === key);
-      assert.equal(ms.length, want[key], `${id}: ${key} drawn as the Satsuma's`);
-      for (const m of ms) assert.ok(m.children.some((c) => c.isMesh && c.material.userData.skin && c.geometry.attributes.uv), `${id}: a ${key} without the Satsuma's mesh`);
-    }
+    const triples = guns.filter((g) => g.caliber === 25 && /triple/.test(g.name)).reduce((n, g) => n + g.mounts.filter((m) => !m.turret).length, 0);
+    const ms = built.aaMounts.filter((m) => m.userData.skinKey === 'triple');
+    assert.equal(ms.length, triples, `${id}: 25 mm triples drawn as the Satsuma's`);
+    for (const m of ms) assert.ok(m.children.some((c) => c.isMesh && c.material.userData.skin && c.geometry.attributes.uv), `${id}: a triple without the Satsuma's mesh`);
+    assert.ok(!built.aaMounts.some((m) => m.userData.skinKey === 'ha'), `${id}: her 12.7 cm are not her own model's`);
+    // In the Satsuma's shade: not lightened as a dark ship is.
+    assert.ok(!(built.group.userData.lifted > 1), `${id}: her paint was lightened`);
   }
   const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
   assert.ok(/SATSUMA_PAINTS/.test(prep) && /removeFaces/.test(prep), 'the Ise is not cut in the Satsuma\'s colours, or keeps her flat yard');
+  // Neither is thinned out (thinned, their superstructures came apart into
+  // slivers), and the Hyuga's rail through her superstructure is gone.
+  const hy = readFileSync(new URL('../build/prepare-hyuga-hull.mjs', import.meta.url), 'utf8');
+  for (const t of [prep, hy]) assert.ok(/decimate: false/.test(t), 'a model is thinned out');
+  assert.ok(/node: 206/.test(hy), 'the Hyuga keeps the rail through her superstructure');
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   const at = screen.indexOf('Ise-class battleship</a>');

@@ -9,7 +9,8 @@
 // She is painted in the Satsuma's colours (SATSUMA_PAINTS) and drawn in her
 // look (satsumaLook.js): the model comes untextured.
 //
-// What is taken off her: her mainmast yard's raked arms, drawn as flat straps
+// What is taken off her: the rail the model runs from her flight deck down
+// through her upper deck to her funnel; her mainmast yard's raked arms, drawn as flat straps
 // (hyuga.js draws them round), and the model's nets (its alpha-textured material,
 // which drawn without its picture is a solid sheet: the one stretched right
 // across her flight deck at its edges' height, and the splinter mattresses
@@ -47,7 +48,10 @@ await prepare({
   // 219.62 m over all as rebuilt, floated at 9.0 m.
   loa: 219.6, draught: 9.0, bow: '+z',
   paints: SATSUMA_PAINTS, paint, paintLines: [0, 0.6], deckPaints: ['wood'],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  deckFallback: 8, amax: 2.0,
+  // Her model as drawn, every face of it: thinned, her platforms, rails and
+  // ladders came apart into slivers.
+  decimate: false,
   // Her hull plating, which the model draws in four sections: the one
   // abreast her pagoda (258) as well as the long ones either side of it.
   hull: [254, 256, 258, 260],
@@ -56,6 +60,16 @@ await prepare({
   // Her mainmast yard's two raked arms, drawn as flat straps that read as
   // paddles from most angles: hyuga.js draws them round.
   removeFaces: [
+    // A rail the model runs from the fore end of her flight deck straight
+    // down through her upper deck, abreast No.3 and No.4, to the foot of her
+    // funnel: a pole through her superstructure, each side -- its faces run
+    // tens of metres from the one end to the other. Its feet at the funnel
+    // go with it; her flight deck's own short fittings are kept.
+    { node: 206, x: [-10, 10], y: [7, 12.3], z: [-110, 18], minLen: 6 },
+    { node: 206, x: [-10, 10], y: [7, 8.2], z: [15, 18] },
+    // Flat ribbons the model hangs down her sides abreast No.3 and No.4,
+    // slanting across her plating (the Ise's, too).
+    { node: 236, x: [-16, 16], y: [5.3, 6.0], z: [-29, 15], minLen: 10 },
     { x: [0.05, 3.6], y: [39.8, 42.3], z: [-42.7, -42.55] },
     { x: [-3.6, -0.05], y: [39.8, 42.3], z: [-42.7, -42.55] },
   ],

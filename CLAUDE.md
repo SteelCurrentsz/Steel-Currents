@@ -115,9 +115,14 @@ loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
 The G4M Betty model was made with Meshy.
 The Ise and the battlecarrier Hyuga (`HyugaBattleCarrier.glb`, kriss50's
 "Ise-class battleship") wear the Satsuma's colours (`SATSUMA_PAINTS` in
-`build/kriss-paints.mjs`) and look, and carry the Satsuma's own textured
-12.7 cm twins and 25 mm triples (`render/yamatoGuns.js`, cut from the Yamato
-skin by `build/prepare-yamato-guns.mjs`, which only reads it). Where a model's
+`build/kriss-paints.mjs`, matched to her in-game shade) and look at full
+strength (`weathered: true`, `lift: false` in krissShip), and carry the
+Satsuma's own textured 25 mm triples (`render/yamatoGuns.js`, cut from the
+Yamato skin by `build/prepare-yamato-guns.mjs`, which only reads it); their
+12.7 cm are their own model's. Both are cut with `decimate: false`: thinned,
+their superstructures broke into slivers. Stray poles and ribbons in the
+model are taken off with `removeFaces` (`node:`, `minLen:`); `MARK=n,m`,
+`RUNS=metres` and `FACES=n` on a prepare script help find them. Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
