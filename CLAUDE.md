@@ -144,8 +144,12 @@ band (`lipBoxes`) and paints the ledge grey under it. The Owari is the Ise made 
 `prepare-owari-hull.mjs` (the Ise's description is in `build/ise-config.mjs`):
 the Ise's funnel, boats and boat crane go (`goes()`), the trunked funnel cut
 out of the owner's `KiiOwariSuperstructure` model (`build/owari-funnel.mjs`)
-stands in their place on a casing, and her added 12.7 cm (`ha2`) and 25 mm
-triples (`aa`) are planted with `plantGuns`. Her radar is the Yamato's Type 21
+stands in their place on her boat deck (no casing), its after leg drawn down
+to her upper deck (`AFT_LEG`), with the stump and foot plates of the Ise's
+funnel taken off. Forward of it stands the Kii model's deckhouse with its two
+25 mm tubs (`owariTower`: its port half, mirrored, as the model's tubs aren't
+symmetric), a triple in each tub (`tubSeat`). Her added 12.7 cm (`ha2`) and
+fourteen 25 mm triples (`aa`) are planted with `plantGuns`. Her radar is the Yamato's Type 21
 aerials cut from yamatoSkin (read only) by `prepare-owari-radar.mjs`; her
 casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
 Ise's hull data). Where a model's

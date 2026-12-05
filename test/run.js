@@ -4468,7 +4468,7 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
   assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
 });
 
-check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, twelve 12.7 cm and twelve triple 25 mm, every added gun in a pair across her', () => {
+check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, twelve 12.7 cm and fourteen triple 25 mm, every added gun in a pair across her', () => {
   const C = SHIP_CLASSES.owari, I = SHIP_CLASSES.ise;
   assert.equal(SHIP_ORDER.indexOf('owari'), SHIP_ORDER.indexOf('hyuga') + 1);
   assert.ok(WWII_ORDER.includes('owari'), 'she is not in the WWII yard');
@@ -4480,10 +4480,10 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, t
   assert.ok(C.radarRange > 0, 'she has no radar');
   const by = Object.fromEntries(C.aa.guns.map((g) => [g.piece, g]));
   assert.equal(by.ha.mounts.length + by.ha2.mounts.length, 6);
-  assert.equal(by.aa.mounts.length, 12);
+  assert.equal(by.aa.mounts.length, 14);
   assert.ok(/triple/.test(by.aa.name));
   assert.equal(C.datasheet.tertiary[0].barrels, 12);
-  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 36);
+  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 42);
   // Each of her added guns has its fellow on her other side.
   for (const g of [by.ha2, by.aa]) for (const m of g.mounts) {
     assert.ok(g.mounts.some((n) => n.x === -m.x && n.z === m.z && n.my === m.my), `the ${g.name} at ${m.x}, ${m.z} has no fellow`);
@@ -4492,7 +4492,7 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, t
   assert.equal(built.turrets.length, 6);
   assert.equal(built.aaMounts.length, lightMounts(C).length);
   assert.equal(built.secMounts.length, 16);
-  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 12, 'her triples are not the Satsuma\'s');
+  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 14, 'her triples are not the Satsuma\'s');
   // Her radar, in the Yamato's pictures, on her rangefinder's arms.
   let radar = null;
   built.group.traverse((o) => { if (o.userData.skinKey === 'radar') radar = o; });

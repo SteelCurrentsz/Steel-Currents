@@ -21278,7 +21278,8 @@ export const SHIP_CLASSES = {
 // twelve 41 cm in her six twin turrets for the Ise's 35.6 cm, a Type 21 radar
 // on her pagoda, the trunked funnel of a Kii-class battleship for the Ise's,
 // and a stronger light battery: two more twin 12.7 cm, one each side abreast
-// her mainmast, and twelve triple 25 mm, six a side. She is drawn off the
+// her mainmast, and fourteen triple 25 mm, seven a side, two of them in the
+// tubs of the Kii's deckhouse forward of her funnel. She is drawn off the
 // Ise's model with those changes made to it (see owari.js and
 // build/prepare-owari-hull.mjs); her funnel is cut out of the owner's model
 // of the Owari (build/owari-funnel.mjs) and her radar out of the Yamato's
@@ -21299,7 +21300,7 @@ export const SHIP_CLASSES = {
     fullName: 'IJN Owari',
     className: 'Owari',
     blurb: 'The Ise made over: twelve 41 cm in her six twin turrets, a Kii\'s trunked funnel, radar on her pagoda and twenty-nine knots.',
-    hull: { ...I.hull, funnels: [[0, 4.4, 26.8]] },
+    hull: { ...I.hull, funnels: [[0, 4.4, 23.85]] },
     // Heavier than the Ise by her bigger guns and her machinery.
     hp: 84000,
     maxSpeed: 29 * KNOTS,
@@ -21320,13 +21321,15 @@ export const SHIP_CLASSES = {
         // The Ise's twin 25 mm about her pagoda and on her mainmast; those
         // about the Ise's funnel went with it.
         { ...I.aa.guns[1], mounts: I.aa.guns[1].mounts.filter((m) => m.z > 20 || m.z < -30) },
-        // Her twelve triple 25 mm, six a side: abreast No.5, either side of
-        // her funnel over her battery, and either side of No.1.
+        // Her fourteen triple 25 mm, seven a side: abreast No.5, either side
+        // of her funnel over her battery, either side of No.1, and one in each
+        // tub of the deckhouse between her funnel and her pagoda.
         { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
           mounts: triple([
             ...side(11, -52.5, 5.84), ...side(11, -48.6, 5.73),
             ...side(11.6, 5, 7.98), ...side(11.6, 9.7, 7.98), ...side(11.6, 14, 7.98),
             ...side(6, 67.5, 8.44),
+            ...side(2.455, 16.334, 17.4),
           ]) },
       ],
     },
@@ -21336,7 +21339,7 @@ export const SHIP_CLASSES = {
       mainRounds: 1200,
       tertiary: [
         { caliber: 127, label: '12.7cm', barrels: 12, rounds: 6000 },
-        { caliber: 25, label: '25mm', barrels: 48, rounds: 144000 },
+        { caliber: 25, label: '25mm', barrels: 54, rounds: 162000 },
       ],
     },
   };
