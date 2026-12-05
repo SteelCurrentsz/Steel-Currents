@@ -60,6 +60,11 @@ await prepare({
       // battery and stood up out of the deck over it; ise.js draws it forward
       // of the battery (CASEMATES.fore).
       { x: s < 0 ? [-8.45, -7.9] : [7.9, 8.45], y: [4.7, 7.5], z: [55.7, 77.5], minLen: 15 },
+      // And the lip along her forecastle deck's slanting edge abaft her
+      // battery, which ise.js decks over and closes under (CASEMATES.well):
+      // left on, it lay across her planking as a dark line.
+      { node: 235, x: s < 0 ? [-11.1, -4.5] : [4.5, 11.1], y: [6.95, 7.1], z: [-10.5, 4], upright: true },
+      { node: 235, x: s < 0 ? [-11.1, -4.5] : [4.5, 11.1], y: [6.95, 7.1], z: [-10.5, 4], thin: 0.12 },
     ]),
   ],
   // The rail the model runs along her forecastle deck's edge, from abaft her
@@ -72,6 +77,10 @@ await prepare({
     { x: s < 0 ? [-13.9, -6.9] : [6.9, 13.9], y: [6.9, 8.4], z: [-6.5, 56.2], nodes: [247], minSize: 0.9, slack: 0.05, wires: true },
     { x: s < 0 ? [-8.45, -7.85] : [7.85, 8.45], y: [7.1, 8.4], z: [55.5, 70.47], nodes: [247], minSize: 0.9, slack: 0.05, wires: true },
     { x: s < 0 ? [-14, -9] : [9, 14], y: [6.9, 7.2], z: [-6, 56], nodes: [235], hullToo: true, slack: 0.05 },
+    // The ladder down into the corner abaft her battery that ise.js decks
+    // over (CASEMATES.well), and the rail round its edge.
+    { x: s < 0 ? [-8.4, -4.7] : [4.7, 8.4], y: [4.6, 8.1], z: [-10.1, -5.9], nodes: [247], slack: 0.05, wires: true },
+    { x: s < 0 ? [-8.4, -6.2] : [6.2, 8.4], y: [4.6, 7.0], z: [-9.0, -5.9], nodes: [241], slack: 0.05 },
   ]),
   kinds: {
     // Her sixteen 14 cm/50, eight a side, in the battery under her upper deck

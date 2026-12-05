@@ -4498,6 +4498,22 @@ check('the Ise\'s battery is in casemates: her forecastle deck out to her side o
   // plate forward are off her, and the round of her gunwale is painted steel.
   const prep = readFileSync(new URL('../build/prepare-ise-hull.mjs', import.meta.url), 'utf8');
   assert.ok(/remove: \[-1, 1\]/.test(prep) && /upright: true/.test(prep) && /thin: 0\.25/.test(prep) && /gunwale\(f\)/.test(prep), 'the Ise\'s old deck edge is left on her');
+  // Abaft the battery the model's forecastle deck ends on a slant over open
+  // space: that corner is decked over out to the inner wall (it meets the
+  // wall forward of the bulkhead, and the deck there is the casemates'), and
+  // the model's ladder down into it, its rail and the edge's lip are off her.
+  const W = C.well, wAt = (z) => W.a[1] + ((W.b[1] - W.a[1]) * (z - W.a[0])) / (W.b[0] - W.a[0]);
+  assert.ok(W.a[0] < C.z0 && wAt(C.z0) < along(BATTERY_WALL.line, C.z0) && wAt(W.b[0]) > along(BATTERY_WALL.line, W.b[0]), 'the corner abaft her battery is not closed');
+  assert.ok(W.y < along(C.roof, C.z0) && W.floor < W.y, 'the Ise\'s corner deck is not under her casemate deck');
+  assert.ok(/nodes: \[247\], slack: 0\.05, wires: true \}/.test(prep) && /thin: 0\.12/.test(prep), 'the Ise\'s ladder into the corner abaft her battery is left on her');
+  const meshes = [];
+  built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  let decked = 0;
+  for (const o of meshes) {
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) + 6) < 0.6 && Math.abs(Math.abs(p.getX(i)) - (wAt(p.getZ(i)) - W.tuck)) < 0.02 && Math.abs(p.getY(i) - W.y) < 0.01) decked++;
+  }
+  assert.ok(decked > 0, 'nothing decks the corner abaft the Ise\'s battery');
 });
 
 check('the Implacable flies eighty-one Seafires, Fireflies and Avengers, the Fireflies with bombs or sixteen rockets', () => {
