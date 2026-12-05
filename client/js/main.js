@@ -607,7 +607,7 @@ function rebuild() {
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
+const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 function show(name) {
@@ -681,7 +681,6 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
       case 'campaign': toast('Campaign is coming soon.'); break;
       case 'tutorial': openTutorial(); break;
       case 'options': show('options'); break;
-      case 'credits': show('credits'); break;
       case 'premium': show('premium'); break;
       // Designing ships, held behind its own ad pass (premium.js).
       case 'modding':

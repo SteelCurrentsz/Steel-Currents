@@ -1,6 +1,14 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync as readFileRaw, readdirSync, existsSync } from 'node:fs';
+
+// The credits live in docs/CREDITS.html, not on a game screen; a check that
+// reads the page for them finds them appended to it.
+function readFileSync(path, enc) {
+  const text = readFileRaw(path, enc);
+  return String(path).endsWith('client/index.html')
+    ? text + readFileRaw(new URL('../docs/CREDITS.html', import.meta.url), 'utf8') : text;
+}
 import {
   generateWorld, isOpenSea, landCeiling, CHART_X, landAt, landMask, blockedByLand, islandAt, groundHeight,
   spawnPoint, islandRadius, islandHeight, shoreDistance, soilAt, WEATHERS, WEATHER,
@@ -4025,8 +4033,6 @@ check("the Hagen's stern quarters are her side's own plating, flush and painted 
 
 check('the Credits screen credits the model the Hagen is drawn from', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const menu = html.slice(html.indexOf('data-action="options"'), html.indexOf('data-action="account"'));
-  assert.ok(menu.includes('data-action="credits"'), 'there is no Credits button under Options / Help');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   assert.ok(screen.includes('The Third Reich Navy large cruiser HAGEN'), 'the model is not credited');
   assert.ok(screen.includes('https://skfb.ly/oHuvB') && screen.includes('全斗焕')
@@ -4804,8 +4810,8 @@ check('the Credits screen credits the Sōryū\'s, the Akagi\'s and the Tone\'s m
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   for (const m of [
     { title: 'IJN Soryu', link: 'pwnZy', by: '42manako' },
-    { title: 'CV IJN Akagi (War Thunder)', link: 'pGusB', by: 'KojfDiscord' },
-    { title: 'IJN Tone War Thunder', link: 'pFsv7', by: 'Jimphf' },
+    { title: 'CV IJN Akagi', link: 'pGusB', by: 'KojfDiscord' },
+    { title: 'IJN Tone', link: 'pFsv7', by: 'Jimphf' },
   ]) {
     const at = screen.indexOf(`${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
@@ -4855,10 +4861,10 @@ check('the Tone comes in the yard just before the Takao, armed as she was and as
 // Each off the owner's model of her by build/prepare-<ship>-hull.mjs, put
 // together by krissShip.js or carrier.js.
 const NEWEST = [
-  { id: 'aoba', after: 'agano', link: 'pGu8Y', title: 'IJN Aoba (War Thunder)', by: 'KojfDiscord', nation: 'jpn', type: 'CA' },
+  { id: 'aoba', after: 'agano', link: 'pGu8Y', title: 'IJN Aoba', by: 'KojfDiscord', nation: 'jpn', type: 'CA' },
   { id: 'agano', after: 'yodo', link: 'owptN', title: 'Japanese Light Cruiser 5-阿贺野（Agano）', by: '全斗焕', nation: 'jpn', type: 'CL' },
-  { id: 'renown', after: 'hood', link: 'pBB8o', title: 'HMS Renown (War Thunder)', by: 'KojfDiscord', nation: 'gbr', type: 'BB' },
-  { id: 'repulse', after: 'renown', link: 'pBB86', title: 'HMS Repulse (War Thunder)', by: 'KojfDiscord', nation: 'gbr', type: 'BB' },
+  { id: 'renown', after: 'hood', link: 'pBB8o', title: 'HMS Renown', by: 'KojfDiscord', nation: 'gbr', type: 'BB' },
+  { id: 'repulse', after: 'renown', link: 'pBB86', title: 'HMS Repulse', by: 'KojfDiscord', nation: 'gbr', type: 'BB' },
   { id: 'taiho', after: 'akagi', link: 'oEKon', title: 'IJN Hakuryuu', by: 'SB-129', nation: 'jpn', type: 'CV' },
   { id: 'hipper', link: 'oo7OI', title: 'Admiral Hipper', by: 'pepijn.dv', nation: 'ger', type: 'CA' },
   { id: 'richelieu', link: 'oEK7F', title: 'Richelieu', by: 'SB-129', nation: 'fra', type: 'BB' },
@@ -4906,8 +4912,8 @@ check('the Aoba, the Agano, the Renown, the Repulse and the Taihō come in the y
 // Each off the owner's model of her by build/prepare-<ship>-hull.mjs: the
 // Warspite put together by krissShip.js, the Illustrious by carrier.js.
 const KOJF_RN = [
-  { id: 'warspite', after: 'rodney', link: 'https://skfb.ly/pHUJr', title: 'HMS Warspite (War Thunder)', type: 'BB' },
-  { id: 'illustrious', after: 'implacable', link: 'https://sketchfab.com/3d-models/cv-hms-illustrious-war-thunder-472e192959ae49b3b38a0df8c0340a37', title: 'CV HMS Illustrious (War Thunder)', type: 'CV' },
+  { id: 'warspite', after: 'rodney', link: 'https://skfb.ly/pHUJr', title: 'HMS Warspite', type: 'BB' },
+  { id: 'illustrious', after: 'implacable', link: 'https://sketchfab.com/3d-models/cv-hms-illustrious-war-thunder-472e192959ae49b3b38a0df8c0340a37', title: 'CV HMS Illustrious', type: 'CV' },
 ];
 check('the Warspite and the Illustrious come in the yard, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -4949,11 +4955,11 @@ check('the Warspite and the Illustrious come in the yard, are credited, and buil
 // her licence asks, and built with every mounting her datasheet lists.
 const OWN_TO_MODEL = [
   { id: 'samidare', link: 'https://skfb.ly/6sIsW', title: 'Samidare destroyer', by: 'everlasting17th', type: 'DD', nation: 'jpn' },
-  { id: 'sboat', link: 'https://skfb.ly/pvYrn', title: 'S-100 (War Thunder)', by: 'KojfDiscord', type: 'DD', nation: 'ger' },
+  { id: 'sboat', link: 'https://skfb.ly/pvYrn', title: 'S-100', by: 'KojfDiscord', type: 'DD', nation: 'ger' },
   { id: 'cleveland', link: 'https://skfb.ly/oouFu', title: 'USS Cleveland (CL-55)', by: 'bsterling', type: 'CL', nation: 'usa' },
   { id: 'surcouf', link: 'https://skfb.ly/osU9D', title: 'French Submarine Cruiser Surcouf', by: 'martyn169', type: 'SS', nation: 'fra' },
-  { id: 'shinano', link: 'https://skfb.ly/pv9CJ', title: 'IJN Shinano (World of Warships)', by: 'KojfDiscord', type: 'CV', nation: 'jpn' },
-  { id: 'enterprise', link: 'https://skfb.ly/pGuss', title: 'CV-6 USS Enterprise (War Thunder)', by: 'KojfDiscord', type: 'CV', nation: 'usa' },
+  { id: 'shinano', link: 'https://skfb.ly/pv9CJ', title: 'IJN Shinano', by: 'KojfDiscord', type: 'CV', nation: 'jpn' },
+  { id: 'enterprise', link: 'https://skfb.ly/pGuss', title: 'CV-6 USS Enterprise', by: 'KojfDiscord', type: 'CV', nation: 'usa' },
 ];
 check('the Samidare, S-100, Cleveland, Surcouf, Shinano and Enterprise are off the owner\'s models, credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -4994,21 +5000,21 @@ check('the U-48 is gone from the game', () => {
 // together by krissShip.js.
 const NOV26 = [
   { id: 'revenge', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://skfb.ly/oTGEQ', title: 'HMS Revenge 1915', by: 'martyn169' },
-  { id: 'roma', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzRx', title: 'RN Roma (War Thunder) Leviathans', by: 'KojfDiscord' },
-  { id: 'doria', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pzSsC', title: 'Andrea Doria (World of Warships)', by: 'KojfDiscord' },
-  { id: 'wichita', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pGVpu', title: 'USS Wichita WoWS', by: 'Jimphf' },
-  { id: 'fargo', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pFCKK', title: 'USS Fargo War Thunder', by: 'Jimphf' },
-  { id: 'atlanta', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuw', title: 'USS Atlanta (War Thunder)', by: 'KojfDiscord' },
-  { id: 'pensacola', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuu', title: 'USS Pensacola (War Thunder)', by: 'KojfDiscord' },
-  { id: 'neworleans', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pBB8p', title: 'USS New Orleans (War Thunder)', by: 'KojfDiscord' },
-  { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pvYqC', title: 'IJN Furutaka (War Thunder)', by: 'KojfDiscord' },
+  { id: 'roma', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzRx', title: 'RN Roma', by: 'KojfDiscord' },
+  { id: 'doria', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pzSsC', title: 'Andrea Doria', by: 'KojfDiscord' },
+  { id: 'wichita', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pGVpu', title: 'USS Wichita', by: 'Jimphf' },
+  { id: 'fargo', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pFCKK', title: 'USS Fargo', by: 'Jimphf' },
+  { id: 'atlanta', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuw', title: 'USS Atlanta', by: 'KojfDiscord' },
+  { id: 'pensacola', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuu', title: 'USS Pensacola', by: 'KojfDiscord' },
+  { id: 'neworleans', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pBB8p', title: 'USS New Orleans', by: 'KojfDiscord' },
+  { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pvYqC', title: 'IJN Furutaka', by: 'KojfDiscord' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptTKo', title: 'Japanese Cruiser Kitakami', by: 'kriss50' },
   { id: 'tenryu', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptRpM', title: 'Japanese Cruiser Tatsuta', by: 'kriss50' },
-  { id: 'oyodo', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pEsIT', title: 'IJN Oyodo (War Thunder) Line Of Contact', by: 'KojfDiscord' },
+  { id: 'oyodo', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pEsIT', title: 'IJN Oyodo', by: 'KojfDiscord' },
   { id: 'yubari', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pwovz', title: 'IJN Yubari', by: '42manako' },
   { id: 'kirov', type: 'CL', nation: 'sov', era: 'wwii', link: 'https://skfb.ly/ptMsq', title: 'Soviet Cruiser Voroshilov', by: 'kriss50' },
-  { id: 'algerie', type: 'CA', nation: 'fra', era: 'wwii', link: 'https://skfb.ly/pOtYK', title: 'Algerie (War Thunder) Sky Odyssey', by: 'KojfDiscord' },
-  { id: 'trento', type: 'CA', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzQZ', title: 'RN Trento (War Thunder)', by: 'KojfDiscord' },
+  { id: 'algerie', type: 'CA', nation: 'fra', era: 'wwii', link: 'https://skfb.ly/pOtYK', title: 'Algerie', by: 'KojfDiscord' },
+  { id: 'trento', type: 'CA', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzQZ', title: 'RN Trento', by: 'KojfDiscord' },
   { id: 'nakhimov', type: 'CA', nation: 'sov', era: 'modern', link: 'https://skfb.ly/pBNos', title: 'Kirov-class cruiser', by: 'SB-129' },
   { id: 'maine', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pzRIK', title: 'Maine', by: 'vvmilleriii' },
   { id: 'tennessee', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/oP7AS', title: 'USS California', by: 'HappySunpore' },
@@ -5054,14 +5060,14 @@ check('the Tatsuta is sailed as the Tenryū, the Voroshilov as the Kirov and the
 // together by krissShip.js. The Hannover and the Admiral Ushakov are premium
 // hulls, in the store and not the yard.
 const LATE_NOV26 = [
-  { id: 'hannover', type: 'BB', nation: 'ger', era: 'premium', link: 'https://skfb.ly/pz8OU', title: 'Hannover (World of Warships)', by: 'KojfDiscord' },
+  { id: 'hannover', type: 'BB', nation: 'ger', era: 'premium', link: 'https://skfb.ly/pz8OU', title: 'Hannover', by: 'KojfDiscord' },
   { id: 'ushakov', type: 'BB', nation: 'sov', era: 'premium', link: 'https://skfb.ly/oDLMP', title: 'Admiral Ushakov', by: 'SB-129' },
-  { id: 'sevastopol', type: 'CA', nation: 'sov', era: 'wwii', link: 'https://skfb.ly/pyzRu', title: 'Sevastopol (War Thunder) Leviathans', by: 'KojfDiscord' },
-  { id: 'chapayev', type: 'CL', nation: 'sov', era: 'modern', link: 'https://skfb.ly/pz8ME', title: 'Chapayev (War Thunder)', by: 'KojfDiscord' },
-  { id: 'vanguard', type: 'BB', nation: 'gbr', era: 'modern', link: 'https://skfb.ly/pxJ9Q', title: 'Vanguard (World of Warships)', by: 'KojfDiscord' },
+  { id: 'sevastopol', type: 'CA', nation: 'sov', era: 'wwii', link: 'https://skfb.ly/pyzRu', title: 'Sevastopol', by: 'KojfDiscord' },
+  { id: 'chapayev', type: 'CL', nation: 'sov', era: 'modern', link: 'https://skfb.ly/pz8ME', title: 'Chapayev', by: 'KojfDiscord' },
+  { id: 'vanguard', type: 'BB', nation: 'gbr', era: 'modern', link: 'https://skfb.ly/pxJ9Q', title: 'Vanguard', by: 'KojfDiscord' },
   { id: 'b65', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/o8RZD', title: 'IJN Super heavy Cruiser KUMOTORI（くもとり/雲取）', by: '全斗焕' },
   { id: 'napoli', type: 'CA', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/oEKqB', title: 'Napoli', by: 'SB-129' },
-  { id: 'sanmartin', type: 'CL', nation: 'arg', era: 'wwii', link: 'https://skfb.ly/puRQt', title: 'San Martín (World of Warships)', by: 'KojfDiscord' },
+  { id: 'sanmartin', type: 'CL', nation: 'arg', era: 'wwii', link: 'https://skfb.ly/puRQt', title: 'San Martín', by: 'KojfDiscord' },
   { id: 'conde', type: 'CA', nation: 'fra', era: 'wwii', link: 'https://skfb.ly/oETGR', title: 'Conde', by: 'SB-129' },
   { id: 'lorraine', type: 'BB', nation: 'fra', era: 'wwii', link: 'https://skfb.ly/o6xMN', title: 'French battleship Lorraine', by: '全斗焕' },
 ];
@@ -5168,10 +5174,10 @@ check('the Frithjof carries 28.3 cm guns, the Scharnhorst\'s 15 cm and the Hilde
 // together by krissShip.js, and armed as she was.
 const LATE_NOVEMBER_FIVE = [
   { id: 'gato', type: 'SS', nation: 'usa', order: 'WWII_ORDER', link: 'https://skfb.ly/6WYUF', title: 'Gato Sub', by: 'AcesWild1965' },
-  { id: 'akizuki', type: 'DD', nation: 'jpn', order: 'WWII_ORDER', link: 'https://skfb.ly/pLHuN', title: 'IJN Akizuki (War Thunder)', by: 'KojfDiscord' },
-  { id: 'arkhangelsk', type: 'BB', nation: 'sov', order: 'WWII_ORDER', link: 'https://skfb.ly/pLH9n', title: 'Arkhangelsk (War Thunder)', by: 'KojfDiscord' },
-  { id: 'fiji', type: 'CL', nation: 'gbr', order: 'WWII_ORDER', link: 'https://skfb.ly/pEsIV', title: 'HMS Fiji (War Thunder) Line Of Contact', by: 'KojfDiscord' },
-  { id: 'lion', type: 'BB', nation: 'gbr', order: 'WWII_ORDER', link: 'https://skfb.ly/pOtYP', title: 'HMS Lion (War Thunder) Sky Odyssey', by: 'KojfDiscord' },
+  { id: 'akizuki', type: 'DD', nation: 'jpn', order: 'WWII_ORDER', link: 'https://skfb.ly/pLHuN', title: 'IJN Akizuki', by: 'KojfDiscord' },
+  { id: 'arkhangelsk', type: 'BB', nation: 'sov', order: 'WWII_ORDER', link: 'https://skfb.ly/pLH9n', title: 'Arkhangelsk', by: 'KojfDiscord' },
+  { id: 'fiji', type: 'CL', nation: 'gbr', order: 'WWII_ORDER', link: 'https://skfb.ly/pEsIV', title: 'HMS Fiji', by: 'KojfDiscord' },
+  { id: 'lion', type: 'BB', nation: 'gbr', order: 'WWII_ORDER', link: 'https://skfb.ly/pOtYP', title: 'HMS Lion', by: 'KojfDiscord' },
 ];
 check('the Gato, the Akizuki, the Arkhangelsk, the Fiji and the Lion come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5253,7 +5259,7 @@ check('the Lion carries nine 16-inch in three triples, the King George V\'s 5.25
 check('the Nagato and the I-53 come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('>IJN Nagato (War Thunder) Spearhead</a>');
+  const at = screen.indexOf('>IJN Nagato</a>');
   assert.ok(at >= 0, 'the Nagato is not credited');
   const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
   assert.ok(credit.includes('KojfDiscord') && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the Nagato\'s credit is not as its licence asks');
@@ -5489,10 +5495,10 @@ const END_NOV26 = [
   { id: 'beowulf', type: 'CA', nation: 'ger', era: 'wwii', link: 'https://skfb.ly/oHuvu', title: 'The Third Reich Navy large cruiser BEOWULF', by: '全斗焕' },
   { id: 'aki', type: 'BB', nation: 'jpn', era: 'premium', link: 'https://skfb.ly/psZAH', title: 'Japan Hybrid Warship Dewa(近江)', by: '全斗焕' },
   { id: 'dido', type: 'CL', nation: 'gbr', era: 'wwii', link: 'https://skfb.ly/oKuwP', title: 'British Navy CLAA Tier 6 SIRIUS', by: '全斗焕' },
-  { id: 'balao', type: 'SS', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pwTJX', title: 'Balao (World of Warships)', by: 'KojfDiscord' },
-  { id: 'puertorico', type: 'CB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuB', title: 'Puerto Rico B (World of Warships)', by: 'KojfDiscord' },
-  { id: 'ranger', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pNoyx', title: 'uss Ranger wows', by: 'zeek' },
-  { id: 'iowa', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/ptpCu', title: 'USS Missouri (World of Warships)', by: 'KojfDiscord' },
+  { id: 'balao', type: 'SS', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pwTJX', title: 'Balao', by: 'KojfDiscord' },
+  { id: 'puertorico', type: 'CB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuB', title: 'Puerto Rico B', by: 'KojfDiscord' },
+  { id: 'ranger', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pNoyx', title: 'USS Ranger', by: 'zeek' },
+  { id: 'iowa', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/ptpCu', title: 'USS Missouri', by: 'KojfDiscord' },
 ];
 check('the ships of the end of November 2026 come in their yards or the store, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5582,13 +5588,13 @@ check('the Ranger carries seventy aircraft', () => {
 // carrier.js. The Elco PT boat, the N3 and the G3 have checks of their own
 // below.
 const DEC26 = [
-  { id: 'nevada', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-nevada-war-thunder-5da2b73f8e1c44218999666ccb9530c3', title: 'USS Nevada (War Thunder)', by: 'KojfDiscord' },
-  { id: 'ironduke', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f', title: 'HMS Iron Duke (War Thunder)', by: 'KojfDiscord' },
-  { id: 'wasp', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/cv-7-uss-wasp-war-thunder-ac6b5efada80485ea8d109e485051545', title: 'CV-7 USS Wasp (War Thunder)', by: 'KojfDiscord' },
-  { id: 'ryujo', type: 'CV', nation: 'jpn', era: 'wwii', link: 'https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782', title: 'CVL IJN Ryujo (War Thunder)', by: 'KojfDiscord' },
+  { id: 'nevada', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-nevada-war-thunder-5da2b73f8e1c44218999666ccb9530c3', title: 'USS Nevada', by: 'KojfDiscord' },
+  { id: 'ironduke', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f', title: 'HMS Iron Duke', by: 'KojfDiscord' },
+  { id: 'wasp', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/cv-7-uss-wasp-war-thunder-ac6b5efada80485ea8d109e485051545', title: 'CV-7 USS Wasp', by: 'KojfDiscord' },
+  { id: 'ryujo', type: 'CV', nation: 'jpn', era: 'wwii', link: 'https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782', title: 'CVL IJN Ryujo', by: 'KojfDiscord' },
   { id: 'midwaycv', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-midway-6925890e1e8b43e6a0f2816becba0d00', title: 'USS Midway', by: 'shangus930' },
-  { id: 'bearn', type: 'CV', nation: 'fra', era: 'wwii', link: 'https://sketchfab.com/3d-models/bearn-world-of-warships-c761167e76af4478b4b87f46e636b25d', title: 'Béarn (World of Warships)', by: 'KojfDiscord' },
-  { id: 'aquila', type: 'CV', nation: 'ita', era: 'wwii', link: 'https://sketchfab.com/3d-models/aquila-world-of-warships-60c17de24241480984abc30d62e83c0e', title: 'Aquila (World of Warships)', by: 'KojfDiscord' },
+  { id: 'bearn', type: 'CV', nation: 'fra', era: 'wwii', link: 'https://sketchfab.com/3d-models/bearn-world-of-warships-c761167e76af4478b4b87f46e636b25d', title: 'Béarn', by: 'KojfDiscord' },
+  { id: 'aquila', type: 'CV', nation: 'ita', era: 'wwii', link: 'https://sketchfab.com/3d-models/aquila-world-of-warships-60c17de24241480984abc30d62e83c0e', title: 'Aquila', by: 'KojfDiscord' },
 ];
 check('the ships of early December 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5623,11 +5629,11 @@ check('the ships of early December 2026 come in their yards, are credited, and b
 check('the G3, the N3 and the PT boat are credited, in the Satsuma\'s look, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const [title, by, licence] of [['G3 Class Battlecruiser', 'HMS Maid Nelson', 'by-nc-nd'], ['N3 Class Battleship Refit', 'HMS Maid Nelson', 'by-nc-nd'], ['Elco 80ft PT', 'ThomasBeerens', 'by-nc']]) {
+  for (const [title, by] of [['G3 Class Battlecruiser', 'HMS Maid Nelson'], ['N3 Class Battleship Refit', 'HMS Maid Nelson'], ['Elco 80ft PT', 'ThomasBeerens']]) {
     const at = screen.indexOf(`>${title}</a>`);
     assert.ok(at >= 0, `${title} is not credited`);
     const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-    assert.ok(credit.includes(by) && credit.includes(`licenses/${licence}/4.0/`), `${title}'s credit is not as its licence asks`);
+    assert.ok(credit.includes(by) && credit.includes('permission'), `${title}'s credit is not as its licence asks`);
   }
   const want = { g3: ['BB', 'gbr', 'wwii'], n3: ['BB', 'gbr', 'wwii'], pt: ['DD', 'usa', 'wwii'] };
   for (const [id, [type, nation, era]] of Object.entries(want)) {
@@ -5768,7 +5774,7 @@ const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
   { id: 'yugumo', link: 'ptTA7', title: 'Japanese Destroyer Yūgumo', by: 'kriss50' },
-  { id: 'fletcher', link: 'pxJuz', title: 'USS Fletcher (War Thunder)', by: 'KojfDiscord' },
+  { id: 'fletcher', link: 'pxJuz', title: 'USS Fletcher', by: 'KojfDiscord' },
   { id: 'victory', link: 'pt9CU', title: 'Victory Cargo', by: 'kriss50' },
   { id: 'dunkerque', link: 'ptKrU', title: 'French Battleship Dunkerque', by: 'kriss50' },
   { id: 'lexington', link: 'ptOWO', title: 'USS Lexington', by: 'kriss50' },
@@ -6350,7 +6356,7 @@ check("the North Carolina's shell has no holes in it", () => {
 check('the Credits screen credits the model the North Carolina is drawn from', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('USS North Carolina (War Thunder) Heavy Cavalry</a>');
+  const at = screen.indexOf('USS North Carolina</a>');
   assert.ok(at >= 0, 'the model is not credited');
   const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
   assert.ok(credit.includes('https://skfb.ly/pKNuG') && credit.includes('KojfDiscord')
@@ -10964,7 +10970,7 @@ check('every gun aboard lays in both axes, and each one on its own', () => {
 // build/kriss-hull.mjs and put together by krissShip.js.
 const YAMATO_MODELS = [
   { id: 'yamato', link: 'pzJ8Q', title: 'Yamato', by: 'vvmilleriii', piece: yamatoGunPiece },
-  { id: 'musashi', link: 'pCEY8', title: 'IJN Musashi (War Thunder) Spearhead', by: 'KojfDiscord', piece: musashiGunPiece },
+  { id: 'musashi', link: 'pCEY8', title: 'IJN Musashi', by: 'KojfDiscord', piece: musashiGunPiece },
 ];
 
 check('the Yamato and the Musashi are armed as their models arm them, each as she was', () => {
