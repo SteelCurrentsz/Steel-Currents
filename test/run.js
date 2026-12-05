@@ -11935,6 +11935,42 @@ check('radar solution: built up on her target, lost on a new one or with the set
   assert.ok(e.sol > 0, 'arcade with radar accuracy turned on builds one');
 });
 
+check('radar solution: her secondaries shoot at the ship it is on, build it, and are tightened by it', () => {
+  // Two destroyers on her beam, the nearer one closer in: in local control
+  // her five-inch take the nearest, unless her set has a solution on the other.
+  const { state, a, b } = duel('iowa', 'fletcher', 7000);
+  state.world.weather = 'sunny'; state.world.fog = false;
+  state.orders = false;
+  a.heading = 0; a.x = 0; a.z = 0;
+  b.x = 7000; b.z = 0;
+  const c = addShip(state, { name: 'C', classId: 'fletcher', team: 1, index: 1 });
+  c.x = 5000; c.z = 600; c.notch = 1;
+  const run = (secs, aim) => {
+    for (let i = 0; i < secs / DT; i++) {
+      // Her main battery laid on an empty patch of sea astern.
+      a.aimX = aim.x; a.aimZ = aim.z;
+      b.spottedBy = [true, true]; c.spottedBy = [true, true];
+      b.hp = b.maxHp; c.hp = c.maxHp;
+      step(state, DT);
+    }
+  };
+  run(4, { x: 0, z: -12000 });
+  const onC = a.secMounts.filter((m) => m.target === c.id).length;
+  assert.ok(onC > 0, 'with no solution her secondaries take the nearer ship');
+  // While her main battery is on nobody, their ship is the plot's.
+  assert.equal(a.solId, c.id, 'the secondaries put her solution on their ship');
+  assert.ok(a.sol > 0, `and their fall of shot builds it: ${a.sol}`);
+  // A solution on the further ship: the gun captains take her instead.
+  a.solId = b.id; a.sol = 0.6;
+  run(1, { x: 0, z: -12000 });
+  assert.ok(a.secMounts.some((m) => m.target === b.id), 'the secondaries go for the ship the radar has');
+  assert.ok(!a.secMounts.some((m) => m.target === c.id), 'and not the nearer one');
+  // Tightened by it, as the main battery is, and not at another ship.
+  a.sol = 1;
+  assert.ok(solutionSpread(state, a, b) < 0.9);
+  assert.equal(solutionSpread(state, a, c), 1);
+});
+
 check('spotting tops: shot away, her lookouts sight ships a good deal nearer in; arcade spotting can be kept', () => {
   const seen = (wreck, arcade = null) => {
     const { state, a, b } = duel('iowa', 'fletcher', 4500);

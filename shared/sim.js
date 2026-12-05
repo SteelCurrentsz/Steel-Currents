@@ -3250,15 +3250,15 @@ const SOL_SALVO = 0.012;
 /** How fast it goes off while the set has lost her, a second. */
 const SOL_FADE = 1 / 60;
 
-/** The enemy ship nearest where her main battery is aimed, or null. */
-function aimedFoe(state, ship) {
-  const span = Math.max(700, dist(ship.x, ship.z, ship.aimX, ship.aimZ) * 0.08);
+/** The enemy ship nearest where her main battery is aimed (or a point), or null. */
+function aimedFoe(state, ship, ax = ship.aimX, az = ship.aimZ) {
+  const span = Math.max(700, dist(ship.x, ship.z, ax, az) * 0.08);
   let best = null;
   let bd = span;
   for (const s of state.ships) {
     if (!s.alive || s.team === ship.team) continue;
     if (s.spottedBy && !s.spottedBy[ship.team]) continue;
-    const d = dist(s.x, s.z, ship.aimX, ship.aimZ);
+    const d = dist(s.x, s.z, ax, az);
     if (d < bd) { bd = d; best = s; }
   }
   return best;
@@ -3343,6 +3343,45 @@ function solutionFired(state, ship, reload) {
   if (foe.id !== ship.solId) solutionOnto(ship, foe.id);
   if (!radarHolds(state, ship, set, cond, foe)) return;
   ship.sol = Math.min(1, (ship.sol || 0) + SOL_SALVO * Math.min(10, Math.max(1, reload)) * set.solve * cond);
+}
+
+/** How much of a main battery salvo's worth one secondary mounting's salvo spots. */
+const SOL_SECONDARY = 0.25;
+
+/**
+ * A secondary or dual-purpose mounting has fired at `foe`, in local control or
+ * by hand. Her surface set works for these guns as for the main battery: a
+ * salvo at the ship her solution is on is a fall of shot on the scope and
+ * brings it on, a quarter as much as a main battery salvo. While her main
+ * battery is on nobody, the secondaries' ship is the plot's, and the solution
+ * goes onto her; while it is on somebody else, the secondaries are shooting
+ * at a ship the plot is not on and it is left alone.
+ */
+function solutionSecondary(state, ship, foe, reload) {
+  if (!foe || !foe.alive || !state.ships.includes(foe)) return;
+  const { set, cond } = radarNow(state.world, ship);
+  if (cond <= 0) return;
+  if (foe.id !== ship.solId) {
+    if (aimedFoe(state, ship)) return;
+    solutionOnto(ship, foe.id);
+  }
+  if (!radarHolds(state, ship, set, cond, foe)) return;
+  ship.sol = Math.min(1, (ship.sol || 0)
+    + SOL_SALVO * SOL_SECONDARY * Math.min(10, Math.max(1, reload)) * set.solve * cond);
+}
+
+/**
+ * The ship her solution is on, for a gun captain in local control choosing
+ * what to shoot at: with a set that is working and a solution on a ship his
+ * side can see, that is where the radar can help his guns, so it is the ship
+ * he takes if she is in his reach and on his side. Null otherwise.
+ */
+function solutionFoe(state, ship) {
+  if (!ship.solId || !(ship.sol > 0)) return null;
+  if (radarNow(state.world, ship).cond <= 0) return null;
+  const t = state.ships.find((q) => q.id === ship.solId);
+  if (!t || !t.alive || (t.spottedBy && !t.spottedBy[ship.team])) return null;
+  return t;
 }
 
 /**
@@ -4856,6 +4895,16 @@ function secondaryTarget(state, ship, spec, S, m = null) {
       return foe;
     }
   }
+  // The ship her radar has a solution on, if this mounting can shoot at her:
+  // that is where the set makes his guns better (see solutionFoe).
+  const sf = solutionFoe(state, ship);
+  if (sf) {
+    const d = dist(ship.x, ship.z, sf.x, sf.z);
+    const b = headingTo(ship.x, ship.z, sf.x, sf.z);
+    if (d <= S.range && mountBears(ship, spec, b)
+      && !(spec.mask && solveBallistic(S, clamp(d, 400, S.range), 10).elev
+        < layFloor(spec.mask, wrapAngle(b - ship.heading)))) return sf;
+  }
   let best = null;
   let bestD = Infinity;
   // Nearest first, so the first that will do is the one: the same ship the
@@ -5185,7 +5234,9 @@ function stepDpSurface(state, ship, dt) {
     if (!mountBears(ship, spec, b)) continue;
     if (!orderGiven(state, ship, 'sec')) continue;
     const aimD = clamp(given.d, 400, B.range);
-    const spread = (aimD * 0.0125) / B.sigma * realismSpread(state, ship, aimD);
+    // Her surface set's solution, on the ship it is on (see solutionSpread).
+    const spread = (aimD * 0.0125) / B.sigma * realismSpread(state, ship, aimD)
+      * solutionSpread(state, ship, given.foe);
     const bias = realismBias(state, ship, aimD);
     for (let gi = 0; gi < (spec.guns || 1); gi++) {
       const lat = clamp(gauss(state.rng), -2.4, 2.4) * spread * 0.35;
@@ -5202,6 +5253,7 @@ function stepDpSurface(state, ship, dt) {
       });
     }
     ship.dpCd[i] = B.reload;
+    solutionSecondary(state, ship, given.foe, B.reload);
     const mz0 = muzzlePos(ship, cls, spec, B, b);
     state.events.push({ e: 'muzzle', x: mz0.x, z: mz0.z, y: mz0.y, b, cal: B.caliber, ship: ship.id, dp: i });
     ship.lastFiredAt = state.t;
@@ -5297,7 +5349,7 @@ function stepSecondary(state, ship, dt) {
     if (deck < layFloor(spec.mask, want)) continue;
     if (!orderGiven(state, ship, 'sec')) continue;
 
-    secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond);
+    secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond, foe);
   }
 }
 
@@ -5309,14 +5361,19 @@ function stepSecondary(state, ship, dt) {
  * captain standing at the mounting with his hand on the trigger. What comes
  * out of the muzzle is the same either way.
  */
-function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond) {
+function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond, foe = null) {
   const cls = shipClass(ship);
   const S = cls.secondary;
   const pos = mountWorldPos(ship, spec);
   const bearing = wrapAngle(ship.heading + m.angle);
   const aimD = clamp(dist(pos.x, pos.z, lx, lz), 400, S.range);
   const up = aimHeight(state, lx, lz);
-  const spreadBase = (aimD * 0.0125) / S.sigma * realismSpread(state, ship, aimD);
+  // A gun laid by hand is on whichever ship is nearest where he holds it.
+  const at = foe || aimedFoe(state, ship, lx, lz);
+  // Her surface set works for the secondaries as for the main battery: on
+  // the ship her solution is on, their fall of shot is tighter by it.
+  const spreadBase = (aimD * 0.0125) / S.sigma * realismSpread(state, ship, aimD)
+    * (at && at.id === ship.solId ? solutionSpread(state, ship, at) : 1);
   const bias = realismBias(state, ship, aimD);
   for (let g = 0; g < spec.guns; g++) {
     const lat = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase * 0.35;
@@ -5339,6 +5396,7 @@ function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond) {
     });
   }
   m.cooldown = S.reload + gunPenalty(cond);
+  solutionSecondary(state, ship, at, S.reload);
   // `s` is which mounting fired, so the flash goes on that mounting's own
   // barrels: a battery in local control is a dozen guns each doing its own
   // thing, and they have to look like it.

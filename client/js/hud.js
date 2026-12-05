@@ -2220,6 +2220,7 @@ class HudBase {
               : on ? `On ${on}. Fall of shot ${Math.round(acc * 100)}% tighter than by eye.`
                 : 'No target: lay her guns on an enemy ship to start a solution.'}</p>`
           + '<p class="arms-fc-note">Builds while the set holds the target and the guns fire at her. '
+          + 'Main and secondary guns both shoot tighter on her, and secondaries in local control go for her when she bears. '
           + 'Switching to another ship starts again from 0%.</p>';
       }
       return;
