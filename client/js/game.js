@@ -4748,6 +4748,14 @@ export class Battle {
           }
           break;
         case 'dockStores': if (ev.ship === this.shipId) this.hud.ribbon('STORES STRUCK DOWN'); break;
+        // A burst in her upperworks has reached her radar or her spotting
+        // tops: see hurtGear in sim.js.
+        case 'gear':
+          if (ev.ship === this.shipId) {
+            const what = ev.k === 'radar' ? 'RADAR' : 'SPOTTING TOPS';
+            this.hud.ribbon(ev.h >= 3 ? `${what} WRECKED` : `${what} KNOCKED OUT`);
+          }
+          break;
         // A heavy squadron of ours off its airfield, or back down on it; or
         // carrier aeroplanes with no deck to come home to, put down there.
         case 'fieldUp': if (ev.tm === this.team) this.hud.ribbon('BOMBERS TAKING OFF'); break;

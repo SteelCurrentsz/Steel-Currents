@@ -315,6 +315,14 @@ export function shipSnapshot(ship, full, state = null) {
     // the plot and is watching her -- which is the same rule as everything
     // else in here, and is the whole of spectating.
     s.tg = ship.targetId || 0;
+    // Her fire control's eyes and her radar's solution: the set's hurt in
+    // tenths (-1 for no set) and the seconds it is knocked out for, the same
+    // for her spotting tops, then the solution in tenths of a per cent and the
+    // ship it is on. For the arsenal panel's radar and spotting rows.
+    {
+      const g = (x) => (x ? [Math.round((x.hurt || 0) * 10), Math.ceil(x.disabled || 0)] : [-1, 0]);
+      s.fc = [...g(ship.radarGear), ...g(ship.spotGear), Math.round((ship.sol || 0) * 1000), ship.solId || 0];
+    }
     s.eng = ship.engineDamage > 0 ? 1 : 0;
     s.str = ship.steeringDamage > 0 ? 1 : 0;
     s.kills = ship.kills;

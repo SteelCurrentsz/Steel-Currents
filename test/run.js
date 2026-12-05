@@ -11816,6 +11816,82 @@ check('radar: every ship her own set, a big echo is held first, a set takes a sw
   assert.ok(ab != null && ba != null && ab < 0.2 && ba < 0.2, 'an arcade battle kept a ship hidden');
 });
 
+import { solutionSpread, spotFactor, gearCond } from '../shared/sim.js';
+
+check('radar solution: built up on her target, lost on a new one or with the set, tightens her fall of shot a little', () => {
+  const { state, a, b } = duel('iowa', 'yamato', 12000);
+  state.world.weather = 'sunny'; state.world.fog = false;
+  const c = addShip(state, { name: 'C', classId: 'fletcher', team: 1, index: 1 });
+  c.x = 6000; c.z = 4000; c.notch = 1;
+  // Everybody in sight, so only the solution is being looked at.
+  const run = (secs, aim) => {
+    for (let i = 0; i < secs / DT; i++) {
+      a.aimX = aim.x; a.aimZ = aim.z;
+      b.spottedBy = [true, true]; c.spottedBy = [true, true];
+      step(state, DT);
+    }
+  };
+  run(5, b);
+  assert.equal(a.solId, b.id, 'the solution should be on the ship her guns are on');
+  const held = a.sol;
+  assert.ok(held > 0 && held < 0.1, `held five seconds, it should have just started: ${held}`);
+  // A salvo adds to it.
+  for (const t of a.turrets) t.cooldown = 0;
+  a.aimX = b.x; a.aimZ = b.z;
+  state.orders = false;
+  if (fireGuns(state, a) > 0) assert.ok(a.sol > held + 0.05, `a salvo should spot the fall of shot: ${a.sol}`);
+  // Full, it is a tenth or so tighter, never a great deal.
+  a.sol = 1;
+  const k = solutionSpread(state, a);
+  assert.ok(k < 0.95 && k > 0.8, `a full late-war solution tightens the fall by a little: ${k}`);
+  assert.equal(solutionSpread(state, a, c), 1, 'a salvo at another ship gets nothing from it');
+  // Onto another ship: back to nought, and not kept for the first.
+  run(3, c);
+  assert.equal(a.solId, c.id);
+  assert.ok(a.sol < 0.05, `a new target starts from nought: ${a.sol}`);
+  run(3, b);
+  assert.equal(a.solId, b.id);
+  assert.ok(a.sol < 0.05, `switching back does not bring the old solution back: ${a.sol}`);
+  // The set knocked out: no solution, and nothing from it.
+  a.sol = 0.8;
+  a.radarGear.disabled = 6;
+  run(0.5, b);
+  assert.equal(a.sol, 0);
+  assert.equal(gearCond(a.radarGear), 0);
+  assert.equal(solutionSpread(state, a), 1);
+  // A ship with no radar has none at all.
+  const { state: s2, a: d } = duel('iowa', 'yamato', 12000);
+  d.radarGear = null;
+  for (let i = 0; i < 5 / DT; i++) { d.aimX = 0; d.aimZ = 6000; step(s2, DT); }
+  assert.equal(d.sol, 0);
+  // Arcade: none of it, unless asked for.
+  const { state: s3, a: e, b: f } = duel('iowa', 'yamato', 12000);
+  s3.world.arcade = true;
+  for (let i = 0; i < 5 / DT; i++) { e.aimX = f.x; e.aimZ = f.z; step(s3, DT); }
+  assert.equal(e.sol, 0, 'arcade battles have no solution');
+  s3.world.arcadeRadar = true;
+  for (let i = 0; i < 5 / DT; i++) { e.aimX = f.x; e.aimZ = f.z; step(s3, DT); }
+  assert.ok(e.sol > 0, 'arcade with radar accuracy turned on builds one');
+});
+
+check('spotting tops: shot away, her lookouts sight ships a good deal nearer in; arcade spotting can be kept', () => {
+  const seen = (wreck, arcade = null) => {
+    const { state, a, b } = duel('iowa', 'fletcher', 4500);
+    state.world.weather = 'sunny'; state.world.fog = false;
+    if (arcade) Object.assign(state.world, arcade);
+    // No set: her eyes alone.
+    a.radarGear = null;
+    if (wreck) a.spotGear.hurt = 3;
+    for (let i = 0; i < 2 / DT; i++) step(state, DT);
+    return b.spottedBy[0];
+  };
+  assert.equal(spotFactor({ spotGear: { hurt: 3, disabled: 0 } }), 0.55);
+  assert.equal(seen(false), true, 'a destroyer at 4.5 km is in sight of sound tops');
+  assert.equal(seen(true), false, 'and not of wrecked ones');
+  assert.equal(seen(true, { arcade: true }), true, 'an arcade battle sees everything');
+  assert.equal(seen(true, { arcade: true, arcadeSpot: true }), false, 'unless spotting is kept');
+});
+
 check('a hull answers the helm and loses speed in the turn', () => {
   const { state, a } = duel('iowa', 'iowa', 9000, { underway: true });
   a.notch = 5;

@@ -21,6 +21,11 @@ const DEFAULTS = {
   // own ships. Off until a captain turns it on.
   friendlyFire: false,
   ultraRealism: false,
+  // Arcade battles see everything and shoot alike. These keep, in an arcade
+  // battle, spotting (lookouts and radar sets have to find a ship before she
+  // can be shot at) and radar's firing solution. Both off by default.
+  arcadeSpotting: false,
+  arcadeRadar: false,
   // Whether a Monster One nobody is conning -- one on his own side, and one
   // on the enemy's -- uses her atomic breath of her own accord.
   moBreathAlly: true,

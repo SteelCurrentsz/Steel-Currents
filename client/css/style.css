@@ -1179,6 +1179,25 @@ input[type="range"] { accent-color: var(--red); }
 .arms-bear.part { color: var(--sand); }
 .arms-bear.masked { color: var(--enemy); }
 
+/* The fire control rows: her radar's firing solution, and what her spotting
+   tops can see, opened under the row when it is pressed. */
+.arms-fc {
+  margin-top: 0.3rem; padding-top: 0.26rem; border-top: 1px solid var(--panel-line);
+  font-size: 0.64rem; letter-spacing: 0.06em; color: #dbe4ec;
+}
+.arms-fc p { margin: 0.25rem 0 0; line-height: 1.35; }
+.arms-fc .arms-fc-note { color: var(--steel); opacity: 0.85; }
+.arms-fc-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 0.58rem; letter-spacing: 0.2em; color: var(--steel);
+}
+.arms-fc-head b { font-size: 0.9rem; letter-spacing: 0.06em; color: var(--sand-bright); }
+.arms-fc-bar {
+  height: 6px; margin-top: 0.2rem; background: rgba(8, 19, 31, 0.8);
+  border: 1px solid var(--panel-line); overflow: hidden;
+}
+.arms-fc-bar i { display: block; height: 100%; background: var(--ally); transition: width 0.3s linear; }
+
 /* A gun battery's bearing, and beside it what she is loading: armour-piercing
    or high explosive. */
 .arms-line {
