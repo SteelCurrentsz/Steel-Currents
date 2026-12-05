@@ -4030,3 +4030,232 @@ body:not(.in-battle) .mp-chat { display: none; }
   .tut-card { top: max(2.6rem, env(safe-area-inset-top)); padding: 0.45rem 0.7rem; }
   .tut-text { font-size: 0.9rem; margin: 0.2rem 0; }
 }
+
+/* =====================================================================
+   Fit and finish: every screen on a phone held either way, a tablet, and a
+   desktop. Laid last so it settles the arguments the rules above leave open.
+   ===================================================================== */
+
+/* Grid tracks that may shrink below their widest child. Without minmax(0, …)
+   one long <select> option (the enemy skill) held Options / Help 350px wider
+   than a phone, and the right-hand column of settings ran off the screen. */
+.panel-body.two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.panel-body > *, .panel-body.two-col > * { min-width: 0; }
+.field input, .field select { width: 100%; max-width: 100%; min-width: 0; }
+select { max-width: 100%; text-overflow: ellipsis; }
+.keys td:last-child { overflow-wrap: anywhere; }
+
+/* A panel is held to the screen the browser actually shows, not the one it
+   would show with its toolbars put away, so its foot is never under them. */
+.panel { max-height: 92vh; max-height: 92dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.panel-foot { flex-wrap: wrap; }
+.panel-head h2 { font-size: clamp(1.7rem, 7.2vw, 2.6rem); overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .panel-body.two-col, .grid-2, .premium-cats { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .panel-screen {
+    padding: max(0.6rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right))
+             max(0.6rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+  }
+  .panel { max-height: 100%; }
+  .panel-head { padding: 1.1rem 1.15rem 0.8rem; }
+  .panel-head p { font-size: 0.98rem; }
+  .panel-body { padding: 1.1rem 1.15rem; }
+  .panel-foot { padding: 0.8rem 1.15rem; }
+  .panel-foot .btn { padding: 0.65rem 1.1rem; letter-spacing: 0.12em; }
+  .keys td:first-child { width: 6.4rem; white-space: normal; }
+}
+/* On its side a phone has height for the head of a panel or its body, not
+   both at full size. */
+@media (max-height: 500px) {
+  .panel-screen { padding: max(0.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+                  max(0.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  .panel { max-height: 100%; }
+  .panel-head { padding: 0.8rem 1.4rem 0.6rem; }
+  .panel-head h2 { font-size: clamp(1.5rem, 6.5vh, 2.1rem); }
+  .panel-head p { font-size: 0.92rem; }
+  .panel-body { padding: 0.9rem 1.4rem; gap: 0.9rem; }
+  .panel-foot { padding: 0.6rem 1.4rem; }
+}
+
+/* ---- the title on a phone held upright ----------------------------------
+   Eleven labels in one column came up to the top of the screen and lay over
+   the wordmark and the fullscreen key. Two columns of them, with Account
+   across the foot, leave the top of the screen to the mark, under the keys
+   in the corner rather than behind them. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .title-menus {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem 0.55rem;
+    left: 50%; right: auto; transform: translateX(-50%);
+    width: min(100%, 30rem);
+    padding: 0 max(0.8rem, env(safe-area-inset-left));
+    bottom: calc(max(0.6rem, env(safe-area-inset-bottom)) + 1.5rem);
+  }
+  .menu { display: contents; }
+  .menu-item {
+    width: 100%; min-height: clamp(44px, 7.4vh, 56px);
+    padding: 0.3em 0.45em;
+    font-size: clamp(0.8rem, 3.75vw, 1.08rem); letter-spacing: 0.07em; line-height: 1.15;
+    text-align: center; justify-content: center;
+  }
+  .menu-right .menu-item:last-child { grid-column: 1 / -1; }
+  .game-title {
+    top: calc(max(1rem, env(safe-area-inset-top)) + 6.6rem);
+    left: 50%; transform: translateX(-50%);
+  }
+  body.no-fs .game-title { top: calc(max(1rem, env(safe-area-inset-top)) + 3.6rem); }
+  /* As wide as the column of labels allows, and no taller than the room left
+     between the corner keys and the labels (the mark is 2.9 times as wide as
+     it is tall). */
+  .title-mark { width: max(9rem, min(86vw, 26rem, calc((100vh - 32rem) * 2.9))); }
+  body.no-fs .title-mark { width: max(9rem, min(86vw, 26rem, calc((100vh - 29rem) * 2.9))); }
+  .net-state, .version { bottom: max(0.35rem, env(safe-area-inset-bottom)); }
+  .net-state { left: max(0.8rem, env(safe-area-inset-left)); max-width: 72vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .version { right: max(0.8rem, env(safe-area-inset-right)); font-size: 0.72rem; }
+}
+
+/* ---- the title on a phone on its side -----------------------------------
+   The labels keep their two corners, a little tighter, and the mark comes
+   down to the height left above the taller (left) column instead of lying
+   behind it. The offline line goes between the columns, where nothing is. */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* A narrow phone on its side (under 700px) was given the upright phone's
+     single centred column, eleven rows on a screen with room for six. */
+  .title-menus { display: contents; }
+  .menu { position: absolute; width: auto; gap: 0.15rem; bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+  .menu-left { align-items: flex-start; text-align: left; }
+  .menu-right { align-items: flex-end; text-align: right; }
+  .menu-item { width: auto; }
+  .menu-left .menu-item { justify-content: flex-start; }
+  .menu-right .menu-item { justify-content: flex-end; }
+  .menu-left { left: max(1rem, env(safe-area-inset-left)); }
+  .menu-right { right: max(1rem, env(safe-area-inset-right)); }
+  .menu-item { min-height: 38px; font-size: clamp(0.9rem, 2.7vw, 1.25rem); padding: 0.15em 0.75em 0.1em; }
+  .game-title { top: max(0.6rem, env(safe-area-inset-top)); left: max(1rem, env(safe-area-inset-left)); }
+  .title-mark { width: max(8rem, min(34vw, 26rem, calc((100vh - 16.8rem) * 2.9))); }
+  .net-state {
+    left: 50%; transform: translateX(-50%); bottom: max(0.4rem, env(safe-area-inset-bottom));
+    max-width: 20vw; text-align: center; white-space: normal;
+    font-size: 0.58rem; letter-spacing: 0.06em; line-height: 1.35;
+  }
+  .version { display: none; }
+}
+
+/* ---- the gate on a phone on its side ------------------------------------
+   Stacked, the three ships ran off the bottom of the screen and the heading
+   off the top. Side by side and smaller they all fit, with the note under. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .gate-screen.active {
+    justify-content: center; gap: 0.6rem; overflow-y: auto;
+    padding-top: max(0.6rem, env(safe-area-inset-top));
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+  .gate-head h2 { font-size: clamp(1.2rem, 6vh, 1.8rem); }
+  .gate-head p { font-size: 0.72rem; letter-spacing: 0.08em; }
+  .gate-ships {
+    flex-direction: row; flex-wrap: nowrap; margin-top: 0;
+    width: min(94vw, 54rem); gap: 0.6rem;
+  }
+  .gate-ship {
+    flex: 1 1 0; max-width: none; min-width: 0;
+    display: flex; flex-direction: column; gap: 0.25rem;
+    padding: 0.45rem 0.5rem 0.5rem; text-align: center;
+  }
+  .gate-ship .hull { grid-row: auto; width: 100%; max-height: 30vh; object-fit: contain; }
+  .gate-ship .gate-name, .gate-ship .gate-what { text-align: center; }
+  .gate-name { font-size: 0.9rem; }
+  .gate-what { font-size: 0.6rem; letter-spacing: 0.12em; }
+  .gate-note { font-size: 0.62rem; line-height: 1.4; max-width: 80ch; }
+  /* The fullscreen key sits over the middle ship's corner otherwise. */
+  .gate-screen.active { padding-right: max(1rem, env(safe-area-inset-right)); }
+}
+
+/* ---- custom battle on a phone held upright ------------------------------
+   Back, Load Outs and Sortie were 480px of buttons on a 375px screen, and
+   Sortie -- the one that starts the battle -- was the one off the edge. */
+@media (max-width: 640px) {
+  .briefing-head h2 { font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
+  .bh-val { font-size: 1.02rem; }
+  .bh-step { min-height: 36px; gap: 0.35rem; }
+  .bh-step .chev { font-size: 0.85rem; }
+  .bh-steps { gap: 0 0.9rem; }
+  .briefing-actions { flex: 1 1 100%; min-width: 0; }
+  .briefing-actions .btn {
+    flex: 1 1 0; min-width: 0; padding: 0.65rem 0.4rem;
+    font-size: 0.86rem; letter-spacing: 0.08em; white-space: nowrap;
+  }
+  .globe-label { font-size: 0.8rem; letter-spacing: 0.1em; }
+  .globe-name { font-size: 0.8rem; letter-spacing: 0.1em; }
+}
+
+/* ---- the yards on a phone held upright ----------------------------------
+   The name block ran under Back (and in the bomber yard under Cutaway and
+   Walk aboard), so the search box and Commission sat behind the keys. */
+@media (max-width: 620px) {
+  .yard-head { left: max(0.9rem, env(safe-area-inset-left)); max-width: calc(100% - 9.6rem); top: max(1rem, env(safe-area-inset-top)); }
+  #screen-guns .yard-head { max-width: calc(100% - 9.6rem); }
+  #screen-bombers .yard-head { max-width: calc(100% - 12.4rem); }
+  .yard-back { top: max(1rem, env(safe-area-inset-top)); right: max(0.9rem, env(safe-area-inset-right)); padding: 0.6rem 1.1rem; }
+  .yard-extra { right: max(0.9rem, env(safe-area-inset-right)); top: calc(max(1rem, env(safe-area-inset-top)) + 3rem); padding: 0.45rem 0.8rem; font-size: 0.8rem; }
+  .yard-walk { top: calc(max(1rem, env(safe-area-inset-top)) + 5.8rem); }
+  .yard-head h2 { font-size: clamp(1.6rem, 8vw, 2.4rem); overflow-wrap: anywhere; }
+  #screen-guns .yard-head h2, #screen-bombers .yard-head h2 { font-size: clamp(1.25rem, 6vw, 1.8rem); }
+  .yard-commission { white-space: normal; text-align: left; font-size: 1rem; letter-spacing: 0.1em; margin-top: 0.6rem; line-height: 1.2; }
+  .yard-search { width: 100%; }
+}
+
+/* ---- the order of battle on a phone on its side -------------------------
+   Back, Form Up, Load Outs and Sortie stand in a column down the left here,
+   and the town, walls and harbour keys were in the same column on top of
+   them. Those go along the foot of the chart instead. */
+@media (max-height: 520px) {
+  .lay-works {
+    top: auto; transform: translateX(-50%);
+    left: 50%; bottom: max(0.5rem, env(safe-area-inset-bottom));
+    flex-direction: row; flex-wrap: wrap; justify-content: center;
+    gap: 0.35rem; max-width: calc(100% - 20rem);
+  }
+  .lay-work .btn { min-width: 0; padding: 0.4rem 0.6rem; font-size: 0.74rem; }
+  .lay-x { width: 28px; }
+}
+@media (max-width: 360px) {
+  .briefing-actions .btn { font-size: 0.76rem; letter-spacing: 0.05em; padding: 0.6rem 0.25rem; }
+}
+
+/* ---- the bridge: the way home and the clock -------------------------------
+   The conn keys grew to a row of eleven, centred, and on anything narrower
+   than a wide desktop the row reached the bottom-left corner and Back To Port
+   lay over Helm and Damage. The key now stands on the row's shoulder, at the
+   left just above it, and the ship plate steps up above the key. */
+.port-key { bottom: calc(max(0.8vh, env(safe-area-inset-bottom)) + 50px + 0.45rem); }
+.hud-left { bottom: calc(max(0.8vh, env(safe-area-inset-bottom)) + 82px + 0.95rem); }
+/* On a touch screen the fullscreen corners sat dead centre on the battle
+   clock; they stand just to its right instead. */
+@media (pointer: coarse) {
+  body.in-battle .fs-toggle { left: calc(50% + 3.4rem); transform: none; }
+}
+/* On a phone the row is a squeeze: every key gets an even share of the width
+   (the browser was shrinking a few of them to 38px and clipping Helm and
+   Ship) and the target plate a larger one. */
+@media (max-width: 760px), (max-height: 500px) {
+  .conn-keys { gap: 0.25rem; padding: 0 max(0.3rem, env(safe-area-inset-right)) 0 max(0.3rem, env(safe-area-inset-left)); }
+  .conn-keys > .conn-key { flex: 1 1 0; width: auto; max-width: 62px; min-width: 0; letter-spacing: 0.04em; }
+  .conn-keys > .target-plate { flex: 1.8 1 0; min-width: 0; max-width: 9rem; overflow: hidden; }
+  .conn-keys > .target-plate * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* A long class name ("Destroyer Escort") breaks inside its card rather than
+   running out of it, and the lobby's two side keys share a narrow phone. */
+.ship-card { min-width: 0; }
+.ship-card .nm { display: block; overflow-wrap: anywhere; hyphens: auto; }
+.mpl-sides { flex-wrap: wrap; }
+.mpl-sides .btn { flex: 1 1 8rem; min-width: 0; }
+/* A tablet held upright keeps the two corners, but at a width-based size the
+   labels came out phone-small on a tall screen; they and the mark grow. */
+@media (orientation: portrait) and (min-width: 701px) {
+  .menu-item { font-size: clamp(1.15rem, 2.7vw, 1.7rem); min-height: 48px; display: flex; align-items: center; }
+  .menu-right .menu-item { justify-content: flex-end; }
+  .title-mark { width: min(62vw, 40rem); }
+}
