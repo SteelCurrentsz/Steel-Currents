@@ -12596,8 +12596,11 @@ export const SHIP_CLASSES = {
     torpedoes: null,
     // Fourteen 15.2 cm/50 41st Year Type, seven a side in casemates in her
     // side under her forecastle deck, from abreast No.2 to abreast No.3, the
-    // model's own: each looks out on its own beam, and stows as the model
-    // draws it trained.
+    // model's own: each looks out on its own beam through its port, and stows
+    // as the model draws it trained -- but the after pair, which the model
+    // draws trained right aft with its breech against the back of its
+    // recess, stows twenty degrees out from that. Arcs surveyed off the model
+    // (build/survey-arcs.mjs), the ports kongo.js gives them.
     secondary: {
       name: '15.2 cm/50 41st Year Type', role: 'surface', piece: 'sec',
       elev: { min: -0.087, max: 0.52 },
@@ -12605,20 +12608,20 @@ export const SHIP_CLASSES = {
       caliber: 152, reload: 8.5, traverse: 0.12, range: 11800, sigma: 1.5,
       shells: shells(152, 2600, 2100, 140, 835, 0.12),
       mounts: [
-        { x: -9.574, z: 47.078, angle: -1.571, arc: 1.4, rest: 0.0, guns: 1, my: 5.38 },
-        { x: 9.568, z: 47.078, angle: 1.571, arc: 1.4, rest: 0.0, guns: 1, my: 5.38 },
-        { x: 10.483, z: 34.527, angle: 1.571, arc: 1.4, rest: 0.5411, guns: 1, my: 5.38 },
-        { x: -10.483, z: 34.559, angle: -1.571, arc: 1.4, rest: -0.5411, guns: 1, my: 5.38 },
-        { x: 11.173, z: 19.147, angle: 1.571, arc: 1.4, rest: 0.4538, guns: 1, my: 5.38 },
-        { x: -11.173, z: 19.161, angle: -1.571, arc: 1.4, rest: -0.4538, guns: 1, my: 5.38 },
-        { x: 11.471, z: 5.524, angle: 1.571, arc: 1.4, rest: 2.6005, guns: 1, my: 5.38 },
-        { x: -11.498, z: 5.555, angle: -1.571, arc: 1.4, rest: -2.6005, guns: 1, my: 5.38 },
-        { x: 11.399, z: -8.032, angle: 1.571, arc: 1.4, rest: 2.6005, guns: 1, my: 5.38 },
-        { x: -11.398, z: -8.001, angle: -1.571, arc: 1.4, rest: -2.6005, guns: 1, my: 5.38 },
-        { x: -10.952, z: -19.775, angle: -1.571, arc: 1.4, rest: -3.1416, guns: 1, my: 5.38 },
-        { x: 10.947, z: -19.775, angle: 1.571, arc: 1.4, rest: 3.1416, guns: 1, my: 5.38 },
-        { x: -9.475, z: -28.837, angle: -1.571, arc: 1.4, rest: -2.7925, guns: 1, my: 5.38 },
-        { x: 9.475, z: -28.837, angle: 1.571, arc: 1.4, rest: 2.7925, guns: 1, my: 5.38 },
+        { x: -9.574, z: 47.078, angle: -1.19, arc: 1.25, rest: 0.0, guns: 1, my: 5.38, mask: [[0.04, 0.08, 0.262]] },
+        { x: 9.568, z: 47.078, angle: 1.19, arc: 1.25, rest: 0.0, guns: 1, my: 5.38, mask: [[-0.08, -0.04, 0.262]] },
+        { x: 10.483, z: 34.527, angle: 1.56, arc: 1.14, rest: 0.5411, guns: 1, my: 5.38 },
+        { x: -10.483, z: 34.559, angle: -1.56, arc: 1.14, rest: -0.5411, guns: 1, my: 5.38 },
+        { x: 11.173, z: 19.147, angle: 1.57, arc: 1.16, rest: 0.4538, guns: 1, my: 5.38 },
+        { x: -11.173, z: 19.161, angle: -1.57, arc: 1.16, rest: -0.4538, guns: 1, my: 5.38 },
+        { x: 11.471, z: 5.524, angle: 1.6, arc: 1.17, rest: 2.6005, guns: 1, my: 5.38 },
+        { x: -11.498, z: 5.555, angle: -1.6, arc: 1.17, rest: -2.6005, guns: 1, my: 5.38 },
+        { x: 11.399, z: -8.032, angle: 1.56, arc: 1.14, rest: 2.6005, guns: 1, my: 5.38 },
+        { x: -11.398, z: -8.001, angle: -1.56, arc: 1.14, rest: -2.6005, guns: 1, my: 5.38 },
+        { x: -10.952, z: -19.775, angle: -2.02, arc: 1.15, rest: -3.1416, guns: 1, my: 5.38, mask: [[3.09, -3.09, 0.018]] },
+        { x: 10.947, z: -19.775, angle: 2.02, arc: 1.15, rest: 3.1416, guns: 1, my: 5.38, mask: [[3.09, -3.09, 0.018]] },
+        { x: -9.475, z: -28.837, angle: -1.88, arc: 1.02, rest: -2.7925, guns: 1, my: 5.38 },
+        { x: 9.475, z: -28.837, angle: 1.88, arc: 1.02, rest: 2.7925, guns: 1, my: 5.38 },
       ],
     },
     aa: {
