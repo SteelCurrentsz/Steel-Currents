@@ -28,8 +28,33 @@ const LOA = 252, DRAUGHT = 9.5;
 export const AMAGI_DECK = 8.1;
 /** What is cut, in her frame: from abaft her No.2's gunhouse to her fore funnel. */
 const CUT = { z: [27.2, 45.6], x: 11, y: AMAGI_DECK + 0.05 };
-/** The model's pieces that are not the bridge's: her hull, her deck planking and the fittings along it, her screws, and every gun. */
-const NOT = new Set([1, 8, 10, 11, 51, 15, 16, 17, 18, 19, 20, 21, 28, 29, 30, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 59]);
+/** The model's pieces that are not the bridge's: her hull, her deck planking and the fittings along it, her screws, and every gun (her bridge's and after superstructure's 25 mm among them). */
+const NOT = new Set([1, 8, 10, 11, 51, 15, 16, 17, 18, 19, 20, 21, 28, 29, 30, 32, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 59]);
+
+/**
+ * The 25 mm on her bridge (the model's node 32) and on her after
+ * superstructure (node 52), left out of the cut for the Yumihari to stand
+ * her own trainable 25 mm on their seats: each starboard gun of a pair, in
+ * the Amagi's frame -- [kind, x, seat y, z, rest in degrees off her bow] --
+ * found by the foot of each mounting and the way its barrels lie (the port
+ * gun is its mirror). `aa` the triple, `aa2` the single, as the Amagi's own
+ * pieces are named.
+ */
+export const AMAGI_LIGHT_AA = {
+  bridge: [
+    ['aa2', 2.28, 15.84, 27.94, 90], ['aa2', 2.94, 19.89, 29.33, 90], ['aa2', 2.93, 27.10, 29.74, 120],
+    ['aa', 9.21, 11.20, 30.05, 90], ['aa2', 3.31, 23.61, 29.99, 120], ['aa2', 3.97, 15.93, 30.12, 150],
+    ['aa2', 5.47, 15.93, 30.79, 155], ['aa', 5.45, 19.88, 31.54, 90], ['aa2', 4.32, 23.61, 31.90, 120],
+    ['aa2', 4.07, 27.00, 31.96, 120], ['aa', 7.23, 15.84, 32.29, 90], ['aa2', 4.80, 23.61, 34.08, 90],
+    ['aa2', 4.53, 27.10, 34.15, 90], ['aa2', 6.36, 15.84, 35.29, 55], ['aa2', 8.86, 11.25, 35.62, 60],
+    ['aa2', 4.59, 19.91, 35.79, 55], ['aa2', 3.61, 19.91, 37.23, 55], ['aa2', 4.66, 15.84, 37.58, 55],
+    ['aa2', 7.33, 11.25, 38.52, 60], ['aa', 4.78, 11.26, 41.41, 0],
+  ],
+  aft: [
+    ['aa', 4.06, 10.32, -17.79, 90], ['aa2', 2.75, 13.06, -17.40, 90], ['aa2', 3.89, 13.06, -13.94, 90],
+    ['aa2', 3.89, 13.06, -12.41, 90], ['aa', 3.48, 15.80, -9.67, 90],
+  ],
+};
 
 /**
  * The bridge in the Yumihari's frame: moved `dz` along her and `dy` up,
