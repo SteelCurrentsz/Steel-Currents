@@ -159,6 +159,13 @@ casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
 Ise's hull data). Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
+The Kongo is oiopu's "IJN Kongo" (`ijn_kongo-balanced-compressed.glb`, cut by
+`build/prepare-kongo-hull.mjs`, `decimate: false`) in the Satsuma's paints and
+look; its broken-ship pieces, flags and catapult are dropped at build time and
+a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
+through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
+survey and the gun sight see through the model's embrasures. The old
+`assets/models/kongo-*.glb` are no longer used.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
 owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
 cut off its display stand by `build/prepare-bomb.mjs` into
