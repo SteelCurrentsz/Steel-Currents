@@ -207,6 +207,43 @@ export class UltraFX {
     this.clock = 0;
     // How much the sun shows through the weather: set by the scene.
     this.sunShow = 1;
+    this.night = night;
+    // The sun on the smoke (see smokelight.js): one set, shared by every
+    // smoke shader that takes it, set each frame.
+    this.smokeU = {
+      uSunView: { value: new THREE.Vector3(0, 1, 0) },
+      uSmokeSun: { value: new THREE.Color(1.5, 1.4, 1.25) },
+      uSmokeShadow: { value: new THREE.Color(0.5, 0.56, 0.66) },
+      uSmokeAmt: { value: 0.8 },
+    };
+    this.hemi = null;
+    scene.traverse((o) => { if (!this.hemi && o.isHemisphereLight) this.hemi = o; });
+  }
+
+  /** Light this smoke material by the sun (its shader carries SMOKE_SUN). */
+  litSmoke(mat) {
+    if (!mat || !mat.isShaderMaterial) return;
+    Object.assign(mat.uniforms, this.smokeU);
+    mat.defines = { ...(mat.defines || {}), ULTRA: '' };
+    mat.needsUpdate = true;
+  }
+
+  /** The smoke's light for this frame: the sun as the camera now sees it. */
+  lightSmoke() {
+    const u = this.smokeU;
+    u.uSunView.value.copy(this.lightDir).transformDirection(this.camera.matrixWorldInverse);
+    // The sun's colour, kept to its hue and brought up to a strong light.
+    const c = this.sun.color;
+    const m = Math.max(c.r, c.g, c.b, 1e-3);
+    const k = this.night ? 1.05 : 1.55;
+    u.uSmokeSun.value.setRGB(c.r / m * k, c.g / m * k, c.b / m * k);
+    // The shadowed side takes the sky's colour.
+    if (this.hemi) {
+      const h = this.hemi.color;
+      const hm = Math.max(h.r, h.g, h.b, 1e-3);
+      u.uSmokeShadow.value.setRGB(h.r / hm * 0.5, h.g / hm * 0.5, h.b / hm * 0.5);
+    }
+    u.uSmokeAmt.value = (this.night ? 0.45 : 0.9) * (0.3 + 0.7 * this.sunShow);
   }
 
   /**
@@ -306,6 +343,7 @@ export class UltraFX {
     this.clock += 1 / 60;
     this.grade.uniforms.uTime.value = this.clock;
     this.aimRays();
+    this.lightSmoke();
     this.composer.render();
   }
 
