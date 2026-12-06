@@ -5,18 +5,22 @@
 //   - her funnel, its platform, her boats, their chocks and davits, the boat
 //     crane and the twin 25 mm about the funnel taken off her;
 //   - the trunked funnel of the owner's Owari model (build/owari-funnel.mjs,
-//     the holes its cut leaves closed) stood in its place on a plain
-//     deckhouse (BASE) in place of the boat deck's after end and the Ise's
-//     slanted plates about her old funnel's foot;
+//     the holes its cut leaves closed, and a plated casing up its back
+//     over the patches) stood in its place on a plain deckhouse (BASE)
+//     whose sides slant in from the boat deck's to its after leg, in place
+//     of the boat deck's after end and the Ise's slanted plates;
 //   - forward of it, against its forward leg, the Owari model's deckhouse
 //     with its two 25 mm tubs, between her funnel and her pagoda;
 //   - a round barbette under No.2, which the model leaves open under the
 //     forward half of its turret (BARBETTE2);
-//   - a twin 12.7 cm each side abreast her mainmast, the Ise's own mounting;
-//   - eighteen triple 25 mm, nine a side: abreast No.5, either side of her
-//     funnel over her battery, on her forecastle well forward of No.1, one
-//     in each tub of that deckhouse and two on her boat deck either side of
-//     it. The triple the Hyuga carries (krissShip draws the Satsuma's on it).
+//   - four more twin 12.7 cm, the Ise's own mounting: one a side abreast her
+//     mainmast, and one a side on her upper deck outside her funnel's
+//     deckhouse;
+//   - twenty-four triple 25 mm, twelve a side: abreast No.5, either side of
+//     her funnel over her battery, on her forecastle well forward of No.1,
+//     one in each tub of that deckhouse, three on her boat deck either side
+//     of it, one before her pagoda and one abreast No.2's deckhouse. The
+//     triple the Hyuga carries (krissShip draws the Satsuma's on it).
 //
 // Her twin 41 cm are the Ise's turrets as they are (shared/ships.js arms
 // them); her radar is build/prepare-owari-radar.mjs's.
@@ -38,14 +42,17 @@ const OUT = 'client/js/render/owariHull.data.js';
 const FUNNEL = { z: 5, y: 9.5 };
 /**
  * The deckhouse her funnel stands on, in place of the Ise's boat deck's
- * after end, which ran out on a slant either side of her old funnel's foot,
- * with slanted plates down it: a plain house from her upper deck (`deck`) to
- * the boat deck's height (`top`), as broad as the boat deck (`half` each
- * side, its sides in line with the boat deck's), from her funnel's after
- * face (`z0`) forward to where the Ise's boat deck runs whole (`z1`), so
- * that both her funnel's legs stand on it.
+ * after end and the slanted plates about her old funnel's foot: a plain
+ * house from her upper deck (`deck`) to the boat deck's height (`top`), from
+ * her funnel's after face (`z0`) forward to where the Ise's boat deck runs
+ * whole (`z1`), so that both her funnel's legs stand on it. Its sides slant
+ * in from the boat deck's (`half` each side, at `z1`) to no broader than her
+ * funnel's after leg (`aft`, at `z0`), and her upper deck runs on outside
+ * them, room for a twin 12.7 cm each side (AFT_TWINS).
  */
-const BASE = { z0: -3.84, z1: 10.45, half: 8.9, deck: 7.1, top: 9.54 };
+const BASE = { z0: -3.84, z1: 10.45, aft: 4.25, half: 8.9, deck: 7.1, top: 9.54 };
+/** Its half breadth `z` metres along her. */
+const baseHalf = (z) => BASE.aft + ((BASE.half - BASE.aft) * (Math.min(BASE.z1, Math.max(BASE.z0, z)) - BASE.z0)) / (BASE.z1 - BASE.z0);
 /**
  * No.2's barbette: the model stands her turret on a plate with nothing under
  * the forward half of it -- open down to her forecastle deck, four metres --
@@ -56,6 +63,13 @@ const BASE = { z0: -3.84, z1: 10.45, half: 8.9, deck: 7.1, top: 9.54 };
  * plate's (MOUNTS main, z 46.6), within it.
  */
 const BARBETTE2 = { c: [0, 47.75], r: 4.7, y: [7.3, 11.15], n: 64 };
+/**
+ * A plated casing up the back of her funnel's trunk, under its cap's rim:
+ * where the Owari model's boat crane heel and stays stood on it, which are
+ * cut away (owari-funnel.mjs) and leave its plating patched there. Its
+ * half breadth, its foot and head, and its back and face along her.
+ */
+const AFT_CASING = { x: 1.3, y: [19.5, 22.95], z: [-2.22, -1.7] };
 /** The model's pieces her funnel, the deckhouse and their faces are drawn as: her superstructure's. */
 const SUPER = 241;
 
@@ -144,10 +158,18 @@ function reshape(m) {
       if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) { face(a, b, c); face(a, c, d); } else { face(a, c, b); face(a, d, c); }
   };
   {
-    const { z0, z1, half: h, deck, top } = BASE;
-    for (const s of [1, -1]) quad([[s * h, deck, z0], [s * h, deck, z1], [s * h, top, z1], [s * h, top, z0]], [s, 0, 0]);
-    quad([[-h, deck, z0], [h, deck, z0], [h, top, z0], [-h, top, z0]], [0, 0, -1]);
-    quad([[-h, top, z0], [h, top, z0], [h, top, z1], [-h, top, z1]], [0, 1, 0]);
+    const { z0, z1, aft: a, half: h, deck, top } = BASE;
+    for (const s of [1, -1]) quad([[s * a, deck, z0], [s * h, deck, z1], [s * h, top, z1], [s * a, top, z0]], [s * (z1 - z0), 0, -(h - a)]);
+    quad([[-a, deck, z0], [a, deck, z0], [a, top, z0], [-a, top, z0]], [0, 0, -1]);
+    quad([[-a, top, z0], [a, top, z0], [h, top, z1], [-h, top, z1]], [0, 1, 0]);
+  }
+  // The casing up the back of her funnel (AFT_CASING).
+  {
+    const { x: h, y: [y0, y1], z: [zb, zf] } = AFT_CASING;
+    quad([[-h, y0, zb], [h, y0, zb], [h, y1, zb], [-h, y1, zb]], [0, 0, -1]);
+    for (const s of [1, -1]) quad([[s * h, y0, zb], [s * h, y0, zf], [s * h, y1, zf], [s * h, y1, zb]], [s, 0, 0]);
+    quad([[-h, y1, zb], [h, y1, zb], [h, y1, zf], [-h, y1, zf]], [0, 1, 0]);
+    quad([[-h, y0, zb], [h, y0, zb], [h, y0, zf], [-h, y0, zf]], [0, -1, 0]);
   }
   // No.2's barbette (BARBETTE2).
   {
@@ -181,17 +203,22 @@ const pair = (x, z) => [[x, z, Math.PI / 2], [-x, z, -Math.PI / 2]];
 /** The tubs on the deckhouse forward of her funnel, a triple 25 mm in each. */
 const TUB = tubSeat({ z: FUNNEL.z, y: FUNNEL.y });
 /** The two triple 25 mm a side on her boat deck either side of that deckhouse, on its plating (BASE.top). */
-const BOAT_DECK = { x: 6.3, z: [14.5, 18.5] };
+const BOAT_DECK = { x: 6.3, z: [10.8, 14.5, 18.5] };
+/** Her twin 12.7 cm abreast her funnel's after leg, on her upper deck outside the deckhouse it stands on. */
+const AFT_TWINS = { x: 8.0, z: -1.0 };
+/** Her triple 25 mm forward of her funnel: on the deck before her pagoda, and on her upper deck abreast No.2's deckhouse (clear of No.1's guns). */
+const FORWARD = [[8.5, 30.5], [9.2, 45.0]];
 /** Her triple 25 mm over her battery, on the deck ise.js carries out over it (iseLines CASEMATES), not the model's trench under it. */
 const OVER_BATTERY = { y: 7.0, z: [3, 16] };
 await plantGuns(OUT, {
-  ha2: { from: ['ise', 'ha'], at: pair(10.5, -43), r: 0.8 },
+  ha2: { from: ['ise', 'ha'], at: [...pair(10.5, -43), ...pair(AFT_TWINS.x, AFT_TWINS.z)], r: 0.8 },
   aa: { from: ['hyuga', 'aa'], at: [
     ...pair(11.0, -52.5), ...pair(11.0, -48.6),
     ...pair(11.6, 5.0), ...pair(11.6, 9.7), ...pair(11.6, 14.0),
     ...pair(5.0, 76.5),
     ...pair(TUB.x, TUB.z),
-    ...pair(BOAT_DECK.x, BOAT_DECK.z[0]), ...pair(BOAT_DECK.x, BOAT_DECK.z[1]),
+    ...BOAT_DECK.z.flatMap((z) => pair(BOAT_DECK.x, z)),
+    ...FORWARD.flatMap(([x, z]) => pair(x, z)),
   ], r: 0.6 },
 });
 {
