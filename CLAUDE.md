@@ -99,6 +99,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   crest colour fade out, as they
   lined up into stripes across the sea when zoomed out.
 
+- Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
+  stopped, going astern, sinking or lifted lays no new track and what she laid
+  goes on ageing (`Wake.stop`); the white and the mound round her hull fade
+  by `lag` (age past what her speed explains); 128 track points so even the
+  fastest boat's trail dies by age, not length. The sea hides the wake map
+  inside a hull's outline and close round a ship whose deck is under the sea
+  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only while a sea
+  is striking up her side or her bow slams, not off green water on deck.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),

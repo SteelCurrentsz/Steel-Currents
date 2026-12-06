@@ -506,7 +506,7 @@ import {
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
-import { Wake, WakeField, waveReach } from '../client/js/render/wakefield.js';
+import { Wake, WakeField, waveReach, POINTS as WAKE_POINTS, LIFE as WAKE_LIFE } from '../client/js/render/wakefield.js';
 import { ShipView, BattleScene } from '../client/js/render/scene.js';
 import { loadTown } from '../client/js/render/townModel.js';
 // The town's models come down behind the title in the game (see loadTown);
@@ -16485,7 +16485,7 @@ check('her wake runs on with her, it does not step back every time she lays trac
     // Nothing is written into the strip until she has laid enough to draw.
     if (!wake.mesh.visible) continue;
     const run = wake.geo.attributes.aRun;
-    const cols = run.count / 64;
+    const cols = run.count / WAKE_POINTS;
     const now = new Map();
     for (let r = 1; r < wake.pts.length; r++) {
       const p = wake.pts[r];
@@ -23113,13 +23113,23 @@ check('a ship going down leaves no wake, and nothing burns once she is under', (
   assert.ok(wake.pts.length > 3, `her track is ${wake.pts.length} points long`);
   const laid = wake.pts.length;
 
-  // She founders. Nothing more is laid, and what is there goes out of the
-  // water rather than standing behind her while she sinks.
+  // She founders. Nothing more is laid; what she has laid is real water and
+  // dies away on its own, piece by piece at its own age, the same as behind a
+  // ship under way -- not snatched out of the sea all at once.
+  const head = wake.pts[0].t;
   for (let i = 0; i < 30; i++) { z += 6 / 30; wake.stop(1 / 30); }
-  assert.ok(wake.opacity < 1, `her wake is still at ${wake.opacity} after a second of sinking`);
   assert.ok(wake.pts.length <= laid, 'she went on laying wake while she was sinking');
-  for (let i = 0; i < 120; i++) wake.stop(1 / 30);
-  assert.equal(wake.mesh.visible, false, 'her wake is still in the water four seconds after she sank');
+  assert.equal(wake.pts[0].t, head, 'she went on laying wake while she was sinking');
+  assert.equal(wake.mesh.visible, true, 'her wake was snatched out of the water the moment she sank');
+  // Every piece keeps ageing while she lies there.
+  const ages = wake.geo.attributes.aAge;
+  const a0 = ages.getX(0);
+  for (let i = 0; i < 30; i++) wake.stop(1 / 30);
+  assert.ok(Math.abs(ages.getX(0) - a0 - 1) < 0.01, 'her wake stopped ageing when she stopped');
+  // And once the last of it has died, it is let go of.
+  for (let i = 0; i < (WAKE_LIFE + 5) * 30; i++) wake.stop(1 / 30);
+  assert.equal(wake.mesh.visible, false, 'her wake is still in the water long after the last of it died');
+  assert.equal(wake.pts.length, 0, 'her track is still kept long after the last of it died');
   wake.dispose();
 
   // And her fires. The flames are asked for by name every frame a compartment

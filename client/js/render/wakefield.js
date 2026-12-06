@@ -59,7 +59,10 @@ export const KELVIN = Math.tan((19.47 * Math.PI) / 180);
 
 // How far she runs between the points of her track, and how many are kept.
 export const STEP_M = 28;
-export const POINTS = 64;
+// Enough that the fastest boat afloat lays a whole LIFE of track before the
+// far end is let go of, so a wake always dies by its age and never by being
+// cut off at a length.
+export const POINTS = 128;
 // Vertices across the ribbon. It is a strip of parameter space, not a picture:
 // what is drawn into the map is worked out per texel in the fragment stage, so
 // the columns only have to be close enough to keep the strip's own edges
@@ -253,6 +256,15 @@ void main() {
   // a mile, with a line of white on each, and from any height at all that was
   // a great arrowhead ruled on the sea with the ship at its point.
   float near = 1.0 - smoothstep(uStern * 1.05, uReach, run);
+  // Everything that is hers -- the mound at her stem, the trough and the
+  // white down her side, the boil under her counter -- stands in the water
+  // only while she is there making it. This is how much longer this water
+  // has been lying than it would have if she had held her speed: nothing
+  // while she runs on, and growing from the moment she slows or stops, so
+  // what she left alongside dies away on the water like the rest of her wake
+  // rather than standing there until the whole of it is cleared.
+  float lag = max(vAge - max(vRun, 0.0) / max(vSpeed, 0.5), 0.0);
+  float hers = 1.0 - smoothstep(1.5, 9.0, lag);
   // And nothing lasts. The waves go first -- they are water, and water spreads
   // its energy until there is none of it anywhere.
   float liveW = 1.0 - smoothstep(0.02, 0.30, age);
@@ -303,7 +315,7 @@ void main() {
              * smoothstep(uStern * 0.18, uStern * 0.85, run);
   float ampT = TRANS_H * envT * drive * liveW * near;
 
-  float h = bow + hollow + hollowAft + ampD * sin(phD) + ampT * sin(phT);
+  float h = (bow + hollow + hollowAft) * hers + ampD * sin(phD) + ampT * sin(phT);
 
   // ---- in the water's own frame -------------------------------------------
   // Everything below that is broken up -- the patches of foam, the threads of
@@ -418,7 +430,7 @@ void main() {
              * (1.0 - smoothstep(uStern * 0.35, uStern * 0.75, run))
              * smoothstep(0.30, 0.62, froth + 0.12) * drive;
 
-  float foam = clamp(stem * 0.80 + front * 0.75 + band * 0.45 + core + race * 0.85 + curl * 0.55,
+  float foam = clamp((stem * 0.80 + front * 0.75 + band * 0.45 + race * 0.85 + curl * 0.55) * hers + core,
                      0.0, 0.88);
 
   // ---- aeration -----------------------------------------------------------
@@ -426,7 +438,7 @@ void main() {
   // is a little wider than the white on it, and it lasts the whole life of
   // the wake: the bubbles take minutes to come up.
   float aer = inBand * behind * liveA * mix(0.78, 1.0, clump) * drive;
-  aer = max(aer, max(max(stem, front), band) * 0.55);
+  aer = max(aer, max(max(stem, front), band) * 0.55 * hers);
   // Anything white has bubbles under it.
   aer = max(aer, foam * 0.8);
 
@@ -548,13 +560,7 @@ export class Wake {
   /** Where she is now, and how fast. Lays another piece of track if she has run far enough. */
   update(dt, x, z, heading, speed) {
     this.clock += dt;
-    // Under way again after lying stopped, diving or being written off: a
-    // fresh track from where she is, at full strength. Joined to the old one,
-    // it would rule a band of wake from wherever she stopped.
-    if (this.opacity < 1) {
-      if (this.opacity <= 0) this.pts = [];
-      this.setOpacity(1);
-    }
+    if (this.opacity < 1) this.setOpacity(1);
     const bx = x + Math.sin(heading) * this.bowOffset;
     const bz = z + Math.cos(heading) * this.bowOffset;
     // How far she is from the last piece of water she laid. Further than she
@@ -588,6 +594,14 @@ export class Wake {
   /** Write the track she has laid into the strip. */
   lay() {
     if (this.pts.length < 3) { this.mesh.visible = false; return; }
+    // Drop what has aged out of the water, keeping one point past it so the
+    // strip still reaches the end of what is left.
+    while (this.pts.length > 3 && this.clock - this.pts[this.pts.length - 2].t > LIFE) this.pts.pop();
+    if (this.clock - this.pts[0].t > LIFE && this.clock - this.pts[1].t > LIFE) {
+      this.pts = [];
+      this.mesh.visible = false;
+      return;
+    }
     this.mesh.visible = true;
 
     const pos = this.geo.attributes.position;
@@ -656,20 +670,20 @@ export class Wake {
   }
 
   /**
-   * She has stopped making way and started going down.
+   * She is laying no more track: lying stopped, going down, under the water,
+   * lifted out of it.
    *
-   * The track she has already laid is left to age out of the water on its own
-   * -- it is real water and it does not vanish because she has -- but nothing
-   * more is laid, and what is there is taken out quickly. A Kelvin pattern
-   * running away from a hull standing on end is nonsense.
+   * What she has already laid is real water and does not go because she has
+   * stopped. It goes on ageing exactly as it would behind a ship under way --
+   * the white alongside her first, then the foam on the trail, then the pale
+   * band -- piece by piece, each at its own age, and the track is let go of
+   * once the last of it has died. (It used to be faded out all at once, the
+   * whole wake together in a few seconds, and if she got under way before it
+   * had gone it came back at full strength.)
    */
-  stop(dt = 0, rate = 0.8) {
+  stop(dt = 0) {
     this.clock += dt;
-    if (this.pts.length) {
-      this.setOpacity(Math.max(0, this.opacity - dt * rate));
-      if (this.opacity <= 0) this.pts = [];
-      else { this.lay(); return; }
-    }
+    if (this.pts.length) { this.lay(); return; }
     this.mesh.visible = false;
   }
 

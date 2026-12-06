@@ -56,7 +56,7 @@ import { PenCam } from './render/pencam.js';
 import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
 import {
-  MAN, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
+  MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
 import {
   clamp, lerp, wrapAngle, angleDelta, dist, worldToLocal, localToWorld,
@@ -9970,9 +9970,12 @@ export class Battle {
       // And a ship lying stopped makes no wake: what she laid while she was
       // under way washes out behind her in a few seconds, and nothing more
       // comes off her until she gathers way again.
-      const stopped = Math.abs(speed) < WAKE_MIN_SPEED;
+      // Going astern is the same, as far as her wake goes: the track is laid
+      // from her stem, and backing down over it laid a fresh band of white
+      // out ahead of her while the old wake was still there.
+      const stopped = Math.abs(speed) < WAKE_MIN_SPEED || speed < 0;
       if (foundering) view.wake.stop(dt);
-      else if (stopped) view.wake.stop(dt, 0.35);
+      else if (stopped) view.wake.stop(dt);
       else view.wake.update(dt, x, z, h, speed);
       const load = clamp(Math.abs(speed) / cls.maxSpeed, 0, 1);
       // How hard she is burning, for the founder to read. A ship that goes
@@ -11471,7 +11474,7 @@ export class Battle {
     if (this.cabin) {
       const c = this.cabin;
       c.g.updateMatrixWorld(true);
-      cam.fov = 72;
+      cam.fov = manFov(cam.aspect);
       cam.near = 0.03;
       cam.updateProjectionMatrix();
       cam.position.set(c.w.x, c.w.y, c.w.z).applyMatrix4(c.g.matrixWorld);
@@ -11493,7 +11496,7 @@ export class Battle {
         if (view && view.bridge) this.placeBridge(view, mid);
       }
       const e = this.manEye();
-      cam.fov = 72;
+      cam.fov = manFov(cam.aspect);
       cam.near = this.man.room ? 0.05 : 0.1;
       cam.updateProjectionMatrix();
       cam.up.set(0, 1, 0);

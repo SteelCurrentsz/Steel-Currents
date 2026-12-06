@@ -552,6 +552,32 @@ bool inHull(vec3 p) {
   return false;
 }
 
+// Where a ship's own wake is not to be drawn: x over her (inside her outline
+// in plan), y over her or close alongside with the sea standing above her deck.
+// The wake map has white water laid right across her footprint -- the stem,
+// the band down her side, the boil under her counter -- which is never seen
+// while she floats, because the sea inside her is not drawn. When a sea goes
+// over her it is: a wake lying on top of the wave that has buried her. And a
+// ship whose deck is under the sea is not shouldering anything aside, so
+// the white close round her goes too.
+vec2 wakeHidden(vec3 p) {
+  vec2 hid = vec2(0.0);
+  for (int i = 0; i < MAX_HULLS; i++) {
+    if (float(i) >= uHullCount) break;
+    vec4 at = uHullAt[i];
+    vec2 dc = p.xz - at.xy;
+    if (at.w <= 0.0 || dot(dc, dc) > at.z) continue;
+    vec3 lp = (uHullInv[i] * vec4(p, 1.0)).xyz;
+    vec4 dim = uHullDim[i];
+    vec4 pl = hullPlan(i, lp.z, dim);
+    float off = hullOff(lp, pl, dim);
+    float inside = 1.0 - smoothstep(0.0, 0.4, off);
+    float drowned = smoothstep(-0.1, 0.9, lp.y - pl.g) * (1.0 - smoothstep(2.0, 4.0 + pl.b * 1.5, off));
+    hid = max(hid, vec2(inside, max(inside, drowned)) * smoothstep(0.0, 1.0, at.w));
+  }
+  return hid;
+}
+
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -602,7 +628,7 @@ void main() {
   vec3 n = normalize(vNormal);
   // Where the sea is being held off a hull it is not the wave it was: the
   // crest has been stopped against her side and lies flatter.
-  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vHeld * 0.55));
+  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vHeld * 0.3));
   vec3 toEye = cameraPosition - vWorld;
   float dcam = length(toEye);
   // ---- wave groups --------------------------------------------------------
@@ -671,6 +697,8 @@ void main() {
   // ripple off it. That band of paler, glassier water is what a wake mostly
   // is from the air, and it outlasts the foam on it by minutes.
   vec4 wk = wakeAt(q);
+  vec2 hidW = uHullCount > 0.0 ? wakeHidden(vWorld) : vec2(0.0);
+  wk *= 1.0 - hidW.y;
   float aer = clamp(wk.a, 0.0, 1.0);
   float wkB = clamp(wk.b, 0.0, 1.0);
 #ifdef ULTRA
@@ -1082,9 +1110,16 @@ void main() {
   // apart against it: broken white along her plating where the wave struck,
   // in the same threads the wake breaks into, and thinning outward from her.
   if (vHeld > 0.004) {
-    float hthr = mix(0.78, 0.34, vHeld);
-    float hf = smoothstep(hthr - 0.08, hthr + 0.14, fine) * smoothstep(0.02, 0.35, vHeld);
-    col = mix(col, white, mix(vHeld * 0.5, hf, fineLod) * (0.45 + 0.4 * vHeld) * clean);
+    // Never a sheet of white, however hard the sea has come aboard: green
+    // water over a deck is water, running, with foam streaming through it in
+    // threads and the sea's own colour between them. The threshold stops well
+    // short of taking all of it, and holes are kept open in it.
+    float hthr = mix(0.80, 0.55, vHeld);
+    float hf = smoothstep(hthr - 0.05, hthr + 0.10, fine) * smoothstep(0.02, 0.35, vHeld);
+    float hHole = smoothstep(0.55, 0.68, onoise(qw * 2.1 - uTime * 0.25));
+    hf *= 1.0 - 0.8 * hHole * fineLod;
+    col = mix(col, aqua * 0.9, vHeld * 0.35 * clean);
+    col = mix(col, white, mix(vHeld * 0.3, hf, fineLod) * (0.40 + 0.25 * vHeld) * clean);
   }
   }
 
