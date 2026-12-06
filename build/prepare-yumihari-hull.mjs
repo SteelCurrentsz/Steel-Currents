@@ -1,0 +1,243 @@
+// IJN Yumihari off the Kongo's model -- "IJN Kongo" by oiopu
+// (https://skfb.ly/o88Sz), under Creative Commons Attribution 4.0 -- through
+// build/kriss-hull.mjs, as build/prepare-kongo-hull.mjs cuts the Kongo, but
+// with the model made over first (kriss-hull.mjs `reshape`):
+//
+//   1. Her superstructure comes off: her pagoda, her funnels, her mainmast and
+//      its crane, her deckhouses, her boats and their stowage, her
+//      searchlights and directors, and every gun of hers but her main
+//      battery -- her casemate 15.2 cm, her 12.7 cm, her 25 mm and her 13.2 mm.
+//      Over her forecastle deck between No.1 and the break of her quarterdeck
+//      (ZONE) everything standing more than a hand over the deck goes, but for
+//      the barbettes of No.2 and No.3; the deck is the model's own, unbroken
+//      under all of it. Her rigging, which hung from her masts, goes with them.
+//   2. Her four turrets are drawn larger, for 41 cm twins in place of the
+//      Kongo's 35.6 cm: each gunhouse and its barrels grown by GUN about its
+//      own pivot, standing on its barbette as before.
+//   3. She is made longer and wider: every point of her out from her
+//      centreline by WIDEN, and plugs let into her where nothing stands
+//      (PLUGS, as yumihariHull.js once did it as she loaded): her run abaft
+//      No.4, her quarterdeck between her catapult's place and the break, and
+//      her forecastle forward of No.1. Within a plug she is stretched smoothly,
+//      most in its middle, so her waterline and sheer carry through; her
+//      turrets and her screws are only moved, not stretched.
+//
+//   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
+//   node build/prepare-yumihari-hull.mjs
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { prepare, ROOT } from './kriss-hull.mjs';
+import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
+
+const SRC = 'assets/models/ijn_kongo-balanced-compressed.glb';
+const PI = Math.PI;
+
+const NAMES = (() => {
+  const b = readFileSync(path.join(ROOT, SRC));
+  const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  return j.nodes.map((n) => n.name || '');
+})();
+// What the Kongo is cut without (see prepare-kongo-hull.mjs): her broken
+// ends and her flags, and her catapult's girder and cradles; and, for her,
+// every gun but her main battery, her boats and their crane, and her
+// deckhouses.
+const DROP = NAMES.filter((n) => /_0$/.test(n) && (
+  /_crack_|Razlom|^flag_mesh|^CatapultShape_|^Cradle[12]Shape_/.test(n)
+  || /150mm50|127mm40|Type96|Type93|_Boats_|Cutter|Motor_Launch|Boat_Stowage|^CraneShape|DeckHouse|AircraftDeckRails/.test(n)));
+
+// Her hull plating and deck, the model's four sections and the strips that
+// join them; and her turrets, No.1 to No.4, with where each trains about
+// (the Kongo's seats, in the model's frame as it is reshaped here).
+const HULL = new Set([6, 10, 147, 155, 442, 446, 661]);
+const TURRETS = [
+  { node: 242, x: 0, z: 61.339 },
+  { node: 246, x: 0, z: 48.562 },
+  { node: 481, x: 0, z: -24.168 },
+  { node: 678, x: 0, z: -65.932 },
+];
+const SCREWS = [756, 728, 708, 724];
+// Her forecastle deck, 6.2 m over her waterline, from the break of her
+// quarterdeck to No.1; and the barbettes of No.2 and No.3 that stand on it.
+// Her rail along its edges stays (`rail`: within that of her side, no
+// higher than that over her deck).
+const ZONE = { z: [-46, 56], deck: 6.2, over: 0.3, rail: [0.7, 1.3] };
+const BARBETTES = [{ z: 48.562, r: 6.2 }, { z: -24.168, r: 6.2 }];
+
+/** How much bigger her turrets are than the Kongo's: 41 cm for 35.6 cm. */
+const GUN = 1.12;
+/** How much wider she is than the Kongo, at every height. */
+const WIDEN = 1.06;
+/** Her plugs, in the Kongo's stations: [from z, to z, metres let in]. */
+const PLUGS = [
+  [-108, -72, 9],
+  [-50.5, -41, 5],
+  [67, 108, 14],
+];
+const KONGO_LOA = 222.05;
+const ADDED = PLUGS.reduce((s, p) => s + p[2], 0);
+const AFT = PLUGS.filter((p) => p[1] <= 0).reduce((s, p) => s + p[2], 0);
+const SHIFT = (AFT - (ADDED - AFT)) / 2;
+export const LOA = KONGO_LOA + ADDED;
+
+/** Where a point at Kongo station z lies along her. */
+export function stretchZ(z) {
+  let out = z;
+  for (const [a, b, d] of PLUGS) {
+    const u = Math.max(0, Math.min(1, (z - a) / (b - a)));
+    const s = u - Math.sin(2 * PI * u) / (2 * PI);
+    out += a >= 0 ? d * s : -d * (1 - s);
+  }
+  return out + SHIFT;
+}
+/** How much she is drawn out at Kongo station z. */
+function stretchRate(z) {
+  let r = 1;
+  for (const [a, b, d] of PLUGS) {
+    if (z <= a || z >= b) continue;
+    r += (d / (b - a)) * (1 - Math.cos(2 * PI * (z - a) / (b - a)));
+  }
+  return r;
+}
+
+function reshape(m) {
+  const { P, NS } = m;
+  const nf = m.T.length / 3;
+  const turretOf = new Map(TURRETS.map((t) => [t.node, t]));
+  // ---- 1: her superstructure off -----------------------------------------
+  const inZone = (z) => z > ZONE.z[0] && z < ZONE.z[1];
+  // Her deck edge, a metre a station: how far out her plating is at her deck.
+  const edge = new Map();
+  for (let t = 0; t < nf; t++) {
+    if (!HULL.has(m.L[t])) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = m.T[t * 3 + k];
+      const y = P[v * 3 + 1];
+      if (y < ZONE.deck - 1 || y > ZONE.deck + 0.05) continue;
+      const zi = Math.round(P[v * 3 + 2]);
+      edge.set(zi, Math.max(edge.get(zi) || 0, Math.abs(P[v * 3])));
+    }
+  }
+  const onRail = (x, y, z) => y < ZONE.deck + ZONE.rail[1] && Math.abs(x) > (edge.get(Math.round(z)) || 99) - ZONE.rail[0];
+  const nearBarbette = (x, z) => BARBETTES.some((b) => Math.hypot(x, z - b.z) < b.r);
+  const keep = [];
+  let gone = 0;
+  for (let t = 0; t < nf; t++) {
+    const l = m.L[t];
+    const vs = [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]];
+    let drop = false;
+    if (!turretOf.has(l)) {
+      let tall = 0, hi = -Infinity, lo = Infinity, span = 0;
+      for (const v of vs) {
+        const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+        hi = Math.max(hi, y); lo = Math.min(lo, y);
+        if (inZone(z) && y > ZONE.deck + ZONE.over && !nearBarbette(x, z) && !onRail(x, y, z)) tall++;
+      }
+      for (let e = 0; e < 3; e++) {
+        const a = vs[e] * 3, b = vs[(e + 1) % 3] * 3;
+        span = Math.max(span, Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]));
+      }
+      // Anything standing over her deck there; and her rigging, long thin
+      // faces high over her deck that ran to her masts.
+      drop = tall > 0 || (span > 5 && hi > ZONE.deck + 1.5 && !HULL.has(l));
+    }
+    if (drop) { gone++; continue; }
+    keep.push(t);
+  }
+  const pick = (arr) => keep.map((t) => arr[t]);
+  m.T = keep.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]);
+  m.G = pick(m.G); m.L = pick(m.L); m.M = pick(m.M);
+  console.log(`superstructure: ${gone} faces off her`);
+
+  // Which piece each point is of.
+  const nodeOf = new Int32Array(P.length / 3).fill(-1);
+  for (let t = 0; t < m.T.length / 3; t++) for (let k = 0; k < 3; k++) nodeOf[m.T[t * 3 + k]] = m.L[t];
+
+  // ---- 2: her turrets grown to 41 cm --------------------------------------
+  for (const tu of TURRETS) {
+    let foot = Infinity;
+    for (let v = 0; v < nodeOf.length; v++) if (nodeOf[v] === tu.node) foot = Math.min(foot, P[v * 3 + 1]);
+    tu.foot = foot;
+    for (let v = 0; v < nodeOf.length; v++) {
+      if (nodeOf[v] !== tu.node) continue;
+      P[v * 3] = tu.x + (P[v * 3] - tu.x) * GUN;
+      P[v * 3 + 1] = foot + (P[v * 3 + 1] - foot) * GUN;
+      P[v * 3 + 2] = tu.z + (P[v * 3 + 2] - tu.z) * GUN;
+    }
+  }
+
+  // ---- 3: longer and wider ------------------------------------------------
+  // Each turret and screw is moved whole, by where its middle goes.
+  const whole = new Map();
+  for (const tu of TURRETS) whole.set(tu.node, { dx: 0, dz: stretchZ(tu.z) - tu.z });
+  for (const s of SCREWS) {
+    let sx = 0, sz = 0, n = 0;
+    for (let v = 0; v < nodeOf.length; v++) if (nodeOf[v] === s) { sx += P[v * 3]; sz += P[v * 3 + 2]; n++; }
+    if (n) whole.set(s, { dx: (sx / n) * (WIDEN - 1), dz: stretchZ(sz / n) - sz / n });
+  }
+  for (let v = 0; v < nodeOf.length; v++) {
+    const w = whole.get(nodeOf[v]);
+    const z = P[v * 3 + 2];
+    if (w) { P[v * 3] += w.dx; P[v * 3 + 2] += w.dz; continue; }
+    const rate = stretchRate(z);
+    P[v * 3] *= WIDEN;
+    P[v * 3 + 2] = stretchZ(z);
+    // Her normals go by the inverse of the stretch.
+    const nx = NS[v * 3] / WIDEN, ny = NS[v * 3 + 1], nz = NS[v * 3 + 2] / rate;
+    if (Number.isFinite(nx)) {
+      const len = Math.hypot(nx, ny, nz) || 1;
+      NS[v * 3] = nx / len; NS[v * 3 + 1] = ny / len; NS[v * 3 + 2] = nz / len;
+    }
+  }
+  return { loa: LOA };
+}
+
+// Her weather decks planked, as the Kongo's are.
+const PLANKED = 8.9;
+function paint(f) {
+  if (f.kind) return satsumaPaint(f);
+  if (f.cy > 3.8 && f.cy < PLANKED && Math.abs(f.ny) > 0.97) return 'wood';
+  const k = satsumaPaint(f);
+  return k === 'wood' ? 'grey' : k;
+}
+
+// Her turrets where they now stand, in her cut frame.
+const at = (z) => stretchZ(z);
+const box = (z, y0, y1, node, aft) => ({
+  x: [-6.5, 6.5], y: [y0, y1], z: aft ? [at(z) - 19, at(z) + 10] : [at(z) - 10, at(z) + 19], nodes: [node],
+});
+
+if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
+  await prepare({
+    name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
+    src: SRC,
+    out: 'client/js/render/yumihariHull.data.js',
+    credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0',
+    what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm',
+    loa: KONGO_LOA, draught: 9.7, bow: '+z', endsBelow: 16,
+    paints: SATSUMA_PAINTS, paint, paintLines: [0, BOOT], deckPaints: ['wood'],
+    deckFallback: 7.5, amax: 2.0,
+    decimate: false,
+    drop: DROP,
+    // Her hull pieces named: the strips that join her sections run a
+    // shorter way along her once what stood on them is off.
+    hull: [...HULL],
+    reshape,
+    kinds: {
+      // Her four twin 41 cm: No.1 and No.2 forward, No.2 superfiring; No.3
+      // and No.4 aft, facing aft. The Kongo's gunhouses, grown.
+      main: { boxes: [
+        box(61.339, 7.0, 12.0, 242, false),
+        box(48.562, 10.0, 14.6, 246, false),
+        box(-24.168, 8.2, 12.8, 481, true),
+        box(-65.932, 5.3, 10.2, 678, true),
+      ], gun: { guns: 2, minLen: 4, tris: 4000, barrelTris: 900, rests: [0, 0, PI, PI],
+        test: (p) => p.pz1 - p.pz0 > 9 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 2.3 && Math.abs(p.px0 + p.px1) / 2 < 2.3 } },
+      screw: { boxes: [
+        { x: [4.4, 9.3], y: [-8, -3.7], z: [at(-79) - 1.6, at(-79) + 1.6] },
+        { x: [-10, -5.0], y: [-8, -3.7], z: [at(-79) - 1.6, at(-79) + 1.6] },
+        { x: [0.9, 5.7], y: [-9.2, -4.8], z: [at(-86.7) - 1.6, at(-86.7) + 1.6] },
+        { x: [-6.3, -1.5], y: [-9.2, -4.8], z: [at(-86.7) - 1.6, at(-86.7) + 1.6] },
+      ], min: 20, hullToo: true, nodes: [708, 724, 728, 756] },
+    },
+  });
+}

@@ -92,6 +92,8 @@ const SCULPTED = {
   tiger: () => import('./tiger.js').then((m) => { KRISS.tiger = m.buildTiger; }),
   // And the Kongo, off the owner's model of her, in the Satsuma's look (see kongo.js).
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
+  // And the Yumihari, on the Kongo's model made over (see yumihari.js).
+  yumihari: () => import('./yumihari.js').then((m) => { KRISS.yumihari = m.buildYumihari; }),
   matsu: () => import('./matsu.js').then((m) => { buildMatsu = m.buildMatsu; }),
   yukikaze: () => import('./yukikaze.js').then((m) => { buildYukikaze = m.buildYukikaze; }),
   fletcher: () => import('./fletcher.js').then((m) => { KRISS.fletcher = m.buildFletcher; }),
