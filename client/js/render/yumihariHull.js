@@ -1,5 +1,5 @@
-// IJN Yumihari's hull: the Kongo's (see kongoHull.js), lengthened and made a
-// little wider. No data of her own -- she is the Kongo's sculpt, decoded and
+// IJN Yumihari's hull: the Kongo's (oiopu's model of her, as kongo.js and
+// build/prepare-kongo-hull.mjs cut it), lengthened and made a little wider. No data of her own -- she is the Kongo's sculpt, decoded and
 // reshaped as it is loaded:
 //
 //   * wider by WIDEN, every point of her moved out from her centreline in
@@ -7,34 +7,35 @@
 //     together; her heights are the Kongo's;
 //   * longer by plugs let into her where nothing stands that would show being
 //     drawn out: her forecastle forward of No.1, her quarterdeck either side of
-//     her catapult's turntable, and her run abaft No.4. Within a plug she is
+//     her catapult and her mainmast, and her run abaft No.4. Within a plug she is
 //     stretched smoothly, more in its middle than at its ends, so her waterline
 //     and her sheer carry through without a knuckle; outside the plugs she is
 //     the Kongo's own, only moved forward or aft. Her turrets' seats, her
-//     bridge, her funnels and her casemates are not stretched at all.
+//     pagoda, her funnels, her mainmast and her casemates are not stretched at
+//     all.
 //
 // Her frame is the game's: +Z her bow, +Y up, the waterline at y = 0, centred
 // on her length.
 import * as THREE from '../../../vendor/three.module.js';
-import { KONGO_HULL_B64, KONGO_LINES } from './kongoHull.data.js';
-import { decodeSlices } from './sculpt.js';
-import { kongoMaterials, kongoSurfaceY, kongoSeatY } from './kongoHull.js';
+import { HULL_B64, LINES as KONGO_LINES, SURFACE } from './kongoHull.data.js';
+import { decodeSlices, surfaceOf } from './sculpt.js';
+import { kongoMaterials } from './kongo.js';
+
+const kongo = surfaceOf(SURFACE);
 
 /** How much wider than the Kongo she is, at every height. */
 export const WIDEN = 1.06;
 
 /**
  * Her plugs, in the Kongo's own stations: [from z, to z, metres let in].
- * The forecastle plug lengthens her bow forward of No.1's barbette; the two
- * quarterdeck plugs are between No.4 and No.3, kept clear of the catapult's
- * turntable (z -49.5 to -45.5); the last is her run, abaft No.4 and over her
- * screws.
+ * Her run, abaft No.4's barbette and over her screws; her quarterdeck
+ * between her catapult's pedestal (z -54.5) and her mainmast (z -38); and
+ * her forecastle, forward of No.1's barbette, which lengthens her bow.
  */
 export const PLUGS = [
-  [-106, -70, 6],
-  [-59.5, -50.5, 3],
-  [-44.5, -30.5, 5],
-  [63.5, 104, 14],
+  [-108, -72, 9],
+  [-50.5, -41, 5],
+  [67, 108, 14],
 ];
 
 const ADDED = PLUGS.reduce((s, p) => s + p[2], 0);
@@ -89,7 +90,7 @@ export const toYumihari = ([x, y, z]) => [x * WIDEN, y, stretchZ(z)];
 let cached = null;
 function slices() {
   if (cached) return cached;
-  cached = decodeSlices(KONGO_HULL_B64).map((geo) => {
+  cached = decodeSlices(HULL_B64).map((geo) => {
     const pos = geo.attributes.position;
     const nrm = geo.attributes.normal;
     const n = new THREE.Vector3();
@@ -113,10 +114,10 @@ function slices() {
 }
 
 /** Height of her surface at (x, z), or -99 off her. */
-export const yumihariSurfaceY = (x, z) => kongoSurfaceY(x / WIDEN, unstretchZ(z));
+export const yumihariSurfaceY = (x, z) => kongo.surfaceY(x / WIDEN, unstretchZ(z));
 
 /** Where a mounting stands, at (x, z): the median of her surface round it. */
-export const yumihariSeatY = (x, z, r) => kongoSeatY(x / WIDEN, unstretchZ(z), r);
+export const yumihariSeatY = (x, z, r) => kongo.seatY(x / WIDEN, unstretchZ(z), r);
 
 /**
  * Her lines, as the Kongo's are given (see KONGO_LINES): the deck, keel and
@@ -143,7 +144,5 @@ export const YUMIHARI_LINES = (() => {
 /** Add her hull, painted and textured as the Kongo's, as its length-wise slices. */
 export function buildYumihariHull(g) {
   const m = kongoMaterials();
-  for (const geo of slices()) {
-    g.add(new THREE.Mesh(geo, geo.userData.surface === 1 ? m.deck : m.plating));
-  }
+  for (const geo of slices()) g.add(new THREE.Mesh(geo, [m.plating, m.deck, m.sheet][geo.userData.surface] || m.plating));
 }

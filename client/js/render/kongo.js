@@ -72,3 +72,5 @@ export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SE
 export const kongoSurfaceY = SHIP.surfaceY;
 export const buildKongo = () => SHIP.build();
 export const kongoParts = SHIP.parts;
+/** Her plating, deck and sheet materials, for the Yumihari's hull drawn off hers. */
+export const kongoMaterials = SHIP.materials;
