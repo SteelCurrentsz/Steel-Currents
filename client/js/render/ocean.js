@@ -635,6 +635,18 @@ void main() {
     }
     n = normalize(vec3(sl.x, 1.0, sl.z));
   }
+  // ---- seen from a height --------------------------------------------------
+  // From a few hundred metres up the swell's own slopes are what the eye
+  // picks out, and a handful of long trains, however they are mixed, line up
+  // into stripes and bands from one side of the screen to the other. From an
+  // aeroplane a real sea is nothing of the kind: what shows is the texture of
+  // the chop and the darker and lighter patches of wind on it, and the swell
+  // is only a faint undulation. So the higher the eye, the less of the
+  // swell's light there is; down at a ship's deck it is all there.
+  float hgt = max(cameraPosition.y, 0.0);
+  float aloft = smoothstep(180.0, 1300.0, hgt) * smoothstep(150.0, 900.0, dcam);
+  float swellLight = 1.0 - 0.88 * aloft;
+  n = normalize(mix(vec3(0.0, 1.0, 0.0), n / max(n.y, 0.2), swellLight));
   vec3 v = toEye / max(dcam, 1e-4);
   vec3 l = normalize(uLightDir);
 
@@ -801,6 +813,9 @@ void main() {
   // into the backs of the waves. Water scatters green, which is why a wave
   // with the sun behind it glows and the rest of the sea does not.
   float lift = clamp(vCrest / max(uCrest * 1.6, 0.001), -1.0, 1.0);
+  // From a height, the crests' glow lines up into bands as the swell's
+  // light does (see "seen from a height"), so it goes the same way.
+  lift *= 1.0 - 0.85 * aloft;
   vec3 body = mix(uDeep * 0.85, uShallow, smoothstep(-0.9, 1.0, lift));
   float sss = pow(clamp(dot(v, -l) * 0.5 + 0.5, 0.0, 1.0), 3.0)
             * clamp(lift, 0.0, 1.0) * clamp(1.0 - ndv, 0.0, 1.0);
@@ -903,7 +918,7 @@ void main() {
   float foam = 0.0;
   if (dcam < 7000.0) {
   float breaking = smoothstep(0.32, 0.04, vFold);
-  float crest = smoothstep(uCrest * 1.0, uCrest * 1.7, vCrest);
+  float crest = smoothstep(uCrest * 1.0, uCrest * 1.7, vCrest) * (1.0 - 0.8 * aloft);
   float capLace = 0.0;
   bool haveCap = false;
   float capBase = clamp(breaking + crest * 0.30, 0.0, 1.0) * smoothstep(0.28, 0.70, gust);
@@ -941,7 +956,7 @@ void main() {
         float streak = onoise(ax * vec2(0.16, 0.55) + vec2(-uTime * 0.30, 0.0));
         streakK = mix(1.0, smoothstep(0.42, 0.66, streak * 0.65 + capLace * 0.35), streakW);
       }
-      float top = smoothstep(uCrest * 0.35, uCrest * 1.05, vCrest);
+      float top = mix(smoothstep(uCrest * 0.35, uCrest * 1.05, vCrest), 0.6, aloft);
       float horse = bloomK * streakK
                   * mix(0.35, 1.0, top)
                   * mix(0.45, 1.0, smoothstep(0.20, 0.60, gust))
