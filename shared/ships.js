@@ -21216,8 +21216,9 @@ export const SHIP_CLASSES = {
 // -- No.3 moved aft from amidships to superfire over No.4 -- and fourteen
 // 14 cm in the Kongo's casemates, and the Amagi's bridge aft of No.2 (cut
 // out of the owner's Amagi model, build/amagi-bridge.mjs) and the Owari's
-// trunked funnel abaft it (build/owari-funnel.mjs). Her anti-aircraft
-// battery and her catapult are still to come.
+// trunked funnel abaft it (build/owari-funnel.mjs), with four of the Owari's
+// twin 12.7 cm about it. Her light anti-aircraft guns and her catapult are
+// still to come.
 {
   const K = SHIP_CLASSES.kongo;
   const A = SHIP_CLASSES.amagi;
@@ -21273,14 +21274,29 @@ export const SHIP_CLASSES = {
         { x: 10.044, z: -28.837, angle: 1.88, arc: 1.02, rest: 2.7925, guns: 1, my: 5.38 },
       ],
     },
-    aa: { range: 0, dps: 0, guns: [] },
+    // Four twin 12.7 cm/40 Type 89, the Owari's mounts, two a side on her
+    // upper deck abreast her funnel, trained outboard at rest
+    // (prepare-yumihari-hull.mjs HA_TWINS).
+    aa: {
+      range: 6200, dps: 32,
+      guns: [
+        { name: '12.7 cm Type 89', caliber: 127, role: 'dp', reload: 4.0, range: 6200, piece: 'ha2',
+          elev: { min: -0.14, max: 1.57 },
+          mounts: [
+            { x: 7.9, z: 16.3, angle: 1.57, arc: 1.92, rest: 1.5708, guns: 2, my: 7.72 },
+            { x: -7.9, z: 16.3, angle: -1.57, arc: 1.92, rest: -1.5708, guns: 2, my: 7.72 },
+            { x: 7.9, z: 3.5, angle: 1.57, arc: 1.92, rest: 1.5708, guns: 2, my: 7.72 },
+            { x: -7.9, z: 3.5, angle: -1.57, arc: 1.92, rest: -1.5708, guns: 2, my: 7.72 },
+          ] },
+      ],
+    },
     planes: null,
     datasheet: {
       displacement: 44000,
       aircraft: 0,
       mainRounds: 800,
       secondary: { caliber: 140, label: '14cm', barrels: 14, rounds: 2100 },
-      tertiary: [],
+      tertiary: [{ caliber: 127, label: '12.7cm', barrels: 8, rounds: 4000 }],
     },
   };
 }

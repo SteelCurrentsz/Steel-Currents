@@ -33,9 +33,10 @@
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-yumihari-hull.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { prepare, ROOT } from './kriss-hull.mjs';
+import { plantGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
 import { amagiBridge, AMAGI_DECK } from './amagi-bridge.mjs';
 import { owariFunnel } from './owari-funnel.mjs';
@@ -540,11 +541,14 @@ const box = (z, y0, y1, node, aft, to = at(z)) => ({
   x: [-6.5, 6.5], y: [y0, y1], z: aft ? [to - 19, to + 10] : [to - 10, to + 19], nodes: [node],
 });
 
+const OUT = 'client/js/render/yumihariHull.data.js';
+/** Her twin 12.7 cm: how far out from her middle, and where along her. */
+const HA_TWINS = { x: 7.9, z: [3.5, 16.3] };
 if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   await prepare({
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
     src: SRC,
-    out: 'client/js/render/yumihariHull.data.js',
+    out: OUT,
     credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0; her funnel off the owner\'s Kii-class battleship Owari model',
     what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge and the Owari\'s funnel on her',
     loa: KONGO_LOA, draught: 9.7, bow: '+z', endsBelow: 16,
@@ -577,4 +581,25 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
       ], min: 20, hullToo: true, nodes: [708, 724, 728, 756] },
     },
   });
+  // Her four twin 12.7 cm, the Owari's own mounting (prepare-owari-hull.mjs
+  // ha2), two a side on her forecastle deck abreast her funnel: one abreast
+  // its after leg, one abreast its forward leg, each trained out on her beam
+  // and the same each side (HA_TWINS).
+  const pair = (x, z) => [[x, z, Math.PI / 2], [-x, z, -Math.PI / 2]];
+  await plantGuns(OUT, { ha2: { from: ['owari', 'ha2'], at: HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), r: 0.8 } });
+  {
+    const file = path.join(ROOT, OUT);
+    let src = readFileSync(file, 'utf8');
+    const MOUNTS = JSON.parse(src.match(/^export const MOUNTS = (.*);$/m)[1]);
+    const GUNS = JSON.parse(src.match(/^export const GUNS = (.*);$/m)[1]);
+    // Each the same height as its fellow on her other side: the higher.
+    for (const s of MOUNTS.ha2) {
+      const t = MOUNTS.ha2.find((u) => u.x === -s.x && u.z === s.z);
+      if (t) s.y = t.y = Math.max(s.y, t.y);
+    }
+    for (const s of MOUNTS.ha2) s.my = +(s.y + GUNS.ha2.trunnion[1]).toFixed(2);
+    console.log('ha2:', MOUNTS.ha2.map((m) => `(${m.x}, ${m.z}) y ${m.y} my ${m.my}`).join(' '));
+    src = src.replace(/^export const MOUNTS = .*;$/m, () => `export const MOUNTS = ${JSON.stringify(MOUNTS)};`);
+    writeFileSync(file, src);
+  }
 }
