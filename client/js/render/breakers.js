@@ -898,11 +898,11 @@ export class Breakers {
         // motion and the wave's together. It is struck while it arrives at
         // her deck edge; once the sea is well over it, that length of her is
         // in the sea and is not being struck any more.
-        const near = smooth(-1.0 - 0.15 * fb, 0.1, over) * (1 - smooth(0.6, 1.8, over));
+        // Only while it is coming up her side: once it is over her deck edge
+        // it is green water on her deck, which runs and does not burst, so
+        // nothing is thrown off it.
+        const near = smooth(-1.0 - 0.15 * fb, 0.1, over) * (1 - smooth(0.0, 0.5, over));
         let want = near * smooth(0.05, 1.2, push);
-        // A sea that stays up over her deck edge goes on slopping back off
-        // her plating for as long as it is there, but gently.
-        want = Math.max(want, 0.15 * smooth(0, 1.2, over) * (0.5 + 0.5 * smooth(0, 1.2, push)));
         // Her bow put into the face of a sea throws it up her flare even
         // when the crest is well under her deck edge.
         want = Math.max(want, smooth(-0.55 * fb, -0.1 * fb, over) * smooth(1.5, 4.5, push) * 0.7);

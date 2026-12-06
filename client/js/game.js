@@ -9970,9 +9970,12 @@ export class Battle {
       // And a ship lying stopped makes no wake: what she laid while she was
       // under way washes out behind her in a few seconds, and nothing more
       // comes off her until she gathers way again.
-      const stopped = Math.abs(speed) < WAKE_MIN_SPEED;
+      // Going astern is the same, as far as her wake goes: the track is laid
+      // from her stem, and backing down over it laid a fresh band of white
+      // out ahead of her while the old wake was still there.
+      const stopped = Math.abs(speed) < WAKE_MIN_SPEED || speed < 0;
       if (foundering) view.wake.stop(dt);
-      else if (stopped) view.wake.stop(dt, 0.35);
+      else if (stopped) view.wake.stop(dt);
       else view.wake.update(dt, x, z, h, speed);
       const load = clamp(Math.abs(speed) / cls.maxSpeed, 0, 1);
       // How hard she is burning, for the founder to read. A ship that goes
