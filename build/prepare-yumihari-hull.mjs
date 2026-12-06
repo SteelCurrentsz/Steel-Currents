@@ -97,67 +97,186 @@ const bridge = await amagiBridge({ dz: BRIDGE.dz, dy: BRIDGE.dy });
 // The Owari's funnel and only it -- not the deckhouse it stands on in the
 // Owari, nor the one forward of it -- abaft her bridge, its forward leg a
 // little abaft the bridge's deckhouse (which ends 27.2 m forward of the
-// Amagi's middle), the foot of its legs on her forecastle deck; and the
-// plated casing up the back of its trunk the Owari has
-// (prepare-owari-hull.mjs AFT_CASING, here off her funnel's foot and middle).
+// Amagi's middle), the foot of its legs on her forecastle deck; the boat
+// crane heel on its back cut off clear of its plating (`heel`, see PATCH).
 const FUNNEL = { z: 27.2 + BRIDGE.dz - 10.3, y: ZONE.deck };
-const funnel = await owariFunnel({ z: FUNNEL.z, y: FUNNEL.y });
+const funnel = await owariFunnel({ z: FUNNEL.z, y: FUNNEL.y, heel: -0.1145 });
 for (let i = 0; i < funnel.P.length; i += 3) if (funnel.P[i + 1] < FUNNEL.y + 0.2) funnel.P[i + 1] = FUNNEL.y - 0.05;
-// The back of its after leg carried down to her deck in a straight slope
-// (SLANT), its own plating drawn out: below `top` (where the leg's back
-// already leans aft) every point of the leg is moved aft, those on its back
-// face onto the line from the face's own place at `top` down to `end` on her
-// deck, those further in less, to none at the arch's inner face, so the arch
-// stays as it was and the slope is the funnel's own skin.
-const SLANT = { top: FUNNEL.y + 7.0, end: FUNNEL.z - 14.9 };
-const backPlate = [];
-{
-  // Moved by how far the leg's hindmost point at each height has to go, so
-  // the leg keeps its shape; the slot between its two prongs (the passage
-  // under the funnel's back) is then closed flush by a plate just inside the
-  // slope (backPlate).
-  const P = funnel.P, B = 0.25, back = new Map(), inner = new Map();
-  for (let i = 0; i < P.length; i += 3) {
-    if (P[i + 2] >= FUNNEL.z) continue;
-    const k = Math.round((P[i + 1] - FUNNEL.y) / B);
-    back.set(k, Math.min(back.get(k) ?? Infinity, P[i + 2]));
+/**
+ * A ray forward along her: where, at (x, y), the first of the faces `T` of
+ * the points `P` that `keep([a, b, c])` (their corners) picks is met
+ * (its least z), or Infinity.
+ */
+function backRay(P, T, keep) {
+  const near = [];
+  for (let t = 0; t < T.length; t += 3) {
+    const v = [T[t], T[t + 1], T[t + 2]].map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+    if (keep(v)) near.push(v);
   }
-  for (let i = 0; i < P.length; i += 3) {
-    const k = Math.round((P[i + 1] - FUNNEL.y) / B);
-    if (Math.abs(P[i]) < 1 && P[i + 2] < FUNNEL.z && P[i + 2] > back.get(k) + 0.5) inner.set(k, Math.min(inner.get(k) ?? Infinity, P[i + 2]));
-  }
-  const at = (m, y) => {
-    const h = (y - FUNNEL.y) / B, a = Math.floor(h), f = h - a;
-    const va = m.get(a) ?? m.get(a + 1), vb = m.get(a + 1) ?? va;
-    return va === undefined ? undefined : va + (vb - va) * f;
+  return (x, y) => {
+    let best = Infinity;
+    for (const [a, b, c] of near) {
+      if (x < Math.min(a[0], b[0], c[0]) || x > Math.max(a[0], b[0], c[0]) || y < Math.min(a[1], b[1], c[1]) || y > Math.max(a[1], b[1], c[1])) continue;
+      const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      if (Math.abs(d) < 1e-12) continue;
+      const l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d;
+      const l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
+      const l3 = 1 - l1 - l2;
+      if (l1 < -1e-9 || l2 < -1e-9 || l3 < -1e-9) continue;
+      best = Math.min(best, l1 * a[2] + l2 * b[2] + l3 * c[2]);
+    }
+    return best;
   };
-  const zTop = at(back, SLANT.top);
-  const line = (y) => zTop - ((zTop - SLANT.end) * (SLANT.top - y)) / (SLANT.top - FUNNEL.y + 0.05);
-  const span = new Map();
-  for (let i = 0; i < P.length; i += 3) {
-    const x = P[i], y = P[i + 1], z = P[i + 2];
-    if (y >= SLANT.top || z >= FUNNEL.z) continue;
-    const zb = at(back, y), zi = at(inner, y) ?? zb + 5;
-    const t = Math.min(1, Math.max(0, 1 - (z - zb) / Math.max(0.5, zi - zb)));
-    if (z - zb < 1.5) { const k = Math.round((y - FUNNEL.y) / B); const s = span.get(k) || [Infinity, -Infinity]; span.set(k, [Math.min(s[0], x), Math.max(s[1], x)]); }
-    P[i + 2] = z + Math.min(0, line(y) - zb) * t;
+}
+/**
+ * Lays a new skin over part of the funnel's back, in place of the faces
+ * there: over heights `ya` to `yb`, from `xl(y)` to `xr(y)` across her, a
+ * surface run in from the funnel all round it (a Coons patch on its four
+ * edges, as `ray` finds them; its foot `foot(u)` instead where given, u from
+ * 0 at `xl` to 1 at `xr`), in a fine mesh, and a `margin` past its sides and
+ * head where it lies on the funnel as it is, so it meets the funnel without
+ * a step. The faces whose middles lie inside it and are behind it by less
+ * than `depth` are taken off. Its z at (x, y) is returned.
+ */
+function skin(P, T, ray, { ya, yb, xl, xr, foot, step = 0.05, margin = 0.12, depth = Infinity }) {
+  const L = (y) => ray(xl(y), y), R = (y) => ray(xr(y), y);
+  const U = (u) => ray(xl(yb) + (xr(yb) - xl(yb)) * u, yb);
+  const Bt = foot || ((u) => ray(xl(ya) + (xr(ya) - xl(ya)) * u, ya));
+  const [c00, c10, c01, c11] = [Bt(0), Bt(1), U(0), U(1)];
+  const surf = (u, y) => {
+    const v = (y - ya) / (yb - ya);
+    return (1 - u) * L(y) + u * R(y) + (1 - v) * Bt(u) + v * U(u)
+      - ((1 - u) * (1 - v) * c00 + u * (1 - v) * c10 + (1 - u) * v * c01 + u * v * c11);
+  };
+  const inside = (x, y) => y >= ya && y <= yb && x >= xl(y) && x <= xr(y);
+  const S = (x, y) => surf((x - xl(y)) / (xr(y) - xl(y)), y);
+  // The mesh: rows up it, each from a margin past `xl` to a margin past `xr`.
+  const nu = Math.max(4, Math.ceil((xr(ya) - xl(ya)) / step)), nm = Math.max(1, Math.round(margin / step));
+  const ys = [];
+  for (let y = ya; y <= yb + margin + 1e-9; y += step) ys.push(y);
+  const grid = ys.map((y) => {
+    const row = [];
+    const [a, b] = [xl(Math.min(y, yb)), xr(Math.min(y, yb))];
+    for (let i = -nm; i <= nu + nm; i++) {
+      const x = i < 0 ? a + (i * margin) / nm : i > nu ? b + ((i - nu) * margin) / nm : a + ((b - a) * i) / nu;
+      row.push([x, y, y <= yb && i >= 0 && i <= nu ? surf(i / nu, y) : ray(x, y)]);
+    }
+    return row;
+  });
+  const keep = [];
+  for (let t = 0; t < T.length; t += 3) {
+    const v = [T[t], T[t + 1], T[t + 2]];
+    const cx = (P[v[0] * 3] + P[v[1] * 3] + P[v[2] * 3]) / 3, cy = (P[v[0] * 3 + 1] + P[v[1] * 3 + 1] + P[v[2] * 3 + 1]) / 3, cz = (P[v[0] * 3 + 2] + P[v[1] * 3 + 2] + P[v[2] * 3 + 2]) / 3;
+    if (inside(cx, cy) && cz < S(cx, cy) + depth) continue;
+    keep.push(v[0], v[1], v[2]);
   }
-  const ks = [...span.keys()].sort((a, b) => a - b);
-  for (let j = 0; j + 1 < ks.length; j++) {
-    const [ya, yb] = [FUNNEL.y - 0.05 + Math.max(0, ks[j]) * B, Math.min(SLANT.top, FUNNEL.y + ks[j + 1] * B)];
-    // Only as broad as the leg is at each height, a hand in from its sides,
-    // and a hand inside the slope, so the leg's own back shows wherever it
-    // is and the plate only where the slot between its prongs was.
-    // Its edges straight from the leg's foot to `top`, but never out past the
-    // leg itself at any height.
-    const [lo, hi] = [span.get(ks[0]), span.get(ks[ks.length - 1])];
-    const edge = (k, y) => {
-      const u = Math.min(1, Math.max(0, (y - FUNNEL.y) / (SLANT.top - FUNNEL.y))), s = span.get(k);
-      return [Math.max(s[0], lo[0] + (hi[0] - lo[0]) * u) + 0.15, Math.min(s[1], lo[1] + (hi[1] - lo[1]) * u) - 0.15];
-    };
-    const [[x0, x1], [x0b, x1b]] = [edge(ks[j], ya), edge(ks[j + 1], yb)];
-    const za = line(ya) + 0.08, zb = line(yb) + 0.08;
-    backPlate.push({ q: [[x0, ya, za], [x1, ya, za], [x1b, yb, zb], [x0b, yb, zb]], out: [0, 0.7, -0.7] });
+  T.length = 0; for (const i of keep) T.push(i);
+  const o = P.length / 3, w = grid[0].length;
+  for (const row of grid) for (const q of row) P.push(q[0], q[1], q[2]);
+  const at = (j, i) => o + j * w + i;
+  for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i + 1 < w; i++) {
+    if (![grid[j][i], grid[j][i + 1], grid[j + 1][i], grid[j + 1][i + 1]].every((q) => Number.isFinite(q[2]))) continue;
+    // Wound to face aft (-z): (x right, y up) seen from abaft.
+    T.push(at(j, i), at(j + 1, i), at(j, i + 1), at(j, i + 1), at(j + 1, i), at(j + 1, i + 1));
+  }
+  return S;
+}
+// The back of its trunk where the Owari's boat crane heel stood on it (PATCH):
+// owari-funnel.mjs closes the hole the heel leaves with a fan, and the Owari
+// cases it over (prepare-owari-hull.mjs AFT_CASING). Here the heel is cut
+// off clear of the plating (`heel` above), and the plating under it is made
+// whole again: the faces inside `x`, `y` taken off and the trunk's own
+// curve laid in their place, run in from the plating all round the box
+// (a Coons patch on its four edges, as the ray along her finds them), so it
+// meets the plating about it without a step.
+const PATCH = { x: 1.85, y: [FUNNEL.y + 10.05, FUNNEL.y + 12.45] };
+{
+  const P = funnel.P, T = funnel.T, [ya, yb] = PATCH.y, X = PATCH.x, back = FUNNEL.z - 4;
+  const ray = backRay(P, T, (v) => Math.max(...v.map((q) => q[2])) <= back
+    && Math.min(...v.map((q) => q[1])) <= yb + 1 && Math.max(...v.map((q) => q[1])) >= ya - 1
+    && Math.min(...v.map((q) => q[0])) <= X + 1 && Math.max(...v.map((q) => q[0])) >= -X - 1);
+  skin(P, T, ray, { ya, yb, xl: () => -X, xr: () => X, depth: back - 4 });
+}
+// The back of its after leg carried down to her deck in a straight slope
+// (SLANT), its own plating drawn out. Below `top` (where the leg's back
+// already leans aft) every point is moved aft by how far the leg's back
+// must go at its height to lie on the line from its own place at `top`
+// down to `end` on her deck, in full as far in as `rigid` (so the leg's
+// back and its corners go together, and its pipes with them) and less and
+// less further in, to nothing by `free` (short of the arch, which stays as
+// it was) -- one smooth stretch of the space it stands in, so its plating
+// is drawn out without a crease. The two prongs of the leg stand either side
+// of a passage under the funnel's back; drawn out, it would be a slot down
+// the slope, so the slope is skinned over whole (skin, below).
+const SLANT = { top: FUNNEL.y + 7.0, end: FUNNEL.z - 14.9, rigid: FUNNEL.z - 8.0, free: FUNNEL.z - 3.6, skin: 0.5, flat: 1.4 };
+{
+  const P = funnel.P, T = funnel.T, B = 0.25;
+  const ray = backRay(P, T, (v) => Math.max(...v.map((q) => q[2])) < FUNNEL.z && Math.min(...v.map((q) => q[1])) < SLANT.top + 1);
+  // The leg's back at each height: its hindmost point, smoothed.
+  const raw = new Map();
+  for (let i = 0; i < P.length; i += 3) {
+    if (P[i + 2] >= FUNNEL.z || P[i + 1] > SLANT.top + 0.5) continue;
+    const k = Math.round((P[i + 1] - FUNNEL.y) / B);
+    raw.set(k, Math.min(raw.get(k) ?? Infinity, P[i + 2]));
+  }
+  const kMax = Math.round((SLANT.top - FUNNEL.y) / B) + 2;
+  const sm = new Map();
+  for (let k = 0; k <= kMax; k++) {
+    const a = [k - 1, k, k + 1].map((j) => raw.get(Math.max(0, j))).filter((v) => v !== undefined);
+    sm.set(k, a.reduce((p, q) => p + q, 0) / a.length);
+  }
+  const back = (y) => {
+    const h = Math.max(0, (y - FUNNEL.y) / B), a = Math.floor(h), f = h - a;
+    const va = sm.get(Math.min(a, kMax)), vb = sm.get(Math.min(a + 1, kMax));
+    return va + (vb - va) * f;
+  };
+  const zTop = back(SLANT.top);
+  const line = (y) => zTop - ((zTop - SLANT.end) * (SLANT.top - y)) / (SLANT.top - FUNNEL.y + 0.05);
+  const fade = 0.6;
+  const d = (y) => (y >= SLANT.top ? 0 : Math.min(0, line(y) - back(y)) * (y > SLANT.top - fade ? (SLANT.top - y) / fade : 1));
+  const w = (z) => { const u = Math.min(1, Math.max(0, (z - SLANT.rigid) / (SLANT.free - SLANT.rigid))); return 1 - u * u * (3 - 2 * u); };
+  // The leg's back, where it is a back (within `flat` of its hindmost at
+  // that height): the leg is two narrow prongs either side of an arched
+  // passage, their backs running in from her sides at her deck to meet over
+  // it. How far out the back runs at each height, the mean of her two sides,
+  // smoothed: the slope's edge, a hand inside it.
+  const flat = SLANT.flat, rows = [];
+  for (let y = FUNNEL.y - 0.05; y <= SLANT.top + SLANT.skin + 1e-9; y += B) {
+    let l = null, r = null;
+    for (let x = -4.5; x <= 0 && l === null; x += 0.025) if (ray(x, y) < back(y) + flat) l = x;
+    for (let x = 4.5; x >= 0 && r === null; x -= 0.025) if (ray(x, y) < back(y) + flat) r = x;
+    rows.push({ y, e: l !== null && r !== null ? (r - l) / 2 : null });
+  }
+  for (let j = 0; j < rows.length; j++) if (rows[j].e === null) rows[j].e = rows[j - 1]?.e ?? 3.75;
+  const edge = rows.map((r, j) => {
+    const a = rows.slice(Math.max(0, j - 2), j + 3).map((q) => q.e);
+    return { y: r.y, e: a.reduce((p, q) => p + q, 0) / a.length - 0.12 };
+  });
+  const edgeAt = (y) => {
+    const h = Math.min(edge.length - 1.001, Math.max(0, (y - edge[0].y) / B)), j = Math.floor(h), f = h - j;
+    return edge[j].e + (edge[j + 1].e - edge[j].e) * f;
+  };
+  for (let i = 0; i < P.length; i += 3) P[i + 2] += d(P[i + 1]) * w(P[i + 2]);
+  // Then the slope laid over it whole, its edges a hand inside the leg's
+  // own and straight from foot to head, its foot a straight line across on
+  // her deck, its head on the funnel's back above `top`: the passage under
+  // the funnel's back closed, and the prongs' backs, drawn out, made one
+  // smooth plate with it (SLANT.skin).
+  {
+    const ya = FUNNEL.y - 0.05, yb = SLANT.top + SLANT.skin;
+    const xl = (y) => -edgeAt(y), xr = (y) => edgeAt(y);
+    const ray2 = backRay(P, T, (v) => Math.max(...v.map((q) => q[2])) < FUNNEL.z && Math.min(...v.map((q) => q[1])) < yb + 1);
+    // Its edges where the prongs' backs are, how far they stand off the
+    // line smoothed along it, so the slope is not creased by every rivet on
+    // their edges; its foot the line on her deck.
+    const off = (x) => { const a = []; for (let y = ya; y <= yb + 1e-9; y += 0.1) a.push(Math.max(0, Math.min(SLANT.flat, ray2(x(y), y) - line(y)))); return a; };
+    const sm2 = (a) => a.map((_, j) => { const b = a.slice(Math.max(0, j - 5), j + 6); return b.reduce((p, q) => p + q, 0) / b.length; });
+    const [ol, or] = [sm2(off(xl)), sm2(off(xr))];
+    const along = (a) => (y) => { const h = Math.min(a.length - 1.001, Math.max(0, (y - ya) / 0.1)), j = Math.floor(h); return a[j] + (a[j + 1] - a[j]) * (h - j); };
+    const [fl, fr] = [along(ol), along(or)];
+    const sideRay = (x, y) => (Math.abs(x - xl(y)) < 1e-9 ? line(y) + fl(y) : Math.abs(x - xr(y)) < 1e-9 ? line(y) + fr(y) : ray2(x, y));
+    skin(P, T, sideRay, { ya, yb, xl, xr, foot: (u) => line(ya) + fl(ya) + (fr(ya) - fl(ya)) * u, depth: 1.2 });
+    console.log(`her funnel's after leg sloped to ${SLANT.end.toFixed(2)}, skinned from ±${edgeAt(ya).toFixed(2)} at her deck to ±${edgeAt(yb).toFixed(2)} at ${yb.toFixed(2)}`);
   }
 }
 // The face of its forward leg, where the Owari's deckhouse stood against it
@@ -222,7 +341,6 @@ const frontShift = (() => {
   for (let i = 0; i < P.length; i += 3) P[i + 2] += shift(P[i + 1], P[i + 2]);
   return shift;
 })();
-const AFT_CASING = { x: 1.3, y: [FUNNEL.y + 10.0, FUNNEL.y + 13.45], z: [FUNNEL.z - 7.22, FUNNEL.z - 6.7] };
 
 /** How much bigger her turrets are than the Kongo's: 41 cm for 35.6 cm. */
 const GUN = 1.12;
@@ -387,7 +505,7 @@ function reshape(m) {
       m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0);
     }
     console.log(`the Amagi's bridge: ${bridge.T.length / 3} faces on her, piece ${BRIDGE.node}`);
-    // The Owari's funnel, and the casing up its back.
+    // The Owari's funnel.
     const base2 = m.P.length / 3;
     const addV = (x, y, z) => { m.P.push(x, y, z); m.N.push(0, 1, 0); m.NS.push(NaN, NaN, NaN); m.UV.push(0, 0); return m.P.length / 3 - 1; };
     const face = (a, b, c) => { m.T.push(a, b, c); m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0); };
@@ -399,15 +517,7 @@ function reshape(m) {
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
       if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) { face(a, b, c); face(a, c, d); } else { face(a, c, b); face(a, d, c); }
     };
-    // The wedge closing the back of its sloped after leg (SLANT), seen from
-    // both sides: from outside and from under the funnel's arch.
-    for (const { q, out } of backPlate) { quad(q, out); quad(q, out.map((v) => -v)); }
     for (const q of legPlate) quad(q.map(([x, y]) => [x, y, LEG_FACE.z + 0.01 + frontShift(y, LEG_FACE.z)]), [0, 0, 1]);
-    const { x: h, y: [y0, y1], z: [zb, zf] } = AFT_CASING;
-    quad([[-h, y0, zb], [h, y0, zb], [h, y1, zb], [-h, y1, zb]], [0, 0, -1]);
-    for (const sg of [1, -1]) quad([[sg * h, y0, zb], [sg * h, y0, zf], [sg * h, y1, zf], [sg * h, y1, zb]], [sg, 0, 0]);
-    quad([[-h, y1, zb], [h, y1, zb], [h, y1, zf], [-h, y1, zf]], [0, 1, 0]);
-    quad([[-h, y0, zb], [h, y0, zb], [h, y0, zf], [-h, y0, zf]], [0, -1, 0]);
     console.log(`the Owari's funnel: ${funnel.T.length / 3} faces on her, at ${FUNNEL.z.toFixed(2)}`);
   }
   return { loa: LOA };

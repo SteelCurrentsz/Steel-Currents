@@ -60,7 +60,7 @@ function fromStay(x, y) {
 /** Its breadth, half each side, at height y: the cap's rim, its trunk, its legs. */
 const half = (y) => (y > -0.035 ? 0.06 : y > -0.13 ? 0.0525 : 0.064);
 /** Whether a face whose middle is at (x, y, z) is the funnel's. */
-function funnels(x, y, z) {
+function funnels(x, y, z, heel = -0.11) {
   if (y < FOOT || y > 0.02 || x < -0.142 || x > 0.142) return false;
   if (Math.abs(z) > half(y)) return false;
   // The figure standing on its cap, and the fittings by him.
@@ -71,16 +71,18 @@ function funnels(x, y, z) {
   if (y > -0.035 && (x < -0.118 || x > 0.122)) return false;
   if (y > -0.019 && x < -0.1) return false;
   // The boat crane's heel and the stays aft of the trunk.
-  if (y > -0.13 && y < -0.035 && x < -0.11) return false;
+  if (y > -0.13 && y < -0.035 && x < heel) return false;
   return true;
 }
 
 /**
  * The funnel, `scale` metres to the model unit, turned to a ship's frame --
  * bow +z, port +x -- its middle at `z`, the foot of its legs at `y`, cut down
- * to about `faces` faces. { P, T }: points and faces.
+ * to about `faces` faces; `heel`, how far aft (model x) of its trunk the boat
+ * crane's heel is cut away from (the Owari's own build cuts it flush with the
+ * plating and cases the patch over). { P, T }: points and faces.
  */
-export async function owariFunnel({ scale = 62, z = 0, y = 0, faces = 60000 } = {}) {
+export async function owariFunnel({ scale = 62, z = 0, y = 0, faces = 60000, heel } = {}) {
   const model = await flatten(readFileSync(path.join(ROOT, FUNNEL_SRC)), 3);
   const P = model.P, nv = P.length / 3;
   // The stay down each side, pressed into the plating: each point of it
@@ -106,7 +108,7 @@ export async function owariFunnel({ scale = 62, z = 0, y = 0, faces = 60000 } = 
       if (fz !== undefined && Math.abs(z) > fz && Math.abs(z) < 0.056) P[v * 3 + 2] = Math.sign(z) * fz;
     }
   }
-  return cut(model, funnels, { scale, z, y, faces, min: 2000, name: 'funnel', fill: (lo, hi, n) => !(lo[1] < FOOT + 0.003 && n > 300) });
+  return cut(model, (x, y, z) => funnels(x, y, z, heel), { scale, z, y, faces, min: 2000, name: 'funnel', fill: (lo, hi, n) => !(lo[1] < FOOT + 0.003 && n > 300) });
 }
 
 /**
