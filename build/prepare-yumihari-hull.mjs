@@ -110,7 +110,13 @@ for (let i = 0; i < funnel.P.length; i += 3) if (funnel.P[i + 1] < FUNNEL.y + 0.
 // deck, those further in less, to none at the arch's inner face, so the arch
 // stays as it was and the slope is the funnel's own skin.
 const SLANT = { top: FUNNEL.y + 7.0, end: FUNNEL.z - 14.9 };
+const backPlate = [];
 {
+  // Moved by how far the leg's hindmost point at each height has to go, so
+  // the leg keeps its shape; where its prongs stand apart the back is then
+  // closed: a plate on the line from one side of the leg to the other, and
+  // its two sides from the line forward into the leg (backPlate), so the
+  // slope is one closed, smooth wedge.
   const P = funnel.P, B = 0.25, back = new Map(), inner = new Map();
   for (let i = 0; i < P.length; i += 3) {
     if (P[i + 2] >= FUNNEL.z) continue;
@@ -127,13 +133,28 @@ const SLANT = { top: FUNNEL.y + 7.0, end: FUNNEL.z - 14.9 };
     return va === undefined ? undefined : va + (vb - va) * f;
   };
   const zTop = at(back, SLANT.top);
+  const line = (y) => zTop - ((zTop - SLANT.end) * (SLANT.top - y)) / (SLANT.top - FUNNEL.y + 0.05);
+  const span = new Map();
   for (let i = 0; i < P.length; i += 3) {
-    const y = P[i + 1], z = P[i + 2];
+    const x = P[i], y = P[i + 1], z = P[i + 2];
     if (y >= SLANT.top || z >= FUNNEL.z) continue;
     const zb = at(back, y), zi = at(inner, y) ?? zb + 5;
-    const line = zTop - ((zTop - SLANT.end) * (SLANT.top - y)) / (SLANT.top - FUNNEL.y + 0.05);
     const t = Math.min(1, Math.max(0, 1 - (z - zb) / Math.max(0.5, zi - zb)));
-    P[i + 2] = z + Math.min(0, line - zb) * t;
+    if (z - zb < 1.5) { const k = Math.round((y - FUNNEL.y) / B); const s = span.get(k) || [Infinity, -Infinity]; span.set(k, [Math.min(s[0], x), Math.max(s[1], x)]); }
+    P[i + 2] = z + Math.min(0, line(y) - zb) * t;
+  }
+  const ks = [...span.keys()].sort((a, b) => a - b);
+  for (let j = 0; j + 1 < ks.length; j++) {
+    const [ya, yb] = [FUNNEL.y - 0.05 + Math.max(0, ks[j]) * B, Math.min(SLANT.top, FUNNEL.y + ks[j + 1] * B)];
+    // Its sides straight, from the leg's breadth at its foot to its breadth
+    // at `top`, where the wedge meets the funnel's back.
+    const [lo, hi] = [span.get(ks[0]), span.get(ks[ks.length - 1])];
+    const wid = (y) => { const u = Math.min(1, Math.max(0, (y - FUNNEL.y) / (SLANT.top - FUNNEL.y))); return [lo[0] + (hi[0] - lo[0]) * u, lo[1] + (hi[1] - lo[1]) * u]; };
+    const [[x0, x1], [x0b, x1b]] = [wid(ya), wid(yb)];
+    const za = line(ya) + 0.04, zb = line(yb) + 0.04, fa = at(back, ya) + 0.6, fb = at(back, yb) + 0.6;
+    backPlate.push({ q: [[x0, ya, za], [x1, ya, za], [x1b, yb, zb], [x0b, yb, zb]], out: [0, 0.7, -0.7] });
+    backPlate.push({ q: [[x0, ya, za], [x0, ya, fa], [x0b, yb, fb], [x0b, yb, zb]], out: [-1, 0, 0] });
+    backPlate.push({ q: [[x1, ya, za], [x1, ya, fa], [x1b, yb, fb], [x1b, yb, zb]], out: [1, 0, 0] });
   }
 }
 // The face of its forward leg, where the Owari's deckhouse stood against it
@@ -162,12 +183,12 @@ const legPlate = [];
   }
 }
 // The gap between her funnel's forward leg and the back of her bridge
-// plated over (`fwd`): its roof level with the funnel's shoulder (`y0`) from
-// a hand inside the leg (`z0`) to well inside the bridge (`z1`), so no sky
-// shows between them, as broad as the funnel is at its height (FUNNEL_HALF,
-// off the funnel itself).
+// plated over (`fwd`): a casing from inside the front of the funnel's trunk
+// (`z0`) into the bridge's open space under its first platform (`z1`), its
+// roof (`y0`) just under that platform, so no sky shows between them, as
+// broad as the funnel's own front at each height (FRONT_HALF).
 const FAIRING = {
-  fwd: { z0: FUNNEL.z + 0.142 * 62 - 0.5, y0: FUNNEL.y + 8.4, z1: 27.2 + BRIDGE.dz + 2.3 },
+  fwd: { z0: FUNNEL.z + 6.5, y0: FUNNEL.y + 11.3, z1: 27.2 + BRIDGE.dz + 4.3 },
 };
 const FUNNEL_HALF = (() => {
   const w = new Map();
@@ -181,8 +202,24 @@ const FUNNEL_HALF = (() => {
     return a + (b - a) * f - 0.05;
   };
 })();
+// The funnel's forward part (its forward leg and the front of its trunk) is
+// narrower than the funnel at its broadest: the casing forward of it is as
+// broad as that, so its sides run on from the funnel's own.
+const FRONT_HALF = (() => {
+  const w = new Map();
+  for (let i = 0; i < funnel.P.length; i += 3) {
+    if (funnel.P[i + 2] < FUNNEL.z + 5) continue;
+    const k = Math.round(funnel.P[i + 1] - FUNNEL.y);
+    w.set(k, Math.max(w.get(k) || 0, Math.abs(funnel.P[i])));
+  }
+  return (y) => {
+    const h = Math.max(0, y - FUNNEL.y), k = Math.floor(h), f = h - k;
+    const a = w.get(k) ?? w.get(0), b = w.get(k + 1) ?? a;
+    return a + (b - a) * f - 0.1;
+  };
+})();
 /** A fairing from `za` to `zb` along her, its roof `roof(z)` high, from her deck up: its roof and its two sides, in points shared along each so it shades smooth. { P, T, out }: its points, its faces, and which way each face looks out. */
-function fairing(za, zb, roof, n = 40, m = 10, k = 12, crown = 0) {
+function fairing(za, zb, roof, n = 40, m = 10, k = 12, crown = 0, HALF = FUNNEL_HALF) {
   const P = [], T = [];
   const pt = (x, y, z) => { P.push(x, y, z); return P.length / 3 - 1; };
   const zs = Array.from({ length: n + 1 }, (_, i) => za + ((zb - za) * i) / n);
@@ -191,19 +228,19 @@ function fairing(za, zb, roof, n = 40, m = 10, k = 12, crown = 0) {
   // than at its sides (never more than a third of its height there).
   const rise = (z) => Math.min(crown, (roof(z) - FUNNEL.y) / 3);
   const top = zs.map((z) => {
-    const y = roof(z), h = FUNNEL_HALF(y - rise(z)), c = rise(z);
+    const y = roof(z), h = HALF(y - rise(z)), c = rise(z);
     return Array.from({ length: k + 1 }, (_, j) => { const t = -1 + (2 * j) / k; return pt(h * t, y - c + c * Math.sqrt(1 - t * t), z); });
   });
   for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) T.push([top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1], [0, 1, 0]]);
   // Its sides, her deck to its roof.
   for (const sg of [1, -1]) {
-    const side = zs.map((z) => { const yt = roof(z) - rise(z); return Array.from({ length: m + 1 }, (_, j) => { const y = FUNNEL.y - 0.05 + ((yt - FUNNEL.y + 0.05) * j) / m; return pt(sg * FUNNEL_HALF(y), y, z); }); });
+    const side = zs.map((z) => { const yt = roof(z) - rise(z); return Array.from({ length: m + 1 }, (_, j) => { const y = FUNNEL.y - 0.05 + ((yt - FUNNEL.y + 0.05) * j) / m; return pt(sg * HALF(y), y, z); }); });
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) T.push([side[i][j], side[i + 1][j], side[i + 1][j + 1], side[i][j + 1], [sg, 0, 0]]);
   }
   return { P, T };
 }
 const fairings = [
-  fairing(FAIRING.fwd.z0, FAIRING.fwd.z1, () => FAIRING.fwd.y0, 16, 10, 12, 0.6),
+  fairing(FAIRING.fwd.z0, FAIRING.fwd.z1, () => FAIRING.fwd.y0, 16, 12, 12, 0.6, FRONT_HALF),
 ];
 const AFT_CASING = { x: 1.3, y: [FUNNEL.y + 10.0, FUNNEL.y + 13.45], z: [FUNNEL.z - 7.22, FUNNEL.z - 6.7] };
 
@@ -382,6 +419,9 @@ function reshape(m) {
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
       if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) { face(a, b, c); face(a, c, d); } else { face(a, c, b); face(a, d, c); }
     };
+    // The wedge closing the back of its sloped after leg (SLANT), seen from
+    // both sides: from outside and from under the funnel's arch.
+    for (const { q, out } of backPlate) { quad(q, out); quad(q, out.map((v) => -v)); }
     for (const q of legPlate) quad(q.map(([x, y]) => [x, y, LEG_FACE.z + 0.01]), [0, 0, 1]);
     // The fairings carrying her funnel down into her (FAIRING).
     for (const f of fairings) {
