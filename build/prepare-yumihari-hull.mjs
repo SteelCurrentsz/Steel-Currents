@@ -585,8 +585,8 @@ const box = (z, y0, y1, node, aft, to = at(z)) => ({
 });
 
 const OUT = 'client/js/render/yumihariHull.data.js';
-/** Her twin 12.7 cm: how far out from her middle, and where along her. */
-const HA_TWINS = { x: 7.9, z: [3.5, 16.3] };
+/** Her twin 12.7 cm: how far out from her middle (out towards her side, just inboard of and abaft a casemate each), and where along her. */
+const HA_TWINS = { x: 10.0, z: [3.5, 16.3] };
 /** And a fifth pair on her forecastle deck abreast the after end of her bridge, outboard of its lowest platform. */
 const HA_BRIDGE = { x: 11.7, z: 27.5 };
 /**
@@ -598,6 +598,20 @@ const HA_BRIDGE = { x: 11.7, z: 27.5 };
  * degrees off her bow, all alike.
  */
 const DECK_AA = { at: [[8.95, 31.9], [6.8, 34.7], [5.4, 37.2], [4.0, 39.7]], rest: 45 };
+/**
+ * On her forecastle forward of No.1, where the owner marked them on a
+ * picture of her bow (read off it with a view of her fitted to it): a wide V
+ * of seven triple 25 mm, its point on her centreline, and forward of it a
+ * narrow V of ten single 25 mm, five a side, closing towards her
+ * stem. Those to either side trained out 45 degrees off her bow, the one on
+ * her centreline straight ahead. Starboard of each pair given; the port is
+ * its mirror.
+ */
+const BOW_AA = {
+  triples: [[4.12, 78.75], [3.09, 83.4], [1.88, 87.0]], centre: [0, 88.93],
+  singles: [[4.9, 93.95], [4.24, 98.47], [3.5, 103.3], [2.82, 108.25], [1.98, 113.83]],
+  rest: 45,
+};
 if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   await prepare({
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
@@ -662,6 +676,15 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
     }
   }
   for (const [x, z] of DECK_AA.at) light.aa.push([x, z, DECK_AA.rest * R], [-x, z, -DECK_AA.rest * R]);
+  // Her forecastle's (BOW_AA): the triples without the tub, as on her bridge.
+  const bare = new Set();
+  for (const [x, z] of BOW_AA.triples) {
+    light.aa.push([x, z, BOW_AA.rest * R], [-x, z, -BOW_AA.rest * R]);
+    bare.add(`${x} ${z}`).add(`${-x} ${z}`);
+  }
+  light.aa.push([BOW_AA.centre[0], BOW_AA.centre[1], 0]);
+  bare.add(`${BOW_AA.centre[0]} ${BOW_AA.centre[1]}`);
+  for (const [x, z] of BOW_AA.singles) light.aa2.push([x, z, BOW_AA.rest * R], [-x, z, -BOW_AA.rest * R]);
   await plantGuns(OUT, {
     ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z), ...pair(HA_BRIDGE.x, HA_BRIDGE.z)], r: 0.8 },
     aa: { from: ['amagi', 'aa'], at: light.aa, r: 0.5 },
@@ -671,7 +694,7 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   // triples stand in (its ring wall and its floor): on her platforms they
   // stand on the plating, inside its rails, as the model draws them.
   trimPiece(OUT, 'aa', 'aa3', (c, ys, rs) => (Math.hypot(c[0], c[2]) > 1.05 && c[1] < 0.45) || (Math.max(...ys) < -0.05 && Math.max(...rs) > 0.6),
-    (m) => seats.has(`aa ${m.x} ${m.z}`));
+    (m) => seats.has(`aa ${m.x} ${m.z}`) || bare.has(`${m.x} ${m.z}`));
   {
     const file = path.join(ROOT, OUT);
     let src = readFileSync(file, 'utf8');
