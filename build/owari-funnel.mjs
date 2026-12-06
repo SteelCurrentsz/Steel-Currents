@@ -138,7 +138,7 @@ export async function owariTower({ scale = 62, z = 0, y = 0, faces = 30000 } = {
  * its faces has, that `fill(lo, hi)` (the loop's bounds) says to close, is
  * closed with a fan of faces from its middle. The faces `T` with those added.
  */
-function closeHoles(T, P, fill) {
+export function closeHoles(T, P, fill) {
   const count = new Map(), key = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);
   for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const q = key(T[t + k], T[t + (k + 1) % 3]); count.set(q, (count.get(q) || 0) + 1); }
   // The edges only one face has, each from its start, the way that face runs.

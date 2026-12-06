@@ -21213,9 +21213,11 @@ export const SHIP_CLASSES = {
 // IJN Yumihari: a battlecruiser on the Kongo's hull made over -- lengthened
 // to 250 m and made a little wider (see build/prepare-yumihari-hull.mjs) --
 // her superstructure taken off her, and eight 41 cm/45 in four twin turrets
-// where the Kongo carried her 35.6 cm, and fourteen 14 cm in the Kongo's
-// casemates. Her superstructure, her anti-aircraft battery and her catapult
-// are still to come.
+// -- No.3 moved aft from amidships to superfire over No.4 -- and fourteen
+// 14 cm in the Kongo's casemates, and the Amagi's bridge aft of No.2 (cut
+// out of the owner's Amagi model, build/amagi-bridge.mjs) and the Owari's
+// trunked funnel abaft it (build/owari-funnel.mjs). Her anti-aircraft
+// battery and her catapult are still to come.
 {
   const K = SHIP_CLASSES.kongo;
   const A = SHIP_CLASSES.amagi;
@@ -21228,18 +21230,18 @@ export const SHIP_CLASSES = {
     type: 'BB',
     typeName: 'Battlecruiser',
     blurb: 'The Kongo lengthened and widened into a battlecruiser: eight 41 cm in four twin turrets and fourteen casemate 14 cm.',
-    // No funnels yet: she makes her smoke from her stern (funnelsOf).
-    hull: { ...K.hull, funnels: [], length: 250.05, beam: 32.9 },
+    // The Owari's trunked funnel abaft her bridge (prepare-yumihari-hull.mjs
+    // FUNNEL): her smoke from its cap, where the Owari's comes from hers.
+    hull: { ...K.hull, funnels: [[0, 11.29, 20.55]], length: 250.05, beam: 32.9 },
     hp: 74000,
     turrets: [
       // No.1 and No.2 forward, No.2 superfiring; No.3 and No.4 aft, facing
-      // astern. Arcs surveyed off her model (build/survey-arcs.mjs): with
-      // nothing standing between them, No.2, No.3 and No.4 train nearly all
-      // round.
+      // astern, No.3 superfiring over No.4 just forward of her. Arcs surveyed
+      // off her model (build/survey-arcs.mjs).
       { id: 0, name: 'No.1', x: 0, z: 61.339, angle: 0, arc: 2.58, rest: 0, guns: 2, my: 8.26, mask: [[-0.19, -0.09, -0.008], [-0.1, -0.06, 0], [-0.07, 0.05, 0.009], [0.04, 0.1, 0], [0.09, 0.19, -0.008]] },
-      { id: 1, name: 'No.2', x: 0, z: 48.562, angle: -2.88, arc: 3.1, rest: 0, guns: 2, my: 11.22, lift: [[0.51, 0.61, 0.018], [0.6, 0.69, 0.053], [-0.69, -0.6, 0.053], [-0.61, -0.51, 0.018], [-0.31, -0.21, 0.053], [-0.22, -0.2, 0.018]], mask: [[0.53, 0.59, 0.018], [0.61, 0.68, 0.053], [3.04, -3.04, 0.018], [-0.68, -0.61, 0.053], [-0.59, -0.53, 0.018], [-0.29, -0.23, 0.053], [-0.24, -0.21, 0.018]] },
-      { id: 2, name: 'No.3', x: 0, z: -24.168, angle: Math.PI, arc: 3.1, rest: Math.PI, guns: 2, my: 9.46, mask: [[0.02, 0.1, 0.088], [3.06, 3.1, -0.008], [3.09, -3.09, 0], [-3.1, -3.08, -0.008], [-0.1, -0.02, 0.088]] },
-      { id: 3, name: 'No.4', x: 0, z: -70.932, angle: Math.PI, arc: 3.1, rest: Math.PI, guns: 2, my: 6.54, lift: [[0.02, 0.33, 0.027], [0.32, 0.35, 0.018], [0.34, 0.48, 0.009], [-0.55, -0.53, -0.008], [-0.54, -0.35, 0.009], [-0.36, -0.02, 0.027]], mask: [[0.02, 0.14, 0.123], [0.13, 0.15, 0.105], [0.14, 0.31, 0.027], [0.3, 0.33, 0.018], [0.32, 0.47, 0.009], [-0.54, -0.51, -0.008], [-0.52, -0.34, 0.009], [-0.35, -0.14, 0.027], [-0.15, -0.13, 0.105], [-0.14, -0.02, 0.123]] },
+      { id: 1, name: 'No.2', x: 0, z: 48.562, angle: 0, arc: 2.68, rest: 0, guns: 2, my: 11.22, lift: [[-0.69, -0.6, 0.053], [-0.61, -0.51, 0.018], [-0.31, -0.21, 0.053], [-0.22, -0.2, 0.018], [0.2, 0.22, 0.018], [0.21, 0.31, 0.053], [0.51, 0.61, 0.018], [0.6, 0.69, 0.053]], mask: [[-0.68, -0.61, 0.053], [-0.59, -0.53, 0.018], [-0.29, -0.23, 0.053], [-0.24, -0.21, 0.018], [0.21, 0.24, 0.018], [0.23, 0.29, 0.053], [0.53, 0.59, 0.018], [0.61, 0.68, 0.053], [2.66, 2.7, 0.035]] },
+      { id: 2, name: 'No.3', x: 0, z: -55.4, angle: Math.PI, arc: 3.08, rest: Math.PI, guns: 2, my: 9.46, lift: [[2.66, 2.68, -0.008], [2.67, 2.77, 0.018], [2.76, 2.81, 0], [2.9, 3, 0.044], [2.99, 3.02, 0], [3.01, 3.03, -0.008], [-3.03, -3.01, -0.008], [-3.02, -2.99, 0], [-3, -2.9, 0.044], [-2.81, -2.71, 0], [-2.72, -2.62, 0.044]], mask: [[0.04, 0.08, 0.262], [0.07, 0.1, 0.21], [0.09, 0.14, 0.088], [0.13, 0.15, 0.027], [2.67, 2.7, -0.008], [2.69, 2.75, 0.018], [2.74, 2.79, 0], [2.92, 2.98, 0.044], [2.97, 3, 0], [2.99, 3.02, -0.008], [-3.02, -2.99, -0.008], [-3, -2.97, 0], [-2.98, -2.92, 0.044], [-2.79, -2.73, 0], [-2.74, -2.69, -0.008], [-2.7, -2.64, 0.044], [-0.15, -0.13, 0.027], [-0.14, -0.09, 0.088], [-0.1, -0.07, 0.14], [-0.08, -0.04, 0.262]] },
+      { id: 3, name: 'No.4', x: 0, z: -70.932, angle: Math.PI, arc: 2.7, rest: Math.PI, guns: 2, my: 6.54, lift: [[0.42, 0.48, 0.009], [-0.55, -0.53, -0.008], [-0.54, -0.42, 0.009]], mask: [[0.42, 0.47, 0.009], [-0.54, -0.51, -0.008], [-0.52, -0.42, 0.009]] },
     ],
     // The Amagi's and the Nagato's 41 cm/45, laid as the Kongo's guns are.
     gun: { ...A.gun, elev: K.gun.elev, reach: 15.95, traverse: 0.06 },
