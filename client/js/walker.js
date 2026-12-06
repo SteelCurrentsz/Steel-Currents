@@ -12,8 +12,9 @@
 /** Everything about how a man moves, in metres and seconds. */
 export const MAN = {
   eye: 1.62,       // his eye over his feet
-  walk: 2.6,       // a brisk walk
-  run: 5.2,        // and a run, with the stick right over or shift held
+  walk: 1.7,       // a brisk walk (a stroll is 1.4; much faster and her deck
+                   // goes by like a model's, and he feels a giant on it)
+  run: 4.6,        // and a run, with the stick right over or shift held
   swim: 1.15,      // breaststroke
   step: 0.8,       // the most he goes up without thinking about it
   climb: 3.2,      // the most he can haul himself up, if he keeps at it
@@ -25,6 +26,22 @@ export const MAN = {
   float: 0.22,     // his eye over the water, swimming
   wade: 1.35,      // water deeper than this over the ground and he swims
 };
+
+/**
+ * A man's field of view on this screen, as three.js's vertical fov in degrees.
+ *
+ * The ships are at their true size and his eye at a man's height, but a wide
+ * lens shrinks everything round him -- a rail a metre off looks a long way
+ * below, a turret looks a toy -- and he feels twice his size. So the lens is
+ * held to what a first-person view looks natural at: no more than 90 degrees
+ * across (a phone held sideways at 72 up and down was near 120 across) and no
+ * more than 60 up and down.
+ */
+export function manFov(aspect) {
+  const a = aspect > 0 ? aspect : 16 / 9;
+  const across = 2 * Math.atan(Math.tan(Math.PI / 4) / a) * 180 / Math.PI;
+  return Math.min(60, across);
+}
 
 // Pixel to her own frame and back; the same reading of the map the plan is
 // drawn with. Column 0 is her port side (+x), row 0 her stern (-z).

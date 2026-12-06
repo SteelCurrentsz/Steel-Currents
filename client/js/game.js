@@ -56,7 +56,7 @@ import { PenCam } from './render/pencam.js';
 import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
 import {
-  MAN, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
+  MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
 import {
   clamp, lerp, wrapAngle, angleDelta, dist, worldToLocal, localToWorld,
@@ -11474,7 +11474,7 @@ export class Battle {
     if (this.cabin) {
       const c = this.cabin;
       c.g.updateMatrixWorld(true);
-      cam.fov = 72;
+      cam.fov = manFov(cam.aspect);
       cam.near = 0.03;
       cam.updateProjectionMatrix();
       cam.position.set(c.w.x, c.w.y, c.w.z).applyMatrix4(c.g.matrixWorld);
@@ -11496,7 +11496,7 @@ export class Battle {
         if (view && view.bridge) this.placeBridge(view, mid);
       }
       const e = this.manEye();
-      cam.fov = 72;
+      cam.fov = manFov(cam.aspect);
       cam.near = this.man.room ? 0.05 : 0.1;
       cam.updateProjectionMatrix();
       cam.up.set(0, 1, 0);
