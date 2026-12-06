@@ -644,7 +644,11 @@ void main() {
   // is only a faint undulation. So the higher the eye, the less of the
   // swell's light there is; down at a ship's deck it is all there.
   float hgt = max(cameraPosition.y, 0.0);
-  float aloft = smoothstep(180.0, 1300.0, hgt) * smoothstep(150.0, 900.0, dcam);
+  // And looking out across it: water a kilometre or two off is seen so
+  // nearly edge-on that each swell is a line of sky across it, and a few of
+  // them make bands to the horizon. Real distant sea is an even texture.
+  float aloft = max(smoothstep(120.0, 900.0, hgt) * smoothstep(150.0, 900.0, dcam),
+                    smoothstep(700.0, 2600.0, dcam) * 0.95);
   float swellLight = 1.0 - 0.88 * aloft;
   n = normalize(mix(vec3(0.0, 1.0, 0.0), n / max(n.y, 0.2), swellLight));
   vec3 v = toEye / max(dcam, 1e-4);
