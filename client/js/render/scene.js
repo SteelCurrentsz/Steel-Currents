@@ -46,6 +46,7 @@ import { ClawTear, CLAW_BREAK } from './clawtear.js';
 import { SECTIONS, sectionAt, layFloor, freeboardOf } from '../../../shared/sim.js';
 import { QUALITY } from '../settings.js';
 import { renderCulled } from './pixelcull.js';
+import { UltraFX } from './ultrafx.js';
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
 import { Scars, scarUniforms, cutLand } from './scars.js';
@@ -2763,6 +2764,7 @@ export class BattleScene {
     const sun = new THREE.DirectionalLight(p.light, sunI * wx.light * dark);
     sun.position.copy(p.lightDir).multiplyScalar(3000);
     this.scene.add(sun);
+    this.sun = sun;
     // The sky term is held up more than the sun is: under cloud the light is
     // all sky and no sun, which is why an overcast day is flat rather than dark.
     this.scene.add(new THREE.HemisphereLight(
@@ -2873,6 +2875,17 @@ export class BattleScene {
     });
 
     this.camera = new THREE.PerspectiveCamera(58, 1, 2, q.drawDistance);
+    // Ultra Graphics: sun shadows and a finishing chain (see ultrafx.js).
+    // Not on a graphics card that has already let go of the page once.
+    this.ultra = null;
+    if (q.ultra && GPU.level === 0) {
+      try {
+        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night' });
+      } catch (e) {
+        console.warn('Steel Currents: Ultra Graphics unavailable', e);
+        this.ultra = null;
+      }
+    }
     this.shipViews = new Map();
     // The guns ashore. Built the first time one turns up in a snapshot, which
     // is also the first frame of the battle -- both sides sited them before it
@@ -3259,6 +3272,7 @@ export class BattleScene {
   }
 
   update(dt) {
+    this.ultraDt = dt;
     const eye = this.camera.position;
     // The hulls what is thrown about can hit (see toss.js): only worth
     // listing while there is anything in the air.
@@ -3429,7 +3443,12 @@ export class BattleScene {
     // all until there is a wreck making some.
     this.oil.render(this.renderer, this.camera);
     this.oil.bind(this.ocean.material.uniforms);
-    renderCulled(this.renderer, this.scene, this.camera);
+    if (this.ultra) {
+      this.ultra.update(this.ultraDt || 0, this.ultraRoots());
+      renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
+    } else {
+      renderCulled(this.renderer, this.scene, this.camera);
+    }
     // And the shock of an atomic burst, over all of it (see nuke.js).
     this.nukes.renderShock(this.renderer, this.camera);
   }
@@ -3520,9 +3539,18 @@ export class BattleScene {
    * shared with what comes next (a hull kept for the targeting panel, a
    * texture made once) is simply uploaded again the next time it is drawn.
    */
+  /** What Ultra Graphics' sun throws shadows from: the ships and the guns ashore. */
+  ultraRoots() {
+    const out = [];
+    for (const v of this.shipViews.values()) out.push(v.group);
+    for (const v of this.batteryViews.values()) out.push(v.group);
+    return out;
+  }
+
   dispose() {
     // Nothing of this battle is waiting to have its detail levels made.
     resetLods();
+    if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
     const free = (v) => {

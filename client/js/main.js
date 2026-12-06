@@ -2248,6 +2248,7 @@ const optRecoil = document.getElementById('opt-recoil');
 const optPenCam = document.getElementById('opt-pencam');
 const optFF = document.getElementById('opt-ff');
 const optUR = document.getElementById('opt-ur');
+const optUltraGfx = document.getElementById('opt-ultra-gfx');
 const optArcSpot = document.getElementById('opt-arcade-spot');
 const optArcRadar = document.getElementById('opt-arcade-radar');
 const optMoAlly = document.getElementById('opt-mo-ally');
@@ -2265,6 +2266,7 @@ optRecoil.checked = settings.recoil;
 if (optPenCam) optPenCam.checked = settings.penCam !== false;
 if (optFF) optFF.checked = settings.friendlyFire === true;
 if (optUR) optUR.checked = settings.ultraRealism === true;
+if (optUltraGfx) optUltraGfx.checked = settings.ultraGraphics === true;
 if (optArcSpot) optArcSpot.checked = settings.arcadeSpotting === true;
 if (optArcRadar) optArcRadar.checked = settings.arcadeRadar === true;
 if (optMoAlly) optMoAlly.checked = settings.moBreathAlly !== false;
@@ -2305,6 +2307,16 @@ if (optPotato) {
 optRecoil.onchange = () => setSettings({ recoil: optRecoil.checked });
 if (optPenCam) optPenCam.onchange = () => setSettings({ penCam: optPenCam.checked });
 if (optUR) optUR.onchange = () => { setSettings({ ultraRealism: optUR.checked }); toast(optUR.checked ? 'Ultra-Realism Mechanics on from the next battle.' : 'Ultra-Realism Mechanics off from the next battle.'); };
+if (optUltraGfx) {
+  optUltraGfx.onchange = () => {
+    setSettings({ ultraGraphics: optUltraGfx.checked });
+    applyQuality();
+    toast(optUltraGfx.checked
+      ? (getSettings().potato ? 'Ultra Graphics on — but Potato mode is on too, and wins. Turn it off for Ultra Graphics.'
+        : 'Ultra Graphics on from the next battle: sun shadows, glow and full resolution. Needs a strong computer.')
+      : 'Ultra Graphics off from the next battle.');
+  };
+}
 if (optArcSpot) {
   optArcSpot.onchange = () => {
     setSettings({ arcadeSpotting: optArcSpot.checked });
