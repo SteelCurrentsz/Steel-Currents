@@ -285,9 +285,8 @@ import {
 import { pickLockKind } from '../client/js/lockon.js';
 import {
   buildKongo, shellAt as kongoShellAt, keelY as kongoKeel, deckOver as kongoSheer, zAt as kongoZAt, LOA as KONGO_LOA,
-  CAT_X as KONGO_CAT_X, CAT_Z as KONGO_CAT_Z,
+  kongoSurfaceY,
 } from '../client/js/render/kongo.js';
-import { kongoSurfaceY } from '../client/js/render/kongoHull.js';
 import {
   buildMatsu, matsuCharges, shellAt as matsuShellAt, keelY as matsuKeel, deckOver as matsuSheer, zAt as matsuZAt,
   LOA as MATSU_LOA,
@@ -1527,7 +1526,7 @@ check('every catapult hands her scout over where and the way the plot has her, a
     ['baltimore', buildBaltimore], ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts],
     // Not the Yamato and the Musashi: their catapults are their models' own,
     // and do not train. The Shikishima's do (the class `satsuma`).
-    ['fuso', buildFuso], ['kongo', buildKongo], ['satsuma', () => buildShip('satsuma')],
+    ['fuso', buildFuso], ['kongo', () => buildShip('kongo')], ['satsuma', () => buildShip('satsuma')],
     ['bismarck', buildBismarck],
     ['spee', buildSpee], ['scheer', buildScheer], ['soyuz', () => buildSoyuz().group],
   ];
@@ -2837,22 +2836,21 @@ check("the Kongo's shell has no holes in it", () => {
   assert.equal(open.length, 0, `${open.length} hole(s) in her bottom: ${open[0]}`);
 });
 
-check('the Kongo carries the guns she carried, each where it can be trained from', () => {
+check('the Kongo carries the guns her model draws, each where it can be trained from', () => {
   const cls = SHIP_CLASSES.kongo;
   assert.equal(cls.turrets.length, 4, 'she carries four turrets');
   // Two forward, No.2 over No.1, and two aft facing astern: each stowed that
-  // way, and able to train there. (No.2's arc, as surveyed, is centred a
-  // little to starboard of her bow: she trains further round that way before
-  // anything of hers stops her.)
+  // way, and able to train there.
   cls.turrets.forEach((t, i) => {
     const stow = t.rest ?? t.angle;
     assert.ok(Math.abs(angleDelta(stow, i < 2 ? 0 : Math.PI)) < 0.05, `${t.name} does not face ${i < 2 ? 'forward' : 'aft'}`);
     assert.ok(Math.abs(angleDelta(t.angle, stow)) < t.arc - 0.5, `${t.name} cannot be trained to where it is stowed`);
   });
   assert.ok(cls.turrets[0].z > cls.turrets[1].z && cls.turrets[2].z > cls.turrets[3].z, 'her turrets are out of order');
+  // Fourteen 15.2 cm in her casemates, seven a side, as she carried them in 1942.
   const sec = cls.secondary.mounts;
-  assert.equal(sec.length, 8, 'she carries eight 15.2 cm');
-  for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 4, 'four 15.2 cm a side');
+  assert.equal(sec.length, 14, 'she carries fourteen 15.2 cm');
+  for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'seven 15.2 cm a side');
   const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
   const near = solveBallistic(cls.secondary, 3000, 10).elev;
   for (const m of sec) {
@@ -2861,8 +2859,8 @@ check('the Kongo carries the guns she carried, each where it can be trained from
     // A casemate gun looks out of her own side and nowhere else.
     assert.ok(!fires(m, -beam, Math.PI / 4), `the 15.2 cm at ${m.x}, ${m.z} fires across her`);
   }
-  // Each of them is in her side: its pivot inside her plating, and its muzzle,
-  // stowed on her beam, out through it.
+  // Each of them is in her side, under her forecastle deck: its pivot in her
+  // plating, and its muzzle, trained on her beam, out through it.
   const built = buildKongo();
   built.group.updateMatrixWorld(true);
   const V = new THREE.Vector3();
@@ -2871,23 +2869,29 @@ check('the Kongo carries the guns she carried, each where it can be trained from
     const t = (2 * spec.z) / KONGO_LOA;
     const muzzle = m.userData.muzzles ? m.userData.muzzles[0] : null;
     assert.ok(muzzle, `the 15.2 cm at ${spec.x}, ${spec.z} has no muzzle`);
+    m.rotation.y = (Math.sign(spec.x) * Math.PI) / 2;
+    m.updateMatrixWorld(true);
     m.userData.gunNode.localToWorld(V.copy(muzzle));
     const side = kongoShellAt(t, V.y);
-    assert.ok(Math.abs(spec.x) < side, `the 15.2 cm at ${spec.x}, ${spec.z} stands outside her side at ${side.toFixed(1)}`);
-    assert.ok(Math.abs(V.x) > side + 2, `the 15.2 cm at ${spec.x}, ${spec.z} has its muzzle inside her, at ${V.x.toFixed(1)}`);
-    // Under her forecastle deck, which is six metres over her waterline where
-    // her casemates are.
-    assert.ok(V.y > 2.5 && V.y < 5.5, `the 15.2 cm at ${spec.x}, ${spec.z} is not under her deck, at ${V.y.toFixed(1)} m`);
+    // In her side, or in the sponson the model swells out of it for the gun.
+    assert.ok(Math.abs(spec.x) < side + 1, `the 15.2 cm at ${spec.x}, ${spec.z} stands outside her side at ${side.toFixed(1)}`);
+    assert.ok(Math.abs(V.x) > side + 1, `the 15.2 cm at ${spec.x}, ${spec.z} has its muzzle inside her, at ${V.x.toFixed(1)}`);
+    assert.ok(V.y < kongoSheer(t) - 0.5, `the 15.2 cm at ${spec.x}, ${spec.z} is not under her deck, at ${V.y.toFixed(1)} m`);
   });
-  const [dp, light] = cls.aa.guns;
+  const [dp, aa, twin13, single13] = cls.aa.guns;
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
-  assert.equal(light.mounts.length, 12, 'she carries twelve triple 25 mm');
+  assert.equal(aa.mounts.length, 6, 'she carries six twin 25 mm');
+  assert.equal(twin13.mounts.length + single13.mounts.length, 6, 'she carries six 13.2 mm mountings');
   // No light gun stands where a turret's gunhouse swings.
   for (const t of cls.turrets) {
-    for (const m of [...dp.mounts, ...light.mounts]) {
+    for (const m of cls.aa.guns.flatMap((gun) => gun.mounts)) {
       assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 9, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
     }
   }
+  // And every mounting she carries is one her model draws: built on its seat.
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 14);
+  assert.equal(built.aaMounts.length, 4 + 6 + 6);
   const close = solveBallistic(cls.gun, 2500, 12).elev;
   cls.turrets.forEach((t, i) => {
     const behind = i < 2 ? Math.PI : 0;
@@ -2908,65 +2912,50 @@ check('a layer standing at a Kongo gun looks out over it, round its arc and nowh
   }
 });
 
-check("the Kongo trains her catapult out over her port quarter and shoots on the simulation's clock", () => {
-  // One catapult on her port quarterdeck between No.3 and No.4, on a turntable
-  // at its forward end, stowed pointing aft along her side, which trains out
-  // over her quarter to shoot -- and the Jake leaves the end of the girder on
-  // the tick the simulation puts her flight on the plot, where it puts it.
-  const built = buildKongo();
-  const g = built.group;
+check("the Kongo's catapult stands on her centreline between No.3 and No.4, clear of both", () => {
+  // Her model's own girder, cut away and drawn as one that trains
+  // (seaplaneFits.js): on its turntable at its after end, stowed pointing
+  // forward, and trained out over her starboard beam to shoot. Its launches
+  // are checked with every other model catapult's.
+  const g = buildShip('kongo').group;
   const deck = g.userData.deck;
+  assert.ok(deck, 'her catapult does not work');
   assert.equal(deck.cats.length, 1, `she has ${deck.cats.length} catapults`);
   g.userData.step(0);
   const c = deck.cats[0];
   const p = c.group.position;
-  assert.ok(Math.abs(p.x - KONGO_CAT_X) < 0.01 && Math.abs(p.z - KONGO_CAT_Z) < 0.01,
-    `her catapult stands at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+  assert.ok(Math.abs(p.x) < 0.3, `her catapult stands ${p.x.toFixed(1)} m off her centreline`);
+  const [no3, no4] = [SHIP_CLASSES.kongo.turrets[2], SHIP_CLASSES.kongo.turrets[3]];
+  assert.ok(p.z < no3.z && p.z > no4.z, 'her catapult is not between No.3 and No.4');
   for (let k = 0; k < 8; k++) {
     const a = (k * Math.PI) / 4;
     const y = kongoSurfaceY(p.x + Math.sin(a) * 1.6, p.z + Math.cos(a) * 1.6);
-    assert.ok(y > 3.5 && y < 5.5, `her catapult's pedestal stands on ${y.toFixed(1)} m, not her quarterdeck`);
+    assert.ok(y > 4 && y < p.y, `her catapult's pedestal stands on ${y.toFixed(1)} m, not her quarterdeck`);
   }
-  const r = c.group.rotation.y;
-  assert.ok(Math.cos(r) < -0.95, 'her catapult is not stowed pointing aft');
-  const end = [p.x + Math.sin(r) * deck.rig.FRONT, p.z + Math.cos(r) * deck.rig.FRONT];
-  const t = (2 * end[1]) / KONGO_LOA;
-  assert.ok(Math.abs(end[0]) < kongoShellAt(t, 3.5),
-    `her girder stowed reaches ${Math.abs(end[0]).toFixed(1)} m out, over her side`);
-  // Clear of No.4 as it trains: the end of her girder is outside its barbette.
-  const no4 = SHIP_CLASSES.kongo.turrets[3];
-  assert.ok(Math.hypot(end[0] - no4.x, end[1] - no4.z) > 5.5, 'her girder stowed lies over No.4\'s barbette');
-  for (let n = 0; n < 2; n++) {
-    const t0 = n * 100;
-    g.userData.launch(t0);
-    const live = deck.live;
-    let away = null;
-    let out = 0;
-    for (let tt = t0; tt <= t0 + 20; tt += 1 / 600) {
-      g.userData.step(tt);
-      g.updateMatrixWorld(true);
-      out = Math.max(out, Math.sin(live.group.rotation.y) * Math.sign(live.group.position.x));
-      if (deck.airborne && away === null) away = tt - t0;
+  assert.ok(Math.cos(c.group.rotation.y) > 0.95, 'her catapult is not stowed pointing forward');
+  // Clear of both barbettes, stowed and trained out.
+  for (const r of [0, 1.2]) {
+    for (const reach of [deck.rig.FRONT, deck.rig.BACK]) {
+      const end = [p.x + Math.sin(r) * reach, p.z + Math.cos(r) * reach];
+      for (const t of [no3, no4]) {
+        assert.ok(Math.hypot(end[0] - t.x, end[1] - t.z) > 5.5, `her girder trained to ${r} lies over ${t.name}'s barbette`);
+      }
     }
-    assert.ok(out > 0.6, 'her catapult never trained out over her quarter');
-    const want = SHIP_CLASSES.kongo.planes.deckRun;
-    assert.ok(away !== null && Math.abs(away - want) < 0.2,
-      `she was off the track at ${away === null ? 'never' : away.toFixed(2)}s against ${want}s on the plot`);
-    const at = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
-    const off = launchOffset(SHIP_CLASSES.kongo, n === 0 ? -1 : 1);
-    const plot = [Math.sin(off.bearing) * off.out, Math.cos(off.bearing) * off.out];
-    assert.ok(at.x > 0, 'the Jake went off her starboard side');
-    assert.ok(at.z < 0, 'the Jake went off forward');
-    // One catapult: every shot leaves her over the same quarter, where the
-    // plot puts her each time.
-    assert.ok(Math.hypot(at.x - plot[0], at.z - plot[1]) < 7,
-      `the model leaves her at ${at.x.toFixed(0)},${at.z.toFixed(0)} and the plot puts her at `
-      + `${plot[0].toFixed(0)},${plot[1].toFixed(0)}`);
-    assert.ok(Math.abs(at.y - SHIP_CLASSES.kongo.planes.runHeight) < 3, `the shot leaves her ${at.y.toFixed(1)} m up`);
-    g.userData.recover();
-    g.userData.step(t0 + 60);
-    assert.ok(!c.gone && c.plane.visible, 'she never got her Jake back');
   }
+  // Nothing of the model's own girder left under hers.
+  let left = 0;
+  g.traverse((o) => {
+    if (!o.isMesh || o.userData.dynamic) return;
+    for (let n = o; n && n !== g; n = n.parent) if (n.userData && n.userData.dynamic) return;
+    const pos = o.geometry.attributes.position;
+    o.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      if (Math.abs(v.x) < 1 && v.y > 8.2 && v.y < 9.6 && v.z > -52 && v.z < -48.5) left++;
+    }
+  });
+  assert.equal(left, 0, `${left} points of the model's own cradles are left on her quarterdeck`);
 });
 
 
@@ -35349,6 +35338,54 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
         g.userData.step(t0 + 100);
         assert.ok(c.plane.visible, `${id}'s scout craned back aboard is not on her catapult`);
       }
+    }
+  });
+
+  check('a catapult throws her scout off the side the plot will put her on, nose up, and she is never gone', () => {
+    // The model used to take its two girders turn and turn about on its own
+    // count, which drifted from the simulation's: she went off one quarter
+    // and her flight came on off the other, a ship's breadth away. And she
+    // was set nose down as she climbed off the end. Each launch now names
+    // the side (`sd` on the word, the side the plot puts her on).
+    const fwd = new THREE.Vector3();
+    const builders = [
+      ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', buildBaltimore],
+      ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
+      ['bismarck', buildBismarck], ['kgv', () => buildShip('kgv')],
+      ...Object.keys(SEAPLANE_FITS).map((id) => [id, () => buildShip(id)]),
+    ];
+    for (const [id, build] of builders) {
+      const cls = SHIP_CLASSES[id];
+      const built = build();
+      const g = built.group || built;
+      const deck = g.userData.deck;
+      if (!deck || !deck.cats) continue;
+      const sides = cls.planes.runSide ? [cls.planes.runSide] : [-1, 1, 1, -1];
+      sides.forEach((s, n) => {
+        const off = launchOffset(cls, s);
+        const x = Math.sin(off.bearing);
+        const sd = Math.abs(x) > 0.05 ? Math.sign(x) : 0;
+        const t0 = n * 200;
+        // Recovered or not: a lost scout is not craned back, and the next
+        // order still goes off the side it names.
+        if (n === 2) g.userData.recover();
+        g.userData.launch(t0, 'dive', undefined, undefined, undefined, undefined, sd);
+        const c = deck.live;
+        let pitchMin = Infinity;
+        for (let t = t0; t <= t0 + 20 && !deck.airborne; t += 1 / 30) {
+          g.userData.step(t);
+          g.updateMatrixWorld(true);
+          if (!deck.airborne) assert.ok(c.plane.visible, `${id}: her scout vanished before she was off the track`);
+          pitchMin = Math.min(pitchMin, -c.plane.rotation.x);
+        }
+        assert.ok(deck.airborne && deck.endMatrix, `${id} never shot her scout off`);
+        assert.ok(pitchMin > -0.02, `${id}: she went down the girder nose down`);
+        const end = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
+        fwd.set(0, 0, 1).transformDirection(deck.endMatrix);
+        assert.ok(fwd.y > 0.02, `${id}: she left the girder nose ${fwd.y > 0 ? 'level' : 'down'}`);
+        const d = Math.hypot(end.x - Math.sin(off.bearing) * off.out, end.z - Math.cos(off.bearing) * off.out);
+        assert.ok(d < 15, `${id}: a shot to ${s > 0 ? 'starboard' : 'port'} left her ${d.toFixed(0)} m from where the plot puts her`);
+      });
     }
   });
 }
