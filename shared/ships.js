@@ -21210,6 +21210,79 @@ export const SHIP_CLASSES = {
   };
 }
 
+// IJN Yumihari: a battlecruiser on the Kongo's hull made over -- lengthened
+// to 250 m and made a little wider (see build/prepare-yumihari-hull.mjs) --
+// her superstructure taken off her, and eight 41 cm/45 in four twin turrets
+// where the Kongo carried her 35.6 cm, and fourteen 14 cm in the Kongo's
+// casemates. Her superstructure, her anti-aircraft battery and her catapult
+// are still to come.
+{
+  const K = SHIP_CLASSES.kongo;
+  const A = SHIP_CLASSES.amagi;
+  SHIP_CLASSES.yumihari = {
+    ...K,
+    id: 'yumihari',
+    name: 'Yumihari',
+    fullName: 'IJN Yumihari',
+    className: 'Yumihari',
+    type: 'BB',
+    typeName: 'Battlecruiser',
+    blurb: 'The Kongo lengthened and widened into a battlecruiser: eight 41 cm in four twin turrets and fourteen casemate 14 cm.',
+    // No funnels yet: she makes her smoke from her stern (funnelsOf).
+    hull: { ...K.hull, funnels: [], length: 250.05, beam: 32.9 },
+    hp: 74000,
+    turrets: [
+      // No.1 and No.2 forward, No.2 superfiring; No.3 and No.4 aft, facing
+      // astern. Arcs surveyed off her model (build/survey-arcs.mjs): with
+      // nothing standing between them, No.2, No.3 and No.4 train nearly all
+      // round.
+      { id: 0, name: 'No.1', x: 0, z: 61.339, angle: 0, arc: 2.58, rest: 0, guns: 2, my: 8.26, mask: [[-0.19, -0.09, -0.008], [-0.1, -0.06, 0], [-0.07, 0.05, 0.009], [0.04, 0.1, 0], [0.09, 0.19, -0.008]] },
+      { id: 1, name: 'No.2', x: 0, z: 48.562, angle: -2.88, arc: 3.1, rest: 0, guns: 2, my: 11.22, lift: [[0.51, 0.61, 0.018], [0.6, 0.69, 0.053], [-0.69, -0.6, 0.053], [-0.61, -0.51, 0.018], [-0.31, -0.21, 0.053], [-0.22, -0.2, 0.018]], mask: [[0.53, 0.59, 0.018], [0.61, 0.68, 0.053], [3.04, -3.04, 0.018], [-0.68, -0.61, 0.053], [-0.59, -0.53, 0.018], [-0.29, -0.23, 0.053], [-0.24, -0.21, 0.018]] },
+      { id: 2, name: 'No.3', x: 0, z: -24.168, angle: Math.PI, arc: 3.1, rest: Math.PI, guns: 2, my: 9.46, mask: [[0.02, 0.1, 0.088], [3.06, 3.1, -0.008], [3.09, -3.09, 0], [-3.1, -3.08, -0.008], [-0.1, -0.02, 0.088]] },
+      { id: 3, name: 'No.4', x: 0, z: -70.932, angle: Math.PI, arc: 3.1, rest: Math.PI, guns: 2, my: 6.54, lift: [[0.02, 0.33, 0.027], [0.32, 0.35, 0.018], [0.34, 0.48, 0.009], [-0.55, -0.53, -0.008], [-0.54, -0.35, 0.009], [-0.36, -0.02, 0.027]], mask: [[0.02, 0.14, 0.123], [0.13, 0.15, 0.105], [0.14, 0.31, 0.027], [0.3, 0.33, 0.018], [0.32, 0.47, 0.009], [-0.54, -0.51, -0.008], [-0.52, -0.34, 0.009], [-0.35, -0.14, 0.027], [-0.15, -0.13, 0.105], [-0.14, -0.02, 0.123]] },
+    ],
+    // The Amagi's and the Nagato's 41 cm/45, laid as the Kongo's guns are.
+    gun: { ...A.gun, elev: K.gun.elev, reach: 15.95, traverse: 0.06 },
+    // Fourteen 14 cm/50 3rd Year Type in the Kongo's casemates, seven a side
+    // in her side under her forecastle deck, the Kongo's own guns where her
+    // model stands them (moved out with her side), stowed as the Kongo's are:
+    // the Amagi's 14 cm, loaded faster than either ship's. Arcs surveyed off
+    // her model (build/survey-arcs.mjs).
+    secondary: {
+      ...K.secondary,
+      name: '14 cm/50 3rd Year Type',
+      reach: 5.4,
+      caliber: 140, reload: 6.0, traverse: 0.14, range: 11000, sigma: 1.5,
+      shells: A.secondary.shells,
+      mounts: [
+        { x: -10.149, z: 47.078, angle: -1.18, arc: 1.24, rest: 0.0, guns: 1, my: 5.38, mask: [[0.04, 0.08, 0.21]] },
+        { x: 10.142, z: 47.078, angle: 1.18, arc: 1.24, rest: 0.0, guns: 1, my: 5.38, mask: [[-0.08, -0.04, 0.21]] },
+        { x: 11.111, z: 34.527, angle: 1.56, arc: 1.12, rest: 0.5606, guns: 1, my: 5.36 },
+        { x: -11.112, z: 34.559, angle: -1.57, arc: 1.12, rest: -0.5649, guns: 1, my: 5.36 },
+        { x: 11.843, z: 19.147, angle: 1.56, arc: 1.14, rest: 0.4722, guns: 1, my: 5.36 },
+        { x: -11.843, z: 19.161, angle: -1.57, arc: 1.14, rest: -0.4746, guns: 1, my: 5.36 },
+        { x: 12.159, z: 5.524, angle: 1.6, arc: 1.15, rest: 2.5767, guns: 1, my: 5.36 },
+        { x: -12.188, z: 5.555, angle: -1.6, arc: 1.15, rest: -2.581, guns: 1, my: 5.36 },
+        { x: 12.083, z: -8.032, angle: 1.56, arc: 1.12, rest: 2.5767, guns: 1, my: 5.36 },
+        { x: -12.082, z: -8.001, angle: -1.56, arc: 1.12, rest: -2.581, guns: 1, my: 5.36 },
+        { x: -11.609, z: -19.775, angle: -2.03, arc: 1.14, rest: -3.1416, guns: 1, my: 5.38, mask: [[3.09, -3.11, 0.018]] },
+        { x: 11.604, z: -19.775, angle: 2.03, arc: 1.14, rest: 3.1416, guns: 1, my: 5.38, mask: [[3.11, -3.09, 0.018]] },
+        { x: -10.043, z: -28.837, angle: -1.88, arc: 1.02, rest: -2.7925, guns: 1, my: 5.38 },
+        { x: 10.044, z: -28.837, angle: 1.88, arc: 1.02, rest: 2.7925, guns: 1, my: 5.38 },
+      ],
+    },
+    aa: { range: 0, dps: 0, guns: [] },
+    planes: null,
+    datasheet: {
+      displacement: 44000,
+      aircraft: 0,
+      mainRounds: 800,
+      secondary: { caliber: 140, label: '14cm', barrels: 14, rounds: 2100 },
+      tertiary: [],
+    },
+  };
+}
+
 // donotredo: the Yamato is finished and checked (no holes, no misshapes,
 // nothing extra). Leave her model and this class as they are when the ships
 // are redone before release.
@@ -26708,7 +26781,7 @@ export const HULL_TOUGHNESS = 2.3;
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2', 'yumihari',
   'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**
