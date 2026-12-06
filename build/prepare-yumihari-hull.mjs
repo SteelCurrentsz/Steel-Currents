@@ -27,7 +27,9 @@
 //   5. The Amagi's bridge stands on her forecastle deck aft of No.2, cut out
 //      of the owner's Amagi model by build/amagi-bridge.mjs (BRIDGE), and
 //      abaft it the Owari's trunked funnel, cut out of the owner's Kii-class
-//      Owari model by build/owari-funnel.mjs, standing on her deck (FUNNEL).
+//      Owari model by build/owari-funnel.mjs, standing on her deck (FUNNEL),
+//      faired down into her deck abaft it and into her bridge forward of it
+//      (FAIRING).
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-yumihari-hull.mjs
@@ -126,6 +128,60 @@ const legPlate = [];
     legPlate.push([[xa[0], ya], [xa[1], ya], [xb[1], yb], [xb[0], yb]]);
   }
 }
+// Her funnel carried down into her: a plated fairing abaft it, from the back
+// of its trunk where its after leg flares out (`aft`: its foot `y`, `z0`)
+// down to her deck `run` metres abaft it in a smooth curve, a flattened
+// quarter ellipse (a superellipse of power `p`: 2 a quarter ellipse, 1 a
+// straight slope), steepest at her deck; and forward of it, the gap between its
+// forward leg and the back of her bridge plated over (`fwd`), its roof
+// running down smoothly from the funnel's shoulder (`y0` at `z0`) to the
+// bridge (`y1` at `z1`). Each runs a hand into what it meets, and each is as
+// broad as the funnel is at its height (FUNNEL_HALF, off the funnel itself).
+const FAIRING = {
+  aft: { z0: FUNNEL.z - 6.6, y: FUNNEL.y + 8.0, run: 9.6, p: 1.3 },
+  fwd: { z0: FUNNEL.z + 0.142 * 62 - 0.5, y0: FUNNEL.y + 8.4, z1: 27.2 + BRIDGE.dz + 0.4, y1: FUNNEL.y + 5.8 },
+};
+const FUNNEL_HALF = (() => {
+  const w = new Map();
+  for (let i = 0; i < funnel.P.length; i += 3) {
+    const k = Math.round(funnel.P[i + 1] - FUNNEL.y);
+    w.set(k, Math.max(w.get(k) || 0, Math.abs(funnel.P[i])));
+  }
+  return (y) => {
+    const h = Math.max(0, y - FUNNEL.y), k = Math.floor(h), f = h - k;
+    const a = w.get(k) ?? w.get(0), b = w.get(k + 1) ?? a;
+    return a + (b - a) * f - 0.05;
+  };
+})();
+/** A fairing from `za` to `zb` along her, its roof `roof(z)` high, from her deck up: its roof and its two sides, in points shared along each so it shades smooth. { P, T, out }: its points, its faces, and which way each face looks out. */
+function fairing(za, zb, roof, n = 40, m = 10, k = 12, crown = 0) {
+  const P = [], T = [];
+  const pt = (x, y, z) => { P.push(x, y, z); return P.length / 3 - 1; };
+  const zs = Array.from({ length: n + 1 }, (_, i) => za + ((zb - za) * i) / n);
+  // Its roof, across her from side to side.
+  // Rounded over from side to side, `crown` metres higher in its middle
+  // than at its sides (never more than a third of its height there).
+  const rise = (z) => Math.min(crown, (roof(z) - FUNNEL.y) / 3);
+  const top = zs.map((z) => {
+    const y = roof(z), h = FUNNEL_HALF(y - rise(z)), c = rise(z);
+    return Array.from({ length: k + 1 }, (_, j) => { const t = -1 + (2 * j) / k; return pt(h * t, y - c + c * Math.sqrt(1 - t * t), z); });
+  });
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) T.push([top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1], [0, 1, 0]]);
+  // Its sides, her deck to its roof.
+  for (const sg of [1, -1]) {
+    const side = zs.map((z) => { const yt = roof(z) - rise(z); return Array.from({ length: m + 1 }, (_, j) => { const y = FUNNEL.y - 0.05 + ((yt - FUNNEL.y + 0.05) * j) / m; return pt(sg * FUNNEL_HALF(y), y, z); }); });
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) T.push([side[i][j], side[i + 1][j], side[i + 1][j + 1], side[i][j + 1], [sg, 0, 0]]);
+  }
+  return { P, T };
+}
+const smooth = (u) => u * u * (3 - 2 * u);
+const fairings = [
+  fairing(FAIRING.aft.z0 - FAIRING.aft.run + 0.02, FAIRING.aft.z0, (z) => {
+    const u = Math.min(1, (FAIRING.aft.z0 - z) / FAIRING.aft.run);
+    return FUNNEL.y - 0.05 + (FAIRING.aft.y - FUNNEL.y + 0.05) * Math.pow(Math.max(0, 1 - Math.pow(u, FAIRING.aft.p)), 1 / FAIRING.aft.p);
+  }, 40, 10, 12, 1.2),
+  fairing(FAIRING.fwd.z0, FAIRING.fwd.z1, (z) => FAIRING.fwd.y0 + (FAIRING.fwd.y1 - FAIRING.fwd.y0) * smooth((z - FAIRING.fwd.z0) / (FAIRING.fwd.z1 - FAIRING.fwd.z0)), 16, 10, 12, 0.6),
+];
 const AFT_CASING = { x: 1.3, y: [FUNNEL.y + 10.0, FUNNEL.y + 13.45], z: [FUNNEL.z - 7.22, FUNNEL.z - 6.7] };
 
 /** How much bigger her turrets are than the Kongo's: 41 cm for 35.6 cm. */
@@ -304,6 +360,19 @@ function reshape(m) {
       if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) { face(a, b, c); face(a, c, d); } else { face(a, c, b); face(a, d, c); }
     };
     for (const q of legPlate) quad(q.map(([x, y]) => [x, y, LEG_FACE.z + 0.01]), [0, 0, 1]);
+    // The fairings carrying her funnel down into her (FAIRING).
+    for (const f of fairings) {
+      const o = m.P.length / 3;
+      for (let i = 0; i < f.P.length; i += 3) addV(f.P[i], f.P[i + 1], f.P[i + 2]);
+      for (const [a, b, c, d, out] of f.T) {
+        const A = [a, b, c].map((v) => [f.P[v * 3], f.P[v * 3 + 1], f.P[v * 3 + 2]]);
+        let u = [0, 1, 2].map((q) => A[1][q] - A[0][q]), w = [0, 1, 2].map((q) => A[2][q] - A[0][q]);
+        let nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        if (Math.hypot(...nrm) < 1e-9) { const D = [f.P[d * 3], f.P[d * 3 + 1], f.P[d * 3 + 2]]; u = [0, 1, 2].map((q) => A[2][q] - A[0][q]); w = [0, 1, 2].map((q) => D[q] - A[0][q]); nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; }
+        const fl = nrm[0] * out[0] + nrm[1] * out[1] + nrm[2] * out[2] < 0;
+        if (fl) { face(o + a, o + c, o + b); face(o + a, o + d, o + c); } else { face(o + a, o + b, o + c); face(o + a, o + c, o + d); }
+      }
+    }
     const { x: h, y: [y0, y1], z: [zb, zf] } = AFT_CASING;
     quad([[-h, y0, zb], [h, y0, zb], [h, y1, zb], [-h, y1, zb]], [0, 0, -1]);
     for (const sg of [1, -1]) quad([[sg * h, y0, zb], [sg * h, y0, zf], [sg * h, y1, zf], [sg * h, y1, zb]], [sg, 0, 0]);
