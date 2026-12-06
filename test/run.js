@@ -2876,7 +2876,9 @@ check('the Kongo carries the guns her model draws, each where it can be trained 
     // In her side, or in the sponson the model swells out of it for the gun.
     assert.ok(Math.abs(spec.x) < side + 1, `the 15.2 cm at ${spec.x}, ${spec.z} stands outside her side at ${side.toFixed(1)}`);
     assert.ok(Math.abs(V.x) > side + 1, `the 15.2 cm at ${spec.x}, ${spec.z} has its muzzle inside her, at ${V.x.toFixed(1)}`);
-    assert.ok(V.y < kongoSheer(t) - 0.5, `the 15.2 cm at ${spec.x}, ${spec.z} is not under her deck, at ${V.y.toFixed(1)} m`);
+    // Her deck over the battery, a little inboard of the gun.
+    const roof = kongoSurfaceY(spec.x - Math.sign(spec.x) * 2.5, spec.z);
+    assert.ok(V.y < roof - 0.5, `the 15.2 cm at ${spec.x}, ${spec.z} is not under her deck at ${roof.toFixed(1)}, at ${V.y.toFixed(1)} m`);
   });
   const [dp, aa, twin13, single13] = cls.aa.guns;
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
