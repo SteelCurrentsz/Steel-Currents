@@ -21222,8 +21222,8 @@ export const SHIP_CLASSES = {
 // two more twin 12.7 cm on it. Her 25 mm are the Amagi's own triples and
 // singles, on her bridge and after superstructure where the Amagi's model
 // draws them, with four more triples a side along the foot of her bridge,
-// and on her forecastle a wide V of seven triples and a narrow V of ten
-// singles.
+// and on her quarterdeck abaft No.4 a wide V of seven triples and a narrow
+// V of ten singles.
 {
   const K = SHIP_CLASSES.kongo;
   const A = SHIP_CLASSES.amagi;
@@ -21318,14 +21318,14 @@ export const SHIP_CLASSES = {
             { x: -4.06, z: -38.09, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 3, my: 9.75 },
             { x: 3.48, z: -29.97, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 3, my: 15.23 },
             { x: -3.48, z: -29.97, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 3, my: 15.23 },
-            // Her forecastle's, forward of No.1: a wide V, its point on her centreline.
-            { x: 4.12, z: 78.75, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 7.25 },
-            { x: -4.12, z: 78.75, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 3, my: 7.25 },
-            { x: 3.09, z: 83.4, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 7.28 },
-            { x: -3.09, z: 83.4, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 3, my: 7.28 },
-            { x: 1.88, z: 87, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 7.3 },
-            { x: -1.88, z: 87, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 3, my: 7.3 },
-            { x: 0, z: 88.93, angle: 0, arc: 2.4, rest: 0, guns: 3, my: 7.31 },
+            // Her quarterdeck's, abaft No.4: a wide V, its point on her centreline.
+            { x: 4.37, z: -78.7, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 3, my: 4.57 },
+            { x: -4.37, z: -78.7, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 3, my: 4.57 },
+            { x: 3.28, z: -83.22, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 3, my: 4.57 },
+            { x: -3.28, z: -83.22, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 3, my: 4.57 },
+            { x: 2, z: -86.77, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 3, my: 4.57 },
+            { x: -2, z: -86.77, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 3, my: 4.57 },
+            { x: 0, z: -87.63, angle: 3.1416, arc: 2.4, rest: 3.1416, guns: 3, my: 4.57 },
           ] },
         // And four a side on her forecastle deck along the foot of her bridge, in
         // echelon where the owner marked them, in the Amagi's tubs, each trained
@@ -21384,17 +21384,17 @@ export const SHIP_CLASSES = {
             { x: -3.89, z: -34.24, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 12.32 },
             { x: 3.89, z: -32.71, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 12.32 },
             { x: -3.89, z: -32.71, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 12.32 },
-            // Her forecastle's, forward of those: a narrow V closing towards her stem.
-            { x: 4.9, z: 93.95, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 1, my: 7.17 },
-            { x: -4.9, z: 93.95, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 1, my: 7.17 },
-            { x: 4.24, z: 98.47, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 1, my: 7.2 },
-            { x: -4.24, z: 98.47, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 1, my: 7.2 },
-            { x: 3.5, z: 103.3, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 1, my: 7.21 },
-            { x: -3.5, z: 103.3, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 1, my: 7.21 },
-            { x: 2.82, z: 108.25, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 1, my: 7.24 },
-            { x: -2.82, z: 108.25, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 1, my: 7.24 },
-            { x: 1.98, z: 113.83, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 1, my: 7.3 },
-            { x: -1.98, z: 113.83, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 1, my: 7.3 },
+            // Her quarterdeck's, abaft those: a narrow V closing towards her stern.
+            { x: 5.22, z: -88.69, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 1, my: 4.4 },
+            { x: -5.22, z: -88.69, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 1, my: 4.4 },
+            { x: 4.52, z: -93.14, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 1, my: 4.4 },
+            { x: -4.52, z: -93.14, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 1, my: 4.4 },
+            { x: 3.74, z: -97.95, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 1, my: 4.4 },
+            { x: -3.74, z: -97.95, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 1, my: 4.4 },
+            { x: 3.01, z: -102.88, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 1, my: 4.4 },
+            { x: -3.01, z: -102.88, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 1, my: 4.4 },
+            { x: 2.11, z: -108.34, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 1, my: 4.4 },
+            { x: -2.11, z: -108.34, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 1, my: 4.4 },
           ] },
       ],
     },

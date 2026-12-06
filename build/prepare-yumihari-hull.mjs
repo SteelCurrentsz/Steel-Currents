@@ -599,18 +599,21 @@ const HA_BRIDGE = { x: 11.7, z: 27.5 };
  */
 const DECK_AA = { at: [[8.95, 31.9], [6.8, 34.7], [5.4, 37.2], [4.0, 39.7]], rest: 45 };
 /**
- * On her forecastle forward of No.1, where the owner marked them on a
- * picture of her bow (read off it with a view of her fitted to it): a wide V
- * of seven triple 25 mm, its point on her centreline, and forward of it a
- * narrow V of ten single 25 mm, five a side, closing towards her
- * stem. Those to either side trained out 45 degrees off her bow, the one on
- * her centreline straight ahead. Starboard of each pair given; the port is
- * its mirror.
+ * On her quarterdeck abaft No.4, where the owner marked them on a picture of
+ * her stern (read off it with a view of her fitted to its outline): a wide V
+ * of seven triple 25 mm, its point on her centreline, and abaft it a narrow
+ * V of ten single 25 mm, five a side, closing towards her stern. Those to
+ * either side trained out 45 degrees off her stern, the one on her
+ * centreline straight astern. The wide V stands as marked but 4.9 m further
+ * aft (`shift`): as marked its forward pair stood inside No.4's gunhouse,
+ * trained aft as she rests, and the next pair in the sweep of its front
+ * corners; so moved, every triple is clear of her gunhouse wherever she
+ * trains. Starboard of each pair given; the port is its mirror.
  */
-const BOW_AA = {
-  triples: [[4.12, 78.75], [3.09, 83.4], [1.88, 87.0]], centre: [0, 88.93],
-  singles: [[4.9, 93.95], [4.24, 98.47], [3.5, 103.3], [2.82, 108.25], [1.98, 113.83]],
-  rest: 45,
+const STERN_AA = {
+  triples: [[4.37, -73.8], [3.28, -78.32], [2.0, -81.87]], centre: [0, -82.73], shift: -4.9,
+  singles: [[5.22, -88.69], [4.52, -93.14], [3.74, -97.95], [3.01, -102.88], [2.11, -108.34]],
+  rest: 135,
 };
 if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   await prepare({
@@ -676,15 +679,19 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
     }
   }
   for (const [x, z] of DECK_AA.at) light.aa.push([x, z, DECK_AA.rest * R], [-x, z, -DECK_AA.rest * R]);
-  // Her forecastle's (BOW_AA): the triples without the tub, as on her bridge.
+  // Her quarterdeck's (STERN_AA): the triples without the tub, as on her bridge.
   const bare = new Set();
-  for (const [x, z] of BOW_AA.triples) {
-    light.aa.push([x, z, BOW_AA.rest * R], [-x, z, -BOW_AA.rest * R]);
+  for (const [x, z0] of STERN_AA.triples) {
+    const z = +(z0 + STERN_AA.shift).toFixed(2);
+    light.aa.push([x, z, STERN_AA.rest * R], [-x, z, -STERN_AA.rest * R]);
     bare.add(`${x} ${z}`).add(`${-x} ${z}`);
   }
-  light.aa.push([BOW_AA.centre[0], BOW_AA.centre[1], 0]);
-  bare.add(`${BOW_AA.centre[0]} ${BOW_AA.centre[1]}`);
-  for (const [x, z] of BOW_AA.singles) light.aa2.push([x, z, BOW_AA.rest * R], [-x, z, -BOW_AA.rest * R]);
+  {
+    const [x, z0] = STERN_AA.centre, z = +(z0 + STERN_AA.shift).toFixed(2);
+    light.aa.push([x, z, Math.PI]);
+    bare.add(`${x} ${z}`);
+  }
+  for (const [x, z] of STERN_AA.singles) light.aa2.push([x, z, STERN_AA.rest * R], [-x, z, -STERN_AA.rest * R]);
   await plantGuns(OUT, {
     ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z), ...pair(HA_BRIDGE.x, HA_BRIDGE.z)], r: 0.8 },
     aa: { from: ['amagi', 'aa'], at: light.aa, r: 0.5 },
