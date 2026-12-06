@@ -28,16 +28,17 @@
 //      of the owner's Amagi model by build/amagi-bridge.mjs (BRIDGE), and
 //      abaft it the Owari's trunked funnel, cut out of the owner's Kii-class
 //      Owari model by build/owari-funnel.mjs, standing on her deck (FUNNEL),
-//      faired down into her deck abaft it and into her bridge forward of it
-//      (FAIRING).
+//      its after leg sloped straight down to her deck (SLANT) and its front
+//      drawn forward into her bridge (FRONT).
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-yumihari-hull.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { prepare, ROOT } from './kriss-hull.mjs';
+import { plantGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
-import { amagiBridge, AMAGI_DECK } from './amagi-bridge.mjs';
+import { amagiBridge, amagiAft, AMAGI_DECK, AMAGI_AFT_DECK } from './amagi-bridge.mjs';
 import { owariFunnel } from './owari-funnel.mjs';
 
 const SRC = 'assets/models/ijn_kongo-balanced-compressed.glb';
@@ -94,15 +95,201 @@ const BARBETTES = [{ z: 48.562, r: 6.2 }];
 // dropped, so it is the bridge's and her funnel's alone).
 const BRIDGE = { dz: 48.562 - 50.57 - 3.0, dy: ZONE.deck - AMAGI_DECK, node: NAMES.findIndex((n) => /DeckHouse/.test(n) && /_0$/.test(n)) };
 const bridge = await amagiBridge({ dz: BRIDGE.dz, dy: BRIDGE.dy });
+// The Amagi's after superstructure -- the house round her mainmast, its
+// platforms, its tripod and its top (build/amagi-bridge.mjs amagiAft) --
+// stood on her upper deck abaft her catapult (seaplaneFits.js), clear of the
+// Jake's tail on it, 15 m short of No.3's pivot. The Amagi's twin 100 mm on
+// its platforms stay with her; the Owari's twin 12.7 cm stand where they
+// stood (HA_AFT).
+const AFT_HOUSE = { dz: -20.3, dy: ZONE.deck - AMAGI_AFT_DECK };
+const aftHouse = await amagiAft({ dz: AFT_HOUSE.dz, dy: AFT_HOUSE.dy });
+/** Where the Amagi's twin 100 mm stand on its platforms, in her frame. */
+const HA_AFT = { x: 5.465, z: +(-10.967 + AFT_HOUSE.dz).toFixed(3) };
 // The Owari's funnel and only it -- not the deckhouse it stands on in the
 // Owari, nor the one forward of it -- abaft her bridge, its forward leg a
 // little abaft the bridge's deckhouse (which ends 27.2 m forward of the
-// Amagi's middle), the foot of its legs on her forecastle deck; and the
-// plated casing up the back of its trunk the Owari has
-// (prepare-owari-hull.mjs AFT_CASING, here off her funnel's foot and middle).
+// Amagi's middle), the foot of its legs on her forecastle deck; the boat
+// crane heel on its back cut off clear of its plating (`heel`, see PATCH).
 const FUNNEL = { z: 27.2 + BRIDGE.dz - 10.3, y: ZONE.deck };
-const funnel = await owariFunnel({ z: FUNNEL.z, y: FUNNEL.y });
+const funnel = await owariFunnel({ z: FUNNEL.z, y: FUNNEL.y, heel: -0.1145 });
 for (let i = 0; i < funnel.P.length; i += 3) if (funnel.P[i + 1] < FUNNEL.y + 0.2) funnel.P[i + 1] = FUNNEL.y - 0.05;
+/**
+ * A ray forward along her: where, at (x, y), the first of the faces `T` of
+ * the points `P` that `keep([a, b, c])` (their corners) picks is met
+ * (its least z), or Infinity.
+ */
+function backRay(P, T, keep) {
+  const near = [];
+  for (let t = 0; t < T.length; t += 3) {
+    const v = [T[t], T[t + 1], T[t + 2]].map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+    if (keep(v)) near.push(v);
+  }
+  return (x, y) => {
+    let best = Infinity;
+    for (const [a, b, c] of near) {
+      if (x < Math.min(a[0], b[0], c[0]) || x > Math.max(a[0], b[0], c[0]) || y < Math.min(a[1], b[1], c[1]) || y > Math.max(a[1], b[1], c[1])) continue;
+      const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      if (Math.abs(d) < 1e-12) continue;
+      const l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d;
+      const l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
+      const l3 = 1 - l1 - l2;
+      if (l1 < -1e-9 || l2 < -1e-9 || l3 < -1e-9) continue;
+      best = Math.min(best, l1 * a[2] + l2 * b[2] + l3 * c[2]);
+    }
+    return best;
+  };
+}
+/**
+ * Lays a new skin over part of the funnel's back, in place of the faces
+ * there: over heights `ya` to `yb`, from `xl(y)` to `xr(y)` across her, a
+ * surface run in from the funnel all round it (a Coons patch on its four
+ * edges, as `ray` finds them; its foot `foot(u)` instead where given, u from
+ * 0 at `xl` to 1 at `xr`), in a fine mesh, and a `margin` past its sides and
+ * head where it lies on the funnel as it is, so it meets the funnel without
+ * a step. The faces whose middles lie inside it and are behind it by less
+ * than `depth` are taken off. Its z at (x, y) is returned.
+ */
+function skin(P, T, ray, { ya, yb, xl, xr, foot, step = 0.05, margin = 0.12, depth = Infinity }) {
+  const L = (y) => ray(xl(y), y), R = (y) => ray(xr(y), y);
+  const U = (u) => ray(xl(yb) + (xr(yb) - xl(yb)) * u, yb);
+  const Bt = foot || ((u) => ray(xl(ya) + (xr(ya) - xl(ya)) * u, ya));
+  const [c00, c10, c01, c11] = [Bt(0), Bt(1), U(0), U(1)];
+  const surf = (u, y) => {
+    const v = (y - ya) / (yb - ya);
+    return (1 - u) * L(y) + u * R(y) + (1 - v) * Bt(u) + v * U(u)
+      - ((1 - u) * (1 - v) * c00 + u * (1 - v) * c10 + (1 - u) * v * c01 + u * v * c11);
+  };
+  const inside = (x, y) => y >= ya && y <= yb && x >= xl(y) && x <= xr(y);
+  const S = (x, y) => surf((x - xl(y)) / (xr(y) - xl(y)), y);
+  // The mesh: rows up it, each from a margin past `xl` to a margin past `xr`.
+  const nu = Math.max(4, Math.ceil((xr(ya) - xl(ya)) / step)), nm = Math.max(1, Math.round(margin / step));
+  const ys = [];
+  for (let y = ya; y <= yb + margin + 1e-9; y += step) ys.push(y);
+  const grid = ys.map((y) => {
+    const row = [];
+    const [a, b] = [xl(Math.min(y, yb)), xr(Math.min(y, yb))];
+    for (let i = -nm; i <= nu + nm; i++) {
+      const x = i < 0 ? a + (i * margin) / nm : i > nu ? b + ((i - nu) * margin) / nm : a + ((b - a) * i) / nu;
+      row.push([x, y, y <= yb && i >= 0 && i <= nu ? surf(i / nu, y) : ray(x, y)]);
+    }
+    return row;
+  });
+  const keep = [];
+  for (let t = 0; t < T.length; t += 3) {
+    const v = [T[t], T[t + 1], T[t + 2]];
+    const cx = (P[v[0] * 3] + P[v[1] * 3] + P[v[2] * 3]) / 3, cy = (P[v[0] * 3 + 1] + P[v[1] * 3 + 1] + P[v[2] * 3 + 1]) / 3, cz = (P[v[0] * 3 + 2] + P[v[1] * 3 + 2] + P[v[2] * 3 + 2]) / 3;
+    if (inside(cx, cy) && cz < S(cx, cy) + depth) continue;
+    keep.push(v[0], v[1], v[2]);
+  }
+  T.length = 0; for (const i of keep) T.push(i);
+  const o = P.length / 3, w = grid[0].length;
+  for (const row of grid) for (const q of row) P.push(q[0], q[1], q[2]);
+  const at = (j, i) => o + j * w + i;
+  for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i + 1 < w; i++) {
+    if (![grid[j][i], grid[j][i + 1], grid[j + 1][i], grid[j + 1][i + 1]].every((q) => Number.isFinite(q[2]))) continue;
+    // Wound to face aft (-z): (x right, y up) seen from abaft.
+    T.push(at(j, i), at(j + 1, i), at(j, i + 1), at(j, i + 1), at(j + 1, i), at(j + 1, i + 1));
+  }
+  return S;
+}
+// The back of its trunk where the Owari's boat crane heel stood on it (PATCH):
+// owari-funnel.mjs closes the hole the heel leaves with a fan, and the Owari
+// cases it over (prepare-owari-hull.mjs AFT_CASING). Here the heel is cut
+// off clear of the plating (`heel` above), and the plating under it is made
+// whole again: the faces inside `x`, `y` taken off and the trunk's own
+// curve laid in their place, run in from the plating all round the box
+// (a Coons patch on its four edges, as the ray along her finds them), so it
+// meets the plating about it without a step.
+const PATCH = { x: 1.85, y: [FUNNEL.y + 10.05, FUNNEL.y + 12.45] };
+{
+  const P = funnel.P, T = funnel.T, [ya, yb] = PATCH.y, X = PATCH.x, back = FUNNEL.z - 4;
+  const ray = backRay(P, T, (v) => Math.max(...v.map((q) => q[2])) <= back
+    && Math.min(...v.map((q) => q[1])) <= yb + 1 && Math.max(...v.map((q) => q[1])) >= ya - 1
+    && Math.min(...v.map((q) => q[0])) <= X + 1 && Math.max(...v.map((q) => q[0])) >= -X - 1);
+  skin(P, T, ray, { ya, yb, xl: () => -X, xr: () => X, depth: back - 4 });
+}
+// The back of its after leg carried down to her deck in a straight slope
+// (SLANT), its own plating drawn out. Below `top` (where the leg's back
+// already leans aft) every point is moved aft by how far the leg's back
+// must go at its height to lie on the line from its own place at `top`
+// down to `end` on her deck, in full as far in as `rigid` (so the leg's
+// back and its corners go together, and its pipes with them) and less and
+// less further in, to nothing by `free` (short of the arch, which stays as
+// it was) -- one smooth stretch of the space it stands in, so its plating
+// is drawn out without a crease. The two prongs of the leg stand either side
+// of a passage under the funnel's back; drawn out, it would be a slot down
+// the slope, so the slope is skinned over whole (skin, below).
+const SLANT = { top: FUNNEL.y + 7.0, end: FUNNEL.z - 14.9, rigid: FUNNEL.z - 8.0, free: FUNNEL.z - 3.6, skin: 0.5, flat: 1.4 };
+{
+  const P = funnel.P, T = funnel.T, B = 0.25;
+  const ray = backRay(P, T, (v) => Math.max(...v.map((q) => q[2])) < FUNNEL.z && Math.min(...v.map((q) => q[1])) < SLANT.top + 1);
+  // The leg's back at each height: its hindmost point, smoothed.
+  const raw = new Map();
+  for (let i = 0; i < P.length; i += 3) {
+    if (P[i + 2] >= FUNNEL.z || P[i + 1] > SLANT.top + 0.5) continue;
+    const k = Math.round((P[i + 1] - FUNNEL.y) / B);
+    raw.set(k, Math.min(raw.get(k) ?? Infinity, P[i + 2]));
+  }
+  const kMax = Math.round((SLANT.top - FUNNEL.y) / B) + 2;
+  const sm = new Map();
+  for (let k = 0; k <= kMax; k++) {
+    const a = [k - 1, k, k + 1].map((j) => raw.get(Math.max(0, j))).filter((v) => v !== undefined);
+    sm.set(k, a.reduce((p, q) => p + q, 0) / a.length);
+  }
+  const back = (y) => {
+    const h = Math.max(0, (y - FUNNEL.y) / B), a = Math.floor(h), f = h - a;
+    const va = sm.get(Math.min(a, kMax)), vb = sm.get(Math.min(a + 1, kMax));
+    return va + (vb - va) * f;
+  };
+  const zTop = back(SLANT.top);
+  const line = (y) => zTop - ((zTop - SLANT.end) * (SLANT.top - y)) / (SLANT.top - FUNNEL.y + 0.05);
+  const fade = 0.6;
+  const d = (y) => (y >= SLANT.top ? 0 : Math.min(0, line(y) - back(y)) * (y > SLANT.top - fade ? (SLANT.top - y) / fade : 1));
+  const w = (z) => { const u = Math.min(1, Math.max(0, (z - SLANT.rigid) / (SLANT.free - SLANT.rigid))); return 1 - u * u * (3 - 2 * u); };
+  // The leg's back, where it is a back (within `flat` of its hindmost at
+  // that height): the leg is two narrow prongs either side of an arched
+  // passage, their backs running in from her sides at her deck to meet over
+  // it. How far out the back runs at each height, the mean of her two sides,
+  // smoothed: the slope's edge, a hand inside it.
+  const flat = SLANT.flat, rows = [];
+  for (let y = FUNNEL.y - 0.05; y <= SLANT.top + SLANT.skin + 1e-9; y += B) {
+    let l = null, r = null;
+    for (let x = -4.5; x <= 0 && l === null; x += 0.025) if (ray(x, y) < back(y) + flat) l = x;
+    for (let x = 4.5; x >= 0 && r === null; x -= 0.025) if (ray(x, y) < back(y) + flat) r = x;
+    rows.push({ y, e: l !== null && r !== null ? (r - l) / 2 : null });
+  }
+  for (let j = 0; j < rows.length; j++) if (rows[j].e === null) rows[j].e = rows[j - 1]?.e ?? 3.75;
+  const edge = rows.map((r, j) => {
+    const a = rows.slice(Math.max(0, j - 2), j + 3).map((q) => q.e);
+    return { y: r.y, e: a.reduce((p, q) => p + q, 0) / a.length - 0.12 };
+  });
+  const edgeAt = (y) => {
+    const h = Math.min(edge.length - 1.001, Math.max(0, (y - edge[0].y) / B)), j = Math.floor(h), f = h - j;
+    return edge[j].e + (edge[j + 1].e - edge[j].e) * f;
+  };
+  for (let i = 0; i < P.length; i += 3) P[i + 2] += d(P[i + 1]) * w(P[i + 2]);
+  // Then the slope laid over it whole, its edges a hand inside the leg's
+  // own and straight from foot to head, its foot a straight line across on
+  // her deck, its head on the funnel's back above `top`: the passage under
+  // the funnel's back closed, and the prongs' backs, drawn out, made one
+  // smooth plate with it (SLANT.skin).
+  {
+    const ya = FUNNEL.y - 0.05, yb = SLANT.top + SLANT.skin;
+    const xl = (y) => -edgeAt(y), xr = (y) => edgeAt(y);
+    const ray2 = backRay(P, T, (v) => Math.max(...v.map((q) => q[2])) < FUNNEL.z && Math.min(...v.map((q) => q[1])) < yb + 1);
+    // Its edges where the prongs' backs are, how far they stand off the
+    // line smoothed along it, so the slope is not creased by every rivet on
+    // their edges; its foot the line on her deck.
+    const off = (x) => { const a = []; for (let y = ya; y <= yb + 1e-9; y += 0.1) a.push(Math.max(0, Math.min(SLANT.flat, ray2(x(y), y) - line(y)))); return a; };
+    const sm2 = (a) => a.map((_, j) => { const b = a.slice(Math.max(0, j - 5), j + 6); return b.reduce((p, q) => p + q, 0) / b.length; });
+    const [ol, or] = [sm2(off(xl)), sm2(off(xr))];
+    const along = (a) => (y) => { const h = Math.min(a.length - 1.001, Math.max(0, (y - ya) / 0.1)), j = Math.floor(h); return a[j] + (a[j + 1] - a[j]) * (h - j); };
+    const [fl, fr] = [along(ol), along(or)];
+    const sideRay = (x, y) => (Math.abs(x - xl(y)) < 1e-9 ? line(y) + fl(y) : Math.abs(x - xr(y)) < 1e-9 ? line(y) + fr(y) : ray2(x, y));
+    skin(P, T, sideRay, { ya, yb, xl, xr, foot: (u) => line(ya) + fl(ya) + (fr(ya) - fl(ya)) * u, depth: 1.2 });
+    console.log(`her funnel's after leg sloped to ${SLANT.end.toFixed(2)}, skinned from ±${edgeAt(ya).toFixed(2)} at her deck to ±${edgeAt(yb).toFixed(2)} at ${yb.toFixed(2)}`);
+  }
+}
 // The face of its forward leg, where the Owari's deckhouse stood against it
 // and the cut that took it off left it ragged (owari-funnel.mjs cuts at 0.142
 // of the Owari model forward of its middle, up to that deckhouse's roof):
@@ -128,61 +315,65 @@ const legPlate = [];
     legPlate.push([[xa[0], ya], [xa[1], ya], [xb[1], yb], [xb[0], yb]]);
   }
 }
-// Her funnel carried down into her: a plated fairing abaft it, from the back
-// of its trunk where its after leg flares out (`aft`: its foot `y`, `z0`)
-// down to her deck `run` metres abaft it in a smooth curve, a flattened
-// quarter ellipse (a superellipse of power `p`: 2 a quarter ellipse, 1 a
-// straight slope), steepest at her deck; and forward of it, the gap between its
-// forward leg and the back of her bridge plated over (`fwd`), its roof
-// running down smoothly from the funnel's shoulder (`y0` at `z0`) to the
-// bridge (`y1` at `z1`). Each runs a hand into what it meets, and each is as
-// broad as the funnel is at its height (FUNNEL_HALF, off the funnel itself).
-const FAIRING = {
-  aft: { z0: FUNNEL.z - 6.6, y: FUNNEL.y + 8.0, run: 9.6, p: 1.3 },
-  fwd: { z0: FUNNEL.z + 0.142 * 62 - 0.5, y0: FUNNEL.y + 8.4, z1: 27.2 + BRIDGE.dz + 0.4, y1: FUNNEL.y + 5.8 },
-};
-const FUNNEL_HALF = (() => {
-  const w = new Map();
-  for (let i = 0; i < funnel.P.length; i += 3) {
-    const k = Math.round(funnel.P[i + 1] - FUNNEL.y);
-    w.set(k, Math.max(w.get(k) || 0, Math.abs(funnel.P[i])));
+// Its front raked forward into the back of her bridge (FRONT), as the
+// owner's picture of her draws it: its front face stands as the Owari's down
+// to `high`, under the band round its top, and from there runs down in a
+// straight slant to `to`, a hand inside the after face of the bridge's lower
+// house, at `low`, the house's roof (its first platform); under that it is
+// inside the house. Every point of its forward part is moved: those on its
+// front face (and the plate on its leg's face) onto the slant, those further
+// in less, to none at the arch's inner face, so the funnel's own plating and
+// pipes run down the slant into the bridge and nothing is left open between
+// them.
+// Under the roof the house's after face is further forward than at it --
+// 23.5 m and more where the house is as wide as the funnel, between its
+// lower deckhouse and its roof -- so there the front is drawn on to `deep`,
+// well inside it, over the half metre under the roof.
+const FRONT = { to: 22.8, deep: 24.2, low: 14.5, high: 17.6 };
+const frontShift = (() => {
+  const P = funnel.P, B = 0.25, face = new Map(), inner = new Map();
+  for (let i = 0; i < P.length; i += 3) {
+    if (P[i + 2] <= FUNNEL.z) continue;
+    const k = Math.round((P[i + 1] - FUNNEL.y) / B);
+    face.set(k, Math.max(face.get(k) ?? -Infinity, P[i + 2]));
   }
-  return (y) => {
-    const h = Math.max(0, y - FUNNEL.y), k = Math.floor(h), f = h - k;
-    const a = w.get(k) ?? w.get(0), b = w.get(k + 1) ?? a;
-    return a + (b - a) * f - 0.05;
+  for (let i = 0; i < P.length; i += 3) {
+    const k = Math.round((P[i + 1] - FUNNEL.y) / B);
+    if (Math.abs(P[i]) < 1 && P[i + 2] > FUNNEL.z && P[i + 2] < face.get(k) - 0.5) inner.set(k, Math.max(inner.get(k) ?? -Infinity, P[i + 2]));
+  }
+  const at = (m, y) => {
+    const h = (y - FUNNEL.y) / B, a = Math.floor(h), f = h - a;
+    const va = m.get(a) ?? m.get(a + 1), vb = m.get(a + 1) ?? va;
+    return va === undefined ? undefined : va + (vb - va) * f;
   };
-})();
-/** A fairing from `za` to `zb` along her, its roof `roof(z)` high, from her deck up: its roof and its two sides, in points shared along each so it shades smooth. { P, T, out }: its points, its faces, and which way each face looks out. */
-function fairing(za, zb, roof, n = 40, m = 10, k = 12, crown = 0) {
-  const P = [], T = [];
-  const pt = (x, y, z) => { P.push(x, y, z); return P.length / 3 - 1; };
-  const zs = Array.from({ length: n + 1 }, (_, i) => za + ((zb - za) * i) / n);
-  // Its roof, across her from side to side.
-  // Rounded over from side to side, `crown` metres higher in its middle
-  // than at its sides (never more than a third of its height there).
-  const rise = (z) => Math.min(crown, (roof(z) - FUNNEL.y) / 3);
-  const top = zs.map((z) => {
-    const y = roof(z), h = FUNNEL_HALF(y - rise(z)), c = rise(z);
-    return Array.from({ length: k + 1 }, (_, j) => { const t = -1 + (2 * j) / k; return pt(h * t, y - c + c * Math.sqrt(1 - t * t), z); });
-  });
-  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) T.push([top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1], [0, 1, 0]]);
-  // Its sides, her deck to its roof.
-  for (const sg of [1, -1]) {
-    const side = zs.map((z) => { const yt = roof(z) - rise(z); return Array.from({ length: m + 1 }, (_, j) => { const y = FUNNEL.y - 0.05 + ((yt - FUNNEL.y + 0.05) * j) / m; return pt(sg * FUNNEL_HALF(y), y, z); }); });
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) T.push([side[i][j], side[i + 1][j], side[i + 1][j + 1], side[i][j + 1], [sg, 0, 0]]);
+  // The slant: where its front face is at a height.
+  const zHigh = at(face, FRONT.high);
+  const line = (y) => (y <= FRONT.low - 0.5 ? FRONT.deep
+    : y <= FRONT.low ? FRONT.deep + (FRONT.to - FRONT.deep) * (y - FRONT.low + 0.5) / 0.5
+      : FRONT.to + (zHigh - FRONT.to) * (y - FRONT.low) / (FRONT.high - FRONT.low));
+  /** How far a point at (y, z) of the funnel moves forward. */
+  const shift = (y, z) => {
+    if (y >= FRONT.high || z <= FUNNEL.z) return 0;
+    const zf = at(face, y), zi = Math.min(at(inner, y) ?? FUNNEL.z + 3, zf - 2);
+    const t = Math.min(1, Math.max(0, (z - zi) / (zf - zi)));
+    return Math.max(0, line(y) - zf) * t;
+  };
+  for (let i = 0; i < P.length; i += 3) P[i + 2] += shift(P[i + 1], P[i + 2]);
+  // What stood proud of its front -- the end of the stay the model runs down
+  // its side, folded round its corner -- would stand out of the slant in
+  // strings: off it, so the slant is plating alone where it meets the bridge.
+  const T = funnel.T, keep = [];
+  let proud = 0;
+  for (let t = 0; t < T.length; t += 3) {
+    const c = [0, 1, 2].map((k) => (P[T[t] * 3 + k] + P[T[t + 1] * 3 + k] + P[T[t + 2] * 3 + k]) / 3);
+    const out = c[1] > FRONT.low - 0.6 && c[1] < FRONT.high && c[2] > line(c[1]) + 0.05;
+    if (out) { proud++; continue; }
+    keep.push(T[t], T[t + 1], T[t + 2]);
   }
-  return { P, T };
-}
-const smooth = (u) => u * u * (3 - 2 * u);
-const fairings = [
-  fairing(FAIRING.aft.z0 - FAIRING.aft.run + 0.02, FAIRING.aft.z0, (z) => {
-    const u = Math.min(1, (FAIRING.aft.z0 - z) / FAIRING.aft.run);
-    return FUNNEL.y - 0.05 + (FAIRING.aft.y - FUNNEL.y + 0.05) * Math.pow(Math.max(0, 1 - Math.pow(u, FAIRING.aft.p)), 1 / FAIRING.aft.p);
-  }, 40, 10, 12, 1.2),
-  fairing(FAIRING.fwd.z0, FAIRING.fwd.z1, (z) => FAIRING.fwd.y0 + (FAIRING.fwd.y1 - FAIRING.fwd.y0) * smooth((z - FAIRING.fwd.z0) / (FAIRING.fwd.z1 - FAIRING.fwd.z0)), 16, 10, 12, 0.6),
-];
-const AFT_CASING = { x: 1.3, y: [FUNNEL.y + 10.0, FUNNEL.y + 13.45], z: [FUNNEL.z - 7.22, FUNNEL.z - 6.7] };
+  funnel.T = keep;
+  console.log(`her funnel's front raked into her bridge, ${proud} faces proud of it off`);
+  return shift;
+})();
 
 /** How much bigger her turrets are than the Kongo's: 41 cm for 35.6 cm. */
 const GUN = 1.12;
@@ -347,7 +538,18 @@ function reshape(m) {
       m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0);
     }
     console.log(`the Amagi's bridge: ${bridge.T.length / 3} faces on her, piece ${BRIDGE.node}`);
-    // The Owari's funnel, and the casing up its back.
+    {
+      const b = m.P.length / 3;
+      for (let i = 0; i < aftHouse.P.length; i += 3) {
+        m.P.push(aftHouse.P[i], aftHouse.P[i + 1], aftHouse.P[i + 2]); m.N.push(0, 1, 0); m.NS.push(NaN, NaN, NaN); m.UV.push(0, 0);
+      }
+      for (let t = 0; t < aftHouse.T.length; t += 3) {
+        m.T.push(b + aftHouse.T[t], b + aftHouse.T[t + 1], b + aftHouse.T[t + 2]);
+        m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0);
+      }
+      console.log(`the Amagi's after superstructure: ${aftHouse.T.length / 3} faces on her`);
+    }
+    // The Owari's funnel.
     const base2 = m.P.length / 3;
     const addV = (x, y, z) => { m.P.push(x, y, z); m.N.push(0, 1, 0); m.NS.push(NaN, NaN, NaN); m.UV.push(0, 0); return m.P.length / 3 - 1; };
     const face = (a, b, c) => { m.T.push(a, b, c); m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0); };
@@ -359,25 +561,7 @@ function reshape(m) {
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
       if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) { face(a, b, c); face(a, c, d); } else { face(a, c, b); face(a, d, c); }
     };
-    for (const q of legPlate) quad(q.map(([x, y]) => [x, y, LEG_FACE.z + 0.01]), [0, 0, 1]);
-    // The fairings carrying her funnel down into her (FAIRING).
-    for (const f of fairings) {
-      const o = m.P.length / 3;
-      for (let i = 0; i < f.P.length; i += 3) addV(f.P[i], f.P[i + 1], f.P[i + 2]);
-      for (const [a, b, c, d, out] of f.T) {
-        const A = [a, b, c].map((v) => [f.P[v * 3], f.P[v * 3 + 1], f.P[v * 3 + 2]]);
-        let u = [0, 1, 2].map((q) => A[1][q] - A[0][q]), w = [0, 1, 2].map((q) => A[2][q] - A[0][q]);
-        let nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-        if (Math.hypot(...nrm) < 1e-9) { const D = [f.P[d * 3], f.P[d * 3 + 1], f.P[d * 3 + 2]]; u = [0, 1, 2].map((q) => A[2][q] - A[0][q]); w = [0, 1, 2].map((q) => D[q] - A[0][q]); nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; }
-        const fl = nrm[0] * out[0] + nrm[1] * out[1] + nrm[2] * out[2] < 0;
-        if (fl) { face(o + a, o + c, o + b); face(o + a, o + d, o + c); } else { face(o + a, o + b, o + c); face(o + a, o + c, o + d); }
-      }
-    }
-    const { x: h, y: [y0, y1], z: [zb, zf] } = AFT_CASING;
-    quad([[-h, y0, zb], [h, y0, zb], [h, y1, zb], [-h, y1, zb]], [0, 0, -1]);
-    for (const sg of [1, -1]) quad([[sg * h, y0, zb], [sg * h, y0, zf], [sg * h, y1, zf], [sg * h, y1, zb]], [sg, 0, 0]);
-    quad([[-h, y1, zb], [h, y1, zb], [h, y1, zf], [-h, y1, zf]], [0, 1, 0]);
-    quad([[-h, y0, zb], [h, y0, zb], [h, y0, zf], [-h, y0, zf]], [0, -1, 0]);
+    for (const q of legPlate) quad(q.map(([x, y]) => [x, y, LEG_FACE.z + 0.01 + frontShift(y, LEG_FACE.z)]), [0, 0, 1]);
     console.log(`the Owari's funnel: ${funnel.T.length / 3} faces on her, at ${FUNNEL.z.toFixed(2)}`);
   }
   return { loa: LOA };
@@ -400,13 +584,16 @@ const box = (z, y0, y1, node, aft, to = at(z)) => ({
   x: [-6.5, 6.5], y: [y0, y1], z: aft ? [to - 19, to + 10] : [to - 10, to + 19], nodes: [node],
 });
 
+const OUT = 'client/js/render/yumihariHull.data.js';
+/** Her twin 12.7 cm: how far out from her middle, and where along her. */
+const HA_TWINS = { x: 7.9, z: [3.5, 16.3] };
 if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   await prepare({
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
     src: SRC,
-    out: 'client/js/render/yumihariHull.data.js',
-    credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0; her funnel off the owner\'s Kii-class battleship Owari model',
-    what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge and the Owari\'s funnel on her',
+    out: OUT,
+    credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge and after superstructure off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0; her funnel off the owner\'s Kii-class battleship Owari model',
+    what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge and after superstructure and the Owari\'s funnel on her',
     loa: KONGO_LOA, draught: 9.7, bow: '+z', endsBelow: 16,
     paints: SATSUMA_PAINTS, paint, paintLines: [0, BOOT], deckPaints: ['wood'],
     deckFallback: 7.5, amax: 2.0,
@@ -437,4 +624,27 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
       ], min: 20, hullToo: true, nodes: [708, 724, 728, 756] },
     },
   });
+  // Her four twin 12.7 cm, the Owari's own mounting (prepare-owari-hull.mjs
+  // ha2), two a side on her forecastle deck abreast her funnel: one abreast
+  // its after leg, one abreast its forward leg, each trained out on her beam
+  // and the same each side (HA_TWINS).
+  const pair = (x, z) => [[x, z, Math.PI / 2], [-x, z, -Math.PI / 2]];
+  // And two more on the platforms of her after superstructure, where the
+  // Amagi's twin 100 mm stood (HA_AFT).
+  await plantGuns(OUT, { ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z)], r: 0.8 } });
+  {
+    const file = path.join(ROOT, OUT);
+    let src = readFileSync(file, 'utf8');
+    const MOUNTS = JSON.parse(src.match(/^export const MOUNTS = (.*);$/m)[1]);
+    const GUNS = JSON.parse(src.match(/^export const GUNS = (.*);$/m)[1]);
+    // Each the same height as its fellow on her other side: the higher.
+    for (const s of MOUNTS.ha2) {
+      const t = MOUNTS.ha2.find((u) => u.x === -s.x && u.z === s.z);
+      if (t) s.y = t.y = Math.max(s.y, t.y);
+    }
+    for (const s of MOUNTS.ha2) s.my = +(s.y + GUNS.ha2.trunnion[1]).toFixed(2);
+    console.log('ha2:', MOUNTS.ha2.map((m) => `(${m.x}, ${m.z}) y ${m.y} my ${m.my}`).join(' '));
+    src = src.replace(/^export const MOUNTS = .*;$/m, () => `export const MOUNTS = ${JSON.stringify(MOUNTS)};`);
+    writeFileSync(file, src);
+  }
 }

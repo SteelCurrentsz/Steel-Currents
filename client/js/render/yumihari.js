@@ -51,7 +51,9 @@ const SHIP = krissShip({
   look: 'satsuma', weathered: true, lift: false,
   // Her belt from No.1's barbette to No.4's, as the Kongo's, her armour deck
   // over it, and the barbettes of her four turrets.
-  armour: { citadel: [-77, 66], deck: 4.0, foot: -3.0, inset: 0.6, barbette: 4.9 },
+  // The armour deck half a metre under her quarterdeck (3.92 m at its
+  // lowest): laid at 4 m it stood through the planking there, grey.
+  armour: { citadel: [-77, 66], deck: 3.4, foot: -3.0, inset: 0.6, barbette: 4.9 },
   own: { after: ports },
 });
 
