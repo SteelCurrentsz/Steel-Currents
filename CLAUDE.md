@@ -95,7 +95,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   leaves the hull" for small ships, so variety is shading only: wave groups
   (per-swell slope envelopes moving at group speed), crossing chop on the
   first three octaves, and two gust fields. From a height (`aloft` in the
-  ocean fragment) the swell's slope light and crest colour fade out, as they
+  ocean fragment), and with distance across it, the swell's slope light and
+  crest colour fade out, as they
   lined up into stripes across the sea when zoomed out.
 
 ## Modding
