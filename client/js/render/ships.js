@@ -41,7 +41,7 @@ import { composeDesign, donorsOf } from './composite.js';
  */
 let buildMonsterOne;
 let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildTillman, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts, buildNorthCarolina,
-  buildFuso, buildMutsu, buildAgincourt, buildKongo, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
+  buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
   buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildIndianapolis, buildAlaska, buildDesMoines, buildBrooklyn, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildLouisiana, buildOregon, buildScheer, buildTiconderoga, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildLiberty, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -90,7 +90,8 @@ const SCULPTED = {
   agincourt: () => import('./agincourt.js').then((m) => { buildAgincourt = m.buildAgincourt; }),
   // And the Tiger, off the owner's models of her (see tiger.js).
   tiger: () => import('./tiger.js').then((m) => { KRISS.tiger = m.buildTiger; }),
-  kongo: () => import('./kongo.js').then((m) => { buildKongo = m.buildKongo; }),
+  // And the Kongo, off the owner's model of her, in the Satsuma's look (see kongo.js).
+  kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
   matsu: () => import('./matsu.js').then((m) => { buildMatsu = m.buildMatsu; }),
   yukikaze: () => import('./yukikaze.js').then((m) => { buildYukikaze = m.buildYukikaze; }),
   fletcher: () => import('./fletcher.js').then((m) => { KRISS.fletcher = m.buildFletcher; }),
@@ -1131,21 +1132,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Kongo: the owner's sculpts of her hull and superstructure, her
-  // bridge and every gun she carried.
-  if (cls.id === 'kongo') {
-    const built = buildKongo();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
     };
   }
 
