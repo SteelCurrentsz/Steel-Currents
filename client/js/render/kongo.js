@@ -20,6 +20,38 @@
 import * as D from './kongoHull.data.js';
 import { krissShip } from './krissShip.js';
 
+/**
+ * The ports her 15.2 cm look out of, in her datasheet's order, pairs alike:
+ * how far aft and forward of its pivot each embrasure in her side is open,
+ * as the model draws it. Each gun stands in a recess in her side whose back
+ * is in the plane of its pivot; the foremost and aftmost pairs' recesses
+ * open on out along her side, and are taken three metres that way.
+ */
+const PORTS = [
+  [-1.0, 3.0], [-1.0, 3.0], [-1.05, 0.8], [-1.05, 0.8], [-1.2, 0.85], [-1.2, 0.85],
+  [-0.9, 1.05], [-0.9, 1.05], [-0.8, 0.95], [-0.8, 0.95], [-3.0, 0.75], [-3.0, 0.75],
+  [-3.0, 0.25], [-3.0, 0.25],
+];
+// The embrasures' sill and head, a gun's height either side of its bore.
+const PORT_Y = 5.5;
+const PORT_HIGH = 0.6;
+
+/**
+ * Each casemate gun's port (`userData.casemate`, see survey-arcs.mjs and the
+ * gun sight in game.js): its barrel goes out through her side there by
+ * design, and its layer looks out through it.
+ */
+function ports(g) {
+  g.userData.secMounts.forEach((m, i) => {
+    const [aft, fwd] = PORTS[i];
+    const s = Math.sign(m.position.x);
+    m.userData.casemate = {
+      x: m.position.x + s * 0.05, y: PORT_Y, z: m.position.z + (aft + fwd) / 2,
+      half: (fwd - aft) / 2, high: PORT_HIGH,
+    };
+  });
+}
+
 const SHIP = krissShip({
   id: 'kongo', data: D,
   paints: { steel: 0x6b6d73, steelDark: 0x4e5055, gun: 0x6b6d73, gunDark: 0x4e5055, deckDark: 0x736c66 },
@@ -29,6 +61,7 @@ const SHIP = krissShip({
   // Her belt from No.1's barbette to No.4's, her armour deck over it, and
   // the barbettes of her four turrets.
   armour: { citadel: [-72, 66], deck: 4.0, foot: -3.0, inset: 0.6, barbette: 4.4 },
+  own: { after: ports },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
