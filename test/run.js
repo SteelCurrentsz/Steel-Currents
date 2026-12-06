@@ -3423,6 +3423,35 @@ check("the Yukikaze trains both banks out and throws their fish over her side, w
   });
 });
 
+check('the Yumihari carries eight 41 cm and the Kongo\'s fourteen casemates as 14 cm, loaded faster, each looking out of her side', async () => {
+  const cls = SHIP_CLASSES.yumihari;
+  assert.ok(SHIP_ORDER.includes('yumihari'), 'she is not in the yard');
+  assert.equal(cls.typeName, 'Battlecruiser');
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [2, 2, 2, 2]);
+  assert.equal(cls.gun.caliber, 410);
+  const sec = cls.secondary.mounts;
+  assert.equal(sec.length, 14, 'she does not carry fourteen 14 cm');
+  for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'not seven 14 cm a side');
+  assert.equal(cls.secondary.caliber, 140);
+  assert.ok(cls.secondary.reload < SHIP_CLASSES.kongo.secondary.reload && cls.secondary.reload < SHIP_CLASSES.amagi.secondary.reload,
+    'her 14 cm load no faster than the Kongo\'s or the Amagi\'s');
+  assert.equal(cls.datasheet.secondary.barrels, 14);
+  // Each looks out on her own beam and never across her.
+  const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
+  const near = solveBallistic(cls.secondary, 3000, 10).elev;
+  for (const m of sec) {
+    const beam = (Math.sign(m.x) * Math.PI) / 2;
+    assert.ok(fires(m, beam, near), `the 14 cm at ${m.x}, ${m.z} cannot fire on her beam`);
+    assert.ok(!fires(m, -beam, Math.PI / 4), `the 14 cm at ${m.x}, ${m.z} fires across her`);
+  }
+  await loadShips(['yumihari']);
+  const g = buildShip('yumihari').group;
+  assert.equal(g.userData.turrets.length, 4);
+  assert.equal(g.userData.secMounts.length, 14);
+  assert.equal(g.userData.secMounts.filter((m) => m.userData.casemate).length, 10, 'her casemate guns have no ports');
+  surveyedArcsHold('yumihari');
+});
+
 check('the Fuso is commissioned before the Mutsu, after the Kongo and the Amagi', () => {
   const i = SHIP_ORDER.indexOf('fuso');
   assert.ok(i >= 0, 'the Fuso is not in the yard');

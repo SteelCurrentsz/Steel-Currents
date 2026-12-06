@@ -21213,9 +21213,9 @@ export const SHIP_CLASSES = {
 // IJN Yumihari: a battlecruiser on the Kongo's hull made over -- lengthened
 // to 250 m and made a little wider (see build/prepare-yumihari-hull.mjs) --
 // her superstructure taken off her, and eight 41 cm/45 in four twin turrets
-// where the Kongo carried her 35.6 cm. Her superstructure, her secondary and
-// anti-aircraft batteries and her catapult are still to come: until then
-// she carries her main battery alone.
+// where the Kongo carried her 35.6 cm, and fourteen 14 cm in the Kongo's
+// casemates. Her superstructure, her anti-aircraft battery and her catapult
+// are still to come.
 {
   const K = SHIP_CLASSES.kongo;
   const A = SHIP_CLASSES.amagi;
@@ -21227,7 +21227,7 @@ export const SHIP_CLASSES = {
     className: 'Yumihari',
     type: 'BB',
     typeName: 'Battlecruiser',
-    blurb: 'The Kongo lengthened and widened into a battlecruiser: eight 41 cm in four twin turrets.',
+    blurb: 'The Kongo lengthened and widened into a battlecruiser: eight 41 cm in four twin turrets and fourteen casemate 14 cm.',
     // No funnels yet: she makes her smoke from her stern (funnelsOf).
     hull: { ...K.hull, funnels: [], length: 250.05, beam: 32.9 },
     hp: 74000,
@@ -21243,14 +21243,41 @@ export const SHIP_CLASSES = {
     ],
     // The Amagi's and the Nagato's 41 cm/45, laid as the Kongo's guns are.
     gun: { ...A.gun, elev: K.gun.elev, reach: 15.95, traverse: 0.06 },
-    secondary: null,
+    // Fourteen 14 cm/50 3rd Year Type in the Kongo's casemates, seven a side
+    // in her side under her forecastle deck, the Kongo's own guns where her
+    // model stands them (moved out with her side), stowed as the Kongo's are:
+    // the Amagi's 14 cm, loaded faster than either ship's. Arcs surveyed off
+    // her model (build/survey-arcs.mjs).
+    secondary: {
+      ...K.secondary,
+      name: '14 cm/50 3rd Year Type',
+      reach: 5.4,
+      caliber: 140, reload: 6.0, traverse: 0.14, range: 11000, sigma: 1.5,
+      shells: A.secondary.shells,
+      mounts: [
+        { x: -10.149, z: 47.078, angle: -1.18, arc: 1.24, rest: 0.0, guns: 1, my: 5.38, mask: [[0.04, 0.08, 0.21]] },
+        { x: 10.142, z: 47.078, angle: 1.18, arc: 1.24, rest: 0.0, guns: 1, my: 5.38, mask: [[-0.08, -0.04, 0.21]] },
+        { x: 11.111, z: 34.527, angle: 1.56, arc: 1.12, rest: 0.5606, guns: 1, my: 5.36 },
+        { x: -11.112, z: 34.559, angle: -1.57, arc: 1.12, rest: -0.5649, guns: 1, my: 5.36 },
+        { x: 11.843, z: 19.147, angle: 1.56, arc: 1.14, rest: 0.4722, guns: 1, my: 5.36 },
+        { x: -11.843, z: 19.161, angle: -1.57, arc: 1.14, rest: -0.4746, guns: 1, my: 5.36 },
+        { x: 12.159, z: 5.524, angle: 1.6, arc: 1.15, rest: 2.5767, guns: 1, my: 5.36 },
+        { x: -12.188, z: 5.555, angle: -1.6, arc: 1.15, rest: -2.581, guns: 1, my: 5.36 },
+        { x: 12.083, z: -8.032, angle: 1.56, arc: 1.12, rest: 2.5767, guns: 1, my: 5.36 },
+        { x: -12.082, z: -8.001, angle: -1.56, arc: 1.12, rest: -2.581, guns: 1, my: 5.36 },
+        { x: -11.609, z: -19.775, angle: -2.03, arc: 1.14, rest: -3.1416, guns: 1, my: 5.38, mask: [[3.09, -3.11, 0.018]] },
+        { x: 11.604, z: -19.775, angle: 2.03, arc: 1.14, rest: 3.1416, guns: 1, my: 5.38, mask: [[3.11, -3.09, 0.018]] },
+        { x: -10.043, z: -28.837, angle: -1.88, arc: 1.02, rest: -2.7925, guns: 1, my: 5.38 },
+        { x: 10.044, z: -28.837, angle: 1.88, arc: 1.02, rest: 2.7925, guns: 1, my: 5.38 },
+      ],
+    },
     aa: { range: 0, dps: 0, guns: [] },
     planes: null,
     datasheet: {
       displacement: 44000,
       aircraft: 0,
       mainRounds: 800,
-      secondary: null,
+      secondary: { caliber: 140, label: '14cm', barrels: 14, rounds: 2100 },
       tertiary: [],
     },
   };
@@ -26754,7 +26781,7 @@ export const HULL_TOUGHNESS = 2.3;
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yumihari', 'yamato', 'musashi', 'satsuma', 'satsuma2',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2', 'yumihari',
   'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**

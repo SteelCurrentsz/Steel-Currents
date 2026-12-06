@@ -39,11 +39,11 @@ const NAMES = (() => {
 })();
 // What the Kongo is cut without (see prepare-kongo-hull.mjs): her broken
 // ends and her flags, and her catapult's girder and cradles; and, for her,
-// every gun but her main battery, her boats and their crane, and her
-// deckhouses.
+// every gun but her main battery and her casemate battery, her boats and
+// their crane, and her deckhouses.
 const DROP = NAMES.filter((n) => /_0$/.test(n) && (
   /_crack_|Razlom|^flag_mesh|^CatapultShape_|^Cradle[12]Shape_/.test(n)
-  || /150mm50|127mm40|Type96|Type93|_Boats_|Cutter|Motor_Launch|Boat_Stowage|^CraneShape|DeckHouse|AircraftDeckRails/.test(n)));
+  || /127mm40|Type96|Type93|_Boats_|Cutter|Motor_Launch|Boat_Stowage|^CraneShape|DeckHouse|AircraftDeckRails/.test(n)));
 
 // Her hull plating and deck, the model's four sections and the strips that
 // join them; and her turrets, No.1 to No.4, with where each trains about
@@ -56,6 +56,11 @@ const TURRETS = [
   { node: 678, x: 0, z: -65.932 },
 ];
 const SCREWS = [756, 728, 708, 724];
+// The Kongo's fourteen casemate guns, seven a side in her side under her
+// forecastle deck: kept for her 14 cm, and widened with her side as it is
+// (they stand where she is not lengthened), so each sits in its port as the
+// Kongo's does.
+const CASEMATES = [250, 254, 258, 262, 274, 278, 485, 489, 501, 505, 509, 513, 517, 521];
 // Her forecastle deck, 6.2 m over her waterline, from the break of her
 // quarterdeck to No.1; and the barbettes of No.2 and No.3 that stand on it.
 // Her rail along its edges stays (`rail`: within that of her side, no
@@ -125,7 +130,7 @@ function reshape(m) {
     const l = m.L[t];
     const vs = [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]];
     let drop = false;
-    if (!turretOf.has(l)) {
+    if (!turretOf.has(l) && !CASEMATES.includes(l)) {
       let tall = 0, hi = -Infinity, lo = Infinity, span = 0;
       for (const v of vs) {
         const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
@@ -232,6 +237,9 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
         box(-65.932, 5.3, 10.2, 678, true),
       ], gun: { guns: 2, minLen: 4, tris: 4000, barrelTris: 900, rests: [0, 0, PI, PI],
         test: (p) => p.pz1 - p.pz0 > 9 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 2.3 && Math.abs(p.px0 + p.px1) / 2 < 2.3 } },
+      // Her fourteen 14 cm, the Kongo's casemate guns, seven a side.
+      sec: { auto: { regions: [{}], nodes: CASEMATES, byNode: true, size: [1.5, 8], minFaces: 100, gap: 0.02 },
+        gun: { whole: true, tris: 600, error: 0.01 } },
       screw: { boxes: [
         { x: [4.4, 9.3], y: [-8, -3.7], z: [at(-79) - 1.6, at(-79) + 1.6] },
         { x: [-10, -5.0], y: [-8, -3.7], z: [at(-79) - 1.6, at(-79) + 1.6] },
