@@ -3423,12 +3423,16 @@ check("the Yukikaze trains both banks out and throws their fish over her side, w
   });
 });
 
-check('the Yumihari carries eight 41 cm and the Kongo\'s fourteen casemates as 14 cm, loaded faster, each looking out of her side', async () => {
+check('the Yumihari carries eight 41 cm, No.3 over No.4, and the Kongo\'s fourteen casemates as 14 cm, loaded faster, each looking out of her side', async () => {
   const cls = SHIP_CLASSES.yumihari;
   assert.ok(SHIP_ORDER.includes('yumihari'), 'she is not in the yard');
   assert.equal(cls.typeName, 'Battlecruiser');
   assert.deepEqual(cls.turrets.map((t) => t.guns), [2, 2, 2, 2]);
   assert.equal(cls.gun.caliber, 410);
+  // No.3 superfires over No.4, just forward of her, as No.2 over No.1.
+  const [no1, no2, no3, no4] = cls.turrets;
+  assert.ok(no3.my > no4.my + 2 && no3.z - no4.z > 10 && no3.z - no4.z < 16, 'No.3 does not superfire just forward of No.4');
+  assert.ok(no2.my > no1.my + 2, 'No.2 does not superfire over No.1');
   const sec = cls.secondary.mounts;
   assert.equal(sec.length, 14, 'she does not carry fourteen 14 cm');
   for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'not seven 14 cm a side');
