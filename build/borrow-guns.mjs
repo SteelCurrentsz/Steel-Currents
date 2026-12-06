@@ -165,3 +165,43 @@ export async function turnBarrels(out, kind, { r0, r1, from = 0.2, rgb, sides = 
   writeFileSync(file, src);
   console.log(`${kind}: ${g.muzzles.length} barrels turned, ${T.length / 3} triangles`);
 }
+
+/**
+ * A copy of a kind's piece, as `to`, without the faces `drop(c, ys, rs)`
+ * picks (c a face's middle; ys and rs its corners' heights and distances out
+ * from the mounting's axis): a mounting off another model without what it
+ * stood in there, its tub, say. The copy's mountings are `from`'s that
+ * `take(m)` picks, moved over to it.
+ */
+export function trimPiece(out, from, to, drop, take) {
+  const file = path.isAbsolute(out) ? out : path.join(ROOT, out);
+  let src = readFileSync(file, 'utf8');
+  const GUNS = JSON.parse(src.match(/^export const GUNS = (.*);$/m)[1]);
+  const MOUNTS = JSON.parse(src.match(/^export const MOUNTS = (.*);$/m)[1]);
+  const b = Buffer.from(GUNS[from].house, 'base64');
+  const head = b.readUInt32LE(0), nt = b.readUInt32LE(4), nv = head & 0x3fffffff, painted = (head & 0x80000000) !== 0;
+  if (!(head & 0x40000000)) throw new Error(`${from}: not a compact piece`);
+  let p = 8;
+  const posAt = p; p += nv * 6;
+  p += nv * 3;
+  if (painted) p += nv * 3;
+  p += p % 2;
+  const idxAt = p;
+  const P = (v, k) => b.readInt16LE(posAt + (v * 3 + k) * 2) / 100;
+  const keep = [];
+  for (let t = 0; t < nt; t++) {
+    const vs = [0, 1, 2].map((e) => b.readUInt16LE(idxAt + (t * 3 + e) * 2));
+    const c = [0, 1, 2].map((k) => (P(vs[0], k) + P(vs[1], k) + P(vs[2], k)) / 3);
+    const ys = vs.map((v) => P(v, 1)), rs = vs.map((v) => Math.hypot(P(v, 0), P(v, 2)));
+    if (!drop(c, ys, rs)) keep.push(...vs);
+  }
+  const idx = Buffer.from(Uint16Array.from(keep).buffer);
+  const house = Buffer.concat([b.subarray(0, 4), Buffer.from(new Uint32Array([keep.length / 3]).buffer), b.subarray(8, idxAt), idx]);
+  GUNS[to] = { ...GUNS[from], house: house.toString('base64') };
+  MOUNTS[to] = MOUNTS[from].filter(take);
+  MOUNTS[from] = MOUNTS[from].filter((m) => !take(m));
+  console.log(`${to}: the ${from} without ${nt - keep.length / 3} of its ${nt} faces, ${MOUNTS[to].length} of its mountings`);
+  src = src.replace(/^export const GUNS = .*;$/m, () => `export const GUNS = ${JSON.stringify(GUNS)};`)
+    .replace(/^export const MOUNTS = .*;$/m, () => `export const MOUNTS = ${JSON.stringify(MOUNTS)};`);
+  writeFileSync(file, src);
+}

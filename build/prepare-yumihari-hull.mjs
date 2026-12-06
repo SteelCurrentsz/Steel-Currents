@@ -36,9 +36,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { prepare, ROOT } from './kriss-hull.mjs';
-import { plantGuns } from './borrow-guns.mjs';
+import { plantGuns, trimPiece } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
-import { amagiBridge, amagiAft, AMAGI_DECK, AMAGI_AFT_DECK } from './amagi-bridge.mjs';
+import { amagiBridge, amagiAft, AMAGI_DECK, AMAGI_AFT_DECK, AMAGI_LIGHT_AA } from './amagi-bridge.mjs';
 import { owariFunnel } from './owari-funnel.mjs';
 
 const SRC = 'assets/models/ijn_kongo-balanced-compressed.glb';
@@ -587,6 +587,17 @@ const box = (z, y0, y1, node, aft, to = at(z)) => ({
 const OUT = 'client/js/render/yumihariHull.data.js';
 /** Her twin 12.7 cm: how far out from her middle, and where along her. */
 const HA_TWINS = { x: 7.9, z: [3.5, 16.3] };
+/** And a fifth pair on her forecastle deck abreast the after end of her bridge, outboard of its lowest platform. */
+const HA_BRIDGE = { x: 11.7, z: 27.5 };
+/**
+ * Her four triple 25 mm a side on her forecastle deck along the foot of her
+ * bridge, forward of HA_BRIDGE, where the owner marked them on a picture of
+ * her (read off it with a view of her laid over it): in echelon, each a
+ * little forward of and further in than the one before, the forward three
+ * partly under the edge of her bridge's lowest platform; each trained out 45
+ * degrees off her bow, all alike.
+ */
+const DECK_AA = { at: [[8.95, 31.9], [6.8, 34.7], [5.4, 37.2], [4.0, 39.7]], rest: 45 };
 if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   await prepare({
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
@@ -631,19 +642,58 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   const pair = (x, z) => [[x, z, Math.PI / 2], [-x, z, -Math.PI / 2]];
   // And two more on the platforms of her after superstructure, where the
   // Amagi's twin 100 mm stood (HA_AFT).
-  await plantGuns(OUT, { ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z)], r: 0.8 } });
+  // And a fifth pair on her forecastle deck abreast the after end of her
+  // bridge (HA_BRIDGE).
+  //
+  // Her 25 mm: the Amagi's own trainable triples and singles
+  // (prepare-amagi-hull.mjs aa and aa2), each on the seat of one the Amagi's
+  // model draws on her bridge and after superstructure (AMAGI_LIGHT_AA: the
+  // model's own are left out of the cut), trained the way it lies; and her
+  // four triples a side on her forecastle deck along her bridge's foot
+  // (DECK_AA).
+  const R = Math.PI / 180, seats = new Map(), light = { aa: [], aa2: [] };
+  for (const [where, dz, dy] of [['bridge', BRIDGE.dz, BRIDGE.dy], ['aft', AFT_HOUSE.dz, AFT_HOUSE.dy]]) {
+    for (const [kind, x, y, z, rest] of AMAGI_LIGHT_AA[where]) {
+      const zz = +(z + dz).toFixed(3), yy = +(y + dy).toFixed(3);
+      for (const [sx, sr] of [[x, rest], [-x, -rest]]) {
+        light[kind].push([sx, zz, sr * R]);
+        seats.set(`${kind} ${sx} ${zz}`, yy);
+      }
+    }
+  }
+  for (const [x, z] of DECK_AA.at) light.aa.push([x, z, DECK_AA.rest * R], [-x, z, -DECK_AA.rest * R]);
+  await plantGuns(OUT, {
+    ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z), ...pair(HA_BRIDGE.x, HA_BRIDGE.z)], r: 0.8 },
+    aa: { from: ['amagi', 'aa'], at: light.aa, r: 0.5 },
+    aa2: { from: ['amagi', 'aa2'], at: light.aa2, r: 0.4 },
+  });
+  // The triples on the Amagi's seats without the tub the Amagi's deck
+  // triples stand in (its ring wall and its floor): on her platforms they
+  // stand on the plating, inside its rails, as the model draws them.
+  trimPiece(OUT, 'aa', 'aa3', (c, ys, rs) => (Math.hypot(c[0], c[2]) > 1.05 && c[1] < 0.45) || (Math.max(...ys) < -0.05 && Math.max(...rs) > 0.6),
+    (m) => seats.has(`aa ${m.x} ${m.z}`));
   {
     const file = path.join(ROOT, OUT);
     let src = readFileSync(file, 'utf8');
     const MOUNTS = JSON.parse(src.match(/^export const MOUNTS = (.*);$/m)[1]);
     const GUNS = JSON.parse(src.match(/^export const GUNS = (.*);$/m)[1]);
-    // Each the same height as its fellow on her other side: the higher.
-    for (const s of MOUNTS.ha2) {
-      const t = MOUNTS.ha2.find((u) => u.x === -s.x && u.z === s.z);
-      if (t) s.y = t.y = Math.max(s.y, t.y);
+    // The 25 mm on the Amagi's seats at their heights (her height map has
+    // the platform over a gun, where there is one).
+    for (const k of ['aa3', 'aa2']) for (const s of MOUNTS[k]) {
+      const y = seats.get(`${k === 'aa3' ? 'aa' : k} ${s.x} ${s.z}`);
+      if (y !== undefined) s.y = y;
     }
-    for (const s of MOUNTS.ha2) s.my = +(s.y + GUNS.ha2.trunnion[1]).toFixed(2);
-    console.log('ha2:', MOUNTS.ha2.map((m) => `(${m.x}, ${m.z}) y ${m.y} my ${m.my}`).join(' '));
+    // Those on her forecastle deck on it, not on the platform over them.
+    for (const s of MOUNTS.aa) if (s.y > ZONE.deck + 1) s.y = ZONE.deck;
+    // Each the same height as its fellow on her other side: the higher.
+    for (const k of ['ha2', 'aa', 'aa3', 'aa2']) {
+      for (const s of MOUNTS[k]) {
+        const t = MOUNTS[k].find((u) => u.x === -s.x && u.z === s.z);
+        if (t) s.y = t.y = Math.max(s.y, t.y);
+      }
+      for (const s of MOUNTS[k]) s.my = +(s.y + GUNS[k].trunnion[1]).toFixed(2);
+      console.log(`${k}:`, MOUNTS[k].map((m) => `(${m.x}, ${m.z}) y ${m.y} rest ${m.rest} my ${m.my}`).join(' '));
+    }
     src = src.replace(/^export const MOUNTS = .*;$/m, () => `export const MOUNTS = ${JSON.stringify(MOUNTS)};`);
     writeFileSync(file, src);
   }

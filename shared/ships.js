@@ -21217,9 +21217,11 @@ export const SHIP_CLASSES = {
 // 14 cm in the Kongo's casemates, and the Amagi's bridge aft of No.2 (cut
 // out of the owner's Amagi model, build/amagi-bridge.mjs) and the Owari's
 // trunked funnel abaft it (build/owari-funnel.mjs), with four of the Owari's
-// twin 12.7 cm about it, the Kongo's catapult abaft it, and abaft that the
-// Amagi's after superstructure with two more twin 12.7 cm on it. Her light
-// anti-aircraft guns are still to come.
+// twin 12.7 cm about it and a fifth pair abreast her bridge, the Kongo's
+// catapult abaft it, and abaft that the Amagi's after superstructure with
+// two more twin 12.7 cm on it. Her 25 mm are the Amagi's own triples and
+// singles, on her bridge and after superstructure where the Amagi's model
+// draws them, with four more triples a side along the foot of her bridge.
 {
   const K = SHIP_CLASSES.kongo;
   const A = SHIP_CLASSES.amagi;
@@ -21280,7 +21282,7 @@ export const SHIP_CLASSES = {
     // one a side on the lowest platform of her after superstructure, where
     // the Amagi's twin 100 mm stood (HA_AFT); trained outboard at rest.
     aa: {
-      range: 6200, dps: 48,
+      range: 6200, dps: 110,
       guns: [
         { name: '12.7 cm Type 89', caliber: 127, role: 'dp', reload: 4.0, range: 6200, piece: 'ha2',
           elev: { min: -0.14, max: 1.57 },
@@ -21296,6 +21298,86 @@ export const SHIP_CLASSES = {
               mask: [[1.38,  1.48,  0.786],  [1.47,  1.62,  0.699],  [1.61,  1.71,  0.611],  [1.7,  1.85,  0.524],  [1.84,  2,  0.437],  [1.99,  2.14,  0.35],  [2.13,  2.21,  0.262],  [2.2,  2.23,  0.21],  [2.22,  2.28,  0.175],  [2.27,  2.3,  0.14],  [2.29,  2.32,  0.123],  [2.31,  2.34,  0.105],  [2.33,  2.35,  0.088],  [2.34,  2.37,  0.07],  [2.36,  2.39,  0.053],  [2.38,  2.4,  0.035],  [2.39,  2.42,  0.018],  [2.41,  2.68,  -0.017],  [2.67,  2.75,  0],  [2.74,  2.82,  0.105],  [2.81,  2.84,  0.088],  [2.83,  2.86,  0.437],  [2.85,  2.88,  0.524],  [2.87,  2.89,  0.786],  [2.88,  2.95,  0.96],  [2.94,  2.98,  0.699],  [2.97,  3,  0.524],  [2.99,  3.02,  0.437],  [3.01,  3.05,  0.35],  [3.04,  3.07,  0.14],  [3.06,  3.1,  0.123],  [3.09,  3.12,  0.105],  [3.11,  -3.08,  -0.017],  [-3.09,  -3.04,  -0.026],  [-0.26,  -0.16,  -0.026],  [-0.17,  -0.07,  -0.017],  [-0.08,  -0.06,  0.035],  [-0.07,  -0.04,  0.123],  [-0.05,  -0.02,  0.262],  [-0.03,  0.1,  0.35],  [0.09,  0.12,  0.873],  [0.11,  0.31,  0.96],  [0.3,  0.36,  1.048],  [0.35,  0.47,  0.96],  [0.46,  0.57,  1.048]] },
             { x: 5.465, z: -31.267, angle: 1.34, arc: 2.85, rest: 1.5708, guns: 2, my: 11.02, lift: [[-2.16, -2.13, 0.018], [-2.14, -2.08, 0.105]], mask: [[-1.53, -1.33, 1.571], [-0.31, -0.28, -0.026], [-0.29, -0.25, 0], [-0.26, -0.23, 0.07], [-0.24, -0.2, 0.35], [-0.21, -0.13, 0.437], [-0.14, -0.04, 0.524], [-0.05, 0, 0.35], [-0.01, 0.03, 0.088], [0.02, 0.07, 0.07], [0.06, 0.08, 0], [-3.12, -2.85, 0.053], [-2.86, -2.81, 0.524], [-2.82, -2.69, 1.222], [-2.7, -2.66, 0.053], [-2.67, -2.64, -0.026], [-2.56, -2.46, -0.026], [-2.47, -2.45, 1.222], [-2.46, -2.08, 1.397]] },
             { x: -5.465, z: -31.267, angle: -1.34, arc: 2.85, rest: -1.5708, guns: 2, my: 11.02, lift: [[2.08, 2.14, 0.105], [2.13, 2.16, 0.018]], mask: [[2.08, 2.46, 1.397], [2.45, 2.47, 1.222], [2.46, 2.56, -0.026], [2.64, 2.67, -0.026], [2.66, 2.7, 0.053], [2.69, 2.82, 1.222], [2.81, 2.86, 0.524], [2.85, 3.12, 0.053], [-0.08, -0.06, 0], [-0.07, -0.02, 0.07], [-0.03, 0.01, 0.088], [0, 0.05, 0.35], [0.04, 0.14, 0.524], [0.13, 0.21, 0.437], [0.2, 0.24, 0.35], [0.23, 0.26, 0.07], [0.25, 0.29, 0], [0.28, 0.31, -0.026], [1.33, 1.53, 1.571]] },
+            // And a pair abreast the after end of her bridge, outboard of its lowest platform.
+            { x: 11.7, z: 27.5, angle: 1.5708, arc: 1.92, rest: 1.5708, guns: 2, my: 7.72 },
+            { x: -11.7, z: 27.5, angle: -1.5708, arc: 1.92, rest: -1.5708, guns: 2, my: 7.72 },
+          ] },
+        // Her triple 25 mm Type 96, the Amagi's own (without the tub her deck
+        // triples stand in): on the platforms of her bridge and her after
+        // superstructure where the Amagi's model draws them.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa3',
+          elev: { min: -0.175, max: 1.396 },
+          mounts: [
+            { x: 9.21, z: 25.042, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 3, my: 9.95 },
+            { x: -9.21, z: 25.042, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 3, my: 9.95 },
+            { x: 5.45, z: 26.532, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 3, my: 18.63 },
+            { x: -5.45, z: 26.532, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 3, my: 18.63 },
+            { x: 7.23, z: 27.282, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 3, my: 14.59 },
+            { x: -7.23, z: 27.282, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 3, my: 14.59 },
+            { x: 4.78, z: 36.402, angle: 0, arc: 1.66, rest: 0, guns: 3, my: 10.01 },
+            { x: -4.78, z: 36.402, angle: 0, arc: 1.66, rest: 0, guns: 3, my: 10.01 },
+            { x: 4.06, z: -38.09, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 3, my: 9.75 },
+            { x: -4.06, z: -38.09, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 3, my: 9.75 },
+            { x: 3.48, z: -29.97, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 3, my: 15.23 },
+            { x: -3.48, z: -29.97, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 3, my: 15.23 },
+          ] },
+        // And four a side on her forecastle deck along the foot of her bridge, in
+        // echelon where the owner marked them, in the Amagi's tubs, each trained
+        // out 45 degrees off her bow.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
+          elev: { min: -0.175, max: 1.396 },
+          mounts: [
+            { x: 8.95, z: 31.9, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 6.85 },
+            { x: -8.95, z: 31.9, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 3, my: 6.85 },
+            { x: 6.8, z: 34.7, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 6.85 },
+            { x: -6.8, z: 34.7, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 3, my: 6.85 },
+            { x: 5.4, z: 37.2, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 6.85 },
+            { x: -5.4, z: 37.2, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 3, my: 6.85 },
+            { x: 4, z: 39.7, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 6.85 },
+            { x: -4, z: 39.7, angle: -0.7854, arc: 1.66, rest: -0.7854, guns: 3, my: 6.85 },
+          ] },
+        // And her single 25 mm, the Amagi's, on her bridge and her after superstructure.
+        { name: '25 mm Type 96 single', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa2',
+          elev: { min: -0.175, max: 1.396 },
+          mounts: [
+            { x: 2.28, z: 22.932, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 14.42 },
+            { x: -2.28, z: 22.932, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 14.42 },
+            { x: 2.94, z: 24.322, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 18.47 },
+            { x: -2.94, z: 24.322, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 18.47 },
+            { x: 2.93, z: 24.732, angle: 2.0944, arc: 1.66, rest: 2.0944, guns: 1, my: 25.68 },
+            { x: -2.93, z: 24.732, angle: -2.0944, arc: 1.66, rest: -2.0944, guns: 1, my: 25.68 },
+            { x: 3.31, z: 24.982, angle: 2.0944, arc: 1.66, rest: 2.0944, guns: 1, my: 22.19 },
+            { x: -3.31, z: 24.982, angle: -2.0944, arc: 1.66, rest: -2.0944, guns: 1, my: 22.19 },
+            { x: 3.97, z: 25.112, angle: 2.618, arc: 1.66, rest: 2.618, guns: 1, my: 14.51 },
+            { x: -3.97, z: 25.112, angle: -2.618, arc: 1.66, rest: -2.618, guns: 1, my: 14.51 },
+            { x: 5.47, z: 25.782, angle: 2.7053, arc: 1.66, rest: 2.7053, guns: 1, my: 14.51 },
+            { x: -5.47, z: 25.782, angle: -2.7053, arc: 1.66, rest: -2.7053, guns: 1, my: 14.51 },
+            { x: 4.32, z: 26.892, angle: 2.0944, arc: 1.66, rest: 2.0944, guns: 1, my: 22.19 },
+            { x: -4.32, z: 26.892, angle: -2.0944, arc: 1.66, rest: -2.0944, guns: 1, my: 22.19 },
+            { x: 4.07, z: 26.952, angle: 2.0944, arc: 1.66, rest: 2.0944, guns: 1, my: 25.58 },
+            { x: -4.07, z: 26.952, angle: -2.0944, arc: 1.66, rest: -2.0944, guns: 1, my: 25.58 },
+            { x: 4.8, z: 29.072, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 22.19 },
+            { x: -4.8, z: 29.072, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 22.19 },
+            { x: 4.53, z: 29.142, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 25.68 },
+            { x: -4.53, z: 29.142, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 25.68 },
+            { x: 6.36, z: 30.282, angle: 0.9599, arc: 1.66, rest: 0.9599, guns: 1, my: 14.42 },
+            { x: -6.36, z: 30.282, angle: -0.9599, arc: 1.66, rest: -0.9599, guns: 1, my: 14.42 },
+            { x: 8.86, z: 30.612, angle: 1.0472, arc: 1.66, rest: 1.0472, guns: 1, my: 9.83 },
+            { x: -8.86, z: 30.612, angle: -1.0472, arc: 1.66, rest: -1.0472, guns: 1, my: 9.83 },
+            { x: 4.59, z: 30.782, angle: 0.9599, arc: 1.66, rest: 0.9599, guns: 1, my: 18.49 },
+            { x: -4.59, z: 30.782, angle: -0.9599, arc: 1.66, rest: -0.9599, guns: 1, my: 18.49 },
+            { x: 3.61, z: 32.222, angle: 0.9599, arc: 1.66, rest: 0.9599, guns: 1, my: 18.49 },
+            { x: -3.61, z: 32.222, angle: -0.9599, arc: 1.66, rest: -0.9599, guns: 1, my: 18.49 },
+            { x: 4.66, z: 32.572, angle: 0.9599, arc: 1.66, rest: 0.9599, guns: 1, my: 14.42 },
+            { x: -4.66, z: 32.572, angle: -0.9599, arc: 1.66, rest: -0.9599, guns: 1, my: 14.42 },
+            { x: 7.33, z: 33.512, angle: 1.0472, arc: 1.66, rest: 1.0472, guns: 1, my: 9.83 },
+            { x: -7.33, z: 33.512, angle: -1.0472, arc: 1.66, rest: -1.0472, guns: 1, my: 9.83 },
+            { x: 2.75, z: -37.7, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 12.32 },
+            { x: -2.75, z: -37.7, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 12.32 },
+            { x: 3.89, z: -34.24, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 12.32 },
+            { x: -3.89, z: -34.24, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 12.32 },
+            { x: 3.89, z: -32.71, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 12.32 },
+            { x: -3.89, z: -32.71, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 12.32 },
           ] },
       ],
     },
@@ -21308,7 +21390,10 @@ export const SHIP_CLASSES = {
       aircraft: 3,
       mainRounds: 800,
       secondary: { caliber: 140, label: '14cm', barrels: 14, rounds: 2100 },
-      tertiary: [{ caliber: 127, label: '12.7cm', barrels: 12, rounds: 6000 }],
+      tertiary: [
+        { caliber: 127, label: '12.7cm', barrels: 16, rounds: 8000 },
+        { caliber: 25, label: '25mm', barrels: 98, rounds: 294000 },
+      ],
     },
   };
 }
