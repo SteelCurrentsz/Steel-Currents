@@ -34,16 +34,27 @@ const GRADE = {
     uContrast: { value: 1.03 },
     uSaturation: { value: 1.06 },
     uVignette: { value: 0.22 },
+    uGrain: { value: 0.035 },
+    uFringe: { value: 0.004 },
+    uTime: { value: 0 },
+    uRes: { value: new THREE.Vector2(1, 1) },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float uContrast, uSaturation, uVignette;
+    uniform float uContrast, uSaturation, uVignette, uGrain, uFringe, uTime;
+    uniform vec2 uRes;
     varying vec2 vUv;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
+      // A lens's colour fringe: red and blue a hair apart towards the edges.
+      vec2 d0 = vUv - 0.5;
+      vec2 off = d0 * dot(d0, d0) * uFringe;
       vec4 c = texture2D(tDiffuse, vUv);
+      c.r = texture2D(tDiffuse, vUv + off).r;
+      c.b = texture2D(tDiffuse, vUv - off).b;
       vec3 col = max(c.rgb, 0.0);
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, uSaturation);
@@ -51,7 +62,90 @@ const GRADE = {
       col = pow(col / 0.18, vec3(uContrast)) * 0.18;
       vec2 d = vUv - 0.5;
       col *= 1.0 - uVignette * smoothstep(0.25, 0.85, dot(d, d) * 2.0);
+      // Film grain: finer than a pixel's worth of noise, moving every frame,
+      // strongest in the mid tones the way a film stock's is.
+      float g = hash(floor(vUv * uRes) + fract(uTime * 7.31) * 517.0) - 0.5;
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col *= 1.0 + g * uGrain * (1.0 - smoothstep(0.4, 4.0, lum)) * 2.0;
       gl_FragColor = vec4(col, c.a);
+    }`,
+};
+
+// Light through the air from the sun: shafts streaming out past whatever
+// stands in front of it (a ship's upperworks, a column of smoke, the gaps in
+// the cloud), a horizontal streak and a few faint ghosts of the lens -- all
+// of it only as strong as the sun is actually showing, so a ship's funnel
+// across the sun puts the flare out.
+const RAYS = {
+  name: 'UltraRays',
+  uniforms: {
+    tDiffuse: { value: null },
+    uSun: { value: new THREE.Vector2(0.5, 0.5) },
+    uVis: { value: 0 },
+    uStrength: { value: 0.6 },
+    uThresh: { value: 1.6 },
+    uAspect: { value: 1.6 },
+    uTint: { value: new THREE.Color(1, 0.92, 0.8) },
+  },
+  vertexShader: GRADE.vertexShader,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform vec2 uSun;
+    uniform float uVis, uStrength, uThresh, uAspect;
+    uniform vec3 uTint;
+    varying vec2 vUv;
+    const int N = 48;
+    vec3 bright(vec2 uv) {
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(0.0);
+      vec3 s = texture2D(tDiffuse, uv).rgb;
+      float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
+      return min(s, vec3(30.0)) * smoothstep(uThresh, uThresh * 2.5, l);
+    }
+    // Only light near the sun throws shafts: the glitter on the water under
+    // it is bright too, but it is not where the light is coming from.
+    vec3 source(vec2 uv) {
+      float r = length((uv - uSun) * vec2(uAspect, 1.0));
+      return bright(uv) * smoothstep(0.32, 0.02, r);
+    }
+    void main() {
+      vec4 base = texture2D(tDiffuse, vUv);
+      if (uVis <= 0.001) { gl_FragColor = base; return; }
+      // Shafts: a march from this pixel towards the sun, gathering the light
+      // that is getting through on the way.
+      vec2 step = (vUv - uSun) / float(N) * 0.9;
+      vec2 uv = vUv;
+      float decay = 1.0;
+      vec3 acc = vec3(0.0);
+      float jitter = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);
+      uv -= step * jitter;
+      for (int i = 0; i < N; i++) {
+        uv -= step;
+        acc += source(uv) * decay;
+        decay *= 0.955;
+      }
+      acc *= uStrength / float(N);
+      // How much of the sun is showing, from a few taps round it.
+      vec2 px = vec2(0.004 / uAspect, 0.004);
+      float shown = 0.0;
+      shown += dot(bright(uSun), vec3(0.33));
+      shown += dot(bright(uSun + vec2(px.x, 0.0)), vec3(0.33));
+      shown += dot(bright(uSun - vec2(px.x, 0.0)), vec3(0.33));
+      shown += dot(bright(uSun + vec2(0.0, px.y)), vec3(0.33));
+      shown += dot(bright(uSun - vec2(0.0, px.y)), vec3(0.33));
+      shown = clamp(shown / 40.0, 0.0, 1.0);
+      // The streak, and the ghosts strung along the line through the middle.
+      vec2 dv = (vUv - uSun) * vec2(uAspect, 1.0);
+      vec3 flare = uTint * exp(-abs(dv.y) * 260.0) * exp(-abs(dv.x) * 3.0) * 0.5;
+      vec2 axis = vec2(0.5) - uSun;
+      for (int k = 0; k < 4; k++) {
+        float f = k == 0 ? 0.55 : k == 1 ? 1.25 : k == 2 ? 1.65 : 2.1;
+        float r = k == 0 ? 0.05 : k == 1 ? 0.025 : k == 2 ? 0.09 : 0.04;
+        vec3 tint = k == 0 ? vec3(0.4, 0.6, 1.0) : k == 1 ? vec3(1.0, 0.7, 0.4) : k == 2 ? vec3(0.5, 1.0, 0.7) : vec3(0.9, 0.5, 1.0);
+        vec2 gc = uSun + axis * f;
+        float gd = length((vUv - gc) * vec2(uAspect, 1.0));
+        flare += tint * smoothstep(r, r * 0.6, gd) * 0.035;
+      }
+      gl_FragColor = vec4(base.rgb + (acc * uTint + flare * shown) * uVis, base.a);
     }`,
 };
 
@@ -98,13 +192,43 @@ export class UltraFX {
     this.composer.setPixelRatio(1);
     this.composer.setSize(size.x, size.y);
     this.composer.addPass(new RenderPass(scene, camera));
+    this.rays = new ShaderPass(RAYS);
+    this.rays.uniforms.uStrength.value = night ? 0.12 : 0.6;
+    this.rays.uniforms.uThresh.value = night ? 2.0 : 1.6;
+    this.composer.addPass(this.rays);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y),
-      night ? 0.55 : 0.32, 0.45, night ? 0.75 : 1.05);
+      night ? 0.5 : 0.24, 0.45, night ? 0.85 : 1.1);
     this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GRADE);
     this.composer.addPass(this.grade);
     this.composer.addPass(new OutputPass());
     this.size = size.clone();
+    this.grade.uniforms.uRes.value.copy(size);
+    this.clock = 0;
+    // How much the sun shows through the weather: set by the scene.
+    this.sunShow = 1;
+  }
+
+  /**
+   * Fire, flashes and glows let go past white, so the bloom catches them:
+   * every additive effect shader in the scene has its colour scaled at the
+   * end of its main(). Done once, as the battle is built, before any of them
+   * is compiled.
+   */
+  boostAdditive(root, gain = 2) {
+    root.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        if (!m.isShaderMaterial || m.blending !== THREE.AdditiveBlending || m.userData.hdr) continue;
+        const src = m.fragmentShader;
+        const at = src.lastIndexOf('}');
+        const main = src.indexOf('void main');
+        // Only where main() is the last thing in the shader.
+        if (main < 0 || at < main || /\b(?:vec[234]|float|void)\s+\w+\s*\([^;]*\)\s*\{/.test(src.slice(src.indexOf('{', main) + 1))) continue;
+        m.fragmentShader = `${src.slice(0, at)}  gl_FragColor.rgb *= ${gain.toFixed(2)};\n}${src.slice(at + 1)}`;
+        m.userData.hdr = true;
+        m.needsUpdate = true;
+      }
+    });
   }
 
   /**
@@ -159,11 +283,29 @@ export class UltraFX {
     this.size.copy(size);
     this.composer.setSize(size.x, size.y);
     this.bloom.setSize(size.x, size.y);
+    this.grade.uniforms.uRes.value.copy(size);
+  }
+
+  /** Where the sun is on the screen, and how much of the flare to show. */
+  aimRays() {
+    const cam = this.camera;
+    const u = this.rays.uniforms;
+    const fwd = cam.getWorldDirection(TMP);
+    const facing = fwd.dot(this.lightDir);
+    SUNP.copy(cam.position).addScaledVector(this.lightDir, 10000).project(cam);
+    u.uSun.value.set(SUNP.x * 0.5 + 0.5, SUNP.y * 0.5 + 0.5);
+    const edge = Math.max(Math.abs(SUNP.x), Math.abs(SUNP.y));
+    u.uVis.value = facing <= 0 ? 0
+      : THREE.MathUtils.smoothstep(facing, 0, 0.35) * (1 - THREE.MathUtils.smoothstep(edge, 1.0, 1.8)) * this.sunShow;
+    u.uAspect.value = this.size.x / Math.max(1, this.size.y);
   }
 
   /** Draw the frame through the finishing chain. */
   render() {
     this.resize();
+    this.clock += 1 / 60;
+    this.grade.uniforms.uTime.value = this.clock;
+    this.aimRays();
     this.composer.render();
   }
 
@@ -180,3 +322,4 @@ export class UltraFX {
 
 const TMP = new THREE.Vector3();
 const TMP2 = new THREE.Vector2();
+const SUNP = new THREE.Vector3();

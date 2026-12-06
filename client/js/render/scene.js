@@ -47,6 +47,8 @@ import { SECTIONS, sectionAt, layFloor, freeboardOf } from '../../../shared/sim.
 import { QUALITY } from '../settings.js';
 import { renderCulled } from './pixelcull.js';
 import { UltraFX } from './ultrafx.js';
+import { ultraSky, Bolts } from './ultrasky.js';
+const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
 import { Scars, scarUniforms, cutLand } from './scars.js';
@@ -2650,6 +2652,9 @@ export class BattleScene {
   constructor(renderer, world, quality = 'medium') {
     const q = QUALITY[quality] || QUALITY.medium;
     this.q = q;
+    // Ultra Graphics (see ultrafx.js, ultrasky.js). Not on a graphics card
+    // that has already let go of the page once.
+    const ultra = !!q.ultra && GPU.level === 0;
     this.renderer = renderer;
     this.world = world;
     this.scene = new THREE.Scene();
@@ -2687,11 +2692,23 @@ export class BattleScene {
       this.sky.material.uniforms.bottom.value.multiplyScalar(dark);
     }
     this.scene.add(this.sky);
+    // Ultra: a sky with the sun in it, and cloud.
+    this.ultraSky = ultra ? ultraSky(this.sky, {
+      preset, lightDir: OCEAN_PRESETS[preset].lightDir, lightCol: OCEAN_PRESETS[preset].light,
+      overcast, dark, fog: !!world.fog,
+    }) : null;
     // No stars through cloud.
     this.stars = (preset === 'night' && overcast < 0.3) ? starField(600) : null;
     if (this.stars) this.scene.add(this.stars);
 
     this.ocean = new Ocean(preset, q.oceanSize, q.oceanSegments, { lite: !!q.oceanLite });
+    // Ultra: the sun's glitter and glow in the water (see ULTRA in ocean.js).
+    if (ultra) {
+      this.ocean.material.defines.ULTRA = '';
+      this.ocean.material.uniforms.uUltraSun.value = (preset === 'night' ? 0.08 : preset === 'day' ? 1 : 0.75)
+        * Math.max(0, 1 - overcast) * dark;
+      this.ocean.material.needsUpdate = true;
+    }
     this.ocean.setSeaState(world.sea ?? 2, wx);
     // What the ships have done to that water. Nothing of it is in the scene:
     // it is drawn into a map of its own and the ocean reads it, so a wake is
@@ -2807,7 +2824,7 @@ export class BattleScene {
     this.groundWait = 0;
     this.addBorder();
 
-    this.effects = new Effects(this.scene, q.particles);
+    this.effects = new Effects(this.scene, q.particles, { flashLights: ultra ? 12 : 6 });
     // What falls out of the sky comes down on the ground where there is some.
     this.effects.groundAt = (x, z) => groundHeight(world, x, z);
     // What a round that gets into a ship does that can be seen: it goes off
@@ -2878,9 +2895,20 @@ export class BattleScene {
     // Ultra Graphics: sun shadows and a finishing chain (see ultrafx.js).
     // Not on a graphics card that has already let go of the page once.
     this.ultra = null;
-    if (q.ultra && GPU.level === 0) {
+    this.bolts = null;
+    if (ultra) {
       try {
         this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night' });
+        // How much sun gets through the weather, for the shafts and the flare.
+        this.ultra.sunShow = world.fog ? 0 : Math.max(0, 1 - overcast * 1.1) * dark;
+        // Fire and flashes past white, so they bloom; the guns brighter still,
+        // and the light they throw over the ship.
+        this.ultra.boostAdditive(this.scene, 2.2);
+        this.effects.blasts.mat.defines.HDR = '2.6';
+        this.effects.blasts.mat.needsUpdate = true;
+        this.effects.flashGain = 1.8;
+        // Lightning you can see, where there is lightning.
+        if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
       } catch (e) {
         console.warn('Steel Currents: Ultra Graphics unavailable', e);
         this.ultra = null;
@@ -3326,6 +3354,12 @@ export class BattleScene {
     this.missiles.update(this.missilesNow || [], dt);
     this.charges.update(dt, this.chargesNow || []);
     this.weather.update(dt, eye);
+    if (this.ultraSky) {
+      const su = this.ultraSky.uniforms;
+      su.uTime.value += dt;
+      su.uFlash.value = this.weather.flash ? Math.min(3, this.weather.flash.intensity) : 0;
+    }
+    if (this.bolts) this.bolts.update(this.weather.bolt || 0, eye, this.camera.getWorldDirection(BOLT_LOOK));
     this.oil.update(dt);
     // The lamps that are lit, for the few real lights and the sea's pools.
     {
@@ -3551,6 +3585,7 @@ export class BattleScene {
     // Nothing of this battle is waiting to have its detail levels made.
     resetLods();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
+    if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
     const free = (v) => {

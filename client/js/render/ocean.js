@@ -410,6 +410,7 @@ uniform float uAmp;
 // uAmp -- the short sea is built up on top of it. See setSeaState.
 uniform float uCrest;
 uniform float uSpecular;
+uniform float uUltraSun;   // Ultra Graphics: how bright the sun's own glitter is (low for the moon)
 uniform float uFogDensity;
 uniform vec3 uFogColor;
 uniform float uFogPatch;
@@ -750,6 +751,9 @@ void main() {
   // Green, not white: what comes back out of the back of a wave has been
   // through a few metres of sea water, and sea water takes the red out first.
   body += uLightColor * vec3(0.52, 0.94, 0.82) * sss * 0.34;
+#ifdef ULTRA
+  body += uLightColor * vec3(0.40, 0.95, 0.80) * sss * 0.10;
+#endif
   // And from every side a little: the thin water at the top of any wave lets
   // the daylight through it, so the crests are a lighter, greener blue than
   // the troughs whichever way they face. That glow, crest against trough, is
@@ -775,6 +779,12 @@ void main() {
   // The sky it is reflecting: brighter overhead, and the horizon haze low down.
   vec3 r = reflect(-v, n);
   vec3 sky = mix(uFogColor, uSkyTint, clamp(r.y * 3.2 + 0.22, 0.0, 1.0));
+#ifdef ULTRA
+  // Ultra Graphics: the sky's glow round the sun is in the water too, so the
+  // sea under the sun is a sheet of light rather than the same grey-blue.
+  float rs = max(dot(r, l), 0.0);
+  sky += uLightColor * (pow(rs, 64.0) * 0.6 + pow(rs, 12.0) * 0.04) * uSpecular * uUltraSun;
+#endif
   // A little under the full mirror: the reflected sky is what washes a sea
   // out to grey at a glancing angle, and real water a few hundred metres off
   // still shows the dark blue of its own body through the reflection.
@@ -792,6 +802,17 @@ void main() {
   float dgg = a2 / max(3.14159 * pow(ndh * ndh * (a2 - 1.0) + 1.0, 2.0), 1e-5);
   float glint = dgg * clamp(dot(n, l) * 0.5 + 0.5, 0.0, 1.0);
   col += uLightColor * glint * uSpecular * 0.55 * fres * 8.0;
+#ifdef ULTRA
+  // And the sun itself, broken up on every ripple: a path of hard points of
+  // light, far past white, which the frame's bloom turns into glitter.
+  {
+    float sharp = 0.018 + 0.07 * clamp(dcam / 2500.0, 0.0, 1.0);
+    float s2 = sharp * sharp * sharp * sharp;
+    float dsun = s2 / max(3.14159 * pow(ndh * ndh * (s2 - 1.0) + 1.0, 2.0), 1e-6);
+    float sparkle = 0.55 + 0.9 * step(0.62, onoise(q * 0.9 + vec2(uTime * 0.7, -uTime * 0.5)));
+    col += uLightColor * min(dsun * fres, 30.0) * uSpecular * 0.3 * uUltraSun * sparkle * clamp(dot(n, l) * 4.0, 0.0, 1.0);
+  }
+#endif
 
   // The broad pool of light on the water under the sun or the moon.
   float gd = length(vWorld.xz - uGlare) / uGlareSize;
@@ -1235,6 +1256,7 @@ export class Ocean {
         uLightDir: { value: p.lightDir.clone() },
         uLightColor: { value: new THREE.Color(p.light) },
         uSpecular: { value: p.specular },
+        uUltraSun: { value: 1 },
         uFogDensity: { value: p.fog },
         uFogPatch: { value: 0 },
         uLampPos: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) },
