@@ -297,8 +297,8 @@ export class Effects {
     const entry = this.nextLight();
     entry.light.position.set(x, y, z);
     entry.light.color.setHex(0xffbb66);
-    entry.light.intensity = 8 * power;
-    entry.light.distance = 700 * power;
+    entry.light.intensity = 8 * power * this.flashGain;
+    entry.light.distance = 700 * power * Math.sqrt(this.flashGain);
     entry.life = 0.12;
     entry.fade = 0.02;
   }

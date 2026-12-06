@@ -411,6 +411,9 @@ uniform float uAmp;
 uniform float uCrest;
 uniform float uSpecular;
 uniform float uUltraSun;   // Ultra Graphics: how bright the sun's own glitter is (low for the moon)
+#ifdef ULTRA
+uniform samplerCube uSkyCube; // the Ultra sky itself, clouds and all (see scene.js)
+#endif
 uniform float uFogDensity;
 uniform vec3 uFogColor;
 uniform float uFogPatch;
@@ -621,6 +624,12 @@ void main() {
   vec4 wk = wakeAt(q);
   float aer = clamp(wk.a, 0.0, 1.0);
   float wkB = clamp(wk.b, 0.0, 1.0);
+#ifdef ULTRA
+  // A warship's wake as it is seen from her own decks: the churned band
+  // astern a clearer turquoise, and the white water on it thicker and longer.
+  aer = clamp(aer * 1.45, 0.0, 1.0);
+  wkB = clamp(wkB * 1.3 + wkB * wkB * 0.4, 0.0, 1.0);
+#endif
   // And whether there is oil on this piece of water. Sampled here with the
   // wake because it has to be in hand before the chop is worked out: the first
   // thing oil does to a sea is stop it rippling.
@@ -764,6 +773,11 @@ void main() {
   // day it is white. Painting it white either way puts snow on a night ocean.
   vec3 white = mix(uSkyTint * 1.35 + uLightColor * 0.20, vec3(0.95, 0.98, 1.0),
                    clamp(uSkyTint.r + uSkyTint.g + uSkyTint.b, 0.0, 1.0));
+#ifdef ULTRA
+  // Foam in the sun is the brightest thing on the sea: a heap of bubbles
+  // facing the light throws nearly all of it back.
+  white += uLightColor * clamp(dot(n, l) * 0.8 + 0.2, 0.0, 1.0) * 0.55 * uUltraSun;
+#endif
   // The water a ship has been through. It is full of fine bubbles, and they
   // throw the light back up out of water that would otherwise swallow it, so
   // the wake is a pale green-blue against the dark sea round it -- the colour
@@ -780,6 +794,13 @@ void main() {
   vec3 r = reflect(-v, n);
   vec3 sky = mix(uFogColor, uSkyTint, clamp(r.y * 3.2 + 0.22, 0.0, 1.0));
 #ifdef ULTRA
+  // The sky that is actually up there -- its cloud, the colour of a dusk --
+  // rather than the two-colour gradient, everywhere but at the very horizon,
+  // where the haze the sea fades into still decides it.
+  {
+    vec3 up = min(textureCube(uSkyCube, vec3(r.x, max(r.y, 0.02), r.z)).rgb, vec3(4.0));
+    sky = mix(sky, up, 0.85 * smoothstep(0.0, 0.10, r.y));
+  }
   // Ultra Graphics: the sky's glow round the sun is in the water too, so the
   // sea under the sun is a sheet of light rather than the same grey-blue.
   float rs = max(dot(r, l), 0.0);
@@ -1257,6 +1278,7 @@ export class Ocean {
         uLightColor: { value: new THREE.Color(p.light) },
         uSpecular: { value: p.specular },
         uUltraSun: { value: 1 },
+        uSkyCube: { value: null },
         uFogDensity: { value: p.fog },
         uFogPatch: { value: 0 },
         uLampPos: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) },

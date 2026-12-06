@@ -7,6 +7,7 @@
 // slot instead, and a slot is nothing but a handful of uniforms.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { SMOKE_SUN } from './smokelight.js';
 import { NOISE } from './fire.js';
 import { SmokeTrails } from './trails.js';
 
@@ -259,6 +260,7 @@ void main() {
 // The column that stands after it: dirty, lit from beneath while the fire is
 // still in it, spreading as it climbs.
 const PLUME_FRAG = /* glsl */`
+${SMOKE_SUN}
 uniform float uLife;
 uniform float uSeed;
 uniform float uPower;
@@ -306,6 +308,14 @@ void main() {
   vec3 col = mix(vec3(0.060, 0.052, 0.046), vec3(0.175, 0.155, 0.140), n);
   // The heads catch the sky on their tops; the folds between them do not.
   col *= 0.80 + 0.45 * smoothstep(0.35, 0.75, fineN);
+#ifdef ULTRA
+  {
+    vec2 so = sunOnCard() * 0.35;
+    float nS = fbm(p * 1.4 + so * 1.4 + warp * 1.2);
+    vec2 pc = vec2(clamp((uv.x - 0.5) / max(spread, 0.08), -1.0, 1.0), (uv.y - 0.5) * 0.6);
+    col *= smokeShade(pc, d, n, nS);
+  }
+#endif
   col = mix(col, uLit, pow(1.0 - uv.y, 2.6) * (1.0 - smoothstep(0.0, 0.55, uLife)) * 0.85);
   col = mix(col, uFogColor, vFog);
   gl_FragColor = vec4(col, d);

@@ -2705,6 +2705,9 @@ export class BattleScene {
     // Ultra: the sun's glitter and glow in the water (see ULTRA in ocean.js).
     if (ultra) {
       this.ocean.material.defines.ULTRA = '';
+      // Ripples down to a fifth of a metre, close to (each is dropped as soon
+      // as it is too small to see, so the far sea does not shimmer).
+      this.ocean.material.defines.CHOP_OCTAVES = 8;
       this.ocean.material.uniforms.uUltraSun.value = (preset === 'night' ? 0.08 : preset === 'day' ? 1 : 0.75)
         * Math.max(0, 1 - overcast) * dark;
       this.ocean.material.needsUpdate = true;
@@ -2909,6 +2912,24 @@ export class BattleScene {
         this.effects.flashGain = 1.8;
         // Lightning you can see, where there is lightning.
         if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
+        // The sun on the smoke of fires, blasts and burning wreckage.
+        this.ultra.litSmoke(this.flames.puffMat);
+        this.ultra.litSmoke(this.bursts.layers.plume.mat);
+        this.ultra.litSmoke(this.effects.trails.mat);
+        this.ultra.litSmoke(this.effects.air.mat);
+        // The sea reflects this sky, clouds and all: the dome drawn into a
+        // small cube now and then (it changes slowly), which the water reads.
+        if (this.ultraSky) {
+          this.skyCube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+          this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
+          this.skyCubeScene = new THREE.Scene();
+          const dome = new THREE.Mesh(this.sky.geometry, this.sky.material);
+          dome.scale.copy(this.sky.scale);
+          dome.frustumCulled = false;
+          this.skyCubeScene.add(dome);
+          this.skyCubeClock = 0;
+          this.ocean.material.uniforms.uSkyCube.value = this.skyCube.texture;
+        }
       } catch (e) {
         console.warn('Steel Currents: Ultra Graphics unavailable', e);
         this.ultra = null;
@@ -2955,6 +2976,7 @@ export class BattleScene {
     this.contrails = new Contrails(this.scene);
     // And a ship making smoke: what comes out of her funnels. See smokescreen.js.
     this.smokeScreens = new SmokeScreens(this.scene);
+    if (this.ultra) this.ultra.litSmoke(this.smokeScreens.mesh.material);
     this.gunFlashes = new GunFlashes(this.scene);
     // And the heavy squadrons, which are nobody's carrier aircraft: their own
     // batch, their own models and their own spacing. See heavies.js.
@@ -3478,6 +3500,11 @@ export class BattleScene {
     this.oil.render(this.renderer, this.camera);
     this.oil.bind(this.ocean.material.uniforms);
     if (this.ultra) {
+      // The sky the sea reflects, brought up to date twice a second.
+      if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
+        this.skyCubeClock = 0.5;
+        try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
+      }
       this.ultra.update(this.ultraDt || 0, this.ultraRoots());
       renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
     } else {
@@ -3586,6 +3613,7 @@ export class BattleScene {
     resetLods();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
     const free = (v) => {

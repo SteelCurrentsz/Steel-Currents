@@ -18,6 +18,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { NOISE, BILLBOARD_VERT, FLAME_FRAG, GLOW_FRAG } from './fire.js';
+import { SMOKE_SUN } from './smokelight.js';
 
 // How many fires can burn at once, how many flame cards each is made of, and
 // how many puffs of smoke can be in the air.
@@ -63,6 +64,7 @@ varying vec2 vUv;
 varying float vFog;
 varying vec3 vLook;
 ${NOISE}
+${SMOKE_SUN}
 
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
@@ -96,6 +98,13 @@ void main() {
   float top = clamp(0.5 + p.y * 0.5 + (n - 0.5) * 0.6, 0.0, 1.0);
   vec3 soot = mix(vec3(0.035, 0.032, 0.030), vec3(0.20, 0.185, 0.17), thin * 0.8 + (m - 0.5) * 0.5);
   soot += uSky * (0.08 + 0.20 * top) * (0.35 + thin * 0.65);
+#ifdef ULTRA
+  {
+    vec2 so = sunOnCard() * 0.22;
+    float nS = fbm3(q + so * 1.6 + w * 1.8 + vec2(0.0, -uTime * 0.06));
+    soot *= smokeShade(vUv * 2.0 - 1.0, d, n, nS);
+  }
+#endif
   // And from underneath, while it is still over the flame.
   vec3 fire = vec3(1.0, 0.36, 0.08) * vLook.y * (1.0 - top) * (0.55 + 0.45 * n);
   vec3 col = mix(soot + fire, uFogColor, vFog);

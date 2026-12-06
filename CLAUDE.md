@@ -79,6 +79,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
   flash-light pool in `effects.js`. Everything is wired in `BattleScene`
   (`render/scene.js`, search `ultra`).
+- `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
+  switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
+  explosion columns, burning trails, smoke screens). The sea reflects the
+  Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
+  ocean.js); Ultra also gives 8 ripple octaves, sunlit foam and a stronger
+  wake (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 
 ## Modding

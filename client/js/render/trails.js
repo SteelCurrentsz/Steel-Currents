@@ -16,6 +16,7 @@
 // moment it is thrown.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { SMOKE_SUN } from './smokelight.js';
 
 const VERT = /* glsl */`
 uniform float uTime;
@@ -60,6 +61,7 @@ void main() {
 const FRAG = /* glsl */`
 uniform vec3 uFogColor;
 uniform float uLight;
+${SMOKE_SUN}
 varying float vAge;
 varying vec3 vKind;
 varying float vFog;
@@ -81,6 +83,8 @@ float vn(vec2 p) {
 void main() {
   // Turned to its own angle, so a trail of them is not a string of copies.
   vec2 p = (gl_PointCoord - 0.5) * 2.0;
+  // As the eye sees it, before it is turned (a point's y runs down).
+  vec2 pv = vec2(p.x, -p.y);
   float c = cos(vSpin), s = sin(vSpin);
   p = mat2(c, -s, s, c) * p;
   float r = length(p);
@@ -111,6 +115,14 @@ void main() {
   smoke *= 0.78 + 0.44 * n;
   smoke = mix(smoke, smoke + vec3(0.10), smoothstep(0.2, 1.0, vAge) * 0.6);
   smoke *= uLight;
+#ifdef ULTRA
+  {
+    vec2 so = sunOnCard();
+    vec2 o = mat2(c, -s, s, c) * vec2(so.x, -so.y) * 0.25;
+    float nS = vn((p + o) * 2.1 + seed) * 0.62 + vn((p + o) * 4.7 - seed) * 0.38;
+    smoke *= smokeShade(pv, a, n, nS);
+  }
+#endif
 
   // Fire: white in the heart while it is young, through yellow to a deep
   // orange, and only ever in the middle of the puff.
