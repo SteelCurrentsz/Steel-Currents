@@ -5032,7 +5032,11 @@ export class Battle {
           // Which of her three types is going, and how long the deck has to get
           // her off: the first of a strike comes up from the hangar with the
           // whole evolution to go through, and the ones after her are quicker.
-          v.group.userData.launch?.(this.deckClock(v), ev.r, ev.d, ev.k, ev.n, ev.ld);
+          // A catapult ship's word also says which girder her scout goes off
+          // (`sd`, the side the plot will put her on) and the tick the order
+          // was given on, which her shot is played from (see catapult.js).
+          v.group.userData.launch?.(this.deckClock(v), ev.r, ev.d, ev.k, ev.n, ev.ld, ev.sd,
+            Number.isFinite(ev.tk) ? ev.tk * DT : undefined);
           break;
         }
         case 'alighted':

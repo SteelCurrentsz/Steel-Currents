@@ -13232,6 +13232,7 @@ export function launchStrike(state, ship, escortFor = 0) {
     d: ship.launching.left,
     ld: ship.launching.flights[0] && ship.launching.flights[0].load ? ship.launching.flights[0].load : undefined,
     ...deckloadTag(ship, cls, ship.launching.flights[0]),
+    ...catapultTag(state, cls, ship.launching),
   });
   return true;
 }
@@ -13688,6 +13689,11 @@ function rangeNext(state, ship, cls, L) {
   L.hold = false;
   L.left = cls.planes.deckNext ?? DECK_NEXT;
   ship.deckBusy = Math.max(ship.deckBusy, L.left + (cls.planes.deckCycle ?? DECK_CYCLE) * 0.35);
+  // A catapult ship's next scout is on the other girder: the one just fired
+  // is empty until the crane has her back. Kept on the same side, the plot put
+  // her where the empty catapult points and the model threw her off the full
+  // one, across the ship -- and she jumped over the ship on the hand-over.
+  if (cls.planes.catapult) L.side = ship.catSide = -(ship.catSide || 1);
   state.events.push({
     e: 'launch', x: ship.x, z: ship.z, ship: ship.id,
     r: L.flights[0] ? L.flights[0].role : undefined,
@@ -13696,7 +13702,29 @@ function rangeNext(state, ship, cls, L) {
     // deck draws her with it.
     ld: L.flights[0] && L.flights[0].load ? L.flights[0].load : undefined,
     ...deckloadTag(ship, cls, L.flights[0]),
+    ...catapultTag(state, cls, L),
   });
+}
+
+/**
+ * What a launch event tells a catapult ship's model: which side the plot will
+ * put her scout on, and the tick the order was given on.
+ *
+ * The model has a girder each side and used to take them turn and turn about
+ * on its own count, which drifted from the simulation's the first time either
+ * missed a beat -- a scout lost and not craned back, a screen that joined the
+ * battle late, two flights to a squadron. Then she went off one quarter and
+ * appeared on the plot off the other. `sd` is the side her flight is put on
+ * (+1 to starboard, -1 to port), so the model throws her off the girder that
+ * points there; `tk` lets the shot be played on the battle's own clock.
+ */
+function catapultTag(state, cls, L) {
+  const P = cls.planes;
+  if (!P || !P.catapult || !L) return {};
+  const f = L.flights && L.flights[0];
+  const { bearing } = launchOffset(cls, L.side || 1, f ? f.role : null);
+  const x = Math.sin(bearing);
+  return { sd: Math.abs(x) > 0.05 ? Math.sign(x) : 0, tk: state.tick };
 }
 
 /** Whether she is taking an aeroplane aboard: one in the groove, or one just down. */
@@ -21860,6 +21888,7 @@ function stepTurnaround(state, ship) {
     e: 'launch', x: ship.x, z: ship.z, ship: ship.id,
     r: ship.launching.flights[0].role, d: ship.launching.left,
     ...deckloadTag(ship, cls, ship.launching.flights[0]),
+    ...catapultTag(state, cls, ship.launching),
   });
 }
 

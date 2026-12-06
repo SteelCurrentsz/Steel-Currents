@@ -35351,6 +35351,54 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
       }
     }
   });
+
+  check('a catapult throws her scout off the side the plot will put her on, nose up, and she is never gone', () => {
+    // The model used to take its two girders turn and turn about on its own
+    // count, which drifted from the simulation's: she went off one quarter
+    // and her flight came on off the other, a ship's breadth away. And she
+    // was set nose down as she climbed off the end. Each launch now names
+    // the side (`sd` on the word, the side the plot puts her on).
+    const fwd = new THREE.Vector3();
+    const builders = [
+      ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', buildBaltimore],
+      ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
+      ['bismarck', buildBismarck], ['kgv', () => buildShip('kgv')],
+      ...Object.keys(SEAPLANE_FITS).map((id) => [id, () => buildShip(id)]),
+    ];
+    for (const [id, build] of builders) {
+      const cls = SHIP_CLASSES[id];
+      const built = build();
+      const g = built.group || built;
+      const deck = g.userData.deck;
+      if (!deck || !deck.cats) continue;
+      const sides = cls.planes.runSide ? [cls.planes.runSide] : [-1, 1, 1, -1];
+      sides.forEach((s, n) => {
+        const off = launchOffset(cls, s);
+        const x = Math.sin(off.bearing);
+        const sd = Math.abs(x) > 0.05 ? Math.sign(x) : 0;
+        const t0 = n * 200;
+        // Recovered or not: a lost scout is not craned back, and the next
+        // order still goes off the side it names.
+        if (n === 2) g.userData.recover();
+        g.userData.launch(t0, 'dive', undefined, undefined, undefined, undefined, sd);
+        const c = deck.live;
+        let pitchMin = Infinity;
+        for (let t = t0; t <= t0 + 20 && !deck.airborne; t += 1 / 30) {
+          g.userData.step(t);
+          g.updateMatrixWorld(true);
+          if (!deck.airborne) assert.ok(c.plane.visible, `${id}: her scout vanished before she was off the track`);
+          pitchMin = Math.min(pitchMin, -c.plane.rotation.x);
+        }
+        assert.ok(deck.airborne && deck.endMatrix, `${id} never shot her scout off`);
+        assert.ok(pitchMin > -0.02, `${id}: she went down the girder nose down`);
+        const end = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
+        fwd.set(0, 0, 1).transformDirection(deck.endMatrix);
+        assert.ok(fwd.y > 0.02, `${id}: she left the girder nose ${fwd.y > 0 ? 'level' : 'down'}`);
+        const d = Math.hypot(end.x - Math.sin(off.bearing) * off.out, end.z - Math.cos(off.bearing) * off.out);
+        assert.ok(d < 15, `${id}: a shot to ${s > 0 ? 'starboard' : 'port'} left her ${d.toFixed(0)} m from where the plot puts her`);
+      });
+    }
+  });
 }
 
 {
