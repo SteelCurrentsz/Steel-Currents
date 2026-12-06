@@ -12617,8 +12617,8 @@ export const SHIP_CLASSES = {
         { x: -11.398, z: -8.001, angle: -1.571, arc: 1.4, rest: -2.6005, guns: 1, my: 5.38 },
         { x: -10.952, z: -19.775, angle: -1.571, arc: 1.4, rest: -3.1416, guns: 1, my: 5.38 },
         { x: 10.947, z: -19.775, angle: 1.571, arc: 1.4, rest: 3.1416, guns: 1, my: 5.38 },
-        { x: -9.475, z: -28.837, angle: -1.571, arc: 1.4, rest: -3.1416, guns: 1, my: 5.38 },
-        { x: 9.475, z: -28.837, angle: 1.571, arc: 1.4, rest: 3.1416, guns: 1, my: 5.38 },
+        { x: -9.475, z: -28.837, angle: -1.571, arc: 1.4, rest: -2.7925, guns: 1, my: 5.38 },
+        { x: 9.475, z: -28.837, angle: 1.571, arc: 1.4, rest: 2.7925, guns: 1, my: 5.38 },
       ],
     },
     aa: {

@@ -22,16 +22,19 @@ import { krissShip } from './krissShip.js';
 
 /**
  * The ports her 15.2 cm look out of, in her datasheet's order, pairs alike:
- * how far aft and forward of its pivot each embrasure in her side is open,
- * as the model draws it. Each gun stands in a recess in her side whose back
- * is in the plane of its pivot; the foremost and aftmost pairs' recesses
- * open on out along her side, and are taken three metres that way.
+ * how far aft and forward of its pivot each embrasure is open, half a metre
+ * out from its pivot, as the model draws it. Each gun stands in a recess in
+ * her side, its back in the plane of the pivot and its cheeks flared out to
+ * the side. The foremost and the after pair of the forward guns' recesses
+ * open on along her side, the way they are stowed, and lay as any gun does
+ * (null): their barrels never go out across the plane of a port.
  */
 const PORTS = [
-  [-1.0, 3.0], [-1.0, 3.0], [-1.05, 0.8], [-1.05, 0.8], [-1.2, 0.85], [-1.2, 0.85],
-  [-0.9, 1.05], [-0.9, 1.05], [-0.8, 0.95], [-0.8, 0.95], [-3.0, 0.75], [-3.0, 0.75],
-  [-3.0, 0.25], [-3.0, 0.25],
+  null, null, [-1.9, 1.65], [-1.9, 1.65], [-2.1, 1.8], [-2.1, 1.8],
+  [-1.95, 1.85], [-1.95, 1.85], [-1.7, 1.85], [-1.7, 1.85], null, null,
+  [-3.0, 0.65], [-3.0, 0.65],
 ];
+const PORT_OUT = 0.5;
 // The embrasures' sill and head, a gun's height either side of its bore.
 const PORT_Y = 5.5;
 const PORT_HIGH = 0.6;
@@ -43,10 +46,11 @@ const PORT_HIGH = 0.6;
  */
 function ports(g) {
   g.userData.secMounts.forEach((m, i) => {
+    if (!PORTS[i]) return;
     const [aft, fwd] = PORTS[i];
     const s = Math.sign(m.position.x);
     m.userData.casemate = {
-      x: m.position.x + s * 0.05, y: PORT_Y, z: m.position.z + (aft + fwd) / 2,
+      x: m.position.x + s * PORT_OUT, y: PORT_Y, z: m.position.z + (aft + fwd) / 2,
       half: (fwd - aft) / 2, high: PORT_HIGH,
     };
   });
