@@ -602,7 +602,7 @@ void main() {
   vec3 n = normalize(vNormal);
   // Where the sea is being held off a hull it is not the wave it was: the
   // crest has been stopped against her side and lies flatter.
-  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vHeld * 0.55));
+  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vHeld * 0.3));
   vec3 toEye = cameraPosition - vWorld;
   float dcam = length(toEye);
   // ---- wave groups --------------------------------------------------------
@@ -1082,9 +1082,16 @@ void main() {
   // apart against it: broken white along her plating where the wave struck,
   // in the same threads the wake breaks into, and thinning outward from her.
   if (vHeld > 0.004) {
-    float hthr = mix(0.78, 0.34, vHeld);
-    float hf = smoothstep(hthr - 0.08, hthr + 0.14, fine) * smoothstep(0.02, 0.35, vHeld);
-    col = mix(col, white, mix(vHeld * 0.5, hf, fineLod) * (0.45 + 0.4 * vHeld) * clean);
+    // Never a sheet of white, however hard the sea has come aboard: green
+    // water over a deck is water, running, with foam streaming through it in
+    // threads and the sea's own colour between them. The threshold stops well
+    // short of taking all of it, and holes are kept open in it.
+    float hthr = mix(0.80, 0.55, vHeld);
+    float hf = smoothstep(hthr - 0.05, hthr + 0.10, fine) * smoothstep(0.02, 0.35, vHeld);
+    float hHole = smoothstep(0.55, 0.68, onoise(qw * 2.1 - uTime * 0.25));
+    hf *= 1.0 - 0.8 * hHole * fineLod;
+    col = mix(col, aqua * 0.9, vHeld * 0.35 * clean);
+    col = mix(col, white, mix(vHeld * 0.3, hf, fineLod) * (0.40 + 0.25 * vHeld) * clean);
   }
   }
 
