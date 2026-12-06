@@ -21,6 +21,11 @@ const DEFAULTS = {
   // own ships. Off until a captain turns it on.
   friendlyFire: false,
   ultraRealism: false,
+  // Ultra Graphics: the Ultra preset over whatever the render quality says
+  // (finer sea and plating, more spray, the screen's full resolution), with
+  // sun shadows, bloom and a colour grade (render/ultrafx.js). For a strong
+  // computer. Potato mode wins over it.
+  ultraGraphics: false,
   // Arcade battles see everything and shoot alike. These keep, in an arcade
   // battle, spotting (lookouts and radar sets have to find a ship before she
   // can be shot at) and radar's firing solution. Both off by default.
@@ -99,11 +104,19 @@ export const QUALITY = {
   potato: { oceanSegments: 96, oceanSize: 18000, pixelRatio: 1, shadows: false, particles: 0.25, drawDistance: 20000, plating: 14, wakeMap: 256,
     cullPx: 2, lodPx: 3, floor: 0.9, oceanLite: true },
   high: { oceanSegments: 420, oceanSize: 30000, pixelRatio: 1.6, shadows: true, particles: 1.7, drawDistance: 34000, plating: 1.6, wakeMap: 2048 },
+  // Ultra Graphics: High and then some, and the screen's own pixels up to a
+  // ratio of two. `ultra` turns on render/ultrafx.js: sun shadows, bloom and
+  // a colour grade. Small things are kept to a finer size before they are
+  // left out or drawn coarser.
+  ultra: { oceanSegments: 560, oceanSize: 34000, pixelRatio: 2, shadows: true, particles: 2.2, drawDistance: 38000, plating: 1.2, wakeMap: 2048,
+    cullPx: 0.3, lodPx: 1.5, floor: 0.8, ultra: true },
 };
 
 /** The name of the preset in force: potato mode over the chosen quality. */
 export function qualityName(s = getSettings()) {
-  return s.potato ? 'potato' : (QUALITY[s.quality] ? s.quality : 'medium');
+  if (s.potato) return 'potato';
+  if (s.ultraGraphics) return 'ultra';
+  return QUALITY[s.quality] ? s.quality : 'medium';
 }
 
 /** The preset in force. */

@@ -72,15 +72,18 @@ export function lodSwaps() { return lastSwaps; }
  * this one draw is judged; every other render (the wake map, the targeting
  * panel's picture, a shadow map) sees the frustum test as it always was.
  */
-export function renderCulled(renderer, scene, camera) {
+export function renderCulled(renderer, scene, camera, draw = null) {
+  // `draw`, when given, draws the frame in place of renderer.render (Ultra
+  // Graphics draws it through its finishing chain; see ultrafx.js).
+  const paint = draw || (() => renderer.render(scene, camera));
   const h = renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(buffer).y : 0;
-  if (!camera.isPerspectiveCamera || !(h > 0)) { renderer.render(scene, camera); return; }
+  if (!camera.isPerspectiveCamera || !(h > 0)) { paint(); return; }
   camera.updateMatrixWorld();
   const p = camera.matrixWorld.elements;
   state.x = p[12]; state.y = p[13]; state.z = p[14];
   state.k = (h / 2) / Math.tan((camera.fov * Math.PI) / 360) * (camera.zoom || 1);
   state.on = true;
-  try { renderer.render(scene, camera); } finally {
+  try { paint(); } finally {
     state.on = false;
     for (let i = 0; i < swapped.length; i += 2) swapped[i].geometry = swapped[i + 1];
     lastSwaps = swapped.length / 2;

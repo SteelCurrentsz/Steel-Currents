@@ -198,6 +198,11 @@ void main() {
 `;
 
 const FRAG = /* glsl */`
+// How far past white the fire is let go: 1 everywhere but Ultra Graphics,
+// whose frame is drawn in high dynamic range and blooms what is over one.
+#ifndef HDR
+#define HDR 1.0
+#endif
 uniform sampler2D uNoise;
 uniform vec3 uSunDir;
 uniform vec3 uSunCol;
@@ -293,8 +298,8 @@ vec4 flash(vec2 p, float r, float age, float u, float seed, float hot) {
              * (1.0 - smoothstep(0.55, 1.0, r));
   // Not much past one: the red runs out of room first, and a fire whose red
   // has stopped while its green carries on climbing turns lemon.
-  vec3 rgb = c * body * env * (0.80 + 0.50 * hot)
-           + vec3(1.0, 0.58, 0.26) * glow * env * (0.25 + 0.6 * hot) * (1.0 + 2.2 * burst);
+  vec3 rgb = (c * body * env * (0.80 + 0.50 * hot)
+           + vec3(1.0, 0.58, 0.26) * glow * env * (0.25 + 0.6 * hot) * (1.0 + 2.2 * burst)) * HDR;
   // A body to it as well. A fireball is thick: it hides what is behind it,
   // most of all through the middle, rather than only adding light to it.
   float a = body * env * (0.75 + 0.2 * vein) * (0.6 + 0.4 * z);
@@ -323,7 +328,7 @@ vec4 jet(vec2 p, float age, float u, float seed) {
   float env = smoothstep(0.0, 0.008, age) * pow(1.0 - u, 1.6);
   // Hottest on the axis close to the muzzle; cooler out at the edges and tip.
   float t = (1.15 - 0.85 * sr) * (1.0 - 0.55 * abs(p.x) / max(hw, 0.05)) + 0.25 * (n - 0.5) - 0.6 * u;
-  vec3 c = fireRamp(clamp(t, 0.0, 1.0)) * (1.1 + 0.6 * exp(-age / 0.02));
+  vec3 c = fireRamp(clamp(t, 0.0, 1.0)) * (1.1 + 0.6 * exp(-age / 0.02)) * HDR;
   float a = body * env * (0.75 + 0.25 * (1.0 - sr));
   return vec4(c * a * (1.0 - vFog * 0.7), a * 0.85);
 }

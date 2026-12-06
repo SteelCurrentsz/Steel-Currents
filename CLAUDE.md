@@ -65,6 +65,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   uninstall or cleared data. Moving it to Capacitor Preferences or server
   accounts has been offered, not done.
 
+## Ultra Graphics (Options checkbox, `ultraGraphics` setting)
+
+- Picks the `ultra` preset in `QUALITY` (`client/js/settings.js`); Potato mode
+  wins over it. Battle only: the title screen and the yards are unchanged.
+- `render/ultrafx.js`: sun shadow map following the camera, and the HDR
+  finishing chain (god rays and lens flare, bloom, grade with grain and fringe)
+  built on three.js passes bundled into `vendor/postfx.module.js`
+  (`node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js`).
+  `boostAdditive` lets additive fire and flash shaders go past white.
+- `render/ultrasky.js`: sun or moon disc and glow, cloud decks driven by the
+  weather, lightning bolts. `ULTRA` define and `uUltraSun` in `ocean.js` give
+  the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
+  flash-light pool in `effects.js`. Everything is wired in `BattleScene`
+  (`render/scene.js`, search `ultra`).
+- Off on a GPU that has already dropped the page (`GPU.level > 0`).
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),
@@ -159,6 +175,13 @@ casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
 Ise's hull data). Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
+The Kongo is oiopu's "IJN Kongo" (`ijn_kongo-balanced-compressed.glb`, cut by
+`build/prepare-kongo-hull.mjs`, `decimate: false`) in the Satsuma's paints and
+look; its broken-ship pieces, flags and catapult are dropped at build time and
+a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
+through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
+survey and the gun sight see through the model's embrasures. The old
+`assets/models/kongo-*.glb` are no longer used.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
 owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
 cut off its display stand by `build/prepare-bomb.mjs` into
