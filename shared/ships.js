@@ -21223,7 +21223,7 @@ export const SHIP_CLASSES = {
 // singles, on her bridge and after superstructure where the Amagi's model
 // draws them, with four more triples a side along the foot of her bridge,
 // and on her quarterdeck abaft No.4 a wide V of seven triples and a narrow
-// V of ten singles.
+// V of ten singles, and ten more singles on her forecastle forward of No.1.
 {
   const K = SHIP_CLASSES.kongo;
   const A = SHIP_CLASSES.amagi;
@@ -21395,6 +21395,17 @@ export const SHIP_CLASSES = {
             { x: -3.01, z: -102.88, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 1, my: 4.4 },
             { x: 2.11, z: -108.34, angle: 2.3562, arc: 1.66, rest: 2.3562, guns: 1, my: 4.4 },
             { x: -2.11, z: -108.34, angle: -2.3562, arc: 1.66, rest: -2.3562, guns: 1, my: 4.4 },
+            // Her forecastle's, forward of No.1: five a side, trained out to her beams.
+            { x: 5.2, z: 72.4, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 6.96 },
+            { x: -5.2, z: 72.4, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 6.96 },
+            { x: 5.1, z: 79.6, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 7.09 },
+            { x: -5.1, z: 79.6, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 7.09 },
+            { x: 4.9, z: 87, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 7.13 },
+            { x: -4.9, z: 87, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 7.13 },
+            { x: 4.6, z: 93.6, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 7.17 },
+            { x: -4.6, z: 93.6, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 7.17 },
+            { x: 4.7, z: 99.5, angle: 1.5708, arc: 1.66, rest: 1.5708, guns: 1, my: 7.2 },
+            { x: -4.7, z: 99.5, angle: -1.5708, arc: 1.66, rest: -1.5708, guns: 1, my: 7.2 },
           ] },
       ],
     },
@@ -21409,7 +21420,7 @@ export const SHIP_CLASSES = {
       secondary: { caliber: 140, label: '14cm', barrels: 14, rounds: 2100 },
       tertiary: [
         { caliber: 127, label: '12.7cm', barrels: 16, rounds: 8000 },
-        { caliber: 25, label: '25mm', barrels: 129, rounds: 387000 },
+        { caliber: 25, label: '25mm', barrels: 139, rounds: 417000 },
       ],
     },
   };

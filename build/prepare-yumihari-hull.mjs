@@ -615,6 +615,14 @@ const STERN_AA = {
   singles: [[5.22, -88.69], [4.52, -93.14], [3.74, -97.95], [3.01, -102.88], [2.11, -108.34]],
   rest: 135,
 };
+/**
+ * Ten more single 25 mm on her forecastle forward of No.1, five a side in a
+ * line closing slightly towards her bow, each trained straight out to its
+ * own side: at the owner's marks (fitted to the photo by silhouette, each
+ * pair averaged so the port gun is the mirror of the starboard). The same
+ * single as every other on her, the Amagi's own (`aa2`).
+ */
+const BOW_SINGLES = { at: [[5.2, 72.4], [5.1, 79.6], [4.9, 87.0], [4.6, 93.6], [4.7, 99.5]], rest: 90 };
 if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   await prepare({
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
@@ -692,6 +700,7 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
     bare.add(`${x} ${z}`);
   }
   for (const [x, z] of STERN_AA.singles) light.aa2.push([x, z, STERN_AA.rest * R], [-x, z, -STERN_AA.rest * R]);
+  for (const [x, z] of BOW_SINGLES.at) light.aa2.push([x, z, BOW_SINGLES.rest * R], [-x, z, -BOW_SINGLES.rest * R]);
   await plantGuns(OUT, {
     ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z), ...pair(HA_BRIDGE.x, HA_BRIDGE.z)], r: 0.8 },
     aa: { from: ['amagi', 'aa'], at: light.aa, r: 0.5 },
