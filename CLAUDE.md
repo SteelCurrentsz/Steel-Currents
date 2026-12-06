@@ -87,6 +87,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   wake (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 
+## Sea (all modes)
+
+- The wave train is `WAVES` in `shared/sea.js`, mirrored by `WAVE_GLSL` in
+  `render/ocean.js` (a test checks they agree). Each wave has its own starting
+  `phase`. Extra short Gerstner waves were tried and failed "the sea never
+  leaves the hull" for small ships, so variety is shading only: wave groups
+  (per-swell slope envelopes moving at group speed), crossing chop on the
+  first three octaves, and two gust fields.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),

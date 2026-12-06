@@ -70,7 +70,7 @@ uniform float uSteep;
 
 const int NWAVE = ${WAVES.length};
 uniform vec4 uWave[NWAVE];      // xy = direction, z = wavenumber, w = amplitude
-uniform vec2 uWaveB[NWAVE];     // x = angular speed, y = steepness
+uniform vec3 uWaveB[NWAVE];     // x = angular speed, y = steepness, z = starting phase
 
 vec3 gerstner(vec2 p, out vec3 nrm, out float fold) {
   vec3 disp = vec3(0.0);
@@ -83,7 +83,7 @@ vec3 gerstner(vec2 p, out vec3 nrm, out float fold) {
     float a = uWave[i].w * uAmp;
     float w = uWaveB[i].x;
     float q = uWaveB[i].y * uSteep / max(k * a * float(NWAVE), 1e-4);
-    float ph = k * dot(d, p) - w * uTime;
+    float ph = k * dot(d, p) - w * uTime + uWaveB[i].z;
     float c = cos(ph);
     float s = sin(ph);
     disp += vec3(q * a * d.x * c, a * s, q * a * d.y * c);
@@ -406,6 +406,9 @@ uniform vec3 uSkyTint;
 uniform vec3 uLightDir;
 uniform vec3 uLightColor;
 uniform float uAmp;
+uniform float uFade;
+uniform vec4 uWave[${WAVES.length}];
+uniform vec3 uWaveB[${WAVES.length}];
 // What counts as a crest's height: the sea's own, which in a storm is not
 // uAmp -- the short sea is built up on top of it. See setSeaState.
 uniform float uCrest;
@@ -602,6 +605,36 @@ void main() {
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vHeld * 0.55));
   vec3 toEye = cameraPosition - vWorld;
   float dcam = length(toEye);
+  // ---- wave groups --------------------------------------------------------
+  // A real swell is not an endless corrugation: it comes in groups, a few
+  // big crests together and then a stretch of lower ones, and the groups
+  // travel at half the speed of the crests -- so each crest grows as it comes
+  // up through a group and dies away at the front of it. Seen from a height
+  // that is what makes a sea look like a sea; without it the long waves lay
+  // the same parallel bands from one horizon to the other. Done here, in the
+  // light, for the five longest trains: each gets a slow patchwork of strong
+  // and weak a few of its own wavelengths across, carried along its heading
+  // at its group speed, and its slope is lent or taken back by that. The
+  // water's shape (and what the ships ride) is the wave train itself.
+  {
+    float keepF = 1.0 - smoothstep(uFade * 0.35, uFade, dcam);
+    vec3 sl = n / max(n.y, 0.2);
+    vec2 gp = vWorld.xz;
+    for (int i = 0; i < 5; i++) {
+      vec2 d = uWave[i].xy;
+      float k = uWave[i].z;
+      float a = uWave[i].w * uAmp;
+      float cg = 0.5 * uWaveB[i].x / k;
+      vec2 side = vec2(-d.y, d.x);
+      // Longer along the crests than across them, as groups are.
+      vec2 g = vec2(dot(gp, d) - cg * uTime, dot(gp, side) * 0.45) * k / 24.0;
+      float env = mix(0.2, 1.75, smoothstep(0.18, 0.78, onoise(g + float(i) * 7.13)));
+      float c = cos(k * dot(d, gp) - uWaveB[i].x * uTime + uWaveB[i].z);
+      vec2 s1 = d * (k * a * c);
+      sl.xz -= s1 * (env - 1.0) * keepF;
+    }
+    n = normalize(vec3(sl.x, 1.0, sl.z));
+  }
   vec3 v = toEye / max(dcam, 1e-4);
   vec3 l = normalize(uLightDir);
 
@@ -659,8 +692,19 @@ void main() {
     float k = 6.2831853 / wl;
     // Deep water again: the short ones run slowly, the long ones fast.
     float sp = sqrt(9.81 / k);
-    vec3 nz = dnoise((rot * q) * k * 0.5 + drift * uTime * sp * k * 0.16
-                     + float(i) * 17.31);
+    vec2 at = (rot * q) * k * 0.5 + float(i) * 17.31;
+    vec2 mv = drift * uTime * sp * k * 0.16;
+    vec3 nz = dnoise(at + mv);
+    // The long ones are crossed by a second set of the same waves running
+    // some sixty degrees off the first. One layer of noise carried along is a
+    // pattern sliding across the sea -- from any height, the whole ocean
+    // drifting one way like a picture on a belt. Two crossing make a surface
+    // that changes shape where it is, the way crossing seas do.
+    if (i < 3) {
+      vec2 mv2 = vec2(-mv.y, mv.x) * 0.85 + mv * 0.4;
+      vec3 nz2 = dnoise(at * 1.13 + mv2 + 41.7);
+      nz = (nz + vec3(nz2.x, nz2.yz * 1.13) * 0.9) * 0.74;
+    }
     // Back into the world's own axes: the gradient of f(R p) is R^T grad f,
     // and a row vector times a matrix is the transpose doing exactly that.
     slope += (nz.yz * rot) * ht * k * 0.5 * lod;
@@ -674,7 +718,10 @@ void main() {
   // either side of them smoother -- which is why a real sea seen from a height
   // is mottled darker and lighter, and why one with the chop at the same
   // strength everywhere looks machined. Drifting downwind, slowly.
-  float gust = onoise(q * 0.0021 + vec2(uTime * 0.0042, uTime * 0.0025));
+  // Two fields of it, going different ways, so the patches come and go
+  // rather than all sliding across the sea together.
+  float gust = onoise(q * 0.0021 + vec2(uTime * 0.0042, uTime * 0.0025)) * 0.62
+             + onoise(q * 0.0033 + vec2(-uTime * 0.0024, uTime * 0.0039) + 19.3) * 0.38;
   float gustK = mix(0.70, 1.24, smoothstep(0.24, 0.72, gust));
   slope *= gustK;
   // And eased off with range. Seen at a low angle the chop a few hundred
@@ -1243,7 +1290,7 @@ export class Ocean {
       const k = (Math.PI * 2) / w.len;
       const len = Math.hypot(w.dir[0], w.dir[1]);
       wave.push(new THREE.Vector4(w.dir[0] / len, w.dir[1] / len, k, w.amp));
-      waveB.push(new THREE.Vector2(Math.sqrt(G * k), w.steep));
+      waveB.push(new THREE.Vector3(Math.sqrt(G * k), w.steep, w.phase || 0));
     }
 
     this.hullPlan = hullPlanTexture();
