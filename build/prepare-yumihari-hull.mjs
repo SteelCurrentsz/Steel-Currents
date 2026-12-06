@@ -25,7 +25,9 @@
 //      No.4, superfiring over her as No.2 over No.1 (TURRETS `to`), and what
 //      stood on her deck there comes off.
 //   5. The Amagi's bridge stands on her forecastle deck aft of No.2, cut out
-//      of the owner's Amagi model by build/amagi-bridge.mjs (BRIDGE).
+//      of the owner's Amagi model by build/amagi-bridge.mjs (BRIDGE), and
+//      abaft it the Owari's trunked funnel, cut out of the owner's Kii-class
+//      Owari model by build/owari-funnel.mjs, standing on her deck (FUNNEL).
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-yumihari-hull.mjs
@@ -34,6 +36,7 @@ import path from 'node:path';
 import { prepare, ROOT } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
 import { amagiBridge, AMAGI_DECK } from './amagi-bridge.mjs';
+import { owariFunnel } from './owari-funnel.mjs';
 
 const SRC = 'assets/models/ijn_kongo-balanced-compressed.glb';
 const PI = Math.PI;
@@ -61,7 +64,7 @@ const HULL = new Set([6, 10, 147, 155, 442, 446, 661]);
 const TURRETS = [
   { node: 242, x: 0, z: 61.339 },
   { node: 246, x: 0, z: 48.562 },
-  { node: 481, x: 0, z: -24.168, to: -57.4 },
+  { node: 481, x: 0, z: -24.168, to: -55.4 },
   { node: 678, x: 0, z: -65.932 },
 ];
 /** No.3's barbette, the piece of the Kongo's after hull (node 442) round her old seat, which goes aft with her. */
@@ -81,11 +84,49 @@ const ZONE = { z: [-46, 56], deck: 6.2, over: 0.3, rail: [0.7, 1.3] };
 const BARBETTES = [{ z: 48.562, r: 6.2 }];
 
 // The Amagi's bridge (build/amagi-bridge.mjs), stood on her forecastle deck
-// as far aft of No.2 as it stands aft of the Amagi's (No.2 at 50.57 there,
-// 48.56 here), its foot on her deck; its faces drawn as one piece of her, the
-// Kongo's deckhouse's (which is dropped, so it is the bridge's alone).
-const BRIDGE = { dz: 48.562 - 50.57, dy: ZONE.deck - AMAGI_DECK, node: NAMES.findIndex((n) => /DeckHouse/.test(n) && /_0$/.test(n)) };
+// aft of No.2, its foot on her deck: three metres further aft of her than it
+// stands of the Amagi's (No.2 at 50.57 there, 48.56 here), since her No.2's
+// gunhouse is the bigger -- 7.6 m from her pivot to her furthest corner, so
+// the bridge's forward overhang stands clear of it however she is trained.
+// Its faces drawn as one piece of her, the Kongo's deckhouse's (which is
+// dropped, so it is the bridge's and her funnel's alone).
+const BRIDGE = { dz: 48.562 - 50.57 - 3.0, dy: ZONE.deck - AMAGI_DECK, node: NAMES.findIndex((n) => /DeckHouse/.test(n) && /_0$/.test(n)) };
 const bridge = await amagiBridge({ dz: BRIDGE.dz, dy: BRIDGE.dy });
+// The Owari's funnel and only it -- not the deckhouse it stands on in the
+// Owari, nor the one forward of it -- abaft her bridge, its forward leg a
+// little abaft the bridge's deckhouse (which ends 27.2 m forward of the
+// Amagi's middle), the foot of its legs on her forecastle deck; and the
+// plated casing up the back of its trunk the Owari has
+// (prepare-owari-hull.mjs AFT_CASING, here off her funnel's foot and middle).
+const FUNNEL = { z: 27.2 + BRIDGE.dz - 10.3, y: ZONE.deck };
+const funnel = await owariFunnel({ z: FUNNEL.z, y: FUNNEL.y });
+for (let i = 0; i < funnel.P.length; i += 3) if (funnel.P[i + 1] < FUNNEL.y + 0.2) funnel.P[i + 1] = FUNNEL.y - 0.05;
+// The face of its forward leg, where the Owari's deckhouse stood against it
+// and the cut that took it off left it ragged (owari-funnel.mjs cuts at 0.142
+// of the Owari model forward of its middle, up to that deckhouse's roof):
+// squared off a hand abaft the cut and plated over, strip by strip up it.
+const LEG_FACE = { z: FUNNEL.z + 0.142 * 62 - 0.25, top: FUNNEL.y + 8.6, step: 0.2 };
+const legPlate = [];
+{
+  const bins = new Map();
+  for (let i = 0; i < funnel.P.length; i += 3) {
+    if (funnel.P[i + 2] < LEG_FACE.z || funnel.P[i + 1] > LEG_FACE.top) continue;
+    funnel.P[i + 2] = LEG_FACE.z;
+    const k = Math.round((funnel.P[i + 1] - FUNNEL.y) / LEG_FACE.step);
+    const b = bins.get(k) || [Infinity, -Infinity];
+    bins.set(k, [Math.min(b[0], funnel.P[i]), Math.max(b[1], funnel.P[i])]);
+  }
+  const ks = [...bins.keys()].sort((a, b) => a - b);
+  for (let j = 0; j + 1 < ks.length; j++) {
+    const [a, b] = [ks[j], ks[j + 1]];
+    const [ya, yb] = [FUNNEL.y + a * LEG_FACE.step, FUNNEL.y + b * LEG_FACE.step];
+    const [xa, xb] = [bins.get(a), bins.get(b)];
+    // Each side of her middle on its own: the leg is two, port and starboard,
+    // where it parts round the funnel's arch.
+    legPlate.push([[xa[0], ya], [xa[1], ya], [xb[1], yb], [xb[0], yb]]);
+  }
+}
+const AFT_CASING = { x: 1.3, y: [FUNNEL.y + 10.0, FUNNEL.y + 13.45], z: [FUNNEL.z - 7.22, FUNNEL.z - 6.7] };
 
 /** How much bigger her turrets are than the Kongo's: 41 cm for 35.6 cm. */
 const GUN = 1.12;
@@ -250,6 +291,25 @@ function reshape(m) {
       m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0);
     }
     console.log(`the Amagi's bridge: ${bridge.T.length / 3} faces on her, piece ${BRIDGE.node}`);
+    // The Owari's funnel, and the casing up its back.
+    const base2 = m.P.length / 3;
+    const addV = (x, y, z) => { m.P.push(x, y, z); m.N.push(0, 1, 0); m.NS.push(NaN, NaN, NaN); m.UV.push(0, 0); return m.P.length / 3 - 1; };
+    const face = (a, b, c) => { m.T.push(a, b, c); m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0); };
+    for (let i = 0; i < funnel.P.length; i += 3) addV(funnel.P[i], funnel.P[i + 1], funnel.P[i + 2]);
+    for (let t = 0; t < funnel.T.length; t += 3) face(base2 + funnel.T[t], base2 + funnel.T[t + 1], base2 + funnel.T[t + 2]);
+    const quad = (q, out) => {
+      const [a, b, c, d] = q.map((p) => addV(...p));
+      const u = [0, 1, 2].map((k) => q[1][k] - q[0][k]), w = [0, 1, 2].map((k) => q[2][k] - q[0][k]);
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0) { face(a, b, c); face(a, c, d); } else { face(a, c, b); face(a, d, c); }
+    };
+    for (const q of legPlate) quad(q.map(([x, y]) => [x, y, LEG_FACE.z + 0.01]), [0, 0, 1]);
+    const { x: h, y: [y0, y1], z: [zb, zf] } = AFT_CASING;
+    quad([[-h, y0, zb], [h, y0, zb], [h, y1, zb], [-h, y1, zb]], [0, 0, -1]);
+    for (const sg of [1, -1]) quad([[sg * h, y0, zb], [sg * h, y0, zf], [sg * h, y1, zf], [sg * h, y1, zb]], [sg, 0, 0]);
+    quad([[-h, y1, zb], [h, y1, zb], [h, y1, zf], [-h, y1, zf]], [0, 1, 0]);
+    quad([[-h, y0, zb], [h, y0, zb], [h, y0, zf], [-h, y0, zf]], [0, -1, 0]);
+    console.log(`the Owari's funnel: ${funnel.T.length / 3} faces on her, at ${FUNNEL.z.toFixed(2)}`);
   }
   return { loa: LOA };
 }
@@ -258,7 +318,7 @@ function reshape(m) {
 const PLANKED = 8.9;
 function paint(f) {
   if (f.kind) return satsumaPaint(f);
-  // The Amagi's bridge, grey all over as it is on her.
+  // The Amagi's bridge and the Owari's funnel, grey all over as they are on them.
   if (f.node === BRIDGE.node) return 'grey';
   if (f.cy > 3.8 && f.cy < PLANKED && Math.abs(f.ny) > 0.97) return 'wood';
   const k = satsumaPaint(f);
@@ -276,8 +336,8 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
     src: SRC,
     out: 'client/js/render/yumihariHull.data.js',
-    credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0',
-    what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge on her',
+    credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0; her funnel off the owner\'s Kii-class battleship Owari model',
+    what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge and the Owari\'s funnel on her',
     loa: KONGO_LOA, draught: 9.7, bow: '+z', endsBelow: 16,
     paints: SATSUMA_PAINTS, paint, paintLines: [0, BOOT], deckPaints: ['wood'],
     deckFallback: 7.5, amax: 2.0,
@@ -293,7 +353,7 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
       main: { boxes: [
         box(61.339, 7.0, 12.0, 242, false),
         box(48.562, 10.0, 14.6, 246, false),
-        box(-24.168, 8.2, 12.8, 481, true, -57.4),
+        box(-24.168, 8.2, 12.8, 481, true, -55.4),
         box(-65.932, 5.3, 10.2, 678, true),
       ], gun: { guns: 2, minLen: 4, tris: 4000, barrelTris: 900, rests: [0, 0, PI, PI],
         test: (p) => p.pz1 - p.pz0 > 9 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 2.3 && Math.abs(p.px0 + p.px1) / 2 < 2.3 } },

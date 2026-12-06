@@ -3433,6 +3433,9 @@ check('the Yumihari carries eight 41 cm, No.3 over No.4, and the Kongo\'s fourte
   const [no1, no2, no3, no4] = cls.turrets;
   assert.ok(no3.my > no4.my + 2 && no3.z - no4.z > 10 && no3.z - no4.z < 16, 'No.3 does not superfire just forward of No.4');
   assert.ok(no2.my > no1.my + 2, 'No.2 does not superfire over No.1');
+  // She makes her smoke from her funnel, the Owari's, abaft her bridge.
+  assert.equal(cls.hull.funnels.length, 1, 'she has no funnel');
+  assert.ok(cls.hull.funnels[0][1] < no2.z && cls.hull.funnels[0][1] > no3.z, 'her funnel is not between her turrets');
   const sec = cls.secondary.mounts;
   assert.equal(sec.length, 14, 'she does not carry fourteen 14 cm');
   for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'not seven 14 cm a side');
