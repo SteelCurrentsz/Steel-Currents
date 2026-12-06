@@ -36,6 +36,28 @@ const NOT = new Set([1, 8, 10, 11, 51, 15, 16, 17, 18, 19, 20, 21, 28, 29, 30, 3
  * thinned to about `faces` faces. { P, T }.
  */
 export async function amagiBridge({ dz = 0, dy = 0, faces = 80000 } = {}) {
+  return amagiCut({ cut: CUT, deck: AMAGI_DECK, what: 'bridge', dz, dy, faces,
+    // The slice abaft it, where the deckhouse ran on to her funnel, plated over.
+    close: (l, h) => h[2] - l[2] < 0.3 && l[2] < CUT.z[0] + 0.6 });
+}
+
+/** Her deck under her mainmast's superstructure, in her frame. */
+export const AMAGI_AFT_DECK = 7.42;
+/** Her after superstructure, round her mainmast between her after funnel's boats and No.3: its house, its platforms, its tripod and its top. */
+const AFT_CUT = { z: [-19.6, -7.7], x: 9, y: AMAGI_AFT_DECK + 0.05 };
+
+/**
+ * The Amagi's after superstructure -- the house round her mainmast, its
+ * platforms, its tripod and its top -- off the same model, without her twin
+ * 100 mm on its platforms (they are guns, and left with her), moved `dz`
+ * along and `dy` up. { P, T }.
+ */
+export async function amagiAft({ dz = 0, dy = 0, faces = 80000 } = {}) {
+  return amagiCut({ cut: AFT_CUT, deck: AMAGI_AFT_DECK, what: 'after superstructure', dz, dy, faces, close: null });
+}
+
+/** What of her stands in `cut`, on `deck`; `close` picks the holes to plate. */
+async function amagiCut({ cut: CUT, deck: DECK, what, dz, dy, faces, close }) {
   const m = await flatten(readFileSync(path.join(ROOT, AMAGI_SRC)), 3);
   const P0 = m.P;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -82,9 +104,8 @@ export async function amagiBridge({ dz = 0, dy = 0, faces = 80000 } = {}) {
     T = T2;
   }
   const n0 = T.length / 3;
-  // The slice abaft it, where the deckhouse ran on to her funnel, plated over.
   const PA = Array.from(P);
-  T = closeHoles(T, PA, (l, h) => h[2] - l[2] < 0.3 && l[2] < CUT.z[0] + 0.6);
+  if (close) T = closeHoles(T, PA, close);
   // Packed and thinned, its outline kept.
   const at = new Map(), Q = [];
   const idx = Uint32Array.from(T, (v) => {
@@ -99,11 +120,11 @@ export async function amagiBridge({ dz = 0, dy = 0, faces = 80000 } = {}) {
       used.set(v, out.P.length / 3);
       let y = Q[v * 3 + 1];
       // Its foot set down a hand into the deck it stands on.
-      if (y < AMAGI_DECK + 0.2) y = AMAGI_DECK - 0.05;
+      if (y < DECK + 0.2) y = DECK - 0.05;
       out.P.push(Q[v * 3], y + dy, Q[v * 3 + 2] + dz);
     }
     out.T.push(used.get(v));
   }
-  console.log(`the Amagi's bridge: ${n0} faces cut out of her model (${rigging} of rigging left), ${out.T.length / 3} kept`);
+  console.log(`the Amagi's ${what}: ${n0} faces cut out of her model (${rigging} of rigging left), ${out.T.length / 3} kept`);
   return out;
 }

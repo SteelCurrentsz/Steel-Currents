@@ -38,7 +38,7 @@ import path from 'node:path';
 import { prepare, ROOT } from './kriss-hull.mjs';
 import { plantGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, satsumaPaint, BOOT } from './kriss-paints.mjs';
-import { amagiBridge, AMAGI_DECK } from './amagi-bridge.mjs';
+import { amagiBridge, amagiAft, AMAGI_DECK, AMAGI_AFT_DECK } from './amagi-bridge.mjs';
 import { owariFunnel } from './owari-funnel.mjs';
 
 const SRC = 'assets/models/ijn_kongo-balanced-compressed.glb';
@@ -95,6 +95,16 @@ const BARBETTES = [{ z: 48.562, r: 6.2 }];
 // dropped, so it is the bridge's and her funnel's alone).
 const BRIDGE = { dz: 48.562 - 50.57 - 3.0, dy: ZONE.deck - AMAGI_DECK, node: NAMES.findIndex((n) => /DeckHouse/.test(n) && /_0$/.test(n)) };
 const bridge = await amagiBridge({ dz: BRIDGE.dz, dy: BRIDGE.dy });
+// The Amagi's after superstructure -- the house round her mainmast, its
+// platforms, its tripod and its top (build/amagi-bridge.mjs amagiAft) --
+// stood on her upper deck abaft her catapult (seaplaneFits.js), clear of the
+// Jake's tail on it, 15 m short of No.3's pivot. The Amagi's twin 100 mm on
+// its platforms stay with her; the Owari's twin 12.7 cm stand where they
+// stood (HA_AFT).
+const AFT_HOUSE = { dz: -20.3, dy: ZONE.deck - AMAGI_AFT_DECK };
+const aftHouse = await amagiAft({ dz: AFT_HOUSE.dz, dy: AFT_HOUSE.dy });
+/** Where the Amagi's twin 100 mm stand on its platforms, in her frame. */
+const HA_AFT = { x: 5.465, z: +(-10.967 + AFT_HOUSE.dz).toFixed(3) };
 // The Owari's funnel and only it -- not the deckhouse it stands on in the
 // Owari, nor the one forward of it -- abaft her bridge, its forward leg a
 // little abaft the bridge's deckhouse (which ends 27.2 m forward of the
@@ -305,16 +315,21 @@ const legPlate = [];
     legPlate.push([[xa[0], ya], [xa[1], ya], [xb[1], yb], [xb[0], yb]]);
   }
 }
-// Its front drawn forward into the back of her bridge (FRONT): every point
-// of its forward part below the bridge's first platform moved forward, those
-// on its front face (and the plate on its leg's face) onto `to`, a hand
-// inside the after face of the bridge's lower house, those further in less, to
-// none at the arch's inner face, so the funnel's own plating and pipes run on
-// into the bridge and nothing is left open between them.
-const FRONT = {
-  /** A hand inside the after face of the bridge's lower house (|x| < 3), whose roof is its first platform; the front is drawn into it up to `top`, just over that roof, and eases back into the funnel's own by `fade`. */
-  to: 22.8, top: 15.2, fade: 15.8,
-};
+// Its front raked forward into the back of her bridge (FRONT), as the
+// owner's picture of her draws it: its front face stands as the Owari's down
+// to `high`, under the band round its top, and from there runs down in a
+// straight slant to `to`, a hand inside the after face of the bridge's lower
+// house, at `low`, the house's roof (its first platform); under that it is
+// inside the house. Every point of its forward part is moved: those on its
+// front face (and the plate on its leg's face) onto the slant, those further
+// in less, to none at the arch's inner face, so the funnel's own plating and
+// pipes run down the slant into the bridge and nothing is left open between
+// them.
+// Under the roof the house's after face is further forward than at it --
+// 23.5 m and more where the house is as wide as the funnel, between its
+// lower deckhouse and its roof -- so there the front is drawn on to `deep`,
+// well inside it, over the half metre under the roof.
+const FRONT = { to: 22.8, deep: 24.2, low: 14.5, high: 17.6 };
 const frontShift = (() => {
   const P = funnel.P, B = 0.25, face = new Map(), inner = new Map();
   for (let i = 0; i < P.length; i += 3) {
@@ -331,15 +346,32 @@ const frontShift = (() => {
     const va = m.get(a) ?? m.get(a + 1), vb = m.get(a + 1) ?? va;
     return va === undefined ? undefined : va + (vb - va) * f;
   };
+  // The slant: where its front face is at a height.
+  const zHigh = at(face, FRONT.high);
+  const line = (y) => (y <= FRONT.low - 0.5 ? FRONT.deep
+    : y <= FRONT.low ? FRONT.deep + (FRONT.to - FRONT.deep) * (y - FRONT.low + 0.5) / 0.5
+      : FRONT.to + (zHigh - FRONT.to) * (y - FRONT.low) / (FRONT.high - FRONT.low));
   /** How far a point at (y, z) of the funnel moves forward. */
   const shift = (y, z) => {
-    if (y > FRONT.fade || z <= FUNNEL.z) return 0;
+    if (y >= FRONT.high || z <= FUNNEL.z) return 0;
     const zf = at(face, y), zi = Math.min(at(inner, y) ?? FUNNEL.z + 3, zf - 2);
     const t = Math.min(1, Math.max(0, (z - zi) / (zf - zi)));
-    const ease = y <= FRONT.top ? 1 : 1 - (y - FRONT.top) / (FRONT.fade - FRONT.top);
-    return Math.max(0, FRONT.to - zf) * t * ease;
+    return Math.max(0, line(y) - zf) * t;
   };
   for (let i = 0; i < P.length; i += 3) P[i + 2] += shift(P[i + 1], P[i + 2]);
+  // What stood proud of its front -- the end of the stay the model runs down
+  // its side, folded round its corner -- would stand out of the slant in
+  // strings: off it, so the slant is plating alone where it meets the bridge.
+  const T = funnel.T, keep = [];
+  let proud = 0;
+  for (let t = 0; t < T.length; t += 3) {
+    const c = [0, 1, 2].map((k) => (P[T[t] * 3 + k] + P[T[t + 1] * 3 + k] + P[T[t + 2] * 3 + k]) / 3);
+    const out = c[1] > FRONT.low - 0.6 && c[1] < FRONT.high && c[2] > line(c[1]) + 0.05;
+    if (out) { proud++; continue; }
+    keep.push(T[t], T[t + 1], T[t + 2]);
+  }
+  funnel.T = keep;
+  console.log(`her funnel's front raked into her bridge, ${proud} faces proud of it off`);
   return shift;
 })();
 
@@ -506,6 +538,17 @@ function reshape(m) {
       m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0);
     }
     console.log(`the Amagi's bridge: ${bridge.T.length / 3} faces on her, piece ${BRIDGE.node}`);
+    {
+      const b = m.P.length / 3;
+      for (let i = 0; i < aftHouse.P.length; i += 3) {
+        m.P.push(aftHouse.P[i], aftHouse.P[i + 1], aftHouse.P[i + 2]); m.N.push(0, 1, 0); m.NS.push(NaN, NaN, NaN); m.UV.push(0, 0);
+      }
+      for (let t = 0; t < aftHouse.T.length; t += 3) {
+        m.T.push(b + aftHouse.T[t], b + aftHouse.T[t + 1], b + aftHouse.T[t + 2]);
+        m.G.push(G0); m.L.push(BRIDGE.node); m.M.push(M0);
+      }
+      console.log(`the Amagi's after superstructure: ${aftHouse.T.length / 3} faces on her`);
+    }
     // The Owari's funnel.
     const base2 = m.P.length / 3;
     const addV = (x, y, z) => { m.P.push(x, y, z); m.N.push(0, 1, 0); m.NS.push(NaN, NaN, NaN); m.UV.push(0, 0); return m.P.length / 3 - 1; };
@@ -549,8 +592,8 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
     src: SRC,
     out: OUT,
-    credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0; her funnel off the owner\'s Kii-class battleship Owari model',
-    what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge and the Owari\'s funnel on her',
+    credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge and after superstructure off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0; her funnel off the owner\'s Kii-class battleship Owari model',
+    what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge and after superstructure and the Owari\'s funnel on her',
     loa: KONGO_LOA, draught: 9.7, bow: '+z', endsBelow: 16,
     paints: SATSUMA_PAINTS, paint, paintLines: [0, BOOT], deckPaints: ['wood'],
     deckFallback: 7.5, amax: 2.0,
@@ -586,7 +629,9 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   // its after leg, one abreast its forward leg, each trained out on her beam
   // and the same each side (HA_TWINS).
   const pair = (x, z) => [[x, z, Math.PI / 2], [-x, z, -Math.PI / 2]];
-  await plantGuns(OUT, { ha2: { from: ['owari', 'ha2'], at: HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), r: 0.8 } });
+  // And two more on the platforms of her after superstructure, where the
+  // Amagi's twin 100 mm stood (HA_AFT).
+  await plantGuns(OUT, { ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z)], r: 0.8 } });
   {
     const file = path.join(ROOT, OUT);
     let src = readFileSync(file, 'utf8');

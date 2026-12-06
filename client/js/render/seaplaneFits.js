@@ -111,11 +111,13 @@ export const SEAPLANE_FITS = {
   kongo: {
     aero: 'jake', at: [0, 7.7, -54.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
   },
-  // The Yumihari's: the Kongo's catapult, on her centreline abaft her funnel
-  // on her upper deck (6.2 m, as the Kongo's stands), its turntable at its
-  // after end, stowed pointing forward and trained out to starboard.
+  // The Yumihari's: the Kongo's catapult, on her centreline on her upper
+  // deck (6.2 m, as the Kongo's stands), its fore end stowed a little abaft
+  // the foot of her funnel's sloped after face, its turntable at its after
+  // end, stowed pointing forward and trained out to starboard. Her after
+  // superstructure stands abaft it.
   yumihari: {
-    aero: 'jake', at: [0, 7.7, -26], base: 0, back: -2.5, front: 17.5, out: 1.2,
+    aero: 'jake', at: [0, 7.7, -21.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
   },
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
