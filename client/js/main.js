@@ -2599,12 +2599,13 @@ function startUltraCheck(where) {
 function feedUltraCheck(where, interval) {
   const c = ultraCheck;
   if (!c || c.where !== where) return;
-  // A stall from a tab switch is not the cost of drawing.
-  const dt = Math.min(interval, 0.25);
-  c.t += dt;
+  // The clock is real time, so the verdict is in within ULTRA_SETTLE +
+  // ULTRA_SPAN seconds however slow the frames; a stall of over a second (a
+  // tab switch) counts as a second against it.
+  c.t += interval;
   if (c.t < ULTRA_SETTLE) return;
   c.n++;
-  c.sum += dt;
+  c.sum += Math.min(interval, 1);
   if (c.t < ULTRA_SETTLE + ULTRA_SPAN) return;
   ultraCheck = null;
   if (c.n / Math.max(1e-3, c.sum) < ULTRA_FPS) ultraFailed();
