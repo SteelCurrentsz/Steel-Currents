@@ -19145,13 +19145,12 @@ export function dropStick(state, ship, id, lock = null) {
   // when the pilot has locked something (see alcmLocked), or else at
   // whatever is ahead of her.
   const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
-  // A jet's trigger: her guns for a burst down her nose, which is one of
-  // her passes gone.
+  // A jet's trigger: her guns for a burst down her nose. Bullets never run
+  // out, so nothing is spent.
   if (B.cannon) {
     if (state.t < (bm.fireUntil || 0)) return false;
     bm.fireUntil = state.t + 1.6;
     bm.gunAt = 0;
-    bm.loads -= 1;
     state.events.push({ e: 'sticksAway', i: bm.id, tm: bm.team, jet: 1 });
     return true;
   }
@@ -19756,8 +19755,9 @@ function stepJet(state, bm, B, vectored, dt) {
     }
     // Pulled out: over it, or as low as she goes.
     if (d < JET_CLOSE || off > 1.2) {
+      // Her guns never run dry: she comes round again for as long as she
+      // flies, so a pass costs her nothing.
       if (bm.fired) {
-        bm.loads -= 1;
         state.events.push({ e: 'sticksAway', i: bm.id, tm: bm.team, jet: 1 });
       }
       bm.fired = false;

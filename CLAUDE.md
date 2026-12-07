@@ -150,8 +150,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - They are heavy squadrons (a Kette of three, spawned like bombers) flown by
   `stepJet` in sim.js: inbound at bombAlt, a shallow gun dive on the target
   (`JET_*`), bullets from each machine (`jetFire`), pull-out, run away, come
-  round; one `loads` per pass. Flown by hand, DROP fires the guns (`dropb`,
-  `fireUntil`). The snapshot sends their pitch (`pt`).
+  round, for as long as they fly (bullets are unlimited, so `loads` is never
+  spent). Flown by hand, DROP fires the guns (`dropb`, `fireUntil`). The
+  snapshot sends their pitch (`pt`).
+- Every aeroplane's bullets are unlimited (`PLANE_ROUNDS = Infinity` in
+  game.js, the HUD shows ∞); bombs, rockets, torpedoes and missiles still run
+  out.
 - Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
   both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
   swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;

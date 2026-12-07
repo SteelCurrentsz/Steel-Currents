@@ -82,8 +82,8 @@ export const BOMBER_MAX = 15;
  * @property {number} [flight]  how many go in one formation, when it is not a vic
  * @property {object} [cannon]  she carries no bombs: she dives on her target and
  *                              fires her guns (see stepJet in the simulation).
- *                              `bore` mm, `rounds` aboard each, `passes` firing
- *                              runs in her, `hurt` what a second of her fire
+ *                              `bore` mm, `passes` her load count (never spent:
+ *                              bullets are unlimited), `hurt` what a second of fire
  *                              does a ship, `air` what it does an aeroplane
  * @property {number} [tough]   what one of her can take, against a heavy's
  */
@@ -351,7 +351,7 @@ export const BOMBERS = {
     engines: '2 × Jumo 004B turbojets, 1,980 lbf',
     payload: 0,
     load: '4 × 30 mm MK 108 in the nose',
-    cannon: { bore: 30, guns: 4, rounds: 360, passes: 4, hurt: 1500, air: 260 },
+    cannon: { bore: 30, guns: 4, passes: 4, hurt: 1500, air: 260 },
     tough: 0.55,
     turrets: 0,
     stations: 'None',
@@ -383,7 +383,7 @@ export const BOMBERS = {
     engines: '2 × Jumo 004B turbojets, 1,980 lbf',
     payload: 0,
     load: '1 × 50 mm MK 214A in the nose',
-    cannon: { bore: 50, guns: 1, rounds: 22, passes: 4, hurt: 1700, air: 320, pen: 1 },
+    cannon: { bore: 50, guns: 1, passes: 4, hurt: 1700, air: 320, pen: 1 },
     tough: 0.6,
     turrets: 0,
     stations: 'None',
@@ -427,9 +427,9 @@ export function payloadSheet(b) {
     return [
       ['Payload', 'No bombs'],
       ['Guns', b.load],
-      ['Rounds', c.guns > 1 ? `${num(c.rounds)} in all` : `${num(c.rounds)}`],
+      ['Rounds', 'Unlimited'],
       ['Attack', 'Dives on her target, guns firing'],
-      ['Runs', `${c.passes} firing passes`],
+      ['Runs', 'Until she is shot down'],
       ['Targets', 'Ships, guns ashore, aircraft'],
       ['Defence', 'Her speed'],
     ];

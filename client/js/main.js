@@ -1847,7 +1847,7 @@ function renderPremiumAircraft() {
     card.innerHTML = `<div class="type">${b.role} · Bomber section</div>
       <div class="nm">${b.fullName}</div>
       <div class="bl">${b.blurb}</div>
-      <div class="ps-stats">${b.load} · ${b.speed} mph · ${b.cannon.passes} firing passes · Kette of 3</div>
+      <div class="ps-stats">${b.load} · ${b.speed} mph · unlimited rounds · Kette of 3</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to fly'}</span>
       <span class="ps-btns"><button class="btn" type="button">${open ? 'Your side' : 'Unlock'}</button>`
       + `${open ? '<button class="btn ghost ps-enemy" type="button">Enemy side</button>' : ''}</span></div>`;

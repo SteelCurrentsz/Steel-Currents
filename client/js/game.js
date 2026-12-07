@@ -454,7 +454,9 @@ const GUN_COUNT = {
  * rifle-calibre, a scout's one gun and a few belts.
  */
 /** Rounds aboard every aeroplane a player takes, across all her guns. */
-const PLANE_ROUNDS = 3000;
+// Every aeroplane's guns are bottomless: bullets never run out (bombs,
+// rockets, torpedoes and missiles still do).
+const PLANE_ROUNDS = Infinity;
 /** Rounds a minute out of one gun: about seven hundred, for all of them. */
 const GUN_RPM = 720;
 /**
@@ -8115,7 +8117,7 @@ export class Battle {
     // use of a fixed ring: it says when the aeroplane is pointed at the thing
     // rather than near it.
     this.hud.setSightHot(this.sightOn(f, p, snap));
-    this.hud.setAmmo(Number.isFinite(f.ammo) ? f.ammo : 0);
+    this.hud.setAmmo(f.ammo);
     // Her missiles: what is on her rails, off the wire, and her seeker.
     if (!f.heavy) {
       if (f.rackHeld > 0) f.rackHeld -= dt;

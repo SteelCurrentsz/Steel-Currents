@@ -9865,11 +9865,13 @@ const appAds = await (async () => {
   }
 })();
 
-check('In the app, each Premium Equipment department is opened by 2 AdMob rewarded videos for 5 hours, and Modern equipment by 4 for 3', () => {
+check('In the app, each Premium Equipment department is opened by 2 AdMob rewarded videos for 5 hours, Aircraft by 4 for 5, and Modern equipment by 4 for 3', () => {
   assert.equal(appAds.required, true, 'the app does not ask for an ad');
-  for (const d of ['ships', 'equipment', 'aircraft', 'special']) {
+  for (const d of ['ships', 'equipment', 'special']) {
     assert.deepEqual(appAds.rules[d], { ads: 2, hours: 5 }, `${d} is not 2 ads for 5 hours`);
   }
+  // The Me 262s' department.
+  assert.deepEqual(appAds.rules.aircraft, { ads: 4, hours: 5 }, 'Aircraft is not 4 ads for 5 hours');
   assert.deepEqual(appAds.rules.modern, { ads: 4, hours: 3 }, 'Modern is not 4 ads for 3 hours');
   assert.deepEqual(appAds.rules.modding, { ads: 4, hours: 5 }, 'Modding is not 4 ads for 5 hours');
   assert.ok(appAds.lockedBefore, 'something is open before any ad');
@@ -33830,7 +33832,7 @@ check('the two Me 262s are built off their models: wheels up, hood shut, nothing
   assert.ok(/hood: \{ box:/.test(src) && /function shutHood/.test(src), 'nothing shuts her hood');
 });
 
-check('an Me 262 dives on a ship with her guns and climbs away, and the pass is spent', () => {
+check('an Me 262 dives on a ship with her guns and climbs away, and comes round again with her guns never dry', () => {
   for (const kind of ['me262', 'me262u4']) {
     const world = generateWorld(4102, 'open_ocean');
     const st = createState(world, { mode: 'deathmatch' });
@@ -33857,6 +33859,8 @@ check('an Me 262 dives on a ship with her guns and climbs away, and the pass is 
     assert.ok(low < 200, `the ${kind} never came down lower than ${low.toFixed(0)} m`);
     assert.ok(nose < -0.2, `the ${kind}'s nose never went down into her dive`);
     assert.ok(passes >= 1, `the ${kind} never finished a pass`);
+    // Her guns never run dry: a pass spends nothing.
+    if (st.bombers[0]) assert.equal(st.bombers[0].loads, BOMBERS[kind].cannon.passes, `the ${kind} ran out of rounds`);
     assert.ok(s.hp < hp0, `the ${kind}'s guns did the ship no harm`);
   }
 });
