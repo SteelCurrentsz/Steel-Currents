@@ -2008,6 +2008,16 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
 }
 .yard-commission:hover, .yard-commission:focus-visible { color: var(--sand-bright); }
 .yard-commission.done { color: var(--ally); }
+/* Flight of three or a single machine, picked before she is commissioned. */
+.bomber-count { display: flex; gap: 0.4rem; margin: 0.3rem 0 0; }
+.bomber-count[hidden] { display: none; }
+.bomber-count button {
+  min-height: 36px; padding: 0.3rem 0.8rem;
+  background: none; border: 1px solid var(--steel); border-radius: 3px;
+  font-family: var(--ui); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--steel); cursor: pointer;
+}
+.bomber-count button[aria-pressed="true"] { color: var(--sand-bright); border-color: var(--sand); }
 
 .yard-arrows {
   display: flex; align-items: center;

@@ -92,6 +92,11 @@ function cleanForces(f = {}, team) {
     allyWings: wingList(f.allyWings, allyClasses.length),
     allyGuns: idsIn(f.allyGuns, BATTERIES, 12),
     allyBombers: idsIn(f.allyBombers, BOMBERS, 12),
+    // How many fly in each squadron (1 or 3), kept paired with the types that
+    // survived the check above.
+    allyBomberN: (Array.isArray(f.allyBombers) ? f.allyBombers : [])
+      .map((id, i) => [id, Array.isArray(f.allyBomberN) && f.allyBomberN[i] === 1 ? 1 : 3])
+      .filter(([id]) => typeof id === 'string' && BOMBERS[id]).slice(0, 12).map(([, n]) => n),
     airGroup: f.airGroup && typeof f.airGroup === 'object' ? f.airGroup : undefined,
     vls: f.vls && typeof f.vls === 'object' ? f.vls : undefined,
     layout: {
@@ -272,7 +277,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
       };
       const req = {
         ...f,
-        enemyClasses: [], enemyWings: [], enemyGuns: [], enemyBombers: [],
+        enemyClasses: [], enemyWings: [], enemyGuns: [], enemyBombers: [], enemyBomberN: [],
         allies: f.allyClasses.length, enemies: 0,
         layout: {
           allies: f.layout.allies?.map(link) || null,

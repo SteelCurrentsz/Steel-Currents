@@ -63,6 +63,11 @@ export function wingOf(v) {
 }
 
 /** The battery ids off the gun park, sanitised the same way. */
+/** Whether squadron `i` of a side was ordered as a single machine: 1, or undefined for a flight of three. */
+export function oneOf(v, i) {
+  return Array.isArray(v) && v[i] === 1 ? 1 : undefined;
+}
+
 export function gunsFrom(v, cap) {
   return Array.isArray(v) ? v.slice(0, cap).filter((id) => typeof id === 'string') : [];
 }
@@ -185,10 +190,10 @@ export function crewBattle(room, req, seat, limits = {}) {
   setFieldSides(room.state, limits.absolute ? 0 : team);
   const based = (bm, at) => { if (bm && at && Number.isInteger(at.b)) baseBomber(room.state, bm, at.b, at.k ?? -1); };
   gunsFrom(req.allyBombers, maxB).forEach((id, i) => {
-    based(room.addBomberOnTeam(team, id, allyAir?.[i] ?? null), allyAir?.[i]);
+    based(room.addBomberOnTeam(team, id, allyAir?.[i] ?? null, oneOf(req.allyBomberN, i)), allyAir?.[i]);
   });
   gunsFrom(req.enemyBombers, maxB).forEach((id, i) => {
-    based(room.addBomberOnTeam(1 - team, id, enemyAir?.[i] ?? null), enemyAir?.[i]);
+    based(room.addBomberOnTeam(1 - team, id, enemyAir?.[i] ?? null, oneOf(req.enemyBomberN, i)), enemyAir?.[i]);
   });
   // And the ships the chart laid alongside a harbour's quay start the
   // battle made fast there.

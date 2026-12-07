@@ -153,6 +153,13 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   round, for as long as they fly (bullets are unlimited, so `loads` is never
   spent). Flown by hand, DROP fires the guns (`dropb`, `fireUntil`). The
   snapshot sends their pitch (`pt`).
+- Bomber yard: "Flight of 3" / "Single" under Commission (`bomber-count`,
+  hidden for a type with `flight: 1`). The briefing keeps `allyBomberN` /
+  `enemyBomberN` beside the bomber lists (1 or 3 each); the request carries
+  them, `oneOf` in server/setup.js hands `count: 1` to `addBomber`. Missing
+  means a flight of three. Multiplayer passes `allyBomberN` too (server/mp.js).
+- Passes run out: after a pass's hours it needs all its ads again
+  (`watchAdForGate` resets the count when it opens).
 - Every aeroplane's bullets are unlimited (`PLANE_ROUNDS = Infinity` in
   game.js, the HUD shows ∞); bombs, rockets, torpedoes and missiles still run
   out.

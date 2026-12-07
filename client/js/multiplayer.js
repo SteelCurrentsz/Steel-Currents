@@ -269,7 +269,7 @@ export class Multiplayer {
   submitForces(req, plan) {
     const forces = {
       classId: req.classId, allyClasses: req.allyClasses, wing: req.wing, allyWings: req.allyWings,
-      allyGuns: req.allyGuns, allyBombers: req.allyBombers, airGroup: req.airGroup, vls: req.vls, layout: plan,
+      allyGuns: req.allyGuns, allyBombers: req.allyBombers, allyBomberN: req.allyBomberN, airGroup: req.airGroup, vls: req.vls, layout: plan,
     };
     const settings = this.lobby?.host ? {
       mapId: req.mapId, seed: req.seed, half: req.half, lon: req.lon, lat: req.lat, place: req.place,

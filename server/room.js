@@ -341,12 +341,15 @@ export class Room {
     return [doctrineOut(this.state, 0), doctrineOut(this.state, 1)];
   }
 
-  addBomberOnTeam(team, bomberId, at = null) {
+  addBomberOnTeam(team, bomberId, at = null, count = undefined) {
     const half = this.state.world.half;
     const x = at && Number.isFinite(at.x) ? at.x : 0;
     const z = at && Number.isFinite(at.z) ? at.z : (team === 0 ? -half : half) * 0.92;
     const h = at && Number.isFinite(at.h) ? at.h : (team === 0 ? 0 : Math.PI);
-    return addBomber(this.state, { bomberId, team, x, z, heading: h });
+    // A squadron is a flight of three, or a single machine when that was
+    // what was ordered.
+    const n = count === 1 ? 1 : undefined;
+    return addBomber(this.state, { bomberId, team, x, z, heading: h, count: n });
   }
 
   // `airGroup` is her own, when the briefing balanced one for this hull; a

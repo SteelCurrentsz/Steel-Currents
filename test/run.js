@@ -33865,6 +33865,26 @@ check('an Me 262 dives on a ship with her guns and climbs away, and comes round 
   }
 });
 
+check('a squadron is ordered as a flight of three or a single machine, and flies as ordered', () => {
+  const room = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 5 });
+  const player = { id: 'p1', name: 'You', send: () => {} };
+  const req = { classId: 'fletcher', allyClasses: [], enemyClasses: ['fletcher'], allies: 0, enemies: 1,
+    botSkill: 'regular', allyBombers: ['lancaster', 'me262', 'lancaster'], allyBomberN: [1, 3, 3],
+    enemyBombers: ['me262u4', 'stratofortress'], enemyBomberN: [1, 3] };
+  crewBattle(room, req, (at) => { room.join(player, { name: 'You', classId: req.classId, team: 0, at }); return { team: player.team }; });
+  const flown = room.state.bombers.map((b) => `${b.bomberId}:${b.team}:${b.count}`);
+  assert.deepEqual(flown, ['lancaster:0:1', 'me262:0:3', 'lancaster:0:3', 'me262u4:1:1', 'stratofortress:1:1'],
+    `the squadrons flew as ${flown.join(', ')}`);
+  // An order from before there was a choice is a flight of three.
+  const old = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 5 });
+  crewBattle(old, { ...req, allyBomberN: undefined, enemyBomberN: undefined },
+    (at) => { old.join({ ...player, id: 'p2' }, { name: 'You', classId: req.classId, team: 0, at }); return { team: 0 }; });
+  assert.deepEqual(old.state.bombers.map((b) => b.count), [3, 3, 3, 3, 1]);
+  const yard = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(/id="bomber-count"/.test(yard) && /data-n="1"/.test(yard) && /data-n="3"/.test(yard),
+    'the bomber yard has no flight-of-three or single choice');
+});
+
 check('the Me 262s are the Premium Aircraft department, behind a pass of four ads for five hours', () => {
   const prem = readFileSync(new URL('../client/js/premium.js', import.meta.url), 'utf8');
   assert.ok(/aircraft: \{ ads: 4, hours: 5 \}/.test(prem), 'the aircraft pass is not four ads for five hours');

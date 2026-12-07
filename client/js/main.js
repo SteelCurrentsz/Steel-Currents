@@ -2124,6 +2124,8 @@ function renderBombers() {
   // A jet has no inside to cut away to or walk through: one man's cockpit.
   cut.hidden = !!b.cannon;
   document.getElementById('bomber-walk').hidden = !!b.cannon;
+  // Flight of three or single: not offered for a type that only flies alone.
+  document.getElementById('bomber-count').hidden = b.flight === 1;
   // And off her, if he was aboard the last one.
   setWalking(false);
 }
@@ -2156,15 +2158,35 @@ document.getElementById('bomber-walk').onclick = (e) => {
   audio.click();
   setWalking(e.currentTarget.getAttribute('aria-pressed') !== 'true');
 };
+// A flight of three, or one machine on her own. Remembered between visits.
+let bomberCount = 3;
+const countBox = document.getElementById('bomber-count');
+const showCount = () => {
+  for (const b of countBox.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.n) === bomberCount));
+  }
+};
+countBox.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-n]');
+  if (!b) return;
+  audio.click();
+  bomberCount = Number(b.dataset.n) === 1 ? 1 : 3;
+  showCount();
+});
 document.getElementById('bomber-commission').onclick = () => {
   audio.click();
   const id = bomberAt(bomberUi.index);
   const whose = bomberUi.side === 'ally' ? 'your' : 'the enemy';
-  if (!briefing.commissionBomber(bomberUi.side, id)) {
+  // A type that only ever flies alone (the B-52) is a single either way.
+  const alone = BOMBERS[id].flight === 1;
+  const n = alone ? 1 : bomberCount;
+  if (!briefing.commissionBomber(bomberUi.side, id, n)) {
     toast(`${BOMBER_MAX} squadrons is all ${whose} command will find crews for.`);
     return;
   }
-  toast(`A squadron of ${BOMBERS[id].name} comes on call for ${whose} side.`);
+  toast(n === 1 && !alone
+    ? `A single ${BOMBERS[id].name} comes on call for ${whose} side.`
+    : `A squadron of ${BOMBERS[id].name} comes on call for ${whose} side.`);
   closeBombers();
 };
 
