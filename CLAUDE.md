@@ -93,6 +93,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   second, 6 chop octaves, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
+- Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
+  puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
+  battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
+  main.js times frames (1.5 s settle, 6 s timed, real interval not `dt`); under
+  24 fps, a build error or a context loss while checking calls `ultraFailed`:
+  settings off, boxes unticked, `title.setUltra(null)`,
+  `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
+  "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
+  `#gfx-note` over the battle). Battles are checked from their first frame
+  too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
 
 ## Sea (all modes)
 

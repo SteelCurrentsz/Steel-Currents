@@ -3603,6 +3603,32 @@ export class BattleScene {
    * shared with what comes next (a hull kept for the targeting panel, a
    * texture made once) is simply uploaded again the next time it is drawn.
    */
+  /**
+   * Ultra Graphics taken off in the middle of a battle, because the device
+   * could not keep up with it (see the check in main.js): the finishing
+   * chain, the shadows, the sea's Ultra shading, the sun on the smoke and the
+   * fires past white. The Ultra sky and its lightning stay: they cost little.
+   */
+  dropUltra() {
+    if (!this.ultra) return;
+    try { this.ultra.dispose(); } catch { /* half built */ }
+    this.ultra = null;
+    UltraFX.unboostAdditive(this.scene);
+    for (const m of [this.flames?.puffMat, this.bursts?.layers?.plume?.mat, this.effects?.trails?.mat,
+      this.effects?.air?.mat, this.smokeScreens?.mesh?.material]) UltraFX.unlitSmoke(m);
+    const bm = this.effects?.blasts?.mat;
+    if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
+    if (this.effects) this.effects.flashGain = 1;
+    const om = this.ocean.material;
+    if ('ULTRA' in om.defines) {
+      delete om.defines.ULTRA;
+      om.defines.CHOP_OCTAVES = this.q.oceanLite ? 4 : 6;
+      om.uniforms.uSkyCube.value = null;
+      om.needsUpdate = true;
+    }
+    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
+  }
+
   /** What Ultra Graphics' sun throws shadows from: the ships and the guns ashore. */
   ultraRoots() {
     const out = [];

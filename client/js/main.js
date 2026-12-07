@@ -561,6 +561,8 @@ function watchContext(c) {
     e.preventDefault();
     letGoBoards();
     goSafe();
+    // Dropped with Ultra on and being checked: it was too much for it.
+    if (ultraCheck) ultraFailed();
     toast('The graphics card dropped the picture — putting it back.');
     // Given back by the browser, three.js picks it up again by itself (see
     // below). Not given back in a moment, it is built again from nothing.
@@ -2300,6 +2302,7 @@ if (optPotato) {
   optPotato.onchange = () => {
     setSettings({ potato: optPotato.checked });
     applyQuality();
+    try { title?.setUltra(ultraWanted()); } catch { ultraFailed(); }
     toast(optPotato.checked
       ? 'Potato mode on — a lighter sea and fewer effects from the next battle, for a smoother game.'
       : 'Potato mode off — full detail from the next battle.');
@@ -2308,29 +2311,33 @@ if (optPotato) {
 optRecoil.onchange = () => setSettings({ recoil: optRecoil.checked });
 if (optPenCam) optPenCam.onchange = () => setSettings({ penCam: optPenCam.checked });
 if (optUR) optUR.onchange = () => { setSettings({ ultraRealism: optUR.checked }); toast(optUR.checked ? 'Ultra-Realism Mechanics on from the next battle.' : 'Ultra-Realism Mechanics off from the next battle.'); };
-if (optUltraGfx) {
-  optUltraGfx.onchange = () => {
-    // One or the other: Ultra on takes Lite off.
-    setSettings(optUltraGfx.checked ? { ultraGraphics: true, ultraLite: false } : { ultraGraphics: false });
-    if (optUltraLite && optUltraGfx.checked) optUltraLite.checked = false;
-    applyQuality();
-    toast(optUltraGfx.checked
-      ? (getSettings().potato ? 'Ultra Graphics on — but Potato mode is on too, and wins. Turn it off for Ultra Graphics.'
-        : 'Ultra Graphics on from the next battle: sun shadows, glow and full resolution. Needs a strong computer.')
-      : 'Ultra Graphics off from the next battle.');
-  };
+// Ultra Graphics and its Lite: on at once (on the title's battle, behind
+// this panel, and in every battle after), then checked: see ultraCheck.
+function pickUltra(gfx, lite) {
+  setSettings({ ultraGraphics: gfx, ultraLite: lite });
+  if (optUltraGfx) optUltraGfx.checked = gfx;
+  if (optUltraLite) optUltraLite.checked = lite;
+  ultraNote(false);
+  applyQuality();
+  const mode = ultraWanted();
+  if (!mode) {
+    ultraCheck = null;
+    try { title?.setUltra(null); } catch { /* off is off */ }
+    if (gfx || lite) toast('Potato mode is on, and wins. Turn it off for Ultra Graphics.');
+    return;
+  }
+  if (!ultraAllowed(mode)) { ultraFailed(); return; }
+  try {
+    title?.setUltra(mode);
+  } catch (e) {
+    console.warn('Steel Currents: Ultra Graphics would not build', e);
+    ultraFailed();
+    return;
+  }
+  startUltraCheck('title');
 }
-if (optUltraLite) {
-  optUltraLite.onchange = () => {
-    setSettings(optUltraLite.checked ? { ultraLite: true, ultraGraphics: false } : { ultraLite: false });
-    if (optUltraGfx && optUltraLite.checked) optUltraGfx.checked = false;
-    applyQuality();
-    toast(optUltraLite.checked
-      ? (getSettings().potato ? 'Ultra Graphics Lite on — but Potato mode is on too, and wins. Turn it off for Ultra Graphics Lite.'
-        : 'Ultra Graphics Lite on from the next battle: the cinematic sky, weather and lighting, sized for a tablet or an ordinary computer.')
-      : 'Ultra Graphics Lite off from the next battle.');
-  };
-}
+if (optUltraGfx) optUltraGfx.onchange = () => pickUltra(optUltraGfx.checked, false);
+if (optUltraLite) optUltraLite.onchange = () => pickUltra(false, optUltraLite.checked);
 if (optArcSpot) {
   optArcSpot.onchange = () => {
     setSettings({ arcadeSpotting: optArcSpot.checked });
@@ -2558,6 +2565,73 @@ function renderResult(result) {
     `<tr><th></th><th>Captain</th><th>Ship</th><th></th><th></th><th></th><th></th></tr>${rows}`;
 }
 
+// ------------------------------------------------------- ultra check --
+//
+// Ultra Graphics (or its Lite) is put on the moment its box is ticked, and on
+// every battle from its first frame. For the next few seconds the frames are
+// timed; a device that cannot draw it at a playable rate -- or cannot build
+// it, or drops the picture -- has it taken off again, its box unticked, and
+// the small line "Device Unable To Handle Graphics" shown instead.
+
+const ULTRA_FPS = 24;        // the least a device must keep up with Ultra on
+const ULTRA_SETTLE = 1.5;    // seconds of shader compiling not counted
+const ULTRA_SPAN = 6;        // seconds timed after that
+let ultraCheck = null;
+// The last frame's real length: dt is held to a twentieth of a second, which
+// would hide a device drawing five frames a second.
+let frameInterval = 1 / 60;
+
+/** 'full', 'lite' or null: what the settings ask for. Potato mode wins. */
+function ultraWanted(s = getSettings()) {
+  if (s.potato) return null;
+  if (s.ultraGraphics) return 'full';
+  if (s.ultraLite) return 'lite';
+  return null;
+}
+/** Whether a device whose graphics have dropped the page may still try it. */
+function ultraAllowed(mode) { return GPU.level <= (mode === 'lite' ? 1 : 0); }
+
+function startUltraCheck(where) {
+  ultraCheck = { where, t: 0, n: 0, sum: 0 };
+}
+
+/** A frame drawn with Ultra on, where the check is looking. */
+function feedUltraCheck(where, interval) {
+  const c = ultraCheck;
+  if (!c || c.where !== where) return;
+  // A stall from a tab switch is not the cost of drawing.
+  const dt = Math.min(interval, 0.25);
+  c.t += dt;
+  if (c.t < ULTRA_SETTLE) return;
+  c.n++;
+  c.sum += dt;
+  if (c.t < ULTRA_SETTLE + ULTRA_SPAN) return;
+  ultraCheck = null;
+  if (c.n / Math.max(1e-3, c.sum) < ULTRA_FPS) ultraFailed();
+}
+
+function ultraNote(on) {
+  const el = document.getElementById('ultra-note');
+  if (el) el.hidden = !on;
+  const fly = document.getElementById('gfx-note');
+  if (!fly) return;
+  clearTimeout(ultraNote.timer);
+  fly.classList.toggle('show', !!on);
+  if (on) ultraNote.timer = setTimeout(() => fly.classList.remove('show'), 6000);
+}
+
+/** The device could not carry it: off everywhere, and said so. */
+function ultraFailed() {
+  ultraCheck = null;
+  setSettings({ ultraGraphics: false, ultraLite: false });
+  if (optUltraGfx) optUltraGfx.checked = false;
+  if (optUltraLite) optUltraLite.checked = false;
+  try { title?.setUltra(null); } catch { /* off is off */ }
+  try { battle?.scene?.dropUltra?.(); } catch { /* off is off */ }
+  applyQuality();
+  ultraNote(true);
+}
+
 // ------------------------------------------------------------------ loop --
 
 let last = performance.now();
@@ -2570,6 +2644,7 @@ let frameErrors = 0;
 function frame(now) {
   const interval = (now - last) / 1000;
   const dt = Math.min(0.05, interval);
+  frameInterval = interval;
   last = now;
   govern(interval);
   try {
@@ -2594,8 +2669,17 @@ function drawFrame(dt) {
     // Its fleet is still being built behind the loading screen (see
     // Battle.prebuild): nothing of it is drawn until that is done.
   } else if (battle && current === 'battle') {
+    // The title's Ultra holds a frame's worth of memory nobody sees in a battle.
+    if (title && title.ultraMode) title.setUltra(null);
+    if (!battle.ultraChecked && battle.scene) {
+      battle.ultraChecked = true;
+      const mode = ultraWanted();
+      if (mode && !battle.scene.ultra) ultraFailed();
+      else if (mode) startUltraCheck('battle');
+    }
     battle.update(dt);
     battle.render();
+    feedUltraCheck('battle', frameInterval);
   } else if (current === 'map') {
     // The chart is a 2D canvas that repaints only when something moves, so the
     // scene behind it is left alone while it is up.
@@ -2625,9 +2709,22 @@ function drawFrame(dt) {
       titleDt += dt;
       return;
     }
+    // Ultra on the title's battle as the settings ask: put back after a
+    // battle, taken off when Potato mode or the check says so.
+    const want = ultraWanted();
+    if (title.ultraMode !== (want && ultraAllowed(want) ? want : null)) {
+      try {
+        title.setUltra(want && ultraAllowed(want) ? want : null);
+        if (title.ultraMode && !ultraCheck) startUltraCheck('title');
+      } catch (e) {
+        console.warn('Steel Currents: Ultra Graphics would not build', e);
+        ultraFailed();
+      }
+    }
     title.update(dt + titleDt);
     titleDt = 0;
     title.render();
+    feedUltraCheck('title', frameInterval);
   }
 }
 
