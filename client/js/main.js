@@ -451,7 +451,6 @@ const PLANE_PATIENCE = 45000;
 }
 const input = new Input(canvas);
 input.touch = isTouchDevice();
-if (input.touch) document.getElementById('touch-help')?.removeAttribute('hidden');
 const touchControls = input.touch ? new TouchControls(input) : null;
 // The harbour is built after the first paint rather than on this line, so the
 // loading screen is actually on the glass while it is being built. It is the
