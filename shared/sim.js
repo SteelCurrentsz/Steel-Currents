@@ -264,6 +264,8 @@ export function addShip(state, {
     flooding: 0,
     repairCd: 0,
     repairActive: 0,
+    // Seconds left of the fire main pressed up and every hose aboard on the fires. See useRepair.
+    fireMain: 0,
     // How many times her damage control party has been called away. The first
     // shores; the second gets the pumps going. See useRepair.
     dcStage: 0,
@@ -2165,7 +2167,7 @@ export function cutHer(state, ship, at, by = 0, why = 'ram') {
       c.hp = 0;
       c.water = 0; c.wP = 0; c.wS = 0;
       c.holeP = 0; c.holeS = 0; c.inflow = 0; c.holes = []; c.deck = []; c.posArea = 0; c.rent0 = 0;
-      c.fire = 0; c.burnt = 0;
+      c.fire = 0; c.burnt = 0; c.deep = 0; c.smoulder = 0;
       continue;
     }
     // The nearest of what is left to the cut is the one that is open.
@@ -20282,8 +20284,11 @@ function stepFlooding(state, ship, dt) {
       if (depth > 0.02) {
         c.fire = Math.max(0, c.fire - dt * 1.1 * depth);
         // Under water it is out, and the clock on it goes back to nought.
-        if (c.fire <= 0) c.burnt = 0;
+        if (c.fire <= 0) { c.burnt = 0; c.deep = 0; c.smoulder = 0; }
       }
+    } else if (c.smoulder > 0 && c.water > vol * 0.05) {
+      // And what was left smouldering down there is drowned with it.
+      c.smoulder = 0; c.deep = 0;
     }
   }
 
@@ -20677,8 +20682,72 @@ export function mountDrowned(ship, spec) {
 }
 
 /**
- * Fire in a ship: it grows where it is, eats what is round it, and gets into
- * the next compartment.
+ * How fast a fire left to itself works down into her, a second at full heat.
+ * Four minutes of a big fire nobody is fighting and it is right down
+ * in her: in the flats, the cable runs and the spaces under the deck.
+ */
+const DEEP_RATE = 1 / 240;
+/** How far in a fire has to be before it gets through a sound bulkhead. */
+const DEEP_SPREAD = 0.55;
+/**
+ * How often something goes off in a fire that has got right into her, a
+ * second, at full heat and full depth: about one a minute. See flashOff.
+ */
+const FLASH_RATE = 1 / 60;
+/** And never two in one compartment inside this many seconds. */
+const FLASH_GAP = 18;
+
+/** How much of a fire's growth the parties on it hold back: half for one, all of it for two. */
+function contained(c, ship) {
+  const held = Math.min(1, (c.fought || 0) * 0.5 + ((ship.fireMain || 0) > 0 ? 0.5 : 0));
+  return 1 - held;
+}
+
+/**
+ * Something going off below in a fire that has got down into her.
+ *
+ * Smaller than a cook-off (see cookOff): not the ready-use racks but what is
+ * stowed and run through every space in a warship -- a paint locker, a drum
+ * of lubricating oil, oxygen bottles, a fuel line, the fumes gathering in a
+ * closed flat until they light all at once. Enough to buckle the deck over
+ * it, start the fire up again where it had been beaten down, and knock out
+ * whatever gun stands over it until the crew have picked themselves up and
+ * the power is back. Not enough to hole her or wreck the gun for good.
+ */
+function flashOff(state, ship, k) {
+  const cls = shipClass(ship);
+  const c = ship.sections[k];
+  c.flashT = state.t;
+  damageShip(state, ship, null, cls.hp * (0.008 + state.rng() * 0.008), 'cook', k);
+  if (!ship.alive) return;
+  // The fire it throws about, and the depth it drives the fire to.
+  c.fire = Math.min(1, c.fire + 0.08);
+  c.deep = Math.min(1, (c.deep || 0) + 0.1);
+  // Whatever stands over it: knocked out for a while, not destroyed. The
+  // training gear jammed, the power gone, the crew thrown off their feet.
+  const at = SECTIONS.find((q) => q.k === k);
+  const half = cls.hull.length / 2;
+  let z = at && at.from !== null
+    ? ((Math.max(-1, at.from) + Math.min(1, at.to)) / 2) * half : 0;
+  // Somewhere in the compartment, not always its middle.
+  if (at && at.from !== null) z += (state.rng() - 0.5) * (Math.min(1, at.to) - Math.max(-1, at.from)) * half * 0.7;
+  const hurt = nearestMount(ship, cls, { x: 0, y: freeboardOf(cls), z });
+  let gun = null;
+  if (hurt && hurt.d <= burstReach('he', 0.2) * 1.3) {
+    hurt.m.disabled = Math.max(hurt.m.disabled || 0, 8 + state.rng() * 12);
+    const ti = ship.turrets.indexOf(hurt.m);
+    gun = ti >= 0 ? ['main', ti] : ['sec', ship.secMounts.indexOf(hurt.m)];
+  }
+  state.events.push({
+    e: 'flash', ship: ship.id, at: k, lz: r(z), cls: ship.classId,
+    x: r(ship.x + Math.sin(ship.heading) * z), z: r(ship.z + Math.cos(ship.heading) * z),
+    ...(gun ? { g: gun } : {}),
+  });
+}
+
+/**
+ * Fire in a ship: it grows where it is, eats what is round it, works down
+ * into her, and gets into the next compartment.
  */
 function stepFires(state, ship, dt) {
   const cls = shipClass(ship);
@@ -20697,33 +20766,45 @@ function stepFires(state, ship, dt) {
   // Four of them is the three minutes. More than four is less than three
   // minutes, and it goes as the number alight: a ship burning in six places
   // has twice as many ways for a fire to reach something that will go off as
-  // one burning in four, and she has not got the parties to be anywhere. It
-  // matters that it comes down, because a ship that far gone is being killed
-  // by the fires themselves inside three minutes and a rule that never has
-  // time to run is not a rule.
+  // one burning in four, and she has not got the parties to be anywhere.
   const alight = burningCount(ship);
   if (alight >= FIRE_STORM) ship.blaze = (ship.blaze || 0) + dt * (alight - FIRE_STORM + 1);
   else ship.blaze = Math.max(0, (ship.blaze || 0) - dt * 0.5);
   for (let i = 0; i < SECTIONS.length; i++) {
     const k = SECTIONS[i].k;
     const c = ship.sections[k];
-    if (c.fire <= 0) continue;
+    // Out, but not finished with: a deep fire leaves the place hot, and with
+    // nobody standing over it it can light again.
+    if (c.fire <= 0) {
+      if (c.smoulder > 0) {
+        const tended = (c.fought || 0) > 0;
+        c.smoulder = Math.max(0, c.smoulder - dt * (tended ? 3 : 1));
+        if (!tended && ship.alive && state.rng() < 0.025 * (c.deep || 0) * dt) {
+          c.fire = 0.12;
+          c.smoulder = 0;
+          state.events.push({ e: 'fire', ship: ship.id, at: k, re: 1 });
+        } else if (c.smoulder <= 0) c.deep = 0;
+      }
+      if (c.fire <= 0) continue;
+    }
     any = true;
     // It grows until it has everything in the compartment that will burn, and
     // then it burns out. A compartment already wrecked has less left in it.
-    // It goes on growing while there is anything left in the compartment to
-    // burn, and dies back once there is not. There used to be a floor here --
-    // anything under two per cent was called out -- and it quietly made fire
-    // unable to spread at all: a fire that has just got through a bulkhead
-    // starts very small indeed, and it was put out on the same tick it caught.
-    // A fire takes minutes to develop, not seconds. At the rate this ran
-    // first, anything alight at all was an inferno in three quarters of a
-    // minute, and since a developed fire spreads, one shell burned a cruiser
-    // out end to end inside two.
+    // A fire takes minutes to develop, not seconds. Parties on it hold it
+    // where it is while they beat it down: one party halves its growth and
+    // two stop it growing at all.
     const fuel = Math.max(0.15, c.hp / c.max);
-    c.fire = clamp(c.fire + (0.012 * fuel - 0.005) * dt, 0, 1);
-    damageShip(state, ship, null, cls.hp * 0.0012 * c.fire * dt, 'fire', k);
-    // And how long it has been left to burn.
+    const grow = 0.012 * fuel * contained(c, ship);
+    c.fire = clamp(c.fire + (grow - 0.005) * dt, 0, 1);
+    // A fire deep in her does more to her: it is in the structure, not on it.
+    const deep = c.deep || 0;
+    damageShip(state, ship, null, cls.hp * 0.0012 * c.fire * (1 + deep * 0.5) * dt, 'fire', k);
+    if (c.fire <= 0) { if (deep > 0.15) c.smoulder = 15 + 45 * deep; continue; }
+    // And down into her. A fire being fought is being pushed back up, not
+    // let further in; one left alone, once it has a hold, goes on down.
+    if ((c.fought || 0) > 0) c.deep = Math.max(0, deep - dt * 0.002 * c.fought);
+    else if (c.fire > 0.25) c.deep = Math.min(1, deep + dt * DEEP_RATE * c.fire);
+    // How long it has been left to burn.
     //
     // A fire aboard a warship is not a slow leak of hit points. It is in a
     // compartment with ready-use ammunition in it, or paint, or a fuel line,
@@ -20733,32 +20814,49 @@ function stepFires(state, ship, dt) {
     // a decision with a bill attached.
     c.burnt += dt * clamp(c.fire * 1.4, 0, 1);
     if (c.burnt >= COOK_OFF && c.fire > 0.25 && ship.alive) cookOff(state, ship, k);
+    // Down there it sets off what is stowed round it -- smaller things than
+    // the ready-use, and more of them.
+    if (ship.alive && c.deep > 0.3 && state.t - (c.flashT || -99) > FLASH_GAP
+      && state.rng() < FLASH_RATE * c.fire * c.deep * dt) flashOff(state, ship, k);
     // Into the compartments either side of it, through the bulkhead. A big
     // fire gets through faster than a small one -- but it is a steel bulkhead,
-    // and it takes minutes, not seconds. Set too fast, one hit put the whole
-    // ship alight inside a minute and a half and burned her out on her own.
+    // and it takes minutes, not seconds.
     if (c.fire > 0.45) {
       for (const j of [i - 1, i + 1]) {
         if (j < 0 || j >= SECTIONS.length) continue;
-        spread.push([SECTIONS[j].k, c.fire * 0.014 * dt, k]);
+        spread.push([SECTIONS[j].k, c.fire * 0.014 * dt, k, false]);
       }
       // And up into the superstructure, where the boats and the paint are.
-      if (k !== 'works') spread.push(['works', c.fire * 0.007 * dt, k]);
+      if (k !== 'works') spread.push(['works', c.fire * 0.007 * dt, k, false]);
+    }
+    // A fire that has got down into her goes through a sound bulkhead as
+    // well: along the cable runs and the trunking that pass through it, and
+    // by the heat of the steel itself lighting the paint on the far side.
+    if (c.deep >= DEEP_SPREAD && c.fire > 0.35) {
+      for (const j of [i - 1, i + 1]) {
+        if (j < 0 || j >= SECTIONS.length || SECTIONS[j].from === null) continue;
+        spread.push([SECTIONS[j].k, c.fire * c.deep * 0.003 * dt, k, true]);
+      }
     }
   }
-  for (const [k, amt, from] of spread) {
+  for (const [k, amt, from, through] of spread) {
     const n = ship.sections[k];
     const src = ship.sections[from];
-    // A steel bulkhead holds a fire back. It gets through where the structure
-    // has already been opened up -- a hole in the bulkhead, a wrecked
-    // compartment, a door left open by the blast -- and not otherwise. Without
-    // this every fire ran the length of the ship on its own, and one shell
-    // burned a cruiser out end to end.
-    if (Math.min(n.hp / n.max, src.hp / src.max) > 0.6) continue;
+    if (n.lost) continue;
+    // A steel bulkhead holds a fire back on deck. It gets through where the
+    // structure has already been opened up -- a hole in the bulkhead, a
+    // wrecked compartment, a door left open by the blast -- and not
+    // otherwise, unless the fire is down in her and going through the trunks.
+    if (!through && Math.min(n.hp / n.max, src.hp / src.max) > 0.6) continue;
     // Not into a compartment that is already under water.
     const vol = sectionVolume(cls, k);
     if (vol && n.water > vol * 0.3) continue;
+    // And not into one being held: a party standing at the bulkhead cooling
+    // it is exactly what boundary cooling is for.
+    if ((n.fought || 0) > 0 && n.fire <= 0) continue;
     if (n.fire < 0.9) startFire(state, ship, k, amt);
+    // What comes through below comes through below.
+    if (through) n.deep = Math.max(n.deep || 0, (src.deep || 0) * 0.5);
   }
   if (any) ship.fires = burningCount(ship);
   // And the ship-wide clock, if it has run out. It goes off in whichever
@@ -21097,6 +21195,20 @@ export function freshSections(maxHp) {
       // not simply go on burning: it gets into something that goes off. See
       // stepFires.
       burnt: 0,
+      // How far into her the fire has got, 0 to 1. A fire starts where the
+      // shell burst -- on her deck, in the upper flats -- and a fire left to
+      // itself works down and inward along the cable runs, the ventilation
+      // trunking and the paintwork into spaces a hose party has to fight its
+      // way down into through the smoke. A deep fire is slow to put out,
+      // gets through sound bulkheads, and sets things off below. See stepFires.
+      deep: 0,
+      // Seconds of overhaul left once the flames are out: a deep fire leaves
+      // the steel hot and the lagging smouldering, and it flares up again
+      // unless somebody stays with it, cooling and pulling it apart.
+      smoulder: 0,
+      // How many parties were on this fire last tick, and when something in
+      // here last went off. See stepParties and flashOff.
+      fought: 0, flashT: 0,
       // What the sea is doing here this second, in cubic metres: positive
       // coming in through her plating, negative going out through her pumps.
       // Not state -- it is worked out from the holes and the head every tick
@@ -21401,8 +21513,12 @@ export function useRepair(state, ship) {
   // Fresh shoring on everything that is open. Full effect now; it works loose
   // from here -- see stepDamageOverTime.
   ship.shored = 1;
-  for (const sec of SECTIONS) ship.sections[sec.k].fire = 0;
-  ship.fires = 0;
+  // And the fire main: every hose aboard run out and pressed up, and the
+  // hands not at the guns turned out to the fires. It does not put a fire
+  // out by itself -- nothing puts out a fire that has got into a ship at the
+  // press of a button -- but for the next minute every fire aboard is being
+  // fought, held where it is, and her parties on them work faster.
+  ship.fireMain = FIRE_MAIN;
   // The pumps are got going, and come up to speed from nothing.
   if (ship.dcStage >= 2 && !(ship.pumping > 0)) ship.pumping = 0.02;
   ship.sink = buoyancy(ship).sink;
@@ -21415,6 +21531,15 @@ export function useRepair(state, ship) {
 // ---------------------------------------------------------------------------
 // Damage control parties
 // ---------------------------------------------------------------------------
+
+/** How long the fire main and the hands turned out to the fires stay at it, seconds. */
+export const FIRE_MAIN = 60;
+/** What the fire main does to every fire aboard on its own, a second, against a fire on deck. */
+const FIRE_MAIN_KNOCK = 0.008;
+/** How much faster a party on a fire works with the fire main pressed up behind it. */
+const FIRE_MAIN_BOOST = 1.5;
+/** How long a party takes to run out its hoses to a fire and get water on it, seconds. */
+export const HOSE_RIG = 15;
 
 /** What a party can be sent to do. */
 export const PARTY_JOBS = ['pump', 'repair', 'guns', 'engine'];
@@ -21467,7 +21592,10 @@ function partyEffort(ship) {
  * The work rates of one party at that effort, per second.
  *
  * Measured against the rest of the ship: a fire grows by about 0.007 a second
- * at its worst, so one party puts out a developing fire in under a minute; the
+ * at its worst, and a party on it holds half that back. One party gains on a
+ * fire slowly -- a big one takes it a few minutes -- and two get on top of a
+ * fire on deck inside a minute; one that has got down into her takes twice
+ * as long, and needs watching after it is out (see stepFires). The
  * old call-away put back eleven per cent of her structure a minute, and a full
  * crew on repairs does a little better than that; a damaged gun is back in
  * hand in twenty seconds against the seventy its own crew takes.
@@ -21475,7 +21603,7 @@ function partyEffort(ship) {
 const PARTY = {
   pump: 0.42, // of her own pumpRate, cubic metres a second, once it is running
   patch: 0.07, // square metres of hole closed a second
-  fire: 0.03, // of a compartment's fire put out a second
+  fire: 0.0035, // of a compartment's fire knocked down a second, on deck; half that right down in her
   hull: 0.0004, // of her full structure put back a second
   gun: 0.05, // of a mounting's damage cleared a second
   rebuild: 60, // seconds to bring a wrecked mounting back to damaged
@@ -21584,16 +21712,21 @@ function partyWork(ship, cls, job) {
     // Fires first: they are what spreads. Then the holes, because they are
     // what lets the sea in. Then the structure.
     let fire = null;
+    let hot = null;
     let hole = null;
     let hull = null;
     for (const s of SECTIONS) {
       const c = ship.sections[s.k];
-      if (c.fire > 0.02 && (!fire || c.fire > ship.sections[fire].fire)) fire = s.k;
+      // Any fire at all: a small one left is a big one later.
+      if (c.fire > 0 && (!fire || c.fire > ship.sections[fire].fire)) fire = s.k;
+      if (c.fire <= 0 && c.smoulder > 0 && (!hot || c.smoulder > ship.sections[hot].smoulder)) hot = s.k;
       const open = s.from !== null ? closable(c) : 0;
       if (open > 0.05 && (!hole || open > closable(ship.sections[hole]))) hole = s.k;
       if (c.hp < c.max * 0.995 && (!hull || c.hp / c.max < ship.sections[hull].hp / ship.sections[hull].max)) hull = s.k;
     }
     if (fire) return { on: `fire:${fire}`, k: fire, what: 'fire' };
+    // Then what is left hot after a deep fire, so it does not light again.
+    if (hot) return { on: `fire:${hot}`, k: hot, what: 'overhaul' };
     if (hole) return { on: `hole:${hole}`, k: hole, what: 'hole' };
     if (hull) return { on: `hull:${hull}`, k: hull, what: 'hull' };
     return null;
@@ -21681,6 +21814,9 @@ function stepParties(state, ship, dt) {
   // a second portable pump in the same flat shares the same sump and does
   // less than the first.
   const onPump = {};
+  // Who is on which fire, counted afresh: stepFires reads it next tick to
+  // know which fires are being held.
+  for (const s of SECTIONS) ship.sections[s.k].fought = 0;
   // A sound ship -- which most of them are, most of the time -- has nothing
   // for any party to do under any job, and a party with nothing to do does
   // nothing to her. Found out once for all of them, rather than four jobs
@@ -21719,8 +21855,21 @@ function stepParties(state, ship, dt) {
       c.inflow = (c.inflow || 0) - q / dt;
     } else if (job === 'repair') {
       const c = ship.sections[w.k];
-      if (w.what === 'fire') {
-        c.fire = Math.max(0, c.fire - PARTY.fire * eff * dt);
+      if (w.what === 'fire' || w.what === 'overhaul') {
+        // Hoses run out first, and the water got on it: nothing happens to
+        // the fire for the first few seconds a party is there.
+        p.spin = Math.min(1, (p.spin || 0) + dt / HOSE_RIG);
+        c.fought = (c.fought || 0) + 1;
+        if (w.what === 'fire' && p.spin >= 1) {
+          // A second party on the same fire is a second hose on it, and does
+          // a little less than the first: they share the same access.
+          const share = Math.pow(0.8, c.fought - 1);
+          const main = (ship.fireMain || 0) > 0 ? FIRE_MAIN_BOOST : 1;
+          const reach = 1 - 0.5 * (c.deep || 0);
+          c.fire = Math.max(0, c.fire - PARTY.fire * eff * share * main * reach * dt);
+          // Beaten out. One that had got down into her leaves it hot.
+          if (c.fire <= 0) { c.burnt = 0; if ((c.deep || 0) > 0.15) c.smoulder = 15 + 45 * c.deep; else c.deep = 0; }
+        }
       } else if (w.what === 'hole') {
         // A patch over the worst of it: a collision mat, timber and wedges.
         patchHoles(c, PARTY.patch * eff * dt);
@@ -21877,6 +22026,18 @@ function stepDamageOverTime(state, ship, dt) {
     ship.hp = Math.min(ship.maxHp, hullIntegrity(ship));
   }
   if (ship.repairCd > 0) ship.repairCd -= dt;
+  if (ship.fireMain > 0) {
+    ship.fireMain = Math.max(0, ship.fireMain - dt);
+    // Every hose aboard on every fire aboard: it holds them all and beats the
+    // small ones, and a fire that has got down into her it hardly reaches.
+    for (const s of SECTIONS) {
+      const c = ship.sections[s.k];
+      if (c.fire <= 0) continue;
+      c.fire = Math.max(0, c.fire - FIRE_MAIN_KNOCK * (1 - 0.6 * (c.deep || 0)) * dt);
+      if (c.fire <= 0) { c.burnt = 0; if ((c.deep || 0) > 0.15) c.smoulder = 15 + 45 * c.deep; else c.deep = 0; }
+    }
+    ship.fires = burningCount(ship);
+  }
   // The shoring working loose. A minute and a quarter and the sea is coming in
   // through it as fast as it ever was, which is why damage control delays
   // flooding and does not cure it.

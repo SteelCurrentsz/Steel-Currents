@@ -11758,8 +11758,12 @@ check('fires burn her down, the sea comes in, and repair fights both', () => {
   assert.ok(a.sections.fwd.wP === 0, 'water came in on the side that is not open');
   assert.ok(a.fires >= 1, 'the fire went out on its own');
   assert.ok(a.sink > 0, 'she is no deeper for all that water');
+  // Damage control fights the fire; it does not make it vanish. The fire main
+  // is pressed up and the fire is still there the moment after.
+  const lit = a.sections.mid.fire;
   useRepair(state, a);
-  assert.equal(a.fires, 0, 'the fire is still burning after damage control');
+  assert.ok(a.fireMain > 0, 'the fire main was not pressed up');
+  assert.equal(a.sections.mid.fire, lit, 'the fire went out at the press of a button');
   // The hole is still a hole. A damage control party shores it -- timber,
   // mattresses, a box built over it -- which slows the sea and does not shut
   // it out, and it works loose again. It cannot make forty centimetres of
@@ -12127,11 +12131,9 @@ check('a ship picked off the plot is conned from it, whichever side she is on', 
 
   // Damage control is hers too: pressed while watching another ship, it is her
   // parties that turn out, not yours two miles away.
-  friend.fires = 2;
-  mine.fires = 2;
   room.command(player, { t: 'repair', ship: friend.id });
-  assert.equal(friend.fires, 0, 'her fires were not put out');
-  assert.equal(mine.fires, 2, 'your own parties turned out instead of hers');
+  assert.ok(friend.fireMain > 0, 'her hands were not turned out to the fires');
+  assert.ok(!(mine.fireMain > 0), 'your own parties turned out instead of hers');
 
   // A ship that has gone down takes no orders at all.
   foe.alive = false;
@@ -12200,9 +12202,8 @@ check('a captain whose ship has gone down still has the con of what he is watchi
   assert.equal(friend.notch, 3, 'she did not answer the telegraph');
   room.command(player, { t: 'goto', ship: friend.id, x: 100, z: 200 });
   assert.equal(friend.wayX, 100, 'she did not take the course');
-  friend.fires = 2;
   room.command(player, { t: 'repair', ship: friend.id });
-  assert.equal(friend.fires, 0, 'her parties did not turn out');
+  assert.ok(friend.fireMain > 0, 'her parties did not turn out');
   // Watching his own wreck go down does not take the con off her.
   room.command(player, { t: 'watch', ship: mine.id });
   assert.equal(friend.heldBy, mine.id);
@@ -19723,6 +19724,58 @@ check('water in her costs her speed, and the list costs her more', () => {
   assert.ok(slow < fast * 0.85,
     `holed and listing she still made ${slow.toFixed(1)} against ${fast.toFixed(1)}`);
   assert.ok(wet.s.heel > 0.05, 'the water is all on one side and she is upright');
+});
+
+check('damage control fights a fire over time, and a deep one is slow, spreads and goes off', () => {
+  // A fire is not put out at the press of a button. The call-away holds it
+  // and beats a small one down in the better part of a minute; a party on it
+  // shortens that, and a fire right down in her takes much longer.
+  const time = (deep, parties, call) => {
+    const { state, a } = duel('cleveland', 'iowa', 40000);
+    a.sections.mid.fire = 0.5;
+    a.sections.mid.deep = deep;
+    for (let i = 0; i < parties; i++) setParty(a, i, 'repair');
+    if (call) useRepair(state, a);
+    for (let t = 0; t < 30 * 600; t++) {
+      step(state, DT);
+      if (a.sections.mid.fire <= 0) return t / 30;
+    }
+    return Infinity;
+  };
+  const called = time(0, 0, true);
+  const helped = time(0, 2, true);
+  const deep = time(0.9, 2, true);
+  assert.ok(called > 30, `the call-away put a fire out in ${called.toFixed(0)} s`);
+  assert.ok(helped < called, `two parties on it (${helped.toFixed(0)} s) did no better than none (${called.toFixed(0)} s)`);
+  assert.ok(helped > 15, `two parties put a fire out in ${helped.toFixed(0)} s`);
+  assert.ok(deep > helped * 1.3, `a fire right down in her went out in ${deep.toFixed(0)} s against ${helped.toFixed(0)} s on deck`);
+
+  // Left to itself it works down into her, gets through a sound bulkhead,
+  // and things go off below: the deck over it buckles and the gun over it is
+  // knocked out for a while, not wrecked.
+  const { state, a } = duel('cleveland', 'iowa', 40000);
+  a.sections.fwd.fire = 0.9;
+  a.sections.fwd.deep = 0.9;
+  a.sections.fwd.hp = a.sections.fwd.max;
+  let flash = null;
+  for (let t = 0; t < 30 * 240 && !flash; t++) flash = step(state, DT).find((e) => e.e === 'flash' && e.ship === a.id);
+  assert.ok(flash, 'four minutes of a deep fire and nothing below went off');
+  assert.equal(flash.at, 'fwd', 'it went off somewhere else');
+  if (flash.g) {
+    const m = flash.g[0] === 'main' ? a.turrets[flash.g[1]] : a.secMounts[flash.g[1]];
+    assert.ok(m.disabled > 0, 'the gun it named is still in action');
+    assert.ok(!((m.hurt || 0) >= 3), 'a flash below wrecked the gun for good');
+  }
+  assert.ok(a.sections.bow.fire > 0 || a.sections.mid.fire > 0,
+    'a fire right down in her did not get through a sound bulkhead');
+
+  // Beaten out, a deep fire leaves the place hot; nobody watching it, it lights again.
+  const re = duel('cleveland', 'iowa', 40000);
+  const c = re.a.sections.aft;
+  c.fire = 0; c.deep = 1; c.smoulder = 600;
+  let again = false;
+  for (let t = 0; t < 30 * 300 && !again; t++) again = step(re.state, DT).some((e) => e.e === 'fire' && e.re);
+  assert.ok(again, 'a smouldering compartment nobody stood over never flared up');
 });
 
 check('a fire spreads from the compartment it started in', () => {

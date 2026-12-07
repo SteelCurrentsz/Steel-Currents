@@ -123,6 +123,14 @@ export function shipSnapshot(ship, full, state = null) {
       return v ? Math.round(Math.min(1, (c.wP + c.wS) / v) * 100) : 0;
     }),
     fr: SECTIONS.map((k) => Math.round(ship.sections[k.k].fire * 9)),
+    // How far down into her each fire has got, in ninths, and which are out
+    // but still hot -- left smouldering after a deep fire, and liable to
+    // flare up again. Only while there is any: most ships, most of the time,
+    // have none, and the wire is not paid for nothing.
+    ...(SECTIONS.some((k) => (ship.sections[k.k].deep || 0) > 0.05 || ship.sections[k.k].smoulder > 0) ? {
+      fd: SECTIONS.map((k) => Math.round(Math.min(1, ship.sections[k.k].deep || 0) * 9)),
+      fh: SECTIONS.map((k) => (ship.sections[k.k].fire <= 0 && ship.sections[k.k].smoulder > 0 ? 1 : 0)),
+    } : {}),
     // Where the sea is running, and which way. Positive is water coming in
     // through her plating and negative is water going out through her pumps,
     // in ninths of a good hard inflow -- enough resolution to draw it with and
@@ -277,6 +285,8 @@ export function shipSnapshot(ship, full, state = null) {
     // The bridge has to know, because the first call-away only buys her time
     // and it is the second that starts taking the water out of her.
     s.dc = Math.min(2, ship.dcStage || 0);
+    // And the fire main: seconds left of every hose aboard on the fires.
+    if (ship.fireMain > 0) s.fm = Math.ceil(ship.fireMain);
     // Her integrity, in tenths of a per cent, and the most of it she can ever
     // be brought back to. See stepIntegrity.
     s.ig = Math.round((ship.integrity ?? 1) * 1000);

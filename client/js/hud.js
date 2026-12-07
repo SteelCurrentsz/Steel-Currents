@@ -1348,6 +1348,11 @@ class HudBase {
     cv.className = 'board-canvas';
     wrap.appendChild(cv);
     this.el.connBody.appendChild(wrap);
+    // What is burning and how deep, and the fire main: a line of chips.
+    this.boardStat = document.createElement('div');
+    this.boardStat.className = 'board-status';
+    this.boardStatKey = '';
+    this.el.connBody.appendChild(this.boardStat);
     // No list of meters underneath. The board is the ship, and everything
     // that used to be in the rows -- what is left of each compartment, how
     // many holes are in it, how much water is in it -- is drawn on her.
@@ -1357,6 +1362,35 @@ class HudBase {
     setText(note, 'Drag to turn her · pinch or scroll to come in');
     this.el.connBody.appendChild(note);
     this.onBoard?.(cv);
+  }
+
+  /**
+   * The line under the damage board: each fire by compartment, marked where
+   * it has got down into her; each compartment out but still hot; and how
+   * long the fire main has left. Rebuilt only when it changes.
+   */
+  boardStatus(s) {
+    const el = this.boardStat;
+    if (!el || !el.isConnected) return;
+    const chips = [];
+    SECTIONS.forEach((sec, i) => {
+      const f = (s?.fr?.[i] || 0);
+      const d = (s?.fd?.[i] || 0);
+      if (f > 0) chips.push([d >= 4 ? 'bs-deep' : 'bs-fire', `${d >= 4 ? 'Below decks' : 'Fire'}: ${sec.name}`]);
+      else if (s?.fh?.[i]) chips.push(['bs-hot', `Smouldering: ${sec.name}`]);
+    });
+    if (s?.fm > 0) chips.push(['bs-main', `Fire main ${s.fm}s`]);
+    if (!chips.length) chips.push(['bs-clear', 'No fires']);
+    const key = chips.map((c) => c.join(':')).join('|');
+    if (key === this.boardStatKey) return;
+    this.boardStatKey = key;
+    el.innerHTML = '';
+    for (const [cls, text] of chips) {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      el.appendChild(span);
+    }
   }
 
   /**

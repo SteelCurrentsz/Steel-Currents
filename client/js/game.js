@@ -4754,7 +4754,62 @@ export class Battle {
             audio.alarm();
           }
           break;
-        case 'fire': if (ev.ship === this.shipId) this.hud.alert('Fire on deck'); break;
+        case 'fire':
+          if (ev.ship === this.shipId) {
+            const where = SECTIONS.find((q) => q.k === ev.at)?.name;
+            this.hud.alert(ev.re ? `Fire has flared up again${where ? `: ${where.toLowerCase()}` : ''}`
+              : where && ev.at !== 'works' ? `Fire: ${where.toLowerCase()}` : 'Fire on deck');
+          }
+          break;
+        case 'flash': {
+          // A fire that has got down into her has set something off below: a
+          // paint store, oil, gas bottles. Not a cook-off -- the ship is
+          // hardly marked -- but the deck over it heaves, smoke comes up out
+          // of every opening, and the gun standing there is knocked out.
+          const view = this.scene.shipViews.get(ev.ship);
+          const cls = getClass(ev.cls);
+          const lz = ev.lz || 0;
+          const fb = cls ? freeboardOf(cls) : 8;
+          const deckAt = (dz) => {
+            const q = new THREE.Vector3(0, fb + 0.4, lz + dz);
+            return view ? view.group.localToWorld(q) : q.set(ev.x, fb, ev.z);
+          };
+          if (view) view.group.updateMatrixWorld(true);
+          const at = deckAt(0);
+          fx.explosion(at.x, at.y + 1, at.z, 0.9);
+          fx.smokeOver(at.x, at.y + 2, at.z, 0.8, { dark: 0.3, count: 5, life: 6 });
+          this.scene.debris.burst(at.x, at.y + 1.5, at.z, 2.2, 0.5);
+          audio.explosion(0.9, { x: at.x, y: at.y, z: at.z });
+          // The ripple: the deck heaving outward from it along her, a puff
+          // thrown up off her planking at each step as it goes.
+          if (view && cls) {
+            const step = cls.hull.length * 0.045;
+            for (let j = 1; j <= 4; j++) {
+              for (const sgn of [-1, 1]) {
+                fx.later(j * 0.06, () => {
+                  if (!view.group.parent) return;
+                  view.group.updateMatrixWorld(true);
+                  const q = deckAt(sgn * j * step);
+                  fx.dust(q.x, q.y, q.z, 0.55 - j * 0.07);
+                });
+              }
+            }
+            const big = Math.max(0.35, Math.min(1.4, 160 / cls.hull.length));
+            view.shudder = { t: 0, a: 0.22 * big, p: 0.006 * big * Math.sign(lz || 1), r: 0.004 * big };
+          }
+          this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.45 : 0.15);
+          if (this.board && ev.ship === this.conned()) this.board.flash(ev.at, lz);
+          if (ev.ship === this.shipId) {
+            let gun = '';
+            if (ev.g && cls) {
+              gun = ev.g[0] === 'main'
+                ? ` · ${cls.turrets?.[ev.g[1]]?.name || 'turret'} out of action`
+                : ' · secondary mount out of action';
+            }
+            this.hud.alert(`Explosion below decks${gun}`);
+          }
+          break;
+        }
         case 'flood': if (ev.ship === this.shipId) { this.hud.alert('Flooding'); audio.alarm(); } break;
         // Made out of her funnels for as long as she is making it, off the
         // ship's own `sm` (see makeSmoke) -- not set down beside her once.
@@ -4787,7 +4842,7 @@ export class Battle {
         case 'repair':
           if (ev.ship === this.shipId) {
             // The first call-away shores; the second gets the pumps going.
-            this.hud.ribbon(ev.stage >= 2 ? 'PUMPS RUNNING' : 'SHORING UP');
+            this.hud.ribbon(ev.stage >= 2 ? 'FIRE MAIN UP · PUMPS RUNNING' : 'FIRE MAIN UP · SHORING');
           }
           break;
         case 'sink': {
@@ -9768,7 +9823,9 @@ export class Battle {
       this.board.setWater(shown?.wt);
       // What is burning, and where the sea is running -- in through her
       // plating, or back out of it once the pumps are going.
-      this.board.setFires(shown?.fr);
+      this.board.setFires(shown?.fr, shown?.fd, shown?.fh, shown?.pa);
+      // And a line under it: what is burning, how deep, and the fire main.
+      this.hud.boardStatus?.(shown);
       this.board.setFlow(shown?.fw, shown?.fs);
       this.board.update(shown?.sec, dt);
     }
@@ -10029,6 +10086,17 @@ export class Battle {
       // at that rate shudders.
       view.rockNow = (view.rockNow || 0) + ((view.rockBy || 0) - (view.rockNow || 0)) * (1 - Math.exp(-dt / 0.09));
       view.group.rotation.z = sea.roll - view.heelBy - lean - view.rockNow;
+      // Something gone off below: she shudders through her length, sharply
+      // and then dying away, as a hull does when a space inside her lets go.
+      if (view.shudder) {
+        const S = view.shudder;
+        S.t += dt;
+        const k = Math.exp(-S.t * 5.5);
+        view.group.position.y += S.a * k * Math.sin(S.t * 38);
+        view.group.rotation.x += S.p * k * Math.sin(S.t * 31 + 1);
+        view.group.rotation.z += S.r * k * Math.sin(S.t * 27 + 2);
+        if (S.t > 1.2) view.shudder = null;
+      }
       // And what a heavy sea does against her: breaking over her bow, and
       // thrown out either side of her when she comes down on it.
       if (this.storm) this.seaSpray(view, cls, x, z, h, dt);

@@ -491,6 +491,24 @@ input[type="range"] { accent-color: var(--red); }
   border: 1px solid rgba(88, 200, 232, 0.22);
 }
 .board-canvas { display: block; width: 100%; height: 100%; }
+/* A hologram's projector: scanlines over it and a glow off its edge. */
+.board-wrap { position: relative; overflow: hidden; box-shadow: inset 0 0 18px rgba(88, 200, 232, 0.12); }
+.board-wrap::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(127, 212, 236, 0.05) 0 1px, transparent 1px 3px);
+}
+/* What is burning, how deep, and the fire main, under the board. */
+.board-status { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: center; min-height: 1.1rem; margin-bottom: 0.2rem; }
+.board-status span {
+  font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0.1rem 0.4rem; border: 1px solid currentColor; white-space: nowrap;
+}
+.board-status .bs-fire { color: #ffae4a; }
+.board-status .bs-deep { color: #ff5a3c; animation: bs-pulse 1.1s ease-in-out infinite; }
+.board-status .bs-hot { color: #c9774f; opacity: 0.85; }
+.board-status .bs-main { color: #8fe6ff; }
+.board-status .bs-clear { color: var(--steel); opacity: 0.6; border-color: transparent; }
+@keyframes bs-pulse { 50% { opacity: 0.55; } }
 
 /* The damage panel is the one that needs room: it has a ship in it. */
 .conn-panel.wide { width: min(430px, 92vw); }
