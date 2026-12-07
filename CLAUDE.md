@@ -93,6 +93,18 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   second, 6 chop octaves, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
+- Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
+  puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
+  battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
+  main.js times frames (real interval, not `dt`): frames begun in the first 1.5 s
+  don't count, then up to 6 s timed, cut short so the verdict is in by 9.5 s
+  (`ULTRA_BY`, never under 2 s of frames); under
+  24 fps, a build error or a context loss while checking calls `ultraFailed`:
+  settings off, boxes unticked, `title.setUltra(null)`,
+  `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
+  "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
+  `#gfx-note` over the battle). Battles are checked from their first frame
+  too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
 
 ## Sea (all modes)
 
@@ -115,6 +127,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
+
+## Cockpit weapons (aircraft flown by hand)
+
+- The release selector (`client/js/stores.js`, `fly-stores` in index.html)
+  lists every store the plane's yard load out gave her (bombs, rockets,
+  torpedo, each missile kind on her rails, off the wire's `bm`/`rp`/`tq`/`rk`).
+  T steps it, 1-9 picks, Y single/ripple, G or the DROP key releases what is
+  selected; a selected missile holds the seeker to that kind (`f.only`,
+  `seekRack` in lockon.js). The `drop` message carries `w` (store) and `n`
+  (count, 0 = all); `dropOrdnance(state, ship, id, { w, n })` spends her only
+  when nothing is left. Heavies keep their own bomb-bay flow.
+- The cockpit keys are themed as a wartime panel (brass bezels, olive-drab
+  knobs, red guarded release): the block at the end of `style.css`.
 
 ## Modding
 

@@ -52,6 +52,15 @@ function reachFor(rack, tk) {
   return best;
 }
 
+/**
+ * The rails the seeker works for: all of them, or only the missile her
+ * pilot has on his release selector (`f.only`).
+ */
+export function seekRack(f) {
+  if (!f || !f.only) return f && f.rack;
+  return { [f.only]: (f.rack && f.rack[f.only]) || 0 };
+}
+
 /** Whether she has anything on her rails to lock on with. */
 export function hasRack(rack) {
   return !!rack && Object.values(rack).some((n) => n > 0);
@@ -64,7 +73,7 @@ export function hasRack(rack) {
  */
 export function lockCandidates(game, f, p) {
   const out = [];
-  const rack = f.rack;
+  const rack = seekRack(f);
   const reach = { a: reachFor(rack, 'a'), s: reachFor(rack, 's'), b: reachFor(rack, 'b') };
   if (!reach.a && !reach.s && !reach.b) return out;
   // A B-52 is high over everything she wants: her seeker takes the bearing
@@ -108,7 +117,8 @@ export function lockCandidates(game, f, p) {
  * the best there is; and count up to the lock.
  */
 export function stepLock(game, f, p, dt) {
-  if (!hasRack(f.rack)) { f.lock = null; return; }
+  const rack = seekRack(f);
+  if (!hasRack(rack)) { f.lock = null; return; }
   const list = lockCandidates(game, f, p);
   let cur = f.lock ? list.find((c) => c.tk === f.lock.tk && c.id === f.lock.id) : null;
   if (!cur) {
@@ -123,7 +133,7 @@ export function stepLock(game, f, p, dt) {
   const was = f.lock.locked;
   f.lock.locked = f.lock.since >= LOCK_TIME;
   f.lock.at = cur;
-  f.lock.kind = pickLockKind(f.rack, cur.tk, cur.d);
+  f.lock.kind = pickLockKind(rack, cur.tk, cur.d);
   if (f.lock.locked && !was) game.lockTone?.();
 }
 
@@ -133,7 +143,7 @@ export function nextLock(game, f, p) {
   if (!list.length) { f.lock = null; return false; }
   const at = f.lock ? list.findIndex((c) => c.tk === f.lock.tk && c.id === f.lock.id) : -1;
   const c = list[(at + 1) % list.length];
-  f.lock = { tk: c.tk, id: c.id, since: 0, locked: false, at: c, kind: pickLockKind(f.rack, c.tk, c.d) };
+  f.lock = { tk: c.tk, id: c.id, since: 0, locked: false, at: c, kind: pickLockKind(seekRack(f), c.tk, c.d) };
   return true;
 }
 

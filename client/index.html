@@ -618,6 +618,7 @@
         <label class="check"><input type="checkbox" id="opt-ur" /> <span>Ultra-Realism Mechanics</span></label>
         <label class="check"><input type="checkbox" id="opt-ultra-gfx" /> <span>Ultra Graphics</span></label>
         <label class="check"><input type="checkbox" id="opt-ultra-lite" /> <span>Ultra Graphics Lite</span></label>
+        <p class="gfx-unable" id="ultra-note" hidden>Device Unable To Handle Graphics</p>
         <label class="check"><input type="checkbox" id="opt-arcade-spot" /> <span>Spotting in Arcade battles</span></label>
         <label class="check"><input type="checkbox" id="opt-arcade-radar" /> <span>Radar accuracy in Arcade battles</span></label>
 
@@ -1230,8 +1231,17 @@
            In the column, so the missile keys stack above it, not over it. -->
       <button class="fly-hover" id="fly-hover" type="button" hidden>HOVER</button>
     </div>
+    <!-- Her release selector, the bomb-selector box off a wartime panel: a
+         station for every store her load out put on her, a lamp on the one
+         DROP lets go of, and the single / ripple switch. T steps it on, 1-9
+         picks a station, Y is the switch, G lets go. -->
+    <div class="fly-stores" id="fly-stores" hidden>
+      <div class="fly-stores-head"><span>WEAPON SELECT</span><em id="fly-stores-load"></em></div>
+      <div class="fly-stores-list" id="fly-stores-list"></div>
+      <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
+    </div>
     <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
-    <p class="fly-hint" id="fly-hint">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · R lock · F missile · V chaff</p>
+    <p class="fly-hint" id="fly-hint">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</p>
     <!-- Her name, and her condition along the bottom: which aeroplane this is
          and how much of her is left. -->
     <div class="fly-ident" id="fly-ident">
@@ -1938,6 +1948,7 @@
 </div>
 
 <div id="toast" class="toast"></div>
+<div id="gfx-note" class="gfx-note">Device Unable To Handle Graphics</div>
 
 <script type="module" src="js/main.js"></script>
 </body>
