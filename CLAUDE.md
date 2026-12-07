@@ -93,6 +93,18 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   second, 6 chop octaves, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
+- Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
+  puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
+  battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
+  main.js times frames (real interval, not `dt`): frames begun in the first 1.5 s
+  don't count, then up to 6 s timed, cut short so the verdict is in by 9.5 s
+  (`ULTRA_BY`, never under 2 s of frames); under
+  24 fps, a build error or a context loss while checking calls `ultraFailed`:
+  settings off, boxes unticked, `title.setUltra(null)`,
+  `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
+  "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
+  `#gfx-note` over the battle). Battles are checked from their first frame
+  too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
 
 ## Sea (all modes)
 
@@ -234,11 +246,43 @@ The Iowa (remastered Dec 2026) is KojfDiscord's WoWs Missouri, the only
 Iowa-class model in the repo (`prepare-iowa-hull.mjs`): thinned to ~5 cm only,
 none of the model's pictures used (they carry her sister's "63"), its decal on
 Turret I's roof dropped, gratings as cards. Turrets turn on their barbettes
-(`pivots`; Turret II's ring measured, I and III matched to his gunhouse) with
+(`pivots`; Turret II's ring measured, I and III matched to his gunhouse; his
+box takes in his back's hoods and his roof Bofors' barrels, which stayed put
+when he trained; `hide=mounts` in `build/yard.html` shows what is left) with
 barrels cut free and turned round (`lathe` in kriss-hull.mjs); the 5"/38s
 likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
 by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
 taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'s.
+The Montana (`montana`, Dec 2026) is the Iowa's model made bigger by
+`build/prepare-montana-hull.mjs` (the Iowa's description is in
+`build/iowa-config.mjs`; `build/montana-reshape.mjs` does the work): 121.2 ft
+beam for 108.2 (`BROAD`), and 10.4 m longer, all of it between her after
+superstructure and Turret III (Iowa z −57.95; `CUTS` in
+`shared/montanaLines.js`), so her superstructure stands as far from her stem
+and Turret II as the Iowa's (a cut at the bridge front, z 27.45, was tried and
+put it 5.2 m aft). Her superstructure is the Iowa's, neither broader
+nor longer (`SUPER`, `share()` in the reshape: per vertex, by the deck edge's
+half-breadth at each station); her hull, main deck and deck-edge fittings are
+drawn out round it. Small pieces (boats, lockers) move whole. Turret III and everything
+on her quarterdeck abaft it to the hatches beyond the Oerlikons' screen
+(`SHIFT`, Iowa z −105 to −58 within 11 m of her centreline) move a further
+12.05 m aft as one group (`montanaMount` for their seats); Turret III is her
+No.4, and in the deck it left stands No.3's barbette (`BARBETTE3`, z −61.3,
+22.45 m before No.4 as Turret II is before Turret I), drawn in the reshape as
+Turret II's ring and collar up to his gunhouse floor, raised only 0.3 m
+(`rise`): everything on No.4's roof under No.3's barrels (quad Bofors,
+rangefinder hoods, roof box, posts) is taken off (`BARBETTE3.clear`, Iowa
+metres, only pieces moved with No.4). No.3 is Turret II's faces copied in the
+reshape (`turret2`), turned end for end and raised, less anything wholly
+below his floor (deck rails; `turret2.back` also takes whole any piece of
+his gunhouse that runs past the box);
+cut as the third of four `main` mountings (its box's `not` leaves No.4's roof
+to No.4); `SHIP_CLASSES.montana.turrets` is A, B, X, Y. The build writes
+her gun seats to `shared/montanaSeats.js`, which `SHIP_CLASSES.montana` reads
+for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and screws move whole to their
+new seats so they stay round. Her own dazzle (`dazzle()` in
+`iowa-camo.mjs`). Her guns are the Iowa's (16"/50, 5"/38 and AA) moved to her
+seats, plus No.3.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
 owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
 cut off its display stand by `build/prepare-bomb.mjs` into

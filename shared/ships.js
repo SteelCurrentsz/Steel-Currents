@@ -16,6 +16,8 @@
 
 import { KNOTS } from './math.js';
 import { applyTorpedo } from './torpedoes.js';
+import { montanaX, montanaZ, montanaMount, BARBETTE3 as MONTANA_B3, LOA as MONTANA_LOA } from './montanaLines.js';
+import { MONTANA_SEATS } from './montanaSeats.js';
 
 const AP = 'ap';
 const HE = 'he';
@@ -26928,13 +26930,68 @@ for (const c of Object.values(SHIP_CLASSES)) {
   c.torpedoes = applyTorpedo({ ...c.torpedoes }, KNOTS);
 }
 
+{
+  // USS Montana (BB-67), the class's name ship, drawn off the Iowa's model
+  // made bigger: 121 ft 2 in in the beam for the Iowa's 108 ft 2 in, and
+  // 10.4 m longer amidships, abaft the Iowa's own superstructure, her Turret
+  // III moved aft to be her No.4 with No.3's barbette before it (see
+  // shared/montanaLines.js and build/prepare-montana-hull.mjs). Her hull is
+  // done; her battery is the Iowa's, moved to where the stretch puts it, until
+  // her own turrets and guns are drawn. Her figures are the Maine's, the
+  // class's other ship in the yard.
+  const I = SHIP_CLASSES.iowa, M = SHIP_CLASSES.maine;
+  const on = (m) => ({ ...m, x: +montanaX(m.x).toFixed(3), z: +montanaMount(m.z).toFixed(3) });
+  // A bearing turned end for end, kept within ±π.
+  const turn = (a) => +(((a + 2 * Math.PI) % (2 * Math.PI)) - Math.PI).toFixed(2);
+  // Her guns where her build seated them: on her superstructure as on the
+  // Iowa's, at her deck edge out with her side.
+  const n = {};
+  const seat = (kind) => (m) => { const [x, z] = MONTANA_SEATS[kind][n[kind] = (n[kind] ?? -1) + 1] ?? [m.x, m.z]; return { ...m, x, z }; };
+  SHIP_CLASSES.montana = {
+    ...I,
+    id: 'montana',
+    name: 'Montana',
+    fullName: 'USS Montana (BB-67)',
+    className: 'Montana',
+    blurb: 'The Iowa grown into the battleship the Panama Canal would not take: broader, longer and armoured to stand up to her own guns.',
+    hull: { ...I.hull, funnels: I.hull.funnels.map(([x, z, h]) => [montanaX(x), montanaZ(z), h]), length: +MONTANA_LOA.toFixed(1), beam: 36.9, draft: 11, superstructure: 1.4 },
+    hp: M.hp,
+    maxSpeed: M.maxSpeed,
+    reverseSpeed: M.reverseSpeed,
+    accel: M.accel,
+    turnRate: M.turnRate,
+    rudderShift: M.rudderShift,
+    speedLossInTurn: M.speedLossInTurn,
+    concealment: M.concealment,
+    fireDetectPenalty: M.fireDetectPenalty,
+    radarRange: M.radarRange,
+    repairCooldown: M.repairCooldown,
+    repairHeal: M.repairHeal,
+    armor: { ...M.armor },
+    // Four triples: the Iowa's two forward, and aft her No.3 -- Turret II
+    // drawn again, trained astern on her raised barbette -- firing over her
+    // No.4, the Iowa's Turret III moved aft (see shared/montanaLines.js).
+    turrets: [
+      ...I.turrets.slice(0, 2).map(on),
+      { ...I.turrets[1], name: 'X', x: 0, z: MONTANA_B3.z, angle: Math.PI, rest: Math.PI,
+        my: +(I.turrets[1].my + MONTANA_B3.rise).toFixed(2), lift: undefined,
+        mask: I.turrets[1].mask.map(([a, b, e]) => [turn(a), turn(b), e]) },
+      { ...on(I.turrets[2]), name: 'Y' },
+    ].map((t, id) => ({ ...t, id })),
+    secondary: { ...I.secondary, mounts: I.secondary.mounts.map(seat('sec')) },
+    aa: { ...I.aa, guns: I.aa.guns.map((g) => ({ ...g, mounts: g.mounts.map(seat(g.piece)) })) },
+    planes: { ...I.planes },
+    datasheet: { ...I.datasheet, displacement: 70965, mainRounds: 1560 },
+  };
+}
+
 export const HULL_TOUGHNESS = 2.3;
 // Not a submarine: a pressure hull split by a charge is a boat lost, however
 // much else she could have taken.
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
 export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
-  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2', 'yumihari',
+  'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'montana', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2', 'yumihari',
   'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
 
 /**

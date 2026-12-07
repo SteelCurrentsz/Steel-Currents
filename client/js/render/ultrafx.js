@@ -243,6 +243,13 @@ export class UltraFX {
     mat.needsUpdate = true;
   }
 
+  /** Undo litSmoke: the smoke shaded as it is without Ultra. */
+  static unlitSmoke(mat) {
+    if (!mat || !mat.defines || !('ULTRA' in mat.defines)) return;
+    delete mat.defines.ULTRA;
+    mat.needsUpdate = true;
+  }
+
   /** The smoke's light for this frame: the sun as the camera now sees it. */
   lightSmoke() {
     const u = this.smokeU;
@@ -276,8 +283,22 @@ export class UltraFX {
         const main = src.indexOf('void main');
         // Only where main() is the last thing in the shader.
         if (main < 0 || at < main || /\b(?:vec[234]|float|void)\s+\w+\s*\([^;]*\)\s*\{/.test(src.slice(src.indexOf('{', main) + 1))) continue;
+        m.userData.hdrSrc = src;
         m.fragmentShader = `${src.slice(0, at)}  gl_FragColor.rgb *= ${gain.toFixed(2)};\n}${src.slice(at + 1)}`;
         m.userData.hdr = true;
+        m.needsUpdate = true;
+      }
+    });
+  }
+
+  /** Undo boostAdditive: every boosted shader back to what it was. */
+  static unboostAdditive(root) {
+    root.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        if (!m.userData || !m.userData.hdr || m.userData.hdrSrc === undefined) continue;
+        m.fragmentShader = m.userData.hdrSrc;
+        delete m.userData.hdr;
+        delete m.userData.hdrSrc;
         m.needsUpdate = true;
       }
     });
@@ -372,6 +393,16 @@ export class UltraFX {
     this.sun.castShadow = false;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.autoUpdate = true;
+    // Whatever was given a shadow gives it up, so nothing is left asking for
+    // a shadow map that is no longer drawn.
+    this.scene.traverse((o) => {
+      if (!o.isMesh || !this.tagged.has(o)) return;
+      if (o.castShadow || o.receiveShadow) {
+        o.castShadow = false;
+        o.receiveShadow = false;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) m.needsUpdate = true;
+      }
+    });
   }
 }
 

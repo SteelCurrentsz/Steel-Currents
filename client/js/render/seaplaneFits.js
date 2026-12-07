@@ -67,6 +67,13 @@ export const SEAPLANE_FITS = {
     aero: 'kingfisher', pair: true, at: [9.4, null, -113], lift: 1.3, a: 5,
     base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
   },
+  // The Montana's, the Iowa's two where her fantail took them: as far out
+  // across her broader quarterdeck (121.2/108.2 of 9.4 m), and moved aft with
+  // it (shared/montanaLines.js).
+  montana: {
+    aero: 'kingfisher', pair: true, at: [10.53, null, -118.2], lift: 1.3, a: 5,
+    base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
+  },
   // One on her fantail: her plane on it, her two cranes either side.
   tennessee: {
     aero: 'kingfisher', at: [0, 6.9, -84], base: PI, back: -9, front: 11, out: 1.2,
