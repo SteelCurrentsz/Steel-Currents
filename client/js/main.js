@@ -2576,6 +2576,7 @@ function renderResult(result) {
 const ULTRA_FPS = 24;        // the least a device must keep up with Ultra on
 const ULTRA_SETTLE = 1.5;    // seconds of shader compiling not counted
 const ULTRA_SPAN = 6;        // seconds timed after that
+const ULTRA_BY = 9.5;        // seconds by which the verdict is in, if it can be
 let ultraCheck = null;
 // The last frame's real length: dt is held to a twentieth of a second, which
 // would hide a device drawing five frames a second.
@@ -2605,9 +2606,14 @@ function feedUltraCheck(where, interval) {
   c.t += interval;
   // Nor is a frame begun while the shaders were compiling.
   if (c.t - interval < ULTRA_SETTLE) return;
+  // The timed window opens on the first frame after that, however long the
+  // compiling took, and runs ULTRA_SPAN seconds -- cut short so the verdict
+  // is in by ULTRA_BY, but never under two seconds of frames.
+  if (c.start === undefined) c.start = c.t - interval;
   c.n++;
   c.sum += Math.min(interval, 1);
-  if (c.t < ULTRA_SETTLE + ULTRA_SPAN) return;
+  const span = Math.max(2, Math.min(ULTRA_SPAN, ULTRA_BY - c.start));
+  if (c.t - c.start < span) return;
   ultraCheck = null;
   if (c.n / Math.max(1e-3, c.sum) < ULTRA_FPS) ultraFailed();
 }
