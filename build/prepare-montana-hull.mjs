@@ -8,13 +8,12 @@
 //   beam          36.9 m     33.0 m    (121 ft 2 in, 108 ft 2 in)
 //   draught       11 m       11 m
 //
-// Broadened about her centreline and lengthened amidships aft, through her
-// after superstructure abaft her mainmast's step and again forward of
-// Turret III, by build/montana-reshape.mjs (her sizes and her cuts are
-// shared/montanaLines.js, which her datasheet reads too). Her two cuts are
+// Broadened about her centreline and lengthened amidships, all 10.4 m of it
+// between her funnels, by build/montana-reshape.mjs (her sizes and her cut
+// are shared/montanaLines.js, which her datasheet reads too). The cut is
 // where the model was measured, station by station, to have nothing running
-// across but her plating, her decks, her rails and her wires -- and, at the
-// first, her mainmast's tripod, which is kept whole forward of it.
+// across but her plating, her decks, her deck-edge runs and the plates under
+// her midships 5"/38s, which go whole with their guns.
 //
 // Her hull only, for now: she carries the Iowa's battery where the Iowa's
 // model stands it, moved with her, until her own is drawn.
@@ -58,9 +57,6 @@ const reshape = montanaReshape({
     { nodes: range(94, 100), seats: SEATS.aa4 },
     { nodes: range(77, 80), seats: SEATS.aa1 },
   ],
-  // Her mainmast, a tripod standing across the first cut on her after
-  // deckhouse's roof: kept whole forward of it.
-  keep: [{ box: { x: [-7, 7], y: [14, 60], z: [-43.5, -28.5] }, z: -35 }],
 });
 
 // ---- her own dazzle ------------------------------------------------------------

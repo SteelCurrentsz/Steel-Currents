@@ -254,10 +254,10 @@ taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'
 The Montana (`montana`, Dec 2026) is the Iowa's model made bigger by
 `build/prepare-montana-hull.mjs` (the Iowa's description is in
 `build/iowa-config.mjs`; `build/montana-reshape.mjs` does the work): 121.2 ft
-beam for 108.2 (`BROAD`), and 5.2 m put in at each of two stations, abaft the
-mainmast (z −36.85) and forward of Turret III (z −57.95) (`CUTS` in
-`shared/montanaLines.js`). Turrets, gun mounts, tubs and screws move whole to
-their new seats so they stay round. Her own dazzle (`dazzle()` in
+beam for 108.2 (`BROAD`), and 10.4 m put in amidships between her funnels
+(Iowa z −8.8, the one clean station there; `CUTS` in `shared/montanaLines.js`).
+Turrets, gun mounts, tubs, the plates under them and screws move whole to their
+new seats so they stay round. Her own dazzle (`dazzle()` in
 `iowa-camo.mjs`). Hull only so far: her battery in `SHIP_CLASSES.montana` is
 the Iowa's moved to her seats, standing in until her turrets and guns are done.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the

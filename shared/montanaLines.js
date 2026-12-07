@@ -17,11 +17,12 @@
 /** Her beam against the Iowa's. */
 export const BROAD = 121.2 / 108.2;
 /**
- * Where she is lengthened, [Iowa z, metres], aftmost last: amidships aft,
- * through her after superstructure abaft her mainmast's step; and abaft it,
- * between her after superstructure and Turret III.
+ * Where she is lengthened, [Iowa z, metres], aftmost last: all of it
+ * amidships, between her two funnels just forward of the after one, the one
+ * station there that only plain plating, deck, deck-edge runs and the plates
+ * under her midships 5"/38s (moved whole with their guns) cross.
  */
-export const CUTS = [[-36.85, 5.2], [-57.95, 5.2]];
+export const CUTS = [[-8.8, 10.4]];
 /** How much longer she is than the Iowa. */
 export const LONGER = CUTS.reduce((s, [, d]) => s + d, 0);
 /** Her length over all, and the Iowa's. */

@@ -26932,7 +26932,7 @@ for (const c of Object.values(SHIP_CLASSES)) {
 {
   // USS Montana (BB-67), the class's name ship, drawn off the Iowa's model
   // made bigger: 121 ft 2 in in the beam for the Iowa's 108 ft 2 in, and
-  // 10.4 m longer, put in abaft her mainmast and forward of Turret III (see
+  // 10.4 m longer, all of it put in amidships between her funnels (see
   // shared/montanaLines.js and build/prepare-montana-hull.mjs). Her hull is
   // done; her battery is the Iowa's, moved to where the stretch puts it, until
   // her own turrets and guns are drawn. Her figures are the Maine's, the

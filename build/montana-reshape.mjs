@@ -21,9 +21,10 @@
 //      but plain plating, deck and rails runs across (see
 //      build/prepare-montana-hull.mjs), so every face across one is a plain
 //      run of plate, rail or wire, and is drawn long. A mounting goes with its
-//      seat; and what stands across a cut and must not be drawn out -- her
-//      mainmast's tripod, on the deckhouse roof the first cut runs through --
-//      stays whole on its side of it (`keep`).
+//      seat, and so does anything lying wholly within the inner radius of a
+//      seat -- the round plate a gun stands on -- so a cut beside a gun
+//      leaves it round; and what stands across a cut and must not be drawn
+//      out stays whole on its side of it (`keep`).
 //   3. Centred again on her new length.
 //
 // Every face of hers is one of the model's own, moved, or drawn longer
@@ -102,12 +103,78 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
         whole += g.runs.length;
       }
     }
+    // What lies wholly within a seat's inner radius -- the plate under a gun,
+    // its tub -- goes with that seat. It is not drawn across there anyway.
+    for (const p of piece.values()) {
+      if (p.seat) continue;
+      const s = seats.find((q) => [p.lo[0], p.hi[0]].every((x) => [p.lo[2], p.hi[2]].every((z) => Math.hypot(x - q.x, z - q.z) <= q.r[0] + 0.3)));
+      if (s) { p.seat = { x: s.x, z: s.z }; whole++; }
+    }
     for (const p of piece.values()) {
       if (p.seat) continue;
       const box = rigid.find((b) => inBox(b.box, p.lo, p.hi, 0.5));
       if (box) { p.seat = { x: box.x, z: box.z }; whole++; continue; }
       const k = keep.find((b) => inBox(b.box, p.lo, p.hi, 0.3));
       if (k) { p.along = k.z; kept++; }
+    }
+    // And anything short that a cut runs through with a corner of it close
+    // by -- a boat on her deck whose bow or stern just reaches across -- goes
+    // whole to the side of the cut its middle is on: drawn out, its end would
+    // be a wedge ten metres long. Plain plating and rails running across have
+    // no corner near the cut, or are long, and are drawn out.
+    const short = new Set();
+    for (let i = 0; i < nv; i++) {
+      const z = P[i * 3 + 2];
+      if (!CUTS.some(([c]) => Math.abs(z - c) < 0.35)) continue;
+      const p = piece.get(find(pid[i]));
+      if (!p || p.seat || p.along !== undefined || short.has(p)) continue;
+      if (p.hi[2] - p.lo[2] < 15 && CUTS.some(([c]) => p.lo[2] < c - 0.02 && p.hi[2] > c + 0.02)) short.add(p);
+    }
+    // And what stands up on her superstructure and reaches aft over a cut
+    // from forward of it -- roof plates overhanging her deckhouse, the arm and
+    // braces off her forward funnel's after face -- though none of its corners
+    // is near: it is fitted to what is forward of the cut and stays with it.
+    const high = new Set();
+    for (const p of piece.values()) {
+      if (p.seat || p.along !== undefined || short.has(p)) continue;
+      if (p.lo[1] >= 13 && p.hi[2] - p.lo[2] < 20 && CUTS.some(([c]) => p.lo[2] < c && p.hi[2] > c)) high.add(p);
+    }
+    // And what stands high just abaft a cut, wholly on that side of it but
+    // within 3 m: it is fitted to her forward funnel and its deckhouse, all of
+    // which is forward of the cut there -- a spar off the funnel's after side.
+    for (const p of piece.values()) {
+      if (p.seat || p.along !== undefined || short.has(p)) continue;
+      if (p.lo[1] >= 17 && CUTS.some(([c]) => p.hi[2] <= c && p.lo[2] >= c - 3)) high.add(p);
+    }
+    // With them what is small and sits on them, wholly to one side: the post
+    // on the arm's end.
+    const touch = (a, b) => [0, 1, 2].every((c) => a.lo[c] - 0.05 <= b.hi[c] && b.lo[c] - 0.05 <= a.hi[c]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const p of piece.values()) {
+        if (p.seat || p.along !== undefined || short.has(p) || high.has(p)) continue;
+        if (Math.max(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) > 2 || p.lo[1] < 13) continue;
+        if ([...high].some((q) => touch(p, q))) { high.add(p); grew = true; }
+      }
+    }
+    // A wire run down to them from abaft the cut keeps hold of them: its end
+    // on them goes with them, and the wire is drawn out.
+    const near = (v, q) => [0, 1, 2].every((c) => P[v * 3 + c] >= q.lo[c] - 0.1 && P[v * 3 + c] <= q.hi[c] + 0.1);
+    const held = new Map();
+    for (const p of piece.values()) {
+      if (p.seat || p.along !== undefined || high.has(p)) continue;
+      const d = [0, 1, 2].map((c) => p.hi[c] - p.lo[c]).sort((a, b) => a - b);
+      if (d[1] > 0.15 || d[2] < 1) continue;
+      const on = [...high].filter((q) => touch(p, q));
+      if (on.length) held.set(p, on);
+    }
+    for (const p of high) {
+      p.along = Math.max(...[...high].filter((q) => touch(p, q) || q === p).map((q) => q.hi[2]));
+      kept++;
+    }
+    for (const p of short) {
+      p.along = (p.lo[2] + p.hi[2]) / 2;
+      kept++;
     }
 
     // ---- 1: broader --------------------------------------------------------------
@@ -143,7 +210,9 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
     for (let i = 0; i < nv; i++) {
       const p = piece.get(find(pid[i]));
       if (!p) continue;
-      const z = p.seat ? p.seat.z : p.along !== undefined ? p.along : P[i * 3 + 2];
+      let z = p.seat ? p.seat.z : p.along !== undefined ? p.along : P[i * 3 + 2];
+      const on = held.get(p)?.find((q) => near(i, q));
+      if (on) z = on.along;
       P[i * 3 + 2] += aft(z);
     }
     console.log(`montana: ${piece.size} pieces, ${whole} moved whole with a mounting, ${kept} kept whole across a cut; `
