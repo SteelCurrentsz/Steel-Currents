@@ -2653,8 +2653,11 @@ export class BattleScene {
     const q = QUALITY[quality] || QUALITY.medium;
     this.q = q;
     // Ultra Graphics (see ultrafx.js, ultrasky.js). Not on a graphics card
-    // that has already let go of the page once.
-    const ultra = !!q.ultra && GPU.level === 0;
+    // that has already let go of the page once. Ultra Graphics Lite (every
+    // effect, cheaper: q.ultra === 'lite') is let off only after a second loss.
+    const lite = q.ultra === 'lite';
+    this.ultraLite = lite;
+    const ultra = !!q.ultra && GPU.level <= (lite ? 1 : 0);
     this.renderer = renderer;
     this.world = world;
     this.scene = new THREE.Scene();
@@ -2707,7 +2710,7 @@ export class BattleScene {
       this.ocean.material.defines.ULTRA = '';
       // Ripples down to a fifth of a metre, close to (each is dropped as soon
       // as it is too small to see, so the far sea does not shimmer).
-      this.ocean.material.defines.CHOP_OCTAVES = 8;
+      this.ocean.material.defines.CHOP_OCTAVES = lite ? 6 : 8;
       this.ocean.material.uniforms.uUltraSun.value = (preset === 'night' ? 0.08 : preset === 'day' ? 1 : 0.75)
         * Math.max(0, 1 - overcast) * dark;
       this.ocean.material.needsUpdate = true;
@@ -2827,7 +2830,7 @@ export class BattleScene {
     this.groundWait = 0;
     this.addBorder();
 
-    this.effects = new Effects(this.scene, q.particles, { flashLights: ultra ? 12 : 6 });
+    this.effects = new Effects(this.scene, q.particles, { flashLights: ultra ? (lite ? 8 : 12) : 6 });
     // What falls out of the sky comes down on the ground where there is some.
     this.effects.groundAt = (x, z) => groundHeight(world, x, z);
     // What a round that gets into a ship does that can be seen: it goes off
@@ -2901,7 +2904,7 @@ export class BattleScene {
     this.bolts = null;
     if (ultra) {
       try {
-        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night' });
+        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite });
         // How much sun gets through the weather, for the shafts and the flare.
         this.ultra.sunShow = world.fog ? 0 : Math.max(0, 1 - overcast * 1.1) * dark;
         // Fire and flashes past white, so they bloom; the guns brighter still,
@@ -2920,7 +2923,7 @@ export class BattleScene {
         // The sea reflects this sky, clouds and all: the dome drawn into a
         // small cube now and then (it changes slowly), which the water reads.
         if (this.ultraSky) {
-          this.skyCube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+          this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
           this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
           this.skyCubeScene = new THREE.Scene();
           const dome = new THREE.Mesh(this.sky.geometry, this.sky.material);
@@ -3502,7 +3505,7 @@ export class BattleScene {
     if (this.ultra) {
       // The sky the sea reflects, brought up to date twice a second.
       if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
-        this.skyCubeClock = 0.5;
+        this.skyCubeClock = this.ultraLite ? 1 : 0.5;
         try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
       }
       this.ultra.update(this.ultraDt || 0, this.ultraRoots());
