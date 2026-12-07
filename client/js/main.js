@@ -2603,7 +2603,8 @@ function feedUltraCheck(where, interval) {
   // ULTRA_SPAN seconds however slow the frames; a stall of over a second (a
   // tab switch) counts as a second against it.
   c.t += interval;
-  if (c.t < ULTRA_SETTLE) return;
+  // Nor is a frame begun while the shaders were compiling.
+  if (c.t - interval < ULTRA_SETTLE) return;
   c.n++;
   c.sum += Math.min(interval, 1);
   if (c.t < ULTRA_SETTLE + ULTRA_SPAN) return;
@@ -2617,7 +2618,8 @@ function ultraNote(on) {
   const fly = document.getElementById('gfx-note');
   if (!fly) return;
   clearTimeout(ultraNote.timer);
-  fly.classList.toggle('show', !!on);
+  // Over a battle only: in Options the line under the boxes says it.
+  fly.classList.toggle('show', !!on && current === 'battle');
   if (on) ultraNote.timer = setTimeout(() => fly.classList.remove('show'), 6000);
 }
 
