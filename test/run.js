@@ -548,6 +548,8 @@ import {
 import { GUNS as PUERTORICO_GUNS, MOUNTS as PUERTORICO_MOUNTS } from '../client/js/render/puertoricoHull.data.js';
 import { ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
+import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
+import { BROAD as MONTANA_BROAD, CUTS as MONTANA_CUTS, montanaZ } from '../shared/montanaLines.js';
 import * as THREE from '../vendor/three.module.js';
 import { EAST_X } from '../shared/coast.js';
 import { createBotBrain, stepBot } from '../server/bots.js';
@@ -5959,6 +5961,49 @@ check('the Iowa is drawn off the owner\'s Missouri, every turret and mounting on
   assert.equal(IOWA_MOUNTS.main.length, 3);
   assert.equal(IOWA_MOUNTS.sec.length, cls.secondary.mounts.length);
   for (const t of cls.turrets) assert.ok(IOWA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.8), `turret ${t.name} is not on the model's`);
+});
+
+check('the Montana is the Iowa made broader and longer, every mounting on her model\'s own', async () => {
+  // Her hull is the Iowa's model, 121 ft 2 in in the beam for 108 ft 2 in and
+  // lengthened at two stations aft (shared/montanaLines.js). Her battery is the
+  // Iowa's for now, moved to where the stretch puts it.
+  const cls = SHIP_CLASSES.montana;
+  assert.equal(cls.hull.length, 280.8);
+  assert.equal(cls.hull.beam, 36.9);
+  assert.deepEqual(SHIP_ORDER.slice(SHIP_ORDER.indexOf('maine'), SHIP_ORDER.indexOf('maine') + 3), ['maine', 'montana', 'iowa']);
+  assert.equal(MONTANA_MOUNTS.main.length, cls.turrets.length);
+  assert.equal(MONTANA_MOUNTS.sec.length, cls.secondary.mounts.length);
+  for (const t of cls.turrets) assert.ok(MONTANA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.8), `turret ${t.name} is not on the model's`);
+  for (const m of cls.secondary.mounts) assert.ok(MONTANA_MOUNTS.sec.some((q) => Math.hypot(q.x - m.x, q.z - m.z) < 1), `the 5-inch at ${m.x}, ${m.z} is not on the model's`);
+  assert.ok(/Montana/.test(readFileSync(new URL('../docs/CREDITS.html', import.meta.url), 'utf8')), 'her model is not credited');
+
+  await loadShips(['montana']);
+  const ray = new THREE.Raycaster();
+  const meshesOf = (g) => { g.updateMatrixWorld(true); const a = []; g.traverse((o) => { if (o.isMesh) a.push(o); }); return a; };
+  const side = (meshes, z, y) => {
+    ray.set(new THREE.Vector3(80, y, z), new THREE.Vector3(-1, 0, 0));
+    const h = ray.intersectObjects(meshes, false)[0];
+    return h ? h.point.x : null;
+  };
+  const her = meshesOf(buildShip('montana').group), iowa = meshesOf(buildShip('iowa').group);
+  // Her beam, and the Iowa's at the same station of her.
+  const wide = side(her, montanaZ(0), 0), was = side(iowa, 0, 0);
+  assert.ok(Math.abs(wide / was - MONTANA_BROAD) < 0.01, `she is ${(wide / was).toFixed(3)} the Iowa's beam`);
+  // Her side is whole through the lengths put in and either side of them.
+  const holes = [];
+  for (const [c, d] of MONTANA_CUTS) {
+    const at = montanaZ(c + 0.01);
+    for (let z = at - 4; z <= at + d + 4; z += 0.25) {
+      for (let y = -8; y <= 5; y += 0.5) {
+        for (const s of [1, -1]) {
+          ray.set(new THREE.Vector3(80 * s, y, z), new THREE.Vector3(-s, 0, 0));
+          const h = ray.intersectObjects(her, false)[0];
+          if (!h || Math.abs(h.point.x) < 10) holes.push(`${z.toFixed(2)}, ${y}, side ${s}`);
+        }
+      }
+    }
+  }
+  assert.equal(holes.length, 0, `${holes.length} hole(s) in her side: ${holes.slice(0, 3).join('; ')}`);
 });
 
 check('the Maine carries sixteen 16-inch, twin 5-inch dual-purpose, 3-inch dual-purpose and 20 mm', () => {

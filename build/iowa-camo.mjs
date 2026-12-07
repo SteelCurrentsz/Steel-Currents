@@ -35,31 +35,44 @@ const PORT = [[-120, -0.8], [-97, 1.0], [-75, -0.6], [-52, 0.9], [-28, -1.1], [-
 const SPLIT = [10.5, 0.02];
 const PATTERN = ['light', 'mid', 'light', 'dark', 'light', 'mid'];
 
-/** The colour of her side at (z, y), on her starboard side (side > 0) or her port side. */
-export function camoAt(z, y, side) {
-  const edges = side >= 0 ? STARBOARD : PORT;
-  let n = 0;
-  for (const [zb, s] of edges) if (z > zb + s * y) n++;
-  if (y > SPLIT[0] + SPLIT[1] * z) n++;
-  return PATTERN[n % PATTERN.length];
+/**
+ * A dazzle: `starboard` and `port` its band edges, each [z at her waterline,
+ * metres it runs forward for every metre up]; `split` the break about her 01
+ * level, y = split[0] + split[1] * z; `pattern` its colours round. Gives the
+ * colour at a point of her side, the planes she is cut along, and her paint.
+ * (The Montana's is drawn this way too: see build/prepare-montana-hull.mjs.)
+ */
+export function dazzle({ starboard, port, split, pattern }) {
+  const at = (z, y, side) => {
+    const edges = side >= 0 ? starboard : port;
+    let n = 0;
+    for (const [zb, s] of edges) if (z > zb + s * y) n++;
+    if (y > split[0] + split[1] * z) n++;
+    return pattern[n % pattern.length];
+  };
+  const planes = [
+    ...[[starboard, [-0.3, 40]], [port, [-40, 0.3]]].flatMap(([edges, x]) => edges.map(([zb, s]) => {
+      const l = Math.hypot(1, s);
+      const z = [zb + s * Y0, zb + s * Y1].sort((a, b) => a - b);
+      return { n: [0, -s / l, 1 / l], d: zb / l, box: { x, y: [Y0, Y1], z } };
+    })),
+    (() => { const n = unit([0, 1, -split[1]]); return { n, d: split[0] * n[1], box: { y: [split[0] - 4, split[0] + 4] } }; })(),
+  ];
+  const paint = (f) => {
+    if (f.kind === 'screw') return 'screw';
+    if (f.cy < -0.02) return 'bottom';
+    if (f.cy < BOOT && (f.shell || Math.abs(f.cx) > f.half - 1.5)) return 'boot';
+    if (f.up) return f.kind ? 'light' : (f.cy > 2 ? 'deck' : at(f.cz, f.cy, f.cx));
+    return at(f.cz, f.cy, f.cx);
+  };
+  return { at, planes, paint };
 }
 
 const unit = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
 const Y0 = -1, Y1 = 60;
+const IOWA = dazzle({ starboard: STARBOARD, port: PORT, split: SPLIT, pattern: PATTERN });
+/** The colour of her side at (z, y), on her starboard side (side > 0) or her port side. */
+export const camoAt = IOWA.at;
 /** The planes the pattern's edges lie in, each kept to its own side of her. */
-export const CAMO_PLANES = [
-  ...[[STARBOARD, [-0.3, 40]], [PORT, [-40, 0.3]]].flatMap(([edges, x]) => edges.map(([zb, s]) => {
-    const l = Math.hypot(1, s);
-    const z = [zb + s * Y0, zb + s * Y1].sort((a, b) => a - b);
-    return { n: [0, -s / l, 1 / l], d: zb / l, box: { x, y: [Y0, Y1], z } };
-  })),
-  (() => { const n = unit([0, 1, -SPLIT[1]]); return { n, d: SPLIT[0] * n[1], box: { y: [SPLIT[0] - 4, SPLIT[0] + 4] } }; })(),
-];
-
-export function iowaPaint(f) {
-  if (f.kind === 'screw') return 'screw';
-  if (f.cy < -0.02) return 'bottom';
-  if (f.cy < BOOT && (f.shell || Math.abs(f.cx) > f.half - 1.5)) return 'boot';
-  if (f.up) return f.kind ? 'light' : (f.cy > 2 ? 'deck' : camoAt(f.cz, f.cy, f.cx));
-  return camoAt(f.cz, f.cy, f.cx);
-}
+export const CAMO_PLANES = IOWA.planes;
+export const iowaPaint = IOWA.paint;

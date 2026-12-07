@@ -158,6 +158,9 @@ const SCULPTED = {
   // iowaModel.js); iowa.js, her hull lofted through her lines, is what she
   // was drawn as before.
   iowa: () => import('./iowaModel.js').then((m) => { KRISS.iowa = m.buildIowaModel; }),
+  // The Montana, the Iowa's model lengthened and broadened to her (see
+  // montanaModel.js).
+  montana: () => import('./montanaModel.js').then((m) => { KRISS.montana = m.buildMontanaModel; }),
   trento: () => import('./trento.js').then((m) => { KRISS.trento = m.buildTrento; }),
   nakhimov: () => import('./nakhimov.js').then((m) => { KRISS.nakhimov = m.buildNakhimov; }),
   maine: () => import('./maine.js').then((m) => { KRISS.maine = m.buildMaine; }),

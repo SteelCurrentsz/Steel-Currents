@@ -251,6 +251,15 @@ barrels cut free and turned round (`lathe` in kriss-hull.mjs); the 5"/38s
 likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
 by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
 taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'s.
+The Montana (`montana`, Dec 2026) is the Iowa's model made bigger by
+`build/prepare-montana-hull.mjs` (the Iowa's description is in
+`build/iowa-config.mjs`; `build/montana-reshape.mjs` does the work): 121.2 ft
+beam for 108.2 (`BROAD`), and 5.2 m put in at each of two stations, abaft the
+mainmast (z −36.85) and forward of Turret III (z −57.95) (`CUTS` in
+`shared/montanaLines.js`). Turrets, gun mounts, tubs and screws move whole to
+their new seats so they stay round. Her own dazzle (`dazzle()` in
+`iowa-camo.mjs`). Hull only so far: her battery in `SHIP_CLASSES.montana` is
+the Iowa's moved to her seats, standing in until her turrets and guns are done.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
 owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
 cut off its display stand by `build/prepare-bomb.mjs` into
