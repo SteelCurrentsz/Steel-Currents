@@ -267,12 +267,18 @@ on her quarterdeck abaft it to the hatches beyond the Oerlikons' screen
 12.05 m aft as one group (`montanaMount` for their seats); Turret III is her
 No.4, and in the deck it left stands No.3's barbette (`BARBETTE3`, z −61.3,
 22.45 m before No.4 as Turret II is before Turret I), drawn in the reshape as
-Turret II's ring and collar, plated over until No.3 is made. The build writes
+Turret II's ring and collar up to his gunhouse floor, raised 2 m (`rise`)
+so No.3's barrels clear No.4's roof, its rangefinder ears and roof box. No.3
+is Turret II's faces copied in the reshape (`turret2`), turned end for end and
+raised, cut as the third of four `main` mountings (its box's `not` leaves
+No.4's roof to No.4); `SHIP_CLASSES.montana.turrets` is A, B, X, Y. No.4's
+roof quad Bofors and the posts by it, which No.3's barrels passed through, are
+taken off (`BARBETTE3.bofors`, Iowa metres, only pieces moved with No.4). The build writes
 her gun seats to `shared/montanaSeats.js`, which `SHIP_CLASSES.montana` reads
 for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and screws move whole to their
 new seats so they stay round. Her own dazzle (`dazzle()` in
-`iowa-camo.mjs`). Hull only so far: her battery in `SHIP_CLASSES.montana` is
-the Iowa's moved to her seats, standing in until her turrets and guns are done.
+`iowa-camo.mjs`). Her guns are the Iowa's (16"/50, 5"/38 and AA) moved to her
+seats, plus No.3.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
 owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
 cut off its display stand by `build/prepare-bomb.mjs` into

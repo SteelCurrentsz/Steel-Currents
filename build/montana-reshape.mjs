@@ -43,7 +43,7 @@ const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a
  * nearest of `seats` (within 3 m). `keep`: [{ box, z }] -- what lies wholly in
  * `box` is moved as if it stood at z along her.
  */
-export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], superstructure = null }) {
+export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], superstructure = null, turret2 = null }) {
   return (m) => {
     const { P, NS, T } = m;
     const nv = P.length / 3, nf = T.length / 3;
@@ -344,11 +344,63 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], supe
           if (up) { face(q[0], q[1], q[2]); face(q[0], q[2], q[3]); } else { face(q[0], q[2], q[1]); face(q[0], q[3], q[2]); }
         }
       };
-      band(b.r, d3 - 0.05, d3 + b.wall);
-      ring(b.r, b.r2, d3 + b.wall, false);
-      band(b.r2, d3 + b.wall, d3 + b.top);
-      ring(0.001, b.r2, d3 + b.top, true);
+      band(b.r, d3 - 0.05, d3 + b.wall + b.rise);
+      ring(b.r, b.r2, d3 + b.wall + b.rise, false);
+      band(b.r2, d3 + b.wall + b.rise, d3 + b.top + b.rise);
+      ring(0.001, b.r2, d3 + b.top + b.rise, true);
       console.log(`montana: No.3's barbette at ${b.z}, ${b.r}/${b.r2} m, her deck ${d3.toFixed(2)} (his ${d2.toFixed(2)}), ${P.length / 3 - nv0} points`);
+
+      // ---- 5: her No.3, Turret II drawn again ----------------------------------------
+      // Every face the cut takes for Turret II (`turret2`, her metres), turned
+      // end for end about his pivot onto hers, raised as her barbette is.
+      if (turret2) {
+        const box = turret2, lift = d3 - d2 + b.rise;
+        const inB = (bx, x, y, zz, e = 0.02) => [x, y, zz].every((v, c) => { const r = bx['xyz'[c]]; return !r || (v >= r[0] - e && v <= r[1] + e); });
+        const his = [];
+        for (let t = 0; t < nf; t++) {
+          const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+          if (!v.every((i) => inB(box, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))) continue;
+          const c = [0, 1, 2].map((k) => v.reduce((s, i) => s + P[i * 3 + k], 0) / 3);
+          if (box.not && box.not.some((n) => inB(n, ...c, 0))) continue;
+          // Not the plating on her deck forward of his gunhouse, under his
+          // barrels: only what turns with him.
+          if (c[2] - z2 > 4.5 && c[1] < 8.5) continue;
+          his.push(t);
+        }
+        const map = new Map();
+        const at = (i) => {
+          if (map.has(i)) return map.get(i);
+          P.push(-P[i * 3], P[i * 3 + 1] + lift, b.z - (P[i * 3 + 2] - z2));
+          NS.push(-NS[i * 3], NS[i * 3 + 1], -NS[i * 3 + 2]);
+          if (N) N.push(-N[i * 3], N[i * 3 + 1], -N[i * 3 + 2]);
+          if (UV) UV.push(UV[i * 2], UV[i * 2 + 1]);
+          map.set(i, P.length / 3 - 1);
+          return P.length / 3 - 1;
+        };
+        for (const t of his) {
+          T.push(at(T[t * 3]), at(T[t * 3 + 1]), at(T[t * 3 + 2]));
+          for (const q of ['G', 'L', 'M']) if (m[q]) m[q].push(m[q][t]);
+        }
+        console.log(`montana: No.3, ${his.length} faces of Turret II's, at ${b.z}, raised ${lift.toFixed(2)} m`);
+      }
+
+      // ---- 6: her No.4's quad Bofors taken off -----------------------------------------
+      // What lay wholly in `bofors` on the Iowa, on Turret III's roof: moved
+      // with her No.4, so found by its pieces.
+      const gone = new Set();
+      for (const [r, p] of piece) if (p.shift && b.bofors.some((q) => inBox(q, p.lo, p.hi, 0.02))) gone.add(r);
+      // Kept faces packed down in place.
+      let off = 0, w = 0;
+      const all = T.length / 3;
+      for (let t = 0; t < all; t++) {
+        if (t < nf && gone.has(find(pid[T[t * 3]]))) { off++; continue; }
+        T[w * 3] = T[t * 3]; T[w * 3 + 1] = T[t * 3 + 1]; T[w * 3 + 2] = T[t * 3 + 2];
+        for (const q of ['G', 'L', 'M']) if (m[q]) m[q][w] = m[q][t];
+        w++;
+      }
+      T.length = w * 3;
+      for (const q of ['G', 'L', 'M']) if (m[q]) m[q].length = w;
+      console.log(`montana: No.4's quad Bofors taken off, ${gone.size} pieces, ${off} faces`);
     }
 
     console.log(`montana: ${piece.size} pieces, ${whole} moved whole with a mounting, ${kept} kept whole across a cut; `

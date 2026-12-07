@@ -16,7 +16,7 @@
 
 import { KNOTS } from './math.js';
 import { applyTorpedo } from './torpedoes.js';
-import { montanaX, montanaZ, montanaMount, LOA as MONTANA_LOA } from './montanaLines.js';
+import { montanaX, montanaZ, montanaMount, BARBETTE3 as MONTANA_B3, LOA as MONTANA_LOA } from './montanaLines.js';
 import { MONTANA_SEATS } from './montanaSeats.js';
 
 const AP = 'ap';
@@ -26941,6 +26941,8 @@ for (const c of Object.values(SHIP_CLASSES)) {
   // class's other ship in the yard.
   const I = SHIP_CLASSES.iowa, M = SHIP_CLASSES.maine;
   const on = (m) => ({ ...m, x: +montanaX(m.x).toFixed(3), z: +montanaMount(m.z).toFixed(3) });
+  // A bearing turned end for end, kept within ±π.
+  const turn = (a) => +(((a + 2 * Math.PI) % (2 * Math.PI)) - Math.PI).toFixed(2);
   // Her guns where her build seated them: on her superstructure as on the
   // Iowa's, at her deck edge out with her side.
   const n = {};
@@ -26966,11 +26968,20 @@ for (const c of Object.values(SHIP_CLASSES)) {
     repairCooldown: M.repairCooldown,
     repairHeal: M.repairHeal,
     armor: { ...M.armor },
-    turrets: I.turrets.map(on),
+    // Four triples: the Iowa's two forward, and aft her No.3 -- Turret II
+    // drawn again, trained astern on her raised barbette -- firing over her
+    // No.4, the Iowa's Turret III moved aft (see shared/montanaLines.js).
+    turrets: [
+      ...I.turrets.slice(0, 2).map(on),
+      { ...I.turrets[1], name: 'X', x: 0, z: MONTANA_B3.z, angle: Math.PI, rest: Math.PI,
+        my: +(I.turrets[1].my + MONTANA_B3.rise).toFixed(2), lift: undefined,
+        mask: I.turrets[1].mask.map(([a, b, e]) => [turn(a), turn(b), e]) },
+      { ...on(I.turrets[2]), name: 'Y' },
+    ].map((t, id) => ({ ...t, id })),
     secondary: { ...I.secondary, mounts: I.secondary.mounts.map(seat('sec')) },
     aa: { ...I.aa, guns: I.aa.guns.map((g) => ({ ...g, mounts: g.mounts.map(seat(g.piece)) })) },
     planes: { ...I.planes },
-    datasheet: { ...I.datasheet, displacement: 70965 },
+    datasheet: { ...I.datasheet, displacement: 70965, mainRounds: 1560 },
   };
 }
 

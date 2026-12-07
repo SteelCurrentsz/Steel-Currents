@@ -27,7 +27,7 @@ import { prepare } from './kriss-hull.mjs';
 import { iowaConfig } from './iowa-config.mjs';
 import { dazzle, IOWA_PAINTS } from './iowa-camo.mjs';
 import { montanaReshape } from './montana-reshape.mjs';
-import { BROAD, LOA, SUPER, montanaZ, montanaMount } from '../shared/montanaLines.js';
+import { BROAD, LOA, SUPER, BARBETTE3, montanaZ, montanaMount } from '../shared/montanaLines.js';
 import { writeFileSync } from 'node:fs';
 import { SHIP_CLASSES } from '../shared/ships.js';
 
@@ -46,6 +46,17 @@ const SEATS = {
 const range = (a, b) => [...Array(b - a + 1)].map((_, i) => a + i);
 const mid = (b, ax) => (b[ax][0] + b[ax][1]) / 2;
 
+const along = (b, dz) => ({ ...b, z: b.z.map((v) => v + dz), ...(b.not ? { not: b.not.map((n) => ({ ...n, z: n.z.map((v) => v + dz) })) } : {}) });
+// Her No.3 (BARBETTE3): Turret II's box turned end for end onto her seat,
+// raised as her barbette is. Where its barrels reach over her No.4's roof,
+// what stands on the roof under them is No.4's (`not`), and what is over it
+// No.3's.
+const B3 = BARBETTE3, II = I.kinds.main.boxes[1], z2 = I.kinds.main.gun.pivots[1][1];
+const turret2 = along(II, montanaZ(z2) - z2);
+const flipZ = ([a, b]) => [B3.z - (b - z2), B3.z - (a - z2)].sort((p, q) => p - q);
+const over = { z: [B3.z - 20, B3.z - 11.5], y: [0, II.y[0] + B3.rise + 1.65] };
+const no3 = { ...II, y: II.y.map((v) => v + B3.rise), z: flipZ(II.z), not: [over] };
+
 // ---- where she is drawn out --------------------------------------------------
 const reshape = montanaReshape({
   seats: Object.values(SEATS).flat(),
@@ -61,6 +72,7 @@ const reshape = montanaReshape({
     { nodes: range(77, 80), seats: SEATS.aa1 },
   ],
   superstructure: SUPER,
+  turret2,
 });
 
 // ---- her own dazzle ------------------------------------------------------------
@@ -76,14 +88,19 @@ const CAMO = dazzle({
 });
 
 // ---- her description: the Iowa's, moved to her ---------------------------------
-const along = (b, dz) => ({ ...b, z: b.z.map((v) => v + dz), ...(b.not ? { not: b.not.map((n) => ({ ...n, z: n.z.map((v) => v + dz) })) } : {}) });
-const pivots = I.kinds.main.gun.pivots.map(([x, z]) => [x, +montanaMount(z).toFixed(3)]);
+const pivots = [
+  ...I.kinds.main.gun.pivots.slice(0, 2).map(([x, z]) => [x, +montanaMount(z).toFixed(3)]),
+  [0, B3.z],
+  ...I.kinds.main.gun.pivots.slice(2).map(([x, z]) => [x, +montanaMount(z).toFixed(3)]),
+];
+const shifted = I.kinds.main.boxes.map((b, i) => along(b, montanaMount(I.kinds.main.gun.pivots[i][1]) - I.kinds.main.gun.pivots[i][1]));
 const kinds = {
   ...I.kinds,
   main: {
     ...I.kinds.main,
-    boxes: I.kinds.main.boxes.map((b, i) => along(b, montanaMount(I.kinds.main.gun.pivots[i][1]) - I.kinds.main.gun.pivots[i][1])),
-    gun: { ...I.kinds.main.gun, pivots },
+    // No.3's ahead of No.4's, so its barrels are its own where the two boxes meet.
+    boxes: [shifted[0], shifted[1], no3, shifted[2]],
+    gun: { ...I.kinds.main.gun, pivots, rests: [0, 0, Math.PI, Math.PI], faces: [3.82, 3.82, 3.82, 3.82] },
   },
   screw: {
     ...I.kinds.screw,

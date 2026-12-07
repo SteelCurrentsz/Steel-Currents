@@ -51,14 +51,26 @@ export const SUPER = { z: [-57.95, 50], floor: 3.9, deck: 4.9, beam: 15.7, edge:
  */
 export const SHIFT = { z: [-105, -58], x: 11, floor: 3.5, d: 12.05 };
 /**
- * Her No.3's barbette, drawn as Turret II's is in the model (his pivot at
- * `from` along the Iowa): plated `r` across its radius from her deck up to
- * `wall` over it, a collar `r2` across up to `top` over it, plated over until
- * her No.3 is drawn. At `z` along her: as far from No.4 as Turret II from
- * Turret I (22.45 m), and as far from her after superstructure as Turret III
- * stood on the Iowa.
+ * Her No.3, Turret II drawn again, trained astern, on a barbette drawn as his
+ * (his pivot at `from` along the Iowa): plated `r` across its radius from her
+ * deck up to `wall` over it, a collar `r2` across up to `top` over it (his
+ * gunhouse's floor, 7.52 m on the Iowa over her deck at 4.26), all
+ * raised `rise` over his so that her No.3's barrels clear her No.4's roof, its
+ * rangefinder's ears and the box on it as his clear Turret I's (her No.4's
+ * quad Bofors and the two posts by it, which stood in their way, are taken
+ * off: `bofors`, the Iowa's
+ * metres). At `z` along her: as far from No.4 as Turret II from Turret I
+ * (22.45 m), and as far from her after superstructure as Turret III stood on
+ * the Iowa.
  */
-export const BARBETTE3 = { z: -61.3, from: 38.0, r: 6.3, r2: 6.6, wall: 2.1, top: 2.54 };
+export const BARBETTE3 = {
+  z: -61.3, from: 38.0, r: 6.3, r2: 6.6, wall: 2.1, top: 3.26, rise: 2.0,
+  bofors: [
+    { x: [-3.5, 3.5], y: [8.65, 13.5], z: [-63.7, -55.0] },
+    // and their brackets on the roof's after edge
+    { x: [-4.7, 4.7], y: [8.55, 13.5], z: [-57.6, -55.0] },
+  ],
+};
 /** How much longer she is than the Iowa. */
 export const LONGER = CUTS.reduce((s, [, d]) => s + d, 0);
 /** Her length over all, and the Iowa's. */
