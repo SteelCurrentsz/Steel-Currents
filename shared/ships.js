@@ -21224,6 +21224,7 @@ export const SHIP_CLASSES = {
 // draws them, with four more triples a side along the foot of her bridge,
 // and on her quarterdeck abaft No.4 a wide V of seven triples and a narrow
 // V of ten singles, and ten more singles on her forecastle forward of No.1.
+// The four triples a side at her bridge's foot share one long tub.
 {
   const K = SHIP_CLASSES.kongo;
   const A = SHIP_CLASSES.amagi;
@@ -21328,9 +21329,9 @@ export const SHIP_CLASSES = {
             { x: 0, z: -87.63, angle: 3.1416, arc: 2.4, rest: 3.1416, guns: 3, my: 4.57 },
           ] },
         // And four a side on her forecastle deck along the foot of her bridge, in
-        // echelon where the owner marked them, in the Amagi's tubs, each trained
+        // echelon where the owner marked them, in one long tub a side, each trained
         // out 45 degrees off her bow.
-        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa3',
           elev: { min: -0.175, max: 1.396 },
           mounts: [
             { x: 8.95, z: 31.9, angle: 0.7854, arc: 1.66, rest: 0.7854, guns: 3, my: 6.85 },

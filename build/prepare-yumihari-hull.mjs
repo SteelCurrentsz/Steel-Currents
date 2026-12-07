@@ -563,6 +563,25 @@ function reshape(m) {
     };
     for (const q of legPlate) quad(q.map(([x, y]) => [x, y, LEG_FACE.z + 0.01 + frontShift(y, LEG_FACE.z)]), [0, 0, 1]);
     console.log(`the Owari's funnel: ${funnel.T.length / 3} faces on her, at ${FUNNEL.z.toFixed(2)}`);
+    // One long tub round each side's four triples at her bridge's foot
+    // (DECK_AA): the wall the Amagi's tub has, swept round the four.
+    for (const side of [1, -1]) {
+      const ring = tubRing(DECK_AA.at.map(([x, z]) => [side * x, z]));
+      const prof = TUB.profile;
+      for (let e = 0; e < prof.length; e++) {
+        const [r1, y1] = prof[e], [r2, y2] = prof[(e + 1) % prof.length];
+        // The profile runs round clockwise seen from aft of her: its outward
+        // side is to the right of each edge.
+        const nr = y2 - y1, ny = -(r2 - r1);
+        for (let i = 0; i < ring.length; i++) {
+          const a = ring[i], b = ring[(i + 1) % ring.length];
+          const at = (q, r, y) => [q.p[0] + r * Math.cos(q.th), ZONE.deck + y, q.p[1] + r * Math.sin(q.th)];
+          const th = (a.th + b.th) / 2;
+          quad([at(a, r1, y1), at(b, r1, y1), at(b, r2, y2), at(a, r2, y2)], [nr * Math.cos(th), ny, nr * Math.sin(th)]);
+        }
+      }
+      console.log(`a tub round her ${side > 0 ? 'starboard' : 'port'} triples at her bridge: ${ring.length} stations`);
+    }
   }
   return { loa: LOA };
 }
@@ -610,6 +629,43 @@ const DECK_AA = { at: [[8.95, 31.9], [6.8, 34.7], [5.4, 37.2], [4.0, 39.7]], res
  * corners; so moved, every triple is clear of her gunhouse wherever she
  * trains. Starboard of each pair given; the port is its mirror.
  */
+/**
+ * Their tub (DECK_AA): one wall round each side's four, as the owner asked,
+ * in place of a tub to each. Its section is the Amagi's tub's
+ * (prepare-amagi-hull.mjs aa), as it stands round a gun, r out from it: its
+ * outer face, the rim along its top, the lip inside it. Swept round the four
+ * guns at that distance from the nearest, their circles' outline.
+ */
+const TUB = {
+  profile: [[1.56, -0.1], [1.56, 0.38], [1.46, 0.38], [1.46, 0.28], [1.3, 0.28], [1.3, 0.24], [1.4, 0.24], [1.4, -0.1]],
+  step: Math.PI / 18,
+};
+/**
+ * The outline round circles about `pts` ([x, z]): their convex hull's
+ * corners, each with the directions out of it from the face before to the
+ * face after, a station every `TUB.step`. A point r out at a station is
+ * its corner plus r along its direction.
+ */
+function tubRing(pts) {
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const ps = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lo = [], hi = [];
+  for (const p of ps) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of [...ps].reverse()) { while (hi.length > 1 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  const hull = [...lo.slice(0, -1), ...hi.slice(0, -1)];
+  // Counter-clockwise in (x, z): each face's outward direction is its own
+  // direction turned a right angle clockwise.
+  const n = hull.length, out = [];
+  const dirOut = (a, b) => Math.atan2(-(b[0] - a[0]), b[1] - a[1]);
+  for (let i = 0; i < n; i++) {
+    const p = hull[i];
+    let t0 = dirOut(hull[(i + n - 1) % n], p), t1 = dirOut(p, hull[(i + 1) % n]);
+    while (t1 < t0) t1 += 2 * Math.PI;
+    const k = Math.max(1, Math.ceil((t1 - t0) / TUB.step));
+    for (let j = 0; j <= k; j++) out.push({ p, th: t0 + (t1 - t0) * j / k });
+  }
+  return out;
+}
 const STERN_AA = {
   triples: [[4.37, -73.8], [3.28, -78.32], [2.0, -81.87]], centre: [0, -82.73], shift: -4.9,
   singles: [[5.22, -88.69], [4.52, -93.14], [3.74, -97.95], [3.01, -102.88], [2.11, -108.34]],
@@ -686,12 +742,17 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
       }
     }
   }
-  for (const [x, z] of DECK_AA.at) light.aa.push([x, z, DECK_AA.rest * R], [-x, z, -DECK_AA.rest * R]);
   // Her quarterdeck's (STERN_AA): the triples without the tub, as on her bridge.
   const bare = new Set();
   for (const [x, z0] of STERN_AA.triples) {
     const z = +(z0 + STERN_AA.shift).toFixed(2);
     light.aa.push([x, z, STERN_AA.rest * R], [-x, z, -STERN_AA.rest * R]);
+    bare.add(`${x} ${z}`).add(`${-x} ${z}`);
+  }
+  // And her bridge foot's (DECK_AA), without theirs too: their one long
+  // tub a side is drawn with her (TUB).
+  for (const [x, z] of DECK_AA.at) {
+    light.aa.push([x, z, DECK_AA.rest * R], [-x, z, -DECK_AA.rest * R]);
     bare.add(`${x} ${z}`).add(`${-x} ${z}`);
   }
   {
@@ -723,7 +784,7 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
       if (y !== undefined) s.y = y;
     }
     // Those on her forecastle deck on it, not on the platform over them.
-    for (const s of MOUNTS.aa) if (s.y > ZONE.deck + 1) s.y = ZONE.deck;
+    for (const s of MOUNTS.aa3) if (s.y > ZONE.deck + 1 && !seats.has(`aa ${s.x} ${s.z}`)) s.y = ZONE.deck;
     // Each the same height as its fellow on her other side: the higher.
     for (const k of ['ha2', 'aa', 'aa3', 'aa2']) {
       for (const s of MOUNTS[k]) {
@@ -733,7 +794,11 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
       for (const s of MOUNTS[k]) s.my = +(s.y + GUNS[k].trunnion[1]).toFixed(2);
       console.log(`${k}:`, MOUNTS[k].map((m) => `(${m.x}, ${m.z}) y ${m.y} rest ${m.rest} my ${m.my}`).join(' '));
     }
-    src = src.replace(/^export const MOUNTS = .*;$/m, () => `export const MOUNTS = ${JSON.stringify(MOUNTS)};`);
+    // Every triple on her is the one without the tub now: the one with it
+    // goes.
+    if (!MOUNTS.aa.length) { delete MOUNTS.aa; delete GUNS.aa; }
+    src = src.replace(/^export const MOUNTS = .*;$/m, () => `export const MOUNTS = ${JSON.stringify(MOUNTS)};`)
+      .replace(/^export const GUNS = .*;$/m, () => `export const GUNS = ${JSON.stringify(GUNS)};`);
     writeFileSync(file, src);
   }
 }
