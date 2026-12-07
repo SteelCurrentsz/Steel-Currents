@@ -54,21 +54,20 @@ export const SHIFT = { z: [-105, -58], x: 11, floor: 3.5, d: 12.05 };
  * Her No.3, Turret II drawn again, trained astern, on a barbette drawn as his
  * (his pivot at `from` along the Iowa): plated `r` across its radius from her
  * deck up to `wall` over it, a collar `r2` across up to `top` over it (his
- * gunhouse's floor, 7.52 m on the Iowa over her deck at 4.26), all
- * raised `rise` over his so that her No.3's barrels clear her No.4's roof, its
- * rangefinder's ears and the box on it as his clear Turret I's (her No.4's
- * quad Bofors and the two posts by it, which stood in their way, are taken
- * off: `bofors`, the Iowa's
- * metres). At `z` along her: as far from No.4 as Turret II from Turret I
- * (22.45 m), and as far from her after superstructure as Turret III stood on
- * the Iowa.
+ * gunhouse's floor, 7.52 m on the Iowa over her deck at 4.26), all raised
+ * `rise` over his so that her No.3's barrels clear her No.4's bare roof as
+ * his clear Turret I's. Everything that stood on No.4's roof under them --
+ * its quad Bofors, its rangefinder's hoods, the box and the posts on it --
+ * is taken off: whatever moved with No.4 lying wholly in one of `clear`
+ * (the Iowa's metres), up off the roof.
  */
 export const BARBETTE3 = {
-  z: -61.3, from: 38.0, r: 6.3, r2: 6.6, wall: 2.1, top: 3.26, rise: 2.0,
-  bofors: [
-    { x: [-3.5, 3.5], y: [8.65, 13.5], z: [-63.7, -55.0] },
-    // and their brackets on the roof's after edge
-    { x: [-4.7, 4.7], y: [8.55, 13.5], z: [-57.6, -55.0] },
+  z: -61.3, from: 38.0, r: 6.3, r2: 6.6, wall: 2.1, top: 3.26, rise: 0.3,
+  clear: [
+    // Turret III's roof, from abaft her pivot to her after edge.
+    { x: [-8.6, 8.6], y: [8.66, 14], z: [-69, -55.0] },
+    // and the Bofors' brackets on the edge itself.
+    { x: [-4.7, 4.7], y: [8.55, 14], z: [-57.6, -55.0] },
   ],
 };
 /** How much longer she is than the Iowa. */

@@ -356,7 +356,16 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], supe
       if (turret2) {
         const box = turret2, lift = d3 - d2 + b.rise;
         const inB = (bx, x, y, zz, e = 0.02) => [x, y, zz].every((v, c) => { const r = bx['xyz'[c]]; return !r || (v >= r[0] - e && v <= r[1] + e); });
-        const his = [];
+        const his = [], lo = new Map(), hi = new Map();
+        for (let t = 0; t < nf; t++) {
+          const r = find(pid[T[t * 3]]);
+          if (!lo.has(r)) { lo.set(r, [Infinity, Infinity, Infinity]); hi.set(r, [-Infinity, -Infinity, -Infinity]); }
+          const l = lo.get(r), h = hi.get(r);
+          for (let j = 0; j < 3; j++) { const i = T[t * 3 + j]; for (let k = 0; k < 3; k++) { l[k] = Math.min(l[k], P[i * 3 + k]); h[k] = Math.max(h[k], P[i * 3 + k]); } }
+        }
+        // Nothing wholly below his gunhouse's floor: the rails and bits on her
+        // deck about his barbette, which hers is drawn over.
+        const under = (t) => box.back && hi.get(find(pid[T[t * 3]]))[1] <= box.back.floor;
         for (let t = 0; t < nf; t++) {
           const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
           if (!v.every((i) => inB(box, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))) continue;
@@ -365,7 +374,31 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], supe
           // Not the plating on her deck forward of his gunhouse, under his
           // barrels: only what turns with him.
           if (c[2] - z2 > 4.5 && c[1] < 8.5) continue;
+          if (under(t)) continue;
           his.push(t);
+        }
+        // and the pieces his gunhouse's back is drawn in, which run on abaft
+        // the box (it stops short of them, as they don't turn on the Iowa):
+        // every piece the box reaches into that lies wholly within `back`.
+        if (box.back) {
+          const took = new Set(his), reach = new Set();
+          for (let t = 0; t < nf; t++) {
+            const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+            if (v.some((i) => inB(box, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))) reach.add(find(pid[v[0]]));
+          }
+          // (not Turret I's roof fittings, ahead, that reach down into it)
+          const more = new Set([...reach].filter((r) => inBox(box.back, lo.get(r), hi.get(r), 0.02) &&
+            lo.get(r)[2] < z2 + 12));
+          let n = 0;
+          for (let t = 0; t < nf; t++) {
+            if (took.has(t) || !more.has(find(pid[T[t * 3]]))) continue;
+            const c = [0, 1, 2].map((k) => [0, 1, 2].reduce((s, j) => s + P[T[t * 3 + j] * 3 + k], 0) / 3);
+            if (c[2] - z2 > 4.5 && c[1] < 8.5) continue;
+            if (box.not && box.not.some((q) => inB(q, ...c, 0))) continue;
+            if (under(t)) continue;
+            his.push(t); n++;
+          }
+          console.log(`montana: No.3 takes ${n} faces more, of ${more.size} pieces of his gunhouse`);
         }
         const map = new Map();
         const at = (i) => {
@@ -384,11 +417,11 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], supe
         console.log(`montana: No.3, ${his.length} faces of Turret II's, at ${b.z}, raised ${lift.toFixed(2)} m`);
       }
 
-      // ---- 6: her No.4's quad Bofors taken off -----------------------------------------
-      // What lay wholly in `bofors` on the Iowa, on Turret III's roof: moved
+      // ---- 6: her No.4's roof cleared -----------------------------------------
+      // What lay wholly in `clear` on the Iowa, on Turret III's roof: moved
       // with her No.4, so found by its pieces.
       const gone = new Set();
-      for (const [r, p] of piece) if (p.shift && b.bofors.some((q) => inBox(q, p.lo, p.hi, 0.02))) gone.add(r);
+      for (const [r, p] of piece) if (p.shift && b.clear.some((q) => inBox(q, p.lo, p.hi, 0.02))) gone.add(r);
       // Kept faces packed down in place.
       let off = 0, w = 0;
       const all = T.length / 3;
@@ -400,7 +433,7 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], supe
       }
       T.length = w * 3;
       for (const q of ['G', 'L', 'M']) if (m[q]) m[q].length = w;
-      console.log(`montana: No.4's quad Bofors taken off, ${gone.size} pieces, ${off} faces`);
+      console.log(`montana: No.4's roof cleared, ${gone.size} pieces, ${off} faces`);
     }
 
     console.log(`montana: ${piece.size} pieces, ${whole} moved whole with a mounting, ${kept} kept whole across a cut; `
