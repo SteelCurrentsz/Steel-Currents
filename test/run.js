@@ -33885,6 +33885,16 @@ check('a squadron is ordered as a flight of three or a single machine, and flies
     'the bomber yard has no flight-of-three or single choice');
 });
 
+check('a model file from an older build does not lock the bomber yard in a loop', () => {
+  // The yard puts her up again only once her model is really in, and the
+  // loader asks again, past the cache, for a file that came without her.
+  const yard = readFileSync(new URL('../client/js/bomberyard.js', import.meta.url), 'utf8');
+  assert.ok(/loadHeavyFor\(id\)\.then\(\(\) => \{\s*if \(this\.id !== id \|\| !heavyIsReady\(id\)\) return;/.test(yard),
+    'the yard goes round again on a load that did not bring her');
+  const models = readFileSync(new URL('../client/js/render/heavyModels.js', import.meta.url), 'utf8');
+  assert.ok(/heavyModel\.data\.js\?fresh=/.test(models), 'a short model file is not asked for again');
+});
+
 check('the Me 262s are the Premium Aircraft department, behind a pass of four ads for five hours', () => {
   const prem = readFileSync(new URL('../client/js/premium.js', import.meta.url), 'utf8');
   assert.ok(/aircraft: \{ ads: 4, hours: 5 \}/.test(prem), 'the aircraft pass is not four ads for five hours');

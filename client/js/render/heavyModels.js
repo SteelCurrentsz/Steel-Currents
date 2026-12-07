@@ -22,10 +22,25 @@ export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'be
 let DATA = {};
 let loading = null;
 
-/** Fetch all four. */
+/**
+ * Fetch them all. A file from an older build, kept by the browser or the
+ * offline store, can come without the newest of them (the Me 262s did); it is
+ * asked for once more, past every cache, and whatever is still missing is
+ * drawn as its stand-in.
+ */
 export function loadHeavies() {
-  loading ||= import('./heavyModel.data.js').then((m) => {
-    DATA = m.HEAVIES;
+  loading ||= import('./heavyModel.data.js').then(async (m) => {
+    DATA = m.HEAVIES || {};
+    if (MODEL_HEAVIES.every((k) => DATA[k])) return;
+    try {
+      const fresh = await import(`./heavyModel.data.js?fresh=${Date.now()}`);
+      if (fresh.HEAVIES) DATA = { ...DATA, ...fresh.HEAVIES };
+    } catch {
+      // Keep what came: the stand-ins draw the rest.
+    }
+    // Still short: the old offline worker is answering for the file until the
+    // new one takes over. Asked again the next time something wants them.
+    if (!MODEL_HEAVIES.every((k) => DATA[k])) loading = null;
   }, (e) => { loading = null; throw e; });
   return loading;
 }

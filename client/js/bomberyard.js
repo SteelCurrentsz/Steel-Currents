@@ -527,9 +527,14 @@ export class BomberScene {
     // and the Junkers are the owner's models, each fetched on its own; until
     // hers is in she is drawn as a stand-in, and put up again as herself once
     // it is.
+    //
+    // Put up again only if the load really brought her: a model file left
+    // over from an older build (in the browser's cache or the offline store)
+    // loads without her, and going round again on it at once was a loop that
+    // never let the page draw another frame.
     if (!heavyIsReady(id)) {
       loadHeavyFor(id).then(() => {
-        if (this.id !== id) return;
+        if (this.id !== id || !heavyIsReady(id)) return;
         this.id = null;
         this.setBomber(id);
       }, () => {});
