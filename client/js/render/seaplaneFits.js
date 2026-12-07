@@ -60,6 +60,13 @@ export const SEAPLANE_FITS = {
     base: 0, rest: 0.1, out: 1.0, back: -3, front: 19,
     cut: [[2.5, 10, 5.4, 12, -103, -72], [-10, -2.5, 5.4, 12, -103, -72], [-6, 6, 5.4, 12, -95, -80]],
   },
+  // The Iowa's two on her fantail, forward of her crane, lying fore and aft
+  // and trained out over her quarters to shoot. Her model drew neither:
+  // both are drawn here, a Kingfisher on each.
+  iowa: {
+    aero: 'kingfisher', pair: true, at: [9.4, null, -113], lift: 1.3, a: 5,
+    base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
+  },
   // One on her fantail: her plane on it, her two cranes either side.
   tennessee: {
     aero: 'kingfisher', at: [0, 6.9, -84], base: PI, back: -9, front: 11, out: 1.2,

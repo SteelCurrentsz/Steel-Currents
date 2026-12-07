@@ -1135,6 +1135,54 @@ export async function prepare(cfg) {
     remap(K2, X2);
     console.log(`${LEVEL} m: ${split} triangles of her shell cut along it`);
   }
+  // `cutPlanes`: [{ n: [nx, ny, nz], d, box }] -- every face of her, her
+  // mountings' too, crossing the plane n.p = d inside `box` is cut along it:
+  // the edges of a camouflage pattern, so a face is painted one colour or
+  // the other and the line between them is straight and sharp.
+  for (const pl of cfg.cutPlanes || []) {
+    const { P, UV, T } = model;
+    const nf = T.length / 3;
+    const made = new Map();
+    const sdist = (i) => pl.n[0] * P[i * 3] + pl.n[1] * P[i * 3 + 1] + pl.n[2] * P[i * 3 + 2] - pl.d;
+    const cross = (a, b) => {
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (made.has(key)) return made.get(key);
+      const da = sdist(a), db = sdist(b), s = da / (da - db);
+      const w = P.length / 3;
+      P.push(P[a * 3] + (P[b * 3] - P[a * 3]) * s, P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * s, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * s);
+      model.N.push(0, 1, 0);
+      UV.push(UV[a * 2] + (UV[b * 2] - UV[a * 2]) * s, UV[a * 2 + 1] + (UV[b * 2 + 1] - UV[a * 2 + 1]) * s);
+      made.set(key, w);
+      return w;
+    };
+    let split = 0;
+    const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [], K2 = new Map(), X2 = new Set();
+    const put = (t, a, b, c) => {
+      const nt = T2.length / 3;
+      T2.push(a, b, c); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+      if (kindOf.has(t)) K2.set(nt, [kindOf.get(t), mountIx.get(t)]);
+      if (NOT_HERS.has(t)) X2.add(nt);
+    };
+    for (let t = 0; t < nf; t++) {
+      const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+      const sd = v.map((i) => Math.sign(sdist(i)));
+      const mid = [0, 1, 2].map((c) => (P[v[0] * 3 + c] + P[v[1] * 3 + c] + P[v[2] * 3 + c]) / 3);
+      if (NOT_HERS.has(t) || !(sd.includes(1) && sd.includes(-1)) || (pl.box && !inBox(pl.box, ...mid, 0.5))) { put(t, ...v); continue; }
+      split++;
+      const upp = [], down = [];
+      for (let k = 0; k < 3; k++) {
+        const a = v[k], b = v[(k + 1) % 3];
+        if (sd[k] >= 0) upp.push(a);
+        if (sd[k] <= 0) down.push(a);
+        if (sd[k] * sd[(k + 1) % 3] < 0) { const w = cross(a, b); upp.push(w); down.push(w); }
+      }
+      for (const poly of [upp, down]) for (let k = 1; k + 1 < poly.length; k++) put(t, poly[0], poly[k], poly[k + 1]);
+    }
+    model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
+    remap(K2, X2);
+    if (process.env.VERBOSE) console.log(`plane ${pl.n.map((v) => v.toFixed(2))} ${pl.d.toFixed(2)}: ${split} triangles cut along it`);
+  }
+  if (cfg.cutPlanes) console.log(`pattern: ${cfg.cutPlanes.length} edges cut, ${model.T.length / 3} triangles`);
   function remap(K2, X2) {
     kindOf.clear(); mountIx.clear();
     for (const [t, [k, i]] of K2) { kindOf.set(t, k); mountIx.set(t, i); }
@@ -1761,6 +1809,68 @@ export async function prepare(cfg) {
     const slope = fits.reduce((s, f) => s + f.slope, 0) / guns;
     return { fits, pitch: Math.atan(slope) };
   }
+  /**
+   * `lathe: { segments, bore }`: barrels the model draws as a handful of flat
+   * sides, turned afresh -- each one round, `segments` sides to it, through
+   * the radius the model's own barrel has at every station along it (the
+   * farthest of its points off the bore's axis there, so its taper, its
+   * chase and the swell at its muzzle are the model's), open at the muzzle
+   * on a bore `bore` of its radius there, painted `dark` inside.
+   */
+  function lathed(barrels, fits, face, level, opt) {
+    const SEG = opt.segments || 32;
+    const dark = PI.dark ?? 0;
+    const counts = new Map();
+    for (const c of barrels.C) counts.set(c, (counts.get(c) || 0) + 1);
+    const paint = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+    const P = [], T = [], C = [];
+    for (const f of fits) {
+      // This barrel's points, by their distance off its axis, station by station.
+      const rings = [];
+      for (let i = 0; i < barrels.P.length; i += 3) {
+        const x = barrels.P[i], y = barrels.P[i + 1], z = barrels.P[i + 2];
+        if (fits.some((g) => Math.abs(g.x - x) < Math.abs(f.x - x))) continue;
+        const r = Math.hypot(x - f.x, y - f.yAt(z));
+        const ring = rings.find((q) => Math.abs(q.z - z) < 0.04);
+        if (ring) ring.r = Math.max(ring.r, r); else rings.push({ z, r });
+      }
+      rings.sort((a, b) => a.z - b.z);
+      // A station whose points all lie inside the barrel (the end of a band
+      // drawn on it) is no narrowing of it: take the line of its neighbours.
+      const prof = rings.filter((q, i) => i === 0 || i === rings.length - 1
+        || q.r >= Math.min(rings[i - 1].r, rings[i + 1].r) - 0.01);
+      const base = P.length / 3;
+      const ring = (z, r, k) => {
+        for (let s = 0; s < SEG; s++) {
+          const a = (s / SEG) * Math.PI * 2;
+          const p = level(f.x + Math.cos(a) * r, f.yAt(z) + Math.sin(a) * r, z);
+          P.push(...p);
+        }
+        return base + k * SEG;
+      };
+      let k = 0;
+      const ids = [];
+      for (const q of prof) ids.push(ring(q.z, q.r, k++));
+      const tip = prof[prof.length - 1];
+      // The muzzle's face, in to the bore, and the bore a barrel's width deep.
+      const boreR = tip.r * (opt.bore ?? 0.45);
+      ids.push(ring(tip.z, boreR, k++));
+      ids.push(ring(tip.z - Math.max(0.6, tip.r * 2), boreR, k++));
+      for (let j = 0; j + 1 < ids.length; j++) {
+        const inBore = j >= ids.length - 2;
+        for (let s = 0; s < SEG; s++) {
+          const a = ids[j] + s, b = ids[j] + ((s + 1) % SEG), c = ids[j + 1] + s, d = ids[j + 1] + ((s + 1) % SEG);
+          T.push(a, b, d, a, d, c);
+          C.push(inBore ? dark : paint, inBore ? dark : paint);
+        }
+      }
+      // Its breech end closed, inside the gunhouse.
+      const back = P.length / 3;
+      P.push(...level(f.x, f.yAt(prof[0].z), prof[0].z));
+      for (let s = 0; s < SEG; s++) { T.push(back, ids[0] + ((s + 1) % SEG), ids[0] + s); C.push(paint); }
+    }
+    return creaseNormals({ P, T, C });
+  }
   const DEBUG = {};
   const SKIN_CUT = {};
   const paintOf = (m) => {
@@ -1900,7 +2010,8 @@ export async function prepare(cfg) {
     for (let i = 0; i < bp.length; i += 3) { const [x, y, z] = level(bp[i], bp[i + 1], bp[i + 2]); bp[i] = x; bp[i + 1] = y; bp[i + 2] = z; }
     const muzzles = fits.map((f) => level(f.x, f.yAt(f.tip), f.tip).map((v) => +v.toFixed(3)));
     const hd = creaseNormals(reduce(house, tris, 0.003));
-    const bd = creaseNormals(reduce({ P: bp, T: barrels.T, C: barrels.C }, barrelTris, 0.002));
+    const bd = spec.lathe ? lathed(barrels, fits, face, level, spec.lathe)
+      : creaseNormals(reduce({ P: bp, T: barrels.T, C: barrels.C }, barrelTris, 0.002));
     let roof = 0;
     for (let i = 1; i < hd.P.length; i += 3) roof = Math.max(roof, hd.P[i]);
     console.log(`${kind}: house ${hd.T.length / 3} triangles, barrels ${bd.T.length / 3}; face ${face.toFixed(2)}, `
@@ -1920,8 +2031,10 @@ export async function prepare(cfg) {
     // And every mounting of the kind as her model draws that one: no copy of
     // one of them stood in the place of another that differs from it.
     const tpl = spec.gun.template || 0;
+    // `shared`: her mountings of the kind are one drawing, copied: each is
+    // drawn as the one, and not written out again for every one of them.
     GUNS[kind].each = KINDS[kind].map((_, i) => {
-      if (i === tpl) return null;
+      if (i === tpl || spec.gun.shared) return null;
       try { return gunKind(kind, { ...spec.gun, template: i }); } catch (e) {
         console.log(`${kind} ${i}: drawn as mounting ${tpl} (${e.message})`);
         return null;

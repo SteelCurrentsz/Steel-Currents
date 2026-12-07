@@ -217,6 +217,15 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
+The Iowa (remastered Dec 2026) is KojfDiscord's WoWs Missouri, the only
+Iowa-class model in the repo (`prepare-iowa-hull.mjs`): thinned to ~5 cm only,
+none of the model's pictures used (they carry her sister's "63"), its decal on
+Turret I's roof dropped, gratings as cards. Turrets turn on their barbettes
+(`pivots`; Turret II's ring measured, I and III matched to his gunhouse) with
+barrels cut free and turned round (`lathe` in kriss-hull.mjs); the 5"/38s
+likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
+by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
+taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'s.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
 owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
 cut off its display stand by `build/prepare-bomb.mjs` into
