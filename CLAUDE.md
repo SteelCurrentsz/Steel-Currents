@@ -96,7 +96,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
   puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
   battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
-  main.js times frames (1.5 s settle, 6 s timed, real interval not `dt`); under
+  main.js times frames (real interval, not `dt`): frames begun in the first 1.5 s
+  don't count, then up to 6 s timed, cut short so the verdict is in by 9.5 s
+  (`ULTRA_BY`, never under 2 s of frames); under
   24 fps, a build error or a context loss while checking calls `ultraFailed`:
   settings off, boxes unticked, `title.setUltra(null)`,
   `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
