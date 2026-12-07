@@ -45,7 +45,7 @@ await prepare({
   // 270.4 m over all, 11 m draught.
   loa: 270.4, draught: 11, bow: '+z', groupDepth: 2,
   // In her dazzle, in the Tillman's colours (see iowa-camo.mjs).
-  paints: IOWA_PAINTS, paint: iowaPaint, paintLines: [0, BOOT], cutAll: true, cutPlanes: CAMO_PLANES,
+  paints: IOWA_PAINTS, paint: iowaPaint, paintLines: [0, BOOT], cutAll: true, lockSeams: true, cutPlanes: CAMO_PLANES,
   deckFallback: 5, amax: 2.0,
   // Her model as drawn, every face of it: thinned, her rails, her ladders and
   // the edges of her tubs broke up.

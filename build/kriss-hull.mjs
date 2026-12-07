@@ -76,6 +76,7 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   floaters             { gap, near, keep }: take off whatever the export left adrift
  *   wound                the model's faces are wound to look out already: leave them
  *   cutAll               cut every face of her along her paint lines, not her shell's alone
+ *   lockSeams            decimate without moving any point where two of her colours meet
  *   shiftX               metres to move her across, onto her hull's own middle
  */
 export async function prepare(cfg) {
@@ -1166,8 +1167,12 @@ export async function prepare(cfg) {
     for (let t = 0; t < nf; t++) {
       const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
       const sd = v.map((i) => Math.sign(sdist(i)));
-      const mid = [0, 1, 2].map((c) => (P[v[0] * 3 + c] + P[v[1] * 3 + c] + P[v[2] * 3 + c]) / 3);
-      if (NOT_HERS.has(t) || !(sd.includes(1) && sd.includes(-1)) || (pl.box && !inBox(pl.box, ...mid, 0.5))) { put(t, ...v); continue; }
+      // Inside `box` if any of it is: a long face of her side can have its
+      // middle well clear of the box and still run through the edge.
+      const lo = [0, 1, 2].map((c) => Math.min(...v.map((i) => P[i * 3 + c])));
+      const hi = [0, 1, 2].map((c) => Math.max(...v.map((i) => P[i * 3 + c])));
+      const meets = !pl.box || ['x', 'y', 'z'].every((ax, c) => !pl.box[ax] || (hi[c] >= pl.box[ax][0] - 0.5 && lo[c] <= pl.box[ax][1] + 0.5));
+      if (NOT_HERS.has(t) || !(sd.includes(1) && sd.includes(-1)) || !meets) { put(t, ...v); continue; }
       split++;
       const upp = [], down = [];
       for (let k = 0; k < 3; k++) {
@@ -1344,7 +1349,7 @@ export async function prepare(cfg) {
       keep[t] = 1;
     }
     const map = new Map();
-    const P = [], paint = [], T = [];
+    const P = [], paint = [], T = [], pid = [];
     for (let t = 0; t < nf; t++) {
       if (!keep[t]) continue;
       const pk = m.C[t] * 2 + two[t];
@@ -1352,20 +1357,31 @@ export async function prepare(cfg) {
         const v = m.T[t * 3 + k];
         const key = ids[t * 3 + k] * 128 + pk;
         let w = map.get(key);
-        if (w === undefined) { w = P.length / 3; map.set(key, w); P.push(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]); paint.push(pk); }
+        if (w === undefined) { w = P.length / 3; map.set(key, w); P.push(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]); paint.push(pk); pid.push(ids[t * 3 + k]); }
         T.push(w);
       }
     }
-    return { P, N: new Array(P.length).fill(0), T, paint };
+    // A point where two colours meet: each colour is welded apart, so left
+    // free the two sides of a paint edge are thinned out each its own way and
+    // part, the edge going ragged and a slit opening along it.
+    const colours = new Map();
+    for (let w = 0; w < pid.length; w++) {
+      const c = paint[w] >> 1, had = colours.get(pid[w]);
+      colours.set(pid[w], had === undefined ? c : had === c ? c : -1);
+    }
+    const seam = Uint8Array.from(pid, (q) => (colours.get(q) === -1 ? 1 : 0));
+    return { P, N: new Array(P.length).fill(0), T, paint, seam };
   }
   function reduce(m, target, error, flags = [], pinned = null) {
     const w = weldPainted(m);
     // Her model exactly as drawn: nothing thinned out of it unless a ship asks.
     const ratio = cfg.decimate ? Math.min(1, target / (w.T.length / 3)) : 1;
     let lock = null;
-    if (pinned) {
+    if (pinned || cfg.lockSeams) {
       lock = new Uint8Array(w.P.length / 3);
-      for (let v = 0; v < lock.length; v++) lock[v] = pinned(w.P[v * 3], w.P[v * 3 + 1], w.P[v * 3 + 2]) ? 1 : 0;
+      for (let v = 0; v < lock.length; v++) {
+        lock[v] = (pinned && pinned(w.P[v * 3], w.P[v * 3 + 1], w.P[v * 3 + 2])) || (cfg.lockSeams && w.seam[v]) ? 1 : 0;
+      }
     }
     const d = ratio < 1 ? decimateWith(MeshoptSimplifier, w, ratio, error, 0, flags, lock) : w;
     const C = [], S = [];
