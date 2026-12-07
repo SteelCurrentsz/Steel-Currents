@@ -26,6 +26,10 @@ const DEFAULTS = {
   // sun shadows, bloom and a colour grade (render/ultrafx.js). For a strong
   // computer. Potato mode wins over it.
   ultraGraphics: false,
+  // Ultra Graphics Lite: the same sky, cloud, lightning, sun shafts, bloom,
+  // grade, sunlit smoke and glittering sea, built to fit a tablet or an
+  // ordinary computer (see the ultraLite preset). Ultra Graphics wins over it.
+  ultraLite: false,
   // Arcade battles see everything and shoot alike. These keep, in an arcade
   // battle, spotting (lookouts and radar sets have to find a ship before she
   // can be shot at) and radar's firing solution. Both off by default.
@@ -110,12 +114,22 @@ export const QUALITY = {
   // left out or drawn coarser.
   ultra: { oceanSegments: 560, oceanSize: 34000, pixelRatio: 2, shadows: true, particles: 2.2, drawDistance: 38000, plating: 1.2, wakeMap: 2048,
     cullPx: 0.3, lodPx: 1.5, floor: 0.8, ultra: true },
+  // Ultra Graphics Lite: every one of Ultra's effects, at a cost an iPad or an
+  // ordinary computer can carry. What makes Ultra too heavy for one is mostly
+  // memory and pixels: a four-times multisampled half-float frame at twice the
+  // screen's resolution, and a 4096 shadow map. Lite draws the HDR frame at
+  // 1.25 pixels a point with two samples, a 2048 shadow map redrawn every
+  // other frame, a shorter march for the sun's shafts, the bloom at half size
+  // and a smaller sky cube -- and a sea and plating between Medium and High.
+  ultraLite: { oceanSegments: 320, oceanSize: 30000, pixelRatio: 1.25, shadows: true, particles: 1.3, drawDistance: 32000, plating: 2.5, wakeMap: 1024,
+    floor: 0.7, ultra: 'lite' },
 };
 
 /** The name of the preset in force: potato mode over the chosen quality. */
 export function qualityName(s = getSettings()) {
   if (s.potato) return 'potato';
   if (s.ultraGraphics) return 'ultra';
+  if (s.ultraLite) return 'ultraLite';
   return QUALITY[s.quality] ? s.quality : 'medium';
 }
 

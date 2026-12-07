@@ -86,6 +86,13 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ocean.js); Ultra also gives 8 ripple octaves, sunlit foam and a stronger
   wake (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
+- Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
+  `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
+  1.25 pixel ratio, 2x MSAA, 2048 shadow map over a 300 m box redrawn every
+  other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
+  second, 6 chop octaves, 8 flash lights (`lite` in `UltraFX`, `lite` in
+  `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
+  both are set (the boxes untick each other); allowed up to `GPU.level 1`.
 
 ## Sea (all modes)
 
@@ -105,8 +112,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   by `lag` (age past what her speed explains); 128 track points so even the
   fastest boat's trail dies by age, not length. The sea hides the wake map
   inside a hull's outline and close round a ship whose deck is under the sea
-  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only while a sea
-  is striking up her side or her bow slams, not off green water on deck.
+  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
+  ~third) while she drives forward into a sea, or when her bow slams; a sea
+  striking her side or quarter throws none, nor does green water on deck.
 
 ## Modding
 

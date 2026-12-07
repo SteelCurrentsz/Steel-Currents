@@ -94,7 +94,7 @@ const RAYS = {
     uniform float uVis, uStrength, uThresh, uAspect;
     uniform vec3 uTint;
     varying vec2 vUv;
-    const int N = 48;
+    const int N = RAY_STEPS;
     vec3 bright(vec2 uv) {
       if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(0.0);
       vec3 s = texture2D(tDiffuse, uv).rgb;
@@ -156,8 +156,17 @@ export class UltraFX {
    * @param camera   the battle's camera
    * @param sun      the battle's sun (a DirectionalLight in the scene)
    * @param opts.night  whether it is night: less bloom threshold, so lamps and fires glow
+   * @param opts.lite   Ultra Graphics Lite: every effect, cheaper -- a 2048
+   *                    shadow map over a smaller box, redrawn every other
+   *                    frame; two samples, not four; a shorter march for the
+   *                    shafts; the bloom at half size
    */
-  constructor(renderer, scene, camera, sun, { night = false } = {}) {
+  constructor(renderer, scene, camera, sun, { night = false, lite = false } = {}) {
+    this.lite = lite;
+    const shadowMap = lite ? 2048 : SHADOW_MAP;
+    const shadowHalf = lite ? 300 : SHADOW_HALF;
+    this.shadowMap = shadowMap;
+    this.shadowHalf = shadowHalf;
     this.renderer = renderer;
     this.scene = scene;
     this.camera = camera;
@@ -169,14 +178,19 @@ export class UltraFX {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     sun.castShadow = true;
     const s = sun.shadow;
-    s.mapSize.set(SHADOW_MAP, SHADOW_MAP);
-    s.camera.left = -SHADOW_HALF; s.camera.right = SHADOW_HALF;
-    s.camera.top = SHADOW_HALF; s.camera.bottom = -SHADOW_HALF;
+    s.mapSize.set(shadowMap, shadowMap);
+    s.camera.left = -shadowHalf; s.camera.right = shadowHalf;
+    s.camera.top = shadowHalf; s.camera.bottom = -shadowHalf;
     s.camera.near = 10; s.camera.far = 6000;
     s.camera.updateProjectionMatrix();
     s.bias = -0.00025;
     s.normalBias = 0.35;
     s.radius = 2;
+    // Lite: the shadow map is drawn every other frame. Ships move a few
+    // centimetres a frame; nobody sees their shadow a frame behind.
+    renderer.shadowMap.autoUpdate = !lite;
+    renderer.shadowMap.needsUpdate = true;
+    this.frame = 0;
     scene.add(sun.target);
     this.focus = new THREE.Vector3();
     this.tagged = new WeakSet();
@@ -186,17 +200,18 @@ export class UltraFX {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const target = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), {
       type: THREE.HalfFloatType,
-      samples: renderer.capabilities.isWebGL2 === false ? 0 : 4,
+      samples: renderer.capabilities.isWebGL2 === false ? 0 : lite ? 2 : 4,
     });
     this.composer = new EffectComposer(renderer, target);
     this.composer.setPixelRatio(1);
     this.composer.setSize(size.x, size.y);
     this.composer.addPass(new RenderPass(scene, camera));
-    this.rays = new ShaderPass(RAYS);
+    this.rays = new ShaderPass({ ...RAYS, defines: { RAY_STEPS: lite ? 20 : 48 } });
     this.rays.uniforms.uStrength.value = night ? 0.12 : 0.6;
     this.rays.uniforms.uThresh.value = night ? 2.0 : 1.6;
     this.composer.addPass(this.rays);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y),
+    this.bloomScale = lite ? 0.5 : 1;
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x * this.bloomScale, size.y * this.bloomScale),
       night ? 0.5 : 0.24, 0.45, night ? 0.85 : 1.1);
     this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GRADE);
@@ -305,13 +320,14 @@ export class UltraFX {
     this.focus.y = 0;
     // Snapped to the shadow map's texels, so the shadows do not crawl as the
     // camera moves.
-    const texel = (SHADOW_HALF * 2) / SHADOW_MAP;
+    const texel = (this.shadowHalf * 2) / this.shadowMap;
     this.focus.x = Math.round(this.focus.x / texel) * texel;
     this.focus.z = Math.round(this.focus.z / texel) * texel;
     this.sun.target.position.copy(this.focus);
     this.sun.position.copy(this.focus).addScaledVector(this.lightDir, 3000);
     this.sun.target.updateMatrixWorld();
     this.sun.updateMatrixWorld();
+    if (this.lite && (this.frame++ & 1) === 0) this.renderer.shadowMap.needsUpdate = true;
   }
 
   resize() {
@@ -319,7 +335,7 @@ export class UltraFX {
     if (size.equals(this.size)) return;
     this.size.copy(size);
     this.composer.setSize(size.x, size.y);
-    this.bloom.setSize(size.x, size.y);
+    this.bloom.setSize(size.x * this.bloomScale, size.y * this.bloomScale);
     this.grade.uniforms.uRes.value.copy(size);
   }
 
@@ -355,6 +371,7 @@ export class UltraFX {
     } catch { /* half built */ }
     this.sun.castShadow = false;
     this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.autoUpdate = true;
   }
 }
 

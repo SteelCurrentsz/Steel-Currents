@@ -451,7 +451,6 @@ const PLANE_PATIENCE = 45000;
 }
 const input = new Input(canvas);
 input.touch = isTouchDevice();
-if (input.touch) document.getElementById('touch-help')?.removeAttribute('hidden');
 const touchControls = input.touch ? new TouchControls(input) : null;
 // The harbour is built after the first paint rather than on this line, so the
 // loading screen is actually on the glass while it is being built. It is the
@@ -2249,6 +2248,7 @@ const optPenCam = document.getElementById('opt-pencam');
 const optFF = document.getElementById('opt-ff');
 const optUR = document.getElementById('opt-ur');
 const optUltraGfx = document.getElementById('opt-ultra-gfx');
+const optUltraLite = document.getElementById('opt-ultra-lite');
 const optArcSpot = document.getElementById('opt-arcade-spot');
 const optArcRadar = document.getElementById('opt-arcade-radar');
 const optMoAlly = document.getElementById('opt-mo-ally');
@@ -2267,6 +2267,7 @@ if (optPenCam) optPenCam.checked = settings.penCam !== false;
 if (optFF) optFF.checked = settings.friendlyFire === true;
 if (optUR) optUR.checked = settings.ultraRealism === true;
 if (optUltraGfx) optUltraGfx.checked = settings.ultraGraphics === true;
+if (optUltraLite) optUltraLite.checked = settings.ultraLite === true && settings.ultraGraphics !== true;
 if (optArcSpot) optArcSpot.checked = settings.arcadeSpotting === true;
 if (optArcRadar) optArcRadar.checked = settings.arcadeRadar === true;
 if (optMoAlly) optMoAlly.checked = settings.moBreathAlly !== false;
@@ -2309,12 +2310,25 @@ if (optPenCam) optPenCam.onchange = () => setSettings({ penCam: optPenCam.checke
 if (optUR) optUR.onchange = () => { setSettings({ ultraRealism: optUR.checked }); toast(optUR.checked ? 'Ultra-Realism Mechanics on from the next battle.' : 'Ultra-Realism Mechanics off from the next battle.'); };
 if (optUltraGfx) {
   optUltraGfx.onchange = () => {
-    setSettings({ ultraGraphics: optUltraGfx.checked });
+    // One or the other: Ultra on takes Lite off.
+    setSettings(optUltraGfx.checked ? { ultraGraphics: true, ultraLite: false } : { ultraGraphics: false });
+    if (optUltraLite && optUltraGfx.checked) optUltraLite.checked = false;
     applyQuality();
     toast(optUltraGfx.checked
       ? (getSettings().potato ? 'Ultra Graphics on — but Potato mode is on too, and wins. Turn it off for Ultra Graphics.'
         : 'Ultra Graphics on from the next battle: sun shadows, glow and full resolution. Needs a strong computer.')
       : 'Ultra Graphics off from the next battle.');
+  };
+}
+if (optUltraLite) {
+  optUltraLite.onchange = () => {
+    setSettings(optUltraLite.checked ? { ultraLite: true, ultraGraphics: false } : { ultraLite: false });
+    if (optUltraGfx && optUltraLite.checked) optUltraGfx.checked = false;
+    applyQuality();
+    toast(optUltraLite.checked
+      ? (getSettings().potato ? 'Ultra Graphics Lite on — but Potato mode is on too, and wins. Turn it off for Ultra Graphics Lite.'
+        : 'Ultra Graphics Lite on from the next battle: the cinematic sky, weather and lighting, sized for a tablet or an ordinary computer.')
+      : 'Ultra Graphics Lite off from the next battle.');
   };
 }
 if (optArcSpot) {

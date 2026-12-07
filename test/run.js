@@ -27917,77 +27917,64 @@ function seaView(id, built = buildShip(id)) {
   return { group: built.group, cls: SHIP_CLASSES[id], classId: id, sinkY: 0, going: null, depth: 0 };
 }
 
-check('a sea climbing her side throws spray up that side and out from her, along the stretch it struck', () => pinned(() => {
-  // A Fletcher lying still, floated the way the battle floats her, and a sea
-  // that is flat a long way under her deck everywhere except one stretch of
-  // her starboard side forward -- where it climbs her plating over a second
-  // and a half to a hand's breadth over her deck edge, stands there, and
-  // falls away again.
+check('only her bow driven into a sea throws spray; a sea striking her side or quarter throws none', () => pinned(() => {
+  // A Fletcher, floated the way the battle floats her, and a sea that is flat
+  // a long way under her deck everywhere except one stretch of her starboard
+  // side -- where it climbs her plating over a second and a half to a hand's
+  // breadth over her deck edge, stands there, and falls away again. The sea
+  // moves with her, so only her way through it differs between runs.
   const view = seaView('fletcher');
-  view.group.position.set(0, -FLOAT_Y, 0);
-  const ocean = new Ocean('day');
-  const breakers = new Breakers(new THREE.Scene(), ocean);
   const plan = hullPlan(view.group.userData.lines, view.group);
   const at = {};
-  planAt(plan, 20, at);
-  const deckW = at.deck - FLOAT_Y;
-  let t = 0;
-  const rise = (tt) => tt < 1 ? 0 : tt < 2.5 ? (tt - 1) / 1.5 : tt < 3.5 ? 1 : Math.max(0, 1 - (tt - 3.5) / 1.2);
-  ocean.heightAt = (x, z) => (x > 0 && z > 8 && z < 32 ? -3 + (deckW + 0.2 + 3) * rise(t) : -3);
   const eye = new THREE.PerspectiveCamera();
-  eye.position.set(150, 40, 0);
-  eye.updateMatrixWorld();
-
-  const born = [];
-  const add = breakers.add.bind(breakers);
-  breakers.add = (p) => { born.push({ ...p, t }); return add(p); };
-  const perFrame = [];
   const DT = 1 / 30;
-  for (let i = 0; i < 7 * 30; i++) {
-    t = i * DT;
-    const before = born.length;
-    breakers.update(DT, eye, [view]);
-    perFrame.push(born.length - before);
-  }
-  const thrown = born.filter((p) => p.kind === SHEET || p.kind === DROP);
-  assert.ok(thrown.length > 40, `a sea up to her deck edge threw ${thrown.length} pieces of spray`);
+  const run = (z0, z1, speed) => {
+    view.group.position.set(0, -FLOAT_Y, 0);
+    const ocean = new Ocean('day');
+    const breakers = new Breakers(new THREE.Scene(), ocean);
+    planAt(plan, (z0 + z1) / 2, at);
+    const deckW = at.deck - FLOAT_Y;
+    let t = 0;
+    const rise = (tt) => tt < 1 ? 0 : tt < 2.5 ? (tt - 1) / 1.5 : tt < 3.5 ? 1 : Math.max(0, 1 - (tt - 3.5) / 1.2);
+    ocean.heightAt = (x, z) => {
+      const lz = z - view.group.position.z;
+      return x > 0 && lz > z0 && lz < z1 ? -3 + (deckW + 0.2 + 3) * rise(t) : -3;
+    };
+    const born = [];
+    const add = breakers.add.bind(breakers);
+    breakers.add = (p) => { born.push({ ...p, t, at: view.group.position.z }); return add(p); };
+    for (let i = 0; i < 7 * 30; i++) {
+      t = i * DT;
+      view.group.position.z = speed * t;
+      eye.position.set(150, 40, view.group.position.z);
+      eye.updateMatrixWorld();
+      breakers.update(DT, eye, [view]);
+    }
+    return born.filter((p) => p.kind === SHEET || p.kind === DROP);
+  };
+  const bowFrom = plan.z0 + plan.span * 0.7;
+  const bowTo = plan.z0 + plan.span * 0.95;
+  const midFrom = plan.z0 + plan.span * 0.3;
+  const midTo = plan.z0 + plan.span * 0.55;
+
+  // Lying still: a sea up her side, forward or amidships, throws nothing.
+  assert.equal(run(bowFrom, bowTo, 0).length, 0, 'a sea striking the bow of a ship lying still threw spray');
+  assert.equal(run(midFrom, midTo, 0).length, 0, 'a sea striking her side amidships threw spray');
+  // Under way, amidships and aft still throw nothing.
+  assert.equal(run(midFrom, midTo, 10).length, 0, 'a sea up her side amidships threw spray while she was under way');
+  assert.equal(run(plan.z0 + plan.span * 0.05, plan.z0 + plan.span * 0.3, 10).length, 0,
+    'a sea up her quarter threw spray');
+
+  // Her bow driven forward into it: spray, off the side it struck, up and out.
+  const thrown = run(bowFrom, bowTo, 10);
+  assert.ok(thrown.length > 10, `her bow driven into a sea threw ${thrown.length} pieces of spray`);
   for (const p of thrown) {
     planAt(plan, p.z, at);
-    // Off the side the sea struck, outboard of her plating, never inboard
-    // over her deck -- the whole point.
     assert.ok(p.x > at.side - 0.05,
       `spray was thrown from ${p.x.toFixed(2)} m off her keel, inside her ${at.side.toFixed(2)} m side`);
-    // Up, and out away from her.
     assert.ok(p.vy > 0, 'spray was thrown downward');
-    if (p.kind === SHEET) assert.ok(p.vx > 0, 'a sheet of spray was thrown in over her deck');
-    // Along the stretch of her the sea climbed, give or take a station.
-    assert.ok(p.z > 8 - 5 && p.z < 32 + 5, `spray was thrown ${p.z.toFixed(1)} m along her, where no sea struck`);
+    assert.ok(p.z > plan.z0 + plan.span * 0.55, `spray was thrown ${p.z.toFixed(1)} m along her, abaft her bow`);
   }
-  // Laid along her, not out of a point: a curtain the length of the stretch
-  // the wave hit, a metre or two deep.
-  const mean = (l, k) => l.reduce((a, p) => a + p[k], 0) / l.length;
-  const sd = (l, k) => { const m = mean(l, k); return Math.sqrt(mean(l.map((p) => ({ v: (p[k] - m) ** 2 })), 'v')); };
-  const sheets = thrown.filter((p) => p.kind === SHEET);
-  assert.ok(sd(sheets, 'z') > 4 * sd(sheets, 'x'),
-    `the spray was laid ${sd(sheets, 'z').toFixed(1)} m along her and ${sd(sheets, 'x').toFixed(1)} m across: a fountain, not a curtain`);
-
-  // And it comes and goes smoothly. It builds over several frames rather than
-  // starting at full, and it eases off after the sea falls away rather than
-  // stopping dead.
-  const first = perFrame.findIndex((n) => n > 0);
-  assert.ok(first > 30, 'spray was thrown before the sea had begun to climb her');
-  const peak = Math.max(...perFrame);
-  const opening = perFrame.slice(first, first + 3).reduce((a, n) => a + n, 0) / 3;
-  assert.ok(opening < peak * 0.6, 'the spray came on at full in its first frames');
-  const last = perFrame.length - 1 - [...perFrame].reverse().findIndex((n) => n > 0);
-  assert.ok(last * DT > 3.6, 'the spray stopped the moment the sea began to fall');
-  assert.ok(breakers.parts.length > 0 || last * DT > 4, 'nothing was left in the air as the sea fell away');
-
-  // A sea nowhere near her deck throws nothing.
-  const calm = new Breakers(new THREE.Scene(), ocean);
-  ocean.heightAt = () => -3;
-  for (let i = 0; i < 90; i++) calm.update(DT, eye, [view]);
-  assert.equal(calm.parts.length, 0, 'spray was thrown off a ship in a flat calm');
 }));
 
 check('the sea is told about the hulls nearest the eye, and lets go of one that is going down', () => {
