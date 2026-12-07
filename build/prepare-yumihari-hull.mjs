@@ -585,8 +585,8 @@ const box = (z, y0, y1, node, aft, to = at(z)) => ({
 });
 
 const OUT = 'client/js/render/yumihariHull.data.js';
-/** Her twin 12.7 cm: how far out from her middle, and where along her. */
-const HA_TWINS = { x: 7.9, z: [3.5, 16.3] };
+/** Her twin 12.7 cm: how far out from her middle (out towards her side, just inboard of and abaft a casemate each), and where along her. */
+const HA_TWINS = { x: 10.0, z: [3.5, 16.3] };
 /** And a fifth pair on her forecastle deck abreast the after end of her bridge, outboard of its lowest platform. */
 const HA_BRIDGE = { x: 11.7, z: 27.5 };
 /**
@@ -598,6 +598,31 @@ const HA_BRIDGE = { x: 11.7, z: 27.5 };
  * degrees off her bow, all alike.
  */
 const DECK_AA = { at: [[8.95, 31.9], [6.8, 34.7], [5.4, 37.2], [4.0, 39.7]], rest: 45 };
+/**
+ * On her quarterdeck abaft No.4, where the owner marked them on a picture of
+ * her stern (read off it with a view of her fitted to its outline): a wide V
+ * of seven triple 25 mm, its point on her centreline, and abaft it a narrow
+ * V of ten single 25 mm, five a side, closing towards her stern. Those to
+ * either side trained out 45 degrees off her stern, the one on her
+ * centreline straight astern. The wide V stands as marked but 4.9 m further
+ * aft (`shift`): as marked its forward pair stood inside No.4's gunhouse,
+ * trained aft as she rests, and the next pair in the sweep of its front
+ * corners; so moved, every triple is clear of her gunhouse wherever she
+ * trains. Starboard of each pair given; the port is its mirror.
+ */
+const STERN_AA = {
+  triples: [[4.37, -73.8], [3.28, -78.32], [2.0, -81.87]], centre: [0, -82.73], shift: -4.9,
+  singles: [[5.22, -88.69], [4.52, -93.14], [3.74, -97.95], [3.01, -102.88], [2.11, -108.34]],
+  rest: 135,
+};
+/**
+ * Ten more single 25 mm on her forecastle forward of No.1, five a side in a
+ * line closing slightly towards her bow, each trained straight out to its
+ * own side: at the owner's marks (fitted to the photo by silhouette, each
+ * pair averaged so the port gun is the mirror of the starboard). The same
+ * single as every other on her, the Amagi's own (`aa2`).
+ */
+const BOW_SINGLES = { at: [[5.2, 72.4], [5.1, 79.6], [4.9, 87.0], [4.6, 93.6], [4.7, 99.5]], rest: 90 };
 if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   await prepare({
     name: 'Yumihari', script: 'build/prepare-yumihari-hull.mjs',
@@ -662,6 +687,20 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
     }
   }
   for (const [x, z] of DECK_AA.at) light.aa.push([x, z, DECK_AA.rest * R], [-x, z, -DECK_AA.rest * R]);
+  // Her quarterdeck's (STERN_AA): the triples without the tub, as on her bridge.
+  const bare = new Set();
+  for (const [x, z0] of STERN_AA.triples) {
+    const z = +(z0 + STERN_AA.shift).toFixed(2);
+    light.aa.push([x, z, STERN_AA.rest * R], [-x, z, -STERN_AA.rest * R]);
+    bare.add(`${x} ${z}`).add(`${-x} ${z}`);
+  }
+  {
+    const [x, z0] = STERN_AA.centre, z = +(z0 + STERN_AA.shift).toFixed(2);
+    light.aa.push([x, z, Math.PI]);
+    bare.add(`${x} ${z}`);
+  }
+  for (const [x, z] of STERN_AA.singles) light.aa2.push([x, z, STERN_AA.rest * R], [-x, z, -STERN_AA.rest * R]);
+  for (const [x, z] of BOW_SINGLES.at) light.aa2.push([x, z, BOW_SINGLES.rest * R], [-x, z, -BOW_SINGLES.rest * R]);
   await plantGuns(OUT, {
     ha2: { from: ['owari', 'ha2'], at: [...HA_TWINS.z.flatMap((z) => pair(HA_TWINS.x, z)), ...pair(HA_AFT.x, HA_AFT.z), ...pair(HA_BRIDGE.x, HA_BRIDGE.z)], r: 0.8 },
     aa: { from: ['amagi', 'aa'], at: light.aa, r: 0.5 },
@@ -671,7 +710,7 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
   // triples stand in (its ring wall and its floor): on her platforms they
   // stand on the plating, inside its rails, as the model draws them.
   trimPiece(OUT, 'aa', 'aa3', (c, ys, rs) => (Math.hypot(c[0], c[2]) > 1.05 && c[1] < 0.45) || (Math.max(...ys) < -0.05 && Math.max(...rs) > 0.6),
-    (m) => seats.has(`aa ${m.x} ${m.z}`));
+    (m) => seats.has(`aa ${m.x} ${m.z}`) || bare.has(`${m.x} ${m.z}`));
   {
     const file = path.join(ROOT, OUT);
     let src = readFileSync(file, 'utf8');
