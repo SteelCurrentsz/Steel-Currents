@@ -12,24 +12,23 @@
 //     centreline. What turns or is round -- her mountings and their tubs,
 //     her barbettes -- keeps its shape and is carried out with the deck
 //     under it: its middle goes to BROAD times as far out.
-//   * Longer: she is parted square across at each of CUTS, the two ends of
-//     her superstructure, where nothing of her but plain plating, deck and
-//     rails runs through, and drawn out there by that many metres; everything
-//     abaft each cut moved aft. Then centred again on her new length, so her
-//     superstructure stands where the Iowa's does.
+//   * Longer: she is parted square across at CUTS, between her after
+//     superstructure and Turret III, where nothing of her but plain plating,
+//     deck and rails runs through, and drawn out there; everything abaft it
+//     moved aft. Her bow, forward turrets and superstructure keep the Iowa's
+//     places from her stem. Then centred again on her new length.
 //
 // Her guns' seats, worked out by her build, are in montanaSeats.js.
 
 /** Her beam against the Iowa's. */
 export const BROAD = 121.2 / 108.2;
 /**
- * Where she is lengthened, [Iowa z, metres], aftmost last: at the front of
- * her bridge, where nothing but the 01 deckhouse's plain sides, deck and rails
- * runs across, and between her after superstructure and Turret III. Her
- * midsection, hull and main deck, is the longer by both; her superstructure
- * between them is the Iowa's.
+ * Where she is lengthened, [Iowa z, metres], aftmost last: between her after
+ * superstructure and Turret III, all 10.4 m, so her superstructure stands
+ * where the Iowa's does, as far from her stem and from Turret II. (Cutting
+ * also at the front of her bridge, 27.45, put it 5.2 m further aft.)
  */
-export const CUTS = [[27.45, 5.2], [-57.95, 5.2]];
+export const CUTS = [[-57.95, 10.4]];
 /**
  * Her superstructure, the Iowa's breadth: what stands up off her main deck
  * (from `floor`, and above `deck`) from the after cut forward to Turret II

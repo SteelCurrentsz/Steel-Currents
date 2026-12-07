@@ -9,9 +9,9 @@
 //   draught       11 m       11 m
 //
 // Her hull and main deck broadened about her centreline and lengthened
-// amidships, 5.2 m at the front of her bridge and 5.2 m abaft her after
-// superstructure, by build/montana-reshape.mjs; her superstructure between
-// them, guns and all, is the Iowa's unaltered (her sizes, cuts and
+// amidships, 10.4 m abaft her after superstructure, by
+// build/montana-reshape.mjs; her superstructure, guns and all, stands where
+// the Iowa's does and is the Iowa's unaltered (her sizes, cuts and
 // superstructure are shared/montanaLines.js). The cuts are where the model
 // was measured, station by station, to have nothing running across but her
 // plating, her decks and her rails. Where her guns' seats went is written to
