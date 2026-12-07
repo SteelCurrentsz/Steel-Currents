@@ -1434,7 +1434,20 @@ class HudBase {
     // about without touching her course; let go and it swings back.
     const ptrs = new Map();
     el.flySwipe.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    // On an iPad a thumb held down through a long turn is a long press, and
+    // Safari's answer to one -- a text selection, the magnifier, a callout --
+    // took the touches from then on: lifting the finger did not give them
+    // back, nor did leaving the aeroplane. Its touch events are refused here
+    // (pointer events still come), and anything it had selected is let go.
+    const unselect = () => { try { window.getSelection?.()?.removeAllRanges(); } catch { /* none */ } };
+    for (const k of ['touchstart', 'touchmove']) {
+      el.flySwipe.addEventListener(k, (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
+    }
+    el.flySwipe.addEventListener('selectstart', (ev) => ev.preventDefault());
+    el.cockpit?.addEventListener('selectstart', (ev) => ev.preventDefault());
+    this.unselect = unselect;
     el.flySwipe.addEventListener('pointerdown', (ev) => {
+      unselect();
       // The first finger of a fresh touch, or a mouse key pressed with none
       // held: nothing else can still be down, so anything left in the list
       // is a finger whose lifting was never heard. Left there, it made every
@@ -1867,6 +1880,8 @@ class HudBase {
    */
   setCockpit(on, flightId = 0) {
     this.flying = on ? flightId : 0;
+    // Whatever a long press left selected goes with the old flight.
+    try { window.getSelection?.()?.removeAllRanges(); } catch { /* none */ }
     if (this.el.cockpit) this.el.cockpit.hidden = !on;
     if (this.el.connKeys) this.el.connKeys.style.display = on ? 'none' : '';
     // Her condition is a thing for her bridge, and it is not the pilot's.

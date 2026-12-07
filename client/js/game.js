@@ -7428,7 +7428,7 @@ export class Battle {
     // flown by dragging a cursor he could no longer see -- she sat on the
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
-    this.hud.setWalkAboard(true);
+    this.hud.setWalkAboard(!spec.cannon);
     this.hud.setArmament(spec.cannon ? 'CANNON' : 'BOMBS');
     this.hud.setStores(null);
     // Nothing that size is rolled or looped.

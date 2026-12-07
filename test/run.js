@@ -33950,6 +33950,20 @@ check('a flown jet draws her own cannon fire, and the flying surface never loses
   assert.ok(/window\.addEventListener\('blur', this\._onBlur\)/.test(input), 'keys held when the window lost focus stay held');
 });
 
+check('a long press on an iPad never starts a text selection over the cockpit', () => {
+  // Safari reads only the prefixed property: a thumb held through a long turn
+  // began selecting text, and the touches went to the selection for good.
+  const css = readFileSync(new URL('../client/css/style.css', import.meta.url), 'utf8');
+  const body = /html, body \{[^}]*\}/.exec(css)?.[0] || '';
+  assert.ok(/-webkit-user-select: none/.test(body) && /-webkit-touch-callout: none/.test(body), 'the page can still be selected on an iPad');
+  assert.ok(/\.cockpit, \.cockpit \* \{[^}]*-webkit-user-select: none/.test(css), 'the cockpit can still be selected on an iPad');
+  const hud = readFileSync(new URL('../client/js/hud.js', import.meta.url), 'utf8');
+  assert.ok(/'selectstart', \(ev\) => ev\.preventDefault\(\)/.test(hud), 'a selection can still start on the flying surface');
+  assert.ok(/removeAllRanges/.test(hud), 'a selection left behind is never let go');
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/setWalkAboard\(!spec\.cannon\)/.test(game), 'a jet offers a walk through a cockpit with nothing behind it');
+});
+
 check('the Me 262s are the Premium Aircraft department, behind a pass of four ads for five hours', () => {
   const prem = readFileSync(new URL('../client/js/premium.js', import.meta.url), 'utf8');
   assert.ok(/aircraft: \{ ads: 4, hours: 5 \}/.test(prem), 'the aircraft pass is not four ads for five hours');

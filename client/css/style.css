@@ -27,7 +27,14 @@ html, body {
   font-family: var(--ui);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  /* Safari (every iPad) reads only the prefixed one: without it a long press
+     anywhere began selecting text, and the touches after it went to the
+     selection rather than the game. Nor the long-press callout. */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
+/* The cockpit above all: a thumb is held on it for the whole of a turn. */
+.cockpit, .cockpit * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* Graded down: a war at sea, not a postcard. Less colour, a touch more weight
    in the darks. The HUD is DOM over the top of it and keeps its own colours. */
@@ -880,6 +887,7 @@ input[type="range"] { accent-color: var(--red); }
 .fly-swipe {
   position: absolute; inset: 0;
   pointer-events: auto; touch-action: none; cursor: crosshair;
+  -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
 
 /* What to do, said once. */
