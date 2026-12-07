@@ -4457,7 +4457,7 @@ function aheadOf(p) {
  * Where they come down is where the shell pipeline says -- on a ship, on a
  * house, on a wall, in the ground or in the sea.
  */
-function freeBombs(state, p, P) {
+function freeBombs(state, p, P, count = 0) {
   const h = p.heading || 0;
   const v = Math.max(30, p.speed || 80);
   // Under a pilot her speed is her airspeed and her pitch is her flight
@@ -4467,7 +4467,8 @@ function freeBombs(state, p, P) {
   const vy = p.flown || !Number.isFinite(p.vy) ? Math.sin(p.pitch || 0) * v : p.vy;
   const flat = Math.sqrt(Math.max(0, v * v - vy * vy));
   const aim = ((p.wear && p.wear.aim !== undefined) ? p.wear.aim : 1) * diveSteady(p);
-  const n = p.bomb || 1;
+  // The whole load, or as many as her pilot asked for off his release selector.
+  const n = count > 0 ? Math.min(count, p.bomb || 1) : (p.bomb || 1);
   for (let i = 0; i < n; i++) {
     // A little scatter off the rack, more from an aeroplane shot about.
     const sx = gauss(state.rng) * 2.5 / Math.max(0.3, aim);
@@ -4498,8 +4499,9 @@ function freeBombs(state, p, P) {
  */
 export const ROCKET_SPEED = 360;
 export const ROCKET_AT = 950;
-function fireRockets(state, p, P, t = null) {
-  const n = p.rockets || 0;
+function fireRockets(state, p, P, t = null, count = 0) {
+  // The whole load in one ripple, or the pairs her pilot asked for.
+  const n = count > 0 ? Math.min(count, p.rockets || 0) : (p.rockets || 0);
   if (n <= 0) return 0;
   const v = Math.max(40, p.speed || 90);
   const y0 = Math.max(4, (p.y ?? 200) - 1.2);
@@ -4542,11 +4544,65 @@ function fireRockets(state, p, P, t = null) {
     });
   }
   state.events.push({ e: 'airDrop', x: p.x, z: p.z, r: p.role, i: p.id, rp: n });
-  p.rockets = 0;
+  p.rockets = Math.max(0, (p.rockets || 0) - n);
   return n;
 }
 
-export function dropOrdnance(state, ship, id) {
+/** Whether anything is left on her rack to drop or fire off a rail: bombs, fish, rockets. */
+function storesLeft(p) {
+  return (p.bomb ?? 0) > 0 || (p.torp ?? 0) > 0 || (p.rockets ?? 0) > 0 || (p.asw ?? 0) > 0;
+}
+
+/**
+ * The weapons a pilot can pick on his release selector, by the name the
+ * client sends: `bombs`, `rockets` or `torpedo` (a helicopter's homing
+ * torpedoes are torpedoes to her pilot too).
+ */
+const DROP_STORES = ['bombs', 'rockets', 'torpedo'];
+
+/**
+ * Let go of what is on her rack. `opts.w` says which of her stores the pilot
+ * has selected and `opts.n` how many of it to release -- one bomb, a pair of
+ * rockets -- or the whole of it when it is not given. Without `opts.w` she
+ * lets go of whatever she has, as she always did. She is only spent, and
+ * turned for home, once the last of it has gone.
+ */
+export function dropOrdnance(state, ship, id, opts = null) {
+  const w = opts && DROP_STORES.includes(opts.w) ? opts.w : null;
+  const want = opts && Number.isFinite(opts.n) && opts.n > 0 ? Math.floor(opts.n) : 0;
+  if (w === 'bombs' || w === 'rockets') {
+    const p = state.planes.find((q) => q.id === id);
+    if (!p || p.dead || !ship || p.dropped) return false;
+    if (p.owner !== ship.id && p.pilot !== ship.id) return false;
+    const owner = state.ships.find((q) => q.id === p.owner);
+    const cls = shipClass(owner || ship);
+    const P = cls.planes && p.deckload && cls.planes.deckload
+      ? { ...cls.planes, ...cls.planes.deckload } : cls.planes;
+    if (!P) return false;
+    if (w === 'rockets') {
+      if (!((p.rockets ?? 0) > 0)) return false;
+      fireRockets(state, p, P, null, want);
+    } else {
+      if (!((p.bomb ?? 0) > 0)) return false;
+      const n = want > 0 ? Math.min(want, p.bomb) : p.bomb;
+      freeBombs(state, p, P, n);
+      p.bomb -= n;
+    }
+    if (!storesLeft(p)) {
+      p.dropped = true;
+      // A fighter keeps her guns and her missiles, and her pilot keeps flying her.
+      p.phase = p.role === 'fighter' ? 'outbound' : 'return';
+    }
+    return true;
+  }
+  if (w === 'torpedo') {
+    const p = state.planes.find((q) => q.id === id);
+    if (!p || !(((p.torp ?? 0) > 0) || ((p.asw ?? 0) > 0))) return false;
+  }
+  return dropAll(state, ship, id);
+}
+
+function dropAll(state, ship, id) {
   const p = state.planes.find((q) => q.id === id);
   if (!p || p.dead || !ship) return false;
   if (p.owner !== ship.id && p.pilot !== ship.id) return false;

@@ -984,7 +984,9 @@ export class Room {
         // position and what is left on her rack -- and a pilot who presses the
         // key and is told "torpedoes away" when nothing left the aeroplane has
         // been lied to about the one thing he came for.
-        if (!dropOrdnance(this.state, ship, msg.i)) player.send({ t: 'nodrop', i: msg.i });
+        // `w` is the store on her pilot's release selector and `n` how many
+        // of it to let go; neither, and she lets go of everything.
+        if (!dropOrdnance(this.state, ship, msg.i, { w: msg.w, n: Number(msg.n) })) player.send({ t: 'nodrop', i: msg.i });
         break;
       // A missile off a modern aeroplane's rail at what her pilot has locked:
       // `k` the kind, `tk` what sort of thing it is and `tg` which one. Said

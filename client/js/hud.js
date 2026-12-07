@@ -35,6 +35,8 @@ const setHtml = (el, html) => {
   el.__html = html;
   el.innerHTML = html;
 };
+/** Text made safe to put into markup. */
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // The engine-room telegraph, bottom to top: astern, stop, and up through her
 // speeds. The order is the lever's order, not an array's.
@@ -404,6 +406,8 @@ class HudBase {
       flyLock: $('fly-lock'), flyLockLabel: $('fly-lock-label'),
       flyLockOn: $('fly-lockon'), flyMsl: $('fly-msl'),
       flyChaff: $('fly-chaff'), flyChaffN: $('fly-chaff-n'),
+      flyStores: $('fly-stores'), flyStoresList: $('fly-stores-list'),
+      flyStoresLoad: $('fly-stores-load'), flySalvo: $('fly-salvo'),
       connBody: $('conn-panel-body'),
       timer: $('battle-timer'),
       killfeed: $('killfeed'),
@@ -1486,6 +1490,15 @@ class HudBase {
       });
     }
     el.flyDrop.onclick = () => this.flyFns.drop?.();
+    // The release selector: a station tapped is the one the release goes
+    // to, and the switch under them is single or ripple.
+    if (el.flyStoresList) {
+      el.flyStoresList.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-store]');
+        if (b) this.flyFns.pickStore?.(b.dataset.store);
+      });
+    }
+    if (el.flySalvo) el.flySalvo.onclick = () => this.flyFns.salvo?.();
     el.flyLeave.onclick = () => this.flyFns.leave?.();
     // Her armament, in the cockpit. The same panel the bridge raises with the
     // ARSENAL key, listing what this aeroplane carries instead of what the
@@ -1631,12 +1644,49 @@ class HudBase {
    * something. So the key carries the name of what is actually on the rack,
    * and a fighter does not get one.
    */
-  setArmament(what) {
+  setArmament(what, spent = false) {
     const el = this.el;
     if (!el.flyDrop) return;
     if (!what) { el.flyDrop.hidden = true; return; }
     el.flyDrop.hidden = false;
-    setText(el.flyDrop, what);
+    // Two lines on the key: what it does, and what to.
+    const [verb, ...rest] = String(what).split(' ');
+    const html = rest.length ? `${esc(verb)}<br><small>${esc(rest.join(' '))}</small>` : esc(verb);
+    setHtml(el.flyDrop, html);
+    el.flyDrop.classList.toggle('spent', !!spent);
+  }
+
+  /**
+   * The release selector: a plate down the left of the glass with a station
+   * for every store her load out put on her -- her bombs, her rockets, her
+   * torpedo, each kind of missile on her rails -- a lamp lit on the one the
+   * release goes to, how many of each are left, and the single / ripple
+   * switch under them. An empty list takes it down.
+   */
+  setStores(list, sel, salvo, loadName = '') {
+    const el = this.el;
+    if (!el.flyStores) return;
+    const has = Array.isArray(list) && list.length > 0;
+    el.flyStores.hidden = !has;
+    if (!has) { this.storesSig = ''; return; }
+    const sig = JSON.stringify([list.map((s) => [s.id, s.n]), sel, salvo, loadName]);
+    if (sig === this.storesSig) return;
+    this.storesSig = sig;
+    if (el.flyStoresLoad) setText(el.flyStoresLoad, loadName ? loadName.replace(/ Load Out$/i, '') : '');
+    if (el.flyStoresList) {
+      el.flyStoresList.innerHTML = list.map((s, i) => `<button type="button" class="fly-store${s.id === sel ? ' on' : ''}${s.n > 0 ? '' : ' spent'}" data-store="${esc(s.id)}" data-kind="${esc(s.kind)}">
+        <i class="fly-store-lamp"></i><span class="fly-store-key">${i + 1}</span>
+        <span class="fly-store-name">${esc(s.label)}</span><b class="fly-store-n">${s.n}</b></button>`).join('');
+    }
+    if (el.flySalvo) {
+      const one = salvo === 'single';
+      el.flySalvo.classList.toggle('single', one);
+      const cur = list.find((s) => s.id === sel);
+      // Nothing to choose on a missile or a torpedo: they go one way.
+      el.flySalvo.disabled = !cur || cur.kind === 'missile' || cur.kind === 'torpedo';
+      const t = el.flySalvo.querySelector('span');
+      if (t) setText(t, one ? 'SINGLE' : 'RIPPLE');
+    }
   }
 
   /**
@@ -1801,6 +1851,7 @@ class HudBase {
       this.setSightHot(false);
       this.setBrakes(false);
       this.setHover(false);
+      this.setStores(null);
     }
   }
 

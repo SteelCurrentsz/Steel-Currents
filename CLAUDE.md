@@ -128,6 +128,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
 
+## Cockpit weapons (aircraft flown by hand)
+
+- The release selector (`client/js/stores.js`, `fly-stores` in index.html)
+  lists every store the plane's yard load out gave her (bombs, rockets,
+  torpedo, each missile kind on her rails, off the wire's `bm`/`rp`/`tq`/`rk`).
+  T steps it, 1-9 picks, Y single/ripple, G or the DROP key releases what is
+  selected; a selected missile holds the seeker to that kind (`f.only`,
+  `seekRack` in lockon.js). The `drop` message carries `w` (store) and `n`
+  (count, 0 = all); `dropOrdnance(state, ship, id, { w, n })` spends her only
+  when nothing is left. Heavies keep their own bomb-bay flow.
+- The cockpit keys are themed as a wartime panel (brass bezels, olive-drab
+  knobs, red guarded release): the block at the end of `style.css`.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),
