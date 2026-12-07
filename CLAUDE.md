@@ -246,7 +246,9 @@ The Iowa (remastered Dec 2026) is KojfDiscord's WoWs Missouri, the only
 Iowa-class model in the repo (`prepare-iowa-hull.mjs`): thinned to ~5 cm only,
 none of the model's pictures used (they carry her sister's "63"), its decal on
 Turret I's roof dropped, gratings as cards. Turrets turn on their barbettes
-(`pivots`; Turret II's ring measured, I and III matched to his gunhouse) with
+(`pivots`; Turret II's ring measured, I and III matched to his gunhouse; his
+box takes in his back's hoods and his roof Bofors' barrels, which stayed put
+when he trained; `hide=mounts` in `build/yard.html` shows what is left) with
 barrels cut free and turned round (`lathe` in kriss-hull.mjs); the 5"/38s
 likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
 by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
@@ -271,9 +273,9 @@ Turret II's ring and collar up to his gunhouse floor, raised only 0.3 m
 (`rise`): everything on No.4's roof under No.3's barrels (quad Bofors,
 rangefinder hoods, roof box, posts) is taken off (`BARBETTE3.clear`, Iowa
 metres, only pieces moved with No.4). No.3 is Turret II's faces copied in the
-reshape (`turret2`), turned end for end and raised, plus the whole pieces his
-gunhouse's back is drawn in (`turret2.back`: the cut's box stops short of
-them, which left a hole), less anything wholly below his floor (deck rails);
+reshape (`turret2`), turned end for end and raised, less anything wholly
+below his floor (deck rails; `turret2.back` also takes whole any piece of
+his gunhouse that runs past the box);
 cut as the third of four `main` mountings (its box's `not` leaves No.4's roof
 to No.4); `SHIP_CLASSES.montana.turrets` is A, B, X, Y. The build writes
 her gun seats to `shared/montanaSeats.js`, which `SHIP_CLASSES.montana` reads

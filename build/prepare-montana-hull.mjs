@@ -57,8 +57,7 @@ const turret2 = { ...along(II, montanaZ(z2) - z2),
   back: { x: [-8.6, 8.6], y: [6.9, 14.5], floor: 7.85, z: [montanaZ(z2) - 16, montanaZ(z2) + 20] } };
 const flipZ = ([a, b]) => [B3.z - (b - z2), B3.z - (a - z2)].sort((p, q) => p - q);
 const over = { z: [B3.z - 20, B3.z - 11.5], y: [0, II.y[0] + B3.rise + 1.65] };
-// Its back reaches 1.2 m past his box (`turret2.back`), so hers does too.
-const no3 = { ...II, y: II.y.map((v) => v + B3.rise), z: flipZ([II.z[0] - 1.2, II.z[1]]), not: [over] };
+const no3 = { ...II, y: II.y.map((v) => v + B3.rise), z: flipZ([II.z[0] - 0.3, II.z[1]]), not: [over] };
 
 // ---- where she is drawn out --------------------------------------------------
 const reshape = montanaReshape({

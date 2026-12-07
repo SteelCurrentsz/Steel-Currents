@@ -35,7 +35,9 @@ export function iowaConfig() {
       main: { boxes: [
         // Turret I on her forecastle and Turret II over it, trained ahead.
         box(-7.6, 7.6, 5.1, 8.7, 50.5, 80),
-        box(-8.2, 8.2, 7.0, 14, 28.8, 57.5, [{ z: [49, 66], y: [0, 8.8] }]),
+        // His box takes in the Bofors' barrels on his roof and the hoods on
+        // his back, so they turn with him.
+        box(-8.2, 8.2, 7.0, 15.6, 27.9, 57.5, [{ z: [49, 66], y: [0, 8.8] }]),
         // Turret III aft, trained astern.
         box(-8.4, 8.4, 5.6, 13, -86.5, -55.8),
       ], gun: { guns: 3, minLen: 6, tris: 20000, rests: [0, 0, Math.PI], template: 1,
