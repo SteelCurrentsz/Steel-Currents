@@ -490,6 +490,18 @@ export const HEAVY_AERO = {
   // swept and flexible enough that her tips move six metres in turbulence.
   // Fast, and as slow to come round as anything that has ever flown: she is
   // stressed for two g and a little.
+  // The Me 262s: a fighter's wing loading and two turbojets, so a fighter's
+  // handling and a good deal more speed than anything else in the sky.
+  me262: {
+    mass: 6400, wing: 21.7, span: 12.65, clMax: 1.40, cd0: 0.0210,
+    thrust: 17600, vMax: 241, name: 'Me 262 A-1a',
+    helix: 0.060, gLimit: 6.0,
+  },
+  me262u4: {
+    mass: 7000, wing: 21.7, span: 12.65, clMax: 1.40, cd0: 0.0225,
+    thrust: 17600, vMax: 232, name: 'Me 262 A-1a/U4',
+    helix: 0.055, gLimit: 5.5,
+  },
   stratofortress: {
     mass: 150000, wing: 370, span: 56.39, clMax: 1.35, cd0: 0.0180,
     thrust: 600000, vMax: 290, name: 'B-52H',

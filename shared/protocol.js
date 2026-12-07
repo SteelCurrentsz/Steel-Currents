@@ -711,7 +711,9 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       n: b.count, sl: gaps(b), tn: r3(b.turn || 0), s: r1(b.speed),
       // Open on the run and shut everywhere else, which is the one thing about
       // her that anybody watching can actually see.
-      d: b.phase === 'run' || b.doors ? 1 : 0,
+      d: !b.jet && (b.phase === 'run' || b.doors) ? 1 : 0,
+      // A jet's nose, up or down, as she climbs and dives: radians.
+      pt: b.jet ? r3(b.pitch || 0) : undefined,
       hp: Math.round(b.hp), mx: b.maxHp,
       // Forming up over her airfield, each machine on her own: where each
       // station is off her position, which way she is heading and how she is

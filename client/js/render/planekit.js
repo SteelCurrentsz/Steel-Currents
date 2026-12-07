@@ -5618,8 +5618,15 @@ HEAVY.stratofortress = {
   bay: { z: 1.0, len: 8.0, wide: 1.8, deep: 1.6, n: 1, bombLen: 6.32, bombR: 0.31 },
 };
 
+// The Premium store's Me 262s: drawn off the owner's models (heavyModels.js)
+// and nothing else. No turrets, no bay and no inside to walk through: a
+// fighter's cockpit is one man's, and he is in it.
+HEAVY.me262 = { id: 'me262', jet: true, span: 12.65, cl: 1.30, turrets: [], bay: null };
+HEAVY.me262u4 = { id: 'me262u4', jet: true, span: 12.65, cl: 1.30, turrets: [], bay: null };
+
 /** The kinds this file can build, in the order the bomber yard steps them. */
-const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'betty', 'stratofortress'];
+const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'betty', 'stratofortress',
+  'me262', 'me262u4'];
 
 /**
  * One heavy bomber, by name, in her own group with the origin under her.
@@ -5627,6 +5634,7 @@ const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers
  * She comes in flight trim, which is the only trim there is for one of these.
  */
 function heavyBomber(kind) {
+  if (HEAVY[kind]?.jet) return jetBomber(kind);
   // The Superfortress is the owner's model rather than one of these lofts,
   // once it is in. Until it is she is the loft, and says so (`stub`), so
   // anything that keeps a model of her can ask again.
@@ -5687,6 +5695,52 @@ function heavyBomber(kind) {
   g.userData.parts = p.userData.parts || [];
   g.userData.turrets = p.userData.turrets || [];
   return g;
+}
+
+/**
+ * An Me 262 off the owner's model, wrapped the way every heavy here is but
+ * with nothing to wrap: no airscrews, no doors, no turrets, no rack. Until
+ * the model is in she is a plain grey stand-in, and says so (`stub`).
+ */
+function jetBomber(kind) {
+  const g = new THREE.Group();
+  let p;
+  if (heavyReady(kind)) {
+    p = heavyModel(kind, []);
+  } else {
+    p = jetStandIn();
+    g.userData.stub = true;
+  }
+  g.add(p);
+  p.userData.rack = [];
+  p.userData.parts = [];
+  g.userData.plane = p;
+  g.userData.props = p.userData.props || [];
+  g.userData.rack = [];
+  g.userData.parts = [];
+  g.userData.turrets = [];
+  g.userData.kind = kind;
+  g.userData.jet = true;
+  return g;
+}
+
+/** A twin-jet's shape in grey, for the moment before her model is in. */
+function jetStandIn() {
+  const p = new THREE.Group();
+  const m = new THREE.MeshLambertMaterial({ color: 0x5d6660 });
+  const add = (geo, x, y, z, rx = 0) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.rotation.x = rx;
+    p.add(o);
+  };
+  add(new THREE.CylinderGeometry(0.35, 0.55, 10.4, 10), 0, 0, 0, Math.PI / 2);
+  add(new THREE.BoxGeometry(12.6, 0.18, 2.2), 0, -0.4, 0.2);
+  for (const sx of [-2.2, 2.2]) add(new THREE.CylinderGeometry(0.45, 0.45, 3.6, 10), sx, -0.85, 0.6, Math.PI / 2);
+  add(new THREE.BoxGeometry(4.6, 0.12, 1.2), 0, 0.6, -4.6);
+  add(new THREE.BoxGeometry(0.12, 1.8, 1.2), 0, 1.2, -4.8);
+  p.userData.props = [];
+  return p;
 }
 
 /**

@@ -208,7 +208,7 @@
         <button class="premium-cat" type="button" data-premium="equipment">
           <b>Equipment</b><span>Fittings and upgrades</span><small class="gate-state" data-gate-state="equipment"></small></button>
         <button class="premium-cat" type="button" data-premium="aircraft">
-          <b>Aircraft</b><span>Premium airframes</span><small class="gate-state" data-gate-state="aircraft"></small></button>
+          <b>Aircraft</b><span>Me 262 jets</span><small class="gate-state" data-gate-state="aircraft"></small></button>
         <button class="premium-cat premium-special" type="button" data-premium="special">
           <b>Special</b><span>Monster One</span><small class="gate-state" data-gate-state="special"></small></button>
         <button class="premium-cat premium-scraps" type="button" id="premium-scraps">
@@ -294,6 +294,24 @@
     </div>
     <footer class="panel-foot">
       <button class="btn ghost" id="premium-special-back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ==================== PREMIUM EQUIPMENT: AIRCRAFT ================ -->
+<!-- The store's aircraft: the two Me 262s. Each opens in the bomber yard and
+     is commissioned the way a heavy squadron is; see premium.js for the pass. -->
+<section id="screen-premium-aircraft" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Premium Aircraft</h2>
+      <p>Jets. They go in with their guns.</p>
+    </header>
+    <div class="panel-body">
+      <div class="premium-ships" id="premium-aircraft-list"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="premium-aircraft-back">Back</button>
     </footer>
   </div>
 </section>
@@ -651,6 +669,12 @@
       <p class="credit">"<a href="https://sketchfab.com/3d-models/avro-lancaster-bi-r5868-s-for-sugar-9fc474d5aee94b55854c9d3059775aea" target="_blank" rel="noopener">Avro Lancaster B.I — R5868 S for Sugar</a>"
         by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
         <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oRvTA" target="_blank" rel="noopener">Helijah's Me 262</a>"
+        by <a href="https://sketchfab.com/sabrezor" target="_blank" rel="noopener">Secret Weapons - Arma 3 Mod</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://sketchfab.com/3d-models/me-262-a-1u4-pulkzerstorer-war-thunder-ec3ca92bc14841d3ba90ba1c99deaf96" target="_blank" rel="noopener">Me 262 A-1/U4 Pulkzerstörer (War Thunder)</a>"
+        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oLo8p" target="_blank" rel="noopener">Boeing B-52 Stratofortress</a>"
         by <a href="https://sketchfab.com/bohmerang" target="_blank" rel="noopener">bohmerang</a> is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -1917,6 +1941,7 @@
     <div class="era-choices">
       <button class="btn era-btn" type="button" data-bera="ww2">WWII<em>1939&ndash;1945</em></button>
       <button class="btn era-btn" type="button" data-bera="modern">Modern<em>Jet Age&ndash;Nuclear Strike</em></button>
+      <button class="btn era-btn" type="button" data-bera="premium">Premium<em>Me 262 jets</em></button>
     </div>
     <button class="btn ghost era-cancel" id="bomber-era-cancel" type="button">Cancel</button>
   </div>

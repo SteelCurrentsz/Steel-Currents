@@ -20952,6 +20952,9 @@ check('nothing on a bomber is hanging in the air on its own', () => {
   // it worked is that she comes out as one lump.
   const GAP = 0.06;
   for (const kind of HEAVY_KINDS) {
+    // The Me 262s are the owner's models and nothing else (see the check on
+    // them below the models' loading).
+    if (BOMBERS[kind].cannon) continue;
     const g = heavyBomber(kind);
     g.updateMatrixWorld(true);
     const boxes = [];
@@ -20991,6 +20994,12 @@ check('a bomber has airscrews that turn, doors that swing and a stick in the bay
     const spec = HEAVY[kind];
     // A jet with cruise missiles on her pylons and none of the rest: no
     // airscrews, no doors that are ever opened, nothing in a bay to see.
+    // A jet with guns in her nose: no airscrews, no bay, nothing on a rack.
+    if (BOMBERS[kind].cannon) {
+      assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
+      assert.equal(g.userData.rack.length, 0, `the ${kind} has bombs`);
+      continue;
+    }
     if (BOMBERS[kind].alcm && !g.userData.stub) {
       assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
       assert.equal(g.userData.rack.length, BOMBERS[kind].alcm.external, `the ${kind} has the wrong missiles on her pylons`);
@@ -21030,7 +21039,8 @@ check('a turret trains inside its own arcs, and never through her own tail', () 
     const g = heavyBomber(kind);
     const turrets = g.userData.turrets;
     // The B-52H flies with no guns at all: her tail guns came out in 1991.
-    if (!BOMBERS[kind].guns) { assert.equal(turrets.length, 0, `${kind} has guns she does not carry`); continue; }
+    // The Me 262s' are fixed in their noses: nothing trains.
+    if (!BOMBERS[kind].guns || BOMBERS[kind].cannon) { assert.equal(turrets.length, 0, `${kind} has guns she does not carry`); continue; }
     assert.ok(turrets.length > 0, `${kind} has no turrets at all`);
     const named = turrets.map((t) => t.name).join(',');
     for (const t of turrets) {
@@ -21081,7 +21091,7 @@ check('a turret trains inside its own arcs, and never through her own tail', () 
   }
   // And the figures on the datasheet are the figures the model is built to.
   for (const id of BOMBER_ORDER) {
-    if (!BOMBERS[id].guns) continue;
+    if (!BOMBERS[id].guns || BOMBERS[id].cannon) continue;
     assert.ok(/\d+°/.test(BOMBERS[id].arcs), `${id}'s sheet does not say how far her guns train`);
   }
 });
@@ -21097,7 +21107,8 @@ check('the inside of her is modelled, and drawn only when her skin is off', () =
     const p = g.userData.plane;
     // The B-29 is the owner's model, which is her outside and nothing else:
     // there is no structure in it to show, and her cutaway leaves her as she is.
-    if (p.userData.sculpt) continue;
+    // Nor is there in a jet fighter's one-man cockpit.
+    if (p.userData.sculpt || BOMBERS[kind].cannon) continue;
     const IN = p.userData.insideGroup;
     assert.ok(IN, `${kind} has nothing inside her`);
     let pieces = 0;
@@ -26237,7 +26248,7 @@ check("the arsenal panel lists what an aeroplane carries, and her turrets", () =
   // the mounting does.
   for (const kind of BOMBER_ORDER) {
     const rows = airArsenal(kind);
-    if (!BOMBERS[kind].guns) { assert.equal(rows.length, 0, `${kind} lists turrets she does not have`); continue; }
+    if (!BOMBERS[kind].guns || BOMBERS[kind].cannon) { assert.equal(rows.length, 0, `${kind} lists turrets she does not have`); continue; }
     assert.ok(rows.length >= 2, `${kind} has ${rows.length} turrets in her arsenal`);
     for (const w of rows) {
       assert.ok(w.turret, `${kind}: a row with no mounting behind it`);
@@ -33041,7 +33052,7 @@ check('an airman is rigged, posed, animated, and comes apart when a shell bursts
 const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');
 await loadHeavies();
 check("the owner's Lancaster, Fortress, Heinkel, Junkers and Betty are built off their models, whole and flying", () => {
-  for (const kind of MODEL_HEAVIES) {
+  for (const kind of MODEL_HEAVIES.filter((k) => !HEAVY[k].jet)) {
     assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
     const g = heavyBomber(kind);
     const p = g.userData.plane;
@@ -33792,15 +33803,85 @@ check('carrier aircraft with their deck gone put down at a friendly air base', (
 // ---------------------------------------------------------------------------
 
 const { bomberOrder, BOMBER_ERAS } = await import('../shared/bombers.js');
+check('the two Me 262s are built off their models: wheels up, hood shut, nothing turning', () => {
+  for (const kind of ['me262', 'me262u4']) {
+    assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
+    const g = heavyBomber(kind);
+    const p = g.userData.plane;
+    assert.ok(!g.userData.stub && p.userData.sculpt, `the ${kind} is still the stand-in`);
+    const body = new THREE.Box3();
+    for (const o of p.children) if (o.isMesh) body.expandByObject(o);
+    const dim = body.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(dim.x - BOMBERS[kind].span) < 0.6, `the ${kind} is ${dim.x.toFixed(2)} m across`);
+    assert.ok(Math.abs(dim.z - BOMBERS[kind].length) < 1.0, `the ${kind} is ${dim.z.toFixed(2)} m long`);
+    // Her undercarriage left on the ground: nothing under her nacelles.
+    assert.ok(dim.y < 3.35, `something hangs under the ${kind}: she is ${dim.y.toFixed(2)} m high`);
+    assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
+    assert.equal(g.userData.turrets.length, 0, `the ${kind} has turrets`);
+  }
+  // The A-1a's hood was open on the model, swung out to starboard: shut, her
+  // glass is all over her cockpit, none of it out past her sides.
+  const p = heavyBomber('me262').userData.plane;
+  const glass = p.children.find((o) => o.isMesh && o.material.transparent);
+  assert.ok(glass, 'the Me 262 has no glass');
+  const gb = new THREE.Box3().setFromObject(glass);
+  assert.ok(gb.max.x < 0.5 && gb.min.x > -0.5, `her canopy glass reaches ${gb.min.x.toFixed(2)} to ${gb.max.x.toFixed(2)} across her`);
+  const src = readFileSync(new URL('../build/heavy-source.mjs', import.meta.url), 'utf8');
+  assert.ok(/hood: \{ box:/.test(src) && /function shutHood/.test(src), 'nothing shuts her hood');
+});
+
+check('an Me 262 dives on a ship with her guns and climbs away, and the pass is spent', () => {
+  for (const kind of ['me262', 'me262u4']) {
+    const world = generateWorld(4102, 'open_ocean');
+    const st = createState(world, { mode: 'deathmatch' });
+    const s = addShip(st, { name: 'T', classId: 'iowa', team: 1, index: 0 });
+    s.x = 0; s.z = 4000; s.speed = 0;
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -3000 });
+    assert.equal(bm.count, HEAVY_VIC, 'a jet flight is not a Kette of three');
+    assert.equal(bm.loads, BOMBERS[kind].cannon.passes);
+    const hp0 = s.hp;
+    let low = Infinity, fired = 0, passes = 0, bombs = 0, nose = 0;
+    for (let i = 0; i < 20 * 70 && st.bombers.length; i++) {
+      for (const e of step(st, 0.05)) {
+        if (e.e === 'airGuns' && e.hv) fired++;
+        if (e.e === 'sticksAway') passes++;
+      }
+      const b = st.bombers[0];
+      if (!b) break;
+      low = Math.min(low, b.y);
+      nose = Math.min(nose, b.pitch);
+      bombs += st.shells.filter((q) => q.bomber === b.id && q.bomb).length;
+    }
+    assert.equal(bombs, 0, `the ${kind} dropped bombs`);
+    assert.ok(fired > 5, `the ${kind}'s guns never fired`);
+    assert.ok(low < 200, `the ${kind} never came down lower than ${low.toFixed(0)} m`);
+    assert.ok(nose < -0.2, `the ${kind}'s nose never went down into her dive`);
+    assert.ok(passes >= 1, `the ${kind} never finished a pass`);
+    assert.ok(s.hp < hp0, `the ${kind}'s guns did the ship no harm`);
+  }
+});
+
+check('the Me 262s are the Premium Aircraft department, behind a pass of four ads for five hours', () => {
+  const prem = readFileSync(new URL('../client/js/premium.js', import.meta.url), 'utf8');
+  assert.ok(/aircraft: \{ ads: 4, hours: 5 \}/.test(prem), 'the aircraft pass is not four ads for five hours');
+  const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
+  assert.ok(/'premium' && !\(await askGate\('aircraft'/.test(main), 'the bomber yard lets anyone at the jets');
+  assert.ok(/renderPremiumAircraft\(\)/.test(main), 'the store has no aircraft on its shelf');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(/data-bera="premium"/.test(html), 'the bomber section has no Premium list');
+  assert.ok(/Helijah's Me 262/.test(html) && /Pulkzerst/.test(html), 'the Me 262 models are not credited');
+});
+
 const { loadB52, b52Ready } = await import('../client/js/render/b52Model.js');
 const { AIR_MISSILES: AIR_MSL } = await import('../shared/ships.js');
 await loadB52();
 
 check('the bomber yard has a WWII list and a Modern list, and the B-52H is the Modern one', () => {
-  assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Modern']);
+  assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Modern', 'Premium']);
   assert.deepEqual(bomberOrder('modern'), ['stratofortress']);
+  assert.deepEqual(bomberOrder('premium'), ['me262', 'me262u4']);
   assert.ok(bomberOrder('ww2').includes('lancaster') && !bomberOrder('ww2').includes('stratofortress'));
-  assert.equal(bomberOrder('ww2').length + bomberOrder('modern').length, BOMBER_ORDER.length);
+  assert.equal(bomberOrder('ww2').length + bomberOrder('modern').length + bomberOrder('premium').length, BOMBER_ORDER.length);
   const b = BOMBERS.stratofortress;
   assert.equal(b.name, 'B-52H Stratofortress');
   assert.equal(b.alcm.n, 20, 'she does not carry twenty cruise missiles');

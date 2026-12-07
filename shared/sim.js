@@ -18622,8 +18622,9 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
   const b = BOMBERS[bomberId] || BOMBERS.lancaster;
   // A vic of three, unless she goes in some other number: a B-52 goes alone.
   const n = Math.max(1, Math.min(9, Math.round(count ?? b.flight ?? HEAVY_VIC)));
-  // And a machine the size of a B-52 takes a great deal more stopping.
-  const per = HEAVY_HP * (b.alcm ? 2.5 : 1);
+  // And a machine the size of a B-52 takes a great deal more stopping; a
+  // jet fighter a great deal less.
+  const per = HEAVY_HP * (b.alcm ? 2.5 : b.tough ?? 1);
   const bm = {
     id: id ?? eid(),
     bomberId,
@@ -18643,8 +18644,14 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
     // goes home, which is what an aeroplane with a finite bomb bay does. A
     // Silverplate formation has the one weapon between the three of them.
     // A B-52's are her cruise missiles, one at a time.
-    loads: b.alcm ? b.alcm.n : b.atomic ? 1 : 2,
+    // A jet's are her firing passes: each dive on her target is one.
+    loads: b.alcm ? b.alcm.n : b.cannon ? b.cannon.passes : b.atomic ? 1 : 2,
     mslCool: 0,
+    // A jet fighter (an Me 262): she dives on her target with her guns
+    // rather than bombing it from her height. See stepJet.
+    jet: b.cannon ? 1 : 0,
+    // Her nose above the horizon, radians: a jet's dive and climb, drawn.
+    pitch: 0,
     // Her bay doors, open: on the run, and for an atomic run for the last of
     // the approach before it as well (see stepBombers).
     doors: false, doorsUntil: 0,
@@ -19103,6 +19110,13 @@ export function flyBomber(state, ship, msg) {
     // As low as she can be flown: into a hill, a roof or the sea.
     bm.y = clamp(msg.y, Math.max(-4, bm.y - climb), Math.min(12000, bm.y + climb));
   }
+  // Where her nose is, which is where a jet's guns point: off the client's
+  // own attitude when it says, else off how she climbed since the last word.
+  if (Number.isFinite(msg.pt)) bm.pitch = clamp(msg.pt, -1.5, 1.5);
+  else {
+    const run = Math.hypot(bm.x - was.x, bm.z - was.z);
+    if (run > 1) bm.pitch = Math.atan2(bm.y - was.y, run);
+  }
   // Into a hill or a house on the way, as a flight is (see sweepIntoSolid).
   // Her belly is four metres under where she is reckoned to be.
   const hit = solidHit(state.world, was.x, was.y - 4, was.z, bm.x, bm.y - 4, bm.z, 3);
@@ -19131,6 +19145,16 @@ export function dropStick(state, ship, id, lock = null) {
   // when the pilot has locked something (see alcmLocked), or else at
   // whatever is ahead of her.
   const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
+  // A jet's trigger: her guns for a burst down her nose, which is one of
+  // her passes gone.
+  if (B.cannon) {
+    if (state.t < (bm.fireUntil || 0)) return false;
+    bm.fireUntil = state.t + 1.6;
+    bm.gunAt = 0;
+    bm.loads -= 1;
+    state.events.push({ e: 'sticksAway', i: bm.id, tm: bm.team, jet: 1 });
+    return true;
+  }
   if (B.alcm) {
     if ((bm.mslCool || 0) > 0) return false;
     const K = AIR_MISSILES[B.alcm.kind];
@@ -19535,6 +19559,229 @@ function fireAlcm(state, bm, B, K, foe) {
   return m;
 }
 
+// ---------------------------------------------------------------------------
+// The jets: Me 262s, which go in with their guns
+// ---------------------------------------------------------------------------
+//
+// A jet fighter called on the way a heavy squadron is -- a Kette of three,
+// coming on at a heavy's height off the order-of-battle chart -- but with no
+// bomb bay. What she has is cannon in her nose, so she goes down on her
+// target in a shallow dive with every gun going, pulls out over it and climbs
+// away to come round again: a firing pass, as many times as she has rounds
+// for. Low and slow over the ship is where the close-range battery can reach
+// her, which is what she pays for it with.
+
+/** How steep her firing dive is, radians: a shallow one, the way a jet strafed. */
+const JET_DIVE = 0.36;
+/** How far out she noses over into it, metres along the sea. */
+const JET_DIVE_FROM = 2900;
+/** Her guns' reach: she opens fire inside this, slant range. */
+const JET_OPEN = 1300;
+/** And holds it no closer than this before she is pulling out. */
+const JET_CLOSE = 260;
+/** The lowest she comes down, metres over the sea or the ground under her. */
+const JET_FLOOR = 110;
+/** How fast she climbs and how fast she goes down, metres a second. */
+const JET_CLIMB = 28;
+const JET_SINK = 70;
+/** How long she runs out after a pass before coming round again, seconds. */
+const JET_AWAY = 16;
+/** How often each gun's stream is sampled, seconds: one round in the sim stands for that much fire. */
+const JET_ROUND = 0.1;
+
+/** Where her target is now, and the height to aim at on it. */
+function jetMark(state, bm) {
+  if (bm.targetId) {
+    const t = state.ships.find((s) => s.id === bm.targetId && s.alive);
+    if (t) {
+      const cls = shipClass(t);
+      return { x: t.x, z: t.z, y: 4 + (cls.hull.superstructure || 0.5) * 6, ship: t };
+    }
+    // Gone: nothing left to aim at there, and her own judgement picks again.
+    bm.targetId = 0;
+    bm.aimX = 0; bm.aimZ = 0;
+    return null;
+  }
+  if (!bm.aimX && !bm.aimZ) return null;
+  return { x: bm.aimX, z: bm.aimZ, y: aimHeight(state, bm.aimX, bm.aimZ) + 2, ship: null };
+}
+
+/**
+ * Her own height, worked towards `want` at the rate a jet climbs and dives,
+ * and never under the floor over whatever is below her. Her pitch is what that
+ * does to her nose, for the picture.
+ */
+function jetHeight(state, bm, want, dt) {
+  const g = landCeiling(state.world) > 0 ? Math.max(0, groundHeight(state.world, bm.x, bm.z)) : 0;
+  const floor = g + JET_FLOOR;
+  const to = Math.max(floor, want);
+  const dy = clamp(to - bm.y, -JET_SINK * dt, JET_CLIMB * dt);
+  // Over rising ground she goes up with it, whatever her climb is.
+  const y = Math.max(bm.y + dy, Math.min(bm.y + JET_CLIMB * 3 * dt, floor));
+  const vy = (y - bm.y) / Math.max(1e-3, dt);
+  bm.y = y;
+  const p = Math.atan2(vy, Math.max(40, bm.speed || 120));
+  bm.pitch = (bm.pitch || 0) + (p - (bm.pitch || 0)) * Math.min(1, dt * 3);
+}
+
+/**
+ * One gun-sample of her fire, from each machine of her still flying, at the
+ * point (tx, ty, tz) -- or, with no point, straight down her nose.
+ */
+function jetFire(state, bm, C, at) {
+  const sp = bm.speed || 120;
+  const vb = BULLET_V + clamp(sp, 0, 260);
+  const up = (bm.machines || []).filter((a) => a.alive && !a.left);
+  const hurt = (C.hurt || 300) * JET_ROUND;
+  const air = (C.air || 260) * JET_ROUND;
+  const spread = C.bore >= 50 ? 0.0035 : 0.006;
+  for (const a of up) {
+    const o = heavyOffset(bm, machineSlot(bm, a));
+    const x = bm.x + o.x, y = bm.y + o.y - 0.8, z = bm.z + o.z;
+    let h, el;
+    if (at) {
+      // Each machine's guns harmonised on the one point, as a Kette's were.
+      h = headingTo(x, z, at.x, at.z);
+      el = Math.atan2(at.y - y, Math.max(1, dist(x, z, at.x, at.z)));
+    } else {
+      h = bm.heading;
+      el = bm.pitch || 0;
+    }
+    h = wrapAngle(h + (state.rng() + state.rng() - 1) * spread);
+    el += (state.rng() + state.rng() - 1) * spread;
+    const cp = Math.cos(el);
+    const b = {
+      id: eid(), team: bm.team, owner: 0, plane: 0, bomber: bm.id,
+      x, y, z,
+      vx: Math.sin(h) * cp * vb, vy: Math.sin(el) * vb, vz: Math.cos(h) * cp * vb,
+      life: 0, dmg: air, hurt, cal: C.bore,
+    };
+    state.bullets.push(b);
+  }
+  // The tracer: one message for the formation's burst, down the leader's line.
+  if (state.t - (bm.tracerAt ?? -9) >= 0.1) {
+    bm.tracerAt = state.t;
+    const last = state.bullets[state.bullets.length - 1];
+    if (last) {
+      state.events.push({
+        e: 'airGuns', i: bm.id, team: bm.team, hv: 1, c: C.bore,
+        x: r(bm.x), y: r(bm.y - 0.8), z: r(bm.z),
+        tx: r(bm.x + last.vx * BULLET_LIFE * 0.6), ty: r(bm.y + last.vy * BULLET_LIFE * 0.6),
+        tz: r(bm.z + last.vz * BULLET_LIFE * 0.6), air: 0,
+      });
+    }
+  }
+}
+
+/** Her guns, sampled at their own rhythm while `firing` is true. */
+function jetGuns(state, bm, C, at, dt) {
+  bm.gunAt = (bm.gunAt ?? 0) + dt;
+  let n = 0;
+  while (bm.gunAt >= JET_ROUND && n < 3) {
+    bm.gunAt -= JET_ROUND;
+    jetFire(state, bm, C, at);
+    n++;
+  }
+  if (bm.gunAt > JET_ROUND) bm.gunAt = 0;
+}
+
+/**
+ * A jet somebody is flying: her guns go while the trigger he pulled is held
+ * (see dropStick), straight down her nose, and the burst is one of her passes.
+ */
+function jetTrigger(state, bm, dt) {
+  const B = BOMBERS[bm.bomberId] || {};
+  if (!B.cannon) return;
+  if (state.t < (bm.fireUntil || 0)) jetGuns(state, bm, B.cannon, null, dt);
+}
+
+/**
+ * The jet's own attack: in at her height, down on the target in a shallow
+ * dive with her guns going, out over it and up, and round again while she
+ * has passes left. Returns the heading she wants, as stepMissileCarrier does;
+ * her height she sets herself.
+ */
+function stepJet(state, bm, B, vectored, dt) {
+  const C = B.cannon;
+  const cruise = bombAlt(B);
+  if (bm.phase === 'home' || (bm.loads <= 0 && bm.phase !== 'away')) {
+    bm.phase = 'home';
+    jetHeight(state, bm, cruise, dt);
+    return bm.heading;
+  }
+  if (vectored) {
+    if (bm.phase === 'run') bm.phase = 'inbound';
+    jetHeight(state, bm, cruise, dt);
+    return headingTo(bm.x, bm.z, bm.vec.x, bm.vec.z);
+  }
+  if (bm.phase === 'away') {
+    jetHeight(state, bm, cruise, dt);
+    if (!bm.awayTo) bm.awayTo = wrapAngle(bm.heading + (state.rng() < 0.5 ? 1 : -1) * 0.5);
+    const want = bm.awayTo;
+    if (bm.hold <= 0) {
+      bm.awayTo = 0;
+      bm.phase = bm.loads > 0 ? 'inbound' : 'home';
+    }
+    return want;
+  }
+  const mark = jetMark(state, bm);
+  if (!mark) {
+    if (bm.phase === 'run') bm.phase = 'inbound';
+    jetHeight(state, bm, cruise, dt);
+    const d0 = Math.hypot(bm.x, bm.z);
+    return d0 > state.world.half * 0.5 ? headingTo(bm.x, bm.z, 0, 0) : wrapAngle(bm.heading + 0.3);
+  }
+  // Where her rounds will meet it: led by its own way through the water for
+  // as long as they take to get there.
+  let ax = mark.x, az = mark.z;
+  if (mark.ship) {
+    const d0 = dist(bm.x, bm.z, mark.x, mark.z);
+    const tof = Math.min(3, Math.hypot(d0, bm.y - mark.y) / (BULLET_V + (bm.speed || 0)));
+    ax += Math.sin(mark.ship.heading || 0) * (mark.ship.speed || 0) * tof;
+    az += Math.cos(mark.ship.heading || 0) * (mark.ship.speed || 0) * tof;
+  }
+  bm.aimX = mark.x; bm.aimZ = mark.z;
+  const d = dist(bm.x, bm.z, ax, az);
+  const to = headingTo(bm.x, bm.z, ax, az);
+  const off = Math.abs(angleDelta(bm.heading, to));
+  if (bm.phase === 'run') {
+    // Down the line onto it, the guns going once she is inside their reach
+    // and on it.
+    const glide = mark.y + d * Math.tan(JET_DIVE);
+    jetHeight(state, bm, Math.min(bm.y, glide), dt);
+    const slant = Math.hypot(d, bm.y - mark.y);
+    if (slant < JET_OPEN && off < 0.2) {
+      jetGuns(state, bm, C, { x: ax, y: mark.y, z: az }, dt);
+      bm.fired = true;
+    }
+    // Pulled out: over it, or as low as she goes.
+    if (d < JET_CLOSE || off > 1.2) {
+      if (bm.fired) {
+        bm.loads -= 1;
+        state.events.push({ e: 'sticksAway', i: bm.id, tm: bm.team, jet: 1 });
+      }
+      bm.fired = false;
+      bm.phase = 'away';
+      bm.hold = JET_AWAY;
+      bm.awayTo = wrapAngle(bm.heading + (state.rng() < 0.5 ? 1 : -1) * 0.35);
+      bm.gunAt = 0;
+    }
+    return to;
+  }
+  // Inbound: at her height, onto it, and over into the dive once she is
+  // lined up and near enough. Come up on it at an angle and she opens out
+  // and comes round for a proper pass.
+  jetHeight(state, bm, cruise, dt);
+  if (bm.overshot) {
+    if (d > JET_DIVE_FROM * 1.4) bm.overshot = false;
+    return bm.heading;
+  }
+  if (d < JET_DIVE_FROM && bm.loads > 0) {
+    if (off < 0.3) { bm.phase = 'run'; bm.fired = false; bm.gunAt = 0; } else if (d < JET_DIVE_FROM * 0.6) bm.overshot = true;
+  }
+  return to;
+}
+
 function stepBombers(state, dt) {
   const out = [];
   for (const bm of state.bombers) {
@@ -19567,6 +19814,7 @@ function stepBombers(state, dt) {
     if (bm.flown && state.t - (bm.flownAt ?? 0) > 1.5) { bm.flown = false; bm.pilot = 0; }
     if (bm.mslCool > 0) bm.mslCool = Math.max(0, bm.mslCool - dt);
     if (bm.flown) {
+      if (bm.jet) jetTrigger(state, bm, dt);
       if (bm.stick > 0) {
         if (bm.stickT <= 0) {
           dropBomb(state, bm, L);
@@ -19615,6 +19863,7 @@ function stepBombers(state, dt) {
       const pick = heavyPicksTarget(state, bm);
       if (pick) { bm.aimX = pick.x; bm.aimZ = pick.z; bm.targetId = pick.id; }
     }
+    const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
     // How far forward of her a bomb lands, from her height over what it is
     // going to land on: a town on a hill is a shorter fall than the sea.
     const fallH = Math.max(50, bm.y - aimHeight(state, bm.aimX, bm.aimZ));
@@ -19623,7 +19872,8 @@ function stepBombers(state, dt) {
     // will be when the bombs get there, not where she was when the order was
     // written -- the run-in and the fall together are the best part of a
     // minute, and a ship at twenty knots is a third of a mile further on.
-    if (bm.targetId) {
+    // A jet leads her target with her guns, not with a bomb's fall: see stepJet.
+    if (bm.targetId && !B.cannon) {
       const t = state.ships.find((s) => s.id === bm.targetId);
       if (t && t.alive) {
         const toRelease = Math.max(0, dist(bm.x, bm.z, t.x, t.z) - throwFwd) / Math.max(1, bm.speed);
@@ -19635,9 +19885,11 @@ function stepBombers(state, dt) {
 
     const toAim = dist(bm.x, bm.z, bm.aimX, bm.aimZ);
     let want = bm.heading;
-    const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
 
-    if (B.alcm) {
+    if (B.cannon) {
+      // She does not bomb: she dives on it with her guns (see stepJet).
+      want = stepJet(state, bm, B, vectored, dt);
+    } else if (B.alcm) {
       // She does not bomb: she stands off and fires (see stepMissileCarrier).
       want = stepMissileCarrier(state, bm, B, vectored, dt);
     } else if (vectored) {
@@ -19735,7 +19987,7 @@ function stepBombers(state, dt) {
     // bombing run that jinks is a bombing run wasted.
     const air = HEAVY_AERO[bm.bomberId] || HEAVY_AERO.lancaster;
     const tas = Math.max(40, bm.speed || air.vMax * 0.75);
-    const most = bm.phase === 'run' ? 0.03
+    const most = bm.phase === 'run' && !B.cannon ? 0.03
       : sustainBank(air, tas) * clamp((bm.wear && bm.wear.turn) ?? 1, 0.2, 1);
     const wantTurn = angleDelta(bm.heading, want) * 0.8 - (bm.turn ?? 0) * 0.55;
     const askBank = clamp(Math.atan((wantTurn * tas) / G), -most, most);
@@ -19755,7 +20007,7 @@ function stepBombers(state, dt) {
     // And a heavy is in the same gale as everything else.
     buffet(state, bm, dt);
 
-    bm.doors = bm.phase === 'run' || state.t < (bm.doorsUntil || 0);
+    bm.doors = !bm.jet && (bm.phase === 'run' || state.t < (bm.doorsUntil || 0));
 
     heavyFlak(state, bm, dt);
     heavyDamage(state, bm, dt);

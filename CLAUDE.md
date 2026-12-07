@@ -55,7 +55,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - AdMob `ADMOB.testing` stays `true` until the user says to go live. Never
   suggest tapping live ads on their own device.
 - Passes (`GATES`): Premium Equipment departments 2 ads / 5 h; Modern 4 ads / 3 h;
-  Modding 4 ads / 5 h. Permanent unlocks (`UPGRADES`): 5 ads each for +5 own
+  Modding 4 ads / 5 h; Aircraft (the Me 262s) 4 ads / 5 h. Permanent unlocks (`UPGRADES`): 5 ads each for +5 own
   and +5 saved design slots. Interstitial after every second battle.
 - Steel Scraps (`SCRAPS`): 100 per ad, 10 ads then a 12 h rest; 50 for every
   second battle, no limit. Nothing costs scraps yet (`spendScraps` is ready).
@@ -140,6 +140,23 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   when nothing is left. Heavies keep their own bomb-bay flow.
 - The cockpit keys are themed as a wartime panel (brass bezels, olive-drab
   knobs, red guarded release): the block at the end of `style.css`.
+
+## Me 262s (premium aircraft)
+
+- `me262` (A-1a, 4 x 30 mm) and `me262u4` (A-1a/U4, one 50 mm) in
+  `shared/bombers.js`, era `premium`, with a `cannon` entry instead of bombs.
+  The store's Aircraft department (`renderPremiumAircraft` in main.js) and the
+  bomber yard's Premium list both sit behind `askGate('aircraft')`.
+- They are heavy squadrons (a Kette of three, spawned like bombers) flown by
+  `stepJet` in sim.js: inbound at bombAlt, a shallow gun dive on the target
+  (`JET_*`), bullets from each machine (`jetFire`), pull-out, run away, come
+  round; one `loads` per pass. Flown by hand, DROP fires the guns (`dropb`,
+  `fireUntil`). The snapshot sends their pitch (`pt`).
+- Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
+  both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
+  swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;
+  its proportions are rescaled to the real span and length. `jetBomber` in
+  planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
 ## Modding
 

@@ -13,7 +13,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
 
 /** The kinds drawn off a model of their own, rather than lofted. */
-export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty'];
+export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'me262', 'me262u4'];
 
 // All four in the one file, fetched together -- loadShips waits on it with
 // the other aircraft before a battle or the bomber yard can want them -- and
@@ -59,6 +59,8 @@ const FINISH = {
   heinkel: { specular: 0x2a2e32, shininess: 16 },
   junkers: { specular: 0x2a2e32, shininess: 16 },
   betty: { specular: 0x2a2e32, shininess: 16 },
+  me262: { specular: 0x2a2e32, shininess: 18 },
+  me262u4: { specular: 0x2a2e32, shininess: 18 },
 };
 
 const MATS = {};

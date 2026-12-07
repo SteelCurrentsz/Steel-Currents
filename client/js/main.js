@@ -615,7 +615,7 @@ function rebuild() {
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
+const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'premium-aircraft', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 function show(name) {
@@ -1823,11 +1823,48 @@ for (const btn of document.querySelectorAll('[data-premium]')) {
     renderGateStates();
     if (dept === 'ships') { renderPremiumShips(); show('premium-ships'); return; }
     if (dept === 'special') { renderPremiumSpecial(); show('premium-special'); return; }
+    if (dept === 'aircraft') { renderPremiumAircraft(); show('premium-aircraft'); return; }
     toast('This department is not stocked yet.');
   });
 }
 document.getElementById('premium-ships-back').onclick = () => { audio.click(); show('premium'); };
 document.getElementById('premium-special-back').onclick = () => { audio.click(); show('premium'); };
+document.getElementById('premium-aircraft-back').onclick = () => { audio.click(); show('premium'); };
+
+/**
+ * The Aircraft department: the two Me 262s. Each card says what she carries
+ * and opens her in the bomber yard for either side, where she is
+ * commissioned the way a heavy squadron is.
+ */
+function renderPremiumAircraft() {
+  const list = document.getElementById('premium-aircraft-list');
+  list.innerHTML = '';
+  for (const id of bomberOrder('premium')) {
+    const b = BOMBERS[id];
+    const open = gateOpen('aircraft');
+    const card = document.createElement('div');
+    card.className = 'ship-card premium-ship';
+    card.innerHTML = `<div class="type">${b.role} · Bomber section</div>
+      <div class="nm">${b.fullName}</div>
+      <div class="bl">${b.blurb}</div>
+      <div class="ps-stats">${b.load} · ${b.speed} mph · ${b.cannon.passes} firing passes · Kette of 3</div>
+      <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to fly'}</span>
+      <span class="ps-btns"><button class="btn" type="button">${open ? 'Your side' : 'Unlock'}</button>`
+      + `${open ? '<button class="btn ghost ps-enemy" type="button">Enemy side</button>' : ''}</span></div>`;
+    card.querySelector('.ps-enemy')?.addEventListener('click', () => {
+      audio.click();
+      if (!gateOpen('aircraft')) { show('premium'); return; }
+      openBombers('enemy', 'premium', { at: id, from: 'premium-aircraft' });
+    });
+    card.querySelector('button').onclick = () => {
+      audio.click();
+      // The pass ran out while she was on the shelf: back to the store's door.
+      if (!gateOpen('aircraft')) { show('premium'); return; }
+      openBombers('ally', 'premium', { at: id, from: 'premium-aircraft' });
+    };
+    list.appendChild(card);
+  }
+}
 
 /**
  * The Special department: Monster One. Her card says what she is and what
@@ -2010,16 +2047,22 @@ for (const b of bomberEraEl.querySelectorAll('[data-bera]')) {
     audio.click();
     closeBomberEra();
     if (b.dataset.bera === 'modern' && !(await askGate('modern', 'Modern equipment'))) return;
+    // The store's jets, behind the Premium Aircraft pass.
+    if (b.dataset.bera === 'premium' && !(await askGate('aircraft', 'Premium Aircraft'))) return;
     openBombers(bomberEraSide, b.dataset.bera);
   };
 }
 document.getElementById('bomber-era-cancel').onclick = () => { audio.click(); closeBomberEra(); };
 bomberEraEl.addEventListener('click', (e) => { if (e.target === bomberEraEl) closeBomberEra(); });
 
-function openBombers(side, era = bomberUi.era) {
+function openBombers(side, era = bomberUi.era, { at = null, from = null } = {}) {
   bomberUi.side = side;
   if (era !== bomberUi.era) bomberUi.index = 0;
   bomberUi.era = era;
+  // Opened off the store's shelf: on the machine asked for, and Back goes
+  // back to the shelf.
+  bomberUi.from = from;
+  if (at) bomberUi.index = Math.max(0, bomberList().indexOf(at));
   if (!bombers) {
     bombers = new BomberScene(renderer);
     bombers.resize(window.innerWidth, window.innerHeight);
@@ -2033,10 +2076,10 @@ function openBombers(side, era = bomberUi.era) {
   renderBombers();
 }
 
-function closeBombers() {
+function closeBombers(back = false) {
   setWalking(false);
   bombers?.detach();
-  show('custom');
+  show(back && bomberUi.from ? bomberUi.from : 'custom');
 }
 
 /** The machines of the generation being looked at, in the yard's order. */
@@ -2061,7 +2104,9 @@ function renderBombers() {
   const peek = (d) => BOMBERS[bomberAt(bomberUi.index + d)].name;
   const prevName = document.getElementById('bomber-prev-name');
   const nextName = document.getElementById('bomber-next-name');
-  if (prevName) prevName.textContent = peek(-1);
+  // With two to choose between both arrows go to the same one: it is said
+  // once, on the forward arrow.
+  if (prevName) prevName.textContent = bomberList().length === 2 ? '' : peek(-1);
   if (nextName) nextName.textContent = peek(1);
   // A generation of one has nothing to step to.
   const one = bomberList().length < 2;
@@ -2076,6 +2121,9 @@ function renderBombers() {
   const cut = document.getElementById('bomber-cutaway');
   cut.setAttribute('aria-pressed', 'false');
   bombers.setCutaway(false);
+  // A jet has no inside to cut away to or walk through: one man's cockpit.
+  cut.hidden = !!b.cannon;
+  document.getElementById('bomber-walk').hidden = !!b.cannon;
   // And off her, if he was aboard the last one.
   setWalking(false);
 }
@@ -2096,7 +2144,7 @@ function stepBombers(dir) {
 
 document.getElementById('bomber-prev').onclick = () => { audio.click(); stepBombers(-1); };
 document.getElementById('bomber-next').onclick = () => { audio.click(); stepBombers(1); };
-document.getElementById('bomber-back').onclick = () => { audio.click(); closeBombers(); };
+document.getElementById('bomber-back').onclick = () => { audio.click(); closeBombers(true); };
 document.getElementById('bomber-cutaway').onclick = (e) => {
   audio.click();
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -2745,7 +2793,7 @@ window.addEventListener('keydown', (e) => {
   // shipyard does: a commander who has just looked a battery over wants the
   // order of battle back, not the title screen.
   if (e.code === 'Escape' && current === 'guns') { closeGuns(); return; }
-  if (e.code === 'Escape' && current === 'bombers') { closeBombers(); return; }
+  if (e.code === 'Escape' && current === 'bombers') { closeBombers(true); return; }
   // Backing out of the plan goes to the briefing, not to the title screen: the
   // fleets are still there and the captain is one keystroke from another try.
   if (e.code === 'Escape' && current === 'lay') { show('custom'); return; }

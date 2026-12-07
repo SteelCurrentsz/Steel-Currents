@@ -2236,6 +2236,7 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
   opacity: 0.8;
 }
 .yard-extra:hover { opacity: 1; }
+.yard-extra[hidden] { display: none; }
 /* Under the cutaway key. */
 .yard-walk { top: calc(max(1.6rem, env(safe-area-inset-top)) + 6.2rem); }
 .yard-walk-hint {

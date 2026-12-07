@@ -392,7 +392,7 @@ export class Briefing {
     air.forEach((id, index) => {
       const b = BOMBERS[id];
       if (!b) return;
-      card(`Bomber squadron · ${b.payload.toLocaleString('en-US')} lb`,
+      card(b.cannon ? `Jet flight · ${b.calibre}` : `Bomber squadron · ${b.payload.toLocaleString('en-US')} lb`,
         b.name, b.role, () => { air.splice(index, 1); });
     });
   }

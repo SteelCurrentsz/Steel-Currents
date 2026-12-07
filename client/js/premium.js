@@ -38,14 +38,16 @@ const ADMOB = {
 
 /**
  * The passes: how many rewarded videos open each, and for how many hours.
- * The four Premium Equipment departments are 2 videos for 5 hours each (8
- * to open the whole store); Modern equipment is 4 for 3; Modding is 4 for 5.
+ * The Premium Equipment departments are 2 videos for 5 hours each, but for
+ * Aircraft (the Me 262s), which is 4 for 5; Modern equipment is 4 for 3;
+ * Modding is 4 for 5.
  * Add an entry here and ask for it with gateOpen / watchAdForGate.
  */
 export const GATES = {
   ships: { ads: 2, hours: 5 },
   equipment: { ads: 2, hours: 5 },
-  aircraft: { ads: 2, hours: 5 },
+  // The Me 262s: four videos for five hours of both.
+  aircraft: { ads: 4, hours: 5 },
   special: { ads: 2, hours: 5 },
   modern: { ads: 4, hours: 3 },
   // Modding has no screen yet; its button asks for this pass once it does.

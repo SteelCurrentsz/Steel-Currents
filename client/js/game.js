@@ -5237,6 +5237,11 @@ export class Battle {
           // Out of the barrels of the machines as they are drawn, every gun
           // of every one of them -- not a spray from somewhere round the
           // middle of the formation where the simulation has her leader.
+          // A jet's cannon (`hv`): thirty or fifty millimetres, out of her nose.
+          if (ev.hv) {
+            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
+            break;
+          }
           if (!this.airGunsDrawn(ev.i, ev.tx, ty, ev.tz, fx)) {
             this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, 12.7, 10, fx);
           }
@@ -7372,6 +7377,10 @@ export class Battle {
       // ahead of her -- on the sea, on the land or in the air.
       load: spec.alcm ? {
         key: 'ALCM', name: 'cruise missiles', away: 'Cruise missile away', near: 26000, alcm: true,
+      } : spec.cannon ? {
+        // A jet's guns: each press of the release is a burst down her nose,
+        // and a burst is one of her firing passes.
+        key: 'CANNON', name: 'rounds', away: 'Guns firing', near: 1500, cannon: true,
       } : {
         key: 'BOMBS', name: 'bombs', away: 'Sticks away',
         // A level bomber drops from wherever her sight says, and that is a
@@ -7416,7 +7425,7 @@ export class Battle {
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
     this.hud.setWalkAboard(true);
-    this.hud.setArmament('BOMBS');
+    this.hud.setArmament(spec.cannon ? 'CANNON' : 'BOMBS');
     this.hud.setStores(null);
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
@@ -7472,6 +7481,14 @@ export class Battle {
       if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
       f.asked = 1.5;
       this.net.send({ t: 'dropb', i: f.id, tk: L.tk, tg: L.id });
+      audio.click();
+      return;
+    }
+    if (f.heavy && f.load.cannon) {
+      // No sight to open: her guns go where her nose is.
+      if (f.asked > 0) return;
+      f.asked = 1.6;
+      this.net.send({ t: 'dropb', i: f.id });
       audio.click();
       return;
     }
@@ -7928,10 +7945,12 @@ export class Battle {
       if (left !== f.loads) {
         // A load has gone. The pilot is told once, and the key comes back
         // alive only if there is another run in her.
-        if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away — one load left' : 'Sticks away');
+        if (left < f.loads && f.load?.cannon) {
+          this.hud.alert(left > 0 ? `Guns firing — ${left} ${left === 1 ? 'burst' : 'bursts'} left` : 'Guns firing — last of her rounds');
+        } else if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away — one load left' : 'Sticks away');
         // The aimer stays at the bay long enough to see where they went, and
         // then the view comes back up to the cockpit by itself.
-        if (left < f.loads && this.bombSight) {
+        if (left < f.loads && this.bombSight && !f.load?.cannon) {
           this.bombSight.away = true;
           this.bombSight.t = Math.sqrt((2 * Math.max(50, f.pilot.y)) / 9.81) + 3;
         }
@@ -8146,6 +8165,8 @@ export class Battle {
         // formation the way the pilot has her. `tn` and not `t`, because `t`
         // is the name of the message.
         tn: Math.round(Math.sin(p.bank) * 1000) / 1000,
+        // Where her nose is: a jet's guns go down it.
+        pt: f.load?.cannon ? Math.round((p.attitude || 0) * 1000) / 1000 : undefined,
       } : {
         t: 'fly', i: f.id,
         x: Math.round(p.x), z: Math.round(p.z), h: Math.round(p.heading * 1000) / 1000,
@@ -10883,14 +10904,18 @@ export class Battle {
         }
         this.cabin.seen = true;
       }
+      // A jet's nose goes down into her dive and up out of it; a heavy holds
+      // her cruising attitude.
+      const pitch = Number.isFinite(bm.pt)
+        ? (nx && Number.isFinite(nx.pt) ? lerp(bm.pt, nx.pt, t) : bm.pt) : 0.05;
       if (drawn) {
         this.scene.heavies.add(
-          bm.b || 'lancaster', x, y, z, h, bank, 0.05,
+          bm.b || 'lancaster', x, y, z, h, bank, pitch,
           Math.max(1, bm.n || 1), holes, hspan, drawn, trim, poses,
         );
       }
       heavies.push({ ...bm, x, y, z, h, bank });
-      if (!poses) this.heavyAir(bm, x, y, z, h, bank, 0.05, gs, mask);
+      if (!poses) this.heavyAir(bm, x, y, z, h, bank, pitch, gs, mask);
     }
     // And the ones on their way down, each on her own.
     for (const w of this.wrecks) {
