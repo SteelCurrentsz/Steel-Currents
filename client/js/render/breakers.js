@@ -906,6 +906,9 @@ export class Breakers {
         // Her bow put into the face of a sea throws it up her flare even
         // when the crest is well under her deck edge.
         want = Math.max(want, smooth(-0.55 * fb, -0.1 * fb, over) * smooth(1.5, 4.5, push) * 0.7);
+        // Only her bow driven forward into a sea throws water: a wave that
+        // merely strikes her side or comes up under her quarter throws none.
+        want *= smooth(0.6, 0.78, (z - st.plan.z0) / st.plan.span) * smooth(0.3, 1.5, ram);
         want = Math.min(1, want) * st.strength;
         const tau = want > st.force[i] ? 0.08 : 0.45;
         st.force[i] += (want - st.force[i]) * (1 - Math.exp(-dt / tau));
