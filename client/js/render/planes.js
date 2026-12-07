@@ -190,7 +190,13 @@ export function weld(group, about = null) {
  * Filled in by `flightModels` from the models themselves, so it cannot drift
  * out of step with them. Read with `gunsOf`.
  */
-const MUZZLES = {};
+const MUZZLES = {
+  // The Me 262s' guns are in their noses, off their models (see
+  // build/heavy-source.mjs), from her fuselage's centreline: the A-1a's four
+  // MK 108s two over two, the U4's one MK 214 out past the tip.
+  me262: [[-0.15, 0.1, 5.0], [0.15, 0.1, 5.0], [-0.15, -0.15, 5.0], [0.15, -0.15, 5.0]],
+  me262u4: [[0, -0.05, 6.2]],
+};
 
 /**
  * The muzzles of the guns an aeroplane of this type fires forward.

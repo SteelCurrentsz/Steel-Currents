@@ -7373,8 +7373,10 @@ export class Battle {
       heavy: true,
       role: 'heavy',
       kind,
-      // Her own defensive guns, so the tracer off a turret is her calibre.
-      calibre: /12\.7|0\.5|\.50/.test(spec.calibre || '') ? 12.7 : 7.7,
+      // Her own defensive guns, so the tracer off a turret is her calibre --
+      // or a jet's cannon, which she fires herself down her nose.
+      calibre: spec.cannon ? spec.cannon.bore
+        : /12\.7|0\.5|\.50/.test(spec.calibre || '') ? 12.7 : 7.7,
       // A B-52's release is one cruise missile at a time, at whatever is
       // ahead of her -- on the sea, on the land or in the air.
       load: spec.alcm ? {
@@ -8089,7 +8091,9 @@ export class Battle {
         // the name: her whole armament is the turrets, and a trigger pressed
         // from the pilot's seat of one does nothing, which is correct.
         if (this.turret) this.turretGuns(this.turretCal(f));
-        else if (!f.heavy) this.wingGuns(f, p);
+        // A jet's are her own to draw too: the burst off the wire is not
+        // drawn for the aeroplane being flown (see 'airGuns').
+        else if (!f.heavy || f.load?.cannon) this.wingGuns(f, p);
       }
       if (f.guns > 0.15) {
         if (f.heavy) {

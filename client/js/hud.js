@@ -1435,16 +1435,32 @@ class HudBase {
     const ptrs = new Map();
     el.flySwipe.addEventListener('contextmenu', (ev) => ev.preventDefault());
     el.flySwipe.addEventListener('pointerdown', (ev) => {
+      // The first finger of a fresh touch, or a mouse key pressed with none
+      // held: nothing else can still be down, so anything left in the list
+      // is a finger whose lifting was never heard. Left there, it made every
+      // drag after it a two-finger look, and she could no longer be steered.
+      if (ev.isPrimary || ev.pointerType === 'mouse') ptrs.clear();
       ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, look: ev.button === 2 });
-      el.flySwipe.setPointerCapture(ev.pointerId);
+      try { el.flySwipe.setPointerCapture(ev.pointerId); } catch { /* gone already */ }
       this.fly.held = true;
       // Said once, then out of the way.
       if (el.flyHint) el.flyHint.classList.add('gone');
       ev.preventDefault();
     });
     el.flySwipe.addEventListener('pointermove', (ev) => {
-      const p = ptrs.get(ev.pointerId);
-      if (!p) return;
+      let p = ptrs.get(ev.pointerId);
+      // A finger still down that the surface has lost hold of (its capture
+      // taken away mid-drag) is picked up again where it is, rather than
+      // ignored until it is lifted -- which froze the aim, and her with it,
+      // in the middle of a hard turn.
+      if (!p) {
+        const down = ev.pointerType === 'mouse' ? (ev.buttons & 3) : (ev.buttons || ev.pressure > 0);
+        if (!down) return;
+        p = { x: ev.clientX, y: ev.clientY, look: !!(ev.buttons & 2) && ev.pointerType === 'mouse' };
+        ptrs.set(ev.pointerId, p);
+        this.fly.held = true;
+        return;
+      }
       const dx = ev.clientX - p.x;
       const dy = ev.clientY - p.y;
       p.x = ev.clientX;
@@ -1455,6 +1471,8 @@ class HudBase {
       else { this.fly.aimX += dx; this.fly.aimY += dy; }
       this.fly.looking = p.look || this.fly.lookKey || ptrs.size > 1;
     });
+    // Lost capture is not a finger lifted: it may still be down and moving,
+    // and is picked up again above if it is.
     for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       el.flySwipe.addEventListener(k, (ev) => {
         ptrs.delete(ev.pointerId);

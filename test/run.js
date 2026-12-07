@@ -33934,6 +33934,22 @@ check('the trigger fires a hand-flown Me 262\'s cannon while it is held, and onl
   assert.ok(/case 'gunj': holdJetGuns/.test(room), 'the server does not hear her trigger');
 });
 
+check('a flown jet draws her own cannon fire, and the flying surface never loses a finger', () => {
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  // The burst off the wire is not drawn for the aeroplane being flown, so a
+  // jet's tracers are drawn where her pilot fires them, out of her nose.
+  assert.ok(/else if \(!f\.heavy \|\| f\.load\?\.cannon\) this\.wingGuns\(f, p\)/.test(game), 'a flown jet draws no tracer');
+  assert.ok(/calibre: spec\.cannon \? spec\.cannon\.bore/.test(game), 'a flown jet fires at the wrong calibre');
+  const planes = readFileSync(new URL('../client/js/render/planes.js', import.meta.url), 'utf8');
+  assert.ok(/me262: \[\[/.test(planes) && /me262u4: \[\[/.test(planes), 'the jets have no muzzles in their noses');
+  const hud = readFileSync(new URL('../client/js/hud.js', import.meta.url), 'utf8');
+  assert.ok(/if \(ev\.isPrimary \|\| ev\.pointerType === 'mouse'\) ptrs\.clear\(\);/.test(hud),
+    'a finger whose lifting was missed still turns every drag into a look');
+  assert.ok(/if \(!p\) \{\s*const down =/.test(hud), 'a finger the surface lost hold of is ignored until lifted');
+  const input = readFileSync(new URL('../client/js/input.js', import.meta.url), 'utf8');
+  assert.ok(/window\.addEventListener\('blur', this\._onBlur\)/.test(input), 'keys held when the window lost focus stay held');
+});
+
 check('the Me 262s are the Premium Aircraft department, behind a pass of four ads for five hours', () => {
   const prem = readFileSync(new URL('../client/js/premium.js', import.meta.url), 'utf8');
   assert.ok(/aircraft: \{ ads: 4, hours: 5 \}/.test(prem), 'the aircraft pass is not four ads for five hours');
