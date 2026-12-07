@@ -112,8 +112,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   by `lag` (age past what her speed explains); 128 track points so even the
   fastest boat's trail dies by age, not length. The sea hides the wake map
   inside a hull's outline and close round a ship whose deck is under the sea
-  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only while a sea
-  is striking up her side or her bow slams, not off green water on deck.
+  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
+  ~third) while she drives forward into a sea, or when her bow slams; a sea
+  striking her side or quarter throws none, nor does green water on deck.
 
 ## Modding
 
