@@ -160,6 +160,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   means a flight of three. Multiplayer passes `allyBomberN` too (server/mp.js).
 - Passes run out: after a pass's hours it needs all its ads again
   (`watchAdForGate` resets the count when it opens).
+- Flown by hand, the jet's trigger sends `gunj` (`holdJetGuns`) and she
+  draws her own tracers (`MUZZLES.me262*` in render/planes.js): the burst off
+  the wire is never drawn for the aeroplane being flown.
+- iPad: Safari needs `-webkit-user-select`/`-webkit-touch-callout` (set on
+  html/body and `.cockpit`); a long press otherwise started a selection that
+  kept the touches. The flying surface also refuses touchstart/touchmove's
+  default and clears any selection (`unselect` in hud.js). Don't cancel
+  touchstart on the fire buttons: in Chromium it stopped them firing.
 - Every aeroplane's bullets are unlimited (`PLANE_ROUNDS = Infinity` in
   game.js, the HUD shows ∞); bombs, rockets, torpedoes and missiles still run
   out.
