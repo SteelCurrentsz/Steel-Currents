@@ -8093,7 +8093,11 @@ export class Battle {
       }
       if (f.guns > 0.15) {
         if (f.heavy) {
-          if (this.turret) {
+          // A jet's guns are in her nose, and the trigger is hers: they go
+          // while it is held (the tracers come back off the wire).
+          if (!this.turret && f.load?.cannon) {
+            this.net.send({ t: 'gunj', i: f.id });
+          } else if (this.turret) {
             const t = this.turret;
             this.net.send({
               t: 'gunb', i: f.id, n: t.name,

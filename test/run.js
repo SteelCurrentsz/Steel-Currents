@@ -79,7 +79,7 @@ import {
   sectionVolume, canFire, manGun, layGun, shootGun, lightMounts, layFloor,
   applyInput, secondaryShell, submerged, gunsDrowned, landStrike, hurtFlak, flakUp,
   mayFly, PILOT_HOLD, addBomber, bombAlt, hurtBomber, HEAVY_VIC, MAX_NOTCH,
-  flyBomber, dropStick, gunTurret, BOMB_ALT, highBattery, hurtFlight,
+  flyBomber, holdJetGuns, dropStick, gunTurret, BOMB_ALT, highBattery, hurtFlight,
   chargeMounts, dropCharges, setChargeDepth, sonarContact,
   stormSea, stepSeaway, seaOver, buffet, SWAMP_HOLD, LAMP_SEEN, freeboardOf, oneWay,
   landingFouled, touchdownOf, GROOVE, LANDING_CUT, torpedoKind, useSmoke, smokeBetween, SMOKE_LIFE,
@@ -15839,6 +15839,12 @@ check('a captain can fly any of the fleet\'s aircraft, but only one man at a tim
   assert.ok(!mayFly(st, carrier, p), 'two captains can fly the same flight at once');
   // Her own guns and her own rack answer to whoever is flying her.
   assert.ok(strafe(st, escort, p.id, 0.2), 'the man flying her cannot fire her guns');
+  // And with her carrier gone from under her, her guns still fire: the
+  // figures fall back to the usual ones rather than the trigger doing nothing.
+  const deck = st.ships.indexOf(carrier);
+  st.ships.splice(deck, 1);
+  assert.ok(strafe(st, escort, p.id, 0.2), 'with her carrier gone she cannot fire her guns');
+  st.ships.splice(deck, 0, carrier);
   // A claim lapses when the man flying her stops talking, so a flight is not
   // held for the rest of the action by somebody who has gone.
   st.t += PILOT_HOLD + 1;
@@ -33893,6 +33899,39 @@ check('a model file from an older build does not lock the bomber yard in a loop'
     'the yard goes round again on a load that did not bring her');
   const models = readFileSync(new URL('../client/js/render/heavyModels.js', import.meta.url), 'utf8');
   assert.ok(/heavyModel\.data\.js\?fresh=/.test(models), 'a short model file is not asked for again');
+});
+
+check('the trigger fires a hand-flown Me 262\'s cannon while it is held, and only then', () => {
+  for (const kind of ['me262', 'me262u4']) {
+    const st = createState(generateWorld(4203, 'open_ocean'), { mode: 'deathmatch' });
+    const ship = addShip(st, { name: 'Iowa', classId: 'iowa', team: 0, index: 0 });
+    const foe = addShip(st, { name: 'Yamato', classId: 'yamato', team: 1, index: 0 });
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -4000 });
+    const fly = () => flyBomber(st, ship, { i: bm.id, x: bm.x, z: bm.z + bm.speed * 0.05, h: 0, y: bm.y });
+    const ours = () => st.bullets.filter((q) => q.bomber === bm.id).length;
+    assert.ok(fly(), 'nobody could fly her');
+    assert.ok(!holdJetGuns(st, foe, bm.id), 'the other side pulled her trigger');
+    // Held for a second: the rounds go.
+    let fired = 0;
+    for (let i = 0; i < 20; i++) {
+      fly();
+      assert.ok(holdJetGuns(st, ship, bm.id), 'the man flying her could not pull the trigger');
+      for (const e of step(st, 0.05)) if (e.e === 'airGuns' && e.hv) fired++;
+    }
+    assert.ok(ours() > 0 && fired > 0, `the ${kind}'s guns did not fire with the trigger held`);
+    // Let go: a moment later, they stop.
+    for (let i = 0; i < 20; i++) { fly(); step(st, 0.05); }
+    let more = 0;
+    for (let i = 0; i < 20; i++) { fly(); for (const e of step(st, 0.05)) if (e.e === 'airGuns' && e.hv) more++; }
+    assert.equal(more, 0, `the ${kind}'s guns went on firing with the trigger let go`);
+    // Nor is a bomber's pilot handed a jet's trigger.
+    const lanc = addBomber(st, { bomberId: 'lancaster', team: 0, x: 3000, z: -4000 });
+    assert.ok(!holdJetGuns(st, ship, lanc.id), 'a Lancaster was given cannon');
+  }
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/f\.load\?\.cannon\) \{\s*this\.net\.send\(\{ t: 'gunj'/.test(game), 'the fire button does not send her trigger');
+  const room = readFileSync(new URL('../server/room.js', import.meta.url), 'utf8');
+  assert.ok(/case 'gunj': holdJetGuns/.test(room), 'the server does not hear her trigger');
 });
 
 check('the Me 262s are the Premium Aircraft department, behind a pass of four ads for five hours', () => {

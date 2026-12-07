@@ -3976,9 +3976,10 @@ export function strafe(state, ship, id, dt) {
   if (p.owner !== ship.id && p.pilot !== ship.id) return false;
   // Her own ship's aircraft, whichever ship is flying her.
   const owner = state.ships.find((q) => q.id === p.owner);
-  const cls = shipClass(owner || ship);
-  const P = cls.planes;
-  if (!P) return false;
+  // Her guns' figures are her carrier's; with that ship gone (or never one
+  // that lists them) she still has her guns, at the usual figures. Refusing
+  // here left a pilot pressing a trigger that did nothing.
+  const P = shipClass(owner || ship)?.planes || shipClass(ship)?.planes || {};
   if (!p.count) return false;
   burst(state, p, P, dt);
   return true;
@@ -19088,6 +19089,20 @@ const HEAVY_RAM = 16000;
  * The checks are the point. Her own side only, only while she is up, and only
  * from somewhere she could actually have got to since the last word.
  */
+/**
+ * A jet's trigger, held down by the man flying her: her guns go for as long
+ * as word keeps coming that it is held (the client sends it every tenth of a
+ * second or so), and stop a moment after it does not.
+ */
+export function holdJetGuns(state, ship, id) {
+  if (!ship) return false;
+  const bm = (state.bombers || []).find((q) => q.id === id && q.alive);
+  if (!bm || bm.team !== ship.team || !bm.jet) return false;
+  if (bm.pilot && bm.pilot !== ship.id) return false;
+  bm.fireUntil = Math.max(bm.fireUntil || 0, state.t + 0.35);
+  return true;
+}
+
 export function flyBomber(state, ship, msg) {
   if (!ship || !ship.alive) return false;
   const bm = (state.bombers || []).find((q) => q.id === msg.i && q.alive);

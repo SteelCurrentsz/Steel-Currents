@@ -5,7 +5,7 @@ import {
   manGun, layGun, shootGun, assignMount, setMountOff,
   steerToWaypoint,
   launchStrike, strikeAim, useRepair, useSmoke, setParty, DT, TICK_RATE, flyPlane, dropOrdnance,
-  releasePlane, strafe, flyBomber, dropStick, gunTurret, gunRear,
+  releasePlane, strafe, flyBomber, holdJetGuns, dropStick, gunTurret, gunRear,
   dropCharges, setChargeDepth, orderPending, ORDER_WINDUP, siteBattery,
   commandBattery, pinBattery, layBattery, triggerBattery, trainBattery, orderAttack, driveTank, tankGround,
   callEscort, canCallEscort,
@@ -1038,6 +1038,8 @@ export class Room {
       // Her guns, held down. `dt` is how long the trigger has been down since
       // the last word, clamped so a client cannot claim a minute of it.
       case 'gun': strafe(this.state, ship, msg.i, Math.min(0.3, Math.max(0, msg.dt || 0))); break;
+      // A jet's cannon, held down by the man flying her (the Me 262s).
+      case 'gunj': holdJetGuns(this.state, ship, msg.i); break;
       // Her air officer told to fly the strikes off himself, as each is
       // ranged and there is something in reach to send it at -- or told to
       // wait for the captain's word again.
