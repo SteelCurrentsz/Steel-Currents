@@ -20494,6 +20494,42 @@ check('a fighter has no bombs, and what is on the rack is what goes', () => {
     'her bombs went into the water as a row of torpedo splashes');
 });
 
+check('a pilot\'s release selector lets go of the store he picked, as many as he asked', () => {
+  // The cockpit's selector sends which store (`w`) and how many (`n`): one
+  // bomb, a pair of rockets, or the whole of it. She is spent, and turned
+  // for home, only once the last of what she carries has gone.
+  const st = createState(generateWorld(77, 'open_ocean'), { mode: 'deathmatch' });
+  const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, index: 0, airGroup: SMALL_E });
+  const foe = addShip(st, { name: 'Foe', classId: 'fletcher', team: 1, index: 0 });
+  launchStrike(st, cv);
+  for (let i = 0; i < Math.ceil(STRIKE_RUN / DT); i++) step(st, DT);
+  const dive = st.planes.find((q) => q.role === 'dive' && !q.dead);
+  assert.ok(dive, 'she flew off no dive bombers');
+  dive.x = foe.x + 3000; dive.z = foe.z + 3000;
+  dive.bomb = 3;
+  const s0 = st.shells.length;
+  assert.equal(dropOrdnance(st, cv, dive.id, { w: 'bombs', n: 1 }), true, 'one bomb would not come off');
+  assert.equal(st.shells.length - s0, 1, 'a single release let more than one bomb go');
+  assert.equal(dive.bomb, 2, 'the bomb that went is still counted aboard');
+  assert.ok(!dive.dropped, 'one bomb of three spent the whole load');
+  assert.equal(dropOrdnance(st, cv, dive.id, { w: 'rockets' }), false, 'she fired rockets she is not carrying');
+  assert.equal(dropOrdnance(st, cv, dive.id, { w: 'bombs' }), true, 'the rest of her bombs would not go');
+  assert.equal(st.shells.length - s0, 3, 'the ripple did not let the other two go');
+  assert.ok(dive.dropped && dive.phase === 'return', 'empty, she was not spent and sent home');
+
+  const tb = st.planes.find((q) => q.role === 'torpedo' && !q.dead);
+  tb.rockets = 6;
+  const s1 = st.shells.length;
+  assert.equal(dropOrdnance(st, cv, tb.id, { w: 'rockets', n: 2 }), true, 'a pair of rockets would not go');
+  assert.equal(st.shells.length - s1, 2, 'a pair of rockets was not two');
+  assert.equal(tb.rockets, 4);
+  assert.equal(dropOrdnance(st, cv, tb.id, { w: 'rockets' }), true);
+  assert.ok(!tb.dropped, 'firing her rockets spent the torpedo still under her');
+  const fish = st.torps.length;
+  assert.equal(dropOrdnance(st, cv, tb.id, { w: 'torpedo' }), true, 'her torpedo would not go after her rockets');
+  assert.ok(st.torps.length > fish && tb.dropped, 'the torpedo did not go into the water');
+});
+
 check("a fighter's guns hurt the machine she is firing at", () => {
   // Fighter fire used to come off a single pool of hit points shared by the
   // whole flight -- the one thing in the game that could not hurt an aeroplane
