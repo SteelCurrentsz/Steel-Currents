@@ -29,7 +29,7 @@
 //
 // Every face of hers is one of the model's own, moved, or drawn longer
 // across a cut.
-import { BROAD, CUTS, LONGER } from '../shared/montanaLines.js';
+import { BROAD, CUTS, LONGER, SHIFT, BARBETTE3, montanaZ } from '../shared/montanaLines.js';
 
 const inBox = (b, lo, hi, slack) => ['x', 'y', 'z'].every((ax, c) => !b[ax] || (lo[c] >= b[ax][0] - slack && hi[c] <= b[ax][1] + slack));
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -180,6 +180,23 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], supe
       kept++;
     }
 
+    // ---- her after group: moved aft whole ------------------------------------------
+    // Turret III and what stands abaft it on her quarterdeck (SHIFT): each
+    // seat in it, and every piece of no great size lying wholly in it.
+    const inBand = (x, z) => z >= SHIFT.z[0] && z <= SHIFT.z[1] && Math.abs(x) <= SHIFT.x;
+    let shifted = 0;
+    for (const p of piece.values()) {
+      if (p.lo[1] < SHIFT.floor) continue;
+      if (p.seat) { if (inBand(p.seat.x ?? 0, p.seat.z)) { p.shift = SHIFT.d; shifted++; } continue; }
+      if (p.along !== undefined) continue;
+      if (Math.max(p.hi[0] - p.lo[0], p.hi[2] - p.lo[2]) > 20) continue;
+      if (inBand(p.lo[0], p.lo[2]) && inBand(p.hi[0], p.hi[2])) { p.shift = SHIFT.d; shifted++; }
+    }
+    if (process.env.SHIFTDUMP) {
+      const out = [...piece.values()].filter((p) => p.shift && !p.seat).map((p) => [p.lo, p.hi].map((v) => v.map((c) => c.toFixed(2)).join(',')).join(' .. '));
+      console.log(out.length, out.filter((_, i) => i % Math.ceil(out.length / 60) === 0).join('\n'));
+    }
+
     // ---- her superstructure: the Iowa's breadth --------------------------------
     // What stands up off her main deck in `superstructure.z` ([aft, fore]) is
     // the Iowa's breadth, not broadened: her hull and her main deck are drawn
@@ -259,12 +276,86 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], supe
       let z = p.seat ? p.seat.z : p.along !== undefined ? p.along : P[i * 3 + 2];
       const on = held.get(p)?.find((q) => near(i, q));
       if (on) z = on.along;
-      P[i * 3 + 2] += aft(z);
+      P[i * 3 + 2] += aft(z) - (p.shift ?? 0);
     }
+    // ---- 4: her No.3's barbette, drawn as Turret II's ---------------------------
+    // Turret II's barbette as the model has it (BARBETTE3): a plated ring
+    // `r` across its radius from her deck up to `wall` over it, a collar `r2`
+    // across up to `top` over it, and plated over until her No.3 is drawn on
+    // it; painted as his, standing as high over her deck as his over his.
+    {
+      const { UV, N } = m;
+      const b = BARBETTE3, z2 = montanaZ(b.from);
+      const deckAt = (z0) => {
+        // Her main deck about the ring there: the lowest flat face over 2 m,
+        // under each of eight points round it.
+        const at = (px, pz) => {
+          let y = Infinity;
+          for (let t = 0; t < nf; t++) {
+            const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+            const ny = v.reduce((s, i) => s + NS[i * 3 + 1], 0) / 3;
+            if (Math.abs(ny) < 0.95) continue; // (her decks are wound either way up)
+            const [a, b2, c] = v.map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+            const d = (b2[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b2[2] - a[2]);
+            if (Math.abs(d) < 1e-9) continue;
+            const u = ((px - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (pz - a[2])) / d;
+            const w = ((b2[0] - a[0]) * (pz - a[2]) - (px - a[0]) * (b2[2] - a[2])) / d;
+            if (u < 0 || w < 0 || u + w > 1) continue;
+            const h = a[1] + u * (b2[1] - a[1]) + w * (c[1] - a[1]);
+            if (h > 2 && h < 7) y = Math.min(y, h);
+          }
+          return y;
+        };
+        let y = Infinity;
+        for (let k = 0; k < 8; k++) y = Math.min(y, at(Math.sin(k * Math.PI / 4) * (b.r2 + 0.4), z0 + Math.cos(k * Math.PI / 4) * (b.r2 + 0.4)));
+        return y;
+      };
+      const d2 = deckAt(z2), d3 = deckAt(b.z);
+      if (!Number.isFinite(d2 + d3)) throw new Error(`No.3's barbette: no deck found (${d2}, ${d3})`);
+      // His paint: a face of his barbette's side.
+      let ref = -1;
+      for (let t = 0; t < nf && ref < 0; t++) {
+        const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+        if (Math.abs(v.reduce((s, i) => s + NS[i * 3 + 1], 0) / 3) > 0.2) continue;
+        if (v.every((i) => Math.abs(Math.hypot(P[i * 3], P[i * 3 + 2] - z2) - b.r) < 0.15 && P[i * 3 + 1] > d2 + 0.3 && P[i * 3 + 1] < d2 + b.wall)) ref = t;
+      }
+      if (ref < 0) throw new Error("No.3's barbette: Turret II's side not found");
+      const SEG = 64, nv0 = P.length / 3;
+      const pt = (r, a, y, nx, ny, nz) => {
+        P.push(Math.sin(a) * r, y, b.z + Math.cos(a) * r); NS.push(nx, ny, nz);
+        if (N) N.push(nx, ny, nz);
+        if (UV) UV.push((a * r) / 4, y / 4);
+        return P.length / 3 - 1;
+      };
+      const face = (i, j, k) => { T.push(i, j, k); for (const q of ['G', 'L', 'M']) if (m[q]) m[q].push(m[q][ref]); };
+      // A band of her side, from y0 to y1 at radius r, looking out.
+      const band = (r, y0, y1) => {
+        for (let s = 0; s < SEG; s++) {
+          const a0 = (s / SEG) * 2 * Math.PI, a1 = ((s + 1) / SEG) * 2 * Math.PI;
+          const q = [[a0, y0], [a1, y0], [a1, y1], [a0, y1]].map(([a, y]) => pt(r, a, y, Math.sin(a), 0, Math.cos(a)));
+          face(q[0], q[2], q[1]); face(q[0], q[3], q[2]);
+        }
+      };
+      // A flat ring from r0 out to r1 at y, looking up (or down).
+      const ring = (r0, r1, y, up) => {
+        for (let s = 0; s < SEG; s++) {
+          const a0 = (s / SEG) * 2 * Math.PI, a1 = ((s + 1) / SEG) * 2 * Math.PI;
+          const q = [[r0, a0], [r1, a0], [r1, a1], [r0, a1]].map(([r, a]) => pt(r, a, y, 0, up ? 1 : -1, 0));
+          if (up) { face(q[0], q[1], q[2]); face(q[0], q[2], q[3]); } else { face(q[0], q[2], q[1]); face(q[0], q[3], q[2]); }
+        }
+      };
+      band(b.r, d3 - 0.05, d3 + b.wall);
+      ring(b.r, b.r2, d3 + b.wall, false);
+      band(b.r2, d3 + b.wall, d3 + b.top);
+      ring(0.001, b.r2, d3 + b.top, true);
+      console.log(`montana: No.3's barbette at ${b.z}, ${b.r}/${b.r2} m, her deck ${d3.toFixed(2)} (his ${d2.toFixed(2)}), ${P.length / 3 - nv0} points`);
+    }
+
     console.log(`montana: ${piece.size} pieces, ${whole} moved whole with a mounting, ${kept} kept whole across a cut; `
       + `${BROAD.toFixed(4)} times as broad, ${LONGER} m longer at ${CUTS.map(([c, d]) => `${c} (${d} m)`).join(' and ')}`);
     // Where each seat went, for her datasheet.
-    for (const s of seats) s.to = { x: s.x + (BROAD - 1) * s.x * seatShare(s), z: s.z + aft(s.z) };
+    for (const s of seats) s.to = { x: s.x + (BROAD - 1) * s.x * seatShare(s), z: s.z + aft(s.z) - (inBand(s.x, s.z) ? SHIFT.d : 0) };
+    console.log(`montana: ${shifted} pieces of her after group moved ${SHIFT.d} m further aft`);
     return { loa: 270.4 + LONGER };
   };
 }

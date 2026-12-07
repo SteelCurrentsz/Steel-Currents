@@ -16,7 +16,7 @@
 
 import { KNOTS } from './math.js';
 import { applyTorpedo } from './torpedoes.js';
-import { montanaX, montanaZ, LOA as MONTANA_LOA } from './montanaLines.js';
+import { montanaX, montanaZ, montanaMount, LOA as MONTANA_LOA } from './montanaLines.js';
 import { MONTANA_SEATS } from './montanaSeats.js';
 
 const AP = 'ap';
@@ -26933,13 +26933,14 @@ for (const c of Object.values(SHIP_CLASSES)) {
 {
   // USS Montana (BB-67), the class's name ship, drawn off the Iowa's model
   // made bigger: 121 ft 2 in in the beam for the Iowa's 108 ft 2 in, and
-  // 10.4 m longer amidships, under the Iowa's own superstructure (see
+  // 10.4 m longer amidships, abaft the Iowa's own superstructure, her Turret
+  // III moved aft to be her No.4 with No.3's barbette before it (see
   // shared/montanaLines.js and build/prepare-montana-hull.mjs). Her hull is
   // done; her battery is the Iowa's, moved to where the stretch puts it, until
   // her own turrets and guns are drawn. Her figures are the Maine's, the
   // class's other ship in the yard.
   const I = SHIP_CLASSES.iowa, M = SHIP_CLASSES.maine;
-  const on = (m) => ({ ...m, x: +montanaX(m.x).toFixed(3), z: +montanaZ(m.z).toFixed(3) });
+  const on = (m) => ({ ...m, x: +montanaX(m.x).toFixed(3), z: +montanaMount(m.z).toFixed(3) });
   // Her guns where her build seated them: on her superstructure as on the
   // Iowa's, at her deck edge out with her side.
   const n = {};

@@ -261,7 +261,13 @@ and Turret II as the Iowa's (a cut at the bridge front, z 27.45, was tried and
 put it 5.2 m aft). Her superstructure is the Iowa's, neither broader
 nor longer (`SUPER`, `share()` in the reshape: per vertex, by the deck edge's
 half-breadth at each station); her hull, main deck and deck-edge fittings are
-drawn out round it. Small pieces (boats, lockers) move whole. The build writes
+drawn out round it. Small pieces (boats, lockers) move whole. Turret III and everything
+on her quarterdeck abaft it to the hatches beyond the Oerlikons' screen
+(`SHIFT`, Iowa z −105 to −58 within 11 m of her centreline) move a further
+12.05 m aft as one group (`montanaMount` for their seats); Turret III is her
+No.4, and in the deck it left stands No.3's barbette (`BARBETTE3`, z −61.3,
+22.45 m before No.4 as Turret II is before Turret I), drawn in the reshape as
+Turret II's ring and collar, plated over until No.3 is made. The build writes
 her gun seats to `shared/montanaSeats.js`, which `SHIP_CLASSES.montana` reads
 for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and screws move whole to their
 new seats so they stay round. Her own dazzle (`dazzle()` in

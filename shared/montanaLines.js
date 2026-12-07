@@ -40,6 +40,25 @@ export const CUTS = [[-57.95, 10.4]];
  * round it.
  */
 export const SUPER = { z: [-57.95, 50], floor: 3.9, deck: 4.9, beam: 15.7, edge: 0.6 };
+/**
+ * Her after group, moved aft by `d` on her new length (beyond what CUTS does):
+ * Turret III and all that stands on her quarterdeck abaft it, the Oerlikons'
+ * screen and the hatches abaft that -- whatever lies wholly within `z` along the
+ * Iowa and `x` of her centreline, up off her keel past `floor`, no more than
+ * 20 m long or across -- each as far
+ * from the others as on the Iowa. Turret III becomes her No.4, and the deck
+ * it leaves is No.3's, raised on the barbette in BARBETTE3 to fire over it.
+ */
+export const SHIFT = { z: [-105, -58], x: 11, floor: 3.5, d: 12.05 };
+/**
+ * Her No.3's barbette, drawn as Turret II's is in the model (his pivot at
+ * `from` along the Iowa): plated `r` across its radius from her deck up to
+ * `wall` over it, a collar `r2` across up to `top` over it, plated over until
+ * her No.3 is drawn. At `z` along her: as far from No.4 as Turret II from
+ * Turret I (22.45 m), and as far from her after superstructure as Turret III
+ * stood on the Iowa.
+ */
+export const BARBETTE3 = { z: -61.3, from: 38.0, r: 6.3, r2: 6.6, wall: 2.1, top: 2.54 };
 /** How much longer she is than the Iowa. */
 export const LONGER = CUTS.reduce((s, [, d]) => s + d, 0);
 /** Her length over all, and the Iowa's. */
@@ -47,5 +66,7 @@ export const LOA = 270.4 + LONGER, IOWA_LOA = 270.4;
 
 /** A length along the Iowa, abaft the middle of her, along her. */
 export const montanaZ = (z) => CUTS.reduce((s, [c, d]) => (z < c ? s - d : s), z) + LONGER / 2;
+/** Where a mounting seated that far along the Iowa stands along her: her after group moved aft. */
+export const montanaMount = (z) => montanaZ(z) - (z >= SHIFT.z[0] && z <= SHIFT.z[1] ? SHIFT.d : 0);
 /** Where something seated on the Iowa that far out stands on her. */
 export const montanaX = (x) => x * BROAD;

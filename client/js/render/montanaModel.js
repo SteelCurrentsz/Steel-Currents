@@ -12,7 +12,7 @@
 // moved aft with her quarterdeck, are fitted by seaplaneFits.js.
 import * as D from './montanaHull.data.js';
 import { krissShip } from './krissShip.js';
-import { montanaZ } from '../../../shared/montanaLines.js';
+import { montanaZ, montanaMount } from '../../../shared/montanaLines.js';
 
 const SHIP = krissShip({
   id: 'montana', data: D,
@@ -20,8 +20,8 @@ const SHIP = krissShip({
   paints: { steel: 0x8a9ba4, steelDark: 0x3e4b57, gun: 0x8a9ba4, gunDark: 0x3e4b57, deckDark: 0x2f3a44 },
   lift: 0.12,
   // The Iowa's belt, armour deck and barbettes (see iowaModel.js), her
-  // citadel carried with her ends.
-  armour: { citadel: [montanaZ(-80), montanaZ(70)], deck: 3.7, foot: -4.6, inset: 0.5, barbette: 6.0 },
+  // citadel carried with her ends (aft, with her No.4 moved aft).
+  armour: { citadel: [montanaMount(-80), montanaZ(70)], deck: 3.7, foot: -4.6, inset: 0.5, barbette: 6.0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

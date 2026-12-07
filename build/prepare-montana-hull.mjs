@@ -27,7 +27,7 @@ import { prepare } from './kriss-hull.mjs';
 import { iowaConfig } from './iowa-config.mjs';
 import { dazzle, IOWA_PAINTS } from './iowa-camo.mjs';
 import { montanaReshape } from './montana-reshape.mjs';
-import { BROAD, LOA, SUPER, montanaZ } from '../shared/montanaLines.js';
+import { BROAD, LOA, SUPER, montanaZ, montanaMount } from '../shared/montanaLines.js';
 import { writeFileSync } from 'node:fs';
 import { SHIP_CLASSES } from '../shared/ships.js';
 
@@ -77,12 +77,12 @@ const CAMO = dazzle({
 
 // ---- her description: the Iowa's, moved to her ---------------------------------
 const along = (b, dz) => ({ ...b, z: b.z.map((v) => v + dz), ...(b.not ? { not: b.not.map((n) => ({ ...n, z: n.z.map((v) => v + dz) })) } : {}) });
-const pivots = I.kinds.main.gun.pivots.map(([x, z]) => [x, +montanaZ(z).toFixed(3)]);
+const pivots = I.kinds.main.gun.pivots.map(([x, z]) => [x, +montanaMount(z).toFixed(3)]);
 const kinds = {
   ...I.kinds,
   main: {
     ...I.kinds.main,
-    boxes: I.kinds.main.boxes.map((b, i) => along(b, montanaZ(I.kinds.main.gun.pivots[i][1]) - I.kinds.main.gun.pivots[i][1])),
+    boxes: I.kinds.main.boxes.map((b, i) => along(b, montanaMount(I.kinds.main.gun.pivots[i][1]) - I.kinds.main.gun.pivots[i][1])),
     gun: { ...I.kinds.main.gun, pivots },
   },
   screw: {
