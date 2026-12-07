@@ -254,9 +254,15 @@ taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'
 The Montana (`montana`, Dec 2026) is the Iowa's model made bigger by
 `build/prepare-montana-hull.mjs` (the Iowa's description is in
 `build/iowa-config.mjs`; `build/montana-reshape.mjs` does the work): 121.2 ft
-beam for 108.2 (`BROAD`), and 10.4 m put in amidships between her funnels
-(Iowa z −8.8, the one clean station there; `CUTS` in `shared/montanaLines.js`).
-Turrets, gun mounts, tubs, the plates under them and screws move whole to their
+beam for 108.2 (`BROAD`), and 10.4 m longer amidships: 5.2 m at the front of
+her bridge (Iowa z 27.45, drawing out the 01 deckhouse's plain stretch) and
+5.2 m between her after superstructure and Turret III (z −57.95; `CUTS` in
+`shared/montanaLines.js`). Her superstructure is the Iowa's, neither broader
+nor longer (`SUPER`, `share()` in the reshape: per vertex, by the deck edge's
+half-breadth at each station); her hull, main deck and deck-edge fittings are
+drawn out round it. Small pieces (boats, lockers) move whole. The build writes
+her gun seats to `shared/montanaSeats.js`, which `SHIP_CLASSES.montana` reads
+for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and screws move whole to their
 new seats so they stay round. Her own dazzle (`dazzle()` in
 `iowa-camo.mjs`). Hull only so far: her battery in `SHIP_CLASSES.montana` is
 the Iowa's moved to her seats, standing in until her turrets and guns are done.

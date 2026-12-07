@@ -43,7 +43,7 @@ const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a
  * nearest of `seats` (within 3 m). `keep`: [{ box, z }] -- what lies wholly in
  * `box` is moved as if it stood at z along her.
  */
-export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
+export function montanaReshape({ seats, rigid = [], mounts = [], keep = [], superstructure = null }) {
   return (m) => {
     const { P, NS, T } = m;
     const nv = P.length / 3, nf = T.length / 3;
@@ -99,7 +99,10 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
           if (inside && d < bd) { bd = d; best = s; }
         }
         if (!best) continue;
-        for (const p of g.runs) p.seat = { x: best.x, z: best.z };
+        // A mounting up on her superstructure goes with it, not out with her
+        // side.
+        best.high = g.lo[1] > (superstructure ? superstructure.deck : Infinity);
+        for (const p of g.runs) p.seat = best;
         whole += g.runs.length;
       }
     }
@@ -108,7 +111,7 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
     for (const p of piece.values()) {
       if (p.seat) continue;
       const s = seats.find((q) => [p.lo[0], p.hi[0]].every((x) => [p.lo[2], p.hi[2]].every((z) => Math.hypot(x - q.x, z - q.z) <= q.r[0] + 0.3)));
-      if (s) { p.seat = { x: s.x, z: s.z }; whole++; }
+      if (s) { p.seat = s; whole++; }
     }
     for (const p of piece.values()) {
       if (p.seat) continue;
@@ -177,9 +180,47 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
       kept++;
     }
 
+    // ---- her superstructure: the Iowa's breadth --------------------------------
+    // What stands up off her main deck in `superstructure.z` ([aft, fore]) is
+    // the Iowa's breadth, not broadened: her hull and her main deck are drawn
+    // out under and round it. Within 0.6 m of the Iowa's deck edge a point goes
+    // out by more and more of her broadening, all of it at the edge, so her
+    // rails, chocks and deck-edge guns go out with her side; and forward of
+    // `z[1]` the whole of her is broadened again over 4 m. Every point by the
+    // same rule, so nothing joined is torn apart -- and anything small (under
+    // 3 m) by the rule at its middle, whole, so a fitting is not sheared.
+    const SUP = superstructure;
+    const half = new Map(), bin = (z) => Math.round(z * 2);
+    if (SUP) for (let i = 0; i < nv; i++) {
+      const y = P[i * 3 + 1];
+      if (y < SUP.floor - 0.6 || y > SUP.deck + 0.3) continue;
+      const k = bin(P[i * 3 + 2]), x = Math.abs(P[i * 3]);
+      if (x > (half.get(k) ?? 0)) half.set(k, x);
+    }
+    // Her edge at each half metre, gaps filled from the nearest measured.
+    if (SUP) {
+      const ks = [...half.keys()].sort((a, b) => a - b);
+      for (let k = ks[0]; k <= ks[ks.length - 1]; k++) {
+        if (half.has(k)) continue;
+        let d = 1; while (!half.has(k - d) && !half.has(k + d)) d++;
+        half.set(k, Math.max(half.get(k - d) ?? 0, half.get(k + d) ?? 0));
+      }
+    }
+    // How much of her broadening a point at (x, y, z) takes: 0 to 1.
+    const share = (x, y, z) => {
+      if (!SUP || y < SUP.floor || z < SUP.z[0]) return 1;
+      const inside = z <= SUP.z[1] ? 1 : 1 - smooth(SUP.z[1], SUP.z[1] + 4, z);
+      if (!inside) return 1;
+      const e = half.get(bin(z)) ?? 0;
+      return 1 - inside * (1 - smooth(e - 0.6, e - 0.1, Math.abs(x)));
+    };
+    // A mounting up on her superstructure goes with it; one on her main deck
+    // goes out with her side.
+    const seatShare = (s) => (s.high ? share(s.x, Infinity, s.z) : 1);
+
     // ---- 1: broader --------------------------------------------------------------
     const moved = new Uint8Array(nv);
-    const off = (x, z) => {
+    const off = (x, y, z) => {
       // How far out a point goes: BROAD times as far, but about a seat less of
       // that, down to its seat's own move within the seat's inner radius.
       let w = 1, sx = 0;
@@ -187,17 +228,22 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
         const d = Math.hypot(x - s.x, z - s.z);
         if (d >= s.r[1]) continue;
         const ws = smooth(s.r[0], s.r[1], d);
-        if (ws < w) { w = ws; sx = s.x; }
+        if (ws < w) { w = ws; sx = s.x * seatShare(s); }
       }
-      return [(BROAD - 1) * (w * x + (1 - w) * sx), w];
+      const f = share(x, y, z);
+      return [(BROAD - 1) * (w * x * f + (1 - w) * sx), w * f];
     };
-    for (const [r, p] of piece) p.root = r;
     for (let i = 0; i < nv; i++) {
       const p = piece.get(find(pid[i]));
       if (!p || moved[i]) continue;
       moved[i] = 1;
       let dx, w;
-      if (p.seat) { dx = (BROAD - 1) * p.seat.x; w = 0; } else [dx, w] = off(P[i * 3], P[i * 3 + 2]);
+      if (p.seat) { dx = (BROAD - 1) * p.seat.x * seatShare(p.seat); w = 0; }
+      // Small things (a boat, a locker, a cradle) move whole, by where they stand,
+      // so one lying across her deck edge isn't sheared.
+      else if (Math.max(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1]) < 4 && p.hi[2] - p.lo[2] < 12) {
+        dx = off((p.lo[0] + p.hi[0]) / 2, p.lo[1], (p.lo[2] + p.hi[2]) / 2)[0]; w = 0;
+      } else [dx, w] = off(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
       P[i * 3] += dx;
       // Her normals with her: drawn out across, a face leans less across.
       const k = 1 + (BROAD - 1) * w;
@@ -217,6 +263,8 @@ export function montanaReshape({ seats, rigid = [], mounts = [], keep = [] }) {
     }
     console.log(`montana: ${piece.size} pieces, ${whole} moved whole with a mounting, ${kept} kept whole across a cut; `
       + `${BROAD.toFixed(4)} times as broad, ${LONGER} m longer at ${CUTS.map(([c, d]) => `${c} (${d} m)`).join(' and ')}`);
+    // Where each seat went, for her datasheet.
+    for (const s of seats) s.to = { x: s.x + (BROAD - 1) * s.x * seatShare(s), z: s.z + aft(s.z) };
     return { loa: 270.4 + LONGER };
   };
 }
