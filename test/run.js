@@ -8390,7 +8390,7 @@ check('HMS Agincourt is in the Great War\'s yard with the Revenge, armed with se
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const eras = [...html.matchAll(/data-era="(\w+)"/g)].map((m) => m[1]);
   // (And the Premium store's hulls after them.)
-  assert.deepEqual(eras, ['ww1', 'wwii', 'modern', 'civil', 'premium'], `the eras on offer are ${eras}`);
+  assert.deepEqual(eras, ['ww1', 'wwii', 'modern', 'civil', 'premium', 'designs'], `the eras on offer are ${eras}`);
   const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
   assert.ok(/ww1: WWI_ORDER/.test(main), 'the WWI button opens no yard');
   const cls = SHIP_CLASSES.agincourt;
@@ -34153,7 +34153,7 @@ await loadB52();
 check('the bomber yard has a WWII list and a Modern list, and the B-52H is the Modern one', () => {
   assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Modern', 'Premium']);
   assert.deepEqual(bomberOrder('modern'), ['stratofortress']);
-  assert.deepEqual(bomberOrder('premium'), ['me262', 'me262u4']);
+  assert.deepEqual(bomberOrder('premium'), ['me262', 'me262u4', 'a10', 'ac130']);
   assert.ok(bomberOrder('ww2').includes('lancaster') && !bomberOrder('ww2').includes('stratofortress'));
   assert.equal(bomberOrder('ww2').length + bomberOrder('modern').length + bomberOrder('premium').length, BOMBER_ORDER.length);
   const b = BOMBERS.stratofortress;
