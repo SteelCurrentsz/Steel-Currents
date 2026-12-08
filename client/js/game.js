@@ -234,6 +234,13 @@ function funnelsOf(cls) {
 // A hole off the wire, and where it is in the world.
 const LEAK_H = { k: 'tanks', x: 0, y: 0, z: 0 };
 const LEAK_P = new THREE.Vector3();
+// Scratch for a burning aeroplane's fire: where it is, how she is moving, and
+// where the flame ends.
+const FIRE_H = { k: 'tanks', x: 0, y: 0, z: 0 };
+const FIRE_P = new THREE.Vector3();
+const FIRE_V = new THREE.Vector3();
+const FIRE_T = new THREE.Vector3();
+const WRECK_M = new THREE.Matrix4();
 const EYE_UP = new THREE.Vector3();
 const EYE_TOP = new THREE.Vector3();
 const EYE_BACK = new THREE.Vector3();
@@ -1117,6 +1124,8 @@ export class Battle {
     this.selected = shipId;
     // When each damaged flight last put up a puff of smoke.
     this.planeSmoke = new Map();
+    // The same for each heavy squadron's burning machines.
+    this.heavySmoke = new Map();
     // Aeroplanes just off a deck, and how far the deck model was from where
     // the simulation put them. See flyLaunched.
     this.handover = new Map();
@@ -11363,6 +11372,7 @@ export class Battle {
     // them as she actually has.
     this.scene.flights.begin();
     this.scene.gunFlashes.begin();
+    this.scene.planeFires.begin();
     // The moment the snapshot these were drawn from was taken (`a` is taken
     // for each flight's wing below).
     const drawnAt = a.st;
@@ -11525,7 +11535,10 @@ export class Battle {
       // ship that owns it, and there was nothing to draw before: a flight was
       // one hit-point bar, so every machine in it was in identical condition
       // by definition and none of them could be the one that had been hit.
-      if (pl.sm > 0) this.smokeFlight(pl, dt, mask);
+      if (pl.sm > 0 || pl.fl) {
+        this.smokeFlight(pl, dt, mask, kind, a.span, mine ? pathOf(mine) : null,
+          mine ? mine.v : gs);
+      }
     }
     for (const w of this.wrecks) {
       if (w.heavy) continue;
@@ -11550,7 +11563,6 @@ export class Battle {
     }
     this.scene.flights.end();
     this.scene.gunFlashes.end(dt);
-    this.scene.contrails.update(dt, this.scene.camera);
     this.scene.smokeScreens.update(dt);
 
     // The heavy squadrons, four thousand feet over the lot of them. They are
@@ -11678,8 +11690,16 @@ export class Battle {
         this.planeSmoke.delete(id);
       }
     }
+    for (const id of [...this.heavySmoke.keys()]) {
+      if (!(a.bombers || []).some((q) => q.i === id)) this.heavySmoke.delete(id);
+    }
     // The ones that are not flying any more: the wrecks on their way down.
     this.stepWrecks(dt);
+    // And what they all left in the air, laid this frame -- after the heavies
+    // and the wrecks are where they are drawn, so every trail, every leak and
+    // every fire starts at the aeroplane and not a frame behind her.
+    this.scene.planeFires.end(dt);
+    this.scene.contrails.update(dt, this.scene.camera);
   }
 
   /**
@@ -11794,14 +11814,38 @@ export class Battle {
    * Off the slots they are actually flying in, so what streams is the second
    * aeroplane of the second section rather than a smudge at the leader's tail.
    */
-  smokeFlight(pl, dt, mask = 0) {
+  smokeFlight(pl, dt, mask = 0, kind = null, span = 12, path = null, speed = 0) {
     // Where each machine's trail last had a puff laid, so the next is laid
     // along the way she has flown since: see Effects.smokeRun.
     let runs = this.planeSmoke.get(pl.i);
     if (!runs) { runs = []; this.planeSmoke.set(pl.i, runs); }
     const y = this.planeHeight(pl);
+    // Which way she is going through the air, which is the way her fire and
+    // smoke stream back off her.
+    const vel = FIRE_V;
+    if (path) vel.set(path.x * speed, path.y * speed, path.z * speed);
+    else vel.set(Math.sin(pl.h || 0) * speed, pl.vy || 0, Math.cos(pl.h || 0) * speed);
+    // The ones alight, each burning where she was hit -- her holed tank, her
+    // engine -- on the machine that is hit, with the flame on her and the
+    // smoke starting where the flame ends.
+    const alight = new Set();
+    const fl = pl.fl || [];
+    const eye = this.scene.camera.position;
+    for (let k = 0; kind && k + 4 < fl.length; k += 5) {
+      const st = fl[k];
+      const h = FIRE_H;
+      h.k = fl[k + 1] ? 'engine' : 'tanks';
+      h.x = fl[k + 2] / 100; h.y = fl[k + 3] / 100; h.z = fl[k + 4] / 100;
+      const p = this.scene.flights.pointOn(kind, st, h, span, FIRE_P);
+      if (!p) continue;
+      alight.add(st);
+      const size = Math.max(0.7, Math.min(1.5, span / 12));
+      const tip = this.scene.planeFires.burn(`${pl.i}/${st}`, p, vel, size, 1, eye, FIRE_T);
+      const run = runs[st] || (runs[st] = {});
+      this.scene.effects.smokeRun(run, tip.x, tip.y, tip.z, { fire: 1 });
+    }
     // Off her engine and wing roots, a few metres behind the middle of her,
-    // so the flame streams back from her rather than burning through her.
+    // for the rest: a hurt machine with no fire on the wire.
     const bx = -Math.sin(pl.h || 0) * 3, bz = -Math.cos(pl.h || 0) * 3;
     // The stations actually flying, the furthest back first: the hurt ones
     // are the last in the formation, because a leader whose machine is shot
@@ -11814,15 +11858,20 @@ export class Battle {
     const leaking = new Set();
     const lp = pl.lp || [];
     for (let k = 0; k + 3 < lp.length; k += 4) leaking.add(lp[k]);
-    const smokers = slots.filter((q) => !leaking.has(q));
-    const n = Math.min(Math.max(0, pl.sm - leaking.size), smokers.length);
+    const smokers = slots.filter((q) => !leaking.has(q) && !alight.has(q));
+    const n = Math.min(Math.max(0, (pl.sm || 0) - leaking.size - alight.size), smokers.length);
     // The ones on fire, rather than only trailing oil or glycol.
-    const fb = Math.min(pl.fb || 0, n);
+    const fb = Math.min(Math.max(0, (pl.fb || 0) - alight.size), n);
     for (let i = 0; i < n; i++) {
       const s = slotAt(smokers[i], pl.h || 0);
       const run = runs[smokers[i]] || (runs[smokers[i]] = {});
-      this.scene.effects.smokeRun(run, pl.x + s.x + bx, y + s.y, pl.z + s.z + bz,
-        { fire: i < fb ? 1 : 0 });
+      const at = FIRE_P.set(pl.x + s.x + bx, y + s.y, pl.z + s.z + bz);
+      if (i < fb) {
+        const tip = this.scene.planeFires.burn(`${pl.i}/${smokers[i]}`, at, vel, 1, 1, eye, FIRE_T);
+        this.scene.effects.smokeRun(run, tip.x, tip.y, tip.z, { fire: 1 });
+      } else {
+        this.scene.effects.smokeRun(run, at.x, at.y, at.z, { fire: 0 });
+      }
     }
   }
 
@@ -11934,6 +11983,36 @@ export class Battle {
         return out.applyMatrix4(m);
       });
     }
+    // And fire, on the machines alight: out of the hole that set her going,
+    // or her inboard engine, with the smoke off the end of the flame.
+    if (bm.fl) {
+      const kind = bm.b || 'lancaster';
+      let runs = this.heavySmoke.get(bm.i);
+      if (!runs) { runs = []; this.heavySmoke.set(bm.i, runs); }
+      const sp = v || 80;
+      const vel = FIRE_V.set(Math.sin(heading) * Math.cos(pitch || 0) * sp, Math.sin(pitch || 0) * sp,
+        Math.cos(heading) * Math.cos(pitch || 0) * sp);
+      const h = FIRE_H;
+      for (let k = 0; k + 4 < bm.fl.length; k += 5) {
+        const st = bm.fl[k];
+        if (mask ? !((mask >> st) & 1) : st >= n) continue;
+        h.k = bm.fl[k + 1] ? 'engine' : 'tanks';
+        h.x = bm.fl[k + 2] / 100; h.y = bm.fl[k + 3] / 100; h.z = bm.fl[k + 4] / 100;
+        // An engine fire is in one of her engines out on the wing, not in
+        // her nose where a single-engined machine's would be.
+        const p = FIRE_P;
+        if (h.k === 'engine' || !this.scene.heavies.pointOn(kind, h, half * 2, p)) {
+          p.set((h.x >= 0 ? 1 : -1) * half * 0.2, -0.6, 0);
+        }
+        vicAt(st, heading, at);
+        m.makeRotationFromEuler(HEAVY_E.set(-(pitch || 0), heading, -(bank || 0), 'YXZ'))
+          .setPosition(x + at.x, y + at.y, z + at.z);
+        p.applyMatrix4(m);
+        const tip = this.scene.planeFires.burn(`${bm.i}/h${st}`, p, vel, Math.min(2, half / 9), 1, eye, FIRE_T);
+        const run = runs[st] || (runs[st] = {});
+        this.scene.effects.smokeRun(run, tip.x, tip.y, tip.z, { fire: 1, heavy: true });
+      }
+    }
   }
 
   /**
@@ -12026,6 +12105,21 @@ export class Battle {
     this.pieces.step(dt, fx, (x, z) => this.scene.ocean.heightAt(x, z));
     for (let i = this.wrecks.length - 1; i >= 0; i--) {
       const w = this.wrecks[i];
+      const tr = w.trail === undefined ? 1 : w.trail;
+      // A burning one burns on her, at her wing root -- the tank -- or at a
+      // heavy's inboard engine, and her smoke comes off the end of the flame.
+      // Drawn where she was drawn this frame, before she is moved on.
+      if (tr >= 1) {
+        const span = w.span || (w.heavy ? 31 : 12);
+        const side = (w.fireSide ?? (w.fireSide = Math.random() < 0.5 ? -1 : 1));
+        const p = FIRE_P.set(side * span * (w.heavy ? 0.11 : 0.12), w.heavy ? -0.6 : 0, w.heavy ? 0 : 0.4)
+          .applyMatrix4(planeMatrix(w.x, w.y, w.z, w.heading, w.bank, w.pitch, WRECK_M));
+        const size = w.heavy ? 1.8 : 1.1;
+        const tip = this.scene.planeFires.burn(w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
+          this.scene.camera.position, FIRE_T);
+        w.fireTip = w.fireTip || new THREE.Vector3();
+        if (tip) w.fireTip.copy(tip).sub(FIRE_V.set(w.x, w.y, w.z));
+      } else w.fireTip = null;
       const drag = Math.pow(0.72, dt);
       w.vx *= drag; w.vz *= drag;
       w.vy = w.vy * drag - 9.81 * dt;
@@ -12051,8 +12145,9 @@ export class Battle {
       // with the fire streaming off the head of it, one gliding down on an
       // empty tank leaves almost nothing.
       w.run = w.run || {};
-      const tr = w.trail === undefined ? 1 : w.trail;
-      fx.smokeRun(w.run, w.x, w.y, w.z, {
+      // The smoke off the end of her flame, which has moved on with her.
+      const ft = w.fireTip;
+      fx.smokeRun(w.run, w.x + (ft ? ft.x : 0), w.y + (ft ? ft.y : 0), w.z + (ft ? ft.z : 0), {
         fire: tr >= 1 ? 1 : tr >= 0.6 ? 0.45 : 0, thick: Math.max(0.35, tr), heavy: !!w.heavy,
       });
       const sea = this.scene.ocean.heightAt(w.x, w.z);

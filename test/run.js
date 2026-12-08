@@ -18333,6 +18333,43 @@ check('fuel streams out of the hole in her tank, on the machine that has it', ()
   assert.ok(!rows.some((r) => r[0] === slotOf(live[1])), 'a burning machine is drawn trailing vapour');
 });
 
+check('a burning aeroplane burns where she was hit, and the wire says where', () => {
+  // The flame is drawn on her, out of the tank or the engine that caught --
+  // so the airframe has to remember which, and the wire has to carry it.
+  let tank = null;
+  for (let i = 0; i < 400 && !tank; i++) {
+    const m = freshAirframe(1000);
+    m.parts.engine.hp = 0;
+    hitAirframe(m, 400, 0.02, (i + 0.5) / 400);
+    if (m.fire > 0) tank = m;
+  }
+  assert.ok(tank, 'no round through her tanks ever set her alight');
+  assert.equal(tank.fireAt && tank.fireAt.k, 'tanks', 'a tank fire is not recorded in her tanks');
+  const last = tank.holes.filter((q) => q.k === 'tanks').pop();
+  if (last) assert.equal(tank.fireAt.x, last.x, 'the fire is not at the hole that lit it');
+
+  const world = generateWorld(78, 'open_ocean');
+  const st = createState(world, { mode: 'deathmatch' });
+  const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, index: 0 });
+  cv.x = 0; cv.z = 0;
+  const p = addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: -2000, count: 3 });
+  const live = p.machines.filter((m) => m.alive && !m.left);
+  for (const m of live) { m.fire = 0; m.leak = 0; }
+  live[1].fire = 0.5;
+  live[1].fireAt = { k: 'engine', x: -0.05, y: 0.02, z: 0.8 };
+  live[2].fire = 0.5;
+  const snap = buildSnapshot(st, 0, cv.id, 0, true);
+  const w = snap.bombers.find((q) => q.i === p.id);
+  assert.ok(w && w.fl, 'nothing on the wire says she is burning');
+  const rows = [];
+  for (let k = 0; k < w.fl.length; k += 5) rows.push(w.fl.slice(k, k + 5));
+  const slotOf = (m) => m.slot ?? p.machines.indexOf(m);
+  assert.equal(rows.length, 2, `two machines are alight, the wire says ${rows.length}`);
+  assert.deepEqual(rows[0], [slotOf(live[1]), 1, -5, 2, 80], 'not in the engine that caught');
+  assert.equal(rows[1][0], slotOf(live[2]), 'the second fire is on the wrong machine');
+  assert.equal(rows[1][1], 0, 'a fire with no place recorded is not put in her tanks');
+});
+
 check('a strike pays for what it does', () => {
   // The whole point of a close-range battery. A strike used to fly through
   // anything at all without losing a single aeroplane -- the flight's shared

@@ -276,6 +276,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   else's doomed or one-way machine turns for the ship that launched her
   (`goHome`) and ditches there when her fuel is gone.
 
+## Aircraft trails and fire (`render/airfx.js`)
+
+- Contrails, wingtip vapour and fuel leaks are camera-facing ribbons whose
+  vapour is drawn by a shader (`TRAIL_FRAG`: round soft core, edges eaten by
+  noise billows that grow with age); laid straight, only wind drift and a
+  slow sway, no snaking. `KIND` sets each one's life, widths and billow.
+  Fuel comes out of the hole (`leakFx`, `lp` on the wire), dense from the hole.
+- A burning machine's flame is drawn on her (`PlaneFires`, flickering crossed
+  blades streaming back along her flight path) at the place the fire caught:
+  `a.fireAt` (shared/airframe.js `whereHit`, the tank or engine hole), sent as
+  `fl` (5 numbers a machine: station, 1 engine / 0 tank, x, y, z hundredths).
+  Smoke (`smokeRun`) starts at the flame's tip. Flights in `smokeFlight`,
+  heavies in `heavyAir`, burning wrecks in `stepWrecks`.
+- `contrails.update` and `planeFires.end` run after the heavies and wrecks
+  are placed, so nothing is laid a frame behind its aeroplane.
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,
