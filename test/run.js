@@ -33965,6 +33965,22 @@ check('a flown Me 262 is a fighter in the cockpit: ring, handling, triggers, no 
   assert.ok(/if \(!this\.turret && f\.jet\) \{\s*this\.net\.send\(\{ t: 'gunj'/.test(game), 'a flown jet\'s trigger is not sent');
 });
 
+check('a flown aeroplane\'s guns never run dry but are reloaded, and only bombers ride their bombs down', () => {
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/const BELT_PER_GUN = \d+/.test(game) && /const RELOAD_S = \d+/.test(game), 'no belt and no reload');
+  assert.ok(/if \(f\.ammo <= 0 && Number\.isFinite\(f\.belt\)\) \{\s*f\.reload = RELOAD_S/.test(game), 'a shot-out belt is never changed');
+  assert.ok(/f\.reload = 0; f\.ammo = f\.belt;/.test(game), 'a new belt never goes in');
+  assert.ok(/\(f\.ammo > 0 && !\(f\.reload > 0\)\)/.test(game), 'the guns fire while the belt is being changed');
+  assert.ok(/return \{ ammo: J\.per \* J\.n, belt: J\.per \* J\.n/.test(game), 'a jet\'s cannon never reload');
+  // The bomb camera: a heavy with bombs, and an aeroplane flown with bombs.
+  assert.ok(/if \(f && f\.heavy\) return f\.jet \? 0 : f\.id;/.test(game), 'a jet is offered a camera on bombs she has not got');
+  assert.ok(/q\.kind === 'bombs' && q\.n > 0\)\) f\.hadBombs = true;\s*return f\.hadBombs \? f\.id : 0;/.test(game),
+    'a dive bomber cannot ride her bombs down, or a fighter is offered the key');
+  assert.ok(/snap\.planes \|\| \[\]\)\.find\(\(q\) => q\.i === this\.shellFrom\)/.test(game), 'the camera cannot find a flown aeroplane\'s bombs');
+  const hud = readFileSync(new URL('../client/js/hud.js', import.meta.url), 'utf8');
+  assert.ok(/setAmmo\(n, reload = 0\)/.test(hud), 'the trigger never says it is reloading');
+});
+
 check('a long press on an iPad never starts a text selection over the cockpit', () => {
   // Safari reads only the prefixed property: a thumb held through a long turn
   // began selecting text, and the touches went to the selection for good.

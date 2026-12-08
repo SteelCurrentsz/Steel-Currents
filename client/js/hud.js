@@ -1687,13 +1687,20 @@ class HudBase {
     if (el.flyFar) el.flyFar.hidden = !far;
   }
 
-  /** Rounds left in her guns, on both triggers. */
-  setAmmo(n) {
+  /**
+   * Rounds left in the belt in her guns, on both triggers -- or, while a new
+   * belt is going in, the seconds until it is.
+   */
+  setAmmo(n, reload = 0) {
     const el = this.el;
-    const txt = n === Infinity ? '\u221e' : String(Math.max(0, Math.round(n)));
+    const txt = reload > 0 ? `\u21bb${Math.ceil(reload)}s`
+      : n === Infinity ? '\u221e' : String(Math.max(0, Math.round(n)));
     for (const [a, b] of [[el.flyAmmo, el.flyGuns], [el.flyAmmo2, el.flyGuns2]]) {
       if (a && a.textContent !== txt) a.textContent = txt;
-      if (b) b.classList.toggle('empty', n <= 0);
+      if (b) {
+        b.classList.toggle('empty', n <= 0 || reload > 0);
+        b.classList.toggle('reloading', reload > 0);
+      }
     }
   }
 
