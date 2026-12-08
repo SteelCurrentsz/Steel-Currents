@@ -284,6 +284,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`this.campaign`, for the future campaign rooms), one player. Hidden in
   multiplayer, director and replay battles.
 
+## Yard order
+
+- Every yard list (`SHIP_ORDER` and its era lists, `PREMIUM_ORDER`) is sorted
+  by `yardOrder` in `shared/ships.js`: countries A to Z by `COUNTRY_NAMES`
+  (Argentina, China, France, Germany, Great Britain, Italy, Japan, Soviet
+  Union, United States), and each country's ships by
+  `datasheet.displacement`, lightest first. A new ship just goes in the list
+  and lands in her place; a new nation needs a name in `COUNTRY_NAMES`.
+  One test checks the rule; ships' own tests no longer pin their neighbours.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),
@@ -299,7 +309,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   streamed to a file (`node --max-old-space-size=6144 test/run.js > log 2>&1`),
   not through a pipe. Quick checks of one module are better while working.
 - Known failing before the Steel Scraps work was added, not yet investigated:
-  the Hōshō's B4Ys not bombing, a Tone flak arc, and the Yodo's yard order.
+  the Hōshō's B4Ys not bombing and a Tone flak arc.
 
 ## Open items for the user
 

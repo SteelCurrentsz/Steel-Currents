@@ -26990,9 +26990,34 @@ export const HULL_TOUGHNESS = 2.3;
 // much else she could have taken.
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
 
-export const SHIP_ORDER = ['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
+/**
+ * The countries, by the names the yard sorts them under: alphabetically, and
+ * within each, her ships from the lightest to the heaviest by the displacement
+ * on her datasheet (`yardOrder`). A new nation needs its name here, or its
+ * ships go after everyone else's.
+ */
+export const COUNTRY_NAMES = {
+  arg: 'Argentina', chn: 'China', fra: 'France', ger: 'Germany', gbr: 'Great Britain',
+  ita: 'Italy', jpn: 'Japan', sov: 'Soviet Union', usa: 'United States',
+};
+
+/**
+ * A list of hulls in the yard's order: country by country, A to Z, and each
+ * country's ships by tonnage, lightest first. Two of the same tonnage keep the
+ * order they were given in.
+ */
+export function yardOrder(ids) {
+  const country = (id) => COUNTRY_NAMES[SHIP_CLASSES[id]?.nation] || '\uffff';
+  const tons = (id) => SHIP_CLASSES[id]?.datasheet?.displacement ?? Infinity;
+  return ids
+    .map((id, i) => ({ id, i, c: country(id), t: tons(id) }))
+    .sort((a, b) => a.c.localeCompare(b.c, 'en') || a.t - b.t || a.i - b.i)
+    .map((x) => x.id);
+}
+
+export const SHIP_ORDER = yardOrder(['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
   'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'i53', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'montana', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2', 'yumihari',
-  'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm'];
+  'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'tiger', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm']);
 
 /**
  * The yard's list split by era, for the choice the ship icon offers before the
@@ -27068,7 +27093,7 @@ export const CIVIL_ORDER = SHIP_ORDER.filter((id) => CIVIL_SHIPS.has(id));
  * captain finds them under Premium Equipment, Ships. Every one of them sails
  * as any other hull does once she is in a fleet (see PLAYABLE).
  */
-export const PREMIUM_ORDER = ['tillman', 'oregon', 'hannover', 'ushakov', 'aki'];
+export const PREMIUM_ORDER = yardOrder(['tillman', 'oregon', 'hannover', 'ushakov', 'aki']);
 
 /**
  * What the store keeps in a department of its own, Special: things that sail
