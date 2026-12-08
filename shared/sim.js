@@ -2466,29 +2466,65 @@ function everyMount(cls) {
 }
 
 /**
- * Order one unit of `team` -- and its fleet or squadron -- onto a target, or
- * with `targetId` 0 hand it back to its own officers.
+ * The aeroplane a ship or a gun ashore has been put on off the plot, while it
+ * flies -- the one its anti-aircraft guns go for first. See orderAttack.
+ */
+function orderedAir(state, u) {
+  const o = u.airOrd;
+  if (!o) return null;
+  const foe = attackFoe(state, o.k, o.id);
+  if (!foe || foe.dead || foe.team === u.team) { u.airOrd = null; return null; }
+  return foe;
+}
+
+/** How much harder a ship's close-range battery bites the aeroplane she was put on. */
+const AIR_ORDER_FOCUS = 1.6;
+
+/** What her close-range battery is worth against this aeroplane: more if she was put on it. */
+function airFocus(ship, k, id) {
+  const o = ship.airOrd;
+  return o && o.k === k && o.id === id ? AIR_ORDER_FOCUS : 1;
+}
+
+/** Whether a ship has anything at all to shoot an aeroplane with. */
+function shipHasAa(cls) {
+  return !!cls.aa || cls.gun?.role === 'dp' || cls.secondary?.role === 'dp' || dpMounts(cls).length > 0;
+}
+
+/**
+ * Order one unit -- and its fleet or squadron -- onto a target, or with
+ * `targetId` 0 hand it back to its own officers.
+ *
+ * `team` is whose units may be ordered: the giver's side in a multiplayer
+ * battle, or null for either side's, so the enemy's line can be set on our
+ * own ships as readily as ours on theirs. Whatever the unit, the target has
+ * to be the other side's from where the unit stands.
  *
  * `kind` is what the unit is (one of ATTACK_KINDS) and `foeKind` what the
  * target is (a ship, a battery, a flight, a heavy squadron, the town or a
- * sea wall). Not everything can go for everything: a ship's guns and a
- * battery are not laid on aircraft here, and aeroplanes are not sent at the
- * town. Returns how many units took the order.
+ * sea wall). Anything can be put on anything: a ship or a flak battery put on
+ * an aeroplane has its anti-aircraft guns go for her first, and a heavy that
+ * cannot shoot at aircraft with her bombs goes after it and leaves it to her
+ * gunners. A gun ashore with nothing that points up, and a fighter with no
+ * bombs at the town, are the only ones left out. Returns how many units took
+ * the order.
  */
 export function orderAttack(state, team, kind, id, foeKind, targetId) {
   if (!ATTACK_KINDS.includes(kind)) return 0;
   const cease = !targetId;
   const foe = cease ? null : FOE_KINDS.includes(foeKind) ? attackFoe(state, foeKind, targetId) : null;
-  if (!cease && (!foe || !mayHurt(state, team, foe) || foe.team === team)) return 0;
+  if (!cease && !foe) return 0;
+  const side = (q) => team == null || q.team === team;
+  // The target must be the other side's from where this unit stands.
+  const fair = (u) => cease || (foe.team !== u.team && mayHurt(state, u.team, foe));
   const air = foeKind === 'plane' || foeKind === 'bomber';
   const works = foeKind === 'town' || foeKind === 'wall';
   let n = 0;
 
   if (kind === 'ship') {
-    const ship = state.ships.find((s) => s.id === id && s.alive && s.team === team);
-    if (!ship) return 0;
-    if (!cease && air) return 0;
-    const all = ship.fleet ? state.ships.filter((s) => s.alive && s.fleet === ship.fleet) : [ship];
+    const ship = state.ships.find((s) => s.id === id && s.alive && side(s));
+    if (!ship || !fair(ship)) return 0;
+    const all = ship.fleet ? state.ships.filter((s) => s.alive && s.fleet === ship.fleet && s.team === ship.team) : [ship];
     for (const s of all) {
       // Monster One has no guns to lay: the ship is marked for her atomic
       // breath, which goes at it as soon as it is ready (see monster.js).
@@ -2501,6 +2537,14 @@ export function orderAttack(state, team, kind, id, foeKind, targetId) {
       if (cease) {
         s.assign = {};
         s.ordered = 0;
+        s.airOrd = null;
+        n++;
+        continue;
+      }
+      // An aeroplane: her anti-aircraft guns go for that one first.
+      if (air) {
+        if (!shipHasAa(shipClass(s))) continue;
+        s.airOrd = { k: foeKind, id: targetId };
         n++;
         continue;
       }
@@ -2517,12 +2561,12 @@ export function orderAttack(state, team, kind, id, foeKind, targetId) {
   // of the squadron it is in, whichever kind they are.
   if (kind === 'plane' || kind === 'bomber') {
     const u = kind === 'plane'
-      ? state.planes.find((q) => q.id === id && !q.dead && q.team === team)
-      : (state.bombers || []).find((q) => q.id === id && q.alive && q.team === team);
-    if (!u) return 0;
-    const flights = u.wing ? state.planes.filter((q) => !q.dead && q.wing === u.wing)
+      ? state.planes.find((q) => q.id === id && !q.dead && side(q))
+      : (state.bombers || []).find((q) => q.id === id && q.alive && side(q));
+    if (!u || !fair(u)) return 0;
+    const flights = u.wing ? state.planes.filter((q) => !q.dead && q.wing === u.wing && q.team === u.team)
       : kind === 'plane' ? [u] : [];
-    const heavies = u.wing ? (state.bombers || []).filter((q) => q.alive && q.wing === u.wing)
+    const heavies = u.wing ? (state.bombers || []).filter((q) => q.alive && q.wing === u.wing && q.team === u.team)
       : kind === 'bomber' ? [u] : [];
     for (const q of flights) {
       if (cease) { q.order = null; n++; continue; }
@@ -2540,13 +2584,12 @@ export function orderAttack(state, team, kind, id, foeKind, targetId) {
     }
     for (const bm of heavies) {
       if (cease) { bm.order = null; n++; continue; }
-      // A heavy lays her bombs on the ground and the sea, not in the sky --
-      // unless what she carries is missiles, which go for anything.
-      // And the dual-purpose ones: an A-10's gun and a gunship's battery go
-      // for an aeroplane as readily as for a ship.
-      if (air && !dualPurpose(BOMBERS[bm.bomberId])) continue;
       bm.order = { k: foeKind, id: targetId };
       bm.vec = null;
+      // At an aeroplane: the dual-purpose ones (an A-10's gun, a gunship's
+      // battery, a B-52's missiles) go for it with those; the rest go after
+      // it with their gunners (see heavyChase). Nothing to aim a bomb at.
+      if (air) { n++; continue; }
       // Not off a run already begun: the sticks are going down where they are
       // going down. The next run is on the new target.
       if (bm.phase !== 'run') {
@@ -2562,10 +2605,16 @@ export function orderAttack(state, team, kind, id, foeKind, targetId) {
   }
 
   // A battery.
-  const bat = (state.batteries || []).find((b) => b.id === id && b.alive && b.team === team);
-  if (!bat) return 0;
-  if (cease) { bat.ordered = 0; return 1; }
-  if (air) return 0;
+  const bat = (state.batteries || []).find((b) => b.id === id && b.alive && side(b));
+  if (!bat || !fair(bat)) return 0;
+  if (cease) { bat.ordered = 0; bat.airOrd = null; return 1; }
+  if (air) {
+    // Only a gun built to shoot upward.
+    const b = BATTERIES[bat.batteryId];
+    if (!b || !batteryAa(b) || batteryGun(bat.batteryId).rocket) return 0;
+    bat.airOrd = { k: foeKind, id: targetId };
+    return 1;
+  }
   // In a player's hands, it is his to lay: the order lays it for him.
   if (bat.ctl) return layBattery(state, bat, targetId) ? 1 : 0;
   bat.ordered = targetId;
@@ -2577,7 +2626,7 @@ function flightOrder(state, p) {
   const o = p.order;
   if (!o) return null;
   const foe = attackFoe(state, o.k, o.id);
-  if (!foe) { p.order = null; return null; }
+  if (!foe || foe.team === p.team) { p.order = null; return null; }
   if (o.k === 'ship') return { ship: foe };
   if (o.k === 'battery') return { battery: foe };
   if (o.k === 'plane') return { air: foe };
@@ -2593,7 +2642,10 @@ function heavyOrder(state, bm) {
   const o = bm.order;
   if (!o) return null;
   const foe = attackFoe(state, o.k, o.id);
-  if (!foe) { bm.order = null; return null; }
+  if (!foe || foe.team === bm.team) { bm.order = null; return null; }
+  // An aeroplane: a heavy with nothing to shoot it with goes after it with
+  // her gunners instead (see heavyChase), and lays no bombs on the way.
+  if ((o.k === 'plane' || o.k === 'bomber') && !dualPurpose(BOMBERS[bm.bomberId])) return null;
   return { x: foe.x, z: foe.z, id: o.k === 'ship' ? foe.id : 0 };
 }
 
@@ -3008,7 +3060,7 @@ function stepTurrets(state, ship, dt, live = true) {
   // aeroplanes and fires nothing.
   const upAfter = live && cls.gun.role === 'dp' && !!cls.aa
     && ((state.planes && state.planes.length) || (state.bombers && state.bombers.length))
-    && !gunsDrowned(ship) && !surfaceInReach(state, ship, cls.gun.range);
+    && !gunsDrowned(ship) && (!!orderedAir(state, ship) || !surfaceInReach(state, ship, cls.gun.range));
   // How far up the guns are, which is the same solution she fires on: at eight
   // hundred yards a battleship's guns are almost flat, and at her extreme
   // range they are up at twenty degrees. It is on the wire because it is the
@@ -5330,6 +5382,13 @@ function dpAirTarget(state, ship, spec, battery, reach) {
     best = { a, y, d, b, local, up };
     bestD = d;
   };
+  // The aeroplane she was put on off the plot comes first, while this
+  // mounting can reach and bear on her.
+  const ordered = orderedAir(state, ship);
+  if (ordered) {
+    consider(ordered, ordered.y ?? 200);
+    if (best) return best;
+  }
   for (const p of state.planes || []) {
     if (p.dead || p.team === ship.team || !mayHurt(state, ship.team, p)) continue;
     // Coming in to land on her own deck: nothing to shoot at.
@@ -5440,7 +5499,7 @@ function fuzedRound(state, mz, battery, air, who) {
  * nearest enemy one inside its reach and under its ceiling, on a bearing its
  * mounting can come round to.
  */
-function batteryAirTarget(state, bat, b, aa) {
+function batteryAirTarget(state, bat, b, aa, ordered = null, only = false) {
   const arc = batteryArc(b);
   let best = null;
   let bestD = aa.range;
@@ -5454,6 +5513,11 @@ function batteryAirTarget(state, bat, b, aa) {
     best = { a, y, d, b: bearing, up: Math.atan2(y - bat.y, Math.max(1, ground)) };
     bestD = d;
   };
+  // The aeroplane it was put on off the plot comes first, while it can reach her.
+  if (ordered) {
+    consider(ordered, ordered.y ?? 200);
+    if (best || only) return best;
+  }
   for (const p of state.planes || []) {
     if (p.dead || p.team === bat.team || p.phase === 'landing') continue;
     consider(p, p.y ?? 200);
@@ -7081,9 +7145,11 @@ function stepBatteries(state, dt) {
     // reach; out of it, the crew find something they can reach.
     const ord = !bat.ctl && batteryOrder(state, bat);
     const laid = ord && dist(bat.x, bat.z, ord.x, ord.z) <= gun.range;
+    // Put on an aeroplane off the plot (see orderAttack).
+    const upOrd = !bat.ctl && aa && orderedAir(state, bat);
     // AI Control off completely: a gun nobody has taken over or put onto
     // something off the plot stands idle.
-    if (state.aiAll && !bat.ctl && !laid) continue;
+    if (state.aiAll && !bat.ctl && !laid && !upOrd) continue;
     if (bat.ctl || gun.mortar || laid) { stepLaid(state, bat, b, gun, dt); continue; }
 
     const arc = batteryArc(b);
@@ -7092,7 +7158,7 @@ function stepBatteries(state, dt) {
     // aeroplane in reach comes before any ship: it is the thing coming at
     // the position.
     if (aa && !gun.rocket && !bat.salvo) {
-      const air = batteryAirTarget(state, bat, b, aa);
+      const air = batteryAirTarget(state, bat, b, aa, upOrd, !!state.aiAll);
       if (air) {
         const want = clamp(angleDelta(bat.heading, air.b), -arc, arc);
         bat.angle = approachAngle(bat.angle, want, gun.traverse * 2 * dt);
@@ -17702,7 +17768,7 @@ function stepPlanes(state, dt) {
       // straight and level: the gunners are laying off for where she would
       // have been.
       const flak = scls.aa.dps * bear.share * dt * aaBite(d, scls.aa.range)
-        * (1 - JINK_FLAK * (p.jinkAmp ?? 0));
+        * (1 - JINK_FLAK * (p.jinkAmp ?? 0)) * airFocus(s, 'plane', p.id);
       p.flakAt = state.t;
       if (screen) {
         hurtFlight(state, screen, flak * SCREEN_SHARE);
@@ -19435,7 +19501,7 @@ function heavyFlak(state, bm, dt) {
     // ship and expects to lose one of its three doing it, and is cut to pieces
     // over a fleet -- which is exactly the arithmetic that made everybody bomb
     // from twenty thousand instead.
-    taken += cls.aa.dps * share * 0.065 * aaBite(slant, cls.aa.range) * dt;
+    taken += cls.aa.dps * share * 0.065 * aaBite(slant, cls.aa.range) * dt * airFocus(s, 'bomber', bm.id);
     // And a pair of hands on one mounting, laid on the formation. The same
     // thing a gunner is worth against a torpedo bomber coming in low: a man
     // walking his own tracer onto something hits it far more often than a
@@ -19918,11 +19984,21 @@ function heavyGunners(state, bm, dt) {
   const b = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
   const per = (b.guns || 8) / posts.length;
   const fx = Math.sin(bm.heading), fz = Math.cos(bm.heading);
+  // The aeroplane she was put on off the plot: every gun that bears is on it.
+  const ord = airOrder(state, bm);
+  const ordHeavy = !!ord && bm.order.k === 'bomber';
   for (let k = 0; k < posts.length; k++) {
     const g = posts[k];
     if (g.hp <= 0) { g.on = 0; continue; }
-    let best = null, bestR = HEAVY_GUN_REACH;
-    for (const q of state.planes) {
+    let best = null, bestR = HEAVY_GUN_REACH, heavy = false;
+    if (ord && mayHurt(state, bm.team, ord)) {
+      const dx = ord.x - bm.x, dy = (ord.y ?? 220) - bm.y, dz = ord.z - bm.z;
+      const R = Math.hypot(dx, dy, dz);
+      if (R < bestR && R >= 5 && postBears(g.name, (dx * fx + dz * fz) / R, dy / R)) {
+        best = ord; bestR = R; heavy = ordHeavy;
+      }
+    }
+    if (!best) for (const q of state.planes) {
       if (q.dead || q.team === bm.team || !mayHurt(state, bm.team, q)) continue;
       const dx = q.x - bm.x, dy = (q.y ?? 220) - bm.y, dz = q.z - bm.z;
       const R = Math.hypot(dx, dy, dz);
@@ -19936,8 +20012,12 @@ function heavyGunners(state, bm, dt) {
     g.t = (g.t || 0) + dt;
     if ((g.t % 2.4) > 1.6) continue;
     const reach = 1 - bestR / HEAVY_GUN_REACH;
-    hurtFlight(state, best, per * bm.count * HEAVY_GUN_BITE * (0.4 + 0.6 * reach) * dt, 'gunners');
-    if (best.hp <= 0 && !best.dead) killFlight(state, best, 'gunners');
+    const bite = per * bm.count * HEAVY_GUN_BITE * (0.4 + 0.6 * reach) * dt;
+    if (heavy) hurtBomber(state, best, bite, 'gunners');
+    else {
+      hurtFlight(state, best, bite, 'gunners');
+      if (best.hp <= 0 && !best.dead) killFlight(state, best, 'gunners');
+    }
     if (state.t - (g.at ?? -9) >= 0.12) {
       g.at = state.t;
       state.events.push({
@@ -21048,6 +21128,14 @@ function stepBombers(state, dt) {
         const mate = heavyWingTarget(state, bm);
         if (mate) { bm.aimX = mate.x; bm.aimZ = mate.z; bm.targetId = mate.id; }
       }
+    }
+    // Put on an aeroplane off the plot with nothing but her gunners to fight
+    // it with: she goes after it, steering for where it is every tick, and
+    // lays nothing on the way. Her gunners have it first (see heavyGunners).
+    if (bm.phase === 'inbound' && !dualPurpose(B0)) {
+      const chase = airOrder(state, bm);
+      if (chase) bm.vec = { x: chase.x, z: chase.z, chase: 1 };
+      else if (bm.vec && bm.vec.chase) bm.vec = null;
     }
     // Sent somewhere off the plot: she flies there and lays nothing on the
     // way, and takes up the bombing again once she is there.

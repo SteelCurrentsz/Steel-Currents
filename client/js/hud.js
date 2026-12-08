@@ -739,8 +739,10 @@ class HudBase {
       what.textContent = pick.breath
         ? `Monster One · tap enemy ships to mark them for her atomic breath${pick.marked ? ` (${pick.marked} marked)` : ''}`
         : n
-        ? `${n} picked · now tap an enemy, a town or a wall`
-        : 'Tap your own ships, aircraft or batteries';
+        ? `${n} ${pick.team == null || pick.team === this.team ? '' : 'enemy '}picked · now tap ${pick.team == null || pick.team === this.team ? 'an enemy' : 'one of ours'}, a town or a wall`
+        : pick.anySide
+          ? 'Tap ships, aircraft or batteries of either side'
+          : 'Tap your own ships, aircraft or batteries';
     }
     const cease = document.getElementById('attack-cease');
     if (cease) cease.disabled = n < 1;

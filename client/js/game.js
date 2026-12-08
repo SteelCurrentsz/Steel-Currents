@@ -144,6 +144,8 @@ function planeMap(snap) {
 const MAX_WARP = 5;
 /** And the slow motion a captain may watch it in, slowest last. See Room.SLOW_TIME_SCALES. */
 const SLOW_WARPS = [0.75, 0.5, 0.25];
+/** What the plot's attack mode can order into an attack. */
+const ATTACKERS = ['ship', 'plane', 'bomber', 'battery'];
 // The rate a director's stopped battle is drawn at. See onWarp.
 const PAUSED = 1e-4;
 
@@ -1259,6 +1261,8 @@ export class Battle {
     // and the battle service has the last word (see 'aiCtl' in room.js).
     this.aiMode = 'on';
     this.aiShown = !mp && !director && !replay;
+    // Multiplayer: the plot orders only our own side's units into an attack.
+    this.mp = !!mp;
     this.hud.setAiControl?.('on', this.aiShown);
     this.hud.bindAiControl?.(() => this.toggleAi());
     this.hud.onToggleMap = () => this.toggleMap();
@@ -6104,22 +6108,28 @@ export class Battle {
   }
 
   /**
-   * Attack mode: the plot picks your own ships, flights, heavy squadrons and
-   * batteries -- whatever the camera is on to begin with -- and the next enemy
-   * tapped is what all of them go for, with everything they have. A ship in a
-   * fleet and a flight in a squadron take the rest of it with them.
+   * Attack mode: the plot picks ships, flights, heavy squadrons and batteries
+   * -- whatever the camera is on to begin with -- and the next thing of the
+   * other side tapped is what all of them go for, with everything they have.
+   * Either side's: the enemy's can be picked and set on our own as readily as
+   * ours on theirs (our own side's only, in multiplayer), but one side at a
+   * time. Anything can go for anything: a ship or a flak battery put on an
+   * aeroplane puts its anti-aircraft guns on her first. A ship in a fleet and
+   * a flight in a squadron take the rest of it with them.
    */
   toggleAttack(want = !this.attacking) {
     if (want && this.grouping) this.toggleGrouping(false);
     this.attacking = want;
     const units = [];
+    let team = null;
     const w = this.watching;
-    if (want && w && ['ship', 'plane', 'bomber', 'battery'].includes(w.kind) && this.ownUnit(w.kind, w.id)) {
-      units.push({ k: w.kind, i: w.id });
-    } else if (want && !w && this.ownUnit('ship', this.conned())) {
-      units.push({ k: 'ship', i: this.conned() });
+    const first = want && w && ATTACKERS.includes(w.kind) ? this.attackUnit(w.kind, w.id)
+      : want && !w ? this.attackUnit('ship', this.conned()) : null;
+    if (first) {
+      units.push({ k: first.k, i: first.i });
+      team = first.tm;
     }
-    this.attackPick = want ? { units } : null;
+    this.attackPick = want ? { units, team, anySide: !this.mp } : null;
     // Conning Monster One: the Attack key marks ships for her breath.
     if (want && units.length === 1 && units[0].k === 'ship' && this.isMonsterId(units[0].i)) this.attackPick.breath = true;
     this.hud.setAttacking(this.attackPick);
@@ -6167,31 +6177,52 @@ export class Battle {
 
   /** Whether a unit off the snapshot is one of ours and still in it. */
   ownUnit(kind, id) {
+    const u = this.liveUnit(kind, id);
+    return !!u && u.tm === this.team;
+  }
+
+  /** A unit off the snapshot that is still in it, or null: `{ k, i, tm }`. */
+  liveUnit(kind, id) {
     const snap = this.snapshots[this.snapshots.length - 1];
-    if (!snap) return false;
+    if (!snap) return null;
     const list = kind === 'ship' ? snap.ships : kind === 'plane' ? snap.planes
       : kind === 'bomber' ? snap.bombers : kind === 'battery' ? snap.batteries : null;
     const u = (list || []).find((q) => q.i === id);
-    return !!u && u.tm === this.team && (kind !== 'ship' || !!u.a) && (kind !== 'battery' || !!u.al);
+    if (!u || (kind === 'ship' && !u.a) || (kind === 'battery' && !u.al)) return null;
+    return { k: kind, i: id, tm: u.tm };
   }
 
-  /** A tap on the plot in attack mode. */
+  /** A unit the plot may order into an attack: either side's, or only ours in multiplayer. */
+  attackUnit(kind, id) {
+    const u = this.liveUnit(kind, id);
+    return u && (!this.mp || u.tm === this.team) ? u : null;
+  }
+
+  /**
+   * A tap on the plot in attack mode. With nothing picked, a unit of either
+   * side is picked; with units picked, another of their side is added or
+   * taken off, and anything of the other side -- or the town, or a wall --
+   * is what they are sent at.
+   */
   pickForAttack(hit) {
     const P = this.attackPick;
-    if (!hit) { this.hud.alert('Tap your own to pick them, then an enemy'); return; }
-    const kinds = ['ship', 'plane', 'bomber', 'battery'];
-    if (kinds.includes(hit.kind) && hit.team === this.team) {
+    if (!hit) { this.hud.alert(this.mp ? 'Tap your own to pick them, then an enemy' : 'Tap units of one side to pick them, then a target of the other'); return; }
+    const unit = ATTACKERS.includes(hit.kind);
+    if (!P.units.length) P.team = null;
+    const pick = unit && (P.team == null || hit.team === P.team) && this.attackUnit(hit.kind, hit.id);
+    if (pick) {
       const at = P.units.findIndex((u) => u.k === hit.kind && u.i === hit.id);
       if (at >= 0) P.units.splice(at, 1);
       else if (P.units.length < 16) P.units.push({ k: hit.kind, i: hit.id });
+      P.team = P.units.length ? pick.tm : null;
       P.breath = P.units.length === 1 && P.units[0].k === 'ship' && this.isMonsterId(P.units[0].i);
       this.hud.setAttacking(P);
       audio.click();
       return;
     }
-    const foe = (kinds.includes(hit.kind) && hit.team !== this.team) || hit.kind === 'town' || hit.kind === 'wall';
+    if (!P.units.length) { this.hud.alert(this.mp ? 'Pick your own ships, aircraft or batteries first' : 'Pick ships, aircraft or batteries first'); return; }
+    const foe = (unit && hit.team !== P.team) || hit.kind === 'town' || hit.kind === 'wall';
     if (!foe) return;
-    if (!P.units.length) { this.hud.alert('Pick your own ships, aircraft or batteries first'); return; }
     this.sendAttack(hit);
   }
 
@@ -6212,7 +6243,7 @@ export class Battle {
       audio.click();
       return;
     }
-    if (hit) this.hud.alert(`Attack on ${hit.name || 'the enemy'}`);
+    if (hit) this.hud.alert(`Attack on ${hit.name || (hit.team === this.team ? 'our own' : 'the enemy')}`);
     this.toggleAttack(false);
   }
 
