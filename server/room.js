@@ -783,7 +783,10 @@ export class Room {
       let n = 0;
       for (const u of units) {
         if (!u || typeof u.k !== 'string' || !Number.isInteger(u.i)) continue;
-        n += orderAttack(this.state, ship.team, u.k, u.i, msg.tk, target);
+        // Either side's units in a battle of his own: the enemy's can be
+        // set on ours as readily as ours on theirs. In multiplayer, only his
+        // own side's.
+        n += orderAttack(this.state, this.mp ? ship.team : null, u.k, u.i, msg.tk, target);
       }
       player.send({ t: 'attacked', n, cease: target ? 0 : 1 });
       return;

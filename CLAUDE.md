@@ -284,6 +284,20 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`this.campaign`, for the future campaign rooms), one player. Hidden in
   multiplayer, director and replay battles.
 
+## Attack orders off the plot (`orderAttack` in shared/sim.js)
+
+- The plot's Attack key picks units of either side (ships, flights, heavies,
+  batteries; one side at a time) and the next thing of the other side tapped
+  is their target, so the enemy's can be set on ours too (`pickForAttack`,
+  `attackUnit` in game.js). Multiplayer: own side only (`this.mp`; the room
+  passes `team` null otherwise).
+- Anything goes for anything: a ship put on an aeroplane gets `airOrd`
+  (`orderedAir`): her DP/heavy AA picks it first (`dpAirTarget`) and her
+  close-range flak bites it harder (`airFocus`, `AIR_ORDER_FOCUS`); a flak
+  battery likewise (`bat.airOrd`, `batteryAirTarget`; a coast gun or tank
+  can't take one); a heavy that isn't `dualPurpose` chases it (`bm.vec.chase`)
+  with her gunners on it (`heavyGunners`), dropping nothing.
+
 ## Yard order
 
 - Every yard list (`SHIP_ORDER` and its era lists, `PREMIUM_ORDER`) is sorted

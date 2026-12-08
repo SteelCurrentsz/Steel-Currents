@@ -32297,6 +32297,70 @@ check('an attack ordered off the plot: a ship and her fleet put every gun on the
   assert.equal(count(a) + count(b), 0, 'ceased, they are back to their gunnery officers');
 });
 
+check('an attack ordered off the plot: either side can be set on the other', () => {
+  const st = createState(generateWorld(4243, 'open_ocean'), { mode: 'deathmatch' });
+  const ours = addShip(st, { name: 'Ours', classId: 'iowa', team: 0, index: 0 });
+  const theirs = addShip(st, { name: 'Theirs', classId: 'fletcher', team: 1, index: 0 });
+  const mate = addShip(st, { name: 'Mate', classId: 'fletcher', team: 1, index: 1 });
+  assert.equal(orderAttack(st, 0, 'ship', theirs.id, 'ship', ours.id), 0, 'in multiplayer the enemy\'s ships are not ours to order');
+  assert.equal(orderAttack(st, null, 'ship', theirs.id, 'ship', ours.id), 1, 'the enemy ship would not be set on ours');
+  const keys = Object.keys(theirs.assign || {});
+  assert.ok(keys.length > 0 && keys.every((k) => theirs.assign[k] === ours.id), 'her guns are not on our ship');
+  assert.equal(orderAttack(st, null, 'ship', theirs.id, 'ship', mate.id), 0, 'she was set on her own side');
+  assert.equal(orderAttack(st, null, 'ship', ours.id, 'ship', theirs.id), 1, 'ours would not be set on hers');
+  // An enemy battery and an enemy heavy, onto our ship.
+  const bat = addBattery(st, { batteryId: 'longues', team: 1, x: 3000, z: 3000 });
+  assert.equal(orderAttack(st, null, 'battery', bat.id, 'ship', ours.id), 1);
+  assert.equal(bat.ordered, ours.id);
+  const bm = addBomber(st, { bomberId: 'lancaster', team: 1, x: -8000, z: -8000 });
+  assert.equal(orderAttack(st, null, 'bomber', bm.id, 'ship', ours.id), 1);
+  assert.equal(bm.targetId, ours.id);
+});
+
+check('an attack ordered off the plot: a ship put on an aeroplane puts her flak on that one first', () => {
+  const st = createState(generateWorld(4244, 'open_ocean'), { mode: 'deathmatch' });
+  const dd = addShip(st, { name: 'DD', classId: 'fletcher', team: 0, index: 0 });
+  dd.x = 0; dd.z = 0; dd.heading = 0; dd.notch = 1; dd.speed = 0;
+  const near = addBomber(st, { bomberId: 'lancaster', team: 1, x: 0, z: 1800, heading: Math.PI });
+  const far = addBomber(st, { bomberId: 'lancaster', team: 1, x: 2600, z: 0, heading: -Math.PI / 2 });
+  for (const q of [near, far]) { q.y = 1200; q.speed = 1; q.hold = 99; }
+  assert.equal(orderAttack(st, null, 'ship', dd.id, 'bomber', far.id), 1, 'she would not take an aeroplane');
+  assert.deepEqual(dd.airOrd, { k: 'bomber', id: far.id });
+  const bearings = [];
+  for (let i = 0; i < 30 * 4; i++) {
+    for (const e of step(st, DT)) if (e.e === 'muzzle' && e.ship === dd.id && e.up > 0.2) bearings.push(e.b);
+    for (const q of [near, far]) { q.y = 1200; }
+  }
+  assert.ok(bearings.length > 0, 'she never fired at an aeroplane');
+  const brg = headingTo(dd.x, dd.z, far.x, far.z);
+  const onFar = bearings.filter((b) => Math.abs(angleDelta(b, brg)) < 0.3).length;
+  assert.ok(onFar / bearings.length > 0.8, `her guns were not on the one she was put on (${onFar} of ${bearings.length})`);
+  // Ceased, the order is gone.
+  assert.equal(orderAttack(st, null, 'ship', dd.id, null, 0), 1);
+  assert.equal(dd.airOrd, null);
+});
+
+check('an attack ordered off the plot: a heavy put on an aeroplane goes after it; a flak gun can be, a coast gun cannot', () => {
+  const st = createState(generateWorld(4245, 'open_ocean'), { mode: 'deathmatch' });
+  const bm = addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: 0, heading: 0 });
+  const foe = addBomber(st, { bomberId: 'lancaster', team: 1, x: 3000, z: 0, heading: Math.PI / 2 });
+  assert.equal(orderAttack(st, null, 'bomber', bm.id, 'bomber', foe.id), 1, 'a heavy would not take an aeroplane');
+  step(st, DT);
+  assert.ok(bm.vec && bm.vec.chase, 'she is not going after it');
+  assert.ok(Math.hypot(bm.vec.x - foe.x, bm.vec.z - foe.z) < 50, 'she is not steering for it');
+  // The enemy's heavy can be set on ours the same way.
+  assert.equal(orderAttack(st, null, 'bomber', foe.id, 'bomber', bm.id), 1);
+  const world = islandTown();
+  const st2 = createState(world, {});
+  const site = siteBattery(world, 3000, 3000, BATTERIES.longues.span) || { x: 3000, z: 3000 };
+  const coast = addBattery(st2, { batteryId: 'longues', team: 0, x: site.x, z: site.z });
+  const flak = addBattery(st2, { batteryId: 'flak88', team: 0, x: site.x + 60, z: site.z });
+  const air = addBomber(st2, { bomberId: 'lancaster', team: 1, x: site.x, z: site.z + 3000 });
+  assert.equal(orderAttack(st2, null, 'battery', coast.id, 'bomber', air.id), 0, 'a coast gun was put on an aeroplane');
+  assert.equal(orderAttack(st2, null, 'battery', flak.id, 'bomber', air.id), 1, 'the 88 would not take an aeroplane');
+  assert.deepEqual(flak.airOrd, { k: 'bomber', id: air.id });
+});
+
 check('an attack ordered off the plot: a strike goes for the ship it was given, not the one it would pick', () => {
   const st = createState(generateWorld(7720, 'open_ocean'), { mode: 'deathmatch' });
   const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, index: 0 });
