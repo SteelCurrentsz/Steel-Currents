@@ -3075,17 +3075,26 @@ export class Battle {
     if (!snap.wt || !snap.sk) return null;
     const cls = getClass(snap.c);
     const half = Math.max(1, cls.hull.length * 0.5);
+    // A light gun a bomb has burst on, off the third part of `gs`.
+    const bombed = (snap.gs || '').split('/')[2] || '';
+    const light = ((cls.aa && cls.aa.guns) || []).flatMap((g) => g.mounts);
     return row.specs.map((m) => {
-      const k = sectionAt(Math.max(-1, Math.min(1, (m.z || 0) / half)));
-      const i = SECTIONS.findIndex((q) => q.k === k);
-      if (i < 0) return 0;
-      // Half her magazine under is the hoists stopped, and the wire carries
-      // the water in ninths.
-      if ((snap.wt[i] || 0) >= 50) return 3;
-      const hp = (snap.sk[i] || 0) / 9;
-      if (hp <= 0) return 3;
-      return hp < 0.3 ? 2 : hp < 0.62 ? 1 : 0;
+      const b = Number(bombed[light.indexOf(m)]) || 0;
+      return Math.max(b, this.mountByDeck(snap, half, m));
     });
+  }
+
+  /** A light gun's condition off the piece of her it stands on. */
+  mountByDeck(snap, half, m) {
+    const k = sectionAt(Math.max(-1, Math.min(1, (m.z || 0) / half)));
+    const i = SECTIONS.findIndex((q) => q.k === k);
+    if (i < 0) return 0;
+    // Half her magazine under is the hoists stopped, and the wire carries
+    // the water in ninths.
+    if ((snap.wt[i] || 0) >= 50) return 3;
+    const hp = (snap.sk[i] || 0) / 9;
+    if (hp <= 0) return 3;
+    return hp < 0.3 ? 2 : hp < 0.62 ? 1 : 0;
   }
 
   /**
@@ -5074,12 +5083,13 @@ export class Battle {
         case 'bombMount': {
           // A bomb on a mounting. Through its roof it is finished; on top of
           // it, it is shaken and damaged.
-          const view = this.scene.shipViews.get(ev.ship);
-          if (ev.pen && view) view.setKnocked([`${ev.k}:${ev.i}`]);
+          // Through its plate, or with none, the gun is blown up -- badly
+          // damaged, which the wire's gun states draw.
           const name = ev.k === 'main' ? 'Turret' : ev.k === 'sec' ? 'Secondary mount' : 'AA mount';
           if (ev.ship === this.shipId) {
-            this.hud.alert(ev.pen ? `Bomb through ${name.toLowerCase()} roof -- knocked out`
-              : `Bomb on ${name.toLowerCase()} -- armour held, gun damaged`);
+            this.hud.alert(!ev.pen ? `Bomb on ${name.toLowerCase()} -- armour held, gun damaged`
+              : ev.roof > 0 ? `Bomb through ${name.toLowerCase()} armour -- gun blown up`
+                : `Bomb on unprotected ${name.toLowerCase()} -- gun blown up`);
           }
           break;
         }
@@ -5138,7 +5148,14 @@ export class Battle {
             }
             if (ev.ship === this.shipId) {
               this.shake = Math.max(this.shake || 0, 0.4 + 0.15 * ev.lv);
-              const plate = { w: 'weather deck', d: 'armoured deck', s: 'splinter deck', i: 'lower deck' };
+              // On a gun, the gun's own alert has said it (see bombMount).
+              if (ev.on === 'gun') return;
+              if (ev.on === 'works' && ev.lv <= 1) {
+                this.hud.alert(ev.lv === 0 ? 'Bomb burst on the superstructure'
+                  : 'Bomb through the superstructure -- burst in her upperworks');
+                return;
+              }
+              const plate = { w: 'weather deck', d: 'armoured deck', s: 'splinter deck', i: 'lower deck', u: 'superstructure' };
               const last = (ev.m || [])[(ev.m || []).length - 1];
               this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck -- it did not get through'
                 : ev.lv >= ev.of ? 'Bomb burst inside her -- every deck pierced'

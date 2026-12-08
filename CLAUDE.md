@@ -192,7 +192,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,
   rockets) goes through `bombHit`. Her deck plates come from `armourScheme`
   (`bombDecks`; an unarmoured ship gets an 8 mm lower deck under her one).
-- The bomb itself only meets the top deck: `bombPen * BOMB_STRIKE` (1.6,
+- First it is asked what it came down on (only when a landing point `at` is
+  given; without one it is open deck): a gun (`mountUnder`), her upperworks
+  (`worksOver`, the blocks of `hullShape`: bridge/funnel block, tower,
+  island, sail) or her deck. Upperworks put a plate `u`
+  (`armor.superstructure`) over the decks; a burst inside them wrecks 'works'
+  (radar, tops) and fires there, and its blast carries on down.
+- A gun is protected only by its plate (`mountRoof`; light AA is 0). Through
+  it, or with none, `bombOnMount` blows it up: `BOMB_BLOWN` (2, orange on the
+  damage board), out of action a while, never finished or dropped by that
+  bomb; its crew mend it (`GUN_MEND`). Light guns keep this in
+  `ship.aaHurt` (mended in stepTurrets, read by `lightGunState`, sent as a
+  third `/` part of `gs`). Stopped by the plate it is hurt at most 1 (yellow).
+  An enclosed gunhouse (`BOMB_SHIELD`, 6 mm+) keeps the burst; an open gun's
+  burst goes on into the deck it stands on.
+- The bomb itself only meets the first plate: `bombPen * BOMB_STRIKE` (1.6,
   ±15%), so it mostly gets through. It bursts there; `bombBlast` (5 x cube
   root of `bombDamage`) is then driven down through the decks below, losing
   each plate and a quarter (`BOMB_SPREAD`) at each. Hole radius `bombHoleR`;

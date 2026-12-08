@@ -1084,14 +1084,17 @@ export class ShipView {
 
   /**
    * What state each of her guns is in, off the wire: `gs` is a digit a
-   * mounting, main battery then a slash then secondaries. Absent is all sound.
+   * mounting, main battery then a slash then secondaries, then (while a bomb
+   * has hurt one) a slash and her light guns. Absent is all sound.
    */
   setGunStates(gs) {
     if (gs === this.gsWas) return;
     this.gsWas = gs;
-    const [main, sec] = (gs || '').split('/');
+    const [main, sec, aa] = (gs || '').split('/');
     this.turrets.forEach((m, i) => this.lookMount(m, 'wire', Number((main || '')[i]) || 0));
     this.secMounts.forEach((m, i) => this.lookMount(m, 'wire', Number((sec || '')[i]) || 0));
+    // Her light guns, after a second slash: only those a bomb has burst on.
+    this.aaMounts.forEach((m, i) => this.lookMount(m, 'wire', Number((aa || '')[i]) || 0));
   }
 
   /**

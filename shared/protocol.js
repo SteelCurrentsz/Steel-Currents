@@ -171,6 +171,13 @@ export function shipSnapshot(ship, full, state = null) {
       gs += '/';
       ship.secMounts.forEach((m) => put(gunState(ship, cls, cls.secondary.mounts[m.id], m, true)));
     }
+    // And her light guns a bomb has burst on (see bombOnMount), a digit each,
+    // after a second slash -- only while one of them is.
+    if (ship.aaHurt && Object.keys(ship.aaHurt).length) {
+      const n = ((cls.aa && cls.aa.guns) || []).reduce((k, g) => k + g.mounts.length, 0);
+      gs += (cls.secondary ? '' : '/') + '/';
+      for (let i = 0; i < n; i++) put(Math.min(2, Math.ceil(ship.aaHurt[i] || 0)));
+    }
     if (any) s.gs = gs;
   }
   // Where her secondary battery and her torpedo tubes are trained. Everyone

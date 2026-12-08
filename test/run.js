@@ -19646,7 +19646,7 @@ check('a bomb bursts at her first deck and its blast goes on down through the re
   // bomb; a destroyer has nothing that does.
   const drop = (cls, P = SHIP_CLASSES.enterprise.planes, cell = 'mid') => {
     const { state, a } = duel(cls, 'iowa');
-    bombHit(state, a, null, cell, 1, P, { x: 0, y: freeboardOf(SHIP_CLASSES[cls]), z: 0 });
+    bombHit(state, a, null, cell, 1, P);
     return { e: state.events.find((q) => q.e === 'bombPen'), a, state };
   };
   const bb = drop('iowa');
@@ -19665,7 +19665,7 @@ check('a bomb bursts at her first deck and its blast goes on down through the re
     const { state, a } = duel('baltimore', 'iowa');
     let seed = 7 + n * 7919;
     state.rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    bombHit(state, a, null, 'fwd', 1, huge, { x: 0, y: freeboardOf(SHIP_CLASSES.baltimore), z: 30 });
+    bombHit(state, a, null, 'fwd', 1, huge);
     if (state.events.some((q) => q.e === 'detonate' && q.ship === a.id)) blew++;
   }
   assert.ok(blew > 0, 'a ten-ton bomb into a cruiser\'s forward magazine never set it off');
@@ -19677,7 +19677,7 @@ check('a bomb bursts at her first deck and its blast goes on down through the re
     const { state, a } = duel('cleveland', 'iowa');
     let seed = 11 + n * 7919;
     state.rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    bombHit(state, a, null, 'mid', 1, SHIP_CLASSES.enterprise.planes, { x: 0, y: freeboardOf(SHIP_CLASSES.cleveland), z: 0 });
+    bombHit(state, a, null, 'mid', 1, SHIP_CLASSES.enterprise.planes);
     if (state.events.some((q) => q.e === 'bombFlood') && a.sections.mid.holeP + a.sections.mid.holeS > 0) sprung++;
   }
   assert.ok(sprung > 0, 'no bomb into a cruiser ever let the sea in');
@@ -29223,7 +29223,7 @@ check('a hole under a mounting can set off its ready-use ammunition', () => {
   assert.ok(blasts < 60, 'everything always went off');
 });
 
-check('a bomb on a mounting: through a thin roof it is finished, a battleship turret roof holds', () => {
+check('a bomb on a mounting: through a thin roof it is blown up, a battleship turret roof holds', () => {
   const sea = () => {
     const world = generateWorld(4242, 'open_ocean');
     world.islands = [];
@@ -29238,8 +29238,9 @@ check('a bomb on a mounting: through a thin roof it is finished, a battleship tu
     { x: T.x || 0, y: freeboardOf(SHIP_CLASSES.cleveland), z: T.z });
   const e = st.events.find((q) => q.e === 'bombMount');
   assert.ok(e && e.pen === 1 && e.k === 'main' && e.i === 0, `no penetration of a 76 mm roof: ${JSON.stringify(e)}`);
-  assert.equal(gunState(cl, SHIP_CLASSES.cleveland, T, cl.turrets[0]), 3, 'the turret still fights');
-  assert.ok(shipSnapshot(cl, false).wk.includes('main:0'));
+  // Blown up: badly damaged (orange), not gone, and its crew bring it back.
+  assert.equal(gunState(cl, SHIP_CLASSES.cleveland, T, cl.turrets[0]), 2, 'the turret is not badly damaged');
+  assert.ok(!(shipSnapshot(cl, false).wk || []).includes('main:0'), 'a blown-up turret was finished');
   // An Iowa's seven and a quarter inches does: damaged and shaken, not finished.
   st = sea();
   const io = addShip(st, { name: 'I', classId: 'iowa', team: 1, index: 0 });
@@ -29256,6 +29257,34 @@ check('a bomb on a mounting: through a thin roof it is finished, a battleship tu
   const i2 = addShip(st, { name: 'J', classId: 'iowa', team: 1, index: 0 });
   bombHit(st, i2, null, 'stern', 1, big, { x: 0, y: freeboardOf(SHIP_CLASSES.iowa), z: -SHIP_CLASSES.iowa.hull.length * 0.47 });
   assert.ok(!st.events.some((q) => q.e === 'bombMount'), 'a bomb on her quarterdeck hit a turret');
+  // An open light gun has nothing to protect it: blown up, orange, standing.
+  st = sea();
+  const dd = addShip(st, { name: 'F', classId: 'fletcher', team: 1, index: 0 });
+  const L = lightMounts(SHIP_CLASSES.fletcher)[0];
+  bombHit(st, dd, null, 'mid', 1, SHIP_CLASSES.enterprise.planes, { x: L.x || 0, y: freeboardOf(SHIP_CLASSES.fletcher), z: L.z });
+  const o = st.events.find((q) => q.e === 'bombMount');
+  assert.ok(o && o.k === 'aa' && o.pen === 1 && o.roof === 0, `the open gun: ${JSON.stringify(o)}`);
+  assert.equal(dd.aaHurt[o.i], 2, 'the open gun was not blown up');
+  assert.ok(lightGunState(dd, SHIP_CLASSES.fletcher, L) >= 2);
+  assert.ok(/\/.*\/2/.test(shipSnapshot(dd, false).gs), `the wire does not say so: ${shipSnapshot(dd, false).gs}`);
+});
+
+check('a bomb on her upperworks goes through their plating first, then her decks', () => {
+  const sea = () => {
+    const world = generateWorld(4242, 'open_ocean');
+    world.islands = [];
+    return createState(world, { mode: 'deathmatch' });
+  };
+  // An Iowa's bridge: through the superstructure, through her weather deck,
+  // and her armoured deck holds.
+  const st = sea();
+  const io = addShip(st, { name: 'I', classId: 'iowa', team: 1, index: 0 });
+  bombHit(st, io, null, 'mid', 1, SHIP_CLASSES.enterprise.planes, { x: 0, y: freeboardOf(SHIP_CLASSES.iowa), z: 15 });
+  const e = st.events.find((q) => q.e === 'bombPen');
+  assert.equal(e.on, 'works');
+  assert.equal(e.m[0].k, 'u', 'the first plate was not her superstructure');
+  assert.ok(e.m.some((q) => q.k === 'd' && q.pen === 0), `the armoured deck did not hold: ${JSON.stringify(e.m)}`);
+  assert.ok(e.y > freeboardOf(SHIP_CLASSES.iowa), 'it burst at her deck, not up in her upperworks');
 });
 
 check('an 18-inch shell goes through a 14-inch belt at the ranges battleships fought at', () => {
