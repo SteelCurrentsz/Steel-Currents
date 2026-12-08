@@ -3706,7 +3706,7 @@ function deliverOrdnance(state, p, best, P) {
     // Where on her it landed, so the burst breaks what it actually reached
     // rather than something at the other end of the ship.
     bombHit(state, best, owner, cell, on.x >= 0 ? 1 : -1, P,
-      { x: on.x, y: freeboardOf(cls), z: on.z });
+      { x: on.x, y: freeboardOf(cls), z: on.z }, drop);
   }
 }
 
@@ -3725,69 +3725,205 @@ function bombFall(p, best) {
 /**
  * A bomb arriving on her deck, and how far into her it gets.
  *
- * A bomb has no belt to beat. It comes down on top of her, so the only armour
- * in its way is her deck -- and how much of the ship it reaches is decided
- * there and nowhere else. Three things can happen, and which one it is comes
- * out of the arithmetic rather than off a list:
+ * A bomb is a shell that falls instead of flies, and it is met by her decks
+ * the way a plunging shell is: the plates in her section (see armourScheme),
+ * outside in. But it is fused to burst at the first of them, so the two
+ * halves of what it does are settled separately:
  *
- * It fails to beat the deck and bursts on top of it. That wrecks whatever is
- * standing about up there and starts a fire, and the ship underneath is
- * untouched: it is why a battleship's armoured deck was worth what it cost.
+ * The bomb against her top deck -- the weather deck, or the one deck an
+ * unarmoured ship has. Coming down nearly square on with all the weight of
+ * the thing behind it, it goes through as a rule; only a light bomb on a
+ * thick deck is stopped on top of it. Through, it leaves a hole in that deck
+ * as wide as the bomb was big, and bursts just under it. Stopped, it bursts
+ * on top, and the hole is the burst's own if it is strong enough to make one.
  *
- * It beats the deck and bursts inside her, in the compartment under it. That
- * is the ordinary bomb hit, and it is bad.
+ * Then the burst against what is under it: blast and the bomb's own case in
+ * splinters, driven down through the next deck and the one under that. Each
+ * plate it beats costs it that plate and spreads it, so a bomb that burst over
+ * an armoured deck wrecks everything between the decks and leaves her vitals
+ * alone -- which is what an armoured deck was for -- and one that burst over
+ * a destroyer's thin plating reaches her magazines and her bottom. If it
+ * reaches the level of a magazine with any force left, it can set it off.
  *
- * Or it is so far over the deck it was built to beat that it goes through
- * everything -- deck, the deck below, her bottom -- and bursts low down in
- * her or under her. Then she is not only wrecked, she is holed below the
- * waterline, and she floods exactly as though she had been torpedoed there.
- * That is what a thousand-pound bomb does to a destroyer.
+ * Every level it reaches is wrecked: the mountings standing round the burst
+ * are knocked about, whatever is in the compartment under it is broken (her
+ * engines, her steering, a handling room), and the burst starts fires.
+ *
+ * `delay` is how long the bomb the client draws takes to come down, seconds,
+ * so the picture of the burst arrives with the bomb rather than before it.
  */
-export function bombHit(state, ship, owner, cell, side, P, at) {
+export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
+  if (!ship.alive) return;
   const cls = shipClass(ship);
   const base = P.bombDamage ?? 4000;
-  const deck = Math.max(6, cls.armor.deck);
-  const through = (P.bombPen ?? 60) / deck;
   const bore = P.bombBore ?? 0.36;
-  let dmg;
-  let kind = 'bomb';
-  if (through < 1) {
-    // Stopped by the deck. A great deal of noise and very little ship.
-    dmg = base * 0.22;
-    kind = 'bombDeck';
-  } else if (through < 2.2) {
-    dmg = base;
-  } else {
-    // Through the lot.
-    dmg = base * 1.15;
+  const fb = freeboardOf(cls);
+  const half = cls.hull.length * 0.5;
+  at = at || { x: 0, y: fb, z: sectionMidZ(cls, SECTIONS.find((q) => q.k === cell) || SECTIONS[2]) };
+  const plates = bombDecks(cls, fb);
+  // The bomb against the top plate. Its rating is against a whole deck met by
+  // a shell; a bomb falling square on to one plate of it, with its own weight
+  // behind it, does a good deal better than that. And no two bombs are alike.
+  const strike = (P.bombPen ?? 60) * BOMB_STRIKE * (0.85 + state.rng() * 0.3);
+  const top = plates[0];
+  const pierced = strike >= top.t;
+  // What the burst can drive through: blast and splinters, which go as the
+  // cube root of the charge.
+  const blast0 = bombBlast(base);
+  // Under the top deck the whole burst goes down; on top of it, most of it
+  // goes up into the air.
+  let blast = pierced ? blast0 : blast0 * 0.55;
+  let level = pierced ? 1 : 0;
+  const met = [{ k: top.k, t: Math.round(top.t), pen: pierced ? 1 : 0 }];
+  // Stopped on top, it can still blow its way through a thin deck.
+  if (!pierced && blast >= top.t) {
+    blast = (blast - top.t) * BOMB_SPREAD;
+    level = 1;
+    met[0].pen = 2;
   }
+  // And down through the decks under it.
+  for (let i = 1; level >= 1 && level === i && i < plates.length; i++) {
+    const L = plates[i];
+    const beat = blast >= L.t;
+    met.push({ k: L.k, t: Math.round(L.t), pen: beat ? 1 : 0 });
+    if (!beat) break;
+    blast = (blast - L.t) * BOMB_SPREAD;
+    level = i + 1;
+  }
+  // Through every deck she has: down among her machinery and her magazines.
+  const deep = level >= plates.length;
+  // How much of the ship it got into. On top of her, a great deal of noise and
+  // very little ship; between an armoured ship's decks, the spaces between
+  // them and not what is under them; into her hull proper, the whole of it.
+  const boxed = plates.length > 2 || (plates[1] && plates[1].k === 'd');
+  let dmg;
+  if (level === 0) dmg = base * 0.22;
+  else if (!deep) dmg = base * (boxed ? 0.38 : 0.8);
+  else dmg = base * (boxed ? 1.15 : 1);
+  const kind = level === 0 ? 'bombDeck' : 'bomb';
   damageShip(state, ship, owner, dmg, 'bomb', cell);
-  ship.sections[cell].pens++;
-  // What the burst reached. Through the deck it is whatever was in the
-  // compartment under it; stopped on the deck it is everything standing about
-  // on top of her -- the mountings, the directors, the people working them --
-  // which is why an armoured deck saves the ship and not her upperworks.
+  if (level >= 1) ship.sections[cell].pens++;
+  // Where the burst is, to the event log and the picture.
+  const w = localToWorld(at.x, at.z, ship.heading);
+  state.events.push({
+    e: 'bombPen', ship: ship.id, x: r(ship.x + w.x), y: r(fb), z: r(ship.z + w.z),
+    lv: level, of: plates.length, p: pierced ? 1 : 0, m: met,
+    rad: r(bombHoleR(base) * (pierced ? 1 : level ? 0.75 : 0.3)),
+    cal: Math.round(bore * 1000), at: cell,
+    ...(delay > 0 ? { t: Math.round(delay * 10) / 10 } : {}),
+  });
+  if (!ship.alive) return;
   // The mounting it came down on, if it came down on one -- settled by that
   // mounting's own roof, and not a second time by the burst below.
   const onMount = bombOnMount(state, ship, owner, P, at);
-  wreckContents(state, ship, through >= 1 ? cell : 'works', bore, 'bomb', onMount ? null : at);
-  // Through her deck it has left a hole in it, over the compartment it burst
-  // in -- dry for as long as her deck stands clear of the sea.
-  if (through >= 1) {
-    const r0 = Math.max(0.8, bore * 3);
-    holeDeck(state, ship, cell, Math.PI * r0 * r0,
-      at || { x: 0, z: sectionMidZ(cls, SECTIONS.find((q) => q.k === cell) || SECTIONS[2]) });
+  if (!ship.alive) return;
+  // The blast round the burst, on deck and through it: the light guns and
+  // the secondaries standing round it, their crews and their sights.
+  bombAround(state, ship, cls, at, base, level, onMount);
+  // What it reached. Up top, everything standing about on top of her; in her,
+  // the compartment under it -- and a burst that got down to the bottom of
+  // her gets a second, harder go at it.
+  wreckContents(state, ship, level >= 1 ? cell : 'works', bore, 'bomb', onMount ? null : at);
+  if (deep && ship.alive) wreckContents(state, ship, cell, bore * 1.3, 'bomb', null);
+  if (level === 0 && ship.alive) hurtGear(state, ship, 'bomb');
+  // The hole in her deck, sized by the bomb, over the compartment it burst
+  // in -- dry for as long as her deck stands clear of the sea -- and under
+  // whatever was standing on it, which goes down through it.
+  const hr = bombHoleR(base) * (pierced ? 1 : 0.75);
+  if (level >= 1 && ship.alive) {
+    holeDeck(state, ship, cell, Math.PI * hr * hr, at);
+    undercut(state, ship, { x: at.x, y: fb, z: at.z }, hr, owner, 0, bore * 1000);
   }
-  if (through >= 2.2) {
-    // Out through her bottom, or bursting against it. Either way the sea is
-    // inside her, and it is inside her a long way down.
-    openHull(state, ship, cell, 6 + state.rng() * 10, side,
+  if (!ship.alive) return;
+  // Down through the last of her and still going: her bottom is opened, and
+  // the sea comes in a long way down, as though she had been torpedoed there.
+  if (deep && blast >= BOMB_BOTTOM) {
+    openHull(state, ship, cell, Math.min(16, 3 + blast * 0.18) * (0.7 + state.rng() * 0.6), side,
       cls.hull.draft * (0.6 + state.rng() * 0.3));
   }
-  // Fire. A bomb stopped on the deck starts more of them than one that goes
-  // through, because everything it sets alight is in the open where the air is.
-  const fire = (P.bombFire ?? 0.3) * (kind === 'bombDeck' ? 1.4 : 1);
-  if (state.rng() < fire) startFire(state, ship, cell, 0.35);
+  // Fire. A bomb is all charge, and wherever it bursts there is something to
+  // burn: in the open, paint and boats and ready-use cordite; inside her, oil
+  // and bedding and lagging. Deeper is hotter.
+  const fire = clamp(0.15 + (P.bombFire ?? 0.3) * 1.4, 0, 0.9) * (ship.fires >= 4 ? 0.4 : 1);
+  if (state.rng() < fire) startFire(state, ship, level >= 1 ? cell : 'works', deep ? 0.55 : 0.35);
+  // And the deck above a burst inside her burns too, as often as not.
+  if (level >= 1 && state.rng() < fire * 0.5) startFire(state, ship, 'works', 0.25);
+  // Down to her magazine with force left: the charges in the handling room.
+  // How likely is how much of the burst got there, and how big a bomb it was
+  // against the size of the room.
+  if (deep && ship.alive && (cell === 'fwd' || cell === 'aft' || hasMagazine(cls, cell))) {
+    const room = sectionVolume(cls, cell) || 1;
+    const big = clamp(Math.cbrt(base / 3000) * Math.sqrt(4000 / Math.max(800, room)), 0.4, 2);
+    const odds = clamp((0.06 + 0.45 * blast / Math.max(1, blast0)) * big, 0.03, 0.55);
+    if (hasMagazine(cls, cell) && state.rng() < odds) {
+      detonate(state, ship, cell, owner, { bore: bore * 1000 });
+    } else {
+      startFire(state, ship, cell, 0.45);
+    }
+  }
+}
+
+/** How much better than her rating a bomb does against the one plate it lands on. */
+const BOMB_STRIKE = 1.6;
+/** What each deck the burst gets through leaves of it: spread, and slowed. */
+const BOMB_SPREAD = 0.75;
+/** How much burst, in millimetres, has to be left under her last deck for it to open her bottom. */
+const BOMB_BOTTOM = 35;
+/** The plating of an unarmoured ship's lower deck, which is what is under her one deck. */
+const BOMB_INNER = 8;
+
+/**
+ * Her decks, top down, as a bomb meets them: the plates of her armoured
+ * scheme, or -- a ship with one deck of plating and no armoured box -- that
+ * deck and the light plating of the deck under it.
+ */
+function bombDecks(cls, fb) {
+  const L = layersFor(armourScheme(cls, fb), 'deck').filter((q) => q.t > 0);
+  if (!L.length) L.push({ k: 'w', t: 6, face: 'deck' });
+  if (L.length === 1) L.push({ k: 'i', t: BOMB_INNER, face: 'deck' });
+  return L;
+}
+
+/** What a bomb's burst drives through, in millimetres of deck: the cube root of its charge. */
+export function bombBlast(damage) {
+  return 5 * Math.cbrt(Math.max(1, damage));
+}
+
+/** How far across the middle the hole a bomb leaves in her deck is, metres. */
+export function bombHoleR(damage) {
+  return clamp(0.25 * Math.cbrt(Math.max(1, damage)), 1, 9);
+}
+
+/** Whether a mounting she carries is fed from a magazine in this compartment. */
+function hasMagazine(cls, where) {
+  return (cls.turrets || []).some((t) => magazineOf(cls, t) === where)
+    || (cls.secondary?.mounts || []).some((t) => magazineOf(cls, t) === where);
+}
+
+/**
+ * The burst of a bomb among the guns round it. On her deck it is blast and
+ * splinters in the open, and everything near enough is shaken, its crew cut
+ * down, its sights and training gear knocked about; under the deck it comes
+ * up through the hole and the plating round it, and reaches less far.
+ */
+function bombAround(state, ship, cls, at, base, level, onMount) {
+  const reach = (level === 0 ? 1 : 0.65) * 2.2 * Math.cbrt(Math.max(1, base));
+  const hit = (live, specs) => {
+    for (let i = 0; live && specs && i < live.length && i < specs.length; i++) {
+      const s = specs[i];
+      const m = live[i];
+      if (!m || m.hurt >= 3) continue;
+      const d = Math.hypot((s.x || 0) - at.x, s.z - at.z);
+      if (d > reach) continue;
+      const bite = 1 - d / reach;
+      // The one it came down on has had its answer from its own roof.
+      if (onMount && d < 1) continue;
+      m.disabled = Math.max(m.disabled || 0, (4 + state.rng() * 8) * (0.4 + bite));
+      if (state.rng() < 0.3 + bite * 0.6) hurtMount(state, m, bite * 1.6 + state.rng() * 0.6);
+    }
+  };
+  hit(ship.turrets, cls.turrets);
+  hit(ship.secMounts, cls.secondary ? cls.secondary.mounts : null);
 }
 
 /**

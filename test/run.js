@@ -19639,6 +19639,38 @@ check('a bomb is judged against the deck it landed on', () => {
   assert.ok(wet() > 1, 'the hole in her bottom let nothing in');
 });
 
+check('a bomb bursts at her first deck and its blast goes on down through the rest', () => {
+  // A bomb mostly gets through the deck it lands on, leaves a hole in it the
+  // size of the bomb, and bursts under it; the burst is what is driven on
+  // through the decks below. An armoured deck stops the burst of a carrier's
+  // bomb; a destroyer has nothing that does.
+  const drop = (cls, P = SHIP_CLASSES.enterprise.planes, cell = 'mid') => {
+    const { state, a } = duel(cls, 'iowa');
+    bombHit(state, a, null, cell, 1, P, { x: 0, y: freeboardOf(SHIP_CLASSES[cls]), z: 0 });
+    return { e: state.events.find((q) => q.e === 'bombPen'), a, state };
+  };
+  const bb = drop('iowa');
+  assert.equal(bb.e.p, 1, 'a 500 lb bomb did not get through an Iowa\'s weather deck');
+  assert.equal(bb.e.lv, 1, `the burst got to level ${bb.e.lv} under an Iowa's armoured deck`);
+  assert.ok(bb.a.sections.mid.deck && bb.a.sections.mid.deck.length, 'no hole in her deck');
+  const dd = drop('fletcher');
+  assert.equal(dd.e.lv, dd.e.of, 'the burst stopped inside a destroyer');
+  // The bigger the bomb, the bigger the hole.
+  const small = drop('fletcher', { bombDamage: 700, bombPen: 22, bombBore: 0.18, bombFire: 0 });
+  assert.ok(small.e.rad < dd.e.rad, `holes ${small.e.rad} and ${dd.e.rad}`);
+  // A big bomb's burst that reaches a magazine can take it with it.
+  let blew = 0;
+  const huge = { bombDamage: 41500, bombPen: 450, bombBore: 1.6, bombFire: 0 };
+  for (let n = 0; n < 30; n++) {
+    const { state, a } = duel('baltimore', 'iowa');
+    let seed = 7 + n * 7919;
+    state.rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    bombHit(state, a, null, 'fwd', 1, huge, { x: 0, y: freeboardOf(SHIP_CLASSES.baltimore), z: 30 });
+    if (state.events.some((q) => q.e === 'detonate' && q.ship === a.id)) blew++;
+  }
+  assert.ok(blew > 0, 'a ten-ton bomb into a cruiser\'s forward magazine never set it off');
+});
+
 check('a torpedo opens her side rather than gutting her', () => {
   // A torpedo does not break a ship in half and it does not take a compartment
   // out of her. It opens her side, and the sea does the rest -- which is why a

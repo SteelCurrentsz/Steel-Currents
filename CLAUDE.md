@@ -187,6 +187,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   its proportions are rescaled to the real span and length. `jetBomber` in
   planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
+## Bombs on ships (`bombHit` in shared/sim.js)
+
+- Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,
+  rockets) goes through `bombHit`. Her deck plates come from `armourScheme`
+  (`bombDecks`; an unarmoured ship gets an 8 mm lower deck under her one).
+- The bomb itself only meets the top deck: `bombPen * BOMB_STRIKE` (1.6,
+  ±15%), so it mostly gets through. It bursts there; `bombBlast` (5 x cube
+  root of `bombDamage`) is then driven down through the decks below, losing
+  each plate and a quarter (`BOMB_SPREAD`) at each. Hole radius `bombHoleR`;
+  the hole goes through `holeDeck` and `undercut` (mounts over it fall).
+- Every level is wrecked (`bombAround` for nearby mounts, `wreckContents`,
+  fires); through every deck into a magazine compartment it can `detonate`
+  it; with `BOMB_BOTTOM` (35 mm) of burst left it opens her bottom.
+- Event `bombPen` (`lv` levels reached of `of`, `m` plates met, `rad`, `t`
+  delay to the drawn bomb's landing): game.js cuts the hole and alerts.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),

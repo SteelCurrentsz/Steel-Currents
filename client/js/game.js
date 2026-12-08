@@ -5064,6 +5064,41 @@ export class Battle {
           if (ev.ship === this.shipId) this.hud.alert('Ready-use ammunition exploded');
           break;
         }
+        case 'bombPen': {
+          // A bomb on her deck, and how far into her it got (see bombHit):
+          // the hole it left in her deck, the burst under it coming back up
+          // through the hole, and smoke out of her as deep as it went. Held
+          // until the bomb the scene is flying has come down.
+          const show = () => {
+            if (this.disposed) return;
+            const view = this.scene.shipViews.get(ev.ship);
+            if (view && view.plating && !view.rupture && ev.lv > 0) {
+              const p = new THREE.Vector3(ev.x, ev.y, ev.z);
+              view.group.updateMatrixWorld(true);
+              view.group.worldToLocal(p);
+              view.holeAt(p.x, p.y, p.z, ev.rad || 1.5);
+              view.scorchAt(p.x, p.y, p.z, (ev.rad || 1.5) * 2.2, 0.85);
+            }
+            if (ev.lv > 0) {
+              // The burst inside her, thrown back up out of the hole.
+              const size = 0.8 + (ev.rad || 1.5) * 0.5 * Math.min(1.5, ev.lv / Math.max(1, ev.of));
+              fx.explosion(ev.x, ev.y + 0.5, ev.z, size);
+              this.scene.debris.burst(ev.x, ev.y + 1, ev.z, 2 + size * 1.4, 0.5 + size * 0.12);
+              fx.smokeOver(ev.x, ev.y + 1.5, ev.z, 0.7 + 0.2 * ev.lv, { dark: 0.45, count: 4 + ev.lv * 2, life: 8 });
+            }
+            if (ev.ship === this.shipId) {
+              this.shake = Math.max(this.shake || 0, 0.4 + 0.15 * ev.lv);
+              const plate = { w: 'weather deck', d: 'armoured deck', s: 'splinter deck', i: 'lower deck' };
+              const last = (ev.m || [])[(ev.m || []).length - 1];
+              this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck -- it did not get through'
+                : ev.lv >= ev.of ? 'Bomb burst inside her -- every deck pierced'
+                  : `Bomb through the ${plate[(ev.m || [])[0]?.k] || 'deck'} -- the ${plate[last?.k] || 'deck'} held`);
+            }
+          };
+          if (ev.t > 0) setTimeout(show, ev.t * 1000);
+          else show();
+          break;
+        }
         case 'airDrop': {
           // The fish going into the sea, where the simulation put it in: a
           // splash, a small one, because a torpedo enters nose first.
