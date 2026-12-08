@@ -2584,6 +2584,10 @@ export function orderAttack(state, team, kind, id, foeKind, targetId) {
     }
     for (const bm of heavies) {
       if (cease) { bm.order = null; n++; continue; }
+      // Only what can hurt it takes it: at an aeroplane, a heavy needs a gun
+      // or a missile that reaches up (see dualPurpose) or gunners of her own
+      // (heavyGunners). One with neither is not sent to chase it for nothing.
+      if (air && !dualPurpose(BOMBERS[bm.bomberId]) && !(bm.posts || []).length) continue;
       bm.order = { k: foeKind, id: targetId };
       bm.vec = null;
       // At an aeroplane: the dual-purpose ones (an A-10's gun, a gunship's

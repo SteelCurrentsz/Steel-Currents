@@ -364,7 +364,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   close-range flak bites it harder (`airFocus`, `AIR_ORDER_FOCUS`); a flak
   battery likewise (`bat.airOrd`, `batteryAirTarget`; a coast gun or tank
   can't take one); a heavy that isn't `dualPurpose` chases it (`bm.vec.chase`)
-  with her gunners on it (`heavyGunners`), dropping nothing.
+  with her gunners on it (`heavyGunners`), dropping nothing. A heavy with
+  neither (no `dp` gun, missiles or gunship, no gunner `posts`) refuses an
+  aeroplane, so the player gets "None of those can attack that".
+- Jets with a `dp` cannon (A-10, both Me 262s) hunt an aeroplane they are put
+  on (`jetHunt`) and snap-shoot ones crossing their nose (`jetSnap`).
 
 ## Yard order
 

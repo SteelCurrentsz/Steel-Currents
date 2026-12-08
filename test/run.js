@@ -36,7 +36,7 @@ import {
   useRepair, DT, damageShip, shipClearance, BATTERY_FOOTPRINT, batteryRise, RIPPLE_WINDUP,
   siteBattery, batteryPad, afloatAt, seabedRoom,
   commandBattery, pinBattery, layBattery, triggerBattery, readTrack, predictTrack, PLOT_WATCH,
-  trainBattery, orderAttack, embarkTank, driveTank, tankGround, TANK_MAX_GRADE, landHides,
+  trainBattery, orderAttack, dualPurpose, embarkTank, driveTank, tankGround, TANK_MAX_GRADE, landHides,
   waterBlow, SURGE_SPEED, deckTilt, startSinking, mountDrowned, canFight, SINK_MAX, stepDrowning,
 } from '../shared/sim.js';
 import {
@@ -34255,6 +34255,27 @@ check('an A-10 and an AC-130 both fire on aircraft, and take hits through their 
     for (let i = 0; i < 20 * 90; i++) step(st, 0.05);
     assert.ok(foe.hp < hp0 * 0.8 || !foe.alive, `the ${kind} never hurt the Lancaster she was put on`);
     assert.ok(BOMBERS[kind].armoured > 0 && BOMBERS[kind].armoured < 1, `the ${kind} has no armour`);
+  }
+});
+
+check('a Me 262 can be put on another Me 262 off the plot, and shoots it', () => {
+  // Anything can go for anything its weapons can reach: a jet's cannon reaches
+  // up, so a Kette put on the enemy's goes after it and fires on it.
+  for (const kind of ['me262', 'me262u4']) {
+    assert.ok(dualPurpose(BOMBERS[kind]), `the ${kind}'s guns do not go for aircraft`);
+    const st = createState(generateWorld(4103, 'open_ocean'), { mode: 'deathmatch' });
+    addShip(st, { name: 'T', classId: 'fletcher', team: 1, index: 0 }).x = 30000;
+    addShip(st, { name: 'U', classId: 'fletcher', team: 0, index: 0 }).x = -30000;
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -2000 });
+    const foe = addBomber(st, { bomberId: 'me262', team: 1, x: 200, z: 1500, heading: Math.PI });
+    assert.ok(orderAttack(st, null, 'bomber', bm.id, 'bomber', foe.id) > 0, `the ${kind} would not take the order`);
+    // And the enemy's on ours, the other way round.
+    assert.ok(orderAttack(st, null, 'bomber', foe.id, 'bomber', bm.id) > 0, 'the enemy jets would not take it');
+    // Her strength is worked out off her machines on the first tick.
+    step(st, 0.05);
+    const hp0 = foe.hp;
+    for (let i = 0; i < 20 * 120 && foe.alive; i++) step(st, 0.05);
+    assert.ok(foe.hp < hp0 * 0.8 || !foe.alive, `the ${kind} never hurt the Me 262 she was put on (${foe.hp} of ${hp0})`);
   }
 });
 
