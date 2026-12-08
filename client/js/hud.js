@@ -1609,7 +1609,7 @@ class HudBase {
     const name = (k) => (TURRET_LABEL[k] || k || '').toUpperCase();
     const label = seated
       ? (next ? `${name(at)} ▸ ${name(next)}` : 'LEAVE GUN')
-      : offer === 'rear' ? 'REAR GUNNER' : `${name(offer)} GUNNER`;
+      : offer === 'rear' ? 'REAR GUNNER' : offer === 'gunsight' ? 'GUN SIGHT' : `${name(offer)} GUNNER`;
     if (show && el.gunSeat.textContent !== label) el.gunSeat.firstElementChild.textContent = label;
     el.gunnerFire.hidden = !fire;
     if (!fire && this.gunHeld) { this.gunHeld = false; el.gunnerFire.classList.remove('held'); }

@@ -1585,6 +1585,26 @@
     <button class="gun-fire" id="bat-fire" type="button">Fire</button>
     <button class="gun-leave" id="bat-leave" type="button">Leave battery</button>
   </div>
+  <!-- A gunship's gun sight: the view out of the port her guns look from,
+       held level and on the point it is laid on. Drag to lay it, FIRE (or
+       Space) to shoot, the keys along the top for the gun, ZOOM for the glass. -->
+  <div class="lamp-sight bat-sight gs-sight" id="gs-sight" hidden>
+    <div class="gs-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="gun-cross" aria-hidden="true">
+      <i class="gp"></i>
+      <span class="gt gt-u"></span><span class="gt gt-d"></span>
+      <span class="gt gt-l"></span><span class="gt gt-r"></span>
+      <span class="gring"></span>
+    </div>
+    <p class="gun-read" id="gs-aim"></p>
+    <p class="lamp-name" id="gs-name"></p>
+    <p class="bat-read" id="gs-read"></p>
+    <div class="gs-guns" id="gs-guns"></div>
+    <button class="gs-zoom" id="gs-zoom" type="button">Zoom</button>
+    <button class="gun-fire" id="gs-fire" type="button">Fire</button>
+    <button class="gun-leave" id="gs-leave" type="button">Leave sight</button>
+  </div>
+  <button class="gs-take" id="gs-take" type="button" hidden>Gun sight</button>
   <div class="gun-sight" id="gun-sight" hidden>
     <div class="gun-cross" aria-hidden="true">
       <i class="gp"></i>

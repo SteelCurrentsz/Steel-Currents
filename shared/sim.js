@@ -20347,13 +20347,16 @@ function gsMuzzle(bm, gun) {
 }
 
 /** Whether a point bears from her port side, and how far it is. */
-function gsBears(bm, mz, x, y, z) {
+function gsBears(bm, mz, x, y, z, slack = 0) {
   const ground = dist(mz.x, mz.z, x, z);
   const slant = Math.hypot(ground, y - mz.y);
   const off = Math.abs(angleDelta(bm.heading + Math.PI / 2, headingTo(mz.x, mz.z, x, z)));
   const el = Math.atan2(y - mz.y, Math.max(1, ground));
-  return { ok: off <= GS_ARC && el >= -GS_DOWN && el <= GS_UP, slant };
+  return { ok: off <= GS_ARC + slack && el >= -GS_DOWN - slack && el <= GS_UP + slack, slant };
 }
+
+/** Her guns' arc, for whoever lays them by hand: off her port beam, and down and up. */
+export const GUNSHIP_ARC = { arc: GS_ARC, down: GS_DOWN, up: GS_UP };
 
 /**
  * What her battery has to shoot at on the surface: the ship or the gun she
@@ -20467,10 +20470,13 @@ function gunshipGuns(state, bm, B, dt) {
   const G = B.gunship;
   if (!bm.gs) return;
   const foe = airOrder(state, bm);
+  // The guns a player has his hands on are his: her crew leave them be.
+  const man = bm.gsMan && bm.gsMan.until > state.t ? bm.gsMan.guns : null;
   for (let i = 0; i < G.guns.length; i++) {
     const gun = G.guns[i];
     const g = bm.gs[i];
     g.cd = Math.max(-gun.reload, g.cd - dt);
+    if (man && man.includes(i)) continue;
     const mz = gsMuzzle(bm, gun);
     if (gun.bore >= 75) {
       if (g.cd > 0) continue;
@@ -20498,6 +20504,100 @@ function gunshipGuns(state, bm, B, dt) {
       n++;
     }
   }
+}
+
+/**
+ * One of her guns laid by hand: a player looking down the sight of her 105s
+ * or her 30 mm (`guns`, the gun indices of that station) has put its cross
+ * on `aim`, a point in the world. While he has them her crew leave those
+ * guns alone. `fire` lets one 105 go -- whichever of the pair is loaded --
+ * at the point, its shell laid for its own drop so it comes down where the
+ * cross is; on the 30 mm, `hold` seconds of the trigger are rounds down the
+ * same line. With `air` the point is in the sky and the 105's shell is
+ * fused to burst there. Returns what happened: 'fired', 'loading', 'arc', or
+ * false when she is not his to lay.
+ */
+export function layGunship(state, ship, id, { guns, aim, fire = false, hold = 0, air = false, on = 0 }) {
+  const bm = (state.bombers || []).find((q) => q.id === id && q.alive);
+  if (!bm || !ship || bm.team !== ship.team || !bm.gs) return false;
+  const B = BOMBERS[bm.bomberId];
+  const G = B && B.gunship;
+  if (!G || !Array.isArray(guns) || !guns.length) return false;
+  const list = guns.filter((k) => Number.isInteger(k) && k >= 0 && k < G.guns.length);
+  if (!list.length || !aim || ![aim.x, aim.y, aim.z].every(Number.isFinite)) return false;
+  bm.gsMan = { guns: list, until: state.t + 1.5 };
+  if (!fire && !(hold > 0)) return 'laid';
+  // A ship the cross is on, by name: her rounds are led for the way she is going.
+  const foe = on ? state.ships.find((q) => q.id === on && q.alive && q.team !== bm.team) || null : null;
+  const big = G.guns[list[0]].bore >= 75;
+  if (big) {
+    if (!fire) return 'laid';
+    // The loaded one of the pair, the one loaded longest first.
+    let k = -1;
+    for (const i of list) if (bm.gs[i].cd <= 0 && (k < 0 || bm.gs[i].cd < bm.gs[k].cd)) k = i;
+    if (k < 0) return 'loading';
+    const gun = G.guns[k];
+    const mz = gsMuzzle(bm, gun);
+    // A little slack on the arc: the sight is laid off her as she is drawn,
+    // banked, and the simulation has her a tick behind.
+    if (!gsBears(bm, mz, aim.x, aim.y, aim.z, 0.08).ok) return 'arc';
+    bm.gsAt = k;
+    const t = { x: aim.x, y: aim.y, z: aim.z, ship: foe };
+    // In the sky it is fused for the range he has laid on, with the fuse's own error.
+    if (!gsShellAt(state, bm, gun, mz, t, air)) return false;
+    bm.gs[k].cd = gun.reload;
+    return 'fired';
+  }
+  // The 30 mm: rounds at her rate of fire for as long as the trigger is down.
+  const k = list[0];
+  const gun = G.guns[k];
+  const g = bm.gs[k];
+  const mz = gsMuzzle(bm, gun);
+  const b = gsBears(bm, mz, aim.x, aim.y, aim.z, 0.08);
+  if (!b.ok) return 'arc';
+  g.cd = Math.min(g.cd, 0) - Math.min(0.3, hold);
+  let n = 0;
+  while (g.cd <= 0 && n < 4) {
+    gsRound(state, bm, gun, mz, { x: aim.x, y: aim.y, z: aim.z, ship: foe, slant: b.slant }, false);
+    g.cd += gun.reload;
+    n++;
+  }
+  g.cd = Math.max(0, g.cd);
+  return 'fired';
+}
+
+/** A 105's shell laid on a point by hand: down onto it, or fused to burst there. */
+function gsShellAt(state, bm, gun, mz, t, air) {
+  let T = Math.max(0.2, Math.hypot(t.x - mz.x, t.y - mz.y, t.z - mz.z) / gun.v);
+  // Led for a ship's way, the time it takes to get there.
+  const vel = t.ship ? velocityOf(t.ship) : { x: 0, z: 0 };
+  let lx = t.x, lz = t.z;
+  for (let k = 0; k < 2; k++) {
+    lx = t.x + vel.x * T; lz = t.z + vel.z * T;
+    T = Math.max(0.2, Math.hypot(lx - mz.x, t.y - mz.y, lz - mz.z) / gun.v);
+  }
+  // Her sight is a good one: a couple of metres at a mile, no more.
+  const sc = Math.max(1.5, T * gun.v * 0.0012);
+  const tx = lx + clamp(gauss(state.rng), -2.4, 2.4) * sc;
+  const tz = lz + clamp(gauss(state.rng), -2.4, 2.4) * sc;
+  const ty = t.y;
+  T = Math.max(0.2, Math.hypot(tx - mz.x, ty - mz.y, tz - mz.z) / gun.v);
+  const vx = (tx - mz.x) / T, vy = (ty - mz.y) / T + (9.81 * T) / 2, vz = (tz - mz.z) / T;
+  const ok = fireShell(state, {
+    id: eid(), owner: 0, bomber: bm.id, team: bm.team, gunship: 1,
+    x: mz.x, y: mz.y, z: mz.z, vx, vy, vz,
+    g: 9.81, caliber: gun.bore,
+    bomb: { bombDamage: gun.hurt, bombPen: gun.pen, bombBore: gun.bore / 1000, bombFire: 0.16 },
+    ...(air ? { fuse: T * (1 + clamp(gauss(state.rng), -2, 2) * FUSE_ERROR) } : {}),
+    life: 0, type: 'he',
+  });
+  if (ok) {
+    state.events.push({
+      e: 'gsFire', i: bm.id, k: bm.gsAt || 0, c: gun.bore, x: r(mz.x), y: r(mz.y), z: r(mz.z),
+      b: r3(Math.atan2(vx, vz)), up: r3(Math.atan2(vy, Math.hypot(vx, vz))),
+    });
+  }
+  return ok;
 }
 
 /** Her height: her orbit's, and never nearer the ground under her than four hundred metres. */

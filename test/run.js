@@ -80,7 +80,7 @@ import {
   sectionVolume, canFire, manGun, layGun, shootGun, lightMounts, layFloor,
   applyInput, secondaryShell, submerged, gunsDrowned, landStrike, hurtFlak, flakUp,
   mayFly, PILOT_HOLD, addBomber, bombAlt, hurtBomber, HEAVY_VIC, MAX_NOTCH,
-  flyBomber, holdJetGuns, dropStick, gunTurret, BOMB_ALT, highBattery, hurtFlight,
+  flyBomber, holdJetGuns, dropStick, gunTurret, layGunship, GUNSHIP_ARC, BOMB_ALT, highBattery, hurtFlight,
   chargeMounts, dropCharges, setChargeDepth, sonarContact,
   stormSea, stepSeaway, seaOver, buffet, SWAMP_HOLD, LAMP_SEEN, freeboardOf, oneWay,
   landingFouled, touchdownOf, GROOVE, LANDING_CUT, torpedoKind, useSmoke, smokeBetween, SMOKE_LIFE,
@@ -34095,6 +34095,56 @@ check('a hand-flown A-10 lets go of what her selector is on; a gunship\'s pilot 
   assert.equal(bm.stores.mav, S.mav - 1);
   const gs = addBomber(st, { bomberId: 'ac130', team: 0, x: 500, z: -2000 });
   assert.ok(!dropStick(st, ship, gs.id), 'a gunship\'s pilot let something go');
+});
+
+check("an AC-130's guns laid by hand from her sight: a 105 comes down on the cross, the 30 mm streams at it, and her crew leave them be", () => {
+  const st = createState(generateWorld(4207, 'open_ocean'), { mode: 'deathmatch' });
+  const ship = addShip(st, { name: 'Iowa', classId: 'iowa', team: 0, index: 0 });
+  const foe = addShip(st, { name: 'Yamato', classId: 'yamato', team: 1, index: 0 });
+  const bm = addBomber(st, { bomberId: 'ac130', team: 0, x: 0, z: 0 });
+  bm.heading = 0;
+  bm.y = 1250;
+  // Her port beam is +x with her heading north: the ship off it, stopped.
+  foe.x = 1300; foe.z = 40; foe.speed = 0;
+  const G = BOMBERS.ac130.gunship;
+  assert.deepEqual(GUNSHIP_ARC, { arc: 0.62, down: 1.35, up: 0.4 });
+  const big = G.guns.map((g, i) => (g.bore >= 75 ? i : -1)).filter((i) => i >= 0);
+  const small = G.guns.findIndex((g) => g.bore < 75);
+  const aim = { x: 1300, y: 3, z: 40 };
+  assert.equal(layGunship(st, foe, bm.id, { guns: big, aim, fire: true }), false, 'the other side laid her guns');
+  for (const g of bm.gs) g.cd = 0;
+  const before = st.shells.length;
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim, fire: true, on: foe.id }), 'fired');
+  const sh = st.shells[st.shells.length - 1];
+  assert.ok(st.shells.length === before + 1 && sh.gunship && sh.bomber === bm.id, 'no shell from her 105');
+  // Where it comes down to the cross's height: on it, to a few metres.
+  const a = -sh.g / 2, b = sh.vy, c = sh.y - aim.y;
+  const T = (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a);
+  const miss = Math.hypot(sh.x + sh.vx * T - aim.x, sh.z + sh.vz * T - aim.z);
+  assert.ok(miss < 15, `her 105 came down ${miss.toFixed(1)} m off the cross`);
+  // The other of the pair is loaded; then both are loading.
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim, fire: true }), 'fired');
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim, fire: true }), 'loading');
+  // Off her starboard side her guns do not bear.
+  for (const g of bm.gs) g.cd = 0;
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim: { x: -1300, y: 0, z: 0 }, fire: true }), 'arc');
+  // The 30 mm: rounds for as long as the trigger is down.
+  const n0 = st.bullets.filter((q) => q.bomber === bm.id).length;
+  assert.equal(layGunship(st, ship, bm.id, { guns: [small], aim, hold: 0.3 }), 'fired');
+  assert.ok(st.bullets.filter((q) => q.bomber === bm.id).length > n0, 'her 30 mm fired nothing');
+  // While he has the 105s her crew do not fire them, and once he lets go they do.
+  for (const g of bm.gs) g.cd = 0;
+  layGunship(st, ship, bm.id, { guns: big, aim });
+  st.events.length = 0;
+  let crew = 0;
+  for (let i = 0; i < 10; i++) for (const e of step(st, 0.05)) if (e.e === 'gsFire' && e.i === bm.id) crew++;
+  assert.equal(crew, 0, 'her crew fired the 105s he was laying');
+  for (let i = 0; i < 60; i++) for (const e of step(st, 0.05)) if (e.e === 'gsFire' && e.i === bm.id) crew++;
+  assert.ok(crew > 0, 'her crew never took the 105s back');
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/t: 'gsg', i: S\.id/.test(game), 'the sight does not lay her guns');
+  const room = readFileSync(new URL('../server/room.js', import.meta.url), 'utf8');
+  assert.ok(/case 'gsg':/.test(room), 'the server does not hear her sight');
 });
 
 check('the trigger fires a hand-flown Me 262\'s cannon while it is held, and only then', () => {

@@ -222,6 +222,29 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   GAU-23 built (`extras`). Options added there: `clone`, `dropNodes`,
   `lift`, `extras`, `linear` (texture to linear), `soften`, `pylons`.
 
+- AC-130 gun sight (`openGunSight` in game.js, B / DROP / the GUN SIGHT key):
+  the camera at the drawn muzzle of the station's gun, held level (no roll)
+  and ground-stabilised on the point under the cross (`gunSightCamera`,
+  `gunSightPoint`: land, sea or a ship by id, followed as she moves); clamped
+  to `GUNSHIP_ARC` (sim.js) off her port beam. Her own model and muzzle
+  flashes are not drawn while it is up. Stations are guns grouped by bore
+  (`gunshipStations`: 105s, 30 mm; 1-2 / T, Z or wheel zooms through
+  `GS_ZOOM`). `gsg` (room.js) -> `layGunship`: her crew leave manned guns
+  alone for 1.5 s (`bm.gsMan`), a 105 is laid for its drop onto the point
+  (`gsShellAt`, led for a ship's way), the 30 mm streams `hold` seconds.
+  Reload state on the wire as `gc`. Flown by the player, she flies a pylon
+  turn round the sight's point by herself (`steerAim`); the drag goes to the
+  sight, and the cockpit's other controls are hidden (`.cockpit.gs-on`).
+
+## Tanks: Type 97 Chi-Ha and T-34-85
+
+- `ONLY=chiha` / `ONLY=t34 node build/prepare-vehicles.mjs` (`SPECS` near the
+  end; `PROBE=<glb>` lists a model's nodes) write `render/{chiha,t34}.data.js`;
+  `buildChiha`/`buildT34` in vehicles.js, `TANKS` in batteries.js, armour in
+  tankarmor.js. The Chi-Ha has four men (no loader seat; `crewRoles` counts a
+  missing seat as nobody). The T-34 model's duplicate tracks (`segment2`) are
+  dropped. Credits for both (and the Tiger I's) are on the Credits screen.
+
 ## 8.8 cm Flak 37 (`flak88` battery)
 
 - Arkikon's "88mmFlak37" (CC BY, credited) replaces the procedural gun:
