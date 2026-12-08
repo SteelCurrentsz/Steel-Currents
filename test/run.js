@@ -8383,7 +8383,7 @@ check('the Credits screen credits the model the Mutsu is drawn from', () => {
 });
 
 check('HMS Agincourt is in the Great War\'s yard with the Revenge, armed with seven twin 12-inch', () => {
-  assert.deepEqual([...WWI_ORDER].sort(), ['agincourt', 'revenge', 'tiger'], 'the Great War yard is not the Agincourt, the Revenge and the Tiger');
+  assert.deepEqual([...WWI_ORDER].sort(), ['agincourt', 'ironduke', 'revenge', 'tiger'], 'the Great War yard is not the Iron Duke, the Tiger, the Agincourt and the Revenge');
   assert.ok(!WWII_ORDER.includes('agincourt'), 'she is in the Second World War yard');
   assert.ok(!MODERN_ORDER.includes('agincourt'), 'she is in the Modern yard');
   // And the ship icon offers the Great War first, left of the Second.
