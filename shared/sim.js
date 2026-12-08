@@ -20975,8 +20975,7 @@ function stepJet(state, bm, B, vectored, dt) {
   }
   // Put onto an aeroplane off the plot: she goes after it, at its height,
   // and her guns go whenever it is down her nose. Every jet's guns fire
-  // forward, so an Me 262 can be set on an aeroplane as readily as an A-10;
-  // only the A-10 (`dp`) also snaps at aircraft crossing her nose unasked.
+  // forward, so any jet can be set on an aeroplane, an Me 262 on an Me 262.
   const hunt = airOrder(state, bm);
   jetDash(bm, B, !!hunt, dt);
   if (hunt) {
