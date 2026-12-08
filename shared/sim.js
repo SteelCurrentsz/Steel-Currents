@@ -18432,8 +18432,10 @@ function aimError(state, bm) {
   // straight: the aimer is leading her along a line she has already left.
   // It is the turning, more than the speed, that the bombs of Midway missed.
   const swing = t ? Math.abs(t.yawRate || 0) : 0;
-  const sd = 15 + bm.y * 0.009 + moving * 5.5 + swing * 2600;
-  return { x: gauss(state.rng) * sd, z: gauss(state.rng) * sd };
+  const sd = 15 + bm.y * 0.009 + moving * 7 + swing * 3000;
+  // And the stick lies tighter on something that keeps still -- a gun pit, a
+  // town, a ship lying stopped -- than on one he is tracking across the sea.
+  return { x: gauss(state.rng) * sd, z: gauss(state.rng) * sd, s: moving > 2 ? 12 : 9 };
 }
 
 /** Let one bomb of the stick go, as a body under gravity with her speed on it. */
@@ -18445,8 +18447,8 @@ function dropBomb(state, bm, L) {
   // The aimer's error for this run, and a little dispersion on each body --
   // no two bombs of a stick fall in the same place.
   const e = bm.err || { x: 0, z: 0 };
-  const sx = gauss(state.rng) * 9;
-  const sz = gauss(state.rng) * 9;
+  const sx = gauss(state.rng) * (e.s ?? 12);
+  const sz = gauss(state.rng) * (e.s ?? 12);
   // It leaves from the formation, not from a point thirty metres off to one
   // side of it: the aimer's error and the scatter of the stick are what the
   // bomb does on the way down, so they go into how it leaves rather than
