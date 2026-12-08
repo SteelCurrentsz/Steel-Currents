@@ -4,10 +4,10 @@
 // The trails are laid behind her wingtips -- only when she is pulled hard and
 // the air over her tips is wrung out into cloud -- behind her engines when she
 // is high enough for the exhaust to freeze into a contrail, and out of a holed
-// tank. Each is a strip of points she has been through, widening and billowing
-// as it ages, rebuilt each frame to face the camera, its vapour drawn by a
-// shader. One draw call for every trail in the sky. A burning aeroplane's
-// flame is drawn on her too (PlaneFires).
+// tank. Each is the line of points she has been through, drawn as soft puffs
+// of vapour strung along it that grow, wander apart and fade as it ages, so
+// it reads as white air and not a strip. One draw call for every trail. A
+// burning aeroplane's flame is drawn on her too (PlaneFires).
 //
 // The muzzle flash is hers, not the sky's. A flash put into the world where
 // the gun was when it fired is left a dozen metres behind a fighter in the
@@ -22,33 +22,35 @@ import * as THREE from '../../../vendor/three.module.js';
 /**
  * The kinds of trail, and how each one lives.
  *
- * `life` is how long a piece of it lasts, in seconds; `wide` what it is born
- * and dies at, in metres; `head` how long after she has passed through a
- * piece of air the trail is fully formed there -- vapour off a tip is there
- * at once, an engine's contrail is a length or so of clear air behind her
- * before the exhaust freezes, and fuel is there the moment it leaves the
- * hole; `sink` how fast it settles; `drift` how much the air it hangs in
- * stirs it; `puff` how far its edges billow out as it ages, 0 to 1; `body`
- * how dense it is; `rgb` its colour.
+ * `life` is how long a piece of it lasts, in seconds; `wide` how broad it is
+ * born and how broad it has spread to by the end, in metres; `head` how long
+ * after she has passed through a piece of air the trail is fully formed
+ * there -- vapour off a tip is there at once, an engine's contrail is a
+ * length or so of clear air behind her before the exhaust freezes, and fuel
+ * is there the moment it leaves the hole; `sink` how fast it settles;
+ * `drift` how far its puffs wander apart as it ages; `gap` how far apart its
+ * puffs are laid while it is young (they thin out as it spreads); `body` how
+ * dense it is; `patch` how much it breaks up into thick and thin stretches
+ * as it ages; `rgb` its colour.
  */
 const KIND = {
   // A tip's vapour is a wisp wrung out of the air for as long as the wing is
   // working hard, and it is gone again in a second or two.
   tip: {
-    life: 1.8, wide: [0.3, 2.4], head: 0.02, sink: 0, drift: 0.15, puff: 0.35, body: 0.8,
-    rgb: [0.97, 0.98, 1.0], max: 90,
+    life: 1.6, wide: [0.4, 3.5], head: 0.02, sink: 0, drift: 0.6, gap: 0.35, body: 0.4, patch: 0.6,
+    rgb: [0.97, 0.98, 1.0], max: 140,
   },
-  // An engine's contrail: a tight bright line a length behind her, which
-  // stays a line for a long way and only slowly swells into soft lumpy cloud.
+  // An engine's contrail: a narrow dense streak a length behind her that
+  // spreads into soft broken cloud and thins away.
   engine: {
-    life: 22, wide: [1.1, 13], head: 0.22, sink: 0.12, drift: 0.25, puff: 1, body: 1,
-    rgb: [1.0, 1.0, 1.0], max: 460, step: 5,
+    life: 16, wide: [1.3, 28], head: 0.35, sink: 0.25, drift: 1.2, gap: 1.0, body: 0.55,
+    patch: 1, rgb: [0.97, 0.98, 1.0], max: 720, step: 5,
   },
   // Petrol out of a holed wing tank: a thin dense jet of white mist straight
   // out of the hole that fans out and evaporates in a few seconds.
   fuel: {
-    life: 4.5, wide: [0.22, 6], head: 0, sink: 0.6, drift: 0.5, puff: 0.8, body: 0.85,
-    rgb: [0.94, 0.95, 0.96], max: 200, step: 1.2,
+    life: 3.5, wide: [0.3, 7], head: 0, sink: 0.6, drift: 0.9, gap: 0.22, body: 0.6, patch: 0.7,
+    rgb: [0.93, 0.94, 0.95], max: 260, step: 1.2,
   },
 };
 
@@ -61,29 +63,28 @@ class Trail {
     Object.assign(this, KIND[kind]);
     this.pts = [];
     this.seen = 0;
-    // Each trail has its own lumps: no two of them alike.
-    this.seed = Math.random() * 61;
-    this.dir = Math.random() * Math.PI * 2;
+    // Each trail has its own puffs: no two of them alike.
+    this.seed = Math.floor(Math.random() * 100000);
   }
 
   push(x, y, z, a, t) {
     const last = this.pts[this.pts.length - 1];
     // A new point every metre and a half or every fortieth of a second,
-    // whichever comes first, so a fast aeroplane's trail is as smooth as a
-    // slow one's; in between the newest point rides with her, so the trail
-    // always reaches right back to whatever is laying it. An engine's trail
-    // lives a long time and is laid coarser, so what is kept of it reaches
-    // back as far as it lasts.
+    // whichever comes first; in between the newest point rides with her, so
+    // the trail always reaches right back to whatever is laying it. An
+    // engine's trail lives a long time and is laid coarser.
+    // Measured from the point before it, and from when the newest was laid
+    // (`b`), not from where it has since been carried to.
     const step = this.step || 1.5;
-    if (last && this.pts.length > 1 && Math.hypot(x - last.x, y - last.y, z - last.z) < step
-      && t - last.t < step / 60) {
-      const prev = this.pts[this.pts.length - 2];
+    const prev = this.pts[this.pts.length - 2];
+    if (last && prev && Math.hypot(x - prev.x, y - prev.y, z - prev.z) < step
+      && t - last.b < step / 60) {
       last.d = prev.d + Math.hypot(x - prev.x, y - prev.y, z - prev.z);
       last.x = x; last.y = y; last.z = z; last.a = a; last.t = t;
       return;
     }
     const d = last ? last.d + Math.hypot(x - last.x, y - last.y, z - last.z) : 0;
-    this.pts.push({ x, y, z, a, t, d });
+    this.pts.push({ x, y, z, a, t, d, b: t });
     if (this.pts.length > this.max) this.pts.shift();
   }
 
@@ -93,93 +94,141 @@ class Trail {
   }
 }
 
-/*
- * The vapour itself is drawn by the shader, not out of a picture: a round
- * soft core, bright and dense in the middle and thinning to its edges, whose
- * edges are eaten into by billows of noise that grow as it ages. Young, it is
- * a clean white line; old, a broad soft lumpy road of cloud, darker on the
- * side away from the sun. Nothing repeats, because nothing is tiled.
+/** A number from 0 to 1 that is always the same for the same `n`. */
+function hash(n) {
+  const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+/**
+ * Four puffs of vapour, side by side in one picture: each a soft round body
+ * whose edge is broken into lumps, denser and lit in some places than others.
+ * Strung together, many of them overlapping, they are the trail -- seen from
+ * any side, end-on as well, as a body of white air and not a strip.
  */
-const TRAIL_HEAD = /* glsl */`
-attribute vec4 aux;
-varying vec4 vAux;
-`;
-const TRAIL_FRAG_HEAD = /* glsl */`
-varying vec4 vAux;
-float trHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float trNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(trHash(i), trHash(i + vec2(1.0, 0.0)), f.x),
-    mix(trHash(i + vec2(0.0, 1.0)), trHash(i + vec2(1.0, 1.0)), f.x), f.y);
+function puffTexture() {
+  if (typeof document === 'undefined') return null;
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = S * 2; c.height = S * 2;
+  const g = c.getContext('2d');
+  const img = g.createImageData(S * 2, S * 2);
+  const vn = (x, y, s) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    let xf = x - xi, yf = y - yi;
+    xf = xf * xf * (3 - 2 * xf); yf = yf * yf * (3 - 2 * yf);
+    const h = (i, j) => hash(i * 157 + j * 311 + s * 1013);
+    return (h(xi, yi) * (1 - xf) + h(xi + 1, yi) * xf) * (1 - yf)
+      + (h(xi, yi + 1) * (1 - xf) + h(xi + 1, yi + 1) * xf) * yf;
+  };
+  const fbm = (x, y, s) => {
+    let v = 0, a = 0.5, f = 1;
+    for (let o = 0; o < 5; o++) { v += a * vn(x * f, y * f, s + o * 7); a *= 0.5; f *= 2.03; }
+    return v / 0.96875;
+  };
+  for (let q = 0; q < 4; q++) {
+    const ox = (q % 2) * S, oy = Math.floor(q / 2) * S;
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1;
+        const r = Math.hypot(u, v);
+        const n = fbm(u * 2.6 + q * 5, v * 2.6, q * 3 + 1);
+        const fine = fbm(u * 7 + 11, v * 7 + q, q * 3 + 2);
+        // The edge, broken into lumps; the middle soft and full.
+        const edge = r + (n - 0.5) * 0.75 + (fine - 0.5) * 0.18;
+        let a = Math.max(0, Math.min(1, (0.92 - edge) / 0.62));
+        a = a * a * (3 - 2 * a);
+        a *= 0.65 + 0.5 * n;
+        // Lit from above: the tops of the lumps bright, their undersides a
+        // touch grey, carried in the colour.
+        const lit = 0.8 + 0.2 * Math.max(0, Math.min(1, n * 1.3 - v * 0.35));
+        const k = ((oy + y) * S * 2 + ox + x) * 4;
+        const L = Math.round(255 * lit);
+        img.data[k] = L; img.data[k + 1] = L; img.data[k + 2] = L;
+        img.data[k + 3] = Math.round(255 * Math.max(0, Math.min(1, a)));
+      }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
 }
-float trFbm(vec2 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { s += a * trNoise(p); p = p * 2.07 + vec2(3.1, 7.7); a *= 0.5; }
-  return s / 0.9375;
+
+const PUFF_VERT = /* glsl */`
+attribute vec2 corner;
+attribute vec3 iPos;
+attribute vec4 iData;   // size, turn, opacity, brightness
+attribute vec4 iTint;   // colour, and which of the four puffs
+varying vec2 vUv;
+varying float vA;
+varying vec3 vCol;
+varying float vUp;
+#include <fog_pars_vertex>
+void main() {
+  vec4 mvPosition = modelViewMatrix * vec4(iPos, 1.0);
+  float c = cos(iData.y), s = sin(iData.y);
+  vec2 r = vec2(c * corner.x - s * corner.y, s * corner.x + c * corner.y);
+  mvPosition.xy += r * iData.x;
+  gl_Position = projectionMatrix * mvPosition;
+  float q = iTint.w;
+  vUv = (corner * 0.5 + 0.5 + vec2(mod(q, 2.0), floor(q / 2.0))) * 0.5;
+  vA = iData.z;
+  vCol = iTint.rgb * iData.w;
+  // Which way is up on the screen at this corner, for the light.
+  vUp = corner.y;
+  #include <fog_vertex>
 }
 `;
-const TRAIL_FRAG = /* glsl */`
-{
-  // aux: x across the trail -1..1, y along it in widths, z its age 0..1,
-  // w how much it billows.
-  float acr = vAux.x;
-  float life = vAux.z;
-  float puff = vAux.w * smoothstep(0.0, 0.35, life);
-  // Billows: big ones along it, finer ones over them, turning over slowly.
-  vec2 q = vec2(vAux.y * 0.55, acr * 0.6 + life * 1.7);
-  float n = trFbm(q);
-  float fine = trFbm(q * 3.3 + vec2(5.2, 1.3));
-  // Its edge, eaten in by the billows -- hardly at all while it is young.
-  float rim = 1.0 - puff * (0.5 - 0.45 * n) - 0.1 * puff * (1.0 - fine);
-  float a = abs(acr + (fine - 0.5) * 0.3 * puff);
-  float core = 1.0 - smoothstep(rim * (0.35 - 0.2 * puff), rim, a);
-  // Round, not flat: thickest through the middle.
-  core *= sqrt(max(0.0, 1.0 - a * a * 0.85));
-  // And lumpy through: denser in some places than others, more so with age.
-  core *= mix(1.0, 0.45 + 0.75 * n * (0.7 + 0.5 * fine), puff);
-  diffuseColor.a *= clamp(core, 0.0, 1.0);
-  // Lit from one side: the billows' shadowed side a touch grey.
-  diffuseColor.rgb *= 1.0 - (0.06 + 0.14 * puff) * smoothstep(-0.4, 1.0, acr) * (1.2 - fine);
+const PUFF_FRAG = /* glsl */`
+uniform sampler2D map;
+varying vec2 vUv;
+varying float vA;
+varying vec3 vCol;
+varying float vUp;
+#include <fog_pars_fragment>
+void main() {
+  vec4 t = texture2D(map, vUv);
+  float a = t.a * vA;
+  if (a < 0.004) discard;
+  // The sun is above: the top of each puff a little brighter than its belly.
+  vec3 col = vCol * t.rgb * (0.9 + 0.1 * vUp);
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
 }
 `;
 
 export class Contrails {
-  constructor(scene, maxQuads = 16000) {
+  constructor(scene, max = 30000) {
     this.trails = new Map();
-    this.max = maxQuads;
+    this.max = max;
     this.time = 0;
-    const pos = new Float32Array(maxQuads * 4 * 3);
-    const col = new Float32Array(maxQuads * 4 * 4);
-    const aux = new Float32Array(maxQuads * 4 * 4);
-    const idx = new Uint32Array(maxQuads * 6);
-    for (let q = 0; q < maxQuads; q++) {
-      const v = q * 4;
-      idx.set([v, v + 1, v + 2, v + 2, v + 1, v + 3], q * 6);
-    }
-    this.geo = new THREE.BufferGeometry();
-    this.pos = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.col = new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage);
-    this.aux = new THREE.BufferAttribute(aux, 4).setUsage(THREE.DynamicDrawUsage);
-    this.geo.setAttribute('position', this.pos);
-    this.geo.setAttribute('color', this.col);
-    this.geo.setAttribute('aux', this.aux);
-    this.geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    this.geo.setDrawRange(0, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, depthWrite: false,
-      side: THREE.DoubleSide, fog: true,
-    });
-    mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = TRAIL_HEAD + sh.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\n  vAux = aux;');
-      sh.fragmentShader = TRAIL_FRAG_HEAD + sh.fragmentShader.replace('#include <map_fragment>',
-        '#include <map_fragment>\n' + TRAIL_FRAG);
-    };
-    mat.customProgramCacheKey = () => 'vapour-trail-2';
-    this.mesh = new THREE.Mesh(this.geo, mat);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('corner', new THREE.Float32BufferAttribute([-1, -1, 1, -1, -1, 1, 1, 1], 2));
+    // three wants a position attribute to know how many vertices there are.
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+    geo.setIndex([0, 1, 2, 2, 1, 3]);
+    this.iPos = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.iData = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.iTint = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('iPos', this.iPos);
+    geo.setAttribute('iData', this.iData);
+    geo.setAttribute('iTint', this.iTint);
+    geo.instanceCount = 0;
+    this.geo = geo;
+    this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null } }]),
+      vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG,
+      transparent: true, depthWrite: false, fog: true,
+    }));
+    this.mesh.material.uniforms.map.value = puffTexture();
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
+    this.mesh.visible = false;
     scene.add(this.mesh);
   }
 
@@ -202,11 +251,10 @@ export class Contrails {
    */
   lay(key, m, tips, nose, g, v, y, has = null, engine = true) {
     const t = this.time;
-    // The tips: nothing at all in ordinary flight -- a white line ruled
-    // behind every wingtip of every aeroplane in the sky is not what anybody
-    // ever saw. It comes when she is hauled round hard and fast (low pressure
-    // over the tip is what condenses the vapour, and it goes as the lift she
-    // is making) and goes when she eases off.
+    // The tips: nothing at all in ordinary flight. It comes when she is
+    // hauled round hard and fast (low pressure over the tip is what condenses
+    // the vapour, and it goes as the lift she is making) and goes when she
+    // eases off.
     const pull = Math.max(0, Math.min(1, (Math.abs(g) - 2.2) / 3));
     const fast = Math.max(0, Math.min(1, (v - 60) / 60));
     const a = Math.min(0.7, pull * pull * (0.35 + 0.65 * fast));
@@ -221,12 +269,10 @@ export class Contrails {
       tr.push(p.x, p.y, p.z, a, t);
       tr.seen = t;
     });
-    // And the engine's own, once she is up where the air is cold enough: a
-    // proper contrail, thin at first and spreading into a broad white road.
+    // And the engine's own, once she is up where the air is cold enough.
     // Tuned to the heights this battle is fought at rather than to the eight
     // thousand metres a real contrail wants: a strike down at a few hundred
-    // metres leaves no road behind it, and the heavies up at their bombing
-    // height and anything that climbs above them do.
+    // metres leaves no trail, the heavies at their bombing height do.
     const high = Math.max(0, Math.min(1, (y - 700) / 900));
     const ea = Math.min(0.95, high * (0.55 + 0.45 * high) * Math.max(0.7, fast));
     const noses = Array.isArray(nose[0]) ? nose : [nose];
@@ -250,20 +296,24 @@ export class Contrails {
     tr.seen = this.time;
   }
 
-  /** Age them and rebuild the ribbons to face `camera`. */
+  /**
+   * Age them, and lay the puffs that make them for this frame.
+   *
+   * Each puff sits at a fixed distance along the line she flew, so it stays
+   * where it is from frame to frame and only grows, drifts and fades. Young,
+   * they are small and packed close -- a narrow dense streak. As the trail
+   * spreads they grow, wander apart and every other one is let go, so an old
+   * trail is a broken row of soft cloud and not a ruled line; a trail far off
+   * is laid with fewer, bigger ones.
+   */
   update(dt, camera) {
     this.time += dt;
     const t = this.time;
-    const pos = this.pos.array;
-    const col = this.col.array;
-    const aux = this.aux.array;
+    const pos = this.iPos.array;
+    const dat = this.iData.array;
+    const tint = this.iTint.array;
     const eye = camera.position;
     let q = 0;
-    const side = new THREE.Vector3();
-    const dir = new THREE.Vector3();
-    const view = new THREE.Vector3();
-    // Where each point is now, and how wide: worked out once a point, not
-    // once for each of the two quads that share it.
     const P = this.scratch || (this.scratch = []);
     for (const [id, tr] of this.trails) {
       tr.trim(t);
@@ -272,89 +322,93 @@ export class Contrails {
       const n = pts.length;
       if (n < 2) continue;
       const [r, g, b] = tr.rgb;
-      // A typical width for this trail, so its billows are the size of it.
-      const scale = (tr.wide[0] + tr.wide[1]) * 0.25;
       for (let i = 0; i < n; i++) {
         const p = pts[i];
         const age = Math.max(0, t - p.t);
         const life = Math.min(1, age / tr.life);
-        // It spreads quickly at first and then slowly, the way a plume of
-        // vapour mixes into the air round it.
-        const w = (tr.wide[0] + (tr.wide[1] - tr.wide[0]) * Math.sqrt(life)) * 0.5;
-        // And settles as it goes, and is carried off by the wind -- all of it
-        // together, so it stays a straight line in the sky rather than
-        // snaking, with no more than a slow sway from the air it is in.
-        const sway = tr.drift * Math.sqrt(age);
-        const sw = Math.sin(p.d / (scale * 9) + tr.seed) * sway;
         const o = P[i] || (P[i] = {});
-        o.x = p.x + WIND.x * age * 0.5 + Math.cos(tr.dir) * sw;
+        // Spreads quickly at first and then slowly, as a plume of vapour
+        // mixes into the air round it; settles, and goes down the wind.
+        o.w = tr.wide[0] + (tr.wide[1] - tr.wide[0]) * Math.pow(life, 0.45);
+        o.x = p.x + WIND.x * age * 0.5;
         o.y = p.y - tr.sink * age;
-        o.z = p.z + WIND.z * age * 0.5 + Math.sin(tr.dir) * sw;
-        o.w = w;
+        o.z = p.z + WIND.z * age * 0.5;
+        o.d = p.d;
         o.life = life;
-        // Forming behind her rather than painted on at her tail, and fading
-        // to nothing at its far end rather than cut off.
+        o.age = age;
         const form = tr.head > 0 ? Math.min(1, age / tr.head) : 1;
-        const fade = 1 - smooth(0.55, 1, life);
-        // A trail gets thinner as it gets wider: the same vapour, spread.
-        const thin = Math.min(1, Math.sqrt(tr.wide[0] / (w * 2)) * 1.6);
-        o.a = Math.min(1, p.a * tr.body * form * form * fade * (0.45 + 0.55 * thin));
-        // The newest end comes up out of nothing over the first metres, and
-        // the oldest goes out.
-        if (i === 0) o.a = 0;
-        o.s = 1 - 0.07 * life;
-        // Wrapped, so a long flight does not run the noise out of precision.
-        o.u = (p.d / scale) % 1024 + tr.seed;
+        // Fading out over the back half of its life, not cut off.
+        const k = Math.max(0, Math.min(1, (life - 0.4) / 0.6));
+        const fade = 1 - k * k * (3 - 2 * k);
+        o.a = i === 0 ? 0 : Math.min(1, p.a * tr.body * form * form * fade);
       }
+      const gap = tr.gap;
       for (let i = 0; i < n - 1 && q < this.max; i++) {
-        const a = P[i], c = P[i + 1];
-        if (Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) > 60) continue;
-        if (a.a <= 0.002 && c.a <= 0.002) continue;
-        dir.set(c.x - a.x, c.y - a.y, c.z - a.z);
-        view.set((a.x + c.x) * 0.5 - eye.x, (a.y + c.y) * 0.5 - eye.y, (a.z + c.z) * 0.5 - eye.z);
-        side.crossVectors(dir, view);
-        const sl = side.length();
-        if (sl < 1e-6) continue;
-        side.multiplyScalar(1 / sl);
-        // Seen end-on a flat ribbon goes to a line; widened a little as it
-        // turns towards the eye, it stays a round trail instead.
-        const end = Math.abs(dir.dot(view)) / Math.max(1e-6, dir.length() * view.length());
-        const grow = 1 + end * end * 0.8;
-        const v = q * 4;
-        const put = (k, p, s) => {
-          const w = p.w * grow;
-          pos[(v + k) * 3] = p.x + side.x * w * s;
-          pos[(v + k) * 3 + 1] = p.y + side.y * w * s;
-          pos[(v + k) * 3 + 2] = p.z + side.z * w * s;
-          col[(v + k) * 4] = r * p.s;
-          col[(v + k) * 4 + 1] = g * p.s;
-          col[(v + k) * 4 + 2] = b * p.s;
-          col[(v + k) * 4 + 3] = p.a;
-          aux[(v + k) * 4] = s;
-          aux[(v + k) * 4 + 1] = p.u;
-          aux[(v + k) * 4 + 2] = p.life;
-          aux[(v + k) * 4 + 3] = tr.puff;
-        };
-        put(0, a, -1);
-        put(1, a, 1);
-        put(2, c, -1);
-        put(3, c, 1);
-        q++;
+        const A = P[i], C = P[i + 1];
+        const span = C.d - A.d;
+        if (span <= 1e-3 || span > 80) continue;
+        if (A.a <= 0.002 && C.a <= 0.002) continue;
+        // How many puffs to skip here: as many as it has spread, and as far
+        // off as it is.
+        const w = Math.max(A.w, C.w);
+        const far = Math.hypot(A.x - eye.x, A.y - eye.y, A.z - eye.z);
+        const want = Math.max(1, w / (gap * 2.6), far / 220);
+        let stride = 1;
+        while (stride * 2 <= want && stride < 256) stride *= 2;
+        const step = gap * stride;
+        // Each puff a little wider than the trail is, overlapping its
+        // neighbours; together they come to the trail's own density.
+        const over = Math.max(1, (w * 1.1) / step);
+        const k0 = Math.ceil(A.d / step);
+        const k1 = C.d / step;
+        for (let k = k0; k < k1 && q < this.max; k++) {
+          const d = k * step;
+          const f = (d - A.d) / span;
+          const kk = k * stride;
+          const h1 = hash(kk + tr.seed), h2 = hash(kk * 1.37 + tr.seed + 17);
+          const h3 = hash(kk * 2.11 + tr.seed + 41), h4 = hash(kk * 0.71 + tr.seed + 89);
+          const life = A.life + (C.life - A.life) * f;
+          const age = A.age + (C.age - A.age) * f;
+          const wd = A.w + (C.w - A.w) * f;
+          const al = A.a + (C.a - A.a) * f;
+          if (al <= 0.002) continue;
+          // Wandering off the line as the air it is in turns over: little
+          // while it is young, a good deal once it is old.
+          const wan = wd * (0.18 + 0.4 * Math.min(1, life * 3)) * tr.drift + Math.sqrt(age) * 0.3 * tr.drift;
+          const x = A.x + (C.x - A.x) * f + (h1 - 0.5) * wan;
+          const y = A.y + (C.y - A.y) * f + (h2 - 0.5) * wan * 0.7;
+          const z = A.z + (C.z - A.z) * f + (h3 - 0.5) * wan;
+          // Some puffs bigger than others, and some thinner, so its density
+          // comes and goes along it.
+          const size = wd * (0.42 + 0.35 * h4) * (1 + 0.25 * Math.min(1, life * 2));
+          const lump = 0.35 + 1.3 * hash(kk * 3.3 + tr.seed + 7) * Math.min(1, 0.5 + life * 2);
+          // And in stretches: thick here, nearly gone there, more so the
+          // older it is -- the way a real trail breaks up.
+          const pv = d / 70 + tr.seed * 0.013;
+          const pi = Math.floor(pv), pf = pv - pi;
+          const ps = pf * pf * (3 - 2 * pf);
+          const pn = hash(pi + tr.seed) * (1 - ps) + hash(pi + 1 + tr.seed) * ps;
+          const patchy = 1 - tr.patch * Math.min(1, 0.25 + life * 1.6) * (1 - pn) * 0.85;
+          const each = Math.min(1, (1 - Math.pow(1 - Math.min(0.98, al * patchy), 1 / over)) * lump);
+          pos[q * 3] = x; pos[q * 3 + 1] = y; pos[q * 3 + 2] = z;
+          dat[q * 4] = size;
+          dat[q * 4 + 1] = h2 * 6.283 + age * (h1 - 0.5) * 0.15;
+          dat[q * 4 + 2] = each;
+          dat[q * 4 + 3] = 1 - 0.1 * life;
+          tint[q * 4] = r; tint[q * 4 + 1] = g; tint[q * 4 + 2] = b;
+          tint[q * 4 + 3] = Math.floor(h3 * 4) % 4;
+          q++;
+        }
       }
     }
-    this.geo.setDrawRange(0, q * 6);
+    this.geo.instanceCount = q;
     this.mesh.visible = q > 0;
     if (q) {
-      this.pos.needsUpdate = true;
-      this.col.needsUpdate = true;
-      this.aux.needsUpdate = true;
+      this.iPos.needsUpdate = true;
+      this.iData.needsUpdate = true;
+      this.iTint.needsUpdate = true;
     }
   }
-}
-
-function smooth(a, b, x) {
-  const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return k * k * (3 - 2 * k);
 }
 
 // ---- fire on an aeroplane ----------------------------------------------------
@@ -400,23 +454,28 @@ void main() {
   // y runs from the root of the flame (0) to its tip (1); x across it.
   float along = vUv.y;
   float acr = vUv.x * 2.0 - 1.0;
-  // Torn by the slipstream: the noise rushes back along it.
-  float n = flFbm(vec2(acr * 2.2 + vSeed, along * 3.5 - uTime * 11.0 + vSeed * 7.0));
-  float m = flFbm(vec2(acr * 5.0 - vSeed, along * 7.0 - uTime * 17.0));
-  // Fat at the root, drawn out to ragged licks at the tip.
-  float wide = mix(0.95, 0.12, pow(along, 0.8)) * (0.7 + 0.6 * n);
-  float body = 1.0 - smoothstep(wide * 0.35, wide, abs(acr + (m - 0.5) * 0.35 * along));
-  float tip = 1.0 - smoothstep(0.25 + 0.55 * n, 0.95, along);
-  float root = smoothstep(0.0, 0.07, along);
-  float k = body * tip * root;
+  // Torn by the slipstream: big tongues and small licks rushing back along it.
+  float n = flFbm(vec2(acr * 1.6 + vSeed, along * 2.6 - uTime * 7.0 + vSeed * 7.0));
+  float m = flFbm(vec2(acr * 4.0 - vSeed, along * 6.0 - uTime * 13.0));
+  // Its middle wanders from side to side down its length.
+  float bend = (n - 0.5) * 0.9 * along;
+  float x = abs(acr + bend);
+  // Full at the root, breaking into separate licks towards the tip.
+  float wide = mix(0.85, 0.35, along) * (0.55 + 0.9 * m);
+  float body = 1.0 - smoothstep(wide * 0.3, wide, x);
+  float tip = 1.0 - smoothstep(0.2 + 0.6 * n, 0.85 + 0.15 * m, along);
+  float root = smoothstep(0.0, 0.05, along);
+  // Holes in it: a fire is not a solid thing.
+  float holes = smoothstep(0.18, 0.55, m * 0.7 + n * 0.5 - along * 0.25);
+  float k = body * tip * root * holes;
   if (k < 0.004) discard;
-  // White-yellow in the heart of it, orange, then a dull red where it goes
-  // into smoke.
-  float hot = clamp(1.25 - along * 1.5 - abs(acr) * 0.9 + (n - 0.5) * 0.6, 0.0, 1.0);
-  vec3 c = mix(vec3(0.55, 0.08, 0.01), vec3(1.0, 0.42, 0.06), smoothstep(0.0, 0.45, hot));
-  c = mix(c, vec3(1.0, 0.82, 0.42), smoothstep(0.45, 0.8, hot));
-  c = mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.82, 1.0, hot));
-  gl_FragColor = vec4(c * (0.9 + 0.5 * vHeat), k * (0.75 + 0.25 * vHeat));
+  // Yellow-white at its root and in the hottest licks, orange through most
+  // of it, a dull smoky red as it goes out.
+  float hot = clamp(1.1 - along * 1.4 - x * 0.7 + (m - 0.5) * 0.8, 0.0, 1.0);
+  vec3 c = mix(vec3(0.45, 0.07, 0.01), vec3(1.0, 0.36, 0.05), smoothstep(0.0, 0.4, hot));
+  c = mix(c, vec3(1.0, 0.68, 0.22), smoothstep(0.4, 0.75, hot));
+  c = mix(c, vec3(1.0, 0.92, 0.7), smoothstep(0.8, 1.0, hot));
+  gl_FragColor = vec4(c * (0.85 + 0.45 * vHeat), k * (0.7 + 0.3 * vHeat));
 }
 `;
 
@@ -499,8 +558,8 @@ export class PlaneFires {
     const stretch = Math.max(0.6, Math.min(1.6, sp / 70));
     let sd = this.seeds.get(key);
     if (sd === undefined) { sd = Math.random() * 40; this.seeds.set(key, sd); }
-    const len = size * (4.5 + 2.5 * heat) * stretch * (0.85 + Math.random() * 0.3);
-    const wide = size * (1.1 + 0.7 * heat) / Math.sqrt(stretch) * (0.9 + Math.random() * 0.2);
+    const len = size * (5.5 + 4 * heat) * stretch * (0.85 + Math.random() * 0.3);
+    const wide = size * (2.2 + 1.3 * heat) / Math.sqrt(stretch) * (0.9 + Math.random() * 0.2);
     if (this.n < this.max) {
       this.q.setFromUnitVectors(this.s.set(0, 0, 1), d);
       this.r.setFromAxisAngle(this.s.set(0, 0, 1), Math.random() * Math.PI);

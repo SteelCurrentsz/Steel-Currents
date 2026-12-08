@@ -278,11 +278,18 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Aircraft trails and fire (`render/airfx.js`)
 
-- Contrails, wingtip vapour and fuel leaks are camera-facing ribbons whose
-  vapour is drawn by a shader (`TRAIL_FRAG`: round soft core, edges eaten by
-  noise billows that grow with age); laid straight, only wind drift and a
-  slow sway, no snaking. `KIND` sets each one's life, widths and billow.
-  Fuel comes out of the hole (`leakFx`, `lp` on the wire), dense from the hole.
+- Contrails, wingtip vapour and fuel leaks are drawn as soft cloud puffs
+  (instanced billboards, `puffTexture` atlas, `PUFF_VERT/FRAG`) strung along
+  each trail's points at fixed distances (`gap`), so they hold still frame to
+  frame; as a trail spreads they grow, wander apart (`drift`), break into
+  thick and thin stretches (`patch`) and every other one is dropped (stride,
+  also by distance from the camera). A flat ribbon read as a ruled line and
+  was dropped. `KIND` sets each one's life, widths, density. Fuel comes out
+  of the hole (`leakFx`, `lp` on the wire), dense from the hole.
+- `Trail.push` lays a new point when she is `step` from the point before or
+  `step/60` s after the newest was laid (`b`); the newest rides with her in
+  between. Measuring from the moving point once left a trail of two points:
+  one straight line from where it started.
 - A burning machine's flame is drawn on her (`PlaneFires`, flickering crossed
   blades streaming back along her flight path) at the place the fire caught:
   `a.fireAt` (shared/airframe.js `whereHit`, the tank or engine hole), sent as
