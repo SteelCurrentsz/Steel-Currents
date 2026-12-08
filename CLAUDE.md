@@ -163,6 +163,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Flown by hand, the jet's trigger sends `gunj` (`holdJetGuns`) and she
   draws her own tracers (`MUZZLES.me262*` in render/planes.js): the burst off
   the wire is never drawn for the aeroplane being flown.
+  In the cockpit she is a fighter (`f.jet` in takeHeavy): fighter agility and
+  climb, the gun ring and lead, guns on the triggers; no release key, no
+  WALK ABOARD.
 - iPad: Safari needs `-webkit-user-select`/`-webkit-touch-callout` (set on
   html/body and `.cockpit`); a long press otherwise started a selection that
   kept the touches. The flying surface also refuses touchstart/touchmove's

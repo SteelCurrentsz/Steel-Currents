@@ -17,7 +17,7 @@ import { blastPower } from './render/rupture.js';
 import { Airborne, AERO, HEAVY_AERO, stallSpeed, Pilot, flightAttitude, weathercock, instruct, alphaFor, hovers }
   from './render/aero.js';
 import { waterTrim, unstickSpeed } from '../../shared/alight.js';
-import { startManeuver, pathOf, upOf } from '../../shared/pilot.js';
+import { startManeuver, pathOf, upOf, AGILITY } from '../../shared/pilot.js';
 import { VIC, vicAt } from '../../shared/formation.js';
 import {
   ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, storeOf, rearGunOf, rearSeatOf,
@@ -7371,6 +7371,9 @@ export class Battle {
     this.flight = {
       id: bm.i,
       heavy: true,
+      // A jet is a fighter that happens to fly in a Kette: her pilot gets a
+      // fighter's handling, gun ring and trigger, and no bomber's buttons.
+      jet: !!spec.cannon,
       role: 'heavy',
       kind,
       // Her own defensive guns, so the tracer off a turret is her calibre --
@@ -7395,8 +7398,8 @@ export class Battle {
       pilot: new Pilot(aero, {
         x: bm.x, y: bm.y, z: bm.z, heading: bm.h, speed: aero.vMax * 0.70,
         // Thirty tonnes is thirty tonnes: livelier under a player, but not a
-        // fighter.
-        agility: 1.35,
+        // fighter. A jet is one, and is thrown about like one.
+        agility: spec.cannon ? AGILITY : 1.35,
       }),
       from: 0,
       dm: bm.dm || null,
@@ -7429,7 +7432,8 @@ export class Battle {
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
     this.hud.setWalkAboard(!spec.cannon);
-    this.hud.setArmament(spec.cannon ? 'CANNON' : 'BOMBS');
+    // A jet's guns are on the triggers, as a fighter's are: no release key.
+    this.hud.setArmament(spec.cannon ? null : 'BOMBS');
     this.hud.setStores(null);
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
@@ -7643,7 +7647,7 @@ export class Battle {
     if (!this.bombSight) return;
     this.bombSight = null;
     this.hud.placeBombSight(null);
-    if (this.flight && this.flight.heavy) this.hud.setArmament('BOMBS');
+    if (this.flight && this.flight.heavy && !this.flight.jet) this.hud.setArmament('BOMBS');
   }
 
   /**
@@ -8076,7 +8080,7 @@ export class Battle {
     // pilot pressing the trigger has to see it leave the wing now.
     // Either trigger, or the space bar or the left mouse key at a desk.
     const firing = (stick.firing || keys.down('Space')) && (f.ammo > 0 || !!this.turret);
-    f.firingNow = firing && !this.turret && !f.heavy;
+    f.firingNow = firing && !this.turret && (!f.heavy || !!f.jet);
     f.gunnerNow = firing && !!this.turret;
     if (firing) {
       if (!this.turret && Number.isFinite(f.ammo)) {
@@ -8093,13 +8097,13 @@ export class Battle {
         if (this.turret) this.turretGuns(this.turretCal(f));
         // A jet's are her own to draw too: the burst off the wire is not
         // drawn for the aeroplane being flown (see 'airGuns').
-        else if (!f.heavy || f.load?.cannon) this.wingGuns(f, p);
+        else if (!f.heavy || f.jet) this.wingGuns(f, p);
       }
       if (f.guns > 0.15) {
         if (f.heavy) {
           // A jet's guns are in her nose, and the trigger is hers: they go
           // while it is held (the tracers come back off the wire).
-          if (!this.turret && f.load?.cannon) {
+          if (!this.turret && f.jet) {
             this.net.send({ t: 'gunj', i: f.id });
           } else if (this.turret) {
             const t = this.turret;
@@ -8239,7 +8243,7 @@ export class Battle {
     const F = f.aimF;
     const U = f.aimU;
     // A heavy is not looped: her marker stops short of the vertical.
-    const lim = f.heavy ? Math.sin(0.6) : 2;
+    const lim = f.heavy && !f.jet ? Math.sin(0.6) : 2;
     if (pitch) {
       const c = Math.cos(pitch), sn = Math.sin(pitch);
       const nf = { x: F.x * c + U.x * sn, y: F.y * c + U.y * sn, z: F.z * c + U.z * sn };
@@ -8464,10 +8468,10 @@ export class Battle {
       cam.position.z + f.aimF.z * 2000,
     );
     // A heavy's pilot has no forward guns: the ring is for a turret gunner,
-    // and he has his own sight.
+    // and he has his own sight. A jet's are all in her nose, so she has it.
     const bore = p.attitude;
     const bc = Math.cos(bore);
-    const ring = f.heavy || this.turret ? null : project(
+    const ring = (f.heavy && !f.jet) || this.turret ? null : project(
       p.x + Math.sin(p.heading) * bc * GUN_CONVERGE,
       p.y + Math.sin(bore) * GUN_CONVERGE,
       p.z + Math.cos(p.heading) * bc * GUN_CONVERGE,
@@ -8931,6 +8935,11 @@ export class Battle {
     for (const q of (snap.planes || [])) {
       if (q.tm === this.team || q.i === f.id) continue;
       if (under(q.x, this.planeHeight(q), q.z, 26)) return true;
+    }
+    // A heavy squadron is big enough to be under it too.
+    for (const q of (snap.bombers || [])) {
+      if (q.tm === this.team || q.i === f.id) continue;
+      if (under(q.x, q.y, q.z, 40)) return true;
     }
     for (const q of snap.ships) {
       if (!q.a || q.tm === this.team) continue;

@@ -33929,7 +33929,7 @@ check('the trigger fires a hand-flown Me 262\'s cannon while it is held, and onl
     assert.ok(!holdJetGuns(st, ship, lanc.id), 'a Lancaster was given cannon');
   }
   const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
-  assert.ok(/f\.load\?\.cannon\) \{\s*this\.net\.send\(\{ t: 'gunj'/.test(game), 'the fire button does not send her trigger');
+  assert.ok(/f\.jet\) \{\s*this\.net\.send\(\{ t: 'gunj'/.test(game), 'the fire button does not send her trigger');
   const room = readFileSync(new URL('../server/room.js', import.meta.url), 'utf8');
   assert.ok(/case 'gunj': holdJetGuns/.test(room), 'the server does not hear her trigger');
 });
@@ -33938,7 +33938,7 @@ check('a flown jet draws her own cannon fire, and the flying surface never loses
   const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
   // The burst off the wire is not drawn for the aeroplane being flown, so a
   // jet's tracers are drawn where her pilot fires them, out of her nose.
-  assert.ok(/else if \(!f\.heavy \|\| f\.load\?\.cannon\) this\.wingGuns\(f, p\)/.test(game), 'a flown jet draws no tracer');
+  assert.ok(/else if \(!f\.heavy \|\| f\.jet\) this\.wingGuns\(f, p\)/.test(game), 'a flown jet draws no tracer');
   assert.ok(/calibre: spec\.cannon \? spec\.cannon\.bore/.test(game), 'a flown jet fires at the wrong calibre');
   const planes = readFileSync(new URL('../client/js/render/planes.js', import.meta.url), 'utf8');
   assert.ok(/me262: \[\[/.test(planes) && /me262u4: \[\[/.test(planes), 'the jets have no muzzles in their noses');
@@ -33948,6 +33948,18 @@ check('a flown jet draws her own cannon fire, and the flying surface never loses
   assert.ok(/if \(!p\) \{\s*const down =/.test(hud), 'a finger the surface lost hold of is ignored until lifted');
   const input = readFileSync(new URL('../client/js/input.js', import.meta.url), 'utf8');
   assert.ok(/window\.addEventListener\('blur', this\._onBlur\)/.test(input), 'keys held when the window lost focus stay held');
+});
+
+check('a flown Me 262 is a fighter in the cockpit: ring, handling, triggers, no release or walk keys', () => {
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/jet: !!spec\.cannon,/.test(game), 'a flown jet is not marked as one');
+  assert.ok(/agility: spec\.cannon \? AGILITY : 1\.35/.test(game), 'a flown jet handles like a bomber');
+  assert.ok(/setArmament\(spec\.cannon \? null : 'BOMBS'\)/.test(game), 'a flown jet still shows a release key');
+  assert.ok(/setWalkAboard\(!spec\.cannon\)/.test(game), 'a flown jet still shows WALK ABOARD');
+  assert.ok(/const ring = \(f\.heavy && !f\.jet\) \|\| this\.turret \? null/.test(game), 'a flown jet has no gun ring');
+  assert.ok(/const lim = f\.heavy && !f\.jet \?/.test(game), 'a flown jet cannot be pulled past a bomber\'s climb');
+  assert.ok(/f\.firingNow = firing && !this\.turret && \(!f\.heavy \|\| !!f\.jet\)/.test(game), 'a flown jet shows no fire at her muzzles');
+  assert.ok(/if \(!this\.turret && f\.jet\) \{\s*this\.net\.send\(\{ t: 'gunj'/.test(game), 'a flown jet\'s trigger is not sent');
 });
 
 check('a long press on an iPad never starts a text selection over the cockpit', () => {
