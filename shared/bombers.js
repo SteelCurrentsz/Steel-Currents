@@ -359,7 +359,9 @@ export const BOMBERS = {
     engines: '2 × Jumo 004B turbojets, 1,980 lbf',
     payload: 0,
     load: '4 × 30 mm MK 108 in the nose',
-    cannon: { bore: 30, guns: 4, passes: 4, hurt: 1500, air: 260 },
+    // `dp`: the MK 108 was a bomber-killer first; she goes for aircraft as
+    // readily as for ships, and can be ordered onto either off the plot.
+    cannon: { bore: 30, guns: 4, passes: 4, hurt: 1500, air: 260, dp: 1 },
     tough: 0.55,
     turrets: 0,
     stations: 'None',
@@ -391,7 +393,7 @@ export const BOMBERS = {
     engines: '2 × Jumo 004B turbojets, 1,980 lbf',
     payload: 0,
     load: '1 × 50 mm MK 214A in the nose',
-    cannon: { bore: 50, guns: 1, passes: 4, hurt: 1700, air: 320, pen: 1 },
+    cannon: { bore: 50, guns: 1, passes: 4, hurt: 1700, air: 320, pen: 1, dp: 1 },
     tough: 0.6,
     turrets: 0,
     stations: 'None',

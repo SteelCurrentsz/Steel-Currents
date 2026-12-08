@@ -276,6 +276,29 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   else's doomed or one-way machine turns for the ship that launched her
   (`goHome`) and ditches there when her fuel is gone.
 
+## Aircraft trails and fire (`render/airfx.js`)
+
+- Contrails, wingtip vapour and fuel leaks are drawn as soft cloud puffs
+  (instanced billboards, `puffTexture` atlas, `PUFF_VERT/FRAG`) strung along
+  each trail's points at fixed distances (`gap`), so they hold still frame to
+  frame; as a trail spreads they grow, wander apart (`drift`), break into
+  thick and thin stretches (`patch`) and every other one is dropped (stride,
+  also by distance from the camera). A flat ribbon read as a ruled line and
+  was dropped. `KIND` sets each one's life, widths, density. Fuel comes out
+  of the hole (`leakFx`, `lp` on the wire), dense from the hole.
+- `Trail.push` lays a new point when she is `step` from the point before or
+  `step/60` s after the newest was laid (`b`); the newest rides with her in
+  between. Measuring from the moving point once left a trail of two points:
+  one straight line from where it started.
+- A burning machine's flame is drawn on her (`PlaneFires`, flickering crossed
+  blades streaming back along her flight path) at the place the fire caught:
+  `a.fireAt` (shared/airframe.js `whereHit`, the tank or engine hole), sent as
+  `fl` (5 numbers a machine: station, 1 engine / 0 tank, x, y, z hundredths).
+  Smoke (`smokeRun`) starts at the flame's tip. Flights in `smokeFlight`,
+  heavies in `heavyAir`, burning wrecks in `stepWrecks`.
+- `contrails.update` and `planeFires.end` run after the heavies and wrecks
+  are placed, so nothing is laid a frame behind its aeroplane.
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,
@@ -341,7 +364,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   close-range flak bites it harder (`airFocus`, `AIR_ORDER_FOCUS`); a flak
   battery likewise (`bat.airOrd`, `batteryAirTarget`; a coast gun or tank
   can't take one); a heavy that isn't `dualPurpose` chases it (`bm.vec.chase`)
-  with her gunners on it (`heavyGunners`), dropping nothing.
+  with her gunners on it (`heavyGunners`), dropping nothing. A heavy with
+  neither (no `dp` gun, missiles or gunship, no gunner `posts`) refuses an
+  aeroplane, so the player gets "None of those can attack that".
+- Jets with a `dp` cannon (A-10, both Me 262s) hunt an aeroplane they are put
+  on (`jetHunt`) and snap-shoot ones crossing their nose (`jetSnap`).
 
 ## Yard order
 

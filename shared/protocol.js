@@ -587,6 +587,20 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
     }
     return out.length ? out : undefined;
   };
+  // Which of her are alight, and where the fire is on each: five numbers a
+  // machine -- her station, 1 for an engine fire or 0 for a tank, and the
+  // place in her own frame in hundredths, as `leakReport` -- so the flame is
+  // drawn on her where she was hit, not behind the middle of the formation.
+  const fireReport = (p) => {
+    const out = [];
+    for (const a of p.machines || []) {
+      if (!a.alive || a.left || !(a.fire > 0.05)) continue;
+      const h = a.fireAt || { k: 'tanks', x: 0.24, y: 0, z: 0.18 };
+      out.push(machineSlot(p, a), h.k === 'engine' ? 1 : 0,
+        Math.round(h.x * 100), Math.round(h.y * 100), Math.round(h.z * 100));
+    }
+    return out.length ? out : undefined;
+  };
 
   const gaps = (p) => {
     if (!(p.machines || []).length) return undefined;
@@ -687,6 +701,7 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       sm: p.wear && p.wear.smoking ? p.wear.smoking : undefined,
       fb: p.wear && p.wear.burning ? p.wear.burning : undefined,
       lp: leakReport(p),
+      fl: fireReport(p),
       wr: p.wear && p.wear.speed < 0.995 ? r3(p.wear.speed) : undefined,
       // Which ship is flying her by hand, if anybody is. A flight has one
       // pilot: without this the plot could offer a squadron to two captains
@@ -728,6 +743,8 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       fp: formReport(b),
       // Which of her are streaming fuel from a holed tank, and from where.
       lp: leakReport(b),
+      // And which are alight, and where.
+      fl: fireReport(b),
       // Which of her gun positions have been shot out, one bit each in the
       // order of her `posts`.
       tg: (b.posts || []).reduce((m, g, k) => (g.hp <= 0 ? m | (1 << k) : m), 0) || undefined,

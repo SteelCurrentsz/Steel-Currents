@@ -254,6 +254,7 @@ export function hitAirframe(a, damage, roll, roll2) {
       // Reported only when it starts. A machine already alight that takes
       // another round through the same tank is not a second fire.
       out.lit = a.fire <= 0;
+      if (out.lit) a.fireAt = whereHit(a, k, out.hole);
       a.fire = Math.max(a.fire, 0.3 + Math.min(0.45, bite * 3));
     }
   }
@@ -261,9 +262,25 @@ export function hitAirframe(a, damage, roll, roll2) {
   // the fire that is out in front of the pilot rather than under him.
   if (k === 'engine' && c.hp <= 0 && roll2 < 0.30) {
     out.lit = a.fire <= 0;
+    if (out.lit) a.fireAt = whereHit(a, k, out.hole);
     a.fire = Math.max(a.fire, 0.3);
   }
   return out;
+}
+
+/**
+ * Where on her a fire that has just caught is burning, in her normalised
+ * frame: the hole this round made in that part, or the last one in it, or the
+ * middle of the part. The flame is drawn there, so a machine hit in her wing
+ * tank burns at her wing tank and one hit in her engine burns at her engine.
+ */
+function whereHit(a, k, hole) {
+  let h = hole && hole.k === k ? hole : null;
+  if (!h) for (const q of a.holes || []) if (q.k === k) h = q;
+  if (h) return { k, x: h.x, y: h.y, z: h.z };
+  const box = PART_BOX[k] || PART_BOX.body;
+  const mid = (r) => (r[0] + r[1]) / 2;
+  return { k, x: k === 'tanks' ? 0.24 : mid(box.x), y: mid(box.y), z: mid(box.z) };
 }
 
 /**

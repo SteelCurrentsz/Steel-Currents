@@ -36,7 +36,7 @@ import {
   useRepair, DT, damageShip, shipClearance, BATTERY_FOOTPRINT, batteryRise, RIPPLE_WINDUP,
   siteBattery, batteryPad, afloatAt, seabedRoom,
   commandBattery, pinBattery, layBattery, triggerBattery, readTrack, predictTrack, PLOT_WATCH,
-  trainBattery, orderAttack, embarkTank, driveTank, tankGround, TANK_MAX_GRADE, landHides,
+  trainBattery, orderAttack, dualPurpose, embarkTank, driveTank, tankGround, TANK_MAX_GRADE, landHides,
   waterBlow, SURGE_SPEED, deckTilt, startSinking, mountDrowned, canFight, SINK_MAX, stepDrowning,
 } from '../shared/sim.js';
 import {
@@ -18333,6 +18333,43 @@ check('fuel streams out of the hole in her tank, on the machine that has it', ()
   assert.ok(!rows.some((r) => r[0] === slotOf(live[1])), 'a burning machine is drawn trailing vapour');
 });
 
+check('a burning aeroplane burns where she was hit, and the wire says where', () => {
+  // The flame is drawn on her, out of the tank or the engine that caught --
+  // so the airframe has to remember which, and the wire has to carry it.
+  let tank = null;
+  for (let i = 0; i < 400 && !tank; i++) {
+    const m = freshAirframe(1000);
+    m.parts.engine.hp = 0;
+    hitAirframe(m, 400, 0.02, (i + 0.5) / 400);
+    if (m.fire > 0) tank = m;
+  }
+  assert.ok(tank, 'no round through her tanks ever set her alight');
+  assert.equal(tank.fireAt && tank.fireAt.k, 'tanks', 'a tank fire is not recorded in her tanks');
+  const last = tank.holes.filter((q) => q.k === 'tanks').pop();
+  if (last) assert.equal(tank.fireAt.x, last.x, 'the fire is not at the hole that lit it');
+
+  const world = generateWorld(78, 'open_ocean');
+  const st = createState(world, { mode: 'deathmatch' });
+  const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, index: 0 });
+  cv.x = 0; cv.z = 0;
+  const p = addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: -2000, count: 3 });
+  const live = p.machines.filter((m) => m.alive && !m.left);
+  for (const m of live) { m.fire = 0; m.leak = 0; }
+  live[1].fire = 0.5;
+  live[1].fireAt = { k: 'engine', x: -0.05, y: 0.02, z: 0.8 };
+  live[2].fire = 0.5;
+  const snap = buildSnapshot(st, 0, cv.id, 0, true);
+  const w = snap.bombers.find((q) => q.i === p.id);
+  assert.ok(w && w.fl, 'nothing on the wire says she is burning');
+  const rows = [];
+  for (let k = 0; k < w.fl.length; k += 5) rows.push(w.fl.slice(k, k + 5));
+  const slotOf = (m) => m.slot ?? p.machines.indexOf(m);
+  assert.equal(rows.length, 2, `two machines are alight, the wire says ${rows.length}`);
+  assert.deepEqual(rows[0], [slotOf(live[1]), 1, -5, 2, 80], 'not in the engine that caught');
+  assert.equal(rows[1][0], slotOf(live[2]), 'the second fire is on the wrong machine');
+  assert.equal(rows[1][1], 0, 'a fire with no place recorded is not put in her tanks');
+});
+
 check('a strike pays for what it does', () => {
   // The whole point of a close-range battery. A strike used to fly through
   // anything at all without losing a single aeroplane -- the flight's shared
@@ -19908,6 +19945,11 @@ check('an aeroplane has a height, and gravity has her', () => {
   const foe = addShip(st, { name: 'BB', classId: 'iowa', team: 1, index: 0 });
   cv.x = 0; cv.z = 0; foe.x = 0; foe.z = 9000;
   cv.aimX = foe.x; cv.aimZ = foe.z;
+  // Her guns kept quiet. This is about how the aeroplanes fly, and with the
+  // Iowa's flak up, whether a dive bomber got as far as her dive was down to
+  // whether she was crippled on the way in -- and an American machine that is
+  // turns for home rather than going into the ship (see mayGoIn).
+  foe.aiIdle = true;
   launchStrike(st, cv);
 
   const seen = new Map();
@@ -34234,6 +34276,27 @@ check('an A-10 and an AC-130 both fire on aircraft, and take hits through their 
     for (let i = 0; i < 20 * 90; i++) step(st, 0.05);
     assert.ok(foe.hp < hp0 * 0.8 || !foe.alive, `the ${kind} never hurt the Lancaster she was put on`);
     assert.ok(BOMBERS[kind].armoured > 0 && BOMBERS[kind].armoured < 1, `the ${kind} has no armour`);
+  }
+});
+
+check('a Me 262 can be put on another Me 262 off the plot, and shoots it', () => {
+  // Anything can go for anything its weapons can reach: a jet's cannon reaches
+  // up, so a Kette put on the enemy's goes after it and fires on it.
+  for (const kind of ['me262', 'me262u4']) {
+    assert.ok(dualPurpose(BOMBERS[kind]), `the ${kind}'s guns do not go for aircraft`);
+    const st = createState(generateWorld(4103, 'open_ocean'), { mode: 'deathmatch' });
+    addShip(st, { name: 'T', classId: 'fletcher', team: 1, index: 0 }).x = 30000;
+    addShip(st, { name: 'U', classId: 'fletcher', team: 0, index: 0 }).x = -30000;
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -2000 });
+    const foe = addBomber(st, { bomberId: 'me262', team: 1, x: 200, z: 1500, heading: Math.PI });
+    assert.ok(orderAttack(st, null, 'bomber', bm.id, 'bomber', foe.id) > 0, `the ${kind} would not take the order`);
+    // And the enemy's on ours, the other way round.
+    assert.ok(orderAttack(st, null, 'bomber', foe.id, 'bomber', bm.id) > 0, 'the enemy jets would not take it');
+    // Her strength is worked out off her machines on the first tick.
+    step(st, 0.05);
+    const hp0 = foe.hp;
+    for (let i = 0; i < 20 * 120 && foe.alive; i++) step(st, 0.05);
+    assert.ok(foe.hp < hp0 * 0.8 || !foe.alive, `the ${kind} never hurt the Me 262 she was put on (${foe.hp} of ${hp0})`);
   }
 });
 

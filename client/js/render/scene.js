@@ -16,7 +16,7 @@ import { Torpedoes } from './torpedo.js';
 import { Kaitens } from './kaiten.js';
 import { DepthCharges } from './depthcharge.js';
 import { Flights } from './planes.js';
-import { Contrails, GunFlashes } from './airfx.js';
+import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
 import { SmokeScreens } from './smokescreen.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
@@ -2984,6 +2984,8 @@ export class BattleScene {
     this.smokeScreens = new SmokeScreens(this.scene);
     if (this.ultra) this.ultra.litSmoke(this.smokeScreens.mesh.material);
     this.gunFlashes = new GunFlashes(this.scene);
+    // And a burning aeroplane's fire, on her where she was hit.
+    this.planeFires = new PlaneFires(this.scene);
     // And the heavy squadrons, which are nobody's carrier aircraft: their own
     // batch, their own models and their own spacing. See heavies.js.
     this.heavies = new Heavies(this.scene, 27);
