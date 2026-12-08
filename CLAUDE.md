@@ -370,6 +370,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Jets with a `dp` cannon (A-10, both Me 262s) hunt an aeroplane they are put
   on (`jetHunt`) and snap-shoot ones crossing their nose (`jetSnap`).
 
+## Multiplayer forces (server/mp.js)
+
+- The fleet modes (Arcade/Custom Fleet) take a captain's whole briefing, so
+  bombers and premium hulls come through its own yards and their passes.
+- Fleet VS Fleet: the ship picker lists every hull (`buildMpShipPicker` in
+  main.js; `shipPass`: premium `ships`, special `special`, the missile age
+  `modern`) and up to `FVF_BOMBERS` (3) squadrons (`buildMpBomberPicker`,
+  `bomberPass`: the B-52 `modern`, premium aircraft `aircraft`), each a
+  flight of three or one. A locked one asks `askGate` before it is taken.
+  `mpBombers` -> `cleanFvfBombers`; the lobby sends them as `bm`; `startFvf`
+  puts them over the captain's own end (`addBomberOnTeam`). Passes are
+  checked on the device, as everywhere (the server can't see localStorage).
+
 ## Yard order
 
 - Every yard list (`SHIP_ORDER` and its era lists, `PREMIUM_ORDER`) is sorted

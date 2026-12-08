@@ -21,13 +21,16 @@ export const MP_MODES = {
   },
   fvf: {
     name: 'Fleet VS Fleet', fleet: false,
-    blurb: 'One ship each and whatever she launches. One against one, or as many against as many as turn up. No bots.',
+    blurb: 'One ship each and whatever she launches, and up to three bomber squadrons. Premium hulls and aircraft once you have unlocked them. One against one, or as many against as many as turn up. No bots.',
   },
   stations: {
     name: 'Battle Stations Co-Op', coop: true,
     blurb: 'Every captain aboard one Yamato, and every one of you can work any of her. Sink the American carriers, or stay afloat ten minutes.',
   },
 };
+
+/** Bomber squadrons a captain may bring to Fleet VS Fleet (server/mp.js FVF_BOMBERS). */
+const FVF_BOMBERS = 3;
 
 const TIME_NAMES = { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' };
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,8 +40,8 @@ export class Multiplayer {
    * `show(name)` puts a screen up; `onBriefing(mp)` opens the custom briefing
    * for a fleet mode; `onJoined(m, net)` takes a battle the service raised.
    */
-  constructor({ show, current, toast, click, getSettings, setSettings, buildShipPicker, onBriefing, onJoined, inBattle }) {
-    Object.assign(this, { show, current, toast, click, getSettings, setSettings, buildShipPicker, onBriefing, onJoined, inBattle });
+  constructor({ show, current, toast, click, getSettings, setSettings, buildShipPicker, buildBomberPicker, onBriefing, onJoined, inBattle }) {
+    Object.assign(this, { show, current, toast, click, getSettings, setSettings, buildShipPicker, buildBomberPicker, onBriefing, onJoined, inBattle });
     this.net = null;
     this.lobby = null;       // the last mpLobby message, while in one
     this.battle = false;     // in a battle the service is running
@@ -357,6 +360,14 @@ export class Multiplayer {
       this.shipPicked = me.cls;
       this.buildShipPicker($('mpl-ships'), me.cls, (id) => { this.shipPicked = id; this.send({ t: 'mpShip', classId: id }); });
     }
+    // And the bomber squadrons she brings with her, each behind its pass.
+    $('mpl-bomber-field').hidden = L.mode !== 'fvf';
+    const bmKey = JSON.stringify(me?.bm || []);
+    if (L.mode === 'fvf' && me && this.bombersPicked !== bmKey) {
+      this.bombersPicked = bmKey;
+      $('mpl-bomber-count').textContent = `${(me.bm || []).length} of ${FVF_BOMBERS}`;
+      this.buildBomberPicker($('mpl-bombers'), me.bm || [], FVF_BOMBERS, (list) => this.send({ t: 'mpBombers', bombers: list }));
+    }
     this.renderRoster(L, M);
     // The keys at the foot.
     $('mpl-forces').hidden = !M.fleet;
@@ -383,7 +394,8 @@ export class Multiplayer {
     const row = (p) => `<li class="${p.id === L.you ? 'you' : ''}">`
       + `<span class="nm">${esc(p.name)}${p.host ? ' <i title="Host">&#9733;</i>' : ''}</span>`
       + `<span class="what">${M.fleet ? (p.forces ? `${p.forces} commissioned` : 'commissioning…')
-        : L.mode === 'fvf' ? esc(SHIP_CLASSES[p.cls]?.name || '') : 'at her stations'}</span>`
+        : L.mode === 'fvf' ? esc(SHIP_CLASSES[p.cls]?.name || '') + (p.bm?.length ? ` + ${p.bm.length} squadron${p.bm.length > 1 ? 's' : ''}` : '')
+          : 'at her stations'}</span>`
       + `<span class="rdy">${p.ready || p.host ? '&#10003;' : ''}</span></li>`;
     const side = (t) => L.members.filter((p) => (M.coop ? true : p.team === t)).map(row).join('') || '<li class="muted">Nobody yet</li>';
     $('mpl-team-0').innerHTML = `<h4>${M.coop ? 'Yamato\'s crew' : 'Allied side'}</h4><ul>${side(0)}</ul>`;

@@ -566,6 +566,7 @@ import {
   BRIDGE_FACE_Z as SURCOUF_BRIDGE_FACE_Z,
 } from '../client/js/render/surcouf.js';
 import { Room } from '../server/room.js';
+import { createMultiplayer } from '../server/mp.js';
 import { setGroup, membersOf, vectorFlight, wingLeader, fleetCourse } from '../shared/groups.js';
 import { crewBattle, wingOf as setupWingOf } from '../server/setup.js';
 import {
@@ -34255,6 +34256,43 @@ check('an A-10 and an AC-130 both fire on aircraft, and take hits through their 
     for (let i = 0; i < 20 * 90; i++) step(st, 0.05);
     assert.ok(foe.hp < hp0 * 0.8 || !foe.alive, `the ${kind} never hurt the Lancaster she was put on`);
     assert.ok(BOMBERS[kind].armoured > 0 && BOMBERS[kind].armoured < 1, `the ${kind} has no armour`);
+  }
+});
+
+check('Fleet VS Fleet captains bring premium hulls and their own bomber squadrons', () => {
+  const made = [];
+  const mp = createMultiplayer({
+    createRoom: (o) => { const r = new Room({ ...o }); made.push(r); return r; },
+    crewBattle: () => {}, doctrine: () => null,
+  });
+  const said = [];
+  const pl = (id, name) => ({ id, name, send: (m) => said.push([id, m]), lobby: null, room: null });
+  const a = pl('pa', 'Able'), b = pl('pb', 'Baker');
+  mp.handle(a, { t: 'mpHost', name: 'Able', mode: 'fvf', settings: {} });
+  const code = a.lobby.code;
+  mp.handle(b, { t: 'mpJoin', code, name: 'Baker' });
+  mp.handle(b, { t: 'mpSide', team: 1 });
+  mp.handle(a, { t: 'mpShip', classId: 'tillman' });
+  // Nonsense and too many are cut down; the B-52 and the AC-130 fly alone.
+  mp.handle(a, { t: 'mpBombers', bombers: [{ id: 'me262', n: 3 }, { id: 'ac130', n: 3 }, { id: 'nope' }, { id: 'lancaster', n: 1 }, { id: 'fortress' }] });
+  mp.handle(b, { t: 'mpBombers', bombers: [{ id: 'stratofortress' }] });
+  const last = said.filter(([id, m]) => id === 'pa' && m.t === 'mpLobby').pop()[1];
+  const meA = last.members.find((m) => m.id === 'pa');
+  assert.deepEqual(meA.bm, [{ id: 'me262', n: 3 }, { id: 'ac130', n: 1 }, { id: 'lancaster', n: 1 }]);
+  mp.handle(b, { t: 'mpReady', on: true });
+  mp.handle(a, { t: 'mpStart' });
+  const room = made[0];
+  try {
+    assert.ok(room, 'the battle was raised');
+    const st = room.state;
+    const mine = st.ships.find((s) => s.playerId === 'pa');
+    assert.equal(mine.classId, 'tillman');
+    const sq = (team) => st.bombers.filter((q) => q.team === team).map((q) => `${q.bomberId}:${q.count}`).sort();
+    assert.deepEqual(sq(0), ['ac130:1', 'lancaster:1', 'me262:3']);
+    assert.deepEqual(sq(1), ['stratofortress:1']);
+    for (const q of st.bombers) assert.ok(q.team === 0 ? q.z < 0 : q.z > 0, 'over her own end');
+  } finally {
+    for (const r of made) r.close();
   }
 });
 

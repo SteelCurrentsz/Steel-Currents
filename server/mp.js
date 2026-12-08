@@ -112,6 +112,17 @@ function cleanForces(f = {}, team) {
   };
 }
 
+/** How many bomber squadrons a captain may bring to Fleet VS Fleet. */
+export const FVF_BOMBERS = 3;
+
+/** A Fleet VS Fleet captain's squadrons off the wire: known types, 1 or 3 each. */
+export function cleanFvfBombers(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((b) => b && typeof b.id === 'string' && BOMBERS[b.id])
+    .slice(0, FVF_BOMBERS)
+    .map((b) => ({ id: b.id, n: b.n === 1 || BOMBERS[b.id].flight === 1 ? 1 : 3 }));
+}
+
 /** How many things a captain is bringing, for the lobby's roster. */
 const forceCount = (f) => (f ? 1 + f.allyClasses.length + f.allyGuns.length + f.allyBombers.length : 0);
 
@@ -145,6 +156,8 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
       id: m.player.id, name: m.player.name, team: m.team, ready: !!m.ready,
       host: m.player.id === lb.hostId, cls: m.forces?.classId || m.classId || null,
       forces: forceCount(m.forces),
+      // Fleet VS Fleet: the bomber squadrons he is bringing beside his ship.
+      bm: lb.mode === 'fvf' ? m.bombers || [] : undefined,
     }));
     for (const m of lb.members.values()) {
       m.player.send({
@@ -185,6 +198,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
     lb.members.set(player.id, {
       player, team: lighterSide(lb), ready: false, forces: null,
       classId: lb.mode === 'fvf' ? 'fletcher' : null,
+      bombers: [],
     });
     broadcast(lb, { t: 'chat', sys: 1, from: 'Lobby', msg: `${player.name} has come aboard.` });
     sendLobby(lb);
@@ -221,6 +235,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
     for (const m of lb.members.values()) {
       m.forces = null;
       m.ready = false;
+      m.bombers = [];
       if (M.coop) m.team = 0;
       if (mode === 'fvf' && !m.classId) m.classId = 'fletcher';
     }
@@ -302,9 +317,18 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
       name: `Fleet VS Fleet ${lb.code}`, mode: 'deathmatch', mapId: s.mapId, time: s.time,
       weather: s.weather, fog: s.fog, maxPlayers: MP_MODES.fvf.max, private: true, autoStart: false, mp: 'fvf',
     });
+    // Each captain's squadrons start over his own end of the field, spread
+    // across it captain by captain so nobody's take off in a heap.
+    const seen = [0, 0];
     for (const m of lb.members.values()) {
       const r = room.join(m.player, { name: m.player.name, classId: m.classId, team: m.team });
-      if (r.error) m.player.send({ t: 'error', msg: r.error });
+      if (r.error) { m.player.send({ t: 'error', msg: r.error }); continue; }
+      const half = room.state.world.half;
+      for (const b of m.bombers || []) {
+        const k = seen[m.team]++;
+        const x = ((k % 6) - 2.5) * half * 0.12;
+        room.addBomberOnTeam(m.team, b.id, { x, z: (m.team === 0 ? -half : half) * (0.92 - Math.floor(k / 6) * 0.04) }, b.n);
+      }
     }
     return room;
   }
@@ -430,6 +454,17 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
       case 'mpShip': {
         if (!me || lb.mode !== 'fvf') return true;
         if (PLAYABLE.includes(msg.classId)) me.classId = msg.classId;
+        sendLobby(lb);
+        return true;
+      }
+
+      // Fleet VS Fleet: the bomber squadrons he brings beside his ship, each
+      // a type and a flight of three or one. Which ones he may have (the
+      // modern and premium ones behind their passes) is his own game's to
+      // decide, as it is for his ship.
+      case 'mpBombers': {
+        if (!me || lb.mode !== 'fvf') return true;
+        me.bombers = cleanFvfBombers(msg.bombers);
         sendLobby(lb);
         return true;
       }

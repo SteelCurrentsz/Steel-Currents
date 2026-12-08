@@ -817,6 +817,83 @@ function buildShipPicker(container, selectedId, onPick) {
   }
 }
 
+/**
+ * The pass a hull or a bomber sails behind, if any: the store's hulls behind
+ * Premium Ships, the special ones behind theirs, the missile age behind
+ * Modern equipment; the jet bomber behind Modern, the premium aircraft behind
+ * Aircraft. Multiplayer offers everything and asks for the pass when a
+ * locked one is chosen, as the yard does.
+ */
+const PASS_TITLE = { ships: 'Premium Ships', special: 'Special Ships', modern: 'Modern equipment', aircraft: 'Premium Aircraft' };
+function shipPass(id) {
+  if (PREMIUM_ORDER.includes(id)) return 'ships';
+  if (SPECIAL_ORDER.includes(id)) return 'special';
+  if (MODERN_ORDER.includes(id)) return 'modern';
+  return null;
+}
+function bomberPass(id) {
+  const era = BOMBERS[id]?.era;
+  return era === 'modern' ? 'modern' : era === 'premium' ? 'aircraft' : null;
+}
+const lockTag = (pass) => (pass && ADS_REQUIRED && !gateOpen(pass) ? ' <span class="mp-lock" title="Needs its pass">&#128274;</span>' : '');
+
+/** Fleet VS Fleet's ship picker: every hull, the locked ones asking first. */
+function buildMpShipPicker(container, selectedId, onPick) {
+  container.innerHTML = '';
+  for (const id of [...SHIP_ORDER, ...PREMIUM_ORDER, ...SPECIAL_ORDER]) {
+    const c = SHIP_CLASSES[id];
+    if (!c) continue;
+    const pass = shipPass(id);
+    const el = document.createElement('button');
+    el.className = 'ship-card' + (id === selectedId ? ' selected' : '') + (pass ? ' mp-pass' : '');
+    el.innerHTML = `<div class="type">${c.type} · ${c.typeName}${lockTag(pass)}</div>
+      <div class="nm">${c.name}</div><div class="bl">${c.blurb}</div>`;
+    el.onclick = async () => {
+      audio.click();
+      if (pass && !(await askGate(pass, PASS_TITLE[pass]))) return;
+      el.querySelector('.mp-lock')?.remove();
+      [...container.children].forEach((x) => x.classList.remove('selected'));
+      el.classList.add('selected');
+      onPick(id);
+    };
+    container.appendChild(el);
+  }
+}
+
+/**
+ * Fleet VS Fleet's bomber picker: up to `max` squadrons, each a flight of
+ * three or a single machine. `chosen` is [{ id, n }]; `onChange` gets the
+ * new list. A locked type asks for its pass before it is taken.
+ */
+function buildMpBomberPicker(container, chosen, max, onChange) {
+  container.innerHTML = '';
+  const list = chosen.map((b) => ({ ...b }));
+  for (const id of BOMBER_ORDER) {
+    const b = BOMBERS[id];
+    const pass = bomberPass(id);
+    const i = list.findIndex((x) => x.id === id);
+    const on = i >= 0;
+    const el = document.createElement('div');
+    el.className = 'ship-card mp-bomber' + (on ? ' selected' : '');
+    el.innerHTML = `<div class="type">${b.role || 'Bomber'}${lockTag(pass)}</div>
+      <div class="nm">${b.name}</div>
+      <div class="mp-bm-btns"><button class="btn${on ? ' ghost' : ''}" type="button" data-a="take">${on ? 'Remove' : 'Bring'}</button>`
+      + (on && b.flight !== 1 ? `<button class="btn ghost" type="button" data-a="n">${list[i].n === 1 ? 'Single' : 'Flight of 3'}</button>` : '')
+      + '</div>';
+    el.querySelector('[data-a="take"]').onclick = async () => {
+      audio.click();
+      if (on) { list.splice(i, 1); onChange(list); return; }
+      if (list.length >= max) { toast(`${max} squadrons at most.`); return; }
+      if (pass && !(await askGate(pass, PASS_TITLE[pass]))) return;
+      list.push({ id, n: b.flight === 1 ? 1 : 3 });
+      onChange(list);
+    };
+    const nb = el.querySelector('[data-a="n"]');
+    if (nb) nb.onclick = () => { audio.click(); list[i].n = list[i].n === 1 ? 3 : 1; onChange(list); };
+    container.appendChild(el);
+  }
+}
+
 const settings = getSettings();
 buildShipPicker(document.getElementById('pvp-ships'), settings.ship, (id) => setSettings({ ship: id }));
 document.getElementById('pvp-name').value = settings.name;
@@ -2209,7 +2286,8 @@ const mpUi = new Multiplayer({
   click: () => audio.click(),
   getSettings,
   setSettings,
-  buildShipPicker,
+  buildShipPicker: buildMpShipPicker,
+  buildBomberPicker: buildMpBomberPicker,
   inBattle: () => current === 'battle',
   onBriefing: (mp) => {
     briefing.setMode('custom', mp);
