@@ -3329,7 +3329,22 @@ export function fishFall(p) {
  */
 function diveSteady(p) {
   if (p.role !== 'dive') return 1;
-  return 0.75 + 0.25 * clamp(p.brk ?? 0, 0, 1);
+  return 0.82 + 0.18 * clamp(p.brk ?? 0, 0, 1);
+}
+
+/**
+ * How much better a flight's bomb aimers are than the class figure says.
+ *
+ * A raise on every carrier bomber's odds of putting her bomb on the ship (or
+ * the gun pit) she dived on, kept under a ceiling: a steady, unhurt dive
+ * bomber puts most of hers on, and one shot about or diving brakes-in still
+ * misses a good deal. Not certain -- a flak battery still earns its keep.
+ */
+const BOMB_HIT_BUFF = 1.35;
+const BOMB_HIT_CAP = 0.8;
+function bombOdds(P, p) {
+  const aim = ((p.wear && p.wear.aim !== undefined) ? p.wear.aim : 1) * diveSteady(p);
+  return Math.min(BOMB_HIT_CAP, (P.bombHit ?? 0.4) * BOMB_HIT_BUFF) * aim;
 }
 
 /**
@@ -3382,8 +3397,7 @@ function deliverOrdnance(state, p, best, P) {
   // How well she can still aim. A bomb released by an aeroplane that will not
   // fly straight goes where the aeroplane was pointing, and that is not where
   // the ship is -- so a flight shot about on the way in misses, which is most
-  // of what a close-range battery is actually for.
-  const aim = ((p.wear && p.wear.aim !== undefined) ? p.wear.aim : 1) * diveSteady(p);
+  // of what a close-range battery is actually for (see bombOdds).
   if (!(p.bomb > 0)) return;
   // Where on her it is going, and where she will be when it gets there.
   //
@@ -3405,7 +3419,7 @@ function deliverOrdnance(state, p, best, P) {
   };
   const onW = localToWorld(on.x, on.z, best.heading);
   for (let i = 0; i < p.bomb; i++) {
-    const hit = state.rng() <= (P.bombHit ?? 0.4) * aim;
+    const hit = state.rng() <= bombOdds(P, p);
     // A miss is a miss you can see: a near miss, into the water close
     // alongside her or just short of her bow or over her stern, where a dive
     // bomber's misses went. Never on her deck, and never a quarter of a mile
@@ -4141,7 +4155,7 @@ function bombBattery(state, p, bat, P) {
   const each = (P.bombDamage ?? 3000) * 0.5;
   let hit = 0;
   for (let i = 0; i < (p.bomb || 1); i++) {
-    if (state.rng() > (P.bombHit ?? 0.4) * ((p.wear && p.wear.aim) ?? 1) * diveSteady(p)) continue;
+    if (state.rng() > bombOdds(P, p)) continue;
     hurtBattery(state, bat, each);
     hit++;
   }
@@ -4180,7 +4194,7 @@ function bombWorks(state, p, w, P) {
     return;
   }
   for (let k = 0; k < n; k++) {
-    const spread = 18 / Math.max(0.3, aim);
+    const spread = 12 / Math.max(0.3, aim);
     const x = w.x + gauss(state.rng) * spread;
     const z = w.z + gauss(state.rng) * spread;
     const g = groundHeight(world, x, z);
@@ -4221,8 +4235,8 @@ function freeBombs(state, p, P) {
   const n = p.bomb || 1;
   for (let i = 0; i < n; i++) {
     // A little scatter off the rack, more from an aeroplane shot about.
-    const sx = gauss(state.rng) * 2.5 / Math.max(0.3, aim);
-    const sz = gauss(state.rng) * 2.5 / Math.max(0.3, aim);
+    const sx = gauss(state.rng) * 1.5 / Math.max(0.3, aim);
+    const sz = gauss(state.rng) * 1.5 / Math.max(0.3, aim);
     fireShell(state, {
       id: eid(), owner: p.owner, plane: p.id, team: p.team,
       x: p.x, y: Math.max(1, (p.y ?? 200) - 1.5), z: p.z,
@@ -18418,7 +18432,7 @@ function aimError(state, bm) {
   // straight: the aimer is leading her along a line she has already left.
   // It is the turning, more than the speed, that the bombs of Midway missed.
   const swing = t ? Math.abs(t.yawRate || 0) : 0;
-  const sd = 22 + bm.y * 0.012 + moving * 7 + swing * 3000;
+  const sd = 15 + bm.y * 0.009 + moving * 5.5 + swing * 2600;
   return { x: gauss(state.rng) * sd, z: gauss(state.rng) * sd };
 }
 
@@ -18431,8 +18445,8 @@ function dropBomb(state, bm, L) {
   // The aimer's error for this run, and a little dispersion on each body --
   // no two bombs of a stick fall in the same place.
   const e = bm.err || { x: 0, z: 0 };
-  const sx = gauss(state.rng) * 12;
-  const sz = gauss(state.rng) * 12;
+  const sx = gauss(state.rng) * 9;
+  const sz = gauss(state.rng) * 9;
   // It leaves from the formation, not from a point thirty metres off to one
   // side of it: the aimer's error and the scatter of the stick are what the
   // bomb does on the way down, so they go into how it leaves rather than
