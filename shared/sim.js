@@ -18788,6 +18788,31 @@ function heavyPicksTarget(state, bm) {
  * him. A target that is moving is very much harder than one that is not, and
  * there is nothing the aimer can do about that at all.
  */
+/**
+ * Where a ship will be in `t` seconds, as a bomb aimer reckons it: on along
+ * the curve she is swinging round now, rather than straight down the heading
+ * she is about to leave. He reckons she holds her turn for no more than about
+ * sixty degrees -- a ship under helm does not go round in circles -- so a
+ * captain who puts his rudder over the other way still makes him miss.
+ */
+const AIM_TURN = 1.05;
+function shipAhead(t, secs) {
+  const h = t.heading || 0;
+  const v = t.speed || 0;
+  const w = t.yawRate || 0;
+  const turn = clamp(w * secs, -AIM_TURN, AIM_TURN);
+  // Straight on, or a little turning: down her heading.
+  if (Math.abs(turn) < 1e-3) return { x: t.x + Math.sin(h) * v * secs, z: t.z + Math.cos(h) * v * secs };
+  // Round the arc as far as he thinks she will go, then on down the heading
+  // she comes out of it on for the rest of the time.
+  const tArc = Math.abs(turn / w);
+  const rad = v / w;
+  const x = t.x + rad * (Math.cos(h) - Math.cos(h + turn));
+  const z = t.z + rad * (Math.sin(h + turn) - Math.sin(h));
+  const rest = Math.max(0, secs - tArc) * v;
+  return { x: x + Math.sin(h + turn) * rest, z: z + Math.cos(h + turn) * rest };
+}
+
 function aimError(state, bm) {
   const t = bm.targetId ? state.ships.find((q) => q.id === bm.targetId) : null;
   const moving = t ? t.speed : 0;
@@ -18799,10 +18824,11 @@ function aimError(state, bm) {
   // straight: the aimer is leading her along a line she has already left.
   // It is the turning, more than the speed, that the bombs of Midway missed.
   const swing = t ? Math.abs(t.yawRate || 0) : 0;
-  const sd = 15 + bm.y * 0.009 + moving * 7 + swing * 3000;
+  // Better than they were at both: he leads her along her turn (shipAhead).
+  const sd = 15 + bm.y * 0.009 + moving * 3 + swing * 2400;
   // And the stick lies tighter on something that keeps still -- a gun pit, a
   // town, a ship lying stopped -- than on one he is tracking across the sea.
-  return { x: gauss(state.rng) * sd, z: gauss(state.rng) * sd, s: moving > 2 ? 12 : 9 };
+  return { x: gauss(state.rng) * sd, z: gauss(state.rng) * sd, s: moving > 2 ? 10.5 : 9 };
 }
 
 /** Let one bomb of the stick go, as a body under gravity with her speed on it. */
@@ -19909,8 +19935,9 @@ function stepBombers(state, dt) {
       if (t && t.alive) {
         const toRelease = Math.max(0, dist(bm.x, bm.z, t.x, t.z) - throwFwd) / Math.max(1, bm.speed);
         const lead = Math.min(90, (bm.phase === 'run' ? 0 : toRelease) + Math.sqrt((2 * fallH) / 9.81));
-        bm.aimX = t.x + Math.sin(t.heading || 0) * (t.speed || 0) * lead;
-        bm.aimZ = t.z + Math.cos(t.heading || 0) * (t.speed || 0) * lead;
+        const ahead = shipAhead(t, lead);
+        bm.aimX = ahead.x;
+        bm.aimZ = ahead.z;
       } else bm.targetId = 0;
     }
 
