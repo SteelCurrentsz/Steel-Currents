@@ -203,6 +203,25 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Event `bombPen` (`lv` levels reached of `of`, `m` plates met, `rad`, `t`
   delay to the drawn bomb's landing): game.js cuts the hole and alerts.
 
+## AI Control (in-battle key)
+
+- The `AI` key beside SPEED/SLOW (`#ai-ctl`, `toggleAi` in game.js) cycles
+  ON -> SHIPS OFF (amber) -> ALL OFF (red) and sends `aiCtl` with `mode`.
+  `Room.aiMode` (server/room.js):
+  - `ships`: every ship is treated as conned (her captain keeps her guns, not
+    her helm, telegraph, aircraft or dodging) and keeps her plotted course
+    when you look away; staffs, Opus, batteries, aircraft and infantry go on.
+  - `all`: also no staff or Opus; `state.aiAll` makes idle shore guns and
+    tanks (`stepBatteries`, `stepTank`), soldiers (`stepInfantry`) and heavies
+    without an order (circle, `idle` in `stepBombers`) do nothing; a ship
+    nobody conns gets `ship.aiIdle`: no captain, every mount silent
+    (`mountOff`, `flakOff`), no Aegis/CIWS/RBU/depth charges. Taking her off
+    the plot (`heldBy`) brings her captain back for her guns. Carrier
+    aircraft already airborne finish what they were doing.
+- Allowed only by `mayAiOff()`: not multiplayer (`this.mp`), not campaign
+  (`this.campaign`, for the future campaign rooms), one player. Hidden in
+  multiplayer, director and replay battles.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),

@@ -1476,7 +1476,8 @@ export function stepInfantry(state, dt, hooks = {}) {
       if (s.reload <= 0) { s.reload = 0; s.clip = GARAND.clip; }
     }
     if (s.ctl) stepDriven(state, s, dt);
-    else stepBrain(state, s, sqById.get(s.sq), foes[s.team], dt);
+    // With AI Control off completely, a man nobody has taken over stands fast.
+    else if (!state.aiAll) stepBrain(state, s, sqById.get(s.sq), foes[s.team], dt);
     // Out of rounds: what the dead about him were carrying.
     if (s.clip === 0 && s.clips === 0 && s.reload <= 0 && state.tick % 30 === s.id % 30) {
       for (const o of state.soldiers) {

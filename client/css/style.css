@@ -664,6 +664,11 @@ input[type="range"] { accent-color: var(--red); }
   display: block; height: 22px; line-height: 22px; font-size: 1.05rem;
   letter-spacing: 0.02em; font-weight: 700;
 }
+/* AI Control: amber off for the ships only, the enemy's red off completely,
+   as a warning that nothing but the captain is moving either line. */
+#ai-ctl[data-mode="ships"] { color: #ffc94a; border-color: #ffc94a; background: rgba(40, 32, 12, 0.85); }
+#ai-ctl[data-mode="all"] { color: var(--enemy); border-color: var(--enemy); background: rgba(40, 16, 16, 0.85); }
+#ai-ctl span { line-height: 1.15; }
 /* Nine letters is more than the key is wide at the usual spacing. */
 #key-targeting span { letter-spacing: 0.02em; }
 /* The targeting panel's keys, one a mounting, over her picture. */

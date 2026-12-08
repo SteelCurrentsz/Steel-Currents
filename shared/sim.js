@@ -2420,6 +2420,9 @@ export function setMountOff(ship, kind, i, off) {
 
 /** Whether her captain has switched that mounting off. */
 export function mountOff(ship, kind, i) {
+  // With AI Control off completely (see Room.aiMode), a ship nobody is
+  // conning has every mounting silent: nothing fires unless he takes her.
+  if (ship.aiIdle) return true;
   return !!(ship.off && ship.off[`${kind}:${i}`]);
 }
 
@@ -4419,6 +4422,7 @@ function flakState(ship, cls) {
  * has no key for them.
  */
 function flakOff(ship, cls, mi) {
+  if (ship.aiIdle) return true;
   if (!ship.off) return false;
   let at = mi;
   if (cls.gun && cls.gun.role === 'dp') {
@@ -5905,7 +5909,8 @@ function stepTank(state, bat, b, dt) {
     th = bat.drive.th;
     st = bat.drive.st;
   } else if (bat.roll > 0) th = 0.6;
-  else ({ th, st } = tankBrain(state, bat, b, dt));
+  // Nobody drives it with AI Control off completely.
+  else if (!state.aiAll) ({ th, st } = tankBrain(state, bat, b, dt));
   // Nobody at the sticks, the engine wrecked, the transmission gone or a
   // track off: it goes nowhere, and slews round nowhere either.
   if (!ok.drive) { th = 0; st = 0; }
@@ -6978,6 +6983,9 @@ function stepBatteries(state, dt) {
     // reach; out of it, the crew find something they can reach.
     const ord = !bat.ctl && batteryOrder(state, bat);
     const laid = ord && dist(bat.x, bat.z, ord.x, ord.z) <= gun.range;
+    // AI Control off completely: a gun nobody has taken over or put onto
+    // something off the plot stands idle.
+    if (state.aiAll && !bat.ctl && !laid) continue;
     if (bat.ctl || gun.mortar || laid) { stepLaid(state, bat, b, gun, dt); continue; }
 
     const arc = batteryArc(b);
@@ -20041,7 +20049,7 @@ function stepBombers(state, dt) {
       if (ord) {
         bm.vec = null;
         bm.aimX = ord.x; bm.aimZ = ord.z; bm.targetId = ord.id;
-      } else if (!bm.vec && bm.phase === 'inbound') {
+      } else if (!bm.vec && bm.phase === 'inbound' && !state.aiAll) {
         const mate = heavyWingTarget(state, bm);
         if (mate) { bm.aimX = mate.x; bm.aimZ = mate.z; bm.targetId = mate.id; }
       }
@@ -20052,7 +20060,10 @@ function stepBombers(state, dt) {
       bm.vec = null;
     }
     const vectored = !!bm.vec && bm.phase === 'inbound';
-    if (!vectored && !bm.aimX && !bm.aimZ) {
+    // With AI Control off completely she picks nothing for herself: she
+    // circles where she is until she is given something.
+    const idle = !!state.aiAll && !vectored && !bm.aimX && !bm.aimZ && bm.phase === 'inbound';
+    if (!vectored && !bm.aimX && !bm.aimZ && !state.aiAll) {
       const pick = heavyPicksTarget(state, bm);
       if (pick) { bm.aimX = pick.x; bm.aimZ = pick.z; bm.targetId = pick.id; }
     }
@@ -20080,7 +20091,9 @@ function stepBombers(state, dt) {
     const toAim = dist(bm.x, bm.z, bm.aimX, bm.aimZ);
     let want = bm.heading;
 
-    if (B.cannon) {
+    if (idle) {
+      want = wrapAngle(bm.heading + 0.6);
+    } else if (B.cannon) {
       // She does not bomb: she dives on it with her guns (see stepJet).
       want = stepJet(state, bm, B, vectored, dt);
     } else if (B.alcm) {
@@ -23574,11 +23587,15 @@ export function step(state, dt = DT) {
     stepSinking(state, ship, dt);
     stepFlak(state, ship, dt);
     stepLaunchers(state, ship, dt);
-    stepAegis(state, ship, dt);
-    stepCiws(state, ship, dt);
-    stepRbu(state, ship, dt);
+    // A ship left idle with AI Control off completely defends herself with
+    // nothing she has not been told to.
+    if (!ship.aiIdle) {
+      stepAegis(state, ship, dt);
+      stepCiws(state, ship, dt);
+      stepRbu(state, ship, dt);
+    }
     stepDrowning(state, ship, dt);
-    stepDepthAttack(state, ship, dt);
+    if (!ship.aiIdle) stepDepthAttack(state, ship, dt);
     stepSwamp(state, ship, dt);
   }
   stepCollisions(state, dt);

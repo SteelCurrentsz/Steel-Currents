@@ -1423,6 +1423,15 @@
       <b class="warp-n" id="time-slow-n">1&times;</b>
       <span>SLOW</span>
     </button>
+    <!-- AI Control: on, off for the ships (no captain on either side
+         undoes what is ordered off the plot; their guns are still worked),
+         or off completely (nothing acts unless ordered). Pressed round.
+         Not in a multiplayer or campaign battle. -->
+    <button class="conn-key" id="ai-ctl" type="button" aria-pressed="true"
+            aria-label="AI Control: on" title="AI Control is on: press to take both sides yourself" hidden>
+      <b class="warp-n">AI</b>
+      <span id="ai-ctl-s">ON</span>
+    </button>
   </div>
 
   <!-- The big plot: the chart table, in the middle of the screen where a

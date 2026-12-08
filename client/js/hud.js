@@ -382,6 +382,7 @@ class HudBase {
       timeWarp: $('time-warp'),
       timeWarpN: $('time-warp-n'),
       timeSlow: $('time-slow'), timeSlowN: $('time-slow-n'),
+      aiCtl: $('ai-ctl'), aiCtlS: $('ai-ctl-s'),
       targetLine: $('target-line'),
       connKeys: $('conn-keys'), connPanel: $('conn-panel'),
       connTitle: $('conn-panel-title'), connSub: $('conn-panel-sub'),
@@ -3192,6 +3193,31 @@ class HudBase {
     if (this.el.timeSlow) this.el.timeSlow.onclick = () => fn();
   }
 
+  /**
+   * The AI Control key: shown only where it can be used (a battle of his own),
+   * and showing which of its three settings the battle is on -- 'on', 'ships'
+   * (off for the ships only) or 'all' (off completely).
+   */
+  setAiControl(mode, shown = true) {
+    const el = this.el.aiCtl;
+    if (!el) return;
+    const m = mode === 'ships' || mode === 'all' ? mode : 'on';
+    el.hidden = !shown;
+    el.setAttribute('aria-pressed', m === 'on' ? 'true' : 'false');
+    el.dataset.mode = m;
+    el.setAttribute('aria-label', m === 'on' ? 'AI Control: on'
+      : m === 'ships' ? 'AI Control: off for ships' : 'AI Control: off completely');
+    el.title = m === 'on' ? 'AI Control is on. Press to turn it off for the ships'
+      : m === 'ships' ? 'AI Control is off for the ships: they go only where you send them. Press to turn it off completely'
+        : 'AI Control is off completely: nothing acts unless you order it. Press to turn it back on';
+    if (this.el.aiCtlS) this.el.aiCtlS.innerHTML = m === 'on' ? 'ON' : m === 'ships' ? 'SHIPS<br>OFF' : 'ALL<br>OFF';
+  }
+
+  /** What the AI Control key does when it is pressed. */
+  bindAiControl(fn) {
+    if (this.el.aiCtl) this.el.aiCtl.onclick = () => fn();
+  }
+
   setTarget(t) {
     const el = this.el.targetPlate;
     if (!el) return;
@@ -4048,7 +4074,7 @@ export class Hud extends HudBase {
     // buttons over.
     const el = this.el || {};
     const own = [document.getElementById('btn-leave'), el.port, el.flyDrop, el.flyLeave,
-      el.flyArms, el.flyBombCam, el.flyTake, el.gunSeat, el.shellCam, el.timeWarp, el.timeSlow, ...Object.values(this.keys || {})];
+      el.flyArms, el.flyBombCam, el.flyTake, el.gunSeat, el.shellCam, el.timeWarp, el.timeSlow, el.aiCtl, ...Object.values(this.keys || {})];
     for (const n of own) if (n) n.onclick = null;
     clearTimeout(this.portTimer);
     if (el.port) { el.port.hidden = true; el.port.classList.remove('arm'); }
