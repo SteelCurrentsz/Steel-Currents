@@ -368,7 +368,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   neither (no `dp` gun, missiles or gunship, no gunner `posts`) refuses an
   aeroplane, so the player gets "None of those can attack that".
 - Jets with a `dp` cannon (A-10, both Me 262s) hunt an aeroplane they are put
-  on (`jetHunt`) and snap-shoot ones crossing their nose (`jetSnap`).
+  on (`jetHunt`) and snap-shoot ones crossing their nose (`jetSnap`). On the
+  hunt a jet opens up to `JET_DASH` (1.15) of her cruise, never past her top
+  speed, so she can catch one going her own way (`jetDash`), and eases back
+  after.
 
 ## Multiplayer forces (server/mp.js)
 

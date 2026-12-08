@@ -20601,8 +20601,29 @@ function jetSnap(state, bm, C, dt) {
   return true;
 }
 
+/** How much over her cruise a jet opens up to when hunting an aeroplane, and how quickly. */
+const JET_DASH = 1.15;
+const JET_DASH_ACC = 3;
+
 /**
- * An A-10 put onto an aeroplane off the plot: after it, at its height, and
+ * A jet after an aeroplane opens her throttles, up to `JET_DASH` of her
+ * cruise (never past her top speed), so she can close one going her own way
+ * at her own speed -- an Me 262 behind an Me 262 otherwise sat 3 km astern of
+ * it for ever. Off the hunt she eases back to the cruise she had.
+ */
+function jetDash(bm, B, on, dt) {
+  if (on) {
+    if (bm.baseV == null) bm.baseV = bm.speed || 0;
+    const top = Math.min(bm.baseV * JET_DASH, (B.speed || 0) * 0.44704 || bm.baseV * JET_DASH);
+    if (bm.speed < top) bm.speed = Math.min(top, bm.speed + JET_DASH_ACC * dt);
+  } else if (bm.baseV != null) {
+    bm.speed = Math.max(bm.baseV, bm.speed - JET_DASH_ACC * dt);
+    if (bm.speed <= bm.baseV) bm.baseV = null;
+  }
+}
+
+/**
+ * A jet put onto an aeroplane off the plot: after it, at its height, and
  * the gun going whenever it is in her cone. Returns the heading she wants.
  */
 function jetHunt(state, bm, C, foe, dt) {
@@ -20952,8 +20973,11 @@ function stepJet(state, bm, B, vectored, dt) {
     jetHeight(state, bm, cruise, dt);
     return bm.heading;
   }
-  // Put onto an aeroplane off the plot: a gun that reaches up goes after it.
-  const hunt = C.dp ? airOrder(state, bm) : null;
+  // Put onto an aeroplane off the plot: she goes after it, at its height,
+  // and her guns go whenever it is down her nose. Every jet's guns fire
+  // forward, so any jet can be set on an aeroplane, an Me 262 on an Me 262.
+  const hunt = airOrder(state, bm);
+  jetDash(bm, B, !!hunt, dt);
   if (hunt) {
     bm.phase = 'inbound';
     return jetHunt(state, bm, C, hunt, dt);
@@ -21136,7 +21160,8 @@ function stepBombers(state, dt) {
     // Put on an aeroplane off the plot with nothing but her gunners to fight
     // it with: she goes after it, steering for where it is every tick, and
     // lays nothing on the way. Her gunners have it first (see heavyGunners).
-    if (bm.phase === 'inbound' && !dualPurpose(B0)) {
+    // A jet hunts it herself with her guns (see stepJet).
+    if (bm.phase === 'inbound' && !dualPurpose(B0) && !B0.cannon) {
       const chase = airOrder(state, bm);
       if (chase) bm.vec = { x: chase.x, z: chase.z, chase: 1 };
       else if (bm.vec && bm.vec.chase) bm.vec = null;

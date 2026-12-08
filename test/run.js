@@ -32533,6 +32533,27 @@ check('an attack ordered off the plot: a heavy put on an aeroplane goes after it
   assert.deepEqual(flak.airOrd, { k: 'bomber', id: air.id });
 });
 
+check('an attack ordered off the plot: an Me 262 put on an enemy Me 262 goes after it and shoots it down', () => pinned(() => {
+  const st = createState(generateWorld(4245, 'open_ocean'), { mode: 'deathmatch' });
+  addShip(st, { name: 'X', classId: 'fletcher', team: 0, index: 0 }).x = -15000;
+  addShip(st, { name: 'Y', classId: 'fletcher', team: 1, index: 0 }).x = 15000;
+  const ours = addBomber(st, { bomberId: 'me262', team: 0, x: 0, z: -4000, heading: 0 });
+  const theirs = addBomber(st, { bomberId: 'me262', team: 1, x: 3000, z: 3000, heading: Math.PI });
+  for (const q of st.bombers) q.spottedBy = [true, true];
+  // The enemy's onto ours, as the plot sends it in a battle of one's own.
+  assert.equal(orderAttack(st, null, 'bomber', theirs.id, 'bomber', ours.id), 1);
+  const cruise = theirs.speed;
+  let bursts = 0;
+  let fast = 0;
+  for (let i = 0; i < 30 * 90; i++) {
+    for (const e of step(st, 1 / 30)) if (e.e === 'airGuns' && e.i === theirs.id) bursts++;
+    fast = Math.max(fast, theirs.speed);
+  }
+  assert.ok(bursts > 0, 'she never fired at the jet she was put on');
+  assert.ok(ours.machines.some((m) => !m.alive), 'not one of ours came down');
+  assert.ok(fast > cruise * 1.05, 'she did not open up to close it');
+}));
+
 check('an attack ordered off the plot: a strike goes for the ship it was given, not the one it would pick', () => {
   const st = createState(generateWorld(7720, 'open_ocean'), { mode: 'deathmatch' });
   const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, index: 0 });
