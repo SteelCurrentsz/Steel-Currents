@@ -463,7 +463,21 @@ const BELT_PER_GUN = 250;
 /** Seconds to put a new belt in her guns. */
 const RELOAD_S = 5;
 /** A jet's cannon: rounds a belt and rounds a minute, per gun, by bore. */
+/**
+ * An A-10's pylons off the wire (`st`: Mavericks, bombs, rockets) as the
+ * release selector reads a carrier aeroplane's. An older server sends none:
+ * then she is read as loaded as she was sent out.
+ */
+function hogWire(st, B) {
+  const S = B && B.stores;
+  const [mav, bm, rp] = Array.isArray(st) ? st : S ? [S.mav, S.bombs.length, S.rkt] : [0, 0, 0];
+  return { bm, rp, rk: { agm65: mav } };
+}
+
 function jetBelt(C) {
+  // A rotary gun (the A-10's GAU-8): her whole drum, 1,174 rounds, at the
+  // low rate of 3,900 a minute.
+  if ((C.barrels || 1) > 1) return { per: 1174, rpm: 3900, n: C.guns || 1 };
   const big = (C.bore || 30) >= 50;
   return { per: big ? 22 : 100, rpm: big ? 150 : 660, n: C.guns || 1 };
 }
@@ -1319,7 +1333,8 @@ export class Battle {
         const f = this.flight;
         if (!f || f.id !== m.i) return;
         f.asked = 0;
-        this.hud.alert(f.load?.alcm ? 'Lock lost — no missile away' : 'She could not drop — press home');
+        this.hud.alert(f.load?.alcm ? 'Lock lost — no missile away'
+          : f.hog ? 'Nothing away — no target for it, or nothing left' : 'She could not drop — press home');
       }),
       // A missile off her rail that did not go: the simulation says why, and
       // the count goes back to what the wire says.
@@ -5352,6 +5367,15 @@ export class Battle {
           // of every one of them -- not a spray from somewhere round the
           // middle of the formation where the simulation has her leader.
           // A jet's cannon (`hv`): thirty or fifty millimetres, out of her nose.
+          // A gunship's 30 mm, out of the port she has it in.
+          if (ev.gs) {
+            const mz = this.gunshipMuzzle(ev.i, 2, ev);
+            this.scene.flak.fire(mz.x, mz.y, mz.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
+            const d = { x: ev.tx - mz.x, y: ty - mz.y, z: ev.tz - mz.z };
+            fx.muzzle(mz.x, mz.y, mz.z, Math.atan2(d.x, d.z), 40, d);
+            audio.gun(30, mz, 1);
+            break;
+          }
           if (ev.hv) {
             this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
             break;
@@ -5364,6 +5388,17 @@ export class Battle {
           // Drawn on her, at each gun, for as long as the burst lasts -- see
           // airFx -- rather than left in the air where she was when it began.
           if (from) this.airBursts.set(ev.i, this.time + 0.35);
+          break;
+        }
+        case 'gsFire': {
+          // One of a gunship's 105s: the blast out of her side along the
+          // way it was laid, and the crack of it.
+          const mz = this.gunshipMuzzle(ev.i, ev.k || 0, ev);
+          const c = Math.cos(ev.up || 0);
+          const aim = { x: Math.sin(ev.b || 0) * c, y: Math.sin(ev.up || 0), z: Math.cos(ev.b || 0) * c };
+          fx.muzzle(mz.x, mz.y, mz.z, ev.b || 0, ev.c || 105, aim);
+          audio.gun(ev.c || 105, mz, 1);
+          if (this.flight && this.flight.id === ev.i) this.shake = Math.max(this.shake || 0, 0.12);
           break;
         }
         case 'doorGun': {
@@ -5747,7 +5782,7 @@ export class Battle {
     }
     // Her missiles: step the seeker on, and fire at what it has locked.
     // A B-52's seeker too: her cruise missiles go at what it has locked.
-    const seeks = this.flight && (!this.flight.heavy || this.flight.load?.alcm) && !this.turret;
+    const seeks = this.flight && (!this.flight.heavy || this.flight.load?.alcm || this.flight.hog) && !this.turret;
     if (seeks && code === 'KeyR') { this.cycleLock(); return; }
     if (seeks && code === 'KeyF') { this.fireLockedMissile(); return; }
     // Flares and chaff, on a modern aeroplane.
@@ -5755,7 +5790,7 @@ export class Battle {
     // Her release selector: T steps it on to the next weapon aboard, 1 to 9
     // picks one by its place on the selector, Y switches between letting go
     // one at a time and the whole load, and G lets go of what it is on.
-    if (this.flight && !this.flight.heavy && !this.turret) {
+    if (this.flight && (!this.flight.heavy || this.flight.hog) && !this.turret) {
       if (code === 'KeyT') { this.pickStore(); return; }
       if (code === 'KeyY') { this.toggleSalvo(); return; }
       if (code === 'KeyG') { this.letGo(); return; }
@@ -6507,8 +6542,9 @@ export class Battle {
    */
   bombSource() {
     const f = this.flight;
-    // A jet has nothing to drop: her guns are all she carries.
-    if (f && f.heavy) return f.jet ? 0 : f.id;
+    // A jet has nothing to drop: her guns are all she carries. An A-10 has
+    // her bombs, and a gunship her guns.
+    if (f && f.heavy && !f.hog) return f.jet || f.gunship ? 0 : f.id;
     // A dive bomber, or any aeroplane flown with bombs on her: her own
     // bombs, followed down. Once she has had some the key stays, so the last
     // of them can be watched all the way in.
@@ -6735,6 +6771,26 @@ export class Battle {
   }
 
   /** Where a heavy squadron's leading machine is and how she is sitting. */
+  /**
+   * Where gun `k` of a gunship's battery is in the world, off her as she is
+   * drawn -- banked into her orbit -- rather than where the simulation had
+   * her a tick ago: the blast comes out of the port her gun is in. Falls back
+   * on the event's own point when she has not been drawn.
+   */
+  gunshipMuzzle(id, k, ev) {
+    const bm = (this.bombersNow || []).find((q) => q.i === id);
+    const gun = BOMBERS[bm?.b || 'ac130']?.gunship?.guns?.[k];
+    const mine = this.flight && this.flight.heavy && this.flight.id === id ? this.flight.pilot : null;
+    if (!gun || (!bm && !mine)) return { x: ev.x, y: ev.y, z: ev.z };
+    const at = mine
+      ? { x: mine.x, y: mine.y, z: mine.z, h: mine.heading, bank: mine.bank, pitch: mine.attitude || 0 }
+      : { x: bm.x, y: bm.y, z: bm.z, h: bm.h, bank: bm.bank || 0, pitch: 0.05 };
+    const e = this.gsEuler || (this.gsEuler = new THREE.Euler(0, 0, 0, 'YXZ'));
+    const v = this.gsVec || (this.gsVec = new THREE.Vector3());
+    v.set(gun.out ?? 2.7, gun.y ?? -1, gun.z).applyEuler(e.set(-at.pitch, at.h, -at.bank));
+    return { x: at.x + v.x, y: at.y + v.y, z: at.z + v.z };
+  }
+
   heavyPose(id) {
     let at = null;
     const bm = (this.bombersNow || []).find((q) => q.i === id);
@@ -7511,6 +7567,11 @@ export class Battle {
       // A jet is a fighter that happens to fly in a Kette: her pilot gets a
       // fighter's handling, gun ring and trigger, and no bomber's buttons.
       jet: !!spec.cannon,
+      // An A-10 hangs bombs, rockets and Mavericks as well: a release
+      // selector, as a hand-flown carrier aeroplane has (see releaseStore).
+      hog: !!spec.stores,
+      // A gunship's guns are her crew's: her pilot flies the orbit.
+      gunship: !!spec.gunship,
       role: 'heavy',
       kind,
       // Her own defensive guns, so the tracer off a turret is her calibre --
@@ -7521,6 +7582,8 @@ export class Battle {
       // ahead of her -- on the sea, on the land or in the air.
       load: spec.alcm ? {
         key: 'ALCM', name: 'cruise missiles', away: 'Cruise missile away', near: 26000, alcm: true,
+      } : spec.gunship ? {
+        key: 'GUNS', name: 'rounds', away: '', near: 3000, gunship: true,
       } : spec.cannon ? {
         // A jet's guns: each press of the release is a burst down her nose,
         // and a burst is one of her firing passes.
@@ -7571,10 +7634,20 @@ export class Battle {
     // flown by dragging a cursor he could no longer see -- she sat on the
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
-    this.hud.setWalkAboard(!spec.cannon);
+    this.hud.setWalkAboard(!spec.cannon && !spec.gunship);
     // A jet's guns are on the triggers, as a fighter's are: no release key.
-    this.hud.setArmament(spec.cannon ? null : 'BOMBS');
+    // A gunship has none either: her crew fight her battery.
+    this.hud.setArmament(spec.cannon || spec.gunship ? null : 'BOMBS');
     this.hud.setStores(null);
+    if (spec.stores) {
+      const f = this.flight;
+      f.stores = readStores(hogWire(bm.st, spec));
+      f.sel = firstStore(f.stores);
+      f.salvo = 'single';
+      f.only = null;
+      this.paintStores();
+    }
+    if (spec.gunship) this.hud.alert('Her crew fight the guns — fly her round with the target off her port wing');
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
     this.hud.setFlightIdent(spec.name || 'Heavy bomber',
@@ -7604,8 +7677,10 @@ export class Battle {
   letGo() {
     const f = this.flight;
     if (!f) return;
-    // An aeroplane flown by hand lets go of what her selector is on.
-    if (!f.heavy) { this.releaseStore(); return; }
+    // An aeroplane flown by hand lets go of what her selector is on; so does
+    // an A-10. A gunship's guns are her crew's.
+    if (!f.heavy || f.hog) { this.releaseStore(); return; }
+    if (f.gunship) { this.hud.alert('Her crew are on the guns — keep the target off her port wing'); return; }
     if (!f.load) { this.hud.alert('No bombs or torpedoes aboard'); return; }
     if (!f.armed) { this.hud.alert(`Her ${f.load.name} are gone`); return; }
     // A heavy lets the whole stick go on the run, wherever she is: the sight
@@ -7666,13 +7741,13 @@ export class Battle {
    */
   releaseStore() {
     const f = this.flight;
-    if (!f || f.heavy) return;
+    if (!f || (f.heavy && !f.hog)) return;
     const s = stationOf(f.stores, f.sel);
     if (!s) {
       this.hud.alert(f.stores.length ? 'No weapon selected — T to pick one' : 'Nothing on her rack — her guns are her weapon');
       return;
     }
-    if (s.kind === 'missile') { this.fireLockedMissile(); return; }
+    if (s.kind === 'missile') { if (f.hog) this.hogMissile(); else this.fireLockedMissile(); return; }
     if (s.n <= 0) {
       this.hud.alert(`No ${s.label.toLowerCase()} left — T for the next weapon`);
       return;
@@ -7681,14 +7756,34 @@ export class Battle {
     f.asked = 1.2;
     const n = releaseCount(s, f.salvo);
     // Nought is the whole of it, which is what an older server understands.
-    this.net.send({ t: 'drop', i: f.id, w: s.kind, n: n < s.n ? n : 0 });
+    if (f.hog) this.net.send({ t: 'dropb', i: f.id, w: s.kind, n: n < s.n ? n : 0 });
+    else this.net.send({ t: 'drop', i: f.id, w: s.kind, n: n < s.n ? n : 0 });
+    audio.click();
+  }
+
+  /**
+   * An A-10's Maverick, at what her seeker has locked: off the next rail
+   * the simulation empties, the same as the selector's DROP would send.
+   */
+  hogMissile() {
+    const f = this.flight;
+    if (!f || !f.hog) return;
+    if (!hasRack(f.rack)) { this.hud.alert('No Mavericks left'); return; }
+    const L = f.lock;
+    if (!L || !L.at) { this.hud.alert('No target — put her nose on one'); return; }
+    if (!L.locked) { this.hud.alert('Not locked yet — hold her on it'); return; }
+    if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
+    if (f.asked > 0) return;
+    f.asked = 0.8;
+    this.net.send({ t: 'dropb', i: f.id, w: 'agm65', n: 1, tk: L.tk, tg: L.id });
+    this.hud.alert('AGM-65 away');
     audio.click();
   }
 
   /** Put her selector on the station `id`, or on the next one with something on it. */
   pickStore(id = null) {
     const f = this.flight;
-    if (!f || f.heavy || !f.stores.length) {
+    if (!f || (f.heavy && !f.hog) || !f.stores.length) {
       if (f && !f.heavy) this.hud.alert('Nothing on her rack — her guns are her weapon');
       return;
     }
@@ -7708,7 +7803,7 @@ export class Battle {
   /** Single or ripple: one bomb (a pair of rockets) a press, or the whole of it. */
   toggleSalvo() {
     const f = this.flight;
-    if (!f || f.heavy) return;
+    if (!f || (f.heavy && !f.hog)) return;
     f.salvo = f.salvo === 'single' ? 'all' : 'single';
     this.hud.alert(f.salvo === 'single' ? 'Release: SINGLE — one bomb, or a pair of rockets, a press' : 'Release: RIPPLE — the whole load at once');
     this.paintStores();
@@ -7721,10 +7816,11 @@ export class Battle {
    */
   syncStores(pl) {
     const f = this.flight;
-    if (!f || f.heavy || !pl) return;
+    if (!f || (f.heavy && !f.hog) || !pl) return;
     const before = new Map(f.stores.map((s) => [s.id, s.n]));
-    const fresh = readStores({ bm: pl.bm, tq: pl.tq, rp: pl.rp, rk: f.rack, d: pl.d },
-      { helo: hovers(f.pilot.a), fallback: fallbackStore(f.role) });
+    const fresh = f.hog ? readStores(hogWire(pl.st, BOMBERS[f.kind]))
+      : readStores({ bm: pl.bm, tq: pl.tq, rp: pl.rp, rk: f.rack, d: pl.d },
+        { helo: hovers(f.pilot.a), fallback: fallbackStore(f.role) });
     mergeStores(f.stores, fresh);
     let changed = false;
     for (const s of f.stores) {
@@ -7754,7 +7850,7 @@ export class Battle {
   /** The release selector on the glass, and the release key named for what it is on. */
   paintStores() {
     const f = this.flight;
-    if (!f || f.heavy) return;
+    if (!f || (f.heavy && !f.hog)) return;
     const s = stationOf(f.stores, f.sel);
     this.hud.setStores(f.stores, f.sel, f.salvo, f.loadName || '');
     if (!s) this.hud.setArmament(null);
@@ -8105,6 +8201,8 @@ export class Battle {
         f.loads = left;
       }
       f.armed = left > 0;
+      // An A-10's pylons, off the same wire.
+      if (f.hog) this.syncStores(pl);
     }
     // What is left on her rack, off the simulation. The moment it says she is
     // empty and she was not before, her ordnance is away and the pilot is told
@@ -8293,6 +8391,12 @@ export class Battle {
       this.hud.setChaff(f.chaff);
       // Her release selector, off the same wire.
       this.syncStores(pl);
+    } else if (f.hog && !this.turret) {
+      // An A-10's seeker: her Mavericks are her rack.
+      f.rack = { agm65: Math.max(0, (pl && Array.isArray(pl.st) ? pl.st[0] : 0)) };
+      f.only = 'agm65';
+      stepLock(this, f, p, dt);
+      this.hud.setFlyMissiles(true, rackLabel(f.rack));
     } else if (f.load?.alcm && !this.turret) {
       // A B-52's seeker: her cruise missiles are her rack.
       f.rack = { agm86: Math.max(0, (pl && pl.ld) || 0) };
@@ -8686,7 +8790,7 @@ export class Battle {
   /** The lock key: the seeker stepped on to the next thing in its cone. */
   cycleLock() {
     const f = this.flight;
-    if (!f || (f.heavy && !f.load?.alcm)) return;
+    if (!f || (f.heavy && !f.load?.alcm && !f.hog)) return;
     if (!hasRack(f.rack)) { this.hud.alert('No missiles aboard'); return; }
     if (!nextLock(this, f, f.pilot)) this.hud.alert('Nothing in the seeker — put her nose on a target');
     audio.click();
@@ -8721,6 +8825,7 @@ export class Battle {
   fireLockedMissile() {
     const f = this.flight;
     if (f && f.heavy && f.load?.alcm) { this.letGo(); return; }
+    if (f && f.hog) { this.hogMissile(); return; }
     if (!f || f.heavy) return;
     if (!hasRack(f.rack)) { this.hud.alert('No missiles left'); return; }
     const L = f.lock;
@@ -8846,6 +8951,9 @@ export class Battle {
    * close. Only a formation drawn opening its bay has anything to say.
    */
   heavyTrim(bm, dt) {
+    // An A-10's bombs and Mavericks, off each of her as they go: what the
+    // wire says is left on every machine.
+    if (bm.b === 'a10') return Array.isArray(bm.st) ? { st: { mav: bm.st[0], bomb: bm.st[1] } } : null;
     // A B-52's twelve on her pylons, gone one by one from the last station
     // in: the eight on her drum go after them, out of sight in her bay.
     if (bm.b === 'stratofortress') {
@@ -11018,7 +11126,10 @@ export class Battle {
       // fighter. Three degrees nose-up is the attitude a loaded bomber cruises
       // at, and she holds it the whole way in.
       const gs = Math.max(20, bm.s || 80);
-      const bank = clamp(Math.atan2(gs * (bm.tn || 0), 9.81), -0.45, 0.45);
+      // A gunship is the exception: her orbit is flown with her wing well
+      // down, which is what puts her guns on the target.
+      const most = BOMBERS[bm.b]?.gunship ? 0.8 : 0.45;
+      const bank = clamp(Math.atan2(gs * (bm.tn || 0), 9.81), -most, most);
       // The one the player is flying is drawn where his own flight model has
       // her, at the attitude the stick has her in -- not at the position the
       // last snapshot happened to carry. Two sources for one aeroplane is what

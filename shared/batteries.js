@@ -54,7 +54,7 @@ export const BATTERIES = {
   flak88: {
     name: '88mm Flak Battery',
     place: 'Atlantic Wall · Kriegsmarine and Luftwaffe',
-    piece: '8.8 cm Flak 36',
+    piece: '8.8 cm Flak 37',
     caliber: 88, bore: '88 mm', barrels: 1,
     calibers: 56,
     // Dual-purpose — it was built to shoot at aircraft and turned out to be

@@ -115,7 +115,9 @@ function flatten(buf) {
     }
     return { out, n };
   };
-  const P = [], N = [], UV = [], T = [], M = [];
+  // NM: the name of the node each face came from, for a model whose parts
+  // are told apart by what its maker called them (the AC-130's guns).
+  const P = [], N = [], UV = [], T = [], M = [], NM = [];
   const walk = (ni, parent) => {
     const n = j.nodes[ni];
     const w = mul(parent, compose(n));
@@ -148,6 +150,7 @@ function flatten(buf) {
           if (det < 0) T.push(base + idx[t], base + idx[t + 2], base + idx[t + 1]);
           else T.push(base + idx[t], base + idx[t + 1], base + idx[t + 2]);
           M.push(prim.material ?? -1);
+          NM.push(n.name || '');
         }
       }
     }
@@ -155,7 +158,7 @@ function flatten(buf) {
   };
   const I = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   for (const r of j.scenes[j.scene || 0].nodes) walk(r, I);
-  return { P, N, UV, T, M, j, views };
+  return { P, N, UV, T, M, NM, j, views };
 }
 
 
@@ -387,6 +390,39 @@ async function build(kind, K) {
   }
   // A turn that mirrors her would turn every face inside out.
   if (K.mirrors) for (let t = 0; t < model.T.length; t += 3) { const a = model.T[t + 1]; model.T[t + 1] = model.T[t + 2]; model.T[t + 2] = a; }
+  // Parts of her moved about by name, in the turned frame: each `clone` is a
+  // copy of one node's faces `shift` metres off where the model has it (the
+  // AC-130's second 105 mm), and `dropNodes` are left behind whole.
+  if (K.clone || K.dropNodes) {
+    const T2 = [], M2 = [], NM2 = [];
+    for (let t = 0; t < model.T.length / 3; t++) {
+      if ((K.dropNodes || []).includes(model.NM[t])) continue;
+      T2.push(model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]); M2.push(model.M[t]); NM2.push(model.NM[t]);
+    }
+    for (const c of K.clone || []) {
+      const made = new Map();
+      let n = 0;
+      for (let t = 0; t < model.T.length / 3; t++) {
+        if (model.NM[t] !== c.node) continue;
+        n++;
+        for (let k = 0; k < 3; k++) {
+          const v = model.T[t * 3 + k];
+          let w = made.get(v);
+          if (w === undefined) {
+            w = P.length / 3;
+            made.set(v, w);
+            P.push(P[v * 3] + c.shift[0], P[v * 3 + 1] + c.shift[1], P[v * 3 + 2] + c.shift[2]);
+            N.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]);
+            UV.push(UV[v * 2], UV[v * 2 + 1]);
+          }
+          T2.push(w);
+        }
+        M2.push(model.M[t]); NM2.push(`${c.node}+`);
+      }
+      console.log(`  ${c.node}: ${n} faces copied ${c.shift.map((v) => v.toFixed(2))} along`);
+    }
+    model.T = T2; model.M = M2; model.NM = NM2;
+  }
   const centroid = (t) => {
     const a = model.T[t * 3] * 3, b = model.T[t * 3 + 1] * 3, c = model.T[t * 3 + 2] * 3;
     return [(P[a] + P[b] + P[c]) / 3, (P[a + 1] + P[b + 1] + P[c + 1]) / 3, (P[a + 2] + P[b + 2] + P[c + 2]) / 3];
@@ -427,8 +463,23 @@ async function build(kind, K) {
     }
     const T2 = [], M2 = [];
     let gone = 0, door = 0;
+    // A part moved whole rather than left behind (`lift`, which says how
+    // far): an A-10's main wheels, up into their pods as they are in flight.
+    const lifted = new Set();
     for (let t = 0; t < model.T.length / 3; t++) {
       const part = parts.get(root(W[model.T[t * 3]]));
+      const L = K.lift && K.lift(part);
+      if (L) {
+        for (let k = 0; k < 3; k++) {
+          const v = model.T[t * 3 + k];
+          if (lifted.has(v)) continue;
+          lifted.add(v);
+          for (let c = 0; c < 3; c++) P[v * 3 + c] += L[c];
+        }
+        T2.push(model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]);
+        M2.push(model.M[t]);
+        continue;
+      }
       if (K.drop && K.drop(centroid(t), model.M[t], part)) { gone++; continue; }
       // Her bomb doors, where the model has them open: marked, by carrying
       // their material a thousand on, so they can be shut further down.
@@ -657,9 +708,15 @@ async function build(kind, K) {
         const mt = model.M[t] % 1000;
         // A model with no paint of her own (the Meshy ones) is painted here,
         // off where each point of her is and which way it faces.
-        const c = (MARK.includes(mt) && MARKC[MARK.indexOf(mt) % 4]) || K.tint?.(mt)
-          || (K.paint && K.paint(unplace([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]), [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]))
-          || await colourOf(v, mt);
+        const own = (MARK.includes(mt) && MARKC[MARK.indexOf(mt) % 4]) || K.tint?.(mt)
+          || (K.paint && K.paint(unplace([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]), [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]));
+        const c = own || await colourOf(v, mt);
+        // A texture's colours are sRGB, and the game reads a point's colour
+        // as linear: taken as it stands, a model in a dark paint comes out
+        // pale. `linear` puts it back to the shade her textures show. A
+        // colour given here (`paint`, `tint`) is given as the game reads it.
+        if (K.linear && !own) for (let q = 0; q < 3; q++) c[q] = c[q] ** 2.2;
+        if (K.soften && !own) for (let q = 0; q < 3; q++) c[q] = c[q] * (1 - K.soften.k) + K.soften.to[q] * K.soften.k;
         const q = (x) => Math.round(x * 1e4);
         const id = `${q(P[v * 3])},${q(P[v * 3 + 1])},${q(P[v * 3 + 2])}`;
         let n = key.get(id);
@@ -707,6 +764,10 @@ async function build(kind, K) {
 
   const body = chunks(await piece(BODY, K.keep));
   if (K.motor) body.push(...chunks(await piece(MOTOR, K.motorKeep)));
+  // Anything she has that the model has not, made here in her own frame
+  // (nose +z, her middle the origin): `extras` is handed `place`, which
+  // takes a point measured off the model to where she is now.
+  if (K.extras) for (const m of K.extras(place)) body.push(m);
   const glass = await piece(GLASS, K.glassKeep || 0.5);
   // One airscrew, the starboard inner's, about its own hub.
   let prop = null;
@@ -792,6 +853,13 @@ async function build(kind, K) {
     span: r3(hi[0] - lo[0]), length: r3(hi[2] - lo[2]),
     hubs: hubs.map((h) => h.map(r3)),
     turn: K.spin || 1,
+    // Where each pylon is, under her: [x, y, z] off her middle, both sides.
+    pylons: K.pylons ? Object.fromEntries(Object.entries(K.pylons).flatMap(([k, [x, y, z]]) => {
+      const m0 = K.pylonMid || 0;
+      const at = (rx) => place(K.turn(rx, y, z)).map(r3);
+      // The model's -x is her port side once she is turned nose +z.
+      return x ? [[`${k}L`, at(m0 - x)], [`${k}R`, at(m0 + x)]] : [[k, at(m0)]];
+    })) : undefined,
     guns: guns.map(({ name, at, home }) => ({ name, at, home })),
     bay: bay ? { z0: bay.z0, z1: bay.z1, y: bay.y, x: bay.x, deep: bay.deep, keel: bay.keel ?? bay.y, open: bay.open || 1.55 } : null,
   };
@@ -1080,6 +1148,190 @@ KINDS.me262u4 = {
   guns: [],
   keep: 0.3,
   fine: 0.25,
+};
+
+// ---- made parts --------------------------------------------------------
+// A round solid from `a` to `b` (points in her own frame), `r0` across at
+// `a` and `r1` at `b`, capped at both ends, in one colour: what a gun the
+// model does not have is built of.
+function tube(a, b, r0, r1 = r0, colour = [0.15, 0.16, 0.17], sides = 12) {
+  const m = { P: [], N: [], C: [], T: [] };
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const L = Math.hypot(...d) || 1;
+  const w = d.map((v) => v / L);
+  // Two directions square to it, for the ring.
+  const h = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  let u = [w[1] * h[2] - w[2] * h[1], w[2] * h[0] - w[0] * h[2], w[0] * h[1] - w[1] * h[0]];
+  const ul = Math.hypot(...u); u = u.map((v) => v / ul);
+  const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
+  const slope = (r0 - r1) / L;
+  const add = (p, n) => { m.P.push(...p); const l = Math.hypot(...n) || 1; m.N.push(n[0] / l, n[1] / l, n[2] / l); m.C.push(...colour); return m.P.length / 3 - 1; };
+  const ring = [];
+  for (let k = 0; k <= sides; k++) {
+    const t = (k / sides) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    const o = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
+    const n = [o[0] + w[0] * slope, o[1] + w[1] * slope, o[2] + w[2] * slope];
+    ring.push([add([a[0] + o[0] * r0, a[1] + o[1] * r0, a[2] + o[2] * r0], n),
+      add([b[0] + o[0] * r1, b[1] + o[1] * r1, b[2] + o[2] * r1], n), o]);
+  }
+  for (let k = 0; k < sides; k++) m.T.push(ring[k][0], ring[k + 1][0], ring[k][1], ring[k][1], ring[k + 1][0], ring[k + 1][1]);
+  // The ends, each a fan about its own middle.
+  for (const [c0, r, sg, j] of [[a, r0, -1, 0], [b, r1, 1, 1]]) {
+    const mid = add(c0, w.map((x) => x * sg));
+    const rim = ring.map(([, , o]) => add([c0[0] + o[0] * r, c0[1] + o[1] * r, c0[2] + o[2] * r], w.map((x) => x * sg)));
+    for (let k = 0; k < sides; k++) {
+      if (sg > 0) m.T.push(mid, rim[k], rim[k + 1]); else m.T.push(mid, rim[k + 1], rim[k]);
+    }
+    void j;
+  }
+  return m;
+}
+/** A box about `c`, `size` along her three axes, in one colour. */
+function block(c, size, colour) {
+  const m = { P: [], N: [], C: [], T: [] };
+  const [hx, hy, hz] = size.map((v) => v / 2);
+  const faces = [
+    [[1, 0, 0], [[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]]],
+    [[-1, 0, 0], [[-1, -1, 1], [-1, 1, 1], [-1, 1, -1], [-1, -1, -1]]],
+    [[0, 1, 0], [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1]]],
+    [[0, -1, 0], [[-1, -1, 1], [-1, -1, -1], [1, -1, -1], [1, -1, 1]]],
+    [[0, 0, 1], [[1, -1, 1], [1, 1, 1], [-1, 1, 1], [-1, -1, 1]]],
+    [[0, 0, -1], [[-1, -1, -1], [-1, 1, -1], [1, 1, -1], [1, -1, -1]]],
+  ];
+  for (const [n, q] of faces) {
+    const i = m.P.length / 3;
+    for (const [x, y, z] of q) { m.P.push(c[0] + x * hx, c[1] + y * hy, c[2] + z * hz); m.N.push(...n); m.C.push(...colour); }
+    m.T.push(i, i + 2, i + 1, i, i + 3, i + 2);
+  }
+  return m;
+}
+/** Several made parts as one piece. */
+function joined(parts) {
+  const m = { P: [], N: [], C: [], T: [] };
+  for (const q of parts) {
+    const o = m.P.length / 3;
+    m.P.push(...q.P); m.N.push(...q.N); m.C.push(...q.C);
+    for (const t of q.T) m.T.push(t + o);
+  }
+  return m;
+}
+
+// The Premium store's A-10C, off Immersive3D's "[PBR] A-10 Thunderbolt"
+// (CC BY 4.0): nose along -z, a little over a metre and a quarter of the
+// model to the metre. Put to her real span (17.53 m), her gear left behind
+// (the nose leg, offset to starboard as hers is, and both main legs out of
+// their pods), and her two TF34s' fans cut out to turn in their nacelles.
+// Her eleven pylons are where the model has them; what hangs on them is
+// hung by the client (render/a10Stores.js), so it can come off as it goes.
+const WARTHOG = 17.53 / 22.86;
+/** A point of her as the game has her back to the model's own. */
+const hogRaw = (c) => [-c[0] / WARTHOG, c[1] / WARTHOG, -c[2] / WARTHOG];
+KINDS.a10 = {
+  src: 'pbr_a-10_thunderbolt-balanced-compressed.glb',
+  credit: '"[PBR] A-10 Thunderbolt" by Immersive3D (CC BY 4.0)',
+  turn: (x, y, z) => [-x * WARTHOG, y * WARTHOG, -z * WARTHOG],
+  turnNormal: (x, y, z) => [-x, y, -z],
+  cl: 1.50, datum: [0, 2.9 * WARTHOG, 0],
+  drop: (c, m, p) => {
+    const lo = hogRaw(p.lo), hi = hogRaw(p.hi);
+    const x0 = Math.min(Math.abs(lo[0]), Math.abs(hi[0])), x1 = Math.max(Math.abs(lo[0]), Math.abs(hi[0]));
+    const y1 = Math.max(lo[1], hi[1]), z0 = Math.min(lo[2], hi[2]), z1 = Math.max(lo[2], hi[2]);
+    // Her nose leg, its wheel and its doors.
+    // The long door of her nose well hangs open forward of it.
+    if (x1 < 1.12 && x0 > 0.3 && y1 < 3.0 && z0 > -5.6 && z1 < -2.1) return true;
+    if (x1 < 1.12 && y1 < 2.36 && z0 > -3.66 && z1 < -2.1 && !(lo[0] * hi[0] < 0 && x1 > 0.5)) return true;
+    // Her main legs and wheels, out of the pods under her wings.
+    return x0 > 2.8 && x1 < 3.72 && y1 < 2.4 && z0 > 3.6 && z1 < 4.9;
+  },
+  // Her main wheels themselves stay, drawn up into the pods under her wings
+  // with half of each still showing below, as they are once she is up.
+  lift: (p) => {
+    if (p.n < 250) return null;
+    const lo = hogRaw(p.lo), hi = hogRaw(p.hi);
+    const x0 = Math.min(Math.abs(lo[0]), Math.abs(hi[0])), x1 = Math.max(Math.abs(lo[0]), Math.abs(hi[0]));
+    return x0 > 3.0 && x1 < 3.72 && Math.max(lo[1], hi[1]) < 1.1 && Math.min(lo[2], hi[2]) > 3.6
+      ? [0, 1.40 * WARTHOG, 0] : null;
+  },
+  // Her paint is evened out a little towards her grey: the model's grime,
+  // sampled at points, would otherwise come out as blotches.
+  linear: true,
+  soften: { to: [0.20, 0.22, 0.24], k: 0.35 },
+  // Her main wheels, lifted (see `lift`): black tyres on grey hubs.
+  paint: (c) => {
+    const [x, y, z] = hogRaw(c);
+    const cx = x < 0.115 ? -3.27 : 3.51;
+    if (Math.abs(x - cx) > 0.26 || Math.abs(z - 4.2) > 0.6 || y < 1.2 || y > 2.6) return null;
+    const r = Math.hypot(y - 1.89, z - 4.2);
+    if (r > 0.6) return null;
+    return r > 0.34 ? [0.025, 0.025, 0.028] : [0.30, 0.31, 0.32];
+  },
+  glass: (m) => m === 0,
+  // The fan at the face of each engine, turning.
+  engines: [[1.885 * WARTHOG, 4.305 * WARTHOG, -6.46 * WARTHOG]],
+  propPart: (p) => {
+    const lo = hogRaw(p.lo), hi = hogRaw(p.hi);
+    const x0 = Math.min(Math.abs(lo[0]), Math.abs(hi[0])), x1 = Math.max(Math.abs(lo[0]), Math.abs(hi[0]));
+    return Math.min(lo[2], hi[2]) > 6.2 && Math.max(lo[2], hi[2]) < 6.7 && x0 > 1.0 && x1 < 2.8
+      && Math.min(lo[1], hi[1]) > 3.5 && Math.max(lo[1], hi[1]) < 5.1;
+  },
+  propR: 0.55, hubR: 0.22, propKeep: 0.12,
+  // Her pylons, port and starboard (the model's x, mirrored), and her three
+  // under the fuselage: the bottom of each, at the middle of its length.
+  // Measured either side of the model's own middle (`pylonMid`, a little off
+  // its zero): half the distance between each pair, the height of its foot
+  // and the middle of its length.
+  pylonMid: 0.115,
+  pylons: {
+    p1: [10.92, 3.27, 4.33], p2: [8.10, 2.59, 3.65], p3: [6.61, 2.43, 3.70], p4: [4.925, 2.22, 3.57],
+    p5: [2.17, 2.05, 3.37], f: [0.735, 1.99, 3.58], c: [0, 1.98, 3.58],
+  },
+  guns: [],
+  keep: 0.3,
+  fine: 0.2,
+};
+
+// The AC-130, off the owner's model: an AC-130U as it came, rolled 27° to
+// starboard about her length and armed with a GAU-12, a Bofors and one
+// 105 mm. Levelled, and re-armed as the game has her: the 105 mm copied
+// into the Bofors' port for her second one, and the GAU-12 taken out for a
+// 30 mm GAU-23/A Bushmaster on its mount in the forward door, made here.
+// Her guns all look out of her port side, where her orbit puts the target.
+const ROLL = (27.18 * Math.PI) / 180;
+const rollC = Math.cos(ROLL), rollS = Math.sin(ROLL);
+KINDS.ac130 = {
+  src: 'MyAC-130-balanced-compressed.glb',
+  credit: 'the owner\'s model of the AC-130',
+  turn: (x, y, z) => [x * rollC - y * rollS, x * rollS + y * rollC, z],
+  cl: 2.20, datum: [0, 2.5, 0],
+  linear: true,
+  clone: [{ node: '105mm_M102_Material #25_0', shift: [0, 0, 1.72] }],
+  dropNodes: ['Bofors_40mm_Material #25_0', 'GAU-12_Material #25_0', 'prop_roll_Material #71_0'],
+  glass: (m) => m === 1,
+  engines: [[4.95, 3.86, 2.72], [10.135, 4.15, 2.72]],
+  propPart: (p) => p.lo[2] > 2.2 && p.hi[2] < 3.3 && Math.min(Math.abs(p.lo[0]), Math.abs(p.hi[0])) > 2.4,
+  propR: 2.3, hubR: 0.5,
+  // The GAU-23/A on its pintle in the forward door: receiver and feed
+  // inside her, the barrel out through the door laid down at seventeen
+  // degrees, a muzzle brake on the end of it, and the fairing it goes
+  // through.
+  extras: (place) => {
+    const at = (x, y, z) => place([x, y, z]);
+    const steel = [0.13, 0.14, 0.15], dark = [0.08, 0.085, 0.09], skin = [0.30, 0.31, 0.32];
+    const z = 4.22;
+    const from = [1.62, 1.58], dir = [Math.cos(0.30), -Math.sin(0.30)];
+    const along = (t) => at(from[0] + dir[0] * t, from[1] + dir[1] * t, z);
+    return [joined([
+      block(at(1.45, 1.64, z), [0.55, 0.32, 0.34], steel),
+      block(at(1.40, 1.86, z + 0.05), [0.26, 0.16, 0.42], dark),
+      tube(along(0.05), along(0.95), 0.075, 0.07, steel),
+      tube(along(0.95), along(2.05), 0.048, 0.046, steel),
+      tube(along(2.05), along(2.27), 0.072, 0.068, dark),
+      tube(along(0.45), along(0.72), 0.17, 0.15, skin, 14),
+    ])];
+  },
+  guns: [],
+  keep: 0.26,
+  fine: 0.3,
 };
 
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));

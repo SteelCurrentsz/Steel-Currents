@@ -55,7 +55,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - AdMob `ADMOB.testing` stays `true` until the user says to go live. Never
   suggest tapping live ads on their own device.
 - Passes (`GATES`): Premium Equipment departments 2 ads / 5 h; Modern 4 ads / 3 h;
-  Modding 4 ads / 5 h; Aircraft (the Me 262s) 4 ads / 5 h. Permanent unlocks (`UPGRADES`): 5 ads each for +5 own
+  Modding 4 ads / 5 h; Aircraft (the Me 262s, A-10, AC-130) 4 ads / 5 h. Permanent unlocks (`UPGRADES`): 5 ads each for +5 own
   and +5 saved design slots. Interstitial after every second battle.
 - Steel Scraps (`SCRAPS`): 100 per ad, 10 ads then a 12 h rest; 50 for every
   second battle, no limit. Nothing costs scraps yet (`spendScraps` is ready).
@@ -186,6 +186,46 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;
   its proportions are rescaled to the real span and length. `jetBomber` in
   planekit.js draws them (no airscrews, bay, turrets or cutaway).
+
+## A-10 and AC-130 (premium aircraft)
+
+- Both behind `askGate('aircraft')` with the Me 262s (era `premium`,
+  `shared/bombers.js`), armoured: `armoured` multiplies what `hurtBomber`
+  takes. Both fight aircraft too (`dualPurpose`); an order onto an
+  aeroplane off the plot (`airOrder`) puts them after it.
+- `a10` (flight of 3): a `cannon` (GAU-8, `dp: 1`, `barrels: 7`) flown by
+  `stepJet`, plus `stores` per machine (`bm.stores`: bombs, Mavericks,
+  Hydra rockets; Mk 82/84 in `STORE_BOMBS`): two Mavericks a run in
+  (`fireMavs`, `MAV_*`), a rocket ripple and a pair of bombs off a CCIP
+  sight down the dive (`hogRockets`, `hogBombs`), gun on air crossing her
+  nose (`jetSnap`). Snapshot `st: [mav, bombs, rkt]`. Flown by hand she is a
+  jet with the release selector (`f.hog`, `hogWire`, `hogMissile` in
+  game.js): `dropb` carries `w`/`n` to `dropStick` -> `hogRelease`.
+  Her stores are drawn by `render/a10Stores.js` on the model's pylons
+  (`meta.pylons`), lifted as trims (`kind: 'store'` in heavies.js) and shown
+  per machine off `st` (`heavyTrim`). GAU-8 belt 1,174 rounds (`jetBelt`).
+- `ac130` (flies alone, `flight: 1`): `stepGunship` flies a left-hand pylon
+  turn (`gunship.orbit/alt/speed`) with the target off her port wing;
+  `gunshipGuns` serves two 105s (shells, fused to burst on aircraft) and a
+  30 mm (bullets), each gun's muzzle (`z`, `out`, `y` in her model frame).
+  Events `gsFire` (105s: `b`, `up`) and `airGuns` with `gs`; drawn from her
+  drawn pose (`gunshipMuzzle` in game.js). Flown by hand her crew keep
+  fighting the guns; no release key, no walk aboard.
+- Models: Immersive3D's "[PBR] A-10 Thunderbolt" (CC BY, credited) and the
+  owner's AC-130, both through `build/heavy-source.mjs` (`KINDS.a10`,
+  `KINDS.ac130`): the AC-130 came rolled 27.18 deg and is levelled; her 105
+  is `clone`d into the Bofors' port, the GAU-12 dropped (`dropNodes`) and a
+  GAU-23 built (`extras`). Options added there: `clone`, `dropNodes`,
+  `lift`, `extras`, `linear` (texture to linear), `soften`, `pylons`.
+
+## 8.8 cm Flak 37 (`flak88` battery)
+
+- Arkikon's "88mmFlak37" (CC BY, credited) replaces the procedural gun:
+  `ONLY=flak88 node build/prepare-vehicles.mjs` writes
+  `render/flak88.data.js` (platform, training mounting, cradle on its
+  trunnions, the bare tube that recoils), repainted by material (the model
+  is near black). `render/flak88.js` builds it; `buildFlak88` in battery.js
+  adds the pit (boards, bags, ready rounds, crates).
 
 ## Bombs on ships (`bombHit` in shared/sim.js)
 

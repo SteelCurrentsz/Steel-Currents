@@ -46,6 +46,7 @@ import { buildInterior } from './bomberInterior.js';
 import { CREW_FITS, GUNNER_FITS } from './crewFits.js';
 import { navalAirModel } from './navalAirModel.js';
 import { bombMesh } from './bombModel.js';
+import { hangA10Stores } from './a10Stores.js';
 
 // ---------------------------------------------------------------------------
 // The skin of an aeroplane
@@ -5623,10 +5624,14 @@ HEAVY.stratofortress = {
 // fighter's cockpit is one man's, and he is in it.
 HEAVY.me262 = { id: 'me262', jet: true, span: 12.65, cl: 1.30, turrets: [], bay: null };
 HEAVY.me262u4 = { id: 'me262u4', jet: true, span: 12.65, cl: 1.30, turrets: [], bay: null };
+// And the A-10 and the AC-130, the same way: the Warthog with her load hung
+// on her pylons (a10Stores.js), the gunship with her battery in her side.
+HEAVY.a10 = { id: 'a10', jet: true, span: 17.53, cl: 1.50, turrets: [], bay: null };
+HEAVY.ac130 = { id: 'ac130', jet: true, span: 40.41, cl: 2.20, turrets: [], bay: null };
 
 /** The kinds this file can build, in the order the bomber yard steps them. */
 const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'betty', 'stratofortress',
-  'me262', 'me262u4'];
+  'me262', 'me262u4', 'a10', 'ac130'];
 
 /**
  * One heavy bomber, by name, in her own group with the origin under her.
@@ -5721,6 +5726,11 @@ function jetBomber(kind) {
   g.userData.turrets = [];
   g.userData.kind = kind;
   g.userData.jet = true;
+  // An A-10's stores, each to be taken off her as it goes (see Heavies.batch).
+  if (kind === 'a10' && !g.userData.stub) {
+    g.userData.stores = hangA10Stores(p);
+    g.userData.liftTrims = true;
+  }
   return g;
 }
 

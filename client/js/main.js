@@ -1831,8 +1831,15 @@ document.getElementById('premium-ships-back').onclick = () => { audio.click(); s
 document.getElementById('premium-special-back').onclick = () => { audio.click(); show('premium'); };
 document.getElementById('premium-aircraft-back').onclick = () => { audio.click(); show('premium'); };
 
+/** What a premium aeroplane's card says she is and does, in one line. */
+function premiumStats(b) {
+  if (b.gunship) return `${b.load} · ${b.speed} mph · armoured · flies alone`;
+  if (b.stores) return `${b.load} · ${b.speed} mph · armoured · flight of 3`;
+  return `${b.load} · ${b.speed} mph · unlimited rounds · Kette of 3`;
+}
+
 /**
- * The Aircraft department: the two Me 262s. Each card says what she carries
+ * The Aircraft department: the two Me 262s, the A-10 and the AC-130. Each card says what she carries
  * and opens her in the bomber yard for either side, where she is
  * commissioned the way a heavy squadron is.
  */
@@ -1847,7 +1854,7 @@ function renderPremiumAircraft() {
     card.innerHTML = `<div class="type">${b.role} · Bomber section</div>
       <div class="nm">${b.fullName}</div>
       <div class="bl">${b.blurb}</div>
-      <div class="ps-stats">${b.load} · ${b.speed} mph · unlimited rounds · Kette of 3</div>
+      <div class="ps-stats">${premiumStats(b)}</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to fly'}</span>
       <span class="ps-btns"><button class="btn" type="button">${open ? 'Your side' : 'Unlock'}</button>`
       + `${open ? '<button class="btn ghost ps-enemy" type="button">Enemy side</button>' : ''}</span></div>`;
@@ -2122,8 +2129,8 @@ function renderBombers() {
   cut.setAttribute('aria-pressed', 'false');
   bombers.setCutaway(false);
   // A jet has no inside to cut away to or walk through: one man's cockpit.
-  cut.hidden = !!b.cannon;
-  document.getElementById('bomber-walk').hidden = !!b.cannon;
+  cut.hidden = !!(b.cannon || b.gunship);
+  document.getElementById('bomber-walk').hidden = !!(b.cannon || b.gunship);
   // Flight of three or single: not offered for a type that only flies alone.
   document.getElementById('bomber-count').hidden = b.flight === 1;
   // And off her, if he was aboard the last one.

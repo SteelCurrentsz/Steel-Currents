@@ -13,7 +13,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
 
 /** The kinds drawn off a model of their own, rather than lofted. */
-export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'me262', 'me262u4'];
+export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'me262', 'me262u4', 'a10', 'ac130'];
 
 // All four in the one file, fetched together -- loadShips waits on it with
 // the other aircraft before a battle or the bomber yard can want them -- and
@@ -76,6 +76,10 @@ const FINISH = {
   betty: { specular: 0x2a2e32, shininess: 16 },
   me262: { specular: 0x2a2e32, shininess: 18 },
   me262u4: { specular: 0x2a2e32, shininess: 18 },
+  // Low-visibility grey over a matt finish: the Warthog's and the gunship's
+  // paint is made not to shine.
+  a10: { specular: 0x24282c, shininess: 14 },
+  ac130: { specular: 0x1e2226, shininess: 12 },
 };
 
 const MATS = {};
@@ -177,6 +181,8 @@ export function heavyModel(kind, arcs = []) {
     };
   });
   p.userData.kind = kind;
+  // Where her pylons hang their stores, off the model (the A-10's).
+  p.userData.pylons = meta.pylons || null;
   p.userData.span = meta.span;
   p.userData.length = meta.length;
   p.userData.sculpt = true;

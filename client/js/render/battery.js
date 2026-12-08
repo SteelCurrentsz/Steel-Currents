@@ -22,6 +22,7 @@ import { BATTERIES } from '../../../shared/batteries.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { buildRocket, M13 } from './rockets.js';
 import { buildSherman, buildTiger } from './vehicles.js';
+import { buildFlak37 } from './flak88.js';
 
 // ------------------------------------------------------------- materials --
 
@@ -548,81 +549,17 @@ function sight(g, x, y, z) {
 
 // -------------------------------------------------------------- the guns --
 
-/** 8.8 cm Flak 36 on its cruciform platform. */
+/**
+ * 8.8 cm Flak 37 on its cruciform platform, off Arkikon's model (flak88.js):
+ * the platform stays where it was dug in, the mounting trains on it, and the
+ * gun is laid up at readiness for the sky.
+ */
 function buildFlak88(g, b) {
   const bore = b.caliber / 1000;
-
-  // The platform: centre casting, four outriggers, a jack under each end.
-  box(g, MAT.camo, 1.5, 0.3, 1.5, 0, 0.5, 0);
-  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    box(g, MAT.camo, dx ? 3.0 : 0.62, 0.22, dz ? 3.0 : 0.62, dx * 2.1, 0.5, dz * 2.1);
-    box(g, MAT.camoDark, dx ? 3.0 : 0.16, 0.12, dz ? 3.0 : 0.16, dx * 2.1, 0.62, dz * 2.1);
-    cyl(g, MAT.dark, 0.09, 0.09, 0.34, dx * 0.76, 0.5, dz * 0.76, 10);
-    jack(g, MAT.camoDark, dx * 3.5, 0.5, dz * 3.5);
-  }
-
-  // Pedestal and the racer the mounting trains on.
-  cyl(g, MAT.camo, 0.6, 0.78, 0.62, 0, 0.96, 0, 18);
-  racer(g, MAT.camoDark, 0.66, 1.26, 30, 0.9);
-
-  const turn = new THREE.Group();
-  turn.position.y = 1.3;
+  const { turn, gun } = buildFlak37(g, 0.45);
   turn.rotation.y = 0.34;
   g.add(trains(g, turn));
-  cyl(turn, MAT.camo, 0.72, 0.78, 0.28, 0, 0.14, 0, 20);
-  box(turn, MAT.camo, 1.5, 0.2, 1.0, 0, 0.34, -0.1);
-  for (const s of [-1, 1]) {
-    box(turn, MAT.camo, 0.24, 1.0, 1.15, s * 0.62, 0.72, 0.05);
-    cyl(turn, MAT.camo, 0.28, 0.28, 0.3, s * 0.62, 1.05, 0.05, 14).rotation.z = Math.PI / 2;
-    box(turn, MAT.camoDark, 0.32, 0.16, 0.34, s * 0.62, 1.05, 0.05);
-    // Layer's stand, handwheel and seat, one either side.
-    box(turn, MAT.camo, 0.44, 0.5, 0.5, s * 1.02, 0.5, -0.35);
-    handwheel(turn, MAT.camoDark, 0.23, s * 1.3, 0.62, -0.35, 'x');
-    seat(turn, MAT.camoDark, s * 1.05, 0.72, -0.95);
-    box(turn, MAT.camoDark, 0.62, 0.05, 0.42, s * 1.05, 0.28, -0.75);
-  }
-  box(turn, MAT.camo, 0.3, 0.36, 0.34, -0.42, 0.52, -0.16);
-  sight(turn, -1.0, 1.0, 0.2);
-
-  // Shield: main plate with the top panel folded back, side wings, and a square
-  // hole for the gun made of four plates rather than a dark patch on one.
-  const sh = new THREE.Group();
-  sh.position.set(0, 0.2, 0.74);
-  sh.rotation.x = -0.13;
-  turn.add(sh);
-  // The slot is tall, because the gun has to be able to elevate through it.
-  const HW = 1.3, AP = 0.34;
-  for (const s of [-1, 1]) box(sh, MAT.camo, HW - AP, 1.5, 0.05, (s * (HW + AP)) / 2, 0.85, 0);
-  box(sh, MAT.camo, AP * 2, 0.3, 0.05, 0, 1.45, 0);
-  box(sh, MAT.camo, AP * 2, 0.55, 0.05, 0, 0.375, 0);
-  for (const s of [-1, 1]) {
-    const wing = box(sh, MAT.camo, 0.5, 1.5, 0.05, s * (HW + 0.22), 0.85, -0.05);
-    wing.rotation.y = s * 0.42;
-  }
-  const top = box(sh, MAT.camo, HW * 2, 0.55, 0.05, 0, 1.71, -0.09);
-  top.rotation.x = 0.5;
-  box(sh, MAT.camoDark, HW * 2, 0.08, 0.08, 0, 0.13, -0.03);
-  for (const s of [-1, 1]) box(sh, MAT.camoDark, 0.07, 1.5, 0.07, s * (HW - 0.04), 0.85, -0.03);
-
-  // The gun.
-  const arm = new THREE.Group();
-  arm.position.set(0, 1.05, 0.05);
-  arm.rotation.x = -0.45;
-  turn.add(arm);
-  cradle(arm, bore, 1.6, { mat: MAT.camo, cylsAbove: 1, cylsBelow: 0, front: 0.3 });
-  // The elevating arc rides on the cradle and the pinion on the carriage, so
-  // the arc goes in the elevating group: hung off the carriage it would swing
-  // away from its own gun.
-  elevArc(arm, MAT.camoDark, 0.6, -0.42, 0, 0, -0.3, 0.6, 10, 0.16);
-  g.userData.guns.push(recoiling(arm, bore, b.calibers, {
-    barrel: { mat: MAT.camo, brake: true },
-    breech: { mat: MAT.camoDark, screw: false, len: 0.85 },
-  }));
-  // Fuze setter and spent-case guide, both hung off the cradle.
-  box(arm, MAT.camoDark, 0.32, 0.3, 0.5, -0.42, -0.15, -0.6);
-  handwheel(arm, MAT.dark, 0.13, -0.62, -0.15, -0.6, 'x');
-  const chute = box(arm, MAT.steel, 0.3, 0.05, 0.66, 0, -0.3, -1.02);
-  chute.rotation.x = 0.3;
+  g.userData.guns.push(gun);
 
   // Ready rounds in their rack, and crates, all of it standing on the ground.
   box(g, MAT.olive, 1.6, 0.1, 0.46, -2.2, 0.05, 2.5, 0.3);

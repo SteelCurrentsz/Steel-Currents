@@ -502,6 +502,21 @@ export const HEAVY_AERO = {
     thrust: 17600, vMax: 232, name: 'Me 262 A-1a/U4',
     helix: 0.055, gLimit: 5.5,
   },
+  // The Warthog: a straight, thick wing of forty-seven square metres for
+  // twenty tonnes, so she turns tight and slow and rolls well, and two
+  // turbofans that will not make her fast. Stressed to seven and a third g.
+  a10: {
+    mass: 20400, wing: 47.0, span: 17.53, clMax: 1.60, cd0: 0.0330,
+    thrust: 80600, vMax: 196, name: 'A-10C',
+    helix: 0.070, gLimit: 7.33,
+  },
+  // A Hercules with seventy tonnes in her and four turboprops: she flies her
+  // orbit banked at thirty-odd degrees, and nothing quicker than that.
+  ac130: {
+    mass: 69800, wing: 162.1, span: 40.41, clMax: 1.50, cd0: 0.0300,
+    thrust: 110000, vMax: 134, name: 'AC-130',
+    helix: 0.034, gLimit: 3.0,
+  },
   stratofortress: {
     mass: 150000, wing: 370, span: 56.39, clMax: 1.35, cd0: 0.0180,
     thrust: 600000, vMax: 290, name: 'B-52H',

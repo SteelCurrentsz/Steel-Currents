@@ -76,7 +76,7 @@ export class Heavies {
     const trims = [];
     if (g.userData.liftTrims) {
       g.updateMatrixWorld(true);
-      const lift = (node, kind, open = 0, idx = 0) => {
+      const lift = (node, kind, open = 0, idx = 0, sk = null) => {
         node.updateMatrixWorld(true);
         const at = new THREE.Vector3().setFromMatrixPosition(node.matrixWorld);
         const rot = new THREE.Quaternion().setFromRotationMatrix(node.matrixWorld);
@@ -88,12 +88,15 @@ export class Heavies {
         mesh.frustumCulled = false;
         mesh.count = 0;
         this.scene.add(mesh);
-        trims.push({ kind, at, rot, open, mesh, n: 0, idx });
+        trims.push({ kind, at, rot, open, mesh, n: 0, idx, sk });
       };
       for (const d of g.userData.parts || []) lift(d.node, 'door', d.open);
       // A B-52's are her cruise missiles on her pylons, each its own, so they
       // can go one at a time.
       (g.userData.rack || []).forEach((cr, k) => lift(cr, g.userData.rackKind || 'bomb', 0, k));
+      // An A-10's bombs and Mavericks, on every machine of the flight: each
+      // carries her own load.
+      for (const s of g.userData.stores || []) lift(s.node, 'store', 0, s.idx, s.sk);
     }
     const { geo, mats } = weld(g);
     // Her skin is cut where she has been hit: see HoleField.
@@ -218,6 +221,7 @@ export class Heavies {
         const mine = i === carrier && trim;
         if (q.kind === 'bomb' && !(mine && trim.bomb)) continue;
         if (q.kind === 'alcm' && !(mine && q.idx < (trim.alcm || 0))) continue;
+        if (q.kind === 'store' && trim && trim.st && !(q.idx < (trim.st[q.sk] ?? 99))) continue;
         this.pm.makeRotationFromQuaternion(q.rot);
         if (q.kind === 'door') this.pm.multiply(this.sp.makeRotationZ(q.open * (mine ? trim.bay || 0 : 0)));
         this.pm.setPosition(q.at);

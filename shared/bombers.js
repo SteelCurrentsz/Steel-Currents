@@ -18,7 +18,7 @@
 /** The order the bomber yard steps through them. The Lancaster leads. */
 export const BOMBER_ORDER = [
   'lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'betty', 'stratofortress',
-  'me262', 'me262u4',
+  'me262', 'me262u4', 'a10', 'ac130',
 ];
 
 /**
@@ -86,6 +86,14 @@ export const BOMBER_MAX = 15;
  *                              bullets are unlimited), `hurt` what a second of fire
  *                              does a ship, `air` what it does an aeroplane
  * @property {number} [tough]   what one of her can take, against a heavy's
+ * @property {number} [armoured] the share of a hit that gets through her armour
+ *                              (the A-10's titanium tub, the gunship's plate)
+ * @property {object} [stores]  what hangs on her pylons, a machine's worth:
+ *                              `bombs` (the kind on each station, released
+ *                              from the last), `mav` Mavericks and `rkt`
+ *                              rockets (see jetStores in the simulation)
+ * @property {object} [gunship] she orbits her target and fights it with the
+ *                              guns down her port side (see stepGunship)
  */
 
 /** @type {Record<string, Bomber>} */
@@ -394,6 +402,100 @@ export const BOMBERS = {
     arcs: 'Fixed, forward',
     blurb: 'A fifty-millimetre anti-tank gun, two metres out in front of her nose.',
   },
+
+  // The Thunderbolt II -- the Warthog -- built round her gun: the GAU-8/A
+  // Avenger, seven barrels of thirty-millimetre that fire seventy rounds a
+  // second, with the airframe put round it afterwards. Her pilot sits in a
+  // tub of titanium plate, her controls are doubled and her engines stand
+  // apart so one round cannot take both, and she will fly home with half a
+  // wing. Eleven pylons, hung for ships and anything ashore: two Mk 84s, two
+  // Mk 82s, four Mavericks and two pods of rockets.
+  a10: {
+    name: 'A-10C Thunderbolt II',
+    fullName: 'Fairchild Republic A-10C Thunderbolt II',
+    role: 'Close air support and attack',
+    nation: 'usaf',
+    era: 'premium',
+    crew: 1,
+    span: 17.53, length: 16.26,
+    weight: 20.4, empty: 11.3,
+    speed: 439, cruise: 340,
+    ceiling: 45000, reach: 800,
+    armour: 38,
+    engines: '2 × GE TF34-GE-100A turbofans, 9,065 lbf',
+    payload: 8880,
+    load: '30 mm GAU-8/A, 2 × Mk 84, 2 × Mk 82, 4 × AGM-65, 38 × Hydra 70',
+    // Dual-purpose: she fires on whatever crosses her nose in the air as
+    // well as on what she dives on (`dp`).
+    cannon: { bore: 30, guns: 1, barrels: 7, passes: 6, hurt: 2600, air: 420, pen: 1, dp: 1 },
+    // A machine's worth, stations listed as the client hangs them: the Mk 84s
+    // on the stations by her fuselage go last.
+    stores: { bombs: ['mk84', 'mk84', 'mk82', 'mk82'], mav: 4, rkt: 38 },
+    tough: 1.35,
+    armoured: 0.55,
+    turrets: 0,
+    stations: 'None',
+    posts: [],
+    postAt: [],
+    guns: 1,
+    calibre: '30 mm GAU-8/A Avenger',
+    arcs: 'Fixed, forward',
+    blurb: 'A seven-barrelled gun with an aeroplane built round it.',
+  },
+
+  // A Hercules with a battery down her port side, flown in a slow left-hand
+  // orbit with the target in the middle of it so every gun bears on the same
+  // spot the whole way round. Two 105 mm M102 howitzers aft and a 30 mm
+  // GAU-23/A forward, every one of them laid by her fire control on the
+  // sea, the shore or the sky: the howitzers' shells are fused to burst
+  // under an aeroplane as well as on a deck. Armour round her crew and her
+  // guns, and she flies alone.
+  ac130: {
+    name: 'AC-130 Gunship',
+    fullName: 'Lockheed AC-130 Gunship (2 × 105 mm, 30 mm)',
+    role: 'Gunship',
+    nation: 'usaf',
+    era: 'premium',
+    crew: 13,
+    span: 40.41, length: 29.79,
+    weight: 69.8, empty: 36.4,
+    speed: 300, cruise: 300,
+    ceiling: 25000, reach: 1300,
+    armour: 25,
+    engines: '4 × Allison T56-A-15 turboprops, 4,910 shp',
+    payload: 0,
+    load: '2 × 105 mm M102, 1 × 30 mm GAU-23/A, all to port',
+    gunship: {
+      // Her orbit: how far out from her target, how high, and how fast.
+      orbit: 1300, alt: 1250, speed: 92,
+      // Each gun: its bore, how long it takes to serve, a round's effect on
+      // a ship (`hurt`) and on an aeroplane (`air`), its muzzle velocity and
+      // where its muzzle is on her model: `z` forward of her middle, `out` to
+      // port and `y` up, metres, in the frame her model is drawn in.
+      guns: [
+        { name: '105 mm', bore: 105, reload: 6.5, v: 494, z: -0.66, out: 4.5, y: 1.33, hurt: 1500, pen: 35 },
+        { name: '105 mm', bore: 105, reload: 6.5, v: 494, z: -2.38, out: 4.5, y: 1.33, hurt: 1500, pen: 35 },
+        { name: '30 mm', bore: 30, reload: 0.3, v: 1080, z: 7.7, out: 2.47, y: 1.06, hurt: 80, pen: 1, air: 55 },
+      ],
+    },
+    flight: 1,
+    tough: 2.4,
+    armoured: 0.6,
+    turrets: 0,
+    stations: 'None',
+    posts: [],
+    postAt: [],
+    guns: 3,
+    calibre: '105 mm M102, 30 mm GAU-23/A',
+    arcs: 'Port side, 30° each way',
+    blurb: 'Two howitzers and a cannon, round and round over the target.',
+  },
+};
+
+/** The bombs an A-10 hangs, by the name her stations give them. */
+export const STORE_BOMBS = {
+  mk82: { name: 'Mk 82', lb: 500 },
+  mk84: { name: 'Mk 84', lb: 2000 },
 };
 
 const num = (n) => n.toLocaleString('en-US');
@@ -422,6 +524,30 @@ export function airframeSheet(b) {
  * right. Payload, then the turrets, then what is in them.
  */
 export function payloadSheet(b) {
+  if (b.gunship) {
+    return [
+      ['Payload', 'No bombs'],
+      ['Guns', b.load],
+      ['Rounds', 'Unlimited'],
+      ['Attack', 'Orbits her target, guns to port'],
+      ['Air', 'Shells fused to burst on aircraft'],
+      ['Targets', 'Ships, guns ashore, aircraft'],
+      ['Defence', `${b.armour} mm armour`],
+    ];
+  }
+  if (b.cannon && b.stores) {
+    const S = b.stores;
+    const lb = S.bombs.reduce((n, k) => n + STORE_BOMBS[k].lb, 0);
+    return [
+      ['Payload', `${num(b.payload)} lb`],
+      ['Gun', `${b.calibre}, ${b.cannon.barrels} barrels`],
+      ['Bombs', `${S.bombs.length} (${num(lb)} lb)`],
+      ['Missiles', `${S.mav} × AGM-65 Maverick`],
+      ['Rockets', `${S.rkt} × Hydra 70 in 2 pods`],
+      ['Targets', 'Ships, guns ashore, aircraft'],
+      ['Defence', `${b.armour} mm titanium tub`],
+    ];
+  }
   if (b.cannon) {
     const c = b.cannon;
     return [

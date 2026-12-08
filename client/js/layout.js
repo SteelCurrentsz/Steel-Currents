@@ -738,7 +738,8 @@ export class LayoutMap {
     const b = BOMBERS[bomberId] || BOMBERS.lancaster;
     return {
       kind: 'air', classId: bomberId, team, mine: team === 0, index,
-      name: b.name, type: b.cannon ? `${b.cannon.bore} mm` : `${(b.payload / 1000).toFixed(0)}k lb`,
+      name: b.name,
+      type: b.gunship ? '105 mm' : b.cannon ? `${b.cannon.bore} mm` : `${(b.payload / 1000).toFixed(0)}k lb`,
       payload: b.payload,
       x: 0, z: 0, heading: team === 0 ? 0 : Math.PI, ok: true,
     };

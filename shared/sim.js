@@ -10,7 +10,7 @@ import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS, radarSet } from
 import { TORPEDOES, torpedoDamage } from './torpedoes.js';
 import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
-import { BOMBERS } from './bombers.js';
+import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
 import { stepVector, wingTarget, wingLeader, heavyWingTarget, VECTOR_REACHED } from './groups.js';
@@ -2542,7 +2542,9 @@ export function orderAttack(state, team, kind, id, foeKind, targetId) {
       if (cease) { bm.order = null; n++; continue; }
       // A heavy lays her bombs on the ground and the sea, not in the sky --
       // unless what she carries is missiles, which go for anything.
-      if (air && !(BOMBERS[bm.bomberId] || {}).alcm) continue;
+      // And the dual-purpose ones: an A-10's gun and a gunship's battery go
+      // for an aeroplane as readily as for a ship.
+      if (air && !dualPurpose(BOMBERS[bm.bomberId])) continue;
       bm.order = { k: foeKind, id: targetId };
       bm.vec = null;
       // Not off a run already begun: the sticks are going down where they are
@@ -4970,6 +4972,7 @@ function dropAll(state, ship, id) {
 
 const AA_CACHE = new Map();
 const r = (v) => Math.round(v * 10) / 10;
+const r3 = (v) => Math.round(v * 1000) / 1000;
 
 /** Every barrel aboard that can be pointed at an aeroplane, with its sector. */
 export function aaBattery(cls) {
@@ -8351,7 +8354,7 @@ function stepShells(state, dt) {
     // heavy anti-aircraft fire ever fired. See dpAirSalvo.
     if (sh.fuse && sh.life >= sh.fuse) {
       state.events.push({ e: 'airburst', x: r(sh.x), y: r(sh.y), z: r(sh.z), cal: sh.caliber });
-      if (sh.fromBattery) batteryFlakBurst(state, sh);
+      if (sh.fromBattery || sh.gunship) batteryFlakBurst(state, sh);
       // Low over a town or a sea wall, what comes down out of it is splinters
       // and blast on the roofs: a shrapnel burst was a field gun's answer to
       // troops in the open, and a roof is a good deal less than that.
@@ -18896,7 +18899,7 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
     // was quoted and metres a second is how the world is measured. A jet is
     // throttled back to three hundred down here: at her own five hundred and
     // more she would cross the whole battle in under a minute.
-    speed: Math.min(b.cruise, 300) * 0.44704,
+    speed: b.gunship ? b.gunship.speed : Math.min(b.cruise, 300) * 0.44704,
     count: n,
     hp: n * per,
     maxHp: n * per,
@@ -18905,8 +18908,14 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
     // Silverplate formation has the one weapon between the three of them.
     // A B-52's are her cruise missiles, one at a time.
     // A jet's are her firing passes: each dive on her target is one.
-    loads: b.alcm ? b.alcm.n : b.cannon ? b.cannon.passes : b.atomic ? 1 : 2,
+    loads: b.alcm ? b.alcm.n : b.cannon ? b.cannon.passes : b.gunship ? 1 : b.atomic ? 1 : 2,
     mslCool: 0,
+    // What hangs on an A-10's pylons, a machine's worth each: the bombs (in
+    // the order her stations name them, let go from the last), Mavericks and
+    // rockets. See jetStores.
+    stores: b.stores ? { bombs: b.stores.bombs.length, mav: b.stores.mav, rkt: b.stores.rkt } : null,
+    // A gunship's guns, each served on its own: see stepGunship.
+    gs: b.gunship ? b.gunship.guns.map(() => ({ cd: 0, on: 0 })) : null,
     // A jet fighter (an Me 262): she dives on her target with her guns
     // rather than bombing it from her height. See stepJet.
     jet: b.cannon ? 1 : 0,
@@ -18946,6 +18955,8 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
     life: 0,
     spottedBy: [false, false],
   };
+  // A gunship flies her orbit higher than the bombers come in.
+  if (b.gunship) bm.y = b.gunship.alt;
   state.bombers.push(bm);
   return bm;
 }
@@ -19439,7 +19450,7 @@ export function flyBomber(state, ship, msg) {
  * because he can see what he is doing, not because the bombsight got better.
  * Returns false, with a reason, when there was nothing to drop.
  */
-export function dropStick(state, ship, id, lock = null) {
+export function dropStick(state, ship, id, lock = null, pick = null) {
   const bm = (state.bombers || []).find((q) => q.id === id && q.alive);
   if (!bm || !ship || bm.team !== ship.team) return false;
   if (bm.loads <= 0) return false;
@@ -19449,6 +19460,10 @@ export function dropStick(state, ship, id, lock = null) {
   const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
   // A jet's trigger: her guns for a burst down her nose. Bullets never run
   // out, so nothing is spent.
+  // A gunship's guns are her crew's: there is nothing for her pilot to let go.
+  if (B.gunship) return false;
+  // An A-10's release selector: what is picked off her pylons.
+  if (B.stores && pick && pick.w && pick.w !== 'gun') return hogRelease(state, bm, pick.w, pick.n | 0, lock);
   if (B.cannon) {
     if (state.t < (bm.fireUntil || 0)) return false;
     bm.fireUntil = state.t + 1.6;
@@ -19542,6 +19557,10 @@ export function gunTurret(state, ship, id, yaw, arc, dt, post = '', pitch = null
 /** A formation losing aeroplanes, one at a time, as it is shot about. */
 export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
   if (!bm.alive) return;
+  // Armour: an A-10's titanium tub and doubled controls, a gunship's plate
+  // round her crew and her guns. Some of every hit stops in it.
+  const arm = (BOMBERS[bm.bomberId] || {}).armoured;
+  if (arm && damage > 0) damage *= arm;
   // Some of what hits her hits a gun position: the turret is shot through,
   // the gunner is hit, or the hydraulics that train it are cut. One that has
   // gone stays gone.
@@ -19799,7 +19818,7 @@ function stepMissileCarrier(state, bm, B, vectored, dt) {
  * The best thing ahead of her for a missile, for a man at the release: the
  * one nearest her nose inside her reach, in the air, on the sea or ashore.
  */
-function alcmAhead(state, bm, K) {
+function alcmAhead(state, bm, K, air = true) {
   const reach = Math.min(ALCM_REACH * 1.2, K.range);
   let best = null, score = Infinity;
   const look = (id, x, z) => {
@@ -19812,7 +19831,7 @@ function alcmAhead(state, bm, K) {
   };
   for (const s of state.ships) if (missileMark(state, bm.team, s)) look(s.id, s.x, s.z);
   for (const b of state.batteries || []) if (b.alive && b.team !== bm.team) look(b.id, b.x, b.z);
-  for (const { q } of airborne(state)) if (q.team !== bm.team) look(q.id, q.x, q.z);
+  if (air) for (const { q } of airborne(state)) if (q.team !== bm.team) look(q.id, q.x, q.z);
   return best ? missileFoe(state, bm.team, best) : null;
 }
 
@@ -19996,6 +20015,526 @@ function jetTrigger(state, bm, dt) {
   if (state.t < (bm.fireUntil || 0)) jetGuns(state, bm, B.cannon, null, dt);
 }
 
+/** Whether her guns go for aircraft as well: a B-52's missiles, an A-10's gun, a gunship's battery. */
+export function dualPurpose(B) {
+  return !!(B && (B.alcm || B.gunship || (B.cannon && B.cannon.dp)));
+}
+
+/** The aeroplane her own side put her on off the plot, while it flies. */
+function airOrder(state, bm) {
+  const o = bm.order;
+  if (!o || (o.k !== 'plane' && o.k !== 'bomber')) return null;
+  const foe = attackFoe(state, o.k, o.id);
+  if (!foe || foe.team === bm.team || foe.dead || foe.alive === false) { bm.order = null; return null; }
+  return foe;
+}
+
+/** An aeroplane's way through the air, metres a second, for leading her. */
+function airWay(q) {
+  const sp = q.speed || 0;
+  const h = q.heading || 0;
+  const pitch = Number.isFinite(q.pitch) ? q.pitch : 0;
+  const vy = Number.isFinite(q.vy) ? q.vy : Math.sin(pitch) * sp;
+  const flat = Math.sqrt(Math.max(0, sp * sp - vy * vy));
+  return { x: Math.sin(h) * flat, y: vy, z: Math.cos(h) * flat };
+}
+
+/** The machines of a formation still flying with it. */
+function upMachines(bm) {
+  return (bm.machines || []).filter((a) => a.alive && !a.left);
+}
+
+// ---------------------------------------------------------------------------
+// The A-10: her pylons, and her gun on the aeroplanes
+// ---------------------------------------------------------------------------
+//
+// A Warthog's pass is the Me 262's -- in, down the line, guns, out and round
+// -- with eleven pylons' worth on top of it. Inbound she lets her Mavericks
+// go from out past the close-range guns, two a pass; down the dive she
+// ripples a pod's worth of rockets from two kilometres, puts a pair of bombs
+// on it off her sight (pulling her nose up through the release as a
+// continuously computed impact point asks: see hogBombs), and closes with the
+// gun. Each machine of the flight carries her own load.
+
+/** Maverick: let go inside this, no closer than that, and so long apart. */
+const MAV_FROM = 6500;
+const MAV_CLOSE = 1900;
+const MAV_GAP = 3.2;
+/** Mavericks a machine lets go on one run in. */
+const MAV_PASS = 2;
+/** Rockets: rippled from inside this slant range, so many a machine a pass. */
+const RKT_FROM = 2100;
+const RKT_PASS = 10;
+/** A Hydra 70's ten-pound warhead, against an RP-3's sixty. */
+const HYDRA = { bombDamage: 650, bombPen: 40, bombBore: 0.07, bombFire: 0.14 };
+/** How far out the rocket pods are, either side of her middle, metres. */
+const POD_OUT = 6.2;
+/** A bomb's fall she lets go inside: no sooner than this, no later than that, seconds. */
+const BOMB_T = [2.0, 7.0];
+
+/** What a free-fall bomb of so many pounds does, as a heavy's are reckoned (see heavyLoad). */
+function poundsOf(lb) {
+  return {
+    bombDamage: 700 + lb * 3.4,
+    bombPen: 30 + lb * 0.035,
+    bombBore: 0.20 + lb * 0.00012,
+    bombFire: 0.34,
+    caliber: Math.round(180 + lb * 0.10),
+  };
+}
+
+/**
+ * What a Maverick from her is laid on: the ship she is going for, or the gun
+ * ashore nearest her aim, or the place she was ordered onto.
+ */
+function jetFoe(state, bm) {
+  if (bm.targetId) return missileFoe(state, bm.team, bm.targetId);
+  if (!bm.aimX && !bm.aimZ) return null;
+  let best = null;
+  let bd = 240;
+  for (const b of state.batteries || []) {
+    if (!b.alive || b.team === bm.team) continue;
+    const d = dist(b.x, b.z, bm.aimX, bm.aimZ);
+    if (d < bd) { bd = d; best = b; }
+  }
+  if (best) return missileFoe(state, bm.team, best.id);
+  const o = bm.order;
+  if (o && (o.k === 'town' || o.k === 'wall')) return missileFoe(state, bm.team, o.id);
+  return null;
+}
+
+/** One Maverick off each machine still flying, at `foe`: off the outer rail of the triple, port and starboard by turns. */
+function fireMavs(state, bm, foe) {
+  const K = AIR_MISSILES.agm65;
+  const S = bm.stores;
+  const side = S.mav % 2 ? 1 : -1;
+  const across = bm.heading + Math.PI / 2;
+  for (const a of upMachines(bm)) {
+    const o = heavyOffset(bm, machineSlot(bm, a));
+    const x = bm.x + o.x + Math.sin(across) * side * 5.1;
+    const z = bm.z + o.z + Math.cos(across) * side * 5.1;
+    const m = {
+      id: eid(), owner: 0, bomber: bm.id, team: bm.team, kind: 'agm65',
+      x, y: Math.max(20, bm.y + o.y - 1.3), z,
+      heading: headingTo(x, z, foe.x, foe.z), pitch: -0.05,
+      speed: Math.max(140, bm.speed || 150), travelled: 0, age: MISSILE_CLIMB,
+      target: foe.id, tk: foe.tk, hold: 0, from: -1, vls: 0, aboard: null,
+      hp: K.hp, burn: 0, air: 1,
+      ...(foe.tk === 'g' ? { gx: foe.gx, gz: foe.gz } : {}),
+    };
+    state.missiles.push(m);
+    state.events.push({ e: 'mslLaunch', ship: 0, k: 'agm65', at: -1, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), air: 1, hv: bm.id });
+  }
+  S.mav -= 1;
+}
+
+/**
+ * A ripple off her pods from each machine, down the line to `mark` (led for
+ * a ship's way and for the rockets' fall), or with no mark straight down
+ * her flight path, as a pilot fires them. Returns how many each fired.
+ */
+function hogRockets(state, bm, mark, n = RKT_PASS) {
+  const S = bm.stores;
+  const k = Math.min(n, S.rkt);
+  if (k <= 0) return 0;
+  const sp = Math.max(40, bm.speed || 120);
+  const v = sp + ROCKET_SPEED;
+  const h = bm.heading;
+  for (const a of upMachines(bm)) {
+    const o = heavyOffset(bm, machineSlot(bm, a));
+    const x0 = bm.x + o.x, y0 = bm.y + o.y - 1.1, z0 = bm.z + o.z;
+    let hx, hy, hz;
+    if (mark) {
+      const vel = mark.ship ? velocityOf(mark.ship) : { x: 0, z: 0 };
+      const d0 = Math.hypot(mark.x - x0, mark.z - z0, y0 - mark.y);
+      const tof = d0 / v;
+      const ax = mark.x + vel.x * tof, az = mark.z + vel.z * tof;
+      const ay = mark.y + 0.5 * 9.81 * tof * tof;
+      const L = Math.hypot(ax - x0, ay - y0, az - z0) || 1;
+      hx = (ax - x0) / L; hy = (ay - y0) / L; hz = (az - z0) / L;
+    } else {
+      const p = bm.pitch || 0;
+      hx = Math.sin(h) * Math.cos(p); hy = Math.sin(p); hz = Math.cos(h) * Math.cos(p);
+    }
+    const aim = (bm.wear && bm.wear.aim !== undefined) ? bm.wear.aim : 1;
+    for (let i = 0; i < k; i++) {
+      const side = i % 2 ? 1 : -1;
+      const ox = Math.cos(h) * side * POD_OUT, oz = -Math.sin(h) * side * POD_OUT;
+      const sc = 0.010 / Math.max(0.3, aim);
+      const dx = hx + gauss(state.rng) * sc, dy = hy + gauss(state.rng) * sc, dz = hz + gauss(state.rng) * sc;
+      const l = Math.hypot(dx, dy, dz) || 1;
+      fireShell(state, {
+        id: eid(), owner: 0, bomber: bm.id, team: bm.team,
+        x: x0 + ox, y: y0 - 0.2, z: z0 + oz,
+        vx: (dx / l) * v, vy: (dy / l) * v, vz: (dz / l) * v,
+        g: 9.81, caliber: 70, rocket: true, bomb: { ...HYDRA }, life: 0, type: 'he',
+      });
+    }
+  }
+  S.rkt -= k;
+  return k;
+}
+
+/**
+ * A pair of bombs off each machine, when her sight says they will arrive on
+ * `mark` -- for a ship, where she will be by then. Her pilot pulls her nose
+ * through the line the sight asks for at the release, so the bombs leave on
+ * it: no more than she could give them from where her flight path is. With
+ * `free` they go where her flight path takes them, as a pilot lets them go.
+ * Returns whether any went.
+ */
+function hogBombs(state, bm, mark, free = false, n = 2) {
+  const S = bm.stores;
+  if (!S || S.bombs <= 0) return false;
+  const B = BOMBERS[bm.bomberId];
+  const sp = Math.max(40, bm.speed || 120);
+  const p = bm.pitch || 0;
+  const vh = sp * Math.cos(p);
+  const vyNow = sp * Math.sin(p);
+  let vy0 = vyNow;
+  let T = 0;
+  let ax = 0, az = 0;
+  if (!free) {
+    if (!mark) return false;
+    // Where it will be when they get there: two passes of the fall.
+    ax = mark.x; az = mark.z;
+    for (let k = 0; k < 2; k++) {
+      T = dist(bm.x, bm.z, ax, az) / Math.max(30, vh);
+      if (mark.ship) {
+        const vel = velocityOf(mark.ship);
+        ax = mark.x + vel.x * T; az = mark.z + vel.z * T;
+      }
+    }
+    if (T < BOMB_T[0] || T > BOMB_T[1]) return false;
+    if (Math.abs(angleDelta(bm.heading, headingTo(bm.x, bm.z, ax, az))) > 0.09) return false;
+    vy0 = (mark.y - (bm.y - 1.5) + 0.5 * 9.81 * T * T) / T;
+    if (vy0 < vyNow - 10 || vy0 > vyNow + sp * 0.3) return false;
+  }
+  const take = Math.min(n, S.bombs);
+  const aim = (bm.wear && bm.wear.aim !== undefined) ? bm.wear.aim : 1;
+  for (const a of upMachines(bm)) {
+    const o = heavyOffset(bm, machineSlot(bm, a));
+    const x0 = bm.x + o.x, y0 = bm.y + o.y - 1.5, z0 = bm.z + o.z;
+    for (let k = 0; k < take; k++) {
+      const kind = STORE_BOMBS[B.stores.bombs[S.bombs - 1 - k]] || STORE_BOMBS.mk82;
+      const P = poundsOf(kind.lb);
+      // Off the stations either side of her: a pair goes as a pair.
+      const side = k % 2 ? 1 : -1;
+      const out = kind.lb > 1000 ? 1.7 : 3.8;
+      const bx = x0 + Math.cos(bm.heading) * side * out, bz = z0 - Math.sin(bm.heading) * side * out;
+      let vx, vz;
+      if (free) {
+        vx = Math.sin(bm.heading) * vh; vz = Math.cos(bm.heading) * vh;
+      } else {
+        // Each machine on the one point her sight is on, as a flight's are.
+        const hh = headingTo(bx, bz, ax + o.x * 0.35, az + o.z * 0.35);
+        const D = dist(bx, bz, ax + o.x * 0.35, az + o.z * 0.35);
+        vx = Math.sin(hh) * (D / T); vz = Math.cos(hh) * (D / T);
+      }
+      const sc = 1.2 / Math.max(0.3, aim);
+      fireShell(state, {
+        id: eid(), owner: 0, bomber: bm.id, team: bm.team,
+        x: bx, y: y0, z: bz,
+        vx: vx + gauss(state.rng) * sc, vy: vy0, vz: vz + gauss(state.rng) * sc,
+        g: 9.81, caliber: P.caliber,
+        bomb: { bombDamage: P.bombDamage, bombPen: P.bombPen, bombBore: P.bombBore, bombFire: P.bombFire },
+        life: 0, type: 'he',
+      });
+    }
+  }
+  S.bombs -= take;
+  return true;
+}
+
+/**
+ * What a pilot flying an A-10 lets go of off her release selector: `w` is
+ * `bombs`, `rockets` or `agm65`, `n` how many (a pair of bombs, a ripple of
+ * rockets) or all of it. A Maverick goes at what her seeker has locked, or
+ * whatever is nearest her nose. Returns false when there was nothing to go.
+ */
+function hogRelease(state, bm, w, n, lock) {
+  const S = bm.stores;
+  if (!S) return false;
+  if (w === 'bombs') return hogBombs(state, bm, null, true, n > 0 ? n : S.bombs);
+  if (w === 'rockets') return hogRockets(state, bm, null, n > 0 ? n : S.rkt) > 0;
+  if (w === 'agm65') {
+    if (S.mav <= 0 || (bm.mslCool || 0) > 0) return false;
+    const K = AIR_MISSILES.agm65;
+    const foe = lock && lock.tg ? alcmLocked(state, bm, K, lock) : alcmAhead(state, bm, K, false);
+    if (!foe || foe.tk === 'a' || foe.tk === 'm') return false;
+    fireMavs(state, bm, foe);
+    bm.mslCool = 0.8;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * A dual-purpose gun's snap shot at an aeroplane that comes across her nose:
+ * one inside her guns' reach and inside a narrow cone off where she is
+ * pointing, led for its own way through the air. Returns whether she fired.
+ */
+function jetSnap(state, bm, C, dt) {
+  const sp = Math.max(40, bm.speed || 120);
+  const fx = Math.sin(bm.heading) * Math.cos(bm.pitch || 0);
+  const fy = Math.sin(bm.pitch || 0);
+  const fz = Math.cos(bm.heading) * Math.cos(bm.pitch || 0);
+  let best = null;
+  let bestR = JET_OPEN * 1.1;
+  for (const { q, heavy } of airborne(state)) {
+    if (q.team === bm.team || !mayHurt(state, bm.team, q)) continue;
+    const y = heavy ? q.y : (q.y ?? 220);
+    const dx = q.x - bm.x, dy = y - bm.y, dz = q.z - bm.z;
+    const R = Math.hypot(dx, dy, dz);
+    if (R >= bestR || R < 60) continue;
+    if ((dx * fx + dy * fy + dz * fz) / R < Math.cos(0.2)) continue;
+    best = { q, y, R };
+    bestR = R;
+  }
+  if (!best) return false;
+  const w = airWay(best.q);
+  const tof = best.R / (BULLET_V + sp);
+  jetGuns(state, bm, C, { x: best.q.x + w.x * tof, y: best.y + w.y * tof, z: best.q.z + w.z * tof }, dt);
+  return true;
+}
+
+/**
+ * An A-10 put onto an aeroplane off the plot: after it, at its height, and
+ * the gun going whenever it is in her cone. Returns the heading she wants.
+ */
+function jetHunt(state, bm, C, foe, dt) {
+  const y = foe.y ?? 220;
+  const w = airWay(foe);
+  const d = dist(bm.x, bm.z, foe.x, foe.z);
+  const tof = Math.hypot(d, y - bm.y) / (BULLET_V + (bm.speed || 120));
+  jetHeight(state, bm, y, dt);
+  jetSnap(state, bm, C, dt);
+  return headingTo(bm.x, bm.z, foe.x + w.x * tof, foe.z + w.z * tof);
+}
+
+// ---------------------------------------------------------------------------
+// The gunship: an AC-130, in a pylon turn round her target
+// ---------------------------------------------------------------------------
+//
+// She flies a slow circle with the target in the middle of it and her left
+// wing down, so her battery -- every gun of it looking out of her port side
+// -- bears on the one spot the whole way round. Her fire control lays each
+// gun for its own shell: the 105s throw a fifteen-kilogram shell down onto a
+// deck or a gun pit, or fuse it to burst under an aeroplane, and the 30 mm
+// fires on whatever is nearest of the two. She goes on fighting with a
+// player at her controls: the guns are her crew's, and his job is the orbit.
+
+/** How far from her port beam each gun can be laid, radians, and how far down and up. */
+const GS_ARC = 0.62;
+const GS_DOWN = 1.35;
+const GS_UP = 0.4;
+/** Her gunnery's reach, slant metres: the 105s on the surface, the 105s and the 30 mm in the air. */
+const GS_REACH = 3600;
+const GS_AIR_105 = 3000;
+const GS_AIR_30 = 2300;
+/** Her 30 mm in bursts: so long on, so long off. */
+const GS_BURST = [2.2, 1.0];
+
+/** Where a gun's muzzle is: `z` along her, `out` from her middle to port and `y` under it, off her model. */
+function gsMuzzle(bm, gun) {
+  const h = bm.heading;
+  const out = gun.out ?? 2.7;
+  return {
+    x: bm.x + Math.sin(h) * gun.z + Math.cos(h) * out,
+    y: bm.y + (gun.y ?? -1.0),
+    z: bm.z + Math.cos(h) * gun.z - Math.sin(h) * out,
+  };
+}
+
+/** Whether a point bears from her port side, and how far it is. */
+function gsBears(bm, mz, x, y, z) {
+  const ground = dist(mz.x, mz.z, x, z);
+  const slant = Math.hypot(ground, y - mz.y);
+  const off = Math.abs(angleDelta(bm.heading + Math.PI / 2, headingTo(mz.x, mz.z, x, z)));
+  const el = Math.atan2(y - mz.y, Math.max(1, ground));
+  return { ok: off <= GS_ARC && el >= -GS_DOWN && el <= GS_UP, slant };
+}
+
+/**
+ * What her battery has to shoot at on the surface: the ship or the gun she
+ * is orbiting, if it bears; else the nearest of the enemy's ships and guns
+ * ashore that does.
+ */
+function gsSurface(state, bm, mz) {
+  const mark = jetMark(state, bm);
+  if (mark) {
+    const b = gsBears(bm, mz, mark.x, mark.y, mark.z);
+    if (b.ok && b.slant < GS_REACH) return { ...mark, slant: b.slant };
+  }
+  let best = null;
+  let bestR = GS_REACH;
+  for (const s of state.ships) {
+    if (!s.alive || s.team === bm.team || !mayHurt(state, bm.team, s) || submerged(s)) continue;
+    const cls = shipClass(s);
+    const y = 4 + (cls.hull.superstructure || 0.5) * 6;
+    const b = gsBears(bm, mz, s.x, y, s.z);
+    if (b.ok && b.slant < bestR) { best = { x: s.x, y, z: s.z, ship: s, slant: b.slant }; bestR = b.slant; }
+  }
+  for (const t of state.batteries || []) {
+    if (!t.alive || t.team === bm.team || !mayHurt(state, bm.team, t)) continue;
+    const y = (t.y ?? aimHeight(state, t.x, t.z)) + 1.5;
+    const b = gsBears(bm, mz, t.x, y, t.z);
+    if (b.ok && b.slant < bestR) { best = { x: t.x, y, z: t.z, ship: null, slant: b.slant }; bestR = b.slant; }
+  }
+  return best;
+}
+
+/** The nearest enemy aeroplane her battery bears on, inside `reach`. */
+function gsAir(state, bm, mz, reach, prefer = null) {
+  let best = null;
+  let bestR = reach;
+  for (const { q, heavy } of airborne(state)) {
+    if (q.team === bm.team || !mayHurt(state, bm.team, q)) continue;
+    const y = heavy ? q.y : (q.y ?? 220);
+    const b = gsBears(bm, mz, q.x, y, q.z);
+    if (!b.ok || b.slant < 120) continue;
+    // The one she was put on first, if it bears at all.
+    const R = prefer && q === prefer ? 0 : b.slant;
+    if (R < bestR) { best = { q, y, slant: b.slant }; bestR = R; }
+  }
+  return best;
+}
+
+/** A shell from one of her 105s: down onto `t`, or with `air` fused to burst beside it. */
+function gsShell(state, bm, gun, mz, t, air) {
+  const vel = air ? airWay(t.q) : t.ship ? velocityOf(t.ship) : { x: 0, z: 0 };
+  const wy = air ? vel.y : 0;
+  const x0 = air ? t.q.x : t.x, y0 = t.y, z0 = air ? t.q.z : t.z;
+  let tx = x0, ty = y0, tz = z0, T = 0;
+  for (let k = 0; k < 2; k++) {
+    T = Math.max(0.2, Math.hypot(tx - mz.x, ty - mz.y, tz - mz.z) / gun.v);
+    tx = x0 + vel.x * T; ty = y0 + wy * T; tz = z0 + vel.z * T;
+  }
+  // Her fire control is the best there is: a few metres at a mile.
+  const sc = Math.max(2.5, T * gun.v * (air ? 0.006 : 0.0028));
+  tx += clamp(gauss(state.rng), -2.4, 2.4) * sc;
+  tz += clamp(gauss(state.rng), -2.4, 2.4) * sc;
+  if (air) ty += clamp(gauss(state.rng), -2.4, 2.4) * sc * 0.6;
+  const vx = (tx - mz.x) / T, vy = (ty - mz.y) / T + (9.81 * T) / 2, vz = (tz - mz.z) / T;
+  const ok = fireShell(state, {
+    id: eid(), owner: 0, bomber: bm.id, team: bm.team, gunship: 1,
+    x: mz.x, y: mz.y, z: mz.z, vx, vy, vz,
+    g: 9.81, caliber: gun.bore,
+    bomb: { bombDamage: gun.hurt, bombPen: gun.pen, bombBore: gun.bore / 1000, bombFire: 0.16 },
+    ...(air ? { fuse: T * (1 + clamp(gauss(state.rng), -2, 2) * FUSE_ERROR) } : {}),
+    life: 0, type: 'he',
+  });
+  // Which gun, and the way it was laid: the flash goes out along the bore.
+  if (ok) {
+    state.events.push({
+      e: 'gsFire', i: bm.id, k: bm.gsAt || 0, c: gun.bore, x: r(mz.x), y: r(mz.y), z: r(mz.z),
+      b: r3(Math.atan2(vx, vz)), up: r3(Math.atan2(vy, Math.hypot(vx, vz))),
+    });
+  }
+  return ok;
+}
+
+/** A round of her 30 mm at `at`, led for its way if it is an aeroplane. */
+function gsRound(state, bm, gun, mz, t, air) {
+  const vel = air ? airWay(t.q) : t.ship ? velocityOf(t.ship) : { x: 0, z: 0 };
+  const x0 = air ? t.q.x : t.x, z0 = air ? t.q.z : t.z;
+  const tof = t.slant / gun.v;
+  const tx = x0 + vel.x * tof, ty = t.y + (air ? airWay(t.q).y * tof : 0), tz = z0 + vel.z * tof;
+  const h = wrapAngle(headingTo(mz.x, mz.z, tx, tz) + (state.rng() + state.rng() - 1) * 0.003);
+  const el = Math.atan2(ty - mz.y, Math.max(1, dist(mz.x, mz.z, tx, tz))) + (state.rng() + state.rng() - 1) * 0.003;
+  const cp = Math.cos(el);
+  state.bullets.push({
+    id: eid(), team: bm.team, owner: 0, plane: 0, bomber: bm.id,
+    x: mz.x, y: mz.y, z: mz.z,
+    vx: Math.sin(h) * cp * gun.v, vy: Math.sin(el) * gun.v, vz: Math.cos(h) * cp * gun.v,
+    life: 0, dmg: gun.air, hurt: gun.hurt, cal: gun.bore,
+  });
+  if (state.t - (bm.tracerAt ?? -9) >= 0.1) {
+    bm.tracerAt = state.t;
+    state.events.push({
+      e: 'airGuns', i: bm.id, team: bm.team, hv: 1, c: gun.bore, gs: 1,
+      x: r(mz.x), y: r(mz.y), z: r(mz.z), tx: r(tx), ty: r(ty), tz: r(tz), air: air ? 1 : 0,
+    });
+  }
+}
+
+/**
+ * Her battery, fought by her crew: each gun served on its own, the 105s on
+ * the surface first and on an aeroplane when there is nothing there or she
+ * was put on one, the 30 mm on an aeroplane near her first.
+ */
+function gunshipGuns(state, bm, B, dt) {
+  const G = B.gunship;
+  if (!bm.gs) return;
+  const foe = airOrder(state, bm);
+  for (let i = 0; i < G.guns.length; i++) {
+    const gun = G.guns[i];
+    const g = bm.gs[i];
+    g.cd = Math.max(-gun.reload, g.cd - dt);
+    const mz = gsMuzzle(bm, gun);
+    if (gun.bore >= 75) {
+      if (g.cd > 0) continue;
+      const near = gsAir(state, bm, mz, GS_AIR_105, foe);
+      const surf = foe ? null : gsSurface(state, bm, mz);
+      let fired = false;
+      bm.gsAt = i;
+      if (surf && !(near && near.slant < 1200)) fired = gsShell(state, bm, gun, mz, surf, false);
+      else if (near) fired = gsShell(state, bm, gun, mz, near, true);
+      // The two of them a beat apart, not in one crash.
+      if (fired) g.cd = gun.reload * (0.92 + state.rng() * 0.16);
+      continue;
+    }
+    // The 30 mm, in bursts.
+    g.on = (g.on || 0) + dt;
+    if (g.on % (GS_BURST[0] + GS_BURST[1]) > GS_BURST[0]) continue;
+    const air = gsAir(state, bm, mz, GS_AIR_30, foe);
+    const surf = air ? null : (foe ? null : gsSurface(state, bm, mz));
+    const t = air || surf;
+    if (!t || (surf && surf.slant > gun.v * BULLET_LIFE * 0.95)) continue;
+    let n = 0;
+    while (g.cd <= 0 && n < 3) {
+      gsRound(state, bm, gun, mz, t, !!air);
+      g.cd += gun.reload;
+      n++;
+    }
+  }
+}
+
+/** Her height: her orbit's, and never nearer the ground under her than four hundred metres. */
+function gunshipHeight(state, bm, G, dt) {
+  const g = landCeiling(state.world) > 0 ? Math.max(0, groundHeight(state.world, bm.x, bm.z)) : 0;
+  const want = Math.max(G.alt, g + 400);
+  bm.y += clamp(want - bm.y, -9 * dt, 7 * dt);
+  bm.pitch = 0;
+}
+
+/**
+ * Her orbit: in on a tangent with the target off her port bow, then round it
+ * at `orbit` metres, turning to port the whole way. Returns her heading.
+ */
+function stepGunship(state, bm, B, vectored, dt) {
+  const G = B.gunship;
+  gunshipHeight(state, bm, G, dt);
+  if (bm.phase === 'run' || bm.phase === 'away') bm.phase = 'inbound';
+  if (vectored) return headingTo(bm.x, bm.z, bm.vec.x, bm.vec.z);
+  const foe = airOrder(state, bm);
+  let cx, cz;
+  if (foe) { cx = foe.x; cz = foe.z; } else {
+    const mark = jetMark(state, bm);
+    if (!mark) {
+      // Nothing to fight: in towards the middle of it, and round where she is.
+      const d0 = Math.hypot(bm.x, bm.z);
+      return d0 > state.world.half * 0.5 ? headingTo(bm.x, bm.z, 0, 0) : wrapAngle(bm.heading + 0.35);
+    }
+    cx = mark.x; cz = mark.z;
+  }
+  const R = G.orbit;
+  const d = dist(bm.x, bm.z, cx, cz);
+  const to = headingTo(bm.x, bm.z, cx, cz);
+  if (d > R * 1.35) return wrapAngle(to - Math.asin(Math.min(1, R / d)));
+  return wrapAngle(to - Math.PI / 2 + clamp(((d - R) / R) * 1.8, -0.9, 0.9));
+}
+
 /**
  * The jet's own attack: in at her height, down on the target in a shallow
  * dive with her guns going, out over it and up, and round again while she
@@ -20010,17 +20549,26 @@ function stepJet(state, bm, B, vectored, dt) {
     jetHeight(state, bm, cruise, dt);
     return bm.heading;
   }
+  // Put onto an aeroplane off the plot: a gun that reaches up goes after it.
+  const hunt = C.dp ? airOrder(state, bm) : null;
+  if (hunt) {
+    bm.phase = 'inbound';
+    return jetHunt(state, bm, C, hunt, dt);
+  }
   if (vectored) {
     if (bm.phase === 'run') bm.phase = 'inbound';
     jetHeight(state, bm, cruise, dt);
+    if (C.dp) jetSnap(state, bm, C, dt);
     return headingTo(bm.x, bm.z, bm.vec.x, bm.vec.z);
   }
   if (bm.phase === 'away') {
     jetHeight(state, bm, cruise, dt);
+    if (C.dp) jetSnap(state, bm, C, dt);
     if (!bm.awayTo) bm.awayTo = wrapAngle(bm.heading + (state.rng() < 0.5 ? 1 : -1) * 0.5);
     const want = bm.awayTo;
     if (bm.hold <= 0) {
       bm.awayTo = 0;
+      bm.mavRun = 0;
       bm.phase = bm.loads > 0 ? 'inbound' : 'home';
     }
     return want;
@@ -20051,6 +20599,18 @@ function stepJet(state, bm, B, vectored, dt) {
     const glide = mark.y + d * Math.tan(JET_DIVE);
     jetHeight(state, bm, Math.min(bm.y, glide), dt);
     const slant = Math.hypot(d, bm.y - mark.y);
+    // Her stores on the way down: a ripple of rockets from two kilometres,
+    // then a pair of bombs when her sight says so.
+    const S = bm.stores;
+    if (S && !bm.rktDone && S.rkt > 0 && slant < RKT_FROM && off < 0.15) {
+      hogRockets(state, bm, mark);
+      bm.rktDone = true;
+      bm.fired = true;
+    }
+    if (S && !bm.bombDone && S.bombs > 0 && hogBombs(state, bm, mark)) {
+      bm.bombDone = true;
+      bm.fired = true;
+    }
     if (slant < JET_OPEN && off < 0.2) {
       jetGuns(state, bm, C, { x: ax, y: mark.y, z: az }, dt);
       bm.fired = true;
@@ -20063,6 +20623,7 @@ function stepJet(state, bm, B, vectored, dt) {
         state.events.push({ e: 'sticksAway', i: bm.id, tm: bm.team, jet: 1 });
       }
       bm.fired = false;
+      bm.rktDone = false; bm.bombDone = false; bm.mavRun = 0;
       bm.phase = 'away';
       bm.hold = JET_AWAY;
       bm.awayTo = wrapAngle(bm.heading + (state.rng() < 0.5 ? 1 : -1) * 0.35);
@@ -20074,6 +20635,18 @@ function stepJet(state, bm, B, vectored, dt) {
   // lined up and near enough. Come up on it at an angle and she opens out
   // and comes round for a proper pass.
   jetHeight(state, bm, cruise, dt);
+  // Her Mavericks, from out past the guns round it: two a run in.
+  const S = bm.stores;
+  if (S && S.mav > 0 && (bm.mavRun || 0) < MAV_PASS && !(bm.mslCool > 0)
+    && d < MAV_FROM && d > MAV_CLOSE && off < 0.5) {
+    const foe = jetFoe(state, bm);
+    if (foe) {
+      fireMavs(state, bm, foe);
+      bm.mslCool = MAV_GAP;
+      bm.mavRun = (bm.mavRun || 0) + 1;
+    }
+  }
+  if (C.dp) jetSnap(state, bm, C, dt);
   if (bm.overshot) {
     if (d > JET_DIVE_FROM * 1.4) bm.overshot = false;
     return bm.heading;
@@ -20115,8 +20688,10 @@ function stepBombers(state, dt) {
     // staff had sent her -- the same handover a carrier flight gets.
     if (bm.flown && state.t - (bm.flownAt ?? 0) > 1.5) { bm.flown = false; bm.pilot = 0; }
     if (bm.mslCool > 0) bm.mslCool = Math.max(0, bm.mslCool - dt);
+    const B0 = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
     if (bm.flown) {
       if (bm.jet) jetTrigger(state, bm, dt);
+      if (B0.gunship) gunshipGuns(state, bm, B0, dt);
       if (bm.stick > 0) {
         if (bm.stickT <= 0) {
           dropBomb(state, bm, L);
@@ -20178,7 +20753,7 @@ function stepBombers(state, dt) {
     // written -- the run-in and the fall together are the best part of a
     // minute, and a ship at twenty knots is a third of a mile further on.
     // A jet leads her target with her guns, not with a bomb's fall: see stepJet.
-    if (bm.targetId && !B.cannon) {
+    if (bm.targetId && !B.cannon && !B.gunship) {
       const t = state.ships.find((s) => s.id === bm.targetId);
       if (t && t.alive) {
         const toRelease = Math.max(0, dist(bm.x, bm.z, t.x, t.z) - throwFwd) / Math.max(1, bm.speed);
@@ -20194,6 +20769,9 @@ function stepBombers(state, dt) {
 
     if (idle) {
       want = wrapAngle(bm.heading + 0.6);
+    } else if (B.gunship) {
+      // She does not bomb: she circles it with her guns on it (see stepGunship).
+      want = stepGunship(state, bm, B, vectored, dt);
     } else if (B.cannon) {
       // She does not bomb: she dives on it with her guns (see stepJet).
       want = stepJet(state, bm, B, vectored, dt);
@@ -20315,7 +20893,8 @@ function stepBombers(state, dt) {
     // And a heavy is in the same gale as everything else.
     buffet(state, bm, dt);
 
-    bm.doors = !bm.jet && (bm.phase === 'run' || state.t < (bm.doorsUntil || 0));
+    bm.doors = !bm.jet && !B.gunship && (bm.phase === 'run' || state.t < (bm.doorsUntil || 0));
+    if (B.gunship) gunshipGuns(state, bm, B, dt);
 
     heavyFlak(state, bm, dt);
     heavyDamage(state, bm, dt);

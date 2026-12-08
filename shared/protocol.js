@@ -734,6 +734,9 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // What she has left to drop, so a captain flying her can see whether
       // there is another run in her.
       ld: b.loads || 0,
+      // What still hangs on an A-10's pylons, which anybody near her can see:
+      // Mavericks, bombs and rockets, a machine's worth.
+      st: b.stores ? [b.stores.mav, b.stores.bombs, b.stores.rkt] : undefined,
       // Who has her, so nobody takes a formation somebody else is flying.
       pi: b.pilot || 0,
       // What her own side ordered her onto off the plot. The staff's choice

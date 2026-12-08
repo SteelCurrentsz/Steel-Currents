@@ -196,6 +196,9 @@ const MUZZLES = {
   // MK 108s two over two, the U4's one MK 214 out past the tip.
   me262: [[-0.15, 0.1, 5.0], [0.15, 0.1, 5.0], [-0.15, -0.15, 5.0], [0.15, -0.15, 5.0]],
   me262u4: [[0, -0.05, 6.2]],
+  // The A-10's GAU-8: the firing barrel on her centreline under her nose,
+  // where the model has it.
+  a10: [[0.06, 0.97, 8.15]],
 };
 
 /**

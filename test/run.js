@@ -21005,9 +21005,9 @@ check('nothing on a bomber is hanging in the air on its own', () => {
   // it worked is that she comes out as one lump.
   const GAP = 0.06;
   for (const kind of HEAVY_KINDS) {
-    // The Me 262s are the owner's models and nothing else (see the check on
-    // them below the models' loading).
-    if (BOMBERS[kind].cannon) continue;
+    // The Me 262s, the A-10 and the AC-130 are their models and nothing else
+    // (see the checks on them below the models' loading).
+    if (BOMBERS[kind].cannon || BOMBERS[kind].gunship) continue;
     const g = heavyBomber(kind);
     g.updateMatrixWorld(true);
     const boxes = [];
@@ -21048,9 +21048,12 @@ check('a bomber has airscrews that turn, doors that swing and a stick in the bay
     // A jet with cruise missiles on her pylons and none of the rest: no
     // airscrews, no doors that are ever opened, nothing in a bay to see.
     // A jet with guns in her nose: no airscrews, no bay, nothing on a rack.
-    if (BOMBERS[kind].cannon) {
-      assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
-      assert.equal(g.userData.rack.length, 0, `the ${kind} has bombs`);
+    // An A-10's fans and a gunship's four airscrews are her model's (see the
+    // check on them below the models' loading); nothing of theirs is in a bay.
+    if (BOMBERS[kind].cannon || BOMBERS[kind].gunship) {
+      const spun = { a10: 2, ac130: 4 }[kind] || 0;
+      if (!g.userData.stub) assert.equal(g.userData.props.length, spun, `the ${kind} has ${g.userData.props.length} airscrews`);
+      assert.equal(g.userData.rack.length, 0, `the ${kind} has bombs in a bay`);
       continue;
     }
     if (BOMBERS[kind].alcm && !g.userData.stub) {
@@ -21093,7 +21096,8 @@ check('a turret trains inside its own arcs, and never through her own tail', () 
     const turrets = g.userData.turrets;
     // The B-52H flies with no guns at all: her tail guns came out in 1991.
     // The Me 262s' are fixed in their noses: nothing trains.
-    if (!BOMBERS[kind].guns || BOMBERS[kind].cannon) { assert.equal(turrets.length, 0, `${kind} has guns she does not carry`); continue; }
+    // A gunship's battery is laid by her fire control, not in turrets.
+    if (!BOMBERS[kind].guns || BOMBERS[kind].cannon || BOMBERS[kind].gunship) { assert.equal(turrets.length, 0, `${kind} has guns she does not carry`); continue; }
     assert.ok(turrets.length > 0, `${kind} has no turrets at all`);
     const named = turrets.map((t) => t.name).join(',');
     for (const t of turrets) {
@@ -21161,7 +21165,7 @@ check('the inside of her is modelled, and drawn only when her skin is off', () =
     // The B-29 is the owner's model, which is her outside and nothing else:
     // there is no structure in it to show, and her cutaway leaves her as she is.
     // Nor is there in a jet fighter's one-man cockpit.
-    if (p.userData.sculpt || BOMBERS[kind].cannon) continue;
+    if (p.userData.sculpt || BOMBERS[kind].cannon || BOMBERS[kind].gunship) continue;
     const IN = p.userData.insideGroup;
     assert.ok(IN, `${kind} has nothing inside her`);
     let pieces = 0;
@@ -33976,6 +33980,117 @@ check('a model file from an older build does not lock the bomber yard in a loop'
     'the yard goes round again on a load that did not bring her');
   const models = readFileSync(new URL('../client/js/render/heavyModels.js', import.meta.url), 'utf8');
   assert.ok(/heavyModel\.data\.js\?fresh=/.test(models), 'a short model file is not asked for again');
+});
+
+check('the A-10 and the AC-130 are built off their models, the Warthog with her load on her pylons', () => {
+  for (const kind of ['a10', 'ac130']) {
+    assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
+    const g = heavyBomber(kind);
+    const p = g.userData.plane;
+    assert.ok(!g.userData.stub && p.userData.sculpt, `the ${kind} is still the stand-in`);
+    const body = new THREE.Box3();
+    for (const o of p.children) if (o.isMesh && o.material?.vertexColors && !/^(mk8|agm|lau)/.test(o.name)) body.expandByObject(o);
+    const dim = body.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(dim.x - BOMBERS[kind].span) < 0.6, `the ${kind} is ${dim.x.toFixed(2)} m across`);
+    assert.ok(Math.abs(dim.z - BOMBERS[kind].length) < 1.0, `the ${kind} is ${dim.z.toFixed(2)} m long`);
+    assert.equal(g.userData.turrets.length, 0, `the ${kind} has turrets`);
+  }
+  // Her engines' fans, and the gunship's four airscrews, turn.
+  assert.equal(heavyBomber('a10').userData.props.length, 2, 'the A-10\'s fans do not turn');
+  assert.equal(heavyBomber('ac130').userData.props.length, 4, 'the AC-130 has not four airscrews');
+  // What she carries is what her sheet says, each to go as it is let go of.
+  const g = heavyBomber('a10');
+  const S = BOMBERS.a10.stores;
+  const st = g.userData.stores || [];
+  assert.equal(st.filter((q) => q.sk === 'bomb').length, S.bombs.length, 'her bombs are not all on her');
+  assert.equal(st.filter((q) => q.sk === 'mav').length, S.mav, 'her Mavericks are not all on her');
+  assert.ok(g.userData.liftTrims, 'her stores cannot be taken off her as they go');
+  for (const sk of ['bomb', 'mav']) {
+    const idx = st.filter((q) => q.sk === sk).map((q) => q.idx).sort();
+    assert.deepEqual(idx, idx.map((_, i) => i), `her ${sk} stations are not counted off in order`);
+  }
+  // Every store hangs under a pylon, under her wing, and clear of the ground.
+  const wing = new THREE.Box3().setFromObject(g.userData.plane.children[0]);
+  for (const q of st) {
+    const bb = new THREE.Box3().setFromObject(q.node);
+    assert.ok(bb.max.y < wing.max.y && bb.min.y > -0.6, `a ${q.sk} hangs at ${bb.min.y.toFixed(2)}–${bb.max.y.toFixed(2)}`);
+  }
+  // Both are credited.
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('https://skfb.ly/pGut9') && /Immersive3D/.test(html), 'the A-10\'s model is not credited');
+});
+
+check('an A-10 flight goes in with Mavericks, rockets, bombs and her gun, and an AC-130 circles her target with hers', () => {
+  for (const kind of ['a10', 'ac130']) {
+    const st = createState(generateWorld(4102, 'open_ocean'), { mode: 'deathmatch' });
+    const s = addShip(st, { name: 'T', classId: 'fletcher', team: 1, index: 0 });
+    s.x = 0; s.z = 4000; s.speed = 8;
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -3000 });
+    assert.equal(bm.count, kind === 'ac130' ? 1 : HEAVY_VIC, `the ${kind} flies ${bm.count}`);
+    const hp0 = s.hp;
+    const seen = {};
+    let lo = Infinity, hi = 0, far = 0;
+    for (let i = 0; i < 20 * 150 && st.bombers.length && s.alive; i++) {
+      for (const e of step(st, 0.05)) seen[e.e] = (seen[e.e] || 0) + 1;
+      const b = st.bombers[0];
+      if (!b) break;
+      if (i > 20 * 70) {
+        const d = Math.hypot(b.x - s.x, b.z - s.z);
+        lo = Math.min(lo, d); hi = Math.max(hi, d);
+      }
+      far = Math.max(far, b.y);
+    }
+    assert.ok(s.hp < hp0 * 0.5, `the ${kind} did the Fletcher little harm: ${Math.round(s.hp)} of ${hp0}`);
+    if (kind === 'a10') {
+      assert.ok(seen.mslLaunch >= 2, 'her Mavericks never went');
+      assert.ok(seen.airGuns > 0, 'her gun never fired');
+      assert.ok(seen.bombhit > 0 || seen.bombPen > 0, 'nothing of hers hit the ship');
+      const b = st.bombers[0];
+      if (b) assert.ok(b.stores.mav < BOMBERS.a10.stores.mav && b.stores.rkt < BOMBERS.a10.stores.rkt, 'her stores were never spent');
+    } else {
+      assert.ok(seen.gsFire > 0, 'her 105s never fired');
+      assert.ok(seen.airGuns > 0, 'her 30 mm never fired');
+      // Round and round it, at her orbit, and at her height.
+      if (s.alive) assert.ok(lo > 900 && hi < 1900, `she orbited between ${Math.round(lo)} and ${Math.round(hi)} m`);
+      assert.ok(far >= BOMBERS.ac130.gunship.alt - 1, 'she came down off her orbit\'s height');
+    }
+  }
+});
+
+check('an A-10 and an AC-130 both fire on aircraft, and take hits through their armour', () => {
+  for (const kind of ['a10', 'ac130']) {
+    const st = createState(generateWorld(4102, 'open_ocean'), { mode: 'deathmatch' });
+    addShip(st, { name: 'T', classId: 'fletcher', team: 1, index: 0 }).x = 30000;
+    addShip(st, { name: 'U', classId: 'fletcher', team: 0, index: 0 }).x = -30000;
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -2000 });
+    const foe = addBomber(st, { bomberId: 'lancaster', team: 1, x: 200, z: 1500, heading: Math.PI });
+    bm.order = { k: 'bomber', id: foe.id };
+    const hp0 = foe.hp;
+    for (let i = 0; i < 20 * 90; i++) step(st, 0.05);
+    assert.ok(foe.hp < hp0 * 0.8 || !foe.alive, `the ${kind} never hurt the Lancaster she was put on`);
+    assert.ok(BOMBERS[kind].armoured > 0 && BOMBERS[kind].armoured < 1, `the ${kind} has no armour`);
+  }
+});
+
+check('a hand-flown A-10 lets go of what her selector is on; a gunship\'s pilot has nothing to let go of', () => {
+  const st = createState(generateWorld(4203, 'open_ocean'), { mode: 'deathmatch' });
+  const ship = addShip(st, { name: 'Iowa', classId: 'iowa', team: 0, index: 0 });
+  addShip(st, { name: 'Yamato', classId: 'yamato', team: 1, index: 0 }).z = 3000;
+  const bm = addBomber(st, { bomberId: 'a10', team: 0, x: 0, z: -2000 });
+  // Long enough for her side to have seen the Yamato -- and for her own
+  // pilot, on the autopilot, to have let a Maverick go at it already.
+  for (let i = 0; i < 10; i++) step(st, 0.05);
+  bm.mslCool = 0;
+  assert.ok(flyBomber(st, ship, { i: bm.id, x: bm.x, z: bm.z + bm.speed * 0.05, h: 0, y: bm.y }), 'nobody could fly her');
+  const S = { ...bm.stores };
+  assert.ok(dropStick(st, ship, bm.id, null, { w: 'rockets', n: 2 }), 'her rockets would not go');
+  assert.equal(bm.stores.rkt, S.rkt - 2, 'a pair of rockets is not a pair');
+  assert.ok(dropStick(st, ship, bm.id, null, { w: 'bombs', n: 1 }), 'her bomb would not go');
+  assert.equal(bm.stores.bombs, S.bombs - 1, 'one bomb is not one');
+  assert.ok(dropStick(st, ship, bm.id, null, { w: 'agm65', n: 1 }), 'her Maverick would not go at the ship ahead of her');
+  assert.equal(bm.stores.mav, S.mav - 1);
+  const gs = addBomber(st, { bomberId: 'ac130', team: 0, x: 500, z: -2000 });
+  assert.ok(!dropStick(st, ship, gs.id), 'a gunship\'s pilot let something go');
 });
 
 check('the trigger fires a hand-flown Me 262\'s cannon while it is held, and only then', () => {

@@ -1070,7 +1070,8 @@ export class Room {
       // back to her own navigator.
       case 'flyb': flyBomber(this.state, ship, msg); break;
       case 'dropb':
-        if (!dropStick(this.state, ship, msg.i, msg.tg ? { tk: String(msg.tk || ''), tg: Number(msg.tg) } : null)) {
+        if (!dropStick(this.state, ship, msg.i, msg.tg ? { tk: String(msg.tk || ''), tg: Number(msg.tg) } : null,
+          typeof msg.w === 'string' ? { w: msg.w.slice(0, 12), n: Math.max(0, Math.min(64, Number(msg.n) | 0)) } : null)) {
           player.send({ t: 'nodrop', i: msg.i });
         }
         break;

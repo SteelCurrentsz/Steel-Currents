@@ -20,6 +20,11 @@
 //
 // Writes client/js/render/vehicles.data.js, which is committed, so a fresh
 // clone runs without this script.
+//
+// ONLY=tiger builds the Tiger I alone (client/js/render/tiger.data.js), and
+// ONLY=flak88 the 8.8 cm Flak 37 alone (client/js/render/flak88.data.js):
+// "88mmFlak37" (https://skfb.ly/S8Ls) by Arkikon, CC BY 4.0, read from
+// assets/models/88mmflak37-balanced-compressed.glb.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -488,4 +493,111 @@ if (!ONLY || ONLY === 'tiger') {
   const TOUT = path.join(ROOT, 'client/js/render/tiger.data.js');
   writeFileSync(TOUT, o.join('\n') + '\n');
   console.log('wrote', path.relative(ROOT, TOUT));
+}
+
+// ---- the 8.8 cm Flak 37 --------------------------------------------------------------
+// Arkikon's model comes in the three pieces a Flak 37 is: the cruciform
+// platform (UnderCarriage), the mounting that trains on it with its shield,
+// layers' seats and fuze setter (Mainpart), and the gun in its cradle that
+// elevates (Barrel). Built in the model's own frame, which is already the
+// game's -- metres, +Y up, the muzzle to +Z -- each piece about the point it
+// moves about: the mounting about its pivot, the cradle about its trunnions
+// (the pins out of its sides, found below), and the bare length of the tube
+// forward of the cradle cut free, so it runs back through it as the gun
+// fires.
+//
+// The model is painted near black; it is given its paints here, by
+// material: a grey-olive for the steel, gunmetal for the bright work, a dark
+// for the handwheels and gear, and the dials' own picture for its dials.
+// Under-faces and the platform near the ground are shaded down a little, as
+// the light would leave them.
+if (ONLY === 'flak88') {
+  const m = await flatten(path.join(ROOT, 'assets/models/88mmflak37-balanced-compressed.glb'));
+  const all = Array.from({ length: m.T.length / 3 }, (_, i) => i);
+  const node = (t) => m.names[m.TN[t]] || '';
+  const mat = (t) => m.mats[m.TM[t]] || '';
+  console.log('flak 37:', all.length, 'faces; materials', m.mats.join(', '));
+  const PAINTS = {
+    Greenmetal: [0.380, 0.392, 0.322],
+    Metal: [0.255, 0.268, 0.282],
+    ratt: [0.150, 0.152, 0.150],
+    svart: [0.060, 0.060, 0.060],
+  };
+  for (const t of all) {
+    const own = PAINTS[mat(t)];
+    const v = [0, 1, 2].map((k) => m.T[t * 3 + k]);
+    const p = v.map((i) => [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]]);
+    const e1 = [0, 1, 2].map((c) => p[1][c] - p[0][c]);
+    const e2 = [0, 1, 2].map((c) => p[2][c] - p[0][c]);
+    const nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+    const ln = Math.hypot(nx, ny, nz) || 1;
+    const down = Math.max(0, -ny / ln);
+    const y = (p[0][1] + p[1][1] + p[2][1]) / 3;
+    const k = (1 - 0.30 * down) * (0.80 + 0.20 * Math.min(1, Math.max(0, y / 1.1)));
+    const c = own || [m.TC[t * 3], m.TC[t * 3 + 1], m.TC[t * 3 + 2]];
+    m.TC[t * 3] = c[0] * k; m.TC[t * 3 + 1] = c[1] * k; m.TC[t * 3 + 2] = c[2] * k;
+  }
+  // The trunnions: the pins standing out of the cradle's sides, the
+  // furthest of the gun from its middle.
+  let tz = 0, ty = 0, tn = 0;
+  for (const t of all) {
+    if (!/^Barrel/.test(node(t))) continue;
+    for (let k = 0; k < 3; k++) {
+      const i = m.T[t * 3 + k];
+      if (Math.abs(m.P[i * 3]) > 0.33) { ty += m.P[i * 3 + 1]; tz += m.P[i * 3 + 2]; tn++; }
+    }
+  }
+  ty /= tn; tz /= tn;
+  // The bore's line, off the muzzle.
+  let by = 0, bn = 0, mz = -Infinity;
+  for (const t of all) {
+    if (!/^Barrel/.test(node(t))) continue;
+    for (let k = 0; k < 3; k++) {
+      const i = m.T[t * 3 + k];
+      mz = Math.max(mz, m.P[i * 3 + 2]);
+    }
+  }
+  for (const t of all) {
+    if (!/^Barrel/.test(node(t))) continue;
+    for (let k = 0; k < 3; k++) {
+      const i = m.T[t * 3 + k];
+      if (m.P[i * 3 + 2] > mz - 0.1) { by += m.P[i * 3 + 1]; bn++; }
+    }
+  }
+  by /= bn;
+  // The tube forward of the cradle: every face of the gun within the
+  // tube's radius of the bore and clear of the cradle's front.
+  const TUBE_R = 0.14, CRADLE_FRONT = 1.0;
+  const isTube = (t) => /^Barrel/.test(node(t)) && [0, 1, 2].every((k) => {
+    const i = m.T[t * 3 + k];
+    return Math.hypot(m.P[i * 3], m.P[i * 3 + 1] - by) < TUBE_R && m.P[i * 3 + 2] > CRADLE_FRONT;
+  });
+  const baseTris = all.filter((t) => /^UnderCarriage/.test(node(t)));
+  const mountTris = all.filter((t) => /^Mainpart/.test(node(t)));
+  const tubeTris = all.filter(isTube);
+  const cradleTris = all.filter((t) => /^Barrel/.test(node(t)) && !isTube(t));
+  // The pivot: the middle of the platform, at the foot of the mounting.
+  const mb = bounds(m.P, mountTris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]));
+  const ring = [0, mb.lo[1], 0];
+  const at = (o) => (x, y, z) => [x - o[0], y - o[1], z - o[2]];
+  const trun = [0, ty - ring[1], tz];
+  console.log('  ring', ring.map((v) => v.toFixed(3)), 'trunnions', trun.map((v) => v.toFixed(3)),
+    'bore', by.toFixed(3), 'muzzle', mz.toFixed(3));
+  const o = [
+    '// Generated by build/prepare-vehicles.mjs (ONLY=flak88) from the model:',
+    '// "88mmFlak37" (https://skfb.ly/S8Ls) by Arkikon, CC BY 4.0.',
+    '// Do not hand-edit -- regenerate from the source asset instead.',
+  ];
+  console.log('  platform'); o.push(`export const FLAK88_BASE = "${pack(part(m, baseTris, 5000, at([0, 0, 0])))}";`);
+  console.log('  mounting'); o.push(`export const FLAK88_MOUNT = "${pack(part(m, mountTris, 11000, at(ring)))}";`);
+  console.log('  cradle'); o.push(`export const FLAK88_CRADLE = "${pack(part(m, cradleTris, 5000, at([0, ty, tz])))}";`);
+  console.log('  tube'); o.push(`export const FLAK88_TUBE = "${pack(part(m, tubeTris, 900, at([0, ty, tz])))}";`);
+  o.push(`export const FLAK88_RING = [${ring.map((v) => +v.toFixed(3)).join(', ')}];`);
+  o.push(`export const FLAK88_TRUNNIONS = [${trun.map((v) => +v.toFixed(3)).join(', ')}];`);
+  // Down the bore from the trunnions, and how far the bore is under them.
+  o.push(`export const FLAK88_MUZZLE = ${+(mz - tz).toFixed(3)};`);
+  o.push(`export const FLAK88_BORE_Y = ${+(by - ty).toFixed(3)};`);
+  const FOUT = path.join(ROOT, 'client/js/render/flak88.data.js');
+  writeFileSync(FOUT, o.join('\n') + '\n');
+  console.log('wrote', path.relative(ROOT, FOUT));
 }
