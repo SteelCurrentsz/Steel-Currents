@@ -19908,6 +19908,11 @@ check('an aeroplane has a height, and gravity has her', () => {
   const foe = addShip(st, { name: 'BB', classId: 'iowa', team: 1, index: 0 });
   cv.x = 0; cv.z = 0; foe.x = 0; foe.z = 9000;
   cv.aimX = foe.x; cv.aimZ = foe.z;
+  // Her guns kept quiet. This is about how the aeroplanes fly, and with the
+  // Iowa's flak up, whether a dive bomber got as far as her dive was down to
+  // whether she was crippled on the way in -- and an American machine that is
+  // turns for home rather than going into the ship (see mayGoIn).
+  foe.aiIdle = true;
   launchStrike(st, cv);
 
   const seen = new Map();
