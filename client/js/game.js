@@ -32,6 +32,7 @@ const CABIN_E = new THREE.Euler();
 const CABIN_Q = new THREE.Quaternion();
 import { b29Ready, b29Geometries, b29Materials } from './render/b29Model.js';
 import { BOMBERS } from '../../shared/bombers.js';
+import { GUNSHIP_ARC } from '../../shared/sim.js';
 import { audio } from './audio.js';
 import { installTroops } from './troops.js';
 import { installImmersion } from './immersion.js';
@@ -484,6 +485,25 @@ function hogWire(st, B) {
   return { bm, rp, rk: { agm65: mav } };
 }
 
+/**
+ * A gunship's guns as her sight steps through them: guns of one bore are one
+ * station (her two 105s, fired turn about), each with the gun indices in it.
+ */
+function gunshipStations(kind) {
+  const G = BOMBERS[kind]?.gunship;
+  if (!G) return [];
+  const out = [];
+  G.guns.forEach((g, i) => {
+    const st = out.find((q) => q.bore === g.bore);
+    if (st) st.guns.push(i);
+    else out.push({ name: g.name, bore: g.bore, v: g.v, guns: [i] });
+  });
+  return out;
+}
+
+/** Her sight's glass, degrees across: wide to find the target, narrow to hit it. */
+const GS_ZOOM = [48, 24, 12, 6];
+
 function jetBelt(C) {
   // A rotary gun (the A-10's GAU-8): her whole drum, 1,174 rounds, at the
   // low rate of 3,900 a minute.
@@ -791,7 +811,7 @@ function tankBroke(br) {
 }
 
 /** What a tank's own crew report about it, off the snapshot's `td` (see tankReport in protocol.js). */
-function tankState(td, fi) {
+function tankState(td, fi, crew = 5) {
   if (!td) return [];
   const [m, c, mend] = td;
   const out = [];
@@ -807,7 +827,7 @@ function tankState(td, fi) {
   else if (m & 128) out.push('Turret ring damaged');
   let n = 0;
   for (let b = c; b; b >>= 1) n += b & 1;
-  if (n < 5) out.push(`Crew ${n}/5`);
+  if (n < crew) out.push(`Crew ${n}/${crew}`);
   return out;
 }
 
@@ -1079,6 +1099,8 @@ export class Battle {
     // And the turret on her he is sitting in, if any: see manTurret. Null is
     // the pilot's own seat, which is where everybody starts.
     this.turret = null;
+    // A gunship's gun sight, if he is at it: see openGunSight.
+    this.gsSight = null;
     // The bomb aimer's view out of a heavy's bomb bay, while DROP has been
     // pressed once and not yet followed through: see openBombSight.
     this.bombSight = null;
@@ -1270,6 +1292,17 @@ export class Battle {
     this.bindTroops(mine);
     this.bindImmersion();
     document.getElementById('bat-leave')?.addEventListener('click', () => this.leaveBattery(), mine);
+    // A gunship's sight: its trigger is held, its glass stepped, and the
+    // key on the flying screen goes into it.
+    {
+      const fire = document.getElementById('gs-fire');
+      const up = () => { this.gsFireHeld = false; };
+      fire?.addEventListener('pointerdown', (e) => { e.preventDefault(); this.gsFireHeld = true; }, mine);
+      for (const k of ['pointerup', 'pointercancel', 'pointerleave']) fire?.addEventListener(k, up, mine);
+      document.getElementById('gs-leave')?.addEventListener('click', () => this.closeGunSight(), mine);
+      document.getElementById('gs-zoom')?.addEventListener('click', () => this.gunSightZoom(0), mine);
+      document.getElementById('gs-take')?.addEventListener('click', () => this.openGunSight(), mine);
+    }
     document.getElementById('bat-fire')?.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.fireBattery();
@@ -5384,7 +5417,8 @@ export class Battle {
             const mz = this.gunshipMuzzle(ev.i, 2, ev);
             this.scene.flak.fire(mz.x, mz.y, mz.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
             const d = { x: ev.tx - mz.x, y: ty - mz.y, z: ev.tz - mz.z };
-            fx.muzzle(mz.x, mz.y, mz.z, Math.atan2(d.x, d.z), 40, d);
+            // Not in the eye of whoever is looking down her sight.
+            if (!(this.gsSight && this.gsSight.id === ev.i)) fx.muzzle(mz.x, mz.y, mz.z, Math.atan2(d.x, d.z), 40, d);
             audio.gun(30, mz, 1);
             break;
           }
@@ -5408,7 +5442,8 @@ export class Battle {
           const mz = this.gunshipMuzzle(ev.i, ev.k || 0, ev);
           const c = Math.cos(ev.up || 0);
           const aim = { x: Math.sin(ev.b || 0) * c, y: Math.sin(ev.up || 0), z: Math.cos(ev.b || 0) * c };
-          fx.muzzle(mz.x, mz.y, mz.z, ev.b || 0, ev.c || 105, aim);
+          if (!(this.gsSight && this.gsSight.id === ev.i)) fx.muzzle(mz.x, mz.y, mz.z, ev.b || 0, ev.c || 105, aim);
+          else this.shake = Math.max(this.shake || 0, 0.08);
           audio.gun(ev.c || 105, mz, 1);
           if (this.flight && this.flight.id === ev.i) this.shake = Math.max(this.shake || 0, 0.12);
           break;
@@ -5755,6 +5790,11 @@ export class Battle {
       else if (this.commandBat && this.commandBat.tank) this.fireBattery();
     }));
     this.off.push(this.input.on('wheel', (dir) => {
+      // At a gunship's sight it is the sight's glass, a step a notch.
+      if (this.gsSight) {
+        if (Math.abs(dir) >= 0.5) this.gunSightZoom(dir);
+        return;
+      }
       // At the guns of a battery it is the sight's glass.
       if (this.commandBat) {
         this.batFov = clamp((this.batFov || BAT_FOV) * Math.pow(1.12, dir), 4, 60);
@@ -5785,6 +5825,18 @@ export class Battle {
     // In the cockpit the flying keys fly her (see stepFlight) and do nothing
     // to the ship she came off.
     if (this.flight && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyQ', 'KeyE', 'KeyC'].includes(code)) return;
+    // At a gunship's sight: its own keys, before anything else has them.
+    if (this.gsSight) {
+      if (code === 'Escape' || code === 'KeyB') { this.closeGunSight(); return; }
+      if (code === 'KeyT' || code === 'Tab') { this.gunSightStation(); return; }
+      if (code === 'KeyZ') { this.gunSightZoom(0); return; }
+      if (/^Digit[1-9]$/.test(code)) {
+        const k = Number(code.slice(5)) - 1;
+        if (k < this.gsSight.stations.length) this.gunSightStation(k);
+        return;
+      }
+      if (code === 'Space' || code === 'Enter' || code === 'KeyG') return;
+    }
     // Her dive brakes, out and in.
     if (this.flight && !this.flight.heavy && code === 'KeyX') { this.toggleBrakes(); return; }
     // The hover hold, on a helicopter or a VTOL aeroplane.
@@ -6830,6 +6882,333 @@ export class Battle {
     return { x: at.x + v.x, y: at.y + v.y, z: at.z + v.z };
   }
 
+  /** The gunship in hand, flown or watched, if it is one: else null. */
+  gunshipInHand() {
+    const air = this.airInHand();
+    return air && air.heavy && BOMBERS[air.kind]?.gunship ? air : null;
+  }
+
+  /**
+   * Into her gun sight: the view from the port her guns look out of, laid
+   * by the drag and fired on the key. Station `st` is the 105s or the 30 mm
+   * (see gunshipStations). It is a sight, not a seat: the picture is held
+   * level and steady on the point it is laid on while she wheels round it
+   * -- as her real sensors held theirs -- and her own airframe is not drawn
+   * across it. Flown by the player she holds her orbit round that point on
+   * her own while he is at the guns.
+   */
+  openGunSight(st = 0) {
+    const air = this.gunshipInHand();
+    if (!air) return;
+    const stations = gunshipStations(air.kind);
+    if (!stations.length) return;
+    this.closeBombSight();
+    if (this.turret) { this.turret = null; this.hud.setAirGun(null); }
+    const at = this.gunshipPose(air.id);
+    const beam = at ? wrapAngle(at.h + Math.PI / 2) : 0;
+    this.gsSight = {
+      id: air.id, kind: air.kind, stations, st: clamp(st, 0, stations.length - 1),
+      // Where the sight is looking, in the world: off her port beam and well
+      // down, which is where her orbit puts her target.
+      yaw: beam, pitch: 0.75,
+      lock: null, aim: null, air: false, ship: 0, out: false, centre: null,
+      zoom: 1, fovNow: GS_ZOOM[1],
+      held: false, sentAt: 0, firedAt: 0, hold: 0,
+    };
+    this.gsUi(true);
+    this.hud.alert('Gun sight — drag to aim, Space or FIRE to shoot, 1–2 or T for the gun, Z or wheel to zoom, Esc to leave');
+    audio.click();
+  }
+
+  /** Out of her gun sight, back to where the camera was. */
+  closeGunSight() {
+    if (!this.gsSight) return;
+    this.gsSight = null;
+    this.gsUi(false);
+    audio.click();
+  }
+
+  /** Onto the next of her guns, or onto station `st`. */
+  gunSightStation(st = null) {
+    const S = this.gsSight;
+    if (!S) return;
+    S.st = st === null ? (S.st + 1) % S.stations.length : clamp(st, 0, S.stations.length - 1);
+    S.firedAt = 0;
+    this.hud.alert(`${S.stations[S.st].name}`);
+    this.gsUi(true);
+    audio.click();
+  }
+
+  /** Her sight's glass, one step in (or out with `dir` > 0), round from the narrowest back to the widest. */
+  gunSightZoom(dir = -1) {
+    const S = this.gsSight;
+    if (!S) return;
+    if (dir === 0) S.zoom = (S.zoom + 1) % GS_ZOOM.length;
+    else S.zoom = clamp(S.zoom + (dir > 0 ? -1 : 1), 0, GS_ZOOM.length - 1);
+  }
+
+  /** Where the gunship is drawn, and how she sits: off the pilot's own model when it is his. */
+  gunshipPose(id) {
+    const mine = this.flight && this.flight.heavy && this.flight.id === id ? this.flight.pilot : null;
+    if (mine) return { x: mine.x, y: mine.y, z: mine.z, h: mine.heading };
+    const bm = (this.bombersNow || []).find((q) => q.i === id);
+    return bm ? { x: bm.x, y: bm.y, z: bm.z, h: bm.h } : null;
+  }
+
+  /** The sight's buttons and readouts on the glass, shown or not. */
+  gsUi(on) {
+    const el = document.getElementById('gs-sight');
+    if (el) el.hidden = !on;
+    const pit = document.getElementById('cockpit');
+    if (pit && pit.classList.contains('gs-on') !== on) pit.classList.toggle('gs-on', on);
+    const S = this.gsSight;
+    const row = document.getElementById('gs-guns');
+    if (row && S) {
+      const want = S.stations.map((q, i) => `${i}:${q.name}:${i === S.st ? 1 : 0}`).join('|');
+      if (row.dataset.k !== want) {
+        row.dataset.k = want;
+        row.innerHTML = '';
+        S.stations.forEach((q, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `gs-gun${i === S.st ? ' on' : ''}`;
+          b.textContent = `${i + 1} · ${q.name}`;
+          b.addEventListener('click', () => this.gunSightStation(i));
+          row.appendChild(b);
+        });
+      }
+    }
+    if (!on) {
+      const fire = document.getElementById('gs-fire');
+      if (fire) fire.classList.remove('on');
+    }
+  }
+
+  /**
+   * Where the sight's line meets something, from `eye` along `dir`: the
+   * land, the sea, or a ship on it -- a ship by name, so her shells are led
+   * for the way she is going. Nothing under it, and it is a point in the sky
+   * at the range of whatever aeroplane is on the line, or at two and a half
+   * kilometres.
+   */
+  gunSightPoint(eye, dir) {
+    const w = this.scene?.world || this.world;
+    const far = 9000;
+    let sea = far;
+    if (dir.y < -1e-4) sea = Math.min(far, Math.max(1, eye.y / -dir.y));
+    const land = w && sea > 30 ? solidHit(w, eye.x + dir.x * 30, eye.y + dir.y * 30, eye.z + dir.z * 30,
+      eye.x + dir.x * sea, eye.y + dir.y * sea, eye.z + dir.z * sea, 6) : null;
+    const t = land ? 30 + land.f * (sea - 30) : sea;
+    if (t < far) {
+      const p = { x: eye.x + dir.x * t, y: Math.max(0, eye.y + dir.y * t), z: eye.z + dir.z * t, air: false, ship: 0, name: null };
+      // A ship whose hull the point is on.
+      for (const sh of this.visibleShips()) {
+        if (!sh || sh.a === false || sh.tm === this.team) continue;
+        const cls = sh.c && SHIP_CLASSES[sh.c] ? getClass(sh.c) : null;
+        const L = cls ? cls.hull.length : 120, B = cls ? cls.hull.beam : 14;
+        const dx = p.x - sh.x, dz = p.z - sh.z;
+        const h = sh.h || 0;
+        const along = dx * Math.sin(h) + dz * Math.cos(h);
+        const across = dx * Math.cos(h) - dz * Math.sin(h);
+        if (Math.abs(along) < L / 2 + 6 && Math.abs(across) < B / 2 + 8) {
+          p.ship = sh.i;
+          p.name = sh.n || null;
+          p.y = Math.max(p.y, 3);
+          break;
+        }
+      }
+      return p;
+    }
+    // In the sky: the aeroplane nearest the line, if one is on it.
+    let best = null, bestOff = 0.035;
+    const consider = (x, y, z) => {
+      const dx = x - eye.x, dy = y - eye.y, dz = z - eye.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d < 100 || d > 4500) return;
+      const c = (dx * dir.x + dy * dir.y + dz * dir.z) / d;
+      const off = Math.acos(clamp(c, -1, 1));
+      if (off < bestOff) { bestOff = off; best = d; }
+    };
+    for (const pl of this.planesNow || []) if (pl.tm !== this.team) consider(pl.x, this.planeHeight(pl), pl.z);
+    for (const bm of this.bombersNow || []) if (bm.tm !== this.team) consider(bm.x, bm.y, bm.z);
+    const R = best || 2500;
+    return { x: eye.x + dir.x * R, y: eye.y + dir.y * R, z: eye.z + dir.z * R, air: true, ship: 0, name: best ? 'aircraft' : null };
+  }
+
+  /**
+   * The camera in her gun sight. The eye is at the muzzle of the gun the
+   * sight is on, where she is drawn; the view is held level (no roll of
+   * hers in it) and on the point it was laid on, so the target stays under
+   * the cross while she turns round it, and the drag moves the cross off it.
+   * It stays inside the arc her guns have: so far either side of her port
+   * beam, and from well below her to a little over the horizon.
+   */
+  gunSightCamera(cam, dt) {
+    const S = this.gsSight;
+    const at = this.gunshipPose(S.id);
+    const stn = S.stations[S.st];
+    const eye = at ? this.gunshipMuzzle(S.id, stn.guns[0], at) : null;
+    if (!at || !eye) { this.closeGunSight(); return false; }
+    // The glass: drawn towards the step it is on, and the drag slower the
+    // narrower it is, so a ship can be held at six degrees as easily as at
+    // forty-eight.
+    S.fovNow = lerp(S.fovNow || GS_ZOOM[S.zoom], GS_ZOOM[S.zoom], 1 - Math.pow(0.0008, Math.min(0.1, dt)));
+    const k = S.fovNow / 52;
+    // Flown by him, the drag comes through the flying screen (see steerAim)
+    // and the mouse's own count of it is the same drag again; watched, it is
+    // the mouse's.
+    const mouse = this.input.takeMouse();
+    const flown = this.flight && this.flight.id === S.id;
+    const m = flown ? (this.gsDrag || { x: 0, y: 0 }) : mouse;
+    this.gsDrag = { x: 0, y: 0 };
+    const keys = this.input;
+    const kx = (keys.down('ArrowRight') ? 1 : 0) - (keys.down('ArrowLeft') ? 1 : 0);
+    const ky = (keys.down('ArrowDown') ? 1 : 0) - (keys.down('ArrowUp') ? 1 : 0);
+    const moved = !!(m.x || m.y || kx || ky);
+    // Held on its point: the angles from where the eye is now.
+    if (S.lock && !moved) {
+      const dx = S.lock.x - eye.x, dy = S.lock.y - eye.y, dz = S.lock.z - eye.z;
+      S.yaw = Math.atan2(dx, dz);
+      S.pitch = Math.atan2(-dy, Math.hypot(dx, dz));
+    }
+    // As a gun is laid: the drag right swings the sight right, down lays it down.
+    S.yaw = wrapAngle(S.yaw - m.x * k - kx * 0.6 * k * dt);
+    S.pitch = S.pitch + m.y * k + ky * 0.6 * k * dt;
+    // Her arc, off her port beam where she is drawn.
+    const beam = wrapAngle(at.h + Math.PI / 2);
+    const A = GUNSHIP_ARC;
+    const off = wrapAngle(S.yaw - beam);
+    const offC = clamp(off, -A.arc, A.arc);
+    const pitchC = clamp(S.pitch, -A.up, A.down);
+    S.out = offC !== off || pitchC !== S.pitch;
+    S.yaw = wrapAngle(beam + offC);
+    S.pitch = pitchC;
+    const cp = Math.cos(S.pitch);
+    const dir = { x: Math.sin(S.yaw) * cp, y: -Math.sin(S.pitch), z: Math.cos(S.yaw) * cp };
+    // Re-found whenever it was moved, slid along the stops, or is in the
+    // sky; a ship under it is followed until the cross comes off her.
+    let p;
+    if (moved || S.out || !S.lock || S.lock.air) p = this.gunSightPoint(eye, dir);
+    else if (S.lock.ship) {
+      const sh = this.visibleShips().find((q) => q.i === S.lock.ship && q.a !== false);
+      if (sh) {
+        // Held on her at the place on her it was put, as she moves.
+        const h = sh.h || 0, o = S.lock.on || { a: 0, c: 0 };
+        p = { ...S.lock, x: sh.x + Math.sin(h) * o.a + Math.cos(h) * o.c, z: sh.z + Math.cos(h) * o.a - Math.sin(h) * o.c };
+      } else p = this.gunSightPoint(eye, dir);
+    } else p = S.lock;
+    if (p.ship && (!S.lock || S.lock.ship !== p.ship || moved)) {
+      const sh = this.visibleShips().find((q) => q.i === p.ship);
+      if (sh) {
+        const h = sh.h || 0, dx = p.x - sh.x, dz = p.z - sh.z;
+        p.on = { a: dx * Math.sin(h) + dz * Math.cos(h), c: dx * Math.cos(h) - dz * Math.sin(h) };
+      }
+    }
+    S.lock = p;
+    S.aim = p;
+    // The point she orbits: the one on the surface the sight is laid on,
+    // moved only when the sight is moved well off it.
+    if (!p.air && (!S.centre || Math.hypot(p.x - S.centre.x, p.z - S.centre.z) > 60)) S.centre = { x: p.x, z: p.z };
+    cam.fov = S.fovNow;
+    cam.near = 2;
+    cam.updateProjectionMatrix();
+    cam.up.set(0, 1, 0);
+    cam.position.set(eye.x, Math.max(eye.y, 3), eye.z);
+    // At the point itself when it is held on one, so the cross sits on it.
+    const lx = p.air ? eye.x + dir.x * 1000 : p.x;
+    const ly = p.air ? eye.y + dir.y * 1000 : p.y;
+    const lz = p.air ? eye.z + dir.z * 1000 : p.z;
+    cam.lookAt(lx, ly, lz);
+    this.input.orbiting = true;
+    // The readouts.
+    const bm = (this.bombersNow || []).find((q) => q.i === S.id);
+    const cds = bm && Array.isArray(bm.gc) ? stn.guns.map((g) => bm.gc[g] ?? 0) : null;
+    const ready = cds ? Math.min(...cds) : 0;
+    S.ready = ready;
+    const slant = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+    const el = document.getElementById('gs-sight');
+    if (el) el.classList.toggle('masked', S.out);
+    const tag = document.getElementById('gs-aim');
+    if (tag) {
+      const txt = `${p.name ? `${p.name} · ` : ''}${Math.round(slant).toLocaleString('en-US')} m`
+        + `${stn.bore >= 75 ? ` · ${(slant / stn.v).toFixed(1)} s` : ''}${S.out ? ' · on the stops' : ''}`;
+      if (tag.textContent !== txt) tag.textContent = txt;
+    }
+    const name = document.getElementById('gs-name');
+    if (name) {
+      const txt = `${BOMBERS[S.kind]?.name || 'Gunship'} · ${stn.name} · ×${Math.round(GS_ZOOM[0] / GS_ZOOM[S.zoom])}`;
+      if (name.textContent !== txt) name.textContent = txt;
+    }
+    const read = document.getElementById('gs-read');
+    if (read) {
+      const txt = stn.bore >= 75
+        ? (ready > 0.05 ? `Loading ${ready.toFixed(1)} s` : 'Loaded')
+        : (S.held ? 'Firing' : 'Ready');
+      if (read.textContent !== txt) read.textContent = txt;
+    }
+    this.gsUi(true);
+    return true;
+  }
+
+  /**
+   * Her guns from the sight: laid on the point under the cross a few times
+   * a second, so her crew leave them alone, and fired while the key is
+   * down -- a 105 each time one of the pair is loaded, the 30 mm in a
+   * stream. The simulation lays each round for its own drop onto the point.
+   */
+  stepGunSight(dt) {
+    const S = this.gsSight;
+    // The key into it on the flying screen, while she is being flown.
+    const take = document.getElementById('gs-take');
+    if (take) {
+      const want = !S && !!this.flight && !!this.flight.gunship;
+      if (take.hidden === want) take.hidden = !want;
+    }
+    if (!S) return;
+    if (!this.gunshipInHand() || this.gunshipInHand().id !== S.id) { this.closeGunSight(); return; }
+    const p = S.aim;
+    const stn = S.stations[S.st];
+    const held = this.input.down('Space') || this.input.down('Enter') || !!this.gsFireHeld;
+    S.held = held;
+    const fire = document.getElementById('gs-fire');
+    if (fire) {
+      fire.classList.toggle('on', held);
+      fire.classList.toggle('spent', stn.bore >= 75 && (S.ready || 0) > 0.05);
+    }
+    if (!p) return;
+    const now = performance.now();
+    const msg = {
+      t: 'gsg', i: S.id, k: stn.guns,
+      x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 10) / 10,
+      a: p.air ? 1 : 0, s: p.ship || 0,
+    };
+    if (held && stn.bore >= 75) {
+      // One shell a press of a loaded gun, and the next as soon as the
+      // other of the pair is loaded while it is held.
+      if ((S.ready || 0) <= 0.05 && now - S.firedAt > 450) {
+        S.firedAt = now;
+        S.sentAt = now;
+        this.net.send({ ...msg, f: 1 });
+        if (this.flight && this.flight.id === S.id) this.shake = Math.max(this.shake || 0, 0.1);
+      }
+      return;
+    }
+    if (held) {
+      S.hold += dt;
+      if (now - S.sentAt > 110) {
+        S.sentAt = now;
+        this.net.send({ ...msg, dt: Math.round(Math.min(0.3, S.hold) * 100) / 100 });
+        S.hold = 0;
+      }
+      return;
+    }
+    S.hold = 0;
+    if (now - S.sentAt > 400) {
+      S.sentAt = now;
+      this.net.send(msg);
+    }
+  }
+
   heavyPose(id) {
     let at = null;
     const bm = (this.bombersNow || []).find((q) => q.i === id);
@@ -7217,7 +7596,7 @@ export class Battle {
       range: batteryGun(g.b).range, span: b.span || 20,
       // A tank is driven as well as laid: off the stick in the lower left,
       // or the keys. What was last sent, and when.
-      tank: !!b.tank, drive: { th: 0, st: 0 }, driveAt: 0,
+      tank: !!b.tank, crew: b.crew || 5, drive: { th: 0, st: 0 }, driveAt: 0,
     };
     // The sight starts on the bearing the guns are on, a little below the
     // horizon, and the view is what lays them from here on.
@@ -7555,7 +7934,7 @@ export class Battle {
     if (c.tank) {
       parts.unshift(g.ab ? 'In the landing craft · drives off when her ramp is down'
         : `${Math.round(Math.abs(g.sp || 0) * 3.6)} km/h${(g.sp || 0) < -0.1 ? ' astern' : ''}`);
-      parts.push(...tankState(g.td, g.fi));
+      parts.push(...tankState(g.td, g.fi, c.crew || 5));
     }
     if (g.cd > 0) parts.push(`Loading ${Math.ceil(g.cd)} s`);
     else parts.push('Loaded');
@@ -7686,7 +8065,7 @@ export class Battle {
       f.only = null;
       this.paintStores();
     }
-    if (spec.gunship) this.hud.alert('Her crew fight the guns — fly her round with the target off her port wing');
+    if (spec.gunship) this.hud.alert('Her crew fight the guns — B, DROP or GUN SIGHT to lay them yourself');
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
     this.hud.setFlightIdent(spec.name || 'Heavy bomber',
@@ -7719,7 +8098,8 @@ export class Battle {
     // An aeroplane flown by hand lets go of what her selector is on; so does
     // an A-10. A gunship's guns are her crew's.
     if (!f.heavy || f.hog) { this.releaseStore(); return; }
-    if (f.gunship) { this.hud.alert('Her crew are on the guns — keep the target off her port wing'); return; }
+    // A gunship's guns are fought from her sight.
+    if (f.gunship) { this.openGunSight(); return; }
     if (!f.load) { this.hud.alert('No bombs or torpedoes aboard'); return; }
     if (!f.armed) { this.hud.alert(`Her ${f.load.name} are gone`); return; }
     // A heavy lets the whole stick go on the run, wherever she is: the sight
@@ -8078,6 +8458,7 @@ export class Battle {
     this.flight = null;
     this.turret = null;
     this.hud.setAirGun(null);
+    this.closeGunSight();
     this.hud.setCockpit(false);
     this.hud.setWalkAboard(false);
     if (lost) this.hud.alert(heavy ? 'The squadron is gone' : 'Aircraft down');
@@ -8124,7 +8505,7 @@ export class Battle {
     if (!f) return;
     // A captured mouse flies her, as a drag does (see the stick below); a
     // turret's own camera takes it instead.
-    const mouse = this.turret ? null : this.input.takeMouse?.();
+    const mouse = this.turret || this.gsSight ? null : this.input.takeMouse?.();
     const mouseAim = this.input.locked ? mouse : null;
     const snap = this.snapshots[this.snapshots.length - 1];
     const pl = f.heavy
@@ -8521,6 +8902,30 @@ export class Battle {
     // Sitting in one of her turrets the drag is the gunner's head, and the
     // aeroplane holds whatever she was last pointed at.
     if (this.turret) { stick.aimX = 0; stick.aimY = 0; return; }
+    // At a gunship's sight the drag lays her guns, and she flies her orbit
+    // round the point they are laid on: in on a tangent, then round it with
+    // it off her port wing, as her own crew would fly her.
+    if (this.gsSight && this.gsSight.id === f.id) {
+      // The drag across the flying screen is the sight's, in the same
+      // measure the mouse is (see Input), for gunSightCamera to take.
+      const sens = getSettings().sensitivity;
+      const g = this.gsDrag || (this.gsDrag = { x: 0, y: 0 });
+      g.x += stick.aimX * 0.0016 * sens;
+      g.y += stick.aimY * 0.0016 * sens;
+      stick.aimX = 0;
+      stick.aimY = 0;
+      const c = this.gsSight.centre;
+      if (!c) return;
+      const p = f.pilot;
+      const R = BOMBERS[f.kind]?.gunship?.orbit || 1300;
+      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      const to = Math.atan2(c.x - p.x, c.z - p.z);
+      const want = d > R * 1.35 ? to - Math.asin(Math.min(1, R / d))
+        : to - Math.PI / 2 + clamp(((d - R) / R) * 1.8, -0.9, 0.9);
+      Object.assign(f.aimF, { x: Math.sin(want), y: 0, z: Math.cos(want) });
+      Object.assign(f.aimU, { x: 0, y: 1, z: 0 });
+      return;
+    }
     const cam = this.scene.camera;
     const fov = ((cam && cam.fov) || 62) * Math.PI / 180;
     const k = (fov * 1.5) / Math.max(320, window.innerHeight || 720);
@@ -9480,7 +9885,7 @@ export class Battle {
   stepGunner(dt) {
     const t = this.turret;
     const flown = this.flight && this.flight.id === t?.id;
-    this.hud.setGunner?.(this.gunnerOffer(), !!t, !!t && !flown, this.nextGunner(), t ? t.name : null);
+    this.hud.setGunner?.(this.gunnerOffer(), !!t || !!this.gsSight, !!t && !flown, this.nextGunner(), t ? t.name : null);
     if (!t || flown) { this.gunnerFire = null; return; }
     const g = this.gunnerFire || (this.gunnerFire = { guns: 0, tracer: 0 });
     const firing = this.input.down('Space') || !!this.hud.gunHeld;
@@ -9527,6 +9932,7 @@ export class Battle {
     const air = this.airInHand();
     if (!air) return null;
     if (!air.heavy) return rearSeatOf(air.kind) ? 'rear' : null;
+    if (BOMBERS[air.kind]?.gunship) return 'gunsight';
     const live = this.heavyTurrets(air);
     return live.includes('tail') ? 'tail' : live[live.length - 1] || null;
   }
@@ -9550,6 +9956,9 @@ export class Battle {
 
   /** Into the gunner's seat, on to the next turret, or back out. */
   toggleGunner() {
+    // A gunship has no turrets: her guns are fought from her sight.
+    if (this.gsSight) { this.closeGunSight(); return; }
+    if (this.gunshipInHand()) { this.openGunSight(); return; }
     const next = this.nextGunner();
     if (this.turret && !next) { this.manTurret({ turret: this.turret.name }); return; }
     if (!next) return;
@@ -10033,6 +10442,7 @@ export class Battle {
       this.hud.setAirGun(null);
     }
     this.stepGunner(dt);
+    this.stepGunSight(dt);
     // The spouts of a manned heavy's rounds, as they get to the sea.
     if (this.spouts && this.spouts.length) {
       this.spouts = this.spouts.filter((q) => {
@@ -11184,8 +11594,11 @@ export class Battle {
       const mask = this.drawnMask(bm.i, bm.sl, bm.n, drawnAt);
       if (!mask) continue;
       const trim = this.heavyTrim(bm, dt);
+      // At her gun sight her own airframe is not drawn: the sight looks out
+      // past it, and a wing or a prop across the picture is not a sight.
+      const sighted = this.gsSight && this.gsSight.id === bm.i;
       if (mine) {
-        this.scene.heavies.add(
+        if (!sighted) this.scene.heavies.add(
           bm.b || 'lancaster', mine.x, mine.y, mine.z,
           mine.heading, mine.bank, mine.attitude,
           Math.max(1, this.flight.count || bm.n || 1), holes, hspan, mask, trim,
@@ -11229,7 +11642,7 @@ export class Battle {
       // her cruising attitude.
       const pitch = Number.isFinite(bm.pt)
         ? (nx && Number.isFinite(nx.pt) ? lerp(bm.pt, nx.pt, t) : bm.pt) : 0.05;
-      if (drawn) {
+      if (drawn && !sighted) {
         this.scene.heavies.add(
           bm.b || 'lancaster', x, y, z, h, bank, pitch,
           Math.max(1, bm.n || 1), holes, hspan, drawn, trim, poses,
@@ -12111,6 +12524,8 @@ export class Battle {
       this.input.orbiting = false;
       return;
     }
+    // At a gunship's sight: see gunSightCamera.
+    if (this.gsSight && !riding && this.gunSightCamera(cam, dt)) return;
     if (this.turret && !riding) {
       // In one of her turrets. The eye is on the mounting, the drag turns the
       // gunner's head, and the head does not go outside the cone the mounting

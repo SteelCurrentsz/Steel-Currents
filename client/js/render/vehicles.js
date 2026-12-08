@@ -15,6 +15,8 @@ import {
   SHERMAN_HULL, SHERMAN_TURRET, SHERMAN_RING, SHERMAN_MUZZLE, LCM_HULL, LCM_RAMP, LCM_HINGE,
 } from './vehicles.data.js';
 import { TIGER_HULL, TIGER_TURRET, TIGER_RING, TIGER_TRUNNIONS, TIGER_MUZZLE } from './tiger.data.js';
+import { CHIHA_HULL, CHIHA_TURRET, CHIHA_RING, CHIHA_TRUNNIONS, CHIHA_MUZZLE } from './chiha.data.js';
+import { T34_HULL, T34_TURRET, T34_RING, T34_TRUNNIONS, T34_MUZZLE } from './t34.data.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { mergeStatic } from './merge.js';
 import { bySection } from './interior.js';
@@ -75,6 +77,12 @@ function materials() {
     tiger: new THREE.MeshPhongMaterial({
       vertexColors: true, color: 0xf0d79a, specular: 0x14130f, shininess: 8, side: THREE.DoubleSide,
       emissive: 0x1c180e,
+    }),
+    // The Chi-Ha and the T-34 wear their own models' paint: the Army's
+    // khaki-brown and green, and the Red Army's 4BO green.
+    own: new THREE.MeshPhongMaterial({
+      vertexColors: true, specular: 0x14160f, shininess: 8, side: THREE.DoubleSide,
+      emissive: 0x14160e,
     }),
     // The model is one flat light grey; she is painted the Navy's haze grey.
     craft: new THREE.MeshPhongMaterial({
@@ -145,6 +153,47 @@ export function buildTiger(g) {
   g.userData.guns.push({ node: gun, muzzleZ: TIGER_MUZZLE - TIGER_TRUNNIONS[2], bore: 0.088, stroke: 0.58 });
   g.userData.tank = true;
 }
+
+/**
+ * A tank built as the Tiger is, off one of the owner's models: her hull, and
+ * her turret with its gun cut free to train about her ring.
+ */
+function tankBuilder(key, HULL, TURRET, RING, TRUN, MUZZLE, bore, stroke, mat) {
+  return (g) => {
+    const m = materials()[mat];
+    const hull = new THREE.Mesh(geo(`${key}-hull`, HULL), m);
+    hull.castShadow = true;
+    g.add(hull);
+    const turret = new THREE.Group();
+    turret.position.set(...RING);
+    turret.userData.dynamic = true;
+    turret.userData.tankTurret = true;
+    const t = new THREE.Mesh(geo(`${key}-turret`, TURRET), m);
+    t.castShadow = true;
+    turret.add(t);
+    const gun = new THREE.Group();
+    gun.userData.dynamic = true;
+    gun.position.set(0, TRUN[1], TRUN[2]);
+    turret.add(gun);
+    g.add(turret);
+    (g.userData.turn || (g.userData.turn = [])).push(turret);
+    g.userData.guns.push({ node: gun, muzzleZ: MUZZLE - TRUN[2], bore, stroke });
+    g.userData.tank = true;
+  };
+}
+
+/**
+ * The Type 97 Chi-Ha Shinhoto, off "Type 97 Chi-Ha Shinhoto 47"
+ * (https://skfb.ly/pvu7o) by 42manako, under Creative Commons Attribution
+ * 4.0 and credited on the Credits screen.
+ */
+export const buildChiha = tankBuilder('chiha', CHIHA_HULL, CHIHA_TURRET, CHIHA_RING, CHIHA_TRUNNIONS, CHIHA_MUZZLE, 0.047, 0.2, 'own');
+
+/**
+ * The T-34-85, off "T-34-85" (https://skfb.ly/oDyBE) by FlashPoint, under
+ * Creative Commons Attribution 4.0 and credited on the Credits screen.
+ */
+export const buildT34 = tankBuilder('t34', T34_HULL, T34_TURRET, T34_RING, T34_TRUNNIONS, T34_MUZZLE, 0.085, 0.32, 'own');
 
 /** How far the ramp turns about its hinge to lie on the sand, and how long it takes. */
 const RAMP_DOWN = 0.86;

@@ -4651,3 +4651,41 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .fly-stores-head em { display: none; }
   .fly-stores-list { max-height: 34vh; overflow-y: auto; }
 }
+
+/* A gunship's gun sight: the sensor's picture, a dark frame round it, the
+   cross in the middle, her guns along the top and the glass to one side. */
+.gs-sight {
+  position: fixed; z-index: 12;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%);
+}
+/* Over the cockpit while she is flown: its drag surface stays (the drag lays
+   the sight) and everything else on it is put away. */
+.cockpit.gs-on > :not(.fly-swipe) { visibility: hidden; }
+.gs-frame i { position: absolute; width: 46px; height: 46px; border: 2px solid rgba(230, 240, 230, 0.75); }
+.gs-frame i:nth-child(1) { left: 14vw; top: 16vh; border-right: 0; border-bottom: 0; }
+.gs-frame i:nth-child(2) { right: 14vw; top: 16vh; border-left: 0; border-bottom: 0; }
+.gs-frame i:nth-child(3) { left: 14vw; bottom: 16vh; border-right: 0; border-top: 0; }
+.gs-frame i:nth-child(4) { right: 14vw; bottom: 16vh; border-left: 0; border-top: 0; }
+.gs-guns {
+  position: absolute; left: 50%; top: calc(12vh + 2.8rem); transform: translateX(-50%);
+  display: flex; gap: 0.4rem; pointer-events: auto;
+}
+.gs-gun, .gs-zoom, .gs-take {
+  padding: 0.35rem 0.8rem; min-height: 34px;
+  background: rgba(8, 19, 31, 0.86); border: 1px solid var(--panel-line);
+  color: var(--sand); font-family: var(--ui); font-size: 0.64rem;
+  font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer;
+}
+.gs-gun.on { background: var(--sand); color: #0b141d; }
+.gs-zoom {
+  position: absolute; right: max(1.2rem, env(safe-area-inset-right)); bottom: calc(16vh + 110px);
+  pointer-events: auto;
+}
+.gs-take {
+  position: fixed; z-index: 12; right: max(1.2rem, env(safe-area-inset-right)); top: 30vh;
+  border-color: var(--sand);
+}
+.gs-take[hidden] { display: none; }
+.gs-sight.masked .gun-cross .gp { background: var(--enemy); }
+.gs-sight.masked .gun-cross .gt { background: rgba(226, 86, 79, 0.92); }
+.gs-sight.masked .gun-cross .gring { border-color: rgba(226, 86, 79, 0.5); }

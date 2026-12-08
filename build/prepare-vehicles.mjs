@@ -24,7 +24,8 @@
 // ONLY=tiger builds the Tiger I alone (client/js/render/tiger.data.js), and
 // ONLY=flak88 the 8.8 cm Flak 37 alone (client/js/render/flak88.data.js):
 // "88mmFlak37" (https://skfb.ly/S8Ls) by Arkikon, CC BY 4.0, read from
-// assets/models/88mmflak37-balanced-compressed.glb.
+// assets/models/88mmflak37-balanced-compressed.glb. ONLY=chiha and ONLY=t34
+// build the Type 97 Chi-Ha and the T-34-85 (see SPECS, near the end).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -109,9 +110,12 @@ async function flatten(file) {
   };
   const paint = [];
   for (const m of j.materials || []) {
+    // Metal-rough, or the older spec-gloss whose diffuse is the paint (the T-34's).
+    const sg = m.extensions && m.extensions.KHR_materials_pbrSpecularGlossiness;
     const pbr = m.pbrMetallicRoughness || {};
-    const f = pbr.baseColorFactor || [1, 1, 1, 1];
-    paint.push({ name: m.name, f, tex: pbr.baseColorTexture ? await texture(pbr.baseColorTexture.index) : null });
+    const f = (sg && sg.diffuseFactor) || pbr.baseColorFactor || [1, 1, 1, 1];
+    const bt = (sg && sg.diffuseTexture) || pbr.baseColorTexture;
+    paint.push({ name: m.name, f, tex: bt ? await texture(bt.index) : null });
   }
   const colourAt = (mi, u, v) => {
     const p = paint[mi] || { f: [0.6, 0.6, 0.6, 1] };
@@ -130,8 +134,11 @@ async function flatten(file) {
   };
 
   const P = [], C = [], T = [], TM = [], TC = [], TN = [];
-  const walk = (ni, parent) => {
+  // Each node's name with its parents', so a part can be found by the group it hangs in.
+  const paths = [];
+  const walk = (ni, parent, up = '') => {
     const n = j.nodes[ni];
+    paths[ni] = `${up}/${n.name || ''}`;
     const w = mul(parent, compose(n));
     if (n.mesh !== undefined) {
       const a = [w[0], w[1], w[2], w[4], w[5], w[6], w[8], w[9], w[10]];
@@ -170,11 +177,11 @@ async function flatten(file) {
         }
       }
     }
-    for (const c of n.children || []) walk(c, w);
+    for (const c of n.children || []) walk(c, w, paths[ni]);
   };
   const I = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   for (const r of j.scenes[j.scene || 0].nodes) walk(r, I);
-  return { P, C, T, TM, TC, TN, names: j.nodes.map((n) => n.name || ''), mats: (j.materials || []).map((m) => m.name) };
+  return { P, C, T, TM, TC, TN, paths, names: j.nodes.map((n) => n.name || ''), mats: (j.materials || []).map((m) => m.name) };
 }
 
 function bounds(P, T) {
@@ -268,6 +275,22 @@ function pack(p) {
   parts.push(Buffer.alloc(pad), Buffer.from(ix.buffer));
   console.log(`  ${n} points, ${p.I.length / 3} faces`);
   return Buffer.concat(parts).toString('base64');
+}
+
+// PROBE=<model file under assets/models> lists each node's faces and box, and stops.
+if (process.env.PROBE) {
+  const m = await flatten(path.join(ROOT, 'assets/models', process.env.PROBE));
+  const by = new Map();
+  for (let t = 0; t < m.T.length / 3; t++) {
+    const k = `${m.names[m.TN[t]]} (${m.mats[m.TM[t]]})`;
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(t);
+  }
+  for (const [k, tris] of by) {
+    const b = bounds(m.P, tris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]));
+    console.log(k.padEnd(60), String(tris.length).padStart(7), b.lo.map((v) => v.toFixed(3)).join(','), '..', b.hi.map((v) => v.toFixed(3)).join(','));
+  }
+  process.exit(0);
 }
 
 const out = [
@@ -600,4 +623,104 @@ if (ONLY === 'flak88') {
   const FOUT = path.join(ROOT, 'client/js/render/flak88.data.js');
   writeFileSync(FOUT, o.join('\n') + '\n');
   console.log('wrote', path.relative(ROOT, FOUT));
+}
+
+// ---- the Type 97 Chi-Ha and the T-34-85 ----------------------------------------------
+// Built as the Tiger is: her hull, and her turret with its gun (and whatever
+// else rides on it) cut free to train about her ring.
+//
+// ONLY=chiha: "Type 97 Chi-Ha Shinhoto 47" (https://skfb.ly/pvu7o) by
+// 42manako, CC BY 4.0, read from
+// assets/models/type_97_chi-ha_shinhoto_47-balanced-compressed.glb. Drawn in
+// centimetres, her length along +x with her gun that way; she is put at her
+// real length, 5.55 m. Her turret group, the hatches and the gun's mantlet,
+// the gun, the Type 97 in the turret's back and the Type 99 on its roof
+// train together; the Type 97 in her bow stays with her hull.
+//
+// ONLY=t34: "T-34-85" (https://skfb.ly/oDyBE) by FlashPoint, CC BY 4.0, read
+// from assets/models/t-34-85-balanced-compressed.glb. Drawn in metres, her
+// gun down -z. Her turret is the Turret_02 node with gun_09; she turns about
+// the turret node's own origin, which is her ring. Each track is drawn twice
+// in the model (segment and segment2, the second a frame of its animation),
+// so the second is left out.
+const SPECS = {
+  chiha: {
+    file: 'type_97_chi-ha_shinhoto_47-balanced-compressed.glb',
+    name: 'CHIHA', credit: '"Type 97 Chi-Ha Shinhoto 47" (https://skfb.ly/pvu7o) by 42manako, CC BY 4.0.',
+    fwd: [1, 0, 0], length: 5.55,
+    drop: () => false,
+    turret: (p) => /\/(turret_|gun_|gun_rot_|cover0|mgun3_|type_99_lmg|detail7_)/.test(p),
+    gun: (p) => /\/gun_gun/.test(p),
+    ring: (p) => /\/turret_turret/.test(p),
+    hullWant: 7000, turWant: 3500,
+  },
+  t34: {
+    file: 't-34-85-balanced-compressed.glb',
+    name: 'T34', credit: '"T-34-85" (https://skfb.ly/oDyBE) by FlashPoint, CC BY 4.0.',
+    fwd: [0, 0, -1], length: 6.1,
+    drop: (p) => /\/segment2/.test(p),
+    turret: (p) => /\/(Turret_02|gun_09_Shape)/.test(p),
+    gun: (p) => /\/gun_09_Shape/.test(p),
+    // The turret node's own origin, in the model's metres.
+    pivot: [0, 1.5376, -0.6523],
+    hullWant: 10000, turWant: 5000,
+  },
+};
+if (SPECS[ONLY]) {
+  const S = SPECS[ONLY];
+  const m = await flatten(path.join(ROOT, 'assets/models', S.file));
+  const pathOf = (t) => m.paths[m.TN[t]] || '';
+  const all = Array.from({ length: m.T.length / 3 }, (_, i) => i).filter((t) => !S.drop(pathOf(t)));
+  const vs = (tris) => tris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]);
+  const turTris = all.filter((t) => S.turret(pathOf(t)));
+  const hullTris = all.filter((t) => !S.turret(pathOf(t)));
+  const gunTris = all.filter((t) => S.gun(pathOf(t)));
+  const f = S.fwd;
+  // Across: up x forward, so she is turned, never mirrored (+x her left).
+  const L = [1 * f[2] - 0 * f[1], 0 * f[0] - 0 * f[2], 0 * f[1] - 1 * f[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const hb = bounds(m.P, vs(hullTris));
+  const lo = [], hi = [];
+  for (let c = 0; c < 3; c++) { lo.push(hb.lo[c]); hi.push(hb.hi[c]); }
+  const longAx = f.findIndex((v) => v !== 0);
+  const scale = S.length / (hi[longAx] - lo[longAx]);
+  const mid = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
+  const frame = (o) => (x, y, z) => {
+    const p = [x - o[0], y - o[1], z - o[2]];
+    return [dot(p, L) * scale, p[1] * scale, dot(p, f) * scale];
+  };
+  let pivot = S.pivot;
+  if (!pivot) {
+    const rb = bounds(m.P, vs(all.filter((t) => S.ring(pathOf(t)))));
+    pivot = [(rb.lo[0] + rb.hi[0]) / 2, rb.lo[1], (rb.lo[2] + rb.hi[2]) / 2];
+  }
+  const hullPart = part(m, hullTris, S.hullWant, frame(mid));
+  const turPart = part(m, turTris, S.turWant, frame(pivot));
+  const ringAt = frame(mid)(...pivot);
+  // The gun's trunnions: the back of the gun, at the height of its bore.
+  const gb = bounds(m.P, vs(gunTris));
+  const g0 = [0, 1, 2].map((c) => (gb.lo[c] + gb.hi[c]) / 2);
+  g0[longAx] = f[longAx] > 0 ? gb.lo[longAx] : gb.hi[longAx];
+  const trun = frame(pivot)(...g0);
+  let mz = -Infinity;
+  for (let i = 2; i < turPart.P.length; i += 3) mz = Math.max(mz, turPart.P[i]);
+  let top = -Infinity;
+  for (let i = 1; i < hullPart.P.length; i += 3) top = Math.max(top, hullPart.P[i]);
+  for (let i = 1; i < turPart.P.length; i += 3) top = Math.max(top, turPart.P[i] + ringAt[1]);
+  const wide = (hb.hi[0] - hb.lo[0] + hb.hi[2] - hb.lo[2] - (hi[longAx] - lo[longAx])) * scale;
+  console.log(ONLY, 'scale', scale.toFixed(4), 'width', wide.toFixed(2), 'height', top.toFixed(2),
+    'ring', ringAt.map((v) => v.toFixed(2)), 'trunnions', trun.map((v) => v.toFixed(2)), 'muzzle', mz.toFixed(2));
+  const o = [
+    `// Generated by build/prepare-vehicles.mjs (ONLY=${ONLY}) from the model:`,
+    `// ${S.credit}`,
+    '// Do not hand-edit -- regenerate from the source asset instead.',
+  ];
+  console.log('  hull'); o.push(`export const ${S.name}_HULL = "${pack(hullPart)}";`);
+  console.log('  turret'); o.push(`export const ${S.name}_TURRET = "${pack(turPart)}";`);
+  o.push(`export const ${S.name}_RING = [${ringAt.map((v) => +v.toFixed(3)).join(', ')}];`);
+  o.push(`export const ${S.name}_TRUNNIONS = [${trun.map((v) => +v.toFixed(3)).join(', ')}];`);
+  o.push(`export const ${S.name}_MUZZLE = ${+mz.toFixed(3)};`);
+  const OUTF = path.join(ROOT, `client/js/render/${ONLY}.data.js`);
+  writeFileSync(OUTF, o.join('\n') + '\n');
+  console.log('wrote', path.relative(ROOT, OUTF), (o.join('\n').length / 1024).toFixed(0), 'KiB');
 }

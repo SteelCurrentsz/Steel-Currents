@@ -5,7 +5,7 @@ import {
   manGun, layGun, shootGun, assignMount, setMountOff,
   steerToWaypoint,
   launchStrike, strikeAim, useRepair, useSmoke, setParty, DT, TICK_RATE, flyPlane, dropOrdnance,
-  releasePlane, strafe, flyBomber, holdJetGuns, dropStick, gunTurret, gunRear,
+  releasePlane, strafe, flyBomber, holdJetGuns, dropStick, gunTurret, gunRear, layGunship,
   dropCharges, setChargeDepth, orderPending, ORDER_WINDUP, siteBattery,
   commandBattery, pinBattery, layBattery, triggerBattery, trainBattery, orderAttack, driveTank, tankGround,
   callEscort, canCallEscort,
@@ -1086,6 +1086,19 @@ export class Room {
           typeof msg.n === 'string' ? msg.n.slice(0, 16) : '',
           Number.isFinite(Number(msg.p)) ? Number(msg.p) : null);
         break;
+      // A gunship's 105s or her 30 mm, laid by hand on a point (`x`, `y`,
+      // `z`) from her gun sight: `f` lets a 105 go, `dt` is how long the 30
+      // mm's trigger has been down, `a` that the point is in the sky.
+      case 'gsg': {
+        const got = layGunship(this.state, ship, msg.i, {
+          guns: Array.isArray(msg.k) ? msg.k.slice(0, 4).map(Number) : [],
+          aim: { x: Number(msg.x), y: Number(msg.y), z: Number(msg.z) },
+          fire: !!msg.f, air: !!msg.a, on: Number(msg.s) || 0,
+          hold: Math.min(0.3, Math.max(0, Number(msg.dt) || 0)),
+        });
+        if (msg.f && got && got !== 'fired' && got !== 'laid') player.send({ t: 'nogs', i: msg.i, why: got });
+        break;
+      }
       // A carrier bomber's back-seat gun, laid and fired by the man in it.
       case 'gunr':
         gunRear(this.state, ship, msg.i, Number(msg.y), Number(msg.p) || 0,

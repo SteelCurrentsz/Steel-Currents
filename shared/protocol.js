@@ -737,6 +737,9 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // What still hangs on an A-10's pylons, which anybody near her can see:
       // Mavericks, bombs and rockets, a machine's worth.
       st: b.stores ? [b.stores.mav, b.stores.bombs, b.stores.rkt] : undefined,
+      // A gunship's guns, to her own side: seconds until each is loaded, so
+      // whoever is on them can see when the next round can go.
+      gc: b.gs && b.team === team ? b.gs.map((g) => Math.max(0, r1(g.cd))) : undefined,
       // Who has her, so nobody takes a formation somebody else is flying.
       pi: b.pilot || 0,
       // What her own side ordered her onto off the plot. The staff's choice

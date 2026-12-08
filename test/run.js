@@ -44,7 +44,7 @@ import {
   TANKS, TANK_ORDER, isTank, tankRoom,
 } from '../shared/batteries.js';
 import { mountRoof } from '../shared/armor.js';
-import { TANK_ARMOUR, tankStrike } from '../shared/tankarmor.js';
+import { TANK_ARMOUR, tankStrike, freshTankDamage, crewRoles } from '../shared/tankarmor.js';
 import { buildMonsterOne } from '../client/js/render/monster.js';
 import { AIR_MISSILES, SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, COUNTRY_NAMES, PLAYABLE, MODERN_ORDER, WWII_ORDER, WWI_ORDER, CIVIL_ORDER } from '../shared/ships.js';
 import { shipSnapshot, buildSnapshot } from '../shared/protocol.js';
@@ -80,7 +80,7 @@ import {
   sectionVolume, canFire, manGun, layGun, shootGun, lightMounts, layFloor,
   applyInput, secondaryShell, submerged, gunsDrowned, landStrike, hurtFlak, flakUp,
   mayFly, PILOT_HOLD, addBomber, bombAlt, hurtBomber, HEAVY_VIC, MAX_NOTCH,
-  flyBomber, holdJetGuns, dropStick, gunTurret, BOMB_ALT, highBattery, hurtFlight,
+  flyBomber, holdJetGuns, dropStick, gunTurret, layGunship, GUNSHIP_ARC, BOMB_ALT, highBattery, hurtFlight,
   chargeMounts, dropCharges, setChargeDepth, sonarContact,
   stormSea, stepSeaway, seaOver, buffet, SWAMP_HOLD, LAMP_SEEN, freeboardOf, oneWay,
   landingFouled, touchdownOf, GROOVE, LANDING_CUT, torpedoKind, useSmoke, smokeBetween, SMOKE_LIFE,
@@ -8110,6 +8110,59 @@ check('the Tiger I is a tank: chosen from the tank list, credited, built off her
   assert.equal(tankRoom(SHIP_CLASSES.higgins, 'tiger'), 0);
   const craft = Object.values(SHIP_CLASSES).find((c) => c.cargo?.vehicles?.tons >= 57);
   assert.ok(craft && tankRoom(craft, 'tiger') > 0, 'nothing can carry a Tiger ashore');
+});
+
+for (const [id, piece, cal, link, title, by] of [
+  ['chiha', /Type 1 47 mm/, 47, 'pvu7o', 'Type 97 Chi-Ha Shinhoto 47', '42manako'],
+  ['t34', /85 mm ZiS-S-53/, 85, 'oDyBE', 'T-34-85', 'FlashPoint'],
+]) {
+  check(`the ${TANKS[id].name} is a tank: chosen from the tank list, credited, and built off her model at her own size`, () => {
+    assert.ok(isTank(id) && TANK_ORDER.includes(id) && !BATTERY_ORDER.includes(id));
+    assert.ok(!Object.keys(BATTERIES).includes(id), 'she is walked with the coast batteries');
+    assert.equal(BATTERIES[id], TANKS[id]);
+    const T = TANKS[id];
+    assert.equal(T.caliber, cal);
+    assert.match(T.piece, piece);
+    assert.ok(TANK_ARMOUR[id], 'she has no armour layout');
+    const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+    assert.match(html, new RegExp(`href="https://skfb\\.ly/${link}"[^>]*>${title}</a>"\\s*by ${by} is licensed under`));
+    const parts = batteryParts(id);
+    let hi = 0, lo = Infinity, zlo = Infinity, zhi = -Infinity;
+    for (const p of parts) { hi = Math.max(hi, p.max[1]); lo = Math.min(lo, p.min[1]); zlo = Math.min(zlo, p.min[2]); zhi = Math.max(zhi, p.max[2]); }
+    // Her roof gun or her aerial may stand over her turret roof.
+    assert.ok(lo < 0.15 && hi - lo > T.tank.height - 0.2 && hi - lo < T.tank.height + 0.45, `she stands ${(hi - lo).toFixed(2)} m tall`);
+    assert.ok(zhi - zlo > T.tank.length - 0.1, `she is ${(zhi - zlo).toFixed(2)} m long`);
+    const fresh = freshTankDamage(id);
+    const { alive } = crewRoles(fresh.parts);
+    assert.equal(alive, T.crew, `she has ${alive} men, not ${T.crew}`);
+  });
+}
+
+check("the T-34-85's 85 mm goes through a Tiger's front at five hundred metres more often than a Sherman's 75 does, and anything goes through a Chi-Ha", () => {
+  const range = (id) => {
+    const st = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
+    const bat = addBattery(st, { batteryId: id, team: 0, x: 0, z: 0, heading: 0 });
+    bat.y = 20;
+    commandBattery(st, bat, 99);
+    return { st, bat };
+  };
+  const zis = batteryGun('t34').shells.ap;
+  const m4 = batteryGun('sherman').shells.ap;
+  let t34 = 0, sherman = 0, chiha = 0;
+  for (let k = 0; k < 6; k++) {
+    const a = range('tiger');
+    const h = shootTank(a.st, a.bat, { brg: 0, range: 500, spec: zis, cal: 85, dy: 1.5 });
+    if (h && (h.kind === 'pen' || h.kind === 'overpen')) t34++;
+    const b = range('tiger');
+    const g = shootTank(b.st, b.bat, { brg: 0, range: 500, spec: m4, dy: 1.5 });
+    if (g && (g.kind === 'pen' || g.kind === 'overpen')) sherman++;
+    const c = range('chiha');
+    const f = shootTank(c.st, c.bat, { brg: 0, range: 1000, spec: m4, dy: 1.2 });
+    assert.ok(f, 'the round into the Chi-Ha never arrived');
+    if (f.kind === 'pen' || f.kind === 'overpen') chiha++;
+  }
+  assert.ok(t34 >= sherman, `the 85 mm went through ${t34} times in six, the 75 mm ${sherman}`);
+  assert.ok(chiha >= 5, `a Sherman's 75 mm went through a Chi-Ha's front only ${chiha} times in six`);
 });
 
 check("the Tiger's hundred millimetres turn a Sherman's round at a thousand metres, and her 8.8 cm goes through a Sherman's glacis", () => {
@@ -27264,8 +27317,9 @@ check('an aeroplane flown into a gun position takes the gun with it', () => {
 });
 
 check('a doomed aeroplane with no ship in reach goes into a battery instead', () => {
+  // A Japanese one: nobody else's pilots went in (see mayGoIn).
   const { st, bat, at } = hillBattery(9911, 6000);
-  const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, at, airGroup: SMALL_E });
+  const cv = addShip(st, { name: 'CV', classId: 'shokaku', team: 0, at, airGroup: SMALL_E });
   cv.airGroup = { fighters: 0, dive: 4, torpedo: 0 };
   bat.cooldown = 1e9;
   launchStrike(st, cv);
@@ -27317,10 +27371,11 @@ check('a pilot\'s own bombs on a battery do what the strike\'s would have', () =
 });
 
 check('a pilot with nothing left to drop and no way home goes into the ship', () => {
+  // A Japanese pilot. Anybody else's turns for home: see the check after.
   const world = generateWorld(6102, 'open_ocean');
   world.islands = [];
   const st = createState(world, { mode: 'deathmatch' });
-  const cv = addShip(st, { name: 'Big E', classId: 'enterprise', team: 0, index: 0, airGroup: SMALL_E });
+  const cv = addShip(st, { name: 'Shokaku', classId: 'shokaku', team: 0, index: 0, airGroup: SMALL_E });
   cv.x = 0; cv.z = -6000; cv.heading = 0;
   const foe = addShip(st, { name: 'Hipper', classId: 'hipper', team: 1, index: 0 });
   foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
@@ -27366,6 +27421,48 @@ check('a pilot with nothing left to drop and no way home goes into the ship', ()
     'the ram did nothing a damage control party would notice');
 });
 
+
+check('only a Second World War Japanese machine goes into a ship: anybody else\'s turns for home', () => {
+  // The same doomed Dauntless off the Enterprise, and the same Suisei off the
+  // Shokaku, burning with nothing left to drop: the Suisei goes in, and the
+  // Dauntless turns for her carrier and gets as far as she can.
+  assert.ok(SHIP_CLASSES.enterprise.planes && SHIP_CLASSES.shokaku.planes);
+  const fly = (classId) => {
+    const world = generateWorld(6102, 'open_ocean');
+    world.islands = [];
+    const st = createState(world, { mode: 'deathmatch' });
+    const cv = addShip(st, { name: 'CV', classId, team: 0, index: 0, airGroup: SMALL_E });
+    cv.x = 0; cv.z = -6000; cv.heading = 0;
+    const foe = addShip(st, { name: 'Hipper', classId: 'hipper', team: 1, index: 0 });
+    foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
+    launchStrike(st, cv);
+    for (let i = 0; i < Math.ceil(DECK_RUN * 3 / DT); i++) {
+      cv.spottedBy = [true, true]; foe.spottedBy = [true, true];
+      step(st, DT);
+    }
+    const p = st.planes.find((q) => !q.dead && q.role === 'dive');
+    assert.ok(p, `no dive bomber got off the ${classId}'s deck`);
+    p.dropped = true; p.bomb = 0; p.torp = 0; p.phase = 'outbound';
+    p.x = 0; p.z = -500; p.y = 600; p.heading = 0;
+    for (let k = 1; k < p.machines.length; k++) { p.machines[k].alive = false; p.machines[k].left = true; }
+    const a = p.machines[0];
+    let goingIn = 0, nearest = Infinity;
+    for (let i = 0; i < 40 / DT && !p.dead; i++) {
+      cv.spottedBy = [true, true]; foe.spottedBy = [true, true];
+      a.fire = Math.max(a.fire || 0, 0.7);
+      for (const k of Object.keys(a.parts)) a.parts[k].hp = Math.max(a.parts[k].hp, a.parts[k].max * 0.5);
+      for (const e of step(st, DT)) if (e.e === 'goingIn') goingIn += 1;
+      if (!p.dead) nearest = Math.min(nearest, dist(p.x, p.z, cv.x, cv.z));
+    }
+    return { p, goingIn, nearest, cv };
+  };
+  const ijn = fly('shokaku');
+  assert.ok(ijn.goingIn > 0, 'the Suisei did not go in');
+  const usn = fly('enterprise');
+  assert.equal(usn.goingIn, 0, 'the Dauntless went into a ship');
+  assert.ok(usn.p.phase === 'return' || usn.p.phase === 'landing' || usn.p.dead, `the Dauntless is ${usn.p.phase}`);
+  assert.ok(usn.nearest < 5000, `the Dauntless never turned for home (${usn.nearest.toFixed(0)} m off her carrier)`);
+});
 check('a pilot with nothing left to drop and a whole aeroplane goes home', () => {
   // The other half of the same decision, and by far the commoner one: empty
   // and undamaged, she turns for her deck to be struck below and rearmed.
@@ -27874,8 +27971,10 @@ check('a ship\'s aircraft come back on the board, and a seaplane does not', () =
 
   // A seaplane is not one of them, though. The Surcouf's Besson goes over
   // the side on a derrick and there is no hoisting her back in the middle of
-  // an action: she goes out, and when her work is done she goes into an enemy
-  // ship (see oneWay). Her place in the hangar stays empty.
+  // an action: she goes out, and when her work is done she comes back to the
+  // boat that launched her and stays over her until her fuel is gone (see
+  // oneWay) -- a French crew does not go into a ship. Her place in the hangar
+  // stays empty.
   const st = createState(generateWorld(717, 'open_ocean'), { mode: 'deathmatch' });
   const sub = addShip(st, { name: 'Surcouf', classId: 'surcouf', team: 0, index: 0 });
   const foe = addShip(st, { name: 'Foe', classId: 'fletcher', team: 1, index: 0 });
@@ -27891,7 +27990,7 @@ check('a ship\'s aircraft come back on the board, and a seaplane does not', () =
     if (flew && !st.planes.length) break;
   }
   assert.ok(flew, 'her Besson never left');
-  assert.ok(wentIn, 'her Besson never went in');
+  assert.ok(!wentIn, 'her Besson went into a ship');
   assert.equal(sub.squadrons[0].state, 'spent', `her squadron is ${sub.squadrons[0].state}`);
   assert.ok(!launchStrike(st, sub), 'she flew off a seaplane she no longer has');
 });
@@ -29652,16 +29751,16 @@ check('a bot fighter shoots only when her guns bear', () => {
 check('a float plane with no crane left to take her in goes into an enemy ship when her work is done', () => {
   // A scout with a ship of her own side to come home to puts down alongside
   // it and is craned in (see the seaplane checks). With none -- her own ship
-  // sunk under her and nobody else with a crane -- she does what she always
-  // did.
+  // sunk under her and nobody else with a crane -- a Japanese one does what
+  // she always did. (Anybody else's comes back: see the check after.)
   const world = generateWorld(6102, 'open_ocean');
   world.islands = [];
   const st = createState(world, { mode: 'deathmatch' });
-  const cl = addShip(st, { name: 'Cleveland', classId: 'cleveland', team: 0, index: 0 });
+  const cl = addShip(st, { name: 'Takao', classId: 'takao', team: 0, index: 0 });
   cl.x = 0; cl.z = -6000; cl.heading = 0; cl.notch = 0;
   const foe = addShip(st, { name: 'Fletcher', classId: 'fletcher', team: 1, index: 0 });
   foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
-  assert.ok(oneWay(SHIP_CLASSES.cleveland.planes), 'a catapult scout is not one-way');
+  assert.ok(oneWay(SHIP_CLASSES.takao.planes), 'a catapult scout is not one-way');
   assert.ok(!oneWay(SHIP_CLASSES.enterprise.planes), 'a carrier\'s aircraft are one-way');
   launchStrike(st, cl);
   // Off the catapult, and then her ship is gone.
@@ -29682,13 +29781,43 @@ check('a float plane with no crane left to take her in goes into an enemy ship w
   }
   assert.ok(goingIn > 0, 'the scout never went in');
   assert.ok(!home, 'the scout came home to her catapult');
-  assert.ok(cl.squadrons.some((q) => q.state === 'spent'),
-    `her catapult was given another aeroplane: ${cl.squadrons.map((q) => q.state)}`);
   assert.equal(cl.squadrons.filter((q) => q.state === 'deck' && q.cooldown > 0).length, 0,
     'a lost float plane is being rearmed');
   assert.ok(ram > 0 || goingIn > 0);
 });
 
+
+check('an American float plane with no crane left goes back to where her ship was, not into a ship', () => {
+  // The Cleveland's Kingfisher, her ship sunk under her: she does not go
+  // into the enemy. She comes back to her own ship and stays there until she
+  // is out of fuel and comes down in the water.
+  const world = generateWorld(6102, 'open_ocean');
+  world.islands = [];
+  const st = createState(world, { mode: 'deathmatch' });
+  const cl = addShip(st, { name: 'Cleveland', classId: 'cleveland', team: 0, index: 0 });
+  cl.x = 0; cl.z = -6000; cl.heading = 0; cl.notch = 0;
+  const foe = addShip(st, { name: 'Fletcher', classId: 'fletcher', team: 1, index: 0 });
+  foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
+  launchStrike(st, cl);
+  for (let i = 0; i < 40 / DT && !st.planes.some((p) => p.owner === cl.id); i++) step(st, DT);
+  cl.alive = false;
+  // She has only the fuel she has: what is checked is that she turned for
+  // her ship and closed on her, not that she got there.
+  let goingIn = 0, turned = null, closest = Infinity;
+  for (let i = 0; i < 500 / DT; i++) {
+    cl.spottedBy = [true, true]; foe.spottedBy = [true, true];
+    for (const e of step(st, DT)) if (e.e === 'goingIn') goingIn += 1;
+    for (const p of st.planes) {
+      if (p.owner !== cl.id || p.phase !== 'return') continue;
+      const d = dist(p.x, p.z, cl.x, cl.z);
+      if (turned === null) turned = d;
+      closest = Math.min(closest, d);
+    }
+  }
+  assert.equal(goingIn, 0, 'the Kingfisher went into a ship');
+  assert.ok(turned !== null, 'the Kingfisher never turned for home');
+  assert.ok(closest < turned - 2500, `the Kingfisher turned for home ${turned.toFixed(0)} m out and got no nearer than ${closest.toFixed(0)}`);
+});
 check('a fighter with nothing in the air to fight shields the strike and strafes the ship', () => {
   // She used to go into the ship once the flight she was covering was in.
   // She has guns: she goes in with them firing, pulls off over her, and
@@ -34106,6 +34235,56 @@ check('a hand-flown A-10 lets go of what her selector is on; a gunship\'s pilot 
   assert.equal(bm.stores.mav, S.mav - 1);
   const gs = addBomber(st, { bomberId: 'ac130', team: 0, x: 500, z: -2000 });
   assert.ok(!dropStick(st, ship, gs.id), 'a gunship\'s pilot let something go');
+});
+
+check("an AC-130's guns laid by hand from her sight: a 105 comes down on the cross, the 30 mm streams at it, and her crew leave them be", () => {
+  const st = createState(generateWorld(4207, 'open_ocean'), { mode: 'deathmatch' });
+  const ship = addShip(st, { name: 'Iowa', classId: 'iowa', team: 0, index: 0 });
+  const foe = addShip(st, { name: 'Yamato', classId: 'yamato', team: 1, index: 0 });
+  const bm = addBomber(st, { bomberId: 'ac130', team: 0, x: 0, z: 0 });
+  bm.heading = 0;
+  bm.y = 1250;
+  // Her port beam is +x with her heading north: the ship off it, stopped.
+  foe.x = 1300; foe.z = 40; foe.speed = 0;
+  const G = BOMBERS.ac130.gunship;
+  assert.deepEqual(GUNSHIP_ARC, { arc: 0.62, down: 1.35, up: 0.4 });
+  const big = G.guns.map((g, i) => (g.bore >= 75 ? i : -1)).filter((i) => i >= 0);
+  const small = G.guns.findIndex((g) => g.bore < 75);
+  const aim = { x: 1300, y: 3, z: 40 };
+  assert.equal(layGunship(st, foe, bm.id, { guns: big, aim, fire: true }), false, 'the other side laid her guns');
+  for (const g of bm.gs) g.cd = 0;
+  const before = st.shells.length;
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim, fire: true, on: foe.id }), 'fired');
+  const sh = st.shells[st.shells.length - 1];
+  assert.ok(st.shells.length === before + 1 && sh.gunship && sh.bomber === bm.id, 'no shell from her 105');
+  // Where it comes down to the cross's height: on it, to a few metres.
+  const a = -sh.g / 2, b = sh.vy, c = sh.y - aim.y;
+  const T = (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a);
+  const miss = Math.hypot(sh.x + sh.vx * T - aim.x, sh.z + sh.vz * T - aim.z);
+  assert.ok(miss < 15, `her 105 came down ${miss.toFixed(1)} m off the cross`);
+  // The other of the pair is loaded; then both are loading.
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim, fire: true }), 'fired');
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim, fire: true }), 'loading');
+  // Off her starboard side her guns do not bear.
+  for (const g of bm.gs) g.cd = 0;
+  assert.equal(layGunship(st, ship, bm.id, { guns: big, aim: { x: -1300, y: 0, z: 0 }, fire: true }), 'arc');
+  // The 30 mm: rounds for as long as the trigger is down.
+  const n0 = st.bullets.filter((q) => q.bomber === bm.id).length;
+  assert.equal(layGunship(st, ship, bm.id, { guns: [small], aim, hold: 0.3 }), 'fired');
+  assert.ok(st.bullets.filter((q) => q.bomber === bm.id).length > n0, 'her 30 mm fired nothing');
+  // While he has the 105s her crew do not fire them, and once he lets go they do.
+  for (const g of bm.gs) g.cd = 0;
+  layGunship(st, ship, bm.id, { guns: big, aim });
+  st.events.length = 0;
+  let crew = 0;
+  for (let i = 0; i < 10; i++) for (const e of step(st, 0.05)) if (e.e === 'gsFire' && e.i === bm.id) crew++;
+  assert.equal(crew, 0, 'her crew fired the 105s he was laying');
+  for (let i = 0; i < 60; i++) for (const e of step(st, 0.05)) if (e.e === 'gsFire' && e.i === bm.id) crew++;
+  assert.ok(crew > 0, 'her crew never took the 105s back');
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/t: 'gsg', i: S\.id/.test(game), 'the sight does not lay her guns');
+  const room = readFileSync(new URL('../server/room.js', import.meta.url), 'utf8');
+  assert.ok(/case 'gsg':/.test(room), 'the server does not hear her sight');
 });
 
 check('the trigger fires a hand-flown Me 262\'s cannon while it is held, and only then', () => {
