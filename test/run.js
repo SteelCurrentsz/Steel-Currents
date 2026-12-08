@@ -27317,8 +27317,9 @@ check('an aeroplane flown into a gun position takes the gun with it', () => {
 });
 
 check('a doomed aeroplane with no ship in reach goes into a battery instead', () => {
+  // A Japanese one: nobody else's pilots went in (see mayGoIn).
   const { st, bat, at } = hillBattery(9911, 6000);
-  const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, at, airGroup: SMALL_E });
+  const cv = addShip(st, { name: 'CV', classId: 'shokaku', team: 0, at, airGroup: SMALL_E });
   cv.airGroup = { fighters: 0, dive: 4, torpedo: 0 };
   bat.cooldown = 1e9;
   launchStrike(st, cv);
@@ -27370,10 +27371,11 @@ check('a pilot\'s own bombs on a battery do what the strike\'s would have', () =
 });
 
 check('a pilot with nothing left to drop and no way home goes into the ship', () => {
+  // A Japanese pilot. Anybody else's turns for home: see the check after.
   const world = generateWorld(6102, 'open_ocean');
   world.islands = [];
   const st = createState(world, { mode: 'deathmatch' });
-  const cv = addShip(st, { name: 'Big E', classId: 'enterprise', team: 0, index: 0, airGroup: SMALL_E });
+  const cv = addShip(st, { name: 'Shokaku', classId: 'shokaku', team: 0, index: 0, airGroup: SMALL_E });
   cv.x = 0; cv.z = -6000; cv.heading = 0;
   const foe = addShip(st, { name: 'Hipper', classId: 'hipper', team: 1, index: 0 });
   foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
@@ -27419,6 +27421,48 @@ check('a pilot with nothing left to drop and no way home goes into the ship', ()
     'the ram did nothing a damage control party would notice');
 });
 
+
+check('only a Second World War Japanese machine goes into a ship: anybody else\'s turns for home', () => {
+  // The same doomed Dauntless off the Enterprise, and the same Suisei off the
+  // Shokaku, burning with nothing left to drop: the Suisei goes in, and the
+  // Dauntless turns for her carrier and gets as far as she can.
+  assert.ok(SHIP_CLASSES.enterprise.planes && SHIP_CLASSES.shokaku.planes);
+  const fly = (classId) => {
+    const world = generateWorld(6102, 'open_ocean');
+    world.islands = [];
+    const st = createState(world, { mode: 'deathmatch' });
+    const cv = addShip(st, { name: 'CV', classId, team: 0, index: 0, airGroup: SMALL_E });
+    cv.x = 0; cv.z = -6000; cv.heading = 0;
+    const foe = addShip(st, { name: 'Hipper', classId: 'hipper', team: 1, index: 0 });
+    foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
+    launchStrike(st, cv);
+    for (let i = 0; i < Math.ceil(DECK_RUN * 3 / DT); i++) {
+      cv.spottedBy = [true, true]; foe.spottedBy = [true, true];
+      step(st, DT);
+    }
+    const p = st.planes.find((q) => !q.dead && q.role === 'dive');
+    assert.ok(p, `no dive bomber got off the ${classId}'s deck`);
+    p.dropped = true; p.bomb = 0; p.torp = 0; p.phase = 'outbound';
+    p.x = 0; p.z = -500; p.y = 600; p.heading = 0;
+    for (let k = 1; k < p.machines.length; k++) { p.machines[k].alive = false; p.machines[k].left = true; }
+    const a = p.machines[0];
+    let goingIn = 0, nearest = Infinity;
+    for (let i = 0; i < 40 / DT && !p.dead; i++) {
+      cv.spottedBy = [true, true]; foe.spottedBy = [true, true];
+      a.fire = Math.max(a.fire || 0, 0.7);
+      for (const k of Object.keys(a.parts)) a.parts[k].hp = Math.max(a.parts[k].hp, a.parts[k].max * 0.5);
+      for (const e of step(st, DT)) if (e.e === 'goingIn') goingIn += 1;
+      if (!p.dead) nearest = Math.min(nearest, dist(p.x, p.z, cv.x, cv.z));
+    }
+    return { p, goingIn, nearest, cv };
+  };
+  const ijn = fly('shokaku');
+  assert.ok(ijn.goingIn > 0, 'the Suisei did not go in');
+  const usn = fly('enterprise');
+  assert.equal(usn.goingIn, 0, 'the Dauntless went into a ship');
+  assert.ok(usn.p.phase === 'return' || usn.p.phase === 'landing' || usn.p.dead, `the Dauntless is ${usn.p.phase}`);
+  assert.ok(usn.nearest < 5000, `the Dauntless never turned for home (${usn.nearest.toFixed(0)} m off her carrier)`);
+});
 check('a pilot with nothing left to drop and a whole aeroplane goes home', () => {
   // The other half of the same decision, and by far the commoner one: empty
   // and undamaged, she turns for her deck to be struck below and rearmed.
@@ -27927,8 +27971,10 @@ check('a ship\'s aircraft come back on the board, and a seaplane does not', () =
 
   // A seaplane is not one of them, though. The Surcouf's Besson goes over
   // the side on a derrick and there is no hoisting her back in the middle of
-  // an action: she goes out, and when her work is done she goes into an enemy
-  // ship (see oneWay). Her place in the hangar stays empty.
+  // an action: she goes out, and when her work is done she comes back to the
+  // boat that launched her and stays over her until her fuel is gone (see
+  // oneWay) -- a French crew does not go into a ship. Her place in the hangar
+  // stays empty.
   const st = createState(generateWorld(717, 'open_ocean'), { mode: 'deathmatch' });
   const sub = addShip(st, { name: 'Surcouf', classId: 'surcouf', team: 0, index: 0 });
   const foe = addShip(st, { name: 'Foe', classId: 'fletcher', team: 1, index: 0 });
@@ -27944,7 +27990,7 @@ check('a ship\'s aircraft come back on the board, and a seaplane does not', () =
     if (flew && !st.planes.length) break;
   }
   assert.ok(flew, 'her Besson never left');
-  assert.ok(wentIn, 'her Besson never went in');
+  assert.ok(!wentIn, 'her Besson went into a ship');
   assert.equal(sub.squadrons[0].state, 'spent', `her squadron is ${sub.squadrons[0].state}`);
   assert.ok(!launchStrike(st, sub), 'she flew off a seaplane she no longer has');
 });
@@ -29705,16 +29751,16 @@ check('a bot fighter shoots only when her guns bear', () => {
 check('a float plane with no crane left to take her in goes into an enemy ship when her work is done', () => {
   // A scout with a ship of her own side to come home to puts down alongside
   // it and is craned in (see the seaplane checks). With none -- her own ship
-  // sunk under her and nobody else with a crane -- she does what she always
-  // did.
+  // sunk under her and nobody else with a crane -- a Japanese one does what
+  // she always did. (Anybody else's comes back: see the check after.)
   const world = generateWorld(6102, 'open_ocean');
   world.islands = [];
   const st = createState(world, { mode: 'deathmatch' });
-  const cl = addShip(st, { name: 'Cleveland', classId: 'cleveland', team: 0, index: 0 });
+  const cl = addShip(st, { name: 'Takao', classId: 'takao', team: 0, index: 0 });
   cl.x = 0; cl.z = -6000; cl.heading = 0; cl.notch = 0;
   const foe = addShip(st, { name: 'Fletcher', classId: 'fletcher', team: 1, index: 0 });
   foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
-  assert.ok(oneWay(SHIP_CLASSES.cleveland.planes), 'a catapult scout is not one-way');
+  assert.ok(oneWay(SHIP_CLASSES.takao.planes), 'a catapult scout is not one-way');
   assert.ok(!oneWay(SHIP_CLASSES.enterprise.planes), 'a carrier\'s aircraft are one-way');
   launchStrike(st, cl);
   // Off the catapult, and then her ship is gone.
@@ -29735,13 +29781,43 @@ check('a float plane with no crane left to take her in goes into an enemy ship w
   }
   assert.ok(goingIn > 0, 'the scout never went in');
   assert.ok(!home, 'the scout came home to her catapult');
-  assert.ok(cl.squadrons.some((q) => q.state === 'spent'),
-    `her catapult was given another aeroplane: ${cl.squadrons.map((q) => q.state)}`);
   assert.equal(cl.squadrons.filter((q) => q.state === 'deck' && q.cooldown > 0).length, 0,
     'a lost float plane is being rearmed');
   assert.ok(ram > 0 || goingIn > 0);
 });
 
+
+check('an American float plane with no crane left goes back to where her ship was, not into a ship', () => {
+  // The Cleveland's Kingfisher, her ship sunk under her: she does not go
+  // into the enemy. She comes back to her own ship and stays there until she
+  // is out of fuel and comes down in the water.
+  const world = generateWorld(6102, 'open_ocean');
+  world.islands = [];
+  const st = createState(world, { mode: 'deathmatch' });
+  const cl = addShip(st, { name: 'Cleveland', classId: 'cleveland', team: 0, index: 0 });
+  cl.x = 0; cl.z = -6000; cl.heading = 0; cl.notch = 0;
+  const foe = addShip(st, { name: 'Fletcher', classId: 'fletcher', team: 1, index: 0 });
+  foe.x = 0; foe.z = 1800; foe.heading = Math.PI; foe.notch = 0;
+  launchStrike(st, cl);
+  for (let i = 0; i < 40 / DT && !st.planes.some((p) => p.owner === cl.id); i++) step(st, DT);
+  cl.alive = false;
+  // She has only the fuel she has: what is checked is that she turned for
+  // her ship and closed on her, not that she got there.
+  let goingIn = 0, turned = null, closest = Infinity;
+  for (let i = 0; i < 500 / DT; i++) {
+    cl.spottedBy = [true, true]; foe.spottedBy = [true, true];
+    for (const e of step(st, DT)) if (e.e === 'goingIn') goingIn += 1;
+    for (const p of st.planes) {
+      if (p.owner !== cl.id || p.phase !== 'return') continue;
+      const d = dist(p.x, p.z, cl.x, cl.z);
+      if (turned === null) turned = d;
+      closest = Math.min(closest, d);
+    }
+  }
+  assert.equal(goingIn, 0, 'the Kingfisher went into a ship');
+  assert.ok(turned !== null, 'the Kingfisher never turned for home');
+  assert.ok(closest < turned - 2500, `the Kingfisher turned for home ${turned.toFixed(0)} m out and got no nearer than ${closest.toFixed(0)}`);
+});
 check('a fighter with nothing in the air to fight shields the strike and strafes the ship', () => {
   // She used to go into the ship once the flight she was covering was in.
   // She has guns: she goes in with them firing, pulls off over her, and

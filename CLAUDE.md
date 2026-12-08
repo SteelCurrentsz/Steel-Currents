@@ -254,6 +254,28 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   is near black). `render/flak88.js` builds it; `buildFlak88` in battery.js
   adds the pit (boards, bags, ready rounds, crates).
 
+## Carrier aircraft: dive attacks, let-downs, going in (shared/sim.js)
+
+- A dive bomber's attack (`diveStage`) is flown on her lift by `liftFly`: she
+  banks to point her lift where she wants to go and pulls, and heading, path
+  and bank all come out of that (no separate heading and climb-rate asks).
+  She runs in with the ship off to one side (`peelPoint`, `p.peel`, applied
+  where `p.tx` follows the mark), holds her height the last `DIVE_SETUP`
+  metres, brakes out, peels off when the ship is `DIVE_ROLL_AT` below her
+  horizon (rolls past 90, pulls through on her back, unwinds the same way:
+  `dvUnwind`), dives ~67 deg down a line laid a little past the ship, and
+  pulls out and zooms off on the same flight model. Float planes
+  (`glides`, i.e. `isSeaplane`) glide-bomb instead: `GLIDE_*`, no brakes, no
+  roll onto their back, 34 deg.
+- Ordinary height changes (`ordinary` in the autopilot) let down at most
+  ~15 deg (`LETDOWN_*`), and ease off their sink as the sea comes up; one
+  arriving at `SEA_FLOOR` sinking faster than `SINK_FATAL` goes in. Nothing
+  (`buffet`, `stepAirSpacing`) lifts a plane that is already below 14 m.
+- Only Second World War Japanese machines go into ships (`mayGoIn`,
+  `KAMIKAZE_TYPES`, or an untyped flight off a WW2 `jpn` ship). Anybody
+  else's doomed or one-way machine turns for the ship that launched her
+  (`goHome`) and ditches there when her fuel is gone.
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,

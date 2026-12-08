@@ -6,7 +6,7 @@ import {
   clamp, lerp, wrapAngle, angleDelta, approachAngle, approach, dist, dist2,
   headingTo, localToWorld, worldToLocal, pointInBox, makeRng, gauss, TAU, KNOTS,
 } from './math.js';
-import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS, radarSet } from './ships.js';
+import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS, radarSet, MODERN_SHIPS, WWI_SHIPS } from './ships.js';
 import { TORPEDOES, torpedoDamage } from './torpedoes.js';
 import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
@@ -8201,7 +8201,10 @@ export function buffet(state, p, dt) {
   p.z += w.z * 0.5 * w.blow * dt;
   const rough = w.blow * (w.speed / 36);
   const t = state.t + (p.id || 0) * 1.7;
-  p.y = Math.max(14, p.y + rough * (2.4 * Math.sin(t * 1.13) + 1.3 * Math.sin(t * 3.7 + 0.8)) * dt);
+  // Tossed about, but never down through the wave tops by a gust -- nor up
+  // out of them: one already lower than that is going into the sea, and the
+  // wind does not lift her back out of it.
+  p.y = Math.max(Math.min(p.y, 14), p.y + rough * (2.4 * Math.sin(t * 1.13) + 1.3 * Math.sin(t * 3.7 + 0.8)) * dt);
   p.bank = clamp((p.bank ?? 0) + rough * 0.3 * Math.sin(t * 2.3 + 0.4) * dt, -1.5, 1.5);
 }
 
@@ -14435,6 +14438,19 @@ const AIRFRAME = {
   aew: { climb: 8.0, ceiling: 9500, dive: 26, g: 0.5 },
 };
 
+/**
+ * How an aeroplane changes height in ordinary flight: no more than about
+ * fifteen degrees nose down, never less than eight metres a second to get
+ * anywhere, a pull of half a g at most to get in and out of it -- and the
+ * height she is held above the wave tops, and the sink rate that she cannot
+ * arrive at them with and live.
+ */
+const LETDOWN_SLOPE = 0.27;
+const LETDOWN_MIN = 8;
+const LETDOWN_G = 0.5;
+const SEA_FLOOR = 14;
+const SINK_FATAL = 12;
+
 /** What a strike cruises at, and what it comes down to in order to attack. */
 const CRUISE_ALT = 760;
 /**
@@ -14465,6 +14481,8 @@ const RUN_IN_ALT = { torpedo: 42, dive: 1150, fighter: 300, scout: 260, level: 1
  */
 const DIVE_PERCH = 1500;       // the height she pushes over from
 const DIVE_PUSH = 700;         // and the ground range she does it at
+/** How far out she stops climbing and holds her height to set up the dive. */
+const DIVE_SETUP = 1600;
 const DIVE_DROP = 600;         // her height when the bomb leaves her
 const DIVE_AT = 170;           // and the range -- just inside the release
 /**
@@ -14487,10 +14505,14 @@ const DIVE_AT = 170;           // and the range -- just inside the release
  * fly, and that was what made the dive look wrong.
  */
 const DIVE_ANGLE = 1.22;       // seventy degrees: the dive she rolls out into
-const DIVE_OVER = 2.6;         // how far over she goes: a hundred and fifty degrees
-const DIVE_OVER_TIME = 1.5;    // seconds to roll over onto her back
-const DIVE_OUT_TIME = 1.4;     // and to roll upright again in the dive
-const DIVE_OUT_AT = 0.2;       // she starts back upright this far short of her dive angle
+/** How far under her the ship has gone when she peels off onto it: its depression below the horizon. */
+const DIVE_ROLL_AT = 1.1;
+/** How far to one side of the ship she runs in, as a share of her height over it. */
+const DIVE_PEEL_OFF = 0.3;
+/** The steepest she dives: seventy-five degrees, short of going over the vertical. */
+const DIVE_STEEPEST = 1.31;
+/** How fast she rolls in the attack, radians a second: about ninety degrees a second. */
+const DIVE_ROLL_RATE = 1.6;
 /**
  * And how hard she pulls in each part of it, in gravities: the roll-in is a
  * hard pull with her on her back, and the pull-out at the bottom is the
@@ -14499,6 +14521,23 @@ const DIVE_OUT_AT = 0.2;       // she starts back upright this far short of her 
  */
 const DIVE_PULL_IN = 3.4;
 const DIVE_PULL_OUT = 6;
+/**
+ * A float plane's attack, which is not a dive bomber's. A Kingfisher, a Jake
+ * or an Arado has no dive brakes and was never stressed for a seventy degree
+ * dive and a six g pull-out: she glide-bombs -- in from a lower perch, rolled
+ * over into a shallow dive of thirty-odd degrees, the bomb off low, and a
+ * gentler pull. Flown as a dive bomber she stood a float plane on her nose
+ * from a mile up, which nothing that flew off a catapult ever did.
+ */
+const GLIDE_PERCH = 850;
+const GLIDE_ROLL_AT = 0.62;
+const GLIDE_STEEPEST = 0.6;
+const GLIDE_PULL_OUT = 3.5;
+
+/** Whether this machine's attack is a glide-bombing run rather than a dive. */
+function glides(p) {
+  return isSeaplane(p.type);
+}
 /** The climb she zooms up at out of the bottom of the dive, and for how long. */
 const DIVE_ZOOM = 0.45;
 const DIVE_ZOOM_FOR = 5;
@@ -14560,46 +14599,49 @@ const RUN_IN_BY = { torpedo: 1400, dive: 900, fighter: 600, scout: 800, level: 1
  * Returns what the stage wants of her vertical speed and how hard she may
  * pull to get it, or null when it is her ordinary profile that decides.
  */
-function diveStage(state, p, dt) {
-  const V = Math.max(30, p.as ?? Math.hypot(p.speed || 0, p.vy || 0));
+function diveStage(state, p, dt, home) {
   if (p.dv === 'late') {
     // The bomb is gone and she is still going down after it, wings level,
     // brakes out, watching it fall: until she is down to what is left of
     // the height her pull-out needs, and then she hauls -- too late for
     // some of them. See DIVE_LATE.
-    p.show = 0;
-    if ((p.y ?? 0) - 14 >= pullOutLoss(p) * (p.dvPress || 1)) return { vy: p.vy || 0, g: 1.6 };
+    if ((p.y ?? 0) - 14 >= pullOutLoss(p) * (p.dvPress || 1)) {
+      return { fly: pathDir(p.heading, Math.atan2(p.vy || 0, Math.max(1, p.speed || 0))), nMin: 0.3, nMax: 1.6, k: 0.5 };
+    }
     p.dv = 'pull';
   }
   if (p.dv === 'pull' || p.dv === 'zoom') {
-    // Out of it: brakes in, as hard as she will stand until the nose is
-    // above the horizon -- and then on up, a real zoom climb on the speed
-    // the dive gave her, away from the flak, before she settles into the
-    // climb home. She used to level off at the bottom and potter away at a
-    // cruise climb a few degrees nose up, which is not how anybody left a
-    // ship they had just bombed.
-    //
-    // Drawn banked as far as she is actually turning and no further: she
-    // used to be held wings level the whole way out while the autopilot
-    // swung her round for home, which was a flat skid across the sky.
+    // Out of it: brakes in, and a hard steady pull straight ahead along her
+    // own heading until the nose is above the horizon -- and then on up, a
+    // real zoom climb on the speed the dive gave her, rolling into a climbing
+    // turn for home as she goes. She is flown on her lift all the way: the
+    // turn comes from the bank, and the bank from where she wants to go.
     p.brkWant = 0;
-    const was = p.show || 0;
-    p.show = was + clamp((p.bank || 0) - was, -2.2 * dt, 2.2 * dt);
+    p.peel = undefined;
     if (p.dv === 'pull') {
-      if ((p.vy || 0) > 2) { p.dv = 'zoom'; p.dvT = 0; }
-      return { vy: V * Math.sin(DIVE_ZOOM), g: pullOutG(p) };
+      if ((p.vy || 0) > 2) { p.dv = 'zoom'; p.dvT = 0; p.dvH = p.heading; }
+      return { fly: pathDir(p.heading, DIVE_ZOOM), nMin: 1, nMax: pullOutG(p), k: 4, roll: 0.8 };
     }
     p.dvT = (p.dvT || 0) + dt;
+    const V = Math.max(30, p.as ?? Math.hypot(p.speed || 0, p.vy || 0));
     // Up through her zoom angle and held there while the speed lasts, then
-    // eased over onto her ordinary climb.
+    // handed back to the ordinary autopilot -- at the bank she is actually
+    // in, so the turn carries straight on.
     if (p.dvT > DIVE_ZOOM_FOR || (p.dvT > 1.5 && V < 72)) {
-      p.dv = undefined; p.dvS = undefined; p.show = undefined;
+      p.dv = undefined; p.dvS = undefined;
+      p.bank = clamp(p.show ?? 0, -1.2, 1.2);
+      p.roll = 0;
+      p.show = undefined; p.dvRate = undefined; p.dvN = undefined;
       return null;
     }
-    return { vy: V * Math.sin(DIVE_ZOOM), g: p.dvT < 1.5 ? pullOutG(p) * 0.7 : 1.6 };
+    // Turning for home only once she is climbing: the first second and a
+    // half she holds the heading she pulled out on.
+    const turnIn = clamp((p.dvT - 1) / 2.5, 0, 1);
+    const toward = (p.dvH ?? p.heading) + clamp(angleDelta(p.dvH ?? p.heading, home ?? p.heading), -1.4, 1.4) * turnIn;
+    return { fly: pathDir(toward, DIVE_ZOOM), nMin: 0.6, nMax: p.dvT < 1.5 ? pullOutG(p) * 0.7 : 2.5, k: 1.2, roll: 1.0, maxBank: 1.0 };
   }
   if (p.phase !== 'outbound' || !(p.bomb > 0) || p.dropped) {
-    p.dv = undefined; p.show = undefined; p.brkWant = 0;
+    p.dv = undefined; p.show = undefined; p.brkWant = 0; p.peel = undefined;
     return null;
   }
   const mark = p.targetBat
@@ -14613,45 +14655,43 @@ function diveStage(state, p, dt) {
     p.dv = 'pull';
     p.dvS = undefined;
     p.brkWant = 0;
-    return { vy: V * Math.sin(DIVE_ZOOM), g: DIVE_PULL_OUT };
+    return { fly: pathDir(p.heading, DIVE_ZOOM), nMin: 1, nMax: pullOutG(p), k: 4, roll: 0.8 };
   }
   if (!mark) { p.brkWant = 0; return null; }
   const d = dist(p.x, p.z, mark.x, mark.z);
+  const above = Math.max(1, (p.y ?? 0) - (mark.y || 0));
   if (!p.dv) {
     // Whatever height she has got up to is what she dives from, so long as
     // there is a dive in it: a strike sent at a ship a few miles off is still
     // climbing when it arrives over her, and a dive bomber that waited for
-    // the full perch would never go down at all -- she lobbed it from level
-    // flight instead, which is not what she is for.
-    // She rolls in where the height she has will make a steep dive of it,
-    // with the target going under her wing: the roll and the pull through
-    // carry her on a couple of hundred metres more, and she comes out of it
-    // with the ship sixty-five or seventy degrees under her nose -- and stays
-    // there, because she flies the dive down her sight onto it.
+    // the full perch would never go down at all.
     //
-    // And whatever height that is. One that arrives over her target before
-    // she has climbed to her perch does not go round it climbing for more:
-    // she is there, the flak is on her, and she pushes over from where she is
-    // and lets go lower down the dive instead -- see dropHeight.
-    const at = Math.max(0, (p.y ?? 0) - (mark.y || 0)) * 0.38 + 200;
-    // Brakes out a few seconds short of it, on the level, so that she is
-    // slowed and settled before she goes over.
-    p.brkWant = d < at + (p.speed || 60) * DIVE_BRAKE_LEAD ? 1 : 0;
-    if (d > at) return null;
-    // Over the top. Which way she rolls is the way her target is turning out
-    // from under her, so she comes out of it already pointing at it.
+    // She runs in with her target off to one side of her track (see the
+    // run-in in stepPlanes, `p.peel`), brakes out a few seconds short, and
+    // peels off when the ship has gone far enough under her wing: rolls
+    // toward it, past the vertical, and pulls her nose down through the
+    // horizon onto it with the g pressing her crew into their seats. The
+    // pull swings her heading round toward it as well as pitching her down,
+    // because that is where her lift points, and she comes out of it wings
+    // level seventy degrees down with the ship in her sight.
+    const at = above / Math.tan(glides(p) ? GLIDE_ROLL_AT : DIVE_ROLL_AT);
+    p.brkWant = !glides(p) && d < at + (p.speed || 60) * DIVE_BRAKE_LEAD ? 1 : 0;
+    const off = angleDelta(p.heading, headingTo(p.x, p.z, mark.x, mark.z));
+    // Under her wing, or gone past it: she has missed the moment and goes
+    // now rather than fly on away from it.
+    if (d > at && !(Math.abs(off) > 1.4 && d < above * 1.2)) return null;
     p.dv = 'roll';
     p.dvS = 'over';
     p.dvT = 0;
-    // From the bank she is in already -- coordinated to the turn she is
-    // making, which is how she is drawn up to now -- and not from wings
-    // level: she used to flick level in one frame out of whatever turn she
-    // was in on the run in, and then start over.
-    p.dvB0 = clamp(Math.atan2((p.speed || 0) * (p.turn || 0), G), -1.15, 1.15);
-    p.show = p.dvB0;
-    // What she is diving on. Should that change under her -- it sinks, or
-    // she is given another -- this dive is over: see below.
+    // From the bank she is in already, coordinated to the turn she is making,
+    // which is how she is drawn up to now.
+    p.show = clamp(p.bank ?? Math.atan2((p.speed || 0) * (p.turn || 0), G), -1.3, 1.3);
+    p.dvB0 = p.show;
+    p.dvRate = 0;
+    p.dvN = 1;
+    p.dvUnwind = false;
     p.dvMark = mark.id;
+    p.dvSide = Math.abs(off) > 0.12 ? Math.sign(off) : p.peel || 1;
     // Whether this is the dive she holds on too long. Set now, before she is
     // in it, so nothing about the dive itself decides it.
     const turn = p.wear && p.wear.turn !== undefined ? p.wear.turn : 1;
@@ -14663,69 +14703,171 @@ function diveStage(state, p, dt) {
     p.dvPress = die(1) < late ? DIVE_LATE_LEFT[0] + (DIVE_LATE_LEFT[1] - DIVE_LATE_LEFT[0]) * die(2) : 0;
     // Where the bomb leaves her, fixed for this dive at the height she has
     // to start it from.
-    p.dropY = releaseFor((p.y ?? 0) - (mark.y || 0));
+    p.dropY = releaseFor(above);
     p.perch = Math.max((mark.y || 0) + p.dropY + 60, p.y);
-    const off = angleDelta(p.heading, headingTo(p.x, p.z, mark.x, mark.z));
-    p.dvSide = off >= 0 ? 1 : -1;
-    // Already well over one way, she goes on over that way.
-    if (Math.abs(p.dvB0) > 0.35) p.dvSide = Math.sign(p.dvB0);
   }
-  p.brkWant = 1;
-  // How steep she wants to be: down her line of sight to the ship, which is
-  // what a pilot does with the sight on it, and never shallower than a dive
-  // bomber dives nor so steep she goes past the vertical.
-  const sight = Math.atan2(Math.max(1, (p.y ?? 0) - (mark.y || 0)), Math.max(1, d));
-  const steep = clamp(sight, 0.95, 1.4);
-  const down = -V * Math.sin(steep);
+  p.brkWant = glides(p) ? 0 : 1;
+  // Down her sight onto where the ship will be when the bomb gets there,
+  // never steeper than she can hold without going over the vertical.
+  const V = Math.max(30, p.as ?? Math.hypot(p.speed || 0, p.vy || 0));
+  const fall = clamp(above / Math.max(20, V * 0.9) + 3, 3, 14);
+  const mv = p.targetBat ? { x: 0, z: 0 } : velocityOf(mark);
+  // And her path is laid a little beyond the ship, not on her: the bomb
+  // falls away below the line she is flying, and comes down short of where
+  // her nose is pointing by about as much.
+  const sx = mark.x + (mv.x || 0) * fall, sz = mark.z + (mv.z || 0) * fall;
+  const over = clamp(above * 0.1, 40, 120);
+  const ux = sx - p.x, uz = sz - p.z, ul = Math.max(1, Math.hypot(ux, uz));
+  const ax = sx + (ux / ul) * over, az = sz + (uz / ul) * over;
+  const toward = headingTo(p.x, p.z, ax, az);
+  const sight = Math.atan2(above, Math.max(1, dist(p.x, p.z, ax, az)));
+  const fly = pathDir(toward, -Math.min(sight, glides(p) ? GLIDE_STEEPEST : DIVE_STEEPEST));
   if (p.dv === 'roll') {
     p.dvT += dt;
-    const path = Math.atan2(p.vy || 0, Math.max(1, p.speed || 0));
-    // Eased at both ends of each roll: the rate is nought as it starts and
-    // as it stops, so she rolls like an aeroplane and not like a switch.
-    const ease = (u) => { const c = clamp(u, 0, 1); return c * c * c * (c * (c * 6 - 15) + 10); };
-    if (p.dvS !== 'out') {
-      // Over onto her back.
-      // At her ordinary rate of roll, however far she has to go: from a bank
-      // the other way it is further round, and takes longer.
-      const b0 = (p.dvB0 || 0) * p.dvSide;
-      const overFor = DIVE_OVER_TIME * Math.max(1, (DIVE_OVER - b0) / DIVE_OVER);
-      const bank = b0 + (DIVE_OVER - b0) * ease(p.dvT / overFor);
-      p.show = p.dvSide * bank;
-      // And down through the horizon, as hard as the wing is pointed at the
-      // sea: nothing while it is still on the level side of the vertical,
-      // all of it on her back.
-      const into = clamp((-Math.cos(bank) - 0.05) / 0.8, 0, 1);
-      // A dive that has gone wrong somewhere -- she was knocked about on the
-      // way over -- is still a dive: after six seconds she is in it.
-      if ((into > 0.9 && path <= -(DIVE_ANGLE - DIVE_OUT_AT)) || p.dvT > 6) {
-        p.dvS = 'out';
-        p.dvT0 = p.dvT;
-        p.dvB = bank;
-      }
-      return { vy: into > 0 ? down : 3 - 3 * clamp(p.dvT / DIVE_OVER_TIME, 0, 1),
-        g: into > 0 ? lerp(1.2, DIVE_PULL_IN, into) : 1.2 };
-    }
-    // Upright again round her own nose, the way she went over, with the last
-    // of the pull coming off as the wings come level.
-    const u = (p.dvT - p.dvT0) / DIVE_OUT_TIME;
-    const bank = (p.dvB ?? DIVE_OVER) * (1 - ease(u));
-    p.show = p.dvSide * bank;
-    if (u >= 1) {
+    // `over` on her way onto her back, `out` from there until she is upright.
+    if (Math.abs(p.show || 0) > Math.PI / 2) p.dvS = 'out';
+    // Onto her line and wings level: she is in the dive.
+    if ((p.dvUnwind && Math.abs(p.show || 0) < 0.01 && Math.abs(p.dvRate || 0) < 0.25) || p.dvT > 9) {
       p.dv = 'dive';
       p.dvS = undefined;
-      p.show = 0;
-      // The line she dives down starts where she is now, at the height she
-      // has now: the roll and the pull through have used some of both.
-      p.diveFrom = Math.max(DIVE_AT + 120, d);
       p.perch = Math.max((mark.y || 0) + dropHeight(p, mark) + 60, p.y);
     }
-    return { vy: down, g: lerp(1.6, DIVE_PULL_IN, clamp(-Math.cos(bank), 0, 1)) };
+    // A float plane rolls into her glide rather than over onto her back.
+    if (glides(p)) return { fly, nMin: 0.2, nMax: 2.5, k: 0.8, roll: 1.0, maxBank: 1.3, unwind: true };
+    return { fly, nMin: 0.35, nMax: DIVE_PULL_IN, k: 1.3, roll: DIVE_ROLL_RATE, side: p.dvSide, unwind: true, hold: p.dvS === 'over' };
   }
-  // In the dive: down her sight onto the ship, wings level, brakes out. She
-  // is drawn off her own path from here -- see protocol.js -- so the nose is
-  // where the dive is and not eased toward it.
-  p.show = 0;
-  return { vy: down, g: 1.6 };
+  // In the dive: down her sight onto the ship, brakes out, small corrections
+  // on the ailerons -- a roll round her own nose and a touch of pull.
+  return { fly, nMin: 0.15, nMax: 2.5, k: 0.9, roll: 1.0, maxBank: glides(p) ? 1.1 : 0.6, level: true };
+}
+
+/**
+ * Where a dive bomber steers on her run in: not at the ship but beside her,
+ * where the ship will be a few seconds on, so that it slides under her wing
+ * and she peels off toward it (see diveStage). The side is chosen once, on
+ * whichever side of her nose the ship already is, and held.
+ */
+function peelPoint(p, ship) {
+  const d = dist(p.x, p.z, ship.x, ship.z);
+  const sv = ship.speed || 0;
+  const tLead = Math.min(14, d / Math.max(40, p.speed || 80) + 4);
+  const cx = ship.x + Math.sin(ship.heading) * sv * tLead;
+  const cz = ship.z + Math.cos(ship.heading) * sv * tLead;
+  if (!p.peel || p.peelOn !== ship.id) {
+    const brg = headingTo(p.x, p.z, cx, cz);
+    p.peel = angleDelta(p.heading, brg) >= 0 ? 1 : -1;
+    p.peelOn = ship.id;
+    p.peelAz = brg - p.peel * Math.PI / 2;
+  }
+  const off = clamp(((p.y ?? 0) - (ship.y || 0)) * DIVE_PEEL_OFF, 120, 650);
+  return { x: cx + Math.sin(p.peelAz) * off, z: cz + Math.cos(p.peelAz) * off };
+}
+
+/** The unit vector of a flight path on this heading, this far above the horizon. */
+function pathDir(heading, climb) {
+  const c = Math.cos(climb);
+  return [Math.sin(heading) * c, Math.sin(climb), Math.cos(heading) * c];
+}
+
+/**
+ * Fly her on her lift for one tick, toward the direction `st.fly`.
+ *
+ * This is how an aeroplane changes direction, and the only way: she rolls
+ * until her lift points the way she wants to go, and pulls. The pull bends
+ * her path toward her canopy, so a bank of ninety degrees is all turn and no
+ * climb, a bank past ninety is a turn and a dive, and on her back the pull
+ * takes her nose straight down through the horizon. Her heading, the pitch of
+ * her path and her bank all come out of that together -- which is what makes
+ * a peel-off and a pull-out look like flying.
+ *
+ * What it replaced asked for a heading off one autopilot and a rate of climb
+ * off another, and drew a bank that neither of them had flown: she rolled on
+ * her back while her heading swung the other way, and slid across the sky.
+ *
+ * Her pull is only what lies along her lift line, so while she is still
+ * rolling round to where she wants it she does not pull the wrong way; she
+ * never pushes past `nMin`. Roll and pull both come on with a lag, so she
+ * starts and stops rolling the way an aeroplane does.
+ */
+function liftFly(p, V, st, h0, dt) {
+  const gam = Math.atan2(p.vy || 0, Math.max(0.1, p.speed || 0));
+  const sh = Math.sin(h0), ch = Math.cos(h0), sg = Math.sin(gam), cg = Math.cos(gam);
+  const v = [sh * cg, sg, ch * cg];
+  const u = [-sh * sg, cg, -ch * sg];
+  const r = [ch, 0, -sh];
+  const w = st.fly;
+  const c = w[0] * v[0] + w[1] * v[1] + w[2] * v[2];
+  const e = [w[0] - c * v[0], w[1] - c * v[1], w[2] - c * v[2]];
+  const el = Math.hypot(e[0], e[1], e[2]);
+  const theta = Math.atan2(el, c);
+  p.dvErr = theta;
+  const omega = Math.min(theta * (st.k ?? 1.5), 1.6);
+  const s = el > 1e-6 ? (V * omega) / el : 0;
+  // The lift that would do it: the turn she wants, less what gravity is
+  // already doing across her path.
+  const L = [e[0] * s - G * sg * v[0], e[1] * s + G - G * sg * v[1], e[2] * s - G * sg * v[2]];
+  const Lu = L[0] * u[0] + L[1] * u[1] + L[2] * u[2];
+  const Lr = L[0] * r[0] + L[2] * r[2];
+  let phi = p.show ?? p.bank ?? 0;
+  const mag = Math.hypot(Lu, Lr);
+  // Asked for next to nothing, she holds the bank she has -- or, in the
+  // dive, rolls her wings level.
+  let target = mag > 0.3 * G ? Math.atan2(Lr, Lu) : st.level ? 0 : phi;
+  if (st.maxBank !== undefined) target = clamp(target, -st.maxBank, st.maxBank);
+  // Going over past the vertical she goes over to the side she chose, and
+  // stays there: with the ship nearly dead under her the sideways part of
+  // where she wants her lift is nothing, and left to it she rocked her wings
+  // from one side to the other all the way round.
+  if (st.side && Math.abs(target) > 2.6 && Math.abs(phi) < 2.3) target = st.side * Math.abs(target);
+  // Which way round. Across her back by a little is the short way and she
+  // takes it; any further, she rolls back through wings level rather than
+  // on round through inverted -- a pilot banked right who wants to go over
+  // to the left does not do it by rolling right the whole way round.
+  let dPhi = angleDelta(phi, target);
+  if (Math.abs(dPhi) > 1.2 && Math.sign(dPhi) !== Math.sign(target - phi)) dPhi = target - phi;
+  // Her nose nearly on the ship at the end of a roll-in, she rolls back
+  // upright the way she went over, and leaves what is left of her aim to
+  // small corrections in the dive. Left to chase the last few degrees she
+  // carried on round through her back and came up the other side: a whole
+  // roll where a pilot unwinds half of one.
+  if (st.unwind && (p.dvUnwind || (theta < 0.3 && Math.abs(phi) > 1.2) || theta < 0.1)) {
+    p.dvUnwind = true;
+    dPhi = -phi;
+  }
+  const rr = st.roll ?? 1.5;
+  // Unwinding onto wings level she eases the roll off as she gets there, so
+  // she stops level rather than arriving with the roll still on.
+  const wantRate = clamp(dPhi * (p.dvUnwind && st.unwind ? 1.4 : 3), -rr, rr);
+  p.dvRate = (p.dvRate ?? 0) + (wantRate - (p.dvRate ?? 0)) * (1 - Math.exp(-dt / 0.2));
+  phi = wrapAngle(phi + p.dvRate * dt);
+  const cp = Math.cos(phi), sp = Math.sin(phi);
+  const lh = [u[0] * cp + r[0] * sp, u[1] * cp, u[2] * cp + r[2] * sp];
+  // Unwinding she unloads, as a pilot does rolling: hardly any pull on.
+  // Rolling over toward the vertical she keeps enough back pressure on to
+  // hold her nose where it is: it is only once her lift is pointed below the
+  // horizon that the pull takes her nose down.
+  let nMin = p.dvUnwind && st.unwind ? 0.05 : st.nMin ?? 0.3;
+  if (st.hold && Math.abs(phi) < Math.PI / 2) nMin = Math.max(nMin, Math.min(2.2, cg / Math.max(0.3, Math.cos(phi))));
+  const nWant = clamp((L[0] * lh[0] + L[1] * lh[1] + L[2] * lh[2]) / G, nMin, st.nMax ?? 3);
+  p.dvN = (p.dvN ?? 1) + (nWant - (p.dvN ?? 1)) * (1 - Math.exp(-dt / 0.25));
+  const n = p.dvN;
+  const k = dt / Math.max(20, V);
+  const nv = [
+    v[0] + (G * n * lh[0] + G * sg * v[0]) * k,
+    v[1] + (G * n * lh[1] - G + G * sg * v[1]) * k,
+    v[2] + (G * n * lh[2] + G * sg * v[2]) * k,
+  ];
+  const nl = Math.hypot(nv[0], nv[1], nv[2]);
+  const flat = Math.hypot(nv[0], nv[2]);
+  const gam2 = clamp(Math.atan2(nv[1] / nl, flat / nl), -DIVE_STEEPEST - 0.08, 1.3);
+  const h2 = flat > 0.03 * nl ? Math.atan2(nv[0], nv[2]) : h0;
+  p.turn = angleDelta(h0, h2) / dt;
+  p.heading = wrapAngle(h2);
+  p.vy = V * Math.sin(gam2);
+  p.speed = V * Math.cos(gam2);
+  p.show = phi;
+  p.bank = clamp(phi, -1.5, 1.5);
+  p.roll = 0;
 }
 
 /**
@@ -14759,7 +14901,9 @@ function diveAirspeed(p, cruise, dt) {
     : p.dv ? DIVE_IDLE
       : k * (cruise * 0.88) ** 2;
   V += (A - k * V * V - G * (p.vy || 0) / Math.max(20, V)) * dt;
-  V = clamp(V, 32, DIVE_SPEED * 2.2);
+  // A float plane in her glide is held by her floats and her pilot's hand on
+  // the throttle to half as fast again as her cruise.
+  V = clamp(V, 32, glides(p) ? cruise * 1.5 : DIVE_SPEED * 2.2);
   p.as = V;
   return V;
 }
@@ -14801,7 +14945,7 @@ const DIVE_LATE_LEFT = [0.2, 0.46];
 /** What she pulls out at, on the wing she has left. */
 function pullOutG(p) {
   const turn = p.wear && p.wear.turn !== undefined ? p.wear.turn : 1;
-  return DIVE_PULL_OUT * clamp(turn, 0.45, 1);
+  return (glides(p) ? GLIDE_PULL_OUT : DIVE_PULL_OUT) * clamp(turn, 0.45, 1);
 }
 
 /**
@@ -14818,7 +14962,7 @@ function pullOutLoss(p) {
   if (path <= 0) return 0;
   // On the wing she has left: her pilot has been fighting her all the way
   // down and knows what she will give him.
-  const R = (V * V) / (G * (DIVE_PULL_OUT - 1));
+  const R = (V * V) / (G * ((glides(p) ? GLIDE_PULL_OUT : DIVE_PULL_OUT) - 1));
   // Plus the second or so it takes for the pull to come on.
   return R * (1 - Math.cos(path)) + Math.max(0, -(p.vy || 0)) * 0.6 + 60;
 }
@@ -14937,37 +15081,16 @@ function wantedHeight(state, p, carrier, inCompany) {
   if (d > from) return CRUISE_ALT;
   // The dive, which is its own shape and not an eased approach to a height.
   if (p.role === 'dive') {
-    // In the dive itself: straight down the line from wherever she came out
-    // of her roll to the release, which is what makes it one angle all the
-    // way down. See diveStage.
-    if (p.dv === 'dive' && p.diveFrom) {
-      const k = clamp((d - DIVE_AT) / Math.max(1, p.diveFrom - DIVE_AT), 0, 1);
-      const drop = dropHeight(p, mark);
-      return (mark.y || 0) + drop + (p.perch - drop) * k;
-    }
-    // Still climbing to the perch, and holding what she has until she is far
-    // enough in to roll over onto it: she wants to be over the top of her
-    // target with height in hand, not arriving at it level, and not easing
-    // down toward it before she has rolled in. See diveStage.
-    //
-    // Short of her perch she goes on climbing on the way in, but only on the
-    // way in: once she is over her target she dives from what she has. See
-    // diveStage.
-    if (d > DIVE_PUSH || !p.dv) {
-      const k = clamp((d - DIVE_PUSH) / Math.max(1, from - DIVE_PUSH), 0, 1);
-      return DIVE_PERCH + (CRUISE_ALT - DIVE_PERCH) * k;
-    }
-    // Over the top and down. She pushes over from the height she actually
-    // reached, which is not always the perch: a strike is still climbing out
-    // when the target is only a few miles away, and a dive flown down to a
-    // line she never got up to is a climb followed by a dive. Whatever she has
-    // when she arrives on top of her target is what she gives up.
-    const drop = dropHeight(p, mark);
-    if (p.perch === undefined) p.perch = Math.max(drop + 260, p.y);
-    // Straight in the ground range, which is what makes it a constant angle
-    // all the way to the release.
-    const k = clamp((d - DIVE_AT) / (DIVE_PUSH - DIVE_AT), 0, 1);
-    return (mark.y || 0) + drop + (p.perch - drop) * k;
+    // Over the top and down she is flown on her lift and not on a height at
+    // all: see diveStage. Short of that she climbs for her perch on the way
+    // in -- and only on the way in: the last mile or so she holds what she
+    // has and flies it steady, brakes out, setting up her dive. Whatever she
+    // has when she gets there is what she dives from.
+    const perch = glides(p) ? GLIDE_PERCH : DIVE_PERCH;
+    if (p.dv) return p.y ?? perch;
+    if (d < DIVE_SETUP) return Math.max(p.y ?? 0, (mark.y || 0) + DIVE_FLOOR + 60);
+    const k = clamp((d - DIVE_PUSH) / Math.max(1, from - DIVE_PUSH), 0, 1);
+    return perch + (CRUISE_ALT - perch) * k;
   }
   const at = RUN_IN_ALT[p.role] ?? 260;
   const by = RUN_IN_BY[p.role] ?? 700;
@@ -16229,6 +16352,49 @@ function seaplanesNearBlow(state, x, z, size, by) {
   }
 }
 
+/**
+ * The machines whose pilots went into ships: the Imperial Japanese Navy's,
+ * from the autumn of 1944. Nobody else's did it as a matter of course -- an
+ * American, British, German or Italian crew with a machine that was finished
+ * turned for home and tried to get her there, and ditched when they could
+ * not.
+ */
+const KAMIKAZE_TYPES = new Set(['zero', 'a5m', 'b4y', 'val', 'suisei', 'b5n', 'tenzan', 'jake']);
+
+/**
+ * Whether this flight's pilots would go into a ship: a Second World War
+ * Japanese machine, or -- one flying as no particular type -- one off a
+ * Japanese ship of that war. Kept on her once it is known.
+ */
+export function mayGoIn(state, p) {
+  if (p.kami !== undefined) return p.kami;
+  let ok;
+  if (p.type) ok = KAMIKAZE_TYPES.has(p.type);
+  else {
+    const from = state.ships.find((s) => s.id === p.owner);
+    const cls = from ? shipClass(from) : null;
+    ok = !!cls && cls.nation === 'jpn' && !MODERN_SHIPS.has(cls.id) && !WWI_SHIPS.has(cls.id);
+  }
+  p.kami = ok;
+  return ok;
+}
+
+/**
+ * Turn her for home: what every other pilot does with a machine that is
+ * finished, or with nothing left to do. She drops whatever she was after and
+ * heads back for the ship that launched her -- to land on her, to be hoisted
+ * in by her, or, if she cannot, to come down in the water beside her.
+ */
+function goHome(state, p) {
+  p.phase = 'return';
+  p.strafe = 0;
+  p.ramOut = false;
+  p.gunPitch = undefined;
+  p.targetId = 0; p.targetAir = 0; p.targetHeavy = 0; p.targetBat = 0; p.ramBat = 0;
+  p.shieldFor = 0;
+  p.lead = p.id;
+}
+
 /** Put her into a ship: the last thing a pilot does with his aeroplane. */
 function goIn(state, p, mark) {
   p.phase = 'ram';
@@ -16873,7 +17039,9 @@ function stepAirSpacing(state) {
   const live = state.planes.filter((p) => !p.dead);
   const push = (p, nx, ny, nz, k) => {
     p.x += nx * k; p.z += nz * k;
-    p.y = Math.max(14, (p.y ?? 220) + ny * k);
+    // Never pushed down into the sea, and never lifted out of it either.
+    const y0 = p.y ?? 220;
+    p.y = Math.max(Math.min(y0, 14), y0 + ny * k);
   };
   for (let i = 0; i < live.length; i++) {
     const A = live[i];
@@ -17617,8 +17785,13 @@ function stepPlanes(state, dt) {
       // Whatever is still on her rails goes first: a missile or a bomb is
       // worth more let go than carried into the side of a ship.
       stepAirMissiles(state, p, dt, true);
-      const mark = nearestEnemyMark(state, p);
-      if (mark) goIn(state, p, mark);
+      if (mayGoIn(state, p)) {
+        const mark = nearestEnemyMark(state, p);
+        if (mark) goIn(state, p, mark);
+      } else if (p.phase === 'outbound' || p.phase === 'formup' || p.phase === 'ram') {
+        // Anybody else's turns for home with her, and gets as far as she will.
+        goHome(state, p);
+      }
     }
     // A float plane has nowhere to go home to (see oneWay). When her work is
     // done -- her bombs gone, her patrol flown, nothing left to find -- she
@@ -17650,9 +17823,12 @@ function stepPlanes(state, dt) {
         p.craneId = crane.id;
       } else {
         if (p.phase === 'alight') p.phase = 'return';
-        const mark = nearestEnemyMark(state, p, Infinity);
+        // A Japanese pilot with nowhere to put her down goes into a ship.
+        // Anybody else's goes back to the ship that flew her off, and stays
+        // over her until the fuel is gone and she comes down beside her.
+        const mark = mayGoIn(state, p) ? nearestEnemyMark(state, p, Infinity) : null;
         if (mark) goIn(state, p, mark);
-        else { p.phase = 'outbound'; p.hunt = 0; }
+        else if (mayGoIn(state, p)) { p.phase = 'outbound'; p.hunt = 0; }
       }
     }
     // A fighter going in looks up on the way, and if there is anything of
@@ -17803,8 +17979,15 @@ function stepPlanes(state, dt) {
       if (p.targetWorks && mark && mark.alive === false) {
         // Nothing of it left standing: she looks for something else.
         p.targetWorks = 0; p.hunt = 0;
-      } else if (mark) { p.tx = mark.x; p.tz = mark.z; }
-      else if (p.targetWorks) { p.targetWorks = 0; p.hunt = 0; }
+      } else if (mark) {
+        p.tx = mark.x; p.tz = mark.z;
+        // A dive bomber running in on a ship runs in beside her: see peelPoint.
+        if (p.role === 'dive' && !p.dv && p.bomb > 0 && !p.dropped && p.targetId === mark.id && !p.targetBat
+          && p.peelOn === mark.id) {
+          const at = peelPoint(p, mark);
+          p.tx = at.x; p.tz = at.z;
+        }
+      } else if (p.targetWorks) { p.targetWorks = 0; p.hunt = 0; }
       else if (!p.targetAir && !p.targetId && !p.targetHeavy && !p.targetBat && p.escortHeavy) {
         // On station with the heavies, who do not stay where they were.
         const esc = escortOf(state, p);
@@ -17900,6 +18083,9 @@ function stepPlanes(state, dt) {
       // Lined up on the deck she flies the line and nothing else: no weave,
       // and nobody else's business to push her off it.
       if (guide && guide.final) { jink.heading = 0; jink.height = 0; clear.heading = 0; clear.height = 0; clear.urgent = 0; }
+      // A dive bomber with her brakes out over her target is setting up her
+      // dive, and flies it steady: no weaving under her.
+      if (p.role === 'dive' && (p.brkWant || p.dv)) { jink.heading = 0; jink.height = 0; }
       const weave = 1 - Math.min(1, clear.urgent * 2.5);
       jink.heading *= weave;
       jink.height *= weave;
@@ -17977,6 +18163,7 @@ function stepPlanes(state, dt) {
       p.roll = (p.roll ?? 0) + (wantRoll - (p.roll ?? 0)) * kr;
       p.bank = clamp((p.bank ?? 0) + p.roll * dt, -1.5, 1.5);
       p.turn = turnFor(tas, p.bank);
+      const h0 = p.heading;
       p.heading = wrapAngle(p.heading + p.turn * dt);
       // Joining up is done on the throttle. A flight astern of her station
       // cannot ever catch her leader at the same cruise, so she opens up a
@@ -18025,27 +18212,41 @@ function stepPlanes(state, dt) {
       const rise = best * Math.max(0.15, 1 - p.y / frame.ceiling);
       // How hard she goes after the height she wants. A dive bomber pushing
       // over wants her nose down now, and she has the wing to do it with.
-      let pull = G * (frame.g ?? 0.34) * dt;
-      // A dive bomber holds the line she is diving down rather than easing
-      // onto it: a lazy gain leaves her a couple of hundred metres above the
-      // profile all the way in, which is a shallow glide and not a dive.
+      //
+      // Except in ordinary flight -- going out, coming home, changing height
+      // for any reason but an attack, a landing or putting down on the water
+      // -- where she lets down the way an aeroplane does: nose a few degrees
+      // down, eased into and out of it. She used to go after a new height at
+      // whatever her airframe would stand, and a dive bomber's airframe (which
+      // is also what a cruiser's float plane flies as) stands a hundred and
+      // thirty metres a second straight down: a hundred metres above where she
+      // wanted to be, she stood on her nose and went for it.
+      const ordinary = !settle && !guide && p.phase !== 'ram';
+      let pull = G * (ordinary ? Math.min(frame.g ?? 0.34, LETDOWN_G) : frame.g ?? 0.34) * dt;
       // Giving way up or down is done on the stick, not by asking for a new
       // height: the height she wants is closed on at a cruise climb, which is
       // a good deal too slow to get over somebody coming the other way.
-      let askVy = clamp((wantY - p.y) * (p.role === 'dive' ? 1.4 : p.phase === 'ram' ? 1.0 : 0.22)
-        + Math.sign(clear.height) * clear.urgent * 14, -frame.dive, rise);
-      // Over the top and down, and out at the bottom: see diveStage.
-      const stage = p.role === 'dive' ? diveStage(state, p, dt) : null;
-      if (stage) {
-        if (stage.vy !== undefined) askVy = stage.vy;
-        // What she pulls turns her path, and her rate of climb is only the
-        // vertical part of that: going straight down, a hard pull hardly
-        // changes it at first. Held to the g as a rate of climb instead, she
-        // came out of a seventy degree dive at twelve g.
-        if (stage.g) {
-          const v = Math.hypot(p.speed || 0, p.vy || 0);
-          pull = G * stage.g * dt * Math.max(0.2, v > 1 ? (p.speed || 0) / v : 1);
-        }
+      const sinkMost = ordinary
+        ? Math.min(frame.dive, Math.max(LETDOWN_MIN, (p.speed || 60) * LETDOWN_SLOPE)) : frame.dive;
+      let askVy = clamp((wantY - p.y) * (p.phase === 'ram' ? 1.0 : 0.22)
+        + Math.sign(clear.height) * clear.urgent * 14, -sinkMost, rise);
+      // And she looks where she is going. However she is coming down, she is
+      // coming down no faster than she can round out of before the sea, at
+      // the pull she is flying on: she eases her descent off as the water
+      // comes up, rather than diving at it and snatching her nose up in the
+      // last few metres -- which was the floor doing it for her, not a pilot.
+      if (ordinary) {
+        const room = Math.max(0, p.y - SEA_FLOOR - 6);
+        askVy = Math.max(askVy, -Math.sqrt(2 * (pull / dt) * 0.7 * room));
+      }
+      // Over the top and down, and out at the bottom: see diveStage. Through
+      // all of it she is flown on her lift (liftFly), which sets her heading,
+      // her path and her bank together, and nothing below touches them.
+      const stage = p.role === 'dive' ? diveStage(state, p, dt, want) : null;
+      let flewPath = null;
+      if (stage && stage.fly) {
+        flewPath = diveAirspeed(p, cruiseOf(P, p) * wear.speed, dt);
+        liftFly(p, flewPath, stage, h0, dt);
       }
       // Down the slope: the rate it takes to stay on it, and a correction for
       // being off it, firm enough that she arrives at the deck and not above it.
@@ -18055,12 +18256,13 @@ function stepPlanes(state, dt) {
       // Settled onto the water, not flown into it: a gentle descent the last
       // of the way, well inside what her floats will take (see ALIGHT).
       if (settle) askVy = Math.max(askVy, p.y < 40 ? -2 : -10);
-      p.vy = (p.vy || 0) + clamp(askVy - (p.vy || 0), -pull, pull);
+      if (flewPath === null) p.vy = (p.vy || 0) + clamp(askVy - (p.vy || 0), -pull, pull);
       // A dive bomber from the moment her brakes start out until they are
       // in again is flown on an airspeed of her own -- see diveAirspeed --
       // and cannot be going down faster than she is going.
-      const air = p.role === 'dive' && (p.dv || p.brkWant || (p.brk ?? 0) > 0)
-        ? diveAirspeed(p, cruiseOf(P, p) * wear.speed, dt) : null;
+      const air = flewPath !== null ? flewPath
+        : p.role === 'dive' && (p.dv || p.brkWant || (p.brk ?? 0) > 0)
+          ? diveAirspeed(p, cruiseOf(P, p) * wear.speed, dt) : null;
       if (air !== null) p.vy = clamp(p.vy, -0.985 * air, 0.9 * air);
       // A dive bomber hauling out of her dive with her bomb gone has nothing
       // under her but the sea: one that leaves it too late goes into it. See
@@ -18068,14 +18270,22 @@ function stepPlanes(state, dt) {
       // coming down onto the water, or getting off it, is let down to it;
       // everything else is held clear of the wave tops.
       if (p.seaOff && p.y > 30) p.seaOff = false;
-      const floor = settle ? -1 : p.seaOff ? Math.min(14, p.y)
+      const floor = settle ? -1 : p.seaOff ? Math.min(SEA_FLOOR, p.y)
         : p.phase === 'ram' && !p.ramOut ? 4
-        : p.role === 'dive' && p.dropped && (p.dv === 'late' || p.dv === 'pull') ? -1 : 14;
-      p.y = Math.max(floor, p.y + p.vy * dt);
+        : p.role === 'dive' && p.dropped && (p.dv === 'late' || p.dv === 'pull') ? -1
+          : flewPath !== null ? -1 : SEA_FLOOR;
+      const fell = p.y + p.vy * dt;
+      // Arriving at the wave tops going down hard is arriving in the sea:
+      // nothing rounds out of thirty knots of sink in the height of a mast.
+      // Anything flown sanely gets there level (see above); anything that
+      // does not, goes in. It used to be stopped dead on the floor and flown
+      // off along it, nose down, as if nothing had happened.
+      if (fell < floor && floor > 0 && p.vy < -SINK_FATAL && !p.seaOff) p.y = -1;
+      else p.y = Math.max(floor, fell);
       // On the floor she is flying along it, not still going down into it:
       // left with her sink on her, she was drawn sliding over the water
       // pointing at it.
-      if (p.y <= floor && p.vy < 0 && !settle) p.vy = 0;
+      if (p.y <= floor && p.y >= 0 && p.vy < 0 && !settle) p.vy = 0;
 
       // And height is speed. Going down she gains it and going up she pays
       // for it, which is why a dive bomber is fast in the dive and a loaded
@@ -18347,7 +18557,8 @@ function stepPlanes(state, dt) {
       const passed = !!best && loaded && p.dv !== 'roll' && p.runOn === best.id
         && p.runMin < (p.torp > 0 ? 700 : 450) && bestD > p.runMin + 180;
       const low = p.role === 'dive' && p.dv === 'dive' && best
-        && (((p.y ?? 0) < (best.y || 0) + dropHeight(p, best) + 20 && bestD < DIVE_AT + 260)
+        && (((p.y ?? 0) < (best.y || 0) + dropHeight(p, best) + 20
+          && bestD < (glides(p) ? ((p.y ?? 0) - (best.y || 0)) / Math.tan(GLIDE_STEEPEST) + 150 : DIVE_AT + 260))
           // Or she is down to the height her pull-out needs, wherever her
           // mark is: she lets go and comes out, rather than flying on down.
           || (p.y ?? 0) - 14 < pullOutLoss(p));
@@ -18367,7 +18578,7 @@ function stepPlanes(state, dt) {
         && Math.abs(wrapAngle(headingTo(p.x, p.z, best.x, best.z) - (p.heading || 0))) < 0.35) {
         fireRockets(state, p, P, best);
         p.dropped = true;
-        if (p.role === 'dive') { p.dv = 'pull'; p.show = 0; }
+        if (p.role === 'dive') p.dv = 'pull';
         p.runOn = 0;
         p.phase = 'return';
       } else if (best && !rocketing && ((!holding && go) || passed)) {
@@ -18381,7 +18592,7 @@ function stepPlanes(state, dt) {
         p.dropped = true;
         // And out of it -- or, on the dive she holds on too long, on down
         // after her bomb for a moment yet. See diveStage.
-        if (p.role === 'dive') { p.dv = p.dvPress ? 'late' : 'pull'; p.show = 0; }
+        if (p.role === 'dive') p.dv = p.dvPress ? 'late' : 'pull';
         p.runOn = 0;
         // A fighter that has dropped her bombs still has her guns and her
         // missiles, and stays to use them: see the fighter's attack above.
@@ -18417,6 +18628,14 @@ function stepPlanes(state, dt) {
           const beam = best.heading + p.anvil * Math.PI * 0.36;
           p.tx = fx + Math.sin(beam) * 1100;
           p.tz = fz + Math.cos(beam) * 1100;
+        } else if (p.role === 'dive' && !p.dv && p.bomb > 0 && !p.targetBat) {
+          // A dive bomber does not run in straight at her: she would arrive
+          // with the ship under her nose and have to push over. She runs in
+          // with it off to one side, so that it slides under her wing, and
+          // peels off toward it (see diveStage). The side is chosen once, on
+          // whichever side the ship already is, and held.
+          const at = peelPoint(p, best);
+          p.tx = at.x; p.tz = at.z;
         } else {
           const tLead = Math.min(25, bestD / pv + 4);
           p.tx = best.x + Math.sin(best.heading) * sv * tLead;
