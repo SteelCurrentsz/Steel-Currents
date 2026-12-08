@@ -171,9 +171,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   kept the touches. The flying surface also refuses touchstart/touchmove's
   default and clears any selection (`unselect` in hud.js). Don't cancel
   touchstart on the fire buttons: in Chromium it stopped them firing.
-- Every aeroplane's bullets are unlimited (`PLANE_ROUNDS = Infinity` in
-  game.js, the HUD shows ∞); bombs, rockets, torpedoes and missiles still run
-  out.
+- Every aeroplane's bullets are unlimited, but come in belts: `BELT_PER_GUN`
+  (250) a gun, the jets' `jetBelt` (100 a 30 mm, 22 for the 50 mm); shot out,
+  the guns are dead for `RELOAD_S` (5 s) and the trigger shows ↻ and the
+  seconds (game.js, `setAmmo(n, reload)` in hud.js). Bombs, rockets,
+  torpedoes and missiles still run out.
+- BOMBS AWAY (the shell camera, `bombSource` in game.js): a heavy with bombs,
+  or a hand-flown plane that has had bombs (`f.hadBombs`) rides her own bombs
+  down (`bm` on a shell is the plane's id); jets and planes with no bombs
+  don't get the key. AI carrier bombers' bombs are events, not shells, so a
+  watched (not flown) dive bomber has nothing to ride.
 - Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
   both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
   swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;

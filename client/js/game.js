@@ -453,10 +453,20 @@ const GUN_COUNT = {
  * Wildcat's four fifties at four hundred a gun, a Zero's two cannon and two
  * rifle-calibre, a scout's one gun and a few belts.
  */
-/** Rounds aboard every aeroplane a player takes, across all her guns. */
 // Every aeroplane's guns are bottomless: bullets never run out (bombs,
 // rockets, torpedoes and missiles still do).
-const PLANE_ROUNDS = Infinity;
+/**
+ * But not all at once: a belt per gun, and when it is shot out
+ * the guns are dead while it is changed. The belts themselves never run out.
+ */
+const BELT_PER_GUN = 250;
+/** Seconds to put a new belt in her guns. */
+const RELOAD_S = 5;
+/** A jet's cannon: rounds a belt and rounds a minute, per gun, by bore. */
+function jetBelt(C) {
+  const big = (C.bore || 30) >= 50;
+  return { per: big ? 22 : 100, rpm: big ? 150 : 660, n: C.guns || 1 };
+}
 /** Rounds a minute out of one gun: about seven hundred, for all of them. */
 const GUN_RPM = 720;
 /**
@@ -6394,8 +6404,21 @@ export class Battle {
    * the difference -- all it needs is to be told which formation let it go.
    */
   bombSource() {
-    if (this.flight && this.flight.heavy) return this.flight.id;
-    if (this.watching && this.watching.kind === 'bomber') return this.watching.id;
+    const f = this.flight;
+    // A jet has nothing to drop: her guns are all she carries.
+    if (f && f.heavy) return f.jet ? 0 : f.id;
+    // A dive bomber, or any aeroplane flown with bombs on her: her own
+    // bombs, followed down. Once she has had some the key stays, so the last
+    // of them can be watched all the way in.
+    if (f) {
+      if ((f.stores || []).some((q) => q.kind === 'bombs' && q.n > 0)) f.hadBombs = true;
+      return f.hadBombs ? f.id : 0;
+    }
+    if (this.watching && this.watching.kind === 'bomber') {
+      const snap = this.snapshots[this.snapshots.length - 1];
+      const bm = snap && (snap.bombers || []).find((q) => q.i === this.watching.id);
+      return bm && BOMBERS[bm.b]?.cannon ? 0 : this.watching.id;
+    }
     return 0;
   }
 
@@ -6450,9 +6473,16 @@ export class Battle {
     // let it go rather than on an owner that is not there.
     const heavy = this.shellIsBomb
       ? snap && (snap.bombers || []).find((q) => q.i === this.shellFrom) : null;
+    // Or an aeroplane off a deck, bombing by hand: her bombs carry her id.
+    const plane = this.shellIsBomb && !heavy
+      ? snap && (snap.planes || []).find((q) => q.i === this.shellFrom) : null;
     const ship = this.shellIsBomb
       ? null : snap && snap.ships.find((q) => q.i === this.shellFrom && q.a);
-    if (!heavy && !ship) { this.toggleShellCam(); return; }
+    // A flown aeroplane's bombs are still worth watching down after she has
+    // gone: the camera stays until the last of them is in.
+    const flownBombs = this.shellIsBomb && !heavy && !plane
+      && (this.shellsNow || []).some((q) => q.bm === this.shellFrom);
+    if (!heavy && !ship && !plane && !flownBombs) { this.toggleShellCam(); return; }
     const mine = (this.shellsNow || []).filter((q) => (this.shellIsBomb
       ? q.bm === this.shellFrom : q.o === this.shellFrom));
     let riding = mine.find((q) => q.i === this.shellRiding);
@@ -6478,7 +6508,8 @@ export class Battle {
       // snapshot is the man on the bridge.
       name: heavy
         ? `${(BOMBERS[heavy.b] || BOMBERS.lancaster).name} stick`
-        : getClass(ship.c).name,
+        : ship ? getClass(ship.c).name
+          : `${(AERO[plane ? typeOf(plane.k, plane.r || 'torpedo') : this.flight?.kind] || {}).name || 'Her'} bombs`,
     };
     this.watchPov = false;
     if (!was || was.kind !== 'shell') {
@@ -6899,7 +6930,11 @@ export class Battle {
       chaffHeld: 0,
       lock: null,
       // What is left in her guns.
-      ammo: PLANE_ROUNDS,
+      // What is left in her guns: the belt in them now (see RELOAD_S).
+      ammo: BELT_PER_GUN * (GUN_COUNT[kind] ?? 2),
+      belt: BELT_PER_GUN * (GUN_COUNT[kind] ?? 2),
+      reload: 0,
+      rpm: GUN_RPM,
       guns_n: GUN_COUNT[kind] ?? 2,
       // Her release selector: every store her load out put on her, which of
       // them the release goes to, and whether it lets go one at a time or
@@ -7417,9 +7452,12 @@ export class Battle {
       aimF: { x: Math.sin(bm.h), y: 0, z: Math.cos(bm.h) },
       aimU: { x: 0, y: 1, z: 0 },
       // A heavy's guns are her turrets, and they are fed from boxes the
-      // gunners keep full: nothing to count down.
-      ammo: Infinity,
-      guns_n: 0,
+      // gunners keep full: nothing to count down. A jet's are her nose
+      // cannon, a belt each, changed when it is shot out.
+      ...(spec.cannon ? (() => {
+        const J = jetBelt(spec.cannon);
+        return { ammo: J.per * J.n, belt: J.per * J.n, reload: 0, rpm: J.rpm, guns_n: J.n };
+      })() : { ammo: Infinity, guns_n: 0 }),
     };
     this.watching = null;
     this.hud.setWatching(null);
@@ -8079,12 +8117,23 @@ export class Battle {
     // tracer is drawn here rather than off the wire coming back, because a
     // pilot pressing the trigger has to see it leave the wing now.
     // Either trigger, or the space bar or the left mouse key at a desk.
-    const firing = (stick.firing || keys.down('Space')) && (f.ammo > 0 || !!this.turret);
+    // A belt being changed: the guns are dead until it is in.
+    if (f.reload > 0) {
+      f.reload -= dt;
+      if (f.reload <= 0) { f.reload = 0; f.ammo = f.belt; this.hud.alert('Guns reloaded'); }
+    }
+    const firing = (stick.firing || keys.down('Space'))
+      && (!!this.turret || (f.ammo > 0 && !(f.reload > 0)));
     f.firingNow = firing && !this.turret && (!f.heavy || !!f.jet);
     f.gunnerNow = firing && !!this.turret;
     if (firing) {
       if (!this.turret && Number.isFinite(f.ammo)) {
-        f.ammo = Math.max(0, f.ammo - (GUN_RPM / 60) * f.guns_n * sdt);
+        f.ammo = Math.max(0, f.ammo - ((f.rpm || GUN_RPM) / 60) * f.guns_n * sdt);
+        // Shot out: a fresh belt, which takes a moment to put in.
+        if (f.ammo <= 0 && Number.isFinite(f.belt)) {
+          f.reload = RELOAD_S;
+          this.hud.alert('Reloading');
+        }
       }
       f.guns += sdt;
       f.tracer -= sdt;
@@ -8129,7 +8178,7 @@ export class Battle {
     // use of a fixed ring: it says when the aeroplane is pointed at the thing
     // rather than near it.
     this.hud.setSightHot(this.sightOn(f, p, snap));
-    this.hud.setAmmo(f.ammo);
+    this.hud.setAmmo(f.ammo, this.turret ? 0 : f.reload);
     // Her missiles: what is on her rails, off the wire, and her seeker.
     if (!f.heavy) {
       if (f.rackHeld > 0) f.rackHeld -= dt;
