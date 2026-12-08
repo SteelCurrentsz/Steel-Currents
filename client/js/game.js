@@ -803,7 +803,7 @@ function galeOf(world, t) {
 export class Battle {
   constructor({
     renderer, net, input, world, shipId, team, classId, roster, mode, onExit,
-    director = false, stage = null, replay = null, title = '',
+    director = false, stage = null, replay = null, title = '', mp = false,
   }) {
     this.renderer = renderer;
     this.net = net;
@@ -1200,6 +1200,13 @@ export class Battle {
     this.hud.bindTimeWarp?.(() => this.cycleWarp());
     // And the slow key beside that: three quarters, half and a quarter of life.
     this.hud.bindTimeSlow?.(() => this.cycleSlow());
+    // And AI Control: off, the captain has both lines to himself. Only in a
+    // battle of his own -- not a multiplayer one, a director's or a replay --
+    // and the battle service has the last word (see 'aiCtl' in room.js).
+    this.aiOn = true;
+    this.aiShown = !mp && !director && !replay;
+    this.hud.setAiControl?.(true, this.aiShown);
+    this.hud.bindAiControl?.(() => this.toggleAi());
     this.hud.onToggleMap = () => this.toggleMap();
     // Fleets and squadrons, formed off the plot.
     this.hud.bindGrouping?.({
@@ -1294,6 +1301,7 @@ export class Battle {
       this.net.on('roster', (m) => { this.roster = m.roster; m.roster.forEach((r) => this.names.set(r.id, r.name)); }),
       this.net.on('result', (m) => this.onResult(m)),
       this.net.on('warp', (m) => this.onWarp(m.s)),
+      this.net.on('aiCtl', (m) => this.onAiControl(m.on)),
       // The simulation refusing a drop. She is still carrying it, so the key
       // comes back live and the pilot is told why nothing happened rather than
       // being left pressing a dead button.
@@ -1388,6 +1396,33 @@ export class Battle {
     const next = k < 1 ? 1 : k >= MAX_WARP ? 1 : k + 1;
     this.net.send({ t: 'warp', s: next });
     audio.click();
+  }
+
+  /** Press the AI Control key: the ships' own captains on, or off. */
+  toggleAi() {
+    if (!this.aiShown) return;
+    this.aiAsked = !this.aiOn;
+    this.net.send({ t: 'aiCtl', on: this.aiAsked });
+    audio.click();
+  }
+
+  /** The battle service saying whether AI Control is on. */
+  onAiControl(on) {
+    const was = this.aiOn;
+    this.aiOn = on !== 0 && on !== false;
+    const asked = this.aiAsked;
+    this.aiAsked = undefined;
+    // Answered by somebody else's battle: nobody here asked.
+    if (asked === undefined || !this.aiShown) {
+      this.hud.setAiControl?.(this.aiOn, this.aiShown);
+      return;
+    }
+    this.hud.setAiControl?.(this.aiOn, this.aiShown);
+    if (asked === false && this.aiOn) this.hud.alert('AI Control cannot be turned off in this battle');
+    else if (was !== this.aiOn) {
+      this.hud.alert(this.aiOn ? 'AI Control on: the ships steer themselves again'
+        : 'AI Control off: every ship goes only where you send her');
+    }
   }
 
   /** Press the slow key: three quarters, half, a quarter of life, and back to life. */

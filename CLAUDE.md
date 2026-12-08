@@ -180,6 +180,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   its proportions are rescaled to the real span and length. `jetBomber` in
   planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
+## AI Control (in-battle key)
+
+- The `AI ON/OFF` key beside SPEED/SLOW (`#ai-ctl`, `toggleAi` in game.js)
+  sends `aiCtl`; `Room.aiOff` (server/room.js) treats every ship as conned
+  (her captain keeps her guns, not her helm, telegraph, aircraft or dodging),
+  stops both staffs and the Opus commander, and keeps a ship's plotted course
+  when you look away. Allowed only by `mayAiOff()`: not multiplayer
+  (`this.mp`), not campaign (`this.campaign`, for the future campaign
+  rooms), one player. Hidden in multiplayer, director and replay battles.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),

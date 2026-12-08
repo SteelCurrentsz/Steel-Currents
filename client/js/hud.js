@@ -382,6 +382,7 @@ class HudBase {
       timeWarp: $('time-warp'),
       timeWarpN: $('time-warp-n'),
       timeSlow: $('time-slow'), timeSlowN: $('time-slow-n'),
+      aiCtl: $('ai-ctl'), aiCtlS: $('ai-ctl-s'),
       targetLine: $('target-line'),
       connKeys: $('conn-keys'), connPanel: $('conn-panel'),
       connTitle: $('conn-panel-title'), connSub: $('conn-panel-sub'),
@@ -3185,6 +3186,26 @@ class HudBase {
     if (this.el.timeSlow) this.el.timeSlow.onclick = () => fn();
   }
 
+  /**
+   * The AI Control key: shown only where it can be used (a battle of his own),
+   * and showing whether the ships' own captains are steering them.
+   */
+  setAiControl(on, shown = true) {
+    const el = this.el.aiCtl;
+    if (!el) return;
+    el.hidden = !shown;
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.setAttribute('aria-label', on ? 'AI Control: on' : 'AI Control: off');
+    el.title = on ? 'AI Control is on: press to take both sides yourself'
+      : 'AI Control is off: no ship steers herself. Press to hand them back';
+    if (this.el.aiCtlS) this.el.aiCtlS.textContent = on ? 'ON' : 'OFF';
+  }
+
+  /** What the AI Control key does when it is pressed. */
+  bindAiControl(fn) {
+    if (this.el.aiCtl) this.el.aiCtl.onclick = () => fn();
+  }
+
   setTarget(t) {
     const el = this.el.targetPlate;
     if (!el) return;
@@ -4041,7 +4062,7 @@ export class Hud extends HudBase {
     // buttons over.
     const el = this.el || {};
     const own = [document.getElementById('btn-leave'), el.port, el.flyDrop, el.flyLeave,
-      el.flyArms, el.flyBombCam, el.flyTake, el.gunSeat, el.shellCam, el.timeWarp, el.timeSlow, ...Object.values(this.keys || {})];
+      el.flyArms, el.flyBombCam, el.flyTake, el.gunSeat, el.shellCam, el.timeWarp, el.timeSlow, el.aiCtl, ...Object.values(this.keys || {})];
     for (const n of own) if (n) n.onclick = null;
     clearTimeout(this.portTimer);
     if (el.port) { el.port.hidden = true; el.port.classList.remove('arm'); }

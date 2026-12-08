@@ -664,6 +664,9 @@ input[type="range"] { accent-color: var(--red); }
   display: block; height: 22px; line-height: 22px; font-size: 1.05rem;
   letter-spacing: 0.02em; font-weight: 700;
 }
+/* AI Control switched off: lit in the enemy's red, as a warning that nobody
+   but the captain is steering either line. */
+#ai-ctl[aria-pressed="false"] { color: var(--enemy); border-color: var(--enemy); background: rgba(40, 16, 16, 0.85); }
 /* Nine letters is more than the key is wide at the usual spacing. */
 #key-targeting span { letter-spacing: 0.02em; }
 /* The targeting panel's keys, one a mounting, over her picture. */

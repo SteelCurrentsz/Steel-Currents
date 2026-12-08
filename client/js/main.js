@@ -2522,6 +2522,7 @@ function joinBattle(m, replay = null, link = net) {
     stage: m.stage || null,
     replay,
     title: replay ? `Replay · ${replay.rec.title}` : mpBattle ? 'Multiplayer Battle' : 'Staged Battle',
+    mp: mpBattle,
     onExit: (result) => (replay ? endReplay(replay) : endBattle(result)),
   });
   window.__battle = battle;   // handy handle for debugging in the console
