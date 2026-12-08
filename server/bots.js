@@ -32,7 +32,7 @@ import {
 import { stationPoint } from './command.js';
 import { setLamp } from '../shared/searchlights.js';
 import { stepMonsterBot } from '../shared/monster.js';
-import { MONSTER_HOOKS } from '../shared/sim.js';
+import { MONSTER_HOOKS, arcadeSeesAll } from '../shared/sim.js';
 
 const SKILL = { rookie: 0.45, regular: 0.7, veteran: 0.9 };
 
@@ -380,7 +380,7 @@ function stepCaptain(state, ship, brain, dt, conned = false, staff = null) {
   const canSee = target.spottedBy[ship.team];
   // In an arcade battle nothing but range holds the guns: not the weather,
   // and not an island across the line of fire either.
-  const clear = !!state.world?.arcade
+  const clear = arcadeSeesAll(state.world)
     || !blockedByLand(state.world, ship.x, ship.z, target.x, target.z);
   if (canSee && clear && d < cls.gun.range * 0.95 && brain.fireTimer <= 0 && canFire(ship)) {
     // Unless her captain has said what she is loaded with, in which case
@@ -846,7 +846,7 @@ function splitFire(state, ship, brain, cls, target) {
       const d = dist(ship.x, ship.z, s.x, s.z);
       if (d > range) continue;
       if (!mountBears(ship, spec, headingTo(ship.x, ship.z, s.x, s.z))) continue;
-      if (!state.world?.arcade && blockedByLand(state.world, ship.x, ship.z, s.x, s.z)) continue;
+      if (!arcadeSeesAll(state.world) && blockedByLand(state.world, ship.x, ship.z, s.x, s.z)) continue;
       const v = -d / 1000 + (1 - s.hp / s.maxHp) * 3;
       if (v > bestV) { bestV = v; best = s; }
     }

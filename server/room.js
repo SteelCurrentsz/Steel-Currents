@@ -5,7 +5,7 @@ import {
   manGun, layGun, shootGun, assignMount, setMountOff,
   steerToWaypoint,
   launchStrike, strikeAim, useRepair, useSmoke, setParty, DT, TICK_RATE, flyPlane, dropOrdnance,
-  releasePlane, strafe, flyBomber, dropStick, gunTurret, gunRear,
+  releasePlane, strafe, flyBomber, holdJetGuns, dropStick, gunTurret, gunRear,
   dropCharges, setChargeDepth, orderPending, ORDER_WINDUP, siteBattery,
   commandBattery, pinBattery, layBattery, triggerBattery, trainBattery, orderAttack, driveTank, tankGround,
   callEscort, canCallEscort,
@@ -70,6 +70,11 @@ export class Room {
     // Arcade rules ride on the world, which both the simulation and every
     // client are handed: see stepDetection.
     if (opts.arcade) this.world.arcade = true;
+    // And the two things a captain may ask an arcade battle to keep: the
+    // lookouts and their sets (spotting), and radar's firing solution. Both
+    // off unless asked for (see arcadeSeesAll and radarLive in sim.js).
+    if (opts.arcade && opts.arcadeSpot) this.world.arcadeSpot = true;
+    if (opts.arcade && opts.arcadeRadar) this.world.arcadeRadar = true;
     // A staged battle is fought under the same rule: every ship can see every
     // other, so nothing the script asks for waits on a lookout. See stage.js.
     this.staged = !!opts.staged;
@@ -336,12 +341,15 @@ export class Room {
     return [doctrineOut(this.state, 0), doctrineOut(this.state, 1)];
   }
 
-  addBomberOnTeam(team, bomberId, at = null) {
+  addBomberOnTeam(team, bomberId, at = null, count = undefined) {
     const half = this.state.world.half;
     const x = at && Number.isFinite(at.x) ? at.x : 0;
     const z = at && Number.isFinite(at.z) ? at.z : (team === 0 ? -half : half) * 0.92;
     const h = at && Number.isFinite(at.h) ? at.h : (team === 0 ? 0 : Math.PI);
-    return addBomber(this.state, { bomberId, team, x, z, heading: h });
+    // A squadron is a flight of three, or a single machine when that was
+    // what was ordered.
+    const n = count === 1 ? 1 : undefined;
+    return addBomber(this.state, { bomberId, team, x, z, heading: h, count: n });
   }
 
   // `airGroup` is her own, when the briefing balanced one for this hull; a
@@ -979,7 +987,9 @@ export class Room {
         // position and what is left on her rack -- and a pilot who presses the
         // key and is told "torpedoes away" when nothing left the aeroplane has
         // been lied to about the one thing he came for.
-        if (!dropOrdnance(this.state, ship, msg.i)) player.send({ t: 'nodrop', i: msg.i });
+        // `w` is the store on her pilot's release selector and `n` how many
+        // of it to let go; neither, and she lets go of everything.
+        if (!dropOrdnance(this.state, ship, msg.i, { w: msg.w, n: Number(msg.n) })) player.send({ t: 'nodrop', i: msg.i });
         break;
       // A missile off a modern aeroplane's rail at what her pilot has locked:
       // `k` the kind, `tk` what sort of thing it is and `tg` which one. Said
@@ -1028,6 +1038,8 @@ export class Room {
       // Her guns, held down. `dt` is how long the trigger has been down since
       // the last word, clamped so a client cannot claim a minute of it.
       case 'gun': strafe(this.state, ship, msg.i, Math.min(0.3, Math.max(0, msg.dt || 0))); break;
+      // A jet's cannon, held down by the man flying her (the Me 262s).
+      case 'gunj': holdJetGuns(this.state, ship, msg.i); break;
       // Her air officer told to fly the strikes off himself, as each is
       // ranged and there is something in reach to send it at -- or told to
       // wait for the captain's word again.

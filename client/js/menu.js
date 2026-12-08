@@ -25,6 +25,7 @@ import { ExplosionSystem } from './render/explosion.js';
 import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
 import { WakeField } from './render/wakefield.js';
+import { UltraFX } from './render/ultrafx.js';
 import { Strike, LOOP, essexReady } from './render/strike.js';
 import { currentQuality, getSettings } from './settings.js';
 
@@ -241,6 +242,76 @@ export class TitleScene {
     this.loop = LOOP;
     this.scenarioId = null;
     this.setScenario(titleSceneId());
+    this.ultra = null;
+    this.ultraMode = null;
+  }
+
+  /**
+   * Ultra Graphics on the title's battle, put on or taken off there and then,
+   * so a captain who ticks the box in Options sees it at once behind the
+   * panel: 'full', 'lite' or null. The finishing chain, the sun's shadows,
+   * the sea's Ultra shading (its glitter, and the sky in it through a small
+   * cube), smoke lit by the sun and fires past white. Throws if the device
+   * cannot build it; whatever was built is taken off again first.
+   */
+  setUltra(mode) {
+    mode = mode || null;
+    if (mode === this.ultraMode) return;
+    this.dropUltra();
+    if (!mode) return;
+    const lite = mode === 'lite';
+    try {
+      const fx = new UltraFX(this.renderer, this.scene, this.camera, this.sun, { lite });
+      this.ultra = fx;
+      this.ultraMode = mode;
+      fx.sunShow = this.sunShow ?? 1;
+      fx.boostAdditive(this.scene, 2.2);
+      for (const m of this.smokeMats()) fx.litSmoke(m);
+      const om = this.ocean.material;
+      om.defines.ULTRA = '';
+      om.defines.CHOP_OCTAVES = lite ? 6 : 8;
+      om.uniforms.uUltraSun.value = 0.75 * (this.sunShow ?? 1);
+      this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
+      this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
+      this.skyCubeScene = new THREE.Scene();
+      const dome = new THREE.Mesh(this.sky.geometry, this.skyMat);
+      dome.frustumCulled = false;
+      this.skyCubeScene.add(dome);
+      this.skyCubeClock = 0;
+      om.uniforms.uSkyCube.value = this.skyCube.texture;
+      om.needsUpdate = true;
+    } catch (e) {
+      this.dropUltra();
+      throw e;
+    }
+  }
+
+  /** Ultra Graphics off the title's battle, everything as it was. */
+  dropUltra() {
+    this.ultraMode = null;
+    if (this.ultra) {
+      try { this.ultra.dispose(); } catch { /* half built */ }
+      this.ultra = null;
+    }
+    UltraFX.unboostAdditive(this.scene);
+    for (const m of this.smokeMats()) UltraFX.unlitSmoke(m);
+    const om = this.ocean.material;
+    if ('ULTRA' in om.defines) {
+      delete om.defines.ULTRA;
+      om.defines.CHOP_OCTAVES = this.quality.oceanLite ? 4 : 6;
+      om.uniforms.uSkyCube.value = null;
+      om.needsUpdate = true;
+    }
+    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
+  }
+
+  smokeMats() {
+    return [this.flames?.puffMat, this.bursts?.layers?.plume?.mat, this.effects?.trails?.mat, this.effects?.air?.mat];
+  }
+
+  /** What throws a shadow: everything on the water but the sea and the sky. */
+  ultraRoots() {
+    return this.scene.children.filter((o) => o !== this.ocean.mesh && o !== this.sky && o !== this.camera);
   }
 
   /**
@@ -297,6 +368,13 @@ export class TitleScene {
     this.effects.blasts.setAtmosphere({ ...atm, wind: sc.wind });
     this.flames.wind.x = sc.wind.x;
     this.flames.wind.z = sc.wind.z;
+    // How much of the sun shows through this battle's cloud, for Ultra's
+    // shafts, flare and glitter.
+    this.sunShow = Math.max(0, 1 - (sc.overcast || 0) * 1.1) * (sc.fog > 0.0002 ? 0.3 : 1);
+    if (this.ultra) {
+      this.ultra.sunShow = this.sunShow;
+      this.ocean.material.uniforms.uUltraSun.value = 0.75 * this.sunShow;
+    }
   }
 
   begin(mod) {
@@ -328,6 +406,7 @@ export class TitleScene {
   update(dt) {
     dt = Math.min(dt, 0.1);
     this.time += dt;
+    this.ultraDt = dt;
     this.skyMat.uniforms.uTime.value = this.time;
     const c = this.cam;
     let fade = 0;
@@ -395,10 +474,21 @@ export class TitleScene {
   render() {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
+    if (this.ultra) {
+      if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
+        this.skyCubeClock = this.ultraMode === 'lite' ? 1 : 0.5;
+        this.skyCubeCam.position.set(0, 0, 0);
+        try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
+      }
+      this.ultra.update(this.ultraDt || 0, this.ultraRoots());
+      this.ultra.render();
+      return;
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
+    this.dropUltra();
     this.strike?.dispose();
     this.scene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();

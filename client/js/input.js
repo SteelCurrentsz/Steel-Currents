@@ -77,6 +77,12 @@ export class Input {
     this._onContext = (e) => { if (this.enabled) e.preventDefault(); };
     this._onLockChange = () => { this.locked = document.pointerLockElement === this.canvas; };
 
+    // A key let go while the window was not listening -- an alert, a tab
+    // switch, the system taking the keyboard -- would otherwise be held for
+    // ever: a turn that never stops, a trigger that never lets go.
+    this._onBlur = () => { this.keys.clear(); this.firing = false; };
+    window.addEventListener('blur', this._onBlur);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this._onBlur(); });
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
     window.addEventListener('mousemove', this._onMove);

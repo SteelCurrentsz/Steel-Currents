@@ -21,6 +21,9 @@
 //   "He 111 H-16 (War Thunder)" by KojfDiscord, CC BY 4.0 (https://skfb.ly/pBBs7)
 //   "Ju 88 A-4 (War Thunder)" by KojfDiscord, CC BY 4.0 (https://skfb.ly/puRR6)
 //   and the owner's own model of the G4M1 Betty, made with Meshy (no credit due)
+//   "Helijah's Me 262" by Secret Weapons - Arma 3 Mod, CC BY 4.0 (https://skfb.ly/oRvTA)
+//   "Me 262 A-1/U4 Pulkzerstörer (War Thunder)" by KojfDiscord, CC BY 4.0
+//     (https://sketchfab.com/3d-models/me-262-a-1u4-pulkzerstorer-war-thunder-ec3ca92bc14841d3ba90ba1c99deaf96)
 //
 // The same road build/b29-source.mjs takes the Superfortress down, written
 // once for four aeroplanes: each is turned into the game's frame (nose +z, up
@@ -305,11 +308,68 @@ function barrel({ len, r, colour = [0.12, 0.12, 0.13] }, home) {
   return m;
 }
 
+/**
+ * A hood the model has open, shut: every part of her lying wholly inside
+ * `box` (in the model's own frame, before `turn`) -- the hood's frame and its
+ * glass -- swung about the hinge line along her length through (`px`, `py`)
+ * by `th` radians. Parts made only of the materials in `not` stay put.
+ */
+function shutHood(model, H) {
+  const { P, N, T, M } = model;
+  const id = new Map();
+  const W = new Int32Array(P.length / 3);
+  for (let i = 0; i < P.length / 3; i++) {
+    const k = `${Math.round(P[i * 3] * 1e3)},${Math.round(P[i * 3 + 1] * 1e3)},${Math.round(P[i * 3 + 2] * 1e3)}`;
+    let w = id.get(k);
+    if (w === undefined) { w = id.size; id.set(k, w); }
+    W[i] = w;
+  }
+  const up = Int32Array.from({ length: id.size }, (_, i) => i);
+  const root = (x) => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
+  for (let t = 0; t < T.length / 3; t++) {
+    const a = root(W[T[t * 3]]);
+    up[root(W[T[t * 3 + 1]])] = a;
+    up[root(W[T[t * 3 + 2]])] = a;
+  }
+  const parts = new Map();
+  for (let t = 0; t < T.length / 3; t++) {
+    const r = root(W[T[t * 3]]);
+    let e = parts.get(r);
+    if (!e) parts.set(r, e = { mats: new Set(), lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], vs: new Set() });
+    e.mats.add(M[t]);
+    for (let k = 0; k < 3; k++) {
+      const v = T[t * 3 + k];
+      e.vs.add(v);
+      for (let c = 0; c < 3; c++) { e.lo[c] = Math.min(e.lo[c], P[v * 3 + c]); e.hi[c] = Math.max(e.hi[c], P[v * 3 + c]); }
+    }
+  }
+  const c = Math.cos(H.th), s = Math.sin(H.th);
+  const done = new Set();
+  let n = 0;
+  for (const p of parts.values()) {
+    if (!p.lo.every((v, k) => v >= H.box[0][k]) || !p.hi.every((v, k) => v <= H.box[1][k])) continue;
+    if ([...p.mats].every((m) => (H.not || []).includes(m))) continue;
+    n++;
+    for (const v of p.vs) {
+      if (done.has(v)) continue;
+      done.add(v);
+      const x = P[v * 3] - H.px, y = P[v * 3 + 1] - H.py;
+      P[v * 3] = H.px + x * c - y * s;
+      P[v * 3 + 1] = H.py + x * s + y * c;
+      const nx = N[v * 3], ny = N[v * 3 + 1];
+      N[v * 3] = nx * c - ny * s;
+      N[v * 3 + 1] = nx * s + ny * c;
+    }
+  }
+  console.log(`  hood: ${n} parts, ${done.size} points swung shut`);
+}
+
 async function build(kind, K) {
   if (!K) throw new Error(`no such heavy: ${kind}`);
   const model = flatten(readFileSync(path.join(ROOT, 'assets/models', K.src)));
   const { P, N, UV, j } = model;
   console.log(`${kind}: ${model.T.length / 3} triangles, ${P.length / 3} points`);
+  if (K.hood) shutHood(model, K.hood);
 
   // Into the game's frame: turned, put to scale, and then moved so her
   // middle -- of her length, her span, and the depth of her fuselage -- is
@@ -816,6 +876,11 @@ function BETTY_PAINT([x, y, z], n) {
   return y > -0.05 || n[1] > 0.5 ? IJN_GREEN : IJN_GREY;
 }
 
+// Helijah's Me 262 is drawn narrower and longer than she was (10.55 m across
+// her tips and 12.5 m nose to rudder for 12.65 and 10.6): put back to her own
+// span and length. Her height is right.
+const SCHWALBE = { sx: 12.65 / 10.55, sz: 10.60 / 12.48 };
+
 const KINDS = {
   // S for Sugar as she is at Hendon: on her wheels, nine degrees nose-up, with
   // her bomb doors hanging open. Her wheels, her legs, the doors of her
@@ -970,6 +1035,53 @@ const KINDS = {
   },
 };
 
+// The Premium store's two Me 262s. Neither has guns that train, a bay or an
+// airscrew: what is kept is her airframe, painted, and her glass.
+KINDS.me262 = {
+  // The A-1a off Helijah's model, as Secret Weapons put it up: on her wheels
+  // with her hood swung open to starboard. Her undercarriage is left behind
+  // and her hood is shut (the hinge measured off the model: swung back until
+  // it lies square on her sills), and she is put to her own proportions.
+  src: 'helijahs_me_262-balanced-compressed.glb',
+  credit: '"Helijah\'s Me 262" by Secret Weapons - Arma 3 Mod (CC BY 4.0)',
+  hood: { box: [[-0.66, 0.6, -0.9], [-0.02, 1.25, 0.36]], px: -0.23, py: 0.68, th: -1.275, not: [3] },
+  turn: (x, y, z) => [x * SCHWALBE.sx, y, z * SCHWALBE.sz],
+  turnNormal: (x, y, z) => [x / SCHWALBE.sx, y, z / SCHWALBE.sz],
+  cl: 1.30, datum: [0, 0.25, 0],
+  // Her wheels and legs, nose and main; her cockpit's instrument panel and
+  // its knobs (the `panel` material), which nothing outside her will see; and
+  // her gun ports, which the export left as faces with nothing on them.
+  drop: (c, m, p) => m === 3 || m === 0
+    || (p.n < 2000 && p.hi[1] < -0.6 && p.hi[1] > -3)
+    // Her main legs and the doors hanging off them.
+    || within(p, [0.85 * SCHWALBE.sx, 1.45 * SCHWALBE.sx], [-1.45, -0.3], [-0.65 * SCHWALBE.sz, 0.45 * SCHWALBE.sz])
+    // The doors of her main wells and her nose well, hanging open.
+    || (p.n < 100 && within(p, [0, 0.2 * SCHWALBE.sx], [-0.9, -0.3], [-0.6 * SCHWALBE.sz, 0.45 * SCHWALBE.sz]))
+    || (p.n < 100 && within(p, [0.05 * SCHWALBE.sx, 0.2 * SCHWALBE.sx], [-0.8, -0.3], [2.1 * SCHWALBE.sz, 3.8 * SCHWALBE.sz]))
+    // Her nose leg.
+    || (p.n < 1000 && within(p, [0, 0.2], [-1.8, 0.0], [3.9 * SCHWALBE.sz, 4.9 * SCHWALBE.sz])),
+  glass: (m) => m === 4,
+  engines: [],
+  guns: [],
+  keep: 0.25,
+  fine: 0.22,
+};
+KINDS.me262u4 = {
+  // The A-1a/U4 off KojfDiscord's War Thunder model: wheels up, hood shut,
+  // and the fifty out of her nose. Her painted-on markings (a sheet of
+  // decals over her skin, which want their texture's alpha) are left behind.
+  src: 'me_262_a-1u4_pulkzerstorer-ced-compressed.glb',
+  credit: '"Me 262 A-1/U4 Pulkzerstörer (War Thunder)" by KojfDiscord (CC BY 4.0)',
+  turn: (x, y, z) => [x, y, z],
+  cl: 1.30, datum: [0, 0.25, 0],
+  drop: (c, m) => m === 4 || m === 0,
+  glass: (m) => m === 2,
+  engines: [],
+  guns: [],
+  keep: 0.3,
+  fine: 0.25,
+};
+
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const LOOK = process.argv.includes('--look');
 // Looking at her (`--look`, which writes every piece to LOOK_OUT for a
@@ -984,7 +1096,8 @@ for (const kind of pick.length ? pick : Object.keys(KINDS)) HEAVIES[kind] = awai
 const text = [
   '// Generated by build/heavy-source.mjs from the owner\'s models of the Lancaster',
   '// (mgg8, CC0), the B-17 (Bomber3749, CC BY 4.0), the He 111 and the Ju 88',
-  '// (KojfDiscord, CC BY 4.0), and the owner\'s own Meshy model of the G4M.',
+  '// (KojfDiscord, CC BY 4.0), the owner\'s own Meshy model of the G4M, and the',
+  '// Me 262s (Secret Weapons - Arma 3 Mod and KojfDiscord, CC BY 4.0).',
   '// Do not hand-edit -- regenerate from assets/models.',
   `export const HEAVIES = ${JSON.stringify(Object.fromEntries(Object.keys(KINDS).filter((k) => HEAVIES[k]).map((k) => [k, HEAVIES[k]])))};`,
   '',

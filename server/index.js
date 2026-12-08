@@ -525,6 +525,8 @@ function handle(player, msg) {
       const room = createRoom({
         name: msg.roomName || (msg.arcade ? 'Arcade Battle' : 'Custom Battle'),
         arcade: !!msg.arcade,
+        arcadeSpot: !!msg.as,
+        arcadeRadar: !!msg.ar,
         mode: msg.mode === 'deathmatch' ? 'deathmatch' : 'domination',
         mapId: msg.mapId,
         maxPlayers: 12,

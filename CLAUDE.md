@@ -55,7 +55,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - AdMob `ADMOB.testing` stays `true` until the user says to go live. Never
   suggest tapping live ads on their own device.
 - Passes (`GATES`): Premium Equipment departments 2 ads / 5 h; Modern 4 ads / 3 h;
-  Modding 4 ads / 5 h. Permanent unlocks (`UPGRADES`): 5 ads each for +5 own
+  Modding 4 ads / 5 h; Aircraft (the Me 262s) 4 ads / 5 h. Permanent unlocks (`UPGRADES`): 5 ads each for +5 own
   and +5 saved design slots. Interstitial after every second battle.
 - Steel Scraps (`SCRAPS`): 100 per ad, 10 ads then a 12 h rest; 50 for every
   second battle, no limit. Nothing costs scraps yet (`spendScraps` is ready).
@@ -64,6 +64,118 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - All of this is stored in the device's localStorage, so it is lost on
   uninstall or cleared data. Moving it to Capacitor Preferences or server
   accounts has been offered, not done.
+
+## Ultra Graphics (Options checkbox, `ultraGraphics` setting)
+
+- Picks the `ultra` preset in `QUALITY` (`client/js/settings.js`); Potato mode
+  wins over it. Battle only: the title screen and the yards are unchanged.
+- `render/ultrafx.js`: sun shadow map following the camera, and the HDR
+  finishing chain (god rays and lens flare, bloom, grade with grain and fringe)
+  built on three.js passes bundled into `vendor/postfx.module.js`
+  (`node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js`).
+  `boostAdditive` lets additive fire and flash shaders go past white.
+- `render/ultrasky.js`: sun or moon disc and glow, cloud decks driven by the
+  weather, lightning bolts. `ULTRA` define and `uUltraSun` in `ocean.js` give
+  the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
+  flash-light pool in `effects.js`. Everything is wired in `BattleScene`
+  (`render/scene.js`, search `ultra`).
+- `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
+  switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
+  explosion columns, burning trails, smoke screens). The sea reflects the
+  Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
+  ocean.js); Ultra also gives 8 ripple octaves, sunlit foam and a stronger
+  wake (`#ifdef ULTRA` in ocean.js).
+- Off on a GPU that has already dropped the page (`GPU.level > 0`).
+- Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
+  `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
+  1.25 pixel ratio, 2x MSAA, 2048 shadow map over a 300 m box redrawn every
+  other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
+  second, 6 chop octaves, 8 flash lights (`lite` in `UltraFX`, `lite` in
+  `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
+  both are set (the boxes untick each other); allowed up to `GPU.level 1`.
+- Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
+  puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
+  battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
+  main.js times frames (real interval, not `dt`): frames begun in the first 1.5 s
+  don't count, then up to 6 s timed, cut short so the verdict is in by 9.5 s
+  (`ULTRA_BY`, never under 2 s of frames); under
+  24 fps, a build error or a context loss while checking calls `ultraFailed`:
+  settings off, boxes unticked, `title.setUltra(null)`,
+  `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
+  "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
+  `#gfx-note` over the battle). Battles are checked from their first frame
+  too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
+
+## Sea (all modes)
+
+- The wave train is `WAVES` in `shared/sea.js`, mirrored by `WAVE_GLSL` in
+  `render/ocean.js` (a test checks they agree). Each wave has its own starting
+  `phase`. Extra short Gerstner waves were tried and failed "the sea never
+  leaves the hull" for small ships, so variety is shading only: wave groups
+  (per-swell slope envelopes moving at group speed), crossing chop on the
+  first three octaves, and two gust fields. From a height (`aloft` in the
+  ocean fragment), and with distance across it, the swell's slope light and
+  crest colour fade out, as they
+  lined up into stripes across the sea when zoomed out.
+
+- Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
+  stopped, going astern, sinking or lifted lays no new track and what she laid
+  goes on ageing (`Wake.stop`); the white and the mound round her hull fade
+  by `lag` (age past what her speed explains); 128 track points so even the
+  fastest boat's trail dies by age, not length. The sea hides the wake map
+  inside a hull's outline and close round a ship whose deck is under the sea
+  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
+  ~third) while she drives forward into a sea, or when her bow slams; a sea
+  striking her side or quarter throws none, nor does green water on deck.
+
+## Cockpit weapons (aircraft flown by hand)
+
+- The release selector (`client/js/stores.js`, `fly-stores` in index.html)
+  lists every store the plane's yard load out gave her (bombs, rockets,
+  torpedo, each missile kind on her rails, off the wire's `bm`/`rp`/`tq`/`rk`).
+  T steps it, 1-9 picks, Y single/ripple, G or the DROP key releases what is
+  selected; a selected missile holds the seeker to that kind (`f.only`,
+  `seekRack` in lockon.js). The `drop` message carries `w` (store) and `n`
+  (count, 0 = all); `dropOrdnance(state, ship, id, { w, n })` spends her only
+  when nothing is left. Heavies keep their own bomb-bay flow.
+- The cockpit keys are themed as a wartime panel (brass bezels, olive-drab
+  knobs, red guarded release): the block at the end of `style.css`.
+
+## Me 262s (premium aircraft)
+
+- `me262` (A-1a, 4 x 30 mm) and `me262u4` (A-1a/U4, one 50 mm) in
+  `shared/bombers.js`, era `premium`, with a `cannon` entry instead of bombs.
+  The store's Aircraft department (`renderPremiumAircraft` in main.js) and the
+  bomber yard's Premium list both sit behind `askGate('aircraft')`.
+- They are heavy squadrons (a Kette of three, spawned like bombers) flown by
+  `stepJet` in sim.js: inbound at bombAlt, a shallow gun dive on the target
+  (`JET_*`), bullets from each machine (`jetFire`), pull-out, run away, come
+  round, for as long as they fly (bullets are unlimited, so `loads` is never
+  spent). Flown by hand, DROP fires the guns (`dropb`, `fireUntil`). The
+  snapshot sends their pitch (`pt`).
+- Bomber yard: "Flight of 3" / "Single" under Commission (`bomber-count`,
+  hidden for a type with `flight: 1`). The briefing keeps `allyBomberN` /
+  `enemyBomberN` beside the bomber lists (1 or 3 each); the request carries
+  them, `oneOf` in server/setup.js hands `count: 1` to `addBomber`. Missing
+  means a flight of three. Multiplayer passes `allyBomberN` too (server/mp.js).
+- Passes run out: after a pass's hours it needs all its ads again
+  (`watchAdForGate` resets the count when it opens).
+- Flown by hand, the jet's trigger sends `gunj` (`holdJetGuns`) and she
+  draws her own tracers (`MUZZLES.me262*` in render/planes.js): the burst off
+  the wire is never drawn for the aeroplane being flown.
+- iPad: Safari needs `-webkit-user-select`/`-webkit-touch-callout` (set on
+  html/body and `.cockpit`); a long press otherwise started a selection that
+  kept the touches. The flying surface also refuses touchstart/touchmove's
+  default and clears any selection (`unselect` in hud.js). Don't cancel
+  touchstart on the fire buttons: in Chromium it stopped them firing.
+- Every aeroplane's bullets are unlimited (`PLANE_ROUNDS = Infinity` in
+  game.js, the HUD shows ∞); bombs, rockets, torpedoes and missiles still run
+  out.
+- Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
+  both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
+  swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;
+  its proportions are rescaled to the real span and length. `jetBomber` in
+  planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
 ## Modding
 
@@ -144,13 +256,69 @@ band (`lipBoxes`) and paints the ledge grey under it. The Owari is the Ise made 
 `prepare-owari-hull.mjs` (the Ise's description is in `build/ise-config.mjs`):
 the Ise's funnel, boats and boat crane go (`goes()`), the trunked funnel cut
 out of the owner's `KiiOwariSuperstructure` model (`build/owari-funnel.mjs`)
-stands in their place on a casing, and her added 12.7 cm (`ha2`) and 25 mm
-triples (`aa`) are planted with `plantGuns`. Her radar is the Yamato's Type 21
+stands in their place (its cut's holes closed flat by `closeHoles`/`earClip`,
+a plated casing up its back, `AFT_CASING`) on a plain deckhouse (`BASE`)
+whose sides slant in from the boat deck's to the funnel's after leg, replacing
+the boat deck's after end and the Ise's slanted plates. Forward of it stands the Kii model's deckhouse with its two
+25 mm tubs (`owariTower`: its port half, mirrored, as the model's tubs aren't
+symmetric), a triple in each tub (`tubSeat`). No.2 gets a round barbette
+(`BARBETTE2`): the model left her turret's plate open underneath. Her added
+12.7 cm (`ha2`, four twins: abreast the mainmast and outside the funnel's
+deckhouse, `AFT_TWINS`) and twenty-four 25 mm triples (`aa`) are planted with
+`plantGuns`; the forecastle pair stands clear of No.1's guns. Her radar is the Yamato's Type 21
 aerials cut from yamatoSkin (read only) by `prepare-owari-radar.mjs`; her
 casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
 Ise's hull data). Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
+The Kongo is oiopu's "IJN Kongo" (`ijn_kongo-balanced-compressed.glb`, cut by
+`build/prepare-kongo-hull.mjs`, `decimate: false`) in the Satsuma's paints and
+look; its broken-ship pieces, flags and catapult are dropped at build time and
+a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
+through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
+survey and the gun sight see through the model's embrasures. The old
+`assets/models/kongo-*.glb` are no longer used.
+The Iowa (remastered Dec 2026) is KojfDiscord's WoWs Missouri, the only
+Iowa-class model in the repo (`prepare-iowa-hull.mjs`): thinned to ~5 cm only,
+none of the model's pictures used (they carry her sister's "63"), its decal on
+Turret I's roof dropped, gratings as cards. Turrets turn on their barbettes
+(`pivots`; Turret II's ring measured, I and III matched to his gunhouse; his
+box takes in his back's hoods and his roof Bofors' barrels, which stayed put
+when he trained; `hide=mounts` in `build/yard.html` shows what is left) with
+barrels cut free and turned round (`lathe` in kriss-hull.mjs); the 5"/38s
+likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
+by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
+taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'s.
+The Montana (`montana`, Dec 2026) is the Iowa's model made bigger by
+`build/prepare-montana-hull.mjs` (the Iowa's description is in
+`build/iowa-config.mjs`; `build/montana-reshape.mjs` does the work): 121.2 ft
+beam for 108.2 (`BROAD`), and 10.4 m longer, all of it between her after
+superstructure and Turret III (Iowa z −57.95; `CUTS` in
+`shared/montanaLines.js`), so her superstructure stands as far from her stem
+and Turret II as the Iowa's (a cut at the bridge front, z 27.45, was tried and
+put it 5.2 m aft). Her superstructure is the Iowa's, neither broader
+nor longer (`SUPER`, `share()` in the reshape: per vertex, by the deck edge's
+half-breadth at each station); her hull, main deck and deck-edge fittings are
+drawn out round it. Small pieces (boats, lockers) move whole. Turret III and everything
+on her quarterdeck abaft it to the hatches beyond the Oerlikons' screen
+(`SHIFT`, Iowa z −105 to −58 within 11 m of her centreline) move a further
+12.05 m aft as one group (`montanaMount` for their seats); Turret III is her
+No.4, and in the deck it left stands No.3's barbette (`BARBETTE3`, z −61.3,
+22.45 m before No.4 as Turret II is before Turret I), drawn in the reshape as
+Turret II's ring and collar up to his gunhouse floor, raised only 0.3 m
+(`rise`): everything on No.4's roof under No.3's barrels (quad Bofors,
+rangefinder hoods, roof box, posts) is taken off (`BARBETTE3.clear`, Iowa
+metres, only pieces moved with No.4). No.3 is Turret II's faces copied in the
+reshape (`turret2`), turned end for end and raised, less anything wholly
+below his floor (deck rails; `turret2.back` also takes whole any piece of
+his gunhouse that runs past the box);
+cut as the third of four `main` mountings (its box's `not` leaves No.4's roof
+to No.4); `SHIP_CLASSES.montana.turrets` is A, B, X, Y. The build writes
+her gun seats to `shared/montanaSeats.js`, which `SHIP_CLASSES.montana` reads
+for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and screws move whole to their
+new seats so they stay round. Her own dazzle (`dazzle()` in
+`iowa-camo.mjs`). Her guns are the Iowa's (16"/50, 5"/38 and AA) moved to her
+seats, plus No.3.
 Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
 owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
 cut off its display stand by `build/prepare-bomb.mjs` into

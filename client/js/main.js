@@ -403,7 +403,14 @@ const PLANE_PATIENCE = 45000;
     if (!(m && (m.t === 'quickmatch' || m.t === 'custom' || m.t === 'joinRoom'))) return send(m);
     m = namedFleet(m);
     const asked = Date.now();
-    const go = () => send({ ...m, ff: getSettings().friendlyFire === true, ur: getSettings().ultraRealism === true });
+    const go = () => send({
+      ...m,
+      ff: getSettings().friendlyFire === true,
+      ur: getSettings().ultraRealism === true,
+      // Arcade battles: whether to keep spotting, and radar's solution.
+      as: getSettings().arcadeSpotting === true,
+      ar: getSettings().arcadeRadar === true,
+    });
     const need = fleetOf(m);
     if (fleetReady(need) && townReady()) return go();
     boot.show('Bringing up the fleet');
@@ -444,7 +451,6 @@ const PLANE_PATIENCE = 45000;
 }
 const input = new Input(canvas);
 input.touch = isTouchDevice();
-if (input.touch) document.getElementById('touch-help')?.removeAttribute('hidden');
 const touchControls = input.touch ? new TouchControls(input) : null;
 // The harbour is built after the first paint rather than on this line, so the
 // loading screen is actually on the glass while it is being built. It is the
@@ -555,6 +561,8 @@ function watchContext(c) {
     e.preventDefault();
     letGoBoards();
     goSafe();
+    // Dropped with Ultra on and being checked: it was too much for it.
+    if (ultraCheck) ultraFailed();
     toast('The graphics card dropped the picture — putting it back.');
     // Given back by the browser, three.js picks it up again by itself (see
     // below). Not given back in a moment, it is built again from nothing.
@@ -607,7 +615,7 @@ function rebuild() {
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
+const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'premium-aircraft', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 function show(name) {
@@ -1815,11 +1823,48 @@ for (const btn of document.querySelectorAll('[data-premium]')) {
     renderGateStates();
     if (dept === 'ships') { renderPremiumShips(); show('premium-ships'); return; }
     if (dept === 'special') { renderPremiumSpecial(); show('premium-special'); return; }
+    if (dept === 'aircraft') { renderPremiumAircraft(); show('premium-aircraft'); return; }
     toast('This department is not stocked yet.');
   });
 }
 document.getElementById('premium-ships-back').onclick = () => { audio.click(); show('premium'); };
 document.getElementById('premium-special-back').onclick = () => { audio.click(); show('premium'); };
+document.getElementById('premium-aircraft-back').onclick = () => { audio.click(); show('premium'); };
+
+/**
+ * The Aircraft department: the two Me 262s. Each card says what she carries
+ * and opens her in the bomber yard for either side, where she is
+ * commissioned the way a heavy squadron is.
+ */
+function renderPremiumAircraft() {
+  const list = document.getElementById('premium-aircraft-list');
+  list.innerHTML = '';
+  for (const id of bomberOrder('premium')) {
+    const b = BOMBERS[id];
+    const open = gateOpen('aircraft');
+    const card = document.createElement('div');
+    card.className = 'ship-card premium-ship';
+    card.innerHTML = `<div class="type">${b.role} · Bomber section</div>
+      <div class="nm">${b.fullName}</div>
+      <div class="bl">${b.blurb}</div>
+      <div class="ps-stats">${b.load} · ${b.speed} mph · unlimited rounds · Kette of 3</div>
+      <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to fly'}</span>
+      <span class="ps-btns"><button class="btn" type="button">${open ? 'Your side' : 'Unlock'}</button>`
+      + `${open ? '<button class="btn ghost ps-enemy" type="button">Enemy side</button>' : ''}</span></div>`;
+    card.querySelector('.ps-enemy')?.addEventListener('click', () => {
+      audio.click();
+      if (!gateOpen('aircraft')) { show('premium'); return; }
+      openBombers('enemy', 'premium', { at: id, from: 'premium-aircraft' });
+    });
+    card.querySelector('button').onclick = () => {
+      audio.click();
+      // The pass ran out while she was on the shelf: back to the store's door.
+      if (!gateOpen('aircraft')) { show('premium'); return; }
+      openBombers('ally', 'premium', { at: id, from: 'premium-aircraft' });
+    };
+    list.appendChild(card);
+  }
+}
 
 /**
  * The Special department: Monster One. Her card says what she is and what
@@ -2002,16 +2047,22 @@ for (const b of bomberEraEl.querySelectorAll('[data-bera]')) {
     audio.click();
     closeBomberEra();
     if (b.dataset.bera === 'modern' && !(await askGate('modern', 'Modern equipment'))) return;
+    // The store's jets, behind the Premium Aircraft pass.
+    if (b.dataset.bera === 'premium' && !(await askGate('aircraft', 'Premium Aircraft'))) return;
     openBombers(bomberEraSide, b.dataset.bera);
   };
 }
 document.getElementById('bomber-era-cancel').onclick = () => { audio.click(); closeBomberEra(); };
 bomberEraEl.addEventListener('click', (e) => { if (e.target === bomberEraEl) closeBomberEra(); });
 
-function openBombers(side, era = bomberUi.era) {
+function openBombers(side, era = bomberUi.era, { at = null, from = null } = {}) {
   bomberUi.side = side;
   if (era !== bomberUi.era) bomberUi.index = 0;
   bomberUi.era = era;
+  // Opened off the store's shelf: on the machine asked for, and Back goes
+  // back to the shelf.
+  bomberUi.from = from;
+  if (at) bomberUi.index = Math.max(0, bomberList().indexOf(at));
   if (!bombers) {
     bombers = new BomberScene(renderer);
     bombers.resize(window.innerWidth, window.innerHeight);
@@ -2025,10 +2076,10 @@ function openBombers(side, era = bomberUi.era) {
   renderBombers();
 }
 
-function closeBombers() {
+function closeBombers(back = false) {
   setWalking(false);
   bombers?.detach();
-  show('custom');
+  show(back && bomberUi.from ? bomberUi.from : 'custom');
 }
 
 /** The machines of the generation being looked at, in the yard's order. */
@@ -2053,7 +2104,9 @@ function renderBombers() {
   const peek = (d) => BOMBERS[bomberAt(bomberUi.index + d)].name;
   const prevName = document.getElementById('bomber-prev-name');
   const nextName = document.getElementById('bomber-next-name');
-  if (prevName) prevName.textContent = peek(-1);
+  // With two to choose between both arrows go to the same one: it is said
+  // once, on the forward arrow.
+  if (prevName) prevName.textContent = bomberList().length === 2 ? '' : peek(-1);
   if (nextName) nextName.textContent = peek(1);
   // A generation of one has nothing to step to.
   const one = bomberList().length < 2;
@@ -2068,6 +2121,11 @@ function renderBombers() {
   const cut = document.getElementById('bomber-cutaway');
   cut.setAttribute('aria-pressed', 'false');
   bombers.setCutaway(false);
+  // A jet has no inside to cut away to or walk through: one man's cockpit.
+  cut.hidden = !!b.cannon;
+  document.getElementById('bomber-walk').hidden = !!b.cannon;
+  // Flight of three or single: not offered for a type that only flies alone.
+  document.getElementById('bomber-count').hidden = b.flight === 1;
   // And off her, if he was aboard the last one.
   setWalking(false);
 }
@@ -2088,7 +2146,7 @@ function stepBombers(dir) {
 
 document.getElementById('bomber-prev').onclick = () => { audio.click(); stepBombers(-1); };
 document.getElementById('bomber-next').onclick = () => { audio.click(); stepBombers(1); };
-document.getElementById('bomber-back').onclick = () => { audio.click(); closeBombers(); };
+document.getElementById('bomber-back').onclick = () => { audio.click(); closeBombers(true); };
 document.getElementById('bomber-cutaway').onclick = (e) => {
   audio.click();
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -2100,15 +2158,35 @@ document.getElementById('bomber-walk').onclick = (e) => {
   audio.click();
   setWalking(e.currentTarget.getAttribute('aria-pressed') !== 'true');
 };
+// A flight of three, or one machine on her own. Remembered between visits.
+let bomberCount = 3;
+const countBox = document.getElementById('bomber-count');
+const showCount = () => {
+  for (const b of countBox.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.n) === bomberCount));
+  }
+};
+countBox.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-n]');
+  if (!b) return;
+  audio.click();
+  bomberCount = Number(b.dataset.n) === 1 ? 1 : 3;
+  showCount();
+});
 document.getElementById('bomber-commission').onclick = () => {
   audio.click();
   const id = bomberAt(bomberUi.index);
   const whose = bomberUi.side === 'ally' ? 'your' : 'the enemy';
-  if (!briefing.commissionBomber(bomberUi.side, id)) {
+  // A type that only ever flies alone (the B-52) is a single either way.
+  const alone = BOMBERS[id].flight === 1;
+  const n = alone ? 1 : bomberCount;
+  if (!briefing.commissionBomber(bomberUi.side, id, n)) {
     toast(`${BOMBER_MAX} squadrons is all ${whose} command will find crews for.`);
     return;
   }
-  toast(`A squadron of ${BOMBERS[id].name} comes on call for ${whose} side.`);
+  toast(n === 1 && !alone
+    ? `A single ${BOMBERS[id].name} comes on call for ${whose} side.`
+    : `A squadron of ${BOMBERS[id].name} comes on call for ${whose} side.`);
   closeBombers();
 };
 
@@ -2241,6 +2319,10 @@ const optRecoil = document.getElementById('opt-recoil');
 const optPenCam = document.getElementById('opt-pencam');
 const optFF = document.getElementById('opt-ff');
 const optUR = document.getElementById('opt-ur');
+const optUltraGfx = document.getElementById('opt-ultra-gfx');
+const optUltraLite = document.getElementById('opt-ultra-lite');
+const optArcSpot = document.getElementById('opt-arcade-spot');
+const optArcRadar = document.getElementById('opt-arcade-radar');
 const optMoAlly = document.getElementById('opt-mo-ally');
 const optMoEnemy = document.getElementById('opt-mo-enemy');
 
@@ -2256,6 +2338,10 @@ optRecoil.checked = settings.recoil;
 if (optPenCam) optPenCam.checked = settings.penCam !== false;
 if (optFF) optFF.checked = settings.friendlyFire === true;
 if (optUR) optUR.checked = settings.ultraRealism === true;
+if (optUltraGfx) optUltraGfx.checked = settings.ultraGraphics === true;
+if (optUltraLite) optUltraLite.checked = settings.ultraLite === true && settings.ultraGraphics !== true;
+if (optArcSpot) optArcSpot.checked = settings.arcadeSpotting === true;
+if (optArcRadar) optArcRadar.checked = settings.arcadeRadar === true;
 if (optMoAlly) optMoAlly.checked = settings.moBreathAlly !== false;
 if (optMoEnemy) optMoEnemy.checked = settings.moBreathEnemy !== false;
 document.getElementById('vol-val').textContent = settings.volume;
@@ -2286,6 +2372,7 @@ if (optPotato) {
   optPotato.onchange = () => {
     setSettings({ potato: optPotato.checked });
     applyQuality();
+    try { title?.setUltra(ultraWanted()); } catch { ultraFailed(); }
     toast(optPotato.checked
       ? 'Potato mode on — a lighter sea and fewer effects from the next battle, for a smoother game.'
       : 'Potato mode off — full detail from the next battle.');
@@ -2294,6 +2381,47 @@ if (optPotato) {
 optRecoil.onchange = () => setSettings({ recoil: optRecoil.checked });
 if (optPenCam) optPenCam.onchange = () => setSettings({ penCam: optPenCam.checked });
 if (optUR) optUR.onchange = () => { setSettings({ ultraRealism: optUR.checked }); toast(optUR.checked ? 'Ultra-Realism Mechanics on from the next battle.' : 'Ultra-Realism Mechanics off from the next battle.'); };
+// Ultra Graphics and its Lite: on at once (on the title's battle, behind
+// this panel, and in every battle after), then checked: see ultraCheck.
+function pickUltra(gfx, lite) {
+  setSettings({ ultraGraphics: gfx, ultraLite: lite });
+  if (optUltraGfx) optUltraGfx.checked = gfx;
+  if (optUltraLite) optUltraLite.checked = lite;
+  ultraNote(false);
+  applyQuality();
+  const mode = ultraWanted();
+  if (!mode) {
+    ultraCheck = null;
+    try { title?.setUltra(null); } catch { /* off is off */ }
+    if (gfx || lite) toast('Potato mode is on, and wins. Turn it off for Ultra Graphics.');
+    return;
+  }
+  if (!ultraAllowed(mode)) { ultraFailed(); return; }
+  try {
+    title?.setUltra(mode);
+  } catch (e) {
+    console.warn('Steel Currents: Ultra Graphics would not build', e);
+    ultraFailed();
+    return;
+  }
+  startUltraCheck('title');
+}
+if (optUltraGfx) optUltraGfx.onchange = () => pickUltra(optUltraGfx.checked, false);
+if (optUltraLite) optUltraLite.onchange = () => pickUltra(false, optUltraLite.checked);
+if (optArcSpot) {
+  optArcSpot.onchange = () => {
+    setSettings({ arcadeSpotting: optArcSpot.checked });
+    toast(optArcSpot.checked ? 'Arcade battles keep spotting from the next battle: ships must be sighted before they can be shot at.'
+      : 'Arcade battles off spotting from the next battle: every ship is seen.');
+  };
+}
+if (optArcRadar) {
+  optArcRadar.onchange = () => {
+    setSettings({ arcadeRadar: optArcRadar.checked });
+    toast(optArcRadar.checked ? 'Arcade battles keep radar accuracy from the next battle.'
+      : 'Arcade battles off radar accuracy from the next battle: every ship shoots alike.');
+  };
+}
 // Monster One's breath, on either side: told to a battle under way at once.
 for (const [el, key, who] of [[optMoAlly, 'moBreathAlly', 'Allied'], [optMoEnemy, 'moBreathEnemy', 'Enemy']]) {
   if (!el) continue;
@@ -2507,6 +2635,82 @@ function renderResult(result) {
     `<tr><th></th><th>Captain</th><th>Ship</th><th></th><th></th><th></th><th></th></tr>${rows}`;
 }
 
+// ------------------------------------------------------- ultra check --
+//
+// Ultra Graphics (or its Lite) is put on the moment its box is ticked, and on
+// every battle from its first frame. For the next few seconds the frames are
+// timed; a device that cannot draw it at a playable rate -- or cannot build
+// it, or drops the picture -- has it taken off again, its box unticked, and
+// the small line "Device Unable To Handle Graphics" shown instead.
+
+const ULTRA_FPS = 24;        // the least a device must keep up with Ultra on
+const ULTRA_SETTLE = 1.5;    // seconds of shader compiling not counted
+const ULTRA_SPAN = 6;        // seconds timed after that
+const ULTRA_BY = 9.5;        // seconds by which the verdict is in, if it can be
+let ultraCheck = null;
+// The last frame's real length: dt is held to a twentieth of a second, which
+// would hide a device drawing five frames a second.
+let frameInterval = 1 / 60;
+
+/** 'full', 'lite' or null: what the settings ask for. Potato mode wins. */
+function ultraWanted(s = getSettings()) {
+  if (s.potato) return null;
+  if (s.ultraGraphics) return 'full';
+  if (s.ultraLite) return 'lite';
+  return null;
+}
+/** Whether a device whose graphics have dropped the page may still try it. */
+function ultraAllowed(mode) { return GPU.level <= (mode === 'lite' ? 1 : 0); }
+
+function startUltraCheck(where) {
+  ultraCheck = { where, t: 0, n: 0, sum: 0 };
+}
+
+/** A frame drawn with Ultra on, where the check is looking. */
+function feedUltraCheck(where, interval) {
+  const c = ultraCheck;
+  if (!c || c.where !== where) return;
+  // The clock is real time, so the verdict is in within ULTRA_SETTLE +
+  // ULTRA_SPAN seconds however slow the frames; a stall of over a second (a
+  // tab switch) counts as a second against it.
+  c.t += interval;
+  // Nor is a frame begun while the shaders were compiling.
+  if (c.t - interval < ULTRA_SETTLE) return;
+  // The timed window opens on the first frame after that, however long the
+  // compiling took, and runs ULTRA_SPAN seconds -- cut short so the verdict
+  // is in by ULTRA_BY, but never under two seconds of frames.
+  if (c.start === undefined) c.start = c.t - interval;
+  c.n++;
+  c.sum += Math.min(interval, 1);
+  const span = Math.max(2, Math.min(ULTRA_SPAN, ULTRA_BY - c.start));
+  if (c.t - c.start < span) return;
+  ultraCheck = null;
+  if (c.n / Math.max(1e-3, c.sum) < ULTRA_FPS) ultraFailed();
+}
+
+function ultraNote(on) {
+  const el = document.getElementById('ultra-note');
+  if (el) el.hidden = !on;
+  const fly = document.getElementById('gfx-note');
+  if (!fly) return;
+  clearTimeout(ultraNote.timer);
+  // Over a battle only: in Options the line under the boxes says it.
+  fly.classList.toggle('show', !!on && current === 'battle');
+  if (on) ultraNote.timer = setTimeout(() => fly.classList.remove('show'), 6000);
+}
+
+/** The device could not carry it: off everywhere, and said so. */
+function ultraFailed() {
+  ultraCheck = null;
+  setSettings({ ultraGraphics: false, ultraLite: false });
+  if (optUltraGfx) optUltraGfx.checked = false;
+  if (optUltraLite) optUltraLite.checked = false;
+  try { title?.setUltra(null); } catch { /* off is off */ }
+  try { battle?.scene?.dropUltra?.(); } catch { /* off is off */ }
+  applyQuality();
+  ultraNote(true);
+}
+
 // ------------------------------------------------------------------ loop --
 
 let last = performance.now();
@@ -2519,6 +2723,7 @@ let frameErrors = 0;
 function frame(now) {
   const interval = (now - last) / 1000;
   const dt = Math.min(0.05, interval);
+  frameInterval = interval;
   last = now;
   govern(interval);
   try {
@@ -2543,8 +2748,17 @@ function drawFrame(dt) {
     // Its fleet is still being built behind the loading screen (see
     // Battle.prebuild): nothing of it is drawn until that is done.
   } else if (battle && current === 'battle') {
+    // The title's Ultra holds a frame's worth of memory nobody sees in a battle.
+    if (title && title.ultraMode) title.setUltra(null);
+    if (!battle.ultraChecked && battle.scene) {
+      battle.ultraChecked = true;
+      const mode = ultraWanted();
+      if (mode && !battle.scene.ultra) ultraFailed();
+      else if (mode) startUltraCheck('battle');
+    }
     battle.update(dt);
     battle.render();
+    feedUltraCheck('battle', frameInterval);
   } else if (current === 'map') {
     // The chart is a 2D canvas that repaints only when something moves, so the
     // scene behind it is left alone while it is up.
@@ -2574,9 +2788,22 @@ function drawFrame(dt) {
       titleDt += dt;
       return;
     }
+    // Ultra on the title's battle as the settings ask: put back after a
+    // battle, taken off when Potato mode or the check says so.
+    const want = ultraWanted();
+    if (title.ultraMode !== (want && ultraAllowed(want) ? want : null)) {
+      try {
+        title.setUltra(want && ultraAllowed(want) ? want : null);
+        if (title.ultraMode && !ultraCheck) startUltraCheck('title');
+      } catch (e) {
+        console.warn('Steel Currents: Ultra Graphics would not build', e);
+        ultraFailed();
+      }
+    }
     title.update(dt + titleDt);
     titleDt = 0;
     title.render();
+    feedUltraCheck('title', frameInterval);
   }
 }
 
@@ -2588,7 +2815,7 @@ window.addEventListener('keydown', (e) => {
   // shipyard does: a commander who has just looked a battery over wants the
   // order of battle back, not the title screen.
   if (e.code === 'Escape' && current === 'guns') { closeGuns(); return; }
-  if (e.code === 'Escape' && current === 'bombers') { closeBombers(); return; }
+  if (e.code === 'Escape' && current === 'bombers') { closeBombers(true); return; }
   // Backing out of the plan goes to the briefing, not to the title screen: the
   // fleets are still there and the captain is one keystroke from another try.
   if (e.code === 'Escape' && current === 'lay') { show('custom'); return; }

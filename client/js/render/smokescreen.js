@@ -21,6 +21,7 @@
 // up into dots.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { SMOKE_SUN } from './smokelight.js';
 
 const VERT = /* glsl */`
 uniform float uTime;
@@ -69,6 +70,7 @@ void main() {
 const FRAG = /* glsl */`
 uniform vec3 uFogColor;
 uniform float uLight;
+${SMOKE_SUN}
 varying vec2 vUv;
 varying float vAge;
 varying float vSeed;
@@ -103,6 +105,14 @@ void main() {
   // are in their own shadow.
   col *= 0.8 + 0.45 * smoothstep(-0.7, 0.9, p.y + (n - 0.5) * 0.6);
   col *= uLight;
+#ifdef ULTRA
+  {
+    vec2 o = sunOnCard() * 0.22;
+    vec2 po = p + o;
+    float nS = vn(po * 2.3 + s) * 0.55 + vn(po * 5.1 - s) * 0.3 + vn(po * 11.0 + s) * 0.15;
+    col *= smokeShade(p, a, n, nS);
+  }
+#endif
   // Thick for most of its life; it thins away at the end rather than going out.
   float alpha = a * 0.92 * smoothstep(0.0, 0.03, vAge) * (1.0 - smoothstep(0.55, 1.0, vAge));
   col = mix(col, uFogColor, vFog * 0.85);

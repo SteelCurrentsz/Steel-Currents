@@ -208,7 +208,7 @@
         <button class="premium-cat" type="button" data-premium="equipment">
           <b>Equipment</b><span>Fittings and upgrades</span><small class="gate-state" data-gate-state="equipment"></small></button>
         <button class="premium-cat" type="button" data-premium="aircraft">
-          <b>Aircraft</b><span>Premium airframes</span><small class="gate-state" data-gate-state="aircraft"></small></button>
+          <b>Aircraft</b><span>Me 262 jets</span><small class="gate-state" data-gate-state="aircraft"></small></button>
         <button class="premium-cat premium-special" type="button" data-premium="special">
           <b>Special</b><span>Monster One</span><small class="gate-state" data-gate-state="special"></small></button>
         <button class="premium-cat premium-scraps" type="button" id="premium-scraps">
@@ -294,6 +294,24 @@
     </div>
     <footer class="panel-foot">
       <button class="btn ghost" id="premium-special-back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ==================== PREMIUM EQUIPMENT: AIRCRAFT ================ -->
+<!-- The store's aircraft: the two Me 262s. Each opens in the bomber yard and
+     is commissioned the way a heavy squadron is; see premium.js for the pass. -->
+<section id="screen-premium-aircraft" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Premium Aircraft</h2>
+      <p>Jets. They go in with their guns.</p>
+    </header>
+    <div class="panel-body">
+      <div class="premium-ships" id="premium-aircraft-list"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="premium-aircraft-back">Back</button>
     </footer>
   </div>
 </section>
@@ -560,10 +578,6 @@
     <div class="panel-body two-col">
       <div>
         <h3>Bridge controls</h3>
-        <p class="help" id="touch-help" hidden>On a touchscreen the bridge is
-        laid out for you: the engine telegraph sits at your left thumb, the
-        wheel along the bottom, and the guns at your right. Drag anywhere on
-        the sea to train them. The keys below work if you attach a keyboard.</p>
         <table class="keys">
           <tr><td>W / S</td><td>Engine telegraph up / down</td></tr>
           <tr><td>A / D</td><td>Rudder port / starboard</td></tr>
@@ -614,41 +628,18 @@
         </label>
         <label class="check"><input type="checkbox" id="opt-shadows" checked /> <span>Shadows</span></label>
         <label class="check"><input type="checkbox" id="opt-potato" /> <span>Potato mode</span></label>
-        <p class="help">For slow computers and older phones: the smoothest the game
-          can run, while staying sharp. A lighter sea, far less smoke and spray, a
-          shorter horizon, and details too small to make out left out. Applies
-          from the next battle.</p>
         <label class="check"><input type="checkbox" id="opt-recoil" checked /> <span>Gunfire camera recoil</span></label>
         <label class="check"><input type="checkbox" id="opt-pencam" checked /> <span>Penetration camera</span></label>
         <label class="check"><input type="checkbox" id="opt-ff" /> <span>Friendly fire</span></label>
-        <p class="help">Off by default. With it on, your own side's shells, torpedoes,
-          depth charges, aircraft and rams hurt your own side, and the enemy's hurt
-          the enemy. Applies to the next battle you start.</p>
         <label class="check"><input type="checkbox" id="opt-mo-ally" checked /> <span>Allied Monster One uses her atomic breath</span></label>
         <label class="check"><input type="checkbox" id="opt-mo-enemy" checked /> <span>Enemy Monster One uses her atomic breath</span></label>
-        <p class="help">On by default. Turn either off and a Monster One left to her
-          own mind on that side fights with her hands, jaws and tail only, and never
-          breathes. One you are conning still breathes when you tell her to. Takes
-          effect at once, in a battle under way too.</p>
         <label class="check"><input type="checkbox" id="opt-ur" /> <span>Ultra-Realism Mechanics</span></label>
-        <p class="help">Off by default. With it on, gunnery works as it did at sea:
-          every ship opens fire very inaccurately, with her salvos straddling
-          nothing and her fall of shot wandering long and short, and only slowly
-          walks onto the target over the first thirty minutes of the battle.
-          Radar matters too: a ship with radar ranges on her target and shoots
-          noticeably straighter while it is inside her radar's reach, and a ship
-          with no radar has a much harder time of it. Applies to the next battle
-          you start.</p>
+        <label class="check"><input type="checkbox" id="opt-ultra-gfx" /> <span>Ultra Graphics</span></label>
+        <label class="check"><input type="checkbox" id="opt-ultra-lite" /> <span>Ultra Graphics Lite</span></label>
+        <p class="gfx-unable" id="ultra-note" hidden>Device Unable To Handle Graphics</p>
+        <label class="check"><input type="checkbox" id="opt-arcade-spot" /> <span>Spotting in Arcade battles</span></label>
+        <label class="check"><input type="checkbox" id="opt-arcade-radar" /> <span>Radar accuracy in Arcade battles</span></label>
 
-        <h3>Fighting the ship</h3>
-        <p class="help">Shells take time to fly. Lead the target: the aim marker
-          shows where your salvo will land, and the range readout tells you how
-          long it will be in the air.</p>
-        <p class="help">Armour-piercing rewards a broadside target amidships —
-          a citadel hit takes a cruiser apart. High explosive starts fires on
-          anything, and is the only useful answer to armour you cannot beat.</p>
-        <p class="help">You are only visible when spotted. Firing gives your
-          position away; smoke and islands take it back.</p>
       </div>
     </div>
     <footer class="panel-foot">
@@ -678,6 +669,12 @@
       <p class="credit">"<a href="https://sketchfab.com/3d-models/avro-lancaster-bi-r5868-s-for-sugar-9fc474d5aee94b55854c9d3059775aea" target="_blank" rel="noopener">Avro Lancaster B.I — R5868 S for Sugar</a>"
         by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
         <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oRvTA" target="_blank" rel="noopener">Helijah's Me 262</a>"
+        by <a href="https://sketchfab.com/sabrezor" target="_blank" rel="noopener">Secret Weapons - Arma 3 Mod</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://sketchfab.com/3d-models/me-262-a-1u4-pulkzerstorer-war-thunder-ec3ca92bc14841d3ba90ba1c99deaf96" target="_blank" rel="noopener">Me 262 A-1/U4 Pulkzerstörer (War Thunder)</a>"
+        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oLo8p" target="_blank" rel="noopener">Boeing B-52 Stratofortress</a>"
         by <a href="https://sketchfab.com/bohmerang" target="_blank" rel="noopener">bohmerang</a> is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -940,8 +937,12 @@
       <p class="credit">"<a href="https://skfb.ly/ptM6K" target="_blank" rel="noopener">Ise-class battleship</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Ise and the Hyuga wear the Satsuma's plating and teak, cut from the "Yamato" model's own pictures.</p>
+      <p class="credit">"<a href="https://skfb.ly/o88Sz" target="_blank" rel="noopener">IJN Kongo</a>"
+        by oiopu is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">The Ise, the Hyuga and the Kongo wear the Satsuma's plating and teak, cut from the "Yamato" model's own pictures.</p>
       <p class="credit">The Owari is drawn from the "Japanese Battleship Hyūga" model, made over: her funnel is cut from the owner's model of the Kii-class battleship Owari, and her radar is the "Yamato" model's own.</p>
+      <p class="credit">The Yumihari is drawn from the "IJN Kongo" model, lengthened and widened, her bridge cut from the "Japanese Battlecruiser Amagi" model and her funnel from the owner's model of the Kii-class battleship Owari.</p>
       <p class="credit">"<a href="https://skfb.ly/pzJ8Q" target="_blank" rel="noopener">Yamato</a>"
         by vvmilleriii is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -1254,8 +1255,17 @@
            In the column, so the missile keys stack above it, not over it. -->
       <button class="fly-hover" id="fly-hover" type="button" hidden>HOVER</button>
     </div>
+    <!-- Her release selector, the bomb-selector box off a wartime panel: a
+         station for every store her load out put on her, a lamp on the one
+         DROP lets go of, and the single / ripple switch. T steps it on, 1-9
+         picks a station, Y is the switch, G lets go. -->
+    <div class="fly-stores" id="fly-stores" hidden>
+      <div class="fly-stores-head"><span>WEAPON SELECT</span><em id="fly-stores-load"></em></div>
+      <div class="fly-stores-list" id="fly-stores-list"></div>
+      <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
+    </div>
     <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
-    <p class="fly-hint" id="fly-hint">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · R lock · F missile · V chaff</p>
+    <p class="fly-hint" id="fly-hint">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</p>
     <!-- Her name, and her condition along the bottom: which aeroplane this is
          and how much of her is left. -->
     <div class="fly-ident" id="fly-ident">
@@ -1825,6 +1835,10 @@
     <p class="yard-class" id="bomber-mark">Avro Lancaster B.I</p>
     <p class="yard-class bomber-role" id="bomber-role">Heavy night bomber</p>
     <button class="yard-commission" id="bomber-commission" type="button">Commission Bomber</button>
+    <div class="bomber-count" id="bomber-count" role="group" aria-label="How many fly">
+      <button type="button" data-n="3" aria-pressed="true">Flight of 3</button>
+      <button type="button" data-n="1" aria-pressed="false">Single</button>
+    </div>
     <div class="yard-arrows">
       <button class="yard-arrow" id="bomber-prev" type="button" aria-label="Previous bomber">
         <span class="chev">&lt;&lt;&lt;</span><span class="peek" id="bomber-prev-name"></span>
@@ -1931,6 +1945,7 @@
     <div class="era-choices">
       <button class="btn era-btn" type="button" data-bera="ww2">WWII<em>1939&ndash;1945</em></button>
       <button class="btn era-btn" type="button" data-bera="modern">Modern<em>Jet Age&ndash;Nuclear Strike</em></button>
+      <button class="btn era-btn" type="button" data-bera="premium">Premium<em>Me 262 jets</em></button>
     </div>
     <button class="btn ghost era-cancel" id="bomber-era-cancel" type="button">Cancel</button>
   </div>
@@ -1962,6 +1977,7 @@
 </div>
 
 <div id="toast" class="toast"></div>
+<div id="gfx-note" class="gfx-note">Device Unable To Handle Graphics</div>
 
 <script type="module" src="js/main.js"></script>
 </body>

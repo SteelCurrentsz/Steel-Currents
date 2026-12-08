@@ -42,6 +42,7 @@ import { SHIP_CLASSES, getClass, AIR_MISSILES } from '../../shared/ships.js';
 import { readMonsterWire, readLump, MONSTER, monsterHelmHeld } from '../../shared/monster.js';
 import { MonsterBar } from './monsterhud.js';
 import { stepLock, nextLock, lockLabel, rackLabel, hasRack } from './lockon.js';
+import { readStores, mergeStores, firstStore, nextStore, stationOf, releaseCount, STORE_KIND } from './stores.js';
 import {
   createState, addShip, applyInput, predictShip, MIN_NOTCH, MAX_NOTCH, solveBallistic,
   steerToWaypoint, PENETRATING, SECTIONS, sectionAt, gunLimits, layFloor, DT,
@@ -56,7 +57,7 @@ import { PenCam } from './render/pencam.js';
 import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
 import {
-  MAN, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
+  MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
 import {
   clamp, lerp, wrapAngle, angleDelta, dist, worldToLocal, localToWorld,
@@ -453,7 +454,9 @@ const GUN_COUNT = {
  * rifle-calibre, a scout's one gun and a few belts.
  */
 /** Rounds aboard every aeroplane a player takes, across all her guns. */
-const PLANE_ROUNDS = 3000;
+// Every aeroplane's guns are bottomless: bullets never run out (bombs,
+// rockets, torpedoes and missiles still do).
+const PLANE_ROUNDS = Infinity;
 /** Rounds a minute out of one gun: about seven hundred, for all of them. */
 const GUN_RPM = 720;
 /**
@@ -505,6 +508,25 @@ function flightLoad(pl, role) {
   if (pl.bm > 0) return role === 'level' ? LOAD.level : LOAD.dive;
   if (pl.tq === undefined && pl.bm === undefined && pl.rp === undefined && !pl.rk) return LOAD[role] || null;
   return pl.d ? (LOAD[role] || null) : null;
+}
+
+/** The store a flight the wire says nothing about was sent out with, by her role. */
+function fallbackStore(role) {
+  const L = LOAD[role];
+  return !L ? null : L.key === 'TORPEDO' ? 'torpedo' : L.key === 'ROCKETS' ? 'rockets' : 'bombs';
+}
+
+/**
+ * The name of the load her captain chose for her in the yard, off her ship's
+ * class: "Multi-Role Load Out", "Rocket Load Out". Empty for a type that has
+ * only the one load.
+ */
+function loadoutName(cls, kind, ld) {
+  const slots = cls && cls.planes && cls.planes.slots;
+  if (!slots || !ld) return '';
+  const all = Object.values(slots).filter((q) => q.loadouts && q.loadouts[ld]);
+  const sl = all.find((q) => q.type === kind) || all[0];
+  return sl ? sl.loadouts[ld].name : '';
 }
 
 /** Gravity, for the pipper: the same pull the simulation drops her bombs under. */
@@ -1139,6 +1161,8 @@ export class Battle {
       gunner: () => this.toggleGunner(),
       leave: () => this.leaveFlight(),
       drop: () => this.letGo(),
+      pickStore: (id) => this.pickStore(id),
+      salvo: () => this.toggleSalvo(),
       lock: () => this.cycleLock(),
       missile: () => this.fireLockedMissile(),
       chaff: () => this.dropChaff(),
@@ -4732,7 +4756,62 @@ export class Battle {
             audio.alarm();
           }
           break;
-        case 'fire': if (ev.ship === this.shipId) this.hud.alert('Fire on deck'); break;
+        case 'fire':
+          if (ev.ship === this.shipId) {
+            const where = SECTIONS.find((q) => q.k === ev.at)?.name;
+            this.hud.alert(ev.re ? `Fire has flared up again${where ? `: ${where.toLowerCase()}` : ''}`
+              : where && ev.at !== 'works' ? `Fire: ${where.toLowerCase()}` : 'Fire on deck');
+          }
+          break;
+        case 'flash': {
+          // A fire that has got down into her has set something off below: a
+          // paint store, oil, gas bottles. Not a cook-off -- the ship is
+          // hardly marked -- but the deck over it heaves, smoke comes up out
+          // of every opening, and the gun standing there is knocked out.
+          const view = this.scene.shipViews.get(ev.ship);
+          const cls = getClass(ev.cls);
+          const lz = ev.lz || 0;
+          const fb = cls ? freeboardOf(cls) : 8;
+          const deckAt = (dz) => {
+            const q = new THREE.Vector3(0, fb + 0.4, lz + dz);
+            return view ? view.group.localToWorld(q) : q.set(ev.x, fb, ev.z);
+          };
+          if (view) view.group.updateMatrixWorld(true);
+          const at = deckAt(0);
+          fx.explosion(at.x, at.y + 1, at.z, 0.9);
+          fx.smokeOver(at.x, at.y + 2, at.z, 0.8, { dark: 0.3, count: 5, life: 6 });
+          this.scene.debris.burst(at.x, at.y + 1.5, at.z, 2.2, 0.5);
+          audio.explosion(0.9, { x: at.x, y: at.y, z: at.z });
+          // The ripple: the deck heaving outward from it along her, a puff
+          // thrown up off her planking at each step as it goes.
+          if (view && cls) {
+            const step = cls.hull.length * 0.045;
+            for (let j = 1; j <= 4; j++) {
+              for (const sgn of [-1, 1]) {
+                fx.later(j * 0.06, () => {
+                  if (!view.group.parent) return;
+                  view.group.updateMatrixWorld(true);
+                  const q = deckAt(sgn * j * step);
+                  fx.dust(q.x, q.y, q.z, 0.55 - j * 0.07);
+                });
+              }
+            }
+            const big = Math.max(0.35, Math.min(1.4, 160 / cls.hull.length));
+            view.shudder = { t: 0, a: 0.22 * big, p: 0.006 * big * Math.sign(lz || 1), r: 0.004 * big };
+          }
+          this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.45 : 0.15);
+          if (this.board && ev.ship === this.conned()) this.board.flash(ev.at, lz);
+          if (ev.ship === this.shipId) {
+            let gun = '';
+            if (ev.g && cls) {
+              gun = ev.g[0] === 'main'
+                ? ` · ${cls.turrets?.[ev.g[1]]?.name || 'turret'} out of action`
+                : ' · secondary mount out of action';
+            }
+            this.hud.alert(`Explosion below decks${gun}`);
+          }
+          break;
+        }
         case 'flood': if (ev.ship === this.shipId) { this.hud.alert('Flooding'); audio.alarm(); } break;
         // Made out of her funnels for as long as she is making it, off the
         // ship's own `sm` (see makeSmoke) -- not set down beside her once.
@@ -4748,6 +4827,14 @@ export class Battle {
           }
           break;
         case 'dockStores': if (ev.ship === this.shipId) this.hud.ribbon('STORES STRUCK DOWN'); break;
+        // A burst in her upperworks has reached her radar or her spotting
+        // tops: see hurtGear in sim.js.
+        case 'gear':
+          if (ev.ship === this.shipId) {
+            const what = ev.k === 'radar' ? 'RADAR' : 'SPOTTING TOPS';
+            this.hud.ribbon(ev.h >= 3 ? `${what} WRECKED` : `${what} KNOCKED OUT`);
+          }
+          break;
         // A heavy squadron of ours off its airfield, or back down on it; or
         // carrier aeroplanes with no deck to come home to, put down there.
         case 'fieldUp': if (ev.tm === this.team) this.hud.ribbon('BOMBERS TAKING OFF'); break;
@@ -4757,7 +4844,7 @@ export class Battle {
         case 'repair':
           if (ev.ship === this.shipId) {
             // The first call-away shores; the second gets the pumps going.
-            this.hud.ribbon(ev.stage >= 2 ? 'PUMPS RUNNING' : 'SHORING UP');
+            this.hud.ribbon(ev.stage >= 2 ? 'FIRE MAIN UP · PUMPS RUNNING' : 'FIRE MAIN UP · SHORING');
           }
           break;
         case 'sink': {
@@ -5024,7 +5111,11 @@ export class Battle {
           // Which of her three types is going, and how long the deck has to get
           // her off: the first of a strike comes up from the hangar with the
           // whole evolution to go through, and the ones after her are quicker.
-          v.group.userData.launch?.(this.deckClock(v), ev.r, ev.d, ev.k, ev.n, ev.ld);
+          // A catapult ship's word also says which girder her scout goes off
+          // (`sd`, the side the plot will put her on) and the tick the order
+          // was given on, which her shot is played from (see catapult.js).
+          v.group.userData.launch?.(this.deckClock(v), ev.r, ev.d, ev.k, ev.n, ev.ld, ev.sd,
+            Number.isFinite(ev.tk) ? ev.tk * DT : undefined);
           break;
         }
         case 'alighted':
@@ -5148,6 +5239,11 @@ export class Battle {
           // Out of the barrels of the machines as they are drawn, every gun
           // of every one of them -- not a spray from somewhere round the
           // middle of the formation where the simulation has her leader.
+          // A jet's cannon (`hv`): thirty or fifty millimetres, out of her nose.
+          if (ev.hv) {
+            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
+            break;
+          }
           if (!this.airGunsDrawn(ev.i, ev.tx, ty, ev.tz, fx)) {
             this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, 12.7, 10, fx);
           }
@@ -5544,6 +5640,19 @@ export class Battle {
     if (seeks && code === 'KeyF') { this.fireLockedMissile(); return; }
     // Flares and chaff, on a modern aeroplane.
     if (this.flight && !this.flight.heavy && !this.turret && code === 'KeyV') { this.dropChaff(); return; }
+    // Her release selector: T steps it on to the next weapon aboard, 1 to 9
+    // picks one by its place on the selector, Y switches between letting go
+    // one at a time and the whole load, and G lets go of what it is on.
+    if (this.flight && !this.flight.heavy && !this.turret) {
+      if (code === 'KeyT') { this.pickStore(); return; }
+      if (code === 'KeyY') { this.toggleSalvo(); return; }
+      if (code === 'KeyG') { this.letGo(); return; }
+      if (/^Digit[1-9]$/.test(code)) {
+        const s = this.flight.stores[Number(code.slice(5)) - 1];
+        if (s) this.pickStore(s.id);
+        return;
+      }
+    }
     // A heavy's bombs off the keyboard as well as the DROP key, and out of the
     // bomb bay without leaving the battle.
     if (this.flight && this.flight.heavy && code === 'KeyG') { this.letGo(); return; }
@@ -6792,7 +6901,18 @@ export class Battle {
       // What is left in her guns.
       ammo: PLANE_ROUNDS,
       guns_n: GUN_COUNT[kind] ?? 2,
+      // Her release selector: every store her load out put on her, which of
+      // them the release goes to, and whether it lets go one at a time or
+      // the whole of it at once (see stores.js).
+      stores: readStores(pl, { helo: hovers(aero), fallback: fallbackStore(role) }),
+      sel: null,
+      salvo: 'all',
+      // Which of her missiles the seeker is held to, when one is selected;
+      // null lets it pick the one that suits the target.
+      only: null,
     };
+    this.flight.sel = firstStore(this.flight.stores);
+    this.flight.only = stationOf(this.flight.stores, this.flight.sel)?.msl || null;
 
     this.watching = null;
     this.hud.setWatching(null);
@@ -6804,7 +6924,6 @@ export class Battle {
     // flown by dragging a cursor he could no longer see -- she sat on the
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
-    this.hud.setArmament(this.flight.load && this.flight.load.key);
     this.hud.setFlyMissiles(hasRack(this.flight.rack), rackLabel(this.flight.rack));
     if (hasRack(this.flight.rack)) this.hud.alert('Missiles armed — nose on a target, R to lock, F to fire');
     this.hud.setChaff(this.flight.chaff);
@@ -6826,6 +6945,10 @@ export class Battle {
     const cls = ship && SHIP_CLASSES[ship.c];
     const oneWay = !!(cls && cls.planes && (cls.planes.catapult || cls.planes.launcher === 'derrick'));
     this.flight.oneWay = oneWay;
+    // The load out her captain chose for her, named over her selector.
+    this.flight.loadName = loadoutName(cls, kind, pl.ld);
+    this.paintStores();
+    if (this.flight.stores.length > 1) this.hud.alert('Weapons: T or tap the selector to switch · G or DROP to release · Y single or ripple');
     this.hud.setFlightIdent(PLANE_NAME[kind] || 'Aircraft',
       (ship ? `off ${ship.n || 'the fleet'}` : 'off the fleet') + (oneWay ? ' · one way' : ''));
     if (oneWay) this.hud.alert('Catapult launch: no way back aboard — go in when she is done');
@@ -7250,12 +7373,18 @@ export class Battle {
       heavy: true,
       role: 'heavy',
       kind,
-      // Her own defensive guns, so the tracer off a turret is her calibre.
-      calibre: /12\.7|0\.5|\.50/.test(spec.calibre || '') ? 12.7 : 7.7,
+      // Her own defensive guns, so the tracer off a turret is her calibre --
+      // or a jet's cannon, which she fires herself down her nose.
+      calibre: spec.cannon ? spec.cannon.bore
+        : /12\.7|0\.5|\.50/.test(spec.calibre || '') ? 12.7 : 7.7,
       // A B-52's release is one cruise missile at a time, at whatever is
       // ahead of her -- on the sea, on the land or in the air.
       load: spec.alcm ? {
         key: 'ALCM', name: 'cruise missiles', away: 'Cruise missile away', near: 26000, alcm: true,
+      } : spec.cannon ? {
+        // A jet's guns: each press of the release is a burst down her nose,
+        // and a burst is one of her firing passes.
+        key: 'CANNON', name: 'rounds', away: 'Guns firing', near: 1500, cannon: true,
       } : {
         key: 'BOMBS', name: 'bombs', away: 'Sticks away',
         // A level bomber drops from wherever her sight says, and that is a
@@ -7299,8 +7428,9 @@ export class Battle {
     // flown by dragging a cursor he could no longer see -- she sat on the
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
-    this.hud.setWalkAboard(true);
-    this.hud.setArmament('BOMBS');
+    this.hud.setWalkAboard(!spec.cannon);
+    this.hud.setArmament(spec.cannon ? 'CANNON' : 'BOMBS');
+    this.hud.setStores(null);
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
     this.hud.setFlightIdent(spec.name || 'Heavy bomber',
@@ -7330,6 +7460,8 @@ export class Battle {
   letGo() {
     const f = this.flight;
     if (!f) return;
+    // An aeroplane flown by hand lets go of what her selector is on.
+    if (!f.heavy) { this.releaseStore(); return; }
     if (!f.load) { this.hud.alert('No bombs or torpedoes aboard'); return; }
     if (!f.armed) { this.hud.alert(`Her ${f.load.name} are gone`); return; }
     // A heavy lets the whole stick go on the run, wherever she is: the sight
@@ -7356,6 +7488,14 @@ export class Battle {
       audio.click();
       return;
     }
+    if (f.heavy && f.load.cannon) {
+      // No sight to open: her guns go where her nose is.
+      if (f.asked > 0) return;
+      f.asked = 1.6;
+      this.net.send({ t: 'dropb', i: f.id });
+      audio.click();
+      return;
+    }
     if (f.heavy) {
       if (!this.bombSight) { this.openBombSight(); return; }
       if (this.bombSight.away) return;
@@ -7365,19 +7505,119 @@ export class Battle {
       audio.click();
       return;
     }
-    // No range test: she lets go wherever the pilot says, at a ship, a town,
-    // a sea wall or nothing at all. Near a ship the fish are aimed off her
-    // and the bombs settled on her; anywhere else they fall where they fall.
-    // Asked for, not done. The key goes dead while the answer is in flight so
-    // a fast thumb cannot drop twice, and what is said afterwards is what
-    // actually happened: "torpedoes away" when the simulation says the fish
-    // are in the water, and the reason when it says they are not. Saying it on
-    // the key press told the pilot his torpedoes had gone whether or not
-    // anything had left the aeroplane.
+  }
+
+  /**
+   * Let go of what her release selector is on: her bombs, her rockets, her
+   * torpedo -- the whole of it, or one bomb or a pair of rockets on single --
+   * or, with a missile selected, that missile at what the seeker has locked.
+   *
+   * No range test: she lets go wherever the pilot says, at a ship, a town,
+   * a sea wall or nothing at all. Near a ship the fish are aimed off her
+   * and the bombs settled on her; anywhere else they fall where they fall.
+   * Asked for, not done. The key goes dead while the answer is in flight so
+   * a fast thumb cannot drop twice, and what is said afterwards is what
+   * actually happened (see syncStores): "torpedo away" when the simulation
+   * says the fish is in the water, and the reason when it says it is not.
+   */
+  releaseStore() {
+    const f = this.flight;
+    if (!f || f.heavy) return;
+    const s = stationOf(f.stores, f.sel);
+    if (!s) {
+      this.hud.alert(f.stores.length ? 'No weapon selected — T to pick one' : 'Nothing on her rack — her guns are her weapon');
+      return;
+    }
+    if (s.kind === 'missile') { this.fireLockedMissile(); return; }
+    if (s.n <= 0) {
+      this.hud.alert(`No ${s.label.toLowerCase()} left — T for the next weapon`);
+      return;
+    }
     if (f.asked > 0) return;
     f.asked = 1.2;
-    this.net.send({ t: 'drop', i: f.id });
+    const n = releaseCount(s, f.salvo);
+    // Nought is the whole of it, which is what an older server understands.
+    this.net.send({ t: 'drop', i: f.id, w: s.kind, n: n < s.n ? n : 0 });
     audio.click();
+  }
+
+  /** Put her selector on the station `id`, or on the next one with something on it. */
+  pickStore(id = null) {
+    const f = this.flight;
+    if (!f || f.heavy || !f.stores.length) {
+      if (f && !f.heavy) this.hud.alert('Nothing on her rack — her guns are her weapon');
+      return;
+    }
+    const to = id ? stationOf(f.stores, id) : stationOf(f.stores, nextStore(f.stores, f.sel));
+    if (!to) return;
+    if (to.n <= 0) { this.hud.alert(`No ${to.label.toLowerCase()} left`); return; }
+    const was = f.sel;
+    f.sel = to.id;
+    f.only = to.msl || null;
+    // A different missile wants its own lock: the seeker starts again.
+    if (was !== f.sel && f.lock) f.lock = null;
+    this.hud.alert(`${to.label} selected · ${to.n} aboard`);
+    this.paintStores();
+    audio.click();
+  }
+
+  /** Single or ripple: one bomb (a pair of rockets) a press, or the whole of it. */
+  toggleSalvo() {
+    const f = this.flight;
+    if (!f || f.heavy) return;
+    f.salvo = f.salvo === 'single' ? 'all' : 'single';
+    this.hud.alert(f.salvo === 'single' ? 'Release: SINGLE — one bomb, or a pair of rockets, a press' : 'Release: RIPPLE — the whole load at once');
+    this.paintStores();
+    audio.click();
+  }
+
+  /**
+   * Her stores off the wire, a frame: what is left of each, said out loud as
+   * it goes, and the selector moved on by itself when what it was on is spent.
+   */
+  syncStores(pl) {
+    const f = this.flight;
+    if (!f || f.heavy || !pl) return;
+    const before = new Map(f.stores.map((s) => [s.id, s.n]));
+    const fresh = readStores({ bm: pl.bm, tq: pl.tq, rp: pl.rp, rk: f.rack, d: pl.d },
+      { helo: hovers(f.pilot.a), fallback: fallbackStore(f.role) });
+    mergeStores(f.stores, fresh);
+    let changed = false;
+    for (const s of f.stores) {
+      const was = before.get(s.id);
+      if (was === undefined || was !== s.n) changed = true;
+      // What the simulation has let go. Missiles are said as they are fired.
+      if (s.kind !== 'missile' && was > 0 && s.n < was) {
+        f.asked = 0;
+        this.hud.alert(s.n > 0 ? `${STORE_KIND[s.kind].one} · ${s.n} left` : STORE_KIND[s.kind].away);
+      }
+    }
+    f.armed = f.stores.some((s) => s.kind !== 'missile' && s.n > 0);
+    const cur = stationOf(f.stores, f.sel);
+    if ((!cur || cur.n <= 0) && f.stores.some((s) => s.n > 0)) {
+      const next = stationOf(f.stores, nextStore(f.stores, f.sel)) || stationOf(f.stores, firstStore(f.stores));
+      if (next && next.id !== f.sel && next.n > 0) {
+        f.sel = next.id;
+        f.only = next.msl || null;
+        f.lock = null;
+        this.hud.alert(`${next.label} selected`);
+        changed = true;
+      }
+    }
+    if (changed) this.paintStores();
+  }
+
+  /** The release selector on the glass, and the release key named for what it is on. */
+  paintStores() {
+    const f = this.flight;
+    if (!f || f.heavy) return;
+    const s = stationOf(f.stores, f.sel);
+    this.hud.setStores(f.stores, f.sel, f.salvo, f.loadName || '');
+    if (!s) this.hud.setArmament(null);
+    else {
+      const K = STORE_KIND[s.kind];
+      this.hud.setArmament(`${K.release} ${s.kind === 'missile' ? s.label : K.label}`, s.n <= 0);
+    }
   }
 
   /**
@@ -7709,10 +7949,12 @@ export class Battle {
       if (left !== f.loads) {
         // A load has gone. The pilot is told once, and the key comes back
         // alive only if there is another run in her.
-        if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away — one load left' : 'Sticks away');
+        if (left < f.loads && f.load?.cannon) {
+          this.hud.alert(left > 0 ? `Guns firing — ${left} ${left === 1 ? 'burst' : 'bursts'} left` : 'Guns firing — last of her rounds');
+        } else if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away — one load left' : 'Sticks away');
         // The aimer stays at the bay long enough to see where they went, and
         // then the view comes back up to the cockpit by itself.
-        if (left < f.loads && this.bombSight) {
+        if (left < f.loads && this.bombSight && !f.load?.cannon) {
           this.bombSight.away = true;
           this.bombSight.t = Math.sqrt((2 * Math.max(50, f.pilot.y)) / 9.81) + 3;
         }
@@ -7726,11 +7968,6 @@ export class Battle {
     // A heavy's `d` is her bay doors standing open on the run, which is the
     // start of the drop and not the end of it: what tells her pilot the stick
     // has gone is her load count coming down, above.
-    if (pl.d && f.armed && !f.heavy) {
-      f.armed = false;
-      f.asked = 0;
-      if (f.load) this.hud.alert(f.load.away);
-    }
     f.asked = Math.max(0, f.asked - dt);
     if (this.bombSight && this.bombSight.away) {
       this.bombSight.t -= dt;
@@ -7854,11 +8091,17 @@ export class Battle {
         // the name: her whole armament is the turrets, and a trigger pressed
         // from the pilot's seat of one does nothing, which is correct.
         if (this.turret) this.turretGuns(this.turretCal(f));
-        else if (!f.heavy) this.wingGuns(f, p);
+        // A jet's are her own to draw too: the burst off the wire is not
+        // drawn for the aeroplane being flown (see 'airGuns').
+        else if (!f.heavy || f.load?.cannon) this.wingGuns(f, p);
       }
       if (f.guns > 0.15) {
         if (f.heavy) {
-          if (this.turret) {
+          // A jet's guns are in her nose, and the trigger is hers: they go
+          // while it is held (the tracers come back off the wire).
+          if (!this.turret && f.load?.cannon) {
+            this.net.send({ t: 'gunj', i: f.id });
+          } else if (this.turret) {
             const t = this.turret;
             this.net.send({
               t: 'gunb', i: f.id, n: t.name,
@@ -7882,7 +8125,7 @@ export class Battle {
     // use of a fixed ring: it says when the aeroplane is pointed at the thing
     // rather than near it.
     this.hud.setSightHot(this.sightOn(f, p, snap));
-    this.hud.setAmmo(Number.isFinite(f.ammo) ? f.ammo : 0);
+    this.hud.setAmmo(f.ammo);
     // Her missiles: what is on her rails, off the wire, and her seeker.
     if (!f.heavy) {
       if (f.rackHeld > 0) f.rackHeld -= dt;
@@ -7893,6 +8136,8 @@ export class Battle {
       if (f.chaffHeld > 0) f.chaffHeld -= dt;
       else if (pl) f.chaff = Number.isFinite(pl.cf) ? pl.cf : null;
       this.hud.setChaff(f.chaff);
+      // Her release selector, off the same wire.
+      this.syncStores(pl);
     } else if (f.load?.alcm && !this.turret) {
       // A B-52's seeker: her cruise missiles are her rack.
       f.rack = { agm86: Math.max(0, (pl && pl.ld) || 0) };
@@ -7930,6 +8175,8 @@ export class Battle {
         // formation the way the pilot has her. `tn` and not `t`, because `t`
         // is the name of the message.
         tn: Math.round(Math.sin(p.bank) * 1000) / 1000,
+        // Where her nose is: a jet's guns go down it.
+        pt: f.load?.cannon ? Math.round((p.attitude || 0) * 1000) / 1000 : undefined,
       } : {
         t: 'fly', i: f.id,
         x: Math.round(p.x), z: Math.round(p.z), h: Math.round(p.heading * 1000) / 1000,
@@ -7953,7 +8200,8 @@ export class Battle {
         fl: p.afloat ? 1 : undefined,
       });
     }
-    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall, armed: f.armed });
+    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall,
+      armed: f.heavy ? f.armed : (stationOf(f.stores, f.sel)?.n || 0) > 0 });
     // Her condition, on the board along the bottom and on the line under it.
     if (this.planeBoard) this.planeBoard.update(f.dm, dt);
     this.hud.paintFlightDamage(f.dm, PART_ORDER.map((k) => PART_NAME[k]));
@@ -8199,11 +8447,12 @@ export class Battle {
     // The pipper: where her bombs would land if she let them go now, on any
     // aeroplane with bombs still on her -- a dive bomber, a B-25, a Hornet
     // on a multi-role load. Put it on the ship and press drop.
-    if (!f.heavy && !this.turret && f.armed && f.load && f.load.key !== 'TORPEDO') {
+    const st = !f.heavy && !this.turret ? stationOf(f.stores, f.sel) : null;
+    if (st && st.n > 0 && (st.kind === 'bombs' || st.kind === 'rockets')) {
       const w = this.scene?.world || this.world;
       const ground = (x, z) => (w ? groundHeight(w, x, z) : 0);
       // Rockets go down her nose, bombs fall off her flight path.
-      const rockets = f.load.key === 'ROCKETS';
+      const rockets = st.kind === 'rockets';
       const hit = rockets ? rocketPipper(p, ground) : bombPipper(p, ground);
       const at = hit ? project(hit.x, hit.y, hit.z) : null;
       this.hud.placeBombSight(at, false, at
@@ -9605,7 +9854,9 @@ export class Battle {
       this.board.setWater(shown?.wt);
       // What is burning, and where the sea is running -- in through her
       // plating, or back out of it once the pumps are going.
-      this.board.setFires(shown?.fr);
+      this.board.setFires(shown?.fr, shown?.fd, shown?.fh, shown?.pa);
+      // And a line under it: what is burning, how deep, and the fire main.
+      this.hud.boardStatus?.(shown);
       this.board.setFlow(shown?.fw, shown?.fs);
       this.board.update(shown?.sec, dt);
     }
@@ -9866,6 +10117,17 @@ export class Battle {
       // at that rate shudders.
       view.rockNow = (view.rockNow || 0) + ((view.rockBy || 0) - (view.rockNow || 0)) * (1 - Math.exp(-dt / 0.09));
       view.group.rotation.z = sea.roll - view.heelBy - lean - view.rockNow;
+      // Something gone off below: she shudders through her length, sharply
+      // and then dying away, as a hull does when a space inside her lets go.
+      if (view.shudder) {
+        const S = view.shudder;
+        S.t += dt;
+        const k = Math.exp(-S.t * 5.5);
+        view.group.position.y += S.a * k * Math.sin(S.t * 38);
+        view.group.rotation.x += S.p * k * Math.sin(S.t * 31 + 1);
+        view.group.rotation.z += S.r * k * Math.sin(S.t * 27 + 2);
+        if (S.t > 1.2) view.shudder = null;
+      }
       // And what a heavy sea does against her: breaking over her bow, and
       // thrown out either side of her when she comes down on it.
       if (this.storm) this.seaSpray(view, cls, x, z, h, dt);
@@ -9958,9 +10220,12 @@ export class Battle {
       // And a ship lying stopped makes no wake: what she laid while she was
       // under way washes out behind her in a few seconds, and nothing more
       // comes off her until she gathers way again.
-      const stopped = Math.abs(speed) < WAKE_MIN_SPEED;
+      // Going astern is the same, as far as her wake goes: the track is laid
+      // from her stem, and backing down over it laid a fresh band of white
+      // out ahead of her while the old wake was still there.
+      const stopped = Math.abs(speed) < WAKE_MIN_SPEED || speed < 0;
       if (foundering) view.wake.stop(dt);
-      else if (stopped) view.wake.stop(dt, 0.35);
+      else if (stopped) view.wake.stop(dt);
       else view.wake.update(dt, x, z, h, speed);
       const load = clamp(Math.abs(speed) / cls.maxSpeed, 0, 1);
       // How hard she is burning, for the founder to read. A ship that goes
@@ -10649,14 +10914,18 @@ export class Battle {
         }
         this.cabin.seen = true;
       }
+      // A jet's nose goes down into her dive and up out of it; a heavy holds
+      // her cruising attitude.
+      const pitch = Number.isFinite(bm.pt)
+        ? (nx && Number.isFinite(nx.pt) ? lerp(bm.pt, nx.pt, t) : bm.pt) : 0.05;
       if (drawn) {
         this.scene.heavies.add(
-          bm.b || 'lancaster', x, y, z, h, bank, 0.05,
+          bm.b || 'lancaster', x, y, z, h, bank, pitch,
           Math.max(1, bm.n || 1), holes, hspan, drawn, trim, poses,
         );
       }
       heavies.push({ ...bm, x, y, z, h, bank });
-      if (!poses) this.heavyAir(bm, x, y, z, h, bank, 0.05, gs, mask);
+      if (!poses) this.heavyAir(bm, x, y, z, h, bank, pitch, gs, mask);
     }
     // And the ones on their way down, each on her own.
     for (const w of this.wrecks) {
@@ -11459,7 +11728,7 @@ export class Battle {
     if (this.cabin) {
       const c = this.cabin;
       c.g.updateMatrixWorld(true);
-      cam.fov = 72;
+      cam.fov = manFov(cam.aspect);
       cam.near = 0.03;
       cam.updateProjectionMatrix();
       cam.position.set(c.w.x, c.w.y, c.w.z).applyMatrix4(c.g.matrixWorld);
@@ -11481,7 +11750,7 @@ export class Battle {
         if (view && view.bridge) this.placeBridge(view, mid);
       }
       const e = this.manEye();
-      cam.fov = 72;
+      cam.fov = manFov(cam.aspect);
       cam.near = this.man.room ? 0.05 : 0.1;
       cam.updateProjectionMatrix();
       cam.up.set(0, 1, 0);

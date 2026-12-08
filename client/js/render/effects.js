@@ -164,7 +164,7 @@ const MUZZLE_DIR = new THREE.Vector3();
 const WIND = { x: 4, z: 2 };
 
 export class Effects {
-  constructor(scene, intensity = 1) {
+  constructor(scene, intensity = 1, { flashLights = 6 } = {}) {
     this.scene = scene;
     this.intensity = intensity;
     // Wisps: thin, ragged smoke, for anything that drifts.
@@ -206,7 +206,10 @@ export class Effects {
     this.bursts = null;
 
     this.lights = [];
-    for (let i = 0; i < 6; i++) {
+    // How bright a gun's flash is thrown over what is round it: Ultra
+    // Graphics, drawn in high dynamic range, lets it go brighter.
+    this.flashGain = 1;
+    for (let i = 0; i < flashLights; i++) {
       const l = new THREE.PointLight(0xffbb66, 0, 900, 2);
       scene.add(l);
       this.lights.push({ light: l, life: 0 });
@@ -294,8 +297,8 @@ export class Effects {
     const entry = this.nextLight();
     entry.light.position.set(x, y, z);
     entry.light.color.setHex(0xffbb66);
-    entry.light.intensity = 8 * power;
-    entry.light.distance = 700 * power;
+    entry.light.intensity = 8 * power * this.flashGain;
+    entry.light.distance = 700 * power * Math.sqrt(this.flashGain);
     entry.life = 0.12;
     entry.fade = 0.02;
   }
@@ -312,8 +315,8 @@ export class Effects {
     const k = 0.5 + caliber / 250;
     entry.light.position.set(x, y, z);
     entry.light.color.setHex(0xffa452);
-    entry.light.intensity = 170 * k * k;
-    entry.light.distance = 90 + 160 * k;
+    entry.light.intensity = 170 * k * k * this.flashGain;
+    entry.light.distance = (90 + 160 * k) * Math.sqrt(this.flashGain);
     entry.life = 0.14;
     entry.fade = 1e-12;
   }

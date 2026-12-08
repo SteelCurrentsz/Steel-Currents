@@ -701,7 +701,9 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     // paints it: what ships.js lightens a dark ship by (see lighten there).
     // `lift: false`: her paint is the shade it is meant to be (the Satsuma's,
     // on the Ise and the Hyuga), and not to be lightened as a dark ship's is.
-    g.userData.paintMean = lift ? paintMean() : 1;
+    // A number: how light she is to be taken to be, so she is lifted to the
+    // lightness of a ship she is meant to match (the Iowa to the Tillman).
+    g.userData.paintMean = typeof lift === 'number' ? lift : lift ? paintMean() : 1;
     if (tubeCaps) g.userData.tubeCaps = tubeCaps;
     if (g.userData.torpMounts.length && !CLS.torpedoes.inHull) g.userData.step = fitTubes(g, g.userData.torpMounts, CLS.torpedoes);
     dressShip(g);

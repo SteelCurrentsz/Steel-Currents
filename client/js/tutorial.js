@@ -185,7 +185,7 @@ export const LESSONS = [
         },
       },
       {
-        text: 'She is hurt. Send the damage control party: press R, or the repair button on the damage board. It puts fires out and stops flooding, then needs time to get ready again.',
+        text: 'She is hurt. Send the damage control party: press R, or the repair button on the damage board. It presses up the fire main and shores her holes, then needs time to get ready again. Fires take time to beat: send parties to REPAIR to put them out faster, before they get down into her.',
         target: '#key-dmg',
         key: 'R',
         done: (b, m, sent) => sent.some((x) => x.t === 'repair' || x.t === 'party'),
@@ -195,7 +195,7 @@ export const LESSONS = [
         target: '#key-ship',
         done: (b) => b.hud?.panel === 'ship',
       },
-      { text: 'Use the repair party early on fires and flooding -- they are what sink ships. Well done.' },
+      { text: 'Get parties onto fires early: one left alone works down into her, spreads through her bulkheads and sets things off below. Well done.' },
     ],
   },
   {

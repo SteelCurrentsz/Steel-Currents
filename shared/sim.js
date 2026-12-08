@@ -264,6 +264,8 @@ export function addShip(state, {
     flooding: 0,
     repairCd: 0,
     repairActive: 0,
+    // Seconds left of the fire main pressed up and every hose aboard on the fires. See useRepair.
+    fireMain: 0,
     // How many times her damage control party has been called away. The first
     // shores; the second gets the pumps going. See useRepair.
     dcStage: 0,
@@ -378,6 +380,19 @@ export function addShip(state, {
     // See fireMissile. Her vertical launcher, if she has one, is loaded as
     // her captain chose in the yard (`vls`), or as her datasheet has it.
     missiles: freshMissiles(cls, vls),
+    // Her fire control's eyes: the radar set, if she carries one, and her
+    // spotting tops -- the rangefinders, the director and the lookouts. Each
+    // is hurt and mended as a mounting is (hurt 0 sound to 3 wrecked, and a
+    // `disabled` countdown when a burst knocks it out for a moment). See
+    // gearCond.
+    radarGear: radarSet(cls).range > 0 ? freshGear() : null,
+    spotGear: freshGear(),
+    // Her radar's firing solution on the ship her main battery is laid on:
+    // nought when the set first holds her, one once it has tracked her long
+    // enough and seen enough of its own fall of shot. `solId` is the ship it
+    // is on; `solWant` and `solHeld` are a new target being swung onto. See
+    // stepSolution.
+    sol: 0, solId: 0, solWant: 0, solHeld: 0,
     spottedBy: [false, false],
     lastFiredAt: -999,
     kills: 0,
@@ -2152,7 +2167,7 @@ export function cutHer(state, ship, at, by = 0, why = 'ram') {
       c.hp = 0;
       c.water = 0; c.wP = 0; c.wS = 0;
       c.holeP = 0; c.holeS = 0; c.inflow = 0; c.holes = []; c.deck = []; c.posArea = 0; c.rent0 = 0;
-      c.fire = 0; c.burnt = 0;
+      c.fire = 0; c.burnt = 0; c.deep = 0; c.smoulder = 0;
       continue;
     }
     // The nearest of what is left to the cut is the one that is open.
@@ -3168,8 +3183,237 @@ export function realismTime(state) {
  */
 export function radarFactor(ship, d, world = null) {
   const set = radarSet(shipClass(ship));
-  if (set.range <= 0) return 1.5;
-  return d <= set.range * radarWeatherOf(world, set.resist) ? 0.65 : 1.05;
+  // A set that has been shot away, or is knocked out, is no set.
+  const cond = radarLive(world) ? gearCond(ship.radarGear) : 0;
+  if (set.range <= 0 || cond <= 0) return 1.5;
+  return d <= set.range * cond * radarWeatherOf(world, set.resist) ? 0.65 : 1.05;
+}
+
+// ------------------------------------------------- Fire control: radar and spotting
+//
+// Her radar set and her spotting tops are things aboard her, as her turrets
+// are: a burst in her upperworks can knock either out for a moment, damage
+// it or wreck it, her gunnery department mends what it can of it, and her
+// damage control parties on the guns get the rest back in hand (see
+// partyWork). While a set is out she has no radar: it holds nothing, it
+// gives her guns nothing, and its solution is lost. Shot-up spotting tops
+// leave her lookouts on the bridge wings with binoculars, and she sights
+// ships a good deal nearer in.
+//
+// A ship with a set builds a firing solution on the ship she is shooting at
+// (stepSolution): it starts at nought the moment the set holds her and
+// climbs while it goes on holding her and the guns fire at her, and at one
+// her shooting is as good as that set can make it -- a little better than a
+// ship laying by eye and rangefinder alone, never a great deal. Swing onto
+// another ship and it starts again from nought; it is not kept for the ship
+// she left.
+//
+// An arcade battle has none of it unless the captain has asked for it in
+// the settings (world.arcadeSpot, world.arcadeRadar): every ship sees every
+// other and every ship shoots as well as every other.
+
+/** A radar set or a spotting top, sound. */
+function freshGear() {
+  return { hurt: 0, disabled: 0, fix: 0 };
+}
+
+/** What a radar set or spotting top has left in it, nought (out) to one (sound). */
+export function gearCond(g) {
+  if (!g) return 0;
+  if ((g.disabled || 0) > 0 || (g.hurt || 0) >= 3) return 0;
+  return 1 - 0.2 * (g.hurt || 0);
+}
+
+/** Whether every ship sees every other: an arcade battle without spotting turned on. */
+export function arcadeSeesAll(world) {
+  return !!world?.arcade && !world.arcadeSpot;
+}
+
+/** Whether radar does anything at all: not in an arcade battle, unless turned on. */
+export function radarLive(world) {
+  return !(world?.arcade && !world.arcadeRadar);
+}
+
+/** How much of her lookouts' reach her spotting tops leave her, SPOT_BLIND to one. */
+const SPOT_BLIND = 0.55;
+export function spotFactor(ship) {
+  const g = ship && ship.spotGear;
+  if (!g) return 1;
+  const c = gearCond(g);
+  return c <= 0 ? SPOT_BLIND : 1 - (1 - c) * 0.6;
+}
+
+/** How long, in seconds, her guns must be on a new ship before the plot swings onto her. */
+const SOL_SWITCH = 2;
+/** How much solution the set builds a second just by holding her, at its own pace. */
+const SOL_LOCK = 0.006;
+/** And how much each salvo's fall of shot adds, per second of the gun's reload (up to ten). */
+const SOL_SALVO = 0.012;
+/** How fast it goes off while the set has lost her, a second. */
+const SOL_FADE = 1 / 60;
+
+/** The enemy ship nearest where her main battery is aimed (or a point), or null. */
+function aimedFoe(state, ship, ax = ship.aimX, az = ship.aimZ) {
+  const span = Math.max(700, dist(ship.x, ship.z, ax, az) * 0.08);
+  let best = null;
+  let bd = span;
+  for (const s of state.ships) {
+    if (!s.alive || s.team === ship.team) continue;
+    if (s.spottedBy && !s.spottedBy[ship.team]) continue;
+    const d = dist(s.x, s.z, ax, az);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+
+/** Her set, and what is left of it now: `{ set, cond }`, cond nought for none. */
+export function radarNow(world, ship) {
+  const set = radarSet(shipClass(ship));
+  const cond = set.range > 0 && radarLive(world) ? gearCond(ship.radarGear) : 0;
+  return { set, cond };
+}
+
+/** Whether her set holds `t` now: in its reach, on her side's plot, and above the water. */
+function radarHolds(state, ship, set, cond, t) {
+  if (!t || !t.alive || cond <= 0) return false;
+  const tc = shipClass(t);
+  if (tc.dive && submerged(t) && !tc.monster) return false;
+  if (t.spottedBy && !t.spottedBy[ship.team]) return false;
+  const reach = set.range * cond * radarSet(tc).echo * radarWeatherOf(state.world, set.resist);
+  return dist(ship.x, ship.z, t.x, t.z) <= reach;
+}
+
+/** Put her solution on a new ship, from nought. */
+function solutionOnto(ship, id) {
+  ship.solId = id;
+  ship.sol = 0;
+  ship.solWant = 0;
+  ship.solHeld = 0;
+}
+
+/**
+ * Her radar set and spotting tops, and her solution, each tick.
+ *
+ * The gear's own people clear what they can, as a turret's crew do (see
+ * mendMount); a wrecked set waits for a damage control party. The solution
+ * follows the ship her main battery is aimed at: held there for SOL_SWITCH,
+ * or fired on, a new ship takes it back to nought.
+ */
+function stepSolution(state, ship, dt) {
+  for (const g of [ship.radarGear, ship.spotGear]) {
+    if (!g) continue;
+    if (g.disabled > 0) g.disabled = Math.max(0, g.disabled - dt);
+    mendMount(g, dt);
+  }
+  const { set, cond } = radarNow(state.world, ship);
+  if (cond <= 0) {
+    // Lost with the set: there is no plot without the echo.
+    if (ship.solId || ship.sol) solutionOnto(ship, 0);
+    return;
+  }
+  const foe = aimedFoe(state, ship);
+  const id = foe ? foe.id : 0;
+  if (id && id !== ship.solId) {
+    if (id === ship.solWant) ship.solHeld = (ship.solHeld || 0) + dt;
+    else { ship.solWant = id; ship.solHeld = dt; }
+    if (!ship.solId || ship.solHeld >= SOL_SWITCH) solutionOnto(ship, id);
+  } else {
+    ship.solWant = 0;
+    ship.solHeld = 0;
+  }
+  if (!ship.solId) return;
+  const t = state.ships.find((s) => s.id === ship.solId);
+  if (!t || !t.alive) { solutionOnto(ship, 0); return; }
+  if (radarHolds(state, ship, set, cond, t)) {
+    ship.sol = Math.min(1, (ship.sol || 0) + dt * SOL_LOCK * set.solve * cond);
+  } else {
+    ship.sol = Math.max(0, (ship.sol || 0) - dt * SOL_FADE);
+  }
+}
+
+/**
+ * Her main battery has fired on the plot: if it was at a ship other than the
+ * one her solution is on, the plot is on that one now and starts again; if it
+ * was at hers and the set holds her, the fall of shot is spotted on the scope
+ * and the solution comes on by it.
+ */
+function solutionFired(state, ship, reload) {
+  const { set, cond } = radarNow(state.world, ship);
+  if (cond <= 0) return;
+  const foe = aimedFoe(state, ship);
+  if (!foe) return;
+  if (foe.id !== ship.solId) solutionOnto(ship, foe.id);
+  if (!radarHolds(state, ship, set, cond, foe)) return;
+  ship.sol = Math.min(1, (ship.sol || 0) + SOL_SALVO * Math.min(10, Math.max(1, reload)) * set.solve * cond);
+}
+
+/** How much of a main battery salvo's worth one secondary mounting's salvo spots. */
+const SOL_SECONDARY = 0.25;
+
+/**
+ * A secondary or dual-purpose mounting has fired at `foe`, in local control or
+ * by hand. Her surface set works for these guns as for the main battery: a
+ * salvo at the ship her solution is on is a fall of shot on the scope and
+ * brings it on, a quarter as much as a main battery salvo. While her main
+ * battery is on nobody, the secondaries' ship is the plot's, and the solution
+ * goes onto her; while it is on somebody else, the secondaries are shooting
+ * at a ship the plot is not on and it is left alone.
+ */
+function solutionSecondary(state, ship, foe, reload) {
+  if (!foe || !foe.alive || !state.ships.includes(foe)) return;
+  const { set, cond } = radarNow(state.world, ship);
+  if (cond <= 0) return;
+  if (foe.id !== ship.solId) {
+    if (aimedFoe(state, ship)) return;
+    solutionOnto(ship, foe.id);
+  }
+  if (!radarHolds(state, ship, set, cond, foe)) return;
+  ship.sol = Math.min(1, (ship.sol || 0)
+    + SOL_SALVO * SOL_SECONDARY * Math.min(10, Math.max(1, reload)) * set.solve * cond);
+}
+
+/**
+ * The ship her solution is on, for a gun captain in local control choosing
+ * what to shoot at: with a set that is working and a solution on a ship his
+ * side can see, that is where the radar can help his guns, so it is the ship
+ * he takes if she is in his reach and on his side. Null otherwise.
+ */
+function solutionFoe(state, ship) {
+  if (!ship.solId || !(ship.sol > 0)) return null;
+  if (radarNow(state.world, ship).cond <= 0) return null;
+  const t = state.ships.find((q) => q.id === ship.solId);
+  if (!t || !t.alive || (t.spottedBy && !t.spottedBy[ship.team])) return null;
+  return t;
+}
+
+/**
+ * How much tighter her solution makes the fall of shot of a salvo laid on
+ * `foe` (null: laid on the plot, which is where her solution is): one with
+ * no set, no solution or a solution on another ship, down to one less the
+ * set's accuracy with a full solution and a sound set.
+ */
+export function solutionSpread(state, ship, foe = null) {
+  if (!(ship.sol > 0) || !ship.solId) return 1;
+  if (foe && foe.id !== ship.solId) return 1;
+  const { set, cond } = radarNow(state.world, ship);
+  if (cond <= 0) return 1;
+  return 1 - set.accuracy * ship.sol * cond;
+}
+
+/**
+ * A burst in her upperworks reaching her radar or her spotting tops. Each is
+ * up there somewhere, on the mast or the tower top, and each is as likely as
+ * the other to be what the burst found.
+ */
+function hurtGear(state, ship, kind) {
+  for (const [k, g] of [['radar', ship.radarGear], ['spot', ship.spotGear]]) {
+    if (!g || g.hurt >= 3) continue;
+    if (state.rng() >= 0.4) continue;
+    const was = gearCond(g);
+    g.disabled = Math.max(g.disabled || 0, 4 + state.rng() * 8);
+    hurtMount(state, g, (BURST_M[kind] ?? 4) / 9 + state.rng() * 1.2);
+    if (was > 0) state.events.push({ e: 'gear', ship: ship.id, k, h: Math.round(g.hurt * 10) / 10 });
+  }
 }
 
 /**
@@ -3214,6 +3458,7 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
 
   const stops = gunLimits(gun);
   const solution0 = solveBallistic(gun, d0, 12 - up0).elev;
+  let onPlot = 0;
   for (const t of ship.turrets) {
     if (only !== null && t.id !== only) continue;
     if (t.id === held) continue;
@@ -3251,7 +3496,10 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
     const bearing = wrapAngle(ship.heading + t.angle);
     // Dispersion: a cone that widens with range, tightened by the gun's sigma.
     // With Ultra-Realism on, wider and off in range early on (realismSpread).
-    const spreadBase = (d * 0.0125) / gun.sigma * realismSpread(state, ship, d);
+    // And tighter by her radar's solution, on the ship it is on (see
+    // solutionSpread).
+    const spreadBase = (d * 0.0125) / gun.sigma * realismSpread(state, ship, d)
+      * solutionSpread(state, ship, given ? given.foe : null);
     const bias = realismBias(state, ship, d);
     for (let g = 0; g < tSpec.guns; g++) {
       const lat = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase * 0.35;
@@ -3276,6 +3524,7 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
         life: 0,
       }) && fired++;
     }
+    if (!given) onPlot++;
     // A knocked-about mounting is slower between rounds: two seconds on a
     // damaged one, ten on one barely in action.
     t.cooldown = gun.reload + gunPenalty(cond);
@@ -3288,6 +3537,8 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
     });
   }
   if (fired > 0) ship.lastFiredAt = state.t;
+  // A salvo on the plot is a fall of shot for her radar to see.
+  if (onPlot > 0) solutionFired(state, ship, gun.reload);
   return fired;
 }
 
@@ -3739,9 +3990,10 @@ export function strafe(state, ship, id, dt) {
   if (p.owner !== ship.id && p.pilot !== ship.id) return false;
   // Her own ship's aircraft, whichever ship is flying her.
   const owner = state.ships.find((q) => q.id === p.owner);
-  const cls = shipClass(owner || ship);
-  const P = cls.planes;
-  if (!P) return false;
+  // Her guns' figures are her carrier's; with that ship gone (or never one
+  // that lists them) she still has her guns, at the usual figures. Refusing
+  // here left a pilot pressing a trigger that did nothing.
+  const P = shipClass(owner || ship)?.planes || shipClass(ship)?.planes || {};
   if (!p.count) return false;
   burst(state, p, P, dt);
   return true;
@@ -4222,7 +4474,7 @@ function aheadOf(p) {
  * Where they come down is where the shell pipeline says -- on a ship, on a
  * house, on a wall, in the ground or in the sea.
  */
-function freeBombs(state, p, P) {
+function freeBombs(state, p, P, count = 0) {
   const h = p.heading || 0;
   const v = Math.max(30, p.speed || 80);
   // Under a pilot her speed is her airspeed and her pitch is her flight
@@ -4232,7 +4484,8 @@ function freeBombs(state, p, P) {
   const vy = p.flown || !Number.isFinite(p.vy) ? Math.sin(p.pitch || 0) * v : p.vy;
   const flat = Math.sqrt(Math.max(0, v * v - vy * vy));
   const aim = ((p.wear && p.wear.aim !== undefined) ? p.wear.aim : 1) * diveSteady(p);
-  const n = p.bomb || 1;
+  // The whole load, or as many as her pilot asked for off his release selector.
+  const n = count > 0 ? Math.min(count, p.bomb || 1) : (p.bomb || 1);
   for (let i = 0; i < n; i++) {
     // A little scatter off the rack, more from an aeroplane shot about.
     const sx = gauss(state.rng) * 1.5 / Math.max(0.3, aim);
@@ -4263,8 +4516,9 @@ function freeBombs(state, p, P) {
  */
 export const ROCKET_SPEED = 360;
 export const ROCKET_AT = 950;
-function fireRockets(state, p, P, t = null) {
-  const n = p.rockets || 0;
+function fireRockets(state, p, P, t = null, count = 0) {
+  // The whole load in one ripple, or the pairs her pilot asked for.
+  const n = count > 0 ? Math.min(count, p.rockets || 0) : (p.rockets || 0);
   if (n <= 0) return 0;
   const v = Math.max(40, p.speed || 90);
   const y0 = Math.max(4, (p.y ?? 200) - 1.2);
@@ -4307,11 +4561,65 @@ function fireRockets(state, p, P, t = null) {
     });
   }
   state.events.push({ e: 'airDrop', x: p.x, z: p.z, r: p.role, i: p.id, rp: n });
-  p.rockets = 0;
+  p.rockets = Math.max(0, (p.rockets || 0) - n);
   return n;
 }
 
-export function dropOrdnance(state, ship, id) {
+/** Whether anything is left on her rack to drop or fire off a rail: bombs, fish, rockets. */
+function storesLeft(p) {
+  return (p.bomb ?? 0) > 0 || (p.torp ?? 0) > 0 || (p.rockets ?? 0) > 0 || (p.asw ?? 0) > 0;
+}
+
+/**
+ * The weapons a pilot can pick on his release selector, by the name the
+ * client sends: `bombs`, `rockets` or `torpedo` (a helicopter's homing
+ * torpedoes are torpedoes to her pilot too).
+ */
+const DROP_STORES = ['bombs', 'rockets', 'torpedo'];
+
+/**
+ * Let go of what is on her rack. `opts.w` says which of her stores the pilot
+ * has selected and `opts.n` how many of it to release -- one bomb, a pair of
+ * rockets -- or the whole of it when it is not given. Without `opts.w` she
+ * lets go of whatever she has, as she always did. She is only spent, and
+ * turned for home, once the last of it has gone.
+ */
+export function dropOrdnance(state, ship, id, opts = null) {
+  const w = opts && DROP_STORES.includes(opts.w) ? opts.w : null;
+  const want = opts && Number.isFinite(opts.n) && opts.n > 0 ? Math.floor(opts.n) : 0;
+  if (w === 'bombs' || w === 'rockets') {
+    const p = state.planes.find((q) => q.id === id);
+    if (!p || p.dead || !ship || p.dropped) return false;
+    if (p.owner !== ship.id && p.pilot !== ship.id) return false;
+    const owner = state.ships.find((q) => q.id === p.owner);
+    const cls = shipClass(owner || ship);
+    const P = cls.planes && p.deckload && cls.planes.deckload
+      ? { ...cls.planes, ...cls.planes.deckload } : cls.planes;
+    if (!P) return false;
+    if (w === 'rockets') {
+      if (!((p.rockets ?? 0) > 0)) return false;
+      fireRockets(state, p, P, null, want);
+    } else {
+      if (!((p.bomb ?? 0) > 0)) return false;
+      const n = want > 0 ? Math.min(want, p.bomb) : p.bomb;
+      freeBombs(state, p, P, n);
+      p.bomb -= n;
+    }
+    if (!storesLeft(p)) {
+      p.dropped = true;
+      // A fighter keeps her guns and her missiles, and her pilot keeps flying her.
+      p.phase = p.role === 'fighter' ? 'outbound' : 'return';
+    }
+    return true;
+  }
+  if (w === 'torpedo') {
+    const p = state.planes.find((q) => q.id === id);
+    if (!p || !(((p.torp ?? 0) > 0) || ((p.asw ?? 0) > 0))) return false;
+  }
+  return dropAll(state, ship, id);
+}
+
+function dropAll(state, ship, id) {
   const p = state.planes.find((q) => q.id === id);
   if (!p || p.dead || !ship) return false;
   if (p.owner !== ship.id && p.pilot !== ship.id) return false;
@@ -4660,6 +4968,16 @@ function secondaryTarget(state, ship, spec, S, m = null) {
       return foe;
     }
   }
+  // The ship her radar has a solution on, if this mounting can shoot at her:
+  // that is where the set makes his guns better (see solutionFoe).
+  const sf = solutionFoe(state, ship);
+  if (sf) {
+    const d = dist(ship.x, ship.z, sf.x, sf.z);
+    const b = headingTo(ship.x, ship.z, sf.x, sf.z);
+    if (d <= S.range && mountBears(ship, spec, b)
+      && !(spec.mask && solveBallistic(S, clamp(d, 400, S.range), 10).elev
+        < layFloor(spec.mask, wrapAngle(b - ship.heading)))) return sf;
+  }
   let best = null;
   let bestD = Infinity;
   // Nearest first, so the first that will do is the one: the same ship the
@@ -4989,7 +5307,9 @@ function stepDpSurface(state, ship, dt) {
     if (!mountBears(ship, spec, b)) continue;
     if (!orderGiven(state, ship, 'sec')) continue;
     const aimD = clamp(given.d, 400, B.range);
-    const spread = (aimD * 0.0125) / B.sigma * realismSpread(state, ship, aimD);
+    // Her surface set's solution, on the ship it is on (see solutionSpread).
+    const spread = (aimD * 0.0125) / B.sigma * realismSpread(state, ship, aimD)
+      * solutionSpread(state, ship, given.foe);
     const bias = realismBias(state, ship, aimD);
     for (let gi = 0; gi < (spec.guns || 1); gi++) {
       const lat = clamp(gauss(state.rng), -2.4, 2.4) * spread * 0.35;
@@ -5006,6 +5326,7 @@ function stepDpSurface(state, ship, dt) {
       });
     }
     ship.dpCd[i] = B.reload;
+    solutionSecondary(state, ship, given.foe, B.reload);
     const mz0 = muzzlePos(ship, cls, spec, B, b);
     state.events.push({ e: 'muzzle', x: mz0.x, z: mz0.z, y: mz0.y, b, cal: B.caliber, ship: ship.id, dp: i });
     ship.lastFiredAt = state.t;
@@ -5101,7 +5422,7 @@ function stepSecondary(state, ship, dt) {
     if (deck < layFloor(spec.mask, want)) continue;
     if (!orderGiven(state, ship, 'sec')) continue;
 
-    secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond);
+    secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond, foe);
   }
 }
 
@@ -5113,14 +5434,19 @@ function stepSecondary(state, ship, dt) {
  * captain standing at the mounting with his hand on the trigger. What comes
  * out of the muzzle is the same either way.
  */
-function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond) {
+function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond, foe = null) {
   const cls = shipClass(ship);
   const S = cls.secondary;
   const pos = mountWorldPos(ship, spec);
   const bearing = wrapAngle(ship.heading + m.angle);
   const aimD = clamp(dist(pos.x, pos.z, lx, lz), 400, S.range);
   const up = aimHeight(state, lx, lz);
-  const spreadBase = (aimD * 0.0125) / S.sigma * realismSpread(state, ship, aimD);
+  // A gun laid by hand is on whichever ship is nearest where he holds it.
+  const at = foe || aimedFoe(state, ship, lx, lz);
+  // Her surface set works for the secondaries as for the main battery: on
+  // the ship her solution is on, their fall of shot is tighter by it.
+  const spreadBase = (aimD * 0.0125) / S.sigma * realismSpread(state, ship, aimD)
+    * (at && at.id === ship.solId ? solutionSpread(state, ship, at) : 1);
   const bias = realismBias(state, ship, aimD);
   for (let g = 0; g < spec.guns; g++) {
     const lat = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase * 0.35;
@@ -5143,6 +5469,7 @@ function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond) {
     });
   }
   m.cooldown = S.reload + gunPenalty(cond);
+  solutionSecondary(state, ship, at, S.reload);
   // `s` is which mounting fired, so the flash goes on that mounting's own
   // barrels: a battery in local control is a dozen guns each doing its own
   // thing, and they have to look like it.
@@ -6855,7 +7182,7 @@ function mortarTarget(state, bat, gun) {
     if (v <= bv) continue;
     // Reported by her own side, or in sight of the battery's own observation
     // post -- which is the only report a battery out on its own has.
-    if (!inSight(ship, bat.team) && !state.world.arcade && d > 900) {
+    if (!inSight(ship, bat.team) && !arcadeSeesAll(state.world) && d > 900) {
       const eye = batteryEye(state, bat, headingTo(bat.x, bat.z, ship.x, ship.z));
       if (landHides(state.world, eye.x, (bat.y || 0) + 6, eye.z, ship.x, mastheadOf(ship), ship.z, bat.own)) continue;
     }
@@ -8973,6 +9300,8 @@ export function detonate(state, ship, where, owner, { force = false, bore = 0 } 
   for (const t of ship.turrets) { t.disabled = Math.max(t.disabled, 60); hurtMount(state, t, 3); }
   for (const m of ship.secMounts) { m.disabled = Math.max(m.disabled || 0, 60); hurtMount(state, m, 3); }
   for (const m of ship.torpMounts || []) hurtMount(state, m, 3);
+  hurtMount(state, ship.radarGear, 3);
+  hurtMount(state, ship.spotGear, 3);
   ship.engineDamage = Math.max(ship.engineDamage, 18 + state.rng() * 20);
   ship.steeringDamage = Math.max(ship.steeringDamage, 18 + state.rng() * 20);
   ship.flooding = floodedCount(ship);
@@ -9017,6 +9346,9 @@ function wreckContents(state, ship, where, bore, kind, at) {
     // already doing citadel damage -- but a fire in a handling room is the
     // worst fire there is in a ship.
     startFire(state, ship, where, 0.45);
+  } else if (where === 'works') {
+    // Her upperworks, where her radar and her spotting tops are.
+    hurtGear(state, ship, kind);
   }
   // And the one mounting the burst actually reached.
   //
@@ -12973,6 +13305,7 @@ export function launchStrike(state, ship, escortFor = 0) {
     d: ship.launching.left,
     ld: ship.launching.flights[0] && ship.launching.flights[0].load ? ship.launching.flights[0].load : undefined,
     ...deckloadTag(ship, cls, ship.launching.flights[0]),
+    ...catapultTag(state, cls, ship.launching),
   });
   return true;
 }
@@ -13429,6 +13762,11 @@ function rangeNext(state, ship, cls, L) {
   L.hold = false;
   L.left = cls.planes.deckNext ?? DECK_NEXT;
   ship.deckBusy = Math.max(ship.deckBusy, L.left + (cls.planes.deckCycle ?? DECK_CYCLE) * 0.35);
+  // A catapult ship's next scout is on the other girder: the one just fired
+  // is empty until the crane has her back. Kept on the same side, the plot put
+  // her where the empty catapult points and the model threw her off the full
+  // one, across the ship -- and she jumped over the ship on the hand-over.
+  if (cls.planes.catapult) L.side = ship.catSide = -(ship.catSide || 1);
   state.events.push({
     e: 'launch', x: ship.x, z: ship.z, ship: ship.id,
     r: L.flights[0] ? L.flights[0].role : undefined,
@@ -13437,7 +13775,29 @@ function rangeNext(state, ship, cls, L) {
     // deck draws her with it.
     ld: L.flights[0] && L.flights[0].load ? L.flights[0].load : undefined,
     ...deckloadTag(ship, cls, L.flights[0]),
+    ...catapultTag(state, cls, L),
   });
+}
+
+/**
+ * What a launch event tells a catapult ship's model: which side the plot will
+ * put her scout on, and the tick the order was given on.
+ *
+ * The model has a girder each side and used to take them turn and turn about
+ * on its own count, which drifted from the simulation's the first time either
+ * missed a beat -- a scout lost and not craned back, a screen that joined the
+ * battle late, two flights to a squadron. Then she went off one quarter and
+ * appeared on the plot off the other. `sd` is the side her flight is put on
+ * (+1 to starboard, -1 to port), so the model throws her off the girder that
+ * points there; `tk` lets the shot be played on the battle's own clock.
+ */
+function catapultTag(state, cls, L) {
+  const P = cls.planes;
+  if (!P || !P.catapult || !L) return {};
+  const f = L.flights && L.flights[0];
+  const { bearing } = launchOffset(cls, L.side || 1, f ? f.role : null);
+  const x = Math.sin(bearing);
+  return { sd: Math.abs(x) > 0.05 ? Math.sign(x) : 0, tk: state.tick };
 }
 
 /** Whether she is taking an aeroplane aboard: one in the groove, or one just down. */
@@ -18277,8 +18637,9 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
   const b = BOMBERS[bomberId] || BOMBERS.lancaster;
   // A vic of three, unless she goes in some other number: a B-52 goes alone.
   const n = Math.max(1, Math.min(9, Math.round(count ?? b.flight ?? HEAVY_VIC)));
-  // And a machine the size of a B-52 takes a great deal more stopping.
-  const per = HEAVY_HP * (b.alcm ? 2.5 : 1);
+  // And a machine the size of a B-52 takes a great deal more stopping; a
+  // jet fighter a great deal less.
+  const per = HEAVY_HP * (b.alcm ? 2.5 : b.tough ?? 1);
   const bm = {
     id: id ?? eid(),
     bomberId,
@@ -18298,8 +18659,14 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
     // goes home, which is what an aeroplane with a finite bomb bay does. A
     // Silverplate formation has the one weapon between the three of them.
     // A B-52's are her cruise missiles, one at a time.
-    loads: b.alcm ? b.alcm.n : b.atomic ? 1 : 2,
+    // A jet's are her firing passes: each dive on her target is one.
+    loads: b.alcm ? b.alcm.n : b.cannon ? b.cannon.passes : b.atomic ? 1 : 2,
     mslCool: 0,
+    // A jet fighter (an Me 262): she dives on her target with her guns
+    // rather than bombing it from her height. See stepJet.
+    jet: b.cannon ? 1 : 0,
+    // Her nose above the horizon, radians: a jet's dive and climb, drawn.
+    pitch: 0,
     // Her bay doors, open: on the run, and for an atomic run for the last of
     // the approach before it as well (see stepBombers).
     doors: false, doorsUntil: 0,
@@ -18738,6 +19105,20 @@ const HEAVY_RAM = 16000;
  * The checks are the point. Her own side only, only while she is up, and only
  * from somewhere she could actually have got to since the last word.
  */
+/**
+ * A jet's trigger, held down by the man flying her: her guns go for as long
+ * as word keeps coming that it is held (the client sends it every tenth of a
+ * second or so), and stop a moment after it does not.
+ */
+export function holdJetGuns(state, ship, id) {
+  if (!ship) return false;
+  const bm = (state.bombers || []).find((q) => q.id === id && q.alive);
+  if (!bm || bm.team !== ship.team || !bm.jet) return false;
+  if (bm.pilot && bm.pilot !== ship.id) return false;
+  bm.fireUntil = Math.max(bm.fireUntil || 0, state.t + 0.35);
+  return true;
+}
+
 export function flyBomber(state, ship, msg) {
   if (!ship || !ship.alive) return false;
   const bm = (state.bombers || []).find((q) => q.id === msg.i && q.alive);
@@ -18759,6 +19140,13 @@ export function flyBomber(state, ship, msg) {
     const climb = 120 * since + 60;
     // As low as she can be flown: into a hill, a roof or the sea.
     bm.y = clamp(msg.y, Math.max(-4, bm.y - climb), Math.min(12000, bm.y + climb));
+  }
+  // Where her nose is, which is where a jet's guns point: off the client's
+  // own attitude when it says, else off how she climbed since the last word.
+  if (Number.isFinite(msg.pt)) bm.pitch = clamp(msg.pt, -1.5, 1.5);
+  else {
+    const run = Math.hypot(bm.x - was.x, bm.z - was.z);
+    if (run > 1) bm.pitch = Math.atan2(bm.y - was.y, run);
   }
   // Into a hill or a house on the way, as a flight is (see sweepIntoSolid).
   // Her belly is four metres under where she is reckoned to be.
@@ -18788,6 +19176,15 @@ export function dropStick(state, ship, id, lock = null) {
   // when the pilot has locked something (see alcmLocked), or else at
   // whatever is ahead of her.
   const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
+  // A jet's trigger: her guns for a burst down her nose. Bullets never run
+  // out, so nothing is spent.
+  if (B.cannon) {
+    if (state.t < (bm.fireUntil || 0)) return false;
+    bm.fireUntil = state.t + 1.6;
+    bm.gunAt = 0;
+    state.events.push({ e: 'sticksAway', i: bm.id, tm: bm.team, jet: 1 });
+    return true;
+  }
   if (B.alcm) {
     if ((bm.mslCool || 0) > 0) return false;
     const K = AIR_MISSILES[B.alcm.kind];
@@ -19192,6 +19589,230 @@ function fireAlcm(state, bm, B, K, foe) {
   return m;
 }
 
+// ---------------------------------------------------------------------------
+// The jets: Me 262s, which go in with their guns
+// ---------------------------------------------------------------------------
+//
+// A jet fighter called on the way a heavy squadron is -- a Kette of three,
+// coming on at a heavy's height off the order-of-battle chart -- but with no
+// bomb bay. What she has is cannon in her nose, so she goes down on her
+// target in a shallow dive with every gun going, pulls out over it and climbs
+// away to come round again: a firing pass, as many times as she has rounds
+// for. Low and slow over the ship is where the close-range battery can reach
+// her, which is what she pays for it with.
+
+/** How steep her firing dive is, radians: a shallow one, the way a jet strafed. */
+const JET_DIVE = 0.36;
+/** How far out she noses over into it, metres along the sea. */
+const JET_DIVE_FROM = 2900;
+/** Her guns' reach: she opens fire inside this, slant range. */
+const JET_OPEN = 1300;
+/** And holds it no closer than this before she is pulling out. */
+const JET_CLOSE = 260;
+/** The lowest she comes down, metres over the sea or the ground under her. */
+const JET_FLOOR = 110;
+/** How fast she climbs and how fast she goes down, metres a second. */
+const JET_CLIMB = 28;
+const JET_SINK = 70;
+/** How long she runs out after a pass before coming round again, seconds. */
+const JET_AWAY = 16;
+/** How often each gun's stream is sampled, seconds: one round in the sim stands for that much fire. */
+const JET_ROUND = 0.1;
+
+/** Where her target is now, and the height to aim at on it. */
+function jetMark(state, bm) {
+  if (bm.targetId) {
+    const t = state.ships.find((s) => s.id === bm.targetId && s.alive);
+    if (t) {
+      const cls = shipClass(t);
+      return { x: t.x, z: t.z, y: 4 + (cls.hull.superstructure || 0.5) * 6, ship: t };
+    }
+    // Gone: nothing left to aim at there, and her own judgement picks again.
+    bm.targetId = 0;
+    bm.aimX = 0; bm.aimZ = 0;
+    return null;
+  }
+  if (!bm.aimX && !bm.aimZ) return null;
+  return { x: bm.aimX, z: bm.aimZ, y: aimHeight(state, bm.aimX, bm.aimZ) + 2, ship: null };
+}
+
+/**
+ * Her own height, worked towards `want` at the rate a jet climbs and dives,
+ * and never under the floor over whatever is below her. Her pitch is what that
+ * does to her nose, for the picture.
+ */
+function jetHeight(state, bm, want, dt) {
+  const g = landCeiling(state.world) > 0 ? Math.max(0, groundHeight(state.world, bm.x, bm.z)) : 0;
+  const floor = g + JET_FLOOR;
+  const to = Math.max(floor, want);
+  const dy = clamp(to - bm.y, -JET_SINK * dt, JET_CLIMB * dt);
+  // Over rising ground she goes up with it, whatever her climb is.
+  const y = Math.max(bm.y + dy, Math.min(bm.y + JET_CLIMB * 3 * dt, floor));
+  const vy = (y - bm.y) / Math.max(1e-3, dt);
+  bm.y = y;
+  const p = Math.atan2(vy, Math.max(40, bm.speed || 120));
+  bm.pitch = (bm.pitch || 0) + (p - (bm.pitch || 0)) * Math.min(1, dt * 3);
+}
+
+/**
+ * One gun-sample of her fire, from each machine of her still flying, at the
+ * point (tx, ty, tz) -- or, with no point, straight down her nose.
+ */
+function jetFire(state, bm, C, at) {
+  const sp = bm.speed || 120;
+  const vb = BULLET_V + clamp(sp, 0, 260);
+  const up = (bm.machines || []).filter((a) => a.alive && !a.left);
+  const hurt = (C.hurt || 300) * JET_ROUND;
+  const air = (C.air || 260) * JET_ROUND;
+  const spread = C.bore >= 50 ? 0.0035 : 0.006;
+  for (const a of up) {
+    const o = heavyOffset(bm, machineSlot(bm, a));
+    const x = bm.x + o.x, y = bm.y + o.y - 0.8, z = bm.z + o.z;
+    let h, el;
+    if (at) {
+      // Each machine's guns harmonised on the one point, as a Kette's were.
+      h = headingTo(x, z, at.x, at.z);
+      el = Math.atan2(at.y - y, Math.max(1, dist(x, z, at.x, at.z)));
+    } else {
+      h = bm.heading;
+      el = bm.pitch || 0;
+    }
+    h = wrapAngle(h + (state.rng() + state.rng() - 1) * spread);
+    el += (state.rng() + state.rng() - 1) * spread;
+    const cp = Math.cos(el);
+    const b = {
+      id: eid(), team: bm.team, owner: 0, plane: 0, bomber: bm.id,
+      x, y, z,
+      vx: Math.sin(h) * cp * vb, vy: Math.sin(el) * vb, vz: Math.cos(h) * cp * vb,
+      life: 0, dmg: air, hurt, cal: C.bore,
+    };
+    state.bullets.push(b);
+  }
+  // The tracer: one message for the formation's burst, down the leader's line.
+  if (state.t - (bm.tracerAt ?? -9) >= 0.1) {
+    bm.tracerAt = state.t;
+    const last = state.bullets[state.bullets.length - 1];
+    if (last) {
+      state.events.push({
+        e: 'airGuns', i: bm.id, team: bm.team, hv: 1, c: C.bore,
+        x: r(bm.x), y: r(bm.y - 0.8), z: r(bm.z),
+        tx: r(bm.x + last.vx * BULLET_LIFE * 0.6), ty: r(bm.y + last.vy * BULLET_LIFE * 0.6),
+        tz: r(bm.z + last.vz * BULLET_LIFE * 0.6), air: 0,
+      });
+    }
+  }
+}
+
+/** Her guns, sampled at their own rhythm while `firing` is true. */
+function jetGuns(state, bm, C, at, dt) {
+  bm.gunAt = (bm.gunAt ?? 0) + dt;
+  let n = 0;
+  while (bm.gunAt >= JET_ROUND && n < 3) {
+    bm.gunAt -= JET_ROUND;
+    jetFire(state, bm, C, at);
+    n++;
+  }
+  if (bm.gunAt > JET_ROUND) bm.gunAt = 0;
+}
+
+/**
+ * A jet somebody is flying: her guns go while the trigger he pulled is held
+ * (see dropStick), straight down her nose, and the burst is one of her passes.
+ */
+function jetTrigger(state, bm, dt) {
+  const B = BOMBERS[bm.bomberId] || {};
+  if (!B.cannon) return;
+  if (state.t < (bm.fireUntil || 0)) jetGuns(state, bm, B.cannon, null, dt);
+}
+
+/**
+ * The jet's own attack: in at her height, down on the target in a shallow
+ * dive with her guns going, out over it and up, and round again while she
+ * has passes left. Returns the heading she wants, as stepMissileCarrier does;
+ * her height she sets herself.
+ */
+function stepJet(state, bm, B, vectored, dt) {
+  const C = B.cannon;
+  const cruise = bombAlt(B);
+  if (bm.phase === 'home' || (bm.loads <= 0 && bm.phase !== 'away')) {
+    bm.phase = 'home';
+    jetHeight(state, bm, cruise, dt);
+    return bm.heading;
+  }
+  if (vectored) {
+    if (bm.phase === 'run') bm.phase = 'inbound';
+    jetHeight(state, bm, cruise, dt);
+    return headingTo(bm.x, bm.z, bm.vec.x, bm.vec.z);
+  }
+  if (bm.phase === 'away') {
+    jetHeight(state, bm, cruise, dt);
+    if (!bm.awayTo) bm.awayTo = wrapAngle(bm.heading + (state.rng() < 0.5 ? 1 : -1) * 0.5);
+    const want = bm.awayTo;
+    if (bm.hold <= 0) {
+      bm.awayTo = 0;
+      bm.phase = bm.loads > 0 ? 'inbound' : 'home';
+    }
+    return want;
+  }
+  const mark = jetMark(state, bm);
+  if (!mark) {
+    if (bm.phase === 'run') bm.phase = 'inbound';
+    jetHeight(state, bm, cruise, dt);
+    const d0 = Math.hypot(bm.x, bm.z);
+    return d0 > state.world.half * 0.5 ? headingTo(bm.x, bm.z, 0, 0) : wrapAngle(bm.heading + 0.3);
+  }
+  // Where her rounds will meet it: led by its own way through the water for
+  // as long as they take to get there.
+  let ax = mark.x, az = mark.z;
+  if (mark.ship) {
+    const d0 = dist(bm.x, bm.z, mark.x, mark.z);
+    const tof = Math.min(3, Math.hypot(d0, bm.y - mark.y) / (BULLET_V + (bm.speed || 0)));
+    ax += Math.sin(mark.ship.heading || 0) * (mark.ship.speed || 0) * tof;
+    az += Math.cos(mark.ship.heading || 0) * (mark.ship.speed || 0) * tof;
+  }
+  bm.aimX = mark.x; bm.aimZ = mark.z;
+  const d = dist(bm.x, bm.z, ax, az);
+  const to = headingTo(bm.x, bm.z, ax, az);
+  const off = Math.abs(angleDelta(bm.heading, to));
+  if (bm.phase === 'run') {
+    // Down the line onto it, the guns going once she is inside their reach
+    // and on it.
+    const glide = mark.y + d * Math.tan(JET_DIVE);
+    jetHeight(state, bm, Math.min(bm.y, glide), dt);
+    const slant = Math.hypot(d, bm.y - mark.y);
+    if (slant < JET_OPEN && off < 0.2) {
+      jetGuns(state, bm, C, { x: ax, y: mark.y, z: az }, dt);
+      bm.fired = true;
+    }
+    // Pulled out: over it, or as low as she goes.
+    if (d < JET_CLOSE || off > 1.2) {
+      // Her guns never run dry: she comes round again for as long as she
+      // flies, so a pass costs her nothing.
+      if (bm.fired) {
+        state.events.push({ e: 'sticksAway', i: bm.id, tm: bm.team, jet: 1 });
+      }
+      bm.fired = false;
+      bm.phase = 'away';
+      bm.hold = JET_AWAY;
+      bm.awayTo = wrapAngle(bm.heading + (state.rng() < 0.5 ? 1 : -1) * 0.35);
+      bm.gunAt = 0;
+    }
+    return to;
+  }
+  // Inbound: at her height, onto it, and over into the dive once she is
+  // lined up and near enough. Come up on it at an angle and she opens out
+  // and comes round for a proper pass.
+  jetHeight(state, bm, cruise, dt);
+  if (bm.overshot) {
+    if (d > JET_DIVE_FROM * 1.4) bm.overshot = false;
+    return bm.heading;
+  }
+  if (d < JET_DIVE_FROM && bm.loads > 0) {
+    if (off < 0.3) { bm.phase = 'run'; bm.fired = false; bm.gunAt = 0; } else if (d < JET_DIVE_FROM * 0.6) bm.overshot = true;
+  }
+  return to;
+}
+
 function stepBombers(state, dt) {
   const out = [];
   for (const bm of state.bombers) {
@@ -19224,6 +19845,7 @@ function stepBombers(state, dt) {
     if (bm.flown && state.t - (bm.flownAt ?? 0) > 1.5) { bm.flown = false; bm.pilot = 0; }
     if (bm.mslCool > 0) bm.mslCool = Math.max(0, bm.mslCool - dt);
     if (bm.flown) {
+      if (bm.jet) jetTrigger(state, bm, dt);
       if (bm.stick > 0) {
         if (bm.stickT <= 0) {
           dropBomb(state, bm, L);
@@ -19272,6 +19894,7 @@ function stepBombers(state, dt) {
       const pick = heavyPicksTarget(state, bm);
       if (pick) { bm.aimX = pick.x; bm.aimZ = pick.z; bm.targetId = pick.id; }
     }
+    const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
     // How far forward of her a bomb lands, from her height over what it is
     // going to land on: a town on a hill is a shorter fall than the sea.
     const fallH = Math.max(50, bm.y - aimHeight(state, bm.aimX, bm.aimZ));
@@ -19280,7 +19903,8 @@ function stepBombers(state, dt) {
     // will be when the bombs get there, not where she was when the order was
     // written -- the run-in and the fall together are the best part of a
     // minute, and a ship at twenty knots is a third of a mile further on.
-    if (bm.targetId) {
+    // A jet leads her target with her guns, not with a bomb's fall: see stepJet.
+    if (bm.targetId && !B.cannon) {
       const t = state.ships.find((s) => s.id === bm.targetId);
       if (t && t.alive) {
         const toRelease = Math.max(0, dist(bm.x, bm.z, t.x, t.z) - throwFwd) / Math.max(1, bm.speed);
@@ -19292,9 +19916,11 @@ function stepBombers(state, dt) {
 
     const toAim = dist(bm.x, bm.z, bm.aimX, bm.aimZ);
     let want = bm.heading;
-    const B = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
 
-    if (B.alcm) {
+    if (B.cannon) {
+      // She does not bomb: she dives on it with her guns (see stepJet).
+      want = stepJet(state, bm, B, vectored, dt);
+    } else if (B.alcm) {
       // She does not bomb: she stands off and fires (see stepMissileCarrier).
       want = stepMissileCarrier(state, bm, B, vectored, dt);
     } else if (vectored) {
@@ -19392,7 +20018,7 @@ function stepBombers(state, dt) {
     // bombing run that jinks is a bombing run wasted.
     const air = HEAVY_AERO[bm.bomberId] || HEAVY_AERO.lancaster;
     const tas = Math.max(40, bm.speed || air.vMax * 0.75);
-    const most = bm.phase === 'run' ? 0.03
+    const most = bm.phase === 'run' && !B.cannon ? 0.03
       : sustainBank(air, tas) * clamp((bm.wear && bm.wear.turn) ?? 1, 0.2, 1);
     const wantTurn = angleDelta(bm.heading, want) * 0.8 - (bm.turn ?? 0) * 0.55;
     const askBank = clamp(Math.atan((wantTurn * tas) / G), -most, most);
@@ -19412,7 +20038,7 @@ function stepBombers(state, dt) {
     // And a heavy is in the same gale as everything else.
     buffet(state, bm, dt);
 
-    bm.doors = bm.phase === 'run' || state.t < (bm.doorsUntil || 0);
+    bm.doors = !bm.jet && (bm.phase === 'run' || state.t < (bm.doorsUntil || 0));
 
     heavyFlak(state, bm, dt);
     heavyDamage(state, bm, dt);
@@ -19941,8 +20567,11 @@ function stepFlooding(state, ship, dt) {
       if (depth > 0.02) {
         c.fire = Math.max(0, c.fire - dt * 1.1 * depth);
         // Under water it is out, and the clock on it goes back to nought.
-        if (c.fire <= 0) c.burnt = 0;
+        if (c.fire <= 0) { c.burnt = 0; c.deep = 0; c.smoulder = 0; }
       }
+    } else if (c.smoulder > 0 && c.water > vol * 0.05) {
+      // And what was left smouldering down there is drowned with it.
+      c.smoulder = 0; c.deep = 0;
     }
   }
 
@@ -20336,8 +20965,72 @@ export function mountDrowned(ship, spec) {
 }
 
 /**
- * Fire in a ship: it grows where it is, eats what is round it, and gets into
- * the next compartment.
+ * How fast a fire left to itself works down into her, a second at full heat.
+ * Four minutes of a big fire nobody is fighting and it is right down
+ * in her: in the flats, the cable runs and the spaces under the deck.
+ */
+const DEEP_RATE = 1 / 240;
+/** How far in a fire has to be before it gets through a sound bulkhead. */
+const DEEP_SPREAD = 0.55;
+/**
+ * How often something goes off in a fire that has got right into her, a
+ * second, at full heat and full depth: about one a minute. See flashOff.
+ */
+const FLASH_RATE = 1 / 60;
+/** And never two in one compartment inside this many seconds. */
+const FLASH_GAP = 18;
+
+/** How much of a fire's growth the parties on it hold back: half for one, all of it for two. */
+function contained(c, ship) {
+  const held = Math.min(1, (c.fought || 0) * 0.5 + ((ship.fireMain || 0) > 0 ? 0.5 : 0));
+  return 1 - held;
+}
+
+/**
+ * Something going off below in a fire that has got down into her.
+ *
+ * Smaller than a cook-off (see cookOff): not the ready-use racks but what is
+ * stowed and run through every space in a warship -- a paint locker, a drum
+ * of lubricating oil, oxygen bottles, a fuel line, the fumes gathering in a
+ * closed flat until they light all at once. Enough to buckle the deck over
+ * it, start the fire up again where it had been beaten down, and knock out
+ * whatever gun stands over it until the crew have picked themselves up and
+ * the power is back. Not enough to hole her or wreck the gun for good.
+ */
+function flashOff(state, ship, k) {
+  const cls = shipClass(ship);
+  const c = ship.sections[k];
+  c.flashT = state.t;
+  damageShip(state, ship, null, cls.hp * (0.008 + state.rng() * 0.008), 'cook', k);
+  if (!ship.alive) return;
+  // The fire it throws about, and the depth it drives the fire to.
+  c.fire = Math.min(1, c.fire + 0.08);
+  c.deep = Math.min(1, (c.deep || 0) + 0.1);
+  // Whatever stands over it: knocked out for a while, not destroyed. The
+  // training gear jammed, the power gone, the crew thrown off their feet.
+  const at = SECTIONS.find((q) => q.k === k);
+  const half = cls.hull.length / 2;
+  let z = at && at.from !== null
+    ? ((Math.max(-1, at.from) + Math.min(1, at.to)) / 2) * half : 0;
+  // Somewhere in the compartment, not always its middle.
+  if (at && at.from !== null) z += (state.rng() - 0.5) * (Math.min(1, at.to) - Math.max(-1, at.from)) * half * 0.7;
+  const hurt = nearestMount(ship, cls, { x: 0, y: freeboardOf(cls), z });
+  let gun = null;
+  if (hurt && hurt.d <= burstReach('he', 0.2) * 1.3) {
+    hurt.m.disabled = Math.max(hurt.m.disabled || 0, 8 + state.rng() * 12);
+    const ti = ship.turrets.indexOf(hurt.m);
+    gun = ti >= 0 ? ['main', ti] : ['sec', ship.secMounts.indexOf(hurt.m)];
+  }
+  state.events.push({
+    e: 'flash', ship: ship.id, at: k, lz: r(z), cls: ship.classId,
+    x: r(ship.x + Math.sin(ship.heading) * z), z: r(ship.z + Math.cos(ship.heading) * z),
+    ...(gun ? { g: gun } : {}),
+  });
+}
+
+/**
+ * Fire in a ship: it grows where it is, eats what is round it, works down
+ * into her, and gets into the next compartment.
  */
 function stepFires(state, ship, dt) {
   const cls = shipClass(ship);
@@ -20356,33 +21049,45 @@ function stepFires(state, ship, dt) {
   // Four of them is the three minutes. More than four is less than three
   // minutes, and it goes as the number alight: a ship burning in six places
   // has twice as many ways for a fire to reach something that will go off as
-  // one burning in four, and she has not got the parties to be anywhere. It
-  // matters that it comes down, because a ship that far gone is being killed
-  // by the fires themselves inside three minutes and a rule that never has
-  // time to run is not a rule.
+  // one burning in four, and she has not got the parties to be anywhere.
   const alight = burningCount(ship);
   if (alight >= FIRE_STORM) ship.blaze = (ship.blaze || 0) + dt * (alight - FIRE_STORM + 1);
   else ship.blaze = Math.max(0, (ship.blaze || 0) - dt * 0.5);
   for (let i = 0; i < SECTIONS.length; i++) {
     const k = SECTIONS[i].k;
     const c = ship.sections[k];
-    if (c.fire <= 0) continue;
+    // Out, but not finished with: a deep fire leaves the place hot, and with
+    // nobody standing over it it can light again.
+    if (c.fire <= 0) {
+      if (c.smoulder > 0) {
+        const tended = (c.fought || 0) > 0;
+        c.smoulder = Math.max(0, c.smoulder - dt * (tended ? 3 : 1));
+        if (!tended && ship.alive && state.rng() < 0.025 * (c.deep || 0) * dt) {
+          c.fire = 0.12;
+          c.smoulder = 0;
+          state.events.push({ e: 'fire', ship: ship.id, at: k, re: 1 });
+        } else if (c.smoulder <= 0) c.deep = 0;
+      }
+      if (c.fire <= 0) continue;
+    }
     any = true;
     // It grows until it has everything in the compartment that will burn, and
     // then it burns out. A compartment already wrecked has less left in it.
-    // It goes on growing while there is anything left in the compartment to
-    // burn, and dies back once there is not. There used to be a floor here --
-    // anything under two per cent was called out -- and it quietly made fire
-    // unable to spread at all: a fire that has just got through a bulkhead
-    // starts very small indeed, and it was put out on the same tick it caught.
-    // A fire takes minutes to develop, not seconds. At the rate this ran
-    // first, anything alight at all was an inferno in three quarters of a
-    // minute, and since a developed fire spreads, one shell burned a cruiser
-    // out end to end inside two.
+    // A fire takes minutes to develop, not seconds. Parties on it hold it
+    // where it is while they beat it down: one party halves its growth and
+    // two stop it growing at all.
     const fuel = Math.max(0.15, c.hp / c.max);
-    c.fire = clamp(c.fire + (0.012 * fuel - 0.005) * dt, 0, 1);
-    damageShip(state, ship, null, cls.hp * 0.0012 * c.fire * dt, 'fire', k);
-    // And how long it has been left to burn.
+    const grow = 0.012 * fuel * contained(c, ship);
+    c.fire = clamp(c.fire + (grow - 0.005) * dt, 0, 1);
+    // A fire deep in her does more to her: it is in the structure, not on it.
+    const deep = c.deep || 0;
+    damageShip(state, ship, null, cls.hp * 0.0012 * c.fire * (1 + deep * 0.5) * dt, 'fire', k);
+    if (c.fire <= 0) { if (deep > 0.15) c.smoulder = 15 + 45 * deep; continue; }
+    // And down into her. A fire being fought is being pushed back up, not
+    // let further in; one left alone, once it has a hold, goes on down.
+    if ((c.fought || 0) > 0) c.deep = Math.max(0, deep - dt * 0.002 * c.fought);
+    else if (c.fire > 0.25) c.deep = Math.min(1, deep + dt * DEEP_RATE * c.fire);
+    // How long it has been left to burn.
     //
     // A fire aboard a warship is not a slow leak of hit points. It is in a
     // compartment with ready-use ammunition in it, or paint, or a fuel line,
@@ -20392,32 +21097,49 @@ function stepFires(state, ship, dt) {
     // a decision with a bill attached.
     c.burnt += dt * clamp(c.fire * 1.4, 0, 1);
     if (c.burnt >= COOK_OFF && c.fire > 0.25 && ship.alive) cookOff(state, ship, k);
+    // Down there it sets off what is stowed round it -- smaller things than
+    // the ready-use, and more of them.
+    if (ship.alive && c.deep > 0.3 && state.t - (c.flashT || -99) > FLASH_GAP
+      && state.rng() < FLASH_RATE * c.fire * c.deep * dt) flashOff(state, ship, k);
     // Into the compartments either side of it, through the bulkhead. A big
     // fire gets through faster than a small one -- but it is a steel bulkhead,
-    // and it takes minutes, not seconds. Set too fast, one hit put the whole
-    // ship alight inside a minute and a half and burned her out on her own.
+    // and it takes minutes, not seconds.
     if (c.fire > 0.45) {
       for (const j of [i - 1, i + 1]) {
         if (j < 0 || j >= SECTIONS.length) continue;
-        spread.push([SECTIONS[j].k, c.fire * 0.014 * dt, k]);
+        spread.push([SECTIONS[j].k, c.fire * 0.014 * dt, k, false]);
       }
       // And up into the superstructure, where the boats and the paint are.
-      if (k !== 'works') spread.push(['works', c.fire * 0.007 * dt, k]);
+      if (k !== 'works') spread.push(['works', c.fire * 0.007 * dt, k, false]);
+    }
+    // A fire that has got down into her goes through a sound bulkhead as
+    // well: along the cable runs and the trunking that pass through it, and
+    // by the heat of the steel itself lighting the paint on the far side.
+    if (c.deep >= DEEP_SPREAD && c.fire > 0.35) {
+      for (const j of [i - 1, i + 1]) {
+        if (j < 0 || j >= SECTIONS.length || SECTIONS[j].from === null) continue;
+        spread.push([SECTIONS[j].k, c.fire * c.deep * 0.003 * dt, k, true]);
+      }
     }
   }
-  for (const [k, amt, from] of spread) {
+  for (const [k, amt, from, through] of spread) {
     const n = ship.sections[k];
     const src = ship.sections[from];
-    // A steel bulkhead holds a fire back. It gets through where the structure
-    // has already been opened up -- a hole in the bulkhead, a wrecked
-    // compartment, a door left open by the blast -- and not otherwise. Without
-    // this every fire ran the length of the ship on its own, and one shell
-    // burned a cruiser out end to end.
-    if (Math.min(n.hp / n.max, src.hp / src.max) > 0.6) continue;
+    if (n.lost) continue;
+    // A steel bulkhead holds a fire back on deck. It gets through where the
+    // structure has already been opened up -- a hole in the bulkhead, a
+    // wrecked compartment, a door left open by the blast -- and not
+    // otherwise, unless the fire is down in her and going through the trunks.
+    if (!through && Math.min(n.hp / n.max, src.hp / src.max) > 0.6) continue;
     // Not into a compartment that is already under water.
     const vol = sectionVolume(cls, k);
     if (vol && n.water > vol * 0.3) continue;
+    // And not into one being held: a party standing at the bulkhead cooling
+    // it is exactly what boundary cooling is for.
+    if ((n.fought || 0) > 0 && n.fire <= 0) continue;
     if (n.fire < 0.9) startFire(state, ship, k, amt);
+    // What comes through below comes through below.
+    if (through) n.deep = Math.max(n.deep || 0, (src.deep || 0) * 0.5);
   }
   if (any) ship.fires = burningCount(ship);
   // And the ship-wide clock, if it has run out. It goes off in whichever
@@ -20756,6 +21478,20 @@ export function freshSections(maxHp) {
       // not simply go on burning: it gets into something that goes off. See
       // stepFires.
       burnt: 0,
+      // How far into her the fire has got, 0 to 1. A fire starts where the
+      // shell burst -- on her deck, in the upper flats -- and a fire left to
+      // itself works down and inward along the cable runs, the ventilation
+      // trunking and the paintwork into spaces a hose party has to fight its
+      // way down into through the smoke. A deep fire is slow to put out,
+      // gets through sound bulkheads, and sets things off below. See stepFires.
+      deep: 0,
+      // Seconds of overhaul left once the flames are out: a deep fire leaves
+      // the steel hot and the lagging smouldering, and it flares up again
+      // unless somebody stays with it, cooling and pulling it apart.
+      smoulder: 0,
+      // How many parties were on this fire last tick, and when something in
+      // here last went off. See stepParties and flashOff.
+      fought: 0, flashT: 0,
       // What the sea is doing here this second, in cubic metres: positive
       // coming in through her plating, negative going out through her pumps.
       // Not state -- it is worked out from the holes and the head every tick
@@ -21060,8 +21796,12 @@ export function useRepair(state, ship) {
   // Fresh shoring on everything that is open. Full effect now; it works loose
   // from here -- see stepDamageOverTime.
   ship.shored = 1;
-  for (const sec of SECTIONS) ship.sections[sec.k].fire = 0;
-  ship.fires = 0;
+  // And the fire main: every hose aboard run out and pressed up, and the
+  // hands not at the guns turned out to the fires. It does not put a fire
+  // out by itself -- nothing puts out a fire that has got into a ship at the
+  // press of a button -- but for the next minute every fire aboard is being
+  // fought, held where it is, and her parties on them work faster.
+  ship.fireMain = FIRE_MAIN;
   // The pumps are got going, and come up to speed from nothing.
   if (ship.dcStage >= 2 && !(ship.pumping > 0)) ship.pumping = 0.02;
   ship.sink = buoyancy(ship).sink;
@@ -21074,6 +21814,15 @@ export function useRepair(state, ship) {
 // ---------------------------------------------------------------------------
 // Damage control parties
 // ---------------------------------------------------------------------------
+
+/** How long the fire main and the hands turned out to the fires stay at it, seconds. */
+export const FIRE_MAIN = 60;
+/** What the fire main does to every fire aboard on its own, a second, against a fire on deck. */
+const FIRE_MAIN_KNOCK = 0.008;
+/** How much faster a party on a fire works with the fire main pressed up behind it. */
+const FIRE_MAIN_BOOST = 1.5;
+/** How long a party takes to run out its hoses to a fire and get water on it, seconds. */
+export const HOSE_RIG = 15;
 
 /** What a party can be sent to do. */
 export const PARTY_JOBS = ['pump', 'repair', 'guns', 'engine'];
@@ -21126,7 +21875,10 @@ function partyEffort(ship) {
  * The work rates of one party at that effort, per second.
  *
  * Measured against the rest of the ship: a fire grows by about 0.007 a second
- * at its worst, so one party puts out a developing fire in under a minute; the
+ * at its worst, and a party on it holds half that back. One party gains on a
+ * fire slowly -- a big one takes it a few minutes -- and two get on top of a
+ * fire on deck inside a minute; one that has got down into her takes twice
+ * as long, and needs watching after it is out (see stepFires). The
  * old call-away put back eleven per cent of her structure a minute, and a full
  * crew on repairs does a little better than that; a damaged gun is back in
  * hand in twenty seconds against the seventy its own crew takes.
@@ -21134,7 +21886,7 @@ function partyEffort(ship) {
 const PARTY = {
   pump: 0.42, // of her own pumpRate, cubic metres a second, once it is running
   patch: 0.07, // square metres of hole closed a second
-  fire: 0.03, // of a compartment's fire put out a second
+  fire: 0.0035, // of a compartment's fire knocked down a second, on deck; half that right down in her
   hull: 0.0004, // of her full structure put back a second
   gun: 0.05, // of a mounting's damage cleared a second
   rebuild: 60, // seconds to bring a wrecked mounting back to damaged
@@ -21243,16 +21995,21 @@ function partyWork(ship, cls, job) {
     // Fires first: they are what spreads. Then the holes, because they are
     // what lets the sea in. Then the structure.
     let fire = null;
+    let hot = null;
     let hole = null;
     let hull = null;
     for (const s of SECTIONS) {
       const c = ship.sections[s.k];
-      if (c.fire > 0.02 && (!fire || c.fire > ship.sections[fire].fire)) fire = s.k;
+      // Any fire at all: a small one left is a big one later.
+      if (c.fire > 0 && (!fire || c.fire > ship.sections[fire].fire)) fire = s.k;
+      if (c.fire <= 0 && c.smoulder > 0 && (!hot || c.smoulder > ship.sections[hot].smoulder)) hot = s.k;
       const open = s.from !== null ? closable(c) : 0;
       if (open > 0.05 && (!hole || open > closable(ship.sections[hole]))) hole = s.k;
       if (c.hp < c.max * 0.995 && (!hull || c.hp / c.max < ship.sections[hull].hp / ship.sections[hull].max)) hull = s.k;
     }
     if (fire) return { on: `fire:${fire}`, k: fire, what: 'fire' };
+    // Then what is left hot after a deep fire, so it does not light again.
+    if (hot) return { on: `fire:${hot}`, k: hot, what: 'overhaul' };
     if (hole) return { on: `hole:${hole}`, k: hole, what: 'hole' };
     if (hull) return { on: `hull:${hull}`, k: hull, what: 'hull' };
     return null;
@@ -21269,6 +22026,14 @@ function partyWork(ship, cls, job) {
     };
     look('main', ship.turrets, cls.turrets);
     look('sec', ship.secMounts, cls.secondary ? cls.secondary.mounts : null);
+    // And her fire control's eyes, which the gunnery department answers for:
+    // her radar set and her spotting tops. Put ahead of a gun in the same
+    // state, because every gun aboard shoots off them.
+    for (const [k, g] of [['radar', ship.radarGear], ['spot', ship.spotGear]]) {
+      if (!g || !((g.hurt || 0) > 0 || (g.disabled || 0) > 0)) continue;
+      const bad = (g.hurt || 0) * 10 + (g.disabled || 0) + 1;
+      if (!best || bad > best.bad) best = { on: `gear:${k}`, m: g, bad };
+    }
     return best;
   }
   if (job === 'engine') {
@@ -21332,6 +22097,9 @@ function stepParties(state, ship, dt) {
   // a second portable pump in the same flat shares the same sump and does
   // less than the first.
   const onPump = {};
+  // Who is on which fire, counted afresh: stepFires reads it next tick to
+  // know which fires are being held.
+  for (const s of SECTIONS) ship.sections[s.k].fought = 0;
   // A sound ship -- which most of them are, most of the time -- has nothing
   // for any party to do under any job, and a party with nothing to do does
   // nothing to her. Found out once for all of them, rather than four jobs
@@ -21370,8 +22138,21 @@ function stepParties(state, ship, dt) {
       c.inflow = (c.inflow || 0) - q / dt;
     } else if (job === 'repair') {
       const c = ship.sections[w.k];
-      if (w.what === 'fire') {
-        c.fire = Math.max(0, c.fire - PARTY.fire * eff * dt);
+      if (w.what === 'fire' || w.what === 'overhaul') {
+        // Hoses run out first, and the water got on it: nothing happens to
+        // the fire for the first few seconds a party is there.
+        p.spin = Math.min(1, (p.spin || 0) + dt / HOSE_RIG);
+        c.fought = (c.fought || 0) + 1;
+        if (w.what === 'fire' && p.spin >= 1) {
+          // A second party on the same fire is a second hose on it, and does
+          // a little less than the first: they share the same access.
+          const share = Math.pow(0.8, c.fought - 1);
+          const main = (ship.fireMain || 0) > 0 ? FIRE_MAIN_BOOST : 1;
+          const reach = 1 - 0.5 * (c.deep || 0);
+          c.fire = Math.max(0, c.fire - PARTY.fire * eff * share * main * reach * dt);
+          // Beaten out. One that had got down into her leaves it hot.
+          if (c.fire <= 0) { c.burnt = 0; if ((c.deep || 0) > 0.15) c.smoulder = 15 + 45 * c.deep; else c.deep = 0; }
+        }
       } else if (w.what === 'hole') {
         // A patch over the worst of it: a collision mat, timber and wedges.
         patchHoles(c, PARTY.patch * eff * dt);
@@ -21528,6 +22309,18 @@ function stepDamageOverTime(state, ship, dt) {
     ship.hp = Math.min(ship.maxHp, hullIntegrity(ship));
   }
   if (ship.repairCd > 0) ship.repairCd -= dt;
+  if (ship.fireMain > 0) {
+    ship.fireMain = Math.max(0, ship.fireMain - dt);
+    // Every hose aboard on every fire aboard: it holds them all and beats the
+    // small ones, and a fire that has got down into her it hardly reaches.
+    for (const s of SECTIONS) {
+      const c = ship.sections[s.k];
+      if (c.fire <= 0) continue;
+      c.fire = Math.max(0, c.fire - FIRE_MAIN_KNOCK * (1 - 0.6 * (c.deep || 0)) * dt);
+      if (c.fire <= 0) { c.burnt = 0; if ((c.deep || 0) > 0.15) c.smoulder = 15 + 45 * c.deep; else c.deep = 0; }
+    }
+    ship.fires = burningCount(ship);
+  }
   // The shoring working loose. A minute and a quarter and the sea is coming in
   // through it as fast as it ever was, which is why damage control delays
   // flooding and does not cure it.
@@ -21595,6 +22388,7 @@ function stepTurnaround(state, ship) {
     e: 'launch', x: ship.x, z: ship.z, ship: ship.id,
     r: ship.launching.flights[0].role, d: ship.launching.left,
     ...deckloadTag(ship, cls, ship.launching.flights[0]),
+    ...catapultTag(state, cls, ship.launching),
   });
 }
 
@@ -21635,7 +22429,7 @@ function stepDetection(state) {
   // is down is still down -- there is nothing on the surface to lay a gun on.
   // Monster One is not a boat: half under or right down in the deep, she is
   // on both plots and in everybody's sight the whole battle.
-  if (state.world?.arcade) {
+  if (arcadeSeesAll(state.world)) {
     for (const target of state.ships) {
       if (!target.alive) continue;
       const tc = shipClass(target);
@@ -21692,13 +22486,17 @@ function stepDetection(state) {
         // lookouts until she is close aboard -- and from his set, which in this
         // war could not be trusted through a screen to tell a ship from it.
         const smoked = smokeBetween(state, observer.x, observer.z, target.x, target.z);
-        const eyes = d <= (smoked ? conceal * 0.22 : conceal);
+        // His spotting tops shot away, his lookouts are down to what they
+        // can see from the bridge (see spotFactor).
+        const eyes = d <= (smoked ? conceal * 0.22 : conceal) * spotFactor(observer);
         let set = null;
-        if (!eyes && !smoked && !unechoed) {
+        if (!eyes && !smoked && !unechoed && radarLive(state.world)) {
           set = radarSet(shipClass(observer));
           // Her set reaches as far as its range, times her echo, times what
           // the weather has left of it: a storm's clutter swallows a blip.
-          if (!(set.range > 0 && d < set.range * echo * radarWeatherOf(state.world, set.resist))) set = null;
+          // And none of it while the set is out, and less of it damaged.
+          const cond = gearCond(observer.radarGear);
+          if (!(set.range > 0 && cond > 0 && d < set.range * cond * echo * radarWeatherOf(state.world, set.resist))) set = null;
         }
         if (!eyes && !set) continue;
         if (d > 900 && landHides(state.world, observer.x, mastheadOf(observer), observer.z,
@@ -22199,6 +22997,13 @@ function stepDock(state, ship, dt) {
   }
   ship.engineDamage = Math.max(0, (ship.engineDamage || 0) - dt * 0.01);
   ship.steeringDamage = Math.max(0, (ship.steeringDamage || 0) - dt * 0.01);
+  // The dockyard's riggers and electricians on her radar and her tops,
+  // wrecked or not.
+  for (const g of [ship.radarGear, ship.spotGear]) {
+    if (!g) continue;
+    g.hurt = Math.max(0, (g.hurt || 0) - dt * 0.05);
+    g.disabled = 0;
+  }
   if (ship.repairCd > 0) ship.repairCd = Math.max(0, ship.repairCd - dt * 2);
   if (Math.floor(d.t / 5) !== Math.floor((d.t - dt) / 5)) {
     ship.fires = SECTIONS.filter((q) => (ship.sections?.[q.k]?.fire || 0) > 0).length;
@@ -22596,6 +23401,7 @@ export function step(state, dt = DT) {
     if (ship.dock) stepDock(state, ship, dt);
     stepMovement(state, ship, dt);
     stepTurrets(state, ship, dt);
+    stepSolution(state, ship, dt);
     stepTorpMounts(state, ship, dt);
     stepSecondary(state, ship, dt);
     stepTrigger(state, ship);

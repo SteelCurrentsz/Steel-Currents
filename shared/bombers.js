@@ -18,6 +18,7 @@
 /** The order the bomber yard steps through them. The Lancaster leads. */
 export const BOMBER_ORDER = [
   'lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'betty', 'stratofortress',
+  'me262', 'me262u4',
 ];
 
 /**
@@ -28,6 +29,9 @@ export const BOMBER_ORDER = [
 export const BOMBER_ERAS = [
   { id: 'ww2', name: 'WWII' },
   { id: 'modern', name: 'Modern' },
+  // The Premium store's aircraft (Premium Equipment, Aircraft): open only
+  // while that pass is.
+  { id: 'premium', name: 'Premium' },
 ];
 
 /** Which generation she is. */
@@ -76,6 +80,12 @@ export const BOMBER_MAX = 15;
  *                              and fires them from a distance (see
  *                              stepMissileCarrier in the simulation)
  * @property {number} [flight]  how many go in one formation, when it is not a vic
+ * @property {object} [cannon]  she carries no bombs: she dives on her target and
+ *                              fires her guns (see stepJet in the simulation).
+ *                              `bore` mm, `passes` her load count (never spent:
+ *                              bullets are unlimited), `hurt` what a second of fire
+ *                              does a ship, `air` what it does an aeroplane
+ * @property {number} [tough]   what one of her can take, against a heavy's
  */
 
 /** @type {Record<string, Bomber>} */
@@ -315,6 +325,75 @@ export const BOMBERS = {
     arcs: 'None',
     blurb: 'Twenty nuclear cruise missiles, and she never goes near the target.',
   },
+
+  // The Premium store's two jets (Premium Equipment, Aircraft). Neither drops
+  // anything: they come on to the battle the way a heavy squadron does, a
+  // Kette of three at her height, and then go down on their target in a
+  // shallow dive with every gun going, pull out over her and climb away to
+  // come round again (stepJet in the simulation).
+  //
+  // The A-1a Schwalbe: the first jet fighter in service, and the four MK 108s
+  // in her nose -- a hundred and fifty pounds of thirty-millimetre mine shell
+  // a second -- are what she was built round. Three hits brought down a
+  // Fortress.
+  me262: {
+    name: 'Me 262 A-1a',
+    fullName: 'Messerschmitt Me 262 A-1a Schwalbe',
+    role: 'Jet fighter',
+    nation: 'luftwaffe',
+    era: 'premium',
+    crew: 1,
+    span: 12.65, length: 10.60,
+    weight: 6.4, empty: 3.8,
+    speed: 541, cruise: 460,
+    ceiling: 37565, reach: 650,
+    armour: 15,
+    engines: '2 × Jumo 004B turbojets, 1,980 lbf',
+    payload: 0,
+    load: '4 × 30 mm MK 108 in the nose',
+    cannon: { bore: 30, guns: 4, passes: 4, hurt: 1500, air: 260 },
+    tough: 0.55,
+    turrets: 0,
+    stations: 'None',
+    posts: [],
+    postAt: [],
+    guns: 4,
+    calibre: '30 mm MK 108',
+    arcs: 'Fixed, forward',
+    blurb: 'Four thirty-millimetre cannon, and nothing in the sky to catch her.',
+  },
+
+  // The A-1a/U4, the Pulkzerstörer: two of them were built, each with a
+  // Mauser MK 214 -- a fifty-millimetre anti-tank gun -- through her nose in
+  // place of the four MK 108s, its barrel standing two metres out in front of
+  // her. Built to break up bomber boxes from out of their guns' reach; here a
+  // fifty-millimetre round goes into a ship.
+  me262u4: {
+    name: 'Me 262 A-1a/U4',
+    fullName: 'Messerschmitt Me 262 A-1a/U4 Pulkzerstörer',
+    role: 'Heavy-gun jet fighter',
+    nation: 'luftwaffe',
+    era: 'premium',
+    crew: 1,
+    span: 12.65, length: 12.60,
+    weight: 7.0, empty: 4.2,
+    speed: 520, cruise: 450,
+    ceiling: 36000, reach: 600,
+    armour: 15,
+    engines: '2 × Jumo 004B turbojets, 1,980 lbf',
+    payload: 0,
+    load: '1 × 50 mm MK 214A in the nose',
+    cannon: { bore: 50, guns: 1, passes: 4, hurt: 1700, air: 320, pen: 1 },
+    tough: 0.6,
+    turrets: 0,
+    stations: 'None',
+    posts: [],
+    postAt: [],
+    guns: 1,
+    calibre: '50 mm MK 214A',
+    arcs: 'Fixed, forward',
+    blurb: 'A fifty-millimetre anti-tank gun, two metres out in front of her nose.',
+  },
 };
 
 const num = (n) => n.toLocaleString('en-US');
@@ -333,7 +412,7 @@ export function airframeSheet(b) {
     ['Armour', b.armour ? `${b.armour} mm crew` : 'None fitted'],
     ['Ceiling', `${num(b.ceiling)} ft`],
     ['Range', `${num(b.reach)} miles`],
-    ['Crew', `${b.crew} men`],
+    ['Crew', `${b.crew} ${b.crew === 1 ? 'man' : 'men'}`],
     ['Engines', b.engines],
   ];
 }
@@ -343,6 +422,18 @@ export function airframeSheet(b) {
  * right. Payload, then the turrets, then what is in them.
  */
 export function payloadSheet(b) {
+  if (b.cannon) {
+    const c = b.cannon;
+    return [
+      ['Payload', 'No bombs'],
+      ['Guns', b.load],
+      ['Rounds', 'Unlimited'],
+      ['Attack', 'Dives on her target, guns firing'],
+      ['Runs', 'Until she is shot down'],
+      ['Targets', 'Ships, guns ashore, aircraft'],
+      ['Defence', 'Her speed'],
+    ];
+  }
   if (b.alcm) {
     return [
       ['Payload', `${num(b.payload)} lb`],

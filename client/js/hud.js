@@ -4,8 +4,8 @@
 // and he lays her course off on the plot.
 
 import { chartGrain } from './worldmap.js';
-import { SHIP_CLASSES } from '../../shared/ships.js';
-import { MAP_HALF, islandRing, CHART_X } from '../../shared/world.js';
+import { SHIP_CLASSES, radarSet } from '../../shared/ships.js';
+import { MAP_HALF, islandRing, CHART_X, sightOf, radarWeatherOf } from '../../shared/world.js';
 import { BATTERIES } from '../../shared/batteries.js';
 import { BOMBERS } from '../../shared/bombers.js';
 import { MPS_TO_KNOTS, clamp, wrapAngle, angleDelta, dist } from '../../shared/math.js';
@@ -35,6 +35,8 @@ const setHtml = (el, html) => {
   el.__html = html;
   el.innerHTML = html;
 };
+/** Text made safe to put into markup. */
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // The engine-room telegraph, bottom to top: astern, stop, and up through her
 // speeds. The order is the lever's order, not an array's.
@@ -404,6 +406,8 @@ class HudBase {
       flyLock: $('fly-lock'), flyLockLabel: $('fly-lock-label'),
       flyLockOn: $('fly-lockon'), flyMsl: $('fly-msl'),
       flyChaff: $('fly-chaff'), flyChaffN: $('fly-chaff-n'),
+      flyStores: $('fly-stores'), flyStoresList: $('fly-stores-list'),
+      flyStoresLoad: $('fly-stores-load'), flySalvo: $('fly-salvo'),
       connBody: $('conn-panel-body'),
       timer: $('battle-timer'),
       killfeed: $('killfeed'),
@@ -1344,6 +1348,11 @@ class HudBase {
     cv.className = 'board-canvas';
     wrap.appendChild(cv);
     this.el.connBody.appendChild(wrap);
+    // What is burning and how deep, and the fire main: a line of chips.
+    this.boardStat = document.createElement('div');
+    this.boardStat.className = 'board-status';
+    this.boardStatKey = '';
+    this.el.connBody.appendChild(this.boardStat);
     // No list of meters underneath. The board is the ship, and everything
     // that used to be in the rows -- what is left of each compartment, how
     // many holes are in it, how much water is in it -- is drawn on her.
@@ -1353,6 +1362,35 @@ class HudBase {
     setText(note, 'Drag to turn her · pinch or scroll to come in');
     this.el.connBody.appendChild(note);
     this.onBoard?.(cv);
+  }
+
+  /**
+   * The line under the damage board: each fire by compartment, marked where
+   * it has got down into her; each compartment out but still hot; and how
+   * long the fire main has left. Rebuilt only when it changes.
+   */
+  boardStatus(s) {
+    const el = this.boardStat;
+    if (!el || !el.isConnected) return;
+    const chips = [];
+    SECTIONS.forEach((sec, i) => {
+      const f = (s?.fr?.[i] || 0);
+      const d = (s?.fd?.[i] || 0);
+      if (f > 0) chips.push([d >= 4 ? 'bs-deep' : 'bs-fire', `${d >= 4 ? 'Below decks' : 'Fire'}: ${sec.name}`]);
+      else if (s?.fh?.[i]) chips.push(['bs-hot', `Smouldering: ${sec.name}`]);
+    });
+    if (s?.fm > 0) chips.push(['bs-main', `Fire main ${s.fm}s`]);
+    if (!chips.length) chips.push(['bs-clear', 'No fires']);
+    const key = chips.map((c) => c.join(':')).join('|');
+    if (key === this.boardStatKey) return;
+    this.boardStatKey = key;
+    el.innerHTML = '';
+    for (const [cls, text] of chips) {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      el.appendChild(span);
+    }
   }
 
   /**
@@ -1396,17 +1434,46 @@ class HudBase {
     // about without touching her course; let go and it swings back.
     const ptrs = new Map();
     el.flySwipe.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    // On an iPad a thumb held down through a long turn is a long press, and
+    // Safari's answer to one -- a text selection, the magnifier, a callout --
+    // took the touches from then on: lifting the finger did not give them
+    // back, nor did leaving the aeroplane. Its touch events are refused here
+    // (pointer events still come), and anything it had selected is let go.
+    const unselect = () => { try { window.getSelection?.()?.removeAllRanges(); } catch { /* none */ } };
+    for (const k of ['touchstart', 'touchmove']) {
+      el.flySwipe.addEventListener(k, (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
+    }
+    el.flySwipe.addEventListener('selectstart', (ev) => ev.preventDefault());
+    el.cockpit?.addEventListener('selectstart', (ev) => ev.preventDefault());
+    this.unselect = unselect;
     el.flySwipe.addEventListener('pointerdown', (ev) => {
+      unselect();
+      // The first finger of a fresh touch, or a mouse key pressed with none
+      // held: nothing else can still be down, so anything left in the list
+      // is a finger whose lifting was never heard. Left there, it made every
+      // drag after it a two-finger look, and she could no longer be steered.
+      if (ev.isPrimary || ev.pointerType === 'mouse') ptrs.clear();
       ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, look: ev.button === 2 });
-      el.flySwipe.setPointerCapture(ev.pointerId);
+      try { el.flySwipe.setPointerCapture(ev.pointerId); } catch { /* gone already */ }
       this.fly.held = true;
       // Said once, then out of the way.
       if (el.flyHint) el.flyHint.classList.add('gone');
       ev.preventDefault();
     });
     el.flySwipe.addEventListener('pointermove', (ev) => {
-      const p = ptrs.get(ev.pointerId);
-      if (!p) return;
+      let p = ptrs.get(ev.pointerId);
+      // A finger still down that the surface has lost hold of (its capture
+      // taken away mid-drag) is picked up again where it is, rather than
+      // ignored until it is lifted -- which froze the aim, and her with it,
+      // in the middle of a hard turn.
+      if (!p) {
+        const down = ev.pointerType === 'mouse' ? (ev.buttons & 3) : (ev.buttons || ev.pressure > 0);
+        if (!down) return;
+        p = { x: ev.clientX, y: ev.clientY, look: !!(ev.buttons & 2) && ev.pointerType === 'mouse' };
+        ptrs.set(ev.pointerId, p);
+        this.fly.held = true;
+        return;
+      }
       const dx = ev.clientX - p.x;
       const dy = ev.clientY - p.y;
       p.x = ev.clientX;
@@ -1417,6 +1484,8 @@ class HudBase {
       else { this.fly.aimX += dx; this.fly.aimY += dy; }
       this.fly.looking = p.look || this.fly.lookKey || ptrs.size > 1;
     });
+    // Lost capture is not a finger lifted: it may still be down and moving,
+    // and is picked up again above if it is.
     for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       el.flySwipe.addEventListener(k, (ev) => {
         ptrs.delete(ev.pointerId);
@@ -1486,6 +1555,15 @@ class HudBase {
       });
     }
     el.flyDrop.onclick = () => this.flyFns.drop?.();
+    // The release selector: a station tapped is the one the release goes
+    // to, and the switch under them is single or ripple.
+    if (el.flyStoresList) {
+      el.flyStoresList.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-store]');
+        if (b) this.flyFns.pickStore?.(b.dataset.store);
+      });
+    }
+    if (el.flySalvo) el.flySalvo.onclick = () => this.flyFns.salvo?.();
     el.flyLeave.onclick = () => this.flyFns.leave?.();
     // Her armament, in the cockpit. The same panel the bridge raises with the
     // ARSENAL key, listing what this aeroplane carries instead of what the
@@ -1611,7 +1689,7 @@ class HudBase {
   /** Rounds left in her guns, on both triggers. */
   setAmmo(n) {
     const el = this.el;
-    const txt = String(Math.max(0, Math.round(n)));
+    const txt = n === Infinity ? '\u221e' : String(Math.max(0, Math.round(n)));
     for (const [a, b] of [[el.flyAmmo, el.flyGuns], [el.flyAmmo2, el.flyGuns2]]) {
       if (a && a.textContent !== txt) a.textContent = txt;
       if (b) b.classList.toggle('empty', n <= 0);
@@ -1631,12 +1709,49 @@ class HudBase {
    * something. So the key carries the name of what is actually on the rack,
    * and a fighter does not get one.
    */
-  setArmament(what) {
+  setArmament(what, spent = false) {
     const el = this.el;
     if (!el.flyDrop) return;
     if (!what) { el.flyDrop.hidden = true; return; }
     el.flyDrop.hidden = false;
-    setText(el.flyDrop, what);
+    // Two lines on the key: what it does, and what to.
+    const [verb, ...rest] = String(what).split(' ');
+    const html = rest.length ? `${esc(verb)}<br><small>${esc(rest.join(' '))}</small>` : esc(verb);
+    setHtml(el.flyDrop, html);
+    el.flyDrop.classList.toggle('spent', !!spent);
+  }
+
+  /**
+   * The release selector: a plate down the left of the glass with a station
+   * for every store her load out put on her -- her bombs, her rockets, her
+   * torpedo, each kind of missile on her rails -- a lamp lit on the one the
+   * release goes to, how many of each are left, and the single / ripple
+   * switch under them. An empty list takes it down.
+   */
+  setStores(list, sel, salvo, loadName = '') {
+    const el = this.el;
+    if (!el.flyStores) return;
+    const has = Array.isArray(list) && list.length > 0;
+    el.flyStores.hidden = !has;
+    if (!has) { this.storesSig = ''; return; }
+    const sig = JSON.stringify([list.map((s) => [s.id, s.n]), sel, salvo, loadName]);
+    if (sig === this.storesSig) return;
+    this.storesSig = sig;
+    if (el.flyStoresLoad) setText(el.flyStoresLoad, loadName ? loadName.replace(/ Load Out$/i, '') : '');
+    if (el.flyStoresList) {
+      el.flyStoresList.innerHTML = list.map((s, i) => `<button type="button" class="fly-store${s.id === sel ? ' on' : ''}${s.n > 0 ? '' : ' spent'}" data-store="${esc(s.id)}" data-kind="${esc(s.kind)}">
+        <i class="fly-store-lamp"></i><span class="fly-store-key">${i + 1}</span>
+        <span class="fly-store-name">${esc(s.label)}</span><b class="fly-store-n">${s.n}</b></button>`).join('');
+    }
+    if (el.flySalvo) {
+      const one = salvo === 'single';
+      el.flySalvo.classList.toggle('single', one);
+      const cur = list.find((s) => s.id === sel);
+      // Nothing to choose on a missile or a torpedo: they go one way.
+      el.flySalvo.disabled = !cur || cur.kind === 'missile' || cur.kind === 'torpedo';
+      const t = el.flySalvo.querySelector('span');
+      if (t) setText(t, one ? 'SINGLE' : 'RIPPLE');
+    }
   }
 
   /**
@@ -1765,6 +1880,8 @@ class HudBase {
    */
   setCockpit(on, flightId = 0) {
     this.flying = on ? flightId : 0;
+    // Whatever a long press left selected goes with the old flight.
+    try { window.getSelection?.()?.removeAllRanges(); } catch { /* none */ }
     if (this.el.cockpit) this.el.cockpit.hidden = !on;
     if (this.el.connKeys) this.el.connKeys.style.display = on ? 'none' : '';
     // Her condition is a thing for her bridge, and it is not the pilot's.
@@ -1801,6 +1918,7 @@ class HudBase {
       this.setSightHot(false);
       this.setBrakes(false);
       this.setHover(false);
+      this.setStores(null);
     }
   }
 
@@ -2109,8 +2227,146 @@ class HudBase {
         });
       }
     }
+    // And her fire control's eyes, listed as her guns are: her radar set and
+    // her spotting tops. Not for an aeroplane's armament.
+    if (!this.airArms) this.buildGearRows(list);
     this.el.connBody.appendChild(list);
     this.armsList = list;
+  }
+
+  /**
+   * The arsenal's fire control rows: her radar and her spotting tops, each
+   * with what it does and what state it is in. Pressing the radar opens its
+   * firing solution on the ship her guns are on; pressing the spotting tops
+   * opens what her lookouts can see at present.
+   */
+  buildGearRows(list) {
+    const cls = this.shown;
+    const set = radarSet(cls);
+    const band = document.createElement('div');
+    band.className = 'arms-band';
+    setText(band, 'Fire control');
+    list.appendChild(band);
+    const grade = { modern: 'Modern set', late: 'Late-war set', early: 'Early-war set' };
+    const make = (k, name, sub, stats) => {
+      const row = document.createElement('div');
+      row.className = 'arms-row clickable arms-gear';
+      row.tabIndex = 0;
+      row.innerHTML = `<div class="arms-name">${name}</div>`
+        + `<div class="arms-sub">${sub}</div>`
+        + (stats.length ? `<dl class="arms-stats">${stats
+          .map(([key, v, id]) => `<div><dt>${key}</dt><dd${id ? ` data-k="${id}"` : ''}>${v}</dd></div>`).join('')}</dl>` : '')
+        + '<div class="arms-bear"></div>'
+        + '<div class="arms-fc" hidden></div>';
+      list.appendChild(row);
+      const entry = {
+        gear: k, row, el: row.querySelector('.arms-bear'), box: row.querySelector('.arms-fc'),
+        dd: Object.fromEntries([...row.querySelectorAll('dd[data-k]')].map((d) => [d.dataset.k, d])),
+        w: { band: 'Fire control' },
+      };
+      const show = () => {
+        entry.open = !entry.open;
+        entry.box.hidden = !entry.open;
+        row.classList.toggle('on', entry.open);
+        if (this.lastOwn) this.paintGear(entry, this.lastOwn);
+      };
+      row.addEventListener('click', show);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); }
+      });
+      this.armsRows.push(entry);
+      return entry;
+    };
+    if (set.range > 0) {
+      make('radar', 'Radar', `${grade[set.grade] || 'Radar set'} · press for firing solution`, [
+        ['Range', '', 'range'],
+        ['Accuracy', `+${Math.round(set.accuracy * 100)}% max`],
+        ['Contact', `${set.sweep} s to hold`],
+        ['Solution', set.solve >= 1.5 ? 'Fast' : set.solve >= 1 ? 'Steady' : 'Slow'],
+      ]);
+    } else {
+      make('radar', 'Radar', 'None fitted: she ranges by eye and rangefinder alone', []);
+    }
+    make('spot', 'Spotting tops', 'Rangefinders, director and lookouts · press for detail', [
+      ['Destroyer', '', 'dd'],
+      ['Battleship', '', 'bb'],
+    ]);
+  }
+
+  /** What a radar set or spotting top is in, off its two numbers on the wire. */
+  gearState(hurt10, off) {
+    if (hurt10 < 0) return { cond: 1, text: 'Sound', cls: '' };
+    const h = hurt10 / 10;
+    if (off > 0) return { cond: 0, text: `Knocked out · ${off} s`, cls: 'masked' };
+    if (h >= 3) return { cond: 0, text: 'Wrecked · needs a damage control party on GUNS', cls: 'masked' };
+    if (h >= 2) return { cond: 1 - 0.2 * h, text: 'Badly damaged', cls: 'part' };
+    if (h > 0) return { cond: 1 - 0.2 * h, text: 'Damaged', cls: 'part' };
+    return { cond: 1, text: 'Sound', cls: '' };
+  }
+
+  /** A fire control row, every frame: its state, its reach now, and its detail if open. */
+  paintGear(entry, own) {
+    const cls = this.shown;
+    const fc = own.fc || [-1, 0, -1, 0, 0, 0];
+    const world = this.world;
+    const yd = (m) => `${Math.round(m * M_TO_YARDS).toLocaleString()} yd`;
+    if (entry.gear === 'radar') {
+      const set = radarSet(cls);
+      if (!(set.range > 0)) {
+        entry.el.textContent = 'No radar';
+        entry.el.className = 'arms-bear masked';
+        if (entry.open) entry.box.innerHTML = '<p>No set, no solution: her fall of shot is as her guns and her rangefinders make it.</p>';
+        return;
+      }
+      const st = fc[0] < 0 ? { cond: 1, text: 'Sound', cls: '' } : this.gearState(fc[0], fc[1]);
+      const live = !(world?.arcade && !world.arcadeRadar);
+      const reach = set.range * st.cond * radarWeatherOf(world, set.resist);
+      if (entry.dd.range) entry.dd.range.textContent = live ? (reach > 0 ? yd(reach) : 'Out') : 'Off in Arcade';
+      const sol = Math.max(0, Math.min(1000, fc[4] || 0)) / 10;
+      const on = fc[5] ? this.nameOf(fc[5]) : '';
+      entry.el.textContent = !live ? 'Not used in Arcade battles'
+        : st.cond <= 0 ? st.text
+          : `${st.text} · Solution ${Math.round(sol)}%${on ? ` on ${on}` : ''}`;
+      entry.el.className = `arms-bear ${!live ? 'masked' : st.cls}`;
+      if (entry.open) {
+        const acc = live && st.cond > 0 ? set.accuracy * (sol / 100) * st.cond : 0;
+        entry.box.innerHTML = '<div class="arms-fc-head"><span>FIRING SOLUTION</span>'
+          + `<b>${Math.round(sol)}%</b></div>`
+          + `<div class="arms-fc-bar"><i style="width:${sol}%"></i></div>`
+          + `<p>${!live ? 'Radar accuracy is off for Arcade battles (Settings).'
+            : st.cond <= 0 ? 'The set is out: no solution until it is back in action.'
+              : on ? `On ${on}. Fall of shot ${Math.round(acc * 100)}% tighter than by eye.`
+                : 'No target: lay her guns on an enemy ship to start a solution.'}</p>`
+          + '<p class="arms-fc-note">Builds while the set holds the target and the guns fire at her. '
+          + 'Main and secondary guns both shoot tighter on her, and secondaries in local control go for her when she bears. '
+          + 'Switching to another ship starts again from 0%.</p>';
+      }
+      return;
+    }
+    const st = fc[2] < 0 ? { cond: 1, text: 'Sound', cls: '' } : this.gearState(fc[2], fc[3]);
+    const all = !!world?.arcade && !world.arcadeSpot;
+    const f = st.cond <= 0 ? 0.55 : 1 - (1 - st.cond) * 0.6;
+    const sight = sightOf(world) * f;
+    const at = (id, fallback) => (SHIP_CLASSES[id]?.concealment || fallback) * sight;
+    if (entry.dd.dd) entry.dd.dd.textContent = all ? 'Always seen' : yd(at('fletcher', 5800));
+    if (entry.dd.bb) entry.dd.bb.textContent = all ? 'Always seen' : yd(at('iowa', 15900));
+    entry.el.textContent = all ? 'Every ship in sight in Arcade battles'
+      : `${st.text} · lookouts at ${Math.round(f * 100)}%`;
+    entry.el.className = `arms-bear ${all ? '' : st.cls}`;
+    if (entry.open) {
+      entry.box.innerHTML = all
+        ? '<p>Spotting is off for Arcade battles (Settings): every ship is in sight.</p>'
+        : `<p>She sights a ship at that ship's concealment range, times the weather (${Math.round(sightOf(world) * 100)}% now)`
+          + ` and what her tops have left (${Math.round(f * 100)}%). A ship firing, burning or showing a light is seen further out.</p>`
+          + (st.cond <= 0 ? '<p>Her tops are out: only the bridge lookouts are keeping watch.</p>' : '');
+    }
+  }
+
+  /** A ship's name off the last snapshot, for the radar row. */
+  nameOf(id) {
+    const snap = this.lastSnap;
+    const s = snap && ((snap.ships || []).find((q) => q.i === id) || (snap.contacts || []).find((q) => q.i === id));
+    return s ? (s.n || SHIP_CLASSES[s.c]?.name || '') : '';
   }
 
   /**
@@ -2282,7 +2538,7 @@ class HudBase {
     if (this.armsWrap && this.armsWrap.parentNode) {
       this.armsWrap.parentNode.removeChild(this.armsWrap);
     }
-    for (const r of this.armsRows) r.row.classList.toggle('on', false);
+    for (const r of this.armsRows) if (!r.gear) r.row.classList.toggle('on', false);
     this.armsShown = open ? null : entry;
     if (open) return;
     entry.row.classList.add('on');
@@ -2683,6 +2939,7 @@ class HudBase {
     let ofMain = 0;
     for (const entry of this.armsRows) {
       const { w, el } = entry;
+      if (entry.gear) { this.paintGear(entry, own); continue; }
       if (w.missile) {
         const left = own.mq ? own.mq[w.slot] : w.barrels;
         if (el) {
@@ -2808,6 +3065,7 @@ class HudBase {
     if (what === 'hull') return `Repairing the ${name(a)}`;
     if (what === 'engine') return 'Repairing the engines';
     if (what === 'steering') return 'Repairing the steering gear';
+    if (what === 'gear') return a === 'radar' ? 'Repairing the radar' : 'Repairing the spotting tops';
     if (what === 'gun') {
       const i = Number(b);
       if (a === 'main') {
@@ -2954,9 +3212,16 @@ class HudBase {
     if (own.fl) chips.push(`<span class="status-chip flood">FLOODING ×${own.fl}</span>`);
     if (own.eng) chips.push('<span class="status-chip engine">ENGINE</span>');
     if (own.str) chips.push('<span class="status-chip steering">STEERING</span>');
+    // Her radar set or her spotting tops out of action.
+    if (own.fc) {
+      if (own.fc[0] >= 0 && (own.fc[1] > 0 || own.fc[0] >= 30)) chips.push('<span class="status-chip engine">RADAR</span>');
+      if (own.fc[2] >= 0 && (own.fc[3] > 0 || own.fc[2] >= 30)) chips.push('<span class="status-chip engine">SPOTTING</span>');
+    }
     setHtml(this.el.status, chips.join(''));
 
     this.lastOwn = own;
+    // Kept for the arsenal's radar row, which names the ship its solution is on.
+    this.lastSnap = snap;
     this.paintKeys(own);
     if (this.panel) this.paintPanel(own);
 

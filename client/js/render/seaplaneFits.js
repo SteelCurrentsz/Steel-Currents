@@ -60,6 +60,20 @@ export const SEAPLANE_FITS = {
     base: 0, rest: 0.1, out: 1.0, back: -3, front: 19,
     cut: [[2.5, 10, 5.4, 12, -103, -72], [-10, -2.5, 5.4, 12, -103, -72], [-6, 6, 5.4, 12, -95, -80]],
   },
+  // The Iowa's two on her fantail, forward of her crane, lying fore and aft
+  // and trained out over her quarters to shoot. Her model drew neither:
+  // both are drawn here, a Kingfisher on each.
+  iowa: {
+    aero: 'kingfisher', pair: true, at: [9.4, null, -113], lift: 1.3, a: 5,
+    base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
+  },
+  // The Montana's, the Iowa's two where her fantail took them: as far out
+  // across her broader quarterdeck (121.2/108.2 of 9.4 m), and moved aft with
+  // it (shared/montanaLines.js).
+  montana: {
+    aero: 'kingfisher', pair: true, at: [10.53, null, -118.2], lift: 1.3, a: 5,
+    base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
+  },
   // One on her fantail: her plane on it, her two cranes either side.
   tennessee: {
     aero: 'kingfisher', at: [0, 6.9, -84], base: PI, back: -9, front: 11, out: 1.2,
@@ -103,6 +117,21 @@ export const SEAPLANE_FITS = {
   b65: {
     aero: 'jake', at: [0, 9.6, -20], base: PI, back: -9, front: 8, out: -1.2,
     cut: [[-1.6, 2.6, 8.6, 10.4, -29, -10], [-7, 7, 9.6, 14.5, -9.5, 1.5]],
+  },
+  // The Kongo's: on her centreline between No.3 and No.4, its turntable at
+  // its after end, stowed pointing forward and trained out to starboard.
+  // The model's girder and its cradles are bare; build/prepare-kongo-hull.mjs
+  // leaves them off her, and one is drawn here, a Jake on the car.
+  kongo: {
+    aero: 'jake', at: [0, 7.7, -54.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
+  },
+  // The Yumihari's: the Kongo's catapult, on her centreline on her upper
+  // deck (6.2 m, as the Kongo's stands), its fore end stowed a little abaft
+  // the foot of her funnel's sloped after face, its turntable at its after
+  // end, stowed pointing forward and trained out to starboard. Her after
+  // superstructure stands abaft it.
+  yumihari: {
+    aero: 'jake', at: [0, 7.7, -21.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
   },
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far

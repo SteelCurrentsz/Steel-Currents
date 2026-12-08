@@ -18,18 +18,24 @@ import { burstSea } from './nuke.js';
 const G = 9.81;
 
 // The wave train. Wavelength in metres, amplitude as a fraction of the sea
-// state's, steepness, and heading. Eight of them, all running roughly
-// downwind, on lengths that share no common measure so the crests never line
-// up the same way twice. See render/ocean.js for why it is this shape.
+// state's, steepness, heading and where in its cycle it starts.
+//
+// The eight long waves of the sea, each starting at a phase of its own. In
+// step, every crest of every train lined up through the origin and the sea
+// laid the same lattice wherever you looked; out of step they meet in
+// different places, so crests build and fall away in groups. The short,
+// many-headed texture between them is the shader's (crossing chop in
+// render/ocean.js): more Gerstner waves under 240 m were tried and lift the
+// water at a ship's middle too far from her waterline for the small ships.
 export const WAVES = [
-  { len: 452, amp: 0.81, steep: 0.55, dir: [0.860, 0.510] },
-  { len: 311, amp: 0.57, steep: 0.60, dir: [0.592, 0.806] },
-  { len: 227, amp: 0.44, steep: 0.64, dir: [1.000, -0.006] },
-  { len: 163, amp: 0.31, steep: 0.68, dir: [0.735, 0.678] },
-  { len: 118, amp: 0.23, steep: 0.72, dir: [0.960, -0.281] },
-  { len: 86, amp: 0.17, steep: 0.74, dir: [0.364, 0.931] },
-  { len: 61, amp: 0.115, steep: 0.78, dir: [0.972, 0.236] },
-  { len: 44, amp: 0.083, steep: 0.80, dir: [-0.029, 1.000] },
+  { len: 452, amp: 0.810, steep: 0.55, dir: [0.860, 0.510], phase: 5.360 },
+  { len: 311, amp: 0.570, steep: 0.60, dir: [0.592, 0.806], phase: 1.302 },
+  { len: 227, amp: 0.440, steep: 0.64, dir: [1.000, -0.006], phase: 6.070 },
+  { len: 163, amp: 0.310, steep: 0.68, dir: [0.735, 0.678], phase: 0.842 },
+  { len: 118, amp: 0.230, steep: 0.72, dir: [0.960, -0.281], phase: 2.083 },
+  { len: 86, amp: 0.170, steep: 0.74, dir: [0.364, 0.931], phase: 5.117 },
+  { len: 61, amp: 0.115, steep: 0.78, dir: [0.972, 0.236], phase: 0.091 },
+  { len: 44, amp: 0.083, steep: 0.80, dir: [-0.029, 1.000], phase: 5.288 },
 ];
 
 /** The scale that turns a weather preset into metres of wave. */
@@ -79,6 +85,7 @@ export function waveTerms(amp, steep = 1, short = 0) {
     amp, steep, short, n,
     dirx: new Float64Array(n), dirz: new Float64Array(n), k: new Float64Array(n),
     a: new Float64Array(n), om: new Float64Array(n), q: new Float64Array(n),
+    ph: new Float64Array(n),
   };
   for (let i = 0; i < n; i++) {
     const w = WAVES[i];
@@ -90,6 +97,7 @@ export function waveTerms(amp, steep = 1, short = 0) {
     t.k[i] = k;
     t.a[i] = a;
     t.om[i] = Math.sqrt(G * k);
+    t.ph[i] = w.phase || 0;
     // The same as the shader has it. The sideways throw of a Gerstner wave
     // comes out the same whatever its height, so a storm's short sea stands
     // up taller without folding over itself into loops.
@@ -107,6 +115,7 @@ export function waveTerms(amp, steep = 1, short = 0) {
  * on the point asked about.
  */
 const BS = { y: 0, gx: 0, gz: 0 };
+const ZERO_PH = new Float64Array(64);
 
 // Each wave's sideways throw along x and z, multiplied out once: the same
 // products, taken in the same order, as the loops below used to take them on
@@ -126,6 +135,7 @@ function throwOf(W) {
 export function seaSample(W, x, z, time, tilt = true) {
   const n = W.n;
   const DX = W.dirx, DZ = W.dirz, K = W.k, A = W.a, OM = W.om, Q = W.q;
+  const PH = W.ph || ZERO_PH;
   const { qadx: QX, qadz: QZ } = throwOf(W);
   let px = x;
   let pz = z;
@@ -133,7 +143,7 @@ export function seaSample(W, x, z, time, tilt = true) {
     let dx = 0;
     let dz = 0;
     for (let i = 0; i < n; i++) {
-      const ph = K[i] * (DX[i] * px + DZ[i] * pz) - OM[i] * time;
+      const ph = K[i] * (DX[i] * px + DZ[i] * pz) - OM[i] * time + PH[i];
       const c = Math.cos(ph);
       dx += QX[i] * c;
       dz += QZ[i] * c;
@@ -145,7 +155,7 @@ export function seaSample(W, x, z, time, tilt = true) {
   let ddxx = 1, ddxy = 0, ddxz = 0, ddzx = 0, ddzy = 0, ddzz = 1;
   for (let i = 0; i < n; i++) {
     const dirx = DX[i], dirz = DZ[i], k = K[i], a = A[i], q = Q[i];
-    const ph = k * (dirx * px + dirz * pz) - OM[i] * time;
+    const ph = k * (dirx * px + dirz * pz) - OM[i] * time + PH[i];
     const c = Math.cos(ph);
     const s = Math.sin(ph);
     dx += QX[i] * c;

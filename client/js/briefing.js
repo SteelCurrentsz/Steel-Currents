@@ -72,6 +72,10 @@ export class Briefing {
       // the whole of what a commander is choosing.
       allyBombers: [],
       enemyBombers: [],
+      // How many machines each squadron above flies, squadron by squadron:
+      // 3 (a flight of three, a Kette) or 1 (a single aeroplane).
+      allyBomberN: [],
+      enemyBomberN: [],
       time: 'dawn',
       weather: 'sunny',
       // A fog bank over the whole battlefield, on top of whatever the sky is
@@ -255,6 +259,19 @@ export class Briefing {
     return side === 'ally' ? this.state.allyBombers : this.state.enemyBombers;
   }
 
+  /** How many machines each of that side's squadrons flies, in the same order. */
+  bomberN(side) {
+    const s = this.state;
+    const key = side === 'ally' ? 'allyBomberN' : 'enemyBomberN';
+    if (!Array.isArray(s[key])) s[key] = [];
+    const list = this.bombers(side);
+    // Kept as long as the roster: anything ordered before there was a choice
+    // is a flight of three.
+    while (s[key].length < list.length) s[key].push(3);
+    s[key].length = list.length;
+    return s[key];
+  }
+
   bomberCell(side, flip) {
     return `${bomber({ flip })}<b class="count">${this.bombers(side).length}</b>`;
   }
@@ -268,21 +285,29 @@ export class Briefing {
    */
   bomberList(side) {
     const tally = new Map();
-    for (const id of this.bombers(side)) tally.set(id, (tally.get(id) || 0) + 1);
-    return [...tally].map(([id, n]) => {
+    const each = this.bomberN(side);
+    this.bombers(side).forEach((id, i) => {
+      const key = `${id}|${each[i]}`;
+      tally.set(key, (tally.get(key) || 0) + 1);
+    });
+    return [...tally].map(([key, n]) => {
+      const [id, per] = key.split('|');
       const b = BOMBERS[id];
       const name = b ? b.name : id;
-      return `<li class="bomber-sqn" title="${name}">`
-        + `<span class="sqn-n">&times;${n}</span>${name}</li>`;
+      const what = per === '1' ? ' (single)' : '';
+      return `<li class="bomber-sqn" title="${name}${what}">`
+        + `<span class="sqn-n">&times;${n}</span>${name}${what}</li>`;
     }).join('');
   }
 
   /** Order a squadron onto one side's roster. The bomber yard calls this once a
    *  commander has looked her over. False if that side is already at strength. */
-  commissionBomber(side, bomberId) {
+  commissionBomber(side, bomberId, count = 3) {
     const list = this.bombers(side);
     if (list.length >= BOMBER_MAX) return false;
+    const each = this.bomberN(side);
     list.push(bomberId);
+    each.push(count === 1 ? 1 : 3);
     this.render();
     return true;
   }
@@ -338,6 +363,7 @@ export class Briefing {
     const fleet = side === 'ally' ? this.state.allyFleet : this.state.enemyFleet;
     const guns = this.guns(side);
     const air = this.bombers(side);
+    const airN = this.bomberN(side);
     const yours = side === 'ally';
     document.getElementById('fleet-title').textContent = 'Stand something down';
     document.getElementById('fleet-sub').textContent =
@@ -392,8 +418,9 @@ export class Briefing {
     air.forEach((id, index) => {
       const b = BOMBERS[id];
       if (!b) return;
-      card(`Bomber squadron · ${b.payload.toLocaleString('en-US')} lb`,
-        b.name, b.role, () => { air.splice(index, 1); });
+      card(b.cannon ? `Jet flight · ${b.calibre}` : `Bomber squadron · ${b.payload.toLocaleString('en-US')} lb`,
+        airN[index] === 1 ? `${b.name} (single)` : b.name, b.role,
+        () => { air.splice(index, 1); airN.splice(index, 1); });
     });
   }
 
@@ -536,8 +563,15 @@ export class Briefing {
     fleet('enemy');
     s.allyGuns = ids(saved.allyGuns, BATTERIES);
     s.enemyGuns = ids(saved.enemyGuns, BATTERIES);
-    s.allyBombers = ids(saved.allyBombers, BOMBERS);
-    s.enemyBombers = ids(saved.enemyBombers, BOMBERS);
+    // Each squadron keeps how many fly in it: a flight of three unless it
+    // was saved as a single.
+    for (const side of ['ally', 'enemy']) {
+      const list = Array.isArray(saved[`${side}Bombers`]) ? saved[`${side}Bombers`] : [];
+      const per = Array.isArray(saved[`${side}BomberN`]) ? saved[`${side}BomberN`] : [];
+      const keep = list.map((id, i) => [id, per[i] === 1 ? 1 : 3]).filter(([id]) => typeof id === 'string' && BOMBERS[id]);
+      s[`${side}Bombers`] = keep.map(([id]) => id);
+      s[`${side}BomberN`] = keep.map(([, n]) => n);
+    }
     if (TIMES.includes(saved.time)) s.time = saved.time;
     if (WEATHER[saved.weather]) s.weather = saved.weather;
     s.fog = !!saved.fog;
@@ -586,6 +620,9 @@ export class Briefing {
       // briefing screen is what the battle is handed.
       allyBombers: s.allyBombers.slice(),
       enemyBombers: s.enemyBombers.slice(),
+      // And how many machines fly in each of them: 3 or 1.
+      allyBomberN: this.bomberN('ally').slice(),
+      enemyBomberN: this.bomberN('enemy').slice(),
       // How her carriers are stored: fighters, dive bombers and torpedo
       // bombers, as the captain balanced them in the yard.
       airGroup: getSettings().airGroup,

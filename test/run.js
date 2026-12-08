@@ -79,7 +79,7 @@ import {
   sectionVolume, canFire, manGun, layGun, shootGun, lightMounts, layFloor,
   applyInput, secondaryShell, submerged, gunsDrowned, landStrike, hurtFlak, flakUp,
   mayFly, PILOT_HOLD, addBomber, bombAlt, hurtBomber, HEAVY_VIC, MAX_NOTCH,
-  flyBomber, dropStick, gunTurret, BOMB_ALT, highBattery, hurtFlight,
+  flyBomber, holdJetGuns, dropStick, gunTurret, BOMB_ALT, highBattery, hurtFlight,
   chargeMounts, dropCharges, setChargeDepth, sonarContact,
   stormSea, stepSeaway, seaOver, buffet, SWAMP_HOLD, LAMP_SEEN, freeboardOf, oneWay,
   landingFouled, touchdownOf, GROOVE, LANDING_CUT, torpedoKind, useSmoke, smokeBetween, SMOKE_LIFE,
@@ -285,9 +285,8 @@ import {
 import { pickLockKind } from '../client/js/lockon.js';
 import {
   buildKongo, shellAt as kongoShellAt, keelY as kongoKeel, deckOver as kongoSheer, zAt as kongoZAt, LOA as KONGO_LOA,
-  CAT_X as KONGO_CAT_X, CAT_Z as KONGO_CAT_Z,
+  kongoSurfaceY,
 } from '../client/js/render/kongo.js';
-import { kongoSurfaceY } from '../client/js/render/kongoHull.js';
 import {
   buildMatsu, matsuCharges, shellAt as matsuShellAt, keelY as matsuKeel, deckOver as matsuSheer, zAt as matsuZAt,
   LOA as MATSU_LOA,
@@ -507,7 +506,7 @@ import {
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
-import { Wake, WakeField, waveReach } from '../client/js/render/wakefield.js';
+import { Wake, WakeField, waveReach, POINTS as WAKE_POINTS, LIFE as WAKE_LIFE } from '../client/js/render/wakefield.js';
 import { ShipView, BattleScene } from '../client/js/render/scene.js';
 import { loadTown } from '../client/js/render/townModel.js';
 // The town's models come down behind the title in the game (see loadTown);
@@ -549,6 +548,8 @@ import {
 import { GUNS as PUERTORICO_GUNS, MOUNTS as PUERTORICO_MOUNTS } from '../client/js/render/puertoricoHull.data.js';
 import { ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
+import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
+import { BROAD as MONTANA_BROAD, CUTS as MONTANA_CUTS, montanaZ } from '../shared/montanaLines.js';
 import * as THREE from '../vendor/three.module.js';
 import { EAST_X } from '../shared/coast.js';
 import { createBotBrain, stepBot } from '../server/bots.js';
@@ -1527,7 +1528,7 @@ check('every catapult hands her scout over where and the way the plot has her, a
     ['baltimore', buildBaltimore], ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts],
     // Not the Yamato and the Musashi: their catapults are their models' own,
     // and do not train. The Shikishima's do (the class `satsuma`).
-    ['fuso', buildFuso], ['kongo', buildKongo], ['satsuma', () => buildShip('satsuma')],
+    ['fuso', buildFuso], ['kongo', () => buildShip('kongo')], ['satsuma', () => buildShip('satsuma')],
     ['bismarck', buildBismarck],
     ['spee', buildSpee], ['scheer', buildScheer], ['soyuz', () => buildSoyuz().group],
   ];
@@ -2837,22 +2838,21 @@ check("the Kongo's shell has no holes in it", () => {
   assert.equal(open.length, 0, `${open.length} hole(s) in her bottom: ${open[0]}`);
 });
 
-check('the Kongo carries the guns she carried, each where it can be trained from', () => {
+check('the Kongo carries the guns her model draws, each where it can be trained from', () => {
   const cls = SHIP_CLASSES.kongo;
   assert.equal(cls.turrets.length, 4, 'she carries four turrets');
   // Two forward, No.2 over No.1, and two aft facing astern: each stowed that
-  // way, and able to train there. (No.2's arc, as surveyed, is centred a
-  // little to starboard of her bow: she trains further round that way before
-  // anything of hers stops her.)
+  // way, and able to train there.
   cls.turrets.forEach((t, i) => {
     const stow = t.rest ?? t.angle;
     assert.ok(Math.abs(angleDelta(stow, i < 2 ? 0 : Math.PI)) < 0.05, `${t.name} does not face ${i < 2 ? 'forward' : 'aft'}`);
     assert.ok(Math.abs(angleDelta(t.angle, stow)) < t.arc - 0.5, `${t.name} cannot be trained to where it is stowed`);
   });
   assert.ok(cls.turrets[0].z > cls.turrets[1].z && cls.turrets[2].z > cls.turrets[3].z, 'her turrets are out of order');
+  // Fourteen 15.2 cm in her casemates, seven a side, as she carried them in 1942.
   const sec = cls.secondary.mounts;
-  assert.equal(sec.length, 8, 'she carries eight 15.2 cm');
-  for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 4, 'four 15.2 cm a side');
+  assert.equal(sec.length, 14, 'she carries fourteen 15.2 cm');
+  for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'seven 15.2 cm a side');
   const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
   const near = solveBallistic(cls.secondary, 3000, 10).elev;
   for (const m of sec) {
@@ -2861,8 +2861,8 @@ check('the Kongo carries the guns she carried, each where it can be trained from
     // A casemate gun looks out of her own side and nowhere else.
     assert.ok(!fires(m, -beam, Math.PI / 4), `the 15.2 cm at ${m.x}, ${m.z} fires across her`);
   }
-  // Each of them is in her side: its pivot inside her plating, and its muzzle,
-  // stowed on her beam, out through it.
+  // Each of them is in her side, under her forecastle deck: its pivot in her
+  // plating, and its muzzle, trained on her beam, out through it.
   const built = buildKongo();
   built.group.updateMatrixWorld(true);
   const V = new THREE.Vector3();
@@ -2871,23 +2871,31 @@ check('the Kongo carries the guns she carried, each where it can be trained from
     const t = (2 * spec.z) / KONGO_LOA;
     const muzzle = m.userData.muzzles ? m.userData.muzzles[0] : null;
     assert.ok(muzzle, `the 15.2 cm at ${spec.x}, ${spec.z} has no muzzle`);
+    m.rotation.y = (Math.sign(spec.x) * Math.PI) / 2;
+    m.updateMatrixWorld(true);
     m.userData.gunNode.localToWorld(V.copy(muzzle));
     const side = kongoShellAt(t, V.y);
-    assert.ok(Math.abs(spec.x) < side, `the 15.2 cm at ${spec.x}, ${spec.z} stands outside her side at ${side.toFixed(1)}`);
-    assert.ok(Math.abs(V.x) > side + 2, `the 15.2 cm at ${spec.x}, ${spec.z} has its muzzle inside her, at ${V.x.toFixed(1)}`);
-    // Under her forecastle deck, which is six metres over her waterline where
-    // her casemates are.
-    assert.ok(V.y > 2.5 && V.y < 5.5, `the 15.2 cm at ${spec.x}, ${spec.z} is not under her deck, at ${V.y.toFixed(1)} m`);
+    // In her side, or in the sponson the model swells out of it for the gun.
+    assert.ok(Math.abs(spec.x) < side + 1, `the 15.2 cm at ${spec.x}, ${spec.z} stands outside her side at ${side.toFixed(1)}`);
+    assert.ok(Math.abs(V.x) > side + 1, `the 15.2 cm at ${spec.x}, ${spec.z} has its muzzle inside her, at ${V.x.toFixed(1)}`);
+    // Her deck over the battery, a little inboard of the gun.
+    const roof = kongoSurfaceY(spec.x - Math.sign(spec.x) * 2.5, spec.z);
+    assert.ok(V.y < roof - 0.5, `the 15.2 cm at ${spec.x}, ${spec.z} is not under her deck at ${roof.toFixed(1)}, at ${V.y.toFixed(1)} m`);
   });
-  const [dp, light] = cls.aa.guns;
+  const [dp, aa, twin13, single13] = cls.aa.guns;
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
-  assert.equal(light.mounts.length, 12, 'she carries twelve triple 25 mm');
+  assert.equal(aa.mounts.length, 6, 'she carries six twin 25 mm');
+  assert.equal(twin13.mounts.length + single13.mounts.length, 6, 'she carries six 13.2 mm mountings');
   // No light gun stands where a turret's gunhouse swings.
   for (const t of cls.turrets) {
-    for (const m of [...dp.mounts, ...light.mounts]) {
+    for (const m of cls.aa.guns.flatMap((gun) => gun.mounts)) {
       assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 9, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
     }
   }
+  // And every mounting she carries is one her model draws: built on its seat.
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 14);
+  assert.equal(built.aaMounts.length, 4 + 6 + 6);
   const close = solveBallistic(cls.gun, 2500, 12).elev;
   cls.turrets.forEach((t, i) => {
     const behind = i < 2 ? Math.PI : 0;
@@ -2908,65 +2916,50 @@ check('a layer standing at a Kongo gun looks out over it, round its arc and nowh
   }
 });
 
-check("the Kongo trains her catapult out over her port quarter and shoots on the simulation's clock", () => {
-  // One catapult on her port quarterdeck between No.3 and No.4, on a turntable
-  // at its forward end, stowed pointing aft along her side, which trains out
-  // over her quarter to shoot -- and the Jake leaves the end of the girder on
-  // the tick the simulation puts her flight on the plot, where it puts it.
-  const built = buildKongo();
-  const g = built.group;
+check("the Kongo's catapult stands on her centreline between No.3 and No.4, clear of both", () => {
+  // Her model's own girder, cut away and drawn as one that trains
+  // (seaplaneFits.js): on its turntable at its after end, stowed pointing
+  // forward, and trained out over her starboard beam to shoot. Its launches
+  // are checked with every other model catapult's.
+  const g = buildShip('kongo').group;
   const deck = g.userData.deck;
+  assert.ok(deck, 'her catapult does not work');
   assert.equal(deck.cats.length, 1, `she has ${deck.cats.length} catapults`);
   g.userData.step(0);
   const c = deck.cats[0];
   const p = c.group.position;
-  assert.ok(Math.abs(p.x - KONGO_CAT_X) < 0.01 && Math.abs(p.z - KONGO_CAT_Z) < 0.01,
-    `her catapult stands at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+  assert.ok(Math.abs(p.x) < 0.3, `her catapult stands ${p.x.toFixed(1)} m off her centreline`);
+  const [no3, no4] = [SHIP_CLASSES.kongo.turrets[2], SHIP_CLASSES.kongo.turrets[3]];
+  assert.ok(p.z < no3.z && p.z > no4.z, 'her catapult is not between No.3 and No.4');
   for (let k = 0; k < 8; k++) {
     const a = (k * Math.PI) / 4;
     const y = kongoSurfaceY(p.x + Math.sin(a) * 1.6, p.z + Math.cos(a) * 1.6);
-    assert.ok(y > 3.5 && y < 5.5, `her catapult's pedestal stands on ${y.toFixed(1)} m, not her quarterdeck`);
+    assert.ok(y > 4 && y < p.y, `her catapult's pedestal stands on ${y.toFixed(1)} m, not her quarterdeck`);
   }
-  const r = c.group.rotation.y;
-  assert.ok(Math.cos(r) < -0.95, 'her catapult is not stowed pointing aft');
-  const end = [p.x + Math.sin(r) * deck.rig.FRONT, p.z + Math.cos(r) * deck.rig.FRONT];
-  const t = (2 * end[1]) / KONGO_LOA;
-  assert.ok(Math.abs(end[0]) < kongoShellAt(t, 3.5),
-    `her girder stowed reaches ${Math.abs(end[0]).toFixed(1)} m out, over her side`);
-  // Clear of No.4 as it trains: the end of her girder is outside its barbette.
-  const no4 = SHIP_CLASSES.kongo.turrets[3];
-  assert.ok(Math.hypot(end[0] - no4.x, end[1] - no4.z) > 5.5, 'her girder stowed lies over No.4\'s barbette');
-  for (let n = 0; n < 2; n++) {
-    const t0 = n * 100;
-    g.userData.launch(t0);
-    const live = deck.live;
-    let away = null;
-    let out = 0;
-    for (let tt = t0; tt <= t0 + 20; tt += 1 / 600) {
-      g.userData.step(tt);
-      g.updateMatrixWorld(true);
-      out = Math.max(out, Math.sin(live.group.rotation.y) * Math.sign(live.group.position.x));
-      if (deck.airborne && away === null) away = tt - t0;
+  assert.ok(Math.cos(c.group.rotation.y) > 0.95, 'her catapult is not stowed pointing forward');
+  // Clear of both barbettes, stowed and trained out.
+  for (const r of [0, 1.2]) {
+    for (const reach of [deck.rig.FRONT, deck.rig.BACK]) {
+      const end = [p.x + Math.sin(r) * reach, p.z + Math.cos(r) * reach];
+      for (const t of [no3, no4]) {
+        assert.ok(Math.hypot(end[0] - t.x, end[1] - t.z) > 5.5, `her girder trained to ${r} lies over ${t.name}'s barbette`);
+      }
     }
-    assert.ok(out > 0.6, 'her catapult never trained out over her quarter');
-    const want = SHIP_CLASSES.kongo.planes.deckRun;
-    assert.ok(away !== null && Math.abs(away - want) < 0.2,
-      `she was off the track at ${away === null ? 'never' : away.toFixed(2)}s against ${want}s on the plot`);
-    const at = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
-    const off = launchOffset(SHIP_CLASSES.kongo, n === 0 ? -1 : 1);
-    const plot = [Math.sin(off.bearing) * off.out, Math.cos(off.bearing) * off.out];
-    assert.ok(at.x > 0, 'the Jake went off her starboard side');
-    assert.ok(at.z < 0, 'the Jake went off forward');
-    // One catapult: every shot leaves her over the same quarter, where the
-    // plot puts her each time.
-    assert.ok(Math.hypot(at.x - plot[0], at.z - plot[1]) < 7,
-      `the model leaves her at ${at.x.toFixed(0)},${at.z.toFixed(0)} and the plot puts her at `
-      + `${plot[0].toFixed(0)},${plot[1].toFixed(0)}`);
-    assert.ok(Math.abs(at.y - SHIP_CLASSES.kongo.planes.runHeight) < 3, `the shot leaves her ${at.y.toFixed(1)} m up`);
-    g.userData.recover();
-    g.userData.step(t0 + 60);
-    assert.ok(!c.gone && c.plane.visible, 'she never got her Jake back');
   }
+  // Nothing of the model's own girder left under hers.
+  let left = 0;
+  g.traverse((o) => {
+    if (!o.isMesh || o.userData.dynamic) return;
+    for (let n = o; n && n !== g; n = n.parent) if (n.userData && n.userData.dynamic) return;
+    const pos = o.geometry.attributes.position;
+    o.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      if (Math.abs(v.x) < 1 && v.y > 8.2 && v.y < 9.6 && v.z > -52 && v.z < -48.5) left++;
+    }
+  });
+  assert.equal(left, 0, `${left} points of the model's own cradles are left on her quarterdeck`);
 });
 
 
@@ -3430,6 +3423,42 @@ check("the Yukikaze trains both banks out and throws their fish over her side, w
       `fish ${i} goes in at ${out.x.toFixed(1)}, ${out.z.toFixed(1)} in the simulation and nowhere near that off her model`);
     assert.ok(Math.abs(d.t - out.t) < 2 * DT, `fish ${i} goes in at ${d.t.toFixed(2)}s on her model and ${out.t.toFixed(2)}s`);
   });
+});
+
+check('the Yumihari carries eight 41 cm, No.3 over No.4, and the Kongo\'s fourteen casemates as 14 cm, loaded faster, each looking out of her side', async () => {
+  const cls = SHIP_CLASSES.yumihari;
+  assert.ok(SHIP_ORDER.includes('yumihari'), 'she is not in the yard');
+  assert.equal(cls.typeName, 'Battlecruiser');
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [2, 2, 2, 2]);
+  assert.equal(cls.gun.caliber, 410);
+  // No.3 superfires over No.4, just forward of her, as No.2 over No.1.
+  const [no1, no2, no3, no4] = cls.turrets;
+  assert.ok(no3.my > no4.my + 2 && no3.z - no4.z > 10 && no3.z - no4.z < 16, 'No.3 does not superfire just forward of No.4');
+  assert.ok(no2.my > no1.my + 2, 'No.2 does not superfire over No.1');
+  // She makes her smoke from her funnel, the Owari's, abaft her bridge.
+  assert.equal(cls.hull.funnels.length, 1, 'she has no funnel');
+  assert.ok(cls.hull.funnels[0][1] < no2.z && cls.hull.funnels[0][1] > no3.z, 'her funnel is not between her turrets');
+  const sec = cls.secondary.mounts;
+  assert.equal(sec.length, 14, 'she does not carry fourteen 14 cm');
+  for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'not seven 14 cm a side');
+  assert.equal(cls.secondary.caliber, 140);
+  assert.ok(cls.secondary.reload < SHIP_CLASSES.kongo.secondary.reload && cls.secondary.reload < SHIP_CLASSES.amagi.secondary.reload,
+    'her 14 cm load no faster than the Kongo\'s or the Amagi\'s');
+  assert.equal(cls.datasheet.secondary.barrels, 14);
+  // Each looks out on her own beam and never across her.
+  const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
+  const near = solveBallistic(cls.secondary, 3000, 10).elev;
+  for (const m of sec) {
+    const beam = (Math.sign(m.x) * Math.PI) / 2;
+    assert.ok(fires(m, beam, near), `the 14 cm at ${m.x}, ${m.z} cannot fire on her beam`);
+    assert.ok(!fires(m, -beam, Math.PI / 4), `the 14 cm at ${m.x}, ${m.z} fires across her`);
+  }
+  await loadShips(['yumihari']);
+  const g = buildShip('yumihari').group;
+  assert.equal(g.userData.turrets.length, 4);
+  assert.equal(g.userData.secMounts.length, 14);
+  assert.equal(g.userData.secMounts.filter((m) => m.userData.casemate).length, 10, 'her casemate guns have no ports');
+  surveyedArcsHold('yumihari');
 });
 
 check('the Fuso is commissioned before the Mutsu, after the Kongo and the Amagi', () => {
@@ -4468,7 +4497,7 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
   assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
 });
 
-check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, twelve 12.7 cm and twelve triple 25 mm, every added gun in a pair across her', () => {
+check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, sixteen 12.7 cm and twenty-four triple 25 mm, every added gun in a pair across her', () => {
   const C = SHIP_CLASSES.owari, I = SHIP_CLASSES.ise;
   assert.equal(SHIP_ORDER.indexOf('owari'), SHIP_ORDER.indexOf('hyuga') + 1);
   assert.ok(WWII_ORDER.includes('owari'), 'she is not in the WWII yard');
@@ -4479,11 +4508,16 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, t
   assert.equal(C.datasheet.displacement, 48285);
   assert.ok(C.radarRange > 0, 'she has no radar');
   const by = Object.fromEntries(C.aa.guns.map((g) => [g.piece, g]));
-  assert.equal(by.ha.mounts.length + by.ha2.mounts.length, 6);
-  assert.equal(by.aa.mounts.length, 12);
+  assert.equal(by.ha.mounts.length + by.ha2.mounts.length, 8);
+  assert.equal(by.aa.mounts.length, 24);
   assert.ok(/triple/.test(by.aa.name));
-  assert.equal(C.datasheet.tertiary[0].barrels, 12);
-  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 36);
+  assert.equal(C.datasheet.tertiary[0].barrels, 16);
+  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 72);
+  // Her forecastle triples are clear of No.1's guns however it trains.
+  const no1 = C.turrets[0];
+  for (const m of by.aa.mounts.filter((n) => n.z > no1.z || Math.abs(n.my - no1.my) < 1.5)) {
+    assert.ok(Math.hypot(m.x - no1.x, m.z - no1.z) > C.gun.reach + 1.5, `the triple at ${m.x}, ${m.z} is in the way of No.1's guns`);
+  }
   // Each of her added guns has its fellow on her other side.
   for (const g of [by.ha2, by.aa]) for (const m of g.mounts) {
     assert.ok(g.mounts.some((n) => n.x === -m.x && n.z === m.z && n.my === m.my), `the ${g.name} at ${m.x}, ${m.z} has no fellow`);
@@ -4492,7 +4526,22 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, t
   assert.equal(built.turrets.length, 6);
   assert.equal(built.aaMounts.length, lightMounts(C).length);
   assert.equal(built.secMounts.length, 16);
-  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 12, 'her triples are not the Satsuma\'s');
+  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 24, 'her triples are not the Satsuma\'s');
+  // No.2 stands on a barbette all round, down to her forecastle deck: no
+  // looking in under her turret from any side.
+  {
+    built.group.updateMatrixWorld(true);
+    const meshes = [];
+    built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const rc = new THREE.Raycaster(), c = new THREE.Vector3(0, 0, 47.75);
+    for (let a = 0; a < 360; a += 30) for (const y of [8, 10]) {
+      const d = new THREE.Vector3(-Math.sin((a * Math.PI) / 180), 0, -Math.cos((a * Math.PI) / 180));
+      rc.set(c.clone().setY(y).addScaledVector(d, -12), d);
+      rc.far = 12.5;
+      const hit = rc.intersectObjects(meshes, false)[0];
+      assert.ok(hit, `No.2's barbette is open at ${a} degrees, ${y} m up`);
+    }
+  }
   // Her radar, in the Yamato's pictures, on her rangefinder's arms.
   let radar = null;
   built.group.traverse((o) => { if (o.userData.skinKey === 'radar') radar = o; });
@@ -5912,6 +5961,49 @@ check('the Iowa is drawn off the owner\'s Missouri, every turret and mounting on
   assert.equal(IOWA_MOUNTS.main.length, 3);
   assert.equal(IOWA_MOUNTS.sec.length, cls.secondary.mounts.length);
   for (const t of cls.turrets) assert.ok(IOWA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.8), `turret ${t.name} is not on the model's`);
+});
+
+check('the Montana is the Iowa made broader and longer, every mounting on her model\'s own', async () => {
+  // Her hull is the Iowa's model, 121 ft 2 in in the beam for 108 ft 2 in and
+  // lengthened at two stations aft (shared/montanaLines.js). Her battery is the
+  // Iowa's for now, moved to where the stretch puts it.
+  const cls = SHIP_CLASSES.montana;
+  assert.equal(cls.hull.length, 280.8);
+  assert.equal(cls.hull.beam, 36.9);
+  assert.deepEqual(SHIP_ORDER.slice(SHIP_ORDER.indexOf('maine'), SHIP_ORDER.indexOf('maine') + 3), ['maine', 'montana', 'iowa']);
+  assert.equal(MONTANA_MOUNTS.main.length, cls.turrets.length);
+  assert.equal(MONTANA_MOUNTS.sec.length, cls.secondary.mounts.length);
+  for (const t of cls.turrets) assert.ok(MONTANA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.8), `turret ${t.name} is not on the model's`);
+  for (const m of cls.secondary.mounts) assert.ok(MONTANA_MOUNTS.sec.some((q) => Math.hypot(q.x - m.x, q.z - m.z) < 1), `the 5-inch at ${m.x}, ${m.z} is not on the model's`);
+  assert.ok(/Montana/.test(readFileSync(new URL('../docs/CREDITS.html', import.meta.url), 'utf8')), 'her model is not credited');
+
+  await loadShips(['montana']);
+  const ray = new THREE.Raycaster();
+  const meshesOf = (g) => { g.updateMatrixWorld(true); const a = []; g.traverse((o) => { if (o.isMesh) a.push(o); }); return a; };
+  const side = (meshes, z, y) => {
+    ray.set(new THREE.Vector3(80, y, z), new THREE.Vector3(-1, 0, 0));
+    const h = ray.intersectObjects(meshes, false)[0];
+    return h ? h.point.x : null;
+  };
+  const her = meshesOf(buildShip('montana').group), iowa = meshesOf(buildShip('iowa').group);
+  // Her beam, and the Iowa's at the same station of her.
+  const wide = side(her, montanaZ(0), 0), was = side(iowa, 0, 0);
+  assert.ok(Math.abs(wide / was - MONTANA_BROAD) < 0.01, `she is ${(wide / was).toFixed(3)} the Iowa's beam`);
+  // Her side is whole through the lengths put in and either side of them.
+  const holes = [];
+  for (const [c, d] of MONTANA_CUTS) {
+    const at = montanaZ(c + 0.01);
+    for (let z = at - 4; z <= at + d + 4; z += 0.25) {
+      for (let y = -8; y <= 5; y += 0.5) {
+        for (const s of [1, -1]) {
+          ray.set(new THREE.Vector3(80 * s, y, z), new THREE.Vector3(-s, 0, 0));
+          const h = ray.intersectObjects(her, false)[0];
+          if (!h || Math.abs(h.point.x) < 10) holes.push(`${z.toFixed(2)}, ${y}, side ${s}`);
+        }
+      }
+    }
+  }
+  assert.equal(holes.length, 0, `${holes.length} hole(s) in her side: ${holes.slice(0, 3).join('; ')}`);
 });
 
 check('the Maine carries sixteen 16-inch, twin 5-inch dual-purpose, 3-inch dual-purpose and 20 mm', () => {
@@ -9773,11 +9865,13 @@ const appAds = await (async () => {
   }
 })();
 
-check('In the app, each Premium Equipment department is opened by 2 AdMob rewarded videos for 5 hours, and Modern equipment by 4 for 3', () => {
+check('In the app, each Premium Equipment department is opened by 2 AdMob rewarded videos for 5 hours, Aircraft by 4 for 5, and Modern equipment by 4 for 3', () => {
   assert.equal(appAds.required, true, 'the app does not ask for an ad');
-  for (const d of ['ships', 'equipment', 'aircraft', 'special']) {
+  for (const d of ['ships', 'equipment', 'special']) {
     assert.deepEqual(appAds.rules[d], { ads: 2, hours: 5 }, `${d} is not 2 ads for 5 hours`);
   }
+  // The Me 262s' department.
+  assert.deepEqual(appAds.rules.aircraft, { ads: 4, hours: 5 }, 'Aircraft is not 4 ads for 5 hours');
   assert.deepEqual(appAds.rules.modern, { ads: 4, hours: 3 }, 'Modern is not 4 ads for 3 hours');
   assert.deepEqual(appAds.rules.modding, { ads: 4, hours: 5 }, 'Modding is not 4 ads for 5 hours');
   assert.ok(appAds.lockedBefore, 'something is open before any ad');
@@ -11711,8 +11805,12 @@ check('fires burn her down, the sea comes in, and repair fights both', () => {
   assert.ok(a.sections.fwd.wP === 0, 'water came in on the side that is not open');
   assert.ok(a.fires >= 1, 'the fire went out on its own');
   assert.ok(a.sink > 0, 'she is no deeper for all that water');
+  // Damage control fights the fire; it does not make it vanish. The fire main
+  // is pressed up and the fire is still there the moment after.
+  const lit = a.sections.mid.fire;
   useRepair(state, a);
-  assert.equal(a.fires, 0, 'the fire is still burning after damage control');
+  assert.ok(a.fireMain > 0, 'the fire main was not pressed up');
+  assert.equal(a.sections.mid.fire, lit, 'the fire went out at the press of a button');
   // The hole is still a hole. A damage control party shores it -- timber,
   // mattresses, a box built over it -- which slows the sea and does not shut
   // it out, and it works loose again. It cannot make forty centimetres of
@@ -11857,6 +11955,118 @@ check('radar: every ship her own set, a big echo is held first, a set takes a sw
   assert.ok(ab != null && ba != null && ab < 0.2 && ba < 0.2, 'an arcade battle kept a ship hidden');
 });
 
+import { solutionSpread, spotFactor, gearCond } from '../shared/sim.js';
+
+check('radar solution: built up on her target, lost on a new one or with the set, tightens her fall of shot a little', () => {
+  const { state, a, b } = duel('iowa', 'yamato', 12000);
+  state.world.weather = 'sunny'; state.world.fog = false;
+  const c = addShip(state, { name: 'C', classId: 'fletcher', team: 1, index: 1 });
+  c.x = 6000; c.z = 4000; c.notch = 1;
+  // Everybody in sight, so only the solution is being looked at.
+  const run = (secs, aim) => {
+    for (let i = 0; i < secs / DT; i++) {
+      a.aimX = aim.x; a.aimZ = aim.z;
+      b.spottedBy = [true, true]; c.spottedBy = [true, true];
+      step(state, DT);
+    }
+  };
+  run(5, b);
+  assert.equal(a.solId, b.id, 'the solution should be on the ship her guns are on');
+  const held = a.sol;
+  assert.ok(held > 0 && held < 0.1, `held five seconds, it should have just started: ${held}`);
+  // A salvo adds to it.
+  for (const t of a.turrets) t.cooldown = 0;
+  a.aimX = b.x; a.aimZ = b.z;
+  state.orders = false;
+  if (fireGuns(state, a) > 0) assert.ok(a.sol > held + 0.05, `a salvo should spot the fall of shot: ${a.sol}`);
+  // Full, it is a tenth or so tighter, never a great deal.
+  a.sol = 1;
+  const k = solutionSpread(state, a);
+  assert.ok(k < 0.95 && k > 0.8, `a full late-war solution tightens the fall by a little: ${k}`);
+  assert.equal(solutionSpread(state, a, c), 1, 'a salvo at another ship gets nothing from it');
+  // Onto another ship: back to nought, and not kept for the first.
+  run(3, c);
+  assert.equal(a.solId, c.id);
+  assert.ok(a.sol < 0.05, `a new target starts from nought: ${a.sol}`);
+  run(3, b);
+  assert.equal(a.solId, b.id);
+  assert.ok(a.sol < 0.05, `switching back does not bring the old solution back: ${a.sol}`);
+  // The set knocked out: no solution, and nothing from it.
+  a.sol = 0.8;
+  a.radarGear.disabled = 6;
+  run(0.5, b);
+  assert.equal(a.sol, 0);
+  assert.equal(gearCond(a.radarGear), 0);
+  assert.equal(solutionSpread(state, a), 1);
+  // A ship with no radar has none at all.
+  const { state: s2, a: d } = duel('iowa', 'yamato', 12000);
+  d.radarGear = null;
+  for (let i = 0; i < 5 / DT; i++) { d.aimX = 0; d.aimZ = 6000; step(s2, DT); }
+  assert.equal(d.sol, 0);
+  // Arcade: none of it, unless asked for.
+  const { state: s3, a: e, b: f } = duel('iowa', 'yamato', 12000);
+  s3.world.arcade = true;
+  for (let i = 0; i < 5 / DT; i++) { e.aimX = f.x; e.aimZ = f.z; step(s3, DT); }
+  assert.equal(e.sol, 0, 'arcade battles have no solution');
+  s3.world.arcadeRadar = true;
+  for (let i = 0; i < 5 / DT; i++) { e.aimX = f.x; e.aimZ = f.z; step(s3, DT); }
+  assert.ok(e.sol > 0, 'arcade with radar accuracy turned on builds one');
+});
+
+check('radar solution: her secondaries shoot at the ship it is on, build it, and are tightened by it', () => {
+  // Two destroyers on her beam, the nearer one closer in: in local control
+  // her five-inch take the nearest, unless her set has a solution on the other.
+  const { state, a, b } = duel('iowa', 'fletcher', 7000);
+  state.world.weather = 'sunny'; state.world.fog = false;
+  state.orders = false;
+  a.heading = 0; a.x = 0; a.z = 0;
+  b.x = 7000; b.z = 0;
+  const c = addShip(state, { name: 'C', classId: 'fletcher', team: 1, index: 1 });
+  c.x = 5000; c.z = 600; c.notch = 1;
+  const run = (secs, aim) => {
+    for (let i = 0; i < secs / DT; i++) {
+      // Her main battery laid on an empty patch of sea astern.
+      a.aimX = aim.x; a.aimZ = aim.z;
+      b.spottedBy = [true, true]; c.spottedBy = [true, true];
+      b.hp = b.maxHp; c.hp = c.maxHp;
+      step(state, DT);
+    }
+  };
+  run(4, { x: 0, z: -12000 });
+  const onC = a.secMounts.filter((m) => m.target === c.id).length;
+  assert.ok(onC > 0, 'with no solution her secondaries take the nearer ship');
+  // While her main battery is on nobody, their ship is the plot's.
+  assert.equal(a.solId, c.id, 'the secondaries put her solution on their ship');
+  assert.ok(a.sol > 0, `and their fall of shot builds it: ${a.sol}`);
+  // A solution on the further ship: the gun captains take her instead.
+  a.solId = b.id; a.sol = 0.6;
+  run(1, { x: 0, z: -12000 });
+  assert.ok(a.secMounts.some((m) => m.target === b.id), 'the secondaries go for the ship the radar has');
+  assert.ok(!a.secMounts.some((m) => m.target === c.id), 'and not the nearer one');
+  // Tightened by it, as the main battery is, and not at another ship.
+  a.sol = 1;
+  assert.ok(solutionSpread(state, a, b) < 0.9);
+  assert.equal(solutionSpread(state, a, c), 1);
+});
+
+check('spotting tops: shot away, her lookouts sight ships a good deal nearer in; arcade spotting can be kept', () => {
+  const seen = (wreck, arcade = null) => {
+    const { state, a, b } = duel('iowa', 'fletcher', 4500);
+    state.world.weather = 'sunny'; state.world.fog = false;
+    if (arcade) Object.assign(state.world, arcade);
+    // No set: her eyes alone.
+    a.radarGear = null;
+    if (wreck) a.spotGear.hurt = 3;
+    for (let i = 0; i < 2 / DT; i++) step(state, DT);
+    return b.spottedBy[0];
+  };
+  assert.equal(spotFactor({ spotGear: { hurt: 3, disabled: 0 } }), 0.55);
+  assert.equal(seen(false), true, 'a destroyer at 4.5 km is in sight of sound tops');
+  assert.equal(seen(true), false, 'and not of wrecked ones');
+  assert.equal(seen(true, { arcade: true }), true, 'an arcade battle sees everything');
+  assert.equal(seen(true, { arcade: true, arcadeSpot: true }), false, 'unless spotting is kept');
+});
+
 check('a hull answers the helm and loses speed in the turn', () => {
   const { state, a } = duel('iowa', 'iowa', 9000, { underway: true });
   a.notch = 5;
@@ -11968,11 +12178,9 @@ check('a ship picked off the plot is conned from it, whichever side she is on', 
 
   // Damage control is hers too: pressed while watching another ship, it is her
   // parties that turn out, not yours two miles away.
-  friend.fires = 2;
-  mine.fires = 2;
   room.command(player, { t: 'repair', ship: friend.id });
-  assert.equal(friend.fires, 0, 'her fires were not put out');
-  assert.equal(mine.fires, 2, 'your own parties turned out instead of hers');
+  assert.ok(friend.fireMain > 0, 'her hands were not turned out to the fires');
+  assert.ok(!(mine.fireMain > 0), 'your own parties turned out instead of hers');
 
   // A ship that has gone down takes no orders at all.
   foe.alive = false;
@@ -12041,9 +12249,8 @@ check('a captain whose ship has gone down still has the con of what he is watchi
   assert.equal(friend.notch, 3, 'she did not answer the telegraph');
   room.command(player, { t: 'goto', ship: friend.id, x: 100, z: 200 });
   assert.equal(friend.wayX, 100, 'she did not take the course');
-  friend.fires = 2;
   room.command(player, { t: 'repair', ship: friend.id });
-  assert.equal(friend.fires, 0, 'her parties did not turn out');
+  assert.ok(friend.fireMain > 0, 'her parties did not turn out');
   // Watching his own wreck go down does not take the con off her.
   room.command(player, { t: 'watch', ship: mine.id });
   assert.equal(friend.heldBy, mine.id);
@@ -15632,6 +15839,12 @@ check('a captain can fly any of the fleet\'s aircraft, but only one man at a tim
   assert.ok(!mayFly(st, carrier, p), 'two captains can fly the same flight at once');
   // Her own guns and her own rack answer to whoever is flying her.
   assert.ok(strafe(st, escort, p.id, 0.2), 'the man flying her cannot fire her guns');
+  // And with her carrier gone from under her, her guns still fire: the
+  // figures fall back to the usual ones rather than the trigger doing nothing.
+  const deck = st.ships.indexOf(carrier);
+  st.ships.splice(deck, 1);
+  assert.ok(strafe(st, escort, p.id, 0.2), 'with her carrier gone she cannot fire her guns');
+  st.ships.splice(deck, 0, carrier);
   // A claim lapses when the man flying her stops talking, so a flight is not
   // held for the rest of the action by somebody who has gone.
   st.t += PILOT_HOLD + 1;
@@ -16326,7 +16539,7 @@ check('her wake runs on with her, it does not step back every time she lays trac
     // Nothing is written into the strip until she has laid enough to draw.
     if (!wake.mesh.visible) continue;
     const run = wake.geo.attributes.aRun;
-    const cols = run.count / 64;
+    const cols = run.count / WAKE_POINTS;
     const now = new Map();
     for (let r = 1; r < wake.pts.length; r++) {
       const p = wake.pts[r];
@@ -19566,6 +19779,58 @@ check('water in her costs her speed, and the list costs her more', () => {
   assert.ok(wet.s.heel > 0.05, 'the water is all on one side and she is upright');
 });
 
+check('damage control fights a fire over time, and a deep one is slow, spreads and goes off', () => {
+  // A fire is not put out at the press of a button. The call-away holds it
+  // and beats a small one down in the better part of a minute; a party on it
+  // shortens that, and a fire right down in her takes much longer.
+  const time = (deep, parties, call) => {
+    const { state, a } = duel('cleveland', 'iowa', 40000);
+    a.sections.mid.fire = 0.5;
+    a.sections.mid.deep = deep;
+    for (let i = 0; i < parties; i++) setParty(a, i, 'repair');
+    if (call) useRepair(state, a);
+    for (let t = 0; t < 30 * 600; t++) {
+      step(state, DT);
+      if (a.sections.mid.fire <= 0) return t / 30;
+    }
+    return Infinity;
+  };
+  const called = time(0, 0, true);
+  const helped = time(0, 2, true);
+  const deep = time(0.9, 2, true);
+  assert.ok(called > 30, `the call-away put a fire out in ${called.toFixed(0)} s`);
+  assert.ok(helped < called, `two parties on it (${helped.toFixed(0)} s) did no better than none (${called.toFixed(0)} s)`);
+  assert.ok(helped > 15, `two parties put a fire out in ${helped.toFixed(0)} s`);
+  assert.ok(deep > helped * 1.3, `a fire right down in her went out in ${deep.toFixed(0)} s against ${helped.toFixed(0)} s on deck`);
+
+  // Left to itself it works down into her, gets through a sound bulkhead,
+  // and things go off below: the deck over it buckles and the gun over it is
+  // knocked out for a while, not wrecked.
+  const { state, a } = duel('cleveland', 'iowa', 40000);
+  a.sections.fwd.fire = 0.9;
+  a.sections.fwd.deep = 0.9;
+  a.sections.fwd.hp = a.sections.fwd.max;
+  let flash = null;
+  for (let t = 0; t < 30 * 240 && !flash; t++) flash = step(state, DT).find((e) => e.e === 'flash' && e.ship === a.id);
+  assert.ok(flash, 'four minutes of a deep fire and nothing below went off');
+  assert.equal(flash.at, 'fwd', 'it went off somewhere else');
+  if (flash.g) {
+    const m = flash.g[0] === 'main' ? a.turrets[flash.g[1]] : a.secMounts[flash.g[1]];
+    assert.ok(m.disabled > 0, 'the gun it named is still in action');
+    assert.ok(!((m.hurt || 0) >= 3), 'a flash below wrecked the gun for good');
+  }
+  assert.ok(a.sections.bow.fire > 0 || a.sections.mid.fire > 0,
+    'a fire right down in her did not get through a sound bulkhead');
+
+  // Beaten out, a deep fire leaves the place hot; nobody watching it, it lights again.
+  const re = duel('cleveland', 'iowa', 40000);
+  const c = re.a.sections.aft;
+  c.fire = 0; c.deep = 1; c.smoulder = 600;
+  let again = false;
+  for (let t = 0; t < 30 * 300 && !again; t++) again = step(re.state, DT).some((e) => e.e === 'fire' && e.re);
+  assert.ok(again, 'a smouldering compartment nobody stood over never flared up');
+});
+
 check('a fire spreads from the compartment it started in', () => {
   const { state, a } = duel('cleveland', 'iowa', 40000);
   a.sections.mid.fire = 0.9;
@@ -20335,6 +20600,42 @@ check('a fighter has no bombs, and what is on the rack is what goes', () => {
     'her bombs went into the water as a row of torpedo splashes');
 });
 
+check('a pilot\'s release selector lets go of the store he picked, as many as he asked', () => {
+  // The cockpit's selector sends which store (`w`) and how many (`n`): one
+  // bomb, a pair of rockets, or the whole of it. She is spent, and turned
+  // for home, only once the last of what she carries has gone.
+  const st = createState(generateWorld(77, 'open_ocean'), { mode: 'deathmatch' });
+  const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 0, index: 0, airGroup: SMALL_E });
+  const foe = addShip(st, { name: 'Foe', classId: 'fletcher', team: 1, index: 0 });
+  launchStrike(st, cv);
+  for (let i = 0; i < Math.ceil(STRIKE_RUN / DT); i++) step(st, DT);
+  const dive = st.planes.find((q) => q.role === 'dive' && !q.dead);
+  assert.ok(dive, 'she flew off no dive bombers');
+  dive.x = foe.x + 3000; dive.z = foe.z + 3000;
+  dive.bomb = 3;
+  const s0 = st.shells.length;
+  assert.equal(dropOrdnance(st, cv, dive.id, { w: 'bombs', n: 1 }), true, 'one bomb would not come off');
+  assert.equal(st.shells.length - s0, 1, 'a single release let more than one bomb go');
+  assert.equal(dive.bomb, 2, 'the bomb that went is still counted aboard');
+  assert.ok(!dive.dropped, 'one bomb of three spent the whole load');
+  assert.equal(dropOrdnance(st, cv, dive.id, { w: 'rockets' }), false, 'she fired rockets she is not carrying');
+  assert.equal(dropOrdnance(st, cv, dive.id, { w: 'bombs' }), true, 'the rest of her bombs would not go');
+  assert.equal(st.shells.length - s0, 3, 'the ripple did not let the other two go');
+  assert.ok(dive.dropped && dive.phase === 'return', 'empty, she was not spent and sent home');
+
+  const tb = st.planes.find((q) => q.role === 'torpedo' && !q.dead);
+  tb.rockets = 6;
+  const s1 = st.shells.length;
+  assert.equal(dropOrdnance(st, cv, tb.id, { w: 'rockets', n: 2 }), true, 'a pair of rockets would not go');
+  assert.equal(st.shells.length - s1, 2, 'a pair of rockets was not two');
+  assert.equal(tb.rockets, 4);
+  assert.equal(dropOrdnance(st, cv, tb.id, { w: 'rockets' }), true);
+  assert.ok(!tb.dropped, 'firing her rockets spent the torpedo still under her');
+  const fish = st.torps.length;
+  assert.equal(dropOrdnance(st, cv, tb.id, { w: 'torpedo' }), true, 'her torpedo would not go after her rockets');
+  assert.ok(st.torps.length > fish && tb.dropped, 'the torpedo did not go into the water');
+});
+
 check("a fighter's guns hurt the machine she is firing at", () => {
   // Fighter fire used to come off a single pool of hit points shared by the
   // whole flight -- the one thing in the game that could not hurt an aeroplane
@@ -20659,6 +20960,9 @@ check('nothing on a bomber is hanging in the air on its own', () => {
   // it worked is that she comes out as one lump.
   const GAP = 0.06;
   for (const kind of HEAVY_KINDS) {
+    // The Me 262s are the owner's models and nothing else (see the check on
+    // them below the models' loading).
+    if (BOMBERS[kind].cannon) continue;
     const g = heavyBomber(kind);
     g.updateMatrixWorld(true);
     const boxes = [];
@@ -20698,6 +21002,12 @@ check('a bomber has airscrews that turn, doors that swing and a stick in the bay
     const spec = HEAVY[kind];
     // A jet with cruise missiles on her pylons and none of the rest: no
     // airscrews, no doors that are ever opened, nothing in a bay to see.
+    // A jet with guns in her nose: no airscrews, no bay, nothing on a rack.
+    if (BOMBERS[kind].cannon) {
+      assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
+      assert.equal(g.userData.rack.length, 0, `the ${kind} has bombs`);
+      continue;
+    }
     if (BOMBERS[kind].alcm && !g.userData.stub) {
       assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
       assert.equal(g.userData.rack.length, BOMBERS[kind].alcm.external, `the ${kind} has the wrong missiles on her pylons`);
@@ -20737,7 +21047,8 @@ check('a turret trains inside its own arcs, and never through her own tail', () 
     const g = heavyBomber(kind);
     const turrets = g.userData.turrets;
     // The B-52H flies with no guns at all: her tail guns came out in 1991.
-    if (!BOMBERS[kind].guns) { assert.equal(turrets.length, 0, `${kind} has guns she does not carry`); continue; }
+    // The Me 262s' are fixed in their noses: nothing trains.
+    if (!BOMBERS[kind].guns || BOMBERS[kind].cannon) { assert.equal(turrets.length, 0, `${kind} has guns she does not carry`); continue; }
     assert.ok(turrets.length > 0, `${kind} has no turrets at all`);
     const named = turrets.map((t) => t.name).join(',');
     for (const t of turrets) {
@@ -20788,7 +21099,7 @@ check('a turret trains inside its own arcs, and never through her own tail', () 
   }
   // And the figures on the datasheet are the figures the model is built to.
   for (const id of BOMBER_ORDER) {
-    if (!BOMBERS[id].guns) continue;
+    if (!BOMBERS[id].guns || BOMBERS[id].cannon) continue;
     assert.ok(/\d+°/.test(BOMBERS[id].arcs), `${id}'s sheet does not say how far her guns train`);
   }
 });
@@ -20804,7 +21115,8 @@ check('the inside of her is modelled, and drawn only when her skin is off', () =
     const p = g.userData.plane;
     // The B-29 is the owner's model, which is her outside and nothing else:
     // there is no structure in it to show, and her cutaway leaves her as she is.
-    if (p.userData.sculpt) continue;
+    // Nor is there in a jet fighter's one-man cockpit.
+    if (p.userData.sculpt || BOMBERS[kind].cannon) continue;
     const IN = p.userData.insideGroup;
     assert.ok(IN, `${kind} has nothing inside her`);
     let pieces = 0;
@@ -22954,13 +23266,23 @@ check('a ship going down leaves no wake, and nothing burns once she is under', (
   assert.ok(wake.pts.length > 3, `her track is ${wake.pts.length} points long`);
   const laid = wake.pts.length;
 
-  // She founders. Nothing more is laid, and what is there goes out of the
-  // water rather than standing behind her while she sinks.
+  // She founders. Nothing more is laid; what she has laid is real water and
+  // dies away on its own, piece by piece at its own age, the same as behind a
+  // ship under way -- not snatched out of the sea all at once.
+  const head = wake.pts[0].t;
   for (let i = 0; i < 30; i++) { z += 6 / 30; wake.stop(1 / 30); }
-  assert.ok(wake.opacity < 1, `her wake is still at ${wake.opacity} after a second of sinking`);
   assert.ok(wake.pts.length <= laid, 'she went on laying wake while she was sinking');
-  for (let i = 0; i < 120; i++) wake.stop(1 / 30);
-  assert.equal(wake.mesh.visible, false, 'her wake is still in the water four seconds after she sank');
+  assert.equal(wake.pts[0].t, head, 'she went on laying wake while she was sinking');
+  assert.equal(wake.mesh.visible, true, 'her wake was snatched out of the water the moment she sank');
+  // Every piece keeps ageing while she lies there.
+  const ages = wake.geo.attributes.aAge;
+  const a0 = ages.getX(0);
+  for (let i = 0; i < 30; i++) wake.stop(1 / 30);
+  assert.ok(Math.abs(ages.getX(0) - a0 - 1) < 0.01, 'her wake stopped ageing when she stopped');
+  // And once the last of it has died, it is let go of.
+  for (let i = 0; i < (WAKE_LIFE + 5) * 30; i++) wake.stop(1 / 30);
+  assert.equal(wake.mesh.visible, false, 'her wake is still in the water long after the last of it died');
+  assert.equal(wake.pts.length, 0, 'her track is still kept long after the last of it died');
   wake.dispose();
 
   // And her fires. The flames are asked for by name every frame a compartment
@@ -25934,7 +26256,7 @@ check("the arsenal panel lists what an aeroplane carries, and her turrets", () =
   // the mounting does.
   for (const kind of BOMBER_ORDER) {
     const rows = airArsenal(kind);
-    if (!BOMBERS[kind].guns) { assert.equal(rows.length, 0, `${kind} lists turrets she does not have`); continue; }
+    if (!BOMBERS[kind].guns || BOMBERS[kind].cannon) { assert.equal(rows.length, 0, `${kind} lists turrets she does not have`); continue; }
     assert.ok(rows.length >= 2, `${kind} has ${rows.length} turrets in her arsenal`);
     for (const w of rows) {
       assert.ok(w.turret, `${kind}: a row with no mounting behind it`);
@@ -27748,77 +28070,64 @@ function seaView(id, built = buildShip(id)) {
   return { group: built.group, cls: SHIP_CLASSES[id], classId: id, sinkY: 0, going: null, depth: 0 };
 }
 
-check('a sea climbing her side throws spray up that side and out from her, along the stretch it struck', () => pinned(() => {
-  // A Fletcher lying still, floated the way the battle floats her, and a sea
-  // that is flat a long way under her deck everywhere except one stretch of
-  // her starboard side forward -- where it climbs her plating over a second
-  // and a half to a hand's breadth over her deck edge, stands there, and
-  // falls away again.
+check('only her bow driven into a sea throws spray; a sea striking her side or quarter throws none', () => pinned(() => {
+  // A Fletcher, floated the way the battle floats her, and a sea that is flat
+  // a long way under her deck everywhere except one stretch of her starboard
+  // side -- where it climbs her plating over a second and a half to a hand's
+  // breadth over her deck edge, stands there, and falls away again. The sea
+  // moves with her, so only her way through it differs between runs.
   const view = seaView('fletcher');
-  view.group.position.set(0, -FLOAT_Y, 0);
-  const ocean = new Ocean('day');
-  const breakers = new Breakers(new THREE.Scene(), ocean);
   const plan = hullPlan(view.group.userData.lines, view.group);
   const at = {};
-  planAt(plan, 20, at);
-  const deckW = at.deck - FLOAT_Y;
-  let t = 0;
-  const rise = (tt) => tt < 1 ? 0 : tt < 2.5 ? (tt - 1) / 1.5 : tt < 3.5 ? 1 : Math.max(0, 1 - (tt - 3.5) / 1.2);
-  ocean.heightAt = (x, z) => (x > 0 && z > 8 && z < 32 ? -3 + (deckW + 0.2 + 3) * rise(t) : -3);
   const eye = new THREE.PerspectiveCamera();
-  eye.position.set(150, 40, 0);
-  eye.updateMatrixWorld();
-
-  const born = [];
-  const add = breakers.add.bind(breakers);
-  breakers.add = (p) => { born.push({ ...p, t }); return add(p); };
-  const perFrame = [];
   const DT = 1 / 30;
-  for (let i = 0; i < 7 * 30; i++) {
-    t = i * DT;
-    const before = born.length;
-    breakers.update(DT, eye, [view]);
-    perFrame.push(born.length - before);
-  }
-  const thrown = born.filter((p) => p.kind === SHEET || p.kind === DROP);
-  assert.ok(thrown.length > 40, `a sea up to her deck edge threw ${thrown.length} pieces of spray`);
+  const run = (z0, z1, speed) => {
+    view.group.position.set(0, -FLOAT_Y, 0);
+    const ocean = new Ocean('day');
+    const breakers = new Breakers(new THREE.Scene(), ocean);
+    planAt(plan, (z0 + z1) / 2, at);
+    const deckW = at.deck - FLOAT_Y;
+    let t = 0;
+    const rise = (tt) => tt < 1 ? 0 : tt < 2.5 ? (tt - 1) / 1.5 : tt < 3.5 ? 1 : Math.max(0, 1 - (tt - 3.5) / 1.2);
+    ocean.heightAt = (x, z) => {
+      const lz = z - view.group.position.z;
+      return x > 0 && lz > z0 && lz < z1 ? -3 + (deckW + 0.2 + 3) * rise(t) : -3;
+    };
+    const born = [];
+    const add = breakers.add.bind(breakers);
+    breakers.add = (p) => { born.push({ ...p, t, at: view.group.position.z }); return add(p); };
+    for (let i = 0; i < 7 * 30; i++) {
+      t = i * DT;
+      view.group.position.z = speed * t;
+      eye.position.set(150, 40, view.group.position.z);
+      eye.updateMatrixWorld();
+      breakers.update(DT, eye, [view]);
+    }
+    return born.filter((p) => p.kind === SHEET || p.kind === DROP);
+  };
+  const bowFrom = plan.z0 + plan.span * 0.7;
+  const bowTo = plan.z0 + plan.span * 0.95;
+  const midFrom = plan.z0 + plan.span * 0.3;
+  const midTo = plan.z0 + plan.span * 0.55;
+
+  // Lying still: a sea up her side, forward or amidships, throws nothing.
+  assert.equal(run(bowFrom, bowTo, 0).length, 0, 'a sea striking the bow of a ship lying still threw spray');
+  assert.equal(run(midFrom, midTo, 0).length, 0, 'a sea striking her side amidships threw spray');
+  // Under way, amidships and aft still throw nothing.
+  assert.equal(run(midFrom, midTo, 10).length, 0, 'a sea up her side amidships threw spray while she was under way');
+  assert.equal(run(plan.z0 + plan.span * 0.05, plan.z0 + plan.span * 0.3, 10).length, 0,
+    'a sea up her quarter threw spray');
+
+  // Her bow driven forward into it: spray, off the side it struck, up and out.
+  const thrown = run(bowFrom, bowTo, 10);
+  assert.ok(thrown.length > 10, `her bow driven into a sea threw ${thrown.length} pieces of spray`);
   for (const p of thrown) {
     planAt(plan, p.z, at);
-    // Off the side the sea struck, outboard of her plating, never inboard
-    // over her deck -- the whole point.
     assert.ok(p.x > at.side - 0.05,
       `spray was thrown from ${p.x.toFixed(2)} m off her keel, inside her ${at.side.toFixed(2)} m side`);
-    // Up, and out away from her.
     assert.ok(p.vy > 0, 'spray was thrown downward');
-    if (p.kind === SHEET) assert.ok(p.vx > 0, 'a sheet of spray was thrown in over her deck');
-    // Along the stretch of her the sea climbed, give or take a station.
-    assert.ok(p.z > 8 - 5 && p.z < 32 + 5, `spray was thrown ${p.z.toFixed(1)} m along her, where no sea struck`);
+    assert.ok(p.z > plan.z0 + plan.span * 0.55, `spray was thrown ${p.z.toFixed(1)} m along her, abaft her bow`);
   }
-  // Laid along her, not out of a point: a curtain the length of the stretch
-  // the wave hit, a metre or two deep.
-  const mean = (l, k) => l.reduce((a, p) => a + p[k], 0) / l.length;
-  const sd = (l, k) => { const m = mean(l, k); return Math.sqrt(mean(l.map((p) => ({ v: (p[k] - m) ** 2 })), 'v')); };
-  const sheets = thrown.filter((p) => p.kind === SHEET);
-  assert.ok(sd(sheets, 'z') > 4 * sd(sheets, 'x'),
-    `the spray was laid ${sd(sheets, 'z').toFixed(1)} m along her and ${sd(sheets, 'x').toFixed(1)} m across: a fountain, not a curtain`);
-
-  // And it comes and goes smoothly. It builds over several frames rather than
-  // starting at full, and it eases off after the sea falls away rather than
-  // stopping dead.
-  const first = perFrame.findIndex((n) => n > 0);
-  assert.ok(first > 30, 'spray was thrown before the sea had begun to climb her');
-  const peak = Math.max(...perFrame);
-  const opening = perFrame.slice(first, first + 3).reduce((a, n) => a + n, 0) / 3;
-  assert.ok(opening < peak * 0.6, 'the spray came on at full in its first frames');
-  const last = perFrame.length - 1 - [...perFrame].reverse().findIndex((n) => n > 0);
-  assert.ok(last * DT > 3.6, 'the spray stopped the moment the sea began to fall');
-  assert.ok(breakers.parts.length > 0 || last * DT > 4, 'nothing was left in the air as the sea fell away');
-
-  // A sea nowhere near her deck throws nothing.
-  const calm = new Breakers(new THREE.Scene(), ocean);
-  ocean.heightAt = () => -3;
-  for (let i = 0; i < 90; i++) calm.update(DT, eye, [view]);
-  assert.equal(calm.parts.length, 0, 'spray was thrown off a ship in a flat calm');
 }));
 
 check('the sea is told about the hulls nearest the eye, and lets go of one that is going down', () => {
@@ -32751,7 +33060,7 @@ check('an airman is rigged, posed, animated, and comes apart when a shell bursts
 const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');
 await loadHeavies();
 check("the owner's Lancaster, Fortress, Heinkel, Junkers and Betty are built off their models, whole and flying", () => {
-  for (const kind of MODEL_HEAVIES) {
+  for (const kind of MODEL_HEAVIES.filter((k) => !HEAVY[k].jet)) {
     assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
     const g = heavyBomber(kind);
     const p = g.userData.plane;
@@ -33502,15 +33811,180 @@ check('carrier aircraft with their deck gone put down at a friendly air base', (
 // ---------------------------------------------------------------------------
 
 const { bomberOrder, BOMBER_ERAS } = await import('../shared/bombers.js');
+check('the two Me 262s are built off their models: wheels up, hood shut, nothing turning', () => {
+  for (const kind of ['me262', 'me262u4']) {
+    assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
+    const g = heavyBomber(kind);
+    const p = g.userData.plane;
+    assert.ok(!g.userData.stub && p.userData.sculpt, `the ${kind} is still the stand-in`);
+    const body = new THREE.Box3();
+    for (const o of p.children) if (o.isMesh) body.expandByObject(o);
+    const dim = body.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(dim.x - BOMBERS[kind].span) < 0.6, `the ${kind} is ${dim.x.toFixed(2)} m across`);
+    assert.ok(Math.abs(dim.z - BOMBERS[kind].length) < 1.0, `the ${kind} is ${dim.z.toFixed(2)} m long`);
+    // Her undercarriage left on the ground: nothing under her nacelles.
+    assert.ok(dim.y < 3.35, `something hangs under the ${kind}: she is ${dim.y.toFixed(2)} m high`);
+    assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
+    assert.equal(g.userData.turrets.length, 0, `the ${kind} has turrets`);
+  }
+  // The A-1a's hood was open on the model, swung out to starboard: shut, her
+  // glass is all over her cockpit, none of it out past her sides.
+  const p = heavyBomber('me262').userData.plane;
+  const glass = p.children.find((o) => o.isMesh && o.material.transparent);
+  assert.ok(glass, 'the Me 262 has no glass');
+  const gb = new THREE.Box3().setFromObject(glass);
+  assert.ok(gb.max.x < 0.5 && gb.min.x > -0.5, `her canopy glass reaches ${gb.min.x.toFixed(2)} to ${gb.max.x.toFixed(2)} across her`);
+  const src = readFileSync(new URL('../build/heavy-source.mjs', import.meta.url), 'utf8');
+  assert.ok(/hood: \{ box:/.test(src) && /function shutHood/.test(src), 'nothing shuts her hood');
+});
+
+check('an Me 262 dives on a ship with her guns and climbs away, and comes round again with her guns never dry', () => {
+  for (const kind of ['me262', 'me262u4']) {
+    const world = generateWorld(4102, 'open_ocean');
+    const st = createState(world, { mode: 'deathmatch' });
+    const s = addShip(st, { name: 'T', classId: 'iowa', team: 1, index: 0 });
+    s.x = 0; s.z = 4000; s.speed = 0;
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -3000 });
+    assert.equal(bm.count, HEAVY_VIC, 'a jet flight is not a Kette of three');
+    assert.equal(bm.loads, BOMBERS[kind].cannon.passes);
+    const hp0 = s.hp;
+    let low = Infinity, fired = 0, passes = 0, bombs = 0, nose = 0;
+    for (let i = 0; i < 20 * 70 && st.bombers.length; i++) {
+      for (const e of step(st, 0.05)) {
+        if (e.e === 'airGuns' && e.hv) fired++;
+        if (e.e === 'sticksAway') passes++;
+      }
+      const b = st.bombers[0];
+      if (!b) break;
+      low = Math.min(low, b.y);
+      nose = Math.min(nose, b.pitch);
+      bombs += st.shells.filter((q) => q.bomber === b.id && q.bomb).length;
+    }
+    assert.equal(bombs, 0, `the ${kind} dropped bombs`);
+    assert.ok(fired > 5, `the ${kind}'s guns never fired`);
+    assert.ok(low < 200, `the ${kind} never came down lower than ${low.toFixed(0)} m`);
+    assert.ok(nose < -0.2, `the ${kind}'s nose never went down into her dive`);
+    assert.ok(passes >= 1, `the ${kind} never finished a pass`);
+    // Her guns never run dry: a pass spends nothing.
+    if (st.bombers[0]) assert.equal(st.bombers[0].loads, BOMBERS[kind].cannon.passes, `the ${kind} ran out of rounds`);
+    assert.ok(s.hp < hp0, `the ${kind}'s guns did the ship no harm`);
+  }
+});
+
+check('a squadron is ordered as a flight of three or a single machine, and flies as ordered', () => {
+  const room = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 5 });
+  const player = { id: 'p1', name: 'You', send: () => {} };
+  const req = { classId: 'fletcher', allyClasses: [], enemyClasses: ['fletcher'], allies: 0, enemies: 1,
+    botSkill: 'regular', allyBombers: ['lancaster', 'me262', 'lancaster'], allyBomberN: [1, 3, 3],
+    enemyBombers: ['me262u4', 'stratofortress'], enemyBomberN: [1, 3] };
+  crewBattle(room, req, (at) => { room.join(player, { name: 'You', classId: req.classId, team: 0, at }); return { team: player.team }; });
+  const flown = room.state.bombers.map((b) => `${b.bomberId}:${b.team}:${b.count}`);
+  assert.deepEqual(flown, ['lancaster:0:1', 'me262:0:3', 'lancaster:0:3', 'me262u4:1:1', 'stratofortress:1:1'],
+    `the squadrons flew as ${flown.join(', ')}`);
+  // An order from before there was a choice is a flight of three.
+  const old = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 5 });
+  crewBattle(old, { ...req, allyBomberN: undefined, enemyBomberN: undefined },
+    (at) => { old.join({ ...player, id: 'p2' }, { name: 'You', classId: req.classId, team: 0, at }); return { team: 0 }; });
+  assert.deepEqual(old.state.bombers.map((b) => b.count), [3, 3, 3, 3, 1]);
+  const yard = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(/id="bomber-count"/.test(yard) && /data-n="1"/.test(yard) && /data-n="3"/.test(yard),
+    'the bomber yard has no flight-of-three or single choice');
+});
+
+check('a model file from an older build does not lock the bomber yard in a loop', () => {
+  // The yard puts her up again only once her model is really in, and the
+  // loader asks again, past the cache, for a file that came without her.
+  const yard = readFileSync(new URL('../client/js/bomberyard.js', import.meta.url), 'utf8');
+  assert.ok(/loadHeavyFor\(id\)\.then\(\(\) => \{\s*if \(this\.id !== id \|\| !heavyIsReady\(id\)\) return;/.test(yard),
+    'the yard goes round again on a load that did not bring her');
+  const models = readFileSync(new URL('../client/js/render/heavyModels.js', import.meta.url), 'utf8');
+  assert.ok(/heavyModel\.data\.js\?fresh=/.test(models), 'a short model file is not asked for again');
+});
+
+check('the trigger fires a hand-flown Me 262\'s cannon while it is held, and only then', () => {
+  for (const kind of ['me262', 'me262u4']) {
+    const st = createState(generateWorld(4203, 'open_ocean'), { mode: 'deathmatch' });
+    const ship = addShip(st, { name: 'Iowa', classId: 'iowa', team: 0, index: 0 });
+    const foe = addShip(st, { name: 'Yamato', classId: 'yamato', team: 1, index: 0 });
+    const bm = addBomber(st, { bomberId: kind, team: 0, x: 0, z: -4000 });
+    const fly = () => flyBomber(st, ship, { i: bm.id, x: bm.x, z: bm.z + bm.speed * 0.05, h: 0, y: bm.y });
+    const ours = () => st.bullets.filter((q) => q.bomber === bm.id).length;
+    assert.ok(fly(), 'nobody could fly her');
+    assert.ok(!holdJetGuns(st, foe, bm.id), 'the other side pulled her trigger');
+    // Held for a second: the rounds go.
+    let fired = 0;
+    for (let i = 0; i < 20; i++) {
+      fly();
+      assert.ok(holdJetGuns(st, ship, bm.id), 'the man flying her could not pull the trigger');
+      for (const e of step(st, 0.05)) if (e.e === 'airGuns' && e.hv) fired++;
+    }
+    assert.ok(ours() > 0 && fired > 0, `the ${kind}'s guns did not fire with the trigger held`);
+    // Let go: a moment later, they stop.
+    for (let i = 0; i < 20; i++) { fly(); step(st, 0.05); }
+    let more = 0;
+    for (let i = 0; i < 20; i++) { fly(); for (const e of step(st, 0.05)) if (e.e === 'airGuns' && e.hv) more++; }
+    assert.equal(more, 0, `the ${kind}'s guns went on firing with the trigger let go`);
+    // Nor is a bomber's pilot handed a jet's trigger.
+    const lanc = addBomber(st, { bomberId: 'lancaster', team: 0, x: 3000, z: -4000 });
+    assert.ok(!holdJetGuns(st, ship, lanc.id), 'a Lancaster was given cannon');
+  }
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/f\.load\?\.cannon\) \{\s*this\.net\.send\(\{ t: 'gunj'/.test(game), 'the fire button does not send her trigger');
+  const room = readFileSync(new URL('../server/room.js', import.meta.url), 'utf8');
+  assert.ok(/case 'gunj': holdJetGuns/.test(room), 'the server does not hear her trigger');
+});
+
+check('a flown jet draws her own cannon fire, and the flying surface never loses a finger', () => {
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  // The burst off the wire is not drawn for the aeroplane being flown, so a
+  // jet's tracers are drawn where her pilot fires them, out of her nose.
+  assert.ok(/else if \(!f\.heavy \|\| f\.load\?\.cannon\) this\.wingGuns\(f, p\)/.test(game), 'a flown jet draws no tracer');
+  assert.ok(/calibre: spec\.cannon \? spec\.cannon\.bore/.test(game), 'a flown jet fires at the wrong calibre');
+  const planes = readFileSync(new URL('../client/js/render/planes.js', import.meta.url), 'utf8');
+  assert.ok(/me262: \[\[/.test(planes) && /me262u4: \[\[/.test(planes), 'the jets have no muzzles in their noses');
+  const hud = readFileSync(new URL('../client/js/hud.js', import.meta.url), 'utf8');
+  assert.ok(/if \(ev\.isPrimary \|\| ev\.pointerType === 'mouse'\) ptrs\.clear\(\);/.test(hud),
+    'a finger whose lifting was missed still turns every drag into a look');
+  assert.ok(/if \(!p\) \{\s*const down =/.test(hud), 'a finger the surface lost hold of is ignored until lifted');
+  const input = readFileSync(new URL('../client/js/input.js', import.meta.url), 'utf8');
+  assert.ok(/window\.addEventListener\('blur', this\._onBlur\)/.test(input), 'keys held when the window lost focus stay held');
+});
+
+check('a long press on an iPad never starts a text selection over the cockpit', () => {
+  // Safari reads only the prefixed property: a thumb held through a long turn
+  // began selecting text, and the touches went to the selection for good.
+  const css = readFileSync(new URL('../client/css/style.css', import.meta.url), 'utf8');
+  const body = /html, body \{[^}]*\}/.exec(css)?.[0] || '';
+  assert.ok(/-webkit-user-select: none/.test(body) && /-webkit-touch-callout: none/.test(body), 'the page can still be selected on an iPad');
+  assert.ok(/\.cockpit, \.cockpit \* \{[^}]*-webkit-user-select: none/.test(css), 'the cockpit can still be selected on an iPad');
+  const hud = readFileSync(new URL('../client/js/hud.js', import.meta.url), 'utf8');
+  assert.ok(/'selectstart', \(ev\) => ev\.preventDefault\(\)/.test(hud), 'a selection can still start on the flying surface');
+  assert.ok(/removeAllRanges/.test(hud), 'a selection left behind is never let go');
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/setWalkAboard\(!spec\.cannon\)/.test(game), 'a jet offers a walk through a cockpit with nothing behind it');
+});
+
+check('the Me 262s are the Premium Aircraft department, behind a pass of four ads for five hours', () => {
+  const prem = readFileSync(new URL('../client/js/premium.js', import.meta.url), 'utf8');
+  assert.ok(/aircraft: \{ ads: 4, hours: 5 \}/.test(prem), 'the aircraft pass is not four ads for five hours');
+  const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
+  assert.ok(/'premium' && !\(await askGate\('aircraft'/.test(main), 'the bomber yard lets anyone at the jets');
+  assert.ok(/renderPremiumAircraft\(\)/.test(main), 'the store has no aircraft on its shelf');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(/data-bera="premium"/.test(html), 'the bomber section has no Premium list');
+  assert.ok(/Helijah's Me 262/.test(html) && /Pulkzerst/.test(html), 'the Me 262 models are not credited');
+});
+
 const { loadB52, b52Ready } = await import('../client/js/render/b52Model.js');
 const { AIR_MISSILES: AIR_MSL } = await import('../shared/ships.js');
 await loadB52();
 
 check('the bomber yard has a WWII list and a Modern list, and the B-52H is the Modern one', () => {
-  assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Modern']);
+  assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Modern', 'Premium']);
   assert.deepEqual(bomberOrder('modern'), ['stratofortress']);
+  assert.deepEqual(bomberOrder('premium'), ['me262', 'me262u4']);
   assert.ok(bomberOrder('ww2').includes('lancaster') && !bomberOrder('ww2').includes('stratofortress'));
-  assert.equal(bomberOrder('ww2').length + bomberOrder('modern').length, BOMBER_ORDER.length);
+  assert.equal(bomberOrder('ww2').length + bomberOrder('modern').length + bomberOrder('premium').length, BOMBER_ORDER.length);
   const b = BOMBERS.stratofortress;
   assert.equal(b.name, 'B-52H Stratofortress');
   assert.equal(b.alcm.n, 20, 'she does not carry twenty cruise missiles');
@@ -35217,6 +35691,54 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
         g.userData.step(t0 + 100);
         assert.ok(c.plane.visible, `${id}'s scout craned back aboard is not on her catapult`);
       }
+    }
+  });
+
+  check('a catapult throws her scout off the side the plot will put her on, nose up, and she is never gone', () => {
+    // The model used to take its two girders turn and turn about on its own
+    // count, which drifted from the simulation's: she went off one quarter
+    // and her flight came on off the other, a ship's breadth away. And she
+    // was set nose down as she climbed off the end. Each launch now names
+    // the side (`sd` on the word, the side the plot puts her on).
+    const fwd = new THREE.Vector3();
+    const builders = [
+      ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', buildBaltimore],
+      ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
+      ['bismarck', buildBismarck], ['kgv', () => buildShip('kgv')],
+      ...Object.keys(SEAPLANE_FITS).map((id) => [id, () => buildShip(id)]),
+    ];
+    for (const [id, build] of builders) {
+      const cls = SHIP_CLASSES[id];
+      const built = build();
+      const g = built.group || built;
+      const deck = g.userData.deck;
+      if (!deck || !deck.cats) continue;
+      const sides = cls.planes.runSide ? [cls.planes.runSide] : [-1, 1, 1, -1];
+      sides.forEach((s, n) => {
+        const off = launchOffset(cls, s);
+        const x = Math.sin(off.bearing);
+        const sd = Math.abs(x) > 0.05 ? Math.sign(x) : 0;
+        const t0 = n * 200;
+        // Recovered or not: a lost scout is not craned back, and the next
+        // order still goes off the side it names.
+        if (n === 2) g.userData.recover();
+        g.userData.launch(t0, 'dive', undefined, undefined, undefined, undefined, sd);
+        const c = deck.live;
+        let pitchMin = Infinity;
+        for (let t = t0; t <= t0 + 20 && !deck.airborne; t += 1 / 30) {
+          g.userData.step(t);
+          g.updateMatrixWorld(true);
+          if (!deck.airborne) assert.ok(c.plane.visible, `${id}: her scout vanished before she was off the track`);
+          pitchMin = Math.min(pitchMin, -c.plane.rotation.x);
+        }
+        assert.ok(deck.airborne && deck.endMatrix, `${id} never shot her scout off`);
+        assert.ok(pitchMin > -0.02, `${id}: she went down the girder nose down`);
+        const end = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
+        fwd.set(0, 0, 1).transformDirection(deck.endMatrix);
+        assert.ok(fwd.y > 0.02, `${id}: she left the girder nose ${fwd.y > 0 ? 'level' : 'down'}`);
+        const d = Math.hypot(end.x - Math.sin(off.bearing) * off.out, end.z - Math.cos(off.bearing) * off.out);
+        assert.ok(d < 15, `${id}: a shot to ${s > 0 ? 'starboard' : 'port'} left her ${d.toFixed(0)} m from where the plot puts her`);
+      });
     }
   });
 }

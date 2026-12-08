@@ -506,6 +506,11 @@ void main() {
   vec2 q = vec2(p.x, p.y * vAspect);
   float a;
   float lit = 1.0;
+  // How much of what is seen here is foam -- bubbles and torn threads, which
+  // are white -- rather than water itself, which is glass: a thick tongue of
+  // green sea thrown up her side is grey-green and half see-through, and only
+  // its broken edges and the lace through it are white.
+  float foamy = 1.0;
   if (kind < 0.5) {
     // A sheet of water thrown up her side. It has no outline of its own: what
     // gives white water its shape is the grain in it -- fine ropes and threads
@@ -567,13 +572,27 @@ void main() {
     // Thick water is greyer than the foam on it, which is the white: body
     // inside, lace over it, brightest where it is thinnest at the edge.
     lit = mix(0.78, 1.15, clamp(lace * 0.8 + edge * 0.5, 0.0, 1.0)) * (0.94 + 0.1 * f1);
+    // Solid water in the young, thick middle; foam at the edge, in the lace,
+    // and more of it the longer it has been in the air and torn apart.
+    foamy = clamp(lace * 1.1 + edge * 0.7 + u * 0.9 - 0.35 * env * (1.0 - u), 0.0, 1.0);
+    // Lit from above: the tops of the billows bright, their undersides in
+    // their own shadow.
+    lit *= mix(0.78, 1.12, smoothstep(-0.7, 0.8, w.y + (f1 - 0.5) * 0.8));
+    // Never a solid card: water in the air always has the world through it.
+    a = min(a, 0.9);
   } else if (kind < 1.5) {
     if (r > 1.0) discard;
     // A drop, drawn as the streak it makes in the moment the eye takes it in,
     // brightest at the head.
-    float across = 1.0 - smoothstep(0.25, 1.0, abs(p.x));
-    float along = 1.0 - smoothstep(0.5, 1.0, abs(p.y));
-    a = across * along * (0.55 + 0.45 * smoothstep(-0.8, 0.9, p.y));
+    // A teardrop: round and bright at the head, tapering to a thin tail
+    // behind it, the way a drop is caught by the eye. Drawn square it read as
+    // a scatter of white chips.
+    float head = smoothstep(-1.0, 0.9, p.y);
+    float half_ = mix(0.18, 0.85, head);
+    float across = 1.0 - smoothstep(half_ * 0.45, half_, abs(p.x));
+    float along = 1.0 - smoothstep(0.55, 1.0, abs(p.y));
+    a = across * along * (0.35 + 0.65 * head);
+    foamy = 0.75;
     a *= smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.75, 1.0, u));
   } else {
     if (r > 1.0) discard;
@@ -593,7 +612,13 @@ void main() {
   // pink one, because so much of what a drop sends back is the sky.
   vec3 sun = mix(uSunCol, vec3(dot(uSunCol, vec3(0.333))), 0.5);
   vec3 col = uTint * (uSkyCol * 1.2 + sun * (0.62 + 0.38 * clamp(uSunDir.y, 0.0, 1.0))) * lit * 1.1;
+  // Water rather than foam: the sea's own grey-green, darker, and glassy --
+  // seen through, so it is drawn thinner too.
+  col *= mix(vec3(0.50, 0.66, 0.66), vec3(1.0), foamy);
+  a *= mix(0.72, 1.0, foamy);
   col += uSunCol * pow(vBack, 5.0) * (0.35 + 0.65 * (1.0 - a)) * 0.9;
+  // Against the sun the water lights up green, as a wave's back does.
+  col += uSunCol * vec3(0.30, 0.62, 0.52) * pow(vBack, 3.0) * (1.0 - foamy) * 0.5;
   col = mix(col, uFogColor, vFog);
   gl_FragColor = vec4(col * a, a);
 }
@@ -873,14 +898,17 @@ export class Breakers {
         // motion and the wave's together. It is struck while it arrives at
         // her deck edge; once the sea is well over it, that length of her is
         // in the sea and is not being struck any more.
-        const near = smooth(-1.0 - 0.15 * fb, 0.1, over) * (1 - smooth(0.6, 1.8, over));
+        // Only while it is coming up her side: once it is over her deck edge
+        // it is green water on her deck, which runs and does not burst, so
+        // nothing is thrown off it.
+        const near = smooth(-1.0 - 0.15 * fb, 0.1, over) * (1 - smooth(0.0, 0.5, over));
         let want = near * smooth(0.05, 1.2, push);
-        // A sea that stays up over her deck edge goes on slopping back off
-        // her plating for as long as it is there, but gently.
-        want = Math.max(want, 0.15 * smooth(0, 1.2, over) * (0.5 + 0.5 * smooth(0, 1.2, push)));
         // Her bow put into the face of a sea throws it up her flare even
         // when the crest is well under her deck edge.
         want = Math.max(want, smooth(-0.55 * fb, -0.1 * fb, over) * smooth(1.5, 4.5, push) * 0.7);
+        // Only her bow driven forward into a sea throws water: a wave that
+        // merely strikes her side or comes up under her quarter throws none.
+        want *= smooth(0.6, 0.78, (z - st.plan.z0) / st.plan.span) * smooth(0.3, 1.5, ram);
         want = Math.min(1, want) * st.strength;
         const tau = want > st.force[i] ? 0.08 : 0.45;
         st.force[i] += (want - st.force[i]) * (1 - Math.exp(-dt / tau));
@@ -1127,7 +1155,8 @@ export class Breakers {
       });
     }
     // The drops: thrown harder and wider, and falling back through the rest.
-    const drops = 4 + (Math.random() < 0.3 + 0.5 * f ? 2 : 0) + (f > 0.6 ? 2 : 0);
+    // A hard hit throws far more fine spray than a glancing one.
+    const drops = 4 + (Math.random() < 0.3 + 0.5 * f ? 2 : 0) + (f > 0.6 ? 2 : 0) + (f > 0.45 ? 3 : 0);
     for (let k = 0; k < drops; k++) {
       const p = at(sign * (side + 0.1 + Math.random() * 0.6),
         deck - 0.1 - Math.random() * 0.7, z + (Math.random() - 0.5) * 1.5);

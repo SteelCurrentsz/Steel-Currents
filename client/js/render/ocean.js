@@ -70,7 +70,7 @@ uniform float uSteep;
 
 const int NWAVE = ${WAVES.length};
 uniform vec4 uWave[NWAVE];      // xy = direction, z = wavenumber, w = amplitude
-uniform vec2 uWaveB[NWAVE];     // x = angular speed, y = steepness
+uniform vec3 uWaveB[NWAVE];     // x = angular speed, y = steepness, z = starting phase
 
 vec3 gerstner(vec2 p, out vec3 nrm, out float fold) {
   vec3 disp = vec3(0.0);
@@ -83,7 +83,7 @@ vec3 gerstner(vec2 p, out vec3 nrm, out float fold) {
     float a = uWave[i].w * uAmp;
     float w = uWaveB[i].x;
     float q = uWaveB[i].y * uSteep / max(k * a * float(NWAVE), 1e-4);
-    float ph = k * dot(d, p) - w * uTime;
+    float ph = k * dot(d, p) - w * uTime + uWaveB[i].z;
     float c = cos(ph);
     float s = sin(ph);
     disp += vec3(q * a * d.x * c, a * s, q * a * d.y * c);
@@ -406,10 +406,17 @@ uniform vec3 uSkyTint;
 uniform vec3 uLightDir;
 uniform vec3 uLightColor;
 uniform float uAmp;
+uniform float uFade;
+uniform vec4 uWave[${WAVES.length}];
+uniform vec3 uWaveB[${WAVES.length}];
 // What counts as a crest's height: the sea's own, which in a storm is not
 // uAmp -- the short sea is built up on top of it. See setSeaState.
 uniform float uCrest;
 uniform float uSpecular;
+uniform float uUltraSun;   // Ultra Graphics: how bright the sun's own glitter is (low for the moon)
+#ifdef ULTRA
+uniform samplerCube uSkyCube; // the Ultra sky itself, clouds and all (see scene.js)
+#endif
 uniform float uFogDensity;
 uniform vec3 uFogColor;
 uniform float uFogPatch;
@@ -545,6 +552,32 @@ bool inHull(vec3 p) {
   return false;
 }
 
+// Where a ship's own wake is not to be drawn: x over her (inside her outline
+// in plan), y over her or close alongside with the sea standing above her deck.
+// The wake map has white water laid right across her footprint -- the stem,
+// the band down her side, the boil under her counter -- which is never seen
+// while she floats, because the sea inside her is not drawn. When a sea goes
+// over her it is: a wake lying on top of the wave that has buried her. And a
+// ship whose deck is under the sea is not shouldering anything aside, so
+// the white close round her goes too.
+vec2 wakeHidden(vec3 p) {
+  vec2 hid = vec2(0.0);
+  for (int i = 0; i < MAX_HULLS; i++) {
+    if (float(i) >= uHullCount) break;
+    vec4 at = uHullAt[i];
+    vec2 dc = p.xz - at.xy;
+    if (at.w <= 0.0 || dot(dc, dc) > at.z) continue;
+    vec3 lp = (uHullInv[i] * vec4(p, 1.0)).xyz;
+    vec4 dim = uHullDim[i];
+    vec4 pl = hullPlan(i, lp.z, dim);
+    float off = hullOff(lp, pl, dim);
+    float inside = 1.0 - smoothstep(0.0, 0.4, off);
+    float drowned = smoothstep(-0.1, 0.9, lp.y - pl.g) * (1.0 - smoothstep(2.0, 4.0 + pl.b * 1.5, off));
+    hid = max(hid, vec2(inside, max(inside, drowned)) * smoothstep(0.0, 1.0, at.w));
+  }
+  return hid;
+}
+
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -595,9 +628,55 @@ void main() {
   vec3 n = normalize(vNormal);
   // Where the sea is being held off a hull it is not the wave it was: the
   // crest has been stopped against her side and lies flatter.
-  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vHeld * 0.55));
+  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vHeld * 0.3));
   vec3 toEye = cameraPosition - vWorld;
   float dcam = length(toEye);
+  // ---- wave groups --------------------------------------------------------
+  // A real swell is not an endless corrugation: it comes in groups, a few
+  // big crests together and then a stretch of lower ones, and the groups
+  // travel at half the speed of the crests -- so each crest grows as it comes
+  // up through a group and dies away at the front of it. Seen from a height
+  // that is what makes a sea look like a sea; without it the long waves lay
+  // the same parallel bands from one horizon to the other. Done here, in the
+  // light, for the five longest trains: each gets a slow patchwork of strong
+  // and weak a few of its own wavelengths across, carried along its heading
+  // at its group speed, and its slope is lent or taken back by that. The
+  // water's shape (and what the ships ride) is the wave train itself.
+  {
+    float keepF = 1.0 - smoothstep(uFade * 0.35, uFade, dcam);
+    vec3 sl = n / max(n.y, 0.2);
+    vec2 gp = vWorld.xz;
+    for (int i = 0; i < 5; i++) {
+      vec2 d = uWave[i].xy;
+      float k = uWave[i].z;
+      float a = uWave[i].w * uAmp;
+      float cg = 0.5 * uWaveB[i].x / k;
+      vec2 side = vec2(-d.y, d.x);
+      // Longer along the crests than across them, as groups are.
+      vec2 g = vec2(dot(gp, d) - cg * uTime, dot(gp, side) * 0.45) * k / 24.0;
+      float env = mix(0.2, 1.75, smoothstep(0.18, 0.78, onoise(g + float(i) * 7.13)));
+      float c = cos(k * dot(d, gp) - uWaveB[i].x * uTime + uWaveB[i].z);
+      vec2 s1 = d * (k * a * c);
+      sl.xz -= s1 * (env - 1.0) * keepF;
+    }
+    n = normalize(vec3(sl.x, 1.0, sl.z));
+  }
+  // ---- seen from a height --------------------------------------------------
+  // From a few hundred metres up the swell's own slopes are what the eye
+  // picks out, and a handful of long trains, however they are mixed, line up
+  // into stripes and bands from one side of the screen to the other. From an
+  // aeroplane a real sea is nothing of the kind: what shows is the texture of
+  // the chop and the darker and lighter patches of wind on it, and the swell
+  // is only a faint undulation. So the higher the eye, the less of the
+  // swell's light there is; down at a ship's deck it is all there.
+  float hgt = max(cameraPosition.y, 0.0);
+  // And looking out across it: water a kilometre or two off is seen so
+  // nearly edge-on that each swell is a line of sky across it, and a few of
+  // them make bands to the horizon. Real distant sea is an even texture.
+  float aloft = max(smoothstep(120.0, 900.0, hgt) * smoothstep(150.0, 900.0, dcam),
+                    smoothstep(700.0, 2600.0, dcam) * 0.95);
+  float swellLight = 1.0 - 0.88 * aloft;
+  n = normalize(mix(vec3(0.0, 1.0, 0.0), n / max(n.y, 0.2), swellLight));
   vec3 v = toEye / max(dcam, 1e-4);
   vec3 l = normalize(uLightDir);
 
@@ -618,8 +697,16 @@ void main() {
   // ripple off it. That band of paler, glassier water is what a wake mostly
   // is from the air, and it outlasts the foam on it by minutes.
   vec4 wk = wakeAt(q);
+  vec2 hidW = uHullCount > 0.0 ? wakeHidden(vWorld) : vec2(0.0);
+  wk *= 1.0 - hidW.y;
   float aer = clamp(wk.a, 0.0, 1.0);
   float wkB = clamp(wk.b, 0.0, 1.0);
+#ifdef ULTRA
+  // A warship's wake as it is seen from her own decks: the churned band
+  // astern a clearer turquoise, and the white water on it thicker and longer.
+  aer = clamp(aer * 1.45, 0.0, 1.0);
+  wkB = clamp(wkB * 1.3 + wkB * wkB * 0.4, 0.0, 1.0);
+#endif
   // And whether there is oil on this piece of water. Sampled here with the
   // wake because it has to be in hand before the chop is worked out: the first
   // thing oil does to a sea is stop it rippling.
@@ -649,8 +736,19 @@ void main() {
     float k = 6.2831853 / wl;
     // Deep water again: the short ones run slowly, the long ones fast.
     float sp = sqrt(9.81 / k);
-    vec3 nz = dnoise((rot * q) * k * 0.5 + drift * uTime * sp * k * 0.16
-                     + float(i) * 17.31);
+    vec2 at = (rot * q) * k * 0.5 + float(i) * 17.31;
+    vec2 mv = drift * uTime * sp * k * 0.16;
+    vec3 nz = dnoise(at + mv);
+    // The long ones are crossed by a second set of the same waves running
+    // some sixty degrees off the first. One layer of noise carried along is a
+    // pattern sliding across the sea -- from any height, the whole ocean
+    // drifting one way like a picture on a belt. Two crossing make a surface
+    // that changes shape where it is, the way crossing seas do.
+    if (i < 3) {
+      vec2 mv2 = vec2(-mv.y, mv.x) * 0.85 + mv * 0.4;
+      vec3 nz2 = dnoise(at * 1.13 + mv2 + 41.7);
+      nz = (nz + vec3(nz2.x, nz2.yz * 1.13) * 0.9) * 0.74;
+    }
     // Back into the world's own axes: the gradient of f(R p) is R^T grad f,
     // and a row vector times a matrix is the transpose doing exactly that.
     slope += (nz.yz * rot) * ht * k * 0.5 * lod;
@@ -664,7 +762,10 @@ void main() {
   // either side of them smoother -- which is why a real sea seen from a height
   // is mottled darker and lighter, and why one with the chop at the same
   // strength everywhere looks machined. Drifting downwind, slowly.
-  float gust = onoise(q * 0.0021 + vec2(uTime * 0.0042, uTime * 0.0025));
+  // Two fields of it, going different ways, so the patches come and go
+  // rather than all sliding across the sea together.
+  float gust = onoise(q * 0.0021 + vec2(uTime * 0.0042, uTime * 0.0025)) * 0.62
+             + onoise(q * 0.0033 + vec2(-uTime * 0.0024, uTime * 0.0039) + 19.3) * 0.38;
   float gustK = mix(0.70, 1.24, smoothstep(0.24, 0.72, gust));
   slope *= gustK;
   // And eased off with range. Seen at a low angle the chop a few hundred
@@ -744,12 +845,18 @@ void main() {
   // into the backs of the waves. Water scatters green, which is why a wave
   // with the sun behind it glows and the rest of the sea does not.
   float lift = clamp(vCrest / max(uCrest * 1.6, 0.001), -1.0, 1.0);
+  // From a height, the crests' glow lines up into bands as the swell's
+  // light does (see "seen from a height"), so it goes the same way.
+  lift *= 1.0 - 0.85 * aloft;
   vec3 body = mix(uDeep * 0.85, uShallow, smoothstep(-0.9, 1.0, lift));
   float sss = pow(clamp(dot(v, -l) * 0.5 + 0.5, 0.0, 1.0), 3.0)
             * clamp(lift, 0.0, 1.0) * clamp(1.0 - ndv, 0.0, 1.0);
   // Green, not white: what comes back out of the back of a wave has been
   // through a few metres of sea water, and sea water takes the red out first.
   body += uLightColor * vec3(0.52, 0.94, 0.82) * sss * 0.34;
+#ifdef ULTRA
+  body += uLightColor * vec3(0.40, 0.95, 0.80) * sss * 0.10;
+#endif
   // And from every side a little: the thin water at the top of any wave lets
   // the daylight through it, so the crests are a lighter, greener blue than
   // the troughs whichever way they face. That glow, crest against trough, is
@@ -760,6 +867,11 @@ void main() {
   // day it is white. Painting it white either way puts snow on a night ocean.
   vec3 white = mix(uSkyTint * 1.35 + uLightColor * 0.20, vec3(0.95, 0.98, 1.0),
                    clamp(uSkyTint.r + uSkyTint.g + uSkyTint.b, 0.0, 1.0));
+#ifdef ULTRA
+  // Foam in the sun is the brightest thing on the sea: a heap of bubbles
+  // facing the light throws nearly all of it back.
+  white += uLightColor * clamp(dot(n, l) * 0.8 + 0.2, 0.0, 1.0) * 0.55 * uUltraSun;
+#endif
   // The water a ship has been through. It is full of fine bubbles, and they
   // throw the light back up out of water that would otherwise swallow it, so
   // the wake is a pale green-blue against the dark sea round it -- the colour
@@ -775,6 +887,19 @@ void main() {
   // The sky it is reflecting: brighter overhead, and the horizon haze low down.
   vec3 r = reflect(-v, n);
   vec3 sky = mix(uFogColor, uSkyTint, clamp(r.y * 3.2 + 0.22, 0.0, 1.0));
+#ifdef ULTRA
+  // The sky that is actually up there -- its cloud, the colour of a dusk --
+  // rather than the two-colour gradient, everywhere but at the very horizon,
+  // where the haze the sea fades into still decides it.
+  {
+    vec3 up = min(textureCube(uSkyCube, vec3(r.x, max(r.y, 0.02), r.z)).rgb, vec3(4.0));
+    sky = mix(sky, up, 0.85 * smoothstep(0.0, 0.10, r.y));
+  }
+  // Ultra Graphics: the sky's glow round the sun is in the water too, so the
+  // sea under the sun is a sheet of light rather than the same grey-blue.
+  float rs = max(dot(r, l), 0.0);
+  sky += uLightColor * (pow(rs, 64.0) * 0.6 + pow(rs, 12.0) * 0.04) * uSpecular * uUltraSun;
+#endif
   // A little under the full mirror: the reflected sky is what washes a sea
   // out to grey at a glancing angle, and real water a few hundred metres off
   // still shows the dark blue of its own body through the reflection.
@@ -792,6 +917,17 @@ void main() {
   float dgg = a2 / max(3.14159 * pow(ndh * ndh * (a2 - 1.0) + 1.0, 2.0), 1e-5);
   float glint = dgg * clamp(dot(n, l) * 0.5 + 0.5, 0.0, 1.0);
   col += uLightColor * glint * uSpecular * 0.55 * fres * 8.0;
+#ifdef ULTRA
+  // And the sun itself, broken up on every ripple: a path of hard points of
+  // light, far past white, which the frame's bloom turns into glitter.
+  {
+    float sharp = 0.018 + 0.07 * clamp(dcam / 2500.0, 0.0, 1.0);
+    float s2 = sharp * sharp * sharp * sharp;
+    float dsun = s2 / max(3.14159 * pow(ndh * ndh * (s2 - 1.0) + 1.0, 2.0), 1e-6);
+    float sparkle = 0.55 + 0.9 * step(0.62, onoise(q * 0.9 + vec2(uTime * 0.7, -uTime * 0.5)));
+    col += uLightColor * min(dsun * fres, 30.0) * uSpecular * 0.3 * uUltraSun * sparkle * clamp(dot(n, l) * 4.0, 0.0, 1.0);
+  }
+#endif
 
   // The broad pool of light on the water under the sun or the moon.
   float gd = length(vWorld.xz - uGlare) / uGlareSize;
@@ -814,7 +950,7 @@ void main() {
   float foam = 0.0;
   if (dcam < 7000.0) {
   float breaking = smoothstep(0.32, 0.04, vFold);
-  float crest = smoothstep(uCrest * 1.0, uCrest * 1.7, vCrest);
+  float crest = smoothstep(uCrest * 1.0, uCrest * 1.7, vCrest) * (1.0 - 0.8 * aloft);
   float capLace = 0.0;
   bool haveCap = false;
   float capBase = clamp(breaking + crest * 0.30, 0.0, 1.0) * smoothstep(0.28, 0.70, gust);
@@ -852,7 +988,7 @@ void main() {
         float streak = onoise(ax * vec2(0.16, 0.55) + vec2(-uTime * 0.30, 0.0));
         streakK = mix(1.0, smoothstep(0.42, 0.66, streak * 0.65 + capLace * 0.35), streakW);
       }
-      float top = smoothstep(uCrest * 0.35, uCrest * 1.05, vCrest);
+      float top = mix(smoothstep(uCrest * 0.35, uCrest * 1.05, vCrest), 0.6, aloft);
       float horse = bloomK * streakK
                   * mix(0.35, 1.0, top)
                   * mix(0.45, 1.0, smoothstep(0.20, 0.60, gust))
@@ -974,9 +1110,16 @@ void main() {
   // apart against it: broken white along her plating where the wave struck,
   // in the same threads the wake breaks into, and thinning outward from her.
   if (vHeld > 0.004) {
-    float hthr = mix(0.78, 0.34, vHeld);
-    float hf = smoothstep(hthr - 0.08, hthr + 0.14, fine) * smoothstep(0.02, 0.35, vHeld);
-    col = mix(col, white, mix(vHeld * 0.5, hf, fineLod) * (0.45 + 0.4 * vHeld) * clean);
+    // Never a sheet of white, however hard the sea has come aboard: green
+    // water over a deck is water, running, with foam streaming through it in
+    // threads and the sea's own colour between them. The threshold stops well
+    // short of taking all of it, and holes are kept open in it.
+    float hthr = mix(0.80, 0.55, vHeld);
+    float hf = smoothstep(hthr - 0.05, hthr + 0.10, fine) * smoothstep(0.02, 0.35, vHeld);
+    float hHole = smoothstep(0.55, 0.68, onoise(qw * 2.1 - uTime * 0.25));
+    hf *= 1.0 - 0.8 * hHole * fineLod;
+    col = mix(col, aqua * 0.9, vHeld * 0.35 * clean);
+    col = mix(col, white, mix(vHeld * 0.3, hf, fineLod) * (0.40 + 0.25 * vHeld) * clean);
   }
   }
 
@@ -1201,7 +1344,7 @@ export class Ocean {
       const k = (Math.PI * 2) / w.len;
       const len = Math.hypot(w.dir[0], w.dir[1]);
       wave.push(new THREE.Vector4(w.dir[0] / len, w.dir[1] / len, k, w.amp));
-      waveB.push(new THREE.Vector2(Math.sqrt(G * k), w.steep));
+      waveB.push(new THREE.Vector3(Math.sqrt(G * k), w.steep, w.phase || 0));
     }
 
     this.hullPlan = hullPlanTexture();
@@ -1235,6 +1378,8 @@ export class Ocean {
         uLightDir: { value: p.lightDir.clone() },
         uLightColor: { value: new THREE.Color(p.light) },
         uSpecular: { value: p.specular },
+        uUltraSun: { value: 1 },
+        uSkyCube: { value: null },
         uFogDensity: { value: p.fog },
         uFogPatch: { value: 0 },
         uLampPos: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) },

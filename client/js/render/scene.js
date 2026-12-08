@@ -46,6 +46,9 @@ import { ClawTear, CLAW_BREAK } from './clawtear.js';
 import { SECTIONS, sectionAt, layFloor, freeboardOf } from '../../../shared/sim.js';
 import { QUALITY } from '../settings.js';
 import { renderCulled } from './pixelcull.js';
+import { UltraFX } from './ultrafx.js';
+import { ultraSky, Bolts } from './ultrasky.js';
+const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
 import { Scars, scarUniforms, cutLand } from './scars.js';
@@ -2649,6 +2652,12 @@ export class BattleScene {
   constructor(renderer, world, quality = 'medium') {
     const q = QUALITY[quality] || QUALITY.medium;
     this.q = q;
+    // Ultra Graphics (see ultrafx.js, ultrasky.js). Not on a graphics card
+    // that has already let go of the page once. Ultra Graphics Lite (every
+    // effect, cheaper: q.ultra === 'lite') is let off only after a second loss.
+    const lite = q.ultra === 'lite';
+    this.ultraLite = lite;
+    const ultra = !!q.ultra && GPU.level <= (lite ? 1 : 0);
     this.renderer = renderer;
     this.world = world;
     this.scene = new THREE.Scene();
@@ -2686,11 +2695,26 @@ export class BattleScene {
       this.sky.material.uniforms.bottom.value.multiplyScalar(dark);
     }
     this.scene.add(this.sky);
+    // Ultra: a sky with the sun in it, and cloud.
+    this.ultraSky = ultra ? ultraSky(this.sky, {
+      preset, lightDir: OCEAN_PRESETS[preset].lightDir, lightCol: OCEAN_PRESETS[preset].light,
+      overcast, dark, fog: !!world.fog,
+    }) : null;
     // No stars through cloud.
     this.stars = (preset === 'night' && overcast < 0.3) ? starField(600) : null;
     if (this.stars) this.scene.add(this.stars);
 
     this.ocean = new Ocean(preset, q.oceanSize, q.oceanSegments, { lite: !!q.oceanLite });
+    // Ultra: the sun's glitter and glow in the water (see ULTRA in ocean.js).
+    if (ultra) {
+      this.ocean.material.defines.ULTRA = '';
+      // Ripples down to a fifth of a metre, close to (each is dropped as soon
+      // as it is too small to see, so the far sea does not shimmer).
+      this.ocean.material.defines.CHOP_OCTAVES = lite ? 6 : 8;
+      this.ocean.material.uniforms.uUltraSun.value = (preset === 'night' ? 0.08 : preset === 'day' ? 1 : 0.75)
+        * Math.max(0, 1 - overcast) * dark;
+      this.ocean.material.needsUpdate = true;
+    }
     this.ocean.setSeaState(world.sea ?? 2, wx);
     // What the ships have done to that water. Nothing of it is in the scene:
     // it is drawn into a map of its own and the ocean reads it, so a wake is
@@ -2763,6 +2787,7 @@ export class BattleScene {
     const sun = new THREE.DirectionalLight(p.light, sunI * wx.light * dark);
     sun.position.copy(p.lightDir).multiplyScalar(3000);
     this.scene.add(sun);
+    this.sun = sun;
     // The sky term is held up more than the sun is: under cloud the light is
     // all sky and no sun, which is why an overcast day is flat rather than dark.
     this.scene.add(new THREE.HemisphereLight(
@@ -2805,7 +2830,7 @@ export class BattleScene {
     this.groundWait = 0;
     this.addBorder();
 
-    this.effects = new Effects(this.scene, q.particles);
+    this.effects = new Effects(this.scene, q.particles, { flashLights: ultra ? (lite ? 8 : 12) : 6 });
     // What falls out of the sky comes down on the ground where there is some.
     this.effects.groundAt = (x, z) => groundHeight(world, x, z);
     // What a round that gets into a ship does that can be seen: it goes off
@@ -2873,6 +2898,46 @@ export class BattleScene {
     });
 
     this.camera = new THREE.PerspectiveCamera(58, 1, 2, q.drawDistance);
+    // Ultra Graphics: sun shadows and a finishing chain (see ultrafx.js).
+    // Not on a graphics card that has already let go of the page once.
+    this.ultra = null;
+    this.bolts = null;
+    if (ultra) {
+      try {
+        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite });
+        // How much sun gets through the weather, for the shafts and the flare.
+        this.ultra.sunShow = world.fog ? 0 : Math.max(0, 1 - overcast * 1.1) * dark;
+        // Fire and flashes past white, so they bloom; the guns brighter still,
+        // and the light they throw over the ship.
+        this.ultra.boostAdditive(this.scene, 2.2);
+        this.effects.blasts.mat.defines.HDR = '2.6';
+        this.effects.blasts.mat.needsUpdate = true;
+        this.effects.flashGain = 1.8;
+        // Lightning you can see, where there is lightning.
+        if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
+        // The sun on the smoke of fires, blasts and burning wreckage.
+        this.ultra.litSmoke(this.flames.puffMat);
+        this.ultra.litSmoke(this.bursts.layers.plume.mat);
+        this.ultra.litSmoke(this.effects.trails.mat);
+        this.ultra.litSmoke(this.effects.air.mat);
+        // The sea reflects this sky, clouds and all: the dome drawn into a
+        // small cube now and then (it changes slowly), which the water reads.
+        if (this.ultraSky) {
+          this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
+          this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
+          this.skyCubeScene = new THREE.Scene();
+          const dome = new THREE.Mesh(this.sky.geometry, this.sky.material);
+          dome.scale.copy(this.sky.scale);
+          dome.frustumCulled = false;
+          this.skyCubeScene.add(dome);
+          this.skyCubeClock = 0;
+          this.ocean.material.uniforms.uSkyCube.value = this.skyCube.texture;
+        }
+      } catch (e) {
+        console.warn('Steel Currents: Ultra Graphics unavailable', e);
+        this.ultra = null;
+      }
+    }
     this.shipViews = new Map();
     // The guns ashore. Built the first time one turns up in a snapshot, which
     // is also the first frame of the battle -- both sides sited them before it
@@ -2914,6 +2979,7 @@ export class BattleScene {
     this.contrails = new Contrails(this.scene);
     // And a ship making smoke: what comes out of her funnels. See smokescreen.js.
     this.smokeScreens = new SmokeScreens(this.scene);
+    if (this.ultra) this.ultra.litSmoke(this.smokeScreens.mesh.material);
     this.gunFlashes = new GunFlashes(this.scene);
     // And the heavy squadrons, which are nobody's carrier aircraft: their own
     // batch, their own models and their own spacing. See heavies.js.
@@ -3259,6 +3325,7 @@ export class BattleScene {
   }
 
   update(dt) {
+    this.ultraDt = dt;
     const eye = this.camera.position;
     // The hulls what is thrown about can hit (see toss.js): only worth
     // listing while there is anything in the air.
@@ -3312,6 +3379,12 @@ export class BattleScene {
     this.missiles.update(this.missilesNow || [], dt);
     this.charges.update(dt, this.chargesNow || []);
     this.weather.update(dt, eye);
+    if (this.ultraSky) {
+      const su = this.ultraSky.uniforms;
+      su.uTime.value += dt;
+      su.uFlash.value = this.weather.flash ? Math.min(3, this.weather.flash.intensity) : 0;
+    }
+    if (this.bolts) this.bolts.update(this.weather.bolt || 0, eye, this.camera.getWorldDirection(BOLT_LOOK));
     this.oil.update(dt);
     // The lamps that are lit, for the few real lights and the sea's pools.
     {
@@ -3429,7 +3502,17 @@ export class BattleScene {
     // all until there is a wreck making some.
     this.oil.render(this.renderer, this.camera);
     this.oil.bind(this.ocean.material.uniforms);
-    renderCulled(this.renderer, this.scene, this.camera);
+    if (this.ultra) {
+      // The sky the sea reflects, brought up to date twice a second.
+      if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
+        this.skyCubeClock = this.ultraLite ? 1 : 0.5;
+        try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
+      }
+      this.ultra.update(this.ultraDt || 0, this.ultraRoots());
+      renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
+    } else {
+      renderCulled(this.renderer, this.scene, this.camera);
+    }
     // And the shock of an atomic burst, over all of it (see nuke.js).
     this.nukes.renderShock(this.renderer, this.camera);
   }
@@ -3520,9 +3603,46 @@ export class BattleScene {
    * shared with what comes next (a hull kept for the targeting panel, a
    * texture made once) is simply uploaded again the next time it is drawn.
    */
+  /**
+   * Ultra Graphics taken off in the middle of a battle, because the device
+   * could not keep up with it (see the check in main.js): the finishing
+   * chain, the shadows, the sea's Ultra shading, the sun on the smoke and the
+   * fires past white. The Ultra sky and its lightning stay: they cost little.
+   */
+  dropUltra() {
+    if (!this.ultra) return;
+    try { this.ultra.dispose(); } catch { /* half built */ }
+    this.ultra = null;
+    UltraFX.unboostAdditive(this.scene);
+    for (const m of [this.flames?.puffMat, this.bursts?.layers?.plume?.mat, this.effects?.trails?.mat,
+      this.effects?.air?.mat, this.smokeScreens?.mesh?.material]) UltraFX.unlitSmoke(m);
+    const bm = this.effects?.blasts?.mat;
+    if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
+    if (this.effects) this.effects.flashGain = 1;
+    const om = this.ocean.material;
+    if ('ULTRA' in om.defines) {
+      delete om.defines.ULTRA;
+      om.defines.CHOP_OCTAVES = this.q.oceanLite ? 4 : 6;
+      om.uniforms.uSkyCube.value = null;
+      om.needsUpdate = true;
+    }
+    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
+  }
+
+  /** What Ultra Graphics' sun throws shadows from: the ships and the guns ashore. */
+  ultraRoots() {
+    const out = [];
+    for (const v of this.shipViews.values()) out.push(v.group);
+    for (const v of this.batteryViews.values()) out.push(v.group);
+    return out;
+  }
+
   dispose() {
     // Nothing of this battle is waiting to have its detail levels made.
     resetLods();
+    if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
+    if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
     const free = (v) => {

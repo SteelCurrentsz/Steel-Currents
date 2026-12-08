@@ -13,7 +13,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
 
 /** The kinds drawn off a model of their own, rather than lofted. */
-export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty'];
+export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'me262', 'me262u4'];
 
 // All four in the one file, fetched together -- loadShips waits on it with
 // the other aircraft before a battle or the bomber yard can want them -- and
@@ -22,10 +22,25 @@ export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'be
 let DATA = {};
 let loading = null;
 
-/** Fetch all four. */
+/**
+ * Fetch them all. A file from an older build, kept by the browser or the
+ * offline store, can come without the newest of them (the Me 262s did); it is
+ * asked for once more, past every cache, and whatever is still missing is
+ * drawn as its stand-in.
+ */
 export function loadHeavies() {
-  loading ||= import('./heavyModel.data.js').then((m) => {
-    DATA = m.HEAVIES;
+  loading ||= import('./heavyModel.data.js').then(async (m) => {
+    DATA = m.HEAVIES || {};
+    if (MODEL_HEAVIES.every((k) => DATA[k])) return;
+    try {
+      const fresh = await import(`./heavyModel.data.js?fresh=${Date.now()}`);
+      if (fresh.HEAVIES) DATA = { ...DATA, ...fresh.HEAVIES };
+    } catch {
+      // Keep what came: the stand-ins draw the rest.
+    }
+    // Still short: the old offline worker is answering for the file until the
+    // new one takes over. Asked again the next time something wants them.
+    if (!MODEL_HEAVIES.every((k) => DATA[k])) loading = null;
   }, (e) => { loading = null; throw e; });
   return loading;
 }
@@ -59,6 +74,8 @@ const FINISH = {
   heinkel: { specular: 0x2a2e32, shininess: 16 },
   junkers: { specular: 0x2a2e32, shininess: 16 },
   betty: { specular: 0x2a2e32, shininess: 16 },
+  me262: { specular: 0x2a2e32, shininess: 18 },
+  me262u4: { specular: 0x2a2e32, shininess: 18 },
 };
 
 const MATS = {};

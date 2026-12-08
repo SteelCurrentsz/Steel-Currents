@@ -114,6 +114,13 @@ export class DamageBoard {
     this.zoom = 1;
     this.held = false;
     this.time = 0;
+    // What every hologram material on her reads: the clock, the scan running
+    // along her, and the rig's own frame, so a band down her length stays on
+    // her length however she is turned.
+    this.U = {
+      time: { value: 0 }, scan: { value: 0 }, span: { value: 4 },
+      rigInv: { value: new THREE.Matrix4() },
+    };
     this.grabbed(canvas);
     this.build(classId);
   }
@@ -273,6 +280,7 @@ export class DamageBoard {
         depthWrite: false,
       });
       o.material = mat;
+      holoize(mat, this.U);
       let k = meshSection(o);
       if (k) {
         mat.opacity = 0.22;
@@ -332,10 +340,7 @@ export class DamageBoard {
       if (sec.from === null) continue;
       const { z0, z1 } = this.parts[sec.k];
       const body = new THREE.Mesh(new THREE.BufferGeometry(),
-        new THREE.MeshBasicMaterial({
-          color: 0x1b5fc4, transparent: true, opacity: 0.55,
-          side: THREE.DoubleSide, depthWrite: false,
-        }));
+        waterMaterial(this.U, 0x1b5fc4, 0.55, false));
       body.visible = false;
       body.renderOrder = 2;
       this.rig.add(body);
@@ -344,10 +349,7 @@ export class DamageBoard {
       // stands is not, and that level is the number a damage control officer
       // is after.
       const top = new THREE.Mesh(new THREE.BufferGeometry(),
-        new THREE.MeshBasicMaterial({
-          color: 0xcdf4ff, transparent: true, opacity: 0.9,
-          side: THREE.DoubleSide, depthWrite: false,
-        }));
+        waterMaterial(this.U, 0x9fe6ff, 0.85, true));
       top.visible = false;
       top.renderOrder = 3;
       this.rig.add(top);
@@ -355,9 +357,17 @@ export class DamageBoard {
     }
 
     // Where she is burning. A fire is in a compartment, so it is drawn
-    // standing on the length of deck that compartment is: a handful of flames
-    // that grow with it and never stand still.
+    // standing on the length of deck that compartment is: tongues of flame
+    // that grow with it and never stand still, smoke going up off them, and
+    // -- once it has got down into her -- embers glowing inside her hull, as
+    // deep as the fire has gone. A fire put out but still hot is the smoke
+    // and a dull glow and no flame.
     this.fires = {};
+    const flameMat = flameMaterial(this.U);
+    const flameGeo = new THREE.ConeGeometry(this.beam * 0.075, this.beam * 0.34, 7, 1, true);
+    flameGeo.translate(0, this.beam * 0.17, 0);
+    const emberGeo = new THREE.IcosahedronGeometry(this.beam * 0.07, 0);
+    const smokeGeo = new THREE.IcosahedronGeometry(this.beam * 0.09, 1);
     for (const sec of SECTIONS) {
       const g = new THREE.Group();
       g.visible = false;
@@ -366,27 +376,67 @@ export class DamageBoard {
       const span = sec.from === null ? this.len * 0.3
         : this.parts[sec.k].z1 - this.parts[sec.k].z0;
       const y = sec.from === null ? deck + this.beam * 0.42 : deck;
-      for (let i = 0; i < 5; i++) {
+      const flames = [];
+      for (let i = 0; i < 9; i++) {
         // Not blended additively. A flame added to the blue she is drawn in
         // comes out white, and a white flame on a blue ship is a light rather
         // than a fire; laid over her instead, it stays the colour it is.
-        const f = new THREE.Mesh(
-          new THREE.ConeGeometry(this.beam * 0.075, this.beam * 0.3, 5),
-          new THREE.MeshBasicMaterial({
-            color: i % 2 ? 0xffb03a : 0xff6a25, transparent: true,
-            opacity: 0.9, depthWrite: false,
-          }));
-        f.position.set(
-          (i / 4 - 0.5) * this.beam * 0.5,
-          y + this.beam * 0.14,
-          mid + ((i * 37) % 100 / 100 - 0.5) * span * 0.7,
-        );
+        const f = new THREE.Mesh(flameGeo, flameMat);
+        const dz = (((i * 37) % 100) / 100 - 0.5) * span * 0.75;
+        const hw = this.halfBeam(mid + dz, y) || this.beam * 0.4;
+        f.position.set((((i * 53) % 100) / 100 - 0.5) * hw * 1.2, y, mid + dz);
+        f.userData.seed = i * 1.37;
         f.renderOrder = 4;
         g.add(f);
+        flames.push(f);
+      }
+      // Inside her: as far down as the fire has got.
+      const embers = [];
+      for (let i = 0; i < 7; i++) {
+        const e = new THREE.Mesh(emberGeo, new THREE.MeshBasicMaterial({
+          color: 0xff7a2a, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false,
+        }));
+        const dz = (((i * 41) % 100) / 100 - 0.5) * span * 0.7;
+        const hw = this.halfBeam(mid + dz, Math.min(y, this.lines.wl)) || this.beam * 0.4;
+        e.userData = { dz: mid + dz, dx: (((i * 29) % 100) / 100 - 0.5) * hw * 1.1, frac: ((i * 61) % 100) / 100, seed: i * 2.1 };
+        e.renderOrder = 4;
+        e.visible = false;
+        g.add(e);
+        embers.push(e);
+      }
+      // The smoke off it, going up and thinning.
+      const smoke = [];
+      for (let i = 0; i < 6; i++) {
+        const m = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({
+          color: 0x4a5560, transparent: true, opacity: 0.4, depthWrite: false,
+        }));
+        m.userData = { dz: mid + (((i * 47) % 100) / 100 - 0.5) * span * 0.6, phase: i / 6 };
+        m.renderOrder = 3;
+        g.add(m);
+        smoke.push(m);
+      }
+      // And the hoses on it, while a party is: water arcing in from her side.
+      const spray = [];
+      for (let i = 0; i < 8; i++) {
+        const m = new THREE.Mesh(emberGeo, new THREE.MeshBasicMaterial({
+          color: 0x9fefff, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false,
+        }));
+        m.scale.setScalar(0.45);
+        m.userData = { phase: i / 8, side: i % 2 ? 1 : -1 };
+        m.renderOrder = 5;
+        m.visible = false;
+        g.add(m);
+        spray.push(m);
       }
       this.rig.add(g);
-      this.fires[sec.k] = { group: g, base: y };
+      this.fires[sec.k] = { group: g, base: y, mid, span, flames, embers, smoke, spray,
+        level: 0, deep: 0, hot: false, fought: false };
     }
+
+    // Something going off below: a ring of light thrown out across her deck
+    // from where it went, and gone again. See flash.
+    this.blasts = [];
+    this.blastGeo = new THREE.RingGeometry(0.82, 1, 40);
 
     // The sea running in through her plating, and running back out when the
     // pumps are going. A stream of chevrons on the side she was opened on,
@@ -533,6 +583,7 @@ export class DamageBoard {
         color: SOUND.clone(), wireframe: true, transparent: true,
         opacity: 0.42, depthWrite: false,
       });
+      holoize(mat, this.U);
       const mesh = new THREE.Mesh(box, mat);
       mesh.position.set(0, (y0 + y1) / 2, mid);
       mesh.renderOrder = 1;
@@ -795,6 +846,7 @@ export class DamageBoard {
       const f = Math.max(0, Math.min(1, (wt[i] || 0) / 100));
       w.level = f;
       const on = f > 0.01;
+      if (!on) w.y = null;
       w.body.visible = on;
       w.top.visible = on;
       if (!on) return;
@@ -806,20 +858,77 @@ export class DamageBoard {
       const y = waterTop(this.lines, f);
       fillTo(w.body.geometry, this.lines, w.z0, w.z1, y);
       capAt(w.top.geometry, this.lines, w.z0, w.z1, y);
-      w.body.material.opacity = 0.4 + f * 0.3;
+      w.body.material.uniforms.uOpacity.value = 0.4 + f * 0.3;
+      w.y = y;
     });
   }
 
-  /** Which of her compartments are alight, in tenths. */
-  setFires(fr) {
-    if (!fr || !this.fires) return;
+  /**
+   * Which of her compartments are alight, in ninths; how far down into her
+   * each fire has got (`fd`, ninths); which are out but still hot (`fh`); and
+   * which her parties are on (`pa`, her own ship's only).
+   */
+  setFires(fr, fd, fh, pa) {
+    if (!this.fires) return;
+    const on = new Set();
+    for (const p of pa || []) {
+      const m = /^fire:(\w+)/.exec(p[1] || '');
+      if (m) on.add(m[1]);
+    }
     SECTIONS.forEach((sec, i) => {
       const f = this.fires[sec.k];
       if (!f) return;
-      const v = Math.max(0, Math.min(1, (fr[i] || 0) / 9));
-      f.group.visible = v > 0.02;
+      const v = fr ? Math.max(0, Math.min(1, (fr[i] || 0) / 9)) : 0;
       f.level = v;
+      f.deep = fd ? Math.max(0, Math.min(1, (fd[i] || 0) / 9)) : 0;
+      f.hot = !!(fh && fh[i]);
+      f.fought = on.has(sec.k);
+      f.group.visible = v > 0.02 || f.hot;
     });
+  }
+
+  /**
+   * Something has gone off below in compartment `k`, at station `lz`: a ring
+   * of light thrown out across her deck from it, and the rooms there lit.
+   */
+  flash(k, lz) {
+    if (!this.rig || !this.blastGeo) return;
+    const sec = SECTIONS.find((q) => q.k === k);
+    const z = Number.isFinite(lz) ? lz
+      : sec && this.parts[k] ? (this.parts[k].z0 + this.parts[k].z1) / 2 : 0;
+    const y = sec && sec.from === null ? this.deck + this.beam * 0.42 : this.deck;
+    for (let j = 0; j < 2; j++) {
+      const m = new THREE.Mesh(this.blastGeo, new THREE.MeshBasicMaterial({
+        color: j ? 0xffd27a : 0xff6a2a, transparent: true, opacity: 1,
+        side: THREE.DoubleSide, depthWrite: false, depthTest: false,
+      }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(0, y + 0.3, z);
+      m.renderOrder = 6;
+      this.rig.add(m);
+      this.blasts.push({ m, t: -j * 0.18, k });
+    }
+    for (const r of this.rooms || []) if (r.k === k) r.flashT = 0.6;
+  }
+
+  /** The rings going out across her deck, and fading. */
+  stepBlasts(dt) {
+    if (!this.blasts) return;
+    for (let i = this.blasts.length - 1; i >= 0; i--) {
+      const b = this.blasts[i];
+      b.t += dt;
+      const u = Math.max(0, b.t) / 0.9;
+      if (u >= 1) {
+        this.rig.remove(b.m);
+        b.m.material.dispose();
+        this.blasts.splice(i, 1);
+        continue;
+      }
+      const r = 0.5 + u * this.beam * 1.4;
+      // Longer along her than across: the deck carries it.
+      b.m.scale.set(r * 0.7, r * 1.6, 1);
+      b.m.material.opacity = b.t < 0 ? 0 : (1 - u) * (1 - u);
+    }
   }
 
   /**
@@ -856,9 +965,21 @@ export class DamageBoard {
   setCondition(sec) {
     if (!this.painted) return;
     void sec;
+    // How hot each length of her plating is: a fire on her deck lights the
+    // plating it is on, a fire down in her the rooms it is in, and a fire put
+    // out but still hot glows dull red and pulses.
+    const heat = (k, inside) => {
+      const f = this.fires && this.fires[k];
+      if (!f) return 0;
+      if (f.level > 0.02) return Math.min(1, f.level * (inside ? 0.3 + f.deep : 0.95 - f.deep * 0.3));
+      return f.hot ? 0.18 + 0.1 * Math.sin(this.time * 2.2) : 0;
+    };
     for (const p of this.painted) {
       p.mat.color.copy(SOUND);
       p.mat.opacity = 0.2;
+      p.mat.userData.heat.value = heat(p.k, false);
+      const w = p.k !== 'works' && this.water && this.water[p.k];
+      p.mat.userData.wet.value = w && w.y != null ? w.y : -1e4;
     }
     for (const r of this.rooms || []) {
       const f = Math.min(1, (r.hits || 0) / 3);
@@ -866,6 +987,12 @@ export class DamageBoard {
         : f < 0.67 ? SOUND.clone().lerp(HURT, Math.min(1, f * 1.5)) : HURT.clone().lerp(GONE, (f - 0.67) / 0.33);
       r.mat.color.copy(col);
       r.mat.opacity = 0.26 + f * 0.5;
+      r.mat.userData.heat.value = heat(r.k, true);
+      // A burst in there: white, and gone in half a second.
+      if (r.flashT > 0) {
+        r.mat.color.lerp(new THREE.Color(0xfff1c8), Math.min(1, r.flashT / 0.6));
+        r.mat.opacity = Math.max(r.mat.opacity, 0.9 * r.flashT / 0.6);
+      }
     }
   }
 
@@ -899,6 +1026,15 @@ export class DamageBoard {
     if (!this.held) this.spin += dt * 0.24;
     this.rig.rotation.y = this.spin;
     this.rig.rotation.x = this.tilt;
+    // The hologram's clock, and the scan going down her from stem to stern
+    // every few seconds.
+    this.rig.updateMatrixWorld(true);
+    this.U.time.value = this.time;
+    this.U.rigInv.value.copy(this.rig.matrixWorld).invert();
+    const run = this.len * 1.4;
+    this.U.scan.value = run / 2 - ((this.time * this.len * 0.28) % (run * 1.6));
+    this.U.span.value = this.len * 0.035;
+    for (const r of this.rooms || []) if (r.flashT > 0) r.flashT -= dt;
     if (this.plain) {
       // The markers breathe, so the eye finds them on a ship drawn in wire.
       const pulse = 0.72 + Math.sin(this.time * 3.4) * 0.24;
@@ -907,6 +1043,7 @@ export class DamageBoard {
       this.setCondition(sec);
       this.drownRooms(this.wt);
       this.stepFires(dt);
+      this.stepBlasts(dt);
       this.stepFlow();
     }
     const w = this.canvas.clientWidth || 300;
@@ -922,18 +1059,65 @@ export class DamageBoard {
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Flames that never stand still, and grow with the fire under them. */
+  /**
+   * Flames that never stand still and grow with the fire under them; embers
+   * inside her as deep as it has got; smoke going up off it; and the hoses.
+   */
   stepFires(dt) {
     if (!this.fires) return;
+    void dt;
+    const T = this.time;
+    const depth = Math.max(1, this.deck - this.lines.keel);
     for (const k of Object.keys(this.fires)) {
       const f = this.fires[k];
       if (!f.group.visible) continue;
       const v = f.level || 0;
-      f.group.children.forEach((m, i) => {
-        const wob = 0.72 + 0.28 * Math.sin(this.time * (5.4 + i * 0.9) + i * 2.1);
-        m.scale.set(0.5 + v * 0.9, (0.4 + v * 1.5) * wob, 0.5 + v * 0.9);
-        m.position.y = f.base + this.beam * 0.14 * m.scale.y;
-        m.material.opacity = 0.45 + 0.5 * v * wob;
+      const lit = v > 0.02;
+      // Fewer tongues for a small fire, all of them for a big one.
+      const n = lit ? Math.max(2, Math.ceil(f.flames.length * Math.min(1, 0.25 + v))) : 0;
+      f.flames.forEach((m, i) => {
+        m.visible = i < n;
+        if (!m.visible) return;
+        const s = m.userData.seed;
+        const wob = 0.7 + 0.3 * Math.sin(T * (6.1 + s) + s * 3.1) * Math.sin(T * (3.3 + s * 0.5));
+        const w = 0.55 + v * 0.8;
+        m.scale.set(w, (0.45 + v * 1.7) * wob, w);
+        m.rotation.z = Math.sin(T * 2.3 + s) * 0.12;
+        m.rotation.x = Math.sin(T * 1.9 + s * 2) * 0.1;
+      });
+      // Embers inside her: from her deck down as far as it has gone.
+      const deep = lit ? f.deep : f.hot ? Math.max(0.2, f.deep) : 0;
+      f.embers.forEach((e, i) => {
+        e.visible = deep > 0.05 && i < Math.ceil(f.embers.length * Math.min(1, deep + 0.2));
+        if (!e.visible) return;
+        const u = e.userData;
+        const y = f.base - depth * 0.85 * deep * u.frac;
+        e.position.set(u.dx, y, u.dz);
+        const p = 0.55 + 0.45 * Math.sin(T * (3.1 + u.seed) + u.seed * 4);
+        e.scale.setScalar((0.5 + v * 0.8) * (0.7 + 0.5 * p));
+        e.material.color.setHex(lit ? (p > 0.6 ? 0xffb347 : 0xff5a1f) : 0xb83a1a);
+        e.material.opacity = lit ? 0.45 + 0.45 * p : 0.25 + 0.2 * p;
+      });
+      // Smoke: thick and dark off a big fire, a thin grey thread off a hot one.
+      const thick = lit ? 0.4 + v * 0.6 : 0.3;
+      f.smoke.forEach((m) => {
+        const u = (T * (lit ? 0.32 : 0.2) + m.userData.phase) % 1;
+        m.position.set(Math.sin(u * 5 + m.userData.phase * 9) * this.beam * 0.12,
+          f.base + this.beam * (0.25 + u * (0.9 + v * 1.4)), m.userData.dz + u * this.beam * 0.25);
+        m.scale.setScalar((0.6 + u * 1.8) * thick);
+        m.material.opacity = (lit ? 0.3 : 0.16) * Math.sin(Math.PI * u) * thick;
+        m.material.color.setHex(lit && v > 0.5 ? 0x2d3238 : 0x56606a);
+      });
+      // The hoses: water thrown in from either side of her onto it.
+      const hw = this.halfBeam(f.mid, f.base) || this.beam * 0.45;
+      f.spray.forEach((m) => {
+        m.visible = f.fought;
+        if (!m.visible) return;
+        const u = (T * 1.4 + m.userData.phase) % 1;
+        const sx = m.userData.side * hw;
+        m.position.set(sx * (1 - u), f.base + this.beam * (0.12 + Math.sin(Math.PI * u) * 0.35),
+          f.mid + Math.sin(m.userData.phase * 20) * f.span * 0.25);
+        m.material.opacity = 0.9 * Math.sin(Math.PI * u);
       });
     }
   }
@@ -1175,4 +1359,94 @@ function setPositions(geo, verts) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   }
   geo.computeBoundingSphere();
+}
+
+/**
+ * Make one of her hologram materials a hologram: a scan of light that runs
+ * down her length, faint scanlines up her, plating that glows where a fire is
+ * on it (`userData.heat`, 0 to 1) and goes the colour of the sea below the
+ * water standing inside her (`userData.wet`, a height in her own frame).
+ * Still a MeshBasicMaterial, so its colour and opacity are set as before.
+ */
+function holoize(mat, U) {
+  mat.userData.heat = { value: 0 };
+  mat.userData.wet = { value: -1e4 };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = U.time;
+    sh.uniforms.uScan = U.scan;
+    sh.uniforms.uSpan = U.span;
+    sh.uniforms.uRigInv = U.rigInv;
+    sh.uniforms.uHeat = mat.userData.heat;
+    sh.uniforms.uWet = mat.userData.wet;
+    sh.vertexShader = 'uniform mat4 uRigInv;\nvarying vec3 vHP;\n' + sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n  vHP = (uRigInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform float uTime, uScan, uSpan, uHeat, uWet;\nvarying vec3 vHP;\n'
+      + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  float band = exp(-pow((vHP.z - uScan) / max(0.5, uSpan), 2.0));
+  float lines = 0.78 + 0.22 * step(0.45, fract(vHP.y * 0.8 - uTime * 0.35));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.98, 1.0), band * 0.6);
+  diffuseColor.a *= lines * (1.0 + band * 1.6);
+  if (vHP.y < uWet) {
+    float d = clamp((uWet - vHP.y) * 0.5, 0.0, 1.0);
+    float ripple = 0.85 + 0.15 * sin(vHP.z * 0.9 + uTime * 2.4);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.2, 1.0) * ripple, 0.55 + 0.3 * d);
+    diffuseColor.a = max(diffuseColor.a, 0.34);
+  }
+  if (uHeat > 0.001) {
+    float fl = 0.55 + 0.45 * sin(uTime * 9.0 + vHP.z * 0.8 + vHP.y * 1.7) * sin(uTime * 5.7 - vHP.x * 2.3 + vHP.z * 0.31);
+    vec3 hot = mix(vec3(0.8, 0.02, 0.003), vec3(1.0, 0.36, 0.03), fl);
+    float h = clamp(uHeat, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, hot, min(0.92, h * 1.25));
+    diffuseColor.a = mix(diffuseColor.a, 0.22 + 0.35 * fl, h * 0.8);
+  }`);
+  };
+  mat.customProgramCacheKey = () => 'dmg-holo-1';
+}
+
+/**
+ * The sea inside her: a body of it, or the sheet on top. Light moving
+ * through it, and on the sheet a ripple running across, so it reads as water
+ * rather than as a blue box.
+ */
+function waterMaterial(U, colour, opacity, surface) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: U.time, uColor: { value: new THREE.Color(colour) },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: `varying vec3 vP;
+void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uTime, uOpacity; uniform vec3 uColor; varying vec3 vP;
+void main() {
+  float c = sin(vP.z * 0.55 + uTime * 1.7) * sin(vP.x * 1.3 - uTime * 1.1) + sin(vP.z * 1.3 - vP.x * 0.7 + uTime * 2.3) * 0.5;
+  ${surface
+    ? 'float r = 0.5 + 0.5 * sin(vP.z * 1.6 - uTime * 3.0 + sin(vP.x * 2.0) * 1.5); vec3 col = mix(uColor, vec3(1.0), r * 0.3 + c * 0.08); float a = uOpacity * (0.75 + 0.25 * r);'
+    : 'vec3 col = uColor * (0.85 + 0.25 * c); float a = uOpacity * (0.85 + 0.15 * c);'}
+  gl_FragColor = vec4(col, a);
+}`,
+    transparent: true, side: THREE.DoubleSide, depthWrite: false,
+  });
+}
+
+/**
+ * A tongue of flame: white-gold at its root, orange, and red at its tip where
+ * it thins out, flickering up its length.
+ */
+function flameMaterial(U) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTime: U.time },
+    vertexShader: `varying vec2 vUv; varying vec3 vW;
+void main() { vUv = uv; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uTime; varying vec2 vUv; varying vec3 vW;
+void main() {
+  float y = vUv.y;
+  float f = 0.75 + 0.25 * sin(uTime * 14.0 + vW.x * 3.0 + vW.z * 2.0 + y * 9.0);
+  vec3 col = mix(vec3(1.0, 0.86, 0.35), vec3(1.0, 0.42, 0.06), smoothstep(0.0, 0.4, y));
+  col = mix(col, vec3(0.8, 0.08, 0.02), smoothstep(0.4, 1.0, y));
+  float a = (1.0 - smoothstep(0.5, 1.0, y)) * 0.95 * f;
+  gl_FragColor = vec4(col, a);
+}`,
+    transparent: true, side: THREE.DoubleSide, depthWrite: false,
+  });
 }
