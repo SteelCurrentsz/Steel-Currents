@@ -199,7 +199,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   the hole goes through `holeDeck` and `undercut` (mounts over it fall).
 - Every level is wrecked (`bombAround` for nearby mounts, `wreckContents`,
   fires); through every deck into a magazine compartment it can `detonate`
-  it; with `BOMB_BOTTOM` (35 mm) of burst left it opens her bottom.
+  it; with `BOMB_BOTTOM` (35 mm) of burst left it blows her bottom out, and
+  with `BOMB_SPRING` (10 mm) or more it may spring her bottom plating (a
+  smaller hole, likelier the more is left). Both are `openHull` holes below
+  her waterline, so she floods; event `bombFlood` (`how` 2 blown, 1 sprung)
+  gives the captain an alert.
 - Event `bombPen` (`lv` levels reached of `of`, `m` plates met, `rad`, `t`
   delay to the drawn bomb's landing): game.js cuts the hole and alerts.
 

@@ -3840,10 +3840,21 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
   if (!ship.alive) return;
   // Down through the last of her and still going: her bottom is opened, and
   // the sea comes in a long way down, as though she had been torpedoed there.
+  // Short of that, a burst that got through every deck still hammers her
+  // bottom plating from inside: seams start and rivets go, and she makes water
+  // through it -- less, and not every time, the less burst was left.
+  let bottom = 0;
   if (deep && blast >= BOMB_BOTTOM) {
     openHull(state, ship, cell, Math.min(16, 3 + blast * 0.18) * (0.7 + state.rng() * 0.6), side,
       cls.hull.draft * (0.6 + state.rng() * 0.3));
+    bottom = 2;
+  } else if (deep && blast >= BOMB_SPRING && state.rng() < (blast - BOMB_SPRING) / (BOMB_BOTTOM - BOMB_SPRING) * 0.8 + 0.2) {
+    openHull(state, ship, cell, (0.4 + (blast - BOMB_SPRING) * 0.08) * (0.7 + state.rng() * 0.6), side,
+      cls.hull.draft * (0.7 + state.rng() * 0.25));
+    bottom = 1;
   }
+  if (bottom) state.events.push({ e: 'bombFlood', ship: ship.id, at: cell, how: bottom,
+    ...(delay > 0 ? { t: Math.round(delay * 10) / 10 } : {}) });
   // Fire. A bomb is all charge, and wherever it bursts there is something to
   // burn: in the open, paint and boats and ready-use cordite; inside her, oil
   // and bedding and lagging. Deeper is hotter.
@@ -3872,6 +3883,8 @@ const BOMB_STRIKE = 1.6;
 const BOMB_SPREAD = 0.75;
 /** How much burst, in millimetres, has to be left under her last deck for it to open her bottom. */
 const BOMB_BOTTOM = 35;
+/** How much burst, in millimetres, left under her last deck springs her bottom plating and lets the sea in. */
+const BOMB_SPRING = 10;
 /** The plating of an unarmoured ship's lower deck, which is what is under her one deck. */
 const BOMB_INNER = 8;
 

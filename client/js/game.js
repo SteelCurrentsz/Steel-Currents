@@ -5102,6 +5102,18 @@ export class Battle {
           if (ev.ship === this.shipId) this.hud.alert('Ready-use ammunition exploded');
           break;
         }
+        case 'bombFlood': {
+          // A bomb's burst got down to her bottom: blown out, or her plating
+          // sprung. Either way she is making water.
+          if (ev.ship !== this.shipId) break;
+          const say = () => {
+            if (this.disposed) return;
+            this.hud.alert(ev.how === 2 ? 'Bomb blew out her bottom -- flooding'
+              : 'Bomb sprung her bottom plating -- taking on water');
+          };
+          if (ev.t > 0) setTimeout(say, ev.t * 1000 + 600); else say();
+          break;
+        }
         case 'bombPen': {
           // A bomb on her deck, and how far into her it got (see bombHit):
           // the hole it left in her deck, the burst under it coming back up

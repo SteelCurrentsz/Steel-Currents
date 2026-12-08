@@ -19669,6 +19669,19 @@ check('a bomb bursts at her first deck and its blast goes on down through the re
     if (state.events.some((q) => q.e === 'detonate' && q.ship === a.id)) blew++;
   }
   assert.ok(blew > 0, 'a ten-ton bomb into a cruiser\'s forward magazine never set it off');
+  // A burst that gets down to her bottom lets the sea in: blown out under a
+  // destroyer, sprung plating as often as not under a cruiser.
+  assert.ok(dd.state.events.some((q) => q.e === 'bombFlood' && q.how === 2), 'a destroyer\'s bottom held');
+  let sprung = 0;
+  for (let n = 0; n < 20; n++) {
+    const { state, a } = duel('cleveland', 'iowa');
+    let seed = 11 + n * 7919;
+    state.rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    bombHit(state, a, null, 'mid', 1, SHIP_CLASSES.enterprise.planes, { x: 0, y: freeboardOf(SHIP_CLASSES.cleveland), z: 0 });
+    if (state.events.some((q) => q.e === 'bombFlood') && a.sections.mid.holeP + a.sections.mid.holeS > 0) sprung++;
+  }
+  assert.ok(sprung > 0, 'no bomb into a cruiser ever let the sea in');
+  assert.equal(bb.state.events.filter((q) => q.e === 'bombFlood').length, 0, 'a bomb stopped by an armoured deck flooded her');
 });
 
 check('a torpedo opens her side rather than gutting her', () => {
