@@ -12827,6 +12827,12 @@ check('the corner says what the camera is riding: the aeroplane, the round, the 
   // The heavies.
   g.watching = { kind: 'bomber', id: 51 };
   assert.ok(/Heavy bomber/.test(g.specInfo().sub));
+  // A gunship and a jet are not called heavy bombers.
+  g.snapshots[g.snapshots.length - 1].bombers.push({ i: 52, b: 'ac130', n: 1, tm: 0 }, { i: 53, b: 'a10', n: 3, tm: 0 });
+  g.watching = { kind: 'bomber', id: 52 };
+  assert.ok(/^Gunship/.test(g.specInfo().sub), g.specInfo().sub);
+  g.watching = { kind: 'bomber', id: 53 };
+  assert.ok(/^Ground-attack jet/.test(g.specInfo().sub), g.specInfo().sub);
   // And a ship has her own plate already.
   g.watching = { kind: 'ship', id: 9 };
   assert.equal(g.specInfo(), null);

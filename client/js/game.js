@@ -125,6 +125,14 @@ const FIRE_AT = new THREE.Vector3();
 const HANDOVER = 1.6;
 /** How long an aeroplane just off a deck is drawn flying on by herself, waiting for her flight to come on the wire. */
 const CLIMB_OUT_MAX = 12;
+/** What a squadron is, for its card: a gunship, a jet or a heavy bomber. */
+function heavyRole(B) {
+  if (!B) return 'Heavy bomber';
+  if (B.gunship) return 'Gunship';
+  if (B.cannon) return B.stores ? 'Ground-attack jet' : 'Jet fighter';
+  return 'Heavy bomber';
+}
+
 /** A snapshot's aeroplanes by id, worked out once for each snapshot. */
 function planeMap(snap) {
   if (!snap) return null;
@@ -7968,7 +7976,8 @@ export class Battle {
     cam.updateProjectionMatrix();
     if (why) this.hud.alert(why);
     else if ((this.bombersNow || []).some((q) => q.i === c.id)) {
-      this.watching = { kind: 'bomber', id: c.id };
+      const bm = this.bombersNow.find((q) => q.i === c.id);
+      this.watching = { kind: 'bomber', id: c.id, name: `${bm.n} ${BOMBERS[bm.b]?.name || 'bombers'}` };
       this.hud.setWatching(this.watching);
       this.hud.setWatchBanner(this.watching, this.watchPov);
     }
@@ -9781,7 +9790,7 @@ export class Battle {
       if (!bm) return this.specWas || null;
       this.specWas = {
         what: BOMBERS[bm.b]?.name || 'Heavy bombers',
-        sub: `Heavy bomber${bm.n > 1 ? ` · ${bm.n} aircraft` : ''} · flown from ashore`,
+        sub: `${heavyRole(BOMBERS[bm.b])}${bm.n > 1 ? ` · ${bm.n} aircraft` : ''} · flown from ashore`,
         team: bm.tm,
       };
       return this.specWas;
