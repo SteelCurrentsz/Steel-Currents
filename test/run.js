@@ -44,7 +44,7 @@ import {
   TANKS, TANK_ORDER, isTank, tankRoom,
 } from '../shared/batteries.js';
 import { mountRoof } from '../shared/armor.js';
-import { TANK_ARMOUR, tankStrike } from '../shared/tankarmor.js';
+import { TANK_ARMOUR, tankStrike, freshTankDamage, crewRoles } from '../shared/tankarmor.js';
 import { buildMonsterOne } from '../client/js/render/monster.js';
 import { AIR_MISSILES, SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, COUNTRY_NAMES, PLAYABLE, MODERN_ORDER, WWII_ORDER, WWI_ORDER, CIVIL_ORDER } from '../shared/ships.js';
 import { shipSnapshot, buildSnapshot } from '../shared/protocol.js';
@@ -8110,6 +8110,59 @@ check('the Tiger I is a tank: chosen from the tank list, credited, built off her
   assert.equal(tankRoom(SHIP_CLASSES.higgins, 'tiger'), 0);
   const craft = Object.values(SHIP_CLASSES).find((c) => c.cargo?.vehicles?.tons >= 57);
   assert.ok(craft && tankRoom(craft, 'tiger') > 0, 'nothing can carry a Tiger ashore');
+});
+
+for (const [id, piece, cal, link, title, by] of [
+  ['chiha', /Type 1 47 mm/, 47, 'pvu7o', 'Type 97 Chi-Ha Shinhoto 47', '42manako'],
+  ['t34', /85 mm ZiS-S-53/, 85, 'oDyBE', 'T-34-85', 'FlashPoint'],
+]) {
+  check(`the ${TANKS[id].name} is a tank: chosen from the tank list, credited, and built off her model at her own size`, () => {
+    assert.ok(isTank(id) && TANK_ORDER.includes(id) && !BATTERY_ORDER.includes(id));
+    assert.ok(!Object.keys(BATTERIES).includes(id), 'she is walked with the coast batteries');
+    assert.equal(BATTERIES[id], TANKS[id]);
+    const T = TANKS[id];
+    assert.equal(T.caliber, cal);
+    assert.match(T.piece, piece);
+    assert.ok(TANK_ARMOUR[id], 'she has no armour layout');
+    const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+    assert.match(html, new RegExp(`href="https://skfb\\.ly/${link}"[^>]*>${title}</a>"\\s*by ${by} is licensed under`));
+    const parts = batteryParts(id);
+    let hi = 0, lo = Infinity, zlo = Infinity, zhi = -Infinity;
+    for (const p of parts) { hi = Math.max(hi, p.max[1]); lo = Math.min(lo, p.min[1]); zlo = Math.min(zlo, p.min[2]); zhi = Math.max(zhi, p.max[2]); }
+    // Her roof gun or her aerial may stand over her turret roof.
+    assert.ok(lo < 0.15 && hi - lo > T.tank.height - 0.2 && hi - lo < T.tank.height + 0.45, `she stands ${(hi - lo).toFixed(2)} m tall`);
+    assert.ok(zhi - zlo > T.tank.length - 0.1, `she is ${(zhi - zlo).toFixed(2)} m long`);
+    const fresh = freshTankDamage(id);
+    const { alive } = crewRoles(fresh.parts);
+    assert.equal(alive, T.crew, `she has ${alive} men, not ${T.crew}`);
+  });
+}
+
+check("the T-34-85's 85 mm goes through a Tiger's front at five hundred metres more often than a Sherman's 75 does, and anything goes through a Chi-Ha", () => {
+  const range = (id) => {
+    const st = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
+    const bat = addBattery(st, { batteryId: id, team: 0, x: 0, z: 0, heading: 0 });
+    bat.y = 20;
+    commandBattery(st, bat, 99);
+    return { st, bat };
+  };
+  const zis = batteryGun('t34').shells.ap;
+  const m4 = batteryGun('sherman').shells.ap;
+  let t34 = 0, sherman = 0, chiha = 0;
+  for (let k = 0; k < 6; k++) {
+    const a = range('tiger');
+    const h = shootTank(a.st, a.bat, { brg: 0, range: 500, spec: zis, cal: 85, dy: 1.5 });
+    if (h && (h.kind === 'pen' || h.kind === 'overpen')) t34++;
+    const b = range('tiger');
+    const g = shootTank(b.st, b.bat, { brg: 0, range: 500, spec: m4, dy: 1.5 });
+    if (g && (g.kind === 'pen' || g.kind === 'overpen')) sherman++;
+    const c = range('chiha');
+    const f = shootTank(c.st, c.bat, { brg: 0, range: 1000, spec: m4, dy: 1.2 });
+    assert.ok(f, 'the round into the Chi-Ha never arrived');
+    if (f.kind === 'pen' || f.kind === 'overpen') chiha++;
+  }
+  assert.ok(t34 >= sherman, `the 85 mm went through ${t34} times in six, the 75 mm ${sherman}`);
+  assert.ok(chiha >= 5, `a Sherman's 75 mm went through a Chi-Ha's front only ${chiha} times in six`);
 });
 
 check("the Tiger's hundred millimetres turn a Sherman's round at a thousand metres, and her 8.8 cm goes through a Sherman's glacis", () => {

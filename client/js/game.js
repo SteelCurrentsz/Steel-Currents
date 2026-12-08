@@ -789,7 +789,7 @@ function tankBroke(br) {
 }
 
 /** What a tank's own crew report about it, off the snapshot's `td` (see tankReport in protocol.js). */
-function tankState(td, fi) {
+function tankState(td, fi, crew = 5) {
   if (!td) return [];
   const [m, c, mend] = td;
   const out = [];
@@ -805,7 +805,7 @@ function tankState(td, fi) {
   else if (m & 128) out.push('Turret ring damaged');
   let n = 0;
   for (let b = c; b; b >>= 1) n += b & 1;
-  if (n < 5) out.push(`Crew ${n}/5`);
+  if (n < crew) out.push(`Crew ${n}/${crew}`);
   return out;
 }
 
@@ -7186,7 +7186,7 @@ export class Battle {
       range: batteryGun(g.b).range, span: b.span || 20,
       // A tank is driven as well as laid: off the stick in the lower left,
       // or the keys. What was last sent, and when.
-      tank: !!b.tank, drive: { th: 0, st: 0 }, driveAt: 0,
+      tank: !!b.tank, crew: b.crew || 5, drive: { th: 0, st: 0 }, driveAt: 0,
     };
     // The sight starts on the bearing the guns are on, a little below the
     // horizon, and the view is what lays them from here on.
@@ -7524,7 +7524,7 @@ export class Battle {
     if (c.tank) {
       parts.unshift(g.ab ? 'In the landing craft · drives off when her ramp is down'
         : `${Math.round(Math.abs(g.sp || 0) * 3.6)} km/h${(g.sp || 0) < -0.1 ? ' astern' : ''}`);
-      parts.push(...tankState(g.td, g.fi));
+      parts.push(...tankState(g.td, g.fi, c.crew || 5));
     }
     if (g.cd > 0) parts.push(`Loading ${Math.ceil(g.cd)} s`);
     else parts.push('Loaded');

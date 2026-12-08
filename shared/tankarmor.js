@@ -142,8 +142,109 @@ export const TIGER_ARMOUR = {
   ],
 };
 
+/**
+ * The Type 97 Chi-Ha Shinhoto. Riveted plate, thin everywhere: twenty-five
+ * millimetres at the front of her hull and her turret, twenty-two down her
+ * sides, twenty at her back, and her turret over to the right of her
+ * centreline. Four men: no loader, the commander loads.
+ */
+export const CHIHA_ARMOUR = {
+  hull: {
+    // 5.55 m long, 2.33 m across her tracks, her deck 1.44 m up.
+    x: 1.17, y0: 0.35, y1: 1.44, z: 2.78,
+    glacisFrom: 0.95,
+    glacis: { t: 25, lay: 18 * D },
+    nose: { t: 25, lay: 45 * D },
+    side: { t: 22, lay: 0 },
+    trackTo: 0.9, track: { t: 12, lay: 0 },
+    rear: { t: 20, lay: 15 * D },
+    roof: { t: 10, lay: 90 * D },
+    deck: { t: 10, lay: 90 * D },
+    belly: { t: 8, lay: 90 * D },
+  },
+  turret: {
+    pz: 0.16, r: 0.72, y0: 1.44, y1: 2.38,
+    mantlet: { t: 25, lay: 0, half: 14 * D },
+    front: { t: 25, lay: 10 * D, half: 40 * D },
+    side: { t: 25, lay: 10 * D },
+    rear: { t: 25, lay: 10 * D, from: 140 * D },
+    roof: { t: 10, lay: 90 * D },
+  },
+  inside: [
+    // The driver forward on the right, the bow gunner on the left; the
+    // gunner and the commander, who loads, in the turret.
+    { k: 'driver', crew: true, c: [-0.45, 1.0, 1.75], h: [0.28, 0.4, 0.32] },
+    { k: 'codriver', crew: true, c: [0.45, 1.0, 1.75], h: [0.28, 0.4, 0.32] },
+    { k: 'gunner', crew: true, t: true, c: [0.3, 1.55, 0.2], h: [0.25, 0.42, 0.3] },
+    { k: 'commander', crew: true, t: true, c: [-0.3, 1.75, -0.2], h: [0.25, 0.42, 0.3] },
+    // The diesel aft, her gearbox in her nose.
+    { k: 'engine', c: [0, 0.95, -1.85], h: [0.7, 0.45, 0.75], solid: true, tough: 1.5 },
+    { k: 'transmission', c: [0, 0.75, 2.35], h: [0.6, 0.3, 0.35], solid: true, tough: 1.5 },
+    { k: 'fuelL', c: [0.85, 1.0, -1.1], h: [0.22, 0.4, 0.5] },
+    { k: 'fuelR', c: [-0.85, 1.0, -1.1], h: [0.22, 0.4, 0.5] },
+    { k: 'ammoL', c: [0.8, 1.15, 0.5], h: [0.22, 0.25, 0.55] },
+    { k: 'ammoR', c: [-0.8, 1.15, 0.5], h: [0.22, 0.25, 0.55] },
+    { k: 'breech', t: true, c: [0, 1.75, 0.35], h: [0.15, 0.15, 0.35], solid: true, tough: 2 },
+    { k: 'ring', c: [0, 1.42, 0.16], h: [0.7, 0.06, 0.7], tough: 3 },
+    { k: 'trackL', c: [0.98, 0.45, 0], h: [0.18, 0.45, 2.7], outside: true },
+    { k: 'trackR', c: [-0.98, 0.45, 0], h: [0.18, 0.45, 2.7], outside: true },
+  ],
+};
+
+/**
+ * The T-34-85. Not thick, but laid back: forty-five millimetres at sixty
+ * degrees across her glacis and forty degrees down her upper sides, and a
+ * cast turret of ninety at the front.
+ */
+export const T34_ARMOUR = {
+  hull: {
+    // 6.1 m long, 3.0 m across her tracks, her deck 1.6 m up.
+    x: 1.5, y0: 0.4, y1: 1.6, z: 3.05,
+    glacisFrom: 0.85,
+    glacis: { t: 45, lay: 60 * D },
+    nose: { t: 45, lay: 53 * D },
+    side: { t: 45, lay: 40 * D },
+    trackTo: 1.0, track: { t: 20, lay: 0 },
+    rear: { t: 45, lay: 47 * D },
+    roof: { t: 20, lay: 90 * D },
+    deck: { t: 16, lay: 90 * D },
+    belly: { t: 20, lay: 90 * D },
+  },
+  turret: {
+    pz: 0.61, r: 1.0, y0: 1.6, y1: 2.72,
+    mantlet: { t: 90, lay: 0, half: 16 * D },
+    front: { t: 90, lay: 20 * D, half: 40 * D },
+    side: { t: 75, lay: 20 * D },
+    rear: { t: 52, lay: 10 * D, from: 140 * D },
+    roof: { t: 20, lay: 90 * D },
+  },
+  inside: [
+    // The driver forward on the left, the bow gunner on the right; in the
+    // turret the gunner and the commander behind him on the left, the
+    // loader on the right.
+    { k: 'driver', crew: true, c: [0.5, 1.1, 2.0], h: [0.28, 0.4, 0.32] },
+    { k: 'codriver', crew: true, c: [-0.5, 1.1, 2.0], h: [0.28, 0.4, 0.32] },
+    { k: 'gunner', crew: true, t: true, c: [0.45, 1.85, 0.35], h: [0.26, 0.42, 0.3] },
+    { k: 'commander', crew: true, t: true, c: [0.45, 2.1, -0.4], h: [0.26, 0.42, 0.3] },
+    { k: 'loader', crew: true, t: true, c: [-0.5, 1.85, 0.0], h: [0.26, 0.42, 0.3] },
+    // The V-2 and her gearbox both aft.
+    { k: 'engine', c: [0, 1.05, -1.4], h: [0.7, 0.5, 0.65], solid: true, tough: 1.6 },
+    { k: 'transmission', c: [0, 0.85, -2.6], h: [0.75, 0.35, 0.35], solid: true, tough: 1.6 },
+    // Her fuel down her sides beside the fighting compartment.
+    { k: 'fuelL', c: [1.1, 1.2, 0.4], h: [0.2, 0.4, 0.9] },
+    { k: 'fuelR', c: [-1.1, 1.2, 0.4], h: [0.2, 0.4, 0.9] },
+    // Most of her rounds in boxes on the floor of the fighting compartment.
+    { k: 'ammoL', c: [0.5, 0.65, 0.5], h: [0.4, 0.15, 0.6] },
+    { k: 'ammoR', c: [-0.5, 0.65, 0.5], h: [0.4, 0.15, 0.6] },
+    { k: 'breech', t: true, c: [0, 2.0, 0.35], h: [0.22, 0.2, 0.5], solid: true, tough: 2 },
+    { k: 'ring', c: [0, 1.58, 0.61], h: [0.85, 0.08, 0.85], tough: 3 },
+    { k: 'trackL', c: [1.25, 0.5, 0], h: [0.24, 0.5, 2.95], outside: true },
+    { k: 'trackR', c: [-1.25, 0.5, 0], h: [0.24, 0.5, 2.95], outside: true },
+  ],
+};
+
 /** The tanks' layouts, by tank id. */
-export const TANK_ARMOUR = { sherman: SHERMAN_ARMOUR, tiger: TIGER_ARMOUR };
+export const TANK_ARMOUR = { sherman: SHERMAN_ARMOUR, tiger: TIGER_ARMOUR, chiha: CHIHA_ARMOUR, t34: T34_ARMOUR };
 
 /** What each part is called on the screen. */
 export const PART_NAMES = {
@@ -481,7 +582,8 @@ export function outsideHarm(A, angle, at, r) {
  * the other.
  */
 export function crewRoles(parts) {
-  const alive = CREW.filter((k) => (parts[k] || 0) < 1);
+  // A seat the tank has not got (the Chi-Ha's loader) is nobody.
+  const alive = CREW.filter((k) => parts[k] < 1);
   const has = (k) => alive.includes(k);
   const roles = { gunner: null, driver: null, loader: null, commander: null };
   const take = (role, pref) => {

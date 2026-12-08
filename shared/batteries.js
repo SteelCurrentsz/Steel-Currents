@@ -255,7 +255,7 @@ export const BATTERIES = {
 // as it is rather than stretched across the battlefield.
 
 /** The tanks, in the order they are stepped through. */
-export const TANK_ORDER = ['sherman', 'tiger'];
+export const TANK_ORDER = ['sherman', 'tiger', 'chiha', 't34'];
 
 /** @type {Record<string, Battery & { tank: object }>} */
 export const TANKS = {
@@ -347,6 +347,88 @@ export const TANKS = {
       // 773 m/s for the PzGr. 39, 820 for the Sprgr.
       ap: { pen: 138, fade: 6500, fuseArm: 15, velocity: 773 },
       he: { pen: 18, velocity: 820 },
+    },
+  },
+  // The Type 97 Chi-Ha Shinhoto ("new turret"): Mitsubishi's medium tank,
+  // the Imperial Japanese Army's most numerous, re-armed from 1942 with the
+  // Type 1 47 mm high-velocity gun in a bigger turret after its short 57 mm
+  // was found no use against the M3 Stuart. Twenty-five millimetres of
+  // riveted plate at the front, a 170 hp air-cooled Mitsubishi diesel, a
+  // Type 97 machine gun in the bow and another in the turret's back, and
+  // four men: the commander loaded the gun himself.
+  chiha: {
+    name: 'Type 97 Chi-Ha Shinhoto',
+    place: 'Imperial Japanese Army · Philippines to Okinawa, 1942-45',
+    piece: 'Type 1 47 mm tank gun',
+    caliber: 47, bore: '47 mm', barrels: 1,
+    calibers: 48,
+    targets: 'ships',
+    // Trained by hand, the gunner's shoulder on the gun.
+    traverse: 360,
+    mount: 'Medium tank, Mitsubishi SA12200VD diesel',
+    // The turret front and the hull front, both twenty-five millimetres.
+    armour: 25,
+    weight: 15.8, reload: 3.5, range: 6900,
+    reach: 6900,
+    crew: 4, span: 5,
+    tank: {
+      // 38 km/h on a road.
+      speed: 8,
+      reverse: 3,
+      accel: 2.0,
+      turn: 0.7,
+      pivot: 0.35,
+      wade: 1.0,
+      tons: 15.8,
+      // To her turret roof; the Type 99 on its anti-aircraft post stands higher.
+      length: 5.55, width: 2.33, height: 2.38,
+    },
+    // The Type 1 armour-piercing high-explosive shot, 1.4 kg at 824 m/s:
+    // some 65 mm square at a hundred metres, about fifty at five hundred;
+    // and the Type 90 high explosive.
+    ammo: {
+      ap: { pen: 68, fade: 3200, fuseArm: 10, velocity: 824 },
+      he: { pen: 10, velocity: 730 },
+    },
+  },
+  // The T-34-85: the T-34 with the three-man turret and the 85 mm ZiS-S-53
+  // its crews had asked for since they first met the Tiger. A V-2 diesel of
+  // five hundred horsepower, wide tracks on Christie springs, forty-five
+  // millimetres laid back sixty degrees across her glacis and ninety on her
+  // turret's front. Five men, a commander free at last to command; some
+  // twenty-two thousand built from 1944 on.
+  t34: {
+    name: 'T-34-85',
+    place: 'Red Army · Belorussia to Berlin, Manchuria, 1944-45',
+    piece: '85 mm ZiS-S-53',
+    caliber: 85, bore: '85 mm', barrels: 1,
+    calibers: 54.6,
+    targets: 'ships',
+    // An electric turret drive.
+    traverse: 360,
+    mount: 'Medium tank, V-2-34 V12 diesel',
+    // The front of her cast turret.
+    armour: 90,
+    weight: 32, reload: 7, range: 13600,
+    reach: 13600,
+    crew: 5, span: 6,
+    tank: {
+      // 55 km/h on a road, and quick across country on her broad tracks.
+      speed: 11,
+      reverse: 3.5,
+      accel: 2.2,
+      turn: 0.6,
+      pivot: 0.32,
+      wade: 1.3,
+      tons: 32,
+      length: 6.1, width: 3.0, height: 2.72,
+    },
+    // The BR-365 blunt-nosed armour-piercing round with its bursting charge,
+    // 9.2 kg at 792 m/s: about 120 mm at a hundred metres and a hundred at a
+    // thousand; and the O-365K high explosive fragmentation round.
+    ammo: {
+      ap: { pen: 124, fade: 6000, fuseArm: 15, velocity: 792 },
+      he: { pen: 16, velocity: 793 },
     },
   },
 };
