@@ -1,6 +1,7 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
 import assert from 'node:assert/strict';
 import { readFileSync as readFileRaw, readdirSync, existsSync } from 'node:fs';
+import vm from 'node:vm';
 
 // The credits live in docs/CREDITS.html, not on a game screen; a check that
 // reads the page for them finds them appended to it.
@@ -21393,6 +21394,44 @@ check('the web game keeps every file it can ask for on the device', () => {
   // The list it keeps has to reach the ships, which only `import()` names.
   assert.ok(/const DYNAMIC = /.test(server) && /matchAll\(DYNAMIC\)/.test(server),
     'the ships fetched on demand are left off the list');
+});
+
+// The first load after a deploy on a weak line: the page came down new, its
+// slow modules were answered from the store under the old version, and the
+// A-10 and AC-130 were named on the page but missing from the list behind it.
+// The worker is run here, ahead of its check, as `check` does not wait.
+const swFresh = await (async () => {
+  const src = readFileSync(new URL('../client/sw.js', import.meta.url), 'utf8');
+  const run = async (navFresh) => {
+    const on = {};
+    const store = new Map();
+    const resp = (body, v) => ({ ok: true, type: 'basic', body, status: 200, statusText: '', headers: new Map([['x-steel-currents-version', v]]), clone() { return this; }, text: async () => body });
+    store.set('/shared/bombers.js', resp('old', 'v1'));
+    store.set('/', resp('old page', 'v1'));
+    const caches = { open: async () => ({ match: async (k) => store.get(typeof k === 'string' ? k : k.url), put: async () => {} }) };
+    const fetch = (req) => new Promise((res) => setTimeout(() => res(resp('new', 'v2')),
+      req.url.endsWith('/') ? (navFresh ? 1 : 200) : 120));
+    const ctx = {
+      self: { location: new URL('http://x/sw.js'), addEventListener: (t, f) => { (on[t] ||= []).push(f); }, navigator: { onLine: true } },
+      OFFLINE: { version: 'v1', shell: [], files: [] },
+      caches, fetch, URL, Response: class { constructor(b) { this.body = b; } static error() { return { ok: false }; } }, Headers: Map,
+      AbortController, Promise, Set, Map,
+      setTimeout: (f, ms) => setTimeout(f, ms / 100), clearTimeout,
+    };
+    vm.runInNewContext(src, ctx);
+    const ask = (url, extra) => new Promise((resolve) => {
+      for (const f of on.fetch) f({ request: { method: 'GET', url, mode: 'cors', ...extra }, clientId: 'c1', resultingClientId: 'c1', respondWith: resolve });
+    });
+    await ask('http://x/', { mode: 'navigate' });
+    return (await ask('http://x/shared/bombers.js')).body;
+  };
+  // PATIENCE (4 s) is 40 ms here; the module takes 120 ms to come down.
+  try { return { fresh: await run(true), stale: await run(false) }; } catch (err) { return { err }; }
+})();
+check('a fresh page is never handed the last version\'s modules', () => {
+  if (swFresh.err) throw swFresh.err;
+  assert.equal(swFresh.fresh, 'new', 'a fresh page was handed a module from the last version');
+  assert.equal(swFresh.stale, 'old', 'a page off the store no longer falls back on it when the line is slow');
 });
 
 check('no big red event text is drawn over the battle', () => {

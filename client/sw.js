@@ -154,6 +154,22 @@ self.addEventListener('message', (e) => {
   })());
 });
 
+// The pages whose own document came fresh off the line, by client id. Such a
+// page is the new build, so everything it imports has to be the new build too:
+// on a weak line, the first load after a deploy put the new page together with
+// whichever of its modules were slow, answered from the store under the last
+// version -- the store's new Premium aircraft named on the page and missing
+// from the list behind it. A page that is fresh waits on the line for its
+// files and falls back on the store only if the line fails outright. A worker
+// stopped and started again in between has forgotten, and goes back to
+// answering slow files from the store.
+const fresh = new Set();
+function markFresh(id) {
+  if (!id) return;
+  fresh.add(id);
+  if (fresh.size > 32) fresh.delete(fresh.values().next().value);
+}
+
 function keyOf(req) {
   const url = new URL(req.url);
   if (req.mode === 'navigate' || url.pathname === `${HOME}index.html`) return HOME;
@@ -172,10 +188,14 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(HOME)) return;
   if (/^(ws|api|healthz|sw\.js|__filled)/.test(url.pathname.slice(HOME.length))) return;
-  e.respondWith(answer(req, keyOf(req)));
+  if (req.mode === 'navigate') {
+    e.respondWith(answer(req, keyOf(req), { onNet: () => markFresh(e.resultingClientId) }));
+    return;
+  }
+  e.respondWith(answer(req, keyOf(req), { wait: fresh.has(e.clientId) }));
 });
 
-async function answer(req, key) {
+async function answer(req, key, { wait = false, onNet = null } = {}) {
   const cache = await caches.open(CACHE);
   const stored = () => cache.match(key);
   // With no line at all there is nothing to wait for.
@@ -191,11 +211,15 @@ async function answer(req, key) {
     if (res.ok && res.type === 'basic') cache.put(key, stamped(res.clone())).catch(() => {});
     return res;
   });
+  // Which one answered: the line, or the store after the line was too slow.
+  let fromStore = false;
   let timer;
   const slow = new Promise((resolve) => { timer = setTimeout(resolve, PATIENCE); })
-    .then(stored).then((hit) => hit || net);
+    .then(stored).then((hit) => { if (hit) fromStore = true; return hit || net; });
   try {
-    return await Promise.race([net, slow]);
+    const res = await (wait ? net : Promise.race([net, slow]));
+    if (!fromStore && res.ok) onNet?.();
+    return res;
   } catch {
     const hit = await stored();
     if (hit) return hit;

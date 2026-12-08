@@ -34,6 +34,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   env var) turns it off; `DATA_CDN=<url>` points it elsewhere.
 - The offline worker (`client/sw.js`) keeps the CDN files under Render's own
   names and answers requests to the CDN from its store, so offline play works.
+  A file the line is slow with is answered from its store after 4 s
+  (`PATIENCE`), except for a page whose own document came fresh off the line
+  (`fresh`, by client id): it waits for its modules, so the first load after
+  a deploy never mixes the new page with the last version's modules.
 - Pages must be switched on once by the owner: Settings > Pages > Source:
   GitHub Actions (the API for it is blocked from here). Until then the
   manifest is missing and Render serves everything itself.
