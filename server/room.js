@@ -66,11 +66,18 @@ export class Room {
     // A campaign battle, when there is one: AI Control stays on in it, as it
     // does in a multiplayer battle.
     this.campaign = !!opts.campaign;
-    // AI Control switched off by the captain (see 'aiCtl' in command): no ship
-    // on either side is conned by her own captain or ordered by her side's
-    // staff, so whatever he lays off on the plot for either line is what she
-    // does. Her guns are still worked by her crew.
-    this.aiOff = false;
+    // AI Control, as the captain has it (see 'aiCtl' in command):
+    //   'on'    everything fights itself;
+    //   'ships' no ship on either side is conned by her own captain, so
+    //           whatever he lays off on the plot for either line is what she
+    //           does -- her guns are still worked by her crew, and the
+    //           aircraft, the guns ashore, the staffs and the infantry carry
+    //           on as before;
+    //   'all'   nothing acts unless he orders it: ships nobody is conning
+    //           hold their fire, the staffs and the infantry's commander
+    //           stand down, guns ashore and tanks stand idle, soldiers stand
+    //           fast and heavies circle until given something.
+    this.aiMode = 'on';
     this.autoStart = opts.autoStart !== false;
     this.seed = opts.seed || ((Math.random() * 0xffffffff) >>> 0);
     this.world = generateWorld(this.seed, this.mapId, opts.time, opts.half, opts.place,
@@ -449,7 +456,10 @@ export class Room {
       steps++;
       // Both staffs first: the orders a captain acts on this tick are written
       // off the reports of the last one, which is what a signal is.
-      if (!this.aiOff) for (const st of this.staff) stepStaff(this.state, st, DT);
+      const aiOff = this.aiMode !== 'on';
+      const aiAll = this.aiMode === 'all';
+      this.state.aiAll = aiAll;
+      if (!aiAll) for (const st of this.staff) stepStaff(this.state, st, DT);
       // The script, before any captain acts: a cue due this tick is an order
       // he is given this tick.
       if (this.stage) stepStage(this, this.stage);
@@ -465,8 +475,11 @@ export class Room {
         // And so is one steaming in company on a course given to her fleet.
         // And with AI Control off, every one of them is: nobody takes her helm
         // back off the course she was given.
-        const conned = !ship.isBot || !!ship.heldBy || this.staged || !!ship.fleetWay || this.aiOff;
-        if (brain) stepBot(this.state, ship, brain, DT, conned, this.aiOff ? null : this.staff[ship.team]);
+        const conned = !ship.isBot || !!ship.heldBy || this.staged || !!ship.fleetWay || aiOff;
+        // Off completely, a ship nobody has the con of does nothing at all:
+        // her captain is not run, and her guns are silent (see mountOff).
+        ship.aiIdle = aiAll && ship.isBot && !ship.heldBy;
+        if (brain && !ship.aiIdle) stepBot(this.state, ship, brain, DT, conned, aiOff ? null : this.staff[ship.team]);
         // And a course laid off on the chart is steered to, whoever gave it.
         if (conned) steerToWaypoint(this.state, ship);
         // There: she is her own captain's again.
@@ -482,7 +495,7 @@ export class Room {
     }
     // The infantry's commander, if it is Opus: it sends a brief when one is
     // due and goes straight back to the battle. See server/opus.js.
-    if (this.commander && this.phase === 'battle' && !this.aiOff) this.commander.tick(this);
+    if (this.commander && this.phase === 'battle' && this.aiMode !== 'all') this.commander.tick(this);
     // Every other tick -- counted from the last one sent, not off the tick
     // number: a catch-up of an odd number of steps used to skip a snapshot
     // and leave a gap in every ship's track.
@@ -627,7 +640,7 @@ export class Room {
     // chart for her.
     // Unless she is steaming on a course her fleet was given.
     // With AI Control off she keeps it: nobody else is going to steer her.
-    if (ship.isBot && !ship.fleetWay && !this.aiOff) { ship.wayX = null; ship.wayZ = null; }
+    if (ship.isBot && !ship.fleetWay && this.aiMode === 'on') { ship.wayX = null; ship.wayZ = null; }
   }
 
   /** Whether AI Control may be switched off here: a battle of his own, not a multiplayer or campaign one. */
@@ -672,17 +685,31 @@ export class Room {
     // no captain or staff on either side undoes what he orders. Only in a
     // battle of his own; anywhere else it stays on, and he is told so.
     if (msg.t === 'aiCtl') {
-      const was = this.aiOff;
-      this.aiOff = msg.on === false && this.mayAiOff();
+      const was = this.aiMode;
+      // 'ships' or 'all'; an older client's plain off is 'ships'.
+      const asked = msg.mode === 'all' || msg.mode === 'ships' ? msg.mode
+        : msg.on === false ? 'ships' : 'on';
+      this.aiMode = asked !== 'on' && this.mayAiOff() ? asked : 'on';
       // Back on: her own captain steers his own way again, as when a ship is
       // handed back, unless the captain is still conning her or she is in
       // company with her fleet.
-      if (was && !this.aiOff) {
+      if (was !== 'on' && this.aiMode === 'on') {
         for (const s of this.state.ships) {
           if (s.isBot && !s.heldBy && !s.fleetWay) { s.wayX = null; s.wayZ = null; }
         }
       }
-      this.broadcast({ t: 'aiCtl', on: this.aiOff ? 0 : 1 });
+      // Off completely: a heavy on her way in to something she or her staff
+      // chose lets it go, and waits for an order of his (see stepBombers).
+      if (this.aiMode === 'all' && was !== 'all') {
+        for (const bm of this.state.bombers || []) {
+          if (bm.phase === 'inbound' && !bm.vec) { bm.aimX = 0; bm.aimZ = 0; bm.targetId = 0; }
+        }
+      }
+      if (this.aiMode !== 'all') {
+        this.state.aiAll = false;
+        for (const s of this.state.ships) s.aiIdle = false;
+      }
+      this.broadcast({ t: 'aiCtl', on: this.aiMode === 'on' ? 1 : 0, mode: this.aiMode });
       return;
     }
     const ship = this.shipOf(player);

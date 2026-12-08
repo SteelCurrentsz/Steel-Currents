@@ -3195,17 +3195,22 @@ class HudBase {
 
   /**
    * The AI Control key: shown only where it can be used (a battle of his own),
-   * and showing whether the ships' own captains are steering them.
+   * and showing which of its three settings the battle is on -- 'on', 'ships'
+   * (off for the ships only) or 'all' (off completely).
    */
-  setAiControl(on, shown = true) {
+  setAiControl(mode, shown = true) {
     const el = this.el.aiCtl;
     if (!el) return;
+    const m = mode === 'ships' || mode === 'all' ? mode : 'on';
     el.hidden = !shown;
-    el.setAttribute('aria-pressed', on ? 'true' : 'false');
-    el.setAttribute('aria-label', on ? 'AI Control: on' : 'AI Control: off');
-    el.title = on ? 'AI Control is on: press to take both sides yourself'
-      : 'AI Control is off: no ship steers herself. Press to hand them back';
-    if (this.el.aiCtlS) this.el.aiCtlS.textContent = on ? 'ON' : 'OFF';
+    el.setAttribute('aria-pressed', m === 'on' ? 'true' : 'false');
+    el.dataset.mode = m;
+    el.setAttribute('aria-label', m === 'on' ? 'AI Control: on'
+      : m === 'ships' ? 'AI Control: off for ships' : 'AI Control: off completely');
+    el.title = m === 'on' ? 'AI Control is on. Press to turn it off for the ships'
+      : m === 'ships' ? 'AI Control is off for the ships: they go only where you send them. Press to turn it off completely'
+        : 'AI Control is off completely: nothing acts unless you order it. Press to turn it back on';
+    if (this.el.aiCtlS) this.el.aiCtlS.innerHTML = m === 'on' ? 'ON' : m === 'ships' ? 'SHIPS<br>OFF' : 'ALL<br>OFF';
   }
 
   /** What the AI Control key does when it is pressed. */

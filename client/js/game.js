@@ -1213,9 +1213,9 @@ export class Battle {
     // And AI Control: off, the captain has both lines to himself. Only in a
     // battle of his own -- not a multiplayer one, a director's or a replay --
     // and the battle service has the last word (see 'aiCtl' in room.js).
-    this.aiOn = true;
+    this.aiMode = 'on';
     this.aiShown = !mp && !director && !replay;
-    this.hud.setAiControl?.(true, this.aiShown);
+    this.hud.setAiControl?.('on', this.aiShown);
     this.hud.bindAiControl?.(() => this.toggleAi());
     this.hud.onToggleMap = () => this.toggleMap();
     // Fleets and squadrons, formed off the plot.
@@ -1311,7 +1311,7 @@ export class Battle {
       this.net.on('roster', (m) => { this.roster = m.roster; m.roster.forEach((r) => this.names.set(r.id, r.name)); }),
       this.net.on('result', (m) => this.onResult(m)),
       this.net.on('warp', (m) => this.onWarp(m.s)),
-      this.net.on('aiCtl', (m) => this.onAiControl(m.on)),
+      this.net.on('aiCtl', (m) => this.onAiControl(m.on, m.mode)),
       // The simulation refusing a drop. She is still carrying it, so the key
       // comes back live and the pilot is told why nothing happened rather than
       // being left pressing a dead button.
@@ -1408,30 +1408,33 @@ export class Battle {
     audio.click();
   }
 
-  /** Press the AI Control key: the ships' own captains on, or off. */
+  /**
+   * Press the AI Control key: round from on, to off for the ships only (they
+   * go where they are sent; everything else fights itself), to off completely
+   * (nothing acts unless it is ordered), and back on.
+   */
   toggleAi() {
     if (!this.aiShown) return;
-    this.aiAsked = !this.aiOn;
-    this.net.send({ t: 'aiCtl', on: this.aiAsked });
+    const next = { on: 'ships', ships: 'all', all: 'on' }[this.aiMode] || 'on';
+    this.aiAsked = next;
+    this.net.send({ t: 'aiCtl', mode: next, on: next === 'on' });
     audio.click();
   }
 
-  /** The battle service saying whether AI Control is on. */
-  onAiControl(on) {
-    const was = this.aiOn;
-    this.aiOn = on !== 0 && on !== false;
+  /** The battle service saying which AI Control setting the battle is on. */
+  onAiControl(on, mode) {
+    const was = this.aiMode;
+    this.aiMode = mode === 'ships' || mode === 'all' ? mode : on === 0 || on === false ? 'ships' : 'on';
     const asked = this.aiAsked;
     this.aiAsked = undefined;
-    // Answered by somebody else's battle: nobody here asked.
-    if (asked === undefined || !this.aiShown) {
-      this.hud.setAiControl?.(this.aiOn, this.aiShown);
-      return;
-    }
-    this.hud.setAiControl?.(this.aiOn, this.aiShown);
-    if (asked === false && this.aiOn) this.hud.alert('AI Control cannot be turned off in this battle');
-    else if (was !== this.aiOn) {
-      this.hud.alert(this.aiOn ? 'AI Control on: the ships steer themselves again'
-        : 'AI Control off: every ship goes only where you send her');
+    this.hud.setAiControl?.(this.aiMode, this.aiShown);
+    // Answered for somebody else's battle: nobody here asked.
+    if (asked === undefined || !this.aiShown) return;
+    if (asked !== 'on' && this.aiMode === 'on') this.hud.alert('AI Control cannot be turned off in this battle');
+    else if (was !== this.aiMode) {
+      this.hud.alert(this.aiMode === 'on' ? 'AI Control on: everything fights itself again'
+        : this.aiMode === 'ships' ? 'AI Control off for ships: every ship goes only where you send her'
+          : 'AI Control off completely: nothing acts unless you order it');
     }
   }
 
