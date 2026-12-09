@@ -1,3 +1,8 @@
+// DONOTREDO: the Yugumo is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Yugumo off the owner's model of her -- "Japanese Destroyer Yūgumo" by
 // kriss50 (https://skfb.ly/ptTA7), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -7,7 +12,7 @@
 //
 //   node build/prepare-yugumo-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Yugumo', script: 'build/prepare-yugumo-hull.mjs',
@@ -16,9 +21,11 @@ await prepare({
   credit: '"Japanese Destroyer Yūgumo" by kriss50 (https://skfb.ly/ptTA7), CC BY 4.0',
   // 119.15 m over all, 3.76 m draught; the model's bow is its +Z.
   loa: 119.15, draught: 3.76, bow: '+z',
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
   deckFallback: 6.0,
-  hullTris: 45000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her three 12.7 cm/50 Type 3 twins: No.1 forward, No.2 superfiring over
     // No.3 aft, both laid astern.

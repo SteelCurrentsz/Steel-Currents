@@ -1,3 +1,8 @@
+// DONOTREDO: the Samidare is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Samidare, drawn from the owner's model of her.
 //
 // A Shiratsuyu: a hundred and eleven metres, two twin 12.7 cm gunhouses, and
@@ -12,10 +17,12 @@
 // charge gear, her armour and her insides.
 import * as D from './samidareHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'samidare', data: D,
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x3f4246, deckDark: 0x6b5242 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Splinter plating round her machinery.
   armour: { citadel: [-20, 20], deck: 2.4, foot: -1.0, inset: 0.3 },
 });

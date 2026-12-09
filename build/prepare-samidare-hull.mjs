@@ -1,3 +1,8 @@
+// DONOTREDO: the Samidare is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Samidare off the owner's model of her -- "Samidare destroyer" by
 // everlasting17th (https://skfb.ly/6sIsW), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -16,7 +21,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-samidare-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
 const GUNS = [12];
@@ -32,9 +37,14 @@ await prepare({
   credit: '"Samidare destroyer" by everlasting17th (https://skfb.ly/6sIsW), CC BY 4.0',
   // 111 m over all, 3.5 m draught.
   loa: 111, draught: 3.5, bow: '+x', groupDepth: 2,
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
-  deckFallback: 4.0, hullTris: 50000, decimate: true, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 4.0, hullTris: 150000, mountTris: 8000, decimate: true, hullError: 0.004, amax: 2.0,
   rigging: { y: 9 },
+  // The flag the model flies at her stern goes, and whatever hangs clear of her.
+  removeFaces: [{ node: 15, x: [-1.2, 0], y: [4.4, 6.9], z: [-55.7, -52.2] }],
+  floaters: {},
   kinds: {
     // Her two twin 12.7 cm: No.1 on her forecastle trained ahead, and No.2
     // aft trained astern.

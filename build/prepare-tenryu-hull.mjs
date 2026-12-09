@@ -1,3 +1,8 @@
+// DONOTREDO: the Tenryu is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Tenryū off the owner's model of her sister -- "Japanese Cruiser
 // Tatsuta" by kriss50 (https://skfb.ly/ptRpM), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -8,7 +13,7 @@
 //
 //   node build/prepare-tenryu-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A 14 cm/50 on her centreline at z, its foot at y. */
 const gun = (z, y) => ({ x: [-2.2, 2.2], y: [y - 0.3, y + 3.6], z: [z - 3.4, z + 4.4] });
@@ -20,8 +25,10 @@ await prepare({
   credit: '"Japanese Cruiser Tatsuta" by kriss50 (https://skfb.ly/ptRpM), CC BY 4.0',
   // 142.9 m over all, 4.0 m draught.
   loa: 142.9, draught: 4.0, bow: '+z',
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
-  deckFallback: 4.5, hullTris: 45000,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 4.5, decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her four 14 cm/50 3rd Year Type: No.1 on her forecastle and No.2 abaft
     // her bridge, No.3 and No.4 on her after deckhouse and quarterdeck.

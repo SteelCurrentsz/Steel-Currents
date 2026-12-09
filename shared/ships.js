@@ -2236,6 +2236,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Fubuki is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   fubuki: {
     // IJN Fubuki, the name ship of the "Special Type" destroyers: when she
     // came out in 1928 nothing afloat her size was so heavily armed -- six
@@ -2358,6 +2363,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Shimakaze is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   shimakaze: {
     // IJN Shimakaze, the one ship of her class: the Imperial Navy's answer to
     // the question of what a fleet destroyer would be if nothing were spared.
@@ -2502,6 +2512,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Yugumo is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   yugumo: {
     // IJN Yūgumo, the name ship of the last class of Japanese fleet
     // destroyers: a Kagero lengthened by half a metre, with her gunhouses
@@ -2635,6 +2650,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Samidare is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   samidare: {
     // IJN Samidare, the sixth of the ten Shiratsuyus: the destroyers built
     // after the Hatsuharus came out top-heavy and had to be cut down, with
@@ -23029,6 +23049,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 5870, aircraft: 0, mainRounds: 480, torpedoesCarried: 40, secondary: null, tertiary: [{ caliber: 25, label: '25mm', barrels: 4, rounds: 8000 }] },
   },
 
+  // DONOTREDO: the Tenryu is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   tenryu: {
     // IJN Tenryū, the Imperial Navy's first light cruiser of 1919, a big
     // destroyer leader with four 14 cm and two triple banks of tubes on her

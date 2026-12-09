@@ -477,7 +477,8 @@ traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
 Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
-Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari. The recipe, per ship:
+Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
+Samidare, Shimakaze, Yugumo. The recipe, per ship:
 
 - Build script: `paints: SATSUMA_PAINTS`, `paint: inSatsuma(<her own paint>)`,
   `deckPaints: ['wood']` (build/kriss-paints.mjs). `inSatsuma` keeps her own
@@ -531,7 +532,10 @@ Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari. The recipe, per ship:
 - Check: `build/shot.html` takes `train=deg&elev=deg` (every mounting trained
   and raised) and lists mountings in `window.__mounts` with how far each
   carries its weight off its pivot. Run her yard check and
-  `surveyedArcsHold` (`ONLY='<Name>' npm test`). The Tone's flak arc failure
+  `surveyedArcsHold` (`ONLY='<Name>' npm test`). Look at the trained shot
+  closely: a mounting's box can take a piece of her (a brace under a
+  platform, the Shimakaze's No.2 tubes) that then swings out over her side;
+  `not` boxes leave it to her hull. The Tone's flak arc failure
   was two starboard 25 mm stowed outside their arcs (fixed in ships.js).
 
 ## Models

@@ -1,3 +1,8 @@
+// DONOTREDO: the Yugumo is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Yūgumo, drawn from the owner's model of her.
 //
 // The last class of Japanese fleet destroyers: three 12.7 cm twins in
@@ -13,10 +18,12 @@
 // is the model's own.
 import * as D from './yugumoHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'yugumo', data: D,
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x3f4246, deckDark: 0x6b5242 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Splinter plating round her machinery.
   armour: { citadel: [-22, 22], deck: 2.5, foot: -1.0, inset: 0.3 },
   // Her depth charge stowage aft is the model's own, where her datasheet stands it.

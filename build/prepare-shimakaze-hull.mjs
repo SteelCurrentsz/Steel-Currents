@@ -1,3 +1,8 @@
+// DONOTREDO: the Shimakaze is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Shimakaze off the owner's model of her -- "Japanese destroyer
 // Shimakaze" by kriss50 (https://skfb.ly/ptTAs), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -7,7 +12,7 @@
 //
 //   node build/prepare-shimakaze-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Shimakaze', script: 'build/prepare-shimakaze-hull.mjs',
@@ -16,9 +21,11 @@ await prepare({
   credit: '"Japanese destroyer Shimakaze" by kriss50 (https://skfb.ly/ptTAs), CC BY 4.0',
   // 129.5 m over all, 4.14 m draught; the model's bow is its -Z.
   loa: 129.5, draught: 4.14, bow: '-z',
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
   deckFallback: 6.2,
-  hullTris: 45000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her three 12.7 cm/50 Type 3 twins: No.1 on her forecastle, No.2
     // superfiring over No.3 on her quarterdeck, both laid aft.
@@ -34,7 +41,9 @@ await prepare({
     // Her three quintuple banks of 61 cm tubes on her centreline.
     tubes: { boxes: [
       { x: [-3.6, 3.6], y: [3.8, 7.6], z: [0.6, 12.4] },
-      { x: [-3.6, 3.6], y: [3.8, 7.4], z: [-15.2, -4.4] },
+      // (not the brace under the platform's edge over it, which trained with
+      // it out over her side)
+      { x: [-3.6, 3.6], y: [3.8, 7.4], z: [-15.2, -4.4], not: [{ x: [-1.4, 1.4], y: [6.1, 7.1], z: [-5.3, -4.45] }] },
       { x: [-3.6, 3.6], y: [3.8, 7.4], z: [-27.6, -17.4] },
     ], gun: { tubes: 5, tris: 1600, rest: 'axis' } },
     // Her 25 mm Type 96 triples: one on the bandstand before her bridge and a
