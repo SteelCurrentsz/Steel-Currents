@@ -66,7 +66,8 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   kinds                { kind: { boxes: [box...], gun: {...}, nodes?: [...], keep?: false } }:
  *                        every mounting of a kind, a box each, and how it is cut
  *                        (see gunKind); `screw` is her screws
- *   drop                 the model's nodes, by name, that are strays and not hers at all
+ *   drop                 the model's nodes, by name (or a pattern their names match),
+ *                        that are strays and not hers at all
  *   remove               boxes whose faces are not hers and are taken off her
  *   measure              { name: [box...] }: the extent of what stands in each box
  *                        (a catapult, a lift), taken off her and written out
@@ -144,7 +145,7 @@ export async function prepare(cfg) {
     }
     const gone = new Set([...box].filter(([, b]) => b[1] - b[0] < 1e-6 && b[3] - b[2] < 1e-6 && b[5] - b[4] < 1e-6).map(([l]) => l));
     // And strays the export left lying about her, named in her description.
-    for (const l of box.keys()) if (cfg.drop && cfg.drop.includes(j.nodes[l]?.name)) gone.add(l);
+    for (const l of box.keys()) if (cfg.drop && cfg.drop.some((d) => (d instanceof RegExp ? d.test(j.nodes[l]?.name || '') : d === j.nodes[l]?.name))) gone.add(l);
     if (gone.size) {
       const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
       for (let t = 0; t < model.T.length / 3; t++) {

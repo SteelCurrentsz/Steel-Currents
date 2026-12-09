@@ -493,7 +493,17 @@ before picking, and take only your own side's:
   Frithjof, Hannover, Hildebrand, Kurfürst, S-boat, Type VIIC, Type VIIC/41,
   Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
   Martín).
-  Session B's done (each marked DONOTREDO): all of its list. A test
+  Session B's done (each marked DONOTREDO): all of its list.
+- Session B also takes the rest of its nations' Sketchfab ships (claimed
+  9 Dec 2026): Louisiana, Oregon, Alaska, Brooklyn, Indianapolis, North
+  Carolina, Tillman, Ticonderoga, Hornet, Burke, Higgins, Liberty, Salem,
+  Scheer, Hagen, Slava, Sovremenny, Kuznetsov, Guangzhou, Ford, Nimitz.
+  The rest of Session A's nations' (Mogami, Suzuya, Yodo, Takao, Mutsu,
+  Shokaku, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, CdG) are
+  Session A's. The textured ones (`textured-hull.mjs`, World of Warships
+  exports wearing the game's own pictures) are ported to kriss-hull, whose
+  `auto: { names }` kinds find their mountings by the model's node names
+  and whose `drop` takes a pattern. A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,
