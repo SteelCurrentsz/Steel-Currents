@@ -12766,6 +12766,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Amagi is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   amagi: {
     // IJN Amagi, the name ship of the battlecruisers the Washington Treaty
     // killed on the slip: laid down at Yokosuka in December 1920, two hundred
@@ -13868,6 +13873,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Nagato is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   nagato: {
     // IJN Nagato, the name ship of the first battleships in the world to
     // carry sixteen-inch guns, as she fought in 1944: eight 41 cm/45 in four
@@ -14526,6 +14536,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Musashi is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   musashi: {
     // IJN Musashi, Yamato's sister and the second of the class: nine 46 cm/45
     // in three triples behind a 410 mm belt, and the only battleship of either

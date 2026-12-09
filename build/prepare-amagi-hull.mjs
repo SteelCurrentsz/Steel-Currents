@@ -1,3 +1,8 @@
+// DONOTREDO: the Amagi is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Amagi off the owner's model -- "Japanese Battlecruiser Amagi" by MPonceE
 // (https://skfb.ly/6Utus), under Creative Commons Attribution 4.0, credited
 // on the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -14,7 +19,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-amagi-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_BB_PAINTS, ijnBBPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs';
 
 // Her casemate guns, starboard side, as the model draws them: the middle of
 // each shield [x, z], and the middle of its barrel [x, z].
@@ -38,12 +43,15 @@ await prepare({
   credit: '"Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0',
   loa: 252, draught: 9.5, bow: '+z',
   hull: [8],
-  paints: IJN_BB_PAINTS, paint: ijnBBPaint, paintLines: [0, BOOT], deckPaints: ['wood'],
+  paints: SATSUMA_PAINTS, paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT], deckPaints: ['wood'],
+  floaters: {},
   deckFallback: 7,
   // The model is drawn to a million and a half faces, her bridge alone a
   // third of a million: thinned to what is seen, never more than five
   // centimetres from where the model has it, her waterline kept exact.
-  decimate: true, hullTris: 90000, hullError: 0.001, buckets: 60,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.002, buckets: 60,
   kinds: {
     // Her sixteen 14 cm/50 3rd Year Type, eight a side in casemates in her
     // side under her forecastle deck, each a shield and its barrel, drawn

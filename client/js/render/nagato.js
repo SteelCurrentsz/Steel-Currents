@@ -1,3 +1,8 @@
+// DONOTREDO: the Nagato is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Nagato, drawn from the owner's model of her.
 //
 // The name ship of the first battleships in the world to carry sixteen-inch
@@ -13,10 +18,12 @@
 // put together by krissShip.js with her armour and her insides.
 import * as D from './nagatoHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'nagato', data: D,
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from abaft No.4's barbette to forward of No.1's, her armour deck
   // over it, and her barbettes.
   armour: { citadel: [-74, 72], deck: 3.0, foot: -3.4, inset: 0.8, barbette: 5.6 },
