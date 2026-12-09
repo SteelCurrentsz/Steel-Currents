@@ -237,8 +237,8 @@ import { YODO_GUNS } from '../client/js/render/yodoHull.data.js';
 import { MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
 import * as LOUISIANA_SHIP from '../client/js/render/louisiana.js';
 import * as OREGON_SHIP from '../client/js/render/oregon.js';
-import { LOUISIANA_GUNS } from '../client/js/render/louisianaHull.data.js';
-import { OREGON_GUNS } from '../client/js/render/oregonHull.data.js';
+import { GUNS as LOUISIANA_GUNS } from '../client/js/render/louisianaHull.data.js';
+import { GUNS as OREGON_GUNS } from '../client/js/render/oregonHull.data.js';
 import {
   buildBrooklyn, shellAt as brooklynShellAt, keelY as brooklynKeel, deckOver as brooklynSheer, zAt as brooklynZAt,
   CAT_X as BROOKLYN_CAT_X, CAT_Z as BROOKLYN_CAT_Z,

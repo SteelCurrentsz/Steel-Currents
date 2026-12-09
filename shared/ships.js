@@ -11531,6 +11531,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Louisiana is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   louisiana: {
     // USS Louisiana: a fast battleship of the United States Navy, of the
     // generation after the Iowas -- a Montana's hull drawn out for speed --
@@ -11598,7 +11602,7 @@ export const SHIP_CLASSES = {
     // forward and the two after pairs stowed aft -- the Tillman's gun, laid
     // by the same directors.
     secondary: {
-      name: '5"/54 Mk 16', role: 'dp',
+      name: '5"/54 Mk 16', role: 'dp', piece: 'sec',
       elev: { min: -0.26, max: 1.48 },
       reach: 7.38,
       caliber: 127, reload: 3.0, traverse: 0.44, range: 9800, sigma: 1.6,
@@ -14942,6 +14946,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Oregon is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   oregon: {
     // USS Oregon: a super battleship of the United States Navy, the Tillman's
     // smaller and faster sister -- ten 18-inch/48 in five twin turrets, A and
@@ -15012,7 +15020,7 @@ export const SHIP_CLASSES = {
     // Her 5-inch/54 twins, four a side: the two forward pairs stowed forward
     // and the two after pairs stowed aft -- the Tillman's gun.
     secondary: {
-      name: '5"/54 Mk 16', role: 'dp',
+      name: '5"/54 Mk 16', role: 'dp', piece: 'sec',
       elev: { min: -0.26, max: 1.48 },
       reach: 7.71,
       caliber: 127, reload: 3.0, traverse: 0.44, range: 9800, sigma: 1.6,
@@ -15086,8 +15094,8 @@ export const SHIP_CLASSES = {
             { x: 7.206, z: 18.942, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.49 },
             { x: -6.473, z: 8.983, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 15.49 },
             { x: 6.537, z: 8.983, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.49 },
-            { x: -5.675, z: 6.767, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
-            { x: 5.739, z: 6.767, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
+            { x: -6.385, z: 5.804, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
+            { x: 6.449, z: 5.804, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
             { x: -10.165, z: -11.047, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 10.73 },
             { x: 10.229, z: -11.047, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 10.73 },
             { x: -10.165, z: -14.528, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 10.73 },

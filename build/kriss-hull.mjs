@@ -1122,7 +1122,10 @@ export async function prepare(cfg) {
       }
       const s = new Set();
       for (const p of parts) {
-        if (taken.has(p) || kept(p) || !claim(box, p, { hullToo: box.hullToo ?? spec.hullToo, nodes: spec.nodes })) continue;
+        // `also`: more boxes whose runs are this mounting's too -- the rafts
+        // and hoods on a turret's roof, of pieces that draw others on her deck.
+        const opt = { hullToo: box.hullToo ?? spec.hullToo, nodes: spec.nodes };
+        if (taken.has(p) || kept(p) || !(claim(box, p, opt) || (box.also || []).some((b) => claim(b, p, { ...opt, hullToo: b.hullToo ?? opt.hullToo })))) continue;
         taken.add(p);
         for (const t of p.tris) s.add(t);
       }

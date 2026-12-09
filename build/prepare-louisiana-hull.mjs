@@ -1,61 +1,63 @@
+// DONOTREDO: the Louisiana is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Louisiana off the owner's model of her -- "US Battleship Louisiana" by
 // 全斗焕 (https://skfb.ly/o6Ant), under Creative Commons Attribution 4.0,
-// credited on the game's Credits screen -- through build/textured-hull.mjs:
-// her hull, her superstructure, her funnels, her masts and every fitting on
-// her as one painted mesh, and every mounting of hers that trains -- her
-// 16-inch turrets, her 5-inch/54 twins, her 76 mm twins and her 20 mm --
-// cut free of her, each as the model drew it; and her screws.
+// credited on the game's Credits screen -- through build/kriss-hull.mjs: her
+// hull, her superstructure, her funnels and her masts as one mesh in the
+// Satsuma's colours, and every mounting of hers that trains cut free of her,
+// each as the model drew it: her four twin 16-inch turrets, her ten 5-inch/54
+// twins, her eighteen enclosed 3-inch/50 twins (her 76 mm) and her forty
+// 20 mm Oerlikons; and her four screws.
+//
+// A World of Warships export: its pieces are named for what they are, and
+// each kind of gun is found by its pieces' names. None of the model's own
+// pictures is used: they were the game's.
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
-//   node build/prepare-louisiana-hull.mjs [model.glb]
-import { prepare } from './textured-hull.mjs';
+//   node build/prepare-louisiana-hull.mjs
+import { prepare } from './kriss-hull.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+
+// The model's pieces that draw her turrets: the gunhouses, their 16-inch
+// barrels, and the life rafts, net baskets and periscopes on them, which
+// train with them.
+const TURRET = [15, 16, 17, 19, 20];
+const turret = (z0, z1) => ({ x: [-8, 8], y: [5, 16], z: [z0, z1], nodes: TURRET });
+const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
 
 await prepare({
-  name: 'Louisiana', script: 'build/prepare-louisiana-hull.mjs', prefix: 'LOUISIANA',
+  name: 'Louisiana', script: 'build/prepare-louisiana-hull.mjs',
   src: 'assets/models/us_battleship_louisiana-maximum-compressed.glb',
   out: 'client/js/render/louisianaHull.data.js',
   credit: '"US Battleship Louisiana" by 全斗焕 (https://skfb.ly/o6Ant), CC BY 4.0',
-  // The model's 188 units stem to stern brought up to 281 m over all -- a
-  // Montana's length, and her beam comes out a Montana's too, 36.9 m -- with
-  // its waterline where the model has it, at y = 0, which puts her keel
-  // 10.9 m under it.
-  loa: 281,
-  shell: /asb040_ohio_1945_hull_98_0/,
-  painted: /asb040_ohio_1945_(hull|deckhouse)_\d/,
-  // The grating and the netting drawn as single sheets with a see-through
-  // texture over them, which the fleet's plating would draw as blocks of black.
-  drop: /_alpha|floater_net_basket_grid/i,
-  deepY: -5,
-  // Where her dazzle ends and her boot-topping begins.
-  bootTop: +(process.env.BOOT ?? 0.6),
-  // Her guns' paint cut finer, and their atlases read whole and sharp: the
-  // black bands round her barrels and her muzzles come out edges, not smears.
-  finePaint: /agm182|16in50|ags145|3in50|Chikugo|Material #476/,
-  crisp: /agm182|16in50|ags145/,
+  // The model brought up to 281 m over all, 10.9 m deep.
+  loa: 281, draught: 10.9, bow: '+z', groupDepth: 2,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
+  rigging: { y: 14 },
+  // The gratings and nets drawn as single see-through sheets, which would
+  // come out solid plates.
+  drop: [/_alpha|floater_net_basket_grid/i],
   kinds: {
-    // Her four twin 16-inch turrets: A and B forward, B superfiring; X
-    // superfiring over Y aft. The model draws their gunhouses in one piece and
-    // their barrels in another.
-    // The roof periscopes, the life rafts and their net baskets hung on the
-    // gunhouses' flanks go round with them; each turret is seated off its
-    // gunhouse alone, which the rafts hang lower than, and trains about the
-    // middle of its barbette's ring, not of ring and skirt together.
-    main: { house: /agm182_18in48_mk1_twin/, fit: /16in50_mk7|am133_boat_7_543|am777_periscope_717|am073_floater_net_basket_545/,
-      gap: 0, min: 300, reach: 3, count: 4, seatHouse: true, ring: true },
-    // Her ten 5-inch/54 twins, five a side.
-    sec: { house: /ags145_5in54/, gap: 0.3, min: 150, reach: 1.5, count: 10 },
-    // Her eighteen 3-inch/50 twins in their enclosed gunhouses -- her 76 mm --
-    // drawn out of several pieces of the model each.
-    dp: { house: /Chikugo-class_material|Material #476|3in50_twin_mark_33/, gap: 0.3, min: 300, reach: 1.2, count: 18 },
-    // Her forty 20 mm Oerlikons.
-    aa: { house: /20mm_oerlikon/, gap: 0.2, min: 100, reach: 0.8, count: 40 },
-    screw: { house: /propeller/, gap: 0.3, count: 4 },
-  },
-  guns: {
-    main: { guns: 2, minLen: 2 },
-    sec: { guns: 2, minLen: 1.0 },
-    dp: { guns: 2, minLen: 0.8 },
-    // An Oerlikon trains whole on its pedestal.
-    aa: { whole: true },
+    // A and B forward, B superfiring; X superfiring over Y aft. A's and Y's
+    // boxes first, so that what stands on their roofs is theirs and not the
+    // superfiring turret's whose barrels lie over it.
+    main: { boxes: [turret(63, 96), turret(41, 75), turret(-96, -59), turret(-70, -37)],
+      // Each trains about the middle of its barbette's ring, not of its
+      // gunhouse and the skirt hung off the back of it.
+      gun: { guns: 2, minLen: 2, tris: 4500, error: 0.004, test: (p) => p.pz1 - p.pz0 > 5 && p.px1 - p.px0 < 2,
+        pivots: [[-0.001, 73.487], [-0.001, 52.835], [-0.001, -69.997], [-0.001, -48.059]] } },
+    sec: named('ags145_5in54', [3, 11], { guns: 2, minLen: 1.0, tris: 1400, error: 0.006 }),
+    // The 3-inch twins are drawn in several pieces of the model each.
+    dp: named('Chikugo-class_material|Material #476|3in50_twin_mark_33', [2, 7], { guns: 2, minLen: 0.8, tris: 1200, error: 0.006 }, { minFaces: 300 }),
+    aa: named('20mm_oerlikon', [0.8, 3], { whole: true, tris: 600, error: 0.01 }, { gap: 0.2 }),
+    screw: { auto: { regions: [{}], names: 'propeller', size: [2, 8], gap: 0.3 } },
   },
 });
