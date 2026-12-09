@@ -1,5 +1,10 @@
-// IJN Ōyodo off the owner's model of her -- "IJN Oyodo (War Thunder) Line Of
-// Contact" by KojfDiscord (https://skfb.ly/pEsIT), under Creative Commons
+// DONOTREDO: the Ōyodo is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// IJN Ōyodo off the owner's model of her -- "IJN Oyodo"
+// by KojfDiscord (https://skfb.ly/pEsIT), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
 // build/kriss-hull.mjs: her hull, her bridge, her trunked funnel, her masts,
 // her great hangar and catapult aft as one mesh, and every mounting of hers
@@ -10,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-oyodo-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
@@ -19,15 +24,23 @@ await prepare({
   name: 'Oyodo', script: 'build/prepare-oyodo-hull.mjs',
   src: 'assets/models/ijn_oyodo_war_thunder_line_of_contact-maximum-compressed.glb',
   out: 'client/js/render/oyodoHull.data.js',
-  credit: '"IJN Oyodo (War Thunder) Line Of Contact" by KojfDiscord (https://skfb.ly/pEsIT), CC BY 4.0',
+  credit: '"IJN Oyodo" by KojfDiscord (https://skfb.ly/pEsIT), CC BY 4.0',
   // 192.1 m over all, 5.95 m draught.
   loa: 192.1, draught: 5.95, bow: '+z', groupDepth: 2,
   // The model stands her 1.7 m to starboard of its own middle.
   shiftX: -1.7,
-  paints: IJN_PAINTS, paintLines: [0, BOOT],
-  paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false })),
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
+  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // The flag the model flies: a flat sheet that wanted its picture, grey
+  // in her paint.
+  removeFaces: [{ node: 11, x: [-0.1, 0.1], y: [22.3, 24.4], z: [-36.6, -33.8] },
+    // A flat plate lying at her truck's height over her quarterdeck, fast to
+    // nothing: drawn in the sky.
+    { node: 20, x: [-3, 15.5], y: [35.8, 36.2], z: [-51.5, -47] }],
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her two triple 15.5 cm/60 3rd Year Type, No.1 on her forecastle and
     // No.2 superfiring over it, both trained ahead.

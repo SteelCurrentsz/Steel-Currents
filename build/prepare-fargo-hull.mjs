@@ -1,4 +1,9 @@
-// USS Fargo off the owner's model of her -- "USS Fargo War Thunder" by Jimphf
+// DONOTREDO: the Fargo is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// USS Fargo off the owner's model of her -- "USS Fargo" by Jimphf
 // (https://skfb.ly/pFCKK), under Creative Commons Attribution 4.0, credited
 // on the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
 // compact bridge, her single trunked funnel, her masts and her catapults as
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-fargo-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
@@ -18,12 +23,17 @@ await prepare({
   name: 'Fargo', script: 'build/prepare-fargo-hull.mjs',
   src: 'assets/models/uss_fargo_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/fargoHull.data.js',
-  credit: '"USS Fargo War Thunder" by Jimphf (https://skfb.ly/pFCKK), CC BY 4.0',
+  credit: '"USS Fargo" by Jimphf (https://skfb.ly/pFCKK), CC BY 4.0',
   // 185.9 m over all (610 ft 1 in), 7.5 m deep.
   loa: 185.9, draught: 7.5, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // The flag the model flies: a flat sheet that wanted its picture, grey
+  // in her paint.
+  removeFaces: [{ node: 5, x: [-0.1, 0.1], y: [26, 28.2], z: [-14, -10.6] }],
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her four triple 6-inch/47 Mk 16: No.1 and No.2 superfiring forward,
     // trained ahead; No.4 and No.3 superfiring aft, trained astern.

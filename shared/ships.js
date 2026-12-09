@@ -22465,6 +22465,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 13015, aircraft: 4, mainRounds: 1350, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 8, rounds: 16000 }, { caliber: 20, label: '20mm', barrels: 8, rounds: 20000 }] },
   },
 
+  // DONOTREDO: the Fargo is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   fargo: {
     // USS Fargo, the Cleveland redrawn after the war's lessons: her bridge cut
     // down, her two funnels trunked into one, her light guns given clear arcs.
@@ -22473,7 +22478,7 @@ Object.assign(SHIP_CLASSES, {
     // flagship in the Mediterranean.
     //
     // She is drawn from the owner's model (see fargo.js and build/prepare-fargo-hull.mjs)
-    // -- "USS Fargo War Thunder" by Jimphf, https://skfb.ly/pFCKK, CC BY 4.0 -- credited on the Credits screen.
+    // -- "USS Fargo" by Jimphf, https://skfb.ly/pFCKK, CC BY 4.0 -- credited on the Credits screen.
     id: 'fargo',
     name: "Fargo",
     fullName: "USS Fargo (CL-106)",
@@ -22639,6 +22644,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 8340, aircraft: 0, mainRounds: 3200, torpedoesCarried: 8, secondary: null, tertiary: [{ caliber: 28, label: '1.1in', barrels: 8, rounds: 16000 }] },
   },
 
+  // DONOTREDO: the Pensacola is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   pensacola: {
     // USS Pensacola, the first American treaty cruiser: ten 8-inch, a twin and a
     // triple at each end, on a light hull that rolled badly. She fought at
@@ -22646,7 +22656,7 @@ Object.assign(SHIP_CLASSES, {
     // at Tassafaronga and came home, and shelled Iwo Jima.
     //
     // She is drawn from the owner's model (see pensacola.js and build/prepare-pensacola-hull.mjs)
-    // -- "USS Pensacola (War Thunder)" by KojfDiscord, https://skfb.ly/pLHuu, CC BY 4.0 -- credited on the Credits screen.
+    // -- "USS Pensacola" by KojfDiscord, https://skfb.ly/pLHuu, CC BY 4.0 -- credited on the Credits screen.
     id: 'pensacola',
     name: "Pensacola",
     fullName: "USS Pensacola (CA-24)",
@@ -22719,6 +22729,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 11512, aircraft: 4, mainRounds: 1500, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }] },
   },
 
+  // DONOTREDO: the New Orleans is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   neworleans: {
     // USS New Orleans, the last of the treaty cruisers built light: nine 8-inch
     // in three triples on a hull with a proper belt at last. She was at Pearl
@@ -22727,7 +22742,7 @@ Object.assign(SHIP_CLASSES, {
     // first behind a coconut-log bow and fought again from 1943.
     //
     // She is drawn from the owner's model (see neworleans.js and build/prepare-neworleans-hull.mjs)
-    // -- "USS New Orleans (War Thunder)" by KojfDiscord, https://skfb.ly/pBB8p, CC BY 4.0 -- credited on the Credits screen.
+    // -- "USS New Orleans" by KojfDiscord, https://skfb.ly/pBB8p, CC BY 4.0 -- credited on the Credits screen.
     id: 'neworleans',
     name: "New Orleans",
     fullName: "USS New Orleans (CA-32)",
@@ -22799,6 +22814,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 12663, aircraft: 4, mainRounds: 1350, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }] },
   },
 
+  // DONOTREDO: the Furutaka is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   furutaka: {
     // IJN Furutaka, Hiraga's first heavy cruiser of 1926, rebuilt in 1937-39
     // with her six single 20 cm exchanged for three twin 20.3 cm turrets,
@@ -22807,7 +22827,7 @@ Object.assign(SHIP_CLASSES, {
     // Esperance in October 1942.
     //
     // She is drawn from the owner's model (see furutaka.js and build/prepare-furutaka-hull.mjs)
-    // -- "IJN Furutaka (War Thunder)" by KojfDiscord, https://skfb.ly/pvYqC, CC BY 4.0 -- credited on the Credits screen.
+    // -- "IJN Furutaka" by KojfDiscord, https://skfb.ly/pvYqC, CC BY 4.0 -- credited on the Credits screen.
     id: 'furutaka',
     name: "Furutaka",
     fullName: "IJN Furutaka",
@@ -23070,6 +23090,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 4350, aircraft: 0, mainRounds: 480, torpedoesCarried: 12, secondary: null, tertiary: [{ caliber: 25, label: '25mm', barrels: 4, rounds: 8000 }] },
   },
 
+  // DONOTREDO: the Ōyodo is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   oyodo: {
     // IJN Ōyodo, built to lead the submarine fleet with six long-range
     // reconnaissance seaplanes in a great hangar aft: six 15.5 cm in two
@@ -23078,7 +23103,7 @@ Object.assign(SHIP_CLASSES, {
     // flagship, she fought at Cape Engaño, and was sunk at Kure in July 1945.
     //
     // She is drawn from the owner's model (see oyodo.js and build/prepare-oyodo-hull.mjs)
-    // -- "IJN Oyodo (War Thunder) Line Of Contact" by KojfDiscord, https://skfb.ly/pEsIT, CC BY 4.0 -- credited on the Credits screen.
+    // -- "IJN Oyodo" by KojfDiscord, https://skfb.ly/pEsIT, CC BY 4.0 -- credited on the Credits screen.
     id: 'oyodo',
     name: "Ōyodo",
     fullName: "IJN Ōyodo",

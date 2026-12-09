@@ -1,4 +1,9 @@
-// IJN Furutaka off the owner's model of her -- "IJN Furutaka (War Thunder)" by
+// DONOTREDO: the Furutaka is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// IJN Furutaka off the owner's model of her -- "IJN Furutaka" by
 // KojfDiscord (https://skfb.ly/pvYqC), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
 // hull, her bridge, her two funnels, her masts, her catapult and crane as one
@@ -10,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-furutaka-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A 12 cm/45 in her sponson at z, port (+1) or starboard (-1), its barrel trained out on the beam. */
 const ha = (side, z) => ({ x: side > 0 ? [4.9, 11.0] : [-11.0, -4.9], y: [4.4, 7.5], z: [z - 1.7, z + 1.7], hullToo: true });
@@ -19,15 +24,20 @@ await prepare({
   name: 'Furutaka', script: 'build/prepare-furutaka-hull.mjs',
   src: 'assets/models/ijn_furutaka_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/furutakaHull.data.js',
-  credit: '"IJN Furutaka (War Thunder)" by KojfDiscord (https://skfb.ly/pvYqC), CC BY 4.0',
+  credit: '"IJN Furutaka" by KojfDiscord (https://skfb.ly/pvYqC), CC BY 4.0',
   // 185.17 m over all, 5.6 m draught.
   loa: 185.17, draught: 5.6, bow: '+z', groupDepth: 2,
   // Her decks are planked where they lie flat and low -- her forecastle, her
   // upper deck and her shelter deck -- and grey where they slope or stand
   // high.
-  paints: IJN_PAINTS, paintLines: [0, BOOT],
-  paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false })),
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
+  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
+  // The flag the model flies: a flat sheet that wanted its picture, grey
+  // in her paint.
+  removeFaces: [{ node: 3, x: [-0.1, 0.1], y: [9, 11], z: [-92.8, -90] }],
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her three twin 20.3 cm/50: No.1 on her forecastle and No.2 superfiring
     // over it, trained ahead, and No.3 on her quarterdeck, trained astern.

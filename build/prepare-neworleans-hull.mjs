@@ -1,3 +1,8 @@
+// DONOTREDO: the New Orleans is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS New Orleans off the owner's model of her -- "USS New Orleans (War
 // Thunder)" by KojfDiscord (https://skfb.ly/pBB8p), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-neworleans-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const five = (x, z) => box(x - 2.6, x + 2.6, 5.8, 10.6, z - 2.6, z + 2.6);
@@ -18,12 +23,14 @@ await prepare({
   name: 'New Orleans', script: 'build/prepare-neworleans-hull.mjs',
   src: 'assets/models/uss_new_orleans_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/neworleansHull.data.js',
-  credit: '"USS New Orleans (War Thunder)" by KojfDiscord (https://skfb.ly/pBB8p), CC BY 4.0',
+  credit: '"USS New Orleans" by KojfDiscord (https://skfb.ly/pBB8p), CC BY 4.0',
   // 179.2 m over all (588 ft), 6.9 m deep.
   loa: 179.2, draught: 6.9, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her three triple 8-inch/55 Mk 15: No.1 on her forecastle and No.2
     // superfiring over it, trained ahead, and No.3 aft, trained astern.

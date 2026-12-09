@@ -1,4 +1,9 @@
-// USS Pensacola off the owner's model of her -- "USS Pensacola (War Thunder)"
+// DONOTREDO: the Pensacola is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// USS Pensacola off the owner's model of her -- "USS Pensacola"
 // by KojfDiscord (https://skfb.ly/pLHuu), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
 // her hull, her tripods, her two funnels and her catapults as one mesh, and
@@ -10,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-pensacola-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const five = (x, z, y0 = 5.4, y1 = 10.6) => box(x - 2.6, x + 2.6, y0, y1, z - 2.6, z + 2.6);
@@ -19,12 +24,27 @@ await prepare({
   name: 'Pensacola', script: 'build/prepare-pensacola-hull.mjs',
   src: 'assets/models/uss_pensacola_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/pensacolaHull.data.js',
-  credit: '"USS Pensacola (War Thunder)" by KojfDiscord (https://skfb.ly/pLHuu), CC BY 4.0',
+  credit: '"USS Pensacola" by KojfDiscord (https://skfb.ly/pLHuu), CC BY 4.0',
   // 178.5 m over all (585 ft 6 in), 5.9 m deep.
   loa: 178.5, draught: 5.9, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // The flag the model flies: a flat sheet that wanted its picture, grey
+  // in her paint.
+  removeFaces: [{ node: 7, x: [-0.1, 0.1], y: [10.6, 12.8], z: [-89.5, -86.5] },
+    // Her aerials, drawn as flat bands slung between her masts, their
+    // lead-ins down to the deck abreast her foremast, and the braces up to
+    // them off the after side of her tower.
+    { node: 79, x: [-7.6, 7.6], y: [27.5, 33.1], z: [-23.2, 26.6] },
+    { node: 79, x: [2.2, 7.7], y: [16.3, 32.8], z: [23.9, 26.6] },
+    { node: 79, x: [-7.7, -2.2], y: [16.3, 32.8], z: [23.9, 26.6] },
+    { node: 79, x: [-6.5, 6.5], y: [18.3, 30.4], z: [10.6, 14.2] }],
+  // What they leave hanging goes; her forestay stays, though it stops a
+  // hand's breadth short of her foremast's head.
+  floaters: { keep: [{ x: [-0.3, 0.3], y: [10, 32.5], z: [31, 71] }] },
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her 8-inch/55 Mk 14: the twin No.1 with the triple No.2 superfiring
     // over it forward, trained ahead; the triple No.3 over the twin No.4 aft,

@@ -475,7 +475,8 @@ The owner asked for every ship off a Sketchfab model to be remade off that
 model, in the Satsuma's textures, free of War Thunder / World of Warships
 traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
-Fletcher, Tone, Akizuki, Atlanta, Aoba. The recipe, per ship:
+Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
+Ōyodo, Fargo, New Orleans, Pensacola. The recipe, per ship:
 
 - Build script: `paints: SATSUMA_PAINTS`, `paint: inSatsuma(<her own paint>)`,
   `deckPaints: ['wood']` (build/kriss-paints.mjs). `inSatsuma` keeps her own
