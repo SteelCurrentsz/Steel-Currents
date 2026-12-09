@@ -2067,7 +2067,7 @@ export async function prepare(cfg) {
       const l = lanes[laneOf(x)];
       l.sz += z; l.sy += y; l.szz += z * z; l.szy += z * y; l.n++; l.sx += x; l.tip = Math.max(l.tip, z);
     }
-    if (lanes.some((l) => l.n < 3)) { if (process.env.PARTS) console.log("bores", face, cuts, lanes.map((l) => l.n), bar.P.length / 3); throw new Error(`a gun of ${guns} has a barrel with no points to it`); }
+    if (lanes.some((l) => l.n < 3)) { if (process.env.PARTS) console.log("bores", face, cuts, lanes.map((l) => l.n), bar.P.length / 3); throw new Error(`${CUR_KIND}: a gun of ${guns} has a barrel with no points to it`); }
     const fits = lanes.map((l) => {
       const den = l.n * l.szz - l.sz * l.sz;
       const slope = Math.abs(den) > 1e-9 ? (l.n * l.szy - l.sz * l.sy) / den : 0;
