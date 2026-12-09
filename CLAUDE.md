@@ -512,7 +512,9 @@ before picking, and take only your own side's:
   Done (DONOTREDO): Louisiana, Oregon, Alaska (the Puerto Rico rebuilt off
   the Alaska's new guns; she borrows them at build time), Indianapolis, North
   Carolina (her 1945 Bofors and Oerlikons are the Alaska's, planted), Liberty (steel decks; her Oerlikons
-  are the KGV's, borrowed, as a test asks for them). A test
+  are the KGV's, borrowed, as a test asks for them), Brooklyn (her 5"/25s are
+  the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
+  are seaplaneFits.js's, `astern: true` for a pair stowed pointing aft). A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,

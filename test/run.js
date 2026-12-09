@@ -241,9 +241,8 @@ import { GUNS as LOUISIANA_GUNS } from '../client/js/render/louisianaHull.data.j
 import { GUNS as OREGON_GUNS } from '../client/js/render/oregonHull.data.js';
 import {
   buildBrooklyn, shellAt as brooklynShellAt, keelY as brooklynKeel, deckOver as brooklynSheer, zAt as brooklynZAt,
-  CAT_X as BROOKLYN_CAT_X, CAT_Z as BROOKLYN_CAT_Z,
+  brooklynSurfaceY, MOUNT_SEATS as BROOKLYN_SEATS,
 } from '../client/js/render/brooklyn.js';
-import { brooklynSurfaceY, MOUNT_SEATS as BROOKLYN_SEATS } from '../client/js/render/brooklynHull.js';
 import {
   buildTiconderoga, shellAt as ticonderogaShellAt, keelY as ticonderogaKeel, deckOver as ticonderogaSheer, zAt as ticonderogaZAt,
 } from '../client/js/render/ticonderoga.js';
@@ -1523,7 +1522,7 @@ check('every catapult hands her scout over where and the way the plot has her, a
   // fifty degrees off the way she was flying.
   const ships = [
     ['iowa', () => buildIowa({ breakaway: false })], ['cleveland', () => buildShip('cleveland')],
-    ['baltimore', buildBaltimore], ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts],
+    ['baltimore', buildBaltimore], ['brooklyn', () => buildShip('brooklyn')], ['massachusetts', buildMassachusetts],
     // Not the Yamato and the Musashi: their catapults are their models' own,
     // and do not train. The Shikishima's do (the class `satsuma`).
     ['fuso', buildFuso], ['kongo', () => buildShip('kongo')], ['satsuma', () => buildShip('satsuma')],
@@ -4318,7 +4317,8 @@ check("the Brooklyn's shell has no holes in it", () => {
 });
 
 check('the Brooklyn flies her scouts off her own catapults, off the quarter the plot puts them', () => {
-  const built = buildBrooklyn();
+  const built = buildShip('brooklyn');
+  const [BROOKLYN_CAT_X, , BROOKLYN_CAT_Z] = SEAPLANE_FITS.brooklyn.at;
   const g = built.group;
   const deck = g.userData.deck;
   const cats = deck.cats;
@@ -4336,7 +4336,8 @@ check('the Brooklyn flies her scouts off her own catapults, off the quarter the 
   }
   for (let n = 0; n < 2; n++) {
     const t0 = n * 100;
-    g.userData.launch(t0);
+    // Each shot names its side, as the simulation's word does (`sd`).
+    g.userData.launch(t0, undefined, undefined, undefined, undefined, undefined, n === 0 ? -1 : 1);
     const live = deck.live;
     let away = null;
     for (let t = t0; t <= t0 + 20; t += 1 / 600) {
@@ -36257,7 +36258,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     const fwd = new THREE.Vector3();
     const builders = [
       ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', buildBaltimore],
-      ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
+      ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
       ['bismarck', buildBismarck], ['kgv', () => buildShip('kgv')],
       ...Object.keys(SEAPLANE_FITS).map((id) => [id, () => buildShip(id)]),
     ];

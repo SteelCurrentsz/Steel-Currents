@@ -3735,6 +3735,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Brooklyn is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
   brooklyn: {
     // USS Brooklyn (CL-40), the name ship of the American "six-inch cruisers":
     // the London Treaty closed the heavy cruiser to new building, the Mogamis
@@ -3788,22 +3792,22 @@ export const SHIP_CLASSES = {
     armor: { belt: 143, deck: 51, citadel: 143, bow: 25, superstructure: 16 },
     turrets: [
       // Each where the model stands it (see build/prepare-brooklyn-hull.mjs).
-      { id: 0, name: '1', x: 0, z: 56.942, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.89 },
-      { id: 1, name: '2', x: 0, z: 44.789, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 10.41 },
+      { id: 0, name: '1', x: 0, z: 56.932, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.89 },
+      { id: 1, name: '2', x: 0, z: 44.779, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 10.41 },
       // No.3, down on her main deck between No.2's barbette and her bridge,
       // faces astern and fires on either beam: never dead astern, into the
       // face of her own bridge (the arc survey finds her fire dead there).
-      { id: 2, name: '3', x: 0, z: 34.568, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 3, my: 8.17,
+      { id: 2, name: '3', x: 0, z: 34.578, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 3, my: 8.17,
         mask: [[2.69, -2.69]] },
-      { id: 3, name: '4', x: 0, z: -43.763, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.67 },
-      { id: 4, name: '5', x: 0, z: -54.085, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 8.63 },
+      { id: 3, name: '4', x: 0, z: -43.75, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.67 },
+      { id: 4, name: '5', x: 0, z: -54.072, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 8.63 },
     ],
     gun: {
       name: '6"/47 Mk 16', role: 'surface',
       // Five below the horizontal to sixty up.
       elev: { min: -0.087, max: 1.047 },
       // Pivot to muzzle on the model's turret.
-      reach: 8.37,
+      reach: 8.38,
       caliber: 152, reload: 6.4, traverse: 0.31, range: 15400, sigma: 1.7,
       shells: shells(152, 3300, 2500, 165, 812, 0.12),
     },
@@ -3813,21 +3817,21 @@ export const SHIP_CLASSES = {
     // superstructure, on the decks the model stands its twins on: quick to
     // load at any elevation, short in the barrel and short in the range.
     secondary: {
-      name: '5"/25 Mk 10', role: 'dp',
+      name: '5"/25 Mk 10', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.262, max: 1.484 },
-      reach: 3.97,
+      reach: 3.54,
       caliber: 127, reload: 3.5, traverse: 0.5, range: 7400, sigma: 1.2,
       shells: shells(127, 1900, 1650, 64, 657, 0.07),
       mounts: [
-        { x: -6.9, z: 15.5, angle: -1.2, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 6.9, z: 15.5, angle: 1.2, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
-        { x: -6.9, z: 10.0, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 6.9, z: 10.0, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
-        { x: -5.3, z: -20.0, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 5.3, z: -20.0, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
-        { x: -6.5, z: -24.3, angle: -1.9, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 6.5, z: -24.3, angle: 1.9, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
+        { x: -6.9, z: 15.5, angle: -1.2, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 6.9, z: 15.5, angle: 1.2, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
+        { x: -6.9, z: 10, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 6.9, z: 10, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
+        { x: -5.3, z: -20, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 5.3, z: -20, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
+        { x: -6.5, z: -24.3, angle: -1.9, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 6.5, z: -24.3, angle: 1.9, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
       ],
     },
     aa: {
@@ -3838,13 +3842,13 @@ export const SHIP_CLASSES = {
         // after superstructure, facing astern.
         { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, piece: 'quad',
           mounts: [
-            { x: -6.55, z: 2.435, angle: -1.57, arc: 1.75, rest: -Math.PI / 2, guns: 4, my: 11.15 },
-            { x: 6.55, z: 2.435, angle: 1.57, arc: 1.75, rest: Math.PI / 2, guns: 4, my: 11.15 },
-            { x: -2.424, z: -31.777, angle: -2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.15 },
-            { x: 2.424, z: -31.777, angle: 2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.15 },
+            { x: -6.31, z: 2.435, angle: -1.57, arc: 1.75, rest: -Math.PI / 2, guns: 4, my: 11.19 },
+            { x: 6.311, z: 2.435, angle: 1.57, arc: 1.75, rest: Math.PI / 2, guns: 4, my: 11.19 },
+            { x: -2.424, z: -31.537, angle: -2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
+            { x: 2.424, z: -31.537, angle: 2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
           ] },
         // And her two twin 40 mm, on her forecastle ahead of No.1.
-        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400,
+        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, build: 'twinBofors',
           mounts: [
             { x: -2.6, z: 72.2, angle: -0.6, arc: 1.9, rest: 0, guns: 2, my: 9.1 },
             { x: 2.6, z: 72.2, angle: 0.6, arc: 1.9, rest: 0, guns: 2, my: 9.1 },
@@ -3866,17 +3870,14 @@ export const SHIP_CLASSES = {
             { x: 7.473, z: -42.483, angle: 1.9, arc: 1.6, rest: Math.PI, guns: 1, my: 8.15 },
             { x: -4.513, z: -86.402, angle: -2.4, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
             { x: 4.514, z: -86.402, angle: 2.4, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
-          ] },
-        // And the six the model leaves off her: a pair abreast No.3 turret, a
-        // pair on her quarterdeck abreast No.4, and a pair right aft.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800,
-          mounts: [
-            { x: -7.4, z: 28.0, angle: -1.3, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 7.8 },
-            { x: 7.4, z: 28.0, angle: 1.3, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 7.8 },
-            { x: -7.3, z: -48.0, angle: -1.8, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 7.7 },
-            { x: 7.3, z: -48.0, angle: 1.8, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 7.7 },
-            { x: -3.2, z: -90.0, angle: -2.6, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
-            { x: 3.2, z: -90.0, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
+            // And the six the model leaves off her, copies of its own: a pair
+            // abreast No.3, a pair abreast No.4, and a pair right aft.
+            { x: -7.4, z: 28.0, angle: -1.3, arc: 1.6, rest: -Math.PI / 2, guns: 1, copy: true, my: 7.8 },
+            { x: 7.4, z: 28.0, angle: 1.3, arc: 1.6, rest: Math.PI / 2, guns: 1, copy: true, my: 7.8 },
+            { x: -7.3, z: -48.0, angle: -1.8, arc: 1.6, rest: -Math.PI / 2, guns: 1, copy: true, my: 7.7 },
+            { x: 7.3, z: -48.0, angle: 1.8, arc: 1.6, rest: Math.PI / 2, guns: 1, copy: true, my: 7.7 },
+            { x: -3.2, z: -90.0, angle: -2.6, arc: 1.6, rest: Math.PI, guns: 1, copy: true, my: 8.3 },
+            { x: 3.2, z: -90.0, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 1, copy: true, my: 8.3 },
           ] },
       ],
     },
@@ -27145,6 +27146,7 @@ export const FITTED_SCOUTS = {
   wichita: { type: 'kingfisher', squadrons: 2, per: 2, run: [134.5, 1.807, 1.16, 24.9] },
   louisiana: { type: 'kingfisher', squadrons: 2, per: 2, run: [190.3, 2.308, 1.53, 23.4] },
   northcarolina: { type: 'kingfisher', squadrons: 2, per: 2, run: [125.6, 1.722, 1.0, 22.4] },
+  brooklyn: { type: 'kingfisher', squadrons: 2, per: 2, run: [176.5, 2.353, 1.982, 24.9] },
   tennessee: { type: 'kingfisher', squadrons: 1, per: 2, run: [177.7, -2.398, -1.942, 23.0, 1] },
   alaska: { type: 'kingfisher', squadrons: 2, per: 1, run: [138.1, 0.98, 0.9, 26.5] },
   indianapolis: { type: 'kingfisher', squadrons: 2, per: 1, run: [131.5, -1.306, -1.235, 29.4, 1] },
