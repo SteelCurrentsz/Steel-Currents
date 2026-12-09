@@ -479,7 +479,7 @@ Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
-H-class, Andrea Doria. Two sessions share the rest; fetch and merge
+H-class, Andrea Doria, Tosa, Napoli. Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,

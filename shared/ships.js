@@ -12931,6 +12931,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Tosa is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   tosa: {
     // IJN Tosa, the second of the Kaga-class battleships: ten 41 cm/45 in
     // five twin turrets, twenty 14 cm in casemates and 39,900 tons, launched
@@ -14395,7 +14400,7 @@ export const SHIP_CLASSES = {
     // the London Treaty, bombed at Scapa Flow in 1939, and scrapped in 1946.
     //
     // She is drawn from the owner's model of her (see ironduke.js and
-    // build/prepare-ironduke-hull.mjs) -- "HMS Iron Duke (War Thunder)" by
+    // build/prepare-ironduke-hull.mjs) -- "HMS Iron Duke" by
     // KojfDiscord, CC BY 4.0 -- credited on the Credits screen.
     id: 'ironduke',
     name: 'Iron Duke',
@@ -24743,6 +24748,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 34800, aircraft: 3, mainRounds: 900, secondary: { caliber: 100, label: '10cm', barrels: 12, rounds: 4800 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 54, rounds: 54000 }] },
   },
 
+  // DONOTREDO: the Napoli is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   napoli: {
     // RN Napoli: the cruiser the Regia Marina's late studies for a fast heavy
     // cruiser of 1940 would have built -- nine 254 mm in three triple turrets,

@@ -1,3 +1,8 @@
+// DONOTREDO: the Napoli is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // Napoli off the owner's model of her -- "Napoli" by SB-129
 // (https://skfb.ly/oEKqB), under Creative Commons Attribution 4.0, credited
 // on the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -10,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-napoli-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RM_PAINTS, rmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rmPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
@@ -23,8 +28,11 @@ await prepare({
   credit: '"Napoli" by SB-129 (https://skfb.ly/oEKqB), CC BY 4.0',
   // 213 m over all, 7.5 m draught.
   loa: 213, draught: 7.5, bow: '+z', groupDepth: 2,
-  paints: RM_PAINTS, paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 9 && Math.abs(f.ny) > 0.97 ? 'deck' : rmPaint(f)), paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 9 && Math.abs(f.ny) > 0.97 ? 'deck' : rmPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  floaters: {},
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   kinds: {
     // Her three triple 254 mm: No.1 on her forecastle and No.2 superfiring

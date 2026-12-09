@@ -1,3 +1,8 @@
+// DONOTREDO: the Tosa is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Tosa off the owner's model of her -- "IJN Tosa Free Model (1920
 // Japanese Battleship)" by Mixmamo.studio (https://skfb.ly/pBFBZ), under
 // Creative Commons Attribution 4.0, credited on the game's Credits screen --
@@ -13,7 +18,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-tosa-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_BB_PAINTS, ijnBBPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs';
 
 /** A mounting: the model's pieces that draw it, wherever they stand. */
 const by = (...nodes) => ({ x: [-30, 30], y: [-20, 80], z: [-130, 130], nodes, hullToo: true });
@@ -27,8 +32,11 @@ await prepare({
   credit: '"IJN Tosa Free Model (1920 Japanese Battleship)" by Mixmamo.studio (https://skfb.ly/pBFBZ), CC BY 4.0',
   // 234.1 m over all, 9.4 m draught: the Tosa's as designed.
   loa: 234.1, draught: 9.4, bow: '+x', groupDepth: 2,
-  paints: IJN_BB_PAINTS, paint: ijnBBPaint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 50000, hullError: 0.005, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  floaters: {},
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.005, amax: 2.0,
   rigging: { y: 14 },
   kinds: {
     // Her five twin 41 cm/45 3rd Year Type: No.1 on her forecastle and No.2
