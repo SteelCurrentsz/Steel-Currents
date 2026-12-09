@@ -430,7 +430,7 @@ export class Effects {
     const k = Math.min(1.5, this.intensity);
     const sc = Math.min(2.2, scale);
     // Plating, splinters, fittings: black against the sky, tumbling, into
-    // the sea. Not one of them alight.
+    // the sea. Most of them cold.
     const bits = Math.round((8 + 10 * sc) * k);
     for (let i = 0; i < bits; i++) {
       const d = this.sphere(0.1);
@@ -438,7 +438,9 @@ export class Effects {
       this.shards.throw(x, y + 2, z, d.x * v * 0.7, (0.6 + Math.random() * 0.9) * v, d.z * v * 0.7, {
         life: 2.5 + Math.random() * 2.5,
         size: (0.3 + Math.pow(Math.random(), 2.5) * 1.6) * Math.sqrt(sc),
-        hot: 0,
+        // A few of them still alight as they go, so the burst reads as one
+        // from any range and not only as black specks.
+        hot: Math.random() < 0.35 ? 0.6 + Math.random() * 0.4 : 0,
       });
     }
     this.smokeOver(x, y + 2, z, 0.9 + 0.9 * scale, {

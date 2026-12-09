@@ -30,7 +30,7 @@ import {
 } from '../../../shared/works.js';
 import { groundHeight, rawGround } from '../../../shared/world.js';
 import { Civilians } from './civilians.js';
-import { townModel, townKinds } from './townModel.js';
+import { Collapse } from './collapse.js';
 
 // ---------------------------------------------------------------------------
 // Textures, painted once
@@ -300,57 +300,6 @@ const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const col = (hex, k = 1) => [lin(((hex >> 16) & 255) / 255) * k, lin(((hex >> 8) & 255) / 255) * k, lin((hex & 255) / 255) * k];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-/**
- * A modelled building, stretched onto its footprint and up to the height the
- * battle has it standing to (spire, clock and all), a shade lighter or darker
- * than the next one built off the same model, and blackened as far as it has
- * been knocked about.
- */
-function modelInto(bufs, m, b, F, scorch, own = 1) {
-  const H = Math.max(b.h, Number.isFinite(b.top) ? b.top - b.level : b.h);
-  const sx = b.w / (m.hi[0] - m.lo[0] || 1);
-  const sz = b.d / (m.hi[2] - m.lo[2] || 1);
-  const sy = H / (m.hi[1] || 1);
-  const { pos, idx } = m;
-  const n = pos.length / 3;
-  const P = new Array(n);
-  // Stood a little proud of its plot: the paving round a building is laid up
-  // to a fifth of a metre over the plot's level, and a model's own ground
-  // slab drawn level with it flickers through it.
-  for (let i = 0; i < n; i++) P[i] = F(pos[i * 3] * sx, MODEL_LIFT + pos[i * 3 + 1] * sy, pos[i * 3 + 2] * sz);
-  if (!m.textured) {
-    const { colour } = m;
-    const C = new Array(n);
-    for (let i = 0; i < n; i++) C[i] = mixc([colour[i * 3] * own, colour[i * 3 + 1] * own, colour[i * 3 + 2] * own], CHAR, scorch);
-    const buf = bufs.get('plain');
-    for (let t = 0; t < idx.length; t += 3) {
-      const a = idx[t], c = idx[t + 1], e = idx[t + 2];
-      buf.tri(P[a], P[c], P[e], null, null, null, C[a], C[c], C[e]);
-    }
-    return;
-  }
-  // Its own texture, the building's shade and its scorching laid over it, and
-  // its normals carried through the stretch onto its plot and its turn.
-  const { uv, nrm } = m;
-  const tint = mixc([own, own, own], CHAR, scorch);
-  const o = F(0, 0, 0);
-  const N = new Array(n);
-  const U = new Array(n);
-  for (let i = 0; i < n; i++) {
-    const w = F(nrm[i * 3] / sx, nrm[i * 3 + 1] / sy, nrm[i * 3 + 2] / sz);
-    const v = [w[0] - o[0], w[1] - o[1], w[2] - o[2]];
-    const l = Math.hypot(v[0], v[1], v[2]) || 1;
-    N[i] = [v[0] / l, v[1] / l, v[2] / l];
-    U[i] = [uv[i * 2], uv[i * 2 + 1]];
-  }
-  const buf = bufs.get(`m:${b.kind}`);
-  for (let t = 0; t < idx.length; t += 3) {
-    const a = idx[t], c = idx[t + 1], e = idx[t + 2];
-    buf.triN(P[a], P[c], P[e], U[a], U[c], U[e], tint, N[a], N[c], N[e]);
-  }
-}
-/** How far a modelled building stands above its plot's level. */
-const MODEL_LIFT = 0.2;
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // ---------------------------------------------------------------------------
@@ -598,7 +547,14 @@ function heapInto(buf, F, w, d, H, tint, seed) {
  */
 function farInto(bufs, b, L, ruin) {
   const st = stageOf(ruin?.d || 0, !!ruin?.c);
-  if (st === STAGE.cleared) return;
+  if (st === STAGE.cleared) {
+    if (ruin?.fl) {
+      const F = frameOf(b, L);
+      bufs.get('plain').quad(F(-b.w / 2 - 1.5, 0.1, b.d / 2 + 1.5), F(b.w / 2 + 1.5, 0.1, b.d / 2 + 1.5),
+        F(b.w / 2 + 1.5, 0.1, -b.d / 2 - 1.5), F(-b.w / 2 - 1.5, 0.1, -b.d / 2 - 1.5), null, [0.3, 0.28, 0.25]);
+    }
+    return;
+  }
   const F = frameOf(b, L);
   const r = rngOf(b.seed);
   const pal = WALLS[b.wall] || WALLS[0];
@@ -673,9 +629,79 @@ function farInto(bufs, b, L, ruin) {
 /**
  * Everything one building is drawn with, as it stands now, into `bufs`.
  */
-function buildingInto(bufs, b, L, ruin) {
+/**
+ * How a building is coloured and laid out, as buildingInto draws it: its
+ * facade material, its shade (blackened as far as it has been knocked
+ * about), its storey and bay, and its roof's colour.
+ */
+function lookOf(b, ruin) {
+  const r = rngOf(b.seed);
+  const pal = WALLS[b.wall] || WALLS[0];
+  const d = ruin?.d || 0;
+  const scorch = Math.min(0.7, d * 0.7) + (ruin?.f ? 0.1 : 0);
+  const own = 0.88 + r() * 0.2;
+  const warm = (r() - 0.5) * 0.06;
+  const base = col(pal.c).map((v, k) => clamp(v * own * (1 + (k === 0 ? warm : k === 2 ? -warm : 0)), 0, 1));
+  const tint = mixc(base, CHAR, scorch);
+  const key = b.kind === 'warehouse' || b.kind === 'factory' ? 'warehouse' : pal.k;
+  const { bay, fh } = bayOf(b);
+  const roofTint = col(ROOFS[b.roofCol] ?? ROOFS[0], 1 - scorch * 0.6);
+  return { key, tint, bay, fh, roofTint };
+}
+
+/**
+ * A heap shelled until there is nothing left of it higher than a kerb: the
+ * plot strewn with broken brick, a low scatter over its footprint and past it.
+ */
+function flattenedInto(buf, b, L) {
+  const F = frameOf(b, L);
+  const r = rngOf(b.seed ^ 0x5eed);
+  const { tint } = lookOf(b, { d: 1 });
+  const dust = [0.5, 0.48, 0.44];
+  const hw = b.w / 2 + 1.5;
+  const hd = b.d / 2 + 1.5;
+  buf.quad(F(-hw, 0.06, hd), F(hw, 0.06, hd), F(hw, 0.06, -hd), F(-hw, 0.06, -hd), null, mixc(tint, dust, 0.6).map((v) => v * 0.7));
+  const n = Math.min(24, 6 + Math.round((b.w * b.d) / 40));
+  for (let k = 0; k < n; k++) {
+    const a = (r() - 0.5) * b.w * 1.1;
+    const c = (r() - 0.5) * b.d * 1.1;
+    const sz = 0.4 + r() * 1.3;
+    blobInto(buf, F, a, 0.05, c, sz, 0.15 + r() * 0.35, sz * (0.6 + r() * 0.8),
+      mixc(tint, dust, 0.3 + r() * 0.5).map((v) => v * (0.6 + r() * 0.35)), k + 3);
+  }
+}
+
+/** Shell holes where shells actually struck a wall: `scars` is [[side, t, y, s], ...]. */
+function scarsInto(buf, b, F, scars) {
+  const hw = b.w / 2;
+  const hd = b.d / 2;
+  const o = 0.07;
+  for (const [side, t, y, s] of scars) {
+    const P = side === 0 ? (u, v) => F(t + u, y + v, hd + o)
+      : side === 1 ? (u, v) => F(-t - u, y + v, -hd - o)
+        : side === 2 ? (u, v) => F(hw + o, y + v, -t - u)
+          : (u, v) => F(-hw - o, y + v, t + u);
+    const r = rngOf(((t * 1000) ^ (y * 7919)) >>> 0);
+    // Ragged: eight points round the hole, each in or out a little.
+    const pts = [];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const q = s * 0.5 * (0.6 + r() * 0.55);
+      pts.push(P(Math.cos(a) * q, Math.sin(a) * q));
+    }
+    const mid = P(0, 0);
+    const hole = [0.04, 0.035, 0.03];
+    const rim = [0.12, 0.1, 0.085];
+    for (let k = 0; k < 8; k++) buf.tri(mid, pts[k], pts[(k + 1) % 8], null, null, null, hole, rim, rim);
+  }
+}
+
+function buildingInto(bufs, b, L, ruin, scars = null) {
   const st = stageOf(ruin?.d || 0, !!ruin?.c);
-  if (st === STAGE.cleared) return;
+  if (st === STAGE.cleared) {
+    if (ruin?.fl) flattenedInto(bufs.get('plain'), b, L);
+    return;
+  }
   const F = frameOf(b, L);
   const r = rngOf(b.seed);
   const pal = WALLS[b.wall] || WALLS[0];
@@ -690,10 +716,6 @@ function buildingInto(bufs, b, L, ruin) {
   const tint = mixc(base, CHAR, scorch);
   const key = b.kind === 'warehouse' || b.kind === 'factory' ? 'warehouse' : pal.k;
   if (b.roof === 'drum') { drumInto(bufs, b, F, tint, st, r); return; }
-  // The landmarks that have a model of their own are drawn from it until
-  // they are gutted; from then on they are the shell the rest of the town is.
-  const model = st <= STAGE.hit ? townModel(b.kind) : null;
-  if (model) { modelInto(bufs, model, b, F, scorch, own); return; }
   const { bay, fh } = bayOf(b);
   const hw = b.w / 2;
   const hd = b.d / 2;
@@ -765,6 +787,8 @@ function buildingInto(bufs, b, L, ruin) {
       bufs.get('plain').quad(P(-s / 2 + j(), j()), P(s / 2 + j(), j()), P(s / 2 + j(), s + j()), P(-s / 2 + j(), s + j()), null, [0.05, 0.045, 0.04]);
     }
   }
+  // And where the shells went in, as they went in.
+  if (scars?.length && st < STAGE.falling) scarsInto(bufs.get('plain'), b, F, scars);
 
   if (standing) {
     // The floor of it, burned out, and in a building that has fallen in on
@@ -1157,24 +1181,6 @@ function extrasInto(bufs, b, F, tint, r, ruined) {
 
 /** One prop's model, in its own frame with its foot at the origin, as a buffer. */
 function propModel(t) {
-  // The modelled street tree: its crown, and a trunk under it -- the trunk
-  // is a thin thing the model's cutting down takes away. The big trees in the
-  // parks are the same tree grown on, half as big again.
-  if ((t === 'tree' || t === 'bigtree') && townModel('tree')) {
-    const m = townModel('tree');
-    const k = t === 'bigtree' ? 1.55 : 1;
-    const b = new Buf();
-    const P = (i) => [m.pos[i * 3] * k, m.pos[i * 3 + 1] * k, m.pos[i * 3 + 2] * k];
-    const C = (i) => [m.colour[i * 3], m.colour[i * 3 + 1], m.colour[i * 3 + 2]];
-    for (let q = 0; q < m.idx.length; q += 3) {
-      const [i0, i1, i2] = [m.idx[q], m.idx[q + 1], m.idx[q + 2]];
-      b.tri(P(i0), P(i1), P(i2), null, null, null, C(i0), C(i1), C(i2));
-    }
-    cylInto(b, (a, y, c) => [a, y, c], 0, 0, 0.2 * k, 0.13 * k, 0, (m.lo[1] + 1.2) * k, [0.27, 0.22, 0.17], 6);
-    return b;
-  }
-  const model = townModel(t);
-  if (model) return model;
   const b = new Buf();
   const F = (a, y, c) => [a, y, c];
   const iron = [0.12, 0.14, 0.13];
@@ -1531,6 +1537,13 @@ export class WorksView {
     this.wallTops = this.intactTops();
     (world.works?.walls || []).forEach((_, ri) => this.buildWall(ri));
     this.debris = this.debrisField();
+    // Walls, floors and roofs coming down in pieces (see collapse.js), and
+    // where the shells have gone into the walls still standing.
+    this.collapser = new Collapse(this.group, world, this.mats, effects);
+    this.scars = new Map();
+    this.scarDirty = new Set();
+    this.scarT = 0;
+    this.eye = null;
   }
 
   materials() {
@@ -1544,11 +1557,6 @@ export class WorksView {
     for (const k of Object.keys(FACADE)) m[k] = std(canvasTexture(`f-${k}`, FACADE[k], 256, 256));
     m.roof = std(canvasTexture('g-roof', GROUND.roof));
     m.plain = std(null);
-    // Each modelled building's own texture, on a material of its own.
-    for (const k of townKinds()) {
-      const tex = townModel(k)?.textured ? townModel(k).texture() : null;
-      if (tex) m[`m:${k}`] = std(tex, { roughness: 0.85 });
-    }
     // The marks the battle leaves on the sea walls: laid over the faces they
     // mark, seen from either side whichever way a run was traced.
     m.scar = std(null, {
@@ -1586,7 +1594,7 @@ export class WorksView {
     }
     const bufs = new Bufs();
     LIT = this.night;
-    for (const b of ch.list) buildingInto(bufs, b, b.level, ruinOf(this.world, b.id));
+    for (const b of ch.list) buildingInto(bufs, b, b.level, ruinOf(this.world, b.id), this.scars?.get(b.id));
     ch.group = bufs.meshes(this.mats);
     ch.group.visible = ch.near !== false;
     this.group.add(ch.group);
@@ -1743,7 +1751,6 @@ export class WorksView {
     const geos = {};
     const mats = {};
     const vehMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 });
-    const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
     this.inst = {};
     this.lampMeshes = [];
     for (const [key, list] of Object.entries(types)) {
@@ -1752,10 +1759,7 @@ export class WorksView {
       const geo = geos[t] || (geos[t] = propModel(t).geometry());
       const low = HEAVY_PROPS.has(t) && t !== 'lamp' && t !== 'hedge' && t !== 'stall'
         ? (geos[`low:${t}`] || (geos[`low:${t}`] = lowProp(t, geo))) : null;
-      // The modelled trees' crowns are leaves on single sheets, seen from
-      // both sides or half of each crown is missing.
-      const leafy = (t === 'tree' || t === 'bigtree') && townModel('tree');
-      const mat = mats[t] || (mats[t] = VEHICLES.has(t) ? vehMat : leafy ? leafMat : this.mats.plain);
+      const mat = mats[t] || (mats[t] = VEHICLES.has(t) ? vehMat : this.mats.plain);
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);
       mesh.userData.site = site;
       mesh.userData.full = geo;
@@ -2596,6 +2600,47 @@ export class WorksView {
     // Glass, out of every window near it.
     this.spray(ev.x, ev.y + 1, ev.z, Math.round(n / 2), [0.5, 0.6, 0.65], 0.15, 6, 3);
     this.blast(ev.x, ev.z, ev.cal || 152);
+    if (b) this.wound(b, ev);
+  }
+
+  /**
+   * Where a shell went into a wall: the bay it struck blown out of the face
+   * and thrown across the street, and a hole left in the wall where it was.
+   */
+  wound(b, ev) {
+    const ru = ruinOf(this.world, b.id);
+    if (stageOf(ru?.d || 0, !!ru?.c) >= STAGE.falling) return;
+    const y = (ev.y ?? b.level + 3) - b.level;
+    if (y < 0.4 || y > b.h + 0.5) return;
+    const s = Math.sin(b.rot);
+    const k = Math.cos(b.rot);
+    const dx = ev.x - b.x;
+    const dz = ev.z - b.z;
+    const a = k * dx - s * dz;
+    const c = s * dx + k * dz;
+    const hw = b.w / 2;
+    const hd = b.d / 2;
+    // The face it struck: the one it is nearest, for its size.
+    let side;
+    let t;
+    if (Math.abs(c) / hd >= Math.abs(a) / hw) { side = c >= 0 ? 0 : 1; t = side === 0 ? a : -a; }
+    else { side = a >= 0 ? 2 : 3; t = side === 2 ? -c : c; }
+    const len = side < 2 ? b.w : b.d;
+    const cal = ev.cal || 152;
+    const sz = Math.min(len * 0.5, b.h * 0.6, 0.9 + cal / 90);
+    t = clamp(t, -len / 2 + sz / 2, len / 2 - sz / 2);
+    const list = this.scars.get(b.id) || [];
+    list.push([side, t, clamp(y, sz / 2, b.h - sz / 2), sz]);
+    if (list.length > 24) list.shift();
+    this.scars.set(b.id, list);
+    this.scarDirty.add(this.chunkOf(b));
+    // The bay itself, out into the street.
+    if (this.eye && Math.hypot(b.x - this.eye.x, b.z - this.eye.z) > 2500) return;
+    const nx = side === 0 ? s : side === 1 ? -s : side === 2 ? k : -k;
+    const nz = side === 0 ? k : side === 1 ? -k : side === 2 ? -s : s;
+    const yaw = b.rot + (side === 0 ? 0 : side === 1 ? Math.PI : side === 2 ? Math.PI / 2 : -Math.PI / 2);
+    const look = lookOf(b, ru);
+    this.collapser.knockOut(b, ev.x + nx * 0.3, ev.y, ev.z + nz * 0.3, { yaw, nx, nz }, cal, look.key, look.tint, look.fh, look.bay);
   }
 
   /** What the server said has been done to a building or a section of wall. */
@@ -2645,19 +2690,27 @@ export class WorksView {
     }
     if (st === STAGE.cleared) {
       this.clearProps(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2);
+      // A heap pounded flat: the last of it thrown about in its own dust.
+      if (ev.fl && before === STAGE.rubble) {
+        const pal = col((WALLS[b.wall] || WALLS[0]).c);
+        const R = Math.hypot(b.w, b.d) / 2;
+        this.spray(b.x, b.level + 1.5, b.z, Math.min(40, 10 + Math.round(R)), pal, 0.5, 8, 6);
+        if (this.fx) for (let k = 0; k < 3; k++) this.fx.dust(b.x + (Math.random() - 0.5) * R, b.level + 1, b.z + (Math.random() - 0.5) * R, 2 + R / 8);
+      }
+      this.scars.delete(b.id);
     }
     if (st !== before) {
       // The floors going down: what stood a moment ago, sinking into its own
       // dust while the new heap comes up under it.
       if ((st === STAGE.falling || st === STAGE.rubble) && before < st && before !== STAGE.cleared) {
-        this.collapse(b, was);
+        this.collapse(b, was, ev, st);
       }
       this.dirty.add(this.chunkOf(b));
       this.recent.set(b.id, 150);
     }
   }
 
-  collapse(b, was) {
+  collapse(b, was, ev = null, st = STAGE.rubble) {
     // What comes down blocks the street in front of it.
     const plan = this.plans.find((q) => q.city.index === b.city);
     if (plan) {
@@ -2665,20 +2718,23 @@ export class WorksView {
       if (!this.rubbleAt.has(plan)) this.rubbleAt.set(plan, []);
       this.rubbleAt.get(plan).push({ u: b.u, v: b.v, r: Math.max(b.w, b.d) / 2 + 6 });
     }
-    const bufs = new Bufs();
-    buildingInto(bufs, b, b.level, was || null);
-    const g = bufs.meshes(this.mats);
-    // Re-centred on its own foot, so it can be sunk and tipped about it.
     const L = b.level;
-    g.traverse((o) => { if (o.isMesh) { o.geometry.translate(-b.x, -L, -b.z); o.matrixAutoUpdate = true; } });
-    g.position.set(b.x, L, b.z);
-    this.group.add(g);
     const h = standingHeight(b, was);
-    this.falling.push({
-      g, b, t: 0, T: 1.8 + h / 22, h,
-      axis: new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(),
-      lean: (Math.random() - 0.3) * 0.18,
-    });
+    this.scars.delete(b.id);
+    if (!this.breakUp(b, was, ev, st)) {
+      const bufs = new Bufs();
+      buildingInto(bufs, b, b.level, was || null);
+      const g = bufs.meshes(this.mats);
+      // Re-centred on its own foot, so it can be sunk and tipped about it.
+      g.traverse((o) => { if (o.isMesh) { o.geometry.translate(-b.x, -L, -b.z); o.matrixAutoUpdate = true; } });
+      g.position.set(b.x, L, b.z);
+      this.group.add(g);
+      this.falling.push({
+        g, b, t: 0, T: 1.8 + h / 22, h,
+        axis: new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(),
+        lean: (Math.random() - 0.3) * 0.18,
+      });
+    }
     this.underFall(b);
     // A gasholder goes up as it comes down.
     if (b.kind === 'gasholder' && this.fx) {
@@ -2698,6 +2754,35 @@ export class WorksView {
         this.fx.dust(b.x + Math.sin(a) * R * 0.8, L + 1 + Math.random() * h * 0.4, b.z + Math.cos(a) * R * 0.8, 2.5 + R / 8);
       }
     }
+  }
+
+  /**
+   * Bring a building down in pieces (see collapse.js): what of it stood and
+   * now comes down -- the upper storeys of one falling in, the whole of one
+   * going to a heap -- broken into its bays and floors. False when it is too
+   * far off to be worth it, or is not a box (a gasholder), or there is no
+   * room: the caller sinks it whole instead.
+   */
+  breakUp(b, was, ev, st) {
+    if (b.roof === 'drum') return false;
+    if (this.eye && Math.hypot(b.x - this.eye.x, b.z - this.eye.z) > 3000) return false;
+    const before = stageOf(was?.d || 0, !!was?.c);
+    const look = lookOf(b, was);
+    const top = standingHeight(b, was);
+    // A building falling in loses its upper storeys; its walls stand below.
+    const y0 = st === STAGE.falling ? b.h * 0.5 : 0;
+    const y1 = before >= STAGE.falling ? Math.min(top, b.h * 0.6) : b.h;
+    let dir = null;
+    if (ev && ev.bx != null) {
+      const dx = ev.bx - b.x;
+      const dz = ev.bz - b.z;
+      const l = Math.hypot(dx, dz);
+      if (l > 0.5) dir = [dx / l, dz / l];
+    }
+    return this.collapser.bringDown({
+      b, y0, y1, key: look.key, tint: look.tint, fh: look.fh, bay: look.bay,
+      roof: before >= STAGE.gutted ? null : b.roof === 'flat' ? 'flat' : 'pitched', roofTint: look.roofTint, dir,
+    });
   }
 
   /**
@@ -2942,7 +3027,17 @@ export class WorksView {
     // Detail by distance, a few times a second: see lod.
     this.lodT = (this.lodT || 0) - dt;
     if (this.lodT <= 0) { this.lodT = 0.2; this.lod(camera); }
+    this.eye = camera?.position || this.eye;
     this.stepFalling(dt);
+    this.collapser.step(dt);
+    // The walls the shells have holed, drawn again a couple of times a second
+    // at most: a street under a broadside takes a dozen rounds in a second.
+    this.scarT -= dt;
+    if (this.scarDirty.size && this.scarT <= 0) {
+      this.scarT = 0.5;
+      for (const k of this.scarDirty) this.buildChunk(k);
+      this.scarDirty.clear();
+    }
     this.stepProps(dt);
     // The traffic only drives where there is anybody near enough to see it.
     if (this.trafficOn !== false) this.stepTraffic(dt);
@@ -2982,6 +3077,7 @@ export class WorksView {
   }
 
   dispose() {
+    this.collapser?.dispose();
     this.civilians?.dispose();
     this.scene.remove(this.group);
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });

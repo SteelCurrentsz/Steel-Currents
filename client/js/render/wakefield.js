@@ -195,6 +195,12 @@ void main() {
   float m = abs(vSide) * vHalf;          // metres off her track
   // Metres astern of her stem; negative is water still ahead of her.
   float run = vRun - uAhead;
+  // Nothing is written where the strip is feathered to nothing (see edge at
+  // the end): its outer tenth either side, its finished tail, and the water
+  // ahead of the cushion at her stem. The strip is laid wide enough for her
+  // widest waves, so this is most of it -- and every texel of it was worked
+  // through all the noise below to be multiplied by nought.
+  if (abs(vSide) >= 0.90 || vTail <= 0.0 || run <= -uAhead || uOpacity <= 0.0) discard;
 
   // How hard she is pushing. Nothing at steerage way and full height by ten
   // knots or so -- and, once she is under way, not a matter of how big she
@@ -430,7 +436,18 @@ void main() {
              * (1.0 - smoothstep(uStern * 0.35, uStern * 0.75, run))
              * smoothstep(0.30, 0.62, froth + 0.12) * drive;
 
-  float foam = clamp((stem * 0.80 + front * 0.75 + band * 0.45 + race * 0.85 + curl * 0.55) * hers + core,
+  // And against her plating itself, the whole way from her stem to her
+  // quarter: the sea she is shouldering aside is broken white where it meets
+  // her side, all along her, not in patches. Without it the band above,
+  // broken up by its own noise, left her sides standing in dark water.
+  float hugOut = hullHalf + uBeam * (0.10 + 0.10 * alongHull);
+  float hug = smoothstep(hullHalf * 0.55, hullHalf * 0.92, m)
+            * (1.0 - smoothstep(hugOut * 0.85, hugOut * 1.25, m))
+            * smoothstep(0.0, uStern * 0.04, run)
+            * (1.0 - smoothstep(uStern * 0.80, uStern * 1.08, run))
+            * mix(0.55, 1.0, smoothstep(0.25, 0.7, froth)) * drive;
+
+  float foam = clamp((stem * 0.80 + front * 0.75 + band * 0.45 + hug * 0.62 + race * 0.85 + curl * 0.55) * hers + core,
                      0.0, 0.88);
 
   // ---- aeration -----------------------------------------------------------
@@ -438,7 +455,7 @@ void main() {
   // is a little wider than the white on it, and it lasts the whole life of
   // the wake: the bubbles take minutes to come up.
   float aer = inBand * behind * liveA * mix(0.78, 1.0, clump) * drive;
-  aer = max(aer, max(max(stem, front), band) * 0.55 * hers);
+  aer = max(aer, max(max(stem, front), max(band, hug)) * 0.55 * hers);
   // Anything white has bubbles under it.
   aer = max(aer, foam * 0.8);
 
@@ -959,8 +976,15 @@ export class WakeField {
     // ship out past its edge -- which is where all the detail is wanted.
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     const flat = Math.hypot(fwd.x, fwd.z) || 1;
-    const camX = camera.position.x + (fwd.x / flat) * NEAR_M * 0.3;
-    const camZ = camera.position.z + (fwd.z / flat) * NEAR_M * 0.3;
+    let camX = camera.position.x + (fwd.x / flat) * NEAR_M * 0.3;
+    let camZ = camera.position.z + (fwd.z / flat) * NEAR_M * 0.3;
+    // But a ship looked at from further off than that -- through a periscope
+    // or a gun sight, two or three kilometres away -- fell in the far patch,
+    // at sixteen metres a texel, and the white down her sides ran together
+    // into one round blot. The near patch goes out to her instead, with her
+    // a few hundred metres in from its near edge so her trail is in it too.
+    const focus = this.focus(camera, fwd, camX, camZ);
+    if (focus) { camX = focus.x; camZ = focus.z; }
     const prevTarget = renderer.getRenderTarget();
     // The renderer's clear colour is global state and the sky is drawn with
     // it, so it goes back exactly as it was found.
@@ -971,8 +995,19 @@ export class WakeField {
     // texel of it in a frame: it is drawn every other frame. Its centre is
     // kept with what was drawn, so the sea always reads it where it was laid.
     this.tick = (this.tick || 0) + 1;
+    // The near patch, too, is drawn every other frame while frames are coming
+    // quickly (the far one then every fourth): at forty frames a second or
+    // better nothing moves half a texel of it between drawings, and the map
+    // is a good part of what a frame costs a phone's GPU. Slower than that,
+    // a ship would run out from under her own bow wave between drawings, so
+    // the near one is drawn every frame as before.
+    const now = performance.now();
+    const quick = this.lastAt != null && now - this.lastAt < 25;
+    this.lastAt = now;
     for (const c of this.cascades) {
-      if (c.span !== NEAR_M && c.drawn && (this.tick & 1)) continue;
+      if (c.drawn) {
+        if (c.span === NEAR_M ? quick && (this.tick & 1) : quick ? (this.tick & 3) !== 2 : (this.tick & 1)) continue;
+      }
       c.drawn = true;
       const texel = c.span / this.size;
       // The far patch stays under the eye: it is what carries the horizon, and
@@ -993,6 +1028,40 @@ export class WakeField {
     }
     renderer.setRenderTarget(prevTarget);
     renderer.setClearColor(prevClear, prevAlpha);
+  }
+
+  /**
+   * The ship nearest the middle of the view, if she is out past the near
+   * patch where it would be put; where to put it to take her in. Null when
+   * the patch already holds what is being looked at.
+   */
+  focus(camera, fwd, cx, cz) {
+    const fov = camera.isPerspectiveCamera ? camera.fov : 60;
+    // Half the width of the view, as a cosine, and never under a few degrees.
+    const halfW = Math.atan(Math.tan((fov * Math.PI) / 360) * (camera.aspect || 1));
+    const cosLim = Math.cos(Math.max(halfW * 0.8, 0.05));
+    const px = camera.position.x, py = camera.position.y, pz = camera.position.z;
+    const reach = NEAR_M / 2 - 260;
+    let best = null, bestCos = cosLim;
+    for (const w of this.wakes) {
+      if (!w.mesh.visible || !w.pts.length) continue;
+      const p = w.pts[0];
+      const mx = p.x - Math.sin(p.h) * w.bowOffset;
+      const mz = p.z - Math.cos(p.h) * w.bowOffset;
+      // Already well inside the patch: nothing to do for her.
+      if (Math.abs(mx - cx) < reach - w.length && Math.abs(mz - cz) < reach - w.length) continue;
+      const dx = mx - px, dy = -py, dz = mz - pz;
+      const d = Math.hypot(dx, dy, dz);
+      if (d < 1 || d > FAR_M * 0.45) continue;
+      const c = (dx * fwd.x + dy * fwd.y + dz * fwd.z) / d;
+      if (c > bestCos) { bestCos = c; best = { x: mx, z: mz, d: Math.hypot(dx, dz) }; }
+    }
+    if (!best) return null;
+    // Pulled back toward the eye, so the patch runs from her out to as near
+    // the camera as it will go.
+    const pull = Math.min(best.d, NEAR_M / 2 - 420);
+    const ux = (best.x - px) / Math.max(best.d, 1), uz = (best.z - pz) / Math.max(best.d, 1);
+    return { x: best.x - ux * pull, z: best.z - uz * pull };
   }
 
   /** Hand the map to the ocean, which is the only thing that reads it. */

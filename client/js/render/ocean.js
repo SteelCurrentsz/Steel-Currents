@@ -642,8 +642,17 @@ void main() {
   // and weak a few of its own wavelengths across, carried along its heading
   // at its group speed, and its slope is lent or taken back by that. The
   // water's shape (and what the ships ride) is the wave train itself.
-  {
-    float keepF = 1.0 - smoothstep(uFade * 0.35, uFade, dcam);
+  //
+  // Only where it can be seen. From a height, or a couple of kilometres out,
+  // the swell's own light is all but given up (see "seen from a height"
+  // below), and the groups that shade it are given up with it rather than
+  // worked out for every pixel to the horizon and then multiplied away.
+  float hgt = max(cameraPosition.y, 0.0);
+  float aloft = max(smoothstep(120.0, 900.0, hgt) * smoothstep(150.0, 900.0, dcam),
+                    smoothstep(700.0, 2600.0, dcam) * 0.95);
+  float keepF = (1.0 - smoothstep(uFade * 0.35, uFade, dcam))
+              * smoothstep(0.17, 0.32, 1.0 - 0.88 * aloft);
+  if (keepF > 0.0) {
     vec3 sl = n / max(n.y, 0.2);
     vec2 gp = vWorld.xz;
     for (int i = 0; i < 5; i++) {
@@ -654,7 +663,11 @@ void main() {
       vec2 side = vec2(-d.y, d.x);
       // Longer along the crests than across them, as groups are.
       vec2 g = vec2(dot(gp, d) - cg * uTime, dot(gp, side) * 0.45) * k / 24.0;
-      float env = mix(0.2, 1.75, smoothstep(0.18, 0.78, onoise(g + float(i) * 7.13)));
+      // Two octaves: a patchwork this slow has nothing in the finer two
+      // worth the eight lookups they cost a pixel. Their mean stands in.
+      vec2 gi = g + float(i) * 7.13;
+      float gn = 0.5 * dnoise(gi).x + 0.25 * dnoise(gi * 2.11).x + 0.09375;
+      float env = mix(0.2, 1.75, smoothstep(0.18, 0.78, gn));
       float c = cos(k * dot(d, gp) - uWaveB[i].x * uTime + uWaveB[i].z);
       vec2 s1 = d * (k * a * c);
       sl.xz -= s1 * (env - 1.0) * keepF;
@@ -669,12 +682,10 @@ void main() {
   // the chop and the darker and lighter patches of wind on it, and the swell
   // is only a faint undulation. So the higher the eye, the less of the
   // swell's light there is; down at a ship's deck it is all there.
-  float hgt = max(cameraPosition.y, 0.0);
   // And looking out across it: water a kilometre or two off is seen so
   // nearly edge-on that each swell is a line of sky across it, and a few of
   // them make bands to the horizon. Real distant sea is an even texture.
-  float aloft = max(smoothstep(120.0, 900.0, hgt) * smoothstep(150.0, 900.0, dcam),
-                    smoothstep(700.0, 2600.0, dcam) * 0.95);
+  // (hgt and aloft are worked out above, where the groups need them.)
   float swellLight = 1.0 - 0.88 * aloft;
   n = normalize(mix(vec3(0.0, 1.0, 0.0), n / max(n.y, 0.2), swellLight));
   vec3 v = toEye / max(dcam, 1e-4);

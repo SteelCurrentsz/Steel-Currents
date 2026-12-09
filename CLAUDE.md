@@ -131,6 +131,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
+- The wake map's near patch (2 m a texel) goes out to the ship nearest the
+  middle of the view when she is past it (`WakeField.focus`: scope, gun
+  sight), else she fell in the 16 m far patch and her side foam was a blot.
+  A solid white strip hugs her plating stem to quarter (`hug` in the strip's
+  shader). While frames come under 25 ms the near patch is drawn every other
+  frame and the far every fourth.
+- Explosions: `BLAST_GRIM` (explosion.js) caps every blast's soot at 0.4, so
+  each has a fire head going over to soot; held at 1 (soot from the first
+  frame) blasts showed only as black specks. A third of the pieces thrown by
+  `burstRemains` are alight.
 
 ## Cockpit weapons (aircraft flown by hand)
 
@@ -373,6 +383,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   speed, so she can catch one going her own way (`jetDash`), and eases back
   after.
 
+## Multiplayer forces (server/mp.js)
+
+- The fleet modes (Arcade/Custom Fleet) take a captain's whole briefing, so
+  bombers and premium hulls come through its own yards and their passes.
+- Fleet VS Fleet: the ship picker lists every hull (`buildMpShipPicker` in
+  main.js; `shipPass`: premium `ships`, special `special`, the missile age
+  `modern`) and up to `FVF_BOMBERS` (3) squadrons (`buildMpBomberPicker`,
+  `bomberPass`: the B-52 `modern`, premium aircraft `aircraft`), each a
+  flight of three or one. A locked one asks `askGate` before it is taken.
+  `mpBombers` -> `cleanFvfBombers`; the lobby sends them as `bm`; `startFvf`
+  puts them over the captain's own end (`addBomberOnTeam`). Passes are
+  checked on the device, as everywhere (the server can't see localStorage).
+
 ## Yard order
 
 - Every yard list (`SHIP_ORDER` and its era lists, `PREMIUM_ORDER`) is sorted
@@ -382,6 +405,30 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `datasheet.displacement`, lightest first. A new ship just goes in the list
   and lands in her place; a new nation needs a name in `COUNTRY_NAMES`.
   One test checks the rule; ships' own tests no longer pin their neighbours.
+
+## Town: buildings and how they come down
+
+- The town is drawn box-built by `render/works.js` (period facades, roofs,
+  props). The Meshy town models (`townModel.js`, `townModels.data.js`,
+  `build/prepare-town.mjs`, `assets/models/meshy-town/`) were removed in
+  Dec 2026 for being laggy; don't bring them back.
+- Damage (`shared/works.js`): stages whole -> hit -> gutted -> falling ->
+  rubble, then a heap shelled on (`at` given, i.e. a burst) is pounded flat:
+  `r.p` builds to 1 over `RUBBLE_HP` x hp, then `c: 1, fl: 1` (cleared,
+  flattened; drawn as a low scatter by `flattenedInto`, open ground for
+  tanks and men). A building reaching falling/rubble hurts those round it
+  (`fallOnNeighbours`, worst toward the burst side, chain cut at 3 links).
+- Client physics (`render/collapse.js`, `WorksView.breakUp`): the part that
+  comes down is broken into facade panels (bay x storey, facade texture
+  scaled per instance by `iuv`), floor slabs and roof slabs, each a rigid
+  box (mass, inertia, corner contact impulses with bounce and friction,
+  lands on ground, heaps and neighbours' roofs via `floorAt`). Pancake
+  (upper block drops, storeys crush in turn, walls burst out) or, for a
+  whole slender building hit on one side, topple about the broken side's
+  foot. `PIECES_MAX` 1600 in all, `PER_BUILDING` 240 (bays/storeys grouped
+  to fit). Past 3 km, or a gasholder, the old whole-mesh squash is used.
+- Each `bldghit` knocks the struck bay out (`knockOut`) and leaves a hole
+  where it struck (`WorksView.scars`, chunk redrawn at most every 0.5 s).
 
 ## Modding
 

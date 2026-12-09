@@ -7,7 +7,6 @@ import * as THREE from '../../vendor/three.module.js';
 import { TitleScene, titleSceneId } from './menu.js';
 import { ShipyardScene, hullSheet, armsSheet } from './shipyard.js';
 import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } from './render/ships.js';
-import { loadTown, townReady } from './render/townModel.js';
 import { paintGateHulls } from './gatehulls.js';
 import { BatteryScene, mountingSheet, ordnanceSheet, tankSheet } from './battery.js';
 import { BomberScene } from './bomberyard.js';
@@ -412,7 +411,7 @@ const PLANE_PATIENCE = 45000;
       ar: getSettings().arcadeRadar === true,
     });
     const need = fleetOf(m);
-    if (fleetReady(need) && townReady()) return go();
+    if (fleetReady(need)) return go();
     boot.show('Bringing up the fleet');
     let settled = false;
     const sail = () => {
@@ -439,8 +438,8 @@ const PLANE_PATIENCE = 45000;
     const own = m.classId ? loadShips([m.classId]).catch(() => {}) : Promise.resolve();
     const ships = own.then(() => loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of))))
       .catch((e) => { console.warn('Steel Currents: some hulls would not load', e); });
-    // The aircraft and the town's models: no battle goes without either.
-    Promise.all([loadShips([]), loadTown().catch(() => {})]).then(() => {
+    // The aircraft: no battle goes without them.
+    loadShips([]).then(() => {
       // One budget, counted from the moment Sortie was pressed -- not a fresh
       // one after the aircraft -- so no battle waits more than ten seconds on
       // a hull.
@@ -813,6 +812,83 @@ function buildShipPicker(container, selectedId, onPick) {
       audio.click();
       onPick(id);
     };
+    container.appendChild(el);
+  }
+}
+
+/**
+ * The pass a hull or a bomber sails behind, if any: the store's hulls behind
+ * Premium Ships, the special ones behind theirs, the missile age behind
+ * Modern equipment; the jet bomber behind Modern, the premium aircraft behind
+ * Aircraft. Multiplayer offers everything and asks for the pass when a
+ * locked one is chosen, as the yard does.
+ */
+const PASS_TITLE = { ships: 'Premium Ships', special: 'Special Ships', modern: 'Modern equipment', aircraft: 'Premium Aircraft' };
+function shipPass(id) {
+  if (PREMIUM_ORDER.includes(id)) return 'ships';
+  if (SPECIAL_ORDER.includes(id)) return 'special';
+  if (MODERN_ORDER.includes(id)) return 'modern';
+  return null;
+}
+function bomberPass(id) {
+  const era = BOMBERS[id]?.era;
+  return era === 'modern' ? 'modern' : era === 'premium' ? 'aircraft' : null;
+}
+const lockTag = (pass) => (pass && ADS_REQUIRED && !gateOpen(pass) ? ' <span class="mp-lock" title="Needs its pass">&#128274;</span>' : '');
+
+/** Fleet VS Fleet's ship picker: every hull, the locked ones asking first. */
+function buildMpShipPicker(container, selectedId, onPick) {
+  container.innerHTML = '';
+  for (const id of [...SHIP_ORDER, ...PREMIUM_ORDER, ...SPECIAL_ORDER]) {
+    const c = SHIP_CLASSES[id];
+    if (!c) continue;
+    const pass = shipPass(id);
+    const el = document.createElement('button');
+    el.className = 'ship-card' + (id === selectedId ? ' selected' : '') + (pass ? ' mp-pass' : '');
+    el.innerHTML = `<div class="type">${c.type} · ${c.typeName}${lockTag(pass)}</div>
+      <div class="nm">${c.name}</div><div class="bl">${c.blurb}</div>`;
+    el.onclick = async () => {
+      audio.click();
+      if (pass && !(await askGate(pass, PASS_TITLE[pass]))) return;
+      el.querySelector('.mp-lock')?.remove();
+      [...container.children].forEach((x) => x.classList.remove('selected'));
+      el.classList.add('selected');
+      onPick(id);
+    };
+    container.appendChild(el);
+  }
+}
+
+/**
+ * Fleet VS Fleet's bomber picker: up to `max` squadrons, each a flight of
+ * three or a single machine. `chosen` is [{ id, n }]; `onChange` gets the
+ * new list. A locked type asks for its pass before it is taken.
+ */
+function buildMpBomberPicker(container, chosen, max, onChange) {
+  container.innerHTML = '';
+  const list = chosen.map((b) => ({ ...b }));
+  for (const id of BOMBER_ORDER) {
+    const b = BOMBERS[id];
+    const pass = bomberPass(id);
+    const i = list.findIndex((x) => x.id === id);
+    const on = i >= 0;
+    const el = document.createElement('div');
+    el.className = 'ship-card mp-bomber' + (on ? ' selected' : '');
+    el.innerHTML = `<div class="type">${b.role || 'Bomber'}${lockTag(pass)}</div>
+      <div class="nm">${b.name}</div>
+      <div class="mp-bm-btns"><button class="btn${on ? ' ghost' : ''}" type="button" data-a="take">${on ? 'Remove' : 'Bring'}</button>`
+      + (on && b.flight !== 1 ? `<button class="btn ghost" type="button" data-a="n">${list[i].n === 1 ? 'Single' : 'Flight of 3'}</button>` : '')
+      + '</div>';
+    el.querySelector('[data-a="take"]').onclick = async () => {
+      audio.click();
+      if (on) { list.splice(i, 1); onChange(list); return; }
+      if (list.length >= max) { toast(`${max} squadrons at most.`); return; }
+      if (pass && !(await askGate(pass, PASS_TITLE[pass]))) return;
+      list.push({ id, n: b.flight === 1 ? 1 : 3 });
+      onChange(list);
+    };
+    const nb = el.querySelector('[data-a="n"]');
+    if (nb) nb.onclick = () => { audio.click(); list[i].n = list[i].n === 1 ? 3 : 1; onChange(list); };
     container.appendChild(el);
   }
 }
@@ -2209,7 +2285,8 @@ const mpUi = new Multiplayer({
   click: () => audio.click(),
   getSettings,
   setSettings,
-  buildShipPicker,
+  buildShipPicker: buildMpShipPicker,
+  buildBomberPicker: buildMpBomberPicker,
   inBattle: () => current === 'battle',
   onBriefing: (mp) => {
     briefing.setMode('custom', mp);
@@ -2224,7 +2301,7 @@ const mpUi = new Multiplayer({
     const need = [...new Set((m.roster || []).map((r) => r.cls).filter(Boolean))];
     const ships = loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of))).catch(() => {});
     const grace = new Promise((r) => { setTimeout(r, HULL_GRACE); });
-    Promise.all([loadShips([]), loadTown().catch(() => {})]).then(() => Promise.race([ships, grace]), () => null).then(() => onJoined(m, link));
+    loadShips([]).then(() => Promise.race([ships, grace]), () => null).then(() => onJoined(m, link));
   },
 });
 window.__mp = mpUi;   // a handle for the console, like __battle
@@ -2937,11 +3014,6 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
       // The ships come in when they are wanted (see preloadShips). A failure
       // is left for whichever asks next, which tries again.
       setTimeout(() => preloadShips(), 300);
-      // And the town's models, which only a battle draws -- once the title's
-      // own battle is on the water, so they do not share the line with its
-      // ships. Sortie asks for them itself if they are not in by then.
-      Promise.resolve(title.ready).catch(() => {})
-        .then(() => loadTown()).catch(() => { /* asked again at Sortie */ });
     }));
   } catch (e) {
     console.error('Steel Currents: the title battle would not build', e);

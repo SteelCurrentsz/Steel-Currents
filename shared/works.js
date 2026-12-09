@@ -2670,7 +2670,9 @@ export function blastWorks(world, x, y, z, charge, filler, events, rng, direct =
     for (const id of seen) {
       const b = plan.byId.get(id);
       const r0 = ruinOf(world, id);
-      if (r0?.c || (r0?.d || 0) >= 1) continue;
+      // A heap is still there to be hit: shelled long enough it is pounded
+      // flat (see hurtBuilding). Only ground that is cleared is left alone.
+      if (r0?.c) continue;
       let dmg;
       if (direct && direct.id === id) dmg = hit * 3.8;
       else {
@@ -2723,6 +2725,20 @@ export function hurtBuilding(world, b, dmg, events, rng, at = null) {
   const ruin = world.ruin || (world.ruin = { b: {}, w: {} });
   const r = ruin.b[b.id] || (ruin.b[b.id] = { d: 0, f: 0 });
   if (r.c) return;
+  if (r.d >= 1) {
+    // Already a heap. Bursts in it go on breaking it up and throwing it about
+    // until there is nothing on the plot higher than a kerb: flattened. Only
+    // something that went off (`at`) does that -- bullets and a tank's nose
+    // pushing at it do not. `p` is the share of the heap gone.
+    if (!at) return;
+    r.p = Math.min(1, Math.round(((r.p || 0) + dmg / (b.hp * RUBBLE_HP)) * 1000) / 1000);
+    if (r.p >= 1) {
+      r.c = 1;
+      r.fl = 1;
+      ruinEvent(events, b, r, at);
+    }
+    return;
+  }
   const was = stageOf(r.d);
   const wasF = r.f;
   r.d = Math.min(1, Math.round((r.d + dmg / b.hp) * 1000) / 1000);
@@ -2737,6 +2753,59 @@ export function hurtBuilding(world, b, dmg, events, rng, at = null) {
   if (at?.nk >= 0.99 && r.d >= 1) r.c = 1;
   const now = stageOf(r.d, !!r.c);
   if (now !== was || r.f !== wasF) ruinEvent(events, b, r, at);
+  // Coming down, it comes down on whatever stands next to it.
+  if (now >= STAGE.falling && was < STAGE.falling && !at?.nk) fallOnNeighbours(world, b, r, events, rng, at);
+}
+
+/** How much more than the building itself its heap takes to pound flat, as a share of its `hp`. */
+export const RUBBLE_HP = 0.55;
+
+let cascade = 0;
+
+/**
+ * A building coming down drops its weight on the buildings beside it: walls
+ * and floors falling out across the gap, a tall one toppling onto the roofs
+ * next door. Worst on the side it fell toward -- the side the burst knocked
+ * out from under it -- and worst from a tall heavy building onto a small one.
+ * It can bring them down in turn, but the chain is cut after a few links: a
+ * town does not fall like dominoes.
+ */
+function fallOnNeighbours(world, b, r, events, rng, at) {
+  if (cascade >= 3) return;
+  // A full collapse throws further than the top half of one falling in.
+  const reach = b.h * (r.d >= 1 ? 0.5 : 0.3);
+  if (reach < 3) return;
+  let ux = 0;
+  let uz = 0;
+  if (at && Number.isFinite(at.x)) {
+    ux = at.x - b.x;
+    uz = at.z - b.z;
+    const l = Math.hypot(ux, uz);
+    if (l > 0.5) { ux /= l; uz /= l; } else { ux = 0; uz = 0; }
+  }
+  const own = Math.max(b.w, b.d) / 2;
+  cascade++;
+  try {
+    for (const { b: o, gap } of buildingsAround(world, b.x, b.z, own + reach)) {
+      if (o.id === b.id) continue;
+      // From its walls, not its middle.
+      const g = Math.max(0, gap - own * 0.75);
+      if (g > reach) continue;
+      let toward = 0.6;
+      if (ux || uz) {
+        const dx = o.x - b.x;
+        const dz = o.z - b.z;
+        const l = Math.hypot(dx, dz) || 1;
+        toward = 0.3 + 0.7 * Math.max(0, (dx * ux + dz * uz) / l);
+      }
+      const dmg = b.hp * 0.16 * toward * (1 - g / reach) * (0.75 + rng() * 0.5);
+      if (dmg <= 0) continue;
+      // The weight lands on the side of it that faces the fall.
+      hurtBuilding(world, o, dmg, events, rng, { x: b.x, z: b.z, he: false });
+    }
+  } finally {
+    cascade--;
+  }
 }
 
 function ruinEvent(events, b, r, at) {
@@ -2746,6 +2815,7 @@ function ruinEvent(events, b, r, at) {
 function ruinRecord(b, r, at) {
   return {
     e: 'ruin', k: 'b', id: b.id, d: r.d, f: r.f, c: r.c ? 1 : 0,
+    ...(r.fl ? { fl: 1 } : {}),
     s: stageOf(r.d, !!r.c),
     x: Math.round(b.x), z: Math.round(b.z),
     ...(at ? { bx: Math.round(at.x), bz: Math.round(at.z) } : {}),
@@ -2896,7 +2966,8 @@ export function clearForBattery(world, x, z, radius, events) {
 export function applyRuin(world, ev) {
   const ruin = world.ruin || (world.ruin = { b: {}, w: {} });
   if (ev.k === 'b') {
-    ruin.b[ev.id] = { d: ev.d, f: ev.f || 0, ...(ev.c ? { c: 1 } : {}) };
+    const p = ruin.b[ev.id]?.p;
+    ruin.b[ev.id] = { d: ev.d, f: ev.f || 0, ...(ev.c ? { c: 1 } : {}), ...(ev.fl ? { fl: 1 } : {}), ...(p ? { p } : {}) };
   } else if (ev.k === 'w') {
     const was = ruin.w[ev.id]?.d || 0;
     ruin.w[ev.id] = { d: ev.d, ...(ev.h ? { h: ev.h.map((q) => q.slice()) } : {}) };
