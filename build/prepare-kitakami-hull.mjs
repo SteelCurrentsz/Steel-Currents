@@ -1,3 +1,8 @@
+// DONOTREDO: the Kitakami is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Kitakami off the owner's model of her -- "Japanese Cruiser Kitakami" by
 // kriss50 (https://skfb.ly/ptTKo), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -9,7 +14,7 @@
 //
 //   node build/prepare-kitakami-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A quadruple bank of 61 cm tubes on her sponson, its housing aft and its tubes reaching forward from z0 to z1. */
 const bank = (side, z0, z1) => ({ x: side > 0 ? [2.6, 8.2] : [-8.2, -2.6], y: [4.0, 8.0], z: [z0, z1] });
@@ -21,8 +26,10 @@ await prepare({
   credit: '"Japanese Cruiser Kitakami" by kriss50 (https://skfb.ly/ptTKo), CC BY 4.0',
   // 162.15 m over all, 4.8 m draught.
   loa: 162.15, draught: 4.8, bow: '+z',
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 50000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   kinds: {
     // Her 14 cm/50 3rd Year Type, a pair abreast her bridge, trained ahead.
     main: { boxes: [

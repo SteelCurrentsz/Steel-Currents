@@ -1,3 +1,8 @@
+// DONOTREDO: the Cleveland is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Cleveland, drawn from the owner's model of her.
 //
 // The largest class of cruisers ever built: twelve 6-inch in four triple
@@ -12,10 +17,12 @@
 // seaplaneFits.js).
 import * as D from './clevelandHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'cleveland', data: D,
-  paints: { steel: 0x7c858e, steelDark: 0x4d545c, gun: 0x7c858e, gunDark: 0x4d545c, deckDark: 0x3e4856 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
   armour: { citadel: [-60, 64], deck: 5.8, foot: -2.8, inset: 0.5, barbette: 3.8 },

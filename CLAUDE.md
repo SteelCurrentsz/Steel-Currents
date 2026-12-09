@@ -477,7 +477,7 @@ traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
 Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
-Chapayev. The recipe, per ship:
+Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari. The recipe, per ship:
 
 - Build script: `paints: SATSUMA_PAINTS`, `paint: inSatsuma(<her own paint>)`,
   `deckPaints: ['wood']` (build/kriss-paints.mjs). `inSatsuma` keeps her own
@@ -517,6 +517,9 @@ Chapayev. The recipe, per ship:
   `nodes`, `minSize` (long runs) and `minRise` (runs that climb: stays,
   shrouds, lead-ins) take them, leaving the level yards; `wires: true` takes
   what the rigging pass had already claimed as wires in the box.
+- A game-drawn catapult (`seaplaneFits.js`) cuts the model's own out with
+  `cut` boxes: keep their floor over her deck, or the finer hull's deck goes
+  too and the pedestal drops through her (the Cleveland's, 6.3 -> 6.8).
 - Deck teak, again: a short run read well under her deck both sides (a well
   or hatch, the Algérie's quarterdeck) is filled at her deck's height. A
   ship whose own scheme paints decks only on hull pieces (`mnPaint`) gets

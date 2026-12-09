@@ -1,3 +1,8 @@
+// DONOTREDO: the Yubari is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Yūbari off the owner's model of her -- "IJN Yubari" by 42manako
 // (https://skfb.ly/pwovz), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-yubari-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 
@@ -20,9 +25,11 @@ await prepare({
   credit: '"IJN Yubari" by 42manako (https://skfb.ly/pwovz), CC BY 4.0',
   // 139.5 m over all, 3.6 m draught.
   loa: 139.5, draught: 3.6, bow: '+z', groupDepth: 2,
-  paints: IJN_PAINTS, paintLines: [0, BOOT],
-  paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 10 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false })),
-  deckFallback: 5, hullTris: 50000,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 10 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000,
   rigging: { y: 10 },
   kinds: {
     // Her two twin 14 cm/50: No.2 forward and No.3 aft, each superfiring

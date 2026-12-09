@@ -3535,6 +3535,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Cleveland is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   cleveland: {
     // USS Cleveland (CL-55), the name ship of the largest class of cruisers
     // ever built: twelve 6"/47 in four triple turrets -- A and B forward, B
@@ -4480,6 +4485,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Hipper is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   hipper: {
     // Four twin 8" turrets. Heavier than a light cruiser's and correspondingly
     // slower and narrower in their training.
@@ -22919,6 +22929,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 11273, aircraft: 1, mainRounds: 720, torpedoesCarried: 16, secondary: { caliber: 120, label: '120mm', barrels: 4, rounds: 1000 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 8, rounds: 16000 }] },
   },
 
+  // DONOTREDO: the Kitakami is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   kitakami: {
     // IJN Kitakami as she was rebuilt in 1941: a Kuma-class light cruiser
     // turned torpedo cruiser, forty 61 cm tubes for the Long Lance in ten
@@ -23175,6 +23190,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 11433, aircraft: 2, mainRounds: 900, secondary: { caliber: 100, label: '10cm', barrels: 8, rounds: 2400 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 12, rounds: 24000 }] },
   },
 
+  // DONOTREDO: the Yubari is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   yubari: {
     // IJN Yūbari, Hiraga's experiment of 1923: a light cruiser's armament on
     // half a light cruiser's displacement -- six 14 cm on her centreline and two
@@ -25639,6 +25659,11 @@ Object.assign(SHIP_CLASSES, {
     },
     datasheet: { displacement: 62000, aircraft: 22, mainRounds: 600, secondary: { caliber: 155, label: '15.5cm', barrels: 3, rounds: 450 }, tertiary: [{ caliber: 127, label: '12.7cm', barrels: 12, rounds: 4800 }, { caliber: 100, label: '10cm', barrels: 8, rounds: 3200 }, { caliber: 25, label: '25mm', barrels: 48, rounds: 96000 }] },
   },
+  // DONOTREDO: the Dido is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   dido: {
     // HMS Dido, the name ship of the Royal Navy's anti-aircraft cruisers: ten
     // 5.25-inch dual-purpose guns in five twin turrets, three forward and two

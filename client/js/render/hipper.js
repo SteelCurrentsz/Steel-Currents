@@ -1,3 +1,8 @@
+// DONOTREDO: the Hipper is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Admiral Hipper, drawn from the owner's model of her.
 //
 // Six hundred and seventy-five feet of German heavy cruiser as she went to
@@ -14,10 +19,12 @@
 // by krissShip.js with her armour and her insides.
 import * as D from './hipperHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'hipper', data: D,
-  paints: { steel: 0x8b9095, steelDark: 0x50555a, gun: 0x8b9095, gunDark: 0x50555a, deckDark: 0x5b6065 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from abaft Dora to forward of Anton, her armour deck over it,
   // and her barbettes.
   armour: { citadel: [-64, 64], deck: 3.4, foot: -2.8, inset: 0.4, barbette: 4.0 },

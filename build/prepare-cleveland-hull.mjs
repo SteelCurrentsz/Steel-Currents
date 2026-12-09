@@ -1,3 +1,8 @@
+// DONOTREDO: the Cleveland is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Cleveland off the owner's model of her -- "USS Cleveland (CL-55)" by
 // bsterling (https://skfb.ly/oouFu), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -15,7 +20,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-cleveland-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 const range = (a, b) => [...Array((b - a) / 3 + 1)].map((_, i) => a + i * 3);
 // Her gunhouses, their barrels and their rangefinder ears.
@@ -35,9 +40,17 @@ await prepare({
   credit: '"USS Cleveland (CL-55)" by bsterling (https://skfb.ly/oouFu), CC BY 4.0',
   // 186 m over all (610 ft 1 in), 7.5 m draught.
   loa: 186, draught: 7.5, bow: '+x', groupDepth: 2,
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
-  deckFallback: 7.0, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 7.0, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // What hangs clear of her goes (two spools left by her mast's yard), but
+  // not the Mk 4 radar the model sets a hand over each Mk 37 director.
+  floaters: { keep: [
+    { x: [-1.2, 1.2], y: [22.4, 24.4], z: [23.1, 25] },
+    { x: [-1.2, 1.2], y: [19.9, 21.9], z: [-23.1, -21.2] },
+  ] },
   kinds: {
     // Her four triple 6"/47s: A on her forecastle and B superfiring over it,
     // trained ahead; X superfiring over Y aft, both trained astern.

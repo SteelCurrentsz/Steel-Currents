@@ -1,3 +1,8 @@
+// DONOTREDO: the Dido is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Dido off the owner's model of her sister -- "British Navy CLAA Tier 6
 // SIRIUS" by 全斗焕 (https://skfb.ly/oKuwP), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen; the owner sails her
@@ -13,7 +18,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-dido-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RN_PAINTS, rnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.2, byNode: true, ...extra }, gun });
 
@@ -24,9 +29,13 @@ await prepare({
   credit: '"British Navy CLAA Tier 6 SIRIUS" by 全斗焕 (https://skfb.ly/oKuwP), CC BY 4.0',
   // 156.1 m over all, 5.1 m draught.
   loa: 156.1, draught: 5.1, bow: '+z', groupDepth: 2,
-  paints: RN_PAINTS, paint: rnPaint, paintLines: [0, BOOT],
-  deckFallback: 4, decimate: true, hullTris: 50000, hullError: 0.004, amax: 1.5,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 4, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 1.5,
   rigging: { y: 10 },
+  // Whatever hangs clear of her goes (bits of rigging left in the air).
+  floaters: {},
   kinds: {
     main: named('^HP_BGM_', [5, 12], { whole: true, tris: 1300, error: 0.006 }),
     pompom: named('^HP_BGA_(6|7)_', [2, 5], { whole: true, tris: 900, error: 0.01 }),

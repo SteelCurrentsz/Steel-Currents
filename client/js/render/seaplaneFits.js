@@ -35,7 +35,8 @@ export const SEAPLANE_FITS = {
   cleveland: {
     aero: 'kingfisher', pair: true, at: [6.2, 8.8, -79.3], a: 8,
     base: 0, rest: 0.1, out: 1.16, back: -3, front: 18,
-    cut: [[3.4, 9.6, 6.3, 13, -84, -60], [-9.6, -3.4, 6.3, 13, -84, -60]],
+    // Clear of her quarterdeck (6.4-6.5 m there): cut lower, the deck went too.
+    cut: [[3.4, 9.6, 6.8, 13, -84, -60], [-9.6, -3.4, 6.8, 13, -84, -60]],
   },
   fargo: {
     aero: 'kingfisher', pair: true, at: [5.8, 7.4, -86.5], a: 8,

@@ -1,3 +1,8 @@
+// DONOTREDO: the Hipper is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Admiral Hipper off the owner's model of her -- "Admiral Hipper" by
 // pepijn.dv (https://skfb.ly/oo7OI), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -12,11 +17,10 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-hipper-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { KM_PAINTS, kmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
-/** Her paint: the Kriegsmarine's greys, and her weather deck planked. */
-const PAINTS = { ...KM_PAINTS, wood: 0x9c8a6a };
-const paint = (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 10 && f.ny > 0.97 ? 'wood' : kmPaint(f));
+/** Her paint: the Satsuma's colours, her weather deck planked (onWeatherDeck). */
+const paint = inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 10 && f.ny > 0.97 ? 'wood' : kmPaint(f)));
 
 const TURRETS = [55, 56];
 /** A mounting standing in the box the model draws round it, a hand clear all round. */
@@ -30,8 +34,12 @@ await prepare({
   credit: '"Admiral Hipper" by pepijn.dv (https://skfb.ly/oo7OI), CC BY 4.0',
   // 205.9 m over all with her Atlantic bow, 7.2 m draught.
   loa: 205.9, draught: 7.2, bow: '+z', groupDepth: 2,
-  paints: PAINTS, paint, paintLines: [0, BOOT],
-  deckFallback: 7, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0, rigging: { y: 13 },
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint, paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 7, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0, rigging: { y: 13 },
+  // Whatever hangs clear of her goes (two slivers off her foremast's top).
+  floaters: {},
   kinds: {
     // Her four twin 20.3 cm SK C/34: Anton on her forecastle and Bruno
     // superfiring over it, trained ahead; Caesar superfiring over Dora on
