@@ -2354,12 +2354,6 @@ export const SHIP_CLASSES = {
     aa: {
       range: 1500, dps: 2,
       guns: [
-        { name: '7.7 mm Lewis', caliber: 8, role: 'aa', reload: 0.1, range: 1500, build: 'single25',
-          elev: { min: -0.175, max: 1.4 },
-          mounts: [
-            { x: -3.2, z: 21.5, angle: -1.2, arc: 1.4, rest: -Math.PI / 2, guns: 1 },
-            { x: 3.2, z: 21.5, angle: 1.57, arc: 1.4, rest: Math.PI / 2, guns: 1 },
-          ] },
       ],
     },
     // Eighteen charges on two rails over her stern.
@@ -2382,9 +2376,7 @@ export const SHIP_CLASSES = {
       mainRounds: 900,
       torpedoesCarried: 18,
       secondary: null,
-      tertiary: [
-        { caliber: 8, label: '7.7mm', barrels: 2, rounds: 6000 },
-      ],
+      tertiary: null,
     },
   },
 
@@ -22537,22 +22529,10 @@ Object.assign(SHIP_CLASSES, {
           { x: 5.588, z: 31.581, angle: 1.57, arc: 1.8, rest: 2.8615, guns: 4, my: 7.94 },
           { x: -5.592, z: 31.571, angle: -1.57, arc: 1.8, rest: -2.6986, guns: 4, my: 7.94 },
           ] },
-        // And her Oerlikons along her main deck.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, elev: { min: -0.17, max: 1.48 }, build: 'oerlikon',
-          mounts: [
-          { x: 7.6, z: -34, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -7.6, z: -34, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 7.6, z: -30, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -7.6, z: -30, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 7.8, z: 3, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -7.8, z: 3, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 7.8, z: 7, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -7.8, z: 7, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 13015, aircraft: 4, mainRounds: 1350, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 8, rounds: 16000 }, { caliber: 20, label: '20mm', barrels: 8, rounds: 20000 }] },
+    datasheet: { displacement: 13015, aircraft: 4, mainRounds: 1350, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 8, rounds: 16000 }] },
   },
 
   // DONOTREDO: the Fargo is remade (Dec 2026 remake pass): her own model in the
@@ -22722,16 +22702,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 3600, dps: 40,
       guns: [
-        // Her quadruple 1.1-inch, on her superstructure fore and aft.
-        { name: '1.1"/75 quad', caliber: 28, role: 'aa', reload: 0.4, range: 2700, elev: { min: -0.26, max: 1.57 }, build: 'quadBofors',
-          mounts: [
-          { x: 0, z: 25.6, angle: 0, arc: 2.5, rest: 0, guns: 4 },
-          { x: 0, z: -18.8, angle: 3.14, arc: 2.5, rest: 3.14, guns: 4 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 8340, aircraft: 0, mainRounds: 3200, torpedoesCarried: 8, secondary: null, tertiary: [{ caliber: 28, label: '1.1in', barrels: 8, rounds: 16000 }] },
+    datasheet: { displacement: 8340, aircraft: 0, mainRounds: 3200, torpedoesCarried: 8, secondary: null, tertiary: null },
   },
 
   // DONOTREDO: the Pensacola is remade (Dec 2026 remake pass): her own model in the
@@ -22805,18 +22779,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 4000, dps: 34,
       guns: [
-        // Her quadruple 40 mm Bofors.
-        { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.26, range: 3400, elev: { min: -0.26, max: 1.57 }, build: 'quadBofors',
-          mounts: [
-          { x: 4, z: -31, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4 },
-          { x: -4, z: -31, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
-          { x: 3, z: 38, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4 },
-          { x: -3, z: 38, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 11512, aircraft: 4, mainRounds: 1500, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }] },
+    datasheet: { displacement: 11512, aircraft: 4, mainRounds: 1500, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: null },
   },
 
   // DONOTREDO: the New Orleans is remade (Dec 2026 remake pass): her own model in the
@@ -22890,18 +22856,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 4000, dps: 36,
       guns: [
-        // Her quadruple 40 mm Bofors.
-        { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.26, range: 3400, elev: { min: -0.26, max: 1.57 }, build: 'quadBofors',
-          mounts: [
-          { x: 4, z: -36, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4 },
-          { x: -4, z: -36, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
-          { x: 4, z: 32, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4 },
-          { x: -4, z: 32, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 12663, aircraft: 4, mainRounds: 1350, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }] },
+    datasheet: { displacement: 12663, aircraft: 4, mainRounds: 1350, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: null },
   },
 
   // DONOTREDO: the Furutaka is remade (Dec 2026 remake pass): her own model in the
@@ -22990,18 +22948,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 3000, dps: 34,
       guns: [
-        // Her four twin 25 mm Type 96 about her after funnel.
-        { name: '25 mm Type 96 twin', caliber: 25, role: 'aa', reload: 0.16, range: 3000, elev: { min: -0.17, max: 1.40 }, build: 'twin25',
-          mounts: [
-          { x: 3.4, z: -9.5, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -3.4, z: -9.5, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          { x: 3.4, z: -12.5, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -3.4, z: -12.5, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 11273, aircraft: 1, mainRounds: 720, torpedoesCarried: 16, secondary: { caliber: 120, label: '120mm', barrels: 4, rounds: 1000 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 8, rounds: 16000 }] },
+    datasheet: { displacement: 11273, aircraft: 1, mainRounds: 720, torpedoesCarried: 16, secondary: { caliber: 120, label: '120mm', barrels: 4, rounds: 1000 }, tertiary: null },
   },
 
   // DONOTREDO: the Kitakami is remade (Dec 2026 remake pass): her own model in the
@@ -23178,16 +23128,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 2500, dps: 10,
       guns: [
-        // Her two twin 25 mm, added in 1942.
-        { name: '25 mm Type 96 twin', caliber: 25, role: 'aa', reload: 0.16, range: 3000, elev: { min: -0.17, max: 1.40 }, build: 'twin25',
-          mounts: [
-          { x: 2.6, z: -38, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -2.6, z: -38, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 4350, aircraft: 0, mainRounds: 480, torpedoesCarried: 12, secondary: null, tertiary: [{ caliber: 25, label: '25mm', barrels: 4, rounds: 8000 }] },
+    datasheet: { displacement: 4350, aircraft: 0, mainRounds: 480, torpedoesCarried: 12, secondary: null, tertiary: null },
   },
 
   // DONOTREDO: the Ōyodo is remade (Dec 2026 remake pass): her own model in the
@@ -23256,18 +23200,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 3000, dps: 40,
       guns: [
-        // Her triple 25 mm about her bridge and funnel.
-        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, elev: { min: -0.17, max: 1.40 }, build: 'triple25',
-          mounts: [
-          { x: 5.2, z: 24, angle: 1.57, arc: 1.8, rest: 1.57, guns: 3 },
-          { x: -5.2, z: 24, angle: -1.57, arc: 1.8, rest: -1.57, guns: 3 },
-          { x: 4.6, z: -13, angle: 1.57, arc: 1.8, rest: 1.57, guns: 3 },
-          { x: -4.6, z: -13, angle: -1.57, arc: 1.8, rest: -1.57, guns: 3 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 11433, aircraft: 2, mainRounds: 900, secondary: { caliber: 100, label: '10cm', barrels: 8, rounds: 2400 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 12, rounds: 24000 }] },
+    datasheet: { displacement: 11433, aircraft: 2, mainRounds: 900, secondary: { caliber: 100, label: '10cm', barrels: 8, rounds: 2400 }, tertiary: null },
   },
 
   // DONOTREDO: the Yubari is remade (Dec 2026 remake pass): her own model in the
@@ -23548,18 +23484,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 3000, dps: 24,
       guns: [
-        // Her twin 37 mm about her tower.
-        { name: '37 mm/50 Model 1933 twin', caliber: 37, role: 'aa', reload: 0.8, range: 3000, elev: { min: -0.17, max: 1.48 }, build: 'threeSeven',
-          mounts: [
-          { x: 3.6, z: 39, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -3.6, z: 39, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          { x: 4.6, z: -26, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -4.6, z: -26, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 13900, aircraft: 2, mainRounds: 1200, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 12, rounds: 3600 }, tertiary: [{ caliber: 37, label: '37mm', barrels: 8, rounds: 8000 }] },
+    datasheet: { displacement: 13900, aircraft: 2, mainRounds: 1200, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 12, rounds: 3600 }, tertiary: null },
   },
 
   // DONOTREDO: the Trento is remade (Dec 2026 remake pass): her own model in the
@@ -23648,18 +23576,10 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 3000, dps: 22,
       guns: [
-        // Her twin 37 mm Breda by her funnels.
-        { name: '37 mm/54 Breda twin', caliber: 37, role: 'aa', reload: 0.4, range: 3500, elev: { min: -0.17, max: 1.40 }, build: 'threeSeven',
-          mounts: [
-          { x: 5.5, z: -22, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -5.5, z: -22, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          { x: 5.5, z: 14, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -5.5, z: 14, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 13548, aircraft: 3, mainRounds: 1300, torpedoesCarried: 8, secondary: { caliber: 100, label: '100mm', barrels: 8, rounds: 2400 }, tertiary: [{ caliber: 37, label: '37mm', barrels: 8, rounds: 8000 }] },
+    datasheet: { displacement: 13548, aircraft: 3, mainRounds: 1300, torpedoesCarried: 8, secondary: { caliber: 100, label: '100mm', barrels: 8, rounds: 2400 }, tertiary: null },
   },
 
   nakhimov: {

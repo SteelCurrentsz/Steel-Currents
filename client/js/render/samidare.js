@@ -23,6 +23,8 @@ const SHIP = krissShip({
   id: 'samidare', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // Her depth charges are her model's own: nothing drawn over them.
+  gear: { model: true },
   // Splinter plating round her machinery.
   armour: { citadel: [-20, 20], deck: 2.4, foot: -1.0, inset: 0.3 },
 });
