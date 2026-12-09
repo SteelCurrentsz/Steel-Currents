@@ -16873,6 +16873,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Alaska is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   alaska: {
     // USS Alaska, CB-1, the first of the United States' "large cruisers": a
     // cruiser's hull brought up to 246 metres and 34,000 tons to carry nine
@@ -16951,7 +16955,7 @@ export const SHIP_CLASSES = {
     // side abreast it -- the forward pair facing ahead, the after pair
     // astern.
     secondary: {
-      name: '5"/38 Mk 12', role: 'dp',
+      name: '5"/38 Mk 12', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.26, max: 1.48 },
       reach: 5.25,

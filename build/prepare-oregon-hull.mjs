@@ -21,8 +21,6 @@
 import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
-/** A slim piece of a 40 mm quadruple cocked up high behind its shield: a barrel. */
-const bofors = (p) => p.px1 - p.px0 < 0.45 && p.py0 > 1.5 && p.pz0 < 1.5 && (p.py1 - p.py0 > 0.7 || p.pz1 > 1.0);
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
 
 await prepare({
@@ -46,8 +44,9 @@ await prepare({
     main: named('^HP_AGM_', [10, 40], { guns: 2, minLen: 2, tris: 4500, error: 0.004, test: (p) => p.pz1 - p.pz0 > 5 && p.px1 - p.px0 < 2,
       pivots: [[0.032, 80.045], [0.032, 58.491], [0.032, -39.575], [0.032, -68.398], [0.032, -85.482]] }, { byNode: true }),
     sec: named('^HP_AGS_', [3, 12], { guns: 2, minLen: 1.0, tris: 1400, error: 0.006 }, { byNode: true }),
-    // Her Bofors quadruples, drawn in pairs, one either side, in one piece.
-    aa40: named('^HP_AGA_(1(\\.\\d+)?|2)_', [2, 7], { guns: 2, minLen: 0.5, baseTrunnion: true, test: bofors, fitTest: bofors, tris: 1200, error: 0.006 }, { gap: 0.6, minFaces: 400 }),
+    // Her Bofors quadruples, drawn in pairs, one either side, in one piece;
+    // they train whole, their barrels cocked up as the model draws them.
+    aa40: named('^HP_AGA_(1(\\.\\d+)?|2)_', [2, 7], { whole: true, tris: 1200, error: 0.006 }, { gap: 0.6, minFaces: 400 }),
     // Her Oerlikon twins behind their shields, and her singles.
     aa20t: named('^HP_AGA_([6-9]|1[0-3]|1[89]|2[0145])(\\.\\d+)?_', [1, 3.5], { whole: true, tris: 600, error: 0.01 }, { minFaces: 300 }),
     aa20s: named('^HP_AGA_(2[2367]|4[2-9])(\\.\\d+)?_', [0.8, 3], { whole: true, tris: 600, error: 0.01 }, { gap: 0.05, minFaces: 200 }),

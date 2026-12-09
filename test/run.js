@@ -7005,7 +7005,7 @@ const US_BATTLESHIPS = {
   oregon: {
     M: OREGON_SHIP, GUNS: OREGON_GUNS, fullName: 'USS Oregon', after: 'tillman', premium: true,
     main: 457, turrets: [2, 2, 2, 2, 2], sec: 127, secMounts: 8, knots: 27,
-    light: { 40: [10, [4]], 20: [36, [1, 2]] }, kinds: ['main', 'sec', 'aa40'],
+    light: { 40: [10, [4]], 20: [36, [1, 2]] }, kinds: ['main', 'sec'],
     model: 'US Super Battleship Oregon', url: 'https://skfb.ly/oHGQC',
   },
 };
