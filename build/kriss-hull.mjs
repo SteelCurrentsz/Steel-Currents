@@ -954,6 +954,11 @@ export async function prepare(cfg) {
     if (!opt.hullToo && HULL_PIECES.has(p.node) && !(b.nodes && b.nodes.includes(p.node))) return false;
     if (b.nodes && !b.nodes.includes(p.node)) return false;
     if (b.minFaces && p.tris.length < b.minFaces) return false;
+    // `maxFaces`: only runs of at most that many faces: a strip, not a plate.
+    if (b.maxFaces && p.tris.length > b.maxFaces) return false;
+    // `minSpan`: only runs reaching at least that far across the sea's plane
+    // (a stay's run, and not a ladder's upright rail).
+    if (b.minSpan && Math.hypot(p.hi[0] - p.lo[0], p.hi[2] - p.lo[2]) < b.minSpan) return false;
     // And bits too small to be any of it: a bollard, a rivet.
     if (b.minSize && Math.max(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) < b.minSize) return false;
     // `minRise`: only runs climbing at least that far: a stay or shroud, and

@@ -40,7 +40,7 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildTillman, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts, buildNorthCarolina,
+let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildTillman, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
   buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildDesMoines, buildBrooklyn, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildScheer, buildTiconderoga, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildLiberty, buildHiggins, buildLcm;
 /**
@@ -74,7 +74,7 @@ const SCULPTED = {
   missouri: () => import('./missouri.js').then((m) => { buildMissouri = m.buildMissouri; }),
   rodney: () => import('./rodney.js').then((m) => { buildRodney = m.buildRodney; }),
   baltimore: () => import('./baltimore.js').then((m) => { buildBaltimore = m.buildBaltimore; }),
-  northcarolina: () => import('./northcarolina.js').then((m) => { buildNorthCarolina = m.buildNorthCarolina; }),
+  northcarolina: () => import('./northcarolina.js').then((m) => { KRISS.northcarolina = m.buildNorthCarolina; }),
   massachusetts: () => import('./massachusetts.js')
     .then((m) => { buildMassachusetts = m.buildMassachusetts; }),
   // The two Yamatos, each off her own whole-ship model (see yamato.js, musashi.js).
@@ -1484,22 +1484,6 @@ function buildModel(classId) {
   // her bridge, her two funnels and every gun the class was completed with.
   if (cls.id === 'desmoines') {
     const built = buildDesMoines();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
-  // And the North Carolina: the owner's model of her -- her hull, her
-  // superstructure, her turrets and her 5-inch twins -- with the Bofors and
-  // the Oerlikons she carried in 1945.
-  if (cls.id === 'northcarolina') {
-    const built = buildNorthCarolina();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });

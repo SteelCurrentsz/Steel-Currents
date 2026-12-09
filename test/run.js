@@ -207,7 +207,7 @@ import { countySurfaceY, MOUNT_SEATS as COUNTY_SEATS } from '../client/js/render
 import {
   buildNorthCarolina, shellAt as ncShellAt, keelY as ncKeel, deckOver as ncSheer, zAt as ncZAt,
 } from '../client/js/render/northcarolina.js';
-import { northCarolinaSurfaceY, MOUNT_SEATS as NC_SEATS } from '../client/js/render/northcarolinaHull.js';
+import { northCarolinaSurfaceY, MOUNT_SEATS as NC_SEATS } from '../client/js/render/northcarolina.js';
 import {
   buildIndianapolis, shellAt as indyShellAt, keelY as indyKeel, deckOver as indySheer, zAt as indyZAt,
   indianapolisSurfaceY, MOUNT_SEATS as INDY_SEATS,
