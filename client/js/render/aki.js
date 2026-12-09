@@ -1,3 +1,8 @@
+// DONOTREDO: the Aki is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Aki, drawn from the owner's model of her.
 //
 // A hybrid battleship: six 46 cm in two triple turrets forward of a pagoda
@@ -10,10 +15,12 @@
 // armour and her insides.
 import * as D from './akiHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'aki', data: D,
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from forward of her first turret to under her flight deck, her
   // armour deck over it, and her barbettes.
   armour: { citadel: [-60, 66], deck: 5.0, foot: -4.0, inset: 0.6, barbette: 6.6 },

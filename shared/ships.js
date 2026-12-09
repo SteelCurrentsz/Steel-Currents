@@ -1109,6 +1109,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the H-class is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   hclass: {
     // An H-class destroyer of the Royal Navy, as HMS Harvester was drawn in
     // 1939: the last of the interwar standard destroyers, nine of them for
@@ -15586,6 +15591,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Agano is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   agano: {
     // The first of four light cruisers built to lead the destroyer flotillas
     // into a night battle: a long, slim, thirty-five knot hull with three
@@ -22343,6 +22353,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 45485, aircraft: 0, mainRounds: 891, secondary: { caliber: 152, label: '152mm', barrels: 12, rounds: 3600 }, tertiary: [{ caliber: 90, label: '90mm', barrels: 12, rounds: 7000 }, { caliber: 37, label: '37mm', barrels: 28, rounds: 28000 }] },
   },
 
+  // DONOTREDO: the Andrea Doria is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   doria: {
     // RN Andrea Doria as she was rebuilt in 1937-40: her midships turret taken
     // out, her ten remaining 305 mm bored out to 320 mm, a new bow and new
@@ -24631,6 +24646,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 51420, aircraft: 0, mainRounds: 800, secondary: { caliber: 133, label: '5.25in', barrels: 16, rounds: 6400 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 60, rounds: 60000 }] },
   },
 
+  // DONOTREDO: the B-65 is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   b65: {
     // IJN B-65, the super cruiser the Navy designed in 1941 to lead its
     // destroyer flotillas through the Americans' cruisers in the night battle:
@@ -25583,6 +25603,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 39000, aircraft: 0, mainRounds: 900, torpedoesCarried: 20, secondary: { caliber: 150, label: '15cm', barrels: 14, rounds: 2100 }, tertiary: [{ caliber: 55, label: '5.5cm', barrels: 8, rounds: 8000 }, { caliber: 30, label: '3cm', barrels: 22, rounds: 33000 }] },
   },
 
+  // DONOTREDO: the Aki is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   aki: {
     // IJN Aki: a hybrid battleship -- six 46 cm in two triple turrets forward
     // of a pagoda bridge, and abaft her funnel a flight deck over her quarter

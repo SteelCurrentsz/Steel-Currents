@@ -1,3 +1,8 @@
+// DONOTREDO: the Aki is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Aki off the owner's model of her -- "Japan Hybrid Warship Dewa(近江)"
 // by 全斗焕 (https://skfb.ly/psZAH), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen; the owner sails her as the Aki --
@@ -26,6 +31,7 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
+  floaters: {},
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 16 },
   kinds: {

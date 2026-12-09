@@ -1,3 +1,8 @@
+// DONOTREDO: the H-class is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Harvester, an H-class destroyer, off the owner's model of her -- "HMS
 // Harvester 1939" by kriss50 (https://skfb.ly/ptKqU), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through

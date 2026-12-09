@@ -1,3 +1,8 @@
+// DONOTREDO: the Agano is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Agano off the owner's model of her class -- "Japanese Light Cruiser
 // 5-阿贺野（Agano）" by 全斗焕 (https://skfb.ly/owptN), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through

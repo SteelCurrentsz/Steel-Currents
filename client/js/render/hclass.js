@@ -1,3 +1,8 @@
+// DONOTREDO: the H-class is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS H-Class (the Harvester), drawn from the owner's model of her.
 //
 // The last of the Royal Navy's interwar standard destroyers: four single
@@ -11,10 +16,12 @@
 // by krissShip.js with her splinter plating and her insides.
 import * as D from './hclassHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'hclass', data: D,
-  paints: { steel: 0x878e93, steelDark: 0x4f555a, gun: 0x878e93, gunDark: 0x4f555a, deckDark: 0x5a6065 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-20, 18], deck: 1.4, foot: -2.2, inset: 0.3 },
   // Her depth charge gear, where she has any, is the model's own.
   gear: { model: true },

@@ -1,3 +1,8 @@
+// DONOTREDO: the B-65 is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN B-65 off the owner's model of her -- "IJN Super heavy Cruiser KUMOTORI
 // (くもとり/雲取)" by 全斗焕 (https://skfb.ly/o8RZD), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -29,6 +34,7 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
+  floaters: {},
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   kinds: {
