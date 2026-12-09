@@ -264,7 +264,7 @@ import { sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/rende
 import { buildSlava } from '../client/js/render/slava.js';
 import { buildLiberty } from '../client/js/render/liberty.js';
 import { buildHiggins, higginsSurfaceY } from '../client/js/render/higgins.js';
-import { libertySurfaceY, MOUNT_SEATS as LIBERTY_SEATS } from '../client/js/render/libertyHull.js';
+import { libertySurfaceY, MOUNT_SEATS as LIBERTY_SEATS } from '../client/js/render/liberty.js';
 import { slavaSurfaceY, MOUNT_SEATS as SLAVA_SEATS } from '../client/js/render/slavaHull.js';
 import { AK630 } from '../client/js/render/ak630.data.js';
 import { decodePiece as decodeSculptPiece } from '../client/js/render/sculpt.js';

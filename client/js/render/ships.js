@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildTillman, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildDesMoines, buildBrooklyn, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildScheer, buildTiconderoga, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildLiberty, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildDesMoines, buildBrooklyn, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildScheer, buildTiconderoga, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -232,7 +232,7 @@ const SCULPTED = {
   burke: () => import('./burke.js').then((m) => { buildBurke = m.buildBurke; }),
   sovremenny: () => import('./sovremenny.js').then((m) => { buildSovremenny = m.buildSovremenny; }),
   slava: () => import('./slava.js').then((m) => { buildSlava = m.buildSlava; }),
-  liberty: () => import('./liberty.js').then((m) => { buildLiberty = m.buildLiberty; }),
+  liberty: () => import('./liberty.js').then((m) => { KRISS.liberty = m.buildLiberty; }),
   higgins: () => import('./higgins.js').then((m) => { buildHiggins = m.buildHiggins; }),
   lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
 };
@@ -1354,20 +1354,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: built.torpMounts || [], rbuMounts: built.rbuMounts || [],
-    };
-  }
-
-  // And the Liberty ship: the owner's model of her in its own paint, her
-  // 4-inch as the model drew it, and the owner's Oerlikons.
-  if (cls.id === 'liberty') {
-    const built = buildLiberty();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts), torpMounts: [],
     };
   }
 

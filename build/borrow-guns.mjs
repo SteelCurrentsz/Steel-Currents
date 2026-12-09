@@ -62,8 +62,8 @@ export async function borrowGuns(out, swaps, { paint } = {}) {
     const M = D.MOUNTS || D[`${donor.toUpperCase()}_MOUNTS`];
     if (!G || !G[dk]) throw new Error(`the ${donor} has no ${dk}`);
     const { each, ...piece } = G[dk];
-    GUNS[kind] = repaint(piece, paint);
-    const reach = M && M[dk] && M[dk][0] ? M[dk][0].reach : Math.max(...piece.muzzles.map((m) => Math.hypot(m[0], m[2])));
+    GUNS[kind] = { pitch: 0, ...repaint(piece, paint) };
+    const reach = (M && M[dk] && M[dk][0] && M[dk][0].reach) ?? +Math.max(...piece.muzzles.map((m) => Math.hypot(m[0], m[2]))).toFixed(2);
     for (const m of MOUNTS[kind] || []) {
       m.reach = reach;
       m.my = +(m.y + piece.trunnion[1]).toFixed(2);
@@ -122,8 +122,8 @@ export async function plantGuns(out, plants, { paint } = {}) {
     const M = D.MOUNTS || D[`${donor.toUpperCase()}_MOUNTS`];
     if (!G || !G[dk]) throw new Error(`the ${donor} has no ${dk}`);
     const { each, ...piece } = G[dk];
-    GUNS[kind] = repaint(piece, paint);
-    const reach = M && M[dk] && M[dk][0] ? M[dk][0].reach : Math.max(...piece.muzzles.map((m) => Math.hypot(m[0], m[2])));
+    GUNS[kind] = { pitch: 0, ...repaint(piece, paint) };
+    const reach = (M && M[dk] && M[dk][0] && M[dk][0].reach) ?? +Math.max(...piece.muzzles.map((m) => Math.hypot(m[0], m[2]))).toFixed(2);
     MOUNTS[kind] = at.map(([x, z, rest]) => {
       const y = +(seat(x, z, r) + lift).toFixed(3);
       return { x, z, y, rest: +rest.toFixed(4), reach, my: +(y + piece.trunnion[1]).toFixed(2) };

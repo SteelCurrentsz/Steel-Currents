@@ -20826,6 +20826,9 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Liberty is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's strays taken off, and checked.
+  // Leave her model, her build and this class as they are.
   liberty: {
     // A Liberty ship: one of the 2,710 emergency cargo ships the United
     // States built to the one British design between 1941 and 1945, welded up
@@ -20880,8 +20883,8 @@ export const SHIP_CLASSES = {
       // Where the model stood them (see build/prepare-liberty-hull.mjs): on the
       // platform on her forecastle, and on her poop. Each trains round to either
       // beam and well past it, and not back over her masts and booms.
-      { id: 0, name: 'A', x: 0, z: 58.287, angle: 0, arc: 2.4, guns: 1, my: 9.69 },
-      { id: 1, name: 'Y', x: 0, z: -63.675, angle: Math.PI, arc: 2.4, guns: 1, my: 6.78 },
+      { id: 0, name: 'A', x: 0.029, z: 58.287, angle: 0, arc: 2.4, guns: 1, my: 9.71 },
+      { id: 1, name: 'Y', x: 0.008, z: -63.675, angle: Math.PI, arc: 2.4, guns: 1, my: 6.76 },
     ],
     gun: {
       name: '4"/50 Mk 9', role: 'dp',
@@ -20902,21 +20905,21 @@ export const SHIP_CLASSES = {
         // Eight single Oerlikons, which go for aeroplanes and nothing else.
         // Written one mounting to a gun, because that is how she carried them
         // and how a captain picks one out of the arsenal.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800,
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           elev: { min: -0.17, max: 1.5 },
           mounts: [
             // At the corners of her flying bridge, each looking out over its
             // own quarter of the sky.
-            { x: 4.489, z: -6.251, angle: 2.2, arc: 2.0, rest: 1.57, guns: 1, my: 11.94 },
-            { x: -5.129, z: -6.214, angle: -2.2, arc: 2.0, rest: -1.57, guns: 1, my: 12.03 },
-            { x: 4.325, z: 5.368, angle: 0.9, arc: 2.0, rest: 1.57, guns: 1, my: 12.08 },
-            { x: -4.292, z: 5.359, angle: -0.9, arc: 2.0, rest: -1.57, guns: 1, my: 12.06 },
+            { x: 4.834, z: -6.23, angle: 2.2, arc: 2.0, rest: 1.57, guns: 1, my: 12.06 },
+            { x: -5.076, z: -6.242, angle: -2.2, arc: 2.0, rest: -1.57, guns: 1, my: 12.04 },
+            { x: 4.353, z: 5.421, angle: 0.9, arc: 2.0, rest: 1.57, guns: 1, my: 12.09 },
+            { x: -4.292, z: 5.413, angle: -0.9, arc: 2.0, rest: -1.57, guns: 1, my: 12.08 },
             // On the fore end of her poop deckhouse, a side each.
-            { x: 2.731, z: -55.387, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 7.4 },
-            { x: -2.862, z: -55.387, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 7.39 },
+            { x: 2.739, z: -55.371, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 7.4 },
+            { x: -2.842, z: -55.371, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 7.39 },
             // And on her forecastle gun platform, abaft the 4-inch.
-            { x: 2.6, z: 54, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 9.88 },
-            { x: -2.6, z: 54, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 9.87 },
+            { x: 2.6, z: 54, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 9.88, copy: true },
+            { x: -2.6, z: 54, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 9.87, copy: true },
           ] },
       ],
     },
