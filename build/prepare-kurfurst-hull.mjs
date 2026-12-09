@@ -1,3 +1,8 @@
+// DONOTREDO: the Kurfürst is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Großer Kurfürst off the owner's model of her -- "G.kurfürst" by
 // Hhikj789 (https://skfb.ly/o7DPp), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -15,10 +20,11 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-kurfurst-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { KM_PAINTS, kmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
-const PAINTS = { ...KM_PAINTS, wood: 0x9c8a6a };
-const paint = (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 9 && Math.abs(f.ny) > 0.97 ? 'wood' : kmPaint(f));
+// Her own scheme's decks, planked where they lie on her weather deck
+// (onWeatherDeck, in inSatsuma) and grey elsewhere.
+const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
 const box = (x0, x1, y0, y1, z0, z1, not, faces = false) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true, faces, ...(not ? { not } : {}) });
 
 await prepare({
@@ -28,8 +34,12 @@ await prepare({
   credit: '"G.kurfürst" by Hhikj789 (https://skfb.ly/o7DPp), CC BY 4.0',
   // 282 m over all and 11.1 m draught: the H-41 design's.
   loa: 282, draught: 11.1, bow: '+z', groupDepth: 2,
-  paints: PAINTS, paint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(paint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 14 },
   kinds: {
     main: { boxes: [

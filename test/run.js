@@ -5772,15 +5772,38 @@ check('the Aki is a hybrid battleship in the store, her dive bombers off her cat
   assert.ok(cls.planes.flight.dive > 0, 'she flies no dive bombers');
 });
 
+check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, and is marked in her build script and her class too', () => {
+  const dir = new URL('../client/js/render/', import.meta.url);
+  const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
+  const remade = readdirSync(dir).filter((f) => f.endsWith('.js') && /DONOTREDO: the .* is remade \(Dec 2026 remake pass\)/.test(readFileSync(new URL(f, dir), 'utf8')));
+  assert.ok(remade.length >= 40, `only ${remade.length} ships are marked remade`);
+  for (const f of remade) {
+    const id = f.replace(/\.js$/, '');
+    const r = readFileSync(new URL(f, dir), 'utf8');
+    assert.ok(/look: 'satsuma'/.test(r) && /weathered: true/.test(r), `${id} is marked remade but not in the Satsuma's look`);
+    const b = readFileSync(new URL(`../build/prepare-${id}-hull.mjs`, import.meta.url), 'utf8');
+    assert.ok(/DONOTREDO/.test(b), `${id}'s build script is not marked`);
+    // Her class in ships.js carries the mark on the lines over it.
+    const at = ships.indexOf(`\n  ${id}: {\n`);
+    assert.ok(at > 0 && /DONOTREDO/.test(ships.slice(Math.max(0, at - 600), at)), `${id}'s class is not marked`);
+  }
+});
+
 check('the Puerto Rico carries the Alaska\'s own turrets and the Alaska\'s quadruple Bofors', () => {
   const cls = SHIP_CLASSES.puertorico;
   assert.deepEqual(cls.turrets.map((t) => t.guns), [3, 3, 3, 3]);
   // The Alaska's 12"/50 and her shell.
   assert.equal(cls.gun.name, SHIP_CLASSES.alaska.gun.name);
   assert.equal(cls.gun.caliber, SHIP_CLASSES.alaska.gun.caliber);
-  // And the pieces themselves are the Alaska's, cut from the owner's model of her.
-  assert.equal(PUERTORICO_GUNS.main.house, ALASKA_GUNS.main.house, 'her turrets are not the Alaska\'s');
-  assert.equal(PUERTORICO_GUNS.aa4.house, ALASKA_GUNS.quad.house, 'her quadruple Bofors are not the Alaska\'s');
+  // And the pieces themselves are the Alaska's, cut from the owner's model of
+  // her: the same shape, though painted in her own (the Satsuma's) colours.
+  const shape = (b64) => {
+    const b = Buffer.from(b64, 'base64'), nv = b.readUInt32LE(0) & 0x3fffffff;
+    if (b.readUInt32LE(0) & 0x80000000) b.fill(0, 8 + nv * 9, 8 + nv * 12);
+    return b.toString('base64');
+  };
+  assert.equal(shape(PUERTORICO_GUNS.main.house), shape(ALASKA_GUNS.main.house), 'her turrets are not the Alaska\'s');
+  assert.equal(shape(PUERTORICO_GUNS.aa4.house), shape(ALASKA_GUNS.quad.house), 'her quadruple Bofors are not the Alaska\'s');
   const quads = cls.aa.guns.find((g) => g.caliber === 40);
   assert.ok(quads && quads.mounts.length >= 8 && quads.mounts.every((m) => m.guns === 4), 'she carries no quadruple Bofors');
   for (const m of PUERTORICO_MOUNTS.main) assert.ok(m.y > 4 && m.y < 8, `a turret of hers stands at ${m.y} m, off her barbette`);

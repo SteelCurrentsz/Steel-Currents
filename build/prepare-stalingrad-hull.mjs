@@ -1,3 +1,8 @@
+// DONOTREDO: the Stalingrad is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // RF Stalingrad off the owner's model of her -- "Project 82 "Stalingrad"
 // battlecruiser model" by Lanko Mykhailo (https://skfb.ly/pKArr), under
 // Creative Commons Attribution 4.0, credited on the game's Credits screen --
@@ -10,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-stalingrad-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RN_PAINTS, rnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
@@ -23,8 +28,14 @@ await prepare({
   credit: '"Project 82 \\"Stalingrad\\" battlecruiser model" by Lanko Mykhailo (https://skfb.ly/pKArr), CC BY 4.0',
   // 273.5 m over all, 9.2 m draught: the Project 82's.
   loa: 273.5, draught: 9.2, bow: '+z', groupDepth: 2,
-  paints: RN_PAINTS, paint: rnPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 50000, hullError: 0.005, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.005, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  // ... but not her No.3 turret and its hoods, which the model stands a hair
+  // clear of her deck.
+  floaters: { keep: [{ x: [-7, 7], y: [4, 11], z: [-90, -65] }] },
   rigging: { y: 14 },
   kinds: {
     // Her three triple 305 mm/61 SM-31: No.1 on her forecastle and No.2

@@ -1,3 +1,8 @@
+// DONOTREDO: the Texas is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Texas off the owner's model of her -- "USS Texas" by kriss50
 // (https://skfb.ly/ptOpy), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -9,7 +14,7 @@
 //
 //   node build/prepare-texas-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Texas', script: 'build/prepare-texas-hull.mjs',
@@ -17,8 +22,15 @@ await prepare({
   out: 'client/js/render/texasHull.data.js',
   credit: '"USS Texas" by kriss50 (https://skfb.ly/ptOpy), CC BY 4.0',
   loa: 174.65, draught: 8.7, bow: '+z',
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
+  // Her deck under her superstructure, given by hand: the reading took a
+  // well there, 4.2 m up, for it.
+  deckRuns: [{ z: [-16, 3], y: 6.0 }],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   drop: ['Object_26'],
   kinds: {
     sec: { auto: { regions: [{}], nodes: [42, 44], size: [2, 8], minFaces: 1500 }, gun: { whole: true, tris: 900, error: 0.02 } },

@@ -1494,6 +1494,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Z-57 is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   z57: {
     // Z-57, of the Type 1944 -- the last destroyer design of the
     // Kriegsmarine, the Z52 class, laid down in 1943 and 1944 and never
@@ -4952,6 +4956,11 @@ export const SHIP_CLASSES = {
   // her stations and every mounting on her carry the same factor. It lives in
   // one place here and one in her renderer, and the two are checked against
   // each other.
+  // DONOTREDO: the Type VIIC is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   type7c: {
     // The Type VIIC: the workhorse of the Battle of the Atlantic, and the most
     // numerous submarine class ever built -- five hundred and sixty-eight of
@@ -5056,6 +5065,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Type VIIC/41 is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   type7c41: {
     // The Type VIIC/41: the VIIC built again from 1943 with a pressure hull of
     // thicker steel, good for a hundred and twenty metres where the VIIC was
@@ -5516,6 +5530,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the S-100 is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   sboat: {
     // S-100, the name ship of the last and best of the Schnellboote: thirty-
     // five metres of mahogany on light-alloy frames, three Daimler-Benz MB 501
@@ -9807,6 +9825,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Texas is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   texas: {
     // USS Texas (BB-35), the last of the dreadnoughts: the second of the New
     // York class, commissioned in March 1914 with ten 14-inch/45 in five twin
@@ -9978,6 +10000,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the New Mexico is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   newmexico: {
     // USS New Mexico (BB-40), the name ship of her class and the first
     // battleship in the world driven by turbo-electric machinery: twelve
@@ -10123,6 +10149,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Maryland is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   maryland: {
     // USS Maryland (BB-46), the second of the Colorados and the first
     // American battleship with sixteen-inch guns: eight 16-inch/45 in four
@@ -10287,6 +10317,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Pennsylvania is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   pennsylvania: {
     // USS Pennsylvania (BB-38), the name ship of her class and for twenty
     // years the flagship of the fleet: twelve 14-inch/45 in four triple
@@ -19870,6 +19904,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Lexington is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   lexington: {
     // USS Lexington (CV-2), "Lady Lex": laid down in 1921 as a battlecruiser,
     // converted under the Washington Treaty into one of the two largest
@@ -20245,6 +20283,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Enterprise is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   enterprise: {
     // Five-inch singles in galleries down both sides of the flight deck, which
     // is why the two mountings here fire outboard and nowhere else: the deck is
@@ -20424,6 +20466,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Essex is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   essex: {
     // USS Essex (CV-9), the name ship of the class that won the Pacific war:
     // twenty-four of them were finished, and from 1943 they came across the
@@ -20616,6 +20662,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Midway is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   midwaycv: {
     // USS Midway (CVB-41): the first of the big carriers, laid down in 1943
     // to carry the air group of an Essex behind an armoured flight deck --
@@ -23341,6 +23391,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 3387, aircraft: 0, mainRounds: 720, torpedoesCarried: 8, secondary: { caliber: 140, label: '14cm', barrels: 2, rounds: 240 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 4, rounds: 8000 }] },
   },
 
+  // DONOTREDO: the Kirov is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   kirov: {
     // Kirov, the first Soviet cruiser of her own design, built with Ansaldo's
     // help to the lines of the Raimondo Montecuccoli: nine 180 mm in three
@@ -23642,6 +23696,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 13548, aircraft: 3, mainRounds: 1300, torpedoesCarried: 8, secondary: { caliber: 100, label: '100mm', barrels: 8, rounds: 2400 }, tertiary: [{ caliber: 37, label: '37mm', barrels: 8, rounds: 8000 }] },
   },
 
+  // DONOTREDO: the Nakhimov is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   nakhimov: {
     // Admiral Nakhimov, the third of Project 1144, commissioned in 1988 as
     // Kalinin and renamed in 1992: the largest surface combatant built
@@ -23740,6 +23798,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 24300, aircraft: 0, mainRounds: 1200, secondary: null, tertiary: [{ caliber: 30, label: '30mm', barrels: 48, rounds: 48000 }] },
   },
 
+  // DONOTREDO: the Maine is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   maine: {
     // USS Maine, a Montana as the owner arms her: sixteen 16-inch in four
     // quadruple turrets, the improved twin 5-inch/54 dual-purpose mounts the
@@ -23830,8 +23892,8 @@ Object.assign(SHIP_CLASSES, {
           { x: -14, z: 32, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
           { x: 14, z: 36, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
           { x: -14, z: 36, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 8, z: 92, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -8, z: 92, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
+          { x: 5.5, z: 92, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
+          { x: -5.5, z: 92, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
           { x: 10, z: -100, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
           { x: -10, z: -100, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
           ] },
@@ -23841,6 +23903,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 70965, aircraft: 3, mainRounds: 1600, secondary: { caliber: 127, label: '5in/54', barrels: 20, rounds: 10000 }, tertiary: [{ caliber: 76, label: '3in', barrels: 12, rounds: 12000 }, { caliber: 20, label: '20mm', barrels: 12, rounds: 30000 }] },
   },
 
+  // DONOTREDO: the Tennessee is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   tennessee: {
     // USS Tennessee as she was rebuilt after Pearl Harbor: bulged out to
     // thirty-one metres, a tower bridge and one funnel in place of her cage
@@ -23934,6 +24000,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 40500, aircraft: 2, mainRounds: 1200, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }, { caliber: 20, label: '20mm', barrels: 8, rounds: 20000 }] },
   },
+  // DONOTREDO: the Nevada is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   nevada: {
     // USS Nevada (BB-36), the first American battleship with oil-fired
     // boilers, all-or-nothing armour and triple turrets: ten 14-inch/45, a
@@ -24071,6 +24141,10 @@ Object.assign(SHIP_CLASSES, {
   },
 
   // ---- the ships of late November 2026 ------------------------------------
+  // DONOTREDO: the Hannover is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   hannover: {
     // KMS Hannover: the battleship the Kriegsmarine's H-39 design would have
     // grown into -- eight 40.6 cm in four twin turrets, sixteen twin 12.8 cm
@@ -24172,6 +24246,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 62600, aircraft: 0, mainRounds: 960, secondary: { caliber: 128, label: '12.8cm', barrels: 32, rounds: 9600 }, tertiary: [{ caliber: 37, label: '3.7cm', barrels: 24, rounds: 24000 }] },
   },
 
+  // DONOTREDO: the Ushakov is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   ushakov: {
     // RF Admiral Ushakov: a Soviet battleship of the line of the Project 24
     // studies of the late 1940s, finished at last under the Russian Federation's
@@ -24282,6 +24360,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 75000, aircraft: 0, mainRounds: 900, secondary: { caliber: 130, label: '130mm', barrels: 16, rounds: 4800 }, tertiary: [{ caliber: 100, label: '100mm', barrels: 24, rounds: 9600 }, { caliber: 37, label: '37mm', barrels: 56, rounds: 56000 }] },
   },
 
+  // DONOTREDO: the Sevastopol is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   sevastopol: {
     // Sevastopol, the second of the Project 69 heavy cruisers: nine 305 mm/54
     // in three triple turrets, eight 152 mm in four twins and twelve 100 mm on
@@ -24368,6 +24450,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 41540, aircraft: 2, mainRounds: 900, secondary: { caliber: 152, label: '152mm', barrels: 8, rounds: 1600 }, tertiary: [{ caliber: 100, label: '100mm', barrels: 12, rounds: 4800 }, { caliber: 37, label: '37mm', barrels: 16, rounds: 16000 }] },
   },
 
+  // DONOTREDO: the Stalingrad is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   stalingrad: {
     // RF Stalingrad, the name ship of Project 82: a heavy cruiser of the
     // Soviet Navy's post-war programme, Stalin's answer to the Alaskas --
@@ -24847,6 +24933,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 19500, aircraft: 0, mainRounds: 1350, secondary: { caliber: 135, label: '135mm', barrels: 8, rounds: 2400 }, tertiary: [{ caliber: 90, label: '90mm', barrels: 6, rounds: 3600 }, { caliber: 37, label: '37mm', barrels: 18, rounds: 18000 }, { caliber: 20, label: '20mm', barrels: 20, rounds: 30000 }] },
   },
 
+  // DONOTREDO: the San Martín is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   sanmartin: {
     // ARA San Martín: a light cruiser for the Armada Argentina on the lines of
     // the American cruisers of the war's end -- ten 152 mm in two triple and
@@ -25137,6 +25227,10 @@ Object.assign(SHIP_CLASSES, {
   },
 
   // ---- the ships of the end of November 2026 -----------------------------
+  // DONOTREDO: the Kurfürst is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   kurfurst: {
     // KMS Großer Kurfürst: the H-41, the last of the Kriegsmarine's H-class
     // studies -- twelve 42 cm in four triple turrets, Anton and Bruno forward
@@ -25228,6 +25322,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 64000, aircraft: 0, mainRounds: 1200, secondary: { caliber: 128, label: '12.8cm', barrels: 12, rounds: 3600 }, tertiary: [{ caliber: 55, label: '5.5cm', barrels: 8, rounds: 8000 }, { caliber: 20, label: '2cm', barrels: 40, rounds: 80000 }] },
   },
+  // DONOTREDO: the Hildebrand is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   hildebrand: {
     // KMS Hildebrand: a large cruiser of the Kriegsmarine's last plans, after
     // the O-class battlecruisers and the Siegfried -- eight 38 cm in four twin
@@ -25357,6 +25455,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 41000, aircraft: 0, mainRounds: 800, torpedoesCarried: 16, secondary: { caliber: 128, label: '12.8cm', barrels: 16, rounds: 4800 }, tertiary: [{ caliber: 55, label: '5.5cm', barrels: 16, rounds: 16000 }, { caliber: 37, label: '3.7cm', barrels: 4, rounds: 8000 }, { caliber: 30, label: '3cm', barrels: 12, rounds: 18000 }, { caliber: 20, label: '2cm', barrels: 24, rounds: 48000 }] },
   },
+  // DONOTREDO: the Beowulf is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   beowulf: {
     // KMS Beowulf: a large cruiser of the Kriegsmarine's last plans -- eight
     // 30.5 cm in two quadruple turrets, one forward and one aft, with light
@@ -25470,6 +25572,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 35000, aircraft: 0, mainRounds: 720, torpedoesCarried: 16, secondary: { caliber: 128, label: '12.8cm', barrels: 16, rounds: 4800 }, tertiary: [{ caliber: 37, label: '3.7cm', barrels: 8, rounds: 16000 }, { caliber: 20, label: '2cm', barrels: 40, rounds: 80000 }] },
   },
 
+  // DONOTREDO: the Frithjof is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   frithjof: {
     // KMS Frithjof: a large cruiser of the Kriegsmarine's last plans, the
     // Scharnhorst's guns on a cruiser's hull -- nine 28.3 cm in three triple
@@ -25838,6 +25944,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 5600, aircraft: 0, mainRounds: 3000, torpedoesCarried: 6, secondary: null, tertiary: [{ caliber: 40, label: '2pdr', barrels: 8, rounds: 14400 }, { caliber: 13, label: '0.5in', barrels: 16, rounds: 40000 }, { caliber: 20, label: '20mm', barrels: 3, rounds: 7200 }] },
   },
+  // DONOTREDO: the Puerto Rico is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   puertorico: {
     // USS Puerto Rico (CB-5): the Alaskas grown a turret -- twelve 12-inch in
     // four triple turrets, two forward and two aft, on the large cruisers'
@@ -25927,6 +26037,11 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 34000, aircraft: 0, mainRounds: 1200, secondary: { caliber: 127, label: '5"', barrels: 16, rounds: 6400 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 32, rounds: 38400 }] },
   },
+  // DONOTREDO: the Balao is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   balao: {
     // USS Balao (SS-285), the name boat of the largest class of American
     // submarines: ninety-five metres, a pressure hull of high-tensile steel
@@ -26011,6 +26126,11 @@ Object.assign(SHIP_CLASSES, {
       tertiary: [],
     },
   },
+  // DONOTREDO: the Gato is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   gato: {
     // USS Gato (SS-212), the name boat of the fleet submarines the United
     // States went to war with: ninety-five metres, six 21-inch tubes forward
@@ -26390,6 +26510,10 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Arkhangelsk is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   arkhangelsk: {
     // Arkhangelsk: HMS Royal Sovereign, the R-class battleship of 1916 --
     // eight 15-inch in four twin turrets on a steady, heavily armoured hull
@@ -26742,6 +26866,10 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Ranger is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   ranger: {
     // USS Ranger (CV-4): the first American ship laid down as a carrier from
     // the keel up, built to what was left of the treaty tonnage after the
@@ -26878,6 +27006,10 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Wasp is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   wasp: {
     // USS Wasp (CV-7): the last carrier built to the Washington Treaty's
     // tonnage, what was left after the Yorktowns -- a Ranger made over, with

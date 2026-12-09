@@ -1,3 +1,8 @@
+// DONOTREDO: the Enterprise is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Enterprise (CV-6) off the owner's model of her -- "CV-6 USS Enterprise
 // (War Thunder)" by KojfDiscord (https://skfb.ly/pGuss), under Creative
 // Commons Attribution 4.0, credited on the game's Credits screen -- through
@@ -16,7 +21,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-enterprise-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
 // Her 5"/38s: their gunhouses, their barrels, their pedestals and their tubs.
@@ -32,9 +37,17 @@ await prepare({
   credit: '"CV-6 USS Enterprise (War Thunder)" by KojfDiscord (https://skfb.ly/pGuss), CC BY 4.0',
   // 251.4 m over all (824 ft 9 in), 7.9 m draught.
   loa: 251.4, draught: 7.9, bow: '+z', groupDepth: 2,
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
+  // The game's stock flag: a flat 388-face cloth.
+  removeFaces: [{ node: 3, x: [-11.7, -11.35], y: [48.9, 51.2], z: [-9.5, -6.0] }],
+  // Her flight deck is carrier.js's own; the decks left of the model (her
+  // hangar deck, her forecastle) are steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint, { deck: () => false }), paintLines: [0, BOOT],
   deckFallback: 12,
-  decimate: true, hullTris: 110000, hullError: 0.0008, amax: 2.0,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.0008, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 20 },
   // The model's middle is a quarter of a metre to port of her hull's, her
   // island and galleries hung out further to starboard.

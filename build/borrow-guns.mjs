@@ -19,7 +19,35 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './kriss-hull.mjs';
 
-export async function borrowGuns(out, swaps) {
+/**
+ * A borrowed piece in her own paints: `paint` is [light, dark], two colours
+ * as her palette stores them (in light, 0-255, as SATSUMA_GEAR's grey is
+ * [0x25, 0x27, 0x2c]). Each painted point of the donor's piece takes the dark
+ * where it is darker than half the donor's lightest colour, else the light:
+ * so the Alaska's blue-grey and her black come over as the Satsuma's grey
+ * and its dark.
+ */
+export function repaint(piece, paint) {
+  if (!paint) return piece;
+  const one = (b64) => {
+    if (!b64) return b64;
+    const b = Buffer.from(b64, 'base64');
+    const head = b.readUInt32LE(0);
+    if (!(head & 0x40000000) || !(head & 0x80000000)) return b64;
+    const nv = head & 0x3fffffff, o = 8 + nv * 9;
+    let top = 0;
+    const lum = (i) => b[o + i * 3] + b[o + i * 3 + 1] + b[o + i * 3 + 2];
+    for (let i = 0; i < nv; i++) top = Math.max(top, lum(i));
+    for (let i = 0; i < nv; i++) {
+      const c = lum(i) < top / 2 ? paint[1] : paint[0];
+      b[o + i * 3] = c[0]; b[o + i * 3 + 1] = c[1]; b[o + i * 3 + 2] = c[2];
+    }
+    return b.toString('base64');
+  };
+  return { ...piece, house: one(piece.house), guns: one(piece.guns) };
+}
+
+export async function borrowGuns(out, swaps, { paint } = {}) {
   const file = path.isAbsolute(out) ? out : path.join(ROOT, out);
   let src = readFileSync(file, 'utf8');
   const line = (name) => {
@@ -34,7 +62,7 @@ export async function borrowGuns(out, swaps) {
     const M = D.MOUNTS || D[`${donor.toUpperCase()}_MOUNTS`];
     if (!G || !G[dk]) throw new Error(`the ${donor} has no ${dk}`);
     const { each, ...piece } = G[dk];
-    GUNS[kind] = piece;
+    GUNS[kind] = repaint(piece, paint);
     const reach = M && M[dk] && M[dk][0] ? M[dk][0].reach : Math.max(...piece.muzzles.map((m) => Math.hypot(m[0], m[2])));
     for (const m of MOUNTS[kind] || []) {
       m.reach = reach;
@@ -60,7 +88,7 @@ export async function borrowGuns(out, swaps) {
  * metres of it: the top of the barbette, the floor of the tub. Its reach and
  * the height of its trunnions are the donor's.
  */
-export async function plantGuns(out, plants) {
+export async function plantGuns(out, plants, { paint } = {}) {
   const file = path.isAbsolute(out) ? out : path.join(ROOT, out);
   let src = readFileSync(file, 'utf8');
   const line = (name) => {
@@ -94,7 +122,7 @@ export async function plantGuns(out, plants) {
     const M = D.MOUNTS || D[`${donor.toUpperCase()}_MOUNTS`];
     if (!G || !G[dk]) throw new Error(`the ${donor} has no ${dk}`);
     const { each, ...piece } = G[dk];
-    GUNS[kind] = piece;
+    GUNS[kind] = repaint(piece, paint);
     const reach = M && M[dk] && M[dk][0] ? M[dk][0].reach : Math.max(...piece.muzzles.map((m) => Math.hypot(m[0], m[2])));
     MOUNTS[kind] = at.map(([x, z, rest]) => {
       const y = +(seat(x, z, r) + lift).toFixed(3);

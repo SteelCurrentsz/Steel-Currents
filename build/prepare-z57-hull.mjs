@@ -1,3 +1,8 @@
+// DONOTREDO: the Z-57 is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Z-57, a Type 1944 destroyer of the Kriegsmarine's last design, off the
 // owner's model of her -- "German Destroyer Z-57" by 全斗焕
 // (https://skfb.ly/o6KVM), under Creative Commons Attribution 4.0, credited on
@@ -8,7 +13,7 @@
 //
 //   node build/prepare-z57-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { KM_PAINTS, kmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Z-57', script: 'build/prepare-z57-hull.mjs',
@@ -18,9 +23,13 @@ await prepare({
   // 126 m stem to stern and 4.0 m to her keel, which is the lowest of her.
   // The model draws her bow +Z.
   loa: 126.0, draught: 4.0, bow: '+z', endsBelow: 7.0,
-  paints: KM_PAINTS, paint: kmPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(kmPaint), paintLines: [0, BOOT],
   deckFallback: 6.5,
-  hullTris: 50000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  hullTris: 150000, mountTris: 8000,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   kinds: {
     // Her four twin 12.7 cm SK C/34 in their LC/38 gunhouses: A on her
     // forecastle and B superfiring over it, both laid ahead; Y on her

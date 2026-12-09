@@ -24,6 +24,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
+import { satsumaMaps } from './satsumaLook.js';
 import { buildInterior, bySection } from './interior.js';
 import { arm } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
@@ -101,9 +102,11 @@ const TYPES = {
  * A carrier. `id` her class; `data` her hull data module; `lifts` her lifts,
  * `{ z, x?, hw, hd, ch }`, the after one last; `hangar` `{ y, z: [z0, z1],
  * hw }`; `citadel` `{ z: [z0, z1], deck, top, foot }`; `paints` for what is
- * built here.
+ * built here. `look: 'satsuma'`, `weathered` and `lift` as krissShip.js takes
+ * them: the Satsuma's plating and teak, at full strength, and her paint not
+ * lightened as a dark ship's is.
  */
-export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {} }) {
+export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true }) {
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
   const BEAM = CLS.hull.beam;
@@ -119,8 +122,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   let mats = null;
   function materials() {
     if (mats) return mats;
-    const plate = steelMap();
-    const planks = woodMap();
+    const SL = look === 'satsuma' ? satsumaMaps({ weathered }) : null;
+    const plate = (SL && SL.steel) || steelMap();
+    const planks = (SL && SL.wood) || woodMap();
     mats = {
       plating: new THREE.MeshPhongMaterial({ vertexColors: true, map: plate, specularMap: plate, specular: 0x3a4148, shininess: 30, side: THREE.DoubleSide }),
       planked: new THREE.MeshPhongMaterial({ vertexColors: true, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5, side: THREE.DoubleSide }),
@@ -713,6 +717,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     mountings(g);
     mergeMoving(g);
     g.userData.classId = id;
+    // `lift: false`: her paint is the shade it is meant to be (see krissShip.js).
+    if (lift === false) g.userData.paintMean = 1;
+    else if (typeof lift === 'number') g.userData.paintMean = lift;
     const deck = { lifts, plane, launchAt: null, landAt: null, stowed: true, owner: g, flush: 0, lastT: 0, airborne: false, pending: [], flightId: 0 };
     deck.profiles = deckProfiles(KINDS, FD_FWD - SPOT);
     deck.endPoses = {};

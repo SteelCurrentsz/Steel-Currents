@@ -717,6 +717,11 @@ export function measureLines(m, st, grid, deckFallback) {
       if (xa * xb > 0 || xa === xb) continue;
       kl = Math.min(kl, ya + (yb - ya) * (-xa / (xb - xa)));
     }
+    // A model whose bottom is two halves that do not meet on her centreline
+    // (the Tennessee's) crosses it first in her upperworks: a keel read over
+    // her waterline while her plating near the centreline goes under it is
+    // read off that plating instead.
+    if (Number.isFinite(kl) && kl > 0 && segs.some(([[xa, ya], [xb, yb]]) => (Math.abs(xa) < 1.5 && ya < 0) || (Math.abs(xb) < 1.5 && yb < 0))) kl = Infinity;
     if (!Number.isFinite(kl)) {
       for (const [[xa, ya], [xb, yb]] of segs) {
         if (Math.abs(xa) < 1.5) kl = Math.min(kl, ya);

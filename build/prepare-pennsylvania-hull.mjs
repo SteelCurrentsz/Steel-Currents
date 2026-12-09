@@ -1,3 +1,8 @@
+// DONOTREDO: the Pennsylvania is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Pennsylvania off the owner's model of her -- "USS Pennsylvania" by
 // kriss50 (https://skfb.ly/ptOoD), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -7,7 +12,7 @@
 //
 //   node build/prepare-pennsylvania-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Pennsylvania', script: 'build/prepare-pennsylvania-hull.mjs',
@@ -15,8 +20,16 @@ await prepare({
   out: 'client/js/render/pennsylvaniaHull.data.js',
   credit: '"USS Pennsylvania" by kriss50 (https://skfb.ly/ptOoD), CC BY 4.0',
   loa: 185.4, draught: 8.8, bow: '+z',
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
+  // Her decks, given by hand: the reading takes the ledge her bulges make,
+  // 3 m up, for her deck. Forecastle deck 7.5 m forward of the break, main
+  // deck 5 m abaft it.
+  deckRuns: [{ z: [-94, -15], y: 5.0 }, { z: [-15, 94], y: 7.5 }],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   kinds: {
     // Her ten 5-inch/51 in casemates, five a side along her upper deck.
     sec: { auto: { regions: [{}], nodes: [86, 88, 90, 92], size: [2, 8], minFaces: 1500, gap: 0.02 }, gun: { whole: true, tris: 900, error: 0.02 } },

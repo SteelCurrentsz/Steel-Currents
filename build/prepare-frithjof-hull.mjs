@@ -1,3 +1,8 @@
+// DONOTREDO: the Frithjof is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Frithjof off the owner's model of her -- "The Third Reich Navy large
 // cruiser FRITHJOF" by 全斗焕 (https://skfb.ly/oHuvz), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -10,10 +15,11 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-frithjof-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { KM_PAINTS, kmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
-const PAINTS = { ...KM_PAINTS, wood: 0x9c8a6a };
-const paint = (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 8 && Math.abs(f.ny) > 0.97 ? 'wood' : kmPaint(f));
+// Her own scheme's decks, planked where they lie on her weather deck
+// (onWeatherDeck, in inSatsuma) and grey elsewhere.
+const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
 
 await prepare({
@@ -22,8 +28,12 @@ await prepare({
   out: 'client/js/render/frithjofHull.data.js',
   credit: '"The Third Reich Navy large cruiser FRITHJOF" by 全斗焕 (https://skfb.ly/oHuvz), CC BY 4.0',
   loa: 240, draught: 8.8, bow: '+z', groupDepth: 2,
-  paints: PAINTS, paint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(paint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 14 },
   kinds: {
     // Each triple turret, and on the roofs of Bruno and Caesar the twin 5.5 cm

@@ -1,3 +1,8 @@
+// DONOTREDO: the Enterprise is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Enterprise, CV-6, drawn from the owner's model of her.
 //
 // The Big E: second of the three Yorktowns, laid down at Newport News in 1934,
@@ -16,11 +21,13 @@
 // evolution.
 import * as D from './enterpriseHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'enterprise', data: D,
   // Measure 21: navy blue all over, her flight deck stained deck blue.
-  paints: { steel: 0x323f56, steelDark: 0x2a3343, deckSteel: 0x474e56 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     { z: 66.5, hw: 7.0, hd: 7.0, ch: 0.6 },
     { z: -2.5, hw: 7.0, hd: 7.0, ch: 0.6 },

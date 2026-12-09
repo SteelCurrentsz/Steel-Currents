@@ -1,3 +1,8 @@
+// DONOTREDO: the Midway is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Midway (CVB-41), drawn from the owner's model of her.
 //
 // The first of the big carriers: an armoured flight deck on a hull too
@@ -11,10 +16,12 @@
 // group, and her deck evolution. (midway.js is the battle.)
 import * as D from './midwaycvHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'midwaycv', data: D,
-  paints: { steel: 0x7a828c, steelDark: 0x4d545c, deckSteel: 0x3e4856 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, and her after one, which works her launches.
     { z: 98, hw: 8.0, hd: 8.0, ch: 0.6 },

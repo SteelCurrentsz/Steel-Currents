@@ -1,3 +1,8 @@
+// DONOTREDO: the Kirov is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // Kirov, drawn from the owner's model of her.
 //
 // The first Soviet cruiser of her own design, to Italian lines: nine 180 mm
@@ -9,13 +14,15 @@
 // armour and her insides.
 import * as D from './kirovHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'kirov', data: D,
-  paints: { steel: 0x737b81, steelDark: 0x4b5157, gun: 0x737b81, gunDark: 0x4b5157, deckDark: 0x7a6c54 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-62, 68], deck: 5.4, foot: -2.4, inset: 0.5, barbette: 4.0 },
+  armour: { citadel: [-62, 68], deck: 4.5, foot: -2.4, inset: 0.5, barbette: 4.0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

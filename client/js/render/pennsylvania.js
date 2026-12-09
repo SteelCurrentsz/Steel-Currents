@@ -1,3 +1,8 @@
+// DONOTREDO: the Pennsylvania is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Pennsylvania (BB-38), drawn from the owner's model of her.
 //
 // The flagship of the fleet as she was in 1942: a hundred and eighty-five
@@ -11,10 +16,12 @@
 // together by krissShip.js with her armour and her insides.
 import * as D from './pennsylvaniaHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'pennsylvania', data: D,
-  paints: { steel: 0x6c7682, steelDark: 0x464d57, gun: 0x6c7682, gunDark: 0x3d434b, deckDark: 0x3e4856 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from forward of No.1 to abaft No.4, her armour deck over it, and
   // the barbettes of her four turrets.
   armour: { citadel: [-58, 54], deck: 4.8, foot: -2.8, inset: 0.6, barbette: 4.8 },

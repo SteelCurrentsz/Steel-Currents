@@ -1,3 +1,8 @@
+// DONOTREDO: the Arkhangelsk is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // Arkhangelsk, drawn from the owner's model of her.
 //
 // HMS Royal Sovereign of 1916, an R-class battleship of the Grand Fleet, lent
@@ -13,13 +18,15 @@
 // her insides.
 import * as D from './arkhangelskHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'arkhangelsk', data: D,
-  paints: { steel: 0x737b81, steelDark: 0x4b5157, gun: 0x737b81, gunDark: 0x4b5157, deckDark: 0x7a6c54 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from abaft Y's barbette to forward of A's, her armour deck over
   // it, and her barbettes.
-  armour: { citadel: [-58, 58], deck: 5.5, foot: -3.6, inset: 0.5, barbette: 5.4 },
+  armour: { citadel: [-58, 58], deck: 3.5, foot: -3.6, inset: 0.5, barbette: 5.4 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

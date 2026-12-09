@@ -1,3 +1,8 @@
+// DONOTREDO: the Wasp is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Wasp (CV-7) off the owner's model of her -- "CV-7 USS Wasp (War
 // Thunder)" by KojfDiscord
 // (https://sketchfab.com/3d-models/cv-7-uss-wasp-war-thunder-ac6b5efada80485ea8d109e485051545),
@@ -7,7 +12,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-wasp-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
 /** A 5"/25 single at a corner of her flight deck, its pedestal at (x, z). */
@@ -21,8 +26,14 @@ await prepare({
   credit: '"CV-7 USS Wasp (War Thunder)" by KojfDiscord (https://sketchfab.com/3d-models/cv-7-uss-wasp-war-thunder-ac6b5efada80485ea8d109e485051545), CC BY 4.0',
   // 225.9 m over all (741 ft 3 in), 6.1 m draught.
   loa: 225.9, draught: 6.1, bow: '+z', groupDepth: 2,
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Her flight deck is carrier.js's own; the decks left of the model (her
+  // hangar deck, her forecastle) are steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint, { deck: () => false }), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 20 },
   // Her island to starboard, its guns' platforms at either end of it.
   carrier: { minY: 12, island: { x0: -22, x1: -8.0, z0: -29, z1: 35, face: -8.6 } },

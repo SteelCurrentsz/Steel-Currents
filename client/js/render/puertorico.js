@@ -1,3 +1,8 @@
+// DONOTREDO: the Puerto Rico is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Puerto Rico, drawn from the owner's model of her.
 //
 // The Alaskas grown a turret: twelve 12-inch in four triple turrets on the
@@ -13,13 +18,15 @@
 // twin 5"/38 and quadruple Bofors in their places (see build/borrow-guns.mjs).
 import * as D from './puertoricoHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'puertorico', data: D,
-  paints: { steel: 0x7c8086, steelDark: 0x55595e, gun: 0x7c8086, gunDark: 0x4a4e53 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-72, 72], deck: 4.0, foot: -3.6, inset: 0.5, barbette: 4.6 },
+  armour: { citadel: [-72, 72], deck: 3.5, foot: -3.6, inset: 0.5, barbette: 4.6 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

@@ -1,3 +1,8 @@
+// DONOTREDO: the Frithjof is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Frithjof, drawn from the owner's model of her.
 //
 // A large cruiser of the Kriegsmarine's last plans: nine 28.3 cm in three
@@ -9,10 +14,12 @@
 // armour and her insides.
 import * as D from './frithjofHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'frithjof', data: D,
-  paints: { steel: 0x8b9095, steelDark: 0x50555a, gun: 0x8b9095, gunDark: 0x50555a, deckDark: 0x9c8a6a },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
   armour: { citadel: [-75, 70], deck: 4.2, foot: -3.8, inset: 0.5, barbette: 6.0 },

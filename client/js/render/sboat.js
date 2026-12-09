@@ -1,3 +1,8 @@
+// DONOTREDO: the S-100 is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // S-100, a Schnellboot of the S-100 class, drawn from the owner's model of her.
 //
 // Thirty-five metres, a hundred and seventeen tonnes, and forty-three knots
@@ -16,11 +21,13 @@
 import * as THREE from '../../../vendor/three.module.js';
 import * as D from './sboatHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 import { box, tubeZ } from './shipkit.js';
 
 const SHIP = krissShip({
   id: 'sboat', data: D,
-  paints: { steel: 0x8b9095, steelDark: 0x50555a, gun: 0x8b9095, gunDark: 0x3a4046 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Wood, all of her: the only plate aboard is the Kalottenbrücke's.
   armour: { citadel: [-8, 6], deck: 1.2, foot: -0.8, inset: 0.2, barbette: 0 },
 });

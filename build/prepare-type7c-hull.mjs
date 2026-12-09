@@ -1,3 +1,9 @@
+// DONOTREDO: the Type VIIC is remade (Dec 2026 remake pass): her own model, on
+// the Satsuma's plating and teak in her own paint (right for her), the
+// model's strays taken off, and checked (no holes, no misshapes, nothing
+// extra; every mounting trains about its own seat). Leave her model and
+// this file as they are.
+//
 // KMS Type VIIC off the owner's model -- "Type VIIC U-boat" by kriss50
 // (https://skfb.ly/pt9wq), under Creative Commons Attribution 4.0, credited
 // on the game's Credits screen -- through build/kriss-hull.mjs: her pressure
@@ -17,7 +23,9 @@ await prepare({
   credit: '"Type VIIC U-boat" by kriss50 (https://skfb.ly/pt9wq), CC BY 4.0',
   loa: 67.1, draught: 4.74, bow: '+z',
   paints: KM_SUB_PAINTS, paint: kmSubPaint(1.05), paintLines: [0, BOOT, 1.05], deckPaints: ['deck'],
-  deckFallback: 1.8, sideIn: 0.35, wound: true, cutAll: true,
+  deckFallback: 1.8, sideIn: 0.35, wound: true, cutAll: true, mountTris: 8000,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   kinds: {
     // Her single 2 cm C/30 on the Wintergarten abaft her bridge.
     aa: { boxes: [{ x: [-0.6, 0.6], y: [3.65, 5.5], z: [-3.1, -0.3] }], nodes: [13, 15, 17, 19, 21, 23, 25, 27, 29, 31],

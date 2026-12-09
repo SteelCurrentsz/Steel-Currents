@@ -1,3 +1,8 @@
+// DONOTREDO: the San Martín is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // San Martín off the owner's model of her -- "San Martín (World of Warships)"
 // by KojfDiscord (https://skfb.ly/puRQt), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-sanmartin-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
@@ -22,8 +27,18 @@ await prepare({
   credit: '"San Martín (World of Warships)" by KojfDiscord (https://skfb.ly/puRQt), CC BY 4.0',
   // 200 m over all, 7 m draught.
   loa: 200, draught: 7, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
+  // Every face across her paint lines cut along them: a long plate low
+  // on her port quarter took one paint and cut a wedge in her boot topping.
+  cutAll: true,
+  // Her deck abaft No.4 read off the catapult's rails and the crane's
+  // platform (6.4-6.7 m) for 16 m, which greyed the teak under them.
+  deckRuns: [{ z: [-93, -77], y: 5.65 }],
   rigging: { y: 14 },
   kinds: {
     // Her four 152 mm turrets, the triples low and the twins over them: No.1 on her forecastle and No.2 superfiring over it,

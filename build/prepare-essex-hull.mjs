@@ -1,3 +1,8 @@
+// DONOTREDO: the Essex is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Essex off the owner's model of her -- "USS Essex (CV-9)" by kriss50
 // (https://skfb.ly/p9vxQ), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -8,7 +13,7 @@
 //
 //   node build/prepare-essex-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Essex', script: 'build/prepare-essex-hull.mjs',
@@ -17,9 +22,15 @@ await prepare({
   credit: '"USS Essex (CV-9)" by kriss50 (https://skfb.ly/p9vxQ), CC BY 4.0',
   // 266 m over all, 8.66 m draught.
   loa: 266.0, draught: 8.66, bow: '+z',
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
+  // Her flight deck is carrier.js's own; the decks left of the model (her
+  // hangar deck, her forecastle) are steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint, { deck: () => false }), paintLines: [0, BOOT],
   deckFallback: 10,
-  decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 22 },
   // Her island to starboard, with the twin 5"/38s fore and aft of it.
   carrier: { minY: 12, island: { x0: -26, x1: -11.0, z0: -40, z1: 53, face: -11.8 } },

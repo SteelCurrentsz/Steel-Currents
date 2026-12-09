@@ -54,6 +54,8 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   lift                 metres her model's waterline is to be raised, if it floats wrong
  *   hull                 the model's nodes that draw her hull plating; by default
  *                        every node that reaches a metre under her waterline
+ *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
+ *                        her centreline, where the model left the other side's out
  *   rigging              { y, len, faces }: runs of faces over y, longer than len
  *                        and of no more than `faces`, are wires, and come off her
  *   paints               { key: 0xrrggbb }: her colours
@@ -1494,6 +1496,12 @@ export async function prepare(cfg) {
       }
       if (!changed) break;
     }
+    // deckRuns: [{ z: [from, to], y }]: her deck's height given by hand over
+    // a run of stations, where the reading took a ledge (the top of her
+    // bulges, the New Mexico's) for her deck.
+    for (const r of cfg.deckRuns || []) {
+      for (let i = 0; i < n; i++) if (i - LOA / 2 >= r.z[0] && i - LOA / 2 <= r.z[1]) med[i] = r.y;
+    }
     return med;
   })();
   if (process.env.DECKPROF) console.log('DECKPROF', DECK_Y.map((v, i) => `${(i - LOA / 2).toFixed(0)}:${v === null ? '-' : v.toFixed(1)}`).join(' '));
@@ -1649,6 +1657,23 @@ export async function prepare(cfg) {
 
   // ---- her hull --------------------------------------------------------------------
   const hullRaw = subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] !== WIRE);
+  // mirrorBox: [{ x, y, z }]: every face of her hull wholly in the box is
+  // copied across her centreline, where the model left the other side's
+  // out (the Tennessee's port bulge, open along its top); where the other
+  // side has it already the copy lies on it and is welded away.
+  for (const B of cfg.mirrorBox || []) {
+    const { P, T, C, LF } = hullRaw;
+    const nf = T.length / 3;
+    let n = 0;
+    for (let t = 0; t < nf; t++) {
+      const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+      if (!v.every((i) => inBox(B, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))) continue;
+      const w = P.length / 3;
+      for (const i of [v[0], v[2], v[1]]) P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+      T.push(w, w + 1, w + 2); C.push(C[t]); LF.push(LF[t]); n++;
+    }
+    console.log(`mirrorBox: ${n} faces copied across her centreline`);
+  }
   const wires = creaseNormals(reduce(subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] === WIRE), Infinity, 0));
   console.log('hull:', hullRaw.T.length / 3, 'triangles before decimation');
   // `wound`: the model's own winding is right already, every face looking

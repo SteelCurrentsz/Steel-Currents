@@ -1,3 +1,8 @@
+// DONOTREDO: the Stalingrad is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // RF Stalingrad, drawn from the owner's model of her.
 //
 // Project 82: nine 305 mm in three triple turrets on a cruiser's hull of two
@@ -9,10 +14,12 @@
 // armour and her insides.
 import * as D from './stalingradHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'stalingrad', data: D,
-  paints: { steel: 0x737b81, steelDark: 0x4b5157, gun: 0x737b81, gunDark: 0x4b5157, deckDark: 0x565c61 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
   armour: { citadel: [-82, 72], deck: 4.4, foot: -3.6, inset: 0.5, barbette: 5.5 },

@@ -1,3 +1,8 @@
+// DONOTREDO: the Wasp is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Wasp (CV-7), drawn from the owner's model of her.
 //
 // The last treaty carrier: a Ranger made over, with an island and a funnel,
@@ -11,11 +16,13 @@
 // her deck evolution.
 import * as D from './waspHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'wasp', data: D,
   // Measure 12: sea blue and ocean grey, her flight deck stained deck blue.
-  paints: { steel: 0x4a5866, steelDark: 0x343e4a, deckSteel: 0x474e56 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, and her after one, which works her launches.
     { z: 50, hw: 6.4, hd: 6.4, ch: 0.5 },
