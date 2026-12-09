@@ -507,8 +507,10 @@ before picking, and take only your own side's:
   gunhouse's foot, skirt and all: give `pivots` (the old ring centres in
   ships.js) or the seats move ~1.5 m. A box's `also: [box]` gives a
   mounting the runs of other pieces in more boxes (rafts on a turret's roof).
+  A light gun her datasheet has that the model doesn't draw takes `copy:
+  true` (krissShip stands a copy of the model's own on her deck).
   Done (DONOTREDO): Louisiana, Oregon, Alaska (the Puerto Rico rebuilt off
-  the Alaska's new guns; she borrows them at build time). A test
+  the Alaska's new guns; she borrows them at build time), Indianapolis. A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,

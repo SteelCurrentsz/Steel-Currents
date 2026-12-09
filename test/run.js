@@ -6324,8 +6324,10 @@ check("the Indianapolis's shell has no holes in it", () => {
     for (let y = indyKeel(t) + 0.3; y <= top - 0.4; y += 0.5) {
       const w = indyShellAt(t, y);
       if (w < 0.35) continue;
-      // Her shafts and their struts under her quarter.
-      if (indyZAt(t) < -60 && y < -2) continue;
+      // Her shafts and their struts under her quarter, and the guards over
+      // her wing screws, which stand out from her side and which her lines
+      // read as it.
+      if (indyZAt(t) < -60 && y < 3.5) continue;
       tested++;
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, indyZAt(t)), new THREE.Vector3(-side, 0, 0));
