@@ -214,8 +214,8 @@ import {
 } from '../client/js/render/indianapolis.js';
 import {
   buildDesMoines, shellAt as dmShellAt, keelY as dmKeel, deckOver as dmSheer, zAt as dmZAt,
+  desMoinesSurfaceY as salemSurfaceY, MOUNT_SEATS as DM_SEATS,
 } from '../client/js/render/desmoines.js';
-import { salemSurfaceY, MOUNT_SEATS as DM_SEATS } from '../client/js/render/salemHull.js';
 import {
   buildAlaska, shellAt as akShellAt, keelY as akKeel, deckOver as akSheer, zAt as akZAt,
   alaskaSurfaceY, MOUNT_SEATS as AK_SEATS,

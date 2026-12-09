@@ -17192,6 +17192,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Des Moines is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
   desmoines: {
     // USS Des Moines, the name ship of the last all-gun heavy cruisers the
     // United States built, and the fastest-firing: nine 8 in/55 Mk 16 in
@@ -17203,7 +17207,7 @@ export const SHIP_CLASSES = {
     // the missile came in.
     //
     // She is drawn from the owner's model of her sister (see desmoines.js and
-    // build/prepare-salem-hull.mjs) -- "USS Salem (CA-139)" by kriss50, under
+    // build/prepare-desmoines-hull.mjs) -- "USS Salem (CA-139)" by kriss50, under
     // Creative Commons Attribution 4.0, credited on the Credits screen --
     // brought up to her 218.4 m over all and floated at her mean draught of
     // 7.0 m. She is armed as the class was completed: her nine 8 in, twelve
@@ -17242,10 +17246,10 @@ export const SHIP_CLASSES = {
     turrets: [
       // A on her forecastle, B superfiring over it, C on her quarterdeck
       // facing astern, each where the model stood it (see
-      // build/prepare-salem-hull.mjs).
-      { id: 0, name: 'A', x: 0, z: 58.398, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.46 },
-      { id: 1, name: 'B', x: 0, z: 43.764, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 12.13 },
-      { id: 2, name: 'C', x: 0, z: -54.71, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 9.68 },
+      // build/prepare-desmoines-hull.mjs).
+      { id: 0, name: 'A', x: 0, z: 58.398, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.45 },
+      { id: 1, name: 'B', x: 0, z: 43.764, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 12.12 },
+      { id: 2, name: 'C', x: 0, z: -54.71, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 9.6 },
     ],
     gun: {
       name: '8"/55 Mk 16 RF', role: 'surface',
@@ -17264,7 +17268,7 @@ export const SHIP_CLASSES = {
     // side -- abreast her bridge facing ahead, abreast her after
     // superstructure facing astern.
     secondary: {
-      name: '5"/38 Mk 12', role: 'dp',
+      name: '5"/38 Mk 12', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.26, max: 1.48 },
       reach: 5.24,
@@ -17272,7 +17276,7 @@ export const SHIP_CLASSES = {
       shells: shells(127, 1900, 1650, 76, 792, 0.07),
       mounts: [
         { x: 0, z: 31.457, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 14.82 },
-        { x: -8.471, z: 20.998, angle: -1.57, arc: 1.98, rest: 0, guns: 2, my: 9.6 },
+        { x: -8.471, z: 20.998, angle: -1.57, arc: 1.98, rest: 0, guns: 2, my: 9.61 },
         { x: 8.471, z: 20.998, angle: 1.57, arc: 1.98, rest: 0, guns: 2, my: 9.6 },
         { x: -9.35, z: -25.108, angle: -1.61, arc: 2.1, rest: -Math.PI, guns: 2, my: 9.66 },
         { x: 9.35, z: -25.108, angle: 1.61, arc: 2.1, rest: Math.PI, guns: 2, my: 9.66 },
@@ -17287,30 +17291,30 @@ export const SHIP_CLASSES = {
         { name: '3"/50 Mk 22', caliber: 76, role: 'dp', reload: 1.3, range: 6000, piece: 'tri',
           elev: { min: -0.26, max: 1.48 },
           mounts: [
-            { x: -7.211, z: 13.811, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.77 },
-            { x: 7.211, z: 13.811, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.77 },
-            { x: -7.997, z: 4.045, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.3 },
-            { x: 7.997, z: 4.045, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.3 },
-            { x: -8.535, z: -10.036, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.33 },
-            { x: 8.535, z: -10.036, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.33 },
-            { x: -6.433, z: -17.86, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.49 },
-            { x: 6.433, z: -17.86, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.49 },
-            { x: -5.055, z: -104.732, angle: -2.6, arc: 1.6, rest: -Math.PI, guns: 2, my: 11.32 },
-            { x: 5.055, z: -104.732, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 2, my: 11.32 },
+            { x: -7.145, z: 13.811, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.77 },
+            { x: 7.145, z: 13.811, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.77 },
+            { x: -7.923, z: 4.045, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.3 },
+            { x: 7.923, z: 4.045, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.3 },
+            { x: -8.468, z: -10.036, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.33 },
+            { x: 8.468, z: -10.036, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.33 },
+            { x: -6.36, z: -17.86, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.49 },
+            { x: 6.36, z: -17.86, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.49 },
+            { x: -5.055, z: -104.658, angle: -2.6, arc: 1.6, rest: -Math.PI, guns: 2, my: 11.32 },
+            { x: 5.055, z: -104.658, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 2, my: 11.32 },
           ] },
         // Her eight single Oerlikons: a pair on her forecastle abreast B, a
         // pair abreast her bridge, a pair abreast C's barbette and a pair on
         // her quarterdeck.
         { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           mounts: [
-            { x: -8.59, z: 37.285, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.18 },
-            { x: 8.59, z: 37.285, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.18 },
-            { x: -5.116, z: 27.93, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 11.77 },
-            { x: 5.116, z: 27.93, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 11.77 },
-            { x: -7.122, z: -35.483, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.33 },
-            { x: 7.122, z: -35.483, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.22 },
-            { x: -8.906, z: -67.332, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.49 },
-            { x: 8.906, z: -67.332, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.49 },
+            { x: -8.504, z: 37.285, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.18 },
+            { x: 8.504, z: 37.285, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.18 },
+            { x: -5.03, z: 27.93, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 11.77 },
+            { x: 5.03, z: 27.93, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 11.77 },
+            { x: -7.036, z: -35.483, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.34 },
+            { x: 7.036, z: -35.483, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.22 },
+            { x: -8.821, z: -67.332, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.49 },
+            { x: 8.821, z: -67.332, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.49 },
           ] },
       ],
     },

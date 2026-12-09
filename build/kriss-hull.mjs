@@ -1047,7 +1047,8 @@ export async function prepare(cfg) {
   const findAuto = (kind, spec) => {
     const A = spec.auto;
     const gap = A.gap ?? 0.15;
-    let cl = parts.filter((p) => !taken.has(p) && !kept(p) && !HULL_PIECES.has(p.node)
+    // Not a part `removeFaces` has wholly taken off her.
+    let cl = parts.filter((p) => !taken.has(p) && !kept(p) && !HULL_PIECES.has(p.node) && !p.tris.every((t) => NOT_HERS.has(t))
       && A.regions.some((r) => inBox(r, ...p.mid)) && Math.max(p.hi[0] - p.lo[0], p.hi[2] - p.lo[2]) < A.size[1])
       .map((p) => ({ ps: [p], lo: [...p.lo], hi: [...p.hi] }));
     // `nodes`: only the model's pieces that draw this kind of gun, so a gun
