@@ -1,3 +1,8 @@
+// DONOTREDO: the Z1 is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Z1 (Leberecht Maass), drawn from the owner's model of a Type 1934.
 //
 // The Kriegsmarine's first destroyer: five single 12.7 cm, two quadruple
@@ -11,10 +16,12 @@
 // krissShip.js with her splinter plating and her insides.
 import * as D from './z1Hull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'z1', data: D,
-  paints: { steel: 0x8b9095, steelDark: 0x50555a, gun: 0x8b9095, gunDark: 0x50555a, deckDark: 0x5b6065 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-24, 22], deck: 1.6, foot: -2.6, inset: 0.3 },
   // Her depth charge gear, where she has any, is the model's own.
   gear: { model: true },

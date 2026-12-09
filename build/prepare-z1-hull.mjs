@@ -1,3 +1,8 @@
+// DONOTREDO: the Z1 is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Z1 Leberecht Maass off the owner's model of her -- "Type 34 Destroyer"
 // by kriss50 (https://skfb.ly/ptvyI), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her

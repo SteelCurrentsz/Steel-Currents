@@ -478,10 +478,10 @@ a line over her class in `shared/ships.js`) once checked. Done so far:
 Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
-Samidare, Shimakaze, Yugumo. Two sessions share the rest; fetch and merge
+Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé. Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
-- Session A: Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65, H-class,
+- Session A: Agano, Aki, B-65, H-class,
   Doria, and every Japanese, Italian, French and British ship (Akagi, Amagi,
   Hōshō, Musashi, Nagato, Ryūjō, Shinano, Sōryū, Taihō, Tosa, Aquila, Napoli,
   Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf, Illustrious,

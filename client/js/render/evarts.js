@@ -1,3 +1,8 @@
+// DONOTREDO: the Evarts is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Evarts, drawn from the owner's model of her.
 //
 // The name ship of the short-hulled diesel-electric destroyer escorts of
@@ -11,10 +16,12 @@
 // together by krissShip.js with her splinter plating and her insides.
 import * as D from './evartsHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'evarts', data: D,
-  paints: { steel: 0x323f56, steelDark: 0x262f40, gun: 0x323f56, gunDark: 0x262f40, deckDark: 0x3e4856 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-16, 14], deck: 1.2, foot: -1.6, inset: 0.3 },
   // Her depth charge gear, where she has any, is the model's own.
   gear: { model: true },

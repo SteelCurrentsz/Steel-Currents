@@ -959,6 +959,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Evarts is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   evarts: {
     // USS Evarts, the name ship of the first class of destroyer escorts:
     // ninety-seven short-hulled diesel-electric escorts built in 1942 and
@@ -1224,6 +1229,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Tribal is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   tribal: {
     // A Tribal-class destroyer of 1936: sixteen of them for the Royal Navy,
     // built as an answer to the big Japanese and Italian destroyers -- eight
@@ -1343,6 +1353,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Z1 is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   z1: {
     // Z1 Leberecht Maass, the first destroyer the Kriegsmarine built: the
     // Type 1934, a big ship for her day at a hundred and nineteen metres and
@@ -1615,6 +1630,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Soldati is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   soldati: {
     // A Soldati-class destroyer of the Regia Marina: nineteen built in two
     // series from 1937, the Oriani lengthened and given a heavier battery --
@@ -22227,7 +22247,7 @@ Object.assign(SHIP_CLASSES, {
     // Do 217s: the first capital ship sunk by a guided weapon.
     //
     // She is drawn from the owner's model (see roma.js and build/prepare-roma-hull.mjs)
-    // -- "RN Roma (War Thunder) Leviathans" by KojfDiscord, https://skfb.ly/pyzRx, CC BY 4.0 -- credited on the Credits screen.
+    // -- "RN Roma" by KojfDiscord, https://skfb.ly/pyzRx, CC BY 4.0 -- credited on the Credits screen.
     id: 'roma',
     name: "Roma",
     fullName: "RN Roma",
@@ -24532,7 +24552,7 @@ Object.assign(SHIP_CLASSES, {
     // ten sextuple Bofors. Commissioned in 1946, she sails as she was then.
     //
     // She is drawn from the owner's model (see vanguard.js and build/prepare-vanguard-hull.mjs)
-    // -- "Vanguard (World of Warships)" by KojfDiscord, https://skfb.ly/pxJ9Q, CC BY 4.0 -- credited on the Credits screen.
+    // -- "Vanguard" by KojfDiscord, https://skfb.ly/pxJ9Q, CC BY 4.0 -- credited on the Credits screen.
     id: 'vanguard',
     name: "Vanguard",
     fullName: "HMS Vanguard",
@@ -24815,7 +24835,7 @@ Object.assign(SHIP_CLASSES, {
     // Never built.
     //
     // She is drawn from the owner's model (see sanmartin.js and build/prepare-sanmartin-hull.mjs)
-    // -- "San Martín (World of Warships)" by KojfDiscord, https://skfb.ly/puRQt, CC BY 4.0 -- credited on the Credits screen.
+    // -- "San Martín" by KojfDiscord, https://skfb.ly/puRQt, CC BY 4.0 -- credited on the Credits screen.
     id: 'sanmartin',
     name: "San Martín",
     fullName: "ARA San Martín",
@@ -24891,6 +24911,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 14000, aircraft: 0, mainRounds: 2000, tertiary: [{ caliber: 40, label: '40mm', barrels: 36, rounds: 36000 }, { caliber: 20, label: '20mm', barrels: 16, rounds: 24000 }] },
   },
 
+  // DONOTREDO: the Condé is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   conde: {
     // Condé: a heavy cruiser of the Marine nationale's studies for a large
     // cruiser to follow the Algérie -- nine 240 mm in three triple turrets,

@@ -1,3 +1,8 @@
+// DONOTREDO: the Soldati is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // RN Soldati, drawn from the owner's model of a Soldati-class destroyer.
 //
 // The Regia Marina's fleet destroyer of 1937-42: three twin 120 mm, two triple
@@ -11,10 +16,12 @@
 // by krissShip.js with her splinter plating and her insides.
 import * as D from './soldatiHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'soldati', data: D,
-  paints: { steel: 0x9aa0a4, steelDark: 0x575d62, gun: 0x9aa0a4, gunDark: 0x575d62, deckDark: 0x62676b },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-22, 18], deck: 1.5, foot: -2.2, inset: 0.3 },
   // Her depth charge gear, where she has any, is the model's own.
   gear: { model: true },
