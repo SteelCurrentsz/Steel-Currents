@@ -218,8 +218,8 @@ import {
 import { salemSurfaceY, MOUNT_SEATS as DM_SEATS } from '../client/js/render/salemHull.js';
 import {
   buildAlaska, shellAt as akShellAt, keelY as akKeel, deckOver as akSheer, zAt as akZAt,
+  alaskaSurfaceY, MOUNT_SEATS as AK_SEATS,
 } from '../client/js/render/alaska.js';
-import { alaskaSurfaceY, MOUNT_SEATS as AK_SEATS } from '../client/js/render/alaskaHull.js';
 import {
   buildAjax, shellAt as ajaxShellAt, keelY as ajaxKeel, deckOver as ajaxSheer, zAt as ajaxZAt,
 } from '../client/js/render/ajax.js';
@@ -543,7 +543,7 @@ import {
   zAt as iowaZAt, halfDeck as iowaHalfDeck, iowaParts, iowaDecks,
 } from '../client/js/render/iowa.js';
 import { GUNS as PUERTORICO_GUNS, MOUNTS as PUERTORICO_MOUNTS } from '../client/js/render/puertoricoHull.data.js';
-import { ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
+import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
 import { BROAD as MONTANA_BROAD, CUTS as MONTANA_CUTS, montanaZ } from '../shared/montanaLines.js';
