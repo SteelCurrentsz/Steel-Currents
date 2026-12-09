@@ -44,6 +44,9 @@ try {
       const b = new THREE.Box3().setFromObject(o);
       window.__meshes.push({ key: String(o.userData.mergeKey || o.name || ''), vis: o.visible, mat: o.material && (o.material.name || o.material.type), col: o.material && o.material.color && o.material.color.getHexString(), vc: !!(o.geometry.attributes.color), tris: (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, lo: b.min.toArray().map((v) => +v.toFixed(1)), hi: b.max.toArray().map((v) => +v.toFixed(1)) });
     });
+    // nomounts=1: every mounting hidden, to see what her hull carries alone
+    // (a gun of the model's left in her hull, under one drawn over it).
+    if (q.get('nomounts')) built.group.traverse((o) => { if (o.userData.mounting) o.visible = false; });
     const hide = q.get('hide');
     if (hide) built.group.traverse((o) => { if (o.isMesh && String(o.userData.mergeKey).startsWith(hide)) o.visible = false; });
     // Part-way through a launch, if asked: 0 is the order and 1 is the moment

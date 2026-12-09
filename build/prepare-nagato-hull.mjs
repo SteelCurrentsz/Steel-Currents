@@ -1,3 +1,8 @@
+// DONOTREDO: the Nagato is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Nagato off the owner's model of her -- "IJN Nagato (War Thunder)
 // Spearhead" by KojfDiscord (https://sketchfab.com/3d-models/ijn-nagato-war-thunder-spearhead-72d62280a7da4e8c88f1d34431eb379e), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -12,7 +17,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-nagato-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_BB_PAINTS, ijnBBPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs';
 
 const BARREL = (p) => p.pz1 - p.pz0 > 4 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 1.6;
 const H = Math.PI / 2;
@@ -62,12 +67,16 @@ await prepare({
   name: 'Nagato', script: 'build/prepare-nagato-hull.mjs',
   src: 'assets/models/ijn_nagato_war_thunder_spearhead-maximum-compressed.glb',
   out: 'client/js/render/nagatoHull.data.js',
-  credit: '"IJN Nagato (War Thunder) Spearhead" by KojfDiscord (https://sketchfab.com/3d-models/ijn-nagato-war-thunder-spearhead-72d62280a7da4e8c88f1d34431eb379e), CC BY 4.0',
+  credit: '"IJN Nagato" by KojfDiscord (https://sketchfab.com/3d-models/ijn-nagato-war-thunder-spearhead-72d62280a7da4e8c88f1d34431eb379e), CC BY 4.0',
   // 224.94 m over all after her rebuilding of 1934-36, 9.49 m deep.
   loa: 224.94, draught: 9.49, bow: '+z',
   hull: [4, 47, 60, 85],
-  paints: IJN_BB_PAINTS, paint: ijnBBPaint, paintLines: [0, BOOT],
-  deckFallback: 8.0, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8.0, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // The flag the model flies goes (a flat sheet of 388 faces).
+  removeFaces: [{ node: 11, x: [-0.2, 0.2], y: [12.8, 15.4], z: [-112.7, -108.9] }],
   floaters: {},
   wireCards: true,
   // Her railings, nets, aerials and ensign, which the model draws as cut-out

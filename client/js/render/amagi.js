@@ -1,3 +1,8 @@
+// DONOTREDO: the Amagi is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Amagi, drawn from the owner's model.
 //
 // The battlecruiser the Washington Treaty and the Great Kanto earthquake
@@ -16,10 +21,12 @@
 // with them.
 import * as D from './amagiHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'amagi', data: D,
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from forward of No.1's barbette to abaft No.5's, her armour deck
   // over it, and the barbettes of her five turrets.
   armour: { citadel: [-75, 71], deck: 4.4, foot: -3.0, inset: 0.6, barbette: 4.6 },

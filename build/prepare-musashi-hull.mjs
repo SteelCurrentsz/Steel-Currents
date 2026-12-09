@@ -1,3 +1,8 @@
+// DONOTREDO: the Musashi is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Musashi off the owner's model of her -- "IJN Musashi (War Thunder)
 // Spearhead" by KojfDiscord (https://skfb.ly/pCEY8), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -12,7 +17,7 @@
 //
 //   node build/prepare-musashi-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_BB_PAINTS, ijnBBPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs';
 
 const BARREL = (p) => p.pz1 - p.pz0 > 4 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 1.6;
 // The model's pieces that draw each kind of gun: a box takes only these.
@@ -28,14 +33,18 @@ await prepare({
   name: 'Musashi', script: 'build/prepare-musashi-hull.mjs',
   src: 'assets/models/ijn_musashi_war_thunder_spearhead-maximum-compressed.glb',
   out: 'client/js/render/musashiHull.data.js',
-  credit: '"IJN Musashi (War Thunder) Spearhead" by KojfDiscord (https://skfb.ly/pCEY8), CC BY 4.0',
+  credit: '"IJN Musashi" by KojfDiscord (https://skfb.ly/pCEY8), CC BY 4.0',
   loa: 263.0, draught: 10.4, bow: '+z',
   hull: [48, 58, 59, 60, 64, 70],
   // Her teak: the model lays it as its own planking (its material 5) over her
   // forecastle and her midships deck to No.3; the rest of her is steel.
-  paints: IJN_BB_PAINTS, paint: (f) => (f.mat === 5 && f.up && !f.kind ? 'wood' : ijnBBPaint(f)),
+  paints: SATSUMA_PAINTS, paint: inSatsuma((f) => (f.mat === 5 && f.up && !f.kind ? 'wood' : ijnBBPaint(f))),
   paintLines: [0, BOOT], deckPaints: ['wood'],
-  deckFallback: 8.5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8.5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // The flag the model flies goes (a flat sheet of 388 faces).
+  removeFaces: [{ node: 5, x: [-0.2, 0.2], y: [12.7, 15.8], z: [-131.7, -127.5] }],
   floaters: {},
   // Her rigging kept apart from her hull: it stops no gun.
   wireCards: true,

@@ -21,6 +21,8 @@ const SHIP = krissShip({
   id: 'akizuki', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // Her depth charges are her model's own: nothing drawn over them.
+  gear: { model: true },
   // A destroyer's: no belt, a splinter deck over her machinery.
   armour: { citadel: [-26, 24], deck: 3.0, foot: -1.0, inset: 0.3 },
 });
