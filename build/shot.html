@@ -36,6 +36,14 @@ try {
       const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
       window.__mounts.push({ name: o.userData.name || o.name, kind: o.userData.kind, p: p.toArray().map((v) => +v.toFixed(2)), c: c.toArray().map((v) => +v.toFixed(2)), size: sz.toArray().map((v) => +v.toFixed(2)), off: +Math.hypot(c.x - p.x, c.z - p.z).toFixed(2) });
     });
+    // Every mesh and the box it fills (window.__meshes), to find which
+    // draws what at a given place.
+    window.__meshes = [];
+    built.group.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      const b = new THREE.Box3().setFromObject(o);
+      window.__meshes.push({ key: String(o.userData.mergeKey || o.name || ''), vis: o.visible, mat: o.material && (o.material.name || o.material.type), col: o.material && o.material.color && o.material.color.getHexString(), vc: !!(o.geometry.attributes.color), tris: (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, lo: b.min.toArray().map((v) => +v.toFixed(1)), hi: b.max.toArray().map((v) => +v.toFixed(1)) });
+    });
     const hide = q.get('hide');
     if (hide) built.group.traverse((o) => { if (o.isMesh && String(o.userData.mergeKey).startsWith(hide)) o.visible = false; });
     // Part-way through a launch, if asked: 0 is the order and 1 is the moment
@@ -54,6 +62,7 @@ try {
     planekit[what](g, 0, 0, 0, 0, false, {});
   }
   scene.add(g); g.updateMatrixWorld(true);
+  window.__g = g; window.__THREE = THREE;
   const box = new THREE.Box3().setFromObject(g);
   const c = box.getCenter(new THREE.Vector3());
   const r = box.getSize(new THREE.Vector3()).length() / 2;

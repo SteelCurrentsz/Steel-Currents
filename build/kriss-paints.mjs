@@ -262,8 +262,11 @@ export const satsumaPaint = ijnBBPaint;
  * `look: 'satsuma', weathered: true, lift: false`.
  */
 /** A face that lies on her weather deck, as kriss-hull reads it (f.deckY), camber and all,
- * or a little under it: a deck the model draws inside her shows through in places. */
-export const onWeatherDeck = (f) => f.deckY !== null && f.cy > f.deckY - 0.8 && f.cy < f.deckY + 0.3 + 0.025 * (f.half || 0);
+ * or a little under it: a deck the model draws inside her shows through in places.
+ * Her deck is read at her side, and its crown stands over that by her camber (a fiftieth
+ * of her beam) and a model's own deck laid a hand over another: with less room than this
+ * the faces along her middle went grey in patches. A deckhouse's roof stands far higher. */
+export const onWeatherDeck = (f) => f.deckY !== null && f.cy > f.deckY - 0.8 && f.cy < f.deckY + 0.5 + 0.04 * (f.half || 0);
 export const inSatsuma = (paint, opts = {}) => (f) => {
   const k = paint(f);
   if (k === 'bottom' || k === 'boot' || k === 'dark') return k;

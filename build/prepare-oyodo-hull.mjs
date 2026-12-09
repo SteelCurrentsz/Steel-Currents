@@ -31,7 +31,7 @@ await prepare({
   shiftX: -1.7,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
   paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
-  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   // The flag the model flies: a flat sheet that wanted its picture, grey
   // in her paint.

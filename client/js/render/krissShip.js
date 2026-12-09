@@ -115,6 +115,8 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       deck: new THREE.MeshPhongMaterial({ vertexColors: true, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5, side: THREE.DoubleSide }),
       sheet: new THREE.MeshPhongMaterial({ vertexColors: true, map: plate, specularMap: plate, specular: 0x3a4148, shininess: 30, side: THREE.DoubleSide }),
     };
+    // Tagged, so a look at her (build/shot.html) can say which a face is drawn with.
+    mats.plating.userData.tag = 'P'; mats.deck.userData.tag = 'D'; mats.sheet.userData.tag = 'S';
     finish(mats.plating);
     finish(mats.sheet);
     finish(mats.deck, 'wood');

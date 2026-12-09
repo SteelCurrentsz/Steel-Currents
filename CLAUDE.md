@@ -493,6 +493,20 @@ Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 - `hullTris: 150000`: at 50-60k small fittings came out crumpled. Packed,
   that is ~0.7 MB more a ship; the artifact (near its 256 MiB cap) will not
   hold every ship at this, the CDN and Render do.
+- `mountTris: 8000` too: mountings thinned to 1-2k faces were crumpled.
+- Waterline (kriss-hull `isShell`): a piece plated on outside her hull at the
+  waterline (an armour belt) counts as her side, so it is cut along the paint
+  lines; it used to take one paint per face, a red/grey sawtooth. Half-breadth
+  is read per side (`hbSide`) and along every edge, not only at points.
+- Centring: the build prints `OFF CENTRE ... shiftX n` when her hull's middle
+  at the waterline is off x = 0 (the New Orleans was 1.11 m out, her cut boxes
+  and seats with her); `CENTRE=1` lists it station by station. After a
+  `shiftX`, copy the new seats from the build log into `ships.js`.
+- Deck teak: `DECK_Y` reads her deck in the outer third of her deck-edge
+  breadth (`DB`), above 1.5 m (`deckMin`), not above her sheer, and a run of
+  stations standing over the deck both sides (hangar, bridge roof) takes the
+  lower level. `DECKPROF=1` prints it. `wl2.sh`-style close shots of the
+  waterline both sides, bow/mid/stern, are the check.
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Check: `build/shot.html` takes `train=deg&elev=deg` (every mounting trained

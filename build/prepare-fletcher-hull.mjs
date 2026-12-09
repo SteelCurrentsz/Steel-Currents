@@ -40,7 +40,9 @@ await prepare({
   // The flag the model flies off a staff on her after funnel: a flat sheet
   // that wanted its picture, grey in her paint.
   removeFaces: [{ node: 3, x: [0, 0.4], y: [8.2, 11.1], z: [-10.6, -7.3] }],
-  decimate: true, hullTris: 45000, hullError: 0.004, amax: 2.0,
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
+  decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // Her light guns are cut free of her as the model draws them; her depth
   // charge racks and K-guns stay on her as it draws them.
   kinds: {

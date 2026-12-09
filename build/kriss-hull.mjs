@@ -79,6 +79,7 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   cutAll               cut every face of her along her paint lines, not her shell's alone
  *   lockSeams            decimate without moving any point where two of her colours meet
  *   shiftX               metres to move her across, onto her hull's own middle
+ *   mountTris            the fewest faces a mounting is thinned to (its barrels a third of it)
  */
 export async function prepare(cfg) {
   const MeshoptSimplifier = await simplifier();
@@ -772,6 +773,37 @@ export async function prepare(cfg) {
     for (const [l, e] of ext) if (e[0] < -1 && e[2] - e[1] > LOA * 0.08) HULL_PIECES.add(l);
   }
   console.log('hull pieces:', [...HULL_PIECES].join(','));
+  // Her hull on her centreline: the middle of her plating at her waterline,
+  // over the middle half of her length, should be x = 0. A model centred on
+  // everything it draws -- a boom or a crane out over one side -- is not, and
+  // is said so here, for `shiftX` to put right (by the amount given).
+  {
+    let x0 = Infinity, x1 = -Infinity;
+    for (let t = 0; t < model.T.length / 3; t++) {
+      if (!HULL_PIECES.has(model.L[t])) continue;
+      for (let k = 0; k < 3; k++) {
+        const v = model.T[t * 3 + k] * 3;
+        if (Math.abs(model.P[v + 1]) > 1 || Math.abs(model.P[v + 2]) > LOA / 4) continue;
+        x0 = Math.min(x0, model.P[v]); x1 = Math.max(x1, model.P[v]);
+      }
+    }
+    const off = (x0 + x1) / 2;
+    // CENTRE=1: the same, station by station, to tell a model set off to one
+    // side from one turned a little about her middle.
+    if (process.env.CENTRE) for (let z = -LOA / 2 + 10; z < LOA / 2 - 5; z += 10) {
+      let a = Infinity, b = -Infinity;
+      for (let t = 0; t < model.T.length / 3; t++) {
+        if (!HULL_PIECES.has(model.L[t])) continue;
+        for (let k = 0; k < 3; k++) {
+          const v = model.T[t * 3 + k] * 3;
+          if (Math.abs(model.P[v + 1] - +(process.env.CENTRE_Y || 0)) > 1 || Math.abs(model.P[v + 2] - z) > 2) continue;
+          a = Math.min(a, model.P[v]); b = Math.max(b, model.P[v]);
+        }
+      }
+      console.log(`  centre at z ${z.toFixed(0)}: ${((a + b) / 2).toFixed(2)} (${a.toFixed(2)}..${b.toFixed(2)})`);
+    }
+    if (Number.isFinite(off) && Math.abs(off) > 0.08) console.log(`OFF CENTRE: her hull's middle at her waterline is ${off.toFixed(2)} m across; shiftX ${((cfg.shiftX || 0) + off).toFixed(2)} puts her on it`);
+  }
   // BYNODE=1: each piece of the model's runs of faces, gathered where they
   // stand within BYNODE_GAP of each other -- but only with runs of the same
   // piece -- and counted by size: the model draws a kind of gun to a piece, so
@@ -820,28 +852,63 @@ export async function prepare(cfg) {
   const WATERLINE = 0.0;
   const PAINT_LINES = cfg.paintLines || [WATERLINE];
   const HB = new Float32Array(Math.ceil(LOA) + 4);
+  const HBS = [new Float32Array(HB.length), new Float32Array(HB.length)];
+  // And her breadth over her waterline, up to her highest weather deck --
+  // at a flared bow her deck is far broader than her waterline: where her
+  // weather deck is looked for, and how much camber it may have.
+  const DB = new Float32Array(HB.length);
+  const DECK_TOP = WATERLINE + Math.max(5, 0.06 * LOA);
   for (let t = 0; t < nTri0; t++) {
     if (!HULL_PIECES.has(model.L[t])) continue;
+    // Along each edge, every half metre: a model that draws her side in
+    // triangles tens of metres long has points only at their ends, and her
+    // breadth read off those alone left stations between them at nothing.
     for (let k = 0; k < 3; k++) {
-      const v = model.T[t * 3 + k];
-      const y = model.P[v * 3 + 1];
-      if (y < -DRAUGHT * 0.8 || y > 2) continue;
-      const i = Math.round(model.P[v * 3 + 2] + LOA / 2);
-      if (i >= 0 && i < HB.length) HB[i] = Math.max(HB[i], Math.abs(model.P[v * 3]));
+      const a = model.T[t * 3 + k] * 3, b = model.T[t * 3 + (k + 1) % 3] * 3, P = model.P;
+      const n = Math.max(1, Math.ceil(Math.hypot(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]) / 0.5));
+      for (let s = 0; s <= n; s++) {
+        const f = s / n, y = P[a + 1] + (P[b + 1] - P[a + 1]) * f;
+        if (y < -DRAUGHT * 0.8 || y > DECK_TOP) continue;
+        const i = Math.round(P[a + 2] + (P[b + 2] - P[a + 2]) * f + LOA / 2);
+        const x = P[a] + (P[b] - P[a]) * f;
+        if (i >= 0 && i < HB.length && y > WATERLINE + 0.8) DB[i] = Math.max(DB[i], Math.abs(x));
+        if (y > 2) continue;
+        if (i >= 0 && i < HB.length) { HB[i] = Math.max(HB[i], Math.abs(x)); const S = x < 0 ? HBS[0] : HBS[1]; S[i] = Math.max(S[i], Math.abs(x)); }
+      }
     }
   }
   const hbAt = (z) => HB[Math.max(0, Math.min(HB.length - 1, Math.round(z + LOA / 2)))];
+  // Her half-breadth on the side x is on: a model is seldom drawn quite the
+  // same both sides, and a belt on her narrower side, judged by her wider,
+  // was taken for something inboard of her plating.
+  const hbSide = (z, x) => { const S = HBS[x < 0 ? 0 : 1], i = Math.max(0, Math.min(S.length - 1, Math.round(z + LOA / 2))); return S[i] || HB[i]; };
   const SIDE_IN = cfg.sideIn ?? Math.max(0.6, BEAM * 0.06);
+  const TOP_LINE = Math.max(WATERLINE, ...PAINT_LINES);
   function isShell(t) {
-    if (!HULL_PIECES.has(model.L[t])) return false;
     const [a, b, c] = [model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]];
     const P = model.P;
+    // A piece of the model that is not her hull but is plated on outside it
+    // at her waterline -- an armour belt, a bulge -- is her side as much as
+    // her hull is: cut along her paint lines and painted as her side, or each
+    // of its faces takes one paint off its middle and her boot topping goes
+    // to a sawtooth.
+    if (!HULL_PIECES.has(model.L[t])) {
+      const lo = Math.min(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]);
+      if (lo > TOP_LINE + 0.4 || Math.max(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]) < -1.5) return false;
+      const cx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, cz = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
+      return Math.abs(cx) > hbSide(cz, cx) - SIDE_IN * 0.5;
+    }
     const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
     const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    if (ny > 0.5 * Math.hypot(nx, ny, nz)) return false;
     const cx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, cy = (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, cz = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
-    return cy < WATERLINE + 0.5 || Math.abs(cx) > hbAt(cz) - SIDE_IN || (Math.abs(cz) > 0.84 * LOA / 2 && cy < 3);
+    // A face looking up is a deck -- but not one reaching down to her paint
+    // lines, where it is her side wound the wrong way round (some models'
+    // plating is), and has to be cut along her paint lines as her side is,
+    // or it takes one paint off its middle and her boot topping goes ragged.
+    const lowY = Math.min(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]);
+    if (ny > 0.5 * Math.hypot(nx, ny, nz) && lowY > TOP_LINE + 0.4) return false;
+    return cy < WATERLINE + 0.5 || Math.abs(cx) > hbSide(cz, cx) - SIDE_IN || (Math.abs(cz) > 0.84 * LOA / 2 && cy < 3);
   }
   // Which mounting every face is: a run of faces is a mounting's if it stands
   // in that mounting's box.
@@ -1291,6 +1358,30 @@ export async function prepare(cfg) {
     const n = HB.length, bins = Array.from({ length: n }, () => new Map());
     const top = new Map();
     const P = model.P;
+    // Her sheer, station by station: the top of the plating that stands at
+    // her side. Her weather deck is not over it -- what is (a boat deck, a
+    // bridge's wings reaching out over her side) is not her weather deck.
+    const SHEER = new Float32Array(n).fill(-Infinity);
+    for (let t = 0; t < nTri; t++) {
+      if (kindOf.has(t) || NOT_HERS.has(t)) continue;
+      const v = [model.T[t * 3] * 3, model.T[t * 3 + 1] * 3, model.T[t * 3 + 2] * 3];
+      const [a, b, c] = v;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+      const vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const l = Math.hypot(nx, ny, nz);
+      if (!l || Math.abs(ny) > 0.35 * l) continue;
+      for (const q of v) {
+        const i = Math.round(P[q + 2] + LOA / 2);
+        if (i < 0 || i >= n || P[q + 1] > DECK_TOP || P[q + 1] < WATERLINE) continue;
+        const hb = DB[i] || HB[i];
+        if (Math.abs(P[q]) > hb - 0.35) SHEER[i] = Math.max(SHEER[i], P[q + 1]);
+      }
+    }
+    // Smoothed a little: a station whose points fell between her frames
+    // takes its neighbours' height.
+    const sheerAt = (i) => { let m = -Infinity; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) m = Math.max(m, SHEER[k]); return m; };
+    const SHEER_S = Array.from({ length: n }, (_, i) => sheerAt(i));
     for (let t = 0; t < nTri; t++) {
       if (kindOf.has(t)) continue;
       const a = model.T[t * 3] * 3, b = model.T[t * 3 + 1] * 3, c = model.T[t * 3 + 2] * 3;
@@ -1300,11 +1391,15 @@ export async function prepare(cfg) {
       const l = Math.hypot(nx, ny, nz);
       if (!l || Math.abs(ny) < 0.85 * l) continue;
       const cx = (P[a] + P[b] + P[c]) / 3, cy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, cz = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
-      if (cy < WATERLINE + 0.8) continue;
+      // Not the ledge along the top of a belt, a metre over the water.
+      if (cy < WATERLINE + (cfg.deckMin ?? 1.5)) continue;
       const i = Math.round(cz + LOA / 2);
       if (i < 0 || i >= n) continue;
-      const hb = HB[i];
-      if (Math.abs(cx) < 0.5 * hb || Math.abs(cx) > hb + 0.2) continue;
+      // The outer part of her breadth only: a boat deck or a shelter deck
+      // amidships reaches out over much of her, seldom to her side.
+      const hb = DB[i] || HB[i];
+      if (Math.abs(cx) < 0.68 * hb || Math.abs(cx) > hb + 0.2) continue;
+      if (Number.isFinite(SHEER_S[i]) && cy > SHEER_S[i] + 0.3) continue;
       const key = i * 4096 + Math.round(cx * 4) + 2048;
       const o = top.get(key);
       if (!o || cy > o.y + 0.15) top.set(key, { i, y: cy, a: l / 2 });
@@ -1330,11 +1425,35 @@ export async function prepare(cfg) {
     // And the middle of seven metres of it: a station or two that read
     // something lower and broader beside her deck go with their neighbours,
     // and a real step in her deck (a forecastle's break) stays where it is.
-    return out.map((_, i) => {
+    const med = out.map((_, i) => {
       const w = out.slice(Math.max(0, i - 3), i + 4).filter((v) => v !== null).sort((a, b) => a - b);
       return out[i] === null || !w.length ? out[i] : w[w.length >> 1];
     });
+    // A run of stations standing well over the deck on both sides of it is
+    // something built on her deck and out to her side -- a hangar, a bridge
+    // -- whose roof was read: her deck runs on under it, at the lower of the
+    // two heights either side (a forecastle's break may fall under it).
+    for (let pass = 0; pass < 4; pass++) {
+      const runs = [];
+      for (let i = 0; i < n; i++) {
+        if (med[i] === null) continue;
+        const r = runs[runs.length - 1];
+        if (r && r.b === i - 1 && Math.abs(med[i] - med[i - 1]) < 0.8) r.b = i;
+        else runs.push({ a: i, b: i });
+      }
+      let changed = false;
+      for (let k = 1; k + 1 < runs.length; k++) {
+        const r = runs[k], lv = med[r.a], before = med[runs[k - 1].b], after = med[runs[k + 1].a];
+        if (r.b - r.a + 1 > 0.3 * LOA || lv < before + 1.2 || lv < after + 1.2) continue;
+        const to = Math.min(before, after);
+        for (let i = r.a; i <= r.b; i++) med[i] = to;
+        changed = true;
+      }
+      if (!changed) break;
+    }
+    return med;
   })();
+  if (process.env.DECKPROF) console.log('DECKPROF', DECK_Y.map((v, i) => `${(i - LOA / 2).toFixed(0)}:${v === null ? '-' : v.toFixed(1)}`).join(' '));
   const deckYAt = (z) => DECK_Y[Math.max(0, Math.min(DECK_Y.length - 1, Math.round(z + LOA / 2)))];
   const faceInfo = (t) => {
     const P = model.P, a = model.T[t * 3] * 3, b = model.T[t * 3 + 1] * 3, c = model.T[t * 3 + 2] * 3;
@@ -1345,7 +1464,7 @@ export async function prepare(cfg) {
     const l = Math.hypot(nx, ny, nz) || 1;
     return {
       cx, cy, cz, ny: ny / l, up: Math.abs(ny) > 0.75 * l, down: ny < -0.9 * l, shell: isShell(t), node: model.L[t], mat: model.M[t],
-      kind: kindOf.get(t) || null, hull: HULL_PIECES.has(model.L[t]), half: hbAt(cz), deckY: deckYAt(cz),
+      kind: kindOf.get(t) || null, hull: HULL_PIECES.has(model.L[t]), half: DB[Math.max(0, Math.min(DB.length - 1, Math.round(cz + LOA / 2)))] || hbAt(cz), deckY: deckYAt(cz),
     };
   };
   for (let t = 0; t < nTri; t++) {
@@ -1569,8 +1688,11 @@ export async function prepare(cfg) {
   const deckKeys = new Set((cfg.deckPaints || ['deck']).map((k) => PI[k]).filter((v) => v !== undefined));
   const surfaceOf = (t) => {
     const [x, y, z] = faceNormal(hull, hull.T[t * 3], hull.T[t * 3 + 1], hull.T[t * 3 + 2]);
-    // Whatever is painted deck is drawn as deck: the paint and the surface agree.
-    if (y > 0.3 * Math.hypot(x, y, z) && deckKeys.has(hull.C[t])) return 1;
+    // Whatever is painted deck is drawn as deck: the paint and the surface
+    // agree -- wound either way, as a model's deck laid looking down is seen
+    // from over her all the same (drawn from both sides), and drawn as her
+    // plating it showed her teak's colour under her plating's seams, grey.
+    if (Math.abs(y) > 0.3 * Math.hypot(x, y, z) && deckKeys.has(hull.C[t])) return 1;
     return hull.S[t] ? 2 : 0;
   };
   // Her surface, as a height map.
@@ -1959,7 +2081,10 @@ export async function prepare(cfg) {
   let CUR_KIND = '';
   function gunKind(kind, spec) {
     CUR_KIND = kind;
-    const { minLen = 1.5, tris = 1400, barrelTris = 400, inside = 0.4, test = null, whole = false, tubes = 0, error = 0.003, template = 0 } = spec;
+    const { minLen = 1.5, tris: tris0 = 1400, barrelTris: barrelTris0 = 400, inside = 0.4, test = null, whole = false, tubes = 0, error = 0.003, template = 0 } = spec;
+    // `mountTris`: no mounting thinned under that many faces (its barrels a
+    // third of it) -- thinned to a thousand or two, a gun came out crumpled.
+    const tris = Math.max(tris0, cfg.mountTris || 0), barrelTris = Math.max(barrelTris0, Math.round((cfg.mountTris || 0) / 3));
     // `guns` may be a list, one count a mounting: a battery of triples and
     // twins of the one gun (the Nevada's) cut as one kind.
     const guns = Array.isArray(spec.guns) ? spec.guns[template] : spec.guns;

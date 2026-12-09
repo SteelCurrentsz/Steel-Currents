@@ -27,7 +27,10 @@ await prepare({
   // 179.2 m over all (588 ft), 6.9 m deep.
   loa: 179.2, draught: 6.9, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
+  // The model is centred on all it draws, which reaches further out to
+  // port than to starboard: her hull's middle was 1.11 m off her centreline.
+  shiftX: 1.11,
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.

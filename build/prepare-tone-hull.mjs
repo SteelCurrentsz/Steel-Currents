@@ -60,7 +60,7 @@ await prepare({
   floaters: {},
   // Thinned no further than a hundred and fifty thousand faces: at sixty
   // thousand her quarterdeck's fittings came out crumpled.
-  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   kinds: {
     // Her four twin 20.3 cm/50 turrets, all forward of her bridge: No.1 on
     // her forecastle and No.2 superfiring over it, both trained ahead; No.3
