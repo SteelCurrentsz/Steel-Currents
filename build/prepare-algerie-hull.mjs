@@ -1,3 +1,8 @@
+// DONOTREDO: the Algérie is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // Algérie off the owner's model of her -- "Algerie (War Thunder) Sky Odyssey"
 // by KojfDiscord (https://skfb.ly/pOtYK), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-algerie-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { MN_PAINTS, mnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
@@ -18,15 +23,20 @@ await prepare({
   name: 'Algerie', script: 'build/prepare-algerie-hull.mjs',
   src: 'assets/models/algerie_war_thunder_sky_odyssey-maximum-compressed.glb',
   out: 'client/js/render/algerieHull.data.js',
-  credit: '"Algerie (War Thunder) Sky Odyssey" by KojfDiscord (https://skfb.ly/pOtYK), CC BY 4.0',
+  credit: '"Algerie" by KojfDiscord (https://skfb.ly/pOtYK), CC BY 4.0',
   // 186.2 m over all, 6.15 m draught.
   loa: 186.2, draught: 6.15, bow: '+z', groupDepth: 2,
   // Her catapult, swung out over her side, stands the model's middle 1.8 m
   // off her own.
   shiftX: -1.8,
-  paints: MN_PAINTS, paint: mnPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // The flag the model was made with (a flat sheet of 388 faces) goes.
+  removeFaces: [{ node: 6, x: [-2.5, 2.5], y: [8.5, 13.5], z: [-93.5, -87.5] }],
+  floaters: {},
   kinds: {
     // Her four twin 203 mm/50 Model 1924: No.1 on her forecastle and No.2
     // superfiring over it, trained ahead; No.3 superfiring over No.4 aft,

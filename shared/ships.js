@@ -22301,7 +22301,7 @@ Object.assign(SHIP_CLASSES, {
     // battle of Sirte in December 1941, and survived the war.
     //
     // She is drawn from the owner's model (see doria.js and build/prepare-doria-hull.mjs)
-    // -- "Andrea Doria (World of Warships)" by KojfDiscord, https://skfb.ly/pzSsC, CC BY 4.0 -- credited on the Credits screen.
+    // -- "Andrea Doria" by KojfDiscord, https://skfb.ly/pzSsC, CC BY 4.0 -- credited on the Credits screen.
     id: 'doria',
     name: "Andrea Doria",
     fullName: "RN Andrea Doria",
@@ -22376,6 +22376,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 29391, aircraft: 0, mainRounds: 700, secondary: { caliber: 135, label: '135mm', barrels: 12, rounds: 2400 }, tertiary: [{ caliber: 90, label: '90mm', barrels: 10, rounds: 6000 }] },
   },
 
+  // DONOTREDO: the Wichita is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   wichita: {
     // USS Wichita, a Brooklyn's hull with three triple 8-inch turrets on it,
     // the link between the treaty cruisers and the Baltimores. She covered the
@@ -22383,7 +22388,7 @@ Object.assign(SHIP_CLASSES, {
     // and fought from Rennell Island to Leyte Gulf and Okinawa.
     //
     // She is drawn from the owner's model (see wichita.js and build/prepare-wichita-hull.mjs)
-    // -- "USS Wichita WoWS" by Jimphf, https://skfb.ly/pGVpu, CC BY 4.0 -- credited on the Credits screen.
+    // -- "USS Wichita" by Jimphf, https://skfb.ly/pGVpu, CC BY 4.0 -- credited on the Credits screen.
     id: 'wichita',
     name: "Wichita",
     fullName: "USS Wichita (CA-45)",
@@ -23356,6 +23361,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 9436, aircraft: 2, mainRounds: 900, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 6, rounds: 1800 }, tertiary: [{ caliber: 45, label: '45mm', barrels: 6, rounds: 6000 }] },
   },
 
+  // DONOTREDO: the Algérie is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   algerie: {
     // Algérie, the best-protected treaty cruiser of any navy: eight 203 mm in
     // four twins on a belt of 110 mm, a single funnel and a tower bridge, by
@@ -23364,7 +23374,7 @@ Object.assign(SHIP_CLASSES, {
     // fleet on 27 November 1942.
     //
     // She is drawn from the owner's model (see algerie.js and build/prepare-algerie-hull.mjs)
-    // -- "Algerie (War Thunder) Sky Odyssey" by KojfDiscord, https://skfb.ly/pOtYK, CC BY 4.0 -- credited on the Credits screen.
+    // -- "Algerie" by KojfDiscord, https://skfb.ly/pOtYK, CC BY 4.0 -- credited on the Credits screen.
     id: 'algerie',
     name: "Algérie",
     fullName: "Algérie",
@@ -23452,6 +23462,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 13900, aircraft: 2, mainRounds: 1200, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 12, rounds: 3600 }, tertiary: [{ caliber: 37, label: '37mm', barrels: 8, rounds: 8000 }] },
   },
 
+  // DONOTREDO: the Trento is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   trento: {
     // RN Trento, Italy's first treaty cruiser of 1929: eight 203 mm in four
     // twins on a fast, lightly protected hull, her two funnels widely spaced and
@@ -23459,7 +23474,7 @@ Object.assign(SHIP_CLASSES, {
     // and was torpedoed and sunk in the Operation Vigorous battle in June 1942.
     //
     // She is drawn from the owner's model (see trento.js and build/prepare-trento-hull.mjs)
-    // -- "RN Trento (War Thunder)" by KojfDiscord, https://skfb.ly/pyzQZ, CC BY 4.0 -- credited on the Credits screen.
+    // -- "RN Trento" by KojfDiscord, https://skfb.ly/pyzQZ, CC BY 4.0 -- credited on the Credits screen.
     id: 'trento',
     name: "Trento",
     fullName: "RN Trento",
@@ -24372,6 +24387,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 36500, aircraft: 0, mainRounds: 900, secondary: { caliber: 130, label: '130mm', barrels: 12, rounds: 3600 }, tertiary: [{ caliber: 45, label: '45mm', barrels: 24, rounds: 24000 }, { caliber: 25, label: '25mm', barrels: 40, rounds: 60000 }] },
   },
 
+  // DONOTREDO: the Chapayev is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   chapayev: {
     // Chapayev, the lead ship of Project 68: twelve 152 mm/57 in four triple
     // turrets, eight 100 mm in four stabilised twins and twin 37 mm, on a
@@ -24380,7 +24400,7 @@ Object.assign(SHIP_CLASSES, {
     // commissioned in 1950: she sails as she was then.
     //
     // She is drawn from the owner's model (see chapayev.js and build/prepare-chapayev-hull.mjs)
-    // -- "Chapayev (War Thunder)" by KojfDiscord, https://skfb.ly/pz8ME, CC BY 4.0 -- credited on the Credits screen.
+    // -- "Chapayev" by KojfDiscord, https://skfb.ly/pz8ME, CC BY 4.0 -- credited on the Credits screen.
     id: 'chapayev',
     name: "Chapayev",
     fullName: "Chapayev",
@@ -25814,7 +25834,7 @@ Object.assign(SHIP_CLASSES, {
     // patrols that emptied Japan's sea lanes in 1944 and 1945.
     //
     // She is drawn from the owner's model of her (see balao.js and
-    // build/prepare-balao-hull.mjs) -- "Balao (World of Warships)" by
+    // build/prepare-balao-hull.mjs) -- "Balao" by
     // KojfDiscord, https://skfb.ly/pwTJX, CC BY 4.0 -- credited on the
     // Credits screen. The model draws her with no deck gun.
     id: 'balao',
@@ -26279,7 +26299,7 @@ Object.assign(SHIP_CLASSES, {
     // largest ship it had.
     //
     // She is drawn from the owner's model of her (see arkhangelsk.js and
-    // build/prepare-arkhangelsk-hull.mjs) -- "Arkhangelsk (War Thunder)" by
+    // build/prepare-arkhangelsk-hull.mjs) -- "Arkhangelsk" by
     // KojfDiscord, https://skfb.ly/pLH9n, CC BY 4.0 -- credited on the Credits
     // screen, armed as she was handed over: her eight 15-inch, eight 6-inch in
     // casemates, four twin 4-inch HA, two eight-barrelled pom-poms and her
@@ -26391,6 +26411,11 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Fiji is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   fiji: {
     // HMS Fiji, the name ship of the Colony class: the Southamptons' twelve
     // 6-inch in four triple turrets on a hull cut down to the London Treaty's

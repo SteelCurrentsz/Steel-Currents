@@ -476,7 +476,8 @@ model, in the Satsuma's textures, free of War Thunder / World of Warships
 traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
 Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
-Ōyodo, Fargo, New Orleans, Pensacola. The recipe, per ship:
+Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
+Chapayev. The recipe, per ship:
 
 - Build script: `paints: SATSUMA_PAINTS`, `paint: inSatsuma(<her own paint>)`,
   `deckPaints: ['wood']` (build/kriss-paints.mjs). `inSatsuma` keeps her own
@@ -507,6 +508,21 @@ Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
   stations standing over the deck both sides (hangar, bridge roof) takes the
   lower level. `DECKPROF=1` prints it. `wl2.sh`-style close shots of the
   waterline both sides, bow/mid/stern, are the check.
+- Floating pieces: `floaters: {}` takes off whatever hangs clear of her
+  (more than `near`, 0.5 m, from anything joined to her hull), then runs again
+  after `remove`/`removeFaces` (`adrift(NOT_HERS)`), so what a removal left
+  hanging (an aerial's insulators) goes too. `FLOATERS=1` lists both passes
+  ("floating", "left adrift") and stops.
+- Rigging drawn as flat strips (the Fiji's node 35): `remove` boxes with
+  `nodes`, `minSize` (long runs) and `minRise` (runs that climb: stays,
+  shrouds, lead-ins) take them, leaving the level yards; `wires: true` takes
+  what the rigging pass had already claimed as wires in the box.
+- Deck teak, again: a short run read well under her deck both sides (a well
+  or hatch, the Algérie's quarterdeck) is filled at her deck's height. A
+  ship whose own scheme paints decks only on hull pieces (`mnPaint`) gets
+  `paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f)))`
+  so `onWeatherDeck` decides. A shelter deck over most of her breadth
+  amidships is a roof and stays grey, as on the Satsuma.
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Check: `build/shot.html` takes `train=deg&elev=deg` (every mounting trained

@@ -85,6 +85,7 @@ try {
     const cam = new THREE.PerspectiveCamera(32, W / H, 0.05, 6000);
     const d = new THREE.Vector3(v[0], v[1], v[2]).normalize().multiplyScalar(r * zoom);
     cam.position.copy(c).add(d); cam.lookAt(c);
+    (window.__cams ||= []).push(cam);
     renderer.setViewport(i * W, 0, W, H);
     renderer.setScissor(i * W, 0, W, H);
     renderer.render(scene, cam);

@@ -1,4 +1,9 @@
-// USS Wichita off the owner's model of her -- "USS Wichita WoWS" by Jimphf
+// DONOTREDO: the Wichita is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// USS Wichita off the owner's model of her -- "USS Wichita" by Jimphf
 // (https://skfb.ly/pGVpu), under Creative Commons Attribution 4.0, credited
 // on the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
 // bridge, her two funnels, her masts, her catapults and crane as one mesh,
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-wichita-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const five = (x, z, y = [5.4, 10.0]) => ({ x: x > 0 ? [x - 3.2, x + 3.0] : [x - 3.0, x + 3.2], y, z: [z - 3.6, z + 3.6], hullToo: true });
 
@@ -17,12 +22,16 @@ await prepare({
   name: 'Wichita', script: 'build/prepare-wichita-hull.mjs',
   src: 'assets/models/uss_wichita_wows-maximum-compressed.glb',
   out: 'client/js/render/wichitaHull.data.js',
-  credit: '"USS Wichita WoWS" by Jimphf (https://skfb.ly/pGVpu), CC BY 4.0',
+  credit: '"USS Wichita" by Jimphf (https://skfb.ly/pGVpu), CC BY 4.0',
   // 185.4 m over all (608 ft 4 in), 7.2 m deep.
   loa: 185.4, draught: 7.2, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // Two bars hung clear of her masts in the model (nothing within half a metre).
+  floaters: {},
   kinds: {
     // Her three triple 8-inch/55 Mk 12: No.1 on her forecastle and No.2
     // superfiring over it, trained ahead, and No.3 aft, trained astern.

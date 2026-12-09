@@ -318,9 +318,12 @@ export async function prepare(cfg) {
   // within `gap` of another's faces); the runs that hang together that way
   // and reach her hull, or into the water, are her, and whatever does not is
   // taken off. Wires are left to the rigging above. `keep`: boxes whose runs
-  // stay whatever they touch. FLOATERS=1 lists what is taken and stops.
-  if (cfg.floaters) {
-    const F = { gap: 0.12, near: 0.5, keep: [], ...cfg.floaters };
+  // stay whatever they touch. FLOATERS=1 lists what is taken (below too).
+  // `adrift(skip)`: the faces of every group adrift, leaving out the faces in
+  // `skip` (taken off already) -- run again once her removals are made, as an
+  // aerial taken off leaves the insulators and lead-ins it carried hanging.
+  const adrift = (skip = null, say = 'floating') => {
+    const F = { gap: 0.12, near: 0.5, keep: [], ...(cfg.floaters || {}) };
     const PAD = Math.max(F.gap, F.near);
     const P = model.P, T = model.T, nf = T.length / 3;
     const id = new Map(), up = [];
@@ -343,6 +346,7 @@ export async function prepare(cfg) {
     {
       const ix = new Map();
       for (let t = 0; t < nf; t++) {
+        if (skip && skip.has(t)) continue;
         // Wires too: a ladder's rungs hang off its rails, which the rigging
         // above took for wires -- they join what they touch, and stay, as a
         // stay does that runs to a mast. A wire that touches nothing is a
@@ -460,16 +464,22 @@ export async function prepare(cfg) {
       g.n += q.tris.length; g.runs++; g.nodes.add(q.node);
       for (let c = 0; c < 3; c++) { g.lo[c] = Math.min(g.lo[c], q.lo[c]); g.hi[c] = Math.max(g.hi[c], q.hi[c]); }
     });
-    for (const g of loose.values()) console.log(`  floating: ${g.n}t in ${g.runs} runs, nodes ${[...g.nodes].join('/')} x ${g.lo[0].toFixed(2)}..${g.hi[0].toFixed(2)} y ${g.lo[1].toFixed(2)}..${g.hi[1].toFixed(2)} z ${g.lo[2].toFixed(2)}..${g.hi[2].toFixed(2)}`);
-    if (process.env.FLOATERS) process.exit(0);
+    for (const g of loose.values()) console.log(`  ${say}: ${g.n}t in ${g.runs} runs, nodes ${[...g.nodes].join('/')} x ${g.lo[0].toFixed(2)}..${g.hi[0].toFixed(2)} y ${g.lo[1].toFixed(2)}..${g.hi[1].toFixed(2)} z ${g.lo[2].toFixed(2)}..${g.hi[2].toFixed(2)}`);
+    const out = new Set();
+    for (let t = 0; t < nf; t++) if (runOf[t] >= 0 && loose.has(rfind(runOf[t]))) out.add(t);
+    return { faces: out, pieces: loose.size };
+  };
+  if (cfg.floaters || process.env.FLOATERS) {
+    const { faces: lost, pieces } = adrift();
+    const T = model.T, nf = T.length / 3;
     const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
     let gone = 0;
     for (let t = 0; t < nf; t++) {
-      if (runOf[t] >= 0 && loose.has(rfind(runOf[t]))) { gone++; continue; }
+      if (lost.has(t)) { gone++; continue; }
       T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]);
     }
     model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
-    console.log(`floaters: ${loose.size} pieces, ${gone} faces, taken off her`);
+    console.log(`floaters: ${pieces} pieces, ${gone} faces, taken off her`);
   }
 
   // ---- her flight deck (a carrier) --------------------------------------------------
@@ -926,6 +936,9 @@ export async function prepare(cfg) {
     if (b.minFaces && p.tris.length < b.minFaces) return false;
     // And bits too small to be any of it: a bollard, a rivet.
     if (b.minSize && Math.max(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) < b.minSize) return false;
+    // `minRise`: only runs climbing at least that far: a stay or shroud, and
+    // not the level yard it is made fast to.
+    if (b.minRise && p.hi[1] - p.lo[1] < b.minRise) return false;
     // A box may leave out what stands in the boxes under it: a ventilator
     // beside a gunhouse, a rack of charges under a gun's barrels.
     if (b.not && b.not.some((n) => inBox(n, ...p.mid))) return false;
@@ -976,6 +989,15 @@ export async function prepare(cfg) {
         if (v.every((i) => inBox(box, P[i], P[i + 1], P[i + 2], 0.1))) NOT_HERS.add(t);
       }
     }
+  }
+  // And what her removals left hanging -- the insulators of an aerial taken
+  // off, a lead-in's foot -- goes after them. FLOATERS=1 lists both passes
+  // and stops.
+  if (cfg.floaters || process.env.FLOATERS) {
+    const { faces, pieces } = adrift(NOT_HERS, 'left adrift');
+    if (process.env.FLOATERS) process.exit(0);
+    for (const t of faces) NOT_HERS.add(t);
+    if (pieces) console.log(`floaters: ${pieces} more pieces, ${faces.size} faces, left adrift by her removals`);
   }
   const MEASURED = {};
   for (const [name, boxes] of Object.entries(cfg.measure || {})) {
@@ -1444,7 +1466,11 @@ export async function prepare(cfg) {
       let changed = false;
       for (let k = 1; k + 1 < runs.length; k++) {
         const r = runs[k], lv = med[r.a], before = med[runs[k - 1].b], after = med[runs[k + 1].a];
-        if (r.b - r.a + 1 > 0.3 * LOA || lv < before + 1.2 || lv < after + 1.2) continue;
+        // And a short run well under the deck both sides of it is a well or a
+        // hatch read in place of her deck (the Algerie's quarterdeck): her
+        // deck runs on over it, at the lower of the two heights either side.
+        const dip = r.b - r.a + 1 <= 0.08 * LOA && lv < before - 1.2 && lv < after - 1.2;
+        if (!dip && (r.b - r.a + 1 > 0.3 * LOA || lv < before + 1.2 || lv < after + 1.2)) continue;
         const to = Math.min(before, after);
         for (let i = r.a; i <= r.b; i++) med[i] = to;
         changed = true;
