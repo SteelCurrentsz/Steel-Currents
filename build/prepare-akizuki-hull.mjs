@@ -1,4 +1,9 @@
-// IJN Akizuki off the owner's model of her -- "IJN Akizuki (War Thunder)" by
+// DONOTREDO: the Akizuki is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// IJN Akizuki off the owner's model of her -- "IJN Akizuki" by
 // KojfDiscord (https://skfb.ly/pLHuN), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
 // hull, her bridge, her trunked funnel, her masts and her deckhouses as one
@@ -13,7 +18,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-akizuki-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 // Her gunhouses, their trunnions and their barrels.
 const TURRETS = [15, 17, 18, 19, 24, 43, 44, 45, 48, 54];
@@ -26,12 +31,17 @@ await prepare({
   name: 'Akizuki', script: 'build/prepare-akizuki-hull.mjs',
   src: 'assets/models/ijn_akizuki_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/akizukiHull.data.js',
-  credit: '"IJN Akizuki (War Thunder)" by KojfDiscord (https://skfb.ly/pLHuN), CC BY 4.0',
+  credit: '"IJN Akizuki" by KojfDiscord (https://skfb.ly/pLHuN), CC BY 4.0',
   // 134.2 m over all, 4.15 m draught.
   loa: 134.2, draught: 4.15, bow: '+z', groupDepth: 2,
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
-  deckFallback: 6.0, hullTris: 50000, decimate: true, hullError: 0.005, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
+  deckFallback: 6.0, hullTris: 150000, decimate: true, hullError: 0.005, amax: 2.0,
   rigging: { y: 10 },
+  // The flag the model flies: a flat sheet that wanted its picture, grey
+  // in her paint.
+  removeFaces: [{ node: 5, x: [-0.3, -0.1], y: [7.5, 9.4], z: [-66.4, -63.6] }],
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her four twin 10 cm/65 Type 98: A on her forecastle and B superfiring
     // over it, trained ahead; X superfiring over Y aft, both trained astern.

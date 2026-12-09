@@ -1,3 +1,8 @@
+// DONOTREDO: the Fletcher is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Fletcher, drawn from the owner's model of her.
 //
 // The destroyer the United States built a hundred and seventy-five of: a
@@ -8,7 +13,7 @@
 // K-guns that made her as much a submarine killer as a fleet destroyer.
 //
 // Her hull, her bridge, her funnels and deckhouses, her five 5"/38s and her
-// two banks of tubes are the model -- "USS Fletcher (War Thunder)" by
+// two banks of tubes are the model -- "USS Fletcher" by
 // KojfDiscord (https://skfb.ly/pxJuz), under Creative Commons Attribution
 // 4.0 -- cut by build/prepare-fletcher-hull.mjs (see build/kriss-hull.mjs),
 // and put together by krissShip.js with her twin Bofors and her Oerlikons cut
@@ -16,11 +21,12 @@
 // model draws them, her splinter plating and her insides.
 import * as D from './fletcherHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'fletcher', data: D,
-  // Measure 22's haze grey on her guns and her gear.
-  paints: { steel: 0x87909a, steelDark: 0x5c646d, gun: 0x87909a, gunDark: 0x4d545c, deckDark: 0x3e4856 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-24, 22], deck: 1.2, foot: -2.6, inset: 0.3 },
   // Her racks and her K-guns are the model's own, where her datasheet stands them.
   gear: { model: true },

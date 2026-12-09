@@ -1,8 +1,13 @@
-// IJN Tone off the owner's model of her -- "IJN Tone War Thunder" by Jimphf
+// DONOTREDO: the Tone is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// IJN Tone off the owner's model of her -- "IJN Tone" by Jimphf
 // (https://skfb.ly/pFsv7), under Creative Commons Attribution 4.0, credited
 // on the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
 // bridge, her funnel, her masts, her aircraft deck with its catapults and
-// crane, and her boats as one mesh in the fleet's grey, and every mounting of
+// crane, and her boats as one mesh in the Satsuma's colours, and every mounting of
 // hers that trains cut free of her, each as the model drew it: her four twin
 // 20.3 cm turrets all forward of her bridge, her four twin 12.7 cm Type 89 in
 // their gunhouses abreast her funnel, her twelve triple and four twin 25 mm,
@@ -12,7 +17,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-tone-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 // The model draws each kind of gun in a piece of its own, every mounting of a
 // kind in the one piece: a mounting is what of that piece stands in its box.
@@ -28,16 +33,34 @@ await prepare({
   name: 'Tone', script: 'build/prepare-tone-hull.mjs',
   src: 'assets/models/ijn_tone_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/toneHull.data.js',
-  credit: '"IJN Tone War Thunder" by Jimphf (https://skfb.ly/pFsv7), CC BY 4.0',
+  credit: '"IJN Tone" by Jimphf (https://skfb.ly/pFsv7), CC BY 4.0',
   // 201.6 m over all, 6.23 m draught.
   loa: 201.6, draught: 6.23, bow: '+z', groupDepth: 2,
   // Her decks are planked where they lie flat and low -- her forecastle, her
   // upper deck, her aircraft deck and the platforms on them -- and grey
   // where they slope or stand high: the sloping back of her trunked funnel,
   // her boats' covers, the tops of her bridge and her directors.
-  paints: IJN_PAINTS, paintLines: [0, BOOT],
-  paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12.5 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false })),
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12.5 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
+  // The ensign the model flies at her stern: a flat sheet that wanted its
+  // picture, grey in her paint.
+  // And her aerials (the model's piece 64), drawn as flat bands half a
+  // metre broad from her mastheads to her stem and her stern: from most
+  // angles they read as sheets of plate hung across the sky.
+  removeFaces: [
+    { node: 4, x: [-0.1, 0.1], y: [10, 12.4], z: [-101, -97.8] },
+    { node: 64, y: [9, 33] },
+    // And what hung on them: their insulators,
+    { node: 71, x: [-6, -4.8], y: [20.5, 22.9], z: [26, 34.8] },
+    { node: 71, x: [4.8, 6.1], y: [20.5, 22.9], z: [26, 34.8] },
+    { node: 72, x: [-2.4, -2], y: [28.6, 29.1], z: [-36.6, -36.1] },
+  ],
+  // and the spreaders that held them apart, twenty metres across over her
+  // foremast and her stem, left hanging in the air without them.
+  floaters: {},
+  // Thinned no further than a hundred and fifty thousand faces: at sixty
+  // thousand her quarterdeck's fittings came out crumpled.
+  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
   kinds: {
     // Her four twin 20.3 cm/50 turrets, all forward of her bridge: No.1 on
     // her forecastle and No.2 superfiring over it, both trained ahead; No.3

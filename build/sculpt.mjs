@@ -1934,8 +1934,11 @@ export function paint(m, colourOf) {
 /**
  * The highest point of her at every grid point, after the carve: what a
  * fitting is seated on. `HM` is `{ x0, z0, step, nx, nz }`; -99 off her.
+ * `minWidth`: faces narrower than that seen from over her (a wire's, a
+ * rail's) are passed over: nothing is seated on them, and a wire strung
+ * straight along a line of the grid would otherwise be its height there.
  */
-export function heightmap(m, HM) {
+export function heightmap(m, HM, { minWidth = 0 } = {}) {
   const { P, T } = m;
   const hm = new Float32Array(HM.nx * HM.nz).fill(-99);
   for (let t = 0; t < T.length; t += 3) {
@@ -1945,6 +1948,7 @@ export function heightmap(m, HM) {
     const cx = P[c], cy = P[c + 1], cz = P[c + 2];
     const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
     if (Math.abs(d) < 1e-9) continue;
+    if (minWidth && Math.abs(d) / Math.max(Math.hypot(ax - bx, az - bz), Math.hypot(bx - cx, bz - cz), Math.hypot(cx - ax, cz - az)) < minWidth) continue;
     const i0 = Math.max(0, Math.ceil((Math.min(ax, bx, cx) - HM.x0) / HM.step));
     const i1 = Math.min(HM.nx - 1, Math.floor((Math.max(ax, bx, cx) - HM.x0) / HM.step));
     const j0 = Math.max(0, Math.ceil((Math.min(az, bz, cz) - HM.z0) / HM.step));

@@ -1,40 +1,45 @@
-// USS Fletcher off the owner's model of her -- "USS Fletcher (War Thunder)"
+// DONOTREDO: the Fletcher is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// USS Fletcher off the owner's model of her -- "USS Fletcher"
 // by KojfDiscord (https://skfb.ly/pxJuz), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
 // her hull, her bridge, her funnels and her deckhouses as one mesh painted in
-// Measure 22, and her five 5"/38s, her two banks of tubes and her light guns
+// the Satsuma's colours, and her five 5"/38s, her two banks of tubes and her light guns
 // cut free of her, each as the model drew it.
 //
 //   node build/prepare-fletcher-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, BOOT } from './kriss-paints.mjs';
 
-// Measure 22: navy blue up her side to the level of her main deck at its
-// lowest, haze grey above, deck blue on her decks.
-const M22 = 2.2;
 await prepare({
   name: 'Fletcher', script: 'build/prepare-fletcher-hull.mjs',
   src: 'assets/models/uss_fletcher_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/fletcherHull.data.js',
-  credit: '"USS Fletcher (War Thunder)" by KojfDiscord (https://skfb.ly/pxJuz), CC BY 4.0',
+  credit: '"USS Fletcher" by KojfDiscord (https://skfb.ly/pxJuz), CC BY 4.0',
   // 114.8 m over all, 5.4 m draught to the bottom of her sonar dome, which
   // is the lowest of her model.
   loa: 114.8, draught: 5.4, bow: '+z', groupDepth: 2,
-  paints: USN_PAINTS,
-  paint: (f) => {
+  // In the Satsuma's colours (inSatsuma), her own scheme's decks planked.
+  paints: SATSUMA_PAINTS,
+  paint: inSatsuma((f) => {
     if (f.kind === 'screw') return 'dark';
     if (f.cy < -0.02) return 'bottom';
     if (f.shell && f.cy < BOOT) return 'boot';
-    if (f.kind) return 'light';
+    if (f.kind) return 'grey';
     if (f.up && f.cy > 2) return 'deck';
-    if (f.shell && f.cy < M22) return 'grey';
-    return 'light';
-  },
-  paintLines: [0, BOOT, M22], deckPaints: ['deck'], underPaint: 'light',
+    return 'grey';
+  }),
+  paintLines: [0, BOOT], deckPaints: ['wood'], underPaint: 'grey',
   deckFallback: 4.1,
   // Her model is drawn with a deck inside her: her weather deck is read off
   // from over her, not along her sections.
   deckFromAbove: true,
+  // The flag the model flies off a staff on her after funnel: a flat sheet
+  // that wanted its picture, grey in her paint.
+  removeFaces: [{ node: 3, x: [0, 0.4], y: [8.2, 11.1], z: [-10.6, -7.3] }],
   decimate: true, hullTris: 45000, hullError: 0.004, amax: 2.0,
   // Her light guns are cut free of her as the model draws them; her depth
   // charge racks and K-guns stay on her as it draws them.

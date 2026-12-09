@@ -1,3 +1,8 @@
+// DONOTREDO: the Akizuki is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Akizuki, drawn from the owner's model of her.
 //
 // The anti-aircraft destroyer: eight 10 cm/65 Type 98 in four twin turrets,
@@ -5,16 +10,17 @@
 // Lances, and a hundred and thirty-four metres -- the largest destroyers of
 // the Imperial Navy, built to screen its carriers.
 //
-// Her hull, her upperworks and her mountings are the model -- "IJN Akizuki
-// (War Thunder)" by KojfDiscord, under Creative Commons Attribution 4.0 -- cut
+// Her hull, her upperworks and her mountings are the model -- "IJN Akizuki" by KojfDiscord, under Creative Commons Attribution 4.0 -- cut
 // by build/prepare-akizuki-hull.mjs (see build/kriss-hull.mjs), and put
 // together by krissShip.js with her armour and her insides.
 import * as D from './akizukiHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'akizuki', data: D,
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // A destroyer's: no belt, a splinter deck over her machinery.
   armour: { citadel: [-26, 24], deck: 3.0, foot: -1.0, inset: 0.3 },
 });

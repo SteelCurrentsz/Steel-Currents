@@ -1,4 +1,9 @@
-// USS Atlanta off the owner's model of her -- "USS Atlanta (War Thunder)" by
+// DONOTREDO: the Atlanta is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// USS Atlanta off the owner's model of her -- "USS Atlanta" by
 // KojfDiscord (https://skfb.ly/pLHuw), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
 // her hull, her bridge, her two funnels and her masts as one mesh, and every
@@ -10,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-atlanta-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
@@ -19,12 +24,17 @@ await prepare({
   name: 'Atlanta', script: 'build/prepare-atlanta-hull.mjs',
   src: 'assets/models/uss_atlanta_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/atlantaHull.data.js',
-  credit: '"USS Atlanta (War Thunder)" by KojfDiscord (https://skfb.ly/pLHuw), CC BY 4.0',
+  credit: '"USS Atlanta" by KojfDiscord (https://skfb.ly/pLHuw), CC BY 4.0',
   // 165.1 m over all (541 ft 6 in), 6.2 m deep.
   loa: 165.1, draught: 6.2, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  deckFallback: 5, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
+  // The flag the model flies: a flat sheet that wanted its picture, grey
+  // in her paint.
+  removeFaces: [{ node: 2, x: [-0.1, 0.1], y: [23, 25.4], z: [-16.6, -13.2] }],
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her eight twin 5-inch/38 Mk 29: Nos.1-3 stepped up forward, trained
     // ahead; Nos.4-6 stepped down aft, trained astern; Nos.7 and 8 in her

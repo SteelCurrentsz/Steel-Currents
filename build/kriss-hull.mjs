@@ -58,7 +58,8 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *                        and of no more than `faces`, are wires, and come off her
  *   paints               { key: 0xrrggbb }: her colours
  *   paint(f)             the key a face is painted: f has cy (its height), up (it
- *                        looks at the sky), down, shell (it is her side), node, mat
+ *                        looks at the sky), down, shell (it is her side), node, mat,
+ *                        deckY (her weather deck's height there, or null)
  *   paintLines           heights her shell is cut straight along, where her paint changes
  *   kinds                { kind: { boxes: [box...], gun: {...}, nodes?: [...], keep?: false } }:
  *                        every mounting of a kind, a box each, and how it is cut
@@ -1278,6 +1279,63 @@ export async function prepare(cfg) {
   const PI = Object.fromEntries(PAINT_IDS.map((k, i) => [k, i]));
   const nTri = model.T.length / 3;
   const lab = new Uint8Array(nTri);
+  // Her weather deck, metre by metre along her: the height where most of
+  // the area that looks up lies in the strip along her side (the outer
+  // half of her breadth, where few deckhouses reach), whatever piece of the
+  // model draws it. A face's `deckY` (null where she has no deck to read):
+  // for a paint that planks her weather deck and not the roofs over it.
+  const DECK_Y = (() => {
+    // Only the top of what looks up, cell by cell (a quarter metre across,
+    // a metre along): a deck the model draws inside her, under her weather
+    // deck, is never seen from over her and is not counted.
+    const n = HB.length, bins = Array.from({ length: n }, () => new Map());
+    const top = new Map();
+    const P = model.P;
+    for (let t = 0; t < nTri; t++) {
+      if (kindOf.has(t)) continue;
+      const a = model.T[t * 3] * 3, b = model.T[t * 3 + 1] * 3, c = model.T[t * 3 + 2] * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+      const vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const l = Math.hypot(nx, ny, nz);
+      if (!l || Math.abs(ny) < 0.85 * l) continue;
+      const cx = (P[a] + P[b] + P[c]) / 3, cy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, cz = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
+      if (cy < WATERLINE + 0.8) continue;
+      const i = Math.round(cz + LOA / 2);
+      if (i < 0 || i >= n) continue;
+      const hb = HB[i];
+      if (Math.abs(cx) < 0.5 * hb || Math.abs(cx) > hb + 0.2) continue;
+      const key = i * 4096 + Math.round(cx * 4) + 2048;
+      const o = top.get(key);
+      if (!o || cy > o.y + 0.15) top.set(key, { i, y: cy, a: l / 2 });
+      else if (Math.abs(cy - o.y) <= 0.15) o.a += l / 2;
+    }
+    for (const { i, y, a } of top.values()) {
+      const h = Math.round(y * 10);
+      bins[i].set(h, (bins[i].get(h) || 0) + Math.min(a, 1));
+    }
+    const out = new Array(n).fill(null);
+    for (let i = 0; i < n; i++) {
+      // Three metres' worth, so one station's stray platform does not win.
+      const m = new Map();
+      for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 1); j++) for (const [h, w] of bins[j]) m.set(h, (m.get(h) || 0) + w);
+      let best = null, bw = 0.15;
+      for (const [h, w] of m) {
+        // Spread over its neighbours a decimetre either side: a deck with camber.
+        const s = w + 0.5 * ((m.get(h - 1) || 0) + (m.get(h + 1) || 0));
+        if (s > bw) { bw = s; best = h / 10; }
+      }
+      out[i] = best;
+    }
+    // And the middle of seven metres of it: a station or two that read
+    // something lower and broader beside her deck go with their neighbours,
+    // and a real step in her deck (a forecastle's break) stays where it is.
+    return out.map((_, i) => {
+      const w = out.slice(Math.max(0, i - 3), i + 4).filter((v) => v !== null).sort((a, b) => a - b);
+      return out[i] === null || !w.length ? out[i] : w[w.length >> 1];
+    });
+  })();
+  const deckYAt = (z) => DECK_Y[Math.max(0, Math.min(DECK_Y.length - 1, Math.round(z + LOA / 2)))];
   const faceInfo = (t) => {
     const P = model.P, a = model.T[t * 3] * 3, b = model.T[t * 3 + 1] * 3, c = model.T[t * 3 + 2] * 3;
     const cx = (P[a] + P[b] + P[c]) / 3, cy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, cz = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
@@ -1287,7 +1345,7 @@ export async function prepare(cfg) {
     const l = Math.hypot(nx, ny, nz) || 1;
     return {
       cx, cy, cz, ny: ny / l, up: Math.abs(ny) > 0.75 * l, down: ny < -0.9 * l, shell: isShell(t), node: model.L[t], mat: model.M[t],
-      kind: kindOf.get(t) || null, hull: HULL_PIECES.has(model.L[t]), half: hbAt(cz),
+      kind: kindOf.get(t) || null, hull: HULL_PIECES.has(model.L[t]), half: hbAt(cz), deckY: deckYAt(cz),
     };
   };
   for (let t = 0; t < nTri; t++) {
@@ -1521,7 +1579,10 @@ export async function prepare(cfg) {
   const HM = { x0: -Math.ceil(hx + 1), z0: -Math.ceil(LOA / 2 + 2), step: 0.5 };
   HM.nx = Math.ceil((-HM.x0 * 2) / HM.step) + 1;
   HM.nz = Math.ceil((-HM.z0 * 2) / HM.step) + 1;
-  const hm = heightmap(hull, HM);
+  // Nothing is seated on a wire or a rail: faces narrower than a quarter metre from
+  // over her are no part of it (her aerials, kept whole now she is thinned
+  // less, stood fittings on them in the sky).
+  const hm = heightmap(hull, HM, { minWidth: 0.25 });
   if (DECK) {
     // With her runway on it: what stands on her flight deck stands on that.
     for (let jz = 0; jz < HM.nz; jz++) {

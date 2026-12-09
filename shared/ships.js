@@ -753,13 +753,18 @@ function shipHelo({ type, label, pad, cruise, loadouts }) {
 }
 
 export const SHIP_CLASSES = {
+  // DONOTREDO: the Fletcher is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   fletcher: {
     // Five single 5"/38 dual-purpose mounts, quick-training and unobstructed on a
     // flush deck: `arc` is the half-angle either side of a mount's rest bearing,
     // so PI is a gun that trains right round. These are the ones that do.
     //
     // She is drawn from the owner's model of her (see fletcher.js and
-    // build/prepare-fletcher-hull.mjs) -- "USS Fletcher (War Thunder)" by
+    // build/prepare-fletcher-hull.mjs) -- "USS Fletcher" by
     // KojfDiscord, under Creative Commons Attribution 4.0, credited on the
     // Credits screen -- at her 114.8 m, floated at 4.0 m, in Measure 22.
     id: 'fletcher',
@@ -15680,6 +15685,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Aoba is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   aoba: {
     // The second of the improved Furutakas, completed in 1927 with three twin
     // 20.3 cm turrets in place of her sisters' six singles, and rebuilt in
@@ -15693,7 +15703,7 @@ export const SHIP_CLASSES = {
     // July 1945.
     //
     // She is drawn from the owner's model (see aoba.js and build/prepare-
-    // aoba-hull.mjs) -- "IJN Aoba (War Thunder)" by KojfDiscord, under
+    // aoba-hull.mjs) -- "IJN Aoba" by KojfDiscord, under
     // Creative Commons Attribution 4.0, credited on the Credits screen -- at
     // her own 185.17 m over all, floated at 5.66 m.
     id: 'aoba',
@@ -15831,6 +15841,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Tone is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   tone: {
     // The scouting cruiser: a Mogami's hull and machinery with all four of
     // her twin 20.3 cm turrets forward of her bridge, so that the whole of
@@ -15841,7 +15856,7 @@ export const SHIP_CLASSES = {
     // July 1945.
     //
     // She is drawn from the owner's model (see tone.js and build/prepare-
-    // tone-hull.mjs) -- "IJN Tone War Thunder" by Jimphf, under Creative
+    // tone-hull.mjs) -- "IJN Tone" by Jimphf, under Creative
     // Commons Attribution 4.0, credited on the Credits screen -- at her own
     // 201.6 m over all, floated at 6.23 m.
     id: 'tone',
@@ -15942,9 +15957,12 @@ export const SHIP_CLASSES = {
         { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa3',
           elev: { min: -0.17, max: 1.40 },
           mounts: [
-            { x: 2.105, z: 20.927, angle: 1.57, arc: 1.7, rest: -0.4014, guns: 3, my: 11.94 },
+            // The starboard two stowed as their port twins are, mirrored: as
+            // the model draws them (ahead and to port) they stood outside
+            // their own arc, and swung through her bridge to come on.
+            { x: 2.105, z: 20.927, angle: 1.57, arc: 1.7, rest: 0.3665, guns: 3, my: 11.94 },
             { x: -2.005, z: 20.927, angle: -1.57, arc: 1.7, rest: -0.3665, guns: 3, my: 11.95 },
-            { x: 5.886, z: 17.17, angle: 1.57, arc: 1.7, rest: -0.4014, guns: 3, my: 7.99 },
+            { x: 5.886, z: 17.17, angle: 1.57, arc: 1.7, rest: 0.4014, guns: 3, my: 7.99 },
             { x: -5.786, z: 17.17, angle: -1.57, arc: 1.7, rest: -0.4014, guns: 3, my: 7.99 },
             { x: 5.161, z: -30.521, angle: 1.57, arc: 1.7, rest: 0.0, guns: 3, my: 10.64 },
             { x: -5.099, z: -30.521, angle: -1.57, arc: 1.7, rest: 0.0, guns: 3, my: 10.64 },
@@ -22528,6 +22546,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 14131, aircraft: 2, mainRounds: 2400, secondary: { caliber: 127, label: '5in', barrels: 12, rounds: 6000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 24, rounds: 48000 }] },
   },
 
+  // DONOTREDO: the Atlanta is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   atlanta: {
     // USS Atlanta, an anti-aircraft cruiser: sixteen 5-inch/38 in eight twin
     // mounts stepped up fore and aft and in her waist, eight torpedo tubes, on
@@ -22536,7 +22559,7 @@ Object.assign(SHIP_CLASSES, {
     // and torpedoed in the first night action off Guadalcanal, 13 November 1942.
     //
     // She is drawn from the owner's model (see atlanta.js and build/prepare-atlanta-hull.mjs)
-    // -- "USS Atlanta (War Thunder)" by KojfDiscord, https://skfb.ly/pLHuw, CC BY 4.0 -- credited on the Credits screen.
+    // -- "USS Atlanta" by KojfDiscord, https://skfb.ly/pLHuw, CC BY 4.0 -- credited on the Credits screen.
     id: 'atlanta',
     name: "Atlanta",
     fullName: "USS Atlanta (CL-51)",
@@ -26094,6 +26117,11 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Akizuki is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   akizuki: {
     // IJN Akizuki, the name ship of the Imperial Navy's anti-aircraft
     // destroyers: eight 10 cm/65 Type 98 in four twin turrets -- the best
@@ -26105,7 +26133,7 @@ Object.assign(SHIP_CLASSES, {
     // was sunk off Cape Engaño in October 1944.
     //
     // She is drawn from the owner's model of her (see akizuki.js and
-    // build/prepare-akizuki-hull.mjs) -- "IJN Akizuki (War Thunder)" by
+    // build/prepare-akizuki-hull.mjs) -- "IJN Akizuki" by
     // KojfDiscord, https://skfb.ly/pLHuN, CC BY 4.0 -- credited on the
     // Credits screen, armed as the model has her in 1943: four triple 25 mm.
     id: 'akizuki',

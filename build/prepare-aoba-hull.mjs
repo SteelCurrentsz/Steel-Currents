@@ -1,8 +1,13 @@
-// IJN Aoba off the owner's model of her -- "IJN Aoba (War Thunder)" by
+// DONOTREDO: the Aoba is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// IJN Aoba off the owner's model of her -- "IJN Aoba" by
 // KojfDiscord (https://skfb.ly/pGu8Y), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
 // hull, her bridge, her two funnels, her masts, her catapult and crane and her
-// boats as one mesh in the fleet's grey, and every mounting of hers that
+// boats as one mesh in the Satsuma's colours, and every mounting of hers that
 // trains cut free of her, each as the model drew it: her three twin 20.3 cm
 // turrets, two forward and one aft; her four single 12 cm/45 high-angle guns
 // in their sponsons on her upper deck abreast her funnels; her two quadruple
@@ -12,7 +17,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-aoba-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 // The model draws each kind of gun in a handful of pieces of its own, every
 // mounting of a kind in the same ones: a mounting is what of them stands in
@@ -29,15 +34,20 @@ await prepare({
   name: 'Aoba', script: 'build/prepare-aoba-hull.mjs',
   src: 'assets/models/ijn_aoba_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/aobaHull.data.js',
-  credit: '"IJN Aoba (War Thunder)" by KojfDiscord (https://skfb.ly/pGu8Y), CC BY 4.0',
+  credit: '"IJN Aoba" by KojfDiscord (https://skfb.ly/pGu8Y), CC BY 4.0',
   // 185.17 m over all, 5.66 m draught.
   loa: 185.17, draught: 5.66, bow: '+z', groupDepth: 2,
   // Her decks are planked where they lie flat and low -- her forecastle, her
   // upper deck and her shelter deck -- and grey where they slope or stand
   // high.
-  paints: IJN_PAINTS, paintLines: [0, BOOT],
-  paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false })),
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
+  deckFallback: 6, decimate: true, hullTris: 150000, hullError: 0.004, amax: 2.0,
+  // The flag the model flies: a flat sheet that wanted its picture, grey
+  // in her paint.
+  removeFaces: [{ node: 2, x: [-0.1, 0.1], y: [8, 11], z: [-92.8, -88.5] }],
+  // Thinned no further than a hundred and fifty thousand faces: fewer, and
+  // her small fittings came out crumpled.
   kinds: {
     // Her three twin 20.3 cm/50: No.1 on her forecastle and No.2 superfiring
     // over it, trained ahead, and No.3 on her quarterdeck, trained astern.

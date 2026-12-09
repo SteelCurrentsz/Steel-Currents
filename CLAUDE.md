@@ -398,7 +398,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   streamed to a file (`node --max-old-space-size=6144 test/run.js > log 2>&1`),
   not through a pipe. Quick checks of one module are better while working.
 - Known failing before the Steel Scraps work was added, not yet investigated:
-  the Hōshō's B4Ys not bombing and a Tone flak arc.
+  the Hōshō's B4Ys not bombing. (The Tone flak arc is fixed.)
 
 ## Open items for the user
 
@@ -421,6 +421,37 @@ files are marked `donotredo` (grep for it): their classes in `shared/ships.js`,
 `prepare-shikishima-gun.mjs`. The data they write
 (`client/js/render/{yamato,satsuma,satsuma2}{Hull,Skin}.data.js` and the 51 cm
 gun's data) counts as theirs too.
+
+## Remake pass (Dec 2026): every Sketchfab ship in the Satsuma's look
+
+The owner asked for every ship off a Sketchfab model to be remade off that
+model, in the Satsuma's textures, free of War Thunder / World of Warships
+traces, and marked `DONOTREDO` (header in her build script and render file,
+a line over her class in `shared/ships.js`) once checked. Done so far:
+Fletcher, Tone, Akizuki, Atlanta, Aoba. The recipe, per ship:
+
+- Build script: `paints: SATSUMA_PAINTS`, `paint: inSatsuma(<her own paint>)`,
+  `deckPaints: ['wood']` (build/kriss-paints.mjs). `inSatsuma` keeps her own
+  scheme's choice of deck faces but planks only those on her weather deck
+  (`onWeatherDeck`, off `f.deckY`, which kriss-hull measures: the top surface
+  in the strip along her side, median of 7 m) and greys roofs.
+- Render file: `paints: SATSUMA_GEAR` (satsumaLook.js), `look: 'satsuma',
+  weathered: true, lift: false`.
+- Game traces: the War Thunder models fly the game's stock flag, a flat
+  388-face cloth (one per model so far); take it off with `removeFaces`
+  (`PROBE='{"y":[3,80]}' PROBE_ANY=1 PROBE_MIN=100` and look for `388t`,
+  thin one way). Aerials drawn as flat bands and their spreaders go too
+  (`floaters: {}` takes what is left hanging).
+- `hullTris: 150000`: at 50-60k small fittings came out crumpled. Packed,
+  that is ~0.7 MB more a ship; the artifact (near its 256 MiB cap) will not
+  hold every ship at this, the CDN and Render do.
+- `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
+  had light guns seated on them in the sky.
+- Check: `build/shot.html` takes `train=deg&elev=deg` (every mounting trained
+  and raised) and lists mountings in `window.__mounts` with how far each
+  carries its weight off its pivot. Run her yard check and
+  `surveyedArcsHold` (`ONLY='<Name>' npm test`). The Tone's flak arc failure
+  was two starboard 25 mm stowed outside their arcs (fixed in ships.js).
 
 ## Models
 

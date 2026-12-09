@@ -18,6 +18,24 @@ try {
     if (ships.loadShips) await ships.loadShips([what.slice(5)]);
     const built = ships.buildShip(what.slice(5));
     g.add(built.group);
+    // train=deg, elev=deg: every mounting trained that far off where she
+    // stows it and its guns raised, to see each turn about its own seat.
+    const train = parseFloat(q.get('train') || '0'), elev = parseFloat(q.get('elev') || '0');
+    if (train || elev) built.group.traverse((o) => {
+      if (!o.userData.mounting) return;
+      o.rotation.y += (train * Math.PI) / 180;
+      for (const k of o.children) if (k.isGroup) k.rotation.x -= (elev * Math.PI) / 180;
+    });
+    // Every mounting, where it turns and where the middle of what it carries
+    // is (window.__mounts): one that swings wide of its seat shows here.
+    built.group.updateMatrixWorld(true);
+    window.__mounts = [];
+    built.group.traverse((o) => {
+      if (!o.userData.mounting) return;
+      const p = o.getWorldPosition(new THREE.Vector3());
+      const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+      window.__mounts.push({ name: o.userData.name || o.name, kind: o.userData.kind, p: p.toArray().map((v) => +v.toFixed(2)), c: c.toArray().map((v) => +v.toFixed(2)), size: sz.toArray().map((v) => +v.toFixed(2)), off: +Math.hypot(c.x - p.x, c.z - p.z).toFixed(2) });
+    });
     const hide = q.get('hide');
     if (hide) built.group.traverse((o) => { if (o.isMesh && String(o.userData.mergeKey).startsWith(hide)) o.visible = false; });
     // Part-way through a launch, if asked: 0 is the order and 1 is the moment

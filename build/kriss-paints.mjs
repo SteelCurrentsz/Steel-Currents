@@ -248,3 +248,26 @@ export const SATSUMA_PAINTS = {
   bottom: 0x5c3427,
 };
 export const satsumaPaint = ijnBBPaint;
+/**
+ * Any ship's own paint scheme worn in the Satsuma's colours: the faces her
+ * own scheme lays out as decks stay decks, but in the Satsuma's teak where
+ * they lie on her weather deck (onWeatherDeck) and her grey on roofs and
+ * platforms over it (as ijnBBPaint lays the Satsuma's), and every colour of her sides, her
+ * upperworks and her mountings becomes the Satsuma's grey. Her boot topping,
+ * her bottom and her screws keep their places in the Satsuma's black and
+ * red-brown. `opts.deck(f)`, if given, says which deck faces are planked
+ * in place of onWeatherDeck.
+ * With it go `paints: SATSUMA_PAINTS`, `deckPaints: ['wood']`, and her
+ * render file's `paints: SATSUMA_GEAR` (satsumaLook.js) and
+ * `look: 'satsuma', weathered: true, lift: false`.
+ */
+/** A face that lies on her weather deck, as kriss-hull reads it (f.deckY), camber and all,
+ * or a little under it: a deck the model draws inside her shows through in places. */
+export const onWeatherDeck = (f) => f.deckY !== null && f.cy > f.deckY - 0.8 && f.cy < f.deckY + 0.3 + 0.025 * (f.half || 0);
+export const inSatsuma = (paint, opts = {}) => (f) => {
+  const k = paint(f);
+  if (k === 'bottom' || k === 'boot' || k === 'dark') return k;
+  if (k === 'deck' || k === 'wood') return (opts.deck || onWeatherDeck)(f) ? 'wood' : 'grey';
+  if (k === 'steel') return 'steel';
+  return 'grey';
+};

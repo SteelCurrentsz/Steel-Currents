@@ -13,6 +13,13 @@ import * as THREE from '../../../vendor/three.module.js';
 import { STEEL, WOOD } from './satsumaLook.data.js';
 import { unitGain } from './textures.js';
 
+/**
+ * The Satsuma's grey and teak for a ship's guns and gear, as krissShip's
+ * `paints`, for every ship worn in her colours (build/kriss-paints.mjs,
+ * SATSUMA_PAINTS and inSatsuma).
+ */
+export const SATSUMA_GEAR = { steel: 0x6b6d73, steelDark: 0x4e5055, gun: 0x6b6d73, gunDark: 0x4e5055, deckDark: 0x736c66 };
+
 const made = new Map();
 
 function tile({ src, metres }, knee) {
