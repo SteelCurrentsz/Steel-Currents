@@ -9,7 +9,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-conde-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { MN_PAINTS, mnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
@@ -22,8 +22,10 @@ await prepare({
   credit: '"Conde" by SB-129 (https://skfb.ly/oETGR), CC BY 4.0',
   // 228 m over all, 7.5 m draught.
   loa: 228, draught: 7.5, bow: '+z', groupDepth: 2,
-  paints: MN_PAINTS, paint: mnPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   kinds: {
     // Her three triple 240 mm: No.1 on her forecastle and No.2 superfiring

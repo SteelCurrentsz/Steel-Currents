@@ -7,7 +7,7 @@
 //
 //   node build/prepare-z1-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { KM_PAINTS, kmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Z1', script: 'build/prepare-z1-hull.mjs',
@@ -17,9 +17,14 @@ await prepare({
   // 119.0 m stem to stern and 4.23 m to her keel; her screws hang four
   // tenths under it. The model draws her bow -X.
   loa: 119.0, draught: 4.63, bow: '-x', endsBelow: 6.8,
-  paints: KM_PAINTS, paint: kmPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(kmPaint), paintLines: [0, BOOT],
+  // The flag the model flies goes (a waving cloth of some 1500 faces).
+  removeFaces: [{ node: 47, x: [-0.4, 1.1], y: [18.4, 22.3], z: [14.7, 19.8] }],
+  floaters: {},
   deckFallback: 6.5,
-  hullTris: 45000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her five 12.7 cm SK C/34 in their shielded single mountings: 1 on her
     // forecastle and 2 superfiring over it; 3 on her after deckhouse facing

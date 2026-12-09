@@ -7,7 +7,7 @@
 //
 //   node build/prepare-evarts-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Evarts', script: 'build/prepare-evarts-hull.mjs',
@@ -20,9 +20,11 @@ await prepare({
   // screws hang a hand's breadth under it. The model draws her bow +Z, turned
   // a fifth of a degree off its own axis.
   loa: 88.2, draught: 2.90, bow: '+z', endsBelow: 5.3, yaw: 0.00374,
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
   deckFallback: 4.6,
-  hullTris: 45000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her three 3"/50 Mk 22 in their open shielded mounts: No.1 on her
     // forecastle, and aft No.2 on her after deckhouse superfiring over No.3,

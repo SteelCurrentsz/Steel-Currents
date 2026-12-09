@@ -8,7 +8,7 @@
 //
 //   node build/prepare-tribal-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RN_DD_PAINTS, rnDDPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rnDDPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Tribal', script: 'build/prepare-tribal-hull.mjs',
@@ -20,9 +20,14 @@ await prepare({
   // degree and a half off its own axis: her forward guns stood a metre to one
   // side of her centreline and her after guns a metre to the other.
   loa: 114.9, draught: 4.26, bow: '+z', endsBelow: 6.6, yaw: -0.02438,
-  paints: RN_DD_PAINTS, paint: rnDDPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnDDPaint), paintLines: [0, BOOT],
+  // The flag the model flies goes (a waving cloth of some 1500 faces).
+  removeFaces: [{ node: 65, x: [2.2, 3.8], y: [17.5, 20.7], z: [5.3, 10.7] }],
+  floaters: {},
   deckFallback: 6.0,
-  hullTris: 45000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her four twin 4.7-inch QF Mk XII in their CP XIX gunhouses: A and B
     // forward, B superfiring; X on her after deckhouse superfiring over Y on

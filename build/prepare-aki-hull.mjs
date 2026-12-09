@@ -12,7 +12,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-aki-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const num = (re) => (name) => (name.match(re) || [null, name])[1];
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{ z: [-100, 140] }], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
@@ -23,8 +23,10 @@ await prepare({
   out: 'client/js/render/akiHull.data.js',
   credit: '"Japan Hybrid Warship Dewa(近江)" by 全斗焕 (https://skfb.ly/psZAH), CC BY 4.0',
   loa: 263, draught: 10.5, bow: '+z', groupDepth: 2,
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 16 },
   kinds: {
     // Her two triple turrets, the second firing over the first.

@@ -10,18 +10,20 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-doria-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RM_PAINTS, rmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rmPaint, BOOT } from './kriss-paints.mjs';
 
 
 await prepare({
   name: 'Andrea Doria', script: 'build/prepare-doria-hull.mjs',
   src: 'assets/models/andrea_doria_world_of_warships-maximum-compressed.glb',
   out: 'client/js/render/doriaHull.data.js',
-  credit: '"Andrea Doria (World of Warships)" by KojfDiscord (https://skfb.ly/pzSsC), CC BY 4.0',
+  credit: '"Andrea Doria" by KojfDiscord (https://skfb.ly/pzSsC), CC BY 4.0',
   // 186.9 m over all after her rebuilding, 8.6 m deep.
   loa: 186.9, draught: 8.6, bow: '+z', groupDepth: 2,
-  paints: RM_PAINTS, paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && Math.abs(f.ny) > 0.97 ? 'deck' : rmPaint(f)), paintLines: [0, BOOT],
-  deckFallback: 7, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && Math.abs(f.ny) > 0.97 ? 'deck' : rmPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 7, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 16 },
   kinds: {
     // Her 320 mm/44: the triple No.1 on her forecastle with the twin No.2

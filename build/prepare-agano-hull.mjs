@@ -15,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-agano-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 /** The model's pieces each kind is drawn in. */
 const TURRETS = [45, 90];
@@ -35,9 +35,11 @@ await prepare({
   // Her decks are planked where they lie flat and low -- her forecastle, her
   // upper deck and her shelter deck -- and grey where they slope or stand
   // high.
-  paints: IJN_PAINTS, paintLines: [0, BOOT],
-  paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 11 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false })),
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 11 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   kinds: {
     // Her three twin 15.2 cm/50 41st Year Type: No.1 on her forecastle and
     // No.2 superfiring over it, trained ahead, and No.3 on her quarterdeck,

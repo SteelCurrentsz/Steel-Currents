@@ -13,7 +13,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-b65-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_BB_PAINTS, ijnBBPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
@@ -26,8 +26,10 @@ await prepare({
   credit: '"IJN Super heavy Cruiser KUMOTORI（くもとり/雲取）" by 全斗焕 (https://skfb.ly/o8RZD), CC BY 4.0',
   // 240 m over all, 8.8 m draught: the design's.
   loa: 240, draught: 8.8, bow: '+z', groupDepth: 2,
-  paints: IJN_BB_PAINTS, paint: ijnBBPaint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   kinds: {
     // Her three triple 31 cm/50: No.1 on her forecastle and No.2 superfiring

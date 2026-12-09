@@ -8,7 +8,7 @@
 //
 //   node build/prepare-hclass-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RN_DD_PAINTS, rnDDPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rnDDPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'H-Class', script: 'build/prepare-hclass-hull.mjs',
@@ -18,9 +18,11 @@ await prepare({
   // 323 ft (98.45 m) stem to stern and 12 ft 5 in (3.78 m) to her keel; her
   // screws hang three tenths under it. The model draws her bow +Z.
   loa: 98.45, draught: 4.08, bow: '+z', endsBelow: 6.2,
-  paints: RN_DD_PAINTS, paint: rnDDPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnDDPaint), paintLines: [0, BOOT],
   deckFallback: 6.0,
-  hullTris: 45000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her four 4.7-inch QF Mk IX in their shielded CP XVIII mountings: A and
     // B forward, B superfiring; X on her after deckhouse and Y on her

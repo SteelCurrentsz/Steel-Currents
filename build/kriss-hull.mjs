@@ -863,6 +863,11 @@ export async function prepare(cfg) {
   const PAINT_LINES = cfg.paintLines || [WATERLINE];
   const HB = new Float32Array(Math.ceil(LOA) + 4);
   const HBS = [new Float32Array(HB.length), new Float32Array(HB.length)];
+  // And at her paint lines alone, each side: a belt or plating piece over
+  // her side there is judged by her breadth there, not by a sponson, a boom
+  // or a flare higher up -- the Algerie's belt, a metre inside her breadth
+  // at two metres up, kept her grey straight through her boot topping.
+  const HBW = [new Float32Array(HB.length), new Float32Array(HB.length)];
   // And her breadth over her waterline, up to her highest weather deck --
   // at a flared bow her deck is far broader than her waterline: where her
   // weather deck is looked for, and how much camber it may have.
@@ -882,6 +887,7 @@ export async function prepare(cfg) {
         const i = Math.round(P[a + 2] + (P[b + 2] - P[a + 2]) * f + LOA / 2);
         const x = P[a] + (P[b] - P[a]) * f;
         if (i >= 0 && i < HB.length && y > WATERLINE + 0.8) DB[i] = Math.max(DB[i], Math.abs(x));
+        if (i >= 0 && i < HB.length && y > WATERLINE - 0.3 && y < Math.max(WATERLINE, ...PAINT_LINES) + 0.3) { const S = x < 0 ? HBW[0] : HBW[1]; S[i] = Math.max(S[i], Math.abs(x)); }
         if (y > 2) continue;
         if (i >= 0 && i < HB.length) { HB[i] = Math.max(HB[i], Math.abs(x)); const S = x < 0 ? HBS[0] : HBS[1]; S[i] = Math.max(S[i], Math.abs(x)); }
       }
@@ -906,7 +912,14 @@ export async function prepare(cfg) {
       const lo = Math.min(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]);
       if (lo > TOP_LINE + 0.4 || Math.max(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]) < -1.5) return false;
       const cx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, cz = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
-      return Math.abs(cx) > hbSide(cz, cx) - SIDE_IN * 0.5;
+      const W = HBW[cx < 0 ? 0 : 1][Math.max(0, Math.min(HB.length - 1, Math.round(cz + LOA / 2)))];
+      // Looking out from her, it may stand a little further in: her run aft
+      // narrows quickly under her counter.
+      const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
+      const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const out = Math.abs(nx) > 0.3 * Math.hypot(nx, ny, nz);
+      return Math.abs(cx) > hbSide(cz, cx) - SIDE_IN * 0.5 || (W > 0 && Math.abs(cx) > W - (out ? 0.6 : 0.25));
     }
     const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
     const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
@@ -918,7 +931,11 @@ export async function prepare(cfg) {
     // or it takes one paint off its middle and her boot topping goes ragged.
     const lowY = Math.min(P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]);
     if (ny > 0.5 * Math.hypot(nx, ny, nz) && lowY > TOP_LINE + 0.4) return false;
-    return cy < WATERLINE + 0.5 || Math.abs(cx) > hbSide(cz, cx) - SIDE_IN || (Math.abs(cz) > 0.84 * LOA / 2 && cy < 3);
+    // Up to a little over her top paint line: at a flared bow her deck's
+    // breadth stands well outside her plating there, and a face just under
+    // her boot topping's upper edge, not taken for her side, went grey -- a
+    // sliver of grey in her boot topping.
+    return cy < Math.max(WATERLINE + 0.5, TOP_LINE + 0.15) || Math.abs(cx) > hbSide(cz, cx) - SIDE_IN || (Math.abs(cz) > 0.84 * LOA / 2 && cy < 3);
   }
   // Which mounting every face is: a run of faces is a mounting's if it stands
   // in that mounting's box.

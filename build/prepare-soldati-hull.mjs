@@ -7,7 +7,7 @@
 //
 //   node build/prepare-soldati-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RM_PAINTS, rmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rmPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Soldati', script: 'build/prepare-soldati-hull.mjs',
@@ -18,9 +18,14 @@ await prepare({
   // tenths under it. The model draws her bow -X, a sixth of a degree off its
   // own axis.
   loa: 106.7, draught: 3.9, bow: '-x', endsBelow: 6.7, yaw: 0.00265,
-  paints: RM_PAINTS, paint: rmPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rmPaint), paintLines: [0, BOOT],
+  // The flag the model flies goes (a waving cloth of some 1500 faces).
+  removeFaces: [{ node: 45, x: [-2.2, 0.6], y: [22.9, 27], z: [12.2, 17.5] }],
+  floaters: {},
   deckFallback: 5.6,
-  hullTris: 45000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
   kinds: {
     // Her three twin 120 mm/50 OTO 1936: No.1 on her forecastle, No.2 on the
     // platform between her banks of tubes, both laid ahead, and No.3 on her
