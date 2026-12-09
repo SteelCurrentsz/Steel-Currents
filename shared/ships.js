@@ -4215,6 +4215,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Indianapolis is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   indianapolis: {
     // USS Indianapolis, the second of the two Portlands and the last of the
     // American Treaty cruisers: nine 8 in in three triple turrets -- A and B
@@ -4287,7 +4291,7 @@ export const SHIP_CLASSES = {
     // abreast her funnels: the forward four facing ahead, the after four
     // astern.
     secondary: {
-      name: '5"/25 Mk 10', role: 'dp',
+      name: '5"/25 Mk 10', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.26, max: 1.48 },
       reach: 3.54,
@@ -4334,17 +4338,17 @@ export const SHIP_CLASSES = {
             { x: 1.937, z: -55.717, angle: 2.36, arc: 1.7, rest: 2.3562, guns: 1, my: 12.54 },
             // And the eleven more she carried, on her decks: abreast her A
             // and B turrets, under her bridge, abreast her C turret, and aft.
-            { x: 4, z: 64.5, angle: 0.6, arc: 1.7, rest: 0.6, guns: 1, my: 10.94 },
-            { x: -4, z: 64.5, angle: -0.6, arc: 1.7, rest: -0.6, guns: 1, my: 10.94 },
-            { x: 6.25, z: 41, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 10.44 },
-            { x: -6.25, z: 41, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 10.44 },
-            { x: 6.25, z: 17.5, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 12.68 },
-            { x: -6.25, z: 17.5, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 12.68 },
-            { x: 7, z: -57, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 7.45 },
-            { x: -7, z: -57, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 7.45 },
-            { x: 4.5, z: -75, angle: 2.4, arc: 1.7, rest: 2.4, guns: 1, my: 7.78 },
-            { x: -4.5, z: -75, angle: -2.4, arc: 1.7, rest: -2.4, guns: 1, my: 7.78 },
-            { x: 0, z: -88.5, angle: 3.14, arc: 1.7, rest: Math.PI, guns: 1, my: 8.16 },
+            { x: 4, z: 64.5, angle: 0.6, arc: 1.7, rest: 0.6, guns: 1, copy: true, my: 10.94 },
+            { x: -4, z: 64.5, angle: -0.6, arc: 1.7, rest: -0.6, guns: 1, copy: true, my: 10.94 },
+            { x: 6.25, z: 41, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, copy: true, my: 10.44 },
+            { x: -6.25, z: 41, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, copy: true, my: 10.44 },
+            { x: 6.25, z: 17.5, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, copy: true, my: 12.68 },
+            { x: -6.25, z: 17.5, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, copy: true, my: 12.68 },
+            { x: 7, z: -57, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, copy: true, my: 7.45 },
+            { x: -7, z: -57, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, copy: true, my: 7.45 },
+            { x: 4.5, z: -75, angle: 2.4, arc: 1.7, rest: 2.4, guns: 1, copy: true, my: 7.78 },
+            { x: -4.5, z: -75, angle: -2.4, arc: 1.7, rest: -2.4, guns: 1, copy: true, my: 7.78 },
+            { x: 0, z: -88.5, angle: 3.14, arc: 1.7, rest: Math.PI, guns: 1, copy: true, my: 8.16 },
           ] },
       ],
     },

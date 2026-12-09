@@ -236,6 +236,11 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       a.userData.mounting = true;
       a.userData.dynamic = true;
       a.userData.trainRate = a.userData.trainRate || trainRate;
+    } else if (battery.piece && spec.copy) {
+      // `copy`: one more of the model's own, stood on her deck where her
+      // datasheet puts one the model does not draw.
+      const y = spec.y ?? surface.seatY(spec.x, spec.z, 0.6);
+      a = sculpted(g, battery.piece, spec.x, y, spec.z, stowed(spec), trainRate, undefined, 0);
     } else if (battery.piece) {
       const s = seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`);
       a = sculpted(g, battery.piece, s.x, s.y, s.z, stowed(spec), trainRate, undefined, s.ix);

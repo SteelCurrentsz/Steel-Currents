@@ -210,8 +210,8 @@ import {
 import { northCarolinaSurfaceY, MOUNT_SEATS as NC_SEATS } from '../client/js/render/northcarolinaHull.js';
 import {
   buildIndianapolis, shellAt as indyShellAt, keelY as indyKeel, deckOver as indySheer, zAt as indyZAt,
+  indianapolisSurfaceY, MOUNT_SEATS as INDY_SEATS,
 } from '../client/js/render/indianapolis.js';
-import { indianapolisSurfaceY, MOUNT_SEATS as INDY_SEATS } from '../client/js/render/indianapolisHull.js';
 import {
   buildDesMoines, shellAt as dmShellAt, keelY as dmKeel, deckOver as dmSheer, zAt as dmZAt,
 } from '../client/js/render/desmoines.js';

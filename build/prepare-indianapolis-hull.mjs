@@ -59,6 +59,7 @@ await prepare({
     // Her six quadruple Bofors and her nineteen Oerlikons, which train whole.
     quad: nodes([42, 44], [2, 7], 0.3, { whole: true, tris: 1400, error: 0.006 }),
     oer: nodes([40], [0.6, 3], 0.5, { whole: true, tris: 600, error: 0.01 }),
-    screw: { auto: { regions: [{}], nodes: [180], size: [1.5, 8], gap: 0.1, minFaces: 30 } },
+    // Her four screws, in one piece of the model: a box each.
+    screw: { boxes: [[-7.7, -64.7], [7.7, -64.7], [-3.95, -79.4], [3.95, -79.4]].map(([x, z]) => ({ x: [x - 2.2, x + 2.2], y: [-6, -1], z: [z - 2.2, z + 2.2], nodes: [180], hullToo: true })) },
   },
 });
