@@ -509,10 +509,6 @@ import {
 } from '../client/js/render/breakers.js';
 import { Wake, WakeField, waveReach, POINTS as WAKE_POINTS, LIFE as WAKE_LIFE } from '../client/js/render/wakefield.js';
 import { ShipView, BattleScene } from '../client/js/render/scene.js';
-import { loadTown } from '../client/js/render/townModel.js';
-// The town's models come down behind the title in the game (see loadTown);
-// the checks have them from the start, as every battle does.
-await loadTown();
 import { torpedoGeometry, TORPEDO_KINDS, Torpedoes } from '../client/js/render/torpedo.js';
 import { Seakeeping, rollPeriod, rollHeed, pitchPeriod, pitchHeed, heaveHeed }
   from '../client/js/render/seakeeping.js';

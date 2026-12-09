@@ -7,7 +7,6 @@ import * as THREE from '../../vendor/three.module.js';
 import { TitleScene, titleSceneId } from './menu.js';
 import { ShipyardScene, hullSheet, armsSheet } from './shipyard.js';
 import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } from './render/ships.js';
-import { loadTown, townReady } from './render/townModel.js';
 import { paintGateHulls } from './gatehulls.js';
 import { BatteryScene, mountingSheet, ordnanceSheet, tankSheet } from './battery.js';
 import { BomberScene } from './bomberyard.js';
@@ -412,7 +411,7 @@ const PLANE_PATIENCE = 45000;
       ar: getSettings().arcadeRadar === true,
     });
     const need = fleetOf(m);
-    if (fleetReady(need) && townReady()) return go();
+    if (fleetReady(need)) return go();
     boot.show('Bringing up the fleet');
     let settled = false;
     const sail = () => {
@@ -439,8 +438,8 @@ const PLANE_PATIENCE = 45000;
     const own = m.classId ? loadShips([m.classId]).catch(() => {}) : Promise.resolve();
     const ships = own.then(() => loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of))))
       .catch((e) => { console.warn('Steel Currents: some hulls would not load', e); });
-    // The aircraft and the town's models: no battle goes without either.
-    Promise.all([loadShips([]), loadTown().catch(() => {})]).then(() => {
+    // The aircraft: no battle goes without them.
+    loadShips([]).then(() => {
       // One budget, counted from the moment Sortie was pressed -- not a fresh
       // one after the aircraft -- so no battle waits more than ten seconds on
       // a hull.
@@ -2302,7 +2301,7 @@ const mpUi = new Multiplayer({
     const need = [...new Set((m.roster || []).map((r) => r.cls).filter(Boolean))];
     const ships = loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of))).catch(() => {});
     const grace = new Promise((r) => { setTimeout(r, HULL_GRACE); });
-    Promise.all([loadShips([]), loadTown().catch(() => {})]).then(() => Promise.race([ships, grace]), () => null).then(() => onJoined(m, link));
+    loadShips([]).then(() => Promise.race([ships, grace]), () => null).then(() => onJoined(m, link));
   },
 });
 window.__mp = mpUi;   // a handle for the console, like __battle
@@ -3015,11 +3014,6 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
       // The ships come in when they are wanted (see preloadShips). A failure
       // is left for whichever asks next, which tries again.
       setTimeout(() => preloadShips(), 300);
-      // And the town's models, which only a battle draws -- once the title's
-      // own battle is on the water, so they do not share the line with its
-      // ships. Sortie asks for them itself if they are not in by then.
-      Promise.resolve(title.ready).catch(() => {})
-        .then(() => loadTown()).catch(() => { /* asked again at Sortie */ });
     }));
   } catch (e) {
     console.error('Steel Currents: the title battle would not build', e);

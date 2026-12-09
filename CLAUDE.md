@@ -406,6 +406,30 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   and lands in her place; a new nation needs a name in `COUNTRY_NAMES`.
   One test checks the rule; ships' own tests no longer pin their neighbours.
 
+## Town: buildings and how they come down
+
+- The town is drawn box-built by `render/works.js` (period facades, roofs,
+  props). The Meshy town models (`townModel.js`, `townModels.data.js`,
+  `build/prepare-town.mjs`, `assets/models/meshy-town/`) were removed in
+  Dec 2026 for being laggy; don't bring them back.
+- Damage (`shared/works.js`): stages whole -> hit -> gutted -> falling ->
+  rubble, then a heap shelled on (`at` given, i.e. a burst) is pounded flat:
+  `r.p` builds to 1 over `RUBBLE_HP` x hp, then `c: 1, fl: 1` (cleared,
+  flattened; drawn as a low scatter by `flattenedInto`, open ground for
+  tanks and men). A building reaching falling/rubble hurts those round it
+  (`fallOnNeighbours`, worst toward the burst side, chain cut at 3 links).
+- Client physics (`render/collapse.js`, `WorksView.breakUp`): the part that
+  comes down is broken into facade panels (bay x storey, facade texture
+  scaled per instance by `iuv`), floor slabs and roof slabs, each a rigid
+  box (mass, inertia, corner contact impulses with bounce and friction,
+  lands on ground, heaps and neighbours' roofs via `floorAt`). Pancake
+  (upper block drops, storeys crush in turn, walls burst out) or, for a
+  whole slender building hit on one side, topple about the broken side's
+  foot. `PIECES_MAX` 1600 in all, `PER_BUILDING` 240 (bays/storeys grouped
+  to fit). Past 3 km, or a gasholder, the old whole-mesh squash is used.
+- Each `bldghit` knocks the struck bay out (`knockOut`) and leaves a hole
+  where it struck (`WorksView.scars`, chunk redrawn at most every 0.5 s).
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),
