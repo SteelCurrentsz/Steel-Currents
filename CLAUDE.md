@@ -131,6 +131,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
+- The wake map's near patch (2 m a texel) goes out to the ship nearest the
+  middle of the view when she is past it (`WakeField.focus`: scope, gun
+  sight), else she fell in the 16 m far patch and her side foam was a blot.
+  A solid white strip hugs her plating stem to quarter (`hug` in the strip's
+  shader). While frames come under 25 ms the near patch is drawn every other
+  frame and the far every fourth.
+- Explosions: `BLAST_GRIM` (explosion.js) caps every blast's soot at 0.4, so
+  each has a fire head going over to soot; held at 1 (soot from the first
+  frame) blasts showed only as black specks. A third of the pieces thrown by
+  `burstRemains` are alight.
 
 ## Cockpit weapons (aircraft flown by hand)
 

@@ -598,6 +598,9 @@ const QUAD = new THREE.PlaneGeometry(1, 1, 1, 1);
 // a ring and each blast wipes out the fragments of the one before it, so the
 // bits vanish in mid-flight.
 const DEBRIS_MAX = 3000;
+// How far every blast is gone over to soot: 0 a fuel fire, 1 soot from the
+// first frame. Enough fire in the head to be seen burning for a moment.
+const BLAST_GRIM = 0.4;
 // Extra heads round the fireball. See makeSlot.
 const LOBES = 5;
 
@@ -703,14 +706,14 @@ export class ExplosionSystem {
     size = 40, duration = 2.2, debris = 40, light = true, plume = true, power = 0, ring = true,
     linger = 3.4, grim = 1,
   } = {}) {
-    // Every blast is drawn the one way now, the way the newsreels show a
-    // shell going off in a ship: a short, dull flash and a ragged mass of
-    // black and grey soot almost at once, with dark, cold wreckage flung up
-    // out of it and a column of smoke leaning off downwind. No glowing
-    // embers raining down, no fiery column, no light thrown about. `grim`
-    // is still taken (anything under 1 is held up to it) so callers written
-    // for the old fireball need no change.
-    grim = Math.max(1, grim);
+    // Every blast is drawn the one way: a hard flash, a ragged head of real
+    // fire that goes over to black and grey soot as it climbs, dark wreckage
+    // flung up out of it and a column of smoke leaning off downwind. No fiery
+    // column and no light thrown about. It used to be soot from the first
+    // frame (grim held at 1), and against a grey sea and sky that was no
+    // explosion at all: a few black specks and nothing else. `grim` is held
+    // down to BLAST_GRIM, so callers written for either look need no change.
+    grim = Math.min(Math.max(grim, 0), BLAST_GRIM);
     light = false;
     plume = false;
     // What it throws is the effects' cold wreckage and smoke (see
