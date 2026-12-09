@@ -478,7 +478,29 @@ a line over her class in `shared/ships.js`) once checked. Done so far:
 Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
-Samidare, Shimakaze, Yugumo. The recipe, per ship:
+Samidare, Shimakaze, Yugumo. Two sessions share the rest; fetch and merge
+before picking, and take only your own side's:
+
+- Session A: Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65, H-class,
+  Doria, and every Japanese, Italian, French and British ship (Akagi, Amagi,
+  Hōshō, Musashi, Nagato, Ryūjō, Shinano, Sōryū, Taihō, Tosa, Aquila, Napoli,
+  Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf, Illustrious,
+  Implacable, Iron Duke, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
+  Warspite, U-class).
+- Session B: every American, German, Soviet and Argentine ship (Balao,
+  Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, Nevada, New
+  Mexico, Pennsylvania, Puerto Rico, Ranger, Tennessee, Texas, Wasp, Beowulf,
+  Frithjof, Hannover, Hildebrand, Kurfürst, S-boat, Type VIIC, Type VIIC/41,
+  Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
+  Martín).
+- Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,
+  PT boat.
+
+Check the whole length of her boot topping, her run aft above all:
+`bootcheck` (a scan of her hull data for faces on her side in the band
+that are not boot paint) found wedges three close shots had missed.
+
+The recipe, per ship:
 
 - Build script: `paints: SATSUMA_PAINTS`, `paint: inSatsuma(<her own paint>)`,
   `deckPaints: ['wood']` (build/kriss-paints.mjs). `inSatsuma` keeps her own
