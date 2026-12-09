@@ -503,7 +503,12 @@ before picking, and take only your own side's:
   Session A's. The textured ones (`textured-hull.mjs`, World of Warships
   exports wearing the game's own pictures) are ported to kriss-hull, whose
   `auto: { names }` kinds find their mountings by the model's node names
-  and whose `drop` takes a pattern. A test
+  and whose `drop` takes a pattern. A turret's seat is the middle of its
+  gunhouse's foot, skirt and all: give `pivots` (the old ring centres in
+  ships.js) or the seats move ~1.5 m. A box's `also: [box]` gives a
+  mounting the runs of other pieces in more boxes (rafts on a turret's roof).
+  Done (DONOTREDO): Louisiana, Oregon, Alaska (the Puerto Rico rebuilt off
+  the Alaska's new guns; she borrows them at build time). A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,
