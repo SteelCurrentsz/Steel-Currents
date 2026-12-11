@@ -22,6 +22,8 @@ await prepare({
   credit: '"HMS Harvester 1939" by kriss50 (https://skfb.ly/ptKqU), CC BY 4.0',
   // 323 ft (98.45 m) stem to stern and 12 ft 5 in (3.78 m) to her keel; her
   // screws hang three tenths under it. The model draws her bow +Z.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 98.45, draught: 4.08, bow: '+z', endsBelow: 6.2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnDDPaint), paintLines: [0, BOOT],
   deckFallback: 6.0,

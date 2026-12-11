@@ -24,6 +24,8 @@ await prepare({
   // screws hang three tenths under it. The model draws her bow +Z, turned a
   // degree and a half off its own axis: her forward guns stood a metre to one
   // side of her centreline and her after guns a metre to the other.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 114.9, draught: 4.26, bow: '+z', endsBelow: 6.6, yaw: -0.02438,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnDDPaint), paintLines: [0, BOOT],
   // The flag the model flies goes (a waving cloth of some 1500 faces).
