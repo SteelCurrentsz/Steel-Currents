@@ -31,6 +31,8 @@ await prepare({
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   // Two bars hung clear of her masts in the model (nothing within half a metre).
+  wireTubes: {},
+  innards: {},
   floaters: {},
   kinds: {
     // Her three triple 8-inch/55 Mk 12: No.1 on her forecastle and No.2

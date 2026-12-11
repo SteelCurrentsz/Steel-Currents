@@ -379,18 +379,6 @@ const PANZER_PLANES = {
 // Each ship her own copy of a list of mountings.
 const own = (list) => list.map((m) => ({ ...m }));
 
-// The Surcouf's trainable triples on her casing: a 55 cm tube on the centre of
-// the mount and a 40 cm either side (surcouf.js), each fish blown out over her
-// side. A 55 cm 1924V and a 40 cm 1926, each drawn to fit its own tube.
-const SURCOUF_TRIPLE = {
-  eject: 12, stagger: 0.35, lanes: [0, -0.72, 0.72], lie: -0.15, muzzle: 2.9,
-  fish: [
-    { len: 5.8, r: 0.28, kind: 'l3' },
-    { len: 5.15, r: 0.2, kind: 'mle26' },
-    { len: 5.15, r: 0.2, kind: 'mle26' },
-  ],
-};
-
 /**
  * What an aeroplane fires at a ship from a distance, by name: the Nimitz's
  * Hornets and Seahawks carry them (see the `standoff` of her loads). Each
@@ -5246,6 +5234,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Surcouf is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   surcouf: {
     // FS Surcouf: the croiseur sous-marin, and the largest submarine in the
     // world from 1934 until the Japanese built the I-400s.
@@ -5330,19 +5323,14 @@ export const SHIP_CLASSES = {
       // and ten metres of casing ahead, and the mounting is let into the
       // pressure hull rather than standing on a barbette that can turn through
       // it. So she fights on the beam, and to shoot astern she comes round.
-      // Right up against the tower, which is where every drawing and every
-      // photograph puts her: the barbette's after edge and the tower's forward
-      // face are a yard apart, because a turret let into the pressure hull has
-      // to be over the one part of her that is deep enough to take it -- here
-      // against the face of the model's bridge (surcouf.js).
-      { id: 0, name: 'Tourelle I', x: 0, z: 7.4, angle: 0, arc: 1.5708, rest: 0, guns: 2, my: 4.67 },
+      // The model's own gunhouse, cut free and trained about the middle of
+      // its pill (prepare-surcouf-hull.mjs), right up against the tower.
+      { id: 0, name: 'Tourelle I', x: 0, z: 8.4, angle: 0, arc: 1.5708, rest: 0, guns: 2, my: 4.77 },
     ],
     gun: {
       name: '203 mm/50 Mle 1924', role: 'surface',
-      // Ten and a sixth metres of bore, of which about seven and a half stands
-      // out of the gunhouse face -- measured off the model, which is what
-      // `reach` is for.
-      reach: 7.6,
+      // From her ring to her muzzles, measured off the model.
+      reach: 10.17,
       caliber: 203,
       // Three rounds a minute, which is the figure recorded for this mounting
       // and about two thirds of what the same gun did in a cruiser's turret:
@@ -5364,68 +5352,40 @@ export const SHIP_CLASSES = {
       sigma: 1.55,
       shells: shells(203, 2870, 820, 118, 850, 0.035),
     },
-    // Her tubes, and there is no other submarine in the world with this many.
-    //
-    // Four 55 cm in the bow inside the pressure hull, and abaft the tower two
-    // trainable external mounts, each one carrying a 55 cm tube with a pair of
-    // 40 cm alongside it. The external mounts are the reason she can fire a
-    // torpedo on a bearing at all without pointing the whole boat: everything
-    // else afloat in 1940 aimed its fish by aiming the submarine.
+    // Her tubes: four 55 cm in the bow inside the pressure hull. Her model
+    // draws no external mounts on her casing, so she carries none here.
     torpedoes: {
       mounts: [
         // The bow four are inside the pressure hull and fire out of the stem.
-        { id: 0, x: 0, z: 47.0, angle: 0, arc: 0.34, tubes: 4, my: -1.0,
-          // Out of the four doors in her stem, two over two (surcouf.js), a
-          // metre ahead of the axis and two-thirds of one either side of it.
+        { id: 0, x: 0, z: 47.0, angle: 0, arc: 0.34, tubes: 4, my: 0,
+          // Out of four doors in her stem, two over two (krissShip's
+          // tubeDoors: her model draws none), at their heights off the water.
+          bores: [[-0.66, -0.7, 1.02], [0.66, -0.7, 1.02], [-0.66, -1.88, 1.02], [0.66, -1.88, 1.02]],
           reach: 1.21,
           launch: { eject: 9, stagger: 0.6, lanes: [-0.66, 0.66, -0.66, 0.66], lie: -3.27, muzzle: 1.02, wet: true, clear: 4.6,
             fish: { len: 8.28, r: 0.275, kind: 'l3' } } },
-        // The two aft are external mountings standing on the casing, and they
-        // go over the side the way a destroyer's bank does -- which is what
-        // `inHull: false` says, and why she needs to say it per mounting.
-        { id: 1, x: -1.55, z: -17.5, angle: -1.5708, arc: 1.22, tubes: 3, my: 3.21, inHull: false, launch: SURCOUF_TRIPLE },
-        { id: 2, x: 1.55, z: -17.5, angle: 1.5708, arc: 1.22, tubes: 3, my: 3.21, inHull: false, launch: SURCOUF_TRIPLE },
       ],
       // The m1924v: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'm1924v',
       name: '550 mm 1924V', role: 'surface', caliber: 550,
-      // Six 55 cm and four 40 cm, which is why she does not say twenty-one inch.
-      tubeLabel: '55/40 cm',
-      // Nearly three metres from the axis the mount trains about to the mouth
-      // of the tube, because an external mount is six metres of tube lying on
-      // a ring: the fish leaves at the cap and not at the middle of it.
-      reach: 2.9,
+      tubeLabel: '55 cm',
+      reach: 1.21,
       inHull: true,
       traverse: 0.10,
       reload: 104,
       detection: 900, arming: 300, spread: 0.04, floodChance: 0.40,
     },
     secondary: null,
-    // Her light battery: a 37 mm twin and four 13.2 mm in two twins.
-    //
-    // They stand on the hangar, which is the only flat thing on her above
-    // water abaft the tower -- and where they stand is what decides where she
-    // can fight. The 37 mm is on the after end of the hangar roof looking aft
-    // and out over both beams; her tower shuts it off over the bow. The two
-    // Hotchkiss twins are on the roof forward of it, where the model draws
-    // them, the after one looking aft and the forward one out over her beams.
-    //
-    // So an aeroplane over the bow is met by the forward Hotchkiss twin, one
-    // on the beam by all three, and one astern by the 37 mm and the after
-    // twin. That is the ordinary condition of a
-    // submarine: one small island in the middle of a very long hull, with
-    // everything mounted on it and everything in everything else's way.
+    // Her light battery: the two 13.2 mm Hotchkiss twins her model draws on
+    // the hangar roof (cut from it as `aa13`), the after one looking aft and
+    // the forward one forward, each out over both beams.
     aa: {
       range: 3000, dps: 16,
       guns: [
-        { name: '37 mm CA Mle 1925', caliber: 37, role: 'aa', reload: 0.9, range: 3000,
+        { name: '13.2 mm Hotchkiss Mle 1929', caliber: 13, role: 'aa', reload: 0.2, range: 1500, piece: 'aa13',
           mounts: [
-            { x: 0, z: -12.6, angle: Math.PI, arc: 2.00, rest: Math.PI, guns: 2, my: 5.89 },
-          ] },
-        { name: '13.2 mm Hotchkiss Mle 1929', caliber: 13, role: 'aa', reload: 0.2, range: 1500,
-          mounts: [
-            { x: 0, z: -9.6, angle: Math.PI, arc: 2.10, rest: Math.PI, guns: 2, my: 5.79 },
-            { x: 0, z: -8.0, angle: 0, arc: 2.10, rest: 0, guns: 2, my: 5.89 },
+            { x: 0, z: -9.907, angle: Math.PI, arc: 2.10, rest: Math.PI, guns: 2, my: 6.31 },
+            { x: 0, z: -5.845, angle: 0, arc: 2.10, rest: 0, guns: 2, my: 6.36 },
           ] },
       ],
     },
@@ -5498,11 +5458,9 @@ export const SHIP_CLASSES = {
       // Sixty rounds a gun, which is all a pressure hull has room for and is
       // about a quarter of what a cruiser carries for the same gun.
       mainRounds: 120,
-      // Fourteen tubes' worth in the racks: eight 55 cm and four 40 cm
-      // reloads on top of the ten she has in the tubes.
-      torpedoesCarried: 22,
+      // Four in the bow tubes and eight reloads in the racks.
+      torpedoesCarried: 12,
       tertiary: [
-        { caliber: 37, label: '37mm', barrels: 2, rounds: 2000 },
         { caliber: 13, label: '13.2mm', barrels: 4, rounds: 6000 },
       ],
     },
@@ -6273,6 +6231,11 @@ export const SHIP_CLASSES = {
   },
 
 
+  // DONOTREDO: the Dunkerque is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   dunkerque: {
     // FS Dunkerque, the first battleship laid down anywhere after the
     // Washington Treaty's holiday: built to catch and kill the Deutschland
@@ -6386,6 +6349,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Richelieu is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   richelieu: {
     // Richelieu, the first of the two: eight 380 mm in two quadruple turrets,
     // both of them forward of her tower, so that her whole main battery bore
@@ -6436,8 +6404,11 @@ export const SHIP_CLASSES = {
     // turrets 405 mm, their faces 430.
     armor: { belt: 330, deck: 170, citadel: 330, bow: 40, superstructure: 30 },
     turrets: [
-      { id: 0, name: 'I', x: 0.002, z: 50.997, angle: 0, arc: 1.5, rest: 0, guns: 4, my: 8.75 },
-      { id: 1, name: 'II', x: 0.002, z: 18.809, angle: 0, arc: 1.5, rest: 0, guns: 4, my: 12.35 },
+      // Her arcs and masks as surveyed on her model (build/survey-arcs.mjs).
+      { id: 0, name: 'I', x: 0.002, z: 50.997, angle: 0, arc: 2.95, rest: 0, guns: 4, my: 8.75,
+        mask: [[-2.97, -2.84, 0.349], [-2.84, -2.81, 0.262], [-2.81, -2.79, 0.14], [-2.79, -2.74, 0.07], [-2.74, -2.69, 0.035], [-2.69, -2.64, 0.026], [-2.64, -2.5, -0.009], [-0.52, -0.44, 0.0], [-0.44, -0.16, 0.009], [-0.16, -0.12, 0.017], [-0.12, -0.1, 0.026], [-0.1, -0.05, 0.035], [-0.05, -0.03, 0.026], [-0.03, 0.03, 0.035], [0.03, 0.12, 0.026], [0.12, 0.16, 0.017], [0.16, 0.44, 0.009], [0.44, 0.52, 0.0], [2.5, 2.64, -0.009], [2.64, 2.69, 0.026], [2.69, 2.74, 0.035], [2.74, 2.79, 0.07], [2.79, 2.81, 0.14], [2.81, 2.84, 0.262], [2.84, 2.97, 0.349]] },
+      { id: 1, name: 'II', x: 0.002, z: 18.809, angle: 0, arc: 2.64, rest: 0, guns: 4, my: 12.35,
+        lift: [[-2.65, -2.6, 0.122]], mask: [[-2.65, -2.62, 0.349], [2.6, 2.62, 0.017], [2.62, 2.65, 0.349]] },
     ],
     gun: {
       name: '380 mm/45 Mle 1935', role: 'surface',
@@ -6460,10 +6431,14 @@ export const SHIP_CLASSES = {
       reach: 8.81,
       caliber: 152, reload: 7.5, traverse: 0.17, range: 15000, sigma: 1.35,
       shells: shells(152, 3100, 2400, 150, 870, 0.11),
+      // Arcs and masks as surveyed on her model (build/survey-arcs.mjs).
       mounts: [
-        { x: 0.017, z: -50.985, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 3, my: 12.81 },
-        { x: 8.527, z: -65.349, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 3, my: 10.39 },
-        { x: -8.492, z: -65.348, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 3, my: 10.37 },
+        { x: 0.017, z: -50.985, angle: -3.14, arc: 2.58, rest: 3.1416, guns: 3, my: 12.81,
+            mask: [[0.54,  0.61,  0.524],  [0.6,  0.62,  0],  [2.27,  2.7,  0.07],  [2.69,  2.72,  0.044],  [2.71,  2.74,  0.009],  [-2.74,  -2.71,  0.009],  [-2.72,  -2.69,  0.044],  [-2.7,  -2.27,  0.07],  [-0.62,  -0.6,  0],  [-0.61,  -0.54,  0.524]] },
+        { x: 8.527, z: -65.349, angle: 2.36, arc: 2.51, rest: 3.1416, guns: 3, my: 10.39, lift: [[-0.17,  -0.06,  0.14],  [-0.07,  0,  0.123],  [-1.46,  -1.4,  0.018]],
+            mask: [[-0.17,  -0.06,  0.611],  [-0.07,  -0.02,  0.524],  [-0.03,  0.03,  0.262],  [0.02,  0.07,  0.21],  [0.06,  0.14,  0.105],  [0.13,  0.17,  0.088],  [0.16,  0.21,  0.07],  [0.2,  0.22,  0.035],  [0.21,  0.24,  0.027],  [0.23,  0.29,  0.035],  [0.28,  0.43,  -0.008],  [-3.1,  -2.95,  -0.008],  [-2.95,  -2.87,  -0.008],  [-2.88,  -2.81,  0],  [-2.82,  -2.5,  -0.008],  [-2.51,  -2.45,  0],  [-2.46,  -2.41,  -0.008],  [-1.95,  -1.92,  -0.008],  [-1.93,  -1.91,  0.035],  [-1.92,  -1.85,  0.088],  [-1.86,  -1.78,  0.105],  [-1.79,  -1.7,  0.123],  [-1.71,  -1.57,  0.14],  [-1.58,  -1.52,  0.21],  [-1.53,  -1.45,  0.262],  [-1.46,  -1.4,  0.35]] },
+        { x: -8.492, z: -65.348, angle: -2.36, arc: 2.51, rest: 3.1416, guns: 3, my: 10.37, lift: [[1.4,  1.46,  0.018],  [0,  0.07,  0.123],  [0.06,  0.17,  0.14]],
+            mask: [[1.4,  1.46,  0.35],  [1.45,  1.53,  0.262],  [1.52,  1.58,  0.21],  [1.57,  1.71,  0.14],  [1.7,  1.79,  0.123],  [1.78,  1.86,  0.105],  [1.85,  1.92,  0.088],  [1.91,  1.93,  0.035],  [1.92,  1.95,  -0.008],  [2.41,  2.46,  -0.008],  [2.45,  2.51,  0],  [2.5,  2.82,  -0.008],  [2.81,  2.88,  0],  [2.87,  2.95,  -0.008],  [2.95,  3.1,  -0.008],  [-0.43,  -0.28,  -0.008],  [-0.29,  -0.23,  0.035],  [-0.24,  -0.21,  0.027],  [-0.22,  -0.2,  0.035],  [-0.21,  -0.16,  0.07],  [-0.17,  -0.13,  0.088],  [-0.14,  -0.06,  0.105],  [-0.07,  -0.02,  0.21],  [-0.03,  0.03,  0.262],  [0.02,  0.07,  0.524],  [0.06,  0.17,  0.611]] },
       ],
     },
     // And her flak, the same way: a high-angle gun has most of the sky, and is
@@ -6475,13 +6450,20 @@ export const SHIP_CLASSES = {
         // about her mack.
         { name: '100 mm/45 Mle 1930', caliber: 100, role: 'dp', reload: 4.0, range: 6000, piece: 'dp',
           elev: { min: -0.175, max: 1.396 },
+          // Arcs and masks as surveyed on her model (build/survey-arcs.mjs).
           mounts: [
-          { x: -13.696, z: -18.675, angle: -1.57, arc: 2.6, rest: 2.8254, guns: 2, my: 10.39 },
-          { x: 13.701, z: -18.675, angle: 1.57, arc: 2.6, rest: -2.8219, guns: 2, my: 10.39 },
-          { x: -11.381, z: -14.442, angle: -1.57, arc: 2.6, rest: -0.0118, guns: 2, my: 10.87 },
-          { x: 11.386, z: -14.443, angle: 1.57, arc: 2.6, rest: 0.0039, guns: 2, my: 10.87 },
-          { x: -10.433, z: -28.664, angle: -1.57, arc: 2.6, rest: 3.1387, guns: 2, my: 12.59 },
-          { x: 10.438, z: -28.663, angle: 1.57, arc: 2.6, rest: 3.1415, guns: 2, my: 12.59 },
+          { x: -13.696, z: -18.675, angle: -2.32, arc: 2.93, rest: 2.8254, guns: 2, my: 10.39,
+            mask: [[1.02,  1.08,  1.048],  [1.07,  1.13,  0.699],  [1.12,  1.25,  0.611],  [1.24,  1.31,  0.786],  [1.3,  1.85,  0.699],  [1.84,  1.9,  0.611],  [1.89,  1.99,  0.699],  [1.98,  2,  0.437],  [1.99,  2.04,  0.96],  [2.03,  2.16,  1.048],  [2.15,  2.25,  1.222],  [2.24,  2.46,  1.048],  [2.45,  2.51,  0.96],  [2.5,  2.54,  0.873],  [2.53,  2.61,  0.699],  [2.6,  2.79,  0.437],  [2.78,  3,  0.35],  [2.99,  3.09,  0.262],  [3.08,  3.1,  0.175],  [3.09,  3.14,  0.053],  [3.13,  -3.11,  0],  [-3.12,  -3.08,  -0.017],  [-3.09,  -3.01,  -0.026],  [-0.21,  -0.04,  -0.017],  [-0.05,  0.12,  0.018],  [0.11,  0.14,  0.053],  [0.13,  0.19,  0.262],  [0.18,  0.29,  0.35],  [0.28,  0.35,  0.437],  [0.34,  0.36,  0.35],  [0.35,  0.4,  0.524],  [0.39,  0.48,  0.611],  [0.47,  0.52,  0.96],  [0.51,  0.62,  1.048]] },
+          { x: 13.701, z: -18.675, angle: 2.33, arc: 2.93, rest: -2.8219, guns: 2, my: 10.39,
+            mask: [[-0.62,  -0.51,  1.048],  [-0.52,  -0.47,  0.96],  [-0.48,  -0.39,  0.611],  [-0.4,  -0.35,  0.524],  [-0.36,  -0.34,  0.35],  [-0.35,  -0.28,  0.437],  [-0.29,  -0.18,  0.35],  [-0.19,  -0.13,  0.262],  [-0.14,  -0.11,  0.053],  [-0.12,  0.05,  0.018],  [0.04,  0.21,  -0.017],  [3.01,  3.09,  -0.026],  [3.08,  3.12,  -0.017],  [3.11,  -3.13,  0],  [-3.14,  -3.09,  0.053],  [-3.1,  -3.08,  0.175],  [-3.09,  -2.99,  0.262],  [-3,  -2.78,  0.35],  [-2.79,  -2.6,  0.437],  [-2.61,  -2.53,  0.699],  [-2.54,  -2.5,  0.873],  [-2.51,  -2.45,  0.96],  [-2.46,  -2.24,  1.048],  [-2.25,  -2.15,  1.222],  [-2.16,  -2.03,  1.048],  [-2.04,  -1.99,  0.96],  [-2,  -1.98,  0.437],  [-1.99,  -1.89,  0.699],  [-1.9,  -1.84,  0.611],  [-1.85,  -1.3,  0.699],  [-1.31,  -1.24,  0.786],  [-1.25,  -1.12,  0.611],  [-1.13,  -1.07,  0.699],  [-1.08,  -1.02,  1.048]] },
+          { x: -11.381, z: -14.442, angle: -2.26, arc: 2.74, rest: -0.0118, guns: 2, my: 10.87, lift: [[1.71,  1.78,  -0.026],  [1.77,  1.81,  -0.017],  [1.8,  1.92,  0],  [1.91,  2.4,  0.053],  [2.39,  2.6,  0]],
+            mask: [[1.26,  1.32,  0.699],  [1.31,  1.34,  0.524],  [1.33,  1.38,  0.35],  [1.37,  1.39,  0.262],  [1.38,  1.44,  0.018],  [1.43,  1.64,  0.786],  [1.63,  1.69,  0.018],  [1.68,  1.83,  0.786],  [1.82,  2.25,  0.699],  [2.24,  2.3,  0.786],  [2.29,  2.32,  0.873],  [2.31,  2.4,  0.96],  [2.39,  2.47,  1.222],  [2.46,  2.51,  1.048],  [2.5,  2.72,  0.96],  [2.71,  2.75,  0.873],  [2.74,  2.77,  0.786],  [2.76,  2.98,  0.35],  [2.97,  3.02,  0.262],  [3.01,  3.03,  0.21],  [3.02,  -3.06,  0.175],  [-3.07,  -2.99,  0.105],  [-3,  -2.9,  0.088],  [-2.91,  -2.87,  -0.026],  [-2.88,  -2.83,  0.105],  [-2.84,  -2.81,  0.123],  [-2.82,  -2.71,  0.14],  [-2.72,  -2.59,  0.123],  [-2.6,  -2.57,  0.105],  [-2.58,  -2.46,  0.088],  [-2.47,  -2.41,  0.07],  [-2.42,  -2.34,  0.035],  [-0.19,  -0.16,  -0.026],  [-0.17,  -0.02,  0],  [-0.03,  0.03,  -0.017],  [0.02,  0.05,  0],  [0.04,  0.1,  0.018],  [0.09,  0.12,  0.053],  [0.11,  0.14,  0.175],  [0.13,  0.22,  0.35],  [0.21,  0.33,  0.437],  [0.32,  0.4,  0.786],  [0.39,  0.48,  0.96]] },
+          { x: 11.386, z: -14.443, angle: 2.27, arc: 2.74, rest: 0.0039, guns: 2, my: 10.87, lift: [[-2.6,  -2.39,  0],  [-2.4,  -1.91,  0.053],  [-1.92,  -1.8,  0],  [-1.81,  -1.77,  -0.017],  [-1.78,  -1.71,  -0.026]],
+            mask: [[-0.48,  -0.39,  0.96],  [-0.4,  -0.32,  0.786],  [-0.33,  -0.21,  0.437],  [-0.22,  -0.13,  0.35],  [-0.14,  -0.11,  0.175],  [-0.12,  -0.09,  0.053],  [-0.1,  -0.04,  0.018],  [-0.05,  -0.02,  0],  [-0.03,  0.03,  -0.017],  [0.02,  0.17,  0],  [0.16,  0.19,  -0.026],  [2.34,  2.42,  0.035],  [2.41,  2.47,  0.07],  [2.46,  2.58,  0.088],  [2.57,  2.6,  0.105],  [2.59,  2.72,  0.123],  [2.71,  2.82,  0.14],  [2.81,  2.84,  0.123],  [2.83,  2.88,  0.105],  [2.87,  2.91,  -0.026],  [2.9,  3,  0.088],  [2.99,  3.07,  0.105],  [3.06,  -3.02,  0.175],  [-3.03,  -3.01,  0.21],  [-3.02,  -2.97,  0.262],  [-2.98,  -2.76,  0.35],  [-2.77,  -2.74,  0.786],  [-2.75,  -2.71,  0.873],  [-2.72,  -2.5,  0.96],  [-2.51,  -2.46,  1.048],  [-2.47,  -2.39,  1.222],  [-2.4,  -2.31,  0.96],  [-2.32,  -2.29,  0.873],  [-2.3,  -2.24,  0.786],  [-2.25,  -1.82,  0.699],  [-1.83,  -1.68,  0.786],  [-1.69,  -1.63,  0.018],  [-1.64,  -1.43,  0.786],  [-1.44,  -1.38,  0.018],  [-1.39,  -1.37,  0.262],  [-1.38,  -1.33,  0.35],  [-1.34,  -1.31,  0.524],  [-1.32,  -1.26,  0.699]] },
+          { x: -10.433, z: -28.664, angle: -1.36, arc: 2.74, rest: 3.1387, guns: 2, my: 12.59, lift: [[2.17,  2.49,  0.053],  [2.48,  2.51,  0.035]],
+            mask: [[2.17,  2.21,  0.96],  [2.2,  2.28,  0.437],  [2.27,  2.37,  0.96],  [2.36,  2.39,  0.524],  [2.38,  2.44,  0.873],  [2.43,  2.49,  0.786],  [2.48,  2.63,  0.524],  [2.62,  2.84,  0.437],  [2.83,  2.86,  0.07],  [2.85,  2.88,  0.053],  [2.87,  2.95,  -0.017],  [2.94,  3.03,  0],  [3.02,  3.14,  0.035],  [3.13,  -3.08,  0],  [-0.14,  -0.04,  -0.026],  [-0.01,  0.03,  0],  [0.02,  0.07,  0.018],  [0.06,  0.08,  0.105],  [0.07,  0.14,  0.262],  [0.13,  0.19,  0.35],  [0.18,  0.21,  0.524],  [0.2,  0.28,  0.786],  [0.27,  0.33,  0.873],  [0.32,  0.38,  0.96],  [0.37,  0.5,  1.048],  [0.49,  0.55,  0.96],  [0.54,  0.61,  0.873],  [0.6,  0.8,  0.437],  [0.79,  0.94,  0.524],  [0.93,  1.01,  0.611],  [1,  1.06,  0.524],  [1.05,  1.1,  0.123],  [1.09,  1.2,  0.524],  [1.19,  1.31,  0.437],  [1.3,  1.39,  0.35]] },
+          { x: 10.438, z: -28.663, angle: 1.36, arc: 2.74, rest: 3.1415, guns: 2, my: 12.59, lift: [[-2.51,  -2.48,  0.035],  [-2.49,  -2.17,  0.053]],
+            mask: [[-1.39,  -1.3,  0.35],  [-1.31,  -1.19,  0.437],  [-1.2,  -1.09,  0.524],  [-1.1,  -1.05,  0.123],  [-1.06,  -1,  0.524],  [-1.01,  -0.93,  0.611],  [-0.94,  -0.79,  0.524],  [-0.8,  -0.6,  0.437],  [-0.61,  -0.54,  0.873],  [-0.55,  -0.49,  0.96],  [-0.5,  -0.37,  1.048],  [-0.38,  -0.32,  0.96],  [-0.33,  -0.27,  0.873],  [-0.28,  -0.2,  0.786],  [-0.21,  -0.18,  0.524],  [-0.19,  -0.13,  0.35],  [-0.14,  -0.07,  0.262],  [-0.08,  -0.06,  0.105],  [-0.07,  -0.02,  0.018],  [-0.03,  0.01,  0],  [0.04,  0.14,  -0.026],  [3.08,  -3.13,  0],  [-3.14,  -3.02,  0.035],  [-3.03,  -2.94,  0],  [-2.95,  -2.87,  -0.017],  [-2.88,  -2.85,  0.053],  [-2.86,  -2.83,  0.07],  [-2.84,  -2.62,  0.437],  [-2.63,  -2.48,  0.524],  [-2.49,  -2.43,  0.786],  [-2.44,  -2.38,  0.873],  [-2.39,  -2.36,  0.524],  [-2.37,  -2.27,  0.96],  [-2.28,  -2.2,  0.437],  [-2.21,  -2.17,  0.96]] },
           ] },
         // Her fourteen quadruple 40 mm Bofors, fitted in New York in 1943.
         { name: '40 mm Bofors', caliber: 40, role: 'aa', reload: 0.28, range: 3200, piece: 'aa4',
@@ -8401,7 +8383,7 @@ export const SHIP_CLASSES = {
     // with Force H, and took Churchill to Quebec and back.
     //
     // She is drawn from the owner's model (see renown.js and build/prepare-
-    // renown-hull.mjs) -- "HMS Renown (War Thunder)" by KojfDiscord, under
+    // renown-hull.mjs) -- "HMS Renown" by KojfDiscord, under
     // Creative Commons Attribution 4.0, credited on the Credits screen -- at
     // 242 m over all, floated at 8.2 m.
     id: 'renown',
@@ -8560,7 +8542,7 @@ export const SHIP_CLASSES = {
     // second: the first capital ships sunk at sea by aircraft alone.
     //
     // She is drawn from the owner's model (see repulse.js and build/prepare-
-    // repulse-hull.mjs) -- "HMS Repulse (War Thunder)" by KojfDiscord, under
+    // repulse-hull.mjs) -- "HMS Repulse" by KojfDiscord, under
     // Creative Commons Attribution 4.0, credited on the Credits screen -- at
     // 242 m over all, floated at 8.2 m.
     id: 'repulse',
@@ -8710,7 +8692,7 @@ export const SHIP_CLASSES = {
     // the Royal Navy.
     //
     // She is drawn from the owner's model (see warspite.js and build/prepare-
-    // warspite-hull.mjs) -- "HMS Warspite (War Thunder)" by KojfDiscord, under
+    // warspite-hull.mjs) -- "HMS Warspite" by KojfDiscord, under
     // Creative Commons Attribution 4.0, credited on the Credits screen -- at
     // 196.8 m over all, floated at 9.6 m, and armed as the model arms her.
     id: 'warspite',
@@ -22260,6 +22242,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 31500, aircraft: 0, mainRounds: 800, torpedoesCarried: 20, secondary: { caliber: 152, label: '6in', barrels: 12, rounds: 1560 }, tertiary: [] },
   },
 
+  // DONOTREDO: the Roma is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   roma: {
     // RN Roma, the third Littorio: nine 381 mm/50 in three triple turrets, the
     // longest-ranged guns of any battleship of the war, on a thirty-knot hull
@@ -24974,6 +24961,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 21000, aircraft: 0, mainRounds: 1350, secondary: { caliber: 130, label: '130mm', barrels: 16, rounds: 4800 }, tertiary: [{ caliber: 100, label: '100mm', barrels: 16, rounds: 6400 }, { caliber: 37, label: '37mm', barrels: 12, rounds: 12000 }] },
   },
 
+  // DONOTREDO: the Lorraine is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   lorraine: {
     // Lorraine, the third of the Bretagne class of 1916, as the owner's model
     // draws her rebuilt: nine 340 mm in three triple turrets, her twelve 138.6

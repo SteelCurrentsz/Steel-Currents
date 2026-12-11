@@ -35,6 +35,8 @@ await prepare({
   deckFallback: 4, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 1.5,
   rigging: { y: 10 },
   // Whatever hangs clear of her goes (bits of rigging left in the air).
+  wireTubes: {},
+  innards: {},
   floaters: {},
   kinds: {
     main: named('^HP_BGM_', [5, 12], { whole: true, tris: 1300, error: 0.006 }),

@@ -28,6 +28,9 @@ await prepare({
   loa: 185.9, draught: 7.5, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   rigging: { y: 14 },
   // The flag the model flies: a flat sheet that wanted its picture, grey
   // in her paint.

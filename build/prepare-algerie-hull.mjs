@@ -36,6 +36,8 @@ await prepare({
   rigging: { y: 14 },
   // The flag the model was made with (a flat sheet of 388 faces) goes.
   removeFaces: [{ node: 6, x: [-2.5, 2.5], y: [8.5, 13.5], z: [-93.5, -87.5] }],
+  wireTubes: {},
+  innards: {},
   floaters: {},
   kinds: {
     // Her four twin 203 mm/50 Model 1924: No.1 on her forecastle and No.2

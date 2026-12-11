@@ -1,3 +1,8 @@
+// DONOTREDO: the Richelieu is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // FS Richelieu off the owner's model of her -- "Richelieu" by SB-129
 // (https://skfb.ly/oEK7F), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -11,7 +16,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-richelieu-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { MN_PAINTS, mnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 const TURRETS = [17, 21, 72, 76];
 const SEC = [22, 68, 69, 78];
@@ -27,8 +32,13 @@ await prepare({
   credit: '"Richelieu" by SB-129 (https://skfb.ly/oEK7F), CC BY 4.0',
   // 247.85 m over all, 9.6 m draught.
   loa: 247.85, draught: 9.6, bow: '+z', groupDepth: 2,
-  paints: MN_PAINTS, paint: mnPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0, rigging: { y: 17 },
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  wireTubes: {},
+  innards: {},
+  floaters: {},
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0, rigging: { y: 17 },
   kinds: {
     // Her two quadruple 380 mm/45 Mle 1935, both forward: I on her forecastle
     // and II superfiring over it, each a pair of twin guns in its own

@@ -39,6 +39,8 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 7, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0, rigging: { y: 13 },
   // Whatever hangs clear of her goes (two slivers off her foremast's top).
+  wireTubes: {},
+  innards: {},
   floaters: {},
   kinds: {
     // Her four twin 20.3 cm SK C/34: Anton on her forecastle and Bruno

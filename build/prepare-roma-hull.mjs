@@ -1,3 +1,8 @@
+// DONOTREDO: the Roma is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // RN Roma off the owner's model of her -- "RN Roma (War Thunder) Leviathans"
 // by KojfDiscord (https://skfb.ly/pyzRx), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -11,7 +16,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-roma-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RM_PAINTS, rmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rmPaint, BOOT } from './kriss-paints.mjs';
 
 /** A 90 mm turret whose shield stands at (x, z). */
 const ninety = (x, z) => ({ x: [x - 2.4, x + 2.4], y: [9.6, 13.6], z: [z - 2.6, z + 2.0], hullToo: true });
@@ -21,11 +26,18 @@ await prepare({
   name: 'Roma', script: 'build/prepare-roma-hull.mjs',
   src: 'assets/models/rn_roma_war_thunder_leviathans-maximum-compressed.glb',
   out: 'client/js/render/romaHull.data.js',
-  credit: '"RN Roma (War Thunder) Leviathans" by KojfDiscord (https://skfb.ly/pyzRx), CC BY 4.0',
+  credit: '"RN Roma" by KojfDiscord (https://skfb.ly/pyzRx), CC BY 4.0',
   // 240.7 m over all, 9.6 m deep load draught.
   loa: 240.7, draught: 9.6, bow: '+z', groupDepth: 2,
-  paints: RM_PAINTS, paint: (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && Math.abs(f.ny) > 0.97 ? 'deck' : rmPaint(f)), paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && Math.abs(f.ny) > 0.97 ? 'deck' : rmPaint(f))), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  wireTubes: {},
+  innards: {},
+  floaters: {},
+  // The stock flag the War Thunder model flies at her stern.
+  removeFaces: [{ node: 5, x: [-0.2, 0.2], y: [10.9, 12.8], z: [-120.6, -117.6] }],
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 16 },
   kinds: {
     // Her three triple 381 mm/50 Model 1934: No.1 on her forecastle, No.2

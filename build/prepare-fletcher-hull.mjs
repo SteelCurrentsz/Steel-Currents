@@ -43,6 +43,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.
   decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   // Her light guns are cut free of her as the model draws them; her depth
   // charge racks and K-guns stay on her as it draws them.
   kinds: {

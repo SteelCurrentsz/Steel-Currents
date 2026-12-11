@@ -9,7 +9,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-revenge-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RENOWN_PAINTS, warspitePaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, warspitePaint, BOOT } from './kriss-paints.mjs';
 
 /** A 6-inch casemate gun whose shield stands at (x, z0), its barrel reaching forward. */
 const cas = (x, z0) => ({ x: x > 0 ? [x - 2.0, x + 1.4] : [x - 1.4, x + 2.0], y: [4.4, 7.3], z: [z0 - 0.3, z0 + 7.4], hullToo: true });
@@ -21,8 +21,13 @@ await prepare({
   credit: '"HMS Revenge 1915" by martyn169 (https://skfb.ly/oTGEQ), CC BY 4.0',
   // 190.3 m over all (624 ft 3 in), 8.7 m deep load draught.
   loa: 190.3, draught: 8.7, bow: '-x', groupDepth: 2,
-  paints: RENOWN_PAINTS, paint: warspitePaint, paintLines: [0, BOOT],
-  deckFallback: 7, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(warspitePaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 7, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   rigging: { y: 16 },
   kinds: {
     main: { boxes: [

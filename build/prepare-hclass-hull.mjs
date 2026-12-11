@@ -28,6 +28,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   decimate: true, hullTris: 150000, mountTris: 8000,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her four 4.7-inch QF Mk IX in their shielded CP XVIII mountings: A and
     // B forward, B superfiring; X on her after deckhouse and Y on her

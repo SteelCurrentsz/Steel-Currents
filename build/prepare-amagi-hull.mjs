@@ -44,6 +44,8 @@ await prepare({
   loa: 252, draught: 9.5, bow: '+z',
   hull: [8],
   paints: SATSUMA_PAINTS, paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT], deckPaints: ['wood'],
+  wireTubes: {},
+  innards: {},
   floaters: {},
   deckFallback: 7,
   // The model is drawn to a million and a half faces, her bridge alone a

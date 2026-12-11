@@ -78,6 +78,9 @@ await prepare({
   // The flag the model flies goes (a flat sheet of 388 faces).
   removeFaces: [{ node: 11, x: [-0.2, 0.2], y: [12.8, 15.4], z: [-112.7, -108.9] }],
   floaters: {},
+  wireTubes: {},
+  innards: {},
+  rigging: { faces: 400 },
   wireCards: true,
   // Her railings, nets, aerials and ensign, which the model draws as cut-out
   // cards: kept with their pictures.

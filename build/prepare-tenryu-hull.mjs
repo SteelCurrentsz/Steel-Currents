@@ -29,6 +29,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 4.5, decimate: true, hullTris: 150000, mountTris: 8000,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her four 14 cm/50 3rd Year Type: No.1 on her forecastle and No.2 abaft
     // her bridge, No.3 and No.4 on her after deckhouse and quarterdeck.

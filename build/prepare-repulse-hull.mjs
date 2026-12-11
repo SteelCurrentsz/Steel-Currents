@@ -1,4 +1,4 @@
-// HMS Repulse off the owner's model of her -- "HMS Repulse (War Thunder)" by
+// HMS Repulse off the owner's model of her -- "HMS Repulse" by
 // KojfDiscord (https://skfb.ly/pBB86), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
 // her hull, her old tripod-masted bridge, her two funnels, her aircraft
@@ -13,7 +13,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-repulse-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RENOWN_PAINTS, renownPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, renownPaint, BOOT } from './kriss-paints.mjs';
 
 const TURRETS = [29, 68, 69, 79, 80];
 const TRIPLES = [77, 80, 82, 120, 121, 122, 123, 124];
@@ -28,14 +28,28 @@ await prepare({
   name: 'Repulse', script: 'build/prepare-repulse-hull.mjs',
   src: 'assets/models/hms_repulse_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/repulseHull.data.js',
-  credit: '"HMS Repulse (War Thunder)" by KojfDiscord (https://skfb.ly/pBB86), CC BY 4.0',
+  credit: '"HMS Repulse" by KojfDiscord (https://skfb.ly/pBB86), CC BY 4.0',
   // 242 m over all, 8.2 m draught.
   loa: 242, draught: 8.2, bow: '+z', groupDepth: 2,
-  paints: RENOWN_PAINTS, paint: renownPaint, paintLines: [0, BOOT],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(renownPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Her director stands a hand clear of her spotting top's roof: it is hers.
+  floaters: { keep: [{ x: [-2.2, 2.2], y: [37.5, 40.5], z: [22.5, 26] }] },
+  wireTubes: {},
+  innards: {},
+  // Her side above her waterline is a skin of its own (node 55) reaching down
+  // into her boot topping: it is her side too, cut along her paint lines, and
+  // her shell's faces are big: every one is cut along them.
+  hull: [32, 35, 55],
+  cutAll: true,
   // Her wires are what is long and thin over her bridge and her mastheads,
-  // not B's barrels, which run out long and thin over A's roof.
-  rigging: { y: 16 },
+  // not B's barrels, which run out long and thin over A's roof. The model
+  // draws her shrouds and stays as bars and crossed strips a hand or more
+  // across, some of them standing near upright, and the sixteen wires of her aerial
+  // between her masts as runs of 56 faces: they are wires all the same.
+  rigging: { y: 16, across: 0.35, skin: 0.7, upright: true, faces: 64 },
   kinds: {
     // Her three twin 15-inch Mk I: A on her forecastle and B superfiring over
     // it, trained ahead, and Y on her quarterdeck, trained astern. Taken in

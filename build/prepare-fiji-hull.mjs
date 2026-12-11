@@ -52,6 +52,8 @@ await prepare({
   ],
   remove: [{ x: [-12, 12], y: [8, 40], z: [-100, 100], nodes: [35], minSize: 4.5, hullToo: true, wires: true },
     { x: [-12, 12], y: [8, 40], z: [-100, 100], nodes: [35], minRise: 0.8, hullToo: true }],
+  wireTubes: {},
+  innards: {},
   floaters: {},
   kinds: {
     // Her four triple 6-inch Mk XXIII: A on her forecastle and B superfiring
