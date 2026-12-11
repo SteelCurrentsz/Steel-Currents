@@ -5,7 +5,7 @@ import { decodeSlices } from '../client/js/render/sculpt.js';
 globalThis.atob ??= (s) => Buffer.from(s, 'base64').toString('binary');
 for (const ship of process.argv.slice(2)) {
   const D = await import(`../client/js/render/${ship}Hull.data.js`);
-  const gs = decodeSlices(D.HULL_B64);
+  const gs = decodeSlices(D.HULL_B64 ?? Object.entries(D).find(([k]) => k.endsWith('HULL_B64'))[1]);
   const faces = [];
   for (const g of gs) {
     const P = g.attributes.position.array, C = g.attributes.color.array, N = g.attributes.normal.array, I = g.index.array;

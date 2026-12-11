@@ -23,6 +23,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
+import { satsumaMaps } from './satsumaLook.js';
 import { buildInterior, bySection } from './interior.js';
 import { arm } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
@@ -54,6 +55,10 @@ const HELOS = new Set(['sh60', 'nh90', 'ka27', 'ka52']);
  *   skiJump, runT      she has no catapults: her aircraft run up her bow ramp from
  *                      `cats` under their own power, in `runT` seconds
  *   label              what she is called in an error
+ *   paints             colours for what is built here, over the defaults
+ *   look, weathered, lift   as krissShip.js takes them: `look: 'satsuma'` the
+ *                      Satsuma's plating and teak, `weathered` at full strength,
+ *                      `lift: false` her paint not lightened as a dark ship's is
  */
 export function supercarrier(cfg) {
   const D = cfg.data;
@@ -71,6 +76,7 @@ export function supercarrier(cfg) {
     armour: 0x4a5158,
     hangar: 0x8a9096,
     canvas: 0x6b6759,
+    ...(cfg.paints || {}),
   };
   const MATS = {};
   function mat(color) {
@@ -97,8 +103,9 @@ export function supercarrier(cfg) {
   let mats = null;
   function materials() {
     if (mats) return mats;
-    const plate = steelMap();
-    const planks = woodMap();
+    const SL = cfg.look === 'satsuma' ? satsumaMaps({ weathered: !!cfg.weathered }) : null;
+    const plate = (SL && SL.steel) || steelMap();
+    const planks = (SL && SL.wood) || woodMap();
     mats = {
       plating: new THREE.MeshPhongMaterial({
         vertexColors: true, map: plate, specularMap: plate, specular: 0x3a4148, shininess: 30,
@@ -907,6 +914,8 @@ export function supercarrier(cfg) {
     const rails = launchers(g);
     mergeMoving(g);
     g.userData.classId = cfg.id;
+    if (cfg.lift === false) g.userData.paintMean = 1;
+    else if (typeof cfg.lift === 'number') g.userData.paintMean = cfg.lift;
 
     const deck = {
       lifts, planes, pool: {}, actors: [], current: null,
