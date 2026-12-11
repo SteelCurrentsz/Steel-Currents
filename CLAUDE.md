@@ -672,6 +672,16 @@ The recipe, per ship:
   hairline crack along her side that rays got in by (the Ajax's quarter and
   bow). Opt-in, so finished ships build as they were; use it on new ones
   when her shell test finds holes.
+- `bagsUp: true` (kriss-hull, on a gun spec or the whole cfg): the blast
+  bags before a gun's face, and whole sleeves through it round a bore, go
+  up with the barrels in her drawn mountings (before, only in a textured
+  skin). Barrels that begin out at the bags' ends otherwise lifted clear of
+  them when raised (the County's 8-inch by a metre). `bagR` sets how far
+  off the bore a bag reaches (1.3 m). A scan of each mounting's barrels
+  (their nearest point well ahead of the trunnion) found it on 26 remade
+  ships; Session A's are fixed. Session B's still to do: Brooklyn, Burke,
+  Des Moines, Hagen, Lexington, Louisiana, Maryland, New Mexico, Scheer,
+  Slava, Tillman (check each raised: some may be shields, not bags).
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her
