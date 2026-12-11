@@ -202,8 +202,8 @@ import {
 import { leviathanSurfaceY, MOUNT_SEATS as LEVIATHAN_SEATS } from '../client/js/render/leviathanHull.js';
 import {
   buildCounty, shellAt as countyShellAt, keelY as countyKeel, deckOver as countySheer, zAt as countyZAt,
+  countySurfaceY, MOUNT_SEATS as COUNTY_SEATS,
 } from '../client/js/render/county.js';
-import { countySurfaceY, MOUNT_SEATS as COUNTY_SEATS } from '../client/js/render/countyHull.js';
 import {
   buildNorthCarolina, shellAt as ncShellAt, keelY as ncKeel, deckOver as ncSheer, zAt as ncZAt,
 } from '../client/js/render/northcarolina.js';
