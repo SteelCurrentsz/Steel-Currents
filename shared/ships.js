@@ -3178,6 +3178,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Slava is remade (Dec 2026 remake pass) off her own model.
   slava: {
     // RF Slava, the first of the Russian Navy's Project 1164 missile
     // cruisers, armed as the owner asked: a twin AK-130 130 mm dual-purpose
@@ -3236,7 +3237,7 @@ export const SHIP_CLASSES = {
     turrets: [
       // Where the model stood it (see build/prepare-slava-hull.mjs), on her
       // forecastle.
-      { id: 0, name: 'A', x: -0.006, z: 62.843, angle: 0, arc: 2.6, guns: 2, my: 12.59 },
+      { id: 0, name: 'A', x: -0.006, z: 62.843, angle: 0, arc: 2.6, guns: 2, my: 12.54 },
     ],
     gun: {
       name: '130 mm/70 AK-130', role: 'dp',
@@ -3262,13 +3263,13 @@ export const SHIP_CLASSES = {
           mounts: [
             // On her forward superstructure, one over the other, looking
             // forward: her bridge is behind both.
-            { x: 0, z: 53.154, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 15.8 },
-            { x: 0, z: 47.485, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 16.48 },
+            { x: 0, z: 53.154, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 15.76 },
+            { x: 0, z: 47.485, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 16.42 },
             // Two a side on her after deckhouse, abreast her mast.
-            { x: 8.818, z: -0.559, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.31 },
-            { x: -8.785, z: -0.559, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.31 },
-            { x: 8.818, z: -7.642, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.31 },
-            { x: -8.785, z: -7.642, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.31 },
+            { x: 8.818, z: -0.559, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.27 },
+            { x: -8.785, z: -0.559, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.3 },
+            { x: 8.818, z: -7.642, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.3 },
+            { x: -8.785, z: -7.642, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.3 },
           ] },
       ],
     },
@@ -3279,7 +3280,7 @@ export const SHIP_CLASSES = {
     // then onto a ship close aboard -- unless somebody has gone down to one
     // and is laying it himself.
     rbu: {
-      name: 'RBU-6000', caliber: 212, tubes: 12,
+      name: 'RBU-6000', caliber: 212, tubes: 12, piece: 'rbu',
       reload: 30, traverse: 0.6, range: 5800, minRange: 300,
       // How fast its bombs leave the barrels, and how far apart a ripple falls.
       speed: 240, spread: 30, ripple: 0.25,
@@ -3295,8 +3296,8 @@ export const SHIP_CLASSES = {
         // Side by side on her forward superstructure, ahead of her bridge, where
         // the model stands them: they train round to either beam and ahead,
         // and not back over the bridge behind them.
-        { id: 0, x: 1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 15.9 },
-        { id: 1, x: -1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 15.9 },
+        { id: 0, x: 1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 16.69 },
+        { id: 1, x: -1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 16.69 },
       ],
     },
     // What she fires that flies itself: her Vulcans out of their tubes,

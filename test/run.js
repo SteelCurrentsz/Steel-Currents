@@ -259,11 +259,10 @@ import { agincourtSurfaceY, MOUNT_SEATS as AGINCOURT_SEATS } from '../client/js/
 import { buildTiger } from '../client/js/render/tiger.js';
 import { tigerSurfaceY, MOUNT_SEATS as TIGER_SEATS, gunPiece as tigerGun } from '../client/js/render/tigerHull.js';
 import { sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremennyHull.js';
-import { buildSlava } from '../client/js/render/slava.js';
 import { buildLiberty } from '../client/js/render/liberty.js';
 import { buildHiggins, higginsSurfaceY } from '../client/js/render/higgins.js';
 import { libertySurfaceY, MOUNT_SEATS as LIBERTY_SEATS } from '../client/js/render/liberty.js';
-import { slavaSurfaceY, MOUNT_SEATS as SLAVA_SEATS } from '../client/js/render/slavaHull.js';
+import { buildSlava, slavaSurfaceY, MOUNT_SEATS as SLAVA_SEATS } from '../client/js/render/slava.js';
 import { AK630 } from '../client/js/render/ak630.data.js';
 import { decodePiece as decodeSculptPiece } from '../client/js/render/sculpt.js';
 import { burkeSurfaceY, MOUNT_SEATS as BURKE_SEATS } from '../client/js/render/burke.js';

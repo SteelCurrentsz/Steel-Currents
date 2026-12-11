@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildSovremenny, buildSlava, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildSovremenny, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -231,7 +231,7 @@ const SCULPTED = {
   guangzhou: () => import('./guangzhou.js').then((m) => { buildGuangzhou = m.buildGuangzhou; }),
   burke: () => import('./burke.js').then((m) => { KRISS.burke = m.buildBurke; }),
   sovremenny: () => import('./sovremenny.js').then((m) => { buildSovremenny = m.buildSovremenny; }),
-  slava: () => import('./slava.js').then((m) => { buildSlava = m.buildSlava; }),
+  slava: () => import('./slava.js').then((m) => { KRISS.slava = m.buildSlava; }),
   liberty: () => import('./liberty.js').then((m) => { KRISS.liberty = m.buildLiberty; }),
   higgins: () => import('./higgins.js').then((m) => { buildHiggins = m.buildHiggins; }),
   lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
@@ -1100,7 +1100,7 @@ function buildModel(classId) {
       group: built.group, turrets: built.turrets,
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
+      torpMounts: built.torpMounts || [], rbuMounts: built.rbuMounts || [],
       // A submarine's bow and stern caps, which the scene swings when a
       // tube fires (see stepDive in scene.js).
       tubeCaps: built.tubeCaps || null,
@@ -1315,21 +1315,6 @@ function buildModel(classId) {
   // her launchers, her guns and her RBUs, and her torpedo tubes.
   if (cls.id === 'sovremenny') {
     const built = buildSovremenny();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [], rbuMounts: built.rbuMounts || [],
-    };
-  }
-
-  // And the Slava: the owner's model of her hull, her superstructure, her
-  // launchers, her AK-130 and her RBUs, and the owner's AK-630s.
-  if (cls.id === 'slava') {
-    const built = buildSlava();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });
