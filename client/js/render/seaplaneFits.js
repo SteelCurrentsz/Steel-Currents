@@ -80,6 +80,14 @@ export const SEAPLANE_FITS = {
     aero: 'kingfisher', at: [0, 6.9, -84], base: PI, back: -9, front: 11, out: 1.2,
     cut: [[-1.6, 1.6, 5.8, 9.5, -96, -72], [-4.5, 4.5, 6.6, 9.5, -88, -79]],
   },
+  // The Brooklyn's pair on her fantail, either side of her crane, each on a
+  // turntable halfway along its girder: stowed pointing astern and trained
+  // out over her quarters. The model's girders are left off her at build
+  // time (build/prepare-brooklyn-hull.mjs).
+  brooklyn: {
+    aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
+    rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -8.57,
+  },
   // Her pair amidships, out by her sides.
   alaska: {
     aero: 'kingfisher', pair: true, at: [10.2, 10.4, -6], base: 0, back: -2, front: 15, out: 0.9,

@@ -1,3 +1,8 @@
+// DONOTREDO: the Hildebrand is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Hildebrand, drawn from the owner's model of her.
 //
 // A large cruiser of the Kriegsmarine's last plans: eight 38 cm in four twin
@@ -10,13 +15,15 @@
 // armour and her insides.
 import * as D from './hildebrandHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'hildebrand', data: D,
-  paints: { steel: 0x8b9095, steelDark: 0x50555a, gun: 0x8b9095, gunDark: 0x50555a, deckDark: 0x9c8a6a },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-70, 64], deck: 4.2, foot: -3.8, inset: 0.5, barbette: 5.0 },
+  armour: { citadel: [-70, 64], deck: 3.6, foot: -3.8, inset: 0.5, barbette: 5.0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

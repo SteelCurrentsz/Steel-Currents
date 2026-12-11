@@ -1,3 +1,8 @@
+// DONOTREDO: the Puerto Rico is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Puerto Rico off the owner's model of her -- "Puerto Rico B (World of
 // Warships)" by KojfDiscord (https://skfb.ly/pLHuB), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -17,7 +22,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-puertorico-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 import { borrowGuns, plantGuns } from './borrow-guns.mjs';
 
 const OUT = 'client/js/render/puertoricoHull.data.js';
@@ -31,8 +36,12 @@ await prepare({
   credit: '"Puerto Rico B (World of Warships)" by KojfDiscord (https://skfb.ly/pLHuB), CC BY 4.0',
   // 246.4 m over all and 9.7 m draught: the Alaskas'.
   loa: 246.4, draught: 9.7, bow: '+z', groupDepth: 2,
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 14 },
   kinds: {
     // The empty gunhouses of her secondaries, each cut off her for the
@@ -46,8 +55,10 @@ await prepare({
   },
 });
 
-// Her guns, her half-sister's (see build/borrow-guns.mjs).
-await borrowGuns(OUT, { sec: ['alaska', 'sec'] });
+// Her guns, her half-sister's (see build/borrow-guns.mjs), in the Satsuma's
+// grey and its dark (SATSUMA_GEAR as her palette stores them).
+const GEAR = { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] };
+await borrowGuns(OUT, { sec: ['alaska', 'sec'] }, GEAR);
 await plantGuns(OUT, {
   // The Alaska's triple 12-inch on each of her four barbettes: Able on her
   // forecastle and Baker over it, trained ahead; Charlie over Dog aft.
@@ -59,4 +70,4 @@ await plantGuns(OUT, {
     [10.1, 33.6, Math.PI / 2], [-10.1, 33.6, -Math.PI / 2], [10.65, -30.8, Math.PI / 2], [-10.65, -30.8, -Math.PI / 2],
     [10.1, -83.9, Math.PI / 2], [-10.1, -83.9, -Math.PI / 2], [4.3, -116.4, Math.PI], [-4.3, -116.4, Math.PI],
   ] },
-});
+}, GEAR);

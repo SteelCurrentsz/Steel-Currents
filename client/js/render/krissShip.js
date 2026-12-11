@@ -34,6 +34,7 @@ import { lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
 import { fiveInch38, fiveInch25, quadBofors, twinBofors, oerlikon, twinOerlikon } from './usnguns.js';
+import { phalanx } from './phalanx.js';
 import { triple25, twin25, single25 } from './ijnguns.js';
 import { threeSeven, twoCm } from './kmguns.js';
 import { fitTubes } from './tubes.js';
@@ -44,7 +45,7 @@ const BUILDERS = {
   triple25: (g, M, x, y, z, ry) => triple25(g, M, x, y + 0.3, z, ry),
   twin25: (g, M, x, y, z, ry) => twin25(g, M, x, y + 0.26, z, ry),
   single25: (g, M, x, y, z, ry) => single25(g, M, x, y, z, ry),
-  threeSeven, twoCm,
+  threeSeven, twoCm, phalanx,
   twoCmSingle: (g, M, x, y, z, ry) => twoCm(g, M, x, y, z, ry, false),
 };
 
@@ -236,6 +237,11 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       a.userData.mounting = true;
       a.userData.dynamic = true;
       a.userData.trainRate = a.userData.trainRate || trainRate;
+    } else if (battery.piece && spec.copy) {
+      // `copy`: one more of the model's own, stood on her deck where her
+      // datasheet puts one the model does not draw.
+      const y = spec.y ?? surface.seatY(spec.x, spec.z, 0.6);
+      a = sculpted(g, battery.piece, spec.x, y, spec.z, stowed(spec), trainRate, undefined, 0);
     } else if (battery.piece) {
       const s = seatFor(battery.piece, spec.x, spec.z, `${battery.caliber} mm`);
       a = sculpted(g, battery.piece, s.x, s.y, s.z, stowed(spec), trainRate, undefined, s.ix);
@@ -251,6 +257,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: stowed(spec) };
     a.userData.stops = battery.elev || null;
     a.userData.lift = spec.lift || null;
+    if (battery.ciws) a.userData.ciws = true;
     return a;
   }
   function mountings(g) {
@@ -398,6 +405,26 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       }
     }
     inside(side.mesh(g, M.armour));
+    // `lining: { y: [lo, hi], z: [from, to], inset, paint }`: a skin a hand
+    // inside her outermost plating over that band, for a model whose bulge
+    // is an open shell with plates left out (the Tennessee's): seen where
+    // they are missing, her plating, not the far side of her.
+    if (AR.lining) {
+      const L0 = AR.lining, liner = strip(), NZ = 60, NY = 12;
+      const [la, lb] = L0.z || AR.citadel, [ya, yb] = L0.y, ins = L0.inset ?? 0.15;
+      for (let i = 0; i < NZ; i++) {
+        const za = la + ((lb - la) * i) / NZ, zb = la + ((lb - la) * (i + 1)) / NZ;
+        for (let j = 0; j < NY; j++) {
+          const y0 = ya + ((yb - ya) * j) / NY, y1 = ya + ((yb - ya) * (j + 1)) / NY;
+          for (const sgn of [-1, 1]) {
+            // Looking out, at whoever looks in through her plating.
+            liner.quad([sgn * at(zb, y1, ins), y1, zb], [sgn * at(zb, y0, ins), y0, zb],
+              [sgn * at(za, y0, ins), y0, za], [sgn * at(za, y1, ins), y1, za], [sgn, 0, 0]);
+          }
+        }
+      }
+      inside(liner.mesh(g, M[L0.paint || 'cave']));
+    }
     for (const up of [true, false]) inside(sheet(g, M.armour, z0, z1, (z) => at(z, top, AR.inset), () => top + (up ? 0.05 : -0.05), 20, up));
     if (AR.barbette) {
       for (const s of D.MOUNTS[main] || []) {

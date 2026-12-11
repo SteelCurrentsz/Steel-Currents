@@ -1,3 +1,9 @@
+// DONOTREDO: the Balao is remade (Dec 2026 remake pass): her own model, on
+// the Satsuma's plating and teak in her own paint (right for her), the
+// model's strays taken off, and checked (no holes, no misshapes, nothing
+// extra; every mounting trains about its own seat). Leave her model and
+// this file as they are.
+//
 // USS Balao off the owner's model of her -- "Balao (World of Warships)" by
 // KojfDiscord (https://skfb.ly/pwTJX), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -28,7 +34,9 @@ await prepare({
   // 95 m over all, 5.1 m draught surfaced.
   loa: 95, draught: 5.1, bow: '+z', groupDepth: 2,
   paints: PAINTS, paint, paintLines: [0, BOOT, 2.0], deckPaints: ['deck'],
-  deckFallback: 2.0, sideIn: 0.4, cutAll: true, hullTris: 30000,
+  deckFallback: 2.0, sideIn: 0.4, cutAll: true, hullTris: 150000, mountTris: 8000,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   kinds: {
     // Her two screws.
     screw: { boxes: [

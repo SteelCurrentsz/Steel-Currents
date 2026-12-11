@@ -40,9 +40,9 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildTillman, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts, buildNorthCarolina,
+let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildTillman, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildIndianapolis, buildAlaska, buildDesMoines, buildBrooklyn, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildLouisiana, buildOregon, buildScheer, buildTiconderoga, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildLiberty, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildScheer, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -74,7 +74,7 @@ const SCULPTED = {
   missouri: () => import('./missouri.js').then((m) => { buildMissouri = m.buildMissouri; }),
   rodney: () => import('./rodney.js').then((m) => { buildRodney = m.buildRodney; }),
   baltimore: () => import('./baltimore.js').then((m) => { buildBaltimore = m.buildBaltimore; }),
-  northcarolina: () => import('./northcarolina.js').then((m) => { buildNorthCarolina = m.buildNorthCarolina; }),
+  northcarolina: () => import('./northcarolina.js').then((m) => { KRISS.northcarolina = m.buildNorthCarolina; }),
   massachusetts: () => import('./massachusetts.js')
     .then((m) => { buildMassachusetts = m.buildMassachusetts; }),
   // The two Yamatos, each off her own whole-ship model (see yamato.js, musashi.js).
@@ -216,23 +216,23 @@ const SCULPTED = {
   kuznetsov: () => import('./kuznetsov.js').then((m) => { buildKuznetsov = m.buildKuznetsov; }),
   leviathan: () => import('./leviathan.js').then((m) => { buildLeviathan = m.buildLeviathan; }),
   county: () => import('./county.js').then((m) => { buildCounty = m.buildCounty; }),
-  indianapolis: () => import('./indianapolis.js').then((m) => { buildIndianapolis = m.buildIndianapolis; }),
-  alaska: () => import('./alaska.js').then((m) => { buildAlaska = m.buildAlaska; }),
-  desmoines: () => import('./desmoines.js').then((m) => { buildDesMoines = m.buildDesMoines; }),
+  indianapolis: () => import('./indianapolis.js').then((m) => { KRISS.indianapolis = m.buildIndianapolis; }),
+  alaska: () => import('./alaska.js').then((m) => { KRISS.alaska = m.buildAlaska; }),
+  desmoines: () => import('./desmoines.js').then((m) => { KRISS.desmoines = m.buildDesMoines; }),
   ajax: () => import('./ajax.js').then((m) => { buildAjax = m.buildAjax; }),
   borgia: () => import('./borgia.js').then((m) => { buildBorgia = m.buildBorgia; }),
   suzuya: () => import('./suzuya.js').then((m) => { buildSuzuya = m.buildSuzuya; }),
   yodo: () => import('./yodo.js').then((m) => { buildYodo = m.buildYodo; }),
   mogami: () => import('./mogami.js').then((m) => { buildMogami = m.buildMogami; }),
-  louisiana: () => import('./louisiana.js').then((m) => { buildLouisiana = m.buildLouisiana; }),
-  oregon: () => import('./oregon.js').then((m) => { buildOregon = m.buildOregon; }),
-  brooklyn: () => import('./brooklyn.js').then((m) => { buildBrooklyn = m.buildBrooklyn; }),
-  ticonderoga: () => import('./ticonderoga.js').then((m) => { buildTiconderoga = m.buildTiconderoga; }),
+  louisiana: () => import('./louisiana.js').then((m) => { KRISS.louisiana = m.buildLouisiana; }),
+  oregon: () => import('./oregon.js').then((m) => { KRISS.oregon = m.buildOregon; }),
+  brooklyn: () => import('./brooklyn.js').then((m) => { KRISS.brooklyn = m.buildBrooklyn; }),
+  ticonderoga: () => import('./ticonderoga.js').then((m) => { KRISS.ticonderoga = m.buildTiconderoga; }),
   guangzhou: () => import('./guangzhou.js').then((m) => { buildGuangzhou = m.buildGuangzhou; }),
   burke: () => import('./burke.js').then((m) => { buildBurke = m.buildBurke; }),
   sovremenny: () => import('./sovremenny.js').then((m) => { buildSovremenny = m.buildSovremenny; }),
   slava: () => import('./slava.js').then((m) => { buildSlava = m.buildSlava; }),
-  liberty: () => import('./liberty.js').then((m) => { buildLiberty = m.buildLiberty; }),
+  liberty: () => import('./liberty.js').then((m) => { KRISS.liberty = m.buildLiberty; }),
   higgins: () => import('./higgins.js').then((m) => { buildHiggins = m.buildHiggins; }),
   lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
 };
@@ -1357,20 +1357,6 @@ function buildModel(classId) {
     };
   }
 
-  // And the Liberty ship: the owner's model of her in its own paint, her
-  // 4-inch as the model drew it, and the owner's Oerlikons.
-  if (cls.id === 'liberty') {
-    const built = buildLiberty();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts), torpMounts: [],
-    };
-  }
-
   // And the Slava: the owner's model of her hull, her superstructure, her
   // launchers, her AK-130 and her RBUs, and the owner's AK-630s.
   if (cls.id === 'slava') {
@@ -1401,21 +1387,6 @@ function buildModel(classId) {
     };
   }
 
-  // And the Ticonderoga: the owner's model of her hull, her superstructure,
-  // her guns and her torpedo launchers, and her Phalanx off the owner's own.
-  if (cls.id === 'ticonderoga') {
-    const built = buildTiconderoga();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
   // And the Leviathan: the owner's model of her hull, her superstructure and
   // every gun she carried.
   if (cls.id === 'leviathan') {
@@ -1431,11 +1402,11 @@ function buildModel(classId) {
     };
   }
 
-  // And the Suzuya, the Yodo, the Mogami, the Louisiana and the Oregon: the
+  // And the Suzuya, the Yodo and the Mogami: the
   // owner's models of their hulls, their bridges, their funnels and every
   // gun they carry.
   const textured = {
-    suzuya: buildSuzuya, yodo: buildYodo, mogami: buildMogami, louisiana: buildLouisiana, oregon: buildOregon,
+    suzuya: buildSuzuya, yodo: buildYodo, mogami: buildMogami,
   }[cls.id];
   if (textured) {
     const built = textured();
@@ -1477,83 +1448,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Alaska: the owner's model of her -- her hull, her bridge, her
-  // funnel and every gun she was completed with.
-  if (cls.id === 'alaska') {
-    const built = buildAlaska();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
-  // And the Des Moines: the owner's model of her sister Salem -- her hull,
-  // her bridge, her two funnels and every gun the class was completed with.
-  if (cls.id === 'desmoines') {
-    const built = buildDesMoines();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
-  // And the Indianapolis: the owner's model of her -- her hull, her bridge,
-  // her two funnels and every gun she carried in 1945.
-  if (cls.id === 'indianapolis') {
-    const built = buildIndianapolis();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
-  // And the North Carolina: the owner's model of her -- her hull, her
-  // superstructure, her turrets and her 5-inch twins -- with the Bofors and
-  // the Oerlikons she carried in 1945.
-  if (cls.id === 'northcarolina') {
-    const built = buildNorthCarolina();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
-  // And the Brooklyn: the owner's model of her -- her hull, her bridge, her
-  // two funnels and her turrets -- with the 5"/25s, the catapults and the
-  // light guns she carried that it does not draw.
-  if (cls.id === 'brooklyn') {
-    const built = buildBrooklyn();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
     };
   }
 

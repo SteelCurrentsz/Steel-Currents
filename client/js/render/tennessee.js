@@ -1,3 +1,8 @@
+// DONOTREDO: the Tennessee is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Tennessee, drawn from the owner's model of her.
 //
 // Rebuilt after Pearl Harbor with bulges, a tower bridge and eight twin
@@ -10,13 +15,19 @@
 // armour and her insides.
 import * as D from './tennesseeHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'tennessee', data: D,
-  paints: { steel: 0x7c858e, steelDark: 0x4d545c, gun: 0x7c858e, gunDark: 0x4d545c, deckDark: 0x3e4856 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-62, 52], deck: 7.4, foot: -3.6, inset: 0.5, barbette: 5.6 },
+  // and her barbettes; and, as her model's bulges are open shells (the port
+  // one with plates left out), a lining inside them in her plating's grey
+  // (`lining`, krissShip.js), so no gap looks into her.
+  armour: { citadel: [-62, 52], deck: 5.0, foot: -3.6, inset: 0.5, barbette: 5.6,
+    lining: { y: [1.2, 5.4], z: [-82, 72], inset: 0.2, paint: 'hullGrey' } },
+  paints: { ...SATSUMA_GEAR, hullGrey: 0x6b6d73 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

@@ -1,3 +1,8 @@
+// DONOTREDO: the Essex is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Essex (CV-9), drawn from the owner's model of her.
 //
 // The name ship of the Essex class: two hundred and sixty-six metres, a
@@ -13,9 +18,12 @@
 // her air group, and her deck evolution.
 import * as D from './essexHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'essex', data: D,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // No.1, forward on her centreline.
     { z: 78, hw: 7.3, hd: 6.7, ch: 0.6 },

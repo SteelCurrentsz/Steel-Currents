@@ -1,3 +1,8 @@
+// DONOTREDO: the Lexington is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Lexington (CV-2), drawn from the owner's model of her.
 //
 // A battlecruiser's hull and turbo-electric machinery under a flight deck:
@@ -13,9 +18,12 @@
 // evolution.
 import * as D from './lexingtonHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'lexington', data: D,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, the big one, ahead of her island.
     { z: 84, hw: 5.5, hd: 4.6, ch: 0.4 },

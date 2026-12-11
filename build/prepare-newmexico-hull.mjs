@@ -1,3 +1,8 @@
+// DONOTREDO: the New Mexico is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS New Mexico off the owner's model of her -- "USS New Mexico" by kriss50
 // (https://skfb.ly/ptOVP), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -7,7 +12,7 @@
 //
 //   node build/prepare-newmexico-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'New Mexico', script: 'build/prepare-newmexico-hull.mjs',
@@ -15,8 +20,16 @@ await prepare({
   out: 'client/js/render/newmexicoHull.data.js',
   credit: '"USS New Mexico" by kriss50 (https://skfb.ly/ptOVP), CC BY 4.0',
   loa: 190.2, draught: 9.1, bow: '+z',
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
+  // Her decks, given by hand: the reading takes the ledge her bulges make,
+  // 3 m up, for her deck. Forecastle deck 7.5 m forward of the break, main
+  // deck 5 m abaft it.
+  deckRuns: [{ z: [-96, -19], y: 5.0 }, { z: [-19, 97], y: 7.5 }],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   kinds: {
     // Her twelve 5-inch/51, behind their shields on her upper deck and her
     // 01 level, six a side.

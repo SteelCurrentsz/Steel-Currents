@@ -1,3 +1,8 @@
+// DONOTREDO: the Tennessee is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Tennessee off the owner's model of her sister -- "USS California" by
 // HappySunpore (https://skfb.ly/oP7AS), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -10,7 +15,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-tennessee-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const at = (x, z, r, y0, y1) => box(x - r, x + r, y0, y1, z - r, z + r);
@@ -23,8 +28,21 @@ await prepare({
   credit: '"USS California" by HappySunpore (https://skfb.ly/oP7AS), CC BY 4.0',
   // 190.3 m over all (624 ft), 9.2 m deep.
   loa: 190.3, draught: 9.2, bow: '+x', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
+  // The model leaves her port bulge open along its top: her starboard
+  // bulge and the side over it copied across.
+  mirrorBox: [{ x: [10.5, 17.6], y: [-0.8, 6.6], z: [-96, 96] }],
+  // Her pennant at the foremast head, and the SK radar her mainmast's pole
+  // held (the pole is too thin to survive her thinning).
+  removeFaces: [
+    { node: 19234, x: [-1, 1], y: [38.5, 41.2], z: [-2.3, 2] },
+    { x: [-1.6, 1.6], y: [34.9, 39.5], z: [-14.5, -11] },
+  ],
   rigging: { y: 16 },
   kinds: {
     // Her four triple 14-inch/50 Mk 4: No.1 on her forecastle and No.2

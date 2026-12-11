@@ -1,3 +1,8 @@
+// DONOTREDO: the Nevada is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Nevada (BB-36), as rebuilt after Pearl Harbor, off the owner's model of
 // her -- "USS Nevada (War Thunder)" by KojfDiscord (https://sketchfab.com/3d-models/uss-nevada-war-thunder-5da2b73f8e1c44218999666ccb9530c3),
 // under Creative Commons Attribution 4.0, credited on the game's Credits
@@ -12,7 +17,7 @@ const five = (x, z, y0, dir) => ({ x: [x - 2.9, x + 2.9], y: [y0 - 0.1, y0 + 3.9
   z: dir > 0 ? [z - 2.6, z + 4.6] : [z - 4.6, z + 2.6] });
 /** A quadruple Bofors in its tub at (x, z), the foot of its mounting at y0. */
 const quad = (x, z, y0) => ({ x: [x - 2.2, x + 2.2], y: [y0 - 0.3, y0 + 2.6], z: [z - 2.4, z + 2.4] });
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Nevada', script: 'build/prepare-nevada-hull.mjs',
@@ -21,8 +26,14 @@ await prepare({
   credit: '"USS Nevada (War Thunder)" by KojfDiscord (https://sketchfab.com/3d-models/uss-nevada-war-thunder-5da2b73f8e1c44218999666ccb9530c3), CC BY 4.0',
   // 177.7 m over all (583 ft), 8.7 m draught.
   loa: 177.7, draught: 8.7, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Her deck read off the top of her bulges (2.7 m) from the break of her
+  // forecastle (z -17, slanted) to abaft No.4, and her forecastle deck under
+  // her bridge off its roofs: given by hand.
+  deckRuns: [{ z: [-64, -18], y: 4.9 }, { z: [-17, -6], y: 7.2 }],
   rigging: { y: 16 },
   // What the export left adrift: a plate hung in the sky over her bridge.
   floaters: {},

@@ -1482,6 +1482,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Z-57 is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   z57: {
     // Z-57, of the Type 1944 -- the last destroyer design of the
     // Kriegsmarine, the Z52 class, laid down in 1943 and 1944 and never
@@ -3719,6 +3723,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Brooklyn is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
   brooklyn: {
     // USS Brooklyn (CL-40), the name ship of the American "six-inch cruisers":
     // the London Treaty closed the heavy cruiser to new building, the Mogamis
@@ -3772,22 +3780,22 @@ export const SHIP_CLASSES = {
     armor: { belt: 143, deck: 51, citadel: 143, bow: 25, superstructure: 16 },
     turrets: [
       // Each where the model stands it (see build/prepare-brooklyn-hull.mjs).
-      { id: 0, name: '1', x: 0, z: 56.942, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.89 },
-      { id: 1, name: '2', x: 0, z: 44.789, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 10.41 },
+      { id: 0, name: '1', x: 0, z: 56.932, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.89 },
+      { id: 1, name: '2', x: 0, z: 44.779, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 10.41 },
       // No.3, down on her main deck between No.2's barbette and her bridge,
       // faces astern and fires on either beam: never dead astern, into the
       // face of her own bridge (the arc survey finds her fire dead there).
-      { id: 2, name: '3', x: 0, z: 34.568, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 3, my: 8.17,
+      { id: 2, name: '3', x: 0, z: 34.578, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 3, my: 8.17,
         mask: [[2.69, -2.69]] },
-      { id: 3, name: '4', x: 0, z: -43.763, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.67 },
-      { id: 4, name: '5', x: 0, z: -54.085, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 8.63 },
+      { id: 3, name: '4', x: 0, z: -43.75, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.67 },
+      { id: 4, name: '5', x: 0, z: -54.072, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 8.63 },
     ],
     gun: {
       name: '6"/47 Mk 16', role: 'surface',
       // Five below the horizontal to sixty up.
       elev: { min: -0.087, max: 1.047 },
       // Pivot to muzzle on the model's turret.
-      reach: 8.37,
+      reach: 8.38,
       caliber: 152, reload: 6.4, traverse: 0.31, range: 15400, sigma: 1.7,
       shells: shells(152, 3300, 2500, 165, 812, 0.12),
     },
@@ -3797,21 +3805,21 @@ export const SHIP_CLASSES = {
     // superstructure, on the decks the model stands its twins on: quick to
     // load at any elevation, short in the barrel and short in the range.
     secondary: {
-      name: '5"/25 Mk 10', role: 'dp',
+      name: '5"/25 Mk 10', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.262, max: 1.484 },
-      reach: 3.97,
+      reach: 3.54,
       caliber: 127, reload: 3.5, traverse: 0.5, range: 7400, sigma: 1.2,
       shells: shells(127, 1900, 1650, 64, 657, 0.07),
       mounts: [
-        { x: -6.9, z: 15.5, angle: -1.2, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 6.9, z: 15.5, angle: 1.2, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
-        { x: -6.9, z: 10.0, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 6.9, z: 10.0, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
-        { x: -5.3, z: -20.0, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 5.3, z: -20.0, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
-        { x: -6.5, z: -24.3, angle: -1.9, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.25 },
-        { x: 6.5, z: -24.3, angle: 1.9, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.25 },
+        { x: -6.9, z: 15.5, angle: -1.2, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 6.9, z: 15.5, angle: 1.2, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
+        { x: -6.9, z: 10, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 6.9, z: 10, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
+        { x: -5.3, z: -20, angle: -1.6, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 5.3, z: -20, angle: 1.6, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
+        { x: -6.5, z: -24.3, angle: -1.9, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 10.09 },
+        { x: 6.5, z: -24.3, angle: 1.9, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 10.09 },
       ],
     },
     aa: {
@@ -3822,13 +3830,13 @@ export const SHIP_CLASSES = {
         // after superstructure, facing astern.
         { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, piece: 'quad',
           mounts: [
-            { x: -6.55, z: 2.435, angle: -1.57, arc: 1.75, rest: -Math.PI / 2, guns: 4, my: 11.15 },
-            { x: 6.55, z: 2.435, angle: 1.57, arc: 1.75, rest: Math.PI / 2, guns: 4, my: 11.15 },
-            { x: -2.424, z: -31.777, angle: -2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.15 },
-            { x: 2.424, z: -31.777, angle: 2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.15 },
+            { x: -6.31, z: 2.435, angle: -1.57, arc: 1.75, rest: -Math.PI / 2, guns: 4, my: 11.19 },
+            { x: 6.311, z: 2.435, angle: 1.57, arc: 1.75, rest: Math.PI / 2, guns: 4, my: 11.19 },
+            { x: -2.424, z: -31.537, angle: -2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
+            { x: 2.424, z: -31.537, angle: 2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
           ] },
         // And her two twin 40 mm, on her forecastle ahead of No.1.
-        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400,
+        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, build: 'twinBofors',
           mounts: [
             { x: -2.6, z: 72.2, angle: -0.6, arc: 1.9, rest: 0, guns: 2, my: 9.1 },
             { x: 2.6, z: 72.2, angle: 0.6, arc: 1.9, rest: 0, guns: 2, my: 9.1 },
@@ -3850,17 +3858,14 @@ export const SHIP_CLASSES = {
             { x: 7.473, z: -42.483, angle: 1.9, arc: 1.6, rest: Math.PI, guns: 1, my: 8.15 },
             { x: -4.513, z: -86.402, angle: -2.4, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
             { x: 4.514, z: -86.402, angle: 2.4, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
-          ] },
-        // And the six the model leaves off her: a pair abreast No.3 turret, a
-        // pair on her quarterdeck abreast No.4, and a pair right aft.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800,
-          mounts: [
-            { x: -7.4, z: 28.0, angle: -1.3, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 7.8 },
-            { x: 7.4, z: 28.0, angle: 1.3, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 7.8 },
-            { x: -7.3, z: -48.0, angle: -1.8, arc: 1.6, rest: -Math.PI / 2, guns: 1, my: 7.7 },
-            { x: 7.3, z: -48.0, angle: 1.8, arc: 1.6, rest: Math.PI / 2, guns: 1, my: 7.7 },
-            { x: -3.2, z: -90.0, angle: -2.6, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
-            { x: 3.2, z: -90.0, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 1, my: 8.3 },
+            // And the six the model leaves off her, copies of its own: a pair
+            // abreast No.3, a pair abreast No.4, and a pair right aft.
+            { x: -7.4, z: 28.0, angle: -1.3, arc: 1.6, rest: -Math.PI / 2, guns: 1, copy: true, my: 7.8 },
+            { x: 7.4, z: 28.0, angle: 1.3, arc: 1.6, rest: Math.PI / 2, guns: 1, copy: true, my: 7.8 },
+            { x: -7.3, z: -48.0, angle: -1.8, arc: 1.6, rest: -Math.PI / 2, guns: 1, copy: true, my: 7.7 },
+            { x: 7.3, z: -48.0, angle: 1.8, arc: 1.6, rest: Math.PI / 2, guns: 1, copy: true, my: 7.7 },
+            { x: -3.2, z: -90.0, angle: -2.6, arc: 1.6, rest: Math.PI, guns: 1, copy: true, my: 8.3 },
+            { x: 3.2, z: -90.0, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 1, copy: true, my: 8.3 },
           ] },
       ],
     },
@@ -4199,6 +4204,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Indianapolis is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   indianapolis: {
     // USS Indianapolis, the second of the two Portlands and the last of the
     // American Treaty cruisers: nine 8 in in three triple turrets -- A and B
@@ -4271,7 +4280,7 @@ export const SHIP_CLASSES = {
     // abreast her funnels: the forward four facing ahead, the after four
     // astern.
     secondary: {
-      name: '5"/25 Mk 10', role: 'dp',
+      name: '5"/25 Mk 10', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.26, max: 1.48 },
       reach: 3.54,
@@ -4318,17 +4327,17 @@ export const SHIP_CLASSES = {
             { x: 1.937, z: -55.717, angle: 2.36, arc: 1.7, rest: 2.3562, guns: 1, my: 12.54 },
             // And the eleven more she carried, on her decks: abreast her A
             // and B turrets, under her bridge, abreast her C turret, and aft.
-            { x: 4, z: 64.5, angle: 0.6, arc: 1.7, rest: 0.6, guns: 1, my: 10.94 },
-            { x: -4, z: 64.5, angle: -0.6, arc: 1.7, rest: -0.6, guns: 1, my: 10.94 },
-            { x: 6.25, z: 41, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 10.44 },
-            { x: -6.25, z: 41, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 10.44 },
-            { x: 6.25, z: 17.5, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 12.68 },
-            { x: -6.25, z: 17.5, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 12.68 },
-            { x: 7, z: -57, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 7.45 },
-            { x: -7, z: -57, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 7.45 },
-            { x: 4.5, z: -75, angle: 2.4, arc: 1.7, rest: 2.4, guns: 1, my: 7.78 },
-            { x: -4.5, z: -75, angle: -2.4, arc: 1.7, rest: -2.4, guns: 1, my: 7.78 },
-            { x: 0, z: -88.5, angle: 3.14, arc: 1.7, rest: Math.PI, guns: 1, my: 8.16 },
+            { x: 4, z: 64.5, angle: 0.6, arc: 1.7, rest: 0.6, guns: 1, copy: true, my: 10.94 },
+            { x: -4, z: 64.5, angle: -0.6, arc: 1.7, rest: -0.6, guns: 1, copy: true, my: 10.94 },
+            { x: 6.25, z: 41, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, copy: true, my: 10.44 },
+            { x: -6.25, z: 41, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, copy: true, my: 10.44 },
+            { x: 6.25, z: 17.5, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, copy: true, my: 12.68 },
+            { x: -6.25, z: 17.5, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, copy: true, my: 12.68 },
+            { x: 7, z: -57, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, copy: true, my: 7.45 },
+            { x: -7, z: -57, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, copy: true, my: 7.45 },
+            { x: 4.5, z: -75, angle: 2.4, arc: 1.7, rest: 2.4, guns: 1, copy: true, my: 7.78 },
+            { x: -4.5, z: -75, angle: -2.4, arc: 1.7, rest: -2.4, guns: 1, copy: true, my: 7.78 },
+            { x: 0, z: -88.5, angle: 3.14, arc: 1.7, rest: Math.PI, guns: 1, copy: true, my: 8.16 },
           ] },
       ],
     },
@@ -4932,6 +4941,11 @@ export const SHIP_CLASSES = {
   // her stations and every mounting on her carry the same factor. It lives in
   // one place here and one in her renderer, and the two are checked against
   // each other.
+  // DONOTREDO: the Type VIIC is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   type7c: {
     // The Type VIIC: the workhorse of the Battle of the Atlantic, and the most
     // numerous submarine class ever built -- five hundred and sixty-eight of
@@ -5036,6 +5050,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Type VIIC/41 is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   type7c41: {
     // The Type VIIC/41: the VIIC built again from 1943 with a pressure hull of
     // thicker steel, good for a hundred and twenty metres where the VIIC was
@@ -5466,6 +5485,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the S-100 is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   sboat: {
     // S-100, the name ship of the last and best of the Schnellboote: thirty-
     // five metres of mahogany on light-alloy frames, three Daimler-Benz MB 501
@@ -9781,6 +9804,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Texas is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   texas: {
     // USS Texas (BB-35), the last of the dreadnoughts: the second of the New
     // York class, commissioned in March 1914 with ten 14-inch/45 in five twin
@@ -9952,6 +9979,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the New Mexico is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   newmexico: {
     // USS New Mexico (BB-40), the name ship of her class and the first
     // battleship in the world driven by turbo-electric machinery: twelve
@@ -10097,6 +10128,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Maryland is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   maryland: {
     // USS Maryland (BB-46), the second of the Colorados and the first
     // American battleship with sixteen-inch guns: eight 16-inch/45 in four
@@ -10261,6 +10296,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Pennsylvania is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   pennsylvania: {
     // USS Pennsylvania (BB-38), the name ship of her class and for twenty
     // years the flagship of the fleet: twelve 14-inch/45 in four triple
@@ -10414,6 +10453,9 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the North Carolina is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked. Leave her model, her build and this class as they are.
   northcarolina: {
     // USS North Carolina, the first of the American fast battleships and the
     // first new battleship the Navy had commissioned in eighteen years: nine
@@ -10472,9 +10514,9 @@ export const SHIP_CLASSES = {
       // No.1 on her forecastle, No.2 superfiring over it, and No.3 on her
       // quarterdeck facing astern, each where the model stood it (see
       // build/prepare-northcarolina-hull.mjs).
-      { id: 0, name: 'No.1', x: 0, z: 52.802, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 7.27 },
-      { id: 1, name: 'No.2', x: 0, z: 32.293, angle: 0, arc: 2.55, rest: 0, guns: 3, my: 9.6 },
-      { id: 2, name: 'No.3', x: 0, z: -56.716, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 7.11 },
+      { id: 0, name: 'No.1', x: 0, z: 52.802, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 7.64 },
+      { id: 1, name: 'No.2', x: 0, z: 32.293, angle: 0, arc: 2.55, rest: 0, guns: 3, my: 9.95 },
+      { id: 2, name: 'No.3', x: 0, z: -56.716, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 7.46 },
     ],
     gun: {
       name: '16"/45 Mk 6', role: 'surface',
@@ -10492,23 +10534,23 @@ export const SHIP_CLASSES = {
     // one on her main deck aft with one on the 01 level abaft it -- each the
     // model's own, where the model stood it.
     secondary: {
-      name: '5"/38 Mk 12', role: 'dp',
+      name: '5"/38 Mk 12', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.26, max: 1.48 },
       reach: 5.24,
       caliber: 127, reload: 4.0, traverse: 0.44, range: 8200, sigma: 1.15,
       shells: shells(127, 1900, 1650, 76, 792, 0.07),
       mounts: [
-        { x: 9.1, z: 3.511, angle: 1.3, arc: 2.4, rest: 0, guns: 2, my: 9.23 },
-        { x: -9.1, z: 3.511, angle: -1.3, arc: 2.4, rest: 0, guns: 2, my: 9.23 },
-        { x: 13.749, z: -4.216, angle: 1.4, arc: 1.9, rest: 0, guns: 2, my: 6.83 },
-        { x: -13.749, z: -4.216, angle: -1.4, arc: 1.9, rest: 0, guns: 2, my: 6.83 },
-        { x: 9.074, z: -12.441, angle: 1.57, arc: 1.6, rest: Math.PI / 2, guns: 2, my: 9.22 },
-        { x: -9.074, z: -12.441, angle: -1.57, arc: 1.6, rest: -Math.PI / 2, guns: 2, my: 9.22 },
-        { x: 13.749, z: -20.499, angle: 1.75, arc: 1.9, rest: Math.PI, guns: 2, my: 6.83 },
-        { x: -13.749, z: -20.499, angle: -1.75, arc: 1.9, rest: -Math.PI, guns: 2, my: 6.83 },
-        { x: 9.101, z: -27.983, angle: 1.85, arc: 2.4, rest: Math.PI, guns: 2, my: 9.23 },
-        { x: -9.101, z: -27.955, angle: -1.85, arc: 2.4, rest: -Math.PI, guns: 2, my: 9.23 },
+        { x: 9.1, z: 3.511, angle: 1.3, arc: 2.4, rest: 0, guns: 2, my: 9.64 },
+        { x: -9.1, z: 3.511, angle: -1.3, arc: 2.4, rest: 0, guns: 2, my: 9.64 },
+        { x: 13.749, z: -4.538, angle: 1.4, arc: 1.9, rest: 0, guns: 2, my: 7.32 },
+        { x: -13.749, z: -4.538, angle: -1.4, arc: 1.9, rest: 0, guns: 2, my: 7.32 },
+        { x: 9.074, z: -12.441, angle: 1.57, arc: 1.6, rest: Math.PI / 2, guns: 2, my: 9.64 },
+        { x: -9.074, z: -12.441, angle: -1.57, arc: 1.6, rest: -Math.PI / 2, guns: 2, my: 9.64 },
+        { x: 13.749, z: -20.177, angle: 1.75, arc: 1.9, rest: Math.PI, guns: 2, my: 7.32 },
+        { x: -13.749, z: -20.177, angle: -1.75, arc: 1.9, rest: -Math.PI, guns: 2, my: 7.32 },
+        { x: 9.101, z: -27.983, angle: 1.85, arc: 2.4, rest: Math.PI, guns: 2, my: 9.64 },
+        { x: -9.101, z: -27.955, angle: -1.85, arc: 2.4, rest: -Math.PI, guns: 2, my: 9.64 },
       ],
     },
     aa: {
@@ -10519,62 +10561,62 @@ export const SHIP_CLASSES = {
         // abreast No.2, a pair on her 01 level abreast her tower, a pair on
         // her main deck abreast her after superstructure, a pair on her
         // quarterdeck and one on her fantail.
-        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400,
+        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, piece: 'aa4',
           elev: { min: -0.26, max: 1.57 },
           mounts: [
-            { x: 4.92, z: 1.64, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 4, my: 17.98 },
-            { x: -4.92, z: 1.64, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 4, my: 17.98 },
-            { x: 4.23, z: -39.19, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 4, my: 13.54 },
-            { x: -4.23, z: -39.19, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 4, my: 13.54 },
-            { x: 4.5, z: 79, angle: 0.6, arc: 2.4, rest: 0.6, guns: 4, my: 7.94 },
-            { x: -4.5, z: 79, angle: -0.6, arc: 2.4, rest: -0.6, guns: 4, my: 7.92 },
-            { x: 10.5, z: 29.5, angle: 1.4, arc: 1.9, rest: Math.PI / 2, guns: 4, my: 6.5 },
-            { x: -10.5, z: 29.5, angle: -1.4, arc: 1.9, rest: -Math.PI / 2, guns: 4, my: 6.5 },
-            { x: 7.5, z: 11.5, angle: 1.3, arc: 2, rest: Math.PI / 2, guns: 4, my: 8.68 },
-            { x: -7.5, z: 11.5, angle: -1.3, arc: 2, rest: -Math.PI / 2, guns: 4, my: 8.69 },
-            { x: 12, z: -37.5, angle: 1.8, arc: 1.9, rest: Math.PI / 2, guns: 4, my: 6.31 },
-            { x: -12, z: -37.5, angle: -1.8, arc: 1.9, rest: -Math.PI / 2, guns: 4, my: 6.32 },
-            { x: 5, z: -77, angle: 2.4, arc: 2, rest: 2.4, guns: 4, my: 6.49 },
-            { x: -5, z: -77, angle: -2.4, arc: 2, rest: -2.4, guns: 4, my: 6.49 },
-            { x: 0, z: -89, angle: 3.14, arc: 2.2, rest: Math.PI, guns: 4, my: 6.53 },
+            { x: 4.92, z: 1.64, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 4, my: 18.21 },
+            { x: -4.92, z: 1.64, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 4, my: 18.21 },
+            { x: 4.23, z: -39.19, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 4, my: 13.77 },
+            { x: -4.23, z: -39.19, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 4, my: 13.77 },
+            { x: 4.5, z: 79, angle: 0.6, arc: 2.4, rest: 0.6, guns: 4, my: 8.16 },
+            { x: -4.5, z: 79, angle: -0.6, arc: 2.4, rest: -0.6, guns: 4, my: 8.17 },
+            { x: 10.5, z: 29.5, angle: 1.4, arc: 1.9, rest: Math.PI / 2, guns: 4, my: 6.69 },
+            { x: -10.5, z: 29.5, angle: -1.4, arc: 1.9, rest: -Math.PI / 2, guns: 4, my: 6.71 },
+            { x: 7.5, z: 11.5, angle: 1.3, arc: 2, rest: Math.PI / 2, guns: 4, my: 8.91 },
+            { x: -7.5, z: 11.5, angle: -1.3, arc: 2, rest: -Math.PI / 2, guns: 4, my: 8.92 },
+            { x: 12, z: -37.5, angle: 1.8, arc: 1.9, rest: Math.PI / 2, guns: 4, my: 6.55 },
+            { x: -12, z: -37.5, angle: -1.8, arc: 1.9, rest: -Math.PI / 2, guns: 4, my: 6.56 },
+            { x: 5, z: -77, angle: 2.4, arc: 2, rest: 2.4, guns: 4, my: 6.72 },
+            { x: -5, z: -77, angle: -2.4, arc: 2, rest: -2.4, guns: 4, my: 6.73 },
+            { x: 0, z: -89, angle: 3.14, arc: 2.2, rest: Math.PI, guns: 4, my: 6.8 },
           ] },
         // Her twenty single Oerlikons, along her deck edges from her bow to
         // her quarterdeck.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800,
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           mounts: [
-            { x: 6.5, z: 73, angle: 0.9, arc: 1.7, rest: 0.9, guns: 1, my: 7.28 },
-            { x: -6.5, z: 73, angle: -0.9, arc: 1.7, rest: -0.9, guns: 1, my: 7.3 },
-            { x: 12, z: 36, angle: 1.4, arc: 1.7, rest: 1.4, guns: 1, my: 6.22 },
-            { x: -12, z: 36, angle: -1.4, arc: 1.7, rest: -1.4, guns: 1, my: 6.2 },
-            { x: 13.5, z: 21, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 5.99 },
-            { x: -13.5, z: 21, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 5.99 },
-            { x: 14, z: 15, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 5.91 },
-            { x: -14, z: 15, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 5.93 },
-            { x: 14, z: 5, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 5.9 },
-            { x: -14, z: 5, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 5.91 },
-            { x: 14.5, z: -10, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 5.88 },
-            { x: -14.5, z: -10, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 5.89 },
-            { x: 14.5, z: -16, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 5.88 },
-            { x: -14.5, z: -16, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 5.89 },
-            { x: 14, z: -28, angle: 1.7, arc: 1.7, rest: 1.7, guns: 1, my: 5.89 },
-            { x: -14, z: -28, angle: -1.7, arc: 1.7, rest: -1.7, guns: 1, my: 5.91 },
-            { x: 13.5, z: -41, angle: 1.7, arc: 1.7, rest: 1.7, guns: 1, my: 5.91 },
-            { x: -13.5, z: -41, angle: -1.7, arc: 1.7, rest: -1.7, guns: 1, my: 5.92 },
-            { x: 10, z: -74, angle: 2.2, arc: 1.7, rest: 2.2, guns: 1, my: 6.06 },
-            { x: -10, z: -74, angle: -2.2, arc: 1.7, rest: -2.2, guns: 1, my: 6.05 },
+            { x: 6.5, z: 73, angle: 0.9, arc: 1.7, rest: 0.9, guns: 1, my: 7.44 },
+            { x: -6.5, z: 73, angle: -0.9, arc: 1.7, rest: -0.9, guns: 1, my: 7.44 },
+            { x: 12, z: 36, angle: 1.4, arc: 1.7, rest: 1.4, guns: 1, my: 6.35 },
+            { x: -12, z: 36, angle: -1.4, arc: 1.7, rest: -1.4, guns: 1, my: 6.35 },
+            { x: 13.5, z: 21, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 6.14 },
+            { x: -13.5, z: 21, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 6.14 },
+            { x: 14, z: 15, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 6.09 },
+            { x: -14, z: 15, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 6.09 },
+            { x: 14, z: 5, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 6.07 },
+            { x: -14, z: 5, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 6.07 },
+            { x: 14.5, z: -10, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 6.05 },
+            { x: -14.5, z: -10, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 6.05 },
+            { x: 14.5, z: -16, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 1, my: 6.05 },
+            { x: -14.5, z: -16, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 1, my: 6.05 },
+            { x: 14, z: -28, angle: 1.7, arc: 1.7, rest: 1.7, guns: 1, my: 6.07 },
+            { x: -14, z: -28, angle: -1.7, arc: 1.7, rest: -1.7, guns: 1, my: 6.07 },
+            { x: 13.5, z: -41, angle: 1.7, arc: 1.7, rest: 1.7, guns: 1, my: 6.09 },
+            { x: -13.5, z: -41, angle: -1.7, arc: 1.7, rest: -1.7, guns: 1, my: 6.09 },
+            { x: 10, z: -74, angle: 2.2, arc: 1.7, rest: 2.2, guns: 1, my: 6.21 },
+            { x: -10, z: -74, angle: -2.2, arc: 1.7, rest: -2.2, guns: 1, my: 6.21 },
           ] },
         // And her eight twin Oerlikons, on her 01 level abreast her funnels
         // and on her quarterdeck.
-        { name: '20mm twin Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800,
+        { name: '20mm twin Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, build: 'twinOerlikon',
           mounts: [
-            { x: 9.5, z: -7, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 2, my: 8.28 },
-            { x: -9.5, z: -7, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 2, my: 8.29 },
-            { x: 9.5, z: -17.5, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 2, my: 8.28 },
-            { x: -9.5, z: -17.5, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 2, my: 8.29 },
-            { x: 7.25, z: -23.5, angle: 1.8, arc: 1.7, rest: 1.8, guns: 2, my: 8.33 },
-            { x: -7.25, z: -23.5, angle: -1.8, arc: 1.7, rest: -1.8, guns: 2, my: 8.33 },
-            { x: 6, z: -84, angle: 2.3, arc: 1.7, rest: 2.3, guns: 2, my: 6.14 },
-            { x: -6, z: -84, angle: -2.3, arc: 1.7, rest: -2.3, guns: 2, my: 6.17 },
+            { x: 9.5, z: -7, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 2, my: 8.67 },
+            { x: -9.5, z: -7, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 2, my: 8.67 },
+            { x: 9.5, z: -17.5, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 2, my: 8.67 },
+            { x: -9.5, z: -17.5, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 2, my: 8.67 },
+            { x: 7.25, z: -23.5, angle: 1.8, arc: 1.7, rest: 1.8, guns: 2, my: 8.72 },
+            { x: -7.25, z: -23.5, angle: -1.8, arc: 1.7, rest: -1.8, guns: 2, my: 8.72 },
+            { x: 6, z: -84, angle: 2.3, arc: 1.7, rest: 2.3, guns: 2, my: 6.53 },
+            { x: -6, z: -84, angle: -2.3, arc: 1.7, rest: -2.3, guns: 2, my: 6.53 },
           ] },
       ],
     },
@@ -11479,6 +11521,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Louisiana is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   louisiana: {
     // USS Louisiana: a fast battleship of the United States Navy, of the
     // generation after the Iowas -- a Montana's hull drawn out for speed --
@@ -11546,7 +11592,7 @@ export const SHIP_CLASSES = {
     // forward and the two after pairs stowed aft -- the Tillman's gun, laid
     // by the same directors.
     secondary: {
-      name: '5"/54 Mk 16', role: 'dp',
+      name: '5"/54 Mk 16', role: 'dp', piece: 'sec',
       elev: { min: -0.26, max: 1.48 },
       reach: 7.38,
       caliber: 127, reload: 3.0, traverse: 0.44, range: 9800, sigma: 1.6,
@@ -14890,6 +14936,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Oregon is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   oregon: {
     // USS Oregon: a super battleship of the United States Navy, the Tillman's
     // smaller and faster sister -- ten 18-inch/48 in five twin turrets, A and
@@ -14960,7 +15010,7 @@ export const SHIP_CLASSES = {
     // Her 5-inch/54 twins, four a side: the two forward pairs stowed forward
     // and the two after pairs stowed aft -- the Tillman's gun.
     secondary: {
-      name: '5"/54 Mk 16', role: 'dp',
+      name: '5"/54 Mk 16', role: 'dp', piece: 'sec',
       elev: { min: -0.26, max: 1.48 },
       reach: 7.71,
       caliber: 127, reload: 3.0, traverse: 0.44, range: 9800, sigma: 1.6,
@@ -15034,8 +15084,8 @@ export const SHIP_CLASSES = {
             { x: 7.206, z: 18.942, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.49 },
             { x: -6.473, z: 8.983, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 15.49 },
             { x: 6.537, z: 8.983, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.49 },
-            { x: -5.675, z: 6.767, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
-            { x: 5.739, z: 6.767, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
+            { x: -6.385, z: 5.804, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
+            { x: 6.449, z: 5.804, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 15.48 },
             { x: -10.165, z: -11.047, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 10.73 },
             { x: 10.229, z: -11.047, angle: Math.PI / 2, arc: 2.0, guns: 1, my: 10.73 },
             { x: -10.165, z: -14.528, angle: -Math.PI / 2, arc: 2.0, guns: 1, my: 10.73 },
@@ -16813,6 +16863,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Alaska is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   alaska: {
     // USS Alaska, CB-1, the first of the United States' "large cruisers": a
     // cruiser's hull brought up to 246 metres and 34,000 tons to carry nine
@@ -16891,7 +16945,7 @@ export const SHIP_CLASSES = {
     // side abreast it -- the forward pair facing ahead, the after pair
     // astern.
     secondary: {
-      name: '5"/38 Mk 12', role: 'dp',
+      name: '5"/38 Mk 12', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.26, max: 1.48 },
       reach: 5.25,
@@ -16987,6 +17041,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Ticonderoga is remade (Dec 2026 remake pass): her own model in
+  // the Satsuma's colours and look, the model's strays taken off, and checked (no
+  // holes, no misshapes, nothing extra; every mounting trains about its own
+  // seat). Leave her model and this file as they are.
   ticonderoga: {
     // USS Ticonderoga, an American anti-aircraft light cruiser of the missile
     // age, armed as the owner asked: six single 8-inch Mk 71 lightweight guns,
@@ -17039,12 +17097,12 @@ export const SHIP_CLASSES = {
       // Each where the model stood it (see build/prepare-ticonderoga-hull.mjs):
       // A, B superfiring over it and C over B forward; X, Y and Z aft, X the
       // highest, all three facing astern.
-      { id: 0, name: 'A', x: 0, z: 59.164, angle: 0, arc: 3.07, lift: [[-0.42, -0.39, 0], [-0.4, -0.37, 0.018], [-0.38, -0.28, 0.07], [-0.29, -0.2, 0.053], [-0.21, -0.16, -0.008], [0.16, 0.21, 0], [0.2, 0.22, 0.035], [0.21, 0.29, 0.053], [0.28, 0.38, 0.07], [0.37, 0.4, 0.009], [0.39, 0.42, -0.008]], mask: [[-3.09, -3.01, 0.437], [-3.02, -2.97, 0.35], [-2.98, -2.95, 0.262], [-2.96, -2.94, 0.21], [-2.95, -2.92, 0.14], [-2.93, -2.9, 0.027], [-2.91, -2.88, 0.009], [-0.4, -0.37, 0], [-0.38, -0.35, 0.018], [-0.36, -0.3, 0.07], [-0.31, -0.21, 0.053], [-0.22, -0.14, 0], [-0.15, -0.11, 0.018], [-0.12, -0.07, 0.044], [-0.08, 0.08, 0.053], [0.07, 0.12, 0.044], [0.11, 0.15, 0.027], [0.14, 0.22, 0], [0.21, 0.24, 0.035], [0.23, 0.31, 0.053], [0.3, 0.36, 0.07], [0.35, 0.38, 0.009], [0.37, 0.4, -0.008], [2.88, 2.93, 0.009], [2.92, 2.95, 0.14], [2.94, 2.96, 0.21], [2.95, 2.98, 0.262], [2.97, 3.02, 0.35], [3.01, 3.09, 0.437]], guns: 1, my: 8.5 },
-      { id: 1, name: 'B', x: 0, z: 45.734, angle: 0, arc: 2.84, mask: [[0.04, 0.15, -0.008]], guns: 1, my: 10.9 },
-      { id: 2, name: 'C', x: 0, z: 35.732, angle: 0, arc: 2.8, lift: [[-2.82, -2.57, 0.07], [-2.58, -2.53, -0.008], [-0.17, -0.14, -0.008], [-0.15, 0.15, 0.018], [0.14, 0.17, 0], [2.53, 2.58, -0.008], [2.57, 2.6, 0.053], [2.59, 2.82, 0.07]], mask: [[-2.82, -2.59, 0.07], [-2.6, -2.55, -0.008], [-0.15, -0.13, -0.008], [-0.14, 0.14, 0.018], [0.13, 0.15, 0], [2.55, 2.6, -0.008], [2.59, 2.61, 0.053], [2.6, 2.82, 0.07]], guns: 1, my: 13.24 },
-      { id: 3, name: 'X', x: 0, z: -34.93, angle: 3.14, arc: 2.7, lift: [[2.97, 3, -0.008], [2.99, 3.02, 0.018], [3.01, -3.01, 0.027], [-3.02, -2.99, 0.018], [-3, -2.97, 0]], mask: [[2.99, 3.02, -0.008], [3.01, 3.03, 0.018], [3.02, -3.02, 0.027], [-3.03, -3.01, 0.018], [-3.02, -2.99, 0], [-3, -2.95, -0.008]], guns: 1, my: 11.2 },
-      { id: 4, name: 'Y', x: 0, z: -44.976, angle: -3.13, arc: 2.83, lift: [[3.01, -3.01, -0.008]], mask: [[3.02, 3.09, 0], [3.08, -3.08, -0.008], [-3.09, -3.02, 0]], guns: 1, my: 8.89 },
-      { id: 5, name: 'Z', x: 0, z: -56.375, angle: 3.14, arc: 2.94, lift: [[0.18, 0.24, 0.175], [0.23, 0.26, 0.14], [0.25, 0.28, 0.044], [0.27, 0.29, 0.027], [2.53, 2.58, 0.027], [2.57, 2.67, 0.07], [2.66, 2.7, 0.027], [-2.7, -2.66, 0.027], [-2.67, -2.57, 0.07], [-2.58, -2.53, 0.027], [-0.29, -0.27, 0.035], [-0.28, -0.25, 0.053], [-0.26, -0.23, 0.105], [-0.24, -0.18, 0.14]], mask: [[0.18, 0.22, 0.35], [0.21, 0.24, 0.262], [0.23, 0.26, 0.175], [0.25, 0.29, 0.123], [2.55, 2.6, 0.027], [2.59, 2.65, 0.07], [2.64, 2.68, 0.027], [3.02, 3.05, -0.008], [3.04, 3.12, 0], [3.11, 3.14, -0.008], [3.13, -3.09, 0], [-3.1, -3.02, -0.008], [-2.68, -2.64, 0.027], [-2.65, -2.59, 0.07], [-2.6, -2.55, 0.027], [-0.29, -0.25, 0.123], [-0.26, -0.23, 0.175], [-0.24, -0.21, 0.262], [-0.22, -0.18, 0.35]], guns: 1, my: 6.38 },
+      { id: 0, name: 'A', x: 0, z: 59.164, angle: 0, arc: 3.07, lift: [[-0.42, -0.39, 0], [-0.4, -0.37, 0.018], [-0.38, -0.28, 0.07], [-0.29, -0.2, 0.053], [-0.21, -0.16, -0.008], [0.16, 0.21, 0], [0.2, 0.22, 0.035], [0.21, 0.29, 0.053], [0.28, 0.38, 0.07], [0.37, 0.4, 0.009], [0.39, 0.42, -0.008]], mask: [[-3.09, -3.01, 0.437], [-3.02, -2.97, 0.35], [-2.98, -2.95, 0.262], [-2.96, -2.94, 0.21], [-2.95, -2.92, 0.14], [-2.93, -2.9, 0.027], [-2.91, -2.88, 0.009], [-0.4, -0.37, 0], [-0.38, -0.35, 0.018], [-0.36, -0.3, 0.07], [-0.31, -0.21, 0.053], [-0.22, -0.14, 0], [-0.15, -0.11, 0.018], [-0.12, -0.07, 0.044], [-0.08, 0.08, 0.053], [0.07, 0.12, 0.044], [0.11, 0.15, 0.027], [0.14, 0.22, 0], [0.21, 0.24, 0.035], [0.23, 0.31, 0.053], [0.3, 0.36, 0.07], [0.35, 0.38, 0.009], [0.37, 0.4, -0.008], [2.88, 2.93, 0.009], [2.92, 2.95, 0.14], [2.94, 2.96, 0.21], [2.95, 2.98, 0.262], [2.97, 3.02, 0.35], [3.01, 3.09, 0.437]], guns: 1, my: 9.08 },
+      { id: 1, name: 'B', x: 0, z: 45.734, angle: 0, arc: 2.84, mask: [[0.04, 0.15, -0.008]], guns: 1, my: 11.48 },
+      { id: 2, name: 'C', x: 0, z: 35.732, angle: 0, arc: 2.8, lift: [[-2.82, -2.57, 0.07], [-2.58, -2.53, -0.008], [-0.17, -0.14, -0.008], [-0.15, 0.15, 0.018], [0.14, 0.17, 0], [2.53, 2.58, -0.008], [2.57, 2.6, 0.053], [2.59, 2.82, 0.07]], mask: [[-2.82, -2.59, 0.07], [-2.6, -2.55, -0.008], [-0.15, -0.13, -0.008], [-0.14, 0.14, 0.018], [0.13, 0.15, 0], [2.55, 2.6, -0.008], [2.59, 2.61, 0.053], [2.6, 2.82, 0.07]], guns: 1, my: 13.82 },
+      { id: 3, name: 'X', x: 0, z: -34.93, angle: 3.14, arc: 2.7, lift: [[2.97, 3, -0.008], [2.99, 3.02, 0.018], [3.01, -3.01, 0.027], [-3.02, -2.99, 0.018], [-3, -2.97, 0]], mask: [[2.99, 3.02, -0.008], [3.01, 3.03, 0.018], [3.02, -3.02, 0.027], [-3.03, -3.01, 0.018], [-3.02, -2.99, 0], [-3, -2.95, -0.008]], guns: 1, my: 11.78 },
+      { id: 4, name: 'Y', x: 0, z: -44.976, angle: -3.13, arc: 2.83, lift: [[3.01, -3.01, -0.008]], mask: [[3.02, 3.09, 0], [3.08, -3.08, -0.008], [-3.09, -3.02, 0]], guns: 1, my: 9.47 },
+      { id: 5, name: 'Z', x: 0, z: -56.375, angle: 3.14, arc: 2.94, lift: [[0.18, 0.24, 0.175], [0.23, 0.26, 0.14], [0.25, 0.28, 0.044], [0.27, 0.29, 0.027], [2.53, 2.58, 0.027], [2.57, 2.67, 0.07], [2.66, 2.7, 0.027], [-2.7, -2.66, 0.027], [-2.67, -2.57, 0.07], [-2.58, -2.53, 0.027], [-0.29, -0.27, 0.035], [-0.28, -0.25, 0.053], [-0.26, -0.23, 0.105], [-0.24, -0.18, 0.14]], mask: [[0.18, 0.22, 0.35], [0.21, 0.24, 0.262], [0.23, 0.26, 0.175], [0.25, 0.29, 0.123], [2.55, 2.6, 0.027], [2.59, 2.65, 0.07], [2.64, 2.68, 0.027], [3.02, 3.05, -0.008], [3.04, 3.12, 0], [3.11, 3.14, -0.008], [3.13, -3.09, 0], [-3.1, -3.02, -0.008], [-2.68, -2.64, 0.027], [-2.65, -2.59, 0.07], [-2.6, -2.55, 0.027], [-0.29, -0.25, 0.123], [-0.26, -0.23, 0.175], [-0.24, -0.21, 0.262], [-0.22, -0.18, 0.35]], guns: 1, my: 6.96 },
     ],
     gun: {
       name: '8"/55 Mk 71', role: 'surface',
@@ -17063,17 +17121,17 @@ export const SHIP_CLASSES = {
     // lanes.
     torpedoes: {
       mounts: [
-        { id: 0, x: 6.487, z: -14.45, angle: 1.88, arc: 2.24, mask: [[-0.38, 0.24], [2.83, 2.89], [2.9, -2.15]], rest: 0, tubes: 5, my: 5.05,
-          launch: { eject: 12, stagger: 0.35, lanes: [-1.242, -0.621, 0, 0.621, 1.242], lie: 0.2, muzzle: 4.02, height: 5.05,
+        { id: 0, x: 6.487, z: -16.043, angle: 1.88, arc: 2.24, mask: [[-0.38, 0.24], [2.83, 2.89], [2.9, -2.15]], rest: 0, tubes: 5, my: 5.67,
+          launch: { eject: 12, stagger: 0.35, lanes: [-1.242, -0.621, 0, 0.621, 1.242], lie: 0.2, muzzle: 5.69, height: 5.67,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
-        { id: 1, x: -6.487, z: -14.45, angle: -1.88, arc: 2.24, mask: [[2.15, -2.9], [-2.89, -2.83], [-0.24, 0.38]], rest: 0, tubes: 5, my: 5.05,
-          launch: { eject: 12, stagger: 0.35, lanes: [-1.242, -0.621, 0, 0.621, 1.242], lie: 0.2, muzzle: 4.02, height: 5.05,
+        { id: 1, x: -6.487, z: -16.043, angle: -1.88, arc: 2.24, mask: [[2.15, -2.9], [-2.89, -2.83], [-0.24, 0.38]], rest: 0, tubes: 5, my: 5.67,
+          launch: { eject: 12, stagger: 0.35, lanes: [-1.242, -0.621, 0, 0.621, 1.242], lie: 0.2, muzzle: 5.69, height: 5.67,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
       ],
       // The mk15: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk15',
       name: '21 in Mk 15 torpedo', role: 'surface', caliber: 533,
-      reach: 4.02,
+      reach: 5.69,
       traverse: 0.2,
       reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
@@ -17082,18 +17140,18 @@ export const SHIP_CLASSES = {
     // three a side, the forward pair abreast her bridge, the second abreast her
     // fore funnel, the after pair abaft her after superstructure facing astern.
     secondary: {
-      name: '76 mm/62 DP', role: 'dp',
+      name: '76 mm/62 DP', role: 'dp', piece: 'sec',
       elev: { min: -0.26, max: 1.48 },
       reach: 4.85,
       caliber: 76, reload: 1, traverse: 0.6, range: 6500, sigma: 1.2,
       shells: shells(76, 760, 660, 30, 925, 0.05),
       mounts: [
-        { x: 4.722, z: 28.597, angle: 1.57, arc: 1.97, lift: [[-0.07, -0.02, 0.009], [-0.03, 0.07, 0.053], [0.06, 0.42, 0.027], [0.41, 0.66, 0.018], [0.65, 0.85, 0.009], [0.84, 1.03, 0], [1.02, 1.17, -0.008], [1.16, 1.29, -0.017]], mask: [[-0.42, -0.34, 0.873], [-0.35, -0.28, 0.699], [-0.29, -0.23, 0.611], [-0.24, -0.14, 0.35], [-0.15, -0.13, 0.175], [-0.14, -0.11, 0.14], [-0.12, -0.07, 0.088], [-0.08, -0.06, 0.044], [-0.07, -0.02, 0.027], [-0.03, 0, 0.018], [-0.01, 0.05, 0.053], [0.04, 0.4, 0.027], [0.39, 0.64, 0.018], [0.63, 0.83, 0.009], [0.82, 1.01, 0], [1, 1.15, -0.008], [1.14, 1.27, -0.017], [2.95, 2.98, 0.009], [2.97, 3, 0.035], [2.99, 3.03, 0.044], [3.02, 3.12, 0.053], [3.11, -3.11, 0.044], [-3.12, -3.09, 0.611], [-3.1, -3.08, 0.699], [-3.09, -3.04, 0.786], [-3.05, -3.02, 0.96], [-3.03, -2.92, 1.222], [-2.93, -2.83, 1.397], [-2.84, -2.73, 1.571]], rest: 0, guns: 1, my: 10.69 },
-        { x: -4.722, z: 28.597, angle: -1.57, arc: 1.97, lift: [[-1.29, -1.16, -0.017], [-1.17, -1.02, -0.008], [-1.03, -0.84, 0], [-0.85, -0.65, 0.009], [-0.66, -0.41, 0.018], [-0.42, -0.06, 0.027], [-0.07, 0.03, 0.053], [0.02, 0.07, 0.009]], mask: [[2.73, 2.84, 1.571], [2.83, 2.93, 1.397], [2.92, 3.03, 1.222], [3.02, 3.05, 0.96], [3.04, 3.09, 0.786], [3.08, 3.1, 0.699], [3.09, 3.12, 0.611], [3.11, -3.11, 0.044], [-3.12, -3.02, 0.053], [-3.03, -2.99, 0.044], [-3, -2.97, 0.035], [-2.98, -2.95, 0.009], [-1.27, -1.14, -0.017], [-1.15, -1, -0.008], [-1.01, -0.82, 0], [-0.83, -0.63, 0.009], [-0.64, -0.39, 0.018], [-0.4, -0.04, 0.027], [-0.05, 0.01, 0.053], [0, 0.03, 0.018], [0.02, 0.07, 0.027], [0.06, 0.08, 0.044], [0.07, 0.12, 0.088], [0.11, 0.14, 0.14], [0.13, 0.15, 0.175], [0.14, 0.24, 0.35], [0.23, 0.29, 0.611], [0.28, 0.35, 0.699], [0.34, 0.42, 0.873]], rest: 0, guns: 1, my: 10.69 },
-        { x: 5.722, z: 14.257, angle: 1.57, arc: 2.18, lift: [[-0.1, 0, 0.044], [-0.01, 0.55, 0.009], [0.54, 0.73, 0], [0.72, 0.9, -0.008], [0.89, 1.08, -0.017]], mask: [[-0.62, -0.46, 1.571], [-0.47, -0.39, 1.397], [-0.4, -0.27, 1.222], [-0.28, -0.25, 1.048], [-0.26, -0.23, 0.96], [-0.24, -0.16, 0.437], [-0.17, -0.14, 0.35], [-0.15, -0.13, 0.262], [-0.14, -0.11, 0.21], [-0.12, 0.01, 0.123], [0, 0.03, 0.105], [0.02, 0.05, 0.088], [0.04, 0.08, 0.035], [0.07, 0.17, 0.027], [0.16, 0.54, 0.009], [0.53, 0.71, 0], [0.7, 0.89, -0.008], [0.88, 1.06, -0.017], [3.06, 3.09, -0.008], [3.08, 3.12, 0.009], [3.11, -3.09, 0.027], [-3.1, -3.08, 0.07], [-3.09, -3.04, 0.35], [-3.05, -2.99, 0.437], [-3, -2.81, 0.611], [-2.82, -2.8, 0.35], [-2.81, -2.78, 0.105], [-2.79, -2.74, 1.222], [-2.75, -2.64, 1.397], [-2.65, -2.52, 1.571]], rest: 0, guns: 1, my: 10.25 },
-        { x: -5.722, z: 14.257, angle: -1.57, arc: 2.18, lift: [[-1.08, -0.89, -0.017], [-0.9, -0.72, -0.008], [-0.73, -0.54, 0], [-0.55, 0.01, 0.009], [0, 0.1, 0.044]], mask: [[2.52, 2.65, 1.571], [2.64, 2.75, 1.397], [2.74, 2.79, 1.222], [2.78, 2.81, 0.105], [2.8, 2.82, 0.35], [2.81, 3, 0.611], [2.99, 3.05, 0.437], [3.04, 3.09, 0.35], [3.08, 3.1, 0.07], [3.09, -3.11, 0.027], [-3.12, -3.08, 0.009], [-3.09, -3.06, -0.008], [-1.06, -0.88, -0.017], [-0.89, -0.7, -0.008], [-0.71, -0.53, 0], [-0.54, -0.16, 0.009], [-0.17, -0.07, 0.027], [-0.08, -0.04, 0.035], [-0.05, -0.02, 0.088], [-0.03, 0, 0.105], [-0.01, 0.12, 0.123], [0.11, 0.14, 0.21], [0.13, 0.15, 0.262], [0.14, 0.17, 0.35], [0.16, 0.24, 0.437], [0.23, 0.26, 0.96], [0.25, 0.28, 1.048], [0.27, 0.4, 1.222], [0.39, 0.47, 1.397], [0.46, 0.62, 1.571]], rest: 0, guns: 1, my: 10.25 },
-        { x: 4.85, z: -23.689, angle: 1.57, arc: 1.98, lift: [[-0.43, -0.02, -0.008], [-0.03, 2.18, -0.017], [2.57, 2.68, -0.008], [2.67, 2.77, 0.044], [2.76, 2.79, -0.017], [2.78, 2.88, 0.123], [2.87, -3.04, -0.017], [-3.05, -2.71, -0.008]], mask: [[-0.43, -0.3, 1.048], [-0.31, -0.2, 0.96], [-0.21, -0.13, 1.048], [-0.14, -0.11, 0.96], [-0.12, -0.09, 0.873], [-0.1, -0.07, 0.611], [-0.08, -0.04, 0.524], [-0.05, -0.02, 0.35], [-0.03, 0.05, 0.053], [0.04, 0.08, 0.044], [0.07, 0.12, 0.018], [0.11, 2.16, -0.017], [2.59, 2.67, -0.008], [2.66, 2.7, -0.017], [2.69, 2.75, 0.044], [2.74, 2.77, 0.009], [2.76, 2.81, 0.018], [2.8, 2.86, 0.123], [2.85, 2.88, 0.053], [2.87, 2.91, 0.07], [2.9, 2.96, 0.088], [2.95, 3.02, 0.123], [3.01, 3.05, 0.105], [3.04, 3.07, 0.088], [3.06, 3.09, 0.018], [3.08, 3.12, -0.008], [3.11, -3.13, 0.009], [-3.14, -3.08, 0.027], [-3.09, -3.06, -0.017], [-3.07, -3.04, 0.044], [-3.05, -3.02, 0.07], [-3.03, -3.01, 0.105], [-3.02, -2.99, 0.175], [-3, -2.97, 0.21], [-2.98, -2.95, 0.262], [-2.96, -2.92, 0.35], [-2.93, -2.9, 0.437], [-2.91, -2.87, 0.524], [-2.88, -2.74, 0.611], [-2.75, -2.71, 0.699]], rest: Math.PI, guns: 1, my: 9.83 },
-        { x: -4.851, z: -23.689, angle: -1.57, arc: 1.98, lift: [[2.71, 3.05, -0.008], [3.04, -2.87, -0.017], [-2.88, -2.78, 0.123], [-2.79, -2.76, -0.017], [-2.77, -2.67, 0.044], [-2.68, -2.57, -0.008], [-2.18, 0.03, -0.017], [0.02, 0.43, -0.008]], mask: [[2.71, 2.75, 0.699], [2.74, 2.88, 0.611], [2.87, 2.91, 0.524], [2.9, 2.93, 0.437], [2.92, 2.96, 0.35], [2.95, 2.98, 0.262], [2.97, 3, 0.21], [2.99, 3.02, 0.175], [3.01, 3.03, 0.105], [3.02, 3.05, 0.07], [3.04, 3.07, 0.044], [3.06, 3.09, -0.017], [3.08, 3.14, 0.027], [3.13, -3.11, 0.009], [-3.12, -3.08, -0.008], [-3.09, -3.06, 0.018], [-3.07, -3.04, 0.088], [-3.05, -3.01, 0.105], [-3.02, -2.95, 0.123], [-2.96, -2.9, 0.088], [-2.91, -2.87, 0.07], [-2.88, -2.85, 0.053], [-2.86, -2.8, 0.123], [-2.81, -2.76, 0.018], [-2.77, -2.74, 0.009], [-2.75, -2.69, 0.044], [-2.7, -2.66, -0.017], [-2.67, -2.59, -0.008], [-2.16, -0.11, -0.017], [-0.12, -0.07, 0.018], [-0.08, -0.04, 0.044], [-0.05, 0.03, 0.053], [0.02, 0.05, 0.35], [0.04, 0.08, 0.524], [0.07, 0.1, 0.611], [0.09, 0.12, 0.873], [0.11, 0.14, 0.96], [0.13, 0.21, 1.048], [0.2, 0.31, 0.96], [0.3, 0.43, 1.048]], rest: -Math.PI, guns: 1, my: 9.83 },
+        { x: 4.722, z: 28.597, angle: 1.57, arc: 1.97, lift: [[-0.07, -0.02, 0.009], [-0.03, 0.07, 0.053], [0.06, 0.42, 0.027], [0.41, 0.66, 0.018], [0.65, 0.85, 0.009], [0.84, 1.03, 0], [1.02, 1.17, -0.008], [1.16, 1.29, -0.017]], mask: [[-0.42, -0.34, 0.873], [-0.35, -0.28, 0.699], [-0.29, -0.23, 0.611], [-0.24, -0.14, 0.35], [-0.15, -0.13, 0.175], [-0.14, -0.11, 0.14], [-0.12, -0.07, 0.088], [-0.08, -0.06, 0.044], [-0.07, -0.02, 0.027], [-0.03, 0, 0.018], [-0.01, 0.05, 0.053], [0.04, 0.4, 0.027], [0.39, 0.64, 0.018], [0.63, 0.83, 0.009], [0.82, 1.01, 0], [1, 1.15, -0.008], [1.14, 1.27, -0.017], [2.95, 2.98, 0.009], [2.97, 3, 0.035], [2.99, 3.03, 0.044], [3.02, 3.12, 0.053], [3.11, -3.11, 0.044], [-3.12, -3.09, 0.611], [-3.1, -3.08, 0.699], [-3.09, -3.04, 0.786], [-3.05, -3.02, 0.96], [-3.03, -2.92, 1.222], [-2.93, -2.83, 1.397], [-2.84, -2.73, 1.571]], rest: 0, guns: 1, my: 11.08 },
+        { x: -4.722, z: 28.597, angle: -1.57, arc: 1.97, lift: [[-1.29, -1.16, -0.017], [-1.17, -1.02, -0.008], [-1.03, -0.84, 0], [-0.85, -0.65, 0.009], [-0.66, -0.41, 0.018], [-0.42, -0.06, 0.027], [-0.07, 0.03, 0.053], [0.02, 0.07, 0.009]], mask: [[2.73, 2.84, 1.571], [2.83, 2.93, 1.397], [2.92, 3.03, 1.222], [3.02, 3.05, 0.96], [3.04, 3.09, 0.786], [3.08, 3.1, 0.699], [3.09, 3.12, 0.611], [3.11, -3.11, 0.044], [-3.12, -3.02, 0.053], [-3.03, -2.99, 0.044], [-3, -2.97, 0.035], [-2.98, -2.95, 0.009], [-1.27, -1.14, -0.017], [-1.15, -1, -0.008], [-1.01, -0.82, 0], [-0.83, -0.63, 0.009], [-0.64, -0.39, 0.018], [-0.4, -0.04, 0.027], [-0.05, 0.01, 0.053], [0, 0.03, 0.018], [0.02, 0.07, 0.027], [0.06, 0.08, 0.044], [0.07, 0.12, 0.088], [0.11, 0.14, 0.14], [0.13, 0.15, 0.175], [0.14, 0.24, 0.35], [0.23, 0.29, 0.611], [0.28, 0.35, 0.699], [0.34, 0.42, 0.873]], rest: 0, guns: 1, my: 11.08 },
+        { x: 5.722, z: 14.257, angle: 1.57, arc: 2.18, lift: [[-0.1, 0, 0.044], [-0.01, 0.55, 0.009], [0.54, 0.73, 0], [0.72, 0.9, -0.008], [0.89, 1.08, -0.017]], mask: [[-0.62, -0.46, 1.571], [-0.47, -0.39, 1.397], [-0.4, -0.27, 1.222], [-0.28, -0.25, 1.048], [-0.26, -0.23, 0.96], [-0.24, -0.16, 0.437], [-0.17, -0.14, 0.35], [-0.15, -0.13, 0.262], [-0.14, -0.11, 0.21], [-0.12, 0.01, 0.123], [0, 0.03, 0.105], [0.02, 0.05, 0.088], [0.04, 0.08, 0.035], [0.07, 0.17, 0.027], [0.16, 0.54, 0.009], [0.53, 0.71, 0], [0.7, 0.89, -0.008], [0.88, 1.06, -0.017], [3.06, 3.09, -0.008], [3.08, 3.12, 0.009], [3.11, -3.09, 0.027], [-3.1, -3.08, 0.07], [-3.09, -3.04, 0.35], [-3.05, -2.99, 0.437], [-3, -2.81, 0.611], [-2.82, -2.8, 0.35], [-2.81, -2.78, 0.105], [-2.79, -2.74, 1.222], [-2.75, -2.64, 1.397], [-2.65, -2.52, 1.571]], rest: 0, guns: 1, my: 10.64 },
+        { x: -5.722, z: 14.257, angle: -1.57, arc: 2.18, lift: [[-1.08, -0.89, -0.017], [-0.9, -0.72, -0.008], [-0.73, -0.54, 0], [-0.55, 0.01, 0.009], [0, 0.1, 0.044]], mask: [[2.52, 2.65, 1.571], [2.64, 2.75, 1.397], [2.74, 2.79, 1.222], [2.78, 2.81, 0.105], [2.8, 2.82, 0.35], [2.81, 3, 0.611], [2.99, 3.05, 0.437], [3.04, 3.09, 0.35], [3.08, 3.1, 0.07], [3.09, -3.11, 0.027], [-3.12, -3.08, 0.009], [-3.09, -3.06, -0.008], [-1.06, -0.88, -0.017], [-0.89, -0.7, -0.008], [-0.71, -0.53, 0], [-0.54, -0.16, 0.009], [-0.17, -0.07, 0.027], [-0.08, -0.04, 0.035], [-0.05, -0.02, 0.088], [-0.03, 0, 0.105], [-0.01, 0.12, 0.123], [0.11, 0.14, 0.21], [0.13, 0.15, 0.262], [0.14, 0.17, 0.35], [0.16, 0.24, 0.437], [0.23, 0.26, 0.96], [0.25, 0.28, 1.048], [0.27, 0.4, 1.222], [0.39, 0.47, 1.397], [0.46, 0.62, 1.571]], rest: 0, guns: 1, my: 10.64 },
+        { x: 4.85, z: -23.689, angle: 1.57, arc: 1.98, lift: [[-0.43, -0.02, -0.008], [-0.03, 2.18, -0.017], [2.57, 2.68, -0.008], [2.67, 2.77, 0.044], [2.76, 2.79, -0.017], [2.78, 2.88, 0.123], [2.87, -3.04, -0.017], [-3.05, -2.71, -0.008]], mask: [[-0.43, -0.3, 1.048], [-0.31, -0.2, 0.96], [-0.21, -0.13, 1.048], [-0.14, -0.11, 0.96], [-0.12, -0.09, 0.873], [-0.1, -0.07, 0.611], [-0.08, -0.04, 0.524], [-0.05, -0.02, 0.35], [-0.03, 0.05, 0.053], [0.04, 0.08, 0.044], [0.07, 0.12, 0.018], [0.11, 2.16, -0.017], [2.59, 2.67, -0.008], [2.66, 2.7, -0.017], [2.69, 2.75, 0.044], [2.74, 2.77, 0.009], [2.76, 2.81, 0.018], [2.8, 2.86, 0.123], [2.85, 2.88, 0.053], [2.87, 2.91, 0.07], [2.9, 2.96, 0.088], [2.95, 3.02, 0.123], [3.01, 3.05, 0.105], [3.04, 3.07, 0.088], [3.06, 3.09, 0.018], [3.08, 3.12, -0.008], [3.11, -3.13, 0.009], [-3.14, -3.08, 0.027], [-3.09, -3.06, -0.017], [-3.07, -3.04, 0.044], [-3.05, -3.02, 0.07], [-3.03, -3.01, 0.105], [-3.02, -2.99, 0.175], [-3, -2.97, 0.21], [-2.98, -2.95, 0.262], [-2.96, -2.92, 0.35], [-2.93, -2.9, 0.437], [-2.91, -2.87, 0.524], [-2.88, -2.74, 0.611], [-2.75, -2.71, 0.699]], rest: Math.PI, guns: 1, my: 10.22 },
+        { x: -4.851, z: -23.689, angle: -1.57, arc: 1.98, lift: [[2.71, 3.05, -0.008], [3.04, -2.87, -0.017], [-2.88, -2.78, 0.123], [-2.79, -2.76, -0.017], [-2.77, -2.67, 0.044], [-2.68, -2.57, -0.008], [-2.18, 0.03, -0.017], [0.02, 0.43, -0.008]], mask: [[2.71, 2.75, 0.699], [2.74, 2.88, 0.611], [2.87, 2.91, 0.524], [2.9, 2.93, 0.437], [2.92, 2.96, 0.35], [2.95, 2.98, 0.262], [2.97, 3, 0.21], [2.99, 3.02, 0.175], [3.01, 3.03, 0.105], [3.02, 3.05, 0.07], [3.04, 3.07, 0.044], [3.06, 3.09, -0.017], [3.08, 3.14, 0.027], [3.13, -3.11, 0.009], [-3.12, -3.08, -0.008], [-3.09, -3.06, 0.018], [-3.07, -3.04, 0.088], [-3.05, -3.01, 0.105], [-3.02, -2.95, 0.123], [-2.96, -2.9, 0.088], [-2.91, -2.87, 0.07], [-2.88, -2.85, 0.053], [-2.86, -2.8, 0.123], [-2.81, -2.76, 0.018], [-2.77, -2.74, 0.009], [-2.75, -2.69, 0.044], [-2.7, -2.66, -0.017], [-2.67, -2.59, -0.008], [-2.16, -0.11, -0.017], [-0.12, -0.07, 0.018], [-0.08, -0.04, 0.044], [-0.05, 0.03, 0.053], [0.02, 0.05, 0.35], [0.04, 0.08, 0.524], [0.07, 0.1, 0.611], [0.09, 0.12, 0.873], [0.11, 0.14, 0.96], [0.13, 0.21, 1.048], [0.2, 0.31, 0.96], [0.3, 0.43, 1.048]], rest: -Math.PI, guns: 1, my: 10.22 },
       ],
     },
     aa: {
@@ -17102,10 +17160,10 @@ export const SHIP_CLASSES = {
         // Her one Phalanx Mk 15, on her centreline before her bridge. Fifty
         // rounds a second out of six barrels, laid by the radar in the dome
         // over them: what it shoots at, it hits. See stepCiws.
-        { name: 'Phalanx CIWS', caliber: 20, role: 'aa', reload: 0.02, range: 1800, piece: 'ciws', ciws: true,
+        { name: 'Phalanx CIWS', caliber: 20, role: 'aa', reload: 0.02, range: 1800, build: 'phalanx', ciws: true,
           elev: { min: -0.44, max: 1.4 },
           mounts: [
-            { x: 0, z: 29.243, angle: 0, arc: 2.96, lift: [[-2.98, -2.66, 0.175], [-2.67, -2.39, 0.14], [2.34, 2.37, 0.123], [2.36, 2.6, 0.14], [2.59, 2.98, 0.175]], mask: [[-2.98, -2.9, 1.222], [-2.91, -2.71, 0.96], [-2.72, -2.69, 0.873], [-2.7, -2.64, 0.786], [-2.65, -2.5, 0.14], [-2.51, -2.43, 0.175], [-2.44, -2.31, 0.262], [-2.32, -2.29, 0.14], [-2.3, -2.27, 0.07], [-2.28, -2.26, 0], [-0.35, -0.32, -0.017], [-0.33, -0.3, 0.07], [-0.31, -0.28, 0.14], [-0.29, -0.27, 0.21], [-0.28, -0.23, 0.262], [-0.24, 0.22, 0.35], [0.21, 0.26, 0.262], [0.25, 0.28, 0.175], [0.27, 0.29, 0.123], [0.28, 0.31, 0.018], [2.22, 2.25, -0.017], [2.24, 2.28, 0.035], [2.27, 2.3, 0.175], [2.29, 2.49, 0.262], [2.48, 2.54, 0.175], [2.53, 2.61, 0.14], [2.6, 2.63, 0.175], [2.62, 2.67, 0.786], [2.66, 2.68, 0.873], [2.67, 2.98, 0.96]], rest: 0, guns: 6, my: 13.83 },
+            { x: 0, z: 29.243, y: 12.1, angle: 0, arc: 2.96, lift: [[-2.98, -2.66, 0.175], [-2.67, -2.39, 0.14], [2.34, 2.37, 0.123], [2.36, 2.6, 0.14], [2.59, 2.98, 0.175]], mask: [[-2.98, -2.9, 1.222], [-2.91, -2.71, 0.96], [-2.72, -2.69, 0.873], [-2.7, -2.64, 0.786], [-2.65, -2.5, 0.14], [-2.51, -2.43, 0.175], [-2.44, -2.31, 0.262], [-2.32, -2.29, 0.14], [-2.3, -2.27, 0.07], [-2.28, -2.26, 0], [-0.35, -0.32, -0.017], [-0.33, -0.3, 0.07], [-0.31, -0.28, 0.14], [-0.29, -0.27, 0.21], [-0.28, -0.23, 0.262], [-0.24, 0.22, 0.35], [0.21, 0.26, 0.262], [0.25, 0.28, 0.175], [0.27, 0.29, 0.123], [0.28, 0.31, 0.018], [2.22, 2.25, -0.017], [2.24, 2.28, 0.035], [2.27, 2.3, 0.175], [2.29, 2.49, 0.262], [2.48, 2.54, 0.175], [2.53, 2.61, 0.14], [2.6, 2.63, 0.175], [2.62, 2.67, 0.786], [2.66, 2.68, 0.873], [2.67, 2.98, 0.96]], rest: 0, guns: 6, my: 14.41 },
           ] },
       ],
     },
@@ -17120,6 +17178,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Des Moines is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
   desmoines: {
     // USS Des Moines, the name ship of the last all-gun heavy cruisers the
     // United States built, and the fastest-firing: nine 8 in/55 Mk 16 in
@@ -17131,7 +17193,7 @@ export const SHIP_CLASSES = {
     // the missile came in.
     //
     // She is drawn from the owner's model of her sister (see desmoines.js and
-    // build/prepare-salem-hull.mjs) -- "USS Salem (CA-139)" by kriss50, under
+    // build/prepare-desmoines-hull.mjs) -- "USS Salem (CA-139)" by kriss50, under
     // Creative Commons Attribution 4.0, credited on the Credits screen --
     // brought up to her 218.4 m over all and floated at her mean draught of
     // 7.0 m. She is armed as the class was completed: her nine 8 in, twelve
@@ -17170,10 +17232,10 @@ export const SHIP_CLASSES = {
     turrets: [
       // A on her forecastle, B superfiring over it, C on her quarterdeck
       // facing astern, each where the model stood it (see
-      // build/prepare-salem-hull.mjs).
-      { id: 0, name: 'A', x: 0, z: 58.398, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.46 },
-      { id: 1, name: 'B', x: 0, z: 43.764, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 12.13 },
-      { id: 2, name: 'C', x: 0, z: -54.71, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 9.68 },
+      // build/prepare-desmoines-hull.mjs).
+      { id: 0, name: 'A', x: 0, z: 58.398, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.45 },
+      { id: 1, name: 'B', x: 0, z: 43.764, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 12.12 },
+      { id: 2, name: 'C', x: 0, z: -54.71, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 9.6 },
     ],
     gun: {
       name: '8"/55 Mk 16 RF', role: 'surface',
@@ -17192,7 +17254,7 @@ export const SHIP_CLASSES = {
     // side -- abreast her bridge facing ahead, abreast her after
     // superstructure facing astern.
     secondary: {
-      name: '5"/38 Mk 12', role: 'dp',
+      name: '5"/38 Mk 12', role: 'dp', piece: 'sec',
       // Fifteen below the horizontal to eighty-five up.
       elev: { min: -0.26, max: 1.48 },
       reach: 5.24,
@@ -17200,7 +17262,7 @@ export const SHIP_CLASSES = {
       shells: shells(127, 1900, 1650, 76, 792, 0.07),
       mounts: [
         { x: 0, z: 31.457, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 14.82 },
-        { x: -8.471, z: 20.998, angle: -1.57, arc: 1.98, rest: 0, guns: 2, my: 9.6 },
+        { x: -8.471, z: 20.998, angle: -1.57, arc: 1.98, rest: 0, guns: 2, my: 9.61 },
         { x: 8.471, z: 20.998, angle: 1.57, arc: 1.98, rest: 0, guns: 2, my: 9.6 },
         { x: -9.35, z: -25.108, angle: -1.61, arc: 2.1, rest: -Math.PI, guns: 2, my: 9.66 },
         { x: 9.35, z: -25.108, angle: 1.61, arc: 2.1, rest: Math.PI, guns: 2, my: 9.66 },
@@ -17215,30 +17277,30 @@ export const SHIP_CLASSES = {
         { name: '3"/50 Mk 22', caliber: 76, role: 'dp', reload: 1.3, range: 6000, piece: 'tri',
           elev: { min: -0.26, max: 1.48 },
           mounts: [
-            { x: -7.211, z: 13.811, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.77 },
-            { x: 7.211, z: 13.811, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.77 },
-            { x: -7.997, z: 4.045, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.3 },
-            { x: 7.997, z: 4.045, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.3 },
-            { x: -8.535, z: -10.036, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.33 },
-            { x: 8.535, z: -10.036, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.33 },
-            { x: -6.433, z: -17.86, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.49 },
-            { x: 6.433, z: -17.86, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.49 },
-            { x: -5.055, z: -104.732, angle: -2.6, arc: 1.6, rest: -Math.PI, guns: 2, my: 11.32 },
-            { x: 5.055, z: -104.732, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 2, my: 11.32 },
+            { x: -7.145, z: 13.811, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.77 },
+            { x: 7.145, z: 13.811, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.77 },
+            { x: -7.923, z: 4.045, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.3 },
+            { x: 7.923, z: 4.045, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.3 },
+            { x: -8.468, z: -10.036, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.33 },
+            { x: 8.468, z: -10.036, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.33 },
+            { x: -6.36, z: -17.86, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 2, my: 13.49 },
+            { x: 6.36, z: -17.86, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 2, my: 13.49 },
+            { x: -5.055, z: -104.658, angle: -2.6, arc: 1.6, rest: -Math.PI, guns: 2, my: 11.32 },
+            { x: 5.055, z: -104.658, angle: 2.6, arc: 1.6, rest: Math.PI, guns: 2, my: 11.32 },
           ] },
         // Her eight single Oerlikons: a pair on her forecastle abreast B, a
         // pair abreast her bridge, a pair abreast C's barbette and a pair on
         // her quarterdeck.
         { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           mounts: [
-            { x: -8.59, z: 37.285, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.18 },
-            { x: 8.59, z: 37.285, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.18 },
-            { x: -5.116, z: 27.93, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 11.77 },
-            { x: 5.116, z: 27.93, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 11.77 },
-            { x: -7.122, z: -35.483, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.33 },
-            { x: 7.122, z: -35.483, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.22 },
-            { x: -8.906, z: -67.332, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.49 },
-            { x: 8.906, z: -67.332, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.49 },
+            { x: -8.504, z: 37.285, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.18 },
+            { x: 8.504, z: 37.285, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.18 },
+            { x: -5.03, z: 27.93, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 11.77 },
+            { x: 5.03, z: 27.93, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 11.77 },
+            { x: -7.036, z: -35.483, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.34 },
+            { x: 7.036, z: -35.483, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.22 },
+            { x: -8.821, z: -67.332, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 1, my: 9.49 },
+            { x: 8.821, z: -67.332, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 1, my: 9.49 },
           ] },
       ],
     },
@@ -19864,6 +19926,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Lexington is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   lexington: {
     // USS Lexington (CV-2), "Lady Lex": laid down in 1921 as a battlecruiser,
     // converted under the Washington Treaty into one of the two largest
@@ -20239,6 +20305,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Enterprise is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   enterprise: {
     // Five-inch singles in galleries down both sides of the flight deck, which
     // is why the two mountings here fire outboard and nowhere else: the deck is
@@ -20418,6 +20488,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Essex is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   essex: {
     // USS Essex (CV-9), the name ship of the class that won the Pacific war:
     // twenty-four of them were finished, and from 1943 they came across the
@@ -20610,6 +20684,10 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Midway is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   midwaycv: {
     // USS Midway (CVB-41): the first of the big carriers, laid down in 1943
     // to carry the air group of an Essex behind an armoured flight deck --
@@ -20739,6 +20817,9 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Liberty is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's strays taken off, and checked.
+  // Leave her model, her build and this class as they are.
   liberty: {
     // A Liberty ship: one of the 2,710 emergency cargo ships the United
     // States built to the one British design between 1941 and 1945, welded up
@@ -20793,8 +20874,8 @@ export const SHIP_CLASSES = {
       // Where the model stood them (see build/prepare-liberty-hull.mjs): on the
       // platform on her forecastle, and on her poop. Each trains round to either
       // beam and well past it, and not back over her masts and booms.
-      { id: 0, name: 'A', x: 0, z: 58.287, angle: 0, arc: 2.4, guns: 1, my: 9.69 },
-      { id: 1, name: 'Y', x: 0, z: -63.675, angle: Math.PI, arc: 2.4, guns: 1, my: 6.78 },
+      { id: 0, name: 'A', x: 0.029, z: 58.287, angle: 0, arc: 2.4, guns: 1, my: 9.71 },
+      { id: 1, name: 'Y', x: 0.008, z: -63.675, angle: Math.PI, arc: 2.4, guns: 1, my: 6.76 },
     ],
     gun: {
       name: '4"/50 Mk 9', role: 'dp',
@@ -20815,21 +20896,21 @@ export const SHIP_CLASSES = {
         // Eight single Oerlikons, which go for aeroplanes and nothing else.
         // Written one mounting to a gun, because that is how she carried them
         // and how a captain picks one out of the arsenal.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800,
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           elev: { min: -0.17, max: 1.5 },
           mounts: [
             // At the corners of her flying bridge, each looking out over its
             // own quarter of the sky.
-            { x: 4.489, z: -6.251, angle: 2.2, arc: 2.0, rest: 1.57, guns: 1, my: 11.94 },
-            { x: -5.129, z: -6.214, angle: -2.2, arc: 2.0, rest: -1.57, guns: 1, my: 12.03 },
-            { x: 4.325, z: 5.368, angle: 0.9, arc: 2.0, rest: 1.57, guns: 1, my: 12.08 },
-            { x: -4.292, z: 5.359, angle: -0.9, arc: 2.0, rest: -1.57, guns: 1, my: 12.06 },
+            { x: 4.834, z: -6.23, angle: 2.2, arc: 2.0, rest: 1.57, guns: 1, my: 12.06 },
+            { x: -5.076, z: -6.242, angle: -2.2, arc: 2.0, rest: -1.57, guns: 1, my: 12.04 },
+            { x: 4.353, z: 5.421, angle: 0.9, arc: 2.0, rest: 1.57, guns: 1, my: 12.09 },
+            { x: -4.292, z: 5.413, angle: -0.9, arc: 2.0, rest: -1.57, guns: 1, my: 12.08 },
             // On the fore end of her poop deckhouse, a side each.
-            { x: 2.731, z: -55.387, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 7.4 },
-            { x: -2.862, z: -55.387, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 7.39 },
+            { x: 2.739, z: -55.371, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 7.4 },
+            { x: -2.842, z: -55.371, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 7.39 },
             // And on her forecastle gun platform, abaft the 4-inch.
-            { x: 2.6, z: 54, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 9.88 },
-            { x: -2.6, z: 54, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 9.87 },
+            { x: 2.6, z: 54, angle: 1.57, arc: 2.0, rest: 1.57, guns: 1, my: 9.88, copy: true },
+            { x: -2.6, z: 54, angle: -1.57, arc: 2.0, rest: -1.57, guns: 1, my: 9.87, copy: true },
           ] },
       ],
     },
@@ -23284,6 +23365,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 3387, aircraft: 0, mainRounds: 720, torpedoesCarried: 8, secondary: { caliber: 140, label: '14cm', barrels: 2, rounds: 240 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 4, rounds: 8000 }] },
   },
 
+  // DONOTREDO: the Kirov is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   kirov: {
     // Kirov, the first Soviet cruiser of her own design, built with Ansaldo's
     // help to the lines of the Raimondo Montecuccoli: nine 180 mm in three
@@ -23569,6 +23654,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 13548, aircraft: 3, mainRounds: 1300, torpedoesCarried: 8, secondary: { caliber: 100, label: '100mm', barrels: 8, rounds: 2400 }, tertiary: null },
   },
 
+  // DONOTREDO: the Nakhimov is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   nakhimov: {
     // Admiral Nakhimov, the third of Project 1144, commissioned in 1988 as
     // Kalinin and renamed in 1992: the largest surface combatant built
@@ -23667,6 +23756,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 24300, aircraft: 0, mainRounds: 1200, secondary: null, tertiary: [{ caliber: 30, label: '30mm', barrels: 48, rounds: 48000 }] },
   },
 
+  // DONOTREDO: the Maine is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   maine: {
     // USS Maine, a Montana as the owner arms her: sixteen 16-inch in four
     // quadruple turrets, the improved twin 5-inch/54 dual-purpose mounts the
@@ -23757,8 +23850,8 @@ Object.assign(SHIP_CLASSES, {
           { x: -14, z: 32, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
           { x: 14, z: 36, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
           { x: -14, z: 36, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 8, z: 92, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -8, z: 92, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
+          { x: 5.5, z: 92, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
+          { x: -5.5, z: 92, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
           { x: 10, z: -100, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
           { x: -10, z: -100, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
           ] },
@@ -23768,6 +23861,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 70965, aircraft: 3, mainRounds: 1600, secondary: { caliber: 127, label: '5in/54', barrels: 20, rounds: 10000 }, tertiary: [{ caliber: 76, label: '3in', barrels: 12, rounds: 12000 }, { caliber: 20, label: '20mm', barrels: 12, rounds: 30000 }] },
   },
 
+  // DONOTREDO: the Tennessee is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   tennessee: {
     // USS Tennessee as she was rebuilt after Pearl Harbor: bulged out to
     // thirty-one metres, a tower bridge and one funnel in place of her cage
@@ -23861,6 +23958,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 40500, aircraft: 2, mainRounds: 1200, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }, { caliber: 20, label: '20mm', barrels: 8, rounds: 20000 }] },
   },
+  // DONOTREDO: the Nevada is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   nevada: {
     // USS Nevada (BB-36), the first American battleship with oil-fired
     // boilers, all-or-nothing armour and triple turrets: ten 14-inch/45, a
@@ -23998,6 +24099,10 @@ Object.assign(SHIP_CLASSES, {
   },
 
   // ---- the ships of late November 2026 ------------------------------------
+  // DONOTREDO: the Hannover is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   hannover: {
     // KMS Hannover: the battleship the Kriegsmarine's H-39 design would have
     // grown into -- eight 40.6 cm in four twin turrets, sixteen twin 12.8 cm
@@ -24099,6 +24204,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 62600, aircraft: 0, mainRounds: 960, secondary: { caliber: 128, label: '12.8cm', barrels: 32, rounds: 9600 }, tertiary: [{ caliber: 37, label: '3.7cm', barrels: 24, rounds: 24000 }] },
   },
 
+  // DONOTREDO: the Ushakov is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   ushakov: {
     // RF Admiral Ushakov: a Soviet battleship of the line of the Project 24
     // studies of the late 1940s, finished at last under the Russian Federation's
@@ -24209,6 +24318,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 75000, aircraft: 0, mainRounds: 900, secondary: { caliber: 130, label: '130mm', barrels: 16, rounds: 4800 }, tertiary: [{ caliber: 100, label: '100mm', barrels: 24, rounds: 9600 }, { caliber: 37, label: '37mm', barrels: 56, rounds: 56000 }] },
   },
 
+  // DONOTREDO: the Sevastopol is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   sevastopol: {
     // Sevastopol, the second of the Project 69 heavy cruisers: nine 305 mm/54
     // in three triple turrets, eight 152 mm in four twins and twelve 100 mm on
@@ -24295,6 +24408,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 41540, aircraft: 2, mainRounds: 900, secondary: { caliber: 152, label: '152mm', barrels: 8, rounds: 1600 }, tertiary: [{ caliber: 100, label: '100mm', barrels: 12, rounds: 4800 }, { caliber: 37, label: '37mm', barrels: 16, rounds: 16000 }] },
   },
 
+  // DONOTREDO: the Stalingrad is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   stalingrad: {
     // RF Stalingrad, the name ship of Project 82: a heavy cruiser of the
     // Soviet Navy's post-war programme, Stalin's answer to the Alaskas --
@@ -24779,6 +24896,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 19500, aircraft: 0, mainRounds: 1350, secondary: { caliber: 135, label: '135mm', barrels: 8, rounds: 2400 }, tertiary: [{ caliber: 90, label: '90mm', barrels: 6, rounds: 3600 }, { caliber: 37, label: '37mm', barrels: 18, rounds: 18000 }, { caliber: 20, label: '20mm', barrels: 20, rounds: 30000 }] },
   },
 
+  // DONOTREDO: the San Martín is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   sanmartin: {
     // ARA San Martín: a light cruiser for the Armada Argentina on the lines of
     // the American cruisers of the war's end -- ten 152 mm in two triple and
@@ -25074,6 +25195,10 @@ Object.assign(SHIP_CLASSES, {
   },
 
   // ---- the ships of the end of November 2026 -----------------------------
+  // DONOTREDO: the Kurfürst is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   kurfurst: {
     // KMS Großer Kurfürst: the H-41, the last of the Kriegsmarine's H-class
     // studies -- twelve 42 cm in four triple turrets, Anton and Bruno forward
@@ -25165,6 +25290,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 64000, aircraft: 0, mainRounds: 1200, secondary: { caliber: 128, label: '12.8cm', barrels: 12, rounds: 3600 }, tertiary: [{ caliber: 55, label: '5.5cm', barrels: 8, rounds: 8000 }, { caliber: 20, label: '2cm', barrels: 40, rounds: 80000 }] },
   },
+  // DONOTREDO: the Hildebrand is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   hildebrand: {
     // KMS Hildebrand: a large cruiser of the Kriegsmarine's last plans, after
     // the O-class battlecruisers and the Siegfried -- eight 38 cm in four twin
@@ -25294,6 +25423,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 41000, aircraft: 0, mainRounds: 800, torpedoesCarried: 16, secondary: { caliber: 128, label: '12.8cm', barrels: 16, rounds: 4800 }, tertiary: [{ caliber: 55, label: '5.5cm', barrels: 16, rounds: 16000 }, { caliber: 37, label: '3.7cm', barrels: 4, rounds: 8000 }, { caliber: 30, label: '3cm', barrels: 12, rounds: 18000 }, { caliber: 20, label: '2cm', barrels: 24, rounds: 48000 }] },
   },
+  // DONOTREDO: the Beowulf is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   beowulf: {
     // KMS Beowulf: a large cruiser of the Kriegsmarine's last plans -- eight
     // 30.5 cm in two quadruple turrets, one forward and one aft, with light
@@ -25407,6 +25540,10 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 35000, aircraft: 0, mainRounds: 720, torpedoesCarried: 16, secondary: { caliber: 128, label: '12.8cm', barrels: 16, rounds: 4800 }, tertiary: [{ caliber: 37, label: '3.7cm', barrels: 8, rounds: 16000 }, { caliber: 20, label: '2cm', barrels: 40, rounds: 80000 }] },
   },
 
+  // DONOTREDO: the Frithjof is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   frithjof: {
     // KMS Frithjof: a large cruiser of the Kriegsmarine's last plans, the
     // Scharnhorst's guns on a cruiser's hull -- nine 28.3 cm in three triple
@@ -25775,6 +25912,10 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 5600, aircraft: 0, mainRounds: 3000, torpedoesCarried: 6, secondary: null, tertiary: [{ caliber: 40, label: '2pdr', barrels: 8, rounds: 14400 }, { caliber: 13, label: '0.5in', barrels: 16, rounds: 40000 }, { caliber: 20, label: '20mm', barrels: 3, rounds: 7200 }] },
   },
+  // DONOTREDO: the Puerto Rico is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   puertorico: {
     // USS Puerto Rico (CB-5): the Alaskas grown a turret -- twelve 12-inch in
     // four triple turrets, two forward and two aft, on the large cruisers'
@@ -25864,6 +26005,11 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 34000, aircraft: 0, mainRounds: 1200, secondary: { caliber: 127, label: '5"', barrels: 16, rounds: 6400 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 32, rounds: 38400 }] },
   },
+  // DONOTREDO: the Balao is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   balao: {
     // USS Balao (SS-285), the name boat of the largest class of American
     // submarines: ninety-five metres, a pressure hull of high-tensile steel
@@ -25948,6 +26094,11 @@ Object.assign(SHIP_CLASSES, {
       tertiary: [],
     },
   },
+  // DONOTREDO: the Gato is remade (Dec 2026 remake pass): her own model, on
+  // the Satsuma's plating and teak in her own paint (right for her), the
+  // model's strays taken off, and checked (no holes, no misshapes, nothing
+  // extra; every mounting trains about its own seat). Leave her model and
+  // her files as they are.
   gato: {
     // USS Gato (SS-212), the name boat of the fleet submarines the United
     // States went to war with: ninety-five metres, six 21-inch tubes forward
@@ -26327,6 +26478,10 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Arkhangelsk is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   arkhangelsk: {
     // Arkhangelsk: HMS Royal Sovereign, the R-class battleship of 1916 --
     // eight 15-inch in four twin turrets on a steady, heavily armoured hull
@@ -26679,6 +26834,10 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Ranger is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   ranger: {
     // USS Ranger (CV-4): the first American ship laid down as a carrier from
     // the keel up, built to what was left of the treaty tonnage after the
@@ -26815,6 +26974,10 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Wasp is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   wasp: {
     // USS Wasp (CV-7): the last carrier built to the Washington Treaty's
     // tonnage, what was left after the Yorktowns -- a Ranger made over, with
@@ -26983,6 +27146,7 @@ export const FITTED_SCOUTS = {
   wichita: { type: 'kingfisher', squadrons: 2, per: 2, run: [134.5, 1.807, 1.16, 24.9] },
   louisiana: { type: 'kingfisher', squadrons: 2, per: 2, run: [190.3, 2.308, 1.53, 23.4] },
   northcarolina: { type: 'kingfisher', squadrons: 2, per: 2, run: [125.6, 1.722, 1.0, 22.4] },
+  brooklyn: { type: 'kingfisher', squadrons: 2, per: 2, run: [176.5, 2.353, 1.982, 24.9] },
   tennessee: { type: 'kingfisher', squadrons: 1, per: 2, run: [177.7, -2.398, -1.942, 23.0, 1] },
   alaska: { type: 'kingfisher', squadrons: 2, per: 1, run: [138.1, 0.98, 0.9, 26.5] },
   indianapolis: { type: 'kingfisher', squadrons: 2, per: 1, run: [131.5, -1.306, -1.235, 29.4, 1] },

@@ -1,3 +1,8 @@
+// DONOTREDO: the Maine is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Maine off the owner's model of her -- "Maine" by vvmilleriii
 // (https://skfb.ly/pzRIK), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-maine-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_CRUISER_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 /** A mounting whose middle stands at (x, z), `r` metres round, from y0 to y1. */
@@ -23,8 +28,12 @@ await prepare({
   credit: '"Maine" by vvmilleriii (https://skfb.ly/pzRIK), CC BY 4.0',
   // 280.8 m over all (921 ft 3 in), 11 m deep.
   loa: 280.8, draught: 11.0, bow: '+z', groupDepth: 2,
-  paints: USN_CRUISER_PAINTS, paint: usnCruiserPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 16 },
   kinds: {
     // Her four quadruple 16-inch/50: No.1 on her forecastle and No.2

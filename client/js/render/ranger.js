@@ -1,3 +1,8 @@
+// DONOTREDO: the Ranger is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Ranger (CV-4), drawn from the owner's model of her.
 //
 // The first American ship laid down as a carrier from the keel up: two
@@ -13,9 +18,12 @@
 // group, and her deck evolution.
 import * as D from './rangerHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'ranger', data: D,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, abreast her island.
     { z: 5, hw: 6.0, hd: 6.0, ch: 0.5 },

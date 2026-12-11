@@ -1,3 +1,9 @@
+// DONOTREDO: the Type VIIC/41 is remade (Dec 2026 remake pass): her own model, on
+// the Satsuma's plating and teak in her own paint (right for her), the
+// model's strays taken off, and checked (no holes, no misshapes, nothing
+// extra; every mounting trains about its own seat). Leave her model and
+// this file as they are.
+//
 // KMS Type VIIC/41 off the owner's model -- "Type VIIC41 U-boat 3D Model" by
 // kriss50 (https://skfb.ly/pt97Q), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -19,7 +25,9 @@ await prepare({
   credit: '"Type VIIC41 U-boat 3D Model" by kriss50 (https://skfb.ly/pt97Q), CC BY 4.0',
   loa: 67.2, draught: 4.74, bow: '+z',
   paints: KM_SUB_PAINTS, paint: kmSubPaint(1.05), paintLines: [0, BOOT, 1.05], deckPaints: ['deck'],
-  deckFallback: 1.8, sideIn: 0.35, wound: true, cutAll: true,
+  deckFallback: 1.8, sideIn: 0.35, wound: true, cutAll: true, mountTris: 8000,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   kinds: {
     // Her 8.8 cm SK C/35 on the casing forward of her tower.
     main: { boxes: [{ x: [-1.5, 1.5], y: [1.3, 3.2], z: [6.3, 10.9] }], nodes: odd(107, 143),

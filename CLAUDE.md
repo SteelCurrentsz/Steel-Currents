@@ -494,6 +494,36 @@ before picking, and take only your own side's:
   Frithjof, Hannover, Hildebrand, Kurfürst, S-boat, Type VIIC, Type VIIC/41,
   Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
   Martín).
+  Session B's done (each marked DONOTREDO): all of its list.
+- Session B also takes the rest of its nations' Sketchfab ships (claimed
+  9 Dec 2026): Louisiana, Oregon, Alaska, Brooklyn, Indianapolis, North
+  Carolina, Tillman, Ticonderoga, Hornet, Burke, Higgins, Liberty, Salem,
+  Scheer, Hagen, Slava, Sovremenny, Kuznetsov, Guangzhou, Ford, Nimitz.
+  The rest of Session A's nations' (Mogami, Suzuya, Yodo, Takao, Mutsu,
+  Shokaku, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, CdG) are
+  Session A's. The textured ones (`textured-hull.mjs`, World of Warships
+  exports wearing the game's own pictures) are ported to kriss-hull, whose
+  `auto: { names }` kinds find their mountings by the model's node names
+  and whose `drop` takes a pattern. A turret's seat is the middle of its
+  gunhouse's foot, skirt and all: give `pivots` (the old ring centres in
+  ships.js) or the seats move ~1.5 m. A box's `also: [box]` gives a
+  mounting the runs of other pieces in more boxes (rafts on a turret's roof).
+  A light gun her datasheet has that the model doesn't draw takes `copy:
+  true` (krissShip stands a copy of the model's own on her deck).
+  Done (DONOTREDO): Louisiana, Oregon, Alaska (the Puerto Rico rebuilt off
+  the Alaska's new guns; she borrows them at build time), Indianapolis, North
+  Carolina (her 1945 Bofors and Oerlikons are the Alaska's, planted), Liberty (steel decks; her Oerlikons
+  are the KGV's, borrowed, as a test asks for them), Brooklyn (her 5"/25s are
+  the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
+  are seaplaneFits.js's, `astern: true` for a pair stowed pointing aft), Des Moines
+  (the Salem's model; her script and data are now `prepare-desmoines-hull.mjs`
+  and `desmoinesHull.data.js`; auto kinds skip faces `removeFaces` took),
+  Ticonderoga (her Phalanx is the owner's, `build: 'phalanx'` on a battery:
+  `render/phalanx.js`, one of krissShip's BUILDERS; the model's, a 150k-face
+  rip, is dropped; a gun `test` in her script lets the Mk 71's sleeve elevate
+  with its barrel). A test
+  ("every ship marked remade in the Dec 2026 pass") checks every marked
+  render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,
   PT boat.
 
@@ -585,6 +615,42 @@ The recipe, per ship:
   amidships is a roof and stays grey, as on the Satsuma.
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
+- Standards (and any ship with bulges): her deck was read off the top of her
+  bulges (2.5-3.5 m), so the teak came out grey: `deckRuns: [{ z: [from, to],
+  y }]` (kriss-hull) gives her deck by hand over a run of stations. Same for a
+  run read off a catapult's rails (the San Martín's quarterdeck). Look at
+  `DECKPROF=1` for every ship: a step that isn't her forecastle's break is a
+  ledge.
+- `mirrorBox: [box]` (kriss-hull) copies a box of her hull across her
+  centreline; `armour.lining` (krissShip.js) lines an open bulge inside in
+  her plating's colour (the Tennessee's model has holes in her port bulge).
+- A model whose bottom halves don't meet on her centreline (the Tennessee's)
+  had her keel read from her upperworks and her insides drawn 25 m up; the
+  keel in `measureLines` (sculpt-parts.mjs) now falls back to her plating.
+- Armour decks (`armour.deck` in her render file) were set for the old
+  models and stuck up through the new weather decks; check each against her
+  deck (lowered on Nevada, Maine, Kirov, San Martín, Puerto Rico, Nakhimov).
+- Guns borrowed off another ship (`borrowGuns`/`plantGuns`) bring the donor's
+  colours; pass `{ paint: [light, dark] }` (as her palette stores them:
+  `[[0x25,0x27,0x2c],[0x13,0x14,0x17]]` for SATSUMA_GEAR) to repaint them.
+- A post-war ship (the Nakhimov) keeps steel decks:
+  `inSatsuma(paint, { deck: () => false })`. So do the carriers: their
+  flight deck is carrier.js's own (deck blue on the Satsuma's planks), and
+  `carrier()` takes `look`, `weathered` and `lift` as krissShip does.
+- Two weather decks at one station (the Arkhangelsk's forecastle deck and,
+  outboard of it at her casemates, her upper deck): pass
+  `inSatsuma(paint, { deck: (f) => onWeatherDeck(f) || <near either height> })`.
+- `floaters: {}` also takes real pieces the model stands a hair clear of
+  what carries them (the Stalingrad's No.3 turret, the Nakhimov's director,
+  boats and cranes). Read the build's "floating" lines; anything big or
+  matched port and starboard goes in `floaters: { keep: [box] }`.
+- Don't `drop` a War Thunder flag by node name: Sketchfab names repeat
+  ("Object_3" three times) and it takes other pieces with it. Use
+  `removeFaces: [{ node: n, ...box }]` off the probe's `388t` line.
+- Submarines keep their own paint (Measure 9 black, U-boat greys) on the
+  Satsuma's maps (`look: 'satsuma', weathered: true`); the black boats
+  have `lift: false`, else the game's dark-ship lightening turned them a
+  pale grey-green.
 - Check: `build/shot.html` takes `train=deg&elev=deg` (every mounting trained
   and raised) and lists mountings in `window.__mounts` with how far each
   carries its weight off its pivot. Run her yard check and

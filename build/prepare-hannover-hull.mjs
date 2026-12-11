@@ -1,3 +1,8 @@
+// DONOTREDO: the Hannover is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // KMS Hannover off the owner's model of her -- "Hannover (World of Warships)"
 // by KojfDiscord (https://skfb.ly/pz8OU), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -10,11 +15,12 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-hannover-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { KM_PAINTS, kmPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
 /** Her paint: the Kriegsmarine's greys, and her weather deck planked. */
-const PAINTS = { ...KM_PAINTS, wood: 0x9c8a6a };
-const paint = (f) => (f.up && !f.kind && f.cy > 2 && f.cy < 9 && Math.abs(f.ny) > 0.97 ? 'wood' : kmPaint(f));
+// Her own scheme's decks, planked where they lie on her weather deck
+// (onWeatherDeck, in inSatsuma) and grey elsewhere.
+const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
@@ -27,8 +33,12 @@ await prepare({
   credit: '"Hannover (World of Warships)" by KojfDiscord (https://skfb.ly/pz8OU), CC BY 4.0',
   // 277.8 m over all, 10.5 m draught: the H-39 design's.
   loa: 277.8, draught: 10.5, bow: '+z', groupDepth: 2,
-  paints: PAINTS, paint, paintLines: [0, BOOT],
-  deckFallback: 5, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(paint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 14 },
   kinds: {
     // Her four twin 406 mm: Anton on her forecastle and Bruno superfiring

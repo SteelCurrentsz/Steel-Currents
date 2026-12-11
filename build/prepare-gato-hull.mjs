@@ -1,3 +1,9 @@
+// DONOTREDO: the Gato is remade (Dec 2026 remake pass): her own model, on
+// the Satsuma's plating and teak in her own paint (right for her), the
+// model's strays taken off, and checked (no holes, no misshapes, nothing
+// extra; every mounting trains about its own seat). Leave her model and
+// this file as they are.
+//
 // USS Gato off the owner's model of her -- "Gato Sub" by AcesWild1965
 // (https://skfb.ly/6WYUF), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her pressure
@@ -30,7 +36,9 @@ await prepare({
   // 95 m over all (311 ft 9 in), 5.2 m draught surfaced.
   loa: 95, draught: 5.2, bow: '+x', groupDepth: 2,
   paints: PAINTS, paint, paintLines: [0, BOOT, 2.0], deckPaints: ['deck'],
-  deckFallback: 2.0, sideIn: 0.4, cutAll: true, hullTris: 30000,
+  deckFallback: 2.0, sideIn: 0.4, cutAll: true, hullTris: 150000, mountTris: 8000,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   // Her radio aerial, run from her tower aft to her after casing, drawn joined
   // on to her hull.
   removeFaces: [{ x: [-0.3, 0.3], y: [2.4, 11.5], z: [-21.5, 8.2], minLen: 4 }],

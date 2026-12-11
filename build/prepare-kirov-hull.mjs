@@ -1,3 +1,8 @@
+// DONOTREDO: the Kirov is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // Kirov off the owner's model of her sister -- "Soviet Cruiser Voroshilov" by
 // kriss50 (https://skfb.ly/ptMsq), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -9,7 +14,7 @@
 //
 //   node build/prepare-kirov-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RN_PAINTS, rnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1] });
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
@@ -21,8 +26,12 @@ await prepare({
   credit: '"Soviet Cruiser Voroshilov" by kriss50 (https://skfb.ly/ptMsq), CC BY 4.0',
   // 191.4 m over all, 6.3 m draught.
   loa: 191.4, draught: 6.3, bow: '+z',
-  paints: RN_PAINTS, paint: rnPaint, paintLines: [0, BOOT],
-  deckFallback: 6, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   kinds: {
     // Her three triple 180 mm/57 MK-3-180: No.1 on her forecastle and No.2
     // superfiring over it, trained ahead, and No.3 aft, trained astern.

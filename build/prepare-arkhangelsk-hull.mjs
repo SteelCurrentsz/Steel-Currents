@@ -1,3 +1,8 @@
+// DONOTREDO: the Arkhangelsk is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // Arkhangelsk off the owner's model of her -- "Arkhangelsk (War Thunder)" by
 // KojfDiscord (https://skfb.ly/pLH9n), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -14,7 +19,12 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-arkhangelsk-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RENOWN_PAINTS, warspitePaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, onWeatherDeck, warspitePaint, BOOT } from './kriss-paints.mjs';
+
+// Her weather decks are two at once over her casemates: her forecastle deck
+// (6.56 m) and, outboard of it in the battery's recess, her upper deck
+// (4.17 m); both are planked, her shelter deck (8.78 m) over them is grey.
+const onDeck = (f) => onWeatherDeck(f) || Math.abs(f.cy - 6.56) < 0.35 || Math.abs(f.cy - 4.17) < 0.3;
 
 // Her gunhouses, their barrels and their rangefinders.
 const TURRETS = [36, 42, 43, 61, 64, 76, 91, 92];
@@ -34,8 +44,14 @@ await prepare({
   credit: '"Arkhangelsk (War Thunder)" by KojfDiscord (https://skfb.ly/pLH9n), CC BY 4.0',
   // 189.2 m over all (620 ft 7 in), 9.0 m deep load draught.
   loa: 189.2, draught: 9.0, bow: '+z', groupDepth: 2,
-  paints: RENOWN_PAINTS, paint: warspitePaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // The game's stock flag: a flat 388-face cloth.
+  removeFaces: [{ node: 12, x: [-0.3, 0], y: [8.4, 12.4], z: [-94.8, -88.3] }],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(warspitePaint, { deck: onDeck }), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Whatever hangs clear of her goes.
+  floaters: {},
   rigging: { y: 16 },
   kinds: {
     // Her four twin 15-inch Mk I: A on her forecastle and B superfiring over

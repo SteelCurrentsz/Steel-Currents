@@ -21,6 +21,8 @@
 //   back, front   the girder's two ends along its own length, from the turntable
 //   a       where the car sits at rest along it
 //   pair    true for a pair either side of her centreline, mirrored
+//   astern  a pair stowed pointing astern (base PI), training out over
+//           their own quarters
 //   cross   true for a single girder across the ship, shooting either way:
 //           two cars, one to each beam (the KGV's and the Bismarck's)
 //   draw    false where the model's own girder is left to carry the car (one
@@ -207,14 +209,17 @@ export function fitSeaplanes(g, fit, run) {
   const cats = [];
   let planeY = 0;
   let planeZ = 0;
-  for (const sgn of sides) {
-    const x = fit.pair ? x0 * sgn : x0;
+  for (const side of sides) {
+    // A pair stowed pointing astern (`astern`) trains out the other way
+    // about to come out over its own quarter.
+    const sgn = fit.pair && fit.astern ? -side : side;
+    const x = fit.pair ? x0 * side : x0;
     const cat = new THREE.Group();
     // The turntable sits a rail's height under the rails.
     cat.position.set(x, railTop - RAIL, z0);
     // A pair is each other's mirror image; a cross-deck girder points both
     // ways at once.
-    const base = fit.cross ? sgn * Math.PI / 2 : fit.pair && sgn < 0 ? -fit.base : fit.base;
+    const base = fit.cross ? sgn * Math.PI / 2 : fit.pair && side < 0 ? -fit.base : fit.base;
     cat.rotation.y = base + sgn * (fit.rest ?? 0);
     cat.userData.dynamic = true;
     cat.userData.name = 'catapult';

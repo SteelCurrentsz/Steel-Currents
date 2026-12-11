@@ -54,6 +54,8 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   lift                 metres her model's waterline is to be raised, if it floats wrong
  *   hull                 the model's nodes that draw her hull plating; by default
  *                        every node that reaches a metre under her waterline
+ *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
+ *                        her centreline, where the model left the other side's out
  *   rigging              { y, len, faces }: runs of faces over y, longer than len
  *                        and of no more than `faces`, are wires, and come off her
  *   paints               { key: 0xrrggbb }: her colours
@@ -64,7 +66,8 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   kinds                { kind: { boxes: [box...], gun: {...}, nodes?: [...], keep?: false } }:
  *                        every mounting of a kind, a box each, and how it is cut
  *                        (see gunKind); `screw` is her screws
- *   drop                 the model's nodes, by name, that are strays and not hers at all
+ *   drop                 the model's nodes, by name (or a pattern their names match),
+ *                        that are strays and not hers at all
  *   remove               boxes whose faces are not hers and are taken off her
  *   measure              { name: [box...] }: the extent of what stands in each box
  *                        (a catapult, a lift), taken off her and written out
@@ -146,7 +149,7 @@ export async function prepare(cfg) {
     }
     const gone = new Set([...box].filter(([, b]) => b[1] - b[0] < 1e-6 && b[3] - b[2] < 1e-6 && b[5] - b[4] < 1e-6).map(([l]) => l));
     // And strays the export left lying about her, named in her description.
-    for (const l of box.keys()) if (cfg.drop && cfg.drop.includes(j.nodes[l]?.name)) gone.add(l);
+    for (const l of box.keys()) if (cfg.drop && cfg.drop.some((d) => (d instanceof RegExp ? d.test(j.nodes[l]?.name || '') : d === j.nodes[l]?.name))) gone.add(l);
     if (gone.size) {
       const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
       for (let t = 0; t < model.T.length / 3; t++) {
@@ -1018,6 +1021,11 @@ export async function prepare(cfg) {
     if (!opt.hullToo && HULL_PIECES.has(p.node) && !(b.nodes && b.nodes.includes(p.node))) return false;
     if (b.nodes && !b.nodes.includes(p.node)) return false;
     if (b.minFaces && p.tris.length < b.minFaces) return false;
+    // `maxFaces`: only runs of at most that many faces: a strip, not a plate.
+    if (b.maxFaces && p.tris.length > b.maxFaces) return false;
+    // `minSpan`: only runs reaching at least that far across the sea's plane
+    // (a stay's run, and not a ladder's upright rail).
+    if (b.minSpan && Math.hypot(p.hi[0] - p.lo[0], p.hi[2] - p.lo[2]) < b.minSpan) return false;
     // And bits too small to be any of it: a bollard, a rivet.
     if (b.minSize && Math.max(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) < b.minSize) return false;
     // `minRise`: only runs climbing at least that far: a stay or shroud, and
@@ -1106,7 +1114,8 @@ export async function prepare(cfg) {
   const findAuto = (kind, spec) => {
     const A = spec.auto;
     const gap = A.gap ?? 0.15;
-    let cl = parts.filter((p) => !taken.has(p) && !kept(p) && !HULL_PIECES.has(p.node)
+    // Not a part `removeFaces` has wholly taken off her.
+    let cl = parts.filter((p) => !taken.has(p) && !kept(p) && !HULL_PIECES.has(p.node) && !p.tris.every((t) => NOT_HERS.has(t))
       && A.regions.some((r) => inBox(r, ...p.mid)) && Math.max(p.hi[0] - p.lo[0], p.hi[2] - p.lo[2]) < A.size[1])
       .map((p) => ({ ps: [p], lo: [...p.lo], hi: [...p.hi] }));
     // `nodes`: only the model's pieces that draw this kind of gun, so a gun
@@ -1186,7 +1195,10 @@ export async function prepare(cfg) {
       }
       const s = new Set();
       for (const p of parts) {
-        if (taken.has(p) || kept(p) || !claim(box, p, { hullToo: box.hullToo ?? spec.hullToo, nodes: spec.nodes })) continue;
+        // `also`: more boxes whose runs are this mounting's too -- the rafts
+        // and hoods on a turret's roof, of pieces that draw others on her deck.
+        const opt = { hullToo: box.hullToo ?? spec.hullToo, nodes: spec.nodes };
+        if (taken.has(p) || kept(p) || !(claim(box, p, opt) || (box.also || []).some((b) => claim(b, p, { ...opt, hullToo: b.hullToo ?? opt.hullToo })))) continue;
         taken.add(p);
         for (const t of p.tris) s.add(t);
       }
@@ -1613,6 +1625,12 @@ export async function prepare(cfg) {
       }
       if (!changed) break;
     }
+    // deckRuns: [{ z: [from, to], y }]: her deck's height given by hand over
+    // a run of stations, where the reading took a ledge (the top of her
+    // bulges, the New Mexico's) for her deck.
+    for (const r of cfg.deckRuns || []) {
+      for (let i = 0; i < n; i++) if (i - LOA / 2 >= r.z[0] && i - LOA / 2 <= r.z[1]) med[i] = r.y;
+    }
     return med;
   })();
   if (process.env.DECKPROF) console.log('DECKPROF', DECK_Y.map((v, i) => `${(i - LOA / 2).toFixed(0)}:${v === null ? '-' : v.toFixed(1)}`).join(' '));
@@ -1900,6 +1918,23 @@ export async function prepare(cfg) {
 
   // ---- her hull --------------------------------------------------------------------
   const hullRaw = subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] !== WIRE);
+  // mirrorBox: [{ x, y, z }]: every face of her hull wholly in the box is
+  // copied across her centreline, where the model left the other side's
+  // out (the Tennessee's port bulge, open along its top); where the other
+  // side has it already the copy lies on it and is welded away.
+  for (const B of cfg.mirrorBox || []) {
+    const { P, T, C, LF } = hullRaw;
+    const nf = T.length / 3;
+    let n = 0;
+    for (let t = 0; t < nf; t++) {
+      const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+      if (!v.every((i) => inBox(B, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))) continue;
+      const w = P.length / 3;
+      for (const i of [v[0], v[2], v[1]]) P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+      T.push(w, w + 1, w + 2); C.push(C[t]); LF.push(LF[t]); n++;
+    }
+    console.log(`mirrorBox: ${n} faces copied across her centreline`);
+  }
   const wireRaw = subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] === WIRE);
   const wires = creaseNormals(reduce(cfg.wireTubes ? tubeWires(wireRaw, cfg.wireTubes) : wireRaw, Infinity, 0), cfg.wireTubes ? 70 : 38);
   console.log('hull:', hullRaw.T.length / 3, 'triangles before decimation');
@@ -2300,7 +2335,7 @@ export async function prepare(cfg) {
       const l = lanes[laneOf(x)];
       l.sz += z; l.sy += y; l.szz += z * z; l.szy += z * y; l.n++; l.sx += x; l.tip = Math.max(l.tip, z);
     }
-    if (lanes.some((l) => l.n < 3)) { if (process.env.PARTS) console.log("bores", face, cuts, lanes.map((l) => l.n), bar.P.length / 3); throw new Error(`a gun of ${guns} has a barrel with no points to it`); }
+    if (lanes.some((l) => l.n < 3)) { if (process.env.PARTS) console.log("bores", face, cuts, lanes.map((l) => l.n), bar.P.length / 3); throw new Error(`${CUR_KIND}: a gun of ${guns} has a barrel with no points to it`); }
     const fits = lanes.map((l) => {
       const den = l.n * l.szz - l.sz * l.sz;
       const slope = Math.abs(den) > 1e-9 ? (l.n * l.szy - l.sz * l.sy) / den : 0;

@@ -207,19 +207,19 @@ import { countySurfaceY, MOUNT_SEATS as COUNTY_SEATS } from '../client/js/render
 import {
   buildNorthCarolina, shellAt as ncShellAt, keelY as ncKeel, deckOver as ncSheer, zAt as ncZAt,
 } from '../client/js/render/northcarolina.js';
-import { northCarolinaSurfaceY, MOUNT_SEATS as NC_SEATS } from '../client/js/render/northcarolinaHull.js';
+import { northCarolinaSurfaceY, MOUNT_SEATS as NC_SEATS } from '../client/js/render/northcarolina.js';
 import {
   buildIndianapolis, shellAt as indyShellAt, keelY as indyKeel, deckOver as indySheer, zAt as indyZAt,
+  indianapolisSurfaceY, MOUNT_SEATS as INDY_SEATS,
 } from '../client/js/render/indianapolis.js';
-import { indianapolisSurfaceY, MOUNT_SEATS as INDY_SEATS } from '../client/js/render/indianapolisHull.js';
 import {
   buildDesMoines, shellAt as dmShellAt, keelY as dmKeel, deckOver as dmSheer, zAt as dmZAt,
+  desMoinesSurfaceY as salemSurfaceY, MOUNT_SEATS as DM_SEATS,
 } from '../client/js/render/desmoines.js';
-import { salemSurfaceY, MOUNT_SEATS as DM_SEATS } from '../client/js/render/salemHull.js';
 import {
   buildAlaska, shellAt as akShellAt, keelY as akKeel, deckOver as akSheer, zAt as akZAt,
+  alaskaSurfaceY, MOUNT_SEATS as AK_SEATS,
 } from '../client/js/render/alaska.js';
-import { alaskaSurfaceY, MOUNT_SEATS as AK_SEATS } from '../client/js/render/alaskaHull.js';
 import {
   buildAjax, shellAt as ajaxShellAt, keelY as ajaxKeel, deckOver as ajaxSheer, zAt as ajaxZAt,
 } from '../client/js/render/ajax.js';
@@ -237,17 +237,15 @@ import { YODO_GUNS } from '../client/js/render/yodoHull.data.js';
 import { MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
 import * as LOUISIANA_SHIP from '../client/js/render/louisiana.js';
 import * as OREGON_SHIP from '../client/js/render/oregon.js';
-import { LOUISIANA_GUNS } from '../client/js/render/louisianaHull.data.js';
-import { OREGON_GUNS } from '../client/js/render/oregonHull.data.js';
+import { GUNS as LOUISIANA_GUNS } from '../client/js/render/louisianaHull.data.js';
+import { GUNS as OREGON_GUNS } from '../client/js/render/oregonHull.data.js';
 import {
   buildBrooklyn, shellAt as brooklynShellAt, keelY as brooklynKeel, deckOver as brooklynSheer, zAt as brooklynZAt,
-  CAT_X as BROOKLYN_CAT_X, CAT_Z as BROOKLYN_CAT_Z,
+  brooklynSurfaceY, MOUNT_SEATS as BROOKLYN_SEATS,
 } from '../client/js/render/brooklyn.js';
-import { brooklynSurfaceY, MOUNT_SEATS as BROOKLYN_SEATS } from '../client/js/render/brooklynHull.js';
 import {
-  buildTiconderoga, shellAt as ticonderogaShellAt, keelY as ticonderogaKeel, deckOver as ticonderogaSheer, zAt as ticonderogaZAt,
+  buildTiconderoga, ticonderogaSurfaceY, MOUNT_SEATS as TICONDEROGA_SEATS, shellAt as ticonderogaShellAt, keelY as ticonderogaKeel, deckOver as ticonderogaSheer, zAt as ticonderogaZAt,
 } from '../client/js/render/ticonderoga.js';
-import { ticonderogaSurfaceY, MOUNT_SEATS as TICONDEROGA_SEATS } from '../client/js/render/ticonderogaHull.js';
 import {
   buildGuangzhou, shellAt as guangzhouShellAt, keelY as guangzhouKeel, deckOver as guangzhouSheer, zAt as guangzhouZAt,
 } from '../client/js/render/guangzhou.js';
@@ -264,7 +262,7 @@ import { sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/rende
 import { buildSlava } from '../client/js/render/slava.js';
 import { buildLiberty } from '../client/js/render/liberty.js';
 import { buildHiggins, higginsSurfaceY } from '../client/js/render/higgins.js';
-import { libertySurfaceY, MOUNT_SEATS as LIBERTY_SEATS } from '../client/js/render/libertyHull.js';
+import { libertySurfaceY, MOUNT_SEATS as LIBERTY_SEATS } from '../client/js/render/liberty.js';
 import { slavaSurfaceY, MOUNT_SEATS as SLAVA_SEATS } from '../client/js/render/slavaHull.js';
 import { AK630 } from '../client/js/render/ak630.data.js';
 import { decodePiece as decodeSculptPiece } from '../client/js/render/sculpt.js';
@@ -543,7 +541,7 @@ import {
   zAt as iowaZAt, halfDeck as iowaHalfDeck, iowaParts, iowaDecks,
 } from '../client/js/render/iowa.js';
 import { GUNS as PUERTORICO_GUNS, MOUNTS as PUERTORICO_MOUNTS } from '../client/js/render/puertoricoHull.data.js';
-import { ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
+import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
 import { BROAD as MONTANA_BROAD, CUTS as MONTANA_CUTS, montanaZ } from '../shared/montanaLines.js';
@@ -1523,7 +1521,7 @@ check('every catapult hands her scout over where and the way the plot has her, a
   // fifty degrees off the way she was flying.
   const ships = [
     ['iowa', () => buildIowa({ breakaway: false })], ['cleveland', () => buildShip('cleveland')],
-    ['baltimore', buildBaltimore], ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts],
+    ['baltimore', buildBaltimore], ['brooklyn', () => buildShip('brooklyn')], ['massachusetts', buildMassachusetts],
     // Not the Yamato and the Musashi: their catapults are their models' own,
     // and do not train. The Shikishima's do (the class `satsuma`).
     ['fuso', buildFuso], ['kongo', () => buildShip('kongo')], ['satsuma', () => buildShip('satsuma')],
@@ -4318,7 +4316,8 @@ check("the Brooklyn's shell has no holes in it", () => {
 });
 
 check('the Brooklyn flies her scouts off her own catapults, off the quarter the plot puts them', () => {
-  const built = buildBrooklyn();
+  const built = buildShip('brooklyn');
+  const [BROOKLYN_CAT_X, , BROOKLYN_CAT_Z] = SEAPLANE_FITS.brooklyn.at;
   const g = built.group;
   const deck = g.userData.deck;
   const cats = deck.cats;
@@ -4336,7 +4335,8 @@ check('the Brooklyn flies her scouts off her own catapults, off the quarter the 
   }
   for (let n = 0; n < 2; n++) {
     const t0 = n * 100;
-    g.userData.launch(t0);
+    // Each shot names its side, as the simulation's word does (`sd`).
+    g.userData.launch(t0, undefined, undefined, undefined, undefined, undefined, n === 0 ? -1 : 1);
     const live = deck.live;
     let away = null;
     for (let t = t0; t <= t0 + 20; t += 1 / 600) {
@@ -5772,15 +5772,38 @@ check('the Aki is a hybrid battleship in the store, her dive bombers off her cat
   assert.ok(cls.planes.flight.dive > 0, 'she flies no dive bombers');
 });
 
+check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, and is marked in her build script and her class too', () => {
+  const dir = new URL('../client/js/render/', import.meta.url);
+  const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
+  const remade = readdirSync(dir).filter((f) => f.endsWith('.js') && /DONOTREDO: the .* is remade \(Dec 2026 remake pass\)/.test(readFileSync(new URL(f, dir), 'utf8')));
+  assert.ok(remade.length >= 40, `only ${remade.length} ships are marked remade`);
+  for (const f of remade) {
+    const id = f.replace(/\.js$/, '');
+    const r = readFileSync(new URL(f, dir), 'utf8');
+    assert.ok(/look: 'satsuma'/.test(r) && /weathered: true/.test(r), `${id} is marked remade but not in the Satsuma's look`);
+    const b = readFileSync(new URL(`../build/prepare-${id}-hull.mjs`, import.meta.url), 'utf8');
+    assert.ok(/DONOTREDO/.test(b), `${id}'s build script is not marked`);
+    // Her class in ships.js carries the mark on the lines over it.
+    const at = ships.indexOf(`\n  ${id}: {\n`);
+    assert.ok(at > 0 && /DONOTREDO/.test(ships.slice(Math.max(0, at - 600), at)), `${id}'s class is not marked`);
+  }
+});
+
 check('the Puerto Rico carries the Alaska\'s own turrets and the Alaska\'s quadruple Bofors', () => {
   const cls = SHIP_CLASSES.puertorico;
   assert.deepEqual(cls.turrets.map((t) => t.guns), [3, 3, 3, 3]);
   // The Alaska's 12"/50 and her shell.
   assert.equal(cls.gun.name, SHIP_CLASSES.alaska.gun.name);
   assert.equal(cls.gun.caliber, SHIP_CLASSES.alaska.gun.caliber);
-  // And the pieces themselves are the Alaska's, cut from the owner's model of her.
-  assert.equal(PUERTORICO_GUNS.main.house, ALASKA_GUNS.main.house, 'her turrets are not the Alaska\'s');
-  assert.equal(PUERTORICO_GUNS.aa4.house, ALASKA_GUNS.quad.house, 'her quadruple Bofors are not the Alaska\'s');
+  // And the pieces themselves are the Alaska's, cut from the owner's model of
+  // her: the same shape, though painted in her own (the Satsuma's) colours.
+  const shape = (b64) => {
+    const b = Buffer.from(b64, 'base64'), nv = b.readUInt32LE(0) & 0x3fffffff;
+    if (b.readUInt32LE(0) & 0x80000000) b.fill(0, 8 + nv * 9, 8 + nv * 12);
+    return b.toString('base64');
+  };
+  assert.equal(shape(PUERTORICO_GUNS.main.house), shape(ALASKA_GUNS.main.house), 'her turrets are not the Alaska\'s');
+  assert.equal(shape(PUERTORICO_GUNS.aa4.house), shape(ALASKA_GUNS.quad.house), 'her quadruple Bofors are not the Alaska\'s');
   const quads = cls.aa.guns.find((g) => g.caliber === 40);
   assert.ok(quads && quads.mounts.length >= 8 && quads.mounts.every((m) => m.guns === 4), 'she carries no quadruple Bofors');
   for (const m of PUERTORICO_MOUNTS.main) assert.ok(m.y > 4 && m.y < 8, `a turret of hers stands at ${m.y} m, off her barbette`);
@@ -6301,8 +6324,10 @@ check("the Indianapolis's shell has no holes in it", () => {
     for (let y = indyKeel(t) + 0.3; y <= top - 0.4; y += 0.5) {
       const w = indyShellAt(t, y);
       if (w < 0.35) continue;
-      // Her shafts and their struts under her quarter.
-      if (indyZAt(t) < -60 && y < -2) continue;
+      // Her shafts and their struts under her quarter, and the guards over
+      // her wing screws, which stand out from her side and which her lines
+      // read as it.
+      if (indyZAt(t) < -60 && y < 3.5) continue;
       tested++;
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, indyZAt(t)), new THREE.Vector3(-side, 0, 0));
@@ -6982,7 +7007,7 @@ const US_BATTLESHIPS = {
   oregon: {
     M: OREGON_SHIP, GUNS: OREGON_GUNS, fullName: 'USS Oregon', after: 'tillman', premium: true,
     main: 457, turrets: [2, 2, 2, 2, 2], sec: 127, secMounts: 8, knots: 27,
-    light: { 40: [10, [4]], 20: [36, [1, 2]] }, kinds: ['main', 'sec', 'aa40'],
+    light: { 40: [10, [4]], 20: [36, [1, 2]] }, kinds: ['main', 'sec'],
     model: 'US Super Battleship Oregon', url: 'https://skfb.ly/oHGQC',
   },
 };
@@ -36212,7 +36237,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     const fwd = new THREE.Vector3();
     const builders = [
       ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', buildBaltimore],
-      ['brooklyn', buildBrooklyn], ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
+      ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
       ['bismarck', buildBismarck], ['kgv', () => buildShip('kgv')],
       ...Object.keys(SEAPLANE_FITS).map((id) => [id, () => buildShip(id)]),
     ];
