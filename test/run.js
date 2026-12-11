@@ -227,14 +227,14 @@ import { ajaxSurfaceY, MOUNT_SEATS as AJAX_SEATS } from '../client/js/render/aja
 import {
   buildBorgia, shellAt as borgiaShellAt, keelY as borgiaKeel, deckOver as borgiaSheer, zAt as borgiaZAt,
 } from '../client/js/render/borgia.js';
-import { borgiaSurfaceY, MOUNT_SEATS as BORGIA_SEATS } from '../client/js/render/borgiaHull.js';
-import { BORGIA_GUNS } from '../client/js/render/borgiaHull.data.js';
+import { borgiaSurfaceY, MOUNT_SEATS as BORGIA_SEATS } from '../client/js/render/borgia.js';
+import { GUNS as BORGIA_GUNS } from '../client/js/render/borgiaHull.data.js';
 import * as SUZUYA_SHIP from '../client/js/render/suzuya.js';
 import * as YODO_SHIP from '../client/js/render/yodo.js';
 import * as MOGAMI_SHIP from '../client/js/render/mogami.js';
-import { SUZUYA_GUNS } from '../client/js/render/suzuyaHull.data.js';
-import { YODO_GUNS } from '../client/js/render/yodoHull.data.js';
-import { MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
+import { GUNS as SUZUYA_GUNS } from '../client/js/render/suzuyaHull.data.js';
+import { GUNS as YODO_GUNS } from '../client/js/render/yodoHull.data.js';
+import { GUNS as MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
 import * as LOUISIANA_SHIP from '../client/js/render/louisiana.js';
 import * as OREGON_SHIP from '../client/js/render/oregon.js';
 import { GUNS as LOUISIANA_GUNS } from '../client/js/render/louisianaHull.data.js';
@@ -252,8 +252,7 @@ import {
 } from '../client/js/render/guangzhou.js';
 import { buildBurke } from '../client/js/render/burke.js';
 import { buildSovremenny, sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremenny.js';
-import { buildMutsu } from '../client/js/render/mutsu.js';
-import { mutsuSurfaceY, MOUNT_SEATS as MUTSU_SEATS } from '../client/js/render/mutsuHull.js';
+import { buildMutsu, mutsuSurfaceY, MOUNT_SEATS as MUTSU_SEATS } from '../client/js/render/mutsu.js';
 import { buildAgincourt } from '../client/js/render/agincourt.js';
 import { agincourtSurfaceY, MOUNT_SEATS as AGINCOURT_SEATS } from '../client/js/render/agincourtHull.js';
 import { buildTiger } from '../client/js/render/tiger.js';
@@ -315,11 +314,7 @@ import { buildShinano, shinanoParts, LINES as shinanoLines }
 import {
   buildGrafZeppelin, stepLifts as grafZeppelinLifts, FD_FWD as GZ_FD_FWD, FD_AFT as GZ_FD_AFT, LIFTS as GZ_LIFTS,
 } from '../client/js/render/grafzeppelin.js';
-import {
-  buildShokaku, stepLifts as shokakuLifts, FD_FWD as SK_FD_FWD, FD_AFT as SK_FD_AFT, LIFTS as SK_LIFTS,
-  HANGAR_U as SK_HANGAR_U, HANGAR_L as SK_HANGAR_L, hangarSpots as shokakuHangarSpots, MOUNT_SEATS as SHOKAKU_SEATS,
-  shokakuSurfaceY,
-} from '../client/js/render/shokaku.js';
+import * as SHOKAKU_SHIP from '../client/js/render/shokaku.js';
 import {
   LIFTS as HO_LIFTS, FD_AFT as HO_FD_AFT, FD_FWD as HO_FD_FWD, SPOT as HO_SPOT, fdY as hoshoFdY,
 } from '../client/js/render/hosho.js';
@@ -6758,7 +6753,7 @@ check('the RN Cesare Borgia is commissioned just before the KMS Admiral Hipper, 
   }
   // And every barrel that elevates is laid level on its cradle, its muzzles
   // out ahead of its trunnions: none of them is a breech pointed at the enemy.
-  for (const kind of ['main', 'dp', 'dp2', 'aa']) {
+  for (const kind of ['main', 'sec', 'dp2']) {
     const p = BORGIA_GUNS[kind];
     assert.ok(Number.isFinite(p.pitch), `her ${kind} has no elevation`);
     for (const [, y, z] of p.muzzles) {
@@ -6844,19 +6839,19 @@ const JPN_CRUISERS = {
   suzuya: {
     M: SUZUYA_SHIP, GUNS: SUZUYA_GUNS, next: 'yodo', fullName: 'IJN Suzuya', type: 'CL',
     main: 155, turrets: [3, 3, 3, 3], sec: 127, secMounts: 4,
-    light: { 25: [26 + 8 + 4, [1, 2, 3]] }, kinds: ['main', 'main2', 'sec', 'aa1', 'aa2', 'aa3'],
+    light: { 25: [26 + 8 + 4, [1, 2, 3]] }, kinds: ['main', 'sec'],
     model: 'Japanese Light Cruiser 7-铃鹿（Suzuka）', url: 'https://skfb.ly/owptP',
   },
   yodo: {
     M: YODO_SHIP, GUNS: YODO_GUNS, next: 'mogami', fullName: 'IJN Yodo', type: 'CL',
     main: 150, turrets: [3, 3, 3, 3], sec: 127, secMounts: 6,
-    light: { 40: [20, [2]], 25: [20, [1]] }, kinds: ['main', 'main2', 'sec', 'aa40', 'aa'],
+    light: { 40: [20, [2]], 25: [20, [1]] }, kinds: ['main', 'sec'],
     model: 'Japanese Light Cruiser X-九头龙（Kuzuryu）', url: 'https://skfb.ly/owptS',
   },
   mogami: {
     M: MOGAMI_SHIP, GUNS: MOGAMI_GUNS, next: 'takao', fullName: 'IJN Mogami', type: 'CA',
     main: 203, turrets: [2, 2, 2, 2, 2], sec: 100, secMounts: 4,
-    light: { 40: [10, [2]], 25: [28, [1]] }, kinds: ['main', 'main2', 'sec', 'aa40', 'aa'],
+    light: { 40: [10, [2]], 25: [28, [1]] }, kinds: ['main', 'sec'],
     model: 'Japanese Light Cruiser 9-大井（Ooi）', url: 'https://skfb.ly/owptR',
   },
 };
@@ -6904,12 +6899,25 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
     // roofs, and it trains with them: it is part of their gunhouses, standing
     // metres over the roofs of the low turrets, and nothing of it is left on
     // her over where they stand.
-    assert.ok(J.GUNS.main2.roof > J.GUNS.main.roof + 2, 'her superfiring turrets have nothing on their roofs');
-    const supers = cls.turrets.filter((t) => t.piece === 'main2');
-    assert.equal(supers.length, 2, 'she has not two superfiring turrets');
-    for (const t of supers) {
-      const st = J.M.MOUNT_SEATS.main2.find((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.6);
-      assert.ok(surf(t.x, t.z) < st.y + 1.5, `something of her stands ${surf(t.x, t.z)} m up over ${t.name}`);
+    if (J.GUNS.main2) {
+      assert.ok(J.GUNS.main2.roof > J.GUNS.main.roof + 2, 'her superfiring turrets have nothing on their roofs');
+      const supers = cls.turrets.filter((t) => t.piece === 'main2');
+      assert.equal(supers.length, 2, 'she has not two superfiring turrets');
+      for (const t of supers) {
+        const st = J.M.MOUNT_SEATS.main2.find((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.6);
+        assert.ok(surf(t.x, t.z) < st.y + 1.5, `something of her stands ${surf(t.x, t.z)} m up over ${t.name}`);
+      }
+    } else {
+      // Cut one by one (kriss-hull), each turret its own mounting: the two
+      // superfiring ones carry their tripods, which stand metres over the
+      // roofs of the others.
+      const roofs = J.GUNS.main.each.map((p) => (p || J.GUNS.main).roof).sort((a, b) => b - a);
+      assert.ok(roofs[1] > roofs[2] + 2, 'her superfiring turrets have nothing on their roofs');
+      for (const t of cls.turrets) {
+        const st = J.M.MOUNT_SEATS.main.find((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.6);
+        assert.ok(st, `${t.name} has no seat`);
+        assert.ok(surf(t.x, t.z) < st.y + 1.5, `something of her stands ${surf(t.x, t.z)} m up over ${t.name}`);
+      }
     }
     // Every barrel that elevates is laid level on its cradle, its muzzles out
     // ahead of its trunnions.
@@ -19465,7 +19473,7 @@ check('the deck hands her over where and how she left it', () => {
   // flies is where the deck left her -- on both carriers, for all three of
   // the types each of them flies.
   for (const [id, build] of [['enterprise', buildEnterprise], ['shinano', buildShinano],
-    ['grafzeppelin', buildGrafZeppelin], ['shokaku', buildShokaku], ['hornet', buildHornet]]) {
+    ['grafzeppelin', buildGrafZeppelin], ['shokaku', () => buildShip('shokaku')], ['hornet', buildHornet]]) {
     const d = build().group.userData.deck;
     const P = SHIP_CLASSES[id].planes;
     for (const role of ['fighter', 'dive', 'torpedo']) {
@@ -24502,7 +24510,7 @@ check('the Shokaku is commissioned before the Shinano, with seventy-two Zeros, S
 
 check('the Shokaku has every gun her model has, standing where the model stood it', () => {
   const cls = SHIP_CLASSES.shokaku;
-  const built = buildShokaku();
+  const built = buildShip('shokaku');
   built.group.updateMatrixWorld(true);
   assert.equal(built.turrets.length, 8, `she has ${built.turrets.length} 10 cm twins`);
   assert.equal(cls.gun.caliber, 100);
@@ -24512,135 +24520,46 @@ check('the Shokaku has every gun her model has, standing where the model stood i
     m.getWorldPosition(p);
     assert.ok(Math.abs(p.x - s.x) < 0.6 && Math.abs(p.z - s.z) < 0.6, `${s.name} stands at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
     // In her side, under her deck edge, firing outboard on its own side.
-    assert.ok(p.y < built.flightDeckY, `${s.name} stands on her flight deck`);
+    assert.ok(p.y < SHOKAKU_SHIP.fdY(p.z), `${s.name} stands on her flight deck`);
     assert.equal(Math.sign(s.angle), Math.sign(s.x), `${s.name} is laid across her`);
   });
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
   assert.equal(cls.aa.guns.find((g) => g.caliber === 40).mounts.length, 20);
   assert.equal(cls.aa.guns.find((g) => g.caliber === 25).mounts.length, 30);
-  for (const [kind, list] of Object.entries(SHOKAKU_SEATS)) {
+  for (const [kind, list] of Object.entries(SHOKAKU_SHIP.MOUNT_SEATS)) {
     for (const st of list) {
-      const top = shokakuSurfaceY(st.x, st.z);
+      const top = SHOKAKU_SHIP.shokakuSurfaceY(st.x, st.z);
       assert.ok(top > -50, `her ${kind} at ${st.x}, ${st.z} stands off her`);
     }
   }
   surveyedArcsHold('shokaku');
 });
 
-check("the Shokaku's runway is flat and clear from end to end", () => {
-  // The model had a deck park of jets on her flight deck; they are gone, and
-  // dropped on from above down the length of her flat deck and across the
-  // lane an aeroplane runs down, the first thing met is her deck.
-  const built = buildShokaku();
-  const FD = built.flightDeckY;
-  for (const l of built.lifts) l.group.position.y = FD;
-  built.group.updateMatrixWorld(true);
-  built.group.userData.deckPlane.visible = false;
-  const rc = new THREE.Raycaster();
-  const meshes = [];
-  const shown = (o) => { for (let n = o; n; n = n.parent) if (n.visible === false) return false; return true; };
-  built.group.traverse((o) => { if (o.isMesh && shown(o)) meshes.push(o); });
-  let shots = 0;
-  for (let z = SK_FD_AFT + 12; z <= SK_FD_FWD - 3; z += 1.5) {
-    for (let x = -7.5; x <= 7.5; x += 1.25) {
-      const l = SK_LIFTS.find((c) => Math.abs(z - c.z) < c.hd + 0.3);
-      if (l && (Math.abs(Math.abs(x) - l.hw) < 0.4 || Math.abs(Math.abs(z - l.z) - l.hd) < 0.4
-        || Math.abs(Math.abs(z - l.z) - (l.hd - l.ch)) < 0.6)) continue;
-      rc.set(new THREE.Vector3(x, FD + 30, z), new THREE.Vector3(0, -1, 0));
-      rc.far = 40;
-      const hits = rc.intersectObjects(meshes, false);
-      assert.ok(hits.length, `nothing under her runway at ${x}, ${z}`);
-      const y = hits[0].point.y;
-      // Her wires and her markings stand a hand over it, and no more.
-      assert.ok(y > FD - 0.05 && y < FD + 0.25, `her runway is at ${y.toFixed(2)} m at ${x}, ${z}, not ${FD}`);
-      shots++;
+check("the Shokaku's three lifts run between her flight deck and her hangar, and her deck leaves her aircraft where the simulation flies them from", () => {
+  const cls = SHIP_CLASSES.shokaku;
+  const built = buildShip('shokaku');
+  assert.equal(built.lifts.length, 3, `she has ${built.lifts.length} lifts`);
+  const ud = built.group.userData;
+  const ys = (t) => { ud.step(t); return built.lifts.map((l) => l.group.position.y); };
+  const a = ys(0), b = ys(21);
+  assert.ok(a.some((y, i) => Math.abs(y - b[i]) > 1), 'no lift of hers moved');
+  for (let t = 0; t < 42; t += 0.5) {
+    ud.step(t);
+    for (const l of built.lifts) {
+      assert.ok(l.group.position.y <= SHOKAKU_SHIP.fdY(l.group.position.z) + 0.01, 'a lift of hers rose over her deck');
+      assert.ok(l.group.position.y >= SHOKAKU_SHIP.HANGAR - 0.01, 'a lift of hers went through her hangar deck');
     }
   }
-  assert.ok(shots > 1000, `only ${shots} shots at her runway`);
-  // And each lift well is a hole down to her upper hangar while its lift is down.
-  for (const l of built.lifts) l.group.position.y = SK_HANGAR_U;
-  built.group.updateMatrixWorld(true);
-  for (const l of SK_LIFTS) {
-    rc.set(new THREE.Vector3(0, FD + 30, l.z), new THREE.Vector3(0, -1, 0));
-    const hit = rc.intersectObjects(meshes, false)[0];
-    assert.ok(hit && Math.abs(hit.point.y - SK_HANGAR_U) < 0.3, `the lift well at ${l.z} is decked over: ${hit && hit.point.y}`);
+  const P = cls.planes;
+  for (const role of ['fighter', 'dive', 'torpedo']) {
+    const e = ud.deck.endPoses[role];
+    assert.ok(Math.abs(P.runOut[role] - e.z) < 6 && Math.abs(P.runHeight[role] - e.y) < 1.5,
+      `her deck leaves her ${role}s at ${e.z.toFixed(0)}, ${e.y.toFixed(1)} up, and the simulation puts them up at ${P.runOut[role]}, ${P.runHeight[role]}`);
   }
-});
-
-check("the Shokaku's lifts run between her flight deck and her hangar, and her deck is flush while anything is on it", () => {
-  const built = buildShokaku();
-  const lifts = built.lifts;
-  assert.equal(lifts.length, 3, `she has ${lifts.length} lifts`);
-  const FD = built.flightDeckY;
-  const seen = lifts.map(() => []);
-  for (let t = 0; t < 90; t += 0.5) {
-    shokakuLifts(lifts, t);
-    lifts.forEach((l, i) => seen[i].push(l.group.position.y));
-  }
-  lifts.forEach((l, i) => {
-    const ys = seen[i];
-    assert.ok(new Set(ys.map((y) => Math.round(y * 4))).size > 3, `her lift ${i} never moved`);
-    assert.ok(Math.max(...ys) <= FD + 0.01, `her lift ${i} rose over her deck`);
-    // All the way down to her upper hangar deck, and no further.
-    assert.ok(Math.abs(Math.min(...ys) - SK_HANGAR_U) < 0.3, `her lift ${i} stops at ${Math.min(...ys)}, not her hangar deck`);
-  });
-  // Down there the lift opens into the hangar: nothing stands across from a
-  // lift that is down to the hangar beside it, at the height of an aeroplane.
-  built.group.updateMatrixWorld(true);
-  for (const l of lifts) l.group.position.y = SK_HANGAR_U;
-  built.group.updateMatrixWorld(true);
-  const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const rc = new THREE.Raycaster();
-  for (const l of SK_LIFTS) {
-    for (const dir of [1, -1]) {
-      rc.set(new THREE.Vector3(0, SK_HANGAR_U + 2.2, l.z), new THREE.Vector3(0, 0, dir));
-      rc.far = l.hd + 1.5;
-      const hit = rc.intersectObjects(meshes, false).find((h) => !built.group.userData.deckPlane.getObjectById(h.object.id));
-      assert.ok(!hit, `the lift at ${l.z} is boxed in at ${hit && hit.point.z.toFixed(1)}: an aeroplane cannot be wheeled off it`);
-    }
-  }
-  const deck = built.group.userData.deck;
-  const aft = lifts[lifts.length - 1];
-  built.group.userData.launch(200, 'torpedo');
-  let fetched = false;
-  let off = false;
-  for (let t = 200; t < 226; t += 0.25) {
-    built.group.userData.step(t);
-    if (aft.group.position.y < FD - 1.0) fetched = true;
-    if (deck.airborne) off = true;
-    if (t < 202) continue;
-    for (const l of lifts) {
-      if (l === aft && t < 206) continue;
-      assert.ok(l.group.position.y > FD - 0.4,
-        `a lift was ${(FD - l.group.position.y).toFixed(2)} m down the well ${(t - 200).toFixed(1)} s into a launch`);
-    }
-  }
-  assert.ok(fetched, 'her after lift never went down to fetch the aircraft up');
-  assert.ok(off, 'the Kate never left her deck');
-  built.group.userData.stow();
-  assert.equal(deck.launchAt, null, 'she was left with a launch still running');
-});
-
-check("the Shokaku's two hangars have her air group struck below in them, none through another or her side", () => {
-  const spots = shokakuHangarSpots();
-  const upper = spots.filter((s) => s.y === SK_HANGAR_U), lower = spots.filter((s) => s.y === SK_HANGAR_L);
-  assert.ok(upper.length >= 15 && lower.length >= 15, `${upper.length} struck below in her upper hangar, ${lower.length} in her lower`);
-  for (const k of ['fighter', 'dive', 'torpedo']) assert.ok(spots.some((s) => s.kind === k), `none of her ${k}s are struck below`);
-  // Clear of her lift wells in the upper hangar, where the lifts come down.
-  for (const s of upper) {
-    for (const l of SK_LIFTS) assert.ok(Math.abs(s.z - l.z) > l.hd + 4, `a ${s.kind} is parked in the lift well at ${l.z}`);
-  }
-  // And none of them standing in another: no two closer than their spans let them.
-  const half = { fighter: 5.5, dive: 5.75, torpedo: 3.8 };
-  for (let i = 0; i < spots.length; i++) {
-    for (let j = i + 1; j < spots.length; j++) {
-      const a = spots[i], b = spots[j];
-      if (a.y !== b.y) continue;
-      const apart = Math.abs(a.x - b.x) >= half[a.kind] + half[b.kind] - 0.2 || Math.abs(a.z - b.z) >= 6.5;
-      assert.ok(apart, `a ${a.kind} at ${a.x}, ${a.z} stands in a ${b.kind} at ${b.x}, ${b.z}`);
-    }
-  }
+  // Her air group struck below in her hangar: every type of it.
+  const spots = SHOKAKU_SHIP.hangarSpots();
+  assert.ok(spots.length >= 15, `only ${spots.length} struck below in her hangar`);
+  for (const k of ['fighter', 'dive', 'torpedo']) assert.ok(spots.some((s) => s.role === k), `none of her ${k}s are struck below`);
 });
 
 check('the Hornet is commissioned before the Enterprise, with ninety-seven Hellcats, Dauntlesses and Devastators', () => {

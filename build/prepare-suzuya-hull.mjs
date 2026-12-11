@@ -1,80 +1,96 @@
+// DONOTREDO: the Suzuya is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Suzuya off the owner's model -- "Japanese Light Cruiser 7-铃鹿（Suzuka）"
 // by 全斗焕 (https://skfb.ly/owptP), under Creative Commons Attribution 4.0,
-// credited on the game's Credits screen -- through build/textured-hull.mjs:
-// her hull, her bridge, her funnel, her masts and every fitting on her as one
-// painted mesh, and every mounting of hers that trains -- her four triple
-// 155 mm turrets, her four twin 127 mm high-angle mountings, her 25 mm in
-// singles, twins and triples -- cut free of her, each as the model drew it;
-// and her four screws. (Her four quadruple banks of 610 mm tubes stay with
-// her hull, as the model stows them.)
+// credited on the game's Credits screen -- through build/kriss-hull.mjs: her
+// hull, her bridge, her funnel, her masts, her rigging and every fitting on
+// her as one mesh in the Satsuma's colours, and every mounting of hers that
+// trains -- her four triple 155 mm turrets, her four twin 127 mm and her
+// 25 mm twins, triples and singles -- cut free of her, each as the model drew
+// it; and her four screws. (Her four quadruple banks of 610 mm tubes stay
+// with her hull, as the model stows them.)
+//
+// The model is a World of Warships export (the Myōkō's hull, the Mogami's
+// turrets): it names its pieces for what they are, and the nets and grilles
+// it drew as flat sheets with a see-through picture over them come off by
+// name. None of its pictures are used.
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
-//   node build/prepare-suzuya-hull.mjs [model.glb]
-import { prepare } from './textured-hull.mjs';
+//   node build/prepare-suzuya-hull.mjs
+import { prepare } from './kriss-hull.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SHIP_CLASSES } from '../shared/ships.js';
 
-/** A slim piece of a 25 mm out past its mounting's face: its barrel. */
-const barrel = (p) => p.px1 - p.px0 < 0.16 && p.pz1 > p.face + 0.1 && p.py1 - p.py0 < 0.7;
+const PI = Math.PI;
+const CLS = SHIP_CLASSES.suzuya;
+/** Bow first, starboard (-X) first: the order kriss-hull finds a kind's mountings in. */
+const order = (mounts) => [...mounts].sort((a, b) => (Math.abs(b.z - a.z) > 1 ? b.z - a.z : a.x - b.x));
+const rests = (mounts) => order(mounts).map((m) => m.rest ?? m.angle);
+const aa = (piece) => CLS.aa.guns.find((g) => g.piece === piece).mounts;
+// The model's pieces: her turrets (gunhouses and barrels, one piece for all
+// four), her 127 mm twins (two pieces), and her 25 mm twins, triples and
+// singles.
+const MAIN = [38];
+const HA = [39, 40];
+const AA2 = [36];
+const AA3 = [37];
+const AA1 = [35];
+// The tripod stays for her aerials on the roofs of Nos. 2 and 3, which train
+// with them.
+const STAY2 = { x: [-1.6, 1.6], y: [9.9, 15.6], z: [43.6, 46.6], hullToo: true };
+const STAY3 = { x: [-1.6, 1.6], y: [10.7, 18.7], z: [-48.2, -45.4], hullToo: true };
 
 await prepare({
-  // Her paint is weathered -- rust run down her sides, grime along her bulge
-  // -- finer than her faces: every face whose corners differ by more than
-  // this is halved, so the stains come out the shapes they are painted rather
-  // than smeared into triangles.
-  contrast: 0.08,
-  name: 'Suzuya', script: 'build/prepare-suzuya-hull.mjs', prefix: 'SUZUYA',
+  name: 'Suzuya', script: 'build/prepare-suzuya-hull.mjs',
   src: 'assets/models/japanese_light_cruiser_7-suzuka-maximum-compressed.glb',
   out: 'client/js/render/suzuyaHull.data.js',
   credit: '"Japanese Light Cruiser 7-铃鹿（Suzuka）" by 全斗焕 (https://skfb.ly/owptP), CC BY 4.0',
   // 200.6 m over all, the Mogamis' length -- within a metre of the length at
-  // which the model's 11 m motor boats and 12 m cutters are their own sizes.
-  loa: 200.6,
-  // Her hull's shell and her bulges, and the pieces of her painted off her
-  // hull's atlas.
-  shell: /jsc008_myoko_1945_185_0|jsc032_myoko_1941_bools/,
-  painted: /jsc008_myoko_1945_185_0|jsc032_myoko_1941_bools/,
-  drop: /c001_net_alpha|c010_grid_8_alpha/i,
-  deepY: -4,
-  bootTop: +(process.env.BOOT ?? 0.25),
-  // (Her banks of tubes stay with her hull. The model draws them stowed fore
-  // and aft in torpedo rooms under her upper deck, seen through openings in
-  // her side that leave each bank a hand's breadth to spare at its ends --
-  // not room to train a degree or two -- and her fish go out of her under
-  // the water there: see ships.js.)
+  // which the model's 11 m motor boats and 12 m cutters are their own sizes --
+  // floated at her 6.3 m.
+  loa: 200.6, draught: 6.3, bow: '+z',
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
+  paintLines: [0, BOOT],
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // The nets and grilles the model drew as flat sheets with a see-through
+  // picture over them, which drawn solid are black slabs.
+  drop: [/net_alpha|grid_\d+_alpha/],
+  floaters: {}, wireTubes: {}, innards: {}, wireCards: true,
+  rigging: { y: 8 },
   kinds: {
     // Her four triple 155 mm turrets: two forward, No.2 superfiring, and two
     // aft, No.3 superfiring over No.4. The model draws all four as one piece,
-    // their barrels lying on the roofs of the turrets before them: each is
-    // what stands in its own place, the superfiring turret's barrels over the
-    // turret it fires over.
-    main: { house: /155mm50_type_91/, boxes: [
-      { z: [49.5, 70], y: [3, 9.0] },
-      { z: [-70, -50.5], y: [3, 9.0] },
-    ] },
-    // Nos. 2 and 3, the superfiring pair, each with the lattice stay for her
-    // aerials standing on its roof, which trains with it.
-    main2: { house: /155mm50_type_91/, riders: true, boxes: [
-      [{ z: [35, 49.5], y: [3, 14] }, { z: [49.5, 58], y: [9.0, 14] }],
-      [{ z: [-50.5, -35], y: [3, 14] }, { z: [-60, -50.5], y: [9.0, 14] }],
-    ] },
+    // the superfiring turrets' barrels lying over the roofs of the turrets
+    // before them: each takes its gunhouse and its own barrels, and Nos. 2
+    // and 3 the tripod stays for her aerials on their roofs, which train with
+    // them.
+    // (A piece is taken only if it lies wholly in one box, and the first box
+    // it lies in takes it: each low turret's box ends under the barrels of
+    // the one over it, and the superfiring turret's takes the rest.)
+    main: { boxes: [
+      { x: [-5, 5], y: [3, 9.3], z: [50.2, 70], nodes: MAIN },
+      { x: [-5, 5], y: [3, 14], z: [35, 58], nodes: MAIN, also: [STAY2] },
+      { x: [-5, 5], y: [3, 9.3], z: [-70, -50.2], nodes: MAIN },
+      { x: [-5, 5], y: [3, 14], z: [-58, -35], nodes: MAIN, also: [STAY3] },
+    ], gun: { guns: 3, minLen: 2, tris: 5000, barrelTris: 1500, rests: [0, 0, PI, PI],
+      // On their barbettes' centres, as her arcs were surveyed about.
+      pivots: [[-0.05, 56.125], [-0.05, 44.303], [0.002, -54.952], [0.053, -45.913]] } },
     // Her four twin 127 mm/40 Type 89, two a side abreast her funnel.
-    sec: { house: /127mm40_type_?89/, gap: 0.3, count: 4 },
-    // Her 25 mm Type 96: twins in their shields, triples and singles, each
-    // kind its own piece.
-    aa2: { house: /jga010_25mm_type96_538/, gap: 0.3, min: 300, reach: 1.0, count: 8 },
-    aa3: { house: /jga173_25mm_type96/, gap: 0.3, min: 300, reach: 1.0, count: 4 },
-    aa1: { house: /jga010_25mm_type96_510/, gap: 0.3, min: 300, reach: 1.0, count: 26 },
-    screw: { house: /propeller/, gap: 0.3, count: 4 },
-  },
-  upKinds: ['aa3', 'aa2', 'aa1'],
-  guns: {
-    main: { guns: 3, minLen: 2 },
-    main2: { guns: 3, minLen: 2 },
-    sec: { guns: 2, minLen: 1.0 },
-    // Her 25 mm: each barrel drawn as a run of short pieces end to end -- the
-    // barrel, its jacket, its flash hider -- every slim piece of it out past
-    // the face is the barrel, and its bore is off all of them.
-    aa3: { guns: 3, minLen: 0.5, inside: 0.3, test: barrel, fitTest: barrel },
-    aa2: { guns: 2, minLen: 0.5, inside: 0.3, test: barrel, fitTest: barrel },
-    aa1: { guns: 1, minLen: 0.5, inside: 0.3, test: barrel, fitTest: barrel },
+    sec: { auto: { nodes: HA, regions: [{}], size: [0, 8], minFaces: 100, gap: 0.3 },
+      gun: { guns: 2, minLen: 1.0, tris: 2400, barrelTris: 400, rests: rests(CLS.secondary.mounts),
+        test: (q) => q.pz1 - q.pz0 > 1.5 && q.py1 - q.py0 < 0.6 && q.px1 - q.px0 < 0.6 } },
+    // Her 25 mm Type 96 twins, triples and singles.
+    aa2: { auto: { nodes: AA2, regions: [{}], size: [0, 4], minFaces: 40, gap: 0.3 },
+      gun: { whole: true, tris: 900, error: 0.01, rests: rests(aa('aa2')) } },
+    aa3: { auto: { nodes: AA3, regions: [{}], size: [0, 4], minFaces: 40, gap: 0.3 },
+      gun: { whole: true, tris: 1200, error: 0.01, rests: rests(aa('aa3')) } },
+    aa1: { auto: { nodes: AA1, regions: [{}], size: [0, 3], minFaces: 40, gap: 0.3 },
+      gun: { whole: true, tris: 500, error: 0.01, rests: rests(aa('aa1')) } },
+    // Her four screws.
+    screw: { auto: { names: 'propeller', regions: [{}], size: [0, 8], minFaces: 20, gap: 0.3 } },
   },
 });

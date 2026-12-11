@@ -1,4 +1,9 @@
-// Aquila off the owner's model of her -- "Aquila (World of Warships)" by
+// DONOTREDO: the Aquila is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// Aquila off the owner's model of her -- "Aquila" by
 // KojfDiscord
 // (https://sketchfab.com/3d-models/aquila-world-of-warships-60c17de24241480984abc30d62e83c0e),
 // under Creative Commons Attribution 4.0, credited on the game's Credits
@@ -7,7 +12,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-aquila-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { MN_PAINTS, mnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
 
@@ -15,11 +20,15 @@ await prepare({
   name: 'Aquila', script: 'build/prepare-aquila-hull.mjs',
   src: 'assets/models/aquila_world_of_warships-balanced-compressed.glb',
   out: 'client/js/render/aquilaHull.data.js',
-  credit: '"Aquila (World of Warships)" by KojfDiscord (https://sketchfab.com/3d-models/aquila-world-of-warships-60c17de24241480984abc30d62e83c0e), CC BY 4.0',
+  credit: '"Aquila" by KojfDiscord (https://sketchfab.com/3d-models/aquila-world-of-warships-60c17de24241480984abc30d62e83c0e), CC BY 4.0',
   // 231.5 m over all, 7.3 m draught.
   loa: 231.5, draught: 7.3, bow: '+z', groupDepth: 2,
-  paints: MN_PAINTS, paint: mnPaint, paintLines: [0, BOOT],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Her flight deck is carrier.js's own; the decks left of the model are
+  // steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(mnPaint, { deck: () => false }), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // The model stands 1.2 m to port of her centreline.
   shiftX: 1.2, rigging: { y: 22 },
   // The flag at her masthead, and the sheet of flat decals the model's
@@ -27,6 +36,9 @@ await prepare({
   drop: ['Object_13', 'Object_26'],
   ...(process.env.NOCV ? {} : { carrier: { minY: 13, island: { x0: -22, x1: -7.0, z0: -33, z1: 38, face: -8.5 } } }),
   // The model draws each mounting as a piece to itself.
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her eight 135 mm/45 singles in sponsons, four a side, either end of
     // her island.

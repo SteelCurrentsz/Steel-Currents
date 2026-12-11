@@ -101,7 +101,7 @@ export async function prepare(cfg) {
   model.O = Array.from({ length: model.T.length / 3 }, (_, i) => i);
   const SOURCE = { T: model.T.slice(), M: model.M.slice(), nv: model.P.length / 3 };
   /** The model's pieces an `auto` kind is cut from: by number, or by a pattern their names match. */
-  const autoNodes = (A) => A.nodes || (A.names ? j.nodes.map((n, i) => (new RegExp(A.names).test(n?.name || '') ? i : -1)).filter((i) => i >= 0) : null);
+  const autoNodes = (A) => A.nodes || (A.sets ? A.sets.flat() : null) || (A.names ? j.nodes.map((n, i) => (new RegExp(A.names).test(n?.name || '') ? i : -1)).filter((i) => i >= 0) : null);
   let LOA = cfg.loa;
   const DRAUGHT = cfg.draught;
 
@@ -504,8 +504,20 @@ export async function prepare(cfg) {
     }
     // Her: whatever hangs together with her hull or reaches into the water.
     const anchored = new Set();
+    // Once her flight deck is taken up for carrier.js's own (run again, with
+    // `skip`), what stood on it -- a mounting, a gallery, a boat on chocks --
+    // touches nothing of hers; it stands on the deck laid at the same height,
+    // so a run whose foot is within `near` of her deck, inside its outline,
+    // is anchored.
+    const onFlightDeck = (q) => {
+      if (!skip || !DECK_AT || !DECK) return false;
+      const mz = (q.lo[2] + q.hi[2]) / 2, mx = (q.lo[0] + q.hi[0]) / 2;
+      if (Math.abs(q.lo[1] - DECK_AT(mz)) > F.near) return false;
+      const i = Math.round((mz - DECK.z0) / DECK.dz), out = (mx > 0 ? DECK.port : DECK.stbd)[i];
+      return out > 0 && Math.abs(mx) < out + F.near;
+    };
     runs.forEach((q, i) => {
-      if ((cfg.hull && cfg.hull.includes(q.node)) || q.lo[1] < -0.5 || F.keep.some((b) => inBox(b, (q.lo[0] + q.hi[0]) / 2, (q.lo[1] + q.hi[1]) / 2, (q.lo[2] + q.hi[2]) / 2))) anchored.add(rfind(i));
+      if ((cfg.hull && cfg.hull.includes(q.node)) || q.lo[1] < -0.5 || onFlightDeck(q) || F.keep.some((b) => inBox(b, (q.lo[0] + q.hi[0]) / 2, (q.lo[1] + q.hi[1]) / 2, (q.lo[2] + q.hi[2]) / 2))) anchored.add(rfind(i));
     });
     // A group that touches nothing of hers but stands within `near` of her --
     // the plate across a turret's face that its barrels pass through, a fuze
@@ -1174,8 +1186,10 @@ export async function prepare(cfg) {
     // reach out over the roof of the one under it.
     // Or `group(name)`: the mounting a piece belongs to, by its name, where
     // the model draws one mounting in several pieces named alike.
-    const key = (n) => (A.group ? A.group(j.nodes[n]?.name || '') : n);
-    const near = (X, Y) => (!(A.byNode || A.group) || key(X.ps[0].node) === key(Y.ps[0].node)) && [0, 1, 2].every((c) => X.lo[c] - gap <= Y.hi[c] && Y.lo[c] - gap <= X.hi[c]);
+    // Or `sets`: the model's nodes a mounting is drawn in, a list to each
+    // mounting (a gunhouse and its barrels as two pieces).
+    const key = (n) => (A.sets ? A.sets.findIndex((s) => s.includes(n)) : A.group ? A.group(j.nodes[n]?.name || '') : n);
+    const near = (X, Y) => (!(A.byNode || A.group || A.sets) || key(X.ps[0].node) === key(Y.ps[0].node)) && [0, 1, 2].every((c) => X.lo[c] - gap <= Y.hi[c] && Y.lo[c] - gap <= X.hi[c]);
     const only = autoNodes(A);
     if (only) cl = cl.filter((c) => only.includes(c.ps[0].node));
     for (let merged = true; merged;) {

@@ -1,82 +1,91 @@
+// DONOTREDO: the Borgia is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // RN Cesare Borgia off the owner's model of her -- "Italian Light Cruiser
 // Cesare Borgia(Plan B) -T10" by 全斗焕 (https://skfb.ly/prA87), under Creative
 // Commons Attribution 4.0, credited on the game's Credits screen -- through
-// build/textured-hull.mjs: her hull, her superstructure, her funnels, her
-// masts and every fitting on her as one painted mesh, and every mounting of
-// hers that trains -- her four triple 152 mm turrets, her twenty 75 mm
-// dual-purpose guns (twelve in round shields, eight in open-backed ones), her
-// fourteen 37 mm Breda twins and her two quadruple banks of 533 mm tubes --
-// cut free of her, each as the model drew it; and her four screws.
+// build/kriss-hull.mjs: her hull, her superstructure, her funnels, her masts,
+// her rigging and every fitting on her as one mesh in the Satsuma's colours,
+// and every mounting of hers that trains -- her four triple 152 mm turrets,
+// her twenty 75 mm dual-purpose guns (twelve in round shields, eight in
+// open-backed ones), her fourteen 37 mm Breda twins and her two quadruple
+// banks of 533 mm tubes -- cut free of her, each as the model drew it; and
+// her four screws.
+//
+// The model is a World of Warships export: it names its pieces for what they
+// are, and the nets and grilles it drew as flat sheets with a see-through
+// picture over them come off by name. None of its pictures are used.
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
-//   node build/prepare-borgia-hull.mjs [model.glb]
-import { prepare } from './textured-hull.mjs';
+//   node build/prepare-borgia-hull.mjs
+import { prepare } from './kriss-hull.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rmPaint, BOOT } from './kriss-paints.mjs';
+import { SHIP_CLASSES } from '../shared/ships.js';
+
+const PI = Math.PI;
+const CLS = SHIP_CLASSES.borgia;
+/** Bow first, starboard (-X) first: the order kriss-hull finds a kind's mountings in. */
+const order = (mounts) => [...mounts].sort((a, b) => (Math.abs(b.z - a.z) > 1 ? b.z - a.z : a.x - b.x));
+const rests = (mounts) => order(mounts).map((m) => m.rest ?? m.angle);
+// The model's pieces: her turrets (gunhouses, barrels and sights as one
+// piece) and the rangefinders on their roofs, her 75 mm in round shields and
+// in open-backed ones, her Bredas and her tubes.
+const MAIN = [9, 10];
+const DP = [29];
+const DP2 = [28];
+const AA = [26, 27];
+const TUBES = [30];
 
 await prepare({
-  name: 'Borgia', script: 'build/prepare-borgia-hull.mjs', prefix: 'BORGIA',
+  name: 'Borgia', script: 'build/prepare-borgia-hull.mjs',
   src: 'assets/models/italian_light_cruiser_cesare_borgiaplan_b_t10-maximum-compressed.glb',
   out: 'client/js/render/borgiaHull.data.js',
   credit: '"Italian Light Cruiser Cesare Borgia(Plan B) -T10" by 全斗焕 (https://skfb.ly/prA87), CC BY 4.0',
-  // 3.9 of the model's units stem to stern and 0.41 across, brought up to
-  // 229 m: the length at which the boats the model carries are their own
-  // sizes -- its 10 m motor boats, its 13 m launches and its 8.6 m whalers
-  // each come out within a hand's breadth of what they are named -- which
-  // makes her 24.3 m across, her keel 6.6 m under her waterline.
-  loa: 229,
-  // Her hull's shell, and the pieces of her painted off her hull's atlas.
-  shell: /isc015_torino_1943_hull_168/,
-  painted: /isc015_torino_1943_(hull|deckhouse)_\d/,
-  // The grating and the netting drawn as single sheets with a see-through
-  // texture over them, which the fleet's plating would draw as blocks of black.
-  drop: /c010_grid_8_alpha|c001_net_alpha/i,
-  // Where her grey ends and her boot-topping begins, painted on the atlas as a
-  // line along her side 0.6 m over her waterline.
-  bootTop: 0.6,
-  hm: { x0: -13, z0: -116, step: 0.5, nx: 53, nz: 465 },
-  lines: { z0: -115, dz: 1, nz: 231, y0: -7.5, dy: 0.5, ny: 46 },
+  // 229 m over all: the length at which the boats the model carries are their
+  // own sizes; floated at her 6.6 m.
+  loa: 229, draught: 6.6, bow: '+z',
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'],
+  paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : rmPaint(f))),
+  paintLines: [0, BOOT],
+  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // The nets and grilles the model drew as flat sheets with a see-through
+  // picture over them, which drawn solid are black slabs.
+  drop: [/net_alpha|grid_\d+_alpha/],
+  floaters: {}, wireTubes: {}, innards: {}, wireCards: true,
+  rigging: { y: 8 },
   kinds: {
-    // Her four triple 152 mm turrets: A and B forward, B superfiring; X
-    // superfiring over Y aft. The model draws each gunhouse, its barrels and
-    // its sights as runs of the one piece, and the rangefinder on its roof as
-    // a piece of its own.
-    main: { house: /igs014_152mm55_barrels_3/, gap: 0, min: 400, reach: 1.2, fit: /im405_rm2_galileo/, count: 4 },
-    // Her twelve 75 mm in their round shields, six a side down her upper deck
-    // abreast her bridge and her funnels.
-    dp: { house: /igs017_90mm50_barrels_1/, gap: 0.6, min: 150, reach: 1.2, count: 12 },
-    // And her eight 75 mm in open-backed shields on their pedestals: a pair
-    // abreast her bridge, a pair abreast her mainmast, and two pairs aft.
-    dp2: { house: /iga027_65mm_64_ansaldo/, gap: 0.3, min: 300, reach: 1.2, count: 8 },
-    // Her 37 mm Breda twins, on her forecastle, about her superstructure and
-    // on her quarterdeck.
-    aa: { house: /iga004_breda_37mm_double/, gap: 0.3, min: 150, reach: 1.2, count: 14 },
+    // Her four triple turrets: A and B forward, B superfiring; X superfiring
+    // over Y aft. Each takes its gunhouse, its barrels and the rangefinder on
+    // its roof. (A piece is taken only if it lies wholly in one box, and the
+    // first box it lies in takes it: each low turret's box ends under the
+    // barrels of the one over it.)
+    main: { boxes: [
+      { x: [-6, 6], y: [3, 11.8], z: [43, 64], nodes: MAIN },
+      { x: [-6, 6], y: [3, 16], z: [27, 50], nodes: MAIN },
+      { x: [-6, 6], y: [8.9, 16], z: [-55, -30], nodes: MAIN },
+      { x: [-6, 6], y: [3, 9.5], z: [-70, -49], nodes: MAIN },
+    ], gun: { guns: 3, minLen: 2, tris: 5000, barrelTris: 1500, rests: [0, 0, PI, PI] } },
+    // Her twelve 75 mm in their round shields, six a side abreast her bridge
+    // and her funnels.
+    sec: { auto: { nodes: DP, regions: [{}], size: [0, 9], minFaces: 100, gap: 0.3 },
+      gun: { guns: 1, minLen: 1.0, tris: 2400, barrelTris: 400,
+        rests: rests(CLS.secondary.mounts.filter((m) => !m.piece)) } },
+    // And her eight on pedestals in open-backed shields.
+    dp2: { auto: { nodes: DP2, regions: [{}], size: [0, 9], minFaces: 100, gap: 0.3 },
+      gun: { guns: 1, minLen: 0.8, tris: 2400, barrelTris: 400,
+        rests: rests(CLS.secondary.mounts.filter((m) => m.piece === 'dp2')),
+        // The model stows them cocked up: what elevates is the barrel and the
+        // cradle round it, its bore read off what stands out past the shield.
+        test: (q) => q.px1 - q.px0 < 0.7 && q.pz1 > 1.2 && q.py1 > 1.9 && q.py1 - q.py0 > 1.0, face: 0.3 } },
+    // Her fourteen 37 mm Breda twins.
+    aa: { auto: { nodes: AA, regions: [{}], size: [0, 6], minFaces: 100, gap: 0.3 },
+      gun: { whole: true, tris: 1500, error: 0.01, rests: rests(CLS.aa.guns[0].mounts) } },
     // Her two quadruple banks of 533 mm tubes, one a side abreast her mainmast.
-    tubes: { house: /igt033_533mm_4_tubes/, gap: 0.6, count: 2 },
+    tubes: { auto: { nodes: TUBES, regions: [{}], size: [0, 12], minFaces: 100, gap: 0.6 },
+      gun: { tubes: 4, tris: 1500, rest: 'axis' } },
     // Her four screws.
-    screw: { house: /propeller/, gap: 0.3, count: 4 },
+    screw: { auto: { names: 'propeller', regions: [{}], size: [0, 8], minFaces: 20, gap: 0.3 } },
   },
-  // Her Bredas are stowed cocked well up, their breeches and loading
-  // platforms reaching out further from the pivot than their muzzles: they
-  // face their highest points instead, which are their muzzles.
-  upKinds: ['aa'],
-  guns: {
-    // Her 152 mm triples: three barrels out of a gunhouse.
-    main: { guns: 3, minLen: 2 },
-    // Her 75 mm singles: one barrel out of a round shield.
-    dp: { guns: 1, minLen: 1.0 },
-    // Her 75 mm on their pedestals: one barrel out of an open-backed shield,
-    // the gun's body behind it elevating with it, its bore off its barrel
-    // alone -- a bare tube, a ring of points at each end.
-    dp2: { guns: 1, minLen: 0.8, inside: 1.0,
-      test: (p) => p.px1 - p.px0 < 0.7 && p.pz1 > 1.3 && p.py1 > 2.0,
-      fitTest: (p) => p.px1 - p.px0 < 0.3 && p.pz1 > p.face + 0.5 },
-    // Her 37 mm Breda twins: what elevates is each gun's barrel and the
-    // receiver behind it, about the trunnions at the receivers' fronts; its
-    // bore is off the barrels alone, out past its face.
-    aa: { guns: 2, minLen: 0.5, inside: 0.95,
-      test: (p) => p.px1 - p.px0 < 0.25 && p.pz1 - p.pz0 > 0.8 && p.py1 - p.py0 > 0.4 && p.pz1 > -0.1,
-      fitTest: (p) => p.pz1 > p.face },
-  },
-  // Her datasheet trains each bank from fore and aft out to 0.74 rad abaft
-  // her beam: 132 degrees.
-  tubeSwing: 133,
 });

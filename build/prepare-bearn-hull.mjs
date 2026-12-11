@@ -1,4 +1,9 @@
-// Béarn off the owner's model of her -- "Béarn (World of Warships)" by
+// DONOTREDO: the Béarn is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// Béarn off the owner's model of her -- "Béarn" by
 // KojfDiscord
 // (https://sketchfab.com/3d-models/bearn-world-of-warships-c761167e76af4478b4b87f46e636b25d),
 // under Creative Commons Attribution 4.0, credited on the game's Credits
@@ -7,7 +12,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-bearn-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { MN_PAINTS, mnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
 
@@ -15,15 +20,22 @@ await prepare({
   name: 'Bearn', script: 'build/prepare-bearn-hull.mjs',
   src: 'assets/models/bearn_world_of_warships-balanced-compressed.glb',
   out: 'client/js/render/bearnHull.data.js',
-  credit: '"Béarn (World of Warships)" by KojfDiscord (https://sketchfab.com/3d-models/bearn-world-of-warships-c761167e76af4478b4b87f46e636b25d), CC BY 4.0',
+  credit: '"Béarn" by KojfDiscord (https://sketchfab.com/3d-models/bearn-world-of-warships-c761167e76af4478b4b87f46e636b25d), CC BY 4.0',
   // 182.6 m over all, 9.3 m draught.
   loa: 182.6, draught: 9.3, bow: '+z', groupDepth: 2,
-  paints: MN_PAINTS, paint: mnPaint, paintLines: [0, BOOT],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Her flight deck is carrier.js's own; the decks left of the model are
+  // steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(mnPaint, { deck: () => false }), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   shiftX: 1.77, rigging: { y: 20 },
   // The flag at her masthead.
   drop: ['Object_27'],
   ...(process.env.NOCV ? {} : { carrier: { minY: 12, island: { x0: -20, x1: -10.5, z0: 3, z1: 43, face: -11 } } }),
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her 155 mm singles in their shields on sponsors at her deck edge, two
     // pairs forward and a pair aft.

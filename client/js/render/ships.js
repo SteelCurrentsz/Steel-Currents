@@ -40,9 +40,9 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
-  buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildHiggins, buildLcm;
+let buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
+  buildFuso, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
+  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -62,7 +62,7 @@ const SCULPTED = {
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
   scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.
-  takao: () => import('./takao.js').then((m) => { buildTakao = m.buildTakao; buildMaya = m.buildMaya; }),
+  takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; KRISS.maya = m.buildMaya; }),
   hood: () => import('./hood.js').then((m) => { buildHood = m.buildHood; }),
   kgv: () => import('./kgv.js').then((m) => { buildKgv = m.buildKgv; }),
   soyuz: () => import('./soyuz.js').then((m) => { buildSoyuz = m.buildSoyuz; }),
@@ -85,7 +85,7 @@ const SCULPTED = {
   // And the Satsuma, the Shikishima lengthened aft for a fourth turret (see satsuma2.js).
   satsuma2: () => import('./satsuma2.js').then((m) => { KRISS.satsuma2 = m.buildSatsuma2; }),
   fuso: () => import('./fuso.js').then((m) => { buildFuso = m.buildFuso; }),
-  mutsu: () => import('./mutsu.js').then((m) => { buildMutsu = m.buildMutsu; }),
+  mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { buildAgincourt = m.buildAgincourt; }),
   // And the Tiger, off the owner's models of her (see tiger.js).
@@ -208,7 +208,7 @@ const SCULPTED = {
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
   grafzeppelin: () => import('./grafzeppelin.js').then((m) => { buildGrafZeppelin = m.buildGrafZeppelin; }),
-  shokaku: () => import('./shokaku.js').then((m) => { buildShokaku = m.buildShokaku; }),
+  shokaku: () => import('./shokaku.js').then((m) => { CARRIERS.shokaku = m.buildShokaku; }),
   hornet: () => import('./hornet.js').then((m) => { buildHornet = m.buildHornet; }),
   nimitz: () => import('./nimitz.js').then((m) => { buildNimitz = m.buildNimitz; }),
   ford: () => import('./ford.js').then((m) => { buildFord = m.buildFord; }),
@@ -220,10 +220,10 @@ const SCULPTED = {
   alaska: () => import('./alaska.js').then((m) => { KRISS.alaska = m.buildAlaska; }),
   desmoines: () => import('./desmoines.js').then((m) => { KRISS.desmoines = m.buildDesMoines; }),
   ajax: () => import('./ajax.js').then((m) => { buildAjax = m.buildAjax; }),
-  borgia: () => import('./borgia.js').then((m) => { buildBorgia = m.buildBorgia; }),
-  suzuya: () => import('./suzuya.js').then((m) => { buildSuzuya = m.buildSuzuya; }),
-  yodo: () => import('./yodo.js').then((m) => { buildYodo = m.buildYodo; }),
-  mogami: () => import('./mogami.js').then((m) => { buildMogami = m.buildMogami; }),
+  borgia: () => import('./borgia.js').then((m) => { KRISS.borgia = m.buildBorgia; }),
+  suzuya: () => import('./suzuya.js').then((m) => { KRISS.suzuya = m.buildSuzuya; }),
+  yodo: () => import('./yodo.js').then((m) => { KRISS.yodo = m.buildYodo; }),
+  mogami: () => import('./mogami.js').then((m) => { KRISS.mogami = m.buildMogami; }),
   louisiana: () => import('./louisiana.js').then((m) => { KRISS.louisiana = m.buildLouisiana; }),
   oregon: () => import('./oregon.js').then((m) => { KRISS.oregon = m.buildOregon; }),
   brooklyn: () => import('./brooklyn.js').then((m) => { KRISS.brooklyn = m.buildBrooklyn; }),
@@ -1167,39 +1167,10 @@ function buildModel(classId) {
     };
   }
 
-  // And the Mutsu, the owner's model of her before her rebuilding: her
-  // trunked fore funnel and her pagoda, her four turrets and her casemates.
-  if (cls.id === 'mutsu') {
-    const built = buildMutsu();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
   // And the Agincourt, the owner's model of her as she fought at Jutland:
   // her seven turrets, her casemates and her submerged tubes.
   if (cls.id === 'agincourt') {
     const built = buildAgincourt();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Takao, whose castle of a bridge and three turrets forward are the
-  // whole of what she looks like, and the Maya, her sister with No.3 landed.
-  if (cls.id === 'takao' || cls.id === 'maya') {
-    const built = cls.id === 'maya' ? buildMaya() : buildTakao();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });
@@ -1311,40 +1282,6 @@ function buildModel(classId) {
     };
   }
 
-  // And the Suzuya, the Yodo and the Mogami: the
-  // owner's models of their hulls, their bridges, their funnels and every
-  // gun they carry.
-  const textured = {
-    suzuya: buildSuzuya, yodo: buildYodo, mogami: buildMogami,
-  }[cls.id];
-  if (textured) {
-    const built = textured();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Cesare Borgia: the owner's model of her hull, her bridge, her
-  // funnels and every gun and tube she carries.
-  if (cls.id === 'borgia') {
-    const built = buildBorgia();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
   // And the Ajax: the owner's model of her hull, her bridge, her funnel and
   // every gun and tube she carried.
   if (cls.id === 'ajax') {
@@ -1422,22 +1359,6 @@ function buildModel(classId) {
   // over it, three lifts that run and two hangars under them.
   if (cls.id === 'grafzeppelin') {
     const built = buildGrafZeppelin();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-      flightDeckY: built.flightDeckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets, lifts: built.lifts,
-      deckPlane: built.deckPlane,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts), torpMounts: [],
-    };
-  }
-
-  // And the Shokaku: the owner's model of her, her runway laid afresh over
-  // it, three lifts that run and two hangars under them.
-  if (cls.id === 'shokaku') {
-    const built = buildShokaku();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
       flightDeckY: built.flightDeckY,

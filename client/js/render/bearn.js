@@ -1,3 +1,8 @@
+// DONOTREDO: the Béarn is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // Béarn, drawn from the owner's model of her.
 //
 // France's only carrier of the war: a Normandie-class battleship finished as
@@ -10,10 +15,13 @@
 // her deck evolution.
 import * as D from './bearnHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'bearn', data: D,
-  paints: { steel: 0x8e979e, steelDark: 0x5b6268, deckSteel: 0x6a6258 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her flight deck planked, in the Satsuma's teak.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her three lifts on her centreline, forward, amidships and aft.
     { z: 38, hw: 7.0, hd: 7.5, ch: 0.5 },

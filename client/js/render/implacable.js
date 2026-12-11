@@ -1,3 +1,8 @@
+// DONOTREDO: the Implacable is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Implacable, drawn from the owner's model of her.
 //
 // The last of the armoured carriers: two hundred and thirty-three metres, two
@@ -13,11 +18,13 @@
 // her hangar and her air group, and her deck evolution.
 import * as D from './implacableHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'implacable', data: D,
-  // Admiralty grey, and her armoured flight deck a dark grey steel.
-  paints: { steel: 0x5d656b, steelDark: 0x41474c, deckSteel: 0x4e5357, flightDeck: 0x55595c },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her armoured flight deck steel, in dark grey.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x55595c }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, 45 ft by 33, ahead of her island.
     { z: 58, hw: 5.0, hd: 6.85, ch: 0.5 },
