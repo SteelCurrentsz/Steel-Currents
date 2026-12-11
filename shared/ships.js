@@ -122,14 +122,14 @@ const SCHEER_SEC_CLEAR = [
 // Each bank's tubes sit where the model has them in its housing, so each
 // fires down its own lanes.
 const panzerLaunch = (lanes) => ({
-  eject: 12, stagger: 0.35, lanes, lie: 0.7, muzzle: 4.78,
+  eject: 12, stagger: 0.35, lanes, lie: 0.7, muzzle: 5.25,
   fish: { len: 7.18, r: 0.267, kind: 'g7a' },
 });
 const PANZER_TUBES = [
-  { id: 0, x: 3.721, z: -71.277, angle: 1.902, arc: 0.855, rest: 2.757, tubes: 4, my: 4.1,
-    launch: panzerLaunch([-1.059, -0.299, 0.459, 1.217]) },
-  { id: 1, x: -3.738, z: -71.279, angle: -1.902, arc: 0.855, rest: -2.757, tubes: 4, my: 4.1,
-    launch: panzerLaunch([-1.258, -0.499, 0.26, 1.018]) },
+  { id: 0, x: 3.718, z: -70.806, angle: 1.902, arc: 0.855, rest: 2.757, tubes: 4, my: 3.86,
+    launch: panzerLaunch([-1.096, -0.338, 0.421, 1.18]) },
+  { id: 1, x: -3.735, z: -70.807, angle: -1.902, arc: 0.855, rest: -2.757, tubes: 4, my: 3.86,
+    launch: panzerLaunch([-1.177, -0.418, 0.34, 1.099]) },
 ];
 // Her three twin 10.5 cm: one each side abreast her funnel, one on her
 // centreline on her after superstructure forward of Bruno.
@@ -137,9 +137,9 @@ const PANZER_105 = {
   name: '10.5 cm SK C/33', caliber: 105, role: 'aa', reload: 4.2, range: 6000, piece: 'heavy',
   elev: { min: -0.14, max: 1.40 },
   mounts: [
-    { x: -8.933, z: 8.695, angle: -1.571, arc: 1.6, rest: -0.1305, guns: 2 },
-    { x: 8.933, z: 8.695, angle: 1.571, arc: 1.6, rest: -0.1305, guns: 2 },
-    { x: 0.045, z: -33.036, angle: 3.142, arc: 2.7, rest: -3.1065, guns: 2 },
+    { x: -8.933, z: 7.82, angle: -1.571, arc: 1.6, rest: -0.1305, guns: 2 },
+    { x: 8.933, z: 7.82, angle: 1.571, arc: 1.6, rest: -0.1305, guns: 2 },
+    { x: 0.045, z: -32.161, angle: 3.142, arc: 2.7, rest: -3.1065, guns: 2 },
   ],
 };
 // The twin 3.7 cm: four of them on her decks -- a pair abreast her tower, a
@@ -149,8 +149,8 @@ const PANZER_37 = {
   elev: { min: -0.157, max: 1.48 },
 };
 const PANZER_37_DECK = [
-  { x: -4.457, z: 28.269, angle: -1.571, arc: 2.0, rest: -0.7659, guns: 2 },
-  { x: 4.475, z: 28.251, angle: 1.571, arc: 2.0, rest: 0.8049, guns: 2 },
+  { x: -4.485, z: 28.298, angle: -1.571, arc: 2.0, rest: -0.7659, guns: 2 },
+  { x: 4.504, z: 28.279, angle: 1.571, arc: 2.0, rest: 0.8049, guns: 2 },
   { x: -4.488, z: -21.666, angle: -1.571, arc: 2.0, rest: -1.5689, guns: 2 },
   { x: 4.488, z: -21.666, angle: 1.571, arc: 2.0, rest: 1.5727, guns: 2 },
 ];
@@ -178,22 +178,22 @@ const PANZER_20_SINGLES = [
 ];
 // The Scheer's sixteen 2 cm quadruples in their tubs along her upper deck.
 const SCHEER_20_QUADS = [
-  { x: 7.614, z: 40.409, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
-  { x: -7.515, z: 40.404, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
-  { x: 7.614, z: 36.868, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
-  { x: -7.515, z: 36.863, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
-  { x: 7.614, z: 33.219, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
-  { x: -7.515, z: 33.215, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
-  { x: 7.614, z: 29.474, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
-  { x: -7.515, z: 29.47, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
-  { x: 7.619, z: -21.453, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
-  { x: -7.51, z: -21.458, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
-  { x: 7.619, z: -24.994, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
-  { x: -7.51, z: -24.999, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
-  { x: 7.619, z: -28.643, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
-  { x: -7.51, z: -28.647, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
-  { x: 7.619, z: -32.387, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
-  { x: -7.51, z: -32.392, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
+  { x: 7.557, z: 40.346, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
+  { x: -7.452, z: 40.346, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
+  { x: 7.557, z: 36.805, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
+  { x: -7.452, z: 36.805, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
+  { x: 7.557, z: 33.156, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
+  { x: -7.452, z: 33.157, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
+  { x: 7.557, z: 29.411, angle: 1.571, arc: 1.7, rest: 0.7778, guns: 4 },
+  { x: -7.452, z: 29.412, angle: -1.571, arc: 1.7, rest: -0.793, guns: 4 },
+  { x: 7.556, z: -21.396, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
+  { x: -7.453, z: -21.395, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
+  { x: 7.556, z: -24.936, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
+  { x: -7.453, z: -24.936, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
+  { x: 7.556, z: -28.585, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
+  { x: -7.453, z: -28.584, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
+  { x: 7.556, z: -32.33, angle: 1.571, arc: 1.7, rest: 2.3486, guns: 4 },
+  { x: -7.453, z: -32.329, angle: -1.571, arc: 1.7, rest: -2.3638, guns: 4 },
 ];
 // The Scheer's two 4 cm singles on her quarterdeck, stowed astern.
 const SCHEER_40 = [
@@ -3178,6 +3178,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Slava is remade (Dec 2026 remake pass) off her own model.
   slava: {
     // RF Slava, the first of the Russian Navy's Project 1164 missile
     // cruisers, armed as the owner asked: a twin AK-130 130 mm dual-purpose
@@ -3236,7 +3237,7 @@ export const SHIP_CLASSES = {
     turrets: [
       // Where the model stood it (see build/prepare-slava-hull.mjs), on her
       // forecastle.
-      { id: 0, name: 'A', x: -0.006, z: 62.843, angle: 0, arc: 2.6, guns: 2, my: 12.59 },
+      { id: 0, name: 'A', x: -0.006, z: 62.843, angle: 0, arc: 2.6, guns: 2, my: 12.54 },
     ],
     gun: {
       name: '130 mm/70 AK-130', role: 'dp',
@@ -3262,13 +3263,13 @@ export const SHIP_CLASSES = {
           mounts: [
             // On her forward superstructure, one over the other, looking
             // forward: her bridge is behind both.
-            { x: 0, z: 53.154, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 15.8 },
-            { x: 0, z: 47.485, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 16.48 },
+            { x: 0, z: 53.154, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 15.76 },
+            { x: 0, z: 47.485, angle: 0, arc: 2.2, rest: 0, guns: 6, my: 16.42 },
             // Two a side on her after deckhouse, abreast her mast.
-            { x: 8.818, z: -0.559, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.31 },
-            { x: -8.785, z: -0.559, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.31 },
-            { x: 8.818, z: -7.642, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.31 },
-            { x: -8.785, z: -7.642, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.31 },
+            { x: 8.818, z: -0.559, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.27 },
+            { x: -8.785, z: -0.559, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.3 },
+            { x: 8.818, z: -7.642, angle: 1.57, arc: 1.5, rest: 1.57, guns: 6, my: 12.3 },
+            { x: -8.785, z: -7.642, angle: -1.57, arc: 1.5, rest: -1.57, guns: 6, my: 12.3 },
           ] },
       ],
     },
@@ -3279,7 +3280,7 @@ export const SHIP_CLASSES = {
     // then onto a ship close aboard -- unless somebody has gone down to one
     // and is laying it himself.
     rbu: {
-      name: 'RBU-6000', caliber: 212, tubes: 12,
+      name: 'RBU-6000', caliber: 212, tubes: 12, piece: 'rbu',
       reload: 30, traverse: 0.6, range: 5800, minRange: 300,
       // How fast its bombs leave the barrels, and how far apart a ripple falls.
       speed: 240, spread: 30, ripple: 0.25,
@@ -3295,8 +3296,8 @@ export const SHIP_CLASSES = {
         // Side by side on her forward superstructure, ahead of her bridge, where
         // the model stands them: they train round to either beam and ahead,
         // and not back over the bridge behind them.
-        { id: 0, x: 1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 15.9 },
-        { id: 1, x: -1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 15.9 },
+        { id: 0, x: 1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 16.69 },
+        { id: 1, x: -1.994, z: 40.52, angle: 0, arc: 2.6, rest: 0, my: 16.69 },
       ],
     },
     // What she fires that flies itself: her Vulcans out of their tubes,
@@ -4698,6 +4699,10 @@ export const SHIP_CLASSES = {
   // and just enough belt to keep six-inch out. What she cannot do is take a
   // hit. Anything that gets through her eighty millimetres is in her
   // machinery, and the Exeter proved it.
+  // DONOTREDO: the Graf Spee is remade (Dec 2026 remake pass): her own model in
+  // the Satsuma's colours and look, the model's strays taken off, and checked
+  // (no holes, no misshapes, nothing extra; every mounting trains about its own
+  // seat). Leave her model and this file as they are.
   spee: {
     id: 'spee',
     name: 'Admiral Graf Spee',
@@ -4763,14 +4768,14 @@ export const SHIP_CLASSES = {
       // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
-      reach: 4.78,
+      reach: 5.25,
       traverse: 0.24,
       reload: 84,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       // Out of the tubes and over her quarter, off the model's own banks:
       // four tubes side by side, long enough for a whole G7a.
       launch: {
-        eject: 12, stagger: 0.35, lanes: [-1.159, -0.399, 0.36, 1.118], lie: 0.7, muzzle: 4.78,
+        eject: 12, stagger: 0.35, lanes: [-1.159, -0.399, 0.36, 1.118], lie: 0.7, muzzle: 5.25,
         fish: { len: 7.18, r: 0.267, kind: 'g7a' },
       },
     },
@@ -4779,7 +4784,7 @@ export const SHIP_CLASSES = {
     // aeroplane, which is exactly why she carries a separate heavy
     // anti-aircraft battery and the Hipper does not.
     secondary: {
-      name: '15 cm SK C/28', role: 'surface',
+      name: '15 cm SK C/28', role: 'surface', piece: 'sec',
       reach: 6.69,
       caliber: 150, reload: 6.4, traverse: 0.32, range: 9800, sigma: 1.1,
       shells: shells(150, 3100, 2400, 152, 875, 0.11),
@@ -4832,6 +4837,10 @@ export const SHIP_CLASSES = {
   // along her upper deck, a pair of 4 cm singles on her quarterdeck. The
   // same two triple eleven-inch, the same eight fifteens, the same eighty
   // millimetres of belt.
+  // DONOTREDO: the Admiral Scheer is remade (Dec 2026 remake pass): her own model in
+  // the Satsuma's colours and look, the model's strays taken off, and checked
+  // (no holes, no misshapes, nothing extra; every mounting trains about its own
+  // seat). Leave her model and this file as they are.
   scheer: {
     id: 'scheer',
     name: 'Admiral Scheer',
@@ -4884,17 +4893,17 @@ export const SHIP_CLASSES = {
       // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
-      reach: 4.78,
+      reach: 5.25,
       traverse: 0.24,
       reload: 84,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
       launch: {
-        eject: 12, stagger: 0.35, lanes: [-1.159, -0.399, 0.36, 1.118], lie: 0.7, muzzle: 4.78,
+        eject: 12, stagger: 0.35, lanes: [-1.159, -0.399, 0.36, 1.118], lie: 0.7, muzzle: 5.25,
         fish: { len: 7.18, r: 0.267, kind: 'g7a' },
       },
     },
     secondary: {
-      name: '15 cm SK C/28', role: 'surface',
+      name: '15 cm SK C/28', role: 'surface', piece: 'sec',
       reach: 6.69,
       caliber: 150, reload: 6.4, traverse: 0.32, range: 9800, sigma: 1.1,
       shells: shells(150, 3100, 2400, 152, 875, 0.11),
@@ -7088,6 +7097,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Hagen is remade (Dec 2026 remake pass) off her own model.
   hagen: {
     // KMS Hagen, an O-class battlecruiser: the large cruisers Plan Z called
     // for in 1939 to raid the Atlantic -- a long, light hull on diesels and
@@ -7097,7 +7107,8 @@ export const SHIP_CLASSES = {
     // SK C/39 of 56 calibres in three triples -- Anton and Bruno forward,
     // Bruno superfiring, Caesar aft -- fourteen 12.8 cm in seven twins round
     // her superstructure, 5.5 cm twins on her platforms, 3 cm twins up her
-    // tower and two quadruple banks of tubes amidships.
+    // tower, 2 cm quadruples on her tower and quarterdeck and two quadruple
+    // banks of tubes amidships.
     //
     // She is drawn from the owner's model of her (see hagen.js) -- "The Third
     // Reich Navy large cruiser HAGEN" by 全斗焕, under Creative Commons
@@ -7159,23 +7170,23 @@ export const SHIP_CLASSES = {
     // (see fireTorpedoes, and fitTubes in tubes.js).
     torpedoes: {
       mounts: [
-        { id: 0, x: -12.244, z: -4.201, angle: -1.57, arc: 1.4, tubes: 4, my: 5.31 },
-        { id: 1, x: 12.244, z: -4.201, angle: 1.57, arc: 1.4, tubes: 4, my: 5.31 },
+        { id: 0, x: -12.244, z: -5.127, angle: -1.57, arc: 1.4, tubes: 4, my: 4.26 },
+        { id: 1, x: 12.244, z: -5.127, angle: 1.57, arc: 1.4, tubes: 4, my: 4.27 },
       ],
       // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'g7a',
       name: 'G7a torpedo', role: 'surface', caliber: 533,
-      reach: 4.5,
+      reach: 5.43,
       traverse: 0.2,
       reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
-      launch: { eject: 12, stagger: 0.35, lanes: [-1.328, -0.443, 0.443, 1.328], lie: 1.0, muzzle: 4.5, height: 5.31 },
+      launch: { eject: 12, stagger: 0.35, lanes: [-1.094, -0.384, 0.364, 1.091], lie: 1.0, muzzle: 5.43, height: 4.26 },
     },
     // Her 12.8 cm twins, the destroyers' gun put in a turret: two a side
     // abreast her bridge, the after pair superfiring, one a side abreast her
     // mainmast facing aft, and one on her centreline over Caesar.
     secondary: {
-      name: '12.8 cm SK C/41', role: 'surface',
+      name: '12.8 cm SK C/41', role: 'surface', piece: 'sec',
       elev: { min: -0.175, max: 0.785 },
       reach: 7.57,
       caliber: 128, reload: 5, traverse: 0.17, range: 13000, sigma: 1.35,
@@ -7183,8 +7194,8 @@ export const SHIP_CLASSES = {
       mounts: [
         { x: -11.884, z: 13.109, angle: -1.57, arc: 1.8, rest: 0, guns: 2, my: 7.74 },
         { x: 11.884, z: 13.109, angle: 1.57, arc: 1.8, rest: 0, guns: 2, my: 7.74 },
-        { x: -11.884, z: 4.237, angle: -1.57, arc: 1.8, rest: 0, guns: 2, my: 9.84 },
-        { x: 11.884, z: 4.237, angle: 1.57, arc: 1.8, rest: 0, guns: 2, my: 9.84 },
+        { x: -11.884, z: 4.237, angle: -1.57, arc: 1.8, rest: 0, guns: 2, my: 9.83 },
+        { x: 11.884, z: 4.237, angle: 1.57, arc: 1.8, rest: 0, guns: 2, my: 9.83 },
         { x: -9.702, z: -41.032, angle: -1.57, arc: 1.8, rest: -Math.PI, guns: 2, my: 7.58 },
         { x: 9.702, z: -41.032, angle: 1.57, arc: 1.8, rest: Math.PI, guns: 2, my: 7.58 },
         { x: 0, z: -55.568, angle: 3.14, arc: 2.5, rest: Math.PI, guns: 2, my: 10.63 },
@@ -7196,40 +7207,54 @@ export const SHIP_CLASSES = {
         // Her 5.5 cm Gerät 58 twins in their shields: one on her centreline on
         // the platform over Bruno and one over Caesar, and two a side on her
         // superstructure, abreast her bridge and abaft her funnel.
-        { name: '5.5 cm Gerät 58', caliber: 55, role: 'dp', reload: 1.0, range: 6000,
+        { name: '5.5 cm Gerät 58', caliber: 55, role: 'dp', reload: 1.0, range: 6000, piece: 'dp',
           elev: { min: -0.17, max: 1.57 },
           mounts: [
-            { x: -0.022, z: -66.376, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 2, my: 14.85 },
-            { x: 6.834, z: 13.202, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 2, my: 17.21 },
-            { x: -6.834, z: 13.245, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 2, my: 17.21 },
-            { x: 0.022, z: 35.838, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 18.79 },
-            { x: -6.374, z: -31.737, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 2, my: 17.17 },
-            { x: 6.374, z: -31.78, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 2, my: 17.17 },
+            { x: -0.022, z: -66.376, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 2, my: 14.5 },
+            { x: 6.834, z: 13.202, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 2, my: 16.86 },
+            { x: -6.834, z: 13.245, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 2, my: 16.86 },
+            { x: 0.022, z: 35.838, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 18.44 },
+            { x: -6.374, z: -31.737, angle: -1.57, arc: 2.2, rest: -Math.PI / 2, guns: 2, my: 16.82 },
+            { x: 6.374, z: -31.78, angle: 1.57, arc: 2.2, rest: Math.PI / 2, guns: 2, my: 16.82 },
           ] },
         // Her 3 cm Flak 38 twins: two a side on her forecastle deck abreast
         // Bruno, the rest up her tower and its platforms, and a pair abaft her
         // mainmast.
-        { name: '3 cm Flak 38', caliber: 30, role: 'aa', reload: 0.3, range: 3500,
+        { name: '3 cm Flak 38', caliber: 30, role: 'aa', reload: 0.3, range: 3500, piece: 'aa',
           elev: { min: -0.17, max: 1.48 },
           mounts: [
-            { x: -5.867, z: 30.258, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 10.58 },
-            { x: 5.867, z: 30.258, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 10.58 },
-            { x: -9.765, z: 38.739, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 8.72 },
-            { x: 9.766, z: 38.738, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 8.72 },
-            { x: 2.861, z: 26.168, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 17.54 },
-            { x: -2.86, z: 26.168, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 17.54 },
-            { x: 2.319, z: 20.846, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 19.73 },
-            { x: -2.319, z: 20.847, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 19.73 },
-            { x: -3.954, z: 19.383, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 26.6 },
-            { x: 3.955, z: 19.382, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 26.6 },
-            { x: -5.228, z: 17.201, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 22.72 },
-            { x: 5.228, z: 17.2, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 22.72 },
-            { x: 3.709, z: 15.605, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 29.27 },
-            { x: -3.578, z: 15.606, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 29.27 },
-            { x: 3.709, z: 12.666, angle: 1.57, arc: 2.6, rest: Math.PI * 3 / 4, guns: 2, my: 29.27 },
-            { x: -3.579, z: 12.666, angle: -1.57, arc: 2.6, rest: -Math.PI * 3 / 4, guns: 2, my: 29.27 },
-            { x: -4.448, z: -37.019, angle: -1.57, arc: 2.6, rest: -Math.PI * 3 / 4, guns: 2, my: 15.11 },
-            { x: 4.448, z: -37.019, angle: 1.57, arc: 2.6, rest: Math.PI * 3 / 4, guns: 2, my: 15.11 },
+            { x: -5.869, z: 30.26, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 9.77 },
+            { x: 5.869, z: 30.26, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 9.77 },
+            { x: -9.767, z: 38.74, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 7.91 },
+            { x: 9.767, z: 38.74, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 7.91 },
+            { x: 2.862, z: 26.17, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 16.73 },
+            { x: -2.862, z: 26.17, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 16.73 },
+            { x: 2.321, z: 20.848, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 18.92 },
+            { x: -2.321, z: 20.848, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 18.92 },
+            { x: -3.956, z: 19.384, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 25.79 },
+            { x: 3.956, z: 19.384, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 25.79 },
+            { x: -5.23, z: 17.203, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 21.9 },
+            { x: 5.23, z: 17.203, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 21.9 },
+            { x: 3.711, z: 15.607, angle: 1.57, arc: 2.6, rest: Math.PI / 4, guns: 2, my: 28.46 },
+            { x: -3.58, z: 15.607, angle: -1.57, arc: 2.6, rest: -Math.PI / 4, guns: 2, my: 28.46 },
+            { x: 3.711, z: 12.664, angle: 1.57, arc: 2.6, rest: Math.PI * 3 / 4, guns: 2, my: 28.46 },
+            { x: -3.58, z: 12.664, angle: -1.57, arc: 2.6, rest: -Math.PI * 3 / 4, guns: 2, my: 28.46 },
+            { x: -4.45, z: -37.021, angle: -1.57, arc: 2.6, rest: -Math.PI * 3 / 4, guns: 2, my: 14.3 },
+            { x: 4.45, z: -37.021, angle: 1.57, arc: 2.6, rest: Math.PI * 3 / 4, guns: 2, my: 14.3 },
+          ] },
+        // Her 2 cm Flakvierling 38: an open pair on the platform abaft her
+        // tower, and a shielded pair on her quarterdeck abaft Caesar.
+        { name: '2 cm Flakvierling 38', caliber: 20, role: 'aa', reload: 0.1, range: 2000, piece: 'quad',
+          elev: { min: -0.17, max: 1.57 },
+          mounts: [
+            { x: -2.487, z: -1.881, angle: -1.57, arc: 2.6, rest: -2.225, guns: 4, my: 19.56 },
+            { x: 2.487, z: -1.882, angle: 1.57, arc: 2.6, rest: 2.28, guns: 4, my: 19.56 },
+          ] },
+        { name: '2 cm Flakvierling 38', caliber: 20, role: 'aa', reload: 0.1, range: 2000, piece: 'quadA',
+          elev: { min: -0.17, max: 1.57 },
+          mounts: [
+            { x: -3.905, z: -91.589, angle: -1.57, arc: 2.6, rest: -3.037, guns: 4, my: 8.38 },
+            { x: 3.91, z: -91.589, angle: 1.57, arc: 2.6, rest: 3.037, guns: 4, my: 8.38 },
           ] },
       ],
     },
@@ -7242,6 +7267,7 @@ export const SHIP_CLASSES = {
       tertiary: [
         { caliber: 55, label: '55mm', barrels: 12, rounds: 4800 },
         { caliber: 30, label: '30mm', barrels: 36, rounds: 36000 },
+        { caliber: 20, label: '20mm', barrels: 16, rounds: 32000 },
       ],
     },
   },
@@ -27312,6 +27338,8 @@ export const FITTED_SCOUTS = {
   lorraine: { type: 'loire', squadrons: 1, per: 2, run: [179.8, -2.542, -2.242, 16.6, 1] },
   kirov: { type: 'kor1', squadrons: 1, per: 2, run: [127.7, 1.207, 1.2, 27.3, 1] },
   hannover: { type: 'arado', squadrons: 1, per: 2, run: [127.4, 1.628, 1.571, 26.4] },
+  scheer: { type: 'arado', squadrons: 1, per: 2, run: [125.5, 1.528, 1.443, 31, 1] },
+  spee: { type: 'arado', squadrons: 1, per: 2, run: [125.5, 1.528, 1.443, 31, 1] },
 };
 for (const [id, s] of Object.entries(FITTED_SCOUTS)) {
   const cls = SHIP_CLASSES[id];

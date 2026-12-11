@@ -2276,6 +2276,10 @@ export async function prepare(cfg) {
     let rest = Math.atan2(dx, dz);
     // A mounting laid fore and aft, as most are: put square on her line.
     if (spec.square) rest = Math.round(rest / (Math.PI / 2)) * (Math.PI / 2);
+    // `flip`: a mounting whose own structure stands further out behind it
+    // than its muzzles do ahead (a platform, a tub, seats and sights) faces
+    // the other way from its furthest points.
+    if (spec.flip) rest = Math.atan2(Math.sin(rest + Math.PI), Math.cos(rest + Math.PI));
     if (spec.rest === 'axis') {
       // A bank of tubes trained as the model has it: along the long way of
       // it, the way of the two that is nearer her bow.
@@ -2364,7 +2368,7 @@ export async function prepare(cfg) {
     };
     return { house: part(0), barrels: part(1), face, isBarrel };
   }
-  function boresOf(bar, guns, face, given = null) {
+  function boresOf(bar, guns, face, given = null, pitchGiven = null) {
     const xs = [];
     for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > face + 0.5) xs.push(bar.P[i]);
     xs.sort((a, b) => a - b);
@@ -2393,10 +2397,13 @@ export async function prepare(cfg) {
     // coarse model's, whose breech end lies inside the mounting) has no
     // slope to read: it takes its fellows', through its own points.
     const good = fits.filter((f) => f.long);
-    const slope = (good.length ? good : fits).reduce((s, f) => s + f.slope, 0) / (good.length || guns);
-    if (good.length && good.length < fits.length) {
+    // `pitch`: the barrels' elevation given (radians), where they are drawn
+    // in pairs one over the other and a lane's fit runs from one to the next.
+    const slope = pitchGiven !== null ? Math.tan(pitchGiven)
+      : (good.length ? good : fits).reduce((s, f) => s + f.slope, 0) / (good.length || guns);
+    if (pitchGiven !== null || (good.length && good.length < fits.length)) {
       for (const f of fits) {
-        if (f.long) continue;
+        if (f.long && pitchGiven === null) continue;
         const icpt = f.my - slope * f.mz;
         f.slope = slope; f.yAt = (z) => icpt + slope * z;
       }
@@ -2581,7 +2588,7 @@ export async function prepare(cfg) {
       // A bag is round its barrel: nothing further off any barrel's axis
       // than `bagR` goes, whatever else stands before the face.
       const f = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
-      const fits = boresOf(sp.barrels, guns, f, spec.cuts || null).fits;
+      const fits = boresOf(sp.barrels, guns, f, spec.cuts || null, spec.pitch ?? null).fits;
       const R = spec.bagR ?? 1.3;
       const T = local.T, P = local.P;
       for (let t = 0; t < T.length / 3 && spec.bags !== false; t++) {
@@ -2597,7 +2604,7 @@ export async function prepare(cfg) {
     (SKIN_CUT[kind] || (SKIN_CUT[kind] = {}))[template] = { tris: [...g0].sort((a, b) => a - b), isBarrel: sp.isBarrel };
     const { house, barrels } = sp;
     const face = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
-    const { fits, pitch } = boresOf(barrels, guns, face, spec.cuts || null);
+    const { fits, pitch } = boresOf(barrels, guns, face, spec.cuts || null, spec.pitch ?? null);
     const tz = face - inside;
     const ty = fits.reduce((a, f) => a + f.yAt(tz), 0) / guns;
     const trunnion = [0, ty, tz];
