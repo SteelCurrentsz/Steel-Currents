@@ -2648,6 +2648,70 @@ export async function prepare(cfg) {
           }
           if (ok && z1 > f + 0.15 && z0 > f - (x1 - x0 < 1.5 ? 2.5 : 1.5)) for (const t of tris) sp.isBarrel[t] = 2;
         }
+        // And a run of faces joined only to each other, drawn in one mesh
+        // with the gunhouse: a sleeve or collar round a bore at the face
+        // (the Tillman's 16-inch drew theirs so, and they stayed level as
+        // the barrels rose out of them). Close round its barrel only: no
+        // further off the bore than twice the barrel's own root, so the
+        // seats and shields of an open mounting stay where they are.
+        // (The barrel's root: the model's barrels may begin well out past
+        // the face, the bags and sleeves between.)
+        let rootZ = Infinity;
+        for (let t = 0; t < T.length / 3; t++) if (sp.isBarrel[t] === 1) for (let k = 0; k < 3; k++) rootZ = Math.min(rootZ, P[T[t * 3 + k] * 3 + 2]);
+        const near = fits.map(() => 0);
+        for (let t = 0; t < T.length / 3; t++) {
+          if (sp.isBarrel[t] !== 1) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+            if (z > Math.max(f, rootZ) + 1.5) continue;
+            let bi = 0, bd = Infinity;
+            fits.forEach((b, i) => { const d = Math.hypot(x - b.x, y - b.yAt(z)); if (d < bd) { bd = d; bi = i; } });
+            near[bi] = Math.max(near[bi], bd);
+          }
+        }
+        const lim = near.map((r) => Math.min(R, Math.max(0.12, r * 2.2)));
+        if (process.env.BAGDUMP) {
+          let bz0 = Infinity, bz1 = -Infinity, nb = 0;
+          for (let t = 0; t < T.length / 3; t++) if (sp.isBarrel[t] === 1) { nb++; for (let k = 0; k < 3; k++) { const z = P[T[t * 3 + k] * 3 + 2]; bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); } }
+          console.log(`  ${kind}: face ${f.toFixed(2)} barrels ${nb} z ${bz0.toFixed(2)}..${bz1.toFixed(2)} near ${near.map((r) => r.toFixed(2)).join('/')}`);
+        }
+        const key = new Map(), up = [];
+        const find = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+        for (let t = 0; t < T.length / 3; t++) up[t] = t;
+        for (let t = 0; t < T.length / 3; t++) {
+          if (sp.isBarrel[t]) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = T[t * 3 + k] * 3;
+            const kk = `${Math.round(P[v] * 500)},${Math.round(P[v + 1] * 500)},${Math.round(P[v + 2] * 500)}`;
+            const o = key.get(kk);
+            if (o === undefined) key.set(kk, t); else up[find(t)] = find(o);
+          }
+        }
+        const runs = new Map();
+        for (let t = 0; t < T.length / 3; t++) {
+          if (sp.isBarrel[t]) continue;
+          const r = find(t);
+          if (!runs.has(r)) runs.set(r, []);
+          runs.get(r).push(t);
+        }
+        let lifted = 0;
+        for (const tris of runs.values()) {
+          let z0 = Infinity, z1 = -Infinity, x0 = Infinity, x1 = -Infinity, ok = true;
+          for (const t of tris) for (let k = 0; k < 3 && ok; k++) {
+            const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+            z0 = Math.min(z0, z); z1 = Math.max(z1, z); x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+            if (!fits.some((b, i) => Math.hypot(x - b.x, y - b.yAt(z)) < lim[i])) ok = false;
+          }
+          if (process.env.BAGDUMP && z1 > f + 0.15 && tris.length > 8) {
+            let dm = 0;
+            for (const t of tris) for (let k = 0; k < 3; k++) { const v = T[t * 3 + k] * 3; dm = Math.max(dm, Math.min(...fits.map((b) => Math.hypot(P[v] - b.x, P[v + 1] - b.yAt(P[v + 2]))))); }
+            if (dm < 2) console.log(`  run ${tris.length} faces z ${(z0 - f).toFixed(2)}..${(z1 - f).toFixed(2)} off bore ${dm.toFixed(2)} lim ${lim.map((l) => l.toFixed(2)).join('/')} ${ok && z0 > f - 4 ? 'UP' : ''}`);
+          }
+          // Tight on its bore, a sleeve may run back deep into the gunhouse
+          // (the Tillman's 2.7 m): its after end stays hidden in there.
+          if (ok && z1 > f + 0.15 && z0 > f - 4) { for (const t of tris) sp.isBarrel[t] = 2; lifted += tris.length; }
+        }
+        if (lifted && process.env.BAGS) console.log(`${kind}: ${lifted} faces of sleeves round the bores go up with the barrels`);
       }
     }
     (SKIN_CUT[kind] || (SKIN_CUT[kind] = {}))[template] = { tris: [...g0].sort((a, b) => a - b), isBarrel: sp.isBarrel };
@@ -2674,6 +2738,7 @@ export async function prepare(cfg) {
         return { P, T, C };
       };
       house = part(0); barrels = part(1);
+      if (process.env.BAGDUMP) console.log(`  ${kind}: parts house ${house.T.length / 3} barrels ${barrels.T.length / 3}`);
     }
     const tz = face - inside;
     const ty = fits.reduce((a, f) => a + f.yAt(tz), 0) / guns;
