@@ -20,6 +20,7 @@ import {
 } from './missouriHull.data.js';
 import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
 import { steelMap, woodMap, finish } from './textures.js';
+import { satsumaMaps } from './satsumaLook.js';
 
 let cached = null;
 function slices() {
@@ -42,10 +43,19 @@ export const MOUNT_SEATS = MISSOURI_MOUNTS;
 export const SCULPT_LINES = MISSOURI_LINES;
 
 let mats = null;
+/** Her look, set by missouri.js before anything of hers is drawn. */
+let LOOK = {};
+export function missouriLook(look) {
+  LOOK = look;
+  mats = null;
+}
 export function missouriMaterials() {
   if (mats) return mats;
-  const plate = steelMap();
-  const planks = woodMap();
+  // In the Satsuma's look her plating and her teak wear the Satsuma's maps
+  // (satsumaLook.js); else the fleet's own.
+  const SL = LOOK.look === 'satsuma' ? satsumaMaps({ weathered: LOOK.weathered }) : null;
+  const plate = (SL && SL.steel) || steelMap();
+  const planks = (SL && SL.wood) || woodMap();
   mats = {
     plating: new THREE.MeshPhongMaterial({
       vertexColors: true, map: plate, specularMap: plate,

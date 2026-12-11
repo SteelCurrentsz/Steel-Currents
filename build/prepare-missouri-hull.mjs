@@ -1,3 +1,9 @@
+// DONOTREDO: the Missouri is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look (build/satsuma-recolour.mjs: her greys and teak
+// the Satsuma's, her boot topping cut straight along her waterline), and
+// checked (no holes, no misshapes, nothing extra; every mounting trains about
+// its own seat). Leave her model and this file as they are.
+//
 // Turn the owner's model of USS Missouri (BB-63) as she was in 1991 into what
 // client/js/render/missouriHull.js ships: her hull, her superstructure, her
 // funnels, her masts and every fitting on her as one painted mesh, and every
@@ -30,6 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
+import { satsumaPalette, satsumaWaterline } from './satsuma-recolour.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -474,6 +481,10 @@ for (let t = 0; t < nTri; t++) {
  * area, so that a run of faces that are one paint to the eye is one paint to
  * the decimator, and keeps its edge where another paint meets it.
  */
+/** Her planking's shade: brown, neither red nor grey. */
+function isWoodShade([r, g, b]) {
+  return r > b + 0.06 && r > 0.25 && r - g < 0.12;
+}
 function triArea(P, T, t) {
   const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
   const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
@@ -513,6 +524,19 @@ const PAL = palette(+(process.env.PALETTE || 28));
 const LIFT = +(process.env.LIFT || 1.85);
 const PALETTE = PAL.cent.map((c) => c.map((v) => Math.round(toLin(Math.min(1, v * LIFT)) * 255)));
 console.log('palette:', PAL.cent.map((c) => c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')).join(' '));
+// In the Satsuma's colours (Dec 2026 remake pass, satsuma-recolour.mjs): her
+// greys the Satsuma's by their lightness, her teak the Satsuma's teak.
+// Her own build brightens the model a great deal (LIFT), so her greys are
+// matched by the model's own lightness: its dark greys the Satsuma's dark, its
+// mid the Satsuma's steel, the rest (all her haze grey) the Satsuma's grey;
+// pure white (her markings) stays.
+const SAT_AS = {};
+for (const [k, c] of PAL.cent.entries()) {
+  const l = (c[0] + c[1] + c[2]) / 3, sat = Math.max(...c) - Math.min(...c);
+  if (isWoodShade(c)) SAT_AS[k] = 'wood';
+  else if (sat < 0.1 && l < 0.92) SAT_AS[k] = l < 0.17 ? 'dark' : l < 0.26 ? 'steel' : 'grey';
+}
+const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT, as: SAT_AS });
 
 // ---- what is hers and what trains ------------------------------------------------------
 // The model draws every gun of a kind in one piece -- all four of her turrets
@@ -1076,10 +1100,7 @@ console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points
 // Her decks: whatever faces the sky and is the colour of her planking -- her
 // main deck, which was laid in wood; her superstructure decks were painted
 // steel, and are plating.
-const isWood = (c) => {
-  const [r, g, b] = PAL.cent[c];
-  return r > b + 0.06 && r > 0.25 && r - g < 0.08;
-};
+const isWood = (c) => !!PAL.cent[c] && isWoodShade(PAL.cent[c]);
 // And the plates the model drew two-faced are drawn from both sides (2).
 const surfaceOf = (t) => {
   const [x, y, z] = faceNormal(hull, hull.T[t * 3], hull.T[t * 3 + 1], hull.T[t * 3 + 2]);
@@ -1111,10 +1132,10 @@ const LINES = measureLines(hull, st, { z0: -150, dz: 1, nz: 301, y0: -12.5, dy: 
   console.log(`lines: ${mended} stations mended`);
 }
 
-const col = new Uint8Array(hull.P.length / 3 * 3);
-for (let t = 0; t < hull.T.length / 3; t++) {
-  for (let k = 0; k < 3; k++) col.set(PALETTE[hull.C[t]], hull.T[t * 3 + k] * 3);
-}
+// Her boot topping and bottom in the Satsuma's black and red, each paint's
+// edge a line (satsuma-recolour.mjs).
+let col;
+({ hull, col } = satsumaWaterline(hull, LINES, PALETTE, SATSUMA_IDX));
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 60), length: LOA, surfaceOf, kinds: 3, compact: true });
 console.log('packed hull', packed.blob.length, 'bytes in', packed.buckets, 'slices');

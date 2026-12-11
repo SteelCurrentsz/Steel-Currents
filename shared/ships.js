@@ -11838,6 +11838,7 @@ export const SHIP_CLASSES = {
   },
 
 
+  // DONOTREDO: the Missouri is remade (Dec 2026 remake pass).
   missouri: {
     // USS Missouri (BB-63) as she was in 1991: the Iowa recommissioned for
     // the last time in 1986 and sent to the Gulf. Her nine 16-inch guns are

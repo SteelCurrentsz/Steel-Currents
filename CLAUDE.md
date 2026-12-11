@@ -564,6 +564,10 @@ before picking, and take only your own side's:
   overrides even a coloured shade). A new model moves her seats and ramp:
   copy Kashtans, missile cells and `runHeight` into her class off the build
   log and her tests.
+  The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
+  done: her own pipeline with `satsumaPalette` (greys by the model's own
+  lightness, as her LIFT is 1.85; teak by `isWoodShade`) and
+  `satsumaWaterline`; her look is set by `missouriLook` in missouri.js.
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
