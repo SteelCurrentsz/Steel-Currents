@@ -528,13 +528,14 @@ console.log('palette:', PAL.cent.map((c) => c.map((v) => Math.round(v * 255).toS
 // greys the Satsuma's by their lightness, her teak the Satsuma's teak.
 // Her own build brightens the model a great deal (LIFT), so her greys are
 // matched by the model's own lightness: its dark greys the Satsuma's dark, its
-// mid the Satsuma's steel, the rest (all her haze grey) the Satsuma's grey;
-// pure white (her markings) stays.
+// mid the Satsuma's steel, the rest (all her haze grey) the Satsuma's grey.
+// Her pure white is one untextured material on her rails round her Phalanx
+// platforms (nodes 259-261) and specks on her turret roofs: grey as well.
 const SAT_AS = {};
 for (const [k, c] of PAL.cent.entries()) {
   const l = (c[0] + c[1] + c[2]) / 3, sat = Math.max(...c) - Math.min(...c);
   if (isWoodShade(c)) SAT_AS[k] = 'wood';
-  else if (sat < 0.1 && l < 0.92) SAT_AS[k] = l < 0.17 ? 'dark' : l < 0.26 ? 'steel' : 'grey';
+  else if (sat < 0.1) SAT_AS[k] = l < 0.17 ? 'dark' : l < 0.26 ? 'steel' : 'grey';
 }
 const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT, as: SAT_AS });
 
@@ -1435,6 +1436,7 @@ for (const [k, list] of Object.entries(MOUNTS)) {
 }
 // ---- her screws -------------------------------------------------------------------------
 // Each as the model drew it, about its own hub: the middle of its blades.
+const BRONZE = [0x7c, 0x5a, 0x36].map((v) => Math.round(toLin(v / 255) * 255));
 const SCREWS = KINDS.screw.map((gi) => {
   const raw = groupMesh(gi);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -1451,7 +1453,8 @@ const SCREWS = KINDS.screw.map((gi) => {
   for (let t = 0; t < m.T.length / 3; t++) for (let k = 0; k < 3; k++) byV[m.T[t * 3 + k]] = m.C[t];
   return {
     x: +c[0].toFixed(3), y: +c[1].toFixed(3), z: +c[2].toFixed(3), r: +(Math.max(x1 - x0, y1 - y0) / 2).toFixed(2),
-    piece: packPieceCompact(m, (i) => PALETTE[byV[i]]).toString('base64'),
+    // Bronze, as she was: the model's own grey goes grey with her hull.
+    piece: packPieceCompact(m, () => BRONZE).toString('base64'),
   };
 });
 console.log('screws:', SCREWS.map((s) => `(${s.x}, ${s.y}, ${s.z}) r ${s.r}`).join(' '));
