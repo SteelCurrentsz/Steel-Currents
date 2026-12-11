@@ -28,7 +28,7 @@ const SHIP = carrier({
     // No.1, forward on her centreline.
     { z: 78, hw: 7.3, hd: 6.7, ch: 0.6 },
     // No.2, her deck-edge lift to port, where the model drew it.
-    { x: 17.9, z: 15.0, hw: 6.0, hd: 9.2, ch: 0.3 },
+    { x: 20.44, z: 15.0, hw: 6.0, hd: 9.2, ch: 0.3 },
     // No.3, aft on her centreline: the one that works her launches.
     { z: -72, hw: 7.3, hd: 6.7, ch: 0.6 },
   ],
