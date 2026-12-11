@@ -40,9 +40,9 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
+let buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildScheer, buildGuangzhou, buildSovremenny, buildSlava, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildSovremenny, buildSlava, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -60,13 +60,13 @@ const SCULPTED = {
   planes: () => Promise.all([loadZero(), loadSuisei(), loadB5n(), loadBf109(), loadJu87(),
     loadHellcat(), loadDauntless(), loadAvenger(), loadDevastator(), loadB25(), loadB29(), loadB52(), loadHeavies(), loadNavalAir()]),
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
-  scheer: () => import('./scheer.js').then((m) => { buildSpee = m.buildSpee; buildScheer = m.buildScheer; }),
+  scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.
   takao: () => import('./takao.js').then((m) => { buildTakao = m.buildTakao; buildMaya = m.buildMaya; }),
   hood: () => import('./hood.js').then((m) => { buildHood = m.buildHood; }),
   kgv: () => import('./kgv.js').then((m) => { buildKgv = m.buildKgv; }),
   soyuz: () => import('./soyuz.js').then((m) => { buildSoyuz = m.buildSoyuz; }),
-  hagen: () => import('./hagen.js').then((m) => { buildHagen = m.buildHagen; }),
+  hagen: () => import('./hagen.js').then((m) => { KRISS.hagen = m.buildHagen; }),
   morosini: () => import('./morosini.js').then((m) => { buildMorosini = m.buildMorosini; }),
   tillman: () => import('./tillman.js').then((m) => { KRISS.tillman = m.buildTillman; }),
   // Monster One, out of the Premium Equipment store's Special department.
@@ -1014,22 +1014,6 @@ function buildModel(classId) {
       return buildGenerated(cls);
     }
   }
-  // And the two Panzerschiffe, the Graf Spee and the Admiral Scheer: the
-  // owner's model of the Scheer, each armed off her own datasheet.
-  if (cls.id === 'spee' || cls.id === 'scheer') {
-    const built = cls.id === 'spee' ? buildSpee() : buildScheer();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-      deckPlane: built.deckPlane,
-    };
-  }
-
   // And the Bismarck: the owner's sculpts of her hull, her forward
   // superstructure and her guns, with what stood abaft her funnel built to her
   // plans.
@@ -1448,21 +1432,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: [],
-    };
-  }
-
-  // And the Hagen: the owner's model of her hull, her superstructure, every
-  // gun she carried and her tubes.
-  if (cls.id === 'hagen') {
-    const built = buildHagen();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
     };
   }
 

@@ -216,6 +216,16 @@ export const SEAPLANE_FITS = {
     aero: 'kor1', at: [0, 10.6, -1], base: 0, back: -9.5, front: 9.5, out: 1.2,
     cut: [[-1.4, 1.4, 9.9, 13, -11, 10]],
   },
+  // Her catapult on its turntable abaft her funnel, stowed over her port
+  // bow and trained out to eighty-one degrees off it to shoot. The model's
+  // own is left off her at build time (build/prepare-scheer-hull.mjs).
+  scheer: {
+    aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
+  },
+  // Her sister the Graf Spee's, off the same model.
+  spee: {
+    aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
+  },
   // A cross-deck catapult between her funnels, bare.
   hannover: {
     aero: 'arado', cross: true, at: [0, 6.9, -7.3], front: 8.5, draw: false,

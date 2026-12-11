@@ -69,7 +69,7 @@ const BUILDERS = {
  * hull, mountings and screws cut here: what is cut still stands for her in
  * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {} }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -130,10 +130,12 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   const guns = new Map();
   function gunPiece(kind, ix = -1) {
     // Each mounting as her model draws it, where it has its own piece.
-    const own = ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    // `pieces`: a kind drawn off another model in place of what her model
+    // drew on its seats (the owner's AK-630 on the Slava's).
+    const own = !pieces[kind] && ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
     const key = own ? `${kind}#${ix}` : kind;
     if (!guns.has(key)) {
-      const p = own || D.GUNS[kind];
+      const p = own || pieces[kind] || D.GUNS[kind];
       if (!p) throw new Error(`${id} has no ${kind} cut from her model`);
       guns.set(key, {
         house: decodePiece(p.house), guns: p.guns ? decodePiece(p.guns) : null,
@@ -252,6 +254,16 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       a = offTheTub(g, make(g, M, spec.x, y, spec.z, stowed(spec)), stowed(spec));
       a.userData.mounting = true;
       a.userData.trainRate = a.userData.trainRate || trainRate;
+    }
+    // A gun on a turret's roof (`spec.turret`) goes round with the turret:
+    // the scene puts it where its spot on the roof has trained to each frame
+    // (see `ride` in scene.js). The spot is measured with the turret trained
+    // the way the model drew it.
+    const carrier = spec.turret && !mine && (g.userData.turrets || []).find((t) => t.userData.name === spec.turret);
+    if (carrier) {
+      const x = a.position.x - carrier.position.x, z = a.position.z - carrier.position.z;
+      const c = Math.cos(-carrier.rotation.y), sn = Math.sin(-carrier.rotation.y);
+      a.userData.ride = { turret: carrier, x: x * c + z * sn, y: a.position.y - carrier.position.y, z: -x * sn + z * c };
     }
     a.userData.rest = 0;
     a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: stowed(spec) };
@@ -769,7 +781,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   const ctx = {
     CLS, LOA, BEAM, M, P, materials, gunPiece, sculpted, surfaceY: surface.surfaceY, seatY: surface.seatY, deckAt,
     zAt, keelY, deckOver, shellAt, LINES, MOUNT_SEATS: D.MOUNTS, SCREWS: D.SCREWS, MEASURED: D.MEASURED, EXTRA: D.EXTRA,
-    build, parts, charges, stowed, skin,
+    build, parts, charges, stowed, skin, hull: hullModel,
   };
   return ctx;
 }

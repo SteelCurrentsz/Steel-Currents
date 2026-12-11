@@ -133,7 +133,7 @@ import {
   buildSpee, buildScheer, panzerschiffParts, deckOver as speeSheer, shellAt as speeShellAt,
   zAt as speeZAt, keelY as speeKeelY, LOA as LOA_SCHEER, CAT as SCHEER_CAT,
 } from '../client/js/render/scheer.js';
-import { scheerSurfaceY as speeSurfaceY, MOUNT_SEATS as SCHEER_SEATS } from '../client/js/render/scheerHull.js';
+import { scheerSurfaceY as speeSurfaceY, MOUNT_SEATS as SCHEER_SEATS } from '../client/js/render/scheer.js';
 const speeParts = () => panzerschiffParts('spee');
 import { buildYamato, yamatoParts, LINES as yamatoLines, yamatoGunPiece }
   from '../client/js/render/yamato.js';
@@ -189,8 +189,8 @@ import {
 import { soyuzSurfaceY, MOUNT_SEATS as SOYUZ_SEATS } from '../client/js/render/soyuzHull.js';
 import {
   buildHagen, shellAt as hagenShellAt, keelY as hagenKeel, deckOver as hagenSheer, zAt as hagenZAt,
+  hagenSurfaceY, MOUNT_SEATS as HAGEN_SEATS, buildHagenHull, hagenMaterials,
 } from '../client/js/render/hagen.js';
-import { hagenSurfaceY, MOUNT_SEATS as HAGEN_SEATS, buildHagenHull, hagenMaterials } from '../client/js/render/hagenHull.js';
 import {
   buildMorosini, shellAt as morosiniShellAt, keelY as morosiniKeel, deckOver as morosiniSheer, zAt as morosiniZAt,
   LOA as LOA_MOROSINI,
@@ -1525,7 +1525,7 @@ check('every catapult hands her scout over where and the way the plot has her, a
     // and do not train. The Shikishima's do (the class `satsuma`).
     ['fuso', buildFuso], ['kongo', () => buildShip('kongo')], ['satsuma', () => buildShip('satsuma')],
     ['bismarck', buildBismarck],
-    ['spee', buildSpee], ['scheer', buildScheer], ['soyuz', () => buildSoyuz().group],
+    ['spee', () => buildShip('spee')], ['scheer', () => buildShip('scheer')], ['soyuz', () => buildSoyuz().group],
   ];
   const fwd = new THREE.Vector3();
   for (const [id, build] of ships) {
@@ -3934,8 +3934,10 @@ check('the KMS Hagen is commissioned after the Scharnhorst, armed as the owner a
   };
   for (const [kind, list] of Object.entries(HAGEN_SEATS)) {
     for (const st of list) {
+      // (Under a deck over it -- her tubes stand in casemates in her side,
+      // a deck under her weather deck -- what is under its own feet.)
       const top = hagenSurfaceY(st.x, st.z);
-      const deck = top > st.y + 3 ? under(st.x, st.y, st.z) : top;
+      const deck = top > st.y + 2 ? under(st.x, st.y, st.z) : top;
       assert.ok(Math.abs(deck - st.y) < 1.5 || deck < st.y + 0.05,
         `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up over a deck at ${deck}`);
     }
@@ -4015,6 +4017,9 @@ check("the Hagen's stern quarters are her side's own plating, flush and painted 
   let tested = 0;
   for (let z = -125; z <= -105; z += 0.25) {
     for (let y = 0.6; y <= 6; y += 0.2) {
+      // Bar her stern anchor, stowed in its hawse on her starboard quarter
+      // and on that side only.
+      if (z > -124.4 && z < -121.9 && y > 3.5 && y < 6.0) continue;
       const hits = [1, -1].map((sd) => hagenHullHit(built, new THREE.Vector3(sd * 40, y, z), new THREE.Vector3(-sd, 0, 0)));
       if (!hits[0] || !hits[1]) continue;
       tested++;
@@ -7247,7 +7252,7 @@ check("the Admiral Graf Spee is the Scheer's model, without the flak the Scheer 
   assert.ok(top(buildSpee, q.x, q.z) < q.y + 0.5, 'the Graf Spee is drawn with the Scheer\'s quadruple on her');
 });
 
-for (const [id, build] of [['scheer', () => buildScheer()], ['spee', () => buildSpee()]]) {
+for (const [id, build] of [['scheer', () => buildShip('scheer')], ['spee', () => buildShip('spee')]]) {
   check(`the ${SHIP_CLASSES[id].name} throws an Arado off her catapult over her port side, on the simulation's clock`, () => {
     // The girder the model drew on its turntable abaft her funnel, stowed
     // trained out to port: a car on it with an Arado, trained on round, run
@@ -23745,7 +23750,7 @@ check('the Graf Spee is built the same on both sides', () => {
   // ship and a great deal less than a hull built crooked or mirrored.
   // The model's degaussing cable, run along her deck edge where the war put
   // it, packs as slices of its own with no height to them; it is not her hull.
-  const slices = speeParts().filter((p) => p.from === 'hullModel' && p.max[1] - p.min[1] > 0.05);
+  const slices = speeParts().filter((p) => p.from === 'hull' && p.max[1] - p.min[1] > 0.05);
   assert.ok(slices.length >= 40, `only ${slices.length} slices of her hull were found`);
   // She is packed in three surfaces -- plating, planking, and plates seen
   // from both sides -- and a plate can be one surface to port and another to
@@ -23766,7 +23771,7 @@ check('the Graf Spee is built the same on both sides', () => {
     // bolted to has been swung. What is checked here is what is bolted to the
     // ship, and every one of those is compared.
     // Her hull is checked slice by slice above.
-    if (p.moving || p.from === 'hullModel') return false;
+    if (p.moving || p.from === 'hull') return false;
     const [w, h, d] = p.size;
     // Half a metre in its longest dimension is the cut, not half a cubic
     // metre: a guard rail, a ladder stringer and a stanchion are all slivers
@@ -25132,7 +25137,9 @@ check('nothing on the Graf Spee stands in mid-air or over her side', () => {
   // past her plating hangs over the sea. Both are found the same way: take
   // every piece of her, ask where its feet are, and ask what is under them.
   const parts = speeParts();
-  assert.ok(parts.length > 200, `only ${parts.length} pieces were built`);
+  // (Her hull, fittings and all, comes in some hundred length-wise slices;
+  // every gun is a piece or two of its own.)
+  assert.ok(parts.length > 150, `only ${parts.length} pieces were built`);
   const half = 186 / 2;
   const air = [];
   const over = [];
@@ -25159,8 +25166,8 @@ check('nothing on the Graf Spee stands in mid-air or over her side', () => {
     // Nor her degaussing cable, a flat ribbon along her deck edge, which is
     // out at the edge of her forecastle where `shellAt` reads her a deck
     // lower and narrower.
-    const cable = p.from === 'hullModel' && p.max[1] - p.min[1] < 0.05;
-    if (!p.moving && !cable && out > wide + 2.6 && !(p.from === 'hullModel' && t < -0.8)) {
+    const cable = p.from === 'hull' && p.max[1] - p.min[1] < 0.05;
+    if (!p.moving && !cable && out > wide + 2.6 && !(p.from === 'hull' && t < -0.8)) {
       over.push(`${p.from} out to ${out.toFixed(1)} m where she is ${wide.toFixed(1)}`);
     }
     // In the air: nothing of hers should have its feet above the highest thing
