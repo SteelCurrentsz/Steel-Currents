@@ -710,6 +710,16 @@ The recipe, per ship:
   ships; Session A's and Session B's (Brooklyn, Burke, Des Moines, Hagen,
   Lexington, Louisiana, Maryland, New Mexico, Scheer, Slava, Tillman) are
   all fixed, each checked raised 30 deg.
+  A second pass (11 Dec 2026, the Tillman's 16-inch roots left in her
+  gunhouse) lifts whole sleeves too: any run of faces lying within
+  `max(0.12, 2.2 x barrel radius at its root)` of a bore and reaching out
+  past the face (`BAGS=1` counts, `BAGDUMP=1` details). With `lathe` only
+  the true barrels are turned round; bags and sleeves go up as drawn
+  (lathed together they swelled into cones). Now on every ship a scan of
+  raised mountings flagged (49), each checked raised 30 deg; not on the
+  donotredo three (whose roots still sit 1.3-1.75 m past the trunnion). Rebuilt for it, only the `GUNS` export was taken: a full
+  rebuild changed some hulls (the Kongō's side grew dark wedges), so
+  hulls and seats stay as they were checked.
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her
