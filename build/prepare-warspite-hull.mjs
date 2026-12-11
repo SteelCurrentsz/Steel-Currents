@@ -35,7 +35,15 @@ await prepare({
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {},
   wireTubes: {},
-  innards: {},
+  // Her skeleton shares a node (98) with her outside: only its plates go.
+  innards: { runs: [98] },
+  // Her topsides (node 110) and her bulges (node 111) reach down into her
+  // boot topping: they are her side, every face cut along her paint lines.
+  hull: [51, 98, 99, 110, 111],
+  cutAll: true,
+  // The edge of her bulkhead at 74.5 m, drawn again in her topsides (node
+  // 110), standing out through her bow plating either side.
+  removeFaces: [{ node: 110, x: [4.8, 5.7], y: [0.5, 3.0], z: [74.0, 74.7] }, { node: 110, x: [-5.7, -4.8], y: [0.5, 3.0], z: [74.0, 74.7] }],
   rigging: { y: 16 },
   kinds: {
     // Her four twin 15-inch Mk I: A on her forecastle and B superfiring over

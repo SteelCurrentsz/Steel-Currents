@@ -78,7 +78,7 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *                        along its own line and sag (see tubeWires): flat ribbons
  *                        broke into dashes in the sky from most bearings
  *   floaters             { gap, near, keep }: take off whatever the export left adrift
- *   innards              { keep }: take off a War Thunder damage model's skeleton (bulkheads, decks)
+ *   innards              { keep, runs, small, below }: take off a War Thunder damage model's skeleton (bulkheads, decks)
  *   wound                the model's faces are wound to look out already: leave them
  *   cutAll               cut every face of her along her paint lines, not her shell's alone
  *   lockSeams            decimate without moving any point where two of her colours meet
@@ -864,6 +864,7 @@ export async function prepare(cfg) {
   // her plating, as streaks down her side and across her boot topping. A node
   // is her skeleton when most of it is such plates and ten or more of them
   // stand across her. INNARDS=1 lists what is found and stops.
+  const innardTris = [];
   if (cfg.innards || process.env.INNARDS) {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (const p of parts) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], p.lo[c]); hi[c] = Math.max(hi[c], p.hi[c]); }
@@ -875,7 +876,15 @@ export async function prepare(cfg) {
       const bulk = d[2] < 0.5 && d[0] > 0.3 * beam && d[1] > 3 && p.lo[1] < 0;
       const deck = d[1] < 0.5 && d[2] > 0.4 * len && d[0] > 0.2 * beam && p.hi[1] < 4;
       const keel = d[0] < 0.7 && d[2] > 0.6 * len && d[1] > 5 && p.lo[1] < -2;
+      // `small`, `below`: in those nodes too, the plates of her compartments --
+      // runs of no more than `small` faces a metre and a half or more across,
+      // wholly below `below` (her deck edge), which her plating never is.
+      if ((cfg.innards?.runs || []).includes(p.node) && cfg.innards.small && p.tris.length <= cfg.innards.small
+        && Math.max(...d) > 1.5 && p.hi[1] < (cfg.innards.below ?? 0) && !(bulk || deck || keel)) { innardTris.push(...p.tris); continue; }
       if (!bulk && !deck && !keel) continue;
+      // `runs: [node]`: a node her skeleton shares with her outside -- only its
+      // bulkheads, low decks and keel plates go.
+      if ((cfg.innards?.runs || []).includes(p.node)) innardTris.push(...p.tris);
       const q = by.get(p.node) || { bulk: 0, deck: 0, keel: 0, t: 0 };
       if (bulk) q.bulk++; if (deck) q.deck++; if (keel) q.keel++; q.t += p.tris.length;
       by.set(p.node, q);
@@ -1000,6 +1009,8 @@ export async function prepare(cfg) {
   // And which of that kind's mountings: carried through every cut below.
   const mountIx = new Map();
   const NOT_HERS = new Set();
+  for (const t of innardTris) NOT_HERS.add(t);
+  if (innardTris.length) console.log(`innards: ${innardTris.length} faces of her skeleton taken off her`);
   const keepIn = cfg.keepIn || [];
   const kept = (p) => keepIn.some((b) => inBox(b, ...p.mid));
   const claim = (b, p, opt = {}) => {

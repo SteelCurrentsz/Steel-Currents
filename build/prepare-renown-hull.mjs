@@ -36,7 +36,9 @@ await prepare({
   deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {},
   wireTubes: {},
-  innards: {},
+  // Her shell's node (90) carries her compartments too: bulkheads of a face
+  // or two that come out through her bow, and her platform decks.
+  innards: { runs: [90], small: 8, below: 8.5 },
   // The model draws her side twice over: node 4, her plating again in rings a
   // metre long with points pulled out of it (wedges hanging down across her
   // boot topping), and node 26, a strip along her waterline lying over it.
