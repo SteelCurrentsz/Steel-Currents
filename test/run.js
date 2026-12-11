@@ -198,8 +198,8 @@ import {
 import { morosiniSurfaceY, MOUNT_SEATS as MOROSINI_SEATS } from '../client/js/render/morosini.js';
 import {
   buildLeviathan, shellAt as leviathanShellAt, keelY as leviathanKeel, deckOver as leviathanSheer, zAt as leviathanZAt,
+  leviathanSurfaceY, MOUNT_SEATS as LEVIATHAN_SEATS,
 } from '../client/js/render/leviathan.js';
-import { leviathanSurfaceY, MOUNT_SEATS as LEVIATHAN_SEATS } from '../client/js/render/leviathanHull.js';
 import {
   buildCounty, shellAt as countyShellAt, keelY as countyKeel, deckOver as countySheer, zAt as countyZAt,
   countySurfaceY, MOUNT_SEATS as COUNTY_SEATS,

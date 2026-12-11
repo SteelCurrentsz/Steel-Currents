@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildHood, buildKgv, buildSoyuz, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -214,7 +214,7 @@ const SCULPTED = {
   ford: () => import('./ford.js').then((m) => { buildFord = m.buildFord; }),
   cdg: () => import('./cdg.js').then((m) => { buildCdg = m.buildCdg; }),
   kuznetsov: () => import('./kuznetsov.js').then((m) => { buildKuznetsov = m.buildKuznetsov; }),
-  leviathan: () => import('./leviathan.js').then((m) => { buildLeviathan = m.buildLeviathan; }),
+  leviathan: () => import('./leviathan.js').then((m) => { KRISS.leviathan = m.buildLeviathan; }),
   county: () => import('./county.js').then((m) => { KRISS.county = m.buildCounty; }),
   indianapolis: () => import('./indianapolis.js').then((m) => { KRISS.indianapolis = m.buildIndianapolis; }),
   alaska: () => import('./alaska.js').then((m) => { KRISS.alaska = m.buildAlaska; }),
@@ -1249,21 +1249,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: [],
-    };
-  }
-
-  // And the Leviathan: the owner's model of her hull, her superstructure and
-  // every gun she carried.
-  if (cls.id === 'leviathan') {
-    const built = buildLeviathan();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
     };
   }
 
