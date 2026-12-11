@@ -520,7 +520,9 @@ before picking, and take only your own side's:
   Ticonderoga (her Phalanx is the owner's, `build: 'phalanx'` on a battery:
   `render/phalanx.js`, one of krissShip's BUILDERS; the model's, a 150k-face
   rip, is dropped; a gun `test` in her script lets the Mk 71's sleeve elevate
-  with its barrel). A test
+  with its barrel), Tillman (her four hull sections' stepped bottoms are
+  lofted again as one skin under water, `build/loft-bottom.mjs` run as her
+  `reshape`; her Kingfishers' catapults are seaplaneFits.js's). A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,

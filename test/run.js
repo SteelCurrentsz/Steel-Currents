@@ -268,10 +268,9 @@ import { AK630 } from '../client/js/render/ak630.data.js';
 import { decodePiece as decodeSculptPiece } from '../client/js/render/sculpt.js';
 import { burkeSurfaceY, MOUNT_SEATS as BURKE_SEATS } from '../client/js/render/burkeHull.js';
 import {
-  buildTillman, shellAt as tillmanShellAt, keelY as tillmanKeel, deckOver as tillmanSheer, zAt as tillmanZAt,
+  buildTillman, tillmanSurfaceY, MOUNT_SEATS as TILLMAN_SEATS, shellAt as tillmanShellAt, keelY as tillmanKeel, deckOver as tillmanSheer, zAt as tillmanZAt,
   LOA as LOA_TILLMAN,
 } from '../client/js/render/tillman.js';
-import { tillmanSurfaceY, MOUNT_SEATS as TILLMAN_SEATS } from '../client/js/render/tillmanHull.js';
 import { ADS_REQUIRED, gateOpen } from '../client/js/premium.js';
 import * as Modding from '../shared/modding.js';
 import { createMarket } from '../server/market.js';
@@ -10074,7 +10073,7 @@ check('USS Tillman throws a Kingfisher off a catapult trained out over her quart
   assert.ok(P && P.catapult && P.type === 'kingfisher', 'she carries no Kingfisher to throw off');
   assert.equal(cls.datasheet.aircraft, P.squadrons * P.perSquadron,
     'her sheet and her air group disagree on how many scouts she carries');
-  const g = buildTillman().group;
+  const g = buildShip('tillman').group;
   const deck = g.userData.deck;
   assert.ok(deck, 'she has no catapult');
   assert.equal(deck.cats.length, 2, `she has ${deck.cats.length} catapults`);
