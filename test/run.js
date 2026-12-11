@@ -234,7 +234,7 @@ import * as YODO_SHIP from '../client/js/render/yodo.js';
 import * as MOGAMI_SHIP from '../client/js/render/mogami.js';
 import { SUZUYA_GUNS } from '../client/js/render/suzuyaHull.data.js';
 import { YODO_GUNS } from '../client/js/render/yodoHull.data.js';
-import { MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
+import { GUNS as MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
 import * as LOUISIANA_SHIP from '../client/js/render/louisiana.js';
 import * as OREGON_SHIP from '../client/js/render/oregon.js';
 import { GUNS as LOUISIANA_GUNS } from '../client/js/render/louisianaHull.data.js';
@@ -6851,7 +6851,7 @@ const JPN_CRUISERS = {
   mogami: {
     M: MOGAMI_SHIP, GUNS: MOGAMI_GUNS, next: 'takao', fullName: 'IJN Mogami', type: 'CA',
     main: 203, turrets: [2, 2, 2, 2, 2], sec: 100, secMounts: 4,
-    light: { 40: [10, [2]], 25: [28, [1]] }, kinds: ['main', 'main2', 'sec', 'aa40', 'aa'],
+    light: { 40: [10, [2]], 25: [28, [1]] }, kinds: ['main', 'sec'],
     model: 'Japanese Light Cruiser 9-大井（Ooi）', url: 'https://skfb.ly/owptR',
   },
 };
@@ -6899,12 +6899,25 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
     // roofs, and it trains with them: it is part of their gunhouses, standing
     // metres over the roofs of the low turrets, and nothing of it is left on
     // her over where they stand.
-    assert.ok(J.GUNS.main2.roof > J.GUNS.main.roof + 2, 'her superfiring turrets have nothing on their roofs');
-    const supers = cls.turrets.filter((t) => t.piece === 'main2');
-    assert.equal(supers.length, 2, 'she has not two superfiring turrets');
-    for (const t of supers) {
-      const st = J.M.MOUNT_SEATS.main2.find((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.6);
-      assert.ok(surf(t.x, t.z) < st.y + 1.5, `something of her stands ${surf(t.x, t.z)} m up over ${t.name}`);
+    if (J.GUNS.main2) {
+      assert.ok(J.GUNS.main2.roof > J.GUNS.main.roof + 2, 'her superfiring turrets have nothing on their roofs');
+      const supers = cls.turrets.filter((t) => t.piece === 'main2');
+      assert.equal(supers.length, 2, 'she has not two superfiring turrets');
+      for (const t of supers) {
+        const st = J.M.MOUNT_SEATS.main2.find((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.6);
+        assert.ok(surf(t.x, t.z) < st.y + 1.5, `something of her stands ${surf(t.x, t.z)} m up over ${t.name}`);
+      }
+    } else {
+      // Cut one by one (kriss-hull), each turret its own mounting: the two
+      // superfiring ones carry their tripods, which stand metres over the
+      // roofs of the others.
+      const roofs = J.GUNS.main.each.map((p) => (p || J.GUNS.main).roof).sort((a, b) => b - a);
+      assert.ok(roofs[1] > roofs[2] + 2, 'her superfiring turrets have nothing on their roofs');
+      for (const t of cls.turrets) {
+        const st = J.M.MOUNT_SEATS.main.find((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.6);
+        assert.ok(st, `${t.name} has no seat`);
+        assert.ok(surf(t.x, t.z) < st.y + 1.5, `something of her stands ${surf(t.x, t.z)} m up over ${t.name}`);
+      }
     }
     // Every barrel that elevates is laid level on its cradle, its muzzles out
     // ahead of its trunnions.

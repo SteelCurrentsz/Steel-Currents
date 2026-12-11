@@ -15588,6 +15588,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Mogami is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   mogami: {
     // IJN Mogami, the first of her class, completed in 1935 with fifteen
     // 155 mm in triple turrets and re-armed in 1939 as the heavy cruiser she
@@ -15637,8 +15642,8 @@ export const SHIP_CLASSES = {
       // over No.5 aft, both facing astern, each where the model stood it.
       { id: 0, name: 'No.1', x: 0.005, z: 64.982, angle: 0, arc: 2.6, rest: -0.0011, guns: 2, my: 6.79 },
       { id: 1, name: 'No.2', x: 0.005, z: 50.766, angle: 0, arc: 2.6, rest: -0.0083, guns: 2, my: 6.72 },
-      { id: 2, name: 'No.3', x: 0.005, z: 41.629, angle: 0, arc: 2.6, rest: -0.004, guns: 2, my: 9.49, piece: 'main2' },
-      { id: 3, name: 'No.4', x: 0.005, z: -49.595, angle: -3.14, arc: 2.6, rest: -3.1338, guns: 2, my: 9.86, piece: 'main2' },
+      { id: 2, name: 'No.3', x: 0.005, z: 41.629, angle: 0, arc: 2.6, rest: -0.004, guns: 2, my: 9.49 },
+      { id: 3, name: 'No.4', x: 0.005, z: -49.595, angle: -3.14, arc: 2.6, rest: -3.1338, guns: 2, my: 9.86 },
       { id: 4, name: 'No.5', x: 0.005, z: -59.001, angle: -3.14, arc: 2.6, rest: -3.1352, guns: 2, my: 7.09 },
     ],
     gun: {
@@ -15682,7 +15687,7 @@ export const SHIP_CLASSES = {
     },
     // Her four twin 100 mm/65 Type 98, two a side abreast her funnel.
     secondary: {
-      name: '100 mm/65 Type 98', role: 'dp',
+      name: '100 mm/65 Type 98', role: 'dp', piece: 'sec',
       elev: { min: -0.175, max: 1.57 },
       reach: 5.04,
       // The Akizukis' gun: a thirteen-kilogram shell at a thousand and ten

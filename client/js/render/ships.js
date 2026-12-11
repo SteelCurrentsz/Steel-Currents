@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildGuangzhou, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -223,7 +223,7 @@ const SCULPTED = {
   borgia: () => import('./borgia.js').then((m) => { buildBorgia = m.buildBorgia; }),
   suzuya: () => import('./suzuya.js').then((m) => { buildSuzuya = m.buildSuzuya; }),
   yodo: () => import('./yodo.js').then((m) => { buildYodo = m.buildYodo; }),
-  mogami: () => import('./mogami.js').then((m) => { buildMogami = m.buildMogami; }),
+  mogami: () => import('./mogami.js').then((m) => { KRISS.mogami = m.buildMogami; }),
   louisiana: () => import('./louisiana.js').then((m) => { KRISS.louisiana = m.buildLouisiana; }),
   oregon: () => import('./oregon.js').then((m) => { KRISS.oregon = m.buildOregon; }),
   brooklyn: () => import('./brooklyn.js').then((m) => { KRISS.brooklyn = m.buildBrooklyn; }),
@@ -1297,11 +1297,11 @@ function buildModel(classId) {
     };
   }
 
-  // And the Suzuya, the Yodo and the Mogami: the
+  // And the Suzuya and the Yodo: the
   // owner's models of their hulls, their bridges, their funnels and every
   // gun they carry.
   const textured = {
-    suzuya: buildSuzuya, yodo: buildYodo, mogami: buildMogami,
+    suzuya: buildSuzuya, yodo: buildYodo,
   }[cls.id];
   if (textured) {
     const built = textured();
