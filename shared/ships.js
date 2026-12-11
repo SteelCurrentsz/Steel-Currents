@@ -4067,6 +4067,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the County is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   county: {
     // HMS County, a County-class heavy cruiser of the London group, laid down
     // to the Washington Treaty's ten thousand tons: eight 8 in in four twin
@@ -4144,10 +4149,10 @@ export const SHIP_CLASSES = {
     // other's mirror, so each has its own lanes.
     torpedoes: {
       mounts: [
-        { id: 0, x: 7.574, z: -6.527, angle: 1.57, arc: 0.8, rest: Math.PI, tubes: 4, my: 8.31,
+        { id: 0, x: 7.724, z: -6.527, angle: 1.57, arc: 0.8, rest: Math.PI, tubes: 4, my: 8.31,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.6, -0.829, -0.059, 0.712], lie: 0.2, muzzle: 3.77, height: 8.31,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
-        { id: 1, x: -7.877, z: -6.527, angle: -1.57, arc: 0.8, rest: Math.PI, tubes: 4, my: 8.32,
+        { id: 1, x: -7.727, z: -6.527, angle: -1.57, arc: 0.8, rest: Math.PI, tubes: 4, my: 8.32,
           launch: { eject: 12, stagger: 0.35, lanes: [-0.713, 0.058, 0.827, 1.603], lie: 0.2, muzzle: 3.77, height: 8.32,
             fish: { len: 6.6, r: 0.267, kind: 'mk1' } } },
       ],
@@ -4162,17 +4167,17 @@ export const SHIP_CLASSES = {
     // Her four twin 4 in Mk XIX HA mountings, two a side abreast her funnels:
     // the forward pair facing ahead and the after pair astern.
     secondary: {
-      name: '4"/45 QF Mk XVI', role: 'dp',
+      name: '4"/45 QF Mk XVI', role: 'dp', piece: 'sec',
       // Ten below the horizontal to eighty up.
       elev: { min: -0.175, max: 1.396 },
       reach: 3.54,
       caliber: 102, reload: 3.6, traverse: 0.4, range: 7600, sigma: 1.1,
       shells: shells(102, 1300, 1150, 50, 811, 0.06),
       mounts: [
-        { x: -7.436, z: -1.313, angle: -1.4, arc: 1.75, rest: 0, guns: 2, my: 12.14 },
-        { x: 7.134, z: -1.313, angle: 1.4, arc: 1.75, rest: 0, guns: 2, my: 12.14 },
-        { x: -7.445, z: -13.012, angle: -1.74, arc: 1.75, rest: -Math.PI, guns: 2, my: 12.14 },
-        { x: 7.143, z: -13.012, angle: 1.74, arc: 1.75, rest: Math.PI, guns: 2, my: 12.14 },
+        { x: -7.286, z: -1.282, angle: -1.4, arc: 1.75, rest: 0, guns: 2, my: 12.14 },
+        { x: 7.284, z: -1.282, angle: 1.4, arc: 1.75, rest: 0, guns: 2, my: 12.14 },
+        { x: -7.295, z: -13.042, angle: -1.74, arc: 1.75, rest: -Math.PI, guns: 2, my: 12.14 },
+        { x: 7.293, z: -13.042, angle: 1.74, arc: 1.75, rest: Math.PI, guns: 2, my: 12.14 },
       ],
     },
     aa: {
@@ -4183,22 +4188,22 @@ export const SHIP_CLASSES = {
         { name: '2-pdr Mk VIII', caliber: 40, role: 'aa', reload: 0.45, range: 3600, piece: 'pompom',
           elev: { min: -0.17, max: 1.40 },
           mounts: [
-            { x: -7.243, z: 16.197, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 8, my: 12.94 },
-            { x: 6.94, z: 16.763, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 8, my: 12.94 },
-            { x: -6.791, z: -29.94, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 8, my: 12.94 },
-            { x: 6.488, z: -30.999, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 8, my: 12.94 },
+            { x: -6.944, z: 16.479, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 8, my: 12.94 },
+            { x: 6.94, z: 16.479, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 8, my: 12.94 },
+            { x: -6.493, z: -29.657, angle: -1.57, arc: 1.9, rest: -1.5708, guns: 8, my: 12.94 },
+            { x: 6.489, z: -31.282, angle: 1.57, arc: 1.9, rest: 1.5708, guns: 8, my: 12.94 },
           ] },
         // Her two quadruple 0.5 in Vickers, on the wings of her bridge.
         { name: '0.5 in Vickers Mk III', caliber: 13, role: 'aa', reload: 0.15, range: 1400, piece: 'mg',
           mounts: [
-            { x: -7.083, z: 35.009, angle: -1.4, arc: 1.9, rest: -1.5708, guns: 4, my: 14.92 },
-            { x: 6.78, z: 35.009, angle: 1.4, arc: 1.9, rest: 1.5708, guns: 4, my: 14.92 },
+            { x: -6.933, z: 35.009, angle: -1.4, arc: 1.9, rest: -1.5708, guns: 4, my: 14.92 },
+            { x: 6.93, z: 35.009, angle: 1.4, arc: 1.9, rest: 1.5708, guns: 4, my: 14.92 },
           ] },
         // And two single Oerlikons, abaft her mainmast.
         { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           mounts: [
-            { x: -4.515, z: -34.361, angle: -1.9, arc: 1.7, rest: -1.5732, guns: 1, my: 14.63 },
-            { x: 4.211, z: -34.361, angle: 1.9, arc: 1.7, rest: 1.5724, guns: 1, my: 14.63 },
+            { x: -4.272, z: -34.361, angle: -1.9, arc: 1.7, rest: -1.5732, guns: 1, my: 14.63 },
+            { x: 4.268, z: -34.361, angle: 1.9, arc: 1.7, rest: 1.5724, guns: 1, my: 14.63 },
           ] },
       ],
     },
