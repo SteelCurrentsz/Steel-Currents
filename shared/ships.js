@@ -21260,6 +21260,7 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Higgins boat is remade (Dec 2026 remake pass).
   higgins: {
     // The Higgins boat: the LCVP, Landing Craft, Vehicle, Personnel, that
     // Andrew Higgins built in New Orleans by the twenty thousand and that put
