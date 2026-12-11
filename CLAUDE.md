@@ -547,7 +547,14 @@ before picking, and take only your own side's:
   (kriss-hull with `carrier`, but hornet.js stays her own module for the
   Doolittle deckload; it reads the kriss data, `LOOK` sets the Satsuma look;
   her quad abaft the island and a platform stood on the model's flight deck,
-  so `floaters.keep` holds them; Bofors barrels stand raised, `BOFORS` test).
+  so `floaters.keep` holds them; Bofors barrels stand raised, `BOFORS` test), Nimitz and
+  Ford (their own scripts, recoloured by `build/satsuma-recolour.mjs`:
+  `satsumaPalette` maps greys to the Satsuma's, `as` sets an index by hand;
+  `satsumaWaterline` cuts at the waterline and boot top and paints them).
+  The Ford's flight deck is drawn from a picture of the model's own deck
+  texture from overhead (`FORD_DECK_MARKS`, 0.1 m a pixel; her lifts' tops
+  too): a face at a time her markings came out ragged. `deckGeo`/`deckMat` in
+  supercarrier.js; `userData.keepUv` keeps its UVs through `mergeStatic`.
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.

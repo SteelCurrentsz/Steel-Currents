@@ -1,3 +1,8 @@
+// DONOTREDO: the Gerald R. Ford is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, and checked (no holes, no misshapes, nothing
+// extra; every mounting trains about its own seat). Leave her model and this
+// file as they are.
+//
 // USS Gerald R. Ford, CVN-78, drawn from the owner's model of her.
 //
 // The first of the new class: a hundred thousand tons, two new reactors with
@@ -23,15 +28,18 @@
 // her three lifts, and her deck cycle off her two bow catapults and her
 // helicopter spot.
 import { supercarrier } from './supercarrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 import {
-  FORD_HULL_B64, FORD_SURFACE, FORD_DECK, FORD_ISLAND, FORD_GUNS, FORD_MOUNTS, FORD_LINES, FORD_LIFTS,
+  FORD_HULL_B64, FORD_SURFACE, FORD_DECK, FORD_ISLAND, FORD_GUNS, FORD_MOUNTS, FORD_LINES, FORD_LIFTS, FORD_DECK_MARKS,
 } from './fordHull.data.js';
 
 const SHIP = supercarrier({
   id: 'ford', label: 'Ford',
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: { steel: SATSUMA_GEAR.steel, steelDark: SATSUMA_GEAR.steelDark }, look: 'satsuma', weathered: true, lift: false,
   data: {
     HULL_B64: FORD_HULL_B64, SURFACE: FORD_SURFACE, DECK: FORD_DECK, ISLAND: FORD_ISLAND,
-    GUNS: FORD_GUNS, MOUNTS: FORD_MOUNTS, LINES: FORD_LINES, LIFTS: FORD_LIFTS,
+    GUNS: FORD_GUNS, MOUNTS: FORD_MOUNTS, LINES: FORD_LINES, LIFTS: FORD_LIFTS, DECK_MARKS: FORD_DECK_MARKS,
   },
   // Her hangar, on the deck the model's hangar doors open onto, from abaft her
   // port lift to forward of her forward starboard one; each door abreast its

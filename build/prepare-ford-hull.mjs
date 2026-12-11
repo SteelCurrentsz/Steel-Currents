@@ -207,7 +207,7 @@ const nodeName = (n) => (j.nodes[n] && j.nodes[n].name) || '';
 // the texture. A face here is one colour, so each face of it that looks at the
 // sky is cut into triangles no more than DECK_CUT across before it is painted,
 // and the decimator joins up again whatever of them are one paint.
-const DECK_CUT = +(process.env.DECK_CUT || 1.2);
+const DECK_CUT = +(process.env.DECK_CUT || Infinity);
 {
   const P = model.P, UV = model.UV, T = model.T;
   const T2 = [], G2 = [], L2 = [], M2 = [];
@@ -381,6 +381,97 @@ for (let t = 0; t < nTri; t++) {
   const grey = sum.map((v) => toLin(v / Math.max(1, n)));
   for (const t of plain) for (let k = 0; k < 3; k++) rgb[t * 3 + k] = grey[k];
   console.log(`flight deck: ${n} faces of plain deck grey, ${grey.map((v) => toSrgb(v).toFixed(2)).join(' ')}`);
+}
+// ---- her flight deck's markings -----------------------------------------------------------
+// Painted a face at a time her markings came out ragged and speckled, the
+// texture's grime on their edges. They are drawn instead as a picture of her
+// flight deck from overhead, every DECK_PX metres a pixel, read off the
+// model's own texture under her flight deck: plain deck clear, each marking
+// snapped to its paint and its edges smoothed (see supercarrier.js).
+const DECK_PX = 0.1;
+let DECK_MARKS = null;
+{
+  // Her flight deck and her lifts' tops, which are her flight deck when up.
+  const isDeck = (t) => nodeName(model.G[t]) === 'ship_deck_ship_0' || nodeName(model.L[t]) === 'ship_deck_ship_0'
+    || /^elevator_(right_front|right_back|left_back)$/.test(nodeName(model.G[t]));
+  const P = model.P, UV = model.UV, T = model.T;
+  const tris = [];
+  const heights = new Map();
+  for (let t = 0; t < nTri; t++) {
+    if (!isDeck(t)) continue;
+    const v = [0, 1, 2].map((k) => T[t * 3 + k]);
+    const ys = v.map((i) => P[i * 3 + 1]);
+    if (Math.max(...ys) - Math.min(...ys) > 0.05) continue;
+    const y = Math.round(ys[0] * 10) / 10;
+    const ux = P[v[1] * 3] - P[v[0] * 3], uz = P[v[1] * 3 + 2] - P[v[0] * 3 + 2];
+    const wx = P[v[2] * 3] - P[v[0] * 3], wz = P[v[2] * 3 + 2] - P[v[0] * 3 + 2];
+    heights.set(y, (heights.get(y) || 0) + Math.abs(ux * wz - uz * wx) / 2);
+    tris.push(t);
+  }
+  if (process.env.DECKHIST) {
+    const h2 = new Map();
+    for (let t = 0; t < nTri; t++) {
+      const v = [0, 1, 2].map((k) => T[t * 3 + k]); const ys = v.map((i) => P[i * 3 + 1]);
+      if (Math.max(...ys) - Math.min(...ys) > 0.05 || ys[0] < 14) continue;
+      const k = `${ys[0].toFixed(1)} ${nodeName(model.G[t])}|${nodeName(model.L[t])} m${model.M[t]}`;
+      h2.set(k, (h2.get(k) || 0) + 1);
+    }
+    for (const [k, n] of [...h2].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(n, k);
+  }
+  // Her flight deck is the highest of its levels with any size to it; the slab's
+  // underside lies under it.
+  const top = Math.max(...[...heights].filter(([, a]) => a > 1000).map(([y]) => y));
+  const on = tris.filter((t) => P[T[t * 3] * 3 + 1] > top - 0.5 && P[T[t * 3] * 3 + 1] < top + 0.2);
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const t of on) for (let k = 0; k < 3; k++) {
+    const i = T[t * 3 + k];
+    x0 = Math.min(x0, P[i * 3]); x1 = Math.max(x1, P[i * 3]); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]);
+  }
+  // Across the picture is along her (z), down it across her (x).
+  const W = Math.ceil((z1 - z0) / DECK_PX), H = Math.ceil((x1 - x0) / DECK_PX);
+  const rgbA = new Float32Array(W * H * 3);
+  const hit = new Uint8Array(W * H);
+  const samp = (tex, u, w, o) => {
+    const fx = (((u % 1) + 1) % 1) * tex.w - 0.5, fy = (((w % 1) + 1) % 1) * tex.h - 0.5;
+    const ix = Math.floor(fx), iy = Math.floor(fy), ax = fx - ix, ay = fy - iy;
+    for (let k = 0; k < 3; k++) {
+      const g = (xx, yy) => toLin(tex.data[((((yy % tex.h) + tex.h) % tex.h) * tex.w + (((xx % tex.w) + tex.w) % tex.w)) * 3 + k] / 255);
+      o[k] = (g(ix, iy) * (1 - ax) + g(ix + 1, iy) * ax) * (1 - ay) + (g(ix, iy + 1) * (1 - ax) + g(ix + 1, iy + 1) * ax) * ay;
+    }
+  };
+  const c = [0, 0, 0];
+  for (const t of on) {
+    const p = PAINT[model.M[t]];
+    if (!p || !p.tex) continue;
+    const v = [0, 1, 2].map((k) => T[t * 3 + k]);
+    const ax = P[v[0] * 3], az = P[v[0] * 3 + 2], bx = P[v[1] * 3], bz = P[v[1] * 3 + 2], cx = P[v[2] * 3], cz = P[v[2] * 3 + 2];
+    const det = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    if (Math.abs(det) < 1e-9) continue;
+    const i0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - z0) / DECK_PX)), i1 = Math.min(W - 1, Math.ceil((Math.max(az, bz, cz) - z0) / DECK_PX));
+    const j0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / DECK_PX)), j1 = Math.min(H - 1, Math.ceil((Math.max(ax, bx, cx) - x0) / DECK_PX));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const pz = z0 + (i + 0.5) * DECK_PX, px = x0 + (j + 0.5) * DECK_PX;
+      const l1 = ((bz - pz) * (cx - px) - (bx - px) * (cz - pz)) / det;
+      const l2 = ((cz - pz) * (ax - px) - (cx - px) * (az - pz)) / det;
+      const l3 = 1 - l1 - l2;
+      if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+      const u = l1 * UV[v[0] * 2] + l2 * UV[v[1] * 2] + l3 * UV[v[2] * 2];
+      const w = l1 * UV[v[0] * 2 + 1] + l2 * UV[v[1] * 2 + 1] + l3 * UV[v[2] * 2 + 1];
+      samp(p.tex, u, w, c);
+      const o = j * W + i;
+      for (let k = 0; k < 3; k++) rgbA[o * 3 + k] = toSrgb(c[k] * p.f[k]);
+      hit[o] = 1;
+    }
+  }
+  if (process.env.DECKRAW) {
+    const img = Buffer.alloc(W * H * 3);
+    for (let o = 0; o < W * H; o++) for (let k = 0; k < 3; k++) img[o * 3 + k] = Math.round(Math.max(0, Math.min(1, rgbA[o * 3 + k])) * 255);
+    await sharp(img, { raw: { width: W, height: H, channels: 3 } }).png().toFile(process.env.DECKRAW);
+    console.log('deck raw', W, H, process.env.DECKRAW);
+  }
+  DECK_MARKS = { rgbA, hit, W, H, x0, z0, y: top };
+  console.log(`flight deck markings: ${W} x ${H} at ${DECK_PX} m, ${on.length} faces at ${top} m`);
+  if (process.env.DECKONLY) process.exit(0);
 }
 if (process.env.SIDES) {
   // What her sides are painted, by height: a look at the texture under them.
@@ -1084,6 +1175,81 @@ console.log('her lines: keel amidships', LINES.keel[168].toFixed(2), 'half-bread
 // edge a line (satsuma-recolour.mjs).
 let col;
 ({ hull, col } = satsumaWaterline(hull, LINES, PALETTE, SATSUMA_IDX, { deck: FD }));
+// Her flight deck's faces come out of her hull, to be drawn with the picture of
+// it (DECK_MARKS above): every face up at her flight deck's height over the
+// picture. The picture's colours are run out past its edges a few pixels, so
+// a face reaching a hair beyond what was read is not black at its edge.
+let DECK_MESH = null;
+{
+  const M = DECK_MARKS, P = hull.P, T = hull.T;
+  const keep = [], out = [];
+  for (let t = 0; t < T.length / 3; t++) {
+    const v = [0, 1, 2].map((k) => T[t * 3 + k]);
+    const ys = v.map((i) => P[i * 3 + 1]);
+    const flat = ys.every((y) => Math.abs(y - M.y) < 0.06);
+    const ux = P[v[1] * 3] - P[v[0] * 3], uz = P[v[1] * 3 + 2] - P[v[0] * 3 + 2];
+    const wx = P[v[2] * 3] - P[v[0] * 3], wz = P[v[2] * 3 + 2] - P[v[0] * 3 + 2];
+    const up = uz * wx - ux * wz > 0;
+    const cx = (P[v[0] * 3] + P[v[1] * 3] + P[v[2] * 3]) / 3, cz = (P[v[0] * 3 + 2] + P[v[1] * 3 + 2] + P[v[2] * 3 + 2]) / 3;
+    const i = Math.floor((cz - M.z0) / DECK_PX), j = Math.floor((cx - M.x0) / DECK_PX);
+    const on = flat && up && i >= 0 && i < M.W && j >= 0 && j < M.H && M.hit[j * M.W + i];
+    (on ? out : keep).push(t);
+  }
+  // The faces taken out, their points in centimetres off her middle.
+  const map = new Map(), pts = [], tri = [];
+  for (const t of out) for (let k = 0; k < 3; k++) {
+    const v = T[t * 3 + k];
+    let w = map.get(v);
+    if (w === undefined) { w = pts.length / 2; map.set(v, w); pts.push(Math.round(P[v * 3] * 100), Math.round(P[v * 3 + 2] * 100)); }
+    tri.push(w);
+  }
+  const T2 = [], S2 = [];
+  for (const t of keep) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); if (hull.S) S2.push(hull.S[t]); }
+  hull = { ...hull, T: T2, ...(hull.S ? { S: S2 } : {}) };
+  // The picture: her deck's grime neutral grey, her markings their own paint.
+  const { W, H, rgbA, hit } = M;
+  const img = Buffer.alloc(W * H * 3);
+  const done = new Uint8Array(hit);
+  const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  for (let o = 0; o < W * H; o++) {
+    if (!hit[o]) continue;
+    let r = rgbA[o * 3], g = rgbA[o * 3 + 1], b = rgbA[o * 3 + 2];
+    const l = lum(r, g, b), sat = Math.max(r, g, b) - Math.min(r, g, b);
+    // Grey where there is little colour, fading in over a band so no edge.
+    const k = Math.max(0, Math.min(1, (sat - 0.08) / 0.1));
+    r = l + (r - l) * k; g = l + (g - l) * k; b = l + (b - l) * k;
+    img[o * 3] = Math.round(Math.max(0, Math.min(1, r)) * 255);
+    img[o * 3 + 1] = Math.round(Math.max(0, Math.min(1, g)) * 255);
+    img[o * 3 + 2] = Math.round(Math.max(0, Math.min(1, b)) * 255);
+  }
+  for (let pass = 0; pass < 6; pass++) {
+    const next = new Uint8Array(done);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const o = j * W + i;
+      if (done[o]) continue;
+      const s = [0, 0, 0]; let n = 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= W || jj >= H || !done[jj * W + ii]) continue;
+        for (let k = 0; k < 3; k++) s[k] += img[(jj * W + ii) * 3 + k];
+        n++;
+      }
+      if (!n) continue;
+      for (let k = 0; k < 3; k++) img[o * 3 + k] = Math.round(s[k] / n);
+      next[o] = 1;
+    }
+    done.set(next);
+  }
+  const jpg = await sharp(img, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+  if (process.env.DECKPIC) writeFileSync(process.env.DECKPIC, jpg);
+  DECK_MESH = {
+    y: M.y, x0: +M.x0.toFixed(3), z0: +M.z0.toFixed(3), w: +(W * DECK_PX).toFixed(3), h: +(H * DECK_PX).toFixed(3),
+    pts: Buffer.from(new Int16Array(pts).buffer).toString('base64'),
+    tri: Buffer.from(new Uint32Array(tri).buffer).toString('base64'),
+    pic: `data:image/jpeg;base64,${jpg.toString('base64')}`,
+  };
+  console.log(`flight deck: ${out.length} faces drawn with her deck's picture (${(jpg.length / 1e3).toFixed(0)} kB), ${keep.length} left in her hull`);
+}
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 70), length: LOA, surfaceOf, kinds: 3, compact: true });
 console.log('packed hull', packed.blob.length, 'bytes in', packed.buckets, 'slices');
@@ -1276,6 +1442,25 @@ const LIFTS = LIFT_SETS.map((set) => {
   }
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const local = { ...m, P: m.P.map((v, i) => (i % 3 === 0 ? v - cx : i % 3 === 1 ? v - top : v - cz)) };
+  // Its top is drawn with her flight deck's picture (DECK_MARKS), so it comes
+  // out of the slab: every face looking up at the slab's top.
+  const TT = [], RT = [], RC = [], RL = [];
+  const LP = local.P;
+  for (let t = 0; t < local.T.length / 3; t++) {
+    const v = [0, 1, 2].map((k) => local.T[t * 3 + k]);
+    const flat = v.every((i) => LP[i * 3 + 1] > -0.06);
+    const ux = LP[v[1] * 3] - LP[v[0] * 3], uz = LP[v[1] * 3 + 2] - LP[v[0] * 3 + 2];
+    const wx = LP[v[2] * 3] - LP[v[0] * 3], wz = LP[v[2] * 3 + 2] - LP[v[0] * 3 + 2];
+    if (flat && uz * wx - ux * wz > 0) TT.push(...v);
+    else { RT.push(...v); RC.push(local.C[t]); RL.push(local.LF[t]); }
+  }
+  const tmap = new Map(), tpts = [], ttri = [];
+  for (const v of TT) {
+    let w = tmap.get(v);
+    if (w === undefined) { w = tpts.length / 2; tmap.set(v, w); tpts.push(Math.round(LP[v * 3] * 100), Math.round(LP[v * 3 + 2] * 100)); }
+    ttri.push(w);
+  }
+  local.T = RT; local.C = RC; local.LF = RL;
   const w = reduce(local, 1e9, 0);
   const hd = creaseNormals(w);
   const byV = new Uint8Array(hd.P.length / 3);
@@ -1284,6 +1469,10 @@ const LIFTS = LIFT_SETS.map((set) => {
     x: +cx.toFixed(3), z: +cz.toFixed(3), y: +top.toFixed(3),
     hw: +((x1 - x0) / 2).toFixed(3), hd: +((z1 - z0) / 2).toFixed(3),
     piece: packPieceCompact(hd, (i) => PALETTE[byV[i]]).toString('base64'),
+    top: {
+      pts: Buffer.from(new Int16Array(tpts).buffer).toString('base64'),
+      tri: Buffer.from(new Uint16Array(ttri).buffer).toString('base64'),
+    },
   };
 });
 for (const l of LIFTS) console.log(`lift at (${l.x}, ${l.z}), ${(l.hw * 2).toFixed(1)} by ${(l.hd * 2).toFixed(1)} m, top ${l.y}`);
@@ -1355,6 +1544,9 @@ writeFileSync(OUT_DATA,
   + `// Her flight deck: its height, its ends, and how far out it runs each way\n`
   + `// every half metre.\n`
   + `export const FORD_DECK = ${JSON.stringify({ y: FD, aft: FD_AFT, fwd: FD_FWD, z0: plan.z0, dz: plan.dz, nz: plan.nz, port: round(plan.port, 1), stbd: round(plan.stbd, 1) })};\n`
+  + `// Her flight deck's faces and the picture they are drawn with (from overhead,\n`
+  + `// across it along her from z0, down it across her from x0; points in cm).\n`
+  + `export const FORD_DECK_MARKS = ${JSON.stringify(DECK_MESH)};\n`
   + `// Her island, which nothing on her deck is laid across.\n`
   + `export const FORD_ISLAND = ${JSON.stringify(ISLAND)};\n`
   + `// One of each of her mountings as the model drew it, in the frame of its own\n`
