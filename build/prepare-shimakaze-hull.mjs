@@ -20,6 +20,8 @@ await prepare({
   out: 'client/js/render/shimakazeHull.data.js',
   credit: '"Japanese destroyer Shimakaze" by kriss50 (https://skfb.ly/ptTAs), CC BY 4.0',
   // 129.5 m over all, 4.14 m draught; the model's bow is its -Z.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 129.5, draught: 4.14, bow: '-z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
   deckFallback: 6.2,

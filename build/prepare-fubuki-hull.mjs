@@ -20,6 +20,8 @@ await prepare({
   out: 'client/js/render/fubukiHull.data.js',
   credit: '"Japanese Destroyer Fubuki" by kriss50 (https://skfb.ly/ptWOV), CC BY 4.0',
   // 118.41 m over all, 3.2 m draught; the model draws her along X, bow +X.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 118.41, draught: 3.2, bow: '+x',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
   deckFallback: 5.5,
