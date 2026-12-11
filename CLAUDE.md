@@ -535,7 +535,10 @@ before picking, and take only your own side's:
   2 cm quad are `quad` and `quadA`, the shielded pair drawn with their
   barrels in pairs, so their elevation is given, `pitch` in kriss-hull), Slava
   (her AK-630s are the owner's, krissShip's `pieces: { ciws: AK630 }` standing
-  in for the model's; her helipad fitted as the Burke's). A test
+  in for the model's; her helipad fitted as the Burke's), Sovremenny (the model
+  draws no torpedo tubes, so hers fire through her side, `port` on her
+  class's tubes; `build/prepare-ak630.mjs` reads her old data from git for
+  its paint). A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,

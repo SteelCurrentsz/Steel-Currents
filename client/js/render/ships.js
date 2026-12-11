@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildSovremenny, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -230,7 +230,7 @@ const SCULPTED = {
   ticonderoga: () => import('./ticonderoga.js').then((m) => { KRISS.ticonderoga = m.buildTiconderoga; }),
   guangzhou: () => import('./guangzhou.js').then((m) => { buildGuangzhou = m.buildGuangzhou; }),
   burke: () => import('./burke.js').then((m) => { KRISS.burke = m.buildBurke; }),
-  sovremenny: () => import('./sovremenny.js').then((m) => { buildSovremenny = m.buildSovremenny; }),
+  sovremenny: () => import('./sovremenny.js').then((m) => { KRISS.sovremenny = m.buildSovremenny; }),
   slava: () => import('./slava.js').then((m) => { KRISS.slava = m.buildSlava; }),
   liberty: () => import('./liberty.js').then((m) => { KRISS.liberty = m.buildLiberty; }),
   higgins: () => import('./higgins.js').then((m) => { buildHiggins = m.buildHiggins; }),
@@ -1300,21 +1300,6 @@ function buildModel(classId) {
   // guns, her rocket launchers and her torpedo tubes.
   if (cls.id === 'guangzhou') {
     const built = buildGuangzhou();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [], rbuMounts: built.rbuMounts || [],
-    };
-  }
-
-  // And the Sovremenny: the owner's model of her hull, her superstructure,
-  // her launchers, her guns and her RBUs, and her torpedo tubes.
-  if (cls.id === 'sovremenny') {
-    const built = buildSovremenny();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });

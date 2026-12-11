@@ -36,7 +36,7 @@ await prepare({
   loa: 186.4, draught: 8.4, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint, { deck: () => false }), paintLines: [0, BOOT],
   deckFallback: 7, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
-  floaters: {},
+  floaters: {}, innards: {}, wireTubes: {},
   rigging: { y: 18 },
   kinds: {
     // Her twin AK-130 on her forecastle: the gunhouse with its roof sights and
