@@ -1,3 +1,8 @@
+// DONOTREDO: the Sōryū is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Sōryū, drawn from the owner's model of her.
 //
 // The first carrier the Navy designed as one from the keel up and to her own
@@ -11,20 +16,21 @@
 // Her hull, her island, her funnels and her galleries are the model -- "IJN
 // Soryu" by 42manako (https://skfb.ly/pwnZy), under Creative Commons
 // Attribution 4.0 -- cut by build/prepare-soryu-hull.mjs (see
-// build/kriss-hull.mjs) and painted as the Shokaku is; her guns stand where
+// build/kriss-hull.mjs) and painted in the Satsuma's colours; her guns stand where
 // the model stands its own, and are the Suzuya's 12.7 cm twins and 25 mm
 // twins (see build/borrow-guns.mjs). Put together by carrier.js with her
-// planked runway, the Shokaku's, laid over the outline of the model's own
+// planked runway, in the Satsuma's teak, laid over the outline of the model's own
 // flight deck, her three lifts cut through it where the model draws them,
 // her hangar and her air group, and her deck evolution.
 import * as D from './soryuHull.data.js';
 import { carrier } from './carrier.js';
-import { SHOKAKU_PAINT } from './shokakuPaint.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'soryu', data: D,
-  // The Shokaku's paint, and her runway the planking hers is laid in.
-  paints: SHOKAKU_PAINT,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // No.1, forward of her island: the biggest, sixteen metres across.
     { z: 36.4, hw: 8.0, hd: 6.0, ch: 0.6 },

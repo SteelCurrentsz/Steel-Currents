@@ -17485,6 +17485,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Hōshō is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   hosho: {
     // IJN Hōshō, the first ship in the world laid down as an aircraft carrier
     // to be commissioned as one, in December 1922: a cruiser's hull of seven
@@ -17634,6 +17639,11 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Ryujo is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   ryujo: {
     // IJN Ryujo: a light carrier built to slip under the Washington Treaty's
     // ten thousand tons, and given a second hangar on top of the first while
@@ -17644,7 +17654,7 @@ export const SHIP_CLASSES = {
     // the Saratoga's aircraft at the Eastern Solomons on 24 August 1942.
     //
     // She is drawn from the owner's model of her (see ryujo.js and
-    // build/prepare-ryujo-hull.mjs) -- "CVL IJN Ryujo (War Thunder)" by
+    // build/prepare-ryujo-hull.mjs) -- "CVL IJN Ryujo" by
     // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
     // the model arms her: four twin 12.7 cm/40 in sponsons under the edges of
     // her flight deck, and her light guns.
@@ -17747,6 +17757,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Sōryū is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   soryu: {
     // IJN Sōryū, the first fleet carrier the Navy designed from the keel up
     // and to a size of her own choosing: a cruiser's hull and a cruiser's
@@ -18462,6 +18477,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Akagi is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   akagi: {
     // IJN Akagi, laid down in 1920 as the second of the Amagi-class
     // battlecruisers and converted on the slip after the Washington treaty,
@@ -18638,6 +18658,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Taihō is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   taiho: {
     // IJN Taihō, the one armoured carrier Japan finished: thirty-seven
     // thousand tonnes at full load, thirty-three knots, a hangar under a

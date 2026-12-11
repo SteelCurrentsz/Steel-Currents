@@ -1,4 +1,9 @@
-// IJN Ryujo off the owner's model of her -- "CVL IJN Ryujo (War Thunder)" by
+// DONOTREDO: the Ryujo is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// IJN Ryujo off the owner's model of her -- "CVL IJN Ryujo" by
 // KojfDiscord
 // (https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782),
 // under Creative Commons Attribution 4.0, credited on the game's Credits
@@ -7,7 +12,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-ryujo-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { IJN_PAINTS, ijnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
 
@@ -15,16 +20,23 @@ await prepare({
   name: 'Ryujo', script: 'build/prepare-ryujo-hull.mjs',
   src: 'assets/models/cvl_ijn_ryujo_war_thunder-balanced-compressed.glb',
   out: 'client/js/render/ryujoHull.data.js',
-  credit: '"CVL IJN Ryujo (War Thunder)" by KojfDiscord (https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782), CC BY 4.0',
+  credit: '"CVL IJN Ryujo" by KojfDiscord (https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782), CC BY 4.0',
   // 180.0 m over all, 7.1 m draught.
   loa: 180.0, draught: 7.1, bow: '+z', groupDepth: 2,
-  paints: IJN_PAINTS, paint: ijnPaint, paintLines: [0, BOOT],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Her flight deck is carrier.js's own; the decks left of the model are
+  // steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint, { deck: () => false }), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 6 },
   // Her wireless masts, which the model draws hinged down level out to
   // either side with their aerials strung between them, are rigging.
   // Flush-decked: her bridge is under the fore end of her flight deck.
   carrier: { minY: 13.5, tol: 0.4, half: 12.6, island: { x0: 900, x1: 901, z0: 900, z1: 901, face: 900 } },
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her four twin 12.7 cm/40 Type 89, two a side in sponsons under the
     // edges of her flight deck, the model's own.

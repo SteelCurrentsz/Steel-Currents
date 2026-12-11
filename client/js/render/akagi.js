@@ -1,3 +1,8 @@
+// DONOTREDO: the Akagi is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Akagi, drawn from the owner's model of her.
 //
 // Laid down as a battlecruiser of the Eight-Eight fleet and converted on the
@@ -14,21 +19,22 @@
 // Her hull, her island, her funnel and her galleries are the model -- "CV IJN
 // Akagi (War Thunder)" by KojfDiscord (https://skfb.ly/pGusB), under Creative
 // Commons Attribution 4.0 -- cut by build/prepare-akagi-hull.mjs (see
-// build/kriss-hull.mjs) and painted as the Shokaku is; her casemate guns are
-// the model's own, their barrels turned round, and her high-angle twins and
+// build/kriss-hull.mjs) and painted in the Satsuma's colours; her casemate guns are
+// the model's own, their barrels turned round off the model's own, and her high-angle twins and
 // her 25 mm the Suzuya's, where the model stands her own (see
 // build/borrow-guns.mjs). Put together by carrier.js with her planked
-// runway, the Shokaku's, laid along the model's own profile of her flight
+// runway, in the Satsuma's teak, laid along the model's own profile of her flight
 // deck, her three lifts cut through it where the model draws them, her
 // hangar and her air group, and her deck evolution.
 import * as D from './akagiHull.data.js';
 import { carrier } from './carrier.js';
-import { SHOKAKU_PAINT } from './shokakuPaint.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'akagi', data: D,
-  // The Shokaku's paint, and her runway the planking hers is laid in.
-  paints: SHOKAKU_PAINT,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // No.1, forward: the widest, nearly sixteen metres across.
     { z: 47.7, hw: 7.9, hd: 5.9, ch: 0.6 },

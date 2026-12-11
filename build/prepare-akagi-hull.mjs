@@ -1,8 +1,13 @@
+// DONOTREDO: the Akagi is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Akagi off the owner's model of her -- "CV IJN Akagi (War Thunder)" by
 // KojfDiscord (https://skfb.ly/pGusB), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
 // her hull, her island to port, her great funnel trunked down her starboard
-// side and her galleries as one mesh in the Shokaku's paint; her flight deck
+// side and her galleries as one mesh in the Satsuma's colours; her flight deck
 // taken up and its outline kept, along the model's own profile of it -- it
 // runs down to her stern over the last hundred metres of her, as hers did --
 // for carrier.js to lay her planked runway over with her three lifts cut
@@ -10,7 +15,7 @@
 //
 // Her six 20 cm/50 in their casemates aft are the model's own, cut so that
 // their barrels elevate in their ports, and the barrels turned round on a
-// lathe in place of the model's boxes (turnBarrels). The model draws her twelve-
+// lathe off the model's own boxes (kriss-hull's `lathe`). The model draws her twelve-
 // centimetre twins as a box or a shield with two rods in it and her 25 mm as
 // a flat triangle, so where each stood is taken off it and the gun put back
 // in its place is a better one the fleet already has (see
@@ -21,8 +26,8 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-akagi-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { SHOKAKU_PAINTS, shokakuPaint } from './kriss-paints.mjs';
-import { borrowGuns, turnBarrels } from './borrow-guns.mjs';
+import { borrowGuns } from './borrow-guns.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const OUT = 'client/js/render/akagiHull.data.js';
 /** A 20 cm casemate gun: its barrel and its breech, out to her side at x. */
@@ -39,8 +44,12 @@ await prepare({
   credit: '"CV IJN Akagi (War Thunder)" by KojfDiscord (https://skfb.ly/pGusB), CC BY 4.0',
   // 260.67 m over all, 8.71 m draught.
   loa: 260.67, draught: 8.71, bow: '+z', groupDepth: 2,
-  paints: SHOKAKU_PAINTS, paint: shokakuPaint, paintLines: [0],
-  deckFallback: 10, hullTris: 90000, rigging: { y: 14 },
+  // Her flight deck is carrier.js's own; the decks left of the model are
+  // steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint, { deck: () => false }), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 10, decimate: true, hullTris: 150000, mountTris: 8000, rigging: { y: 14 },
   // Her island, amidships on her port side; and her flight deck flat from
   // abreast it to her bow, and running down over her last hundred metres to
   // her stern, as the model draws it (measured off its plates).
@@ -49,6 +58,14 @@ await prepare({
     // found within `tol` of it.
     tol: 0.15,
     profile: [[-127.3, 18.58], [-125.42, 18.62], [-121.78, 19.21], [-115, 19.75], [-105, 20.23], [-91.7, 20.49], [-83.2, 20.54], [-66.85, 20.585], [-33.83, 20.67], [-21.5, 20.84], [-14, 20.93], [-8.8, 21.0], [130, 21.0]] },
+  // Her boats, slung in the recesses low in her sides, and her radio masts
+  // lowered flat at her deck edge, stand a hand clear of what carries them.
+  floaters: { keep: [
+    { x: [-21, -16], y: [9.7, 11], z: [-1, 51] }, { x: [16, 21], y: [9.7, 11], z: [-1, 51] },
+    { x: [-17.5, -13.5], y: [19.3, 20.9], z: [-40, 92] }, { x: [13.5, 17.5], y: [19.3, 20.9], z: [-40, 92] },
+  ] },
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her six 20 cm/50 3rd Year Type, in casemates low on her quarters,
     // three a side: what is left of the ten she was completed with.
@@ -56,7 +73,10 @@ await prepare({
       casemate(1, -70.4), casemate(1, -79.8), casemate(1, -87.05),
       casemate(-1, -70.4), casemate(-1, -79.8), casemate(-1, -87.05),
     ], min: 8, gun: { guns: 1, minLen: 2, tris: 400, barrelTris: 120,
-      test: (p) => p.pz1 - p.pz0 > 2.5 && p.px1 - p.px0 < 0.6 && p.py1 - p.py0 < 0.6, face: 0.5 } },
+      test: (p) => p.pz1 - p.pz0 > 2.5 && p.px1 - p.px0 < 0.6 && p.py1 - p.py0 < 0.6, face: 0.5,
+      // The model draws her barrels as boxes: turned round through its own
+      // radius at every station along them.
+      lathe: { segments: 20, bore: 0.4 } } },
     // Her six 12 cm/45 10th Year Type twins, three a side in sponsons under
     // her deck edge.
     dp: { boxes: [
@@ -73,12 +93,6 @@ await prepare({
     ], min: 10, gun: { whole: true, tris: 200, error: 0.05 } },
   },
 });
-await borrowGuns(OUT, { dp: ['suzuya', 'sec'], aa2: ['suzuya', 'aa2'] });
-// And her casemate guns' barrels, which the model draws as boxes, turned
-// round: a 20 cm/50's, tapering from her breech ring to her muzzle swell, in
-// her grey.
-// The model draws her six 20 cm alike but for the two at each end of her
-// casemate battery, whose barrels it runs half a metre further out than the
-// middle pair's, through the edge of the embrasure: all six as the middle
-// pair, the one gun turned once.
-await turnBarrels(OUT, 'main', { r0: 0.27, r1: 0.17, rgb: [64, 66, 89], length: 4.79, shared: true });
+// Her high-angle twins and her 25 mm the Suzuya's (see above), in the
+// Satsuma's grey.
+await borrowGuns(OUT, { dp: ['suzuya', 'sec'], aa2: ['suzuya', 'aa2'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });

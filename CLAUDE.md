@@ -481,7 +481,7 @@ Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
-Iron Duke, Victory, U-class. Two sessions share the rest; fetch and merge
+Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō. Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
@@ -639,6 +639,13 @@ The recipe, per ship:
 - Guns borrowed off another ship (`borrowGuns`/`plantGuns`) bring the donor's
   colours; pass `{ paint: [light, dark] }` (as her palette stores them:
   `[[0x25,0x27,0x2c],[0x13,0x14,0x17]]` for SATSUMA_GEAR) to repaint them.
+- Japanese carriers (Session A's) wear `ijnPaint` for the boot topping and
+  `inSatsuma(ijnPaint, { deck: () => false })`; their flight deck is planked
+  in the Satsuma's teak (`paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }`).
+  Their lowered radio masts, boats in side recesses and the struts under a
+  flight deck's overhang read as floaters (the model's deck is taken off for
+  carrier.js's): `floaters: { keep }`. Guns the model draws as sticks (the
+  Akagi's and Sōryū's) stay the Suzuya's, repainted (`borrowGuns(..., { paint })`).
 - A post-war ship (the Nakhimov) keeps steel decks:
   `inSatsuma(paint, { deck: () => false })`. So do the carriers: their
   flight deck is carrier.js's own (deck blue on the Satsuma's planks), and
