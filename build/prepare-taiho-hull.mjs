@@ -1,10 +1,15 @@
+// DONOTREDO: the Taihō is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Taihō off the owner's model -- "IJN Hakuryuu" by SB-129
 // (https://skfb.ly/oEKon), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs. The Hakuryū is
 // the Taihō as she was to have been repeated, the armoured carrier of the
 // 1942 programme: her hull, her flush bow, her great island to starboard with
 // its funnel raked out over the water, and her armoured flight deck. Her hull,
-// her island and her galleries are one mesh in the Shokaku's paint; her flight
+// her island and her galleries are one mesh in the Satsuma's colours; her flight
 // deck is taken up and its outline kept, for carrier.js to lay her runway over
 // with her two lifts cut through it; and her guns cut free of her: her twelve
 // twin 10 cm/65 Type 98 in their sponsons, six a side, and her twenty-two
@@ -17,7 +22,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-taiho-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { SHOKAKU_PAINTS, shokakuPaint } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const DP = [40, 41, 42, 43, 44, 45];
 const AA = [49, 50, 51, 52, 53, 54];
@@ -35,11 +40,18 @@ await prepare({
   credit: '"IJN Hakuryuu" by SB-129 (https://skfb.ly/oEKon), CC BY 4.0',
   // 260.6 m over all, 9.59 m draught: the Taihō's.
   loa: 260.6, draught: 9.59, bow: '+z', groupDepth: 2, shiftX: 2.68,
-  paints: SHOKAKU_PAINTS, paint: shokakuPaint, paintLines: [0],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0, rigging: { y: 13 },
+  // Her flight deck is carrier.js's own; the decks left of the model are
+  // steel, in the Satsuma's grey.
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint, { deck: () => false }), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0, rigging: { y: 13 },
   // Her island, amidships on her starboard side; her flight deck flat from
   // her round-down to her bow.
   carrier: { minY: 9.5, island: { x0: -22.5, x1: -13.2, z0: -7, z1: 36, face: -13.4 } },
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her twelve twin 10 cm/65 Type 98 high-angle mountings, the Akizukis'
     // gun, in sponsons under her deck edge: three a side forward of her

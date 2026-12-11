@@ -1,3 +1,8 @@
+// DONOTREDO: the Vanguard is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Vanguard off the owner's model of her -- "Vanguard (World of Warships)"
 // by KojfDiscord (https://skfb.ly/pxJ9Q), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
@@ -9,7 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-vanguard-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RENOWN_PAINTS, renownPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, renownPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
@@ -19,11 +24,16 @@ await prepare({
   name: 'Vanguard', script: 'build/prepare-vanguard-hull.mjs',
   src: 'assets/models/vanguard_world_of_warships-maximum-compressed.glb',
   out: 'client/js/render/vanguardHull.data.js',
-  credit: '"Vanguard (World of Warships)" by KojfDiscord (https://skfb.ly/pxJ9Q), CC BY 4.0',
+  credit: '"Vanguard" by KojfDiscord (https://skfb.ly/pxJ9Q), CC BY 4.0',
   // 248.2 m over all, 10.9 m deep load draught.
   loa: 248.2, draught: 10.9, bow: '+z', groupDepth: 2,
-  paints: RENOWN_PAINTS, paint: renownPaint, paintLines: [0, BOOT],
-  deckFallback: 7, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(renownPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 7, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   rigging: { y: 16 },
   kinds: {
     // Her four twin 15-inch Mk I*: A on her forecastle and B superfiring

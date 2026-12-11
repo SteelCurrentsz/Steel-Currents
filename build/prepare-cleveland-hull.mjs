@@ -47,6 +47,8 @@ await prepare({
   rigging: { y: 14 },
   // What hangs clear of her goes (two spools left by her mast's yard), but
   // not the Mk 4 radar the model sets a hand over each Mk 37 director.
+  wireTubes: {},
+  innards: {},
   floaters: { keep: [
     { x: [-1.2, 1.2], y: [22.4, 24.4], z: [23.1, 25] },
     { x: [-1.2, 1.2], y: [19.9, 21.9], z: [-23.1, -21.2] },

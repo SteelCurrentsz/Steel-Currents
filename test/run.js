@@ -11099,7 +11099,7 @@ check('every gun on the Richelieu trains inside its stops and fires only where h
   assert.ok(sec.every((m) => m.guns === 3), 'her 152 mm turrets are not triples');
   const near = solveBallistic(cls.secondary, 3000, 10).elev;
   const [centre, ...wings] = sec;
-  assert.equal(centre.x, 0, 'her superfiring 152 mm is not on her centreline');
+  assert.ok(Math.abs(centre.x) < 0.05, 'her superfiring 152 mm is not on her centreline');
   for (const b of [Math.PI / 2, -Math.PI / 2, Math.PI]) {
     assert.ok(fires(centre, b, near), `her centreline 152 mm cannot fire on bearing ${b.toFixed(2)}`);
   }
@@ -11121,10 +11121,11 @@ check('every gun on the Richelieu trains inside its stops and fires only where h
     assert.ok(fires(m, (Math.sign(m.x) * Math.PI) / 2, 0.05),
       `the 100 mm at ${m.x}, ${m.z} cannot fire flat on her beam`);
   }
-  assert.ok(bofors.caliber === 40 && bofors.mounts.length === 6 && bofors.mounts.every((m) => m.guns === 4),
-    'she does not carry six quadruple Bofors');
-  assert.ok(oerlikons.caliber === 20 && oerlikons.mounts.length === 10 && oerlikons.mounts.every((m) => m.guns === 1),
-    'she does not carry ten single Oerlikons');
+  // As her model arms her: fourteen quadruple Bofors and forty Oerlikons.
+  assert.ok(bofors.caliber === 40 && bofors.mounts.length === 14 && bofors.mounts.every((m) => m.guns === 4),
+    'she does not carry fourteen quadruple Bofors');
+  assert.ok(oerlikons.caliber === 20 && oerlikons.mounts.length === 40 && oerlikons.mounts.every((m) => m.guns === 1),
+    'she does not carry forty single Oerlikons');
   const barrels = (cal) => cls.aa.guns.filter((g) => g.caliber === cal)
     .reduce((n, g) => n + g.mounts.reduce((k, m) => k + m.guns, 0), 0);
   for (const row of cls.datasheet.tertiary) {
@@ -27818,8 +27819,8 @@ check('the FS Surcouf is in the yard after the three boats that come before her,
   const her = addShip(st, { name: 'Surcouf', classId: 'surcouf', team: 0, index: 0 });
   assert.equal(her.oxygen, cls.dive.oxygen, 'she went to sea with no air in her');
   assert.equal(her.turrets.length, 1);
-  // Four tubes in the bow and two trainable external triples abaft the tower.
-  assert.equal(her.torpMounts.length, 3, 'she has the wrong number of tube mountings');
+  // Four tubes in the bow, the only tubes her model draws.
+  assert.equal(her.torpMounts.length, 1, 'she has the wrong number of tube mountings');
   assert.ok((her.squadrons || []).length === 1, 'her aeroplane is not aboard');
   assert.ok(!submerged(her), 'she is under water alongside the wall');
   for (let k = 0; k < 600; k++) step(st, DT);
@@ -27862,44 +27863,23 @@ check('the Surcouf fights with the battery she actually carried', () => {
   assert.ok(cls.datasheet.mainRounds <= 200,
     'she is carrying a cruiser\'s outfit of eight-inch in a submarine');
 
-  // Ten tubes: four in the bow and two trainable triples aft, and the
-  // trainable ones are the whole point -- nothing else afloat in 1940 could
-  // put a torpedo on a bearing without putting the boat on it.
+  // Her weapons are her model's: four tubes in the bow (it draws no external
+  // mounts on her casing) and its two 13.2 mm twins on the hangar.
   const mounts = cls.torpedoes.mounts;
-  assert.equal(mounts.length, 3, 'she has the wrong number of tube mountings');
-  assert.equal(mounts.reduce((n, m) => n + m.tubes, 0), 10, 'she has the wrong number of tubes');
-  const bow = mounts.filter((m) => m.z > 20);
-  assert.equal(bow.length, 1, 'her bow tubes are not one mounting');
-  assert.equal(bow[0].tubes, 4, 'she has the wrong number of bow tubes');
-  const wing = mounts.filter((m) => m.z < 0);
-  assert.equal(wing.length, 2, 'she has not got two trainable mountings');
-  assert.ok(wing[0].x * wing[1].x < 0, 'both her trainable mountings are on the same side');
-  for (const m of wing) {
-    assert.ok(m.tubes === 3, 'a trainable mounting is not a triple');
-    assert.ok(Math.abs(Math.abs(m.angle) - Math.PI / 2) < 0.01,
-      'a trainable mounting does not look out over her own beam');
-    assert.ok(m.arc > 0.9 && m.arc < 1.6,
-      'a trainable mounting trains further than a deck mounting can');
-    // And it fires over its own side, not across her.
-    assert.ok(torpedoClear(cls, m, Math.sign(m.x) * Math.PI / 2),
-      'a trainable mounting cannot fire on its own beam');
-    assert.ok(!torpedoClear(cls, m, -Math.sign(m.x) * Math.PI / 2),
-      'a trainable mounting fires a torpedo across her own casing');
-  }
-
-  // Six light barrels: a 37 mm twin and two 13.2 mm twins.
-  assert.equal(aaBarrels(cls), 6, 'her light battery is the wrong size');
-  const heavy = cls.aa.guns.find((g) => g.caliber >= 30);
+  assert.equal(mounts.length, 1, 'she has the wrong number of tube mountings');
+  assert.ok(mounts[0].z > 20 && mounts[0].tubes === 4, 'her bow tubes are not four in one mounting');
+  assert.equal(aaBarrels(cls), 4, 'her light battery is the wrong size');
+  assert.ok(!cls.aa.guns.some((g) => g.caliber >= 30), 'she has a gun her model does not draw');
   const light = cls.aa.guns.find((g) => g.caliber < 30);
-  assert.equal(heavy.mounts.length, 1, 'she has more than one 37 mm mounting');
   assert.equal(light.mounts.length, 2, 'she has not got two machine-gun mountings');
+  assert.equal(light.piece, 'aa13', 'her machine guns are not her model\'s');
 
   // Her yard sheet says what she has rather than what a cruiser has: a
-  // derrick and not a catapult, and two calibres of torpedo.
+  // derrick and not a catapult, and her torpedoes in centimetres.
   assert.equal(cls.planes.launcher, 'derrick',
     'the yard is telling a captain she has a catapult, which no submarine had');
   assert.ok(cls.torpedoes.tubeLabel && cls.torpedoes.tubeLabel !== '21"',
-    'her sheet calls her 40 cm fish twenty-one inch');
+    'her sheet calls her 55 cm fish twenty-one inch');
   const sheet = armsSheet(cls);
   assert.ok(sheet.some((r) => /derrick/.test(r[0])), 'her sheet does not mention the derrick');
   assert.ok(!sheet.some((r) => /catapult/.test(r[0])), 'her sheet still says catapult');

@@ -1,3 +1,8 @@
+// DONOTREDO: the Victory Ship is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // A Victory ship off the owner's model of one -- "Victory Cargo" by kriss50
 // (https://skfb.ly/pt9CU), under Creative Commons Attribution 4.0, credited
 // on the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -6,7 +11,7 @@
 //
 //   node build/prepare-victory-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { USN_PAINTS, usnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Victory', script: 'build/prepare-victory-hull.mjs',
@@ -15,9 +20,16 @@ await prepare({
   credit: '"Victory Cargo" by kriss50 (https://skfb.ly/pt9CU), CC BY 4.0',
   // 138.8 m over all, 8.7 m load draught.
   loa: 138.8, draught: 8.7, bow: '+z',
-  paints: USN_PAINTS, paint: usnPaint, paintLines: [0, BOOT],
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
   deckFallback: 12,
-  hullTris: 50000,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
+  // The model's flag, flying off her mainmast head.
+  removeFaces: [{ node: 83, x: [-0.3, 1.2], y: [24.6, 28], z: [-2.5, 3.3] }],
   kinds: {
     // Her 5"/38 on her poop, laid astern.
     main: { boxes: [{ x: [-2.6, 2.6], y: [7.4, 11.5], z: [-70.2, -62.4] }],

@@ -30,6 +30,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   rigging: { y: 10 },
   kinds: {
     // Her two twin 14 cm/50: No.2 forward and No.3 aft, each superfiring

@@ -1,3 +1,8 @@
+// DONOTREDO: the Victory Ship is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // A Victory ship, drawn from the owner's model of one.
 //
 // The VC2 emergency cargo ship of 1944: the Liberty ship's successor, a
@@ -12,10 +17,12 @@
 // insides and the splinter plating round her engine room.
 import * as D from './victoryHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'victory', data: D,
-  paints: { steel: 0x323f56, steelDark: 0x2a3343, gun: 0x87909a, gunDark: 0x4d545c, deckDark: 0x3e4856 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-30, 10], deck: 4.0, foot: -2.0, inset: 0.4 },
 });
 

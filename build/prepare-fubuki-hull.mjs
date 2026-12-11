@@ -27,6 +27,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   decimate: true, hullTris: 150000, mountTris: 8000,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her three 12.7 cm/50 Type 3 twins: A on her forecastle, and aft No.2
     // superfiring over No.3, both laid astern.

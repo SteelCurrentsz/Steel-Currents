@@ -1,3 +1,8 @@
+// DONOTREDO: the U-class III is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS U-class III off the owner's model -- "British U-class III" by kriss50
 // (https://skfb.ly/pt9xJ), under Creative Commons Attribution 4.0, credited on
 // the game's Credits screen -- through build/kriss-hull.mjs: her hull, her
@@ -7,7 +12,7 @@
 //
 //   node build/prepare-uclass3-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RN_SUB_PAINTS, rnSubPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rnSubPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'U-class III', script: 'build/prepare-uclass3-hull.mjs',
@@ -15,8 +20,14 @@ await prepare({
   out: 'client/js/render/uclass3Hull.data.js',
   credit: '"British U-class III" by kriss50 (https://skfb.ly/pt9xJ), CC BY 4.0',
   loa: 58.2, draught: 4.6, bow: '+x',
-  paints: RN_SUB_PAINTS, paint: rnSubPaint, paintLines: [0, BOOT], deckPaints: ['deck'],
+  paints: SATSUMA_PAINTS, paint: inSatsuma(rnSubPaint), paintLines: [0, BOOT], deckPaints: ['wood'],
   deckFallback: 1.5, sideIn: 0.35, wound: true, cutAll: true,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her 3-inch 12 cwt on its bandstand at the forward end of her tower.
     main: { boxes: [{ x: [-0.9, 0.9], y: [1.35, 3.25], z: [1.6, 6.5] }], nodes: [13, 15],

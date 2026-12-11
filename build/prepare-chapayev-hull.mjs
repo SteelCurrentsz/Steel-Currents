@@ -31,6 +31,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.006, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   rigging: { y: 14 },
   // The flag the model was made with (a flat sheet of 388 faces) goes.
   removeFaces: [{ node: 2, x: [-0.2, 0.2], y: [27.3, 30.3], z: [-15.5, -11.3] }],

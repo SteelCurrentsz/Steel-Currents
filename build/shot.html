@@ -18,6 +18,7 @@ try {
     if (ships.loadShips) await ships.loadShips([what.slice(5)]);
     const built = ships.buildShip(what.slice(5));
     g.add(built.group);
+    window.__built = built;
     // train=deg, elev=deg: every mounting trained that far off where she
     // stows it and its guns raised, to see each turn about its own seat.
     const train = parseFloat(q.get('train') || '0'), elev = parseFloat(q.get('elev') || '0');

@@ -30,6 +30,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   decimate: true, hullTris: 150000, mountTris: 8000,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her three 3"/50 Mk 22 in their open shielded mounts: No.1 on her
     // forecastle, and aft No.2 on her after deckhouse superfiring over No.3,

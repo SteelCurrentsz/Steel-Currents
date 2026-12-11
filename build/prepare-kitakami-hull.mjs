@@ -30,6 +30,9 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   kinds: {
     // Her 14 cm/50 3rd Year Type, a pair abreast her bridge, trained ahead.
     main: { boxes: [

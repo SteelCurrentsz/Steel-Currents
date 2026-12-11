@@ -26,6 +26,8 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rmPaint), paintLines: [0, BOOT],
   // The flag the model flies goes (a waving cloth of some 1500 faces).
   removeFaces: [{ node: 45, x: [-2.2, 0.6], y: [22.9, 27], z: [12.2, 17.5] }],
+  wireTubes: {},
+  innards: {},
   floaters: {},
   deckFallback: 5.6,
   // Thinned no further than a hundred and fifty thousand faces (fewer, and

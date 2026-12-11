@@ -1,4 +1,9 @@
-// HMS Renown off the owner's model of her -- "HMS Renown (War Thunder)" by
+// DONOTREDO: the Renown is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// HMS Renown off the owner's model of her -- "HMS Renown" by
 // KojfDiscord (https://skfb.ly/pBB8o), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
 // her hull, her new bridge tower of 1939, her two funnels, her masts and her
@@ -11,7 +16,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-renown-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RENOWN_PAINTS, renownPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, renownPaint, BOOT } from './kriss-paints.mjs';
 
 const TURRETS = [27, 28, 31, 64, 77, 106, 108];
 const BD = [31, 52, 53, 54, 67];
@@ -27,11 +32,25 @@ await prepare({
   name: 'Renown', script: 'build/prepare-renown-hull.mjs',
   src: 'assets/models/hms_renown_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/renownHull.data.js',
-  credit: '"HMS Renown (War Thunder)" by KojfDiscord (https://skfb.ly/pBB8o), CC BY 4.0',
+  credit: '"HMS Renown" by KojfDiscord (https://skfb.ly/pBB8o), CC BY 4.0',
   // 242 m over all, 8.2 m draught.
   loa: 242, draught: 8.2, bow: '+z', groupDepth: 2,
-  paints: RENOWN_PAINTS, paint: renownPaint, paintLines: [0, BOOT],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(renownPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  // Her shell's node (90) carries her compartments too: bulkheads of a face
+  // or two that come out through her bow, and her platform decks.
+  innards: { runs: [90], small: 8, below: 8.5 },
+  // The model draws her side twice over: node 4, her plating again in rings a
+  // metre long with points pulled out of it (wedges hanging down across her
+  // boot topping), and node 26, a strip along her waterline lying over it.
+  // Her shell (node 90) is whole without them.
+  removeFaces: [{ node: 4 }, { node: 26 }],
+  // Her shell's faces are big: every one is cut along her paint lines.
+  cutAll: true,
   // Her wires are what is long and thin over her bridge and her mastheads,
   // not B's barrels, which run out long and thin over A's roof.
   rigging: { y: 16 },

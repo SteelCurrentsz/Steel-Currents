@@ -479,7 +479,9 @@ Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
-H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi. Two sessions share the rest; fetch and merge
+H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
+Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
+Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō. Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
@@ -537,6 +539,13 @@ before picking, and take only your own side's:
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,
   PT boat.
 
+Weapons are her model's own, never code-built: a battery with no `piece`
+is drawn by code, so a gun the model doesn't carry is taken off her class
+(and her datasheet), not drawn. The Surcouf's turret is the model's gunhouse
+cut free (`pivot`, `face`, and `faceTest` in kriss-hull's gun spec takes
+barrels drawn as one piece with their gunhouse, face by face); only her
+derrick and Besson are code.
+
 Check the whole length of her boot topping, her run aft above all:
 `bootcheck` (a scan of her hull data for faces on her side in the band
 that are not boot paint) found wedges three close shots had missed.
@@ -576,7 +585,33 @@ The recipe, per ship:
   (more than `near`, 0.5 m, from anything joined to her hull), then runs again
   after `remove`/`removeFaces` (`adrift(NOT_HERS)`), so what a removal left
   hanging (an aerial's insulators) goes too. `FLOATERS=1` lists both passes
-  ("floating", "left adrift") and stops.
+  ("floating", "left adrift") and stops. Read the list: anything big there
+  may be hers, drawn a hand off what carries it (the Repulse's director, 1322
+  faces, stood clear of her spotting top's roof and went); `keep` boxes hold
+  it.
+- Her insides: War Thunder hulls carry the damage model's skeleton, a node of
+  bulkheads, low decks and a keel plate. At her ends its bulkheads stand out
+  through her plating (streaks down her side, across her boot topping: the
+  Repulse's were 0.9 m proud at her bow). `innards: {}` (on every remade
+  ship) takes off a node that is mostly such plates with ten or more
+  bulkheads; `INNARDS=1` lists the candidates ("skeleton" is taken,
+  "innards?" kept) and stops; `keep: [node]` spares one.
+- Masts' rigging: `wireTubes: {}` on every remade ship. A model's stays
+  and aerials are often flat ribbons, or wires painted on see-through
+  `cards`, and either breaks into dashes hanging in the sky from most
+  bearings (the Nagato's). `tubeWires` in kriss-hull draws every wire run
+  again as a round tube along its own line and sag (`r` 2 cm at least,
+  `max` 6 cm; a run that is no line, a spreader or frame, is kept), and a
+  long narrow card that climbs or runs long and high (`high`, 18 m) comes
+  off the card as a straight wire. Railings stay cards. `rigging.faces`
+  (24) caps a wire run's faces; `CARDDUMP=1` lists card pieces. A wire run
+  is found by its thinness off the line between its ends (sag allowed, a
+  thirtieth of its length), not by its box, so slanting stays count.
+  Models that draw stays as bars or crossed strips a hand across (the
+  Repulse's) want `rigging: { across: 0.35, skin: 0.7 }`, `upright: true`
+  for stays standing near upright, `faces: 64` for long aerials;
+  `RIGDUMP=1` lists every candidate run's `across` and `skin/len`, and
+  `TUBEDUMP=1` every tube's radius.
 - Rigging drawn as flat strips (the Fiji's node 35): `remove` boxes with
   `nodes`, `minSize` (long runs) and `minRise` (runs that climb: stays,
   shrouds, lead-ins) take them, leaving the level yards; `wires: true` takes
@@ -610,6 +645,13 @@ The recipe, per ship:
 - Guns borrowed off another ship (`borrowGuns`/`plantGuns`) bring the donor's
   colours; pass `{ paint: [light, dark] }` (as her palette stores them:
   `[[0x25,0x27,0x2c],[0x13,0x14,0x17]]` for SATSUMA_GEAR) to repaint them.
+- Japanese carriers (Session A's) wear `ijnPaint` for the boot topping and
+  `inSatsuma(ijnPaint, { deck: () => false })`; their flight deck is planked
+  in the Satsuma's teak (`paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }`).
+  Their lowered radio masts, boats in side recesses and the struts under a
+  flight deck's overhang read as floaters (the model's deck is taken off for
+  carrier.js's): `floaters: { keep }`. Guns the model draws as sticks (the
+  Akagi's and Sōryū's) stay the Suzuya's, repainted (`borrowGuns(..., { paint })`).
 - A post-war ship (the Nakhimov) keeps steel decks:
   `inSatsuma(paint, { deck: () => false })`. So do the carriers: their
   flight deck is carrier.js's own (deck blue on the Satsuma's planks), and

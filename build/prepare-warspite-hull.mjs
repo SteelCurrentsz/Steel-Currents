@@ -1,4 +1,9 @@
-// HMS Warspite off the owner's model of her -- "HMS Warspite (War Thunder)" by
+// DONOTREDO: the Warspite is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
+// HMS Warspite off the owner's model of her -- "HMS Warspite" by
 // KojfDiscord (https://skfb.ly/pHUJr), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:
 // her hull, her tower bridge of 1937, her single funnel, her masts, her
@@ -12,7 +17,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-warspite-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RENOWN_PAINTS, warspitePaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, warspitePaint, BOOT } from './kriss-paints.mjs';
 
 const TURRETS = [34, 49, 63, 64, 80, 134, 135, 136];
 const CASEMATE = [109, 110, 111, 112, 113];
@@ -26,11 +31,24 @@ await prepare({
   name: 'Warspite', script: 'build/prepare-warspite-hull.mjs',
   src: 'assets/models/hms_warspite_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/warspiteHull.data.js',
-  credit: '"HMS Warspite (War Thunder)" by KojfDiscord (https://skfb.ly/pHUJr), CC BY 4.0',
+  credit: '"HMS Warspite" by KojfDiscord (https://skfb.ly/pHUJr), CC BY 4.0',
   // 196.8 m over all (639 ft 5 in), 9.6 m deep load draught after her rebuild.
   loa: 196.8, draught: 9.6, bow: '+z', groupDepth: 2,
-  paints: RENOWN_PAINTS, paint: warspitePaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(warspitePaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  // Her skeleton shares a node (98) with her outside: only its plates go.
+  innards: { runs: [98] },
+  // Her topsides (node 110) and her bulges (node 111) reach down into her
+  // boot topping: they are her side, every face cut along her paint lines.
+  hull: [51, 98, 99, 110, 111],
+  cutAll: true,
+  // The edge of her bulkhead at 74.5 m, drawn again in her topsides (node
+  // 110), standing out through her bow plating either side.
+  removeFaces: [{ node: 110, x: [4.8, 5.7], y: [0.5, 3.0], z: [74.0, 74.7] }, { node: 110, x: [-5.7, -4.8], y: [0.5, 3.0], z: [74.0, 74.7] }],
   rigging: { y: 16 },
   kinds: {
     // Her four twin 15-inch Mk I: A on her forecastle and B superfiring over

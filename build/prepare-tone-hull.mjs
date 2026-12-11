@@ -57,6 +57,8 @@ await prepare({
   ],
   // and the spreaders that held them apart, twenty metres across over her
   // foremast and her stem, left hanging in the air without them.
+  wireTubes: {},
+  innards: {},
   floaters: {},
   // Thinned no further than a hundred and fifty thousand faces: at sixty
   // thousand her quarterdeck's fittings came out crumpled.

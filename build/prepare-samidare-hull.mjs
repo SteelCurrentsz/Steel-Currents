@@ -44,6 +44,8 @@ await prepare({
   rigging: { y: 9 },
   // The flag the model flies at her stern goes, and whatever hangs clear of her.
   removeFaces: [{ node: 15, x: [-1.2, 0], y: [4.4, 6.9], z: [-55.7, -52.2] }],
+  wireTubes: {},
+  innards: {},
   floaters: {},
   kinds: {
     // Her two twin 12.7 cm: No.1 on her forecastle trained ahead, and No.2

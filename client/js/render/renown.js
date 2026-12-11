@@ -1,3 +1,8 @@
+// DONOTREDO: the Renown is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Renown, drawn from the owner's model of her.
 //
 // Fisher's battlecruiser of 1916, rebuilt from the waterline up in 1936-39:
@@ -8,16 +13,18 @@
 // Gneisenau off Norway in April 1940, and ran with Force H out of Gibraltar.
 //
 // Her hull, her bridge, her funnels and masts, her turrets and her light guns
-// are the model -- "HMS Renown (War Thunder)" by KojfDiscord, under Creative
+// are the model -- "HMS Renown" by KojfDiscord, under Creative
 // Commons Attribution 4.0 -- cut by build/prepare-renown-hull.mjs (see
 // build/kriss-hull.mjs), and put together by krissShip.js with her armour and
 // her insides.
 import * as D from './renownHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'renown', data: D,
-  paints: { steel: 0x737b81, steelDark: 0x4b5157, gun: 0x737b81, gunDark: 0x4b5157, deckDark: 0x7a6c54 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from abaft Y's barbette to forward of A's, her armour deck over
   // it, and her barbettes.
   armour: { citadel: [-80, 66], deck: 6.0, foot: -3.2, inset: 0.5, barbette: 5.6 },

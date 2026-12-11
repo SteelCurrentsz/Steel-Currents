@@ -77,7 +77,11 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   extra                anything else her data module carries
  *   cards                { nodes }: the model's pieces drawn as cut-out cards, kept textured
  *   wireCards            her rigging written as a card of its own rather than into her hull
+ *   wireTubes            { r, max, faces }: every wire run drawn again as a round tube
+ *                        along its own line and sag (see tubeWires): flat ribbons
+ *                        broke into dashes in the sky from most bearings
  *   floaters             { gap, near, keep }: take off whatever the export left adrift
+ *   innards              { keep, runs, small, below }: take off a War Thunder damage model's skeleton (bulkheads, decks)
  *   wound                the model's faces are wound to look out already: leave them
  *   cutAll               cut every face of her along her paint lines, not her shell's alone
  *   lockSeams            decimate without moving any point where two of her colours meet
@@ -307,7 +311,7 @@ export async function prepare(cfg) {
   // Stays, aerials and halyards drawn as runs of a few faces, a hand's breadth
   // thick and metres long, over her deck: decimated, a scatter of shards in the
   // sky. Every such run comes off her.
-  const RIG = { y: 6, len: 3, faces: 24, ...(cfg.rigging || {}) };
+  const RIG = { y: 6, len: 3, faces: 24, across: 0.25, skin: 0.3, ...(cfg.rigging || {}) };
   const WIRE = -7;
   {
     const P = model.P, T = model.T;
@@ -343,15 +347,39 @@ export async function prepare(cfg) {
         for (let c = 0; c < 3; c++) { p.lo[c] = Math.min(p.lo[c], P[v * 3 + c]); p.hi[c] = Math.max(p.hi[c], P[v * 3 + c]); }
       }
     }
+    // A run lying slant across all three axes is thin or not by how far its
+    // points stand off the line between its two ends, not by its box (a long
+    // wire sags: a fiftieth or so of its length).
+    const pts = new Map();
+    for (let t = 0; t < nf; t++) {
+      const r = find(first[t]), p = parts.get(r);
+      if (p.n > RIG.faces) continue;
+      let a = pts.get(r); if (!a) pts.set(r, a = []);
+      for (let k = 0; k < 3; k++) { const v = T[t * 3 + k]; a.push([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]); }
+    }
+    const across = (a) => {
+      const d2 = (u, v) => (u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2;
+      let A = a[0]; for (const q of a) if (d2(q, a[0]) > d2(A, a[0])) A = q;
+      let B = A; for (const q of a) if (d2(q, A) > d2(B, A)) B = q;
+      const L = Math.sqrt(d2(A, B)) || 1e-9, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L];
+      let w = 0;
+      for (const q of a) {
+        const d = [q[0] - A[0], q[1] - A[1], q[2] - A[2]], s = d[0] * u[0] + d[1] * u[1] + d[2] * u[2];
+        w = Math.max(w, Math.hypot(d[0] - u[0] * s, d[1] - u[1] * s, d[2] - u[2] * s));
+      }
+      return w;
+    };
     const wire = new Set();
     for (const [r, p] of parts) {
       const len = Math.hypot(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]);
-      const thin = Math.min(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) < 0.25;
+      const thin = Math.min(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) < 0.25 || (pts.has(r) && across(pts.get(r)) < Math.max(RIG.across, 0.03 * len));
+      if (process.env.RIGDUMP && pts.has(r) && len > RIG.len && p.lo[1] > RIG.y) console.log(`  rig? ${p.n}t len ${len.toFixed(1)} across ${across(pts.get(r)).toFixed(3)} skin/len ${(p.area / len).toFixed(3)} y ${p.lo[1].toFixed(1)}..${p.hi[1].toFixed(1)} x ${p.lo[0].toFixed(1)}..${p.hi[0].toFixed(1)} z ${p.lo[2].toFixed(1)}..${p.hi[2].toFixed(1)}`);
       const upright = (p.hi[1] - p.lo[1]) > 0.95 * len;
       // A wire is thin all round: as much skin as a rod a hand across, not a
       // plate of deck or a sheet of plating, which are thin one way only.
-      const rod = p.area < 0.3 * len;
-      if (len > RIG.len && p.n <= RIG.faces && thin && rod && p.lo[1] > RIG.y && !upright) wire.add(r);
+      const rod = p.area < RIG.skin * len;
+      // `upright`: stays standing near upright are wires too (a model whose poles are all thicker than its stays).
+      if (len > RIG.len && p.n <= RIG.faces && thin && rod && p.lo[1] > RIG.y && (!upright || RIG.upright)) wire.add(r);
     }
     // Kept on her, as her model draws it, but marked: no mounting is made of
     // a wire, and nothing is seated on one.
@@ -879,6 +907,43 @@ export async function prepare(cfg) {
     }
     process.exit(0);
   }
+  // `innards`: take off the damage model's skeleton that War Thunder ships
+  // carry inside them -- a node of plates standing right across her
+  // (bulkheads), decks running most of her length low down and a plate down
+  // her keel. Where she narrows at her ends its bulkheads come out through
+  // her plating, as streaks down her side and across her boot topping. A node
+  // is her skeleton when most of it is such plates and ten or more of them
+  // stand across her. INNARDS=1 lists what is found and stops.
+  const innardTris = [];
+  if (cfg.innards || process.env.INNARDS) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of parts) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], p.lo[c]); hi[c] = Math.max(hi[c], p.hi[c]); }
+    const beam = hi[0] - lo[0], len = hi[2] - lo[2];
+    const by = new Map(), tot = new Map();
+    for (const p of parts) {
+      tot.set(p.node, (tot.get(p.node) || 0) + p.tris.length);
+      const d = [0, 1, 2].map((c) => p.hi[c] - p.lo[c]);
+      const bulk = d[2] < 0.5 && d[0] > 0.3 * beam && d[1] > 3 && p.lo[1] < 0;
+      const deck = d[1] < 0.5 && d[2] > 0.4 * len && d[0] > 0.2 * beam && p.hi[1] < 4;
+      const keel = d[0] < 0.7 && d[2] > 0.6 * len && d[1] > 5 && p.lo[1] < -2;
+      // `small`, `below`: in those nodes too, the plates of her compartments --
+      // runs of no more than `small` faces a metre and a half or more across,
+      // wholly below `below` (her deck edge), which her plating never is.
+      if ((cfg.innards?.runs || []).includes(p.node) && cfg.innards.small && p.tris.length <= cfg.innards.small
+        && Math.max(...d) > 1.5 && p.hi[1] < (cfg.innards.below ?? 0) && !(bulk || deck || keel)) { innardTris.push(...p.tris); continue; }
+      if (!bulk && !deck && !keel) continue;
+      // `runs: [node]`: a node her skeleton shares with her outside -- only its
+      // bulkheads, low decks and keel plates go.
+      if ((cfg.innards?.runs || []).includes(p.node)) innardTris.push(...p.tris);
+      const q = by.get(p.node) || { bulk: 0, deck: 0, keel: 0, t: 0 };
+      if (bulk) q.bulk++; if (deck) q.deck++; if (keel) q.keel++; q.t += p.tris.length;
+      by.set(p.node, q);
+    }
+    const bones = [...by].filter(([node, q]) => q.bulk >= 10 && q.t >= 0.7 * tot.get(node) && !(cfg.innards?.keep || []).includes(node)).map(([node]) => node);
+    for (const [node, q] of by) console.log(`  ${bones.includes(node) ? 'skeleton' : 'innards?'} node ${node}${HULL_PIECES.has(node) ? '(hull)' : ''} of ${tot.get(node)}t: ${q.bulk} bulkheads, ${q.deck} decks, ${q.keel} keel plates, ${q.t}t`);
+    if (process.env.INNARDS) process.exit(0);
+    cfg.removeFaces = [...(cfg.removeFaces || []), ...bones.map((node) => ({ node }))];
+  }
   if (process.env.BYNODE) {
     const gap = +(process.env.BYNODE_GAP || 0.12);
     const by = new Map();
@@ -994,6 +1059,8 @@ export async function prepare(cfg) {
   // And which of that kind's mountings: carried through every cut below.
   const mountIx = new Map();
   const NOT_HERS = new Set();
+  for (const t of innardTris) NOT_HERS.add(t);
+  if (innardTris.length) console.log(`innards: ${innardTris.length} faces of her skeleton taken off her`);
   const keepIn = cfg.keepIn || [];
   const kept = (p) => keepIn.some((b) => inBox(b, ...p.mid));
   const claim = (b, p, opt = {}) => {
@@ -1215,6 +1282,7 @@ export async function prepare(cfg) {
   // itself, to be drawn cut out (see krissShip.js). Any of them that is part of
   // a mounting stays with the mounting, which trains.
   const CARDS = [];
+  const CARD_WIRES = [];
   if (cfg.cards) {
     const want = new Set(cfg.cards.nodes);
     const byMat = new Map();
@@ -1236,6 +1304,48 @@ export async function prepare(cfg) {
       }
       NOT_HERS.add(t);
     }
+    // With `wireTubes`, a long narrow card that climbs (a stay, a shroud) or
+    // runs long and high (an aerial) is a wire painted on a strip: seen from
+    // anywhere but square on, a few dashes in the sky. It comes off the card
+    // and is drawn as a wire, a tube along the strip's middle (tubeWires).
+    if (cfg.wireTubes) for (const c of byMat.values()) {
+      const n = c.P.length / 3, up = new Int32Array(n).map((_, i) => i);
+      const find = (x) => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
+      for (let i = 0; i < c.I.length; i += 3) { up[find(c.I[i + 1])] = find(c.I[i]); up[find(c.I[i + 2])] = find(c.I[i]); }
+      const pcs = new Map();
+      for (let i = 0; i < c.I.length; i += 3) {
+        const r = find(c.I[i]); let q = pcs.get(r); if (!q) pcs.set(r, q = { tris: [], a: 0, vs: new Set() });
+        q.tris.push(i);
+        const A = c.I[i] * 3, B = c.I[i + 1] * 3, C = c.I[i + 2] * 3;
+        const u = [c.P[B] - c.P[A], c.P[B + 1] - c.P[A + 1], c.P[B + 2] - c.P[A + 2]], v = [c.P[C] - c.P[A], c.P[C + 1] - c.P[A + 1], c.P[C + 2] - c.P[A + 2]];
+        q.a += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+        for (let k = 0; k < 3; k++) q.vs.add(c.I[i + k]);
+      }
+      const drop = new Set();
+      const seen = new Set();
+      for (const q of pcs.values()) {
+        const pts = [...q.vs].map((v) => [c.P[v * 3], c.P[v * 3 + 1], c.P[v * 3 + 2]]);
+        const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+        let A = pts[0]; for (const p of pts) if (d2(p, pts[0]) > d2(A, pts[0])) A = p;
+        let B = A; for (const p of pts) if (d2(p, A) > d2(B, A)) B = p;
+        const L = Math.sqrt(d2(A, B)), w = q.a / Math.max(L, 1e-6);
+        let lo = Infinity, hi = -Infinity; for (const p of pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
+        const wire = L > 2 && w < 0.5 && q.tris.length <= 24 && (hi - lo > 0.5 || (L > 8 && lo > (cfg.wireTubes.high ?? 18)));
+        if (!wire) continue;
+        for (const t of q.tris) drop.add(t);
+        // Each end the middle of the strip's end; drawn once, however many
+        // faces (a front and a back) the model gave it.
+        const mid = (E) => { const near = pts.filter((p) => d2(p, E) < (w * 1.6) ** 2); return [0, 1, 2].map((d) => near.reduce((s, p) => s + p[d], 0) / near.length); };
+        const e1 = mid(A), e2 = mid(B);
+        const key = [...e1, ...e2].map((v) => Math.round(v * 20)).join(',');
+        const key2 = [...e2, ...e1].map((v) => Math.round(v * 20)).join(',');
+        if (seen.has(key) || seen.has(key2)) continue;
+        seen.add(key);
+        CARD_WIRES.push([e1, e2]);
+      }
+      if (drop.size) { const I = []; for (let i = 0; i < c.I.length; i += 3) if (!drop.has(i)) I.push(c.I[i], c.I[i + 1], c.I[i + 2]); c.I = I; }
+    }
+    if (CARD_WIRES.length) console.log(`cards: ${CARD_WIRES.length} wires painted on strips, drawn as wires`);
     for (const [mat, c] of byMat) {
       const m = j.materials[mat] || {};
       const sg = m.extensions && m.extensions.KHR_materials_pbrSpecularGlossiness;
@@ -1248,6 +1358,7 @@ export async function prepare(cfg) {
         const bytes = model.views[img.bufferView];
         tex = `data:${img.mimeType};base64,${Buffer.from(bytes).toString('base64')}`;
       }
+      if (!c.I.length) continue;
       const buf = Buffer.concat([
         Buffer.from(Float32Array.from(c.P).buffer), Buffer.from(Float32Array.from(c.UV).buffer),
         Buffer.from(Uint32Array.from(c.I).buffer),
@@ -1255,6 +1366,14 @@ export async function prepare(cfg) {
       CARDS.push({ tex, opacity: +(factor[3] ?? 1).toFixed(3), verts: c.P.length / 3, tris: c.I.length / 3, b64: buf.toString('base64') });
     }
     console.log('cards:', CARDS.map((c) => `${c.tris}t${c.tex ? '' : ' untextured'} opacity ${c.opacity}`).join(', '));
+    if (process.env.CARDDUMP) for (const [mat, c] of byMat) {
+      const n = c.P.length / 3, up = new Int32Array(n).map((_, i) => i);
+      const find = (x) => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
+      for (let i = 0; i < c.I.length; i += 3) { up[find(c.I[i + 1])] = find(c.I[i]); up[find(c.I[i + 2])] = find(c.I[i]); }
+      const pc = new Map();
+      for (let i = 0; i < c.I.length; i += 3) { const r = find(c.I[i]); let q = pc.get(r); if (!q) pc.set(r, q = { n: 0, a: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); q.n++; { const A = c.I[i] * 3, B = c.I[i + 1] * 3, C = c.I[i + 2] * 3; const u = [c.P[B] - c.P[A], c.P[B + 1] - c.P[A + 1], c.P[B + 2] - c.P[A + 2]], v = [c.P[C] - c.P[A], c.P[C + 1] - c.P[A + 1], c.P[C + 2] - c.P[A + 2]]; q.a += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; } for (let k = 0; k < 3; k++) for (let d = 0; d < 3; d++) { const v = c.P[c.I[i + k] * 3 + d]; q.lo[d] = Math.min(q.lo[d], v); q.hi[d] = Math.max(q.hi[d], v); } }
+      for (const q of pc.values()) console.log(`  card mat ${mat} ${q.n}t w ${(q.a / Math.hypot(q.hi[0] - q.lo[0], q.hi[1] - q.lo[1], q.hi[2] - q.lo[2])).toFixed(2)} x ${q.lo[0].toFixed(2)}..${q.hi[0].toFixed(2)} y ${q.lo[1].toFixed(2)}..${q.hi[1].toFixed(2)} z ${q.lo[2].toFixed(2)}..${q.hi[2].toFixed(2)}`);
+    }
   }
 
   // ---- a look at her -----------------------------------------------------------------
@@ -1712,6 +1831,138 @@ export async function prepare(cfg) {
     return { P: P2, N: N2, T: T2, C, S: m.S };
   }
 
+  // ---- her rigging, as wires ------------------------------------------------------
+  // A model's stays and aerials are often a flat ribbon a face wide, which is
+  // seen only from abeam of it: from anywhere else it breaks up into dashes
+  // hanging in the sky. Each run is drawn again as a round tube along its own
+  // line, following its sag: points binned along the run, the middle of each
+  // bin a point of the tube, as thick as the run is (`r` at least, `max` at
+  // most). A run that is no line (a spreader, a frame) stays as it was.
+  function tubeWires(m, opt) {
+    const rMin = opt.r ?? 0.02, rMax = opt.max ?? 0.06, SIDES = 6;
+    // A ring of SIDES points round `at`, square across the line a -> b.
+    const ring = (P, a, b, at, r) => {
+      let t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const tl = Math.hypot(...t) || 1; t = t.map((c) => c / tl);
+      const n = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      let e1 = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]]; const l1 = Math.hypot(...e1); e1 = e1.map((c) => c / l1);
+      const e2 = [t[1] * e1[2] - t[2] * e1[1], t[2] * e1[0] - t[0] * e1[2], t[0] * e1[1] - t[1] * e1[0]];
+      for (let k = 0; k < SIDES; k++) {
+        const ang = (k / SIDES) * Math.PI * 2, c = Math.cos(ang) * r, sn = Math.sin(ang) * r;
+        P.push(at[0] + e1[0] * c + e2[0] * sn, at[1] + e1[1] * c + e2[1] * sn, at[2] + e1[2] * c + e2[2] * sn);
+      }
+    };
+    const nv = m.P.length / 3;
+    const up = new Int32Array(nv).map((_, i) => i);
+    const find = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+    const at = new Map();
+    for (let v = 0; v < nv; v++) {
+      const k = `${Math.round(m.P[v * 3] * 500)},${Math.round(m.P[v * 3 + 1] * 500)},${Math.round(m.P[v * 3 + 2] * 500)}`;
+      const w = at.get(k); if (w === undefined) at.set(k, v); else up[find(v)] = find(w);
+    }
+    for (let t = 0; t < m.T.length / 3; t++) { const a = m.T[t * 3]; up[find(m.T[t * 3 + 1])] = find(a); up[find(m.T[t * 3 + 2])] = find(a); }
+    const runs = new Map();
+    for (let t = 0; t < m.T.length / 3; t++) {
+      const r = find(m.T[t * 3]); let q = runs.get(r); if (!q) runs.set(r, q = { tris: [], verts: new Set() });
+      q.tris.push(t); for (let k = 0; k < 3; k++) q.verts.add(m.T[t * 3 + k]);
+    }
+    const P = [], T = [], C = [];
+    let tubed = 0, kept = 0;
+    const keep = (q) => {
+      const map = new Map();
+      for (const t of q.tris) {
+        for (let k = 0; k < 3; k++) {
+          const v = m.T[t * 3 + k]; let w = map.get(v);
+          if (w === undefined) { w = P.length / 3; map.set(v, w); P.push(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]); }
+          T.push(w);
+        }
+        C.push(m.C[t]);
+      }
+      kept++;
+    };
+    for (const q of runs.values()) {
+      const pts = [...q.verts].map((v) => [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]]);
+      const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+      let A = pts[0]; for (const p of pts) if (d2(p, pts[0]) > d2(A, pts[0])) A = p;
+      let B = A; for (const p of pts) if (d2(p, A) > d2(B, A)) B = p;
+      const L = Math.sqrt(d2(A, B));
+      if (L < 0.5) { keep(q); continue; }
+      const u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L];
+      const nb = Math.max(1, Math.min(32, Math.round(L / 1.2)));
+      const bins = [...Array(nb + 1)].map(() => ({ s: [0, 0, 0], n: 0 }));
+      for (const p of pts) {
+        const sAlong = (p[0] - A[0]) * u[0] + (p[1] - A[1]) * u[1] + (p[2] - A[2]) * u[2];
+        const b = bins[Math.max(0, Math.min(nb, Math.round((sAlong / L) * nb)))];
+        b.s[0] += p[0]; b.s[1] += p[1]; b.s[2] += p[2]; b.n++;
+      }
+      // The line: the middle of each bin that has points, ends pinned to the run's own ends.
+      let line = bins.map((b, i) => (b.n ? [b.s[0] / b.n, b.s[1] / b.n, b.s[2] / b.n] : null));
+      line[0] = A; line[nb] = B;
+      line = line.filter(Boolean);
+      // How far the run's points stand off that line: its thickness, or, if
+      // far, the run is no wire.
+      // Each point's offset from the line, across it: its spread both ways
+      // across the line says how thick the run is, its thin way how thick a
+      // wire (a ribbon a face wide is a fine wire, not a broad one).
+      let n0 = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      let f1 = [u[1] * n0[2] - u[2] * n0[1], u[2] * n0[0] - u[0] * n0[2], u[0] * n0[1] - u[1] * n0[0]]; const fl = Math.hypot(...f1); f1 = f1.map((c) => c / fl);
+      const f2 = [u[1] * f1[2] - u[2] * f1[1], u[2] * f1[0] - u[0] * f1[2], u[0] * f1[1] - u[1] * f1[0]];
+      let sxx = 0, syy = 0, sxy = 0;
+      const off = pts.map((p) => {
+        let best = Infinity, bo = [0, 0, 0];
+        for (let i = 0; i + 1 < line.length; i++) {
+          const a = line[i], b = line[i + 1];
+          const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1e-9;
+          const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / l2));
+          const o = [p[0] - a[0] - ab[0] * t, p[1] - a[1] - ab[1] * t, p[2] - a[2] - ab[2] * t];
+          const dd = Math.hypot(...o);
+          if (dd < best) { best = dd; bo = o; }
+        }
+        const x = bo[0] * f1[0] + bo[1] * f1[1] + bo[2] * f1[2], y = bo[0] * f2[0] + bo[1] * f2[1] + bo[2] * f2[2];
+        sxx += x * x; syy += y * y; sxy += x * y;
+        return best;
+      }).sort((a, b) => a - b);
+      const p90 = off[Math.floor(off.length * 0.9)] || 0;
+      if (p90 > Math.max(0.25, L * 0.04)) { keep(q); continue; }
+      const nP = pts.length || 1;
+      const tr = (sxx + syy) / nP, det = (sxx * syy - sxy * sxy) / (nP * nP);
+      const minor = Math.max(0, tr / 2 - Math.sqrt(Math.max(0, (tr * tr) / 4 - det)));
+      const r = Math.max(rMin, Math.min(rMax, Math.sqrt(2 * minor)));
+      if (process.env.TUBEDUMP) console.log(`  tube L ${L.toFixed(1)} r ${r.toFixed(3)} raw ${Math.sqrt(2 * minor).toFixed(3)} p90 ${p90.toFixed(2)} at ${line[0].map((c) => c.toFixed(1))} -> ${line[line.length - 1].map((c) => c.toFixed(1))}`);
+      const tally = new Map(); for (const t of q.tris) tally.set(m.C[t], (tally.get(m.C[t]) || 0) + 1);
+      const col = [...tally].sort((a, b) => b[1] - a[1])[0][0];
+      // A ring of SIDES points round each point of the line, square across it.
+      const base = P.length / 3;
+      for (let i = 0; i < line.length; i++) {
+        const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
+        let t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const tl = Math.hypot(...t) || 1; t = t.map((c) => c / tl);
+        let n = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        let e1 = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]]; const l1 = Math.hypot(...e1); e1 = e1.map((c) => c / l1);
+        const e2 = [t[1] * e1[2] - t[2] * e1[1], t[2] * e1[0] - t[0] * e1[2], t[0] * e1[1] - t[1] * e1[0]];
+        for (let k = 0; k < SIDES; k++) {
+          const ang = (k / SIDES) * Math.PI * 2, c = Math.cos(ang) * r, sn = Math.sin(ang) * r;
+          P.push(line[i][0] + e1[0] * c + e2[0] * sn, line[i][1] + e1[1] * c + e2[1] * sn, line[i][2] + e1[2] * c + e2[2] * sn);
+        }
+      }
+      for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < SIDES; k++) {
+        const a = base + i * SIDES + k, b = base + i * SIDES + ((k + 1) % SIDES), c = a + SIDES, d = b + SIDES;
+        T.push(a, b, d, a, d, c); C.push(col, col);
+      }
+      tubed++;
+    }
+    // The wires painted on the model's cards, straight, in her dark paint.
+    const dark = Math.max(0, PAINT_IDS.indexOf(PAINT_IDS.includes('dark') ? 'dark' : 'steel'));
+    for (const [a, b] of CARD_WIRES) {
+      const base = P.length / 3;
+      ring(P, a, b, a, rMin); ring(P, a, b, b, rMin);
+      for (let k = 0; k < SIDES; k++) {
+        const p = base + k, q = base + ((k + 1) % SIDES);
+        T.push(p, q, q + SIDES, p, q + SIDES, p + SIDES); C.push(dark, dark);
+      }
+    }
+    console.log(`rigging: ${tubed} wires drawn as tubes, ${kept} runs kept as they were`);
+    return { P, T, C, LF: C.map(() => WIRE) };
+  }
+
   // ---- her hull --------------------------------------------------------------------
   const hullRaw = subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] !== WIRE);
   // mirrorBox: [{ x, y, z }]: every face of her hull wholly in the box is
@@ -1731,7 +1982,8 @@ export async function prepare(cfg) {
     }
     console.log(`mirrorBox: ${n} faces copied across her centreline`);
   }
-  const wires = creaseNormals(reduce(subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] === WIRE), Infinity, 0));
+  const wireRaw = subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] === WIRE);
+  const wires = creaseNormals(reduce(cfg.wireTubes ? tubeWires(wireRaw, cfg.wireTubes) : wireRaw, Infinity, 0), cfg.wireTubes ? 70 : 38);
   console.log('hull:', hullRaw.T.length / 3, 'triangles before decimation');
   // `wound`: the model's own winding is right already, every face looking
   // out -- and a hull pierced all along her sides, as a U-boat's casing is
@@ -2058,7 +2310,7 @@ export async function prepare(cfg) {
     }
     return { ...m, P };
   }
-  function splitBarrels(m, guns, minLen, test = null) {
+  function splitBarrels(m, guns, minLen, test = null, faceTest = null) {
     let wide = 0;
     for (let i = 0; i < m.P.length; i += 3) wide = Math.max(wide, Math.abs(m.P[i]));
     let zMax = -Infinity, zMin = Infinity;
@@ -2091,6 +2343,13 @@ export async function prepare(cfg) {
       const is = test ? test({ px0, px1, py0, py1, pz0, pz1, face })
         : narrow && along && pz1 - pz0 > 0.8 && py1 - py0 < 1.2 && (pz1 > face + minLen || pz0 > face - 0.05);
       if (is) for (const t of tris) isBarrel[t] = 1;
+    }
+    // `faceTest`: barrels the model draws as one piece with their gunhouse
+    // (the Surcouf's), taken face by face off where each face's middle is.
+    if (faceTest) for (let t = 0; t < m.T.length / 3; t++) {
+      let x = 0, y = 0, z = 0;
+      for (let k = 0; k < 3; k++) { const v = m.T[t * 3 + k] * 3; x += m.P[v] / 3; y += m.P[v + 1] / 3; z += m.P[v + 2] / 3; }
+      if (faceTest({ x, y, z })) isBarrel[t] = 1;
     }
     const part = (want) => {
       const map = new Map();
@@ -2321,7 +2580,7 @@ export async function prepare(cfg) {
       DEBUG[kind] = { hd, bd: { P: [], N: [], T: [], C: [] }, trunnion, pitch: 0 };
       return { house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null, trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3) };
     }
-    const sp = splitBarrels({ ...local, LF: raw.LF }, guns, minLen, test);
+    const sp = splitBarrels({ ...local, LF: raw.LF }, guns, minLen, test, spec.faceTest || null);
     // Which of the mounting's faces are its barrels, for its skin.
     // And what stands before its face -- the canvas blast bags round the
     // barrels where they go through it -- goes up with them.

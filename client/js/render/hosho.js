@@ -1,3 +1,8 @@
+// DONOTREDO: the Hōshō is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Hōshō, drawn from the owner's model of her.
 //
 // The first carrier built as one: a hundred and eighty metres of flight deck
@@ -16,11 +21,15 @@
 // and her air group, and her deck evolution.
 import * as D from './hoshoHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'hosho', data: D,
   // Kure grey, and her flight deck the planking it was laid in.
-  paints: { steel: 0x6e7175, steelDark: 0x4d5155, deckSteel: 0x5d6064, hangar: 0x737980, flightDeck: 0x9a9179, armour: 0x55595d },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, forward of amidships.
     { z: 30, hw: 5.2, hd: 4.2, ch: 0.4 },

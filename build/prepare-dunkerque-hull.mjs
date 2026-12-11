@@ -1,3 +1,8 @@
+// DONOTREDO: the Dunkerque is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // FS Dunkerque off the owner's model of her -- "French Battleship Dunkerque"
 // by kriss50 (https://skfb.ly/ptKrU), under Creative Commons Attribution 4.0,
 // credited on the game's Credits screen -- through build/kriss-hull.mjs: her
@@ -6,7 +11,7 @@
 //
 //   node build/prepare-dunkerque-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { MN_PAINTS, mnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
   name: 'Dunkerque', script: 'build/prepare-dunkerque-hull.mjs',
@@ -15,9 +20,14 @@ await prepare({
   credit: '"French Battleship Dunkerque" by kriss50 (https://skfb.ly/ptKrU), CC BY 4.0',
   // 215.14 m over all, 8.7 m draught.
   loa: 215.14, draught: 8.7, bow: '+z',
-  paints: MN_PAINTS, paint: mnPaint, paintLines: [0, BOOT], deckPaints: ['wood', 'steel'],
+  paints: SATSUMA_PAINTS, paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f))), paintLines: [0, BOOT], deckPaints: ['wood'],
+  wireTubes: {},
+  innards: {},
+  floaters: {},
   deckFallback: 8.5,
-  decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   kinds: {
     // Her two quadruple 330 mm turrets, both forward, No.2 superfiring.
     main: { boxes: [

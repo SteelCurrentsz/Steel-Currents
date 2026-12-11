@@ -1,53 +1,50 @@
+// DONOTREDO: the Surcouf is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // FS Surcouf, drawn from the owner's model of her.
 //
 // The croiseur sous-marin: a hundred and ten metres of submarine, a
-// pressure-tight twin turret of eight-inch guns forward of her tower, a
-// hangar abaft it with a Besson MB.411 in it, and tubes for fourteen
-// torpedoes. Her hull, her casing, her tower and her hangar are the model --
-// "French Submarine Cruiser Surcouf" by martyn169 (https://skfb.ly/osU9D),
-// under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-surcouf-hull.mjs (see build/kriss-hull.mjs), and put together
-// by krissShip.js with her armour and her insides.
+// twin turret of eight-inch guns forward of her tower and a hangar abaft it
+// with a Besson MB.411 in it. Her hull, casing, tower, hangar, turret and
+// machine guns are the model -- "French Submarine Cruiser Surcouf" by
+// martyn169 (https://skfb.ly/osU9D), under Creative Commons Attribution 4.0
+// -- cut by build/prepare-surcouf-hull.mjs (see build/kriss-hull.mjs): her
+// turret trains on its own ring and its barrels lay, her two 13.2 mm twins
+// train on the hangar roof. Her bow tubes' doors are krissShip's.
 //
-// The model draws her turret as one with her tower, and nothing that works,
-// so what works is built here and stood on her:
-//
-//   the turret    two 203 mm in the Modele 1929 mounting, against the face of
-//                 her bridge where the model's own was, training and laying;
-//   the light guns  the twin 37 mm on the after end of her hangar and the two
-//                 twin 13.2 mm Hotchkiss on its roof;
-//   the tubes     four 55 cm in the bow inside the pressure hull, and abaft
-//                 the tower two trainable external mounts on the casing, each
-//                 a 55 cm tube with a pair of 40 cm alongside;
-//   the derrick   on her after casing, and the Besson on her trolley abaft
-//                 it, which it picks up and puts in the water.
+// Only what the model does not draw is built here: the derrick on her after
+// casing and the Besson on her trolley abaft it, which it picks up and puts
+// in the water.
 //
 // Everything is metres and y = 0 is the surfaced waterline.
 
 import * as THREE from '../../../vendor/three.module.js';
 import * as D from './surcoufHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
-import { box, cyl, tubeZ, loftRings } from './shipkit.js';
-import { arm } from './mounts.js';
+import { box, cyl } from './shipkit.js';
 import { besson } from './planekit.js';
 
 const CLS = SHIP_CLASSES.surcouf;
 
+// The Satsuma's colours (satsumaLook.js), as her hull is painted in.
 const P = {
-  light: 0x939aa2,         // topsides, tower, turret
-  hull: 0x6b727a,          // her sides down to the boot topping
+  light: 0x6b6d73,         // topsides, tower, turret
+  hull: 0x6b6d73,          // her sides down to the boot topping
   hullDark: 0x474e56,      // the pressure hull, seen only in a cutaway
-  boot: 0x16181c,          // the boot topping at the surfaced waterline
-  antifoul: 0x7d3128,      // red oxide, which is what she actually wore
-  plank: 0x8b8272,         // the casing decking: salt-bleached wood
+  boot: 0x17181b,          // the boot topping at the surfaced waterline
+  antifoul: 0x5c3427,      // red oxide, which is what she actually wore
+  plank: 0x736c66,         // the casing decking: salt-bleached wood
   plankDark: 0x736b5d,     // the gratings and the king plank
   deckSteel: 0x4d535a,
-  steel: 0x848c94,
-  steelDark: 0x4f565e,
+  steel: 0x6b6d73,
+  steelDark: 0x4e5055,
   bright: 0x9ea6ae,
-  gun: 0x7a828a,
-  gunDark: 0x3a4046,
+  gun: 0x6b6d73,
+  gunDark: 0x4e5055,
   canvas: 0x7b7b70,
   glass: 0x222e38,
   cave: 0x0d1015,
@@ -69,14 +66,17 @@ const M = new Proxy({}, { get: (_, k) => mat(P[k]) });
 
 const SHIP = krissShip({
   id: 'surcouf', data: D,
-  paints: { steel: P.steel, steelDark: P.steelDark, gun: P.gun, gunDark: P.gunDark },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her pressure hull, the only part of her that is watertight: everything
   // outside it free-flooding casing and tanks.
   armour: { citadel: [-34, 30], deck: 0.8, foot: -4.6, inset: 0.8, barbette: 0 },
   // Her keel is a bar under her round pressure hull: her insides start over
   // the hull, not the bar.
   floor: 1.2,
-  own: { turrets: (g) => mainTurret(g, casingY(CLS.turrets[0].z) + 0.62), mountings, after },
+  // Her turret and her machine guns are her model's own (prepare-surcouf-hull.mjs);
+  // only her derrick and her Besson are drawn here.
+  own: { after },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
@@ -103,123 +103,6 @@ function wire(g, m, a, b, r = 0.024, seg = 5) {
   o.quaternion.setFromUnitVectors(UP, B.sub(A).normalize());
   return o;
 }
-
-// ------------------------------------------------------------ the turret --
-
-/**
- * Two 203 mm/50 Mle 1924 in the Modele 1929 mounting, forward of the tower.
- *
- * A cruiser's guns on a submarine, in a mounting built to be shut and dived
- * with: watertight all round, the two guns two metres sixty apart on one
- * cradle because they are not separately sleeved, muzzle tampions that are
- * worked from inside, and the five-metre rangefinder let into the back of the
- * roof lying fore-and-aft rather than athwartships -- because athwartships it
- * would be two arms sticking out into the water at eighteen knots.
- *
- * Minus five to plus thirty, and ninety degrees of train either side. Two and
- * a half minutes from the order to surface to the first round.
- */
-function mainTurret(g, ringY) {
-  const Z = CLS.turrets[0].z;
-  const t = new THREE.Group();
-  // On the roller path, not on the deck. Everything below this turns with
-  // nothing: see turretWell.
-  t.position.set(0, ringY, Z);
-  t.userData.dynamic = true;
-
-  // The turntable, and the skirt that hangs off it over the barbette.
-  //
-  // A gunhouse is longer fore and aft than the ring it turns on, so it
-  // overhangs the barbette at both ends, and the overhang is plated down to
-  // within a hand's breadth of the roller path. Without that plating there is
-  // a finger of daylight all round the foot of the turret, which is exactly
-  // what she had: a gunhouse balanced on a drum with air under its ends.
-  loftRings(t, M.light, [
-    [2.24, 2.78, -0.60, -0.50],
-    [2.28, 2.82, -0.60, -0.16],
-    [2.26, 2.80, -0.60, 0.06],
-  ], { n: 24, px: 0.66, pz: 0.70, cap: false, floor: true });
-
-  // The gunhouse. Rounded everywhere, because it has to be pushed through the
-  // water at eighteen knots and then dived: a cruiser's slab-sided turret
-  // would be a sea anchor and a pressure trap both.
-  loftRings(t, M.light, [
-    [2.20, 2.74, -0.60, 0.00],
-    [2.34, 2.90, -0.55, 0.40],
-    [2.32, 2.88, -0.50, 1.60],
-    [2.18, 2.74, -0.46, 2.32],
-    [1.96, 2.48, -0.44, 2.60],
-  ], { n: 24, px: 0.66, pz: 0.70 });
-  // The face: a flat plate the guns come through, sloped back a little. A
-  // mounting that is round all over has nowhere for the guns to come out of,
-  // and what you get is two barrels growing out of a pebble.
-  const face = box(t, M.light, 3.60, 2.30, 0.28, 0, 1.30, 2.26);
-  face.rotation.x = -0.10;
-  box(t, M.steel, 3.72, 0.16, 0.34, 0, 2.46, 2.16);
-  box(t, M.steel, 0.20, 2.30, 0.36, 1.78, 1.30, 2.20);
-  box(t, M.steel, 0.20, 2.30, 0.36, -1.78, 1.30, 2.20);
-
-  // The five-metre rangefinder, lying fore-and-aft in the roof with a hood at
-  // each end: the thing that lets her shoot at twelve thousand metres instead
-  // of at what a periscope can see.
-  box(t, M.steel, 0.62, 0.40, 4.90, 0, 2.76, -1.10);
-  for (const dz of [1.70, -3.90]) {
-    const hood = cyl(t, M.gunDark, 0.26, 0.26, 0.34, 0, 2.76, dz, 12);
-    hood.rotation.x = Math.PI / 2;
-  }
-  // The trainer's and layer's sighting hoods either side of the face.
-  for (const sgn of [-1, 1]) {
-    loftRings(t, M.steel, [
-      [0.34, 0.40, 0.70, 2.10],
-      [0.36, 0.42, 0.70, 2.46],
-      [0.26, 0.32, 0.70, 2.62],
-    ], { n: 12, px: 0.6, pz: 0.6 });
-    box(t, M.glass, 0.12, 0.14, 0.34, sgn * 1.62, 2.34, 1.00);
-  }
-  // The access hatch in the roof and the ready-use lockers on the quarters.
-  cyl(t, M.steelDark, 0.44, 0.44, 0.10, 0.90, 2.70, -2.40, 14);
-  for (const sgn of [-1, 1]) box(t, M.steel, 0.30, 0.52, 0.80, sgn * 1.92, 0.60, -2.70);
-
-  // The cradle, which elevates. Both guns on it, because they are not
-  // separately sleeved: she lays them together or not at all.
-  //
-  // Fifty calibres of gun: ten metres and a sixth of bore. About three of that
-  // is breech and slide behind the trunnions, so seven and a half stands out
-  // ahead of them -- which is `reach` on her datasheet, and which is measured
-  // off this and not guessed. She is a long, thin, unmistakable barrel, and
-  // the reason she looks wrong on a submarine is that she is not out of scale:
-  // the submarine is.
-  const cradle = new THREE.Group();
-  cradle.position.set(0, 1.22, 0.10);
-  t.add(cradle);
-  const muzzles = [];
-  for (const x of [-1.30, 1.30]) {
-    // The trunnion block, the slide, and the recoil cylinders over the barrel.
-    box(cradle, M.gunDark, 0.72, 0.72, 1.60, x, 0, -0.50);
-    cyl(cradle, M.steel, 0.30, 0.34, 1.20, x, 0.05, 0.62, 12).rotation.x = Math.PI / 2;
-    for (const dy of [0.30, -0.26]) {
-      tubeZ(cradle, M.gunDark, 0.085, 1.50, x, dy, 0.80, 8);
-    }
-    tubeZ(cradle, M.gun, 0.155, 5.00, x, 0.02, 3.10, 14);
-    tubeZ(cradle, M.gun, 0.125, 1.90, x, 0.02, 6.55, 14);
-    // The muzzle and its tampion, which is worked from inside the turret and
-    // is what lets her dive with the guns loaded.
-    cyl(cradle, M.gunDark, 0.145, 0.145, 0.34, x, 0.02, 7.38, 14)
-      .rotation.x = Math.PI / 2;
-    cyl(cradle, M.steelDark, 0.11, 0.11, 0.08, x, 0.02, 7.56, 12)
-      .rotation.x = Math.PI / 2;
-    muzzles.push([x, 0.02, 7.56]);
-    // The blast bag where the gun comes through the face, which is what keeps
-    // the sea out of a gunhouse that has to be dived with.
-    cyl(cradle, M.canvas, 0.50, 0.36, 0.90, x, 0.02, 2.30, 12)
-      .rotation.x = Math.PI / 2;
-  }
-  arm(t, cradle, muzzles);
-  g.add(t);
-  return [t];
-}
-
-// ------------------------------------------------------------- the derrick --
 
 function derrick(g) {
   const cz = -25.6;
@@ -536,179 +419,7 @@ function fitDerrick(g, parts) {
   return deck;
 }
 
-// --------------------------------------------------------- the light guns --
-
-/**
- * The mountings themselves: a pedestal cap, a cradle and the barrels.
- *
- * Nothing structural goes in here. Everything below `arm` is inside a group
- * that trains, and whatever is put in it trains too.
- */
-function flak(g) {
-  const out = [];
-  for (const gun of CLS.aa.guns) {
-    const heavy = gun.caliber >= 30;
-    for (const m of gun.mounts) {
-      const node = new THREE.Group();
-      node.position.set(m.x, gunSeat(m, heavy), m.z);
-      node.userData.dynamic = true;
-      // The training mass, the shield and the shoulder rests.
-      cyl(node, M.gun, heavy ? 0.46 : 0.32, heavy ? 0.46 : 0.32, 0.16, 0, 0.08, 0, 14);
-      box(node, M.gun, heavy ? 0.76 : 0.50, 0.38, heavy ? 0.86 : 0.56, 0, 0.36, 0);
-      if (heavy) box(node, M.steel, 1.05, 0.60, 0.09, 0, 0.64, 0.46);
-      // The layer's and trainer's seats, out on their brackets either side.
-      for (const sgn of [-1, 1]) {
-        cyl(node, M.steelDark, heavy ? 0.16 : 0.13, heavy ? 0.16 : 0.13, 0.05,
-          sgn * (heavy ? 0.52 : 0.38), 0.40, -0.22, 10);
-        cyl(node, M.gunDark, 0.035, 0.035, 0.30,
-          sgn * (heavy ? 0.52 : 0.38), 0.24, -0.22, 6);
-      }
-      const cradle = new THREE.Group();
-      cradle.position.set(0, 0.56, 0);
-      cradle.rotation.x = -0.30;
-      node.add(cradle);
-      // The trunnion the cradle swings on, drawn across the mounting.
-      cyl(node, M.gunDark, 0.07, 0.07, heavy ? 0.94 : 0.66, 0, 0.56, 0, 10)
-        .rotation.z = Math.PI / 2;
-      const muzzles = [];
-      const barrels = m.guns || 1;
-      for (let i = 0; i < barrels; i++) {
-        const x = (i - (barrels - 1) / 2) * (heavy ? 0.36 : 0.24);
-        tubeZ(cradle, M.gunDark, heavy ? 0.058 : 0.034,
-          heavy ? 2.20 : 1.34, x, 0, heavy ? 1.10 : 0.67, 8);
-        // The flash hider on a 37 mm and the cooling jacket on a Hotchkiss.
-        if (heavy) cyl(cradle, M.gunDark, 0.09, 0.07, 0.26, x, 0, 2.28, 8)
-          .rotation.x = Math.PI / 2;
-        else cyl(cradle, M.steel, 0.058, 0.058, 0.60, x, 0, 0.60, 8)
-          .rotation.x = Math.PI / 2;
-        // The magazine standing up out of the breech, which is what a Hotchkiss
-        // and a 37 mm Mle 1925 both feed from.
-        box(cradle, M.gunDark, 0.10, heavy ? 0.36 : 0.30, 0.13, x, heavy ? 0.26 : 0.22, 0.08);
-        // The spent-case chute under it.
-        box(cradle, M.steelDark, 0.12, 0.16, 0.22, x, -0.16, 0.02);
-        muzzles.push([x, 0, heavy ? 2.34 : 1.36]);
-      }
-      // The breech block and the recoil cylinder behind the barrels.
-      box(cradle, M.gun, heavy ? 0.50 : 0.34, 0.26, 0.42, 0, 0.02, -0.26);
-      arm(node, cradle, muzzles);
-      g.add(node);
-      out.push(node);
-    }
-  }
-  return out;
-}
-
-// -------------------------------------------------------------- the tubes --
-
-/**
- * Her tubes: four in the bow, and two trainable triples in the casing aft.
- *
- * The bow four are inside the pressure hull and show as nothing but their
- * caps. The two aft are external mounts standing on the casing -- a 55 cm
- * tube with a 40 cm either side of it, on a ring that trains -- and they are
- * the reason she can put a torpedo on a bearing without putting the boat on
- * one. Nothing else afloat in 1940 can do it.
- */
-function tubes(g) {
-  const mounts = [];
-  // Shaped the way the boat's dive step wants to read them: the bow doors and
-  // the stern doors kept apart, each one with the hand it swings on, because
-  // opening a cap is a rotation about the hinge and the hinge is on the
-  // outboard side of the tube.
-  const caps = { bow: [], stern: [] };
-  for (const m of CLS.torpedoes.mounts) {
-    const node = new THREE.Group();
-    node.position.set(m.x, m.my - 0.30, m.z);
-    node.userData.dynamic = true;
-    if (Math.abs(m.z) > 30) {
-      // In the bow: four doors in the stem, hinged outboard so each swings
-      // clear of its own tube mouth, and the dark of the tube behind it.
-      for (let i = 0; i < 4; i++) {
-        const side = i % 2 ? 1 : -1;
-        const x = side * 0.66;
-        const y = i < 2 ? 0.60 : -0.58;
-        cyl(node, M.cave, 0.28, 0.28, 0.44, x, y, 0.76, 12).rotation.x = Math.PI / 2;
-        const hinge = new THREE.Group();
-        hinge.position.set(x + side * 0.32, y, 1.02);
-        hinge.userData.dynamic = true;
-        const leaf = cyl(hinge, M.steelDark, 0.32, 0.32, 0.12, -side * 0.32, 0, 0, 12);
-        leaf.rotation.x = Math.PI / 2;
-        box(hinge, M.steel, 0.09, 0.12, 0.12, -side * 0.05, 0, 0.05);
-        node.add(hinge);
-        caps.bow.push({ node: hinge, hand: side });
-      }
-      // The muzzles this mount fires from, the four doors in her stem, so
-      // each fish leaves its own tube and not the middle of her.
-      arm(node, node, [[-0.66, 0.60, 1.02], [0.66, 0.60, 1.02], [-0.66, -0.58, 1.02], [0.66, -0.58, 1.02]]);
-    } else {
-      // A trainable external triple: the 55 cm on the centreline of the mount
-      // with a 40 cm either side, all three on a ring that turns.
-      cyl(node, M.steelDark, 0.90, 0.98, 0.42, 0, -0.10, 0, 16);
-      const ring = new THREE.Group();
-      ring.position.set(0, 0.28, 0);
-      node.add(ring);
-      // The cradle the three tubes are slung in.
-      box(ring, M.steel, 2.10, 0.28, 3.20, 0, -0.22, -0.30);
-      const bores = [];
-      for (const [x, r] of [[0, 0.325], [-0.72, 0.245], [0.72, 0.245]]) {
-        tubeZ(ring, M.steelDark, r, 6.00, x, 0, -0.20, 14);
-        // The bow cap on the end of each, and the dark inside it.
-        cyl(ring, M.gunDark, r * 1.10, r * 1.10, 0.16, x, 0, 2.78, 14)
-          .rotation.x = Math.PI / 2;
-        cyl(ring, M.cave, r * 0.82, r * 0.82, 0.10, x, 0, 2.84, 12)
-          .rotation.x = Math.PI / 2;
-        // The strongback along the top of the tube, which is what a deck
-        // mounting has instead of a hull round it.
-        box(ring, M.steel, r * 0.6, 0.10, 5.20, x, r + 0.06, -0.20);
-        bores.push([x, 0, 2.90]);
-      }
-      // The training gear and the sight the torpedo officer lays it with.
-      box(ring, M.steelDark, 0.42, 0.44, 0.52, 0.92, 0.18, -2.50);
-      cyl(ring, M.gunDark, 0.06, 0.06, 0.50, 0.92, 0.62, -2.50, 6);
-      arm(node, ring, bores);
-    }
-    g.add(node);
-    mounts.push(node);
-  }
-  return { mounts, caps };
-}
-
-// ----------------------------------------------------------------- build --
-
-/** The deck a light gun's pedestal stands on, and the pedestal's height. */
-function gunSeat(m, heavy) {
-  return SHIP.seatY(m.x, m.z, 0.5) + (heavy ? 0.42 : 0.32);
-}
-
-/** The pedestals: structure, and not part of what trains. */
-function pedestals(g) {
-  for (const gun of CLS.aa.guns) {
-    const heavy = gun.caliber >= 30;
-    for (const m of gun.mounts) {
-      const y0 = SHIP.seatY(m.x, m.z, 0.5);
-      const h = heavy ? 0.42 : 0.32;
-      cyl(g, M.steelDark, heavy ? 0.34 : 0.24, heavy ? 0.44 : 0.32, h, m.x, y0 + h / 2, m.z, 12);
-    }
-  }
-}
-
-/**
- * The face of her bridge where the model's fairing was cut away for the
- * turret: plated across, as the after face of a gunhouse's well is.
- */
-function bridgeFace(g) {
-  const z = BRIDGE_FACE_Z;
-  const y0 = casingY(z + 1) + 0.02;
-  box(g, M.light, 4.7, 3.7, 0.12, 0, y0 + 1.85, z);
-}
-
-function mountings(g) {
-  pedestals(g);
-  bridgeFace(g);
-  const aa = flak(g);
-  const { mounts: torp, caps } = tubes(g);
-  return { sec: [], aa, torp, caps };
-}
+// ------------------------------------------------- the derrick, fitted --
 
 /** Her derrick and her Besson, and the evolution that puts the one over the side with the other. */
 function after(g) {

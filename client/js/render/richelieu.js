@@ -1,3 +1,8 @@
+// DONOTREDO: the Richelieu is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // FS Richelieu, drawn from the owner's model of her.
 //
 // The French answer to the Littorios: two quadruple 380 mm turrets, both
@@ -15,10 +20,12 @@
 // together by krissShip.js with her armour and her insides.
 import * as D from './richelieuHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'richelieu', data: D,
-  paints: { steel: 0x7d8288, steelDark: 0x4f545a, gun: 0x7d8288, gunDark: 0x4f545a, deckDark: 0x6e6252 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from abaft her after 152 mm to forward of I, her armour deck
   // over it, and her barbettes.
   armour: { citadel: [-78, 62], deck: 5.6, foot: -3.8, inset: 0.6, barbette: 6.4 },

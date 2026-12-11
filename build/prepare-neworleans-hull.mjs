@@ -31,6 +31,9 @@ await prepare({
   // port than to starboard: her hull's middle was 1.11 m off her centreline.
   shiftX: 1.11,
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  innards: {},
   rigging: { y: 14 },
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.

@@ -45,6 +45,8 @@ await prepare({
   deckFallback: 8.5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // The flag the model flies goes (a flat sheet of 388 faces).
   removeFaces: [{ node: 5, x: [-0.2, 0.2], y: [12.7, 15.8], z: [-131.7, -127.5] }],
+  wireTubes: {},
+  innards: {},
   floaters: {},
   // Her rigging kept apart from her hull: it stops no gun.
   wireCards: true,

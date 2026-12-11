@@ -42,6 +42,8 @@ await prepare({
     { node: 79, x: [-6.5, 6.5], y: [18.3, 30.4], z: [10.6, 14.2] }],
   // What they leave hanging goes; her forestay stays, though it stops a
   // hand's breadth short of her foremast's head.
+  wireTubes: {},
+  innards: {},
   floaters: { keep: [{ x: [-0.3, 0.3], y: [10, 32.5], z: [31, 71] }] },
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.

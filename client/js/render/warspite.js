@@ -1,3 +1,8 @@
+// DONOTREDO: the Warspite is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Warspite, drawn from the owner's model of her.
 //
 // A Queen Elizabeth of 1915, the first fast battleship: eight 15-inch in four
@@ -11,16 +16,18 @@
 // ship of the Royal Navy.
 //
 // Her hull, her bridge, her funnel and masts, her turrets and her light guns
-// are the model -- "HMS Warspite (War Thunder)" by KojfDiscord, under Creative
+// are the model -- "HMS Warspite" by KojfDiscord, under Creative
 // Commons Attribution 4.0 -- cut by build/prepare-warspite-hull.mjs (see
 // build/kriss-hull.mjs), and put together by krissShip.js with her armour and
 // her insides.
 import * as D from './warspiteHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'warspite', data: D,
-  paints: { steel: 0x737b81, steelDark: 0x4b5157, gun: 0x737b81, gunDark: 0x4b5157, deckDark: 0x7a6c54 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from abaft Y's barbette to forward of A's, her armour deck over
   // it, and her barbettes.
   armour: { citadel: [-66, 58], deck: 5.5, foot: -3.6, inset: 0.5, barbette: 5.4 },

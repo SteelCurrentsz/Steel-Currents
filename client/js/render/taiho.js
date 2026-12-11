@@ -1,3 +1,8 @@
+// DONOTREDO: the Taihō is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Taihō, drawn from the owner's model of her design.
 //
 // The armoured carrier of 1944: a hangar under a flight deck plated with
@@ -10,18 +15,19 @@
 // Her hull, her island and her galleries are the model -- "IJN Hakuryuu" by
 // SB-129 (https://skfb.ly/oEKon), the Taihō as she was to have been repeated,
 // under Creative Commons Attribution 4.0 -- cut by build/prepare-taiho-
-// hull.mjs (see build/kriss-hull.mjs) and painted as the Shokaku is; her
+// hull.mjs (see build/kriss-hull.mjs) and painted in the Satsuma's colours; her
 // twin 10 cm and her 25 mm triples are the model's own. Put together by
 // carrier.js with her planked runway, her two lifts cut through it, her
 // hangar and her air group, and her deck evolution.
 import * as D from './taihoHull.data.js';
 import { carrier } from './carrier.js';
-import { SHOKAKU_PAINT } from './shokakuPaint.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'taiho', data: D,
-  // The Shokaku's paint, and her runway the planking hers is laid in.
-  paints: SHOKAKU_PAINT,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // No.1, forward, at the fore end of her armoured deck.
     { z: 78.0, hw: 7.0, hd: 7.0, ch: 0.5 },
