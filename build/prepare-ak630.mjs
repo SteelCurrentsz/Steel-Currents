@@ -66,7 +66,13 @@ house = decimate(S, house, +(process.env.HOUSE_RATIO || 0.045), 0.0015);
 gun = decimate(S, gun, +(process.env.GUN_RATIO || 0.08), 0.002);
 
 // ---- its paint: the Sovremenny's AK-630s' ------------------------------------
-const { SOV_GUNS } = await import('../client/js/render/sovremennyHull.data.js');
+// Read off the Sovremenny's data as it was before her remake (Dec 2026), when
+// it still carried her AK-630s as the model drew them: from git, at 09a857e.
+const { execSync } = await import('node:child_process');
+const OLD_SOV = path.join(ROOT, 'build/.sov-old.data.js');
+writeFileSync(OLD_SOV, execSync('git show 09a857e:client/js/render/sovremennyHull.data.js', { cwd: ROOT, maxBuffer: 1 << 26 }));
+const { SOV_GUNS } = await import(OLD_SOV);
+(await import('node:fs')).unlinkSync(OLD_SOV);
 const { decodePiece } = await import('../client/js/render/sculpt.js');
 const sov = decodePiece(SOV_GUNS.ciws.house);
 const P0 = sov.attributes.position.array, C0 = sov.attributes.color.array, I0 = sov.index.array;

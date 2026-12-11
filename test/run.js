@@ -251,14 +251,13 @@ import {
 } from '../client/js/render/guangzhou.js';
 import { guangzhouSurfaceY, MOUNT_SEATS as GUANGZHOU_SEATS } from '../client/js/render/guangzhouHull.js';
 import { buildBurke } from '../client/js/render/burke.js';
-import { buildSovremenny } from '../client/js/render/sovremenny.js';
+import { buildSovremenny, sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremenny.js';
 import { buildMutsu } from '../client/js/render/mutsu.js';
 import { mutsuSurfaceY, MOUNT_SEATS as MUTSU_SEATS } from '../client/js/render/mutsuHull.js';
 import { buildAgincourt } from '../client/js/render/agincourt.js';
 import { agincourtSurfaceY, MOUNT_SEATS as AGINCOURT_SEATS } from '../client/js/render/agincourtHull.js';
 import { buildTiger } from '../client/js/render/tiger.js';
 import { tigerSurfaceY, MOUNT_SEATS as TIGER_SEATS, gunPiece as tigerGun } from '../client/js/render/tigerHull.js';
-import { sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremennyHull.js';
 import { buildLiberty } from '../client/js/render/liberty.js';
 import { buildHiggins, higginsSurfaceY } from '../client/js/render/higgins.js';
 import { libertySurfaceY, MOUNT_SEATS as LIBERTY_SEATS } from '../client/js/render/liberty.js';

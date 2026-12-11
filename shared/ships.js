@@ -2980,6 +2980,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Sovremenny is remade (Dec 2026 remake pass) off her own model.
   sovremenny: {
     // RF Sovremenny, the first of the Russian Navy's Project 956 destroyers,
     // armed as the owner asked: a twin AK-130 130 mm gun on her forecastle and
@@ -3037,7 +3038,7 @@ export const SHIP_CLASSES = {
     turrets: [
       // Each where the model stood it (see build/prepare-sovremenny-hull.mjs):
       // A on her forecastle, Y on her quarterdeck facing astern.
-      { id: 0, name: 'A', x: 0.024, z: 49.17, angle: 0, arc: 2.6, guns: 2, my: 11.54 },
+      { id: 0, name: 'A', x: 0.024, z: 49.17, angle: 0, arc: 2.6, guns: 2, my: 11.53 },
       { id: 1, name: 'Y', x: -0.028, z: -57.2, angle: Math.PI, arc: 2.6, guns: 2, my: 8.42 },
     ],
     gun: {
@@ -3058,10 +3059,10 @@ export const SHIP_CLASSES = {
     // a side, and a reload for each: eight fish in all.
     torpedoes: {
       mounts: [
-        { id: 0, x: 6.1, z: -11.2, angle: 0.22, arc: 0, rest: 0.22, fixed: true, fire: 1.4, tubes: 2, my: 5.6,
+        { id: 0, x: 6.1, z: -11.2, angle: 0.22, arc: 0, rest: 0.22, fixed: true, port: true, fire: 1.4, tubes: 2, my: 5.6,
           launch: { eject: 14, stagger: 0.6, lanes: [-0.33, 0.33], lie: 0, muzzle: 3.8, height: 5.6,
             fish: { len: 7.2, r: 0.267, kind: 'test71' } } },
-        { id: 1, x: -6.1, z: -11.2, angle: -0.22, arc: 0, rest: -0.22, fixed: true, fire: 1.4, tubes: 2, my: 5.6,
+        { id: 1, x: -6.1, z: -11.2, angle: -0.22, arc: 0, rest: -0.22, fixed: true, port: true, fire: 1.4, tubes: 2, my: 5.6,
           launch: { eject: 14, stagger: 0.6, lanes: [-0.33, 0.33], lie: 0, muzzle: 3.8, height: 5.6,
             fish: { len: 7.2, r: 0.267, kind: 'test71' } } },
       ],
@@ -3087,12 +3088,12 @@ export const SHIP_CLASSES = {
         { name: 'AK-630 CIWS', caliber: 30, role: 'aa', reload: 0.012, range: 2000, piece: 'ciws', ciws: true,
           elev: { min: -0.21, max: 1.54 },
           mounts: [
-            { x: 3.785, z: 22.085, angle: 1.57, arc: 1.9, rest: 1.414, guns: 6, my: 12.19 },
-            { x: -3.812, z: 22.104, angle: -1.57, arc: 1.9, rest: -1.71, guns: 6, my: 12.19 },
+            { x: 3.785, z: 22.085, angle: 1.57, arc: 1.9, rest: 1.414, guns: 6, my: 12.22 },
+            { x: -3.812, z: 22.104, angle: -1.57, arc: 1.9, rest: -1.71, guns: 6, my: 12.22 },
             // Abreast her funnel: her bridge and her forward superstructure
             // are between these and anything low dead ahead.
-            { x: 7.728, z: -24.415, angle: 1.57, arc: 1.4, rest: 1.414, guns: 6, my: 10.67 },
-            { x: -7.773, z: -24.417, angle: -1.57, arc: 1.4, rest: -1.71, guns: 6, my: 10.67 },
+            { x: 7.728, z: -24.415, angle: 1.57, arc: 1.4, rest: 1.414, guns: 6, my: 10.7 },
+            { x: -7.773, z: -24.417, angle: -1.57, arc: 1.4, rest: -1.71, guns: 6, my: 10.7 },
           ] },
       ],
     },
@@ -3106,7 +3107,7 @@ export const SHIP_CLASSES = {
     // reach of it out of the water, and sinks, to go off at the depth of the
     // boat it was thrown at or against her hull on the way down.
     rbu: {
-      name: 'RBU-1000', caliber: 300, tubes: 6,
+      name: 'RBU-1000', caliber: 300, tubes: 6, piece: 'rbu',
       reload: 20, traverse: 0.6, range: 1000, minRange: 120,
       // How fast its bombs leave the barrels, and how far apart a ripple falls.
       speed: 102, spread: 24, ripple: 0.3,
@@ -3119,8 +3120,8 @@ export const SHIP_CLASSES = {
       // Her hull sonar, which hears a boat under her and a fish coming at her.
       sonar: 2800, sonarSpeed: 24 * KNOTS,
       mounts: [
-        { id: 0, x: 6.14, z: -38.365, angle: Math.PI / 2, arc: 2.6, rest: 0.1, my: 8.45 },
-        { id: 1, x: -6.152, z: -38.365, angle: -Math.PI / 2, arc: 2.6, rest: 0.19, my: 8.45 },
+        { id: 0, x: 6.14, z: -38.365, angle: Math.PI / 2, arc: 2.6, rest: 0.1, my: 9.16 },
+        { id: 1, x: -6.152, z: -38.365, angle: -Math.PI / 2, arc: 2.6, rest: 0.19, my: 9.16 },
       ],
     },
     // What she fires that flies itself: her Moskits out of their canisters,
