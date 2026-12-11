@@ -12086,16 +12086,17 @@ export const SHIP_CLASSES = {
           length: 2.79, kill: 8, pk: 0.85, air: true,
         },
       },
-      // The tops of her launchers, [across, up, along, stowed bearing, kind]
+      // Her launchers, [across, up, along, stowed bearing, kind]
       // (NIMITZ_MOUNTS.sparrow and .ram): each stowed pointing out over her
-      // side.
+      // side, `up` the middle of its cells' face laid up to fire. Her Mk 29
+      // are the Ford model's, stood where her model's columns stand.
       rails: [
-        [20.913, 19.4, 102.628, Math.PI / 2, 'essm'],
-        [-19.654, 19.4, 103.44, -Math.PI / 2, 'essm'],
-        [18.669, 19.4, -143.221, Math.PI / 2, 'essm'],
-        [-24.582, 19.6, -150.852, -Math.PI / 2, 'essm'],
-        [24.038, 18.2, 99.026, Math.PI / 2, 'ram'],
-        [-28.45, 18.4, -158.768, -Math.PI / 2, 'ram'],
+        [21.972, 18.9, 103.692, Math.PI / 2, 'essm'],
+        [-20.719, 18.9, 104.496, -Math.PI / 2, 'essm'],
+        [19.674, 18.9, -144.226, Math.PI / 2, 'essm'],
+        [-24.406, 20.6, -150.751, -Math.PI / 2, 'essm'],
+        [24.038, 19.2, 99.026, Math.PI / 2, 'ram'],
+        [-28.45, 19.5, -158.768, -Math.PI / 2, 'ram'],
       ],
       fcs: 'SAM',
     },
@@ -12265,13 +12266,14 @@ export const SHIP_CLASSES = {
           length: 2.79, kill: 8, pk: 0.85, air: true,
         },
       },
-      // The tops of her launchers, [across, up, along, stowed bearing, kind]
-      // (FORD_MOUNTS.sparrow and .ram): each stowed pointing out over her side.
+      // Her launchers, [across, up, along, stowed bearing, kind]
+      // (FORD_MOUNTS.sparrow and .ram): each stowed pointing out over her side,
+      // `up` the middle of its cells' face laid up to fire.
       rails: [
-        [-26.22, 18.5, 98.416, -Math.PI / 2, 'essm'],
-        [26.622, 20.6, -155.189, Math.PI / 2, 'essm'],
-        [19.041, 15.5, 105.114, Math.PI / 2, 'ram'],
-        [-35.644, 18.7, -157.006, -Math.PI / 2, 'ram'],
+        [-26.22, 17.4, 98.416, -Math.PI / 2, 'essm'],
+        [26.622, 19.5, -155.189, Math.PI / 2, 'essm'],
+        [19.041, 16.0, 105.114, Math.PI / 2, 'ram'],
+        [-35.644, 19.2, -157.006, -Math.PI / 2, 'ram'],
       ],
       fcs: 'SAM',
     },

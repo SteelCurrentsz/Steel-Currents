@@ -585,6 +585,17 @@ before picking, and take only your own side's:
   her insides inside her narrowest side over two metres up and down (her
   frames stood out through her plating at the waterline, where she is narrow
   under a hard flare).
+  The Nimitz's and Ford's close-in defences (11 Dec 2026, at the owner's
+  asking): their Phalanx are the owner's own (`phalanx.data.js`, as the
+  Ticonderoga's) on a round pedestal (`pedestal` on a `cfg.guns` piece in
+  supercarrier.js) that keeps the muzzle where the model's stood; both
+  carry the Ford model's Mk 29 Sea Sparrow and Mk 49 RAM
+  (`carrierLaunchers.data.js`, written by prepare-ford-hull.mjs), the
+  Nimitz model's being crude (her Mk 29's covers crumpled, her RAM's cells
+  ragged holes). `build/carrier-launcher.mjs` cuts each launcher into what
+  trains and its guide boxes, which elevate on their trunnions: stowed as
+  the model raises them (15 deg), laid up to `LAY` when `trainLauncher`
+  fires them, down again after.
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.

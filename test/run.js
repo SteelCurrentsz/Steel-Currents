@@ -1910,6 +1910,33 @@ check('the Ford\'s Phalanx by her island, which her model drew facing in over he
   }
 });
 
+check('the Nimitz\'s and the Ford\'s Sea Sparrow and RAM launchers swing onto a bearing and lay their boxes up to fire, and their Phalanx elevate', () => {
+  for (const id of ['nimitz', 'ford']) {
+    const built = buildShip(id);
+    const ud = built.group.userData;
+    const deck = ud.deck;
+    const rails = SHIP_CLASSES[id].missiles.rails;
+    assert.equal(deck.launchers.length, rails.length);
+    for (const [i, l] of deck.launchers.entries()) {
+      assert.ok(l.cradle, `${id} launcher ${i} has no guide boxes that elevate`);
+      assert.ok(l.cradle.children.length > 0 && l.group.children.length > 1, `${id} launcher ${i} is not its base and its boxes`);
+      const stow = l.cradle.rotation.x;
+      ud.trainLauncher(i, l.rest + 1);
+      let t = 0;
+      for (let k = 0; k < 30; k++) { t += 0.05; ud.step(t); }
+      assert.ok(Math.abs(l.group.rotation.y - (l.rest + 1)) < 0.05, `${id} launcher ${i} did not train onto its bearing`);
+      assert.ok(l.cradle.rotation.x < stow - 0.15, `${id} launcher ${i} did not lay its boxes up`);
+      for (let k = 0; k < 120; k++) { t += 0.05; ud.step(t); }
+      assert.ok(Math.abs(l.cradle.rotation.x - stow) < 0.01, `${id} launcher ${i} did not stow again`);
+    }
+    // The owner's Phalanx: what elevates is on a cradle of its own.
+    for (const m of built.turrets) {
+      const gun = m.userData.gunNode;
+      assert.ok(gun && gun !== m && gun.children.length > 0, `${id}'s ${m.userData.name} does not elevate`);
+    }
+  }
+});
+
 check('the Ford brings her aircraft up her lifts to her catapults -- an F-35C among them -- and her Seahawks go straight up off her spot', () => {
   const ud = buildShip('ford').group.userData;
   const d = ud.deck;
