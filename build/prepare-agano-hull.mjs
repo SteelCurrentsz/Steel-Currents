@@ -36,6 +36,8 @@ await prepare({
   out: 'client/js/render/aganoHull.data.js',
   credit: '"Japanese Light Cruiser 5-阿贺野（Agano）" by 全斗焕 (https://skfb.ly/owptN), CC BY 4.0',
   // 174.1 m over all, 5.63 m draught.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 174.1, draught: 5.63, bow: '+z', groupDepth: 2,
   // Her decks are planked where they lie flat and low -- her forecastle, her
   // upper deck and her shelter deck -- and grey where they slope or stand
@@ -57,7 +59,9 @@ await prepare({
       { x: [-2.9, 2.9], y: [5.4, 8.6], z: [49.4, 61.5], nodes: TURRETS },
       { x: [-3.6, 3.6], y: [7.6, 12.0], z: [41.0, 56.0], nodes: TURRETS },
       { x: [-2.9, 2.9], y: [5.0, 8.3], z: [-60.5, -49.0], nodes: TURRETS },
-    ], gun: { guns: 2, minLen: 1.5, tris: 2400, barrelTris: 300, rests: [0, 0, Math.PI] } },
+    ], gun: { guns: 2, minLen: 1.5, tris: 2400, barrelTris: 300, rests: [0, 0, Math.PI],
+      // No.1 and No.3 read their face off something wide ahead of it (3.53).
+      faces: [3.16, 3.16, 3.16] } },
     // Her two twin 7.6 cm/60 Type 98 high-angle mountings, one a side on her
     // upper deck abreast her bridge, trained ahead.
     sec: { boxes: [

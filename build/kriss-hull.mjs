@@ -2629,6 +2629,26 @@ export async function prepare(cfg) {
         }
         if (fore) sp.isBarrel[t] = 2;
       }
+      // With `bagsUp`, a whole piece through the face round a barrel (a
+      // sleeve or collar whose after end is inside the gunhouse) goes up too.
+      if (spec.bagsUp ?? cfg.bagsUp) {
+        const byPiece = new Map();
+        for (let t = 0; t < T.length / 3; t++) {
+          const lf = raw.LF[t];
+          if (!byPiece.has(lf)) byPiece.set(lf, []);
+          byPiece.get(lf).push(t);
+        }
+        for (const tris of byPiece.values()) {
+          if (tris.some((t) => sp.isBarrel[t] === 1)) continue;
+          let z0 = Infinity, z1 = -Infinity, x0 = Infinity, x1 = -Infinity, ok = true;
+          for (const t of tris) for (let k = 0; k < 3 && ok; k++) {
+            const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+            z0 = Math.min(z0, z); z1 = Math.max(z1, z); x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+            if (!fits.some((b) => Math.hypot(x - b.x, y - b.yAt(z)) < R)) ok = false;
+          }
+          if (ok && z1 > f + 0.15 && z0 > f - (x1 - x0 < 1.5 ? 2.5 : 1.5)) for (const t of tris) sp.isBarrel[t] = 2;
+        }
+      }
     }
     (SKIN_CUT[kind] || (SKIN_CUT[kind] = {}))[template] = { tris: [...g0].sort((a, b) => a - b), isBarrel: sp.isBarrel };
     let { house, barrels } = sp;
@@ -2637,8 +2657,8 @@ export async function prepare(cfg) {
     // `bagsUp`: the blast bags found above go up with the barrels in her
     // drawn mounting too, not only in her skin (barrels that begin out at
     // the bags' ends lifted clear of them). The bores are read first, off
-    // the barrels alone.
-    if (spec.bagsUp) {
+    // the barrels alone. On the ship's cfg it is every gun kind's.
+    if (spec.bagsUp ?? cfg.bagsUp) {
       const part = (want) => {
         const map = new Map(), P = [], T = [], C = [];
         for (let t = 0; t < local.T.length / 3; t++) {
