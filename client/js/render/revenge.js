@@ -1,3 +1,8 @@
+// DONOTREDO: the Revenge is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Revenge, drawn from the owner's model of her.
 //
 // The last of the Grand Fleet's battleships, completed in 1916: eight 15-inch in

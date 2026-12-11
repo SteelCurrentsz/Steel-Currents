@@ -1,3 +1,8 @@
+// DONOTREDO: the Renown is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Renown, drawn from the owner's model of her.
 //
 // Fisher's battlecruiser of 1916, rebuilt from the waterline up in 1936-39:

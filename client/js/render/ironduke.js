@@ -1,3 +1,8 @@
+// DONOTREDO: the Iron Duke is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Iron Duke, Jellicoe's flagship at Jutland, drawn from the owner's
 // model of her.
 //
@@ -10,10 +15,12 @@
 // together by krissShip.js with her armour and her insides.
 import * as D from './irondukeHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'ironduke', data: D,
-  paints: { steel: 0x8a9099, steelDark: 0x585e66, gun: 0x8a9099, gunDark: 0x585e66, deckDark: 0x4a4038 },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
   armour: { citadel: [-66, 56], deck: 5.5, foot: -3.0, inset: 0.5, barbette: 4.6 },

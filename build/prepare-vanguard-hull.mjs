@@ -1,3 +1,8 @@
+// DONOTREDO: the Vanguard is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Vanguard off the owner's model of her -- "Vanguard (World of Warships)"
 // by KojfDiscord (https://skfb.ly/pxJ9Q), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- through build/kriss-hull.mjs:

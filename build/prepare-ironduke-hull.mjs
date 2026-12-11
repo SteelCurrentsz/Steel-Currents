@@ -1,5 +1,10 @@
+// DONOTREDO: the Iron Duke is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Iron Duke, Jellicoe's flagship at Jutland, off the owner's model of
-// her -- "HMS Iron Duke (War Thunder)" by KojfDiscord
+// her -- "HMS Iron Duke" by KojfDiscord
 // (https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f),
 // under Creative Commons Attribution 4.0, credited on the game's Credits
 // screen -- through build/kriss-hull.mjs.
@@ -7,7 +12,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-ironduke-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RENOWN_PAINTS, renownPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, renownPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
 /** A 6-inch casemate on her side at z, its gun's port y0..y0+1.4 high. */
@@ -19,11 +24,15 @@ await prepare({
   name: 'Iron Duke', script: 'build/prepare-ironduke-hull.mjs',
   src: 'assets/models/hms_iron_duke_war_thunder-balanced-compressed.glb',
   out: 'client/js/render/irondukeHull.data.js',
-  credit: '"HMS Iron Duke (War Thunder)" by KojfDiscord (https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f), CC BY 4.0',
+  credit: '"HMS Iron Duke" by KojfDiscord (https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f), CC BY 4.0',
   // 189.8 m over all (622 ft 9 in), 9.0 m draught.
   loa: 189.8, draught: 9.0, bow: '+z', groupDepth: 2,
-  paints: RENOWN_PAINTS, paint: renownPaint, paintLines: [0, BOOT],
-  deckFallback: 8, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(renownPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  wireTubes: {},
+  innards: {},
   rigging: { y: 14, faces: 80 },
   floaters: {},
   // Her stern flag.

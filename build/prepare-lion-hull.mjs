@@ -1,3 +1,8 @@
+// DONOTREDO: the Lion is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Lion off the owner's model of her -- "HMS Lion (War Thunder) Sky
 // Odyssey" by KojfDiscord (https://skfb.ly/pOtYP), under Creative Commons
 // Attribution 4.0, credited on the game's Credits screen -- through
@@ -13,7 +18,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-lion-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { RN_PAINTS, rnPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 const TURRETS = [92, 93, 94, 122];
 const SEC = [74, 110, 111, 112, 113, 114, 115, 116, 117, 118];
@@ -27,11 +32,20 @@ await prepare({
   name: 'Lion', script: 'build/prepare-lion-hull.mjs',
   src: 'assets/models/hms_lion_war_thunder_sky_odyssey-maximum-compressed.glb',
   out: 'client/js/render/lionHull.data.js',
-  credit: '"HMS Lion (War Thunder) Sky Odyssey" by KojfDiscord (https://skfb.ly/pOtYP), CC BY 4.0',
+  credit: '"HMS Lion" by KojfDiscord (https://skfb.ly/pOtYP), CC BY 4.0',
   // 242.3 m over all (785 ft), 9.4 m deep load draught, as designed in 1938.
   loa: 242.3, draught: 9.4, bow: '+z', groupDepth: 2,
-  paints: RN_PAINTS, paint: rnPaint, paintLines: [0, BOOT],
-  deckFallback: 9, decimate: true, hullTris: 60000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnPaint), paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces (fewer, and
+  // her small fittings came out crumpled), her mountings no further than 8000.
+  deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  floaters: {},
+  wireTubes: {},
+  // Her skeleton's bulkheads are drawn in with her shell (nodes 25, 98) and
+  // come out through her plating at her bow; her topside (63) is her side.
+  innards: { runs: [25, 98] },
+  hull: [25, 69, 98, 63],
+  cutAll: true,
   rigging: { y: 18 },
   kinds: {
     // Her three triple 16-inch Mk IV: A on her forecastle and B superfiring

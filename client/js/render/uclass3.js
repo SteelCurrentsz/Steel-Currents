@@ -1,3 +1,8 @@
+// DONOTREDO: the U-class III is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS U-class III, drawn from the owner's model.
 //
 // The Royal Navy's small boats of the third group: fifty-eight metres, a
@@ -12,10 +17,12 @@
 // doors are the model's own; she dives as every boat here does (see scene.js).
 import * as D from './uclass3Hull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'uclass3', data: D,
-  paints: { steel: 0x4f565c, steelDark: 0x33383c, gun: 0x646b71, gunDark: 0x33383c },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her pressure hull, the only part of her that is watertight, from her
   // fore-ends to her after-ends: everything outside it free-flooding casing
   // and tanks.

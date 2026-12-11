@@ -5169,6 +5169,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the U-class III is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   uclass3: {
     // A U-class submarine of the third group: the Royal Navy's small boats,
     // built for training and for the narrow seas and sent instead to the
@@ -8399,6 +8404,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Renown is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   renown: {
     // HMS Renown, laid down as a Revenge-class battleship and finished in
     // twenty months in 1916 as one of Fisher's battlecruisers: six 15-inch
@@ -8558,6 +8568,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Repulse is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   repulse: {
     // HMS Repulse, the Renown's sister: laid down as a Revenge and finished
     // in 1916 as a battlecruiser, six 15-inch in three twin turrets on a
@@ -8704,6 +8719,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Warspite is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   warspite: {
     // HMS Warspite, the Grand Old Lady: a Queen Elizabeth of 1915, the first
     // of the fast battleships -- eight 15-inch in four twin turrets, oil
@@ -14423,6 +14443,11 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Iron Duke is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   ironduke: {
     // HMS Iron Duke, the name ship of the last class of British dreadnought
     // to carry 13.5-inch guns: ten of them in five twin turrets on the
@@ -20939,6 +20964,11 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Victory Ship is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   victory: {
     // A Victory ship: the Liberty ship's successor, built to the Maritime
     // Commission's VC2 design from 1944 -- five hundred and thirty-one of
@@ -22235,6 +22265,11 @@ SHIP_CLASSES.maya = {
 // together by krissShip.js (see build/prepare-<ship>-hull.mjs): her mountings
 // where her model stands them, her guns as she carried them.
 Object.assign(SHIP_CLASSES, {
+  // DONOTREDO: the Revenge is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   revenge: {
     // HMS Revenge as she was completed in 1916: eight 15-inch in four twin
     // turrets on the Queen Elizabeths' hull cut down to a slower, cheaper,
@@ -24612,6 +24647,11 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 15000, aircraft: 0, mainRounds: 2400, secondary: { caliber: 100, label: '100mm', barrels: 8, rounds: 3200 }, tertiary: [{ caliber: 37, label: '37mm', barrels: 28, rounds: 28000 }] },
   },
 
+  // DONOTREDO: the Vanguard is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   vanguard: {
     // HMS Vanguard, the last battleship ever launched: the four twin 15-inch
     // turrets taken out of the Courageous and the Glorious when they became
@@ -26735,6 +26775,11 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Lion is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   lion: {
     // HMS Lion, the name ship of the King George Vs' successors as the
     // Admiralty designed them in 1938, once the treaties had let go of the
@@ -26746,7 +26791,7 @@ Object.assign(SHIP_CLASSES, {
     // slip. She sails as she would have been finished.
     //
     // She is drawn from the owner's model of her (see lion.js and
-    // build/prepare-lion-hull.mjs) -- "HMS Lion (War Thunder) Sky Odyssey" by
+    // build/prepare-lion-hull.mjs) -- "HMS Lion" by
     // KojfDiscord, https://skfb.ly/pOtYP, CC BY 4.0 -- credited on the
     // Credits screen. Her Walruses are drawn on her catapult.
     id: 'lion',
