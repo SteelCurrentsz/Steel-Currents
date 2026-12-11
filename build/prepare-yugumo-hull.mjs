@@ -20,6 +20,8 @@ await prepare({
   out: 'client/js/render/yugumoHull.data.js',
   credit: '"Japanese Destroyer Yūgumo" by kriss50 (https://skfb.ly/ptTA7), CC BY 4.0',
   // 119.15 m over all, 3.76 m draught; the model's bow is its +Z.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 119.15, draught: 3.76, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
   deckFallback: 6.0,

@@ -40,6 +40,8 @@ await prepare({
   out: 'client/js/render/countyHull.data.js',
   credit: '"HMS Sussex" by kriss50 (https://skfb.ly/ptKSI), CC BY 4.0',
   // 192.9 m over all, floated at her deep draught of 6.2 m.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 192.9, draught: 6.2, bow: '+z',
   // The model stands 0.15 m to port of her centreline.
   shiftX: -0.15,
@@ -69,7 +71,7 @@ await prepare({
       // The canvas blast bags are drawn as one piece with the gunhouse, out
       // ahead of its face to where the barrels begin (2.9 m on): they go up
       // with the barrels, or the barrels lift clear of them.
-      bagsUp: true, bagR: 1.0,
+      bagR: 1.0,
       pivots: order(CLS.turrets).map((t) => [t.x, t.z]) } },
     // Her four twin 4 in Mk XIX HA, two a side abreast her funnels.
     sec: { auto: { nodes: [98, 100, 102, 104], byNode: true, regions: ALL, size: [0, 10], minFaces: 20 },
