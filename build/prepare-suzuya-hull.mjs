@@ -51,6 +51,8 @@ await prepare({
   // 200.6 m over all, the Mogamis' length -- within a metre of the length at
   // which the model's 11 m motor boats and 12 m cutters are their own sizes --
   // floated at her 6.3 m.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 200.6, draught: 6.3, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'],
   paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),

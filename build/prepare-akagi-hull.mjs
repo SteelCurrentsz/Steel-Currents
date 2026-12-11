@@ -43,6 +43,8 @@ await prepare({
   out: OUT,
   credit: '"CV IJN Akagi (War Thunder)" by KojfDiscord (https://skfb.ly/pGusB), CC BY 4.0',
   // 260.67 m over all, 8.71 m draught.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 260.67, draught: 8.71, bow: '+z', groupDepth: 2,
   // Her flight deck is carrier.js's own; the decks left of the model are
   // steel, in the Satsuma's grey.

@@ -17491,6 +17491,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Leviathan is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   leviathan: {
     // HMS Leviathan, a British super heavy cruiser: a cruiser hull brought up
     // to 210 m to carry sixteen 8 in in four quadruple turrets -- A and B
@@ -17538,10 +17543,10 @@ export const SHIP_CLASSES = {
       // A on her forecastle, B superfiring over it, X superfiring over Y on
       // her quarterdeck, both facing astern, each where the model stood it
       // (see build/prepare-leviathan-hull.mjs).
-      { id: 0, name: 'A', x: -0.004, z: 62.546, angle: 0, arc: 2.6, guns: 4, my: 9.34 },
-      { id: 1, name: 'B', x: -0.004, z: 49.563, angle: 0, arc: 2.6, guns: 4, my: 11.8 },
-      { id: 2, name: 'X', x: -0.004, z: -46.423, angle: 3.14, arc: 2.6, guns: 4, my: 11.39 },
-      { id: 3, name: 'Y', x: -0.004, z: -59.255, angle: -3.14, arc: 2.6, guns: 4, my: 9.26 },
+      { id: 0, name: 'A', x: -0.004, z: 62.546, angle: 0, arc: 2.6, guns: 4, my: 9.28 },
+      { id: 1, name: 'B', x: -0.004, z: 49.563, angle: 0, arc: 2.6, guns: 4, my: 11.74 },
+      { id: 2, name: 'X', x: -0.004, z: -46.423, angle: 3.14, arc: 2.6, guns: 4, my: 11.33 },
+      { id: 3, name: 'Y', x: -0.004, z: -59.255, angle: -3.14, arc: 2.6, guns: 4, my: 9.2 },
     ],
     gun: {
       name: '8"/50 Mk VIII', role: 'surface',
@@ -17578,7 +17583,7 @@ export const SHIP_CLASSES = {
     // a pair a side abreast her funnels, the forward pair facing ahead and
     // the after pair astern.
     secondary: {
-      name: '6"/50 Mk V DP', role: 'dp',
+      name: '6"/50 Mk V DP', role: 'dp', piece: 'sec',
       // Ten below the horizontal to seventy-eight up.
       elev: { min: -0.175, max: 1.36 },
       reach: 6.44,
@@ -17586,12 +17591,12 @@ export const SHIP_CLASSES = {
       caliber: 152, reload: 5, traverse: 0.35, range: 14500, sigma: 1.3,
       shells: shells(152, 2900, 2300, 150, 768, 0.10),
       mounts: [
-        { x: -0.251, z: 40.341, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 14.22 },
-        { x: 9.188, z: 5.841, angle: 1.4, arc: 1.75, rest: 0, guns: 2, my: 11.71 },
-        { x: -9.188, z: 5.841, angle: -1.4, arc: 1.75, rest: 0, guns: 2, my: 11.71 },
-        { x: 8.018, z: -27.951, angle: 1.74, arc: 1.75, rest: Math.PI, guns: 2, my: 11.6 },
-        { x: -7.677, z: -27.951, angle: -1.74, arc: 1.75, rest: -Math.PI, guns: 2, my: 11.6 },
-        { x: -0.251, z: -36.947, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 2, my: 13.87 },
+        { x: -0.251, z: 40.341, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 14.13 },
+        { x: 9.188, z: 5.841, angle: 1.4, arc: 1.75, rest: 0, guns: 2, my: 11.14 },
+        { x: -9.188, z: 5.841, angle: -1.4, arc: 1.75, rest: 0, guns: 2, my: 11.14 },
+        { x: 8.018, z: -27.951, angle: 1.74, arc: 1.75, rest: Math.PI, guns: 2, my: 11.02 },
+        { x: -7.677, z: -27.951, angle: -1.74, arc: 1.75, rest: -Math.PI, guns: 2, my: 11.02 },
+        { x: -0.251, z: -36.947, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 2, my: 13.78 },
       ],
     },
     aa: {
@@ -17599,17 +17604,17 @@ export const SHIP_CLASSES = {
       guns: [
         // Her 76 mm singles, dual-purpose, four a side: a pair abreast her
         // bridge, one over the other, and a pair abreast each funnel.
-        { name: '76 mm/62 DP', caliber: 76, role: 'dp', reload: 1, range: 6500,
+        { name: '76 mm/62 DP', caliber: 76, role: 'dp', reload: 1, range: 6500, piece: 'dp',
           elev: { min: -0.26, max: 1.48 },
           mounts: [
-            { x: -7.276, z: 29.671, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 13.48 },
-            { x: 7.262, z: 29.671, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 13.48 },
-            { x: -6.856, z: 23.011, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 15.44 },
-            { x: 6.841, z: 23.011, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 15.44 },
-            { x: -9.536, z: -5.948, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.09 },
-            { x: 9.536, z: -5.948, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.09 },
-            { x: -9.536, z: -13.605, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.09 },
-            { x: 9.536, z: -13.605, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.09 },
+            { x: -7.276, z: 29.671, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 13.24 },
+            { x: 7.262, z: 29.671, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 13.24 },
+            { x: -6.856, z: 23.011, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 15.53 },
+            { x: 6.841, z: 23.011, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 15.53 },
+            { x: -9.536, z: -5.948, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.18 },
+            { x: 9.536, z: -5.948, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.18 },
+            { x: -9.536, z: -13.605, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.18 },
+            { x: 9.536, z: -13.605, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.18 },
           ] },
       ],
     },

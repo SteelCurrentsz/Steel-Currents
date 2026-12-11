@@ -35,6 +35,8 @@ await prepare({
   out: 'client/js/render/ajaxHull.data.js',
   credit: '"HMS Ajax" by kriss50 (https://skfb.ly/ptKuX), CC BY 4.0',
   // 169 m over all, floated at her deep draught of 5.8 m.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 169, draught: 5.8, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'],
   paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'wood' : rnPaint(f))),

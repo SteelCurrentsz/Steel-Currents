@@ -33,6 +33,8 @@ await prepare({
   src: 'assets/models/TakaonMaya-maximum-compressed.glb', out: 'client/js/render/takaoHull.data.js',
   credit: '"Japanese Cruiser Atago" by kriss50 (https://skfb.ly/ptQuP), CC BY 4.0',
   // 203.76 m over all, 6.3 m deep.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 203.76, draught: 6.3, bow: '+x',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT],
   paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12.5 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),

@@ -35,6 +35,8 @@ await prepare({
   out: 'client/js/render/repulseHull.data.js',
   credit: '"HMS Repulse" by KojfDiscord (https://skfb.ly/pBB86), CC BY 4.0',
   // 242 m over all, 8.2 m draught.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 242, draught: 8.2, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(renownPaint), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and

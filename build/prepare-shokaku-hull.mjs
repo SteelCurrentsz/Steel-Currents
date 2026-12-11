@@ -33,6 +33,8 @@ await prepare({
   src: 'assets/models/ijn_cv_shoukaku_1960-maximum-compressed.glb', out: 'client/js/render/shokakuHull.data.js',
   credit: '"IJN CV SHOUKAKU 1960" by 全斗焕 (https://skfb.ly/o6w8T), CC BY 4.0',
   // 257.5 m over all, 9.5 m draught, floated on the model's own waterline.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 257.5, draught: 9.5, bow: '+z', shiftX: 0.77,
   // The deck park of jets she never flew, and the sheets the model drew
   // see-through (nets, a grille, a cabin's glass).
@@ -50,7 +52,8 @@ await prepare({
     // Her eight 10 cm/65 Type 98 twins, four a side in sponsons under her
     // deck edge: the Akizukis' gun, which the model gives her.
     dp: { auto: { names: 'Shikishima_JGS076_100mm65_Type98', regions: ALL, size: [0, 14], minFaces: 300, gap: 0.6 },
-      gun: { guns: 2, minLen: 1.0, tris: 1800, barrelTris: 300 } },
+      // Stowed level: the last mounting's bore read 79 deg down off too few points.
+      gun: { guns: 2, minLen: 1.0, tris: 1800, barrelTris: 300, pitch: 0 } },
     // Her twenty 40 mm Bofors twins, each with the sight it carries a metre over it.
     aa: { auto: { names: 'Hayate_jga096_40mm_bofors', regions: ALL, size: [0, 16], minFaces: 300, gap: 1.2, each: 1200 },
       gun: { whole: true, tris: 1500, error: 0.01, rests: rests(gun(40)) } },

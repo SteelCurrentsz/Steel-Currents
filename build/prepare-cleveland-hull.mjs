@@ -39,6 +39,8 @@ await prepare({
   out: 'client/js/render/clevelandHull.data.js',
   credit: '"USS Cleveland (CL-55)" by bsterling (https://skfb.ly/oouFu), CC BY 4.0',
   // 186 m over all (610 ft 1 in), 7.5 m draught.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 186, draught: 7.5, bow: '+x', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and

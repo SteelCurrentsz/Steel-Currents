@@ -31,6 +31,8 @@ await prepare({
   out: 'client/js/render/richelieuHull.data.js',
   credit: '"Richelieu" by SB-129 (https://skfb.ly/oEK7F), CC BY 4.0',
   // 247.85 m over all, 9.6 m draught.
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 247.85, draught: 9.6, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f))), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
