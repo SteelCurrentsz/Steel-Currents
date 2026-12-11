@@ -34,6 +34,7 @@ import { lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
 import { fiveInch38, fiveInch25, quadBofors, twinBofors, oerlikon, twinOerlikon } from './usnguns.js';
+import { phalanx } from './phalanx.js';
 import { triple25, twin25, single25 } from './ijnguns.js';
 import { threeSeven, twoCm } from './kmguns.js';
 import { fitTubes } from './tubes.js';
@@ -44,7 +45,7 @@ const BUILDERS = {
   triple25: (g, M, x, y, z, ry) => triple25(g, M, x, y + 0.3, z, ry),
   twin25: (g, M, x, y, z, ry) => twin25(g, M, x, y + 0.26, z, ry),
   single25: (g, M, x, y, z, ry) => single25(g, M, x, y, z, ry),
-  threeSeven, twoCm,
+  threeSeven, twoCm, phalanx,
   twoCmSingle: (g, M, x, y, z, ry) => twoCm(g, M, x, y, z, ry, false),
 };
 
@@ -256,6 +257,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: stowed(spec) };
     a.userData.stops = battery.elev || null;
     a.userData.lift = spec.lift || null;
+    if (battery.ciws) a.userData.ciws = true;
     return a;
   }
   function mountings(g) {

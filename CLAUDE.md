@@ -516,7 +516,11 @@ before picking, and take only your own side's:
   the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
   are seaplaneFits.js's, `astern: true` for a pair stowed pointing aft), Des Moines
   (the Salem's model; her script and data are now `prepare-desmoines-hull.mjs`
-  and `desmoinesHull.data.js`; auto kinds skip faces `removeFaces` took). A test
+  and `desmoinesHull.data.js`; auto kinds skip faces `removeFaces` took),
+  Ticonderoga (her Phalanx is the owner's, `build: 'phalanx'` on a battery:
+  `render/phalanx.js`, one of krissShip's BUILDERS; the model's, a 150k-face
+  rip, is dropped; a gun `test` in her script lets the Mk 71's sleeve elevate
+  with its barrel). A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,

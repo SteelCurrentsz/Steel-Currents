@@ -244,9 +244,8 @@ import {
   brooklynSurfaceY, MOUNT_SEATS as BROOKLYN_SEATS,
 } from '../client/js/render/brooklyn.js';
 import {
-  buildTiconderoga, shellAt as ticonderogaShellAt, keelY as ticonderogaKeel, deckOver as ticonderogaSheer, zAt as ticonderogaZAt,
+  buildTiconderoga, ticonderogaSurfaceY, MOUNT_SEATS as TICONDEROGA_SEATS, shellAt as ticonderogaShellAt, keelY as ticonderogaKeel, deckOver as ticonderogaSheer, zAt as ticonderogaZAt,
 } from '../client/js/render/ticonderoga.js';
-import { ticonderogaSurfaceY, MOUNT_SEATS as TICONDEROGA_SEATS } from '../client/js/render/ticonderogaHull.js';
 import {
   buildGuangzhou, shellAt as guangzhouShellAt, keelY as guangzhouKeel, deckOver as guangzhouSheer, zAt as guangzhouZAt,
 } from '../client/js/render/guangzhou.js';

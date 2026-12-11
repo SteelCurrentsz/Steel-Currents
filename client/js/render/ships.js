@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildSpee, buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildHagen, buildMorosini, buildTillman, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildScheer, buildTiconderoga, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildScheer, buildGuangzhou, buildBurke, buildSovremenny, buildSlava, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -227,7 +227,7 @@ const SCULPTED = {
   louisiana: () => import('./louisiana.js').then((m) => { KRISS.louisiana = m.buildLouisiana; }),
   oregon: () => import('./oregon.js').then((m) => { KRISS.oregon = m.buildOregon; }),
   brooklyn: () => import('./brooklyn.js').then((m) => { KRISS.brooklyn = m.buildBrooklyn; }),
-  ticonderoga: () => import('./ticonderoga.js').then((m) => { buildTiconderoga = m.buildTiconderoga; }),
+  ticonderoga: () => import('./ticonderoga.js').then((m) => { KRISS.ticonderoga = m.buildTiconderoga; }),
   guangzhou: () => import('./guangzhou.js').then((m) => { buildGuangzhou = m.buildGuangzhou; }),
   burke: () => import('./burke.js').then((m) => { buildBurke = m.buildBurke; }),
   sovremenny: () => import('./sovremenny.js').then((m) => { buildSovremenny = m.buildSovremenny; }),
@@ -1376,21 +1376,6 @@ function buildModel(classId) {
   // her Phalanx, her Mk 38s and her Mk 32 tubes.
   if (cls.id === 'burke') {
     const built = buildBurke();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Ticonderoga: the owner's model of her hull, her superstructure,
-  // her guns and her torpedo launchers, and her Phalanx off the owner's own.
-  if (cls.id === 'ticonderoga') {
-    const built = buildTiconderoga();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });
