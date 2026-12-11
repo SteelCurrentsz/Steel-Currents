@@ -61,6 +61,9 @@ await prepare({
   src: SRC,
   out: 'client/js/render/kongoHull.data.js',
   credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 222.05 m over all as rebuilt, floated at 9.7 m: her length her hull's,
   // stem to stern, not her ensign staff's.
   loa: 222.05, draught: 9.7, bow: '+z', endsBelow: 16,

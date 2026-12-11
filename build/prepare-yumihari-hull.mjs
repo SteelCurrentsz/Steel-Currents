@@ -685,6 +685,9 @@ if (process.argv[1] && process.argv[1].endsWith('prepare-yumihari-hull.mjs')) {
     src: SRC,
     out: OUT,
     credit: '"IJN Kongo" by oiopu (https://skfb.ly/o88Sz), CC BY 4.0; her bridge and after superstructure off "Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0; her funnel off the owner\'s Kii-class battleship Owari model',
+    // The blast bags and the sleeves round the bores go up with the barrels
+    // (kriss-hull `bagsUp`).
+    bagsUp: true,
     what: 'The Kongo\'s model, her superstructure off, lengthened and widened, her turrets grown for 41 cm, No.3 moved aft, the Amagi\'s bridge and after superstructure and the Owari\'s funnel on her',
     loa: KONGO_LOA, draught: 9.7, bow: '+z', endsBelow: 16,
     paints: SATSUMA_PAINTS, paint, paintLines: [0, BOOT], deckPaints: ['wood'],

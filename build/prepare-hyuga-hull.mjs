@@ -77,6 +77,9 @@ await prepare({
   src: 'assets/models/HyugaBattleCarrier.glb',
   out: 'client/js/render/hyugaHull.data.js',
   credit: '"Ise-class battleship" by kriss50 (https://skfb.ly/ptM6K), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 219.62 m over all as rebuilt, floated at 9.0 m.
   loa: 219.6, draught: 9.0, bow: '+z',
   paints: SATSUMA_PAINTS, paint, paintLines: [0, 0.6], deckPaints: ['wood'],

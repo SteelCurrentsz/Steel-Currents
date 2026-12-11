@@ -32,6 +32,9 @@ await prepare({
   src: 'assets/models/hms_fiji_war_thunder_line_of_contact-maximum-compressed.glb',
   out: 'client/js/render/fijiHull.data.js',
   credit: '"HMS Fiji" by KojfDiscord (https://skfb.ly/pEsIV), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 169.3 m over all (555 ft 6 in), 5.0 m draught.
   loa: 169.3, draught: 5.0, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnPaint), paintLines: [0, BOOT],

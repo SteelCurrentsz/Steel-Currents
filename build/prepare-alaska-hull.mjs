@@ -36,6 +36,9 @@ await prepare({
   src: 'assets/models/uss_alaska-maximum-compressed.glb',
   out: 'client/js/render/alaskaHull.data.js',
   credit: '"USS Alaska" by kriss50 (https://skfb.ly/ptOqN), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 246.4 m over all, 9.7 m deep.
   loa: 246.4, draught: 9.7, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],

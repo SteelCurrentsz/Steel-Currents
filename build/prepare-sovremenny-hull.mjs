@@ -32,6 +32,9 @@ await prepare({
   src: 'assets/models/sovremenny-class_destroyer.glb',
   out: OUT,
   credit: '"Sovremenny-class destroyer" by SB-129, CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 156.5 m over all, floated on the line the model paints her bottom up to,
   // 7.6 m over her keel.
   loa: 156.5, draught: 7.6, bow: '+z',

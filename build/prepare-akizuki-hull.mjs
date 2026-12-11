@@ -32,6 +32,9 @@ await prepare({
   src: 'assets/models/ijn_akizuki_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/akizukiHull.data.js',
   credit: '"IJN Akizuki" by KojfDiscord (https://skfb.ly/pLHuN), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 134.2 m over all, 4.15 m draught.
   loa: 134.2, draught: 4.15, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],

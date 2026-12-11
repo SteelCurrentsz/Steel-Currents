@@ -47,6 +47,9 @@ await prepare({
   src: 'assets/models/japanese_light_cruiser_x-kuzuryu-maximum-compressed.glb',
   out: 'client/js/render/yodoHull.data.js',
   credit: '"Japanese Light Cruiser X-九头龙（Kuzuryu）" by 全斗焕 (https://skfb.ly/owptS), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 221 m over all: the length at which the model's cutters and motor boats
   // come out, between them, at their own sizes; floated at her 7.1 m.
   loa: 221, draught: 7.1, bow: '+z',

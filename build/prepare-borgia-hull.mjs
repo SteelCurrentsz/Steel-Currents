@@ -43,6 +43,9 @@ await prepare({
   src: 'assets/models/italian_light_cruiser_cesare_borgiaplan_b_t10-maximum-compressed.glb',
   out: 'client/js/render/borgiaHull.data.js',
   credit: '"Italian Light Cruiser Cesare Borgia(Plan B) -T10" by 全斗焕 (https://skfb.ly/prA87), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 229 m over all: the length at which the boats the model carries are their
   // own sizes; floated at her 6.6 m.
   loa: 229, draught: 6.6, bow: '+z',

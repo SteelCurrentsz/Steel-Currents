@@ -28,6 +28,9 @@ await prepare({
   src: 'assets/models/us_super_battleship_oregon-maximum-compressed.glb',
   out: 'client/js/render/oregonHull.data.js',
   credit: '"US Super Battleship Oregon" by 全斗焕 (https://skfb.ly/oHGQC), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // The model brought up to 300 m over all, 10.5 m deep.
   loa: 300, draught: 10.5, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],

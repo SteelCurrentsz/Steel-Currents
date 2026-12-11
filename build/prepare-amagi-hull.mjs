@@ -41,6 +41,9 @@ await prepare({
   src: 'assets/models/ImageToStl.com_japanese-battlecruiser-amagi-maximum-compressed.glb',
   out: 'client/js/render/amagiHull.data.js',
   credit: '"Japanese Battlecruiser Amagi" by MPonceE (https://skfb.ly/6Utus), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 252, draught: 9.5, bow: '+z',
   hull: [8],
   paints: SATSUMA_PAINTS, paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT], deckPaints: ['wood'],

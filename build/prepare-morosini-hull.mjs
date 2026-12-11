@@ -44,6 +44,9 @@ await prepare({
   src: 'assets/models/RNMorosini-maximum-compressed.glb',
   out: 'client/js/render/morosiniHull.data.js',
   credit: '"Italian Battleship Francesco Morosini" by 全斗焕 (https://skfb.ly/osPxN), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // The Caracciolos' 212 m over all; floated at her 7.9 m.
   loa: 212, draught: 7.9, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'],

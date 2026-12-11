@@ -42,6 +42,9 @@ await prepare({
   src: 'assets/models/hms_agincourt_1913-maximum-compressed.glb',
   out: 'client/js/render/agincourtHull.data.js',
   credit: '"HMS Agincourt (1913)" by kriss50 (https://skfb.ly/ptuBZ), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 204.7 m over all, floated at her 8.2 m.
   loa: 204.7, draught: 8.2, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'],

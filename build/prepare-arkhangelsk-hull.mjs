@@ -42,6 +42,9 @@ await prepare({
   src: 'assets/models/arkhangelsk_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/arkhangelskHull.data.js',
   credit: '"Arkhangelsk (War Thunder)" by KojfDiscord (https://skfb.ly/pLH9n), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 189.2 m over all (620 ft 7 in), 9.0 m deep load draught.
   loa: 189.2, draught: 9.0, bow: '+z', groupDepth: 2,
   // The game's stock flag: a flat 388-face cloth.

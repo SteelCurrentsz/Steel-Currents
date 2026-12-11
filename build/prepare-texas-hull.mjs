@@ -21,6 +21,9 @@ await prepare({
   src: 'assets/models/uss_texas-maximum-compressed.glb',
   out: 'client/js/render/texasHull.data.js',
   credit: '"USS Texas" by kriss50 (https://skfb.ly/ptOpy), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 174.65, draught: 8.7, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
   // Her deck under her superstructure, given by hand: the reading took a

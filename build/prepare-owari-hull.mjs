@@ -191,6 +191,9 @@ await prepare({
   ...ise,
   name: 'Owari', script: 'build/prepare-owari-hull.mjs', out: OUT,
   credit: `${ise.credit}; her funnel off "Kii-class battleship Owari", the owner's model`,
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   reshape,
   kinds: {
     ...ise.kinds,

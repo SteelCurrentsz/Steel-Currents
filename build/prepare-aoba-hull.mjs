@@ -35,6 +35,9 @@ await prepare({
   src: 'assets/models/ijn_aoba_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/aobaHull.data.js',
   credit: '"IJN Aoba" by KojfDiscord (https://skfb.ly/pGu8Y), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 185.17 m over all, 5.66 m draught.
   loa: 185.17, draught: 5.66, bow: '+z', groupDepth: 2,
   // Her decks are planked where they lie flat and low -- her forecastle, her

@@ -15,6 +15,9 @@ export function iowaConfig() {
     src: 'assets/models/uss_missouri_world_of_warships-maximum-compressed.glb',
     out: 'client/js/render/iowaHull.data.js',
     credit: '"USS Missouri (World of Warships)" by KojfDiscord (https://skfb.ly/ptpCu), CC BY 4.0',
+    // The blast bags and the sleeves round the bores go up with the barrels
+    // (kriss-hull `bagsUp`).
+    bagsUp: true,
     // 270.4 m over all, 11 m draught.
     loa: 270.4, draught: 11, bow: '+z', groupDepth: 2,
     // In her dazzle, in the Tillman's colours (see iowa-camo.mjs).

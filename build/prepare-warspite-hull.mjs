@@ -32,6 +32,9 @@ await prepare({
   src: 'assets/models/hms_warspite_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/warspiteHull.data.js',
   credit: '"HMS Warspite" by KojfDiscord (https://skfb.ly/pHUJr), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 196.8 m over all (639 ft 5 in), 9.6 m deep load draught after her rebuild.
   loa: 196.8, draught: 9.6, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(warspitePaint), paintLines: [0, BOOT],

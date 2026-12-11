@@ -30,6 +30,9 @@ export const iseConfig = () => ({
   src: 'assets/models/japanese_battleship_hyuga-maximum-compressed.glb',
   out: 'client/js/render/iseHull.data.js',
   credit: '"Japanese Battleship Hyūga" by kriss50 (https://skfb.ly/ptuAM), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true,
   loa: 215.8, draught: 9.2, bow: '+z',
   paints: SATSUMA_PAINTS, paint: (f) => (gunwale(f) ? 'grey' : satsumaPaint(f)), paintLines: [0, BOOT], deckPaints: ['wood'],
   deckFallback: 8, amax: 2.0,

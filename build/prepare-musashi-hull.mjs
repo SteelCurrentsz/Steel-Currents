@@ -34,6 +34,9 @@ await prepare({
   src: 'assets/models/ijn_musashi_war_thunder_spearhead-maximum-compressed.glb',
   out: 'client/js/render/musashiHull.data.js',
   credit: '"IJN Musashi" by KojfDiscord (https://skfb.ly/pCEY8), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 263.0, draught: 10.4, bow: '+z',
   hull: [48, 58, 59, 60, 64, 70],
   // Her teak: the model lays it as its own planking (its material 5) over her

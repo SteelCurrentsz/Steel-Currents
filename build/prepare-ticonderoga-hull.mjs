@@ -33,6 +33,9 @@ await prepare({
   src: 'assets/models/us_claa_ticonderoga-maximum-compressed.glb',
   out: OUT,
   credit: '"US CLAA Ticonderoga" by 全斗焕 (https://skfb.ly/oHFAG), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 181, draught: 7.2, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
