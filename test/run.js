@@ -232,7 +232,7 @@ import { BORGIA_GUNS } from '../client/js/render/borgiaHull.data.js';
 import * as SUZUYA_SHIP from '../client/js/render/suzuya.js';
 import * as YODO_SHIP from '../client/js/render/yodo.js';
 import * as MOGAMI_SHIP from '../client/js/render/mogami.js';
-import { SUZUYA_GUNS } from '../client/js/render/suzuyaHull.data.js';
+import { GUNS as SUZUYA_GUNS } from '../client/js/render/suzuyaHull.data.js';
 import { YODO_GUNS } from '../client/js/render/yodoHull.data.js';
 import { GUNS as MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
 import * as LOUISIANA_SHIP from '../client/js/render/louisiana.js';
@@ -6839,7 +6839,7 @@ const JPN_CRUISERS = {
   suzuya: {
     M: SUZUYA_SHIP, GUNS: SUZUYA_GUNS, next: 'yodo', fullName: 'IJN Suzuya', type: 'CL',
     main: 155, turrets: [3, 3, 3, 3], sec: 127, secMounts: 4,
-    light: { 25: [26 + 8 + 4, [1, 2, 3]] }, kinds: ['main', 'main2', 'sec', 'aa1', 'aa2', 'aa3'],
+    light: { 25: [26 + 8 + 4, [1, 2, 3]] }, kinds: ['main', 'sec'],
     model: 'Japanese Light Cruiser 7-铃鹿（Suzuka）', url: 'https://skfb.ly/owptP',
   },
   yodo: {

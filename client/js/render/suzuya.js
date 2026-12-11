@@ -1,3 +1,8 @@
+// DONOTREDO: the Suzuya is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Suzuya, drawn from the owner's model.
 //
 // A Mogami-class cruiser of the 1930s, completed as a light cruiser to the
@@ -11,22 +16,21 @@
 // Her hull, her bridge, her funnel, her masts and her boats are the model --
 // "Japanese Light Cruiser 7-铃鹿（Suzuka）" by 全斗焕 (https://skfb.ly/owptP),
 // under Creative Commons Attribution 4.0 -- cut by build/prepare-suzuya-
-// hull.mjs and put together by texturedShip.js with her armour and her
-// insides; every gun of hers is the model's own.
+// hull.mjs (see build/kriss-hull.mjs) in the Satsuma's colours and put
+// together by krissShip.js with her armour and her insides; every gun of
+// hers is the model's own, each training about its own seat.
 import * as D from './suzuyaHull.data.js';
-import { texturedShip } from './texturedShip.js';
+import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
-const SHIP = texturedShip({
-  id: 'suzuya', name: 'Suzuya',
-  data: {
-    HULL_B64: D.SUZUYA_HULL_B64, SURFACE: D.SUZUYA_SURFACE, GUNS: D.SUZUYA_GUNS,
-    MOUNTS: D.SUZUYA_MOUNTS, LINES: D.SUZUYA_LINES, SCREWS: D.SCREWS,
-  },
-  sec: 'sec',
+const SHIP = krissShip({
+  id: 'suzuya', data: D,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // A hundred millimetres of belt from No.1's barbette to No.4's, from her
   // armour deck down two metres under her waterline, and the barbettes of her
   // four turrets down to it.
-  armour: { citadel: [-61, 62], deck: 2.2, foot: -2.0, barbette: 3.2 },
+  armour: { citadel: [-61, 62], deck: 2.2, foot: -2.0, inset: 0.4, barbette: 3.2 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
