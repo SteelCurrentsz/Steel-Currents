@@ -11092,10 +11092,11 @@ check('every gun on the Richelieu trains inside its stops and fires only where h
     assert.ok(fires(m, (Math.sign(m.x) * Math.PI) / 2, 0.05),
       `the 100 mm at ${m.x}, ${m.z} cannot fire flat on her beam`);
   }
-  assert.ok(bofors.caliber === 40 && bofors.mounts.length === 6 && bofors.mounts.every((m) => m.guns === 4),
-    'she does not carry six quadruple Bofors');
-  assert.ok(oerlikons.caliber === 20 && oerlikons.mounts.length === 10 && oerlikons.mounts.every((m) => m.guns === 1),
-    'she does not carry ten single Oerlikons');
+  // As her model arms her: fourteen quadruple Bofors and forty Oerlikons.
+  assert.ok(bofors.caliber === 40 && bofors.mounts.length === 14 && bofors.mounts.every((m) => m.guns === 4),
+    'she does not carry fourteen quadruple Bofors');
+  assert.ok(oerlikons.caliber === 20 && oerlikons.mounts.length === 40 && oerlikons.mounts.every((m) => m.guns === 1),
+    'she does not carry forty single Oerlikons');
   const barrels = (cal) => cls.aa.guns.filter((g) => g.caliber === cal)
     .reduce((n, g) => n + g.mounts.reduce((k, m) => k + m.guns, 0), 0);
   for (const row of cls.datasheet.tertiary) {
