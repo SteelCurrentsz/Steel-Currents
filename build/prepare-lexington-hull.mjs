@@ -20,6 +20,8 @@ await prepare({
   src: 'assets/models/uss_lexington-maximum-compressed.glb',
   out: 'client/js/render/lexingtonHull.data.js',
   credit: '"USS Lexington" by kriss50 (https://skfb.ly/ptOWO), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 270.66 m over all, 9.3 m draught.
   loa: 270.66, draught: 9.3, bow: '+z',
   // Her flight deck is carrier.js's own; the decks left of the model (her

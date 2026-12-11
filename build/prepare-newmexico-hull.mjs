@@ -19,6 +19,8 @@ await prepare({
   src: 'assets/models/uss_new_mexico-maximum-compressed.glb',
   out: 'client/js/render/newmexicoHull.data.js',
   credit: '"USS New Mexico" by kriss50 (https://skfb.ly/ptOVP), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 190.2, draught: 9.1, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
   // Her decks, given by hand: the reading takes the ledge her bulges make,

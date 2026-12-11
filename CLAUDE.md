@@ -679,9 +679,9 @@ The recipe, per ship:
   them when raised (the County's 8-inch by a metre). `bagR` sets how far
   off the bore a bag reaches (1.3 m). A scan of each mounting's barrels
   (their nearest point well ahead of the trunnion) found it on 26 remade
-  ships; Session A's are fixed. Session B's still to do: Brooklyn, Burke,
-  Des Moines, Hagen, Lexington, Louisiana, Maryland, New Mexico, Scheer,
-  Slava, Tillman (check each raised: some may be shields, not bags).
+  ships; Session A's and Session B's (Brooklyn, Burke, Des Moines, Hagen,
+  Lexington, Louisiana, Maryland, New Mexico, Scheer, Slava, Tillman) are
+  all fixed, each checked raised 30 deg.
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her

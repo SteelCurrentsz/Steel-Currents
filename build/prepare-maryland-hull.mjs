@@ -19,6 +19,8 @@ await prepare({
   src: 'assets/models/uss_maryland-maximum-compressed.glb',
   out: 'client/js/render/marylandHull.data.js',
   credit: '"USS Maryland" by kriss50 (https://skfb.ly/ptOoS), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 190.2, draught: 9.3, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
   // Her decks, given by hand: the reading takes the ledge her bulges make,
