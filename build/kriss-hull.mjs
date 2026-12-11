@@ -2631,9 +2631,30 @@ export async function prepare(cfg) {
       }
     }
     (SKIN_CUT[kind] || (SKIN_CUT[kind] = {}))[template] = { tris: [...g0].sort((a, b) => a - b), isBarrel: sp.isBarrel };
-    const { house, barrels } = sp;
+    let { house, barrels } = sp;
     const face = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
     const { fits, pitch } = boresOf(barrels, guns, face, spec.cuts || null, spec.pitch ?? null);
+    // `bagsUp`: the blast bags found above go up with the barrels in her
+    // drawn mounting too, not only in her skin (barrels that begin out at
+    // the bags' ends lifted clear of them). The bores are read first, off
+    // the barrels alone.
+    if (spec.bagsUp) {
+      const part = (want) => {
+        const map = new Map(), P = [], T = [], C = [];
+        for (let t = 0; t < local.T.length / 3; t++) {
+          if ((sp.isBarrel[t] ? 1 : 0) !== want) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = local.T[t * 3 + k];
+            let w = map.get(v);
+            if (w === undefined) { w = P.length / 3; map.set(v, w); P.push(local.P[v * 3], local.P[v * 3 + 1], local.P[v * 3 + 2]); }
+            T.push(w);
+          }
+          C.push(local.C[t]);
+        }
+        return { P, T, C };
+      };
+      house = part(0); barrels = part(1);
+    }
     const tz = face - inside;
     const ty = fits.reduce((a, f) => a + f.yAt(tz), 0) / guns;
     const trunnion = [0, ty, tz];
