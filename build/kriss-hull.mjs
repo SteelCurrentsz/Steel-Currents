@@ -2749,7 +2749,47 @@ export async function prepare(cfg) {
     for (let i = 0; i < bp.length; i += 3) { const [x, y, z] = level(bp[i], bp[i + 1], bp[i + 2]); bp[i] = x; bp[i + 1] = y; bp[i + 2] = z; }
     const muzzles = fits.map((f) => level(f.x, f.yAt(f.tip), f.tip).map((v) => +v.toFixed(3)));
     const hd = creaseNormals(reduce(house, tris, 0.003));
-    const bd = spec.lathe ? lathed(barrels, fits, face, level, spec.lathe)
+    let bd;
+    if (spec.lathe && (spec.bagsUp ?? cfg.bagsUp)) {
+      // Turned barrels and bags that go up with them: only the barrels
+      // themselves are turned (turned, the bags swelled them into cones);
+      // the bags ride with them as the model draws them.
+      const only = (want) => {
+        const map = new Map(), P2 = [], T2 = [], C2 = [];
+        for (let t = 0; t < local.T.length / 3; t++) {
+          if (sp.isBarrel[t] !== want) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = local.T[t * 3 + k];
+            let w = map.get(v);
+            if (w === undefined) { w = P2.length / 3; map.set(v, w); P2.push(...level(local.P[v * 3], local.P[v * 3 + 1], local.P[v * 3 + 2])); }
+            T2.push(w);
+          }
+          C2.push(local.C[t]);
+        }
+        return { P: P2, T: T2, C: C2 };
+      };
+      const own = { P: [], T: [], C: [] };
+      {
+        const map = new Map();
+        for (let t = 0; t < local.T.length / 3; t++) {
+          if (sp.isBarrel[t] !== 1) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = local.T[t * 3 + k];
+            let w = map.get(v);
+            if (w === undefined) { w = own.P.length / 3; map.set(v, w); own.P.push(local.P[v * 3], local.P[v * 3 + 1], local.P[v * 3 + 2]); }
+            own.T.push(w);
+          }
+          own.C.push(local.C[t]);
+        }
+      }
+      const a = lathed(own, fits, face, level, spec.lathe);
+      const bags = only(2);
+      if (bags.T.length) {
+        const b = creaseNormals(reduce(bags, Math.max(200, Math.round(barrelTris / 2)), 0.002));
+        const n = a.P.length / 3;
+        bd = { P: [...a.P, ...b.P], N: [...a.N, ...b.N], T: [...a.T, ...b.T.map((i) => i + n)], C: [...a.C, ...b.C] };
+      } else bd = a;
+    } else bd = spec.lathe ? lathed(barrels, fits, face, level, spec.lathe)
       : creaseNormals(reduce({ P: bp, T: barrels.T, C: barrels.C }, barrelTris, 0.002));
     let roof = 0;
     for (let i = 1; i < hd.P.length; i += 3) roof = Math.max(roof, hd.P[i]);
