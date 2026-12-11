@@ -41,7 +41,7 @@ const HELOS = new Set(['sh60', 'nh90', 'ka27', 'ka52']);
  * A super carrier. `cfg`:
  *
  *   id                 her class
- *   data               her hull data: { HULL_B64, SURFACE, DECK, ISLAND, GUNS, MOUNTS, LINES, LIFTS, DECK_MARKS? }
+ *   data               her hull data: { HULL_B64, SURFACE, DECK, ISLAND, GUNS, MOUNTS, LINES, LIFTS, DECK_MARKS?, CARDS? }
  *   hangar             { y, top, z: [z0, z1], hw, doorTop, door: { dz, hd, x } }
  *   citadel            { z: [z0, z1], deck, beltTop, beltFoot }
  *   liftDepth          how deep her lifts' slabs are
@@ -166,10 +166,13 @@ export function supercarrier(cfg) {
     const pts = new Int16Array(bytesOf(lift ? lift.top.pts : K.pts));
     const ox = lift ? lift.x : 0, oz = lift ? lift.z : 0;
     const n = pts.length / 2;
+    // Each point's height off her deck's, in millimetres, where her deck is
+    // not one level (`dy`: the Charles de Gaulle's runs down to her edge).
+    const dys = !lift && K.dy ? new Int16Array(bytesOf(K.dy)) : null;
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
       const x = pts[i * 2] / 100, z = pts[i * 2 + 1] / 100;
-      pos[i * 3] = x; pos[i * 3 + 1] = lift ? 0 : K.y; pos[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = lift ? 0 : K.y + (dys ? dys[i] / 1000 : 0); pos[i * 3 + 2] = z;
       nor[i * 3 + 1] = 1;
       uv[i * 2] = (z + oz - K.z0) / K.w;
       uv[i * 2 + 1] = (x + ox - K.x0) / K.h;
@@ -213,6 +216,46 @@ export function supercarrier(cfg) {
     finish(m);
     deckMatCache = m;
     return m;
+  }
+
+  // Her cut-out cards (`CARDS`, where her build wrote them): railings, nets
+  // and gratings the model draws as flat cards cut out by their picture, drawn
+  // so only the rail or the net is left (see krissShip.js's cards).
+  let cardGeo = null;
+  const cardMats = [];
+  function cards(g) {
+    const list = D.CARDS || [];
+    if (!list.length) return;
+    if (!cardGeo) {
+      cardGeo = list.map((c) => {
+        const bin = bytesOf(c.b64);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, 0, c.verts * 3), 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, c.verts * 12, c.verts * 2), 2));
+        geo.setIndex(new THREE.BufferAttribute(new Uint32Array(bin, c.verts * 20, c.tris * 3), 1));
+        geo.computeVertexNormals();
+        return geo;
+      });
+      for (const c of list) {
+        const mat = new THREE.MeshLambertMaterial({ color: cfg.cardColor ?? 0xb4b6bc, side: THREE.DoubleSide, alphaTest: c.cutoff ?? 0.45 });
+        if (c.tex && typeof document !== 'undefined' && typeof Image !== 'undefined') {
+          const img = new Image();
+          const tex = new THREE.Texture(img);
+          tex.flipY = false;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          img.onload = () => { tex.needsUpdate = true; mat.needsUpdate = true; };
+          img.src = c.tex;
+          mat.map = tex;
+        } else mat.visible = false;
+        cardMats.push(mat);
+      }
+    }
+    cardGeo.forEach((geo, i) => {
+      const m = new THREE.Mesh(geo, cardMats[i]);
+      m.name = 'cards';
+      g.add(m);
+    });
   }
 
   const pieces = new Map();
@@ -979,8 +1022,18 @@ export function supercarrier(cfg) {
   function build() {
     const g = new THREE.Group();
     for (const [, build] of STATIC) build(g);
+    // `insideSpan` (metres): her insides kept inside the narrowest of her side
+    // over that much height either way. A hull that stays narrow at her
+    // waterline and flares out sharply above it (the Charles de Gaulle's) had
+    // her frames, read between the two, out through her plating.
+    const span = cfg.insideSpan || 0;
+    const inside = span ? (t, y) => {
+      let w = Infinity;
+      for (let d = -span; d <= span + 1e-6; d += 0.5) w = Math.min(w, shellAt(t, y + d));
+      return w;
+    } : shellAt;
     buildInterior(g, {
-      loa: LOA, shellAt, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true,
+      loa: LOA, shellAt: inside, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true,
     });
     const lifts = elevators(g);
     // The aeroplanes on her deck: a group of their own, drawn as they are wanted.
@@ -988,6 +1041,8 @@ export function supercarrier(cfg) {
     planes.userData.dynamic = true;
     g.add(planes);
     mergeStatic(g, bySection(LOA));
+    // After the weld, which knows nothing of a picture cut out.
+    cards(g);
     const turrets = mainBattery(g);
     mountings(g);
     const rails = launchers(g);

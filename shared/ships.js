@@ -12348,6 +12348,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Charles de Gaulle is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   cdg: {
     // FS Charles de Gaulle (R91): the French Navy's carrier, and the only
     // nuclear-powered carrier not American. Forty-two thousand tons, two K15

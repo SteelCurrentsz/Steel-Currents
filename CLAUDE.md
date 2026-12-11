@@ -483,7 +483,8 @@ H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
 Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Illustrious, Implacable, Mutsu, Takao (and the Maya, off the same model),
-Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan. Two sessions share the rest; fetch and merge
+Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
+(Session A's list is all done). Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
@@ -568,6 +569,22 @@ before picking, and take only your own side's:
   done: her own pipeline with `satsumaPalette` (greys by the model's own
   lightness, as her LIFT is 1.85; teak by `isWoodShade`) and
   `satsumaWaterline`; her look is set by `missouriLook` in missouri.js.
+  The Charles de Gaulle (Session A's, done Dec 2026) is a super carrier
+  like the Kuznetsov: `satsumaPalette` (every grey of hers one Satsuma grey,
+  `AS`; shades of one paint merged to one index before decimating, else her
+  sides came out in facets), her baked boot topping and grime low on her side
+  grey before decimating, `satsumaWaterline`, and `deck-picture.mjs` for her
+  flight deck and lifts' tops. Her lifts' yellow-and-black stripes are kept
+  only in a band round their inboard edges (`LIFT_BAND`). Her flight deck runs
+  down 15 cm to her starboard edge: the picture is laid on each point at its
+  own height (`DECK_MARKS.dy`, mm, read by `deckGeo` in supercarrier.js).
+  The model's alpha-cut material (rails, nets, gratings) is drawn cut out
+  (`CARDS` in supercarrier.js, as krissShip's). Her hangar-floor cut once took
+  her side plating at that height too and left a slot the length of her
+  hangar; it takes flat faces inside `HANGAR_HW` only. `insideSpan: 2` keeps
+  her insides inside her narrowest side over two metres up and down (her
+  frames stood out through her plating at the waterline, where she is narrow
+  under a hard flare).
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.

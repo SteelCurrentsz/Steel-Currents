@@ -1,3 +1,11 @@
+// DONOTREDO: the Charles de Gaulle is remade (Dec 2026 remake pass): her own
+// model in the Satsuma's colours and look (build/satsuma-recolour.mjs: her
+// greys the Satsuma's, her boot topping cut straight along her waterline;
+// her flight deck and lifts' tops drawn from a picture of the model's deck
+// texture, build/deck-picture.mjs), and checked (no holes, no misshapes,
+// nothing extra; every mounting trains about its own seat). Leave her model
+// and this file as they are.
+//
 // Turn the owner's model of the French carrier Charles de Gaulle into what
 // client/js/render/cdg.js ships: her hull, her island, her flight deck with
 // its markings, her sponsons and every fitting on her as one painted mesh;
@@ -30,6 +38,8 @@ import { fileURLToPath } from 'node:url';
 import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
+import { satsumaPalette, satsumaWaterline } from './satsuma-recolour.mjs';
+import { deckPicture, takeDeck, liftTop, deckMarks } from './deck-picture.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -339,6 +349,17 @@ for (const m of j.materials) {
   const pbr = m.pbrMetallicRoughness || {};
   PAINT.push({ f: pbr.baseColorFactor || [1, 1, 1, 1], tex: pbr.baseColorTexture ? await texture(pbr.baseColorTexture.index) : null });
 }
+if (process.env.MASKDUMP) {
+  const bins = new Map();
+  for (let t = 0; t < model.T.length / 3; t++) {
+    if (model.M[t] !== 1) continue;
+    const c = [0, 1, 2].map((k) => [0, 1, 2].reduce((s2, q) => s2 + model.P[model.T[t * 3 + q] * 3 + k], 0) / 3);
+    const key = `y${Math.floor(c[1] / 2) * 2} ${Math.abs(c[0]) > 12 ? 'side' : 'in'} z${Math.floor(c[2] / 40) * 40}`;
+    bins.set(key, (bins.get(key) || 0) + 1);
+  }
+  for (const [k, n] of [...bins].sort()) console.log(k, n);
+  process.exit(0);
+}
 const nTri = model.T.length / 3;
 const rgb = new Float32Array(nTri * 3);
 for (let t = 0; t < nTri; t++) {
@@ -358,13 +379,58 @@ for (let t = 0; t < nTri; t++) {
   } else c[0] = c[1] = c[2] = 1;
   for (let k = 0; k < 3; k++) rgb[t * 3 + k] = p.tex ? c[k] * p.f[k] : p.f[k];
 }
+// Her flight deck's markings: the model's own deck texture read into a
+// picture of her flight deck and her lifts' tops from overhead, 0.1 m a pixel
+// (deck-picture.mjs); a face at a time they came out ragged.
+const CARD_MAT_EARLY = 1;
+const PIC = deckPicture(model, [...Array(nTri).keys()].filter((t) => model.M[t] === DECK_MAT), PAINT, { above: +(process.env.PIC_ABOVE || 0.6) });
+// Her flight deck where the model plates it with her side's material (along
+// her starboard deck edge between her lifts, a ragged strip): her plain deck
+// grey in the picture, so those faces come off her hull and are drawn with it,
+// and the deck's edge there is the deck's own, not a sawtooth of plating.
+{
+  const { rgb, hit, W, H, x0, z0, px, y: top } = PIC;
+  const greys = [];
+  for (let o = 0; o < W * H; o += 5) {
+    if (!hit[o]) continue;
+    const r = rgb[o * 3], g = rgb[o * 3 + 1], b = rgb[o * 3 + 2];
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 0.05 && r < 0.4) greys.push([r, g, b]);
+  }
+  greys.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
+  const grey = greys[greys.length >> 1];
+  const P = model.P, T = model.T;
+  let n = 0, px2 = 0;
+  for (let t = 0; t < nTri; t++) {
+    if (model.M[t] === DECK_MAT || model.M[t] === CARD_MAT_EARLY) continue;
+    const v = [0, 1, 2].map((k) => T[t * 3 + k]);
+    if (v.some((i) => Math.abs(P[i * 3 + 1] - top) > 0.05)) continue;
+    const ax = P[v[0] * 3], az = P[v[0] * 3 + 2], bx = P[v[1] * 3], bz = P[v[1] * 3 + 2], cx = P[v[2] * 3], cz = P[v[2] * 3 + 2];
+    const det = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    if (Math.abs(det) < 1e-9) continue;
+    n++;
+    const i0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - z0) / px)), i1 = Math.min(W - 1, Math.ceil((Math.max(az, bz, cz) - z0) / px));
+    const j0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / px)), j1 = Math.min(H - 1, Math.ceil((Math.max(ax, bx, cx) - x0) / px));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const o = j * W + i;
+      if (hit[o]) continue;
+      const pz = z0 + (i + 0.5) * px, pxx = x0 + (j + 0.5) * px;
+      const l1 = ((bz - pz) * (cx - pxx) - (bx - pxx) * (cz - pz)) / det;
+      const l2 = ((cz - pz) * (ax - pxx) - (cx - pxx) * (az - pz)) / det;
+      if (l1 < -1e-6 || l2 < -1e-6 || 1 - l1 - l2 < -1e-6) continue;
+      for (let k = 0; k < 3; k++) rgb[o * 3 + k] = grey[k];
+      hit[o] = 1; px2++;
+    }
+  }
+  console.log(`flight deck picture: ${n} faces of her deck's height in other plating, ${px2} pixels of plain deck`);
+}
 // Her flight deck's plain non-skid, evened out: the texture under it is
 // grime and weather a few pixels across, and painted a small face at a time it
 // came out a patchwork. Every face of her flight deck that is deck grey --
 // neither a marking nor any other paint -- is the one deck grey.
+const PLAIN_DECK = [];
 {
   const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const plain = [];
+  const plain = PLAIN_DECK;
   let sum = [0, 0, 0], n = 0;
   for (let t = 0; t < nTri; t++) {
     if (model.M[t] !== DECK_MAT) continue;
@@ -446,6 +512,99 @@ const PAL = palette(+(process.env.PALETTE || 40));
 // floodlight, and under the fleet's sun its grey reads as slate.
 const LIFT = +(process.env.LIFT || 1.3);
 const PALETTE = PAL.cent.map((c) => c.map((v) => Math.round(toLin(Math.min(1, v * LIFT)) * 255)));
+// In the Satsuma's colours (Dec 2026 remake pass): see satsuma-recolour.mjs.
+// Her greys are the model's baked light and weathering, a few pixels across,
+// and painted a face at a time they mottled her sides and island dark and
+// light: every grey of hers between near black and near white is the
+// Satsuma's one grey. PALONLY=1 lists the palette.
+const AS = {};
+for (const [k, c] of PAL.cent.entries()) {
+  const l = Math.min(1, ((c[0] + c[1] + c[2]) / 3) * LIFT), s2 = Math.max(...c) - Math.min(...c);
+  if (s2 < 0.12 && l > 0.2 && l < 0.85) AS[k] = 'grey';
+}
+const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT, as: AS });
+{
+  // Her flight deck's plain grey where the picture doesn't lie on it (the
+  // lifts' sides, the round-down's lip) the Satsuma's steel, near the
+  // picture's deck.
+  const steel = PALETTE.push(PALETTE[0].map(() => 0)) - 1;
+  PALETTE[steel] = [0x5f, 0x61, 0x66].map((v) => Math.round(toLin(v / 255) * 255));
+  for (const t of PLAIN_DECK) PAL.lab[t] = steel;
+  console.log(`her deck's plain grey: ${PLAIN_DECK.length} faces in steel (${steel})`);
+}
+// The model's own boot topping, baked dark into her side's texture, ran up
+// to a metre and a half over her waterline in great sawtoothed faces, with
+// rust and grime streaks over it: every dark face low on her side is her grey
+// (before she is decimated, so no edge of it is kept), and her boot topping
+// is cut straight along her waterline (satsumaWaterline). Her side at each
+// metre of her length and half metre of height: her outermost face there.
+{
+  const greyK = +Object.keys(AS).find((k) => AS[k] === 'grey' && PAL.cent[k].reduce((a, b) => a + b) / 3 * LIFT > 0.5)
+    || +Object.keys(AS).find((k) => AS[k] === 'grey');
+  // Dark: near black, the Satsuma's dark, or any of the model's own shades
+  // with a colour to them that is not light (its rust and grime streaks).
+  const dark = (k) => PALETTE[k][0] + PALETTE[k][1] + PALETTE[k][2] < 3 * 24
+    || (k < PAL.cent.length && !AS[k] && PAL.cent[k].reduce((a, b) => a + b) / 3 * LIFT < 0.55);
+  const Y0 = -1, Y1 = +(process.env.SIDE_UP || 17.5), Z0 = -135, LOW = +(process.env.BOOT_UP || 5);
+  const NY = Math.ceil((Y1 - Y0) / 0.5) + 1, NZ = 272;
+  const out = [new Float32Array(NZ * NY), new Float32Array(NZ * NY)];
+  const P = model.P, T = model.T;
+  const cen = (t) => [0, 1, 2].map((k) => (P[T[t * 3] * 3 + k] + P[T[t * 3 + 1] * 3 + k] + P[T[t * 3 + 2] * 3 + k]) / 3);
+  const cell = (c) => {
+    const kz = Math.round(c[2] - Z0), jy = Math.round((c[1] - Y0) / 0.5);
+    return kz >= 0 && kz < NZ && jy >= 0 && jy < NY ? kz * NY + jy : -1;
+  };
+  for (let t = 0; t < nTri; t++) {
+    const c = cen(t), o = cell(c);
+    if (o >= 0) { const sd = c[0] > 0 ? 0 : 1; out[sd][o] = Math.max(out[sd][o], Math.abs(c[0])); }
+  }
+  let n = 0;
+  for (let t = 0; t < nTri; t++) {
+    const lightOwn = !AS[PAL.lab[t]] && PAL.lab[t] < PAL.cent.length && Math.max(...PAL.cent[PAL.lab[t]]) - Math.min(...PAL.cent[PAL.lab[t]]) < 0.12;
+    if (!dark(PAL.lab[t]) && !lightOwn) continue;
+    const c = cen(t), o = cell(c);
+    // Near white only low on her, where she wears none (her side's baked
+    // highlights at her counter).
+    if (!dark(PAL.lab[t]) && c[1] > LOW) continue;
+    if (o < 0) continue;
+    const w = out[c[0] > 0 ? 0 : 1][o];
+    const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, cc = T[t * 3 + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[cc] - P[a], wy = P[cc + 1] - P[a + 1], wz = P[cc + 2] - P[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    // Faces looking down (her counter, the turn of her bilge aft, where it
+    // rises clear of the water) reach further in under her side.
+    const down = ny < -0.3 * (Math.hypot(nx, ny, nz) || 1);
+    // Higher up, only what lies on her outermost plating and looks out from
+    // her (the model's grime blotches there): a recess's back, an opening's
+    // shadow, keeps its dark.
+    const out2 = Math.abs(nx) > 0.8 * (Math.hypot(nx, ny, nz) || 1) && Math.sign(nx) === Math.sign(c[0]);
+    if (c[1] > LOW ? (w > 0 && out2 && Math.abs(c[0]) > w - 0.3) : (w > 0 && Math.abs(c[0]) > w - (down ? 4 : 1.5))) { PAL.lab[t] = greyK; n++; }
+  }
+  console.log(`her side: ${n} dark faces low on it (the model's boot topping) in her grey (${greyK})`);
+  if (process.env.PROBE_SIDE) {
+    const [z0, z1, y0, y1, sg] = JSON.parse(process.env.PROBE_SIDE);
+    for (let t = 0; t < nTri; t++) {
+      const c = cen(t);
+      if (c[2] < z0 || c[2] > z1 || c[1] < y0 || c[1] > y1 || Math.sign(c[0]) !== sg) continue;
+      const w = out[c[0] > 0 ? 0 : 1][cell(c)];
+      if (!process.env.PROBE_ALL && Math.abs(c[0]) < w - 2) continue;
+      const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, cc = T[t * 3 + 2] * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[cc] - P[a], wy = P[cc + 1] - P[a + 1], wz = P[cc + 2] - P[a + 2];
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1;
+      console.log('F', t, c.map((v) => v.toFixed(2)).join(','), 'n', (nx / l).toFixed(2), (ny / l).toFixed(2), (nz / l).toFixed(2), 'M', model.M[t], 'L', model.L[t], 'lab', PAL.lab[t], 'area', (l / 2).toFixed(3));
+    }
+    process.exit(0);
+  }
+}
+{
+  // Shades of the model's now one paint of the Satsuma's are one index, so
+  // the decimator keeps no edge between them (it kept every one, and her
+  // sides came out in facets lit this way and that).
+  const first = new Map(), to = PALETTE.map((c, k) => { const key = c.join(','); if (!first.has(key)) first.set(key, k); return first.get(key); });
+  let n = 0;
+  for (let t = 0; t < nTri; t++) if (to[PAL.lab[t]] !== PAL.lab[t]) { PAL.lab[t] = to[PAL.lab[t]]; n++; }
+  console.log(`one index a paint: ${new Set(to).size} of ${PALETTE.length}, ${n} faces moved`);
+}
 
 // ---- what is hers and what trains ------------------------------------------------------
 /** The runs of faces of the pieces `set` that hang together, each with its box. */
@@ -567,15 +726,24 @@ console.log('lifts:', LIFT_SETS.map((s) => s.size).join(' '), 'faces;', LIFT_PLA
  * same plane, would fight it.
  */
 const HANGAR_SILL = +(process.env.HANGAR_SILL || 5.2);
+// Only its flat faces, and only inside her hangar's sides: taken in a band
+// of height, her side plating there (her galleries' bulwarks) went too, and
+// left a slot along her side the length of her hangar.
+const HANGAR_HW = +(process.env.HANGAR_HW || 14.2);
 const floorOf = new Set();
 for (let t = 0; t < nTri; t++) {
   let ok = true;
   for (let k = 0; k < 3 && ok; k++) {
     const v = model.T[t * 3 + k] * 3;
     const x = model.P[v], y = model.P[v + 1], z = model.P[v + 2];
-    if (Math.abs(y - HANGAR_SILL) > 0.6 || Math.abs(x) > 24 || z < -128 || z > 60) ok = false;
+    if (Math.abs(y - HANGAR_SILL) > 0.6 || Math.abs(x) > HANGAR_HW || z < -128 || z > 60) ok = false;
   }
-  if (ok) floorOf.add(t);
+  if (!ok) continue;
+  const [a, b, c] = [0, 1, 2].map((k) => model.T[t * 3 + k] * 3);
+  const P = model.P;
+  const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
+  const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+  if (Math.abs(ny) > 0.9 * (Math.hypot(nx, ny, nz) || 1)) floorOf.add(t);
 }
 console.log('hangar deck:', floorOf.size, 'faces of the model\'s taken off');
 
@@ -721,7 +889,40 @@ function creaseNormals(m, deg = 38) {
   return { P: P2, N: N2, T: T2, C, S: m.S };
 }
 // ---- her hull --------------------------------------------------------------------------
-const hullRaw = subMeshOf((t) => !kindOf.has(t) && !liftOf.has(t) && !floorOf.has(t));
+// ---- her cards ------------------------------------------------------------------------
+// The model's second material is a picture cut out by its alpha: railings, the
+// nets along her deck edge, her galleries' rails, gratings, the lattice of her
+// mast. Painted solid a face at a time they were bulwarks and ragged sheets
+// along her side (her galleries' rails, decimated, a sawtooth). They come off
+// her hull and are written as they are, with their texture coordinates and the
+// picture, to be drawn cut out (supercarrier.js, `CARDS`), as krissShip draws
+// a remade ship's.
+const CARD_MAT = 1;
+const isCard = (t) => model.M[t] === CARD_MAT && !kindOf.has(t) && !liftOf.has(t) && !floorOf.has(t);
+const CARDS = [];
+{
+  const at = new Map(), CP = [], CUV = [], CI = [];
+  for (let t = 0; t < nTri; t++) {
+    if (!isCard(t)) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = model.T[t * 3 + k];
+      let w = at.get(v);
+      if (w === undefined) {
+        w = CP.length / 3; at.set(v, w);
+        CP.push(model.P[v * 3], model.P[v * 3 + 1], model.P[v * 3 + 2]);
+        CUV.push(model.UV[v * 2], model.UV[v * 2 + 1]);
+      }
+      CI.push(w);
+    }
+  }
+  const m = j.materials[CARD_MAT];
+  const img = j.images[j.textures[m.pbrMetallicRoughness.baseColorTexture.index].source];
+  const tex = `data:${img.mimeType};base64,${Buffer.from(model.views[img.bufferView]).toString('base64')}`;
+  const buf = Buffer.concat([Buffer.from(Float32Array.from(CP).buffer), Buffer.from(Float32Array.from(CUV).buffer), Buffer.from(Uint32Array.from(CI).buffer)]);
+  CARDS.push({ tex, cutoff: 0.45, verts: CP.length / 3, tris: CI.length / 3, b64: buf.toString('base64') });
+  console.log(`cards: ${CI.length / 3} faces of rails, nets and gratings drawn cut out (${(buf.length / 1e3).toFixed(0)} kB, picture ${(tex.length / 1e3).toFixed(0)} kB)`);
+}
+const hullRaw = subMeshOf((t) => !kindOf.has(t) && !liftOf.has(t) && !floorOf.has(t) && !isCard(t));
 console.log('hull:', hullRaw.T.length / 3, 'triangles before decimation');
 
 // ---- which way her faces face ---------------------------------------------------------
@@ -1073,9 +1274,124 @@ console.log('her lines: keel amidships', LINES.keel[168].toFixed(2), 'half-bread
   console.log('her plating at 12 m, every 30 m:', Array.from({ length: 11 }, (_, i) => w[(i * 30 + 16) * NY + 22]).join(' '));
 }
 
-const col = new Uint8Array(hull.P.length / 3 * 3);
-for (let t = 0; t < hull.T.length / 3; t++) {
-  for (let k = 0; k < 3; k++) col.set(PALETTE[hull.C[t]], hull.T[t * 3 + k] * 3);
+// Her boot topping and bottom in the Satsuma's paints, each paint's
+// edge a line (satsuma-recolour.mjs).
+// Her plating low on her side is one-sided: the model's doubled plates there
+// (its boot topping drawn over her side) left faces read as sheets seen from
+// both sides, drawn in a sawtooth lighter than her side round them.
+{
+  const { P, T, S } = hull;
+  let n = 0;
+  for (let t = 0; t < T.length / 3; t++) {
+    if (!S[t]) continue;
+    const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+    const c = [0, 1, 2].map((k) => v.reduce((s2, i) => s2 + P[i * 3 + k], 0) / 3);
+    if (c[1] < -2 || c[1] > +(process.env.BOOT_UP || 5)) continue;
+    const kz = Math.round((c[2] - LINES.z0) / LINES.dz), jy = Math.round((Math.max(0, c[1]) - LINES.y0) / LINES.dy);
+    const w = kz >= 0 && kz < LINES.nz && jy >= 0 && jy < LINES.ny ? LINES.half[kz * LINES.ny + jy] : 0;
+    if (w > 0 && Math.abs(c[0]) > w - 3) { S[t] = 0; n++; }
+  }
+  console.log(`her side: ${n} faces low on it one-sided`);
+}
+let col;
+({ hull, col } = satsumaWaterline(hull, LINES, PALETTE, SATSUMA_IDX, { deck: FD }));
+// Her lifts' tops: the model stripes the whole of each lift, and the deck
+// beside it, yellow and black. She wears plain deck on them, the hazard
+// stripes only in a band round each lift's inboard edges, where it parts
+// from her deck: every yellow pixel elsewhere over and about a lift is her
+// deck's grey (the black between the stripes is already near it).
+{
+  const BAND = +(process.env.LIFT_BAND || 0.9), ABOUT = 3;
+  const { rgb, hit, W, H, x0: px0, z0: pz0, px } = PIC;
+  const greys = [];
+  for (let o = 0; o < W * H; o += 7) {
+    if (!hit[o]) continue;
+    const r = rgb[o * 3], g = rgb[o * 3 + 1], b = rgb[o * 3 + 2];
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 0.05 && r < 0.4) greys.push((r + g + b) / 3);
+  }
+  greys.sort((a, b) => a - b);
+  const grey = greys[greys.length >> 1];
+  let n = 0;
+  for (const [x0, x1, z0, z1] of LIFT_PLAN) {
+    for (let j = Math.max(0, Math.floor((x0 - ABOUT - px0) / px)); j < Math.min(H, Math.ceil((x1 + ABOUT - px0) / px)); j++) {
+      for (let i = Math.max(0, Math.floor((z0 - ABOUT - pz0) / px)); i < Math.min(W, Math.ceil((z1 + ABOUT - pz0) / px)); i++) {
+        const o = j * W + i;
+        if (!hit[o]) continue;
+        const x = px0 + (j + 0.5) * px, z = pz0 + (i + 0.5) * px;
+        const inLift = x >= x0 && x <= x1 && z >= z0 && z <= z1;
+        if (inLift && (x > x1 - BAND || z < z0 + BAND || z > z1 - BAND)) continue;
+        const r = rgb[o * 3], g = rgb[o * 3 + 1], b = rgb[o * 3 + 2];
+        if (r - b > 0.08 && g - b > 0.05) {
+          // Her grey, keeping the stripe's grime: its own lightness about the grey's.
+          const l = grey * (0.92 + 0.16 * Math.min(1, Math.max(0, (r + g + b) / 3 - 0.2)));
+          rgb[o * 3] = rgb[o * 3 + 1] = rgb[o * 3 + 2] = l; n++;
+        }
+      }
+    }
+  }
+  console.log(`lifts' tops: ${n} yellow pixels in her deck's grey (${grey.toFixed(3)}), a ${BAND} m band of stripes left round their inboard edges`);
+}
+// Her flight deck's faces come out of her hull, drawn with its picture.
+const hullBeforeDeck = hull;
+// Her flight deck runs down a hand toward her starboard edge between her
+// lifts (17.85 m at the edge to 18.0): those faces come off too, and the
+// picture is laid on each point at its own height (`dy`, millimetres off the
+// deck's, supercarrier.js), so no strip of plating is left along her edge.
+let DECK_MESH;
+const DECK_NEAR = +(process.env.DECK_NEAR || 0.2);
+({ hull, mesh: DECK_MESH } = takeDeck(hull, PIC, { near: DECK_NEAR }));
+{
+  // takeDeck's mesh keeps x and z only: each point's height, off the faces taken.
+  const at = new Map();
+  const { P } = hullBeforeDeck;
+  for (let i = 0; i < P.length / 3; i++) {
+    if (Math.abs(P[i * 3 + 1] - PIC.y) >= DECK_NEAR) continue;
+    at.set(`${Math.round(P[i * 3] * 100)},${Math.round(P[i * 3 + 2] * 100)}`, P[i * 3 + 1]);
+  }
+  const dy = [];
+  let off = 0;
+  for (let i = 0; i < DECK_MESH.pts.length; i += 2) {
+    const y = at.get(`${DECK_MESH.pts[i]},${DECK_MESH.pts[i + 1]}`);
+    const d = y === undefined ? 0 : Math.round((y - PIC.y) * 1000);
+    if (d) off++;
+    dy.push(d);
+  }
+  DECK_MESH.dy = dy;
+  console.log(`flight deck: ${off} of ${dy.length} points off its height, down to ${(Math.min(...dy) / 1000).toFixed(3)} m`);
+}
+const DECK_MARKS = (await deckMarks(PIC, DECK_MESH, sharp, { floor: 0.24 })).marks;
+DECK_MARKS.dy = Buffer.from(new Int16Array(DECK_MESH.dy).buffer).toString('base64');
+if (process.env.DECKPIC) writeFileSync(process.env.DECKPIC, Buffer.from(DECK_MARKS.pic.split(',')[1], 'base64'));
+if (process.env.SIDESCAN) {
+  // Her outermost plating at every half metre along her and quarter metre up, each side.
+  const { P, T } = hull;
+  const Z0 = -130, NZ = 521, DZ = 0.5;
+  const byZ = Array.from({ length: NZ }, () => []);
+  for (let t = 0; t < T.length; t += 3) {
+    const zs = [P[T[t] * 3 + 2], P[T[t + 1] * 3 + 2], P[T[t + 2] * 3 + 2]];
+    const k0 = Math.max(0, Math.ceil((Math.min(...zs) - Z0) / DZ)), k1 = Math.min(NZ - 1, Math.floor((Math.max(...zs) - Z0) / DZ));
+    for (let k = k0; k <= k1; k++) byZ[k].push(t);
+  }
+  const [ya, yb] = JSON.parse(process.env.SIDESCAN);
+  for (let k = 0; k < NZ; k++) {
+    const z = Z0 + k * DZ, row = [[], []];
+    for (let y = ya; y <= yb + 1e-6; y += 0.25) {
+      let lo2 = 0, hi2 = 0;
+      for (const t of byZ[k]) {
+        const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3;
+        const d = (P[b + 2] - P[c + 2]) * (P[a + 1] - P[c + 1]) + (P[c + 1] - P[b + 1]) * (P[a + 2] - P[c + 2]);
+        if (Math.abs(d) < 1e-9) continue;
+        const l1 = ((P[b + 2] - P[c + 2]) * (y - P[c + 1]) + (P[c + 1] - P[b + 1]) * (z - P[c + 2])) / d;
+        const l2 = ((P[c + 2] - P[a + 2]) * (y - P[c + 1]) + (P[a + 1] - P[c + 1]) * (z - P[c + 2])) / d;
+        if (l1 < 0 || l2 < 0 || l1 + l2 > 1) continue;
+        const x = P[a] * l1 + P[b] * l2 + P[c] * (1 - l1 - l2);
+        lo2 = Math.min(lo2, x); hi2 = Math.max(hi2, x);
+      }
+      row[0].push(hi2.toFixed(1)); row[1].push((-lo2).toFixed(1));
+    }
+    if (k % (+process.env.EVERY || 4) === 0) console.log('Z', z.toFixed(1), 'P', row[0].join(' '), '| S', row[1].join(' '));
+  }
+  process.exit(0);
 }
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 70), length: LOA, surfaceOf, kinds: 3, compact: true });
@@ -1292,7 +1608,9 @@ const LIFTS = LIFT_SETS.map((set) => {
     top = Math.max(top, m.P[i + 1]);
   }
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const local = { ...m, P: m.P.map((v, i) => (i % 3 === 0 ? v - cx : i % 3 === 1 ? v - top : v - cz)) };
+  const local0 = { ...m, P: m.P.map((v, i) => (i % 3 === 0 ? v - cx : i % 3 === 1 ? v - top : v - cz)) };
+  // Its top is drawn with her flight deck's picture, so it comes out of the slab.
+  const { slab: local, top: lid } = liftTop(local0, ['C', 'LF']);
   const w = reduce(local, 1e9, 0);
   const hd = creaseNormals(w);
   const byV = new Uint8Array(hd.P.length / 3);
@@ -1301,6 +1619,7 @@ const LIFTS = LIFT_SETS.map((set) => {
     x: +cx.toFixed(3), z: +cz.toFixed(3), y: +top.toFixed(3),
     hw: +((x1 - x0) / 2).toFixed(3), hd: +((z1 - z0) / 2).toFixed(3),
     piece: packPieceCompact(hd, (i) => PALETTE[byV[i]]).toString('base64'),
+    top: lid,
   };
 });
 for (const l of LIFTS) console.log(`lift at (${l.x}, ${l.z}), ${(l.hw * 2).toFixed(1)} by ${(l.hd * 2).toFixed(1)} m, top ${l.y}`);
@@ -1383,6 +1702,9 @@ writeFileSync(OUT_DATA,
   + `// Her two lifts, each its plate and its markings about its own middle, top\n`
   + `// at y = 0: where that middle is, and how big each is.\n`
   + `export const CDG_LIFTS = ${JSON.stringify(LIFTS)};\n`
+  + `export const CDG_DECK_MARKS = ${JSON.stringify(DECK_MARKS)};\n`
+  + `// Her cut-out cards -- railings, nets, gratings -- with their picture.\n`
+  + `export const CDG_CARDS = ${JSON.stringify(CARDS)};\n`
   + `// Her lines as the model has them: keel, and her half-breadth at every half\n`
   + `// metre of height, a metre at a time; and the breadth inside her plating.\n`
   + `// Her Sylver cells: the hatch of each, [x, y, z].\n`
