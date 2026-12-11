@@ -1293,6 +1293,11 @@ check('every gun on the Takao trains inside its stops and fires only where her f
   surveyedArcsHold('takao');
 });
 
+check('every gun on the Maya trains inside its stops, as her model was surveyed', () => {
+  // The Takao's sister, cut off the same model, with her own guns' arcs.
+  surveyedArcsHold('maya');
+});
+
 check('a layer standing at a Takao gun looks out over it, round its arc and nowhere else', () => {
   // The gun camera is put up over the mounting and back along the line of
   // sight. On a ship with a turret at the foot of her bridge under another
