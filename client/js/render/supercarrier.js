@@ -265,10 +265,13 @@ export function supercarrier(cfg) {
    */
   function gun(kind) {
     if (!pieces.has(kind)) {
-      const p = D.GUNS[kind] || cfg.guns?.[kind];
+      // The config's own piece for a kind first (the owner's Phalanx, the
+      // Mk 29 the Nimitz shares with the Ford), else the model's.
+      const p = cfg.guns?.[kind] || D.GUNS[kind];
       pieces.set(kind, {
         house: decodePiece(p.house), guns: p.guns ? decodePiece(p.guns) : null,
         trunnion: p.trunnion, muzzles: p.muzzles, roof: p.roof, pitch: p.pitch || 0,
+        pedestal: p.pedestal || 0,
       });
     }
     return pieces.get(kind);
@@ -444,6 +447,13 @@ export function supercarrier(cfg) {
    */
   function sculpted(g, kind, x, y, z, rest, trainRate, name, hidden = false) {
     const piece = gun(kind);
+    // A mounting brought in on a pedestal of its own (the owner's Phalanx,
+    // modelled off its ship's seat) stands on it, in her grey: the pedestal
+    // does not train.
+    if (piece.pedestal) {
+      if (!hidden) pedestal(g, x, y, z, piece.pedestal);
+      y += piece.pedestal;
+    }
     const m = new THREE.Group();
     m.position.set(x, y, z);
     m.rotation.y = rest;
@@ -465,6 +475,17 @@ export function supercarrier(cfg) {
     arm(m, cradle, piece.muzzles);
     g.add(m);
     return m;
+  }
+
+  /** A round pedestal `h` high at (x, y, z), a lip round its head. */
+  function pedestal(g, x, y, z, h) {
+    const R = 1.25;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.04, h, 40), M.steel);
+    body.position.set(x, y + h / 2, z);
+    g.add(body);
+    const lip = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.08, 40), M.steelDark);
+    lip.position.set(x, y + h - 0.04, z);
+    g.add(lip);
   }
 
   function seatFor(list, x, z, what) {
@@ -529,19 +550,40 @@ export function supercarrier(cfg) {
    * rails: each the model's own, stowed pointing out over her side, and
    * swinging onto the bearing of whatever it is told to fire at.
    */
+  /**
+   * How far each kind of launcher is raised to fire, given only a bearing:
+   * a Sea Sparrow goes up steeply and turns over onto its target; a RAM is
+   * laid nearer its line of sight.
+   */
+  const LAY = { sparrow: 0.62, ram: 0.45 };
   function launchers(g) {
     return CLS.missiles.rails.map(([x, , z, rest, kind]) => {
       // Which of her pieces the launcher is: the config's word for a kind, or
       // a Sea Sparrow's or a RAM's.
       const which = cfg.railPiece?.[kind] || (kind === 'ram' ? 'ram' : 'sparrow');
       const s = seatFor(MOUNT_SEATS[which], x, z, which);
+      const piece = gun(which);
       const m = new THREE.Group();
       m.position.set(s.x, s.y, s.z);
       m.rotation.y = rest;
       m.userData.dynamic = true;
-      m.add(new THREE.Mesh(gun(which).house, materials().sheet));
+      m.add(new THREE.Mesh(piece.house, materials().sheet));
+      // Its guide boxes, on their trunnions: stowed as the model has them
+      // raised, and laid up to fire.
+      let cradle = null;
+      if (piece.guns) {
+        cradle = new THREE.Group();
+        cradle.position.set(...piece.trunnion);
+        cradle.rotation.x = -piece.pitch;
+        cradle.userData.dynamic = true;
+        cradle.add(new THREE.Mesh(piece.guns, materials().sheet));
+        m.add(cradle);
+      }
       g.add(m);
-      return { group: m, want: rest, rest, hold: 0 };
+      return {
+        group: m, cradle, want: rest, rest, hold: 0,
+        stow: piece.pitch, raise: kind === 'ram' ? LAY.ram : LAY.sparrow, elev: piece.pitch,
+      };
     });
   }
 
@@ -830,6 +872,12 @@ export function supercarrier(cfg) {
       else l.want = l.rest;
       const d = Math.atan2(Math.sin(l.want - l.group.rotation.y), Math.cos(l.want - l.group.rotation.y));
       l.group.rotation.y += clamp(d, -2.2 * dt, 2.2 * dt);
+      if (l.cradle) {
+        // Up while it is told to fire, down to where it stows after.
+        const up = l.hold > 0 ? l.raise : l.stow;
+        l.elev += clamp(up - l.elev, -1.1 * dt, 1.1 * dt);
+        l.cradle.rotation.x = -l.elev;
+      }
     }
     const lifts = deck.lifts || [];
     // A lift nobody wants comes back up flush with the deck.

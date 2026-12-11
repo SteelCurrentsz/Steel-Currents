@@ -36,6 +36,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cutLauncher } from './carrier-launcher.mjs';
 import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
@@ -1329,6 +1330,8 @@ function mountKind(kind, { tris, which = 0, rest = null }) {
   const s = seatOf(raw);
   if (rest !== null) s.rest = rest;
   const local = toMount(raw, s);
+  console.log(`${kind}: ${raw.T.length / 3} faces in the model`);
+  if (process.env.MOUNTDUMP) dumpParts(kind, local);
   const hd = creaseNormals(reduce(local, tris, 0.002));
   let roof = 0, tip = null, far = -Infinity;
   for (let i = 0; i < hd.P.length; i += 3) {
@@ -1344,6 +1347,31 @@ function mountKind(kind, { tris, which = 0, rest = null }) {
   return {
     house: packPieceCompact(hd, (i) => PALETTE[byV[i]]).toString('base64'), guns: null,
     trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3),
+  };
+}
+
+
+/**
+ * A launcher off the model, cut so its guide boxes elevate on their trunnions
+ * (see build/carrier-launcher.mjs), drawn whole: the model's launchers are a
+ * few hundred faces each, and none of that is thinned.
+ */
+function launcherKind(kind, { which, rest, ...cut }) {
+  const raw = groupMesh(KINDS[kind][which]);
+  const s = seatOf(raw);
+  s.rest = rest;
+  const L = cutLauncher(toMount(raw, s), cut);
+  const piece = (m) => {
+    const hd = creaseNormals(reduce(m, Infinity, 0.002));
+    const byV = new Uint8Array(hd.P.length / 3);
+    for (let t = 0; t < hd.T.length / 3; t++) for (let k = 0; k < 3; k++) byV[hd.T[t * 3 + k]] = hd.C[t];
+    return packPieceCompact(hd, (i) => PALETTE[byV[i]]).toString('base64');
+  };
+  const muzzles = [L.muzzle.map((v) => +v.toFixed(3))];
+  console.log(`${kind}: ${L.log}, muzzle ${muzzles[0].join(',')}`);
+  return {
+    house: piece(L.house), guns: piece(L.guns),
+    trunnion: L.trunnion.map((v) => +v.toFixed(3)), muzzles, pitch: +L.pitch.toFixed(4), roof: +L.roof.toFixed(3),
   };
 }
 
@@ -1375,8 +1403,24 @@ for (const [k, list] of Object.entries(FACES)) console.log(`${k} faces, as drawn
 const TEMPLATE = { ciws: 2, sparrow: 0, ram: 0 };
 const GUNS = {
   ciws: mountKind('ciws', { tris: 1600, which: TEMPLATE.ciws, rest: FACES.ciws[TEMPLATE.ciws] }),
-  sparrow: mountKind('sparrow', { tris: 1000, which: TEMPLATE.sparrow, rest: FACES.sparrow[TEMPLATE.sparrow] }),
-  ram: mountKind('ram', { tris: 1000, which: TEMPLATE.ram, rest: FACES.ram[TEMPLATE.ram] }),
+  // Her Mk 29: the model points its cells along its own +X. Its two guide
+  // boxes, their cells and the frame over them elevate; its base and the
+  // trunnion shaft through its hub train. (The Nimitz carries it too.)
+  sparrow: launcherKind('sparrow', {
+    which: TEMPLATE.sparrow, rest: FACES.sparrow[TEMPLATE.sparrow], turn: -Math.PI / 2,
+    elevates: (b, n) => b.lo[1] > 1.0 && !(n === 26 && Math.abs(b.lo[0] + b.hi[0]) < 0.1 && b.hi[2] - b.lo[2] < 1),
+    trunnion: [2.15, 0],
+    // Two thin bars the model runs across both boxes, over the gap between
+    // them, which read as a sheet laid over it.
+    drop: (b) => b.hi[0] - b.lo[0] > 3.5 && b.hi[1] - b.lo[1] < 0.1 && b.hi[2] - b.lo[2] < 0.1,
+  }),
+  // Her Mk 49: its guide along its own +X between the arms of its mounting,
+  // on the two trunnion caps. (The Nimitz carries it too.)
+  ram: launcherKind('ram', {
+    which: TEMPLATE.ram, rest: FACES.ram[TEMPLATE.ram], turn: -Math.PI / 2,
+    elevates: (b) => b.lo[1] > 1.5 && Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.6 && b.hi[0] - b.lo[0] < 1.3,
+    trunnion: [2.88, -0.06],
+  }),
 };
 
 /** Every mounting of a kind where it stands, which way it faces, and its muzzle's reach and height. */
@@ -1549,9 +1593,9 @@ writeFileSync(OUT_DATA,
   + `export const FORD_DECK_MARKS = ${JSON.stringify(DECK_MESH)};\n`
   + `// Her island, which nothing on her deck is laid across.\n`
   + `export const FORD_ISLAND = ${JSON.stringify(ISLAND)};\n`
-  + `// One of each of her mountings as the model drew it, in the frame of its own\n`
-  + `// mounting.\n`
-  + `export const FORD_GUNS = ${JSON.stringify(GUNS)};\n`
+  + `// Her mountings are drawn from carrierLaunchers.data.js (her Mk 29 and RAM,\n`
+  + `// shared with the Nimitz) and phalanx.data.js (the owner's Phalanx).\n`
+  + `export const FORD_GUNS = {};\n`
   + `// Where every one of her mountings stands, which way it faces, and its\n`
   + `// muzzle's reach and height.\n`
   + `export const FORD_MOUNTS = ${JSON.stringify(MOUNTS)};\n`
@@ -1561,4 +1605,27 @@ writeFileSync(OUT_DATA,
   + `// Her lines as the model has them: keel, and her half-breadth at every half\n`
   + `// metre of height, a metre at a time; and the breadth inside her plating.\n`
   + `export const FORD_LINES = ${JSON.stringify({ ...LINES, keel: round(LINES.keel), deck: round(LINES.deck), half: round(LINES.half) })};\n`);
+writeFileSync(path.join(ROOT, 'client/js/render/carrierLaunchers.data.js'),
+  `// Generated by build/prepare-ford-hull.mjs from the owner's model,\n// "Gerald R Ford aircraft Carrier" by waelXcm (https://skfb.ly/oEAwB), CC BY 4.0.\n`
+  + `// Do not hand-edit -- regenerate from the source assets instead.\n`
+  + `// Her Mk 29 Sea Sparrow and Mk 49 RAM launchers, each in the frame of its own\n`
+  + `// mounting: what trains, and the guide boxes, which elevate on their trunnions\n`
+  + `// (levelled; \`pitch\` is how far the model has them raised, where they stow).\n`
+  + `// The Nimitz carries them too.\n`
+  + `export const MK29 = ${JSON.stringify(GUNS.sparrow)};\n`
+  + `export const MK49 = ${JSON.stringify(GUNS.ram)};\n`);
 console.log('wrote', path.relative(ROOT, OUT_DATA), `${(readFileSync(OUT_DATA).length / 1e6).toFixed(2)} MB`);
+
+/** MOUNTDUMP=1: every run of a mounting's faces, in its frame, with its box and paint. */
+function dumpParts(kind, m) {
+  const by = new Map();
+  for (let t = 0; t < m.T.length / 3; t++) {
+    const r = m.LF[t];
+    if (!by.has(r)) by.set(r, { n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], c: new Map() });
+    const p = by.get(r); p.n++;
+    const ci = m.C ? m.C[t] : (m.paint ? m.paint[m.T[t * 3]] : -1);
+    p.c.set(ci, (p.c.get(ci) || 0) + 1);
+    for (let k = 0; k < 3; k++) { const v = m.T[t * 3 + k]; for (let a = 0; a < 3; a++) { p.lo[a] = Math.min(p.lo[a], m.P[v * 3 + a]); p.hi[a] = Math.max(p.hi[a], m.P[v * 3 + a]); } }
+  }
+  for (const [r, p] of [...by].sort((a, b) => b[1].n - a[1].n)) console.log(`  ${kind} part ${r}: ${p.n}f x ${p.lo[0].toFixed(2)}..${p.hi[0].toFixed(2)} y ${p.lo[1].toFixed(2)}..${p.hi[1].toFixed(2)} z ${p.lo[2].toFixed(2)}..${p.hi[2].toFixed(2)} paint ${[...p.c].map(([k, v]) => k + ':' + v).join(' ')}`);
+}

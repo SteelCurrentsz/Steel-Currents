@@ -37,6 +37,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MK29, MK49 } from '../client/js/render/carrierLaunchers.data.js';
 import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
@@ -380,12 +381,13 @@ const MOUNT_BOXES = {
     [10286, 10426, 630, 800, 505, 645],
     [-62, 70, 490, 660, -1150, -1020],
   ],
-  // Her four Mk 29 Sea Sparrow launchers, one on each of her four sponsons.
+  // Her four Mk 29 Sea Sparrow launchers, one on each of her four sponsons:
+  // the two boxes and the column they stand on, down to her sponson's deck.
   sparrow: [
-    [10400, 10660, 630, 790, -1410, -1180],
-    [10430, 10660, 630, 790, 300, 530],
-    [470, 710, 640, 800, -1310, -1090],
-    [215, 430, 670, 830, 450, 670],
+    [10400, 10660, 597, 790, -1410, -1180],
+    [10430, 10660, 597, 790, 300, 530],
+    [470, 710, 597, 800, -1310, -1090],
+    [215, 430, 597, 830, 450, 670],
   ],
   // Her two Mk 49 RAM launchers: on her port bow sponson, and her starboard
   // quarter.
@@ -1046,6 +1048,8 @@ function mountKind(kind, { tris, which = 0, rest = null }) {
   const s = seatOf(raw);
   if (rest !== null) s.rest = rest;
   const local = toMount(raw, s);
+  console.log(`${kind}: ${raw.T.length / 3} faces in the model`);
+  if (process.env.MOUNTDUMP) dumpParts(kind, local);
   const hd = creaseNormals(reduce(local, tris, 0.002));
   let roof = 0, tip = null, far = -Infinity;
   for (let i = 0; i < hd.P.length; i += 3) {
@@ -1074,16 +1078,31 @@ const FACING = {
   ram: null,
 };
 const GUNS = {
+  // Her Phalanx are drawn by the owner's model of one (phalanx.data.js); the
+  // model's is cut here only for where its muzzle stood.
   ciws: mountKind('ciws', { tris: 1600 }),
-  sparrow: mountKind('sparrow', { tris: 1000, rest: FACING.sparrow }),
-  ram: mountKind('ram', { tris: 1000, rest: FACING.ram }),
+  // Her Mk 29 and RAM launchers are the Ford model's (carrierLaunchers.data.js,
+  // written by prepare-ford-hull.mjs), stood where hers stand: hers draws her
+  // Mk 29's cell covers crumpled and her RAM's cells as ragged holes.
+  sparrow: MK29,
+  ram: MK49,
 };
 
 /** Every mounting of a kind where it stands, which way it faces, and its muzzle's reach and height. */
 function seats(kind) {
   const g = GUNS[kind];
   return KINDS[kind].map((gi) => {
-    const s = seatOf(groupMesh(gi));
+    const m = groupMesh(gi);
+    const s = seatOf(m);
+    // Her Mk 29 seats: the middle of where her model's boxes lie, which the
+    // Ford's launcher stands on.
+    if (kind === 'sparrow') {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let i = 0; i < m.P.length; i += 3) {
+        x0 = Math.min(x0, m.P[i]); x1 = Math.max(x1, m.P[i]); z0 = Math.min(z0, m.P[i + 2]); z1 = Math.max(z1, m.P[i + 2]);
+      }
+      s.x = (x0 + x1) / 2; s.z = (z0 + z1) / 2;
+    }
     const [mx, my, mz] = g.muzzles[0];
     return {
       x: +s.x.toFixed(3), z: +s.z.toFixed(3), y: +s.y.toFixed(3), rest: +s.rest.toFixed(4),
@@ -1192,9 +1211,9 @@ writeFileSync(OUT_DATA,
   + `export const NIMITZ_DECK = ${JSON.stringify({ y: FD, aft: FD_AFT, fwd: FD_FWD, z0: plan.z0, dz: plan.dz, nz: plan.nz, port: round(plan.port, 1), stbd: round(plan.stbd, 1) })};\n`
   + `// Her island, which nothing on her deck is laid across.\n`
   + `export const NIMITZ_ISLAND = ${JSON.stringify(ISLAND)};\n`
-  + `// One of each of her mountings as the model drew it, in the frame of its own\n`
-  + `// mounting.\n`
-  + `export const NIMITZ_GUNS = ${JSON.stringify(GUNS)};\n`
+  + `// Her mountings are drawn from carrierLaunchers.data.js (the Ford model's Mk 29\n`
+  + `// and RAM) and phalanx.data.js (the owner's Phalanx).\n`
+  + `export const NIMITZ_GUNS = {};\n`
   + `// Where every one of her mountings stands, which way it faces, and its\n`
   + `// muzzle's reach and height.\n`
   + `export const NIMITZ_MOUNTS = ${JSON.stringify(MOUNTS)};\n`
@@ -1205,3 +1224,17 @@ writeFileSync(OUT_DATA,
   + `// metre of height, a metre at a time; and the breadth inside her plating.\n`
   + `export const NIMITZ_LINES = ${JSON.stringify({ ...LINES, keel: round(LINES.keel), deck: round(LINES.deck), half: round(LINES.half) })};\n`);
 console.log('wrote', path.relative(ROOT, OUT_DATA), `${(readFileSync(OUT_DATA).length / 1e6).toFixed(2)} MB`);
+
+/** MOUNTDUMP=1: every run of a mounting's faces, in its frame, with its box and paint. */
+function dumpParts(kind, m) {
+  const by = new Map();
+  for (let t = 0; t < m.T.length / 3; t++) {
+    const r = m.LF[t];
+    if (!by.has(r)) by.set(r, { n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], c: new Map() });
+    const p = by.get(r); p.n++;
+    const ci = m.C ? m.C[t] : (m.paint ? m.paint[m.T[t * 3]] : -1);
+    p.c.set(ci, (p.c.get(ci) || 0) + 1);
+    for (let k = 0; k < 3; k++) { const v = m.T[t * 3 + k]; for (let a = 0; a < 3; a++) { p.lo[a] = Math.min(p.lo[a], m.P[v * 3 + a]); p.hi[a] = Math.max(p.hi[a], m.P[v * 3 + a]); } }
+  }
+  for (const [r, p] of [...by].sort((a, b) => b[1].n - a[1].n)) console.log(`  ${kind} part ${r}: ${p.n}f x ${p.lo[0].toFixed(2)}..${p.hi[0].toFixed(2)} y ${p.lo[1].toFixed(2)}..${p.hi[1].toFixed(2)} z ${p.lo[2].toFixed(2)}..${p.hi[2].toFixed(2)} paint ${[...p.c].map(([k, v]) => k + ':' + v).join(' ')}`);
+}
