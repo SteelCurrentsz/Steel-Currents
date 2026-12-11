@@ -26,6 +26,9 @@ await prepare({
   // hangar deck, her forecastle) are steel, in the Satsuma's grey.
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint, { deck: () => false }), paintLines: [0, BOOT],
   deckFallback: 10,
+  // The model is set 2.54 m off her centreline (her plating at her
+  // waterline, stem to stern); her boxes below are in the centred frame.
+  shiftX: -2.54,
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
@@ -33,25 +36,25 @@ await prepare({
   floaters: {},
   rigging: { y: 22 },
   // Her island to starboard, with the twin 5"/38s fore and aft of it.
-  carrier: { minY: 12, island: { x0: -26, x1: -11.0, z0: -40, z1: 53, face: -11.8 } },
+  carrier: { minY: 12, island: { x0: -23.46, x1: -8.46, z0: -40, z1: 53, face: -9.26 } },
   // Her deck-edge lift, to port abreast her island: carrier.js builds the one
   // that runs.
-  remove: [{ x: [11.5, 24.5], y: [17.0, 19.6], z: [5.0, 25.0], hullToo: true }],
+  remove: [{ x: [14.04, 27.04], y: [17.0, 19.6], z: [5.0, 25.0], hullToo: true }],
   kinds: {
     // Her four twin 5"/38s in their Mk 32 gunhouses, two before her island
     // and two abaft it, all on her flight deck to starboard.
     dp: { boxes: [
-      { x: [-18.2, -11.4], y: [18.4, 25.5], z: [42.5, 51.5] },
-      { x: [-18.2, -11.4], y: [18.4, 25.5], z: [34.5, 42.4] },
-      { x: [-18.2, -11.4], y: [20.9, 26], z: [-31.2, -21.5], hullToo: true },
-      { x: [-18.2, -11.4], y: [18.4, 23.6], z: [-39.2, -30.0], hullToo: true },
+      { x: [-15.66, -8.86], y: [18.4, 25.5], z: [42.5, 51.5] },
+      { x: [-15.66, -8.86], y: [18.4, 25.5], z: [34.5, 42.4] },
+      { x: [-15.66, -8.86], y: [20.9, 26], z: [-31.2, -21.5], hullToo: true },
+      { x: [-15.66, -8.86], y: [18.4, 23.6], z: [-39.2, -30.0], hullToo: true },
     ], gun: { guns: 2, minLen: 2, tris: 1600, barrelTris: 400, rests: [0, 0, Math.PI, Math.PI],
       test: (p) => p.pz1 - p.pz0 > 2.5 && p.px1 - p.px0 < 0.5 && p.py1 - p.py0 < 0.5, face: 0.8 } },
     // Her quadruple Bofors, in their sponsons at her deck edges and on her island.
-    aa4: { auto: { regions: [{ x: [16, 26] }, { x: [-26, -16] }, { x: [-19, -10], y: [21, 34] }], size: [2.2, 6.5], height: [0.9, 4], minFaces: 1500, gap: 0.03 },
+    aa4: { auto: { regions: [{ x: [18.54, 28.54] }, { x: [-23.46, -13.46] }, { x: [-16.46, -7.46], y: [21, 34] }], size: [2.2, 6.5], height: [0.9, 4], minFaces: 1500, gap: 0.03 },
       gun: { whole: true, tris: 700, error: 0.05 } },
     // And her Oerlikons, in rows along her galleries.
-    aa1: { auto: { regions: [{ x: [17, 26], y: [12, 20] }, { x: [-26, -17], y: [12, 20] }], size: [0.8, 3.2], height: [0.5, 3], minFaces: 600, maxFaces: 1400 },
+    aa1: { auto: { regions: [{ x: [19.54, 28.54], y: [12, 20] }, { x: [-23.46, -14.46], y: [12, 20] }], size: [0.8, 3.2], height: [0.5, 3], minFaces: 600, maxFaces: 1400 },
       gun: { whole: true, tris: 200, error: 0.05 } },
   },
 });

@@ -39,6 +39,8 @@ await prepare({
   src: 'assets/models/uss_brooklyn-maximum-compressed.glb',
   out: OUT,
   credit: '"USS Brooklyn" by kriss50 (https://skfb.ly/ptOVJ), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 185.4 m over all, 6.9 m deep.
   loa: 185.4, draught: 6.9, bow: '+x', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],

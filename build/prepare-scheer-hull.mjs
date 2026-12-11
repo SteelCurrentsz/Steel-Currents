@@ -37,6 +37,8 @@ await prepare({
   src: 'assets/models/the_third_reich_navy_large_cruiser_adm._scheer-maximum-compressed.glb',
   out: OUT,
   credit: '"The Third Reich Navy large cruiser ADM. SCHEER" by 全斗焕, CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 186 m over all, floated on the model's own waterline, where it paints her
   // grey topsides over her dark bottom.
   loa: 186, draught: 7.35, bow: '+z',

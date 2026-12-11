@@ -33,6 +33,8 @@ await prepare({
   src: 'assets/models/us_super_battleship_rhodeisland-maximum-compressed.glb',
   out: OUT,
   credit: '"US Super Battleship Rhodeisland" by 全斗焕 (https://skfb.ly/oHGQz), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 300 m over all, floated twelve metres deep.
   loa: 300, draught: 12.1, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],

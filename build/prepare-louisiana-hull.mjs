@@ -33,6 +33,8 @@ await prepare({
   src: 'assets/models/us_battleship_louisiana-maximum-compressed.glb',
   out: 'client/js/render/louisianaHull.data.js',
   credit: '"US Battleship Louisiana" by 全斗焕 (https://skfb.ly/o6Ant), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // The model brought up to 281 m over all, 10.9 m deep.
   loa: 281, draught: 10.9, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],

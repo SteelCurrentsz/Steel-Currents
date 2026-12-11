@@ -31,6 +31,8 @@ await prepare({
   src: 'assets/models/arleighbruke.glb',
   out: OUT,
   credit: '"1:1 Low poly US NAVY DDG-51 USS Arleigh Burke." by Yi Tsung Lee (https://skfb.ly/o7TNV), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 153.8, draught: 9.405, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint, { deck: () => false }), paintLines: [0, BOOT],
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,

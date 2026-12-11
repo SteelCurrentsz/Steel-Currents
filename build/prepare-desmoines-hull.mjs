@@ -30,6 +30,8 @@ await prepare({
   src: 'assets/models/uss_salem_ca-139-maximum-compressed.glb',
   out: 'client/js/render/desmoinesHull.data.js',
   credit: '"USS Salem (CA-139)" by kriss50 (https://skfb.ly/ptKUo), CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 218.4 m over all, 7.0 m deep. Her weather deck was teak, as the Salem's
   // still is.
   loa: 218.4, draught: 7.0, bow: '+z', groupDepth: 2,

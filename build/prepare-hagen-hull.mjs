@@ -35,6 +35,8 @@ await prepare({
   src: 'assets/models/O-ClassBattlecruiserHagen-maximum-compressed.glb',
   out: OUT,
   credit: '"The Third Reich Navy large cruiser HAGEN" by 全斗焕, CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 256.4, draught: 8.2, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'wood' : kmPaint(f))), paintLines: [0, BOOT],
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,

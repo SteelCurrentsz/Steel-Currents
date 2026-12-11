@@ -31,6 +31,8 @@ await prepare({
   src: 'assets/models/RFSlava.glb',
   out: OUT,
   credit: '"Project 1164" by KlyushnikovAI, CC BY 4.0',
+  // The blast bags go up with the barrels (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 186.4 m over all, floated on the line the model paints her bottom up to,
   // 8.4 m over her keel: her full-load draught.
   loa: 186.4, draught: 8.4, bow: '+z',
