@@ -1,3 +1,8 @@
+// DONOTREDO: the Hornet is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // USS Hornet, CV-8, drawn from the owner's model of her.
 //
 // The last of the Yorktowns, ordered once the treaties had lapsed and built
@@ -26,9 +31,10 @@
 //
 // Her hull, her island, her galleries and her sponsons are the model --
 // "U.S. Navy Aircraft Carrier USS Hornet(CV-8)" by 全斗焕, under Creative
-// Commons Attribution 4.0 -- (see build/prepare-hornet-hull.mjs, which takes
-// the B-25s the model ranged on her deck off her and lifts her flight deck
-// off to its outline). Built here:
+// Commons Attribution 4.0 -- cut by build/prepare-hornet-hull.mjs (see
+// build/kriss-hull.mjs), which takes the B-25s the model ranged on her deck
+// off her and lifts her flight deck off to its outline, in the Satsuma's
+// colours and look (satsumaLook.js). Built here:
 //
 //   * her runway, laid afresh over the outline of her own flight deck, with
 //     her three lift wells cut through it, her centreline and the arrester
@@ -53,6 +59,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
+import { satsumaMaps, SATSUMA_GEAR } from './satsumaLook.js';
 import { buildInterior, bySection } from './interior.js';
 import { arm } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
@@ -68,12 +75,16 @@ import { AERO, launchProfile } from './aero.js';
 import {
   propBlur, propRate, deckClock, deckProfiles, rowSpeed, recoveryAt,
 } from './deckplane.js';
-import {
-  HORNET_HULL_B64, HORNET_SURFACE, HORNET_DECK, HORNET_ISLAND, HORNET_GUNS, HORNET_MOUNTS,
-  SCREWS, HORNET_LINES,
-} from './hornetHull.data.js';
+import * as D from './hornetHull.data.js';
+
+const {
+  HULL_B64: HORNET_HULL_B64, SURFACE: HORNET_SURFACE, DECK: HORNET_DECK, ISLAND: HORNET_ISLAND,
+  GUNS: HORNET_GUNS, MOUNTS: HORNET_MOUNTS, SCREWS, LINES: HORNET_LINES,
+} = D;
 
 const CLS = SHIP_CLASSES.hornet;
+/** Her look, as krissShip.js and carrier.js take it: the Satsuma's, at full strength, her paint not lightened. */
+const LOOK = { look: 'satsuma', weathered: true, lift: false };
 export const LOA = CLS.hull.length;
 export const BEAM = CLS.hull.beam;
 export const DRAFT = CLS.hull.draft;
@@ -81,13 +92,13 @@ export const DRAFT = CLS.hull.draft;
 /** What she flies in each role: Hellcats, Dauntlesses and her Devastators. */
 const KINDS = { fighter: 'hellcat', dive: 'dauntless', torpedo: 'devastator' };
 
-// Navy gray over her, and her flight deck fir planking stained deck blue, as
-// the Navy's were from the spring of 1942.
+// What is built here in the Satsuma's greys; her flight deck fir planking
+// stained deck blue, as the Navy's were from the spring of 1942.
 const P = {
-  steel: 0x6a737c,
-  steelDark: 0x4a525b,
+  steel: SATSUMA_GEAR.steel,
+  steelDark: SATSUMA_GEAR.steelDark,
   deckSteel: 0x474e56,
-  gunDark: 0x2a3138,
+  gunDark: SATSUMA_GEAR.gunDark,
   cave: 0x14181c,
   armour: 0x4a5158,
   stripe: 0xd4d0c2,
@@ -121,14 +132,18 @@ export const MOUNT_SEATS = HORNET_MOUNTS;
 let mats = null;
 export function hornetMaterials() {
   if (mats) return mats;
-  const plate = steelMap();
-  const planks = woodMap();
+  // The Satsuma's plating and teak, at full strength.
+  const SL = satsumaMaps({ weathered: LOOK.weathered });
+  const plate = (SL && SL.steel) || steelMap();
+  const planks = (SL && SL.wood) || woodMap();
   mats = {
     plating: new THREE.MeshPhongMaterial({
       vertexColors: true, map: plate, specularMap: plate, specular: 0x3a4148, shininess: 30,
+      side: THREE.DoubleSide,
     }),
     planked: new THREE.MeshPhongMaterial({
       vertexColors: true, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5,
+      side: THREE.DoubleSide,
     }),
     // What the model drew as single sheets, seen from both sides; and every
     // one of her guns, whose shields are the same.
@@ -138,7 +153,7 @@ export function hornetMaterials() {
     }),
     // Her flight deck: fir planking, stained deck blue.
     deck: new THREE.MeshPhongMaterial({
-      color: 0x7b8088, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5,
+      color: 0x3e4856, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5,
     }),
   };
   finish(mats.plating);
@@ -164,15 +179,18 @@ const guns = new Map();
  * frame of its mounting: the pivot at the origin, the foot of what trains at
  * y = 0, the bore along +Z; and where its trunnions and muzzles are.
  */
-export function hornetGun(kind) {
-  if (!guns.has(kind)) {
-    const p = HORNET_GUNS[kind];
-    guns.set(kind, {
+export function hornetGun(kind, ix = -1) {
+  // Each mounting as her model draws it, where it has its own piece.
+  const own = ix >= 0 && HORNET_GUNS[kind].each && HORNET_GUNS[kind].each[ix];
+  const key = own ? `${kind}#${ix}` : kind;
+  if (!guns.has(key)) {
+    const p = own || HORNET_GUNS[kind];
+    guns.set(key, {
       house: decodePiece(p.house), guns: p.guns ? decodePiece(p.guns) : null,
       trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch, roof: p.roof,
     });
   }
-  return guns.get(kind);
+  return guns.get(key);
 }
 
 // ------------------------------------------------------------- her lines --
@@ -693,8 +711,8 @@ function deckload(g) {
  * stands at `y`, faces `rest`, and carries its barrels on a cradle about
  * their trunnions, laid back at the elevation the model stowed them at.
  */
-function sculpted(g, kind, x, y, z, rest, trainRate, name) {
-  const piece = hornetGun(kind);
+function sculpted(g, kind, x, y, z, rest, trainRate, name, ix = -1) {
+  const piece = hornetGun(kind, ix);
   const m = new THREE.Group();
   m.position.set(x, y, z);
   m.rotation.y = rest;
@@ -722,7 +740,7 @@ function seatFor(list, x, z, what) {
     if (d < bd) { bd = d; best = s; }
   }
   if (!best || bd > 0.6) throw new Error(`the Hornet has a ${what} at ${x}, ${z} her model does not`);
-  return best;
+  return { ...best, ix: list.indexOf(best) };
 }
 
 const stowed = (m) => (m.rest === undefined ? m.angle : m.rest);
@@ -731,7 +749,7 @@ const stowed = (m) => (m.rest === undefined ? m.angle : m.rest);
 function mainBattery(g) {
   const turrets = CLS.turrets.map((t) => {
     const s = seatFor(MOUNT_SEATS.dp, t.x, t.z, '5"/38');
-    const m = sculpted(g, 'dp', s.x, s.y, s.z, stowed(t), CLS.gun.traverse, t.name);
+    const m = sculpted(g, 'dp', s.x, s.y, s.z, stowed(t), CLS.gun.traverse, t.name, s.ix);
     m.userData.rest = undefined;
     return m;
   });
@@ -747,7 +765,7 @@ function mountings(g) {
     const kind = gun.model || (gun.caliber === 40 ? 'aa' : 'lt');
     for (const spec of gun.mounts) {
       const s = seatFor(MOUNT_SEATS[kind], spec.x, spec.z, `${gun.caliber} mm`);
-      const a = sculpted(g, kind, s.x, s.y, s.z, stowed(spec), kind === 'lt' ? 0.8 : 0.6);
+      const a = sculpted(g, kind, s.x, s.y, s.z, stowed(spec), kind === 'lt' ? 0.8 : 0.6, undefined, s.ix);
       a.userData.rest = 0;
       a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: stowed(spec) };
       a.userData.stops = gun.elev || null;
@@ -1202,6 +1220,9 @@ export function buildHornet() {
   };
   g.userData.stow();
   g.userData.b25s = b25s;
+  // Her paint is the shade it is meant to be, not lightened as a dark
+  // ship's is (see krissShip.js).
+  if (LOOK.lift === false) g.userData.paintMean = 1;
 
   dressShip(g);
   return {

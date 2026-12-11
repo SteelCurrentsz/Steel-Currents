@@ -540,7 +540,15 @@ before picking, and take only your own side's:
   in for the model's; her helipad fitted as the Burke's), Sovremenny (the model
   draws no torpedo tubes, so hers fire through her side, `port` on her
   class's tubes; `build/prepare-ak630.mjs` reads her old data from git for
-  its paint). A test
+  its paint), Guangzhou (her AK-130s' barrels are drawn twice, a tube and thin
+  lengths along it, and both elevate; her RBU-1200s' pivots are measured, as
+  the old seats swung them out over her side; her 76 mm's barrel runs back
+  into its gunhouse, so its `test` takes every narrow length on the bore), Hornet
+  (kriss-hull with `carrier`, but hornet.js stays her own module for the
+  Doolittle deckload; it reads the kriss data, `LOOK` sets the Satsuma look;
+  her quad abaft the island and a platform stood on the model's flight deck,
+  so `floaters.keep` holds them; Bofors barrels stand raised, `BOFORS` test).
+  A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, G3, N3,
