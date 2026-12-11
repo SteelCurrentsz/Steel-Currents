@@ -481,7 +481,8 @@ Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
-Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō. Two sessions share the rest; fetch and merge
+Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
+Béarn, Illustrious, Implacable. Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
@@ -654,6 +655,14 @@ The recipe, per ship:
   flight deck's overhang read as floaters (the model's deck is taken off for
   carrier.js's): `floaters: { keep }`. Guns the model draws as sticks (the
   Akagi's and Sōryū's) stay the Suzuya's, repainted (`borrowGuns(..., { paint })`).
+  The second floaters pass (after the model's flight deck is taken up)
+  counts a run whose foot is within `near` of her deck, inside its outline,
+  as standing on carrier.js's deck (`onFlightDeck` in kriss-hull). What
+  stands higher on structure the runway carve takes (the Implacable's tubs
+  forward of her island) still needs `keep`. Other navies' carriers: own
+  paint in `inSatsuma(..., { deck: () => false })`; planked flight decks
+  (Béarn, Aquila) take `flightDeck: 0x736c66`, armoured British ones keep
+  `0x55595c`.
 - A post-war ship (the Nakhimov) keeps steel decks:
   `inSatsuma(paint, { deck: () => false })`. So do the carriers: their
   flight deck is carrier.js's own (deck blue on the Satsuma's planks), and

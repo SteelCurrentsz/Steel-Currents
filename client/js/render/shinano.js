@@ -1,3 +1,8 @@
+// DONOTREDO: the Shinano is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // IJN Shinano, drawn from the owner's model of her.
 //
 // The third Yamato hull, taken off the slip half-built and finished as an
@@ -16,12 +21,13 @@
 // evolution.
 import * as D from './shinanoHull.data.js';
 import { carrier } from './carrier.js';
-import { SHOKAKU_PAINT } from './shokakuPaint.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'shinano', data: D,
-  // The Shokaku's paint, and her runway the planking hers is laid in.
-  paints: SHOKAKU_PAINT,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // No.1, forward, at the fore end of her armoured deck.
     { z: 54.0, hw: 7.5, hd: 7.0, ch: 0.5 },

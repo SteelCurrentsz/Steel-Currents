@@ -1,3 +1,8 @@
+// DONOTREDO: the Illustrious is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // HMS Illustrious, drawn from the owner's model of her.
 //
 // The first of the armoured carriers: her hangar a steel box under a
@@ -15,11 +20,13 @@
 // hangar and her air group, and her deck evolution.
 import * as D from './illustriousHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'illustrious', data: D,
-  // Admiralty grey, and her armoured flight deck a dark grey steel.
-  paints: { steel: 0x5d656b, steelDark: 0x41474c, deckSteel: 0x4e5357, flightDeck: 0x55595c },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her armoured flight deck steel, in dark grey.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x55595c }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, 45 ft by 22, ahead of her island.
     { z: 60, hw: 3.35, hd: 6.85, ch: 0.4 },

@@ -1,3 +1,8 @@
+// DONOTREDO: the Aquila is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, the model's game traces and strays taken off,
+// and checked (no holes, no misshapes, nothing extra; every mounting trains
+// about its own seat). Leave her model and this file as they are.
+//
 // RN Aquila, drawn from the owner's model of her.
 //
 // The Regia Marina's carrier: the liner Roma rebuilt at Genoa, with two
@@ -11,10 +16,13 @@
 // her deck evolution.
 import * as D from './aquilaHull.data.js';
 import { carrier } from './carrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'aquila', data: D,
-  paints: { steel: 0x9aa1a6, steelDark: 0x63696e, deckSteel: 0x6c665c },
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
+  // her flight deck planked, in the Satsuma's teak.
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her two lifts on her centreline, forward and aft of her island.
     { z: 52, hw: 7.5, hd: 7.5, ch: 0.5 },

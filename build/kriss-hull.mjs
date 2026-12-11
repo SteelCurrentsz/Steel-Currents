@@ -504,8 +504,20 @@ export async function prepare(cfg) {
     }
     // Her: whatever hangs together with her hull or reaches into the water.
     const anchored = new Set();
+    // Once her flight deck is taken up for carrier.js's own (run again, with
+    // `skip`), what stood on it -- a mounting, a gallery, a boat on chocks --
+    // touches nothing of hers; it stands on the deck laid at the same height,
+    // so a run whose foot is within `near` of her deck, inside its outline,
+    // is anchored.
+    const onFlightDeck = (q) => {
+      if (!skip || !DECK_AT || !DECK) return false;
+      const mz = (q.lo[2] + q.hi[2]) / 2, mx = (q.lo[0] + q.hi[0]) / 2;
+      if (Math.abs(q.lo[1] - DECK_AT(mz)) > F.near) return false;
+      const i = Math.round((mz - DECK.z0) / DECK.dz), out = (mx > 0 ? DECK.port : DECK.stbd)[i];
+      return out > 0 && Math.abs(mx) < out + F.near;
+    };
     runs.forEach((q, i) => {
-      if ((cfg.hull && cfg.hull.includes(q.node)) || q.lo[1] < -0.5 || F.keep.some((b) => inBox(b, (q.lo[0] + q.hi[0]) / 2, (q.lo[1] + q.hi[1]) / 2, (q.lo[2] + q.hi[2]) / 2))) anchored.add(rfind(i));
+      if ((cfg.hull && cfg.hull.includes(q.node)) || q.lo[1] < -0.5 || onFlightDeck(q) || F.keep.some((b) => inBox(b, (q.lo[0] + q.hi[0]) / 2, (q.lo[1] + q.hi[1]) / 2, (q.lo[2] + q.hi[2]) / 2))) anchored.add(rfind(i));
     });
     // A group that touches nothing of hers but stands within `near` of her --
     // the plate across a turret's face that its barrels pass through, a fuze

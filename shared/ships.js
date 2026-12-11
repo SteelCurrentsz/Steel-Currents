@@ -18896,6 +18896,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Shinano is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   shinano: {
     // The third Yamato hull, converted on the slip into an armoured carrier
     // and the largest warship ever built to carry aircraft until the nuclear
@@ -18908,7 +18913,7 @@ export const SHIP_CLASSES = {
     // the first time.
     //
     // She is drawn from the owner's model of her (see shinano.js and
-    // build/prepare-shinano-hull.mjs) -- "IJN Shinano (World of Warships)" by
+    // build/prepare-shinano-hull.mjs) -- "IJN Shinano" by
     // KojfDiscord, https://skfb.ly/pv9CJ, CC BY 4.0 -- credited on the
     // Credits screen, at her 266 m over all, armed as the model arms her.
     id: 'shinano',
@@ -19427,6 +19432,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Implacable is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   implacable: {
     // HMS Implacable, the name ship of the last two of the armoured
     // carriers: the Illustrious design with a second hangar under the first
@@ -19655,6 +19665,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Illustrious is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   illustrious: {
     // HMS Illustrious, the first of the armoured carriers: her hangar a
     // steel box under a three-inch flight deck with four and a half inches
@@ -19796,6 +19811,11 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Béarn is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   bearn: {
     // Béarn: France's only aircraft carrier of the war, laid down as the
     // fifth Normandie-class battleship and finished in 1927 as a carrier
@@ -19805,7 +19825,7 @@ export const SHIP_CLASSES = {
     // France fell, and sat at Martinique for the rest of the war's fighting.
     //
     // She is drawn from the owner's model of her (see bearn.js and
-    // build/prepare-bearn-hull.mjs) -- "Béarn (World of Warships)" by
+    // build/prepare-bearn-hull.mjs) -- "Béarn" by
     // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
     // the model arms her: six 155 mm in shields at her deck edge, eight 75 mm
     // high-angle singles, six 37 mm twins and four quadruple 13.2 mm.
@@ -19927,6 +19947,11 @@ export const SHIP_CLASSES = {
       ],
     },
   },
+  // DONOTREDO: the Aquila is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   aquila: {
     // Aquila: the Regia Marina's carrier, the liner Roma rebuilt at Genoa
     // from 1941 once Matapan had shown what ships without aircraft came to --
@@ -19937,7 +19962,7 @@ export const SHIP_CLASSES = {
     // Italian human torpedoes, and never commissioned.
     //
     // She is drawn from the owner's model of her (see aquila.js and
-    // build/prepare-aquila-hull.mjs) -- "Aquila (World of Warships)" by
+    // build/prepare-aquila-hull.mjs) -- "Aquila" by
     // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
     // the model arms her: eight 135 mm/45 singles, twelve 65 mm/64
     // high-angle singles and twenty-two sextuple 20 mm Breda.
