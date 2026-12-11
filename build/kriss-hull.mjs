@@ -160,6 +160,53 @@ export async function prepare(cfg) {
       console.log(`dropped ${gone.size} empty pieces`);
     }
   }
+  // `clearSheets`: her rails, nets and gratings drawn as sheets in a texture
+  // that is clear between the bars. Painted solid, a rail is a grey wall
+  // round every deck of her: every face in a see-through (MASK or BLEND)
+  // material is sampled through its texture's alpha and dropped where little
+  // of it is there.
+  if (cfg.clearSheets) {
+    const sharp = require('sharp');
+    const alphas = new Map();
+    const alphaOf = async (mi) => {
+      if (alphas.has(mi)) return alphas.get(mi);
+      const mat = j.materials?.[mi] || {};
+      let a = null;
+      if (mat.alphaMode === 'BLEND' || mat.alphaMode === 'MASK') {
+        const sg = (mat.extensions && mat.extensions.KHR_materials_pbrSpecularGlossiness) || {};
+        const tx = sg.diffuseTexture || (mat.pbrMetallicRoughness || {}).baseColorTexture;
+        if (tx) {
+          const img = j.images[j.textures[tx.index].source];
+          const { data, info } = await sharp(Buffer.from(model.views[img.bufferView])).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+          a = { data, w: info.width, h: info.height };
+        }
+      }
+      alphas.set(mi, a);
+      return a;
+    };
+    const at = (a, u, v) => {
+      const x = Math.floor((((u % 1) + 1) % 1) * a.w) % a.w, y = Math.floor((((v % 1) + 1) % 1) * a.h) % a.h;
+      return a.data[(y * a.w + x) * 4 + 3] / 255;
+    };
+    const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
+    let clear = 0;
+    for (let t = 0; t < model.T.length / 3; t++) {
+      const a = await alphaOf(model.M[t]);
+      if (a) {
+        const U = model.UV, [p, q, r] = [model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]];
+        let sum = 0, n = 0;
+        for (const [wa, wb, wc] of [[1 / 3, 1 / 3, 1 / 3], [0.7, 0.15, 0.15], [0.15, 0.7, 0.15], [0.15, 0.15, 0.7],
+          [0.45, 0.45, 0.1], [0.1, 0.45, 0.45], [0.45, 0.1, 0.45]]) {
+          sum += at(a, U[p * 2] * wa + U[q * 2] * wb + U[r * 2] * wc, U[p * 2 + 1] * wa + U[q * 2 + 1] * wb + U[r * 2 + 1] * wc);
+          n++;
+        }
+        if (sum / n < 0.5) { clear++; continue; }
+      }
+      T2.push(model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]); O2.push(model.O[t]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+    }
+    model.T = T2; model.O = O2; model.G = G2; model.L = L2; model.M = M2;
+    console.log(`clearSheets: ${clear} faces of see-through sheets dropped`);
+  }
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let t = 0; t < model.T.length; t++) {
     const i = model.T[t] * 3;
@@ -2328,21 +2375,32 @@ export async function prepare(cfg) {
     // between their points is inside one of them.
     const cuts = given || gaps.sort((a, b) => b[0] - a[0]).slice(0, guns - 1).map((g) => g[1]).sort((a, b) => a - b);
     const laneOf = (x) => cuts.filter((c) => x > c).length;
-    const lanes = [...Array(guns)].map(() => ({ sz: 0, sy: 0, szz: 0, szy: 0, n: 0, sx: 0, tip: -Infinity }));
+    const lanes = [...Array(guns)].map(() => ({ sz: 0, sy: 0, szz: 0, szy: 0, n: 0, sx: 0, tip: -Infinity, z0: Infinity }));
     for (let i = 0; i < bar.P.length; i += 3) {
       const x = bar.P[i], y = bar.P[i + 1], z = bar.P[i + 2];
       if (z < face + 0.3) continue;
       const l = lanes[laneOf(x)];
-      l.sz += z; l.sy += y; l.szz += z * z; l.szy += z * y; l.n++; l.sx += x; l.tip = Math.max(l.tip, z);
+      l.sz += z; l.sy += y; l.szz += z * z; l.szy += z * y; l.n++; l.sx += x; l.tip = Math.max(l.tip, z); l.z0 = Math.min(l.z0, z);
     }
     if (lanes.some((l) => l.n < 3)) { if (process.env.PARTS) console.log("bores", face, cuts, lanes.map((l) => l.n), bar.P.length / 3); throw new Error(`${CUR_KIND}: a gun of ${guns} has a barrel with no points to it`); }
     const fits = lanes.map((l) => {
       const den = l.n * l.szz - l.sz * l.sz;
       const slope = Math.abs(den) > 1e-9 ? (l.n * l.szy - l.sz * l.sy) / den : 0;
       const icpt = (l.sy - slope * l.sz) / l.n;
-      return { x: l.sx / l.n, slope, yAt: (z) => icpt + slope * z, tip: l.tip };
+      return { x: l.sx / l.n, slope, icpt, yAt: (z) => icpt + slope * z, tip: l.tip, long: l.tip - l.z0 > 0.5, my: l.sy / l.n, mz: l.sz / l.n };
     });
-    const slope = fits.reduce((s, f) => s + f.slope, 0) / guns;
+    // A barrel of which no more than its muzzle stands out past the face (a
+    // coarse model's, whose breech end lies inside the mounting) has no
+    // slope to read: it takes its fellows', through its own points.
+    const good = fits.filter((f) => f.long);
+    const slope = (good.length ? good : fits).reduce((s, f) => s + f.slope, 0) / (good.length || guns);
+    if (good.length && good.length < fits.length) {
+      for (const f of fits) {
+        if (f.long) continue;
+        const icpt = f.my - slope * f.mz;
+        f.slope = slope; f.yAt = (z) => icpt + slope * z;
+      }
+    }
     return { fits, pitch: Math.atan(slope) };
   }
   /**

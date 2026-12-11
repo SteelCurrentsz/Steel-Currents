@@ -1,0 +1,179 @@
+// A ship's bottom made whole, for a model that draws her hull in sections
+// (bow, amidships, stern), each closed off on its own, whose bottoms do not
+// meet under her waterline: where one ends and the next begins there is a
+// step and a crack, open to her insides. Used as (or in) a kriss-hull
+// `reshape`, in her own metres, her waterline at y = 0.
+//
+// Under her waterline, from `aft` to her forefoot, the sections' plating is
+// taken off and she is plated again in one skin lofted through her own
+// sections: at every station, how far out the outermost of them stands at
+// each height and how deep the deepest goes, eased along her length so the
+// steps between them are faired out. At her waterline the skin meets her side
+// exactly where the model has it; aft of `aft`, her stern's own plating.
+//
+//   hull      RegExp naming the model's hull sections (node or group name)
+//   aft       where the new skin starts, forward of her skegs and screws (m)
+//   levels    heights her side is read at, keel to waterline (24)
+//   fair      stations either side her sides are eased over (7)
+//   forefoot  metres over which her keel sweeps up to her stem (18)
+export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot = 18, dz = 1 }) {
+  const { P, UV, j } = model;
+  const WATERLINE = 0;
+  const nameOf = (t) => `${j.nodes[model.L[t]]?.name || ''}|${j.nodes[model.G[t]]?.name || ''}`;
+  const isHull = (t) => nameOf(t).split('|').some((n) => hull.test(n));
+  // Her sections cut along her waterline first, so every face of theirs is
+  // wholly over it or wholly under it, and none hangs down past the new skin.
+  {
+    const T = model.T, nf = T.length / 3, made = new Map();
+    const cross = (a, b) => {
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (made.has(key)) return made.get(key);
+      const s = (WATERLINE - P[a * 3 + 1]) / (P[b * 3 + 1] - P[a * 3 + 1]);
+      const w = P.length / 3;
+      P.push(P[a * 3] + (P[b * 3] - P[a * 3]) * s, WATERLINE, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * s);
+      model.N.push(0, 1, 0);
+      model.NS.push(...[0, 1, 2].map((c) => model.NS[a * 3 + c] + (model.NS[b * 3 + c] - model.NS[a * 3 + c]) * s));
+      UV.push(UV[a * 2] + (UV[b * 2] - UV[a * 2]) * s, UV[a * 2 + 1] + (UV[b * 2 + 1] - UV[a * 2 + 1]) * s);
+      made.set(key, w);
+      return w;
+    };
+    const T2 = [], G2 = [], L2 = [], M2 = [];
+    let split = 0;
+    for (let t = 0; t < nf; t++) {
+      const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+      const sd = v.map((i) => Math.sign(P[i * 3 + 1] - WATERLINE));
+      if (!isHull(t) || !(sd.includes(1) && sd.includes(-1))) { T2.push(...v); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]); continue; }
+      split++;
+      const up = [], down = [];
+      for (let k = 0; k < 3; k++) {
+        const a = v[k];
+        if (sd[k] >= 0) up.push(a);
+        if (sd[k] <= 0) down.push(a);
+        if (sd[k] * sd[(k + 1) % 3] < 0) { const w = cross(a, v[(k + 1) % 3]); up.push(w); down.push(w); }
+      }
+      for (const poly of [up, down]) for (let k = 1; k + 1 < poly.length; k++) { T2.push(poly[0], poly[k], poly[k + 1]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]); }
+    }
+    model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+    console.log(`bottom: ${split} faces of her sections cut along her waterline`);
+  }
+  const hullT = [];
+  for (let t = 0; t < model.T.length / 3; t++) if (isHull(t)) hullT.push(t);
+  if (!hullT.length) throw new Error('loftBottom: none of her model matches ' + hull);
+  const bins = new Map();
+  for (const t of hullT) {
+    let z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < 3; k++) { const z = P[model.T[t * 3 + k] * 3 + 2]; z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    for (let b = Math.floor(z0); b <= Math.floor(z1); b++) { if (!bins.has(b)) bins.set(b, []); bins.get(b).push(t); }
+  }
+  /** Her section at z: the segments every hull piece cuts it in, (x, y). */
+  const section = (z) => {
+    const segs = [];
+    for (const t of bins.get(Math.floor(z)) || []) {
+      const pts = [];
+      for (let k = 0; k < 3; k++) {
+        const a = model.T[t * 3 + k], b = model.T[t * 3 + (k + 1) % 3];
+        const za = P[a * 3 + 2], zb = P[b * 3 + 2];
+        if ((za - z) * (zb - z) < 0) {
+          const s = (z - za) / (zb - za);
+          pts.push([P[a * 3] + (P[b * 3] - P[a * 3]) * s, P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * s]);
+        }
+      }
+      if (pts.length === 2) segs.push(pts);
+    }
+    return segs;
+  };
+  /** How far out to one side (+1 starboard, -1 port) her section reaches at y. */
+  const reach = (segs, y, side) => {
+    let m = 0;
+    for (const [a, b] of segs) {
+      if ((a[1] - y) * (b[1] - y) > 0 || a[1] === b[1]) continue;
+      const x = a[0] + (b[0] - a[0]) * ((y - a[1]) / (b[1] - a[1]));
+      if (x * side > m) m = x * side;
+    }
+    return m;
+  };
+  const st = [];
+  for (let z = aft; ; z += dz) {
+    const segs = section(z + 1e-3);
+    let keel = 0;
+    for (const s of segs) for (const p of s) if (p[1] < keel) keel = p[1];
+    if (keel > -0.5) break;
+    st.push({ z, keel, segs });
+  }
+  const ease = (arr, r) => arr.map((_, i) => {
+    let s = 0, n = 0;
+    for (let k = Math.max(0, i - r); k <= Math.min(arr.length - 1, i + r); k++) { s += arr[k]; n++; }
+    return s / n;
+  });
+  const keel = ease(st.map((s) => s.keel), 3);
+  // Aft it is held where she meets her stern's plating; forward, the model's
+  // square foot under her stem is swept up to it instead.
+  keel[0] = st[0].keel;
+  const zStem = st[st.length - 1].z + dz;
+  for (let i = 0; i < st.length; i++) {
+    const s = (st[i].z - (zStem - forefoot)) / forefoot;
+    if (s > 0) keel[i] *= Math.sqrt(1 - Math.min(1, s) ** 2) * 0.85 + 0.15 * (1 - s);
+  }
+  // A little rise of floor out to her bilge: the first height her side is
+  // read at is a hand over her keel, or the rise reads as the bilge.
+  const lv = (i, k) => (k ? keel[i] * (1 - k / levels) : keel[i] + Math.min(0.35, -keel[i] / levels * 0.6));
+  // Under water she is given the outer of her two sides at every height,
+  // both sides alike: a bottom drawn tilted let her insides out through it.
+  const raws = [1, -1].map((side) => st.map((s, i) => Array.from({ length: levels + 1 }, (_, k) => reach(s.segs, lv(i, k), side))));
+  const sym = raws[0].map((r, i) => r.map((v, k) => Math.max(v, raws[1][i][k])));
+  // A crack between two sections reads as nothing: each station takes the
+  // outermost of itself and the one either side, which bridges it.
+  const full = sym.map((r, i) => r.map((v, k) => Math.max(v, sym[i - 1]?.[k] ?? 0, sym[i + 1]?.[k] ?? 0)));
+  for (let i = 0; i < 2; i++) full[i] = sym[i].slice();
+  const eased = [];
+  for (let k = 0; k < levels; k++) eased[k] = ease(full.map((r) => r[k]), fair);
+  const half = raws.map((raw) => {
+    const out = raw.map((r) => r.slice());
+    for (let k = 0; k < levels; k++) {
+      const w = Math.min(1, (levels - k) / 3);
+      for (let i = 1; i < st.length; i++) out[i][k] = raw[i][k] * (1 - w) + eased[k][i] * w;
+    }
+    return out;
+  });
+  // The old plating: every face of her sections wholly under her waterline
+  // and forward of `aft`.
+  const T2 = [], G2 = [], L2 = [], M2 = [];
+  let dropped = 0, tri0 = -1;
+  for (let t = 0; t < model.T.length / 3; t++) {
+    let under = isHull(t);
+    for (let k = 0; under && k < 3; k++) {
+      const v = model.T[t * 3 + k];
+      if (P[v * 3 + 1] > WATERLINE + 1e-4 || P[v * 3 + 2] < aft) under = false;
+    }
+    if (under) { dropped++; if (tri0 < 0) tri0 = t; continue; }
+    T2.push(model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+  }
+  if (tri0 < 0) tri0 = hullT[0];
+  const g = model.G[tri0], l = model.L[tri0], m = model.M[tri0];
+  const u0 = UV[model.T[tri0 * 3] * 2], v0 = UV[model.T[tri0 * 3] * 2 + 1];
+  const point = (x, y, z) => {
+    const w = P.length / 3;
+    P.push(x, y, z); model.N.push(0, -1, 0); model.NS.push(NaN, NaN, NaN); UV.push(u0, v0);
+    return w;
+  };
+  const ring = [];
+  for (let i = 0; i < st.length; i++) {
+    const r = [];
+    for (let k = levels; k >= 0; k--) r.push(point(-half[1][i][k], lv(i, k), st[i].z));
+    r.push(point(0, keel[i], st[i].z));
+    for (let k = 0; k <= levels; k++) r.push(point(half[0][i][k], lv(i, k), st[i].z));
+    ring.push(r);
+  }
+  const face = (a, b, c) => { T2.push(a, b, c); G2.push(g); L2.push(l); M2.push(m); };
+  for (let i = 0; i + 1 < ring.length; i++) {
+    const A = ring[i], B = ring[i + 1];
+    for (let k = 0; k + 1 < A.length; k++) { face(A[k], B[k + 1], B[k]); face(A[k], A[k + 1], B[k + 1]); }
+  }
+  {
+    const A = ring[ring.length - 1];
+    const stem = A.map((v) => point(0, P[v * 3 + 1], zStem));
+    for (let k = 0; k + 1 < A.length; k++) { face(A[k], stem[k + 1], stem[k]); face(A[k], A[k + 1], stem[k + 1]); }
+  }
+  model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+  console.log(`bottom: ${dropped} faces of her sections' plating under water replaced by one skin, ${st.length} stations from ${aft} to ${zStem} m`);
+}

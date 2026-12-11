@@ -88,6 +88,14 @@ export const SEAPLANE_FITS = {
     aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
     rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -8.57,
   },
+  // The Tillman's pair on her quarterdeck either side abaft Y turret, each on
+  // its pedestal halfway along its girder: stowed pointing ahead and trained
+  // out over her quarters. The model's girders are left off her at build
+  // time (build/prepare-tillman-hull.mjs).
+  tillman: {
+    aero: 'kingfisher', pair: true, at: [9.2, 8.56, -127.11], base: 0,
+    rest: 0, out: 1.0, back: -11.51, front: 11.51, a: -9.31,
+  },
   // Her pair amidships, out by her sides.
   alaska: {
     aero: 'kingfisher', pair: true, at: [10.2, 10.4, -6], base: 0, back: -2, front: 15, out: 0.9,
