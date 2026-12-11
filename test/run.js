@@ -266,7 +266,7 @@ import { libertySurfaceY, MOUNT_SEATS as LIBERTY_SEATS } from '../client/js/rend
 import { slavaSurfaceY, MOUNT_SEATS as SLAVA_SEATS } from '../client/js/render/slavaHull.js';
 import { AK630 } from '../client/js/render/ak630.data.js';
 import { decodePiece as decodeSculptPiece } from '../client/js/render/sculpt.js';
-import { burkeSurfaceY, MOUNT_SEATS as BURKE_SEATS } from '../client/js/render/burkeHull.js';
+import { burkeSurfaceY, MOUNT_SEATS as BURKE_SEATS } from '../client/js/render/burke.js';
 import {
   buildTillman, tillmanSurfaceY, MOUNT_SEATS as TILLMAN_SEATS, shellAt as tillmanShellAt, keelY as tillmanKeel, deckOver as tillmanSheer, zAt as tillmanZAt,
   LOA as LOA_TILLMAN,

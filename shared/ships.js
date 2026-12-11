@@ -3380,6 +3380,10 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Arleigh Burke is remade (Dec 2026 remake pass): her own model
+  // in the Satsuma's colours and look, the model's strays taken off, and checked
+  // (no holes, no misshapes, nothing extra; every mounting trains about its own
+  // seat). Leave her model and this file as they are.
   burke: {
     // USS Arleigh Burke (DDG-51), the first of the US Navy's guided-missile
     // destroyers of her name, armed as the owner asked: a single 5-inch/54
@@ -3445,13 +3449,13 @@ export const SHIP_CLASSES = {
     armor: { belt: 25, deck: 16, citadel: 25, bow: 13, superstructure: 13 },
     turrets: [
       // Where the model stands it (see build/prepare-burke-hull.mjs).
-      { id: 0, name: 'A', x: -0.03, z: 46.219, angle: 0, arc: 2.75, guns: 1, my: 11.67 },
+      { id: 0, name: 'A', x: -0.03, z: 45.988, angle: 0, arc: 2.75, guns: 1, my: 11.67 },
     ],
     gun: {
       name: '5"/54 Mk 45', role: 'surface',
       elev: { min: -0.26, max: 1.13 },
       // Pivot to muzzle on the model's gun.
-      reach: 7.1,
+      reach: 7.33,
       // Twenty rounds a minute off its automatic loader.
       caliber: 127, reload: 3, traverse: 0.52, range: 17000, sigma: 1.3,
       shells: shells(127, 2000, 1800, 80, 808, 0.08),
@@ -3461,17 +3465,17 @@ export const SHIP_CLASSES = {
     // Mk 46s find their own way onto a ship or a boat once they are running.
     torpedoes: {
       mounts: [
-        { id: 0, x: 8.573, z: -44.737, angle: 1.57, arc: 1.3, rest: 0, tubes: 3, my: 7.23,
-          launch: { eject: 9, stagger: 0.4, lanes: [-0.352, 0.004, 0.351], lie: 0, muzzle: 1.88, height: 7.23,
+        { id: 0, x: 8.568, z: -44.78, angle: 1.57, arc: 1.3, rest: 0, tubes: 3, my: 7.23,
+          launch: { eject: 9, stagger: 0.4, lanes: [-0.352, 0.004, 0.351], lie: 0, muzzle: 1.94, height: 7.23,
             fish: { len: 2.59, r: 0.162, kind: 'mk46' } } },
-        { id: 1, x: -8.643, z: -44.516, angle: -1.57, arc: 1.3, rest: 0, tubes: 3, my: 7.23,
-          launch: { eject: 9, stagger: 0.4, lanes: [-0.351, -0.004, 0.352], lie: 0, muzzle: 1.88, height: 7.23,
+        { id: 1, x: -8.639, z: -44.558, angle: -1.57, arc: 1.3, rest: 0, tubes: 3, my: 7.23,
+          launch: { eject: 9, stagger: 0.4, lanes: [-0.351, -0.004, 0.352], lie: 0, muzzle: 1.94, height: 7.23,
             fish: { len: 2.59, r: 0.162, kind: 'mk46' } } },
       ],
       // The mk46: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk46',
       name: 'Mk 46 324 mm homing torpedo', role: 'surface', caliber: 324, kind: 'mk46', tubeLabel: '324 mm',
-      reach: 1.88,
+      reach: 1.94,
       traverse: 0.5,
       reload: 45,
       detection: 900, arming: 200, spread: 0.05, floodChance: 0.3,
@@ -3492,13 +3496,14 @@ export const SHIP_CLASSES = {
     aa: {
       range: 4000, dps: 30,
       guns: [
-        // Her two Phalanx Mk 15, as the model draws them: fifty rounds a
-        // second out of six barrels, laid by the radar in the dome over them.
-        { name: 'Phalanx CIWS', caliber: 20, role: 'aa', reload: 0.02, range: 1800, piece: 'ciws', ciws: true,
+        // Her two Phalanx Mk 15, the owner's own model of one on the seats
+        // the model's stood on: fifty rounds a second out of six barrels,
+        // laid by the radar in the dome over them.
+        { name: 'Phalanx CIWS', caliber: 20, role: 'aa', reload: 0.02, range: 1800, build: 'phalanx', ciws: true,
           elev: { min: -0.44, max: 1.4 },
           mounts: [
-            { x: -0.03, z: 30.253, angle: 0, arc: 2.6, rest: 0, guns: 6, my: 13.84 },
-            { x: -0.03, z: -29.774, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 6, my: 13.05 },
+            { x: -0.03, z: 30.253, y: 12.1, angle: 0, arc: 2.6, rest: 0, guns: 6, my: 14.41 },
+            { x: -0.03, z: -29.774, y: 11.3, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 6, my: 13.61 },
           ] },
       ],
     },
