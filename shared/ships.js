@@ -11986,6 +11986,7 @@ export const SHIP_CLASSES = {
     planes: null,
   },
 
+  // DONOTREDO: the Nimitz is remade (Dec 2026 remake pass).
   nimitz: {
     // USS Nimitz (CVN-68), the first of the ten: a hundred thousand tons, two
     // reactors and four screws, three hundred and thirty-three metres of
@@ -12166,6 +12167,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Gerald R. Ford is remade (Dec 2026 remake pass).
   ford: {
     // USS Gerald R. Ford (CVN-78), the first of her class: a hundred thousand
     // tons on a Nimitz's hull, two new reactors with three times the
@@ -12505,6 +12507,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Admiral Kuznetsov is remade (Dec 2026 remake pass).
   kuznetsov: {
     // Admiral Kuznetsov (Project 1143.5): the Russian Navy's heavy aircraft-
     // carrying cruiser. Fifty-eight thousand tons, three hundred and five

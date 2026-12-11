@@ -1,3 +1,8 @@
+// DONOTREDO: the Nimitz is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look, and checked (no holes, no misshapes, nothing
+// extra; every mounting trains about its own seat). Leave her model and this
+// file as they are.
+//
 // USS Nimitz, CVN-68, drawn from the owner's model of her.
 //
 // The first of the ten: a hundred thousand tons, two reactors, four screws,
@@ -21,12 +26,15 @@
 // deck cycle off her two bow catapults and her helicopter spot abreast her
 // island.
 import { supercarrier } from './supercarrier.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 import {
   NIMITZ_HULL_B64, NIMITZ_SURFACE, NIMITZ_DECK, NIMITZ_ISLAND, NIMITZ_GUNS, NIMITZ_MOUNTS, NIMITZ_LINES, NIMITZ_LIFTS,
 } from './nimitzHull.data.js';
 
 const SHIP = supercarrier({
   id: 'nimitz', label: 'Nimitz',
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: { steel: SATSUMA_GEAR.steel, steelDark: SATSUMA_GEAR.steelDark }, look: 'satsuma', weathered: true, lift: false,
   data: {
     HULL_B64: NIMITZ_HULL_B64, SURFACE: NIMITZ_SURFACE, DECK: NIMITZ_DECK, ISLAND: NIMITZ_ISLAND,
     GUNS: NIMITZ_GUNS, MOUNTS: NIMITZ_MOUNTS, LINES: NIMITZ_LINES, LIFTS: NIMITZ_LIFTS,

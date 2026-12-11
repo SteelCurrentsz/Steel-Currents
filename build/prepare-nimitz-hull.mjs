@@ -1,3 +1,10 @@
+// DONOTREDO: the Nimitz is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look (build/satsuma-recolour.mjs: her greys the
+// Satsuma's, her boot topping cut straight along her waterline, the black
+// sheets under her flight deck's plates in its own paint), and checked
+// (no holes, no misshapes, nothing extra; every mounting trains about its own
+// seat). Leave her model and this file as they are.
+//
 // Turn the owner's model of the aircraft carrier Nimitz into what
 // client/js/render/nimitz.js ships: her hull, her island, her flight deck,
 // her sponsons and every fitting on her as one painted mesh; the outline of
@@ -33,6 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
+import { satsumaPalette, satsumaWaterline } from './satsuma-recolour.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -309,6 +317,8 @@ const PAL = palette(+(process.env.PALETTE || 20));
 // floodlight, and under the fleet's sun its grey reads as slate.
 const LIFT = +(process.env.LIFT || 1.25);
 const PALETTE = PAL.cent.map((c) => c.map((v) => Math.round(toLin(Math.min(1, v * LIFT)) * 255)));
+// In the Satsuma's colours (Dec 2026 remake pass): see satsuma-recolour.mjs.
+const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT });
 
 // ---- what is hers and what trains ------------------------------------------------------
 /** The runs of faces of the pieces `set` that hang together, each with its box. */
@@ -953,10 +963,10 @@ console.log('her lines: keel amidships', LINES.keel[166].toFixed(2), 'half-bread
   console.log('her plating at 12 m, every 30 m:', Array.from({ length: 11 }, (_, i) => w[(i * 30 + 16) * NY + 22]).join(' '));
 }
 
-const col = new Uint8Array(hull.P.length / 3 * 3);
-for (let t = 0; t < hull.T.length / 3; t++) {
-  for (let k = 0; k < 3; k++) col.set(PALETTE[hull.C[t]], hull.T[t * 3 + k] * 3);
-}
+// Her boot topping and bottom in the Satsuma's black and red, each paint's
+// edge a line (satsuma-recolour.mjs).
+let col;
+({ hull, col } = satsumaWaterline(hull, LINES, PALETTE, SATSUMA_IDX, { deck: FD }));
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 70), length: LOA, surfaceOf, kinds: 3, compact: true });
 console.log('packed hull', packed.blob.length, 'bytes in', packed.buckets, 'slices');
