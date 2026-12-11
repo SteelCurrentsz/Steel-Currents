@@ -4361,6 +4361,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Borgia is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   borgia: {
     // RN Cesare Borgia, a big light cruiser of the Regia Marina's last design
     // studies -- "Plan B" -- here completed as the owner asked: twelve
@@ -4458,7 +4463,7 @@ export const SHIP_CLASSES = {
     // open-backed shields on pedestals -- a pair abreast B, a pair on her
     // after deckhouse and two pairs abreast X -- each laid out on its beam.
     secondary: {
-      name: '75 mm/50 Ansaldo 1939', role: 'dp',
+      name: '75 mm/50 Ansaldo 1939', role: 'dp', piece: 'sec',
       // Ten below the horizontal to eighty up.
       elev: { min: -0.175, max: 1.396 },
       reach: 3.0,
@@ -4493,7 +4498,7 @@ export const SHIP_CLASSES = {
         // Her fourteen 37 mm/54 Breda twins: a pair at the eyes of her
         // forecastle, five pairs about her bridge, her funnels and her after
         // deckhouse, and a pair on her quarterdeck.
-        { name: '37 mm/54 Breda 1932', caliber: 37, role: 'aa', reload: 0.4, range: 3500,
+        { name: '37 mm/54 Breda 1932', caliber: 37, role: 'aa', reload: 0.4, range: 3500, piece: 'aa',
           elev: { min: -0.17, max: 1.4 },
           mounts: [
             { x: -7.018, z: 63.571, angle: -1.2, arc: 1.75, rest: -0.8018, guns: 2, my: 10.54 },
@@ -22342,10 +22347,17 @@ SHIP_CLASSES.maya = {
     // (see layFloor in sim.js): `lift` where her guns have to be laid up
     // to clear her, `mask` where they cannot fire lower than that without
     // hitting her, in radians.
-    { id: 0, name: 'No.1', x: 0, z: 59.86, angle: 0, arc: 2.6, guns: 2, my: 6.45 },
-    { id: 1, name: 'No.2', x: 0, z: 51.41, angle: 0, arc: 2.9, guns: 2, my: 9.02 },
-    { id: 2, name: 'No.4', x: 0, z: -49, angle: Math.PI, arc: 2.67, guns: 2, my: 9.02 },
-    { id: 3, name: 'No.5', x: 0, z: -57.57, angle: Math.PI, arc: 2.6, guns: 2, my: 6.45 },
+    { id: 0, name: 'No.1', x: 0, z: 59.86, angle: -0.03, arc: 2.62, guns: 2, my: 6.45,
+      lift: [[-1.32,  -1.23,  -0.008],  [-1.03,  -0.93,  -0.008],  [-0.42,  -0.32,  0],  [-0.33,  -0.2,  -0.008],  [-0.19,  -0.09,  0],  [-0.1,  0.03,  -0.008],  [0.93,  1.03,  -0.008],  [1.23,  1.32,  -0.008]],
+      mask: [[-1.31,  -1.24,  -0.008],  [-1.01,  -0.95,  -0.008],  [-0.4,  -0.34,  0],  [-0.35,  -0.32,  -0.008],  [-0.33,  -0.27,  0.027],  [-0.28,  -0.21,  0.044],  [-0.22,  -0.16,  0.053],  [-0.17,  -0.14,  0.044],  [-0.15,  -0.13,  0.035],  [-0.14,  -0.09,  0.044],  [-0.1,  -0.07,  0.053],  [-0.08,  0.08,  0.07],  [0.07,  0.14,  0.044],  [0.13,  0.15,  0.035],  [0.14,  0.17,  0.044],  [0.16,  0.22,  0.053],  [0.21,  0.28,  0.044],  [0.27,  0.33,  0.027],  [0.95,  1.01,  -0.008],  [1.24,  1.31,  -0.008]] },
+    { id: 1, name: 'No.2', x: 0, z: 51.41, angle: 0.01, arc: 2.92, guns: 2, my: 9.02,
+      mask: [[-2.93,  -2.81,  0.262],  [-2.82,  -2.8,  0.07],  [-2.81,  -2.78,  0],  [-0.07,  -0.04,  0],  [-0.05,  0.05,  0.009],  [0.04,  0.07,  0],  [2.78,  2.81,  0],  [2.8,  2.82,  0.07],  [2.81,  2.95,  0.262]] },
+    { id: 2, name: 'No.4', x: 0, z: -49, angle: 3.14, arc: 2.6, guns: 2, my: 9.02,
+      lift: [[0.53,  0.61,  0.009],  [-0.61,  -0.53,  0.009]],
+      mask: [[0.53,  0.59,  0.009],  [0.58,  0.64,  -0.008],  [-0.64,  -0.58,  -0.008],  [-0.59,  -0.53,  0.009]] },
+    { id: 3, name: 'No.5', x: 0, z: -57.57, angle: 3.14, arc: 2.65, guns: 2, my: 6.45,
+      lift: [[2.41,  2.54,  -0.008],  [2.6,  2.74,  -0.008],  [-2.74,  -2.69,  -0.008],  [-2.7,  -2.6,  0],  [-2.54,  -2.5,  -0.008],  [-2.51,  -2.41,  0.035]],
+      mask: [[2.43,  2.53,  -0.008],  [2.62,  2.72,  -0.008],  [-2.72,  -2.67,  -0.008],  [-2.68,  -2.62,  0],  [-2.53,  -2.48,  -0.008],  [-2.49,  -2.43,  0.035]] },
   ],
   secondary: {
     ...SHIP_CLASSES.takao.secondary,

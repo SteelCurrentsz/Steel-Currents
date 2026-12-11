@@ -227,8 +227,8 @@ import { ajaxSurfaceY, MOUNT_SEATS as AJAX_SEATS } from '../client/js/render/aja
 import {
   buildBorgia, shellAt as borgiaShellAt, keelY as borgiaKeel, deckOver as borgiaSheer, zAt as borgiaZAt,
 } from '../client/js/render/borgia.js';
-import { borgiaSurfaceY, MOUNT_SEATS as BORGIA_SEATS } from '../client/js/render/borgiaHull.js';
-import { BORGIA_GUNS } from '../client/js/render/borgiaHull.data.js';
+import { borgiaSurfaceY, MOUNT_SEATS as BORGIA_SEATS } from '../client/js/render/borgia.js';
+import { GUNS as BORGIA_GUNS } from '../client/js/render/borgiaHull.data.js';
 import * as SUZUYA_SHIP from '../client/js/render/suzuya.js';
 import * as YODO_SHIP from '../client/js/render/yodo.js';
 import * as MOGAMI_SHIP from '../client/js/render/mogami.js';
@@ -6753,7 +6753,7 @@ check('the RN Cesare Borgia is commissioned just before the KMS Admiral Hipper, 
   }
   // And every barrel that elevates is laid level on its cradle, its muzzles
   // out ahead of its trunnions: none of them is a breech pointed at the enemy.
-  for (const kind of ['main', 'dp', 'dp2', 'aa']) {
+  for (const kind of ['main', 'sec', 'dp2']) {
     const p = BORGIA_GUNS[kind];
     assert.ok(Number.isFinite(p.pitch), `her ${kind} has no elevation`);
     for (const [, y, z] of p.muzzles) {

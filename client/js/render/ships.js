@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildGuangzhou, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildGuangzhou, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -220,7 +220,7 @@ const SCULPTED = {
   alaska: () => import('./alaska.js').then((m) => { KRISS.alaska = m.buildAlaska; }),
   desmoines: () => import('./desmoines.js').then((m) => { KRISS.desmoines = m.buildDesMoines; }),
   ajax: () => import('./ajax.js').then((m) => { buildAjax = m.buildAjax; }),
-  borgia: () => import('./borgia.js').then((m) => { buildBorgia = m.buildBorgia; }),
+  borgia: () => import('./borgia.js').then((m) => { KRISS.borgia = m.buildBorgia; }),
   suzuya: () => import('./suzuya.js').then((m) => { KRISS.suzuya = m.buildSuzuya; }),
   yodo: () => import('./yodo.js').then((m) => { KRISS.yodo = m.buildYodo; }),
   mogami: () => import('./mogami.js').then((m) => { KRISS.mogami = m.buildMogami; }),
@@ -1286,21 +1286,6 @@ function buildModel(classId) {
   // every gun she carried.
   if (cls.id === 'leviathan') {
     const built = buildLeviathan();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Cesare Borgia: the owner's model of her hull, her bridge, her
-  // funnels and every gun and tube she carries.
-  if (cls.id === 'borgia') {
-    const built = buildBorgia();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });
