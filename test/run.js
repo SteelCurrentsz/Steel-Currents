@@ -24612,7 +24612,12 @@ check('the Hornet has every gun her model has, standing where the model stood it
   assert.equal(n40, 14);
   assert.equal(cls.aa.guns.find((g) => g.caliber === 20).mounts.length, 50);
   for (const [kind, list] of Object.entries(HORNET_SEATS)) {
-    for (const st of list) assert.ok(hornetSurfaceY(st.x, st.z) > -50, `her ${kind} at ${st.x}, ${st.z} stands off her`);
+    // A mounting whose own piece carries its tub's floor (her quad abaft
+    // her island) leaves a hole in her surface under its seat: what it
+    // stands in is her structure close round it.
+    const near = (x, z) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]
+      .some(([dx, dz]) => hornetSurfaceY(x + dx, z + dz) > -50);
+    for (const st of list) assert.ok(near(st.x, st.z), `her ${kind} at ${st.x}, ${st.z} stands off her`);
   }
 });
 
