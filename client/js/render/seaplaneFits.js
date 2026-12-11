@@ -195,6 +195,10 @@ export const SEAPLANE_FITS = {
     aero: 'ro43', at: [0, 7.0, -93], base: PI, back: 0, front: 23, draw: false,
     cut: [[-7, 7, 7.4, 12, -118, -103]],
   },
+  // Fixed on her quarterdeck abaft Y, pointing aft.
+  morosini: {
+    aero: 'ro43', at: [0, 5.05, -88], base: PI, back: -8, front: 10, a: -5.5, draw: false, cut: [],
+  },
   borgia: {
     aero: 'ro43', at: [0, 8.62, -88], base: PI, back: 0, front: 19, draw: false,
     cut: [[-6, 6, 8.95, 12.5, -101, -89]],

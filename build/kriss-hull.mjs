@@ -1514,27 +1514,42 @@ export async function prepare(cfg) {
     };
     const len2 = (a, b) => (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2;
     const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
+    // `weldHalves`: an edge is cut where it lies, not by its points' numbers.
+    // Two plates meeting along the same line on points of their own (a seam
+    // in the model's texture) were cut one side and not the other, and the
+    // point added on the one stood in the other's edge: a hairline crack
+    // along her side. (Each side still gets its own point at the middle.)
+    const posIds = new Map(), posOf = [];
+    const pos = (v) => {
+      if (!cfg.weldHalves) return v;
+      if (posOf[v] !== undefined) return posOf[v];
+      const k = `${Math.round(P[v * 3] * 2000)},${Math.round(P[v * 3 + 1] * 2000)},${Math.round(P[v * 3 + 2] * 2000)}`;
+      let id = posIds.get(k);
+      if (id === undefined) { id = posIds.size; posIds.set(k, id); }
+      return (posOf[v] = id);
+    };
+    const cutKey = (a, b) => key(pos(a), pos(b));
     let made = 0;
     for (let pass = 0; pass < 16; pass++) {
       const T = model.T, nf = T.length / 3;
-      const cut = new Map();
+      const cut = new Map(), mids = new Map();
       for (let t = 0; t < nf; t++) {
         if (area(T, t) <= AMAX) continue;
         const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
         let e = 0;
         for (let k = 1; k < 3; k++) if (len2(v[k], v[(k + 1) % 3]) > len2(v[e], v[(e + 1) % 3])) e = k;
-        cut.set(key(v[e], v[(e + 1) % 3]), -1);
+        cut.set(cutKey(v[e], v[(e + 1) % 3]), -1);
       }
       if (!cut.size) break;
       const mid = (a, b) => {
         const k = key(a, b);
-        let w = cut.get(k);
+        let w = mids.get(k);
         if (w >= 0) return w;
         w = P.length / 3;
         P.push((P[a * 3] + P[b * 3]) / 2, (P[a * 3 + 1] + P[b * 3 + 1]) / 2, (P[a * 3 + 2] + P[b * 3 + 2]) / 2);
         model.N.push(0, 1, 0);
         UV.push((UV[a * 2] + UV[b * 2]) / 2, (UV[a * 2 + 1] + UV[b * 2 + 1]) / 2);
-        cut.set(k, w);
+        mids.set(k, w);
         return w;
       };
       const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [], K2 = new Map(), X2 = new Set();
@@ -1546,7 +1561,7 @@ export async function prepare(cfg) {
       };
       for (let t = 0; t < nf; t++) {
         const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
-        const on = [0, 1, 2].map((k) => cut.has(key(v[k], v[(k + 1) % 3])));
+        const on = [0, 1, 2].map((k) => cut.has(cutKey(v[k], v[(k + 1) % 3])));
         const n = on.filter(Boolean).length;
         if (!n) { put(t, ...v); continue; }
         let r = on.indexOf(true);

@@ -483,7 +483,7 @@ H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
 Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Illustrious, Implacable, Mutsu, Takao (and the Maya, off the same model),
-Shōkaku, Mogami, Suzuya, Yodo. Two sessions share the rest; fetch and merge
+Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax. Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
@@ -552,6 +552,12 @@ is drawn by code, so a gun the model doesn't carry is taken off her class
 cut free (`pivot`, `face`, and `faceTest` in kriss-hull's gun spec takes
 barrels drawn as one piece with their gunhouse, face by face); only her
 derrick and Besson are code.
+The Agincourt's model draws fourteen 6-inch (node 61), not her twenty, so
+her class has fourteen. The model leaves her midbody's bottom open;
+`build/agincourt-reshape.mjs` plates it in her forebody's section (flat
+across, turning up only near her bilge; a straight keel-to-bilge line stood
+proud of the forebody's flat bottom, a step along her bottom), mirrors her
+port plating off her starboard and takes off the aerial spar.
 
 Check the whole length of her boot topping, her run aft above all:
 `bootcheck` (a scan of her hull data for faces on her side in the band
@@ -632,6 +638,12 @@ The recipe, per ship:
   `paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f)))`
   so `onWeatherDeck` decides. A shelter deck over most of her breadth
   amidships is a roof and stays grey, as on the Satsuma.
+- `weldHalves: true` (kriss-hull): big faces are cut small by where their
+  edges lie, not by their points' numbers. Without it, two plates meeting on
+  points of their own (a texture seam) were cut on one side only, leaving a
+  hairline crack along her side that rays got in by (the Ajax's quarter and
+  bow). Opt-in, so finished ships build as they were; use it on new ones
+  when her shell test finds holes.
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her

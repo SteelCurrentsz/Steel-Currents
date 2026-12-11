@@ -40,9 +40,9 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
-  buildFuso, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildGuangzhou, buildHiggins, buildLcm;
+let buildHood, buildKgv, buildSoyuz, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
+  buildFuso, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
+  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildGuangzhou, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -67,7 +67,7 @@ const SCULPTED = {
   kgv: () => import('./kgv.js').then((m) => { buildKgv = m.buildKgv; }),
   soyuz: () => import('./soyuz.js').then((m) => { buildSoyuz = m.buildSoyuz; }),
   hagen: () => import('./hagen.js').then((m) => { KRISS.hagen = m.buildHagen; }),
-  morosini: () => import('./morosini.js').then((m) => { buildMorosini = m.buildMorosini; }),
+  morosini: () => import('./morosini.js').then((m) => { KRISS.morosini = m.buildMorosini; }),
   tillman: () => import('./tillman.js').then((m) => { KRISS.tillman = m.buildTillman; }),
   // Monster One, out of the Premium Equipment store's Special department.
   monsterone: () => import('./monster.js').then((m) => { buildMonsterOne = m.buildMonsterOne; }),
@@ -87,7 +87,7 @@ const SCULPTED = {
   fuso: () => import('./fuso.js').then((m) => { buildFuso = m.buildFuso; }),
   mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
-  agincourt: () => import('./agincourt.js').then((m) => { buildAgincourt = m.buildAgincourt; }),
+  agincourt: () => import('./agincourt.js').then((m) => { KRISS.agincourt = m.buildAgincourt; }),
   // And the Tiger, off the owner's models of her (see tiger.js).
   tiger: () => import('./tiger.js').then((m) => { KRISS.tiger = m.buildTiger; }),
   // And the Kongo, off the owner's model of her, in the Satsuma's look (see kongo.js).
@@ -219,7 +219,7 @@ const SCULPTED = {
   indianapolis: () => import('./indianapolis.js').then((m) => { KRISS.indianapolis = m.buildIndianapolis; }),
   alaska: () => import('./alaska.js').then((m) => { KRISS.alaska = m.buildAlaska; }),
   desmoines: () => import('./desmoines.js').then((m) => { KRISS.desmoines = m.buildDesMoines; }),
-  ajax: () => import('./ajax.js').then((m) => { buildAjax = m.buildAjax; }),
+  ajax: () => import('./ajax.js').then((m) => { KRISS.ajax = m.buildAjax; }),
   borgia: () => import('./borgia.js').then((m) => { KRISS.borgia = m.buildBorgia; }),
   suzuya: () => import('./suzuya.js').then((m) => { KRISS.suzuya = m.buildSuzuya; }),
   yodo: () => import('./yodo.js').then((m) => { KRISS.yodo = m.buildYodo; }),
@@ -1167,21 +1167,6 @@ function buildModel(classId) {
     };
   }
 
-  // And the Agincourt, the owner's model of her as she fought at Jutland:
-  // her seven turrets, her casemates and her submerged tubes.
-  if (cls.id === 'agincourt') {
-    const built = buildAgincourt();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
   // And the Massachusetts, the owner's sculpt of her with the Baltimore's
   // 5-inch round her superstructure.
   if (cls.id === 'massachusetts') {
@@ -1297,21 +1282,6 @@ function buildModel(classId) {
     };
   }
 
-  // And the Ajax: the owner's model of her hull, her bridge, her funnel and
-  // every gun and tube she carried.
-  if (cls.id === 'ajax') {
-    const built = buildAjax();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
   // And the County: the owner's model of the Sussex -- her hull, her bridge,
   // her three funnels and every gun and tube she carried.
   if (cls.id === 'county') {
@@ -1324,21 +1294,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Morosini: the owner's model of her hull, her superstructure and
-  // every gun she carried.
-  if (cls.id === 'morosini') {
-    const built = buildMorosini();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
     };
   }
 

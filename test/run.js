@@ -195,7 +195,7 @@ import {
   buildMorosini, shellAt as morosiniShellAt, keelY as morosiniKeel, deckOver as morosiniSheer, zAt as morosiniZAt,
   LOA as LOA_MOROSINI,
 } from '../client/js/render/morosini.js';
-import { morosiniSurfaceY, MOUNT_SEATS as MOROSINI_SEATS } from '../client/js/render/morosiniHull.js';
+import { morosiniSurfaceY, MOUNT_SEATS as MOROSINI_SEATS } from '../client/js/render/morosini.js';
 import {
   buildLeviathan, shellAt as leviathanShellAt, keelY as leviathanKeel, deckOver as leviathanSheer, zAt as leviathanZAt,
 } from '../client/js/render/leviathan.js';
@@ -222,8 +222,8 @@ import {
 } from '../client/js/render/alaska.js';
 import {
   buildAjax, shellAt as ajaxShellAt, keelY as ajaxKeel, deckOver as ajaxSheer, zAt as ajaxZAt,
+  ajaxSurfaceY, MOUNT_SEATS as AJAX_SEATS,
 } from '../client/js/render/ajax.js';
-import { ajaxSurfaceY, MOUNT_SEATS as AJAX_SEATS } from '../client/js/render/ajaxHull.js';
 import {
   buildBorgia, shellAt as borgiaShellAt, keelY as borgiaKeel, deckOver as borgiaSheer, zAt as borgiaZAt,
 } from '../client/js/render/borgia.js';
@@ -254,7 +254,7 @@ import { buildBurke } from '../client/js/render/burke.js';
 import { buildSovremenny, sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremenny.js';
 import { buildMutsu, mutsuSurfaceY, MOUNT_SEATS as MUTSU_SEATS } from '../client/js/render/mutsu.js';
 import { buildAgincourt } from '../client/js/render/agincourt.js';
-import { agincourtSurfaceY, MOUNT_SEATS as AGINCOURT_SEATS } from '../client/js/render/agincourtHull.js';
+import { agincourtSurfaceY, MOUNT_SEATS as AGINCOURT_SEATS } from '../client/js/render/agincourt.js';
 import { buildTiger } from '../client/js/render/tiger.js';
 import { tigerSurfaceY, MOUNT_SEATS as TIGER_SEATS, gunPiece as tigerGun } from '../client/js/render/tigerHull.js';
 import { buildLiberty } from '../client/js/render/liberty.js';
@@ -8486,10 +8486,11 @@ check('HMS Agincourt is in the Great War\'s yard with the Revenge, armed with se
   assert.equal(cls.turrets.length, 7);
   assert.ok(cls.turrets.every((t) => t.guns === 2 && Math.abs(t.x) < 0.1), 'a turret of hers is not a twin on her centreline');
   assert.equal(cls.gun.caliber, 305);
-  // Twenty 6-inch, ten a side; ten 3-inch; three 21-inch tubes.
+  // Fourteen 6-inch, seven a side (as her model draws them); ten 3-inch;
+  // three 21-inch tubes.
   assert.equal(cls.secondary.caliber, 152);
-  assert.equal(cls.secondary.mounts.length, 20);
-  assert.equal(cls.secondary.mounts.filter((m) => m.x < 0).length, 10, 'she has not ten 6-inch a side');
+  assert.equal(cls.secondary.mounts.length, 14);
+  assert.equal(cls.secondary.mounts.filter((m) => m.x < 0).length, 7, 'she has not seven 6-inch a side');
   assert.equal(cls.aa.guns.length, 1);
   assert.equal(cls.aa.guns[0].caliber, 76);
   assert.equal(cls.aa.guns[0].mounts.length, 10);
@@ -8497,7 +8498,7 @@ check('HMS Agincourt is in the Great War\'s yard with the Revenge, armed with se
   assert.equal(cls.torpedoes.mounts.reduce((n, m) => n + m.tubes, 0), 3);
   const built = buildAgincourt();
   assert.equal(built.turrets.length, 7);
-  assert.equal(built.secMounts.length, 20);
+  assert.equal(built.secMounts.length, 14);
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
   assert.equal(built.torpMounts.length, 3);
   assert.ok(Math.abs(built.length - 204.7) < 0.01, `she is ${built.length} m long`);
@@ -10125,7 +10126,7 @@ check("the RN Morosini throws a Ro.43 off her stern catapult, on the simulation'
   assert.ok(P && P.catapult && P.type === 'ro43', 'she carries no Ro.43 to throw off');
   assert.equal(cls.datasheet.aircraft, P.squadrons * P.perSquadron,
     'her sheet and her air group disagree on how many scouts she carries');
-  const g = buildMorosini().group;
+  const g = buildShip('morosini').group;
   const deck = g.userData.deck;
   assert.ok(deck, 'she has no catapult');
   assert.equal(deck.cats.length, 1, `she has ${deck.cats.length} cars on her catapult`);
