@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -208,7 +208,7 @@ const SCULPTED = {
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
   grafzeppelin: () => import('./grafzeppelin.js').then((m) => { buildGrafZeppelin = m.buildGrafZeppelin; }),
-  shokaku: () => import('./shokaku.js').then((m) => { buildShokaku = m.buildShokaku; }),
+  shokaku: () => import('./shokaku.js').then((m) => { CARRIERS.shokaku = m.buildShokaku; }),
   hornet: () => import('./hornet.js').then((m) => { buildHornet = m.buildHornet; }),
   nimitz: () => import('./nimitz.js').then((m) => { buildNimitz = m.buildNimitz; }),
   ford: () => import('./ford.js').then((m) => { buildFord = m.buildFord; }),
@@ -1408,22 +1408,6 @@ function buildModel(classId) {
   // over it, three lifts that run and two hangars under them.
   if (cls.id === 'grafzeppelin') {
     const built = buildGrafZeppelin();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-      flightDeckY: built.flightDeckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets, lifts: built.lifts,
-      deckPlane: built.deckPlane,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts), torpMounts: [],
-    };
-  }
-
-  // And the Shokaku: the owner's model of her, her runway laid afresh over
-  // it, three lifts that run and two hangars under them.
-  if (cls.id === 'shokaku') {
-    const built = buildShokaku();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
       flightDeckY: built.flightDeckY,
