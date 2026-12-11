@@ -2802,6 +2802,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Guangzhou is remade (Dec 2026 remake pass) off her own model.
   guangzhou: {
     // CNS Guangzhou, a destroyer of the People's Liberation Army Navy, armed
     // as the owner asked: a twin AK-130 130 mm gun on her forecastle and
@@ -2856,8 +2857,8 @@ export const SHIP_CLASSES = {
     turrets: [
       // Each where the model stood it (see build/prepare-guangzhou-hull.mjs):
       // A on her forecastle, Y on her quarterdeck facing astern.
-      { id: 0, name: 'A', x: -0.134, z: 47.568, angle: 0, arc: 2.6, guns: 2, my: 10.68 },
-      { id: 1, name: 'Y', x: -0.134, z: -48.032, angle: Math.PI, arc: 2.6, guns: 2, my: 8.29 },
+      { id: 0, name: 'A', x: -0.134, z: 47.568, angle: 0, arc: 2.6, guns: 2, my: 10.46 },
+      { id: 1, name: 'Y', x: -0.134, z: -48.032, angle: Math.PI, arc: 2.6, guns: 2, my: 8.07 },
     ],
     gun: {
       name: '130 mm/70 AK-130', role: 'surface',
@@ -2878,29 +2879,29 @@ export const SHIP_CLASSES = {
     // and runs him down (see stepTorpedoes).
     torpedoes: {
       mounts: [
-        { id: 0, x: 6.214, z: 11.308, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.22,
-          launch: { eject: 14, stagger: 0, lanes: [-0.057], lie: 0, muzzle: 5.148, height: 5.22,
+        { id: 0, x: 6.488, z: 12.322, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.31,
+          launch: { eject: 14, stagger: 0, lanes: [0.023], lie: 0, muzzle: 4.097, height: 5.31,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 1, x: -6.327, z: 11.3, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.07,
-          launch: { eject: 14, stagger: 0, lanes: [0.179], lie: 0, muzzle: 5.148, height: 6.07,
+        { id: 1, x: -6.053, z: 10.285, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.13,
+          launch: { eject: 14, stagger: 0, lanes: [0.332], lie: 0, muzzle: 6.198, height: 6.13,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 2, x: 6.214, z: 7.502, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.22,
-          launch: { eject: 14, stagger: 0, lanes: [-0.057], lie: 0, muzzle: 5.148, height: 5.22,
+        { id: 2, x: 6.488, z: 8.517, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.31,
+          launch: { eject: 14, stagger: 0, lanes: [0.023], lie: 0, muzzle: 4.097, height: 5.31,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 3, x: -6.327, z: 7.515, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.07,
-          launch: { eject: 14, stagger: 0, lanes: [0.179], lie: 0, muzzle: 5.148, height: 6.07,
+        { id: 3, x: -6.053, z: 6.5, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.13,
+          launch: { eject: 14, stagger: 0, lanes: [0.332], lie: 0, muzzle: 6.198, height: 6.13,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 4, x: 6.214, z: 3.717, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.22,
-          launch: { eject: 14, stagger: 0, lanes: [-0.057], lie: 0, muzzle: 5.148, height: 5.22,
+        { id: 4, x: 6.488, z: 4.732, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.31,
+          launch: { eject: 14, stagger: 0, lanes: [0.023], lie: 0, muzzle: 4.097, height: 5.31,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 5, x: -6.327, z: 3.71, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.07,
-          launch: { eject: 14, stagger: 0, lanes: [0.179], lie: 0, muzzle: 5.148, height: 6.07,
+        { id: 5, x: -6.053, z: 2.695, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.13,
+          launch: { eject: 14, stagger: 0, lanes: [0.332], lie: 0, muzzle: 6.198, height: 6.13,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
       ],
       // The yu6: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'yu6',
       name: 'Yu-6 533 mm homing torpedo', role: 'surface', caliber: 533, kind: 'yu6',
-      reach: 5.15,
+      reach: 6.21,
       traverse: 0,
       reload: 75,
       detection: 1100, arming: 300, spread: 0, floodChance: 0.35,
@@ -2911,7 +2912,7 @@ export const SHIP_CLASSES = {
     // Her two PJ-26 76 mm singles, dual-purpose, the gun the Leviathan
     // carries: one superfiring over each of her AK-130s.
     secondary: {
-      name: '76 mm/62 DP', role: 'dp',
+      name: '76 mm/62 DP', role: 'dp', piece: 'dp',
       elev: { min: -0.26, max: 1.48 },
       reach: 5.44,
       caliber: 76, reload: 1, traverse: 0.6, range: 6500, sigma: 1.2,
@@ -2931,10 +2932,10 @@ export const SHIP_CLASSES = {
         { name: 'AK-630 CIWS', caliber: 30, role: 'aa', reload: 0.012, range: 2000, piece: 'ciws', ciws: true,
           elev: { min: -0.21, max: 1.54 },
           mounts: [
-            { x: 4.175, z: 7.817, angle: 1.57, arc: 1.75, rest: 1.57, guns: 6, my: 8.47 },
-            { x: -4.304, z: 7.817, angle: -1.57, arc: 1.75, rest: -1.57, guns: 6, my: 8.47 },
-            { x: 4.713, z: -6.024, angle: 1.57, arc: 1.75, rest: 1.57, guns: 6, my: 8.47 },
-            { x: -4.927, z: -6.024, angle: -1.57, arc: 1.75, rest: -1.57, guns: 6, my: 8.47 },
+            { x: 4.175, z: 7.817, angle: 1.57, arc: 1.75, rest: 1.57, guns: 6, my: 8.59 },
+            { x: -4.304, z: 7.817, angle: -1.57, arc: 1.75, rest: -1.57, guns: 6, my: 8.59 },
+            { x: 4.713, z: -6.024, angle: 1.57, arc: 1.75, rest: 1.57, guns: 6, my: 8.59 },
+            { x: -4.927, z: -6.024, angle: -1.57, arc: 1.75, rest: -1.57, guns: 6, my: 8.59 },
           ] },
       ],
     },
@@ -2947,7 +2948,7 @@ export const SHIP_CLASSES = {
     // sinks, to go off at the depth of the boat it was thrown at or against
     // her hull on the way down.
     rbu: {
-      name: 'RBU-1200', caliber: 250, tubes: 5,
+      name: 'RBU-1200', caliber: 250, tubes: 5, piece: 'rbu',
       reload: 18, traverse: 0.7, range: 1200, minRange: 250,
       // How fast its bombs leave the tubes, and how far apart a ripple falls.
       speed: 115, spread: 22, ripple: 0.25,
@@ -2960,10 +2961,10 @@ export const SHIP_CLASSES = {
       // Her hull sonar, which hears a boat under her and a fish coming at her.
       sonar: 2600, sonarSpeed: 24 * KNOTS,
       mounts: [
-        { id: 0, x: 4.754, z: 45.747, angle: 0, arc: 2.6, rest: 0, my: 7.59 },
-        { id: 1, x: -4.861, z: 45.921, angle: 0, arc: 2.6, rest: 0, my: 7.58 },
-        { id: 2, x: 4.754, z: -64.019, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.33 },
-        { id: 3, x: -4.861, z: -63.845, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.32 },
+        { id: 0, x: 4.789, z: 45.81, angle: 0, arc: 2.6, rest: 0, my: 8.13 },
+        { id: 1, x: -4.828, z: 45.984, angle: 0, arc: 2.6, rest: 0, my: 8.12 },
+        { id: 2, x: 4.789, z: -63.955, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.87 },
+        { id: 3, x: -4.828, z: -63.781, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.86 },
       ],
     },
     planes: null,

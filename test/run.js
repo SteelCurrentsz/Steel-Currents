@@ -248,8 +248,8 @@ import {
 } from '../client/js/render/ticonderoga.js';
 import {
   buildGuangzhou, shellAt as guangzhouShellAt, keelY as guangzhouKeel, deckOver as guangzhouSheer, zAt as guangzhouZAt,
+  guangzhouSurfaceY, MOUNT_SEATS as GUANGZHOU_SEATS,
 } from '../client/js/render/guangzhou.js';
-import { guangzhouSurfaceY, MOUNT_SEATS as GUANGZHOU_SEATS } from '../client/js/render/guangzhouHull.js';
 import { buildBurke } from '../client/js/render/burke.js';
 import { buildSovremenny, sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremenny.js';
 import { buildMutsu } from '../client/js/render/mutsu.js';
