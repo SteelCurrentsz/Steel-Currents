@@ -1,3 +1,6 @@
+// DONOTREDO: the Higgins boat is remade (Dec 2026 remake pass): see
+// client/js/render/higgins.js.
+//
 // Turn the owner's model of a Higgins boat into what
 // client/js/render/higginsHull.js ships: her hull, her well, her coxswain's
 // station and every fitting on her as one mesh painted a point in the
@@ -381,8 +384,131 @@ function weld(m) {
 }
 
 // ---- her hull ----------------------------------------------------------------------------
-const hullTris = [...Array(nTri).keys()].filter((t) => !hidden(t) && ROLE[t] === 0);
-const hull = weld(subMesh(hullTris));
+if (process.env.COLS) {
+  const by = new Map();
+  for (let t = 0; t < nTri; t++) {
+    if (hidden(t)) continue;
+    const c = faceColour(t).map(toByte);
+    const k = `${j.materials[model.TM[t]].name} r${ROLE[t]} ${c.map((v) => (v >> 4).toString(16)).join('')}`;
+    by.set(k, (by.get(k) || 0) + 1);
+  }
+  for (const [k, n] of [...by].sort((a, b) => b[1] - a[1]).slice(0, 50)) console.log(n, k);
+  process.exit(0);
+}
+// ---- the Satsuma's look (Dec 2026 remake pass) -------------------------------------
+// Her greys -- the model's navy blue-greys of her dazzle and its dark grey --
+// become the Satsuma's grey; her guns, glass and
+// fittings keep their own colours. Her hull's outside below a hand's breadth
+// over her waterline is cut along its paint lines: the Satsuma's black boot
+// topping and red bottom. And her shading is off her own faces, creased where
+// they turn more than CREASE: the model's own normals were rounded across her
+// chines and her sides came out a patchwork of light and dark triangles.
+const SAT = { grey: 0x6b6d73, steel: 0x5f6166, dark: 0x4e5055, boot: 0x17181b, bottom: 0x5c3427 };
+const hexLin = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map((v) => toLin(v / 255));
+const toS = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+const GREYS = new Set(['Camouflage_de_l_US_NAVY', 'Gris_Fonc', 'LCVP_Texture']);
+/** A face's colour in the Satsuma's: linear, 0..1. */
+function satsumaColour(t) {
+  const c = faceColour(t);
+  if (!GREYS.has(j.materials[model.TM[t]].name)) return c;
+  const s = c.map(toS);
+  const l = (s[0] + s[1] + s[2]) / 3, sat = Math.max(...s) - Math.min(...s);
+  if (sat > 0.22 || l > 0.75 || l < 0.12) return c;
+  // Her dazzle's light and dark blue-greys, read a face at a time, came out as
+  // wedges along her side: every one of them is the Satsuma's grey.
+  return hexLin(SAT.grey);
+}
+/** Where the sea meets her, and her boot topping's top over it. */
+const WL = LIFT, BOOT_TOP = LIFT + 0.22;
+/** Her hull's outside, low down: faces looking down, or out from her middle. */
+function outside(q, n) {
+  const cx = (q[0][0] + q[1][0] + q[2][0]) / 3, cy = (q[0][1] + q[1][1] + q[2][1]) / 3, cz = (q[0][2] + q[1][2] + q[2][2]) / 3;
+  if (cy > BOOT_TOP + 0.5) return false;
+  if (n[1] < -0.3) return true;
+  const dx = cx, dz = cz * 0.3, l = Math.hypot(dx, dz) || 1;
+  return (n[0] * dx + n[2] * dz) / l > 0.25;
+}
+const fnorm = (q) => {
+  const ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], uz = q[1][2] - q[0][2];
+  const wx = q[2][0] - q[0][0], wy = q[2][1] - q[0][1], wz = q[2][2] - q[0][2];
+  const n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+  const l = Math.hypot(...n);
+  return { n: l ? n.map((v) => v / l) : [0, 1, 0], area: l / 2 };
+};
+/** A triangle cut along y = h into pieces wholly on either side. */
+function cutY(q, h) {
+  const side = q.map((p) => p[1] >= h);
+  const nUp = side.filter(Boolean).length;
+  if (nUp === 0 || nUp === 3) return [q];
+  // Rotate so the odd one out is first.
+  const odd = side.findIndex((v) => (nUp === 1 ? v : !v));
+  const a = q[odd], b = q[(odd + 1) % 3], c = q[(odd + 2) % 3];
+  const at = (p, r) => { const u = (h - p[1]) / (r[1] - p[1]); return [p[0] + (r[0] - p[0]) * u, h, p[2] + (r[2] - p[2]) * u]; };
+  const ab = at(a, b), ac = at(a, c);
+  return [[a, ab, ac], [ab, b, c], [ab, c, ac]];
+}
+const CREASE = Math.cos((+(process.env.CREASE || 35) * Math.PI) / 180);
+/** The faces picked as one mesh in the Satsuma's paint, shaded off her own faces. */
+function satsumaMesh(tris, { waterline = true } = {}) {
+  const faces = [];
+  for (const t of tris) {
+    const q = [0, 1, 2].map((k) => { const v = model.T[t * 3 + k]; return [model.P[v * 3], model.P[v * 3 + 1], model.P[v * 3 + 2]]; });
+    const col = satsumaColour(t);
+    const { n } = fnorm(q);
+    if (waterline && outside(q, n)) {
+      for (const q1 of cutY(q, WL)) for (const q2 of cutY(q1, BOOT_TOP)) {
+        const cy = (q2[0][1] + q2[1][1] + q2[2][1]) / 3;
+        faces.push({ q: q2, col: cy < WL ? hexLin(SAT.bottom) : cy < BOOT_TOP ? hexLin(SAT.boot) : col });
+      }
+    } else faces.push({ q, col });
+  }
+  for (const f of faces) Object.assign(f, fnorm(f.q));
+  // Her shading: each corner the faces round it that turn less than CREASE from it.
+  const key = (p) => `${Math.round(p[0] * 2000)},${Math.round(p[1] * 2000)},${Math.round(p[2] * 2000)}`;
+  const round = new Map();
+  faces.forEach((f, i) => f.q.forEach((p) => { const k = key(p); if (!round.has(k)) round.set(k, []); round.get(k).push(i); }));
+  const P = [], N = [], T = [], C = [];
+  for (const f of faces) {
+    if (f.area < 1e-10) continue;
+    const col = f.col.map(toByte);
+    for (const p of f.q) {
+      let nx = 0, ny = 0, nz = 0;
+      for (const i of round.get(key(p))) {
+        const g = faces[i];
+        // A face wound the other way (the model's sheets are drawn from both
+        // sides) is counted turned round to match.
+        const d = g.n[0] * f.n[0] + g.n[1] * f.n[1] + g.n[2] * f.n[2];
+        if (Math.abs(d) < CREASE) continue;
+        const w = Math.sign(d) * g.area;
+        nx += g.n[0] * w; ny += g.n[1] * w; nz += g.n[2] * w;
+      }
+      const l = Math.hypot(nx, ny, nz) || 1;
+      T.push(P.length / 3);
+      P.push(...p); N.push(nx / l, ny / l, nz / l); C.push(...col);
+    }
+  }
+  return weld({ P, N, T, C });
+}
+
+// Her flag, the model's US ensign (16 faces at the head of her staff): its
+// picture painted a face at a time came out a pink rectangle. Her staff stays.
+const FLAG = partsIn([-0.1, 0.1, 2.85, 3.25, -4.75, -4.2]).filter((p) => p.tris.length < 50);
+if (FLAG.length !== 1) throw new Error(`flag: ${FLAG.length} parts`);
+const dropped = new Set(FLAG[0].tris);
+
+const hullTris = [...Array(nTri).keys()].filter((t) => !hidden(t) && ROLE[t] === 0 && !dropped.has(t));
+const hull = satsumaMesh(hullTris);
+if (process.env.PROBE) {
+  const [x0, x1, y0, y1, z0, z1] = process.env.PROBE.split(',').map(Number);
+  const { P, N, T, C } = hull;
+  for (let t = 0; t < T.length; t += 3) {
+    const v = [T[t], T[t + 1], T[t + 2]];
+    const c = [0, 1, 2].map((k) => v.reduce((a, i) => a + P[i * 3 + k], 0) / 3);
+    if (c[0] < x0 || c[0] > x1 || c[1] < y0 || c[1] > y1 || c[2] < z0 || c[2] > z1) continue;
+    console.log(c.map((q) => q.toFixed(2)).join(','), 'col', C.slice(v[0] * 3, v[0] * 3 + 3).join(','), 'n', v.map((i) => N.slice(i * 3, i * 3 + 3).map((q) => q.toFixed(2)).join('/')).join(' '));
+  }
+  process.exit(0);
+}
 console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
 export const LOA = REAL_LOA;
 const packed = pack(hull, Uint8Array.from(hull.C), new Float32Array(hull.P.length / 3 * 2),
@@ -440,7 +566,7 @@ console.log('lines: keel', Math.min(...LINES.keel).toFixed(2), 'gunwale', Math.m
 // it turns up about the hinge until it lies along the forward edge of her
 // bow frames.
 const RAMP = (() => {
-  const m = weld(subMesh(rampParts.flatMap((p) => p.tris)));
+  const m = satsumaMesh(rampParts.flatMap((p) => p.tris));
   let hz = Infinity;
   for (let i = 2; i < m.P.length; i += 3) hz = Math.min(hz, m.P[i]);
   // The hinge: the line of the knuckles, at their middle.
@@ -492,7 +618,7 @@ function browning(parts) {
   // belt and its ammunition box are what it carries.
   const dark = parts.filter((p) => j.materials[p.mat].name === 'Gris_anthracite');
   const yoke = dark.reduce((a, p) => (p.lo[1] < a.lo[1] ? p : a));
-  const all = weld(subMesh(parts.flatMap((p) => p.tris)));
+  const all = satsumaMesh(parts.flatMap((p) => p.tris), { waterline: false });
   const yokeSet = new Set(yoke.tris);
   const x = (yoke.lo[0] + yoke.hi[0]) / 2, z = (yoke.lo[2] + yoke.hi[2]) / 2, y = yoke.lo[1];
   // Which way she points it: along the gun's length, the long axis of it seen
@@ -528,8 +654,8 @@ function browning(parts) {
     }
     return { ...m, P, N };
   };
-  const house = local(weld(subMesh(yoke.tris)));
-  const gun = local(weld(subMesh(parts.filter((p) => !yokeSet.has(p.tris[0])).flatMap((p) => p.tris))));
+  const house = local(satsumaMesh(yoke.tris, { waterline: false }));
+  const gun = local(satsumaMesh(parts.filter((p) => !yokeSet.has(p.tris[0])).flatMap((p) => p.tris), { waterline: false }));
   // The trunnion: the top of the yoke, over the pintle.
   let top = 0;
   for (let i = 1; i < house.P.length; i += 3) top = Math.max(top, house.P[i]);

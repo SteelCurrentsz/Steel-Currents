@@ -1,3 +1,7 @@
+// DONOTREDO: the Higgins boat is remade (Dec 2026 remake pass): her own model in
+// the Satsuma's colours and look, her flag taken off, her shading off her own
+// faces. Leave her model and this file as they are.
+//
 // The Higgins boat -- an LCVP, Landing Craft, Vehicle, Personnel -- drawn
 // from the owner's model of her.
 //
@@ -27,7 +31,8 @@ import * as THREE from '../../../vendor/three.module.js';
 import { arm } from './mounts.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { bySection } from './interior.js';
-import { dressShip } from './textures.js';
+import { dressShip, finish } from './textures.js';
+import { satsumaMaps } from './satsumaLook.js';
 import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import {
@@ -74,6 +79,9 @@ export const gunwaleAt = (t) => lerp(L.deck, alongZ(t * HALF));
 
 // ------------------------------------------------------------ her paint --
 
+/** Her look: the Satsuma's plating at full strength, in her own colours. */
+const LOOK = { look: 'satsuma', weathered: true, lift: false };
+
 let mats = null;
 /**
  * Her materials: everything in the model's own colours, a colour a point,
@@ -82,9 +90,13 @@ let mats = null;
  */
 export function higginsMaterials() {
   if (mats) return mats;
+  // Her plating in the Satsuma's look at full strength (satsumaLook.js).
+  const SL = LOOK.look === 'satsuma' ? satsumaMaps({ weathered: LOOK.weathered }) : null;
+  const plate = SL && SL.steel;
   mats = {
     hull: new THREE.MeshPhongMaterial({
       vertexColors: true, specular: 0x1c2024, shininess: 14, side: THREE.DoubleSide,
+      ...(plate ? { map: plate, specularMap: plate } : {}),
     }),
     gun: new THREE.MeshPhongMaterial({
       vertexColors: true, specular: 0x30363c, shininess: 30, side: THREE.DoubleSide,
@@ -93,6 +105,7 @@ export function higginsMaterials() {
   };
   // Her paint is her own: dressShip leaves a painted material alone.
   for (const m of Object.values(mats)) m.userData.painted = true;
+  finish(mats.hull);
   return mats;
 }
 

@@ -1,3 +1,8 @@
+// DONOTREDO: the Admiral Kuznetsov is remade (Dec 2026 remake pass): her own model in
+// the Satsuma's colours and look, and checked (no holes, no misshapes, nothing
+// extra; every mounting trains about its own seat). Leave her model and this
+// file as they are.
+//
 // Admiral Kuznetsov, drawn from the owner's model of her.
 //
 // The Russian Navy's one aircraft-carrying cruiser, Project 1143.5: fifty-
@@ -25,15 +30,18 @@
 // deck cycle up her ski-jump and onto her helicopter spot aft.
 import { supercarrier } from './supercarrier.js';
 import { AK630 } from './ak630.data.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 import {
-  KUZ_HULL_B64, KUZ_SURFACE, KUZ_DECK, KUZ_ISLAND, KUZ_GUNS, KUZ_MOUNTS, KUZ_LINES, KUZ_LIFTS,
+  KUZ_HULL_B64, KUZ_SURFACE, KUZ_DECK, KUZ_ISLAND, KUZ_GUNS, KUZ_MOUNTS, KUZ_LINES, KUZ_LIFTS, KUZ_DECK_MARKS,
 } from './kuznetsovHull.data.js';
 
 const SHIP = supercarrier({
   id: 'kuznetsov', label: 'Admiral Kuznetsov',
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: { steel: SATSUMA_GEAR.steel, steelDark: SATSUMA_GEAR.steelDark }, look: 'satsuma', weathered: true, lift: false,
   data: {
     HULL_B64: KUZ_HULL_B64, SURFACE: KUZ_SURFACE, DECK: KUZ_DECK, ISLAND: KUZ_ISLAND,
-    GUNS: KUZ_GUNS, MOUNTS: KUZ_MOUNTS, LINES: KUZ_LINES, LIFTS: KUZ_LIFTS,
+    GUNS: KUZ_GUNS, MOUNTS: KUZ_MOUNTS, LINES: KUZ_LINES, LIFTS: KUZ_LIFTS, DECK_MARKS: KUZ_DECK_MARKS,
   },
   // Her AK-630s are her battery, the owner's model of one; her Kashtans are
   // the model's own.

@@ -23,7 +23,8 @@ const lin = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map((v) => Math.ro
  * the indices of the boot topping's black and the bottom's red, added to it.
  * `lift`: how much her own build brightens the model's colours. `as`: a paint
  * by hand for any index of her palette ({ 0: 'steel' }), where the model's
- * own shade would put the wrong one of the Satsuma's on her.
+ * own shade would put the wrong one of the Satsuma's on her, or a colour of
+ * the model's (a rust-brown deck) is to be one of the Satsuma's.
  */
 export function satsumaPalette(cent, PALETTE, { sat = 0.09, light = 0.8, black = 0.1, lift = 1, as = {} } = {}) {
   const S = SATSUMA_PAINTS;
@@ -31,7 +32,7 @@ export function satsumaPalette(cent, PALETTE, { sat = 0.09, light = 0.8, black =
   cent.forEach((c, k) => {
     // As light as her own build shows it (`lift`, its brightening of the model).
     const lum = Math.min(1, ((c[0] + c[1] + c[2]) / 3) * lift), s = Math.max(...c) - Math.min(...c);
-    if (s >= sat || lum >= light || lum <= black) { was.push(`${k}:own(${lum.toFixed(2)}/${s.toFixed(2)}#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')})`); return; }
+    if (!as[k] && (s >= sat || lum >= light || lum <= black)) { was.push(`${k}:own(${lum.toFixed(2)}/${s.toFixed(2)}#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')})`); return; }
     const to = as[k] || (lum > 0.5 ? 'grey' : lum > 0.34 ? 'steel' : 'dark');
     PALETTE[k] = lin(S[to]);
     was.push(`${k}:${to}(${lum.toFixed(2)})`);

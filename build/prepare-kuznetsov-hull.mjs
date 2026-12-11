@@ -1,7 +1,9 @@
 // DONOTREDO: the Admiral Kuznetsov is remade (Dec 2026 remake pass): her own model in the
 // Satsuma's colours and look (build/satsuma-recolour.mjs: her greys the
-// Satsuma's, her boot topping cut straight along her waterline, the black
-// sheets under her flight deck's plates in its own paint), and checked (no
+// Satsuma's, her rust-brown platforms its steel, her boot topping cut straight
+// along her waterline, the black sheets under her flight deck's plates in its
+// own paint; her flight deck and lifts' tops drawn from a picture of the
+// model's deck texture, build/deck-picture.mjs), and checked (no
 // holes, no misshapes, nothing extra; every mounting trains about its own
 // seat). Leave her model and this file as they are.
 //
@@ -15,8 +17,8 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-kuznetsov-hull.mjs [model.glb]
 //
-// Reads assets/models/cv_admiral_kuznetsov_war_thunder-maximum-compressed.glb
-// as the owner uploaded it: "CV Admiral Kuznetsov (War Thunder)" by
+// Reads assets/models/cv_admiral_kuznetsov_war_thunder-balanced-compressed.glb
+// as the owner uploaded it (the finer of the owner's two uploads): "CV Admiral Kuznetsov (War Thunder)" by
 // KojfDiscord (https://skfb.ly/pGuso), under Creative Commons Attribution 4.0 -- credited
 // on the game's Credits screen. A Sketchfab export in sixty-seven unnamed
 // pieces, painted by specular-glossiness textures: each face is cut fine and
@@ -39,6 +41,7 @@ import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
 import { satsumaPalette, satsumaWaterline } from './satsuma-recolour.mjs';
+import { deckPicture, takeDeck, liftTop, deckMarks } from './deck-picture.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -49,7 +52,7 @@ MeshoptSimplifier.useExperimentalFeatures = true;
 const OUT_DATA = path.join(ROOT, 'client/js/render/kuznetsovHull.data.js');
 
 // ---- her model ---------------------------------------------------------------------
-const SRC = process.argv[2] || path.join(ROOT, 'assets/models/cv_admiral_kuznetsov_war_thunder-maximum-compressed.glb');
+const SRC = process.argv[2] || path.join(ROOT, 'assets/models/cv_admiral_kuznetsov_war_thunder-balanced-compressed.glb');
 const glb = readFileSync(SRC);
 
 /** 4x4 column-major matrices, as glTF has them. */
@@ -259,6 +262,9 @@ const isDeck = (t) => model.L[t] === DECK_NODE;
 // sky is cut into triangles no more than DECK_CUT across before it is painted,
 // and the decimator joins up again whatever of them are one paint.
 const DECK_CUT = +(process.env.DECK_CUT || 0.45);
+// (Her flat flight deck is drawn from a picture of it, deck-picture.mjs, but
+// is cut all the same: left in great faces, the decimator opened holes in her
+// height map by her Kinzhals' hatches and her AK-630s' sponsons.)
 /** And every other face, her sides and her island painted by their texture too. */
 const SIDE_CUT = +(process.env.SIDE_CUT || 1.6);
 {
@@ -422,13 +428,19 @@ for (let t = 0; t < nTri; t++) {
   } else c[0] = c[1] = c[2] = 1;
   for (let k = 0; k < 3; k++) rgb[t * 3 + k] = p.tex ? c[k] * p.f[k] : p.f[k];
 }
+// Her flight deck's markings: the model's own deck texture read into a
+// picture of her flight deck and her lifts' tops from overhead, 0.1 m a pixel
+// (deck-picture.mjs); a face at a time they came out ragged.
+const PIC = deckPicture(model, [...Array(nTri).keys()].filter((t) => (model.L[t] === DECK_NODE || model.L[t] === 10)
+  && [0, 1, 2].every((k) => Math.abs(model.P[model.T[t * 3 + k] * 3 + 1] - +(process.env.FD_GUESS || 18.8)) < 0.8)), PAINT, { above: 0.6 });
 // Her flight deck's plain non-skid, evened out: the texture under it is
 // grime and weather a few pixels across, and painted a small face at a time it
 // came out a patchwork. Every face of her flight deck that is deck grey --
 // neither a marking nor any other paint -- is the one deck grey.
+const PLAIN_DECK = [];
 {
   const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const plain = [];
+  const plain = PLAIN_DECK;
   let sum = [0, 0, 0], n = 0;
   for (let t = 0; t < nTri; t++) {
     if (!isDeck(t)) continue;
@@ -511,7 +523,40 @@ const PAL = palette(+(process.env.PALETTE || 40));
 const LIFT = +(process.env.LIFT || 1.3);
 const PALETTE = PAL.cent.map((c) => c.map((v) => Math.round(toLin(Math.min(1, v * LIFT)) * 255)));
 // In the Satsuma's colours (Dec 2026 remake pass): see satsuma-recolour.mjs.
-const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT });
+// The model paints her platforms, walkways and sponsons' decks a rust brown
+// (red over blue, but not so red as a marking): steel, as the Satsuma's
+// platforms are. Her greys are the model's weathering, a few pixels across,
+// and painted a face at a time they mottled her island and sides with dark
+// and light triangles: every grey of hers between near black and near white
+// (a blue-grey too) is the Satsuma's one grey. PALONLY=1 lists the palette.
+const AS = {};
+for (const [k, c] of PAL.cent.entries()) {
+  const l = Math.min(1, ((c[0] + c[1] + c[2]) / 3) * LIFT), s2 = Math.max(...c) - Math.min(...c);
+  const brown = c[0] - c[2] > 0.06 && c[0] - c[1] < 0.22 && l < 0.6;
+  if (brown) AS[k] = 'steel';
+  else if (s2 < 0.12 && l > 0.2 && l < 0.8) AS[k] = 'grey';
+}
+const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT, as: AS });
+{
+  // Her flight deck's plain grey where the picture doesn't lie on it (her
+  // ski-jump) the Satsuma's steel, as dark as the picture's deck; and her
+  // radome and mast-head, where the model's lightest shade lay in a sawtooth
+  // of white triangles, her grey.
+  const steel = +Object.keys(AS).find((k) => AS[k] === 'steel');
+  const grey = +Object.keys(AS).filter((k) => AS[k] === 'grey').at(-1);
+  const white = PAL.cent.reduce((b, c, k) => (c[0] + c[1] + c[2] > PAL.cent[b][0] + PAL.cent[b][1] + PAL.cent[b][2] ? k : b), 0);
+  for (const t of PLAIN_DECK) PAL.lab[t] = steel;
+  let n = 0, rust = 0;
+  // The model's rust, run down her side in streaks over her boot topping:
+  // any shade with colour to it there, low on her and off her flight deck.
+  const reddish = new Set(PAL.cent.map((c, k) => (c[0] - c[2] > 0.1 && !AS[k] ? k : -1)).filter((k) => k >= 0));
+  for (let t = 0; t < nTri; t++) {
+    const y = model.P[model.T[t * 3] * 3 + 1];
+    if (PAL.lab[t] === white && y > 40) { PAL.lab[t] = grey; n++; }
+    else if (reddish.has(PAL.lab[t]) && y < 8 && !isDeck(t)) { PAL.lab[t] = grey; rust++; }
+  }
+  console.log(`her deck's plain grey ${PLAIN_DECK.length} faces in steel (${steel}); ${n} white faces aloft and ${rust} rust low on her side (${[...reddish]}) in grey (${grey})`);
+}
 
 // ---- what is hers and what trains ------------------------------------------------------
 /** The runs of faces of the pieces `set` that hang together, each with its box. */
@@ -1063,14 +1108,32 @@ console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points
   let dark = 0;
   PALETTE.forEach((c, i) => { if (c[0] + c[1] + c[2] < PALETTE[dark][0] + PALETTE[dark][1] + PALETTE[dark][2]) dark = i; });
   const Z0 = +(process.env.WEB_Z0 || 30), Z1 = +(process.env.WEB_Z1 || 140), Y0 = 9, Y1 = FD_GUESS - 0.3;
-  for (const side of [1, -1]) {
-    const base = P.length / 3;
-    P.push(0, Y0, Z0, 0, Y1, Z0, 0, Y1, Z1, 0, Y0, Z1);
-    for (let k = 0; k < 4; k++) N.push(side, 0, 0);
-    if (side > 0) T.push(base, base + 1, base + 2, base, base + 2, base + 3);
-    else T.push(base, base + 2, base + 1, base, base + 3, base + 2);
-    C.push(dark, dark); S.push(0, 0);
+  // Its forward edge follows her stem, a little inside it: at each height
+  // her foremost plating near her centreline. Run out to Z1 flat, it stood
+  // out forward of her stem under her flare.
+  const DY = 0.5, NY = Math.ceil((Y1 - Y0) / DY);
+  const stem = new Float64Array(NY + 1).fill(-Infinity);
+  for (let t = 0; t < T.length / 3; t++) {
+    for (let k = 0; k < 3; k++) {
+      const v = T[t * 3 + k];
+      if (Math.abs(P[v * 3]) > 1.5 || P[v * 3 + 2] < Z0) continue;
+      const j = Math.round((P[v * 3 + 1] - Y0) / DY);
+      if (j >= 0 && j <= NY) stem[j] = Math.max(stem[j], P[v * 3 + 2]);
+    }
   }
+  const front = [...stem].map((z) => Math.min(Z1, (Number.isFinite(z) ? z : Z1) - 1.0));
+  for (const side of [1, -1]) {
+    for (let j = 0; j < NY; j++) {
+      const ya = Y0 + j * DY, yb = Math.min(Y1, Y0 + (j + 1) * DY);
+      const base = P.length / 3;
+      P.push(0, ya, Z0, 0, yb, Z0, 0, yb, front[j + 1], 0, ya, front[j]);
+      for (let k = 0; k < 4; k++) N.push(side, 0, 0);
+      if (side > 0) T.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      else T.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      C.push(dark, dark); S.push(0, 0);
+    }
+  }
+  console.log('her stem over the bulkhead:', front.filter((_, i) => i % 4 === 0).map((z) => z.toFixed(1)).join(' '));
   console.log(`bulkhead under her forward overhang, z ${Z0}..${Z1}, painted ${PALETTE[dark].join(',')}`);
 }
 
@@ -1198,6 +1261,11 @@ console.log('her lines: keel amidships', LINES.keel[154].toFixed(2), 'half-bread
 // edge a line (satsuma-recolour.mjs).
 let col;
 ({ hull, col } = satsumaWaterline(hull, LINES, PALETTE, SATSUMA_IDX, { deck: FD }));
+// Her flight deck's faces come out of her hull, drawn with its picture.
+let DECK_MESH;
+({ hull, mesh: DECK_MESH } = takeDeck(hull, PIC));
+const DECK_MARKS = (await deckMarks(PIC, DECK_MESH, sharp, { floor: 0.24 })).marks;
+if (process.env.DECKPIC) writeFileSync(process.env.DECKPIC, Buffer.from(DECK_MARKS.pic.split(',')[1], 'base64'));
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 70), length: LOA, surfaceOf, kinds: 3, compact: true });
 console.log('packed hull', packed.blob.length, 'bytes in', packed.buckets, 'slices');
@@ -1432,7 +1500,9 @@ const LIFTS = LIFT_SETS.map((set) => {
     top = Math.max(top, m.P[i + 1]);
   }
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const local = { ...m, P: m.P.map((v, i) => (i % 3 === 0 ? v - cx : i % 3 === 1 ? v - top : v - cz)) };
+  const local0 = { ...m, P: m.P.map((v, i) => (i % 3 === 0 ? v - cx : i % 3 === 1 ? v - top : v - cz)) };
+  // Its top is drawn with her flight deck's picture, so it comes out of the slab.
+  const { slab: local, top: lid } = liftTop(local0, ['C', 'LF']);
   const w = reduce(local, 1e9, 0);
   const hd = creaseNormals(w);
   const byV = new Uint8Array(hd.P.length / 3);
@@ -1441,6 +1511,7 @@ const LIFTS = LIFT_SETS.map((set) => {
     x: +cx.toFixed(3), z: +cz.toFixed(3), y: +top.toFixed(3),
     hw: +((x1 - x0) / 2).toFixed(3), hd: +((z1 - z0) / 2).toFixed(3),
     piece: packPieceCompact(hd, (i) => PALETTE[byV[i]]).toString('base64'),
+    top: lid,
   };
 });
 for (const l of LIFTS) console.log(`lift at (${l.x}, ${l.z}), ${(l.hw * 2).toFixed(1)} by ${(l.hd * 2).toFixed(1)} m, top ${l.y}`);
@@ -1524,6 +1595,7 @@ writeFileSync(OUT_DATA,
   + `// Her two lifts, each its plate and its markings about its own middle, top\n`
   + `// at y = 0: where that middle is, and how big each is.\n`
   + `export const KUZ_LIFTS = ${JSON.stringify(LIFTS)};\n`
+  + `export const KUZ_DECK_MARKS = ${JSON.stringify(DECK_MARKS)};\n`
   + `// Her lines as the model has them: keel, and her half-breadth at every half\n`
   + `// metre of height, a metre at a time; and the breadth inside her plating.\n`
   + `// Her Granit and Kinzhal cells: the hatch of each, [x, y, z].\n`

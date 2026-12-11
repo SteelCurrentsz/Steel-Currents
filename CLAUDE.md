@@ -555,6 +555,19 @@ before picking, and take only your own side's:
   texture from overhead (`FORD_DECK_MARKS`, 0.1 m a pixel; her lifts' tops
   too): a face at a time her markings came out ragged. `deckGeo`/`deckMat` in
   supercarrier.js; `userData.keepUv` keeps its UVs through `mergeStatic`.
+  The Kuznetsov is built off the owner's finer upload
+  (`cv_admiral_kuznetsov_war_thunder-balanced-compressed.glb`) with
+  `build/deck-picture.mjs` (the Ford's method as a module) for her flight
+  deck and lifts' tops; her ski-jump stays face-painted. Her rust-brown
+  platforms are picked by colour and go Satsuma steel, her weathering greys
+  one Satsuma grey (`AS` in her script; `as` in `satsumaPalette` now
+  overrides even a coloured shade). A new model moves her seats and ramp:
+  copy Kashtans, missile cells and `runHeight` into her class off the build
+  log and her tests.
+  The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
+  done: her own pipeline with `satsumaPalette` (greys by the model's own
+  lightness, as her LIFT is 1.85; teak by `isWoodShade`) and
+  `satsumaWaterline`; her look is set by `missouriLook` in missouri.js.
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.

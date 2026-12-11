@@ -1,3 +1,9 @@
+// DONOTREDO: the Missouri is remade (Dec 2026 remake pass): her own model in the
+// Satsuma's colours and look (build/satsuma-recolour.mjs: her greys and teak
+// the Satsuma's, her boot topping cut straight along her waterline), and
+// checked (no holes, no misshapes, nothing extra; every mounting trains about
+// its own seat). Leave her model and this file as they are.
+//
 // USS Missouri (BB-63) as she was in 1991, drawn from the owner's model of her.
 //
 // The last battleship to fire in anger: recommissioned in 1986 with her nine
@@ -33,11 +39,14 @@ import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import {
-  buildMissouriHull, missouriSurfaceY, MOUNT_SEATS, SCULPT_LINES, missouriMaterials, gunPiece,
+  buildMissouriHull, missouriSurfaceY, MOUNT_SEATS, SCULPT_LINES, missouriMaterials, gunPiece, missouriLook,
 } from './missouriHull.js';
 import { SCREWS, BOX_LAUNCHERS, HARPOON_TUBES } from './missouriHull.data.js';
 import { decodePiece } from './sculpt.js';
 import { PHALANX } from './phalanx.data.js';
+
+// In the Satsuma's look at full strength (satsumaLook.js).
+missouriLook({ look: 'satsuma', weathered: true, lift: false });
 
 const CLS = SHIP_CLASSES.missouri;
 export const LOA = CLS.hull.length;
