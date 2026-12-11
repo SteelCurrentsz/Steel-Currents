@@ -252,8 +252,7 @@ import {
 import { guangzhouSurfaceY, MOUNT_SEATS as GUANGZHOU_SEATS } from '../client/js/render/guangzhouHull.js';
 import { buildBurke } from '../client/js/render/burke.js';
 import { buildSovremenny, sovremennySurfaceY, MOUNT_SEATS as SOV_SEATS } from '../client/js/render/sovremenny.js';
-import { buildMutsu } from '../client/js/render/mutsu.js';
-import { mutsuSurfaceY, MOUNT_SEATS as MUTSU_SEATS } from '../client/js/render/mutsuHull.js';
+import { buildMutsu, mutsuSurfaceY, MOUNT_SEATS as MUTSU_SEATS } from '../client/js/render/mutsu.js';
 import { buildAgincourt } from '../client/js/render/agincourt.js';
 import { agincourtSurfaceY, MOUNT_SEATS as AGINCOURT_SEATS } from '../client/js/render/agincourtHull.js';
 import { buildTiger } from '../client/js/render/tiger.js';

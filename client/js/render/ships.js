@@ -41,7 +41,7 @@ import { composeDesign, donorsOf } from './composite.js';
  */
 let buildMonsterOne;
 let buildTakao, buildMaya, buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
-  buildFuso, buildMutsu, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
+  buildFuso, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
   buildGrafZeppelin, buildShokaku, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildSuzuya, buildYodo, buildMogami, buildGuangzhou, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -85,7 +85,7 @@ const SCULPTED = {
   // And the Satsuma, the Shikishima lengthened aft for a fourth turret (see satsuma2.js).
   satsuma2: () => import('./satsuma2.js').then((m) => { KRISS.satsuma2 = m.buildSatsuma2; }),
   fuso: () => import('./fuso.js').then((m) => { buildFuso = m.buildFuso; }),
-  mutsu: () => import('./mutsu.js').then((m) => { buildMutsu = m.buildMutsu; }),
+  mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { buildAgincourt = m.buildAgincourt; }),
   // And the Tiger, off the owner's models of her (see tiger.js).
@@ -1167,20 +1167,6 @@ function buildModel(classId) {
     };
   }
 
-  // And the Mutsu, the owner's model of her before her rebuilding: her
-  // trunked fore funnel and her pagoda, her four turrets and her casemates.
-  if (cls.id === 'mutsu') {
-    const built = buildMutsu();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
   // And the Agincourt, the owner's model of her as she fought at Jutland:
   // her seven turrets, her casemates and her submerged tubes.
   if (cls.id === 'agincourt') {

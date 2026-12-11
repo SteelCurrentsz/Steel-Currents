@@ -13849,6 +13849,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Mutsu is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   mutsu: {
     // IJN Mutsu, the second of the two Nagatos: eight 41 cm/45 in four twin
     // turrets, two forward and two aft -- the first battleship in the world
@@ -13930,7 +13935,7 @@ export const SHIP_CLASSES = {
     // so that nothing of it stops them training round through her. They are
     // given the arcs of the casemates beside them.
     secondary: {
-      name: '14 cm/50 3rd Year Type', role: 'surface',
+      name: '14 cm/50 3rd Year Type', role: 'surface', piece: 'cas',
       elev: { min: -0.122, max: 0.35 },
       reach: 3.19,
       caliber: 140, reload: 7.5, traverse: 0.14, range: 11000, sigma: 1.5,
