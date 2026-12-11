@@ -26,14 +26,14 @@
 import { supercarrier } from './supercarrier.js';
 import { AK630 } from './ak630.data.js';
 import {
-  KUZ_HULL_B64, KUZ_SURFACE, KUZ_DECK, KUZ_ISLAND, KUZ_GUNS, KUZ_MOUNTS, KUZ_LINES, KUZ_LIFTS,
+  KUZ_HULL_B64, KUZ_SURFACE, KUZ_DECK, KUZ_ISLAND, KUZ_GUNS, KUZ_MOUNTS, KUZ_LINES, KUZ_LIFTS, KUZ_DECK_MARKS,
 } from './kuznetsovHull.data.js';
 
 const SHIP = supercarrier({
   id: 'kuznetsov', label: 'Admiral Kuznetsov',
   data: {
     HULL_B64: KUZ_HULL_B64, SURFACE: KUZ_SURFACE, DECK: KUZ_DECK, ISLAND: KUZ_ISLAND,
-    GUNS: KUZ_GUNS, MOUNTS: KUZ_MOUNTS, LINES: KUZ_LINES, LIFTS: KUZ_LIFTS,
+    GUNS: KUZ_GUNS, MOUNTS: KUZ_MOUNTS, LINES: KUZ_LINES, LIFTS: KUZ_LIFTS, DECK_MARKS: KUZ_DECK_MARKS,
   },
   // Her AK-630s are her battery, the owner's model of one; her Kashtans are
   // the model's own.

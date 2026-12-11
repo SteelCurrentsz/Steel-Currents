@@ -12609,14 +12609,14 @@ export const SHIP_CLASSES = {
         { name: 'Kashtan CIWS', caliber: 30, role: 'aa', reload: 0.006, range: 2500, piece: 'kashtan', ciws: true,
           elev: { min: -0.44, max: 1.54 },
           mounts: [
-            { x: -25.761, z: -133.237, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 18.63 },
-            { x: 23.837, z: -133.239, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 18.62 },
-            { x: -25.765, z: -127.258, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 18.63 },
-            { x: 23.822, z: -127.233, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 18.62 },
-            { x: -21.281, z: 68.743, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 17.03 },
-            { x: 20.917, z: 68.726, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 17.03 },
-            { x: -21.062, z: 74.225, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 17.03 },
-            { x: 20.713, z: 74.205, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 17.03 },
+            { x: -25.762, z: -133.237, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 18.57 },
+            { x: 23.826, z: -133.239, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 18.57 },
+            { x: -25.773, z: -127.258, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 18.57 },
+            { x: 23.818, z: -127.233, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 18.57 },
+            { x: -21.287, z: 68.743, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 16.97 },
+            { x: 20.913, z: 68.726, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 16.97 },
+            { x: -21.068, z: 74.225, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 12, my: 16.97 },
+            { x: 20.696, z: 74.205, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 12, my: 16.97 },
           ] },
       ],
     },
@@ -12664,14 +12664,14 @@ export const SHIP_CLASSES = {
       // her Granits (KUZ_CELLS.granit) and of her Kinzhal drums
       // (KUZ_CELLS.kinzhal), eight rounds a drum. Each goes straight up.
       tubes: [
-        ...[[-7.5, 20.42, 86], [-2.5, 20.42, 86], [2.5, 20.42, 86], [7.5, 20.42, 86],
-          [-7.5, 20.92, 92], [-2.5, 20.92, 92], [2.5, 20.92, 92], [7.5, 20.92, 92],
-          [-7.5, 21.32, 98], [-2.5, 21.42, 98], [2.5, 21.42, 98], [7.5, 21.42, 98]]
+        ...[[-7.5, 18.89, 86], [-2.5, 18.89, 86], [2.5, 18.89, 86], [7.5, 18.89, 86],
+          [-7.5, 19.11, 92], [-2.5, 19.13, 92], [2.5, 19.11, 92], [7.5, 19.11, 92],
+          [-7.5, 19.41, 98], [-2.5, 19.41, 98], [2.5, 19.41, 98], [7.5, 19.41, 98]]
           .map(([x, y, z]) => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'granit']),
-        ...[[21.25, 17.74, 55], [21.25, 17.75, 58], [21.25, 17.75, 61], [18.75, 17.74, 55], [18.75, 17.74, 58], [18.75, 17.74, 61],
-          [-18.9, 17.74, 56.3], [-18.9, 17.74, 59.4], [-18.9, 17.74, 62.5], [-21.1, 17.74, 56.3], [-21.1, 17.75, 59.4], [-21.1, 17.75, 62.5],
-          [24.3, 18.56, -121.3], [24.3, 18.56, -118.3], [24.3, 18.56, -115.3], [22, 18.56, -121.3], [22, 18.56, -118.3], [22, 18.8, -115.3],
-          [-23.6, 18.8, -119], [-23.6, 18.8, -116.5], [-23.6, 18.8, -114], [-26.1, 18.56, -119], [-26.1, 18.56, -116.5], [-26.1, 18.56, -114]]
+        ...[[21.25, 17.74, 55], [21.25, 17.74, 58], [21.25, 17.74, 61], [18.75, 17.74, 55], [18.75, 17.74, 58], [18.75, 17.74, 61],
+          [-18.9, 17.74, 56.3], [-18.9, 17.74, 59.4], [-18.9, 17.74, 62.5], [-21.1, 17.74, 56.3], [-21.1, 17.74, 59.4], [-21.1, 17.74, 62.5],
+          [24.3, 18.56, -121.3], [24.3, 18.56, -118.3], [24.3, 18.56, -115.3], [22, 18.56, -121.3], [22, 18.56, -118.3], [22, 18.56, -115.3],
+          [-23.6, 18.82, -119], [-23.6, 18.82, -116.5], [-23.6, 18.82, -114], [-26.1, 18.82, -119], [-26.1, 18.82, -116.5], [-26.1, 18.82, -114]]
           .flatMap(([x, y, z]) => Array.from({ length: 8 }, () => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'kinzhal'])),
       ],
       tubeElev: Math.PI / 2 - 0.02,
@@ -12689,7 +12689,7 @@ export const SHIP_CLASSES = {
       // climbing; a helicopter straight up off her spot aft to a hover
       // eighteen metres over it.
       runOut: { fighter: 173, dive: 173, torpedo: -128 },
-      runHeight: { fighter: 25.9, dive: 25.9, torpedo: 36.85 },
+      runHeight: { fighter: 29.8, dive: 29.8, torpedo: 36.85 },
       launchSpeed: { fighter: 61, dive: 61, torpedo: 4 },
       helipad: { x: -8, z: -128, y: 18.85 },
       // Up a lift from the hangar, along the deck to a take-off position and

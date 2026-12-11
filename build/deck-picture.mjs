@@ -20,7 +20,7 @@ const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.0
  * it, is drawn), `PAINT` her materials ({ f, tex: { data, w, h } }).
  * Returns { rgb (sRGB 0..1), hit, W, H, x0, z0, y, px }.
  */
-export function deckPicture(model, tris, PAINT, { px = 0.1 } = {}) {
+export function deckPicture(model, tris, PAINT, { px = 0.1, above = 0.2 } = {}) {
   const P = model.P, UV = model.UV, T = model.T;
   const heights = new Map();
   const flat = [];
@@ -37,7 +37,9 @@ export function deckPicture(model, tris, PAINT, { px = 0.1 } = {}) {
   // Her flight deck is the highest of its levels with any size to it; the slab's
   // underside lies under it.
   const top = Math.max(...[...heights].filter(([, a]) => a > 1000).map(([y]) => y));
-  const on = flat.filter((t) => P[T[t * 3] * 3 + 1] > top - 0.5 && P[T[t * 3] * 3 + 1] < top + 0.2);
+  // Lowest first, so a plate standing over another (a lift's top) is what is read.
+  const on = flat.filter((t) => P[T[t * 3] * 3 + 1] > top - 0.5 && P[T[t * 3] * 3 + 1] < top + above)
+    .sort((a, b) => P[T[a * 3] * 3 + 1] - P[T[b * 3] * 3 + 1]);
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const t of on) for (let k = 0; k < 3; k++) {
     const i = T[t * 3 + k];
@@ -103,10 +105,13 @@ export function takeDeck(hull, pic, { near = 0.06 } = {}) {
     (on ? out : keep).push(t);
   }
   const mesh = flatMesh(P, T, out, 0, 0);
-  const T2 = [], S2 = [];
-  for (const t of keep) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); if (hull.S) S2.push(hull.S[t]); }
+  // Every per-face array of hers (S, C, ...) keeps step with her faces.
+  const nT = T.length / 3;
+  const per = Object.keys(hull).filter((k) => k !== 'T' && hull[k] && hull[k].length === nT && typeof hull[k] !== 'string');
+  const T2 = [], rest = Object.fromEntries(per.map((k) => [k, []]));
+  for (const t of keep) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); for (const k of per) rest[k].push(hull[k][t]); }
   console.log(`flight deck: ${out.length} faces drawn with her deck's picture, ${keep.length} left in her hull`);
-  return { hull: { ...hull, T: T2, ...(hull.S ? { S: S2 } : {}) }, mesh };
+  return { hull: { ...hull, T: T2, ...rest }, mesh };
 }
 
 /** Faces `tris` of (P, T) as a flat mesh, points in cm about (ox, oz). */
