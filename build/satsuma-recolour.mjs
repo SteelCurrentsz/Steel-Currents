@@ -21,16 +21,18 @@ const lin = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map((v) => Math.ro
  * Her palette in the Satsuma's colours. `cent` her palette's colours in sRGB,
  * 0..1; `PALETTE` the same, linear 0..255, which is changed in place. Returns
  * the indices of the boot topping's black and the bottom's red, added to it.
- * `lift`: how much her own build brightens the model's colours.
+ * `lift`: how much her own build brightens the model's colours. `as`: a paint
+ * by hand for any index of her palette ({ 0: 'steel' }), where the model's
+ * own shade would put the wrong one of the Satsuma's on her.
  */
-export function satsumaPalette(cent, PALETTE, { sat = 0.09, light = 0.8, black = 0.1, lift = 1 } = {}) {
+export function satsumaPalette(cent, PALETTE, { sat = 0.09, light = 0.8, black = 0.1, lift = 1, as = {} } = {}) {
   const S = SATSUMA_PAINTS;
   const was = [];
   cent.forEach((c, k) => {
     // As light as her own build shows it (`lift`, its brightening of the model).
     const lum = Math.min(1, ((c[0] + c[1] + c[2]) / 3) * lift), s = Math.max(...c) - Math.min(...c);
     if (s >= sat || lum >= light || lum <= black) { was.push(`${k}:own(${lum.toFixed(2)}/${s.toFixed(2)}#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')})`); return; }
-    const to = lum > 0.5 ? 'grey' : lum > 0.34 ? 'steel' : 'dark';
+    const to = as[k] || (lum > 0.5 ? 'grey' : lum > 0.34 ? 'steel' : 'dark');
     PALETTE[k] = lin(S[to]);
     was.push(`${k}:${to}(${lum.toFixed(2)})`);
   });
@@ -46,15 +48,16 @@ export function satsumaPalette(cent, PALETTE, { sat = 0.09, light = 0.8, black =
  */
 export function satsumaWaterline(hull, LINES, PALETTE, idx, { boot = BOOT, near = 1.5, deck = null } = {}) {
   let { P, N, T, C, S } = hull;
-  // Cut along her boot topping's top, low faces only.
-  {
+  // Cut along her waterline and her boot topping's top, low faces only: a
+  // face across either is two paints.
+  for (const level of [0, boot]) {
     const made = new Map();
     const cross = (a, b) => {
       const key = a < b ? `${a},${b}` : `${b},${a}`;
       if (made.has(key)) return made.get(key);
-      const s = (boot - P[a * 3 + 1]) / (P[b * 3 + 1] - P[a * 3 + 1]);
+      const s = (level - P[a * 3 + 1]) / (P[b * 3 + 1] - P[a * 3 + 1]);
       const w = P.length / 3;
-      P.push(P[a * 3] + (P[b * 3] - P[a * 3]) * s, boot, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * s);
+      P.push(P[a * 3] + (P[b * 3] - P[a * 3]) * s, level, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * s);
       const n = [0, 1, 2].map((k) => N[a * 3 + k] + (N[b * 3 + k] - N[a * 3 + k]) * s);
       const l = Math.hypot(...n) || 1;
       N.push(n[0] / l, n[1] / l, n[2] / l);
@@ -65,8 +68,8 @@ export function satsumaWaterline(hull, LINES, PALETTE, idx, { boot = BOOT, near 
     let cuts = 0;
     for (let t = 0; t < T.length / 3; t++) {
       const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
-      const sd = v.map((i) => Math.sign(P[i * 3 + 1] - boot));
-      if (!(sd.includes(1) && sd.includes(-1)) || Math.min(...v.map((i) => P[i * 3 + 1])) > boot + 3) {
+      const sd = v.map((i) => Math.sign(P[i * 3 + 1] - level));
+      if (!(sd.includes(1) && sd.includes(-1)) || Math.min(...v.map((i) => P[i * 3 + 1])) > level + 3) {
         T2.push(...v); C2.push(C[t]); S2.push(S[t]); continue;
       }
       cuts++;
@@ -82,7 +85,7 @@ export function satsumaWaterline(hull, LINES, PALETTE, idx, { boot = BOOT, near 
       }
     }
     T = T2; C = C2; S = S2;
-    console.log(`boot topping: ${cuts} faces of her side cut along it, at ${boot} m`);
+    console.log(`boot topping: ${cuts} faces of her side cut along ${level} m`);
   }
   // Her side, by her plating's half-breadth at the face's station and height.
   const L = LINES;
@@ -110,7 +113,9 @@ export function satsumaWaterline(hull, LINES, PALETTE, idx, { boot = BOOT, near 
     // Anything of her side not looking up: her plating, and the steps and
     // slants in it (the Ford's, along her quarter, look down).
     const side = ny < 0.7 * (Math.hypot(nx, ny, nz) || 1);
-    if (w > 0 && side && Math.abs(cx) > w - near) { C[t] = idx.boot; nb++; }
+    // And whatever faces up in the band right at her plating: the top of a
+    // step in her side (the Ford's, along her port quarter).
+    if (w > 0 && ((side && Math.abs(cx) > w - near) || Math.abs(cx) > w - 0.3)) { C[t] = idx.boot; nb++; }
   }
   console.log(`boot topping: ${nb} faces black, ${nr} red under her waterline`);
   // Her flight deck (`deck`, its height): the model lays black sheets in its

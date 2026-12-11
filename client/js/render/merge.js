@@ -334,7 +334,10 @@ export function mergeStatic(group, keyOf = null, opts = null) {
     const pos = geo.attributes.position;
     const nor = geo.attributes.normal;
     const col = geo.attributes.color;
-    const ownUv = keepUv ? geo.attributes.uv || null : null;
+    // A mesh drawn with a picture of its own (a carrier's flight deck) keeps
+    // its own UVs whatever the rest of the merge does.
+    const keepOwn = keepUv || !!mesh.userData.keepUv;
+    const ownUv = keepOwn ? geo.attributes.uv || null : null;
     const e = m.elements;
     nm.getNormalMatrix(m);
     const f = nm.elements;
@@ -360,7 +363,7 @@ export function mergeStatic(group, keyOf = null, opts = null) {
         // a deck, athwartships for a ship's side, fore and aft for a bulkhead.
         const t = (base + i) * 2;
         const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
-        if (keepUv) { U[t] = ownUv ? ownUv.getX(i) : 0; U[t + 1] = ownUv ? ownUv.getY(i) : 0; }
+        if (keepOwn) { U[t] = ownUv ? ownUv.getX(i) : 0; U[t + 1] = ownUv ? ownUv.getY(i) : 0; }
         else if (ay >= ax && ay >= az) { U[t] = px; U[t + 1] = pz; }
         else if (ax >= az) { U[t] = pz; U[t + 1] = py; }
         else { U[t] = px; U[t + 1] = py; }

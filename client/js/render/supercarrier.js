@@ -41,7 +41,7 @@ const HELOS = new Set(['sh60', 'nh90', 'ka27', 'ka52']);
  * A super carrier. `cfg`:
  *
  *   id                 her class
- *   data               her hull data: { HULL_B64, SURFACE, DECK, ISLAND, GUNS, MOUNTS, LINES, LIFTS }
+ *   data               her hull data: { HULL_B64, SURFACE, DECK, ISLAND, GUNS, MOUNTS, LINES, LIFTS, DECK_MARKS? }
  *   hangar             { y, top, z: [z0, z1], hw, doorTop, door: { dz, hd, x } }
  *   citadel            { z: [z0, z1], deck, beltTop, beltFoot }
  *   liftDepth          how deep her lifts' slabs are
@@ -140,6 +140,79 @@ export function supercarrier(cfg) {
     for (const geo of slicesCache) {
       g.add(new THREE.Mesh(geo, [m.plating, m.deck, m.sheet][geo.userData.surface] || m.plating));
     }
+    if (D.DECK_MARKS) {
+      const deck = new THREE.Mesh(deckGeo(), deckMat());
+      deck.userData.keepUv = true;
+      g.add(deck);
+    }
+  }
+
+  /**
+   * Her flight deck, where the build drew it from the model's own picture of
+   * it (`DECK_MARKS`): its faces, out of her hull, laid with that picture from
+   * overhead so her markings keep their edges.
+   */
+  let deckGeoCache = null, deckMatCache = null;
+  const bytesOf = (b64) => {
+    const s = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
+    const u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u.buffer;
+  };
+  /** Her flight deck's faces; or, given a lift, its top's, about its own middle. */
+  function deckGeo(lift = null) {
+    if (!lift && deckGeoCache) return deckGeoCache;
+    const K = D.DECK_MARKS;
+    const pts = new Int16Array(bytesOf(lift ? lift.top.pts : K.pts));
+    const ox = lift ? lift.x : 0, oz = lift ? lift.z : 0;
+    const n = pts.length / 2;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const x = pts[i * 2] / 100, z = pts[i * 2 + 1] / 100;
+      pos[i * 3] = x; pos[i * 3 + 1] = lift ? 0 : K.y; pos[i * 3 + 2] = z;
+      nor[i * 3 + 1] = 1;
+      uv[i * 2] = (z + oz - K.z0) / K.w;
+      uv[i * 2 + 1] = (x + ox - K.x0) / K.h;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    // White: her dressing (dressShip) reads every face's paint off its points.
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    geo.setIndex(new THREE.BufferAttribute(lift ? new Uint16Array(bytesOf(lift.top.tri)) : new Uint32Array(bytesOf(K.tri)), 1));
+    geo.computeBoundingSphere();
+    geo.userData.surface = 1;
+    if (lift) return geo;
+    deckGeoCache = geo;
+    return geo;
+  }
+  function deckMat() {
+    if (deckMatCache) return deckMatCache;
+    const m = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x1c1f23, shininess: 8 });
+    if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
+      // Plain deck grey until the picture is in, so she is never a black slab:
+      // the same texture, its picture swapped in (her merge copies materials,
+      // but they share it).
+      const grey = document.createElement('canvas');
+      grey.width = grey.height = 1;
+      const cx = grey.getContext('2d');
+      if (cx) { cx.fillStyle = '#5d5e5a'; cx.fillRect(0, 0, 1, 1); }
+      const tex = new THREE.Texture(grey);
+      // The picture's first row is the edge of her deck at x0.
+      tex.flipY = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.needsUpdate = true;
+      const img = new Image();
+      img.onload = () => { tex.image = img; tex.needsUpdate = true; };
+      img.src = D.DECK_MARKS.pic;
+      m.map = tex;
+    } else m.color.set(0x5d5e5a);
+    finish(m);
+    deckMatCache = m;
+    return m;
   }
 
   const pieces = new Map();
@@ -462,6 +535,12 @@ export function supercarrier(cfg) {
       // build/prepare-nimitz-hull.mjs): it goes down whole, and nothing of it is
       // left in her deck for it to come up through.
       lift.add(new THREE.Mesh(decodePiece(l.piece), m.lift));
+      // Its top, drawn with her flight deck's picture where she has one.
+      if (l.top && D.DECK_MARKS) {
+        const top = new THREE.Mesh(deckGeo(l), deckMat());
+        top.userData.keepUv = true;
+        lift.add(top);
+      }
       // Its girders, under the slab.
       for (let k = -3; k <= 3; k++) box(lift, M.steel, 0.3, 0.3, 2 * l.hd - 1.2, k * (l.hw - 1) / 3, -LIFT_DEPTH - 0.15, 0);
       box(lift, M.steel, 2 * l.hw - 0.8, 0.3, 0.4, 0, -LIFT_DEPTH - 0.15, 0);
