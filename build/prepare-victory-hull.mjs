@@ -18,6 +18,9 @@ await prepare({
   src: 'assets/models/victory_cargo-maximum-compressed.glb',
   out: 'client/js/render/victoryHull.data.js',
   credit: '"Victory Cargo" by kriss50 (https://skfb.ly/pt9CU), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 138.8 m over all, 8.7 m load draught.
   loa: 138.8, draught: 8.7, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],

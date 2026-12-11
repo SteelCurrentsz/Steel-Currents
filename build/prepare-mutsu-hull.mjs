@@ -33,6 +33,9 @@ await prepare({
   src: 'assets/models/japanese_battleship_mutsu-maximum-compressed.glb',
   out: 'client/js/render/mutsuHull.data.js',
   credit: '"Japanese Battleship Mutsu" by kriss50 (https://skfb.ly/ptQvY), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 215.8 m over all as she was completed, 9.1 m deep.
   loa: 215.8, draught: 9.1, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 4.5 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT],

@@ -18,6 +18,9 @@ await prepare({
   src: 'assets/models/french_battleship_dunkerque-maximum-compressed.glb',
   out: 'client/js/render/dunkerqueHull.data.js',
   credit: '"French Battleship Dunkerque" by kriss50 (https://skfb.ly/ptKrU), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 215.14 m over all, 8.7 m draught.
   loa: 215.14, draught: 8.7, bow: '+z',
   paints: SATSUMA_PAINTS, paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f))), paintLines: [0, BOOT], deckPaints: ['wood'],

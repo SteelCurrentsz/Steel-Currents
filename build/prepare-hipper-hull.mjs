@@ -32,6 +32,9 @@ await prepare({
   src: 'assets/models/admiral_hipper-maximum-compressed.glb',
   out: 'client/js/render/hipperHull.data.js',
   credit: '"Admiral Hipper" by pepijn.dv (https://skfb.ly/oo7OI), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 205.9 m over all with her Atlantic bow, 7.2 m draught.
   loa: 205.9, draught: 7.2, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint, paintLines: [0, BOOT],

@@ -38,6 +38,9 @@ await prepare({
   src: 'assets/models/uss_north_carolina_war_thunder_heavy_cavalry-maximum-compressed.glb',
   out: OUT,
   credit: '"USS North Carolina (War Thunder) Heavy Cavalry" by KojfDiscord (https://skfb.ly/pKNuG), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 222.1 m over all, 10 m deep.
   loa: 222.1, draught: 10.0, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],

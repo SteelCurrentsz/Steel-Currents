@@ -19,6 +19,9 @@ await prepare({
   src: 'assets/models/uss_pennsylvania-maximum-compressed.glb',
   out: 'client/js/render/pennsylvaniaHull.data.js',
   credit: '"USS Pennsylvania" by kriss50 (https://skfb.ly/ptOoD), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   loa: 185.4, draught: 8.8, bow: '+z',
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],
   // Her decks, given by hand: the reading takes the ledge her bulges make,

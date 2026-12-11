@@ -24,6 +24,9 @@ await prepare({
   src: 'assets/models/Hosho.glb',
   out: 'client/js/render/hoshoHull.data.js',
   credit: '"Japanese Aircraft Carrier Hōshō" by kriss50 (https://skfb.ly/ptTKX), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // Her flight deck, 180.8 m from end to end once it was carried out over her
   // bow and her stern, is the whole of the model's length; 6.17 m draught.
   loa: 180.8, draught: 6.17, bow: '+z',

@@ -31,6 +31,9 @@ await prepare({
   src: 'assets/models/french_submarine_cruiser_surcouf-high-quality-compressed.glb',
   out: 'client/js/render/surcoufHull.data.js',
   credit: '"French Submarine Cruiser Surcouf" by martyn169 (https://skfb.ly/osU9D), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 110 m over all, 7.25 m draught surfaced.
   loa: 110, draught: 7.25, bow: '+x', groupDepth: 2,
   paints: SATSUMA_PAINTS, paint: inSatsuma(paint, { deck: () => true }), paintLines: [0, BOOT, 2.0], deckPaints: ['wood'],

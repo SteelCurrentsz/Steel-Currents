@@ -24,6 +24,9 @@ await prepare({
   src: 'assets/models/hms_revenge_1915-maximum-compressed.glb',
   out: 'client/js/render/revengeHull.data.js',
   credit: '"HMS Revenge 1915" by martyn169 (https://skfb.ly/oTGEQ), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 190.3 m over all (624 ft 3 in), 8.7 m deep load draught.
   loa: 190.3, draught: 8.7, bow: '-x', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(warspitePaint), paintLines: [0, BOOT],

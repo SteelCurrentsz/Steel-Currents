@@ -34,6 +34,9 @@ await prepare({
   src: 'assets/models/ijn_tone_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/toneHull.data.js',
   credit: '"IJN Tone" by Jimphf (https://skfb.ly/pFsv7), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 201.6 m over all, 6.23 m draught.
   loa: 201.6, draught: 6.23, bow: '+z', groupDepth: 2,
   // Her decks are planked where they lie flat and low -- her forecastle, her

@@ -33,6 +33,9 @@ await prepare({
   src: 'assets/models/hms_renown_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/renownHull.data.js',
   credit: '"HMS Renown" by KojfDiscord (https://skfb.ly/pBB8o), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 242 m over all, 8.2 m draught.
   loa: 242, draught: 8.2, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(renownPaint), paintLines: [0, BOOT],

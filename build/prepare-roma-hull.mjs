@@ -27,6 +27,9 @@ await prepare({
   src: 'assets/models/rn_roma_war_thunder_leviathans-maximum-compressed.glb',
   out: 'client/js/render/romaHull.data.js',
   credit: '"RN Roma" by KojfDiscord (https://skfb.ly/pyzRx), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 240.7 m over all, 9.6 m deep load draught.
   loa: 240.7, draught: 9.6, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && Math.abs(f.ny) > 0.97 ? 'deck' : rmPaint(f))), paintLines: [0, BOOT],

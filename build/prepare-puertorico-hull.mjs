@@ -34,6 +34,9 @@ await prepare({
   src: 'assets/models/puerto_rico_b_world_of_warships-maximum-compressed.glb',
   out: OUT,
   credit: '"Puerto Rico B (World of Warships)" by KojfDiscord (https://skfb.ly/pLHuB), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 246.4 m over all and 9.7 m draught: the Alaskas'.
   loa: 246.4, draught: 9.7, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint), paintLines: [0, BOOT],

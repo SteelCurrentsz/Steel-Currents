@@ -27,6 +27,9 @@ await prepare({
   src: 'assets/models/PLAGuangzhou-maximum-compressed.glb',
   out: OUT,
   credit: '"Chinese PLANavy Guangzhou Ship" by 全斗焕 (https://skfb.ly/oFMxF), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 154 m over all, floated on the line the model paints her bottom up to,
   // 6.38 m over her keel.
   loa: 154, draught: +(process.env.DRAUGHT || 6.38), bow: '+z',

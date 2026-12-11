@@ -68,6 +68,9 @@ await prepare({
   src: 'assets/models/ijn_nagato_war_thunder_spearhead-maximum-compressed.glb',
   out: 'client/js/render/nagatoHull.data.js',
   credit: '"IJN Nagato" by KojfDiscord (https://sketchfab.com/3d-models/ijn-nagato-war-thunder-spearhead-72d62280a7da4e8c88f1d34431eb379e), CC BY 4.0',
+  // The blast bags and the sleeves round the bores go up with the barrels
+  // (kriss-hull `bagsUp`).
+  bagsUp: true, // every gun kind
   // 224.94 m over all after her rebuilding of 1934-36, 9.49 m deep.
   loa: 224.94, draught: 9.49, bow: '+z',
   hull: [4, 47, 60, 85],
