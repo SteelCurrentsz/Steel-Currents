@@ -66,6 +66,10 @@ await prepare({
     ], gun: { guns: 2, minLen: 2, tris: 4000, barrelTris: 1000, rests: rests(CLS.turrets),
       // Each barrel one long narrow part out of the gunhouse's face.
       test: (q) => q.px1 - q.px0 < 0.8 && q.pz1 - q.pz0 > 3.5 && q.py1 - q.py0 < 0.8,
+      // The canvas blast bags are drawn as one piece with the gunhouse, out
+      // ahead of its face to where the barrels begin (2.9 m on): they go up
+      // with the barrels, or the barrels lift clear of them.
+      bagsUp: true, bagR: 1.0,
       pivots: order(CLS.turrets).map((t) => [t.x, t.z]) } },
     // Her four twin 4 in Mk XIX HA, two a side abreast her funnels.
     sec: { auto: { nodes: [98, 100, 102, 104], byNode: true, regions: ALL, size: [0, 10], minFaces: 20 },
