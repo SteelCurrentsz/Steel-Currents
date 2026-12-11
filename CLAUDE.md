@@ -483,7 +483,7 @@ H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
 Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Illustrious, Implacable, Mutsu, Takao (and the Maya, off the same model),
-Shōkaku, Mogami, Suzuya. Two sessions share the rest; fetch and merge
+Shōkaku, Mogami, Suzuya, Yodo. Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,

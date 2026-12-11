@@ -42,7 +42,7 @@ import { composeDesign, donorsOf } from './composite.js';
 let buildMonsterOne;
 let buildHood, buildKgv, buildSoyuz, buildMorosini, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
   buildFuso, buildAgincourt, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
-  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildYodo, buildGuangzhou, buildHiggins, buildLcm;
+  buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildLeviathan, buildCounty, buildAjax, buildBorgia, buildGuangzhou, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
  * each builder by class once its module has loaded: every one of them is
@@ -222,7 +222,7 @@ const SCULPTED = {
   ajax: () => import('./ajax.js').then((m) => { buildAjax = m.buildAjax; }),
   borgia: () => import('./borgia.js').then((m) => { buildBorgia = m.buildBorgia; }),
   suzuya: () => import('./suzuya.js').then((m) => { KRISS.suzuya = m.buildSuzuya; }),
-  yodo: () => import('./yodo.js').then((m) => { buildYodo = m.buildYodo; }),
+  yodo: () => import('./yodo.js').then((m) => { KRISS.yodo = m.buildYodo; }),
   mogami: () => import('./mogami.js').then((m) => { KRISS.mogami = m.buildMogami; }),
   louisiana: () => import('./louisiana.js').then((m) => { KRISS.louisiana = m.buildLouisiana; }),
   oregon: () => import('./oregon.js').then((m) => { KRISS.oregon = m.buildOregon; }),
@@ -1286,25 +1286,6 @@ function buildModel(classId) {
   // every gun she carried.
   if (cls.id === 'leviathan') {
     const built = buildLeviathan();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Yodo: the
-  // owner's model of her hull, her bridge, her funnel and every
-  // gun she carries.
-  const textured = {
-    yodo: buildYodo,
-  }[cls.id];
-  if (textured) {
-    const built = textured();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });

@@ -233,7 +233,7 @@ import * as SUZUYA_SHIP from '../client/js/render/suzuya.js';
 import * as YODO_SHIP from '../client/js/render/yodo.js';
 import * as MOGAMI_SHIP from '../client/js/render/mogami.js';
 import { GUNS as SUZUYA_GUNS } from '../client/js/render/suzuyaHull.data.js';
-import { YODO_GUNS } from '../client/js/render/yodoHull.data.js';
+import { GUNS as YODO_GUNS } from '../client/js/render/yodoHull.data.js';
 import { GUNS as MOGAMI_GUNS } from '../client/js/render/mogamiHull.data.js';
 import * as LOUISIANA_SHIP from '../client/js/render/louisiana.js';
 import * as OREGON_SHIP from '../client/js/render/oregon.js';
@@ -6845,7 +6845,7 @@ const JPN_CRUISERS = {
   yodo: {
     M: YODO_SHIP, GUNS: YODO_GUNS, next: 'mogami', fullName: 'IJN Yodo', type: 'CL',
     main: 150, turrets: [3, 3, 3, 3], sec: 127, secMounts: 6,
-    light: { 40: [20, [2]], 25: [20, [1]] }, kinds: ['main', 'main2', 'sec', 'aa40', 'aa'],
+    light: { 40: [20, [2]], 25: [20, [1]] }, kinds: ['main', 'sec'],
     model: 'Japanese Light Cruiser X-九头龙（Kuzuryu）', url: 'https://skfb.ly/owptS',
   },
   mogami: {

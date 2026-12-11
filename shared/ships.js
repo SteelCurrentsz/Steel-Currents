@@ -15421,6 +15421,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the Yodo is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   yodo: {
     // IJN Yodo, a big light cruiser of the last Japanese design studies, here
     // armed as the owner asked and as the model draws her: twelve 150 mm in
@@ -15465,8 +15470,8 @@ export const SHIP_CLASSES = {
       // Nos. 1 and 2 forward, No.2 superfiring; No.3 superfiring over No.4
       // aft, both facing astern, each where the model stood it.
       { id: 0, name: 'No.1', x: 0.124, z: 56.58, angle: 0, arc: 2.6, rest: -0.0193, guns: 3, my: 7.7 },
-      { id: 1, name: 'No.2', x: 0.124, z: 43.368, angle: 0, arc: 2.6, rest: -0.0145, guns: 3, my: 10.46, piece: 'main2' },
-      { id: 2, name: 'No.3', x: 0.124, z: -38.277, angle: -3.14, arc: 2.6, rest: -3.1286, guns: 3, my: 10.45, piece: 'main2' },
+      { id: 1, name: 'No.2', x: 0.124, z: 43.368, angle: 0, arc: 2.6, rest: -0.0145, guns: 3, my: 10.46 },
+      { id: 2, name: 'No.3', x: 0.124, z: -38.277, angle: -3.14, arc: 2.6, rest: -3.1286, guns: 3, my: 10.45 },
       { id: 3, name: 'No.4', x: 0.124, z: -50.567, angle: -3.14, arc: 2.6, rest: -3.1274, guns: 3, my: 7.7 },
     ],
     gun: {
@@ -15510,7 +15515,7 @@ export const SHIP_CLASSES = {
     },
     // Her six twin 127 mm, three a side abreast her bridge and her funnels.
     secondary: {
-      name: '127 mm/40 Type 89', role: 'dp',
+      name: '127 mm/40 Type 89', role: 'dp', piece: 'sec',
       elev: { min: -0.14, max: 1.57 },
       reach: 6.42,
       caliber: 127, reload: 4.0, traverse: 0.42, range: 6800, sigma: 1.1,
