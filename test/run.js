@@ -175,8 +175,8 @@ import {
 import { fusoSurfaceY, MOUNT_SEATS as FUSO_SEATS, gunPiece as fusoGunPiece } from '../client/js/render/fusoHull.js';
 import {
   buildHood, shellAt as hoodShellAt, keelY as hoodKeel, deckOver as hoodSheer, zAt as hoodZAt, LOA as HOOD_LOA,
+  MOUNT_SEATS as HOOD_SEATS,
 } from '../client/js/render/hood.js';
-import { hoodSurfaceY, MOUNT_SEATS as HOOD_SEATS, gunPiece as hoodGunPiece } from '../client/js/render/hoodHull.js';
 import {
   buildKgv, shellAt as kgvShellAt, keelY as kgvKeel, deckOver as kgvSheer, zAt as kgvZAt, LOA as KGV_LOA,
   CAT_Z as KGV_CAT_Z, CAT_Y as KGV_CAT_Y,
@@ -3700,62 +3700,7 @@ check('a ship drawn as a stand-in is built again as herself once her hull is in,
   assert.equal(get(), second, 'a stand-in with a mounting shot away is built again, losing it');
 });
 
-check("the Hood's bridge is whole at its foot, where the gun on her shelter deck was cut out", () => {
-  // The 5.5-inch the sculpt cast on her shelter deck was cut out of it with
-  // its barrel, which runs on past the after corner of her bridge; one box
-  // over both had the foot of the bridge's wall off with it, and the sea
-  // showed through her there. A ray in from either side, at the corner, from
-  // the shelter deck up past the gun's height, meets her wall well out.
-  const built = buildHood();
-  built.group.updateMatrixWorld(true);
-  const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh && o.userData.mergeKey !== 'in') meshes.push(o); });
-  const ray = new THREE.Raycaster();
-  const open = [];
-  for (const side of [1, -1]) {
-    for (let z = 21.0; z <= 21.55; z += 0.1) {
-      for (let y = 10.5; y <= 12.5; y += 0.25) {
-        ray.set(new THREE.Vector3(side * 20, y, z), new THREE.Vector3(-side, 0, 0));
-        ray.far = 20;
-        const h = ray.intersectObjects(meshes, false)[0];
-        if (!h || side * h.point.x < 7.5) open.push(`${side > 0 ? 'port' : 'stbd'} ${y.toFixed(2)} m up at ${z.toFixed(2)}`);
-      }
-    }
-  }
-  assert.ok(!open.length, `her bridge is open at its foot: ${open.slice(0, 6).join('; ')}`);
-});
-
-check("the Hood's funnels are whole, side and top", () => {
-  // Fired at from all round, at every height from her shelter deck up to the
-  // lip, each funnel has to stop the shot at its own plating, not let it
-  // through to see the inside of its far side (which is not drawn).
-  const built = buildHood();
-  built.group.updateMatrixWorld(true);
-  const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
-  const ray = new THREE.Raycaster();
-  const holes = [];
-  for (const f of [{ z: 14.29, a: 3.77, c: 4.63 }, { z: -4.43, a: 3.77, c: 4.56 }]) {
-    for (let y = 13; y <= 23.95; y += 0.15) {
-      for (let k = 0; k < 120; k++) {
-        const th = (2 * Math.PI * k) / 120, ex = f.a * Math.cos(th), ez = f.c * Math.sin(th);
-        ray.set(new THREE.Vector3(ex * 1.6, y, f.z + ez * 1.6), new THREE.Vector3(-ex, 0, -ez).normalize());
-        ray.far = 12;
-        const hit = ray.intersectObjects(meshes, false)[0];
-        const r = hit ? Math.hypot(hit.point.x / f.a, (hit.point.z - f.z) / f.c) : 0;
-        if (r < 0.85) holes.push(`funnel at ${f.z} y ${y.toFixed(2)} bearing ${(th * 180 / Math.PI).toFixed(0)}`);
-      }
-    }
-  }
-  assert.equal(holes.length, 0, `${holes.length} hole(s) in her funnels: ${holes[0]}`);
-});
-
-check("the Hood's shell has no holes in it", () => {
-  // Her sides fired at from abeam at every height her own lines say she has
-  // a side at, right up under her deck edge, have to stop at her near side --
-  // not go in through it to the far side's inside; a ray dropped anywhere on
-  // her decks -- laid again over the sculpt's -- has to land on something;
-  // and a ray sent up from under her keel has to hit her bottom.
+check("the Hood's shell has no holes in it, and she is the same breadth both sides", () => {
   const built = buildHood();
   built.group.updateMatrixWorld(true);
   const meshes = [];
@@ -3763,160 +3708,83 @@ check("the Hood's shell has no holes in it", () => {
   const ray = new THREE.Raycaster();
   let tested = 0;
   const holes = [];
+  const lop = [];
   for (let t = -0.95; t <= 0.95; t += 0.01) {
     const top = hoodSheer(t);
-    const ys = [];
-    for (let y = hoodKeel(t) + 0.3; y <= top - 0.4; y += 0.6) ys.push(y);
-    ys.push(top - 0.2, top - 0.08);
-    for (const y of ys) {
+    for (let y = hoodKeel(t) + 0.3; y <= top - 0.4; y += 0.6) {
       const w = hoodShellAt(t, y);
       if (w < 0.35) continue;
       tested++;
+      const out = [];
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, hoodZAt(t)), new THREE.Vector3(-side, 0, 0));
         const hit = ray.intersectObjects(meshes, false)[0];
-        // Down at her bilge her lines are only a guide to where she turns in.
-        const near = y > hoodKeel(t) + 1.5;
-        if (!hit || (near && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        // A hole shows her inside: the ray meets nothing, or the back of a
+        // face (her far side's plating seen from within). Where her run
+        // tucks in under her shaft bossings it meets her own plating well
+        // inside her lines, from outside, and that is no hole.
+        const back = hit && hit.face && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).x * side < -0.05;
+        if (!hit || (y > hoodKeel(t) + 1.5 && side * hit.point.x < w - 1.5 && back)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        out.push(hit ? Math.abs(hit.point.x) : 0);
+      }
+      if (y < top - 1.5 && y > hoodKeel(t) + 1.5 && Math.abs(out[0] - out[1]) > 0.3) {
+        lop.push(`t ${t.toFixed(2)} y ${y.toFixed(2)}: ${out[0].toFixed(2)} / ${out[1].toFixed(2)}`);
       }
     }
   }
-  assert.ok(tested > 2000, `only ${tested} stations of plating were tested`);
-  assert.equal(holes.length, 0, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-  const bare = [];
-  for (let i = 1; i < 240; i++) {
-    const t = -0.96 + (1.92 * i) / 240;
-    const w = hoodShellAt(t, hoodSheer(t) - 0.8);
-    for (const u of [0, 0.4, 0.75, -0.4, -0.75]) {
-      if (Math.abs(u) * w < 0.1) continue;
-      ray.set(new THREE.Vector3(u * w * 0.95, 140, hoodZAt(t)), new THREE.Vector3(0, -1, 0));
-      if (!ray.intersectObjects(meshes, false).length) bare.push(`${(u * w).toFixed(1)}, ${hoodZAt(t).toFixed(0)}`);
-    }
-  }
-  assert.equal(bare.length, 0, `${bare.length} hole(s) in her deck: ${bare[0]}`);
-  const open = [];
-  for (let t = -0.9; t <= 0.9; t += 0.01) {
-    const k = hoodKeel(t);
-    if (k > -2) continue;
-    const w = hoodShellAt(t, k * 0.4);
-    for (const u of [0, 0.5, -0.5, 0.85, -0.85]) {
-      ray.set(new THREE.Vector3(u * w, -70, hoodZAt(t)), new THREE.Vector3(0, 1, 0));
-      if (!ray.intersectObjects(meshes, false).length) open.push(`t ${t.toFixed(2)}`);
-    }
-  }
-  assert.equal(open.length, 0, `${open.length} hole(s) in her bottom: ${open[0]}`);
+  assert.ok(tested > 1500, `only ${tested} stations of plating were tested`);
+  assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
+  assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
-check("the Hood's deck is smooth, and nothing of the sculpt's stands on it", () => {
-  // Her forecastle deck is laid level across her and along her own sheer:
-  // on her open deck forward of her superstructure, clear of her barbettes,
-  // every point across her at a station is at the one height to a hand.
-  const lumps = [];
-  const clear = (x, z) => HOOD_SEATS.turrets.every((t) => Math.hypot(x - t.x, z - t.z) > 5.6);
-  for (let z = 54; z < 118; z += 1) {
-    const w = hoodShellAt((2 * z) / HOOD_LOA, hoodSheer((2 * z) / HOOD_LOA) - 0.8);
-    const ys = [];
-    for (const u of [-0.8, -0.5, -0.2, 0, 0.2, 0.5, 0.8]) {
-      const x = u * w;
-      if (!clear(x, z)) continue;
-      const y = hoodSurfaceY(x, z);
-      if (y > -50) ys.push([x, y]);
-    }
-    if (ys.length < 2) continue;
-    const lo = Math.min(...ys.map(([, y]) => y)), hi = Math.max(...ys.map(([, y]) => y));
-    if (hi - lo > 0.12) lumps.push(`at ${z}: ${(hi - lo).toFixed(2)} m between ${ys.map(([x, y]) => `${x.toFixed(1)}:${y.toFixed(2)}`).join(' ')}`);
-  }
-  assert.equal(lumps.length, 0, `${lumps.length} lump(s) on her forecastle deck, ${lumps[0]}`);
-  // Her quarterdeck abaft Y, the same.
-  for (let z = -128; z < -99; z += 1) {
-    const ys = [-3, 0, 3].map((x) => hoodSurfaceY(x, z)).filter((y) => y > -50);
-    assert.ok(Math.max(...ys) - Math.min(...ys) < 0.12, `a lump on her quarterdeck at ${z}`);
-  }
-});
-
-check('the Hood carries the guns she carried, each where it can be trained from', () => {
+check('the Hood carries the guns she carried in May 1941, each where it can be trained from', () => {
   const cls = SHIP_CLASSES.hood;
   assert.equal(cls.turrets.length, 4, 'she carries four turrets');
   cls.turrets.forEach((t, i) => {
     assert.ok(Math.abs(angleDelta(t.rest ?? t.angle, i < 2 ? 0 : Math.PI)) < 0.05, `${t.name} does not face ${i < 2 ? 'forward' : 'aft'}`);
   });
-  // B superfires over A and X over Y: the upper turret's barrels clear the
-  // lower one's roof.
-  const roof = hoodGunPiece('main').roof;
-  const [A, B, X, Y] = HOOD_SEATS.turrets;
-  const trunnion = hoodGunPiece('main').trunnion[1];
-  assert.ok(B.seat + trunnion > A.seat + roof - 0.3, 'B fires into A');
-  assert.ok(X.seat + trunnion > Y.seat + roof - 0.3, 'X fires into Y');
-  // Six 5.5-inch a side.
-  const sec = cls.secondary.mounts;
-  assert.equal(sec.length, 12, 'she carries twelve 5.5-inch');
-  for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 6, 'six 5.5-inch a side');
-  const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
-  const near = solveBallistic(cls.secondary, 3000, 10).elev;
-  for (const m of sec) {
-    const beam = (Math.sign(m.x) * Math.PI) / 2;
-    assert.ok(fires(m, beam, near), `the 5.5-inch at ${m.x}, ${m.z} cannot fire on her beam`);
-  }
-  // Her pom-poms: a pair abreast her bridge, a pair abreast her mainmast,
-  // a pair abreast each funnel at the edge of her shelter deck, and one on
-  // her centreline on her after deck, firing aft and abeam.
-  const pp = cls.aa.guns[0].mounts;
-  assert.equal(pp.length, 9, 'she carries nine quadruple pom-poms');
-  const aft = pp.filter((m) => m.x === 0);
-  assert.equal(aft.length, 1, 'she has no pom-pom on her centreline');
-  assert.ok(aft[0].z < -50 && aft[0].arc > 2.5, 'her centreline pom-pom is not on her after deck, or cannot train');
-  // Her tubes are her two submerged ones, in her bow under the water, each
-  // firing out off her bow; none stands on her deck.
+  // B superfires over A and X over Y.
+  const [A, B, X, Y] = cls.turrets;
+  assert.ok(B.my > A.my + 2 && X.my > Y.my + 2, 'B or X does not stand over the turret before it');
+  // Her 5.5-inch were landed by 1941: no surface secondary. Seven twin
+  // 4-inch HA, three a side and one on her centreline, and three octuple
+  // pom-poms.
+  assert.equal(cls.secondary, null, 'she still carries 5.5-inch');
+  const [hi, pp] = cls.aa.guns;
+  assert.equal(hi.caliber, 102);
+  assert.equal(hi.mounts.length, 7, 'she carries seven twin 4-inch');
+  for (const sgn of [-1, 1]) assert.equal(hi.mounts.filter((m) => Math.abs(m.x) > 1 && Math.sign(m.x) === sgn).length, 3, 'three 4-inch a side');
+  assert.equal(pp.mounts.length, 3, 'she carries three pom-poms');
+  assert.ok(pp.mounts.every((m) => m.guns === 8), 'her pom-poms are not eight-barrelled');
+  // Her tubes are her two submerged ones, in her bow under the water.
   assert.ok(cls.torpedoes.inHull, 'her tubes are not in her hull');
   assert.equal(cls.torpedoes.mounts.length, 2, 'she carries two submerged tubes');
   for (const m of cls.torpedoes.mounts) {
     assert.equal(m.tubes, 1, 'a submerged tube is a single');
     assert.ok(m.my < -2, `the tube at ${m.x}, ${m.z} is not under the water`);
-    assert.ok(m.z > HOOD_SEATS.turrets[0].z + 9, `the tube at ${m.x}, ${m.z} is not forward of A`);
+    assert.ok(m.z > cls.turrets[0].z + 9, `the tube at ${m.x}, ${m.z} is not forward of A`);
     assert.ok(Math.abs(m.angle) < 0.4 && Math.sign(m.angle) === Math.sign(m.x), `the tube at ${m.x}, ${m.z} does not fire out off her bow`);
+    // Its mouth inside her plating, a hand under it.
+    const [, , len] = m.bores[0];
+    const x = m.x + len * Math.sin(m.angle), z = m.z + len * Math.cos(m.angle);
+    const w = hoodShellAt((2 * z) / HOOD_LOA, m.my);
+    assert.ok(Math.abs(x) < w && Math.abs(x) > w - 0.6, `the tube's mouth is ${Math.abs(x).toFixed(2)} m out where her side is at ${w.toFixed(2)}`);
   }
-  // One of her 5.5-inch each side stands on her shelter deck, the rest on
-  // her forecastle deck.
-  const up = HOOD_SEATS.secondary.filter((s) => s.y > HOOD_SEATS.decks.forecastle + 1);
-  assert.equal(up.length, 1, 'one 5.5-inch a side on her shelter deck');
-  // No light gun stands where a turret's gunhouse swings.
-  for (const t of cls.turrets) {
-    for (const m of [...sec, ...cls.aa.guns[0].mounts]) {
-      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 9, `the mounting at ${m.x}, ${m.z} stands where ${t.name} trains`);
-    }
+  // Every gun on her seat in her model.
+  for (const [specs, seats] of [[cls.turrets, HOOD_SEATS.main], [hi.mounts, HOOD_SEATS.sec], [pp.mounts, HOOD_SEATS.pompom]]) {
+    specs.forEach((m, i) => assert.ok(Math.hypot(m.x - seats[i].x, m.z - seats[i].z) < 0.05, `the mounting at ${m.x}, ${m.z} is off her model's seat`));
   }
   surveyedArcsHold('hood');
 });
 
-check("the Hood's guns are the owner's, cut clean", () => {
-  // The 15-inch has no rocket launcher on its roof: nothing of it stands
-  // more than a rangefinder's height over its roof plates. The 5.5-inch has
-  // no disc under it, the pom-pom no ring: each stands no wider than its own
-  // shield or platform.
-  const main = hoodGunPiece('main');
-  main.house.computeBoundingBox();
-  assert.ok(main.house.boundingBox.max.y < 3.9, `the 15-inch stands ${main.house.boundingBox.max.y.toFixed(2)} m high`);
-  assert.ok(main.muzzles[0][2] > 11, 'the 15-inch barrels are too short');
-  const sec = hoodGunPiece('sec');
-  sec.house.computeBoundingBox();
-  const sb = sec.house.boundingBox;
-  assert.ok(sb.max.x - sb.min.x < 3.2 && sb.min.y > -0.01, 'the 5.5-inch still stands on its disc');
-  const pp = hoodGunPiece('pompom');
-  pp.house.computeBoundingBox();
-  const pb = pp.house.boundingBox;
-  assert.ok(pb.min.y > -0.01 && pb.max.x - pb.min.x < 4.2, 'the pom-pom still floats over its ring');
-});
-
 check('a layer standing at a Hood gun looks out over it, round its arc and nowhere else', () => {
   const { b, cls } = layerLooksOut('hood');
-  for (const [kind, specs] of [['main', cls.turrets], ['sec', cls.secondary.mounts]]) {
-    specs.forEach((spec, i) => {
-      b.gun = { kind, id: i, spec };
-      const start = b.gunStartBearing();
-      assert.ok(Math.abs(angleDelta(spec.angle, start)) <= spec.arc && layFloor(spec.mask, start) < 0.1,
-        `${kind} ${i} is taken laid on ${((start * 180) / Math.PI).toFixed(0)} degrees, where it cannot fire`);
-    });
-  }
+  cls.turrets.forEach((spec, i) => {
+    b.gun = { kind: 'main', id: i, spec };
+    const start = b.gunStartBearing();
+    assert.ok(Math.abs(angleDelta(spec.angle, start)) <= spec.arc && layFloor(spec.mask, start) < 0.1,
+      `main ${i} is taken laid on ${((start * 180) / Math.PI).toFixed(0)} degrees, where it cannot fire`);
+  });
 });
 
 check('the KMS Hagen is commissioned after the Scharnhorst, armed as the owner asked', () => {

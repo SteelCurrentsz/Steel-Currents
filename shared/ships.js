@@ -8125,8 +8125,8 @@ export const SHIP_CLASSES = {
       // barbette, each angled out a little off her bow to a sluice door in
       // her side three and a half metres under the water.
       mounts: [
-        { id: 0, x: 2.4, z: 86.0, angle: 0.2, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 12.3]] },
-        { id: 1, x: -2.4, z: 86.0, angle: -0.2, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 12.3]] },
+        { id: 0, x: 2.4, z: 86.0, angle: 0.2, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 10.4]] },
+        { id: 1, x: -2.4, z: 86.0, angle: -0.2, arc: 0.3, tubes: 1, my: -3.6, bores: [[0, -3.6, 10.4]] },
       ],
       // The mk4: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk4',
@@ -8134,7 +8134,7 @@ export const SHIP_CLASSES = {
       tubeLabel: '21"',
       // Breech to the end of the tube, a pace inside the sluice door in her
       // side the fish leaves by.
-      reach: 12.3,
+      reach: 10.4,
       inHull: true,
       // The tube does not train: the gyro angle set on the fish turns it a
       // few degrees off the line of the tube once it is out.
@@ -8144,7 +8144,7 @@ export const SHIP_CLASSES = {
       // Under the water: the fish is pushed out along its tube, through the
       // sluice in her side, and runs once it is clear of her.
       launch: {
-        eject: 9, stagger: 0, lanes: [0], lie: 3.1, muzzle: 12.3, wet: true, clear: 4.5,
+        eject: 9, stagger: 0, lanes: [0], lie: 3.1, muzzle: 10.4, wet: true, clear: 4.5,
         fish: { len: 6.0, r: 0.267, kind: 'mk15' },
       },
     },
