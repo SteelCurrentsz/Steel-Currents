@@ -22,7 +22,7 @@ const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [null, [0.0, 48.57], null], tubes: [[6.85, -2.95], [-6.83, -2.95]]},
+  pivots: {main: [[0.0, 59.89], [0.0, 48.92], [0.0, -53.35]], tubes: [[6.85, -2.95], [-6.83, -2.95]]},
   name: 'Kirov', script: 'build/prepare-kirov-hull.mjs',
   src: 'assets/models/soviet_cruiser_voroshilov-maximum-compressed.glb',
   out: 'client/js/render/kirovHull.data.js',
@@ -39,11 +39,13 @@ await prepare({
     // Her three triple 180 mm/57 MK-3-180: No.1 on her forecastle and No.2
     // superfiring over it, trained ahead, and No.3 aft, trained astern.
     main: { boxes: [
-      box(-4.6, 4.6, 6.0, 11.0, 54.0, 72.0),
+      // The lockers and reels on her deck under No.1's and No.3's barrels are
+      // her deck's: cut in with the turrets, they swung round when trained,
+      // and seated at the middle of a foot that took them in, the turrets
+      // swung 2 m off their rings (measured: R 3.18 m, No.1 z 59.89, No.3 -53.33).
+      { ...box(-4.6, 4.6, 6.0, 11.0, 54.0, 72.0), not: [{ y: [6.0, 8.0], z: [64.0, 72.0] }, { x: [1.35, 4.6], y: [6.0, 9.5], z: [64.0, 72.0] }, { x: [-4.6, -1.35], y: [6.0, 9.5], z: [64.0, 72.0] }] },
       box(-4.6, 4.6, 8.4, 13.2, 42.0, 62.0),
-      // A deck fitting under her after turret's barrels, 8 m abaft its ring,
-      // is her deck's: cut in with the turret, it swung round when trained.
-      { ...box(-4.6, 4.6, 5.4, 9.4, -66.0, -48.0), not: [{ y: [5.0, 6.2], z: [-66.0, -62.5] }] },
+      { ...box(-4.6, 4.6, 5.4, 9.4, -66.0, -48.0), not: [{ y: [5.0, 6.5], z: [-66.0, -57.0] }, { x: [1.35, 4.6], y: [5.0, 7.6], z: [-66.0, -57.0] }, { x: [-4.6, -1.35], y: [5.0, 7.6], z: [-66.0, -57.0] }] },
     ], gun: { whole: true, tris: 2400, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her six single 100 mm/56 B-34, three a side abreast her after funnel.
     sec: { boxes: [...pair(4.2, 9.0, 4.6, 10.8, -16.9, -9.9), ...pair(4.2, 9.0, 4.6, 10.8, -23.7, -16.9), ...pair(4.2, 9.0, 4.6, 10.8, -32.8, -25.9)],
