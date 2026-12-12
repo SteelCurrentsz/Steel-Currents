@@ -29,6 +29,9 @@ const rests = (mounts) => order(mounts).map((m) => m.rest ?? m.angle);
 const AA = CLS.aa.guns.flatMap((g) => g.mounts);
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 60.2], [0.0, 51.77], [0.0, 43.3], [0.0, -49.36], [0.0, -57.93]]},
   name: 'Takao', script: 'build/prepare-takao-hull.mjs',
   src: 'assets/models/TakaonMaya-maximum-compressed.glb', out: 'client/js/render/takaoHull.data.js',
   credit: '"Japanese Cruiser Atago" by kriss50 (https://skfb.ly/ptQuP), CC BY 4.0',
