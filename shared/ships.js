@@ -10758,7 +10758,7 @@ export const SHIP_CLASSES = {
           ] },
         // And her eight twin Oerlikons, on her 01 level abreast her funnels
         // and on her quarterdeck.
-        { name: '20mm twin Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, build: 'twinOerlikon',
+        { name: '20mm twin Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer2',
           mounts: [
             { x: 9.5, z: -7, angle: 1.57, arc: 1.7, rest: Math.PI / 2, guns: 2, my: 8.67 },
             { x: -9.5, z: -7, angle: -1.57, arc: 1.7, rest: -Math.PI / 2, guns: 2, my: 8.67 },

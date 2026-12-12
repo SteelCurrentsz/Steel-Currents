@@ -108,4 +108,6 @@ const at = (name) => SHIP_CLASSES.northcarolina.aa.guns.find((g) => g.name === n
 await plantGuns(OUT, {
   aa4: { from: ['alaska', 'quad'], r: 1.2, at: at('40mm Bofors') },
   oer: { from: ['alaska', 'oer'], r: 0.5, at: at('20mm Oerlikon') },
+  // Her twin Oerlikons, the Oregon's model's own (no gun built in code).
+  oer2: { from: ['oregon', 'aa20t'], r: 0.5, at: at('20mm twin Oerlikon') },
 }, GEAR);
