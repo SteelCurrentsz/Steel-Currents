@@ -30,6 +30,9 @@ const around = (nodes) => (x0, x1, y0, y1, z0, z1) => ({ x: [x0 - 0.25, x1 + 0.2
 const tri = around(TRIPLES), ha = around(HA), pom = around(POMPOM), mg = around(VICKERS);
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 61.0], null, [0.0, -78.22]], pom: [null, null, [0.0, -53.92]]},
   name: 'Repulse', script: 'build/prepare-repulse-hull.mjs',
   src: 'assets/models/hms_repulse_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/repulseHull.data.js',

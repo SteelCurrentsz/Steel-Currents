@@ -43,6 +43,9 @@ const STAY2 = { x: [-1.6, 1.6], y: [11.3, 16.6], z: [42.8, 45.4], hullToo: true 
 const STAY3 = { x: [-1.6, 1.6], y: [11.3, 16.6], z: [-40.3, -37.7], hullToo: true };
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[-0.34, 57.69], [0.0, 44.22], [0.0, -51.48], [0.0, -39.19]], sec: [[-8.31, 18.82], [8.36, 18.82], [-8.31, 8.25], [8.35, 8.25], [-8.38, -3.99], [8.31, -3.99]]},
   name: 'Yodo', script: 'build/prepare-yodo-hull.mjs',
   src: 'assets/models/japanese_light_cruiser_x-kuzuryu-maximum-compressed.glb',
   out: 'client/js/render/yodoHull.data.js',
