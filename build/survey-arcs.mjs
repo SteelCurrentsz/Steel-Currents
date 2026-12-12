@@ -4,6 +4,8 @@
 //
 //   node build/survey-arcs.mjs takao [--json]
 //
+// AACEIL=deg: how high a light gun may be laid to be trained past something
+// (25 deg by default).
 // ONLY=turret|sec|aa|torp limits it to one battery and IDX=4-7 to some of its
 // mountings; SAVE=file.json keeps what was measured and FROM=a.json,b.json
 // works the arcs out from earlier runs instead of measuring -- so a ship can
@@ -232,10 +234,14 @@ function surveyAll() {
     // The least it can be laid at on each bearing, up to the most it would
     // be laid at to be trained past something.
     const low = new Array(360).fill(Infinity);
+    // AACEIL=deg lets a light gun be raised that far to be trained past
+    // something: an Oerlikon in a row of them goes round over its
+    // neighbours' shields.
+    const ceiling = e.kind === 'aa' && process.env.AACEIL ? +process.env.AACEIL * DEG : K.ceiling;
     for (let d = 0; d < 360; d++) {
       const b = wrap(d * DEG);
       for (const el of E) {
-        if (el > Math.max(K.ceiling, e.stops.min) + 1e-9) break;
+        if (el > Math.max(ceiling, e.stops.min) + 1e-9) break;
         if (clearAt(b, el)) { low[d] = el; break; }
       }
     }
