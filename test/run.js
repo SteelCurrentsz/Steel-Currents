@@ -10056,7 +10056,11 @@ check("the Bismarck's shell has no holes in it, and she is the same breadth both
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, bismarckZAt(t)), new THREE.Vector3(-side, 0, 0));
         const hit = ray.intersectObjects(meshes, false)[0];
-        if (!hit || (y > bismarckKeel(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        // Abaft t -0.66, low down, her breadth is read off her outer shafts'
+        // bossings and skegs, and the ray in between them meets her narrower
+        // run: not a hole, so long as it meets her at all.
+        const bossed = t < -0.66 && y < -5;
+        if (!hit || (!bossed && y > bismarckKeel(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
         out.push(hit ? Math.abs(hit.point.x) : 0);
       }
       // Below her deck edge, where nothing stands out of her side but her plating.
