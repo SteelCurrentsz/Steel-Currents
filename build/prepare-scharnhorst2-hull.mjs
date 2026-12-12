@@ -62,7 +62,8 @@ await prepare({
     dp: { boxes: [
       ...pair(9.2, 1.8, 5.4, 13.2, 7.1, 10.0, DP), ...pair(12.37, 1.8, -4.6, 2.9, 7.1, 10.0, DP),
       ...pair(9.12, 1.8, -17.3, -9.7, 7.1, 10.0, DP), bx(0, 1.8, -57.6, -50.1, 7.1, 9.8, DP),
-    ], gun: { guns: 2, minLen: 0.6, tris: 1800, barrelTris: 200 } },
+    // Three are drawn level but were read raised 60 deg off their ammunition rails.
+    ], gun: { guns: 2, minLen: 0.6, tris: 1800, barrelTris: 200, per: { 2: { pitch: 0 }, 4: { pitch: 0 }, 6: { pitch: 0 } } } },
     aa37: { boxes: [
       ...pair(8.7, 2.8, 14.9, 20.2, 8.7, 11.2, A37), bx(0, 2.8, -12.9, -7.6, 17.6, 20.2, A37),
       ...pair(5.85, 2.8, -30.6, -25.6, 10.1, 12.6, A37), bx(-0.8, 2.6, 39.6, 44.6, 13.2, 15.7, A37),
