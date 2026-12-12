@@ -96,6 +96,38 @@ export function shellAt(t, y) {
 }
 /** Her lines, for the interior and the tests. */
 export const LINES = { loa: LOA, sheer: deckOver, keelY, shellAt, zAt };
+
+/**
+ * Her lines as her interior takes them. Her measured lines read her wing
+ * shafts, brackets and screws aft as her side (11 m out at 8 m down, where
+ * her run is 2 m across), and her insides were laid out to them, below her
+ * plating. Under her waterline and abaft her broadest station a section is
+ * never broader than the one before it.
+ */
+const innerHalf = (() => {
+  const half = Float32Array.from(L.half);
+  let widest = 0;
+  const wl = Math.max(0, Math.min(L.ny - 1, Math.round((0 - L.y0) / L.dy)));
+  for (let i = 0; i < L.nz; i++) if (L.half[i * L.ny + wl] > L.half[widest * L.ny + wl]) widest = i;
+  for (let j = 0; j < wl; j++) {
+    for (let i = widest - 1; i >= 0; i--) {
+      const k = i * L.ny + j;
+      half[k] = Math.min(half[k], half[k + L.ny]);
+    }
+  }
+  return half;
+})();
+function innerShellAt(t, y) {
+  const f = along(zAt(t));
+  const g = Math.max(0, Math.min(L.ny - 1.0001, (y - L.y0) / L.dy));
+  const i = Math.floor(f);
+  const j = Math.floor(g);
+  const u = f - i;
+  const v = g - j;
+  const at = (a, b) => innerHalf[Math.min(L.nz - 1, a) * L.ny + Math.min(L.ny - 1, b)];
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v)
+    + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
 const INNER_BOTTOM = 0.15;
 /** Where her deck is at (0, z): her own surface on the centreline. */
 export const deckAt = (z) => soyuzSurfaceY(0, z);
@@ -308,7 +340,7 @@ const STATIC = [
 export function buildSoyuz() {
   const g = new THREE.Group();
   for (const [, build] of STATIC) build(g);
-  buildInterior(g, { loa: LOA, shellAt, keelY: (t) => keelY(t) + INNER_BOTTOM, sheer: deckOver, zAt });
+  buildInterior(g, { loa: LOA, shellAt: innerShellAt, keelY: (t) => keelY(t) + INNER_BOTTOM, sheer: deckOver, zAt });
   mergeStatic(g, bySection(LOA));
   const turrets = mainBattery(g);
   mountings(g);
