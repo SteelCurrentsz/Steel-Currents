@@ -47,10 +47,19 @@ await prepare({
     // Taken in that order, each takes what stands in its own box and none of
     // the next's.
     main: { boxes: [
-      { x: [-3.6, 3.6], y: [2.7, 8.7], z: [52.0, 67.2], },
-      { x: [-3.6, 3.6], y: [5.1, 11.9], z: [43.9, 59.2], },
-      { x: [-3.6, 3.6], y: [0.7, 7.6], z: [-60.6, -44.5], },
-    ], gun: { whole: true, tris: 3000, error: 0.005, rests: [0, 0, Math.PI] } },
+      // Each box runs out over her barrels' muzzles (the model's node 67),
+      // leaving the deck fittings under them to her hull.
+      { x: [-3.6, 3.6], y: [2.7, 8.7], z: [52.0, 69.0], not: [{ x: [-3.6, 3.6], y: [2.7, 7.3], z: [63.8, 69.1] }] },
+      { x: [-3.6, 3.6], y: [5.1, 11.9], z: [43.9, 60.5], not: [{ x: [-3.6, 3.6], y: [5.1, 9.9], z: [59.2, 60.6] }] },
+      { x: [-3.6, 3.6], y: [0.7, 7.6], z: [-62.0, -44.5], not: [{ x: [-3.6, 3.6], y: [0.7, 6.2], z: [-62.1, -60.6] }] },
+    ], gun: { guns: 2, minLen: 6, barrelTris: 900, bagsUp: true, bagR: 1.0, bagReach: 1.2, test: (q) => {
+        const w = q.px1 - q.px0, h = q.py1 - q.py0, l = q.pz1 - q.pz0;
+        // Her barrels (node 67), the liners in their bores (node 64), and
+        // each barrel's sleeve with its blast bag (node 21), whole.
+        return (w > 0.5 && w < 0.7 && h > 0.5 && h < 0.7 && l > 8.5)
+          || (w > 0.15 && w < 0.25 && h > 0.15 && h < 0.25 && l > 3 && l < 3.3)
+          || (w > 0.7 && w < 0.85 && h > 1.6 && h < 1.95 && l > 3 && l < 3.3);
+      }, faceFromRoot: -2.5, pitch: 0, pivots: [[-0.02, 59.398], [0.136, 48.89], [0.019, -52.826]], tris: 3000, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her four single 12 cm/45 10th Year Type high-angle guns, in sponsons
     // two a side on her upper deck abreast her funnels, trained out on her beam.
     sec: { boxes: [ha(1, 8.0), ha(-1, 8.0), ha(1, 0.2), ha(-1, 0.2)],
