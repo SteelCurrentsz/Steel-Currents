@@ -88,8 +88,6 @@ const SCULPTED = {
   mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { KRISS.agincourt = m.buildAgincourt; }),
-  // And the Tiger, off the owner's models of her (see tiger.js).
-  tiger: () => import('./tiger.js').then((m) => { KRISS.tiger = m.buildTiger; }),
   // And the Kongo, off the owner's model of her, in the Satsuma's look (see kongo.js).
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
   // And the Yumihari, on the Kongo's model made over (see yumihari.js).
@@ -150,7 +148,6 @@ const SCULPTED = {
   fiji: () => import('./fiji.js').then((m) => { KRISS.fiji = m.buildFiji; }),
   lion: () => import('./lion.js').then((m) => { KRISS.lion = m.buildLion; }),
   gato: () => import('./gato.js').then((m) => { KRISS.gato = m.buildGato; }),
-  i53: () => import('./i53.js').then((m) => { KRISS.i53 = m.buildI53; }),
   cleveland: () => import('./cleveland.js').then((m) => { KRISS.cleveland = m.buildCleveland; }),
   sboat: () => import('./sboat.js').then((m) => { KRISS.sboat = m.buildSboat; }),
   surcouf: () => import('./surcouf.js').then((m) => { KRISS.surcouf = m.buildSurcouf; }),

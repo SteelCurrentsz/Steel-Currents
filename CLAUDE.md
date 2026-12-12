@@ -914,3 +914,12 @@ cut off its display stand by `build/prepare-bomb.mjs` into
 `render/bombModel.data.js` and fitted by `render/bombModel.js`.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
+
+## ToBeAdded (ships out of the game for now)
+
+`ToBeAdded/` holds HMS Tiger and the I-53, taken out of the game (Dec 2026)
+at the owner's asking but kept whole: their class entries
+(`shipClasses.js`), render, hull data, build scripts, source models and
+tests. Nothing loads it and it is not shipped. Its README says how to put a
+ship back. The Kaiten code stays in the game, unused; the Tiger I tank is
+untouched.
