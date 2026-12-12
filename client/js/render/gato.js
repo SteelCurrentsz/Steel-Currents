@@ -13,8 +13,9 @@
 // Her hull, her casing and her conning tower are the model -- "Gato Sub" by
 // AcesWild1965, under Creative Commons Attribution 4.0 -- cut by
 // build/prepare-gato-hull.mjs (see build/kriss-hull.mjs), and put together by
-// krissShip.js. The model draws no guns: her 5"/25 abaft her tower and her
-// two Oerlikons on its gun decks are the fleet's own mountings. Her tubes are
+// krissShip.js. The model draws no guns: her 5"/25 abaft her tower is the
+// Indianapolis's model's and her two Oerlikons on its gun decks the Alaska's
+// (build/prepare-gato-hull.mjs plants them). Her tubes are
 // in her hull; she dives as every boat here does (see scene.js).
 import * as D from './gatoHull.data.js';
 import { krissShip } from './krissShip.js';

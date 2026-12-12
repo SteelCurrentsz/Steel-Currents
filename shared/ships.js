@@ -26385,7 +26385,7 @@ Object.assign(SHIP_CLASSES, {
     // in place of their 3"/50s, on her after deck abaft her tower. It drowns
     // with the boat.
     secondary: {
-      name: '5"/25 Mk 17 wet mount', role: 'surface', build: 'fiveInch25',
+      name: '5"/25 Mk 17 wet mount', role: 'surface', piece: 'sec',
       elev: { min: -0.17, max: 0.7 },
       // The Ranger's gun and her shell, served off a pitching casing.
       caliber: 127, reload: 4.0, traverse: 0.25, range: 7400, sigma: 1.4,
@@ -26399,7 +26399,7 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 1800, dps: 14,
       guns: [
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, elev: { min: -0.17, max: 1.48 }, build: 'oerlikon',
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, elev: { min: -0.17, max: 1.48 }, piece: 'oer',
           mounts: [
           { x: 0, z: 14.0, y: 3.93, angle: 0, arc: 2.4, rest: 0, guns: 1, my: 5.2 },
           { x: 0, z: 5.6, y: 3.93, angle: Math.PI, arc: 2.4, rest: Math.PI, guns: 1, my: 5.2 },

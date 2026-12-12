@@ -16,6 +16,7 @@
 //   node build/prepare-gato-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { BOOT } from './kriss-paints.mjs';
+import { plantGuns } from './borrow-guns.mjs';
 
 // Measure 9: the fleet boats' black, their decks a little lighter.
 const PAINTS = { light: 0x3a3d40, hull: 0x2a2c2f, deck: 0x45474a, dark: 0x1e2023, boot: 0x16181a, bottom: 0x2b2d2b };
@@ -44,3 +45,11 @@ await prepare({
   removeFaces: [{ x: [-0.3, 0.3], y: [2.4, 11.5], z: [-21.5, 8.2], minLen: 4 }],
   kinds: {},
 });
+
+// Her model draws no guns, so hers are other models' own (no gun built in
+// code), in her black: her 5"/25 abaft her tower the Indianapolis's 5"/25,
+// her two Oerlikons on its gun decks the Alaska's.
+await plantGuns('client/js/render/gatoHull.data.js', {
+  sec: { from: ['indianapolis', 'sec'], r: 0.8, at: [[0, -3.5, Math.PI]] },
+  oer: { from: ['alaska', 'oer'], r: 0.5, at: [[0, 14, 0], [0, 5.6, Math.PI]] },
+}, { paint: [[0x16, 0x17, 0x19], [0x0b, 0x0b, 0x0c]] });
