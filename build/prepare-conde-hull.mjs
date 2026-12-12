@@ -23,7 +23,7 @@ const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [[0.0, 64.05], [0.0, 43.9], [0.0, -63.75]]},
+  pivots: {main: [[0.0, 63.27], [0.0, 43.9], [0.0, -63.74]]},
   name: 'Conde', script: 'build/prepare-conde-hull.mjs',
   src: 'assets/models/conde-maximum-compressed.glb',
   out: 'client/js/render/condeHull.data.js',

@@ -3788,15 +3788,15 @@ export const SHIP_CLASSES = {
     armor: { belt: 143, deck: 51, citadel: 143, bow: 25, superstructure: 16 },
     turrets: [
       // Each where the model stands it (see build/prepare-brooklyn-hull.mjs).
-      { id: 0, name: '1', x: 0, z: 56.932, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.89 },
-      { id: 1, name: '2', x: 0, z: 44.779, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 10.41 },
+      { id: 0, name: '1', x: 0, z: 57.86, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.89 },
+      { id: 1, name: '2', x: 0, z: 45.71, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 10.41 },
       // No.3, down on her main deck between No.2's barbette and her bridge,
       // faces astern and fires on either beam: never dead astern, into the
       // face of her own bridge (the arc survey finds her fire dead there).
-      { id: 2, name: '3', x: 0, z: 34.578, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 3, my: 8.17,
+      { id: 2, name: '3', x: 0, z: 33.65, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 3, my: 8.17,
         mask: [[2.69, -2.69]] },
-      { id: 3, name: '4', x: 0, z: -43.75, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.67 },
-      { id: 4, name: '5', x: 0, z: -54.072, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 8.63 },
+      { id: 3, name: '4', x: 0, z: -44.68, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.67 },
+      { id: 4, name: '5', x: 0, z: -55, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 8.63 },
     ],
     gun: {
       name: '6"/47 Mk 16', role: 'surface',
@@ -3838,10 +3838,10 @@ export const SHIP_CLASSES = {
         // after superstructure, facing astern.
         { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, piece: 'quad',
           mounts: [
-            { x: -6.31, z: 2.435, angle: -1.57, arc: 1.75, rest: -Math.PI / 2, guns: 4, my: 11.19 },
-            { x: 6.311, z: 2.435, angle: 1.57, arc: 1.75, rest: Math.PI / 2, guns: 4, my: 11.19 },
-            { x: -2.424, z: -31.537, angle: -2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
-            { x: 2.424, z: -31.537, angle: 2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
+            { x: -6.73, z: 2.43, angle: -1.57, arc: 1.75, rest: -Math.PI / 2, guns: 4, my: 11.19 },
+            { x: 6.73, z: 2.44, angle: 1.57, arc: 1.75, rest: Math.PI / 2, guns: 4, my: 11.19 },
+            { x: -2.42, z: -31.96, angle: -2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
+            { x: 2.43, z: -31.96, angle: 2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
           ] },
         // And her two twin 40 mm, on her forecastle ahead of No.1.
         { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, build: 'twinBofors',
@@ -16030,7 +16030,7 @@ export const SHIP_CLASSES = {
       // No.1 on her forecastle and No.2 superfiring over it, trained ahead,
       // and No.3 on her quarterdeck, trained astern, each where the model
       // stood it.
-      { id: 0, name: 'No.1', x: -0.014, z: 56.706, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 7.26 },
+      { id: 0, name: 'No.1', x: 0, z: 57.3, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 7.26 },
       { id: 1, name: 'No.2', x: 0, z: 49.12, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 9.64 },
       { id: 2, name: 'No.3', x: 0, z: -49.93, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 2, my: 5.3 },
     ],
@@ -25378,9 +25378,9 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 150, deck: 80, citadel: 150, bow: 25, superstructure: 20 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 64.05, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7.65 },
+      { id: 0, name: 'No.1', x: 0, z: 63.27, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7.65 },
       { id: 1, name: 'No.2', x: 0, z: 43.9, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 10.23 },
-      { id: 2, name: 'No.3', x: 0, z: -63.75, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 7.32 },
+      { id: 2, name: 'No.3', x: 0, z: -63.74, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 7.32 },
     ],
     gun: {
       name: "240 mm/55", role: 'surface',

@@ -33,7 +33,7 @@ const ha = (side, z) => ({ x: side > 0 ? [4.9, 11.0] : [-11.0, -4.9], y: [4.4, 7
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [null, [0.0, 49.12], [0.0, -49.93]]},
+  pivots: {main: [[0.0, 57.3], [0.0, 49.12], [0.0, -49.93]]},
   name: 'Aoba', script: 'build/prepare-aoba-hull.mjs',
   src: 'assets/models/ijn_aoba_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/aobaHull.data.js',
