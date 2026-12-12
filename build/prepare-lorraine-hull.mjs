@@ -45,7 +45,7 @@ await prepare({
       box(-4.8, 4.8, 3.6, 6.55, 32.5, 50.8, 0),
       box(-4.8, 4.8, 4.6, 8.95, 15.4, 36.0, 0),
       box(-4.8, 4.8, 3.6, 6.6, -56.8, -38.5, 0),
-    ], gun: { whole: true, tris: 3200, error: 0.005, rests: [0, 0, Math.PI] } },
+    ], gun: { guns: 3, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 1.5, bagBack: 1.4, bagReach: 2, test: (q) => q.px1 - q.px0 < 0.69 && q.py1 - q.py0 < 0.69 && q.pz1 - q.pz0 > 6.16, faceFromRoot: 1.79, tris: 3200, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her twelve 138.6 mm Model 1910, six a side.
     sec: { boxes: [
       ...pair(7.52, 10.17, 3.01, 4.64, 6.16, 10.6),
