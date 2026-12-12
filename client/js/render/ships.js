@@ -41,7 +41,6 @@ import { composeDesign, donorsOf } from './composite.js';
  */
 let buildMonsterOne;
 let buildKgv, buildSoyuz, buildMissouri, buildBaltimore, buildMassachusetts,
-  buildYukikaze,
   buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -89,7 +88,6 @@ const SCULPTED = {
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
   // And the Yumihari, on the Kongo's model made over (see yumihari.js).
   yumihari: () => import('./yumihari.js').then((m) => { KRISS.yumihari = m.buildYumihari; }),
-  yukikaze: () => import('./yukikaze.js').then((m) => { buildYukikaze = m.buildYukikaze; }),
   fletcher: () => import('./fletcher.js').then((m) => { KRISS.fletcher = m.buildFletcher; }),
   evarts: () => import('./evarts.js').then((m) => { KRISS.evarts = m.buildEvarts; }),
   hclass: () => import('./hclass.js').then((m) => { KRISS.hclass = m.buildHClass; }),
@@ -202,6 +200,7 @@ const SCULPTED = {
   rodney: () => import('./rodney.js').then((m) => { KRISS.rodney = m.buildRodney; }),
   fuso: () => import('./fuso.js').then((m) => { KRISS.fuso = m.buildFuso; }),
   matsu: () => import('./matsu.js').then((m) => { KRISS.matsu = m.buildMatsu; }),
+  yukikaze: () => import('./yukikaze.js').then((m) => { KRISS.yukikaze = m.buildYukikaze; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
   grafzeppelin: () => import('./grafzeppelin.js').then((m) => { buildGrafZeppelin = m.buildGrafZeppelin; }),
@@ -1045,21 +1044,6 @@ function buildModel(classId) {
       tubeCaps: built.tubeCaps || null,
       // The aeroplane on her deck, where she works her own (the Surcouf's).
       deckPlane: built.deckPlane || undefined,
-    };
-  }
-
-  // And the Yukikaze: the owner's sculpts of her hull, her twin, her triple
-  // and her tubes.
-  if (cls.id === 'yukikaze') {
-    const built = buildYukikaze();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
     };
   }
 

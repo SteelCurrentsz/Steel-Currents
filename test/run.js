@@ -288,9 +288,8 @@ import {
 } from '../client/js/render/matsu.js';
 import {
   buildYukikaze, yukikazeCharges, shellAt as yukikazeShellAt, keelY as yukikazeKeel, deckOver as yukikazeSheer,
-  zAt as yukikazeZAt, LOA as YUKIKAZE_LOA,
+  zAt as yukikazeZAt, LOA as YUKIKAZE_LOA, MOUNT_SEATS as YUKIKAZE_SEATS,
 } from '../client/js/render/yukikaze.js';
-import { gunPiece as yukikazeGunPiece } from '../client/js/render/yukikazeHull.js';
 import {
   buildScharnhorst, scharnhorstParts, shellAt as scharnhorstShellAt, scharnhorstSurfaceY,
   deckOver as scharnhorstSheer, LOA as SCHARNHORST_LOA,
@@ -3251,7 +3250,7 @@ check('the Yukikaze is commissioned after the Matsu, before the Guangzhou', () =
   assert.ok(cls.depthCharges && cls.depthCharges.carried > 0, 'she carries no depth charges');
 });
 
-check("the Yukikaze's shell has no holes in it, and she is off the stand she was sculpted on", () => {
+check("the Yukikaze's shell has no holes in it", () => {
   // Her sides are fired at from abeam at every height her own lines say she
   // has a side at, and there has to be steel there; a ray dropped anywhere on
   // her deck has to land on something; and a ray sent up from under her keel
@@ -3311,7 +3310,7 @@ check("the Yukikaze's shell has no holes in it, and she is off the stand she was
   assert.ok(box.min.y > -SHIP_CLASSES.yukikaze.hull.draft - 0.3, `something of hers reaches ${box.min.y.toFixed(2)} m under her waterline amidships`);
 });
 
-check('the Yukikaze carries the guns she carried, each where it can be trained from', () => {
+check('the Yukikaze carries the guns her model gives her in 1945, each on its seat', () => {
   const cls = SHIP_CLASSES.yukikaze;
   assert.equal(cls.turrets.length, 2, 'she carries two 12.7 cm twins');
   cls.turrets.forEach((t, i) => {
@@ -3321,8 +3320,8 @@ check('the Yukikaze carries the guns she carried, each where it can be trained f
   });
   assert.ok(cls.turrets[0].z > 30 && cls.turrets[1].z < -30, 'her twins are not at her ends');
   const [triples, singles] = cls.aa.guns;
-  assert.equal(triples.mounts.length, 6, 'she carries six triple 25 mm');
-  assert.equal(singles.mounts.length, 8, 'she carries eight single 25 mm');
+  assert.equal(triples.mounts.length, 5, 'she carries five triple 25 mm');
+  assert.equal(singles.mounts.length, 14, 'she carries fourteen single 25 mm');
   assert.ok(singles.mounts.every((m) => m.guns === 1) && triples.mounts.every((m) => m.guns === 3));
   // Her banks of tubes are on her centreline and train out on both beams.
   for (const bank of cls.torpedoes.mounts) {
@@ -3345,40 +3344,39 @@ check('the Yukikaze carries the guns she carried, each where it can be trained f
   assert.ok(fires(cls.turrets[1], Math.PI, close), 'No.3 cannot fire over her stern');
   assert.ok(!fires(cls.turrets[0], Math.PI, close), 'No.1 fires flat through her own bridge');
   assert.ok(!fires(cls.turrets[1], 0, close), 'No.3 fires flat through her own superstructure');
+  for (const [specs, seats] of [[cls.turrets, YUKIKAZE_SEATS.main], [triples.mounts, YUKIKAZE_SEATS.aa3],
+    [singles.mounts, YUKIKAZE_SEATS.aa1], [cls.torpedoes.mounts, YUKIKAZE_SEATS.tubes]]) {
+    for (const m of specs) {
+      const d = Math.min(...seats.map((q) => Math.hypot(m.x - q.x, m.z - q.z)));
+      assert.ok(d < 0.05, `the mounting at ${m.x}, ${m.z} is ${d.toFixed(2)} m off her model's seat`);
+    }
+  }
   surveyedArcsHold('yukikaze');
 });
 
-check("the Yukikaze's guns are the owner's sculpts at their own size, and her 25 mm are light guns", () => {
-  const size = (kind) => {
-    const p = yukikazeGunPiece(kind);
-    p.house.computeBoundingBox();
-    const b = p.house.boundingBox.clone();
-    if (p.guns) {
-      p.guns.computeBoundingBox();
-      const g = p.guns.boundingBox.clone().translate(new THREE.Vector3(...p.trunnion));
-      b.union(g);
-    }
-    return b.getSize(new THREE.Vector3());
-  };
-  // The 25 mm triple is a gun a man stands behind: about three metres from
-  // the back of it to its muzzles and two high -- not the size of a turret.
-  const aa = size('aa');
-  assert.ok(aa.y > 1.5 && aa.y < 2.4, `her 25 mm triple is ${aa.y.toFixed(2)} m high`);
-  assert.ok(Math.max(aa.x, aa.z) < 3.4, `her 25 mm triple is ${Math.max(aa.x, aa.z).toFixed(2)} m across`);
-  const twin = size('twin');
-  assert.ok(twin.y > aa.y * 1.05 && twin.x > 4 && twin.x < 6, `her gunhouse is ${twin.x.toFixed(2)} m across and ${twin.y.toFixed(2)} high`);
-  const reachAA = Math.max(...yukikazeGunPiece('aa').muzzles.map((m) => m[2]));
-  assert.ok(reachAA > 1.2 && reachAA < 2.4, `her 25 mm barrels reach ${reachAA.toFixed(2)} m from their trunnions`);
-  const p = yukikazeGunPiece('twin');
-  assert.equal(p.muzzles.length, 2, 'her twin has not two muzzles');
-  assert.ok(p.muzzles.every((m) => m[2] > 3.5 && m[2] < 6), 'her twin\'s barrels are the wrong length');
-  // And her singles are smaller again: one barrel, under two metres high.
+check("the Yukikaze's guns are her model's at their own size, and her 25 mm are light guns", () => {
   const built = buildYukikaze();
-  const singles = built.aaMounts.slice(6);
-  assert.equal(singles.length, 8);
+  const size = (m) => new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+  // A C-type gunhouse: a little over five metres across, and well over
+  // twice a man's height.
+  for (const t of built.turrets) {
+    const b = size(t);
+    assert.ok(b.y > 2.4 && b.y < 4.6 && Math.min(b.x, b.z) > 4 && Math.min(b.x, b.z) < 6,
+      `a gunhouse of hers is ${b.x.toFixed(2)} x ${b.y.toFixed(2)} x ${b.z.toFixed(2)}`);
+    assert.equal(t.userData.muzzles.length, 2, 'a twin of hers has not two muzzles');
+  }
+  // The 25 mm triple is a gun a man stands behind, not a turret; the singles
+  // are smaller again: one barrel, under two metres high.
+  const triples = built.aaMounts.slice(0, 5), singles = built.aaMounts.slice(5);
+  assert.equal(singles.length, 14);
+  for (const m of triples) {
+    const b = size(m);
+    assert.ok(b.y > 0.9 && b.y < 2.6 && Math.max(b.x, b.z) < 3.6, `a triple 25 mm is ${b.x.toFixed(2)} x ${b.y.toFixed(2)} x ${b.z.toFixed(2)}`);
+    assert.ok(m.userData.muzzles.length >= 1, 'a triple 25 mm has nothing to fire from');
+  }
   for (const m of singles) {
-    const b = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
-    assert.ok(b.y < 2.0 && Math.max(b.x, b.z) < 2.6, `a single 25 mm is ${b.x.toFixed(2)} x ${b.y.toFixed(2)} x ${b.z.toFixed(2)}`);
+    const b = size(m);
+    assert.ok(b.y < 2.0 && Math.max(b.x, b.z) < 2.8, `a single 25 mm is ${b.x.toFixed(2)} x ${b.y.toFixed(2)} x ${b.z.toFixed(2)}`);
     assert.equal(m.userData.muzzles.length, 1);
   }
 });
@@ -3423,20 +3421,28 @@ check("the Yukikaze trains both banks out and throws their fish over her side, w
   const cls = SHIP_CLASSES.yukikaze;
   const T = cls.torpedoes;
   const L = T.launch;
-  const built = buildYukikaze();
+  const built = buildShip('yukikaze');
   const g = built.group;
   assert.equal(built.torpMounts.length, 2, 'her model has not two banks of tubes');
+  g.updateMatrixWorld(true);
   built.torpMounts.forEach((bankModel, i) => {
-    assert.ok(Math.abs(bankModel.position.x - T.mounts[i].x) < 1e-6 && Math.abs(bankModel.position.z - T.mounts[i].z) < 1e-6,
+    const spec = T.mounts[i];
+    const BL = spec.launch || L;
+    assert.ok(Math.abs(bankModel.position.x - spec.x) < 1e-6 && Math.abs(bankModel.position.z - spec.z) < 1e-6,
       `bank ${i} is drawn away from where her datasheet puts it`);
-    const bores = bankModel.userData.bores;
-    assert.deepEqual(bores.map((b) => +b[0].toFixed(3)), L.lanes, 'her tubes are not where her launch says');
-    for (const [, y, breech, muzzle] of bores) {
-      assert.ok(Math.abs(muzzle - L.muzzle) < 0.01, `a muzzle is at ${muzzle}, not ${L.muzzle}`);
-      assert.ok(breech < L.lie - L.fish.len / 2, 'a fish does not lie inside its tube');
-      assert.ok(Math.abs(bankModel.position.y + y - L.height) < 0.05,
-        `bank ${i}'s tubes are ${(bankModel.position.y + y).toFixed(2)} m up, and the simulation drops its fish from ${L.height}`);
+    // Her tubes are her model's own: a muzzle on each lane, at the muzzle
+    // and the height the simulation launches from.
+    const gun = bankModel.userData.gunNode || bankModel;
+    const rel = new THREE.Matrix4().copy(bankModel.matrixWorld).invert().multiply(gun.matrixWorld);
+    const muzzles = bankModel.userData.muzzles.map((v) => v.clone().applyMatrix4(rel));
+    assert.equal(muzzles.length, 4, `bank ${i} is not a quadruple`);
+    for (const lane of BL.lanes) assert.ok(muzzles.some((m) => Math.abs(m.x - lane) < 0.05), `bank ${i} fires down a lane at ${lane} where it has no tube`);
+    for (const m of muzzles) {
+      assert.ok(Math.abs(m.z - BL.muzzle) < 0.05, `a muzzle of bank ${i} is at ${m.z.toFixed(2)}, not ${BL.muzzle}`);
+      assert.ok(Math.abs(bankModel.position.y + m.y - BL.height) < 0.1,
+        `bank ${i}'s tubes are ${(bankModel.position.y + m.y).toFixed(2)} m up, and the simulation drops its fish from ${BL.height}`);
     }
+    assert.ok(BL.lie + BL.fish.len / 2 <= BL.muzzle + 1e-6, `a fish stands out of bank ${i}'s muzzles`);
   });
   // Fired at a target on her port beam: both banks come round on to it and
   // every fish goes out of its tube, over her side and into the sea.
