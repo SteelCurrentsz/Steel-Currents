@@ -79,7 +79,8 @@ const kinds = Object.fromEntries(Object.entries(Y.kinds).map(([k, spec]) => {
 // Her after 15.5 cm stays where it is when she is lengthened (`fixed`),
 // though its barrels reach aft over the cut: its box only centred again.
 // and raised.
-kinds.sec = { ...kinds.sec, boxes: [kinds.sec.boxes[0], { ...box(Y.kinds.sec.boxes[1]), y: Y.kinds.sec.boxes[1].y.map((v) => v * KY + RAISE), z: Y.kinds.sec.boxes[1].z.map((v) => v * KZ + INSERT / 2) }] };
+// Her 15.5 cm drawn bigger than the Yamato's: their bags' rims run further back.
+kinds.sec = { ...kinds.sec, gun: { ...kinds.sec.gun, bagBack: 1.5 }, boxes: [kinds.sec.boxes[0], { ...box(Y.kinds.sec.boxes[1]), y: Y.kinds.sec.boxes[1].y.map((v) => v * KY + RAISE), z: Y.kinds.sec.boxes[1].z.map((v) => v * KZ + INSERT / 2) }] };
 // And her No.4, No.2's box turned end for end onto her No.4's seat: cut after
 // No.3, under it.
 {
