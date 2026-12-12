@@ -1,3 +1,8 @@
+// DONOTREDO: the Graf Zeppelin is remade (Dec 2026 remake pass): her own model in
+// the Satsuma's colours and look, the model's parked aircraft taken off, and
+// checked (no holes, no misshapes, nothing extra; every mounting trains about
+// its own seat). Leave her model and this file as they are.
+//
 // KMS Graf Zeppelin, drawn from "German Graf Zeppelin Aircraft Carrier" by
 // Mixmamo.studio (https://skfb.ly/pBIKp), under Creative Commons Attribution
 // 4.0, credited on the game's Credits screen -- cut by
