@@ -101,7 +101,7 @@ try {
       rec.W = +W.toFixed(2);
       if (rw && Math.hypot(rw.cx - p.x, rw.cz - p.z) < 3) Object.assign(rec, { wOff: +Math.hypot(rw.cx-p.x, rw.cz-p.z).toFixed(2), wR: +rw.R.toFixed(2), wCov: rw.cover, wN: rw.n, wcx: +rw.cx.toFixed(2), wcz: +rw.cz.toFixed(2) });
     }
-    if (ff) Object.assign(rec, { fOff: +Math.hypot(ff.cx-p.x, ff.cz-p.z).toFixed(2), fR: +ff.R.toFixed(2), fCov: ff.cover });
+    if (ff) Object.assign(rec, { fOff: +Math.hypot(ff.cx-p.x, ff.cz-p.z).toFixed(2), fR: +ff.R.toFixed(2), fCov: ff.cover, fcx: +ff.cx.toFixed(2), fcz: +ff.cz.toFixed(2) });
     if (rf) Object.assign(rec, { rOff: +Math.hypot(rf.cx-p.x, rf.cz-p.z).toFixed(2), rR: +rf.R.toFixed(2), rCov: rf.cover, rN: rf.n, rcx: +rf.cx.toFixed(2), rcz: +rf.cz.toFixed(2) });
     out.push(rec); });
   window.__out = out;

@@ -93,6 +93,10 @@ export const SEAPLANE_FITS = {
   // stowed pointing ahead and trained out over her quarters. The model's
   // girders and Kingfishers are left off her at build time
   // (build/prepare-baltimore2-hull.mjs).
+  // The Massachusetts's pair on her fantail, each turntable at its girder's
+  // after end, the girder stowed running forward and a little outboard, as
+  // the model lays them, and trained out over her quarter.
+  massachusetts: { aero: 'kingfisher', pair: true, at: [6.97, 8.85, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
   baltimore: {
     aero: 'kingfisher', pair: true, at: [6.37, 8.68, -77.55], base: 0,
     rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -8.6,

@@ -40,7 +40,7 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildKgv, buildSoyuz, buildMissouri, buildMassachusetts,
+let buildKgv, buildSoyuz, buildMissouri,
   buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -71,8 +71,7 @@ const SCULPTED = {
   monsterone: () => import('./monster.js').then((m) => { buildMonsterOne = m.buildMonsterOne; }),
   missouri: () => import('./missouri.js').then((m) => { buildMissouri = m.buildMissouri; }),
   northcarolina: () => import('./northcarolina.js').then((m) => { KRISS.northcarolina = m.buildNorthCarolina; }),
-  massachusetts: () => import('./massachusetts.js')
-    .then((m) => { buildMassachusetts = m.buildMassachusetts; }),
+  massachusetts: () => import('./massachusetts.js').then((m) => { KRISS.massachusetts = m.buildMassachusetts; }),
   // The two Yamatos, each off her own whole-ship model (see yamato.js, musashi.js).
   yamato: () => import('./yamato.js').then((m) => { KRISS.yamato = m.buildYamato; }),
   musashi: () => import('./musashi.js').then((m) => { KRISS.musashi = m.buildMusashi; }),
@@ -1072,21 +1071,6 @@ function buildModel(classId) {
       group: built.group, turrets: [],
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: [], aaMounts: [], torpMounts: [],
-    };
-  }
-
-  // And the Massachusetts, the owner's sculpt of her with the Baltimore's
-  // 5-inch round her superstructure.
-  if (cls.id === 'massachusetts') {
-    const built = buildMassachusetts();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
     };
   }
 

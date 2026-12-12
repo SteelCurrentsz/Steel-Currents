@@ -649,14 +649,19 @@ before picking, and take only your own side's:
   given by `deckRuns` (read with a column probe). Her flag, aerials (flat
   bands sagging past the wire finder's len/30) and Kingfishers are
   `removeFaces`; her catapults are seaplaneFits.js's, stowed pointing
-  ahead. The old `baltimoreHull.js`/`prepare-baltimore-hull.mjs` stay while
-  the Massachusetts reads their 5-inch.
+  ahead. The old sculpts' files (Baltimore, Massachusetts) are gone.
   Catapult `planes` are measured off the integrated shot (`launch` with
   `side`, then `deck.endMatrix`): runOut/runBearing/runHeading/runHeight.
   The Bismarck's two cars stand 5.75 m out (`a`) so their Arados don't
   overlap.
-  To come: Graf Zeppelin (Mixmamo.studio), Massachusetts
-  (kriss50's USS Alabama), KGV (the Lion's model with the KGV's armament
+  Massachusetts: kriss50's "USS Alabama" (`prepare-massachusetts2-hull.mjs`,
+  `massachusetts2Hull.data.js`; not War Thunder, no flag): three 16-inch
+  triples, ten 5"/38 twins (`sec`, `rests` PI for the after four), twelve
+  quad Bofors (`quad`, claimed before `main` so its shields go with it; the
+  two on No.2's and No.3's roofs ride them, `turret`) and fifty-two
+  Oerlikons (`oer`, one drawing). Pivots off the ring survey. The model's
+  catapult girders are `removeFaces`; seaplaneFits.js's stand in.
+  To come: Graf Zeppelin (Mixmamo.studio), KGV (the Lion's model with the KGV's armament
   and her current main turrets; ignore `KingGeorgeV.glb`), and the Gustav
   gun (Leaf_dev's model).
 - G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of

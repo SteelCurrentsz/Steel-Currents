@@ -9,9 +9,6 @@
 // 5-inch/38 twins, her twelve quadruple Bofors and her twenty-four Oerlikons
 // are the model's own. Her two catapults on her fantail are seaplaneFits.js's,
 // on the turntables the model stands them on, and their Kingfishers.
-//
-// (The old sculpt's baltimoreHull.js stays only while the Massachusetts
-// borrows its 5-inch from it.)
 import * as D from './baltimore2Hull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
