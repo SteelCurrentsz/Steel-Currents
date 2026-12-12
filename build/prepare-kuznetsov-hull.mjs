@@ -645,6 +645,31 @@ for (const [kind, set] of Object.entries(MOUNT_NODES)) {
   KINDS[kind] = list.map((c) => c.tris);
   console.log(`${kind}: ${list.length} mountings at`, list.map((c) => `(${c.x.toFixed(1)}, ${c.z.toFixed(1)}) ${c.tris.size}`).join(' '));
 }
+// Each RBU stands on a round plate of her own deck's (node 9), loose of it
+// and pruned with what is too small to keep as the hull is decimated: the
+// launcher stood half a metre clear of her sponson's floor over a hole. The
+// plate under its foot goes with the launcher.
+for (const set of KINDS.rbu) {
+  let y0 = Infinity;
+  for (const t of set) for (let k = 0; k < 3; k++) y0 = Math.min(y0, model.P[model.T[t * 3 + k] * 3 + 1]);
+  let x = 0, z = 0, n = 0;
+  for (const t of set) for (let k = 0; k < 3; k++) {
+    const v = model.T[t * 3 + k] * 3;
+    if (model.P[v + 1] < y0 + 0.5) { x += model.P[v]; z += model.P[v + 2]; n++; }
+  }
+  x /= n; z /= n;
+  let got = 0;
+  for (let t = 0; t < model.T.length / 3; t++) {
+    if (model.L[t] !== 9) continue;
+    let ok = true;
+    for (let k = 0; k < 3 && ok; k++) {
+      const v = model.T[t * 3 + k] * 3;
+      if (Math.hypot(model.P[v] - x, model.P[v + 2] - z) > 1.5 || model.P[v + 1] < y0 - 1 || model.P[v + 1] > y0 + 0.05) ok = false;
+    }
+    if (ok) { set.add(t); got++; }
+  }
+  console.log(`rbu at (${x.toFixed(2)}, ${z.toFixed(2)}) foot ${y0.toFixed(2)}: ${got} faces of its plate`);
+}
 const kindOf = new Map();
 for (const [k, list] of Object.entries(KINDS)) for (const set of list) for (const t of set) kindOf.set(t, k);
 
