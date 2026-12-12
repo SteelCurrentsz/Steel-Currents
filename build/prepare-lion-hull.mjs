@@ -29,6 +29,9 @@ const sec = (x, z, y) => ({ x: [x - 3.0, x + 3.0], y: [y - 0.3, y + 3.0], z: [z 
 const pom = (x, z, y) => ({ x: [x - 2.6, x + 2.6], y: [y - 0.3, y + 3.0], z: [z - 2.1, z + 2.1], nodes: POM, hullToo: true });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 52.56], [0.0, 34.88], [0.0, -62.77]]},
   name: 'Lion', script: 'build/prepare-lion-hull.mjs',
   src: 'assets/models/hms_lion_war_thunder_sky_odyssey-maximum-compressed.glb',
   out: 'client/js/render/lionHull.data.js',

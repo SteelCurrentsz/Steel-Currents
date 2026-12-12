@@ -27130,9 +27130,9 @@ Object.assign(SHIP_CLASSES, {
     turrets: [
       // A on her forecastle and B superfiring over it, trained ahead; X aft,
       // trained astern.
-      { id: 0, name: 'A', x: 0, z: 50.376, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.59 },
-      { id: 1, name: 'B', x: 0, z: 33.313, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 11.94 },
-      { id: 2, name: 'X', x: 0, z: -61.189, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 3, my: 8.6 },
+      { id: 0, name: 'A', x: 0, z: 52.56, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.59 },
+      { id: 1, name: 'B', x: 0, z: 34.88, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 11.94 },
+      { id: 2, name: 'X', x: 0, z: -62.77, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 3, my: 8.6 },
     ],
     gun: {
       name: '16"/45 Mk II', role: 'surface',
@@ -27173,7 +27173,7 @@ Object.assign(SHIP_CLASSES, {
         { name: '2-pdr Mk VIII octuple', caliber: 40, role: 'aa', reload: 0.35, range: 3600, piece: 'pom',
           elev: { min: -0.17, max: 1.40 },
           mounts: [
-            { x: 7.358, z: 7.849, angle: 1.65, arc: 1.3, rest: -0.2618, guns: 8, my: 14.22 },
+            { x: 7.358, z: 7.849, angle: 1.65, arc: 1.3, rest: -0.2618, guns: 8, my: 14.93 },
             { x: -7.413, z: 7.849, angle: -1.65, arc: 1.3, rest: -0.2618, guns: 8, my: 15.32 },
             { x: 7.36, z: 0.004, angle: 1.65, arc: 1.3, rest: -0.2618, guns: 8, my: 17.48 },
             { x: -7.412, z: 0.003, angle: -1.65, arc: 1.3, rest: -0.2443, guns: 8, my: 17.48 },
