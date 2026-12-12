@@ -264,6 +264,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   is near black). `render/flak88.js` builds it; `buildFlak88` in battery.js
   adds the pit (boards, bags, ready rounds, crates).
 
+## Schwerer Gustav (`gustav` battery)
+
+- Leafia dev.'s "Gustav" (CC BY, credited): `ONLY=gustav GALL=1 node
+  build/prepare-vehicles.mjs` writes `render/gustav.data.js` (carriage, the
+  cradle round the bore that elevates about its trunnions, the barrel forward
+  of it that recoils; `GRUNS=1` lists the model's joined runs, `GPROBE=1` its
+  nodes). Node Object_5 (a stray wire) is dropped. `render/gustav.js` builds
+  it; `buildGustav` in battery.js lays the four rails under her wheel treads
+  (`GUSTAV_RAILS`) and stands her on them. Barrel laid at 0.2 rad.
+
 ## Carrier aircraft: dive attacks, let-downs, going in (shared/sim.js)
 
 - A dive bomber's attack (`diveStage`) is flown on her lift by `liftFly`: she
@@ -668,8 +678,7 @@ before picking, and take only your own side's:
   `main`); her Bofors and Oerlikons the sculpts' too, stood by `copy` with
   `y` on seats picked flat and clear. The model's Walrus, car, flag and the
   director over X's roof are `removeFaces`; her screws are a `screw` kind.
-  To come: Graf Zeppelin (Mixmamo.studio) and the Gustav gun (Leaf_dev's
-  model).
+  To come: Graf Zeppelin (Mixmamo.studio).
 - G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
   Warships kitbashes, remade in the look (`warspitePaint`, as their decks
   are wound either way up; `deckRuns` where X's barbette and the G3's

@@ -22,6 +22,7 @@ import { BATTERIES } from '../../../shared/batteries.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { buildRocket, M13 } from './rockets.js';
 import { buildSherman, buildTiger, buildChiha, buildT34 } from './vehicles.js';
+import { buildGustavModel, GUSTAV_RAILS } from './gustav.js';
 import { buildFlak37 } from './flak88.js';
 
 // ------------------------------------------------------------- materials --
@@ -1151,90 +1152,22 @@ function buildTownsley(g, b) {
   }
 }
 
-/** Schwerer Gustav: eighty centimetres of bore on four rails. */
-function buildGustav(g, b) {
-  const bore = b.caliber / 1000;
+/**
+ * Schwerer Gustav: eighty centimetres of bore on four rails, off Leafia dev.'s
+ * model (render/gustav.js). Its carriage gave the barrel no traverse, so
+ * nothing here turns; the barrel is laid up as she stood at Sevastopol.
+ */
+function buildGustav(g) {
+  // Ballast, sleepers and the four rails her wheels run on.
   const TRACK = 62;
-
-  // Ballast, sleepers and four rails, all at ground level.
-  box(g, MAT.timber, 21, 0.2, TRACK, 0, 0.1, 0);
-  for (let i = -20; i <= 20; i++) box(g, MAT.timber, 19, 0.2, 1.1, 0, 0.3, i * 1.5);
-  for (const x of [-7.4, -5.9, 5.9, 7.4]) {
+  box(g, MAT.timber, 12, 0.2, TRACK, 0, 0.1, 0);
+  for (let i = -20; i <= 20; i++) box(g, MAT.timber, 11, 0.2, 1.1, 0, 0.3, i * 1.5);
+  for (const x of GUSTAV_RAILS) {
     box(g, MAT.rust, 0.16, 0.24, TRACK, x, 0.52, 0);
-    box(g, MAT.rust, 0.36, 0.1, TRACK, x, 0.69, 0);
+    box(g, MAT.rust, 0.3, 0.1, TRACK, x, 0.69, 0);
   }
-
-  // Two bogie trains, four trucks apiece, riding on those rails.
-  for (const s of [-1, 1]) {
-    const bx = s * 6.65;
-    for (let t = -1.5; t <= 1.5; t++) {
-      const z = t * 8.0;
-      box(g, MAT.gunDark, 2.5, 1.1, 7.2, bx, 1.85, z);
-      box(g, MAT.gun, 2.7, 0.22, 7.2, bx, 2.5, z);
-      for (let w = 0; w < 5; w++) {
-        const wz = z - 2.8 + w * 1.4;
-        for (const r of [-0.75, 0.75]) shaft(g, MAT.rust, 0.51, 0.2, bx + r, 1.25, wz, 14);
-        shaft(g, MAT.dark, 0.13, 1.7, bx, 1.25, wz, 10);
-        box(g, MAT.gunDark, 2.6, 0.24, 0.3, bx, 1.62, wz);
-        box(g, MAT.gun, 2.2, 0.13, 0.22, bx, 1.79, wz);
-      }
-    }
-    box(g, MAT.gun, 2.9, 2.0, 40, bx, 3.62, 0);
-    for (let i = -9; i <= 9; i++) box(g, MAT.gunDark, 3.04, 1.5, 0.34, bx, 3.62, i * 2.1);
-    box(g, MAT.gunDark, 3.1, 0.3, 40, bx, 4.6, 0);
-  }
-  box(g, MAT.gun, 16.2, 0.9, 26, 0, 5.2, 0);
-  for (let i = -5; i <= 5; i++) box(g, MAT.gunDark, 15.4, 0.4, 0.5, 0, 5.72, i * 2.3);
-  for (const s of [-1, 1]) {
-    box(g, MAT.steel, 1.5, 0.12, 26, s * 8.85, 5.71, 0);
-    railing(g, MAT.steel, 26, s * 9.5, 5.77, 0, 0, 1.05);
-    ladder(g, MAT.steel, 5.71, s * 9.4, 0, -12.4, 0);
-  }
-
-  cyl(g, MAT.gun, 4.4, 4.8, 1.0, 0, 6.15, 1.0, 28);
-  racer(g, MAT.gunDark, 4.2, 6.64, 68, 1.6);
-  const mount = new THREE.Group();
-  mount.position.set(0, 6.7, 1.0);
-  g.add(trains(g, mount));
-  cyl(mount, MAT.gun, 4.2, 4.3, 0.5, 0, 0.25, 0, 28);
-  box(mount, MAT.gun, 8.2, 0.5, 8.4, 0, 0.6, -1.2);
-  for (const s of [-1, 1]) {
-    box(mount, MAT.gun, 1.5, 4.6, 6.2, s * 3.1, 3.1, -0.8);
-    box(mount, MAT.gunDark, 1.62, 0.4, 6.2, s * 3.1, 5.5, -0.8);
-    cyl(mount, MAT.gun, 1.1, 1.2, 1.2, s * 3.1, 4.9, 0.6, 20).rotation.z = Math.PI / 2;
-    box(mount, MAT.gunDark, 1.25, 0.6, 1.5, s * 3.1, 4.95, 0.6);
-    for (let i = 0; i < 3; i++) {
-      cyl(mount, MAT.gunDark, 0.55, 0.55, 1.56, s * 3.1, 2.6, -2.6 + i * 2.0, 14)
-        .rotation.z = Math.PI / 2;
-    }
-    ladder(mount, MAT.steel, 4.6, s * 3.95, 0.85, -3.9, 0);
-  }
-  box(mount, MAT.gun, 7.5, 0.5, 1.4, 0, 5.5, -3.4);
-  box(mount, MAT.gun, 1.36, 1.75, 1.5, 2.05, 1.2, 0.45);
-
-  const arm = new THREE.Group();
-  arm.position.set(0, 4.9, 0.6);
-  arm.rotation.x = -0.2;
-  mount.add(arm);
-  cradle(arm, bore, 11.5, { cylsAbove: 2, cylsBelow: 1, cylsSide: 2, front: 0.3 });
-  elevArc(arm, MAT.gunDark, 3.3, 2.05, 0, 0, -0.24, 0.46, 20, 0.7);
-  g.userData.guns.push(recoiling(arm, bore, b.calibers, {
-    breech: { screw: true, len: 1.1 },
-  }));
-
-  // The loading gantry, standing on the deck, and a round on its trolley under
-  // it: seven tonnes of shell, and the one thing on the model that gives the
-  // barrel its scale.
-  for (const s of [-1, 1]) {
-    box(g, MAT.gun, 0.9, 7.4, 0.9, s * 5.2, 9.35, -11.0);
-    box(g, MAT.gunDark, 1.05, 0.4, 1.05, s * 5.2, 5.85, -11.0);
-  }
-  box(g, MAT.gun, 11.3, 0.9, 1.1, 0, 13.5, -11.0);
-  box(g, MAT.gunDark, 0.32, 2.6, 0.32, 0, 11.8, -11.0);
-  box(g, MAT.gun, 1.6, 0.5, 2.4, 0, 10.3, -11.0);
-  box(g, MAT.steel, 2.2, 0.34, 3.0, 0, 5.82, -11.0);
-  for (const r of [-0.9, 0.9]) shaft(g, MAT.dark, 0.16, 2.0, 0, 5.79, -11.0 + r, 12);
-  round_(g, bore, 0, 5.99, -11.0);
+  const { gun } = buildGustavModel(g, 0.2, 0.74);
+  g.userData.guns.push(gun);
 }
 
 // -------------------------------------------------------------- the Karl --

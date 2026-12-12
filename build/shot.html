@@ -61,6 +61,18 @@ try {
       built.group.userData.launch(0, q.get('role') || 'torpedo');
       built.group.userData.step(parseFloat(at) * (deck && deck.run ? deck.run : 1));
     }
+  } else if (what.startsWith('battery:')) {
+    // A shore gun or tank, as the battlefield builds it.
+    const bat = await import('/client/js/render/battery.js');
+    const built = bat.buildBattery(what.slice(8));
+    g.add(built.group);
+    window.__built = built;
+  } else if (what.startsWith('raw:')) {
+    // raw:<module>:<export>: one packed piece of a data module, as it was cut.
+    const [, mod, name] = what.split(':');
+    const { decode } = await import('/client/js/render/vehicles.js');
+    const d = await import(`/client/js/render/${mod}.js`);
+    g.add(new THREE.Mesh(decode(d[name]), new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   } else {
     // An aeroplane off the owner's models has her pieces fetched first.
     const air = await import('/client/js/render/navalAirModel.js');
