@@ -10497,10 +10497,10 @@ export const SHIP_CLASSES = {
     // them, three inches of armour deck, eighteen on her turret faces.
     armor: { belt: 343, deck: 102, citadel: 343, bow: 13, superstructure: 25 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 46.99, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.65 },
-      { id: 1, name: 'No.2', x: 0, z: 32.93, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 13.37 },
-      { id: 2, name: 'No.3', x: 0, z: -37.4, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 11.18 },
-      { id: 3, name: 'No.4', x: 0, z: -51.39, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 7.9 },
+      { id: 0, name: 'No.1', x: 0, z: 48.64, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.65 },
+      { id: 1, name: 'No.2', x: 0, z: 34.59, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 13.37 },
+      { id: 2, name: 'No.3', x: 0, z: -39.05, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 11.18 },
+      { id: 3, name: 'No.4', x: 0, z: -52.99, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 7.9 },
     ],
     gun: {
       name: '14"/45 Mk 8', role: 'surface',
