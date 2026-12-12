@@ -42,6 +42,9 @@ const STAY3 = { x: [-1.6, 1.6], y: [10.3, 16.1], z: [40.8, 43.5], hullToo: true 
 const STAY4 = { x: [-1.6, 1.6], y: [10.7, 20.8], z: [-51.5, -48.6], hullToo: true };
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 65.78], null, null, null, null]},
   name: 'Mogami', script: 'build/prepare-mogami-hull.mjs',
   src: 'assets/models/japanese_light_cruiser_9-ooi-maximum-compressed.glb',
   out: 'client/js/render/mogamiHull.data.js',
