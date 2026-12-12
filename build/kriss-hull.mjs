@@ -2959,7 +2959,9 @@ export async function prepare(cfg) {
     // drawn as the one, and not written out again for every one of them.
     GUNS[kind].each = KINDS[kind].map((_, i) => {
       if (i === tpl || spec.gun.shared) return null;
-      try { return gunKind(kind, { ...spec.gun, template: i }); } catch (e) {
+      // `per: { i: {...} }`: one mounting's own options over the kind's (a
+      // mounting the model draws with no barrel stays `whole`).
+      try { return gunKind(kind, { ...spec.gun, ...((spec.gun.per && spec.gun.per[i]) || {}), template: i }); } catch (e) {
         console.log(`${kind} ${i}: drawn as mounting ${tpl} (${e.message})`);
         return null;
       }
