@@ -30,6 +30,9 @@ const H = Math.PI / 2;
 const at = (x, z, y0, y1, r = 1.9) => ({ x: [x - r, x + r], y: [y0, y1], z: [z - r, z + r] });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {sec: [[0.0, 15.59], [0.0, -46.49], [12.07, -17.83], [-12.07, -17.83]], main: [[0.0, 53.86], [0.0, 31.84], [0.0, -62.13]]},
   name: 'Musashi', script: 'build/prepare-musashi-hull.mjs',
   src: 'assets/models/ijn_musashi_war_thunder_spearhead-maximum-compressed.glb',
   out: 'client/js/render/musashiHull.data.js',

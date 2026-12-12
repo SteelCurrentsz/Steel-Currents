@@ -2510,8 +2510,22 @@ export async function prepare(cfg) {
   };
   /** One of each kind, in the frame of its mounting (see prepare-brooklyn-hull.mjs). */
   let CUR_KIND = '';
+  // `pivots: { kind: [[x, z] | null, ...] }` on the ship: where each mounting
+  // of a kind turns, in the order the build finds them (null: the middle of
+  // its foot, as before). A turret turns on its barbette's ring, and a
+  // gunhouse that overhangs aft has the middle of its foot well abaft it:
+  // seated there, it swung off its ring when trained (see the ring survey,
+  // build/turn-audit.html).
+  // Over a kind's own `pivots`, a ship's entry wins where it is not null.
+  const withPivots = (kind, spec) => {
+    const p = cfg.pivots && cfg.pivots[kind];
+    if (!spec || !p) return spec;
+    const own = spec.pivots || [];
+    return { ...spec, pivots: p.map((v, i) => v || own[i] || null) };
+  };
   function gunKind(kind, spec) {
     CUR_KIND = kind;
+    spec = withPivots(kind, spec);
     const { minLen = 1.5, tris: tris0 = 1400, barrelTris: barrelTris0 = 400, inside = 0.4, test = null, whole = false, tubes = 0, error = 0.003, template = 0 } = spec;
     // `mountTris`: no mounting thinned under that many faces (its barrels a
     // third of it) -- thinned to a thousand or two, a gun came out crumpled.
@@ -2882,7 +2896,7 @@ export async function prepare(cfg) {
   }
   function seats(kind) {
     const g0 = GUNS[kind];
-    const spec = cfg.kinds[kind].gun;
+    const spec = withPivots(kind, cfg.kinds[kind].gun);
     return KINDS[kind].map((gi, i) => {
       const s = seatOf(groupMesh(gi), { ...spec, rest: (spec.rests && spec.rests[i] !== undefined) ? spec.rests[i] : spec.rest,
         pivot: spec.pivots ? spec.pivots[i] : spec.pivot });

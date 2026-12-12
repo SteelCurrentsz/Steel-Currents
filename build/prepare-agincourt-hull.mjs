@@ -38,6 +38,9 @@ const T = CLS.turrets;
 const onDeck = (f) => onWeatherDeck(f) || (f.cy > 7.15 && f.cy < 7.75) || (f.cz < -14 && f.cy > 4.85 && f.cy < 5.35);
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [null, null, null, null, [0.0, -47.45], null, [0.3, -69.35]]},
   name: 'Agincourt', script: 'build/prepare-agincourt-hull.mjs',
   src: 'assets/models/hms_agincourt_1913-maximum-compressed.glb',
   out: 'client/js/render/agincourtHull.data.js',

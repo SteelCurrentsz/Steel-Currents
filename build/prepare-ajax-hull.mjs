@@ -30,6 +30,9 @@ const rests = (mounts) => order(mounts).map((m) => m.rest ?? m.angle);
 const gun = (piece) => CLS.aa.guns.find((g) => g.piece === piece).mounts;
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 53.14], null, null, null]},
   name: 'Ajax', script: 'build/prepare-ajax-hull.mjs',
   src: 'assets/models/hms_ajax-maximum-compressed.glb',
   out: 'client/js/render/ajaxHull.data.js',

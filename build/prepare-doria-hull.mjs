@@ -19,6 +19,9 @@ import { SATSUMA_PAINTS, inSatsuma, rmPaint, BOOT } from './kriss-paints.mjs';
 
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [null, [0.0, 28.59], null, null]},
   name: 'Andrea Doria', script: 'build/prepare-doria-hull.mjs',
   src: 'assets/models/andrea_doria_world_of_warships-maximum-compressed.glb',
   out: 'client/js/render/doriaHull.data.js',

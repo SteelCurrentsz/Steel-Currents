@@ -1,0 +1,63 @@
+<!-- The ring survey: build/turn-audit.html?ship=<id>, served as build/shot.html is. For every mounting
+     of her it looks in her hull, just under the mounting's foot, for the barbette or ring it stands
+     on (upright faces, a circle fitted by RANSAC) and reports its middle, radius and how far round
+     it was found against her seat (window.__out). A ring found most of the way round and well off
+     the seat means the mounting swings off it when trained: give `pivots` (kriss-hull). -->
+<!doctype html><html><body><script type="module">
+import * as THREE from '/vendor/three.module.js';
+const q = new URL(location).searchParams; const id = q.get('ship');
+try {
+  const ships = await import('/client/js/render/ships.js');
+  if (ships.loadShips) await ships.loadShips([id]);
+  const built = ships.buildShip(id); const g = built.group; g.updateMatrixWorld(true);
+  const underMount = (o) => { for (let x = o; x; x = x.parent) if (x.userData && x.userData.mounting) return x; return null; };
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+  const hull = [];
+  g.traverse((o) => { if (!o.isMesh || !o.geometry || underMount(o) || !o.visible) return; const P = o.geometry.attributes.position, N = o.geometry.attributes.normal; nm.getNormalMatrix(o.matrixWorld);
+    for (let i = 0; i < P.count; i++) { if (N) { n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); if (Math.abs(n.y) > 0.35) continue; } v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); hull.push(v.x, v.y, v.z); } });
+  const kasa = (pts) => { // pts [[x,z]]
+    const N = pts.length; if (N < 12) return null; let mx = 0, mz = 0; for (const [x, z] of pts) { mx += x; mz += z; } mx /= N; mz /= N;
+    let Suu=0,Svv=0,Suv=0,Suuu=0,Svvv=0,Suvv=0,Svuu=0; for (const [x, z] of pts) { const u = x - mx, w = z - mz; Suu+=u*u; Svv+=w*w; Suv+=u*w; Suuu+=u*u*u; Svvv+=w*w*w; Suvv+=u*w*w; Svuu+=w*u*u; }
+    const det = Suu*Svv - Suv*Suv; if (Math.abs(det) < 1e-9) return null; const b1 = 0.5*(Suuu+Suvv), b2 = 0.5*(Svvv+Svuu);
+    const uc = (b1*Svv - b2*Suv)/det, vc = (Suu*b2 - Suv*b1)/det; const cx = uc+mx, cz = vc+mz; const R = Math.sqrt(uc*uc+vc*vc+(Suu+Svv)/N);
+    let e = 0; let a0 = 0, cnt = new Set(); for (const [x, z] of pts) { const d = Math.hypot(x-cx, z-cz); e += (d-R)**2; cnt.add(Math.floor((Math.atan2(z-cz, x-cx)+Math.PI)/(Math.PI/8))); }
+    return { cx, cz, R, rms: Math.sqrt(e/N), cover: cnt.size / 16, n: N };
+  };
+  // A ring: the circle the most of the points lie on (within tol), counted by how
+  // much of the way round they reach (32 bins), radius in [r0, r1].
+  let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const ring = (pts0, r0, r1, tol) => {
+    const pts = pts0.length > 4000 ? pts0.filter((_, i) => i % Math.ceil(pts0.length / 4000) === 0) : pts0;
+    if (pts.length < 12) return null; let best = null;
+    for (let it = 0; it < 900; it++) {
+      const a = pts[Math.floor(rnd() * pts.length)], b = pts[Math.floor(rnd() * pts.length)], c = pts[Math.floor(rnd() * pts.length)];
+      const d = 2 * (a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1])); if (Math.abs(d) < 1e-6) continue;
+      const A2 = a[0]*a[0]+a[1]*a[1], B2 = b[0]*b[0]+b[1]*b[1], C2 = c[0]*c[0]+c[1]*c[1];
+      const cx = (A2*(b[1]-c[1]) + B2*(c[1]-a[1]) + C2*(a[1]-b[1])) / d, cz = (A2*(c[0]-b[0]) + B2*(a[0]-c[0]) + C2*(b[0]-a[0])) / d;
+      const R = Math.hypot(a[0]-cx, a[1]-cz); if (R < r0 || R > r1) continue;
+      const bins = new Set(); let n = 0;
+      for (const q of pts) { if (Math.abs(Math.hypot(q[0]-cx, q[1]-cz) - R) < tol) { n++; bins.add(Math.floor((Math.atan2(q[1]-cz, q[0]-cx) + Math.PI) / (Math.PI / 16)) % 32); } }
+      const sc = bins.size * 1000 + n; if (!best || sc > best.sc) best = { cx, cz, R, cover: bins.size / 32, n, sc };
+    }
+    return best;
+  };
+  const out = [];
+  g.traverse((m) => { if (!m.userData.mounting) return; if (/screw|prop/i.test(m.userData.kind || '')) return;
+    const p = m.getWorldPosition(new THREE.Vector3()); const mv = [];
+    m.traverse((o) => { if (!o.isMesh || !o.geometry) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i += 1) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); mv.push([v.x, v.y, v.z]); } });
+    if (mv.length < 20) return;
+    const ys = mv.map((a) => a[1]).sort((a, b) => a - b); const footY = ys[Math.floor(ys.length * 0.01)];
+    const foot = mv.filter((a) => a[1] < footY + 0.4).map((a) => [a[0], a[2]]);
+    const ds = foot.map(([x, z]) => Math.hypot(x - p.x, z - p.z)).sort((a, b) => a - b); const Rf = ds[Math.floor(ds.length * 0.95)] || 0;
+    const ff = ring(foot, 0.25, Rf * 1.05 + 0.05, Math.max(0.04, Rf * 0.015));
+    const band = []; const reach = Math.max(Rf * 1.35, Rf + 0.5);
+    for (let i = 0; i < hull.length; i += 3) { const y = hull[i+1]; if (y < footY - 1.2 || y > footY + 0.15) continue; const d = Math.hypot(hull[i]-p.x, hull[i+2]-p.z); if (d < reach && d > Rf * 0.5) band.push([hull[i], hull[i+2]]); }
+    const rf = ring(band, Math.max(0.3, Rf * 0.35), reach, Math.max(0.05, Rf * 0.015));
+    const rec = { k: m.userData.kind, x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +footY.toFixed(2), Rf: +Rf.toFixed(2) };
+    if (ff) Object.assign(rec, { fOff: +Math.hypot(ff.cx-p.x, ff.cz-p.z).toFixed(2), fR: +ff.R.toFixed(2), fCov: ff.cover });
+    if (rf) Object.assign(rec, { rOff: +Math.hypot(rf.cx-p.x, rf.cz-p.z).toFixed(2), rR: +rf.R.toFixed(2), rCov: rf.cover, rN: rf.n, rcx: +rf.cx.toFixed(2), rcz: +rf.cz.toFixed(2) });
+    out.push(rec); });
+  window.__out = out;
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__done = true;
+</script></body></html>

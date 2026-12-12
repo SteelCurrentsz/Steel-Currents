@@ -59,7 +59,9 @@ await prepare({
       { x: [-7, 7], y: [10, 18], z: [28, 59], nodes: [34, 28, 30, 36, 44, 45], hullToo: true },
       { x: [-7, 7], y: [7, 15], z: [-31, -0.5], nodes: [13, 7, 9, 15, 23, 24], hullToo: true },
     ], gun: { guns: 3, minLen: 4, tris: 8000, barrelTris: 1500, error: 0.003, rests: [0, 0, PI],
-      pivots: [[0, 55.39], [0, 37.724], [0, -9.567]] } },
+      // Each turns about the middle of its barbette's ring in the model (its
+      // plates' bounds: A z 50.7-63.1, B 32.3-44.7, X -16.5 to -4.2).
+      pivots: [[0, 56.9], [0, 38.5], [0, -10.35]] } },
     sec: { auto: { regions: [{}], names: 'bgs065', byNode: true, gap: 0.3, size: [3, 12], minFaces: 300 },
       gun: { guns: 2, minLen: 2, tris: 4000, barrelTris: 600, error: 0.004 } },
     aa6: { auto: { regions: [{}], names: 'bga033_40mm_bofors_mk_vi9', byNode: true, gap: 0.2, size: [2, 7], minFaces: 1000 },

@@ -26,6 +26,9 @@ const turret = (z, nodes, also) => ({ x: [-6.5, 6.5], y: [7, 18], z, nodes, hull
 const auto = (nodes, size, gap, gun) => ({ auto: { regions: [{}], nodes, size, minFaces: 20, gap }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 59.57], [0.0, 44.93], [0.0, -55.88]], sec: [[0.0, 31.88], [-8.48, 21.42], [8.46, 21.42], [-9.34, -25.53], [9.36, -25.53], [0.0, -42.81]]},
   name: 'Salem', script: 'build/prepare-desmoines-hull.mjs',
   src: 'assets/models/uss_salem_ca-139-maximum-compressed.glb',
   out: 'client/js/render/desmoinesHull.data.js',

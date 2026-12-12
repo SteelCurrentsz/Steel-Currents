@@ -14,6 +14,9 @@ import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [null, [0.0, 25.48]]},
   name: 'Dunkerque', script: 'build/prepare-dunkerque-hull.mjs',
   src: 'assets/models/french_battleship_dunkerque-maximum-compressed.glb',
   out: 'client/js/render/dunkerqueHull.data.js',

@@ -60,9 +60,15 @@ await prepare({
       { x: [-7, 7], y: [9.5, 16.5], z: [40, 65.5], nodes: [16, 13, 14], hullToo: true },
       { x: [-7, 7], y: [7, 14], z: [-9.5, 16.5], nodes: [38, 35, 36], hullToo: true },
     ], gun: { guns: 3, minLen: 4, tris: 8000, barrelTris: 1500, error: 0.003, rests: [0, 0, PI],
-      pivots: [[0, 71.727], [0, 52.516], [0, 3.554]] } },
+      // Each turns about the middle of its barbette's ring in the model (its
+      // plates' bounds: A z 61.4-73.3, B 42.6-54.5, X 1.8-13.6).
+      pivots: [[0, 67.35], [0, 48.55], [0, 7.7]] } },
     sec: { auto: { regions: [{}], names: 'bgs068', byNode: true, gap: 0.3, size: [3, 12], minFaces: 300 },
-      gun: { guns: 2, minLen: 2, tris: 4000, barrelTris: 600, error: 0.004 } },
+      gun: { guns: 2, minLen: 2, tris: 4000, barrelTris: 600, error: 0.004,
+        // The rings they turn on, measured off her hull: their gunhouses
+        // overhang aft, so the middle of a gunhouse's foot is 0.76 m off it.
+        pivots: [[-11.63, 41.43], [11.63, 41.43], [-9.28, 32.91], [9.28, 32.91],
+          [-8.9, -82.43], [8.9, -82.43], [8.8, -93.93], [-8.8, -93.93]] } },
     dp: { auto: { regions: [{}], names: 'bgs064', gap: 0.2, size: [1, 8], minFaces: 300 },
       gun: { guns: 1, minLen: 1.5, tris: 2400, barrelTris: 400, error: 0.005 } },
     pom: { auto: { regions: [{}], names: 'bga008', gap: 0.2, size: [2, 6], minFaces: 300 },

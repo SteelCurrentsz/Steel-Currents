@@ -32,6 +32,9 @@ const turret = (x, y, z, ry) => ({ x, y, z, nodes: [66, 68], also: [{ x, y: [ry,
 const nodes = (n, size, gap, gun) => ({ auto: { regions: [{}], nodes: n, size, minFaces: 30, gap }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 58.61], [0.0, 42.96], [0.0, -63.1]], sec: [null, null, null, [-10.89, -28.81], [10.89, -28.81], null]},
   name: 'Alaska', script: 'build/prepare-alaska-hull.mjs',
   src: 'assets/models/uss_alaska-maximum-compressed.glb',
   out: 'client/js/render/alaskaHull.data.js',
