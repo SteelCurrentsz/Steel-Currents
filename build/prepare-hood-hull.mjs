@@ -37,6 +37,8 @@ await prepare({
   // Her mainmast's topgallant is a pole too thin to draw and two flat
   // yards on it, which stood in the sky with nothing under them.
   removeFaces: [{ node: 6 }, { x: [-0.6, 0.6], y: [43.1, 48.5], z: [-31.6, -29.1] }],
+  // X turns on her barbette, half a metre abaft the middle of her foot.
+  pivots: { main: [null, null, [0, -73.14], null] },
   kinds: {
     main: { boxes: [
       bx(0, 5.6, 68.4, 90.2, 5.3, 12.6, MAIN),

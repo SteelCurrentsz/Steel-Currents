@@ -36,6 +36,12 @@ await prepare({
   // The game's flag at her stern (node 2), and the Arado the model sits on
   // her catapult (nodes 4, 12, 14, 16, 18): she flies none here.
   removeFaces: [{ node: 2 }, { node: 4 }, { node: 12 }, { node: 14 }, { node: 16 }, { node: 18 }],
+  // Her turrets turn on their barbettes (build/turn-audit.html: the ring and
+  // the gunhouse's own round wall agree), forward of the middle of their feet.
+  pivots: {
+    main: [[0, 61.94], [0, 45.24], [0, -64.93]],
+    sec: [[-8.65, 18.21], [8.65, 18.21], [-7.79, -34.89], [7.79, -34.89]],
+  },
   kinds: {
     main: { boxes: [
       bx(0, 5.7, 53.4, 76.0, 5.4, 9.5, MAIN),

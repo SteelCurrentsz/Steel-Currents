@@ -43,6 +43,13 @@ await prepare({
   // the model sits on her catapult (nodes 6, 9, 11, 13, 18): the game puts
   // its own on the girder, which is thrown off (seaplaneFits.js).
   removeFaces: [{ node: 15 }, { node: 6 }, { node: 9 }, { node: 11 }, { node: 13 }, { node: 18 }],
+  // Her turrets turn on their barbettes (build/turn-audit.html: the ring and
+  // the gunhouse's own round wall agree), which lie forward of the middle of
+  // the gunhouses' feet, these overhanging aft.
+  pivots: {
+    main: [[0, 71.73], [0, 53.56], [0, -57.06], [0, -75.23]],
+    sec: [[-9.8, 30.63], [9.8, 30.63], [-14.15, 10.23], [14.15, 10.23], [-13.85, -23.66], [13.85, -23.66]],
+  },
   kinds: {
     main: { boxes: [
       { x: [-5.7, 5.7], y: [7.3, 13.3], z: [62.4, 90.0], nodes: MAIN },

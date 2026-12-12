@@ -6749,15 +6749,15 @@ export const SHIP_CLASSES = {
     turrets: [
       // Seated on her model's own barbettes (scharnhorst2Hull.data.js); arcs
       // and sectors measured off the model by build/survey-arcs.mjs.
-      { id: 0, name: 'Anton', x: -0.001, z: 60.68, angle: 0, arc: 2.63, rest: 0, guns: 3, my: 7.03 },
-      { id: 1, name: 'Bruno', x: 0, z: 44.035, angle: 0, arc: 2.66, rest: 0, guns: 3, my: 10.61 },
-      { id: 2, name: 'Caesar', x: 0, z: -63.851, angle: -3.14, arc: 2.84, rest: 3.142, guns: 3, my: 7.06 },
+      { id: 0, name: 'Anton', x: 0, z: 61.94, angle: 0, arc: 2.63, rest: 0, guns: 3, my: 7.03 },
+      { id: 1, name: 'Bruno', x: 0, z: 45.24, angle: 0, arc: 2.66, rest: 0, guns: 3, my: 10.61 },
+      { id: 2, name: 'Caesar', x: 0, z: -64.93, angle: -3.14, arc: 2.84, rest: 3.142, guns: 3, my: 7.06 },
     ],
     gun: {
       name: '28 cm SK C/34', role: 'surface',
       // Eight below the horizontal to forty up, in the Drh LC/34.
       elev: { min: -0.14, max: 0.698 },
-      reach: 13.6,
+      reach: 13.8,
       // A longer gun than the Graf Spee's, and quicker: 330 kg at 890 m/s,
       // flat and hard-hitting at the ranges she fought at.
       caliber: 283, reload: 17, traverse: 0.1, range: 20800, sigma: 1.4,
@@ -6793,14 +6793,14 @@ export const SHIP_CLASSES = {
       // Ten below the horizontal to forty up, in the Drh LC/34; the singles'
       // MPL C/35 the same.
       elev: { min: -0.175, max: 0.698 },
-      reach: 7.4,
+      reach: 7.0,
       caliber: 150, reload: 7.5, traverse: 0.15, range: 14000, sigma: 1.35,
       shells: shells(150, 2800, 2200, 140, 875, 0.10),
       mounts: [
-        { x: -8.649, z: 17.714, angle: -1.57, arc: 2.0, rest: 0, guns: 2, my: 7.23 },
-        { x: 8.649, z: 17.714, angle: 1.57, arc: 2.0, rest: 0, guns: 2, my: 7.24 },
-        { x: -7.781, z: -34.377, angle: -1.57, arc: 2.0, rest: 3.142, guns: 2, my: 7.26 },
-        { x: 7.781, z: -34.377, angle: 1.57, arc: 2.0, rest: 3.142, guns: 2, my: 7.27 },
+        { x: -8.65, z: 18.21, angle: -1.57, arc: 2.0, rest: 0, guns: 2, my: 7.23 },
+        { x: 8.65, z: 18.21, angle: 1.57, arc: 2.0, rest: 0, guns: 2, my: 7.24 },
+        { x: -7.79, z: -34.89, angle: -1.57, arc: 2.0, rest: 3.142, guns: 2, my: 7.26 },
+        { x: 7.79, z: -34.89, angle: 1.57, arc: 2.0, rest: 3.142, guns: 2, my: 7.27 },
         { x: -12.526, z: 3.188, angle: -1.57, arc: 2.0, rest: 0, guns: 1, my: 6.51, piece: 'sec1' },
         { x: 12.585, z: 3.188, angle: 1.57, arc: 2.0, rest: 0, guns: 1, my: 6.51, piece: 'sec1' },
         { x: -12.556, z: -7.723, angle: -1.57, arc: 2.0, rest: 3.142, guns: 1, my: 6.51, piece: 'sec1' },
@@ -7104,10 +7104,10 @@ export const SHIP_CLASSES = {
     turrets: [
       // Seated on her model's own barbettes (bismarck2Hull.data.js); arcs
       // and sectors measured off the model by build/survey-arcs.mjs.
-      { id: 0, name: 'Anton', x: 0, z: 70.371, angle: 0, arc: 2.7, rest: 0, guns: 2, my: 9.1 },
-      { id: 1, name: 'Bruno', x: 0, z: 52.154, angle: 0, arc: 2.63, rest: 0, guns: 2, my: 12.53 },
-      { id: 2, name: 'Caesar', x: 0.011, z: -55.637, angle: -3.14, arc: 2.86, rest: 3.142, guns: 2, my: 13.08 },
-      { id: 3, name: 'Dora', x: 0.003, z: -73.871, angle: -3.14, arc: 2.68, rest: 3.142, guns: 2, my: 9.91 },
+      { id: 0, name: 'Anton', x: 0, z: 71.73, angle: 0, arc: 2.7, rest: 0, guns: 2, my: 9.1 },
+      { id: 1, name: 'Bruno', x: 0, z: 53.56, angle: 0, arc: 2.63, rest: 0, guns: 2, my: 12.53 },
+      { id: 2, name: 'Caesar', x: 0, z: -57.06, angle: -3.14, arc: 2.86, rest: 3.142, guns: 2, my: 13.08 },
+      { id: 3, name: 'Dora', x: 0, z: -75.23, angle: -3.14, arc: 2.68, rest: 3.142, guns: 2, my: 9.91 },
     ],
     gun: {
       name: '38 cm SK C/34', role: 'surface',
@@ -7128,16 +7128,16 @@ export const SHIP_CLASSES = {
       name: '15 cm SK C/28', role: 'surface',
       // Ten below the horizontal to forty up, in the Drh LC/34.
       elev: { min: -0.175, max: 0.698 },
-      reach: 6.9,
+      reach: 7.1,
       caliber: 150, reload: 7.5, traverse: 0.15, range: 14000, sigma: 1.35,
       shells: shells(150, 2800, 2200, 140, 875, 0.10),
       mounts: [
-        { x: -9.811, z: 29.864, angle: -1.57, arc: 2.0, rest: 0.001, guns: 2, my: 9.02 },
-        { x: 9.811, z: 29.864, angle: 1.57, arc: 2.0, rest: -0.004, guns: 2, my: 9.02 },
-        { x: -14.153, z: 9.386, angle: -1.57, arc: 2.0, rest: 0, guns: 2, my: 8.96 },
-        { x: 14.153, z: 9.386, angle: 1.57, arc: 2.0, rest: -0.003, guns: 2, my: 8.96 },
-        { x: -13.845, z: -22.856, angle: -1.57, arc: 2.0, rest: 3.141, guns: 2, my: 9.67 },
-        { x: 13.844, z: -22.856, angle: 1.57, arc: 2.0, rest: 3.14, guns: 2, my: 9.67 },
+        { x: -9.8, z: 30.63, angle: -1.57, arc: 2.0, rest: 0.001, guns: 2, my: 9.02 },
+        { x: 9.8, z: 30.63, angle: 1.57, arc: 2.0, rest: -0.004, guns: 2, my: 9.02 },
+        { x: -14.15, z: 10.23, angle: -1.57, arc: 2.0, rest: 0, guns: 2, my: 8.96 },
+        { x: 14.15, z: 10.23, angle: 1.57, arc: 2.0, rest: -0.003, guns: 2, my: 8.96 },
+        { x: -13.85, z: -23.66, angle: -1.57, arc: 2.0, rest: 3.141, guns: 2, my: 9.67 },
+        { x: 13.85, z: -23.66, angle: 1.57, arc: 2.0, rest: 3.14, guns: 2, my: 9.67 },
       ],
     },
     // And her flak, the same way: a high-angle gun has most of the sky, and is
@@ -7271,10 +7271,10 @@ export const SHIP_CLASSES = {
     turrets: [
       // Seated on her model's own barbettes (bismarck2Hull.data.js); arcs
       // and sectors measured off the model by build/survey-arcs.mjs.
-      { id: 0, name: 'Anton', x: 0, z: 70.371, angle: 0, arc: 2.7, rest: 0, guns: 2, my: 9.1 },
-      { id: 1, name: 'Bruno', x: 0, z: 52.154, angle: 0, arc: 2.63, rest: 0, guns: 2, my: 12.53 },
-      { id: 2, name: 'Caesar', x: 0.011, z: -55.637, angle: -3.14, arc: 2.86, rest: 3.142, guns: 2, my: 13.08 },
-      { id: 3, name: 'Dora', x: 0.003, z: -73.871, angle: -3.14, arc: 2.68, rest: 3.142, guns: 2, my: 9.91 },
+      { id: 0, name: 'Anton', x: 0, z: 71.73, angle: 0, arc: 2.7, rest: 0, guns: 2, my: 9.1 },
+      { id: 1, name: 'Bruno', x: 0, z: 53.56, angle: 0, arc: 2.63, rest: 0, guns: 2, my: 12.53 },
+      { id: 2, name: 'Caesar', x: 0, z: -57.06, angle: -3.14, arc: 2.86, rest: 3.142, guns: 2, my: 13.08 },
+      { id: 3, name: 'Dora', x: 0, z: -75.23, angle: -3.14, arc: 2.68, rest: 3.142, guns: 2, my: 9.91 },
     ],
     gun: {
       name: '38 cm SK C/34', role: 'surface',
@@ -7318,16 +7318,16 @@ export const SHIP_CLASSES = {
       name: '15 cm SK C/28', role: 'surface',
       // Ten below the horizontal to forty up, in the Drh LC/34.
       elev: { min: -0.175, max: 0.698 },
-      reach: 6.9,
+      reach: 7.1,
       caliber: 150, reload: 7.5, traverse: 0.15, range: 14000, sigma: 1.35,
       shells: shells(150, 2800, 2200, 140, 875, 0.10),
       mounts: [
-        { x: -9.811, z: 29.864, angle: -1.57, arc: 2.0, rest: 0.001, guns: 2, my: 9.02 },
-        { x: 9.811, z: 29.864, angle: 1.57, arc: 2.0, rest: -0.004, guns: 2, my: 9.02 },
-        { x: -14.153, z: 9.386, angle: -1.57, arc: 2.0, rest: 0, guns: 2, my: 8.96 },
-        { x: 14.153, z: 9.386, angle: 1.57, arc: 2.0, rest: -0.003, guns: 2, my: 8.96 },
-        { x: -13.845, z: -22.856, angle: -1.57, arc: 2.0, rest: 3.141, guns: 2, my: 9.67 },
-        { x: 13.844, z: -22.856, angle: 1.57, arc: 2.0, rest: 3.14, guns: 2, my: 9.67 },
+        { x: -9.8, z: 30.63, angle: -1.57, arc: 2.0, rest: 0.001, guns: 2, my: 9.02 },
+        { x: 9.8, z: 30.63, angle: 1.57, arc: 2.0, rest: -0.004, guns: 2, my: 9.02 },
+        { x: -14.15, z: 10.23, angle: -1.57, arc: 2.0, rest: 0, guns: 2, my: 8.96 },
+        { x: 14.15, z: 10.23, angle: 1.57, arc: 2.0, rest: -0.003, guns: 2, my: 8.96 },
+        { x: -13.85, z: -23.66, angle: -1.57, arc: 2.0, rest: 3.141, guns: 2, my: 9.67 },
+        { x: 13.85, z: -23.66, angle: 1.57, arc: 2.0, rest: 3.14, guns: 2, my: 9.67 },
       ],
     },
     // And her flak, the same way: a high-angle gun has most of the sky, and is
@@ -8106,16 +8106,16 @@ export const SHIP_CLASSES = {
       // arcs and sectors measured off the model by build/survey-arcs.mjs.
       { id: 0, name: 'A', x: 0, z: 75.32, angle: 0, arc: 2.7, guns: 2, my: 9.79 },
       { id: 1, name: 'B', x: 0, z: 61.198, angle: 0, arc: 2.75, guns: 2, my: 12.79 },
-      { id: 2, name: 'X', x: 0, z: -72.612, angle: -3.14, arc: 2.89, guns: 2, my: 9.74 },
+      { id: 2, name: 'X', x: 0, z: -73.14, angle: -3.14, arc: 2.89, guns: 2, my: 9.74 },
       { id: 3, name: 'Y', x: 0, z: -87.558, angle: -3.14, arc: 2.72, guns: 2, my: 6.76 },
     ],
     gun: {
       name: '15"/42 Mk I', role: 'surface',
       // Five below the horizontal to thirty up in her Mk II turrets.
       elev: { min: -0.087, max: 0.524 },
-      // Pivot to muzzle: the trunnions three and a half metres ahead of the
-      // pivot and the barrels thirteen out of them.
-      reach: 16.6,
+      // Pivot to muzzle, off her model: the trunnions three and a half metres
+      // ahead of the pivot and the barrels ten and a half out of them.
+      reach: 14.3,
       caliber: 381, reload: 30, traverse: 0.05, range: 21500, sigma: 1.4,
       // The 1,938 lb 4crh shell: 752 m/s.
       shells: shells(381, 12300, 5600, 560, 752, 0.24),
