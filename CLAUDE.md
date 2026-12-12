@@ -614,6 +614,17 @@ before picking, and take only your own side's:
   weren't cut along the paint lines and her boot topping came out as a black
   sawtooth) and a boot topping a foot deep (`PT_BOOT`, 0.33 m).
 
+Barrel roots (`render/gunRoots.js`, run by `buildShipModel` on every ship):
+each elevating barrel is carried on back from its root, a tube of its own
+thickness through the gunhouse face to behind the trunnion, so raising it
+never opens a gap between barrel and face. Laid only where the house hides
+it (rays up, both sides and aft hit the house at rest, raised 35 and
+depressed 5 deg; the first `0.3 + 2r` behind the face may show, that being
+the gap); centred on the barrel's drawn muzzle, no thicker than the barrel's
+thinnest length near its root. Skipped: textured skins (the donotredo three
+fitted their bags by hand), barrels already carried inside (bags bent into
+the face), open mountings, tubes. `ROOT_DEBUG=1` (globalThis) logs why.
+
 Weapons are her model's own, never code-built: a battery with no `piece`
 is drawn by code, so a gun the model doesn't carry is taken off her class
 (and her datasheet), not drawn. The Surcouf's turret is the model's gunhouse

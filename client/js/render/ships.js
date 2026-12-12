@@ -25,6 +25,7 @@ import { loadB25 } from './b25Model.js';
 import { loadNavalAir } from './navalAirModel.js';
 import { loadDauntless } from './dauntlessModel.js';
 import { fitSeaplanes } from './seaplaneFit.js';
+import { carryAllRoots } from './gunRoots.js';
 import { SEAPLANE_FITS } from './seaplaneFits.js';
 import { composeDesign, donorsOf } from './composite.js';
 
@@ -953,6 +954,9 @@ export function buildStandIn(classId) {
 
 export function buildShipModel(classId) {
   const built = buildModel(classId);
+  // Every barrel carried back into its gunhouse, so none parts from its
+  // turret when raised (gunRoots.js).
+  carryAllRoots(built.group);
   armTubes(built, SHIP_CLASSES[classId] || SHIP_CLASSES.fletcher);
   armCatapults(built, classId);
   return built;
