@@ -41,7 +41,7 @@ const TUBES = [30];
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [null, [0.0, 37.63], [0.0, -45.21], null]},
+  pivots: {main: [[0.0, 51.77], [0.0, 37.63], [0.0, -45.21], [0.0, -57.87]]},
   name: 'Borgia', script: 'build/prepare-borgia-hull.mjs',
   src: 'assets/models/italian_light_cruiser_cesare_borgiaplan_b_t10-maximum-compressed.glb',
   out: 'client/js/render/borgiaHull.data.js',
