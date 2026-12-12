@@ -35,6 +35,9 @@ const auto = (nodes, size, gun) => ({ auto: { regions: [{}], nodes, size, minFac
 const NOT_HERS = [645, 647, 649, 651, 653, 655, 657, 659, 75, 77];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 57.86], [0.0, 45.71], [0.0, 33.65], [0.0, -44.68], [0.0, -55.0]], quad: [[-6.73, 2.43], [6.73, 2.44], [-2.42, -31.96], [2.43, -31.96]]},
   name: 'Brooklyn', script: 'build/prepare-brooklyn-hull.mjs',
   src: 'assets/models/uss_brooklyn-maximum-compressed.glb',
   out: OUT,

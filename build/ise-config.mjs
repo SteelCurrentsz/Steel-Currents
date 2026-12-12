@@ -140,7 +140,10 @@ export const iseConfig = () => ({
       { x: [-5, 5], y: [6.35, 9.85], z: [-80.5, -58.7], hullToo: true, slack: 0.05 },
       { x: [-5, 5], y: [8.95, 12.6], z: [-69.5, -46.2], hullToo: true, slack: 0.05 },
     ], gun: { guns: 2, minLen: 4, tris: 3000, barrelTris: 800, rests: [0, 0, Math.PI, Math.PI, Math.PI, Math.PI],
-      pivots: [[0, 59.42], [0, 46.6], [0, -21.5], [0, -9.04], [0, -64.8], [0, -52.3]],
+      // No.2 and No.4 on the middle of their rings in her hull (the ring
+      // survey, build/turn-audit.html); at the old ring centres they swung a
+      // metre off them when trained.
+      pivots: [[0, 59.42], [0, 47.76], [0, -21.5], [0, -10.16], [0, -64.8], [0, -52.3]],
       test: (p) => p.pz1 - p.pz0 > 4 && p.px1 - p.px0 < 1.4 && p.py1 - p.py0 < 1.4 && Math.abs(p.px0 + p.px1) / 2 < 2,
       faces: [4.4, null, 4.4, null, null, null] } },
   },

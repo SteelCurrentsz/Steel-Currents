@@ -16,6 +16,9 @@ import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 const PI = Math.PI;
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {five: [[-16.66, 74.16], [-17.65, 64.06], [-18.69, 53.19], [19.03, 49.64], [19.03, 39.66], [19.03, -18.65], [-18.78, -33.11], [19.03, -33.11], [-18.78, -43.2], [19.03, -43.2], [-18.77, -57.51], [19.03, -57.51], [-18.78, -67.59], [19.03, -67.59], [19.03, -78.38], [-18.78, -78.38], [-18.78, -91.76], [19.03, -91.76]]},
   name: 'Midway', script: 'build/prepare-midwaycv-hull.mjs',
   src: 'assets/models/uss_midway-balanced-compressed.glb',
   out: 'client/js/render/midwaycvHull.data.js',

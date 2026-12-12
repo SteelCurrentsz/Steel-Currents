@@ -31,6 +31,9 @@ const turret = (y, z, ry) => ({ x: [-4.3, 4.3], y, z, nodes: [46, 48], also: [{ 
 const nodes = (n, size, gap, gun) => ({ auto: { regions: [{}], nodes: n, size, minFaces: 30, gap }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 54.03], [0.0, 38.49], [0.0, -65.13]]},
   name: 'Indianapolis', script: 'build/prepare-indianapolis-hull.mjs',
   src: 'assets/models/uss_indianapolis-maximum-compressed.glb',
   out: 'client/js/render/indianapolisHull.data.js',

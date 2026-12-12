@@ -1046,7 +1046,12 @@ const groupMesh = (g) => (TUB_PARTNER.has(g)
  * pivot is the middle of its foot -- the lowest half metre of it -- and it
  * faces from there towards the furthest of its points, which is a muzzle.
  */
-function seatOf(m) {
+// Where a mounting turns, if not the middle of its foot: the middle of its
+// barbette's ring in her hull (the ring survey, build/turn-audit.html). A
+// gunhouse that overhangs aft has the middle of its foot abaft its ring, and
+// seated there it swung off its ring when trained. In KINDS order, null: as before.
+const PIVOTS = { main: [null, [0, 40.47], null], sec: [[-14.85, -3.57], [14.85, -3.57], [-14.74, -19.8], [14.75, -19.8], [-14.57, -31.82], [14.57, -31.82]] };
+function seatOf(m, pivot = null) {
   let y0 = Infinity;
   for (let i = 1; i < m.P.length; i += 3) y0 = Math.min(y0, m.P[i]);
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -1054,7 +1059,7 @@ function seatOf(m) {
     if (m.P[i + 1] > y0 + 0.5) continue;
     x0 = Math.min(x0, m.P[i]); x1 = Math.max(x1, m.P[i]); z0 = Math.min(z0, m.P[i + 2]); z1 = Math.max(z1, m.P[i + 2]);
   }
-  const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+  const [x, z] = pivot || [(x0 + x1) / 2, (z0 + z1) / 2];
   // Towards the middle of its furthest points: the muzzles of all its
   // barrels, not the furthest of them, which on a triple is a wing gun's.
   let far = 0;
@@ -1176,7 +1181,7 @@ function boresOf(bar, guns, face) {
 function gunKind(kind, { guns, minLen, tris, barrelTris, inside = 0.6, test = null }) {
   const g0 = KINDS[kind][0];
   const raw = groupMesh(g0);
-  const s = seatOf(raw);
+  const s = seatOf(raw, (PIVOTS[kind] || [])[0]);
   const local = toMount(raw, s);
   const { house, barrels, face } = splitBarrels({ ...local, LF: raw.LF }, guns, minLen, test);
   const { fits, pitch } = boresOf(barrels, guns, face);
@@ -1246,8 +1251,8 @@ const GUNS = {
  */
 function seats(kind) {
   const g = GUNS[kind];
-  return KINDS[kind].map((gi) => {
-    const s = seatOf(groupMesh(gi));
+  return KINDS[kind].map((gi, i) => {
+    const s = seatOf(groupMesh(gi), (PIVOTS[kind] || [])[i]);
     const c = Math.cos(g.pitch), sn = Math.sin(g.pitch);
     const out = g.muzzles.map(([x, y, z]) => {
       // Back up off the level the cradle frame has them in.

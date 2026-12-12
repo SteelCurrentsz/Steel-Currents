@@ -73,6 +73,9 @@ function lipBoxes() {
 const AA = [140, 142, 144, 146, 148, 150, 152, 156, 158, 160, 162, 164, 166, 168, 170, 172, 174, 176];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 62.95], null, null, null], ha: [[-6.19, 40.93], [6.19, 40.93], null, null, null, null, null, null]},
   name: 'Hyuga', script: 'build/prepare-hyuga-hull.mjs',
   src: 'assets/models/HyugaBattleCarrier.glb',
   out: 'client/js/render/hyugaHull.data.js',

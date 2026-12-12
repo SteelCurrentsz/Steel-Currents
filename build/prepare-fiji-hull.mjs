@@ -28,6 +28,9 @@ const TUBES = [83, 84];
 const ha = (x, z) => ({ x: [x - 2.2, x + 2.2], y: [7.6, 10.6], z: [z - 2.2, z + 2.2], nodes: HA, hullToo: true });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 53.94], [0.0, 44.25], [0.0, -58.86], [0.0, -49.34]]},
   name: 'Fiji', script: 'build/prepare-fiji-hull.mjs',
   src: 'assets/models/hms_fiji_war_thunder_line_of_contact-maximum-compressed.glb',
   out: 'client/js/render/fijiHull.data.js',
