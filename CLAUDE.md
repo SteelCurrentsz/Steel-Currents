@@ -781,7 +781,22 @@ The recipe, per ship:
   take `bagBack: 1.3`, the Satsuma2's (drawn bigger) 1.5. The Yamato,
   Shikishima and Satsuma2 were rebuilt for it, guns only: their hulls and
   skins' hull groups are the old ones (`main`/`sec` skin groups spliced
-  in). Ships built before this have not been rebuilt with the rim rule.
+  in). Then (12 Dec 2026) every other ship a scan found rim faces on (35:
+  Ajax, Akizuki, Aoba, Arkhangelsk, Borgia, Brooklyn, Burke, County,
+  Dunkerque, Essex, G3, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
+  Kongō, Leviathan, Lexington, Maryland, Musashi, N3, Nagato, Oregon,
+  Renown, Repulse, Richelieu, Roma, Scheer, Sovremenny, Surcouf,
+  Ticonderoga, Tillman, Warspite; Essex and Indianapolis given `bagsUp`)
+  was rebuilt the same way, guns only, and each kind looked at raised 30
+  deg beside the old. `bagRims: false` on a gun spec turns the rule off
+  where it took a plate that stays (the G3's 4.7-inch shield top, the
+  Scheer's Bofors shield); the Soldati keeps her old guns (it lifted a
+  plate under her barrels).
+- Torpedo tube banks: kriss-hull puts each tube's mouth at the fore end of
+  the longest run along its lane; `mouth: 'fore'` on a tubes gun spec takes
+  the bank's fore end instead (the Takao's tubes are drawn in lengths and
+  the run ended mid-tube). A bank whose mouths differ from her battery's
+  `reach` carries its own (the Takao's after banks, inside her hull, 3.0).
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her
@@ -953,3 +968,12 @@ cut off its display stand by `build/prepare-bomb.mjs` into
 `render/bombModel.data.js` and fitted by `render/bombModel.js`.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
+
+## ToBeAdded (ships out of the game for now)
+
+`ToBeAdded/` holds HMS Tiger and the I-53, taken out of the game (Dec 2026)
+at the owner's asking but kept whole: their class entries
+(`shipClasses.js`), render, hull data, build scripts, source models and
+tests. Nothing loads it and it is not shipped. Its README says how to put a
+ship back. The Kaiten code stays in the game, unused; the Tiger I tank is
+untouched.

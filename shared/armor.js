@@ -136,7 +136,7 @@ const TURRET_ROOF = {
   warspite: 229, illustrious: 6,
   fletcher: 3, evarts: 3, hclass: 3, tribal: 3, z1: 3, z57: 6, soldati: 3, matsu: 3, yukikaze: 3, fubuki: 3, shimakaze: 3, yugumo: 3, samidare: 3, victory: 0, essex: 3, lexington: 3, dunkerque: 150, guangzhou: 10, sovremenny: 10, slava: 10, burke: 13, cleveland: 76, brooklyn: 51, county: 25, indianapolis: 64, desmoines: 102, hipper: 70, spee: 105, scheer: 105, type7c: 0, type7c41: 0, uclass3: 0, surcouf: 25, sboat: 0,
   tillman: 280, morosini: 200, richelieu: 170, scharnhorst: 150, hagen: 130, bismarck: 130, tirpitz: 130, soyuz: 230, hood: 127, kgv: 152, rodney: 184,
-  northcarolina: 178, massachusetts: 184, iowa: 184, montana: 184, louisiana: 184, oregon: 250, missouri: 184, kongo: 152, amagi: 152, fuso: 152, mutsu: 152, agincourt: 76, tiger: 82, musashi: 270, yamato: 270, satsuma: 300, satsuma2: 300,
+  northcarolina: 178, massachusetts: 184, iowa: 184, montana: 184, louisiana: 184, oregon: 250, missouri: 184, kongo: 152, amagi: 152, fuso: 152, mutsu: 152, agincourt: 76, musashi: 270, yamato: 270, satsuma: 300, satsuma2: 300,
   takao: 25, maya: 25, suzuya: 25, yodo: 40, mogami: 25, baltimore: 76, alaska: 127, ticonderoga: 51, leviathan: 102, ajax: 25, borgia: 50, shinano: 6, shokaku: 6, hornet: 3, enterprise: 3, grafzeppelin: 20,
   // The ships of November 2026: the Revenge's and the Tennessee's fifteen-
   // and fourteen-inch gunhouses, the Littorios' and the Montanas', the treaty
@@ -156,9 +156,8 @@ const TURRET_ROOF = {
   frithjof: 150, stalingrad: 125, tosa: 230,
   // The Akizuki's enclosed 10 cm gunhouses, splinter-proof; the Gato has none.
   akizuki: 3, gato: 0,
-  // The Nagato's 41 cm gunhouses as rebuilt, their roofs thickened to 250 mm;
-  // the I-53 has no gun to put a roof on.
-  nagato: 250, i53: 0,
+  // The Nagato's 41 cm gunhouses as rebuilt, their roofs thickened to 250 mm.
+  nagato: 250,
   // The Arkhangelsk's, the Royal Sovereign's fifteen-inch gunhouses as built.
   arkhangelsk: 127,
   // The Fiji's triple 6-inch gunhouses, an inch of plate; and her twin 4-inch.
@@ -181,12 +180,12 @@ const SEC_ROOF = {
   frithjof: 50, stalingrad: 25, tosa: 25,
   // The Gato's 5"/25: an open gun on her casing.
   gato: 0, arkhangelsk: 76, fiji: 6, lion: 25,
-  // The Nagato's 14 cm casemate shields; the I-53 has no secondary.
-  nagato: 25, i53: 0,
+  // The Nagato's 14 cm casemate shields.
+  nagato: 25,
   // The Mogamis' 127 mm behind splinter shields, their 100 mm and the Yodo's
   // 127 mm in light enclosed gunhouses.
   suzuya: 3, mogami: 6, yodo: 6,
-  scharnhorst: 35, hagen: 30, tillman: 50, morosini: 40, richelieu: 70, musashi: 25, yamato: 25, satsuma: 25, satsuma2: 25, hood: 25, kgv: 25, rodney: 25, kongo: 25, amagi: 25, fuso: 25, mutsu: 25, agincourt: 25, tiger: 25,
+  scharnhorst: 35, hagen: 30, tillman: 50, morosini: 40, richelieu: 70, musashi: 25, yamato: 25, satsuma: 25, satsuma2: 25, hood: 25, kgv: 25, rodney: 25, kongo: 25, amagi: 25, fuso: 25, mutsu: 25, agincourt: 25,
 };
 export function mountRoof(cls, kind) {
   if (kind === 'main') return TURRET_ROOF[cls.id] ?? Math.round((cls.armor?.deck || 20) * 1.2);

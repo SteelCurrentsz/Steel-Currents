@@ -73,7 +73,7 @@ await prepare({
     // the openings in her side.
     tubes: { auto: { sets: [[1247], [1253], [1249], [1251]], regions: ALL, size: [0, 12], minFaces: 20 },
       // On their turntables' centres, as her arcs were surveyed about.
-      gun: { tubes: 4, tris: 1500, rest: 'axis', pivots: [[-6.96, 14.2], [6.96, 14.2], [-6.96, -2.3], [6.96, -2.3]] } },
+      gun: { tubes: 4, tris: 1500, rest: 'axis', mouth: 'fore', pivots: [[-6.96, 14.2], [6.96, 14.2], [-6.96, -2.3], [6.96, -2.3]] } },
     // Her four screws.
     screw: { auto: { sets: [[1005], [1011], [1007], [1009]], regions: ALL, size: [0, 6], minFaces: 20 } },
   },
