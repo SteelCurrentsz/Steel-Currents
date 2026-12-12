@@ -23550,17 +23550,13 @@ Object.assign(SHIP_CLASSES, {
     },
     aa: {
       range: 2500, dps: 10,
+      // Her model draws no 25 mm (the two twins by her funnel were drawn in
+      // code, so they are not given her); as the Tenryu, no AA mounting.
       guns: [
-        // Her twin 25 mm by her funnel.
-        { name: '25 mm Type 96 twin', caliber: 25, role: 'aa', reload: 0.16, range: 3000, elev: { min: -0.17, max: 1.40 }, build: 'twin25',
-          mounts: [
-          { x: 3.4, z: -2, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2 },
-          { x: -3.4, z: -2, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 3387, aircraft: 0, mainRounds: 720, torpedoesCarried: 8, secondary: { caliber: 140, label: '14cm', barrels: 2, rounds: 240 }, tertiary: [{ caliber: 25, label: '25mm', barrels: 4, rounds: 8000 }] },
+    datasheet: { displacement: 3387, aircraft: 0, mainRounds: 720, torpedoesCarried: 8, secondary: { caliber: 140, label: '14cm', barrels: 2, rounds: 240 } },
   },
 
   // DONOTREDO: the Kirov is remade (Dec 2026 remake pass): her own model in the
