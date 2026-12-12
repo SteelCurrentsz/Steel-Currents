@@ -53,7 +53,9 @@ await prepare({
     // B keeps only what stands over A's roof.
     main: { boxes: [
       { x: [-7, 7], y: [7.0, 11.2], z: [40, 72], nodes: TURRETS, hullToo: true },
-      { x: [-7, 7], y: [10.3, 16.0], z: [24, 54], nodes: TURRETS, hullToo: true },
+      // (And B's muzzles, drawn in a piece of their own: left out, they
+      // stayed level as his barrels rose.)
+      { x: [-7, 7], y: [10.3, 16.0], z: [24, 54], nodes: [...TURRETS, 70], hullToo: true },
       { x: [-7, 7], y: [7.0, 11.5], z: [-82, -50], nodes: TURRETS, hullToo: true },
     ], gun: { guns: 3, minLen: 2, tris: 4000, barrelTris: 600, rests: [0, 0, Math.PI] } },
     // Her eight twin 5.25-inch Mk I, four a side: the forward and after

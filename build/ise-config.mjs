@@ -142,6 +142,9 @@ export const iseConfig = () => ({
     ], gun: { guns: 2, minLen: 4, tris: 3000, barrelTris: 800, rests: [0, 0, Math.PI, Math.PI, Math.PI, Math.PI],
       pivots: [[0, 59.42], [0, 46.6], [0, -21.5], [0, -9.04], [0, -64.8], [0, -52.3]],
       test: (p) => p.pz1 - p.pz0 > 4 && p.px1 - p.px0 < 1.4 && p.py1 - p.py0 < 1.4 && Math.abs(p.px0 + p.px1) / 2 < 2,
-      faces: [4.4, null, 4.4, null, null, null] } },
+      faces: [4.4, null, 4.4, null, null, null],
+      // Bags begin at the face: the fittings on her deck under the lower
+      // turrets' muzzles went up with the guns (`bagReach`).
+      bagReach: 2.5 } },
   },
 });
