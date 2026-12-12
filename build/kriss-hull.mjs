@@ -2787,7 +2787,7 @@ export async function prepare(cfg) {
             if (sp.isBarrel[t]) continue;
             const V = [0, 1, 2].map((k) => { const v = T[t * 3 + k] * 3; return [P[v], P[v + 1], P[v + 2]]; });
             const zs = V.map((p) => p[2]);
-            if (Math.min(...zs) < f - back || Math.max(...zs) < f + 0.3) continue;
+            if (Math.min(...zs) < f - back || Math.max(...zs) < f + 0.3 || Math.min(...zs) > f + REACH) continue;
             const bi = fits.findIndex((b) => V.every((p) => Math.hypot(p[0] - b.x, p[1] - b.yAt(p[2])) < R));
             if (bi < 0) continue;
             const u = V[1].map((c, k) => c - V[0][k]), w = V[2].map((c, k) => c - V[0][k]);
@@ -2878,6 +2878,18 @@ export async function prepare(cfg) {
         console.log(Object.entries(h).sort().map(([a2, b2]) => a2 + ':' + b2).join('\n'));
       }
       if (process.env.BAGS) console.log(`${kind}: cradle: ${up} faces go up with the barrels`);
+    }
+    if (process.env.FRONTDUMP && process.env.FRONTDUMP == String(template) && CUR_KIND === kind) {
+      const h = {};
+      for (let t = 0; t < local.T.length / 3; t++) {
+        let cx = 0, cy = 0, cz = 0;
+        for (let q = 0; q < 3; q++) { const v = local.T[t * 3 + q] * 3; cx += local.P[v] / 3; cy += local.P[v + 1] / 3; cz += local.P[v + 2] / 3; }
+        if (cz < face - 1 || cz > face + 3 || Math.abs(cx) > 2 || sp.isBarrel[t] === 1) continue;
+        const k = `z${(Math.floor(cz * 4) / 4).toFixed(2)} x${(Math.round(cx * 4) / 4).toFixed(2)} y${(Math.round(cy * 4) / 4).toFixed(2)} b${sp.isBarrel[t]}`;
+        h[k] = (h[k] || 0) + 1;
+      }
+      console.log('FRONT', face, JSON.stringify(boresOf(sp.barrels, guns, face, spec.cuts || null, spec.pitch ?? null).fits.map((f) => [f.x, f.yAt(face), f.yAt(face + 2)])));
+      console.log(Object.entries(h).sort().map(([a, b]) => a + ':' + b).join('\n'));
     }
     // `bagsUp`: the blast bags found above go up with the barrels in her
     // drawn mounting too, not only in her skin (barrels that begin out at

@@ -752,7 +752,7 @@ The recipe, per ship:
   deg beside the old. `bagRims: false` on a gun spec turns the rule off
   where it took a plate that stays (the G3's 4.7-inch shield top, the
   Scheer's Bofors shield); the Soldati keeps her old guns (it lifted a
-  plate under her barrels).
+  plate under her barrels). More cut options: `per: { i: {...} }` overrides a gun spec for mounting i; `faceFirst` takes the given face before barrels are picked; `faceFromRoot: d` sets the face d metres behind the barrels' root (seat frames that differ); `slopedFace.centroid` judges a face by its middle. A superfiring turret's box reaching over the one below takes that one's sleeves or roof hoods (the Algérie's No.3 took No.4's sleeves, which stayed level as No.4's barrels rose; No.2 took No.1's hood tips into its guns): give the box a `not`. `bagReach` now also limits the per-face bag rule.
   More gun-spec options (12 Dec 2026, barrels and sleeves that parted):
   `faces: [z]` pins a face read off a sleeve's end (the Roma's No.1 read
   11.4 m); `inside` sets the trunnion behind the face (negative: before
