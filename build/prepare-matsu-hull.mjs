@@ -42,7 +42,11 @@ await prepare({
   innards: {},
   floaters: {},
   // The game's flag on her mainmast gaff.
-  removeFaces: [{ node: 3 }],
+  removeFaces: [{ node: 3 },
+    // Two thin braces each side, from her deck beside her tubes up to her
+    // forward funnel's platform, standing where the bank trains abeam.
+    { node: 15, x: [1.6, 3.3], y: [2.4, 5.2], z: [4.8, 7.7] },
+    { node: 15, x: [-3.3, -1.6], y: [2.4, 5.2], z: [4.8, 7.7] }],
   rigging: { faces: 400, across: 1.5, skin: 0.6 },
   kinds: {
     // Her 12.7 cm/40 Type 89: a single in its shield on her forecastle,
@@ -52,11 +56,17 @@ await prepare({
       gun: { guns: 1, minLen: 1.5, tris: 2600, barrelTris: 300, faces: [0.9], rests: [0],
         // The barrel is the one long thin piece: the shield's face reads far out.
         test: (p) => p.px1 - p.px0 < 0.5 && p.py1 - p.py0 < 0.5 && p.pz1 - p.pz0 > 2.5 } },
-    main: { boxes: [{ x: [-2.4, 2.4], y: [3.4, 6.2], z: [-37.0, -29.8] }],
-      gun: { guns: 2, minLen: 1.5, tris: 2600, barrelTris: 400, rests: [PI] } },
+    main: { boxes: [{ x: [-2.4, 2.4], y: [2.7, 6.2], z: [-37.0, -29.8] }],
+      gun: { guns: 2, minLen: 1.5, tris: 2600, barrelTris: 400, rests: [PI], faces: [1.03],
+        // Its pedestal reaches down through her deck and its deck plate
+        // runs wide, so the face read off its breadth is wrong: seated on
+        // its ring, the barrels and the recuperators over them taken by shape.
+        pivots: [[-0.016, -32.239]],
+        test: (p) => p.px1 - p.px0 < 0.5 && p.pz1 - p.pz0 > 3 && p.py1 - p.py0 < 0.5 } },
     // Her quadruple bank of 61 cm tubes on her centreline between her funnels.
-    tubes: { boxes: [{ x: [-2.5, 2.5], y: [2.9, 5.4], z: [-3.0, 6.7] }],
-      gun: { tubes: 4, tris: 1800, rest: 'axis' } },
+    // Its shield's front over the mouths runs to 7.26.
+    tubes: { boxes: [{ x: [-2.5, 2.5], y: [2.9, 5.4], z: [-3.0, 7.4] }],
+      gun: { tubes: 4, tris: 1800, rest: 'axis', pivots: [[0, 1.752]] } },
     aa3: { boxes: TRIPLES.map(([x, z, y]) => at(x, z, y - 0.3, y + 1.9, 1.6)),
       gun: { whole: true, tris: 900, error: 0.03 } },
     aa1: { boxes: SINGLES.map(([x, z, y]) => at(x, z, y - 0.1, y + 1.9, 1.45)),
