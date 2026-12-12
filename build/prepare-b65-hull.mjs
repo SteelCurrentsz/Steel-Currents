@@ -48,7 +48,7 @@ await prepare({
       box(-5.1, 5.1, 7.4, 11.4, 37.9, 58.6, 0),
       // Not the fittings on her quarterdeck under No.3's muzzles.
       { ...box(-5.1, 5.1, 5.3, 8.9, -69.0, -48.4, 0), not: [{ y: [4.5, 6.8], z: [-70, -57] }] },
-    ], gun: { whole: true, tris: 3600, error: 0.005, rests: [0, 0, Math.PI] } },
+    ], gun: { guns: 3, minLen: 6, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 1.5, test: (q) => q.px1 - q.px0 > 0.74 && q.px1 - q.px0 < 0.9 && q.py1 - q.py0 > 0.74 && q.py1 - q.py0 < 0.9 && q.pz1 - q.pz0 > 10, faceFromRoot: -1.4, pitch: 0, tris: 3600, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her six twin 10 cm/65 Type 98, three a side amidships.
     sec: { boxes: [
       ...pair(6.1, 12.0, 5.33, 8.8, 16.43, 26.79),
