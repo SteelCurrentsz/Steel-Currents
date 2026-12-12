@@ -10182,10 +10182,10 @@ export const SHIP_CLASSES = {
     // faces.
     armor: { belt: 343, deck: 127, citadel: 343, bow: 13, superstructure: 25 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 44.51, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.7 },
-      { id: 1, name: 'No.2', x: 0, z: 30.58, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 13.31 },
-      { id: 2, name: 'No.3', x: 0, z: -39.64, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.75 },
-      { id: 3, name: 'No.4', x: 0, z: -53.69, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 7.35 },
+      { id: 0, name: 'No.1', x: 0, z: 46.11, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 9.7 },
+      { id: 1, name: 'No.2', x: 0, z: 32.41, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 13.31 },
+      { id: 2, name: 'No.3', x: 0, z: -41.46, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 10.75 },
+      { id: 3, name: 'No.4', x: 0, z: -55.51, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 3, my: 7.35 },
     ],
     gun: {
       name: '14"/50 Mk 4', role: 'surface',
@@ -10664,9 +10664,9 @@ export const SHIP_CLASSES = {
       // No.1 on her forecastle, No.2 superfiring over it, and No.3 on her
       // quarterdeck facing astern, each where the model stood it (see
       // build/prepare-northcarolina-hull.mjs).
-      { id: 0, name: 'No.1', x: 0, z: 52.802, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 7.64 },
-      { id: 1, name: 'No.2', x: 0, z: 32.293, angle: 0, arc: 2.55, rest: 0, guns: 3, my: 9.95 },
-      { id: 2, name: 'No.3', x: 0, z: -56.716, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 7.46 },
+      { id: 0, name: 'No.1', x: 0, z: 53.75, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 7.64 },
+      { id: 1, name: 'No.2', x: 0, z: 33.49, angle: 0, arc: 2.55, rest: 0, guns: 3, my: 9.95 },
+      { id: 2, name: 'No.3', x: 0, z: -57.89, angle: 3.14, arc: 2.6, rest: Math.PI, guns: 3, my: 7.46 },
     ],
     gun: {
       name: '16"/45 Mk 6', role: 'surface',
@@ -10691,16 +10691,16 @@ export const SHIP_CLASSES = {
       caliber: 127, reload: 4.0, traverse: 0.44, range: 8200, sigma: 1.15,
       shells: shells(127, 1900, 1650, 76, 792, 0.07),
       mounts: [
-        { x: 9.1, z: 3.511, angle: 1.3, arc: 2.4, rest: 0, guns: 2, my: 9.64 },
-        { x: -9.1, z: 3.511, angle: -1.3, arc: 2.4, rest: 0, guns: 2, my: 9.64 },
-        { x: 13.749, z: -4.538, angle: 1.4, arc: 1.9, rest: 0, guns: 2, my: 7.32 },
-        { x: -13.749, z: -4.538, angle: -1.4, arc: 1.9, rest: 0, guns: 2, my: 7.32 },
-        { x: 9.074, z: -12.441, angle: 1.57, arc: 1.6, rest: Math.PI / 2, guns: 2, my: 9.64 },
-        { x: -9.074, z: -12.441, angle: -1.57, arc: 1.6, rest: -Math.PI / 2, guns: 2, my: 9.64 },
-        { x: 13.749, z: -20.177, angle: 1.75, arc: 1.9, rest: Math.PI, guns: 2, my: 7.32 },
-        { x: -13.749, z: -20.177, angle: -1.75, arc: 1.9, rest: -Math.PI, guns: 2, my: 7.32 },
-        { x: 9.101, z: -27.983, angle: 1.85, arc: 2.4, rest: Math.PI, guns: 2, my: 9.64 },
-        { x: -9.101, z: -27.955, angle: -1.85, arc: 2.4, rest: -Math.PI, guns: 2, my: 9.64 },
+        { x: 9.102, z: 3.533, angle: 1.3, arc: 2.4, rest: 0, guns: 2, my: 9.64 },
+        { x: -9.102, z: 3.533, angle: -1.3, arc: 2.4, rest: 0, guns: 2, my: 9.64 },
+        { x: 13.752, z: -4.517, angle: 1.4, arc: 1.9, rest: 0, guns: 2, my: 7.32 },
+        { x: -13.752, z: -4.517, angle: -1.4, arc: 1.9, rest: 0, guns: 2, my: 7.32 },
+        { x: 9.076, z: -12.422, angle: 1.57, arc: 1.6, rest: Math.PI / 2, guns: 2, my: 9.64 },
+        { x: -9.076, z: -12.421, angle: -1.57, arc: 1.6, rest: -Math.PI / 2, guns: 2, my: 9.64 },
+        { x: 13.752, z: -20.159, angle: 1.75, arc: 1.9, rest: Math.PI, guns: 2, my: 7.32 },
+        { x: -13.752, z: -20.159, angle: -1.75, arc: 1.9, rest: -Math.PI, guns: 2, my: 7.32 },
+        { x: 9.101, z: -27.951, angle: 1.85, arc: 2.4, rest: Math.PI, guns: 2, my: 9.64 },
+        { x: -9.101, z: -27.938, angle: -1.85, arc: 2.4, rest: -Math.PI, guns: 2, my: 9.64 },
       ],
     },
     aa: {

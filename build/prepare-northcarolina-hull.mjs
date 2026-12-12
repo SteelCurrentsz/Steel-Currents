@@ -34,6 +34,9 @@ const TURRET = [4, 6, 9, 12, 15, 16, 35, 36, 38, 73, 105];
 const turret = (y, z) => ({ x: [-7.2, 7.2], y, z, hullToo: true });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 33.49], [0.0, 53.75], [0.0, -57.89]]},
   name: 'North Carolina', script: 'build/prepare-northcarolina-hull.mjs',
   src: 'assets/models/uss_north_carolina_war_thunder_heavy_cavalry-maximum-compressed.glb',
   out: OUT,

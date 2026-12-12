@@ -15,6 +15,9 @@ import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 46.11], [0.0, 32.41], [0.0, -41.46], [0.0, -55.51]]},
   name: 'New Mexico', script: 'build/prepare-newmexico-hull.mjs',
   src: 'assets/models/uss_new_mexico-maximum-compressed.glb',
   out: 'client/js/render/newmexicoHull.data.js',
