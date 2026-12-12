@@ -24595,10 +24595,16 @@ Object.assign(SHIP_CLASSES, {
           { x: 6.476, z: -38.749, angle: 1.57, arc: 1.8, rest: 2.8553, guns: 4, my: 9.78 },
           { x: -6.475, z: -38.749, angle: -1.57, arc: 1.8, rest: -2.8506, guns: 4, my: 9.78 },
           ] },
+        // And her two 12.7 mm DShK on posts abreast her tower.
+        { name: "12.7 mm DShK", caliber: 12.7, role: 'aa', reload: 0.1, range: 1400, piece: 'mg',
+          mounts: [
+          { x: 3.073, z: 30.919, angle: 1.57, arc: 2.6, rest: 0, guns: 1, my: 17.11 },
+          { x: -3.073, z: 30.919, angle: -1.57, arc: 2.6, rest: 0, guns: 1, my: 17.11 },
+          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 41540, aircraft: 2, mainRounds: 900, secondary: { caliber: 152, label: '152mm', barrels: 8, rounds: 1600 }, tertiary: [{ caliber: 100, label: '100mm', barrels: 12, rounds: 4800 }, { caliber: 37, label: '37mm', barrels: 16, rounds: 16000 }] },
+    datasheet: { displacement: 41540, aircraft: 2, mainRounds: 900, secondary: { caliber: 152, label: '152mm', barrels: 8, rounds: 1600 }, tertiary: [{ caliber: 100, label: '100mm', barrels: 12, rounds: 4800 }, { caliber: 37, label: '37mm', barrels: 16, rounds: 16000 }, { caliber: 12.7, label: '12.7mm', barrels: 2, rounds: 4000 }] },
   },
 
   // DONOTREDO: the Stalingrad is remade (Dec 2026 remake pass): her own model in the
