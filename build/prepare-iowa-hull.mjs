@@ -33,4 +33,7 @@
 import { prepare } from './kriss-hull.mjs';
 import { iowaConfig } from './iowa-config.mjs';
 
-await prepare(iowaConfig());
+// Her 5"/38s turn on the middle of their rings in her hull (the ring
+// survey, build/turn-audit.html), not the middle of their feet, which is
+// abaft it: seated there they swung off their rings when trained.
+await prepare({ ...iowaConfig(), pivots: { sec: [[8.67, 8.38], [-8.56, 8.37], [13.23, -0.42], [-13.18, -0.46], [-8.94, -8.89], [9.05, -8.89], [-13.35, -24.88], [13.4, -24.91], [9.39, -33.97], [-9.38, -33.98]] } });
