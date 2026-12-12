@@ -3033,6 +3033,10 @@ export async function prepare(cfg) {
         return [Math.hypot(x, zz), yy];
       });
       const reach = out.reduce((a, o) => a + o[0], 0) / out.length;
+      // `sinks: [m, ...]`: mounting i set that many metres lower than the
+      // model stands it -- a gun the model stands on a platform drawn only
+      // as the frame round its floor, which stood in the air over her deck.
+      if (spec.sinks && spec.sinks[i]) s.y -= spec.sinks[i];
       const my = out.reduce((a, o) => a + o[1], 0) / out.length + s.y;
       return { x: +s.x.toFixed(3), z: +s.z.toFixed(3), y: +s.y.toFixed(3), rest: +s.rest.toFixed(4), reach: +reach.toFixed(2), my: +my.toFixed(2) };
     });

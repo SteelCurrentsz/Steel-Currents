@@ -80,7 +80,10 @@ await prepare({
       vierling(1.52, 4.65, 17.27, 19.15, 4.82, 6.13), vierling(-4.65, -1.52, 17.27, 19.16, 4.82, 6.13),
       vierling(1.90, 3.98, 12.98, 14.87, -31.46, -28.83), vierling(-3.97, -1.35, 12.98, 14.87, -31.46, -29.38),
       vierling(4.33, 6.40, 8.37, 10.26, -43.26, -40.64), vierling(-6.40, -3.78, 8.37, 10.26, -43.26, -41.18),
-    ], gun: { whole: true, tris: 900, error: 0.01 } },
+      // All but the pair abreast her funnel stand on platforms the model
+      // draws as the frame round their floor alone, a third of a metre over
+      // the deck there: set down on the deck.
+    ], gun: { whole: true, tris: 900, error: 0.01, sinks: [0.34, 0.34, 0, 0, 0.32, 0.32, 0.33, 0.33] } },
     // And her eight single 2 cm about her forecastle, her bridge and her
     // catapult.
     aa1: { boxes: [

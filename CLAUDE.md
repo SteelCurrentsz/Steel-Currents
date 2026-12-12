@@ -772,6 +772,7 @@ The recipe, per ship:
   boxes leave deck plates to her hull (`not`, pivots pinned); the Lion's
   B box takes her muzzles' node 70. `drawAs: { i: j }` draws mounting i as mounting j's cut
   where i's barrels are welded into its gunhouse (the Nevada's No.2 as No.3).
+  `sinks: [m, ...]` on a gun spec sets mounting i that many metres lower than the model stands it (the Hipper's Vierlinge, on platforms drawn only as the frame round their floor, stood 0.33 m over her deck).
   A barrel `test` wants a least width too: thin handrails along a turret's
   sides are as long as barrels (the Pensacola's).
 - Torpedo tube banks: kriss-hull puts each tube's mouth at the fore end of
