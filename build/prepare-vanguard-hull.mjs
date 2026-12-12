@@ -61,5 +61,12 @@ await prepare({
       box(-2.49, 2.49, 15.47, 18.97, -42.87, -37.56),
       box(-2.49, 2.49, 6.61, 10.11, -121.55, -116.23),
     ], gun: { whole: true, tris: 1000, error: 0.01 } },
+    // Her four 40 mm Bofors beside B's and X's barbettes (node 118).
+    aa1: { boxes: [
+      { x: [-8.75, -4.7], y: [5.0, 8.4], z: [37.3, 40.85], nodes: [118], hullToo: true },
+      { x: [4.7, 8.75], y: [5.0, 8.4], z: [37.3, 40.85], nodes: [118], hullToo: true },
+      { x: [-8.75, -4.7], y: [5.0, 8.4], z: [-55.4, -52.7], nodes: [118], hullToo: true },
+      { x: [4.7, 8.75], y: [5.0, 8.4], z: [-55.4, -52.7], nodes: [118], hullToo: true },
+    ], gun: { whole: true, tris: 1000, error: 0.01 } },
   },
 });

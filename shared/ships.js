@@ -24888,10 +24888,18 @@ Object.assign(SHIP_CLASSES, {
           { x: 0.09, z: -39.782, angle: 3.14, arc: 2.4, rest: -3.1416, guns: 6, my: 18.97 },
           { x: 0.091, z: -118.458, angle: 3.14, arc: 2.4, rest: -3.1416, guns: 6, my: 10.11 },
           ] },
+        // And her four 40 mm Bofors beside B's and X's barbettes.
+        { name: "40 mm Bofors", caliber: 40, role: 'aa', reload: 0.5, range: 3400, elev: { min: -0.17, max: 1.57 }, piece: 'aa1',
+          mounts: [
+          { x: 6.505, z: 38.717, angle: 1.57, arc: 2.6, rest: 0.741, guns: 1, my: 8.1 },
+          { x: -6.329, z: 38.893, angle: -1.57, arc: 2.6, rest: -0.8298, guns: 1, my: 8.1 },
+          { x: 5.985, z: -54.113, angle: 1.57, arc: 2.6, rest: 1.8453, guns: 1, my: 8.15 },
+          { x: -6.169, z: -53.917, angle: -1.57, arc: 2.6, rest: -1.9309, guns: 1, my: 8.15 },
+          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 51420, aircraft: 0, mainRounds: 800, secondary: { caliber: 133, label: '5.25in', barrels: 16, rounds: 6400 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 60, rounds: 60000 }] },
+    datasheet: { displacement: 51420, aircraft: 0, mainRounds: 800, secondary: { caliber: 133, label: '5.25in', barrels: 16, rounds: 6400 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 64, rounds: 64000 }] },
   },
 
   // DONOTREDO: the B-65 is remade (Dec 2026 remake pass): her own model in the
