@@ -40,7 +40,7 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildKgv, buildSoyuz, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
+let buildKgv, buildSoyuz, buildMissouri, buildBaltimore, buildMassachusetts,
   buildFuso, buildMatsu, buildYukikaze,
   buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
@@ -71,7 +71,6 @@ const SCULPTED = {
   // Monster One, out of the Premium Equipment store's Special department.
   monsterone: () => import('./monster.js').then((m) => { buildMonsterOne = m.buildMonsterOne; }),
   missouri: () => import('./missouri.js').then((m) => { buildMissouri = m.buildMissouri; }),
-  rodney: () => import('./rodney.js').then((m) => { buildRodney = m.buildRodney; }),
   baltimore: () => import('./baltimore.js').then((m) => { buildBaltimore = m.buildBaltimore; }),
   northcarolina: () => import('./northcarolina.js').then((m) => { KRISS.northcarolina = m.buildNorthCarolina; }),
   massachusetts: () => import('./massachusetts.js')
@@ -202,6 +201,7 @@ const SCULPTED = {
   bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; KRISS.tirpitz = m.buildTirpitz; }),
   scharnhorst: () => import('./scharnhorst.js').then((m) => { KRISS.scharnhorst = m.buildScharnhorst; }),
   hood: () => import('./hood.js').then((m) => { KRISS.hood = m.buildHood; }),
+  rodney: () => import('./rodney.js').then((m) => { KRISS.rodney = m.buildRodney; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
   grafzeppelin: () => import('./grafzeppelin.js').then((m) => { buildGrafZeppelin = m.buildGrafZeppelin; }),
@@ -1202,19 +1202,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: [],
-    };
-  }
-
-  if (cls.id === 'rodney') {
-    const built = buildRodney();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
     };
   }
 

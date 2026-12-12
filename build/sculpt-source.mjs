@@ -3,7 +3,7 @@
 // point with it, decimate it down to what the fleet renders, and write it back
 // out as the glb build/prepare-*-hull.mjs goes on from.
 //
-// Shared by build/rodney-source.mjs and build/baltimore-source.mjs. Only these
+// Used by build/baltimore-source.mjs (once also the old Rodney sculpt's). Only these
 // scripts want the decimator (and the Rodney's the image decoder too, and the
 // Hood's the Draco decoder, for the sculpts of hers that came compressed):
 //
