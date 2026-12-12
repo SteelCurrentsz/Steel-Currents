@@ -4276,9 +4276,9 @@ check('the USS Brooklyn is commissioned after the USS Cleveland, armed as she wa
   assert.equal(cls.secondary.role, 'dp');
   assert.ok(cls.secondary.name.includes('/25'), `her 5 in is a ${cls.secondary.name}`);
   assert.deepEqual(cls.secondary.mounts.map((m) => m.guns), [1, 1, 1, 1, 1, 1, 1, 1]);
-  // Four quadruple and two twin 40 mm, and eighteen Oerlikons.
+  // Four quadruple 40 mm (her model draws no twins), and eighteen Oerlikons.
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns)).sort();
-  assert.deepEqual(by(40), [2, 2, 4, 4, 4, 4]);
+  assert.deepEqual(by(40), [4, 4, 4, 4]);
   assert.equal(by(20).length, 18);
   assert.ok(by(20).every((n) => n === 1), 'her Oerlikons are not singles');
   // No torpedoes, and two catapults with their scouts.

@@ -3753,7 +3753,8 @@ export const SHIP_CLASSES = {
     // floated at 6.9 m. She is armed as she was in 1945: her fifteen 6 in,
     // the eight single 5"/25s she kept all her life (the model draws the
     // enclosed twin 5"/38s of her rebuilt sisters, which are taken off her),
-    // four quadruple and two twin 40 mm Bofors, and eighteen Oerlikons.
+    // four quadruple 40 mm Bofors and eighteen Oerlikons (her model draws no
+    // twin 40 mm, so the two she had on her forecastle are not given her).
     id: 'brooklyn',
     name: 'Brooklyn',
     fullName: 'USS Brooklyn',
@@ -3843,12 +3844,6 @@ export const SHIP_CLASSES = {
             { x: -2.424, z: -31.537, angle: -2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
             { x: 2.424, z: -31.537, angle: 2.5, arc: 1.75, rest: Math.PI, guns: 4, my: 11.19 },
           ] },
-        // And her two twin 40 mm, on her forecastle ahead of No.1.
-        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, build: 'twinBofors',
-          mounts: [
-            { x: -2.6, z: 72.2, angle: -0.6, arc: 1.9, rest: 0, guns: 2, my: 9.1 },
-            { x: 2.6, z: 72.2, angle: 0.6, arc: 1.9, rest: 0, guns: 2, my: 9.1 },
-          ] },
         // Twelve of her Oerlikons as the model draws them: on her forecastle
         // deck abreast her bridge, on her bridge and its wings, along her
         // main deck amidships and aft, and on her fantail.
@@ -3902,7 +3897,7 @@ export const SHIP_CLASSES = {
       mainRounds: 3000,
       secondary: { caliber: 127, label: '5"', barrels: 8, rounds: 4000 },
       tertiary: [
-        { caliber: 40, label: '40mm', barrels: 20, rounds: 24000 },
+        { caliber: 40, label: '40mm', barrels: 16, rounds: 19200 },
         { caliber: 20, label: '20mm', barrels: 18, rounds: 43200 },
       ],
     },
