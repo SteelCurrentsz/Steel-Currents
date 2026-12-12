@@ -25477,9 +25477,9 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 270, deck: 100, citadel: 270, bow: 40, superstructure: 25 },
     turrets: [
-      { id: 0, name: 'No.1', x: -0.004, z: 38.386, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 4.84 },
-      { id: 1, name: 'No.2', x: -0.004, z: 21.199, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7.16 },
-      { id: 2, name: 'No.3', x: -0.004, z: -44.19, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 4.91 },
+      { id: 0, name: 'No.1', x: 0, z: 38.66, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 4.84 },
+      { id: 1, name: 'No.2', x: 0, z: 21.47, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7.16 },
+      { id: 2, name: 'No.3', x: 0, z: -44.46, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 4.91 },
     ],
     gun: {
       name: "340 mm/45 Model 1912", role: 'surface',
@@ -25516,7 +25516,7 @@ Object.assign(SHIP_CLASSES, {
           mounts: [
           { x: -0.004, z: 11.549, angle: 0, arc: 2.4, rest: 0, guns: 2, my: 9.06 },
           { x: -0.004, z: -29.994, angle: 3.14, arc: 2.4, rest: -3.1416, guns: 2, my: 7.27 },
-          { x: -0.26, z: -34.545, angle: 3.14, arc: 2.4, rest: -3.1416, guns: 2, my: 6.65 },
+          { x: 0, z: -34.73, angle: 3.14, arc: 2.4, rest: -3.1416, guns: 2, my: 6.65 },
           ] },
         // Her twelve twin 37 mm along her decks.
         { name: "37 mm/50 Model 1933 twin", caliber: 37, role: 'aa', reload: 0.8, range: 3000, elev: { min: -0.17, max: 1.48 }, piece: 'aa2',
