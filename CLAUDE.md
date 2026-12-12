@@ -629,14 +629,29 @@ before picking, and take only your own side's:
   data (her hull is as checked); seats were copied into ships.js (Graf Spee
   and Maya take the Scheer's and Takao's). Missouri and Soyuz have their own
   `PIVOTS`; Iowa's 5-inch and the Ise/Owari's No.2 and No.4 too
-  (ise-config). False rings (another barbette, a deck edge; offset over
-  ~0.4 of the radius, or on the wrong side of the seat for the way the
-  gunhouse faces) were left: Maine's A, Iowa's Y, Pensacola, Texas, Beowulf,
-  Doria, Kirov, Ise/Owari's No.1, Roma, Sevastopol, Nagato, Vanguard. The
-  Baltimore and KGV seats are measured by hand and were left. Donotredo:
-  the Yamato's main ring was a false hit, but the Yamato's and Satsuma's
-  15.5 cm rings read ~0.8 m forward of their seats; not changed, put to
-  the owner.
+  (ise-config).
+  Second pass (the owner's Kirov shot: No.1 trained bared its ring): the
+  survey's W-pass reads each ring at the gunhouse's own breadth W (upright
+  hull faces, judged face by face, from foot -1.5 to +0.6 m, `wlo`/`whi`;
+  every centre within min(2.5, 0.9 W) tried at 5 cm, radius 0.45-1.15 W;
+  `wOff`, `wR`, `wCov`), and skips krissShip's armour cylinders
+  (`userData.inside`), which stood at every main seat and read as a ring
+  centred on it. `build/_dump.html?ship=&box=` dumps hull and mounting
+  faces in boxes for plan views. A flag was taken only where a plan view
+  (and a circle fitted to the gunhouse's own round wall) showed the ring
+  off the seat. Lockers and cable reels cut in with a turret (the Kirov's
+  No.1 and No.3) dragged its foot's middle off its barbette: `not` boxes
+  leave them to her hull. Moved: Arkhangelsk, Atlanta, Chapayev, Cleveland,
+  County, Doria, Dunkerque, Fargo, Fletcher, Furutaka, Hyuga, Kirov,
+  Kurfürst, Lorraine, Nevada, Ōyodo, Roma (152s), S-boat, Shimakaze, Soyuz,
+  Stalingrad, Ticonderoga (No.1 back to 59.11), Trento, Ushakov, Wichita.
+  Several first-pass "false rings" (Roma, Doria, Kirov) were real. Rodney
+  and Baltimore are measured by hand and were left. Donotredo, at the
+  owner's asking: the Yamato's main turrets stood 2.05 m abaft their
+  barbettes (7.5 m round), now `ahead: 2.05` in yamato-config (grown for
+  the Shikishima, `KZ` for the Satsuma); her 15.5 cm take `ahead` 0.77.
+  Only their `main` mountings were spliced into the three ships' hull and
+  skin data.
 
 Weapons are her model's own, never code-built: a battery with no `piece`
 is drawn by code, so a gun the model doesn't carry is taken off her class
