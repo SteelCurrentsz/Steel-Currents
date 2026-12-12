@@ -26,6 +26,9 @@ const around = (nodes, pad = 0.25) => (x0, x1, y0, y1, z0, z1) => ({ x: [x0 - pa
 const quad = around([63, 64, 65, 66, 67]), oer = around([59, 60, 61, 62], 0.15);
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 51.89], [0.0, 19.7]], sec: [[0.0, -51.47], [8.53, -65.84], [-8.49, -65.84]]},
   name: 'Richelieu', script: 'build/prepare-richelieu-hull.mjs',
   src: 'assets/models/richelieu-maximum-compressed.glb',
   out: 'client/js/render/richelieuHull.data.js',
