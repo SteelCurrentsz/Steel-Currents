@@ -606,13 +606,28 @@ before picking, and take only your own side's:
   krissShips in `render/bismarck.js`; the Tirpitz's quadruple banks are the
   Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
   15 cm; the Bismarck has no `tubes` in her class so they aren't drawn on
-  her). The old sculpt (`bismarckSculpt.js`, `bismarckHull.js`,
-  `prepare-bismarcksculpt-hull.mjs`) stays only for the Scharnhorst's 15 cm
-  twins, 10.5 cm and tubes until she is remade. To come: Scharnhorst, Hood,
-  Rodney (Nelson model), Fusō, Matsu, Yukikaze, Baltimore, Graf Zeppelin
-  (Mixmamo.studio), Massachusetts (kriss50's USS Alabama), KGV (the Lion's
-  model with the KGV's armament and her current main turrets; ignore
-  `KingGeorgeV.glb`), and the Gustav gun (Leaf_dev's model).
+  her). The old sculpts' data (`bismarckSculpt.js`, `scharnhorstSculpt.js`)
+  stay only while the Graf Zeppelin's script reads their guns. Turrets turn
+  on the barbettes the ring survey found (`pivots` in each script).
+  Scharnhorst: KojfDiscord's model (`prepare-scharnhorst2-hull.mjs`,
+  `scharnhorst2Hull.data.js`, `render/scharnhorst.js`); her roof 3.7 cm
+  ride her forward 15 cm turrets (`turret: 'sec N'` on a light mount,
+  krissShip's `secMounts`). Hood: KojfDiscord's "HMS Hood (War Thunder)" as
+  she was in May 1941 (`prepare-hood-hull.mjs`): four 15-inch twins, seven
+  twin 4-inch (one drawing, `shared`), three octuple pom-poms, `secondary:
+  null`; her bow tubes' mouths 0.2-0.6 m inside her plating (a test). Rodney:
+  KojfDiscord's "HMS Nelson (War Thunder) Tusk Force", the class in 1944-45
+  (`prepare-rodney-hull.mjs`): turrets and 6-inch on the rings the model
+  draws (node 59), six 4.7-inch, five quad pom-poms (one on B's roof,
+  `turret: 'B'`), fifty-nine Oerlikons (one drawing; the six on X's roof
+  ride X and their tubs are X's own). Her aerials and backstays are bars
+  half a metre through in the model, made wires by `rigging: { faces: 64,
+  across: 0.55, skin: 2.1 }` with a `not` box under 19.5 m so no gun barrel
+  is taken for one. Her old sculpt files and glbs are gone. To come: Fusō,
+  Matsu, Yukikaze, Baltimore, Graf Zeppelin (Mixmamo.studio), Massachusetts
+  (kriss50's USS Alabama), KGV (the Lion's model with the KGV's armament
+  and her current main turrets; ignore `KingGeorgeV.glb`), and the Gustav
+  gun (Leaf_dev's model).
 - G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
   Warships kitbashes, remade in the look (`warspitePaint`, as their decks
   are wound either way up; `deckRuns` where X's barbette and the G3's

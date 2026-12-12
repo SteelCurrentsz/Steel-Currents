@@ -178,6 +178,10 @@ import {
   MOUNT_SEATS as HOOD_SEATS,
 } from '../client/js/render/hood.js';
 import {
+  buildRodney, shellAt as rodneyShellAt, keelY as rodneyKeel, deckOver as rodneySheer, zAt as rodneyZAt, LOA as RODNEY_LOA,
+  MOUNT_SEATS as RODNEY_SEATS,
+} from '../client/js/render/rodney.js';
+import {
   buildKgv, shellAt as kgvShellAt, keelY as kgvKeel, deckOver as kgvSheer, zAt as kgvZAt, LOA as KGV_LOA,
   CAT_Z as KGV_CAT_Z, CAT_Y as KGV_CAT_Y,
 } from '../client/js/render/kgv.js';
@@ -1361,6 +1365,72 @@ check('every gun on the Graf Zeppelin trains inside its stops and fires only whe
     assert.ok(fires(m, -Math.PI / 2, 0.2), `the 10.5 cm at ${m.z} cannot fire on her starboard beam`);
   }
   surveyedArcsHold('grafzeppelin');
+});
+
+check("the Rodney's shell has no holes in it, and she is the same breadth both sides", () => {
+  const built = buildRodney();
+  built.group.updateMatrixWorld(true);
+  const meshes = [];
+  built.group.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
+  const ray = new THREE.Raycaster();
+  let tested = 0;
+  const holes = [];
+  const lop = [];
+  for (let t = -0.95; t <= 0.95; t += 0.01) {
+    const top = rodneySheer(t);
+    for (let y = rodneyKeel(t) + 0.3; y <= top - 0.4; y += 0.6) {
+      const w = rodneyShellAt(t, y);
+      if (w < 0.35) continue;
+      tested++;
+      const out = [];
+      for (const side of [-1, 1]) {
+        ray.set(new THREE.Vector3(side * 60, y, rodneyZAt(t)), new THREE.Vector3(-side, 0, 0));
+        const hit = ray.intersectObjects(meshes, false)[0];
+        // A hole shows her inside: nothing met, or the back of her far side.
+        const back = hit && hit.face && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).x * side < -0.05;
+        if (!hit || (y > rodneyKeel(t) + 1.5 && side * hit.point.x < w - 1.5 && back)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        out.push(hit ? Math.abs(hit.point.x) : 0);
+      }
+      if (y < top - 1.5 && y > rodneyKeel(t) + 1.5 && Math.abs(out[0] - out[1]) > 0.3) {
+        lop.push(`t ${t.toFixed(2)} y ${y.toFixed(2)}: ${out[0].toFixed(2)} / ${out[1].toFixed(2)}`);
+      }
+    }
+  }
+  assert.ok(tested > 1500, `only ${tested} stations of plating were tested`);
+  assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
+  assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
+});
+
+check('the Rodney carries the guns her model gives her in 1944-45, each on its seat', () => {
+  const cls = SHIP_CLASSES.rodney;
+  // Three triples, all forward of her tower, B superfiring over A and X.
+  assert.equal(cls.turrets.length, 3);
+  const [A, B, X] = cls.turrets;
+  assert.ok(A.z > B.z && B.z > X.z && X.z > -10, 'her turrets are not A, B, X down her forecastle');
+  assert.ok(B.my > A.my + 2 && B.my > X.my + 2, 'B does not stand over A and X');
+  assert.ok(cls.turrets.every((t) => t.guns === 3), 'a turret of hers is not a triple');
+  // Twelve 6-inch in six twins, three a side round her after superstructure.
+  assert.equal(cls.secondary.mounts.length, 6);
+  for (const sgn of [-1, 1]) assert.equal(cls.secondary.mounts.filter((m) => Math.sign(m.x) === sgn).length, 3, 'three 6-inch a side');
+  const [ha, pom, oer] = cls.aa.guns;
+  assert.equal(ha.caliber, 120); assert.equal(ha.mounts.length, 6, 'she carries six 4.7-inch');
+  assert.equal(pom.mounts.length, 5, 'she carries five pom-poms');
+  assert.ok(pom.mounts.some((m) => m.turret === 'B'), 'her pom-pom on B does not go round with B');
+  assert.equal(oer.mounts.length, 59, 'she carries fifty-nine Oerlikons');
+  assert.equal(oer.mounts.filter((m) => m.turret === 'X').length, 6, 'six Oerlikons on X go round with X');
+  // Her bow tubes under the water, their mouths inside her plating.
+  for (const m of cls.torpedoes.mounts) {
+    assert.ok(m.my < -2, `the tube at ${m.x}, ${m.z} is not under the water`);
+    const [, , len] = m.bores[0];
+    const x = m.x + len * Math.sin(m.angle), z = m.z + len * Math.cos(m.angle);
+    const w = rodneyShellAt((2 * z) / RODNEY_LOA, m.my);
+    assert.ok(Math.abs(x) < w && Math.abs(x) > w - 0.6, `the tube's mouth is ${Math.abs(x).toFixed(2)} m out where her side is at ${w.toFixed(2)}`);
+  }
+  for (const [specs, seats] of [[cls.turrets, RODNEY_SEATS.main], [cls.secondary.mounts, RODNEY_SEATS.sec],
+    [ha.mounts, RODNEY_SEATS.ha], [pom.mounts, RODNEY_SEATS.pom], [oer.mounts, RODNEY_SEATS.oer]]) {
+    specs.forEach((m, i) => assert.ok(Math.hypot(m.x - seats[i].x, m.z - seats[i].z) < 0.05, `the mounting at ${m.x}, ${m.z} is off her model's seat`));
+  }
+  surveyedArcsHold('rodney');
 });
 
 check('a layer standing at a Graf Zeppelin gun looks out over it, round its arc and nowhere else', () => {
