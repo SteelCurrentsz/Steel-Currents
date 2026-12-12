@@ -34,7 +34,12 @@ await prepare({
   rigging: { y: 14 },
   // The flag the model flies: a flat sheet that wanted its picture, grey
   // in her paint.
-  removeFaces: [{ node: 5, x: [-0.1, 0.1], y: [26, 28.2], z: [-14, -10.6] }],
+  removeFaces: [{ node: 5, x: [-0.1, 0.1], y: [26, 28.2], z: [-14, -10.6] },
+    // And a second set of wings and floats the model draws for each of her
+    // two floatplanes, grey and a little aft of the plane's own, hanging in
+    // the air over her quarterdeck and out over her sides.
+    { node: 43, x: [-12.7, 12.7], y: [8.7, 10.9], z: [-71.7, -68.4] },
+    { node: 32, x: [-12.7, 12.7], y: [8.7, 10.9], z: [-71.7, -68.4] }],
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.
   kinds: {
