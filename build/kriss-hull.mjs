@@ -2711,6 +2711,65 @@ export async function prepare(cfg) {
           // (the Tillman's 2.7 m): its after end stays hidden in there.
           if (ok && z1 > f + 0.15 && z0 > f - 4) { for (const t of tris) sp.isBarrel[t] = 2; lifted += tris.length; }
         }
+        // And the rest of a bag some of whose faces went up: a cone of
+        // canvas off a sloped face (the Yamato's 15.5 cm) has its after rim
+        // behind the face line, and raised it tore, a fan of its faces left
+        // hanging off the gunhouse. Joined to the bag, round a bore within
+        // the bag's reach, and no deeper than a hand or so behind the face,
+        // all of it goes.
+        if (spec.bagRims !== false) {
+          const up2 = [];
+          const find2 = (a) => { while (up2[a] !== a) { up2[a] = up2[up2[a]]; a = up2[a]; } return a; };
+          const key2 = new Map();
+          for (let t = 0; t < T.length / 3; t++) up2[t] = t;
+          for (let t = 0; t < T.length / 3; t++) {
+            if (sp.isBarrel[t] === 1) continue;
+            for (let k = 0; k < 3; k++) {
+              const v = T[t * 3 + k] * 3;
+              const kk = `${Math.round(P[v] * 500)},${Math.round(P[v + 1] * 500)},${Math.round(P[v + 2] * 500)}`;
+              const o = key2.get(kk);
+              if (o === undefined) key2.set(kk, t); else up2[find2(t)] = find2(o);
+            }
+          }
+          const runs2 = new Map();
+          for (let t = 0; t < T.length / 3; t++) {
+            if (sp.isBarrel[t] === 1) continue;
+            const r = find2(t);
+            if (!runs2.has(r)) runs2.set(r, []);
+            runs2.get(r).push(t);
+          }
+          const back = spec.bagBack ?? 0.8;
+          let rims = 0;
+          for (const tris of runs2.values()) {
+            if (!tris.some((t) => sp.isBarrel[t] === 2) || tris.every((t) => sp.isBarrel[t] === 2)) continue;
+            let ok = true;
+            for (const t of tris) for (let k = 0; k < 3 && ok; k++) {
+              const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+              if (z < f - back || !fits.some((b) => Math.hypot(x - b.x, y - b.yAt(z)) < R)) ok = false;
+            }
+            if (!ok) continue;
+            for (const t of tris) if (!sp.isBarrel[t]) { sp.isBarrel[t] = 2; rims++; }
+          }
+          // A bag drawn in one mesh with the gunhouse is welded to its face
+          // plate, so it is no run of its own: its faces are taken one by
+          // one -- round one bore, out past the face, and lying along the
+          // bore (a cone's side), not across it as the plate does.
+          for (let t = 0; t < T.length / 3; t++) {
+            if (sp.isBarrel[t]) continue;
+            const V = [0, 1, 2].map((k) => { const v = T[t * 3 + k] * 3; return [P[v], P[v + 1], P[v + 2]]; });
+            const zs = V.map((p) => p[2]);
+            if (Math.min(...zs) < f - back || Math.max(...zs) < f + 0.3) continue;
+            const bi = fits.findIndex((b) => V.every((p) => Math.hypot(p[0] - b.x, p[1] - b.yAt(p[2])) < R));
+            if (bi < 0) continue;
+            const u = V[1].map((c, k) => c - V[0][k]), w = V[2].map((c, k) => c - V[0][k]);
+            const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+            const nl = Math.hypot(...n) || 1;
+            if (Math.abs(n[2] / nl) > (spec.bagAlong ?? 0.6)) continue;
+            sp.isBarrel[t] = 2; rims++;
+          }
+          lifted += rims;
+          if (rims && process.env.BAGS) console.log(`${kind}: ${rims} faces of bags' rims go up with them`);
+        }
         if (lifted && process.env.BAGS) console.log(`${kind}: ${lifted} faces of sleeves round the bores go up with the barrels`);
       }
     }

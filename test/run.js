@@ -11546,6 +11546,9 @@ check('the title\'s battle: the Yamato alone in her destroyers, and four carrier
     strike.update(0.05, new THREE.Vector3(...[strike.carriers[0].pose.x || 0, 30, strike.carriers[0].pose.z || 0]));
     for (const f of deck) {
       if (strike.t > f.deck.endT) continue;
+      // An aeroplane on a carrier that is not drawn is not placed either
+      // (onDeck): only those on a drawn deck are where they are shown.
+      if (!f.model.visible && strike.t < f.deck.liftAt - 0.1) continue;
       const local = strike.carriers.find((c) => c === f.deck.hull).group.worldToLocal(f.pos.clone());
       const was = seen.get(f) || { onDeck: 0, off: null };
       if (strike.t < f.deck.liftAt - 0.1) {
@@ -11558,7 +11561,10 @@ check('the title\'s battle: the Yamato alone in her destroyers, and four carrier
   }
   const launched = [...seen.entries()].filter(([, w]) => w.off !== null);
   assert.ok(launched.length >= 20, `only ${launched.length} aeroplanes flew off in the first eighty seconds`);
-  for (const [f, w] of launched) {
+  // Those seen on a drawn deck: on it a good while, and off it before her bow.
+  const watched = launched.filter(([, w]) => w.onDeck > 0);
+  assert.ok(watched.length >= 6, `only ${watched.length} aeroplanes were seen flying off a drawn deck`);
+  for (const [f, w] of watched) {
     assert.ok(w.onDeck > 20, `a ${f.kind} was never on the deck`);
     assert.ok(w.off < ESSEX.FD_FWD, `a ${f.kind} lifted off ${w.off.toFixed(0)} m forward, past the bow`);
   }
@@ -21032,7 +21038,7 @@ check('the bomber yard is laid out the way the shipyard and the gun park are', (
   assert.ok(/onOpenBombers: \(side\) => openBomberEra\(side\)/.test(main)
     && /openBombers\(bomberEraSide, b\.dataset\.bera\)/.test(main),
     'nothing opens the bomber yard');
-  assert.ok(/briefing\.commissionBomber\(bomberUi\.side, id\)/.test(main),
+  assert.ok(/briefing\.commissionBomber\(bomberUi\.side, id[,)]/.test(main),
     'the commission control commissions nothing');
 });
 
@@ -26340,6 +26346,14 @@ check("the arsenal panel lists what an aeroplane carries, and her turrets", () =
   // the mounting does.
   for (const kind of BOMBER_ORDER) {
     const rows = airArsenal(kind);
+    // A gunship (the AC-130) has no turrets: her rows are her side-firing
+    // guns, one a bore, none of them a mounting you sit in.
+    if (BOMBERS[kind].gunship) {
+      const bores = new Set(BOMBERS[kind].gunship.guns.map((g) => g.bore));
+      assert.equal(rows.length, bores.size, `${kind} lists ${rows.length} kinds of gun for ${bores.size} bores`);
+      for (const w of rows) assert.ok(!w.turret && bores.has(w.caliber), `${kind}: a ${w.caliber} mm row she has no gun for`);
+      continue;
+    }
     if (!BOMBERS[kind].guns || BOMBERS[kind].cannon) { assert.equal(rows.length, 0, `${kind} lists turrets she does not have`); continue; }
     assert.ok(rows.length >= 2, `${kind} has ${rows.length} turrets in her arsenal`);
     for (const w of rows) {
@@ -34440,7 +34454,7 @@ check('a flown aeroplane\'s guns never run dry but are reloaded, and only bomber
   assert.ok(/\(f\.ammo > 0 && !\(f\.reload > 0\)\)/.test(game), 'the guns fire while the belt is being changed');
   assert.ok(/return \{ ammo: J\.per \* J\.n, belt: J\.per \* J\.n/.test(game), 'a jet\'s cannon never reload');
   // The bomb camera: a heavy with bombs, and an aeroplane flown with bombs.
-  assert.ok(/if \(f && f\.heavy\) return f\.jet \? 0 : f\.id;/.test(game), 'a jet is offered a camera on bombs she has not got');
+  assert.ok(/if \(f && f\.heavy && !f\.hog\) return f\.jet \|\| f\.gunship \? 0 : f\.id;/.test(game), 'a jet is offered a camera on bombs she has not got');
   assert.ok(/q\.kind === 'bombs' && q\.n > 0\)\) f\.hadBombs = true;\s*return f\.hadBombs \? f\.id : 0;/.test(game),
     'a dive bomber cannot ride her bombs down, or a fighter is offered the key');
   assert.ok(/snap\.planes \|\| \[\]\)\.find\(\(q\) => q\.i === this\.shellFrom\)/.test(game), 'the camera cannot find a flown aeroplane\'s bombs');

@@ -297,8 +297,8 @@ export class Effects {
     const entry = this.nextLight();
     entry.light.position.set(x, y, z);
     entry.light.color.setHex(0xffbb66);
-    entry.light.intensity = 8 * power * this.flashGain;
-    entry.light.distance = 700 * power * Math.sqrt(this.flashGain);
+    entry.light.intensity = 8 * power * (this.flashGain ?? 1);
+    entry.light.distance = 700 * power * Math.sqrt(this.flashGain ?? 1);
     entry.life = 0.12;
     entry.fade = 0.02;
   }
@@ -315,8 +315,8 @@ export class Effects {
     const k = 0.5 + caliber / 250;
     entry.light.position.set(x, y, z);
     entry.light.color.setHex(0xffa452);
-    entry.light.intensity = 170 * k * k * this.flashGain;
-    entry.light.distance = (90 + 160 * k) * Math.sqrt(this.flashGain);
+    entry.light.intensity = 170 * k * k * (this.flashGain ?? 1);
+    entry.light.distance = (90 + 160 * k) * Math.sqrt(this.flashGain ?? 1);
     entry.life = 0.14;
     entry.fade = 1e-12;
   }

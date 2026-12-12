@@ -725,9 +725,20 @@ The recipe, per ship:
   the true barrels are turned round; bags and sleeves go up as drawn
   (lathed together they swelled into cones). Now on every ship a scan of
   raised mountings flagged (49), each checked raised 30 deg; not on the
-  donotredo three (whose roots still sit 1.3-1.75 m past the trunnion). Rebuilt for it, only the `GUNS` export was taken: a full
+  donotredo three, done since (below). Rebuilt for it, only the `GUNS` export was taken: a full
   rebuild changed some hulls (the Kongō's side grew dark wedges), so
   hulls and seats stay as they were checked.
+  Bags' rims (12 Dec 2026, the Yamato's 15.5 cm): a cone of canvas off a
+  sloped face has its lower rim behind the face line, and raised it tore,
+  a fan of faces left hanging. With `bagsUp` a run joined to a bag goes
+  up whole when it lies within `bagR` of a bore and no more than `bagBack`
+  (0.8 m) behind the face; and a face welded into the gunhouse mesh goes
+  up alone when it lies round one bore, reaches 0.3 m past the face and
+  runs along the bore (`bagAlong`, |n.z| under 0.6). The Yamato's 15.5 cm
+  take `bagBack: 1.3`, the Satsuma2's (drawn bigger) 1.5. The Yamato,
+  Shikishima and Satsuma2 were rebuilt for it, guns only: their hulls and
+  skins' hull groups are the old ones (`main`/`sec` skin groups spliced
+  in). Ships built before this have not been rebuilt with the rim rule.
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her

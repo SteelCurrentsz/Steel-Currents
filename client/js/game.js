@@ -704,6 +704,25 @@ function buildAirArsenal(kind) {
     const spec = HEAVY[kind] || HEAVY.lancaster;
     const book = BOMBERS[kind] || BOMBERS.lancaster;
     const deg = (r) => Math.round(r);
+    // A gunship's guns fire out of her port side, no turret to them: one row
+    // a bore, as her gun sight's stations group them.
+    if (book.gunship && !(spec.turrets || []).length) {
+      const byBore = new Map();
+      for (const g of book.gunship.guns) {
+        if (!byBore.has(g.bore)) byBore.set(g.bore, { g, n: 0 });
+        byBore.get(g.bore).n++;
+      }
+      return [...byBore.values()].map(({ g, n }) => ({
+        name: `${g.name} side-firing ${n === 1 ? 'gun' : 'guns'}`,
+        caliber: g.bore,
+        barrels: n,
+        mounts: n,
+        role: g.air ? 'aa' : 'main',
+        band: 'Side-firing armament',
+        note: `${n} ${n === 1 ? 'gun' : 'guns'} · out of her port side · ${g.reload} s a round`,
+        arcs: book.arcs,
+      }));
+    }
     return (spec.turrets || []).map((t) => ({
       name: `${TURRET_NAME[t.name] || t.name} turret`,
       // Her guns are quoted in metres across the bore on the model, which is

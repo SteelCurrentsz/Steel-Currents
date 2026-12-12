@@ -41,6 +41,10 @@ export const yamatoConfig = () => ({
   floaters: {},
   // Her rigging kept apart from her hull: it stops no gun.
   wireCards: true,
+  // The sleeves round the bores and the blast bags go up with the barrels
+  // (kriss-hull `bagsUp`): her 15.5 cm barrels begin 1.6 m out from their
+  // trunnions, and raised they came out of sleeves left in the gunhouse.
+  bagsUp: true,
   // The model itself, drawn over what is cut here (see skin.js).
   skin: { out: 'client/js/render/yamatoSkin.data.js' },
   kinds: {
@@ -62,10 +66,12 @@ export const yamatoConfig = () => ({
     ], min: 20, nodes: [44] },
     // Her two triple 15.5 cm/60 Type 3: on her centreline before her tower,
     // and abaft her mainmast facing aft.
+    // Their blast bags are cones off a sloped face, their lower rims running
+    // 1.2 m back behind its line: `bagBack` lets them go up whole.
     sec: { nodes: [46, 48], boxes: [
       { x: [-5, 5], y: [14.5, 20.6], z: [9.4, 24.3] },
       { x: [-5, 5], y: [13.3, 19.6], z: [-58.2, -43.3] },
-    ], gun: { guns: 3, minLen: 3, tris: 2400, barrelTris: 600, rests: [0, Math.PI], test: (p) => p.pz1 - p.pz0 > 3 && p.px1 - p.px0 < 1.0 && p.py1 - p.py0 < 1.0 } },
+    ], gun: { guns: 3, minLen: 3, tris: 2400, barrelTris: 600, rests: [0, Math.PI], bagBack: 1.3, test: (p) => p.pz1 - p.pz0 > 3 && p.px1 - p.px0 < 1.0 && p.py1 - p.py0 < 1.0 } },
     // And her three triple 46 cm/45 Type 94: No.1 on her forecastle, No.2
     // superfiring over it, No.3 on her quarterdeck facing aft. The lower of
     // the pair forward is cut first, so the platform on its roof goes with it.
