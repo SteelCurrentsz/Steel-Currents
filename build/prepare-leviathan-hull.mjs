@@ -30,6 +30,9 @@ const rests = (mounts) => order(mounts).map((m) => m.rest ?? m.angle);
 const auto = (names, size, gap, gun, more) => ({ auto: { regions: [{}], names, size, minFaces: 20, gap, ...more }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 63.3], [0.0, 50.34], [0.0, -47.17], [0.0, -59.95]], dp: [[-7.47, 29.67], [7.47, 29.67], [-7.12, 23.01], [7.12, 23.01], [-9.82, -5.95], [9.82, -5.95], [-9.81, -13.61], [9.82, -13.61]]},
   name: 'Leviathan', script: 'build/prepare-leviathan-hull.mjs',
   src: 'assets/models/british_super_heavy_cruiser_leviathan-maximum-compressed.glb',
   out: 'client/js/render/leviathanHull.data.js',

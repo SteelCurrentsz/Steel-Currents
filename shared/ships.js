@@ -17565,10 +17565,10 @@ export const SHIP_CLASSES = {
       // A on her forecastle, B superfiring over it, X superfiring over Y on
       // her quarterdeck, both facing astern, each where the model stood it
       // (see build/prepare-leviathan-hull.mjs).
-      { id: 0, name: 'A', x: -0.004, z: 62.546, angle: 0, arc: 2.6, guns: 4, my: 9.28 },
-      { id: 1, name: 'B', x: -0.004, z: 49.563, angle: 0, arc: 2.6, guns: 4, my: 11.74 },
-      { id: 2, name: 'X', x: -0.004, z: -46.423, angle: 3.14, arc: 2.6, guns: 4, my: 11.33 },
-      { id: 3, name: 'Y', x: -0.004, z: -59.255, angle: -3.14, arc: 2.6, guns: 4, my: 9.2 },
+      { id: 0, name: 'A', x: 0, z: 63.3, angle: 0, arc: 2.6, guns: 4, my: 9.28 },
+      { id: 1, name: 'B', x: 0, z: 50.34, angle: 0, arc: 2.6, guns: 4, my: 11.74 },
+      { id: 2, name: 'X', x: 0, z: -47.17, angle: 3.14, arc: 2.6, guns: 4, my: 11.33 },
+      { id: 3, name: 'Y', x: 0, z: -59.95, angle: -3.14, arc: 2.6, guns: 4, my: 9.2 },
     ],
     gun: {
       name: '8"/50 Mk VIII', role: 'surface',
@@ -17629,14 +17629,14 @@ export const SHIP_CLASSES = {
         { name: '76 mm/62 DP', caliber: 76, role: 'dp', reload: 1, range: 6500, piece: 'dp',
           elev: { min: -0.26, max: 1.48 },
           mounts: [
-            { x: -7.276, z: 29.671, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 13.24 },
-            { x: 7.262, z: 29.671, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 13.24 },
-            { x: -6.856, z: 23.011, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 15.53 },
-            { x: 6.841, z: 23.011, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 15.53 },
-            { x: -9.536, z: -5.948, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.18 },
-            { x: 9.536, z: -5.948, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.18 },
-            { x: -9.536, z: -13.605, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.18 },
-            { x: 9.536, z: -13.605, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.18 },
+            { x: -7.47, z: 29.67, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 13.24 },
+            { x: 7.47, z: 29.67, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 13.24 },
+            { x: -7.12, z: 23.01, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 15.53 },
+            { x: 7.12, z: 23.01, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 15.53 },
+            { x: -9.82, z: -5.95, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.18 },
+            { x: 9.82, z: -5.95, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.18 },
+            { x: -9.81, z: -13.61, angle: -1.57, arc: 1.9, rest: -Math.PI / 2, guns: 1, my: 12.18 },
+            { x: 9.82, z: -13.61, angle: 1.57, arc: 1.9, rest: Math.PI / 2, guns: 1, my: 12.18 },
           ] },
       ],
     },
