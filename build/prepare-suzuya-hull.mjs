@@ -44,6 +44,9 @@ const STAY2 = { x: [-1.6, 1.6], y: [9.9, 15.6], z: [43.6, 46.6], hullToo: true }
 const STAY3 = { x: [-1.6, 1.6], y: [10.7, 18.7], z: [-48.2, -45.4], hullToo: true };
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 56.76], [0.0, 44.93], [0.0, -55.58], [0.0, -46.54]]},
   name: 'Suzuya', script: 'build/prepare-suzuya-hull.mjs',
   src: 'assets/models/japanese_light_cruiser_7-suzuka-maximum-compressed.glb',
   out: 'client/js/render/suzuyaHull.data.js',
