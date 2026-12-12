@@ -67,7 +67,7 @@ export function blastRecipe(caliber, sibling = false, intensity = 1) {
     flash: sibling ? 1 : caliber >= 200 ? 4 : 3,
     // Long enough to see: the fireball off a heavy gun hangs a good fifth of
     // a second before the smoke swallows it.
-    flashLife: 0.15 + caliber * 0.00045,
+    flashLife: Math.min(0.38, 0.15 + caliber * 0.00045),
     // And every barrel its own jet of flame down the bore, a tenth of a
     // second on a sixteen-inch gun.
     jet: 1,

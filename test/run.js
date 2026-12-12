@@ -21032,7 +21032,7 @@ check('the bomber yard is laid out the way the shipyard and the gun park are', (
   assert.ok(/onOpenBombers: \(side\) => openBomberEra\(side\)/.test(main)
     && /openBombers\(bomberEraSide, b\.dataset\.bera\)/.test(main),
     'nothing opens the bomber yard');
-  assert.ok(/briefing\.commissionBomber\(bomberUi\.side, id\)/.test(main),
+  assert.ok(/briefing\.commissionBomber\(bomberUi\.side, id[,)]/.test(main),
     'the commission control commissions nothing');
 });
 
@@ -26340,6 +26340,14 @@ check("the arsenal panel lists what an aeroplane carries, and her turrets", () =
   // the mounting does.
   for (const kind of BOMBER_ORDER) {
     const rows = airArsenal(kind);
+    // A gunship (the AC-130) has no turrets: her rows are her side-firing
+    // guns, one a bore, none of them a mounting you sit in.
+    if (BOMBERS[kind].gunship) {
+      const bores = new Set(BOMBERS[kind].gunship.guns.map((g) => g.bore));
+      assert.equal(rows.length, bores.size, `${kind} lists ${rows.length} kinds of gun for ${bores.size} bores`);
+      for (const w of rows) assert.ok(!w.turret && bores.has(w.caliber), `${kind}: a ${w.caliber} mm row she has no gun for`);
+      continue;
+    }
     if (!BOMBERS[kind].guns || BOMBERS[kind].cannon) { assert.equal(rows.length, 0, `${kind} lists turrets she does not have`); continue; }
     assert.ok(rows.length >= 2, `${kind} has ${rows.length} turrets in her arsenal`);
     for (const w of rows) {
@@ -34440,7 +34448,7 @@ check('a flown aeroplane\'s guns never run dry but are reloaded, and only bomber
   assert.ok(/\(f\.ammo > 0 && !\(f\.reload > 0\)\)/.test(game), 'the guns fire while the belt is being changed');
   assert.ok(/return \{ ammo: J\.per \* J\.n, belt: J\.per \* J\.n/.test(game), 'a jet\'s cannon never reload');
   // The bomb camera: a heavy with bombs, and an aeroplane flown with bombs.
-  assert.ok(/if \(f && f\.heavy\) return f\.jet \? 0 : f\.id;/.test(game), 'a jet is offered a camera on bombs she has not got');
+  assert.ok(/if \(f && f\.heavy && !f\.hog\) return f\.jet \|\| f\.gunship \? 0 : f\.id;/.test(game), 'a jet is offered a camera on bombs she has not got');
   assert.ok(/q\.kind === 'bombs' && q\.n > 0\)\) f\.hadBombs = true;\s*return f\.hadBombs \? f\.id : 0;/.test(game),
     'a dive bomber cannot ride her bombs down, or a fighter is offered the key');
   assert.ok(/snap\.planes \|\| \[\]\)\.find\(\(q\) => q\.i === this\.shellFrom\)/.test(game), 'the camera cannot find a flown aeroplane\'s bombs');
