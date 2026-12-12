@@ -290,10 +290,14 @@ import {
 } from '../client/js/render/yukikaze.js';
 import { gunPiece as yukikazeGunPiece } from '../client/js/render/yukikazeHull.js';
 import {
-  buildScharnhorst, scharnhorstParts, deckEdge as scharnhorstDeckEdge, shellAt as scharnhorstShellAt,
+  buildScharnhorst, scharnhorstParts, shellAt as scharnhorstShellAt, scharnhorstSurfaceY,
   deckOver as scharnhorstSheer, LOA as SCHARNHORST_LOA,
 } from '../client/js/render/scharnhorst.js';
-import { scharnhorstSurfaceY } from '../client/js/render/scharnhorstHull.js';
+/** How far out the Scharnhorst's side is at her deck edge, at z. */
+const scharnhorstDeckEdge = (z) => {
+  const t = (2 * z) / SCHARNHORST_LOA;
+  return scharnhorstShellAt(t, scharnhorstSheer(t) - 0.3);
+};
 
 /** How far out the Fuso's side is at her deck edge, at z. */
 const fusoHalfBeam = (z) => fusoShellAt((2 * z) / FUSO_LOA, Math.min(4.5, fusoSheer((2 * z) / FUSO_LOA) - 0.7));
@@ -8354,7 +8358,8 @@ check('HMS Agincourt is in the Great War\'s yard with the Revenge, armed with se
   assert.equal(cls.nation, 'gbr');
   // Fourteen 12-inch in seven twins, every one on her centreline.
   assert.equal(cls.turrets.length, 7);
-  assert.ok(cls.turrets.every((t) => t.guns === 2 && Math.abs(t.x) < 0.1), 'a turret of hers is not a twin on her centreline');
+  // (Saturday turns on her ring as her model draws it, 0.3 m to port.)
+  assert.ok(cls.turrets.every((t) => t.guns === 2 && Math.abs(t.x) < 0.35), 'a turret of hers is not a twin on her centreline');
   assert.equal(cls.gun.caliber, 305);
   // Fourteen 6-inch, seven a side (as her model draws them); ten 3-inch;
   // three 21-inch tubes.
@@ -10698,11 +10703,10 @@ check('the Scharnhorst\'s gunhouses and tubes clear her superstructure wherever 
   assert.equal(bad.length, 0, `${bad.length} gunhouse positions go into her: ${bad.slice(0, 4).join('; ')}`);
 });
 
-check('a Scharnhorst bank fires three fish out of its four tubes, over her side, where her model throws them', () => {
-  // Her banks are the Tirpitz's quadruple mounting, and she fired three of
-  // its four tubes: three fish leave each, out of the three tubes her launch
-  // names, blown out one after another and dropped over her side, and her
-  // model throws the same three into the sea where the simulation puts them.
+check('a Scharnhorst bank fires three fish, over her side, where her model throws them', () => {
+  // Her banks are her model's triple mountings: three fish leave each, blown
+  // out one after another and dropped over her side, and her model throws
+  // the same three into the sea where the simulation puts them.
   const cls = SHIP_CLASSES.scharnhorst;
   const T = cls.torpedoes;
   const L = T.launch;
@@ -10723,7 +10727,7 @@ check('a Scharnhorst bank fires three fish out of its four tubes, over her side,
   built.torpMounts.forEach((m, i) => {
     assert.ok(Math.abs(m.position.x - T.mounts[i].x) < 1e-6 && Math.abs(m.position.z - T.mounts[i].z) < 1e-6,
       `bank ${i} is drawn away from where her datasheet puts it`);
-    assert.equal(m.userData.bores.length, 4, 'her banks are not the four-tube mounting');
+    assert.equal(m.userData.bores.length, 3, 'her banks are not triples');
     for (const [, y] of m.userData.bores) {
       assert.ok(Math.abs(m.position.y + y - L.height) < 0.1,
         `bank ${i}'s tubes are ${(m.position.y + y).toFixed(2)} m up, and the simulation drops its fish from ${L.height}`);

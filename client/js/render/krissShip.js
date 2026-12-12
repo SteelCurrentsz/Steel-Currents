@@ -259,7 +259,11 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     // the scene puts it where its spot on the roof has trained to each frame
     // (see `ride` in scene.js). The spot is measured with the turret trained
     // the way the model drew it.
-    const carrier = spec.turret && !mine && (g.userData.turrets || []).find((t) => t.userData.name === spec.turret);
+    // ('sec 2' names her third secondary mounting: the Scharnhorst's
+    // 3.7 cm twins on her forward 15 cm turrets' roofs.)
+    const onSec = typeof spec.turret === 'string' && /^sec \d+$/.test(spec.turret);
+    const carrier = spec.turret && !mine && (onSec ? (g.userData.secMounts || [])[+spec.turret.slice(4)]
+      : (g.userData.turrets || []).find((t) => t.userData.name === spec.turret));
     if (carrier) {
       const x = a.position.x - carrier.position.x, z = a.position.z - carrier.position.z;
       const c = Math.cos(-carrier.rotation.y), sn = Math.sin(-carrier.rotation.y);
@@ -278,6 +282,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       m.userData.trainRate = CLS.secondary.traverse;
       return m;
     });
+    g.userData.secMounts = sec;
     const aa = [];
     for (const gun of CLS.aa.guns) for (const spec of gun.mounts) aa.push(lightGun(g, gun, spec, gun.caliber >= 40 ? 1.4 : 2.4));
     if (aa.length !== lightMounts(CLS).length) throw new Error(`the ${CLS.name} built a light battery her datasheet does not list`);

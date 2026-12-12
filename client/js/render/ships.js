@@ -41,7 +41,7 @@ import { composeDesign, donorsOf } from './composite.js';
  */
 let buildMonsterOne;
 let buildHood, buildKgv, buildSoyuz, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
-  buildFuso, buildScharnhorst, buildMatsu, buildYukikaze,
+  buildFuso, buildMatsu, buildYukikaze,
   buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -201,7 +201,7 @@ const SCULPTED = {
   victory: () => import('./victory.js').then((m) => { KRISS.victory = m.buildVictory; }),
   // The Bismarck and her sister the Tirpitz, both off the model of the Bismarck.
   bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; KRISS.tirpitz = m.buildTirpitz; }),
-  scharnhorst: () => import('./scharnhorst.js').then((m) => { buildScharnhorst = m.buildScharnhorst; }),
+  scharnhorst: () => import('./scharnhorst.js').then((m) => { KRISS.scharnhorst = m.buildScharnhorst; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
   grafzeppelin: () => import('./grafzeppelin.js').then((m) => { buildGrafZeppelin = m.buildGrafZeppelin; }),
@@ -1011,20 +1011,6 @@ function buildModel(classId) {
       return buildGenerated(cls);
     }
   }
-  // The Scharnhorst: the owner's sculpts of her, with her tubes on her deck.
-  if (cls.id === 'scharnhorst') {
-    const built = buildScharnhorst();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
   // And the Matsu: the owner's sculpts of her hull, her guns and her tubes.
   if (cls.id === 'matsu') {
     const built = buildMatsu();

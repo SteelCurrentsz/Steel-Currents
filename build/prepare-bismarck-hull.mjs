@@ -88,8 +88,8 @@ await prepare({
 
 // The Tirpitz is drawn off the same model, with the two banks of four
 // 53.3 cm tubes she was given in 1942 on her upper deck either side, abaft
-// her catapult and forward of her after 15 cm turrets: the Admiral Hipper's
-// banks (the same tubes), in the Satsuma's grey. The Bismarck's datasheet
+// her catapult and forward of her after 15 cm turrets: the Hagen's
+// quadruple banks (the same tubes), in the Satsuma's grey. The Bismarck's datasheet
 // has no tubes, so she shows none.
 await plantGuns(OUT, {
   tubes: { from: ['hagen', 'tubes'], r: 0.9, at: [[-14.6, -14.6, 0], [14.6, -14.6, 0]] },
