@@ -29,6 +29,9 @@ const HA = CLS.aa.guns.find((g) => g.piece === 'sec').mounts;
 const AA2 = CLS.aa.guns.find((g) => g.piece === 'aa2').mounts;
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 57.58], [0.0, 43.52], [0.0, -53.63], [0.0, -68.32]]},
   name: 'Mutsu', script: 'build/prepare-mutsu-hull.mjs',
   src: 'assets/models/japanese_battleship_mutsu-maximum-compressed.glb',
   out: 'client/js/render/mutsuHull.data.js',
