@@ -94,6 +94,7 @@ try {
     renderer.setScissor(i * W, 0, W, H);
     renderer.render(scene, cam);
   });
+  window.__r = renderer; window.__scene = scene;
   window.__done = true;
 } catch (e) { window.__err = String(e && e.stack || e); window.__done = true; }
 </script></body></html>
