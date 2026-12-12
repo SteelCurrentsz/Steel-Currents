@@ -23,6 +23,9 @@ const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 62.92], [0.0, 45.5], [0.0, -68.56]]},
   name: 'Frithjof', script: 'build/prepare-frithjof-hull.mjs',
   src: 'assets/models/the_third_reich_navy_large_cruiser_frithjof-maximum-compressed.glb',
   out: 'client/js/render/frithjofHull.data.js',

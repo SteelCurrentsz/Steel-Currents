@@ -26,6 +26,9 @@ const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 61.12], [0.0, 44.22], [0.0, -51.0], [0.0, -67.01]]},
   name: 'Hildebrand', script: 'build/prepare-hildebrand-hull.mjs',
   src: 'assets/models/the_third_reich_navy_large_cruiser_hildebrand-maximum-compressed.glb',
   out: 'client/js/render/hildebrandHull.data.js',

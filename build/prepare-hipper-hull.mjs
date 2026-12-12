@@ -28,6 +28,9 @@ const around = (nodes, pad = 0.25) => (x0, x1, y0, y1, z0, z1) => ({ x: [x0 - pa
 const sec = around([41, 42, 43]), flak37 = around([49, 50]), vierling = around([51, 52]), flak20 = around([57, 58], 0.2);
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 60.97], [0.0, 50.39], [0.0, -48.59], [0.0, -59.13]]},
   name: 'Hipper', script: 'build/prepare-hipper-hull.mjs',
   src: 'assets/models/admiral_hipper-maximum-compressed.glb',
   out: 'client/js/render/hipperHull.data.js',

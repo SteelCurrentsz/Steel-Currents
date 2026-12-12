@@ -2934,8 +2934,8 @@ export const SHIP_CLASSES = {
           mounts: [
             { x: 4.175, z: 7.817, angle: 1.57, arc: 1.75, rest: 1.57, guns: 6, my: 8.59 },
             { x: -4.304, z: 7.817, angle: -1.57, arc: 1.75, rest: -1.57, guns: 6, my: 8.59 },
-            { x: 4.713, z: -6.024, angle: 1.57, arc: 1.75, rest: 1.57, guns: 6, my: 8.59 },
-            { x: -4.927, z: -6.024, angle: -1.57, arc: 1.75, rest: -1.57, guns: 6, my: 8.59 },
+            { x: 4.34, z: -5.99, angle: 1.57, arc: 1.75, rest: 1.57, guns: 6, my: 8.59 },
+            { x: -4.39, z: -5.97, angle: -1.57, arc: 1.75, rest: -1.57, guns: 6, my: 8.59 },
           ] },
       ],
     },
@@ -4584,10 +4584,10 @@ export const SHIP_CLASSES = {
       // Anton on her forecastle and Bruno superfiring over it, trained ahead;
       // Caesar superfiring over Dora aft, both trained astern, each where the
       // model stood it.
-      { id: 0, name: 'A', x: 0, z: 60.318, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 7.4 },
-      { id: 1, name: 'B', x: 0, z: 49.745, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 10.03 },
-      { id: 2, name: 'X', x: 0, z: -47.94, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 2, my: 10.04 },
-      { id: 3, name: 'Y', x: 0, z: -58.483, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 2, my: 7.39 },
+      { id: 0, name: 'A', x: 0, z: 60.97, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 7.4 },
+      { id: 1, name: 'B', x: 0, z: 50.39, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 10.03 },
+      { id: 2, name: 'X', x: 0, z: -48.59, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 2, my: 10.04 },
+      { id: 3, name: 'Y', x: 0, z: -59.13, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 2, my: 7.39 },
     ],
     gun: {
       name: '20.3 cm SK C/34', role: 'surface',
@@ -7186,9 +7186,9 @@ export const SHIP_CLASSES = {
       // Anton on her forecastle, Bruno superfiring over it, and Caesar on her
       // quarterdeck facing astern, each where the model stood it (see
       // build/prepare-hagen-hull.mjs).
-      { id: 0, name: 'Anton', x: 0, z: 57.357, angle: 0, arc: 2.6, guns: 3, my: 9.6 },
-      { id: 1, name: 'Bruno', x: 0.004, z: 39.215, angle: 0, arc: 2.6, guns: 3, my: 12.18 },
-      { id: 2, name: 'Caesar', x: -0.004, z: -69.976, angle: -3.14, arc: 2.6, guns: 3, my: 8.24 },
+      { id: 0, name: 'Anton', x: 0, z: 58.4, angle: 0, arc: 2.6, guns: 3, my: 9.6 },
+      { id: 1, name: 'Bruno', x: 0, z: 40.26, angle: 0, arc: 2.6, guns: 3, my: 12.18 },
+      { id: 2, name: 'Caesar', x: 0, z: -71.02, angle: -3.14, arc: 2.6, guns: 3, my: 8.24 },
     ],
     gun: {
       name: '30.5 cm SK C/39', role: 'surface',
@@ -22993,9 +22993,9 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 127, deck: 51, citadel: 127, bow: 25, superstructure: 16 },
     turrets: [
-      { id: 0, name: 'No.1', x: -0.034, z: 62.12, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 6.84 },
+      { id: 0, name: 'No.1', x: -0.034, z: 62.12, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 6.72 },
       { id: 1, name: 'No.2', x: -0.001, z: 44.479, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 10.48 },
-      { id: 2, name: 'No.4', x: 0.048, z: -54.143, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 6.74 },
+      { id: 2, name: 'No.4', x: 0.048, z: -54.143, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 6.58 },
       { id: 3, name: 'No.3', x: -0.05, z: -41.827, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 9.62 },
     ],
     gun: {
@@ -23014,9 +23014,9 @@ Object.assign(SHIP_CLASSES, {
         { x: 0.012, z: 35.128, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 9.94 },
         { x: 5.523, z: 24.85, angle: 1.57, arc: 2.2, rest: 0, guns: 2, my: 11.56 },
         { x: -5.481, z: 24.85, angle: -1.57, arc: 2.2, rest: 0, guns: 2, my: 11.56 },
-        { x: 6.53, z: -20.996, angle: 1.57, arc: 2.2, rest: -3.1416, guns: 2, my: 8.71 },
+        { x: 6.95, z: -20.48, angle: 1.57, arc: 2.2, rest: -3.1416, guns: 2, my: 8.71 },
         { x: -6.516, z: -21.804, angle: -1.57, arc: 2.2, rest: -3.1416, guns: 2, my: 8.71 },
-        { x: -0.001, z: -30.948, angle: 3.14, arc: 2.6, rest: -3.1416, guns: 2, my: 8.64 },
+        { x: -0.001, z: -30.948, angle: 3.14, arc: 2.6, rest: -3.1416, guns: 2, my: 8.04 },
       ],
     },
     aa: {
@@ -23025,8 +23025,8 @@ Object.assign(SHIP_CLASSES, {
         // Her quadruple 40 mm Bofors in their tubs, three a side.
         { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.26, range: 3400, elev: { min: -0.26, max: 1.57 }, piece: 'aa4',
           mounts: [
-          { x: 6.534, z: 16.496, angle: 1.57, arc: 1.8, rest: 2.7677, guns: 4, my: 9.29 },
-          { x: -6.522, z: 16.497, angle: -1.57, arc: 1.8, rest: -2.751, guns: 4, my: 9.3 },
+          { x: 6.63, z: 15.48, angle: 1.57, arc: 1.8, rest: 2.7677, guns: 4, my: 8.67 },
+          { x: -6.62, z: 15.47, angle: -1.57, arc: 1.8, rest: -2.751, guns: 4, my: 8.67 },
           { x: 6.731, z: 2.316, angle: 1.57, arc: 1.8, rest: 1.9652, guns: 4, my: 11.29 },
           { x: -6.729, z: 2.316, angle: -1.57, arc: 1.8, rest: -1.8593, guns: 4, my: 11.3 },
           { x: 7.104, z: -10.858, angle: 1.57, arc: 1.8, rest: 1.5434, guns: 4, my: 9.22 },
@@ -23755,8 +23755,8 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 50, deck: 50, citadel: 50, bow: 10, superstructure: 10 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 62.355, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 8.1 },
-      { id: 1, name: 'No.2', x: 0, z: 48.197, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 11.6 },
+      { id: 0, name: 'No.1', x: 0, z: 62.355, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7.59 },
+      { id: 1, name: 'No.2', x: 0, z: 48.57, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 11.6 },
       { id: 2, name: 'No.3', x: 0.202, z: -56.546, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 5.81 },
     ],
     gun: {
@@ -24493,7 +24493,7 @@ Object.assign(SHIP_CLASSES, {
     armor: { belt: 320, deck: 120, citadel: 320, bow: 60, superstructure: 30 },
     turrets: [
       { id: 0, name: 'Anton', x: 0, z: 78.772, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 5.24 },
-      { id: 1, name: 'Bruno', x: 0, z: 52.225, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 9.9 },
+      { id: 1, name: 'Bruno', x: 0, z: 53.63, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 9.9 },
       { id: 2, name: 'Caesar', x: 0, z: -57.831, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 9.91 },
       { id: 3, name: 'Dora', x: 0, z: -80.967, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 6.75 },
     ],
@@ -25683,10 +25683,10 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 190, deck: 80, citadel: 190, bow: 30, superstructure: 25 },
     turrets: [
-      { id: 0, name: 'Anton', x: 0, z: 59.625, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 7.68 },
-      { id: 1, name: 'Bruno', x: 0, z: 42.731, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 10.08 },
-      { id: 2, name: 'Caesar', x: 0.005, z: -49.514, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 2, my: 10.08 },
-      { id: 3, name: 'Dora', x: 0, z: -65.525, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 2, my: 6.77 },
+      { id: 0, name: 'Anton', x: 0, z: 61.12, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 7.68 },
+      { id: 1, name: 'Bruno', x: 0, z: 44.22, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 10.08 },
+      { id: 2, name: 'Caesar', x: 0, z: -51, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 2, my: 10.08 },
+      { id: 3, name: 'Dora', x: 0, z: -67.01, angle: 3.14, arc: 2.5, rest: 3.1416, guns: 2, my: 6.77 },
     ],
     gun: {
       name: "38 cm SK C/34", role: 'surface',
@@ -25734,14 +25734,14 @@ Object.assign(SHIP_CLASSES, {
       guns: [
         { name: "5.5 cm Gerät 58 twin", caliber: 55, role: 'dp', reload: 1.2, range: 5500, elev: { min: -0.17, max: 1.57 }, piece: 'aa55',
           mounts: [
-          { x: 0.02, z: 39.948, angle: 0, arc: 2.4, rest: -0.0208, guns: 2, my: 15.67 },
-          { x: -5.939, z: 18.937, angle: -1.57, arc: 1.8, rest: -1.5916, guns: 2, my: 14.68 },
-          { x: 5.939, z: 18.897, angle: 1.57, arc: 1.8, rest: 1.55, guns: 2, my: 14.68 },
-          { x: -5.939, z: -23.01, angle: -1.57, arc: 1.8, rest: -1.5916, guns: 2, my: 14.68 },
-          { x: 5.939, z: -23.05, angle: 1.57, arc: 1.8, rest: 1.55, guns: 2, my: 14.68 },
+          { x: 0.02, z: 39.948, angle: 0, arc: 2.4, rest: -0.0208, guns: 2, my: 15.7 },
+          { x: -5.939, z: 18.937, angle: -1.57, arc: 1.8, rest: -1.5916, guns: 2, my: 14.71 },
+          { x: 5.939, z: 18.897, angle: 1.57, arc: 1.8, rest: 1.55, guns: 2, my: 14.71 },
+          { x: -5.939, z: -23.01, angle: -1.57, arc: 1.8, rest: -1.5916, guns: 2, my: 14.71 },
+          { x: 5.939, z: -23.05, angle: 1.57, arc: 1.8, rest: 1.55, guns: 2, my: 14.71 },
           { x: -4.909, z: -31.636, angle: -1.57, arc: 1.8, rest: -1.5855, guns: 2, my: 14.3 },
-          { x: 4.909, z: -31.676, angle: 1.57, arc: 1.8, rest: 1.55, guns: 2, my: 14.28 },
-          { x: -0.015, z: -46.732, angle: 3.14, arc: 2.4, rest: 3.1208, guns: 2, my: 15.67 },
+          { x: 4.909, z: -31.676, angle: 1.57, arc: 1.8, rest: 1.55, guns: 2, my: 14.3 },
+          { x: -0.015, z: -46.732, angle: 3.14, arc: 2.4, rest: 3.1208, guns: 2, my: 15.7 },
           ] },
         { name: "3.7 cm Flak M42 twin", caliber: 37, role: 'aa', reload: 0.6, range: 3500, elev: { min: -0.17, max: 1.57 }, piece: 'aa37',
           mounts: [
@@ -25750,18 +25750,18 @@ Object.assign(SHIP_CLASSES, {
           ] },
         { name: "3 cm Flak 103/38", caliber: 30, role: 'aa', reload: 0.25, range: 2800, elev: { min: -0.17, max: 1.57 }, piece: 'aa30',
           mounts: [
-          { x: -9.035, z: 42.529, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 6.93 },
-          { x: 9.035, z: 42.529, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 6.93 },
-          { x: -10.309, z: 37.032, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 6.93 },
-          { x: 10.309, z: 37.032, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 6.93 },
-          { x: -5.401, z: 34.856, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 8.64 },
-          { x: 5.401, z: 34.856, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 8.64 },
-          { x: -10.309, z: 29.655, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 6.93 },
-          { x: 10.309, z: 29.655, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 6.93 },
-          { x: -5.401, z: 27.221, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 12.98 },
-          { x: 5.401, z: 27.221, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 12.98 },
-          { x: -5.401, z: 23.831, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 12.98 },
-          { x: 5.401, z: 23.831, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 12.98 },
+          { x: -9.035, z: 42.529, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 6.95 },
+          { x: 9.035, z: 42.529, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 6.95 },
+          { x: -10.309, z: 37.032, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 6.95 },
+          { x: 10.309, z: 37.032, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 6.95 },
+          { x: -5.401, z: 34.856, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 8.67 },
+          { x: 5.401, z: 34.856, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 8.67 },
+          { x: -10.309, z: 29.655, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 6.95 },
+          { x: 10.309, z: 29.655, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 6.95 },
+          { x: -5.401, z: 27.221, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 13.01 },
+          { x: 5.401, z: 27.221, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 13.01 },
+          { x: -5.401, z: 23.831, angle: -1.57, arc: 1.8, rest: -0.7854, guns: 1, my: 13.01 },
+          { x: 5.401, z: 23.831, angle: 1.57, arc: 1.8, rest: 0.7854, guns: 1, my: 13.01 },
           ] },
         { name: "2 cm Flakvierling 38", caliber: 20, role: 'aa', reload: 0.12, range: 2000, elev: { min: -0.17, max: 1.57 }, piece: 'aa20',
           mounts: [
@@ -25769,8 +25769,8 @@ Object.assign(SHIP_CLASSES, {
           { x: 2.317, z: 1.909, angle: 1.57, arc: 1.8, rest: 2.2801, guns: 4, my: 16.95 },
           { x: -4.351, z: -28.103, angle: -1.57, arc: 1.8, rest: -1.5235, guns: 4, my: 13.14 },
           { x: 4.351, z: -28.103, angle: 1.57, arc: 1.8, rest: 1.6181, guns: 4, my: 13.14 },
-          { x: -3.638, z: -91.891, angle: -1.57, arc: 1.8, rest: -1.4696, guns: 4, my: 6.16 },
-          { x: 3.642, z: -91.891, angle: 1.57, arc: 1.8, rest: -1.4696, guns: 4, my: 6.16 },
+          { x: -3.638, z: -91.891, angle: -1.57, arc: 1.8, rest: -1.4696, guns: 4, my: 6.5 },
+          { x: 3.642, z: -91.891, angle: 1.57, arc: 1.8, rest: -1.4696, guns: 4, my: 6.5 },
           ] },
       ],
     },

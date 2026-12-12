@@ -20,6 +20,9 @@ const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1]
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {sec: [null, null, null, [6.95, -20.48], null, null], aa4: [[6.63, 15.48], [-6.62, 15.47], null, null, null, null]},
   name: 'Fargo', script: 'build/prepare-fargo-hull.mjs',
   src: 'assets/models/uss_fargo_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/fargoHull.data.js',

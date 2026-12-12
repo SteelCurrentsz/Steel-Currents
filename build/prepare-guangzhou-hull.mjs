@@ -23,6 +23,9 @@ const OUT = 'client/js/render/guangzhouHull.data.js';
 const auto = (nodes, size, gap, gun, more = {}) => ({ auto: { regions: [{}], nodes, size, minFaces: 20, gap, ...more }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {ciws: [null, null, [4.34, -5.99], [-4.39, -5.97]]},
   name: 'Guangzhou', script: 'build/prepare-guangzhou-hull.mjs',
   src: 'assets/models/PLAGuangzhou-maximum-compressed.glb',
   out: OUT,

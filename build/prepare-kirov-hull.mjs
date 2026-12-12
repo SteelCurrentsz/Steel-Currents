@@ -20,6 +20,9 @@ const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1]
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [null, [0.0, 48.57], null], tubes: [[6.85, -2.95], [-6.83, -2.95]]},
   name: 'Kirov', script: 'build/prepare-kirov-hull.mjs',
   src: 'assets/models/soviet_cruiser_voroshilov-maximum-compressed.glb',
   out: 'client/js/render/kirovHull.data.js',

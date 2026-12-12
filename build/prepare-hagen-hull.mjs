@@ -31,6 +31,9 @@ const auto = (names, size, gap, gun, more) => ({ auto: { regions: [{}], names, s
 const PI = Math.PI;
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 58.4], [0.0, 40.26], [0.0, -71.02]]},
   name: 'Hagen', script: 'build/prepare-hagen-hull.mjs',
   src: 'assets/models/O-ClassBattlecruiserHagen-maximum-compressed.glb',
   out: OUT,
