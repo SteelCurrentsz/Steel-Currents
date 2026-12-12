@@ -600,6 +600,19 @@ before picking, and take only your own side's:
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
+- New models (12 Dec 2026, the owner's uploads for ships that had only the
+  old hand sculpts): Bismarck and Tirpitz (KojfDiscord's Bismarck, one data
+  file `bismarck2Hull.data.js` from `prepare-bismarck-hull.mjs`, two
+  krissShips in `render/bismarck.js`; the Tirpitz's quadruple banks are the
+  Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
+  15 cm; the Bismarck has no `tubes` in her class so they aren't drawn on
+  her). The old sculpt (`bismarckSculpt.js`, `bismarckHull.js`,
+  `prepare-bismarcksculpt-hull.mjs`) stays only for the Scharnhorst's 15 cm
+  twins, 10.5 cm and tubes until she is remade. To come: Scharnhorst, Hood,
+  Rodney (Nelson model), Fusō, Matsu, Yukikaze, Baltimore, Graf Zeppelin
+  (Mixmamo.studio), Massachusetts (kriss50's USS Alabama), KGV (the Lion's
+  model with the KGV's armament and her current main turrets; ignore
+  `KingGeorgeV.glb`), and the Gustav gun (Leaf_dev's model).
 - G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
   Warships kitbashes, remade in the look (`warspitePaint`, as their decks
   are wound either way up; `deckRuns` where X's barbette and the G3's

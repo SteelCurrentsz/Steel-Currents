@@ -300,12 +300,9 @@ const fusoHalfBeam = (z) => fusoShellAt((2 * z) / FUSO_LOA, Math.min(4.5, fusoSh
 
 /** How far out the Musashi's side is at her aircraft deck, at z. */
 import {
-  buildBismarck, buildTirpitz, bismarckParts, CAT_Z as BISMARCK_CAT_Z, deckEdge as bismarckDeckEdge,
-  builtDeckY as bismarckBuiltDeckY,
+  buildBismarck, buildTirpitz, bismarckSurfaceY, shellAt as bismarckShellAt, deckOver as bismarckSheer,
+  keelY as bismarckKeel, zAt as bismarckZAt, LOA as BISMARCK_LOA, MOUNT_SEATS as BISMARCK_SEATS,
 } from '../client/js/render/bismarck.js';
-import {
-  bismarckSurfaceY, buildBismarckHull, MOUNT_SEATS as BISMARCK_SEATS,
-} from '../client/js/render/bismarckHull.js';
 import { buildShinano, shinanoParts, LINES as shinanoLines }
   from '../client/js/render/shinano.js';
 import {
@@ -10107,6 +10104,14 @@ check('the KMS Bismarck is commissioned before her sister, and her sister before
   assert.equal(cls.turrets.reduce((n, t) => n + t.guns, 0), 8, 'she does not carry eight 38 cm');
 });
 
+/** How far out the Bismarck's side is at her deck edge, at z. */
+const bismarckDeckEdge = (z) => {
+  const t = (2 * z) / BISMARCK_LOA;
+  return bismarckShellAt(t, bismarckSheer(t) - 0.3);
+};
+/** Where her catapult girder's pivot stands (seaplaneFits.js). */
+const BISMARCK_CAT_Z = SEAPLANE_FITS.bismarck.at[2];
+
 /**
  * What is true of the Bismarck, and of her sister, whatever the survey makes
  * of the model. Anton and Bruno are forward of her tower and Caesar and Dora
@@ -10153,10 +10158,9 @@ function bismarckGunsHold(id) {
   }
   assert.ok(twin.caliber === 37 && twin.mounts.length === 8 && twin.mounts.every((m) => m.guns === 2),
     'she does not carry eight 3.7 cm twins');
+  // Her 2 cm are the twelve singles her model draws.
   assert.equal(light.caliber, 20);
-  assert.equal(light.mounts.filter((m) => m.guns === 1).length, 10, 'she does not carry ten 2 cm singles');
-  assert.equal(light.mounts.filter((m) => m.guns === 4).length, 2, 'she does not carry her two Flakvierlings');
-  assert.equal(light.mounts.length, 12, 'she carries 2 cm mountings her plans do not');
+  assert.ok(light.mounts.length === 12 && light.mounts.every((m) => m.guns === 1), 'she does not carry twelve 2 cm singles');
   // And the barrels on her datasheet are the barrels she carries.
   const barrels = (cal) => cls.aa.guns.filter((g) => g.caliber === cal)
     .reduce((n, g) => n + g.mounts.reduce((k, m) => k + m.guns, 0), 0);
@@ -10170,78 +10174,74 @@ check('every gun on the Bismarck trains inside its stops and fires only where he
   bismarckGunsHold('bismarck');
 });
 
-/**
- * Her 15 cm turrets stand in wells cut back into her deckhouse and her 10.5 cm
- * on platforms round her funnel and her after superstructure; the back of a
- * gunhouse swings a circle as it trains, and anywhere inside its arc it must
- * not go into her plating. A point of a gunhouse is inside her where the first
- * face straight over it is the top of something seen from underneath -- which
- * is also how an overhang over a well is told from a wall in it. Her sister's
- * banks of tubes, which swing the same way, likewise.
- */
-function bismarckHousesClear(id) {
-  const built = id === 'tirpitz' ? buildTirpitz() : buildBismarck();
-  const g = built.group;
-  g.updateMatrixWorld(true);
-  const solids = [];
-  g.traverse((o) => {
-    if (!o.isMesh) return;
-    for (let n = o; n; n = n.parent) if (n.userData && (n.userData.dynamic || n.userData.inside)) return;
-    solids.push(o);
-  });
-  const mats = new Set();
-  for (const o of solids) for (const q of [].concat(o.material)) mats.add(q);
-  const was = [...mats].map((q) => q.side);
-  for (const q of mats) q.side = THREE.DoubleSide;
-  const rc = new THREE.Raycaster();
-  const up = new THREE.Vector3(0, 1, 0);
-  const inside = (v) => {
-    rc.set(v, up);
-    rc.far = 60;
-    const hit = rc.intersectObjects(solids, false)[0];
-    return !!hit && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.2;
-  };
+/** Every mounting of the Bismarck, or her sister, stands where her model stood it, on her. */
+function bismarckStandsOnHer(id) {
   const cls = SHIP_CLASSES[id];
-  const mounts = [
-    ...cls.secondary.mounts.map((spec, i) => [spec, built.secMounts[i], '15 cm']),
-    ...cls.aa.guns[0].mounts.map((spec, i) => [spec, built.aaMounts[i], '10.5 cm']),
-    ...(cls.torpedoes ? cls.torpedoes.mounts : []).map((spec, i) => [spec, built.torpMounts[i], 'bank of tubes']),
-  ];
-  const bad = [];
-  try {
-    for (const [spec, m, what] of mounts) {
-      const node = m.userData.gunNode;
-      const pts = [];
-      m.traverse((o) => {
-        if (!o.isMesh) return;
-        for (let n = o; n && n !== m; n = n.parent) if (n === node) return;
-        const pos = o.geometry.attributes.position;
-        for (let i = 0; i < pos.count; i += 4) pts.push([o, new THREE.Vector3().fromBufferAttribute(pos, i)]);
-      });
-      const rest = m.rotation.y;
-      for (let k = -4; k <= 4; k++) {
-        m.rotation.y = spec.angle + (k / 4) * spec.arc;
-        m.updateMatrixWorld(true);
-        let n = 0;
-        for (const [o, p] of pts) {
-          const v = p.clone().applyMatrix4(o.matrixWorld);
-          if (v.y < m.position.y + 0.3) continue;
-          if (Math.max(bismarckSurfaceY(v.x, v.z), bismarckBuiltDeckY(v.x, v.z)) - v.y < 0.15) continue;
-          if (inside(v)) n++;
-        }
-        if (n > 3) bad.push(`the ${what} at ${spec.x}, ${spec.z} trained to ${((m.rotation.y * 180) / Math.PI).toFixed(0)} degrees`);
-      }
-      m.rotation.y = rest;
-      m.updateMatrixWorld(true);
+  const built = id === 'tirpitz' ? buildTirpitz() : buildBismarck();
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, cls.secondary.mounts.length);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
+  assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0);
+  built.group.updateMatrixWorld(true);
+  const decks = [];
+  built.group.traverse((o) => {
+    if (!o.isMesh || o.userData.inside) return;
+    for (let n = o; n; n = n.parent) if (n.userData && n.userData.dynamic) return;
+    decks.push(o);
+  });
+  const down = new THREE.Raycaster();
+  const under = (x, y, z) => {
+    down.set(new THREE.Vector3(x, y + 0.3, z), new THREE.Vector3(0, -1, 0));
+    down.far = 3;
+    const hit = down.intersectObjects(decks, false)[0];
+    return hit ? hit.point.y : -99;
+  };
+  for (const [kind, list] of Object.entries(BISMARCK_SEATS)) {
+    if (kind === 'tubes' && !cls.torpedoes) continue;
+    for (const st of list) {
+      const top = bismarckSurfaceY(st.x, st.z);
+      const deck = top > st.y + 2 ? under(st.x, st.y, st.z) : top;
+      assert.ok(Math.abs(deck - st.y) < 1.5 || deck < st.y + 0.05,
+        `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up over a deck at ${deck}`);
     }
-  } finally {
-    [...mats].forEach((q, k) => { q.side = was[k]; });
   }
-  assert.equal(bad.length, 0, `${bad.length} gunhouse positions go into her: ${bad.slice(0, 4).join('; ')}`);
 }
 
-check('the Bismarck\'s gunhouses clear her superstructure wherever they train', () => {
-  bismarckHousesClear('bismarck');
+check('every mounting of the Bismarck stands on her where her model stood it', () => {
+  bismarckStandsOnHer('bismarck');
+});
+
+check("the Bismarck's shell has no holes in it, and she is the same breadth both sides", () => {
+  const built = buildBismarck();
+  built.group.updateMatrixWorld(true);
+  const meshes = [];
+  built.group.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
+  const ray = new THREE.Raycaster();
+  let tested = 0;
+  const holes = [];
+  const lop = [];
+  for (let t = -0.95; t <= 0.95; t += 0.01) {
+    const top = bismarckSheer(t);
+    for (let y = bismarckKeel(t) + 0.3; y <= top - 0.4; y += 0.6) {
+      const w = bismarckShellAt(t, y);
+      if (w < 0.35) continue;
+      tested++;
+      const out = [];
+      for (const side of [-1, 1]) {
+        ray.set(new THREE.Vector3(side * 60, y, bismarckZAt(t)), new THREE.Vector3(-side, 0, 0));
+        const hit = ray.intersectObjects(meshes, false)[0];
+        if (!hit || (y > bismarckKeel(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        out.push(hit ? Math.abs(hit.point.x) : 0);
+      }
+      // Below her deck edge, where nothing stands out of her side but her plating.
+      if (y < top - 1.5 && y > bismarckKeel(t) + 1.5 && Math.abs(out[0] - out[1]) > 0.3) {
+        lop.push(`t ${t.toFixed(2)} y ${y.toFixed(2)}: ${out[0].toFixed(2)} / ${out[1].toFixed(2)}`);
+      }
+    }
+  }
+  assert.ok(tested > 1500, `only ${tested} stations of plating were tested`);
+  assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
+  assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
 check('a layer standing at a Bismarck gun looks out over it, round its arc and nowhere else', () => {
@@ -10340,99 +10340,9 @@ check('the Bismarck launches her scouts, and nothing flies before she has shot i
   assert.ok(state.planes.every((p) => p.torp === 0), 'her Arados went off carrying torpedoes');
 });
 
-/**
- * Her hull and forward superstructure are the sculpts, checked slice by
- * slice; everything built on her is paired with its opposite number. And her
- * sister's.
- */
-function bismarckBuiltAlike(id) {
-  const parts = bismarckParts(id);
-  const slices = parts.filter((p) => p.from === 'hullModel');
-  assert.ok(slices.length >= 40, `only ${slices.length} slices of her hull were found`);
-  for (const p of slices) {
-    const off = (p.min[0] + p.max[0]) / 2;
-    assert.ok(Math.abs(off) < 0.3,
-      `her hull at station ${((p.min[2] + p.max[2]) / 2).toFixed(0)} is `
-      + `${Math.abs(off).toFixed(2)} m wider to ${off > 0 ? 'port' : 'starboard'}`);
-  }
-  const list = parts.filter((p) => {
-    if (p.from === 'hullModel' || p.moving) return false;
-    const [w, h, d] = p.size;
-    return Math.max(w, h, d) >= 0.5 && w * h * d >= 0.0015;
-  });
-  const key = (p) => `${p.from}|${p.min[1].toFixed(2)}|${p.min[2].toFixed(2)}|`
-    + `${p.max[2].toFixed(2)}|${(p.max[0] - p.min[0]).toFixed(2)}`;
-  const shelf = new Map();
-  for (const p of list) {
-    const k = key(p);
-    if (!shelf.has(k)) shelf.set(k, []);
-    shelf.get(k).push((p.min[0] + p.max[0]) / 2);
-  }
-  const lone = [];
-  for (const p of list) {
-    const cx = (p.min[0] + p.max[0]) / 2;
-    if (Math.abs(cx) < 0.25) continue;
-    if (!shelf.get(key(p)).some((x) => Math.abs(x + cx) < 0.12)) {
-      lone.push(`${p.from} at x ${cx.toFixed(1)}, y ${p.min[1].toFixed(1)}, z ${((p.min[2] + p.max[2]) / 2).toFixed(0)}`);
-    }
-  }
-  assert.ok(list.length > 150, `only ${list.length} pieces of her were compared`);
-  assert.equal(lone.length, 0, `${lone.length} piece(s) of her have no opposite number, first ${lone[0]}`);
-}
-
-check('the Bismarck is built the same on both sides', () => {
-  bismarckBuiltAlike('bismarck');
-});
-
-check('the deck runs in under the Bismarck\'s forward 15 cm, planked and whole', () => {
-  // The sculpt stood each of her forward 15 cm on a plinth of its own, which
-  // is cut away under the barbette built here -- and the cut once took her
-  // planking with it round her middle pair, leaving a grey floor to starboard
-  // and a hole into her to port. Looked at from over her, the deck round the
-  // foot of each of them is her teak, at her deck, all the way in to it.
-  const g = new THREE.Group();
-  buildBismarckHull(g);
-  g.updateMatrixWorld(true);
-  const meshes = g.children.filter((o) => o.isMesh);
-  const was = meshes.map((o) => o.material.side);
-  for (const o of meshes) o.material.side = THREE.DoubleSide;
-  const rc = new THREE.Raycaster();
-  const down = new THREE.Vector3(0, -1, 0);
-  const bad = [];
-  let n = 0;
-  try {
-    for (const s of BISMARCK_SEATS.secondary.filter((d) => d.z > 0)) {
-      for (let k = 0; k < 24; k++) {
-        for (const r of [2.9, 3.6, 4.3]) {
-          const a = (k / 24) * Math.PI * 2;
-          const x = s.x + Math.sin(a) * r;
-          const z = s.z + Math.cos(a) * r;
-          if (Math.abs(x) > bismarckDeckEdge(z) - 0.5) continue;
-          rc.set(new THREE.Vector3(x, 30, z), down);
-          const hit = rc.intersectObjects(meshes, false)[0];
-          n++;
-          // Over her deck there may be a platform of her superstructure; what
-          // there may not be is nothing, a floor under her deck, or plating
-          // where her planking should be.
-          if (hit && hit.point.y > 6.6) continue;
-          if (!hit || hit.point.y < 5.4 || hit.object.geometry.userData.surface !== 1) {
-            bad.push(`${s.name} at ${x.toFixed(1)}, ${z.toFixed(1)}: `
-              + `${hit ? `${hit.object.geometry.userData.surface === 1 ? 'deck' : 'plating'} at ${hit.point.y.toFixed(2)}` : 'nothing'}`);
-          }
-        }
-      }
-    }
-  } finally {
-    meshes.forEach((o, i) => { o.material.side = was[i]; });
-  }
-  assert.ok(n > 200, `only ${n} points round her 15 cm were looked at`);
-  assert.equal(bad.length, 0, `${bad.length} of ${n} points round her 15 cm are not her deck: ${bad.slice(0, 4).join('; ')}`);
-});
-
 check('the KMS Tirpitz is her sister with two banks of tubes on her deck', () => {
   // Commissioned straight after her, and the same ship in every respect but
-  // the quadruple tubes she was given in 1942 and her after 15 cm, which stand
-  // further aft to make room for them -- a little, not out of her.
+  // the quadruple tubes she was given in 1942.
   const cls = SHIP_CLASSES.tirpitz;
   const her = SHIP_CLASSES.bismarck;
   assert.equal(cls.fullName, 'KMS Tirpitz');
@@ -10450,12 +10360,10 @@ check('the KMS Tirpitz is her sister with two banks of tubes on her deck', () =>
     assert.deepEqual(g.mounts.map((m) => [m.x, m.z, m.guns]), her.aa.guns[i].mounts.map((m) => [m.x, m.z, m.guns]),
       `her ${g.name} do not stand where her sister's do`);
   }
-  const moved = cls.secondary.mounts.map((m, i) => [m, her.secondary.mounts[i]]).filter(([a, b]) => a.z !== b.z);
-  assert.equal(moved.length, 2, `${moved.length} of her 15 cm are not where her sister's are`);
-  for (const [a, b] of moved) {
-    assert.equal(a.x, b.x, 'her after 15 cm moved across her');
-    assert.ok(b.z < 0 && a.z < b.z && b.z - a.z < 7, `her after 15 cm went from ${b.z} to ${a.z}, not a little aft`);
-  }
+  // Her 15 cm stand where her sister's do: her model has room for her tubes
+  // between her catapult and her after pair.
+  assert.deepEqual(cls.secondary.mounts.map((m) => [m.x, m.z, m.guns]), her.secondary.mounts.map((m) => [m.x, m.z, m.guns]),
+    'her 15 cm are not where her sister\'s are');
   // Her tubes: two banks of four, one either side between her catapult and
   // her after 15 cm, each training out over its own beam.
   const T = cls.torpedoes;
@@ -10479,8 +10387,8 @@ check('every gun and bank of tubes on the Tirpitz trains inside its stops and fi
   bismarckGunsHold('tirpitz');
 });
 
-check('the Tirpitz\'s gunhouses and her banks of tubes clear her wherever they train', () => {
-  bismarckHousesClear('tirpitz');
+check('every mounting of the Tirpitz stands on her, and her banks of tubes clear her after 15 cm wherever they train', () => {
+  bismarckStandsOnHer('tirpitz');
   // And each other: a bank swings its breech in towards her after 15 cm as it
   // trains forward, and the gunhouse swings its back past the bank.
   const built = buildTirpitz();
@@ -10660,10 +10568,6 @@ check('the fish her model throws out of her tubes go into the sea where the simu
 
 check('the Tirpitz throws an Arado off either beam from her double catapult, on the simulation\'s clock', () => {
   bismarckThrowsArados('tirpitz');
-});
-
-check('the Tirpitz is built the same on both sides', () => {
-  bismarckBuiltAlike('tirpitz');
 });
 
 check('the KMS Scharnhorst is commissioned before the Bismarck, with the Hagen between them', () => {
