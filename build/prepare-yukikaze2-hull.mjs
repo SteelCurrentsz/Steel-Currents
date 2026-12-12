@@ -1,3 +1,8 @@
+// DONOTREDO: the Yukikaze is remade (Dec 2026 remake pass): her own model in
+// the Satsuma's colours and look, the model's game traces and strays taken
+// off, and checked (no holes, no misshapes, nothing extra; every mounting
+// trains about its own seat). Leave her model and this file as they are.
+//
 // IJN Yukikaze off KojfDiscord's "IJN Yukikaze (War Thunder) Leviathans"
 // (CC BY 4.0, credited on the Credits screen), through build/kriss-hull.mjs.
 import { prepare } from './kriss-hull.mjs';

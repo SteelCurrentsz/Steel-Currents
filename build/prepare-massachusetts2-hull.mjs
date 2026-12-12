@@ -1,3 +1,8 @@
+// DONOTREDO: the Massachusetts is remade (Dec 2026 remake pass): her own model in
+// the Satsuma's colours and look, the model's game traces and strays taken
+// off, and checked (no holes, no misshapes, nothing extra; every mounting
+// trains about its own seat). Leave her model and this file as they are.
+//
 // USS Massachusetts off kriss50's "USS Alabama" (CC BY 4.0, credited on the
 // Credits screen): her sister, the same South Dakota as built, through
 // build/kriss-hull.mjs.

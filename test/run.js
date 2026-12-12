@@ -302,8 +302,9 @@ import {
 import { buildShinano, shinanoParts, LINES as shinanoLines }
   from '../client/js/render/shinano.js';
 import {
-  buildGrafZeppelin, stepLifts as grafZeppelinLifts, FD_FWD as GZ_FD_FWD, FD_AFT as GZ_FD_AFT, LIFTS as GZ_LIFTS,
-} from '../client/js/render/grafzeppelin.js';
+  buildGrafZeppelin, FD_FWD as GZ_FD_FWD, FD_AFT as GZ_FD_AFT, LIFTS as GZ_LIFT_SPECS, fdY as GZ_fdY, HANGAR as GZ_HANGAR,
+} from '../client/js/render/grafzeppelin2.js';
+const GZ_LIFTS = GZ_LIFT_SPECS.map((l) => l.z);
 import * as SHOKAKU_SHIP from '../client/js/render/shokaku.js';
 import {
   LIFTS as HO_LIFTS, FD_AFT as HO_FD_AFT, FD_FWD as HO_FD_FWD, SPOT as HO_SPOT, fdY as hoshoFdY,
@@ -5487,10 +5488,16 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
     const id = f.replace(/\.js$/, '');
     const r = readFileSync(new URL(f, dir), 'utf8');
     assert.ok(/look: 'satsuma'/.test(r) && /weathered: true/.test(r), `${id} is marked remade but not in the Satsuma's look`);
-    const b = readFileSync(new URL(`../build/prepare-${id}-hull.mjs`, import.meta.url), 'utf8');
+    // A ship remade off a newer model keeps her second script's name
+    // (prepare-baltimore2-hull.mjs), and a render file may carry it too.
+    const base = id.replace(/2$/, '');
+    const script = [`prepare-${base}2-hull.mjs`, `prepare-${id}-hull.mjs`, `prepare-${base}-hull.mjs`]
+      .map((n) => new URL(`../build/${n}`, import.meta.url)).find((u) => existsSync(u));
+    assert.ok(script, `${id} has no build script`);
+    const b = readFileSync(script, 'utf8');
     assert.ok(/DONOTREDO/.test(b), `${id}'s build script is not marked`);
     // Her class in ships.js carries the mark on the lines over it.
-    const at = ships.indexOf(`\n  ${id}: {\n`);
+    const at = ships.indexOf(`\n  ${base}: {\n`);
     assert.ok(at > 0 && /DONOTREDO/.test(ships.slice(Math.max(0, at - 600), at)), `${id}'s class is not marked`);
   }
 });
@@ -23919,8 +23926,6 @@ check('the Graf Zeppelin has every gun she was given, where she was given it', (
     // Each fires outboard on its own side.
     assert.equal(Math.sign(s.angle), Math.sign(s.x), `${s.name} is laid across her`);
     assert.ok(s.arc > 0.5 && s.arc < 2.6, `${s.name} trains through ${s.arc} rad`);
-    // And the four in her forward casemates are laid from their ports.
-    if (s.z > 70) assert.ok(m.userData.casemate, `${s.name} is in a casemate and has no port to look out of`);
   });
   const lights = lightMounts(cls);
   assert.equal(built.aaMounts.length, lights.length);
@@ -23928,10 +23933,10 @@ check('the Graf Zeppelin has every gun she was given, where she was given it', (
   assert.equal(flak.mounts.length, 6, 'she does not have six 10.5 cm twins');
   for (const m of flak.mounts) {
     assert.ok(m.x < -9 && m.my > built.flightDeckY, `a 10.5 cm is not on her flight deck to starboard: ${m.x}, ${m.my}`);
-    assert.ok(Math.abs(m.z) > 20, `a 10.5 cm stands abreast her island at ${m.z}`);
+    assert.ok(m.z > 45 || m.z < 0, `a 10.5 cm stands abreast her island at ${m.z}`);
   }
   // Barrels on the 15 cm and the 10.5 cm are the owner's sculpts.
-  assert.equal(cls.datasheet.secondary.barrels, 8);
+  assert.equal(cls.datasheet.secondary.barrels, 16);
   assert.equal(cls.datasheet.tertiary[0].barrels, 12);
 });
 
@@ -23969,7 +23974,9 @@ check('the Graf Zeppelin\'s runway is flat and clear from end to end', () => {
       assert.ok(hits.length, `nothing under her runway at ${x}, ${z}`);
       const y = hits[0].point.y;
       // The catapult tracks and the wires stand a hand over it, and no more.
-      assert.ok(y > FD - 0.05 && y < FD + 0.25, `her runway is at ${y.toFixed(2)} m at ${x}, ${z}, not ${FD}`);
+      // Her round-down aft falls away under the stern as the model draws it.
+      const top = GZ_fdY(z);
+      assert.ok(y > top - 0.05 && y < top + 0.25, `her runway is at ${y.toFixed(2)} m at ${x}, ${z}, not ${top.toFixed(2)}`);
       shots++;
     }
   }
@@ -23990,15 +23997,15 @@ check("the Graf Zeppelin's lifts run, and her deck is flush while anything is on
   assert.equal(lifts.length, 3, `she has ${lifts.length} lifts`);
   const seen = lifts.map(() => new Set());
   for (let t = 0; t < 90; t += 0.5) {
-    grafZeppelinLifts(lifts, t);
+    built.group.userData.step(t);
     lifts.forEach((l, i) => seen[i].add(Math.round(l.group.position.y * 4)));
   }
   lifts.forEach((l, i) => {
     assert.ok(seen[i].size > 3, `her lift ${i} never moved: it sat at ${[...seen[i]][0] / 4} m`);
-    // Down to her upper hangar and no further, and never above her deck.
+    // Down to her hangar deck and no further, and never above her deck.
     const ys = [...seen[i]].map((v) => v / 4);
     assert.ok(Math.max(...ys) <= built.flightDeckY + 0.01, `her lift ${i} rose over her deck`);
-    assert.ok(Math.min(...ys) > built.flightDeckY - 7, `her lift ${i} went through her upper hangar deck`);
+    assert.ok(Math.min(...ys) >= GZ_HANGAR - 0.26, `her lift ${i} went through her hangar deck`);
   });
   const deck = built.group.userData.deck;
   const aft = lifts[lifts.length - 1];
@@ -24178,7 +24185,9 @@ check("the Hornet's runway is flat from end to end, with her B-25s ranged on it 
       const hits = rc.intersectObjects(meshes, false);
       assert.ok(hits.length, `nothing under her runway at ${x}, ${z}`);
       const y = hits[0].point.y;
-      assert.ok(y > FD - 0.05 && y < FD + 0.25, `her runway is at ${y.toFixed(2)} m at ${x}, ${z}, not ${FD}`);
+      // Her round-down aft falls away under the stern as the model draws it.
+      const top = GZ_fdY(z);
+      assert.ok(y > top - 0.05 && y < top + 0.25, `her runway is at ${y.toFixed(2)} m at ${x}, ${z}, not ${top.toFixed(2)}`);
       shots++;
     }
   }

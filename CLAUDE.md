@@ -678,7 +678,14 @@ before picking, and take only your own side's:
   `main`); her Bofors and Oerlikons the sculpts' too, stood by `copy` with
   `y` on seats picked flat and clear. The model's Walrus, car, flag and the
   director over X's roof are `removeFaces`; her screws are a `screw` kind.
-  To come: Graf Zeppelin (Mixmamo.studio).
+  Graf Zeppelin: Mixmamo.studio's model (`prepare-grafzeppelin2-hull.mjs`,
+  `grafzeppelin2Hull.data.js`, `render/grafzeppelin2.js`, a carrier.js
+  carrier like the Sōryū's), `shiftX` 2.68, her nine parked aircraft
+  dropped; flight deck planked in the Satsuma's teak, its round-down aft
+  given by `carrier.profile`. Eight twin 15 cm in casemates (`main`), six
+  10.5 cm twins (`dp`), eleven 3.7 cm twins (`aa37`) and seven 2 cm
+  Vierlinge (`aa20`), all the model's own. Her old sculpt module and data
+  are gone.
 - G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
   Warships kitbashes, remade in the look (`warspitePaint`, as their decks
   are wound either way up; `deckRuns` where X's barbette and the G3's
