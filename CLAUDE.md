@@ -613,6 +613,30 @@ before picking, and take only your own side's:
   `cutAll` (her flared sides stand inside her deck edge, so her side faces
   weren't cut along the paint lines and her boot topping came out as a black
   sawtooth) and a boot topping a foot deep (`PT_BOOT`, 0.33 m).
+- Guns turn on their rings (12 Dec 2026, the owner's G3 shot): kriss-hull
+  seats a mounting at the middle of its foot, and a gunhouse that overhangs
+  aft has that well abaft its barbette, so trained it swung off its ring
+  (0.3-2.4 m). `build/turn-audit.html?ship=<id>` (the ring survey) fits a
+  circle to the upright faces of her hull just under each mounting's foot
+  and gives its middle, radius and how far round it was found
+  (`window.__out`). Where the ring is found most of the way round and well
+  off the seat, the ship's script has `pivots: { kind: [[x, z] | null] }`
+  (kriss-hull, KINDS order; on the ship it wins over a kind's own `pivots`
+  entry by entry). Mountings of one kind agreeing on where their ring lies
+  in their own frame gave the rest of the kind, unless one's own clear
+  reading said otherwise (the Morosini's A and B were right as they were).
+  Rebuilt for it, only `GUNS` and `MOUNTS` were spliced into each ship's
+  data (her hull is as checked); seats were copied into ships.js (Graf Spee
+  and Maya take the Scheer's and Takao's). Missouri and Soyuz have their own
+  `PIVOTS`; Iowa's 5-inch and the Ise/Owari's No.2 and No.4 too
+  (ise-config). False rings (another barbette, a deck edge; offset over
+  ~0.4 of the radius, or on the wrong side of the seat for the way the
+  gunhouse faces) were left: Maine's A, Iowa's Y, Pensacola, Texas, Beowulf,
+  Doria, Kirov, Ise/Owari's No.1, Roma, Sevastopol, Nagato, Vanguard. The
+  Baltimore and KGV seats are measured by hand and were left. Donotredo:
+  the Yamato's main ring was a false hit, but the Yamato's and Satsuma's
+  15.5 cm rings read ~0.8 m forward of their seats; not changed, put to
+  the owner.
 
 Weapons are her model's own, never code-built: a battery with no `piece`
 is drawn by code, so a gun the model doesn't carry is taken off her class
