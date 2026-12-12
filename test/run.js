@@ -11546,6 +11546,9 @@ check('the title\'s battle: the Yamato alone in her destroyers, and four carrier
     strike.update(0.05, new THREE.Vector3(...[strike.carriers[0].pose.x || 0, 30, strike.carriers[0].pose.z || 0]));
     for (const f of deck) {
       if (strike.t > f.deck.endT) continue;
+      // An aeroplane on a carrier that is not drawn is not placed either
+      // (onDeck): only those on a drawn deck are where they are shown.
+      if (!f.model.visible && strike.t < f.deck.liftAt - 0.1) continue;
       const local = strike.carriers.find((c) => c === f.deck.hull).group.worldToLocal(f.pos.clone());
       const was = seen.get(f) || { onDeck: 0, off: null };
       if (strike.t < f.deck.liftAt - 0.1) {
@@ -11558,7 +11561,10 @@ check('the title\'s battle: the Yamato alone in her destroyers, and four carrier
   }
   const launched = [...seen.entries()].filter(([, w]) => w.off !== null);
   assert.ok(launched.length >= 20, `only ${launched.length} aeroplanes flew off in the first eighty seconds`);
-  for (const [f, w] of launched) {
+  // Those seen on a drawn deck: on it a good while, and off it before her bow.
+  const watched = launched.filter(([, w]) => w.onDeck > 0);
+  assert.ok(watched.length >= 6, `only ${watched.length} aeroplanes were seen flying off a drawn deck`);
+  for (const [f, w] of watched) {
     assert.ok(w.onDeck > 20, `a ${f.kind} was never on the deck`);
     assert.ok(w.off < ESSEX.FD_FWD, `a ${f.kind} lifted off ${w.off.toFixed(0)} m forward, past the bow`);
   }
