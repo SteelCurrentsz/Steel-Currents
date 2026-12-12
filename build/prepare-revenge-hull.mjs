@@ -39,12 +39,17 @@ await prepare({
   rigging: { y: 16 },
   kinds: {
     main: { boxes: [
-      { x: [-6.5, 6.5], y: [6.0, 11.2], z: [40.0, 65.0] },
-      { x: [-6.5, 6.5], y: [9.4, 14.8], z: [26.0, 51.0] },
+      // (Not the little plates on her deck under A's muzzles, nor the two
+      // under B's: taken in, they went up with the guns.)
+      { x: [-6.5, 6.5], y: [6.0, 11.2], z: [40.0, 65.0], not: [{ x: [-2.6, 0.2], y: [6.0, 7.9], z: [61.0, 63.0] }] },
+      { x: [-6.5, 6.5], y: [9.4, 14.8], z: [26.0, 51.0], not: [{ x: [-2.0, 2.0], y: [11.0, 11.8], z: [44.8, 45.8] }] },
       { x: [-6.5, 6.5], y: [5.8, 10.8], z: [-72.0, -49.0] },
       { x: [-6.5, 6.5], y: [8.6, 13.8], z: [-58.0, -32.5] },
     ], hullToo: true, gun: { guns: 2, minLen: 2, tris: 3600, barrelTris: 500, rests: [0, 0, Math.PI, Math.PI],
       // Each barrel is drawn with its slide and its breech, back into the gunhouse.
+      // Each turns where it always has (the plates under A's muzzles had
+      // set where her foot was read).
+      pivots: [[0.003, 53.5], [-0.002, 38.297], [-0.002, -59.001], [-0.002, -44.026]],
       face: 1.0, cuts: [0], test: (p) => p.px1 - p.px0 < 2.0 && p.pz1 > 5 && p.py1 - p.py0 < 1.9 } },
     // Her twelve 6-inch Mk XII in casemates, six a side along her main deck
     // from abreast B turret aft past her funnel, trained ahead.

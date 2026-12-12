@@ -83,8 +83,9 @@ await prepare({
     single: auto([352, 349, 358, 355, 340, 327], [0.8, 4], 0.3, { guns: 1, minLen: 0.4, tris: 800, error: 0.003, shared: true,
       rests: [-1.712, 1.430, -0.876, 0.695, -1.712, 1.430] }),
     // Her two 4 cm singles on her quarterdeck.
-    // No bag-rim rule on the Bofors: it tilted the shield with the barrel.
-    bofors: auto([48, 51], [0.8, 4], 0.3, { guns: 1, minLen: 0.6, tris: 1000, error: 0.003, shared: true, bagRims: false,
+    // No bag rules on the Bofors: they lifted its shield and body with the
+    // barrel.
+    bofors: auto([48, 51], [0.8, 4], 0.3, { guns: 1, minLen: 0.6, tris: 1000, error: 0.003, shared: true, bagsUp: false,
       rests: [3.098, 3.098] }),
     // Her two quadruple banks of tubes in their housings, stowed fore and aft,
     // their mouths aft.

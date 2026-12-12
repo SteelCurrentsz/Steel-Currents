@@ -52,7 +52,9 @@ await prepare({
       { x: [-7.5, 7.5], y: [8.0, 13.2], z: [38.0, 72.0] },
       { x: [-7.5, 7.5], y: [9.6, 17.6], z: [18.0, 50.0] },
       { x: [-7.5, 7.5], y: [8.4, 14.2], z: [-82.0, -46.5] },
-    ], hullToo: true, gun: { guns: 3, minLen: 2, tris: 4000, barrelTris: 600, rests: [0, 0, Math.PI] } },
+    // No.1's face is given (`faces`): read at the ends of her long sleeves,
+    // 11.4 m out, her barrels pivoted there and the sleeves stayed level.
+    ], hullToo: true, gun: { guns: 3, minLen: 2, tris: 4000, barrelTris: 600, faces: [3.6], rests: [0, 0, Math.PI] } },
     // Her four triple 152 mm/55 Model 1934/35: a pair abreast No.2, trained
     // ahead, and a pair abaft her mainmast, trained astern.
     sec: { boxes: [S152(9.8, 14.0, 26.6), S152(-9.8, 14.0, 26.6), S152(9.9, -52.0, -39.0), S152(-9.9, -52.0, -39.0)],

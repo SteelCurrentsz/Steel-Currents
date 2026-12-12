@@ -19,10 +19,14 @@
 import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs';
 
-const BARREL = (p) => p.pz1 - p.pz0 > 4 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 1.6;
+// (Round, half a metre through at least: the strips laid along them are no
+// barrels, and read as barrels they lifted the bores' line off the barrels.)
+const BARREL = (p) => p.pz1 - p.pz0 > 4 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 1.6 && p.px1 - p.px0 > 0.5 && p.py1 - p.py0 > 0.5;
 const H = Math.PI / 2;
 // The model's pieces that draw each kind of gun: a box takes only these.
-const MAIN = [16, 17, 18, 106];
+// (101: the strips along the tops of the after turrets' barrels, left in
+// her hull, level, as the barrels rose.)
+const MAIN = [16, 17, 18, 101, 106];
 const SEC = [15, 28, 80, 87, 88, 89];
 const HA = [90, 91, 92];
 const AA = [33, 34, 35, 36, 37, 38, 39, 40, 41, 99, 104];
@@ -117,6 +121,10 @@ await prepare({
     // the foot of the gunhouse the model draws is up at its face, and a turret
     // turned about that swung its back across her deck.
     ], gun: { guns: 2, minLen: 5, tris: 5000, barrelTris: 1200, rests: [0, 0, Math.PI, Math.PI], test: BARREL,
-      pivots: [[0, 62.7], [0, 48.3], [0, -62.9], [0, -50.3]] } },
+      pivots: [[0, 62.7], [0, 48.3], [0, -62.9], [0, -50.3]],
+      // Her four gunhouses are one drawing: each's face is No.1's. Read for
+      // themselves, the superfiring pair's came out 1.5 and 3.3 m back, and
+      // the sloped plates of their fronts went up with the guns as bags.
+      faces: [4.79, 4.79, 4.78, 4.78] } },
   },
 });

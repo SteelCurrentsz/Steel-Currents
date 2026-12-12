@@ -50,7 +50,10 @@ await prepare({
         // And the sight beside it, out ahead of the gunhouse.
         test: (p) => (p.px1 - p.px0 < 0.7 && p.pz1 > p.face + 4) || (p.pz0 > p.face + 0.5 && p.px1 - p.px0 < 0.5 && p.py0 > 2) } },
     // Her two Mk 38s, one either side amidships, in a piece of their own.
-    mk38: { auto: { regions: [{}], nodes: [8], size: [1, 6], minFaces: 20, gap: 0.5 }, gun: { guns: 1, minLen: 1.0, tris: 3000, error: 0.003 } },
+    // No bag rules on the Mk 38: its base disc tilted with the barrel. Its
+    // receiver and the ammunition box beside it go up in the yoke.
+    mk38: { auto: { regions: [{}], nodes: [8], size: [1, 6], minFaces: 20, gap: 0.5 }, gun: { guns: 1, minLen: 1.0, tris: 3000, error: 0.003, bagsUp: false,
+      cradle: [{ x: [-0.3, 0.3], y: [-0.3, 0.3], z: [-1.2, 3.5] }, { x: [-1.1, -0.5], y: [-0.9, 0.9], z: [-1.2, 1.5] }] } },
     // Her two Mk 32 triples, one a side abreast her after launcher.
     tubes: { boxes: [
       { x: [7.4, 9.6], y: [6, 8.3], z: [-46.9, -42.4], hullToo: true, nodes: [6] },

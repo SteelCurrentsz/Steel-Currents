@@ -379,6 +379,11 @@ export async function prepare(cfg) {
       // plate of deck or a sheet of plating, which are thin one way only.
       const rod = p.area < RIG.skin * len;
       // `upright`: stays standing near upright are wires too (a model whose poles are all thicker than its stays).
+      // `not`: boxes where nothing is a wire (strips laid along a gun's
+      // barrels, the Nagato's: as wires no mounting could take them, and
+      // they stayed level as the barrels rose).
+      const mid = [0, 1, 2].map((c) => (p.lo[c] + p.hi[c]) / 2);
+      if (RIG.not && RIG.not.some((B) => inBox(B, ...mid))) continue;
       if (len > RIG.len && p.n <= RIG.faces && thin && rod && p.lo[1] > RIG.y && (!upright || RIG.upright)) wire.add(r);
     }
     // Kept on her, as her model draws it, but marked: no mounting is made of
@@ -2473,6 +2478,10 @@ export async function prepare(cfg) {
       // drawn on it) is no narrowing of it: take the line of its neighbours.
       const prof = rings.filter((q, i) => i === 0 || i === rings.length - 1
         || q.r >= Math.min(rings[i - 1].r, rings[i + 1].r) - 0.01);
+      // `floor`: no station narrower than that share of the muzzle's (a
+      // model's barrel of three flat sides read as a spike, its root a
+      // point where the few points off its axis ran out).
+      if (opt.floor) { const m = prof[prof.length - 1].r * opt.floor; for (const q of prof) q.r = Math.max(q.r, m); }
       const base = P.length / 3;
       const ring = (z, r, k) => {
         for (let s = 0; s < SEG; s++) {
@@ -2639,13 +2648,17 @@ export async function prepare(cfg) {
       const f = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
       const fits = boresOf(sp.barrels, guns, f, spec.cuts || null, spec.pitch ?? null).fits;
       const R = spec.bagR ?? 1.3;
+      // `bagReach`: a bag begins within that much of the face; what lies
+      // further out under the barrels is on her deck (the Ise's fittings
+      // under No.1's muzzles went up with the guns).
+      const REACH = spec.bagReach ?? Infinity;
       const T = local.T, P = local.P;
       for (let t = 0; t < T.length / 3 && spec.bags !== false; t++) {
         if (sp.isBarrel[t]) continue;
         let fore = true;
         for (let k = 0; k < 3; k++) {
           const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
-          if (z < f + (spec.bagGap ?? 0.05) || !fits.some((b) => Math.hypot(x - b.x, y - b.yAt(z)) < R)) fore = false;
+          if (z < f + (spec.bagGap ?? 0.05) || z > f + REACH || !fits.some((b) => Math.hypot(x - b.x, y - b.yAt(z)) < R)) fore = false;
         }
         if (fore) sp.isBarrel[t] = 2;
       }
@@ -2666,7 +2679,7 @@ export async function prepare(cfg) {
             z0 = Math.min(z0, z); z1 = Math.max(z1, z); x0 = Math.min(x0, x); x1 = Math.max(x1, x);
             if (!fits.some((b) => Math.hypot(x - b.x, y - b.yAt(z)) < R)) ok = false;
           }
-          if (ok && z1 > f + 0.15 && z0 > f - (x1 - x0 < 1.5 ? 2.5 : 1.5)) for (const t of tris) sp.isBarrel[t] = 2;
+          if (ok && z1 > f + 0.15 && z0 > f - (x1 - x0 < 1.5 ? 2.5 : 1.5) && z0 < f + REACH) for (const t of tris) sp.isBarrel[t] = 2;
         }
         // And a run of faces joined only to each other, drawn in one mesh
         // with the gunhouse: a sleeve or collar round a bore at the face
@@ -2729,7 +2742,7 @@ export async function prepare(cfg) {
           }
           // Tight on its bore, a sleeve may run back deep into the gunhouse
           // (the Tillman's 2.7 m): its after end stays hidden in there.
-          if (ok && z1 > f + 0.15 && z0 > f - 4) { for (const t of tris) sp.isBarrel[t] = 2; lifted += tris.length; }
+          if (ok && z1 > f + 0.15 && z0 > f - 4 && z0 < f + REACH) { for (const t of tris) sp.isBarrel[t] = 2; lifted += tris.length; }
         }
         // And the rest of a bag some of whose faces went up: a cone of
         // canvas off a sloped face (the Yamato's 15.5 cm) has its after rim
@@ -2797,11 +2810,82 @@ export async function prepare(cfg) {
     let { house, barrels } = sp;
     const face = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
     const { fits, pitch } = boresOf(barrels, guns, face, spec.cuts || null, spec.pitch ?? null);
+    // `slopedFace: { dz, k, r, gap }`: a sloped face, z = face + dz +
+    // k * (y - trunnion's y). What of the bags lies behind it, hidden in the
+    // gunhouse at rest, stays there (raised, it swung out through the face
+    // under the guns); and with `r`, every face of the gunhouse mesh within
+    // r of a bore, standing out past it by `gap` and short of the barrel's
+    // root, goes up: bloomers welded to the face (the Iowa's), which no run
+    // of their own let the bag rules find.
+    if (spec.slopedFace && (spec.bagsUp ?? cfg.bagsUp)) {
+      const { dz = 0, k = 0, r = 0, gap = 0.1 } = spec.slopedFace;
+      const ty0 = fits.reduce((a, f) => a + f.yAt(face - inside), 0) / guns;
+      let rootZ = Infinity;
+      for (let t = 0; t < local.T.length / 3; t++) if (sp.isBarrel[t] === 1) for (let q = 0; q < 3; q++) rootZ = Math.min(rootZ, local.P[local.T[t * 3 + q] * 3 + 2]);
+      const plane = (y) => face + dz + k * (y - ty0);
+      let kept = 0, up = 0;
+      for (let t = 0; t < local.T.length / 3; t++) {
+        if (sp.isBarrel[t] === 1) continue;
+        let cy = 0, cz = 0, fore = true, round = true;
+        for (let q = 0; q < 3; q++) {
+          const v = local.T[t * 3 + q] * 3, x = local.P[v], y = local.P[v + 1], z = local.P[v + 2];
+          cy += y / 3; cz += z / 3;
+          if (z < plane(y) + gap || z > rootZ + 0.3) fore = false;
+          if (!fits.some((f) => Math.hypot(x - f.x, y - f.yAt(z)) < r)) round = false;
+        }
+        if (sp.isBarrel[t] === 2 && cz < plane(cy)) { sp.isBarrel[t] = 0; kept++; }
+        else if (!sp.isBarrel[t] && r && fore && round) { sp.isBarrel[t] = 2; up++; }
+      }
+      if (process.env.SLOPEDUMP) {
+        const h = {};
+        for (let t = 0; t < local.T.length / 3; t++) {
+          let cx = 0, cy = 0, cz = 0;
+          for (let q = 0; q < 3; q++) { const v = local.T[t * 3 + q] * 3; cx += local.P[v] / 3; cy += local.P[v + 1] / 3; cz += local.P[v + 2] / 3; }
+          const d = Math.min(...fits.map((f) => Math.hypot(cx - f.x, cy - f.yAt(cz))));
+          if (d > 1.5 || cz < face) continue;
+          const key = `z${Math.floor(cz * 2) / 2} d${Math.floor(d * 4) / 4} ${sp.isBarrel[t]} ${(cz - plane(cy)).toFixed(1)}`;
+          h[key] = (h[key] || 0) + 1;
+        }
+        console.log(rootZ, ty0, Object.entries(h).sort().map(([a2, b2]) => a2 + ':' + b2).join('\n'));
+      }
+      if (process.env.BAGS) console.log(`${kind}: sloped face: ${kept} faces of bags stay behind it, ${up} round the bores before it go up`);
+    }
+    // `cradle: [box]`: boxes in the trunnion's frame (x across, y up, z
+    // out along the bore, metres off the trunnion) whose faces, every point
+    // inside, go up with the barrels: a gun whose receiver and ammunition
+    // box elevate with it in a yoke that only trains (the Burke's Mk 38).
+    if (spec.cradle) {
+      const tz0 = face - inside, ty0 = fits.reduce((a, f) => a + f.yAt(tz0), 0) / guns;
+      const inB = (B, x, y, z) => x >= B.x[0] && x <= B.x[1] && y >= B.y[0] && y <= B.y[1] && z >= B.z[0] && z <= B.z[1];
+      let up = 0;
+      // Without `bagsUp` the bags marked for her skin alone stay behind.
+      if (!(spec.bagsUp ?? cfg.bagsUp)) for (let t = 0; t < local.T.length / 3; t++) if (sp.isBarrel[t] === 2) sp.isBarrel[t] = 0;
+      for (let t = 0; t < local.T.length / 3; t++) {
+        if (sp.isBarrel[t]) continue;
+        let all = true;
+        for (let q = 0; q < 3 && all; q++) {
+          const v = local.T[t * 3 + q] * 3;
+          all = spec.cradle.some((B) => inB(B, local.P[v], local.P[v + 1] - ty0, local.P[v + 2] - tz0));
+        }
+        if (all) { sp.isBarrel[t] = 2; up++; }
+      }
+      if (process.env.CRADLEDUMP) {
+        const h = {};
+        for (let t = 0; t < local.T.length / 3; t++) {
+          let cx = 0, cy = 0, cz = 0;
+          for (let q = 0; q < 3; q++) { const v = local.T[t * 3 + q] * 3; cx += local.P[v] / 3; cy += local.P[v + 1] / 3; cz += local.P[v + 2] / 3; }
+          const key = `y${(Math.floor((cy - ty0) * 5) / 5).toFixed(1)} z${(Math.floor((cz - tz0) * 2) / 2).toFixed(1)} x${(Math.floor(cx * 5) / 5).toFixed(1)} ${sp.isBarrel[t]}`;
+          h[key] = (h[key] || 0) + 1;
+        }
+        console.log(Object.entries(h).sort().map(([a2, b2]) => a2 + ':' + b2).join('\n'));
+      }
+      if (process.env.BAGS) console.log(`${kind}: cradle: ${up} faces go up with the barrels`);
+    }
     // `bagsUp`: the blast bags found above go up with the barrels in her
     // drawn mounting too, not only in her skin (barrels that begin out at
     // the bags' ends lifted clear of them). The bores are read first, off
     // the barrels alone. On the ship's cfg it is every gun kind's.
-    if (spec.bagsUp ?? cfg.bagsUp) {
+    if ((spec.bagsUp ?? cfg.bagsUp) || spec.cradle) {
       const part = (want) => {
         const map = new Map(), P = [], T = [], C = [];
         for (let t = 0; t < local.T.length / 3; t++) {
@@ -2893,7 +2977,9 @@ export async function prepare(cfg) {
     // drawn as the one, and not written out again for every one of them.
     GUNS[kind].each = KINDS[kind].map((_, i) => {
       if (i === tpl || spec.gun.shared) return null;
-      try { return gunKind(kind, { ...spec.gun, template: i }); } catch (e) {
+      // `per: { i: {...} }`: one mounting's own options over the kind's (a
+      // mounting the model draws with no barrel stays `whole`).
+      try { return gunKind(kind, { ...spec.gun, ...((spec.gun.per && spec.gun.per[i]) || {}), template: i }); } catch (e) {
         console.log(`${kind} ${i}: drawn as mounting ${tpl} (${e.message})`);
         return null;
       }

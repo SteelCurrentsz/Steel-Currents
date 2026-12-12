@@ -22071,9 +22071,9 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 152, deck: 57, citadel: 152, bow: 25, superstructure: 16 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 51.09, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 6.9 },
-      { id: 1, name: 'No.2', x: 0, z: 37.268, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 10.93 },
-      { id: 2, name: 'No.3', x: 0.036, z: -54.556, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 8.01 },
+      { id: 0, name: 'No.1', x: 0, z: 51.09, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 8.15 },
+      { id: 1, name: 'No.2', x: 0, z: 37.268, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 10.78 },
+      { id: 2, name: 'No.3', x: 0.036, z: -54.556, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 8.04 },
     ],
     gun: {
       name: '8"/55 Mk 12', role: 'surface',
@@ -26157,7 +26157,7 @@ Object.assign(SHIP_CLASSES, {
       // A on her forecastle and B superfiring over it, trained ahead; X aft,
       // trained astern.
       { id: 0, name: 'A', x: 0, z: 52.56, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 8.59 },
-      { id: 1, name: 'B', x: 0, z: 34.88, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 11.94 },
+      { id: 1, name: 'B', x: 0, z: 34.88, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 11.97 },
       { id: 2, name: 'X', x: 0, z: -62.77, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 3, my: 8.6 },
     ],
     gun: {
