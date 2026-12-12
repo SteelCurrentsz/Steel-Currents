@@ -8059,6 +8059,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: remade in the Satsuma's look (Dec 2026).
   kgv: {
     // HMS King George V, the first of the five of her class and the Home
     // Fleet's flagship when it caught Bismarck: ten 14-inch -- in two
@@ -8067,9 +8068,10 @@ export const SHIP_CLASSES = {
     // 5.25-inch dual-purpose in eight twin turrets, four a side; and by 1945
     // four octuple pom-poms, two quadruple Bofors and thirty-six Oerlikons.
     //
-    // She is drawn from the owner's sculpts of her (see kgv.js): her hull,
-    // her superstructure and every one of her guns, at her own length --
-    // 227.1 m -- and her own beam, floated at 9.9 m.
+    // She is drawn off the Lion's model, her successor's, brought to her
+    // length (see kgv.js and build/prepare-kgv2-hull.mjs), with her own
+    // armament: the model's 5.25-inch and pom-poms, the game's own 14-inch,
+    // Bofors and Oerlikons.
     id: 'kgv',
     name: 'King George V',
     fullName: 'HMS King George V',
@@ -8081,7 +8083,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 2.2, 28.2], [0, -22.9, 27.2]], length: 227.1, beam: 31.4, draft: 9.9, superstructure: 1.4 },
+      funnels: [[0, 0.28, 24.65], [0, -22.49, 24.65]], length: 227.1, beam: 31.4, draft: 9.9, superstructure: 1.4 },
     hp: 69200,
     // Twenty-eight knots, a long, fine hull that was wet forward -- her
     // forecastle had no sheer, to let A fire dead ahead at no elevation --
@@ -8108,9 +8110,9 @@ export const SHIP_CLASSES = {
     turrets: [
       // A quadruple forward, B a twin superfiring over it, and Y quadruple
       // aft facing astern.
-      { id: 0, name: 'A', x: 0, z: 56.74, angle: 0, arc: 2.6, guns: 4, my: 9.81 },
-      { id: 1, name: 'B', x: 0, z: 35.49, angle: 0, arc: 2.6, guns: 2, my: 13.17 },
-      { id: 2, name: 'Y', x: 0, z: -59.21, angle: -3.14, arc: 2.6, guns: 4, my: 9.55 },
+      { id: 0, name: 'A', x: 0, z: 49.263, angle: 0, arc: 2.6, rest: 0, guns: 4, my: 8.39 },
+      { id: 1, name: 'B', x: 0, z: 32.692, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 11.56 },
+      { id: 2, name: 'Y', x: 0, z: -58.832, angle: 3.1416, arc: 2.6, rest: 3.1416, guns: 4, my: 8.42 },
     ],
     gun: {
       name: '14"/45 Mk VII', role: 'surface',
@@ -8118,7 +8120,7 @@ export const SHIP_CLASSES = {
       elev: { min: -0.052, max: 0.70 },
       // Pivot to muzzle: the trunnions five and a half metres ahead of the
       // pivot and the barrels fourteen out of them.
-      reach: 20.0,
+      reach: 14.7,
       caliber: 356, reload: 30, traverse: 0.05, range: 20400, sigma: 1.4,
       // The 1,590 lb 6crh shell: 757 m/s.
       shells: shells(356, 11200, 5000, 520, 757, 0.24),
@@ -8136,26 +8138,19 @@ export const SHIP_CLASSES = {
       name: '5.25" QF Mk I', role: 'dp',
       // Five below the horizontal to seventy up.
       elev: { min: -0.087, max: 1.22 },
-      reach: 7.53,
+      reach: 2.48,
+      piece: 'sec',
       caliber: 133, reload: 6, traverse: 0.18, range: 11000, sigma: 1.25,
       shells: shells(133, 2100, 1800, 110, 792, 0.08),
       mounts: [
-        { x: 11.9, z: 13.39, angle: 1.57, arc: 2.6, rest: 0, guns: 2, my: 10.63,
-          mask: [[-3.107, -2.094], [-1.082, -0.314]] },
-        { x: -11.9, z: 13.39, angle: -1.57, arc: 2.6, rest: 0, guns: 2, my: 10.63,
-          mask: [[2.094, 3.107], [0.314, 1.082]] },
-        { x: 11.83, z: 2.51, angle: 1.57, arc: 2.6, rest: 0, guns: 2, my: 13.44,
-          mask: [[-3.089, -2.094], [-1.082, -0.314]] },
-        { x: -11.83, z: 2.51, angle: -1.57, arc: 2.6, rest: 0, guns: 2, my: 13.44,
-          mask: [[2.094, 3.089], [0.314, 1.082]] },
-        { x: 11.91, z: -23.18, angle: 1.57, arc: 2.6, rest: Math.PI, guns: 2, my: 13.43,
-          mask: [[-2.758, -2.391], [-1.082, -0.122]] },
-        { x: -11.91, z: -23.18, angle: -1.57, arc: 2.6, rest: -Math.PI, guns: 2, my: 13.43,
-          mask: [[2.391, 2.758], [0.122, 1.082]] },
-        { x: 10.98, z: -33.21, angle: 1.57, arc: 2.6, rest: Math.PI, guns: 2, my: 10.8,
-          mask: [[-2.583, -2.094], [-1.082, -0.035]] },
-        { x: -10.98, z: -33.21, angle: -1.57, arc: 2.6, rest: -Math.PI, guns: 2, my: 10.8,
-          mask: [[2.094, 2.583], [0.035, 1.082]] },
+        { x: 11.727, z: 9.153, angle: 1.57, arc: 2.6, rest: 0.0984, guns: 2, my: 8.67 },
+        { x: -11.74, z: 9.153, angle: -1.57, arc: 2.6, rest: 0.1024, guns: 2, my: 8.67 },
+        { x: 11.956, z: 0.12, angle: 1.57, arc: 2.6, rest: 0.1042, guns: 2, my: 11.14 },
+        { x: -11.968, z: 0.12, angle: -1.57, arc: 2.6, rest: 0.0993, guns: 2, my: 11.14 },
+        { x: 11.833, z: -22.535, angle: 1.57, arc: 2.6, rest: -3.1222, guns: 2, my: 11.09 },
+        { x: -11.841, z: -22.536, angle: -1.57, arc: 2.6, rest: -3.048, guns: 2, my: 11.14 },
+        { x: 11.099, z: -34.724, angle: 1.57, arc: 2.6, rest: -3.0391, guns: 2, my: 8.67 },
+        { x: -11.087, z: -34.712, angle: -1.57, arc: 2.6, rest: -3.0508, guns: 2, my: 8.68 },
       ],
     },
     // Her light guns train right round, but none fires where its layer's
@@ -8164,103 +8159,70 @@ export const SHIP_CLASSES = {
     aa: {
       range: 5000, dps: 110,
       guns: [
-        // Her octuple pom-poms: one a side on the platforms abreast her
-        // foremast and on the roof of her hangar abreast her fore funnel.
-        { name: '2-pdr Mk VIII', caliber: 40, role: 'aa', reload: 0.5, range: 3400,
+        // Her octuple pom-poms, the model's: one a side on the platforms
+        // abreast her foremast and abreast her fore funnel.
+        { name: '2-pdr Mk VIII', caliber: 40, role: 'aa', reload: 0.5, range: 3400, piece: 'pom',
           elev: { min: -0.17, max: 1.40 },
           mounts: [
-            { x: 6.92, z: 9.58, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 8, my: 15.79,
-              mask: [[-3.019, -1.78], [-1.449, -0.209]] },
-            { x: -6.92, z: 9.58, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 8, my: 15.79,
-              mask: [[0.209, 1.449], [1.78, 3.019]] },
-            { x: 5.83, z: 1.41, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 8, my: 18.7,
-              mask: [[-3.019, -2.827], [-2.059, -1.693], [-1.449, -0.82], [-0.663, -0.035]] },
-            { x: -5.83, z: 1.41, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 8, my: 18.7,
-              mask: [[0.035, 0.663], [0.82, 1.449], [1.693, 2.059], [2.827, 3.019]] },
+            { x: 6.897, z: 7.357, angle: 1.57, arc: 3, rest: -0.2663, guns: 8, my: 13.99 },
+            { x: -6.948, z: 7.357, angle: -1.57, arc: 3, rest: -0.2665, guns: 8, my: 14.36 },
+            { x: 6.898, z: 0.004, angle: 1.57, arc: 3, rest: -0.2634, guns: 8, my: 16.39 },
+            { x: -6.947, z: 0.003, angle: -1.57, arc: 3, rest: -0.2446, guns: 8, my: 16.39 },
           ] },
         // Her two quadruple Bofors, a pair on her quarterdeck abaft Y.
-        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400,
+        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, piece: 'bofors',
           elev: { min: -0.26, max: 1.57 },
           mounts: [
-            { x: 4.6, z: -84.5, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 4, my: 9.04,
-              mask: [[-0.227, -0.035]] },
-            { x: -4.6, z: -84.5, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 4, my: 9.04,
-              mask: [[0.035, 0.227]] },
+            { x: 4.6, z: -84.5, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 4, copy: true, y: 6.46, my: 8.39 },
+            { x: -4.65, z: -84.5, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 4, copy: true, y: 6.44, my: 8.37 },
           ] },
-        // Her thirty-six Oerlikons: twelve along the edges of her deck, on her
-        // forecastle and her quarterdeck; sixteen up on her superstructure --
-        // on the top of her bridge, on the platforms beside it and her
-        // foremast, beside her funnels and on her after superstructure; and
-        // eight on the roofs of her turrets -- a pair on A and on B, two pairs
-        // on Y -- which ride round with them (`turret`; see kgv.js). Each roof
-        // gun is given where it stands with its turret trained fore and aft.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800,
+        // Her thirty-six Oerlikons, each the sculpt's own stood on the seat
+        // given (`copy`, `y`): ten along her forecastle and eight on her
+        // quarterdeck and abreast her after superstructure, on her deck; six
+        // on the platforms beside her bridge and abaft her foremast; four on
+        // her after superstructure over Y; and eight on the roofs of her
+        // turrets -- a pair on A and on B, two pairs on Y -- which ride round
+        // with them (`turret`), each given where it stands with its turret
+        // trained fore and aft.
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           elev: { min: -0.17, max: 1.48 },
           mounts: [
-            { x: 5.35, z: 92, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 9.65 },
-            { x: -5.35, z: 92, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 9.65 },
-            { x: 7.7, z: 80, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 9.61 },
-            { x: -7.7, z: 80, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 9.61 },
-            { x: 12.18, z: 42, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 9.26,
-              mask: [[-3.107, -1.693]] },
-            { x: -12.18, z: 42, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 9.26,
-              mask: [[1.693, 3.107]] },
-            { x: 11.82, z: -70, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 8.59,
-              mask: [[-0.663, -0.122]] },
-            { x: -11.82, z: -70, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 8.59,
-              mask: [[0.122, 0.663]] },
-            { x: 7.29, z: -94, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 8.54 },
-            { x: -7.29, z: -94, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 8.54 },
-            { x: 3, z: 22.5, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 26.27,
-              mask: [[-3.107, -2.827], [-2.583, -2.391]] },
-            { x: -3, z: 22.5, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 26.27,
-              mask: [[2.391, 2.583], [2.827, 3.107]] },
-            { x: 7.5, z: 16, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 14.87,
-              mask: [[-3.019, -1.693], [-1.449, -0.384]] },
-            { x: -7.5, z: 16, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 14.87,
-              mask: [[0.384, 1.449], [1.693, 3.019]] },
-            { x: 7, z: 19.6, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 14.78,
-              mask: [[-3.019, -1.693], [-1.449, -0.471]] },
-            { x: -7, z: 19.6, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 14.78,
-              mask: [[0.471, 1.449], [1.693, 3.019]] },
-            { x: 5, z: 5, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 19.04,
-              mask: [[-3.019, -2.915], [-2.583, -1.693], [-1.187, -1.082], [-0.75, 0.052]] },
-            { x: -5, z: 5, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 19.04,
-              mask: [[-0.052, 0.75], [1.082, 1.187], [1.693, 2.583], [2.915, 3.019]] },
-            { x: 7, z: -2, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 17.04,
-              mask: [[-3.019, -2.74], [-1.798, -1.693], [-1.449, -0.035]] },
-            { x: -7, z: -2, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 17.04,
-              mask: [[0.035, 1.449], [1.693, 1.798], [2.74, 3.019]] },
-            { x: 6.62, z: 86, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 9.63 },
-            { x: -6.62, z: 86, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 9.63 },
-            { x: 5, z: -31, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 15.82,
-              mask: [[-2.758, -2.653], [-0.925, -0.035]] },
-            { x: -5, z: -31, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 15.82,
-              mask: [[0.035, 0.925], [2.653, 2.758]] },
-            { x: 6.5, z: -38, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 13.75,
-              mask: [[-2.583, -1.78], [-0.576, 0.052]] },
-            { x: -6.5, z: -38, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 13.75,
-              mask: [[-0.052, 0.576], [1.78, 2.583]] },
-            { x: 7, z: -42, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 13.77,
-              mask: [[-2.147, -2.042], [-1.885, -1.693], [-1.449, -1.169], [-0.489, -0.209]] },
-            { x: -7, z: -42, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 13.77,
-              mask: [[0.209, 0.489], [1.169, 1.449], [1.693, 1.885], [2.042, 2.147]] },
-            { x: 3.5, z: 54.24, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 12.8, turret: 'A',
-              mask: [[3.089, -2.915]] },
-            { x: -3.5, z: 54.24, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 12.8, turret: 'A',
-              mask: [[2.915, -3.089]] },
-            { x: 1.2, z: 32.99, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 16.25, turret: 'B',
-              mask: [[2.827, -2.566]] },
-            { x: -1.2, z: 32.99, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 16.25, turret: 'B',
-              mask: [[2.566, -2.827]] },
-            { x: -3.4, z: -60.21, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 12.55, turret: 'Y',
-              mask: [[-0.052, 0.401]] },
-            { x: 3.4, z: -60.21, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 12.55, turret: 'Y',
-              mask: [[-0.401, 0.052]] },
-            { x: -1.8, z: -63.81, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, my: 12.51, turret: 'Y',
-              mask: [[-0.052, 0.227]] },
-            { x: 1.8, z: -63.81, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, my: 12.46, turret: 'Y',
-              mask: [[-0.227, 0.052]] },
+            { x: 4.85, z: 91.5, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.94, my: 8.35 },
+            { x: -4.65, z: 91.5, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.94, my: 8.35 },
+            { x: 5.87, z: 86, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.82, my: 8.23 },
+            { x: -5.92, z: 86, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.75, my: 8.16 },
+            { x: 6.7, z: 80, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.66, my: 8.07 },
+            { x: -6.75, z: 80, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.63, my: 8.04 },
+            { x: 9.75, z: 62, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.34, my: 7.75 },
+            { x: -9.8, z: 62, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.35, my: 7.76 },
+            { x: 11.68, z: 42, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.29, my: 7.7 },
+            { x: -11.73, z: 42, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.29, my: 7.7 },
+            { x: 7, z: 19.6, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 11.24, my: 12.65 },
+            { x: -7.05, z: 19.6, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 11.24, my: 12.65 },
+            { x: 7, z: 14, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 11.24, my: 12.65 },
+            { x: -7.05, z: 14, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 11.24, my: 12.65 },
+            { x: 4, z: 5, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 12.64, my: 14.05 },
+            { x: -4.05, z: 5, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 12.64, my: 14.05 },
+            { x: 11.5, z: -45, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.29, my: 7.7 },
+            { x: -11.5, z: -45, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.28, my: 7.69 },
+            { x: 2.5, z: -46, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 13.4, my: 14.81 },
+            { x: -2.55, z: -46, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 13.4, my: 14.81 },
+            { x: 4, z: -49, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 13.4, my: 14.81 },
+            { x: -4.05, z: -49, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 13.4, my: 14.81 },
+            { x: 10.5, z: -70, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.3, my: 7.71 },
+            { x: -10.32, z: -70, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.3, my: 7.71 },
+            { x: 9.75, z: -78, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.31, my: 7.72 },
+            { x: -9.8, z: -78, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.31, my: 7.72 },
+            { x: 6.79, z: -94, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 6.48, my: 7.89 },
+            { x: -6.84, z: -94, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 6.46, my: 7.87 },
+            { x: 3.5, z: 46.763, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 9.975, my: 11.38, turret: 'A' },
+            { x: -3.5, z: 46.763, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 9.975, my: 11.38, turret: 'A' },
+            { x: 1.2, z: 30.192, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 13.228, my: 14.63, turret: 'B' },
+            { x: -1.2, z: 30.192, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 13.228, my: 14.63, turret: 'B' },
+            { x: -3.4, z: -59.832, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 10.016, my: 11.42, turret: 'Y' },
+            { x: 3.4, z: -59.832, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 10.016, my: 11.42, turret: 'Y' },
+            { x: -1.8, z: -63.432, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 1, copy: true, y: 9.976, my: 11.38, turret: 'Y' },
+            { x: 1.8, z: -63.432, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 1, copy: true, y: 9.926, my: 11.33, turret: 'Y' },
           ] },
       ],
     },
@@ -8274,11 +8236,11 @@ export const SHIP_CLASSES = {
       bombDamage: 480, bombHit: 0.24, bombFire: 0.08, bombPen: 18, bombBore: 0.16,
       type: 'walrus',
       catapult: true, deckRun: 9.4, deckCycle: 36,
-      runHeight: 19.0,
+      runHeight: 17.4,
       // Where the shot leaves her: off whichever beam the car was thrown to,
       // a little abaft her middle because her catapult is -- measured off the
       // same integrated shot the model on her catapult flies.
-      runOut: 193.0, runBearing: 1.630, runHeading: 1.571, launchSpeed: 31,
+      runOut: 195.7, runBearing: 1.626, runHeading: 1.571, launchSpeed: 31,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {

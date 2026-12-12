@@ -176,10 +176,9 @@ import {
   MOUNT_SEATS as RODNEY_SEATS,
 } from '../client/js/render/rodney.js';
 import {
-  buildKgv, shellAt as kgvShellAt, keelY as kgvKeel, deckOver as kgvSheer, zAt as kgvZAt, LOA as KGV_LOA,
-  CAT_Z as KGV_CAT_Z, CAT_Y as KGV_CAT_Y,
+  shellAt as kgvShellAt, keelY as kgvKeel, deckOver as kgvSheer, zAt as kgvZAt, LOA as KGV_LOA, kgvSurfaceY,
 } from '../client/js/render/kgv.js';
-import { kgvSurfaceY, MOUNT_SEATS as KGV_SEATS, gunPiece as kgvGunPiece } from '../client/js/render/kgvHull.js';
+import { GUNS as KGV_GUNS, MOUNTS as KGV_MOUNTS } from '../client/js/render/kgv2Hull.data.js';
 import {
   buildSoyuz, shellAt as soyuzShellAt, keelY as soyuzKeel, deckOver as soyuzSheer, zAt as soyuzZAt, LOA as LOA_SOYUZ,
 } from '../client/js/render/soyuz.js';
@@ -7483,7 +7482,7 @@ check('the Liberty ship is an American cargo ship, armed as the owner asked', ()
     }
   }
   // Her Oerlikons are the owner's model of one, the King George V's.
-  const P = kgvGunPiece('oerlikon').house.attributes.position.count;
+  const P = decodeSculptPiece(KGV_GUNS.oer.house).attributes.position.count;
   for (const m of built.aaMounts) {
     assert.ok(m.children.some((o) => o.isMesh && o.geometry.attributes.position.count === P),
       'an Oerlikon of hers is not the owner\'s model');
@@ -8888,7 +8887,7 @@ check('the King George V is commissioned after the Hood and before the Rodney, a
   assert.ok(bf.mounts.every((m) => m.guns === 4), 'a Bofors is not a quadruple');
   assert.equal(oe.mounts.reduce((n, m) => n + m.guns, 0), 36, 'she does not carry thirty-six Oerlikons');
   assert.equal(cls.torpedoes, null, 'she carried no torpedo tubes');
-  const built = buildKgv();
+  const built = buildShip('kgv');
   assert.equal(built.turrets.length, 3);
   assert.equal(built.secMounts.length, 8);
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
@@ -8899,10 +8898,10 @@ check("the King George V's shell has no holes in it", () => {
   // a side at, right up under her deck edge, have to stop at her near side;
   // a ray dropped anywhere on her deck -- laid again over the sculpt's -- has
   // to land on something; and a ray sent up from under her keel has to hit
-  // her bottom. Under her stern her lines run out along her bossings, and
-  // abaft their brackets the sea runs between them and her: there a ray at a
-  // bossing's height may go on in to her skeg.
-  const built = buildKgv();
+  // her bottom. Under her run aft her lines run out along her shafts and
+  // their brackets, and the sea runs between them and her: there a ray at a
+  // shaft's height may go on in to her plating.
+  const built = buildShip('kgv');
   built.group.updateMatrixWorld(true);
   const meshes = [];
   built.group.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
@@ -8917,7 +8916,7 @@ check("the King George V's shell has no holes in it", () => {
     for (const y of ys) {
       const w = kgvShellAt(t, y);
       if (w < 0.35) continue;
-      if (kgvZAt(t) < -86 && y < -3) continue;
+      if (kgvZAt(t) < -72 && y < -3) continue;
       tested++;
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, kgvZAt(t)), new THREE.Vector3(-side, 0, 0));
@@ -8957,7 +8956,7 @@ check("the King George V's insides, armour and screws are inside her", () => {
   // Her interior and armour are fitted under her own plating: nothing of
   // them stands out of her side or her bottom where a ray from outside would
   // meet it before her plating. And her four screws turn.
-  const built = buildKgv();
+  const built = buildShip('kgv');
   built.group.updateMatrixWorld(true);
   const plating = [], inside = [];
   built.group.traverse((o) => {
@@ -8989,16 +8988,17 @@ check("the King George V throws a Walrus off either beam from her cross-deck cat
   assert.ok(P && P.catapult && P.type === 'walrus', 'she carries no Walrus to throw off');
   assert.equal(SHIP_CLASSES.kgv.datasheet.aircraft, P.squadrons * P.perSquadron,
     'her sheet and her air group disagree on how many Walruses she carries');
-  const g = buildKgv().group;
+  const g = buildShip('kgv').group;
   const deck = g.userData.deck;
   const cats = deck.cats;
+  const [, KGV_CAT_Y, KGV_CAT_Z] = SEAPLANE_FITS.kgv.at;
   assert.equal(cats.length, 2, `she has ${cats.length} cars on her catapult`);
   g.userData.step(0);
   const athwart = () => cats.every((c) => Math.abs(Math.abs(c.group.rotation.y) - Math.PI / 2) < 1e-6);
   assert.ok(athwart(), 'her catapult does not lie athwart her');
   assert.notEqual(Math.sign(cats[0].group.rotation.y), Math.sign(cats[1].group.rotation.y),
     'both her cars face out over the same side');
-  // In the middle of her: between her funnels, and on the girder the sculpt drew.
+  // In the middle of her: between her funnels, and on the girder the model drew.
   const [fore, aft] = SHIP_CLASSES.kgv.hull.funnels.map((f) => f[1]).sort((a, b) => b - a);
   for (const c of cats) {
     const p = c.group.position;
@@ -9012,7 +9012,7 @@ check("the King George V throws a Walrus off either beam from her cross-deck cat
       'her cars ride on nothing');
   }
   // The two Walruses tail to tail, clear of each other over her centreline;
-  // and nothing of the Walrus the sculpt sat on the girder is left standing
+  // and nothing of the Walrus the model sat on the girder is left standing
   // in them.
   g.updateMatrixWorld(true);
   const boxes = cats.map((c) => new THREE.Box3().setFromObject(c.plane, true));
@@ -9020,13 +9020,13 @@ check("the King George V throws a Walrus off either beam from her cross-deck cat
   for (const x of [-4, -2, 2, 4]) {
     for (const z of [KGV_CAT_Z - 5, KGV_CAT_Z + 5]) {
       assert.ok(kgvSurfaceY(x, z) < KGV_CAT_Y + 0.3,
-        `the sculpt's Walrus still stands ${kgvSurfaceY(x, z).toFixed(1)} m up at ${x}, ${z.toFixed(1)}`);
+        `the model's Walrus still stands ${kgvSurfaceY(x, z).toFixed(1)} m up at ${x}, ${z.toFixed(1)}`);
     }
   }
   const shots = [];
   for (let n = 0; n < 2; n++) {
     const t0 = n * 100;
-    g.userData.launch(t0);
+    g.userData.launch(t0, undefined, undefined, undefined, undefined, undefined, n === 0 ? -1 : 1);
     const live = deck.live;
     let away = null;
     for (let t = t0; t <= t0 + 20; t += 1 / 600) {
@@ -9853,68 +9853,46 @@ check('the King George V launches her Walruses, and nothing flies before she has
 
 check('the King George V carries her guns where they can be trained from', () => {
   const cls = SHIP_CLASSES.kgv;
-  const [A, B, Y] = KGV_SEATS.turrets;
+  const [A, B, Y] = KGV_MOUNTS.main;
   // A and B face forward, Y aft; B superfires over A: its barrels clear A's roof.
   assert.ok(Math.abs(angleDelta(A.rest, 0)) < 0.05 && Math.abs(angleDelta(B.rest, 0)) < 0.05, 'A and B do not face forward');
   assert.ok(Math.abs(angleDelta(Y.rest, Math.PI)) < 0.05, 'Y does not face aft');
-  assert.ok(B.seat + kgvGunPiece('mainB').trunnion[1] > A.seat + kgvGunPiece('mainA').roof - 0.3, 'B fires into A');
-  // Each gun as the owner sculpted it: the quadruples carry four barrels, the
-  // twins two, and every barrel is long enough to be the gun it is.
-  assert.equal(kgvGunPiece('mainA').muzzles.length, 4);
-  assert.equal(kgvGunPiece('mainB').muzzles.length, 2);
-  assert.equal(kgvGunPiece('mainY').muzzles.length, 4);
-  assert.ok(kgvGunPiece('mainA').muzzles[0][2] > 12, 'the 14-inch barrels are too short');
-  assert.equal(kgvGunPiece('sec').muzzles.length, 2);
-  assert.equal(kgvGunPiece('pompom').muzzles.length, 8);
-  assert.equal(kgvGunPiece('bofors').muzzles.length, 4);
-  assert.equal(kgvGunPiece('oerlikon').muzzles.length, 1);
+  const [pa, pb, py] = KGV_GUNS.main.each;
+  assert.ok(B.y + pb.trunnion[1] > A.y + pa.roof - 0.3, 'B fires into A');
+  // Her 14-inch are the game's own: the quadruples carry four barrels, the
+  // twin two, every barrel long enough to be the gun it is; and her class
+  // stands each where her build seated it.
+  assert.deepEqual([pa, pb, py].map((p) => p.muzzles.length), [4, 2, 4]);
+  assert.ok(pa.muzzles[0][2] > 12, 'the 14-inch barrels are too short');
+  cls.turrets.forEach((t, i) => assert.ok(Math.hypot(t.x - KGV_MOUNTS.main[i].x, t.z - KGV_MOUNTS.main[i].z) < 0.05, `${t.name} is not on her seat`));
+  assert.equal(decodeSculptPiece(KGV_GUNS.bofors.house).attributes.position.count > 0, true);
   // Every one of her 5.25-inch can fire on its own beam.
   const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
   const near = solveBallistic(cls.secondary, 5000, 10).elev;
   for (const m of cls.secondary.mounts) {
     assert.ok(fires(m, (Math.sign(m.x) * Math.PI) / 2, near), `the 5.25-inch at ${m.x}, ${m.z} cannot fire on her beam`);
   }
-  // Every gun stands on her: on her deck or her superstructure, not in the air
-  // or under it.
-  for (const list of [KGV_SEATS.secondary, KGV_SEATS.pompom, KGV_SEATS.bofors, KGV_SEATS.oerlikon]) {
-    for (const s of list) {
-      // One on a turret's roof stands on the roof, a hand off the plate.
-      if (s.turret) {
-        const t = KGV_SEATS.turrets.find((q) => q.name === s.turret);
-        const roof = kgvGunPiece(`main${t.name}`).roof;
-        assert.ok(s.y - t.seat > 2.5 && s.y - t.seat <= roof + 0.01,
-          `the Oerlikon on ${t.name} stands ${(s.y - t.seat).toFixed(2)} m over its seat, its roof is ${roof}`);
-        assert.ok(Math.hypot(s.lx, s.lz) < t.r - 1.0, `the Oerlikon on ${t.name} is off the edge of its roof`);
-        continue;
-      }
-      const y = kgvSurfaceY(s.x, s.z);
-      assert.ok(Math.abs(y - s.y) < 1.2, `the mounting at ${s.x}, ${s.z} stands at ${s.y}, her surface there is ${y}`);
+  // Every light gun stood on her deck (`copy`) stands on her surface, on a
+  // seat flat under it, and none where a turret's gunhouse swings.
+  for (const g of cls.aa.guns) {
+    for (const m of g.mounts) {
+      if (m.turret || !m.copy) continue;
+      const hs = [];
+      for (let a = 0; a < 8; a++) hs.push(kgvSurfaceY(m.x + 0.8 * Math.sin(a), m.z + 0.8 * Math.cos(a)));
+      assert.ok(hs.every((h) => Math.abs(h - m.y) < 0.2), `the ${g.name} at ${m.x}, ${m.z} stands at ${m.y} over ${hs.map((h) => h.toFixed(2))}`);
+      for (const t of cls.turrets) assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > (t.guns === 4 ? 8.4 : 7.4), `the ${g.name} at ${m.x}, ${m.z} stands where ${t.name} trains`);
     }
   }
-  // No light gun stands where a turret's gunhouse swings -- unless it stands
-  // over the roof of it, as her after pom-pom does on the platform the after
-  // superstructure carries out over Y.
-  const seats = [...KGV_SEATS.secondary, ...KGV_SEATS.pompom, ...KGV_SEATS.bofors, ...KGV_SEATS.oerlikon];
-  for (const t of KGV_SEATS.turrets) {
-    const roof = t.seat + kgvGunPiece(`main${t.name}`).roof;
-    for (const m of [...cls.secondary.mounts, ...lightMounts(cls)]) {
-      if (m.turret) continue;
-      const seat = seats.find((q) => Math.hypot(Math.abs(q.x) - Math.abs(m.x), q.z - m.z) < 0.6);
-      if (seat && seat.y > roof) continue;
-      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > t.r + 3, `the mounting at ${m.x}, ${m.z} stands where ${t.name} trains`);
-    }
-  }
-  // Her Oerlikons all round her: most of them up on her bridge and her
-  // superstructure, some on her forecastle and her quarterdeck, and on the
-  // roofs of her turrets.
+  // Her Oerlikons all round her: on her forecastle and quarterdeck, up on her
+  // superstructure, and on the roofs of her turrets.
   const oer = cls.aa.guns.find((q) => q.caliber === 20).mounts;
   assert.equal(oer.length, 36, `she carries ${oer.length} Oerlikons`);
-  assert.ok(oer.filter((m) => m.turret).length >= 6, 'she carries no Oerlikons on her turrets');
-  const up = oer.filter((m) => !m.turret && m.my > 11);
-  assert.ok(up.length >= 12, `only ${up.length} of her Oerlikons are up on her superstructure`);
+  assert.equal(oer.filter((m) => m.turret).length, 8, 'she does not carry eight Oerlikons on her turrets');
+  const up = oer.filter((m) => !m.turret && m.y > 10);
+  assert.ok(up.length >= 8, `only ${up.length} of her Oerlikons are up on her superstructure`);
   assert.ok(up.some((m) => m.z > 10) && up.some((m) => m.z < -20), 'her superstructure carries Oerlikons only at one end');
-  for (const [lo, hi, where] of [[60, 120, 'forecastle'], [-120, -40, 'quarterdeck']]) {
-    assert.ok(oer.filter((m) => !m.turret && m.my < 11 && m.z >= lo && m.z < hi).length >= 4, `she has hardly an Oerlikon on her ${where}`);
+  for (const [lo, hi, where] of [[60, 120, 'forecastle'], [-120, -60, 'quarterdeck']]) {
+    assert.ok(oer.filter((m) => !m.turret && m.y < 8 && m.z >= lo && m.z < hi).length >= 4, `she has hardly an Oerlikon on her ${where}`);
   }
   surveyedArcsHold('kgv');
 });
@@ -10110,6 +10088,7 @@ function bismarckThrowsArados(id) {
   const g = built.group;
   const deck = g.userData.deck;
   const cats = deck.cats;
+  const [, KGV_CAT_Y, KGV_CAT_Z] = SEAPLANE_FITS.kgv.at;
   assert.equal(cats.length, 2, `she has ${cats.length} cars on her catapult`);
   g.userData.step(0);
   const athwart = () => cats.every((c) => Math.abs(Math.abs(c.group.rotation.y) - Math.PI / 2) < 1e-6);
@@ -27376,30 +27355,6 @@ check('the Surcouf fights with the battery she actually carried', () => {
     assert.ok(AERO[k].vMax > AERO.besson.vMax,
       `the ${k} is slower than a Besson MB.411, which cannot be right`);
   }
-});
-
-check('the King George V has no slot through her behind her second 5.25-inch', () => {
-  // The cut that took the sculpt's raised drum off her second pair of
-  // 5.25-inch took her side with it, from the drum aft to the block abreast
-  // her fore funnel: a slot from her deck to her shelter deck, and a ray
-  // into it came out of her far side. Every ray at her there, either side,
-  // has to meet her within her beam.
-  const built = buildShip('kgv');
-  built.group.updateMatrixWorld(true);
-  const solid = [];
-  built.group.traverse((o) => { if (o.isMesh && !o.userData.dynamic) solid.push(o); });
-  const rc = new THREE.Raycaster();
-  const through = [];
-  for (const side of [1, -1]) {
-    for (let y = 8.5; y <= 15.5; y += 0.25) {
-      for (let z = -1.7; z <= 5; z += 0.1) {
-        rc.set(new THREE.Vector3(side * 40, y, z), new THREE.Vector3(-side, 0, 0));
-        const h = rc.intersectObjects(solid, false)[0];
-        if (!h || side * h.point.x < 5) through.push(`${side > 0 ? 'starboard' : 'port'} ${y.toFixed(2)} m up at z ${z.toFixed(1)}`);
-      }
-    }
-  }
-  assert.equal(through.length, 0, `${through.length} rays go into her there, first ${through[0]}`);
 });
 
 check('the published build\'s packed ship data opens to exactly what was packed', () => {

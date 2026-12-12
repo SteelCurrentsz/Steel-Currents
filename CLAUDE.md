@@ -629,8 +629,7 @@ before picking, and take only your own side's:
   and blocked its barrels (her first survey gave A 2-8 deg).
   Fusō (`prepare-fuso-hull.mjs`, KojfDiscord's, as in 1944): No.6's box
   starts at 1.3 m, as her gunhouse and barbette are one run reaching down
-  to 1.75 m (above that it stayed in her hull). `build/fuso-parts.mjs`
-  stays for prepare-kgv-hull. Matsu (KojfDiscord's): her No.1 is a single
+  to 1.75 m (above that it stayed in her hull). Matsu (KojfDiscord's): her No.1 is a single
   5-inch, No.2 a twin, so her class's turret carries `piece: 'main1'`
   (krissShip reads `t.piece` before her main kind). Yukikaze (KojfDiscord's
   "Leviathans", 1945): `prepare-yukikaze2-hull.mjs`,
@@ -661,9 +660,16 @@ before picking, and take only your own side's:
   two on No.2's and No.3's roofs ride them, `turret`) and fifty-two
   Oerlikons (`oer`, one drawing). Pivots off the ring survey. The model's
   catapult girders are `removeFaces`; seaplaneFits.js's stand in.
-  To come: Graf Zeppelin (Mixmamo.studio), KGV (the Lion's model with the KGV's armament
-  and her current main turrets; ignore `KingGeorgeV.glb`), and the Gustav
-  gun (Leaf_dev's model).
+  King George V: the Lion's model brought to her 227.1 m
+  (`prepare-kgv2-hull.mjs`, `kgv2Hull.data.js`; boxes in the Lion's metres
+  scaled by `K`), at the owner's asking (ignore `KingGeorgeV.glb`). The
+  model's 5.25-inch and four pom-poms (the after pair `remove`d); her 14-inch
+  are the old sculpts' (`build/kgv-sculpt-guns.json`, repainted, `each` on
+  `main`); her Bofors and Oerlikons the sculpts' too, stood by `copy` with
+  `y` on seats picked flat and clear. The model's Walrus, car, flag and the
+  director over X's roof are `removeFaces`; her screws are a `screw` kind.
+  To come: Graf Zeppelin (Mixmamo.studio) and the Gustav gun (Leaf_dev's
+  model).
 - G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
   Warships kitbashes, remade in the look (`warspitePaint`, as their decks
   are wound either way up; `deckRuns` where X's barbette and the G3's

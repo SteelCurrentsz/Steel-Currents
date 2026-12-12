@@ -17,6 +17,11 @@ export const SEAPLANE_FITS = {
     aero: 'walrus', cross: true, at: [0, 7.9, -29.5], front: 8.5, draw: false,
     cut: [[-7.5, 7.5, 8.3, 14, -37, -21]],
   },
+  // The King George V's, on the Lion's model: the model's cross-deck girder
+  // between her funnels, a Walrus out either way along it.
+  kgv: {
+    aero: 'walrus', cross: true, at: [0, 6.95, -10.8], front: 14.6, draw: false,
+  },
   // Her cross-deck catapult between the hangars and her funnel, the same.
   warspite: {
     aero: 'walrus', cross: true, at: [0, 7.4, -21.5], front: 8.5, draw: false,
