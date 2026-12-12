@@ -2832,11 +2832,42 @@ export async function prepare(cfg) {
       }
       if (process.env.BAGS) console.log(`${kind}: sloped face: ${kept} faces of bags stay behind it, ${up} round the bores before it go up`);
     }
+    // `cradle: [box]`: boxes in the trunnion's frame (x across, y up, z
+    // out along the bore, metres off the trunnion) whose faces, every point
+    // inside, go up with the barrels: a gun whose receiver and ammunition
+    // box elevate with it in a yoke that only trains (the Burke's Mk 38).
+    if (spec.cradle) {
+      const tz0 = face - inside, ty0 = fits.reduce((a, f) => a + f.yAt(tz0), 0) / guns;
+      const inB = (B, x, y, z) => x >= B.x[0] && x <= B.x[1] && y >= B.y[0] && y <= B.y[1] && z >= B.z[0] && z <= B.z[1];
+      let up = 0;
+      // Without `bagsUp` the bags marked for her skin alone stay behind.
+      if (!(spec.bagsUp ?? cfg.bagsUp)) for (let t = 0; t < local.T.length / 3; t++) if (sp.isBarrel[t] === 2) sp.isBarrel[t] = 0;
+      for (let t = 0; t < local.T.length / 3; t++) {
+        if (sp.isBarrel[t]) continue;
+        let all = true;
+        for (let q = 0; q < 3 && all; q++) {
+          const v = local.T[t * 3 + q] * 3;
+          all = spec.cradle.some((B) => inB(B, local.P[v], local.P[v + 1] - ty0, local.P[v + 2] - tz0));
+        }
+        if (all) { sp.isBarrel[t] = 2; up++; }
+      }
+      if (process.env.CRADLEDUMP) {
+        const h = {};
+        for (let t = 0; t < local.T.length / 3; t++) {
+          let cx = 0, cy = 0, cz = 0;
+          for (let q = 0; q < 3; q++) { const v = local.T[t * 3 + q] * 3; cx += local.P[v] / 3; cy += local.P[v + 1] / 3; cz += local.P[v + 2] / 3; }
+          const key = `y${(Math.floor((cy - ty0) * 5) / 5).toFixed(1)} z${(Math.floor((cz - tz0) * 2) / 2).toFixed(1)} x${(Math.floor(cx * 5) / 5).toFixed(1)} ${sp.isBarrel[t]}`;
+          h[key] = (h[key] || 0) + 1;
+        }
+        console.log(Object.entries(h).sort().map(([a2, b2]) => a2 + ':' + b2).join('\n'));
+      }
+      if (process.env.BAGS) console.log(`${kind}: cradle: ${up} faces go up with the barrels`);
+    }
     // `bagsUp`: the blast bags found above go up with the barrels in her
     // drawn mounting too, not only in her skin (barrels that begin out at
     // the bags' ends lifted clear of them). The bores are read first, off
     // the barrels alone. On the ship's cfg it is every gun kind's.
-    if (spec.bagsUp ?? cfg.bagsUp) {
+    if ((spec.bagsUp ?? cfg.bagsUp) || spec.cradle) {
       const part = (want) => {
         const map = new Map(), P = [], T = [], C = [];
         for (let t = 0; t < local.T.length / 3; t++) {

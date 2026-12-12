@@ -88,6 +88,9 @@ await prepare({
       return { x: [Math.min(m.x, mx) - 1.0, Math.max(m.x, mx) + 1.0], y: [m.my - 0.2, m.my + 1.6],
         z: [Math.min(m.z, mz) - 1.0, Math.max(m.z, mz) + 1.0], nodes: [61] };
     }), gun: { guns: 1, minLen: 2, tris: 1500, barrelTris: 400, rests: rests(CLS.secondary.mounts),
+      // Her drum shield stands round the barrel's root and was taken for a
+      // sleeve: it rose and tilted with the barrel. Only the barrel goes up.
+      bagsUp: false,
       pivots: order(CLS.secondary.mounts).map((m) => [m.x, m.z]) } },
     // Her ten 3-inch, four abreast her fore funnel and six round her mainmast.
     aa3: { boxes: order(CLS.aa.guns[0].mounts).map((m) => {
@@ -98,6 +101,8 @@ await prepare({
       return { x: [Math.min(m.x, mx) - 1.1, Math.max(m.x, mx) + 1.1], y: [m.my - 1.3, m.my + 1.3],
         z: [Math.min(m.z, mz) - 1.1, Math.max(m.z, mz) + 1.1], nodes: AA3 };
     }), gun: { guns: 1, minLen: 0.8, tris: 1200, barrelTris: 300, rests: rests(CLS.aa.guns[0].mounts),
+      // Their shields' face plates round the barrel went up with it.
+      bagsUp: false,
       // On their pedestals' centres, as her arcs were surveyed about.
       pivots: order(CLS.aa.guns[0].mounts).map((m) => [m.x, m.z]) } },
     // Her four screws.
