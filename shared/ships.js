@@ -23646,21 +23646,13 @@ Object.assign(SHIP_CLASSES, {
     },
     aa: {
       range: 2500, dps: 16,
+      // Her model draws no 45 mm 21-K (the six drawn in code are not given
+      // her), and no other model here draws one; as the Tenryu, no AA mounting.
       guns: [
-        // Her six 45 mm 21-K semi-automatics.
-        { name: '45 mm 21-K', caliber: 45, role: 'aa', reload: 1.0, range: 3000, elev: { min: -0.17, max: 1.48 }, build: 'threeSeven',
-          mounts: [
-          { x: 3.6, z: 32, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1 },
-          { x: -3.6, z: 32, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1 },
-          { x: 3.6, z: -36, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1 },
-          { x: -3.6, z: -36, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1 },
-          { x: 5.6, z: 8, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1 },
-          { x: -5.6, z: 8, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1 },
-          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 9436, aircraft: 2, mainRounds: 900, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 6, rounds: 1800 }, tertiary: [{ caliber: 45, label: '45mm', barrels: 6, rounds: 6000 }] },
+    datasheet: { displacement: 9436, aircraft: 2, mainRounds: 900, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 6, rounds: 1800 } },
   },
 
   // DONOTREDO: the Algérie is remade (Dec 2026 remake pass): her own model in the
