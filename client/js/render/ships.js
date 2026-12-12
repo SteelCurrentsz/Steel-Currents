@@ -41,7 +41,7 @@ import { composeDesign, donorsOf } from './composite.js';
  */
 let buildMonsterOne;
 let buildHood, buildKgv, buildSoyuz, buildMissouri, buildRodney, buildBaltimore, buildMassachusetts,
-  buildFuso, buildBismarck, buildTirpitz, buildScharnhorst, buildMatsu, buildYukikaze,
+  buildFuso, buildScharnhorst, buildMatsu, buildYukikaze,
   buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -199,8 +199,8 @@ const SCULPTED = {
   enterprise: () => import('./enterprise.js').then((m) => { CARRIERS.enterprise = m.buildEnterprise; }),
   shinano: () => import('./shinano.js').then((m) => { CARRIERS.shinano = m.buildShinano; }),
   victory: () => import('./victory.js').then((m) => { KRISS.victory = m.buildVictory; }),
-  bismarck: () => import('./bismarck.js')
-    .then((m) => { buildBismarck = m.buildBismarck; buildTirpitz = m.buildTirpitz; }),
+  // The Bismarck and her sister the Tirpitz, both off the model of the Bismarck.
+  bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; KRISS.tirpitz = m.buildTirpitz; }),
   scharnhorst: () => import('./scharnhorst.js').then((m) => { buildScharnhorst = m.buildScharnhorst; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
@@ -1011,39 +1011,9 @@ function buildModel(classId) {
       return buildGenerated(cls);
     }
   }
-  // And the Bismarck: the owner's sculpts of her hull, her forward
-  // superstructure and her guns, with what stood abaft her funnel built to her
-  // plans.
-  // The owner's sculpts of her, with her tubes on her deck.
+  // The Scharnhorst: the owner's sculpts of her, with her tubes on her deck.
   if (cls.id === 'scharnhorst') {
     const built = buildScharnhorst();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
-  if (cls.id === 'bismarck') {
-    const built = buildBismarck();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
-  // And her sister, drawn off her model with her tubes on her deck.
-  if (cls.id === 'tirpitz') {
-    const built = buildTirpitz();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });

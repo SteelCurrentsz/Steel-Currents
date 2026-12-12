@@ -230,6 +230,16 @@ export const SEAPLANE_FITS = {
   spee: {
     aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
   },
+  // Her fixed double catapult athwart her abaft her funnel, the model's own
+  // girder, throwing her Arado off either beam; the model's Arado is left
+  // off her at build time (build/prepare-bismarck2-hull.mjs).
+  bismarck: {
+    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, draw: false,
+  },
+  // Her sister the Tirpitz's, off the same model.
+  tirpitz: {
+    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, draw: false,
+  },
   // A cross-deck catapult between her funnels, bare.
   hannover: {
     aero: 'arado', cross: true, at: [0, 6.9, -7.3], front: 8.5, draw: false,

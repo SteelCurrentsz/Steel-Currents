@@ -42,7 +42,7 @@ import { lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import { threeSeven, twoCm } from './kmguns.js';
 import { gunPiece } from './bismarckHull.js';
-import { torpedoBank, fitTubes } from './bismarck.js';
+import { torpedoBank, fitTubes } from './bismarckSculpt.js';
 import {
   buildScharnhorstHull, scharnhorstSeatY, scharnhorstSurfaceY, MOUNT_SEATS, SCULPT_LINES, scharnhorstMaterials,
   scharnhorstGun,
