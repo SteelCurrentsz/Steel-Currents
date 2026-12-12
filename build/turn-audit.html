@@ -15,8 +15,16 @@ try {
   const underMount = (o) => { for (let x = o; x; x = x.parent) if (x.userData && x.userData.mounting) return x; return null; };
   const v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
   const hull = [];
-  g.traverse((o) => { if (!o.isMesh || !o.geometry || underMount(o) || !o.visible) return; const P = o.geometry.attributes.position, N = o.geometry.attributes.normal; nm.getNormalMatrix(o.matrixWorld);
-    for (let i = 0; i < P.count; i++) { if (N) { n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); if (Math.abs(n.y) > 0.35) continue; } v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); hull.push(v.x, v.y, v.z); } });
+  const cutaway = (o) => { for (let x = o; x; x = x.parent) if (x.userData && x.userData.inside) return true; return false; };
+  // Not her cutaway's insides (an armour cylinder stands round each main seat: a ring at the seat, whatever it is).
+  g.traverse((o) => { if (!o.isMesh || !o.geometry || underMount(o) || cutaway(o) || !o.visible) return; const P = o.geometry.attributes.position, N = o.geometry.attributes.normal; nm.getNormalMatrix(o.matrixWorld);
+    // Upright by the face, not the point: a barbette's wall shares its points with its flat
+    // top, and their smoothed normals read level.
+    const I = o.geometry.index, nI = I ? I.count : P.count, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let k = 0; k + 2 < nI; k += 3) { const i0 = I ? I.getX(k) : k, i1 = I ? I.getX(k + 1) : k + 1, i2 = I ? I.getX(k + 2) : k + 2;
+      a.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld);
+      n.subVectors(b, a).cross(v.subVectors(c, a)); const L = n.length(); if (!(L > 1e-9) || Math.abs(n.y) / L > 0.35) continue;
+      hull.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); } });
   const kasa = (pts) => { // pts [[x,z]]
     const N = pts.length; if (N < 12) return null; let mx = 0, mz = 0; for (const [x, z] of pts) { mx += x; mz += z; } mx /= N; mz /= N;
     let Suu=0,Svv=0,Suv=0,Suuu=0,Svvv=0,Suvv=0,Svuu=0; for (const [x, z] of pts) { const u = x - mx, w = z - mz; Suu+=u*u; Svv+=w*w; Suv+=u*w; Suuu+=u*u*u; Svvv+=w*w*w; Suvv+=u*w*w; Svuu+=w*u*u; }
@@ -28,8 +36,8 @@ try {
   // A ring: the circle the most of the points lie on (within tol), counted by how
   // much of the way round they reach (32 bins), radius in [r0, r1].
   let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-  const ring = (pts0, r0, r1, tol) => {
-    const pts = pts0.length > 4000 ? pts0.filter((_, i) => i % Math.ceil(pts0.length / 4000) === 0) : pts0;
+  const ring = (pts0, r0, r1, tol, cap = 4000) => {
+    const pts = pts0.length > cap ? pts0.filter((_, i) => i % Math.ceil(pts0.length / cap) === 0) : pts0;
     if (pts.length < 12) return null; let best = null;
     for (let it = 0; it < IT; it++) {
       const a = pts[Math.floor(rnd() * pts.length)], b = pts[Math.floor(rnd() * pts.length)], c = pts[Math.floor(rnd() * pts.length)];
@@ -40,6 +48,22 @@ try {
       const bins = new Set(); let n = 0;
       for (const q of pts) { if (Math.abs(Math.hypot(q[0]-cx, q[1]-cz) - R) < tol) { n++; bins.add(Math.floor((Math.atan2(q[1]-cz, q[0]-cx) + Math.PI) / (Math.PI / 16)) % 32); } }
       const sc = bins.size * 1000 + n; if (!best || sc > best.sc) best = { cx, cz, R, cover: bins.size / 32, n, sc };
+    }
+    return best;
+  };
+  // Every centre within `span` of (x0, z0), 5 cm apart: the radius most of the points lie at
+  // (5 cm bins) scored by how many and how far round (32 sectors). Slow and sure: a sparse
+  // ring among many points is found where random tries miss it.
+  const gridRing = (pts, x0, z0, r0, r1, span) => {
+    const st = 0.05, nb = Math.ceil((r1 - r0) / st); if (pts.length < 8 || nb < 1) return null;
+    const X = Float32Array.from(pts, (q) => q[0]), Z = Float32Array.from(pts, (q) => q[1]); const H = new Int32Array(nb); let best = null;
+    for (let cx = x0 - span; cx <= x0 + span + 1e-6; cx += st) for (let cz = z0 - span; cz <= z0 + span + 1e-6; cz += st) {
+      H.fill(0); for (let i = 0; i < X.length; i++) { const r = Math.hypot(X[i] - cx, Z[i] - cz); if (r >= r0 && r < r1) H[Math.floor((r - r0) / st)]++; }
+      let bi = 0; for (let j = 1; j < nb; j++) if (H[j] + (H[j-1] || 0) / 2 + (H[j+1] || 0) / 2 > H[bi] + (H[bi-1] || 0) / 2 + (H[bi+1] || 0) / 2) bi = j;
+      if (best && H[bi] * 1.5 < best.n * best.cover) continue;
+      const R = r0 + (bi + 0.5) * st, bins = new Set(); let n = 0;
+      for (let i = 0; i < X.length; i++) { const r = Math.hypot(X[i] - cx, Z[i] - cz); if (Math.abs(r - R) < 0.04) { n++; bins.add(Math.floor((Math.atan2(Z[i] - cz, X[i] - cx) + Math.PI) / (Math.PI / 16)) % 32); } }
+      const sc = n * bins.size; if (!best || sc > best.sc) best = { cx, cz, R, n, cover: bins.size / 32, sc };
     }
     return best;
   };
@@ -55,7 +79,7 @@ try {
     const band = []; const reach = Math.max(Rf * 1.35, Rf + 0.5);
     for (let i = 0; i < hull.length; i += 3) { const y = hull[i+1]; if (y < footY - LO || y > footY + HI) continue; const d = Math.hypot(hull[i]-p.x, hull[i+2]-p.z); if (d < reach && d > Rf * 0.5) band.push([hull[i], hull[i+2]]); }
     const rf = ring(band, Math.max(0.3, Rf * 0.35), reach, Math.max(0.05, Rf * 0.015));
-    const rec = { k: m.userData.kind, x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +footY.toFixed(2), Rf: +Rf.toFixed(2) };
+    const rec = { k: m.userData.kind || m.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +footY.toFixed(2), Rf: +Rf.toFixed(2) };
     // Strays: points of it low down (under its roof's height) and well out past
     // the most of its foot -- a piece of her cut in with it, that swings when it trains.
     const R50 = ds[Math.floor(ds.length * 0.5)] || 0; const roof = ys[Math.floor(ys.length * 0.9)];
@@ -64,6 +88,19 @@ try {
     const far = hv.filter((a) => a[1] < roof && Math.hypot(a[0] - p.x, a[2] - p.z) > Math.max(R50 * 2.2, R50 + 3));
     if (far.length) { const b = far.reduce((o, a) => [Math.min(o[0], a[0]), Math.max(o[1], a[0]), Math.min(o[2], a[1]), Math.max(o[3], a[1]), Math.min(o[4], a[2]), Math.max(o[5], a[2])], [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]);
       rec.stray = { n: far.length, of: mv.length, R50: +R50.toFixed(2), box: b.map((v) => +v.toFixed(2)) }; }
+    // Sized off its house's own breadth (W: its half-breadth across its face, under its roof),
+    // not its foot, which barrels lying low or a fitting cut in with it stretch: the barbette
+    // it stands on is a circle of upright plating, 0.45 W to 1.15 W, a little under its foot.
+    const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(); const lv = new THREE.Vector3();
+    const hx = hv.filter((a) => a[1] < roof).map((a) => Math.abs(lv.set(a[0], a[1], a[2]).applyMatrix4(inv).x)).sort((a, b) => a - b);
+    const W = hx[Math.floor(hx.length * 0.9)] || 0;
+    if (W > 0.15) {
+      const WB = +(q.get("wlo") || 1.5), WH = +(q.get("whi") || 0.6), reachW = W * 1.15 + 3;
+      const bandW = []; for (let i = 0; i < hull.length; i += 3) { const y = hull[i+1]; if (y < footY - WB || y > footY + WH) continue; if (Math.hypot(hull[i]-p.x, hull[i+2]-p.z) < reachW) bandW.push([hull[i], hull[i+2]]); }
+      const rw = gridRing(bandW, p.x, p.z, W * 0.45, W * 1.15, Math.min(2.5, W * 0.9));
+      rec.W = +W.toFixed(2);
+      if (rw && Math.hypot(rw.cx - p.x, rw.cz - p.z) < 3) Object.assign(rec, { wOff: +Math.hypot(rw.cx-p.x, rw.cz-p.z).toFixed(2), wR: +rw.R.toFixed(2), wCov: rw.cover, wN: rw.n, wcx: +rw.cx.toFixed(2), wcz: +rw.cz.toFixed(2) });
+    }
     if (ff) Object.assign(rec, { fOff: +Math.hypot(ff.cx-p.x, ff.cz-p.z).toFixed(2), fR: +ff.R.toFixed(2), fCov: ff.cover });
     if (rf) Object.assign(rec, { rOff: +Math.hypot(rf.cx-p.x, rf.cz-p.z).toFixed(2), rR: +rf.R.toFixed(2), rCov: rf.cover, rN: rf.n, rcx: +rf.cx.toFixed(2), rcz: +rf.cz.toFixed(2) });
     out.push(rec); });

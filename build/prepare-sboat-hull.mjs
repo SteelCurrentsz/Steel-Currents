@@ -21,6 +21,9 @@ import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 const PI = Math.PI;
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {aa1: [[0.0, 12.99]]},
   name: 'S-100', script: 'build/prepare-sboat-hull.mjs',
   src: 'assets/models/s-100_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/sboatHull.data.js',

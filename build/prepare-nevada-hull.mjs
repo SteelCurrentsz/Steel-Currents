@@ -20,6 +20,9 @@ const quad = (x, z, y0) => ({ x: [x - 2.2, x + 2.2], y: [y0 - 0.3, y0 + 2.6], z:
 import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {aa4: [null, null, null, [10.29, 3.37], null, [5.94, -13.05], null, null]},
   name: 'Nevada', script: 'build/prepare-nevada-hull.mjs',
   src: 'assets/models/uss_nevada_war_thunder-balanced-compressed.glb',
   out: 'client/js/render/nevadaHull.data.js',

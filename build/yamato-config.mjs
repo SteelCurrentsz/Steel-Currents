@@ -83,6 +83,10 @@ export const yamatoConfig = () => ({
       { x: [-8.5, 8.5], y: [7.0, 12.6], z: [41.4, 73.3] },
       { x: [-8.5, 8.5], y: [9.9, 15.6], z: [18.9, 50.7] },
       { x: [-8.5, 8.5], y: [9.0, 14.7], z: [-84.0, -52.2] },
-    ], gun: { guns: 3, minLen: 5, tris: 4500, barrelTris: 1200, rests: [0, 0, Math.PI], test: BARREL } },
+    ], gun: { guns: 3, minLen: 5, tris: 4500, barrelTris: 1200, rests: [0, 0, Math.PI], test: BARREL,
+      // Each turns on its barbette, whose wall (7.5 m round) stands 2.05 m
+      // before the middle of its foot (towards its muzzles): seated there, the
+      // gunhouse, overhanging far aft, swung off its barbette when trained.
+      ahead: 2.05 } },
   },
 });

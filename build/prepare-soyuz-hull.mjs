@@ -1050,7 +1050,7 @@ const groupMesh = (g) => (TUB_PARTNER.has(g)
 // barbette's ring in her hull (the ring survey, build/turn-audit.html). A
 // gunhouse that overhangs aft has the middle of its foot abaft its ring, and
 // seated there it swung off its ring when trained. In KINDS order, null: as before.
-const PIVOTS = { main: [null, [0, 40.47], null], sec: [[-14.85, -3.57], [14.85, -3.57], [-14.74, -19.8], [14.75, -19.8], [-14.57, -31.82], [14.57, -31.82]] };
+const PIVOTS = { main: [null, [0, 40.47], [0, -74.92]], dp: [[-9.12, -24.78], [9.12, -24.78], [-9.1, -36.08], [9.1, -36.08]], sec: [[-14.85, -3.57], [14.85, -3.57], [-14.74, -19.8], [14.75, -19.8], [-14.57, -31.82], [14.57, -31.82]] };
 function seatOf(m, pivot = null) {
   let y0 = Infinity;
   for (let i = 1; i < m.P.length; i += 3) y0 = Math.min(y0, m.P[i]);

@@ -23,6 +23,9 @@ const ninety = (x, z) => ({ x: [x - 2.4, x + 2.4], y: [9.6, 13.6], z: [z - 2.6, 
 const S152 = (x, z0, z1) => ({ x: x > 0 ? [x - 3.6, x + 3.6] : [x - 3.6, x + 3.6], y: [7.4, 12.2], z: [z0, z1], hullToo: true });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {sec: [[9.66, 22.48], [-9.66, 22.48], [9.89, -47.58], [-9.89, -47.58]]},
   name: 'Roma', script: 'build/prepare-roma-hull.mjs',
   src: 'assets/models/rn_roma_war_thunder_leviathans-maximum-compressed.glb',
   out: 'client/js/render/romaHull.data.js',

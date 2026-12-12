@@ -15,6 +15,9 @@ import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, BOOT } from './kriss-paints.mjs';
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {main: [[0.0, 38.46], null, null, [0.0, -31.74], [0.0, -39.61]]},
   name: 'Fletcher', script: 'build/prepare-fletcher-hull.mjs',
   src: 'assets/models/uss_fletcher_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/fletcherHull.data.js',

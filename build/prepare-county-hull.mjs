@@ -35,6 +35,9 @@ const gun = (piece) => CLS.aa.guns.find((g) => g.piece === piece).mounts;
 const MAIN = [90, 92, 94, 96, 114];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {main: [null, [0.0, 50.98], null, [0.0, -65.15]]},
   name: 'County', script: 'build/prepare-county-hull.mjs',
   src: 'assets/models/hms_sussex-maximum-compressed.glb',
   out: 'client/js/render/countyHull.data.js',

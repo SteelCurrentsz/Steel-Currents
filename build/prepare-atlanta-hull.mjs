@@ -21,6 +21,9 @@ const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1]
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {main: [null, null, null, null, [0.0, -42.06], [0.0, -50.47], null, null]},
   name: 'Atlanta', script: 'build/prepare-atlanta-hull.mjs',
   src: 'assets/models/uss_atlanta_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/atlantaHull.data.js',

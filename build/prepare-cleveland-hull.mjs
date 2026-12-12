@@ -34,6 +34,9 @@ const PI = Math.PI;
 const oer = (x, z, y = [5.8, 10.2]) => ({ x: [x - 1.6, x + 1.6], y, z: [z - 1.7, z + 1.7], nodes: OERLIKONS });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {main: [null, null, [0.0, -43.53], null]},
   name: 'Cleveland', script: 'build/prepare-cleveland-hull.mjs',
   src: 'assets/models/uss_cleveland_cl-55-maximum-compressed.glb',
   out: 'client/js/render/clevelandHull.data.js',

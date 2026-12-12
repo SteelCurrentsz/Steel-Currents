@@ -21,6 +21,9 @@ import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 const ha = (side, z) => ({ x: side > 0 ? [4.9, 11.0] : [-11.0, -4.9], y: [4.4, 7.5], z: [z - 1.7, z + 1.7], hullToo: true });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {main: [null, null, [0.0, -52.18]]},
   name: 'Furutaka', script: 'build/prepare-furutaka-hull.mjs',
   src: 'assets/models/ijn_furutaka_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/furutakaHull.data.js',

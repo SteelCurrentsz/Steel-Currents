@@ -70,6 +70,7 @@ const kinds = Object.fromEntries(Object.entries(Y.kinds).map(([k, spec]) => {
   if (s.gun) {
     const g = { ...s.gun };
     if (g.minLen) g.minLen *= KZ;
+    if (g.ahead) g.ahead *= KZ;
     // Her barrels are the Yamato's drawn to her size: their test, in the Yamato's metres.
     if (g.test) { const t = g.test; g.test = (p) => t({ ...p, px0: p.px0 / KX, px1: p.px1 / KX, py0: p.py0 / KY, py1: p.py1 / KY, pz0: p.pz0 / KZ, pz1: p.pz1 / KZ, face: p.face / KZ }); }
     s.gun = g;

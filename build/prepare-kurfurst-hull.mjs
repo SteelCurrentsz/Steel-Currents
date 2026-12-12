@@ -28,6 +28,9 @@ const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
 const box = (x0, x1, y0, y1, z0, z1, not, faces = false) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true, faces, ...(not ? { not } : {}) });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {main: [null, null, [0.0, -52.57], null]},
   name: 'Großer Kurfürst', script: 'build/prepare-kurfurst-hull.mjs',
   src: 'assets/models/g.kurfurst-maximum-compressed.glb',
   out: 'client/js/render/kurfurstHull.data.js',

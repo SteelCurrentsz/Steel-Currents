@@ -23,7 +23,7 @@ const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [[0.0, 66.57], [0.0, 52.42], [0.0, -61.97], [0.0, -47.01]]},
+  pivots: {main: [[0.0, 64.97], [0.0, 52.42], [0.0, -59.82], [0.0, -47.01]]},
   name: 'Chapayev', script: 'build/prepare-chapayev-hull.mjs',
   src: 'assets/models/chapayev_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/chapayevHull.data.js',

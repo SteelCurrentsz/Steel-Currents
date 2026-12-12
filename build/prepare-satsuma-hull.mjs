@@ -32,6 +32,7 @@ const kinds = Object.fromEntries(Object.entries(Y.kinds).map(([k, spec]) => {
   if (s.gun) {
     const g = { ...s.gun };
     if (g.minLen) g.minLen = grow(g.minLen);
+    if (g.ahead) g.ahead = grow(g.ahead);
     // Her barrels are the Yamato's grown: their test, in her metres.
     if (g.test) { const t = g.test; g.test = (p) => t({ ...p, px0: p.px0 / GROW, px1: p.px1 / GROW, py0: p.py0 / GROW, py1: p.py1 / GROW, pz0: p.pz0 / GROW, pz1: p.pz1 / GROW, face: p.face / GROW }); }
     s.gun = g;

@@ -1,0 +1,16 @@
+<!doctype html><script type="module">
+import * as THREE from '/vendor/three.module.js';
+const q = new URLSearchParams(location.search); const id = q.get('ship'); const BS = JSON.parse(q.get('box')); const boxes = Array.isArray(BS[0]) ? BS : [BS]; const T = +(q.get('train')||0);
+const ships = await import('/client/js/render/ships.js');
+if (ships.loadShips) await ships.loadShips([id]);
+const g = ships.buildShip(id).group; if (T) g.traverse((o) => { if (o.userData.mounting) o.rotation.y += (T * Math.PI) / 180; }); g.updateMatrixWorld(true);
+const underMount = (o) => { for (let x = o; x; x = x.parent) if (x.userData && x.userData.mounting) return x; return null; };
+const v = new THREE.Vector3(); const hull = [], mnt = [];
+const cutaway = (o) => { for (let x = o; x; x = x.parent) if (x.userData && x.userData.inside) return true; return false; };
+g.traverse((o) => { if (!o.isMesh || !o.geometry || !o.visible || cutaway(o)) return; const m = underMount(o); const G = o.geometry, P = G.attributes.position, I = G.index;
+  const n = I ? I.count : P.count; const tri = [];
+  for (let k = 0; k < n; k++) { const i = I ? I.getX(k) : k; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); tri.push(+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2));
+    if (tri.length === 9) { const cx = (tri[0]+tri[3]+tri[6])/3, cy = (tri[1]+tri[4]+tri[7])/3, cz = (tri[2]+tri[5]+tri[8])/3;
+      if (boxes.some((B) => cx >= B[0] && cx <= B[1] && cy >= B[2] && cy <= B[3] && cz >= B[4] && cz <= B[5])) (m ? mnt : hull).push([...tri, m ? +m.position.z.toFixed(2) : 0, m ? +m.position.x.toFixed(2) : 0]); tri.length = 0; } } });
+window.__out = { hull, mnt }; window.__done = 1;
+</script>

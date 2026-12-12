@@ -24,7 +24,7 @@ const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {sec: [null, [0.0, 13.83], null, null, null, null, null, [0.0, -59.82]], aa2: [[8.92, 25.05], [-8.53, 24.68], [10.61, 17.92], [-10.61, 17.94], [6.93, -8.74], [-6.93, -8.7], [7.1, -15.49], [-7.1, -15.48], [7.1, -21.53], [-7.1, -21.52], [6.93, -28.3], [-6.93, -28.26], [5.54, -121.87], [-5.55, -121.87]]},
+  pivots: {sec: [null, [0.0, 13.83], null, null, null, null, [0.0, -51.56], [0.0, -59.82]], aa2: [[8.92, 25.05], [-8.53, 24.68], [10.61, 17.92], [-10.61, 17.94], [6.93, -8.74], [-6.93, -8.7], [7.1, -15.49], [-7.1, -15.48], [7.1, -21.53], [-7.1, -21.52], [6.93, -28.3], [-6.93, -28.26], [5.54, -121.87], [-5.55, -121.87]]},
   name: 'Admiral Ushakov', script: 'build/prepare-ushakov-hull.mjs',
   src: 'assets/models/admiral_ushakov-maximum-compressed.glb',
   out: 'client/js/render/ushakovHull.data.js',

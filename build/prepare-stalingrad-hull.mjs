@@ -22,6 +22,9 @@ const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 
 const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box(-x1, -x0, y0, y1, z0, z1, p)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
+  pivots: {sec: [null, null, [13.01, 9.24], [-13.02, 9.24], null, null], main: [null, [0.0, 45.23], null]},
   name: 'Stalingrad', script: 'build/prepare-stalingrad-hull.mjs',
   src: 'assets/models/project_82_stalingrad_battlecruiser_model-maximum-compressed.glb',
   out: 'client/js/render/stalingradHull.data.js',

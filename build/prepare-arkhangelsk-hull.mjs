@@ -40,7 +40,7 @@ const ha = (x, z) => ({ x: [x - 2.2, x + 2.2], y: [8.6, 11.6], z: [z - 2.2, z + 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [null, null, [0.0, -49.9], null]},
+  pivots: {main: [null, [0.0, 37.56], [0.0, -49.9], [0.0, -35.49]]},
   name: 'Arkhangelsk', script: 'build/prepare-arkhangelsk-hull.mjs',
   src: 'assets/models/arkhangelsk_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/arkhangelskHull.data.js',

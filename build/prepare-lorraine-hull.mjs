@@ -24,7 +24,7 @@ const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [[0.0, 38.66], [0.0, 21.47], [0.0, -44.46]], dp: [null, null, [0.0, -34.73]]},
+  pivots: {main: [[0.0, 38.66], [0.0, 21.47], [0.0, -44.46]], dp: [null, [0.0, -28.47], [0.0, -34.73]]},
   name: 'Lorraine', script: 'build/prepare-lorraine-hull.mjs',
   src: 'assets/models/french_battleship_lorraine-maximum-compressed.glb',
   out: 'client/js/render/lorraineHull.data.js',
