@@ -56,7 +56,7 @@ await prepare({
       box(-5.6, 5.6, 9.4, 14.6, 33.0, 57.0),
       box(-5.6, 5.6, 7.8, 14.6, -60.0, -35.5),
       box(-5.2, 5.2, 4.7, 9.4, -74.0, -49.0),
-    ], gun: { whole: true, tris: 2600, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
+    ], gun: { guns: [2,3,3,2], minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 2, test: (q) => q.px1 - q.px0 > 0.15 && q.px1 - q.px0 < 0.55 && q.py1 - q.py0 > 0.15 && q.py1 - q.py0 < 0.55 && q.pz1 - q.pz0 > 4.2, faceFromRoot: 2.61, tris: 2600, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
     // Her eight single 5-inch/25 Mk 19 high-angle guns, four a side: a pair
     // abreast her foremast and a pair abaft her after funnel.
     sec: { boxes: [[31.4, 7.0], [22.7, 7.0]].flatMap(([z, x]) => [five(x, z, 9.4, 13.6), five(-x, z, 9.4, 13.6)])
