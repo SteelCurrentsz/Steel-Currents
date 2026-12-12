@@ -47,8 +47,10 @@ await prepare({
       // eight-sided, so they are turned round.
       faces: [2.2, 5.34, -0.37], lathe: { segments: 16 },
       test: (q) => q.px1 - q.px0 < 0.6 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 4,
-      // The sleeves before the face go up with the barrels.
-      bagsUp: true, bagR: 0.9 } },
+      // The sleeves before the face go up with the barrels, and the canvas
+      // hoods over them whole (they stand 1.5 m over the bore); nothing out
+      // under the muzzles.
+      bagsUp: true, bagR: 0.9, hoodR: [0.61, 1.6], bagReach: 3 } },
     // Her eight single 5-inch/38: four open Mk 30s on her main deck amidships,
     // two a side; a pair abreast her bridge; and one on her centreline over
     // No.2 and one over No.3.

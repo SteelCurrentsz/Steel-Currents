@@ -2677,6 +2677,26 @@ export async function prepare(cfg) {
           }
           if (ok && z1 > f + 0.15 && z0 > f - (x1 - x0 < 1.5 ? 2.5 : 1.5) && z0 < f + REACH) for (const t of tris) sp.isBarrel[t] = 2;
         }
+        // `hoodR: [rx, ry]`: a canvas hood (bloomer) drawn as a piece of its
+        // own, standing high over its bore (the Wichita's: 1.5 m above it, 0.6
+        // m across), goes up whole when it lies within rx across and ry up or
+        // down of one bore; the plates between the hoods stay.
+        if (spec.hoodR) {
+          const [rx, ry] = spec.hoodR;
+          let hoods = 0;
+          for (const tris of byPiece.values()) {
+            if (tris.some((t) => sp.isBarrel[t] === 1) || tris.every((t) => sp.isBarrel[t] === 2)) continue;
+            let z0 = Infinity, z1 = -Infinity, bi = -1, ok = true;
+            for (const t of tris) for (let k = 0; k < 3 && ok; k++) {
+              const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+              z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+              const i = fits.findIndex((b) => Math.abs(x - b.x) < rx && Math.abs(y - b.yAt(z)) < ry);
+              if (i < 0 || (bi >= 0 && i !== bi)) ok = false; else bi = i;
+            }
+            if (ok && z1 > f + 0.15 && z0 > f - 2.5 && z0 < f + REACH) { for (const t of tris) sp.isBarrel[t] = 2; hoods++; }
+          }
+          if (process.env.BAGS) console.log(`${kind}: ${hoods} hoods go up with the barrels`);
+        }
         // And a run of faces joined only to each other, drawn in one mesh
         // with the gunhouse: a sleeve or collar round a bore at the face
         // (the Tillman's 16-inch drew theirs so, and they stayed level as
