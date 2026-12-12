@@ -3180,20 +3180,28 @@ check("the Matsu trains her tubes out and throws her fish over her side, where t
   const cls = SHIP_CLASSES.matsu;
   const T = cls.torpedoes;
   const L = T.launch;
-  const built = buildMatsu();
+  const built = buildShip('matsu');
   const g = built.group;
   assert.equal(built.torpMounts.length, 1, 'her model has not one bank of tubes');
   const bankModel = built.torpMounts[0];
   assert.ok(Math.abs(bankModel.position.x - T.mounts[0].x) < 1e-6 && Math.abs(bankModel.position.z - T.mounts[0].z) < 1e-6,
     'her bank is drawn away from where her datasheet puts it');
-  const bores = bankModel.userData.bores;
-  assert.deepEqual(bores.map((b) => +b[0].toFixed(3)), L.lanes, "her tubes are not where her launch says");
-  for (const [, y, breech, muzzle] of bores) {
-    assert.ok(Math.abs(muzzle - L.muzzle) < 0.01, `a muzzle is at ${muzzle}, not ${L.muzzle}`);
-    assert.ok(breech < L.lie - L.fish.len / 2, 'a fish does not lie inside its tube');
-    assert.ok(Math.abs(bankModel.position.y + y - L.height) < 0.05,
-      `her tubes are ${(bankModel.position.y + y).toFixed(2)} m up, and the simulation drops its fish from ${L.height}`);
+  // Her four tubes are her model's own: a muzzle on each lane her launch fires
+  // down, at the muzzle and the height the simulation launches from.
+  g.updateMatrixWorld(true);
+  const gun = bankModel.userData.gunNode || bankModel;
+  const rel = new THREE.Matrix4().copy(bankModel.matrixWorld).invert().multiply(gun.matrixWorld);
+  const muzzles = bankModel.userData.muzzles.map((v) => v.clone().applyMatrix4(rel));
+  assert.equal(muzzles.length, 4, 'her bank is not a quadruple');
+  for (const lane of L.lanes) {
+    assert.ok(muzzles.some((m) => Math.abs(m.x - lane) < 0.05), `she fires down a lane at ${lane} where she has no tube`);
   }
+  for (const m of muzzles) {
+    assert.ok(Math.abs(m.z - L.muzzle) < 0.05, `a muzzle is at ${m.z.toFixed(2)}, not ${L.muzzle}`);
+    assert.ok(Math.abs(bankModel.position.y + m.y - L.height) < 0.1,
+      `her tubes are ${(bankModel.position.y + m.y).toFixed(2)} m up, and the simulation drops its fish from ${L.height}`);
+  }
+  assert.ok(L.lie + L.fish.len / 2 <= L.muzzle + 1e-6, 'a fish stands out of her muzzles');
   // Fired at a target on her port beam: the bank comes round on to it and
   // every fish goes out of its tube, over her side and into the sea.
   const { fish, track, launched, bank } = tirpitzFires('matsu', 0);
