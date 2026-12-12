@@ -16,6 +16,12 @@ try {
   if (what.startsWith('ship:')) {
     // A ship drawn off a sculpt is fetched before she can be built.
     if (ships.loadShips) await ships.loadShips([what.slice(5)]);
+    // bare=1: her class's guns left off, to see a new hull before her guns are cut.
+    if (q.get('bare')) {
+      const { SHIP_CLASSES } = await import('/shared/ships.js');
+      const c = SHIP_CLASSES[what.slice(5)];
+      c.turrets = []; if (c.aa) c.aa.guns = []; if (c.secondary) c.secondary.mounts = [];
+    }
     const built = ships.buildShip(what.slice(5));
     g.add(built.group);
     window.__built = built;
