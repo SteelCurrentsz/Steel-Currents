@@ -1308,8 +1308,8 @@ function gunPiece(file, { scale, pivot, dir = -1, foot, face, lanes, barrelY, r,
 // blast bags and all, are lifted off it at its face.
 export const MAIN_SCALE = 10;
 const MAIN = gunPiece('fuso-356.glb', {
-  scale: MAIN_SCALE, pivot: [0.336, 0], dir: -1, foot: -0.08, face: 0.66, lanes: [-0.108, 0.108],
-  barrelY: 0.082, r: 0.045, trunnionIn: 0.22, roofOver: 2.5,
+  scale: MAIN_SCALE, pivot: [0.336, 0], dir: -1, foot: -0.08, face: 0.335, lanes: [-0.108, 0.108],
+  barrelY: 0.082, r: 0.105, trunnionIn: 0.08, roofOver: 2.5,
 });
 // The 15.2 cm/50 Type 41 single in its shield: 6 m a unit, which makes its
 // shield two and a half metres across, to turn in a casemate. Sculpted laid up fourteen degrees,
