@@ -5643,6 +5643,11 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // DONOTREDO: the PT boat is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and this file as they are.
+  //
   pt: {
     // An Elco 80-foot PT boat, the motor torpedo boat the US Navy built more
     // of than any other: plywood and mahogany, three Packard V-12s of 1,350
@@ -5733,8 +5738,8 @@ export const SHIP_CLASSES = {
         { name: '.50 cal M2 Browning twin', caliber: 12.7, role: 'aa', reload: 0.1, range: 1600, piece: 'aa2',
           elev: { min: -0.17, max: 1.40 },
           mounts: [
-            { x: -1.238, z: 1.249, angle: -1.57, arc: 3.0, rest: 3.1412, guns: 2, my: 3.43 },
-            { x: 0.928, z: -5.388, angle: 1.57, arc: 3.0, rest: -0.0004, guns: 2, my: 3.43 },
+            { x: -1.238, z: 1.249, angle: -1.57, arc: 3.0, rest: 3.1412, guns: 2, my: 3.7 },
+            { x: 0.928, z: -5.388, angle: 1.57, arc: 3.0, rest: -0.0004, guns: 2, my: 3.39 },
           ] },
       ],
     },

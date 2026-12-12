@@ -599,7 +599,7 @@ before picking, and take only your own side's:
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
-- Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga, PT boat.
+- Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
 - G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
   Warships kitbashes, remade in the look (`warspitePaint`, as their decks
   are wound either way up; `deckRuns` where X's barbette and the G3's
@@ -609,6 +609,10 @@ before picking, and take only your own side's:
   gunhouse); the N3's 18-inch barrels were left in her hull before (her
   turret boxes ended short of their muzzles). Seats were copied from the
   build log into ships.js.
+- PT boat (12 Dec 2026): ThomasBeerens' Elco in the look, her deck planked.
+  `cutAll` (her flared sides stand inside her deck edge, so her side faces
+  weren't cut along the paint lines and her boot topping came out as a black
+  sawtooth) and a boot topping a foot deep (`PT_BOOT`, 0.33 m).
 
 Weapons are her model's own, never code-built: a battery with no `piece`
 is drawn by code, so a gun the model doesn't carry is taken off her class
