@@ -38,6 +38,12 @@ await prepare({
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   weldHalves: true,
   wireTubes: {},
+  // Not her gunhouses: the rails of B's ladder up her face were taken for
+  // wires and left standing in her hull when she trained.
+  rigging: { not: [
+    { x: [-6, 6], y: [5, 16], z: [68, 91] }, { x: [-6, 6], y: [8, 17], z: [53, 76] },
+    { x: [-6, 6], y: [5, 13], z: [-88, -65] }, { x: [-6, 6], y: [2, 10], z: [-103, -80] },
+  ] },
   innards: {},
   floaters: {},
   // Her mainmast's topgallant is a pole too thin to draw and two flat
