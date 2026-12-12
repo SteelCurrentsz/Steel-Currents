@@ -18,6 +18,11 @@ const pair = (x, ...r) => [bx(-x, ...r), bx(x, ...r)];
 // collars round her barrels at the gunhouse faces (69) and barrels (89); the
 // UP launcher on B's roof (30, 90, 91, 98) trains with B.
 const MAIN = [43, 44, 29, 69, 89];
+// What each gunhouse carries that is drawn apart from it: the lamps on its
+// after corners (92) and the fittings on its face and corners (122). B's
+// ladder up her face is 98; B's and X's muzzles, out over A's and Y's roofs,
+// are 114. Left in her hull they stood where the turret had been.
+const TRIM = [92, 122];
 // Her seven twin 4-inch Mk XIX: shields, guns and their deck rings.
 const SEC = [22, 23, 49, 50, 51, 52, 53, 54, 55, 56, 78, 80, 81, 82];
 // Her three eight-barrelled pom-poms.
@@ -42,10 +47,12 @@ await prepare({
   pivots: { main: [null, null, [0, -73.14], null] },
   kinds: {
     main: { boxes: [
-      bx(0, 5.6, 68.4, 90.2, 5.3, 12.6, MAIN),
-      { ...bx(0, 5.6, 53.9, 75.6, 8.3, 15.6, MAIN), also: [bx(0, 3.3, 54.2, 58.5, 14.2, 19.3, [30, 90, 91, 98])] },
-      { ...bx(0, 5.6, -80.9, -65.8, 5.2, 12.5, MAIN), also: [bx(0, 2.4, -87.3, -79.0, 9.0, 10.6, [89])] },
-      bx(0, 5.6, -102.4, -80.8, 2.0, 9.5, MAIN),
+      { ...bx(0, 5.6, 68.4, 90.2, 5.3, 12.6, MAIN), also: [bx(0, 5.0, 70.5, 80.0, 9.4, 12.3, TRIM)] },
+      { ...bx(0, 5.6, 53.9, 75.6, 8.3, 15.6, MAIN), also: [bx(0, 3.3, 54.2, 58.5, 14.2, 19.3, [30, 90, 91, 98]),
+        bx(0, 5.0, 55.5, 66.0, 11.5, 15.3, [...TRIM, 98]), bx(0, 1.8, 71.5, 75.3, 12.3, 13.3, [114])] },
+      { ...bx(0, 5.6, -80.9, -65.8, 5.2, 12.5, MAIN), also: [bx(0, 2.4, -87.3, -79.0, 9.0, 10.6, [89]),
+        bx(0, 5.0, -77.5, -68.0, 9.4, 12.3, TRIM), bx(0, 1.8, -87.2, -83.3, 9.3, 10.2, [114])] },
+      { ...bx(0, 5.6, -102.4, -80.8, 2.0, 9.5, MAIN), also: [bx(0, 5.0, -92.0, -83.0, 6.4, 9.3, TRIM)] },
     ], gun: { guns: 2, minLen: 2, tris: 3600, barrelTris: 500, rests: [0, 0, Math.PI, Math.PI] } },
     sec: { boxes: [
       ...pair(11.84, 2.3, -6.3, 1.4, 10.05, 12.8, SEC), ...pair(10.47, 2.3, -30.0, -22.2, 10.05, 12.8, SEC),
