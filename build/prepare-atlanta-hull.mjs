@@ -49,11 +49,12 @@ await prepare({
       box(-3.2, 3.2, 5.4, 10.2, 47.5, 59.0),
       box(-3.2, 3.2, 7.0, 11.8, 37.5, 49.0),
       box(-3.2, 3.2, 8.8, 13.8, 29.0, 40.0),
-      box(-3.2, 3.2, 8.8, 13.8, -38.0, -29.6),
+      // No.4's barrels (nodes 29, 62) reach z -38.53: the box runs out over them.
+      { ...box(-3.2, 3.2, 8.8, 13.8, -38.8, -29.6), not: [{ x: [-3.2, 3.2], y: [8.8, 10.3], z: [-38.9, -37.95] }] },
       box(-3.2, 3.2, 7.0, 11.8, -47.5, -36.5),
       box(-3.2, 3.2, 5.4, 9.6, -57.0, -47.0),
       ...pair(2.4, 9.4, 5.2, 11.6, -29.4, -22.4),
-    ], gun: { whole: true, tris: 1600, error: 0.005, rests: [0, 0, 0, Math.PI, Math.PI, Math.PI, Math.PI / 2, -Math.PI / 2] } },
+    ], gun: { guns: 2, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.6, bagReach: 1.5, test: (q) => q.px1 - q.px0 > 0.08 && q.px1 - q.px0 < 0.41 && q.py1 - q.py0 < 0.41 && q.pz1 - q.pz0 > 2.6, faceFromRoot: -1.07, drawAs: { 3: 2, 6: 0, 7: 0 }, tris: 1600, error: 0.005, rests: [0, 0, 0, Math.PI, Math.PI, Math.PI, Math.PI / 2, -Math.PI / 2] } },
     // Her two quadruple banks of 21-inch tubes, one a side on her main deck
     // abaft her after funnel.
     tubes: { boxes: pair(3.8, 9.8, 4.4, 8.4, -20.2, -9.4), gun: { tubes: 4, tris: 1200, rest: 'axis' } },

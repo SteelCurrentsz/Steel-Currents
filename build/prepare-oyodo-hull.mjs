@@ -53,7 +53,7 @@ await prepare({
     main: { boxes: [
       box(-4.6, 4.6, 5.6, 8.8, 44.0, 64.0),
       box(-4.6, 4.6, 7.2, 11.6, 36.2, 55.0),
-    ], gun: { whole: true, tris: 2400, error: 0.005 } },
+    ], gun: { guns: 3, minLen: 4, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 1.5, test: (q) => q.px1 - q.px0 > 0.5 && q.px1 - q.px0 < 0.62 && q.py1 - q.py0 > 0.45 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 5 && q.pz1 - q.pz0 < 5.4, faceFromRoot: -4.0, pitch: 0, tris: 2400, error: 0.005 } },
     // Her four twin 10 cm/65 Type 98 high-angle guns, two a side.
     sec: { boxes: [...pair(2.4, 10.4, 5.2, 10.0, 11.1, 17.5), ...pair(2.4, 10.4, 5.2, 10.0, -8.7, -2.3)],
       gun: { whole: true, tris: 1400, error: 0.01 } },

@@ -29,7 +29,7 @@ await prepare({
   deckFallback: 10, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
   // Her island to starboard, her funnel built into it.
-  carrier: { minY: 10, island: { x0: -23, x1: -10.6, z0: -10, z1: 40, face: -11.2 },
+  carrier: { minY: 10, island: { x0: -23, x1: -10.6, z0: -10, z1: 58.5, face: -11.2 },
     // Her flight deck, 760 ft by 90: rounded down aft, narrowing to her bow.
     outline: (z) => (z < -109.5 || z > 111.5 ? 0 : z < -99 ? 9.2 + (3.6 * (z + 109.5)) / 10.5
       : z < 86 ? 12.8 : 12.8 - (3.4 * (z - 86)) / 25.5) },

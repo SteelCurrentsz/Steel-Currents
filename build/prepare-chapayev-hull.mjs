@@ -50,7 +50,7 @@ await prepare({
       box(-4.6, 4.6, 9.6, 14.5, 47.3, 62.0, 0),
       box(-4.6, 4.6, 5.4, 9.2, -69.5, -54.8, 0),
       box(-4.6, 4.6, 7.8, 12.6, -56.6, -41.9, 0),
-    ], gun: { whole: true, tris: 2600, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
+    ], gun: { guns: 3, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.45 && q.py1 - q.py0 < 0.45 && q.pz1 - q.pz0 > 4.39, faceFromRoot: 1.58, tris: 2600, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
     // Her four twin 100 mm/70 SM-5-1, two a side amidships.
     sec: { boxes: [...pair(4.64, 10.34, 7.46, 11.31, -9.14, -1.95), ...pair(4.64, 10.34, 7.46, 11.3, -27.12, -18.16)],
       gun: { whole: true, tris: 1600, error: 0.008 } },

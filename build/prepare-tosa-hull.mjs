@@ -48,7 +48,7 @@ await prepare({
     // superfiring over it, trained ahead; No.3 abaft her funnel, and No.4
     // superfiring over No.5 on her quarterdeck, trained astern.
     main: { boxes: [by(186, 210), by(140, 184), by(246, 204), by(216, 192), by(230, 264)],
-      gun: { whole: true, tris: 3500, error: 0.004, rests: [0, 0, Math.PI, Math.PI, Math.PI] } },
+      gun: { guns: 2, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.90 && q.py1 - q.py0 < 0.90 && q.pz1 - q.pz0 > 9.32, faceFromRoot: 2.45, tris: 3500, error: 0.004, rests: [0, 0, Math.PI, Math.PI, Math.PI] } },
     // Her twenty 14 cm/50 3rd Year Type in casemates, ten a side: six on her
     // main deck and two on her upper deck trained ahead, and two abaft them
     // trained astern.

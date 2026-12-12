@@ -14,8 +14,8 @@
 // through it; and her guns cut free of her.
 //
 // Her six 20 cm/50 in their casemates aft are the model's own, cut so that
-// their barrels elevate in their ports, and the barrels turned round on a
-// lathe off the model's own boxes (kriss-hull's `lathe`). The model draws her twelve-
+// their barrels elevate in their ports, the barrels as the model draws them.
+// The model draws her twelve-
 // centimetre twins as a box or a shield with two rods in it and her 25 mm as
 // a flat triangle, so where each stood is taken off it and the gun put back
 // in its place is a better one the fleet already has (see
@@ -76,9 +76,7 @@ await prepare({
       casemate(-1, -70.4), casemate(-1, -79.8), casemate(-1, -87.05),
     ], min: 8, gun: { guns: 1, minLen: 2, tris: 400, barrelTris: 120,
       test: (p) => p.pz1 - p.pz0 > 2.5 && p.px1 - p.px0 < 0.6 && p.py1 - p.py0 < 0.6, face: 0.5,
-      // The model draws her barrels as boxes: turned round through its own
-      // radius at every station along them.
-      lathe: { segments: 20, bore: 0.4 } } },
+      } },
     // Her six 12 cm/45 10th Year Type twins, three a side in sponsons under
     // her deck edge.
     dp: { boxes: [

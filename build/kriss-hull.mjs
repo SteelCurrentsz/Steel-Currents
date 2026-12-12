@@ -2348,7 +2348,7 @@ export async function prepare(cfg) {
     }
     return { ...m, P };
   }
-  function splitBarrels(m, guns, minLen, test = null, faceTest = null) {
+  function splitBarrels(m, guns, minLen, test = null, faceTest = null, faceAt = null) {
     let wide = 0;
     for (let i = 0; i < m.P.length; i += 3) wide = Math.max(wide, Math.abs(m.P[i]));
     let zMax = -Infinity, zMin = Infinity;
@@ -2359,6 +2359,7 @@ export async function prepare(cfg) {
       for (let i = 0; i < m.P.length; i += 3) if (Math.abs(m.P[i + 2] - z) < 0.06) w = Math.max(w, Math.abs(m.P[i]));
       if (w > wide * 0.6) face = z;
     }
+    if (faceAt != null) face = faceAt;
     const pieces = new Map();
     for (let t = 0; t < m.T.length / 3; t++) {
       const lf = m.LF[t];
@@ -2638,14 +2639,27 @@ export async function prepare(cfg) {
       DEBUG[kind] = { hd, bd: { P: [], N: [], T: [], C: [] }, trunnion, pitch: 0 };
       return { house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null, trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3) };
     }
-    const sp = splitBarrels({ ...local, LF: raw.LF }, guns, minLen, test, spec.faceTest || null);
+    // `faceFirst`: the face given (`face`/`faces`) is the one barrels are
+    // told by too, not only the bores and bags (a face read far forward,
+    // past the barrels' roots, left them in the gunhouse).
+    const given = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : spec.face;
+    const sp = splitBarrels({ ...local, LF: raw.LF }, guns, minLen, test, spec.faceTest || null, spec.faceFirst ? given : null);
+    // `faceFromRoot: d`: each mounting's face d metres behind its own
+    // barrels' roots, where its seat falls (her mountings' seats are not
+    // all the same distance from their guns).
+    let faceGiven = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
+    if (spec.faceFromRoot != null) {
+      let root = Infinity;
+      for (let i = 2; i < sp.barrels.P.length; i += 3) root = Math.min(root, sp.barrels.P[i]);
+      if (root < Infinity) faceGiven = root - spec.faceFromRoot;
+    }
     // Which of the mounting's faces are its barrels, for its skin.
     // And what stands before its face -- the canvas blast bags round the
     // barrels where they go through it -- goes up with them.
     {
       // A bag is round its barrel: nothing further off any barrel's axis
       // than `bagR` goes, whatever else stands before the face.
-      const f = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
+      const f = faceGiven;
       const fits = boresOf(sp.barrels, guns, f, spec.cuts || null, spec.pitch ?? null).fits;
       const R = spec.bagR ?? 1.3;
       // `bagReach`: a bag begins within that much of the face; what lies
@@ -2680,6 +2694,26 @@ export async function prepare(cfg) {
             if (!fits.some((b) => Math.hypot(x - b.x, y - b.yAt(z)) < R)) ok = false;
           }
           if (ok && z1 > f + 0.15 && z0 > f - (x1 - x0 < 1.5 ? 2.5 : 1.5) && z0 < f + REACH) for (const t of tris) sp.isBarrel[t] = 2;
+        }
+        // `hoodR: [rx, ry]`: a canvas hood (bloomer) drawn as a piece of its
+        // own, standing high over its bore (the Wichita's: 1.5 m above it, 0.6
+        // m across), goes up whole when it lies within rx across and ry up or
+        // down of one bore; the plates between the hoods stay.
+        if (spec.hoodR) {
+          const [rx, ry] = spec.hoodR;
+          let hoods = 0;
+          for (const tris of byPiece.values()) {
+            if (tris.some((t) => sp.isBarrel[t] === 1) || tris.every((t) => sp.isBarrel[t] === 2)) continue;
+            let z0 = Infinity, z1 = -Infinity, bi = -1, ok = true;
+            for (const t of tris) for (let k = 0; k < 3 && ok; k++) {
+              const v = T[t * 3 + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+              z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+              const i = fits.findIndex((b) => Math.abs(x - b.x) < rx && Math.abs(y - b.yAt(z)) < ry);
+              if (i < 0 || (bi >= 0 && i !== bi)) ok = false; else bi = i;
+            }
+            if (ok && z1 > f + 0.15 && z0 > f - 2.5 && z0 < f + REACH) { for (const t of tris) sp.isBarrel[t] = 2; hoods++; }
+          }
+          if (process.env.BAGS) console.log(`${kind}: ${hoods} hoods go up with the barrels`);
         }
         // And a run of faces joined only to each other, drawn in one mesh
         // with the gunhouse: a sleeve or collar round a bore at the face
@@ -2791,7 +2825,7 @@ export async function prepare(cfg) {
             if (sp.isBarrel[t]) continue;
             const V = [0, 1, 2].map((k) => { const v = T[t * 3 + k] * 3; return [P[v], P[v + 1], P[v + 2]]; });
             const zs = V.map((p) => p[2]);
-            if (Math.min(...zs) < f - back || Math.max(...zs) < f + 0.3) continue;
+            if (Math.min(...zs) < f - back || Math.max(...zs) < f + 0.3 || Math.min(...zs) > f + REACH) continue;
             const bi = fits.findIndex((b) => V.every((p) => Math.hypot(p[0] - b.x, p[1] - b.yAt(p[2])) < R));
             if (bi < 0) continue;
             const u = V[1].map((c, k) => c - V[0][k]), w = V[2].map((c, k) => c - V[0][k]);
@@ -2808,7 +2842,7 @@ export async function prepare(cfg) {
     }
     (SKIN_CUT[kind] || (SKIN_CUT[kind] = {}))[template] = { tris: [...g0].sort((a, b) => a - b), isBarrel: sp.isBarrel };
     let { house, barrels } = sp;
-    const face = (spec.faces && spec.faces[template] != null) ? spec.faces[template] : (spec.face ?? sp.face);
+    const face = faceGiven;
     const { fits, pitch } = boresOf(barrels, guns, face, spec.cuts || null, spec.pitch ?? null);
     // `slopedFace: { dz, k, r, gap }`: a sloped face, z = face + dz +
     // k * (y - trunnion's y). What of the bags lies behind it, hidden in the
@@ -2818,7 +2852,7 @@ export async function prepare(cfg) {
     // root, goes up: bloomers welded to the face (the Iowa's), which no run
     // of their own let the bag rules find.
     if (spec.slopedFace && (spec.bagsUp ?? cfg.bagsUp)) {
-      const { dz = 0, k = 0, r = 0, gap = 0.1 } = spec.slopedFace;
+      const { dz = 0, k = 0, r = 0, gap = 0.1, centroid = false } = spec.slopedFace;
       const ty0 = fits.reduce((a, f) => a + f.yAt(face - inside), 0) / guns;
       let rootZ = Infinity;
       for (let t = 0; t < local.T.length / 3; t++) if (sp.isBarrel[t] === 1) for (let q = 0; q < 3; q++) rootZ = Math.min(rootZ, local.P[local.T[t * 3 + q] * 3 + 2]);
@@ -2830,9 +2864,11 @@ export async function prepare(cfg) {
         for (let q = 0; q < 3; q++) {
           const v = local.T[t * 3 + q] * 3, x = local.P[v], y = local.P[v + 1], z = local.P[v + 2];
           cy += y / 3; cz += z / 3;
-          if (z < plane(y) + gap || z > rootZ + 0.3) fore = false;
+          if ((!centroid && z < plane(y) + gap) || z > rootZ + 0.3) fore = false;
           if (!fits.some((f) => Math.hypot(x - f.x, y - f.yAt(z)) < r)) round = false;
         }
+        // `centroid`: a sleeve that begins at the face is told by its middle.
+        if (centroid && cz < plane(cy) + gap) fore = false;
         if (sp.isBarrel[t] === 2 && cz < plane(cy)) { sp.isBarrel[t] = 0; kept++; }
         else if (!sp.isBarrel[t] && r && fore && round) { sp.isBarrel[t] = 2; up++; }
       }
@@ -2880,6 +2916,18 @@ export async function prepare(cfg) {
         console.log(Object.entries(h).sort().map(([a2, b2]) => a2 + ':' + b2).join('\n'));
       }
       if (process.env.BAGS) console.log(`${kind}: cradle: ${up} faces go up with the barrels`);
+    }
+    if (process.env.FRONTDUMP && process.env.FRONTDUMP == String(template) && CUR_KIND === kind) {
+      const h = {};
+      for (let t = 0; t < local.T.length / 3; t++) {
+        let cx = 0, cy = 0, cz = 0;
+        for (let q = 0; q < 3; q++) { const v = local.T[t * 3 + q] * 3; cx += local.P[v] / 3; cy += local.P[v + 1] / 3; cz += local.P[v + 2] / 3; }
+        if (cz < face - 1 || cz > face + 3 || Math.abs(cx) > 2 || sp.isBarrel[t] === 1) continue;
+        const k = `z${(Math.floor(cz * 4) / 4).toFixed(2)} x${(Math.round(cx * 4) / 4).toFixed(2)} y${(Math.round(cy * 4) / 4).toFixed(2)} b${sp.isBarrel[t]}`;
+        h[k] = (h[k] || 0) + 1;
+      }
+      console.log('FRONT', face, JSON.stringify(boresOf(sp.barrels, guns, face, spec.cuts || null, spec.pitch ?? null).fits.map((f) => [f.x, f.yAt(face), f.yAt(face + 2)])));
+      console.log(Object.entries(h).sort().map(([a, b]) => a + ':' + b).join('\n'));
     }
     // `bagsUp`: the blast bags found above go up with the barrels in her
     // drawn mounting too, not only in her skin (barrels that begin out at
@@ -2984,6 +3032,10 @@ export async function prepare(cfg) {
         return null;
       }
     });
+    // `drawAs: { i: j }`: mounting i drawn as mounting j's cut, where i's own
+    // barrels are welded into its gunhouse and j is the same turret (the
+    // Nevada's No.2 as her No.3).
+    for (const [i, j] of Object.entries(spec.gun.drawAs || {})) GUNS[kind].each[i] = +j === tpl ? null : GUNS[kind].each[j];
     CUR_KIND = kind;
   }
   function seats(kind) {
@@ -2999,6 +3051,10 @@ export async function prepare(cfg) {
         return [Math.hypot(x, zz), yy];
       });
       const reach = out.reduce((a, o) => a + o[0], 0) / out.length;
+      // `sinks: [m, ...]`: mounting i set that many metres lower than the
+      // model stands it -- a gun the model stands on a platform drawn only
+      // as the frame round its floor, which stood in the air over her deck.
+      if (spec.sinks && spec.sinks[i]) s.y -= spec.sinks[i];
       const my = out.reduce((a, o) => a + o[1], 0) / out.length + s.y;
       return { x: +s.x.toFixed(3), z: +s.z.toFixed(3), y: +s.y.toFixed(3), rest: +s.rest.toFixed(4), reach: +reach.toFixed(2), my: +my.toFixed(2) };
     });

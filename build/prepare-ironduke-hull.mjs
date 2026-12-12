@@ -41,14 +41,14 @@ await prepare({
     // Her five twin 13.5-inch turrets, A and B forward, Q amidships facing
     // aft, X and Y aft; each cut whole with its barrels.
     main: { boxes: [
-      { x: [-5.6, 5.6], y: [5.9, 10.5], z: [41, 62.5], nodes: [51, 52, 53, 54, 85] },
-      { x: [-5.6, 5.6], y: [9.0, 14], z: [28, 49], nodes: [51, 52, 53, 54, 85] },
-      { x: [-5.6, 5.6], y: [4.2, 8.8], z: [-29, -7.9], nodes: [51, 52, 53, 54, 85] },
-      { x: [-5.6, 5.6], y: [6.6, 11.2], z: [-60, -38.8], nodes: [51, 52, 53, 54, 85],
+      { x: [-5.6, 5.6], y: [5.9, 10.5], z: [41, 62.5], nodes: [51, 52, 53, 54, 60, 85] },
+      { x: [-5.6, 5.6], y: [9.0, 14], z: [28, 49], nodes: [51, 52, 53, 54, 60, 85] },
+      { x: [-5.6, 5.6], y: [4.2, 8.8], z: [-29, -7.9], nodes: [51, 52, 53, 54, 60, 85] },
+      { x: [-5.6, 5.6], y: [6.6, 11.2], z: [-60, -38.8], nodes: [51, 52, 53, 54, 60, 85],
         // not the sights on Y's roof, under X's barrels
         not: [{ x: [-3, 2.5], y: [7.5, 8.75], z: [-56.5, -52.5] }] },
-      { x: [-5.6, 5.6], y: [3.7, 8.2], z: [-73.5, -52.4], nodes: [51, 52, 53, 54, 85] },
-    ], gun: { whole: true, tris: 3200, error: 0.005, rests: [0, 0, PI, PI, PI],
+      { x: [-5.6, 5.6], y: [3.7, 8.2], z: [-73.5, -52.4], nodes: [51, 52, 53, 54, 60, 85] },
+    ], gun: { guns: 2, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.81 && q.py1 - q.py0 < 0.81 && q.pz1 - q.pz0 > 6.0, faceFromRoot: 2.66, tris: 3200, error: 0.005, rests: [0, 0, PI, PI, PI],
       // X's foot is read off the sights of Y under her barrels; set it as
       // Y's is, 1.45 m aft of the middle of its gunhouse.
       pivots: [null, null, null, [0, -45.95], null] } },

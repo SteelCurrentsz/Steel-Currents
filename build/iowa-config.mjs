@@ -50,8 +50,6 @@ export function iowaConfig() {
         // Turret II's own to a point, so their pivots are where his is under
         // his: 3.82 m abaft the face their barrels come out of.
         pivots: [[0, 60.45], [0, 38.0], [0, -66.5]], faces: [3.82, 3.82, 3.82],
-        // Her barrels, the model's few flat sides each, turned round again.
-        lathe: { segments: 32, bore: 0.42 },
         // Her face slopes back 0.82 m a metre up, 1.33 m out past `faces` at
         // the trunnions: what of her bloomers lies behind it stays in the
         // gunhouse, else it swung out under the raised guns, and what stands
@@ -68,7 +66,7 @@ export function iowaConfig() {
         // Each barrel a run of its own, three-sided, from inside the gunhouse.
         // Nothing round the bores goes up but the barrels (`bagR`, no rims):
         // the gunhouse's sloped face and sight hoods stood in the old reach.
-        gun: { guns: 2, tris: 6000, face: 1.0, lathe: { segments: 20, bore: 0.45, floor: 1 }, bagR: 0.25, bagRims: false,
+        gun: { guns: 2, tris: 6000, face: 1.0, bagR: 0.25, bagRims: false,
           test: (p) => p.pz1 - p.pz0 > 3 && p.px1 - p.px0 < 0.4 && p.py1 - p.py0 < 0.5 } },
       // Her quadruple Bofors.
       aa4: { auto: { regions: [{}], nodes: range(94, 100), size: [2.5, 5], minFaces: 1200, gap: 0.05 },

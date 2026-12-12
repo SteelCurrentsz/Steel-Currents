@@ -45,10 +45,13 @@ await prepare({
     // trained astern.
     main: { boxes: [
       box(-3.6, 3.6, 5.4, 8.9, 47.0, 62.0),
-      box(-3.6, 3.6, 7.0, 11.6, 36.0, 54.0),
-      box(-3.6, 3.6, 7.0, 11.6, -46.0, -24.0),
+      // No.2's box reaches over No.1's roof: its sighting hoods are No.1's.
+      { ...box(-3.6, 3.6, 7.0, 11.6, 36.0, 54.0), not: [{ x: [-1.8, 1.8], y: [7.0, 10.15], z: [46.5, 54.5] }] },
+      // No.3's box reaches aft over No.4's gunhouse front: No.4's sleeves are No.4's.
+      { ...box(-3.6, 3.6, 7.0, 11.6, -46.0, -24.0), not: [{ x: [-1.6, 1.6], y: [6.4, 7.9], z: [-46.5, -43.6] }] },
       box(-3.6, 3.6, 5.0, 8.9, -60.0, -38.0),
-    ], gun: { whole: true, tris: 2400, error: 0.005, rests: [0, 0, Math.PI, Math.PI],
+    ], gun: { guns: 2, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.6 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 4.5, faceFromRoot: 1.8,
+      tris: 2400, error: 0.005, rests: [0, 0, Math.PI, Math.PI],
       // Each turned about the middle of its gunhouse, as the plan of her shows it.
       pivots: [[0, 50.1], [0, 41.4], [0, -33.8], [0, -42.2]] } },
     // Her six twin 100 mm/45 Model 1930, three a side on her shelter deck.

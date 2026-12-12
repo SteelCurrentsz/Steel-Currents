@@ -66,5 +66,10 @@ await prepare({
     // Her four quadruple 37 mm about her after superstructure.
     aa2: { boxes: [...pair(6.9, 11.2, 9.45, 11.78, -25.34, -20.68, 0.2), ...pair(4.46, 8.76, 9.01, 11.35, -41.16, -36.49, 0.2)],
       gun: { whole: true, tris: 900, error: 0.01 } },
+    // Her two 12.7 mm DShK on their posts abreast her tower (node 82).
+    mg: { boxes: [
+      { x: [2.4, 3.75], y: [16.8, 17.5], z: [29.95, 31.9], nodes: [82], hullToo: true },
+      { x: [-3.75, -2.4], y: [16.8, 17.5], z: [29.95, 31.9], nodes: [82], hullToo: true },
+    ], gun: { whole: true, tris: 400, error: 0.01 } },
   },
 });

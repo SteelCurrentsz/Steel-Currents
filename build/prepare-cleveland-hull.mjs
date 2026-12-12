@@ -33,6 +33,13 @@ const PI = Math.PI;
 /** An Oerlikon at (x, z): its pedestal and its shield. */
 const oer = (x, z, y = [5.8, 10.2]) => ({ x: [x - 1.6, x + 1.6], y, z: [z - 1.7, z + 1.7], nodes: OERLIKONS });
 
+/** Her two Mk 4 radars as the model stands them, over the fore and after Mk 37 directors. */
+const RADARS = [
+  { x: [-1.2, 1.2], y: [22.4, 24.4], z: [23.1, 25] },
+  { x: [-1.2, 1.2], y: [19.9, 21.9], z: [-23.1, -21.2] },
+];
+const RADAR_DROP = 1.28;
+
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
@@ -50,14 +57,23 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 7.0, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 14 },
-  // What hangs clear of her goes (two spools left by her mast's yard), but
-  // not the Mk 4 radar the model sets a hand over each Mk 37 director.
+  // The model stands the Mk 4 radar on each Mk 37 director 1.3 m in the
+  // air over its roof, with nothing between: set down on the director.
+  reshape: (model) => {
+    const P = model.P, T = model.T, moved = new Set();
+    for (const b of RADARS) {
+      for (let t = 0; t < T.length / 3; t++) {
+        const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+        if (v.every((i) => P[i * 3] > b.x[0] && P[i * 3] < b.x[1] && P[i * 3 + 1] > b.y[0] && P[i * 3 + 1] < b.y[1] && P[i * 3 + 2] > b.z[0] && P[i * 3 + 2] < b.z[1])) for (const i of v) moved.add(i);
+      }
+    }
+    for (const i of moved) P[i * 3 + 1] -= RADAR_DROP;
+    console.log(`radars: ${moved.size} points set down ${RADAR_DROP} m on their directors`);
+  },
+  // What hangs clear of her goes (two spools left by her mast's yard).
   wireTubes: {},
   innards: {},
-  floaters: { keep: [
-    { x: [-1.2, 1.2], y: [22.4, 24.4], z: [23.1, 25] },
-    { x: [-1.2, 1.2], y: [19.9, 21.9], z: [-23.1, -21.2] },
-  ] },
+  floaters: {},
   kinds: {
     // Her four triple 6"/47s: A on her forecastle and B superfiring over it,
     // trained ahead; X superfiring over Y aft, both trained astern.

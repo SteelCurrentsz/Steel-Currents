@@ -17,7 +17,7 @@
 //     sheet laid on as a decal, on Turret I's roof, is taken off;
 //   * her gratings, her radar's mesh and her nets cut-out cards, not plates;
 //   * each turret turned on the middle of its barbette, its barrels cut
-//     free to elevate and turned round again (lathe), and her 5"/38s the
+//     free to elevate (the model's own barrels), and her 5"/38s the
 //     same, where before each was one solid piece trained about the middle
 //     of its foot;
 //   * painted in a dazzle in the Tillman's colours (iowa-camo.mjs), every

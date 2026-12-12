@@ -44,7 +44,7 @@ await prepare({
       box(-4.7, 4.7, 5.6, 8.5, 43.0, 62.0, 0),
       box(-4.7, 4.7, 7.6, 11.7, 28.9, 47.8, 0),
       box(-4.7, 4.7, 5.6, 9.6, -71.8, -52.8, 0),
-    ], gun: { whole: true, tris: 3200, error: 0.005, rests: [0, 0, Math.PI] } },
+    ], gun: { guns: 3, minLen: 6, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 2, test: (q) => q.px1 - q.px0 > 0.55 && q.px1 - q.px0 < 0.75 && q.py1 - q.py0 < 0.75 && q.pz1 - q.pz0 > 7.5, faceFromRoot: -0.3, tris: 3200, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her four twin 135 mm, a pair forward of her tower and a pair aft.
     sec: { boxes: [...pair(4.96, 11.61, 5.26, 7.3, 21.41, 33.82), ...pair(4.52, 11.17, 5.26, 7.3, -57.79, -45.38)],
       gun: { whole: true, tris: 1600, error: 0.008, rests: [0, 0, Math.PI, Math.PI] } },

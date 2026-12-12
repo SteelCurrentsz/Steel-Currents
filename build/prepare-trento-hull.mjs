@@ -48,7 +48,7 @@ await prepare({
       box(-3.8, 3.8, 6.0, 13.8, 37.6, 54.0),
       box(-3.8, 3.8, 6.0, 13.8, -55.0, -41.6),
       box(-3.8, 3.8, 3.2, 11.2, -67.0, -50.0),
-    ], gun: { whole: true, tris: 2400, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
+    ], gun: { guns: 2, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.8 && q.py1 - q.py0 < 0.8 && q.pz1 - q.pz0 > 6, faceFromRoot: 0.2, tris: 2400, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
     // Her twin 100 mm/47 OTO 1928, on sponsons in her side abreast her
     // funnels, one a side forward and one a side aft.
     sec: { boxes: [

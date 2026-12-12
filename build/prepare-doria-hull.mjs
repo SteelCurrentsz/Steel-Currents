@@ -45,7 +45,7 @@ await prepare({
       { x: [-6.5, 6.5], y: [9.8, 15.8], z: [18.5, 44.0] },
       { x: [-6.5, 6.5], y: [9.2, 14.2], z: [-62.0, -38.6] },
       { x: [-6.5, 6.5], y: [6.0, 10.4], z: [-78.0, -47.0] },
-    ], hullToo: true, gun: { whole: true, tris: 4000, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
+    ], hullToo: true, gun: { guns: [3,2,2,3], minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.65, test: (q) => q.px1 - q.px0 < 0.93 && q.py1 - q.py0 < 0.93 && q.pz1 - q.pz0 > 7.24, faceFromRoot: 0.6, tris: 4000, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
     // Her four triple 135 mm/45 Model 1938, two a side about her tower.
     // Her four triple 135 mm/45 Model 1938, two a side forward of her tower,
     // the after one of each pair superfiring, all trained ahead.

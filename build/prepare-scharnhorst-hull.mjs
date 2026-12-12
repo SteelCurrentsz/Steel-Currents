@@ -867,9 +867,14 @@ function gunPiece(file, { scale, pivot, foot, face, lanes, barrelY, r, trunnionI
     const ay = yB + along * Math.sin(elev), az = tz + along * Math.cos(elev);
     return Math.hypot(x - lane * scale, y - ay, z - az);
   };
+  // Round a bore and out past the face -- by its middle, or (a long sliver
+  // of the barrel's root whose middle is just inside) half a metre out by its
+  // far end: else such slivers stayed level as spikes when the guns rose.
   const isBarrel = (t) => {
     const [x, y, z] = middle(mesh, t);
-    return z > faceZ && lanes.some((l) => offAxis(x, y, z, l) < rB);
+    let zmax = -Infinity;
+    for (let j = 0; j < 3; j++) zmax = Math.max(zmax, mesh.P[mesh.T[t * 3 + j] * 3 + 2]);
+    return (z > faceZ || zmax > faceZ + 0.5) && lanes.some((l) => offAxis(x, y, z, l) < rB);
   };
   const above = (t) => {
     for (let j = 0; j < 3; j++) if (mesh.P[mesh.T[t * 3 + j] * 3 + 1] < -1e-3) return false;

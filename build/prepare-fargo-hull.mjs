@@ -37,7 +37,12 @@ await prepare({
   rigging: { y: 14 },
   // The flag the model flies: a flat sheet that wanted its picture, grey
   // in her paint.
-  removeFaces: [{ node: 5, x: [-0.1, 0.1], y: [26, 28.2], z: [-14, -10.6] }],
+  removeFaces: [{ node: 5, x: [-0.1, 0.1], y: [26, 28.2], z: [-14, -10.6] },
+    // And a second set of wings and floats the model draws for each of her
+    // two floatplanes, grey and a little aft of the plane's own, hanging in
+    // the air over her quarterdeck and out over her sides.
+    { node: 43, x: [-12.7, 12.7], y: [8.7, 10.9], z: [-71.7, -68.4] },
+    { node: 32, x: [-12.7, 12.7], y: [8.7, 10.9], z: [-71.7, -68.4] }],
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.
   kinds: {
@@ -48,7 +53,7 @@ await prepare({
       box(-5.2, 5.2, 7.4, 11.4, 38.0, 60.0),
       box(-5.2, 5.2, 6.2, 9.4, -68.0, -48.0),
       box(-5.2, 5.2, 7.4, 11.4, -54.0, -36.0),
-    ], gun: { whole: true, tris: 2600, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
+    ], gun: { guns: 3, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.5 && q.py1 - q.py0 < 0.5 && q.pz1 - q.pz0 > 4.5 && q.py1 < 2.6, faceFromRoot: 0.3, tris: 2600, error: 0.005, rests: [0, 0, Math.PI, Math.PI] } },
     // Her six twin 5-inch/38 Mk 32: one on her centreline over No.2 and one
     // over No.3, and two a side abreast her bridge and her after tower.
     sec: { boxes: [

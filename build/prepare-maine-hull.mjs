@@ -15,11 +15,15 @@
 //   node build/prepare-maine-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { plantGuns } from './borrow-guns.mjs';
+import { SHIP_CLASSES } from '../shared/ships.js';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 /** A mounting whose middle stands at (x, z), `r` metres round, from y0 to y1. */
 const at = (x, z, r, y0, y1) => box(x - r, x + r, y0, y1, z - r, z + r);
 const pair = (x, z, r, y0, y1) => [at(x, z, r, y0, y1), at(-x, z, r, y0, y1)];
+
+const OUT = 'client/js/render/maineHull.data.js';
 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
@@ -27,7 +31,7 @@ await prepare({
   pivots: {main: [null, [0.0, 48.03], null, null]},
   name: 'Maine', script: 'build/prepare-maine-hull.mjs',
   src: 'assets/models/maine-maximum-compressed.glb',
-  out: 'client/js/render/maineHull.data.js',
+  out: OUT,
   credit: '"Maine" by vvmilleriii (https://skfb.ly/pzRIK), CC BY 4.0',
   // 280.8 m over all (921 ft 3 in), 11 m deep.
   loa: 280.8, draught: 11.0, bow: '+z', groupDepth: 2,
@@ -43,11 +47,11 @@ await prepare({
     // superfiring over it, trained ahead; No.3 superfiring over No.4 aft,
     // trained astern.
     main: { boxes: [
-      box(-8.0, 8.0, 5.8, 10.8, 62.0, 89.0),
-      box(-8.0, 8.0, 8.4, 14.2, 38.0, 70.0),
-      box(-8.0, 8.0, 6.0, 14.6, -68.0, -44.0),
-      box(-8.0, 8.0, 3.6, 11.4, -96.0, -68.0),
-    ], gun: { whole: true, tris: 3600, error: 0.005, rests: [0, 0, Math.PI, Math.PI],
+      { ...box(-8.0, 8.0, 5.8, 10.8, 62.0, 90.5), not: [{ x: [-4.7, 4.7], y: [5.0, 6.42], z: [86.5, 91] }, { x: [-8, -5], y: [5.0, 7.0], z: [86.5, 91] }, { x: [5, 8], y: [5.0, 7.0], z: [86.5, 91] }] },
+      box(-8.0, 8.0, 8.4, 14.2, 38.0, 74.0),
+      box(-8.0, 8.0, 6.0, 14.6, -71.0, -44.0),
+      { ...box(-8.0, 8.0, 3.6, 11.4, -96.0, -68.0), not: [{ x: [-8, 8], y: [3.0, 5.85], z: [-96.5, -91.5] }] },
+    ], gun: { guns: 4, minLen: 6, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 2, test: (q) => q.px1 - q.px0 > 0.8 && q.px1 - q.px0 < 1.2 && q.py1 - q.py0 < 1.2 && q.pz1 - q.pz0 > 4.5, faceFromRoot: -0.3, tris: 3600, error: 0.005, rests: [0, 0, Math.PI, Math.PI],
       // Each turned about the middle of its gunhouse, as the plan of her shows it.
       pivots: [[0, 71.0], [0, 47.0], [0, -51.0], [0, -76.0]] } },
     // Her ten twin 5-inch/54 dual-purpose mounts: four a side about her
@@ -62,3 +66,11 @@ await prepare({
     ], gun: { whole: true, tris: 1000, error: 0.01 } },
   },
 });
+
+// Her Oerlikons: her model draws none, so each is the Alaska's model's own
+// (no gun built in code), in the Satsuma's grey and its dark, on the deck
+// where her datasheet stands it.
+const seats = (name) => SHIP_CLASSES.maine.aa.guns.find((g) => g.name === name).mounts.map((m) => [m.x, m.z, m.rest]);
+await plantGuns(OUT, {
+  oer: { from: ['alaska', 'oer'], r: 0.5, at: seats('20mm Oerlikon') },
+}, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });

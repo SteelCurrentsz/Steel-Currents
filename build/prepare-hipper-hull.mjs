@@ -25,7 +25,7 @@ const paint = inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 10 && f.ny
 const TURRETS = [55, 56];
 /** A mounting standing in the box the model draws round it, a hand clear all round. */
 const around = (nodes, pad = 0.25) => (x0, x1, y0, y1, z0, z1) => ({ x: [x0 - pad, x1 + pad], y: [y0 - 0.15, y1 + 0.25], z: [z0 - pad, z1 + pad], nodes, hullToo: true });
-const sec = around([41, 42, 43]), flak37 = around([49, 50]), vierling = around([51, 52]), flak20 = around([57, 58], 0.2);
+const sec = around([41, 42, 43]), flak37 = around([49, 50]), vierling = around([51, 52]), flak20 = around([57, 58], 0.2), flak20b = around([48], 0.2);
 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
@@ -83,14 +83,22 @@ await prepare({
       vierling(1.52, 4.65, 17.27, 19.15, 4.82, 6.13), vierling(-4.65, -1.52, 17.27, 19.16, 4.82, 6.13),
       vierling(1.90, 3.98, 12.98, 14.87, -31.46, -28.83), vierling(-3.97, -1.35, 12.98, 14.87, -31.46, -29.38),
       vierling(4.33, 6.40, 8.37, 10.26, -43.26, -40.64), vierling(-6.40, -3.78, 8.37, 10.26, -43.26, -41.18),
-    ], gun: { whole: true, tris: 900, error: 0.01 } },
-    // And her eight single 2 cm about her forecastle, her bridge and her
-    // catapult.
+      // All but the pair abreast her funnel stand on platforms the model
+      // draws as the frame round their floor alone, a third of a metre over
+      // the deck there: set down on the deck.
+    ], gun: { whole: true, tris: 900, error: 0.01, sinks: [0.34, 0.34, 0, 0, 0.32, 0.32, 0.33, 0.33] } },
+    // And her fourteen single 2 cm about her forecastle, her bridge, her
+    // catapult, her after tower and her quarterdeck.
     aa1: { boxes: [
       flak20(-6.32, -5.24, 7.96, 9.96, 39.85, 41.67), flak20(5.24, 6.32, 7.96, 9.96, 39.85, 41.67),
       flak20(-2.93, -1.89, 11.99, 12.94, 21.35, 21.91), flak20(1.89, 2.93, 11.99, 12.94, 21.35, 21.91),
       flak20(2.81, 4.38, 5.72, 7.44, 1.11, 2.05), flak20(-4.37, -2.82, 5.72, 7.44, 1.11, 2.05),
       flak20(1.20, 3.02, 8.02, 10.02, -17.27, -16.18), flak20(-2.99, -1.20, 8.02, 10.02, -17.27, -16.18),
+      // And six more the model draws in another piece of hers: two abreast
+      // her after tower and four on her quarterdeck.
+      flak20b(4.89, 7.05, 8.39, 10.49, -40.34, -38.52), flak20b(-7.05, -5.23, 8.39, 10.49, -40.34, -38.18),
+      flak20b(2.87, 4.39, 6.11, 8.21, -88.52, -86.03), flak20b(-4.20, -2.67, 5.68, 8.21, -88.52, -86.03),
+      flak20b(1.79, 3.31, 6.11, 8.21, -93.22, -90.73), flak20b(-3.11, -1.59, 6.11, 8.21, -93.22, -90.73),
     ], gun: { whole: true, tris: 500, error: 0.01 } },
     // Her four triple banks of 53.3 cm tubes on her upper deck, two a side,
     // abreast her bridge and abreast her after tower.

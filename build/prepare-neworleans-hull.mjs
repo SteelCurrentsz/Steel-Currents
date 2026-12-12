@@ -44,7 +44,7 @@ await prepare({
       box(-5.4, 5.4, 6.6, 10.4, 45.0, 66.0),
       box(-5.4, 5.4, 8.4, 13.6, 30.0, 54.0),
       box(-5.4, 5.4, 4.6, 9.4, -70.0, -48.0),
-    ], gun: { whole: true, tris: 2600, error: 0.005, rests: [0, 0, Math.PI] } },
+    ], gun: { guns: 3, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.6 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 4, faceFromRoot: 3.6, tris: 2600, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her eight single 5-inch/25 Mk 19, four a side on her boat deck.
     sec: { boxes: [26.8, 13.7, 4.8, -4.4].flatMap((z) => [five(7.2, z), five(-7.2, z)]),
       gun: { whole: true, tris: 1200, error: 0.01 } },

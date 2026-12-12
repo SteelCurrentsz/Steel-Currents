@@ -46,7 +46,7 @@ await prepare({
       { ...box(-4.6, 4.6, 6.0, 11.0, 54.0, 72.0), not: [{ y: [6.0, 8.0], z: [64.0, 72.0] }, { x: [1.35, 4.6], y: [6.0, 9.5], z: [64.0, 72.0] }, { x: [-4.6, -1.35], y: [6.0, 9.5], z: [64.0, 72.0] }] },
       box(-4.6, 4.6, 8.4, 13.2, 42.0, 62.0),
       { ...box(-4.6, 4.6, 5.4, 9.4, -66.0, -48.0), not: [{ y: [5.0, 6.5], z: [-66.0, -57.0] }, { x: [1.35, 4.6], y: [5.0, 7.6], z: [-66.0, -57.0] }, { x: [-4.6, -1.35], y: [5.0, 7.6], z: [-66.0, -57.0] }] },
-    ], gun: { whole: true, tris: 2400, error: 0.005, rests: [0, 0, Math.PI] } },
+    ], gun: { guns: 3, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.6, bagReach: 2, test: (q) => q.px1 - q.px0 < 0.36 && q.py1 - q.py0 < 0.36 && q.pz1 - q.pz0 > 4.78, faceFromRoot: 2.02, tris: 2400, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her six single 100 mm/56 B-34, three a side abreast her after funnel.
     sec: { boxes: [...pair(4.2, 9.0, 4.6, 10.8, -16.9, -9.9), ...pair(4.2, 9.0, 4.6, 10.8, -23.7, -16.9), ...pair(4.2, 9.0, 4.6, 10.8, -32.8, -25.9)],
       gun: { whole: true, tris: 1400, error: 0.01 } },

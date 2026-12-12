@@ -732,6 +732,9 @@ before picking, and take only your own side's:
   Only their `main` mountings were spliced into the three ships' hull and
   skin data.
 
+No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
+Dec 2026) was taken out at the owner's asking; every gun is the model's own.
+
 Weapons are her model's own, never code-built: a battery with no `piece`
 is drawn by code, so a gun the model doesn't carry is taken off her class
 (and her datasheet), not drawn. The Surcouf's turret is the model's gunhouse
@@ -870,7 +873,7 @@ The recipe, per ship:
   deg beside the old. `bagRims: false` on a gun spec turns the rule off
   where it took a plate that stays (the G3's 4.7-inch shield top, the
   Scheer's Bofors shield); the Soldati keeps her old guns (it lifted a
-  plate under her barrels).
+  plate under her barrels). More cut options: `per: { i: {...} }` overrides a gun spec for mounting i; `faceFirst` takes the given face before barrels are picked; `faceFromRoot: d` sets the face d metres behind the barrels' root (seat frames that differ); `slopedFace.centroid` judges a face by its middle. A superfiring turret's box reaching over the one below takes that one's sleeves or roof hoods (the Algérie's No.3 took No.4's sleeves, which stayed level as No.4's barrels rose; No.2 took No.1's hood tips into its guns): give the box a `not`. `bagReach` now also limits the per-face bag rule.
   More gun-spec options (12 Dec 2026, barrels and sleeves that parted):
   `faces: [z]` pins a face read off a sleeve's end (the Roma's No.1 read
   11.4 m); `inside` sets the trunnion behind the face (negative: before
@@ -885,7 +888,11 @@ The recipe, per ship:
   left training (the Burke's Mk 38). The Nagato's after turrets' barrel
   strips were her hull's node 101 (now in `MAIN`); the Revenge's A and B
   boxes leave deck plates to her hull (`not`, pivots pinned); the Lion's
-  B box takes her muzzles' node 70.
+  B box takes her muzzles' node 70. `drawAs: { i: j }` draws mounting i as mounting j's cut
+  where i's barrels are welded into its gunhouse (the Nevada's No.2 as No.3).
+  `sinks: [m, ...]` on a gun spec sets mounting i that many metres lower than the model stands it (the Hipper's Vierlinge, on platforms drawn only as the frame round their floor, stood 0.33 m over her deck).
+  A barrel `test` wants a least width too: thin handrails along a turret's
+  sides are as long as barrels (the Pensacola's).
 - Torpedo tube banks: kriss-hull puts each tube's mouth at the fore end of
   the longest run along its lane; `mouth: 'fore'` on a tubes gun spec takes
   the bank's fore end instead (the Takao's tubes are drawn in lengths and
@@ -1022,7 +1029,7 @@ Turret I's roof dropped, gratings as cards. Turrets turn on their barbettes
 (`pivots`; Turret II's ring measured, I and III matched to his gunhouse; his
 box takes in his back's hoods and his roof Bofors' barrels, which stayed put
 when he trained; `hide=mounts` in `build/yard.html` shows what is left) with
-barrels cut free and turned round (`lathe` in kriss-hull.mjs); the 5"/38s
+barrels cut free, the model's own (`lathe`, which turned barrels round afresh, is no longer used on any ship, at the owner's asking); the 5"/38s
 likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
 by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
 taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'s.
