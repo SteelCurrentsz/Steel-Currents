@@ -43,9 +43,8 @@ await prepare({
       { x: [-5.2, 5.2], y: [6.6, 10.6], z: [-64.0, -46.0] },
     ], hullToo: true, gun: { guns: 3, minLen: 4, tris: 3000, barrelTris: 900, error: 0.005, rests: [0, 0, Math.PI],
       // Faces as No.2's reads, 2.2 m behind each barrel's root: No.1's and
-      // No.3's were read behind their barrels. The model's barrels are
-      // eight-sided, so they are turned round.
-      faces: [2.2, 5.34, -0.37], lathe: { segments: 16 },
+      // No.3's were read behind their barrels.
+      faces: [2.2, 5.34, -0.37],
       test: (q) => q.px1 - q.px0 < 0.6 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 4,
       // The sleeves before the face go up with the barrels, and the canvas
       // hoods over them whole (they stand 1.5 m over the bore); nothing out
