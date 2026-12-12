@@ -29,6 +29,9 @@ const turret = (z0, z1) => ({ x: [-8, 8], y: [5, 16], z: [z0, z1], nodes: TURRET
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {sec: [[-15.18, 30.76], [15.19, 30.76], [-10.41, 16.97], [10.44, 16.96], [-15.32, 3.17], [15.31, 3.17], [-10.16, -11.02], [10.16, -11.02], [-15.3, -24.2], [15.3, -24.2]]},
   name: 'Louisiana', script: 'build/prepare-louisiana-hull.mjs',
   src: 'assets/models/us_battleship_louisiana-maximum-compressed.glb',
   out: 'client/js/render/louisianaHull.data.js',
