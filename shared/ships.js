@@ -4656,7 +4656,8 @@ export const SHIP_CLASSES = {
           { x: 5.194, z: -41.779, angle: 1.57, arc: 2.6, rest: 2.458, guns: 4, my: 9.93 },
           { x: -4.922, z: -42.049, angle: -1.57, arc: 2.6, rest: -2.2537, guns: 4, my: 9.93 },
           ] },
-        // And her eight single 2 cm.
+        // And her fourteen single 2 cm: eight about her forecastle, bridge
+        // and catapult, two abreast her after tower, four on her quarterdeck.
         { name: '2 cm Flak 38', caliber: 20, role: 'aa', reload: 0.1, range: 1700, piece: 'aa1',
           elev: { min: -0.17, max: 1.57 },
           mounts: [
@@ -4668,6 +4669,12 @@ export const SHIP_CLASSES = {
           { x: -3.606, z: 1.583, angle: -1.57, arc: 2.6, rest: 0.7238, guns: 1, my: 7.44 },
           { x: 2.108, z: -16.73, angle: 1.57, arc: 2.6, rest: -1.9402, guns: 1, my: 10.02 },
           { x: -2.109, z: -16.73, angle: -1.57, arc: 2.6, rest: 0.1916, guns: 1, my: 10.02 },
+          { x: 6.207, z: -39.783, angle: 1.57, arc: 2.6, rest: -0.9149, guns: 1, my: 9.24 },
+          { x: -6.496, z: -39.494, angle: -1.57, arc: 2.6, rest: 0.6495, guns: 1, my: 9.24 },
+          { x: 3.368, z: -87.524, angle: 1.57, arc: 2.6, rest: -0.1728, guns: 1, my: 6.96 },
+          { x: -3.704, z: -87.524, angle: -1.57, arc: 2.6, rest: -0.1718, guns: 1, my: 6.96 },
+          { x: 2.283, z: -92.228, angle: 1.57, arc: 2.6, rest: -0.1719, guns: 1, my: 6.96 },
+          { x: -2.619, z: -92.228, angle: -1.57, arc: 2.6, rest: -0.1719, guns: 1, my: 6.96 },
           ] },
       ],
     },
@@ -4699,7 +4706,7 @@ export const SHIP_CLASSES = {
       secondary: { caliber: 105, label: '105mm', barrels: 12, rounds: 4800 },
       tertiary: [
         { caliber: 37, label: '37mm', barrels: 8, rounds: 16000 },
-        { caliber: 20, label: '20mm', barrels: 40, rounds: 48000 },
+        { caliber: 20, label: '20mm', barrels: 46, rounds: 55200 },
       ],
     },
   },
