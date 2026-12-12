@@ -23757,7 +23757,7 @@ Object.assign(SHIP_CLASSES, {
     turrets: [
       { id: 0, name: 'No.1', x: 0, z: 62.355, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7.59 },
       { id: 1, name: 'No.2', x: 0, z: 48.57, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 11.6 },
-      { id: 2, name: 'No.3', x: 0.202, z: -56.546, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 5.81 },
+      { id: 2, name: 'No.3', x: 0.202, z: -55.412, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 7.04 },
     ],
     gun: {
       name: '180 mm/57 B-1-P', role: 'surface',

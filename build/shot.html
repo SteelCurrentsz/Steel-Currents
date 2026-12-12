@@ -48,6 +48,8 @@ try {
     // nomounts=1: every mounting hidden, to see what her hull carries alone
     // (a gun of the model's left in her hull, under one drawn over it).
     if (q.get('nomounts')) built.group.traverse((o) => { if (o.userData.mounting) o.visible = false; });
+    // onlymounts=1: her mountings alone, to see what each carries round with it.
+    if (q.get('onlymounts')) built.group.traverse((o) => { if (!o.isMesh) return; let x = o; while (x && !(x.userData && x.userData.mounting)) x = x.parent; if (!x) o.visible = false; });
     const hide = q.get('hide');
     if (hide) built.group.traverse((o) => { if (o.isMesh && String(o.userData.mergeKey).startsWith(hide)) o.visible = false; });
     // Part-way through a launch, if asked: 0 is the order and 1 is the moment

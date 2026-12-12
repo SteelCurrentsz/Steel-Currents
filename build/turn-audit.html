@@ -56,6 +56,14 @@ try {
     for (let i = 0; i < hull.length; i += 3) { const y = hull[i+1]; if (y < footY - LO || y > footY + HI) continue; const d = Math.hypot(hull[i]-p.x, hull[i+2]-p.z); if (d < reach && d > Rf * 0.5) band.push([hull[i], hull[i+2]]); }
     const rf = ring(band, Math.max(0.3, Rf * 0.35), reach, Math.max(0.05, Rf * 0.015));
     const rec = { k: m.userData.kind, x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +footY.toFixed(2), Rf: +Rf.toFixed(2) };
+    // Strays: points of it low down (under its roof's height) and well out past
+    // the most of its foot -- a piece of her cut in with it, that swings when it trains.
+    const R50 = ds[Math.floor(ds.length * 0.5)] || 0; const roof = ys[Math.floor(ys.length * 0.9)];
+    // The house only (meshes straight under the mounting, seen): not its barrels on their cradle.
+    const hv = []; for (const o of m.children) { if (!o.isMesh || !o.geometry || !o.visible) continue; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); hv.push([v.x, v.y, v.z]); } }
+    const far = hv.filter((a) => a[1] < roof && Math.hypot(a[0] - p.x, a[2] - p.z) > Math.max(R50 * 2.2, R50 + 3));
+    if (far.length) { const b = far.reduce((o, a) => [Math.min(o[0], a[0]), Math.max(o[1], a[0]), Math.min(o[2], a[1]), Math.max(o[3], a[1]), Math.min(o[4], a[2]), Math.max(o[5], a[2])], [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]);
+      rec.stray = { n: far.length, of: mv.length, R50: +R50.toFixed(2), box: b.map((v) => +v.toFixed(2)) }; }
     if (ff) Object.assign(rec, { fOff: +Math.hypot(ff.cx-p.x, ff.cz-p.z).toFixed(2), fR: +ff.R.toFixed(2), fCov: ff.cover });
     if (rf) Object.assign(rec, { rOff: +Math.hypot(rf.cx-p.x, rf.cz-p.z).toFixed(2), rR: +rf.R.toFixed(2), rCov: rf.cover, rN: rf.n, rcx: +rf.cx.toFixed(2), rcz: +rf.cz.toFixed(2) });
     out.push(rec); });

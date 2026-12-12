@@ -41,7 +41,9 @@ await prepare({
     main: { boxes: [
       box(-4.6, 4.6, 6.0, 11.0, 54.0, 72.0),
       box(-4.6, 4.6, 8.4, 13.2, 42.0, 62.0),
-      box(-4.6, 4.6, 5.4, 9.4, -66.0, -48.0),
+      // A deck fitting under her after turret's barrels, 8 m abaft its ring,
+      // is her deck's: cut in with the turret, it swung round when trained.
+      { ...box(-4.6, 4.6, 5.4, 9.4, -66.0, -48.0), not: [{ y: [5.0, 6.2], z: [-66.0, -62.5] }] },
     ], gun: { whole: true, tris: 2400, error: 0.005, rests: [0, 0, Math.PI] } },
     // Her six single 100 mm/56 B-34, three a side abreast her after funnel.
     sec: { boxes: [...pair(4.2, 9.0, 4.6, 10.8, -16.9, -9.9), ...pair(4.2, 9.0, 4.6, 10.8, -23.7, -16.9), ...pair(4.2, 9.0, 4.6, 10.8, -32.8, -25.9)],
