@@ -623,8 +623,39 @@ before picking, and take only your own side's:
   ride X and their tubs are X's own). Her aerials and backstays are bars
   half a metre through in the model, made wires by `rigging: { faces: 64,
   across: 0.55, skin: 2.1 }` with a `not` box under 19.5 m so no gun barrel
-  is taken for one. Her old sculpt files and glbs are gone. To come: Fusō,
-  Matsu, Yukikaze, Baltimore, Graf Zeppelin (Mixmamo.studio), Massachusetts
+  is taken for one. Her old sculpt files and glbs are gone. The Hood's
+  barrel collars at her gunhouse faces are a node of their own (69), in
+  her `MAIN`: left in her hull they hung in the air when a turret trained
+  and blocked its barrels (her first survey gave A 2-8 deg).
+  Fusō (`prepare-fuso-hull.mjs`, KojfDiscord's, as in 1944): No.6's box
+  starts at 1.3 m, as her gunhouse and barbette are one run reaching down
+  to 1.75 m (above that it stayed in her hull). `build/fuso-parts.mjs`
+  stays for prepare-kgv-hull. Matsu (KojfDiscord's): her No.1 is a single
+  5-inch, No.2 a twin, so her class's turret carries `piece: 'main1'`
+  (krissShip reads `t.piece` before her main kind). Yukikaze (KojfDiscord's
+  "Leviathans", 1945): `prepare-yukikaze2-hull.mjs`,
+  `yukikaze2Hull.data.js`; the old `yukikazeHull.*` and its source stay, as
+  the Satsuma (donotredo) borrows her twin 12.7 cm from them. Model-drawn
+  tube banks are fitted by `buildShip`, so tube tests build through it and
+  read the bank's own `userData.muzzles`; a mount may carry its own `launch`.
+  A quick look for a turret's leftovers before a survey: train each turret
+  ±20/45 deg at level and cast its barrels' rays (anything hit within a few
+  metres of the trunnions is a piece her box missed).
+  Baltimore (KojfDiscord's "USS Baltimore (War Thunder)", 1945):
+  `prepare-baltimore2-hull.mjs`, `baltimore2Hull.data.js`; three 8-inch
+  triples, six 5"/38 twins (`sec`, pivots on the model's base-ring discs,
+  `faces` 2.0), twelve quad Bofors (`quad`) and twenty-four Oerlikons
+  (`oer`, one drawing). Her main deck is a node of its own, so her deck is
+  given by `deckRuns` (read with a column probe). Her flag, aerials (flat
+  bands sagging past the wire finder's len/30) and Kingfishers are
+  `removeFaces`; her catapults are seaplaneFits.js's, stowed pointing
+  ahead. The old `baltimoreHull.js`/`prepare-baltimore-hull.mjs` stay while
+  the Massachusetts reads their 5-inch.
+  Catapult `planes` are measured off the integrated shot (`launch` with
+  `side`, then `deck.endMatrix`): runOut/runBearing/runHeading/runHeight.
+  The Bismarck's two cars stand 5.75 m out (`a`) so their Arados don't
+  overlap.
+  To come: Graf Zeppelin (Mixmamo.studio), Massachusetts
   (kriss50's USS Alabama), KGV (the Lion's model with the KGV's armament
   and her current main turrets; ignore `KingGeorgeV.glb`), and the Gustav
   gun (Leaf_dev's model).

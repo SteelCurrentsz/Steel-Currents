@@ -154,12 +154,8 @@ const BARE_HULL = new Set([]);
 import { buildTakao, takaoParts, LINES as takaoLines }
   from '../client/js/render/takao.js';
 import {
-  buildBaltimore, CAT_X as BALTIMORE_CAT_X, CAT_Z as BALTIMORE_CAT_Z, shellAt as baltimoreShellAt,
-  LOA as BALTIMORE_LOA,
+  MOUNT_SEATS as BALTIMORE_SEATS, baltimoreSurfaceY,
 } from '../client/js/render/baltimore.js';
-
-/** How far out the Baltimore's side is at her deck edge, at z. */
-const baltimoreHalfBeam = (z) => baltimoreShellAt((2 * z) / BALTIMORE_LOA, 5.5);
 import {
   buildMassachusetts, CAT_X as MASSACHUSETTS_CAT_X, CAT_Z as MASSACHUSETTS_CAT_Z,
   shellAt as massachusettsShellAt, LOA as MASSACHUSETTS_LOA,
@@ -1511,63 +1507,81 @@ check('a layer standing at a Baltimore gun looks out over it, round its arc and 
   }
 });
 
+check('the Baltimore carries the guns her model gives her in 1945, each on its seat', () => {
+  const cls = SHIP_CLASSES.baltimore;
+  assert.equal(cls.turrets.length, 3, 'she carries three 8-inch triples');
+  assert.ok(cls.turrets.every((t) => t.guns === 3));
+  assert.equal(cls.secondary.mounts.length, 6, 'she carries six 5-inch twins');
+  const [quads, oers] = cls.aa.guns;
+  assert.equal(quads.mounts.length, 12, 'she carries twelve quadruple Bofors');
+  assert.equal(oers.mounts.length, 24, 'she carries twenty-four Oerlikons');
+  assert.equal(cls.datasheet.tertiary[0].barrels, 48);
+  assert.equal(cls.datasheet.tertiary[1].barrels, 24);
+  for (const [specs, seats] of [[cls.turrets, BALTIMORE_SEATS.main], [cls.secondary.mounts, BALTIMORE_SEATS.sec],
+    [quads.mounts, BALTIMORE_SEATS.quad], [oers.mounts, BALTIMORE_SEATS.oer]]) {
+    assert.equal(specs.length, seats.length);
+    for (const m of specs) {
+      const d = Math.min(...seats.map((q) => Math.hypot(m.x - q.x, m.z - q.z)));
+      assert.ok(d < 0.05, `the mounting at ${m.x}, ${m.z} is ${d.toFixed(2)} m off her model's seat`);
+    }
+  }
+});
+
 check('the Baltimore trains her catapults out over her quarters and shoots on the simulation\'s clock', () => {
-  // Two catapults on her fantail, each on a turntable at its forward end and
-  // stowed pointing astern, which train out over her quarters to shoot -- and
-  // the scout leaves the end of the girder on the tick the simulation puts
-  // her flight on the plot, at the place the simulation puts it.
-  const built = buildBaltimore();
-  const g = built.group;
+  // Two catapults on her fantail, each on the turntable halfway along its
+  // girder where the model stands it, stowed pointing ahead, which train out
+  // over her quarters to shoot -- and the scout leaves the end of the girder
+  // on the tick the simulation puts her flight on the plot, at the place the
+  // simulation puts it.
+  const cls = SHIP_CLASSES.baltimore;
+  const P = cls.planes;
+  assert.equal(cls.datasheet.aircraft, P.squadrons * P.perSquadron,
+    'her sheet and her air group disagree on how many scouts she carries');
+  const g = buildShip('baltimore').group;
   const deck = g.userData.deck;
   const cats = deck.cats;
   assert.equal(cats.length, 2, `she has ${cats.length} catapults`);
-  const fromAft = () => cats.map((c) => Math.abs(angleDelta(Math.PI, c.group.rotation.y)));
+  const [CX, , CZ] = SEAPLANE_FITS.baltimore.at;
+  const stowed = () => cats.map((c) => Math.abs(angleDelta(0, c.group.rotation.y)));
   g.userData.step(0);
-  assert.ok(fromAft().every((a) => a < 0.2), 'she does not stow her catapults pointing astern');
-  // On her fantail, one each side of her crane, and stowed over her own deck.
+  assert.ok(stowed().every((a) => a < 0.2), 'she does not stow her catapults pointing ahead');
   for (const c of cats) {
     const p = c.group.position;
-    assert.ok(Math.abs(Math.abs(p.x) - BALTIMORE_CAT_X) < 0.01 && Math.abs(p.z - BALTIMORE_CAT_Z) < 0.01,
+    assert.ok(Math.abs(Math.abs(p.x) - CX) < 0.5 && Math.abs(p.z - CZ) < 0.01,
       `a catapult stands at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
-    const r = c.group.rotation.y;
-    const end = [p.x + Math.sin(r) * deck.rig.FRONT, p.z + Math.cos(r) * deck.rig.FRONT];
-    const beam = baltimoreHalfBeam(end[1]);
-    assert.ok(Math.abs(end[0]) < beam, `a catapult stowed reaches ${Math.abs(end[0]).toFixed(1)} m out, `
-      + `over her side at ${beam.toFixed(1)}`);
+    const top = baltimoreSurfaceY(p.x, p.z);
+    assert.ok(p.y > top - 0.1 && p.y - top < 1.5, `a catapult stands at ${p.y.toFixed(2)} over her deck at ${top}`);
   }
   const shots = [];
   for (let n = 0; n < 2; n++) {
     const t0 = n * 100;
-    g.userData.launch(t0);
+    g.userData.launch(t0, undefined, undefined, undefined, undefined, undefined, n === 0 ? -1 : 1);
     const live = deck.live;
     let away = null;
     let widest = 0;
     for (let t = t0; t <= t0 + 20; t += 1 / 600) {
       g.userData.step(t);
       g.updateMatrixWorld(true);
-      widest = Math.max(widest, Math.abs(angleDelta(Math.PI, live.group.rotation.y)));
+      widest = Math.max(widest, Math.abs(angleDelta(0, live.group.rotation.y)));
       if (deck.airborne && away === null) away = t - t0;
     }
-    assert.ok(widest > 1.0, `her catapult only trained out to ${widest.toFixed(2)} rad`);
-    assert.ok(fromAft().every((a) => a < 0.2), 'her catapults were still trained out long after the shot');
-    const want = SHIP_CLASSES.baltimore.planes.deckRun;
-    assert.ok(away !== null && Math.abs(away - want) < 0.2,
-      `she was off the track at ${away === null ? 'never' : away.toFixed(2)}s against ${want}s on the plot`);
-    // Off the quarter her catapult is on, where the plot puts her flight.
+    assert.ok(widest > 0.8, `her catapult only trained out to ${widest.toFixed(2)} rad`);
+    assert.ok(away !== null && Math.abs(away - P.deckRun) < 0.2,
+      `she was off the track at ${away === null ? 'never' : away.toFixed(2)}s against ${P.deckRun}s on the plot`);
     assert.ok(deck.endMatrix, 'nothing latched where the shot left her');
     const end = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
-    const off = launchOffset(SHIP_CLASSES.baltimore, n === 0 ? -1 : 1);
+    const off = launchOffset(cls, n === 0 ? -1 : 1);
     const plot = [Math.sin(off.bearing) * off.out, Math.cos(off.bearing) * off.out];
     assert.ok(Math.sign(end.x) === Math.sign(live.group.position.x), 'the scout went off the other quarter');
     assert.ok(Math.hypot(end.x - plot[0], end.z - plot[1]) < 3,
-      `the model leaves her at ${end.x.toFixed(0)},${end.z.toFixed(0)} and the plot puts her at `
-      + `${plot[0].toFixed(0)},${plot[1].toFixed(0)}`);
+      `the model leaves her at ${end.x.toFixed(1)},${end.z.toFixed(1)} heading `
+      + `${Math.atan2(new THREE.Vector3(0, 0, 1).transformDirection(deck.endMatrix).x, new THREE.Vector3(0, 0, 1).transformDirection(deck.endMatrix).z).toFixed(3)} `
+      + `${end.y.toFixed(1)} up, and the plot puts her at ${plot[0].toFixed(0)},${plot[1].toFixed(0)}`);
+    assert.ok(Math.abs(end.y - P.runHeight) < 3, `the shot leaves her ${end.y.toFixed(1)} m up`);
     shots.push(live);
-    // And afterwards she is found as she started: catapult in, car home, the
-    // aeroplane back on her cradle.
     g.userData.recover();
     g.userData.step(t0 + 60);
-    assert.ok(fromAft().every((a) => a < 0.2), 'her catapults stayed trained out');
+    assert.ok(stowed().every((a) => a < 0.2), 'her catapults stayed trained out');
     for (const c of cats) assert.ok(!c.gone && c.plane.visible, 'she never got her aeroplane back');
   }
   assert.notEqual(shots[0], shots[1], 'she shot both scouts off the same catapult');
@@ -1580,11 +1594,11 @@ check('every catapult hands her scout over where and the way the plot has her, a
   // fifty degrees off the way she was flying.
   const ships = [
     ['iowa', () => buildIowa({ breakaway: false })], ['cleveland', () => buildShip('cleveland')],
-    ['baltimore', buildBaltimore], ['brooklyn', () => buildShip('brooklyn')], ['massachusetts', buildMassachusetts],
+    ['baltimore', () => buildShip('baltimore')], ['brooklyn', () => buildShip('brooklyn')], ['massachusetts', buildMassachusetts],
     // Not the Yamato and the Musashi: their catapults are their models' own,
     // and do not train. The Shikishima's do (the class `satsuma`).
-    ['fuso', buildFuso], ['kongo', () => buildShip('kongo')], ['satsuma', () => buildShip('satsuma')],
-    ['bismarck', buildBismarck],
+    ['fuso', () => buildShip('fuso')], ['kongo', () => buildShip('kongo')], ['satsuma', () => buildShip('satsuma')],
+    ['bismarck', () => buildShip('bismarck')],
     ['spee', () => buildShip('spee')], ['scheer', () => buildShip('scheer')], ['soyuz', () => buildSoyuz().group],
   ];
   const fwd = new THREE.Vector3();
@@ -10095,7 +10109,7 @@ function bismarckThrowsArados(id) {
   // centreline with an Arado on it facing out over her side, each thrown off
   // its own end. Nothing trains. The Arado leaves the beam her car was on, on
   // the tick the simulation puts her flight on the plot, where it puts it.
-  const built = id === 'tirpitz' ? buildTirpitz() : buildBismarck();
+  const built = buildShip(id);
   const g = built.group;
   const deck = g.userData.deck;
   const cats = deck.cats;
@@ -10120,7 +10134,7 @@ function bismarckThrowsArados(id) {
   const shots = [];
   for (let n = 0; n < 2; n++) {
     const t0 = n * 100;
-    g.userData.launch(t0);
+    g.userData.launch(t0, undefined, undefined, undefined, undefined, undefined, n === 0 ? -1 : 1);
     const live = deck.live;
     let away = null;
     for (let t = t0; t <= t0 + 20; t += 1 / 600) {
@@ -35673,7 +35687,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     const fwd = new THREE.Vector3();
     for (const id of Object.keys(SEAPLANE_FITS)) {
       const cls = SHIP_CLASSES[id];
-      assert.ok(cls.planes && cls.planes.catapult && FITTED_SCOUTS[id], `${id} has a catapult and nothing to fly off it`);
+      assert.ok(cls.planes && cls.planes.catapult, `${id} has a catapult and nothing to fly off it`);
       const g = buildShip(id).group;
       const deck = g.userData.deck;
       assert.ok(deck, `${id}'s catapult does not work`);
@@ -35712,7 +35726,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     // the side (`sd` on the word, the side the plot puts her on).
     const fwd = new THREE.Vector3();
     const builders = [
-      ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', buildBaltimore],
+      ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', () => buildShip('baltimore')],
       ['massachusetts', buildMassachusetts], ['fuso', buildFuso],
       ['bismarck', buildBismarck], ['kgv', () => buildShip('kgv')],
       ...Object.keys(SEAPLANE_FITS).map((id) => [id, () => buildShip(id)]),

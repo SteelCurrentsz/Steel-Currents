@@ -88,6 +88,15 @@ export const SEAPLANE_FITS = {
     aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
     rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -8.57,
   },
+  // The Baltimore's pair on her fantail, either side of her centreline, each
+  // on the turntable halfway along its girder where the model stands it:
+  // stowed pointing ahead and trained out over her quarters. The model's
+  // girders and Kingfishers are left off her at build time
+  // (build/prepare-baltimore2-hull.mjs).
+  baltimore: {
+    aero: 'kingfisher', pair: true, at: [6.37, 8.68, -77.55], base: 0,
+    rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -8.6,
+  },
   // The Tillman's pair on her quarterdeck either side abaft Y turret, each on
   // its pedestal halfway along its girder: stowed pointing ahead and trained
   // out over her quarters. The model's girders are left off her at build
@@ -238,14 +247,15 @@ export const SEAPLANE_FITS = {
     aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
   },
   // Her fixed double catapult athwart her abaft her funnel, the model's own
-  // girder, throwing her Arado off either beam; the model's Arado is left
+  // girder, throwing her Arado off either beam (each car 5.75 m out, so the
+  // two Arados stand tail to tail clear of each other); the model's Arado is left
   // off her at build time (build/prepare-bismarck2-hull.mjs).
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, a: 5.75, draw: false,
   },
   // Her sister the Tirpitz's, off the same model.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, a: 5.75, draw: false,
   },
   // A cross-deck catapult between her funnels, bare.
   hannover: {
