@@ -2326,6 +2326,10 @@ export async function prepare(cfg) {
       if (Math.abs(rest) < 0.06) rest = 0;
       if (spec.flipAxis && spec.flipAxis(x, z)) rest += rest > 0 ? -Math.PI : Math.PI;
     } else if (spec.rest !== undefined) rest = spec.rest;
+    // `ahead`: its ring's middle this far before the middle of its foot, the
+    // way it faces (a gunhouse overhanging its barbette aft). Given so, not as
+    // `pivots`, it holds however the ship is drawn out or squashed after.
+    if (spec.ahead) { x += Math.sin(rest) * spec.ahead; z += Math.cos(rest) * spec.ahead; }
     return { x, z, y: y0, rest };
   }
   function toMount(m, s) {

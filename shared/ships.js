@@ -21887,9 +21887,9 @@ SHIP_CLASSES.yamato = {
     ...SHIP_CLASSES.musashi.secondary,
     reach: 9.81,
     mounts: [
-        { x: 0.074, z: 14.135, angle: 0, arc: 2.63, rest: 0, guns: 3, my: 16.06,
+        { x: 0.074, z: 14.905, angle: 0, arc: 2.63, rest: 0, guns: 3, my: 16.06,
               mask: [[2.6, 2.65, 0.21]] },
-        { x: 0.015, z: -47.998, angle: -3.14, arc: 2.12, rest: 3.1416, guns: 3, my: 14.91 },
+        { x: 0.015, z: -48.768, angle: -3.14, arc: 2.12, rest: 3.1416, guns: 3, my: 14.91 },
     ],
   },
   aa: {

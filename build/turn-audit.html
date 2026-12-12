@@ -6,6 +6,8 @@
 <!doctype html><html><body><script type="module">
 import * as THREE from '/vendor/three.module.js';
 const q = new URL(location).searchParams; const id = q.get('ship');
+// `lo`, `hi`: the band of her hull searched, metres under/over each foot (1.2, 0.15); `it`: tries per ring (900).
+const LO = +(q.get('lo') || 1.2), HI = +(q.get('hi') || 0.15), IT = +(q.get('it') || 900);
 try {
   const ships = await import('/client/js/render/ships.js');
   if (ships.loadShips) await ships.loadShips([id]);
@@ -29,7 +31,7 @@ try {
   const ring = (pts0, r0, r1, tol) => {
     const pts = pts0.length > 4000 ? pts0.filter((_, i) => i % Math.ceil(pts0.length / 4000) === 0) : pts0;
     if (pts.length < 12) return null; let best = null;
-    for (let it = 0; it < 900; it++) {
+    for (let it = 0; it < IT; it++) {
       const a = pts[Math.floor(rnd() * pts.length)], b = pts[Math.floor(rnd() * pts.length)], c = pts[Math.floor(rnd() * pts.length)];
       const d = 2 * (a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1])); if (Math.abs(d) < 1e-6) continue;
       const A2 = a[0]*a[0]+a[1]*a[1], B2 = b[0]*b[0]+b[1]*b[1], C2 = c[0]*c[0]+c[1]*c[1];
@@ -51,7 +53,7 @@ try {
     const ds = foot.map(([x, z]) => Math.hypot(x - p.x, z - p.z)).sort((a, b) => a - b); const Rf = ds[Math.floor(ds.length * 0.95)] || 0;
     const ff = ring(foot, 0.25, Rf * 1.05 + 0.05, Math.max(0.04, Rf * 0.015));
     const band = []; const reach = Math.max(Rf * 1.35, Rf + 0.5);
-    for (let i = 0; i < hull.length; i += 3) { const y = hull[i+1]; if (y < footY - 1.2 || y > footY + 0.15) continue; const d = Math.hypot(hull[i]-p.x, hull[i+2]-p.z); if (d < reach && d > Rf * 0.5) band.push([hull[i], hull[i+2]]); }
+    for (let i = 0; i < hull.length; i += 3) { const y = hull[i+1]; if (y < footY - LO || y > footY + HI) continue; const d = Math.hypot(hull[i]-p.x, hull[i+2]-p.z); if (d < reach && d > Rf * 0.5) band.push([hull[i], hull[i+2]]); }
     const rf = ring(band, Math.max(0.3, Rf * 0.35), reach, Math.max(0.05, Rf * 0.015));
     const rec = { k: m.userData.kind, x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +footY.toFixed(2), Rf: +Rf.toFixed(2) };
     if (ff) Object.assign(rec, { fOff: +Math.hypot(ff.cx-p.x, ff.cz-p.z).toFixed(2), fR: +ff.R.toFixed(2), fCov: ff.cover });
