@@ -15,6 +15,9 @@ import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 46.05], [0.0, 31.69], [0.0, -41.36], [0.0, -55.53]]},
   name: 'Maryland', script: 'build/prepare-maryland-hull.mjs',
   src: 'assets/models/uss_maryland-maximum-compressed.glb',
   out: 'client/js/render/marylandHull.data.js',

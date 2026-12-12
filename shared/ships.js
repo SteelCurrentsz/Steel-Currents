@@ -8582,7 +8582,7 @@ export const SHIP_CLASSES = {
       // A on her forecastle and B superfiring over it, trained ahead, and Y
       // on her quarterdeck, trained astern, each where the model stood it.
       { id: 0, name: 'A', x: 0.014, z: 60.698, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 10.35 },
-      { id: 1, name: 'B', x: 0, z: 45.1, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 13.42 },
+      { id: 1, name: 'B', x: 0, z: 45.89, angle: 0, arc: 1.5, rest: 0, guns: 2, my: 13.42 },
       { id: 2, name: 'Y', x: -0.002, z: -74.968, angle: 3.14, arc: 1.5, rest: 3.1416, guns: 2, my: 7 },
     ],
     gun: {
@@ -10329,10 +10329,10 @@ export const SHIP_CLASSES = {
     // faces.
     armor: { belt: 343, deck: 114, citadel: 343, bow: 13, superstructure: 25 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 44.35, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 9.37 },
-      { id: 1, name: 'No.2', x: 0, z: 30.04, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 12.84 },
-      { id: 2, name: 'No.3', x: 0, z: -39.68, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 10.49 },
-      { id: 3, name: 'No.4', x: 0, z: -53.85, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 7.02 },
+      { id: 0, name: 'No.1', x: 0, z: 46.05, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 9.37 },
+      { id: 1, name: 'No.2', x: 0, z: 31.69, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 12.84 },
+      { id: 2, name: 'No.3', x: 0, z: -41.36, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 10.49 },
+      { id: 3, name: 'No.4', x: 0, z: -55.53, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 7.02 },
     ],
     gun: {
       name: '16"/45 Mk 5', role: 'surface',

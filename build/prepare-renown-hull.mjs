@@ -29,6 +29,9 @@ const bd = (x, z, dir = 1) => ({ x: x > 0 ? [x - 2.4, x + 2.6] : [x - 2.6, x + 2
 const oer = (x, y, z) => ({ x: [x - 1.3, x + 1.3], y: [y - 1.1, y + 1.7], z: [z - 1.3, z + 1.3], nodes: OERLIKON, hullToo: true });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [null, [0.0, 45.89], null]},
   name: 'Renown', script: 'build/prepare-renown-hull.mjs',
   src: 'assets/models/hms_renown_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/renownHull.data.js',
