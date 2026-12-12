@@ -29,6 +29,9 @@ const turret = (z, nodes) => ({ x: [-3.5, 3.5], y: [3, 17], z, nodes, hullToo: t
 const auto = (nodes, size, gap, gun) => ({ auto: { regions: [{}], nodes, size, minFaces: 20, gap }, gun });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 59.44], [0.0, 46.01], [0.0, 36.01], [0.0, -35.23], [0.0, -45.32], [0.0, -56.65]]},
   name: 'Ticonderoga', script: 'build/prepare-ticonderoga-hull.mjs',
   src: 'assets/models/us_claa_ticonderoga-maximum-compressed.glb',
   out: OUT,
