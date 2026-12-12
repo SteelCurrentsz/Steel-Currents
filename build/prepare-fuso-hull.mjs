@@ -63,7 +63,7 @@ await prepare({
     main: { nodes: MAIN, boxes: [
       bx(-5.2, 5.2, 4.0, 11.1, 51.0, 73.0), bx(-5.2, 5.2, 7.3, 14.5, 38.0, 60.0),
       bx(-5.2, 5.2, 3.8, 11.2, 2.5, 25.0), bx(-5.2, 5.2, 6.0, 13.2, -37.0, -14.0),
-      bx(-5.2, 5.2, 3.8, 8.6, -78.0, -56.0), bx(-5.2, 5.2, 4.5, 11.7, -65.0, -43.0),
+      bx(-5.2, 5.2, 1.3, 8.6, -78.0, -56.0), bx(-5.2, 5.2, 4.5, 11.7, -65.0, -43.0),
     ], gun: { guns: 2, minLen: 4, tris: 4500, barrelTris: 800, rests: [0, 0, 0, Math.PI, Math.PI, Math.PI] } },
     sec: { nodes: SEC, boxes: CASEMATES, gun: { whole: true, tris: 1200, error: 0.01 } },
     // Four twin 12.7 cm Type 89: abreast her mainmast and abreast her

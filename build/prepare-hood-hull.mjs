@@ -14,9 +14,10 @@ const OUT = 'client/js/render/hoodHull.data.js';
 /** A box about (x, z), half-breadth hx, from z0 to z1 and y0 to y1. */
 const bx = (x, hx, z0, z1, y0, y1, nodes) => ({ x: [x - hx, x + hx], y: [y0, y1], z: [z0, z1], nodes, hullToo: true });
 const pair = (x, ...r) => [bx(-x, ...r), bx(x, ...r)];
-// Her 15-inch gunhouses (43), their sleeves (44), blast bags (29) and
-// barrels (89); the UP launcher on B's roof (30, 90, 91, 98) trains with B.
-const MAIN = [43, 44, 29, 89];
+// Her 15-inch gunhouses (43), their sleeves (44), blast bags (29), the
+// collars round her barrels at the gunhouse faces (69) and barrels (89); the
+// UP launcher on B's roof (30, 90, 91, 98) trains with B.
+const MAIN = [43, 44, 29, 69, 89];
 // Her seven twin 4-inch Mk XIX: shields, guns and their deck rings.
 const SEC = [22, 23, 49, 50, 51, 52, 53, 54, 55, 56, 78, 80, 81, 82];
 // Her three eight-barrelled pom-poms.
