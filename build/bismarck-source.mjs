@@ -28,7 +28,7 @@
 // Here the whole of her is painted, as she was in May 1941 after her Baltic
 // stripes were painted out: red below her boot topping, black boot topping
 // through her waterline, and grey over it (her decks are laid afresh in
-// build/prepare-bismarck-hull.mjs, where a deck is a thing that can be told
+// build/prepare-bismarcksculpt-hull.mjs, where a deck is a thing that can be told
 // from a wall). In order:
 //
 //   * everything of her standing clear of her upper deck is taken off -- her
@@ -42,7 +42,7 @@
 //   * and she is decimated to the budget the fleet renders at.
 //
 // Everything else is decimated, and nothing is moved: each keeps its own
-// frame, and build/prepare-bismarck-hull.mjs puts it where it goes.
+// frame, and build/prepare-bismarcksculpt-hull.mjs puts it where it goes.
 //
 // Writes, into assets/models/:
 //
@@ -76,7 +76,7 @@ if (!FLAK_SRC) {
 }
 const given = (src) => src && src !== '-';
 
-/** Her paints, as build/prepare-bismarck-hull.mjs and the data file number them. */
+/** Her paints, as build/prepare-bismarcksculpt-hull.mjs and the data file number them. */
 export const PAINTS = ['grey', 'deck', 'steel deck', 'boot', 'red'];
 const GREY = 0, BOOT = 3, RED = 4;
 
@@ -94,7 +94,7 @@ const XC = -0.00092;
 // Her gunwale over her keel, metres, along her: level at 15 m from her stern
 // to sixty metres forward of the middle of her, and rising from there to her
 // stem head, as the sculpt has it. What stands more than a hand over it comes
-// off here; build/prepare-bismarck-hull.mjs takes her down to it exactly.
+// off here; build/prepare-bismarcksculpt-hull.mjs takes her down to it exactly.
 const SHEER = [[-130, 15.25], [-123, 15.25], [-122, 15.0], [60, 15.0], [63, 15.25], [77, 15.5], [84, 15.75], [88, 16.0],
   [92, 16.25], [96, 16.5], [99, 16.75], [102, 17.0], [106, 17.25], [109, 17.5], [111, 17.75], [113, 18.0], [116, 18.25],
   [118, 18.5], [120, 18.75], [122, 19.0], [124, 19.25], [130, 19.5]];

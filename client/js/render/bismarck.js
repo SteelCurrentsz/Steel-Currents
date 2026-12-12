@@ -1,4 +1,4 @@
-// DONOTREDO: the Bismarck and the Tirpitz are remade (Dec 2026 remake pass):
+// DONOTREDO: the Bismarck is remade (Dec 2026 remake pass), the Tirpitz with her:
 // their own model in the Satsuma's colours and look, the model's game traces
 // and strays taken off, and checked (no holes, no misshapes, nothing extra;
 // every mounting trains about its own seat). Leave her model and this file as
