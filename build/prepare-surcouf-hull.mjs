@@ -27,6 +27,9 @@ const paint = (f) => {
 };
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {aa13: [[0.0, -9.65], [0.0, -5.59]]},
   name: 'Surcouf', script: 'build/prepare-surcouf-hull.mjs',
   src: 'assets/models/french_submarine_cruiser_surcouf-high-quality-compressed.glb',
   out: 'client/js/render/surcoufHull.data.js',

@@ -5439,8 +5439,8 @@ export const SHIP_CLASSES = {
       guns: [
         { name: '13.2 mm Hotchkiss Mle 1929', caliber: 13, role: 'aa', reload: 0.2, range: 1500, piece: 'aa13',
           mounts: [
-            { x: 0, z: -9.907, angle: Math.PI, arc: 2.10, rest: Math.PI, guns: 2, my: 6.31 },
-            { x: 0, z: -5.845, angle: 0, arc: 2.10, rest: 0, guns: 2, my: 6.36 },
+            { x: 0, z: -9.65, angle: Math.PI, arc: 2.10, rest: Math.PI, guns: 2, my: 6.31 },
+            { x: 0, z: -5.59, angle: 0, arc: 2.10, rest: 0, guns: 2, my: 6.36 },
           ] },
       ],
     },
@@ -25293,7 +25293,7 @@ Object.assign(SHIP_CLASSES, {
       { id: 0, name: 'No.1', x: 0, z: 54.51, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7 },
       { id: 1, name: 'No.2', x: 0, z: 41.698, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 8.69 },
       { id: 2, name: 'No.3', x: 0, z: -41.595, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 8.69 },
-      { id: 3, name: 'No.4', x: 0, z: -54.629, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 7 },
+      { id: 3, name: 'No.4', x: 0, z: -55.35, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 7 },
     ],
     gun: {
       name: "152 mm/47", role: 'surface',
