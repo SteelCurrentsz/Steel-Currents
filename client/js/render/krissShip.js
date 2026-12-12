@@ -212,9 +212,12 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     return { ...best, ix: (D.MOUNTS[kind] || []).indexOf(best) };
   }
   function mainBattery(g) {
+    // A turret drawn as another kind of mounting than her others (`piece`:
+    // the Matsu's single 12.7 cm forward, her twin aft) is that kind's.
     const turrets = CLS.turrets.map((t) => {
-      const s = seatFor(main, t.x, t.z, 'turret');
-      return sculpted(g, main, s.x, s.y, s.z, stowed(t), CLS.gun.traverse, t.name, s.ix);
+      const kind = t.piece || main;
+      const s = seatFor(kind, t.x, t.z, 'turret');
+      return sculpted(g, kind, s.x, s.y, s.z, stowed(t), CLS.gun.traverse, t.name, s.ix);
     });
     g.userData.turrets = turrets;
     return turrets;

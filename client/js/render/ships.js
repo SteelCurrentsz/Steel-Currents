@@ -41,7 +41,7 @@ import { composeDesign, donorsOf } from './composite.js';
  */
 let buildMonsterOne;
 let buildKgv, buildSoyuz, buildMissouri, buildBaltimore, buildMassachusetts,
-  buildFuso, buildMatsu, buildYukikaze,
+  buildYukikaze,
   buildGrafZeppelin, buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -82,7 +82,6 @@ const SCULPTED = {
   satsuma: () => import('./satsuma.js').then((m) => { KRISS.satsuma = m.buildSatsuma; }),
   // And the Satsuma, the Shikishima lengthened aft for a fourth turret (see satsuma2.js).
   satsuma2: () => import('./satsuma2.js').then((m) => { KRISS.satsuma2 = m.buildSatsuma2; }),
-  fuso: () => import('./fuso.js').then((m) => { buildFuso = m.buildFuso; }),
   mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { KRISS.agincourt = m.buildAgincourt; }),
@@ -90,7 +89,6 @@ const SCULPTED = {
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
   // And the Yumihari, on the Kongo's model made over (see yumihari.js).
   yumihari: () => import('./yumihari.js').then((m) => { KRISS.yumihari = m.buildYumihari; }),
-  matsu: () => import('./matsu.js').then((m) => { buildMatsu = m.buildMatsu; }),
   yukikaze: () => import('./yukikaze.js').then((m) => { buildYukikaze = m.buildYukikaze; }),
   fletcher: () => import('./fletcher.js').then((m) => { KRISS.fletcher = m.buildFletcher; }),
   evarts: () => import('./evarts.js').then((m) => { KRISS.evarts = m.buildEvarts; }),
@@ -202,6 +200,8 @@ const SCULPTED = {
   scharnhorst: () => import('./scharnhorst.js').then((m) => { KRISS.scharnhorst = m.buildScharnhorst; }),
   hood: () => import('./hood.js').then((m) => { KRISS.hood = m.buildHood; }),
   rodney: () => import('./rodney.js').then((m) => { KRISS.rodney = m.buildRodney; }),
+  fuso: () => import('./fuso.js').then((m) => { KRISS.fuso = m.buildFuso; }),
+  matsu: () => import('./matsu.js').then((m) => { KRISS.matsu = m.buildMatsu; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
   grafzeppelin: () => import('./grafzeppelin.js').then((m) => { buildGrafZeppelin = m.buildGrafZeppelin; }),
@@ -1011,20 +1011,6 @@ function buildModel(classId) {
       return buildGenerated(cls);
     }
   }
-  // And the Matsu: the owner's sculpts of her hull, her guns and her tubes.
-  if (cls.id === 'matsu') {
-    const built = buildMatsu();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: built.torpMounts || [],
-    };
-  }
-
   // And the carriers carrier.js puts together off the owner's models: the
   // Essex and the Lexington, runway, lifts, hangar and all.
   if (CARRIERS[cls.id]) {
@@ -1074,21 +1060,6 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: built.torpMounts || [],
-    };
-  }
-
-  // And the Fuso: the owner's sculpts of her hull, her superstructure, her
-  // bridge and every gun she carried.
-  if (cls.id === 'fuso') {
-    const built = buildFuso();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
     };
   }
 

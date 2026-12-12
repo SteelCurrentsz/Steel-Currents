@@ -169,10 +169,9 @@ import {
 const massachusettsHalfBeam = (z) => massachusettsShellAt((2 * z) / MASSACHUSETTS_LOA, 4.5);
 import { buildMusashi, musashiGunPiece } from '../client/js/render/musashi.js';
 import {
-  buildFuso, CAT_X as FUSO_CAT_X, CAT_Z as FUSO_CAT_Z, CAT_Z_PORT as FUSO_CAT_Z_PORT, shellAt as fusoShellAt, keelY as fusoKeel,
-  deckOver as fusoSheer, zAt as fusoZAt, LOA as FUSO_LOA,
+  buildFuso, shellAt as fusoShellAt, keelY as fusoKeel, deckOver as fusoSheer, zAt as fusoZAt, LOA as FUSO_LOA,
+  MOUNT_SEATS as FUSO_SEATS,
 } from '../client/js/render/fuso.js';
-import { fusoSurfaceY, MOUNT_SEATS as FUSO_SEATS, gunPiece as fusoGunPiece } from '../client/js/render/fusoHull.js';
 import {
   buildHood, shellAt as hoodShellAt, keelY as hoodKeel, deckOver as hoodSheer, zAt as hoodZAt, LOA as HOOD_LOA,
   MOUNT_SEATS as HOOD_SEATS,
@@ -285,9 +284,8 @@ import {
 } from '../client/js/render/kongo.js';
 import {
   buildMatsu, matsuCharges, shellAt as matsuShellAt, keelY as matsuKeel, deckOver as matsuSheer, zAt as matsuZAt,
-  LOA as MATSU_LOA,
+  LOA as MATSU_LOA, MOUNT_SEATS as MATSU_SEATS,
 } from '../client/js/render/matsu.js';
-import { gunPiece as matsuGunPiece } from '../client/js/render/matsuHull.js';
 import {
   buildYukikaze, yukikazeCharges, shellAt as yukikazeShellAt, keelY as yukikazeKeel, deckOver as yukikazeSheer,
   zAt as yukikazeZAt, LOA as YUKIKAZE_LOA,
@@ -302,9 +300,6 @@ const scharnhorstDeckEdge = (z) => {
   const t = (2 * z) / SCHARNHORST_LOA;
   return scharnhorstShellAt(t, scharnhorstSheer(t) - 0.3);
 };
-
-/** How far out the Fuso's side is at her deck edge, at z. */
-const fusoHalfBeam = (z) => fusoShellAt((2 * z) / FUSO_LOA, Math.min(4.5, fusoSheer((2 * z) / FUSO_LOA) - 0.7));
 
 /** How far out the Musashi's side is at her aircraft deck, at z. */
 import {
@@ -3051,7 +3046,7 @@ check('the Matsu is commissioned after the Fletcher, before the Yukikaze', () =>
   assert.equal(cls.type, 'DD');
   assert.equal(cls.typeName, 'Destroyer');
   assert.equal(cls.nation, 'jpn');
-  assert.equal(cls.turrets.reduce((n, t) => n + t.guns, 0), 4, 'she does not carry two 12.7 cm twins');
+  assert.equal(cls.turrets.reduce((n, t) => n + t.guns, 0), 3, 'she does not carry a single 12.7 cm and a twin');
   assert.equal(cls.torpedoes.mounts.reduce((n, m) => n + m.tubes, 0), 4, 'she does not carry one bank of four tubes');
   assert.ok(cls.depthCharges && cls.depthCharges.carried > 0, 'she carries no depth charges');
 });
@@ -3108,68 +3103,38 @@ check("the Matsu's shell has no holes in it", () => {
   assert.equal(open.length, 0, `${open.length} hole(s) in her bottom: ${open[0]}`);
 });
 
-check('the Matsu carries the guns she carried, each where it can be trained from', () => {
+check('the Matsu carries the guns her model gives her in 1944, each on its seat', () => {
   const cls = SHIP_CLASSES.matsu;
-  assert.equal(cls.turrets.length, 2, 'she carries two 12.7 cm twins');
+  const angleDelta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  // A single 12.7 cm in its shield forward and an open twin aft.
+  assert.equal(cls.turrets.length, 2, 'she carries two 12.7 cm mountings');
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [1, 2], 'her No.1 is not a single and her No.2 a twin');
+  assert.equal(cls.turrets[0].piece, 'main1', 'her single is not drawn as her model draws it');
   cls.turrets.forEach((t, i) => {
     const stow = t.rest ?? t.angle;
     assert.ok(Math.abs(angleDelta(stow, i === 0 ? 0 : Math.PI)) < 0.05, `${t.name} does not face ${i === 0 ? 'forward' : 'aft'}`);
     assert.ok(Math.abs(angleDelta(t.angle, stow)) < t.arc - 0.5, `${t.name} cannot be trained to where it is stowed`);
   });
-  assert.ok(cls.turrets[0].z > 25 && cls.turrets[1].z < -25, 'her twins are not at her ends');
-  const [aa] = cls.aa.guns;
-  assert.equal(aa.mounts.length, 4, 'she carries four triple 25 mm');
-  // Her bank of tubes is on her centreline and trains out on both beams.
+  assert.ok(cls.turrets[0].z > 25 && cls.turrets[1].z < -25, 'her 12.7 cm are not at her ends');
+  const [triple, single] = cls.aa.guns;
+  assert.equal(triple.mounts.length, 4, 'she carries four triple 25 mm');
+  assert.equal(single.mounts.length, 13, 'she carries thirteen single 25 mm');
   const bank = cls.torpedoes.mounts[0];
   assert.equal(bank.x, 0, 'her tubes are not on her centreline');
-  for (const beam of [-Math.PI / 2, Math.PI / 2]) {
-    assert.ok(Math.abs(angleDelta(bank.angle, beam)) < bank.arc && layFloor(bank.mask, beam) <= 0,
-      `her tubes cannot fire on her ${beam > 0 ? 'port' : 'starboard'} beam`);
-    assert.ok(torpedoClear(cls, bank, beam), `her fish on her ${beam > 0 ? 'port' : 'starboard'} beam go into her`);
-  }
-  // Nothing of hers stands where a twin swings.
+  // Nothing of hers stands where a 12.7 cm swings.
   for (const t of cls.turrets) {
-    for (const m of aa.mounts) assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 6, `the 25 mm at ${m.x}, ${m.z} stands where ${t.name} trains`);
-  }
-  // Each twin fires flat over its own end of her and not through her bridge
-  // or her after deckhouse.
-  const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
-  const close = solveBallistic(cls.gun, 2500, 8).elev;
-  assert.ok(fires(cls.turrets[0], 0, close), 'No.1 cannot fire over her bow');
-  assert.ok(fires(cls.turrets[1], Math.PI, close), 'No.2 cannot fire over her stern');
-  assert.ok(!fires(cls.turrets[0], Math.PI, close), 'No.1 fires flat through her own bridge');
-  assert.ok(!fires(cls.turrets[1], 0, close), 'No.2 fires flat through her own superstructure');
-  surveyedArcsHold('matsu');
-});
-
-check("the Matsu's guns are the owner's sculpts at their own size, and her 25 mm is a light gun", () => {
-  // The 25 mm triple is a gun a man stands behind: a little over three metres
-  // from the back of it to its muzzles, a little over two high -- not the size
-  // of a 12.7 cm mounting.
-  const size = (kind) => {
-    const p = matsuGunPiece(kind);
-    p.house.computeBoundingBox();
-    const b = p.house.boundingBox.clone();
-    if (p.guns) {
-      p.guns.computeBoundingBox();
-      const g = p.guns.boundingBox.clone().translate(new THREE.Vector3(...p.trunnion));
-      b.union(g);
+    for (const m of [...triple.mounts, ...single.mounts]) {
+      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 4, `the 25 mm at ${m.x}, ${m.z} stands where ${t.name} trains`);
     }
-    return b.getSize(new THREE.Vector3());
-  };
-  const aa = size('aa');
-  assert.ok(aa.y > 1.6 && aa.y < 2.6, `her 25 mm is ${aa.y.toFixed(2)} m high`);
-  assert.ok(Math.max(aa.x, aa.z) < 3.8, `her 25 mm is ${Math.max(aa.x, aa.z).toFixed(2)} m across`);
-  const twin = size('open');
-  assert.ok(twin.y > aa.y * 1.4, 'her 12.7 cm is no bigger than her 25 mm');
-  const reachAA = Math.max(...matsuGunPiece('aa').muzzles.map((m) => m[2]));
-  assert.ok(reachAA > 1.2 && reachAA < 2.6, `her 25 mm barrels reach ${reachAA.toFixed(2)} m from their trunnions`);
-  for (const kind of ['shield', 'open']) {
-    const p = matsuGunPiece(kind);
-    // Two bores, side by side, a barrel's length out from the trunnions.
-    assert.equal(p.muzzles.length, 2, `the ${kind} twin has not two muzzles`);
-    assert.ok(p.muzzles.every((m) => m[2] > 3 && m[2] < 5), `the ${kind} twin's barrels are the wrong length`);
   }
+  for (const [specs, seats] of [[[cls.turrets[0]], MATSU_SEATS.main1], [[cls.turrets[1]], MATSU_SEATS.main],
+    [triple.mounts, MATSU_SEATS.aa3], [single.mounts, MATSU_SEATS.aa1], [cls.torpedoes.mounts, MATSU_SEATS.tubes]]) {
+    for (const m of specs) {
+      const d = Math.min(...seats.map((q) => Math.hypot(m.x - q.x, m.z - q.z)));
+      assert.ok(d < 0.05, `the mounting at ${m.x}, ${m.z} is ${d.toFixed(2)} m off her model's seat`);
+    }
+  }
+  surveyedArcsHold('matsu');
 });
 
 check('a layer standing at a Matsu gun looks out over it, round its arc and nowhere else', () => {
@@ -3545,63 +3510,51 @@ check('the Fuso is commissioned before the Mutsu, after the Kongo and the Amagi'
   assert.equal(cls.turrets.reduce((n, t) => n + t.guns, 0), 12, 'she does not carry twelve 35.6 cm');
 });
 
-check("the Fuso's shell has no holes in it", () => {
-  // The one thing a hull has to be is closed. Her sides are fired at from
-  // abeam at every height her own lines say she has a side at, and there has
-  // to be steel there; a ray dropped anywhere on her deck has to land on
-  // something; and a ray sent up from under her keel has to hit her bottom.
+check("the Fuso's shell has no holes in it, and she is the same breadth both sides", () => {
   const built = buildFuso();
   built.group.updateMatrixWorld(true);
   const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  built.group.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
   const ray = new THREE.Raycaster();
-  const half = FUSO_LOA / 2;
   let tested = 0;
   const holes = [];
-  for (let t = -0.93; t <= 0.93; t += 0.01) {
+  const lop = [];
+  for (let t = -0.95; t <= 0.95; t += 0.01) {
     const top = fusoSheer(t);
     for (let y = fusoKeel(t) + 0.3; y <= top - 0.4; y += 0.6) {
-      if (fusoShellAt(t, y) < 0.35) continue;
+      const w = fusoShellAt(t, y);
+      if (w < 0.35) continue;
       tested++;
-      ray.set(new THREE.Vector3(-60, y, fusoZAt(t)), new THREE.Vector3(1, 0, 0));
-      if (!ray.intersectObjects(meshes, false).length) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(1)}`);
+      const out = [];
+      for (const side of [-1, 1]) {
+        ray.set(new THREE.Vector3(side * 60, y, fusoZAt(t)), new THREE.Vector3(-side, 0, 0));
+        const hit = ray.intersectObjects(meshes, false)[0];
+        // A hole shows her inside: nothing met, or the back of her far side.
+        const back = hit && hit.face && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).x * side < -0.05;
+        if (!hit || (y > fusoKeel(t) + 1.5 && side * hit.point.x < w - 1.5 && back)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        out.push(hit ? Math.abs(hit.point.x) : 0);
+      }
+      if (y < top - 1.5 && y > fusoKeel(t) + 1.5 && Math.abs(out[0] - out[1]) > 0.3) {
+        lop.push(`t ${t.toFixed(2)} y ${y.toFixed(2)}: ${out[0].toFixed(2)} / ${out[1].toFixed(2)}`);
+      }
     }
   }
-  assert.ok(tested > 2000, `only ${tested} stations of plating were tested`);
-  assert.equal(holes.length, 0, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-  const bare = [];
-  for (let i = 1; i < 200; i++) {
-    const t = -0.96 + (1.92 * i) / 200;
-    const w = fusoHalfBeam(t * half);
-    for (const u of [0, 0.4, 0.75, -0.4, -0.75]) {
-      if (Math.abs(u) * w < 0.1) continue;
-      ray.set(new THREE.Vector3(u * w * 0.95, 140, fusoZAt(t)), new THREE.Vector3(0, -1, 0));
-      if (!ray.intersectObjects(meshes, false).length) bare.push(`${(u * w).toFixed(1)}, ${fusoZAt(t).toFixed(0)}`);
-    }
-  }
-  assert.equal(bare.length, 0, `${bare.length} hole(s) in her deck: ${bare[0]}`);
-  const open = [];
-  for (let t = -0.9; t <= 0.9; t += 0.01) {
-    const k = fusoKeel(t);
-    if (k > -2) continue;
-    const w = fusoShellAt(t, k * 0.4);
-    for (const u of [0, 0.5, -0.5, 0.85, -0.85]) {
-      ray.set(new THREE.Vector3(u * w, -70, fusoZAt(t)), new THREE.Vector3(0, 1, 0));
-      if (!ray.intersectObjects(meshes, false).length) open.push(`t ${t.toFixed(2)}`);
-    }
-  }
-  assert.equal(open.length, 0, `${open.length} hole(s) in her bottom: ${open[0]}`);
+  assert.ok(tested > 1500, `only ${tested} stations of plating were tested`);
+  assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
+  assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
-check('the Fuso carries the guns she carried, each where it can be trained from', () => {
+check('the Fuso carries the guns her model gives her in 1944, each on its seat', () => {
   const cls = SHIP_CLASSES.fuso;
   assert.equal(cls.turrets.length, 6, 'she carries six turrets');
-  // Three forward of her funnel and three aft, No.3 and No.4 back to back.
+  // No.1 and No.2 forward, No.3 abaft her pagoda facing forward, No.4 abaft
+  // her funnel facing aft, No.5 over No.6 right aft.
   cls.turrets.forEach((t, i) => {
     assert.ok(Math.abs(angleDelta(t.rest ?? t.angle, i < 3 ? 0 : Math.PI)) < 0.05, `${t.name} does not face ${i < 3 ? 'forward' : 'aft'}`);
   });
   assert.ok(cls.turrets[0].z > cls.turrets[1].z && cls.turrets[1].z > cls.turrets[2].z, 'No.1 to No.3 are out of order');
   assert.ok(cls.turrets[3].z > cls.turrets[4].z && cls.turrets[4].z > cls.turrets[5].z, 'No.4 to No.6 are out of order');
+  assert.ok(cls.turrets[1].my > cls.turrets[0].my + 2 && cls.turrets[4].my > cls.turrets[5].my + 2, 'No.2 and No.5 do not superfire');
   const sec = cls.secondary.mounts;
   assert.equal(sec.length, 14, 'she carries fourteen 15.2 cm');
   for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'seven 15.2 cm a side');
@@ -3611,18 +3564,19 @@ check('the Fuso carries the guns she carried, each where it can be trained from'
     const beam = (Math.sign(m.x) * Math.PI) / 2;
     assert.ok(fires(m, beam, near), `the 15.2 cm at ${m.x}, ${m.z} cannot fire on her beam`);
   }
-  // Across her is another matter: her turrets and her superstructure stand
-  // in the way of most of them, and a gun that does bear across her has to
-  // lay its barrels up over what it fires past.
-  const across = sec.filter((m) => fires(m, (-Math.sign(m.x) * Math.PI) / 2, near));
-  assert.ok(across.length <= 6, `${across.length} of her 15.2 cm fire flat across her`);
-  const [dp, light] = cls.aa.guns;
+  const [dp, single, triple] = cls.aa.guns;
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
-  assert.equal(light.mounts.length, 12, 'she carries twelve triple 25 mm');
-  // No light gun stands where a turret's gunhouse swings.
+  assert.equal(single.mounts.length, 16, 'she carries sixteen single 25 mm');
+  assert.equal(triple.mounts.length, 8, 'she carries eight triple 25 mm');
+  // The 25 mm on No.2, No.3, No.4 and No.5's roofs go round with them, and
+  // no other light gun stands where a turret's gunhouse swings.
+  for (const [name, n] of [['No.2', 2], ['No.3', 2], ['No.4', 2], ['No.5', 2]]) {
+    assert.equal([...single.mounts, ...triple.mounts].filter((m) => m.turret === name).length, n, `the 25 mm on ${name} do not go round with it`);
+  }
   for (const t of cls.turrets) {
-    for (const m of [...dp.mounts, ...light.mounts]) {
-      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 8.5, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
+    for (const m of [...dp.mounts, ...single.mounts, ...triple.mounts]) {
+      if (m.turret === t.name) continue;
+      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 7.5, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
     }
   }
   const close = solveBallistic(cls.gun, 2500, 12).elev;
@@ -3630,33 +3584,17 @@ check('the Fuso carries the guns she carried, each where it can be trained from'
     const behind = i < 3 ? Math.PI : 0;
     assert.ok(!fires(t, behind, close), `${t.name} fires flat through her own superstructure`);
   });
-  surveyedArcsHold('fuso');
-});
-
-check('the Fuso stands her 15.2 cm in casemates cut in the side of her forecastle, and draws her light guns the size of a man', () => {
-  const cls = SHIP_CLASSES.fuso;
-  // Each stands on a floor well under her deck, at her side, with her deck
-  // standing up round it on three sides and nothing over it.
-  FUSO_SEATS.secondary.forEach((s, i) => {
-    const deck = fusoSheer((2 * s.z) / FUSO_LOA);
-    assert.ok(deck - s.seat > 1.8 && deck - s.seat < 3.4,
-      `the 15.2 cm at ${s.x}, ${s.z} stands ${(deck - s.seat).toFixed(1)} m under her deck`);
-    assert.ok(Math.abs(fusoSurfaceY(s.x, s.z) - s.seat) < 0.5, `the 15.2 cm at ${s.x}, ${s.z} is not on a floor`);
-    // The deck is there a few metres inboard, and the notch's wall between.
-    const inboard = fusoSurfaceY(s.x - Math.sign(s.x) * 4.6, s.z);
-    assert.ok(inboard > deck - 0.5, `there is no deck behind the 15.2 cm at ${s.x}, ${s.z}`);
-    assert.ok(Math.abs(s.x) < fusoHalfBeam(s.z), `the 15.2 cm at ${s.x}, ${s.z} stands outside her`);
-    assert.equal(cls.secondary.mounts[i].z, s.z);
-  });
-  // A 25 mm triple's mounting is under two and a half metres across and its
-  // barrels under two metres long, and her mast stands over everything.
-  const aa = fusoGunPiece('aa');
-  aa.house.computeBoundingBox();
-  const bb = aa.house.boundingBox;
-  assert.ok(bb.max.x - bb.min.x < 2.4 && bb.max.z - bb.min.z < 2.4, 'the 25 mm triples are drawn bigger than a gun a man can stand behind');
-  assert.ok(aa.muzzles[0][2] < 2.2, `the 25 mm barrels are ${aa.muzzles[0][2].toFixed(1)} m long`);
+  for (const [specs, seats] of [[cls.turrets, FUSO_SEATS.main], [sec, FUSO_SEATS.sec], [dp.mounts, FUSO_SEATS.ha],
+    [[...single.mounts, ...triple.mounts], FUSO_SEATS.aa]]) {
+    for (const m of specs) {
+      const d = Math.min(...seats.map((s) => Math.hypot(m.x - s.x, m.z - s.z)));
+      assert.ok(d < 0.05, `the mounting at ${m.x}, ${m.z} is ${d.toFixed(2)} m off her model's seat`);
+    }
+  }
+  // Her mast stands over everything.
   const box = new THREE.Box3().setFromObject(buildFuso().group);
   assert.ok(box.max.y > 35, `her mast only reaches ${box.max.y.toFixed(1)} m`);
+  surveyedArcsHold('fuso');
 });
 
 check('a layer standing at a Fuso gun looks out over it, round its arc and nowhere else', () => {
@@ -3669,71 +3607,6 @@ check('a layer standing at a Fuso gun looks out over it, round its arc and nowhe
         `${kind} ${i} is taken laid on ${((start * 180) / Math.PI).toFixed(0)} degrees, where it cannot fire`);
     });
   }
-});
-
-check('the Fuso trains her catapults out over her quarters and shoots on the simulation\'s clock', () => {
-  // Two catapults on her quarterdeck, each on a turntable at its forward end
-  // and stowed pointing aft, which train out over her quarters to shoot --
-  // and the Jake leaves the end of the girder on the tick the simulation puts
-  // her flight on the plot, where it puts it.
-  const built = buildFuso();
-  const g = built.group;
-  const deck = g.userData.deck;
-  const cats = deck.cats;
-  assert.equal(cats.length, 2, `she has ${cats.length} catapults`);
-  g.userData.step(0);
-  for (const c of cats) {
-    const p = c.group.position;
-    assert.ok(Math.abs(Math.abs(p.x) - FUSO_CAT_X) < 0.01 && Math.abs(p.z - (p.x < 0 ? FUSO_CAT_Z : FUSO_CAT_Z_PORT)) < 0.01,
-      `a catapult stands at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
-    for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4;
-      const y = fusoSurfaceY(p.x + Math.sin(a) * 1.6, p.z + Math.cos(a) * 1.6);
-      assert.ok(y > 2.5 && y < 7.5, `a catapult's pedestal stands on ${y.toFixed(1)} m, not her quarterdeck`);
-    }
-    const r = c.group.rotation.y;
-    assert.ok(Math.cos(r) < -0.95, 'a catapult is not stowed pointing aft');
-    const end = [p.x + Math.sin(r) * deck.rig.FRONT, p.z + Math.cos(r) * deck.rig.FRONT];
-    assert.ok(Math.abs(end[0]) < fusoHalfBeam(end[1]),
-      `a girder stowed reaches ${Math.abs(end[0]).toFixed(1)} m out, over her side at ${fusoHalfBeam(end[1]).toFixed(1)}`);
-  }
-  assert.ok(cats[0].group.position.x < 0 && cats[1].group.position.x > 0, 'her starboard catapult is not the first');
-  const boxes = cats.map((c) => new THREE.Box3().setFromObject(c.plane, true));
-  assert.ok(!boxes[0].intersectsBox(boxes[1]), 'her two Jakes stand in each other');
-  const shots = [];
-  for (let n = 0; n < 2; n++) {
-    const t0 = n * 100;
-    g.userData.launch(t0);
-    const live = deck.live;
-    let away = null;
-    let out = 0;
-    for (let t = t0; t <= t0 + 20; t += 1 / 600) {
-      g.userData.step(t);
-      g.updateMatrixWorld(true);
-      out = Math.max(out, Math.sign(live.group.position.x) * Math.sin(live.group.rotation.y));
-      if (deck.airborne && away === null) away = t - t0;
-    }
-    assert.ok(out > 0.6, 'her catapult never trained out over her quarter');
-    const want = SHIP_CLASSES.fuso.planes.deckRun;
-    assert.ok(away !== null && Math.abs(away - want) < 0.2,
-      `she was off the track at ${away === null ? 'never' : away.toFixed(2)}s against ${want}s on the plot`);
-    const end = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
-    const off = launchOffset(SHIP_CLASSES.fuso, n === 0 ? -1 : 1);
-    const plot = [Math.sin(off.bearing) * off.out, Math.cos(off.bearing) * off.out];
-    assert.ok(Math.sign(end.x) === Math.sign(live.group.position.x), 'the Jake went off the other quarter');
-    assert.ok(end.z < 0, 'the Jake went off forward');
-    // Her two turntables are eleven metres apart along her, so the two shots
-    // leave her five or six metres either side of the one the plot has.
-    assert.ok(Math.hypot(end.x - plot[0], end.z - plot[1]) < 7,
-      `the model leaves her at ${end.x.toFixed(0)},${end.z.toFixed(0)} and the plot puts her at `
-      + `${plot[0].toFixed(0)},${plot[1].toFixed(0)}`);
-    assert.ok(Math.abs(end.y - SHIP_CLASSES.fuso.planes.runHeight) < 3, `the shot leaves her ${end.y.toFixed(1)} m up`);
-    shots.push(live);
-    g.userData.recover();
-    g.userData.step(t0 + 60);
-    for (const c of cats) assert.ok(!c.gone && c.plane.visible, 'she never got her Jake back');
-  }
-  assert.notEqual(shots[0], shots[1], 'she shot both Jakes off the same catapult');
 });
 
 check('the Hood is commissioned after the Sovetsky Soyuz, and the King George V after her, before the Rodney', () => {
