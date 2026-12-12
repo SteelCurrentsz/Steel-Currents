@@ -16,15 +16,19 @@
 //   node build/prepare-tennessee-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { plantGuns } from './borrow-guns.mjs';
+import { SHIP_CLASSES } from '../shared/ships.js';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
 const at = (x, z, r, y0, y1) => box(x - r, x + r, y0, y1, z - r, z + r);
 const pair = (x, z, r, y0, y1) => [at(x, z, r, y0, y1), at(-x, z, r, y0, y1)];
 
+const OUT = 'client/js/render/tennesseeHull.data.js';
+
 await prepare({
   name: 'Tennessee', script: 'build/prepare-tennessee-hull.mjs',
   src: 'assets/models/uss_california-maximum-compressed.glb',
-  out: 'client/js/render/tennesseeHull.data.js',
+  out: OUT,
   credit: '"USS California" by HappySunpore (https://skfb.ly/oP7AS), CC BY 4.0',
   // 190.3 m over all (624 ft), 9.2 m deep.
   loa: 190.3, draught: 9.2, bow: '+x', groupDepth: 2,
@@ -60,3 +64,12 @@ await prepare({
       gun: { whole: true, tris: 1600, error: 0.01 } },
   },
 });
+
+// Her light battery: her model draws its tubs empty, so each gun in them is
+// the Alaska's model's own (no gun built in code), in the Satsuma's grey and
+// its dark, on the deck where her datasheet stands it.
+const at = (name) => SHIP_CLASSES.tennessee.aa.guns.find((g) => g.name === name).mounts.map((m) => [m.x, m.z, m.rest]);
+await plantGuns(OUT, {
+  aa4: { from: ['alaska', 'quad'], r: 1.2, at: at('40mm Bofors quad') },
+  oer: { from: ['alaska', 'oer'], r: 0.5, at: at('20mm Oerlikon') },
+}, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });

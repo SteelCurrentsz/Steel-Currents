@@ -24137,7 +24137,7 @@ Object.assign(SHIP_CLASSES, {
       range: 5400, dps: 80,
       guns: [
         // Her quadruple 40 mm Bofors fore and aft.
-        { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.26, range: 3400, elev: { min: -0.26, max: 1.57 }, build: 'quadBofors',
+        { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.26, range: 3400, elev: { min: -0.26, max: 1.57 }, piece: 'aa4',
           mounts: [
           { x: 9, z: 58, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4 },
           { x: -9, z: 58, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
@@ -24145,7 +24145,7 @@ Object.assign(SHIP_CLASSES, {
           { x: -9, z: -64, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
           ] },
         // And her Oerlikons along her main deck.
-        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.1, range: 1800, elev: { min: -0.17, max: 1.48 }, build: 'oerlikon',
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.1, range: 1800, elev: { min: -0.17, max: 1.48 }, piece: 'oer',
           mounts: [
           { x: 14, z: -30, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
           { x: -14, z: -30, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
