@@ -26,6 +26,9 @@ const by = (...nodes) => ({ x: [-30, 30], y: [-20, 80], z: [-130, 130], nodes, h
 const pair = (s, p) => [by(...s), by(...p)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 53.18], [0.0, 39.02], [0.0, -25.65], [0.0, -50.23], [0.0, -64.44]]},
   name: 'Tosa', script: 'build/prepare-tosa-hull.mjs',
   src: 'assets/models/ijn_tosa_free_model_1920_japanese_battleship-maximum-compressed.glb',
   out: 'client/js/render/tosaHull.data.js',

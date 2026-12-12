@@ -13166,11 +13166,11 @@ export const SHIP_CLASSES = {
     turrets: [
       // Nos. 1 and 2 forward, No.2 superfiring; No.3 abaft her funnel, facing
       // aft; Nos. 4 and 5 aft, No.4 superfiring.
-      { id: 0, name: 'No.1', x: 0, z: 52.313, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 9.49 },
-      { id: 1, name: 'No.2', x: 0, z: 38.153, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 11.9 },
-      { id: 2, name: 'No.3', x: 0, z: -24.777, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 2, my: 8.08 },
-      { id: 3, name: 'No.4', x: 0, z: -49.359, angle: Math.PI, arc: 2.5, rest: Math.PI, guns: 2, my: 10.3 },
-      { id: 4, name: 'No.5', x: 0, z: -63.549, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 7.79 },
+      { id: 0, name: 'No.1', x: 0, z: 53.18, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 9.49 },
+      { id: 1, name: 'No.2', x: 0, z: 39.02, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 11.9 },
+      { id: 2, name: 'No.3', x: 0, z: -25.65, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 2, my: 8.08 },
+      { id: 3, name: 'No.4', x: 0, z: -50.23, angle: Math.PI, arc: 2.5, rest: Math.PI, guns: 2, my: 10.3 },
+      { id: 4, name: 'No.5', x: 0, z: -64.44, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 7.79 },
     ],
     gun: {
       name: '41 cm/45 3rd Year Type', role: 'surface',
