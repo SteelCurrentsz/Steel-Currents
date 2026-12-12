@@ -42,7 +42,7 @@ const AA = [38];
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [[0.0, 55.03], [0.0, 38.96], [0.0, -34.46], [0.0, -57.92]], dp: [null, null, [-9.77, 15.07], [9.77, 15.07], null, null, null, null, null, null, [-10.48, -11.96], [10.48, -11.96], [-9.75, -16.48], [9.75, -16.48], [-8.97, -20.96], [8.97, -20.96]]},
+  pivots: {main: [null, null, [0.0, -34.46], [0.0, -57.92]], dp: [null, null, [-9.77, 15.07], [9.77, 15.07], null, null, null, null, null, null, [-10.48, -11.96], [10.48, -11.96], [-9.75, -16.48], [9.75, -16.48], [-8.97, -20.96], [8.97, -20.96]]},
   name: 'Morosini', script: 'build/prepare-morosini-hull.mjs',
   src: 'assets/models/RNMorosini-maximum-compressed.glb',
   out: 'client/js/render/morosiniHull.data.js',

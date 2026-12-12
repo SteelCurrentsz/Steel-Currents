@@ -37,6 +37,9 @@ const SEC_PIVOTS = SIDES.flatMap((s) => SEC.map(([px, pz]) => [s * px, pz]));
 const SEC_RESTS = SIDES.flatMap((s) => SEC.map(([px, pz, bx, bz]) => +(s * Math.atan2(bx - px, bz - pz)).toFixed(4)));
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {dp: [[-6.96, 24.19], [6.96, 24.19], [-12.64, 8.54], [12.64, 8.54], [-12.39, -1.94], [12.39, -1.94], [-5.77, -10.97], [5.77, -10.97]]},
   name: 'Amagi', script: 'build/prepare-amagi-hull.mjs',
   src: 'assets/models/ImageToStl.com_japanese-battlecruiser-amagi-maximum-compressed.glb',
   out: 'client/js/render/amagiHull.data.js',
