@@ -10011,7 +10011,7 @@ export const SHIP_CLASSES = {
       // funnel facing astern, with her catapult on its roof; No.4 and No.5
       // aft, No.4 superfiring. Each where the model stands it.
       { id: 0, name: 'No.1', x: 0, z: 49.42, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 9.96 },
-      { id: 1, name: 'No.2', x: 0, z: 36.89, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 12.81 },
+      { id: 1, name: 'No.2', x: 0, z: 38.15, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 12.81 },
       { id: 2, name: 'No.3', x: 0, z: -19.17, angle: Math.PI, arc: 2.2, rest: Math.PI, guns: 2, my: 8.81 },
       { id: 3, name: 'No.4', x: 0, z: -44.95, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 11.14 },
       { id: 4, name: 'No.5', x: 0, z: -57.69, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 8.13 },
@@ -23592,7 +23592,7 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 60, deck: 50, citadel: 60, bow: 16, superstructure: 13 },
     turrets: [
-      { id: 0, name: 'No.1', x: -0.005, z: 54.321, angle: 0, arc: 2.5, rest: -0.0155, guns: 3, my: 5.98 },
+      { id: 0, name: 'No.1', x: -0.005, z: 54.321, angle: 0, arc: 2.5, rest: -0.0155, guns: 3, my: 5.87 },
       { id: 1, name: 'No.2', x: -0.002, z: 41.577, angle: 0, arc: 2.5, rest: -0.0008, guns: 3, my: 9.86 },
     ],
     gun: {
@@ -23610,8 +23610,8 @@ Object.assign(SHIP_CLASSES, {
       mounts: [
         { x: 5.133, z: 14.299, angle: 1.57, arc: 1.8, rest: 1.5391, guns: 2, my: 6.47 },
         { x: -5.52, z: 14.299, angle: -1.57, arc: 1.8, rest: -1.3102, guns: 2, my: 6.47 },
-        { x: 5.289, z: -5.58, angle: 1.57, arc: 1.8, rest: 1.8115, guns: 2, my: 6.47 },
-        { x: -5.288, z: -5.598, angle: -1.57, arc: 1.8, rest: -1.9362, guns: 2, my: 6.47 },
+        { x: 5.92, z: -5.57, angle: 1.57, arc: 1.8, rest: 1.8115, guns: 2, my: 7.92 },
+        { x: -5.92, z: -5.57, angle: -1.57, arc: 1.8, rest: -1.9362, guns: 2, my: 7.92 },
       ],
     },
     aa: {

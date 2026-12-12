@@ -21,6 +21,9 @@ const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1]
 const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, -x0, y0, y1, z0, z1)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {sec: [null, null, [5.92, -5.57], [-5.92, -5.57]]},
   name: 'Oyodo', script: 'build/prepare-oyodo-hull.mjs',
   src: 'assets/models/ijn_oyodo_war_thunder_line_of_contact-maximum-compressed.glb',
   out: 'client/js/render/oyodoHull.data.js',
