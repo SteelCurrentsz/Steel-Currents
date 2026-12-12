@@ -48,7 +48,9 @@ await prepare({
       box(-3.6, 3.6, 7.0, 11.6, 36.0, 54.0),
       box(-3.6, 3.6, 7.0, 11.6, -46.0, -24.0),
       box(-3.6, 3.6, 5.0, 8.9, -60.0, -38.0),
-    ], gun: { whole: true, tris: 2400, error: 0.005, rests: [0, 0, Math.PI, Math.PI],
+    ], gun: { guns: 2, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, test: (q) => q.px1 - q.px0 < 0.6 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 4.5, faceFromRoot: 1.8, // No.4's mantlets are welded into her gunhouse's front (z 3.18): her
+      // trunnions stand just behind her barrels' roots so they rise out of them.
+      per: { 3: { faceFromRoot: 0.6 } }, tris: 2400, error: 0.005, rests: [0, 0, Math.PI, Math.PI],
       // Each turned about the middle of its gunhouse, as the plan of her shows it.
       pivots: [[0, 50.1], [0, 41.4], [0, -33.8], [0, -42.2]] } },
     // Her six twin 100 mm/45 Model 1930, three a side on her shelter deck.
