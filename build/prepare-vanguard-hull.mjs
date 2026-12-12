@@ -44,7 +44,7 @@ await prepare({
       box(-4.8, 4.8, 9.2, 16.3, 34.3, 56.6, 0),
       box(-4.8, 4.8, 5.85, 10.0, -84.6, -62.4, 0),
       box(-4.8, 4.8, 9.3, 13.6, -71.5, -49.3, 0),
-    ], gun: { whole: true, tris: 4000, error: 0.004, rests: [0, 0, Math.PI, Math.PI] } },
+    ], gun: { guns: 2, minLen: 6, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 2, test: (q) => q.px1 - q.px0 > 0.9 && q.px1 - q.px0 < 1.2 && q.pz1 - q.pz0 > 8, faceFromRoot: -0.4, tris: 4000, error: 0.004, rests: [0, 0, Math.PI, Math.PI] } },
     // Her eight twin 5.25-inch Mk I, four a side.
     sec: { boxes: [
       ...pair(9.33, 14.54, 5.07, 8.38, 15.15, 20.99),
