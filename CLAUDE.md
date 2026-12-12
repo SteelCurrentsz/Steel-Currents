@@ -910,7 +910,7 @@ Turret I's roof dropped, gratings as cards. Turrets turn on their barbettes
 (`pivots`; Turret II's ring measured, I and III matched to his gunhouse; his
 box takes in his back's hoods and his roof Bofors' barrels, which stayed put
 when he trained; `hide=mounts` in `build/yard.html` shows what is left) with
-barrels cut free and turned round (`lathe` in kriss-hull.mjs); the 5"/38s
+barrels cut free, the model's own (`lathe`, which turned barrels round afresh, is no longer used on any ship, at the owner's asking); the 5"/38s
 likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
 by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
 taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'s.
