@@ -25,6 +25,9 @@ const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 
 const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box(-x1, -x0, y0, y1, z0, z1, p)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [null, [0.0, 50.09], [0.0, -66.76]], sec: [[7.34, 17.61], [-7.34, 17.6], [11.17, 0.55], [-11.17, 0.55]], aa2: [[9.05, -23.2], [-9.05, -23.2], [6.56, -39.03], [-6.56, -39.03]]},
   name: 'Sevastopol', script: 'build/prepare-sevastopol-hull.mjs',
   src: 'assets/models/sevastopol_war_thunder_leviathans-maximum-compressed.glb',
   out: 'client/js/render/sevastopolHull.data.js',

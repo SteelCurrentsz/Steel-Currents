@@ -24708,8 +24708,8 @@ Object.assign(SHIP_CLASSES, {
     armor: { belt: 230, deck: 90, citadel: 230, bow: 20, superstructure: 25 },
     turrets: [
       { id: 0, name: 'No.1', x: 0, z: 70.749, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 7.86 },
-      { id: 1, name: 'No.2', x: 0, z: 48.852, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 11.23 },
-      { id: 2, name: 'No.3', x: -0.011, z: -65.211, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 8.14 },
+      { id: 1, name: 'No.2', x: 0, z: 50.09, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 11.23 },
+      { id: 2, name: 'No.3', x: 0, z: -66.76, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 8.14 },
     ],
     gun: {
       name: "305 mm/54 B-50", role: 'surface',
@@ -24724,10 +24724,10 @@ Object.assign(SHIP_CLASSES, {
       name: "152 mm/57 B-38", role: 'surface', elev: { min: -0.087, max: 0.785 }, caliber: 152, reload: 7.5, traverse: 0.2, range: 15000, sigma: 1.4, shells: shells(152, 2900, 2300, 165, 950, 0.11), piece: 'sec',
       reach: 8.79,
       mounts: [
-        { x: 7.399, z: 17.038, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 11.06 },
-        { x: -7.399, z: 17.038, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 11.06 },
-        { x: 11.483, z: 0.364, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 7.17 },
-        { x: -11.481, z: 0.364, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 7.17 },
+        { x: 7.34, z: 17.61, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 11.06 },
+        { x: -7.34, z: 17.6, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 11.06 },
+        { x: 11.17, z: 0.55, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 7.19 },
+        { x: -11.17, z: 0.55, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 7.17 },
       ],
     },
     aa: {
@@ -24746,10 +24746,10 @@ Object.assign(SHIP_CLASSES, {
         // And her four quadruple 37 mm.
         { name: "37 mm/67 46-K quad", caliber: 37, role: 'aa', reload: 0.4, range: 3500, elev: { min: -0.17, max: 1.48 }, piece: 'aa2',
           mounts: [
-          { x: 8.918, z: -22.935, angle: 1.57, arc: 1.8, rest: 2.8534, guns: 4, my: 10.22 },
-          { x: -8.918, z: -22.935, angle: -1.57, arc: 1.8, rest: -2.8517, guns: 4, my: 10.22 },
-          { x: 6.476, z: -38.749, angle: 1.57, arc: 1.8, rest: 2.8553, guns: 4, my: 9.78 },
-          { x: -6.475, z: -38.749, angle: -1.57, arc: 1.8, rest: -2.8506, guns: 4, my: 9.78 },
+          { x: 9.05, z: -23.2, angle: 1.57, arc: 1.8, rest: 2.8534, guns: 4, my: 10.15 },
+          { x: -9.05, z: -23.2, angle: -1.57, arc: 1.8, rest: -2.8517, guns: 4, my: 10.15 },
+          { x: 6.56, z: -39.03, angle: 1.57, arc: 1.8, rest: 2.8553, guns: 4, my: 9.78 },
+          { x: -6.56, z: -39.03, angle: -1.57, arc: 1.8, rest: -2.8506, guns: 4, my: 9.78 },
           ] },
       ],
     },
