@@ -24145,8 +24145,8 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 409, deck: 213, citadel: 409, bow: 51, superstructure: 38 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 71, angle: 0, arc: 2.5, rest: 0, guns: 4, my: 6.32 },
-      { id: 1, name: 'No.2', x: 0, z: 47, angle: 0, arc: 2.5, rest: 0, guns: 4, my: 9.5 },
+      { id: 0, name: 'No.1', x: 0, z: 71, angle: 0, arc: 2.5, rest: 0, guns: 4, my: 6.24 },
+      { id: 1, name: 'No.2', x: 0, z: 48.03, angle: 0, arc: 2.5, rest: 0, guns: 4, my: 9.5 },
       { id: 2, name: 'No.3', x: 0, z: -51, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 4, my: 8.82 },
       { id: 3, name: 'No.4', x: 0, z: -76, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 4, my: 5.14 },
     ],

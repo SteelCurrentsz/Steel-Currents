@@ -22,6 +22,9 @@ const at = (x, z, r, y0, y1) => box(x - r, x + r, y0, y1, z - r, z + r);
 const pair = (x, z, r, y0, y1) => [at(x, z, r, y0, y1), at(-x, z, r, y0, y1)];
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [null, [0.0, 48.03], null, null]},
   name: 'Maine', script: 'build/prepare-maine-hull.mjs',
   src: 'assets/models/maine-maximum-compressed.glb',
   out: 'client/js/render/maineHull.data.js',
