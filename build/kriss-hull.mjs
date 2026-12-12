@@ -3014,6 +3014,10 @@ export async function prepare(cfg) {
         return null;
       }
     });
+    // `drawAs: { i: j }`: mounting i drawn as mounting j's cut, where i's own
+    // barrels are welded into its gunhouse and j is the same turret (the
+    // Nevada's No.2 as her No.3).
+    for (const [i, j] of Object.entries(spec.gun.drawAs || {})) GUNS[kind].each[i] = +j === tpl ? null : GUNS[kind].each[j];
     CUR_KIND = kind;
   }
   function seats(kind) {

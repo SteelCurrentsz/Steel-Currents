@@ -48,7 +48,7 @@ await prepare({
       { x: [-5.0, 5.0], y: [11.45, 14.4], z: [26.2, 50.0], hullToo: true },
       { x: [-5.0, 5.0], y: [9.35, 12.3], z: [-50.0, -27.9], hullToo: true },
       { x: [-5.05, 5.05], y: [6.1, 9.35], z: [-63.0, -40.2], hullToo: true },
-    ], gun: { whole: true, tris: 3600, error: 0.005, rests: [0, 0, PI, PI] } },
+    ], gun: { guns: [3,2,2,3], minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 2, test: (q) => q.px1 - q.px0 < 1.25 && q.py1 - q.py0 < 1.25 && q.pz1 - q.pz0 > 6, faces: [0.81, null, null, 0.47], drawAs: { 1: 2 }, tris: 3600, error: 0.005, rests: [0, 0, PI, PI] } },
     // Her sixteen 5-inch/38 in eight twin gunhouses, four a side along her
     // superstructure deck: the end pairs a deck lower than the middle two.
     sec: { boxes: [

@@ -778,7 +778,10 @@ The recipe, per ship:
   left training (the Burke's Mk 38). The Nagato's after turrets' barrel
   strips were her hull's node 101 (now in `MAIN`); the Revenge's A and B
   boxes leave deck plates to her hull (`not`, pivots pinned); the Lion's
-  B box takes her muzzles' node 70.
+  B box takes her muzzles' node 70. `drawAs: { i: j }` draws mounting i as mounting j's cut
+  where i's barrels are welded into its gunhouse (the Nevada's No.2 as No.3).
+  A barrel `test` wants a least width too: thin handrails along a turret's
+  sides are as long as barrels (the Pensacola's).
 - Torpedo tube banks: kriss-hull puts each tube's mouth at the fore end of
   the longest run along its lane; `mouth: 'fore'` on a tubes gun spec takes
   the bank's fore end instead (the Takao's tubes are drawn in lengths and
