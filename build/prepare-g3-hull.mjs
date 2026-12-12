@@ -64,7 +64,8 @@ await prepare({
     sec: { auto: { regions: [{}], names: 'bgs068', byNode: true, gap: 0.3, size: [3, 12], minFaces: 300 },
       gun: { guns: 2, minLen: 2, tris: 4000, barrelTris: 600, error: 0.004 } },
     dp: { auto: { regions: [{}], names: 'bgs064', gap: 0.2, size: [1, 8], minFaces: 300 },
-      gun: { guns: 1, minLen: 1.5, tris: 2400, barrelTris: 400, error: 0.005 } },
+      // No bag-rim rule: it took the top of her shield up with the barrels.
+      gun: { guns: 1, minLen: 1.5, tris: 2400, barrelTris: 400, error: 0.005, bagRims: false } },
     pom: { auto: { regions: [{}], names: 'bga008', gap: 0.2, size: [2, 6], minFaces: 300 },
       gun: { whole: true, tris: 2400, error: 0.006 } },
     aa1: { auto: { regions: [{}], names: 'bga007|bga020', gap: 0.2, size: [0.5, 3], minFaces: 150 },

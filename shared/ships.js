@@ -5412,7 +5412,8 @@ export const SHIP_CLASSES = {
     torpedoes: {
       mounts: [
         // The bow four are inside the pressure hull and fire out of the stem.
-        { id: 0, x: 0, z: 47.0, angle: 0, arc: 0.34, tubes: 4, my: 0,
+        // `my` is her four doors' mean height, under the water as the U-boats'.
+        { id: 0, x: 0, z: 47.0, angle: 0, arc: 0.34, tubes: 4, my: -1.29,
           // Out of four doors in her stem, two over two (krissShip's
           // tubeDoors: her model draws none), at their heights off the water.
           bores: [[-0.66, -0.7, 1.02], [0.66, -0.7, 1.02], [-0.66, -1.88, 1.02], [0.66, -1.88, 1.02]],
@@ -16227,10 +16228,11 @@ export const SHIP_CLASSES = {
       mounts: [
         { id: 0, x: -6.96, z: 14.2, angle: -1.13, arc: 0.61, tubes: 4, my: 5.6 },
         { id: 1, x: 6.96, z: 14.2, angle: 1.13, arc: 0.61, tubes: 4, my: 5.6 },
-        { id: 2, port: true, x: -6.96, z: -2.3, angle: -Math.PI / 2, arc: 0.6, tubes: 4, my: 5.65,
+        // The after banks are inside her hull: their mouths are at her side, 3 m out.
+        { id: 2, port: true, x: -6.96, z: -2.3, angle: -Math.PI / 2, arc: 0.6, tubes: 4, my: 5.65, reach: 3.0,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.18, -0.39, 0.39, 1.18], lie: -1.6, muzzle: 2.4,
             fish: { len: 8, r: 0.235, kind: 'type93' } } },
-        { id: 3, port: true, x: 6.96, z: -2.3, angle: Math.PI / 2, arc: 0.6, tubes: 4, my: 5.65,
+        { id: 3, port: true, x: 6.96, z: -2.3, angle: Math.PI / 2, arc: 0.6, tubes: 4, my: 5.65, reach: 3.0,
           launch: { eject: 12, stagger: 0.35, lanes: [-1.18, -0.39, 0.39, 1.18], lie: -1.6, muzzle: 2.4,
             fish: { len: 8, r: 0.235, kind: 'type93' } } },
       ],

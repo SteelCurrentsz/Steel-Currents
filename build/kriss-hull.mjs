@@ -2580,7 +2580,9 @@ export async function prepare(cfg) {
           if (picked.length === tubes) break;
         }
         if (picked.length === tubes) {
-          const mouth = Math.max(...picked.map((q) => q.hi[2]));
+          // `mouth: 'fore'`: the bank's fore end. The Takao's tubes are drawn
+          // in lengths, and the longest runs found ended mid-tube.
+          const mouth = spec.mouth === 'fore' ? zMax : Math.max(...picked.map((q) => q.hi[2]));
           muzzles = picked.map((q) => [+((q.lo[0] + q.hi[0]) / 2).toFixed(3), +((q.lo[1] + q.hi[1]) / 2).toFixed(3), +mouth.toFixed(3)])
             .sort((a, b) => a[0] - b[0]);
         } else console.log(`${kind}: ${picked.length} of ${tubes} tubes found as runs of their own; mouths from the fore end`);
