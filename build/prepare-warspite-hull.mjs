@@ -28,6 +28,9 @@ const cas = (x, z, aft = 1.6) => ({ x: x > 0 ? [x - 1.6, x + 3.2] : [x - 3.2, x 
 const ha = (x, z) => ({ x: [x - 2.0, x + 2.0], y: [6.5, 9.4], z: [z - 1.9, z + 1.9], nodes: HA, hullToo: true });
 
 await prepare({
+  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
+  // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
+  pivots: {main: [[0.0, 52.31], [0.0, 38.21], [0.0, -46.12], [0.0, -60.17]]},
   name: 'Warspite', script: 'build/prepare-warspite-hull.mjs',
   src: 'assets/models/hms_warspite_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/warspiteHull.data.js',

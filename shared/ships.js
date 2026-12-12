@@ -8904,10 +8904,10 @@ export const SHIP_CLASSES = {
       // A on her forecastle and B superfiring over it, trained ahead; X
       // superfiring over Y on her quarterdeck, both trained astern; each
       // where the model stood it.
-      { id: 0, name: 'A', x: 0, z: 51.515, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 8.51 },
-      { id: 1, name: 'B', x: 0, z: 37.395, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 11.94 },
-      { id: 2, name: 'X', x: 0.039, z: -45.311, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 2, my: 9.67 },
-      { id: 3, name: 'Y', x: 0.039, z: -59.268, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 2, my: 6.63 },
+      { id: 0, name: 'A', x: 0, z: 52.31, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 8.51 },
+      { id: 1, name: 'B', x: 0, z: 38.21, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 11.94 },
+      { id: 2, name: 'X', x: 0, z: -46.12, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 2, my: 9.67 },
+      { id: 3, name: 'Y', x: 0, z: -60.17, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 2, my: 6.63 },
     ],
     gun: {
       name: '15"/42 Mk I', role: 'surface',
