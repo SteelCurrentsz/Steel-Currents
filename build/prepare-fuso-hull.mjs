@@ -22,7 +22,8 @@ const at = (x, z, y0, y1, r) => ({ x: [x - r, x + r], y: [y0, y1], z: [z - r, z 
 const CAS = [[10.635, 44.56], [11.74, 31.16], [12.04, 17.87], [12.25, 4.66], [12.4, -9.65], [12.26, -21.94], [10.24, -30.7]];
 const CASEMATES = CAS.flatMap(([x, z]) => [-1, 1].map((s) => {
   const aft = z < -15;
-  return { x: s > 0 ? [x - 1.8, 18.3] : [-18.3, -x + 1.8], y: [3.9, 6.6], z: [z - (aft ? 3.8 : 1.7), z + 1.7] };
+  // Stowed aft, their barrels reach 5.5 m abaft them.
+  return { x: s > 0 ? [x - 1.8, 18.3] : [-18.3, -x + 1.8], y: [3.9, 6.6], z: [z - (aft ? 6.0 : 1.7), z + 1.7] };
 }));
 // Her 25 mm: [x, z, foot, triple?]; on No.2, No.3, No.4 and No.5's roofs too.
 const LIGHT = [
@@ -72,7 +73,8 @@ await prepare({
     // whose barrels lie level and are cut free to elevate.
     ha: { nodes: HA, boxes: [
       { ...at(-3.59, -42.7, 15.6, 19.8, 2.4), x: [-7.6, -1.2] }, { ...at(3.59, -42.75, 15.6, 19.8, 2.4), x: [1.2, 7.6] },
-      at(-5.3, 28.4, 8.2, 12.4, 2.4), at(5.3, 28.4, 8.2, 12.4, 2.4),
+      // Abreast her pagoda, stowed pointing outboard: their barrels reach 9.1 m out.
+      { ...at(-5.3, 28.4, 8.2, 12.4, 2.4), x: [-9.6, -2.9] }, { ...at(5.3, 28.4, 8.2, 12.4, 2.4), x: [2.9, 9.6] },
     ], gun: { guns: 2, minLen: 2.5, tris: 2500, barrelTris: 400, error: 0.02, shared: true, rests: [-H, H, -H, H] } },
     aa: { nodes: AA, boxes: LIGHT.map(([x, z, y, t]) => at(x, z, y - 0.4, y + 1.7, t ? 1.5 : 1.3)),
       gun: { whole: true, tris: 900, error: 0.03 } },
