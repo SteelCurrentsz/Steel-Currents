@@ -63,6 +63,16 @@ export function bookWing(a, v) {
   return (pullOf(a) * v * v) / (vs * vs);
 }
 
+/**
+ * The wing and spar a pilot is flying to, as `substep` has them: her book
+ * just off the sea or a deck while she is still slow, else without limit.
+ */
+function wingFor(p, v) {
+  const a = p.a;
+  if (p.y < 25 && (p.v ?? v) < stallSpeed(a) * 1.6) return [bookWing(a, v), (a.gLimit ?? 5.5) * pullOf(a)];
+  return [wingPull(a, v), sparPull(a)];
+}
+
 /** What the wing will give at this speed, in g, at the game's pull. */
 export function wingPull(a, v) {
   return sharp(a) ? Math.max(SHARP_G, bookWing(a, v)) : bookWing(a, v);
@@ -558,11 +568,15 @@ export class Pilot {
     // there is pull as hard as he is going to and accept going downhill.
     const hold = holdG(Math.cos(this.bank));
     // Full back stick asks for everything the structure was stressed to.
-    const limit = sparPull(a);
+    // Turning without limit, except just off the sea or a deck and still
+    // slow: a seaplane at unstick, or a machine just off the deck, flies her
+    // book there, or she leapt off the water.
+    const book = this.y < 25 && this.v < vs * 1.6;
+    const limit = book ? (a.gLimit ?? 5.5) * pullOf(a) : sparPull(a);
     let askG = hold + this.stickPitch * (limit - 1);
     // The most this wing can pull at this speed, which is a different question
     // from the most the structure will stand.
-    const wingG = Math.max(0.15, wingPull(a, this.v));
+    const wingG = Math.max(0.15, book ? bookWing(a, this.v) : wingPull(a, this.v));
     let maxG = Math.min(wingG, limit);
     // And the most it will take the other way: a wing is built to be loaded
     // one way up.
@@ -608,7 +622,7 @@ export class Pilot {
     } else if (acc > 1e-6) {
       // Rate-limited, because an aeroplane has mass and a tailplane: she
       // swings her nose as fast as her elevator will move it and no faster.
-      const w = Math.min(acc / v, sharp(a) ? Math.max(rate, SHARP_RATE) : Math.max(rate, 0.35));
+      const w = Math.min(acc / v, sharp(a) && !book ? Math.max(rate, SHARP_RATE) : Math.max(rate, 0.35));
       const axis = cross(F, { x: ax / acc, y: ay / acc, z: az / acc });
       rotate(F, axis, w * s);
       rotate(U, axis, w * s);
@@ -874,8 +888,7 @@ export function instruct(p, aim) {
 
   const a = p.a;
   const v = Math.max(20, p.v);
-  const wingG = wingPull(a, v);
-  const limit = sparPull(a);
+  const [wingG, limit] = wingFor(p, v);
   const span = Math.max(1, limit - 1);
   const agility = p.agility || 1;
   const rmax = Math.max(0.1, rollRate(a, p.v) * agility);
@@ -1021,8 +1034,7 @@ function smooth(a, b, x) {
 export function pullTop(p) {
   const a = p.a;
   const v = Math.max(20, p.v);
-  const wingG = wingPull(a, v);
-  const limit = sparPull(a);
+  const [wingG, limit] = wingFor(p, v);
   const hold = holdG(Math.cos(p.bank));
   return Math.max(0, Math.min(1, (Math.min(wingG * 0.97, limit) - hold) / Math.max(1, limit - 1)));
 }

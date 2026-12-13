@@ -309,7 +309,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   to `SHARP_RATE` (3.2 rad/s), and a hard pull never buffets or departs her.
   Only a `postStall` jet's nose still goes up past the stall by hand (a cobra),
   read off her book wing (`bookWing`). Player and AI alike (dogfight.js
-  throws its manoeuvres sooner, `threat.R < 900`, `cool` 1.2-2.2 s); the
+  throws its manoeuvres sooner, `threat.R < 900`, `cool` 1.2-2.2 s). Just off
+  the sea or a deck (under 25 m) and slow (under 1.6 x stall) she flies her
+  book (`wingFor`), or a seaplane leapt off the water at unstick. The
   arrow keys swing the view at 1.8 rad/s, so holding Up loops her.
 - Set pieces (`MANEUVERS`): the old seven plus `hammerhead` (stall turn) and,
   past the stall, `cobra`, `bell` (Kvochur) and `kulbit`. `Pilot.ps` is her
