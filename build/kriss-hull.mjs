@@ -301,7 +301,40 @@ export async function prepare(cfg) {
     }
     console.log(`plates: ${cfg.plates.length} put in`);
   }
-  if (cfg.reshape || cfg.plates) {
+  // `posts: [{ x, z, y: [a, b], r, sides, like }]`: an upright round post
+  // the model leaves out (a mast's leg its platforms hang off in the air),
+  // capped both ends, painted and grouped as the model's face nearest `like`
+  // (or its own middle).
+  if (cfg.posts) {
+    const { P, T } = model;
+    for (const po of cfg.posts) {
+      const S = po.sides || 16, [y0, y1] = po.y;
+      const like = po.like || [po.x, (y0 + y1) / 2, po.z];
+      let best = -1, bd = Infinity;
+      for (let t = 0; t < T.length / 3; t++) {
+        let d = 0;
+        for (let c = 0; c < 3; c++) d += ((P[T[t * 3] * 3 + c] + P[T[t * 3 + 1] * 3 + c] + P[T[t * 3 + 2] * 3 + c]) / 3 - like[c]) ** 2;
+        if (d < bd) { bd = d; best = t; }
+      }
+      const tri = (a, b, c) => { T.push(a, b, c); model.G.push(model.G[best]); model.L.push(model.L[best]); model.M.push(model.M[best]); };
+      const put = (x, y, z, n, u, v) => { P.push(x, y, z); model.N.push(...n); if (model.NS) model.NS.push(...n); model.UV.push(u, v); return P.length / 3 - 1; };
+      // Its side: each strip of its own points, so it shades round.
+      for (let s = 0; s < S; s++) {
+        const q = [s, s + 1].map((k) => { const a = (k / S) * 2 * Math.PI; return [Math.cos(a), Math.sin(a)]; });
+        const [a, b] = q.map(([c, sn], k) => [put(po.x + po.r * c, y0, po.z + po.r * sn, [c, 0, sn], (s + k) / S, 0),
+          put(po.x + po.r * c, y1, po.z + po.r * sn, [c, 0, sn], (s + k) / S, 1)]);
+        tri(a[0], a[1], b[1]); tri(a[0], b[1], b[0]);
+      }
+      // Its ends.
+      for (const [y, up] of [[y0, -1], [y1, 1]]) {
+        const c = put(po.x, y, po.z, [0, up, 0], 0.5, 0.5);
+        const ring = Array.from({ length: S }, (_, k) => { const a = (k / S) * 2 * Math.PI; return put(po.x + po.r * Math.cos(a), y, po.z + po.r * Math.sin(a), [0, up, 0], 0.5, 0.5); });
+        for (let k = 0; k < S; k++) (up > 0 ? tri(c, ring[(k + 1) % S], ring[k]) : tri(c, ring[k], ring[(k + 1) % S]));
+      }
+    }
+    console.log(`posts: ${cfg.posts.length} put in`);
+  }
+  if (cfg.reshape || cfg.plates || cfg.posts) {
     model.O = Array.from({ length: model.T.length / 3 }, (_, i) => i);
     SOURCE.T = model.T.slice(); SOURCE.M = model.M.slice(); SOURCE.nv = model.P.length / 3;
   }

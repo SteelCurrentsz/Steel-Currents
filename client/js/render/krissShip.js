@@ -413,7 +413,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   function armour(g) {
     const inside = (o) => { o.userData.inside = true; return o; };
     const at = (z, y, in_) => Math.max(0.4, shellAt((2 * z) / LOA, y) - in_);
-    const N = 60;
+    const N = 30;
     const [z0, z1] = AR.citadel;
     const deck = AR.deck, foot = AR.foot;
     // Her armour deck at `deck`, but never above her own deck: where her

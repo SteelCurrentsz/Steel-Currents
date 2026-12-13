@@ -60,6 +60,10 @@ await prepare({
   // across, some of them standing near upright, and the sixteen wires of her aerial
   // between her masts as runs of 56 faces: they are wires all the same.
   rigging: { y: 16, across: 0.35, skin: 0.7, upright: true, faces: 64 },
+  // Her tripod's main leg, which the model leaves out: from the roof of her
+  // bridge up through her two platforms to the floor of her spotting top,
+  // which otherwise hung in the air.
+  posts: [{ x: 0, z: 24.0, y: [23.9, 34.75], r: 0.5, like: [0, 31, 24] }],
   kinds: {
     // Her three twin 15-inch Mk I: A on her forecastle and B superfiring over
     // it, trained ahead, and Y on her quarterdeck, trained astern. Taken in

@@ -793,6 +793,20 @@ before picking, and take only your own side's:
 - The KGV's and Lion's 5.25-inch: the model draws no barrels, so the Dido's
   twin 5.25-inch is borrowed (`borrowGuns(..., { retrain: false })` keeps
   the model's rests). The KGV has no Bofors now (owner's asking).
+- Taller hulls (Lorraine +2.0 m, Großer Kurfürst +3.5 m, owner's asking):
+  `raised(cfg, { by, deck })` (build/raise-freeboard.mjs) stretches her side
+  between the waterline and `deck` and lifts everything above it whole; her
+  draught stays. It maps every `y` in her config, so boxes still fit. Her
+  class's `my`, her render file's `armour.deck`, her catapult
+  (seaplaneFits.js) and her scout's `runHeight` went up with her.
+- `posts: [{ x, z, y: [a, b], r }]` (kriss-hull): an upright round post the
+  model leaves out. The Repulse's foremast main leg, which her platforms hung
+  off in the air. Her 0.3 m "rods" there are her shrouds, drawn as wires.
+- A funnel's soot plate (`funnelMouths.js`) is measured by
+  `node build/funnel-mouths.mjs <ship>`. The Hipper's was left from her old
+  model and stood out past her funnel as a black disc; re-measured, she has none.
+- krissShip's armour strip stays at 30 stations: at 60, one landed on the
+  Fuso's quarter where her lines are fuller than her plating.
 
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
