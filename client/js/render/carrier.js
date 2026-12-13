@@ -301,8 +301,11 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
         const ry = Math.atan2(bx - ax, bz - az);
         const top = deckAt(l.z + (az + bz) / 2);
         box(g, M.steelDark, 0.3, 0.16, len, (ax + bx) / 2, top + 0.06, l.z + (az + bz) / 2, ry);
-        box(g, M.steelDark, 0.24, top - HANGAR_TOP, len, (ax + bx) / 2, (top + HANGAR_TOP) / 2, l.z + (az + bz) / 2, ry).userData.inside = true;
+        // The trunk down to her hangar -- unless the model draws its own
+        // (`trunk: false`), when this stood just outboard of it.
+        if (l.trunk !== false) box(g, M.steelDark, 0.24, top - HANGAR_TOP, len, (ax + bx) / 2, (top + HANGAR_TOP) / 2, l.z + (az + bz) / 2, ry).userData.inside = true;
       }
+      if (l.trunk === false) continue;
       for (const sgn of [-1, 1]) {
         for (const dz of [-l.hd + 1.6, l.hd - 1.6]) {
           const top = deckAt(l.z + dz);
@@ -385,8 +388,17 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       if (inWell(z, 0.4)) continue;
       box(g, M.steelDark, w * 2 - 0.4, 0.32, 0.28, 0, y1 - 0.2, z).userData.inside = true;
     }
-    // The bulkheads of her gallery deck over it, up to her flight deck.
-    const gh = (z) => hangarHalf(z, HANGAR + 0.5, FD - 0.2);
+    // The bulkheads of her gallery deck over it, up to her flight deck --
+    // unless the model draws its own there (`hangar.gallery: false`).
+    if (H.gallery === false) return;
+    // Beside a lift whose trunk is the model's own, just inside its line,
+    // behind the model's walls: outboard of them it stood in her open gallery.
+    const own = LIFTS.filter((l) => l.trunk === false && !l.x);
+    const gh = (z) => {
+      const w = hangarHalf(z, HANGAR + 0.5, FD - 0.2);
+      const l = own.find((q) => Math.abs(z - q.z) < q.hd + 1.5);
+      return l ? Math.min(w, l.hw - 0.3) : w;
+    };
     const w = strip();
     for (let i = 0; i < N; i++) {
       const za = z0 + ((z1 - z0) * i) / N, zb = z0 + ((z1 - z0) * (i + 1)) / N;

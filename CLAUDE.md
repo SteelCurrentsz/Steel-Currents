@@ -303,6 +303,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   their book g, `wingPull`/`sparPull`, used by `substep`, `instruct` and
   `pullTop`), so neither out-turns the other in the same machine. Cruise
   flights still turn on `sustainBank` (aero.js), unchanged.
+- Turning without limit (owner's asking, 13 Dec 2026): every aeroplane but a
+  heavy stressed to 3.2 g or less (`sharp(a)`) may pull `SHARP_G` (12) g at
+  any speed (`wingPull`/`sparPull` floor), her elevator swings her nose at up
+  to `SHARP_RATE` (3.2 rad/s), and a hard pull never buffets or departs her.
+  Only a `postStall` jet's nose still goes up past the stall by hand (a cobra),
+  read off her book wing (`bookWing`). Player and AI alike (dogfight.js
+  throws its manoeuvres sooner, `threat.R < 900`, `cool` 1.2-2.2 s); the
+  arrow keys swing the view at 1.8 rad/s, so holding Up loops her.
 - Set pieces (`MANEUVERS`): the old seven plus `hammerhead` (stall turn) and,
   past the stall, `cobra`, `bell` (Kvochur) and `kulbit`. `Pilot.ps` is her
   nose's angle off her path beyond her wing's (added in `attitudeAlpha`, so
@@ -799,6 +807,14 @@ before picking, and take only your own side's:
   draught stays. It maps every `y` in her config, so boxes still fit. Her
   class's `my`, her render file's `armour.deck`, her catapult
   (seaplaneFits.js) and her scout's `runHeight` went up with her.
+- Carriers' insides (13 Dec 2026, the "every ship has an inside" test had
+  stopped at the Shinano, hiding the Graf Zeppelin, Shōkaku and Hornet behind
+  her): carrier.js lays her belt and armour deck inside the narrower side
+  (`platingAt`, her lines' inner plating); `hangar.gallery: false` leaves the
+  gallery bulkheads to the model, `trunk: false` on a lift its trunk (the
+  Shōkaku's No.1 and No.3; her gallery bulkheads go just inside the well
+  beside them). Shinano's deckhead 12.5, Hornet's gallery bulkheads to
+  FD - 0.3 (both lay on seams), Graf Zeppelin's deckhead 15.0.
 - Ōyodo's No.2 is drawn as her No.1 (`drawAs: { 1: 0 }`, `rests: [0, 0]`):
   its own barrels are pieces with a gap before their chases and its cut stood
   trained aft. A mounting box's `not` box may carry `nodes` to leave out only

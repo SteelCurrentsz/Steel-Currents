@@ -33,11 +33,13 @@ const SHIP = carrier({
   paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // No.1, forward, abaft her island.
-    { z: 45.0, hw: 7.0, hd: 7.8, ch: 2.0 },
+    // (No.1 and No.3's trunks are the model's own: carrier.js's stood out
+    // past their walls into her open gallery.)
+    { z: 45.0, hw: 7.0, hd: 7.8, ch: 2.0, trunk: false },
     // No.2, amidships.
     { z: -17.0, hw: 6.5, hd: 6.5, ch: 1.6 },
     // And No.3, aft: the one that works her launches and recoveries.
-    { z: -80.5, hw: 6.5, hd: 7.0, ch: 1.8 },
+    { z: -80.5, hw: 6.5, hd: 7.0, ch: 1.8, trunk: false },
   ],
   // Her upper hangar, under her flight deck.
   hangar: { y: 9.2, top: 13.8, z: [-92, 90], hw: 11.0 },
