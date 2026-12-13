@@ -505,7 +505,14 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   // ------------------------------------------------------ her armour ----
   function armour(g) {
     const inside = (o) => { if (o) o.userData.inside = true; return o; };
-    const at = (z, y, in_) => Math.max(0.4, shellAt((2 * z) / LOA, y) - in_);
+    // Inside the narrower of her two sides: her half-breadth is the wider
+    // one's, and where a sponson or gallery makes her wider to one side (the
+    // Shinano's port side amidships, 1.6 m) the belt came out through the
+    // other's plating.
+    const at = (z, y, in_) => {
+      const s = shellAt((2 * z) / LOA, y), p = platingAt(z, y);
+      return Math.max(0.4, (p > 0 ? Math.min(s, p) : s) - in_);
+    };
     const N = 56;
     const [z0, z1] = CIT.z;
     const belt = strip();

@@ -36,7 +36,7 @@ const SHIP = carrier({
     { z: -65.0, hw: 7.5, hd: 7.0, ch: 0.5 },
   ],
   // Her one hangar, under her armoured flight deck.
-  hangar: { y: 7.0, top: 12.6, z: [-104, 104], hw: 12.0 },
+  hangar: { y: 7.0, top: 12.5, z: [-104, 104], hw: 12.0 },
   // The Yamato's belt and armour deck under her.
   citadel: { z: [-80, 82], deck: 6.0, top: 6.6, foot: -4.2 },
 });
