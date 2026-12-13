@@ -44,6 +44,12 @@ await prepare({
   deckFallback: 10.0, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   weldHalves: true,
   wireTubes: {},
+  // Not the ladders up her gunhouses' faces: their rails were taken for
+  // wires and left standing in her hull when a turret trained.
+  rigging: { not: [
+    { x: [-5, 5], y: [7.5, 10.6], z: [53, 56] }, { x: [-5, 5], y: [8.7, 12.8], z: [32.8, 35.9] },
+    { x: [-5, 5], y: [7.3, 10.5], z: [-54.8, -51.7] },
+  ] },
   innards: {},
   floaters: {},
   // The model's two catapult girders on her fantail, which cannot train:
