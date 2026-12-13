@@ -413,15 +413,31 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   function armour(g) {
     const inside = (o) => { o.userData.inside = true; return o; };
     const at = (z, y, in_) => Math.max(0.4, shellAt((2 * z) / LOA, y) - in_);
-    const N = 30;
+    const N = 60;
     const [z0, z1] = AR.citadel;
-    const top = AR.deck, foot = AR.foot;
+    const deck = AR.deck, foot = AR.foot;
+    // Her armour deck at `deck`, but never above her own deck: where her
+    // weather deck runs lower than that (a quarterdeck a step down, a well),
+    // it stood up through her planking as a grey sheet. Read off her surface
+    // across her breadth, a well or hatch more than 3 m down left out.
+    const topAt = (z) => {
+      const hw = at(z, deck, AR.inset);
+      let low = Infinity;
+      for (let u = -1; u <= 1.001; u += 0.1) {
+        const sy = surface.surfaceY(u * hw, z);
+        if (sy != null && Number.isFinite(sy) && sy > deck - 3) low = Math.min(low, sy);
+      }
+      return Math.max(foot + 0.5, Math.min(deck, low - 0.25));
+    };
+    const tops = new Map();
+    const top = (z) => { const k = Math.round(z * 100); if (!tops.has(k)) tops.set(k, topAt(z)); return tops.get(k); };
     const side = strip();
     for (let i = 0; i < N; i++) {
       const za = z0 + ((z1 - z0) * i) / N, zb = z0 + ((z1 - z0) * (i + 1)) / N;
+      const ta = top(za), tb = top(zb);
       for (const sgn of [-1, 1]) {
-        side.quad([sgn * at(za, top, AR.inset), top, za], [sgn * at(za, foot, AR.inset), foot, za],
-          [sgn * at(zb, foot, AR.inset), foot, zb], [sgn * at(zb, top, AR.inset), top, zb], [-sgn, 0, 0]);
+        side.quad([sgn * at(za, ta, AR.inset), ta, za], [sgn * at(za, foot, AR.inset), foot, za],
+          [sgn * at(zb, foot, AR.inset), foot, zb], [sgn * at(zb, tb, AR.inset), tb, zb], [-sgn, 0, 0]);
       }
     }
     inside(side.mesh(g, M.armour));
@@ -445,14 +461,14 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       }
       inside(liner.mesh(g, M[L0.paint || 'cave']));
     }
-    for (const up of [true, false]) inside(sheet(g, M.armour, z0, z1, (z) => at(z, top, AR.inset), () => top + (up ? 0.05 : -0.05), 20, up));
+    for (const up of [true, false]) inside(sheet(g, M.armour, z0, z1, (z) => at(z, top(z), AR.inset), (z) => top(z) + (up ? 0.05 : -0.05), N, up));
     if (AR.barbette) {
       for (const s of D.MOUNTS[main] || []) {
         // Up to her deck and no higher: above it the barbette is the model's
         // own, and a cylinder of armour stood round it shows.
-        const t = Math.min(s.y - 0.3, deckOver((2 * s.z) / LOA) - 0.15);
-        if (t <= top) continue;
-        inside(cyl(g, M.armour, AR.barbette, AR.barbette, t - top, s.x, (t + top) / 2, s.z, 20));
+        const t = Math.min(s.y - 0.3, deckOver((2 * s.z) / LOA) - 0.15), b = top(Math.min(z1, Math.max(z0, s.z)));
+        if (t <= b) continue;
+        inside(cyl(g, M.armour, AR.barbette, AR.barbette, t - b, s.x, (t + b) / 2, s.z, 20));
       }
     }
   }

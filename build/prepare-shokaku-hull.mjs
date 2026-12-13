@@ -48,6 +48,11 @@ await prepare({
   // Her island, forward of amidships on her starboard side.
   carrier: { minY: 13, island: { x0: -21, x1: -10.2, z0: 21, z1: 57, face: -10.6 } },
   floaters: {}, wireTubes: {}, innards: {},
+  // At the owner's asking: her flight deck stopped short of her island, a
+  // slot half a metre to a metre wide down into her along its inboard foot.
+  // Plated across just under her deck (more than `carrier.tol` under it, or
+  // it would be taken up with the model's flight deck).
+  plates: [{ y: 14.62, x: [-12.6, -10.7], z: [22.5, 58], like: [-13, 18, 40] }],
   kinds: {
     // Her eight 10 cm/65 Type 98 twins, four a side in sponsons under her
     // deck edge: the Akizukis' gun, which the model gives her.

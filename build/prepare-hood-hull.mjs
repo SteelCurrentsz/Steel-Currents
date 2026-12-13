@@ -37,10 +37,12 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint, paintLines: [0, BOOT],
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   weldHalves: true,
-  wireTubes: {},
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay, shroud and
+  // aerial off her, and what they carried; masts and yards stay.
+  noWires: {},
   // Not her gunhouses: the rails of B's ladder up her face were taken for
   // wires and left standing in her hull when she trained.
-  rigging: { not: [
+  rigging: { faces: 64, across: 0.35, skin: 1.3, upright: true, flatBelow: 60, sag: 0.07, not: [
     { x: [-6, 6], y: [5, 16], z: [68, 91] }, { x: [-6, 6], y: [8, 17], z: [53, 76] },
     { x: [-6, 6], y: [5, 13], z: [-88, -65] }, { x: [-6, 6], y: [2, 10], z: [-103, -80] },
   ] },
@@ -48,7 +50,10 @@ await prepare({
   floaters: {},
   // Her mainmast's topgallant is a pole too thin to draw and two flat
   // yards on it, which stood in the sky with nothing under them.
-  removeFaces: [{ node: 6 }, { x: [-0.6, 0.6], y: [43.1, 48.5], z: [-31.6, -29.1] }],
+  removeFaces: [{ node: 6 }, { x: [-0.6, 0.6], y: [43.1, 48.5], z: [-31.6, -29.1] },
+    // The aerial spreader standing between her funnels, a V of rods on her
+    // centreline: her aerials are off her (13 Dec 2026), so it carried nothing.
+    { x: [-0.3, 0.3], y: [23.5, 33.5], z: [7.0, 19.0] }],
   // X turns on her barbette, half a metre abaft the middle of her foot.
   pivots: { main: [null, null, [0, -73.14], null] },
   kinds: {

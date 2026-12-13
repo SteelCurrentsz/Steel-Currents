@@ -41,6 +41,15 @@ await prepare({
   wireTubes: {},
   innards: {},
   floaters: {},
+  // At the owner's asking: the boat swung out on its davits at each side of
+  // her boat deck, davits and all, and the screen standing along the boat
+  // deck's edge before her boats.
+  removeFaces: [
+    ...[236, 238, 430, 446].map((node) => ({ node, x: [-20, 20], y: [6, 13], z: [11, 19.5] })),
+    { node: 262, x: [-13, 13], y: [8.2, 11.4], z: [-14.6, 39] },
+    // and the screen's posts.
+    { node: 222, x: [7, 11], y: [8.4, 11.2], z: [-4, 5] }, { node: 222, x: [-11, -7], y: [8.4, 11.2], z: [-4, 5] },
+  ],
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.005, amax: 2.0,
   rigging: { y: 14 },
   kinds: {

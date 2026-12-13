@@ -773,6 +773,27 @@ before picking, and take only your own side's:
   Only their `main` mountings were spliced into the three ships' hull and
   skin data.
 
+## Fix pass (13 Dec 2026, the owner's list of holes, wires and removals)
+
+- `plates` (kriss-hull): flat two-sided plates closing a gap the model
+  leaves open (Takao, Ise, Owari, Shōkaku, Sōryū, Implacable), in her own
+  metres. On a carrier put them more than `carrier.tol` under her flight
+  deck (else they come up with the model's deck) and, outside her island
+  box, more than 0.35 m under (else carved off her runway); a plate standing
+  alone wants a `floaters.keep` box.
+- Hull sections whose bottoms don't meet (light through the seams):
+  `loftBottom` (build/loft-bottom.mjs) as `reshape`, `hull` a regex or an
+  array of node numbers (Yubari, Tenryu, Kitakami, Mutsu).
+- A full rebuild of an older ship often moves her guns (the script has
+  drifted since she was checked): compare `GUNS`/`MOUNTS` with git and put
+  the checked ones back where nothing about her guns was asked for.
+- krissShip's armour deck and barbette feet now sit under the deck the
+  surface reports (`topAt`), so the bluish armour sheet no longer stands
+  above a lower deck (the Napoli's and Warspite's "deck plates").
+- The KGV's and Lion's 5.25-inch: the model draws no barrels, so the Dido's
+  twin 5.25-inch is borrowed (`borrowGuns(..., { retrain: false })` keeps
+  the model's rests). The KGV has no Bofors now (owner's asking).
+
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
 

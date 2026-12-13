@@ -36,9 +36,12 @@ await prepare({
   paint: inSatsuma((f) => (f.up && !f.kind && f.cy > 2 && f.cy < 12 && f.ny > 0.97 ? 'deck' : ijnPaint({ ...f, up: false }))),
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {},
-  wireTubes: {},
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay, shroud and
+  // aerial off her, and what they carried; masts and yards stay.
+  // Her mainmast abaft her funnel is a frame of rods drawn like her stays: it stays.
+  noWires: { keep: [{ x: [-6.5, 6.5], y: [9, 30], z: [-41, -28] }] },
   innards: {},
-  rigging: { y: 14 },
+  rigging: { faces: 64, across: 0.35, skin: 1.3, upright: true, flatBelow: 60, sag: 0.07, y: 8 },
   // The flag the model flies: a flat sheet that wanted its picture, grey
   // in her paint.
   removeFaces: [{ node: 11, x: [-0.1, 0.1], y: [22.3, 24.4], z: [-36.6, -33.8] },

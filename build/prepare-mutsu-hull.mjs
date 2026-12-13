@@ -16,6 +16,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-mutsu-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { loftBottom } from './loft-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs';
 import { SHIP_CLASSES } from '../shared/ships.js';
 
@@ -46,6 +47,11 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckRuns: [{ z: [-49, 46], y: 6.5 }],
   deckFallback: 7.0, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Her hull is drawn in sections (nodes 228-236) whose bottoms don't meet:
+  // light showed through the cracks between them along her bilges. Under
+  // water she is plated again in one skin lofted through them
+  // (build/loft-bottom.mjs), from forward of her skegs.
+  reshape: (model) => loftBottom(model, { hull: [228, 230, 232, 234, 236], aft: -90 }),
   floaters: {},
   wireTubes: {},
   innards: {},

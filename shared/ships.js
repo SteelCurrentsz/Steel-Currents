@@ -8342,7 +8342,7 @@ export const SHIP_CLASSES = {
     // quadruple turrets, A forward and Y aft, and a twin, B, superfiring over
     // A -- on a hull 227 metres long that made twenty-eight knots. Sixteen
     // 5.25-inch dual-purpose in eight twin turrets, four a side; and by 1945
-    // four octuple pom-poms, two quadruple Bofors and thirty-six Oerlikons.
+    // four octuple pom-poms and thirty-six Oerlikons.
     //
     // She is drawn off the Lion's model, her successor's, brought to her
     // length (see kgv.js and build/prepare-kgv2-hull.mjs), with her own
@@ -8445,13 +8445,8 @@ export const SHIP_CLASSES = {
             { x: 6.898, z: 0.004, angle: 1.57, arc: 3, rest: -0.2634, guns: 8, my: 16.39 },
             { x: -6.947, z: 0.003, angle: -1.57, arc: 3, rest: -0.2446, guns: 8, my: 16.39 },
           ] },
-        // Her two quadruple Bofors, a pair on her quarterdeck abaft Y.
-        { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.26, range: 3400, piece: 'bofors',
-          elev: { min: -0.26, max: 1.57 },
-          mounts: [
-            { x: 4.6, z: -84.5, angle: 1.57, arc: 3, rest: Math.PI / 2, guns: 4, copy: true, y: 6.46, my: 8.39 },
-            { x: -4.65, z: -84.5, angle: -1.57, arc: 3, rest: -Math.PI / 2, guns: 4, copy: true, y: 6.44, my: 8.37 },
-          ] },
+        // (The two quadruple Bofors on her quarterdeck abaft Y are taken off
+        // at the owner's asking.)
         // Her thirty-six Oerlikons, each the sculpt's own stood on the seat
         // given (`copy`, `y`): ten along her forecastle and eight on her
         // quarterdeck and abreast her after superstructure, on her deck; six
@@ -8526,7 +8521,6 @@ export const SHIP_CLASSES = {
       secondary: { caliber: 133, label: '5.25"', barrels: 16, rounds: 6400 },
       tertiary: [
         { caliber: 40, label: '2-pdr', barrels: 32, rounds: 57600 },
-        { caliber: 40, label: '40mm', barrels: 8, rounds: 9600 },
         { caliber: 20, label: '20mm', barrels: 36, rounds: 86400 },
       ],
     },

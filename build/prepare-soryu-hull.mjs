@@ -47,12 +47,19 @@ await prepare({
   // Her flight deck is flat but for its after end, which the model rounds
   // down six-tenths of a metre over its last seven: laid along that too.
   carrier: { minY: 9, island: { x0: -20, x1: -8.5, z0: 24, z1: 44, face: -9 }, profile: [[-111.25, 12.15], [-104.55, 12.75], [120, 12.75]] },
+  // At the owner's asking: a slot right down through her at the after foot
+  // of her island, between its platform and her flight deck. Plated across
+  // just under her deck (more than `carrier.tol` under it, or it would be
+  // taken up with the model's flight deck).
+  plates: [{ y: 12.6, x: [-14.4, -11.8], z: [41.6, 43.0], like: [-12, 16, 36] }],
   // Her radio masts, lowered flat at her deck edge, stand a hand clear of
   // what carries them; and the struts under the after end of her flight
   // deck are left hanging when the model's deck is taken off for carrier.js's.
   floaters: { keep: [
     { x: [-16.5, -13.4], y: [20, 20.4], z: [-72, -40] }, { x: [13.3, 16.3], y: [20, 20.4], z: [-70, -37] },
     { x: [5.5, 15.5], y: [0.5, 12.6], z: [-95.5, -85.5] }, { x: [-15.6, -11.9], y: [11.6, 12.5], z: [-95.2, -88.8] },
+    // (And the plate across the slot abaft her island, below.)
+    { x: [-14.5, -11.7], y: [12.5, 12.7], z: [41.5, 43.1] },
   ] },
   wireTubes: {},
   innards: {},

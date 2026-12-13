@@ -46,7 +46,10 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {},
-  wireTubes: {},
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay, shroud and
+  // aerial off her, and what they carried; masts and yards stay.
+  // Her foremast's tripod legs are drawn as rods like her stays: they stay.
+  noWires: { keep: [{ x: [-3.6, 3.6], y: [18.5, 32.6], z: [17.9, 20.7] }] },
   // Her shell's node (90) carries her compartments too: bulkheads of a face
   // or two that come out through her bow, and her platform decks.
   innards: { runs: [90], small: 8, below: 8.5 },
@@ -54,12 +57,15 @@ await prepare({
   // metre long with points pulled out of it (wedges hanging down across her
   // boot topping), and node 26, a strip along her waterline lying over it.
   // Her shell (node 90) is whole without them.
-  removeFaces: [{ node: 4 }, { node: 26 }],
+  removeFaces: [{ node: 4 }, { node: 26 },
+    // The fan of aerial leads abaft her fore funnel, drawn as one run of long
+    // narrow faces: its aerial is off her, so it stood in the air.
+    { x: [-3.4, 3.4], y: [17.7, 38.2], z: [9.5, 14.9], minLen: 2, thin: 0.5 }],
   // Her shell's faces are big: every one is cut along her paint lines.
   cutAll: true,
   // Her wires are what is long and thin over her bridge and her mastheads,
   // not B's barrels, which run out long and thin over A's roof.
-  rigging: { y: 16 },
+  rigging: { faces: 64, across: 0.35, skin: 0.7, upright: true, flatBelow: 60, y: 16 },
   kinds: {
     // Her three twin 15-inch Mk I: A on her forecastle and B superfiring over
     // it, trained ahead, and Y on her quarterdeck, trained astern. Taken in

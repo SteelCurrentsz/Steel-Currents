@@ -45,6 +45,19 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 6.0, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {}, wireTubes: {}, innards: {},
+  // At the owner's asking: the model leaves passages open right through her
+  // bridge, port to starboard, and sky showed through them. Closed on her
+  // centreline.
+  // Also: a slot through her at her funnel's front; a seam a hand deep along
+  // both sides between her hull's top edge and the plating over it, where
+  // her tubes lie; and her port side under her bridge, which the model
+  // leaves open (her starboard side stands at 6.24 m there).
+  plates: [
+    { x: 0, y: [19.3, 21.0], z: [25.6, 26.9] }, { x: 0, y: [15.3, 17.8], z: [26.2, 27.8] },
+    { x: 0, y: [6.9, 10.15], z: [5.5, 6.5] },
+    { x: 9.28, y: [6.88, 7.14], z: [9.8, 19.2] }, { x: -9.28, y: [6.88, 7.14], z: [9.8, 19.2] },
+    { x: 6.24, y: [4.7, 7.1], z: [26.3, 32.2], like: [-6.24, 6, 29] },
+  ],
   // Her rigging a card of its own: a line a layer's eye looks past.
   wireCards: true,
   // Her stays come down to her quarterdeck, under the rigging pass's 6 m.

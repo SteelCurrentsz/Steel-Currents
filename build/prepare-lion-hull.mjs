@@ -18,6 +18,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-lion-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { borrowGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 const TURRETS = [92, 93, 94, 122];
@@ -44,6 +45,9 @@ await prepare({
   deckFallback: 9, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {},
   wireTubes: {},
+  // At the owner's asking, the director standing over X's roof, a box in
+  // the air abaft his barbette (node 39), as on the King George V.
+  removeFaces: [{ node: 39, x: [2.4, 8.2], y: [9.5, 16.2], z: [-59.7, -55.8] }],
   // Her skeleton's bulkheads are drawn in with her shell (nodes 25, 98) and
   // come out through her plating at her bow; her topside (63) is her side.
   innards: { runs: [25, 98] },
@@ -77,3 +81,9 @@ await prepare({
     ], gun: { whole: true, tris: 2000, error: 0.01 } },
   },
 });
+
+// The model draws her twin 5.25-inch with no barrels out of their ports: the
+// Dido's own drawing of the same gun (a twin 5.25-inch Mk I, barrels and all)
+// stands in, in the Satsuma's grey (build/borrow-guns.mjs), at the owner's
+// asking.
+await borrowGuns('client/js/render/lionHull.data.js', { sec: ['dido', 'main'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });

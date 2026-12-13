@@ -57,8 +57,12 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // Whatever hangs clear of her goes.
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay, shroud and
+  // aerial off her, and what they carried; masts and yards stay.
+  // Her main topmast is a pole and frame of rods drawn like her stays: it stays.
+  noWires: { keep: [{ x: [-3, 3], y: [27, 40.5], z: [-21.5, -14] }] },
   floaters: {},
-  rigging: { y: 16 },
+  rigging: { faces: 200, across: 0.35, skin: 1.3, upright: true, flatBelow: 60, sag: 0.07, y: 6.5 },
   kinds: {
     // Her four twin 15-inch Mk I: A on her forecastle and B superfiring over
     // it, trained ahead; X superfiring over Y aft, both trained astern. A and
