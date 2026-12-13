@@ -2968,6 +2968,10 @@ async function offlineState() {
     if (!st) { sayOffline('Saving for offline play…', false); }
     else if (!st.shell) {
       sayOffline(`Saving for offline play… ${Math.round(100 * st.shellHave / st.shellOf)}%`, false);
+    } else if (!st.filled && st.full) {
+      // Out of room: asking again would only fetch what cannot be kept.
+      sayOffline(`Offline ready · ${Math.floor(100 * st.filesHave / st.filesOf)}% of ships saved (device storage full)`, true);
+      return;
     } else if (!st.filled) {
       // Asked again every time: a browser stops an idle worker part way
       // through, and the fill goes on from where it was only when asked.
