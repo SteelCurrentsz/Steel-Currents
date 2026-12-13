@@ -238,8 +238,8 @@ export const SEAPLANE_FITS = {
     cut: [[1.6, 17, 9.0, 14.5, 4, 14]],
   },
   lorraine: {
-    aero: 'loire', at: [0, 4.0, -68], base: PI, back: -3, front: 11, out: 0.9,
-    cut: [[-4.6, 4.2, 3.0, 6.5, -71, -58]],
+    aero: 'loire', at: [0, 6.0, -68], base: PI, back: -3, front: 11, out: 0.9,
+    cut: [[-4.6, 4.2, 5.0, 8.5, -71, -58]],
   },
   kirov: {
     aero: 'kor1', at: [0, 10.6, -1], base: 0, back: -9.5, front: 9.5, out: 1.2,

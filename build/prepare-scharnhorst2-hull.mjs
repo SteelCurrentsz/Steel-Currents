@@ -35,12 +35,18 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint, paintLines: [0, BOOT],
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   weldHalves: true,
-  wireTubes: {},
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay and aerial off her.
+  noWires: {},
+  // Her stays and shrouds are rods a hand across, some standing near upright.
+  rigging: { faces: 64, across: 0.35, skin: 0.7, upright: true, flatBelow: 60 },
   innards: {},
   floaters: {},
   // The game's flag at her stern (node 2), and the Arado the model sits on
   // her catapult (nodes 4, 12, 14, 16, 18): she flies none here.
-  removeFaces: [{ node: 2 }, { node: 4 }, { node: 12 }, { node: 14 }, { node: 16 }, { node: 18 }],
+  removeFaces: [{ node: 2 }, { node: 4 }, { node: 12 }, { node: 14 }, { node: 16 }, { node: 18 },
+    // The aerial cage round her foremast, over her forward tower: rods drawn
+    // as long narrow faces (13 Dec 2026, no rigging on her).
+    { x: [-11, 11], y: [12.4, 27.5], z: [5.5, 19.5], minLen: 1.5, thin: 0.5 }],
   // Her turrets turn on their barbettes (build/turn-audit.html: the ring and
   // the gunhouse's own round wall agree), forward of the middle of their feet.
   pivots: {

@@ -14,6 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-yubari-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { loftBottom } from './loft-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true });
@@ -30,6 +31,11 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000,
+  // Her hull is drawn in four sections (nodes 18, 62, 74, 41, stern to bow)
+  // whose bottoms don't meet: light showed through the cracks between them
+  // under her. Under water she is plated again in one skin lofted through
+  // them (build/loft-bottom.mjs), from forward of her screws.
+  reshape: (model) => loftBottom(model, { hull: [18, 62, 74, 41], aft: -60 }),
   floaters: {},
   wireTubes: {},
   innards: {},

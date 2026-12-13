@@ -15,6 +15,7 @@
 //
 //   node build/prepare-kgv2-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { borrowGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 // The Lion's metres (her boxes and seats were read at 242.3 m) to hers.
@@ -55,10 +56,14 @@ await prepare({
     { node: 62, x: [-3.3, 0], y: [6.97, 8.8], z: [-11.6, -10.0] },
     // The Lion's director over X's roof, left standing in her hull, where the
     // King George V's Y would train into it.
-    { node: 39, x: [2.4, 7.6], y: [10.8, 14.1], z: [-55.8, -52.5] },
+    { node: 39, x: [2.3, 7.7], y: [8.9, 15.2], z: [-56.0, -52.3] },
     // And the game's stock flag on her ensign staff.
     { node: 3, x: [-0.5, 0.5], y: [11.5, 14.5], z: [-114, -110] }],
-  remove: [pom(3.0, -50.3, 14.49), pom(-2.9, -50.3, 14.49)],
+  remove: [pom(3.0, -50.3, 14.49), pom(-2.9, -50.3, 14.49),
+    // At the owner's asking, the boats at her sides abreast her after funnel,
+    // with their chocks and covers (the stack on her centreline stays).
+    { x: [3.4, 8.9], y: [10.9, 13.2], z: [-44.6, -23.5], wires: true },
+    { x: [-8.9, -3.4], y: [10.9, 13.2], z: [-44.6, -23.5], wires: true }],
   cutAll: true,
   rigging: { y: 18 },
   kinds: {
@@ -126,3 +131,9 @@ await prepare({
     .replace(/^export const MOUNTS = .*;$/m, () => `export const MOUNTS = ${JSON.stringify(MOUNTS)};`);
   writeFileSync(OUT, src);
 }
+
+// The model draws her twin 5.25-inch with no barrels out of their ports: the
+// Dido's own drawing of the same gun (a twin 5.25-inch Mk I, barrels and all)
+// stands in, in the Satsuma's grey (build/borrow-guns.mjs), at the owner's
+// asking.
+await borrowGuns('client/js/render/kgv2Hull.data.js', { sec: ['dido', 'main'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });

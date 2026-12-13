@@ -35,7 +35,10 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   weldHalves: true,
-  wireTubes: {},
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay, shroud and
+  // aerial off her, and what they carried; masts and yards stay.
+  noWires: {},
+  rigging: { faces: 64, across: 0.35, skin: 1.3, upright: true, flatBelow: 60, sag: 0.07 },
   innards: {},
   // A pair of fittings on her bridge front stands a hand clear of it.
   floaters: { keep: [{ x: [-4.6, 4.6], y: [18.4, 20.4], z: [8.8, 10.2] }] },

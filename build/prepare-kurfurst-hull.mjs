@@ -20,6 +20,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-kurfurst-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { raised } from './raise-freeboard.mjs';
 import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
 // Her own scheme's decks, planked where they lie on her weather deck
@@ -27,7 +28,7 @@ import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
 const box = (x0, x1, y0, y1, z0, z1, not, faces = false) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true, faces, ...(not ? { not } : {}) });
 
-await prepare({
+await prepare(raised({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
   pivots: {main: [null, null, [0.0, -52.57], null]},
@@ -36,6 +37,10 @@ await prepare({
   out: 'client/js/render/kurfurstHull.data.js',
   credit: '"G.kurfürst" by Hhikj789 (https://skfb.ly/o7DPp), CC BY 4.0',
   // 282 m over all and 11.1 m draught: the H-41 design's.
+  // At the owner's asking: she sat low beside the Bismarck, so her hull is made
+  // 3.5 m taller above her waterline (her side drawn out up to her deck,
+  // all over it lifted whole, and the heights below with her;
+  // build/raise-freeboard.mjs `raised`), her draught kept.
   loa: 282, draught: 11.1, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(paint), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
@@ -64,4 +69,4 @@ await prepare({
     aa20: { auto: { regions: [{ x: [-14, 14], y: [7, 30], z: [-45, 32] }], size: [1.5, 3.5], height: [1.5, 4.5], minFaces: 1900, maxFaces: 2300, gap: 0.1 },
       gun: { whole: true, tris: 700, error: 0.01 } },
   },
-});
+}, { by: 3.5, deck: 2.7 }));

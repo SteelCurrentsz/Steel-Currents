@@ -15,13 +15,14 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-lorraine-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { raised } from './raise-freeboard.mjs';
 import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
 const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box(-x1, -x0, y0, y1, z0, z1, p)];
 
-await prepare({
+await prepare(raised({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
   pivots: {main: [[0.0, 38.66], [0.0, 21.47], [0.0, -44.46]], dp: [null, [0.0, -28.47], [0.0, -34.73]]},
@@ -31,6 +32,10 @@ await prepare({
   credit: '"French battleship Lorraine" by 全斗焕 (https://skfb.ly/o6xMN), CC BY 4.0',
   // 166 m over all. The model's hull is drawn shallower than hers, so she is
   // floated 7 m deep, not her 9.8 m, to keep her freeboard.
+  // At the owner's asking: she sat low beside the Richelieu, so her hull is made
+  // 2.0 m taller above her waterline (her side drawn out up to her deck,
+  // all over it lifted whole, and the heights below with her;
+  // build/raise-freeboard.mjs `raised`), her draught kept.
   loa: 166, draught: 7, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : mnPaint(f))), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
@@ -80,4 +85,4 @@ await prepare({
       ...pair(3.18, 6.19, 9.92, 12.49, -14.21, -11.15, 0.2),
     ], gun: { whole: true, tris: 600, error: 0.01 } },
   },
-});
+}, { by: 2.0, deck: 2.6 }));

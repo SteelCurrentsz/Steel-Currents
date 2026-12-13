@@ -35,7 +35,16 @@ await prepare({
       : z < 86 ? 12.8 : 12.8 - (3.4 * (z - 86)) / 25.5) },
   // Her gun tubs and pom-poms forward of her island stand on structure the
   // runway's carving takes up, and would be left hanging.
-  floaters: { keep: [{ x: [-15.5, -9.5], y: [12.3, 19.5], z: [31, 58.5] }] },
+  // At the owner's asking: the model leaves her open right down at her
+  // island -- a slot across its after end, and runs between her flight
+  // deck's edge and its foot -- plated across 0.4 m under her deck, below
+  // what carrier.js carves off round her runway (and kept from the floaters).
+  plates: [
+    { y: 12.28, x: [-15.7, -11.3], z: [-8.9, -8.1], like: [-13, 16, -6] },
+    { y: 12.28, x: [-11.0, -9.1], z: [22.8, 26.6], like: [-12, 16, 25] },
+    { y: 12.28, x: [-14.3, -9.9], z: [32.8, 57.2], like: [-12, 16, 45] },
+  ],
+  floaters: { keep: [{ x: [-15.5, -9.5], y: [12.3, 19.5], z: [31, 58.5] }, { x: [-15.8, -9], y: [12.2, 12.4], z: [-9, 57.3] }] },
   wireTubes: {},
   innards: {},
   kinds: {

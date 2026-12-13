@@ -11,7 +11,9 @@
 // steps between them are faired out. At her waterline the skin meets her side
 // exactly where the model has it; aft of `aft`, her stern's own plating.
 //
-//   hull      RegExp naming the model's hull sections (node or group name)
+//   hull      RegExp naming the model's hull sections (node or group name), or
+//             an array of their node numbers where the names don't tell them
+//             apart (a model whose every piece is "Material2")
 //   aft       where the new skin starts, forward of her skegs and screws (m)
 //   levels    heights her side is read at, keel to waterline (24)
 //   fair      stations either side her sides are eased over (7)
@@ -20,7 +22,8 @@ export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot =
   const { P, UV, j } = model;
   const WATERLINE = 0;
   const nameOf = (t) => `${j.nodes[model.L[t]]?.name || ''}|${j.nodes[model.G[t]]?.name || ''}`;
-  const isHull = (t) => nameOf(t).split('|').some((n) => hull.test(n));
+  const nodes = Array.isArray(hull) ? new Set(hull) : null;
+  const isHull = nodes ? (t) => nodes.has(model.L[t]) || nodes.has(model.G[t]) : (t) => nameOf(t).split('|').some((n) => hull.test(n));
   // Her sections cut along her waterline first, so every face of theirs is
   // wholly over it or wholly under it, and none hangs down past the new skin.
   {

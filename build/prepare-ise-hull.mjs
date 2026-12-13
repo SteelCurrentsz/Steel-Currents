@@ -7,4 +7,7 @@
 import { prepare } from './kriss-hull.mjs';
 import { iseConfig } from './ise-config.mjs';
 
-await prepare(iseConfig());
+// At the owner's asking: the model leaves a slot open right through her
+// abaft her funnel, from her deck up under its platforms, and sky showed
+// through it. Closed on her centreline.
+await prepare({ ...iseConfig(), plates: [{ x: 0, y: [7.0, 12.8], z: [-5.4, -2.1] }] });

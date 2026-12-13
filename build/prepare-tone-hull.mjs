@@ -63,7 +63,10 @@ await prepare({
   ],
   // and the spreaders that held them apart, twenty metres across over her
   // foremast and her stem, left hanging in the air without them.
-  wireTubes: {},
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay, shroud and
+  // aerial off her, and what they carried; masts and yards stay.
+  noWires: {},
+  rigging: { faces: 64, across: 0.35, skin: 0.7, upright: true, flatBelow: 60 },
   innards: {},
   floaters: {},
   // Thinned no further than a hundred and fifty thousand faces: at sixty

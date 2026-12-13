@@ -54,7 +54,17 @@ await prepare({
   innards: {},
   // The flag the model flies: a flat sheet that wanted its picture, grey
   // in her paint.
-  removeFaces: [{ node: 2, x: [-0.1, 0.1], y: [8, 11], z: [-92.8, -88.5] }],
+  removeFaces: [{ node: 2, x: [-0.1, 0.1], y: [8, 11], z: [-92.8, -88.5] },
+    // Her boats slung out over her side abreast her bridge, and their davits
+    // (the owner's asking, 13 Dec 2026).
+    { node: 26, x: [8.2, 11.6], y: [5.4, 9], z: [26.4, 35.2] }, { node: 26, x: [-11.6, -8.2], y: [5.4, 9], z: [26.4, 35.2] },
+    { node: 64, x: [8.0, 11.6], y: [5.4, 9], z: [27.2, 34.0] }, { node: 64, x: [-11.6, -8.0], y: [5.4, 9], z: [27.2, 34.0] },
+    // their davits (nodes 75 and 76) and the falls beside them (node 49)
+    { node: 76, x: [-10.6, -7.0], y: [4.5, 9.2], z: [25.5, 35.7] },
+    ...[75, 49].flatMap((node) => [{ node, x: [7.0, 10.6], y: [4.5, 9.2], z: [25.5, 35.7] }, { node, x: [-10.6, -7.0], y: [4.5, 9.2], z: [25.5, 35.7] }])],
+  // And whatever else stands wholly in that space: the rest of the davits,
+  // the cradle, the falls.
+  remove: [{ x: [7.6, 11.8], y: [5.3, 10.5], z: [25.8, 35.6], hullToo: true, wires: true }, { x: [-11.8, -7.6], y: [5.3, 10.5], z: [25.8, 35.6], hullToo: true, wires: true }],
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.
   kinds: {

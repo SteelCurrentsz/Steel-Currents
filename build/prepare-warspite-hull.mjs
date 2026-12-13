@@ -45,7 +45,9 @@ await prepare({
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {},
-  wireTubes: {},
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay, shroud and
+  // aerial off her, and what they carried; masts and yards stay.
+  noWires: {},
   // Her skeleton shares a node (98) with her outside: only its plates go.
   innards: { runs: [98] },
   // Her topsides (node 110) and her bulges (node 111) reach down into her
@@ -55,7 +57,7 @@ await prepare({
   // The edge of her bulkhead at 74.5 m, drawn again in her topsides (node
   // 110), standing out through her bow plating either side.
   removeFaces: [{ node: 110, x: [4.8, 5.7], y: [0.5, 3.0], z: [74.0, 74.7] }, { node: 110, x: [-5.7, -4.8], y: [0.5, 3.0], z: [74.0, 74.7] }],
-  rigging: { y: 16 },
+  rigging: { faces: 64, across: 0.35, skin: 0.7, upright: true, flatBelow: 60, y: 16 },
   kinds: {
     // Her four twin 15-inch Mk I: A on her forecastle and B superfiring over
     // it, trained ahead; X superfiring over Y on her quarterdeck, both

@@ -13,6 +13,7 @@
 //
 //   node build/prepare-tenryu-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { loftBottom } from './loft-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A 14 cm/50 on her centreline at z, its foot at y. */
@@ -29,6 +30,11 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 4.5, decimate: true, hullTris: 150000, mountTris: 8000,
+  // Her hull is drawn in five sections (nodes 56, 150, 152, 154, 156) whose
+  // bottoms don't meet: light showed through the cracks between them under
+  // her. Under water she is plated again in one skin lofted through them
+  // (build/loft-bottom.mjs), from forward of her screws.
+  reshape: (model) => loftBottom(model, { hull: [56, 150, 152, 154, 156], aft: -60 }),
   floaters: {},
   wireTubes: {},
   innards: {},

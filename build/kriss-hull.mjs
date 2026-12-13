@@ -80,6 +80,11 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   wireTubes            { r, max, faces }: every wire run drawn again as a round tube
  *                        along its own line and sag (see tubeWires): flat ribbons
  *                        broke into dashes in the sky from most bearings
+ *   plates               [{ x|y|z: n, the other two [a, b], like }]: flat plates closing
+ *                        gaps the model leaves open right through her (see below)
+ *   noWires              true or { keep: [box] }: her rigging (every run the rigging pass
+ *                        takes for a wire, and wires painted on cards) taken off her
+ *                        altogether, and what it carried left adrift goes after it
  *   floaters             { gap, near, keep }: take off whatever the export left adrift
  *   innards              { keep, runs, small, below }: take off a War Thunder damage model's skeleton (bulkheads, decks)
  *   wound                the model's faces are wound to look out already: leave them
@@ -263,6 +268,73 @@ export async function prepare(cfg) {
     // It may make her longer: her length over all is then what it says.
     const r = cfg.reshape(model);
     if (r && r.loa) LOA = r.loa;
+  }
+  // `plates: [{ x: n | [a, b], y: n | [a, b], z: n | [a, b], like }]`: a flat
+  // plate, both faces, closing a gap the model leaves open right through her
+  // (a passage through a bridge, sky showing through). One of x, y, z is a
+  // number (the plane it stands in), the other two its extent; it is painted
+  // and grouped as the model's face nearest `like` (or its own middle).
+  if (cfg.plates) {
+    const { P, T } = model;
+    for (const pl of cfg.plates) {
+      const ax = ['x', 'y', 'z'].find((k) => typeof pl[k] === 'number');
+      const [u, v] = ['x', 'y', 'z'].filter((k) => k !== ax);
+      const mid = { [ax]: pl[ax], [u]: (pl[u][0] + pl[u][1]) / 2, [v]: (pl[v][0] + pl[v][1]) / 2 };
+      const like = pl.like || [mid.x, mid.y, mid.z];
+      let best = -1, bd = Infinity;
+      for (let t = 0; t < T.length / 3; t++) {
+        let d = 0;
+        for (let c = 0; c < 3; c++) d += ((P[T[t * 3] * 3 + c] + P[T[t * 3 + 1] * 3 + c] + P[T[t * 3 + 2] * 3 + c]) / 3 - like[c]) ** 2;
+        if (d < bd) { bd = d; best = t; }
+      }
+      const w = P.length / 3;
+      const n = [0, 0, 0]; n[['x', 'y', 'z'].indexOf(ax)] = 1;
+      for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+        const q = { [ax]: pl[ax], [u]: pl[u][a], [v]: pl[v][b] };
+        P.push(q.x, q.y, q.z); model.N.push(...n); if (model.NS) model.NS.push(...n);
+        model.UV.push(a, b);
+      }
+      for (const tri of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) {
+        T.push(...tri.map((k) => w + k));
+        model.G.push(model.G[best]); model.L.push(model.L[best]); model.M.push(model.M[best]);
+      }
+    }
+    console.log(`plates: ${cfg.plates.length} put in`);
+  }
+  // `posts: [{ x, z, y: [a, b], r, sides, like }]`: an upright round post
+  // the model leaves out (a mast's leg its platforms hang off in the air),
+  // capped both ends, painted and grouped as the model's face nearest `like`
+  // (or its own middle).
+  if (cfg.posts) {
+    const { P, T } = model;
+    for (const po of cfg.posts) {
+      const S = po.sides || 16, [y0, y1] = po.y;
+      const like = po.like || [po.x, (y0 + y1) / 2, po.z];
+      let best = -1, bd = Infinity;
+      for (let t = 0; t < T.length / 3; t++) {
+        let d = 0;
+        for (let c = 0; c < 3; c++) d += ((P[T[t * 3] * 3 + c] + P[T[t * 3 + 1] * 3 + c] + P[T[t * 3 + 2] * 3 + c]) / 3 - like[c]) ** 2;
+        if (d < bd) { bd = d; best = t; }
+      }
+      const tri = (a, b, c) => { T.push(a, b, c); model.G.push(model.G[best]); model.L.push(model.L[best]); model.M.push(model.M[best]); };
+      const put = (x, y, z, n, u, v) => { P.push(x, y, z); model.N.push(...n); if (model.NS) model.NS.push(...n); model.UV.push(u, v); return P.length / 3 - 1; };
+      // Its side: each strip of its own points, so it shades round.
+      for (let s = 0; s < S; s++) {
+        const q = [s, s + 1].map((k) => { const a = (k / S) * 2 * Math.PI; return [Math.cos(a), Math.sin(a)]; });
+        const [a, b] = q.map(([c, sn], k) => [put(po.x + po.r * c, y0, po.z + po.r * sn, [c, 0, sn], (s + k) / S, 0),
+          put(po.x + po.r * c, y1, po.z + po.r * sn, [c, 0, sn], (s + k) / S, 1)]);
+        tri(a[0], a[1], b[1]); tri(a[0], b[1], b[0]);
+      }
+      // Its ends.
+      for (const [y, up] of [[y0, -1], [y1, 1]]) {
+        const c = put(po.x, y, po.z, [0, up, 0], 0.5, 0.5);
+        const ring = Array.from({ length: S }, (_, k) => { const a = (k / S) * 2 * Math.PI; return put(po.x + po.r * Math.cos(a), y, po.z + po.r * Math.sin(a), [0, up, 0], 0.5, 0.5); });
+        for (let k = 0; k < S; k++) (up > 0 ? tri(c, ring[(k + 1) % S], ring[k]) : tri(c, ring[k], ring[(k + 1) % S]));
+      }
+    }
+    console.log(`posts: ${cfg.posts.length} put in`);
+  }
+  if (cfg.reshape || cfg.plates || cfg.posts) {
     model.O = Array.from({ length: model.T.length / 3 }, (_, i) => i);
     SOURCE.T = model.T.slice(); SOURCE.M = model.M.slice(); SOURCE.nv = model.P.length / 3;
   }
@@ -311,7 +383,7 @@ export async function prepare(cfg) {
   // Stays, aerials and halyards drawn as runs of a few faces, a hand's breadth
   // thick and metres long, over her deck: decimated, a scatter of shards in the
   // sky. Every such run comes off her.
-  const RIG = { y: 6, len: 3, faces: 24, across: 0.25, skin: 0.3, ...(cfg.rigging || {}) };
+  const RIG = { y: 6, len: 3, faces: 24, across: 0.25, skin: 0.3, ...(cfg.rigging || {}), ...(process.env.RIGOVR ? JSON.parse(process.env.RIGOVR) : {}) };
   const WIRE = -7;
   {
     const P = model.P, T = model.T;
@@ -372,7 +444,7 @@ export async function prepare(cfg) {
     const wire = new Set();
     for (const [r, p] of parts) {
       const len = Math.hypot(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]);
-      const thin = Math.min(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) < 0.25 || (pts.has(r) && across(pts.get(r)) < Math.max(RIG.across, 0.03 * len));
+      const thin = Math.min(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) < 0.25 || (pts.has(r) && across(pts.get(r)) < Math.max(RIG.across, (RIG.sag ?? 0.03) * len));
       if (process.env.RIGDUMP && pts.has(r) && len > RIG.len && p.lo[1] > RIG.y) console.log(`  rig? ${p.n}t len ${len.toFixed(1)} across ${across(pts.get(r)).toFixed(3)} skin/len ${(p.area / len).toFixed(3)} y ${p.lo[1].toFixed(1)}..${p.hi[1].toFixed(1)} x ${p.lo[0].toFixed(1)}..${p.hi[0].toFixed(1)} z ${p.lo[2].toFixed(1)}..${p.hi[2].toFixed(1)}`);
       const upright = (p.hi[1] - p.lo[1]) > 0.95 * len;
       // A wire is thin all round: as much skin as a rod a hand across, not a
@@ -384,13 +456,18 @@ export async function prepare(cfg) {
       // they stayed level as the barrels rose).
       const mid = [0, 1, 2].map((c) => (p.lo[c] + p.hi[c]) / 2);
       if (RIG.not && RIG.not.some((B) => inBox(B, ...mid))) continue;
-      if (len > RIG.len && p.n <= RIG.faces && thin && rod && p.lo[1] > RIG.y && (!upright || RIG.upright)) wire.add(r);
+      // `flatBelow`: a level run lower than that, shorter than `flatLen` (12 m),
+      // is a yard or a rail round a platform, not rigging (with loose limits, for ships whose stays are thick).
+      const flat = RIG.flatBelow && p.hi[1] - p.lo[1] < 0.3 && p.hi[1] < RIG.flatBelow && len < (RIG.flatLen ?? 12);
+      if (len > RIG.len && p.n <= RIG.faces && thin && rod && p.lo[1] > RIG.y && (!upright || RIG.upright) && !flat) wire.add(r);
+      if (process.env.RIGDUMP && pts.has(r) && len > RIG.len && p.lo[1] > RIG.y) console.log(`    -> ${wire.has(r) ? 'WIRE' : 'kept'} (thin ${thin}, rod ${rod}, upright ${upright})`);
     }
     // Kept on her, as her model draws it, but marked: no mounting is made of
     // a wire, and nothing is seated on one.
     let cut = 0;
     for (let t = 0; t < nf; t++) if (wire.has(find(first[t]))) { model.L[t] = WIRE; cut++; }
     console.log(`rigging: ${wire.size} wires, ${cut} faces, kept off her decks`);
+    if (process.env.RIGDUMP) process.exit(0);
   }
 
   // ---- what floats free of her ------------------------------------------------------
@@ -405,8 +482,10 @@ export async function prepare(cfg) {
   // `adrift(skip)`: the faces of every group adrift, leaving out the faces in
   // `skip` (taken off already) -- run again once her removals are made, as an
   // aerial taken off leaves the insulators and lead-ins it carried hanging.
-  const adrift = (skip = null, say = 'floating') => {
+  const adrift = (skip = null, say = 'floating', touch = false) => {
     const F = { gap: 0.12, near: 0.5, keep: [], ...(cfg.floaters || {}) };
+    // `touch`: only what touches holds (standing near her does not).
+    if (touch) F.near = F.gap;
     const PAD = Math.max(F.gap, F.near);
     const P = model.P, T = model.T, nf = T.length / 3;
     const id = new Map(), up = [];
@@ -532,7 +611,13 @@ export async function prepare(cfg) {
       const n2 = F.near * F.near;
       const groups = new Map();
       runs.forEach((q, i) => { const r = rfind(i); if (!anchored.has(r)) { if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); } });
+      // With `noWires`, once her rigging is off, a small group (an insulator,
+      // a block) touching nothing is what the rigging held: standing near
+      // her does not keep it.
+      // Aloft only (over `above`, 15 m): low down, a fitting a hand off her deck is hers.
+      const bare = skip && cfg.noWires ? (cfg.noWires.small ?? 300) : 0, aloft = (cfg.noWires && cfg.noWires.above) ?? 15;
       for (const [r, members] of groups) {
+        if (bare && members.reduce((s, ri) => s + runs[ri].tris.length, 0) < bare && members.every((ri) => runs[ri].lo[1] > aloft)) continue;
         let near = false;
         for (const ri of members) {
           for (const t0 of runs[ri].tris) {
@@ -550,19 +635,29 @@ export async function prepare(cfg) {
         if (near) anchored.add(r);
       }
     }
+    // ADRIFTBOX='{"x":[..],"y":[..],"z":[..]}': list every run kept in that box, and why it is kept.
+    if (process.env.ADRIFTBOX && skip) {
+      const B = JSON.parse(process.env.ADRIFTBOX);
+      runs.forEach((q, i) => {
+        const mid = [0, 1, 2].map((c) => (q.lo[c] + q.hi[c]) / 2);
+        if (!inBox(B, ...mid) || !anchored.has(rfind(i))) return;
+        let n = 0; runs.forEach((_, j) => { if (rfind(j) === rfind(i)) n++; });
+        console.log(`  kept run ${i}: ${q.tris.length}t node ${q.node} group of ${n} runs x ${q.lo[0].toFixed(2)}..${q.hi[0].toFixed(2)} y ${q.lo[1].toFixed(2)}..${q.hi[1].toFixed(2)} z ${q.lo[2].toFixed(2)}..${q.hi[2].toFixed(2)}`);
+      });
+    }
     const loose = new Map();
     runs.forEach((q, i) => {
       const r = rfind(i);
       if (anchored.has(r)) return;
       let g = loose.get(r);
-      if (!g) loose.set(r, g = { n: 0, runs: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], nodes: new Set() });
-      g.n += q.tris.length; g.runs++; g.nodes.add(q.node);
+      if (!g) loose.set(r, g = { n: 0, runs: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], nodes: new Set(), tris: [] });
+      g.n += q.tris.length; g.runs++; g.nodes.add(q.node); g.tris.push(...q.tris);
       for (let c = 0; c < 3; c++) { g.lo[c] = Math.min(g.lo[c], q.lo[c]); g.hi[c] = Math.max(g.hi[c], q.hi[c]); }
     });
-    for (const g of loose.values()) console.log(`  ${say}: ${g.n}t in ${g.runs} runs, nodes ${[...g.nodes].join('/')} x ${g.lo[0].toFixed(2)}..${g.hi[0].toFixed(2)} y ${g.lo[1].toFixed(2)}..${g.hi[1].toFixed(2)} z ${g.lo[2].toFixed(2)}..${g.hi[2].toFixed(2)}`);
+    if (say) for (const g of loose.values()) console.log(`  ${say}: ${g.n}t in ${g.runs} runs, nodes ${[...g.nodes].join('/')} x ${g.lo[0].toFixed(2)}..${g.hi[0].toFixed(2)} y ${g.lo[1].toFixed(2)}..${g.hi[1].toFixed(2)} z ${g.lo[2].toFixed(2)}..${g.hi[2].toFixed(2)}`);
     const out = new Set();
     for (let t = 0; t < nf; t++) if (runOf[t] >= 0 && loose.has(rfind(runOf[t]))) out.add(t);
-    return { faces: out, pieces: loose.size };
+    return { faces: out, pieces: loose.size, groups: [...loose.values()] };
   };
   if (cfg.floaters || process.env.FLOATERS) {
     const { faces: lost, pieces } = adrift();
@@ -1146,6 +1241,74 @@ export async function prepare(cfg) {
       }
     }
   }
+  // `noWires`: no rigging at all, at the owner's asking -- every wire the
+  // rigging pass found comes off her (not drawn again as tubes), bar any in
+  // `keep` boxes; the floaters pass below then takes what they held up.
+  if (cfg.noWires) {
+    const P = model.P, T = model.T, keep = cfg.noWires.keep || [];
+    let n = 0;
+    for (let t = 0; t < T.length / 3; t++) {
+      if (model.L[t] !== WIRE || NOT_HERS.has(t)) continue;
+      const v = [0, 1, 2].map((k) => T[t * 3 + k] * 3);
+      if (keep.some((B) => v.every((i) => inBox(B, P[i], P[i + 1], P[i + 2])))) continue;
+      NOT_HERS.add(t); n++;
+    }
+    console.log(`noWires: ${n} faces of rigging taken off her`);
+    // What was taken for a wire but carried something -- a tripod's leg
+    // under a control top, a pole under a yard -- is structure: whatever big
+    // (`big`, 400 faces) it leaves adrift brings back every wire run it
+    // touches, until nothing big hangs in the air.
+    if (cfg.floaters) {
+      const big = cfg.noWires.big ?? 400, GAP = 0.15;
+      // The runs of rigging taken off, each by the points it shares.
+      const taken = [...NOT_HERS].filter((t) => model.L[t] === WIRE);
+      const id = new Map(), up = [];
+      const find = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+      const key = (v) => `${Math.round(P[v * 3] * 1000)},${Math.round(P[v * 3 + 1] * 1000)},${Math.round(P[v * 3 + 2] * 1000)}`;
+      const nodeOf = (v) => { const k = key(v); let i = id.get(k); if (i === undefined) { i = up.length; id.set(k, i); up.push(i); } return i; };
+      for (const t of taken) { const a = nodeOf(T[t * 3]); up[find(nodeOf(T[t * 3 + 1]))] = find(a); up[find(nodeOf(T[t * 3 + 2]))] = find(a); }
+      const runOfFace = new Map(), facesOfRun = new Map();
+      for (const t of taken) { const r = find(nodeOf(T[t * 3])); runOfFace.set(t, r); if (!facesOfRun.has(r)) facesOfRun.set(r, []); facesOfRun.get(r).push(t); }
+      // Each run's box and its upper end.
+      const runBox = new Map();
+      for (const [r, ts] of facesOfRun) {
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let top = null;
+        for (const t of ts) for (let k = 0; k < 3; k++) {
+          const v = T[t * 3 + k], p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
+          for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], p[c]); hi[c] = Math.max(hi[c], p[c]); }
+          if (!top || p[1] > top[1]) top = p;
+        }
+        runBox.set(r, { lo, hi, top, len: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) });
+      }
+      let back = 0;
+      for (let round = 0; round < 6; round++) {
+        const { groups } = adrift(NOT_HERS, null, true);
+        // A leg: a steep run whose upper end stands under the foot of
+        // something big left hanging (within 2.5 m below it, inside its plan).
+        const want = new Set();
+        for (const g of groups) {
+          if (g.n < big) continue;
+          for (const [r, q] of runBox) {
+            if (!NOT_HERS.has(facesOfRun.get(r)[0])) continue;
+            if (q.hi[1] - q.lo[1] < 0.85 * q.len) continue;
+            const [x, y, z] = q.top;
+            if (y < g.lo[1] - 2.5 || y > g.lo[1] + 1.5) continue;
+            if (x < g.lo[0] - 1 || x > g.hi[0] + 1 || z < g.lo[2] - 1 || z > g.hi[2] + 1) continue;
+            want.add(r);
+          }
+        }
+        if (process.env.WIREBOX) {
+          const B = JSON.parse(process.env.WIREBOX);
+          for (const g of groups) { const c = [0, 1, 2].map((k) => (g.lo[k] + g.hi[k]) / 2); if (inBox(B, ...c)) console.log(`  round ${round}: adrift ${g.n}t x ${g.lo[0].toFixed(1)}..${g.hi[0].toFixed(1)} y ${g.lo[1].toFixed(1)}..${g.hi[1].toFixed(1)} z ${g.lo[2].toFixed(1)}..${g.hi[2].toFixed(1)}`); }
+        }
+        let more = 0;
+        for (const r of want) for (const t of facesOfRun.get(r)) if (NOT_HERS.delete(t)) more++;
+        if (!more) break;
+        back += more;
+        console.log(`noWires: ${want.size} runs (${more} faces) put back, as they carried something big`);
+      }
+    }
+  }
   // And what her removals left hanging -- the insulators of an aerial taken
   // off, a lead-in's foot -- goes after them. FLOATERS=1 lists both passes
   // and stops.
@@ -1327,7 +1490,7 @@ export async function prepare(cfg) {
     // runs long and high (an aerial) is a wire painted on a strip: seen from
     // anywhere but square on, a few dashes in the sky. It comes off the card
     // and is drawn as a wire, a tube along the strip's middle (tubeWires).
-    if (cfg.wireTubes) for (const c of byMat.values()) {
+    if (cfg.wireTubes || cfg.noWires) for (const c of byMat.values()) {
       const n = c.P.length / 3, up = new Int32Array(n).map((_, i) => i);
       const find = (x) => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
       for (let i = 0; i < c.I.length; i += 3) { up[find(c.I[i + 1])] = find(c.I[i]); up[find(c.I[i + 2])] = find(c.I[i]); }
@@ -1349,9 +1512,10 @@ export async function prepare(cfg) {
         let B = A; for (const p of pts) if (d2(p, A) > d2(B, A)) B = p;
         const L = Math.sqrt(d2(A, B)), w = q.a / Math.max(L, 1e-6);
         let lo = Infinity, hi = -Infinity; for (const p of pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
-        const wire = L > 2 && w < 0.5 && q.tris.length <= 24 && (hi - lo > 0.5 || (L > 8 && lo > (cfg.wireTubes.high ?? 18)));
+        const wire = L > 2 && w < 0.5 && q.tris.length <= 24 && (hi - lo > 0.5 || (L > 8 && lo > ((cfg.wireTubes || {}).high ?? 18)));
         if (!wire) continue;
         for (const t of q.tris) drop.add(t);
+        if (cfg.noWires) continue;
         // Each end the middle of the strip's end; drawn once, however many
         // faces (a front and a back) the model gave it.
         const mid = (E) => { const near = pts.filter((p) => d2(p, E) < (w * 1.6) ** 2); return [0, 1, 2].map((d) => near.reduce((s, p) => s + p[d], 0) / near.length); };
@@ -2017,7 +2181,9 @@ export async function prepare(cfg) {
     console.log(`mirrorBox: ${n} faces copied across her centreline`);
   }
   const wireRaw = subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] === WIRE);
-  const wires = creaseNormals(reduce(cfg.wireTubes ? tubeWires(wireRaw, cfg.wireTubes) : wireRaw, Infinity, 0), cfg.wireTubes ? 70 : 38);
+  // With `noWires`, what is left of her rigging is what was put back as structure (a tripod's legs): drawn as tubes.
+  const tubes = cfg.wireTubes || (cfg.noWires && {});
+  const wires = creaseNormals(reduce(tubes ? tubeWires(wireRaw, tubes) : wireRaw, Infinity, 0), tubes ? 70 : 38);
   console.log('hull:', hullRaw.T.length / 3, 'triangles before decimation');
   // `wound`: the model's own winding is right already, every face looking
   // out -- and a hull pierced all along her sides, as a U-boat's casing is

@@ -13,7 +13,8 @@
 // and the height of its trunnions over her are written into every mounting
 // of that kind on her; and a mounting at her side the model has trained in
 // over her deck at rest -- a gun drawn pointing up, its barrels read the
-// wrong way -- is trained out over her own side.
+// wrong way -- is trained out over her own side (`retrain: false` keeps the
+// rests her own model gave, where they were read right).
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -47,7 +48,7 @@ export function repaint(piece, paint) {
   return { ...piece, house: one(piece.house), guns: one(piece.guns) };
 }
 
-export async function borrowGuns(out, swaps, { paint } = {}) {
+export async function borrowGuns(out, swaps, { paint, retrain = true } = {}) {
   const file = path.isAbsolute(out) ? out : path.join(ROOT, out);
   let src = readFileSync(file, 'utf8');
   const line = (name) => {
@@ -67,7 +68,7 @@ export async function borrowGuns(out, swaps, { paint } = {}) {
     for (const m of MOUNTS[kind] || []) {
       m.reach = reach;
       m.my = +(m.y + piece.trunnion[1]).toFixed(2);
-      if (Math.abs(m.x) > 4 && Math.sign(Math.sin(m.rest)) === Math.sign(m.x) * -1) m.rest = +(Math.sign(m.x) * Math.PI / 2).toFixed(4);
+      if (retrain && Math.abs(m.x) > 4 && Math.sign(Math.sin(m.rest)) === Math.sign(m.x) * -1) m.rest = +(Math.sign(m.x) * Math.PI / 2).toFixed(4);
     }
     console.log(`${kind}: the ${donor}'s ${dk}, reach ${reach}`);
   }

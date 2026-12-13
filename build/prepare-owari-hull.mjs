@@ -195,6 +195,9 @@ await prepare({
   // (kriss-hull `bagsUp`).
   bagsUp: true, // every gun kind
   reshape,
+  // A slot through her abaft the funnel, sky seen through it from either
+  // beam, plated across on her centreline (kriss-hull `plates`).
+  plates: [{ x: 0, y: [7.9, 9.7], z: [-5.4, -3.8] }],
   kinds: {
     ...ise.kinds,
     aa2: { ...ise.kinds.aa2, auto: { ...ise.kinds.aa2.auto, nodes: ise.kinds.aa2.auto.nodes.filter((n) => !FUNNEL_TWINS.includes(n)) } },

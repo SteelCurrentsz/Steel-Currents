@@ -14,6 +14,7 @@
 //
 //   node build/prepare-kitakami-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { loftBottom } from './loft-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A quadruple bank of 61 cm tubes on her sponson, its housing aft and its tubes reaching forward from z0 to z1. */
@@ -30,6 +31,11 @@ await prepare({
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Her hull is drawn in five sections (nodes 76, 78, 136, 138, 144) whose
+  // bottoms don't meet: light showed through the cracks between them under
+  // her. Under water she is plated again in one skin lofted through them
+  // (build/loft-bottom.mjs), from forward of her screws.
+  reshape: (model) => loftBottom(model, { hull: [76, 78, 136, 138, 144], aft: -67 }),
   floaters: {},
   wireTubes: {},
   innards: {},

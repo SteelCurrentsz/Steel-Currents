@@ -773,6 +773,41 @@ before picking, and take only your own side's:
   Only their `main` mountings were spliced into the three ships' hull and
   skin data.
 
+## Fix pass (13 Dec 2026, the owner's list of holes, wires and removals)
+
+- `plates` (kriss-hull): flat two-sided plates closing a gap the model
+  leaves open (Takao, Ise, Owari, Shōkaku, Sōryū, Implacable), in her own
+  metres. On a carrier put them more than `carrier.tol` under her flight
+  deck (else they come up with the model's deck) and, outside her island
+  box, more than 0.35 m under (else carved off her runway); a plate standing
+  alone wants a `floaters.keep` box.
+- Hull sections whose bottoms don't meet (light through the seams):
+  `loftBottom` (build/loft-bottom.mjs) as `reshape`, `hull` a regex or an
+  array of node numbers (Yubari, Tenryu, Kitakami, Mutsu).
+- A full rebuild of an older ship often moves her guns (the script has
+  drifted since she was checked): compare `GUNS`/`MOUNTS` with git and put
+  the checked ones back where nothing about her guns was asked for.
+- krissShip's armour deck and barbette feet now sit under the deck the
+  surface reports (`topAt`), so the bluish armour sheet no longer stands
+  above a lower deck (the Napoli's and Warspite's "deck plates").
+- The KGV's and Lion's 5.25-inch: the model draws no barrels, so the Dido's
+  twin 5.25-inch is borrowed (`borrowGuns(..., { retrain: false })` keeps
+  the model's rests). The KGV has no Bofors now (owner's asking).
+- Taller hulls (Lorraine +2.0 m, Großer Kurfürst +3.5 m, owner's asking):
+  `raised(cfg, { by, deck })` (build/raise-freeboard.mjs) stretches her side
+  between the waterline and `deck` and lifts everything above it whole; her
+  draught stays. It maps every `y` in her config, so boxes still fit. Her
+  class's `my`, her render file's `armour.deck`, her catapult
+  (seaplaneFits.js) and her scout's `runHeight` went up with her.
+- `posts: [{ x, z, y: [a, b], r }]` (kriss-hull): an upright round post the
+  model leaves out. The Repulse's foremast main leg, which her platforms hung
+  off in the air. Her 0.3 m "rods" there are her shrouds, drawn as wires.
+- A funnel's soot plate (`funnelMouths.js`) is measured by
+  `node build/funnel-mouths.mjs <ship>`. The Hipper's was left from her old
+  model and stood out past her funnel as a black disc; re-measured, she has none.
+- krissShip's armour strip stays at 30 stations: at 60, one landed on the
+  Fuso's quarter where her lines are fuller than her plating.
+
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
 
