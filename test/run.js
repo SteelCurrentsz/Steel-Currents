@@ -10300,10 +10300,15 @@ function tirpitzFires(classId = 'tirpitz', bankIndex = 1) {
   const track = fish.map((tp) => [{ ...local(tp), aboard: !!tp.aboard, t: 0 }]);
   const events = [];
   const snaps = [buildSnapshot(state, 0, t.id)];
+  // The second snapshot halfway through the salvo: the first fish in the sea,
+  // the last still aboard (when that is depends on her tubes' height and length).
+  const L = SHIP_CLASSES[classId].torpedoes.launch;
+  const first = (L.muzzle - L.lie) / L.eject + Math.sqrt((2 * L.height) / 9.80665);
+  const mid = Math.round((first + 1.5 * L.stagger) / DT);
   for (let k = 1; k <= 30 * 6; k++) {
     events.push(...step(state, DT));
     fish.forEach((tp, i) => track[i].push({ ...local(tp), aboard: !!tp.aboard, t: k * DT }));
-    if (k === 45) snaps.push(buildSnapshot(state, 0, t.id));
+    if (k === mid) snaps.push(buildSnapshot(state, 0, t.id));
   }
   return { state, t, launched, fish, track, events, snaps, bank: t.torpMounts[bankIndex] };
 }
@@ -10341,7 +10346,7 @@ check('a Tirpitz torpedo is blown out of its tube and over her side before it ru
   // flagged, and is drawn by her model rather than on the sea.
   assert.equal(snaps[0].torps.filter((x) => x.a).length, 4, 'a fish in its tube is on the plot as running');
   const wet = snaps[1].torps.filter((x) => !x.a).length;
-  assert.ok(wet >= 1 && wet < 4, `${wet} of her fish were in the sea a second and a half on`);
+  assert.ok(wet >= 1 && wet < 4, `${wet} of her fish were in the sea halfway through her salvo`);
   assert.ok(!events.some((e) => e.e === 'torpHit'), 'a fish of hers hit something');
 });
 
