@@ -975,7 +975,7 @@ seven heavy bombers are drawn from the owner's models (`assets/models/*.glb`,
 turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
 procedural lofts in `client/js/render/planekit.js` stand in until a model has
 loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
-The G4M Betty model was made with Meshy.
+The G4M Betty (made with Meshy) is out of the game for now, in `ToBeAdded/`.
 The Ise and the battlecarrier Hyuga (`HyugaBattleCarrier.glb`, kriss50's
 "Ise-class battleship") wear the Satsuma's colours (`SATSUMA_PAINTS` in
 `build/kriss-paints.mjs`, matched to her in-game shade) and look at full
@@ -1079,7 +1079,7 @@ There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
 ## ToBeAdded (ships out of the game for now)
 
-`ToBeAdded/` holds HMS Tiger and the I-53, taken out of the game (Dec 2026)
+`ToBeAdded/` holds HMS Tiger and the I-53 (and the G4M Betty bomber, 13 Dec 2026), taken out of the game (Dec 2026)
 at the owner's asking but kept whole: their class entries
 (`shipClasses.js`), render, hull data, build scripts, source models and
 tests. Nothing loads it and it is not shipped. Its README says how to put a

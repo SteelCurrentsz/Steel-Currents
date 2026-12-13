@@ -5630,7 +5630,7 @@ HEAVY.a10 = { id: 'a10', jet: true, span: 17.53, cl: 1.50, turrets: [], bay: nul
 HEAVY.ac130 = { id: 'ac130', jet: true, span: 40.41, cl: 2.20, turrets: [], bay: null };
 
 /** The kinds this file can build, in the order the bomber yard steps them. */
-const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'betty', 'stratofortress',
+const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'stratofortress',
   'me262', 'me262u4', 'a10', 'ac130'];
 
 /**

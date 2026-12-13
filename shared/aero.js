@@ -481,11 +481,6 @@ export const HEAVY_AERO = {
     thrust: 28000, vMax: 142, name: 'Ju 88A-4',
     helix: 0.055, gLimit: 4.0,
   },
-  betty: {
-    mass: 12500, wing: 78.1, span: 24.88, clMax: 1.50, cd0: 0.0265,
-    thrust: 24000, vMax: 119, name: 'G4M1',
-    helix: 0.044, gLimit: 2.6,
-  },
   // Eight turbofans on a wing of three hundred and seventy square metres,
   // swept and flexible enough that her tips move six metres in turbulence.
   // Fast, and as slow to come round as anything that has ever flown: she is
