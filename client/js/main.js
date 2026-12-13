@@ -1406,14 +1406,21 @@ document.getElementById('vls-done').onclick = () => {
   renderYard();
 };
 
+// How long the yard waits on a hull before drawing her plain.
+const YARD_GRACE = 4000;
 function renderYard() {
   const id = yardShip();
   const cls = SHIP_CLASSES[id];
-  // A hull still coming down the wire: the one on the water stays there until
-  // she is in, unless the captain has walked on past her by then.
+  // The ship asked for now: a hull still being readied for the one before
+  // is not put on the water under this one's name.
+  yard.asked = id;
   if (shipReady(id)) yard.setShip(id);
   else {
-    loadShips([id]).then(() => {
+    // On a slow line she is drawn plain after a few seconds rather than the
+    // last ship left on the water under her name; the real hull goes in
+    // when it lands.
+    const grace = setTimeout(() => { if (yard && yardShip() === id && !shipReady(id)) yard.setShip(id); }, YARD_GRACE);
+    loadShips([id]).finally(() => clearTimeout(grace)).then(() => {
       if (yard && yardShip() === id) yard.setShip(id);
     }, (e) => {
       if (staleBuild(e)) return;
@@ -2961,9 +2968,11 @@ async function offlineState() {
     if (!st) { sayOffline('Saving for offline play…', false); }
     else if (!st.shell) {
       sayOffline(`Saving for offline play… ${Math.round(100 * st.shellHave / st.shellOf)}%`, false);
-    } else if (st.shipsHave < st.shipsOf) {
-      sayOffline(`Offline ready · ${st.shipsHave} of ${st.shipsOf} ship models saved`, true);
-      navigator.serviceWorker.controller?.postMessage({ t: 'fill' });
+    } else if (!st.filled) {
+      // Asked again every time: a browser stops an idle worker part way
+      // through, and the fill goes on from where it was only when asked.
+      sayOffline(`Saving ships for offline play… ${Math.min(99, Math.floor(100 * st.filesHave / st.filesOf))}%`, false);
+      navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ t: 'fill' })).catch(() => {});
     } else {
       sayOffline('Offline ready · everything saved', true);
       return;
@@ -2983,6 +2992,9 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !wind
   // puts one in the folder with its page (build/standalone.mjs). A page shown
   // somewhere that will not run one -- inside another site's frame, say --
   // says so in the corner rather than leaving the captain to find out at sea.
+  // Ask the browser to keep the store: without it, a browser short of room
+  // clears it (Safari after a week unused) and the ships are gone.
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* not offered */ }
   const keep = () => navigator.serviceWorker.register('./sw.js')
     .then(() => { fill(); offlineState(); },
       () => sayOffline('Offline saving is not available here', false));

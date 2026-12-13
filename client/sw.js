@@ -144,12 +144,17 @@ self.addEventListener('message', (e) => {
       const hits = await Promise.all(files.map((f) => cache.match(f)));
       return hits.filter(Boolean).length;
     };
+    // Done only when the fill has put away every file of this version (the
+    // mark it leaves): counting the hulls' modules alone said "everything
+    // saved" while their packed bytes, skins and guns were still to come,
+    // and the page stopped asking for the rest.
     const shell = SHELL;
-    const ships = FILES.filter((f) => /Hull\.data\.js$/.test(f));
     const shellHave = await count(shell);
+    const mark = await cache.match(FILLED);
+    const filled = !!mark && (await mark.text()) === OFFLINE.version;
     e.ports[0].postMessage({
       shell: shellHave === shell.length, shellHave, shellOf: shell.length,
-      shipsHave: await count(ships), shipsOf: ships.length,
+      filled, filesHave: filled ? FILES.length : await count(FILES), filesOf: FILES.length,
     });
   })());
 });

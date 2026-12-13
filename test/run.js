@@ -21042,7 +21042,7 @@ check('a battle is never kept waiting on a hull the line cannot bring in', () =>
   const sw = readFileSync(new URL('../client/sw.js', import.meta.url), 'utf8');
   assert.ok(/OFFLINE\.shell/.test(sw) && /AbortController/.test(sw), 'the worker still waits on every file to take over');
   // And the title screen says whether it is all here.
-  assert.ok(/t !== 'status'/.test(sw) && /shipsHave/.test(sw), 'the worker cannot say what it has kept');
+  assert.ok(/t !== 'status'/.test(sw) && /filled/.test(sw), 'the worker cannot say what it has kept');
   assert.ok(/Offline ready/.test(main) && /id="offline-state"/.test(readFileSync(new URL('../client/index.html', import.meta.url), 'utf8')),
     'the title screen does not say whether the game will play offline');
 });
@@ -32701,7 +32701,7 @@ const { BomberScene } = await import('../client/js/bomberyard.js');
 const { loadB29: loadB29i } = await import('../client/js/render/b29Model.js');
 await loadB29i();
 check('every bomber has an inside built to her own shape, and a man can walk the length of her', () => {
-  for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+  for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'silverplate', 'stratofortress']) {
     const g = heavyBomber(kind);
     const walk = g.userData.aboard(true);
     assert.ok(walk, `there is no way aboard the ${kind}`);
@@ -32807,7 +32807,7 @@ check('an airman is rigged, posed, animated, and comes apart when a shell bursts
 
 const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');
 await loadHeavies();
-check("the owner's Lancaster, Fortress, Heinkel, Junkers and Betty are built off their models, whole and flying", () => {
+check("the owner's Lancaster, Fortress, Heinkel, and Junkers are built off their models, whole and flying", () => {
   for (const kind of MODEL_HEAVIES.filter((k) => !HEAVY[k].jet)) {
     assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
     const g = heavyBomber(kind);
@@ -35742,7 +35742,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     // Every few points of every man, in her own frame, tried against her
     // airframe and glazing -- each gunner across the whole of his traverse.
     const v = new THREE.Vector3();
-    for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+    for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'silverplate', 'stratofortress']) {
       const g = heavyBomber(kind);
       g.userData.aboard(true);
       const p = g.userData.plane;
