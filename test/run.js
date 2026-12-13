@@ -1377,7 +1377,10 @@ check("the Rodney's shell has no holes in it, and she is the same breadth both s
         const hit = ray.intersectObjects(meshes, false)[0];
         // A hole shows her inside: nothing met, or the back of her far side.
         const back = hit && hit.face && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).x * side < -0.05;
-        if (!hit || (y > rodneyKeel(t) + 1.5 && side * hit.point.x < w - 1.5 && back)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        // Her rudder's aperture, the notch between its head and her counter,
+        // is open right through her, as it should be.
+        const aperture = t < -0.9 && y < rodneyKeel(t) + 0.6;
+        if ((!hit && !aperture) || (y > rodneyKeel(t) + 1.5 && side * hit.point.x < w - 1.5 && back)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
         out.push(hit ? Math.abs(hit.point.x) : 0);
       }
       if (y < top - 1.5 && y > rodneyKeel(t) + 1.5 && Math.abs(out[0] - out[1]) > 0.3) {
