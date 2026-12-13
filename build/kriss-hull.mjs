@@ -1192,7 +1192,8 @@ export async function prepare(cfg) {
     if (b.minRise && p.hi[1] - p.lo[1] < b.minRise) return false;
     // A box may leave out what stands in the boxes under it: a ventilator
     // beside a gunhouse, a rack of charges under a gun's barrels.
-    if (b.not && b.not.some((n) => inBox(n, ...p.mid))) return false;
+    // A `not` box with `nodes` leaves out only those nodes' runs in it.
+    if (b.not && b.not.some((n) => (!n.nodes || n.nodes.includes(p.node)) && inBox(n, ...p.mid))) return false;
     return inBox(b, ...p.mid) && inBox(b, ...p.lo, b.slack ?? 0.4) && inBox(b, ...p.hi, b.slack ?? 0.4);
   };
   const taken = new Set();

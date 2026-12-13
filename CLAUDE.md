@@ -799,6 +799,12 @@ before picking, and take only your own side's:
   draught stays. It maps every `y` in her config, so boxes still fit. Her
   class's `my`, her render file's `armour.deck`, her catapult
   (seaplaneFits.js) and her scout's `runHeight` went up with her.
+- Ōyodo's No.2 is drawn as her No.1 (`drawAs: { 1: 0 }`, `rests: [0, 0]`):
+  its own barrels are pieces with a gap before their chases and its cut stood
+  trained aft. A mounting box's `not` box may carry `nodes` to leave out only
+  those nodes' runs (her forecastle's cable reels under No.1's barrels).
+- The Yamato's and Satsuma's skins laid a lid ~0.7 m over each superstructure
+  25 mm tub; `build/skin-drop-lids.mjs` takes those faces off (skin data only).
 - `posts: [{ x, z, y: [a, b], r }]` (kriss-hull): an upright round post the
   model leaves out. The Repulse's foremast main leg, which her platforms hung
   off in the air. Her 0.3 m "rods" there are her shrouds, drawn as wires.
