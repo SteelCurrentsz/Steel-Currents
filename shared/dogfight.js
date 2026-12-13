@@ -27,7 +27,7 @@
 // misses when the lead is wrong and a man jinking about spoils it -- which is
 // how a fighter pilot defends himself, and now it works against her too.
 
-import { stallSpeed } from './aero.js';
+import { stallSpeed, postStall } from './aero.js';
 import {
   Pilot, AGILITY, instruct, startManeuver, flyManeuver, pathOf, upOf,
 } from './pilot.js';
@@ -135,6 +135,7 @@ export function leaveDogfight(p) {
   p.vy = Math.max(-40, Math.min(30, pl.v * Math.sin(pl.pitch)));
   p.speed = Math.max(30, pl.v * Math.cos(pl.pitch));
   p.pitch = 0;
+  p.ps = 0;
   p.df = null;
 }
 
@@ -304,7 +305,13 @@ export function stepDogfight(state, p, foe, dt, ctx) {
         const r = rng();
         const fast = v > vs * 1.9;
         let kind;
-        if (agl > 1100 && fast && r < 0.18) kind = 'splitS';
+        // A modern fighter has more: thrown past the stall, she stops in the
+        // air and he goes straight past her -- a cobra or a kulbit close
+        // behind, and with height under her and not too much speed, a bell.
+        if (postStall(pl.a) && r < 0.4 && agl > 450 && v > vs * 1.2) {
+          kind = agl > 1600 && v < vs * 2.2 && r < 0.12 ? 'bell'
+            : threat.R < 500 && r < 0.3 ? 'cobra' : 'kulbit';
+        } else if (agl > 1100 && fast && r < 0.18) kind = 'splitS';
         else if (r < 0.45) kind = 'barrel';
         else if (r < 0.75) kind = 'break';
         else if (r < 0.9) kind = 'scissors';
@@ -389,7 +396,10 @@ export function stepDogfight(state, p, foe, dt, ctx) {
           // round him instead of past him and drops her back on his tail.
           throttle = 0.3;
           if (df.cool <= 0 && !pl.man && rng() < 0.35) {
-            startManeuver(pl, 'barrel', dot(right, u) > 0 ? 1 : -1);
+            // A modern fighter just stops: a cobra sheds the overshoot
+            // without leaving his tail.
+            startManeuver(pl, postStall(pl.a) && agl > 450 && rng() < 0.5 ? 'cobra' : 'barrel',
+              dot(right, u) > 0 ? 1 : -1);
             df.cool = 3 + rng() * 2;
           }
         } else if (R < 360 && closure < -12) {
@@ -409,7 +419,9 @@ export function stepDogfight(state, p, foe, dt, ctx) {
       // her round to face him again at the same time.
       if (df.close && R > 260 && ata > 1.7 && mode !== 'turn' && P.y > T.y - 100) {
         if (!pl.man && df.cool <= 0 && v > vs * 2 && agl > 500 && rng() < 0.4) {
-          startManeuver(pl, 'immelmann', dot(right, u) > 0 ? 1 : -1);
+          // Or straight up and cartwheeled round at the top: a stall turn
+          // reverses her in less sky than anything, if he gives her time.
+          startManeuver(pl, rng() < 0.3 && v < vs * 3 ? 'hammerhead' : 'immelmann', dot(right, u) > 0 ? 1 : -1);
           df.cool = 3 + rng() * 2;
         } else df.zoom = 3 + rng() * 2;
       }
@@ -439,7 +451,10 @@ export function stepDogfight(state, p, foe, dt, ctx) {
   const floor = HARD_DECK + Math.max(0, sink) * 3.2;
   if (agl < floor) {
     // A set piece that is going downhill is abandoned on the spot.
-    if (pl.man && (pl.man.kind === 'splitS' || pl.man.kind === 'loop' || fwd.y < -0.1)) pl.man = null;
+    if (pl.man && (pl.man.kind === 'splitS' || pl.man.kind === 'loop' || fwd.y < -0.1)) {
+      pl.man = null;
+      pl.clearPost();
+    }
     const how = Math.min(1, (floor - agl) / floor);
     const a = df.aim;
     df.aim = norm(a.x, Math.max(a.y, 0.15 + how * 0.7), a.z);
@@ -479,7 +494,10 @@ export function stepDogfight(state, p, foe, dt, ctx) {
   // a kilometre out tells him he is there and hits nothing.
   const att = pl.attitude;
   const ca = Math.cos(att);
-  const bore = { x: Math.sin(pl.heading) * ca, y: Math.sin(att), z: Math.cos(pl.heading) * ca };
+  // Past the stall her nose is nowhere near her path, and the guns go where
+  // the nose is: a cobra can put them on a man for a moment.
+  const bore = Math.abs(pl.ps) > 0.05 ? pl.body().n
+    : { x: Math.sin(pl.heading) * ca, y: Math.sin(att), z: Math.cos(pl.heading) * ca };
   const off = angle(bore, lead);
   const window = Math.max(0.012, Math.atan(16 / R));
   // Head-on she holds her fire until it is worth it: at a combined closing

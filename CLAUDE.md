@@ -296,6 +296,33 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   else's doomed or one-way machine turns for the ship that launched her
   (`goHome`) and ditches there when her fuel is gone.
 
+## Fighter handling and set pieces (`shared/pilot.js`)
+
+- The player's aeroplane and the simulation's dogfighters fly one `Pilot`
+  with one `AGILITY` (2.5) and one `PULL` (1.3; not on heavies stressed to 3.2 g or less: wing and spar pulled 1.3x
+  their book g, `wingPull`/`sparPull`, used by `substep`, `instruct` and
+  `pullTop`), so neither out-turns the other in the same machine. Cruise
+  flights still turn on `sustainBank` (aero.js), unchanged.
+- Set pieces (`MANEUVERS`): the old seven plus `hammerhead` (stall turn) and,
+  past the stall, `cobra`, `bell` (Kvochur) and `kulbit`. `Pilot.ps` is her
+  nose's angle off her path beyond her wing's (added in `attitudeAlpha`, so
+  `body()`/`attitude` and the drawn plane follow it); `psWant`, `psG`,
+  `idle`, `pivot` are what a set piece asks; `tailSlide()` turns her path end
+  for end at the top of a bell. Only `postStall(a)` machines (aero.js: the
+  F/A-18, F-35C, Rafale, Su-33, MiG-29K) come back; anything else past
+  `PS_WEAK_MAX` (or falling off a bell, or a heavy machine at a stall turn's
+  top) `departNow()`s: `DEPART_S` of spin with the stick taken off the pilot.
+- The AI (dogfight.js) throws cobra/kulbit/bell when a modern jet is about to
+  be shot, a cobra instead of a barrel roll on an overshoot, and sometimes a
+  stall turn for an Immelmann; its bore follows `body().n` while `ps` is up.
+- Player: keys on the glass (`fly-moves` in index.html, hidden for heavies
+  and helicopters) and N break, U stall turn, K cobra, L bell, J kulbit
+  (`MOVE_KEYS` in game.js). `stepFlight` calls `flyManeuver` after
+  `instruct`; while one (or a spin) flies the view rides her path
+  (`aimAtNose`). `ps` goes on the `fly` message and the flight's wire entry
+  (protocol.js), and other screens add it to the drawn pitch; a jump over 2
+  (a tail slide, a kulbit's wrap) is not blended.
+
 ## Aircraft trails and fire (`render/airfx.js`)
 
 - Contrails, wingtip vapour and fuel leaks are drawn as soft cloud puffs

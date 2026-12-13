@@ -12,12 +12,57 @@
 
 import {
   G, rollRate, rollTau, pitchTau, pitchRate, stallSpeed,
-  thrust, drag, brakeDrag, clFor, alphaFor, wrapAngle, hovers,
+  thrust, drag, brakeDrag, clFor, alphaFor, wrapAngle, hovers, postStall, RHO,
 } from './aero.js';
 import { isSeaplane, alightFault, stepAfloat, waterTrim } from './alight.js';
 
-/** How much livelier a player's aeroplane is than her book figures. */
-export const AGILITY = 2.0;
+/**
+ * How much livelier an aeroplane is than her book figures: her roll and her
+ * elevator, and how quickly she answers them. The player's and the
+ * simulation's fighter pilots fly on the same figure (see dogfight.js).
+ */
+export const AGILITY = 2.5;
+
+/**
+ * And how much harder her wing and her spar can be pulled than the book has
+ * them: the most g at any speed, so she comes round tighter. Both are scaled
+ * alike, so a slow machine still runs out of wing before spar and a fast one
+ * the other way. One figure for everybody, the player and the simulation's
+ * pilots, so neither out-turns the other in the same aeroplane.
+ */
+export const PULL = 1.3;
+
+/**
+ * The game's pull for this machine: a heavy bomber, stressed to three g or
+ * less, is held to her book. Thirty tonnes is not thrown about.
+ */
+function pullOf(a) {
+  return (a.gLimit ?? 5.5) > 3.2 ? PULL : 1;
+}
+
+/** What the wing will give at this speed, in g, at the game's pull. */
+export function wingPull(a, v) {
+  const vs = stallSpeed(a);
+  return (pullOf(a) * v * v) / (vs * vs);
+}
+
+/** And the most the spar will stand, at the game's pull. */
+export function sparPull(a) {
+  return (a.gLimit ?? 5.5) * pullOf(a);
+}
+
+/**
+ * Past the stall on purpose: how fast her nose can be thrown up off her path
+ * (radians a second), the most a machine that cannot do it gets before she
+ * departs, how long a departure lasts, and how much drag a wing broadside on
+ * to the air makes.
+ */
+const PS_RATE = 1.9;
+const PS_RATE_WEAK = 1.3;
+const PS_WEAK_MAX = 0.45;
+const PS_RELAX = 1.7;
+const DEPART_S = 3.2;
+const PS_CD = 1.1;
 
 /** How long her dive brakes take to run all the way out, or all the way in. */
 export const BRAKE_RUN = 1.5;
@@ -133,6 +178,59 @@ export class Pilot {
     // frame (see shared/sea.js windAt); null in any weather short of one.
     this.gale = null;
     this.galeT = Math.random() * 100;
+    // Past the stall: how far her nose stands off her flight path beyond what
+    // her wing is working at (radians, toward her canopy; a cobra is about
+    // two, a kulbit goes right round), what a manoeuvre wants it at (null for
+    // nothing), the g the manoeuvre wants her path held at meanwhile (null
+    // for level), the power off, and a pivot on her rudder (radians a second).
+    this.ps = 0;
+    this.psWant = null;
+    this.psG = null;
+    this.idle = false;
+    this.pivot = 0;
+    // And a departure: seconds left of a spin she flicked into by asking a
+    // wing that cannot do it to fly past the stall, and which way it goes.
+    this.depart = 0;
+    this.spinDir = 1;
+  }
+
+  /** Whether this machine is one that can be flown past the stall. */
+  get postStall() { return postStall(this.a); }
+
+  /**
+   * The wing has let go and she has flicked over: the stick does nothing for
+   * a few seconds while she spins, and then she is hers again.
+   */
+  departNow() {
+    this.depart = DEPART_S;
+    this.spinDir = this.roll >= 0 ? 1 : -1;
+    this.clearPost();
+    this.man = null;
+  }
+
+  /** Back to ordinary flying: nothing past the stall asked for. */
+  clearPost() {
+    this.psWant = null;
+    this.psG = null;
+    this.idle = false;
+    this.pivot = 0;
+  }
+
+  /**
+   * The top of a Kvochur bell: standing on her tail with no way left on her,
+   * she starts going backwards. Her path turns end for end and her nose stays
+   * where it is -- pointing up, now a half turn off a path that points down.
+   */
+  tailSlide() {
+    this.frame();
+    const F = this.F, U = this.U;
+    F.x = -F.x; F.y = -F.y; F.z = -F.z;
+    U.x = -U.x; U.y = -U.y; U.z = -U.z;
+    this.ps += Math.PI;
+    if (this.psWant !== null) this.psWant += Math.PI;
+    this.v = 8;
+    this.roll = 0;
+    this.angles();
   }
 
   /** The speed below which this wing will not hold her up in level flight. */
@@ -255,7 +353,7 @@ export class Pilot {
     // Held up by her rotor (or her lift jets) and not her wing, her nose is
     // wherever she is putting it, not hanging off her path.
     if (this.rotorBorne()) return 0;
-    return a * (1 - 0.7 * this.stall) * sign;
+    return a * (1 - 0.7 * this.stall) * sign + (this.ps || 0);
   }
 
   /** Down on the water and sitting on it, level, on her heading. */
@@ -336,6 +434,27 @@ export class Pilot {
     this.frame();
     const F = this.F, U = this.U;
     const vs = this.vStall;
+    const able = postStall(a);
+    // A manoeuvre called off half flown leaves nothing behind it.
+    if (!this.man && (this.psWant !== null || this.psG !== null || this.idle || this.pivot)) this.clearPost();
+    // Her nose thrown up off her path, as fast as it will go, or let back
+    // down onto it. A machine that cannot fly there departs on the way.
+    if (this.psWant !== null) {
+      const r = (able ? PS_RATE : PS_RATE_WEAK) * s;
+      this.ps += Math.max(-r, Math.min(r, this.psWant - this.ps));
+      if (!able && Math.abs(this.ps) > PS_WEAK_MAX) this.departNow();
+    } else if (this.ps) {
+      const r = PS_RELAX * (this.depart > 0 ? 1.6 : 1) * s;
+      this.ps = Math.abs(this.ps) <= r ? 0 : this.ps - Math.sign(this.ps) * r;
+    }
+    // Departed: she is spinning, and the stick is hers, not the pilot's.
+    if (this.depart > 0) {
+      this.depart = Math.max(0, this.depart - s);
+      this.stickPitch = 0.35;
+      this.stickRoll = this.spinDir;
+      this.stickYaw = this.spinDir * 0.6;
+    }
+    const post = this.psG !== null || Math.abs(this.ps) > 0.3;
     // How much authority she has: a control surface works on dynamic pressure,
     // so an aeroplane near the stall is soggy and one going flat out is
     // vicious. Below the stall she has almost nothing.
@@ -372,20 +491,35 @@ export class Pilot {
     // there is pull as hard as he is going to and accept going downhill.
     const hold = holdG(Math.cos(this.bank));
     // Full back stick asks for everything the structure was stressed to.
-    const limit = a.gLimit ?? 5.5;
-    const askG = hold + this.stickPitch * (limit - 1);
+    const limit = sparPull(a);
+    let askG = hold + this.stickPitch * (limit - 1);
     // The most this wing can pull at this speed, which is a different question
     // from the most the structure will stand.
-    const wingG = Math.max(0.15, (this.v * this.v) / (vs * vs));
-    const maxG = Math.min(wingG, limit);
+    const wingG = Math.max(0.15, wingPull(a, this.v));
+    let maxG = Math.min(wingG, limit);
     // And the most it will take the other way: a wing is built to be loaded
     // one way up.
-    const minG = -Math.min(wingG, limit * 0.45);
+    let minG = -Math.min(wingG, limit * 0.45);
+    const T0 = thrust(a, this.v, this.throttle) * (this.idle ? 0.08 : 1);
+    if (post) {
+      // Past the stall the wing is a plate broadside on to the air, and what
+      // holds her path is what is left of its lift and, on a modern fighter,
+      // her engines pointed up her nose: her path is held where the
+      // manoeuvre wants it (level, unless it says otherwise) as far as that
+      // will go.
+      const vec = able ? (T0 * Math.abs(Math.sin(this.ps))) / (a.mass * G) : 0;
+      const cap = Math.min(limit, Math.max(0.15, wingG * 0.8) + vec);
+      askG = this.psG ?? hold;
+      maxG = cap; minG = -cap;
+    }
     const kp = 1 - Math.exp(-s / (pitchTau(a, this.v) / this.agility));
-    this.g += (Math.max(minG, Math.min(askG, maxG)) - this.g) * kp;
+    this.g += (Math.max(minG, Math.min(askG, maxG)) - this.g) * (post ? Math.max(kp, 0.3) : kp);
     this.gSeen += (this.g - this.gSeen) * (1 - Math.exp(-s / 0.12));
     // Buffet and departure: asking the wing for more than it has.
-    this.stall = Math.max(0, Math.min(1, (askG - wingG) / Math.max(1, wingG * 0.5)));
+    this.stall = post
+      ? (able ? 0.25 : 1)
+      : Math.max(0, Math.min(1, (askG - wingG) / Math.max(1, wingG * 0.5)));
+    if (this.depart > 0) this.stall = 1;
 
     // Where she is being pulled: her lift along her way up, the rudder's skid
     // along her wing, and gravity -- and the part of that square to her path
@@ -400,7 +534,11 @@ export class Pilot {
     const along = ax * F.x + ay * F.y + az * F.z;
     ax -= along * F.x; ay -= along * F.y; az -= along * F.z;
     const acc = Math.hypot(ax, ay, az);
-    if (acc > 1e-6) {
+    if (this.pivot) {
+      // A stall turn: no way on her to speak of, and her rudder in the
+      // slipstream cartwheels her round on the spot.
+      rotate(F, U, this.pivot * s);
+    } else if (acc > 1e-6) {
       // Rate-limited, because an aeroplane has mass and a tailplane: she
       // swings her nose as fast as her elevator will move it and no faster.
       const w = Math.min(acc / v, Math.max(rate, 0.35));
@@ -411,21 +549,25 @@ export class Pilot {
 
     // Energy: thrust against drag and the component of weight along the path.
     const cl = Math.min(a.clMax, clFor(a, this.v, Math.abs(this.g)));
-    const T = thrust(a, this.v, this.throttle);
+    // Her engines push along her nose, not her path: past the stall less of
+    // it goes the way she is going, and beyond a right angle it holds her back.
+    const T = T0 * (this.ps ? Math.cos(this.ps) : 1);
     // A skid is draggy, which is the price of treading her round.
     if (a.brake) {
       const want = this.brakeCmd ? 1 : 0;
       this.brakes += Math.max(-s / BRAKE_RUN, Math.min(s / BRAKE_RUN, want - this.brakes));
     } else this.brakes = 0;
     const D = drag(a, this.v, cl) * (1 + this.stall * 2.2 + Math.abs(this.stickYaw) * 0.25)
-      + brakeDrag(a, this.v, this.brakes);
+      + brakeDrag(a, this.v, this.brakes)
+      // And her whole wing broadside on, past the stall: the cobra's brake.
+      + (this.ps ? 0.5 * RHO * this.v * this.v * a.wing * PS_CD * Math.sin(this.ps) ** 2 : 0);
     this.v += ((T - D) / a.mass - G * F.y) * s;
     this.v = Math.max(8, Math.min(a.vMax * 1.55, this.v));
 
     // A stalled wing drops the nose whether the pilot likes it or not --
     // toward the earth, which on her back is toward her own canopy -- and a
     // wing goes first.
-    if (this.stall > 0.35 && this.v < vs * 1.05) {
+    if ((this.stall > 0.35 && this.v < vs * 1.05 && !(able && post)) || this.depart > 0) {
       const down = cross(F, { x: 0, y: -1, z: 0 });
       const dl = Math.hypot(down.x, down.y, down.z);
       if (dl > 1e-4) {
@@ -664,10 +806,9 @@ export function instruct(p, aim) {
   const off = Math.acos(Math.max(-1, Math.min(1, c)));
 
   const a = p.a;
-  const vs = stallSpeed(a);
   const v = Math.max(20, p.v);
-  const wingG = (v * v) / (vs * vs);
-  const limit = a.gLimit ?? 5.5;
+  const wingG = wingPull(a, v);
+  const limit = sparPull(a);
   const span = Math.max(1, limit - 1);
   const agility = p.agility || 1;
   const rmax = Math.max(0.1, rollRate(a, p.v) * agility);
@@ -683,7 +824,7 @@ export function instruct(p, aim) {
   // flight model feeds in on its own (see Pilot.substep).
   const hold = holdG(cb);
   // And never past the buffet: the most the wing will give, less that.
-  const top = Math.max(0, (Math.min(wingG * 0.92, limit) - hold) / span);
+  const top = Math.max(0, (Math.min(wingG * 0.97, limit) - hold) / span);
 
   // ---- a mark near the horizon: a turn ------------------------------------
   // Bank into it the way a pilot does -- as far as the wing will hold her up
@@ -696,7 +837,7 @@ export function instruct(p, aim) {
   // a great deal less of a turn, and flown as though it were not she banked
   // hard for a mark only a few degrees off her nose and swung past it.
   const side = yawErr * Math.cos(aimGamma);
-  const most = Math.min(1.40, wingG * 0.9 > 1.02 ? Math.acos(1 / (wingG * 0.9)) : 0.2);
+  const most = Math.min(1.45, wingG * 0.95 > 1.02 ? Math.acos(1 / (wingG * 0.95)) : 0.2);
   // What she has to do to get there, as a push across her flight path: round
   // toward the mark along the horizon, and up or down onto it -- with the
   // nose worked against where it will be once the pull she has on has taken
@@ -806,12 +947,11 @@ function smooth(a, b, x) {
  */
 export function pullTop(p) {
   const a = p.a;
-  const vs = stallSpeed(a);
   const v = Math.max(20, p.v);
-  const wingG = (v * v) / (vs * vs);
-  const limit = a.gLimit ?? 5.5;
+  const wingG = wingPull(a, v);
+  const limit = sparPull(a);
   const hold = holdG(Math.cos(p.bank));
-  return Math.max(0, Math.min(1, (Math.min(wingG * 0.92, limit) - hold) / Math.max(1, limit - 1)));
+  return Math.max(0, Math.min(1, (Math.min(wingG * 0.97, limit) - hold) / Math.max(1, limit - 1)));
 }
 
 /**
@@ -835,12 +975,36 @@ export function pullTop(p) {
  *   splitS     rolled on her back and pulled through: height for a reversal
  *   break      the hardest turn she has, one way, for a couple of seconds
  *   scissors   rolled hard one way and then the other, pulling all the time
+ *   hammerhead straight up until she has no way left, cartwheeled round on
+ *              her rudder and straight down again: a stall turn
+ *
+ * And past the stall, which only a modern fighter jet comes back from (see
+ * aero.js postStall). Anything else may try; her wing lets go on the way in
+ * and she flicks over into a spin (Pilot.departNow).
+ *
+ *   cobra      Pugachev's: her nose thrown up past the vertical and brought
+ *              back down while she goes on level, shedding half her speed --
+ *              the man behind her goes straight past
+ *   bell       Kvochur's: up on her tail with the power off until she stops
+ *              and slides back down it, and her nose falls forward through
+ *              the horizon like a bell's clapper
+ *   kulbit     her nose thrown right over, round a whole somersault, in
+ *              little more than her own length
  */
-export const MANEUVERS = ['roll', 'barrel', 'loop', 'immelmann', 'splitS', 'break', 'scissors'];
+export const MANEUVERS = [
+  'roll', 'barrel', 'loop', 'immelmann', 'splitS', 'break', 'scissors',
+  'hammerhead', 'cobra', 'bell', 'kulbit',
+];
+
+/** The ones flown past the stall. */
+export const POST_STALL = ['cobra', 'bell', 'kulbit'];
 
 /** Start one. `dir` is which way it rolls or turns: 1 right, -1 left. */
 export function startManeuver(p, kind, dir = 1) {
   if (!MANEUVERS.includes(kind)) return false;
+  // Not while she is spinning out of the last one.
+  if (p.depart > 0) return false;
+  p.clearPost?.();
   const cg = Math.cos(p.pitch);
   p.man = {
     kind, dir: dir < 0 ? -1 : 1, t: 0, stage: 0,
@@ -853,7 +1017,7 @@ export function startManeuver(p, kind, dir = 1) {
 }
 
 /** Stop one, wherever she is in it. */
-export function endManeuver(p) { p.man = null; }
+export function endManeuver(p) { p.man = null; p.clearPost?.(); }
 
 /**
  * Work the stick for the manoeuvre she is in. Call once a frame before
@@ -862,6 +1026,7 @@ export function endManeuver(p) { p.man = null; }
 export function flyManeuver(p, dt) {
   const m = p.man;
   if (!m) return false;
+  if (p.depart > 0) { p.man = null; return false; }
   m.t += dt;
   // Where she has got to since the last frame.
   const cg = Math.cos(p.pitch);
@@ -943,17 +1108,106 @@ export function flyManeuver(p, dt) {
       stickPitch = top * 0.9 * Math.min(1, Math.abs(Math.sin(p.bank)) * 1.4);
       if (m.t > 5.2) done = true;
       break;
+    case 'hammerhead':
+      if (m.stage === 0) {
+        // Up into the vertical, wings level on the way, and the power off
+        // once she is going up.
+        stickRoll = p.pitch < 0.9 ? rollTo(0) : 0;
+        stickPitch = Math.max(0.4, top);
+        p.idle = p.pitch > 0.8;
+        if (p.pitch > 1.38) m.stage = 1;
+        else if (m.t > 7) done = true;
+      } else if (m.stage === 1) {
+        // Hold it there, power off, until she has nothing left.
+        p.psG = upright(p); p.idle = true;
+        if (p.v < Math.max(22, Math.min(50, p.vStall * 0.8)) || p.pitch < 0.9) {
+          // A big, heavy machine has no rudder left at the top to kick her
+          // round with: she falls off it.
+          if ((p.a.gLimit ?? 5.5) < 4.5) { p.departNow(); return false; }
+          m.stage = 2; m.piv = 0;
+        }
+      } else if (m.stage === 2) {
+        p.psG = 0; p.idle = true;
+        p.pivot = m.dir * 2.4;
+        m.piv += 2.4 * dt;
+        if (m.piv >= Math.PI * 0.96) { p.clearPost(); done = true; }
+      }
+      break;
+    case 'cobra':
+      if (m.stage === 0) {
+        stickRoll = rollTo(Math.abs(wrapAngle(p.bank)) < Math.PI / 2 ? 0 : Math.PI);
+        if (Math.abs(Math.sin(p.bank)) < 0.15 || m.t > 1) { m.stage = 1; m.hold = 0; }
+      } else if (m.stage === 1) {
+        p.psWant = 1.95;
+        if (p.ps >= 1.85) { m.stage = 2; m.hold = 0; }
+      } else if (m.stage === 2) {
+        m.hold += dt;
+        if (m.hold > 0.55) { m.stage = 3; p.psWant = 0; }
+      } else if (p.ps < 0.06) { p.clearPost(); done = true; }
+      break;
+    case 'kulbit':
+      if (m.stage === 0) {
+        stickRoll = rollTo(Math.abs(wrapAngle(p.bank)) < Math.PI / 2 ? 0 : Math.PI);
+        if (Math.abs(Math.sin(p.bank)) < 0.15 || m.t > 1) m.stage = 1;
+      } else {
+        p.psWant = Math.PI * 2;
+        if (p.ps >= Math.PI * 2 - 0.05) {
+          p.ps -= Math.PI * 2;
+          p.clearPost();
+          done = true;
+        }
+      }
+      break;
+    case 'bell':
+      if (m.stage === 0) {
+        // Up into the vertical, the power coming off as she goes.
+        stickRoll = p.pitch < 0.9 ? rollTo(0) : 0;
+        stickPitch = Math.max(0.4, top);
+        p.idle = p.pitch > 0.5;
+        if (p.pitch > 1.3) m.stage = 1;
+        else if (m.t > 7) done = true;
+      } else if (m.stage === 1) {
+        // Power off, the nose past the vertical with her wing for a brake,
+        // and wait for her to stop.
+        p.psG = upright(p); p.idle = true; p.psWant = p.postStall ? 0.7 : 0.3;
+        if (p.v < 16 && p.pitch > 0.6) {
+          // A machine that cannot fly backwards does not: she falls over and
+          // spins.
+          if (!p.postStall) { p.departNow(); return false; }
+          p.tailSlide();
+          m.stage = 2;
+        } else if (p.pitch < 0.6) {
+          // Fallen off the top before she stopped: a modern jet flies out of
+          // it, anything else whips over into a spin.
+          if (!p.postStall) { p.departNow(); return false; }
+          p.clearPost(); done = true;
+        }
+      } else {
+        // Sliding back down her own track, and the nose swinging over
+        // forward through the horizon and down.
+        p.psG = 0; p.idle = true; p.psWant = 0;
+        if (p.ps < 0.3) { p.clearPost(); done = true; }
+      }
+      break;
     default:
       done = true;
   }
   // However it was flown, it is over in a quarter of a minute: a loop that
   // has hung at the top for that long has turned into something else.
-  if (m.t > 16) done = true;
+  if (m.t > 16) { p.clearPost?.(); done = true; }
   if (done) { p.man = null; return false; }
   p.stickRoll = stickRoll;
   p.stickPitch = stickPitch;
   p.stickYaw = 0;
   return true;
+}
+
+/**
+ * The g that stands her path up on end and keeps it there: what gravity is
+ * doing across it, and a pull toward the vertical for whatever is short.
+ */
+function upright(p) {
+  return Math.max(-2, Math.min(6, Math.cos(p.pitch) + ((1.53 - p.pitch) * Math.max(10, p.v) * 2) / G));
 }
 
 /** Her flight path as a unit vector in the world. */

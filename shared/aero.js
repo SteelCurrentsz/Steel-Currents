@@ -136,6 +136,8 @@ export const AERO = {
     mass: 16000, wing: 37.16, span: 12.31, clMax: 1.7, cd0: 0.0240,
     thrust: 190000, vMax: 300, name: 'F/A-18 Super Hornet', jet: true,
     helix: 0.11, gLimit: 7.5,
+    // A modern fighter: flown past the stall on purpose (see postStall).
+    postStall: true,
   },
   // The Ford's F-35C Lightning II: the carrier's own, with the bigger wing
   // of the three, one F135 and her weapons inside her; twenty tonnes loaded,
@@ -144,6 +146,8 @@ export const AERO = {
     mass: 20000, wing: 62.1, span: 13.11, clMax: 1.7, cd0: 0.0230,
     thrust: 191000, vMax: 300, name: 'F-35C Lightning', jet: true,
     helix: 0.10, gLimit: 7.5,
+    // A modern fighter: flown past the stall on purpose (see postStall).
+    postStall: true,
   },
   // The E-2D Advanced Hawkeye: two T56 turboprops and the rotodome over her
   // back. She does not fight; she sees.
@@ -181,6 +185,8 @@ export const AERO = {
     mass: 15000, wing: 45.7, span: 10.8, clMax: 1.8, cd0: 0.0220,
     thrust: 150000, vMax: 300, name: 'Rafale M', jet: true,
     helix: 0.12, gLimit: 9.0,
+    // A modern fighter: flown past the stall on purpose (see postStall).
+    postStall: true,
   },
   // And her NH90 Caiman, the navy's NFH, flown as the Seahawk is: a little
   // heavier, and a little quicker.
@@ -201,6 +207,8 @@ export const AERO = {
     mass: 29000, wing: 67.84, span: 14.7, clMax: 1.9, cd0: 0.0230,
     thrust: 250000, vMax: 290, name: 'Su-33', jet: true,
     helix: 0.11, gLimit: 8.0,
+    // A modern fighter: flown past the stall on purpose (see postStall).
+    postStall: true,
   },
   // Her MiG-29K: the smaller multirole fighter, with the bigger wing of the
   // naval Fulcrum and two RD-33MKs.
@@ -208,6 +216,8 @@ export const AERO = {
     mass: 18500, wing: 42, span: 11.99, clMax: 1.8, cd0: 0.0235,
     thrust: 176000, vMax: 290, name: 'MiG-29K', jet: true,
     helix: 0.11, gLimit: 8.0,
+    // A modern fighter: flown past the stall on purpose (see postStall).
+    postStall: true,
   },
   // Her Su-25: the armoured ground-attack jet -- slow for a jet, straight-
   // winged, and steady low down with a great deal under her wings.
@@ -580,6 +590,18 @@ export function pitchTau(a, v) {
  */
 export function pitchRate(a) {
   return 26.4 / (12 + a.span);
+}
+
+/**
+ * Whether she can be flown past the stall and come back: the cobra, the
+ * Kvochur bell, the kulbit. Only a modern fighter jet -- a wing and controls
+ * that still answer at a hundred degrees of attack, and engines that will
+ * hold her up while the wing does not. Anything else that tries it departs:
+ * the wing lets go, she flicks over and spins, and her pilot has to wait for
+ * her to come back to him.
+ */
+export function postStall(a) {
+  return !!(a && a.jet && a.postStall);
 }
 
 /** Aspect ratio: span squared over wing area, which is where induced drag comes from. */

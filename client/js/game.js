@@ -17,7 +17,7 @@ import { blastPower } from './render/rupture.js';
 import { Airborne, AERO, HEAVY_AERO, stallSpeed, Pilot, flightAttitude, weathercock, instruct, alphaFor, hovers }
   from './render/aero.js';
 import { waterTrim, unstickSpeed } from '../../shared/alight.js';
-import { startManeuver, pathOf, upOf, AGILITY } from '../../shared/pilot.js';
+import { startManeuver, flyManeuver, pathOf, upOf, AGILITY } from '../../shared/pilot.js';
 import { VIC, vicAt } from '../../shared/formation.js';
 import {
   ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, storeOf, rearGunOf, rearSeatOf,
@@ -297,6 +297,9 @@ function attitudeOf(p, out = ATT_Q) {
   ATT_M.makeBasis(ATT_X, ATT_Y, ATT_Z);
   return out.setFromRotationMatrix(ATT_M);
 }
+
+/** The set pieces' keys at a desk (their keys on the glass are fly-moves). */
+const MOVE_KEYS = { KeyN: 'break', KeyU: 'hammerhead', KeyK: 'cobra', KeyL: 'bell', KeyJ: 'kulbit' };
 
 const PLANE_E = new THREE.Euler(0, 0, 0, 'YXZ');
 const PLANE_V = new THREE.Vector3();
@@ -5867,6 +5870,12 @@ export class Battle {
     }
     // Her dive brakes, out and in.
     if (this.flight && !this.flight.heavy && code === 'KeyX') { this.toggleBrakes(); return; }
+    // The set pieces off the keyboard, the same as their keys on the glass:
+    // N break, U stall turn, K cobra, L Kvochur bell, J kulbit.
+    if (this.flight && !this.flight.heavy && !this.turret && MOVE_KEYS[code]) {
+      this.flyMove(MOVE_KEYS[code]);
+      return;
+    }
     // The hover hold, on a helicopter or a VTOL aeroplane.
     if (this.flight && !this.flight.heavy && code === 'KeyH' && hovers(this.flight.pilot.a)) {
       this.toggleHover();
@@ -7574,9 +7583,12 @@ export class Battle {
     }
     this.hud.setBrakes(!!aero.brake, this.flight.pilot.brakeCmd);
     this.hud.setHover(!this.flight.heavy && hovers(aero), false);
-    // No set pieces any more: she is flown through them by the pilot, by
-    // looking where he wants her to go.
-    this.hud.setMoves(false);
+    // Loops, rolls and reversals she is flown through by looking where she is
+    // to go; what looking cannot ask for -- a break, a stall turn, and past
+    // the stall a cobra, a bell, a kulbit -- has its own keys. Any machine
+    // may try any of them; only a modern fighter jet comes back from the
+    // last three, and anything else departs and spins.
+    this.hud.setMoves(!this.flight.heavy && !hovers(aero));
     // Who she is, in the bottom left corner, and her own damage board across
     // the bottom of the screen.
     const ship = (snap.ships || []).find((q) => q.i === pl.o);
@@ -8685,15 +8697,32 @@ export class Battle {
     // view dragged up and over, an Immelmann is the same rolled out at the
     // top, a split-S is the view dragged down behind her, and a break is the
     // view swung hard round.
-    this.steerAim(f, stick, dt);
+    // Except while a set piece or a spin has her: then the view rides with
+    // her, so when it is over she flies on from wherever it left her rather
+    // than hauling round onto a mark left behind when it started. A drag
+    // across the glass meanwhile is not saved up to throw at her after.
+    if (p.man || p.depart > 0) {
+      this.aimAtNose(f, p, dt);
+      stick.aimX = 0;
+      stick.aimY = 0;
+    } else this.steerAim(f, stick, dt);
     this.freeLook?.(f, stick, dt);
     // The instructor works the stick, the ailerons and the rudder to put her
     // nose on the marker.
     instruct(p, this.flyAim(f, p));
+    // A set piece thrown off its key (a break, a stall turn, a cobra, a bell,
+    // a kulbit) has the stick until it is flown, on the same script and the
+    // same wing as the simulation's own pilots fly it. A machine that cannot
+    // do it departs, and spins until she is the pilot's again.
+    const scripted = !!p.man && flyManeuver(p, dt);
+    if (p.depart > 0 && !f.spun) {
+      f.spun = true;
+      this.hud.alert('She has departed — spinning');
+    } else if (!(p.depart > 0)) f.spun = false;
     // And the ailerons under the pilot's own hand: Q and E roll her for as
     // long as they are held, which is an aileron roll, a barrel roll with the
     // view pulled up as well, or simply flying her on her back.
-    const handRoll = (keys.down('KeyE') ? 1 : 0) - (keys.down('KeyQ') ? 1 : 0);
+    const handRoll = scripted ? 0 : (keys.down('KeyE') ? 1 : 0) - (keys.down('KeyQ') ? 1 : 0);
     // On her rotor Q and E are the pedals: her nose round on the spot.
     if (handRoll && p.rotorBorne?.()) {
       p.stickYaw = handRoll;
@@ -8901,6 +8930,8 @@ export class Battle {
         v: Math.round(p.v),
         // And her bank, all the way round, so a roll is seen to be a roll.
         bk: Math.round((p.bank || 0) * 1000) / 1000,
+        // And her nose thrown off her path past the stall (a cobra, a bell).
+        ps: Math.abs(p.ps || 0) > 0.01 ? Math.round(p.ps * 1000) / 1000 : undefined,
         // And how far her dive brakes are out, which the simulation steadies
         // her aim by and everybody else's screen draws on her wings.
         br: p.brakes > 0 ? Math.round(p.brakes * 100) / 100 : undefined,
@@ -9096,6 +9127,8 @@ export class Battle {
       const F = f.aimF;
       dir = (F.x * rx + F.y * ry + F.z * rz) > 0 ? -1 : 1;
     }
+    if (p.rotorBorne?.()) { this.hud.alert('Not on her rotor'); return; }
+    if (p.depart > 0) return;
     if (startManeuver(p, kind, dir)) {
       this.hud.flashMove?.(kind);
       audio.click();
@@ -11337,6 +11370,13 @@ export class Battle {
         // a turn, and the pitch carried on past the vertical -- blends
         // straight through it, which is what she actually did.
         ...(pl.bk !== undefined && nx.bk !== undefined ? (() => {
+          // Her nose past the stall, blended like the rest -- except across
+          // a tail slide's turn of her path end for end, or a kulbit's nose
+          // coming round to where it started, where the next is taken whole.
+          if (Math.abs((nx.ps || 0) - (pl.ps || 0)) > 2) {
+            return { h: nx.h, bk: nx.bk, pt: nx.pt, ps: nx.ps, ptr: 0 };
+          }
+          const ps = lerp(pl.ps || 0, nx.ps || 0, t);
           if (Math.abs(angleDelta(pl.h, nx.h)) > 2.2) {
             const pt2 = (nx.pt || 0) >= 0 ? Math.PI - (nx.pt || 0) : -Math.PI - (nx.pt || 0);
             const h2 = nx.h + Math.PI;
@@ -11346,6 +11386,7 @@ export class Battle {
               bk: pl.bk + angleDelta(pl.bk, bk2) * t,
               pt: lerp(pl.pt || 0, pt2, t),
               ptr: (pt2 - (pl.pt || 0)) / T,
+              ps,
             };
           }
           // And how fast her path is turning up or down, which is how hard
@@ -11354,6 +11395,7 @@ export class Battle {
             bk: pl.bk + angleDelta(pl.bk, nx.bk) * t,
             pt: lerp(pl.pt, nx.pt, t),
             ptr: ((nx.pt || 0) - (pl.pt || 0)) / T,
+            ps,
           };
         })() : {}),
         // Her height and how she is going through the air, blended like the
@@ -11470,7 +11512,8 @@ export class Battle {
       const pitchWant = hovers(a) && (!flown || gs < stallSpeed(a) * 1.6)
         ? (flown ? (pl.pt || 0) : -0.07 * clamp((gs - 12) / 50, 0, 1))
         : flown
-          ? (pl.pt || 0) + alphaFor(a, Math.hypot(gs, pl.vy || 0), load) * Math.cos(bank)
+          // And past the stall, her nose thrown up off it as far again.
+          ? (pl.pt || 0) + (alphaFor(a, Math.hypot(gs, pl.vy || 0), load) + (pl.ps || 0)) * Math.cos(bank)
           : flightAttitude(a, gs, pl.vy || 0, 1 / Math.max(0.35, Math.cos(bank)));
       // Eased like her bank, on the autopilot: her rate of climb comes off the
       // wire a tenth of a metre a second at a time, and her nose nodded with

@@ -29079,6 +29079,83 @@ check('the instructor flies her onto the marker, left for left and up for up', (
   assert.ok(p.bank < -0.2 && p.heading < 0, `bank ${p.bank.toFixed(2)}, heading ${p.heading.toFixed(2)}`);
 });
 
+check('past the stall: a modern jet flies a cobra, a bell and a kulbit; anything else departs', () => {
+  const fly = (kind, aero, speed) => {
+    const p = new Pilot(aero, { y: 3000, speed });
+    const y0 = p.y;
+    assert.ok(startManeuver(p, kind, 1), `no such manoeuvre as ${kind}`);
+    let t = 0, ps = 0, minV = p.v, departed = false, slid = false;
+    const v0 = p.v;
+    while ((p.man || p.depart > 0) && t < 25) {
+      const was = p.pitch;
+      flyManeuver(p, 1 / 60);
+      p.step(1 / 60, 0);
+      if (was > 1 && p.pitch < -1 && p.ps > 2) slid = true;
+      t += 1 / 60;
+      ps = Math.max(ps, p.ps);
+      minV = Math.min(minV, p.v);
+      if (p.depart > 0) departed = true;
+      assert.ok(Number.isFinite(p.x + p.y + p.v + p.ps), `${kind} went to NaN`);
+    }
+    return { p, t, ps, minV, v0, departed, slid, dy: p.y - y0 };
+  };
+  for (const type of ['su33', 'mig29k', 'f18', 'f35', 'rafale']) {
+    // The cobra: nose well past the vertical, back down, half her speed gone,
+    // and she has held her height.
+    const c = fly('cobra', AERO[type], AERO[type].vMax * 0.5);
+    assert.ok(!c.departed && c.ps > 1.8, `${type}: cobra reached ${c.ps.toFixed(2)} rad`);
+    assert.ok(c.p.v < c.v0 * 0.85 && Math.abs(c.dy) < 60 && Math.abs(c.p.ps) < 0.1 && c.t < 5,
+      `${type}: cobra v ${c.v0.toFixed(0)} -> ${c.p.v.toFixed(0)}, dy ${c.dy.toFixed(0)}`);
+    // The kulbit: right round and her nose back on her path.
+    const k = fly('kulbit', AERO[type], AERO[type].vMax * 0.5);
+    assert.ok(!k.departed && k.ps > 6 && Math.abs(k.p.ps) < 0.1 && k.t < 6, `${type}: kulbit`);
+    // The bell: she stops on her tail, slides back down, and her nose falls
+    // through.
+    const b = fly('bell', AERO[type], AERO[type].vMax * 0.45);
+    assert.ok(!b.departed && b.slid && b.minV < 12 && b.p.alive, `${type}: bell (slid ${b.slid}, minV ${b.minV.toFixed(0)})`);
+  }
+  // A Hellcat, a Zero, an Avenger may try: the wing lets go and she spins,
+  // and then she is the pilot's again.
+  for (const type of ['hellcat', 'zero', 'avenger', 'su25']) {
+    for (const kind of ['cobra', 'kulbit', 'bell']) {
+      const r = fly(kind, AERO[type], AERO[type].vMax * 0.6);
+      assert.ok(r.departed && r.ps < 0.6 && r.p.alive, `${type} got through a ${kind}`);
+      assert.ok(r.p.depart === 0 && !r.p.man, `${type} never came out of a ${kind}`);
+    }
+  }
+  // Nothing past the stall is left behind when a set piece is called off.
+  const p = new Pilot(AERO.su33, { y: 3000, speed: 140 });
+  startManeuver(p, 'cobra', 1);
+  for (let i = 0; i < 40; i++) { flyManeuver(p, 1 / 60); p.step(1 / 60, 0); }
+  assert.ok(p.ps > 0.5, 'the cobra never started');
+  p.man = null;
+  for (let i = 0; i < 120; i++) p.step(1 / 60, 0);
+  assert.ok(p.ps === 0 && p.psWant === null && !p.idle, 'a cobra called off left her nose up');
+});
+
+check('a stall turn: up, round on her rudder at the top, and down', () => {
+  for (const type of ['hellcat', 'zero', 'su33']) {
+    const p = new Pilot(AERO[type], { y: 2500, speed: AERO[type].vMax * 0.75 });
+    const h0 = p.heading;
+    startManeuver(p, 'hammerhead', 1);
+    let top = 0, t = 0, dep = false;
+    while (p.man && t < 20) { flyManeuver(p, 1 / 60); p.step(1 / 60, 0); top = Math.max(top, p.pitch); t += 1 / 60; if (p.depart > 0) dep = true; }
+    assert.ok(!dep && top > 1.35 && p.pitch < -0.4, `${type}: stall turn top ${top.toFixed(2)}, out at ${p.pitch.toFixed(2)}`);
+    assert.ok(Math.abs(wrapAngle(p.heading - h0)) > 2.5 || p.pitch < -1.2, `${type}: did not come back down the other way`);
+  }
+});
+
+check('the player and the simulation fly their fighters on the same wing', () => {
+  const dog = readFileSync(new URL('../shared/dogfight.js', import.meta.url), 'utf8');
+  assert.ok(/agility: AGILITY,/.test(dog), "the simulation's pilots are not on AGILITY");
+  // And a hard turn is harder than the book: the game's pull, for both.
+  const p = new Pilot(AERO.hellcat, { y: 2000, speed: 150 });
+  startManeuver(p, 'break', 1);
+  let g = 0;
+  while (p.man) { flyManeuver(p, 1 / 60); p.step(1 / 60, 0); g = Math.max(g, p.g); }
+  assert.ok(g > AERO.hellcat.gLimit * 1.15, `a Hellcat's break pulled only ${g.toFixed(1)} g`);
+});
+
 check('set pieces: a roll goes right round, a loop comes back, a split-S reverses downhill', () => {
   // Mouse-aim cannot ask for a roll or a loop -- there is no point in the sky
   // that means "go round once" -- so each is a short script for the stick,
