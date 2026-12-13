@@ -3019,6 +3019,13 @@ export class Battle {
     EYE_TOP.copy(GUN_EYE).addScaledVector(EYE_UP, sill);
     const over = this.structureAlong(v.group, m, EYE_TOP, EYE_UP, up - sill + 0.4);
     if (over < up - sill + 0.4) up = Math.max(sill, sill + over - 0.4);
+    // But never below his own trunnions, which are inside his own gunhouse.
+    // A mounting cut with the trunk of its barbette under it (the Baltimore's
+    // 5-inch, trunnions four metres over its seat) had his eye 2.4 m up,
+    // under the barbette's lid and inside its shell. (Not a main gun: its eye
+    // starts well up, and one in a casemate is kept under the deck over it.)
+    const cradle = m.userData.gunNode;
+    if (k !== 'main' && cradle && cradle !== m) up = Math.max(up, cradle.position.y + (k === 'sec' ? 1.0 : 0.5));
     EYE_TOP.copy(GUN_EYE).addScaledVector(EYE_UP, up);
     EYE_BACK.set(-sx, 0, -sz);
     const behind = this.structureAlong(v.group, m, EYE_TOP, EYE_BACK, back + 0.6);
