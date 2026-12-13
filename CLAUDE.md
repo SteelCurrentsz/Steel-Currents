@@ -312,16 +312,23 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   F/A-18, F-35C, Rafale, Su-33, MiG-29K) come back; anything else past
   `PS_WEAK_MAX` (or falling off a bell, or a heavy machine at a stall turn's
   top) `departNow()`s: `DEPART_S` of spin with the stick taken off the pilot.
-- The AI (dogfight.js) throws cobra/kulbit/bell when a modern jet is about to
+- The AI (dogfight.js) flies them as set pieces (scripted, the easier way)
+  and throws cobra/kulbit/bell when a modern jet is about to
   be shot, a cobra instead of a barrel roll on an overshoot, and sometimes a
   stall turn for an Immelmann; its bore follows `body().n` while `ps` is up.
-- Player: keys on the glass (`fly-moves` in index.html, hidden for heavies
-  and helicopters) and N break, U stall turn, K cobra, L bell, J kulbit
-  (`MOVE_KEYS` in game.js). `stepFlight` calls `flyManeuver` after
-  `instruct`; while one (or a spin) flies the view rides her path
-  (`aimAtNose`). `ps` goes on the `fly` message and the flight's wire entry
-  (protocol.js), and other screens add it to the drawn pitch; a jump over 2
-  (a tail slide, a kulbit's wrap) is not blended.
+- Player: no keys for set pieces (owner's asking, 13 Dec 2026); every one is
+  flown by hand. `pilot.manual` (set in game.js for the player's own) lets
+  `instruct` haul the stick past the buffet when the marker is dragged well
+  over her nose (`haul`); slow, where the wing runs out before the spar,
+  that is `over` in `substep`: a `postStall` jet's nose goes up off her path
+  (a cobra; held on past half a turn, a kulbit) and comes back when let go,
+  anything else departs after 0.8 s (`overT`). Stood on her tail under
+  12 m/s (no set piece flying) a jet `tailSlide`s (`slide`: path held at
+  0 g, nose falls through forward: the bell) and anything else departs.
+  `stepFlight` lets the view ride her path only during a spin (`aimAtNose`).
+  `ps` goes on the `fly` message and the flight's wire entry (protocol.js),
+  and other screens add it to the drawn pitch; a jump over 2 (a tail slide,
+  a kulbit's wrap) is not blended.
 
 ## Aircraft trails and fire (`render/airfx.js`)
 

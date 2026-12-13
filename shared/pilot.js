@@ -192,6 +192,16 @@ export class Pilot {
     // wing that cannot do it to fly past the stall, and which way it goes.
     this.depart = 0;
     this.spinDir = 1;
+    // Flown by hand (the player's): the instructor will haul her past the
+    // buffet when the mark is dragged well above her nose, which is how a
+    // cobra, a kulbit and the start of a bell are flown. The simulation's own
+    // pilots fly those as set pieces instead.
+    this.manual = false;
+    // How long the stick has been held past what the wing will give, on a
+    // machine that cannot fly there: long enough and she departs.
+    this.overT = 0;
+    // Sliding backwards down her own track after stopping on her tail.
+    this.slide = false;
   }
 
   /** Whether this machine is one that can be flown past the stall. */
@@ -204,6 +214,8 @@ export class Pilot {
   departNow() {
     this.depart = DEPART_S;
     this.spinDir = this.roll >= 0 ? 1 : -1;
+    this.slide = false;
+    this.overT = 0;
     this.clearPost();
     this.man = null;
   }
@@ -439,13 +451,42 @@ export class Pilot {
     if (!this.man && (this.psWant !== null || this.psG !== null || this.idle || this.pivot)) this.clearPost();
     // Her nose thrown up off her path, as fast as it will go, or let back
     // down onto it. A machine that cannot fly there departs on the way.
+    //
+    // Or by hand: the stick held hard back past what the wing will give.
+    // Fast, that is only the spar's limit and she pulls round at it; slow,
+    // the wing is what runs out, and a modern fighter's nose goes on up off
+    // her path -- a cobra, and held on, a kulbit -- while anything else
+    // buffets, and held there departs.
+    const wing0 = Math.max(0.15, wingPull(a, this.v));
+    const ask0 = holdG(Math.cos(this.bank)) + this.stickPitch * (sparPull(a) - 1);
+    const over = this.manual && this.psWant === null && !(this.depart > 0) && !this.slide && !this.man
+      && this.stickPitch > 0.8 && ask0 > wing0 * 1.05 && wing0 < sparPull(a);
+    if (over && !able) {
+      this.overT += s;
+      if (this.overT > 0.8) this.departNow();
+    } else this.overT = 0;
+    // Stood on her tail with no way left: she slides back down it, and a
+    // modern fighter's nose falls through forward -- the Kvochur bell. Any
+    // other machine whips over and spins.
+    if (!this.man && !this.slide && !(this.depart > 0) && F.y > 0.8 && this.v < 12) {
+      if (able) { this.tailSlide(); this.slide = true; } else this.departNow();
+    }
+    if (this.slide && Math.abs(this.ps) < 0.3) this.slide = false;
     if (this.psWant !== null) {
       const r = (able ? PS_RATE : PS_RATE_WEAK) * s;
       this.ps += Math.max(-r, Math.min(r, this.psWant - this.ps));
       if (!able && Math.abs(this.ps) > PS_WEAK_MAX) this.departNow();
+    } else if (over && able) {
+      this.ps += PS_RATE * Math.min(1, (this.stickPitch - 0.8) / 0.15) * s;
+      if (this.ps >= Math.PI * 2) this.ps -= Math.PI * 2;
     } else if (this.ps) {
+      // Let go, she comes back onto her path the shorter way round -- on
+      // over the top, past half a somersault -- and off a tail slide,
+      // forward through the horizon.
       const r = PS_RELAX * (this.depart > 0 ? 1.6 : 1) * s;
-      this.ps = Math.abs(this.ps) <= r ? 0 : this.ps - Math.sign(this.ps) * r;
+      const to = !this.slide && this.ps > Math.PI ? Math.PI * 2 : 0;
+      const d = to - this.ps;
+      this.ps = Math.abs(d) <= r ? 0 : this.ps + Math.sign(d) * r;
     }
     // Departed: she is spinning, and the stick is hers, not the pilot's.
     if (this.depart > 0) {
@@ -509,7 +550,7 @@ export class Pilot {
       // will go.
       const vec = able ? (T0 * Math.abs(Math.sin(this.ps))) / (a.mass * G) : 0;
       const cap = Math.min(limit, Math.max(0.15, wingG * 0.8) + vec);
-      askG = this.psG ?? hold;
+      askG = this.psG ?? (this.slide ? 0 : hold);
       maxG = cap; minG = -cap;
     }
     const kp = 1 - Math.exp(-s / (pitchTau(a, this.v) / this.agility));
@@ -927,7 +968,13 @@ export function instruct(p, aim) {
     )
     : 0;
   p.stickRoll = Math.max(-1, Math.min(1, rollT + (rollV - rollT) * k));
-  p.stickPitch = Math.max(-0.55, Math.min(top, 1, pitchT + (pitchV - pitchT) * k));
+  // By hand, a mark dragged well up over her nose is the pilot hauling the
+  // stick right back, past the buffet: slow, that is what throws a modern
+  // fighter's nose up past the stall (a cobra; held, a kulbit) and what
+  // departs anything else. Only the player's: the simulation's pilots fly
+  // those as set pieces.
+  const haul = p.manual && b > 0.55 && off > 0.6 ? 1 : top;
+  p.stickPitch = Math.max(-0.55, Math.min(haul, 1, pitchT + (pitchV - pitchT) * k));
   p.stickYaw = yawT + (yawV - yawT) * k;
   return off;
 }

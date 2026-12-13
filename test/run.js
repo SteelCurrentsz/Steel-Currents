@@ -29133,6 +29133,66 @@ check('past the stall: a modern jet flies a cobra, a bell and a kulbit; anything
   assert.ok(p.ps === 0 && p.psWant === null && !p.idle, 'a cobra called off left her nose up');
 });
 
+check('by hand: a cobra, a kulbit and a Kvochur bell are flown, not pressed for', () => {
+  // The player has no keys for them: he drags the view hard up over her nose
+  // slow (a cobra; held on, a kulbit), or stands her on her tail with the
+  // power off until she stops (a bell). The same in anything; only a modern
+  // fighter jet comes back.
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(!/id="fly-moves"/.test(html) && !/MOVE_KEYS/.test(game), 'the player still has keys for set pieces');
+  assert.ok(/pilot\.manual = true/.test(game), "the player's aeroplane is not flown by hand");
+  const ahead = (p) => ({ x: Math.sin(p.heading), y: 0, z: Math.cos(p.heading) });
+  const overNose = (p) => ({ x: Math.sin(p.heading) * 0.17, y: 0.985, z: Math.cos(p.heading) * 0.17 });
+  const haul = (type, hold) => {
+    const a = AERO[type];
+    const p = new Pilot(a, { y: 3000, speed: a.vMax * 0.4 });
+    p.manual = true;
+    p.throttle = 0.3;
+    let ps = 0, departed = false;
+    for (let t = 0; t < 6; t += 1 / 60) {
+      instruct(p, t < hold ? overNose(p) : ahead(p));
+      p.step(1 / 60, 0);
+      ps = Math.max(ps, p.ps);
+      if (p.depart > 0) departed = true;
+    }
+    return { p, ps, departed };
+  };
+  const bell = (type) => {
+    const a = AERO[type];
+    const p = new Pilot(a, { y: 3000, speed: a.vMax * 0.5 });
+    p.manual = true;
+    let slid = false, departed = false;
+    for (let t = 0; t < 25 && !(slid && !p.slide); t += 1 / 60) {
+      p.throttle = p.pitch > 0.8 ? 0 : 1;
+      const g = Math.min(1.55, p.pitch + 0.35), h = p.heading;
+      instruct(p, { x: Math.sin(h) * Math.cos(g), y: Math.sin(g), z: Math.cos(h) * Math.cos(g) });
+      p.step(1 / 60, 0);
+      if (p.slide) slid = true;
+      if (p.depart > 0) departed = true;
+    }
+    return { p, slid, departed };
+  };
+  for (const type of ['su33', 'f18', 'rafale']) {
+    const c = haul(type, 1.3);
+    assert.ok(!c.departed && c.ps > 1.6 && c.ps < 3 && Math.abs(c.p.ps) < 0.05, `${type}: hand cobra ${c.ps.toFixed(2)}`);
+    const k = haul(type, 4);
+    assert.ok(!k.departed && k.ps > 6 && Math.abs(k.p.ps) < 0.05, `${type}: hand kulbit ${k.ps.toFixed(2)}`);
+    const b = bell(type);
+    assert.ok(b.slid && !b.departed && b.p.pitch < -1.2, `${type}: hand bell (slid ${b.slid})`);
+  }
+  for (const type of ['hellcat', 'zero']) {
+    assert.ok(haul(type, 1.3).departed, `a ${type} was hauled past the stall and kept flying`);
+    const b = bell(type);
+    assert.ok(b.departed && !b.slid, `a ${type} slid back down her own track`);
+  }
+  // Fast, hauling her round is only a hard turn: the spar runs out first.
+  const p = new Pilot(AERO.su33, { y: 3000, speed: 280 });
+  p.manual = true;
+  for (let t = 0; t < 1; t += 1 / 60) { instruct(p, overNose(p)); p.step(1 / 60, 0); }
+  assert.ok(p.ps === 0, 'a fast pull threw her nose up past the stall');
+});
+
 check('a stall turn: up, round on her rudder at the top, and down', () => {
   for (const type of ['hellcat', 'zero', 'su33']) {
     const p = new Pilot(AERO[type], { y: 2500, speed: AERO[type].vMax * 0.75 });
