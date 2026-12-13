@@ -40,15 +40,47 @@ function pullOf(a) {
   return (a.gLimit ?? 5.5) > 3.2 ? PULL : 1;
 }
 
-/** What the wing will give at this speed, in g, at the game's pull. */
-export function wingPull(a, v) {
+/**
+ * Turning without limit (the owner's asking, 13 Dec 2026): every aeroplane
+ * but a heavy bomber -- the player's and the simulation's alike -- may pull
+ * this many g whatever her speed and whatever her book says, so she comes
+ * round as sharp as she is asked to. Her wing no longer runs out before it
+ * (no buffet, no departure off a hard pull) and her elevator swings her
+ * nose at up to `SHARP_RATE` radians a second. A heavy stressed to 3.2 g or
+ * less is flown to her book, as before.
+ */
+export const SHARP_G = 12;
+export const SHARP_RATE = 3.2;
+
+/** Whether this machine turns without limit (anything but a heavy bomber). */
+export function sharp(a) {
+  return (a.gLimit ?? 5.5) > 3.2;
+}
+
+/** What the wing will give at this speed, in g, by her book at the game's pull. */
+export function bookWing(a, v) {
   const vs = stallSpeed(a);
   return (pullOf(a) * v * v) / (vs * vs);
 }
 
+/**
+ * The wing and spar a pilot is flying to, as `substep` has them: her book
+ * just off the sea or a deck while she is still slow, else without limit.
+ */
+function wingFor(p, v) {
+  const a = p.a;
+  if (p.y < 25 && (p.v ?? v) < stallSpeed(a) * 1.6) return [bookWing(a, v), (a.gLimit ?? 5.5) * pullOf(a)];
+  return [wingPull(a, v), sparPull(a)];
+}
+
+/** What the wing will give at this speed, in g, at the game's pull. */
+export function wingPull(a, v) {
+  return sharp(a) ? Math.max(SHARP_G, bookWing(a, v)) : bookWing(a, v);
+}
+
 /** And the most the spar will stand, at the game's pull. */
 export function sparPull(a) {
-  return (a.gLimit ?? 5.5) * pullOf(a);
+  return sharp(a) ? Math.max(SHARP_G, (a.gLimit ?? 5.5) * pullOf(a)) : (a.gLimit ?? 5.5) * pullOf(a);
 }
 
 /**
@@ -457,10 +489,14 @@ export class Pilot {
     // the wing is what runs out, and a modern fighter's nose goes on up off
     // her path -- a cobra, and held on, a kulbit -- while anything else
     // buffets, and held there departs.
-    const wing0 = Math.max(0.15, wingPull(a, this.v));
-    const ask0 = holdG(Math.cos(this.bank)) + this.stickPitch * (sparPull(a) - 1);
+    // Turning without limit, only a modern fighter's nose goes up past the
+    // stall like that, and it is read against her book wing: anything else
+    // hauled round simply comes round.
+    const wing0 = Math.max(0.15, bookWing(a, this.v));
+    const spar0 = (a.gLimit ?? 5.5) * pullOf(a);
+    const ask0 = holdG(Math.cos(this.bank)) + this.stickPitch * (spar0 - 1);
     const over = this.manual && this.psWant === null && !(this.depart > 0) && !this.slide && !this.man
-      && this.stickPitch > 0.8 && ask0 > wing0 * 1.05 && wing0 < sparPull(a);
+      && this.stickPitch > 0.8 && ask0 > wing0 * 1.05 && wing0 < spar0 && (able || !sharp(a));
     if (over && !able) {
       this.overT += s;
       if (this.overT > 0.8) this.departNow();
@@ -532,11 +568,15 @@ export class Pilot {
     // there is pull as hard as he is going to and accept going downhill.
     const hold = holdG(Math.cos(this.bank));
     // Full back stick asks for everything the structure was stressed to.
-    const limit = sparPull(a);
+    // Turning without limit, except just off the sea or a deck and still
+    // slow: a seaplane at unstick, or a machine just off the deck, flies her
+    // book there, or she leapt off the water.
+    const book = this.y < 25 && this.v < vs * 1.6;
+    const limit = book ? (a.gLimit ?? 5.5) * pullOf(a) : sparPull(a);
     let askG = hold + this.stickPitch * (limit - 1);
     // The most this wing can pull at this speed, which is a different question
     // from the most the structure will stand.
-    const wingG = Math.max(0.15, wingPull(a, this.v));
+    const wingG = Math.max(0.15, book ? bookWing(a, this.v) : wingPull(a, this.v));
     let maxG = Math.min(wingG, limit);
     // And the most it will take the other way: a wing is built to be loaded
     // one way up.
@@ -582,7 +622,7 @@ export class Pilot {
     } else if (acc > 1e-6) {
       // Rate-limited, because an aeroplane has mass and a tailplane: she
       // swings her nose as fast as her elevator will move it and no faster.
-      const w = Math.min(acc / v, Math.max(rate, 0.35));
+      const w = Math.min(acc / v, sharp(a) && !book ? Math.max(rate, SHARP_RATE) : Math.max(rate, 0.35));
       const axis = cross(F, { x: ax / acc, y: ay / acc, z: az / acc });
       rotate(F, axis, w * s);
       rotate(U, axis, w * s);
@@ -848,8 +888,7 @@ export function instruct(p, aim) {
 
   const a = p.a;
   const v = Math.max(20, p.v);
-  const wingG = wingPull(a, v);
-  const limit = sparPull(a);
+  const [wingG, limit] = wingFor(p, v);
   const span = Math.max(1, limit - 1);
   const agility = p.agility || 1;
   const rmax = Math.max(0.1, rollRate(a, p.v) * agility);
@@ -995,8 +1034,7 @@ function smooth(a, b, x) {
 export function pullTop(p) {
   const a = p.a;
   const v = Math.max(20, p.v);
-  const wingG = wingPull(a, v);
-  const limit = sparPull(a);
+  const [wingG, limit] = wingFor(p, v);
   const hold = holdG(Math.cos(p.bank));
   return Math.max(0, Math.min(1, (Math.min(wingG * 0.97, limit) - hold) / Math.max(1, limit - 1)));
 }

@@ -23,7 +23,10 @@ const SHIP = carrier({
     { z: 14, hw: 6.5, hd: 7.0, ch: 0.5 },
     { z: -40, hw: 6.5, hd: 7.0, ch: 0.5 },
   ],
-  hangar: { y: 8.3, z: [-85, 95], hw: 8.0 },
+  // Her deckhead under the top of her side plating (15.1 m), and her gallery
+  // deck's wall is the model's own (6.4 m out, inside where carrier.js stood
+  // one): it stood out through her open starboard gallery under her island.
+  hangar: { y: 8.3, top: 15.0, z: [-85, 95], hw: 8.0, gallery: false },
   citadel: { z: [-70, 70], deck: 3.0, top: 3.4, foot: -2.8 },
 });
 

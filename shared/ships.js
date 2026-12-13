@@ -21528,7 +21528,7 @@ Object.assign(SHIP_CLASSES, {
     armor: { belt: 60, deck: 50, citadel: 60, bow: 16, superstructure: 13 },
     turrets: [
       { id: 0, name: 'No.1', x: -0.005, z: 54.321, angle: 0, arc: 2.5, rest: -0.0155, guns: 3, my: 6.91 },
-      { id: 1, name: 'No.2', x: 0, z: 43.98, angle: 0, arc: 2.5, rest: -0.0008, guns: 3, my: 9.72 },
+      { id: 1, name: 'No.2', x: 0, z: 43.98, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 8.33 },
     ],
     gun: {
       name: '15.5 cm/60 3rd Year Type', role: 'surface',

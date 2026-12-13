@@ -298,7 +298,9 @@ export function stepDogfight(state, p, foe, dt, ctx) {
       const side = dot(right, away) > 0 ? -1 : 1;
       // Seen early and acted on early: she does not wait until his guns are
       // already on her to do something about him.
-      if (threat.R < 760 && threat.onMe < 0.3 && df.cool <= 0) {
+      // Turning without limit (pilot.js, SHARP_G), she throws them sooner
+      // and more often.
+      if (threat.R < 900 && threat.onMe < 0.4 && df.cool <= 0) {
         // He is about to fire. Throw something he cannot follow: each of these
         // takes her out of the line of his guns faster than he can bring them
         // back, and the one she picks depends on what she has to spend.
@@ -317,7 +319,7 @@ export function stepDogfight(state, p, foe, dt, ctx) {
         else if (r < 0.9) kind = 'scissors';
         else kind = 'roll';
         startManeuver(pl, kind, side);
-        df.cool = 2.2 + rng() * 1.6;
+        df.cool = 1.2 + rng() * 1.0;
       } else {
         // Turn hard into him. A man turning across your nose is the hardest
         // deflection shot there is, and every second of it costs him angle.

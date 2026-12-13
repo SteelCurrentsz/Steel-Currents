@@ -29185,7 +29185,9 @@ check('by hand: a cobra, a kulbit and a Kvochur bell are flown, not pressed for'
     assert.ok(b.slid && !b.departed && b.p.pitch < -1.2, `${type}: hand bell (slid ${b.slid})`);
   }
   for (const type of ['hellcat', 'zero']) {
-    assert.ok(haul(type, 1.3).departed, `a ${type} was hauled past the stall and kept flying`);
+    // Turning without limit (SHARP_G): hauled round, she simply comes round.
+    const h = haul(type, 1.3);
+    assert.ok(!h.departed && h.ps === 0 && h.p.alive, `a ${type} hauled round departed or went past the stall`);
     const b = bell(type);
     assert.ok(b.departed && !b.slid, `a ${type} slid back down her own track`);
   }
@@ -29272,7 +29274,8 @@ check('set pieces: a roll goes right round, a loop comes back, a split-S reverse
   assert.ok(Math.abs(wrapAngle(imm.p.bank)) < 0.5, 'an Immelmann left her on her back');
   const splitS = fly('splitS');
   assert.ok(Math.abs(splitS.turned) > Math.PI * 0.8, 'a split-S did not reverse her');
-  assert.ok(splitS.dy < -300, `a split-S lost only ${-splitS.dy.toFixed(0)} m`);
+  // Pulled through at SHARP_G (turning without limit), in a tighter half loop.
+  assert.ok(splitS.dy < -150, `a split-S lost only ${-splitS.dy.toFixed(0)} m`);
   assert.ok(Math.abs(wrapAngle(splitS.p.bank)) < 0.5, 'a split-S left her on her back');
 });
 
@@ -30063,6 +30066,11 @@ check('a captain in a bomber\'s back seat shoots down the fighter on her tail, a
     fighter.x = bomber.x - Math.sin(bomber.heading) * 200;
     fighter.z = bomber.z - Math.cos(bomber.heading) * 200;
     fighter.heading = bomber.heading;
+    // Held there in her pilot's hands too (in a fight he flies her, and
+    // turning without limit, SHARP_G, he got his guns on the bomber and shot
+    // her down first), and turned away: this is about her back seat's gun.
+    const fp = fighter.df?.pilot;
+    if (fp) Object.assign(fp, { x: fighter.x, y: fighter.y, z: fighter.z, heading: bomber.heading + Math.PI, pitch: 0, bank: 0 });
     const pitch = -Math.atan2(30, 200);
     gunRear(state, ship, bomber.id, Math.PI, pitch, DT);
     const evs = step(state, DT);
@@ -30071,8 +30079,10 @@ check('a captain in a bomber\'s back seat shoots down the fighter on her tail, a
   assert.ok(fighter.dead || fighter.hp < hp, 'his rounds never reached the fighter');
   assert.equal(aiFired, 0, 'her own gunner kept firing with a captain in his seat');
   // And laid down into the sea, the rounds throw spouts there.
-  bomber.y = 120;
+  // Held low and level: turning without limit (SHARP_G), she pulls up off
+  // the sea faster than the rounds come down to it.
   for (let i = 0; i < 2 / DT; i++) {
+    bomber.y = 120; bomber.pitch = 0;
     gunRear(state, ship, bomber.id, Math.PI, 0.6, DT);
     const evs = step(state, DT);
     sea += evs.filter((e) => e.e === 'airHit' && e.sea).length;

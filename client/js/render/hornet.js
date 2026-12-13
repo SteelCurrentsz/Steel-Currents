@@ -524,7 +524,9 @@ function hangarDeck(g, y0, y1, z0, z1) {
 
 function hangar(g) {
   hangarDeck(g, HANGAR, HANGAR_TOP, HANGAR_Z[0], HANGAR_Z[1]);
-  galleryBulkheads(g, HANGAR_TOP, FD - 0.2, HANGAR_Z[0], HANGAR_Z[1]);
+  // Up to 0.3 m under her flight deck: at 0.2 their top lay on a seam of
+  // her plating aft.
+  galleryBulkheads(g, HANGAR_TOP, FD - 0.3, HANGAR_Z[0], HANGAR_Z[1]);
 }
 
 /**

@@ -23,7 +23,7 @@ const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {sec: [null, null, [5.92, -5.57], [-5.92, -5.57]], main: [null, [0.0, 43.98]]},
+  pivots: {sec: [null, null, [5.92, -5.57], [-5.92, -5.57]], main: [[-0.005, 54.321], [0.0, 43.98]]},
   name: 'Oyodo', script: 'build/prepare-oyodo-hull.mjs',
   src: 'assets/models/ijn_oyodo_war_thunder_line_of_contact-maximum-compressed.glb',
   out: 'client/js/render/oyodoHull.data.js',
@@ -54,9 +54,15 @@ await prepare({
     // Her two triple 15.5 cm/60 3rd Year Type, No.1 on her forecastle and
     // No.2 superfiring over it, both trained ahead.
     main: { boxes: [
-      box(-4.6, 4.6, 5.6, 8.8, 44.0, 64.0),
+      // No.1's: the cable reels and bollards on her forecastle under its
+      // barrels are hers, not the turret's (they swung round with it).
+      { ...box(-4.6, 4.6, 5.6, 8.8, 48.5, 64.0), not: [{ ...box(-4.6, 4.6, 5.0, 6.45, 57.5, 64.0), nodes: [20, 49, 63, 88, 89] }, { ...box(-4.8, 4.8, 5.0, 6.8, 48.0, 64.0), nodes: [15, 19, 29] }] },
       box(-4.6, 4.6, 7.2, 11.6, 36.2, 55.0),
-    ], gun: { guns: 3, minLen: 4, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 1.5, test: (q) => q.px1 - q.px0 > 0.5 && q.px1 - q.px0 < 0.62 && q.py1 - q.py0 > 0.45 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 5 && q.pz1 - q.pz0 < 5.4, faceFromRoot: -4.0, pitch: 0, tris: 2400, error: 0.005 } },
+    ], gun: { guns: 3, minLen: 4, barrelTris: 900, bagsUp: true, bagR: 0.9, bagReach: 1.5, test: (q) => q.px1 - q.px0 > 0.5 && q.px1 - q.px0 < 0.62 && q.py1 - q.py0 > 0.45 && q.py1 - q.py0 < 0.6 && q.pz1 - q.pz0 > 5 && q.pz1 - q.pz0 < 5.4, faceFromRoot: -4.0, pitch: 0, tris: 2400, error: 0.005,
+      // No.2's barrels are drawn in pieces, a gap before their chases, and its
+      // cut read her rangefinder's ears as barrels (it stood trained aft): it
+      // is drawn as No.1, the same turret.
+      rests: [0, 0], drawAs: { 1: 0 } } },
     // Her four twin 10 cm/65 Type 98 high-angle guns, two a side.
     sec: { boxes: [...pair(2.4, 10.4, 5.2, 10.0, 11.1, 17.5), ...pair(2.4, 10.4, 5.2, 10.0, -8.7, -2.3)],
       gun: { whole: true, tris: 1400, error: 0.01 } },

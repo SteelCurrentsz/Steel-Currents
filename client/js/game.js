@@ -8994,7 +8994,9 @@ export class Battle {
     // turns the view that way; up raises it -- about the view's own axes, so
     // a drag up keeps going up through the vertical and over the top.
     const yaw = -stick.aimX * k - kx * 1.2 * dt;
-    const pitch = -stick.aimY * k + ky * 0.9 * dt;
+    // Held, the keys swing it round fast enough to loop her (she turns
+    // without limit: pilot.js, SHARP_G).
+    const pitch = -stick.aimY * k + ky * 1.8 * dt;
     stick.aimX = 0;
     stick.aimY = 0;
     const F = f.aimF;
