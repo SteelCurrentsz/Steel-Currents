@@ -48,6 +48,34 @@ function stamped(res) {
   headers.set(STAMP, OFFLINE.version);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
+
+// The store keeps what it is given as it came out of the line: unpacked. The
+// whole game so unpacked is over a gigabyte -- more than a browser lets most
+// sites keep (Chromium refused it at ~880 MB, with gigabytes of quota left)
+// -- so a data file is put away packed again (gzip, a third of its size) and
+// unpacked as it is read back. Marked, so one put away before this is still
+// read as it is.
+const PACKED = 'x-steel-currents-gz';
+const canPack = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+function forStore(key, res) {
+  const out = stamped(res);
+  if (!canPack || !isData(key) || !out.body) return out;
+  const headers = new Headers(out.headers);
+  headers.set(PACKED, '1');
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  return new Response(out.body.pipeThrough(new CompressionStream('gzip')), { status: out.status, statusText: out.statusText, headers });
+}
+function unpacked(hit) {
+  if (!hit || !hit.headers.get(PACKED) || !hit.body) return hit;
+  const headers = new Headers(hit.headers);
+  headers.delete(PACKED);
+  return new Response(hit.body.pipeThrough(new DecompressionStream('gzip')), { status: hit.status, statusText: hit.statusText, headers });
+}
+// Set when the device has no more room: the fill stops there, rather than
+// fetching every hull it cannot keep again and again, and the page says so.
+let full = false;
+const isFull = (e) => e && (e.name === 'QuotaExceededError' || /quota/i.test(String(e.message || e)));
 // The module and the packed bytes beside it (`.data.wasm`, see
 // build/pack-data.mjs) alike: the module is a few kilobytes and the bytes are
 // the hull, so a store that answered only for the module still sent every
@@ -60,9 +88,10 @@ async function keep(cache, f) {
   try {
     const res = await fetch(f, { cache: 'no-cache', signal: ctl.signal });
     if (!res.ok) return false;
-    await cache.put(f, stamped(res));
+    await cache.put(f, forStore(f, res));
     return true;
-  } catch {
+  } catch (e) {
+    if (isFull(e)) full = true;
     return false;
   } finally {
     clearTimeout(timer);
@@ -88,6 +117,7 @@ async function keepAll(files, lanes, yieldToPage = false) {
   const lane = async () => {
     for (let f = queue.shift(); f; f = queue.shift()) {
       if (yieldToPage) await goOn();
+      if (full) { all = false; break; }
       if (!(await keep(cache, f))) all = false;
     }
   };
@@ -117,6 +147,7 @@ self.addEventListener('message', (e) => {
     const cache = await caches.open(CACHE);
     const done = await cache.match(FILLED);
     if (done && (await done.text()) === OFFLINE.version) return;
+    if (full) return;
     // What the store has none of first, then the rest brought up to date --
     // all but what it already has of this version, which is fetched no more.
     const missing = [];
@@ -144,12 +175,17 @@ self.addEventListener('message', (e) => {
       const hits = await Promise.all(files.map((f) => cache.match(f)));
       return hits.filter(Boolean).length;
     };
+    // Done only when the fill has put away every file of this version (the
+    // mark it leaves): counting the hulls' modules alone said "everything
+    // saved" while their packed bytes, skins and guns were still to come,
+    // and the page stopped asking for the rest.
     const shell = SHELL;
-    const ships = FILES.filter((f) => /Hull\.data\.js$/.test(f));
     const shellHave = await count(shell);
+    const mark = await cache.match(FILLED);
+    const filled = !!mark && (await mark.text()) === OFFLINE.version;
     e.ports[0].postMessage({
       shell: shellHave === shell.length, shellHave, shellOf: shell.length,
-      shipsHave: await count(ships), shipsOf: ships.length,
+      filled, full, filesHave: filled ? FILES.length : await count(FILES), filesOf: FILES.length,
     });
   })());
 });
@@ -197,7 +233,7 @@ self.addEventListener('fetch', (e) => {
 
 async function answer(req, key, { wait = false, onNet = null } = {}) {
   const cache = await caches.open(CACHE);
-  const stored = () => cache.match(key);
+  const stored = () => cache.match(key).then(unpacked);
   // With no line at all there is nothing to wait for.
   if (self.navigator && self.navigator.onLine === false) {
     const hit = await stored();
@@ -208,7 +244,7 @@ async function answer(req, key, { wait = false, onNet = null } = {}) {
     if (hit && hit.headers.get(STAMP) === OFFLINE.version) return hit;
   }
   const net = fetch(req).then((res) => {
-    if (res.ok && res.type === 'basic') cache.put(key, stamped(res.clone())).catch(() => {});
+    if (res.ok && res.type === 'basic') cache.put(key, forStore(key, res.clone())).catch((err) => { if (isFull(err)) full = true; });
     return res;
   });
   // Which one answered: the line, or the store after the line was too slow.

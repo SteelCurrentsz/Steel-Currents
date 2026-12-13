@@ -49,3 +49,20 @@ and was not touched.
 8. Her checks from `tests.js` back into `test/run.js`, with the imports listed
    at the top of `tests.js`. The I-53's credit line goes back into the Nagato
    check and the torpedo-catalogue check (see `tests.js`).
+
+## The G4M1 Betty (taken out 13 Dec 2026)
+
+| Here | Came from |
+| --- | --- |
+| `bombers.js` (`TO_BE_ADDED_BOMBERS.betty`, `BETTY_AERO`) | her entry in `BOMBERS` (`shared/bombers.js`) and in the flight table of `shared/aero.js` |
+| `render/bettyModel.data.js` (`BETTY`) | `HEAVIES.betty` in `client/js/render/heavyModel.data.js` |
+| `build/heavy-source-betty.mjs` | her entry in `KINDS`, `build/heavy-source.mjs` |
+| `models/Meshy_AI_Mitsubishi_G4M_Betty_*.glb` | `assets/models/` |
+
+To put her back: her entries back where the table says; `'betty'` back in
+`BOMBER_ORDER` (after `'junkers'`), `MODEL_HEAVIES` (`render/heavyModels.js`)
+and `HEAVY_KINDS` (`render/planekit.js`), and in the heavies' kind lists in
+`test/run.js`; then `node build/heavy-source.mjs betty` (or add `betty:
+BETTY` to `HEAVIES` by hand). Her procedural stand-in (`HEAVY.betty` in
+planekit.js), her crew fits (`crewFits.js`) and her interior case
+(`bomberInterior.js`) stayed in the code, unused.

@@ -11,7 +11,7 @@ import { Ocean } from './render/ocean.js';
 import { Breakers } from './render/breakers.js';
 import { Wake, WakeField } from './render/wakefield.js';
 import { Seakeeping } from './render/seakeeping.js';
-import { buildShip } from './render/ships.js';
+import { buildShip, shipReady } from './render/ships.js';
 import { skyDome } from './render/scene.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
@@ -108,8 +108,15 @@ export class ShipyardScene {
 
   /** Put a different hull on the water. */
   setShip(classId) {
-    if ((this.wanted ?? this.classId) === classId) return;
+    // The ship the captain is looking at: one still being got ready for the
+    // water that the captain has walked on past is not put there in her place.
+    this.asked = classId;
+    // Drawn plain because her hull was not in (slow line, no signal): built
+    // again, the real one, once it is.
+    const plain = this.wanted === undefined && this.classId === classId && this.plainId === classId && shipReady(classId);
+    if ((this.wanted ?? this.classId) === classId && !plain) return;
     this.wanted = classId;
+    const real = shipReady(classId);
     // The Iowa is drawn off the owner's model of her sister the Missouri,
     // here as in a battle.
     const ship = buildShip(classId);
@@ -121,12 +128,14 @@ export class ShipyardScene {
     // stays there until she is ready.
     const ready = this.precompile(ship.group);
     const launch = () => {
-      if (this.wanted !== classId) {
+      if (this.wanted !== classId || this.asked !== classId) {
         // Walked on past before she was ready.
+        if (this.wanted === classId) this.wanted = undefined;
         ship.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
         return;
       }
       this.wanted = undefined;
+      this.plainId = real ? null : classId;
       this.launch(classId, ship);
     };
     if (ready) ready.then(launch);

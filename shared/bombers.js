@@ -17,7 +17,7 @@
 
 /** The order the bomber yard steps through them. The Lancaster leads. */
 export const BOMBER_ORDER = [
-  'lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'betty', 'stratofortress',
+  'lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'stratofortress',
   'me262', 'me262u4', 'a10', 'ac130',
 ];
 
@@ -263,38 +263,6 @@ export const BOMBERS = {
     calibre: '13 mm MG 131, 7.92 mm MG 81',
     arcs: 'Dorsal 110°, gondola 70° — hand-held',
     blurb: 'Fast enough that the fighters sent up could not catch her.',
-  },
-
-  // The long-legged one. She would fly a thousand miles out, put a torpedo
-  // into a battleship and fly a thousand miles home, and she did exactly that
-  // to Prince of Wales and Repulse -- with no armour and no sealing in her
-  // tanks, which is the other half of her reputation.
-  betty: {
-    name: 'G4M Betty',
-    fullName: 'Mitsubishi G4M1 Model 11',
-    role: 'Land-based torpedo bomber',
-    nation: 'ijn',
-    crew: 7,
-    span: 24.89, length: 20.00,
-    weight: 9.5, empty: 6.8,
-    speed: 266, cruise: 196,
-    ceiling: 27890, reach: 3250,
-    armour: 0,
-    engines: '2 × Kasei 11 radials, 1,530 hp',
-    payload: 2200,
-    load: '1 × Type 91 torpedo, or 12 × 60 kg',
-    turrets: 2,
-    stations: 'Dorsal, tail',
-    // Every gun position aboard, powered or not, in the order the model
-    // builds them -- the simulation fights each one, and each can be shot out.
-    posts: ['dorsal', 'tail'],
-    // Where each one is on her, [up, forward] in metres off her middle and
-    // her centreline, as the owner's model has them (build/heavy-source.mjs).
-    postAt: [[1.52, -0.79], [0.52, -9.81]],
-    guns: 5,
-    calibre: '20 mm Type 99, 7.7 mm Type 92',
-    arcs: 'Dorsal 360°, tail 60°',
-    blurb: 'Two thousand miles of legs, and not an ounce of armour.',
   },
 
   // The jet age's, and the only one here still in service: the BUFF, flying

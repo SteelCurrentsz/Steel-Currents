@@ -21042,7 +21042,7 @@ check('a battle is never kept waiting on a hull the line cannot bring in', () =>
   const sw = readFileSync(new URL('../client/sw.js', import.meta.url), 'utf8');
   assert.ok(/OFFLINE\.shell/.test(sw) && /AbortController/.test(sw), 'the worker still waits on every file to take over');
   // And the title screen says whether it is all here.
-  assert.ok(/t !== 'status'/.test(sw) && /shipsHave/.test(sw), 'the worker cannot say what it has kept');
+  assert.ok(/t !== 'status'/.test(sw) && /filled/.test(sw), 'the worker cannot say what it has kept');
   assert.ok(/Offline ready/.test(main) && /id="offline-state"/.test(readFileSync(new URL('../client/index.html', import.meta.url), 'utf8')),
     'the title screen does not say whether the game will play offline');
 });
@@ -29079,6 +29079,143 @@ check('the instructor flies her onto the marker, left for left and up for up', (
   assert.ok(p.bank < -0.2 && p.heading < 0, `bank ${p.bank.toFixed(2)}, heading ${p.heading.toFixed(2)}`);
 });
 
+check('past the stall: a modern jet flies a cobra, a bell and a kulbit; anything else departs', () => {
+  const fly = (kind, aero, speed) => {
+    const p = new Pilot(aero, { y: 3000, speed });
+    const y0 = p.y;
+    assert.ok(startManeuver(p, kind, 1), `no such manoeuvre as ${kind}`);
+    let t = 0, ps = 0, minV = p.v, departed = false, slid = false;
+    const v0 = p.v;
+    while ((p.man || p.depart > 0) && t < 25) {
+      const was = p.pitch;
+      flyManeuver(p, 1 / 60);
+      p.step(1 / 60, 0);
+      if (was > 1 && p.pitch < -1 && p.ps > 2) slid = true;
+      t += 1 / 60;
+      ps = Math.max(ps, p.ps);
+      minV = Math.min(minV, p.v);
+      if (p.depart > 0) departed = true;
+      assert.ok(Number.isFinite(p.x + p.y + p.v + p.ps), `${kind} went to NaN`);
+    }
+    return { p, t, ps, minV, v0, departed, slid, dy: p.y - y0 };
+  };
+  for (const type of ['su33', 'mig29k', 'f18', 'f35', 'rafale']) {
+    // The cobra: nose well past the vertical, back down, half her speed gone,
+    // and she has held her height.
+    const c = fly('cobra', AERO[type], AERO[type].vMax * 0.5);
+    assert.ok(!c.departed && c.ps > 1.8, `${type}: cobra reached ${c.ps.toFixed(2)} rad`);
+    assert.ok(c.p.v < c.v0 * 0.85 && Math.abs(c.dy) < 60 && Math.abs(c.p.ps) < 0.1 && c.t < 5,
+      `${type}: cobra v ${c.v0.toFixed(0)} -> ${c.p.v.toFixed(0)}, dy ${c.dy.toFixed(0)}`);
+    // The kulbit: right round and her nose back on her path.
+    const k = fly('kulbit', AERO[type], AERO[type].vMax * 0.5);
+    assert.ok(!k.departed && k.ps > 6 && Math.abs(k.p.ps) < 0.1 && k.t < 6, `${type}: kulbit`);
+    // The bell: she stops on her tail, slides back down, and her nose falls
+    // through.
+    const b = fly('bell', AERO[type], AERO[type].vMax * 0.45);
+    assert.ok(!b.departed && b.slid && b.minV < 12 && b.p.alive, `${type}: bell (slid ${b.slid}, minV ${b.minV.toFixed(0)})`);
+  }
+  // A Hellcat, a Zero, an Avenger may try: the wing lets go and she spins,
+  // and then she is the pilot's again.
+  for (const type of ['hellcat', 'zero', 'avenger', 'su25']) {
+    for (const kind of ['cobra', 'kulbit', 'bell']) {
+      const r = fly(kind, AERO[type], AERO[type].vMax * 0.6);
+      assert.ok(r.departed && r.ps < 0.6 && r.p.alive, `${type} got through a ${kind}`);
+      assert.ok(r.p.depart === 0 && !r.p.man, `${type} never came out of a ${kind}`);
+    }
+  }
+  // Nothing past the stall is left behind when a set piece is called off.
+  const p = new Pilot(AERO.su33, { y: 3000, speed: 140 });
+  startManeuver(p, 'cobra', 1);
+  for (let i = 0; i < 40; i++) { flyManeuver(p, 1 / 60); p.step(1 / 60, 0); }
+  assert.ok(p.ps > 0.5, 'the cobra never started');
+  p.man = null;
+  for (let i = 0; i < 120; i++) p.step(1 / 60, 0);
+  assert.ok(p.ps === 0 && p.psWant === null && !p.idle, 'a cobra called off left her nose up');
+});
+
+check('by hand: a cobra, a kulbit and a Kvochur bell are flown, not pressed for', () => {
+  // The player has no keys for them: he drags the view hard up over her nose
+  // slow (a cobra; held on, a kulbit), or stands her on her tail with the
+  // power off until she stops (a bell). The same in anything; only a modern
+  // fighter jet comes back.
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(!/id="fly-moves"/.test(html) && !/MOVE_KEYS/.test(game), 'the player still has keys for set pieces');
+  assert.ok(/pilot\.manual = true/.test(game), "the player's aeroplane is not flown by hand");
+  const ahead = (p) => ({ x: Math.sin(p.heading), y: 0, z: Math.cos(p.heading) });
+  const overNose = (p) => ({ x: Math.sin(p.heading) * 0.17, y: 0.985, z: Math.cos(p.heading) * 0.17 });
+  const haul = (type, hold) => {
+    const a = AERO[type];
+    const p = new Pilot(a, { y: 3000, speed: a.vMax * 0.4 });
+    p.manual = true;
+    p.throttle = 0.3;
+    let ps = 0, departed = false;
+    for (let t = 0; t < 6; t += 1 / 60) {
+      instruct(p, t < hold ? overNose(p) : ahead(p));
+      p.step(1 / 60, 0);
+      ps = Math.max(ps, p.ps);
+      if (p.depart > 0) departed = true;
+    }
+    return { p, ps, departed };
+  };
+  const bell = (type) => {
+    const a = AERO[type];
+    const p = new Pilot(a, { y: 3000, speed: a.vMax * 0.5 });
+    p.manual = true;
+    let slid = false, departed = false;
+    for (let t = 0; t < 25 && !(slid && !p.slide); t += 1 / 60) {
+      p.throttle = p.pitch > 0.8 ? 0 : 1;
+      const g = Math.min(1.55, p.pitch + 0.35), h = p.heading;
+      instruct(p, { x: Math.sin(h) * Math.cos(g), y: Math.sin(g), z: Math.cos(h) * Math.cos(g) });
+      p.step(1 / 60, 0);
+      if (p.slide) slid = true;
+      if (p.depart > 0) departed = true;
+    }
+    return { p, slid, departed };
+  };
+  for (const type of ['su33', 'f18', 'rafale']) {
+    const c = haul(type, 1.3);
+    assert.ok(!c.departed && c.ps > 1.6 && c.ps < 3 && Math.abs(c.p.ps) < 0.05, `${type}: hand cobra ${c.ps.toFixed(2)}`);
+    const k = haul(type, 4);
+    assert.ok(!k.departed && k.ps > 6 && Math.abs(k.p.ps) < 0.05, `${type}: hand kulbit ${k.ps.toFixed(2)}`);
+    const b = bell(type);
+    assert.ok(b.slid && !b.departed && b.p.pitch < -1.2, `${type}: hand bell (slid ${b.slid})`);
+  }
+  for (const type of ['hellcat', 'zero']) {
+    assert.ok(haul(type, 1.3).departed, `a ${type} was hauled past the stall and kept flying`);
+    const b = bell(type);
+    assert.ok(b.departed && !b.slid, `a ${type} slid back down her own track`);
+  }
+  // Fast, hauling her round is only a hard turn: the spar runs out first.
+  const p = new Pilot(AERO.su33, { y: 3000, speed: 280 });
+  p.manual = true;
+  for (let t = 0; t < 1; t += 1 / 60) { instruct(p, overNose(p)); p.step(1 / 60, 0); }
+  assert.ok(p.ps === 0, 'a fast pull threw her nose up past the stall');
+});
+
+check('a stall turn: up, round on her rudder at the top, and down', () => {
+  for (const type of ['hellcat', 'zero', 'su33']) {
+    const p = new Pilot(AERO[type], { y: 2500, speed: AERO[type].vMax * 0.75 });
+    const h0 = p.heading;
+    startManeuver(p, 'hammerhead', 1);
+    let top = 0, t = 0, dep = false;
+    while (p.man && t < 20) { flyManeuver(p, 1 / 60); p.step(1 / 60, 0); top = Math.max(top, p.pitch); t += 1 / 60; if (p.depart > 0) dep = true; }
+    assert.ok(!dep && top > 1.35 && p.pitch < -0.4, `${type}: stall turn top ${top.toFixed(2)}, out at ${p.pitch.toFixed(2)}`);
+    assert.ok(Math.abs(wrapAngle(p.heading - h0)) > 2.5 || p.pitch < -1.2, `${type}: did not come back down the other way`);
+  }
+});
+
+check('the player and the simulation fly their fighters on the same wing', () => {
+  const dog = readFileSync(new URL('../shared/dogfight.js', import.meta.url), 'utf8');
+  assert.ok(/agility: AGILITY,/.test(dog), "the simulation's pilots are not on AGILITY");
+  // And a hard turn is harder than the book: the game's pull, for both.
+  const p = new Pilot(AERO.hellcat, { y: 2000, speed: 150 });
+  startManeuver(p, 'break', 1);
+  let g = 0;
+  while (p.man) { flyManeuver(p, 1 / 60); p.step(1 / 60, 0); g = Math.max(g, p.g); }
+  assert.ok(g > AERO.hellcat.gLimit * 1.15, `a Hellcat's break pulled only ${g.toFixed(1)} g`);
+});
+
 check('set pieces: a roll goes right round, a loop comes back, a split-S reverses downhill', () => {
   // Mouse-aim cannot ask for a roll or a loop -- there is no point in the sky
   // that means "go round once" -- so each is a short script for the stick,
@@ -32701,7 +32838,7 @@ const { BomberScene } = await import('../client/js/bomberyard.js');
 const { loadB29: loadB29i } = await import('../client/js/render/b29Model.js');
 await loadB29i();
 check('every bomber has an inside built to her own shape, and a man can walk the length of her', () => {
-  for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+  for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'silverplate', 'stratofortress']) {
     const g = heavyBomber(kind);
     const walk = g.userData.aboard(true);
     assert.ok(walk, `there is no way aboard the ${kind}`);
@@ -32807,7 +32944,7 @@ check('an airman is rigged, posed, animated, and comes apart when a shell bursts
 
 const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');
 await loadHeavies();
-check("the owner's Lancaster, Fortress, Heinkel, Junkers and Betty are built off their models, whole and flying", () => {
+check("the owner's Lancaster, Fortress, Heinkel, and Junkers are built off their models, whole and flying", () => {
   for (const kind of MODEL_HEAVIES.filter((k) => !HEAVY[k].jet)) {
     assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
     const g = heavyBomber(kind);
@@ -35742,7 +35879,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     // Every few points of every man, in her own frame, tried against her
     // airframe and glazing -- each gunner across the whole of his traverse.
     const v = new THREE.Vector3();
-    for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'betty', 'silverplate', 'stratofortress']) {
+    for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'silverplate', 'stratofortress']) {
       const g = heavyBomber(kind);
       g.userData.aboard(true);
       const p = g.userData.plane;

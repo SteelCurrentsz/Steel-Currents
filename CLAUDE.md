@@ -296,6 +296,40 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   else's doomed or one-way machine turns for the ship that launched her
   (`goHome`) and ditches there when her fuel is gone.
 
+## Fighter handling and set pieces (`shared/pilot.js`)
+
+- The player's aeroplane and the simulation's dogfighters fly one `Pilot`
+  with one `AGILITY` (2.5) and one `PULL` (1.3; not on heavies stressed to 3.2 g or less: wing and spar pulled 1.3x
+  their book g, `wingPull`/`sparPull`, used by `substep`, `instruct` and
+  `pullTop`), so neither out-turns the other in the same machine. Cruise
+  flights still turn on `sustainBank` (aero.js), unchanged.
+- Set pieces (`MANEUVERS`): the old seven plus `hammerhead` (stall turn) and,
+  past the stall, `cobra`, `bell` (Kvochur) and `kulbit`. `Pilot.ps` is her
+  nose's angle off her path beyond her wing's (added in `attitudeAlpha`, so
+  `body()`/`attitude` and the drawn plane follow it); `psWant`, `psG`,
+  `idle`, `pivot` are what a set piece asks; `tailSlide()` turns her path end
+  for end at the top of a bell. Only `postStall(a)` machines (aero.js: the
+  F/A-18, F-35C, Rafale, Su-33, MiG-29K) come back; anything else past
+  `PS_WEAK_MAX` (or falling off a bell, or a heavy machine at a stall turn's
+  top) `departNow()`s: `DEPART_S` of spin with the stick taken off the pilot.
+- The AI (dogfight.js) flies them as set pieces (scripted, the easier way)
+  and throws cobra/kulbit/bell when a modern jet is about to
+  be shot, a cobra instead of a barrel roll on an overshoot, and sometimes a
+  stall turn for an Immelmann; its bore follows `body().n` while `ps` is up.
+- Player: no keys for set pieces (owner's asking, 13 Dec 2026); every one is
+  flown by hand. `pilot.manual` (set in game.js for the player's own) lets
+  `instruct` haul the stick past the buffet when the marker is dragged well
+  over her nose (`haul`); slow, where the wing runs out before the spar,
+  that is `over` in `substep`: a `postStall` jet's nose goes up off her path
+  (a cobra; held on past half a turn, a kulbit) and comes back when let go,
+  anything else departs after 0.8 s (`overT`). Stood on her tail under
+  12 m/s (no set piece flying) a jet `tailSlide`s (`slide`: path held at
+  0 g, nose falls through forward: the bell) and anything else departs.
+  `stepFlight` lets the view ride her path only during a spin (`aimAtNose`).
+  `ps` goes on the `fly` message and the flight's wire entry (protocol.js),
+  and other screens add it to the drawn pitch; a jump over 2 (a tail slide,
+  a kulbit's wrap) is not blended.
+
 ## Aircraft trails and fire (`render/airfx.js`)
 
 - Contrails, wingtip vapour and fuel leaks are drawn as soft cloud puffs
@@ -975,7 +1009,7 @@ seven heavy bombers are drawn from the owner's models (`assets/models/*.glb`,
 turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
 procedural lofts in `client/js/render/planekit.js` stand in until a model has
 loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
-The G4M Betty model was made with Meshy.
+The G4M Betty (made with Meshy) is out of the game for now, in `ToBeAdded/`.
 The Ise and the battlecarrier Hyuga (`HyugaBattleCarrier.glb`, kriss50's
 "Ise-class battleship") wear the Satsuma's colours (`SATSUMA_PAINTS` in
 `build/kriss-paints.mjs`, matched to her in-game shade) and look at full
@@ -1079,7 +1113,7 @@ There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
 ## ToBeAdded (ships out of the game for now)
 
-`ToBeAdded/` holds HMS Tiger and the I-53, taken out of the game (Dec 2026)
+`ToBeAdded/` holds HMS Tiger and the I-53 (and the G4M Betty bomber, 13 Dec 2026), taken out of the game (Dec 2026)
 at the owner's asking but kept whole: their class entries
 (`shipClasses.js`), render, hull data, build scripts, source models and
 tests. Nothing loads it and it is not shipped. Its README says how to put a

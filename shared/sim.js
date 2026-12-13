@@ -4169,6 +4169,9 @@ export function flyPlane(state, ship, msg) {
   // what she is doing through the air: the rounds go down the one at their
   // muzzle velocity plus the other.
   p.gunPitch = Number.isFinite(msg.gp) ? clamp(msg.gp, -1.57, 1.57) : undefined;
+  // How far past the stall her nose is thrown off her path, in a cobra, a
+  // bell or a kulbit: everybody else's screen draws her nose there.
+  p.ps = Number.isFinite(msg.ps) ? clamp(msg.ps, -1, 7) : 0;
   if (Number.isFinite(msg.v)) p.speed = clamp(msg.v, 0, 260);
   if (Number.isFinite(msg.y)) {
     const climb = 140 * since + 60;
@@ -16977,6 +16980,8 @@ function flyFight(state, p, foe, P, dt) {
   p.pitch = pl.pitch;
   p.bank = pl.bank;
   p.roll = pl.roll;
+  // And her nose, when it is thrown up off her path past the stall.
+  p.ps = pl.ps;
   // Her speed across the ground and up or down, which is what the cruise and
   // the client both read.
   p.speed = pl.v * Math.cos(pl.pitch);

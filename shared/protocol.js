@@ -643,6 +643,9 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // pitch of her flight path. A roll, a loop or a split-S cannot be drawn
       // from a turn rate: she goes past the vertical and over on her back.
       bk: p.df || p.flown ? r3(p.bank || 0) : p.show !== undefined ? r3(p.show) : undefined,
+      // Her nose thrown up off that path past the stall, in a cobra, a bell
+      // or a kulbit: drawn on top of it.
+      ps: (p.df || p.flown) && Math.abs(p.ps || 0) > 0.01 ? r3(p.ps) : undefined,
       pt: p.df || p.flown ? r3(p.pitch || 0)
         // A dive bomber in her attack -- rolling in over the top, down the
         // dive and out of it at the bottom: the pitch of the path she is on,
