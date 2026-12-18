@@ -421,7 +421,11 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     // it stood up through her planking as a grey sheet. Read off her surface
     // across her breadth, a well or hatch more than 3 m down left out.
     const topAt = (z) => {
-      const hw = at(z, deck, AR.inset);
+      // Across her whole breadth: measured at `deck` alone, where her deck
+      // runs lower than that (the New Orleans's quarterdeck, 3.7 m under a
+      // 5.8 m armour deck) she is narrow there, only her barbette's top was
+      // read, and the armour stood up through her planking round No.3.
+      const hw = Math.max(at(z, deck, AR.inset), at(z, 0, AR.inset), at(z, (deck + foot) / 2, AR.inset));
       let low = Infinity;
       for (let u = -1; u <= 1.001; u += 0.1) {
         const sy = surface.surfaceY(u * hw, z);

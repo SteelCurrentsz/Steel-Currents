@@ -1,5 +1,5 @@
 // RF Sovetsky Soyuz's hull and superstructure: the owner's model of her,
-// painted in the colours it was textured in, and her guns -- her 406 mm
+// in the Satsuma's colours and look (build/satsuma-recolour.mjs), and her guns -- her 406 mm
 // triples, her 152 mm twins, her 100 mm twins and her 37 mm -- as the model
 // drew each.
 //
@@ -18,6 +18,7 @@ import {
 } from './soyuzHull.data.js';
 import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
 import { steelMap, woodMap, finish } from './textures.js';
+import { satsumaMaps } from './satsumaLook.js';
 
 let cached = null;
 function slices() {
@@ -40,10 +41,19 @@ export const MOUNT_SEATS = SOYUZ_MOUNTS;
 export const SCULPT_LINES = SOYUZ_LINES;
 
 let mats = null;
+let LOOK = {};
+/** Her look: `{ look: 'satsuma', weathered }` puts the Satsuma's maps on her. */
+export function soyuzLook(look) {
+  LOOK = look;
+  mats = null;
+}
 export function soyuzMaterials() {
   if (mats) return mats;
-  const plate = steelMap();
-  const planks = woodMap();
+  // In the Satsuma's look her plating and her teak wear the Satsuma's maps
+  // (satsumaLook.js); else the fleet's own.
+  const SL = LOOK.look === 'satsuma' ? satsumaMaps({ weathered: LOOK.weathered }) : null;
+  const plate = (SL && SL.steel) || steelMap();
+  const planks = (SL && SL.wood) || woodMap();
   mats = {
     plating: new THREE.MeshPhongMaterial({
       vertexColors: true, map: plate, specularMap: plate,

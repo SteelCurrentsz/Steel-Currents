@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
+import { satsumaPalette, satsumaWaterline } from './satsuma-recolour.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -503,10 +504,48 @@ function palette(K) {
   return { lab, cent };
 }
 const PAL = palette(+(process.env.PALETTE || 28));
+// PROBE='{"x":[a,b],"y":[a,b],"z":[a,b]}': every piece of the model (group,
+// node) with a face whose middle is in the box -- faces, box, mean colour.
+if (process.env.PROBE) {
+  const B = JSON.parse(process.env.PROBE);
+  const inR = (r, v) => !r || (v >= r[0] && v <= r[1]);
+  const by = new Map();
+  for (let t = 0; t < nTri; t++) {
+    const c = [0, 1, 2].map((d) => (model.P[model.T[t * 3] * 3 + d] + model.P[model.T[t * 3 + 1] * 3 + d] + model.P[model.T[t * 3 + 2] * 3 + d]) / 3);
+    if (!inR(B.x, c[0]) || !inR(B.y, c[1]) || !inR(B.z, c[2])) continue;
+    const k = `${model.G[t]}/${model.L[t]}`;
+    let e = by.get(k);
+    if (!e) by.set(k, e = { n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], c: [0, 0, 0], name: j.nodes[model.G[t]]?.name, mat: model.M[t] });
+    e.n++;
+    for (let d = 0; d < 3; d++) { e.lo[d] = Math.min(e.lo[d], c[d]); e.hi[d] = Math.max(e.hi[d], c[d]); e.c[d] += toSrgb(rgb[t * 3 + d]); }
+  }
+  for (const [k, e] of [...by].sort((a, b) => b[1].n - a[1].n)) {
+    console.log(k, e.name, 'mat', e.mat, e.n, 'x', e.lo[0].toFixed(2), e.hi[0].toFixed(2), 'y', e.lo[1].toFixed(2), e.hi[1].toFixed(2), 'z', e.lo[2].toFixed(2), e.hi[2].toFixed(2), '#' + e.c.map((v) => Math.round(v / e.n * 255).toString(16).padStart(2, '0')).join(''));
+  }
+  process.exit(0);
+}
 // Brightened a little: the model was painted to be lit by a renderer's
 // floodlight, and under the fleet's sun its grey reads as slate.
 const LIFT = +(process.env.LIFT || 1.85);
 const PALETTE = PAL.cent.map((c) => c.map((v) => Math.round(toLin(Math.min(1, v * LIFT)) * 255)));
+console.log('palette:', PAL.cent.map((c) => c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')).join(' '));
+// In the Satsuma's colours (satsuma-recolour.mjs), as the Missouri: her greys
+// the Satsuma's by the model's own lightness (her walls, 40464f, the
+// Satsuma's grey; the darker blue-greys of her fittings and gratings her
+// steel; the darkest and her black the Satsuma's dark), her planking the
+// Satsuma's teak. The model's black gratings round her barbettes read as
+// holes in her; they are the Satsuma's dark, as hers are.
+/** Her planking's shade: brown, neither red nor grey. */
+function isWoodShade([r, g, b]) {
+  return r > b + 0.06 && r > 0.25 && r - g < 0.12;
+}
+const SAT_AS = {};
+for (const [k, c] of PAL.cent.entries()) {
+  const l = (c[0] + c[1] + c[2]) / 3, sat = Math.max(...c) - Math.min(...c);
+  if (isWoodShade(c)) SAT_AS[k] = 'wood';
+  else if (sat < 0.1) SAT_AS[k] = l < 0.14 ? 'dark' : l < 0.205 ? 'steel' : 'grey';
+}
+const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT, as: SAT_AS });
 console.log('palette:', PAL.cent.map((c) => c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')).join(' '));
 
 // ---- what is hers and what trains ------------------------------------------------------
@@ -987,6 +1026,7 @@ console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points
 // main deck, which was laid in wood; her superstructure decks were painted
 // steel, and are plating.
 const isWood = (c) => {
+  if (!PAL.cent[c]) return false;
   const [r, g, b] = PAL.cent[c];
   return r > b + 0.06 && r > 0.25 && r - g < 0.08;
 };
@@ -1006,10 +1046,10 @@ const hm = heightmap(hull, HM);
 const st = stations(hull, { length: LOA, beamCap: 7.0, edgeCap: 13.5, slice: true, beamFloor: -9 });
 const LINES = measureLines(hull, st, { z0: -134, dz: 1, nz: 269, y0: -10.5, dy: 0.5, ny: 46 }, 6.9);
 
-const col = new Uint8Array(hull.P.length / 3 * 3);
-for (let t = 0; t < hull.T.length / 3; t++) {
-  for (let k = 0; k < 3; k++) col.set(PALETTE[hull.C[t]], hull.T[t * 3 + k] * 3);
-}
+// Her boot topping and bottom in the Satsuma's black and red, each paint's
+// edge a line (satsuma-recolour.mjs).
+let col;
+({ hull, col } = satsumaWaterline(hull, LINES, PALETTE, SATSUMA_IDX));
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 60), length: LOA, surfaceOf, kinds: 3, compact: true });
 console.log('packed hull', packed.blob.length, 'bytes in', packed.buckets, 'slices');

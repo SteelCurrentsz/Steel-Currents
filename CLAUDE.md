@@ -829,6 +829,36 @@ before picking, and take only your own side's:
 - A funnel's soot plate (`funnelMouths.js`) is measured by
   `node build/funnel-mouths.mjs <ship>`. The Hipper's was left from her old
   model and stood out past her funnel as a black disc; re-measured, she has none.
+- Second fix list (18 Dec 2026):
+  - Soyuz: recoloured by `satsumaPalette`/`satsumaWaterline` in her script and
+    worn in the Satsuma look (`soyuzLook` in soyuzHull.js). Her interior takes
+    `roofAt: soyuzSurfaceY`, since a flat of her upperworks lay as a dark plate
+    from her tower to the 152 mm barbette beside it.
+  - Gato: the old guns are `remove`d (`hullToo`).
+  - Atlanta: her waist pair's box ends at z -20.6, so No.7/No.8 are drawn
+    once, at (±5.336, -23.25).
+  - krissShip's armour `topAt` reads her breadth at three heights. Read only
+    at `deck`, the New Orleans's armour stood through her quarterdeck as a
+    tilted grey plate.
+  - Pensacola and Frithjof: `noWires: {}`, with lead-ins taken by
+    `removeFaces`. The Frithjof's rigging is `upright: true` with `not` boxes
+    round her mast poles.
+  - Großer Kurfürst: the model's stern was torn (anchor pocket, open counter,
+    open quarters). `build/loft-stern.mjs` re-plates it: `replateSide` patches
+    the pocket, then `loftStern` (from z -92 to her end) reads her sections
+    and skins them again, keel to deck edge. The anchor is dropped inside the
+    reshape, so the loft never reads it. `LOFT=1` lists the stations.
+  - Muzzle reaches brought to the models ("a shell leaves the muzzle"):
+    KGV 14-inch 20.1, Lion 16-inch 17.2, both ships' borrowed 5.25-inch
+    6.42; the Yamato's 46 cm 19.62 and the Musashi's 19.1 (their turrets
+    moved onto their barbettes); the Fusō's after four 15.2 cm take the
+    battery's 4.92.
+  - KGV Oerlikons: arcs, lifts and masks surveyed (`ONLY=aa IDX=a-b SAVE=`
+    in chunks, then `FROM=`). The pair on her bridge platform at (±4, 5)
+    take a 6 deg floor at ±70 deg, where the layer's sight is blocked.
+  - Still failing before this pass, not looked into: the old sculpt's
+    Scharnhorst armour test, and "cutting a ship's plating up" (`Image is
+    not defined` under node).
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
 

@@ -35,10 +35,13 @@ import { box, cyl, strip, sheet } from './shipkit.js';
 import { RIG, fitCatapults } from './catapult.js';
 import { kor1 } from './planekit.js';
 import {
-  buildSoyuzHull, soyuzSurfaceY, MOUNT_SEATS, SCULPT_LINES, soyuzMaterials, gunPiece,
+  buildSoyuzHull, soyuzSurfaceY, MOUNT_SEATS, SCULPT_LINES, soyuzMaterials, gunPiece, soyuzLook,
 } from './soyuzHull.js';
 import { SCREWS } from './soyuzHull.data.js';
 import { decodePiece } from './sculpt.js';
+
+// In the Satsuma's look at full strength (satsumaLook.js).
+soyuzLook({ look: 'satsuma', weathered: true, lift: false });
 
 const CLS = SHIP_CLASSES.soyuz;
 export const LOA = CLS.hull.length;
@@ -47,8 +50,8 @@ export const DRAFT = CLS.hull.draft;
 
 const P = {
   armour: 0x4a5158,
-  steelDark: 0x5a6168,
-  gunDark: 0x40464c,
+  steelDark: 0x4e5055,
+  gunDark: 0x4e5055,
 };
 
 const MATS = {};
@@ -340,7 +343,10 @@ const STATIC = [
 export function buildSoyuz() {
   const g = new THREE.Group();
   for (const [, build] of STATIC) build(g);
-  buildInterior(g, { loa: LOA, shellAt: innerShellAt, keelY: (t) => keelY(t) + INNER_BOTTOM, sheer: deckOver, zAt });
+  // roofAt: her drawn surface, so no flat of her upperworks is laid over open
+  // deck between her tower and a barbette standing out from it (her 152 mm
+  // abreast the tower: a dark plate from the tower to the barbette top).
+  buildInterior(g, { loa: LOA, shellAt: innerShellAt, keelY: (t) => keelY(t) + INNER_BOTTOM, sheer: deckOver, zAt, roofAt: soyuzSurfaceY });
   mergeStatic(g, bySection(LOA));
   const turrets = mainBattery(g);
   mountings(g);

@@ -39,12 +39,21 @@ await prepare({
     { node: 79, x: [-7.6, 7.6], y: [27.5, 33.1], z: [-23.2, 26.6] },
     { node: 79, x: [2.2, 7.7], y: [16.3, 32.8], z: [23.9, 26.6] },
     { node: 79, x: [-7.7, -2.2], y: [16.3, 32.8], z: [23.9, 26.6] },
-    { node: 79, x: [-6.5, 6.5], y: [18.3, 30.4], z: [10.6, 14.2] }],
-  // What they leave hanging goes; her forestay stays, though it stops a
-  // hand's breadth short of her foremast's head.
+    { node: 79, x: [-6.5, 6.5], y: [18.3, 30.4], z: [10.6, 14.2] },
+    // The aerials' lead-ins fanned down round her mainmast, drawn as
+    // blades, and the stay aft off its head.
+    { node: 79, x: [-3.6, 3.6], y: [14.2, 30.3], z: [-23.3, -18.3] },
+    { node: 79, x: [-0.2, 0.2], y: [16.3, 27.3], z: [-33.6, -23.5] },
+    // Her forestay, stem to foremast head.
+    { node: 79, x: [-0.2, 0.2], y: [10.7, 31.8], z: [31.4, 70.7] }],
+  // What they leave hanging goes.
   wireTubes: {},
+  // No rigging (the owner's asking): every stay, shroud and aerial the
+  // rigging pass finds comes off her, and what they carried; masts and
+  // yards stay.
+  noWires: {},
   innards: {},
-  floaters: { keep: [{ x: [-0.3, 0.3], y: [10, 32.5], z: [31, 71] }] },
+  floaters: {},
   // Thinned no further than a hundred and fifty thousand faces: fewer, and
   // her small fittings came out crumpled.
   kinds: {

@@ -43,6 +43,13 @@ await prepare({
   // Her radio aerial, run from her tower aft to her after casing, drawn joined
   // on to her hull.
   removeFaces: [{ x: [-0.3, 0.3], y: [2.4, 11.5], z: [-21.5, 8.2], minLen: 4 }],
+  // The model's own guns on her tower's two gun decks (a post with its
+  // barrel, z 14.3-16.4, and a pedestal, z 2.9-5.3), under the planted
+  // Oerlikons (the owner's asking: her old guns off her).
+  remove: [
+    { x: [-0.6, 0.6], y: [3.85, 5.6], z: [14.1, 16.6], hullToo: true },
+    { x: [-0.6, 0.6], y: [3.85, 5.6], z: [2.7, 5.5], hullToo: true },
+  ],
   kinds: {},
 });
 

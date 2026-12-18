@@ -37,7 +37,17 @@ await prepare({
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // Whatever hangs clear of her goes.
   floaters: {},
-  rigging: { y: 14 },
+  // Her aerials' lead-ins stand near upright, so upright runs count too;
+  // her masts' own poles (as thin as a lead-in) are left to her.
+  rigging: { y: 14, upright: true, not: [
+    { x: [-0.45, 0.45], y: [14, 60], z: [-38.8, -37.6] },
+    { x: [-0.3, 0.3], y: [14, 60], z: [6.3, 7.0] }] },
+  // No rigging (the owner's asking): every stay, shroud and aerial the
+  // rigging pass finds comes off her, and what they carried; masts and
+  // yards stay.
+  noWires: {},
+  // A pair of aerials led up off her funnel's cap, drawn as one run.
+  removeFaces: [{ node: 81, x: [-3.4, 3.4], y: [20.7, 42.5], z: [-6.9, -5.1] }],
   kinds: {
     // Each triple turret, and on the roofs of Bruno and Caesar the twin 5.5 cm
     // and its director, which train with it.

@@ -53,7 +53,10 @@ await prepare({
       { ...box(-3.2, 3.2, 8.8, 13.8, -38.8, -29.6), not: [{ x: [-3.2, 3.2], y: [8.8, 10.3], z: [-38.9, -37.95] }] },
       box(-3.2, 3.2, 7.0, 11.8, -47.5, -36.5),
       box(-3.2, 3.2, 5.4, 9.6, -57.0, -47.0),
-      ...pair(2.4, 9.4, 5.2, 11.6, -29.4, -22.4),
+      // Nos.7 and 8: the box reaches forward to z -20.6, past the front of
+      // the gunhouse (node 25, to z -20.85); it stopped at -22.4, left the
+      // gunhouse in her hull and drew No.1's over it (two gunhouses a side).
+      ...pair(2.4, 9.4, 5.2, 11.6, -29.4, -20.6),
     ], gun: { guns: 2, minLen: 3, barrelTris: 900, bagsUp: true, bagR: 0.6, bagReach: 1.5, test: (q) => q.px1 - q.px0 > 0.08 && q.px1 - q.px0 < 0.41 && q.py1 - q.py0 < 0.41 && q.pz1 - q.pz0 > 2.6, faceFromRoot: -1.07, drawAs: { 3: 2, 6: 0, 7: 0 }, tris: 1600, error: 0.005, rests: [0, 0, 0, Math.PI, Math.PI, Math.PI, Math.PI / 2, -Math.PI / 2] } },
     // Her two quadruple banks of 21-inch tubes, one a side on her main deck
     // abaft her after funnel.
