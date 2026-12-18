@@ -57,7 +57,9 @@ await prepare({
   },
 });
 // The model draws her 4.5-inch twins as rough blocks with no barrels of
-// their own (a thousand faces), so they are the Dido's twin 5.25-inch, the
-// nearest gunhouse drawn in the game, in the Satsuma's paints: their barrels
-// cut free, they elevate.
-await borrowGuns('client/js/render/implacableHull.data.js', { dp: ['dido', 'main'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });
+// their own (a thousand faces). They are her own guns all the same, the
+// 4.5-inch Mk III twin in its BD gunhouse, drawn off the Renown's model of
+// the same mounting (her ten, cut and checked), in the Satsuma's paints:
+// their barrels cut free, they elevate. (The Dido's 5.25-inch stood in for
+// them from 13 to 18 Dec 2026; the owner asked for her own guns back.)
+await borrowGuns('client/js/render/implacableHull.data.js', { dp: ['renown', 'sec'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });
