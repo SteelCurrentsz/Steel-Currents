@@ -52,6 +52,10 @@ await prepare({
     { node: 262, x: [-13, 13], y: [8.2, 11.4], z: [-14.6, 39] },
     // and the screen's posts.
     { node: 222, x: [7, 11], y: [8.4, 11.2], z: [-4, 5] }, { node: 222, x: [-11, -7], y: [8.4, 11.2], z: [-4, 5] },
+    // and her aft boat each side (abreast No.3), with its cradle, its two
+    // davits, their falls and their feet.
+    ...[284, 348, 282, 360, 270, 450, 256, 428, 444, 414, 268, 422, 442, 266, 426, 438]
+      .map((node) => ({ node, x: [-15, 15], y: [4, 9.5], z: [-44.5, -34.5] })),
   ],
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.005, amax: 2.0,
   rigging: { y: 14 },
