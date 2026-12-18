@@ -949,6 +949,40 @@ before picking, and take only your own side's:
   - Still failing before this pass, not looked into: the old sculpt's
     Scharnhorst armour test, and "cutting a ship's plating up" (`Image is
     not defined` under node).
+- Third fix list (18 Dec 2026, the owner's iPad shots). The rule for removals:
+  wires, boats or anything else the owner asks off come off whole, with their
+  davits, insulators, lead-ins and whatever they leave hanging.
+  - Stalingrad is in the WW2 list now. Atlanta's waist 5-inch turn on their
+    rings (`pivots`); the Wichita's transom is cut clean (`cutAll`,
+    `weldHalves`); the Fargo keeps only the rigging on her superstructure
+    round her radar; the Baltimore's boats abreast her fore funnel are off.
+  - Enterprise: skeleton fins off her bow; `island.snug` (carrier.js) lays
+    her runway close round her island, where it glitched and went off-colour.
+  - kriss-hull `seams: { y: [a, b] }` closes hairline seams between hull
+    sections in that height band; `PROBE_PTS` lists points of a probe box.
+    `pinUnder: true` locks every point below the waterline through
+    decimation (the Revenge's bottom came out lumpy and lopsided by ~0.7 m
+    without it).
+  - `render/bottomHold.js`: insides held inside her bottom plating, so they
+    don't poke out through a fine bow or a flat bottom (Hornet, Soyuz via
+    `heldShellAt`; krissShip's `holdBottom: true`, on the San Martín).
+  - Illustrious and Implacable now carry the Renown's 4.5-inch Mk III BD
+    twins (`sec`, reach 4.64), not the Dido's 5.25-inch as first done.
+  - Hood: node 114 (A's and Y's muzzles) is in their `also`, so no barrel is
+    left levitating when they train. CdG: her six deck tractors are off.
+  - Ford: `build/deck-clean.mjs` (`cleanDeck`) takes what lay over her
+    flight deck picture, so her runway lines show; her greys map as the
+    Nimitz's (`fordAs`).
+  - Balao and Gato: their tube doors and bores sit inside her bow and stern
+    (`my`, `bores`, `lie`, `muzzle` on her tube mounts in ships.js).
+  - KGV: B's barbette rim is raised 0.2 m to meet his gunhouse (reshape,
+    `y >= 9.6`); his seat is pinned (`MOUNTS.main[1].y = 10.163`), as
+    raising the barbette raised it.
+  - Revenge rework: `loftBottom` with `hull: [3, 4, 13], aft: -76, fore: 88,
+    fineBow: 14` (new options: `fore` stops the skin short of her stem and
+    overlaps her own plating a metre; `fineBow` eases it back to her own
+    lines toward the stem). Her casemate guns' boxes are narrow (`slack:
+    0.1`), so their cells and embrasure cheeks stay hull. Seats copied in.
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
 - Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`
@@ -959,8 +993,8 @@ before picking, and take only your own side's:
   [[z0, z1, m]]` on carrier() holds her insides m metres further in (the
   Illustrious's bow, where her anchors made her plating read wide).
   Illustrious and Implacable: the model's 4.5-inch are ~1,000-face blocks,
-  so they carry the Dido's twin 5.25-inch (borrowed, repainted, `retrain:
-  false`). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
+  so they carry the Renown's 4.5-inch twins (borrowed, repainted; the
+  Dido's 5.25-inch were tried first). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
   up through the Sōryū's deck edge aft; her after-port one `sinks` 0.35).
   KGV: B's barbette was the Lion's, wider than her twin's gunhouse; a
   `reshape` draws it in to 4.9 m (only above y 6.0, under that her deck).
