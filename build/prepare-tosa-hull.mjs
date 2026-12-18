@@ -43,7 +43,11 @@ await prepare({
   floaters: {},
   // Her stern walk's passage runs right through her side to side; a plate
   // on her centreline closes it (sky showed through her quarter).
-  plates: [{ x: 0, y: [1.85, 3.95], z: [-114.7, -110.2], like: [3, 3, -109] }],
+  plates: [{ x: 0, y: [1.85, 3.95], z: [-114.7, -110.2], like: [3, 3, -109] },
+    // A crack 1-5 cm high runs right through her under her foremost
+    // casemates (z 58-61.5, y 4.2-4.3); a plate just inside her side, each
+    // side, closes it.
+    ...[9.6, -9.6].map((x) => ({ x, y: [4.05, 4.5], z: [57.8, 61.7], like: [Math.sign(x) * 10.35, 3.6, 59.5] }))],
   // At the owner's asking: the boat swung out on its davits at each side of
   // her boat deck, davits and all, and the screen standing along the boat
   // deck's edge before her boats.
