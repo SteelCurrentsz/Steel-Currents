@@ -2189,6 +2189,12 @@ export async function prepare(cfg) {
       T.push(w, w + 1, w + 2); C.push(C[t]); LF.push(LF[t]); n++;
     }
     console.log(`mirrorBox: ${n} faces copied across her centreline`);
+    // MIRRORDBG=1: the faces that reach into the box without lying wholly in it.
+    if (process.env.MIRRORDBG) for (let t = 0; t < nf; t++) {
+      const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+      const ins = v.filter((i) => inBox(B, P[i * 3], P[i * 3 + 1], P[i * 3 + 2])).length;
+      if (ins && ins < 3) console.log('  part', v.map((i) => [0, 1, 2].map((k) => P[i * 3 + k].toFixed(2)).join(',')).join('  '));
+    }
   }
   const wireRaw = subMeshOf((t) => !kindOf.has(t) && !NOT_HERS.has(t) && model.L[t] === WIRE);
   // With `noWires`, what is left of her rigging is what was put back as structure (a tripod's legs): drawn as tubes.

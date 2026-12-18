@@ -814,7 +814,7 @@ before picking, and take only your own side's:
 - The KGV's and Lion's 5.25-inch: the model draws no barrels, so the Dido's
   twin 5.25-inch is borrowed (`borrowGuns(..., { retrain: false })` keeps
   the model's rests). The KGV has no Bofors now (owner's asking).
-- Taller hulls (Lorraine +2.0 m, Großer Kurfürst +3.5 m, owner's asking):
+- Taller hulls (Lorraine +2.0 m, Großer Kurfürst +1.5 m, owner's asking):
   `raised(cfg, { by, deck })` (build/raise-freeboard.mjs) stretches her side
   between the waterline and `deck` and lifts everything above it whole; her
   draught stays. It maps every `y` in her config, so boxes still fit. Her
@@ -854,11 +854,19 @@ before picking, and take only your own side's:
   - Pensacola and Frithjof: `noWires: {}`, with lead-ins taken by
     `removeFaces`. The Frithjof's rigging is `upright: true` with `not` boxes
     round her mast poles.
-  - Großer Kurfürst: the model's stern was torn (anchor pocket, open counter,
-    open quarters). `build/loft-stern.mjs` re-plates it: `replateSide` patches
-    the pocket, then `loftStern` (from z -92 to her end) reads her sections
-    and skins them again, keel to deck edge. The anchor is dropped inside the
-    reshape, so the loft never reads it. `LOFT=1` lists the stations.
+  - Großer Kurfürst (18 Dec 2026): rebuilt off the owner's new upload,
+    KojfDiscord's "Grosser Kurfürst Battleship (World of Warships)"
+    (`assets/models/GrosserKurfurst.glb`; the old Hhikj789 model and its
+    stern loft are gone). The model's nodes are merged by material, so each
+    kind of gun is found by node (`auto` with `nodes`, `byNode: false`: main
+    60/61/75, 15 cm 87, 12.8 cm 100-102, 5.5 cm 51-53, 3.7 cm 73-74,
+    Vierlinge 55-56, single 2 cm 39, screws 15/89). None of its pictures
+    are used; it carries no flag or game decals. Raised 1.5 m; her deck is
+    given by `deckRuns` (deckY was missing at many stations, and those
+    faces went grey across her teak). 15 cm, 12.8 cm and 5.5 cm turn on
+    their drums (`pivots`, the survey's fcx/fcz) with `rests` pinned; her
+    after-beam 12.8 cm pair are drawn as mounting 0 (their own barrel split
+    fails).
   - Muzzle reaches brought to the models ("a shell leaves the muzzle"):
     KGV 14-inch 20.1, Lion 16-inch 17.2, both ships' borrowed 5.25-inch
     6.42; the Yamato's 46 cm 19.62 and the Musashi's 19.1 (their turrets
