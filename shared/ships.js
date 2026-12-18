@@ -24462,12 +24462,12 @@ Object.assign(SHIP_CLASSES, {
     torpedoes: {
       mounts: [
         { id: 0, x: 0, z: 44.0, angle: 0, arc: 0.30, tubes: 6, my: -1.4,
-          bores: [[-0.62, 0.0, 0.5], [0.62, 0.0, 0.5], [-0.62, -1.0, 0.5], [0.62, -1.0, 0.5], [-0.62, -2.0, 0.5], [0.62, -2.0, 0.5]],
-          launch: { eject: 9, stagger: 0.5, lanes: [-0.62, 0.62, -0.62, 0.62, -0.62, 0.62], lie: -3.11, muzzle: 0.5, wet: true, clear: 4.2,
+          bores: [[-0.55, 0.8, -4.5], [0.55, 0.8, -4.5], [-0.55, 0, -3.15], [0.55, 0, -3.15], [-0.55, -0.8, -4.2], [0.55, -0.8, -4.2]],
+          launch: { eject: 9, stagger: 0.5, lanes: [-0.55, 0.55, -0.55, 0.55, -0.55, 0.55], lie: -7.56, muzzle: -3.95, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
-        { id: 1, x: 0, z: -43.0, angle: Math.PI, arc: 0.30, tubes: 4, my: -1.6,
-          bores: [[-0.6, -0.6, 0.5], [0.6, -0.6, 0.5], [-0.6, -1.6, 0.5], [0.6, -1.6, 0.5]],
-          launch: { eject: 9, stagger: 0.5, lanes: [-0.6, 0.6, -0.6, 0.6], lie: -3.11, muzzle: 0.5, wet: true, clear: 4.2,
+        { id: 1, x: 0, z: -43.0, angle: Math.PI, arc: 0.30, tubes: 4, my: -1,
+          bores: [[-0.55, 0.4, 2], [0.55, 0.4, 2], [-0.55, -0.4, -1.1], [0.55, -0.4, -1.1]],
+          launch: { eject: 9, stagger: 0.5, lanes: [-0.55, 0.55, -0.55, 0.55], lie: -3.16, muzzle: 0.45, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
       ],
       // The mk14: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
@@ -24557,12 +24557,12 @@ Object.assign(SHIP_CLASSES, {
     torpedoes: {
       mounts: [
         { id: 0, x: 0, z: 44.5, angle: 0, arc: 0.30, tubes: 6, my: -1.4,
-          bores: [[-0.62, 0.0, 0.5], [0.62, 0.0, 0.5], [-0.62, -1.0, 0.5], [0.62, -1.0, 0.5], [-0.62, -2.0, 0.5], [0.62, -2.0, 0.5]],
-          launch: { eject: 9, stagger: 0.5, lanes: [-0.62, 0.62, -0.62, 0.62, -0.62, 0.62], lie: -3.11, muzzle: 0.5, wet: true, clear: 4.2,
+          bores: [[-0.55, 0.8, -4.25], [0.55, 0.8, -4.25], [-0.55, 0, -4.25], [0.55, 0, -4.25], [-0.55, -0.8, -5.5], [0.55, -0.8, -5.5]],
+          launch: { eject: 9, stagger: 0.5, lanes: [-0.55, 0.55, -0.55, 0.55, -0.55, 0.55], lie: -8.28, muzzle: -4.67, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
-        { id: 1, x: 0, z: -43.0, angle: Math.PI, arc: 0.30, tubes: 4, my: -1.6,
-          bores: [[-0.6, -0.6, 0.5], [0.6, -0.6, 0.5], [-0.6, -1.6, 0.5], [0.6, -1.6, 0.5]],
-          launch: { eject: 9, stagger: 0.5, lanes: [-0.6, 0.6, -0.6, 0.6], lie: -3.11, muzzle: 0.5, wet: true, clear: 4.2,
+        { id: 1, x: 0, z: -43.0, angle: Math.PI, arc: 0.30, tubes: 4, my: -1,
+          bores: [[-0.55, 0.4, -0.45], [0.55, 0.4, -0.45], [-0.55, -0.4, -1.3], [0.55, -0.4, -1.3]],
+          launch: { eject: 9, stagger: 0.5, lanes: [-0.55, 0.55, -0.55, 0.55], lie: -4.49, muzzle: -0.88, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
       ],
       // The mk14: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
