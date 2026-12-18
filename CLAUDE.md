@@ -23,7 +23,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Ship data CDN (GitHub Pages)
 
-- Render (Pro plan since 5 Dec 2026) used to send every hull itself; that was
+- Render (Free instance type, checked 18 Dec 2026: it spins down when idle; an earlier note here said Pro, which was wrong) used to send every hull itself; that was
   nearly all its bandwidth. `.github/workflows/cdn.yml` now builds the split
   game on every push to the Render branch and publishes it to GitHub Pages
   (`https://steelcurrentsz.github.io/Steel-Currents/`) with
