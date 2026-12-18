@@ -701,7 +701,7 @@ function heldToPlating(g, hull, tris = platingTriangles(g)) {
     }
   }
   const nz = Math.max(1, Math.ceil((maxZ - minZ) / ENV_DZ) + 1);
-  const bucket = new Array(nz);
+  let bucket = new Array(nz);
   for (let i = 0; i < tris.length; i += 9) {
     let lo = Infinity;
     let hi = -Infinity;
@@ -719,7 +719,7 @@ function heldToPlating(g, hull, tris = platingTriangles(g)) {
   // own heights overlap, and a hair more, so nothing a ray could cross is
   // left out of the cell the ray is asked in: the answer is the same, only
   // fewer triangles are asked.
-  const byHeight = new Array(nz);
+  let byHeight = new Array(nz);
   const layer = (b, y) => {
     const list = bucket[b];
     if (!list) return null;
@@ -920,6 +920,8 @@ function heldToPlating(g, hull, tris = platingTriangles(g)) {
     // a ray at the plate.
     houseRay: (z, y) => {
       if (y < hull.sheer(Math.max(-1, Math.min(1, z / halfL))) + HOUSE_FLOOR) return null;
+      // Let go (see release): the grid's answer instead.
+      if (!tris) return houseSpan(z, y);
       const zb = Math.floor((z - minZ) / ENV_DZ);
       if (!bucket[zb]) return null;
       const sp = spanAt(tris, layer(zb, y), y, z);
@@ -931,6 +933,12 @@ function heldToPlating(g, hull, tris = platingTriangles(g)) {
       return hi <= lo ? null : { lo, hi };
     },
     houseTop: hTop,
+    // Her plating itself, and the buckets filed over it, let go once her
+    // insides are built: everything after asks the grids. Kept, they were
+    // some thirty megabytes a ship for as long as the page was open -- the
+    // title's battle alone held most of a gigabyte, and an iPad closed the
+    // page for it.
+    release: () => { tris = null; bucket = null; byHeight = null; },
   };
 }
 
@@ -1613,6 +1621,7 @@ export function buildInterior(g, hull) {
       }
     }
   }
+  hull.release?.();
   // Kept for the next of her class, before anything welds it into her.
   if (key) INSIDES.set(key, { inside: copyInside(inside), lines: hull });
   return inside;

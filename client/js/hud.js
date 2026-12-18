@@ -419,6 +419,31 @@ class HudBase {
       sink: $('sink-overlay'), reticle: $('reticle'),
       watchBanner: $('watch-banner'), watchWhat: $('watch-what'),
     };
+    // The banner folds away to a tab and back; how it was left is kept.
+    {
+      const tuck = $('watch-tuck');
+      const banner = this.el.watchBanner;
+      const set = (on) => {
+        if (!banner || !tuck) return;
+        banner.classList.toggle('tucked', on);
+        tuck.innerHTML = on ? '&#9666;' : '&#9656;';
+        const say = on ? 'Show this bar' : 'Hide this bar';
+        tuck.title = say;
+        tuck.setAttribute('aria-label', say);
+        tuck.setAttribute('aria-expanded', on ? 'false' : 'true');
+      };
+      let on = false;
+      try { on = localStorage.getItem('steel-currents:watch-tucked') === '1'; } catch { /* not kept */ }
+      set(on);
+      if (tuck) {
+        tuck.onclick = (e) => {
+          e.stopPropagation();
+          on = !banner.classList.contains('tucked');
+          set(on);
+          try { localStorage.setItem('steel-currents:watch-tucked', on ? '1' : '0'); } catch { /* not kept */ }
+        };
+      }
+    }
     this.built = false;
     this.lastRibbon = 0;
     this.onPick = null;

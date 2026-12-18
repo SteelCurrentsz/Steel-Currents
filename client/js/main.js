@@ -617,8 +617,38 @@ function rebuild() {
 const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'premium-aircraft', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
+/**
+ * The title's battle let go (see joinBattle), and built again when a screen
+ * that draws it comes back up. Built a frame after the screen is shown, so
+ * the menu is up while it builds.
+ */
+let titleBuilt = false;
+let titleRaising = false;
+function dropTitle() {
+  if (!title) return;
+  try { title.dispose(); } catch (e) { console.warn('Steel Currents: title dispose', e); }
+  title = null;
+  window.__title = null;
+}
+function raiseTitle() {
+  if (title || !titleBuilt || titleRaising) return;
+  titleRaising = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    titleRaising = false;
+    if (title || current === 'battle') return;
+    try {
+      title = new TitleScene(renderer);
+      window.__title = title;
+      resize();
+    } catch (e) {
+      console.error('Steel Currents: the title battle would not build again', e);
+    }
+  }));
+}
+
 function show(name) {
   current = name;
+  if (name !== 'battle') raiseTitle();
   // Nothing is fetched for later while a battle is being fought: the line
   // and the processor are the battle's.
   quietDuringBattle(name === 'battle');
@@ -2597,6 +2627,10 @@ function warmScene(scene, camera) {
 
 function joinBattle(m, replay = null, link = net) {
   if (battle) { battle.dispose(); battle = null; }
+  // The title's own battle is let go before this one is built: kept under
+  // it, it was most of a gigabyte the battle never draws, and an iPad
+  // closed the page for it. It is built again on the way back.
+  dropTitle();
   // A battle the battle service is running, with other captains in it.
   mpBattle = !replay && link !== net;
   battle = new Battle({
@@ -3015,6 +3049,7 @@ boot.say('Putting to sea', 0.35);
 requestAnimationFrame(() => requestAnimationFrame(() => {
   try {
     title = new TitleScene(renderer);
+    titleBuilt = true;
     // A handle on the title screen, the same as `window.__battle` gives one on
     // a battle. The menu is the heaviest scene in the game and the hardest to
     // reason about from the outside; being able to reach into it from the

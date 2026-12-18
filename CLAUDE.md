@@ -434,6 +434,25 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   bit goes whole, then with whatever mesh it touches, `anchorBits`), so
   nothing is left floating where a piece came off.
 
+## Memory (iPad crashes, 18 Dec 2026)
+
+- iPad Safari closes a page that holds too much. A battle with heavies held
+  ~1.27 GB of script heap in Chrome; now ~0.83 GB:
+  - `heldToPlating` (interior.js) kept every ship's raw plating triangles
+    (~30 MB a ship) in her lines for good, and `INSIDES` kept them past
+    her; `release()` (called at the end of `buildInterior`) lets them go,
+    and `houseRay` falls back to the grid (`houseSpan`).
+  - The title's battle is let go when a battle starts (`dropTitle` in
+    `joinBattle`, main.js) and built again on the next screen that is not
+    the battle (`raiseTitle` in `show`).
+- To measure: Playwright with `--enable-precise-memory-info`, a load out put
+  in `steel-currents:loadouts` (localStorage), Custom Battle, Load Outs, Load,
+  `#lay-go`; `HeapProfiler.takeHeapSnapshot` and group `JSArrayBufferData`
+  by retainer.
+- The watch banner ("Watching ... / View / Back to my bridge") folds to a
+  tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
+  `steel-currents:watch-tucked`).
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,

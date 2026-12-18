@@ -2431,6 +2431,17 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
 .watch-back:hover { border-color: var(--sand); color: var(--sand-bright); }
 .watch-back.on { border-color: var(--ally); color: var(--ally); }
 .watch-back[hidden] { display: none; }
+/* The tab that folds the banner away (and back), so it does not sit over the
+   view. Folded, only the tab is left at the edge of the plot. */
+.watch-tuck {
+  background: none; border: 1px solid var(--panel-line); color: var(--sand-bright);
+  font-size: 0.9rem; line-height: 1; min-width: 40px; min-height: 40px;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+}
+.watch-tuck:hover { border-color: var(--sand); }
+.watch-banner.tucked { padding: 0.25rem; gap: 0; background: rgba(9, 20, 33, 0.6); }
+.watch-banner.tucked > :not(.watch-tuck) { display: none !important; }
 
 
 /* The plot is a control now, not just a picture: `.battle > *` turns pointer
@@ -2464,6 +2475,7 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
   .watch-banner { padding: 0.3rem 0.45rem; gap: 0.4rem; }
   .watch-what { font-size: 0.66rem; }
   .watch-back { font-size: 0.64rem; padding: 0.24rem 0.55rem; min-height: 38px; }
+  .watch-tuck { min-width: 38px; min-height: 38px; }
 }
 
 

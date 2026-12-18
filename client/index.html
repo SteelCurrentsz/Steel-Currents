@@ -1175,6 +1175,9 @@
     <!-- Whose view the camera has gone to, and how to come back. Only up while
          the camera is somewhere other than your own bridge. -->
     <div class="watch-banner" id="watch-banner" role="status" hidden>
+      <!-- Folds the banner away to a small tab, to clear the view; the same
+           tab brings it back. Remembered on this device. -->
+      <button class="watch-tuck" id="watch-tuck" type="button" aria-label="Hide this bar" title="Hide this bar" aria-expanded="true">&#9656;</button>
       <span class="watch-what" id="watch-what"></span>
       <button class="watch-back" id="watch-swap" type="button">View</button>
       <!-- A heavy squadron of yours under the camera: call fighters off a
