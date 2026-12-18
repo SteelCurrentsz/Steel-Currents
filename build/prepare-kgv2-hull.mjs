@@ -53,6 +53,10 @@ await prepare({
       const r = Math.hypot(P[i], P[i + 2] - cz), y = P[i + 1];
       if (!((r > 5.3 && r < 6.3 && y > 6.0 && y < 10.6) || (r < 6.3 && y >= 9.6 && y < 10.6))) continue;
       P[i] *= f; P[i + 2] = cz + (P[i + 2] - cz) * f; n++;
+      // Its rim and roof go up 0.2 m: the twin's gunhouse (the sculpt's)
+      // stands on a foot at 10.2 m, and the Lion's rim at 10.05 left a strip
+      // of daylight between them all the way round.
+      if (y >= 9.6) P[i + 1] += 0.2;
     }
     console.log(`B's barbette drawn in: ${n} points`);
   },
@@ -134,6 +138,10 @@ await prepare({
   const piece = (k) => ({ pitch: 0, ...repaint(SCULPT[k], GEAR) });
   const each = ['mainA', 'mainB', 'mainY'].map(piece);
   GUNS.main = { ...each[0], each };
+  // B stays on the foot his gunhouse was checked on (10.163 m): his
+  // barbette's rim, lifted 0.2 m under it (the reshape), would otherwise
+  // seat him that much higher and open the gap again.
+  MOUNTS.main[1].y = 10.163;
   MOUNTS.main.forEach((m, i) => {
     const p = each[i];
     m.reach = +Math.max(...p.muzzles.map((q) => Math.hypot(q[0], q[2]))).toFixed(2);
