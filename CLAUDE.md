@@ -354,8 +354,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `step/60` s after the newest was laid (`b`); the newest rides with her in
   between. Measuring from the moving point once left a trail of two points:
   one straight line from where it started.
-- A burning machine's flame is drawn on her (`PlaneFires`, flickering crossed
-  blades streaming back along her flight path) at the place the fire caught:
+- A burning machine's flame is drawn on her (`PlaneFires`: a stream of soft
+  flame sprites pouring back along her flight path, each facing the eye and
+  drawn out along the stream; crossed blades read as a fan and were dropped) at the place the fire caught:
   `a.fireAt` (shared/airframe.js `whereHit`, the tank or engine hole), sent as
   `fl` (5 numbers a machine: station, 1 engine / 0 tank, x, y, z hundredths).
   Smoke (`smokeRun`) starts at the flame's tip. Flights in `smokeFlight`,
