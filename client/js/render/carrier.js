@@ -106,7 +106,7 @@ const TYPES = {
  * them: the Satsuma's plating and teak, at full strength, and her paint not
  * lightened as a dark ship's is.
  */
-export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [] }) {
+export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null }) {
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
   const BEAM = CLS.hull.beam;
@@ -728,6 +728,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   function build() {
     const g = new THREE.Group();
     for (const [, b] of STATIC) b(g);
+    // `dress(g, { M })`: fittings of her own laid on the model (the Sōryū's
+    // island), merged with the rest of her.
+    if (dress) dress(g, { M });
     // `insideInset: [[z0, z1, metres]]`: her insides drawn that much further
     // in from her side over that run of her, where what her plating is
     // measured off reaches outside it (the Illustrious's anchors, hung at her

@@ -71,9 +71,10 @@ await prepare({
     dp: { boxes: [
       dp(-14.08, 52.23), dp(-12.2, 65.7), dp(-14.1, -63.15),
       dp(13.19, 52.23), dp(14.8, -43.76), dp(14.21, -63.05),
-    // The after port one stands on a sponson a hand under her deck edge:
-    // set 0.35 m into its floor, its gunhouse's roof stays under her deck.
-    ], gun: { whole: true, tris: 400, error: 0.05, sinks: [0, 0, 0.35, 0, 0, 0] } },
+    // The after starboard one stands on a sponson a hand under her deck
+    // edge: set 0.55 m into its floor, its gunhouse's roof clears the strake
+    // under her deck edge as it trains.
+    ], gun: { whole: true, tris: 400, error: 0.05, sinks: [0, 0, 0.55, 0, 0, 0] } },
     // Her 25 mm Type 96 twins: three on her forecastle under the fore end of
     // her flight deck, and the rest in tubs along her galleries.
     aa2: { boxes: [

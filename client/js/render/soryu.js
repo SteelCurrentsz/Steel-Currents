@@ -25,6 +25,7 @@
 import * as D from './soryuHull.data.js';
 import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
+import { dressIsland } from './soryuIsland.js';
 
 const SHIP = carrier({
   id: 'soryu', data: D,
@@ -42,6 +43,8 @@ const SHIP = carrier({
   // Her upper hangar, under her flight deck, its deckhead the underside of it.
   hangar: { y: 7.5, top: 12.2, z: [-84, 88], hw: 8.6 },
   citadel: { z: [-52, 56], deck: 3.0, top: 3.4, foot: -2.6 },
+  // Her island is bare blocks in the model: its fittings are soryuIsland.js's.
+  dress: dressIsland,
 });
 
 export const { LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;

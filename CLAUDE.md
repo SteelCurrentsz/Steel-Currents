@@ -858,6 +858,14 @@ before picking, and take only your own side's:
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
   kept). Tosa: a centreline plate closes her stern walk's passage.
   `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
+  Sōryū's island (bare blocks in the model) is dressed in code,
+  `render/soryuIsland.js` through carrier()'s `dress(g, { M })` hook (run
+  before `mergeStatic`): bridge windows and visor, scuttles, binoculars,
+  binnacle, rangefinder, pole mast with platform and yard, signal lamps,
+  ladders, canvas hood. Her 12.7 cm arcs are cut where the gunhouse or its
+  level barrels would meet her (a sweep of each mounting's drawn faces
+  against her hull, 1 deg steps); her after starboard one sinks 0.55 m so
+  its roof clears the strake under her deck edge.
 
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
