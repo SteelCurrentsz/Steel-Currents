@@ -866,6 +866,11 @@ before picking, and take only your own side's:
   level barrels would meet her (a sweep of each mounting's drawn faces
   against her hull, 1 deg steps); her after starboard one sinks 0.55 m so
   its roof clears the strake under her deck edge.
+  Renown: her node 26 (taken off with the War Thunder skeleton) is her
+  waterline plating, her counter's too; without it her port quarter was
+  pinched in a metre and open underneath (black in the yard). Kept now; her
+  stock flag (node 20) is off. Check a ship's waterline with side rays
+  (inward at y just above and below 0): a step of a metre is a gap.
 
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
