@@ -204,6 +204,58 @@ const nodeName = (n) => (j.nodes[n] && j.nodes[n].name) || '';
 /** The model's flight deck: its third material, with its own texture. */
 const DECK_MAT = 2;
 
+// ---- her deck vehicles, taken off ------------------------------------------------------
+// The model parks six tractors along her island (four yellow, two red, each
+// with its wheels and beacons), drawn in her flight deck's material. The
+// owner asked for them off (18 Dec 2026): every run of that material joined
+// to nothing else, standing clear of her flight deck and smaller than
+// VEHICLE_MAX across, goes whole, wheels, beacons and all.
+const VEHICLE_MAX = 7;
+{
+  const P = model.P, T = model.T, n = T.length / 3;
+  const up = new Int32Array(P.length / 3).map((_, i) => i);
+  const find = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+  // Points welded by place, so a run drawn with split points is still one run.
+  const weld = new Map();
+  const id = (v) => {
+    const k = `${Math.round(P[v * 3] * 200)},${Math.round(P[v * 3 + 1] * 200)},${Math.round(P[v * 3 + 2] * 200)}`;
+    let i = weld.get(k);
+    if (i === undefined) weld.set(k, i = v);
+    return i;
+  };
+  for (let t = 0; t < n; t++) {
+    const a = id(T[t * 3]), b = id(T[t * 3 + 1]), c = id(T[t * 3 + 2]);
+    up[find(b)] = find(a); up[find(c)] = find(a);
+  }
+  const runs = new Map();
+  for (let t = 0; t < n; t++) {
+    const r = find(id(T[t * 3]));
+    let b = runs.get(r);
+    if (!b) runs.set(r, b = { tris: [], mats: new Set(), lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] });
+    b.tris.push(t); b.mats.add(model.M[t]);
+    for (let q = 0; q < 3; q++) {
+      const i = T[t * 3 + q] * 3;
+      for (let c = 0; c < 3; c++) { b.lo[c] = Math.min(b.lo[c], P[i + c]); b.hi[c] = Math.max(b.hi[c], P[i + c]); }
+    }
+  }
+  const drop = new Uint8Array(n);
+  let gone = 0, count = 0;
+  for (const b of runs.values()) {
+    if (b.mats.size !== 1 || !b.mats.has(DECK_MAT)) continue;
+    if (Math.max(b.hi[0] - b.lo[0], b.hi[2] - b.lo[2]) > VEHICLE_MAX || b.hi[1] - b.lo[1] > 3) continue;
+    if (b.lo[1] < 17.9) continue; // her flight deck is at 18.05, their wheels sink a hair into it
+    for (const t of b.tris) drop[t] = 1;
+    gone += b.tris.length; count++;
+  }
+  const T2 = [], G2 = [], L2 = [], M2 = [];
+  for (let t = 0; t < n; t++) {
+    if (drop[t]) continue;
+    T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
+  }
+  model.T = T2; model.G = G2; model.L = L2; model.M = M2;
+  console.log(`deck vehicles: ${count} runs, ${gone} faces taken off`);
+}
+
 // ---- her flight deck, cut fine --------------------------------------------------------
 // Her flight deck is a handful of great faces with its markings painted on in
 // the texture. A face here is one colour, so each face of it that looks at the
