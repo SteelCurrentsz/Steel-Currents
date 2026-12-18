@@ -842,6 +842,22 @@ before picking, and take only your own side's:
   model and stood out past her funnel as a black disc; re-measured, she has none.
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
+- Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`
+  (normal within ~25 deg of that axis). A removeFaces box takes only faces
+  wholly inside it in the model as loaded: a big face the deck carve cuts up
+  later is taken by `node` (the Ryūjō's grey plate over her forward lift).
+  Carriers: `carrier.outline(z, side)` is asked per side; `insideInset:
+  [[z0, z1, m]]` on carrier() holds her insides m metres further in (the
+  Illustrious's bow, where her anchors made her plating read wide).
+  Illustrious and Implacable: the model's 4.5-inch are ~1,000-face blocks,
+  so they carry the Dido's twin 5.25-inch (borrowed, repainted, `retrain:
+  false`). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
+  up through the Sōryū's deck edge aft; her after-port one `sinks` 0.35).
+  KGV: B's barbette was the Lion's, wider than her twin's gunhouse; a
+  `reshape` draws it in to 4.9 m (only above y 6.0, under that her deck).
+  Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
+  kept). Tosa: a centreline plate closes her stern walk's passage.
+  `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
 
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.

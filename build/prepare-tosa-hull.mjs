@@ -41,6 +41,9 @@ await prepare({
   wireTubes: {},
   innards: {},
   floaters: {},
+  // Her stern walk's passage runs right through her side to side; a plate
+  // on her centreline closes it (sky showed through her quarter).
+  plates: [{ x: 0, y: [1.85, 3.95], z: [-114.7, -110.2], like: [3, 3, -109] }],
   // At the owner's asking: the boat swung out on its davits at each side of
   // her boat deck, davits and all, and the screen standing along the boat
   // deck's edge before her boats.

@@ -60,6 +60,14 @@ await prepare({
   // across, some of them standing near upright, and the sixteen wires of her aerial
   // between her masts as runs of 56 faces: they are wires all the same.
   rigging: { y: 16, across: 0.35, skin: 0.7, upright: true, faces: 64 },
+  // No rigging at all, as her sister (the owner's asking: her top bridge was
+  // a thicket of shrouds and aerial leads drawn as bars, ending in the air):
+  // every stay, shroud and aerial off her. Her foremast's two tripod legs
+  // are drawn as rods like her stays, and her mainmast's topmast as one: they
+  // stay.
+  noWires: { keep: [{ x: [-1.3, 1.3], y: [29.9, 54], z: [-39.5, -35.5] },
+    { x: [-5.3, 5.3], y: [37.9, 40.3], z: [-38, -36.4] }, { x: [-0.7, 0.7], y: [27, 32], z: [24.4, 26.7] },
+    { x: [2.6, 3.9], y: [18.4, 34.6], z: [13.4, 21.5] }, { x: [-3.9, -2.6], y: [18.4, 34.6], z: [13.4, 21.5] }] },
   // Her tripod's main leg, which the model leaves out: from the roof of her
   // bridge up through her two platforms to the floor of her spotting top,
   // which otherwise hung in the air.

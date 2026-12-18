@@ -13,6 +13,7 @@
 //
 //   node build/prepare-implacable-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { borrowGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
@@ -48,10 +49,15 @@ await prepare({
   wireTubes: {},
   innards: {},
   kinds: {
-    dp: { auto: { regions: [{}], nodes: [103, 105, 107, 119, 121], size: [3, 7], minFaces: 3000, gap: 0.02 }, gun: { whole: true, tris: 1600, error: 0.01 } },
-    pp8: { auto: { regions: [{}], nodes: [65, 99], size: [2.5, 6], minFaces: 2000, gap: 0.02 }, gun: { whole: true, tris: 1000, error: 0.02 } },
-    aa40: { auto: { regions: [{}], nodes: [109, 111, 113, 115, 117], size: [2.5, 4.5], minFaces: 1500, maxFaces: 2000, gap: 0.01, each: 1866 }, gun: { whole: true, tris: 600, error: 0.02 } },
-    aa2: { auto: { regions: [{}], nodes: [91], size: [2, 3.5], minFaces: 1500, gap: 0.01 }, gun: { whole: true, tris: 500, error: 0.03 } },
-    aa1: { auto: { regions: [{}], nodes: [93, 145, 147], size: [0.6, 3], minFaces: 500, gap: 0.01 }, gun: { whole: true, tris: 220, error: 0.04 } },
+    dp: { auto: { regions: [{}], nodes: [103, 105, 107, 119, 121], size: [3, 7], minFaces: 3000, gap: 0.02 }, gun: { whole: true, tris: 1200, error: 0.01 } },
+    pp8: { auto: { regions: [{}], nodes: [65, 99], size: [2.5, 6], minFaces: 2000, gap: 0.02 }, gun: { whole: true, tris: 4000, error: 0.004 } },
+    aa40: { auto: { regions: [{}], nodes: [109, 111, 113, 115, 117], size: [2.5, 4.5], minFaces: 1500, maxFaces: 2000, gap: 0.01, each: 1866 }, gun: { whole: true, tris: 2000, error: 0.006 } },
+    aa2: { auto: { regions: [{}], nodes: [91], size: [2, 3.5], minFaces: 1500, gap: 0.01 }, gun: { whole: true, tris: 1500, error: 0.008 } },
+    aa1: { auto: { regions: [{}], nodes: [93, 145, 147], size: [0.6, 3], minFaces: 500, gap: 0.01 }, gun: { whole: true, tris: 600, error: 0.01 } },
   },
 });
+// The model draws her 4.5-inch twins as rough blocks with no barrels of
+// their own (a thousand faces), so they are the Dido's twin 5.25-inch, the
+// nearest gunhouse drawn in the game, in the Satsuma's paints: their barrels
+// cut free, they elevate.
+await borrowGuns('client/js/render/implacableHull.data.js', { dp: ['dido', 'main'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });

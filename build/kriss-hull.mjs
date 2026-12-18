@@ -771,13 +771,14 @@ export async function prepare(cfg) {
     // A deck drawn in a few large plates -- cambered, sloping off at her bow --
     // is not all found flat at one height: her description gives the least
     // her runway runs out to either side (`outline(z)`, metres off her
-    // centreline), and her plan is never narrower than that.
+    // centreline; it is asked for each side, `outline(z, 'port' | 'stbd')`),
+    // and her plan is never narrower than that.
     if (C.outline) {
       for (let k = 0; k < plan.nz; k++) {
-        const h = C.outline(plan.z0 + k * plan.dz);
-        if (!(h > 0)) continue;
-        plan.port[k] = Math.max(plan.port[k], h);
-        plan.stbd[k] = Math.max(plan.stbd[k], h);
+        for (const side of ['port', 'stbd']) {
+          const h = C.outline(plan.z0 + k * plan.dz, side);
+          if (h > 0) plan[side][k] = Math.max(plan[side][k], h);
+        }
       }
     }
     const planAt = (side, z) => { const k = Math.round((z - plan.z0) / plan.dz); return k < 0 || k >= plan.nz ? 0 : plan[side][k]; };

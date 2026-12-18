@@ -40,6 +40,23 @@ await prepare({
   // Brought to the King George V's 227.1 m over all, floated on the model's
   // own waterline (the Lion's 9.4 m, scaled).
   loa: 227.1, draught: 9.4 * K, bow: '+z', groupDepth: 2,
+  // B is a twin, ten metres across, on the Lion's barbette for a triple
+  // (5.85 m round), which stood out round his gunhouse's sides: the barbette
+  // is drawn in to the twin's, 4.9 m, wall and roof, about his pivot.
+  reshape: (model) => {
+    const { P } = model, cz = 34.88 * K, f = 4.9 / 5.85;
+    // Point by point, so the faces of her deck round its foot close in with
+    // it and none is torn: its wall (5.3-6.3 m out, from her deck up) and its
+    // roof (over 9.6 m, inside 6.3 m).
+    let n = 0;
+    for (let i = 0; i < P.length; i += 3) {
+      const r = Math.hypot(P[i], P[i + 2] - cz), y = P[i + 1];
+      if (!((r > 5.3 && r < 6.3 && y > 6.0 && y < 10.6) || (r < 6.3 && y >= 9.6 && y < 10.6))) continue;
+      P[i] *= f; P[i + 2] = cz + (P[i + 2] - cz) * f; n++;
+    }
+    console.log(`B's barbette drawn in: ${n} points`);
+  },
+
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(rnPaint), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
