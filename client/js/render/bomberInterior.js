@@ -38,24 +38,34 @@ const LINE = 0.05;       // how far in from her skin the lining is
 let MAT = null;
 function mats() {
   if (MAT) return MAT;
-  const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...extra });
+  // A little light of their own on everything: the inside of a fuselage is lit
+  // by what comes through her windows and by a lamp or two, and none of that
+  // is a sun overhead. Without it her deckhead, facing down, was black.
+  const lam = (color, glow = 0.26, extra = {}) => {
+    const c = new THREE.Color(color);
+    return new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(glow), side: THREE.DoubleSide, ...extra });
+  };
   MAT = {
     // The inside of an aeroplane of the war: zinc chromate over bare alloy,
     // a dull green-grey, and darker where it is structure.
-    lining: lam(0x5f6853),
-    frame: lam(0x4c5444),
-    floor: lam(0x6a5b42),
-    tread: lam(0x3e3a33),
-    metal: lam(0x7d848a),
-    dark: lam(0x24272a),
-    panel: lam(0x1b1d1f),
-    dial: lam(0xd8d3bf),
-    seat: lam(0x4a3a2b),
-    oxygen: lam(0xb39a32),
-    red: lam(0x8a1d16),
-    chart: lam(0xd9d1b6),
-    canvas: lam(0x6a6449),
-    olive: lam(0x48503a),
+    lining: lam(0x7b8466, 0.3, { vertexColors: true }),
+    frame: lam(0x5c654f, 0.22),
+    floor: lam(0x80704f, 0.26),
+    tread: lam(0x46413a, 0.2),
+    metal: lam(0x8a9197),
+    dark: lam(0x2c2f32, 0.15),
+    panel: lam(0x1f2224, 0.12),
+    dial: lam(0xe2dcc6, 0.45),
+    seat: lam(0x5a4431),
+    oxygen: lam(0xc2a73a),
+    red: lam(0x9a2219),
+    chart: lam(0xe3dbc0, 0.4),
+    canvas: lam(0x7a7452),
+    olive: lam(0x56604a, 0.24),
+    rail: lam(0x9aa1a6, 0.3),
+    armour: lam(0x50565a, 0.18),
+    cable: lam(0x2a2a26, 0.1),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xffe2a8 }),
   };
   for (const m of Object.values(MAT)) m.userData.painted = true;
   return MAT;
@@ -94,8 +104,11 @@ function hullOf(p) {
     // her bay, which is drawn both sides.
     if (!isGlass && (!o.geometry.attributes.color || m.side === THREE.DoubleSide)) continue;
     const out = isGlass ? glass : body;
-    const pos = o.geometry.attributes.position;
-    const idx = o.geometry.index;
+    // Her whole airframe, as the model has it, even where her cabin has had
+    // its inside taken out of it (see clearInside).
+    const geo = o.userData.fullGeometry || o.geometry;
+    const pos = geo.attributes.position;
+    const idx = geo.index;
     const mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
     const n = idx ? idx.count : pos.count;
     for (let i = 0; i < n; i++) {
@@ -330,37 +343,62 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
     return [Math.sin(a) * r, s.yc + Math.cos(a) * r, s.z];
   };
 
+  // What the model has inside her where her inside now is -- the wing's skins
+  // carried through her fuselage, the roots of her engine bearers -- is taken
+  // out of this copy of her, so it does not stand through her cabin.
+  const cuts = clearInside(p, S);
+
   // ---- the lining, with her glazing left open --------------------------------
-  const lp = [];
+  // Shaded a little darker low down and toward her ends, and panel by panel,
+  // so it reads as plating and not as one painted tube.
+  const lp = [], lc = [];
+  const shade = (s, k, i) => {
+    const y = Math.cos((k / RAYS) * Math.PI * 2);
+    const panel = ((Math.floor(i / 4) * 7 + Math.floor(k / 3) * 3) % 5) * 0.018;
+    return 0.78 + 0.2 * (y * 0.5 + 0.5) - panel;
+  };
   for (let i = 0; i + 1 < S.length; i++) {
     for (let k = 0; k < RAYS; k++) {
       const k2 = (k + 1) % RAYS;
       if (S[i].glass[k] || S[i].glass[k2] || S[i + 1].glass[k] || S[i + 1].glass[k2]) continue;
       const a = point(S[i], k, LINE), b = point(S[i], k2, LINE), c = point(S[i + 1], k2, LINE), d = point(S[i + 1], k, LINE);
       lp.push(...a, ...c, ...b, ...a, ...d, ...c);
+      const ca = shade(S[i], k, i), cb = shade(S[i], k2, i), cc = shade(S[i + 1], k2, i), cd = shade(S[i + 1], k, i);
+      for (const v of [ca, cc, cb, ca, cd, cc]) lc.push(v, v, v * 0.97);
     }
   }
   const lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+  lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
   lg.computeVertexNormals();
   const lining = new THREE.Mesh(lg, M.lining);
   group.add(lining);
 
   // ---- her frames and stringers -----------------------------------------------
+  // A frame every half metre: a web standing in from her skin and a flange
+  // along its inner edge, so it has a thickness from every side. Stringers
+  // run along her between them, thinner still.
   const fp = [];
+  const quad = (a, b, c, d) => fp.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const FW = 0.045, FD = 0.028;
   for (let i = 0; i < S.length; i += 2) {
+    const z = S[i].z;
     for (let k = 0; k < RAYS; k++) {
       const k2 = (k + 1) % RAYS;
-      const a = point(S[i], k, LINE + 0.005), b = point(S[i], k2, LINE + 0.005);
-      const c = point(S[i], k2, LINE + 0.07), d = point(S[i], k, LINE + 0.07);
-      fp.push(...a, ...b, ...c, ...a, ...c, ...d);
+      if (S[i].glass[k] && S[i].glass[k2]) continue;
+      const a = point(S[i], k, LINE), b = point(S[i], k2, LINE);
+      const c = point(S[i], k2, LINE + FW), d = point(S[i], k, LINE + FW);
+      quad(a, b, c, d);
+      const at = (q, dz) => [q[0], q[1], z + dz];
+      quad(at(d, -FD), at(c, -FD), at(c, FD), at(d, FD));
     }
   }
-  for (const k of [3, 6, 10, 22, 26, 29]) {
+  for (const k of [2, 5, 8, 11, 21, 24, 27, 30]) {
     for (let i = 0; i + 1 < S.length; i++) {
-      const a = point(S[i], k, LINE + 0.005), b = point(S[i + 1], k, LINE + 0.005);
-      const c = point(S[i + 1], k, LINE + 0.04), d = point(S[i], k, LINE + 0.04);
-      fp.push(...a, ...b, ...c, ...a, ...c, ...d);
+      if (S[i].glass[k] || S[i + 1].glass[k]) continue;
+      const a = point(S[i], k, LINE), b = point(S[i + 1], k, LINE);
+      const c = point(S[i + 1], k, LINE + 0.025), d = point(S[i], k, LINE + 0.025);
+      quad(a, b, c, d);
     }
   }
   const fg = new THREE.BufferGeometry();
@@ -369,11 +407,12 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
   group.add(new THREE.Mesh(fg, M.frame));
 
   // ---- the floor -------------------------------------------------------------
-  // A quarter of the way up her from her keel, smoothed along her; over a
-  // bay that sits low in her belly it is lifted clear of it, and through one
-  // that does not it narrows to a catwalk between the bombs.
+  // A little way up her from her keel, smoothed along her: closed over any
+  // dip shorter than three metres (her keel drops away under a bay's after
+  // end or a step, and the floor went down into it as a pit), then kept to a
+  // walkable slope.
   const raw = S.map((s) => s.bottom + Math.max(0.12, (s.top - s.bottom) * 0.11));
-  const floor = raw.map((_, i) => {
+  let floor = raw.map((_, i) => {
     let a = 0, n = 0;
     for (let j = Math.max(0, i - 3); j <= Math.min(raw.length - 1, i + 3); j++) { a += raw[j]; n++; }
     return Math.max(raw[i] - 0.05, a / n);
@@ -384,7 +423,10 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
     const s = at((bay.z0 + bay.z1) / 2);
     // Over it, if it is low in her belly and a man can still stand on top
     // of it; otherwise through it.
-    over = roof - s.bottom < (s.top - s.bottom) * 0.55 && s.top - (roof + 0.04) > 1.2;
+    // A Superfortress's crew went over hers, on their hands and knees, by
+    // the pressurised tunnel along her back: her bay is full of the one
+    // weapon and there is no catwalk through it.
+    over = !!bay.tunnel || (roof - s.bottom < (s.top - s.bottom) * 0.55 && s.top - (roof + 0.04) > 1.2);
     if (over) {
       for (let i = 0; i < S.length; i++) {
         const z = S[i].z;
@@ -394,7 +436,67 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
       }
     }
   }
+
+  {
+    const W = Math.round(1.5 / STEP);
+    const dil = floor.map((_, i) => {
+      let m = -Infinity;
+      for (let j = Math.max(0, i - W); j <= Math.min(floor.length - 1, i + W); j++) m = Math.max(m, floor[j]);
+      return m;
+    });
+    floor = floor.map((f, i) => {
+      let m = Infinity;
+      for (let j = Math.max(0, i - W); j <= Math.min(floor.length - 1, i + W); j++) m = Math.min(m, dil[j]);
+      // Not so far that it takes away the room a man had to stand in.
+      return Math.max(f, Math.min(m, S[i].top - 1.85));
+    });
+  }
+
+  // Where along her the catalogue's stations are: the loft's length stretched
+  // onto hers.
+  const I = spec.inside || {};
+  const B = spec.body || { z0: -10, z1: 10 };
+  const map = (zL) => z0 + ((zL - B.z0) / (B.z1 - B.z0)) * (z1 - z0);
+  const inside = (z) => Math.max(z0 + 0.3, Math.min(z1 - 0.3, z));
+  const idxAt = (z) => Math.max(0, Math.min(S.length - 1, Math.round((z - z0) / STEP)));
+
+  // The flight deck, where it is raised: her floor brought up to it under
+  // her pilots, with steps up onto it from aft -- a deck rather than a box
+  // standing across her.
+  const deckZ = inside(map(I.deckZ === undefined ? B.z1 - 3 : I.deckZ));
+  const steps = [];
+  let hips;
+  {
+    const i = idxAt(deckZ), s = S[i];
+    hips = Math.max(floor[i] + 0.45, Math.min(s.top - 1.0, floor[i] + 1.4));
+    const top = hips - 0.45;
+    const rise = top - floor[i];
+    if (rise > 0.12) {
+      const n = Math.max(1, Math.ceil(rise / 0.26));
+      const foot = deckZ - 0.6;
+      for (let j = 0; j < S.length; j++) {
+        const z = S[j].z;
+        if (z >= foot && z <= deckZ + 0.9) floor[j] = Math.max(floor[j], top);
+      }
+      // The steps, each a tread deep, from her floor aft of it up to the deck.
+      for (let k = 0; k < n; k++) {
+        const z = foot - (k + 0.5) * 0.28;
+        const y = floor[idxAt(foot - n * 0.28 - 0.2)] + (rise * (n - k)) / (n + 1);
+        steps.push({ z, y });
+      }
+      for (let j = 0; j < S.length; j++) {
+        const z = S[j].z;
+        if (z < foot && z >= foot - n * 0.28) {
+          const st = steps[Math.min(n - 1, Math.floor((foot - z) / 0.28))];
+          floor[j] = Math.max(floor[j], st.y);
+        }
+      }
+    }
+  }
   const inBay = (z) => bay && !over && z > bay.z0 && z < bay.z1;
+  // Walked through on her catwalk: the ends of her bay's well, which close
+  // it fore and aft, are where her bulkheads' doors are.
+  if (bay && !over) openWellEnds(p);
   // How wide she is at the floor: in from her skin a hand's breadth.
   // Off her own section, not a ray across her: a wing that runs through
   // her fuselage would otherwise make her floor as wide as the wing.
@@ -436,20 +538,33 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
       group.add(new THREE.Mesh(g, m));
     }
   }
-  const idxAt = (z) => Math.max(0, Math.min(S.length - 1, Math.round((z - z0) / STEP)));
+  // The steps up to her flight deck: a riser under each tread's nose.
+  for (const st of steps) {
+    const i = idxAt(st.z);
+    box(group, M.tread, half[i] * 2, 0.03, 0.29, 0, st.y + 0.015, st.z);
+    box(group, M.frame, half[i] * 2, 0.26, 0.025, 0, st.y - 0.11, st.z - 0.14);
+  }
+  // A kick plate along each edge of her floor, where it meets her side.
+  {
+    const kp = [];
+    for (let i = 0; i + 1 < S.length; i++) {
+      for (const sd of [-1, 1]) {
+        const x0 = sd * half[i], x1 = sd * half[i + 1];
+        kp.push(x0, floor[i], S[i].z, x1, floor[i + 1], S[i + 1].z, x1, floor[i + 1] + 0.12, S[i + 1].z,
+          x0, floor[i], S[i].z, x1, floor[i + 1] + 0.12, S[i + 1].z, x0, floor[i] + 0.12, S[i].z);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3));
+    g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, M.olive));
+  }
   const floorAt = (z) => {
     const f = (z - z0) / STEP;
     const i = Math.max(0, Math.min(S.length - 2, Math.floor(f)));
     const t = Math.max(0, Math.min(1, f - i));
     return floor[i] + (floor[i + 1] - floor[i]) * t;
   };
-
-  // Where along her the catalogue's stations are: the loft's length stretched
-  // onto hers.
-  const I = spec.inside || {};
-  const B = spec.body || { z0: -10, z1: 10 };
-  const map = (zL) => z0 + ((zL - B.z0) / (B.z1 - B.z0)) * (z1 - z0);
-  const inside = (z) => Math.max(z0 + 0.3, Math.min(z1 - 0.3, z));
 
   const walls = [];      // bulkheads: { z, door } -- the door's half width
   // A bay too narrow for a catwalk between its bombs is not walked through:
@@ -524,6 +639,10 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
     const m = new THREE.Mesh(g, M.olive);
     m.position.z = z;
     group.add(m);
+    // The door's frame, and a sill to step over.
+    for (const sd of [-1, 1]) box(group, M.metal, 0.05, dh, 0.07, sd * (dw + 0.025), floor[i] + dh / 2, z);
+    box(group, M.metal, dw * 2 + 0.1, 0.05, 0.07, 0, floor[i] + dh + 0.025, z);
+    box(group, M.metal, dw * 2, 0.04, 0.07, 0, floor[i] + 0.02, z);
     walls.push({ z, door: dw - 0.06 });
   };
   for (const zL of I.bulkheads || []) bulkhead(inside(map(zL)));
@@ -536,29 +655,20 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
   }
 
   // ---- the flight deck --------------------------------------------------------
-  const deckZ = inside(map(I.deckZ === undefined ? B.z1 - 3 : I.deckZ));
   {
     const i = idxAt(deckZ);
-    const s = S[i];
-    // He sits with his head in her canopy.
-    const hips = Math.max(floor[i] + 0.45, Math.min(s.top - 1.0, floor[i] + 1.4));
     const two = ['fortress', 'silverplate', 'stratofortress', 'betty'].includes(kind) && half[i] > 0.5;
     const px = Math.min(Math.abs(I.pilotX || 0.3), half[i] - 0.25) || 0;
     const seats = two ? [-px, px] : [I.pilotX ? Math.sign(I.pilotX) * px : 0];
-    // The deck they sit on, if it is above the floor.
-    if (hips - 0.45 > floor[i] + 0.12) {
-      const dh = hips - 0.45 - floor[i];
-      box(group, M.floor, half[i] * 2, dh, 1.3, 0, floor[i] + dh / 2, deckZ + 0.15);
-      // A step up onto it, which he walks up as he walks up onto a spar.
-      humps.push({ z: deckZ + 0.15, h: dh, len: 1.3 });
-    }
     for (const x of seats) {
       box(group, M.seat, 0.46, 0.08, 0.46, x, hips - 0.08, deckZ);
       box(group, M.seat, 0.46, 0.62, 0.07, x, hips + 0.25, deckZ - 0.26);
       // The armour plate behind him.
-      box(group, M.metal, 0.5, 0.7, 0.03, x, hips + 0.25, deckZ - 0.31);
+      box(group, M.armour, 0.5, 0.7, 0.03, x, hips + 0.25, deckZ - 0.31);
+      // The seat's pedestal, down to her deck.
+      box(group, M.dark, 0.3, 0.37, 0.3, x, hips - 0.27, deckZ);
       // The column and the wheel.
-      cyl(group, M.dark, 0.03, 0.62, x, hips - 0.02, deckZ + 0.5);
+      cyl(group, M.dark, 0.03, 0.77, x, hips - 0.065, deckZ + 0.5);
       const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 6, 16), M.dark);
       wheel.position.set(x, hips + 0.32, deckZ + 0.48);
       group.add(wheel);
@@ -672,6 +782,34 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
     things.push({ x, z, r: 0.22 });
   }
 
+  // ---- overhead: her lamps, and the cable runs along her deckhead -------------
+  for (let z = z0 + 1.2; z < z1 - 1.2; z += 2.75) {
+    const i = idxAt(z), s = S[i];
+    if (s.glass[0] || s.glass[1] || s.glass[RAYS - 1]) continue;
+    const y = s.yc + s.r[0] - LINE - 0.05;
+    // Not where it would be at a man's head.
+    if (y - floor[i] < 1.95) continue;
+    box(group, M.dark, 0.16, 0.04, 0.12, 0, y, z);
+    box(group, M.lamp, 0.1, 0.02, 0.07, 0, y - 0.03, z);
+  }
+  {
+    const cp = [];
+    for (const k of [4, RAYS - 4]) {
+      for (let i = 0; i + 1 < S.length; i++) {
+        if (S[i].glass[k] || S[i + 1].glass[k]) continue;
+        const a = point(S[i], k, LINE + 0.06), b = point(S[i + 1], k, LINE + 0.06);
+        for (const [dx, dy] of [[0.025, 0], [0, 0.025]]) {
+          cp.push(a[0] - dx, a[1] - dy, a[2], b[0] - dx, b[1] - dy, b[2], b[0] + dx, b[1] + dy, b[2],
+            a[0] - dx, a[1] - dy, a[2], b[0] + dx, b[1] + dy, b[2], a[0] + dx, a[1] + dy, a[2]);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
+    g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, M.cable));
+  }
+
   // ---- where a man can go aboard her ------------------------------------------------
   // Aft of her bay, down her middle, where she is widest and tallest.
   // Behind her pilots, where that has room to stand in; aft of her bay
@@ -682,7 +820,17 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
     : idxAt(bay ? Math.max(z0 + 1, bay.z0 - 1.5) : z0 + (z1 - z0) * 0.4);
   for (let tries = 0; tries < S.length && !roomy(start); tries++) start = (start + 1) % S.length;
   // Not on top of anyone.
-  for (let tries = 0; tries < 12 && things.some((t) => Math.hypot(t.x, S[start].z - t.z) < t.r + 0.25); tries++) {
+  // Nor in a gunner standing in his turret over her floor.
+  const men = [];
+  {
+    p.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(p.matrixWorld).invert();
+    const v = new THREE.Vector3();
+    p.traverse((o) => { if (o.userData.airman) men.push(v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).clone()); });
+  }
+  const crowded = (i) => things.some((t) => Math.hypot(t.x, S[i].z - t.z) < t.r + 0.25)
+    || men.some((m) => Math.abs(m.z - S[i].z) < 1.2 && Math.abs(m.x) < 0.5 && m.y > floor[i] - 0.5 && m.y < floor[i] + 2.4);
+  for (let tries = 0; tries < 16 && crowded(start); tries++) {
     start = Math.max(0, start - 1);
   }
   const walk = {
@@ -693,7 +841,187 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
     humps, walls, things,
     start: [0, floor[start], S[start].z],
   };
-  return { group, lining, walk, crew };
+  // Her airframe cut clear of her cabin is worn only while a man is aboard
+  // her: seen from outside, the cut left holes in her skin and the ends of
+  // what had run through her showing black. Her whole one goes back on now.
+  const cutOpen = (on) => { for (const c of cuts) c.o.geometry = on ? c.cut : c.full; };
+  cutOpen(false);
+  return { group, lining, walk, crew, cutOpen };
+}
+
+/**
+ * Take out of `p`'s own airframe every face that lies inside her cabin: her
+ * wing's skins carried through her fuselage, a spar's caps, an engine
+ * bearer's root -- a model's outside is built of closed pieces, and where
+ * they run into one another the joins are inside her, standing through
+ * the space her crew live in. Each mesh so touched gets a geometry of its
+ * own; the one every other copy of her shares is left as it was.
+ */
+function clearInside(p, S) {
+  const done = [];
+  if (S.length < 3) return done;
+  const z0 = S[0].z;
+  const TAU = Math.PI * 2;
+  const inside = (x, y, z) => {
+    const i = Math.round((z - z0) / STEP);
+    if (i < 1 || i >= S.length - 1) return false;
+    const s = S[i];
+    const dy = y - s.yc;
+    let a = Math.atan2(x, dy);
+    if (a < 0) a += TAU;
+    const f = (a / TAU) * RAYS;
+    const k = Math.floor(f) % RAYS, t = f - Math.floor(f);
+    // Not behind her glazing, where there is no lining in front of her
+    // own framing: that stays as the model has it.
+    if (s.glass[k] || s.glass[(k + 1) % RAYS]) return false;
+    const r = s.r[k] * (1 - t) + s.r[(k + 1) % RAYS] * t;
+    return Math.hypot(x, dy) < r - LINE - 0.02;
+  };
+  p.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(p.matrixWorld).invert();
+  const skip = new Set();
+  for (const t of p.userData.turrets || []) skip.add(t.ring);
+  for (const h of p.userData.props || []) skip.add(h);
+  for (const c of [...(p.userData.rack || []), ...(p.userData.stores || [])]) skip.add(c);
+  for (const d of p.userData.parts || []) if (d.node) skip.add(d.node);
+  const meshes = [];
+  const walk = (o) => {
+    if (skip.has(o) || o.userData.airman || o.userData.interior) return;
+    if (o.isMesh) meshes.push(o);
+    for (const c of o.children) walk(c);
+  };
+  walk(p);
+  // Her cabin's extent, for a quick look at whether a face is near it at all.
+  let rMax = 0;
+  for (const s of S) for (const r of s.r) rMax = Math.max(rMax, r);
+  const zA = S[1].z, zB = S[S.length - 2].z;
+  let yA = Infinity, yB = -Infinity;
+  for (const s of S) { yA = Math.min(yA, s.bottom); yB = Math.max(yB, s.top); }
+  const P = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (const o of meshes) {
+    const m = o.material;
+    if (Array.isArray(m) || m.transparent || m.side === THREE.DoubleSide) continue;
+    const geo = o.geometry;
+    const pos = geo?.attributes.position;
+    if (!pos) continue;
+    const idx = geo.index;
+    const n = idx ? idx.count : pos.count;
+    const mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    // The same mesh of the same machine is cut the same way every time he
+    // goes aboard her: kept, the second time costs nothing.
+    const key = `${S.length}:${z0.toFixed(3)}:${mw.elements.map((v) => v.toFixed(4)).join(',')}`;
+    let cuts = CUT_CACHE.get(geo);
+    if (!cuts) CUT_CACHE.set(geo, (cuts = new Map()));
+    if (cuts.has(key)) {
+      const g = cuts.get(key);
+      if (g) { o.userData.fullGeometry = geo; o.geometry = g; done.push({ o, full: geo, cut: g }); }
+      continue;
+    }
+    // Every attribute, written out face by face: a face that crosses her
+    // cabin is cut into quarters, and those again, down to a hand's breadth,
+    // and the pieces of it inside her left out. A wing's skin that runs
+    // through her from one nacelle to the other is one face ten metres long,
+    // and dropping it whole would take her wing's root with it.
+    const names = Object.keys(geo.attributes);
+    const sizes = names.map((k) => geo.attributes[k].itemSize);
+    // Faces left whole keep their own vertices; a face cut up adds its
+    // pieces' vertices after them.
+    const keep = [];
+    const extra = names.map(() => []);
+    let added = 0;
+    const base = pos.count;
+    let touched = 0;
+    // A vertex as every attribute's values, in the mesh's own frame.
+    const vert = (i) => names.map((k) => {
+      const at = geo.attributes[k];
+      const v = [];
+      for (let c = 0; c < at.itemSize; c++) v.push(at.array[i * at.itemSize + c]);
+      return v;
+    });
+    const mid = (a, b) => a.map((va, j) => va.map((x, c) => (x + b[j][c]) / 2));
+    const put = (a, b, c) => {
+      for (const v of [a, b, c]) v.forEach((va, j) => { for (const x of va) extra[j].push(x); });
+      keep.push(base + added, base + added + 1, base + added + 2);
+      added += 3;
+    };
+    const ip = names.indexOf('position');
+    const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
+    // What is to be done with a face: 0 leave it, 1 cut it up, 2 drop it.
+    const judge = (depth) => {
+      const lo = (k) => Math.min(pa[k], pb[k], pc[k]), hi = (k) => Math.max(pa[k], pb[k], pc[k]);
+      // Not near her cabin at all.
+      if (hi('z') < zA || lo('z') > zB || lo('x') > rMax || hi('x') < -rMax || hi('y') < yA || lo('y') > yB) return 0;
+      const e = Math.max(pa.distanceTo(pb), pb.distanceTo(pc), pc.distanceTo(pa));
+      const cin = inside((pa.x + pb.x + pc.x) / 3, (pa.y + pb.y + pc.y) / 3, (pa.z + pb.z + pc.z) / 3);
+      const ia = inside(pa.x, pa.y, pa.z), ib = inside(pb.x, pb.y, pb.z), ic = inside(pc.x, pc.y, pc.z);
+      const ms = [inside((pa.x + pb.x) / 2, (pa.y + pb.y) / 2, (pa.z + pb.z) / 2),
+        inside((pb.x + pc.x) / 2, (pb.y + pc.y) / 2, (pb.z + pc.z) / 2),
+        inside((pc.x + pa.x) / 2, (pc.y + pa.y) / 2, (pc.z + pa.z) / 2)];
+      const n = cin + ia + ib + ic + ms[0] + ms[1] + ms[2];
+      // Wholly inside (as far as seven points of it can tell), small enough
+      // that that is the truth of it: gone without being cut up.
+      if (n === 7 && e < 2.5) return 2;
+      if (e > 0.18 && depth < 9 && (n > 0 || e > 1.2)) return 1;
+      return cin ? 2 : 0;
+    };
+    const cut = (a, b, c, depth) => {
+      pa.fromArray(a[ip]).applyMatrix4(mw); pb.fromArray(b[ip]).applyMatrix4(mw); pc.fromArray(c[ip]).applyMatrix4(mw);
+      const j = judge(depth);
+      if (j === 0) { put(a, b, c); return; }
+      if (j === 2) return;
+      const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+      cut(a, ab, ca, depth + 1); cut(ab, b, bc, depth + 1); cut(ca, bc, c, depth + 1); cut(ab, bc, ca, depth + 1);
+    };
+    for (let f = 0; f + 2 < n; f += 3) {
+      const ia = idx ? idx.getX(f) : f, ib = idx ? idx.getX(f + 1) : f + 1, ic = idx ? idx.getX(f + 2) : f + 2;
+      pa.fromBufferAttribute(pos, ia).applyMatrix4(mw);
+      pb.fromBufferAttribute(pos, ib).applyMatrix4(mw);
+      pc.fromBufferAttribute(pos, ic).applyMatrix4(mw);
+      const j = judge(0);
+      if (j === 0) { keep.push(ia, ib, ic); continue; }
+      touched++;
+      if (j === 2) continue;
+      const A = vert(ia), Bv = vert(ib), C = vert(ic);
+      const ab = mid(A, Bv), bc = mid(Bv, C), ca = mid(C, A);
+      cut(A, ab, ca, 1); cut(ab, Bv, bc, 1); cut(ca, bc, C, 1); cut(ab, bc, ca, 1);
+    }
+    if (!touched) { cuts.set(key, null); continue; }
+    o.userData.fullGeometry = geo;
+    const g = new THREE.BufferGeometry();
+    names.forEach((k, j) => {
+      const src = geo.attributes[k];
+      const arr = new src.array.constructor(src.array.length + extra[j].length);
+      arr.set(src.array);
+      arr.set(extra[j], src.array.length);
+      g.setAttribute(k, new THREE.BufferAttribute(arr, sizes[j], src.normalized));
+    });
+    g.setIndex(keep);
+    cuts.set(key, g);
+    o.geometry = g;
+    done.push({ o, full: geo, cut: g });
+  }
+  return done;
+}
+/** Cut geometries by the source geometry they were cut from (see clearInside). */
+const CUT_CACHE = new WeakMap();
+
+/** Her bay's well (`userData.bayWell`) without its end walls: a copy of it, faces across her taken out. */
+function openWellEnds(p) {
+  p.traverse((o) => {
+    if (!o.isMesh || !o.userData.bayWell || o.userData.opened) return;
+    const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const pos = geo.attributes.position;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const keep = [];
+    for (let f = 0; f < pos.count; f += 3) {
+      a.fromBufferAttribute(pos, f); b.fromBufferAttribute(pos, f + 1); c.fromBufferAttribute(pos, f + 2);
+      const n = b.sub(a).cross(c.sub(a)).normalize();
+      if (Math.abs(n.z) < 0.7) keep.push(f, f + 1, f + 2);
+    }
+    geo.setIndex(keep);
+    o.geometry = geo;
+    o.userData.opened = true;
+  });
 }
 
 const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

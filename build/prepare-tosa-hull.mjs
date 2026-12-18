@@ -43,7 +43,11 @@ await prepare({
   floaters: {},
   // Her stern walk's passage runs right through her side to side; a plate
   // on her centreline closes it (sky showed through her quarter).
-  plates: [{ x: 0, y: [1.85, 3.95], z: [-114.7, -110.2], like: [3, 3, -109] }],
+  plates: [{ x: 0, y: [1.85, 3.95], z: [-114.7, -110.2], like: [3, 3, -109] },
+    // A crack 1-5 cm high runs right through her under her foremost
+    // casemates (z 58-61.5, y 4.2-4.3); a plate just inside her side, each
+    // side, closes it.
+    ...[9.6, -9.6].map((x) => ({ x, y: [4.05, 4.5], z: [57.8, 61.7], like: [Math.sign(x) * 10.35, 3.6, 59.5] }))],
   // At the owner's asking: the boat swung out on its davits at each side of
   // her boat deck, davits and all, and the screen standing along the boat
   // deck's edge before her boats.
@@ -52,6 +56,10 @@ await prepare({
     { node: 262, x: [-13, 13], y: [8.2, 11.4], z: [-14.6, 39] },
     // and the screen's posts.
     { node: 222, x: [7, 11], y: [8.4, 11.2], z: [-4, 5] }, { node: 222, x: [-11, -7], y: [8.4, 11.2], z: [-4, 5] },
+    // and her aft boat each side (abreast No.3), with its cradle, its two
+    // davits, their falls and their feet.
+    ...[284, 348, 282, 360, 270, 450, 256, 428, 444, 414, 268, 422, 442, 266, 426, 438]
+      .map((node) => ({ node, x: [-15, 15], y: [4, 9.5], z: [-44.5, -34.5] })),
   ],
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.005, amax: 2.0,
   rigging: { y: 14 },

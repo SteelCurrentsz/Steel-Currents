@@ -602,6 +602,20 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
     return out.length ? out : undefined;
   };
 
+  // How much of what each machine of a heavy squadron carried is still in
+  // her bay, in hundredths, by station: what the screen hangs in it. Nothing
+  // when none of them has dropped anything yet.
+  const bayLeft = (p) => {
+    const ms = p.machines || [];
+    if (!ms.some((a) => a.carry && a.dropped)) return undefined;
+    const out = [];
+    for (const a of ms) {
+      if (!a.alive || a.left || !a.carry) continue;
+      out[machineSlot(p, a)] = Math.round(100 * Math.max(0, 1 - (a.dropped || 0) / a.carry));
+    }
+    return Array.from(out, (v) => v ?? 0);
+  };
+
   const gaps = (p) => {
     if (!(p.machines || []).length) return undefined;
     const m = slotMask(p);
@@ -754,6 +768,8 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // What she has left to drop, so a captain flying her can see whether
       // there is another run in her.
       ld: b.loads || 0,
+      // And what of it is still hanging in each machine's bay.
+      bk: bayLeft(b),
       // What still hangs on an A-10's pylons, which anybody near her can see:
       // Mavericks, bombs and rockets, a machine's worth.
       st: b.stores ? [b.stores.mav, b.stores.bombs, b.stores.rkt] : undefined,

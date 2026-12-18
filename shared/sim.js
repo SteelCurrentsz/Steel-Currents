@@ -18919,6 +18919,28 @@ function keepLeader(p, a) {
   a.slot = was;
 }
 
+/**
+ * A formation whose leader has gone, led by the first of her still flying:
+ * that machine takes the leader's station where she is (the formation's
+ * position moves onto her), and the leader's old one is hers. For a
+ * squadron somebody is taking over, so he is put in an aeroplane.
+ */
+export function leadFromLiving(p) {
+  if (p.fm || !(p.machines || []).length) return false;
+  const lead = p.machines.find((a) => machineSlot(p, a) === 0);
+  if (lead && lead.alive && !lead.left) return false;
+  const up = p.machines.filter((a) => a.alive && !a.left);
+  if (!up.length) return false;
+  const a = up.reduce((x, y) => (machineSlot(p, y) < machineSlot(p, x) ? y : x));
+  const s = machineSlot(p, a);
+  const o = heavyOffset(p, s);
+  p.x += o.x; p.y += o.y; p.z += o.z;
+  for (const m of p.machines) m.slot = machineSlot(p, m);
+  if (lead) lead.slot = s;
+  a.slot = 0;
+  return true;
+}
+
 /** Going down quietly rather than out of control: no engine, but a wing. */
 const LIMP = new Set(['crippled', 'dry', 'fuel', 'nodeck']);
 
@@ -19251,6 +19273,12 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
   };
   // A gunship flies her orbit higher than the bombers come in.
   if (b.gunship) bm.y = b.gunship.alt;
+  // What each machine carries in her bay, for the bombs shown hanging in it
+  // (see bayReport): her share of every stick she will lay.
+  if (!b.alcm && !b.cannon && !b.gunship && !b.atomic) {
+    const each = Math.ceil((bm.loads * heavyLoad(bm).n) / n);
+    for (const a of bm.machines) a.carry = each;
+  }
   state.bombers.push(bm);
   return bm;
 }
@@ -19405,25 +19433,51 @@ function dropBomb(state, bm, L) {
   const P = L.atomic && !atomic ? L.escort : L;
   if (!P) return;
   let ox = 0, oy = 0, oz = 0;
+  const up = (bm.machines || []).filter((a) => a.alive && !a.left);
+  let from = null;
   if (L.atomic) {
-    const up = (bm.machines || []).filter((a) => a.alive && !a.left);
-    const from = atomic ? up[0] : up.slice(1)[(body - 1) % Math.max(1, up.length - 1)];
+    from = atomic ? up[0] : up.slice(1)[(body - 1) % Math.max(1, up.length - 1)];
     // An escort that has gone down took her stick with her.
     if (!atomic && !from) return;
-    if (from) {
-      const at = heavyOffset(bm, machineSlot(bm, from));
-      ox = at.x; oy = at.y; oz = at.z;
-    }
-    if (atomic) state.events.push({ e: 'nukeAway', i: bm.id, tm: bm.team, x: r(bm.x + ox), y: r(bm.y + oy), z: r(bm.z + oz) });
+  } else {
+    // Every machine of the formation lays her share of the stick, out of her
+    // own bay, one after another down the line -- not all of it out of the
+    // leader's, and not out of the air where a leader that has gone down
+    // used to be.
+    from = up.length ? up.slice().sort((a, b) => machineSlot(bm, a) - machineSlot(bm, b))[body % up.length] : null;
   }
+  // Each machine's own bomb aimer lays on the same aim point as the
+  // leader's, so a wingman's bomb is aimed off her station back onto it:
+  // the stick comes down where it always did, wherever in the vic it left.
+  let aimX = 0, aimZ = 0;
+  if (from) {
+    const at = heavyOffset(bm, machineSlot(bm, from));
+    ox = at.x; oy = at.y; oz = at.z;
+    from.dropped = (from.dropped || 0) + 1;
+    if (!L.atomic) { aimX = -at.x / fall; aimZ = -at.z / fall; }
+  }
+  if (atomic) state.events.push({ e: 'nukeAway', i: bm.id, tm: bm.team, x: r(bm.x + ox), y: r(bm.y + oy), z: r(bm.z + oz) });
+  // From her bay: where her bombs hang in her, carried round with her
+  // heading and lifted with the few degrees nose-up she flies at. It leaves
+  // with her own speed, so it falls away under her out of the open doors.
+  const bay = (BOMBERS[bm.bomberId] || {}).bayAt || [-1, 0];
+  const pitch = Number.isFinite(bm.pitch) && bm.pitch ? bm.pitch : 0.05;
+  // And a tick on: it is let go before she is moved on this tick, and it
+  // would otherwise come out of her a tick's flying behind her bay.
+  const ahead = bay[1] + (bm.flown ? 0 : (bm.speed || 0) * DT);
+  ox += sn * ahead; oz += cs * ahead;
+  // Her sight reckons from her middle, so what the bay puts ahead of it is
+  // taken off the throw as well.
+  if (!L.atomic) { aimX -= (sn * ahead) / fall; aimZ -= (cs * ahead) / fall; }
+  oy += bay[0] + Math.sin(pitch) * bay[1] - 0.1;
   fireShell(state, {
     id: eid(), owner: 0, bomber: bm.id, team: bm.team,
-    x: bm.x + ox, y: bm.y + oy - 1, z: bm.z + oz,
+    x: bm.x + ox, y: bm.y + oy, z: bm.z + oz,
     // An atomic bomb. Nothing in the game can shoot one down: it is not an
     // aeroplane, the flak has nothing to say to it, and a Phalanx looks for
     // missiles. It falls until it hits something, and then it goes off.
     atomic: atomic ? 1 : undefined,
-    vx: sn * bm.speed + (e.x + sx) / fall, vy: 0, vz: cs * bm.speed + (e.z + sz) / fall,
+    vx: sn * bm.speed + (e.x + sx) / fall + aimX, vy: 0, vz: cs * bm.speed + (e.z + sz) / fall + aimZ,
     g: 9.81,
     caliber: P.caliber,
     // What tells the shell pipeline this is a bomb rather than a round of
@@ -19703,6 +19757,9 @@ export function flyBomber(state, ship, msg) {
   if (bm.pilot && bm.pilot !== ship.id
     && state.t - (bm.flownAt ?? -1e9) <= PILOT_HOLD) return false;
   if (!Number.isFinite(msg.x) || !Number.isFinite(msg.z) || !Number.isFinite(msg.h)) return false;
+  // He flies the leading machine: if she has gone, the next of them takes
+  // her station, where she is -- he is not put in the empty air she left.
+  leadFromLiving(bm);
   const since = Math.max(0.05, Math.min(2, state.t - (bm.flownAt ?? state.t)));
   // A heavy at her best speed in a dive, with room for a slow line.
   const reach = bm.speed * 2.4 * since + 80;
@@ -19781,7 +19838,7 @@ export function dropStick(state, ship, id, lock = null, pick = null) {
   // The doors first. A stick goes out of a bay that is already open on the
   // run; the one weapon of an atomic run waits for them, which on a B-29's
   // snap-action doors is a second.
-  bm.stickT = L.atomic && !(state.t < (bm.doorsUntil || 0)) ? 1.0 : 0;
+  bm.stickT = state.t < (bm.doorsUntil || 0) ? 0 : 1.0;
   bm.doorsUntil = state.t + 4;
   bm.err = aimError(state, bm);
   return true;
@@ -21229,11 +21286,11 @@ function stepBombers(state, dt) {
         // the course she has, then come round and make a proper run of it.
         want = bm.heading;
         if (toAim > throwFwd + HEAVY_OPEN_OUT) bm.overshot = false;
-      } else if (L.atomic && bm.loads > 0 && toAim <= throwFwd + bm.speed * 7
+      } else if (bm.loads > 0 && toAim <= throwFwd + 140 + bm.speed * (L.atomic ? 7 : 3)
         && Math.abs(angleDelta(bm.heading, want)) < 0.3) {
-        // On the last of the approach to an atomic release the doors are
-        // open: the weapon goes the instant the sight says so, and it is not
-        // going out through a shut bay.
+        // On the last of the approach the doors are open: the stick goes the
+        // instant the sight says so, and it is not going out through a shut
+        // bay. A B-29's for longer before the one weapon.
         bm.doorsUntil = state.t + 1;
       }
       if (bm.phase === 'inbound' && !bm.overshot && toAim <= throwFwd + 140 && bm.loads > 0) {
@@ -24426,7 +24483,10 @@ function takeOff(state, f, h) {
   const sz = fwd ? rw.z0 : rw.z1;
   h.bm = null;
   const b = BOMBERS[bm.bomberId] || BOMBERS.lancaster;
-  if (!bm.loads) bm.loads = b.atomic ? 1 : 2;
+  if (!bm.loads) {
+    bm.loads = b.atomic ? 1 : 2;
+    for (const a of bm.machines || []) a.dropped = 0;
+  }
   const cruise = b.cruise * 0.44704;
   const dx = Math.sin(heading);
   const dz = Math.cos(heading);
@@ -24591,6 +24651,8 @@ function stepFieldFlight(state, bm, dt) {
     if (!h || h.bm || !hangarStands(state, h)) h = f?.hangars.find((q) => !q.bm && hangarStands(state, q));
     if (!f || !h) { bm.phase = 'home'; bm.speed = cruise; bm.y = bombAlt(b); return; }
     bm.loads = b.atomic ? 1 : 2;
+    // Bombed up again: every bay full.
+    for (const a of bm.machines || []) a.dropped = 0;
     stow(state, bm, f, h, REARM_TIME);
     state.events.push({ e: 'fieldDown', i: bm.id, tm: bm.team, f: f.i });
   }

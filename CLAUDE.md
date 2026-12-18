@@ -23,7 +23,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Ship data CDN (GitHub Pages)
 
-- Render (Pro plan since 5 Dec 2026) used to send every hull itself; that was
+- Render (Free instance type, checked 18 Dec 2026: it spins down when idle; an earlier note here said Pro, which was wrong) used to send every hull itself; that was
   nearly all its bandwidth. `.github/workflows/cdn.yml` now builds the split
   game on every push to the Render branch and publishes it to GitHub Pages
   (`https://steelcurrentsz.github.io/Steel-Currents/`) with
@@ -354,14 +354,48 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `step/60` s after the newest was laid (`b`); the newest rides with her in
   between. Measuring from the moving point once left a trail of two points:
   one straight line from where it started.
-- A burning machine's flame is drawn on her (`PlaneFires`, flickering crossed
-  blades streaming back along her flight path) at the place the fire caught:
+- A burning machine's flame is drawn on her (`PlaneFires`: a stream of soft
+  flame sprites pouring back along her flight path, each facing the eye and
+  drawn out along the stream; crossed blades read as a fan and were dropped) at the place the fire caught:
   `a.fireAt` (shared/airframe.js `whereHit`, the tank or engine hole), sent as
   `fl` (5 numbers a machine: station, 1 engine / 0 tank, x, y, z hundredths).
   Smoke (`smokeRun`) starts at the flame's tip. Flights in `smokeFlight`,
   heavies in `heavyAir`, burning wrecks in `stepWrecks`.
 - `contrails.update` and `planeFires.end` run after the heavies and wrecks
   are placed, so nothing is laid a frame behind its aeroplane.
+
+## Heavy bombers: bays, sticks, insides (Dec 2026)
+
+- Bay doors open on every machine of a formation and the bombs fall out of
+  them: `dropBomb` (sim.js) lets each body of the stick go from the next
+  living machine in turn, from her bay (`bayAt: [up, forward]` per kind in
+  shared/bombers.js, model frame), a tick ahead so it leaves the bay, aimed
+  back off her station onto the leader's aim point (hits as before). The AI
+  opens its doors ~3 s before the run (`doorsUntil`); a hand-flown release
+  with the doors shut waits 1 s for them (`dropStick`).
+- Each machine carries `a.carry` (her share of the sortie's bodies) and
+  counts `a.dropped` (reset on rearming); the wire's `bk` is what is left per
+  station in hundredths. `modelBomber` (planekit.js) sets `liftTrims` and
+  `rackKind: 'stick'`, so Heavies lifts doors and crutches per machine; a
+  station shows `sticks - ceil(sticks * (1 - left))` bombs. `heavyTrim`
+  (game.js) covers every kind with `bayAt`; `cabinBay` animates the walked
+  machine. Bombs of the heavy the player flies are drawn shifted onto his
+  drawn plane (`flownShift`), fading over the first 150 m of fall.
+- A dead leader: `bombersNow` entries are the first living station
+  (`leadStation(mask)`, `fx/fy/fz` keep the formation's point), so the watch
+  camera, gun tracer and shell-camera wait follow a living machine.
+  `takeHeavy` starts the pilot there and `leadFromLiving` (sim.js, called in
+  `flyBomber`) hands that machine slot 0, moving the formation onto her.
+- Insides (`bomberInterior.js`): `clearInside` cuts the model's own faces
+  out of the cabin (the wing's skins and spars that ran through it),
+  subdividing faces that cross it; the cut copy keeps `userData.fullGeometry`
+  for `hullOf` (crew fits). Floor pits are closed (3 m window), the flight
+  deck is raised floor with steps, a catwalk bay's well loses its end walls
+  (`openWellEnds`, `bayWell` on the bay mesh), the B-29 crawls over hers
+  (`tunnel`). Materials carry a little emissive so the deckhead isn't black.
+  `build/heavyshot.html?kind=` (static server on :8765) photographs it;
+  re-run `node build/fit-crew.mjs` after moving stations (it skips kinds
+  with no inside; the Betty's fits are kept by hand).
 
 ## Bombs on ships (`bombHit` in shared/sim.js)
 

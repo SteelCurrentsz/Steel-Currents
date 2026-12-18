@@ -129,7 +129,12 @@ export function heavyModel(kind, arcs = []) {
     glass.renderOrder = 2;
     p.add(glass);
   }
-  if (g.bay) p.add(new THREE.Mesh(g.bay, M.bay));
+  if (g.bay) {
+    const well = new THREE.Mesh(g.bay, M.bay);
+    // The inside of her bay: what a man walking her catwalk sees round him.
+    well.userData.bayWell = true;
+    p.add(well);
+  }
   // Her airscrews, all the one shape, each a little round from the last so
   // they do not stand in step.
   p.userData.props = meta.hubs.map((h, i) => {

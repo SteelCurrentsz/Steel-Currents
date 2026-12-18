@@ -114,7 +114,9 @@ export class Heavies {
       this.scene.add(pm);
       return { spec: sp, mesh: pm, n: 0 };
     });
-    b = { mesh, props, trims, n: 0, stub: !!g.userData.stub };
+    // How many bombs hang in a machine's bay, for showing them go one by one.
+    const sticks = trims.filter((q) => q.kind === 'stick').length;
+    b = { mesh, props, trims, sticks, n: 0, stub: !!g.userData.stub };
     this.batches.set(kind, b);
     return b;
   }
@@ -213,17 +215,22 @@ export class Heavies {
         this.pm.premultiply(d.matrix);
         q.mesh.setMatrixAt(q.n++, this.pm);
       }
-      // Her bay doors, open as far as `trim.bay` says on the machine with the
-      // weapon and shut on the others; and the weapon, in her bay until it
-      // has gone.
+      // Her bay doors, open as far as `trim.bay` says -- on every machine of
+      // the formation, as each of them lays her stick -- and the weapon, in
+      // the leading machine's bay until it has gone. Her bombs, the ones
+      // still hanging in her: `trim.rack` is how much of her load each
+      // station still has, and they go from the last hung.
+      const left = trim && trim.rack ? (trim.rack[i] ?? 0) / 100 : 1;
+      const hung = b.sticks - Math.ceil(b.sticks * (1 - left) - 1e-6);
       for (const q of b.trims) {
         if (q.n >= this.max) continue;
         const mine = i === carrier && trim;
+        if (q.kind === 'stick' && q.idx >= hung) continue;
         if (q.kind === 'bomb' && !(mine && trim.bomb)) continue;
         if (q.kind === 'alcm' && !(mine && q.idx < (trim.alcm || 0))) continue;
         if (q.kind === 'store' && trim && trim.st && !(q.idx < (trim.st[q.sk] ?? 99))) continue;
         this.pm.makeRotationFromQuaternion(q.rot);
-        if (q.kind === 'door') this.pm.multiply(this.sp.makeRotationZ(q.open * (mine ? trim.bay || 0 : 0)));
+        if (q.kind === 'door') this.pm.multiply(this.sp.makeRotationZ(q.open * (trim ? trim.bay || 0 : 0)));
         this.pm.setPosition(q.at);
         this.pm.premultiply(d.matrix);
         q.mesh.setMatrixAt(q.n++, this.pm);

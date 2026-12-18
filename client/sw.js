@@ -225,11 +225,32 @@ self.addEventListener('fetch', (e) => {
   if (!url.pathname.startsWith(HOME)) return;
   if (/^(ws|api|healthz|sw\.js|__filled)/.test(url.pathname.slice(HOME.length))) return;
   if (req.mode === 'navigate') {
+    // Cloudflare's bot check finishes by sending the page back to itself with
+    // its token on the address (and a redirect after it). Left to the browser:
+    // Safari shows a blank white page for a worker's answer that came through
+    // a redirect.
+    if (/__cf_chl/.test(url.search)) return;
     e.respondWith(answer(req, keyOf(req), { onNet: () => markFresh(e.resultingClientId) }));
     return;
   }
   e.respondWith(answer(req, keyOf(req), { wait: fresh.has(e.clientId) }));
 });
+
+// Safari will not show a page a worker answers with a response that came
+// through a redirect (the bot check's last step is one): the screen stays
+// white. The same page, copied into a fresh response, it shows.
+async function unredirected(res) {
+  if (!res.redirected) return res;
+  const body = await res.blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
+function isBotCheck(res, key) {
+  if (res.headers.get('cf-mitigated')) return true;
+  if (/cloudflare/i.test(res.headers.get('server') || '') && [403, 429, 503].includes(res.status)) return true;
+  // Anything but the page itself that comes back as a page.
+  return key !== HOME && /text\/html/i.test(res.headers.get('content-type') || '');
+}
 
 async function answer(req, key, { wait = false, onNet = null } = {}) {
   const cache = await caches.open(CACHE);
@@ -243,7 +264,17 @@ async function answer(req, key, { wait = false, onNet = null } = {}) {
     const hit = await stored();
     if (hit && hit.headers.get(STAMP) === OFFLINE.version) return hit;
   }
-  const net = fetch(req).then((res) => {
+  const net = fetch(req).then(async (res) => {
+    // A bot check (Cloudflare) answering in a file's place is not the file: a
+    // module that came back as its page left a white screen, and one put
+    // away would have kept it. Answer from the store when it has the file
+    // (so the check is not even shown for a page already kept); with none,
+    // the page itself goes through, so the check can be done.
+    if (isBotCheck(res, key)) {
+      const hit = await stored();
+      if (hit) return hit;
+      return res;
+    }
     if (res.ok && res.type === 'basic') cache.put(key, forStore(key, res.clone())).catch((err) => { if (isFull(err)) full = true; });
     return res;
   });
@@ -255,7 +286,7 @@ async function answer(req, key, { wait = false, onNet = null } = {}) {
   try {
     const res = await (wait ? net : Promise.race([net, slow]));
     if (!fromStore && res.ok) onNet?.();
-    return res;
+    return onNet ? await unredirected(res) : res;
   } catch {
     const hit = await stored();
     if (hit) return hit;

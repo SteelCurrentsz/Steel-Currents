@@ -96,7 +96,9 @@ export function b29Model(arcs = []) {
   const glass = new THREE.Mesh(g.glass, M.glass);
   glass.renderOrder = 2;
   p.add(glass);
-  p.add(new THREE.Mesh(g.bay, M.bay));
+  const well = new THREE.Mesh(g.bay, M.bay);
+  well.userData.bayWell = true;
+  p.add(well);
   // Her four airscrews, all the one shape: a Curtiss Electric four-blade,
   // and on a B-29 all four turned the same way.
   p.userData.props = B29.hubs.map((h, i) => {

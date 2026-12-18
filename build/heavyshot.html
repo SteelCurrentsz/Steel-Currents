@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#222}</style></head>
+<body><script type="module">
+// A heavy bomber's inside, as walking aboard her shows it: ?kind=lancaster
+// &eyes=[[x,y,z,yaw,pitch],...] (her own frame, yaw 0 looking forward), or
+// &cut=1 for the cutaway from outside, &bay=0..1 for her doors.
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+try {
+  const q = new URL(location).searchParams;
+  await (await import('/client/js/render/ships.js')).loadShips([]);
+  const hm = await import('/client/js/render/heavyModels.js');
+  await hm.loadHeavies();
+  try { const b = await import('/client/js/render/b29Model.js'); await b.loadB29?.(); } catch {}
+  const kit = await import('/client/js/render/planekit.js');
+  const kind = q.get('kind') || 'lancaster';
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9fb3c4);
+  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x585f66, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.6); sun.position.set(30, 55, 40); scene.add(sun);
+  const g = kit.heavyBomber(kind);
+  scene.add(g);
+  const walk = q.get('cut') ? null : g.userData.aboard?.(true);
+  if (q.get('cut')) g.userData.cutaway?.(true);
+  const bay = +(q.get('bay') || 0);
+  for (const d of g.userData.parts || []) if (d.open) d.node.rotation.z = d.open * bay;
+  if (walk) { const lamp = new THREE.PointLight(0xffdcae, 2.2, 9, 1.4); g.add(lamp); window.__lamp = lamp; }
+  window.__walk = walk && { z0: walk.z0, z1: walk.z1, start: walk.start,
+    prof: Array.from({ length: 40 }, (_, i) => { const z = walk.z0 + (walk.z1 - walk.z0) * i / 39; return [+z.toFixed(2), +walk.floorAt(z).toFixed(2), +walk.half(z).toFixed(2), +walk.ceil(z).toFixed(2)]; }),
+    walls: walk.walls, humps: walk.humps };
+  const W = +(q.get('w') || 640), H = +(q.get('h') || 420);
+  // A man's eye where walkStep puts it: a man's height off her floor, or as
+  // high as her deckhead lets him stand.
+  const eyeAt = (z) => { const f = walk.floorAt(z); return f + Math.max(0.45, Math.min(1.62, walk.ceil(z) - f - 0.1)); };
+  const at = (z, yaw, pitch = -0.1, x = 0) => [x, eyeAt(z), z, yaw, pitch];
+  const views = (JSON.parse(q.get('eyes') || 'null') || (walk ? (JSON.parse(q.get('walkz') || 'null')
+    || [[walk.start[2], 0], [walk.start[2], Math.PI], [(walk.z0 + walk.z1) / 2 - 2, 0], [walk.z0 + 2, 0]])
+    .map((v) => at(...v)) : null) || [[1, 0.3, 0.6], [0, -1, 0.001], [-1, 0.2, 0]]);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  // ?section=x: everything on the near side of that plane cut away, looked at
+  // from the side -- her inside in profile.
+  if (q.get('section') !== null) { renderer.localClippingEnabled = true; renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), +q.get('section'))]; }
+  if (q.get('hide')) for (const n of q.get('hide').split(',')) g.traverse((o) => { if (o.isMesh && n === 'skin' && !o.userData.interior && !o.parent?.userData?.interior && o.material?.vertexColors) o.visible = false; });
+  const cols = Math.min(views.length, 2), rows = Math.ceil(views.length / cols);
+  renderer.setSize(W * cols, H * rows, false);
+  document.body.appendChild(renderer.domElement);
+  renderer.setScissorTest(true);
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g);
+  const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
+  views.forEach((v, i) => {
+    const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 70), W / H, 0.03, 6000);
+    if (walk || q.get('eyes')) {
+      cam.rotation.order = 'YXZ';
+      cam.position.set(v[0], v[1], v[2]);
+      cam.rotation.set(v[4], v[3] + Math.PI, 0);
+      if (window.__lamp) window.__lamp.position.set(v[0], v[1] + 0.2, v[2]);
+    } else {
+      cam.fov = 32; cam.updateProjectionMatrix();
+      cam.position.copy(c).add(new THREE.Vector3(v[0], v[1], v[2]).normalize().multiplyScalar(r * 1.6)); cam.lookAt(c);
+    }
+    const x = (i % cols) * W, y = (rows - 1 - Math.floor(i / cols)) * H;
+    renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H);
+    renderer.render(scene, cam);
+  });
+  window.__done = true;
+} catch (e) { window.__err = String(e && e.stack || e); window.__done = true; }
+</script></body></html>

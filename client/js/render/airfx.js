@@ -420,24 +420,73 @@ export class Contrails {
  * world where she is this frame, so it goes with her; the smoke it makes is
  * the sky's, and is left behind her as a trail (Effects.smokeRun).
  */
+/*
+ * Drawn the way films and games draw it: not a shape but a stream of soft,
+ * ragged flame sprites pouring out of the hole and rushing back along her
+ * path, each one swelling, cooling from white-yellow to orange to a dull red
+ * and going out, the next already behind it. Every sprite faces the eye and
+ * is drawn out along the stream as it crosses the screen, so from the side
+ * it is a long torn tongue and from behind a boiling ball -- never the edge
+ * of a card. A few fixed sprites at the root keep it fast to the hole.
+ */
+const FLAME_SPRITES = 16;   // streaming sprites a fire
+const FLAME_ROOT = 3;       // fixed ones at the hole
 const FLAME_VERT = /* glsl */`
-attribute float seed;
-attribute float heat;
+uniform float uTime;
+attribute vec2 corner;
+attribute vec3 spr;        // phase (negative: fixed at -phase), random, root
+attribute vec3 iRoot;
+attribute vec4 iDir;       // stream direction, length
+attribute vec4 iData;      // width, seed, heat, speed
 varying vec2 vUv;
-varying float vSeed;
+varying float vT;
 varying float vHeat;
+varying float vRnd;
+varying float vRoot;
 void main() {
-  vUv = uv;
-  vSeed = seed;
+  float wide = iData.x, seed = iData.y, heat = iData.z;
+  float len = iDir.w;
+  vec3 dir = iDir.xyz;
+  // Along the stream: the sprites pour back from the hole and go out at its
+  // end, faster the faster she flies; each speeds up as the slipstream takes it.
+  float t = spr.x < 0.0 ? -spr.x
+    : fract(spr.x + uTime * 2.4 + seed * 0.37);
+  float tt = t * (0.55 + 0.45 * t);
+  vec3 s1 = normalize(cross(dir, abs(dir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 s2 = cross(dir, s1);
+  float ph = spr.y * 40.0 + seed;
+  // Torn about: the further back, the more it is thrown from side to side.
+  vec3 c = iRoot + dir * (len * tt)
+    + (s1 * sin(uTime * 8.0 + ph) + s2 * cos(uTime * 6.3 + ph * 1.7)) * (wide * 0.22 * tt);
+  // Small and dense at the hole, swelling, then shrinking as it burns out.
+  float sz = wide * mix(0.42, 1.0, smoothstep(0.0, 0.4, tt)) * (1.0 - 0.5 * smoothstep(0.55, 1.0, tt))
+    * (0.75 + 0.5 * spr.y) * (spr.z > 0.5 ? 0.8 : 1.0);
+  vec4 mv = modelViewMatrix * vec4(c, 1.0);
+  vec3 vd = (modelViewMatrix * vec4(dir, 0.0)).xyz;
+  float al = length(vd.xy);
+  vec2 ax = al > 1e-4 ? vd.xy / al : vec2(0.0, 1.0);
+  vec2 px = vec2(-ax.y, ax.x);
+  // Drawn out along the stream as it crosses the eye, round seen end on.
+  float hl = sz * 0.5 + al * len * (spr.z > 0.5 ? 0.04 : 0.11);
+  mv.xy += px * corner.x * sz * 0.5 + ax * corner.y * hl;
+  // Brought a little toward the eye so the plating it pours over doesn't
+  // cut it in half.
+  mv.xyz += normalize(-mv.xyz) * sz * 0.35;
+  gl_Position = projectionMatrix * mv;
+  vUv = corner;
+  vT = tt;
   vHeat = heat;
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  vRnd = spr.y;
+  vRoot = spr.z;
 }
 `;
 const FLAME_FRAG = /* glsl */`
 uniform float uTime;
 varying vec2 vUv;
-varying float vSeed;
+varying float vT;
 varying float vHeat;
+varying float vRnd;
+varying float vRoot;
 float flHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float flNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -451,57 +500,51 @@ float flFbm(vec2 p) {
   return s / 0.9375;
 }
 void main() {
-  // y runs from the root of the flame (0) to its tip (1); x across it.
-  float along = vUv.y;
-  float acr = vUv.x * 2.0 - 1.0;
-  // Torn by the slipstream: big tongues and small licks rushing back along it.
-  float n = flFbm(vec2(acr * 1.6 + vSeed, along * 2.6 - uTime * 7.0 + vSeed * 7.0));
-  float m = flFbm(vec2(acr * 4.0 - vSeed, along * 6.0 - uTime * 13.0));
-  // Its middle wanders from side to side down its length.
-  float bend = (n - 0.5) * 0.9 * along;
-  float x = abs(acr + bend);
-  // Full at the root, breaking into separate licks towards the tip.
-  float wide = mix(0.85, 0.35, along) * (0.55 + 0.9 * m);
-  float body = 1.0 - smoothstep(wide * 0.3, wide, x);
-  float tip = 1.0 - smoothstep(0.2 + 0.6 * n, 0.85 + 0.15 * m, along);
-  float root = smoothstep(0.0, 0.05, along);
-  // Holes in it: a fire is not a solid thing.
-  float holes = smoothstep(0.18, 0.55, m * 0.7 + n * 0.5 - along * 0.25);
-  float k = body * tip * root * holes;
+  float r = length(vUv);
+  if (r > 1.0) discard;
+  // Each sprite a ragged lump of flame, boiling: its edge eaten by noise
+  // that runs back along the stream.
+  float a = vRnd * 6.283;
+  vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * vUv;
+  float n = flFbm(q * 1.7 + vec2(vRnd * 13.0, -uTime * 3.5 + vRnd * 5.0));
+  float m = flFbm(q * 3.9 + vec2(-uTime * 2.1, vRnd * 7.0 - uTime * 5.0));
+  float edge = 1.0 - smoothstep(0.25 + 0.45 * n, 0.55 + 0.45 * n, r + (m - 0.5) * 0.35);
+  // In at the hole, out at the end of the stream.
+  float life = smoothstep(0.0, 0.06, vT) * (1.0 - smoothstep(0.6, 1.0, vT));
+  if (vRoot > 0.5) life = 1.0;
+  float k = edge * life;
   if (k < 0.004) discard;
-  // Yellow-white at its root and in the hottest licks, orange through most
-  // of it, a dull smoky red as it goes out.
-  float hot = clamp(1.1 - along * 1.4 - x * 0.7 + (m - 0.5) * 0.8, 0.0, 1.0);
-  vec3 c = mix(vec3(0.45, 0.07, 0.01), vec3(1.0, 0.36, 0.05), smoothstep(0.0, 0.4, hot));
-  c = mix(c, vec3(1.0, 0.68, 0.22), smoothstep(0.4, 0.75, hot));
-  c = mix(c, vec3(1.0, 0.92, 0.7), smoothstep(0.8, 1.0, hot));
-  gl_FragColor = vec4(c * (0.85 + 0.45 * vHeat), k * (0.7 + 0.3 * vHeat));
+  // White-yellow at the hole and in the middle of each lick, orange through
+  // most of it, a deep smoky red as it goes out.
+  float hot = clamp(1.15 - vT * 1.5 - r * 0.6 + (m - 0.5) * 0.7 + vRoot * 0.25, 0.0, 1.0);
+  vec3 c = mix(vec3(0.5, 0.1, 0.01), vec3(1.0, 0.32, 0.03), smoothstep(0.0, 0.35, hot));
+  c = mix(c, vec3(1.0, 0.62, 0.16), smoothstep(0.35, 0.7, hot));
+  c = mix(c, vec3(1.0, 0.9, 0.62), smoothstep(0.78, 1.0, hot));
+  float al = k * (0.32 + 0.25 * vHeat) * (0.25 + 0.9 * hot);
+  gl_FragColor = vec4(c * (0.9 + 0.4 * vHeat), al);
 }
 `;
 
-/** Three blades crossed along +z, from 0 to 1: a flame seen from anywhere. */
-function tongueGeometry() {
-  const pos = [], uv = [], idx = [];
-  const SEG = 6;
-  for (let b = 0; b < 3; b++) {
-    const ang = (b / 3) * Math.PI;
-    const cx = Math.cos(ang), cy = Math.sin(ang);
-    const base = pos.length / 3;
-    for (let j = 0; j <= SEG; j++) {
-      const z = j / SEG;
-      for (const s of [-0.5, 0.5]) {
-        pos.push(cx * s, cy * s, z);
-        uv.push(s + 0.5, z);
-      }
+/** One fire's sprites: a quad each, its corner and its place in the stream. */
+function flameGeometry() {
+  const corner = [], spr = [], idx = [];
+  const all = FLAME_SPRITES + FLAME_ROOT;
+  for (let k = 0; k < all; k++) {
+    const root = k >= FLAME_SPRITES;
+    const phase = root ? -(0.015 + 0.05 * (k - FLAME_SPRITES)) : (k + 0.5) / FLAME_SPRITES;
+    const rnd = (Math.sin(k * 12.9898 + 4.1) * 43758.5453) % 1;
+    const v = corner.length / 2;
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      corner.push(x, y);
+      spr.push(phase, Math.abs(rnd), root ? 1 : 0);
     }
-    for (let j = 0; j < SEG; j++) {
-      const v = base + j * 2;
-      idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3);
-    }
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const g = new THREE.InstancedBufferGeometry();
+  // three.js wants a position attribute to count the vertices by.
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(all * 4 * 3), 3));
+  g.setAttribute('corner', new THREE.Float32BufferAttribute(corner, 2));
+  g.setAttribute('spr', new THREE.Float32BufferAttribute(spr, 3));
   g.setIndex(idx);
   return g;
 }
@@ -510,20 +553,23 @@ export class PlaneFires {
   constructor(scene, max = 96) {
     this.max = max;
     this.n = 0;
-    const geo = tongueGeometry();
-    this.seed = new THREE.InstancedBufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage);
-    this.heat = new THREE.InstancedBufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('seed', this.seed);
-    geo.setAttribute('heat', this.heat);
+    const geo = flameGeometry();
+    const dyn = (k) => new THREE.InstancedBufferAttribute(new Float32Array(max * k), k).setUsage(THREE.DynamicDrawUsage);
+    this.iRoot = dyn(3);
+    this.iDir = dyn(4);
+    this.iData = dyn(4);
+    geo.setAttribute('iRoot', this.iRoot);
+    geo.setAttribute('iDir', this.iDir);
+    geo.setAttribute('iData', this.iData);
+    geo.instanceCount = 0;
+    this.geo = geo;
     this.uniforms = { uTime: { value: 0 } };
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({
+    this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       uniforms: this.uniforms, vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
-    }), max);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    }));
     this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
     this.mesh.visible = false;
     this.mesh.renderOrder = 3;
     scene.add(this.mesh);
@@ -532,12 +578,7 @@ export class PlaneFires {
     scene.add(this.light);
     this.near = Infinity;
     this.seeds = new Map();
-    this.m = new THREE.Matrix4();
-    this.q = new THREE.Quaternion();
-    this.r = new THREE.Quaternion();
-    this.s = new THREE.Vector3();
     this.d = new THREE.Vector3();
-    this.p = new THREE.Vector3();
   }
 
   begin() { this.n = 0; this.near = Infinity; }
@@ -558,19 +599,23 @@ export class PlaneFires {
     const stretch = Math.max(0.6, Math.min(1.6, sp / 70));
     let sd = this.seeds.get(key);
     if (sd === undefined) { sd = Math.random() * 40; this.seeds.set(key, sd); }
-    const len = size * (5.5 + 4 * heat) * stretch * (0.85 + Math.random() * 0.3);
-    const wide = size * (2.2 + 1.3 * heat) / Math.sqrt(stretch) * (0.9 + Math.random() * 0.2);
+    const len = size * (6.5 + 4.5 * heat) * stretch;
+    const wide = size * (2.0 + 1.2 * heat) / Math.sqrt(stretch);
     if (this.n < this.max) {
-      this.q.setFromUnitVectors(this.s.set(0, 0, 1), d);
-      this.r.setFromAxisAngle(this.s.set(0, 0, 1), Math.random() * Math.PI);
-      this.q.multiply(this.r);
+      const i = this.n;
       // Its root a little in front of the hole, so it comes out of her
       // rather than starting in the air behind it.
-      this.p.copy(p).addScaledVector(d, -0.3 * size);
-      this.m.compose(this.p, this.q, this.s.set(wide, wide, len));
-      this.mesh.setMatrixAt(this.n, this.m);
-      this.seed.array[this.n] = sd;
-      this.heat.array[this.n] = heat;
+      this.iRoot.array[i * 3] = p.x - d.x * 0.3 * size;
+      this.iRoot.array[i * 3 + 1] = p.y - d.y * 0.3 * size;
+      this.iRoot.array[i * 3 + 2] = p.z - d.z * 0.3 * size;
+      this.iDir.array[i * 4] = d.x;
+      this.iDir.array[i * 4 + 1] = d.y;
+      this.iDir.array[i * 4 + 2] = d.z;
+      this.iDir.array[i * 4 + 3] = len;
+      this.iData.array[i * 4] = wide;
+      this.iData.array[i * 4 + 1] = sd;
+      this.iData.array[i * 4 + 2] = heat;
+      this.iData.array[i * 4 + 3] = stretch;
       this.n++;
     }
     if (eye) {
@@ -587,12 +632,12 @@ export class PlaneFires {
 
   end(dt) {
     this.uniforms.uTime.value = (this.uniforms.uTime.value + dt) % 1000;
-    this.mesh.count = this.n;
+    this.geo.instanceCount = this.n;
     this.mesh.visible = this.n > 0;
     if (this.n) {
-      this.mesh.instanceMatrix.needsUpdate = true;
-      this.seed.needsUpdate = true;
-      this.heat.needsUpdate = true;
+      this.iRoot.needsUpdate = true;
+      this.iDir.needsUpdate = true;
+      this.iData.needsUpdate = true;
     }
     if (this.near === Infinity) this.light.intensity = 0;
     if (this.seeds.size > 400) this.seeds.clear();

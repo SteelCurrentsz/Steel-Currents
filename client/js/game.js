@@ -288,6 +288,11 @@ const ATT_Z = new THREE.Vector3();
  * this way she goes over the top of a loop and round a roll as one smooth
  * motion, which three angles -- folding at the vertical -- never managed.
  */
+/** The first station of a formation still flying, off its mask of them: her leading machine. */
+function leadStation(mask) {
+  return mask ? 31 - Math.clz32(mask & -mask) : 0;
+}
+
 function attitudeOf(p, out = ATT_Q) {
   const b = p.body();
   ATT_Z.set(b.n.x, b.n.y, b.n.z);
@@ -8020,6 +8025,12 @@ export class Battle {
     const kind = bm.b || 'lancaster';
     const aero = HEAVY_AERO[kind] || HEAVY_AERO.lancaster;
     const spec = BOMBERS[kind] || BOMBERS.lancaster;
+    // He takes the leading machine of those still flying: if her leader has
+    // gone down he is put in the next of them, where she is, and not in the
+    // empty air of the leader's station (the simulation hands her that
+    // station on his first word: see leadFromLiving).
+    const st = bm.fp ? 0 : leadStation(this.drawnMask(bm.i, bm.sl, bm.n, Infinity) || 1);
+    const off = st ? vicAt(st, bm.h) : { x: 0, y: 0, z: 0 };
     this.flight = {
       id: bm.i,
       heavy: true,
@@ -8055,7 +8066,7 @@ export class Battle {
         near: 26000,
       },
       pilot: new Pilot(aero, {
-        x: bm.x, y: bm.y, z: bm.z, heading: bm.h, speed: aero.vMax * 0.70,
+        x: bm.x + off.x, y: bm.y + off.y, z: bm.z + off.z, heading: bm.h, speed: aero.vMax * 0.70,
         // Thirty tonnes is thirty tonnes: livelier under a player, but not a
         // fighter. A jet is one, and is thrown about like one.
         agility: spec.cannon ? AGILITY : 1.35,
@@ -8434,6 +8445,27 @@ export class Battle {
       this.hud.setWatchBanner(this.watching, this.watchPov);
     }
     audio.click();
+  }
+
+  /**
+   * The bay of the machine he is aboard, as her formation's is drawn: her
+   * doors opening under him on the run, and her bombs going off their
+   * crutches one by one.
+   */
+  cabinBay(trim, st) {
+    const g = this.cabin && this.cabin.g;
+    if (!g) return;
+    const open = trim ? trim.bay || 0 : 0;
+    for (const d of g.userData.parts || []) if (d.node && d.open) d.node.rotation.z = d.open * open;
+    const rack = g.userData.rack || [];
+    if (g.userData.rackKind === 'stick') {
+      const left = trim && trim.rack ? (trim.rack[st] ?? 0) / 100 : 1;
+      const hung = rack.length - Math.ceil(rack.length * (1 - left) - 1e-6);
+      rack.forEach((cr, k) => { cr.visible = k < hung; });
+    } else if (!g.userData.rackKind && rack.length && trim) {
+      // A B-29's one weapon, in the leading machine, which is the one he is in.
+      rack[0].visible = !!trim.bomb;
+    }
   }
 
   /** Where the machine he is aboard is this frame, and her airscrews turning. */
@@ -9466,7 +9498,8 @@ export class Battle {
       const A = BOMBERS.stratofortress.alcm;
       return { alcm: Math.max(0, Math.min(A.external, (bm.ld || 0) - A.internal)) };
     }
-    if (bm.b !== 'silverplate') return null;
+    // The rest with a bay: her doors, on every machine, and her bombs.
+    if (!BOMBERS[bm.b]?.bayAt) return null;
     const map = this.bayOf || (this.bayOf = new Map());
     let t = map.get(bm.i);
     if (!t) { t = { bay: bm.d ? 1 : 0, at: this.time }; map.set(bm.i, t); }
@@ -9477,7 +9510,7 @@ export class Battle {
     t.at = this.time;
     if (map.size > 32) for (const [k, q] of map) if (this.time - q.at > 5) map.delete(k);
     const e = t.bay * t.bay * (3 - 2 * t.bay);
-    return { bay: e, bomb: (bm.ld || 0) > 0 };
+    return { bay: e, bomb: (bm.ld || 0) > 0, rack: Array.isArray(bm.bk) ? bm.bk : (bm.ld || 0) > 0 ? null : [] };
   }
 
   /**
@@ -11208,6 +11241,24 @@ export class Battle {
     let nr = 0;
     const impacts = this.shellImpacts;
     const nowST = this.renderST;
+    // The heavy the player is flying is drawn where his own flight model has
+    // her, a little ahead of where the snapshots do; her bombs leave her bay
+    // as he sees her, and close the gap as they fall away from her.
+    let flownShift = null;
+    if (this.flight && this.flight.heavy) {
+      const fa = (a.bombers || []).find((q) => q.i === this.flight.id);
+      const fb = fa && b ? (b.bombers || []).find((q) => q.i === this.flight.id) : null;
+      const pl = this.flight.pilot;
+      if (fa && pl) {
+        flownShift = {
+          x: pl.x - (fb ? lerp(fa.x, fb.x, t) : fa.x),
+          y: pl.y - (fb ? lerp(fa.y, fb.y, t) : fa.y),
+          z: pl.z - (fb ? lerp(fa.z, fb.z, t) : fa.z),
+          top: pl.y,
+        };
+        if (Math.hypot(flownShift.x, flownShift.z) > 250) flownShift = null;
+      }
+    }
     if (impacts && impacts.size && Number.isFinite(nowST)) {
       for (const [id, q] of impacts) if (q.st < nowST - 3) impacts.delete(id);
     }
@@ -11241,6 +11292,10 @@ export class Battle {
         // nosing over from level as it falls.
         bombsNow.push({ x, y, z, dx, dy, dz, len: 3.25, r: 0.76, shape: this.atomicShape() });
       } else if (sh.bm) {
+        if (flownShift && sh.bm === this.flight.id) {
+          const k = clamp(1 - (flownShift.top - y) / 150, 0, 1);
+          x += flownShift.x * k; y += flownShift.y * k; z += flownShift.z * k;
+        }
         const lb = Math.max(250, (sh.c - 180) / 0.10);
         bombsNow.push({ x, y, z, dx, dy, dz, len: Math.min(3.2, 1.1 + lb * 0.0006), r: Math.min(0.5, 0.12 + lb * 0.00008) });
       } else if (sh.rk) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz);
@@ -11672,10 +11727,13 @@ export class Battle {
       // past it, and a wing or a prop across the picture is not a sight.
       const sighted = this.gsSight && this.gsSight.id === bm.i;
       if (mine) {
+        // His own is the leader's station, always: he is flying her. (For the
+        // moment after he takes a squadron whose leader has gone down, the
+        // snapshot has not yet heard she has taken it.)
         if (!sighted) this.scene.heavies.add(
           bm.b || 'lancaster', mine.x, mine.y, mine.z,
           mine.heading, mine.bank, mine.attitude,
-          Math.max(1, this.flight.count || bm.n || 1), holes, hspan, mask, trim,
+          Math.max(1, this.flight.count || bm.n || 1), holes, hspan, mask | 1, trim,
         );
         heavies.push({
           ...bm, x: mine.x, y: mine.y, z: mine.z, h: mine.heading, bank: mine.bank,
@@ -11701,7 +11759,7 @@ export class Battle {
       // crew and all -- and the rest of her formation as it always is.
       let drawn = mask;
       if (this.cabin && this.cabin.id === bm.i) {
-        const st = 31 - Math.clz32(mask & -mask);
+        const st = leadStation(mask);
         drawn = mask & ~(1 << st);
         const own = poses && poses[st];
         if (own) this.placeCabin(own.x, own.y, own.z, own.h, own.bank || 0, 0.06, dt);
@@ -11710,6 +11768,7 @@ export class Battle {
           const sn = Math.sin(h), cs = Math.cos(h);
           this.placeCabin(x + cs * ox + sn * oz, y + oy, z - sn * ox + cs * oz, h, bank, 0.05, dt);
         }
+        this.cabinBay(trim, st);
         this.cabin.seen = true;
       }
       // A jet's nose goes down into her dive and up out of it; a heavy holds
@@ -11722,7 +11781,21 @@ export class Battle {
           Math.max(1, bm.n || 1), holes, hspan, drawn, trim, poses,
         );
       }
-      heavies.push({ ...bm, x, y, z, h, bank });
+      // What the camera, the gunners' tracer and everything else that asks
+      // where she is are given: her leading machine, the first of her still
+      // flying -- not the station of a leader that has gone down, which is
+      // empty sky.
+      const lead = leadStation(mask);
+      let lx = x, ly = y, lz = z, lh = h, lb = bank;
+      if (poses && poses[lead]) {
+        const o = poses[lead];
+        lx = o.x; ly = o.y; lz = o.z; lh = o.h; lb = o.bank || 0;
+      } else if (lead > 0) {
+        const [ox, oy, oz] = VIC[lead] || [0, 0, 0];
+        const sn = Math.sin(h), cs = Math.cos(h);
+        lx = x + cs * ox + sn * oz; ly = y + oy; lz = z - sn * ox + cs * oz;
+      }
+      heavies.push({ ...bm, x: lx, y: ly, z: lz, h: lh, bank: lb, fx: x, fy: y, fz: z, lead });
       if (!poses) this.heavyAir(bm, x, y, z, h, bank, pitch, gs, mask);
     }
     // And the ones on their way down, each on her own.
