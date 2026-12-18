@@ -23,7 +23,11 @@ const pair = (x0, x1, y0, y1, z0, z1) => [box(x0, x1, y0, y1, z0, z1), box(-x1, 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
-  pivots: {main: [null, null, null, null, [0.0, -42.06], [0.0, -50.47], null, null]},
+  // Each gunhouse's ring lies 0.37 m toward its muzzles from the middle of the
+  // gunhouse (No.5's and No.6's surveyed rings; the model's base discs).
+  // No.1's foot took the cable reel before it and sat 1.37 m forward, and
+  // Nos.7 and 8, drawn as No.1, swung 1.3 m wide of their rings.
+  pivots: {main: [[0.0, 52.62], [0.0, 43.93], [0.0, 35.47], [0.0, -33.69], [0.0, -42.06], [0.0, -50.47], [5.34, -23.55], [-5.34, -23.55]]},
   name: 'Atlanta', script: 'build/prepare-atlanta-hull.mjs',
   src: 'assets/models/uss_atlanta_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/atlantaHull.data.js',
@@ -46,7 +50,8 @@ await prepare({
     // ahead; Nos.4-6 stepped down aft, trained astern; Nos.7 and 8 in her
     // waist aft, one a side.
     main: { boxes: [
-      box(-3.2, 3.2, 5.4, 10.2, 47.5, 59.0),
+      // The cable reel before No.1 (node 50) stays on her forecastle.
+      { ...box(-3.2, 3.2, 5.4, 10.2, 47.5, 59.0), not: [{ x: [-1.1, -0.1], y: [7.0, 8.8], z: [56.4, 58.1] }] },
       box(-3.2, 3.2, 7.0, 11.8, 37.5, 49.0),
       box(-3.2, 3.2, 8.8, 13.8, 29.0, 40.0),
       // No.4's barrels (nodes 29, 62) reach z -38.53: the box runs out over them.

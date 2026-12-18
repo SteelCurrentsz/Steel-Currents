@@ -5221,7 +5221,7 @@ check('Monster One up on end under a ship in shallow sea is under her keel, not 
 const TOSA_FRITHJOF_STALINGRAD = [
   { id: 'tosa', type: 'BB', nation: 'jpn', order: 'WWII_ORDER', link: 'https://skfb.ly/pBFBZ', title: 'IJN Tosa Free Model (1920 Japanese Battleship)', by: 'Mixmamo.studio' },
   { id: 'frithjof', type: 'CA', nation: 'ger', order: 'WWII_ORDER', link: 'https://skfb.ly/oHuvz', title: 'The Third Reich Navy large cruiser FRITHJOF', by: '全斗焕' },
-  { id: 'stalingrad', type: 'CA', nation: 'sov', order: 'MODERN_ORDER', link: 'https://skfb.ly/pKArr', title: 'Project 82 "Stalingrad" battlecruiser model', by: 'Lanko Mykhailo' },
+  { id: 'stalingrad', type: 'CA', nation: 'sov', order: 'WWII_ORDER', link: 'https://skfb.ly/pKArr', title: 'Project 82 "Stalingrad" battlecruiser model', by: 'Lanko Mykhailo' },
 ];
 check('the Tosa, the Frithjof and the Stalingrad come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');

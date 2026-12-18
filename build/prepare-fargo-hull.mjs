@@ -33,6 +33,13 @@ await prepare({
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   floaters: {},
   wireTubes: {},
+  // Her long rigging off (owner's asking, 18 Dec 2026): the forestay to her
+  // stem, the aerials between her masts and down to her decks, the stays to
+  // her flagstaff. Her rigging is the model's node 20 (with her rails); every
+  // run of it nine metres long or more that climbs goes, bar her foremast's
+  // shrouds that stay her SK radar's mast (`not`); her rails stay.
+  remove: [{ x: [-14, 14], y: [5, 45], z: [-100, 100], nodes: [20], minSize: 9, minRise: 0.4, hullToo: true,
+    not: [{ x: [-5, 5], y: [9, 36], z: [-1, 13] }] }],
   innards: {},
   rigging: { y: 14 },
   // The flag the model flies: a flat sheet that wanted its picture, grey

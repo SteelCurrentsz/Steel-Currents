@@ -37,6 +37,10 @@ await prepare({
   wireTubes: {},
   innards: {},
   floaters: {},
+  // Every face cut along her paint lines (her transom's boot topping came out
+  // in grey teeth) and her plates' edges welded where they lie (a hairline
+  // crack ran down her port quarter).
+  cutAll: true, weldHalves: true,
   kinds: {
     // Her three triple 8-inch/55 Mk 12: No.1 on her forecastle and No.2
     // superfiring over it, trained ahead, and No.3 aft, trained astern.

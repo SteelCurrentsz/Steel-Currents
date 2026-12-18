@@ -21018,21 +21018,21 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 1,
     armor: { belt: 95, deck: 32, citadel: 95, bow: 13, superstructure: 13 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 53.971, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 9.4 },
-      { id: 1, name: 'No.2', x: 0.119, z: 44.587, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 11.03 },
-      { id: 2, name: 'No.3', x: 0, z: 35.132, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 12.98 },
-      { id: 3, name: 'No.4', x: 0, z: -32.701, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 10.75 },
+      { id: 0, name: 'No.1', x: 0, z: 52.62, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 9.4 },
+      { id: 1, name: 'No.2', x: 0, z: 43.93, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 11.03 },
+      { id: 2, name: 'No.3', x: 0, z: 35.47, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 12.98 },
+      { id: 3, name: 'No.4', x: 0, z: -33.69, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 10.75 },
       { id: 4, name: 'No.5', x: 0, z: -42.06, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 9.2 },
       { id: 5, name: 'No.6', x: 0, z: -50.47, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 7.23 },
-      { id: 6, name: 'No.7', x: 5.336, z: -23.25, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 2, my: 7.21 },
-      { id: 7, name: 'No.8', x: -5.336, z: -23.25, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 2, my: 7.21 },
+      { id: 6, name: 'No.7', x: 5.34, z: -23.55, angle: 1.57, arc: 1.7, rest: 1.5708, guns: 2, my: 7.15 },
+      { id: 7, name: 'No.8', x: -5.34, z: -23.55, angle: -1.57, arc: 1.7, rest: -1.5708, guns: 2, my: 7.15 },
     ],
     gun: {
       name: '5"/38 Mk 12', role: 'dp',
       elev: { min: -0.26, max: 1.48 },
       caliber: 127, reload: 4.0, traverse: 0.44, range: 15900, sigma: 1.7,
       shells: shells(127, 1900, 1650, 76, 792, 0.07),
-      reach: 3.89,
+      reach: 4.95,
     },
     torpedoes: {
       mounts: [
@@ -25579,7 +25579,7 @@ export const SHIP_ORDER = yardOrder(['fletcher', 'evarts', 'hclass', 'tribal', '
  * Stalingrad, laid down in 1951);
  * everything else is WWII.
  */
-export const MODERN_SHIPS = new Set(['chapayev', 'stalingrad', 'vanguard', 'guangzhou', 'sovremenny', 'slava', 'nakhimov', 'burke', 'ticonderoga', 'desmoines', 'leviathan', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov']);
+export const MODERN_SHIPS = new Set(['chapayev', 'vanguard', 'guangzhou', 'sovremenny', 'slava', 'nakhimov', 'burke', 'ticonderoga', 'desmoines', 'leviathan', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov']);
 
 /**
  * A ship's radar set, and what she looks like on everybody else's.
