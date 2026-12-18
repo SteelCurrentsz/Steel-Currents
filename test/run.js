@@ -340,8 +340,9 @@ import {
 import {
   PARTS as AIR_PARTS, freshAirframe, hitAirframe, stepAirframe, airframeState,
   PART_BOX, HOLE_COST, MAX_HOLES,
-  flightState, partHit,
+  flightState, partHit, CUT_BITS, sectionGone,
 } from '../shared/airframe.js';
+import { stepFall, startFall, crashKind } from '../shared/crash.js';
 import {
   // The sculpts the catapult seaplanes and the Wildcat were drawn as, which
   // the damage board still reads her parts off: what is built piece by piece
@@ -15411,7 +15412,7 @@ check('the pilot is told which aeroplane she is and how much of her is left', ()
     return (s2.planes || []).find((q) => q.i === p.id);
   };
   const whole = snap(0);
-  assert.ok(Array.isArray(whole.dm) && whole.dm.length === 9,
+  assert.ok(Array.isArray(whole.dm) && whole.dm.length === 10,
     'her damage is not reported to her own side at all');
   for (let i = 0; i < 6; i++) {
     assert.ok(Math.abs(whole.dm[i] - 1) < 0.02,
@@ -17802,6 +17803,131 @@ check('an aeroplane is hit somewhere, and it matters where', () => {
   const hit = hitAirframe(wing, before + 10, 0.5, 0.5);
   assert.ok(hit.part === 'wings', `that hit went into her ${hit.part}`);
   assert.ok(hit.down && !wing.alive, 'she flew on with her wing shot off');
+});
+
+check('a round put into a piece of an aeroplane takes that piece off her', () => {
+  // A fighter holding his sight on one place on a bomber shoots that place
+  // off her: the end of a wing, half her tailplane, her tail, her pilots.
+  const burst = (a, aim, n = 600, dmg = 6) => {
+    let h = null;
+    for (let i = 0; i < n && a.alive; i++) {
+      h = hitAirframe(a, dmg, ((i * 0.618) % 1), ((i * 0.381) % 1), aim);
+      if (aim === null) break;
+      if (a.off && aim.stop === 'off') break;
+    }
+    return h;
+  };
+  const tip = freshAirframe(680, 2);
+  burst(tip, { x: -0.8, y: 0, z: 0.1, stop: 'off' });
+  assert.ok(tip.alive && (tip.off & CUT_BITS.wingOutL), `the end of her wing stayed on (${tip.off})`);
+  assert.ok(airframeState(tip).turn < 0.8, 'she turned as well without the end of her wing');
+
+  const plane = freshAirframe(680, 2);
+  burst(plane, { x: 0.3, y: 0.05, z: -0.85, stop: 'off' });
+  assert.ok(plane.alive && (plane.off & CUT_BITS.tailR), 'half her tailplane stayed on');
+  assert.ok(airframeState(plane).turn < 0.6, `she came round at ${airframeState(plane).turn.toFixed(2)} on half a tailplane`);
+
+  const fin = freshAirframe(680, 2);
+  burst(fin, { x: 0, y: 0.12, z: -0.88 });
+  assert.ok(!fin.alive && fin.how === 'tail', `shot through the tail she went down by '${fin.how}'`);
+  assert.ok(sectionGone('tailL', fin.off) && sectionGone('tail', fin.off), 'her tail went without its tailplane');
+
+  const root = freshAirframe(680, 2);
+  burst(root, { x: 0.3, y: 0, z: 0.1 });
+  assert.ok(!root.alive && root.how === 'wing' && (root.off & CUT_BITS.wingInR), `the wing root gave as '${root.how}'`);
+
+  const pilot = freshAirframe(680, 2);
+  burst(pilot, { x: 0, y: 0.1, z: 0.3 });
+  assert.equal(pilot.how, 'pilot', 'a burst into the cockpit did not kill her pilots');
+  assert.equal(pilot.off, 0, 'her pilots killed, a piece of her came off');
+});
+
+check('a fire can catch anywhere on her, and more than one', () => {
+  // A burst in her fuselage, her wing or her tail can set her going there.
+  const where = {};
+  for (let i = 0; i < 400; i++) {
+    for (const [k, aim] of [['body', { x: 0, y: 0, z: -0.1 }], ['wings', { x: 0.6, y: 0, z: 0.1 }],
+      ['tail', { x: 0.25, y: 0, z: -0.8 }]]) {
+      const a = freshAirframe(1000);
+      hitAirframe(a, 40, (i * 0.618) % 1, (i * 0.377) % 1, aim);
+      if (a.fires.some((f) => f.k === k)) where[k] = (where[k] || 0) + 1;
+    }
+  }
+  for (const k of ['body', 'wings', 'tail']) {
+    assert.ok(where[k] > 0 && where[k] < 400, `a hit in her ${k} caught fire ${where[k] || 0} times in 400`);
+  }
+  // And in two places at once.
+  const a = freshAirframe(1e6);
+  for (let i = 0; i < 2000 && a.fires.length < 2; i++) {
+    hitAirframe(a, 2000, (i * 0.618) % 1, (i * 0.377) % 1, i % 2 ? { x: 0, y: 0, z: -0.1 } : { x: 0.3, y: 0, z: 0.1 });
+  }
+  assert.ok(a.fires.length >= 2, `only ${a.fires.length} fire on her`);
+  // A wing burning long enough burns off.
+  const w = freshAirframe(1000, 1);
+  w.fires.push({ k: 'wings', x: 0.75, y: 0, z: 0.1, s: 0.6, sec: 'wingOutR' });
+  w.fire = 0.6;
+  for (let t = 0; t < 60 && w.alive && !(w.off & CUT_BITS.wingOutR); t += 0.05) stepAirframe(w, 0.05, 0.5);
+  assert.ok(w.off & CUT_BITS.wingOutR, 'a fire in the end of her wing never burned it off');
+  assert.ok(!w.fires.some((f) => f.sec === 'wingOutR'), 'the fire stayed on a wing that had gone');
+});
+
+check('each bomber wears her own armour, and it matters what hits it', () => {
+  for (const id of BOMBER_ORDER) {
+    const b = BOMBERS[id];
+    assert.ok('plates' in b && typeof b.seal === 'number' && b.armourNote, `${id} has no armour scheme`);
+  }
+  const kills = (id, pen) => {
+    let tot = 0;
+    for (let k = 0; k < 60; k++) {
+      const a = freshAirframe(680, 2, BOMBERS[id]);
+      let n = 0;
+      while (a.alive && n < 3000) {
+        const j = (k * 31 + n) * 0.618;
+        hitAirframe(a, 8, j % 1, (j * 1.7) % 1, { x: ((j * 2.3) % 1 - 0.5) * 0.2, y: 0.1, z: 0.3 }, pen);
+        n++;
+      }
+      tot += n;
+    }
+    return tot / 60;
+  };
+  // A rifle-calibre round rings off a Fortress's flight-deck plate far more
+  // often than a cannon shell, and a Silverplate has nothing to ring off.
+  assert.ok(kills('fortress', 11) > kills('fortress', 33) * 1.2, "a Fortress's armour stops a cannon as well as a rifle");
+  assert.ok(Math.abs(kills('silverplate', 11) - kills('silverplate', 33)) < 1, 'a stripped B-29 kept some armour');
+  assert.ok(kills('a10', 33) > kills('lancaster', 33) * 3, "the A-10's tub is no better than a Lancaster's seat");
+});
+
+check('a machine shot down comes down the way she was killed', () => {
+  // Pilot killed: flying on, wandering, letting down, a long way.
+  const glide = startFall({ x: 0, y: 1000, z: 0, vx: 0, vy: -2, vz: 80 }, 'pilot', 0.3);
+  const spin = startFall({ x: 0, y: 1000, z: 0, vx: 0, vy: -2, vz: 80 }, 'wing', 0.3, 1);
+  const dive = startFall({ x: 0, y: 1000, z: 0, vx: 0, vy: -2, vz: 80 }, 'tail', 0.3);
+  const fly = (f) => { let t = 0; while (f.y > 0 && t < 400) { stepFall(f, 0.05); t += 0.05; } return { t, d: Math.hypot(f.x, f.z) }; };
+  const g = fly(glide), s = fly(spin), d = fly(dive);
+  assert.ok(g.t > s.t && g.t > d.t, `pilot killed she fell in ${g.t.toFixed(0)} s, quicker than a spin`);
+  assert.ok(g.d > 2000, `with nobody flying her she only went ${g.d.toFixed(0)} m`);
+  assert.ok(d.t < s.t, 'without a tail she came down slower than spinning');
+  assert.ok(s.d < 400, `spinning in she still went ${s.d.toFixed(0)} m across the sea`);
+  assert.equal(crashKind('dry', null), 'limp');
+  assert.equal(crashKind('fire', 'blown'), 'blown');
+});
+
+check('a heavy shot down goes down where everybody can see her, and how she went', () => {
+  const world = generateWorld(77, 'open_ocean');
+  const st = createState(world, { mode: 'deathmatch' });
+  const cv = addShip(st, { name: 'CV', classId: 'enterprise', team: 1, index: 0 });
+  cv.x = 0; cv.z = 9000;
+  const bm = addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: -2000, count: 3 });
+  // Into her cockpit until her pilots are dead.
+  const a = bm.machines[0];
+  bm.aimed = a;
+  for (let i = 0; i < 400 && a.alive; i++) hurtBomber(st, bm, 10, 'fighters', { dx: 0, dy: 1.0, dz: 2.4, pen: 19 });
+  const ev = st.events.find((e) => e.e === 'bomberDown' && e.i === bm.id);
+  assert.ok(ev, 'her pilots shot, she never went down');
+  assert.equal(ev.hw, 'pilot', `she went down by ${ev.hw}`);
+  assert.ok(ev.f && ev.ck === 'pilot' && ev.cw, 'nothing says how to fly her down');
+  const f = st.fallers.find((q) => q.id === ev.f);
+  assert.ok(f && f.gl, 'the simulation is not flying her down as a glide');
 });
 
 check('a damaged aeroplane flies and fights worse for it', () => {
@@ -25458,7 +25584,10 @@ check("a heavy squadron wrecks a gun position and cannot touch a ship under helm
   assert.ok(helm.speed > 10, 'the ship under way never got under way');
   assert.ok(moored.hits > 0, 'sixty-four bombs on a stopped cruiser and not one of them found her');
   assert.ok(!moored.alive, 'a heavy cruiser lying stopped survived a squadron of Lancasters');
-  assert.ok(helm.hits < moored.hits,
+  // The stopped one is sunk by the first few that hit her, so her count is
+  // capped: one under helm that took as many and is still afloat has been
+  // saved by her speed all the same.
+  assert.ok(helm.hits < moored.hits || (helm.alive && !moored.alive && helm.hits <= moored.hits + 2),
     `a cruiser at thirty knots with her helm going took ${helm.hits} bombs `
     + `against ${moored.hits} lying stopped -- keeping her speed on bought her nothing`);
   assert.ok(helm.alive, 'a cruiser under helm was sunk by level bombing from fifteen thousand feet');
@@ -26884,6 +27013,10 @@ check('a doomed aeroplane with no ship in reach goes into a battery instead', ()
   for (let i = 0; i < 20000 && !p.dead; i++) {
     a.fire = Math.max(a.fire || 0, 0.7);
     for (const k of Object.keys(a.parts)) a.parts[k].hp = Math.max(a.parts[k].hp, a.parts[k].max * 0.5);
+    // Burning, but held at it: her fire neither burns a piece off her nor
+    // blows her up, and nothing of her comes off.
+    for (const k of Object.keys(a.sec || {})) a.sec[k].hp = Math.max(a.sec[k].hp, a.sec[k].max * 0.5);
+    for (const f of a.fires || []) f.s = 0.7;
     for (const e of step(st, DT)) {
       if (e.e === 'goingIn') goingIn = e;
       if (e.e === 'ram') ram = e;

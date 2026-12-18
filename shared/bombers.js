@@ -87,6 +87,9 @@ export const BOMBER_MAX = 15;
  *                              does a ship, `air` what it does an aeroplane
  * @property {number} [tough]   what one of her can take, against a heavy's
  * @property {number} [armoured] the share of a hit that gets through her armour
+ * @property {object} [plates]  her armour by part: { part: [mm, share covered] }
+ * @property {number} [seal]    how well her tanks seal, 0 to 1
+ * @property {string} [armourNote] her armour, said in words
  *                              (the A-10's titanium tub, the gunship's plate)
  * @property {object} [stores]  what hangs on her pylons, a machine's worth:
  *                              `bombs` (the kind on each station, released
@@ -113,6 +116,11 @@ export const BOMBERS = {
     speed: 282, cruise: 200,
     ceiling: 21400, reach: 2530,
     armour: 9,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [9, 0.55], tail: [6, 0.3] },
+    seal: 0.6,
+    armourNote: "Pilot's seat and head plate, tail gunner's plate; self-sealing tanks",
     engines: '4 × Merlin XX, 1,280 hp',
     payload: 14000,
     load: '1 × 4,000 lb cookie + 12 SBC',
@@ -148,6 +156,11 @@ export const BOMBERS = {
     speed: 287, cruise: 182,
     ceiling: 35600, reach: 2000,
     armour: 13,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [13, 0.6], body: [8, 0.25], tail: [8, 0.35], engine: [6, 0.2] },
+    seal: 0.7,
+    armourNote: "Flak plate round the flight deck, waist and tail positions; self-sealing tanks",
     engines: '4 × R-1820 Cyclone, 1,200 hp',
     payload: 8000,
     load: '8 × 1,000 lb GP',
@@ -186,6 +199,11 @@ export const BOMBERS = {
     speed: 357, cruise: 220,
     ceiling: 31850, reach: 3250,
     armour: 0,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: null,
+    seal: 0.35,
+    armourNote: "Armour and most guns taken out to make height; tanks partly self-sealing",
     engines: '4 × R-3350-41 Duplex-Cyclone, 2,200 hp',
     payload: 9700,
     load: '1 × atomic bomb, 9,700 lb, 16 kt; escorts 20,000 lb of GP bombs each',
@@ -226,6 +244,11 @@ export const BOMBERS = {
     speed: 270, cruise: 227,
     ceiling: 21300, reach: 1750,
     armour: 8,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [8, 0.5], engine: [6, 0.3], body: [5, 0.2] },
+    seal: 0.6,
+    armourNote: "Pilot's seat and back plates, plate round the radiators; self-sealing tanks",
     engines: '2 × Jumo 211F, 1,340 hp',
     payload: 4400,
     load: '2 × LT F5b torpedoes, or 8 × SC 250',
@@ -260,6 +283,11 @@ export const BOMBERS = {
     speed: 317, cruise: 248,
     ceiling: 27900, reach: 1430,
     armour: 8,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [8, 0.5], body: [5, 0.2] },
+    seal: 0.6,
+    armourNote: "Crew plates in the cabin; self-sealing tanks",
     engines: '2 × Jumo 211J, 1,420 hp',
     payload: 6600,
     load: '4 × SC 500 under the wing, 28 × SC 50 within',
@@ -300,6 +328,11 @@ export const BOMBERS = {
     speed: 650, cruise: 525,
     ceiling: 50000, reach: 8800,
     armour: 0,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: null,
+    seal: 0.15,
+    armourNote: "None: a jet's wet wing full of fuel",
     engines: '8 × Pratt & Whitney TF33-P-3/103, 17,000 lbf',
     payload: 70000,
     load: '20 × AGM-86B ALCM (W80-1): 8 rotary internal, 12 underwing',
@@ -339,6 +372,11 @@ export const BOMBERS = {
     speed: 541, cruise: 460,
     ceiling: 37565, reach: 650,
     armour: 15,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [15, 0.6], tanks: [4, 0.4] },
+    seal: 0.5,
+    armourNote: "15 mm seat and head plate, 90 mm glass ahead, plate over the forward tank",
     engines: '2 × Jumo 004B turbojets, 1,980 lbf',
     payload: 0,
     load: '4 × 30 mm MK 108 in the nose',
@@ -373,6 +411,11 @@ export const BOMBERS = {
     speed: 520, cruise: 450,
     ceiling: 36000, reach: 600,
     armour: 15,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [15, 0.6], tanks: [4, 0.4] },
+    seal: 0.5,
+    armourNote: "15 mm seat and head plate, 90 mm glass ahead, plate over the forward tank",
     engines: '2 × Jumo 004B turbojets, 1,980 lbf',
     payload: 0,
     load: '1 × 50 mm MK 214A in the nose',
@@ -407,6 +450,11 @@ export const BOMBERS = {
     speed: 439, cruise: 340,
     ceiling: 45000, reach: 800,
     armour: 38,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [38, 0.95], engine: [6, 0.3], tanks: [6, 0.5], body: [6, 0.2] },
+    seal: 0.9,
+    armourNote: "Titanium tub round the pilot, foam-filled self-sealing tanks, doubled controls",
     engines: '2 × GE TF34-GE-100A turbofans, 9,065 lbf',
     payload: 8880,
     load: '30 mm GAU-8/A, 2 × Mk 84, 2 × Mk 82, 4 × AGM-65, 38 × Hydra 70',
@@ -447,6 +495,11 @@ export const BOMBERS = {
     speed: 300, cruise: 300,
     ceiling: 25000, reach: 1300,
     armour: 25,
+    // Where her armour is and how much of each part it covers, in mm and as a
+    // share (see airframe.js `armourStops`), and how well her tanks seal.
+    plates: { crew: [25, 0.75], body: [10, 0.4], engine: [4, 0.2] },
+    seal: 0.8,
+    armourNote: "Plated flight deck and gun stations; self-sealing tanks",
     engines: '4 × Allison T56-A-15 turboprops, 4,910 shp',
     payload: 0,
     load: '2 × 105 mm M102, 1 × 30 mm GAU-23/A, all to port',
@@ -496,7 +549,7 @@ export function airframeSheet(b) {
   return [
     ['Weight', `${b.weight.toFixed(1)} t loaded`],
     ['Speed', `${num(b.speed)} mph`],
-    ['Armour', b.armour ? `${b.armour} mm crew` : 'None fitted'],
+    ['Armour', b.armourNote || (b.armour ? `${b.armour} mm crew` : 'None fitted')],
     ['Ceiling', `${num(b.ceiling)} ft`],
     ['Range', `${num(b.reach)} miles`],
     ['Crew', `${b.crew} ${b.crew === 1 ? 'man' : 'men'}`],

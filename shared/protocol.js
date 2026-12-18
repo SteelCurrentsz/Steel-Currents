@@ -519,7 +519,23 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
     if (!a || !a.parts) return undefined;
     const f = (k) => r2(Math.max(0, a.parts[k].hp) / a.parts[k].max);
     return [f('engine'), f('tanks'), f('wings'), f('tail'), f('crew'), f('body'),
-      r2(a.fire || 0), r2(a.leak || 0), r2(a.fuel ?? 1)];
+      r2(a.fire || 0), r2(a.leak || 0), r2(a.fuel ?? 1),
+      // And the pieces of her that have been shot off (CUT_BITS).
+      a.off || 0];
+  };
+
+  // What has been shot off each machine still flying, by station (CUT_BITS):
+  // a wing panel, half a tailplane. Both sides see it: it is the thing anybody
+  // watching a fighter work over a bomber sees first.
+  const cutReport = (p) => {
+    const ms = p.machines || [];
+    if (!ms.some((a) => a.alive && !a.left && a.off)) return undefined;
+    const out = [];
+    for (const a of ms) {
+      if (!a.alive || a.left) continue;
+      out[machineSlot(p, a)] = a.off || 0;
+    }
+    return Array.from(out, (v) => v ?? 0);
   };
 
   /**
@@ -591,13 +607,18 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
   // machine -- her station, 1 for an engine fire or 0 for a tank, and the
   // place in her own frame in hundredths, as `leakReport` -- so the flame is
   // drawn on her where she was hit, not behind the middle of the formation.
+  // A machine can be alight in more than one place -- a tank, her fuselage,
+  // her tail -- and each is its own five numbers.
   const fireReport = (p) => {
     const out = [];
     for (const a of p.machines || []) {
       if (!a.alive || a.left || !(a.fire > 0.05)) continue;
-      const h = a.fireAt || { k: 'tanks', x: 0.24, y: 0, z: 0.18 };
-      out.push(machineSlot(p, a), h.k === 'engine' ? 1 : 0,
-        Math.round(h.x * 100), Math.round(h.y * 100), Math.round(h.z * 100));
+      const spots = (a.fires && a.fires.length) ? a.fires.filter((q) => q.s > 0.05)
+        : [a.fireAt || { k: 'tanks', x: 0.24, y: 0, z: 0.18 }];
+      for (const h of spots) {
+        out.push(machineSlot(p, a), h.k === 'engine' ? 1 : 0,
+          Math.round(h.x * 100), Math.round(h.y * 100), Math.round(h.z * 100));
+      }
     }
     return out.length ? out : undefined;
   };
@@ -731,6 +752,7 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       dm: p.team === team ? machineReport(p) : undefined,
       // And where she has been shot through, which both sides can see.
       hl: holeReport(p),
+      cu: cutReport(p),
     }));
 
   // The heavy squadrons, to whoever can see them -- which at four thousand
@@ -796,6 +818,7 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // side only: what a formation reports is not what the enemy can see.
       dm: b.team === team ? machineReport(b) : undefined,
       hl: holeReport(b),
+      cu: cutReport(b),
     }));
 
   // The guns ashore. Both sides put them on the chart before the battle, so

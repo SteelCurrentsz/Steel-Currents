@@ -25,6 +25,7 @@ import {
   freshAirframe, hitAirframe, stepAirframe, airframeState, flightState,
   airframeHp, PARTS as AIR_PARTS,
 } from './airframe.js';
+import { crashKind, startFall, fallWire, stepFall } from './crash.js';
 import { stepInfantry, blastInfantry, gunAtMan } from './infantry.js';
 import { isSeaplane, alightFault, stepAfloat, vStallOf } from './alight.js';
 import {
@@ -4386,7 +4387,17 @@ function stepBullets(state, dt) {
     for (const q of state.planes) {
       if (q.dead || !mayHurt(state, b.team, q) || q.id === b.plane) continue;
       if (!segNear(px, py, pz, b.x, b.y, b.z, q.x, q.y ?? 220, q.z, 26)) continue;
-      hurtFlight(state, q, b.dmg, 'fighters');
+      // Which machine of her it went into, and where on her.
+      const sx = b.x - px, sy = b.y - py, sz = b.z - pz;
+      const L2 = sx * sx + sy * sy + sz * sz || 1;
+      let at = null, near = (TOUCH + 4) ** 2;
+      for (const m of flyingMachines(q, false)) {
+        const u = clamp(((m.x - px) * sx + (m.y - py) * sy + (m.z - pz) * sz) / L2, 0, 1);
+        const dx = px + sx * u - m.x, dy = py + sy * u - m.y, dz = pz + sz * u - m.z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < near) { near = d2; at = { a: m.a, dx, dy, dz }; }
+      }
+      hurtFlight(state, q, b.dmg, 'fighters', at);
       state.events.push({
         e: 'airHit', x: r(b.x), y: r(b.y), z: r(b.z), air: 1, i: q.id,
       });
@@ -4415,9 +4426,13 @@ function stepBullets(state, dt) {
       const u = clamp(((m.x - px) * sx + (m.y - py) * sy + (m.z - pz) * sz) / L2, 0, 1);
       hurtBomber(state, bm, b.dmg, 'fighters', {
         dx: px + sx * u - m.x, dy: py + sy * u - m.y, dz: pz + sz * u - m.z,
+        // What it goes through: off its calibre, where it says.
+        pen: roundPen(b.cal),
       });
       state.events.push({
         e: 'airHit', x: r(b.x), y: r(b.y), z: r(b.z), air: 1, i: bm.id,
+        // Rung off her armour: sparks, not a hole.
+        ...(bm.rang ? { ar: 1 } : {}),
       });
       done = true;
       break;
@@ -15982,17 +15997,12 @@ function stepFallers(state, dt) {
   const list = state.fallers;
   if (!list || !list.length) return;
   const out = [];
-  const drag = Math.pow(0.72, dt);
   const air = airborne(state);
   for (let fi = 0; fi < list.length; fi++) {
     const f = list[fi];
     const x0 = f.x, y0 = f.y, z0 = f.z;
-    f.vx *= drag;
-    f.vz *= drag;
-    f.vy = f.vy * drag - 9.81 * dt;
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
-    f.z += f.vz * dt;
+    // The way she comes down depends on what went: see crash.js.
+    stepFall(f, dt);
     f.age += dt;
     if (fallInto(state, f, x0, y0, z0, air)) continue;
     if (f.age > 300) continue;
@@ -18827,21 +18837,63 @@ function planeHp(cls, f, L) {
  * aeroplane was in it anywhere, and when it reached nothing every machine in
  * the flight vanished in the same instant.
  */
-export function hurtFlight(state, p, damage, why = 'flak') {
+/**
+ * Where a round went into a machine, in her normalised frame (see PART_BOX in
+ * airframe.js), off where it passed her middle in the world: `at` is that
+ * offset, `heading` hers, `span` her span. The same scaling the screen cuts
+ * her holes by, so a round put into her tail is a hole in her tail.
+ */
+export function aimOn(at, heading, span) {
+  if (!at || !Number.isFinite(at.dx)) return null;
+  const c = Math.cos(heading || 0), sn = Math.sin(heading || 0);
+  const lx = at.dx * c - at.dz * sn;
+  const lz = at.dx * sn + at.dz * c;
+  const s = Math.max(4, span || 12);
+  return { x: lx / (s * 0.5), y: at.dy / (s * 0.30), z: lz / (s * 0.36) };
+}
+
+/**
+ * How much armour a round of this calibre (mm) goes through at the ranges
+ * aeroplanes fight at: rifle calibre a centimetre, a .50 two, cannon more.
+ * Null for a round of no stated calibre (the default in airframe.js).
+ */
+export function roundPen(cal) {
+  if (!(cal > 0)) return null;
+  return cal < 15 ? cal * 1.5 : cal * 1.1;
+}
+
+/** Where she went in, and how she broke, on the word that she has gone. */
+function downWire(ev, a, f) {
+  if (a.off) ev.ct = a.off;
+  if (a.how) ev.hw = a.how;
+  if (a.fires && a.fires.length) {
+    ev.fp = [];
+    for (const q of a.fires) ev.fp.push(Math.round(q.x * 100), Math.round(q.y * 100), Math.round(q.z * 100));
+  }
+  if (f) {
+    ev.ck = f.ck;
+    const cw = fallWire(f);
+    if (cw) ev.cw = cw.map((v) => Math.round(v * 1000) / 1000);
+  }
+  return ev;
+}
+
+export function hurtFlight(state, p, damage, why = 'flak', at = null) {
   if (!p.machines || !p.machines.length) { p.hp -= damage; return; }
   // What is shooting at her, so that when the last of her goes it is reported
   // as what actually did it rather than as flak by default.
   p.hurtBy = why;
   const live = p.machines.filter((a) => a.alive && !a.left);
   if (!live.length) return;
-  let a = live.includes(p.aimed) ? p.aimed : null;
+  let a = at && at.a && live.includes(at.a) ? at.a : live.includes(p.aimed) ? p.aimed : null;
   if (!a) { a = live[Math.min(live.length - 1, Math.floor(state.rng() * live.length))]; }
   p.aimed = a;
-  const hit = hitAirframe(a, damage, state.rng(), state.rng());
+  const aim = at ? aimOn(at, p.heading, (AERO[p.type] || AERO.avenger || {}).span || 12) : null;
+  const hit = hitAirframe(a, damage, state.rng(), state.rng(), aim);
   if (hit.lit) {
     state.events.push({ e: 'planeFire', i: p.id, x: r(p.x), z: r(p.z), team: p.team });
   }
-  if (hit.down) { losePlane(state, p, a, 'shot'); p.aimed = null; }
+  if (hit.down) { losePlane(state, p, a, hit.how === 'pilot' ? 'pilot' : 'shot'); p.aimed = null; }
   // The last of her, here and now: whatever is shooting has to be able to see
   // that it killed her on the tick it did it.
   if (!p.machines.some((m) => m.alive && !m.left)) { p.hp = 0; killFlight(state, p, why); }
@@ -18882,13 +18934,17 @@ function losePlane(state, p, a, why) {
   // already -- that is the end of her -- and not when she has blown up in the
   // air, which leaves nothing big enough to matter.
   if (why !== 'rammed' && why !== 'crashed' && why !== 'sunk') {
-    if (why === 'shot' && state.rng() < 0.4) ev.burst = 1;
+    const kind = crashKind(why, a.how);
+    if (kind === 'blown' || (kind === 'shot' && state.rng() < 0.3)) ev.burst = 1;
     else {
       const f = fallFrom(state, p, x, y, z, why);
+      startFall(f, kind, state.rng(), wingSide(a));
       ev.f = f.id;
       ev.vx = r(f.vx); ev.vy = r(f.vy); ev.vz = r(f.vz);
+      downWire(ev, a, f);
     }
   }
+  if (!ev.f) downWire(ev, a, null);
   state.events.push(ev);
 }
 
@@ -18941,8 +18997,16 @@ export function leadFromLiving(p) {
   return true;
 }
 
+/** Which way a machine with a wing gone spins: toward it (-1 port of her x, 1 the other). */
+function wingSide(a) {
+  const off = a.off || 0;
+  if (off & 2) return -1;
+  if (off & 4) return 1;
+  return 0;
+}
+
 /** Going down quietly rather than out of control: no engine, but a wing. */
-const LIMP = new Set(['crippled', 'dry', 'fuel', 'nodeck']);
+const LIMP = new Set(['crippled', 'dry', 'fuel', 'nodeck', 'pilot']);
 
 /**
  * One machine of a flight, falling: her own speed on her and nothing holding
@@ -19248,7 +19312,8 @@ export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0
     // and a captain flying one gets the same damage board a pilot gets. See
     // airframe.js.
     perHp: per,
-    machines: Array.from({ length: n }, () => freshAirframe(per, HEAVY_TOUGH)),
+    // Each with her own armour (see `plates` in bombers.js).
+    machines: Array.from({ length: n }, () => freshAirframe(per, HEAVY_TOUGH, b)),
     // Her gun positions, each fought on its own and each able to be shot out.
     // One position stands for that turret across the whole vic. See
     // heavyGunners.
@@ -19714,9 +19779,21 @@ function loseHeavy(state, bm, a, why) {
       load: bm.loads > 0 && !(bm.stick > 0 && bm.stick < L.n)
         ? (L.atomic && L.escort && !wasLead ? L.escort.bombDamage * 2.5 : L.bombDamage * (L.atomic ? 1 : 2.5)) : 0,
     });
-    ev.f = f.id;
-    ev.vx = r(f.vx); ev.vy = r(f.vy); ev.vz = r(f.vz);
-  }
+    const kind = crashKind(why, a.how);
+    if (kind === 'blown') {
+      // Gone up in the air: what falls is pieces, and the bombs in her went
+      // with her. Nothing is left to land on anybody.
+      f.age = 1e9;
+      state.fallers = state.fallers.filter((q) => q !== f);
+      ev.burst = 1;
+      downWire(ev, a, null);
+    } else {
+      startFall(f, kind, state.rng(), wingSide(a));
+      ev.f = f.id;
+      ev.vx = r(f.vx); ev.vy = r(f.vy); ev.vz = r(f.vz);
+      downWire(ev, a, f);
+    }
+  } else downWire(ev, a, null);
   state.events.push(ev);
 }
 
@@ -19956,11 +20033,18 @@ export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
     let a = live.includes(bm.aimed) ? bm.aimed : null;
     if (!a) a = live[Math.min(live.length - 1, Math.floor(state.rng() * live.length))];
     bm.aimed = a;
-    const hit = hitAirframe(a, damage, state.rng(), state.rng());
+    // Where it went in on her, when that is known: a fighter holding his
+    // sight on her tail is shooting her tail, on her cockpit her pilots.
+    const aim = at ? aimOn(at, bm.heading, (HEAVY_AERO[bm.bomberId] || HEAVY_AERO.lancaster).span) : null;
+    const hit = hitAirframe(a, damage, state.rng(), state.rng(), aim, at && at.pen);
+    bm.rang = hit.stopped;
     if (hit.lit) {
       state.events.push({ e: 'planeFire', i: bm.id, x: r(bm.x), z: r(bm.z), team: bm.team });
     }
-    if (hit.down) { loseHeavy(state, bm, a, why === 'flak' ? 'shot' : why); bm.aimed = null; }
+    if (hit.down) {
+      loseHeavy(state, bm, a, hit.how === 'pilot' ? 'pilot' : why === 'flak' ? 'shot' : why);
+      bm.aimed = null;
+    }
     let hp = 0;
     for (const m of bm.machines) if (m.alive && !m.left) hp += airframeHp(m) * HEAVY_HP;
     bm.hp = hp;

@@ -397,6 +397,43 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   re-run `node build/fit-crew.mjs` after moving stations (it skips kinds
   with no inside; the Betty's fits are kept by hand).
 
+## Aircraft damage, pieces, armour and crashes (Dec 2026)
+
+- Every aeroplane (flights and heavies) has pieces she can lose
+  (`SECTIONS`, `CUT_BITS` in shared/airframe.js, shared with the client's
+  `CUT`): inner and outer wing panels each side, each tailplane, the tail
+  (fin) and her aft fuselage. A round lands on a part (`partAt`, aimed by
+  `aimOn` from where it struck) and on that part's section (`sectionAt`);
+  each section has its own hp. Losing one (`loseSection`) takes what hangs
+  off it too; an inner wing, the tail or the aft fuselage brings her down
+  (`SECTION_FATAL`), tailplanes and outer panels cost turn, speed and aim
+  (`airframeState`).
+- Fire can start anywhere a round lands (`igniteAt`, up to 4 spots, each
+  `{k, x, y, z, s, sec}`); each spot grows, eats its own section, may blow
+  out, and a deep one in her tanks or body can blow her up ('blown'). Every
+  spot goes out on the wire (`fl`) and is drawn where it is.
+- Killing her crew box kills her pilots: she glides off in a slow wandering
+  descent ('pilot'). Crash kinds (`shared/crash.js`): pilot, wing (spin),
+  tail/broke (steep dive), fire, limp, shot, blown (bursts in the air).
+  `startFall`/`stepFall` are shared, so the server's faller and the client's
+  wreck fly the same way down. Events planeDown/bomberDown carry `ct` (cut),
+  `ck` (kind), `cw`, `hw`, `fp` (fire spots), `burst`. Heavy wrecks fall for
+  up to 240 s; a burst throws her pieces (`heavyPieces`).
+- Armour: each heavy's `plates: { part: [mm, share covered] }`, `seal`
+  (self-sealing tanks) and `armourNote` in shared/bombers.js. A round's
+  penetration is `roundPen(cal)` (12 mm when nothing says); stopped by a
+  plate it only chips (`armourStops`), `airHit` carries `ar: 1` (sparks).
+  `armoured` still multiplies what `hurtBomber` takes.
+- Wire: `cu` per station cut masks for flights and heavies, `dm[9]` the
+  player's own machine's mask (`dm` is 10 long). `throwOff` (game.js) throws
+  a piece off when a station's mask grows.
+- Client: heavies are drawn as one InstancedMesh per piece (heavies.js,
+  `heavySegOf` then `refineSegs`); `segment` (planes.js) first halves long
+  triangles (`splitLong`, wings drawn in root-to-tip strips came off as a
+  comb), assigns pieces by connected mesh (`pieceAssign`: a small separate
+  bit goes whole, then with whatever mesh it touches, `anchorBits`), so
+  nothing is left floating where a piece came off.
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,

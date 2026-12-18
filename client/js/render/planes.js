@@ -18,6 +18,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SLOTS, slotAt } from '../../../shared/formation.js';
+import { CUT_BITS, sectionGone } from '../../../shared/airframe.js';
 import {
   wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43,
   jake, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, muzzlesOf, dressPlane,
@@ -222,16 +223,21 @@ export function gunsOf(kind) {
  * tail shot off takes the tail wheel. `segGone` says which pieces a mask
  * leaves her without, and everything that draws her goes through it.
  */
-export const CUT = { tail: 1, wingInL: 2, wingInR: 4, wingOutL: 8, wingOutR: 16, prop: 32 };
+export const CUT = CUT_BITS;
 
-/** The pieces every type is drawn in. */
-export const SEGS = ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR'];
+/**
+ * The pieces every type is drawn in: her tailplane in two halves and her
+ * fuselage behind the wing as a piece of its own, so either can be shot off
+ * her on its own.
+ */
+export const SEGS = ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR', 'tailL', 'tailR', 'aft'];
 
 /** Whether the piece called `name` is gone from an aeroplane with this mask. */
 export function segGone(name, cut) {
   if (!cut) return false;
   switch (name) {
-    case 'tail': case 'gearT': return (cut & CUT.tail) !== 0;
+    case 'tail': case 'gearT': return (cut & (CUT.tail | CUT.aft)) !== 0;
+    case 'tailL': case 'tailR': case 'aft': return sectionGone(name, cut);
     case 'wingInL': case 'gearL': return (cut & CUT.wingInL) !== 0;
     case 'wingInR': case 'gearR': return (cut & CUT.wingInR) !== 0;
     case 'wingOutL': return (cut & (CUT.wingOutL | CUT.wingInL)) !== 0;
@@ -279,21 +285,309 @@ function boxSegOf(box) {
  * buffers and keeps its own triangles, in the same material groups, so a
  * piece is a draw call and no more memory.
  */
-function segment(geo, segOf) {
+/**
+ * Which piece each triangle of a welded model goes with, so nothing is left
+ * floating when a piece comes off and nothing comes off with a hole in it.
+ *
+ * Cut triangle by triangle, a part that is its own bit of mesh -- an engine
+ * nacelle, the tip of a tailplane, a turret, an aerial, a gun barrel -- was
+ * split down whatever line ran through it, and when the piece on one side of
+ * the line went the rest of it hung in the air where it had been. So:
+ *
+ *   - a bit of mesh not joined to anything else (and not big: not the whole
+ *     skin) goes whole, with the piece its middle is in;
+ *   - in the big joined skin, the cut is by triangle, and then any sliver of
+ *     one piece left as an island inside another (a few triangles across the
+ *     line) is given to the piece round it.
+ *
+ * Joined means sharing a corner, by position (a welded model has split its
+ * corners for normals and texture seams).
+ */
+function pieceAssign(geo, segOf) {
   const pos = geo.attributes.position;
   const idx = geo.index;
+  const nt = Math.floor(idx.count / 3);
+  const box = geo.boundingBox;
+  const span = Math.max(1e-3, box.max.x - box.min.x, box.max.z - box.min.z);
+  // One id per corner position.
+  const ids = new Map();
+  const vid = new Int32Array(pos.count);
+  for (let v = 0; v < pos.count; v++) {
+    const k = `${Math.round(pos.getX(v) * 500)},${Math.round(pos.getY(v) * 500)},${Math.round(pos.getZ(v) * 500)}`;
+    let id = ids.get(k);
+    if (id === undefined) { id = ids.size; ids.set(k, id); }
+    vid[v] = id;
+  }
+  const nv = ids.size;
+  const up = new Int32Array(nv);
+  for (let i = 0; i < nv; i++) up[i] = i;
+  const find = (x) => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b; };
+  const tv = new Int32Array(nt * 3);
+  for (let t = 0; t < nt; t++) {
+    for (let j = 0; j < 3; j++) tv[t * 3 + j] = vid[idx.getX(t * 3 + j)];
+    join(tv[t * 3], tv[t * 3 + 1]);
+    join(tv[t * 3], tv[t * 3 + 2]);
+  }
+  // Each triangle's own piece, area and middle; each bit of mesh's extent.
+  const seg = new Uint8Array(nt);
+  const comp = new Int32Array(nt);
+  const area = new Float32Array(nt);
+  const cs = new Map();
+  const segIndex = new Map(SEGS.map((n, i) => [n, i]));
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  for (let t = 0; t < nt; t++) {
+    A.fromBufferAttribute(pos, idx.getX(t * 3));
+    B.fromBufferAttribute(pos, idx.getX(t * 3 + 1));
+    C.fromBufferAttribute(pos, idx.getX(t * 3 + 2));
+    const mx = (A.x + B.x + C.x) / 3, my = (A.y + B.y + C.y) / 3, mz = (A.z + B.z + C.z) / 3;
+    seg[t] = segIndex.get(segOf(mx, my, mz)) ?? 0;
+    B.sub(A); C.sub(A);
+    const ar = B.cross(C).length() * 0.5 + 1e-9;
+    area[t] = ar;
+    const r = find(tv[t * 3]);
+    comp[t] = r;
+    let c = cs.get(r);
+    if (!c) {
+      c = { a: 0, x: 0, y: 0, z: 0, lo: [mx, my, mz], hi: [mx, my, mz], mixed: false, s0: seg[t], tris: [] };
+      cs.set(r, c);
+    }
+    c.a += ar; c.x += mx * ar; c.y += my * ar; c.z += mz * ar;
+    c.lo[0] = Math.min(c.lo[0], mx); c.lo[1] = Math.min(c.lo[1], my); c.lo[2] = Math.min(c.lo[2], mz);
+    c.hi[0] = Math.max(c.hi[0], mx); c.hi[1] = Math.max(c.hi[1], my); c.hi[2] = Math.max(c.hi[2], mz);
+    if (seg[t] !== c.s0) c.mixed = true;
+    c.tris.push(t);
+  }
+  // Corner -> triangles, for the slivers below.
+  let byV = null;
+  const near = (t) => {
+    if (!byV) {
+      byV = Array.from({ length: nv }, () => []);
+      for (let q = 0; q < nt; q++) for (let j = 0; j < 3; j++) byV[tv[q * 3 + j]].push(q);
+    }
+    const out = new Set();
+    for (let j = 0; j < 3; j++) for (const q of byV[tv[t * 3 + j]]) if (q !== t) out.add(q);
+    return out;
+  };
+  const small = [];
+  for (const [r, c] of cs) {
+    c.size = Math.hypot(c.hi[0] - c.lo[0], c.hi[1] - c.lo[1], c.hi[2] - c.lo[2]);
+    if (c.size < span * 0.3) {
+      // A bit of mesh of its own: whole, with the piece its middle is in
+      // (and then with the piece it is fixed to: see below).
+      const s = segIndex.get(segOf(c.x / c.a, c.y / c.a, c.z / c.a)) ?? 0;
+      for (const t of c.tris) seg[t] = s;
+      c.root = r;
+      small.push(c);
+      continue;
+    }
+    if (!c.mixed) continue;
+    // The big skin: islands of one piece inside another go to what is round
+    // them, twice over (an island's neighbours can themselves be an island).
+    for (let pass = 0; pass < 2; pass++) {
+      const seen = new Uint8Array(nt);
+      const islands = [];
+      const best = new Float32Array(SEGS.length);
+      for (const t0 of c.tris) {
+        if (seen[t0]) continue;
+        const s = seg[t0];
+        const list = [t0];
+        seen[t0] = 1;
+        let a = 0;
+        for (let k = 0; k < list.length; k++) {
+          const t = list[k];
+          a += area[t];
+          for (const q of near(t)) if (!seen[q] && seg[q] === s && comp[q] === comp[t]) { seen[q] = 1; list.push(q); }
+        }
+        islands.push({ s, list, a });
+        best[s] = Math.max(best[s], a);
+      }
+      let moved = false;
+      for (const isl of islands) {
+        if (isl.a >= best[isl.s] * 0.2) continue;
+        const votes = new Float32Array(SEGS.length);
+        for (const t of isl.list) for (const q of near(t)) if (seg[q] !== isl.s) votes[seg[q]] += area[q];
+        let w = -1, wv = 0;
+        for (let k = 0; k < votes.length; k++) if (votes[k] > wv) { wv = votes[k]; w = k; }
+        if (w < 0) continue;
+        for (const t of isl.list) seg[t] = w;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+  const segArea = new Float64Array(SEGS.length);
+  for (let t = 0; t < nt; t++) segArea[seg[t]] += area[t];
+  // A bit that is most of its own piece (a tailplane modelled on its own) is
+  // that piece, and stays it.
+  anchorBits(pos, idx, nt, seg, comp, small.filter((c) => c.a < 0.3 * segArea[seg[c.tris[0]]]), span);
+  return seg;
+}
+
+/**
+ * Her skin with every long triangle cut down until no edge is over `L`: a
+ * wing drawn in strips root to tip (the B-29's, the B-52's) had each strip
+ * given whole to the inner or the outer panel by its middle, so a panel shot
+ * off came away as a comb of strips. Every long edge is halved at its middle,
+ * whichever triangle it is in, so neighbours split it alike and no crack
+ * opens between them. Returns `geo` itself when nothing is long.
+ */
+export function splitLong(geo, L) {
+  const pos = geo.attributes.position;
+  const idx = geo.index;
+  if (!idx) return geo;
+  const L2 = L * L;
+  const d2 = (a, b) => {
+    const x = pos.getX(a) - pos.getX(b), y = pos.getY(a) - pos.getY(b), z = pos.getZ(a) - pos.getZ(b);
+    return x * x + y * y + z * z;
+  };
+  let any = false;
+  for (let i = 0; i < idx.count && !any; i += 3) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+    if (d2(a, b) > L2 || d2(b, c) > L2 || d2(c, a) > L2) any = true;
+  }
+  if (!any) return geo;
+  const names = Object.keys(geo.attributes);
+  const data = {};
+  for (const k of names) data[k] = Array.from(geo.attributes[k].array);
+  const sizes = Object.fromEntries(names.map((k) => [k, geo.attributes[k].itemSize]));
+  const P = data.position;
+  let nv = pos.count;
+  const mids = new Map();
+  const mid = (a, b) => {
+    const key = a < b ? a * 4194304 + b : b * 4194304 + a;
+    let m = mids.get(key);
+    if (m !== undefined) return m;
+    m = nv++;
+    for (const k of names) {
+      const s = sizes[k], arr = data[k];
+      for (let j = 0; j < s; j++) arr.push((arr[a * s + j] + arr[b * s + j]) * 0.5);
+      if (k === 'normal') {
+        const o = m * 3, l = Math.hypot(arr[o], arr[o + 1], arr[o + 2]) || 1;
+        arr[o] /= l; arr[o + 1] /= l; arr[o + 2] /= l;
+      }
+    }
+    mids.set(key, m);
+    return m;
+  };
+  const len2 = (a, b) => {
+    const x = P[a * 3] - P[b * 3], y = P[a * 3 + 1] - P[b * 3 + 1], z = P[a * 3 + 2] - P[b * 3 + 2];
+    return x * x + y * y + z * z;
+  };
+  const groups = geo.groups.length ? geo.groups : [{ start: 0, count: idx.count, materialIndex: 0 }];
+  const out = [];
+  const g = new THREE.BufferGeometry();
+  for (const gr of groups) {
+    const start = out.length;
+    for (let i = gr.start; i < gr.start + gr.count; i += 3) {
+      const stack = [[idx.getX(i), idx.getX(i + 1), idx.getX(i + 2), 0]];
+      while (stack.length) {
+        const [a, b, c, depth] = stack.pop();
+        const ab = len2(a, b), bc = len2(b, c), ca = len2(c, a);
+        const top = Math.max(ab, bc, ca);
+        if (top <= L2 || depth > 12) { out.push(a, b, c); continue; }
+        // Halve the longest edge (ties broken the same way every time).
+        if (ab === top) { const m = mid(a, b); stack.push([a, m, c, depth + 1], [m, b, c, depth + 1]); }
+        else if (bc === top) { const m = mid(b, c); stack.push([a, b, m, depth + 1], [a, m, c, depth + 1]); }
+        else { const m = mid(c, a); stack.push([a, b, m, depth + 1], [m, b, c, depth + 1]); }
+      }
+    }
+    g.addGroup(start, out.length - start, gr.materialIndex);
+  }
+  for (const k of names) {
+    const src = geo.attributes[k];
+    const Arr = src.array.constructor;
+    const a = new THREE.BufferAttribute(new Arr(data[k]), sizes[k], src.normalized);
+    g.setAttribute(k, a);
+  }
+  g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
+/**
+ * Each separate bit of mesh goes with the piece it is fixed to: whatever
+ * other mesh its corners touch (within a few centimetres), by how much of it
+ * touches each piece. A turret on her fuselage goes with her fuselage, the
+ * tip of a tailplane modelled on its own with her tail, a nacelle with the
+ * wing it hangs from -- so when that piece comes off it takes them with it,
+ * and nothing is left hanging in the air where it was. Twice over, for a bit
+ * fixed to another bit (an aerial on a turret).
+ */
+function anchorBits(pos, idx, nt, seg, comp, small, span) {
+  if (!small.length) return;
+  const cell = Math.max(0.12, span * 0.006);
+  const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+  // Every corner, with the bit it belongs to and a triangle it is in.
+  const grid = new Map();
+  const P = new THREE.Vector3();
+  for (let t = 0; t < nt; t++) {
+    for (let j = 0; j < 3; j++) {
+      P.fromBufferAttribute(pos, idx.getX(t * 3 + j));
+      const k = key(P.x, P.y, P.z);
+      let l = grid.get(k);
+      if (!l) { l = []; grid.set(k, l); }
+      if (l.length < 24) l.push(t);
+    }
+  }
+  const votes = new Float32Array(SEGS.length);
+  for (let pass = 0; pass < 2; pass++) {
+    for (const c of small) {
+      votes.fill(0);
+      for (const t of c.tris) {
+        for (let j = 0; j < 3; j++) {
+          P.fromBufferAttribute(pos, idx.getX(t * 3 + j));
+          const cx = Math.floor(P.x / cell), cy = Math.floor(P.y / cell), cz = Math.floor(P.z / cell);
+          for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+            const l = grid.get(`${cx + dx},${cy + dy},${cz + dz}`);
+            if (!l) continue;
+            for (const q of l) if (comp[q] !== c.root) votes[seg[q]] += 1;
+          }
+        }
+      }
+      let w = -1, wv = 0;
+      for (let k = 0; k < votes.length; k++) if (votes[k] > wv) { wv = votes[k]; w = k; }
+      if (w >= 0 && w !== seg[c.tris[0]]) for (const t of c.tris) seg[t] = w;
+    }
+  }
+}
+
+/**
+ * Any model's own cut, split finer: the halves of her tailplane off her fin,
+ * and her fuselage behind the wing off the rest of it. One rule for every
+ * model, whoever cut her first, by where each triangle is in her box.
+ */
+export function refineSegs(segOf, box) {
+  const half = Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) || 1;
+  const len = (box.max.z - box.min.z) || 1;
+  const aftZ = box.min.z + len * 0.42;
+  const finW = half * 0.09;
+  return (x, y, z) => {
+    const k = segOf(x, y, z);
+    if (k === 'tail' && Math.abs(x) > finW) return x > 0 ? 'tailR' : 'tailL';
+    if (k === 'body' && z < aftZ) return 'aft';
+    return k;
+  };
+}
+
+export function segment(geo, segOf) {
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  segOf = refineSegs(segOf, geo.boundingBox);
+  {
+    const b = geo.boundingBox;
+    geo = splitLong(geo, Math.max(0.4, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.03));
+  }
+  const idx = geo.index;
+  const groups = geo.groups.length ? geo.groups : [{ start: 0, count: idx.count, materialIndex: 0 }];
+  const seg = pieceAssign(geo, segOf);
   const lists = {};
   for (const name of SEGS) lists[name] = [];
-  const groups = geo.groups.length ? geo.groups : [{ start: 0, count: idx.count, materialIndex: 0 }];
   for (const gr of groups) {
     for (const name of SEGS) lists[name].push({ slot: gr.materialIndex, idx: [] });
     const at = lists.body.length - 1;
     for (let i = gr.start; i < gr.start + gr.count; i += 3) {
-      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
-      const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
-      const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
-      const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
-      lists[segOf(cx, cy, cz)][at].idx.push(a, b, c);
+      lists[SEGS[seg[i / 3]]][at].idx.push(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
     }
   }
   const out = {};
@@ -340,7 +634,7 @@ function tipsOf(key, geo) {
 }
 
 /** The middle of the triangles a geometry actually draws, in its own frame. */
-function centroidOf(geo) {
+export function centroidOf(geo) {
   const pos = geo.attributes.position;
   const idx = geo.index;
   const c = new THREE.Vector3();
@@ -1753,7 +2047,9 @@ export class Flights {
       // machine that is actually there: the bombs off her racks, her trails.
       this.slotI[this.slotN] = i;
       this.slotM[this.slotN++].copy(d.matrix);
-      const c = i === cutSlot ? cut : 0;
+      // A list is each machine's own (off the wire); a number is the one
+      // machine at `cutSlot`.
+      const c = Array.isArray(cut) ? (cut[i] || 0) : i === cutSlot ? cut : 0;
       // What has been shot through her, cut out of her. The list is turned
       // one place for each machine, so the wingman is not the leader's holes
       // drawn twice.

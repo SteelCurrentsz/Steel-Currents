@@ -95,7 +95,23 @@ export function breakCut(why, holes, seed, had = 0) {
 export function piecesOf(cut, had = 0) {
   const now = cut & ~had;
   const out = [];
-  if (now & CUT.tail) out.push(['tail', 'gearT']);
+  // Her back broken: everything aft of the wing goes as one piece, with
+  // whatever of her tail she still had on it.
+  if (now & CUT.aft) {
+    const g = ['aft'];
+    if (!(had & (CUT.tail | CUT.aft))) g.push('tail', 'gearT');
+    if (!(had & (CUT.tailL | CUT.tail))) g.push('tailL');
+    if (!(had & (CUT.tailR | CUT.tail))) g.push('tailR');
+    out.push(g);
+  } else if (now & CUT.tail) {
+    const g = ['tail', 'gearT'];
+    if (!(had & CUT.tailL)) g.push('tailL');
+    if (!(had & CUT.tailR)) g.push('tailR');
+    out.push(g);
+  } else {
+    if (now & CUT.tailL) out.push(['tailL']);
+    if (now & CUT.tailR) out.push(['tailR']);
+  }
   if (now & CUT.wingInL) out.push((had & CUT.wingOutL) ? ['wingInL', 'gearL'] : ['wingInL', 'wingOutL', 'gearL']);
   else if (now & CUT.wingOutL) out.push(['wingOutL']);
   if (now & CUT.wingInR) out.push((had & CUT.wingOutR) ? ['wingInR', 'gearR'] : ['wingInR', 'wingOutR', 'gearR']);
@@ -128,13 +144,14 @@ export class Pieces {
    * where each piece's middle is on her. `burst` throws them hard outwards,
    * which is a machine blown apart rather than one that broke.
    */
-  spawn(flights, kind, groups, matrix, vel, { burst = false, seed = Math.random() * 1000 } = {}) {
+  spawn(flights, kind, groups, matrix, vel, { burst = false, seed = Math.random() * 1000, fire = 0 } = {}) {
     const pos = new THREE.Vector3();
     const q = new THREE.Quaternion();
     const scl = new THREE.Vector3();
     matrix.decompose(pos, q, scl);
     groups.forEach((names, i) => {
-      const name = names[0];
+      // Tumbling about the middle of the first of its pieces this type has.
+      const name = names.find((q) => flights.centerOf(kind, q)) || names[0];
       const c = flights.centerOf(kind, name);
       if (!c) return;
       if (this.list.length >= this.max) this.list.shift();
@@ -169,7 +186,10 @@ export class Pieces {
         // And how hard the air holds up its fall, a second: it comes down at
         // no more than about 9.8 / -ln(fall) metres a second.
         fall: heavy || body ? 0.85 : name.startsWith('wing') ? 0.6 : 0.75,
-        burn: name.startsWith('wing') && hash(seed + i * 2.2) < 0.75 ? 2.5 + hash(seed + i) * 3 : 0,
+        // A wing goes with the fuel in it alight; anything off a machine that
+        // was burning burns on the way down for a while.
+        burn: (name.startsWith('wing') && hash(seed + i * 2.2) < 0.75) || (fire && hash(seed + i * 4.1) < fire)
+          ? 2.5 + hash(seed + i) * (fire ? 8 : 3) : 0,
         smoke: 0,
         age: 0,
       });

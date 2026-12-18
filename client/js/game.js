@@ -22,7 +22,8 @@ import { VIC, vicAt } from '../../shared/formation.js';
 import {
   ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, storeOf, rearGunOf, rearSeatOf,
 } from './render/planes.js';
-import { cutFromHoles, breakCut, piecesOf, Pieces } from './render/breakup.js';
+import { breakCut, piecesOf, Pieces } from './render/breakup.js';
+import { stepFall, fallFromWire } from '../../shared/crash.js';
 import { HEAVY, HEAVY_KINDS, heavyBomber } from './render/planekit.js';
 import { walkStep } from './render/bomberInterior.js';
 import { Gore } from './render/airman.js';
@@ -94,6 +95,18 @@ const LATE_EVENTS = new Set([
   // in the air a hundred metres short of her, with the shell still on its way.
   'hit',
 ]);
+/** What a loss is called on the alert line, by how she went. */
+function downSay(ev, what) {
+  switch (ev.hw) {
+    case 'pilot': return `${what} down -- pilot killed`;
+    case 'wing': return `${what} down -- wing shot off`;
+    case 'tail': return `${what} down -- tail shot off`;
+    case 'broke': return `${what} down -- broke in two`;
+    case 'blown': return `${what} blown up`;
+    default: return ev.why === 'fire' ? `${what} down in flames` : `${what} down`;
+  }
+}
+
 // What a pilot did wrong putting a seaplane down (see shared/alight.js).
 const SEA_FAULT = {
   'dropped in': 'Crashed — came down too hard: settle her on gently',
@@ -1185,6 +1198,12 @@ export class Battle {
     // The pieces that have come off aeroplanes, on their own way down: a wing,
     // a tail, an airscrew. See breakup.js.
     this.pieces = new Pieces();
+    // The same for the heavies: a tail, a wing, half a tailplane coming off
+    // a bomber is a piece thirty metres of aeroplane has to show.
+    this.heavyPieces = new Pieces(36);
+    // What each machine had lost the last time she was drawn, by
+    // `${id}/${station}`: what is new since is thrown off her.
+    this.cutSeen = new Map();
     // Which flights have their guns going, and until when: their flashes are
     // drawn on them every frame of the burst. See airFx.
     this.airBursts = new Map();
@@ -5652,6 +5671,8 @@ export class Battle {
           // there are a lot of them, so it is sparks and nothing else -- or,
           // into the sea, a little white spout where each one went in.
           if (ev.sea) fx.spout(ev.x, ev.z, ev.c || 12.7);
+          // Rung off her armour: a bright spray of sparks and nothing more.
+          else if (ev.ar) fx.hit(ev.x, ev.y, ev.z, 'air', 4);
           else fx.hit(ev.x, ev.y, ev.z, ev.air ? 'air' : 'splash', ev.air ? 8 : 13);
           break;
         case 'flakOut':
@@ -5687,9 +5708,11 @@ export class Battle {
               // machine's, and it is what the gunner who hit her was looking at.
               holes: unpackHoles(from && from.hl),
               span: (AERO[wreckKind] || AERO.avenger).span,
+              ct: ev.ct, hw: ev.hw, ck: ev.ck, cw: ev.cw, fp: ev.fp,
+              had: this.cutSeen.get(`${ev.i}/${ev.slot}`) || 0,
             });
           }
-          if (ev.team === this.team && ev.why !== 'crippled') this.hud.alert('Aircraft down');
+          if (ev.team === this.team && ev.why !== 'crippled') this.hud.alert(downSay(ev, 'Aircraft'));
           break;
         }
         case 'planeFire':
@@ -5718,16 +5741,18 @@ export class Battle {
           const from = (this.bombersNow || []).find((q) => q.i === ev.i);
           const kind = (from && from.b) || 'lancaster';
           const own = this.flight && this.flight.heavy && this.flight.id === ev.i;
-          if (ev.f) {
+          if (ev.f || ev.burst) {
             this.heavyDown({
-              x: ev.x, y: ev.y, z: ev.z, vx: ev.vx, vy: ev.vy, vz: ev.vz, f: ev.f,
+              x: ev.x, y: ev.y, z: ev.z, vx: ev.vx, vy: ev.vy, vz: ev.vz, f: ev.f || 0,
               heading: ev.h ?? (from ? from.h : 0), why: ev.why, kind,
               holes: unpackHoles(from && from.hl),
               span: (HEAVY_AERO[kind] || HEAVY_AERO.lancaster).span,
+              ct: ev.ct, hw: ev.hw, ck: ev.ck, cw: ev.cw, fp: ev.fp, burst: !!ev.burst,
+              had: this.cutSeen.get(`${ev.i}/${ev.slot}`) || 0, speed: (from && from.s) || 80,
             });
           }
           if (own && ev.last) this.flight.fallerId = ev.f || 0;
-          if (ev.tm === this.team && ev.why !== 'crippled') this.hud.alert('Bomber down');
+          if (ev.tm === this.team && ev.why !== 'crippled') this.hud.alert(downSay(ev, 'Bomber'));
           break;
         }
         case 'bomberOut':
@@ -8662,7 +8687,21 @@ export class Battle {
     // down goes down with the holes that put her there in her.
     f.holes = unpackHoles(pl.hl);
     // And the end of a wing shot off by them, which she flies on without.
-    if (!f.heavy) f.cut = (f.cut || 0) | cutFromHoles(f.holes, f.dm);
+    if (!f.heavy) {
+      const was = f.cut || 0;
+      f.cut = was | ((f.dm && f.dm[9]) || 0);
+      const groups = piecesOf(f.cut, was);
+      if (groups.length) {
+        const fp = f.pilot;
+        const m = new THREE.Matrix4().compose(
+          new THREE.Vector3(fp.x, fp.y, fp.z), attitudeOf(fp), new THREE.Vector3(1, 1, 1));
+        const n = pathOf(fp);
+        this.pieces.spawn(this.scene.flights, f.kind, groups, m,
+          { x: n.x * fp.v, y: n.y * fp.v, z: n.z * fp.v }, { seed: f.id || 1 });
+        const lost = f.cut & ~was;
+        this.hud.alert(lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly' : 'Wing shot away');
+      }
+    }
     // And how many of her are left in the air beside you.
     if (f.heavy) {
       f.count = Math.max(1, pl.n || 1);
@@ -9394,11 +9433,17 @@ export class Battle {
     const wing = dm[2] ?? 1;
     const tail = dm[3] ?? 1;
     const fire = dm[6] || 0;
-    w.speed = 0.35 + 0.65 * eng;
-    w.turn = Math.max(0.15, 0.25 + 0.45 * wing + 0.30 * tail);
+    // And what has been shot off her outright (CUT bits): half a tailplane
+    // gone and she comes round like a barge; the end of a wing gone and she
+    // is slower, turns worse and pulls hard toward the stump.
+    const off = dm[9] || 0;
+    const tails = ((off & CUT.tailL) ? 1 : 0) + ((off & CUT.tailR) ? 1 : 0);
+    const panels = ((off & CUT.wingOutL) ? 1 : 0) + ((off & CUT.wingOutR) ? 1 : 0);
+    w.speed = (0.35 + 0.65 * eng) * Math.pow(0.9, panels);
+    w.turn = Math.max(0.12, (0.25 + 0.45 * wing + 0.30 * tail) * Math.pow(0.55, tails) * Math.pow(0.7, panels));
     // A burning aeroplane is a going concern until she is not: the fire eats
     // her, and what the pilot feels of it is her wanting to roll off.
-    w.pull = (1 - wing) * 0.22 + fire * 0.10;
+    w.pull = (1 - wing) * 0.22 + fire * 0.10 + panels * 0.25 + tails * 0.08;
     return w;
   }
 
@@ -11630,11 +11675,18 @@ export class Battle {
         // walking his fire along is seen to have lost the end of her wing.
         // And once gone, gone: the wing is not grown back because the holes
         // that took it have since dropped off the end of the list.
-        const cut = (this.planeCut.get(pl.i) || 0) | cutFromHoles(holes, pl.dm);
-        this.planeCut.set(pl.i, cut);
+        // What the simulation has shot off each machine of her, by station.
+        const cut = pl.cu || 0;
         this.scene.flights.add(pl.r || 'torpedo', pl.x, this.seaEase(pl.i, onWater, this.planeHeight(pl), dt), pl.z,
           pl.h, bank, pitch, Math.max(1, pl.n || 1), skip, kind, trim, holes, a.span,
           cut, 0, null, mask);
+        if (pl.cu) {
+          const fl = this.scene.flights;
+          this.throwOff(pl.i, kind, pl.cu, (st) => {
+            const k = fl.slotI.indexOf(st);
+            return k >= 0 && k < fl.slotN ? fl.slotM[k] : null;
+          }, { x: Math.sin(pl.h) * gs, y: pl.vy || 0, z: Math.cos(pl.h) * gs }, false);
+        }
         this.noteDrawn(pl.i, kind, Math.sin(pl.h) * gs, pl.vy || 0, Math.cos(pl.h) * gs);
         this.rearGun(pl, kind, { x: Math.sin(pl.h) * gs, y: pl.vy || 0, z: Math.cos(pl.h) * gs }, dt);
         this.airFx(pl.i, kind, 1 / Math.max(0.25, Math.abs(Math.cos(bank))), gs,
@@ -11730,11 +11782,17 @@ export class Battle {
         // His own is the leader's station, always: he is flying her. (For the
         // moment after he takes a squadron whose leader has gone down, the
         // snapshot has not yet heard she has taken it.)
-        if (!sighted) this.scene.heavies.add(
-          bm.b || 'lancaster', mine.x, mine.y, mine.z,
-          mine.heading, mine.bank, mine.attitude,
-          Math.max(1, this.flight.count || bm.n || 1), holes, hspan, mask | 1, trim,
-        );
+        if (!sighted) {
+          this.scene.heavies.add(
+            bm.b || 'lancaster', mine.x, mine.y, mine.z,
+            mine.heading, mine.bank, mine.attitude,
+            Math.max(1, this.flight.count || bm.n || 1), holes, hspan, mask | 1, trim, null, bm.cu,
+          );
+          const hv = this.scene.heavies;
+          const n = pathOf(mine);
+          this.throwOff(bm.i, bm.b || 'lancaster', bm.cu, (st) => ((hv.stSeen >> st) & 1 ? hv.stM[st] : null),
+            { x: n.x * mine.v, y: n.y * mine.v, z: n.z * mine.v }, true, true);
+        }
         heavies.push({
           ...bm, x: mine.x, y: mine.y, z: mine.z, h: mine.heading, bank: mine.bank,
         });
@@ -11778,8 +11836,11 @@ export class Battle {
       if (drawn && !sighted) {
         this.scene.heavies.add(
           bm.b || 'lancaster', x, y, z, h, bank, pitch,
-          Math.max(1, bm.n || 1), holes, hspan, drawn, trim, poses,
+          Math.max(1, bm.n || 1), holes, hspan, drawn, trim, poses, bm.cu,
         );
+        const hv = this.scene.heavies;
+        this.throwOff(bm.i, bm.b || 'lancaster', bm.cu, (st) => ((hv.stSeen >> st) & 1 ? hv.stM[st] : null),
+          { x: Math.sin(h) * gs, y: 0, z: Math.cos(h) * gs }, true);
       }
       // What the camera, the gunners' tracer and everything else that asks
       // where she is are given: her leading machine, the first of her still
@@ -11802,8 +11863,10 @@ export class Battle {
     for (const w of this.wrecks) {
       if (!w.heavy) continue;
       this.scene.heavies.add(w.kind, w.x, w.y, w.z, w.heading, w.bank, w.pitch, 1,
-        w.holes, w.span || 31);
+        w.holes, w.span || 31, 0, null, null, [w.cut || 0]);
     }
+    // And what has come off them.
+    this.heavyPieces.draw(this.scene.heavies);
     this.bombersNow = heavies;
     this.scene.heavies.end();
     // The machine he was aboard is not in the sky any more.
@@ -11827,6 +11890,13 @@ export class Battle {
     }
     for (const id of [...this.heavySmoke.keys()]) {
       if (!(a.bombers || []).some((q) => q.i === id)) this.heavySmoke.delete(id);
+    }
+    // And what was shot off the machines of formations no longer up.
+    if (this.cutSeen.size > 64) {
+      for (const key of [...this.cutSeen.keys()]) {
+        const id = Number(key.split('/')[0]);
+        if (!planes.some((q) => q.i === id) && !(a.bombers || []).some((q) => q.i === id)) this.cutSeen.delete(key);
+      }
     }
     // The ones that are not flying any more: the wrecks on their way down.
     this.stepWrecks(dt);
@@ -11918,9 +11988,11 @@ export class Battle {
    * and where the rounds were going in (see breakup.js), and the pieces put in
    * the air beside her with her speed and a twist of their own.
    */
-  breakWreck(w, why, seed) {
-    const had = cutFromHoles(w.holes);
-    w.cut = breakCut(why, w.holes, seed, had);
+  breakWreck(w, why, seed, ct = null, hw = null, had = 0) {
+    // What the simulation shot off her, and how she went; a machine that
+    // simply came apart breaks off the holes in her, the same on every screen.
+    w.cut = (ct || 0) | had;
+    if (!hw || hw === 'fire') w.cut = breakCut(why, w.holes, seed, w.cut);
     const groups = piecesOf(w.cut, had);
     if (groups.length) {
       const m = planeMatrix(w.x, w.y, w.z, w.heading, w.bank, w.pitch);
@@ -11939,8 +12011,8 @@ export class Battle {
     const m = planeMatrix(x, y, z, heading, bank, pitch);
     const v = { x: Math.sin(heading) * speed, y: 0, z: Math.cos(heading) * speed };
     this.pieces.spawn(this.scene.flights, kind,
-      [['body'], ['tail', 'gearT'], ['wingInL', 'gearL'], ['wingInR', 'gearR'],
-        ['wingOutL'], ['wingOutR'], ['prop']], m, v, { burst: true });
+      [['body'], ['aft', 'tail', 'gearT'], ['tailL'], ['tailR'], ['wingInL', 'gearL'], ['wingInR', 'gearR'],
+        ['wingOutL'], ['wingOutR'], ['prop']], m, v, { burst: true, fire: 0.5 });
   }
 
   /**
@@ -11975,8 +12047,8 @@ export class Battle {
       if (!p) continue;
       alight.add(st);
       const size = Math.max(0.7, Math.min(1.5, span / 12));
-      const tip = this.scene.planeFires.burn(`${pl.i}/${st}`, p, vel, size, 1, eye, FIRE_T);
-      const run = runs[st] || (runs[st] = {});
+      const tip = this.scene.planeFires.burn(`${pl.i}/${st}/${k}`, p, vel, size, 1, eye, FIRE_T);
+      const run = runs[100 + k] || (runs[100 + k] = {});
       this.scene.effects.smokeRun(run, tip.x, tip.y, tip.z, { fire: 1 });
     }
     // Off her engine and wing roots, a few metres behind the middle of her,
@@ -12143,8 +12215,10 @@ export class Battle {
         m.makeRotationFromEuler(HEAVY_E.set(-(pitch || 0), heading, -(bank || 0), 'YXZ'))
           .setPosition(x + at.x, y + at.y, z + at.z);
         p.applyMatrix4(m);
-        const tip = this.scene.planeFires.burn(`${bm.i}/h${st}`, p, vel, Math.min(2, half / 9), 1, eye, FIRE_T);
-        const run = runs[st] || (runs[st] = {});
+        // Each fire on her its own flame and its own column of smoke: a
+        // machine alight in her wing and her fuselage trails two.
+        const tip = this.scene.planeFires.burn(`${bm.i}/h${st}/${k}`, p, vel, Math.min(2, half / 9), 1, eye, FIRE_T);
+        const run = runs[100 + k] || (runs[100 + k] = {});
         this.scene.effects.smokeRun(run, tip.x, tip.y, tip.z, { fire: 1, heavy: true });
       }
     }
@@ -12179,7 +12253,7 @@ export class Battle {
     // simulation's, which is flying the same wreck down.
     const limp = o.why === 'crippled' || o.why === 'dry' || o.why === 'fuel' || o.why === 'nodeck';
     const sp = limp ? 50 : 72;
-    this.wrecks.push(this.breakWreck({
+    const w0 = {
       role: o.role, kind: o.kind, x: o.x, y: o.y, z: o.z, f: o.f || 0,
       vx: o.vx ?? Math.sin(o.heading) * sp, vz: o.vz ?? Math.cos(o.heading) * sp,
       vy: o.vy ?? (limp ? -4 : -10),
@@ -12192,10 +12266,13 @@ export class Battle {
       // How much of a trail she leaves: a burning aeroplane is seen a long way
       // off, and one gliding down on an empty tank is very nearly not seen at
       // all.
-      trail: o.why === 'fire' ? 1 : o.why === 'dry' ? 0.25 : 0.6,
+      trail: o.fp ? 1 : o.why === 'fire' ? 1 : o.why === 'dry' || o.ck === 'pilot' ? 0.25 : 0.6,
       holes: o.holes || null,
       span: o.span || 12,
-    }, o.why || 'shot', Math.round(o.x * 3 + o.z * 7)));
+      fp: o.fp || null,
+    };
+    fallFromWire(w0, o.ck || null, o.cw);
+    this.wrecks.push(this.breakWreck(w0, o.why || 'shot', Math.round(o.x * 3 + o.z * 7), o.ct, o.hw, o.had || 0));
   }
 
   /**
@@ -12215,17 +12292,81 @@ export class Battle {
   heavyDown(o) {
     this.makeRoom();
     const fx = this.scene.effects;
+    const vel = {
+      x: o.vx ?? Math.sin(o.heading || 0) * o.speed, y: o.vy ?? 0, z: o.vz ?? Math.cos(o.heading || 0) * o.speed,
+    };
+    const m = planeMatrix(o.x, o.y, o.z, o.heading || 0, 0, -0.05, new THREE.Matrix4());
+    if (o.burst) {
+      // Blown up in the air: her tanks or her bomb load. A great flash and
+      // every piece of her going outward, burning.
+      fx.explosion(o.x, o.y, o.z, 2.2, vel);
+      fx.debris(o.x, o.y, o.z, 30, 1.6, vel);
+      fx.wreckSmoke(o.x, o.y, o.z, 1.5);
+      audio.explosion(1.4, { x: o.x, y: o.y, z: o.z });
+      this.heavyPieces.spawn(this.scene.heavies, o.kind,
+        [['body'], ['aft', 'tail'], ['tailL'], ['tailR'], ['wingInL'], ['wingInR'], ['wingOutL'], ['wingOutR']],
+        m, vel, { burst: true, fire: 0.7 });
+      return;
+    }
     fx.wreckSmoke(o.x, o.y, o.z, 1);
-    this.wrecks.push({
+    const had = o.had || 0;
+    const w = {
       heavy: true, kind: o.kind, x: o.x, y: o.y, z: o.z, f: o.f,
-      vx: o.vx ?? 0, vy: o.vy ?? -6, vz: o.vz ?? 0,
+      vx: vel.x, vy: o.vy ?? -6, vz: vel.z,
       heading: o.heading || 0, pitch: -0.08,
       bank: (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.3),
       spin: (Math.random() - 0.5) * 0.5,
       tumble: (Math.random() < 0.5 ? -1 : 1) * (0.15 + Math.random() * 0.25),
-      smoke: 0, trail: o.why === 'crippled' ? 0.6 : 1,
-      holes: o.holes || null, span: o.span || 31,
-    });
+      smoke: 0,
+      trail: o.fp ? 1 : o.ck === 'pilot' ? 0.25 : o.why === 'crippled' ? 0.6 : o.why === 'fire' ? 1 : 0.6,
+      holes: o.holes || null, span: o.span || 31, fp: o.fp || null,
+      cut: (o.ct || 0) | had,
+    };
+    // A heavy that simply came apart in the air breaks where the holes say.
+    if (!o.hw && (o.why === 'shot' || o.why === 'lost')) {
+      w.cut = breakCut('shot', w.holes, Math.round(o.x * 3 + o.z * 7), w.cut);
+    }
+    fallFromWire(w, o.ck || null, o.cw);
+    // What has come off her as she went, off her where she was.
+    const groups = piecesOf(w.cut, had);
+    if (groups.length) {
+      this.heavyPieces.spawn(this.scene.heavies, o.kind, groups, m, vel,
+        { seed: Math.round(o.x + o.z), fire: o.fp ? 0.6 : 0.2 });
+      fx.wreckSmoke(o.x, o.y + 2, o.z, 1.2);
+    }
+    this.wrecks.push(w);
+  }
+
+  /**
+   * Pieces shot off machines that are still flying: whatever a machine has
+   * lost since she was last drawn is thrown off her where she is now.
+   * `cuts` is the wire's list by station; `matrixOf(station)` where that
+   * machine was just drawn, or null.
+   */
+  throwOff(id, kind, cuts, matrixOf, vel, heavy, mine = false) {
+    if (!cuts) return;
+    for (let st = 0; st < cuts.length; st++) {
+      const now = cuts[st] || 0;
+      const key = `${id}/${st}`;
+      const had = this.cutSeen.get(key) || 0;
+      if (now === had) continue;
+      this.cutSeen.set(key, now | had);
+      if (!(now & ~had)) continue;
+      const m = matrixOf(st);
+      if (!m) continue;
+      const groups = piecesOf(now | had, had);
+      if (!groups.length) continue;
+      (heavy ? this.heavyPieces : this.pieces).spawn(heavy ? this.scene.heavies : this.scene.flights,
+        kind, groups, m, vel, { seed: st * 7 + id, fire: 0.25 });
+      const p = new THREE.Vector3().setFromMatrixPosition(m);
+      this.scene.effects.wreckSmoke(p.x, p.y, p.z, heavy ? 0.9 : 0.5);
+      if (mine) {
+        const lost = now & ~had;
+        this.hud.alert(lost & (CUT.tail | CUT.aft) ? 'Tail shot away'
+          : lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly'
+            : 'Wing shot away');
+      }
+    }
   }
 
   /**
@@ -12237,62 +12378,97 @@ export class Battle {
    */
   stepWrecks(dt) {
     const fx = this.scene.effects;
-    this.pieces.step(dt, fx, (x, z) => this.scene.ocean.heightAt(x, z));
+    const sea = (x, z) => this.scene.ocean.heightAt(x, z);
+    this.pieces.step(dt, fx, sea);
+    this.heavyPieces.step(dt, fx, sea);
     for (let i = this.wrecks.length - 1; i >= 0; i--) {
       const w = this.wrecks[i];
       const tr = w.trail === undefined ? 1 : w.trail;
-      // A burning one burns on her, at her wing root -- the tank -- or at a
-      // heavy's inboard engine, and her smoke comes off the end of the flame.
-      // Drawn where she was drawn this frame, before she is moved on.
+      const span = w.span || (w.heavy ? 31 : 12);
+      // A burning one burns on her, where she was burning when she went --
+      // her tank, her fuselage, her tail, as many places as there were -- or
+      // at her wing root or a heavy's inboard engine. Her smoke comes off
+      // the end of the flame. Drawn where she was drawn this frame, before
+      // she is moved on.
+      w.fireTip = null;
       if (tr >= 1) {
-        const span = w.span || (w.heavy ? 31 : 12);
-        const side = (w.fireSide ?? (w.fireSide = Math.random() < 0.5 ? -1 : 1));
-        const p = FIRE_P.set(side * span * (w.heavy ? 0.11 : 0.12), w.heavy ? -0.6 : 0, w.heavy ? 0 : 0.4)
-          .applyMatrix4(planeMatrix(w.x, w.y, w.z, w.heading, w.bank, w.pitch, WRECK_M));
-        const size = w.heavy ? 1.8 : 1.1;
-        const tip = this.scene.planeFires.burn(w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
-          this.scene.camera.position, FIRE_T);
-        w.fireTip = w.fireTip || new THREE.Vector3();
-        if (tip) w.fireTip.copy(tip).sub(FIRE_V.set(w.x, w.y, w.z));
-      } else w.fireTip = null;
-      const drag = Math.pow(0.72, dt);
-      w.vx *= drag; w.vz *= drag;
-      w.vy = w.vy * drag - 9.81 * dt;
-      w.x += w.vx * dt;
-      w.y += w.vy * dt;
-      w.z += w.vz * dt;
-      w.bank = wrapAngle(w.bank + w.tumble * dt);
-      // Her nose follows where she is actually going.
-      //
-      // What is left of an aeroplane has no lift and a great deal of drag, so
-      // she weathercocks into her own path -- and that path steepens as she
-      // loses her way and keeps her fall, which is why she goes in nearly
-      // vertically however level she was when she was hit. Wound down at a
-      // fixed rate instead she pointed straight at the sea two seconds after
-      // being hit whatever she was actually doing, which is the one thing that
-      // makes a falling aeroplane read as a falling marker.
+        const wm = planeMatrix(w.x, w.y, w.z, w.heading, w.bank, w.pitch, WRECK_M);
+        const spots = w.fp && w.fp.length >= 3 ? w.fp.length / 3 : 1;
+        for (let k = 0; k < spots; k++) {
+          const p = FIRE_P;
+          if (w.fp && w.fp.length >= 3) {
+            p.set(w.fp[k * 3] / 100 * span * 0.5, w.fp[k * 3 + 1] / 100 * span * 0.3, w.fp[k * 3 + 2] / 100 * span * 0.36);
+          } else {
+            const side = (w.fireSide ?? (w.fireSide = Math.random() < 0.5 ? -1 : 1));
+            p.set(side * span * (w.heavy ? 0.11 : 0.12), w.heavy ? -0.6 : 0, w.heavy ? 0 : 0.4);
+          }
+          p.applyMatrix4(wm);
+          const size = (w.heavy ? 1.8 : 1.1) * (k ? 0.75 : 1);
+          const tip = this.scene.planeFires.burn(k ? `${w.f || w.x}/${k}` : w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
+            this.scene.camera.position, FIRE_T);
+          if (tip && !k) {
+            w.fireTip = w.fireTip || new THREE.Vector3();
+            w.fireTip.copy(tip).sub(FIRE_V.set(w.x, w.y, w.z));
+          } else if (tip && k) {
+            w.runs = w.runs || [];
+            const run = w.runs[k] || (w.runs[k] = {});
+            fx.smokeRun(run, tip.x, tip.y, tip.z, { fire: 1, thick: 0.7, heavy: !!w.heavy });
+          }
+        }
+        if (!w.fireTip) w.fireTip = null;
+      }
+      // Her fall: the same one the simulation flies (see crash.js).
+      stepFall(w, dt);
       const track = Math.hypot(w.vx, w.vz);
-      w.pitch = weathercock(w.pitch, track, w.vy, dt);
-      w.yaw = (w.yaw || 0) + w.spin * dt;
-      w.heading = track > 2 ? wrapAngle(Math.atan2(w.vx, w.vz) + w.yaw * 0.35)
-        : wrapAngle(w.heading + w.spin * dt);
+      if (w.ck === 'pilot') {
+        // Nobody flying her: she sits in her slow turn, banked for it, nose
+        // down the slope she is sliding down.
+        const want = Math.atan2((w.tr || 0) * (w.sp || track), 9.81);
+        w.bank += (want - w.bank) * Math.min(1, dt * 0.6);
+        w.pitch = Math.atan2(w.vy, Math.max(1, track));
+        w.heading = wrapAngle(Math.atan2(w.vx, w.vz));
+      } else if (w.ck === 'wing') {
+        // Into the spin, rolling toward the wing that went, the nose well
+        // down and going round.
+        const sd = w.sd || 1;
+        w.bank = wrapAngle(w.bank + sd * (w.heavy ? 1.6 : 3.2) * dt);
+        w.pitch += (-1.15 - w.pitch) * Math.min(1, dt * 0.8);
+        w.yaw = (w.yaw || 0) + sd * (w.heavy ? 0.7 : 1.5) * dt;
+        w.heading = wrapAngle(w.heading + sd * (w.heavy ? 0.7 : 1.5) * dt);
+      } else if (w.ck === 'tail' || w.ck === 'broke') {
+        // Nothing to hold her nose up: over and straight down, rolling slowly.
+        w.pitch += (-1.38 - w.pitch) * Math.min(1, dt * (w.heavy ? 0.7 : 1.2));
+        w.bank = wrapAngle(w.bank + (w.tumble > 0 ? 1 : -1) * 0.5 * dt);
+        if (track > 2) w.heading = wrapAngle(Math.atan2(w.vx, w.vz));
+      } else {
+        w.bank = wrapAngle(w.bank + w.tumble * dt);
+        // Her nose follows where she is actually going.
+        //
+        // What is left of an aeroplane has no lift and a great deal of drag, so
+        // she weathercocks into her own path -- and that path steepens as she
+        // loses her way and keeps her fall, which is why she goes in nearly
+        // vertically however level she was when she was hit.
+        w.pitch = weathercock(w.pitch, track, w.vy, dt);
+        w.yaw = (w.yaw || 0) + w.spin * dt;
+        w.heading = track > 2 ? wrapAngle(Math.atan2(w.vx, w.vz) + w.yaw * 0.35)
+          : wrapAngle(w.heading + w.spin * dt);
+      }
       // As much as she is worth looking at: a burning machine leaves a column
       // with the fire streaming off the head of it, one gliding down on an
       // empty tank leaves almost nothing.
       w.run = w.run || {};
-      // The smoke off the end of her flame, which has moved on with her.
       const ft = w.fireTip;
       fx.smokeRun(w.run, w.x + (ft ? ft.x : 0), w.y + (ft ? ft.y : 0), w.z + (ft ? ft.z : 0), {
         fire: tr >= 1 ? 1 : tr >= 0.6 ? 0.45 : 0, thick: Math.max(0.35, tr), heavy: !!w.heavy,
       });
-      const sea = this.scene.ocean.heightAt(w.x, w.z);
-      if (w.y <= sea + 1) {
+      const g = this.scene.ocean.heightAt(w.x, w.z);
+      if (w.y <= g + 1) {
         // In. A hundred-knot aeroplane going into the sea throws a good deal
         // of water up, and then there is nothing there at all.
         fx.splash(w.x, w.z, w.heavy ? 420 : 260);
-        fx.explosion(w.x, sea + 3, w.z, w.heavy ? 1.1 : 0.6);
+        fx.explosion(w.x, g + 3, w.z, w.heavy ? 1.1 : 0.6);
         this.wrecks.splice(i, 1);
-      } else if (w.age > 120) {
+      } else if (w.age > 240) {
         // One the simulation has stopped telling us about.
         this.wrecks.splice(i, 1);
       }

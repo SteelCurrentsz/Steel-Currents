@@ -14,11 +14,49 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { heavyBomber, heavyIsReady } from './planekit.js';
-import { weld, HoleField, holeRows } from './planes.js';
+import {
+  weld, HoleField, holeRows, segment, refineSegs, segGone, centroidOf,
+} from './planes.js';
 import { VIC } from '../../../shared/formation.js';
 
 // Where each machine of a vic flies, in her leader's own frame: see
 // shared/formation.js, which the simulation reads too.
+
+/**
+ * Which piece of a heavy a point of her model is in: her tail unit, the outer
+ * panel of each wing (outboard of her outer engines), each wing inboard of
+ * that with its engines, and her fuselage -- split again by refineSegs into
+ * her two tailplane halves, her fin, and her fuselage aft of the wing. So a
+ * heavy can lose any of them, one machine at a time.
+ */
+function heavySegOf(geo) {
+  geo.computeBoundingBox();
+  const box = geo.boundingBox;
+  const half = Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) || 1;
+  const len = (box.max.z - box.min.z) || 1;
+  const tailZ = box.min.z + len * 0.2;
+  // Her fuselage's breadth, off her nose: ahead of her wing nothing is out
+  // there but fuselage (and on a few, the front of an engine, kept out by
+  // looking no further out than a quarter of her half-span).
+  const pos = geo.attributes.position;
+  let w = 0;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getZ(i) < box.max.z - len * 0.12) continue;
+    const ax = Math.abs(pos.getX(i));
+    if (ax < half * 0.25 && ax > w) w = ax;
+  }
+  const bodyW = Math.min(half * 0.2, Math.max(half * 0.05, w * 1.1));
+  const outer = half * 0.56;
+  return (x, y, z) => {
+    const ax = Math.abs(x);
+    // Her tail unit, tailplane tips and all: nothing of her wing reaches
+    // that far aft that far in.
+    if (z < tailZ && ax < half * 0.62) return 'tail';
+    if (ax > outer) return x > 0 ? 'wingOutR' : 'wingOutL';
+    if (ax > bodyW) return x > 0 ? 'wingInR' : 'wingInL';
+    return 'body';
+  };
+}
 
 export class Heavies {
   constructor(scene, max = 27) {
@@ -34,6 +72,11 @@ export class Heavies {
     this.pm = new THREE.Matrix4();
     this.sp = new THREE.Matrix4();
     this.axis = new THREE.Vector3(0, 0, 1);
+    this.lastM = new THREE.Matrix4();
+    // Each station's matrix from the last `add`, and which were drawn: for
+    // the pieces thrown off a machine where she is.
+    this.stM = VIC.map(() => new THREE.Matrix4());
+    this.stSeen = 0;
     // What the fighters and the flak have made of her skin, in one batch.
     this.holes = new HoleField(scene);
   }
@@ -99,31 +142,42 @@ export class Heavies {
       for (const s of g.userData.stores || []) lift(s.node, 'store', 0, s.idx, s.sk);
     }
     const { geo, mats } = weld(g);
-    // Her skin is cut where she has been hit: see HoleField.
-    const mesh = new THREE.InstancedMesh(geo, this.holes.material(mats), this.max);
-    mesh.userData.holeRow = holeRows(mesh, this.max);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-    mesh.count = 0;
-    this.scene.add(mesh);
+    // Cut into the pieces she can lose (see heavySegOf), each its own batch,
+    // so a machine with her tail shot off is drawn without it and the tail is
+    // drawn on its own, falling. Her skin is cut where she has been hit: see
+    // HoleField.
+    const segOf = refineSegs(heavySegOf(geo), geo.boundingBox);
+    const holed = this.holes.material(mats);
+    const segs = {};
+    for (const [name, sg] of Object.entries(segment(geo, segOf))) {
+      const m = new THREE.InstancedMesh(sg, holed, this.max);
+      m.userData.holeRow = holeRows(m, this.max);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.count = 0;
+      this.scene.add(m);
+      segs[name] = { mesh: m, n: 0, center: centroidOf(sg) };
+    }
+    const mesh = (segs.body || Object.values(segs)[0]).mesh;
+    for (const t of trims) t.seg = segOf(t.at.x, t.at.y, t.at.z);
     const props = parts.map((sp) => {
       const pm = new THREE.InstancedMesh(sp.geo, sp.mats, this.max);
       pm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       pm.frustumCulled = false;
       pm.count = 0;
       this.scene.add(pm);
-      return { spec: sp, mesh: pm, n: 0 };
+      return { spec: sp, mesh: pm, n: 0, seg: segOf(sp.at.x, sp.at.y, sp.at.z) };
     });
     // How many bombs hang in a machine's bay, for showing them go one by one.
     const sticks = trims.filter((q) => q.kind === 'stick').length;
-    b = { mesh, props, trims, sticks, n: 0, stub: !!g.userData.stub };
+    b = { mesh, segs, probe: geo, props, trims, sticks, n: 0, stub: !!g.userData.stub };
     this.batches.set(kind, b);
     return b;
   }
 
   /** A batch done with: out of the scene and its geometry let go. */
   drop(b) {
-    for (const m of [b.mesh, ...b.props.map((q) => q.mesh), ...b.trims.map((q) => q.mesh)]) {
+    for (const m of [...Object.values(b.segs).map((q) => q.mesh), ...b.props.map((q) => q.mesh), ...b.trims.map((q) => q.mesh)]) {
       this.scene.remove(m);
       m.geometry.dispose();
     }
@@ -134,7 +188,7 @@ export class Heavies {
    * ray her holes are cut by. Null when the ray finds no aeroplane.
    */
   pointOn(kind, h, span, out) {
-    const at = this.holes.snap(kind, this.batch(kind).mesh.geometry, h, span);
+    const at = this.holes.snap(kind, this.batch(kind).probe, h, span);
     return at ? out.copy(at.p) : null;
   }
 
@@ -144,6 +198,7 @@ export class Heavies {
     this.spin = (this.spin + dt * 22) % (Math.PI * 2);
     for (const b of this.batches.values()) {
       b.n = 0;
+      for (const q of Object.values(b.segs)) q.n = 0;
       for (const q of b.props) q.n = 0;
       for (const q of b.trims) q.n = 0;
     }
@@ -163,10 +218,16 @@ export class Heavies {
    * round the circle by herself (see formPose): `poses[i]` is
    * `{ x, y, z, h, bank }` in the world, and the vic is not used.
    */
-  add(kind, x, y, z, heading, bank, pitch, count, holes = null, span = 31, mask = 0, trim = null, poses = null) {
+  /**
+   * `cuts`, when given, is what has been shot off each station (CUT bits,
+   * off the wire): those pieces are left off that machine.
+   */
+  add(kind, x, y, z, heading, bank, pitch, count, holes = null, span = 31, mask = 0, trim = null, poses = null,
+    cuts = null) {
     const b = this.batch(kind);
     const d = this.dummy;
     const n = Math.max(1, Math.min(VIC.length, count | 0));
+    this.stSeen = 0;
     const sn = Math.sin(heading);
     const cs = Math.cos(heading);
     // `mask` is which stations are still flying, when a machine has gone out
@@ -200,15 +261,26 @@ export class Heavies {
       // thirty metres across and flies straight and level through everything
       // the fleet can put up, so she is the aeroplane in this battle that ends
       // a sortie looking most like a colander.
-      b.mesh.userData.holeRow.array[b.n] = this.holes.on(d.matrix, holes, span, i, b.mesh.geometry, kind);
-      b.mesh.setMatrixAt(b.n++, d.matrix);
+      const cut = cuts ? (cuts[i] || 0) : 0;
+      const row = this.holes.on(d.matrix, holes, span, i, b.probe, kind);
+      for (const [name, sg] of Object.entries(b.segs)) {
+        if (sg.n >= this.max || segGone(name, cut)) continue;
+        sg.mesh.userData.holeRow.array[sg.n] = row;
+        sg.mesh.setMatrixAt(sg.n++, d.matrix);
+      }
+      b.n++;
+      // Where she is, for whatever is drawn on her afterwards (pieces thrown
+      // off her, her fires).
+      this.lastM.copy(d.matrix);
+      this.stM[i].copy(d.matrix);
+      this.stSeen |= 1 << i;
       // Her airscrews, turning about their own shafts wherever the engine
       // mounted them, and then carried round by whatever the aeroplane herself
       // is doing. Each machine of the formation gets her own, so all four
       // engines of all three bombers are turning.
       this.sp.makeRotationAxis(this.axis, this.spin);
       for (const q of b.props) {
-        if (q.n >= this.max) continue;
+        if (q.n >= this.max || segGone(q.seg, cut)) continue;
         this.pm.makeRotationFromQuaternion(q.spec.rot);
         this.pm.multiply(this.sp);
         this.pm.setPosition(q.spec.at);
@@ -223,7 +295,7 @@ export class Heavies {
       const left = trim && trim.rack ? (trim.rack[i] ?? 0) / 100 : 1;
       const hung = b.sticks - Math.ceil(b.sticks * (1 - left) - 1e-6);
       for (const q of b.trims) {
-        if (q.n >= this.max) continue;
+        if (q.n >= this.max || segGone(q.seg, cut)) continue;
         const mine = i === carrier && trim;
         if (q.kind === 'stick' && q.idx >= hung) continue;
         if (q.kind === 'bomb' && !(mine && trim.bomb)) continue;
@@ -238,13 +310,41 @@ export class Heavies {
     }
   }
 
+  /** The middle of one piece of this type, in her own frame: what it tumbles about. */
+  centerOf(kind, name) {
+    const sg = this.batch(kind).segs[name];
+    return sg ? sg.center : null;
+  }
+
+  /**
+   * One piece that has come off a heavy, on its own way down, at `matrix`,
+   * which places it the way it sat on her (see Pieces). Her airscrews on it
+   * go with it, stopped.
+   */
+  piece(kind, name, matrix) {
+    const b = this.batch(kind);
+    const sg = b.segs[name];
+    if (!sg || sg.n >= this.max) return;
+    sg.mesh.userData.holeRow.array[sg.n] = -1;
+    sg.mesh.setMatrixAt(sg.n++, matrix);
+    for (const q of b.props) {
+      if (q.seg !== name || q.n >= this.max) continue;
+      this.pm.makeRotationFromQuaternion(q.spec.rot);
+      this.pm.setPosition(q.spec.at);
+      this.pm.premultiply(matrix);
+      q.mesh.setMatrixAt(q.n++, this.pm);
+    }
+  }
+
   /** The frame is finished: whatever was not added is not in the sky. */
   end() {
     for (const b of this.batches.values()) {
-      b.mesh.count = b.n;
-      b.mesh.visible = b.n > 0;
-      b.mesh.instanceMatrix.needsUpdate = true;
-      b.mesh.userData.holeRow.needsUpdate = true;
+      for (const sg of Object.values(b.segs)) {
+        sg.mesh.count = sg.n;
+        sg.mesh.visible = sg.n > 0;
+        sg.mesh.instanceMatrix.needsUpdate = true;
+        sg.mesh.userData.holeRow.needsUpdate = true;
+      }
       for (const q of [...b.props, ...b.trims]) {
         q.mesh.count = q.n;
         q.mesh.visible = q.n > 0;
