@@ -47,6 +47,12 @@ await prepare({
   // on what was her flight deck under her island, taken up with it.
   floaters: { keep: [{ x: [-16, -11.5], y: [15, 19], z: [43, 48.5] }, { x: [-13.5, -10.5], y: [15, 18.6], z: [-20, -17] }] },
   innards: {}, wireTubes: {},
+  // Her shell welded where two plates meet on points of their own: rays got
+  // in through hairline cracks along her bottom and flare (18 Dec 2026).
+  weldHalves: true, cutAll: true,
+  // Her bottom plating (node 46) and her side (45) meet along y -1.9 on
+  // points of their own, a slit up to 0.15 m wide in places (18 Dec 2026).
+  seams: { y: [-3, 1] },
   rigging: { y: 20 },
   // The model's middle is 1.23 m off her hull's.
   shiftX: 1.23,

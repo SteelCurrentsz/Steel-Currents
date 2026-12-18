@@ -61,6 +61,7 @@ import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps, SATSUMA_GEAR } from './satsumaLook.js';
 import { buildInterior, bySection } from './interior.js';
+import { bottomHold } from './bottomHold.js';
 import { arm } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
@@ -120,6 +121,7 @@ const ease = (k) => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 // ----------------------------------------------------------- her model --
 
 let slicesCache = null;
+let bottomCache = null;
 const surface = surfaceOf(HORNET_SURFACE);
 
 /** Height of her surface at (x, z), her runway on it, or -99 off her. */
@@ -1130,8 +1132,12 @@ export function buildHornet() {
   // but her machinery and her magazines, and the hangar over it is built
   // above, by hand, because on a carrier it is the ship rather than the
   // accommodation in it.
+  // Low down they are held to her bottom as drawn, not her bilge keels
+  // (bottomHold.js): her tank top showed under her either side of her keel.
+  if (!bottomCache) bottomCache = bottomHold(slicesCache);
+  const held = (t, y) => Math.min(shellAt(t, y), bottomCache(zAt(t), y));
   buildInterior(g, {
-    loa: LOA, shellAt, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true,
+    loa: LOA, shellAt: held, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true,
   });
   const lifts = elevators(g);
   const plane = deckAircraft(g);

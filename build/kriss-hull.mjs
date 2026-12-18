@@ -1023,6 +1023,19 @@ export async function prepare(cfg) {
   // box, its piece and its extent, to find what a mounting is drawn as.
   if (process.env.PROBE) {
     const B = JSON.parse(process.env.PROBE);
+    // PROBE_PTS=1: every face reaching into the box instead, its piece and
+    // its corners, to see how two pieces meet (or don't) at a seam.
+    if (process.env.PROBE_PTS) {
+      const span = (c) => B[['x', 'y', 'z'][c]] || [-1e9, 1e9];
+      for (let t = 0; t < model.T.length / 3; t++) {
+        const v = [0, 1, 2].map((k) => model.T[t * 3 + k] * 3);
+        const lo = [0, 1, 2].map((c) => Math.min(...v.map((i) => model.P[i + c])));
+        const hi = [0, 1, 2].map((c) => Math.max(...v.map((i) => model.P[i + c])));
+        if (![0, 1, 2].every((c) => lo[c] <= span(c)[1] && hi[c] >= span(c)[0])) continue;
+        console.log(`  face node ${model.L[t]} ` + v.map((i) => `(${model.P[i].toFixed(3)},${model.P[i + 1].toFixed(3)},${model.P[i + 2].toFixed(3)})`).join(' '));
+      }
+      process.exit(0);
+    }
     for (const p of parts) {
       const hit = process.env.PROBE_ANY ? [0, 1, 2].every((c) => p.lo[c] <= (B[['x', 'y', 'z'][c]] || [-1e9, 1e9])[1] && p.hi[c] >= (B[['x', 'y', 'z'][c]] || [-1e9, 1e9])[0]) : inBox(B, ...p.mid);
       if (!hit || p.tris.length < +(process.env.PROBE_MIN || 20)) continue;
@@ -1688,6 +1701,151 @@ export async function prepare(cfg) {
     for (const [t, k] of kindOf) KINDS[k][mountIx.get(t)].add(t);
   };
   rebuildKinds();
+
+  // `seams: { gap, y }`: two of her hull pieces meeting along a seam each on
+  // points of their own, where one's open edge runs straight past a point
+  // the other's edge bends out to. Between them is a sliver of a slit, open
+  // to her insides: the Hornet's bottom plating and her side met so along
+  // y -1.9 nearly her whole length, up to 0.15 m apart (18 Dec 2026). Each
+  // such edge is split at every point of another piece's open edge lying
+  // within `gap` of it (0.3 m), and the new point put on that point, so the
+  // two edges are one line. `y: [lo, hi]` keeps it to that band of heights.
+  if (cfg.seams) {
+    const GAP = cfg.seams.gap ?? 0.3;
+    const [YLO, YHI] = cfg.seams.y || [-Infinity, Infinity];
+    const { P, UV } = model;
+    const T = model.T, nf = T.length / 3;
+    const ids = new Map(), idOf = new Int32Array(P.length / 3).fill(-1), first = [];
+    const id = (v) => {
+      if (idOf[v] >= 0) return idOf[v];
+      const k = `${Math.round(P[v * 3] * 1000)},${Math.round(P[v * 3 + 1] * 1000)},${Math.round(P[v * 3 + 2] * 1000)}`;
+      let i = ids.get(k);
+      if (i === undefined) { i = ids.size; ids.set(k, i); first.push(v); }
+      return (idOf[v] = i);
+    };
+    const hullFace = (t) => HULL_PIECES.has(model.L[t]) && !kindOf.has(t) && !NOT_HERS.has(t);
+    // Her open edges: those only one face of her hull has.
+    const edges = new Map();
+    for (let t = 0; t < nf; t++) {
+      if (!hullFace(t)) continue;
+      for (let k = 0; k < 3; k++) {
+        const a = id(T[t * 3 + k]), b = id(T[t * 3 + (k + 1) % 3]);
+        const e = a < b ? `${a},${b}` : `${b},${a}`;
+        const r = edges.get(e);
+        if (r) r.n++; else edges.set(e, { n: 1, t, k });
+      }
+    }
+    // The points on open edges, filed by half metre, with their piece.
+    const CELL = 0.5, grid = new Map(), seen = new Set();
+    for (const r of edges.values()) {
+      if (r.n !== 1) continue;
+      for (const q of [0, 1]) {
+        const v = T[r.t * 3 + (r.k + q) % 3], i = id(v);
+        if (seen.has(i)) continue;
+        seen.add(i);
+        const y = P[v * 3 + 1];
+        if (y < YLO || y > YHI) continue;
+        const c = `${Math.floor(P[v * 3] / CELL)},${Math.floor(y / CELL)},${Math.floor(P[v * 3 + 2] / CELL)}`;
+        (grid.get(c) || grid.set(c, []).get(c)).push({ v, i, node: model.L[r.t] });
+      }
+    }
+    // Points of two pieces' open edges all but on each other (within
+    // `snap`, 3 cm) are made one: a hairline between edges that match to a
+    // few millimetres still showed as a thread of light.
+    const SNAP = cfg.seams.snap ?? 0.03;
+    {
+      const byId = new Map();
+      for (let v = 0; v < P.length / 3; v++) if (idOf[v] >= 0 && seen.has(idOf[v])) (byId.get(idOf[v]) || byId.set(idOf[v], []).get(idOf[v])).push(v);
+      const moved = new Set();
+      let snapped = 0;
+      for (const list of grid.values()) {
+        for (const p of list) {
+          if (moved.has(p.i)) continue;
+          const x = P[p.v * 3], y = P[p.v * 3 + 1], z = P[p.v * 3 + 2];
+          for (let cx = Math.floor((x - SNAP) / CELL); cx <= Math.floor((x + SNAP) / CELL); cx++) {
+            for (let cy = Math.floor((y - SNAP) / CELL); cy <= Math.floor((y + SNAP) / CELL); cy++) {
+              for (let cz = Math.floor((z - SNAP) / CELL); cz <= Math.floor((z + SNAP) / CELL); cz++) {
+                for (const q of grid.get(`${cx},${cy},${cz}`) || []) {
+                  if (q.node === p.node || q.i === p.i || moved.has(q.i)) continue;
+                  if (Math.hypot(P[q.v * 3] - x, P[q.v * 3 + 1] - y, P[q.v * 3 + 2] - z) > SNAP) continue;
+                  for (const w of byId.get(q.i) || [q.v]) { P[w * 3] = x; P[w * 3 + 1] = y; P[w * 3 + 2] = z; }
+                  moved.add(q.i); snapped++;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (snapped) console.log(`seams: ${snapped} points of one piece's open edge put on the next piece's`);
+    }
+    // For each open edge, the other pieces' points along it.
+    const splits = new Map();
+    let points = 0;
+    for (const r of edges.values()) {
+      if (r.n !== 1) continue;
+      const a = T[r.t * 3 + r.k], b = T[r.t * 3 + (r.k + 1) % 3];
+      const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2];
+      const dx = P[b * 3] - ax, dy = P[b * 3 + 1] - ay, dz = P[b * 3 + 2] - az;
+      const L2 = dx * dx + dy * dy + dz * dz;
+      if (L2 < 1e-6) continue;
+      if (Math.max(ay, ay + dy) < YLO || Math.min(ay, ay + dy) > YHI) continue;
+      const lo = [Math.min(ax, ax + dx) - GAP, Math.min(ay, ay + dy) - GAP, Math.min(az, az + dz) - GAP];
+      const hi = [Math.max(ax, ax + dx) + GAP, Math.max(ay, ay + dy) + GAP, Math.max(az, az + dz) + GAP];
+      const on = [];
+      for (let cx = Math.floor(lo[0] / CELL); cx <= Math.floor(hi[0] / CELL); cx++) {
+        for (let cy = Math.floor(lo[1] / CELL); cy <= Math.floor(hi[1] / CELL); cy++) {
+          for (let cz = Math.floor(lo[2] / CELL); cz <= Math.floor(hi[2] / CELL); cz++) {
+            for (const p of grid.get(`${cx},${cy},${cz}`) || []) {
+              if (p.node === model.L[r.t] || p.i === id(a) || p.i === id(b)) continue;
+              const px = P[p.v * 3] - ax, py = P[p.v * 3 + 1] - ay, pz = P[p.v * 3 + 2] - az;
+              const s = (px * dx + py * dy + pz * dz) / L2;
+              if (s <= 0.01 || s >= 0.99) continue;
+              const off = Math.hypot(px - s * dx, py - s * dy, pz - s * dz);
+              // Near the edge, and not further off it than a quarter of its length.
+              if (off > GAP || off * off > L2 / 16) continue;
+              if (!on.some((o) => o.i === p.i)) on.push({ v: p.v, i: p.i, s });
+            }
+          }
+        }
+      }
+      if (!on.length) continue;
+      on.sort((p, q) => p.s - q.s);
+      splits.set(r.t * 3 + r.k, on);
+      points += on.length;
+    }
+    if (splits.size) {
+      const T2 = [], O2 = [], G2 = [], L2a = [], M2 = [], K2 = new Map(), X2 = new Set();
+      const put = (t, a, b, c) => {
+        const nt = T2.length / 3;
+        T2.push(a, b, c); G2.push(model.G[t]); O2.push(model.O[t]); L2a.push(model.L[t]); M2.push(model.M[t]);
+        if (kindOf.has(t)) K2.set(nt, [kindOf.get(t), mountIx.get(t)]);
+        if (NOT_HERS.has(t)) X2.add(nt);
+      };
+      for (let t = 0; t < nf; t++) {
+        const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+        const k = [0, 1, 2].find((q) => splits.has(t * 3 + q));
+        if (k === undefined) { put(t, ...v); continue; }
+        // One edge split (the first, if a face has two open edges split: the
+        // other is left to a later build); a fan from the far corner.
+        const a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3];
+        const chain = [a];
+        for (const p of splits.get(t * 3 + k)) {
+          const w = P.length / 3;
+          P.push(P[p.v * 3], P[p.v * 3 + 1], P[p.v * 3 + 2]);
+          model.N.push(model.N[a * 3], model.N[a * 3 + 1], model.N[a * 3 + 2]);
+          if (model.NS && model.NS.length === w * 3) model.NS.push(model.NS[p.v * 3], model.NS[p.v * 3 + 1], model.NS[p.v * 3 + 2]);
+          UV.push(UV[a * 2] + (UV[b * 2] - UV[a * 2]) * p.s, UV[a * 2 + 1] + (UV[b * 2 + 1] - UV[a * 2 + 1]) * p.s);
+          chain.push(w);
+        }
+        chain.push(b);
+        for (let q = 0; q + 1 < chain.length; q++) put(t, chain[q], chain[q + 1], c);
+      }
+      model.T = T2; model.O = O2; model.G = G2; model.L = L2a; model.M = M2;
+      remap(K2, X2);
+      rebuildKinds();
+    }
+    console.log(`seams: ${splits.size} open edges of her hull split at ${points} points of the piece beside them`);
+  }
 
   // Her decks and her sides cut small, so her paint goes face by face.
   {
