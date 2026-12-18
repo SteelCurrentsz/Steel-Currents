@@ -225,11 +225,25 @@ self.addEventListener('fetch', (e) => {
   if (!url.pathname.startsWith(HOME)) return;
   if (/^(ws|api|healthz|sw\.js|__filled)/.test(url.pathname.slice(HOME.length))) return;
   if (req.mode === 'navigate') {
+    // Cloudflare's bot check finishes by sending the page back to itself with
+    // its token on the address (and a redirect after it). Left to the browser:
+    // Safari shows a blank white page for a worker's answer that came through
+    // a redirect.
+    if (/__cf_chl/.test(url.search)) return;
     e.respondWith(answer(req, keyOf(req), { onNet: () => markFresh(e.resultingClientId) }));
     return;
   }
   e.respondWith(answer(req, keyOf(req), { wait: fresh.has(e.clientId) }));
 });
+
+// Safari will not show a page a worker answers with a response that came
+// through a redirect (the bot check's last step is one): the screen stays
+// white. The same page, copied into a fresh response, it shows.
+async function unredirected(res) {
+  if (!res.redirected) return res;
+  const body = await res.blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
 
 function isBotCheck(res, key) {
   if (res.headers.get('cf-mitigated')) return true;
@@ -272,7 +286,7 @@ async function answer(req, key, { wait = false, onNet = null } = {}) {
   try {
     const res = await (wait ? net : Promise.race([net, slow]));
     if (!fromStore && res.ok) onNet?.();
-    return res;
+    return onNet ? await unredirected(res) : res;
   } catch {
     const hit = await stored();
     if (hit) return hit;
