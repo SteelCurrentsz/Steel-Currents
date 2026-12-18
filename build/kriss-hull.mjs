@@ -54,6 +54,7 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   lift                 metres her model's waterline is to be raised, if it floats wrong
  *   hull                 the model's nodes that draw her hull plating; by default
  *                        every node that reaches a metre under her waterline
+ *   pinUnder             true: her hull under her waterline is not thinned (a lofted bottom)
  *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
  *                        her centreline, where the model left the other side's out
  *   rigging              { y, len, faces }: runs of faces over y, longer than len
@@ -2394,8 +2395,12 @@ export async function prepare(cfg) {
     }
     console.log(`decks: ${flipped} wound upside down turned over`);
   }
+  // `pinUnder`: every point of her under her waterline kept where it is.
+  // A bottom lofted afresh (loft-bottom.mjs) is a smooth skin of a few
+  // thousand faces; thinned with the rest of her, it was folded into lumps
+  // and her two sides came out half a metre apart (the Revenge's bilge).
   let hull = creaseNormals(reduce(hullRaw, cfg.hullTris || 60000, cfg.hullError || 0.002, ['Prune'],
-    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3)));
+    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < -1e-3)));
   console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
 
   // Her underwater body cut across every two metres, so the damage board finds her.

@@ -18,7 +18,13 @@
 //   levels    heights her side is read at, keel to waterline (24)
 //   fair      stations either side her sides are eased over (7)
 //   forefoot  metres over which her keel sweeps up to her stem (18)
-export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot = 18, dz = 1 }) {
+//   fineBow   metres abaft her stem over which the skin follows her own
+//             sections (both sides alike) and not the eased ones: easing
+//             there swelled her fine entry into a blunt nose (0, off)
+//   fore      where the new skin ends, when her bow is to keep its own plating
+//             (the Revenge's, whose bow was drawn true and only her midbody
+//             lopsided): forward of it her own plating, met as at `aft`
+export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fair = 7, forefoot = 18, fineBow = 0, dz = 1 }) {
   const { P, UV, j } = model;
   const WATERLINE = 0;
   const nameOf = (t) => `${j.nodes[model.L[t]]?.name || ''}|${j.nodes[model.G[t]]?.name || ''}`;
@@ -96,7 +102,7 @@ export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot =
     return m;
   };
   const st = [];
-  for (let z = aft; ; z += dz) {
+  for (let z = aft; z <= fore; z += dz) {
     const segs = section(z + 1e-3);
     let keel = 0;
     for (const s of segs) for (const p of s) if (p[1] < keel) keel = p[1];
@@ -112,8 +118,10 @@ export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot =
   // Aft it is held where she meets her stern's plating; forward, the model's
   // square foot under her stem is swept up to it instead.
   keel[0] = st[0].keel;
+  const capped = Number.isFinite(fore);
+  if (capped) keel[st.length - 1] = st[st.length - 1].keel;
   const zStem = st[st.length - 1].z + dz;
-  for (let i = 0; i < st.length; i++) {
+  if (!capped) for (let i = 0; i < st.length; i++) {
     const s = (st[i].z - (zStem - forefoot)) / forefoot;
     if (s > 0) keel[i] *= Math.sqrt(1 - Math.min(1, s) ** 2) * 0.85 + 0.15 * (1 - s);
   }
@@ -128,13 +136,17 @@ export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot =
   // outermost of itself and the one either side, which bridges it.
   const full = sym.map((r, i) => r.map((v, k) => Math.max(v, sym[i - 1]?.[k] ?? 0, sym[i + 1]?.[k] ?? 0)));
   for (let i = 0; i < 2; i++) full[i] = sym[i].slice();
+  if (capped) for (let i = st.length - 2; i < st.length; i++) full[i] = sym[i].slice();
   const eased = [];
   for (let k = 0; k < levels; k++) eased[k] = ease(full.map((r) => r[k]), fair);
   const half = raws.map((raw) => {
     const out = raw.map((r) => r.slice());
     for (let k = 0; k < levels; k++) {
       const w = Math.min(1, (levels - k) / 3);
-      for (let i = 1; i < st.length; i++) out[i][k] = raw[i][k] * (1 - w) + eased[k][i] * w;
+      for (let i = 1; i < st.length - (capped ? 1 : 0); i++) {
+        const t = fineBow > 0 ? Math.min(1, Math.max(0, (zStem - st[i].z) / fineBow)) : 1;
+        out[i][k] = raw[i][k] * (1 - w) + (eased[k][i] * t + sym[i][k] * (1 - t)) * w;
+      }
     }
     return out;
   });
@@ -146,7 +158,9 @@ export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot =
     let under = isHull(t);
     for (let k = 0; under && k < 3; k++) {
       const v = model.T[t * 3 + k];
-      if (P[v * 3 + 1] > WATERLINE + 1e-4 || P[v * 3 + 2] < aft) under = false;
+      // (At `fore` her own plating is kept over the skin's last metre: met
+      // edge to edge, thinning opened a crack along the seam.)
+      if (P[v * 3 + 1] > WATERLINE + 1e-4 || P[v * 3 + 2] < aft || P[v * 3 + 2] > fore - 1) under = false;
     }
     if (under) { dropped++; if (tri0 < 0) tri0 = t; continue; }
     T2.push(model.T[t * 3], model.T[t * 3 + 1], model.T[t * 3 + 2]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
@@ -172,11 +186,11 @@ export function loftBottom(model, { hull, aft, levels = 24, fair = 7, forefoot =
     const A = ring[i], B = ring[i + 1];
     for (let k = 0; k + 1 < A.length; k++) { face(A[k], B[k + 1], B[k]); face(A[k], A[k + 1], B[k + 1]); }
   }
-  {
+  if (!capped) {
     const A = ring[ring.length - 1];
     const stem = A.map((v) => point(0, P[v * 3 + 1], zStem));
     for (let k = 0; k + 1 < A.length; k++) { face(A[k], stem[k + 1], stem[k]); face(A[k], A[k + 1], stem[k + 1]); }
   }
   model.T = T2; model.G = G2; model.L = L2; model.M = M2;
-  console.log(`bottom: ${dropped} faces of her sections' plating under water replaced by one skin, ${st.length} stations from ${aft} to ${zStem} m`);
+  console.log(`bottom: ${dropped} faces of her sections' plating under water replaced by one skin, ${st.length} stations from ${aft} to ${capped ? st[st.length - 1].z : zStem} m`);
 }
