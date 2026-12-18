@@ -23,6 +23,10 @@ const SHIP = krissShip({
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
   armour: { citadel: [-62, 64], deck: 4.8, foot: -2.6, inset: 0.4, barbette: 4.4 },
+  // Her insides held inside her bottom as drawn: aft, her floor came out
+  // through her plating either side of her keel (z -65 to -69), a pale patch
+  // under her (18 Dec 2026).
+  holdBottom: true,
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

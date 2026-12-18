@@ -21,7 +21,8 @@ import { steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
 
 let cached = null;
-function slices() {
+/** Her plating's length-wise slices, decoded once (her interior reads her bottom off them). */
+export function slices() {
   if (!cached) cached = decodeSlices(SOYUZ_HULL_B64);
   return cached;
 }

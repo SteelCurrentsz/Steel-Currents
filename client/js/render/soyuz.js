@@ -35,8 +35,9 @@ import { box, cyl, strip, sheet } from './shipkit.js';
 import { RIG, fitCatapults } from './catapult.js';
 import { kor1 } from './planekit.js';
 import {
-  buildSoyuzHull, soyuzSurfaceY, MOUNT_SEATS, SCULPT_LINES, soyuzMaterials, gunPiece, soyuzLook,
+  buildSoyuzHull, soyuzSurfaceY, MOUNT_SEATS, SCULPT_LINES, soyuzMaterials, gunPiece, soyuzLook, slices,
 } from './soyuzHull.js';
+import { bottomHold } from './bottomHold.js';
 import { SCREWS } from './soyuzHull.data.js';
 import { decodePiece } from './sculpt.js';
 
@@ -132,6 +133,15 @@ function innerShellAt(t, y) {
     + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
 const INNER_BOTTOM = 0.15;
+// And held inside her bottom as she is drawn (bottomHold.js): aft, her keel
+// line is her skeg's foot, and a flat floor laid across off it came out
+// through her plating either side of the skeg (z -98 to -100, 0.2 m proud)
+// as two light wedges under her (18 Dec 2026).
+let bottomCache = null;
+function heldShellAt(t, y) {
+  if (!bottomCache) bottomCache = bottomHold(slices());
+  return Math.min(innerShellAt(t, y), bottomCache(zAt(t), y));
+}
 /** Where her deck is at (0, z): her own surface on the centreline. */
 export const deckAt = (z) => soyuzSurfaceY(0, z);
 
@@ -346,7 +356,7 @@ export function buildSoyuz() {
   // roofAt: her drawn surface, so no flat of her upperworks is laid over open
   // deck between her tower and a barbette standing out from it (her 152 mm
   // abreast the tower: a dark plate from the tower to the barbette top).
-  buildInterior(g, { loa: LOA, shellAt: innerShellAt, keelY: (t) => keelY(t) + INNER_BOTTOM, sheer: deckOver, zAt, roofAt: soyuzSurfaceY });
+  buildInterior(g, { loa: LOA, shellAt: heldShellAt, keelY: (t) => keelY(t) + INNER_BOTTOM, sheer: deckOver, zAt, roofAt: soyuzSurfaceY });
   mergeStatic(g, bySection(LOA));
   const turrets = mainBattery(g);
   mountings(g);

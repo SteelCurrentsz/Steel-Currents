@@ -29,6 +29,7 @@ import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
 import { buildInterior, bySection } from './interior.js';
+import { bottomHold } from './bottomHold.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
@@ -69,7 +70,7 @@ const BUILDERS = {
  * hull, mountings and screws cut here: what is cut still stands for her in
  * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {} }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {}, holdBottom = false }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -122,6 +123,14 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     finish(mats.sheet);
     finish(mats.deck, 'wood');
     return mats;
+  }
+  // `holdBottom`: her insides held inside her bottom as she is drawn
+  // (bottomHold.js), where her keel line is a skeg's or bar keel's foot and a
+  // floor laid flat across off it comes out through her plating beside it.
+  let bottomCache = null;
+  function heldShellAt(t, y) {
+    if (!bottomCache) bottomCache = bottomHold(slices());
+    return Math.min(shellAt(t, y), bottomCache(zAt(t), y));
   }
   function hullModel(g) {
     const m = materials();
@@ -737,7 +746,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (extra) extra(g, ctx);
     // Her insides kept under her decks as the model draws them: nothing of
     // them showing through where a deck steps down.
-    buildInterior(g, { loa: LOA, shellAt, keelY: (t) => keelY(t) + floor, sheer: deckOver, zAt, roofAt: surface.surfaceY,
+    buildInterior(g, { loa: LOA, shellAt: holdBottom ? heldShellAt : shellAt, keelY: (t) => keelY(t) + floor, sheer: deckOver, zAt, roofAt: surface.surfaceY,
       openTop: (z) => deckOver((2 * z) / LOA) - 0.2 });
     if (skinning) insideHer(g);
     mergeStatic(g, bySection(LOA));
