@@ -32,7 +32,7 @@ const box = (x0, x1, y0, y1, z0, z1, not, faces = false) => ({ x: [x0, x1], y: [
 const tall = raised({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
-  pivots: {main: [null, null, [0.0, -52.57], null]},
+  pivots: { main: [[0, 64.88], [0, 43.32], [0, -52.57], [0, -74.13]] },
   name: 'Großer Kurfürst', script: 'build/prepare-kurfurst-hull.mjs',
   src: 'assets/models/g.kurfurst-maximum-compressed.glb',
   out: 'client/js/render/kurfurstHull.data.js',
@@ -49,6 +49,8 @@ const tall = raised({
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // Whatever hangs clear of her goes.
   floaters: {},
+  // The model's flag, a flat sheet off her mainmast gaff on her centreline.
+  removeFaces: [{ node: 7, x: [-0.05, 0.05], y: [15, 45], z: [-38.2, -31] }],
   rigging: { y: 14 },
   kinds: {
     main: { boxes: [

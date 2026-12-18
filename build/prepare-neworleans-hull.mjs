@@ -20,6 +20,8 @@ const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1]
 const five = (x, z) => box(x - 2.6, x + 2.6, 5.8, 10.6, z - 2.6, z + 2.6);
 
 await prepare({
+  // Each turns on the middle of its own round base (the ring survey, build/turn-audit.html).
+  pivots: { main: [[-0, 55.42], [-0.01, 37.88], [0, -58.1]] },
   name: 'New Orleans', script: 'build/prepare-neworleans-hull.mjs',
   src: 'assets/models/uss_new_orleans_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/neworleansHull.data.js',

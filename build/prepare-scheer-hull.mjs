@@ -35,7 +35,7 @@ const PI = Math.PI;
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [null, [0.0, -43.82]]},
+  pivots: { main: [[0.01, 49.71], [0, -43.82]] },
   name: 'Admiral Scheer', script: 'build/prepare-scheer-hull.mjs',
   src: 'assets/models/the_third_reich_navy_large_cruiser_adm._scheer-maximum-compressed.glb',
   out: OUT,

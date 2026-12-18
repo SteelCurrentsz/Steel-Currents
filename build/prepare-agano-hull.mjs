@@ -33,7 +33,7 @@ const box = (x0, x1, y0, y1, z0, z1) => ({ x: [x0 - 0.2, x1 + 0.2], y: [y0 - 0.1
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [[0.0, 54.51], [0.0, 45.46], [0.0, -53.44]]},
+  pivots: { main: [[0.0, 54.51], [0.0, 45.46], [0.0, -53.44]], tubes: [[0, -6.84], [0, -25.16]] },
   name: 'Agano', script: 'build/prepare-agano-hull.mjs',
   src: 'assets/models/japanese_light_cruiser_5-agano-maximum-compressed.glb',
   out: 'client/js/render/aganoHull.data.js',

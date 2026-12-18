@@ -32,7 +32,7 @@ const tri = around(TRIPLES), twin = around(TWINS);
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [null, [0.0, 57.24], null, null]},
+  pivots: { main: [[0, 66.05], [0, 57.24], [0, 47.37], [0, 32.22]] },
   name: 'Tone', script: 'build/prepare-tone-hull.mjs',
   src: 'assets/models/ijn_tone_war_thunder-maximum-compressed.glb',
   out: 'client/js/render/toneHull.data.js',

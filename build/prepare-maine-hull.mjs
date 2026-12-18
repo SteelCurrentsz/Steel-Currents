@@ -28,7 +28,9 @@ const OUT = 'client/js/render/maineHull.data.js';
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [null, [0.0, 48.03], null, null]},
+  pivots: { main: [[0, 73.05], [0, 48.03], [0, -51], [0, -77.87]], sec: [[0, 25.48], [13.56, 7.91], [-13.56, 7.91], [7.72, 1.5], [-7.72, 1.5], [8.97, -8.73], [-8.97, -8.73], [13.58, -12.7], [-13.58, -12.7], [-0.01, -30.26]] },
+  // Each stowed as before its pivot moved (kriss-hull `rests`).
+  rests: { sec: [-3.1416, -0.8132, 1.0538, 1.4898, -1.4899, 1.2864, -1.3047, -1.628, 1.6099, 3.1385] },
   name: 'Maine', script: 'build/prepare-maine-hull.mjs',
   src: 'assets/models/maine-maximum-compressed.glb',
   out: OUT,

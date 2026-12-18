@@ -28,7 +28,7 @@ const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names,
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [[0.0, 63.67], null]},
+  pivots: { main: [[0, 58.35], [0, -62.35]] },
   name: 'Beowulf', script: 'build/prepare-beowulf-hull.mjs',
   src: 'assets/models/the_third_reich_navy_large_cruiser_beowulf-maximum-compressed.glb',
   out: 'client/js/render/beowulfHull.data.js',
@@ -43,7 +43,9 @@ await prepare({
   rigging: { y: 14 },
   kinds: {
     // Each quadruple turret and the light guns on its roof, which train with it.
-    main: named('^HP_GGM_|^HP_GGS_(008|009|010|1)_|^HP_GGA_02[1-4]_', [10, 30], { whole: true, tris: 4500, error: 0.004 }),
+    // Each turns on its barbette's middle, Anton stowed ahead and Dora astern
+    // (seated at the front of its gunhouse, Anton faced aft).
+    main: named('^HP_GGM_|^HP_GGS_(008|009|010|1)_|^HP_GGA_02[1-4]_', [10, 30], { whole: true, tris: 4500, error: 0.004, rests: [0, Math.PI] }),
     sec: named('^HP_GGS_', [3, 11], { whole: true, tris: 1400, error: 0.008 }, { byNode: true }),
     aa20: named('^HP_GGA_', [1.5, 4], { whole: true, tris: 700, error: 0.01 }, { byNode: true, minFaces: 1900 }),
     aa37: named('^HP_GGA_', [1.0, 4], { whole: true, tris: 600, error: 0.01 }, { byNode: true, minFaces: 1100, maxFaces: 1400 }),

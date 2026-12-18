@@ -57,7 +57,10 @@ await prepare({
   // metre long with points pulled out of it (wedges hanging down across her
   // boot topping), and node 26, a strip along her waterline lying over it.
   // Her shell (node 90) is whole without them.
-  removeFaces: [{ node: 4 }, { node: 26 },
+  // Node 26 is her waterline plating (and her counter's), so it stays:
+  // without it her port quarter was pinched in a metre and open underneath.
+  // Node 20 is War Thunder's stock flag off her ensign staff.
+  removeFaces: [{ node: 4 }, { node: 20, x: [-1, 1], y: [10, 14], z: [-122, -117] },
     // The fan of aerial leads abaft her fore funnel, drawn as one run of long
     // narrow faces: its aerial is off her, so it stood in the air.
     { x: [-3.4, 3.4], y: [17.7, 38.2], z: [9.5, 14.9], minLen: 2, thin: 0.5 }],

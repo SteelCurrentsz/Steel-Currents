@@ -782,6 +782,17 @@ before picking, and take only your own side's:
   the Shikishima, `KZ` for the Satsuma); her 15.5 cm take `ahead` 0.77.
   Only their `main` mountings were spliced into the three ships' hull and
   skin data.
+  Third pass (Dec 2026, the owner's Roma: "every ship needs that correct
+  pivoting"): every mounting of every ship turns on the middle of its own
+  round base (gunhouse drum or barbette, `fcx`/`fcz` in the survey), else
+  the hull ring. The survey reads the ship as drawn, and a mounting is drawn
+  turned by its class's stow less the rest its data was cut at, so a reading
+  off a mounting whose class `rest`/`angle` differs from its data `rest` is
+  in a turned frame: set the class stow to the data rest for the survey,
+  then put it back. A pivot moved forward or aft can flip the rest kriss-hull
+  works out (toward the mounting's furthest point), so a ship's script can
+  pin it: `rests: { kind: [rad | null] }`, as `pivots`. After a move, the
+  class's `gun.reach` follows the build log's muzzle reach (a test).
 
 ## Fix pass (13 Dec 2026, the owner's list of holes, wires and removals)
 
@@ -851,7 +862,7 @@ before picking, and take only your own side's:
   - Muzzle reaches brought to the models ("a shell leaves the muzzle"):
     KGV 14-inch 20.1, Lion 16-inch 17.2, both ships' borrowed 5.25-inch
     6.42; the Yamato's 46 cm 19.62 and the Musashi's 19.1 (their turrets
-    moved onto their barbettes); the Fusō's after four 15.2 cm take the
+    moved onto their barbettes), the Soyuz's 16-inch 19.3; the Fusō's after four 15.2 cm take the
     battery's 4.92.
   - KGV Oerlikons: arcs, lifts and masks surveyed (`ONLY=aa IDX=a-b SAVE=`
     in chunks, then `FROM=`). The pair on her bridge platform at (±4, 5)
@@ -861,6 +872,35 @@ before picking, and take only your own side's:
     not defined` under node).
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
+- Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`
+  (normal within ~25 deg of that axis). A removeFaces box takes only faces
+  wholly inside it in the model as loaded: a big face the deck carve cuts up
+  later is taken by `node` (the Ryūjō's grey plate over her forward lift).
+  Carriers: `carrier.outline(z, side)` is asked per side; `insideInset:
+  [[z0, z1, m]]` on carrier() holds her insides m metres further in (the
+  Illustrious's bow, where her anchors made her plating read wide).
+  Illustrious and Implacable: the model's 4.5-inch are ~1,000-face blocks,
+  so they carry the Dido's twin 5.25-inch (borrowed, repainted, `retrain:
+  false`). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
+  up through the Sōryū's deck edge aft; her after-port one `sinks` 0.35).
+  KGV: B's barbette was the Lion's, wider than her twin's gunhouse; a
+  `reshape` draws it in to 4.9 m (only above y 6.0, under that her deck).
+  Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
+  kept). Tosa: a centreline plate closes her stern walk's passage.
+  `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
+  Sōryū's island (bare blocks in the model) is dressed in code,
+  `render/soryuIsland.js` through carrier()'s `dress(g, { M })` hook (run
+  before `mergeStatic`): bridge windows and visor, scuttles, binoculars,
+  binnacle, rangefinder, pole mast with platform and yard, signal lamps,
+  ladders, canvas hood. Her 12.7 cm arcs are cut where the gunhouse or its
+  level barrels would meet her (a sweep of each mounting's drawn faces
+  against her hull, 1 deg steps); her after starboard one sinks 0.55 m so
+  its roof clears the strake under her deck edge.
+  Renown: her node 26 (taken off with the War Thunder skeleton) is her
+  waterline plating, her counter's too; without it her port quarter was
+  pinched in a metre and open underneath (black in the yard). Kept now; her
+  stock flag (node 20) is off. Check a ship's waterline with side rays
+  (inward at y just above and below 0): a step of a metre is a gap.
 
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.

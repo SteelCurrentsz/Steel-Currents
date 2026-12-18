@@ -17,6 +17,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-illustrious-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { borrowGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
@@ -51,6 +52,11 @@ await prepare({
   kinds: {
     dp: { auto: { regions: [{}], nodes: [41, 50, 55, 56, 57], size: [3, 8], minFaces: 900, gap: 0.05 }, gun: { whole: true, tris: 1200, error: 0.01 } },
     pp8: { auto: { regions: [{}], nodes: [19, 20, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 77, 82, 83, 88, 91], size: [2.5, 6], minFaces: 5000, gap: 0.05 },
-      gun: { whole: true, tris: 1600, error: 0.01 } },
+      gun: { whole: true, tris: 4000, error: 0.004 } },
   },
 });
+// The model draws her 4.5-inch twins as rough blocks with no barrels of
+// their own (a thousand faces), so they are the Dido's twin 5.25-inch, the
+// nearest gunhouse drawn in the game, in the Satsuma's paints: their barrels
+// cut free, they elevate.
+await borrowGuns('client/js/render/illustriousHull.data.js', { dp: ['dido', 'main'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });

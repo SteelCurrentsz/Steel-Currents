@@ -17,7 +17,7 @@ import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
-  pivots: {aa3: [null, [-3.15, -3.71], [3.06, -3.76]]},
+  pivots: { aa3: [null, [-3.15, -3.71], [3.06, -3.76]], main: [[0, 40.48], [0, -34.4], [-0.03, -44.68]] },
   name: 'Shimakaze', script: 'build/prepare-shimakaze-hull.mjs',
   src: 'assets/models/japanese_destroyer_shimakaze-maximum-compressed.glb',
   out: 'client/js/render/shimakazeHull.data.js',

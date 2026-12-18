@@ -106,7 +106,7 @@ const TYPES = {
  * them: the Satsuma's plating and teak, at full strength, and her paint not
  * lightened as a dark ship's is.
  */
-export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true }) {
+export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null }) {
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
   const BEAM = CLS.hull.beam;
@@ -728,7 +728,21 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   function build() {
     const g = new THREE.Group();
     for (const [, b] of STATIC) b(g);
-    buildInterior(g, { loa: LOA, shellAt, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true });
+    // `dress(g, { M })`: fittings of her own laid on the model (the Sōryū's
+    // island), merged with the rest of her.
+    if (dress) dress(g, { M });
+    // `insideInset: [[z0, z1, metres]]`: her insides drawn that much further
+    // in from her side over that run of her, where what her plating is
+    // measured off reaches outside it (the Illustrious's anchors, hung at her
+    // bow, made her measured breadth there theirs, and her bulkheads stood
+    // out through her plating by up to 0.9 m).
+    const inset = insideInset;
+    const insideShell = inset.length ? (t, y) => {
+      const z = zAt(t);
+      const d = Math.max(0, ...inset.filter(([a, b]) => z >= a && z <= b).map(([, , m]) => m));
+      return Math.max(0, shellAt(t, y) - d);
+    } : shellAt;
+    buildInterior(g, { loa: LOA, shellAt: insideShell, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true });
     const lifts = elevators(g);
     const plane = deckAircraft(g);
     mergeStatic(g, bySection(LOA));

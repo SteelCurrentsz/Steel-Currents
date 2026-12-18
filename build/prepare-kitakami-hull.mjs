@@ -21,6 +21,10 @@ import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 const bank = (side, z0, z1) => ({ x: side > 0 ? [2.6, 8.2] : [-8.2, -2.6], y: [4.0, 8.0], z: [z0, z1] });
 
 await prepare({
+  // Each turns on the middle of its own round base (the ring survey, build/turn-audit.html).
+  pivots: { tubes: [[5.1, -41.65], [-5.1, -41.68], [5.46, -27.18], [-5.47, -27.19], [5.62, -13.04], [-5.6, -13], [5.86, 1.81], [-5.87, 1.79], [5.58, 15.21], [-5.61, 15.24]] },
+  // Each stowed as before its pivot moved (kriss-hull `rests`).
+  rests: { tubes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
   name: 'Kitakami', script: 'build/prepare-kitakami-hull.mjs',
   src: 'assets/models/japanese_cruiser_kitakami-maximum-compressed.glb',
   out: 'client/js/render/kitakamiHull.data.js',

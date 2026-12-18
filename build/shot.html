@@ -8,7 +8,7 @@ try {
   const ships = await import('/client/js/render/ships.js');
   const planekit = await import('/client/js/render/planekit.js');
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x8c8f93);
+  scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg'), 16) : 0x8c8f93);
   scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x585f66, 1.0));
   const sun = new THREE.DirectionalLight(0xfff4e2, 1.3); sun.position.set(60, 55, 30); scene.add(sun);
   const s2 = new THREE.DirectionalLight(0xbfd4e6, 0.55); s2.position.set(-50, 25, -40); scene.add(s2);

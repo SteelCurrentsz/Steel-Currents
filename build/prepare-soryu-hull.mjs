@@ -63,13 +63,18 @@ await prepare({
   ] },
   wireTubes: {},
   innards: {},
+  // A loose 12.7 cm barrel the model lays out across her after port sponson.
+  removeFaces: [{ x: [-19.3, -12.8], y: [10.55, 11.1], z: [-63.4, -62.9] }],
   kinds: {
     // Her six 12.7 cm/40 Type 89 twins, in sponsons under her deck edge: two
     // to starboard forward and one aft, one to port forward and two aft.
     dp: { boxes: [
       dp(-14.08, 52.23), dp(-12.2, 65.7), dp(-14.1, -63.15),
       dp(13.19, 52.23), dp(14.8, -43.76), dp(14.21, -63.05),
-    ], gun: { whole: true, tris: 400, error: 0.05 } },
+    // The after starboard one stands on a sponson a hand under her deck
+    // edge: set 0.55 m into its floor, its gunhouse's roof clears the strake
+    // under her deck edge as it trains.
+    ], gun: { whole: true, tris: 400, error: 0.05, sinks: [0, 0, 0.55, 0, 0, 0] } },
     // Her 25 mm Type 96 twins: three on her forecastle under the fore end of
     // her flight deck, and the rest in tubs along her galleries.
     aa2: { boxes: [
@@ -81,5 +86,6 @@ await prepare({
     ], min: 10, gun: { whole: true, tris: 200, error: 0.05 } },
   },
 });
-// In the Satsuma's grey.
-await borrowGuns(OUT, { dp: ['suzuya', 'sec'], aa2: ['suzuya', 'aa2'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });
+// The Mogami's Type 89 twin (the Suzuya's gunhouse stood up through her deck
+// edge aft) and the Suzuya's 25 mm twin, in the Satsuma's grey.
+await borrowGuns(OUT, { dp: ['mogami', 'sec'], aa2: ['suzuya', 'aa2'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });

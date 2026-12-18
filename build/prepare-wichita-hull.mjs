@@ -21,7 +21,7 @@ const five = (x, z, y = [5.4, 10.0]) => ({ x: x > 0 ? [x - 3.2, x + 3.0] : [x - 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
-  pivots: {sec: [null, null, null, null, null, null, null, [0.0, -40.93]], main: [[0.0, 51.09], null, null]},
+  pivots: { sec: [null, null, null, null, null, null, null, [0.0, -40.93]], main: [[0, 51.09], [0, 38.97], [0.04, -54.56]] },
   name: 'Wichita', script: 'build/prepare-wichita-hull.mjs',
   src: 'assets/models/uss_wichita_wows-maximum-compressed.glb',
   out: 'client/js/render/wichitaHull.data.js',

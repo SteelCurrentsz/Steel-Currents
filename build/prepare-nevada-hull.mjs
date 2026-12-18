@@ -22,7 +22,7 @@ import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
-  pivots: {aa4: [null, null, null, [10.29, 3.37], null, [5.94, -13.05], null, null]},
+  pivots: { aa4: [null, null, null, [10.29, 3.37], null, [5.94, -13.05], null, null], main: [[0, 46.64], [0, 33.23], [0, -34.95], [0, -48.29]], sec: [[11.47, 19.88], [-11.47, 19.88], [11.69, 10.1], [-11.7, 10.1], [11.7, -3.31], [-11.7, -3.31], [11.69, -12.69], [-11.7, -12.69]] },
   name: 'Nevada', script: 'build/prepare-nevada-hull.mjs',
   src: 'assets/models/uss_nevada_war_thunder-balanced-compressed.glb',
   out: 'client/js/render/nevadaHull.data.js',
