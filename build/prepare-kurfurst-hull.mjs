@@ -1,103 +1,125 @@
 // DONOTREDO: the Kurfürst is remade (Dec 2026 remake pass): her own model in the
 // Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// and checked. Leave this script as it is.
 //
-// KMS Großer Kurfürst off the owner's model of her -- "G.kurfürst" by
-// Hhikj789 (https://skfb.ly/o7DPp), under Creative Commons Attribution 4.0,
-// credited on the game's Credits screen -- through build/kriss-hull.mjs: her
-// hull, her tower, her funnel and her masts as one mesh, and every mounting
-// of hers that trains cut free of her, each as the model drew it: her four
-// triple 42 cm, Anton and Bruno forward and Caesar and Dora aft, with the
-// light guns on their roofs; her six twin 12.8 cm along her sides; and her
-// twin 5.5 cm and quadruple 2 cm about her upperworks.
+// KMS Großer Kurfürst off the owner's model of her -- "Grosser Kurfürst
+// Battleship (World of Warships)" by KojfDiscord
+// (https://sketchfab.com/3d-models/grosser-kurfurst-battleship-world-of-warships-a909ed024ffe4a6680d3fbe172ec7faf),
+// under Creative Commons Attribution 4.0, credited on the game's Credits
+// screen -- through build/kriss-hull.mjs: her hull, her tower, her funnel,
+// her masts and every fitting on her as one mesh in the Satsuma's colours,
+// and every gun of hers cut free of her as the model drew it: her four
+// triple 42 cm, Anton and Bruno forward and Caesar and Dora aft; her four
+// twin 15 cm turrets; her ten twin 12.8 cm; her eight twin 5.5 cm (one on
+// Bruno's roof and one on Caesar's, riding them); her six twin 3.7 cm, her
+// four 2 cm Vierlinge and her eight single 2 cm; and her three screws.
 //
-// The model is drawn in a handful of pieces with no names, its guns run in
-// among her decks, so every turret is found by a box round it, as the model's
-// plan of her measures it; a superfiring turret's box leaves out the roof of
-// the one under it, over which its barrels reach.
+// Nothing of the game it came from is kept: the model's own pictures (its
+// camouflage, its deck markings) are never used, her decks are planked and
+// her plating painted in the Satsuma's colours, and her rigging is drawn as
+// round wires.
+//
+// The model draws a kind of fitting to a piece (a "material" of it), so each
+// kind of gun is found by its pieces: the main turrets are nodes 60 (aft) and
+// 61 (forward) with their roof rangefinders (75), the 15 cm 87, the 12.8 cm
+// 100-102, the 5.5 cm 51-53, the 3.7 cm 73-74, the Vierlinge 55-56, the
+// single 2 cm 39 and the screws 15 and 89. Boats, searchlights and directors
+// stay on her.
+//
+// Floated on the model's own waterline (her keel 8.9 m under it) and made
+// 1.5 m taller above it (build/raise-freeboard.mjs), as the old model of her
+// was at the owner's asking: on her own she stood lower than the Bismarck.
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-kurfurst-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { raised } from './raise-freeboard.mjs';
-import { loftStern, replateSide } from './loft-stern.mjs';
 import { SATSUMA_PAINTS, inSatsuma, kmPaint, BOOT } from './kriss-paints.mjs';
 
-// Her own scheme's decks, planked where they lie on her weather deck
-// (onWeatherDeck, in inSatsuma) and grey elsewhere.
-const paint = (f) => (f.up && !f.kind && f.cy > 2 ? 'wood' : kmPaint(f));
-const box = (x0, x1, y0, y1, z0, z1, not, faces = false) => ({ x: [x0, x1], y: [y0, y1], z: [z0, z1], hullToo: true, faces, ...(not ? { not } : {}) });
+const PI = Math.PI;
+// Her weather deck planked all over (onWeatherDeck, in inSatsuma), whichever
+// way the model winds its faces (half her deck is wound upside down); the
+// model's deck picture, grey patches over it, is not used.
+const paint = inSatsuma(kmPaint);
+const MAIN = [60, 61, 75];
+/** Every mounting of a kind, found by the model's pieces that draw it. */
+const auto = (nodes, size, gun, more) => ({ auto: { regions: [{}], nodes, size, minFaces: 40, gap: 0.3, byNode: false, ...more }, gun });
 
-const tall = raised({
-  // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
-  // seated at the middle of its foot, a gunhouse that overhangs swung off its ring.
-  pivots: { main: [[0, 64.88], [0, 43.32], [0, -52.57], [0, -74.13]] },
+await prepare(raised({
   name: 'Großer Kurfürst', script: 'build/prepare-kurfurst-hull.mjs',
-  src: 'assets/models/g.kurfurst-maximum-compressed.glb',
+  src: 'assets/models/GrosserKurfurst.glb',
   out: 'client/js/render/kurfurstHull.data.js',
-  credit: '"G.kurfürst" by Hhikj789 (https://skfb.ly/o7DPp), CC BY 4.0',
-  // 282 m over all and 11.1 m draught: the H-41 design's.
-  // At the owner's asking: she sat low beside the Bismarck, so her hull is made
-  // 3.5 m taller above her waterline (her side drawn out up to her deck,
-  // all over it lifted whole, and the heights below with her;
-  // build/raise-freeboard.mjs `raised`), her draught kept.
-  loa: 282, draught: 11.1, bow: '+z', groupDepth: 2,
-  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(paint), paintLines: [0, BOOT],
-  // Thinned no further than a hundred and fifty thousand faces (fewer, and
-  // her small fittings came out crumpled), her mountings no further than 8000.
+  credit: '"Grosser Kurfürst Battleship" by KojfDiscord, CC BY 4.0',
+  loa: 282, draught: 8.9, bow: '+z', groupDepth: 2,
+  bagsUp: true,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint, paintLines: [0, BOOT],
+  // Thinned no further than a hundred and fifty thousand faces, her
+  // mountings hardly at all: thinned hard, her 12.8 cm and 5.5 cm came out
+  // crumpled and their barrels worn thin.
   deckFallback: 5, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
-  // Whatever hangs clear of her goes.
+  weldHalves: true,
+  // Her weather deck, read off her as built (a column of rays at her side
+  // every 2 m, faired): read for itself it came and went where her fittings
+  // stand, and the planks with it, in bands across her deck.
+  deckRuns: [
+    { z: [-132, -128], y: 5.25 }, { z: [-128, -124], y: 5.23 }, { z: [-124, -120], y: 5.21 }, { z: [-120, -116], y: 5.19 },
+    { z: [-116, -112], y: 5.16 }, { z: [-112, -108], y: 5.14 }, { z: [-108, -104], y: 5.12 }, { z: [-104, -100], y: 5.1 },
+    { z: [-100, -96], y: 5.08 }, { z: [-96, -92], y: 5.07 }, { z: [-92, -88], y: 5.07 }, { z: [-88, -84], y: 5.07 },
+    { z: [-84, -80], y: 5.07 }, { z: [-80, -76], y: 5.07 }, { z: [-76, -72], y: 5.07 }, { z: [-72, -68], y: 5.07 },
+    { z: [-68, -64], y: 5.07 }, { z: [-64, -60], y: 5.07 }, { z: [-60, -56], y: 5.07 }, { z: [-56, -52], y: 5.07 },
+    { z: [-52, -48], y: 5.07 }, { z: [-48, -44], y: 5.07 }, { z: [-44, -40], y: 5.07 }, { z: [-40, -36], y: 5.07 },
+    { z: [-36, -32], y: 5.07 }, { z: [-32, -28], y: 5.07 }, { z: [-28, -24], y: 5.07 }, { z: [-24, -20], y: 5.07 },
+    { z: [-20, -16], y: 5.07 }, { z: [-16, -12], y: 5.07 }, { z: [-12, -8], y: 5.07 }, { z: [-8, -4], y: 5.07 },
+    { z: [-4, 0], y: 5.07 }, { z: [0, 4], y: 5.07 }, { z: [4, 8], y: 5.07 }, { z: [8, 12], y: 5.07 },
+    { z: [12, 16], y: 5.07 }, { z: [16, 20], y: 5.07 }, { z: [20, 24], y: 5.07 }, { z: [24, 28], y: 5.07 },
+    { z: [28, 32], y: 5.07 }, { z: [32, 36], y: 5.07 }, { z: [36, 40], y: 5.07 }, { z: [40, 44], y: 5.07 },
+    { z: [44, 48], y: 5.07 }, { z: [48, 52], y: 5.07 }, { z: [52, 56], y: 5.08 }, { z: [56, 60], y: 5.1 },
+    { z: [60, 64], y: 5.12 }, { z: [64, 68], y: 5.15 }, { z: [68, 72], y: 5.18 }, { z: [72, 76], y: 5.23 },
+    { z: [76, 80], y: 5.29 }, { z: [80, 84], y: 5.36 }, { z: [84, 88], y: 5.45 }, { z: [88, 92], y: 5.55 },
+    { z: [92, 96], y: 5.67 }, { z: [96, 100], y: 5.8 }, { z: [100, 104], y: 5.95 }, { z: [104, 108], y: 6.13 },
+    { z: [108, 112], y: 6.32 }, { z: [112, 116], y: 6.54 }, { z: [116, 120], y: 6.78 }, { z: [120, 124], y: 7.05 },
+  ],
   floaters: {},
-  // The model's flag, a flat sheet off her mainmast gaff on her centreline.
-  removeFaces: [{ node: 7, x: [-0.05, 0.05], y: [15, 45], z: [-38.2, -31] }],
+  // The game's crest plates on her bows (node 72, one a side by her stem), and
+  // her starboard stern anchor in its pocket: crumpled in the model, and her
+  // port quarter has none, so the port plating is copied across in its place.
+  // (Boxes in her metres before she is raised; raised() lifts them with her.)
+  removeFaces: [
+    { node: 72, x: [-3.6, 3.6], y: [4.6, 7.0], z: [130.4, 133.6] },
+    { x: [0.3, 6], y: [0.4, 6.2], z: [-139, -131.2] },
+  ],
+  mirrorBox: [{ x: [-6, -0.3], y: [0.4, 6.2], z: [-139, -131.2] }],
+  innards: {},
+  wireTubes: {},
   rigging: { y: 14 },
+  // Her turrets turn on their barbettes, the rings the model draws round them.
+  pivots: { main: [[0, 64.875], [0, 43.335], [0, -52.59], [0, -74.12]],
+    sec: [[-14.86, 0.94], [14.86, 0.95], [-13.67, -27.28], [13.65, -27.28]],
+    dp: [[-8.81, 19.72], [8.83, 19.73], [-11.23, 9.45], [11.26, 9.46], [-11.3, -7.55], [11.29, -7.55], [-11.28, -19.21], [11.26, -19.22], [-8.03, -30.84], [8.02, -30.82]],
+    aa55: [[0.04, 41.45], [-7.29, 31.81], [7.24, 31.85], [-7.84, 9.49], [7.87, 9.49], [-5.01, -33.57], [5.01, -33.54], [-0.01, -50.69]] },
+  // Pinned: moved onto their drums, the after 12.8 cm's worked-out rest swung to the beam.
+  rests: { sec: [0, 0, PI, PI], dp: [0, 0, 0, 0, 0, 0, PI, PI, PI, PI] },
   kinds: {
     main: { boxes: [
-      // Anton on her forecastle, trained ahead.
-      box(-7.5, 7.5, 4.3, 8.0, 55, 83, null, true),
-      // Bruno over it, whose barrels reach out over Anton's roof.
-      box(-8, 8, 7.6, 16.5, 32, 61, [{ z: [54, 74], y: [0, 8.0] }], true),
-      // Caesar superfiring aft over Dora, trained astern.
-      // Their gunhouses are run in with her decks, so they are taken face by face.
-      box(-8, 8, 7.0, 16.5, -71.5, -42.4, [{ z: [-83, -63], y: [0, 8.8] }], true),
-      box(-7.5, 7.5, 4.2, 8.8, -93.5, -63, null, true),
-    ], gun: { whole: true, tris: 4500, error: 0.004, rests: [0, 0, Math.PI, Math.PI] } },
-    sec: { auto: { regions: [{ x: [10.5, 18], y: [4, 12] }, { x: [-18, -10.5], y: [4, 12] }], size: [3, 10], minFaces: 300, gap: 0.12 },
-      gun: { whole: true, tris: 1600, error: 0.008 } },
-    // Her twin 5.5 cm and her quadruple 2 cm about her tower, her funnel and
-    // her after deckhouse, each found by its size and how finely it is drawn.
-    aa55: { auto: { regions: [{ x: [-14, 14], y: [7, 30], z: [-45, 32] }], size: [3.5, 5.5], height: [1.5, 4.5], minFaces: 1550, maxFaces: 2500, gap: 0.1 },
-      gun: { whole: true, tris: 800, error: 0.01 } },
-    aa20: { auto: { regions: [{ x: [-14, 14], y: [7, 30], z: [-45, 32] }], size: [1.5, 3.5], height: [1.5, 4.5], minFaces: 1900, maxFaces: 2300, gap: 0.1 },
-      gun: { whole: true, tris: 700, error: 0.01 } },
+      // Anton on her forecastle.
+      { x: [-7.7, 7.7], y: [6.6, 10.45], z: [53.5, 82.5], nodes: MAIN },
+      // Bruno over him, his barrels out over Anton's roof.
+      { x: [-7.7, 7.7], y: [9.8, 14.9], z: [32.5, 64], nodes: MAIN, not: [{ z: [53.5, 83], y: [0, 10.45] }] },
+      // Caesar superfiring aft over Dora, both trained astern.
+      { x: [-7.7, 7.7], y: [9.8, 14.9], z: [-72.5, -41.5], nodes: MAIN, not: [{ z: [-92, -54], y: [0, 10.45] }] },
+      { x: [-7.7, 7.7], y: [6.6, 10.45], z: [-92, -64.5], nodes: MAIN },
+    ], gun: { guns: 3, minLen: 4, tris: 8000, barrelTris: 600, rests: [0, 0, PI, PI] } },
+    // Her four twin 15 cm turrets on her upper deck.
+    sec: auto([87], [5, 11], { guns: 2, minLen: 2, tris: 6000, barrelTris: 400 }),
+    // Her ten twin 12.8 cm, five a side.
+    dp: auto([100, 101, 102], [5, 11], { guns: 2, minLen: 2, tris: 5000, barrelTris: 300 }),
+    // Her eight twin 5.5 cm.
+    aa55: auto([51, 52, 53], [3, 6], { guns: 2, minLen: 1, tris: 5000, barrelTris: 300 }),
+    // Her six twin 3.7 cm, her four 2 cm Vierlinge and her eight single 2 cm,
+    // each turned whole.
+    aa37: auto([73, 74], [2, 4], { whole: true, tris: 4000, error: 0.002 }),
+    aa20q: auto([55, 56], [1.8, 3.5], { whole: true, tris: 4000, error: 0.002 }),
+    aa20: auto([39], [0.5, 1.6], { whole: true, tris: 1500, error: 0.002 }, { minFaces: 200 }),
+    screw: auto([15, 89], [1.5, 6], undefined, { minFaces: 100 }),
   },
-}, { by: 3.5, deck: 2.7 });
-const raise = tall.reshape;
-// Her stern, keel to deck, plated again once she is raised: the model's is
-// torn -- her stern anchor's pocket cut into her quarter, sky showing through,
-// and her counter open either side of her centreline (her deck's underside
-// showed from aft and below), and forward of it her quarters open a side at a
-// time (her starboard side waterline to deck abreast z -96 to -108, her port
-// side under her waterline abreast z -112 to -121) -- and her raise drew it
-// out twice as tall. Her
-// stern anchor (node 7, on her starboard quarter) goes first, so her side is
-// read without it; then the pocket is plated over and she is lofted through her own sections
-// (build/loft-stern.mjs). Her rudders, screws and skegs are the model's.
-// The torn pocket on her quarters is first plated over in a fair patch
-// fitted to her plating round it, so her sections are read off fair plating.
-const POCKET = { z: [-136.6, -132.4], y: [-0.8, 5.3], fit: { z: [-137.5, -129.5], y: [-1.75, 6.25] } };
-const ANCHOR = { x: [0.85, 3.9], y: [-0.8, 10.1], z: [-135.1, -130.4] };
-const dropAnchor = (model) => {
-  const { P, T } = model;
-  const inA = (i) => P[i * 3] >= ANCHOR.x[0] && P[i * 3] <= ANCHOR.x[1] && P[i * 3 + 1] >= ANCHOR.y[0] && P[i * 3 + 1] <= ANCHOR.y[1] && P[i * 3 + 2] >= ANCHOR.z[0] && P[i * 3 + 2] <= ANCHOR.z[1];
-  const T2 = [], G2 = [], L2 = [], M2 = [];
-  for (let t = 0; t < T.length / 3; t++) {
-    const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
-    if (model.L[t] === 7 && v.every(inA)) continue;
-    T2.push(...v); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]);
-  }
-  console.log(`stern anchor: ${T.length / 3 - T2.length / 3} faces taken off`);
-  model.T = T2; model.G = G2; model.L = L2; model.M = M2;
-};
-await prepare({ ...tall, reshape: (model) => { const r = raise(model); dropAnchor(model); replateSide(model, POCKET); loftStern(model, { from: -92, end: -140 }); return r; } });
+}, { by: 1.5, deck: 4.7 }));

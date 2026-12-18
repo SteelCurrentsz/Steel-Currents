@@ -1290,6 +1290,11 @@ check('every gun on the Maya trains inside its stops, as her model was surveyed'
   surveyedArcsHold('maya');
 });
 
+check('every gun on the Großer Kurfürst trains inside its stops, as her model was surveyed', () => {
+  // Off KojfDiscord's model (Dec 2026): turrets, 15 cm, 12.8 cm and her light guns.
+  surveyedArcsHold('kurfurst');
+});
+
 check('a layer standing at a Takao gun looks out over it, round its arc and nowhere else', () => {
   // The gun camera is put up over the mounting and back along the line of
   // sight. On a ship with a turret at the foot of her bridge under another
@@ -5418,7 +5423,7 @@ check('the Hannover and the Admiral Ushakov are sold in the store under their fu
 // together by krissShip.js (the Ranger by carrier.js); the Aki a premium hull
 // in the store. And the Iowa, redrawn off the owner's Missouri.
 const END_NOV26 = [
-  { id: 'kurfurst', type: 'BB', nation: 'ger', era: 'wwii', link: 'https://skfb.ly/o7DPp', title: 'G.kurfürst', by: 'Hhikj789' },
+  { id: 'kurfurst', type: 'BB', nation: 'ger', era: 'wwii', link: 'https://sketchfab.com/3d-models/grosser-kurfurst-battleship-world-of-warships-a909ed024ffe4a6680d3fbe172ec7faf', title: 'Grosser Kurfürst Battleship (World of Warships)', by: 'KojfDiscord' },
   { id: 'hildebrand', type: 'CA', nation: 'ger', era: 'wwii', link: 'https://skfb.ly/oHuvE', title: 'The Third Reich Navy large cruiser HILDEBRAND', by: '全斗焕' },
   { id: 'beowulf', type: 'CA', nation: 'ger', era: 'wwii', link: 'https://skfb.ly/oHuvu', title: 'The Third Reich Navy large cruiser BEOWULF', by: '全斗焕' },
   { id: 'aki', type: 'BB', nation: 'jpn', era: 'premium', link: 'https://skfb.ly/psZAH', title: 'Japan Hybrid Warship Dewa(近江)', by: '全斗焕' },

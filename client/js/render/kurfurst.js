@@ -9,8 +9,9 @@
 // triple turrets on two hundred and eighty-two metres, a battleship Germany
 // drew and never laid down.
 //
-// Her hull, her upperworks and her mountings are the model -- "G.kurfürst" by Hhikj789,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-kurfurst-hull.mjs
+// Her hull, her upperworks and her mountings are the model -- "Grosser Kurfürst
+// Battleship" by KojfDiscord, under Creative Commons Attribution 4.0 (none of its
+// pictures used, nothing of the game it was made for left on her) -- cut by build/prepare-kurfurst-hull.mjs
 // (see build/kriss-hull.mjs), and put together by krissShip.js with her
 // armour and her insides.
 import * as D from './kurfurstHull.data.js';
@@ -23,7 +24,7 @@ const SHIP = krissShip({
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-80, 68], deck: 5.5, foot: -4.6, inset: 0.5, barbette: 6.4 },
+  armour: { citadel: [-82, 72], deck: 5.5, foot: -4.6, inset: 0.5, barbette: 6.4 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
