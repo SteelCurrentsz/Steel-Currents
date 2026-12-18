@@ -48,7 +48,11 @@ await prepare({
   hull: [45, 48, 75, 4],
   cutAll: true,
   // The game's stock flag, flown at her masthead: a flat 388-face cloth.
-  removeFaces: [{ node: 6, x: [-13.8, -13.4], y: [42.1, 43.8], z: [21.5, 24.0] }],
+  removeFaces: [{ node: 6, x: [-13.8, -13.4], y: [42.1, 43.8], z: [21.5, 24.0] },
+    // A bulkhead of her skeleton right across her at her bow (z 101.9), welded
+    // into her shell's run, stood out through her plating up to 1.6 m either
+    // side from her forefoot to her forecastle (18 Dec 2026).
+    { x: [-7.2, 7.2], y: [-8.8, 7.8], z: [101.5, 102.3], facing: 'z' }],
   kinds: {
     dp: { auto: { regions: [{}], nodes: [41, 50, 55, 56, 57], size: [3, 8], minFaces: 900, gap: 0.05 }, gun: { whole: true, tris: 1200, error: 0.01 } },
     pp8: { auto: { regions: [{}], nodes: [19, 20, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 77, 82, 83, 88, 91], size: [2.5, 6], minFaces: 5000, gap: 0.05 },
