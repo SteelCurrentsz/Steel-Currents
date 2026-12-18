@@ -434,6 +434,27 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   bit goes whole, then with whatever mesh it touches, `anchorBits`), so
   nothing is left floating where a piece came off.
 
+## Heavies press on, fall long, and can blow up (18 Dec 2026)
+
+- Tougher: `HEAVY_TOUGH` 2.8 (fires eat slower, sections heavier) and
+  `HEAVY_SOAK` 0.65 of every hit reaches her airframe (`hurtBomber`).
+- A heavy no longer falls out of the formation when `crippled`: shot about,
+  she stays with it and flies on for the target (`heavyDamage`); only her
+  engines all stopped (`parts.engine.hp <= 0`) bring her down, as `limp`.
+  The last machine no longer turns for home.
+- Her fall (`heavyFall` in crash.js, `startFall(..., heavy = true)`): every
+  kind is a long slant that steepens (a glide: `gl`, `tr`, `sk`, `sr`, and
+  `cap`, the steepest sink, sent as the 5th `cw` number), except a wing's
+  flat spin (`sd` of +-2; client: `ck === 'wing'` and `|sd| > 1.5`) and a
+  broken back's slow tumble. Pilot, limp (a ditching glide), fire, shot,
+  wing (spiral round the failing wing, or flat spin), tail/broke (the nose
+  goes down over seconds). game.js draws any `w.gl` as a glide.
+- Bomb bay: a round in low in her fuselage within `BAY_REACH` of `bayAt`'s
+  forward (`intoBay`; flak with no way in, 8%), while she has bombs aboard
+  (`bombsAboard`: `loads`, `carry - dropped`), adds to `a.bayHits` by what
+  arrived; from 2 the dice are thrown, at `BAY_SURE` (5) she goes: `how`
+  'blown' (burst, event `bayBlown`), and `heavyBlast` shakes her neighbours.
+
 ## Memory (iPad crashes, 18 Dec 2026)
 
 - iPad Safari closes a page that holds too much. A battle with heavies held

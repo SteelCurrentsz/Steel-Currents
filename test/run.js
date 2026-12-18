@@ -342,7 +342,7 @@ import {
   PART_BOX, HOLE_COST, MAX_HOLES,
   flightState, partHit, CUT_BITS, sectionGone,
 } from '../shared/airframe.js';
-import { stepFall, startFall, crashKind } from '../shared/crash.js';
+import { stepFall, startFall, crashKind, fallWire, fallFromWire } from '../shared/crash.js';
 import {
   // The sculpts the catapult seaplanes and the Wildcat were drawn as, which
   // the damage board still reads her parts off: what is built piece by piece
@@ -17933,6 +17933,70 @@ check('a heavy shot down goes down where everybody can see her, and how she went
   assert.ok(ev.f && ev.ck === 'pilot' && ev.cw, 'nothing says how to fly her down');
   const f = st.fallers.find((q) => q.id === ev.f);
   assert.ok(f && f.gl, 'the simulation is not flying her down as a glide');
+});
+
+check('a heavy comes down in a long slant, not a dive, and every way of going is different', () => {
+  const kinds = [['pilot', 0.3], ['limp', 0.3], ['fire', 0.3], ['shot', 0.6], ['wing', 0.3], ['wing', 0.9], ['tail', 0.4], ['broke', 0.2], ['broke', 0.7]];
+  const flat = startFall({ x: 0, y: 1000, z: 0, vx: 0, vy: -2, vz: 80 }, 'tail', 0.4);
+  let ft = 0; while (flat.y > 0 && ft < 400) { stepFall(flat, 0.05); ft += 0.05; }
+  const seen = new Set();
+  for (const [k, rnd] of kinds) {
+    const f = startFall({ x: 0, y: 1000, z: 0, vx: 0, vy: -8, vz: 80 }, k, rnd, 1, true);
+    let t = 0, sink3 = 0;
+    while (f.y > 0 && t < 300) { stepFall(f, 0.05); t += 0.05; if (Math.abs(t - 3) < 0.03) sink3 = -f.vy; }
+    assert.ok(f.y <= 0, `a heavy going down by ${k} was still up after 300 s`);
+    assert.ok(sink3 < 20, `three seconds after going by ${k} she was falling ${sink3.toFixed(0)} m/s`);
+    if (k === 'tail') assert.ok(t > ft * 1.5, `with her tail gone she was in after ${t.toFixed(0)} s, a fighter ${ft.toFixed(0)} s`);
+    seen.add(`${Math.round(t / 10)}:${Math.round(Math.hypot(f.x, f.z) / 500)}`);
+    // The wire flies the same fall on the screen.
+    const w = fallFromWire({ x: 0, y: 1000, z: 0, vx: 0, vy: -8, vz: 80 }, f.ck, fallWire(startFall({ x: 0, y: 1000, z: 0, vx: 0, vy: -8, vz: 80 }, k, rnd, 1, true)));
+    assert.ok(!!w.gl === !!f.gl, `the screen flies her ${k} fall another way`);
+  }
+  assert.ok(seen.size >= 6, `only ${seen.size} different falls out of ${kinds.length}`);
+});
+
+check('a heavy shot about presses on for her target, and only her engines stopping brings her down', () => {
+  const world = generateWorld(77, 'open_ocean');
+  const st = createState(world, { mode: 'deathmatch' });
+  const foe = addShip(st, { name: 'Foe', classId: 'fletcher', team: 1, index: 0 });
+  foe.x = 0; foe.z = 9000;
+  const bm = addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: -2000, count: 3 });
+  const a = bm.machines[1];
+  a.parts.wings.hp = a.parts.wings.max * 0.15;
+  a.parts.engine.hp = a.parts.engine.max * 0.1;
+  for (let i = 0; i < 30 * 5; i++) step(st, DT);
+  assert.ok(a.alive && !a.left, 'a machine with a wing shot about fell out of the formation');
+  assert.notEqual(bm.phase, 'home', 'a formation of shot-about heavies turned for home');
+  a.parts.engine.hp = 0;
+  let ev = null;
+  for (let i = 0; i < 30 * 2 && !ev; i++) {
+    ev = step(st, DT).find((e) => e.e === 'bomberDown' && e.i === bm.id);
+  }
+  assert.ok(ev && ev.ck === 'limp' && ev.cw && ev.cw.length >= 4, `her engines stopped, she came down by ${ev && ev.ck}`);
+});
+
+check('hits in a loaded bomb bay blow a heavy up in the air, and an empty bay does not', () => {
+  const run = (loaded) => {
+    const world = generateWorld(77, 'open_ocean');
+    const st = createState(world, { mode: 'deathmatch' });
+    const bm = addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: -2000, count: 3 });
+    if (!loaded) bm.loads = 0;
+    const a = bm.machines[0];
+    const bay = BOMBERS.lancaster.bayAt;
+    let n = 0;
+    for (; n < 60 && a.alive; n++) {
+      bm.aimed = a;
+      hurtBomber(st, bm, 12, 'fighters', { dx: 0, dy: -0.8, dz: bay[1], pen: 19 });
+    }
+    return { st, bm, a, n };
+  };
+  const full = run(true);
+  const ev = full.st.events.find((e) => e.e === 'bomberDown' && e.i === full.bm.id);
+  assert.ok(ev && ev.burst && ev.hw === 'blown', `her bay shot into, she went by ${ev && (ev.hw || ev.why)}`);
+  assert.ok(full.st.events.some((e) => e.e === 'bayBlown'), 'nothing said her bombs went up');
+  assert.ok(full.n > 2, `one hit in her bay blew her up`);
+  const empty = run(false);
+  assert.ok(!empty.st.events.some((e) => e.e === 'bayBlown'), 'an empty bay blew up');
 });
 
 check('a damaged aeroplane flies and fights worse for it', () => {

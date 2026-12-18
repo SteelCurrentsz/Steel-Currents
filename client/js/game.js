@@ -12420,13 +12420,22 @@ export class Battle {
       // Her fall: the same one the simulation flies (see crash.js).
       stepFall(w, dt);
       const track = Math.hypot(w.vx, w.vz);
-      if (w.ck === 'pilot') {
-        // Nobody flying her: she sits in her slow turn, banked for it, nose
-        // down the slope she is sliding down.
+      if (w.gl) {
+        // Gliding down (nobody flying her, or a heavy held as long as her
+        // crew can): she sits in her turn, banked for it, nose down the
+        // slope she is sliding down.
         const want = Math.atan2((w.tr || 0) * (w.sp || track), 9.81);
         w.bank += (want - w.bank) * Math.min(1, dt * 0.6);
         w.pitch = Math.atan2(w.vy, Math.max(1, track));
         w.heading = wrapAngle(Math.atan2(w.vx, w.vz));
+      } else if (w.ck === 'wing' && Math.abs(w.sd || 0) > 1.5) {
+        // A flat spin: round and round about her middle, her nose not far
+        // below the horizon, rocking a little as she goes.
+        const sd = Math.sign(w.sd);
+        w.heading = wrapAngle(w.heading + sd * 0.9 * dt);
+        w.pitch += (-0.3 - w.pitch) * Math.min(1, dt * 0.6);
+        w.rock = (w.rock || 0) + dt;
+        w.bank = sd * 0.25 + Math.sin(w.rock * 1.7) * 0.12;
       } else if (w.ck === 'wing') {
         // Into the spin, rolling toward the wing that went, the nose well
         // down and going round.

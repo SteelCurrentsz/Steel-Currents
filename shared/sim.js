@@ -19216,7 +19216,13 @@ const HEAVY_HP = 680;
  * before it takes her wing off.
  */
 const BOMBER_TOUGH = 1.6;
-const HEAVY_TOUGH = 2.0;
+const HEAVY_TOUGH = 2.8;
+/**
+ * And how much of what hits a heavy does her harm: four engines, spars built
+ * for a bomb load, armour and self-sealing tanks, ten men to put the fires
+ * out. Two thirds of it, so a formation takes a good deal of shooting.
+ */
+const HEAVY_SOAK = 0.65;
 
 /**
  * Her gun positions, and how hard they are to put out of action.
@@ -19704,19 +19710,15 @@ function heavyDamage(state, bm, dt) {
   }
   for (;;) {
     const live = bm.machines.filter((a) => a.alive && !a.left);
-    const bad = live.find((a) => airframeState(a).crippled);
+    // A heavy presses on. Shot about, slowed, a wing chewed and her turrets
+    // out, she stays in the formation and flies on for the target, and the
+    // formation slows for her; only with every engine stopped can she not
+    // keep her height, and then her crew put her down as gently as she
+    // will go (see crash.js, 'limp').
+    const bad = live.find((a) => a.parts.engine.hp <= 0);
     if (!bad) break;
-    // The last of her cannot fall out of a formation of one: she turns for
-    // home with whatever she has left, and can still be shot at all the way.
-    // She is not reported as lost, because she has not been lost -- and
-    // reporting her used to happen on every tick from here to the edge of the
-    // battlefield, because she was found crippled again the instant she was
-    // put back in the formation. One squadron of three sent a hundred and ten
-    // machines down.
-    if (live.length === 1) {
-      if (bm.phase !== 'home') { bm.phase = 'home'; bm.loads = 0; }
-      break;
-    }
+    // Every machine of her, the last one too: a formation of one with no
+    // engines is not going home.
     bad.left = true;
     loseHeavy(state, bm, bad, 'crippled');
   }
@@ -19788,13 +19790,78 @@ function loseHeavy(state, bm, a, why) {
       ev.burst = 1;
       downWire(ev, a, null);
     } else {
-      startFall(f, kind, state.rng(), wingSide(a));
+      startFall(f, kind, state.rng(), wingSide(a), true);
       ev.f = f.id;
       ev.vx = r(f.vx); ev.vy = r(f.vy); ev.vz = r(f.vz);
       downWire(ev, a, f);
     }
+    if (kind === 'blown' && a.bayBlown) heavyBlast(state, bm, a);
   } else downWire(ev, a, null);
   state.events.push(ev);
+}
+
+/**
+ * Her bomb load going up in the air takes her neighbours' paint off, and
+ * sometimes more: the machines either side of her in the vic catch the blast
+ * and the pieces.
+ */
+function heavyBlast(state, bm, a) {
+  for (const m of bm.machines) {
+    if (m === a || !m.alive || m.left) continue;
+    if (state.rng() > 0.6) continue;
+    const hit = hitAirframe(m, bm.perHp * (0.05 + state.rng() * 0.12), state.rng(), state.rng());
+    if (hit.lit) state.events.push({ e: 'planeFire', i: bm.id, x: r(bm.x), z: r(bm.z), team: bm.team });
+    if (hit.down) loseHeavy(state, bm, m, 'shot');
+  }
+}
+
+/**
+ * Whether a round that went into her went into her bomb bay, and her bombs
+ * with it. A known way in is measured against where her bay is (`bayAt`,
+ * along her, a few metres either way, low in her); a burst somewhere about her
+ * has a small chance of it.
+ */
+const BAY_REACH = 3.6;
+const BAY_WIDE = 2.2;
+const BAY_TOP = 0.5;
+function intoBay(state, bm, at) {
+  const b = BOMBERS[bm.bomberId] || {};
+  if (!b.bayAt) return false;
+  if (!at) return state.rng() < 0.08;
+  const sn = Math.sin(bm.heading), c = Math.cos(bm.heading);
+  const fore = at.dx * sn + at.dz * c;
+  const side = at.dx * c - at.dz * sn;
+  // Her bombs hang in the lower half of her fuselage: a round in over the
+  // top of her is in her cockpit or her dorsal turret, not her bay. (The
+  // bay's own height is in her model's frame, not this one.)
+  return Math.abs(side) < BAY_WIDE && Math.abs(fore - b.bayAt[1]) < BAY_REACH
+    && at.dy < BAY_TOP && at.dy > -3.5;
+}
+
+/**
+ * Bombs still aboard: what makes a hit in her bay a danger. A machine that
+ * has laid her stick has an empty bay, and nothing in it to go off.
+ */
+function bombsAboard(bm, a) {
+  if (!(bm.loads > 0) || bm.jet || bm.gunship) return false;
+  if (a.carry != null) return a.carry - (a.dropped || 0) > 0;
+  return true;
+}
+
+/**
+ * Hits in a loaded bay add up. One splinter in a bomb case does nothing; a
+ * few more, a fuse struck or the case torn open with the bay already alight,
+ * and the whole load goes. Each hit counts by what arrived (a rifle-calibre
+ * round a little, a cannon shell or a flak burst a good deal); from the
+ * second the dice are thrown, and past BAY_SURE she goes for certain.
+ */
+const BAY_SURE = 5;
+function bayHit(state, bm, a, damage) {
+  const unit = Math.max(1, (bm.perHp || HEAVY_HP) * 0.012);
+  a.bayHits = (a.bayHits || 0) + Math.min(1.5, damage / unit);
+  if (a.bayHits < 2) return false;
+  const p = a.bayHits >= BAY_SURE ? 1 : Math.min(0.6, 0.12 * (a.bayHits - 1) + (a.fire > 0.3 ? 0.15 : 0));
+  return state.rng() < p;
 }
 
 /** A four-engined bomber, as a weight arriving: several carrier aircraft's worth. */
@@ -20036,9 +20103,18 @@ export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
     // Where it went in on her, when that is known: a fighter holding his
     // sight on her tail is shooting her tail, on her cockpit her pilots.
     const aim = at ? aimOn(at, bm.heading, (HEAVY_AERO[bm.bomberId] || HEAVY_AERO.lancaster).span) : null;
-    const hit = hitAirframe(a, damage, state.rng(), state.rng(), aim, at && at.pen);
+    const hit = hitAirframe(a, damage * HEAVY_SOAK, state.rng(), state.rng(), aim, at && at.pen);
     bm.rang = hit.stopped;
-    if (hit.lit) {
+    // Into her bomb bay with her bombs still in it.
+    if (a.alive && !hit.stopped && damage > 0 && bombsAboard(bm, a) && intoBay(state, bm, at)
+      && bayHit(state, bm, a, damage)) {
+      a.alive = false;
+      a.how = 'blown';
+      a.bayBlown = true;
+      state.events.push({ e: 'bayBlown', i: bm.id, tm: bm.team, tk: state.tick });
+      loseHeavy(state, bm, a, 'shot');
+      bm.aimed = null;
+    } else if (hit.lit) {
       state.events.push({ e: 'planeFire', i: bm.id, x: r(bm.x), z: r(bm.z), team: bm.team });
     }
     if (hit.down) {

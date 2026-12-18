@@ -32,8 +32,9 @@ export function crashKind(why, how) {
  * velocity already; `rnd` is a number 0-1 from the simulation's own dice.
  * What is written onto `f` is what the screen is told (see `fallWire`).
  */
-export function startFall(f, kind, rnd, side = 0) {
+export function startFall(f, kind, rnd, side = 0, heavy = false) {
   f.ck = kind;
+  if (heavy && heavyFall(f, kind, rnd, side)) return f;
   const sp = Math.hypot(f.vx, f.vz);
   if (kind === 'pilot') {
     // Trimmed for the cruise and left: she holds her speed, wanders round in
@@ -61,9 +62,86 @@ export function startFall(f, kind, rnd, side = 0) {
   return f;
 }
 
+/**
+ * A heavy bomber's way down. Thirty tonnes of aeroplane with four engines
+ * and a big wing does not drop like a stone the moment she is done for: her
+ * pilots (or what is left of her trim) hold her as long as they can, and
+ * what follows is a long slanting fall, steepening as she goes -- a glide
+ * into the sea, a wide spiral round the wing that is failing, a burning
+ * slant, a flat spin. Only with her tail or her back gone does her nose
+ * drop, and even then it drops over seconds, not at once.
+ *
+ * Returns false for a kind it leaves to the ordinary fall ('blown').
+ */
+function heavyFall(f, kind, rnd, side) {
+  const sp = Math.hypot(f.vx, f.vz);
+  // A glide: `tr` her turn (rad/s), `sk` her sink now (m/s), `sr` how fast
+  // that steepens (m/s a second), `cap` the steepest she gets.
+  const glide = (tr, sk, sr, cap) => {
+    f.gl = 1;
+    f.sp = Math.max(45, sp);
+    f.hd = Math.atan2(f.vx, f.vz);
+    f.tr = tr;
+    f.sk = sk;
+    f.sr = sr;
+    f.cap = cap;
+    f.vy = Math.max(Math.min(f.vy, -0.5), -3);
+  };
+  const way = (rnd < 0.5 ? -1 : 1);
+  const r2 = (rnd * 7.31) % 1;
+  switch (kind) {
+    case 'pilot':
+      // Nobody at the controls: trimmed, wandering, letting down.
+      glide(way * (0.02 + r2 * 0.06), 1.5 + r2 * 1.5, 0.25 + r2 * 0.2, 28);
+      return true;
+    case 'limp':
+      // Engines gone or shot about: her crew hold her as straight and as
+      // flat as she will go and put her in the sea.
+      glide(way * r2 * 0.02, 2 + r2 * 2, 0.08 + r2 * 0.1, 12 + r2 * 6);
+      return true;
+    case 'fire':
+      // Burning: still flown, but the fire is eating her, and she slants
+      // down steeper every second.
+      glide(way * (0.01 + r2 * 0.05), 3 + r2 * 3, 0.5 + r2 * 0.6, 26 + r2 * 10);
+      return true;
+    case 'shot':
+      glide(way * (0.02 + r2 * 0.08), 3 + r2 * 4, 0.6 + r2 * 0.8, 24 + r2 * 14);
+      return true;
+    case 'wing':
+      if (rnd < 0.55) {
+        // A wide spiral round the wing that is going: banked hard toward
+        // it, losing height faster each turn.
+        glide((side || way) * (0.18 + r2 * 0.14), 5 + r2 * 3, 1.0 + r2 * 0.8, 34 + r2 * 8);
+      } else {
+        // A flat spin: she rotates round her middle and sinks, nose not far
+        // below the horizon. `sd` of two says flat to the screen.
+        f.dh = 0.5;
+        f.dv = 0.70;
+        f.sd = 2 * (side || way);
+        f.vy = Math.max(f.vy, -4);
+      }
+      return true;
+    case 'tail':
+    case 'broke':
+      if (kind === 'broke' && rnd < 0.35) {
+        // Her back gone: what is left tumbles, slowly for her size.
+        f.dh = 0.6;
+        f.dv = 0.65;
+        f.vy = Math.max(f.vy, -5);
+        return true;
+      }
+      // Her nose goes down because nothing holds it up, but over seconds:
+      // a slant that steepens into a dive.
+      glide(way * r2 * 0.05, 4 + r2 * 3, 1.8 + r2 * 1.4, 40 + r2 * 10);
+      return true;
+    default:
+      return false;
+  }
+}
+
 /** Her crash, as the few numbers the screen needs to fly the same one. */
 export function fallWire(f) {
-  if (f.gl) return [f.tr, f.sk, f.sr, f.sp];
+  if (f.gl) return f.cap ? [f.tr, f.sk, f.sr, f.sp, f.cap] : [f.tr, f.sk, f.sr, f.sp];
   if (f.dh) return [f.dh, f.dv, f.sd || 0];
   return undefined;
 }
@@ -72,9 +150,9 @@ export function fallWire(f) {
 export function fallFromWire(w, kind, cw) {
   w.ck = kind;
   if (!cw) return w;
-  if (kind === 'pilot') {
+  if (cw.length >= 4) {
     w.gl = 1;
-    [w.tr, w.sk, w.sr, w.sp] = cw;
+    [w.tr, w.sk, w.sr, w.sp, w.cap] = cw;
     w.hd = Math.atan2(w.vx, w.vz);
   } else {
     [w.dh, w.dv, w.sd] = cw;
@@ -91,7 +169,7 @@ export function stepFall(f, dt) {
     f.hd += f.tr * dt;
     // The nose drops a little more each second and she picks up speed down
     // the slope.
-    f.sk = Math.min(45, f.sk + f.sr * dt);
+    f.sk = Math.min(f.cap || 45, f.sk + f.sr * dt);
     f.sp = Math.min(140, f.sp + f.sr * 0.6 * dt);
     f.vx = Math.sin(f.hd) * f.sp;
     f.vz = Math.cos(f.hd) * f.sp;
