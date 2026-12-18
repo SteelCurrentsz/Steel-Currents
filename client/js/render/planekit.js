@@ -5770,7 +5770,7 @@ function b29Bomber() {
   g.userData.turrets = p.userData.turrets;
   g.userData.bomb = p.userData.bomb;
   g.userData.kind = 'silverplate';
-  fitOut(g, p, 'silverplate', { ...B29.bay, deep: 1.7 });
+  fitOut(g, p, 'silverplate', { ...B29.bay, deep: 1.7, tunnel: true });
   // Her doors open and her weapon goes, in battle as well as in the yard:
   // see Heavies.batch.
   g.userData.liftTrims = true;
@@ -5876,6 +5876,13 @@ function modelBomber(kind) {
   g.userData.kind = kind;
   g.userData.bayZ = bay ? (bay.z0 + bay.z1) / 2 : s.bay?.z;
   fitOut(g, p, kind, bay);
+  // In battle her doors open and her bombs go, on every machine of the
+  // formation, each by herself (see Heavies.batch): the bombs one by one off
+  // their crutches, the last hung first to go.
+  if (bay && p.userData.rack.length) {
+    g.userData.liftTrims = true;
+    g.userData.rackKind = 'stick';
+  }
   return g;
 }
 

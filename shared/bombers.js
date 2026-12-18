@@ -124,6 +124,9 @@ export const BOMBERS = {
     // Where each one is on her, [up, forward] in metres off her middle and
     // her centreline, as the owner's model has them (build/heavy-source.mjs).
     postAt: [[-0.23, 9.60], [0.83, -2.78], [-0.02, -9.51]],
+    // Where her bombs hang in her bay, [up, forward] in metres in the frame
+    // she is drawn in (her model's): what she drops leaves from there.
+    bayAt: [1.19, 3.53],
     guns: 8,
     calibre: '.303 in Browning',
     arcs: 'Nose 190°, dorsal 360°, tail 188°',
@@ -156,6 +159,9 @@ export const BOMBERS = {
     // Where each one is on her, [up, forward] in metres off her middle and
     // her centreline, as the owner's model has them (build/heavy-source.mjs).
     postAt: [[-1.25, 10.32], [1.52, 6.27], [-1.50, 0.42], [0.10, -10.55]],
+    // Where her bombs hang in her bay, [up, forward] in metres in the frame
+    // she is drawn in (her model's): what she drops leaves from there.
+    bayAt: [2.40, 3.40],
     guns: 13,
     calibre: '.50 in Browning M2',
     arcs: 'Chin 174°, dorsal 360°, ball 360°, tail 90°',
@@ -196,6 +202,9 @@ export const BOMBERS = {
     posts: ['upper', 'lower', 'aftupper', 'aftlower', 'tail'],
     // Where each one is on her, [up, forward] in metres off her middle.
     postAt: [[1.55, 6.30], [-1.58, 5.60], [1.55, -7.40], [-0.31, -13.00], [1.04, -19.20]],
+    // Where her bombs hang in her bay, [up, forward] in metres in the frame
+    // she is drawn in (her model's): what she drops leaves from there.
+    bayAt: [-0.49, 2.77],
     guns: 12,
     calibre: '.50 in Browning M2',
     arcs: 'Upper 360°, lower 360°, tail 60°',
@@ -228,6 +237,9 @@ export const BOMBERS = {
     // Where each one is on her, [up, forward] in metres off her middle and
     // her centreline, as the owner's model has them (build/heavy-source.mjs).
     postAt: [[1.07, 1.65], [-0.13, 8.05], [-1.19, -0.65]],
+    // Where her bombs hang in her bay, [up, forward] in metres in the frame
+    // she is drawn in (her model's): what she drops leaves from there.
+    bayAt: [1.70, 3.93],
     guns: 6,
     calibre: '20 mm MG FF, 7.92 mm MG 15',
     arcs: 'Dorsal 200°, nose 80°, gondola 70°',
@@ -259,6 +271,9 @@ export const BOMBERS = {
     // Where each one is on her, [up, forward] in metres off her middle and
     // her centreline, as the owner's model has them (build/heavy-source.mjs).
     postAt: [[0.80, 4.45], [-0.84, 4.12]],
+    // Where her bombs hang in her bay, [up, forward] in metres in the frame
+    // she is drawn in (her model's): what she drops leaves from there.
+    bayAt: [1.74, 2.10],
     guns: 5,
     calibre: '13 mm MG 131, 7.92 mm MG 81',
     arcs: 'Dorsal 110°, gondola 70° — hand-held',

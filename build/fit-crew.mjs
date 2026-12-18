@@ -35,9 +35,12 @@ const GUNNERS = {};
 // ---- the crew at their stations ------------------------------------------
 recordCrewFits(CREW);
 for (const kind of KINDS) {
+  const g = heavyBomber(kind);
+  // The jets and the gunship have no inside to walk.
+  if (!g.userData.aboard) continue;
   CREW[kind] = [];
   const t0 = Date.now();
-  heavyBomber(kind).userData.aboard(true);
+  g.userData.aboard(true);
   console.log(`${kind}: crew ${CREW[kind].map((f) => (f ? f.join('/') : 'out')).join('  ')} (${Date.now() - t0} ms)`);
 }
 recordCrewFits(null);

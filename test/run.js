@@ -79,7 +79,7 @@ import {
   sectionVolume, canFire, manGun, layGun, shootGun, lightMounts, layFloor,
   applyInput, secondaryShell, submerged, gunsDrowned, landStrike, hurtFlak, flakUp,
   mayFly, PILOT_HOLD, addBomber, bombAlt, hurtBomber, HEAVY_VIC, MAX_NOTCH,
-  flyBomber, holdJetGuns, dropStick, gunTurret, layGunship, GUNSHIP_ARC, BOMB_ALT, highBattery, hurtFlight,
+  flyBomber, leadFromLiving, heavyOffset, machineSlot, slotMask, holdJetGuns, dropStick, gunTurret, layGunship, GUNSHIP_ARC, BOMB_ALT, highBattery, hurtFlight,
   chargeMounts, dropCharges, setChargeDepth, sonarContact,
   stormSea, stepSeaway, seaOver, buffet, SWAMP_HOLD, LAMP_SEEN, freeboardOf, oneWay,
   landingFouled, touchdownOf, GROOVE, LANDING_CUT, torpedoKind, useSmoke, smokeBetween, SMOKE_LIFE,
@@ -33344,6 +33344,70 @@ check('five load outs are kept on the device, saved over, described and emptied'
   assert.ok(deleteLoadout(4));
   assert.equal(listLoadouts()[4], null);
   delete globalThis.localStorage;
+});
+
+check('a heavy squadron opens every bay before the run and lays her stick out of each machine in turn', () => pinned(() => {
+  const world = generateWorld(7731, 'open_ocean');
+  world.islands = [];
+  world.land = [];
+  const st = createState(world, { mode: 'deathmatch' });
+  const foe = addShip(st, { name: 'Foe', classId: 'fletcher', team: 1, index: 0 });
+  foe.x = 6000; foe.z = 0; foe.notch = 1;
+  const own = addShip(st, { name: 'Own', classId: 'fletcher', team: 0, index: 0 });
+  own.x = -12000; own.z = -14000; own.notch = 1;
+  const bm = addBomber(st, { bomberId: 'lancaster', team: 0, x: -6000, z: -12000, heading: 0 });
+  orderAttack(st, 0, 'bomber', bm.id, 'ship', foe.id);
+  const bay = BOMBERS.lancaster.bayAt;
+  let doorsAt = null, first = null;
+  const seen = new Set(), from = new Set();
+  for (let i = 0; i < 30 * 400 && bm.loads === 2; i++) {
+    step(st, DT);
+    if (bm.doors && doorsAt === null) doorsAt = st.t;
+    for (const q of st.shells) {
+      if (q.bomber !== bm.id || seen.has(q.id)) continue;
+      seen.add(q.id);
+      if (first === null) first = st.t;
+      // Where it left, in her own frame, matched to a machine's bay.
+      const sn = Math.sin(bm.heading), cs = Math.cos(bm.heading);
+      const dx = q.x - bm.x, dz = q.z - bm.z;
+      const at = { x: cs * dx - sn * dz, y: q.y - bm.y, z: sn * dx + cs * dz };
+      const k = bm.machines.findIndex((a) => {
+        const o = heavyOffset(bm, machineSlot(bm, a), 0);
+        return Math.hypot(at.x - o.x, at.y - o.y - bay[0], at.z - o.z - bay[1]) < 1.0;
+      });
+      assert.ok(k >= 0, `a bomb left from (${at.x.toFixed(1)}, ${at.y.toFixed(1)}, ${at.z.toFixed(1)}), out of no machine's bay`);
+      from.add(k);
+    }
+  }
+  assert.ok(first !== null, 'she never dropped');
+  assert.ok(doorsAt !== null && first - doorsAt >= 1, `her doors opened ${doorsAt} and the first bomb went at ${first}`);
+  assert.equal(from.size, 3, `the stick came out of ${from.size} of her three machines`);
+  // What is left in each bay goes on the wire, and is less than it was.
+  const w = buildSnapshot(st, 0, own.id).bombers.find((q) => q.i === bm.id);
+  assert.ok(Array.isArray(w.bk) && w.bk.length === 3 && w.bk.every((v) => v > 0 && v < 100), `bays left ${JSON.stringify(w.bk)}`);
+}));
+
+check('a squadron whose leader has gone down is followed and flown from the first machine still flying', () => {
+  const world = generateWorld(7731, 'open_ocean');
+  const st = createState(world, { mode: 'deathmatch' });
+  const own = addShip(st, { name: 'Own', classId: 'fletcher', team: 0, index: 0 });
+  const bm = addBomber(st, { bomberId: 'fortress', team: 0, x: 0, z: -9000, heading: 0 });
+  bm.machines[0].alive = false;
+  bm.machines[0].gone = true;
+  assert.equal(slotMask(bm) & 1, 0);
+  const o = heavyOffset(bm, 1);
+  const at = { x: bm.x + o.x, y: bm.y + o.y, z: bm.z + o.z };
+  // Taken from where that machine is, as the client puts him: she becomes the leader there.
+  assert.ok(flyBomber(st, own, { i: bm.id, x: at.x, y: at.y, z: at.z, h: bm.heading }));
+  assert.equal(machineSlot(bm, bm.machines[1]), 0, 'the next machine did not take the lead');
+  assert.ok(Math.hypot(bm.x - at.x, bm.z - at.z) < 1, 'the formation is not on the machine he took');
+  assert.equal(slotMask(bm) & 1, 1);
+  assert.equal(leadFromLiving(bm), false, 'a living leader was replaced');
+  // And the screen asks after her leading machine, not the leader's empty station.
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/const lead = leadStation\(mask\)[\s\S]{0,900}heavies\.push\(\{ \.\.\.bm, x: lx/.test(game),
+    'the squadron watched is still put at her leader\'s station');
+  assert.ok(/takeHeavy\(\)[\s\S]{0,1200}leadStation\(/.test(game), 'taking her still puts him at the leader\'s station');
 });
 
 check('a heavy squadron calls fighters off a carrier to escort it, and stands them down', () => {
