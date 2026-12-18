@@ -54,6 +54,14 @@ await prepare({
     // And the aerial frame between her funnels, flat bars the same.
     { node: 14, x: [-2.6, 1.0], y: [17.5, 24.6], z: [-14.3, 3.4] },
     { node: 67 },
+    // Her two boats slung outboard abreast her fore funnel (owner's asking,
+    // 18 Dec 2026): hulls, thwarts, covers and fittings (nodes 9, 15, 27,
+    // 12), and the davits' falls, struts, chocks and boarding ladders (node 14).
+    { x: [10.85, 13.5], y: [8.2, 10.6], z: [-8.0, 0.4] }, { x: [-13.5, -10.85], y: [8.2, 10.6], z: [-8.0, 0.4] },
+    { node: 14, x: [10.0, 13.5], y: [5.8, 10.8], z: [-10.6, 2.6] }, { node: 14, x: [-13.5, -10.0], y: [5.8, 10.8], z: [-10.6, 2.6] },
+    // And the davits (node 37).
+    { node: 37, x: [10.3, 13.5], y: [5.2, 11.0], z: [-8.2, 1.6] }, { node: 37, x: [-13.5, -10.3], y: [5.2, 11.0], z: [-8.2, 1.6] },
+    { node: 12, x: [10.8, 13.5], y: [8.2, 10.6], z: [-8.0, 0.4] }, { node: 12, x: [-13.5, -10.8], y: [8.2, 10.6], z: [-8.0, 0.4] },
     { node: 58, x: [4.5, 7.7], y: [7.6, 9.5], z: [-88.7, -66.7] },
     { node: 59, x: [-7.7, -4.5], y: [7.6, 9.5], z: [-88.7, -66.7] },
     { node: 7, x: [4.5, 7.7], y: [7.6, 9.5], z: [-88.7, -66.7] },
