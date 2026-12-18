@@ -41,6 +41,7 @@ import { simplifier, decimate as decimateWith } from './sculpt-source.mjs';
 import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } from './sculpt.mjs';
 import { measureLines } from './sculpt-parts.mjs';
 import { satsumaPalette, satsumaWaterline } from './satsuma-recolour.mjs';
+import { cleanDeck } from './deck-clean.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -542,7 +543,25 @@ const PAL = palette(+(process.env.PALETTE || 40));
 const LIFT = +(process.env.LIFT || 1.1);
 const PALETTE = PAL.cent.map((c) => c.map((v) => Math.round(toLin(Math.min(1, v * LIFT)) * 255)));
 // In the Satsuma's colours (Dec 2026 remake pass): see satsuma-recolour.mjs.
-const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT });
+const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT, as: fordAs(PAL.cent) });
+// Her colours as the Nimitz wears them (18 Dec 2026, the owner's "fix the
+// coloring"): the model's own shades the Satsuma palette keeps for their
+// colour, picked by colour (the palette's order is k-means'), are the
+// Nimitz's: her rust-red and warm greys her greys, and her life-raft
+// canisters, orange and red-lead brown in the model, the Nimitz's white
+// (under her waterline satsumaWaterline paints every face her bottom's red).
+function fordAs(cent) {
+  const as = {};
+  cent.forEach(([r, g, b], k) => {
+    const s = Math.max(r, g, b) - Math.min(r, g, b), l = (r + g + b) / 3;
+    if (s > 0.06 && s < 0.2 && r > b + 0.06 && l < 0.45) as[k] = 'steel';
+    else if (s > 0.06 && s < 0.14 && r > b + 0.06 && l < 0.7) as[k] = 'grey';
+  });
+  return as;
+}
+for (const [k, [r, g, b]] of PAL.cent.entries()) {
+  if (((r > 0.9 && g > 0.45 && g < 0.7) || (r > 0.55 && r < 0.8 && g > 0.25 && g < 0.4)) && b < 0.12) PALETTE[k] = [0xe3, 0xe1, 0xde].map((v) => Math.round(toLin(v / 255) * 255));
+}
 
 // ---- what is hers and what trains ------------------------------------------------------
 /** The runs of faces of the pieces `set` that hang together, each with its box. */
@@ -1241,7 +1260,10 @@ let DECK_MESH = null;
     }
     done.set(next);
   }
-  const jpg = await sharp(img, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+  // Her markings laid again in clean paint on a clean deck (deck-clean.mjs):
+  // the model's grime over them read as a dark deck with no lines on it.
+  const clean = cleanDeck(img, W, H);
+  const jpg = await sharp(clean, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
   if (process.env.DECKPIC) writeFileSync(process.env.DECKPIC, jpg);
   DECK_MESH = {
     y: M.y, x0: +M.x0.toFixed(3), z0: +M.z0.toFixed(3), w: +(W * DECK_PX).toFixed(3), h: +(H * DECK_PX).toFixed(3),
