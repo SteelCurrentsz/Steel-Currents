@@ -231,6 +231,13 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(answer(req, keyOf(req), { wait: fresh.has(e.clientId) }));
 });
 
+function isBotCheck(res, key) {
+  if (res.headers.get('cf-mitigated')) return true;
+  if (/cloudflare/i.test(res.headers.get('server') || '') && [403, 429, 503].includes(res.status)) return true;
+  // Anything but the page itself that comes back as a page.
+  return key !== HOME && /text\/html/i.test(res.headers.get('content-type') || '');
+}
+
 async function answer(req, key, { wait = false, onNet = null } = {}) {
   const cache = await caches.open(CACHE);
   const stored = () => cache.match(key).then(unpacked);
@@ -243,7 +250,17 @@ async function answer(req, key, { wait = false, onNet = null } = {}) {
     const hit = await stored();
     if (hit && hit.headers.get(STAMP) === OFFLINE.version) return hit;
   }
-  const net = fetch(req).then((res) => {
+  const net = fetch(req).then(async (res) => {
+    // A bot check (Cloudflare) answering in a file's place is not the file: a
+    // module that came back as its page left a white screen, and one put
+    // away would have kept it. Answer from the store when it has the file
+    // (so the check is not even shown for a page already kept); with none,
+    // the page itself goes through, so the check can be done.
+    if (isBotCheck(res, key)) {
+      const hit = await stored();
+      if (hit) return hit;
+      return res;
+    }
     if (res.ok && res.type === 'basic') cache.put(key, forStore(key, res.clone())).catch((err) => { if (isFull(err)) full = true; });
     return res;
   });
