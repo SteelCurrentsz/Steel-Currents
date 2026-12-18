@@ -791,11 +791,20 @@ export async function prepare(cfg) {
     {
       const SIDE = ISL.port ? -1 : 1;
       const face = new Float32Array(plan.nz).fill(99);
+      // `snug`: her runway runs right up to her island's walls -- read off
+      // what stands on her deck (her walls' feet, FD + 0.15 to FD + 2.5),
+      // not off a yard or bracket hung out over it higher up, by points
+      // that are themselves inside her face, a metre either way. Read the
+      // old way, a bracket 4 m up stopped the Enterprise's runway a metre
+      // short of her island for twelve metres, and the deck under it, taken
+      // up with her flight deck, left a slot down to her gallery.
+      const SN = ISL.snug, Y0 = SN ? 0.15 : 0.8, Y1 = SN ? 2.5 : 6;
       for (let t = 0; t < nf; t++) {
         const v = [0, 1, 2].map((k) => T[t * 3 + k] * 3);
         const cx = (P[v[0]] + P[v[1]] + P[v[2]]) / 3, cy = (P[v[0] + 1] + P[v[1] + 1] + P[v[2] + 1]) / 3, cz = (P[v[0] + 2] + P[v[1] + 2] + P[v[2] + 2]) / 3;
-        if (!inIsland(cx, cz) || SIDE * cx > SIDE * ISL.face || cy < FD + 0.8 || cy > FD + 6) continue;
+        if (!inIsland(cx, cz) || SIDE * cx > SIDE * ISL.face || cy < FD + Y0 || cy > FD + Y1) continue;
         for (const q of v) {
+          if (SN && SIDE * P[q] > SIDE * ISL.face) continue;
           const kk = Math.round((P[q + 2] - plan.z0) / plan.dz);
           if (kk >= 0 && kk < plan.nz) face[kk] = Math.min(face[kk], -SIDE * P[q]);
         }
@@ -804,7 +813,8 @@ export async function prepare(cfg) {
         const z = plan.z0 + k * plan.dz;
         if (z <= ISL.z0 + 1 || z >= ISL.z1 - 1) continue;
         let f = 99;
-        for (let d = -12; d <= 12; d++) if (k + d >= 0 && k + d < plan.nz) f = Math.min(f, face[k + d]);
+        const W = SN ? 2 : 12;
+        for (let d = -W; d <= W; d++) if (k + d >= 0 && k + d < plan.nz) f = Math.min(f, face[k + d]);
         const edge = ISL.port ? plan.port : plan.stbd;
         if (f < edge[k]) edge[k] = Math.max(f - 0.05, 4);
       }

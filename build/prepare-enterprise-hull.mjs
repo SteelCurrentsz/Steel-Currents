@@ -48,12 +48,19 @@ await prepare({
   decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.0008, amax: 2.0,
   // Whatever hangs clear of her goes.
   floaters: {},
+  // The War Thunder skeleton's bulkheads and low decks share her plating's
+  // nodes (48, 49): only they go. At her bow they stood out through her side
+  // as fins from her flight deck down through her boot topping.
+  innards: { runs: [48, 49] },
   rigging: { y: 20 },
   // The model's middle is a quarter of a metre to port of her hull's, her
   // island and galleries hung out further to starboard.
   shiftX: 0.23,
   // Her island to starboard, at her deck edge.
-  carrier: { minY: 12, island: { x0: -20, x1: -6.0, z0: -25, z1: 47.5, face: -6.4 } },
+  // `tol` 0.12: her flight deck is drawn at two heights 9.5 cm apart (16.05
+  // and 16.145 m); at 0.08 the upper plates stayed on, level with her runway,
+  // and showed through it in grey patches along her deck edges.
+  carrier: { minY: 12, tol: 0.12, island: { x0: -20, x1: -6.0, z0: -25, z1: 47.5, face: -6.4, snug: true } },
   kinds: {
     // Her eight 5"/38 singles, two in each sponson at the corners of her
     // flight deck, each trained out on her beam.
