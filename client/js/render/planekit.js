@@ -5979,6 +5979,7 @@ function fitOut(g, p, kind, bay) {
   g.userData.aboard = (on) => {
     const it = fit();
     for (const q of skin) q.o.material = q.solid;
+    it.cutOpen?.(!!on);
     it.group.visible = !!on;
     if (it.lining) it.lining.visible = !!on;
     return it.walk;

@@ -346,7 +346,7 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
   // What the model has inside her where her inside now is -- the wing's skins
   // carried through her fuselage, the roots of her engine bearers -- is taken
   // out of this copy of her, so it does not stand through her cabin.
-  clearInside(p, S);
+  const cuts = clearInside(p, S);
 
   // ---- the lining, with her glazing left open --------------------------------
   // Shaded a little darker low down and toward her ends, and panel by panel,
@@ -841,7 +841,12 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
     humps, walls, things,
     start: [0, floor[start], S[start].z],
   };
-  return { group, lining, walk, crew };
+  // Her airframe cut clear of her cabin is worn only while a man is aboard
+  // her: seen from outside, the cut left holes in her skin and the ends of
+  // what had run through her showing black. Her whole one goes back on now.
+  const cutOpen = (on) => { for (const c of cuts) c.o.geometry = on ? c.cut : c.full; };
+  cutOpen(false);
+  return { group, lining, walk, crew, cutOpen };
 }
 
 /**
@@ -853,7 +858,8 @@ export function buildInterior({ kind, p, spec, bay = null, seed = 1, fits = null
  * own; the one every other copy of her shares is left as it was.
  */
 function clearInside(p, S) {
-  if (S.length < 3) return;
+  const done = [];
+  if (S.length < 3) return done;
   const z0 = S[0].z;
   const TAU = Math.PI * 2;
   const inside = (x, y, z) => {
@@ -908,7 +914,7 @@ function clearInside(p, S) {
     if (!cuts) CUT_CACHE.set(geo, (cuts = new Map()));
     if (cuts.has(key)) {
       const g = cuts.get(key);
-      if (g) { o.userData.fullGeometry = geo; o.geometry = g; }
+      if (g) { o.userData.fullGeometry = geo; o.geometry = g; done.push({ o, full: geo, cut: g }); }
       continue;
     }
     // Every attribute, written out face by face: a face that crosses her
@@ -992,7 +998,9 @@ function clearInside(p, S) {
     g.setIndex(keep);
     cuts.set(key, g);
     o.geometry = g;
+    done.push({ o, full: geo, cut: g });
   }
+  return done;
 }
 /** Cut geometries by the source geometry they were cut from (see clearInside). */
 const CUT_CACHE = new WeakMap();
