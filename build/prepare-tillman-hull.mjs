@@ -29,6 +29,8 @@ const OUT = 'client/js/render/tillmanHull.data.js';
 const auto = (names, size, gap, gun, more) => ({ auto: { regions: [{}], names, size, minFaces: 20, gap, ...more }, gun });
 
 await prepare({
+  // Each turns on the middle of its own round base (the ring survey, build/turn-audit.html).
+  pivots: { main: [[0, 77.59], [0, 55.55], [0, -50.92], [0, -74.28]] },
   name: 'Tillman', script: 'build/prepare-tillman-hull.mjs',
   src: 'assets/models/us_super_battleship_rhodeisland-maximum-compressed.glb',
   out: OUT,

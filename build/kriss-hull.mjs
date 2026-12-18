@@ -1213,6 +1213,14 @@ export async function prepare(cfg) {
       if (box.minLen && Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(P[v[a]] - P[v[b]], P[v[a] + 1] - P[v[b] + 1], P[v[a] + 2] - P[v[b] + 2]))) < box.minLen) continue;
       // `minY`: only faces wholly at least that high.
       if (box.minY !== undefined && Math.min(P[v[0] + 1], P[v[1] + 1], P[v[2] + 1]) < box.minY) continue;
+      // `facing: 'x' | 'y' | 'z'`: only faces whose normal lies within
+      // twenty-five degrees of that axis (a transverse bulkhead's, 'z').
+      if (box.facing) {
+        const e1 = [0, 1, 2].map((k) => P[v[1] + k] - P[v[0] + k]), e2 = [0, 1, 2].map((k) => P[v[2] + k] - P[v[0] + k]);
+        const nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+        const a2 = Math.hypot(...nn);
+        if (!a2 || Math.abs(nn['xyz'.indexOf(box.facing)]) / a2 < 0.9) continue;
+      }
       if (box.upright || box.thin) {
         const e1 = [0, 1, 2].map((k) => P[v[1] + k] - P[v[0] + k]), e2 = [0, 1, 2].map((k) => P[v[2] + k] - P[v[0] + k]);
         const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
@@ -2698,11 +2706,16 @@ export async function prepare(cfg) {
   // seated there, it swung off its ring when trained (see the ring survey,
   // build/turn-audit.html).
   // Over a kind's own `pivots`, a ship's entry wins where it is not null.
+  // `rests: { kind: [rad | null] }` on the ship, KINDS order: which way each
+  // mounting faces stowed, over the kind's own. A mounting is otherwise faced
+  // towards its furthest point from its pivot, and a pivot moved to the middle
+  // of its round base can make that the back of its gunhouse.
   const withPivots = (kind, spec) => {
-    const p = cfg.pivots && cfg.pivots[kind];
-    if (!spec || !p) return spec;
-    const own = spec.pivots || [];
-    return { ...spec, pivots: p.map((v, i) => v || own[i] || null) };
+    const p = cfg.pivots && cfg.pivots[kind], r = cfg.rests && cfg.rests[kind];
+    if (!spec || (!p && !r)) return spec;
+    const own = spec.pivots || [], ownR = spec.rests || [];
+    return { ...spec, ...(p ? { pivots: p.map((v, i) => v || own[i] || null) } : {}),
+      ...(r ? { rests: r.map((v, i) => (v ?? ownR[i] ?? spec.rest)) } : {}) };
   };
   function gunKind(kind, spec) {
     CUR_KIND = kind;

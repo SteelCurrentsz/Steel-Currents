@@ -25,6 +25,10 @@ const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 
 const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box(-x1, -x0, y0, y1, z0, z1, p)];
 
 await prepare({
+  // Each turns on the middle of its own round base (the ring survey, build/turn-audit.html).
+  pivots: { main: [[0, 62.33], [0.02, 43.86], [0, -55.84]], sec: [[9.04, 20.48], [-9.03, 20.5], [9.09, 8.95], [-9.09, 8.95], [9.06, -4.37], [-9.06, -4.37]] },
+  // Each stowed as before its pivot moved (kriss-hull `rests`).
+  rests: { sec: [2.9119, -2.8688, 2.9777, -2.4721, -0.0683, 0.1308] },
   name: 'B-65', script: 'build/prepare-b65-hull.mjs',
   src: 'assets/models/ijn_super_heavy_cruiser_kumotori-maximum-compressed.glb',
   out: 'client/js/render/b65Hull.data.js',

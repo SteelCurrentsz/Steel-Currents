@@ -15,6 +15,8 @@ import { prepare } from './kriss-hull.mjs';
 import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
+  // Each turns on the middle of its own round base (the ring survey, build/turn-audit.html).
+  pivots: { tubes: [[0, 1.9], [0.02, -11.54]] },
   name: 'Yugumo', script: 'build/prepare-yugumo-hull.mjs',
   src: 'assets/models/japanese_destroyer_yugumo-maximum-compressed.glb',
   out: 'client/js/render/yugumoHull.data.js',

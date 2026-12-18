@@ -782,6 +782,17 @@ before picking, and take only your own side's:
   the Shikishima, `KZ` for the Satsuma); her 15.5 cm take `ahead` 0.77.
   Only their `main` mountings were spliced into the three ships' hull and
   skin data.
+  Third pass (Dec 2026, the owner's Roma: "every ship needs that correct
+  pivoting"): every mounting of every ship turns on the middle of its own
+  round base (gunhouse drum or barbette, `fcx`/`fcz` in the survey), else
+  the hull ring. The survey reads the ship as drawn, and a mounting is drawn
+  turned by its class's stow less the rest its data was cut at, so a reading
+  off a mounting whose class `rest`/`angle` differs from its data `rest` is
+  in a turned frame: set the class stow to the data rest for the survey,
+  then put it back. A pivot moved forward or aft can flip the rest kriss-hull
+  works out (toward the mounting's furthest point), so a ship's script can
+  pin it: `rests: { kind: [rad | null] }`, as `pivots`. After a move, the
+  class's `gun.reach` follows the build log's muzzle reach (a test).
 
 ## Fix pass (13 Dec 2026, the owner's list of holes, wires and removals)
 

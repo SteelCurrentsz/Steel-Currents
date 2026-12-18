@@ -28,7 +28,7 @@ const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names,
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
-  pivots: {main: [[0.0, 61.12], [0.0, 44.22], [0.0, -51.0], [0.0, -67.01]]},
+  pivots: { main: [[0.0, 61.12], [0.0, 44.22], [0.0, -51.0], [0.0, -67.01]], sec: [[-11.22, 18.9], [11.23, 18.9], [-11.23, 10.57], [11.23, 10.52], [-10.33, -32.96], [10.27, -32.97], [-9.68, -40.84], [9.67, -40.84]] },
   name: 'Hildebrand', script: 'build/prepare-hildebrand-hull.mjs',
   src: 'assets/models/the_third_reich_navy_large_cruiser_hildebrand-maximum-compressed.glb',
   out: 'client/js/render/hildebrandHull.data.js',
