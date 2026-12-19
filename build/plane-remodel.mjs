@@ -155,7 +155,15 @@ function comps() {
 }
 comps();
 const ctxOf = (t) => ({
-  t, c: cen(P, t), node: nodeName(raw.L[t]), parent: nodeName(parentOf.get(raw.L[t]) ?? 0),
+  t, c: cen(P, t),
+  // The middle of the face as the model has it (its own metres and axes).
+  get m() { return cen(raw.P, t); },
+  // How far the face itself reaches along each axis (her level frame).
+  get ext() {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < 3; k++) { const v = raw.T[t * 3 + k]; for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], P[v * 3 + c]); hi[c] = Math.max(hi[c], P[v * 3 + c]); } }
+    return hi.map((v, c) => v - lo[c]);
+  }, node: nodeName(raw.L[t]), parent: nodeName(parentOf.get(raw.L[t]) ?? 0),
   ni: raw.L[t], mat: raw.M[t], matName: (MATS[raw.M[t]] || {}).name || '', comp: COMP[t],
   // The middle of the face in her picture (0..1, as glTF lays it).
   get uv() {
@@ -813,8 +821,23 @@ function glaze({ seg = 'body', from = ['body'], z0, z1, step = 0.08, sill, sillA
   return hoops.length;
 }
 
+/** A point as the model has it, in her level frame. */
+function toLevel(p) {
+  const A = [p[0], p[1], p[2]];
+  turn(A);
+  if (K.pitch) {
+    const c = Math.cos(K.pitch), s = Math.sin(K.pitch), y = A[1], z = A[2];
+    A[1] = y * c - z * s; A[2] = y * s + z * c;
+  }
+  const o = [(A[0] - fr.o[0]) * fr.S, (A[1] - fr.o[1]) * fr.S, (A[2] - fr.o[2]) * fr.S + (K.dz || 0)];
+  if (K.stretch) {
+    const { from, span } = K.stretch, k = (span / 2 - from) / (K.span / 2 - from), a = Math.abs(o[0]);
+    if (a > from) o[0] = Math.sign(o[0]) * (from + (a - from) * k);
+  }
+  return o;
+}
 const api = {
-  K, GEO, geoOf, boxOf, triList, heights, section, addTri, quad, lathe, slab, tank, glaze,
+  K, GEO, toLevel, geoOf, boxOf, triList, heights, section, addTri, quad, lathe, slab, tank, glaze,
   wingFrame, formers, engine, borrowLeg, oldPiece, LEGS, V3, r3, P, keep, SEG, TAGS, raw, COMP,
   /** Move every point of a piece (level frame). */
   shift(seg, fn) { const g = GEO[seg]; for (let i = 0; i < g.P.length; i += 3) { const p = fn([g.P[i], g.P[i + 1], g.P[i + 2]]); g.P[i] = p[0]; g.P[i + 1] = p[1]; g.P[i + 2] = p[2]; } },

@@ -24028,7 +24028,7 @@ check('the Graf Zeppelin flies the owner\'s Messerschmitt and Stukas, each with 
       const p = build(g, 0, 0, 0, 0, folded, {});
       g.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(g, true);
-      assert.ok(b.min.y > -0.05 && b.min.y < 0.1, `the ${k} stands at ${b.min.y.toFixed(2)} m, not on her wheels`);
+      assert.ok(b.min.y > -0.05 && b.min.y < 0.1, `the ${k} stands at ${b.min.y.toFixed(2)} m, not on her wheels${folded ? " (folded)" : ""}`);
       if (!folded) assert.ok(Math.abs(b.max.x - b.min.x - (k === 'bf109' ? 11.08 : 13.8)) < 0.3, `the ${k} is the wrong span`);
       for (const s of [p.userData.store, ...(p.userData.wingStores || [])].filter(Boolean)) {
         const sb = new THREE.Box3().setFromObject(s, true);
@@ -24086,7 +24086,7 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
       const p = build(g, 0, 0, 0, 0, folded, {});
       g.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(g, true);
-      assert.ok(b.min.y > -0.05 && b.min.y < 0.1, `the ${k} stands at ${b.min.y.toFixed(2)} m, not on her wheels`);
+      assert.ok(b.min.y > -0.05 && b.min.y < 0.1, `the ${k} stands at ${b.min.y.toFixed(2)} m, not on her wheels${folded ? " (folded)" : ""}`);
       const w = b.max.x - b.min.x;
       if (!folded || k === 'dauntless') assert.ok(Math.abs(w - span) < 0.2, `the ${k} is ${w.toFixed(2)} m across`);
       else assert.ok(w < span * 0.5, `the folded ${k} is ${w.toFixed(2)} m across`);
@@ -24101,7 +24101,18 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
       p.traverse((o) => { if (/^gear[LRT]$/.test(o.name)) legs.push(o); });
       assert.equal(legs.length, k === 'dauntless' ? 2 : 3, `the ${k} has the wrong legs`);
       const shown = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
-      assert.ok(!legs.some(shown), `the ${k}'s legs do not come up`);
+      if (k === 'hellcat') {
+        // Hers are her model's own and fold into her wells, their doors
+        // closing them: drawn, but up inside her, well clear of the deck.
+        const low = (o) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o, true).min.y; };
+        for (const o of legs) {
+          const up = low(o);
+          p.userData.gear(0);
+          const down = low(o);
+          p.userData.gear(1);
+          assert.ok(shown(o) && up > down + (o.name === 'gearT' ? 0.1 : 0.9), `the ${k}'s ${o.name} does not come up into her (lowest ${down.toFixed(2)} m down, ${up.toFixed(2)} m up)`);
+        }
+      } else assert.ok(!legs.some(shown), `the ${k}'s legs do not come up`);
     }
   }
 });

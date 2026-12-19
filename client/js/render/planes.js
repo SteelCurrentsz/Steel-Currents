@@ -671,6 +671,13 @@ function withDisc(blades, radius) {
   pos.set(bp.array, 0); nor.set(bn.array, 0); col.set(bc.array, 0);
   pos.set(rp.array, nb * 3);
   for (let i = 0; i < nr; i++) nor[(nb + i) * 3 + 2] = 1;
+  // A textured airscrew keeps her pictures; the disc has none (green 255).
+  if (blades.attributes.uv) {
+    const uv = new Float32Array((nb + nr) * 2);
+    uv.set(blades.attributes.uv.array, 0);
+    for (let i = 0; i < nr; i++) col[(nb + i) * 3 + 1] = 255;
+    prop.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
   const idx = Array.from(blades.index.array);
   const bi = idx.length;
   for (let i = 0; i < ring.index.count; i++) idx.push(nb + ring.index.getX(i));
@@ -1037,8 +1044,12 @@ function hellcatFlightModel() {
   }];
   for (const k of ['gearL', 'gearR', 'gearT']) {
     const spec = HELLCAT[k];
+    // Her own legs turn about a slant (an axis given as a vector): down off
+    // the deck, back up to where the model stows them, and stay drawn there.
+    const slant = Array.isArray(spec.axis);
     parts.push({
-      name: k, axis: spec.axis, open: spec.up, gear: true, tuck: spec.tuck || 0, slide: 0,
+      name: k, axis: slant ? 'x' : spec.axis, axisV: slant ? new THREE.Vector3().fromArray(spec.axis).normalize() : null,
+      open: spec.up, gear: true, stow: !!spec.stow, tuck: spec.tuck || 0, slide: 0,
       at: at(k), rot: hellcatRest(k), geo: geos[k], mats: [mat],
     });
   }
@@ -1150,7 +1161,7 @@ function devastatorFlightModel() {
   for (const k of ['gearL', 'gearR']) {
     const spec = DEVASTATOR[k];
     parts.push({
-      name: k, axis: spec.axis, open: spec.up, gear: true, tuck: spec.tuck || 0, slide: 0,
+      name: k, axis: spec.axis, open: spec.up, gear: true, stow: true, tuck: spec.tuck || 0, slide: 0,
       at: at(k), rot: devastatorRest(k), geo: geos[k], mats: [mat],
     });
   }
@@ -1940,7 +1951,8 @@ export class Flights {
       else if (q.spec.brake) ang = q.spec.open * brake * brake * (3 - 2 * brake);
       else if (q.spec.gear) {
         // Up, with the doors shut over it: not drawn. See planekit's gearRig.
-        if (gear >= 0.985) continue;
+        // (A leg that carries its own door, folded into her wing, stays.)
+        if (gear >= 0.985 && !q.spec.stow) continue;
         const e = gear * gear * (3 - 2 * gear);
         ang = q.spec.open * e;
         tuck = (q.spec.tuck || 0) * e;
