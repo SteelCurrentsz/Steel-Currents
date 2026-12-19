@@ -1,16 +1,18 @@
-// The owner's carrier Stuka, as the game draws her: the Ju 87C dive bomber
-// and the Ju 87D torpedo bomber, which are the one sculpt.
+// The carrier Stuka, as the game draws her: the Ju 87C dive bomber and the
+// Ju 87D torpedo bomber, which are the one aeroplane.
 //
-// build/ju87-source.mjs turns the sculpt into pieces -- her body, her tail,
-// each wing in two at the knee, her airscrew, her bomb doors, the gunner's
-// guns, and what each of the two carries -- every point tagged with what it
-// is. This decodes them, puts each variant together, and paints her in the
-// shader, off the point in her own frame, the way b5nModel.js paints the B5N.
+// build/plane-remodel.mjs (KINDS.ju87) turns the owner's model -- KojfDiscord's
+// Ju 87 D-5, its outer panels drawn in to the C's span -- into pieces: her
+// body, her tail, each wing in two at the knee, her airscrew, the gunner's
+// twin MG 81Z, her SC 500 under her belly and an SC 250 on the rack under each
+// outer wing, and for the D the torpedo and its crutch, every point tagged
+// with what it is, and the structure inside her where a piece comes away. This
+// decodes them, puts each variant together, and paints her in the shader, off
+// the point in her own frame (none of the model's own pictures are used).
 //
-// The C has a bomb bay in her belly with an SC 500 in it, its doors opening
-// for the dive, and an SC 250 on a rack under each outer wing; the D has an
-// aerial torpedo on a crutch under her keel and her bay doors shut. Both in
-// Trägergruppe 186's 72 and 73 greens over 65 blue.
+// The C carries the SC 500 under her belly and an SC 250 under each outer
+// wing, all of which go together; the D an aerial torpedo on a crutch under
+// her keel. Both in Trägergruppe 186's 72 and 73 greens over 65 blue.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, paintedMaterial, LW } from './sculptKit.js';
 import { fitBombTo } from './bombModel.js';
@@ -38,7 +40,7 @@ export const JU87_SEGS = ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'win
  * The parts built in the level frame she was measured in, and turned up with
  * her: their own rotation is her tilt.
  */
-const LEVEL = new Set(['prop', 'bayPort', 'bayStbd', 'store', 'bombL', 'bombR', 'fish', 'gun']);
+const LEVEL = new Set(['prop', 'store', 'bombL', 'bombR', 'fish', 'gun']);
 
 let TILT_Q = null;
 const tiltQ = () => (TILT_Q ||= new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -JU87.tilt));
@@ -61,7 +63,7 @@ const GEOS = {};
 /**
  * Every piece of one of the two, decoded once and shared by everything that
  * draws her: `variant` 'c' or 'd'. The C's outer panels carry her wing racks,
- * and the D's body her torpedo crutch and her bay doors shut for good.
+ * and the D's body her torpedo crutch.
  */
 export function ju87Geometries(variant = 'c') {
   if (GEOS[variant]) return GEOS[variant];
@@ -72,21 +74,25 @@ export function ju87Geometries(variant = 'c') {
     for (const k of ['store', 'bombL', 'bombR']) RAW[k] = fitBombTo(RAW[k]);
   }
   const g = { ...RAW };
+  // Drawn whole (on a deck), her outer panels carry their brake bars; flown,
+  // the bars are parts of their own (see planes.js's ju87FlightModel).
   if (variant === 'c') {
     g.wingOutL = weldPieces(RAW.wingOutL, RAW.rackL);
     g.wingOutR = weldPieces(RAW.wingOutR, RAW.rackR);
     g.lodOutL = weldPieces(RAW.lodOutL, RAW.rackL);
     g.lodOutR = weldPieces(RAW.lodOutR, RAW.rackR);
   } else {
-    g.body = weldPieces(RAW.body, RAW.bayShut, RAW.crutch);
+    g.body = weldPieces(RAW.body, RAW.crutch);
     g.lod = weldPieces(RAW.lod, RAW.crutch);
   }
+  g.deckOutL = weldPieces(g.wingOutL, RAW.brakeL);
+  g.deckOutR = weldPieces(g.wingOutR, RAW.brakeR);
   GEOS[variant] = g;
   return g;
 }
 
 // The paint is laid out in the level frame she was measured in -- see
-// build/ju87-source.mjs -- so her points are turned back down before
+// build/plane-remodel.mjs -- so her points are turned back down before
 // anything is read off them.
 const f = (v) => v.toFixed(5);
 const paint = () => /* glsl */`
@@ -112,20 +118,24 @@ vec3 juPaint(float tag, vec3 q, vec3 n0) {
     float ax = abs(p.x);
     vec3 col;
     if (tag > 8.5) {
-      // A wing or a tailplane: splinter on whatever faces up, blue under.
+      // A wing or a tailplane: splinter on whatever faces up, blue under;
+      // the fairings round the tops of her trousers in the greens with them,
+      // up to a level line.
       col = n.y > 0.0 ? lwSplinter(p.x, p.z) : ${LW.BLUE};
+      if (ax > ${f(JU87.marks.leg[0])} && ax < ${f(JU87.marks.leg[1])} && p.y < ${f(JU87.marks.leg[2])} && p.z > 1.0 && p.z < 3.2) col = lwSplinter(p.z, p.y + p.x);
       // The crosses, above and below, well out on the outer panels.
-      float k = lwCross(ax - 4.75, p.z - 1.05, 0.62);
-      if (abs(p.z) > 3.6) k = 0.0;
+      float k = ax > 3.0 ? lwCross(ax - ${f(JU87.marks.wing[0])}, p.z - ${f(JU87.marks.wing[1])}, ${f(JU87.marks.wing[2])}) : 0.0;
       if (k > 1.5) col = ${LW.BLACK}; else if (k > 0.5) col = ${LW.WHITE};
     } else {
       // Her fuselage and her trousers: splinter down to where she turns
       // under, blue beneath; her fin both sides in the greens.
       col = n.y > -0.62 ? lwSplinter(p.z, p.y + p.x * 0.3) : ${LW.BLUE};
-      if (tag > 4.5) col = n.y > -0.75 ? lwSplinter(p.z, p.y + p.x) : ${LW.BLUE};
+      // Her trousers and spats in the greens all over (split by the normal
+      // their coarse faces ran a sawtooth round them).
+      if (tag > 4.5) col = lwSplinter(p.z, p.y + p.x);
       // The cross on each side of her, abaft the greenhouse.
       if (abs(n.x) > 0.35 && tag < 0.5) {
-        float k = lwCross(p.z + 2.35, p.y - 0.25, 0.46);
+        float k = lwCross(p.z - ${f(JU87.marks.side[0])}, p.y - ${f(JU87.marks.side[1])}, ${f(JU87.marks.side[2])});
         if (k > 1.5) col = ${LW.BLACK}; else if (k > 0.5) col = ${LW.WHITE};
       }
       // The white band round her tail the Mediterranean units wore is not
@@ -191,8 +201,7 @@ function foldable(p, geo, mat, spec, side) {
  * draws one aeroplane by herself: `opts.variant` 'c' or 'd'.
  *
  * `opts.lod` draws her coarse, with what she carries still on her. Otherwise
- * she is in her pieces, with her airscrew on a hub (`userData.prop`), the C's
- * bomb doors on their hinges (`userData.bay(u)`, 0 shut, 1 open), her weapons
+ * she is in her pieces, with her airscrew on a hub (`userData.prop`), her weapons
  * (`userData.store`, and the C's `userData.wingStores`) and the gunner's guns
  * on their mounting (`userData.gun`). Either way her outer panels fold
  * (`userData.fold(u)`, 0 spread, 1 folded back along her), and `opts.folded`
@@ -230,7 +239,7 @@ export function ju87Model(opts = {}) {
       m.name = k;
       p.add(m);
     }
-    outer = [foldable(p, geos.wingOutL, mat, JU87.foldL, -1), foldable(p, geos.wingOutR, mat, JU87.foldR, 1)];
+    outer = [foldable(p, geos.deckOutL, mat, JU87.foldL, -1), foldable(p, geos.deckOutR, mat, JU87.foldR, 1)];
     outer[0].mesh.name = 'wingOutL';
     outer[1].mesh.name = 'wingOutR';
     p.userData.prop = hinged('prop').turn;
@@ -240,13 +249,6 @@ export function ju87Model(opts = {}) {
     gun.turn.rotation.x = 0.25;
   }
   if (variant === 'c') {
-    if (!opts.lod) {
-      const doors = ['bayPort', 'bayStbd'].map((k) => ({ turn: hinged(k).turn, open: JU87[k].open }));
-      p.userData.bay = (u) => {
-        const k = Math.max(0, Math.min(1, u));
-        for (const d of doors) d.turn.rotation.z = d.open * k;
-      };
-    }
     p.userData.store = hinged('store').h;
     p.userData.wingStores = [hinged('bombL').h, hinged('bombR').h];
     // The wing bombs hang off the panels, and fold with them.

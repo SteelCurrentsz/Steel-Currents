@@ -23996,25 +23996,21 @@ check('the Graf Zeppelin is commissioned after the Musashi, with her own air gro
 });
 
 check('the Graf Zeppelin flies the owner\'s Messerschmitt and Stukas, each with what she carries', () => {
-  // One Stuka sculpt, two loads: the C opens her bay for the SC 500 in it and
-  // lets the SC 250 off each wing go with it; the D carries a torpedo under
-  // her keel and never opens her doors. Both have a gunner whose guns turn.
-  // The Messerschmitt raises her legs and drops nothing.
+  // One Stuka model, two loads: the C lets the SC 500 under her belly go and
+  // the SC 250 off each wing with it (a Stuka had no bomb bay); the D carries
+  // a torpedo under her keel. Both have a gunner whose guns turn. The
+  // Messerschmitt raises her legs and drops nothing.
   const models = flightModels();
   const names = (k) => models[k].parts.map((q) => q.name);
   const c = models.ju87c, d = models.ju87d, f = models.bf109;
-  for (const k of ['bayPort', 'bayStbd']) {
-    const door = c.parts.find((q) => q.name === k);
-    assert.ok(door && Math.abs(door.open) > 1, `the C's ${k} does not open`);
-  }
+  for (const k of ['ju87c', 'ju87d']) assert.ok(!names(k).includes('bayPort'), `the ${k} opens bomb doors a Stuka never had`);
   assert.deepEqual(c.parts.filter((q) => q.fall).map((q) => q.name), ['store', 'bombL', 'bombR'],
-    'the C does not let her bay bomb and both wing bombs go');
+    'the C does not let her belly bomb and both wing bombs go');
   const st = storeOf('ju87c');
-  assert.equal(st.extra.length, 2, 'the C\'s wing bombs are not released with her bay bomb');
+  assert.equal(st.extra.length, 2, 'the C\'s wing bombs are not released with her belly bomb');
   assert.ok(st.extra[0].at[0] * st.extra[1].at[0] < 0 && Math.abs(st.extra[0].at[0]) > 2.5,
     'the C\'s wing bombs are not one under each wing');
-  assert.ok(Math.abs(st.at[0]) < 0.05 && st.len > 1.8, 'the C\'s bay bomb is not an SC 500 on her centreline');
-  assert.ok(!names('ju87d').includes('bayPort'), 'the D opens bomb doors she has nothing behind');
+  assert.ok(Math.abs(st.at[0]) < 0.05 && st.len > 1.8, 'the C\'s belly bomb is not an SC 500 on her centreline');
   const fish = d.parts.filter((q) => q.fall);
   assert.equal(fish.length, 1, 'the D carries more than her torpedo');
   assert.ok(storeOf('ju87d').len > 4.5 && !storeOf('ju87d').extra, 'the D\'s torpedo is not a torpedo');

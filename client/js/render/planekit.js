@@ -3944,10 +3944,10 @@ function bf109(g, x, y, z, ry, folded = false, opts = {}) {
 }
 
 /**
- * A Ju 87 for a carrier: the C, with an SC 500 in a bomb bay whose doors open
- * for the dive and an SC 250 under each outer wing, or with `opts.torpedo`
- * the D, with an aerial torpedo on a crutch under her keel. Both have the
- * gunner's twin MG 81Z on a mounting that turns, and legs that never come up.
+ * A Ju 87 for a carrier: the C, with an SC 500 under her belly and an SC 250
+ * under each outer wing, or with `opts.torpedo` the D, with an aerial torpedo
+ * on a crutch under her keel. Both have the gunner's twin MG 81Z on a mounting
+ * that turns, and legs that never come up.
  */
 function ju87(g, x, y, z, ry, folded = false, opts = {}) {
   const p = ju87Model({ variant: opts.torpedo ? 'd' : 'c', lod: !!opts.lod, folded });

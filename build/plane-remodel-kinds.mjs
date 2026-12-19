@@ -543,3 +543,191 @@ function paintOut(data, size, [x0, y0, x1, y1]) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Ju 87: the owner's upload, KojfDiscord's War Thunder Ju 87 D-5, for both
+// carrier Stukas (the C dive bomber and the D torpedo bomber are one
+// aeroplane). None of the model's pictures are used (their markings and
+// stencils are the game's); she is painted in the shader in Trägergruppe
+// 186's greens over blue (ju87Model.js), the marks placed off `marks`. Her
+// aerial wire, two stray decal faces and the game's damage skeleton are off. Drawn at the D-5's
+// 15 m span, her outer panels are drawn in to the C's and D-1's 13.8 m. Her
+// SC 500 on its swinging yoke, the SC 250 on the rack under each outer wing
+// and the gunner's twin MG 81Z are the model's own; the D's torpedo and
+// its crutch are the old sculpt's.
+// ---------------------------------------------------------------------------
+{
+  // The model's metres to her level frame (wheels on y = 0, her length
+  // centred on z = 0): +2.319 up, +1.891 forward.
+  const cfg = {
+    span: 13.8, root: 0.62, fold: 1.7, tail: -2.35, wingZ: [-0.7, 3.4],
+    wingTop: () => 9,
+    prop: { z: 4.98, hub: [0, 2.319], r: 1.8, spinner: 0.36 },
+    cowl: 99,
+    frames: [-1.6, -0.75, 0.55, 1.75, 2.9],
+    tailFrames: [-3.4],
+    engine: { y: 2.38, z0: 3.15, z1: 4.85, r: 0.42, vee: true },
+    ribStep: 0.4,
+    ribZ: [0.0, 3.0],
+  };
+  const NODE = { skeleton: 4, wire: 2, decal: 3, gun: [5, 6, 7], rack: 15, bombR: 16, bombL: 17, store: 18, glass: 14, wheels: 23 };
+  KINDS.ju87 = {
+    src: 'Ju87-balanced-compressed.glb', out: 'ju87', span: 15.06, texture: false,
+    stretch: { from: 4.75, span: cfg.span },
+    credit: '"Ju 87 D-5 (Custom Payload 1#) (War Thunder)" by KojfDiscord, CC BY 4.0.',
+    cuts: [['x', -cfg.fold], ['x', -cfg.root], ['x', cfg.root], ['x', cfg.fold], ['z', cfg.tail]],
+    // The game's damage skeleton (her spars, ribs and frames as a cage
+    // inside her) is a War Thunder thing: off, and her own insides laid.
+    drop: (ctx) => ctx.ni === NODE.wire || ctx.ni === NODE.decal || ctx.ni === NODE.skeleton,
+    isGlass: (mi) => mi === 2,
+    piece: sorter({
+      ...cfg,
+      own: (ctx) => {
+        const b = ctx.comp, [x, y, z] = ctx.c, ax = Math.abs(x);
+        if (NODE.gun.includes(ctx.ni)) return ['gun', TAG.metal];
+        // Her airscrew is the spinner and blades (node 8 ahead of the
+        // cowling); her cowling's lip, ahead of the same line, stays hers.
+        if (z > cfg.prop.z) return ctx.ni === 8 ? ['prop', hyp(x, y - cfg.prop.hub[1]) < cfg.prop.spinner ? TAG.spinner : TAG.blade] : ['body', TAG.skin];
+        if (ctx.ni === NODE.store) return ['store', 12];
+        if (ctx.ni === NODE.bombR) return ['bombR', 12];
+        if (ctx.ni === NODE.bombL) return ['bombL', 12];
+        if (ctx.ni === NODE.rack) return [x > 0 ? 'rackR' : 'rackL', TAG.door];
+        if (ctx.ni === NODE.glass && ax < 0.5) return ['body', TAG.glass];
+        // Her trousered legs and the wheels in their spats go with her inner
+        // panels; her tail wheel with her tail.
+        // (by the whole piece each face is in, so their tops meet her wing
+        // along the model's own seam)
+        const bx = Math.abs(b.c[0]);
+        if (bx > 1.05 && bx < 1.75 && b.c[1] < 1.45 && b.c[2] > 1.0 && b.c[2] < 3.1 && b.hi[1] < 2.0) {
+          return [x > 0 ? 'legR' : 'legL', ctx.ni === NODE.wheels && y < 0.5 ? TAG.tyre : TAG.leg];
+        }
+        if (ctx.ni === NODE.wheels && z < -2.5) return ['tail', y < 0.25 ? TAG.tyre : TAG.metal];
+        // Her exhaust stubs.
+        if (ctx.ni === 12 && ax > 0.36 && ax < 0.6 && z > 3.3) return ['body', TAG.metal];
+        // Her dive brakes: the slatted bar under each outer wing, laid flat
+        // along her chord; it turns about its own length, square to the air.
+        if (b.n < 400 && b.hi[0] - b.lo[0] > 1.5 && Math.abs(b.c[0]) > 2 && Math.abs(b.c[0]) < 3.5 && b.hi[1] < 2.0 && b.hi[2] - b.lo[2] < 0.3) {
+          return [b.c[0] > 0 ? 'brakeR' : 'brakeL', 8];
+        }
+        // What hangs under and behind her wing (flaps, hinges, pitot, the
+        // brake bars) is held aside while her ribs are measured.
+        if (ax > cfg.root && y < cfg.wingTop(ax, z) && z > cfg.wingZ[0] && z < cfg.wingZ[1] && (ctx.ni === 11 || b.n < 700)) {
+          return [x > 0 ? 'bitsR' : 'bitsL', TAG.wing];
+        }
+        return undefined;
+      },
+    }),
+    build(api) {
+      const L = api.LEGS.ju87;
+      const old = L.meta;
+      const c0 = Math.cos(old.tilt), s0 = Math.sin(old.tilt);
+      const lvl = (p) => { const y = p[1] + old.ground, z = p[2] - old.dz; return [p[0], y * c0 - z * s0, y * s0 + z * c0]; };
+      const lvlN = (n) => [n[0], n[1] * c0 - n[2] * s0, n[1] * s0 + n[2] * c0];
+      const hinges = { prop: [0, cfg.prop.hub[1], 5.0] };
+      const mid = (seg) => { const b = api.boxOf(seg); return b.lo.map((v, k) => (v + b.hi[k]) / 2); };
+      // Each bomb about its own middle (written about it by writeOut).
+      for (const k of ['store', 'bombL', 'bombR']) hinges[k] = mid(k);
+      // The D's torpedo under her keel, its top a hand under her belly, and
+      // its crutch, both as the old sculpt hung them.
+      const belly = under(api, ['body'], 0, 1.0) ?? 1.3;
+      const of = lvl(old.fish.at);
+      hinges.fish = [0, belly - 0.06 - old.fish.r, 0.75];
+      const d = [hinges.fish[0] - of[0], hinges.fish[1] - of[1], hinges.fish[2] - of[2]];
+      api.borrowLeg('fish', L.pieces.fish, hinges.fish);
+      api.borrowLeg('crutch', L.pieces.crutch, [0, 0, 0], (p, n) => (n ? lvlN(p) : api.V3.add(lvl(p), d)));
+      // The gunner's twin MG 81Z, laid level and aft about its pivot.
+      hinges.gun = layAft(api, 'gun');
+      const muz = muzzleOf(api, 'gun', hinges.gun);
+      muz[0] = 0;
+      // Each brake bar's middle, and the line along it (inboard to outboard).
+      const brakes = {};
+      for (const k of ['brakeL', 'brakeR']) {
+        const g = api.GEO[k];
+        if (!g || !g.T.length) throw new Error(`no ${k}`);
+        let lo = null, hi = null;
+        const m = [0, 0, 0];
+        for (let i = 0; i < g.P.length; i += 3) {
+          const q = [g.P[i], g.P[i + 1], g.P[i + 2]];
+          for (let a = 0; a < 3; a++) m[a] += q[a] / (g.P.length / 3);
+          if (!lo || q[0] < lo[0]) lo = q;
+          if (!hi || q[0] > hi[0]) hi = q;
+        }
+        const d = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+        const l = Math.hypot(...d);
+        brakes[k] = { at: m, axis: d.map((v) => v / l) };
+        // Its slats are single sheets: given their other face.
+        const nv = g.P.length / 3, nt = g.T.length;
+        for (let i = 0; i < nv; i++) {
+          g.P.push(g.P[i * 3] - g.N[i * 3] * 0.005, g.P[i * 3 + 1] - g.N[i * 3 + 1] * 0.005, g.P[i * 3 + 2] - g.N[i * 3 + 2] * 0.005);
+          g.N.push(-g.N[i * 3], -g.N[i * 3 + 1], -g.N[i * 3 + 2]);
+          g.U.push(g.U[i * 2], g.U[i * 2 + 1]); g.G.push(g.G[i]); g.K.push(g.K[i]);
+        }
+        for (let t = 0; t < nt; t += 3) g.T.push(nv + g.T[t], nv + g.T[t + 2], nv + g.T[t + 1]);
+      }
+      insides(api, cfg);
+      // Her legs go with her inner panels, once their ribs are in.
+      for (const s of ['L', 'R']) {
+        api.move('leg' + s, 'wingIn' + s, () => true);
+        api.move('bits' + s, 'wingIn' + s, (c) => Math.abs(c[0]) <= cfg.fold);
+        api.move('bits' + s, 'wingOut' + s, () => true);
+      }
+      // Her fuel: a tank in each inner wing between the spars, outboard of
+      // her legs.
+      for (const s of [-1, 1]) {
+        const seg = 'wingOut' + (s > 0 ? 'R' : 'L');
+        const x = s * 2.35, z = 1.45;
+        const hs = api.heights(api.triList([seg]), x, z);
+        if (hs.length >= 2) api.tank(seg, [x, (hs[0] + hs[hs.length - 1]) / 2, z], [0.3, (hs[hs.length - 1] - hs[0]) * 0.22, 0.4]);
+      }
+      const tilt = threePoint(lowest(api, 'wingInR'), lowest(api, 'tail'));
+      console.log('tilt', tilt.toFixed(4), 'old', old.tilt.toFixed(4));
+      const cowlTop = Math.max(...api.heights(api.triList(['body']), 0.0, 4.2));
+      console.log('belly', belly.toFixed(3), 'cowl top', cowlTop.toFixed(3));
+      return {
+        tilt, hinges,
+        level: new Set(['prop', 'gun', 'store', 'bombL', 'bombR', 'fish']),
+        ground: ['wingInL', 'wingInR'],
+        budget: { body: 16000, tail: 3000, wingInL: 3000, wingInR: 3000, wingOutL: 4000, wingOutR: 4000, prop: 1500, gun: 1400, store: 600, bombL: 500, bombR: 500, rackL: 2400, rackR: 2400 },
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'prop'], lodOutL: ['wingOutL'], lodOutR: ['wingOutR'] },
+        lodTris: 2600,
+        // Thousands of small loose pieces (bolts, hinges, the gun's every
+        // part): pruned where they thin to nothing.
+        prune: true, cutLock: true, err: 0.002, errs: { gun: 0.015, store: 0.01, bombL: 0.01, bombR: 0.01, rackL: 0.002, rackR: 0.002 }, lodErr: 0.06,
+        meta: ({ F, FN, tilt: t, ground, hinge, r3, boxOf }) => {
+          const tp = (p) => r3(F(p));
+          const kneeTop = (x) => { const hs = api.heights(api.triList([x < 0 ? 'wingInL' : 'wingInR']), x * 0.99, 1.0); return hs.length ? hs[hs.length - 1] : 2.0; };
+          return {
+            remodel: true, span: cfg.span, tilt: t, ground, dz: 0,
+            cy: Math.round(F([0, 2.3, 0])[1] * 100) / 100,
+            prop: hinge('prop'), propR: 1.7,
+            store: { at: hinge('store'), len: old.store.len, r: old.store.r },
+            bombL: { at: hinge('bombL'), len: old.bombL.len, r: old.bombL.r },
+            bombR: { at: hinge('bombR'), len: old.bombR.len, r: old.bombR.r },
+            fish: { at: hinge('fish'), len: old.fish.len, r: old.fish.r },
+            gun: { at: hinge('gun'), muzzle: muz },
+            // The dive brakes, each about the middle of its bar, turning about
+            // its length (her own frame): -1.45 stands it square to the air.
+            brakeL: { at: tp(brakes.brakeL.at), axis: r3(FN(brakes.brakeL.axis)), open: -1.45 },
+            brakeR: { at: tp(brakes.brakeR.at), axis: r3(FN(brakes.brakeR.axis)), open: -1.45 },
+            // An MG 17 in each wing, just outboard of her legs: the model's
+            // barrels' ends.
+            guns: [tp([-1.935, 1.88, 2.66]), tp([1.935, 1.88, 2.66])],
+            foldL: { at: tp([-cfg.fold, kneeTop(-cfg.fold), 0.3]) },
+            foldR: { at: tp([cfg.fold, kneeTop(cfg.fold), 0.3]) },
+            breaks: {
+              tail: tp([0, 2.5, cfg.tail]),
+              wingInL: tp([-cfg.root, 1.9, 1.3]), wingInR: tp([cfg.root, 1.9, 1.3]),
+              wingOutL: tp([-cfg.fold, 1.9, 1.3]), wingOutR: tp([cfg.fold, 1.9, 1.3]),
+              prop: hinge('prop'),
+            },
+            exhaust: [tp([-0.5, 2.2, 4.0]), tp([0.5, 2.2, 4.0])],
+            tips: [tp([-6.8, 2.5, 1.2]), tp([6.8, 2.5, 1.2])],
+            // Where the shader lays her crosses, in her level frame: on each
+            // wing [out, along, size], on her sides [along, up, size].
+            marks: { wing: [5.0, 1.15, 0.62], side: [-1.25, 2.45, 0.46], leg: [1.0, 1.8, 1.72] },
+          };
+        },
+      };
+    },
+  };
+}

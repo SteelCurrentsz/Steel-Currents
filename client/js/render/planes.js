@@ -952,8 +952,8 @@ function brakeMaterial(color) {
  * The SBD's are her split flaps: perforated plates along the trailing edge
  * of her centre section and her outer panels as far as the ailerons, one
  * opening up and one down, which is the shape everybody knows her by. The
- * Suisei's are plates under the wing ahead of her flaps, and the Stuka's are
- * the slatted bars under her outer wings, turned square to the air.
+ * Suisei's are plates under the wing ahead of her flaps. (The Stuka's are her
+ * model's own bars: see ju87FlightModel.)
  */
 const BRAKES = {
   dauntless: {
@@ -969,19 +969,15 @@ const BRAKES = {
     panels: [{ seg: 'wingIn', x: [1.0, 3.1] }, { seg: 'wingOut', x: [3.45, 4.4] }],
     plates: [{ side: 'lo', a: 0.30, b: 0.46, h: 0.30, open: 1.35 }],
   },
-  ju87: {
-    color: 0x8fa6b6,
-    panels: [{ seg: 'wingOut', x: [2.4, 4.6] }],
-    plates: [{ side: 'lo', a: 0.69, b: 0.81, h: 0.75, drop: 0.16, open: -1.45, always: true }],
-  },
 };
 
 /**
- * A carrier Stuka: the owner's sculpt, in her pieces, with everything of her
- * that moves on its own hinge -- her airscrew and the gunner's guns, and for
- * the C her bomb doors, the SC 500 in her bay and an SC 250 under each wing,
- * which all go together; for the D the torpedo under her keel. Her legs are
- * fixed, and go with her inner panels.
+ * A carrier Stuka: the owner's model, in her pieces, with everything of her
+ * that moves on its own hinge -- her airscrew, the gunner's guns, her dive
+ * brakes (the model's own slatted bars under her outer wings, turning square
+ * to the air), and for the C the SC 500 under her belly and an SC 250 under
+ * each wing, which all go together; for the D the torpedo under her keel. Her
+ * legs are fixed, and go with her inner panels.
  */
 function ju87FlightModel(variant) {
   const geos = ju87Geometries(variant);
@@ -995,10 +991,7 @@ function ju87FlightModel(variant) {
     geo: withDisc(geos.prop, JU87.propR), mats: [mat, discMaterial()],
   }];
   if (variant === 'c') {
-    for (const k of ['bayPort', 'bayStbd']) {
-      parts.push({ name: k, axis: 'z', open: JU87[k].open, at: at(k), rot: ju87Rest(k), geo: geos[k], mats: [mat] });
-    }
-    // The bomb in the bay first: it is the one the simulation's bomb is.
+    // The bomb under her belly first: it is the one the simulation's bomb is.
     parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('store'), rot: ju87Rest('store'),
       geo: geos.store, mats: [mat] });
     for (const k of ['bombL', 'bombR']) {
@@ -1010,8 +1003,17 @@ function ju87FlightModel(variant) {
   }
   parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: ju87Rest('gun'),
     geo: geos.gun, mats: [mat] });
-  const br = BRAKES.ju87;
-  parts.push(...brakeParts(geos, br.panels, br.plates, brakeMaterial(br.color)));
+  // Her brake bars, each about its own length.
+  for (const [k, seg] of [['brakeL', 'wingOutL'], ['brakeR', 'wingOutR']]) {
+    const spec = JU87[k];
+    const pivot = new THREE.Vector3().fromArray(spec.at);
+    const geo = geos[k].clone();
+    geo.translate(-pivot.x, -pivot.y, -pivot.z);
+    parts.push({
+      name: k, seg, brake: true, always: true, axis: 'x', axisV: new THREE.Vector3().fromArray(spec.axis).normalize(),
+      open: spec.open, at: pivot, rot: new THREE.Quaternion(), geo, mats: [mat],
+    });
+  }
   const segOf = ju87SegOf;
   segOf.breaks = JU87.breaks;
   return { segs, parts, probe, segOf, cy: JU87.cy, geo: probe, mats: [mat] };

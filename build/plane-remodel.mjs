@@ -872,9 +872,27 @@ const F = (p) => { const q = Fr(p); return [q[0], q[1] - GROUND, q[2]]; };
 const FN = (n) => Fr(n);
 
 // ---- thin each piece ---------------------------------------------------------
-function thin(g, target, err = 0.003) {
+/**
+ * Points that stand at one place with the same tag, picture and (near
+ * enough) normal made one, so the simplifier sees her surfaces joined: a model
+ * written as loose triangles otherwise cannot be thinned at all.
+ */
+function weld(g) {
+  const at = new Map();
+  const remap = new Int32Array(g.P.length / 3);
+  const q = (v, k) => Math.round(v * k);
+  for (let i = 0; i < remap.length; i++) {
+    const key = `${q(g.P[i * 3], 2e4)},${q(g.P[i * 3 + 1], 2e4)},${q(g.P[i * 3 + 2], 2e4)},${g.G[i]},${g.K[i]},`
+      + `${q(g.U[i * 2] || 0, 4096)},${q(g.U[i * 2 + 1] || 0, 4096)},${q(g.N[i * 3], 3)},${q(g.N[i * 3 + 1], 3)},${q(g.N[i * 3 + 2], 3)}`;
+    const w = at.get(key);
+    if (w === undefined) { at.set(key, i); remap[i] = i; } else remap[i] = w;
+  }
+  return { ...g, T: g.T.map((v) => remap[v]) };
+}
+function thin(g, target, err = 0.003, opts = ['LockBorder']) {
   const nt = g.T.length / 3;
   if (nt <= target) return g;
+  g = weld(g);
   const pos = Float32Array.from(g.P);
   const attr = new Float32Array((g.P.length / 3) * 3);
   for (let i = 0; i < g.P.length / 3; i++) {
@@ -882,10 +900,18 @@ function thin(g, target, err = 0.003) {
     attr[i * 3 + 2] = (g.N[i * 3 + 1] || 0) * 0.5;
   }
   const lock = new Uint8Array(g.P.length / 3);
-  // The structure inside her and anything tagged as fitted is never thinned.
+  // The structure inside her and anything tagged as fitted is never thinned,
+  // nor the points on the lines she breaks along (so her pieces still meet
+  // when their other borders are let go: `plan.cutLock`).
   for (let i = 0; i < lock.length; i++) if (g.G[i] >= 20) lock[i] = 1;
+  if (plan.cutLock) {
+    for (const [axis, at] of K.cuts || []) {
+      const a = 'xyz'.indexOf(axis);
+      for (let i = 0; i < lock.length; i++) if (Math.abs(g.P[i * 3 + a] - at) < 2e-3) lock[i] = 1;
+    }
+  }
   const [idx] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(g.T), pos, 3, attr, 3,
-    [0.6, 0.6, 0.25], lock, target * 3, err, ['LockBorder']);
+    [0.6, 0.6, 0.25], lock, target * 3, err, opts);
   return { ...g, T: Array.from(idx) };
 }
 function compact(g) {
@@ -927,10 +953,19 @@ let total = 0;
 for (const name of Object.keys(GEO)) {
   if (name.startsWith('_')) continue;
   const target = (plan.budget && plan.budget[name]) || 4000;
-  let g = compact(thin(GEO[name], target, plan.err || 0.003));
-  // A piece over 65535 points is thinned harder.
-  let tgt = target;
-  while (g.P.length / 3 >= 65536) { tgt = Math.floor(tgt * 0.7); g = compact(thin(GEO[name], tgt, 0.02)); }
+  // `prune`: tiny loose bits that would thin to nothing go (a model of
+  // thousands of small pieces cannot otherwise get near its budget).
+  const flags = [...(plan.cutLock ? [] : ['LockBorder']), ...(plan.prune ? ['Prune'] : [])];
+  let g = compact(thin(GEO[name], target, (plan.errs && plan.errs[name]) || plan.err || 0.003, flags));
+  // A piece over 65535 points is thinned harder: a looser error, and a model
+  // of many open pieces (whose borders are otherwise held) let go at them.
+  let tgt = target, e = 0.02;
+  while (g.P.length / 3 >= 65536) {
+    const before = g.P.length;
+    tgt = Math.floor(tgt * 0.7); e *= 1.5;
+    g = compact(thin(GEO[name], tgt, e, e > 0.04 ? [] : ['LockBorder']));
+    if (g.P.length >= before && e > 1) throw new Error(`${name} cannot be thinned under 65536 points`);
+  }
   OUTP[name] = writeOut(name, g);
   total += g.T.length / 3;
   console.log(`${name}: ${GEO[name].T.length / 3} -> ${g.T.length / 3} triangles, ${g.P.length / 3} points`);
@@ -952,12 +987,13 @@ for (const [name, segs] of Object.entries(plan.lod || {})) {
       m.T.push(base + g.T[t], base + g.T[t + 1], base + g.T[t + 2]);
     }
   }
+  m.T = weld(m).T;
   const nt = m.T.length / 3;
   const pos = Float32Array.from(m.P);
   const attr = new Float32Array((m.P.length / 3) * 2);
   for (let i = 0; i < m.P.length / 3; i++) { attr[i * 2] = m.U[i * 2] || 0; attr[i * 2 + 1] = m.U[i * 2 + 1] || 0; }
   const [idx] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(m.T), pos, 3, attr, 2, [0.4, 0.4], null,
-    Math.min(nt, plan.lodTris || 5000) * 3, 0.03, []);
+    Math.min(nt, plan.lodTris || 5000) * 3, plan.lodErr || 0.03, plan.prune ? ['Prune'] : []);
   const g = compact({ ...m, T: Array.from(idx) });
   const o = { P: [], N: [], U: g.U, G: g.G, K: g.K, T: g.T };
   for (let i = 0; i < g.P.length; i += 3) { o.P.push(...F([g.P[i], g.P[i + 1], g.P[i + 2]])); o.N.push(...FN([g.N[i], g.N[i + 1], g.N[i + 2]])); }
