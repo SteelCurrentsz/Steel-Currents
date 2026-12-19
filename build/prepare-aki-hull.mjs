@@ -42,6 +42,22 @@ await prepare({
   // 150k at 0.004 came out at 112k a metre off it, coarser than the old one.
   // Her mountings no further than 8000.
   wireTubes: {},
+  // Off at the owner's asking (19 Dec 2026): the aerial over her 15.5 cm
+  // turret -- a short post on its roof with a yard 5.8 m across at 20 m,
+  // four wires from the yard up to her bow stays (which stay) and four
+  // lead-ins back to her bridge front -- taken off whole, its insulators
+  // (nodes 77, 78) and the yard's hub (node 39's runs there) with it. Long
+  // faces only (`minLen`), so the turret's own rails and the bridge's
+  // platform in the same boxes stay.
+  removeFaces: [
+    { x: [-8.2, 8.2], y: [19.8, 30.6], z: [18.3, 20.4], minLen: 4 },
+    { x: [-2.6, 2.6], y: [18.9, 20.3], z: [5.7, 19.2], minLen: 8 },
+    { x: [-3.2, 3.2], y: [19.0, 20.4], z: [18.3, 19.2], minLen: 2.5 },
+    { x: [-1.6, 1.6], y: [16.4, 19.5], z: [18.6, 19.7], minLen: 2.5 },
+    { node: 77, x: [-2, 2], y: [15, 22], z: [16, 21] },
+    { node: 78, x: [-2, 2], y: [15, 22], z: [16, 21] },
+    { node: 39, x: [-0.8, 0.8], y: [19.3, 20.3], z: [18.4, 19.0] },
+  ],
   innards: {},
   floaters: {},
   // Her bottom (Dec 2026, the owner's iPad shots of it). Her model is built

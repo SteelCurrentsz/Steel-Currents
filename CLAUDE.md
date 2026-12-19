@@ -1092,6 +1092,9 @@ her (scratch script, not in the suite) found no holes: the only escapes are
 up out of her open stern well (a recess open to the sky, floor 1.95 m, the
 model's own) and a few 1 cm deck-edge slivers from the data's centimetre
 positions; the old build let 123 rays out through real gaps aft.
+The aerial over her 15.5 cm turret (post, yard, four wires to her bow
+stays, four lead-ins to her bridge, insulators) is off at the owner's
+asking (`removeFaces` in her script; her bow stays stay).
 
 Aki redo (19 Dec 2026, owner's asking twice; still DONOTREDO otherwise):
 her model is four hull sections (nodes 26 stern, 95 and 39 midbody, 4 bow)
