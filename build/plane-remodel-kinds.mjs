@@ -1253,3 +1253,160 @@ function paintOut(data, size, [x0, y0, x1, y1]) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// D3A1 Val: the owner's upload, "Aichi D3A1 Type 99 Carrier Bomber — AI-208"
+// by mgg8 (CC0). Drawn in her own picture, the Akagi's ameiro grey-green with
+// her hinomaru. Her legs are fixed in their spats and go with her inner
+// panels; her 250 kg bomb drops off its trapeze, her dive brakes swing down
+// under her outer wing, and the gunner's Type 92 is laid aft on its pivot.
+// Her 60 kg wing bombs (the model hangs only their racks) are the game's
+// aerial bomb, hung under them at runtime. Her aerial wire is off.
+// ---------------------------------------------------------------------------
+{
+  const cfg = {
+    span: 14.365, root: 0.66, fold: 2.35, tail: -2.85, wingZ: [-0.8, 3.8],
+    wingTop: () => 9,
+    prop: { z: 99, hub: [0, 0], r: 0 },
+    cowl: 99,
+    frames: [-2.3, -1.3, -0.3, 0.8, 2.0, 3.0],
+    tailFrames: [-3.4, -4.1],
+    engine: { y: 2.09, z0: 3.3, z1: 3.95, r: 0.5, rows: 1, per: 14 },
+    ribStep: 0.42,
+    ribZ: [-0.3, 3.1],
+  };
+  // In the model's own metres.
+  const HUB = [0, 2.355, 4.6];
+  const inB = (p, lo, hi) => p[0] >= lo[0] && p[0] <= hi[0] && p[1] >= lo[1] && p[1] <= hi[1] && p[2] >= lo[2] && p[2] <= hi[2];
+  KINDS.val = {
+    src: 'aichi_d3a1_type_99_carrier_bomber__ai-208-balanced-compressed.glb', out: 'val', span: cfg.span,
+    // Drawn sitting on her wheels: her thrust line 10 deg up.
+    pitch: 0.18,
+    // Her hinomaru, her tail band and some panel strips are drawn inside out
+    // in the model: each looks the way the skin it lies on does.
+    // (Her skin is her big painted runs, not the small plates of her tail
+    // wheel's fork; a decal is a sheet, not a rod such as her hook's bar.)
+    decals: {
+      skin: (ctx) => ctx.ni >= 8 && ctx.ni <= 10 && ctx.comp.n > 1000,
+      on: (ctx) => ctx.ni === 4 && !(ctx.comp.n < 400 && Math.min(...ctx.comp.mhi.map((v, k) => v - ctx.comp.mlo[k])) > 0.03),
+    },
+    credit: '"Aichi D3A1 Type 99 Carrier Bomber — AI-208" by mgg8, CC0 1.0.',
+    cuts: [['x', -cfg.fold], ['x', -cfg.root], ['x', cfg.root], ['x', cfg.fold], ['z', cfg.tail]],
+    // Her aerial wire, mast to fin.
+    drop: (ctx) => ctx.ni === 4 && ctx.comp.n < 60 && ctx.comp.mhi[2] - ctx.comp.mlo[2] > 3 && ctx.comp.mhi[0] - ctx.comp.mlo[0] < 0.02,
+    isGlass: (mi) => mi === 1,
+    tileSize: (mi) => (mi >= 2 && mi <= 4 ? 1024 : mi === 0 ? 256 : 64),
+    piece: sorter({
+      ...cfg,
+      own: (ctx) => {
+        const b = ctx.comp, m = ctx.m;
+        const lo = b.mlo, hi = b.mhi;
+        const cx = (lo[0] + hi[0]) / 2, acx = Math.abs(cx);
+        if (ctx.ni === 6) return ['body', TAG.glass];
+        // Each leg: spat, strut, wheel and hub, all one with her inner panel.
+        if (acx > 1.3 && acx < 2.0 && hi[1] < 1.6 && lo[2] > 1.9 && hi[2] < 4.0) {
+          return [cx > 0 ? 'legR' : 'legL', ctx.ni === 4 && lo[1] < 0.05 && b.n > 1000 ? TAG.tyre : ctx.ni === 4 ? TAG.metal : TAG.leg];
+        }
+        if (ctx.ni !== 4) return undefined;
+        // Her airscrew: spinner, hub and three blades (not the engine's face).
+        if (lo[2] > 4.2 && hi[2] > 4.6) return ['prop', hyp(m[0] - HUB[0], m[1] - HUB[1]) < 0.28 ? TAG.spinner : TAG.blade];
+        // Her tail wheel.
+        if (hi[2] < -3.3 && hi[1] < 0.5) return ['tail', m[1] < 0.2 ? TAG.tyre : TAG.metal];
+        // Her 250 kg bomb (body and fins; its crutch and lugs stay hers).
+        if (Math.abs(lo[0]) <= 0.2 && Math.abs(hi[0]) <= 0.2 && lo[2] > 1.1 && hi[2] < 3.0
+          && (lo[1] < 1.05 || (lo[1] < 1.13 && hi[1] < 1.22 && hi[0] - lo[0] > 0.25))) return ['store', 12];
+        // The gunner's Type 92.
+        if (b.n < 200 && inB(lo, [-0.1, 2.12, -0.4], [0.1, 2.4, 0.63]) && inB(hi, [-0.1, 2.12, -0.4], [0.1, 2.4, 0.63])) return ['gun', TAG.metal];
+        // Her dive brakes under each outer wing.
+        if (Math.abs(lo[0]) > 2.4 && Math.abs(hi[0]) < 4.25 && lo[0] * hi[0] > 0 && lo[1] > 1.2 && hi[1] < 1.56 && lo[2] > 1.7 && hi[2] < 2.25) {
+          return [cx > 0 ? 'brakeR' : 'brakeL', 8];
+        }
+        return undefined;
+      },
+    }),
+    build(api) {
+      const L = (p) => api.toLevel(p);
+      const hinges = { prop: L(HUB) };
+      { const b = api.boxOf('store'); hinges.store = b.lo.map((v, k) => (v + b.hi[k]) / 2); }
+      const sb = api.boxOf('store');
+      hinges.gun = layAft(api, 'gun');
+      const muz = muzzleOf(api, 'gun', hinges.gun);
+      muz[0] = 0;
+      // Each brake about the middle of its bar, turning about its length.
+      const brakes = {};
+      for (const k of ['brakeL', 'brakeR']) {
+        const g = api.GEO[k];
+        if (!g || !g.T.length) throw new Error(`no ${k}`);
+        // Its line: the middles of its points within 8 cm of each end.
+        let x0 = Infinity, x1 = -Infinity;
+        for (let i = 0; i < g.P.length; i += 3) { x0 = Math.min(x0, g.P[i]); x1 = Math.max(x1, g.P[i]); }
+        const ends = [[0, 0, 0, 0], [0, 0, 0, 0]];
+        for (let i = 0; i < g.P.length; i += 3) {
+          const e = g.P[i] < x0 + 0.08 ? ends[0] : g.P[i] > x1 - 0.08 ? ends[1] : null;
+          if (e) { e[0] += g.P[i]; e[1] += g.P[i + 1]; e[2] += g.P[i + 2]; e[3]++; }
+        }
+        const [a, b] = ends.map((e) => [e[0] / e[3], e[1] / e[3], e[2] / e[3]]);
+        const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const l = Math.hypot(...d);
+        brakes[k] = { at: a.map((v, j) => (v + b[j]) / 2), axis: d.map((v) => v / l) };
+      }
+      // The two alike, mirrored (the model's are a hair apart).
+      {
+        const R = brakes.brakeR, Lb = brakes.brakeL;
+        const at = [(R.at[0] - Lb.at[0]) / 2, (R.at[1] + Lb.at[1]) / 2, (R.at[2] + Lb.at[2]) / 2];
+        const ax = [(R.axis[0] + Lb.axis[0]) / 2, (R.axis[1] - Lb.axis[1]) / 2, (R.axis[2] - Lb.axis[2]) / 2];
+        const n = Math.hypot(...ax);
+        console.log('brakes', JSON.stringify(brakes));
+        brakes.brakeR = { at, axis: ax.map((v) => v / n) };
+        brakes.brakeL = { at: [-at[0], at[1], at[2]], axis: [ax[0] / n, -ax[1] / n, -ax[2] / n] };
+      }
+      insides(api, cfg);
+      for (const s of ['L', 'R']) api.move('leg' + s, 'wingIn' + s, () => true);
+      // Her fuel: a tank in each inner wing, outboard of her legs.
+      for (const s of [-1, 1]) {
+        const c = L([s * 2.05, 1.3, 1.6]);
+        const seg = 'wingIn' + (s > 0 ? 'R' : 'L');
+        const hs = api.heights(api.triList([seg]), c[0], c[2]);
+        if (hs.length >= 2) api.tank(seg, [c[0], (hs[0] + hs[hs.length - 1]) / 2, c[2]], [0.22, (hs[hs.length - 1] - hs[0]) * 0.28, 0.4]);
+      }
+      const tilt = threePoint(lowest(api, 'wingInR'), lowest(api, 'tail'));
+      console.log('tilt', tilt.toFixed(4), 'store', sb.lo.map((v) => v.toFixed(2)), sb.hi.map((v) => v.toFixed(2)));
+      // The 60 kg bombs under the racks at x 4.72.
+      const rack = (s) => L([s * 4.72, 1.42, 2.07]);
+      return {
+        tilt, hinges,
+        level: new Set(['prop', 'gun', 'store']),
+        ground: ['wingInL', 'wingInR'],
+        budget: { body: 24000, tail: 6000, wingInL: 6000, wingInR: 6000, wingOutL: 5000, wingOutR: 5000, prop: 2000, gun: 600, store: 1200, brakeL: 400, brakeR: 400 },
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'prop', 'store'], lodOutL: ['wingOutL'], lodOutR: ['wingOutR'] },
+        lodTris: 2600,
+        prune: true, cutLock: true, err: 0.002, errs: { tail: 0.0008 }, lodErr: 0.06,
+        meta: ({ F, FN, tilt: t, ground, hinge, r3 }) => {
+          const tp = (p) => r3(F(p));
+          return {
+            remodel: true, span: cfg.span, tilt: t, ground, dz: 0,
+            cy: Math.round(F([0, hinges.prop[1], 0])[1] * 100) / 100,
+            prop: hinge('prop'), propR: 1.65,
+            store: { at: hinge('store'), len: Math.round((sb.hi[2] - sb.lo[2]) * 100) / 100, r: Math.round((sb.hi[0] - sb.lo[0]) * 50) / 100 },
+            bombL: { at: tp(rack(-1)), len: 1.2, r: 0.1 },
+            bombR: { at: tp(rack(1)), len: 1.2, r: 0.1 },
+            gun: { at: hinge('gun'), muzzle: muz },
+            brakeL: { at: tp(brakes.brakeL.at), axis: r3(FN(brakes.brakeL.axis)), open: -1.45 },
+            brakeR: { at: tp(brakes.brakeR.at), axis: r3(FN(brakes.brakeR.axis)), open: -1.45 },
+            // Her two Type 97s fire down troughs over her cowling.
+            guns: [tp(L([-0.17, 2.88, 4.14])), tp(L([0.17, 2.88, 4.14]))],
+            foldL: { at: tp(L([-cfg.fold, 1.75, 1.2])) }, foldR: { at: tp(L([cfg.fold, 1.75, 1.2])) },
+            breaks: {
+              tail: tp([0, hinges.prop[1] - 0.3, cfg.tail]),
+              wingInL: tp(L([-cfg.root, 1.5, 1.4])), wingInR: tp(L([cfg.root, 1.5, 1.4])),
+              wingOutL: tp(L([-cfg.fold, 1.6, 1.4])), wingOutR: tp(L([cfg.fold, 1.6, 1.4])),
+              prop: hinge('prop'),
+            },
+            exhaust: [tp(L([-0.6, 2.2, 3.7])), tp(L([0.6, 2.2, 3.7]))],
+            tips: [tp(L([-7.1, 2.05, 1.4])), tp(L([7.1, 2.05, 1.4]))],
+          };
+        },
+      };
+    },
+  };
+}

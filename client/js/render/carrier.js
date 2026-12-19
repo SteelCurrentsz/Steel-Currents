@@ -37,6 +37,7 @@ import { B5N } from './b5nModel.js';
 import { SUISEI } from './suiseiModel.js';
 import { HELLCAT } from './hellcatModel.js';
 import { CORSAIR } from './corsairModel.js';
+import { VAL } from './valModel.js';
 import { DAUNTLESS } from './dauntlessModel.js';
 import { DEVASTATOR } from './devastatorModel.js';
 import { AVENGER } from './avengerModel.js';
@@ -87,8 +88,7 @@ const TYPES = {
   // which does not fold at all, and the B5N, whose wings fold up over her
   // back. The Val's exhausts are the stubs either side of her cowling.
   zero: { spread: 6.0, folded: 5.5, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
-  val: { spread: 6.34, folded: 6.34, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, false, o),
-    exhaust: () => [[0.62, 2.05, 3.55], [-0.62, 2.05, 3.55]] },
+  val: { spread: 7.18, folded: 7.18, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, false, o), exhaust: () => VAL && VAL.exhaust },
   b5n: { spread: 7.75, folded: 3.8, build: (g, x, y, z, ry, f, o) => b5n(g, x, y, z, ry, f, o), exhaust: () => B5N && B5N.exhaust },
   // The Taiho's: the Suisei, which does not fold, and the Tenzan, drawn
   // spread. The Tenzan's exhausts are the stubs down either side of her

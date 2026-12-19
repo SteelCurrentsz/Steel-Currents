@@ -4888,16 +4888,18 @@ check('the catapult seaplanes and the Wildcat are drawn off their models, in the
   }
 });
 
-check('the Val is drawn in her own texture, with her 250 kg bomb and two 60 kg, and her gunner', () => {
+check('the Val is drawn in her own texture, with her 250 kg bomb and two 60 kg, her gunner and her dive brakes', () => {
   const src = readFileSync(new URL('../client/js/render/valModel.data.js', import.meta.url), 'utf8');
   assert.ok(src.includes('VAL_TEXTURE = "data:image/jpeg;base64,'), 'the Val has no texture');
-  assert.ok(/"bodyUV":"u16:/.test(src), 'the Val\'s airframe has no place on her texture');
+  assert.ok(src.includes('VAL_ATLAS = {"tiles":'), 'the Val\'s pictures are not packed');
   const g = new THREE.Group();
   const p = planekitVal(g, 0, 0, 0, 0, false, {});
-  const falls = p.userData.parts.filter((q) => q.fall).map((q) => q.load || q.name);
-  assert.equal(falls.length, 3, `she drops ${falls.length} things`);
-  assert.ok(p.userData.parts.some((q) => q.turret), 'her gunner has no gun');
-  flightModels();
+  assert.ok(p.userData.store && p.userData.wingStores.length === 2, 'she is drawn without her bombs');
+  const fm = flightModels().val;
+  const falls = fm.parts.filter((q) => q.fall).map((q) => q.name);
+  assert.deepEqual(falls, ['store', 'bombL', 'bombR'], `she drops ${falls.join(', ')}`);
+  assert.ok(fm.parts.some((q) => q.turret), 'her gunner has no gun');
+  assert.equal(fm.parts.filter((q) => q.brake).length, 2, 'her dive brakes do not open');
   assert.equal(gunsOf('val').length, 2, 'her Val does not have her two guns');
 });
 

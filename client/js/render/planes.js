@@ -45,6 +45,9 @@ import {
   CORSAIR, CORSAIR_SEGS, corsairGeometries, corsairMaterial, corsairSegOf, corsairRest, corsairHinge,
 } from './corsairModel.js';
 import {
+  VAL, VAL_SEGS, valGeometries, valMaterial, valSegOf, valRest, valHinge,
+} from './valModel.js';
+import {
   DAUNTLESS, DAUNTLESS_SEGS, dauntlessGeometries, dauntlessMaterial, dauntlessSegOf, dauntlessRest,
   dauntlessHinge,
 } from './dauntlessModel.js';
@@ -623,6 +626,7 @@ function tipsOf(key, geo) {
   if (key === 'ju87c' || key === 'ju87d') return { tips: JU87.tips, nose: [0, JU87.prop[1] - 0.2, JU87.prop[2] - 1.2] };
   if (key === 'hellcat') return { tips: HELLCAT.tips, nose: [0, HELLCAT.prop[1] - 0.2, HELLCAT.prop[2] - 1.2] };
   if (key === 'corsair') return { tips: CORSAIR.tips, nose: [0, CORSAIR.prop[1] - 0.2, CORSAIR.prop[2] - 1.2] };
+  if (key === 'val') return { tips: VAL.tips, nose: [0, VAL.prop[1] - 0.2, VAL.prop[2] - 1.2] };
   if (key === 'avenger') return { tips: AVENGER.tips, nose: [0, AVENGER.prop[1] - 0.2, AVENGER.prop[2] - 1.2] };
   if (key === 'dauntless') return { tips: DAUNTLESS.tips, nose: [0, DAUNTLESS.prop[1] - 0.2, DAUNTLESS.prop[2] - 1.2] };
   if (key === 'devastator') return { tips: DEVASTATOR.tips, nose: [0, DEVASTATOR.prop[1] - 0.2, DEVASTATOR.prop[2] - 1.2] };
@@ -1091,6 +1095,42 @@ function corsairFlightModel() {
 }
 
 /**
+ * The D3A1 Val, off mgg8's model, in her pieces: her airscrew, her 250 kg bomb
+ * and a 60 kg under each wing (the first the simulation's bomb), the gunner's
+ * Type 92 and the dive brake under each outer wing. Her legs are fixed.
+ */
+function valFlightModel() {
+  const geos = valGeometries();
+  const mat = valMaterial();
+  const segs = {};
+  for (const k of VAL_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
+  const probe = probeOf(geos, VAL_SEGS);
+  const at = (k) => new THREE.Vector3().fromArray(valHinge(k));
+  const parts = [{
+    name: 'prop', axis: 'z', open: 0, spin: true, at: at('prop'), rot: valRest('prop'),
+    geo: withDisc(geos.prop, VAL.propR), mats: [mat, discMaterial()],
+  }];
+  for (const k of ['store', 'bombL', 'bombR']) {
+    parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: valRest(k), geo: geos[k], mats: [mat] });
+  }
+  parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: valRest('gun'),
+    geo: geos.gun, mats: [mat] });
+  for (const [k, seg] of [['brakeL', 'wingOutL'], ['brakeR', 'wingOutR']]) {
+    const spec = VAL[k];
+    const pivot = new THREE.Vector3().fromArray(spec.at);
+    const geo = geos[k].clone();
+    geo.translate(-pivot.x, -pivot.y, -pivot.z);
+    parts.push({
+      name: k, seg, brake: true, always: true, axis: 'x', axisV: new THREE.Vector3().fromArray(spec.axis).normalize(),
+      open: spec.open, at: pivot, rot: new THREE.Quaternion(), geo, mats: [mat],
+    });
+  }
+  const segOf = valSegOf;
+  segOf.breaks = VAL.breaks;
+  return { segs, parts, probe, segOf, cy: VAL.cy, geo: probe, mats: [mat] };
+}
+
+/**
  * The SBD Dauntless: the owner's sculpt, in her pieces, with everything of
  * her that moves on its own hinge -- her airscrew, the displacing trapeze and
  * the thousand-pounder on it, which swing down together as she dives and the
@@ -1233,6 +1273,9 @@ export function rearGunOf(kind) {
   if (kind === 'devastator') {
     return { at: DEVASTATOR.gun.at, rot: devastatorRest('gun'), muzzle: DEVASTATOR.gun.muzzle };
   }
+  if (kind === 'val') {
+    return { at: VAL.gun.at, rot: valRest('gun'), muzzle: VAL.gun.muzzle };
+  }
   return KIT_GUNS[kind] || null;
 }
 
@@ -1259,7 +1302,7 @@ const REAR_SEATS = {
   // The B4Y's observer-gunner, in her after cockpit behind his Type 92.
   b4y: () => ({ x: 0, y: 3.15, z: -0.55, cal: 0.0077, guns: 1 }),
   // The Val's, at the back of her long glasshouse behind his Type 92.
-  val: () => ({ x: 0, y: 3.3, z: -0.2, cal: 0.0077, guns: 1 }),
+  val: () => ({ x: 0, y: VAL.gun.at[1] + 0.45, z: VAL.gun.at[2] + 0.35, cal: 0.0077, guns: 1 }),
   // The Tenzan's, at the back of her glasshouse behind his Type 92.
   tenzan: () => ({ x: 0, y: 3.4, z: -1.0, cal: 0.0077, guns: 1 }),
   // A Stuka's gunner, under the aft end of her greenhouse with his twin MG 81Z.
@@ -1446,7 +1489,9 @@ export function flightModels() {
   make('a5m', (g) => a5m(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   make('b4y', (g) => b4y(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Akagi's and the Soryu's Vals.
-  make('val', (g) => val(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
+  out.val = valFlightModel();
+  readStore('val', out.val.parts);
+  MUZZLES.val = VAL.guns.slice().sort((a, b) => a[0] - b[0]);
   // And the Taiho's Tenzans.
   make('tenzan', (g) => tenzan(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Illustrious's Corsairs.

@@ -292,9 +292,55 @@ if (process.env.COMPS) {
 // ---- every face into its piece --------------------------------------------
 const SEG = new Array(NT);
 const TAGS = new Uint8Array(NT);
+// Which way a face must look (`face`, a kind's own rule, in her level frame):
+// some models draw decals inside out, faces and normals both, which a
+// two-sided material hides and the game's darkened back faces show.
+const FACE = new Array(NT);
+// Or (`decals`): any face `on` picks that lies flat on her skin (a face
+// `skin` picks, within `near` of its plane and `reach` along it) looks the
+// way that skin does.
+if (K.decals) {
+  const D = K.decals, near = D.near ?? 0.015, reach = D.reach ?? 0.3;
+  const fn = (t) => {
+    const [a, b, c] = [raw.T[t * 3], raw.T[t * 3 + 1], raw.T[t * 3 + 2]];
+    const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]);
+    const e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
+    const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const l = Math.hypot(...n) || 1;
+    return { c: [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3), n: n.map((v) => v / l) };
+  };
+  const cell = reach, grid = new Map();
+  const key = (x, y, z) => `${x},${y},${z}`;
+  for (let t = 0; t < NT; t++) {
+    if (!keep[t] || !D.skin(ctxOf(t))) continue;
+    const f = fn(t);
+    const k = key(...f.c.map((v) => Math.floor(v / cell)));
+    (grid.get(k) || grid.set(k, []).get(k)).push(f);
+  }
+  let n = 0;
+  for (let t = 0; t < NT; t++) {
+    if (!keep[t] || !D.on(ctxOf(t))) continue;
+    const f = fn(t);
+    const g = f.c.map((v) => Math.floor(v / cell));
+    let best = null, bd = Infinity;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      for (const s of grid.get(key(g[0] + i, g[1] + j, g[2] + k)) || []) {
+        const d = [0, 1, 2].map((q) => f.c[q] - s.c[q]);
+        const off = Math.abs(d[0] * s.n[0] + d[1] * s.n[1] + d[2] * s.n[2]);
+        const along = Math.hypot(...d);
+        const par = Math.abs(f.n[0] * s.n[0] + f.n[1] * s.n[1] + f.n[2] * s.n[2]);
+        if (off < near && along < reach && par > 0.9 && along < bd) { bd = along; best = s; }
+      }
+    }
+    if (best) { FACE[t] = best.n; n++; }
+  }
+  console.log('decals on her skin', n, 'faces');
+}
 for (let t = 0; t < NT; t++) {
   if (!keep[t]) continue;
-  const r = K.piece(ctxOf(t));
+  const ctx = ctxOf(t);
+  if (K.face) FACE[t] = K.face(ctx) || FACE[t] || null;
+  const r = K.piece(ctx);
   if (!r) { keep[t] = 0; continue; }
   const [seg, tag] = Array.isArray(r) ? r : [r, 0];
   SEG[t] = seg;
@@ -418,25 +464,39 @@ function smoothNormals() {
   return N;
 }
 const NRM = smoothNormals();
+let TURNED = 0;
+/** Whether face t looks away from where `face` says it must. */
+function turned(t) {
+  const want = FACE[t];
+  if (!want) return false;
+  const [a, b, c] = [raw.T[t * 3], raw.T[t * 3 + 1], raw.T[t * 3 + 2]];
+  const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]);
+  const e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
+  const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+  return n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0;
+}
 for (let t = 0; t < NT; t++) {
   if (!keep[t]) continue;
   const g = geoOf(SEG[t]);
   const tri = [];
+  const flip = turned(t);
+  const sg = flip ? -1 : 1;
   for (let k = 0; k < 3; k++) {
     const v = raw.T[t * 3 + k];
-    const key = `${v}|${TAGS[t]}|${TILE[t]}`;
+    const key = `${v}|${TAGS[t]}|${TILE[t]}${flip ? '|f' : ''}`;
     let n = g.map.get(key);
     if (n === undefined) {
       n = g.P.length / 3;
       g.map.set(key, n);
       g.P.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
-      g.N.push(NRM[v * 3], NRM[v * 3 + 1], NRM[v * 3 + 2]);
+      g.N.push(sg * NRM[v * 3], sg * NRM[v * 3 + 1], sg * NRM[v * 3 + 2]);
       g.U.push(raw.UV[v * 2], raw.UV[v * 2 + 1]);
       g.G.push(TAGS[t]);
       g.K.push(TILE[t]);
     }
     tri.push(n);
   }
+  if (flip) { [tri[1], tri[2]] = [tri[2], tri[1]]; TURNED++; }
   g.T.push(...tri);
 }
 
@@ -1033,6 +1093,7 @@ for (const [name, segs] of Object.entries(plan.lod || {})) {
   OUTP[name] = o;
   console.log(`${name}: ${nt} -> ${g.T.length / 3} triangles`);
 }
+if (K.face || K.decals) console.log('turned', TURNED, 'faces');
 console.log('total', total, 'triangles');
 
 // ---- write -------------------------------------------------------------------

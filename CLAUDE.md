@@ -364,6 +364,37 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `contrails.update` and `planeFires.end` run after the heavies and wrecks
   are placed, so nothing is laid a frame behind its aeroplane.
 
+## Carrier and fighter remodels (`build/plane-remodel.mjs`, Dec 2026)
+
+- The owner's new aeroplane models (Zero, SBD-5, Bf 109, Ju 87 C/D, F6F-5N,
+  F4U-1C, TBD, D3A1 Val) are cut by `node build/plane-remodel.mjs <kind>` off
+  `KINDS` in `build/plane-remodel-kinds.mjs` into
+  `render/<out>Model.data.js` (pieces, meta, and the atlas of the model's own
+  pictures unless `texture: false`); each has a `render/<out>Model.js` and a
+  `<out>FlightModel` in planes.js. `pitch` levels a model drawn on its wheels;
+  `api.toLevel` turns the model's metres to her level frame.
+- A kind's sorter reads `ctx.c` (level), `ctx.m` (the model's own metres,
+  right for faces a cut made too), `ctx.ext`, `ctx.ni` (node), and
+  `ctx.comp` (the face's connected run: `lo/hi` level, `mlo/mhi` model).
+- Thinning: keep each piece's first pass under 65,536 points, or a much
+  harsher pass runs and opens holes (the Corsair's body with her formers in
+  it: budget 40,000 at `err` 0.0025). `errs` sets a piece's own error.
+- War Thunder models (Ju 87, Hellcat, Corsair): none of their pictures, their
+  decals, flags, damage skeleton or aerial wires (dropped by node or by
+  line); painted in the module's shader. The Corsair's node 11 is kept
+  outboard of |x| 2.3 (her gun-bay panels).
+- Inside-out decals (the Val's hinomaru, tail band): `decals: { skin, on }`
+  turns any `on` face lying flat on her skin (within 1.5 cm, parallel) to
+  look the way the skin does, normals too; `face(ctx)` names a way by hand.
+  Keep `skin` to big painted runs (her tail wheel's fork plates turned the
+  tyre) and `on` off rods (her hook's bar).
+- The Val's legs are fixed (in her inner panels); her dive brakes are parts
+  as the Ju 87's; her 60 kg bombs are her 250 kg one (the game's bomb)
+  drawn smaller under the model's racks.
+- Check holes: `if (!gl_FrontFacing) diffuseColor.rgb = vec3(1,0,0)` for
+  a moment in sculptKit's material (paintedMaterial or texturedMaterial),
+  then `build/sculptshot.html?kit=<planekit builder>&args=[false,{}]`.
+
 ## Heavy bombers: bays, sticks, insides (Dec 2026)
 
 - Bay doors open on every machine of a formation and the bombs fall out of
