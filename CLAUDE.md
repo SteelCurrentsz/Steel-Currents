@@ -1102,6 +1102,25 @@ the two alternate. Tests: no sight line meets her insides before her
 plating; her keel never jumps; a sweep of 338,400 rays from inside her
 (not in the suite, 7 min) found none getting out.
 
+Tillman and Oregon bottoms (19 Dec 2026, owner's asking, the Aki's fix;
+still DONOTREDO otherwise): both models (by 全斗焕) are four hull sections
+(HP_Stern, two midbody, HP_Bow) and a tunnel stern: twin skegs at x +-5 down
+to the keel, tunnels up to 4 m deep between them and a keel bar, fading out
+forward to z ~-74 where the stern section meets the midbody (a step there).
+Under water from z -92 to the stem each is one skin from `loftBottom`
+(`aft: -92, aftBlend: 18, fair: 9, fineBow: 12`). `aftBlend` (new, off by
+default): the sections are cut at `aft`, and at `aft` the skin is her own
+section as drawn, tunnels, skegs and both sides, read across her bottom at
+fixed distances out (`across`, so tunnel walls run straight); how far that
+stands off the lofted skin is carried forward and dies away (a cosine) over
+`aftBlend` metres. (Re-reading her own section at each station copied the
+section join's step into the skin; starting among the tunnels, as the
+Tillman's first loft at -99.5 did, filled them and left a slot open to her
+insides.) `weldHalves` and `stationSeal` on both; NOT `pinUnder`: pinned, the
+underwater faces took the hull budget and their masts' lattices and poles
+came out dashed. Only HULL_B64, SURFACE and LINES changed (guns, mounts and
+screws byte for byte as checked; upperworks shots match).
+
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
 

@@ -19,6 +19,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-oregon-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { loftBottom } from './loft-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 
 const named = (names, size, gun, extra = {}) => ({ auto: { regions: [{}], names, size, minFaces: 100, gap: 0.3, ...extra }, gun });
@@ -40,6 +41,27 @@ await prepare({
   // Whatever hangs clear of her goes.
   floaters: {},
   rigging: { y: 14 },
+  // Her bottom (Dec 2026, the owner's iPad shots of the Tillman's, drawn by
+  // the same hand). The model draws her hull in four sections, stern, two
+  // amidships (both named MidFront) and bow, whose bottoms do not meet under
+  // her waterline: her stern section stops at z -69.5 on a step across her
+  // tunnels (her stern's twin skegs ±5 m out and the tunnels between them
+  // and her keel), her two midbody sections step 0.8 m in breadth at z 1.7
+  // and stand 0.7 m wider to port than to starboard, and the bow's sides
+  // step in again at z 67. Under her waterline, from abaft the skegs' forward
+  // ends to her stem, she is plated again in one skin lofted through her own
+  // sections (build/loft-bottom.mjs), both sides alike, the steps faired out
+  // over 9 stations; at z -92 the skin is her stern as the model draws it
+  // there, tunnels and all, and goes over to the lofted skin by z -74
+  // (`aftBlend`); her fine entry keeps its own lines over the last 12 m.
+  reshape: (model) => loftBottom(model, { hull: /^HP_(Bow|MidFront|MidBack|Stern)_/, aft: -92, aftBlend: 18, fair: 9, fineBow: 12 }),
+  // Her plates are cut along her paint lines where their edges lie, and the
+  // faces over her underwater body split where it is cut every 2 m (as the
+  // Aki's), so no hairline is left along them. (Her hull under water is
+  // thinned as before: pinned, as the Aki's is, it took the faces her masts'
+  // lattices and poles were drawn in.)
+  weldHalves: true,
+  stationSeal: true,
   kinds: {
     // Her five twin 18-inch turrets, each a piece of the model to itself.
     // Each trains about the middle of its barbette's ring, not of its

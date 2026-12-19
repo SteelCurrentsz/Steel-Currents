@@ -32,24 +32,36 @@
 //             her side is read at that bottom instead of where it is not,
 //             so the skin carries the bottom's breadth down to her keel and
 //             is not pinched to a ridge there (default off)
-export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fair = 7, forefoot = 18, fineBow = 0, dz = 1, keelEase = 3, deepen = false }) {
+//   aftBlend  metres forward of `aft` over which the skin goes over from her
+//             own section, as the model draws it, to the lofted one (0, off).
+//             At `aft` her bottom is then read across as it stands (a tunnel
+//             stern's twin skegs and the tunnels between them, her two sides
+//             as they are), so the skin meets her stern's plating with no
+//             slot; and her sections are cut at `aft` first, so no face of
+//             hers runs on forward of it through the skin. (The Tillman's and
+//             the Oregon's: started where the tunnels were, it filled them
+//             and left their roofs open to her insides.)
+//   across    points the bottom is read at across each side with aftBlend (48)
+export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fair = 7, forefoot = 18, fineBow = 0, dz = 1, keelEase = 3, deepen = false, aftBlend = 0, across = 48 }) {
   const { P, UV, j } = model;
   const WATERLINE = 0;
   const nameOf = (t) => `${j.nodes[model.L[t]]?.name || ''}|${j.nodes[model.G[t]]?.name || ''}`;
   const nodes = Array.isArray(hull) ? new Set(hull) : null;
   const isHull = nodes ? (t) => nodes.has(model.L[t]) || nodes.has(model.G[t]) : (t) => nameOf(t).split('|').some((n) => hull.test(n));
   // Her sections cut along her waterline first, so every face of theirs is
-  // wholly over it or wholly under it, and none hangs down past the new skin.
-  {
+  // wholly over it or wholly under it, and none hangs down past the new skin
+  // (and, with aftBlend, across her at `aft`).
+  const cutAlong = (c, at, what) => {
     const T = model.T, nf = T.length / 3, made = new Map();
     const cross = (a, b) => {
       const key = a < b ? `${a},${b}` : `${b},${a}`;
       if (made.has(key)) return made.get(key);
-      const s = (WATERLINE - P[a * 3 + 1]) / (P[b * 3 + 1] - P[a * 3 + 1]);
+      const s = (at - P[a * 3 + c]) / (P[b * 3 + c] - P[a * 3 + c]);
       const w = P.length / 3;
-      P.push(P[a * 3] + (P[b * 3] - P[a * 3]) * s, WATERLINE, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * s);
-      model.N.push(0, 1, 0);
-      model.NS.push(...[0, 1, 2].map((c) => model.NS[a * 3 + c] + (model.NS[b * 3 + c] - model.NS[a * 3 + c]) * s));
+      P.push(...[0, 1, 2].map((q) => (q === c ? at : P[a * 3 + q] + (P[b * 3 + q] - P[a * 3 + q]) * s)));
+      if (c === 1) model.N.push(0, 1, 0);
+      else model.N.push(...[0, 1, 2].map((q) => model.N[a * 3 + q] + (model.N[b * 3 + q] - model.N[a * 3 + q]) * s));
+      model.NS.push(...[0, 1, 2].map((q) => model.NS[a * 3 + q] + (model.NS[b * 3 + q] - model.NS[a * 3 + q]) * s));
       UV.push(UV[a * 2] + (UV[b * 2] - UV[a * 2]) * s, UV[a * 2 + 1] + (UV[b * 2 + 1] - UV[a * 2 + 1]) * s);
       made.set(key, w);
       return w;
@@ -58,8 +70,9 @@ export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fai
     let split = 0;
     for (let t = 0; t < nf; t++) {
       const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
-      const sd = v.map((i) => Math.sign(P[i * 3 + 1] - WATERLINE));
-      if (!isHull(t) || !(sd.includes(1) && sd.includes(-1))) { T2.push(...v); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]); continue; }
+      const sd = v.map((i) => Math.sign(P[i * 3 + c] - at));
+      const keep = (a, b, d) => { T2.push(a, b, d); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]); };
+      if (!isHull(t) || !(sd.includes(1) && sd.includes(-1))) { keep(...v); continue; }
       split++;
       const up = [], down = [];
       for (let k = 0; k < 3; k++) {
@@ -68,11 +81,13 @@ export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fai
         if (sd[k] <= 0) down.push(a);
         if (sd[k] * sd[(k + 1) % 3] < 0) { const w = cross(a, v[(k + 1) % 3]); up.push(w); down.push(w); }
       }
-      for (const poly of [up, down]) for (let k = 1; k + 1 < poly.length; k++) { T2.push(poly[0], poly[k], poly[k + 1]); G2.push(model.G[t]); L2.push(model.L[t]); M2.push(model.M[t]); }
+      for (const poly of [up, down]) for (let k = 1; k + 1 < poly.length; k++) keep(poly[0], poly[k], poly[k + 1]);
     }
     model.T = T2; model.G = G2; model.L = L2; model.M = M2;
-    console.log(`bottom: ${split} faces of her sections cut along her waterline`);
-  }
+    console.log(`bottom: ${split} faces of her sections cut along ${what}`);
+  };
+  cutAlong(1, WATERLINE, 'her waterline');
+  if (aftBlend > 0) cutAlong(2, aft, `z ${aft}`);
   const hullT = [];
   for (let t = 0; t < model.T.length / 3; t++) if (isHull(t)) hullT.push(t);
   if (!hullT.length) throw new Error('loftBottom: none of her model matches ' + hull);
@@ -172,6 +187,43 @@ export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fai
     }
     return out;
   });
+  // `aftBlend`: from her own section at `aft` to the lofted skin, eased
+  // (a cosine) over that many metres: how far her own section at `aft` stands
+  // off the lofted one, at each height and across her bottom, is carried
+  // forward and dies away (read again at each station, it copied her
+  // sections' own steps into the skin).
+  const blend = st.map((s) => (aftBlend > 0 ? 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (s.z - aft) / aftBlend)) : 0));
+  const bottomAt = (segs, x) => {
+    let m = Infinity;
+    for (const [a, b] of segs) {
+      if ((a[0] - x) * (b[0] - x) > 0 || a[0] === b[0]) continue;
+      m = Math.min(m, a[1] + (b[1] - a[1]) * ((x - a[0]) / (b[0] - a[0])));
+    }
+    return m;
+  };
+  if (aftBlend > 0) for (let s = 0; s < 2; s++) for (let k = 0; k <= levels; k++) {
+    // Lofted at `aft`, as at any other station.
+    const w = Math.min(1, (levels - k) / 3);
+    const L0 = k < levels ? raws[s][0][k] * (1 - w) + eased[k][0] * w : raws[s][0][k];
+    const d = raws[s][0][k] - L0;
+    for (let i = 1; i < st.length; i++) half[s][i][k] += d * blend[i];
+  }
+  /** Her bottom across one side (+1 starboard, -1 port) at station i, centreline out to her first height:
+   *  read at the same distances out at every station (so a tunnel's walls run straight along her),
+   *  those past her first height's breadth drawn in onto it. */
+  const dxB = Math.max(...half.map((h) => Math.max(...h.map((r) => r[0])))) / across;
+  const own0 = (x) => { const y = bottomAt(st[0].segs, x); return Number.isFinite(y) && y < 0 ? y : null; };
+  const lofted = (i, side, ax) => keel[i] + (lv(i, 0) - keel[i]) * (ax / half[side > 0 ? 0 : 1][i][0]);
+  const strip = (i, side) => {
+    const X0 = half[side > 0 ? 0 : 1][i][0], out = [];
+    for (let j = 1; j < across; j++) {
+      const ax = Math.min(j * dxB, X0 * (1 - (across - j) * 1e-4));
+      const y0 = ax < half[side > 0 ? 0 : 1][0][0] ? own0(side * ax) : null;
+      const d = y0 === null ? 0 : y0 - lofted(0, side, ax);
+      out.push([side * ax, lofted(i, side, ax) + d * blend[i]]);
+    }
+    return out;
+  };
   // The old plating: every face of her sections wholly under her waterline
   // and forward of `aft`.
   const T2 = [], G2 = [], L2 = [], M2 = [];
@@ -199,7 +251,12 @@ export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fai
   for (let i = 0; i < st.length; i++) {
     const r = [];
     for (let k = levels; k >= 0; k--) r.push(point(-half[1][i][k], lv(i, k), st[i].z));
-    r.push(point(0, keel[i], st[i].z));
+    if (aftBlend > 0) {
+      for (const [x, y] of strip(i, -1).reverse()) r.push(point(x, y, st[i].z));
+      const y0 = own0(0.02);
+      r.push(point(0, keel[i] + (y0 === null ? 0 : y0 - keel[0]) * blend[i], st[i].z));
+      for (const [x, y] of strip(i, 1)) r.push(point(x, y, st[i].z));
+    } else r.push(point(0, keel[i], st[i].z));
     for (let k = 0; k <= levels; k++) r.push(point(half[0][i][k], lv(i, k), st[i].z));
     ring.push(r);
   }

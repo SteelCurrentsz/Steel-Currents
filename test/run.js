@@ -5571,6 +5571,54 @@ check('the Aki\'s bottom is one smooth skin where her model\'s sections stepped 
   assert.ok(worst < 0.08, `her keel jumps ${worst.toFixed(2)} m in a metre at z ${at?.toFixed(1)}`);
 });
 
+await loadShips(['tillman', 'oregon']);
+check('the Tillman\'s and the Oregon\'s bottoms are one skin from forward of their tunnel sterns to their stems: no slot where a section ends, no step in their keels', () => {
+  // Their models (drawn by one hand) build each hull in four sections whose
+  // bottoms do not meet under water, and each stern is a tunnel stern (twin
+  // skegs, tunnels between them and the keel). A skin first started among
+  // the tunnels (the Tillman's, z -99.5) filled them and left their roofs
+  // open to her insides: a slot across her bottom (the owner's shot). The
+  // skin now starts at z -92 as the model draws her there, tunnels and all,
+  // and goes over to the lofted skin by z -74 (loft-bottom.mjs `aftBlend`).
+  for (const [id, keelY] of [['tillman', -12.1], ['oregon', -10.5]]) {
+    const g = buildShip(id).group;
+    g.updateMatrixWorld(true);
+    const hull = [];
+    g.traverse((o) => {
+      if (!o.isMesh || !String(o.userData.mergeKey || '').startsWith('out')) return;
+      hull.push(o);
+      for (const m of [].concat(o.material)) m.side = THREE.DoubleSide;
+    });
+    const rc = new THREE.Raycaster();
+    // From inside her, out through her bottom and bilges both sides, from
+    // where the skin starts to forward of her midbody's joins.
+    const open = [];
+    for (let z = -73.97; z <= 120; z += 3) {
+      for (const y of [keelY + 2.5, -5, -2]) {
+        for (const d of [[1, -0.6, 0], [-1, -0.6, 0], [0.4, -1, 0.1], [-0.4, -1, -0.1], [1, -0.05, 0], [-1, -0.05, 0]]) {
+          rc.set(new THREE.Vector3(0.013, y, z), new THREE.Vector3(...d).normalize());
+          if (!rc.intersectObjects(hull, false).length) open.push(`${z.toFixed(1)}/${y.toFixed(1)}`);
+        }
+      }
+    }
+    assert.deepEqual(open, [], `${id}: light comes through her bottom at ${open.slice(0, 8).join('; ')}`);
+    // Her bottom, just off her keel and in her tunnels, from where the skin
+    // starts to her forefoot: never a step (it fairs the tunnels out over 18 m).
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const x of [0.5, 2]) {
+      let last = null, worst = 0, at = null;
+      for (let z = -91.97; z <= 125; z += 1) {
+        rc.set(new THREE.Vector3(x, -30, z), up);
+        const h = rc.intersectObjects(hull, false)[0];
+        assert.ok(h, `${id}: nothing under her at x ${x}, z ${z.toFixed(1)}`);
+        if (last !== null && Math.abs(h.point.y - last) > worst) { worst = Math.abs(h.point.y - last); at = z; }
+        last = h.point.y;
+      }
+      assert.ok(worst < 0.4, `${id}: her bottom jumps ${worst.toFixed(2)} m in a metre at x ${x}, z ${at?.toFixed(1)}`);
+    }
+  }
+});
+
 check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, and is marked in her build script and her class too', () => {
   const dir = new URL('../client/js/render/', import.meta.url);
   const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
