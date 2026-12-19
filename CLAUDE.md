@@ -1080,27 +1080,27 @@ before picking, and take only your own side's:
   stock flag (node 20) is off. Check a ship's waterline with side rays
   (inward at y just above and below 0): a step of a metre is a gap.
 
-Aki redo (19 Dec 2026, owner's asking; still DONOTREDO otherwise): her
-model is lopsided under the waterline (wider to starboard at z 3..38, to
-port at z -62..-44), and the belt (one flat plate a station) ran through the
-knuckle and showed pale through her bilge. `mirrorBox` (both boxes in
-prepare-aki-hull.mjs), `pinUnder` with `pinBelow: 4.5` (kriss-hull: nothing
-under that height is thinned), `weldHalves`, and `stationSeal` (kriss-hull:
-faces beside an underwater station cut are split to meet it, closing the
-T-junction slits). She is true about x = -0.032, so her mirrorBoxes carry
-`cx` (mirrored about it; about 0 the copies stood 6 cm off her plating where
-each box ended, a slit). Her model's hull sections stand at different
-depths (keel -10.50 aft of z -60.14, -10.11 to z 38.9, -9.01 forward) and the
-steps were never drawn, open slots across her bottom: `stepSeal: [{ z, c }]`
-(kriss-hull) walls each in its plane between the two sections' open
-outlines (an edge is open when all its faces lie one side of the plane;
-`STEPDBG=1` lists them). A sweep of 338,400 rays from inside her found none
-getting out. krissShip's belt takes `rows` (bands up her side),
-`stations` and `hug` (metres: reads her lines round each point and keeps the
-narrowest); defaults leave every other ship as it was. Her model has no
-catapults (the deck-edge lattice girders are cranes), so a pair is drawn by
-seaplaneFits.js (`aki`, Suisei on each car); `runSide` is gone so the two
-alternate. A test checks no sight line meets her insides before her plating.
+Aki redo (19 Dec 2026, owner's asking twice; still DONOTREDO otherwise):
+her model is four hull sections (nodes 26 stern, 95 and 39 midbody, 4 bow)
+whose bottoms stand at different depths (keel -10.50, -10.11, -9.01,
+stepping at z -60.14 and 38.9, the steps never drawn: open slots) and are
+lopsided under water. Under her waterline she is one skin lofted through
+her own sections (`loftBottom` as her `reshape`, z -84 to 82). loft-bottom.mjs
+gained `keelEase` (her keel faired over 30 m either side, brought back to her
+own depth at the ends) and `deepen` (the skin carries a section's bottom
+breadth down where the eased keel runs under it); the defaults leave other
+ships as they were. Earlier tries, `mirrorBox` with `cx` and `stepSeal`
+(kriss-hull, both kept as options), closed the gaps but left ledges the
+owner rejected. Also `pinUnder` with `pinBelow: 4.5` (kriss-hull: nothing
+under that height is thinned), `weldHalves`, and `stationSeal` (faces beside
+an underwater station cut are split to meet it). krissShip's belt takes
+`rows`, `stations` and `hug` (metres: reads her lines round each point and
+keeps the narrowest); defaults leave every other ship as it was. Her model
+has no catapults (the deck-edge lattice girders are cranes), so a pair is
+drawn by seaplaneFits.js (`aki`, Suisei on each car); `runSide` is gone so
+the two alternate. Tests: no sight line meets her insides before her
+plating; her keel never jumps; a sweep of 338,400 rays from inside her
+(not in the suite, 7 min) found none getting out.
 
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.

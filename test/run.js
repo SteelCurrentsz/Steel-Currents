@@ -5530,11 +5530,12 @@ check('nothing of the Aki\'s insides is seen through her plating, her waterline 
   assert.equal(seen, 0, `her insides are seen through her plating along ${seen} lines of sight, e.g. at (${worst})`);
 });
 
-check('the Aki\'s bottom is closed where her model\'s sections step (her keel 1.1 m higher forward of z 38.9, 0.4 m aft of z -60.14)', () => {
+check('the Aki\'s bottom is one smooth skin where her model\'s sections stepped (her keel 1.1 m higher forward of z 38.9, 0.4 m aft of z -60.14)', () => {
   // Her model is built in sections whose bottoms stand at different depths,
   // and the step between them was never drawn: a slot across her bottom.
-  // kriss-hull's stepSeal walls it; a line from inside her through the step
-  // must meet her plating.
+  // She is plated again under water in one lofted skin (loft-bottom.mjs): a
+  // line from inside her through where the step was meets her plating, and
+  // her keel nowhere jumps.
   const g = buildShip('aki').group;
   g.updateMatrixWorld(true);
   const hull = [];
@@ -5557,6 +5558,17 @@ check('the Aki\'s bottom is closed where her model\'s sections step (her keel 1.
     }
   }
   assert.deepEqual(open, [], `light comes through her bottom's steps at ${open.join('; ')}`);
+  // Her keel, under her centreline, from forward of her shaft brackets to her bow.
+  const down = new THREE.Vector3(0, 1, 0);
+  let last = null, worst = 0, at = null;
+  for (let z = -83.97; z <= 84; z += 1) {
+    rc.set(new THREE.Vector3(0.011, -30, z), down);
+    const h = rc.intersectObjects(hull, false)[0];
+    assert.ok(h, `nothing under her keel at z ${z.toFixed(1)}`);
+    if (last !== null && Math.abs(h.point.y - last) > worst) { worst = Math.abs(h.point.y - last); at = z; }
+    last = h.point.y;
+  }
+  assert.ok(worst < 0.08, `her keel jumps ${worst.toFixed(2)} m in a metre at z ${at?.toFixed(1)}`);
 });
 
 check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, and is marked in her build script and her class too', () => {

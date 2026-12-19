@@ -24,7 +24,15 @@
 //   fore      where the new skin ends, when her bow is to keep its own plating
 //             (the Revenge's, whose bow was drawn true and only her midbody
 //             lopsided): forward of it her own plating, met as at `aft`
-export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fair = 7, forefoot = 18, fineBow = 0, dz = 1 }) {
+//   keelEase  metres either side her keel is eased over (3): a model whose
+//             sections' bottoms stand a metre apart (the Aki's) wants tens,
+//             so her keel slopes gently from one depth to the next; held at
+//             her own depth at `aft` and `fore`, eased into it over keelEase/2
+//   deepen    true: where her eased keel runs under a section's own bottom,
+//             her side is read at that bottom instead of where it is not,
+//             so the skin carries the bottom's breadth down to her keel and
+//             is not pinched to a ridge there (default off)
+export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fair = 7, forefoot = 18, fineBow = 0, dz = 1, keelEase = 3, deepen = false }) {
   const { P, UV, j } = model;
   const WATERLINE = 0;
   const nameOf = (t) => `${j.nodes[model.L[t]]?.name || ''}|${j.nodes[model.G[t]]?.name || ''}`;
@@ -114,12 +122,24 @@ export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fai
     for (let k = Math.max(0, i - r); k <= Math.min(arr.length - 1, i + r); k++) { s += arr[k]; n++; }
     return s / n;
   });
-  const keel = ease(st.map((s) => s.keel), 3);
+  const own = st.map((s) => s.keel);
+  const keel = ease(own, Math.max(1, Math.round(keelEase / dz)));
   // Aft it is held where she meets her stern's plating; forward, the model's
   // square foot under her stem is swept up to it instead.
   keel[0] = st[0].keel;
   const capped = Number.isFinite(fore);
   if (capped) keel[st.length - 1] = st[st.length - 1].keel;
+  // A long easing is brought back to her own depth toward either end, so the
+  // skin meets her stern's (and her bow's) plating where it is.
+  if (keelEase > 3) {
+    const n = Math.max(1, Math.round(keelEase / 2 / dz));
+    for (let i = 0; i < st.length; i++) {
+      const toEnd = Math.min(i, capped ? st.length - 1 - i : Infinity);
+      if (toEnd >= n) continue;
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * toEnd / n);
+      keel[i] = own[i] * (1 - s) + keel[i] * s;
+    }
+  }
   const zStem = st[st.length - 1].z + dz;
   if (!capped) for (let i = 0; i < st.length; i++) {
     const s = (st[i].z - (zStem - forefoot)) / forefoot;
@@ -130,7 +150,9 @@ export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fai
   const lv = (i, k) => (k ? keel[i] * (1 - k / levels) : keel[i] + Math.min(0.35, -keel[i] / levels * 0.6));
   // Under water she is given the outer of her two sides at every height,
   // both sides alike: a bottom drawn tilted let her insides out through it.
-  const raws = [1, -1].map((side) => st.map((s, i) => Array.from({ length: levels + 1 }, (_, k) => reach(s.segs, lv(i, k), side))));
+  // (`deepen`: read no deeper than a hand over the section's own bottom.)
+  const at = (i, k) => (deepen ? Math.max(lv(i, k), st[i].keel + 0.05) : lv(i, k));
+  const raws = [1, -1].map((side) => st.map((s, i) => Array.from({ length: levels + 1 }, (_, k) => reach(s.segs, at(i, k), side))));
   const sym = raws[0].map((r, i) => r.map((v, k) => Math.max(v, raws[1][i][k])));
   // A crack between two sections reads as nothing: each station takes the
   // outermost of itself and the one either side, which bridges it.
