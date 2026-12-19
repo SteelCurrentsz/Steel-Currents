@@ -1087,7 +1087,15 @@ knuckle and showed pale through her bilge. `mirrorBox` (both boxes in
 prepare-aki-hull.mjs), `pinUnder` with `pinBelow: 4.5` (kriss-hull: nothing
 under that height is thinned), `weldHalves`, and `stationSeal` (kriss-hull:
 faces beside an underwater station cut are split to meet it, closing the
-T-junction slits). krissShip's belt takes `rows` (bands up her side),
+T-junction slits). She is true about x = -0.032, so her mirrorBoxes carry
+`cx` (mirrored about it; about 0 the copies stood 6 cm off her plating where
+each box ended, a slit). Her model's hull sections stand at different
+depths (keel -10.50 aft of z -60.14, -10.11 to z 38.9, -9.01 forward) and the
+steps were never drawn, open slots across her bottom: `stepSeal: [{ z, c }]`
+(kriss-hull) walls each in its plane between the two sections' open
+outlines (an edge is open when all its faces lie one side of the plane;
+`STEPDBG=1` lists them). A sweep of 338,400 rays from inside her found none
+getting out. krissShip's belt takes `rows` (bands up her side),
 `stations` and `hug` (metres: reads her lines round each point and keeps the
 narrowest); defaults leave every other ship as it was. Her model has no
 catapults (the deck-edge lattice girders are cranes), so a pair is drawn by

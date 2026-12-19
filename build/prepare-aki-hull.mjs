@@ -43,10 +43,13 @@ await prepare({
   // her flight deck's fore end further out to port (z -62..-44). Her lines
   // are read off the wider side, so her belt and insides stood out through
   // the narrower one as pale patches along her bilge. The wider side is
-  // copied across in each, so she is the same ship both sides.
+  // copied across in each, so she is the same ship both sides. Everywhere
+  // else she is true about x = -0.032 (her port side 6.4 cm wider her whole
+  // length), so the copies are mirrored about that: about x = 0 they stood
+  // 6 cm off her own plating where each box ends, an open slit.
   mirrorBox: [
-    { x: [0.5, 26], y: [-11.5, 0.3], z: [2, 40] },
-    { x: [-26, -0.5], y: [-11.5, 0.3], z: [-63, -43] },
+    { x: [0.5, 26], y: [-11.5, 0.3], z: [2, 40], cx: -0.032 },
+    { x: [-26, -0.5], y: [-11.5, 0.3], z: [-63, -43], cx: -0.032 },
   ],
   // Her hull under her waterline, and her belt's sloped strakes over it, are
   // not thinned: thinned, her two sides came out as much as 0.7 m apart (the
@@ -60,6 +63,13 @@ await prepare({
   // so the cut leaves no slit where they meet (a hairline under her boot
   // topping's upper edge).
   stationSeal: true,
+  // Her model is built in sections whose bottoms stand at different depths:
+  // her keel is at -10.50 aft of z -60.14, -10.11 from there to z 38.9 and
+  // -9.01 forward of it, and the steps between were never drawn, open slots
+  // across her bottom that the light came through. Each is walled, in its
+  // own plane, from one section's outline to the other's; z 1.77 is a joint
+  // whose sections differ only along her bilge.
+  stepSeal: [-60.14, 1.77, 38.9].map((z) => ({ z, c: [-0.032, -3] })),
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 16 },
   kinds: {

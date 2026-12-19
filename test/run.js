@@ -5530,6 +5530,35 @@ check('nothing of the Aki\'s insides is seen through her plating, her waterline 
   assert.equal(seen, 0, `her insides are seen through her plating along ${seen} lines of sight, e.g. at (${worst})`);
 });
 
+check('the Aki\'s bottom is closed where her model\'s sections step (her keel 1.1 m higher forward of z 38.9, 0.4 m aft of z -60.14)', () => {
+  // Her model is built in sections whose bottoms stand at different depths,
+  // and the step between them was never drawn: a slot across her bottom.
+  // kriss-hull's stepSeal walls it; a line from inside her through the step
+  // must meet her plating.
+  const g = buildShip('aki').group;
+  g.updateMatrixWorld(true);
+  const hull = [];
+  g.traverse((o) => {
+    if (!o.isMesh || !String(o.userData.mergeKey || '').startsWith('out')) return;
+    hull.push(o);
+    for (const m of [].concat(o.material)) m.side = THREE.DoubleSide;
+  });
+  const rc = new THREE.Raycaster();
+  const open = [];
+  // From inside the deeper section, forward and a little down through the
+  // step and out under the shallower one.
+  // (Aft of z -60 her bottom is flat only 9 m out from her keel.)
+  for (const [z, y, from, fy, w] of [[38.9, -9.9, 30, -9.4, 14], [-60.14, -10.3, -68, -10.0, 9]]) {
+    for (let x = -w + 0.03; x <= w; x += 1.5) {
+      const o = new THREE.Vector3(x * 0.9, fy, from);
+      const d = new THREE.Vector3(x, y, z).sub(o).normalize();
+      rc.set(o, d);
+      if (!rc.intersectObjects(hull, false).length) open.push(`${x.toFixed(1)}, ${z}`);
+    }
+  }
+  assert.deepEqual(open, [], `light comes through her bottom's steps at ${open.join('; ')}`);
+});
+
 check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, and is marked in her build script and her class too', () => {
   const dir = new URL('../client/js/render/', import.meta.url);
   const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');

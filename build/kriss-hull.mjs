@@ -56,9 +56,11 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *                        every node that reaches a metre under her waterline
  *   pinUnder             true: her hull under her waterline is not thinned (a lofted bottom)
  *   stationSeal         split the faces beside her 2 m station cuts at the same points (no T-junction slits)
+ *   stepSeal             [{ z, y, c }]: walls closing the open step where hull sections of different depth meet
  *   pinBelow             with pinUnder, the height (m) under which she is not thinned (0: her waterline)
  *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
  *                        her centreline, where the model left the other side's out
+ *                        (`cx`: her centreline's x, where the model stands off x = 0)
  *   rigging              { y, len, faces }: runs of faces over y, longer than len
  *                        and of no more than `faces`, are wires, and come off her
  *   paints               { key: 0xrrggbb }: her colours
@@ -2378,7 +2380,7 @@ export async function prepare(cfg) {
       const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
       if (!v.every((i) => inBox(B, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))) continue;
       const w = P.length / 3;
-      for (const i of [v[0], v[2], v[1]]) P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+      for (const i of [v[0], v[2], v[1]]) P.push(2 * (B.cx || 0) - P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
       T.push(w, w + 1, w + 2); C.push(C[t]); LF.push(LF[t]); n++;
     }
     console.log(`mirrorBox: ${n} faces copied across her centreline`);
@@ -2507,6 +2509,89 @@ export async function prepare(cfg) {
       } else hull = { P, N, T: T2, C: C2, S: S2 };
     }
     console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m${cfg.stationSeal ? `, ${sealed} beside them split to meet them` : ''}`);
+  }
+  // `stepSeal: [{ z, y, c }]`: a model built in sections whose bottoms stand
+  // at different depths (the Aki's keel steps 1.1 m at z 38.9) leaves the
+  // step between them open, a slot across her bottom. At each `z` the open
+  // edges of the section ending there on each side are read as two outlines
+  // round `c` ([x, y], default [0, -3]) under `y` (default 0.3), and the band
+  // between them is closed by a wall in that plane, its points taken at
+  // every outline point's bearing so its edges lie along both outlines.
+  if (cfg.stepSeal) {
+    const { P, N, T, C, S } = hull;
+    const q = (i) => `${Math.round(P[i * 3] * 1000)},${Math.round(P[i * 3 + 1] * 1000)},${Math.round(P[i * 3 + 2] * 1000)}`;
+    // Every edge with the faces on it (their third points).
+    const E = new Map();
+    for (let t = 0; t < T.length / 3; t++) for (let k = 0; k < 3; k++) {
+      const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3], qa = q(a), qb = q(b);
+      if (qa === qb) continue;
+      const key = qa < qb ? qa + '|' + qb : qb + '|' + qa;
+      const e = E.get(key), f = { t, o: T[t * 3 + (k + 2) % 3] };
+      if (e) e.f.push(f); else E.set(key, { a, b, f: [f] });
+    }
+    for (const W of cfg.stepSeal) {
+      const [cx, cy] = W.c || [0, -3], top = W.y ?? 0.3;
+      const sides = [[], []];
+      for (const e of E.values()) {
+        const za = P[e.a * 3 + 2], zb = P[e.b * 3 + 2];
+        if (Math.abs(za - W.z) > 0.03 || Math.abs(zb - W.z) > 0.03) continue;
+        if (Math.max(P[e.a * 3 + 1], P[e.b * 3 + 1]) > top) continue;
+        // Open where every face on it lies to one side of the plane (a copy
+        // lying on her own plating doubles a face but not the side it is on).
+        const sd = new Set(e.f.map((f) => Math.sign(P[f.o * 3 + 2] - W.z)).filter((x) => x));
+        if (sd.size !== 1) continue;
+        sides[sd.has(1) ? 1 : 0].push({ a: e.a, b: e.b, t: e.f[0].t });
+      }
+      if (!sides[0].length || !sides[1].length) { console.log(`stepSeal: nothing open at z ${W.z}`); continue; }
+      if (process.env.STEPDBG) for (const [k, side] of sides.entries()) for (const e of side) console.log('  step', W.z, k ? 'fore' : 'aft', [e.a, e.b].map((i) => [0, 1, 2].map((j) => P[i * 3 + j].toFixed(3)).join(',')).join(' -> '));
+      const ang = (i) => Math.atan2(P[i * 3 + 1] - cy, P[i * 3] - cx);
+      const thetas = new Set();
+      for (const side of sides) for (const e of side) { thetas.add(ang(e.a)); thetas.add(ang(e.b)); }
+      for (let a = -Math.PI; a < Math.PI; a += Math.PI / 720) thetas.add(a);
+      const TH = [...thetas].sort((a, b) => a - b);
+      // Furthest crossing of a side's outline along a bearing, and its face.
+      const reach = (side, th) => {
+        const dx = Math.cos(th), dy = Math.sin(th);
+        let best = null;
+        for (const e of side) {
+          const ax = P[e.a * 3] - cx, ay = P[e.a * 3 + 1] - cy, bx = P[e.b * 3] - cx, by = P[e.b * 3 + 1] - cy;
+          const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+          if (Math.abs(den) < 1e-12) continue;
+          const u = (ax * ey - ay * ex) / den, v = (ax * dy - ay * dx) / den;
+          if (u <= 0 || v < -1e-6 || v > 1 + 1e-6) continue;
+          if (!best || u > best.r) best = { r: u, e };
+        }
+        return best;
+      };
+      const R = TH.map((th) => [reach(sides[0], th), reach(sides[1], th)]);
+      const pt = (th, r) => {
+        const w = P.length / 3;
+        P.push(cx + Math.cos(th) * r, cy + Math.sin(th) * r, W.z);
+        N.push(0, 0, 1);
+        return w;
+      };
+      let n = 0;
+      for (let i = 0; i < TH.length; i++) {
+        const j = (i + 1) % TH.length;
+        const [a0, a1] = R[i], [b0, b1] = R[j];
+        if (!a0 || !a1 || !b0 || !b1) continue;
+        // Nothing to close where the two outlines meet along both bearings.
+        if (Math.abs(a0.r - a1.r) < 0.003 && Math.abs(b0.r - b1.r) < 0.003) continue;
+        // The outer outline's face lends the wall its paint; it looks toward
+        // the section that ends inside it.
+        const outer = a0.r + b0.r >= a1.r + b1.r ? 0 : 1;
+        const lend = (outer === 0 ? a0 : a1).e.t;
+        const p0 = pt(TH[i], a0.r), p1 = pt(TH[i], a1.r), p2 = pt(TH[j], b1.r), p3 = pt(TH[j], b0.r);
+        // Wound to look toward the inner section's side (+z when the after
+        // section is the outer one).
+        const fwd = outer === 0;
+        if (fwd) { T.push(p0, p3, p2, p0, p2, p1); } else { T.push(p0, p1, p2, p0, p2, p3); }
+        for (const w of [p0, p1, p2, p3]) N[w * 3 + 2] = fwd ? 1 : -1;
+        C.push(C[lend], C[lend]); S.push(S[lend], S[lend]);
+        n++;
+      }
+      console.log(`stepSeal: z ${W.z}: ${sides[0].length} edges aft, ${sides[1].length} fore, ${n} pieces of wall`);
+    }
   }
   // Sealed: what the decimator kept on one side and not the other is copied
   // across, and every face seen from behind from outside is drawn from both sides.
