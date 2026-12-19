@@ -71,6 +71,17 @@ const turn = (A) => {
   }
 };
 turn(Q); turn(QN);
+// A model drawn sitting on her wheels is brought level first (`pitch`, her
+// nose's angle up off level as drawn), so her level frame is level.
+if (K.pitch) {
+  const c = Math.cos(K.pitch), s = Math.sin(K.pitch);
+  for (const A of [Q, QN]) {
+    for (let i = 0; i < A.length; i += 3) {
+      const y = A[i + 1], z = A[i + 2];
+      A[i + 1] = y * c - z * s; A[i + 2] = y * s + z * c;
+    }
+  }
+}
 const nodeName = (ni) => j.nodes[ni].name || '';
 const parentOf = new Map();
 j.nodes.forEach((n, i) => (n.children || []).forEach((c) => parentOf.set(c, i)));
@@ -99,6 +110,15 @@ const place = () => {
     P[v * 3] = (Q[v * 3] - fr.o[0]) * fr.S;
     P[v * 3 + 1] = (Q[v * 3 + 1] - fr.o[1]) * fr.S;
     P[v * 3 + 2] = (Q[v * 3 + 2] - fr.o[2]) * fr.S + (K.dz || 0);
+  }
+  // A longer wing than the model's (the 109 T's): her outer panels, from
+  // `from` out, drawn out evenly to reach `span`.
+  if (K.stretch) {
+    const { from, span } = K.stretch, k = (span / 2 - from) / (K.span / 2 - from);
+    for (let v = 0; v < NV; v++) {
+      const x = P[v * 3], a = Math.abs(x);
+      if (a > from) P[v * 3] = Math.sign(x) * (from + (a - from) * k);
+    }
   }
 };
 place();
@@ -316,6 +336,9 @@ if (K.texture !== false) {
       const im = j.images[q.info.image];
       const { data } = await sharp(Buffer.from(raw.views[im.bufferView])).resize(q.size, q.size, { fit: 'fill' })
         .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      // A kind's own touches to her picture (RGBA, q.size square): markings
+      // that were never hers painted out.
+      if (K.patch) K.patch(data, q.size, q.mi);
       px = (k) => {
         const a = data[k * 4 + 3] / 255;
         const c = [0, 1, 2].map((ch) => data[k * 4 + ch] / 255 * f[ch]);

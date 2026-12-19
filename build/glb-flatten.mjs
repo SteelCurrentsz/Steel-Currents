@@ -62,7 +62,7 @@ export function flatten(buf) {
   const acc = (i) => {
     const a = j.accessors[i];
     const v = j.bufferViews[a.bufferView];
-    const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+    const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[a.type];
     const [get, size, max] = TYPE[a.componentType];
     const b = views[a.bufferView];
     const e = v.extensions && v.extensions.EXT_meshopt_compression;
@@ -78,9 +78,50 @@ export function flatten(buf) {
     return { out, n };
   };
   const P = [], UV = [], N = [], T = [], M = [], L = [];
+  // Every node's world matrix first: a skinned mesh is placed by its joints'.
+  const WORLD = new Array(j.nodes.length);
+  const place = (ni, parent) => {
+    WORLD[ni] = mul(parent, compose(j.nodes[ni]));
+    for (const c of j.nodes[ni].children || []) place(c, WORLD[ni]);
+  };
+  const I0 = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  for (const r of j.scenes[j.scene || 0].nodes) place(r, I0);
+  // Joints outside the scene's tree, by their own parents.
+  const parentOf = new Map();
+  j.nodes.forEach((nd, i) => (nd.children || []).forEach((c) => parentOf.set(c, i)));
+  const worldOf = (ni) => {
+    if (WORLD[ni]) return WORLD[ni];
+    const pa = parentOf.get(ni);
+    WORLD[ni] = mul(pa === undefined ? I0 : worldOf(pa), compose(j.nodes[ni]));
+    return WORLD[ni];
+  };
   const walk = (ni, parent) => {
     const n = j.nodes[ni];
-    const w = mul(parent, compose(n));
+    let w = mul(parent, compose(n));
+    // Skinned, in its bind pose: each point by the weighted sum of its joints'
+    // (world x inverse bind) matrices, the mesh node's own ignored.
+    let skinOf = null;
+    if (n.mesh !== undefined && n.skin !== undefined) {
+      const sk = j.skins[n.skin];
+      const ib = sk.inverseBindMatrices !== undefined ? acc(sk.inverseBindMatrices).out : null;
+      const jm = sk.joints.map((jn, k) => mul(worldOf(jn), ib ? ib.subarray(k * 16, k * 16 + 16) : I0));
+      skinOf = (prim) => {
+        if (prim.attributes.JOINTS_0 === undefined) return null;
+        const J = acc(prim.attributes.JOINTS_0).out, W = acc(prim.attributes.WEIGHTS_0).out;
+        return (k) => {
+          const m = new Float64Array(16);
+          let tw = 0;
+          for (let q = 0; q < 4; q++) tw += W[k * 4 + q];
+          for (let q = 0; q < 4; q++) {
+            const wt = W[k * 4 + q] / (tw || 1);
+            if (!wt) continue;
+            const a = jm[J[k * 4 + q]];
+            for (let e = 0; e < 16; e++) m[e] += a[e] * wt;
+          }
+          return m;
+        };
+      };
+    }
     if (n.mesh !== undefined) {
       const det = w[0] * (w[5] * w[10] - w[6] * w[9]) - w[4] * (w[1] * w[10] - w[2] * w[9])
         + w[8] * (w[1] * w[6] - w[2] * w[5]);
@@ -91,7 +132,10 @@ export function flatten(buf) {
         const nrm = prim.attributes.NORMAL !== undefined ? acc(prim.attributes.NORMAL) : null;
         const base = P.length / 3;
         const nv = pos.out.length / pos.n;
+        const sm = skinOf && skinOf(prim);
+        const w0 = w;
         for (let k = 0; k < nv; k++) {
+          if (sm) w = sm(k); else w = w0;
           const x = pos.out[k * pos.n], y = pos.out[k * pos.n + 1], z = pos.out[k * pos.n + 2];
           P.push(w[0] * x + w[4] * y + w[8] * z + w[12], w[1] * x + w[5] * y + w[9] * z + w[13],
             w[2] * x + w[6] * y + w[10] * z + w[14]);
@@ -103,6 +147,7 @@ export function flatten(buf) {
             N.push(nx / l, ny / l, nz / l);
           } else N.push(NaN, NaN, NaN);
         }
+        w = w0;
         const idx = prim.indices !== undefined ? acc(prim.indices).out : Float64Array.from({ length: nv }, (_, i) => i);
         for (let t = 0; t < idx.length; t += 3) {
           if (det < 0) T.push(base + idx[t], base + idx[t + 2], base + idx[t + 1]);

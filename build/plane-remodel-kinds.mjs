@@ -263,7 +263,7 @@ function lowest(api, seg) {
         level: new Set(['prop', 'gearL', 'gearR', 'gun', 'trapeze', 'store', 'bombL', 'bombR']),
         ground: ['gearL', 'gearR'],
         budget: { body: 9000, tail: 1600, wingInL: 1400, wingInR: 1400, wingOutL: 1600, wingOutR: 1600, prop: 600, gun: 900 },
-        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'prop'], lodOutL: ['wingOutL'], lodOutR: ['wingOutR'] },
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'prop', 'gearL', 'gearR'], lodOutL: ['wingOutL'], lodOutR: ['wingOutR'] },
         lodTris: 2400,
         colours: { 2: 0x3a4d5a, 5: 0xc9ccc8, 6: 0x1c1c1c, 7: 0x5b5f63, 8: 0x6e7a52, 11: 0x4d5a48, 12: 0xb09a3a },
         meta: ({ F, tilt: t, ground, hinge, r3 }) => {
@@ -394,7 +394,7 @@ function lowest(api, seg) {
         level: new Set(),
         ground: ['gearL', 'gearR'],
         budget: {},
-        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR', 'prop'] },
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR', 'prop', 'gearL', 'gearR', 'gearT'] },
         lodTris: 500,
         colours: { 5: 0x8b9089, 6: 0x1b1b1b, 7: 0x3a3b3d, 8: 0xb9b8a8 },
         meta: ({ F, hinge, r3 }) => {
@@ -414,6 +414,129 @@ function lowest(api, seg) {
             },
             exhaust: [tp([-0.55, 1.35, 3.05]), tp([0.55, 1.35, 3.05])],
             tips: [tp([-5.9, 1.45, 0.4]), tp([5.9, 1.45, 0.4])],
+          };
+        },
+      };
+    },
+  };
+}
+
+/**
+ * Paints a rectangle of a picture (RGBA, `size` square; x0, y0, x1, y1 as
+ * fractions of it) over with the rows just above it, mirrored, so the mottle
+ * around carries on through: a marking that was never on her taken off.
+ */
+function paintOut(data, size, [x0, y0, x1, y1]) {
+  const X0 = Math.floor(x0 * size), X1 = Math.ceil(x1 * size), Y0 = Math.floor(y0 * size), Y1 = Math.ceil(y1 * size);
+  for (let y = Y0; y < Y1; y++) {
+    const src = Math.max(0, Y0 - 1 - (y - Y0));
+    for (let x = X0; x < X1; x++) for (let c = 0; c < 4; c++) data[(y * size + x) * 4 + c] = data[(src * size + x) * 4 + c];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Bf 109: the owner's upload, "messershmit Bf-109" by adamero33susuwu33 (CC
+// BY), an F-2 in her own picture (the yellow nose of the Eastern Front), at
+// her real size but for the carrier T's longer wing. Her legs are her own, drawn down. The modern German flag the
+// picture puts on her fin is painted out; her aerial wire and the flat
+// discs drawn for a turning airscrew are off.
+// ---------------------------------------------------------------------------
+{
+  const cfg = {
+    span: 9.92, root: 0.5, fold: 2.4, tail: -2.85, wingZ: [-0.6, 2.9],
+    wingTop: (ax) => (ax > 0.62 ? 9 : 1.45),
+    prop: { z: 3.7, hub: [0, 1.6], r: 1.5, spinner: 0.32 },
+    cowl: 1.95,
+    frames: [-2.0, -1.0, 0.0, 1.0, 1.9],
+    tailFrames: [-3.6],
+    engine: { y: 1.6, z0: 2.0, z1: 3.55, r: 0.38, vee: true },
+    ribStep: 0.36,
+    ribZ: [0.25, 2.7],
+  };
+  const isGear = (b) => b.n < 6000 && Math.abs(b.c[0]) > 0.35 && Math.abs(b.c[0]) < 0.98 && b.c[1] < 1.3 && b.c[2] > 1.45 && b.c[2] < 2.2;
+  KINDS.bf109 = {
+    src: 'messershmit_bf-109.glb', out: 'bf109', span: cfg.span, nose: '+x',
+    // The carrier T's wing: 0.58 m more each side, out past her cannon.
+    stretch: { from: 2.45, span: 11.08 },
+    // Drawn sitting on her wheels (her rig in its bind pose): levelled.
+    pitch: 0.298,
+    credit: '"messershmit Bf-109" (https://skfb.ly/oNUIw) by adamero33susuwu33, CC BY 4.0.',
+    cuts: [['x', -cfg.fold], ['x', -cfg.root], ['x', cfg.root], ['x', cfg.fold], ['z', cfg.tail]],
+    drop: (ctx) => {
+      const b = ctx.comp;
+      // The flat discs of a turning airscrew.
+      if (ctx.mat === 0) return true;
+      // Her aerial wire and its lead-in.
+      return b.n <= 40 && Math.abs(b.c[0]) < 0.06 && b.lo[1] > 2.4 && (b.hi[2] - b.lo[2] > 0.5 || b.hi[1] - b.lo[1] > 0.5);
+    },
+    isGlass: (mi) => mi === 2,
+    patch: (data, size, mi) => {
+      if (mi !== 1) return;
+      // The black-red-gold flags on her fin, both sides.
+      paintOut(data, size, [0.738, 0.252, 0.775, 0.285]);
+      paintOut(data, size, [0.738, 0.532, 0.775, 0.566]);
+      // Her mottle is drawn near navy blue; RLM 74/75 are greys with only a
+      // cast of blue-green. Blue pixels are taken most of the way to grey.
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (b <= r + 6 || b <= g) continue;
+        const l = 0.3 * r + 0.59 * g + 0.11 * b, k = 0.72;
+        data[i] = r + (l * 1.02 - r) * k; data[i + 1] = g + (l * 1.04 - g) * k; data[i + 2] = b + (l * 1.08 - b) * k;
+      }
+    },
+    piece: sorter({
+      ...cfg,
+      own: (ctx) => {
+        if (isGear(ctx.comp)) return [ctx.c[0] < 0 ? 'gearL' : 'gearR', ctx.comp.n > 4000 ? TAG.tyre : TAG.leg];
+        return undefined;
+      },
+      glass: (ctx) => ctx.mat === 2,
+    }),
+    build(api) {
+      // Each leg's pivot: the top of its oleo, against her wing.
+      const hinges = {};
+      for (const k of ['gearL', 'gearR']) {
+        const g = api.GEO[k];
+        let top = null;
+        for (let i = 0; i < g.P.length; i += 3) if (!top || g.P[i + 1] > top[1]) top = [g.P[i], g.P[i + 1], g.P[i + 2]];
+        hinges[k] = top;
+      }
+      hinges.prop = [0, cfg.prop.hub[1], 3.87];
+      insides(api, cfg);
+      // Her fuel: the L-shaped tank under and behind her seat.
+      api.tank('body', [0, 1.42, 0.0], [0.28, 0.2, 0.32]);
+      const tilt = threePoint(lowest(api, 'gearR'), lowest(api, 'tail'));
+      console.log('tilt', tilt.toFixed(4));
+      const cowlTop = Math.max(...api.heights(api.triList(['body']), 0.12, 2.75));
+      return {
+        tilt, hinges,
+        level: new Set(['prop', 'gearL', 'gearR']),
+        ground: ['gearL', 'gearR'],
+        budget: { body: 14000, tail: 3000, wingInL: 2500, wingInR: 2500, wingOutL: 2500, wingOutR: 2500, prop: 1500, gearL: 1800, gearR: 1800 },
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'prop', 'gearL', 'gearR'], lodOutL: ['wingOutL'], lodOutR: ['wingOutR'] },
+        lodTris: 2200,
+        colours: { 2: 0x1d3a4c },
+        meta: ({ F, tilt: t, ground, hinge, r3 }) => {
+          const tp = (p) => r3(F(p));
+          return {
+            remodel: true, span: 11.08, tilt: t, ground, dz: 0,
+            cy: Math.round(F([0, 1.6, 0])[1] * 100) / 100,
+            prop: hinge('prop'), propR: 1.33,
+            gearL: { at: hinge('gearL'), axis: 'z', up: -1.32, tuck: 0.05 },
+            gearR: { at: hinge('gearR'), axis: 'z', up: 1.32, tuck: 0.05 },
+            // Two MG 17 over her engine, firing through the troughs in the
+            // top of her cowling; an MG FF in each wing, where the model's
+            // barrels are.
+            guns: [tp([-0.12, cowlTop - 0.04, 2.75]), tp([0.12, cowlTop - 0.04, 2.75]), tp([-2.35, 1.435, 2.56]), tp([2.35, 1.435, 2.56])],
+            foldL: { at: tp([-cfg.fold, 1.45, 1.2]) }, foldR: { at: tp([cfg.fold, 1.45, 1.2]) },
+            breaks: {
+              tail: tp([0, 1.9, cfg.tail]),
+              wingInL: tp([-cfg.root, 1.3, 1.3]), wingInR: tp([cfg.root, 1.3, 1.3]),
+              wingOutL: tp([-cfg.fold, 1.4, 1.2]), wingOutR: tp([cfg.fold, 1.4, 1.2]),
+              prop: hinge('prop'),
+            },
+            exhaust: [tp([-0.3, 1.5, 2.96]), tp([0.3, 1.5, 2.96])],
+            tips: [tp([-5.48, 1.62, 1.2]), tp([5.48, 1.62, 1.2])],
           };
         },
       };
