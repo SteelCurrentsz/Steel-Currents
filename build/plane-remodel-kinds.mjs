@@ -1035,3 +1035,221 @@ function paintOut(data, size, [x0, y0, x1, y1]) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// F4U Corsair: the owner's upload, KojfDiscord's War Thunder F4U-1C. None of
+// the model's pictures are used (their markings and stencils are the game's),
+// nor anything else of the game's; she is painted in the shader
+// (corsairModel.js): Glossy Sea Blue all over, the British Pacific Fleet's
+// roundels, as the Illustrious's flew in 1945. Drawn flying, her legs folded
+// back flat into her wing, each wheel turned to lie in it, and her tail wheel
+// up in her tail: they are her own, swung down here about their pivots to
+// stand on the deck, and fold back to where the model stows them. Her four
+// 20 mm (the model's barrels) fire from their muzzles. Her outer panels fold
+// up over her, as the Corsair's did, about a hinge outboard of her guns.
+// ---------------------------------------------------------------------------
+{
+  // The model's metres to her level frame: scaled to her 12.49 m span, her
+  // lowest airscrew tip on y = 0, her length centred on z = 0 (checked against
+  // the pipeline's own frame in build()).
+  const S = 12.49 / 12.48, OY = 1.05, OZ = 2.205;
+  const M = (x, y, z) => [x * S, (y + OY) * S, (z + OZ) * S];
+  const cfg = {
+    span: 12.49, root: 0.72, fold: 3.05, tail: M(0, 0, -5.0)[2], wingZ: [M(0, 0, -2.6)[2], M(0, 0, 0.8)[2]],
+    wingTop: () => 9,
+    prop: { z: 99, hub: [0, M(0, 0, 0)[1]], r: 0 },
+    cowl: 99,
+    frames: [-4.5, -3.6, -2.6, -1.6, -0.6, 0.4].map((z) => M(0, 0, z)[2]),
+    tailFrames: [-5.5, -6.2].map((z) => M(0, 0, z)[2]),
+    ribStep: 0.4,
+    ribZ: [M(0, 0, -1.9)[2], M(0, 0, 0.45)[2]],
+  };
+  // Her legs as the model stows them (model metres, starboard): each main
+  // leg's pivot and wheel, and the box that holds it, its wheel and the
+  // doors that ride on it; the tail wheel's likewise.
+  const MAIN = { pivot: [1.68, -0.73, 0.42], wheel: [1.68, -0.726, -0.739], lo: [1.2, -0.98, -1.25], hi: [2.17, -0.45, 0.62] };
+  // (Node 25, the inboard door over her wheel, is hinged on her wing and
+  // stays there.)
+  const MAIN_NODES = [13, 19, 23, 24];
+  // Her aerial wires (model metres): mast's head to fin, and the lead-in
+  // from the fin down into her fuselage.
+  const WIRES = [[[-0.294, 1.50, -0.22], [-0.056, 2.06, -4.86]], [[-0.194, 1.00, -3.13], [-0.055, 2.06, -4.86]]];
+  const TAILW = { pivot: [0, 0.04, -5.32], wheel: [0, -0.137, -5.874], lo: [-0.08, -0.32, -6.06], hi: [0.08, 0.08, -5.27] };
+  const within = (b, lo, hi) => {
+    const [l, h] = [M(...lo), M(...hi)];
+    return b.lo[0] >= l[0] && b.hi[0] <= h[0] && b.lo[1] >= l[1] && b.hi[1] <= h[1] && b.lo[2] >= l[2] && b.hi[2] <= h[2];
+  };
+  const mirror = (lo, hi) => [[-hi[0], lo[1], lo[2]], [-lo[0], hi[1], hi[2]]];
+  // Her cannon's muzzles, the model's barrels' ends: [x, y, z] starboard.
+  const GUNS = [[2.60, -0.66, 1.32], [2.81, -0.645, 1.09]];
+  KINDS.corsair = {
+    src: 'f4uCorsair-balanced-compressed.glb', out: 'corsair', span: cfg.span, texture: false,
+    credit: '"F4U-1C Corsair (War Thunder)" by KojfDiscord, CC BY 4.0.',
+    cuts: [['x', -cfg.fold], ['x', -cfg.root], ['x', cfg.root], ['x', cfg.fold], ['z', cfg.tail]],
+    // Her aerial wire, mast to fin: a run of long thin strips.
+    drop: (ctx) => {
+      if (ctx.ni !== 24) return false;
+      // Within a few centimetres of a wire's line, between its ends (long
+      // faces, the wire's own; not the fittings at its ends).
+      const m = ctx.m;
+      return WIRES.some(([a, b]) => {
+        const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        const k = ((m[0] - a[0]) * d[0] + (m[1] - a[1]) * d[1] + (m[2] - a[2]) * d[2]) / L2;
+        if (k < 0.05 || k > 0.95) return false;
+        return hyp(m[0] - a[0] - d[0] * k, m[1] - a[1] - d[1] * k, m[2] - a[2] - d[2] * k) < 0.03;
+      });
+    },
+    // Her canopy, her lamps.
+    isGlass: (mi) => mi === 8 || mi === 1 || mi === 7 || mi === 5,
+    piece: sorter({
+      ...cfg,
+      own: (ctx) => {
+        const b = ctx.comp, [x, y] = ctx.c, ax = Math.abs(x);
+        // Her airscrew: the spinner and three blades ahead of her cowling.
+        if (ctx.ni === 12 && b.lo[2] > M(0, 0, 2.3)[2]) {
+          const r = hyp(x, y - cfg.prop.hub[1]);
+          return ['prop', r < 0.15 ? TAG.spinner : r > 1.82 ? TAG.tip : TAG.blade];
+        }
+        // Her Double Wasp, in its cowling.
+        if (ctx.ni === 7 || ctx.ni === 8) return ['body', TAG.cowl];
+        // Her cockpit's insides.
+        if (ctx.ni === 5 || ctx.ni === 6) return ['body', 11];
+        if (ctx.ni === 9 || ctx.mat === 1 || ctx.mat === 7 || ctx.mat === 5) return [ax < 1 ? 'body' : ax > cfg.fold ? (x > 0 ? 'wingOutR' : 'wingOutL') : (x > 0 ? 'wingInR' : 'wingInL'), TAG.glass];
+        // The game's damage model inside her (modules, plates, frames laid
+        // against her skin, where they showed through it): ours is laid in.
+        // Out in her wings the same node is her skin over the gun bays.
+        if (ctx.ni === 11 && Math.abs(ctx.m[0]) < 2.3) return null;
+        // Her legs, wheels and their doors, folded flat under her wing.
+        if (MAIN_NODES.includes(ctx.ni) && b.n < 1500) {
+          for (const [k, [lo, hi], w] of [['gearR', [MAIN.lo, MAIN.hi], MAIN.wheel], ['gearL', mirror(MAIN.lo, MAIN.hi), [-MAIN.wheel[0], MAIN.wheel[1], MAIN.wheel[2]]]]) {
+            if (!within(b, lo, hi)) continue;
+            // Her tyre: round the wheel's middle, out past its hub (the
+            // wheel lies flat, its axle upright).
+            const c = M(...w), r = hyp(x - c[0], ctx.c[2] - c[2]);
+            return [k, r > 0.31 * S && r < 0.42 * S && Math.abs(y - c[1]) < 0.15 ? TAG.tyre : ctx.ni === 24 || ctx.ni === 25 ? TAG.door : TAG.leg];
+          }
+        }
+        if ((ctx.ni === 18 || ctx.ni === 24) && within(b, TAILW.lo, TAILW.hi)) {
+          const c = M(...TAILW.wheel), r = hyp(y - c[1], ctx.c[2] - c[2]);
+          return ['gearT', r > 0.1 && r < 0.17 && ax < 0.06 ? TAG.tyre : TAG.leg];
+        }
+        return undefined;
+      },
+    }),
+    build(api) {
+      // The pipeline's own frame against the one written here.
+      {
+        const a = api.toLevel([1, 0, -1]), b = M(1, 0, -1);
+        const off = Math.max(...a.map((v, k) => Math.abs(v - b[k])));
+        console.log('frame check', a.map((v) => v.toFixed(3)).join(' '), 'vs', b.map((v) => v.toFixed(3)).join(' '));
+        if (off > 0.01) throw new Error(`corsair: M is ${off.toFixed(3)} m off the pipeline's frame`);
+      }
+      const hinges = { prop: M(0, 0, 2.6) };
+      const norm = (v) => { const l = hyp(...v); return v.map((c) => c / l); };
+      const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const frame = (d, a) => { d = norm(d); a = norm(a.map((c, k) => c - d[k] * dot(a, d))); return [d, a, cross(d, a)]; };
+      const turnOf = (F, E) => [0, 1, 2].map((r) => [0, 1, 2].map((c) => E[0][r] * F[0][c] + E[1][r] * F[1][c] + E[2][r] * F[2][c]));
+      const mul = (R, v) => R.map((row) => dot(row, v));
+      const swing = (seg, pivot, dr, ar, de, ae) => {
+        const R = turnOf(frame(dr, ar), frame(de, ae));
+        const g = api.GEO[seg];
+        for (let i = 0; i < g.P.length; i += 3) {
+          const p = mul(R, [g.P[i] - pivot[0], g.P[i + 1] - pivot[1], g.P[i + 2] - pivot[2]]);
+          g.P[i] = p[0] + pivot[0]; g.P[i + 1] = p[1] + pivot[1]; g.P[i + 2] = p[2] + pivot[2];
+          const n = mul(R, [g.N[i], g.N[i + 1], g.N[i + 2]]);
+          g.N[i] = n[0]; g.N[i + 1] = n[1]; g.N[i + 2] = n[2];
+        }
+        const tr = R[0][0] + R[1][1] + R[2][2];
+        const ang = Math.acos(Math.max(-1, Math.min(1, (tr - 1) / 2)));
+        const axis = norm([R[2][1] - R[1][2], R[0][2] - R[2][0], R[1][0] - R[0][1]]);
+        console.log(seg, 'swung down', (ang * 180 / Math.PI).toFixed(1), 'deg about', axis.map((v) => v.toFixed(3)).join(' '));
+        return { axis, up: -ang };
+      };
+      const tyreOf = (seg, pv) => {
+        const g = api.GEO[seg], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < g.G.length; i++) {
+          if (g.G[i] !== TAG.tyre) continue;
+          for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], g.P[i * 3 + a]); hi[a] = Math.max(hi[a], g.P[i * 3 + a]); }
+        }
+        return { c: lo.map((v, a) => (v + hi[a]) / 2 - pv[a]), w: (hi[0] - lo[0]) / 2 + 0.005 };
+      };
+      const legs = {};
+      for (const s of [-1, 1]) {
+        const k = s > 0 ? 'gearR' : 'gearL';
+        const pv = M(s * MAIN.pivot[0], MAIN.pivot[1], MAIN.pivot[2]);
+        const wh = M(s * MAIN.wheel[0], MAIN.wheel[1], MAIN.wheel[2]);
+        hinges[k] = pv;
+        // Stowed: along her chord, the wheel flat. Down: upright, raked a
+        // little ahead, the axle across her.
+        legs[k] = swing(k, pv, wh.map((v, i) => v - pv[i]), [0, 1, 0], [0, -1, 0.1], [-s, 0, 0]);
+        legs[k].wheel = { ...tyreOf(k, pv), hub: 0.25 * S, out: 0.41 * S, w: 0.12 * S };
+      }
+      {
+        const pv = M(...TAILW.pivot), wh = M(...TAILW.wheel);
+        hinges.gearT = pv;
+        legs.gearT = swing('gearT', pv, wh.map((v, i) => v - pv[i]), [1, 0, 0], [0, -1, -0.3], [1, 0, 0]);
+        legs.gearT.wheel = { ...tyreOf('gearT', pv), hub: 0.08, out: 0.16 };
+      }
+      // Her cockpit's tub, drawn hard against her skin (where it showed
+      // through it in patches): drawn in toward her middle a little.
+      {
+        const g = api.GEO.body, cy = M(0, 0.25, 0)[1];
+        for (let i = 0; i < g.G.length; i++) {
+          if (g.G[i] !== 11) continue;
+          g.P[i * 3] *= 0.94;
+          g.P[i * 3 + 1] = cy + (g.P[i * 3 + 1] - cy) * 0.94;
+        }
+      }
+      insides(api, cfg);
+      // Her main tank, ahead of her cockpit; and a tank in each wing's
+      // centre section, ahead of her wells.
+      api.tank('body', M(0, 0.25, -0.45), [0.42, 0.32, 0.38]);
+      for (const s of [-1, 1]) {
+        const c = M(s * 1.05, -0.5, 0.25);
+        const hs = api.heights(api.triList(['wingInL', 'wingInR']), c[0], c[2]);
+        if (hs.length >= 2) api.tank('wingIn' + (s > 0 ? 'R' : 'L'), [c[0], (hs[0] + hs[hs.length - 1]) / 2, c[2]], [0.18, (hs[hs.length - 1] - hs[0]) * 0.3, 0.3]);
+      }
+      // Where her outer panels' hinge lies: on the top of her wing at the fold.
+      const topAt = (x, z) => { const hs = api.heights(api.triList(['wingInL', 'wingInR', 'wingOutL', 'wingOutR']), x, z); return hs.length ? hs[hs.length - 1] : M(0, -0.45, 0)[1]; };
+      const foldZ = M(0, 0, -0.6)[2];
+      const foldY = topAt(cfg.fold - 0.02, foldZ);
+      const tipY = (() => { const hs = api.heights(api.triList(['wingOutR']), cfg.span / 2 - 0.3, foldZ); return hs.length ? (hs[0] + hs[hs.length - 1]) / 2 : foldY; })();
+      const tilt = threePoint(lowest(api, 'gearR'), lowest(api, 'gearT'));
+      console.log('tilt', tilt.toFixed(4), 'fold hinge y', foldY.toFixed(3));
+      return {
+        tilt, hinges,
+        level: new Set(['prop', 'gearL', 'gearR', 'gearT']),
+        ground: ['gearL', 'gearR'],
+        budget: { body: 40000, tail: 4500, wingInL: 4000, wingInR: 4000, wingOutL: 4500, wingOutR: 4500, prop: 1500, gearL: 1600, gearR: 1600, gearT: 600 },
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'prop'], lodGear: ['gearL', 'gearR', 'gearT'], lodOutL: ['wingOutL'], lodOutR: ['wingOutR'] },
+        lodTris: 2600,
+        prune: true, cutLock: true, err: 0.0025, errs: { wingInL: 0.001, wingInR: 0.001, gearL: 0.006, gearR: 0.006, gearT: 0.005 }, lodErr: 0.06,
+        meta: ({ F, tilt: t, ground, hinge, r3 }) => {
+          const tp = (p) => r3(F(p));
+          const leg = (k) => ({ at: hinge(k), axis: r3(legs[k].axis), up: Math.round(legs[k].up * 1e4) / 1e4, tuck: 0, stow: true });
+          return {
+            remodel: true, span: cfg.span, tilt: t, ground, dz: 0,
+            cy: Math.round(F([0, cfg.prop.hub[1], 0])[1] * 100) / 100,
+            prop: hinge('prop'), propR: 2.03,
+            gearL: leg('gearL'), gearR: leg('gearR'), gearT: leg('gearT'),
+            wheels: ['gearL', 'gearR', 'gearT'].map((k) => { const w = legs[k].wheel; return [r3(w.c), r3([w.hub, w.out, w.w])]; }),
+            guns: [...GUNS.map(([x, y, z]) => tp(M(-x, y, z))), ...GUNS.map(([x, y, z]) => tp(M(x, y, z)))].sort((a, b) => a[0] - b[0]),
+            foldL: { at: tp([-cfg.fold, foldY, foldZ]) }, foldR: { at: tp([cfg.fold, foldY, foldZ]) },
+            breaks: {
+              tail: tp([0, cfg.prop.hub[1], cfg.tail]),
+              wingInL: tp([-cfg.root, M(0, -0.4, 0)[1], foldZ]), wingInR: tp([cfg.root, M(0, -0.4, 0)[1], foldZ]),
+              wingOutL: tp([-cfg.fold, foldY, foldZ]), wingOutR: tp([cfg.fold, foldY, foldZ]),
+              prop: hinge('prop'),
+            },
+            exhaust: [tp(M(-0.62, -0.35, 0.9)), tp(M(0.62, -0.35, 0.9))],
+            tips: [tp([-cfg.span / 2, tipY, foldZ]), tp([cfg.span / 2, tipY, foldZ])],
+            // Where the shader lays her roundels, in her level frame: on each
+            // wing [out, along, size], on her sides [along, up, size].
+            marks: { wing: [4.3, M(0, 0, -0.65)[2], 0.46], side: [M(0, 0, -3.7)[2], M(0, 0.15, 0)[1], 0.36] },
+          };
+        },
+      };
+    },
+  };
+}

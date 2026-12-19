@@ -42,6 +42,9 @@ import {
   HELLCAT, HELLCAT_SEGS, hellcatGeometries, hellcatMaterial, hellcatSegOf, hellcatRest, hellcatHinge,
 } from './hellcatModel.js';
 import {
+  CORSAIR, CORSAIR_SEGS, corsairGeometries, corsairMaterial, corsairSegOf, corsairRest, corsairHinge,
+} from './corsairModel.js';
+import {
   DAUNTLESS, DAUNTLESS_SEGS, dauntlessGeometries, dauntlessMaterial, dauntlessSegOf, dauntlessRest,
   dauntlessHinge,
 } from './dauntlessModel.js';
@@ -619,6 +622,7 @@ function tipsOf(key, geo) {
   if (key === 'bf109') return { tips: BF109.tips, nose: [0, BF109.prop[1] - 0.2, BF109.prop[2] - 1.2] };
   if (key === 'ju87c' || key === 'ju87d') return { tips: JU87.tips, nose: [0, JU87.prop[1] - 0.2, JU87.prop[2] - 1.2] };
   if (key === 'hellcat') return { tips: HELLCAT.tips, nose: [0, HELLCAT.prop[1] - 0.2, HELLCAT.prop[2] - 1.2] };
+  if (key === 'corsair') return { tips: CORSAIR.tips, nose: [0, CORSAIR.prop[1] - 0.2, CORSAIR.prop[2] - 1.2] };
   if (key === 'avenger') return { tips: AVENGER.tips, nose: [0, AVENGER.prop[1] - 0.2, AVENGER.prop[2] - 1.2] };
   if (key === 'dauntless') return { tips: DAUNTLESS.tips, nose: [0, DAUNTLESS.prop[1] - 0.2, DAUNTLESS.prop[2] - 1.2] };
   if (key === 'devastator') return { tips: DEVASTATOR.tips, nose: [0, DEVASTATOR.prop[1] - 0.2, DEVASTATOR.prop[2] - 1.2] };
@@ -1058,6 +1062,34 @@ function hellcatFlightModel() {
   return { segs, parts, probe, segOf, cy: HELLCAT.cy, geo: probe, mats: [mat] };
 }
 
+/** The F4U Corsair, off the owner's model, in her pieces, her own legs on their hinges. */
+function corsairFlightModel() {
+  const geos = corsairGeometries();
+  const mat = corsairMaterial();
+  const segs = {};
+  for (const k of CORSAIR_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
+  const probe = probeOf(geos, CORSAIR_SEGS);
+  const at = (k) => new THREE.Vector3().fromArray(corsairHinge(k));
+  const parts = [{
+    name: 'prop', axis: 'z', open: 0, spin: true, at: at('prop'), rot: corsairRest('prop'),
+    geo: withDisc(geos.prop, CORSAIR.propR), mats: [mat, discMaterial()],
+  }];
+  for (const k of ['gearL', 'gearR', 'gearT']) {
+    const spec = CORSAIR[k];
+    // Her own legs turn about a slant (an axis given as a vector): down off
+    // the deck, back up to where the model stows them, and stay drawn there.
+    const slant = Array.isArray(spec.axis);
+    parts.push({
+      name: k, axis: slant ? 'x' : spec.axis, axisV: slant ? new THREE.Vector3().fromArray(spec.axis).normalize() : null,
+      open: spec.up, gear: true, stow: !!spec.stow, tuck: spec.tuck || 0, slide: 0,
+      at: at(k), rot: corsairRest(k), geo: geos[k], mats: [mat],
+    });
+  }
+  const segOf = corsairSegOf;
+  segOf.breaks = CORSAIR.breaks;
+  return { segs, parts, probe, segOf, cy: CORSAIR.cy, geo: probe, mats: [mat] };
+}
+
 /**
  * The SBD Dauntless: the owner's sculpt, in her pieces, with everything of
  * her that moves on its own hinge -- her airscrew, the displacing trapeze and
@@ -1418,7 +1450,8 @@ export function flightModels() {
   // And the Taiho's Tenzans.
   make('tenzan', (g) => tenzan(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Illustrious's Corsairs.
-  make('corsair', (g) => corsair(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
+  out.corsair = corsairFlightModel();
+  MUZZLES.corsair = CORSAIR.guns.slice().sort((a, b) => a[0] - b[0]);
   // And the Bearn's and the Aquila's plain stand-ins (see plainKit).
   make('d373', (g) => d373(g, 0, 0, 0, 0, false, { gear: false }));
   make('ln401', (g) => ln401(g, 0, 0, 0, 0, false, { gear: false }));

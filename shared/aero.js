@@ -83,7 +83,8 @@ export const AERO = {
   },
   // The Illustrious's fighter, the Vought Corsair II: two thousand
   // horsepower on the biggest airscrew of any fighter of the war, her wings
-  // bent down at the root to keep it off the deck, six fifties, and a bomb
+  // bent down at the root to keep it off the deck, four 20 mm (drawn as
+  // the F4U-1C, the cannon Corsair), and a bomb
   // or rockets under her wings when she went strafing. Faster than anything
   // the Fleet Air Arm had, and a long nose that hid the deck from her pilot
   // all the way down the approach.

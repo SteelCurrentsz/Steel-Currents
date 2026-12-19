@@ -34,6 +34,7 @@ import { b5nModel } from './b5nModel.js';
 import { bf109Model } from './bf109Model.js';
 import { ju87Model } from './ju87Model.js';
 import { hellcatModel } from './hellcatModel.js';
+import { corsairModel } from './corsairModel.js';
 import { dauntlessModel } from './dauntlessModel.js';
 import { avengerModel } from './avengerModel.js';
 import { devastatorModel } from './devastatorModel.js';
@@ -4097,9 +4098,20 @@ const ka52 = (g, x, y, z, ry, folded, opts = {}) => navalAir('ka52', g, x, y, z,
 // And the Implacable's two of her own, off the owner's models of them.
 const seafire = (g, x, y, z, ry, folded, opts = {}) => navalAir('seafire', g, x, y, z, ry, opts);
 const firefly = (g, x, y, z, ry, folded, opts = {}) => fireflyStores(navalAir('firefly', g, x, y, z, ry, opts), opts);
-// The Illustrious's Corsair, off the owner's model of her: drawn spread, as
-// the model draws her; `folded` is taken and ignored.
-const corsair = (g, x, y, z, ry, folded, opts = {}) => navalAir('corsair', g, x, y, z, ry, opts);
+/**
+ * An F4U Corsair: the bent-winged fighter the Fleet Air Arm flew off its
+ * armoured carriers. Her legs swing aft into her wings, each wheel turning to
+ * lie flat in it, and her outer panels fold up over her.
+ */
+function corsair(g, x, y, z, ry, folded = false, opts = {}) {
+  const p = corsairModel({ lod: !!opts.lod, folded });
+  p.position.set(x, y, z);
+  p.rotation.y = ry;
+  g.add(p);
+  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
+  p.userData.wings = null;
+  return p;
+}
 
 /**
  * The catapult seaplanes and the Wildcat, off the models made with Meshy for

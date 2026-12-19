@@ -60,6 +60,9 @@ let NV = raw.P.length / 3;
 
 // ---- her level frame -------------------------------------------------------
 let Q = Float64Array.from(raw.P);
+// Every point as the model has it (its own metres and axes), the points a cut
+// adds too.
+let MP = Float64Array.from(raw.P);
 let QN = Float64Array.from(raw.N);
 const turn = (A) => {
   for (let i = 0; i < A.length; i += 3) {
@@ -146,9 +149,14 @@ function comps() {
   for (let t = 0; t < NT; t++) {
     const r = FIND(raw.T[t * 3]);
     let b = boxes.get(r);
-    if (!b) boxes.set(r, b = { id: boxes.size, n: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] });
+    if (!b) boxes.set(r, b = { id: boxes.size, n: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], mlo: [Infinity, Infinity, Infinity], mhi: [-Infinity, -Infinity, -Infinity] });
     b.n++;
-    for (let k = 0; k < 3; k++) { const v = raw.T[t * 3 + k]; for (let c = 0; c < 3; c++) { b.lo[c] = Math.min(b.lo[c], P[v * 3 + c]); b.hi[c] = Math.max(b.hi[c], P[v * 3 + c]); } }
+    for (let k = 0; k < 3; k++) {
+      const v = raw.T[t * 3 + k];
+      for (let c = 0; c < 3; c++) { b.lo[c] = Math.min(b.lo[c], P[v * 3 + c]); b.hi[c] = Math.max(b.hi[c], P[v * 3 + c]); }
+      // Its box in the model's own metres and axes too (`mlo`, `mhi`).
+      for (let c = 0; c < 3; c++) { b.mlo[c] = Math.min(b.mlo[c], MP[v * 3 + c]); b.mhi[c] = Math.max(b.mhi[c], MP[v * 3 + c]); }
+    }
     COMP[t] = b;
   }
   for (const b of boxes.values()) b.c = [0, 1, 2].map((c) => (b.lo[c] + b.hi[c]) / 2);
@@ -157,7 +165,7 @@ comps();
 const ctxOf = (t) => ({
   t, c: cen(P, t),
   // The middle of the face as the model has it (its own metres and axes).
-  get m() { return cen(raw.P, t); },
+  get m() { return cen(MP, t); },
   // How far the face itself reaches along each axis (her level frame).
   get ext() {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -187,10 +195,12 @@ const r3 = (a) => a.map((v) => Math.round(v * 1000) / 1000);
 if (K.cuts && K.cuts.length) {
   let T = Array.from(raw.T), L = Array.from(raw.L), M = Array.from(raw.M), kp = Array.from(keep);
   const q = Array.from(Q), qn = Array.from(QN), uv = raw.UV ? Array.from(raw.UV) : null;
+  const mp = Array.from(MP);
   const pos = (v, a) => (q[v * 3 + a] - fr.o[a]) * fr.S + (a === 2 ? (K.dz || 0) : 0);
   const mid = (a, b, f) => {
     for (let c = 0; c < 3; c++) q.push(q[a * 3 + c] + (q[b * 3 + c] - q[a * 3 + c]) * f);
     for (let c = 0; c < 3; c++) qn.push(qn[a * 3 + c] + (qn[b * 3 + c] - qn[a * 3 + c]) * f);
+    for (let c = 0; c < 3; c++) mp.push(mp[a * 3 + c] + (mp[b * 3 + c] - mp[a * 3 + c]) * f);
     if (uv) for (let c = 0; c < 2; c++) uv.push(uv[a * 2 + c] + (uv[b * 2 + c] - uv[a * 2 + c]) * f);
     return q.length / 3 - 1;
   };
@@ -224,7 +234,7 @@ if (K.cuts && K.cuts.length) {
   }
   raw.T = Uint32Array.from(T); raw.L = Int32Array.from(L); raw.M = Int32Array.from(M);
   if (uv) raw.UV = Float32Array.from(uv);
-  Q = Float64Array.from(q); QN = Float64Array.from(qn);
+  Q = Float64Array.from(q); QN = Float64Array.from(qn); MP = Float64Array.from(mp);
   NT = raw.T.length / 3; NV = Q.length / 3;
   keep = Uint8Array.from(kp);
   P = new Float64Array(NV * 3);

@@ -5721,7 +5721,7 @@ check('the Illustrious flies fifty-seven Corsairs and Avengers off her two lifts
   assert.deepEqual(cls.planes.types, { fighter: 'corsair', dive: 'avenger', torpedo: 'avenger' });
   // Her Corsair is her own, off the owner's model.
   flightModels();
-  assert.equal(gunsOf('corsair').length, 6, 'her Corsair does not have her six fifties');
+  assert.equal(gunsOf('corsair').length, 4, 'her Corsair does not have her four 20 mm (the F4U-1C)');
   assert.equal(cls.turrets.length, 8);
   const built = buildShip('illustrious');
   assert.equal(built.lifts.length, 2);
