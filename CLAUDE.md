@@ -1023,6 +1023,19 @@ before picking, and take only your own side's:
     overlaps her own plating a metre; `fineBow` eases it back to her own
     lines toward the stem). Her casemate guns' boxes are narrow (`slack:
     0.1`), so their cells and embrasure cheeks stay hull. Seats copied in.
+- Hannover (19 Dec 2026, owner's asking): made 2.6 m taller above her
+  waterline (`raised`, deck 3.9; her weather deck amidships 6.55 m, the
+  Großer Kurfürst's), her main battery is eight 50.8 cm (20-inch; stats
+  only, the model's gunhouses are kept). Her 12.8 cm and 3.7 cm boxes are
+  `tight: 0.15` (kriss-hull: only runs joined to the mounting's biggest
+  run are hers; loose deck fittings go back to her hull): stowed, rings,
+  grilles and rail ends had stood out over the sea beside her secondaries.
+  `weldHalves` closes her quarter's hairline seams, and `faceOut: [box]`
+  (kriss-hull: side plating in the box that looks inboard is turned to look
+  out) a sliver on her port quarter orient() had wound inside out (a dark
+  slit). Seats and muzzle heights in ships.js follow the build log; her
+  Arado's catapult (seaplaneFits.js), `run` height, funnels and armour deck
+  went up with her.
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
 - Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`

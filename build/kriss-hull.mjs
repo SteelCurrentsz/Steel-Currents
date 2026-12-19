@@ -91,6 +91,7 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   wound                the model's faces are wound to look out already: leave them
  *   cutAll               cut every face of her along her paint lines, not her shell's alone
  *   lockSeams            decimate without moving any point where two of her colours meet
+ *   faceOut              [box]: side plating in the box looking inboard turned to look out
  *   shiftX               metres to move her across, onto her hull's own middle
  *   mountTris            the fewest faces a mounting is thinned to (its barrels a third of it)
  */
@@ -1457,6 +1458,7 @@ export async function prepare(cfg) {
         return s;
       }
       const s = new Set();
+      const mine = [];
       for (const p of parts) {
         // `also`: more boxes whose runs are this mounting's too -- the rafts
         // and hoods on a turret's roof, of pieces that draw others on her deck.
@@ -1464,6 +1466,24 @@ export async function prepare(cfg) {
         if (taken.has(p) || kept(p) || !(claim(box, p, opt) || (box.also || []).some((b) => claim(b, p, { ...opt, hullToo: b.hullToo ?? opt.hullToo })))) continue;
         taken.add(p);
         for (const t of p.tris) s.add(t);
+        mine.push(p);
+      }
+      // `tight: d` (on the box or the gun spec): only runs joined to the
+      // mounting's biggest run, run to run within d metres, are hers; a deck
+      // fitting her box took in by itself (a ring, a grille, a rail) goes back
+      // to her hull, where it would otherwise train out over the sea with her.
+      const tight = box.tight ?? spec.tight;
+      if (tight && mine.length > 1) {
+        const near = (a, b) => [0, 1, 2].every((k) => a.lo[k] - tight <= b.hi[k] && b.lo[k] - tight <= a.hi[k]);
+        const big = mine.reduce((a, b) => (b.tris.length > a.tris.length ? b : a));
+        const got = new Set([big]);
+        for (let grew = true; grew;) {
+          grew = false;
+          for (const p of mine) if (!got.has(p) && [...got].some((q) => near(p, q))) { got.add(p); grew = true; }
+        }
+        let back = 0;
+        for (const p of mine) if (!got.has(p)) { taken.delete(p); for (const t of p.tris) s.delete(t); back += p.tris.length; }
+        if (back) console.log(`  ${kind}: ${back} faces of loose fittings in a box left to her hull`);
       }
       // `faces`: and every face standing wholly in the box, of a run that
       // reaches out of it -- a model whose gunhouses are run in with her
@@ -2375,6 +2395,24 @@ export async function prepare(cfg) {
   // with its limber holes, lets the rays orient() casts escape through them
   // and would have it turn good faces inside out.
   hullRaw.S0 = cfg.wound ? new Uint8Array(hullRaw.T.length / 3) : orient(hullRaw);
+  // `faceOut: [box]`: her side plating in the box, wherever orient() judged a
+  // face of it to look in at her hold, turned to look out (a sliver on the
+  // Hannover's port quarter, seen as a dark slit in her side).
+  for (const box of cfg.faceOut || []) {
+    let n = 0;
+    const P = hullRaw.P, T = hullRaw.T;
+    for (let t = 0; t < T.length / 3; t++) {
+      const a = T[t * 3], b = T[t * 3 + 1], c = T[t * 3 + 2];
+      const cx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, cy = (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, cz = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
+      if (!inBox(box, cx, cy, cz)) continue;
+      const f = faceNormal(hullRaw, a, b, c), l = Math.hypot(...f);
+      if (!(l > 1e-12) || (f[0] / l) * Math.sign(cx) > -(box.facing ?? 0.5)) continue;
+      T[t * 3 + 1] = c; T[t * 3 + 2] = b;
+      if (hullRaw.S0) hullRaw.S0[t] = 0;
+      n++;
+    }
+    console.log(`faceOut: ${n} faces of her side turned to look out in ${JSON.stringify(box)}`);
+  }
   {
     // Her decks, every one of them looking up.
     let flipped = 0;
