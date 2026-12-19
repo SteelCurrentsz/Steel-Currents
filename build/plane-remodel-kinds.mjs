@@ -1,0 +1,300 @@
+// Each new aeroplane model for build/plane-remodel.mjs: her glb, which way it
+// faces, her real span, which piece each face goes to, and what the script
+// adds to her (legs, fittings, the structure inside her) and the
+// measurements her module reads -- the same keys the old sculpts' data had,
+// so nothing that draws, flies, folds or breaks her has to change.
+const hyp = Math.hypot;
+const inBox = (c, lo, hi) => c[0] >= lo[0] && c[0] <= hi[0] && c[1] >= lo[1] && c[1] <= hi[1] && c[2] >= lo[2] && c[2] <= hi[2];
+export const KINDS = {};
+
+/** The tags every module reads alike (see the old sources' TAG). */
+export const TAG = { skin: 0, cowl: 1, glass: 2, blade: 3, spinner: 4, leg: 5, tyre: 6, metal: 7, door: 8, wing: 9, tip: 10 };
+
+/**
+ * The airframe sorted the way every sculpt was: her airscrew ahead of
+ * `prop.z` and within `prop.r` of its hub; her tail abaft `tail`; her wings
+ * outboard of `root` (and under `wingTop`, so nothing of her fuselage goes),
+ * cut again at `fold`; glass where `glass` says; and whatever a kind picks out
+ * first in `own` (a gun, a store, a leg). Each returns [piece, tag].
+ */
+function sorter(cfg) {
+  return (ctx) => {
+    if (cfg.drop && cfg.drop(ctx)) return null;
+    if (cfg.own) {
+      const r = cfg.own(ctx);
+      if (r !== undefined) return r;
+    }
+    const [x, y, z] = ctx.c;
+    const ax = Math.abs(x);
+    const P = cfg.prop;
+    if (z > P.z && hyp(x - P.hub[0], y - P.hub[1]) < P.r) {
+      return ['prop', hyp(x - P.hub[0], y - P.hub[1]) < (P.spinner || 0.25) ? TAG.spinner : TAG.blade];
+    }
+    const glass = cfg.glass && cfg.glass(ctx);
+    if (z < cfg.tail) return ['tail', glass ? TAG.glass : ax > (cfg.finW || 0.3) ? TAG.wing : TAG.skin];
+    if (glass) return ['body', TAG.glass];
+    if (ax > cfg.root && y < cfg.wingTop(ax, z) && z > cfg.wingZ[0] && z < cfg.wingZ[1]) {
+      const side = x > 0 ? 'R' : 'L';
+      return [(ax > cfg.fold ? 'wingOut' : 'wingIn') + side, TAG.wing];
+    }
+    return ['body', z > (cfg.cowl ?? 99) ? TAG.cowl : TAG.skin];
+  };
+}
+
+/** Where her fuselage's middle is at z: halfway between her top and bottom on her centreline. */
+function midAt(api, z, segs = ['body', 'tail']) {
+  const hs = api.heights(api.triList(segs), 0.001, z);
+  return hs.length >= 2 ? [0, (hs[0] + hs[hs.length - 1]) / 2] : null;
+}
+
+/**
+ * The structure inside an airframe sorted by `sorter`: ribs and spars in each
+ * wing panel, formers down her fuselage (one hard against each break), her
+ * engine and firewall, and fuel tanks where `tanks` puts them.
+ */
+function insides(api, cfg) {
+  const { root, fold, span } = cfg;
+  const tip = span / 2 - 0.25;
+  for (const s of [-1, 1]) {
+    const side = s > 0 ? 'R' : 'L';
+    api.wingFrame({ seg: 'wingIn' + side, x0: s * (root + 0.02), x1: s * (fold - 0.01), step: cfg.ribStep || 0.42, zLimit: cfg.ribZ });
+    api.wingFrame({ seg: 'wingOut' + side, x0: s * (fold + 0.01), x1: s * tip, step: cfg.ribStep || 0.42, zLimit: cfg.ribZ });
+  }
+  const zs = (cfg.frames || []).concat([cfg.tail + 0.025]);
+  for (const z of zs) { const m = midAt(api, z); if (m) api.formers({ seg: 'body', from: ['body'], zs: [z], mid: m }); }
+  for (const z of [cfg.tail - 0.025].concat(cfg.tailFrames || [])) { const m = midAt(api, z); if (m) api.formers({ seg: 'tail', from: ['tail'], zs: [z], mid: m }); }
+  if (cfg.engine) api.engine({ seg: 'body', from: ['body'], ...cfg.engine, mid: [0, cfg.engine.y] });
+  for (const t of cfg.tanks || []) api.tank(t.seg, t.c, t.h);
+}
+
+/** Where a vertical line at (x, z) leaves the bottom of her wing. */
+function under(api, segs, x, z) {
+  const hs = api.heights(api.triList(segs), x, z);
+  return hs.length ? hs[0] : null;
+}
+
+/**
+ * The tilt that puts her main wheels and her tail wheel on the deck at once:
+ * `m` and `t` the bottoms of each, in her level frame.
+ */
+function threePoint(m, t) { return Math.atan2(t[1] - m[1], m[2] - t[2]); }
+
+/**
+ * The muzzle of a gun laid aft: the middle of its barrels' after ends (the
+ * points of the piece within 4 cm of its aftmost), about its pivot.
+ */
+function muzzleOf(api, seg, at, dir = -1) {
+  const g = api.GEO[seg];
+  let end = Infinity * -dir;
+  for (let i = 2; i < g.P.length; i += 3) end = dir < 0 ? Math.min(end, g.P[i]) : Math.max(end, g.P[i]);
+  let n = 0;
+  const m = [0, 0, 0];
+  for (let i = 0; i < g.P.length; i += 3) if (Math.abs(g.P[i + 2] - end) < 0.04) { m[0] += g.P[i]; m[1] += g.P[i + 1]; m[2] += g.P[i + 2]; n++; }
+  return m.map((v, k) => Math.round((v / n - at[k]) * 1000) / 1000);
+}
+
+/**
+ * A gunner's gun brought down level, laid aft along -z about its pivot, the
+ * way the game lays it (its pitch is put on it in the air: see game.js's
+ * rearGun). The model may draw it raised.
+ */
+function layAft(api, seg, at = null, back = 0.15) {
+  const g = api.GEO[seg];
+  let end = Infinity, front = -Infinity;
+  for (let i = 2; i < g.P.length; i += 3) { end = Math.min(end, g.P[i]); front = Math.max(front, g.P[i]); }
+  // Her barrels' line: y against z over their after 0.6 m, least squares.
+  let n = 0, sz = 0, sy = 0, szz = 0, szy = 0;
+  for (let i = 0; i < g.P.length; i += 3) {
+    const z = g.P[i + 2], y = g.P[i + 1];
+    if (z > end + 0.6) continue;
+    n++; sz += z; sy += y; szz += z * z; szy += z * y;
+  }
+  const k = (n * szy - sz * sy) / (n * szz - sz * sz);
+  const e = Math.atan(-k);
+  // Its pivot, unless given: on the barrels' line, `back` abaft the front of
+  // the mounting (where its trunnions are).
+  if (!at) { const z = front - back; at = [0, (sy - k * sz) / n + k * z, z]; }
+  const c = Math.cos(-e), s = Math.sin(-e);
+  const rot = (p, o) => { const y = p[1] - o[1], z = p[2] - o[2]; return [p[0], o[1] + y * c - z * s, o[2] + y * s + z * c]; };
+  api.shift(seg, (p) => rot(p, at));
+  if (g.N) for (let i = 0; i < g.N.length; i += 3) { const n = rot([g.N[i], g.N[i + 1], g.N[i + 2]], [0, 0, 0]); g.N[i + 1] = n[1]; g.N[i + 2] = n[2]; }
+  console.log(seg, 'drawn raised', (e * 180 / Math.PI).toFixed(1), 'deg; laid level about', at.map((v) => v.toFixed(3)).join(' '));
+  return at;
+}
+
+/** The lowest point of a piece, in her level frame. */
+function lowest(api, seg) {
+  const g = api.GEO[seg];
+  let best = null;
+  for (let i = 0; i < g.P.length; i += 3) if (!best || g.P[i + 1] < best[1]) best = [g.P[i], g.P[i + 1], g.P[i + 2]];
+  return best;
+}
+
+// ---------------------------------------------------------------------------
+// SBD-5 Dauntless: the owner's upload, "Douglas SBD-5" by KOG_THORNS (CC BY).
+// Drawn in her own picture, the 1943-44 tri-colour. Low-poly and flying: her
+// legs are up, she carries no bombs and the model has no trapeze, so her legs,
+// trapeze, racks and the placeholders the game's bomb is fitted to are the old
+// sculpt's, stood where this model's wells and wing put them. Her twin
+// thirties and her two cowl fifties are the model's own.
+// ---------------------------------------------------------------------------
+{
+  const cfg = {
+    span: 12.66, root: 0.78, fold: 2.3, tail: -2.58 - 0.35, wingZ: [-1.7, 3.3],
+    wingTop: (ax) => (ax > 1.0 ? 9 : 1.5),
+    prop: { z: 4.07, hub: [0, 1.61], r: 1.75, spinner: 0.2 },
+    cowl: 3.0,
+    // The twin thirties, the mounting they swing on and the barrels, from the
+    // ring aft and up.
+    gunBox: [[-0.3, 2.24, -1.15], [0.3, 3.05, 0.1]],
+    frames: [-1.6, -0.9, 0.2, 1.25, 2.5],
+    tailFrames: [-3.5],
+    engine: { y: 1.61, z0: 3.1, z1: 3.9, r: 0.6, rows: 1, per: 9 },
+  };
+  KINDS.dauntless = {
+    src: 'douglas_sbd-5balanced-compressed.glb', out: 'dauntless', span: cfg.span, dz: -0.35,
+    cuts: [['x', -2.3], ['x', -0.78], ['x', 0.78], ['x', 2.3], ['z', -2.93]],
+    credit: '"Douglas SBD-5" (https://skfb.ly/oU77E) by KOG_THORNS, CC BY 4.0.',
+    isGlass: () => false,
+    piece: sorter({
+      ...cfg,
+      own: (ctx) => {
+        const b = ctx.comp;
+        // The gun's ring stays with her; everything on it turns.
+        if (b.n < 300 && inBox(b.c, ...cfg.gunBox) && !(b.n === 16 && b.hi[0] - b.lo[0] > 0.6)) return ['gun', TAG.metal];
+        return undefined;
+      },
+      glass: () => false,
+    }),
+    build(api) {
+      const L = api.LEGS.dauntless;
+      const old = L.meta;
+      // The old sculpt's level frame: the same tilt, so her legs and her
+      // trapeze stand as they stood.
+      const tilt0 = old.tilt;
+      const c0 = Math.cos(tilt0), s0 = Math.sin(tilt0);
+      // Old own-frame point back to the old level frame (about the deck).
+      const lvl = (p) => { const y = p[1] + old.ground, z = p[2] - old.dz; return [p[0], y * c0 - z * s0, y * s0 + z * c0]; };
+      const wing = ['wingInL', 'wingInR'];
+      // Her legs hinge under her wing over her wells, as the old ones did.
+      const hinges = {};
+      for (const [k, s] of [['gearL', -1], ['gearR', 1]]) {
+        const x = s * 1.66, z = 2.3;
+        const y = under(api, wing, x, z) ?? 0.92;
+        hinges[k] = [x, y + 0.04, z];
+        // The sculpt's legs were for a shallower belly: their struts drawn
+        // out 20 cm, so her thousand-pounder clears the deck as it did.
+        const ext = 0.2;
+        api.borrowLeg(k, L.pieces[k], hinges[k], (p, n) => (n ? p : [p[0], p[1] < -0.5 ? p[1] - ext : p[1] * (1 + ext / 0.5), p[2]]));
+      }
+      // The trapeze and its bomb, hung under her belly where the old ones
+      // were against her wing: the old offsets from her wing's underside.
+      const oldTrap = lvl(old.trapeze.at);
+      const belly = under(api, ['body'], 0, 1.1) ?? 0.95;
+      // Her bomb's nose under her wing's leading edge, as on the SBD.
+      hinges.trapeze = [0, belly + 0.18, oldTrap[2] + 0.45];
+      hinges.store = hinges.trapeze;
+      api.borrowLeg('trapeze', L.pieces.trapeze, hinges.trapeze);
+      api.borrowLeg('store', L.pieces.store, hinges.store);
+      {
+        // The bomb's top a hand under her belly, the trapeze up with it.
+        const g = api.GEO.store;
+        let top = -Infinity, lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < g.P.length; i += 3) { top = Math.max(top, g.P[i + 1]); lo = Math.min(lo, g.P[i + 2]); hi = Math.max(hi, g.P[i + 2]); }
+        let under0 = Infinity;
+        for (let z = lo; z <= hi; z += 0.1) { const y = under(api, ['body'], 0, z); if (y !== null) under0 = Math.min(under0, y); }
+        const dy = under0 - 0.015 - top;
+        console.log('store', 'top', top.toFixed(3), 'belly', under0.toFixed(3), 'raised', dy.toFixed(3));
+        for (const k of ['trapeze', 'store']) api.shift(k, (p) => [p[0], p[1] + dy, p[2]]);
+        hinges.trapeze = [0, hinges.trapeze[1] + dy, hinges.trapeze[2]];
+        hinges.store = hinges.trapeze;
+      }
+      for (const [k, s] of [['bombL', -1], ['bombR', 1]]) {
+        const ob = lvl(old[k].at);
+        const y = under(api, ['wingOutL', 'wingOutR'], s * 3.3, ob[2]) ?? 0.95;
+        hinges[k] = [s * 3.3, y - 0.2, ob[2]];
+        api.borrowLeg(k, L.pieces[k], hinges[k]);
+      }
+      // The racks under her outer wings and the lugs under her belly are
+      // welded into those pieces, in the old own frame: brought into this
+      // level frame and stood on this wing.
+      const rackDrop = (k, s) => {
+        const o = api.oldPiece(L.pieces[k]);
+        let top = -Infinity, cx = 0, cz = 0;
+        for (let i = 0; i < o.P.length; i += 3) { const p = lvl([o.P[i], o.P[i + 1], o.P[i + 2]]); top = Math.max(top, p[1]); cx += p[0]; cz += p[2]; }
+        cx /= o.P.length / 3; cz /= o.P.length / 3;
+        const y = under(api, ['wingOut' + (s > 0 ? 'R' : 'L')], cx, cz) ?? top;
+        return y - top + 0.01;
+      };
+      for (const [k, seg, s] of [['rackL', 'wingOutL', -1], ['rackR', 'wingOutR', 1]]) {
+        const dy = rackDrop(k, s);
+        api.borrowLeg(seg, L.pieces[k], [0, 0, 0], (p, n) => (n ? lvl0n(p) : api.V3.add(lvl(p), [0, dy, 0])));
+      }
+      function lvl0n(n) { return [n[0], n[1] * c0 - n[2] * s0, n[1] * s0 + n[2] * c0]; }
+      {
+        const o = api.oldPiece(L.pieces.lugs);
+        let top = -Infinity;
+        for (let i = 0; i < o.P.length; i += 3) top = Math.max(top, lvl([o.P[i], o.P[i + 1], o.P[i + 2]])[1]);
+        api.borrowLeg('body', L.pieces.lugs, [0, 0, 0], (p, n) => (n ? lvl0n(p) : api.V3.add(lvl(p), [0, belly - top + 0.02, -0.0])));
+      }
+      // The gun's pivot: the middle of the ring it swings on.
+      hinges.prop = [0, cfg.prop.hub[1], 4.15];
+      // The gun on its trunnions, laid level; the muzzles: the after ends of
+      // her barrels, about it.
+      hinges.gun = layAft(api, 'gun');
+      const muz = muzzleOf(api, 'gun', hinges.gun);
+      muz[0] = 0;
+      // Her greenhouse is frames only in the model: glazed.
+      api.glaze({ z0: 0.12, z1: 1.95, sill: 2.55, inset: 0.035 });
+      insides(api, cfg);
+      // Her centre-section tanks, between the spars either side of her.
+      for (const s of [-1, 1]) {
+        const x = s * 1.35, z = 1.6;
+        const lo = under(api, wing, x, z), hs = api.heights(api.triList(wing), x, z);
+        if (hs.length >= 2) api.tank('wingIn' + (s > 0 ? 'R' : 'L'), [x, (lo + hs[hs.length - 1]) / 2, z], [0.42, (hs[hs.length - 1] - lo) * 0.36, 0.55]);
+      }
+      // Three points on the deck: her main wheels and her tail wheel.
+      const mw = lowest(api, 'gearR');
+      const tw = lowest(api, 'tail');
+      const tilt = threePoint(mw, tw);
+      console.log('tilt', tilt.toFixed(4), 'old', tilt0.toFixed(4));
+      return {
+        tilt, hinges,
+        level: new Set(['prop', 'gearL', 'gearR', 'gun', 'trapeze', 'store', 'bombL', 'bombR']),
+        ground: ['gearL', 'gearR'],
+        budget: { body: 9000, tail: 1600, wingInL: 1400, wingInR: 1400, wingOutL: 1600, wingOutR: 1600, prop: 600, gun: 900 },
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'prop'], lodOutL: ['wingOutL'], lodOutR: ['wingOutR'] },
+        lodTris: 2400,
+        colours: { 2: 0x3a4d5a, 5: 0xc9ccc8, 6: 0x1c1c1c, 7: 0x5b5f63, 8: 0x6e7a52, 11: 0x4d5a48, 12: 0xb09a3a },
+        meta: ({ F, tilt: t, ground, hinge, r3 }) => {
+          const tp = (p) => r3(F(p));
+          return {
+            span: cfg.span, tilt: t, ground, dz: 0,
+            cy: Math.round(F([0, 1.6, 0])[1] * 100) / 100,
+            prop: hinge('prop'), propR: 1.66,
+            gearL: { at: hinge('gearL'), axis: 'z', up: old.gearL.up, tuck: old.gearL.tuck },
+            gearR: { at: hinge('gearR'), axis: 'z', up: old.gearR.up, tuck: old.gearR.tuck },
+            trapeze: { at: hinge('trapeze'), axis: 'x', open: old.trapeze.open },
+            store: { at: hinge('store'), axis: 'x', open: old.store.open, len: old.store.len, r: old.store.r },
+            bombL: { at: hinge('bombL'), len: old.bombL.len, r: old.bombL.r },
+            bombR: { at: hinge('bombR'), len: old.bombR.len, r: old.bombR.r },
+            // The barrels' ends, about the pivot, as the model lays them.
+            gun: { at: hinge('gun'), muzzle: muz },
+            // The gunner's eye, over the middle of his ring.
+            eye: tp([0, 3.0, 0.45]),
+            // Her two fifties, in the top of her cowling: their muzzles.
+            guns: [tp([-0.095, 2.3, 4.42]), tp([0.095, 2.3, 4.42])],
+            breaks: {
+              tail: tp([0, 1.6, cfg.tail]),
+              wingInL: tp([-cfg.root, 1.15, 1.6]), wingInR: tp([cfg.root, 1.15, 1.6]),
+              wingOutL: tp([-cfg.fold, 1.15, 1.6]), wingOutR: tp([cfg.fold, 1.15, 1.6]),
+              prop: hinge('prop'),
+            },
+            exhaust: [tp([-0.6, 1.75, 3.3]), tp([0.6, 1.75, 3.3])],
+            tips: [tp([-6.25, 1.42, 1.0]), tp([6.25, 1.42, 1.0])],
+          };
+        },
+      };
+    },
+  };
+}

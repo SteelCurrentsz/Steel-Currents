@@ -9522,7 +9522,8 @@ export class Battle {
       if (!m) continue;
       const far = Math.hypot(m.elements[12] - eye.x, m.elements[13] - eye.y, m.elements[14] - eye.z);
       if (far > 1500) continue;
-      this.scene.gunFlashes.fire(`${pl.i}/rear/${i}`, m, [[0, 0.06, 0.88]], vel, 7.7,
+      // At the muzzle, where its tracer starts (see rearMuzzle).
+      this.scene.gunFlashes.fire(`${pl.i}/rear/${i}`, m, [[-g.muzzle[0], g.muzzle[1], -g.muzzle[2]]], vel, 7.7,
         this.scene.effects, dt, i === 0 && far < 400);
     }
   }

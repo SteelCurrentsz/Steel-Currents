@@ -1203,7 +1203,8 @@ export function rearGunOf(kind) {
 const REAR_SEATS = {
   // The SBD's gunner, behind the pilot under the after end of the greenhouse,
   // with his twin thirties.
-  dauntless: () => ({ x: 0, y: DAUNTLESS.gun.at[1] + 0.45, z: DAUNTLESS.gun.at[2] + 0.4, cal: 0.0077, guns: 2 }),
+  dauntless: () => (DAUNTLESS.eye ? { x: 0, y: DAUNTLESS.eye[1], z: DAUNTLESS.eye[2], cal: 0.0077, guns: 2 }
+    : { x: 0, y: DAUNTLESS.gun.at[1] + 0.45, z: DAUNTLESS.gun.at[2] + 0.4, cal: 0.0077, guns: 2 }),
   suisei: () => ({ x: 0, y: SUISEI.gun.at[1] + 0.5, z: SUISEI.gun.at[2] - 0.25, cal: 0.0077, guns: 1 }),
   // The Avenger's turret gunner, in the ball on her back with his fifty.
   avenger: () => ({ x: 0, y: AVENGER.gun.at[1] + 0.4, z: AVENGER.gun.at[2], cal: 0.0127, guns: 1 }),

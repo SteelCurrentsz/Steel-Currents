@@ -276,3 +276,33 @@ export function pack(pc) {
 }
 
 export const r3 = (a) => a.map((v) => Math.round(v * 1000) / 1000);
+
+/**
+ * A piece with its place on a texture: 'x1:' and then u32 vertex count, u32
+ * triangle count, u32 flags (1: texture coordinates follow), Int16 positions
+ * in millimetres, Int8 normals, a tag byte and a tile byte a vertex (the
+ * tile is which of the model's pictures a point reads, 255 for none),
+ * padding to an even offset, Int16 texture coordinates in 2048ths (they run
+ * past 0..1 where a picture repeats), Uint16 indices. sculptKit.js's
+ * decodePiece reads it. `pc` has P, N, G (tags), and optionally K (tiles)
+ * and U (coordinates).
+ */
+export function packTextured(pc) {
+  const nv = pc.P.length / 3, nt = pc.T.length / 3;
+  if (nv >= 65536) throw new Error('piece too big for Uint16 indices');
+  const uv = !!(pc.U && pc.U.length);
+  const h = Buffer.alloc(12);
+  h.writeUInt32LE(nv, 0);
+  h.writeUInt32LE(nt, 4);
+  h.writeUInt32LE(uv ? 1 : 0, 8);
+  const pos = Buffer.from(Int16Array.from(pc.P, (v) => Math.round(v * 1000)).buffer);
+  const nrm = Buffer.from(Int8Array.from(pc.N, (v) => Math.max(-127, Math.min(127, Math.round(v * 127)))).buffer);
+  const tt = new Uint8Array(nv * 2);
+  for (let i = 0; i < nv; i++) { tt[i * 2] = pc.G[i]; tt[i * 2 + 1] = pc.K ? pc.K[i] : 255; }
+  const parts = [h, pos, nrm, Buffer.from(tt.buffer)];
+  let at = parts.reduce((s, b) => s + b.length, 0);
+  parts.push(Buffer.alloc(at % 2));
+  if (uv) parts.push(Buffer.from(Int16Array.from(pc.U, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 2048)))).buffer));
+  parts.push(Buffer.from(Uint16Array.from(pc.T).buffer));
+  return 'x1:' + Buffer.concat(parts).toString('base64');
+}
