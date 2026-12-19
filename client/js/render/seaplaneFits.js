@@ -268,6 +268,6 @@ export const SEAPLANE_FITS = {
   },
   // A cross-deck catapult between her funnels, bare.
   hannover: {
-    aero: 'arado', cross: true, at: [0, 6.9, -7.3], front: 8.5, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.5, -7.3], front: 8.5, draw: false,
   },
 };

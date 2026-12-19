@@ -1035,6 +1035,19 @@ before picking, and take only your own side's:
   forty-three Oerlikons (`oer`, the two on No.3's roof ride it). Forecastle
   teak by `deckRuns` (8.06 / 5.38 m). Her upperworks stand 0.165 m to
   starboard in the model, so port and starboard seats differ a little.
+- Hannover (19 Dec 2026, owner's asking): made 2.6 m taller above her
+  waterline (`raised`, deck 3.9; her weather deck amidships 6.55 m, the
+  Großer Kurfürst's), her main battery is eight 50.8 cm (20-inch; stats
+  only, the model's gunhouses are kept). Her 12.8 cm and 3.7 cm boxes are
+  `tight: 0.15` (kriss-hull: only runs joined to the mounting's biggest
+  run are hers; loose deck fittings go back to her hull): stowed, rings,
+  grilles and rail ends had stood out over the sea beside her secondaries.
+  `weldHalves` closes her quarter's hairline seams, and `faceOut: [box]`
+  (kriss-hull: side plating in the box that looks inboard is turned to look
+  out) a sliver on her port quarter orient() had wound inside out (a dark
+  slit). Seats and muzzle heights in ships.js follow the build log; her
+  Arado's catapult (seaplaneFits.js), `run` height, funnels and armour deck
+  went up with her.
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
 - Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`
