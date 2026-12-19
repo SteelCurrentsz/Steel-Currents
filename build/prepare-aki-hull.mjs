@@ -37,6 +37,29 @@ await prepare({
   wireTubes: {},
   innards: {},
   floaters: {},
+  // Her model is lopsided under her waterline (Dec 2026, the owner's iPad
+  // shot of her bottom): its bulge under her forward turrets stands half a
+  // metre further out to starboard than to port (z 3..38), and the one under
+  // her flight deck's fore end further out to port (z -62..-44). Her lines
+  // are read off the wider side, so her belt and insides stood out through
+  // the narrower one as pale patches along her bilge. The wider side is
+  // copied across in each, so she is the same ship both sides.
+  mirrorBox: [
+    { x: [0.5, 26], y: [-11.5, 0.3], z: [2, 40] },
+    { x: [-26, -0.5], y: [-11.5, 0.3], z: [-63, -43] },
+  ],
+  // Her hull under her waterline, and her belt's sloped strakes over it, are
+  // not thinned: thinned, her two sides came out as much as 0.7 m apart (the
+  // Revenge's lesson) and her strakes folded into dark slivers.
+  pinUnder: true, pinBelow: 4.5,
+  // Her plates cut along her paint lines where their edges lie, so the faces
+  // either side of her boot topping meet: cut on one side only, they left a
+  // hairline crack along it that the eye (and a ray) got in by.
+  weldHalves: true,
+  // And the faces over her underwater body split where it is cut every 2 m,
+  // so the cut leaves no slit where they meet (a hairline under her boot
+  // topping's upper edge).
+  stationSeal: true,
   deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   rigging: { y: 16 },
   kinds: {

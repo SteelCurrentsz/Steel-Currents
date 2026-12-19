@@ -1068,6 +1068,20 @@ before picking, and take only your own side's:
   stock flag (node 20) is off. Check a ship's waterline with side rays
   (inward at y just above and below 0): a step of a metre is a gap.
 
+Aki redo (19 Dec 2026, owner's asking; still DONOTREDO otherwise): her
+model is lopsided under the waterline (wider to starboard at z 3..38, to
+port at z -62..-44), and the belt (one flat plate a station) ran through the
+knuckle and showed pale through her bilge. `mirrorBox` (both boxes in
+prepare-aki-hull.mjs), `pinUnder` with `pinBelow: 4.5` (kriss-hull: nothing
+under that height is thinned), `weldHalves`, and `stationSeal` (kriss-hull:
+faces beside an underwater station cut are split to meet it, closing the
+T-junction slits). krissShip's belt takes `rows` (bands up her side),
+`stations` and `hug` (metres: reads her lines round each point and keeps the
+narrowest); defaults leave every other ship as it was. Her model has no
+catapults (the deck-edge lattice girders are cranes), so a pair is drawn by
+seaplaneFits.js (`aki`, Suisei on each car); `runSide` is gone so the two
+alternate. A test checks no sight line meets her insides before her plating.
+
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
 

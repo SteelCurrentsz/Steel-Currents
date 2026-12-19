@@ -24190,9 +24190,10 @@ Object.assign(SHIP_CLASSES, {
           ] },
       ],
     },
-    // Her Suisei dive bombers, off the catapult at the after end of her flight
-    // deck. A hybrid cannot take them back aboard: each flight is thrown off
-    // and is gone, as the Ise and the Hyuga were rebuilt to work theirs.
+    // Her Suisei dive bombers, off the pair of catapults on her flight deck
+    // abaft her lift (seaplaneFits.js), turn and turn about. A hybrid cannot
+    // take them back aboard: each flight is thrown off and is gone, as the Ise
+    // and the Hyuga were rebuilt to work theirs.
     planes: {
       squadrons: 2, perSquadron: 2, cruiseSpeed: 64, strikeRange: 10000,
       rearm: 90, hp: 900, dropSpread: 0.06,
@@ -24200,7 +24201,10 @@ Object.assign(SHIP_CLASSES, {
       bombDamage: 3200, bombHit: 0.38, bombFire: 0.3, bombPen: 70, bombBore: 0.3,
       type: 'suisei',
       catapult: true, deckRun: 8.6, deckCycle: 34,
-      runHeight: 23.4, runOut: 140, runBearing: 2.379, runSide: 1, runHeading: 2.192, launchSpeed: 34,
+      // Where the shot leaves her, off the integrated shot from her own
+      // girders (each turntable 7 m off her centreline, 104 m abaft her
+      // middle, trained a radian out): on her beam, forward of her quarter.
+      runHeight: 35.7, runOut: 125.6, runBearing: 1.813, runHeading: 1.0, launchSpeed: 34,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: { displacement: 62000, aircraft: 22, mainRounds: 600, secondary: { caliber: 155, label: '15.5cm', barrels: 3, rounds: 450 }, tertiary: [{ caliber: 127, label: '12.7cm', barrels: 12, rounds: 4800 }, { caliber: 100, label: '10cm', barrels: 8, rounds: 3200 }, { caliber: 25, label: '25mm', barrels: 48, rounds: 96000 }] },

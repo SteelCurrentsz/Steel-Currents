@@ -55,7 +55,7 @@ const BUILDERS = {
  * (`import * as D from './<ship>Hull.data.js'`); `paints` the colours of what
  * is built here (her guns, her gear); `main`, `tubes` the kinds her model's
  * turrets and banks were cut as; `armour` where her citadel runs:
- * `{ citadel: [z0, z1], deck, foot, inset, barbette }`. `own` is for a ship
+ * `{ citadel: [z0, z1], deck, foot, inset, barbette, rows, stations, hug }`. `own` is for a ship
  * whose model draws less than she carries (the Surcouf's): `own.turrets(g,
  * ctx)` builds her main battery and `own.mountings(g, ctx)` the rest of her
  * guns and tubes -- `{ sec, aa, torp, caps }` -- in place of the model's, and
@@ -421,8 +421,16 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   const AR = { citadel: [-LOA * 0.25, LOA * 0.25], deck: 2.0, foot: -1.5, inset: 0.4, barbette: 0, ...arm0 };
   function armour(g) {
     const inside = (o) => { o.userData.inside = true; return o; };
-    const at = (z, y, in_) => Math.max(0.4, shellAt((2 * z) / LOA, y) - in_);
-    const N = 30;
+    // `hug`: each point of the belt taken at the narrowest of her lines within
+    // that many metres along her and up and down her, so it stays inside a
+    // side that steps in sharply (the Aki's bulge, a dent at her bow).
+    const H = AR.hug || 0;
+    const line = (z, y) => shellAt((2 * z) / LOA, y);
+    const at = (z, y, in_) => Math.max(0.4, (H ? Math.min(line(z, y), line(z - H, y), line(z + H, y), line(z, y - H), line(z, y + H)) : line(z, y)) - in_);
+    // `stations`: how many lengths her belt is laid in; 30 by default (at 60
+    // one landed on the Fuso's quarter, where her lines are fuller than her
+    // plating), more where her side steps sharply along her length.
+    const N = AR.stations || 30;
     const [z0, z1] = AR.citadel;
     const deck = AR.deck, foot = AR.foot;
     // Her armour deck at `deck`, but never above her own deck: where her
@@ -445,12 +453,21 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     const tops = new Map();
     const top = (z) => { const k = Math.round(z * 100); if (!tops.has(k)) tops.set(k, topAt(z)); return tops.get(k); };
     const side = strip();
+    // `rows`: the belt laid in that many bands from her foot to its top, each
+    // edge on her lines, so it follows a side that steps in under her
+    // waterline (the Aki's knuckle) rather than running straight through it
+    // and out past her plating. One band, as every ship was cut, by default.
+    const ROWS = Math.max(1, AR.rows || 1);
+    const yAt = (t, r) => foot + ((t - foot) * r) / ROWS;
     for (let i = 0; i < N; i++) {
       const za = z0 + ((z1 - z0) * i) / N, zb = z0 + ((z1 - z0) * (i + 1)) / N;
       const ta = top(za), tb = top(zb);
-      for (const sgn of [-1, 1]) {
-        side.quad([sgn * at(za, ta, AR.inset), ta, za], [sgn * at(za, foot, AR.inset), foot, za],
-          [sgn * at(zb, foot, AR.inset), foot, zb], [sgn * at(zb, tb, AR.inset), tb, zb], [-sgn, 0, 0]);
+      for (let r = 0; r < ROWS; r++) {
+        const a0 = yAt(ta, r), a1 = yAt(ta, r + 1), b0 = yAt(tb, r), b1 = yAt(tb, r + 1);
+        for (const sgn of [-1, 1]) {
+          side.quad([sgn * at(za, a1, AR.inset), a1, za], [sgn * at(za, a0, AR.inset), a0, za],
+            [sgn * at(zb, b0, AR.inset), b0, zb], [sgn * at(zb, b1, AR.inset), b1, zb], [-sgn, 0, 0]);
+        }
       }
     }
     inside(side.mesh(g, M.armour));

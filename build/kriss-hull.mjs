@@ -55,6 +55,8 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   hull                 the model's nodes that draw her hull plating; by default
  *                        every node that reaches a metre under her waterline
  *   pinUnder             true: her hull under her waterline is not thinned (a lofted bottom)
+ *   stationSeal         split the faces beside her 2 m station cuts at the same points (no T-junction slits)
+ *   pinBelow             with pinUnder, the height (m) under which she is not thinned (0: her waterline)
  *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
  *                        her centreline, where the model left the other side's out
  *   rigging              { y, len, faces }: runs of faces over y, longer than len
@@ -2438,13 +2440,13 @@ export async function prepare(cfg) {
   // thousand faces; thinned with the rest of her, it was folded into lumps
   // and her two sides came out half a metre apart (the Revenge's bilge).
   let hull = creaseNormals(reduce(hullRaw, cfg.hullTris || 60000, cfg.hullError || 0.002, ['Prune'],
-    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < -1e-3)));
+    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < (cfg.pinBelow ?? 0) - 1e-3)));
   console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
 
   // Her underwater body cut across every two metres, so the damage board finds her.
   {
     const STEP = 2;
-    let cuts = 0;
+    let cuts = 0, sealed = 0;
     for (let c = -Math.floor(LOA / 2 / STEP) * STEP; c < LOA / 2; c += STEP) {
       const { P, N, T, C, S } = hull;
       const made = new Map();
@@ -2476,9 +2478,33 @@ export async function prepare(cfg) {
         }
         for (const poly of [fore, aft]) for (let k = 1; k + 1 < poly.length; k++) { T2.push(poly[0], poly[k], poly[k + 1]); C2.push(C[t]); S2.push(S[t]); }
       }
-      hull = { P, N, T: T2, C: C2, S: S2 };
+      // `stationSeal`: a face above her underwater body that shares an edge
+      // the cut split is split at the same point, so no point of the cut lies
+      // on an edge it is not part of (packed, such a T left a slit of a few
+      // millimetres along her side that the eye caught as sparkle).
+      if (cfg.stationSeal && made.size) {
+        const T3 = [], C3 = [], S3 = [];
+        for (let t = 0; t < T2.length / 3; t++) {
+          const v = [T2[t * 3], T2[t * 3 + 1], T2[t * 3 + 2]];
+          const poly = [];
+          let split = 0;
+          for (let k = 0; k < 3; k++) {
+            const a = v[k], b = v[(k + 1) % 3];
+            poly.push(a);
+            const m = made.get(a < b ? `${a},${b}` : `${b},${a}`);
+            if (m !== undefined && m !== a && m !== b) { poly.push(m); split++; }
+          }
+          if (!split) { T3.push(...v); C3.push(C2[t]); S3.push(S2[t]); continue; }
+          // Fanned from a point of the cut: the face is flat and convex.
+          const i0 = poly.findIndex((q) => !v.includes(q));
+          const ring = [...poly.slice(i0), ...poly.slice(0, i0)];
+          for (let k = 1; k + 1 < ring.length; k++) { T3.push(ring[0], ring[k], ring[k + 1]); C3.push(C2[t]); S3.push(S2[t]); }
+          sealed++;
+        }
+        hull = { P, N, T: T3, C: C3, S: S3 };
+      } else hull = { P, N, T: T2, C: C2, S: S2 };
     }
-    console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m`);
+    console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m${cfg.stationSeal ? `, ${sealed} beside them split to meet them` : ''}`);
   }
   // Sealed: what the decimator kept on one side and not the other is copied
   // across, and every face seen from behind from outside is drawn from both sides.

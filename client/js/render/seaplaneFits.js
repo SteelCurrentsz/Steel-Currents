@@ -266,6 +266,16 @@ export const SEAPLANE_FITS = {
   tirpitz: {
     aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, a: 5.75, draw: false,
   },
+  // The Aki's pair on her flight deck abaft her lift, one either side of her
+  // centreline: her model carries no catapult (the lattice girders along her
+  // deck edges are her aircraft cranes, stowed flat), so both are drawn here,
+  // each on a pedestal off her planking, stowed pointing ahead and trained out
+  // over her beam to throw her Suisei off forward and outboard, clear of her
+  // upperworks and of the aircraft parked forward of them.
+  aki: {
+    aero: 'suisei', pair: true, at: [7, null, -104], lift: 1.3, base: 0,
+    rest: 0, out: 1.0, back: -3, front: 17,
+  },
   // A cross-deck catapult between her funnels, bare.
   hannover: {
     aero: 'arado', cross: true, at: [0, 9.5, -7.3], front: 8.5, draw: false,

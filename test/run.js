@@ -5488,6 +5488,45 @@ check('the Aki is a hybrid battleship in the store, her dive bombers off her cat
   assert.ok(cls.planes.flight.dive > 0, 'she flies no dive bombers');
 });
 
+check('nothing of the Aki\'s insides is seen through her plating, her waterline and her bulges both sides', () => {
+  // Her model's bulges stood half a metre wider one side than the other, and
+  // her belt ran in flat plates straight through the knuckle under her
+  // waterline: from outside, under the water, her armour showed through her
+  // plating in pale strips along her bilge (the owner's shot of her bottom).
+  const built = buildShip('aki');
+  const g = built.group;
+  g.updateMatrixWorld(true);
+  const hull = [], inn = [];
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const k = String(o.userData.mergeKey || '');
+    if (k.startsWith('out')) hull.push(o); else if (k === 'in') inn.push(o);
+    for (const m of [].concat(o.material)) m.side = THREE.DoubleSide;
+  });
+  assert.ok(hull.length && inn.length, 'she has no plating or no insides');
+  const rc = new THREE.Raycaster();
+  let seen = 0, worst = null;
+  for (const s of [1, -1]) {
+    for (const dir of [new THREE.Vector3(-s, 0, 0), new THREE.Vector3(-s, 0.35, 0).normalize(), new THREE.Vector3(-s, -0.25, 0).normalize()]) {
+      // Off round numbers, so no line of sight runs exactly along an edge
+      // her faces share (her paint lines, her stations every 2 m) and slips
+      // between them.
+      for (let z = -61.63; z <= 66; z += 1) {
+        for (let y = -4.43; y <= 4.6; y += 0.5) {
+          rc.set(new THREE.Vector3(17.5 * s, y, z).addScaledVector(dir, -30), dir);
+          const hi = rc.intersectObjects(inn, false)[0];
+          if (!hi) continue;
+          const hh = rc.intersectObjects(hull, false)[0];
+          if (hh && hh.distance <= hi.distance + 0.01) continue;
+          seen++;
+          worst = worst || hi.point.toArray().map((v) => v.toFixed(2)).join(', ');
+        }
+      }
+    }
+  }
+  assert.equal(seen, 0, `her insides are seen through her plating along ${seen} lines of sight, e.g. at (${worst})`);
+});
+
 check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, and is marked in her build script and her class too', () => {
   const dir = new URL('../client/js/render/', import.meta.url);
   const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
@@ -18906,7 +18945,7 @@ check('every ship has an inside, and it is inside her', () => {
   // is a boiler hanging in the air alongside an undamaged ship.
   for (const id of ['fletcher', 'surcouf', 'sboat', 'cleveland', 'hipper', 'takao', 'hood', 'kgv', 'rodney', 'baltimore',
     'massachusetts', 'spee', 'iowa', 'kongo', 'matsu', 'yukikaze', 'fuso', 'yamato', 'musashi', 'scharnhorst', 'bismarck', 'tirpitz', 'soyuz', 'richelieu', 'enterprise',
-    'shinano', 'grafzeppelin', 'shokaku', 'hornet']) {
+    'shinano', 'grafzeppelin', 'shokaku', 'hornet', 'aki']) {
     const built = buildShip(id);
     const cls = SHIP_CLASSES[id];
     const inside = built.group.children.filter((c) => c.isMesh
