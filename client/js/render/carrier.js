@@ -86,7 +86,7 @@ const TYPES = {
   // The Soryu's and the Akagi's: the Zero, whose wingtips fold, the Val,
   // which does not fold at all, and the B5N, whose wings fold up over her
   // back. The Val's exhausts are the stubs either side of her cowling.
-  zero: { spread: 5.5, folded: 5.0, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
+  zero: { spread: 6.0, folded: 5.5, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
   val: { spread: 6.34, folded: 6.34, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, false, o),
     exhaust: () => [[0.62, 2.05, 3.55], [-0.62, 2.05, 3.55]] },
   b5n: { spread: 7.75, folded: 3.8, build: (g, x, y, z, ry, f, o) => b5n(g, x, y, z, ry, f, o), exhaust: () => B5N && B5N.exhaust },

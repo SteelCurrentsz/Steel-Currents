@@ -29803,11 +29803,19 @@ check('the Zero is the owner\'s sculpt, in the pieces she comes apart in', () =>
   assert.ok(Math.abs(span - ZERO.span) < 0.3, `she spans ${span.toFixed(2)} m`);
   assert.equal(ZERO.guns.length, 4, 'she does not carry two cannon and two machine guns');
   assert.ok(ZERO.gearL.up > 0 && ZERO.gearR.up < 0, 'her legs do not fold inward');
-  // Her cockpit is sealed: there is glass over it.
+  // Her cockpit is sealed: there is glass over it (by its area: her model
+  // is a low-poly one, its canopy a few big faces).
   let glass = 0;
   const col = g.body.attributes.color;
-  for (let i = 0; i < col.count; i++) if (Math.round(col.getX(i) * 255) === 2) glass++;
-  assert.ok(glass > 100, 'her canopy is open to the sky');
+  const pos = g.body.attributes.position;
+  const ix = g.body.index;
+  const tri = new THREE.Triangle();
+  for (let t = 0; t < ix.count; t += 3) {
+    if (Math.round(col.getX(ix.getX(t)) * 255) !== 2) continue;
+    tri.setFromAttributeAndIndices(pos, ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+    glass += tri.getArea();
+  }
+  assert.ok(glass > 1.2, `her canopy is open to the sky (${glass.toFixed(2)} m2 of glass)`);
   // In the air she is drawn in her pieces, with her airscrew and legs moving.
   const fl = new Flights({ add() {} }, 4);
   const b = fl.batches.zero;

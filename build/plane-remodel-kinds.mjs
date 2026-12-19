@@ -298,3 +298,125 @@ function lowest(api, seg) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// A6M Zero: the owner's upload, "A6M Zero Low Poly" by Waroxed (CC BY), an
+// A6M2 of the Akagi's air group (AI-154) in her own picture. Drawn flying, so
+// her legs are the old sculpt's, stood where her wing puts them; her aerial
+// (a flat ribbon) is off, its mast kept. Her pieces are written in her own
+// frame, sitting on her wheels, as zeroModel.js has always read them.
+// ---------------------------------------------------------------------------
+{
+  const cfg = {
+    span: 12.0, root: 0.9, fold: 3.45, tail: -2.3, wingZ: [-1.6, 3.2],
+    wingTop: (ax) => (ax > 0.75 ? 9 : 1.35),
+    prop: { z: 4.0, hub: [0, 1.45], r: 1.6, spinner: 0.28 },
+    cowl: 3.0,
+    frames: [-1.3, 0.1, 1.2, 2.4],
+    tailFrames: [-3.2, -4.0],
+    engine: { y: 1.45, z0: 3.15, z1: 3.85, r: 0.52, rows: 1, per: 14 },
+    ribStep: 0.4,
+    // Her wing's chord at the root, without the fillets fore and aft of it.
+    ribZ: [0.3, 2.65],
+  };
+  KINDS.zero = {
+    src: 'a6m_zero_low_polybalanced-compressed.glb', out: 'zero', span: cfg.span,
+    credit: '"A6M Zero Low Poly" (https://skfb.ly/pzLFD) by Waroxed, CC BY 4.0.',
+    cuts: [['x', -cfg.fold], ['x', -cfg.root], ['x', cfg.root], ['x', cfg.fold], ['z', cfg.tail]],
+    // Her aerial: a ribbon from mast to fin.
+    drop: (ctx) => ctx.comp.n <= 4 && ctx.comp.hi[2] - ctx.comp.lo[2] > 2,
+    isGlass: () => false,
+    // Her canopy: the faces over her cockpit sill, in their own picture of
+    // glass and frames, but shining as glass.
+    // Told by where they lie in her picture.
+    piece: sorter({ ...cfg, glass: (ctx) => {
+      const uv = ctx.uv;
+      if (!uv) return false;
+      const [u, v] = [uv[0] * 1024, uv[1] * 1024];
+      return (u > 435 && u < 645 && v > 432 && v < 502) || (u > 33 && u < 107 && v > 518 && v < 728);
+    } }),
+    build(api) {
+      const L = api.LEGS.zero;
+      const old = L.meta;
+      const wing = ['wingInL', 'wingInR'];
+      // Her wing's leading edge at x, read off her.
+      const leAt = (x) => {
+        let le = -Infinity;
+        for (const tri of api.triList(wing)) {
+          for (let k = 0; k < 3; k++) {
+            const a = tri[k], b = tri[(k + 1) % 3];
+            if ((a[0] - x) * (b[0] - x) > 0 || a[0] === b[0]) continue;
+            const f = (x - a[0]) / (b[0] - a[0]);
+            le = Math.max(le, a[2] + (b[2] - a[2]) * f);
+          }
+        }
+        return le;
+      };
+      const hinges = {};
+      // The old legs, about their hinges, in her old sitting attitude, turned
+      // into this level frame for a tilt; the tilt is the one that then puts
+      // her main wheels and her tail wheel on the deck together.
+      const legs = (tilt) => {
+        const c = Math.cos(tilt), sn = Math.sin(tilt);
+        const lv = (o) => [o[0], o[1] * c - o[2] * sn, o[1] * sn + o[2] * c];
+        for (const k of ['gearL', 'gearR', 'gearT']) delete api.GEO[k];
+        for (const [k, s] of [['gearL', -1], ['gearR', 1]]) {
+          const x = s * 1.8;
+          const z = leAt(x) - 0.42;
+          hinges[k] = [x, (under(api, wing, x, z) ?? 0.85) + 0.03, z];
+          const at = old[k].at;
+          api.borrowLeg(k, L.pieces[k], hinges[k], (p, n) => lv(n ? p : [p[0] - at[0], p[1] - at[1], p[2] - at[2]]));
+        }
+        // Her tail wheel, under her sternpost.
+        const zt = -3.95;
+        hinges.gearT = [0, (under(api, ['tail'], 0, zt) ?? 1.2) + 0.03, zt];
+        const at = old.gearT.at;
+        api.borrowLeg('gearT', L.pieces.gearT, hinges.gearT, (p, n) => lv(n ? p : [p[0] - at[0], p[1] - at[1], p[2] - at[2]]));
+        return threePoint(lowest(api, 'gearR'), lowest(api, 'gearT'));
+      };
+      let tilt = 0.2;
+      for (let i = 0; i < 3; i++) tilt = legs(tilt);
+      console.log('tilt', tilt.toFixed(4));
+      hinges.prop = [0, cfg.prop.hub[1], 4.18];
+      insides(api, cfg);
+      // Her wing tanks, either side of her, between the spars.
+      for (const s of [-1, 1]) {
+        const x = s * 1.6, z = 1.45;
+        const hs = api.heights(api.triList(wing), x, z);
+        if (hs.length >= 2) api.tank('wingIn' + (s > 0 ? 'R' : 'L'), [x, (hs[0] + hs[hs.length - 1]) / 2, z], [0.35, (hs[hs.length - 1] - hs[0]) * 0.26, 0.3]);
+      }
+      // Her two 7.7s fire through troughs in the top of her cowling, her two
+      // 20 mm from her wings (their barrels the model's own: muzzles at their
+      // ends).
+      const cowlTop = Math.max(...api.heights(api.triList(['body']), 0.14, 3.25));
+      return {
+        tilt, hinges,
+        level: new Set(),
+        ground: ['gearL', 'gearR'],
+        budget: {},
+        lod: { lod: ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR', 'prop'] },
+        lodTris: 500,
+        colours: { 5: 0x8b9089, 6: 0x1b1b1b, 7: 0x3a3b3d, 8: 0xb9b8a8 },
+        meta: ({ F, hinge, r3 }) => {
+          const tp = (p) => r3(F(p));
+          return {
+            remodel: true, span: cfg.span,
+            prop: hinge('prop'), propR: 1.5,
+            gearL: { at: hinge('gearL'), axis: 'z', up: 1.62, tuck: 0, slide: 0 },
+            gearR: { at: hinge('gearR'), axis: 'z', up: -1.62, tuck: 0, slide: 0 },
+            gearT: { at: hinge('gearT'), axis: 'x', up: 1.5, tuck: -0.05, slide: 0 },
+            guns: [tp([-0.14, cowlTop - 0.06, 3.3]), tp([0.14, cowlTop - 0.06, 3.3]), tp([-1.945, 1.225, 3.12]), tp([1.945, 1.225, 3.12])],
+            breaks: {
+              tail: tp([0, 1.5, cfg.tail]),
+              wingInL: tp([-cfg.root, 1.0, 0.6]), wingInR: tp([cfg.root, 1.0, 0.6]),
+              wingOutL: tp([-cfg.fold, 1.1, 0.6]), wingOutR: tp([cfg.fold, 1.1, 0.6]),
+              prop: hinge('prop'),
+            },
+            exhaust: [tp([-0.55, 1.35, 3.05]), tp([0.55, 1.35, 3.05])],
+            tips: [tp([-5.9, 1.45, 0.4]), tp([5.9, 1.45, 0.4])],
+          };
+        },
+      };
+    },
+  };
+}

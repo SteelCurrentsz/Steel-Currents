@@ -137,6 +137,13 @@ comps();
 const ctxOf = (t) => ({
   t, c: cen(P, t), node: nodeName(raw.L[t]), parent: nodeName(parentOf.get(raw.L[t]) ?? 0),
   ni: raw.L[t], mat: raw.M[t], matName: (MATS[raw.M[t]] || {}).name || '', comp: COMP[t],
+  // The middle of the face in her picture (0..1, as glTF lays it).
+  get uv() {
+    if (!raw.UV) return null;
+    const u = [0, 0];
+    for (let k = 0; k < 3; k++) { const v = raw.T[t * 3 + k]; u[0] += raw.UV[v * 2] / 3; u[1] += raw.UV[v * 2 + 1] / 3; }
+    return u;
+  },
 });
 if (K.drop) {
   for (let t = 0; t < NT; t++) if (K.drop(ctxOf(t))) keep[t] = 0;
