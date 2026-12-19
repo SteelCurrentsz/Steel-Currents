@@ -158,7 +158,9 @@ export async function prepare(cfg) {
     }
     const gone = new Set([...box].filter(([, b]) => b[1] - b[0] < 1e-6 && b[3] - b[2] < 1e-6 && b[5] - b[4] < 1e-6).map(([l]) => l));
     // And strays the export left lying about her, named in her description.
-    for (const l of box.keys()) if (cfg.drop && cfg.drop.some((d) => (d instanceof RegExp ? d.test(j.nodes[l]?.name || '') : d === j.nodes[l]?.name))) gone.add(l);
+    // A number is a node of the model by its index (a duplicated copy, whose
+    // name is no different from the piece it doubles).
+    for (const l of box.keys()) if (cfg.drop && cfg.drop.some((d) => (typeof d === 'number' ? d === l : d instanceof RegExp ? d.test(j.nodes[l]?.name || '') : d === j.nodes[l]?.name))) gone.add(l);
     if (gone.size) {
       const T2 = [], O2 = [], G2 = [], L2 = [], M2 = [];
       for (let t = 0; t < model.T.length / 3; t++) {
