@@ -5134,11 +5134,14 @@ check('the nineteen ships of November 2026 come in their yards, are credited, an
   }
 });
 
-check('the Tatsuta is sailed as the Tenryū, the Voroshilov as the Kirov and the California as the Tennessee', () => {
+check('the Tatsuta is sailed as the Tenryū, the Voroshilov as the Kirov, and the Tennessee is the California her model draws', () => {
   assert.equal(SHIP_CLASSES.tenryu.name, 'Tenryū');
   assert.equal(SHIP_CLASSES.kirov.name, 'Kirov');
-  assert.equal(SHIP_CLASSES.tennessee.name, 'Tennessee');
-  for (const c of Object.values(SHIP_CLASSES)) assert.ok(!/Tatsuta|Voroshilov|California/.test(c.name), `${c.id} is still called ${c.name}`);
+  // The owner renamed her (19 Dec 2026); her id stays 'tennessee' so saved
+  // load outs and designs still find her.
+  assert.equal(SHIP_CLASSES.tennessee.name, 'California');
+  assert.equal(SHIP_CLASSES.tennessee.fullName, 'USS California (BB-44)');
+  for (const c of Object.values(SHIP_CLASSES)) assert.ok(!/Tatsuta|Voroshilov/.test(c.name), `${c.id} is still called ${c.name}`);
   // And the Project 1144 the owner's other Kirov model draws is the Admiral
   // Nakhimov, so the two Kirovs are not confused.
   assert.equal(SHIP_CLASSES.nakhimov.name, 'Admiral Nakhimov');

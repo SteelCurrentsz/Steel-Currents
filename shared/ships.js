@@ -22137,28 +22137,35 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 70965, aircraft: 3, mainRounds: 1600, secondary: { caliber: 127, label: '5in/54', barrels: 20, rounds: 10000 }, tertiary: [{ caliber: 76, label: '3in', barrels: 12, rounds: 12000 }, { caliber: 20, label: '20mm', barrels: 12, rounds: 30000 }] },
   },
 
-  // DONOTREDO: the Tennessee is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and her files as they are.
+  // DONOTREDO: the California is remade (Dec 2026 remake pass, again 19 Dec
+  // 2026): her own model in the Satsuma's colours and look, the model's
+  // doubled pieces and strays taken off, and every gun the model draws cut
+  // free of her and trained on its own seat. Leave her model and her files as
+  // they are. (Her id stays `tennessee`: she sailed as the Tennessee, off this
+  // same model, until 19 Dec 2026, and saved load outs and designs name her so.)
   tennessee: {
-    // USS Tennessee as she was rebuilt after Pearl Harbor: bulged out to
-    // thirty-one metres, a tower bridge and one funnel in place of her cage
-    // masts, her casemates gone and eight twin 5-inch/38 in their place. Twelve
-    // 14-inch in four triples. She crossed Nishimura's T in Surigao Strait on
-    // 25 October 1944, the last action between battleships.
+    // USS California (BB-44), the second of the two Tennessee-class
+    // battleships. Sunk at her moorings at Pearl Harbor, raised and rebuilt
+    // at Puget Sound as her sister was: bulged out to thirty-three metres, a
+    // tower bridge and one funnel in place of her cage masts, her casemates
+    // gone and eight twin 5-inch/38 in their place, ten quadruple Bofors and
+    // forty-odd Oerlikons. Twelve 14-inch in four triples. She fired on
+    // Saipan, Guam and Leyte, and in Surigao Strait on 25 October 1944 she
+    // was in the battle line that crossed Nishimura's T, the last action
+    // between battleships.
     //
-    // She is drawn from the owner's model (see tennessee.js and build/prepare-tennessee-hull.mjs)
-    // -- "USS California" by HappySunpore, https://skfb.ly/oP7AS, CC BY 4.0 -- credited on the Credits screen. The model is
-    // her sister California's.
+    // She is drawn from the owner's model of her (see tennessee.js and
+    // build/prepare-tennessee-hull.mjs) -- "USS California" by HappySunpore,
+    // https://skfb.ly/oP7AS, CC BY 4.0 -- credited on the Credits screen;
+    // every gun of hers is the model's own.
     id: 'tennessee',
-    name: "Tennessee",
-    fullName: "USS Tennessee (BB-43)",
+    name: "California",
+    fullName: "USS California (BB-44)",
     className: "Tennessee",
     type: 'BB',
     typeName: 'Battleship',
     nation: 'usa',
-    blurb: "Twelve fourteen-inch guns and sixteen five-inch dual-purpose, rebuilt after Pearl Harbor: the battle line that crossed the T at Surigao Strait.",
+    blurb: "Twelve fourteen-inch guns and sixteen five-inch dual-purpose: sunk at Pearl Harbor, raised and rebuilt, and back in the battle line that crossed the T at Surigao Strait.",
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
@@ -22178,61 +22185,109 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 343, deck: 127, citadel: 343, bow: 51, superstructure: 25 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 45.6, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 8.75 },
-      { id: 1, name: 'No.2', x: 0, z: 32.8, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 14.13 },
-      { id: 2, name: 'No.3', x: 0, z: -40.8, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 10.8 },
-      { id: 3, name: 'No.4', x: 0, z: -54.3, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 6.6 },
+      { id: 0, name: 'No.1', x: 0, z: 45.64, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 10.2 },
+      { id: 1, name: 'No.2', x: 0, z: 32.16, angle: 0, arc: 2.5, rest: 0, guns: 3, my: 13.83 },
+      { id: 2, name: 'No.3', x: 0, z: -39.86, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 10.85 },
+      { id: 3, name: 'No.4', x: 0, z: -53.35, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 3, my: 7.22 },
     ],
     gun: {
       name: '14"/50 Mk 4', role: 'surface',
       elev: { min: -0.087, max: 0.52 },
       caliber: 356, reload: 30, traverse: 0.06, range: 20800, sigma: 1.45,
       shells: shells(356, 10800, 4900, 500, 823, 0.22),
-      reach: 15.88,
+      reach: 16.22,
     },
     torpedoes: null,
-    // Her eight twin 5-inch/38 Mk 28, four a side.
+    // Her eight twin 5-inch/38 Mk 28, four a side at her deck edge: the
+    // forward and after pairs on her main deck, the middle two a deck
+    // higher; the model draws the forward two of each side trained ahead
+    // and the after two astern.
     secondary: {
       name: '5"/38 Mk 28', role: 'dp', elev: { min: -0.26, max: 1.48 }, caliber: 127, reload: 4.0, traverse: 0.44, range: 8200, sigma: 1.15, shells: shells(127, 1900, 1650, 76, 792, 0.07), piece: 'sec',
-      reach: 4.05,
+      reach: 4.85,
       mounts: [
-        { x: 9.262, z: 14.457, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 16.84 },
-        { x: -9.191, z: 14.311, angle: -1.57, arc: 1.8, rest: -1.8163, guns: 2, my: 13.31 },
-        { x: 9.463, z: 10.131, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 16.76 },
-        { x: -11.826, z: 9.657, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 16.76 },
-        { x: 6.85, z: -12.105, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 14.31 },
-        { x: -6.623, z: -12.132, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 14.46 },
-        { x: 8.821, z: -19.049, angle: 1.57, arc: 1.8, rest: 0.0098, guns: 2, my: 13.17 },
-        { x: -8.808, z: -17.468, angle: -1.57, arc: 1.8, rest: -0.7876, guns: 2, my: 10.5 },
+        { x: 14.765, z: 12.096, angle: 1.57, arc: 1.5, rest: 0, guns: 2, my: 10.33 },
+        { x: 14.641, z: 2.205, angle: 1.57, arc: 1.5, rest: 0, guns: 2, my: 13.23 },
+        { x: 14.551, z: -5.986, angle: 1.57, arc: 1.5, rest: -3.1416, guns: 2, my: 13.21 },
+        { x: 14.495, z: -15.679, angle: 1.57, arc: 1.5, rest: -3.1416, guns: 2, my: 10.31 },
+        { x: -14.436, z: 12.096, angle: -1.57, arc: 1.5, rest: 0, guns: 2, my: 10.33 },
+        { x: -14.312, z: 2.205, angle: -1.57, arc: 1.5, rest: 0, guns: 2, my: 13.23 },
+        { x: -14.222, z: -5.986, angle: -1.57, arc: 1.5, rest: -3.1416, guns: 2, my: 13.21 },
+        { x: -14.166, z: -15.679, angle: -1.57, arc: 1.5, rest: -3.1416, guns: 2, my: 10.31 },
       ],
     },
     aa: {
-      range: 5400, dps: 80,
+      range: 5400, dps: 85,
       guns: [
-        // Her quadruple 40 mm Bofors fore and aft.
+        // Her ten quadruple 40 mm Bofors, the model's own: one on her
+        // centreline before her bridge, four a side in their tubs about her
+        // superstructure, and one on her centreline over her after
+        // superstructure.
         { name: '40mm Bofors quad', caliber: 40, role: 'aa', reload: 0.26, range: 3400, elev: { min: -0.26, max: 1.57 }, piece: 'aa4',
           mounts: [
-          { x: 9, z: 58, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4 },
-          { x: -9, z: 58, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
-          { x: 9, z: -64, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4 },
-          { x: -9, z: -64, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4 },
+          { x: -0.002, z: 25.172, angle: 0, arc: 1.7, rest: 0, guns: 4, my: 18.48 },
+          { x: 9.303, z: 15.132, angle: 1.57, arc: 1.6, rest: 0, guns: 4, my: 14.2 },
+          { x: 9.589, z: 10.599, angle: 1.57, arc: 1.6, rest: 0, guns: 4, my: 15.16 },
+          { x: 6.582, z: -13.016, angle: 1.57, arc: 1.6, rest: 3.1416, guns: 4, my: 14.55 },
+          { x: 12.675, z: -35.76, angle: 1.57, arc: 1.6, rest: 3.1416, guns: 4, my: 6.82 },
+          { x: -8.974, z: 15.132, angle: -1.57, arc: 1.6, rest: 0, guns: 4, my: 14.2 },
+          { x: -9.26, z: 10.599, angle: -1.57, arc: 1.6, rest: 0, guns: 4, my: 15.16 },
+          { x: -6.253, z: -13.017, angle: -1.57, arc: 1.6, rest: 3.1416, guns: 4, my: 14.55 },
+          { x: -12.346, z: -35.76, angle: -1.57, arc: 1.6, rest: 3.1416, guns: 4, my: 6.82 },
+          { x: 0.164, z: -30.074, angle: 3.14, arc: 1.7, rest: 3.1416, guns: 4, my: 17 },
           ] },
-        // And her Oerlikons along her main deck.
+        // And her forty-three Oerlikons, the model's own, along her decks,
+        // her galleries and her superstructure.
         { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.1, range: 1800, elev: { min: -0.17, max: 1.48 }, piece: 'oer',
           mounts: [
-          { x: 14, z: -30, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -14, z: -30, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 14, z: -26, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -14, z: -26, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 13, z: 22, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -13, z: 22, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
-          { x: 13, z: 26, angle: 1.57, arc: 2.2, rest: 1.57, guns: 1 },
-          { x: -13, z: 26, angle: -1.57, arc: 2.2, rest: -1.57, guns: 1 },
+          { x: 0.029, z: 72.415, angle: 0, arc: 2, rest: 0.0299, guns: 1, my: 9.54 },
+          { x: 2.119, z: 69.169, angle: 1.57, arc: 1.5, rest: 0.0269, guns: 1, my: 10.26 },
+          { x: -1.79, z: 69.169, angle: -1.57, arc: 1.5, rest: -0.0269, guns: 1, my: 10.26 },
+          { x: 8.561, z: 26.169, angle: 1.57, arc: 1.5, rest: 0.5602, guns: 1, my: 9.54 },
+          { x: -8.233, z: 26.169, angle: -1.57, arc: 1.5, rest: -0.5602, guns: 1, my: 9.54 },
+          { x: 7.532, z: 25.608, angle: 1.57, arc: 1.5, rest: 1.1519, guns: 1, my: 12.57 },
+          { x: -7.203, z: 25.608, angle: -1.57, arc: 1.5, rest: -1.1519, guns: 1, my: 12.57 },
+          { x: 10.877, z: 24.049, angle: 1.57, arc: 1.5, rest: 0.5602, guns: 1, my: 9.54 },
+          { x: -10.548, z: 24.049, angle: -1.57, arc: 1.5, rest: -0.5602, guns: 1, my: 9.54 },
+          { x: 8.502, z: 23.211, angle: 1.57, arc: 1.5, rest: 1.1519, guns: 1, my: 12.57 },
+          { x: -8.173, z: 23.211, angle: -1.57, arc: 1.5, rest: -1.1519, guns: 1, my: 12.57 },
+          { x: 9.472, z: 20.813, angle: 1.57, arc: 1.5, rest: 1.1519, guns: 1, my: 12.57 },
+          { x: -9.143, z: 20.813, angle: -1.57, arc: 1.5, rest: -1.1519, guns: 1, my: 12.57 },
+          { x: 10.442, z: 18.416, angle: 1.57, arc: 1.5, rest: 1.1519, guns: 1, my: 12.57 },
+          { x: -10.113, z: 18.416, angle: -1.57, arc: 1.5, rest: -1.1519, guns: 1, my: 12.57 },
+          { x: 5.498, z: 11.204, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 17.48 },
+          { x: -5.169, z: 11.204, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 17.48 },
+          { x: 8.938, z: 4.118, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 15.24 },
+          { x: -8.609, z: 4.118, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 15.24 },
+          { x: 8.945, z: 1.595, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 15.24 },
+          { x: -8.616, z: 1.594, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 15.24 },
+          { x: 8.953, z: -0.929, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 15.24 },
+          { x: -8.624, z: -0.929, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 15.24 },
+          { x: 8.961, z: -3.453, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 15.24 },
+          { x: -8.632, z: -3.453, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 15.24 },
+          { x: 9.202, z: -16.181, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 12.93 },
+          { x: -8.873, z: -16.181, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 12.93 },
+          { x: 9.209, z: -18.569, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 12.93 },
+          { x: -8.88, z: -18.57, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 12.93 },
+          { x: 15.214, z: -21.691, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 7.8 },
+          { x: -14.885, z: -21.691, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 7.8 },
+          { x: 11.582, z: -22.816, angle: 1.57, arc: 1.5, rest: 3.0648, guns: 1, my: 9.66 },
+          { x: -11.253, z: -22.816, angle: -1.57, arc: 1.5, rest: -3.0648, guns: 1, my: 9.66 },
+          { x: 4.502, z: -25.561, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 12.74 },
+          { x: -4.173, z: -25.561, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 12.74 },
+          { x: 4.51, z: -28.157, angle: 1.57, arc: 1.5, rest: 1.494, guns: 1, my: 12.75 },
+          { x: -4.181, z: -28.157, angle: -1.57, arc: 1.5, rest: -1.494, guns: 1, my: 12.75 },
+          { x: 10.033, z: -38.591, angle: 1.57, arc: 1.5, rest: 2.1537, guns: 1, my: 6.93 },
+          { x: -9.704, z: -38.591, angle: -1.57, arc: 1.5, rest: -2.1537, guns: 1, my: 6.93 },
+          { x: 2.61, z: -39.771, angle: 1.57, arc: 1.5, rest: -3.0678, guns: 1, my: 14.31, turret: 'No.3' },
+          { x: -2.806, z: -39.788, angle: -1.57, arc: 1.5, rest: 3.0617, guns: 1, my: 14.31, turret: 'No.3' },
+          { x: 3.681, z: -91.091, angle: 1.57, arc: 1.5, rest: 2.1568, guns: 1, my: 7.02 },
+          { x: -3.352, z: -91.091, angle: -1.57, arc: 1.5, rest: -2.1568, guns: 1, my: 7.02 },
           ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 40500, aircraft: 2, mainRounds: 1200, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 16, rounds: 32000 }, { caliber: 20, label: '20mm', barrels: 8, rounds: 20000 }] },
+    datasheet: { displacement: 40500, aircraft: 2, mainRounds: 1200, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 40, rounds: 80000 }, { caliber: 20, label: '20mm', barrels: 43, rounds: 100000 }] },
   },
   // DONOTREDO: the Nevada is remade (Dec 2026 remake pass): her own model in the
   // Satsuma's colours and look, the model's game traces and strays taken off,

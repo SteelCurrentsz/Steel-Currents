@@ -1,13 +1,13 @@
-// DONOTREDO: the Tennessee is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// DONOTREDO: the California is remade (19 Dec 2026): the owner's model of her
+// in the Satsuma's colours and look, its doubled pieces and game traces taken
+// off, and checked (no holes, every mounting the model's own and turning on
+// its own seat: 14-inch triples, 5-inch twins, ten quad Bofors, forty-three
+// Oerlikons). Leave her model and this file as they are.
 //
-// USS Tennessee, drawn from the owner's model of her.
-//
-// Rebuilt after Pearl Harbor with bulges, a tower bridge and eight twin
-// 5-inch/38: twelve 14-inch in four triples. At Surigao Strait. The model is
-// her sister California's.
+// USS California (BB-44), class id 'tennessee' (kept so saved load outs and
+// designs still find her). Rebuilt after Pearl Harbor with bulges, a tower
+// bridge and eight twin 5-inch/38: twelve 14-inch in four triples. At
+// Surigao Strait.
 //
 // Her hull, her upperworks and her mountings are the model -- "USS California" by HappySunpore,
 // under Creative Commons Attribution 4.0 -- cut by build/prepare-tennessee-hull.mjs

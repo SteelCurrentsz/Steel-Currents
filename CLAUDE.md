@@ -1023,6 +1023,18 @@ before picking, and take only your own side's:
     overlaps her own plating a metre; `fineBow` eases it back to her own
     lines toward the stem). Her casemate guns' boxes are narrow (`slack:
     0.1`), so their cells and embrasure cheeks stay hull. Seats copied in.
+- USS California (19 Dec 2026, the owner's asking): the `tennessee` class is
+  renamed California (BB-44; id kept for saved load outs) and rebuilt off
+  HappySunpore's model (`prepare-tennessee-hull.mjs`). The SketchUp export
+  hangs ~1,900 meshes twice at one place (a whole second starboard
+  upperworks); the script finds them (`doubled`) and `drop`s them by node
+  index (kriss-hull's `drop` now takes numbers). Every gun is the model's own,
+  each cut by its component's nodes: four 14-inch triples (pivots 6.52 m
+  ahead of each gunhouse's after end, all reach 16.22), eight 5"/38 twins, ten
+  quad Bofors (`aa4`, the old cut had taken their tubs for 5-inch) and
+  forty-three Oerlikons (`oer`, the two on No.3's roof ride it). Forecastle
+  teak by `deckRuns` (8.06 / 5.38 m). Her upperworks stand 0.165 m to
+  starboard in the model, so port and starboard seats differ a little.
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
 - Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`
