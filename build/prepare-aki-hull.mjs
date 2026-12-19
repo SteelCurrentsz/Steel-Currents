@@ -5,7 +5,11 @@
 //
 // IJN Aki off the owner's model of her -- "Japan Hybrid Warship Dewa(近江)"
 // by 全斗焕 (https://skfb.ly/psZAH), under Creative Commons Attribution 4.0,
-// credited on the game's Credits screen; the owner sails her as the Aki --
+// credited on the game's Credits screen; the owner sails her as the Aki.
+// Since 19 Dec 2026 she is cut from the owner's finer export of the same
+// model (Aki-balanced-compressed.glb: the same nodes, 654k faces where the
+// old maximum-compressed one had 524k, her barrels round where they were
+// faceted boxes) --
 // through build/kriss-hull.mjs: her hull, her pagoda, her funnel, her flight
 // deck and the aircraft parked on it as one mesh, and every mounting of hers
 // that trains cut free of her, each as the model drew it. The model names its
@@ -28,13 +32,15 @@ await prepare({
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
   pivots: {main: [[0.0, 55.65], [0.0, 33.95]]},
   name: 'Aki', script: 'build/prepare-aki-hull.mjs',
-  src: 'assets/models/japan_hybrid_warship_dewa-maximum-compressed.glb',
+  src: 'assets/models/Aki-balanced-compressed.glb',
   out: 'client/js/render/akiHull.data.js',
   credit: '"Japan Hybrid Warship Dewa(近江)" by 全斗焕 (https://skfb.ly/psZAH), CC BY 4.0',
   loa: 263, draught: 10.5, bow: '+z', groupDepth: 2,
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(ijnPaint), paintLines: [0, BOOT],
-  // Thinned no further than a hundred and fifty thousand faces (fewer, and
-  // her small fittings came out crumpled), her mountings no further than 8000.
+  // Thinned no further than a hundred and eighty thousand faces, nor past
+  // 0.0015 of her length off her model (about 0.4 m): the finer model held to
+  // 150k at 0.004 came out at 112k a metre off it, coarser than the old one.
+  // Her mountings no further than 8000.
   wireTubes: {},
   innards: {},
   floaters: {},
@@ -62,7 +68,7 @@ await prepare({
   // so the cut leaves no slit where they meet (a hairline under her boot
   // topping's upper edge).
   stationSeal: true,
-  deckFallback: 6, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  deckFallback: 6, decimate: true, hullTris: 180000, mountTris: 8000, hullError: 0.0015, amax: 2.0,
   rigging: { y: 16 },
   kinds: {
     // Her two triple turrets, the second firing over the first.

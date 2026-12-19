@@ -1080,6 +1080,19 @@ before picking, and take only your own side's:
   stock flag (node 20) is off. Check a ship's waterline with side rays
   (inward at y just above and below 0): a step of a metre is a gap.
 
+Aki's finer model (19 Dec 2026, owner's upload): she is cut from
+`assets/models/Aki-balanced-compressed.glb`, the same Sketchfab model as
+before (same nodes and node numbers, so the script carried over) at 654k
+faces for 524k; the old `japan_hybrid_warship_dewa-maximum-compressed.glb`
+is gone. Held to 150k at `hullError` 0.004 the finer model thinned to 112k
+a metre off her, so she is `hullTris: 180000, hullError: 0.0015` (180k at
+0.33 m). Seats and `gun.reach` (18.88, was 21.01, 2 m past her muzzles)
+copied from the build log into ships.js. A sweep of ~1M rays from inside
+her (scratch script, not in the suite) found no holes: the only escapes are
+up out of her open stern well (a recess open to the sky, floor 1.95 m, the
+model's own) and a few 1 cm deck-edge slivers from the data's centimetre
+positions; the old build let 123 rays out through real gaps aft.
+
 Aki redo (19 Dec 2026, owner's asking twice; still DONOTREDO otherwise):
 her model is four hull sections (nodes 26 stern, 95 and 39 midbody, 4 bow)
 whose bottoms stand at different depths (keel -10.50, -10.11, -9.01,
