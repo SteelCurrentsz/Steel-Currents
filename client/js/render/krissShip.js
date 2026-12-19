@@ -298,6 +298,17 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     const aa = [];
     for (const gun of CLS.aa.guns) for (const spec of gun.mounts) aa.push(lightGun(g, gun, spec, gun.caliber >= 40 ? 1.4 : 2.4));
     if (aa.length !== lightMounts(CLS).length) throw new Error(`the ${CLS.name} built a light battery her datasheet does not list`);
+    // Her anti-aircraft rocket mountings (the Hyuga's 12 cm, the Hood's UP):
+    // the model's own, trained and elevated off the wire. One on a turret's
+    // roof rides it round (`turret`); one the model does not draw is a copy
+    // of the one it does (`copy`).
+    const AR = CLS.aaRockets;
+    g.userData.rocketMounts = AR ? AR.mounts.map((spec, i) => {
+      const m = lightGun(g, AR, spec, AR.traverse);
+      m.userData.trainRate = AR.traverse;
+      m.userData.name = `${AR.short || AR.name} ${i + 1}`;
+      return m;
+    }) : [];
     const torp = CLS.torpedoes ? CLS.torpedoes.mounts.map((spec) => {
       // A submarine's tubes are in her hull, their outer doors the model's
       // own: nothing to cut and nothing that trains -- each bank is where
@@ -781,6 +792,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       g.userData.aaMounts = m.aa || [];
       g.userData.torpMounts = m.torp || [];
       g.userData.rbuMounts = [];
+      g.userData.rocketMounts = [];
       tubeCaps = m.caps || null;
     } else {
       mountings(g);
@@ -805,7 +817,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     return {
       group: g, turrets, length: LOA, beam: BEAM, deckY: deckOver(0),
       secMounts: g.userData.secMounts || [], aaMounts: g.userData.aaMounts || [], torpMounts: g.userData.torpMounts || [],
-      rbuMounts: g.userData.rbuMounts || [],
+      rbuMounts: g.userData.rbuMounts || [], rocketMounts: g.userData.rocketMounts || [],
       cards: cardMeshes, tubeCaps,
     };
   }

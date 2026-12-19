@@ -195,6 +195,12 @@ export function shipSnapshot(ship, full, state = null) {
     s.rt = ship.rbuMounts.map((m) => r3(m.angle));
     s.rl = ship.rbuMounts.map((m) => r3(m.elev || 0));
   }
+  // Her anti-aircraft rocket mountings, trained and elevated: a box of
+  // tubes swinging round and up onto an aeroplane is seen from anywhere.
+  if (ship.arMounts && ship.arMounts.length) {
+    s.at = ship.arMounts.map((m) => r3(m.angle));
+    s.ae = ship.arMounts.map((m) => r3(m.elev || 0));
+  }
   // How far up each of her box launchers is. Anyone can see a battleship
   // raising her Tomahawk boxes, and what it means.
   if (ship.missiles && ship.missiles.boxes.length) s.ml = ship.missiles.boxes.map((b) => r2(b.raise));
@@ -263,6 +269,9 @@ export function shipSnapshot(ship, full, state = null) {
     // And her anti-submarine rocket launchers' reloads, for whoever is laying one.
     if (ship.rbuMounts && ship.rbuMounts.length) {
       s.rr = ship.rbuMounts.map((m) => Math.max(0, Math.round(m.cooldown * 10) / 10));
+    }
+    if (ship.arMounts && ship.arMounts.length) {
+      s.ar = ship.arMounts.map((m) => Math.max(0, Math.round(m.cooldown * 10) / 10));
     }
     // Her missiles: how many of each are left, and how long until the next
     // of each can go, in the order her datasheet lists them (the Missouri's
@@ -452,7 +461,11 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // from another's, and no way for a camera to follow one down.
       bm: sh.bomber || sh.plane || undefined,
       // A rocket rather than a shell: drawn with fins and a motor burning.
-      rk: sh.rocket ? 1 : undefined,
+      // Which rocket, so each is drawn as itself: an RBU's bomb, the
+      // Hyuga's 12 cm, the Hood's UP, or (1) the M-13 everything else fires.
+      rk: sh.rocket ? (sh.rk || (sh.asw ? 'rbu' : 1)) : undefined,
+      // A Hedgehog's bomb, thrown off its spigot: drawn as the bomb it is.
+      hh: sh.asw && !sh.rocket ? 1 : undefined,
       // An atomic bomb: drawn as itself, and followed down by anyone watching.
       nk: sh.atomic ? 1 : undefined,
       // What kind of round, for the stripe painted round it: armour-piercing
@@ -506,7 +519,12 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
   // a boat with nothing to decide.
   const charges = (state.charges || []).map((c) => ({
     i: c.id, x: r1(c.x), y: r1(c.y), z: r1(c.z), tm: c.team,
+    // What it is, drawn as itself: a Hedgehog's bomb, an RBU's, or a drum.
+    k: c.k && c.k !== 'dc' ? c.k : undefined,
   }));
+  // The UP's mines on their parachutes, and the wire hanging under each:
+  // the whole sky sees a curtain go up.
+  const airMines = (state.airMines || []).map((m) => [m.id, r1(m.x), r1(m.y), r1(m.z), m.wire]);
   /**
    * How the leading aeroplane of a flight has been knocked about.
    *
@@ -872,6 +890,7 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
     tick: state.tick,
     time: r1(state.t),
     ships, contacts, shells, torps, missiles, charges, planes, batteries, bombers,
+    am: airMines.length ? airMines : undefined,
     // The soldiers, as rows of numbers (see soldierWire), the barracks they
     // came out of, and the orders this side's squads are under.
     sd: state.inf ? soldierWire(state, team, ended) : undefined,

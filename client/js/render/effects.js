@@ -7,6 +7,8 @@ import { Splashes } from './splash.js';
 import { MuzzleBlasts, blastSize } from './muzzleblast.js';
 import { SmokeTrails } from './trails.js';
 import { Shards } from './shards.js';
+import { ThermiteBursts } from './thermite.js';
+import { UnderwaterBlasts } from './uwblast.js';
 import { Sparks } from './sparks.js';
 import { PuffBatches } from './puffs.js';
 
@@ -198,6 +200,14 @@ export class Effects {
       { maxPx: 480 });
     // And the scraps one blown apart throws. See shards.js.
     this.shards = new Shards(scene, Math.round(1500 + 1500 * Math.min(1.6, intensity)));
+    // And the pellets of a thermite rocket's burst. See thermite.js.
+    this.thermiteBursts = new ThermiteBursts(scene, Math.round(2048 + 2048 * Math.min(1.5, intensity)));
+    // And an explosion under the water as it is seen there: the flash, the
+    // shock front and the gas bubble pulsing. See uwblast.js.
+    this.underwater = new UnderwaterBlasts(scene, {
+      cloud: Math.round(2048 + 2048 * Math.min(1.5, intensity)),
+      flash: (x, y, z, p) => this.flash(x, y, z, p),
+    });
     // And the sparks off steel struck by steel. See sparks.js.
     this.sparks = new Sparks(scene, Math.round(2500 + 2500 * Math.min(1.6, intensity)));
     // The fireballs, lent by the scene once it has them (see ExplosionSystem):
@@ -922,6 +932,27 @@ export class Effects {
   }
 
   /**
+   * `kg` of explosive going off under the water at (x, y, z): a torpedo, a
+   * depth charge, a Hedgehog's or an RBU's bomb. What it throws up at the
+   * surface is the splash's (see splash); this is what is seen under it.
+   */
+  underwaterBlast(x, y, z, kg) {
+    this.underwater.blast(x, y, z, kg);
+  }
+
+  /**
+   * A thermite anti-aircraft rocket bursting (the Hyuga's 12 cm): a short
+   * hard flash, a little white smoke where the case split, and its pellets
+   * thrown on forward along its line, burning, each trailing white smoke.
+   */
+  thermite(x, y, z, dx, dy, dz, speed = 150) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    this.air.puff(x, y, z, 0, 0, 0, { life: 0.16, size: 2.6, grow: 14, burn: 0.99, tone: 0.1 });
+    this.air.puff(x, y, z, dx * 4, dy * 4 + 0.4, dz * 4, { life: 3.2, size: 2.2, grow: 3.2, burn: 0, tone: 0.92 });
+    this.thermiteBursts.burst(x, y, z, dx, dy, dz, speed, Math.round(16 * Math.min(1.4, this.intensity)));
+  }
+
+  /**
    * A salvo of flares and chaff off a modern aeroplane: each flare a white-hot
    * point falling away behind her on the line the simulation gave it, with a
    * thick white trail curling off it, and a glitter of foil round her tail.
@@ -1159,6 +1190,8 @@ export class Effects {
     this.trails.update(dt);
     this.air.update(dt);
     this.shards.update(dt);
+    this.thermiteBursts.update(dt);
+    this.underwater.update(dt, this.scene.fog);
     this.sparks.update(dt);
     for (let i = this.active.length - 1; i >= 0; i--) {
       const p = this.active[i];

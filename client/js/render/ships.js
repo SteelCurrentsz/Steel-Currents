@@ -1038,6 +1038,7 @@ function buildModel(classId) {
       length: built.length, beam: built.beam, deckY: built.deckY,
       secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
       torpMounts: built.torpMounts || [], rbuMounts: built.rbuMounts || [],
+      rocketMounts: built.rocketMounts || [],
       // A submarine's bow and stern caps, which the scene swings when a
       // tube fires (see stepDive in scene.js).
       tubeCaps: built.tubeCaps || null,

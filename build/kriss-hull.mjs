@@ -3135,6 +3135,99 @@ export async function prepare(cfg) {
         trunnion: [0, 0, 0], muzzles, pitch: 0, roof: +roof.toFixed(3), breech: +zMin.toFixed(3),
       };
     }
+    // `elevate: { lift, pitch, trunnion, minRun }`: a rocket launcher, its
+    // box of tubes elevating on its trunnions and the rest training (the
+    // Hyuga's 12 cm, the Hood's UP). No barrels to find: what goes up is
+    // every face wholly inside `lift` (mounting frame: x across, y over its
+    // foot, z out along its rest), and with `minRun` only faces of runs of
+    // at least that many. `pitch` is roughly how far up the model draws the
+    // tubes; it is read again off the box itself (the side of least area in
+    // the vertical plane through the bore), and the cut is levelled by it.
+    // `trunnion: [y, z]` in the same frame (else the middle of the box).
+    if (spec.elevate) {
+      const E = spec.elevate;
+      const P = local.P, T = local.T, nf = T.length / 3;
+      const runN = new Map();
+      for (let t = 0; t < nf; t++) runN.set(local.LF[t], (runN.get(local.LF[t]) || 0) + 1);
+      const inR = (r, v) => !r || (v >= r[0] && v <= r[1]);
+      const up = new Uint8Array(nf);
+      for (let t = 0; t < nf; t++) {
+        if (E.minRun && runN.get(local.LF[t]) < E.minRun) continue;
+        let all = true;
+        for (let k = 0; k < 3 && all; k++) {
+          const v = T[t * 3 + k] * 3;
+          all = inR(E.lift.x, P[v]) && inR(E.lift.y, P[v + 1]) && inR(E.lift.z, P[v + 2]);
+        }
+        up[t] = all ? 1 : 0;
+      }
+      // `whole`: only runs every face of which is inside (a frame reaching
+      // across the box stays with the base).
+      if (E.whole) {
+        const out = new Set();
+        for (let t = 0; t < nf; t++) if (!up[t]) out.add(local.LF[t]);
+        for (let t = 0; t < nf; t++) if (out.has(local.LF[t])) up[t] = 0;
+      }
+      const pts = [];
+      for (let t = 0; t < nf; t++) if (up[t]) for (let k = 0; k < 3; k++) { const v = T[t * 3 + k] * 3; pts.push([P[v], P[v + 1], P[v + 2]]); }
+      if (!pts.length) throw new Error(`${kind}: nothing in the elevating box`);
+      // The box's lie in the bore's vertical plane: the angle of least area.
+      let best = null;
+      for (let a = 0; a < Math.PI / 2; a += 0.0025) {
+        const c = Math.cos(a), s = Math.sin(a);
+        let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
+        for (const [, y, z] of pts) { const u = z * c + y * s, w = y * c - z * s; u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
+        const area = (u1 - u0) * (w1 - w0);
+        if (!best || area < best.area) best = { a, area };
+      }
+      // The two sides of the box are the bore's line and across it: the one
+      // nearer what the model was said to draw.
+      const cands = [best.a, best.a + Math.PI / 2, best.a - Math.PI / 2].filter((a) => a > -0.2 && a < Math.PI / 2 + 0.2);
+      const pitch = cands.reduce((p, a) => (Math.abs(a - (E.pitch ?? 0.7)) < Math.abs(p - (E.pitch ?? 0.7)) ? a : p));
+      let ty, tz;
+      if (E.trunnion) [ty, tz] = E.trunnion;
+      else {
+        let y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (const [, y, z] of pts) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        ty = (y0 + y1) / 2; tz = (z0 + z1) / 2;
+      }
+      const c = Math.cos(pitch), sn = Math.sin(pitch);
+      const level = (x, y, z) => { const dy = y - ty, dz = z - tz; return [x, dy * c - dz * sn, dy * sn + dz * c]; };
+      const part = (want, lv) => {
+        const map = new Map(), Pp = [], Tp = [], Cp = [];
+        for (let t = 0; t < nf; t++) {
+          if (up[t] !== want) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = T[t * 3 + k];
+            let w = map.get(v);
+            if (w === undefined) { w = Pp.length / 3; map.set(v, w); Pp.push(...(lv ? lv(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]) : [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]])); }
+            Tp.push(w);
+          }
+          Cp.push(local.C[t]);
+        }
+        return { P: Pp, T: Tp, C: Cp };
+      };
+      const hd = creaseNormals(reduce(part(0), tris, 0.003));
+      const bd = creaseNormals(reduce(part(1, level), barrelTris, 0.002));
+      // Its mouths: the fore face of the box, levelled, at its middle.
+      let zf = -Infinity, ya = Infinity, yb = -Infinity, xa = Infinity, xb = -Infinity;
+      for (let i = 0; i < bd.P.length; i += 3) zf = Math.max(zf, bd.P[i + 2]);
+      for (let i = 0; i < bd.P.length; i += 3) {
+        if (bd.P[i + 2] < zf - 0.15) continue;
+        ya = Math.min(ya, bd.P[i + 1]); yb = Math.max(yb, bd.P[i + 1]); xa = Math.min(xa, bd.P[i]); xb = Math.max(xb, bd.P[i]);
+      }
+      const muzzles = [[+((xa + xb) / 2).toFixed(3), +((ya + yb) / 2).toFixed(3), +zf.toFixed(3)]];
+      let roof = 0;
+      for (let i = 1; i < hd.P.length; i += 3) roof = Math.max(roof, hd.P[i]);
+      console.log(`${kind}: launcher, house ${hd.T.length / 3} triangles, tubes ${bd.T.length / 3}; trunnion ${ty.toFixed(2)}/${tz.toFixed(2)}, `
+        + `stowed at ${(pitch * 180 / Math.PI).toFixed(1)} deg, mouths ${muzzles[0].join(',')} across ${(xb - xa).toFixed(2)} x ${(yb - ya).toFixed(2)}`);
+      DEBUG[kind] = { hd, bd, trunnion: [0, ty, tz], pitch };
+      return {
+        house: packPieceCompact(hd, paintOf(hd)).toString('base64'),
+        guns: packPieceCompact(bd, paintOf(bd)).toString('base64'),
+        trunnion: [0, +ty.toFixed(3), +tz.toFixed(3)], muzzles, pitch: +pitch.toFixed(4), roof: +roof.toFixed(3),
+        face: [+(xb - xa).toFixed(3), +(yb - ya).toFixed(3)],
+      };
+    }
     if (whole) {
       const hd = creaseNormals(reduce(local, tris, error, spec.flags || []));
       let roof = 0, tip = null, far = -1;

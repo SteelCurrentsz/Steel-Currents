@@ -340,6 +340,30 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   and other screens add it to the drawn pitch; a jump over 2 (a tail slide,
   a kulbit's wrap) is not blended.
 
+## AA rockets, ASW projectiles, underwater bursts (19 Dec 2026)
+
+- `aaRockets` on a ship's class (shared/ships.js): Hyuga's six 12 cm
+  28-tube launchers (kind `thermite`, 20 s reload, burst near aircraft:
+  `burst {r, hit, fire}`), the Hood's five 20-barrel 7-inch UPs (kind `up`,
+  20 s: a parachute mine on a wire that snags an aeroplane and blows).
+  sim.js: `stepAaRockets`, `aaRocketSolution`, `fireAaRocket`,
+  `aaRocketBurst`, `stepAirMines`; events `arFire`, `thermite` (`s` speed),
+  `upOpen`, `upSnag`. Wire: ships `at`/`ae`/`ar`, shells `rk`
+  ('aa12'|'up'|'rbu'|1) and `hh`, charges `k`, snapshot `am` (mines).
+- Launchers are the models' own: kriss-hull's `elevate` gun option splits a
+  launcher into house (trains) and tubes (elevate on a trunnion). The Hood's
+  four shelter-deck UPs are coarse in the model, so all five are cut out and
+  the four drawn as B's roof one (`copy: true`) on the model's seats.
+- Client: `render/thermite.js` (pellet trails, path solved in the vertex
+  shader), `render/airmines.js` (canopy, canister, drogue, wire),
+  `render/uwblast.js` (gas bubble: Rmax/period from charge and depth,
+  three pulses, venting near the surface, bubble cloud; flash via the
+  effects' light pool). `fx.underwaterBlast(x, y, z, kg)` is called for
+  `torpHit`, `torpKill` and `dcBurst` (depth charges, Hedgehog, RBU).
+- `ROCKET_KINDS` in rockets.js (m13, rbu, aa12, up, hh), drawn at their real
+  length; depthcharge.js draws Mk 6 drums, Hedgehog and RBU bombs (nose
+  down, 'YXZ' order).
+
 ## Aircraft trails and fire (`render/airfx.js`)
 
 - Contrails, wingtip vapour and fuel leaks are drawn as soft cloud puffs

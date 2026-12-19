@@ -36320,5 +36320,175 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
   });
 }
 
+// ------------------------------------------- anti-aircraft rockets (Dec 2026)
+//
+// The Hyuga's six 12 cm 28-tube thermite launchers and the Hood's five
+// 20-barrel 7-inch UP mountings (see stepAaRockets in shared/sim.js), and
+// what is drawn of them, of the ASW weapons and of an explosion under water.
+const HYUGA_DATA = await import('../client/js/render/hyugaHull.data.js');
+const HOOD_DATA = await import('../client/js/render/hoodHull.data.js');
+
+check("the Hyuga's six 12 cm rocket launchers: 28 tubes each, three a side, twenty seconds to reload, on the model's own seats", () => {
+  const AR = SHIP_CLASSES.hyuga.aaRockets;
+  assert.ok(AR, 'she has no anti-aircraft rockets');
+  assert.equal(AR.caliber, 120);
+  assert.equal(AR.tubes, 28);
+  assert.equal(AR.reload, 20);
+  assert.equal(AR.kind, 'thermite');
+  assert.ok(AR.burst && AR.burst.r > 0, 'her rockets carry no thermite burst');
+  assert.equal(AR.mounts.length, 6);
+  assert.equal(AR.mounts.filter((m) => m.x > 0).length, 3, 'not three to starboard');
+  assert.equal(AR.mounts.filter((m) => m.x < 0).length, 3, 'not three to port');
+  assert.ok(AR.mounts.every((m) => m.z < -80), 'a launcher is not on her after deck');
+  const seats = HYUGA_DATA.MOUNTS.rocket;
+  assert.equal(seats.length, 6, 'the model does not draw six launchers');
+  for (const m of AR.mounts) {
+    const s = seats.find((q) => Math.hypot(q.x - m.x, q.z - m.z) < 0.05);
+    assert.ok(s, `no launcher drawn at (${m.x}, ${m.z})`);
+    assert.ok(Math.abs(Math.abs(m.rest) - Math.PI / 2) < 1e-6 && Math.sign(m.rest) === Math.sign(m.x), 'a launcher stows other than pointing outboard');
+  }
+  const ds = SHIP_CLASSES.hyuga.datasheet.tertiary.find((t) => t.caliber === 120);
+  assert.ok(ds && ds.mounts === 6 && ds.barrels === 168, 'her datasheet does not list 168 rocket tubes in six mountings');
+});
+
+check("the Hood's five UP mountings: twenty 7-inch barrels each, B's riding B, twenty seconds to reload, on the model's own seats", () => {
+  const AR = SHIP_CLASSES.hood.aaRockets;
+  assert.ok(AR, 'she has no UP');
+  assert.equal(AR.caliber, 178);
+  assert.equal(AR.tubes, 20);
+  assert.equal(AR.reload, 20);
+  assert.equal(AR.kind, 'up');
+  assert.ok(AR.mine && AR.mine.wire > 100, 'her rockets carry no mine on a wire');
+  assert.equal(AR.mounts.length, 5);
+  assert.equal(AR.mounts[0].turret, 'B', "the first does not ride B's roof");
+  const seats = HOOD_DATA.MOUNTS.up;
+  assert.equal(seats.length, 5, 'the model does not draw five');
+  for (const [i, m] of AR.mounts.entries()) {
+    const s = seats[i];
+    assert.ok(Math.hypot(s.x - m.x, s.z - m.z) < 0.01, `UP ${i + 1} is not where the model has it`);
+    // The four on her shelter deck are B's drawing (finer than the model's
+    // own there), stood on their own seats at their own height.
+    if (i) assert.ok(m.copy && Math.abs(m.y - s.y) < 0.01, `UP ${i + 1} does not stand on its seat`);
+  }
+  const ds = SHIP_CLASSES.hood.datasheet.tertiary.find((t) => t.caliber === 178);
+  assert.ok(ds && ds.mounts === 5 && ds.barrels === 100, 'her datasheet does not list 100 UP barrels in five mountings');
+});
+
+/** A ship under an Enterprise air group's strikes for `secs`: every event of hers, by kind. */
+function aaRocketFight(cid, secs) {
+  return pinned(() => {
+    const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+    const s = addShip(state, { name: 'S', classId: cid, team: 0, index: 0 });
+    const cv = addShip(state, { name: 'C', classId: 'enterprise', team: 1, index: 0 });
+    s.x = 0; s.z = 0; cv.x = 12000; cv.z = 0; s.speed = 0;
+    const out = { fires: [], ev: {}, mines: [], s, state, train: new Set(), elev: [] };
+    for (let t = 0; t < 30 * secs; t++) {
+      if (t % (30 * 20) === 0) launchStrike(state, cv);
+      for (const ev of step(state, 1 / 30)) {
+        out.ev[ev.e] = (out.ev[ev.e] || 0) + 1;
+        if (ev.e === 'arFire' && ev.ship === s.id) out.fires.push({ t: t / 30, m: ev.m, up: ev.up, b: ev.b });
+      }
+      for (const m of s.arMounts) { out.train.add(Math.round(m.angle * 10)); out.elev.push(m.elev); }
+      for (const mn of state.airMines) if (!out.mines.includes(mn)) out.mines.push(mn);
+      if (!s.alive) break;
+    }
+    return out;
+  });
+}
+
+check("the Hyuga's rocket launchers train, lay, ripple their 28 rockets and burst them among an air group in thermite", () => {
+  const AR = SHIP_CLASSES.hyuga.aaRockets;
+  const r = aaRocketFight('hyuga', 240);
+  assert.ok(r.fires.length >= 6, `only ${r.fires.length} salvoes in four minutes of strikes`);
+  assert.ok(r.train.size > 4, 'her launchers never trained');
+  assert.ok(r.elev.every((e) => e >= AR.elev.min - 1e-6 && e <= AR.elev.max + 1e-6), 'a launcher went past its elevation stops');
+  // Twenty seconds before a launcher fires again.
+  const last = {};
+  for (const f of r.fires) {
+    if (last[f.m] !== undefined) assert.ok(f.t - last[f.m] >= AR.reload - 0.05, `launcher ${f.m} fired again after ${(f.t - last[f.m]).toFixed(1)} s`);
+    last[f.m] = f.t;
+  }
+  // Every salvo is 28 rockets, each of which bursts (and none lays a mine).
+  assert.ok(r.ev.thermite >= r.fires.length * AR.tubes * 0.9, `${r.ev.thermite} bursts for ${r.fires.length} salvoes`);
+  assert.ok(!r.ev.upOpen, 'a thermite rocket laid a mine');
+  assert.ok((r.ev.planeFire || 0) + (r.ev.planeDown || 0) > 0, 'the thermite set no aeroplane alight and brought none down');
+});
+
+check("the Hood's UP lays mines on parachutes across an air group's path, sinking on 400 ft of wire, that aeroplanes fly into", () => {
+  const AR = SHIP_CLASSES.hood.aaRockets;
+  const r = aaRocketFight('hood', 400);
+  assert.ok(r.fires.length >= 6, `only ${r.fires.length} salvoes`);
+  assert.ok(r.ev.upOpen >= r.fires.length * AR.tubes * 0.9, `${r.ev.upOpen} mines for ${r.fires.length} salvoes`);
+  assert.ok(!r.ev.thermite, 'a UP burst in thermite');
+  assert.ok(r.mines.length > 0 && r.mines.every((m) => m.wire === AR.mine.wire), 'a mine has no 400 ft of wire');
+  assert.ok(r.mines.every((m) => m.y <= AR.mine.ceiling + AR.mine.wire + 50), 'a mine was laid far above where an aeroplane can be caught');
+  assert.ok(r.ev.upSnag > 0, 'no aeroplane flew into a wire in four strikes');
+  // Coming down at a dozen feet a second, and gone when its time is out.
+  const st = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+  st.airMines.push({ id: 1, owner: 0, team: 0, x: 0, y: 300, z: 0, wire: 122, sink: AR.mine.sink, hit: 1, snag: 8, age: 0, life: AR.mine.life });
+  for (let t = 0; t < 30 * 10; t++) step(st, 1 / 30);
+  assert.ok(Math.abs(st.airMines[0].y - (300 - 10 * AR.mine.sink)) < 2, `the mine came down to ${st.airMines[0].y}`);
+  for (let t = 0; t < 30 * AR.mine.life; t++) step(st, 1 / 30);
+  assert.equal(st.airMines.length, 0, 'a mine outlived its time');
+});
+
+const UW = await import('../client/js/render/uwblast.js');
+const ROCKETS_MOD = await import('../client/js/render/rockets.js');
+const DC_MOD = await import('../client/js/render/depthcharge.js');
+
+check('a charge under the water makes the bubble its weight and depth give, which pulses smaller each time and vents when shallow', () => {
+  // A Mk 6's 136 kg at 30 m: Rmax = 3.38 (W/(D+10))^(1/3), T = 2.11 W^(1/3) / (D+10)^(5/6).
+  const b = UW.bubbleOf(136, 30);
+  assert.ok(Math.abs(b.rmax - 5.08) < 0.02, `radius ${b.rmax}`);
+  assert.ok(Math.abs(b.period - 0.502) < 0.005, `period ${b.period}`);
+  // Bigger charge, bigger bubble; deeper, smaller and quicker.
+  assert.ok(UW.bubbleOf(300, 30).rmax > b.rmax && UW.bubbleOf(136, 90).rmax < b.rmax);
+  assert.ok(UW.bubbleOf(136, 90).period < b.period);
+  const blasts = new UW.UnderwaterBlasts(new THREE.Scene(), {});
+  blasts.blast(0, -30, 0, 136);
+  blasts.blast(0, -4, 0, 300);
+  const [deep, shallow] = blasts.list;
+  assert.ok(!deep.vents && deep.pulses === 3, 'a deep charge does not pulse three times');
+  assert.ok(shallow.vents && shallow.pulses === 1, "a torpedo's warhead at 4 m does not vent through the surface");
+  // Each pulse smaller and shorter, smallest between; it climbs.
+  const peak = (i) => {
+    let t0 = 0;
+    for (let k = 0; k < i; k++) t0 += deep.period * 0.66 ** k;
+    return UW.bubbleAt(deep, t0 + deep.period * 0.66 ** i * 0.5);
+  };
+  const p0 = peak(0), p1 = peak(1), p2 = peak(2);
+  assert.ok(Math.abs(p0.r - 1) < 0.01 && p1.r < p0.r * 0.7 && p2.r < p1.r * 0.7, `pulses ${p0.r} ${p1.r} ${p2.r}`);
+  assert.ok(UW.bubbleAt(deep, deep.period * 0.999).r < 0.2, 'it does not collapse between pulses');
+  assert.ok(p2.rise > p1.rise && p1.rise > 0, 'it does not climb as it pulses');
+  assert.ok(UW.bubbleAt(deep, deep.period * 3).done, 'it never pulses out');
+  // Its cloud of bubbles comes out when it does.
+  for (let i = 0; i < 120; i++) blasts.update(1 / 60, null);
+  assert.ok(blasts.hi >= 0 || blasts.next > 100, 'no bubbles rose from it');
+});
+
+check('the rockets, bombs and charges are each drawn as their own model, at their real length', () => {
+  const lenOf = (geo) => { geo.computeBoundingBox(); return geo.boundingBox.max.z - geo.boundingBox.min.z; };
+  for (const [k, K] of Object.entries(ROCKETS_MOD.ROCKET_KINDS)) {
+    const L = lenOf(ROCKETS_MOD.rocketGeometry(K.pieces()));
+    assert.ok(Math.abs(L - K.len) / K.len < 0.06, `the ${k} is ${L.toFixed(2)} m long, not ${K.len}`);
+  }
+  assert.equal(ROCKETS_MOD.rocketKind('aa12'), 'aa12');
+  assert.equal(ROCKETS_MOD.rocketKind('up'), 'up');
+  assert.equal(ROCKETS_MOD.rocketKind('rbu'), 'rbu');
+  assert.equal(ROCKETS_MOD.rocketKind(1), 'm13');
+  assert.equal(ROCKETS_MOD.rocketKind(undefined, 1), 'hh', "a Hedgehog's bomb is not drawn as one");
+  // In the water: a drum, a Hedgehog's bomb and an RBU's, each in its batch.
+  const dc = new DC_MOD.DepthCharges(new THREE.Scene(), 8);
+  dc.update(0.1, [{ i: 1, x: 0, y: -10, z: 0 }, { i: 2, x: 5, y: -10, z: 0, k: 'hh' }, { i: 3, x: 9, y: -10, z: 0, k: 'rbu' }, { i: 4, x: 9, y: -12, z: 0, k: 'hh' }]);
+  assert.equal(dc.kinds.dc.mesh.count, 1);
+  assert.equal(dc.kinds.hh.mesh.count, 2);
+  assert.equal(dc.kinds.rbu.mesh.count, 1);
+  // A bomb with a tail goes down nose first.
+  const m = new THREE.Matrix4();
+  dc.kinds.hh.mesh.getMatrixAt(0, m);
+  const nose = new THREE.Vector3(0, 0, 1).transformDirection(m);
+  assert.ok(nose.y < -0.95, `a Hedgehog's bomb sinks nose ${nose.y.toFixed(2)} down`);
+});
+
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);
 process.exit(failures === 0 ? 0 : 1);

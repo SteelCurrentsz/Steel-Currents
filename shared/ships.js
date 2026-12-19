@@ -8321,6 +8321,32 @@ export const SHIP_CLASSES = {
           ] },
       ],
     },
+    // Her five UP mountings (see stepAaRockets in sim.js): twenty 7-inch
+    // rockets each, a mine on a parachute with 400 ft of wire under it,
+    // thrown up a curtain before an aeroplane's run. One on B's roof, which
+    // goes round with B; four on her shelter deck, a pair abreast her fore
+    // funnel and a pair abaft her after funnel. The model draws all five, the
+    // four on her shelter deck coarser (ragged mouths): they are cut out of
+    // her and B's drawn on their seats (`copy`).
+    aaRockets: {
+      name: '7" UP (Unrotated Projectile)', short: 'UP', kind: 'up', caliber: 178,
+      tubes: 20, cols: 4, pitch: 0.26, piece: 'up',
+      // Twenty seconds to load again, tube by tube; a salvo in a second and a half.
+      reload: 20, ripple: 0.07,
+      traverse: 0.45, climb: 0.45, elev: { min: 0.35, max: 1.31 }, stow: 0.70,
+      speed: 150, range: 1500, minRange: 250, scatter: 0.02, fuseError: 0.05, reach: 1.3,
+      // The mine: 400 ft of wire, coming down at twelve feet a second; laid
+      // four seconds ahead of her and no higher than she could reach.
+      mine: { wire: 122, sink: 3.7, life: 70, hit: 1500, snag: 8, lead: 1.5, ceiling: 450 },
+      shells: shells(178, 300, 300, 4, 150, 0.04),
+      mounts: [
+        { id: 0, x: 0.045, z: 56.23, angle: 0, arc: Math.PI, rest: 0, my: 18.62, turret: 'B' },
+        { id: 1, x: 10.655, z: 22.635, angle: Math.PI / 2, arc: 2.0, rest: Math.PI / 2, my: 12.89, y: 9.967, copy: true },
+        { id: 2, x: -10.655, z: 22.68, angle: -Math.PI / 2, arc: 2.0, rest: -Math.PI / 2, my: 12.89, y: 9.967, copy: true },
+        { id: 3, x: 12.855, z: -15.495, angle: Math.PI / 2, arc: 2.0, rest: Math.PI / 2, my: 12.86, y: 9.939, copy: true },
+        { id: 4, x: -12.79, z: -15.45, angle: -Math.PI / 2, arc: 2.0, rest: -Math.PI / 2, my: 12.86, y: 9.935, copy: true },
+      ],
+    },
     planes: null,
     datasheet: {
       displacement: 42670,
@@ -8331,6 +8357,7 @@ export const SHIP_CLASSES = {
       tertiary: [
         { caliber: 102, label: '4"', barrels: 14, rounds: 5600 },
         { caliber: 40, label: '2-pdr', barrels: 24, rounds: 43200 },
+        { caliber: 178, label: '7" UP', barrels: 100, mounts: 5, rounds: 400 },
       ],
     },
   },
@@ -12316,6 +12343,31 @@ export const SHIP_CLASSES = {
     // parking deck): each is thrown off and is gone, though a floatplane may
     // be craned in again. The floatplanes fly over the strike as its cover,
     // as her Zuiuns were meant to.
+    // Her six 12 cm 28-tube rocket launchers of 1944, three a side on the
+    // sponsons abreast her flight deck's after end (see stepAaRockets in
+    // sim.js): each rocket an incendiary shrapnel round, fused to burst ahead
+    // of an aeroplane and throw a cone of burning thermite pellets on along
+    // its line. Her model's own.
+    aaRockets: {
+      name: '12 cm 28-tube rocket launcher', short: '12cm ROCKETS', kind: 'thermite', caliber: 120,
+      tubes: 28, cols: 7, pitch: 0.13, piece: 'rocket',
+      // Twenty seconds to load again; the twenty-eight away in a second and a half.
+      reload: 20, ripple: 0.05,
+      traverse: 0.5, climb: 0.5, elev: { min: 0.52, max: 1.40 }, stow: 0.785,
+      speed: 200, range: 2400, minRange: 200, scatter: 0.012, fuseError: 0.05, reach: 0.8,
+      // The burst: how far its pellets carry, what they do close to, and how
+      // likely they are to set her alight.
+      burst: { r: 32, hit: 300, fire: 0.45 },
+      shells: shells(120, 400, 400, 6, 200, 0.05),
+      mounts: [
+        { id: 0, x: 9.59, z: -93.66, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.54 },
+        { id: 1, x: 9.255, z: -97.1, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.54 },
+        { id: 2, x: 8.91, z: -100.45, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.54 },
+        { id: 3, x: -9.59, z: -93.66, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.54 },
+        { id: 4, x: -9.255, z: -97.1, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.54 },
+        { id: 5, x: -8.91, z: -100.45, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.54 },
+      ],
+    },
     planes: {
       squadrons: 4, perSquadron: 6, cruiseSpeed: 64, strikeRange: 10000,
       cruiseOf: { suisei: 64, jake: 56 },
@@ -12339,6 +12391,7 @@ export const SHIP_CLASSES = {
       tertiary: [
         { caliber: 127, label: '12.7cm', barrels: 16, rounds: 6400 },
         { caliber: 25, label: '25mm', barrels: 91, rounds: 136500 },
+        { caliber: 120, label: '12cm rockets', barrels: 168, mounts: 6, rounds: 1008 },
       ],
     },
   },
