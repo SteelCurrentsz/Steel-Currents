@@ -21594,7 +21594,7 @@ Object.assign(SHIP_CLASSES, {
       elev: { min: -0.122, max: 0.96 },
       caliber: 155, reload: 7.5, traverse: 0.3, range: 18000, sigma: 1.55,
       shells: shells(155, 3500, 2600, 175, 920, 0.11),
-      reach: 9.21,
+      reach: 8.08,
     },
     torpedoes: null,
     // Her four twin 10 cm/65 Type 98 high-angle guns, two a side.

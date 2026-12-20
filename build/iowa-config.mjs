@@ -66,7 +66,11 @@ export function iowaConfig() {
         // Each barrel a run of its own, three-sided, from inside the gunhouse.
         // Nothing round the bores goes up but the barrels (`bagR`, no rims):
         // the gunhouse's sloped face and sight hoods stood in the old reach.
-        gun: { guns: 2, tris: 6000, face: 1.0, bagR: 0.25, bagRims: false,
+        // Their barrels lie level in the model, and each is so few faces
+        // (a three-sided prism) that a slope fitted through its points came
+        // out anywhere from 50 deg down to 85 deg up, the trunnion as much as
+        // 43 m under the deck: given, as drawn.
+        gun: { guns: 2, tris: 6000, face: 1.0, bagR: 0.25, bagRims: false, pitch: 0,
           test: (p) => p.pz1 - p.pz0 > 3 && p.px1 - p.px0 < 0.4 && p.py1 - p.py0 < 0.5 } },
       // Her quadruple Bofors.
       aa4: { auto: { regions: [{}], nodes: range(94, 100), size: [2.5, 5], minFaces: 1200, gap: 0.05 },
