@@ -15,6 +15,7 @@ import { Missiles } from './missiles.js';
 import { Torpedoes } from './torpedo.js';
 import { Kaitens } from './kaiten.js';
 import { DepthCharges } from './depthcharge.js';
+import { AirMines } from './airmines.js';
 import { Flights } from './planes.js';
 import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
 import { SmokeScreens } from './smokescreen.js';
@@ -847,6 +848,9 @@ export class ShipView {
     // Her anti-submarine rocket launchers, if she has any: laid where the
     // simulation last fired each (see holdRbu), stowed otherwise.
     this.rbuMounts = built.rbuMounts || [];
+    // Her anti-aircraft rocket mountings, if she has any: laid where the
+    // simulation has each (see layRockets).
+    this.rocketMounts = built.rocketMounts || [];
     // The outer doors of a submarine's tubes, if she has any. Nothing else in
     // the game has them.
     this.tubeCaps = built.tubeCaps || null;
@@ -2527,6 +2531,38 @@ export class ShipView {
     return b.lift.localToWorld(out);
   }
 
+  /**
+   * Her anti-aircraft rocket mountings, trained and elevated where the
+   * simulation has them (`train`, `elev` off the wire, her own frame), each
+   * inside its arc; one on a turret's roof put where the roof has gone round
+   * to first. Stowed when the wire says nothing.
+   */
+  layRockets(train, elev, dt) {
+    const list = this.rocketMounts;
+    if (!list || !list.length) return;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (m.userData.laid === false) continue;
+      const ride = m.userData.ride;
+      if (ride) {
+        const t = ride.turret;
+        const c = Math.cos(t.rotation.y), s = Math.sin(t.rotation.y);
+        m.position.set(t.position.x + ride.x * c + ride.z * s, t.position.y + ride.y, t.position.z - ride.x * s + ride.z * c);
+      }
+      const sector = m.userData.sector;
+      let want = sector ? sector.stow : 0;
+      let up = null;
+      if (train && Number.isFinite(train[i])) { want = train[i]; up = elev ? elev[i] : null; }
+      if (sector) {
+        let o = want - sector.angle;
+        while (o > Math.PI) o -= Math.PI * 2;
+        while (o < -Math.PI) o += Math.PI * 2;
+        want = sector.angle + Math.max(-sector.arc, Math.min(sector.arc, o));
+      }
+      layMount(m, want, up, (m.userData.trainRate || 0.5) * 1.4 * dt, 0.7 * dt, dt);
+    }
+  }
+
   /** Hold one of her rocket launchers on a world bearing and an elevation for `secs`. */
   holdRbu(i, bearing, up, secs) {
     const m = this.rbuMounts && this.rbuMounts[i];
@@ -2971,7 +3007,9 @@ export class BattleScene {
     // And the depth charges going down, which is the other half of the same
     // fight: the fish is what a boat does to a ship and this is what the ship
     // does back. See depthcharge.js.
-    this.charges = new DepthCharges(this.scene, 48);
+    this.charges = new DepthCharges(this.scene, 128);
+    // The UP's mines coming down on their parachutes, wires and all.
+    this.airMines = new AirMines(this.scene, 480);
 
     // The squadrons in the air: the same aircraft that sit on the Enterprise's
     // deck, in flight trim, as many of them as the flight actually has. See
@@ -3383,6 +3421,7 @@ export class BattleScene {
     }
     this.missiles.update(this.missilesNow || [], dt);
     this.charges.update(dt, this.chargesNow || []);
+    this.airMines.update(dt, this.airMinesNow || []);
     this.weather.update(dt, eye);
     if (this.ultraSky) {
       const su = this.ultraSky.uniforms;

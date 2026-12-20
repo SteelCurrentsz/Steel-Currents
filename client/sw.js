@@ -33,6 +33,14 @@ const at = (f) => new URL(f, self.location).pathname;
 const HOME = at('./');
 const SHELL = (OFFLINE.shell || ['./']).map(at);
 const FILES = OFFLINE.files.map(at);
+// A packed data file's bytes (`.data.wasm`) are asked for by their tag
+// (`?h=`, the first hex of their SHA-1; build/pack-data.mjs), and kept with
+// it: the store hands them back only to a module asking for those very
+// bytes. Kept by name alone, a slow line got a new module the last build's
+// bytes, and the Hannover's new turrets stood 2.6 m over her old barbettes.
+const TAGS = new Map(OFFLINE.files.map((f) => [at(f), new URL(f, self.location).searchParams.get('h')]).filter(([, h]) => h));
+const TAG = 'x-steel-currents-h';
+const tagOf = (req) => new URL(req.url || req, self.location).searchParams.get('h');
 // The ships' CDN, when the server sends their data there (server/index.js):
 // a module that came from it asks it, not this site, for what sits beside
 // it, so those are answered from the store too, under this site's names.
@@ -43,9 +51,10 @@ const FILLED = at('./__filled');
 
 // Every file put away carries the version it was put away under.
 const STAMP = 'x-steel-currents-version';
-function stamped(res) {
+function stamped(res, tag) {
   const headers = new Headers(res.headers);
   headers.set(STAMP, OFFLINE.version);
+  if (tag) headers.set(TAG, tag);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
@@ -57,8 +66,8 @@ function stamped(res) {
 // read as it is.
 const PACKED = 'x-steel-currents-gz';
 const canPack = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
-function forStore(key, res) {
-  const out = stamped(res);
+function forStore(key, res, tag) {
+  const out = stamped(res, tag);
   if (!canPack || !isData(key) || !out.body) return out;
   const headers = new Headers(out.headers);
   headers.set(PACKED, '1');
@@ -86,9 +95,10 @@ async function keep(cache, f) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), STALL);
   try {
-    const res = await fetch(f, { cache: 'no-cache', signal: ctl.signal });
+    const tag = TAGS.get(f);
+    const res = await fetch(tag ? `${f}?h=${tag}` : f, { cache: 'no-cache', signal: ctl.signal });
     if (!res.ok) return false;
-    await cache.put(f, forStore(f, res));
+    await cache.put(f, forStore(f, res, tag));
     return true;
   } catch (e) {
     if (isFull(e)) full = true;
@@ -155,7 +165,7 @@ self.addEventListener('message', (e) => {
     for (const f of FILES) {
       const hit = await cache.match(f);
       if (!hit) missing.push(f);
-      else if (hit.headers.get(STAMP) !== OFFLINE.version) have.push(f);
+      else if (hit.headers.get(STAMP) !== OFFLINE.version || (TAGS.has(f) && hit.headers.get(TAG) !== TAGS.get(f))) have.push(f);
     }
     // One file at a time, behind the game: the line is the captain's first.
     const all = await keepAll([...missing, ...have], 1, true);
@@ -254,7 +264,9 @@ function isBotCheck(res, key) {
 
 async function answer(req, key, { wait = false, onNet = null } = {}) {
   const cache = await caches.open(CACHE);
-  const stored = () => cache.match(key).then(unpacked);
+  // Packed bytes asked for by their tag: only those very bytes will do.
+  const want = isData(key) ? tagOf(req) : null;
+  const stored = () => cache.match(key).then((hit) => (hit && want && hit.headers.get(TAG) !== want ? null : unpacked(hit)));
   // With no line at all there is nothing to wait for.
   if (self.navigator && self.navigator.onLine === false) {
     const hit = await stored();
@@ -275,7 +287,7 @@ async function answer(req, key, { wait = false, onNet = null } = {}) {
       if (hit) return hit;
       return res;
     }
-    if (res.ok && res.type === 'basic') cache.put(key, forStore(key, res.clone())).catch((err) => { if (isFull(err)) full = true; });
+    if (res.ok && res.type === 'basic') cache.put(key, forStore(key, res.clone(), want)).catch((err) => { if (isFull(err)) full = true; });
     return res;
   });
   // Which one answered: the line, or the store after the line was too slow.

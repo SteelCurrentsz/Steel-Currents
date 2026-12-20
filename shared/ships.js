@@ -8321,6 +8321,32 @@ export const SHIP_CLASSES = {
           ] },
       ],
     },
+    // Her five UP mountings (see stepAaRockets in sim.js): twenty 7-inch
+    // rockets each, a mine on a parachute with 400 ft of wire under it,
+    // thrown up a curtain before an aeroplane's run. One on B's roof, which
+    // goes round with B; four on her shelter deck, a pair abreast her fore
+    // funnel and a pair abaft her after funnel. The model draws all five, the
+    // four on her shelter deck coarser (ragged mouths): they are cut out of
+    // her and B's drawn on their seats (`copy`).
+    aaRockets: {
+      name: '7" UP (Unrotated Projectile)', short: 'UP', kind: 'up', caliber: 178,
+      tubes: 20, cols: 4, pitch: 0.26, piece: 'up',
+      // Twenty seconds to load again, tube by tube; a salvo in a second and a half.
+      reload: 20, ripple: 0.07,
+      traverse: 0.45, climb: 0.45, elev: { min: 0.35, max: 1.31 }, stow: 0.70,
+      speed: 150, range: 1500, minRange: 250, scatter: 0.02, fuseError: 0.05, reach: 1.3,
+      // The mine: 400 ft of wire, coming down at twelve feet a second; laid
+      // four seconds ahead of her and no higher than she could reach.
+      mine: { wire: 122, sink: 3.7, life: 70, hit: 1500, snag: 8, lead: 1.5, ceiling: 450 },
+      shells: shells(178, 300, 300, 4, 150, 0.04),
+      mounts: [
+        { id: 0, x: 0.045, z: 56.23, angle: 0, arc: Math.PI, rest: 0, my: 18.62, turret: 'B' },
+        { id: 1, x: 10.655, z: 22.635, angle: Math.PI / 2, arc: 2.0, rest: Math.PI / 2, my: 12.89, y: 9.967, copy: true },
+        { id: 2, x: -10.655, z: 22.68, angle: -Math.PI / 2, arc: 2.0, rest: -Math.PI / 2, my: 12.89, y: 9.967, copy: true },
+        { id: 3, x: 12.855, z: -15.495, angle: Math.PI / 2, arc: 2.0, rest: Math.PI / 2, my: 12.86, y: 9.939, copy: true },
+        { id: 4, x: -12.79, z: -15.45, angle: -Math.PI / 2, arc: 2.0, rest: -Math.PI / 2, my: 12.86, y: 9.935, copy: true },
+      ],
+    },
     planes: null,
     datasheet: {
       displacement: 42670,
@@ -8331,6 +8357,7 @@ export const SHIP_CLASSES = {
       tertiary: [
         { caliber: 102, label: '4"', barrels: 14, rounds: 5600 },
         { caliber: 40, label: '2-pdr', barrels: 24, rounds: 43200 },
+        { caliber: 178, label: '7" UP', barrels: 100, mounts: 5, rounds: 400 },
       ],
     },
   },
@@ -12316,6 +12343,31 @@ export const SHIP_CLASSES = {
     // parking deck): each is thrown off and is gone, though a floatplane may
     // be craned in again. The floatplanes fly over the strike as its cover,
     // as her Zuiuns were meant to.
+    // Her six 12 cm 28-tube rocket launchers of 1944, three a side on the
+    // sponsons abreast her flight deck's after end (see stepAaRockets in
+    // sim.js): each rocket an incendiary shrapnel round, fused to burst ahead
+    // of an aeroplane and throw a cone of burning thermite pellets on along
+    // its line. Her model's own.
+    aaRockets: {
+      name: '12 cm 28-tube rocket launcher', short: '12cm ROCKETS', kind: 'thermite', caliber: 120,
+      tubes: 28, cols: 7, pitch: 0.13, piece: 'rocket',
+      // Twenty seconds to load again; the twenty-eight away in a second and a half.
+      reload: 20, ripple: 0.05,
+      traverse: 0.5, climb: 0.5, elev: { min: 0.52, max: 1.40 }, stow: 0.785,
+      speed: 200, range: 2400, minRange: 200, scatter: 0.012, fuseError: 0.05, reach: 0.8,
+      // The burst: how far its pellets carry, what they do close to, and how
+      // likely they are to set her alight.
+      burst: { r: 32, hit: 300, fire: 0.45 },
+      shells: shells(120, 400, 400, 6, 200, 0.05),
+      mounts: [
+        { id: 0, x: 9.59, z: -93.66, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.54 },
+        { id: 1, x: 9.255, z: -97.1, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.54 },
+        { id: 2, x: 8.91, z: -100.45, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.54 },
+        { id: 3, x: -9.59, z: -93.66, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.54 },
+        { id: 4, x: -9.255, z: -97.1, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.54 },
+        { id: 5, x: -8.91, z: -100.45, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.54 },
+      ],
+    },
     planes: {
       squadrons: 4, perSquadron: 6, cruiseSpeed: 64, strikeRange: 10000,
       cruiseOf: { suisei: 64, jake: 56 },
@@ -12339,6 +12391,7 @@ export const SHIP_CLASSES = {
       tertiary: [
         { caliber: 127, label: '12.7cm', barrels: 16, rounds: 6400 },
         { caliber: 25, label: '25mm', barrels: 91, rounds: 136500 },
+        { caliber: 120, label: '12cm rockets', barrels: 168, mounts: 6, rounds: 1008 },
       ],
     },
   },
@@ -24175,15 +24228,15 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 410, deck: 200, citadel: 410, bow: 50, superstructure: 30 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 55.65, angle: 0, arc: 2.6, rest: -0.0006, guns: 3, my: 9.16 },
-      { id: 1, name: 'No.2', x: 0, z: 33.95, angle: 0, arc: 2.6, rest: -0.0026, guns: 3, my: 11.92 },
+      { id: 0, name: 'No.1', x: 0, z: 55.65, angle: 0, arc: 2.6, rest: -0.0007, guns: 3, my: 9.16 },
+      { id: 1, name: 'No.2', x: 0, z: 33.95, angle: 0, arc: 2.6, rest: -0.0009, guns: 3, my: 12.01 },
     ],
     gun: {
       name: "46 cm/45 Type 94", role: 'surface',
       elev: { min: -0.087, max: 0.785 },
       caliber: 460, reload: 32, traverse: 0.06, range: 24000, sigma: 1.45,
       shells: shells(460, 16000, 7100, 760, 780, 0.3),
-      reach: 21.01,
+      reach: 18.88,
     },
     torpedoes: null,
     // Her triple 15.5 cm before her bridge, over her second turret.
@@ -24191,7 +24244,7 @@ Object.assign(SHIP_CLASSES, {
       name: "15.5 cm/60 3rd Year Type", role: 'surface', elev: { min: -0.122, max: 0.96 }, caliber: 155, reload: 7, traverse: 0.12, range: 13000, sigma: 1.4, shells: shells(155, 2700, 2200, 130, 920, 0.11), piece: 'sec',
       reach: 9.51,
       mounts: [
-        { x: -0.032, z: 17.953, angle: 0, arc: 2.4, rest: 0.0022, guns: 3, my: 15.49 },
+        { x: -0.032, z: 17.953, angle: 0, arc: 2.4, rest: 0.0015, guns: 3, my: 15.49 },
       ],
     },
     aa: {
@@ -24200,54 +24253,55 @@ Object.assign(SHIP_CLASSES, {
         // Her six twin 12.7 cm Type 89 in her waist.
         { name: "12.7 cm Type 89 twin", caliber: 127, role: 'dp', reload: 4.0, range: 6200, elev: { min: -0.14, max: 1.57 }, piece: 'ha127',
           mounts: [
-          { x: 12.053, z: -1.673, angle: 1.57, arc: 1.8, rest: 1.5694, guns: 2, my: 12.57 },
-          { x: -12.117, z: -1.661, angle: -1.57, arc: 1.8, rest: -1.5722, guns: 2, my: 12.57 },
-          { x: 12.719, z: -11.728, angle: 1.57, arc: 1.8, rest: 1.563, guns: 2, my: 12.57 },
-          { x: -12.783, z: -11.676, angle: -1.57, arc: 1.8, rest: -1.5722, guns: 2, my: 12.57 },
-          { x: 12.053, z: -22.007, angle: 1.57, arc: 1.8, rest: 1.563, guns: 2, my: 12.57 },
-          { x: -12.117, z: -21.955, angle: -1.57, arc: 1.8, rest: -1.5722, guns: 2, my: 12.57 },
+          { x: 12.049, z: -1.667, angle: 1.57, arc: 1.8, rest: 1.5704, guns: 2, my: 12.57 },
+          { x: -12.113, z: -1.667, angle: -1.57, arc: 1.8, rest: -1.5712, guns: 2, my: 12.57 },
+          { x: 12.714, z: -11.682, angle: 1.57, arc: 1.8, rest: 1.5704, guns: 2, my: 12.57 },
+          { x: -12.778, z: -11.682, angle: -1.57, arc: 1.8, rest: -1.5711, guns: 2, my: 12.57 },
+          { x: 12.049, z: -21.961, angle: 1.57, arc: 1.8, rest: 1.5704, guns: 2, my: 12.57 },
+          { x: -12.113, z: -21.962, angle: -1.57, arc: 1.8, rest: -1.5712, guns: 2, my: 12.57 },
           ] },
         // Her four twin 10 cm Type 98 on the deck over them.
         { name: "10 cm/65 Type 98 twin", caliber: 100, role: 'dp', reload: 3.0, range: 7000, elev: { min: -0.17, max: 1.57 }, piece: 'ha100',
           mounts: [
-          { x: -8.037, z: -6.715, angle: -1.57, arc: 1.8, rest: -1.5724, guns: 2, my: 16.14 },
-          { x: 7.973, z: -6.715, angle: 1.57, arc: 1.8, rest: 1.5692, guns: 2, my: 16.14 },
-          { x: -8.037, z: -17.743, angle: -1.57, arc: 1.8, rest: -1.5724, guns: 2, my: 16.14 },
-          { x: 7.973, z: -17.743, angle: 1.57, arc: 1.8, rest: 1.5692, guns: 2, my: 16.14 },
+          { x: -8.04, z: -6.715, angle: -1.57, arc: 1.8, rest: -1.5735, guns: 2, my: 16.14 },
+          { x: 7.975, z: -6.715, angle: 1.57, arc: 1.8, rest: 1.5681, guns: 2, my: 16.14 },
+          { x: -8.04, z: -17.743, angle: -1.57, arc: 1.8, rest: -1.5735, guns: 2, my: 16.14 },
+          { x: 7.975, z: -17.743, angle: 1.57, arc: 1.8, rest: 1.5681, guns: 2, my: 16.14 },
           ] },
         // Her triple 25 mm Type 96, two of them on the roof of No.2 turret.
         { name: "25 mm Type 96 triple", caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa3',
           mounts: [
-          { x: -2.747, z: 30.362, angle: -1.57, arc: 1.8, rest: 0.1255, guns: 3, my: 15.9 },
-          { x: 2.76, z: 30.362, angle: 1.57, arc: 1.8, rest: 0.1255, guns: 3, my: 15.9 },
-          { x: -9.863, z: 23.381, angle: -1.57, arc: 1.8, rest: 0.9308, guns: 3, my: 9.41 },
-          { x: 9.835, z: 23.342, angle: 1.57, arc: 1.8, rest: 2.5016, guns: 3, my: 9.41 },
-          { x: -8.113, z: 15.441, angle: -1.57, arc: 1.8, rest: 0.9308, guns: 3, my: 9.62 },
-          { x: 8.084, z: 15.41, angle: 1.57, arc: 1.8, rest: 2.5016, guns: 3, my: 9.62 },
-          { x: -8.809, z: 10.486, angle: -1.57, arc: 1.8, rest: 0.9308, guns: 3, my: 9.6 },
-          { x: 8.781, z: 10.453, angle: 1.57, arc: 1.8, rest: 2.5016, guns: 3, my: 9.6 },
+          { x: -2.747, z: 30.362, angle: -1.57, arc: 1.8, rest: 0.1621, guns: 3, my: 15.9 },
+          { x: 2.76, z: 30.362, angle: 1.57, arc: 1.8, rest: 0.1621, guns: 3, my: 15.9 },
+          { x: -9.863, z: 23.381, angle: -1.57, arc: 1.8, rest: 0.7963, guns: 3, my: 9.41 },
+          { x: 9.835, z: 23.342, angle: 1.57, arc: 1.8, rest: 2.367, guns: 3, my: 9.41 },
+          { x: -8.113, z: 15.441, angle: -1.57, arc: 1.8, rest: 0.7963, guns: 3, my: 9.62 },
+          { x: 8.084, z: 15.41, angle: 1.57, arc: 1.8, rest: 2.367, guns: 3, my: 9.62 },
+          { x: -8.809, z: 10.486, angle: -1.57, arc: 1.8, rest: 0.7963, guns: 3, my: 9.6 },
+          { x: 8.781, z: 10.453, angle: 1.57, arc: 1.8, rest: 2.3671, guns: 3, my: 9.6 },
           ] },
         // And her twin 25 mm about her bridge and funnel.
         { name: "25 mm Type 96 twin", caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa2',
           mounts: [
-          { x: -4.861, z: 7.364, angle: -1.57, arc: 1.8, rest: -1.6186, guns: 2, my: 15.2 },
-          { x: 4.797, z: 7.364, angle: 1.57, arc: 1.8, rest: 1.523, guns: 2, my: 15.2 },
-          { x: 10.19, z: 5.267, angle: 1.57, arc: 1.8, rest: 1.523, guns: 2, my: 11.03 },
-          { x: -10.254, z: 5.264, angle: -1.57, arc: 1.8, rest: -1.6186, guns: 2, my: 11.03 },
-          { x: -7.489, z: 4.042, angle: -1.57, arc: 1.8, rest: -1.6186, guns: 2, my: 14.61 },
-          { x: 7.424, z: 4.042, angle: 1.57, arc: 1.8, rest: 1.523, guns: 2, my: 14.61 },
-          { x: -14.395, z: 3.154, angle: -1.57, arc: 1.8, rest: -1.6186, guns: 2, my: 10.54 },
-          { x: 14.331, z: 3.154, angle: 1.57, arc: 1.8, rest: 1.523, guns: 2, my: 10.54 },
-          { x: 7.114, z: 0.717, angle: 1.57, arc: 1.8, rest: 1.523, guns: 2, my: 17.79 },
-          { x: -7.177, z: 0.717, angle: -1.57, arc: 1.8, rest: -1.6186, guns: 2, my: 17.79 },
-          { x: -2.177, z: -36.541, angle: -1.57, arc: 1.8, rest: 3.0938, guns: 2, my: 19.66 },
-          { x: 2.113, z: -36.541, angle: 1.57, arc: 1.8, rest: 3.0938, guns: 2, my: 19.66 },
+          { x: -4.861, z: 7.364, angle: -1.57, arc: 1.8, rest: -1.6322, guns: 2, my: 15.2 },
+          { x: 4.797, z: 7.364, angle: 1.57, arc: 1.8, rest: 1.5094, guns: 2, my: 15.2 },
+          { x: 10.19, z: 5.267, angle: 1.57, arc: 1.8, rest: 1.5094, guns: 2, my: 11.03 },
+          { x: -10.254, z: 5.264, angle: -1.57, arc: 1.8, rest: -1.6322, guns: 2, my: 11.03 },
+          { x: -7.489, z: 4.042, angle: -1.57, arc: 1.8, rest: -1.6322, guns: 2, my: 14.61 },
+          { x: 7.424, z: 4.042, angle: 1.57, arc: 1.8, rest: 1.5094, guns: 2, my: 14.61 },
+          { x: -14.395, z: 3.154, angle: -1.57, arc: 1.8, rest: -1.6322, guns: 2, my: 10.54 },
+          { x: 14.331, z: 3.154, angle: 1.57, arc: 1.8, rest: 1.5094, guns: 2, my: 10.54 },
+          { x: 7.114, z: 0.717, angle: 1.57, arc: 1.8, rest: 1.5094, guns: 2, my: 17.79 },
+          { x: -7.177, z: 0.717, angle: -1.57, arc: 1.8, rest: -1.6322, guns: 2, my: 17.79 },
+          { x: -2.177, z: -36.541, angle: -1.57, arc: 1.8, rest: 3.0802, guns: 2, my: 19.66 },
+          { x: 2.113, z: -36.541, angle: 1.57, arc: 1.8, rest: 3.0802, guns: 2, my: 19.66 },
           ] },
       ],
     },
-    // Her Suisei dive bombers, off the catapult at the after end of her flight
-    // deck. A hybrid cannot take them back aboard: each flight is thrown off
-    // and is gone, as the Ise and the Hyuga were rebuilt to work theirs.
+    // Her Suisei dive bombers, off the pair of catapults on her flight deck
+    // abaft her lift (seaplaneFits.js), turn and turn about. A hybrid cannot
+    // take them back aboard: each flight is thrown off and is gone, as the Ise
+    // and the Hyuga were rebuilt to work theirs.
     planes: {
       squadrons: 2, perSquadron: 2, cruiseSpeed: 64, strikeRange: 10000,
       rearm: 90, hp: 900, dropSpread: 0.06,
@@ -24255,7 +24309,10 @@ Object.assign(SHIP_CLASSES, {
       bombDamage: 3200, bombHit: 0.38, bombFire: 0.3, bombPen: 70, bombBore: 0.3,
       type: 'suisei',
       catapult: true, deckRun: 8.6, deckCycle: 34,
-      runHeight: 23.4, runOut: 140, runBearing: 2.379, runSide: 1, runHeading: 2.192, launchSpeed: 34,
+      // Where the shot leaves her, off the integrated shot from her own
+      // girders (each turntable 7 m off her centreline, 104 m abaft her
+      // middle, trained a radian out): on her beam, forward of her quarter.
+      runHeight: 35.7, runOut: 125.6, runBearing: 1.813, runHeading: 1.0, launchSpeed: 34,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: { displacement: 62000, aircraft: 22, mainRounds: 600, secondary: { caliber: 155, label: '15.5cm', barrels: 3, rounds: 450 }, tertiary: [{ caliber: 127, label: '12.7cm', barrels: 12, rounds: 4800 }, { caliber: 100, label: '10cm', barrels: 8, rounds: 3200 }, { caliber: 25, label: '25mm', barrels: 48, rounds: 96000 }] },

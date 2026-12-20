@@ -135,11 +135,11 @@ export function buildRocket(studs = -1) {
  * The whole rocket as a single geometry with a colour on every vertex, for an
  * instanced batch: one draw for every rocket in the air.
  */
-export function rocketGeometry() {
+export function rocketGeometry(pieces = rocketPieces(0)) {
   const pos = [];
   const nor = [];
   const col = [];
-  for (const [g0, mat] of rocketPieces(0)) {
+  for (const [g0, mat] of pieces) {
     const g = g0.index ? g0.toNonIndexed() : g0;
     g.computeVertexNormals();
     const p = g.attributes.position;
@@ -156,6 +156,150 @@ export function rocketGeometry() {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return geo;
+}
+
+// ------------------------------------------- the other rockets and bombs --
+//
+// Every one at its real size, pointing down +Z with its middle on the origin,
+// built the M-13's way: lathed bodies closed at both ends, plates with
+// thickness for fins, a colour per piece.
+
+const paint = (hex) => ({ color: new THREE.Color(hex) });
+const tube = (r0, r1, len, z, seg = 14) => {
+  const g = new THREE.CylinderGeometry(r1, r0, len, seg);
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0, z);
+  return g;
+};
+/** A ring of plate round the axis (a shroud tail), open at both ends, with thickness. */
+const shroud = (r, len, z, t = 0.004, seg = 20) => {
+  const pts = [[-len / 2, r - t], [-len / 2, r], [len / 2, r], [len / 2, r - t], [-len / 2, r - t]]
+    .map(([zz, rr]) => new THREE.Vector2(rr, zz));
+  const g = new THREE.LatheGeometry(pts, seg);
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0, z);
+  return g;
+};
+
+/**
+ * A Soviet ASW rocket bomb (the RBU-6000's RGB-60): 212 mm across and 1.83 m
+ * long, a blunt rounded nose with the fuze in it, a warhead and a motor of
+ * the one diameter, and a ring tail with four vanes inside it round the
+ * nozzle. Painted dark grey-green with a red band.
+ */
+function rbuPieces() {
+  const R = 0.106, out = [];
+  const BODY = [
+    [-0.80, 0], [-0.80, 0.088], [-0.78, 0.098], [-0.74, R], [0.66, R],
+    [0.74, 0.100], [0.80, 0.085], [0.85, 0.062], [0.88, 0.035], [0.895, 0],
+  ];
+  out.push([lathe(BODY, 18), paint(0x4b5246)]);
+  out.push([tube(0.03, 0.03, 0.05, 0.905, 10), paint(0x8f7638)]);
+  out.push([tube(R + 0.003, R + 0.003, 0.05, 0.46, 18), paint(0x8a2f24)]);
+  // The motor's join, a hair proud.
+  out.push([tube(R + 0.004, R + 0.004, 0.03, 0.05, 18), paint(0x3c4238)]);
+  // Nozzle and ring tail.
+  out.push([tube(0.05, 0.06, 0.07, -0.835, 12), paint(0x1a1b1c)]);
+  out.push([shroud(R + 0.002, 0.2, -0.82), paint(0x3c4238)]);
+  for (let i = 0; i < 4; i++) {
+    out.push([finGeometry((i * Math.PI) / 2, 0.06, R, 0.2, -0.82, 0.005), paint(0x3c4238)]);
+  }
+  return out;
+}
+
+/**
+ * The Hyuga's 12 cm anti-aircraft rocket: spun, not finned. A short fat
+ * steel body with a pointed nose and its time fuze, and a base plate with a
+ * ring of canted nozzles that turn it as it goes. About 0.9 m long.
+ */
+function aa12Pieces() {
+  const R = 0.06, out = [];
+  const BODY = [
+    [-0.42, 0], [-0.42, 0.052], [-0.41, 0.058], [-0.40, R], [0.18, R],
+    [0.24, 0.058], [0.30, 0.052], [0.35, 0.042], [0.39, 0.030], [0.42, 0.016], [0.43, 0],
+  ];
+  out.push([lathe(BODY, 18), paint(0x50544d)]);
+  // The warhead's front, painted the incendiary's colour.
+  out.push([tube(R + 0.002, R + 0.002, 0.03, 0.12, 18), paint(0x9a3a2a)]);
+  out.push([tube(0.008, 0.016, 0.035, 0.445, 10), paint(0x8f7638)]);
+  // Six canted nozzles round the base.
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    const n = tube(0.011, 0.014, 0.04, 0, 8);
+    n.rotateY(0.25);
+    n.translate(Math.cos(a) * 0.036, Math.sin(a) * 0.036, -0.435);
+    out.push([n, paint(0x1a1b1c)]);
+  }
+  return out;
+}
+
+/**
+ * The 7-inch UP: a 3-inch rocket motor with four fins, carrying a 7-inch
+ * canister on its nose that held the mine, its parachute and four hundred
+ * feet of wire. About 1.5 m long all told.
+ */
+function upPieces() {
+  const out = [];
+  const HEAD = [
+    [0.18, 0], [0.18, 0.06], [0.20, 0.084], [0.22, 0.089], [0.70, 0.089],
+    [0.73, 0.086], [0.75, 0.078], [0.755, 0],
+  ];
+  out.push([lathe(HEAD, 18), paint(0x6a6e66)]);
+  // The canister's lid and its clamp band.
+  out.push([tube(0.091, 0.091, 0.025, 0.66, 18), paint(0x4e524b)]);
+  out.push([tube(0.091, 0.091, 0.02, 0.32, 18), paint(0x4e524b)]);
+  const MOTOR = [[-0.75, 0], [-0.75, 0.034], [-0.73, 0.041], [0.19, 0.041], [0.19, 0]];
+  out.push([lathe(MOTOR, 14), paint(0x575c52)]);
+  out.push([tube(0.022, 0.028, 0.03, -0.765, 10), paint(0x1a1b1c)]);
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    out.push([finGeometry(a, 0.038, 0.12, 0.2, -0.64, 0.004), paint(0x4e524b)]);
+  }
+  return out;
+}
+
+/**
+ * A Hedgehog bomb: a 7-inch body with a rounded nose and its contact fuze,
+ * drawn in to a long tail tube (the spigot fitted up inside it) with a box
+ * of ring tail on the end. Sixty-five pounds, 1.18 m long.
+ */
+function hhPieces() {
+  const out = [];
+  const BODY = [
+    [-0.05, 0], [-0.05, 0.035], [0.02, 0.07], [0.08, 0.087], [0.10, 0.089],
+    [0.40, 0.089], [0.45, 0.084], [0.49, 0.072], [0.52, 0.052], [0.54, 0.026], [0.545, 0],
+  ];
+  out.push([lathe(BODY, 18), paint(0x3d4536)]);
+  out.push([tube(0.091, 0.091, 0.03, 0.28, 18), paint(0x8a2f24)]);
+  out.push([tube(0.014, 0.022, 0.04, 0.56, 10), paint(0x8f7638)]);
+  // The tail tube and its ring.
+  out.push([tube(0.035, 0.035, 0.6, -0.33, 12), paint(0x353b30)]);
+  out.push([shroud(0.088, 0.16, -0.555, 0.004, 16), paint(0x353b30)]);
+  for (let i = 0; i < 4; i++) {
+    out.push([finGeometry((i * Math.PI) / 2 + Math.PI / 4, 0.034, 0.086, 0.16, -0.555, 0.004), paint(0x353b30)]);
+  }
+  return out;
+}
+
+/**
+ * What each kind of round off the wire is drawn as, and how: its pieces, its
+ * real length, the length it is drawn at over the battlefield (exaggerated as
+ * the shells are), how long its motor burns and how big its flame and smoke
+ * are. A spun rocket turns about its axis as it goes.
+ */
+export const ROCKET_KINDS = {
+  m13: { pieces: () => rocketPieces(0), len: M13.length, drawn: 5.6, burn: 1.3, flame: 1, smoke: 1 },
+  rbu: { pieces: rbuPieces, len: 1.83, drawn: 5.4, burn: 0.7, flame: 1.4, smoke: 1.1 },
+  aa12: { pieces: aa12Pieces, len: 0.92, drawn: 3.4, burn: 1.1, flame: 0.8, smoke: 0.75, spin: 14 },
+  up: { pieces: upPieces, len: 1.52, drawn: 4.8, burn: 0.8, flame: 0.7, smoke: 0.7 },
+  hh: { pieces: hhPieces, len: 1.18, drawn: 3.0, burn: 0, flame: 0, smoke: 0 },
+};
+/** The kind a round off the wire is: `rk` (1, 'rbu', 'aa12', 'up') or a Hedgehog's bomb. */
+export const rocketKind = (rk, hh) => (hh ? 'hh' : ROCKET_KINDS[rk] ? rk : 'm13');
+
+/** A depth bomb's model for the water (see depthcharge.js): the Hedgehog's or an RBU's. */
+export function asWeaponGeometry(kind) {
+  return rocketGeometry((kind === 'rbu' ? rbuPieces : hhPieces)());
 }
 
 // ------------------------------------------------------------ the flame --
@@ -216,10 +360,19 @@ export class Rockets {
     this.trails = trails;
     this.time = 0;
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x15140f });
-    this.mesh = new THREE.InstancedMesh(rocketGeometry(), this.mat, max);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
-    scene.add(this.mesh);
+    // One batch a kind: the M-13, the RBU's bomb, the 12 cm thermite rocket,
+    // the UP and the Hedgehog's bomb.
+    this.kinds = {};
+    for (const [k, K] of Object.entries(ROCKET_KINDS)) {
+      const mesh = new THREE.InstancedMesh(rocketGeometry(K.pieces()), this.mat, max);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      mesh.visible = false;
+      scene.add(mesh);
+      this.kinds[k] = { K, mesh, n: 0 };
+    }
+    this.mesh = this.kinds.m13.mesh;
     this.outer = new THREE.InstancedMesh(flameGeometry(0.3), flameMaterial(0xff8a2a, 0.7), max);
     this.core = new THREE.InstancedMesh(flameGeometry(0.14), flameMaterial(0xfff1c8, 0.9), max);
     for (const m of [this.outer, this.core]) {
@@ -233,6 +386,7 @@ export class Rockets {
     this.dummy = new THREE.Object3D();
     this.dir = new THREE.Vector3();
     this.fwd = new THREE.Vector3(0, 0, 1);
+    this.roll = new THREE.Quaternion();
     this.flames = 0;
     this.hideFrom(0);
   }
@@ -240,7 +394,7 @@ export class Rockets {
   /** A launcher has just fired from here: the next rocket seen near it is that one. */
   origin(x, y, z) {
     this.origins.push({ x, y, z, t: this.time });
-    if (this.origins.length > 64) this.origins.shift();
+    if (this.origins.length > 192) this.origins.shift();
   }
 
   /** Call once a frame before the rockets are set. */
@@ -248,18 +402,22 @@ export class Rockets {
     this.time += dt;
     this.flames = 0;
     this.live = new Set();
+    for (const k in this.kinds) this.kinds[k].n = 0;
   }
 
   /**
-   * Place one rocket. `dx/dy/dz` is the line it is flying, as for a shell.
-   * Returns the next free slot.
+   * Place one rocket. `dx/dy/dz` is the line it is flying, as for a shell;
+   * `kind` one of ROCKET_KINDS (see rocketKind). Returns the next free slot
+   * (a count of every rocket set this frame).
    */
-  set(n, id, x, y, z, dx, dy, dz) {
-    if (n >= this.max) return n;
+  set(n, id, x, y, z, dx, dy, dz, kind = 'm13') {
+    const B = this.kinds[kind] || this.kinds.m13;
+    if (B.n >= this.max) return n;
+    const K = B.K;
     this.live.add(id);
     let r = this.seen.get(id);
     if (!r) {
-      r = { t0: this.time, lx: x, ly: y, lz: z };
+      r = { t0: this.time, lx: x, ly: y, lz: z, seed: Math.random() * 6.28 };
       // A rocket is first seen a snapshot after it left the rail -- a hundred
       // metres up the arc. If a launcher near there has just fired, the trail
       // starts from its rails instead, so it reaches back down to the lorry.
@@ -282,36 +440,39 @@ export class Rockets {
     if (this.dir.lengthSq() > 1e-6) this.dir.normalize();
     else this.dir.set(0, 0.3, 1).normalize();
     d.quaternion.setFromUnitVectors(this.fwd, this.dir);
-    const k = ROCKET_DRAWN / M13.length;
+    // A spun rocket turns about its own axis as it goes.
+    if (K.spin) d.quaternion.multiply(this.roll.setFromAxisAngle(this.fwd, r.seed + age * K.spin));
+    const k = K.drawn / K.len;
     d.scale.setScalar(k);
     d.updateMatrix();
-    this.mesh.setMatrixAt(n, d.matrix);
+    B.mesh.setMatrixAt(B.n++, d.matrix);
 
     // The motor, while it burns: longer than real, the way the rocket is.
-    const BURN = 1.3;
+    const BURN = K.burn;
     if (age < BURN && this.flames < this.max) {
       const f = this.flames++;
       const flick = 0.85 + 0.3 * Math.sin(this.time * 61 + id * 1.7) * Math.sin(this.time * 23 + id);
-      const len = (6 + 9 * Math.min(1, age / 0.2)) * flick * (age > BURN - 0.25 ? (BURN - age) / 0.25 : 1);
-      d.position.set(x - this.dir.x * ROCKET_DRAWN * 0.5, y - this.dir.y * ROCKET_DRAWN * 0.5,
-        z - this.dir.z * ROCKET_DRAWN * 0.5);
-      d.scale.set(k * 0.9, k * 0.9, len);
+      const len = K.flame * (6 + 9 * Math.min(1, age / 0.2)) * flick * (age > BURN - 0.25 ? (BURN - age) / 0.25 : 1);
+      const back = K.drawn * 0.5;
+      const fw = k * (M13.radius / 0.066) * Math.max(0.6, K.flame);
+      d.position.set(x - this.dir.x * back, y - this.dir.y * back, z - this.dir.z * back);
+      d.scale.set(fw * 0.9, fw * 0.9, len);
       d.updateMatrix();
       this.outer.setMatrixAt(f, d.matrix);
-      d.scale.set(k * 0.8, k * 0.8, len * 0.55);
+      d.scale.set(fw * 0.8, fw * 0.8, len * 0.55);
       d.updateMatrix();
       this.core.setMatrixAt(f, d.matrix);
     }
 
     // The trail: thick and burning while the motor is alight, a thin grey
     // thread for a few seconds after, and nothing once it has gone out of
-    // sight up the arc.
-    if (this.trails && age < 5) {
+    // sight up the arc. A Hedgehog's bomb has no motor and leaves none.
+    if (this.trails && K.smoke && age < 5) {
       const burning = age < BURN;
-      const step = burning ? 7 : 26;
-      const tx = x - this.dir.x * ROCKET_DRAWN * 0.55;
-      const ty = y - this.dir.y * ROCKET_DRAWN * 0.55;
-      const tz = z - this.dir.z * ROCKET_DRAWN * 0.55;
+      const step = (burning ? 7 : 26) * Math.max(0.8, K.smoke);
+      const tx = x - this.dir.x * K.drawn * 0.55;
+      const ty = y - this.dir.y * K.drawn * 0.55;
+      const tz = z - this.dir.z * K.drawn * 0.55;
       const gap = Math.hypot(tx - r.lx, ty - r.ly, tz - r.lz);
       if (gap > 400) { r.lx = tx; r.ly = ty; r.lz = tz; }
       else if (gap >= step) {
@@ -320,9 +481,9 @@ export class Rockets {
           const u = i / m;
           this.trails.puff(r.lx + (tx - r.lx) * u, r.ly + (ty - r.ly) * u, r.lz + (tz - r.lz) * u,
             (Math.random() - 0.5) * 1.2, (Math.random() - 0.2) * 0.8, (Math.random() - 0.5) * 1.2, {
-              life: burning ? 7 + Math.random() * 3 : 3.5 + Math.random() * 1.5,
-              size: burning ? 6 + Math.random() * 3 : 3 + Math.random(),
-              grow: burning ? 4.5 : 2,
+              life: (burning ? 7 + Math.random() * 3 : 3.5 + Math.random() * 1.5) * Math.min(1, K.smoke + 0.15),
+              size: (burning ? 6 + Math.random() * 3 : 3 + Math.random()) * K.smoke,
+              grow: (burning ? 4.5 : 2) * K.smoke,
               burn: burning ? 0.05 + 0.1 * (1 - age / BURN) : 0,
               tone: 0.72,
             });
@@ -333,10 +494,13 @@ export class Rockets {
     return n + 1;
   }
 
-  /** Nothing beyond `from` is in the air. See Shells.hideFrom. */
-  hideFrom(from) {
-    this.mesh.count = from;
-    this.mesh.visible = from > 0;
+  /** Nothing beyond what was set this frame is in the air. See Shells.hideFrom. */
+  hideFrom() {
+    for (const k in this.kinds) {
+      const B = this.kinds[k];
+      B.mesh.count = B.n;
+      B.mesh.visible = B.n > 0;
+    }
     this.outer.count = this.core.count = this.flames;
     this.outer.visible = this.core.visible = this.flames > 0;
     // Forget the rockets that have come down.
@@ -344,7 +508,7 @@ export class Rockets {
   }
 
   flush() {
-    this.mesh.instanceMatrix.needsUpdate = true;
+    for (const k in this.kinds) if (this.kinds[k].n) this.kinds[k].mesh.instanceMatrix.needsUpdate = true;
     this.outer.instanceMatrix.needsUpdate = true;
     this.core.instanceMatrix.needsUpdate = true;
   }

@@ -512,6 +512,25 @@ export function hitAirframe(a, damage, roll, roll2, aim = null, pen = null) {
 }
 
 /**
+ * Burning thermite gone into her: a fire started where the pellets went in,
+ * in her wings and tanks for the most part (that is most of her a cone of
+ * pellets meets), in her engine or fuselage for the rest. `roll` picks the
+ * part, `roll2` the place in it. Returns whether she is newly alight.
+ */
+export function burnAirframe(a, roll, roll2) {
+  if (!a || !a.alive) return false;
+  if (!a.sec) upgradeAirframe(a);
+  const k = roll < 0.4 ? 'wings' : roll < 0.7 ? 'tanks' : roll < 0.85 ? 'engine' : 'body';
+  const box = PART_BOX[k] || PART_BOX.body;
+  const at = (r, u) => r[0] + (r[1] - r[0]) * u;
+  const x = at(box.x, roll2), y = at(box.y, (roll2 * 7.13) % 1), z = at(box.z, (roll2 * 3.71 + roll) % 1);
+  const lit = a.fire <= 0;
+  if (lit) a.fireAt = { k, x, y, z };
+  igniteAt(a, k, x, y, z, 0.35 + roll2 * 0.25);
+  return lit;
+}
+
+/**
  * A fire caught at a point on her. A second round into the same piece of her
  * feeds the fire already there; one somewhere else is a second fire.
  */

@@ -52,7 +52,27 @@ await prepare({
   // whose bottoms do not meet under her waterline: a step and a crack at
   // each join. Under water, forward of her skegs, she is plated again in one
   // skin lofted through them (build/loft-bottom.mjs).
-  reshape: (model) => loftBottom(model, { hull: /^HP_(Bow|MidFront|MidBack|Stern)_/, aft: -99.5 }),
+  //
+  // Her stern is a tunnel stern: twin skegs ±5 m out to her keel's depth,
+  // and between them and her centreline keel tunnels up to 4 m deep, fairing
+  // out over her quarter forward to z -74 (where her stern section meets the
+  // after midbody). Started among them (at z -99.5, as at first), the skin
+  // filled the tunnels and left their roofs open to her insides: a slot
+  // across her bottom (the owner's shot of it). Now the skin starts abaft
+  // that join, at z -82, read across as her stern stands there (`aftBlend`):
+  // tunnels, skegs and both her sides as the model draws them, going over to
+  // the lofted skin, both sides alike, by z -66. Forward, her two midbody
+  // sections' sides (which step 0.4 m at z -1.7, and stand up to 0.6 m wider
+  // one side than the other) and the bow's are faired over 9 stations; her
+  // fine entry keeps its own lines over the last 12 m (`fineBow`).
+  reshape: (model) => loftBottom(model, { hull: /^HP_(Bow|MidFront|MidBack|Stern)_/, aft: -92, aftBlend: 18, fair: 9, fineBow: 12 }),
+  // Her plates are cut along her paint lines where their edges lie, and the
+  // faces over her underwater body split where it is cut every 2 m (as the
+  // Aki's), so no hairline is left along them. (Her hull under water is
+  // thinned as before: pinned, as the Aki's is, it took the faces her masts'
+  // lattices and poles were drawn in.)
+  weldHalves: true,
+  stationSeal: true,
   kinds: {
     // A on her forecastle, B superfiring over it; X superfiring over Y aft:
     // a piece of the model each (B's barrels reach out over A's roof).

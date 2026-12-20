@@ -55,8 +55,12 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   hull                 the model's nodes that draw her hull plating; by default
  *                        every node that reaches a metre under her waterline
  *   pinUnder             true: her hull under her waterline is not thinned (a lofted bottom)
+ *   stationSeal         split the faces beside her 2 m station cuts at the same points (no T-junction slits)
+ *   stepSeal             [{ z, y, c }]: walls closing the open step where hull sections of different depth meet
+ *   pinBelow             with pinUnder, the height (m) under which she is not thinned (0: her waterline)
  *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
  *                        her centreline, where the model left the other side's out
+ *                        (`cx`: her centreline's x, where the model stands off x = 0)
  *   rigging              { y, len, faces }: runs of faces over y, longer than len
  *                        and of no more than `faces`, are wires, and come off her
  *   paints               { key: 0xrrggbb }: her colours
@@ -2376,7 +2380,7 @@ export async function prepare(cfg) {
       const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
       if (!v.every((i) => inBox(B, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))) continue;
       const w = P.length / 3;
-      for (const i of [v[0], v[2], v[1]]) P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+      for (const i of [v[0], v[2], v[1]]) P.push(2 * (B.cx || 0) - P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
       T.push(w, w + 1, w + 2); C.push(C[t]); LF.push(LF[t]); n++;
     }
     console.log(`mirrorBox: ${n} faces copied across her centreline`);
@@ -2440,13 +2444,13 @@ export async function prepare(cfg) {
   // thousand faces; thinned with the rest of her, it was folded into lumps
   // and her two sides came out half a metre apart (the Revenge's bilge).
   let hull = creaseNormals(reduce(hullRaw, cfg.hullTris || 60000, cfg.hullError || 0.002, ['Prune'],
-    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < -1e-3)));
+    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < (cfg.pinBelow ?? 0) - 1e-3)));
   console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
 
   // Her underwater body cut across every two metres, so the damage board finds her.
   {
     const STEP = 2;
-    let cuts = 0;
+    let cuts = 0, sealed = 0;
     for (let c = -Math.floor(LOA / 2 / STEP) * STEP; c < LOA / 2; c += STEP) {
       const { P, N, T, C, S } = hull;
       const made = new Map();
@@ -2478,9 +2482,116 @@ export async function prepare(cfg) {
         }
         for (const poly of [fore, aft]) for (let k = 1; k + 1 < poly.length; k++) { T2.push(poly[0], poly[k], poly[k + 1]); C2.push(C[t]); S2.push(S[t]); }
       }
-      hull = { P, N, T: T2, C: C2, S: S2 };
+      // `stationSeal`: a face above her underwater body that shares an edge
+      // the cut split is split at the same point, so no point of the cut lies
+      // on an edge it is not part of (packed, such a T left a slit of a few
+      // millimetres along her side that the eye caught as sparkle).
+      if (cfg.stationSeal && made.size) {
+        const T3 = [], C3 = [], S3 = [];
+        for (let t = 0; t < T2.length / 3; t++) {
+          const v = [T2[t * 3], T2[t * 3 + 1], T2[t * 3 + 2]];
+          const poly = [];
+          let split = 0;
+          for (let k = 0; k < 3; k++) {
+            const a = v[k], b = v[(k + 1) % 3];
+            poly.push(a);
+            const m = made.get(a < b ? `${a},${b}` : `${b},${a}`);
+            if (m !== undefined && m !== a && m !== b) { poly.push(m); split++; }
+          }
+          if (!split) { T3.push(...v); C3.push(C2[t]); S3.push(S2[t]); continue; }
+          // Fanned from a point of the cut: the face is flat and convex.
+          const i0 = poly.findIndex((q) => !v.includes(q));
+          const ring = [...poly.slice(i0), ...poly.slice(0, i0)];
+          for (let k = 1; k + 1 < ring.length; k++) { T3.push(ring[0], ring[k], ring[k + 1]); C3.push(C2[t]); S3.push(S2[t]); }
+          sealed++;
+        }
+        hull = { P, N, T: T3, C: C3, S: S3 };
+      } else hull = { P, N, T: T2, C: C2, S: S2 };
     }
-    console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m`);
+    console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m${cfg.stationSeal ? `, ${sealed} beside them split to meet them` : ''}`);
+  }
+  // `stepSeal: [{ z, y, c }]`: a model built in sections whose bottoms stand
+  // at different depths (the Aki's keel steps 1.1 m at z 38.9) leaves the
+  // step between them open, a slot across her bottom. At each `z` the open
+  // edges of the section ending there on each side are read as two outlines
+  // round `c` ([x, y], default [0, -3]) under `y` (default 0.3), and the band
+  // between them is closed by a wall in that plane, its points taken at
+  // every outline point's bearing so its edges lie along both outlines.
+  if (cfg.stepSeal) {
+    const { P, N, T, C, S } = hull;
+    const q = (i) => `${Math.round(P[i * 3] * 1000)},${Math.round(P[i * 3 + 1] * 1000)},${Math.round(P[i * 3 + 2] * 1000)}`;
+    // Every edge with the faces on it (their third points).
+    const E = new Map();
+    for (let t = 0; t < T.length / 3; t++) for (let k = 0; k < 3; k++) {
+      const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3], qa = q(a), qb = q(b);
+      if (qa === qb) continue;
+      const key = qa < qb ? qa + '|' + qb : qb + '|' + qa;
+      const e = E.get(key), f = { t, o: T[t * 3 + (k + 2) % 3] };
+      if (e) e.f.push(f); else E.set(key, { a, b, f: [f] });
+    }
+    for (const W of cfg.stepSeal) {
+      const [cx, cy] = W.c || [0, -3], top = W.y ?? 0.3;
+      const sides = [[], []];
+      for (const e of E.values()) {
+        const za = P[e.a * 3 + 2], zb = P[e.b * 3 + 2];
+        if (Math.abs(za - W.z) > 0.03 || Math.abs(zb - W.z) > 0.03) continue;
+        if (Math.max(P[e.a * 3 + 1], P[e.b * 3 + 1]) > top) continue;
+        // Open where every face on it lies to one side of the plane (a copy
+        // lying on her own plating doubles a face but not the side it is on).
+        const sd = new Set(e.f.map((f) => Math.sign(P[f.o * 3 + 2] - W.z)).filter((x) => x));
+        if (sd.size !== 1) continue;
+        sides[sd.has(1) ? 1 : 0].push({ a: e.a, b: e.b, t: e.f[0].t });
+      }
+      if (!sides[0].length || !sides[1].length) { console.log(`stepSeal: nothing open at z ${W.z}`); continue; }
+      if (process.env.STEPDBG) for (const [k, side] of sides.entries()) for (const e of side) console.log('  step', W.z, k ? 'fore' : 'aft', [e.a, e.b].map((i) => [0, 1, 2].map((j) => P[i * 3 + j].toFixed(3)).join(',')).join(' -> '));
+      const ang = (i) => Math.atan2(P[i * 3 + 1] - cy, P[i * 3] - cx);
+      const thetas = new Set();
+      for (const side of sides) for (const e of side) { thetas.add(ang(e.a)); thetas.add(ang(e.b)); }
+      for (let a = -Math.PI; a < Math.PI; a += Math.PI / 720) thetas.add(a);
+      const TH = [...thetas].sort((a, b) => a - b);
+      // Furthest crossing of a side's outline along a bearing, and its face.
+      const reach = (side, th) => {
+        const dx = Math.cos(th), dy = Math.sin(th);
+        let best = null;
+        for (const e of side) {
+          const ax = P[e.a * 3] - cx, ay = P[e.a * 3 + 1] - cy, bx = P[e.b * 3] - cx, by = P[e.b * 3 + 1] - cy;
+          const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+          if (Math.abs(den) < 1e-12) continue;
+          const u = (ax * ey - ay * ex) / den, v = (ax * dy - ay * dx) / den;
+          if (u <= 0 || v < -1e-6 || v > 1 + 1e-6) continue;
+          if (!best || u > best.r) best = { r: u, e };
+        }
+        return best;
+      };
+      const R = TH.map((th) => [reach(sides[0], th), reach(sides[1], th)]);
+      const pt = (th, r) => {
+        const w = P.length / 3;
+        P.push(cx + Math.cos(th) * r, cy + Math.sin(th) * r, W.z);
+        N.push(0, 0, 1);
+        return w;
+      };
+      let n = 0;
+      for (let i = 0; i < TH.length; i++) {
+        const j = (i + 1) % TH.length;
+        const [a0, a1] = R[i], [b0, b1] = R[j];
+        if (!a0 || !a1 || !b0 || !b1) continue;
+        // Nothing to close where the two outlines meet along both bearings.
+        if (Math.abs(a0.r - a1.r) < 0.003 && Math.abs(b0.r - b1.r) < 0.003) continue;
+        // The outer outline's face lends the wall its paint; it looks toward
+        // the section that ends inside it.
+        const outer = a0.r + b0.r >= a1.r + b1.r ? 0 : 1;
+        const lend = (outer === 0 ? a0 : a1).e.t;
+        const p0 = pt(TH[i], a0.r), p1 = pt(TH[i], a1.r), p2 = pt(TH[j], b1.r), p3 = pt(TH[j], b0.r);
+        // Wound to look toward the inner section's side (+z when the after
+        // section is the outer one).
+        const fwd = outer === 0;
+        if (fwd) { T.push(p0, p3, p2, p0, p2, p1); } else { T.push(p0, p1, p2, p0, p2, p3); }
+        for (const w of [p0, p1, p2, p3]) N[w * 3 + 2] = fwd ? 1 : -1;
+        C.push(C[lend], C[lend]); S.push(S[lend], S[lend]);
+        n++;
+      }
+      console.log(`stepSeal: z ${W.z}: ${sides[0].length} edges aft, ${sides[1].length} fore, ${n} pieces of wall`);
+    }
   }
   // Sealed: what the decimator kept on one side and not the other is copied
   // across, and every face seen from behind from outside is drawn from both sides.
@@ -3022,6 +3133,99 @@ export async function prepare(cfg) {
       return {
         house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null,
         trunnion: [0, 0, 0], muzzles, pitch: 0, roof: +roof.toFixed(3), breech: +zMin.toFixed(3),
+      };
+    }
+    // `elevate: { lift, pitch, trunnion, minRun }`: a rocket launcher, its
+    // box of tubes elevating on its trunnions and the rest training (the
+    // Hyuga's 12 cm, the Hood's UP). No barrels to find: what goes up is
+    // every face wholly inside `lift` (mounting frame: x across, y over its
+    // foot, z out along its rest), and with `minRun` only faces of runs of
+    // at least that many. `pitch` is roughly how far up the model draws the
+    // tubes; it is read again off the box itself (the side of least area in
+    // the vertical plane through the bore), and the cut is levelled by it.
+    // `trunnion: [y, z]` in the same frame (else the middle of the box).
+    if (spec.elevate) {
+      const E = spec.elevate;
+      const P = local.P, T = local.T, nf = T.length / 3;
+      const runN = new Map();
+      for (let t = 0; t < nf; t++) runN.set(local.LF[t], (runN.get(local.LF[t]) || 0) + 1);
+      const inR = (r, v) => !r || (v >= r[0] && v <= r[1]);
+      const up = new Uint8Array(nf);
+      for (let t = 0; t < nf; t++) {
+        if (E.minRun && runN.get(local.LF[t]) < E.minRun) continue;
+        let all = true;
+        for (let k = 0; k < 3 && all; k++) {
+          const v = T[t * 3 + k] * 3;
+          all = inR(E.lift.x, P[v]) && inR(E.lift.y, P[v + 1]) && inR(E.lift.z, P[v + 2]);
+        }
+        up[t] = all ? 1 : 0;
+      }
+      // `whole`: only runs every face of which is inside (a frame reaching
+      // across the box stays with the base).
+      if (E.whole) {
+        const out = new Set();
+        for (let t = 0; t < nf; t++) if (!up[t]) out.add(local.LF[t]);
+        for (let t = 0; t < nf; t++) if (out.has(local.LF[t])) up[t] = 0;
+      }
+      const pts = [];
+      for (let t = 0; t < nf; t++) if (up[t]) for (let k = 0; k < 3; k++) { const v = T[t * 3 + k] * 3; pts.push([P[v], P[v + 1], P[v + 2]]); }
+      if (!pts.length) throw new Error(`${kind}: nothing in the elevating box`);
+      // The box's lie in the bore's vertical plane: the angle of least area.
+      let best = null;
+      for (let a = 0; a < Math.PI / 2; a += 0.0025) {
+        const c = Math.cos(a), s = Math.sin(a);
+        let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
+        for (const [, y, z] of pts) { const u = z * c + y * s, w = y * c - z * s; u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
+        const area = (u1 - u0) * (w1 - w0);
+        if (!best || area < best.area) best = { a, area };
+      }
+      // The two sides of the box are the bore's line and across it: the one
+      // nearer what the model was said to draw.
+      const cands = [best.a, best.a + Math.PI / 2, best.a - Math.PI / 2].filter((a) => a > -0.2 && a < Math.PI / 2 + 0.2);
+      const pitch = cands.reduce((p, a) => (Math.abs(a - (E.pitch ?? 0.7)) < Math.abs(p - (E.pitch ?? 0.7)) ? a : p));
+      let ty, tz;
+      if (E.trunnion) [ty, tz] = E.trunnion;
+      else {
+        let y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (const [, y, z] of pts) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        ty = (y0 + y1) / 2; tz = (z0 + z1) / 2;
+      }
+      const c = Math.cos(pitch), sn = Math.sin(pitch);
+      const level = (x, y, z) => { const dy = y - ty, dz = z - tz; return [x, dy * c - dz * sn, dy * sn + dz * c]; };
+      const part = (want, lv) => {
+        const map = new Map(), Pp = [], Tp = [], Cp = [];
+        for (let t = 0; t < nf; t++) {
+          if (up[t] !== want) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = T[t * 3 + k];
+            let w = map.get(v);
+            if (w === undefined) { w = Pp.length / 3; map.set(v, w); Pp.push(...(lv ? lv(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]) : [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]])); }
+            Tp.push(w);
+          }
+          Cp.push(local.C[t]);
+        }
+        return { P: Pp, T: Tp, C: Cp };
+      };
+      const hd = creaseNormals(reduce(part(0), tris, 0.003));
+      const bd = creaseNormals(reduce(part(1, level), barrelTris, 0.002));
+      // Its mouths: the fore face of the box, levelled, at its middle.
+      let zf = -Infinity, ya = Infinity, yb = -Infinity, xa = Infinity, xb = -Infinity;
+      for (let i = 0; i < bd.P.length; i += 3) zf = Math.max(zf, bd.P[i + 2]);
+      for (let i = 0; i < bd.P.length; i += 3) {
+        if (bd.P[i + 2] < zf - 0.15) continue;
+        ya = Math.min(ya, bd.P[i + 1]); yb = Math.max(yb, bd.P[i + 1]); xa = Math.min(xa, bd.P[i]); xb = Math.max(xb, bd.P[i]);
+      }
+      const muzzles = [[+((xa + xb) / 2).toFixed(3), +((ya + yb) / 2).toFixed(3), +zf.toFixed(3)]];
+      let roof = 0;
+      for (let i = 1; i < hd.P.length; i += 3) roof = Math.max(roof, hd.P[i]);
+      console.log(`${kind}: launcher, house ${hd.T.length / 3} triangles, tubes ${bd.T.length / 3}; trunnion ${ty.toFixed(2)}/${tz.toFixed(2)}, `
+        + `stowed at ${(pitch * 180 / Math.PI).toFixed(1)} deg, mouths ${muzzles[0].join(',')} across ${(xb - xa).toFixed(2)} x ${(yb - ya).toFixed(2)}`);
+      DEBUG[kind] = { hd, bd, trunnion: [0, ty, tz], pitch };
+      return {
+        house: packPieceCompact(hd, paintOf(hd)).toString('base64'),
+        guns: packPieceCompact(bd, paintOf(bd)).toString('base64'),
+        trunnion: [0, +ty.toFixed(3), +tz.toFixed(3)], muzzles, pitch: +pitch.toFixed(4), roof: +roof.toFixed(3),
+        face: [+(xb - xa).toFixed(3), +(yb - ya).toFixed(3)],
       };
     }
     if (whole) {

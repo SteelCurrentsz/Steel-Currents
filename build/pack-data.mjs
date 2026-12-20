@@ -5,6 +5,10 @@
 // is written again to wait for that to be opened and export the same values
 // it always did: the game reads them exactly as before.
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
+
+/** The tag a packed file is asked for by (`?h=`): the first twelve hex of its bytes' SHA-1. */
+export const binTag = (bytes) => crypto.createHash('sha1').update(bytes).digest('hex').slice(0, 12);
 
 // A quoted run of base64 at least this long is packed.
 const MIN = 256;
@@ -59,8 +63,15 @@ export function packDataFile(src, bin, { shuffle = false } = {}) {
     if (tight && tight.length < bytes.length) bytes = tight;
   }
   if (bytes.length > src.length * 0.9) return { module: src, bytes: null };
-  const module = `import { unpackFile } from './unpack.js';\nconst __z = await unpackFile(new URL('./${bin}', import.meta.url));\n${body}`;
-  return { module, bytes };
+  // Asked for by its own bytes' tag, and checked against it as it comes in
+  // (unpack.js): a module is never put together with another build's bytes.
+  // Asked for by its name alone, a new module was handed the last version's
+  // bytes (the browser's cache, or the offline store when the line was slow)
+  // and drew its guns on seats the hull under them no longer had (the
+  // Hannover's turrets, a raise of 2.6 m over her old barbettes).
+  const h = binTag(bytes);
+  const module = `import { unpackFile } from './unpack.js';\nconst __z = await unpackFile(new URL('./${bin}?h=${h}', import.meta.url), ${bytes.length}, ${JSON.stringify(h)});\n${body}`;
+  return { module, bytes, h };
 }
 
 /**

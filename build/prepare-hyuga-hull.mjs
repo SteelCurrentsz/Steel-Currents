@@ -70,6 +70,8 @@ function lipBoxes() {
 
 // Her 25 mm: triples on the sponsons along her flight deck and about her
 // bridge, her funnel and her mainmast, and singles on her flight deck.
+/** Her rocket launchers' bases, [x, z]: starboard forward to aft, then port. */
+const ROCKETS = [[9.59, -93.66], [9.255, -97.10], [8.91, -100.45], [-9.59, -93.66], [-9.255, -97.10], [-8.91, -100.45]];
 const AA = [140, 142, 144, 146, 148, 150, 152, 156, 158, 160, 162, 164, 166, 168, 170, 172, 174, 176];
 
 await prepare({
@@ -145,6 +147,14 @@ await prepare({
     ha: { auto: { regions: [{}], nodes: [118, 120, 122, 124, 126, 128, 130, 132], size: [2, 7], minFaces: 2000, gap: 0.02 }, gun: { whole: true, tris: 1400, error: 0.01 } },
     aa: { auto: { regions: [{}], nodes: AA, size: [0.6, 3.2], minFaces: 120, gap: 0.08 }, gun: { whole: true, tris: 700, error: 0.02 } },
     // Her four screws.
+    // Her six 12 cm 28-tube anti-aircraft rocket launchers, three a side on
+    // the sponsons abreast her flight deck's after end: each a box of tubes
+    // on trunnions between two side frames, on a training base. The box
+    // elevates (`elevate`); the base and frames train.
+    rocket: { boxes: ROCKETS.map(([x, z]) => ({ x: [x - 1.0 * Math.sign(x) - 0.2, x + 1.25 * Math.sign(x) + 0.2].sort((a, b) => a - b),
+      y: [8.25, 10.6], z: [z - 1.55, z + 1.55], nodes: [180, 182] })),
+    gun: { elevate: { lift: { x: [-0.5, 0.5], y: [0.2, 2.4], z: [-1.2, 1.2] }, minRun: 300, pitch: 0.75 },
+      tris: 1600, barrelTris: 1400, pivots: ROCKETS, rests: ROCKETS.map(([x]) => Math.sign(x) * PI / 2) } },
     screw: { boxes: [
       { x: [0.8, 5.0], y: [-8.6, -4.4], z: [-84.6, -81.7] },
       { x: [-5.0, -0.8], y: [-8.6, -4.4], z: [-84.6, -81.7] },

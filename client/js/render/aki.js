@@ -22,8 +22,13 @@ const SHIP = krissShip({
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from forward of her first turret to under her flight deck, her
-  // armour deck over it, and her barbettes.
-  armour: { citadel: [-60, 66], deck: 5.0, foot: -4.0, inset: 0.6, barbette: 6.6 },
+  // armour deck over it, and her barbettes; laid in bands up her side
+  // (`rows`), as her side steps in under her waterline and a belt run
+  // straight from its foot to its top stood out through her plating there;
+  // and in lengths of a metre (`stations`), as her bulge starts abruptly 2 m
+  // forward of her middle and a belt laid in 4 m lengths cut its corner; each
+  // point at the narrowest of her lines a metre about it (`hug`).
+  armour: { citadel: [-60, 66], deck: 5.0, foot: -4.0, inset: 0.6, barbette: 6.6, rows: 9, stations: 126, hug: 1 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

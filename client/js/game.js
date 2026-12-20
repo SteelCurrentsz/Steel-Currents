@@ -71,6 +71,7 @@ import {
   worksTarget, worksTargets, wallMiddle, isWorksTarget, buildingById,
 } from '../../shared/works.js';
 import { MISSILE_SHAPES } from './render/missiles.js';
+import { rocketKind } from './render/rockets.js';
 import { EventLog } from './eventlog.js';
 
 /** What each missile code is called on the banner. */
@@ -821,6 +822,8 @@ function batteryKind(row) {
   if (row.charges) return 'dc';
   // And the Kaiten on her deck: the word is given and the next goes off.
   if (row.kaiten) return 'kaiten';
+  // Her AA rocket launchers: nobody is put at one from here.
+  if (row.aaRockets) return 'ar';
   return null;
 }
 
@@ -990,7 +993,8 @@ export class Battle {
       this.armsBoard.onPick((i) => (batteryKind(row) === 'dc'
         ? this.dropCharges(i)
         : batteryKind(row) === 'kaiten' ? this.launchKaiten()
-          : this.manGun(batteryKind(row), i, row)));
+          : batteryKind(row) === 'ar' ? this.hud.alert('Laid and fired by her own crews')
+            : this.manGun(batteryKind(row), i, row)));
     });
     // And an aeroplane's own armament: pressing a turret puts you in it, and
     // pressing the one you are in gets you out again.
@@ -4795,9 +4799,62 @@ export class Battle {
           audio.rocket(at);
           break;
         }
+        case 'arFire': {
+          // A salvo off one of her anti-aircraft rocket launchers (the Hood's
+          // UP, the Hyuga's 12 cm): the launcher laid on its bearing and
+          // elevation, and its tubes going off one after another, each with
+          // its flash and a gout of smoke out of the back. The rockets are
+          // drawn off the wire.
+          const view = this.scene.shipViews.get(ev.ship);
+          const AR = view?.cls?.aaRockets;
+          const mount = view?.rocketMounts?.[ev.m];
+          const p = mount?.getWorldPosition(new THREE.Vector3());
+          const at = p ? { x: p.x, y: p.y + 1.1, z: p.z } : { x: ev.x, y: ev.y, z: ev.z };
+          const cu = Math.cos(ev.up || 0.7);
+          const dx = Math.sin(ev.b) * cu, dy = Math.sin(ev.up || 0.7), dz = Math.cos(ev.b) * cu;
+          const reach = AR?.reach || 1;
+          const mx = at.x + dx * reach, my = at.y + dy * reach, mz = at.z + dz * reach;
+          const n = AR?.tubes || 20, gap = AR?.ripple || 0.06;
+          const cal = ev.k === 'up' ? 90 : 70;
+          fx.muzzle(mx, my, mz, ev.b, cal, { x: dx, y: dy, z: dz });
+          audio.rocket(at);
+          for (let j = 0; j < n; j++) {
+            fx.later(j * gap, () => {
+              this.scene.rockets.origin(mx, my, mz);
+              // The flame out of the tube's mouth and the blast out of its
+              // back: a short hot flash and a puff of white each.
+              fx.air.puff(mx, my, mz, dx * 6, dy * 6, dz * 6, { life: 0.12, size: 0.9, grow: 6, burn: 0.98, tone: 0.1 });
+              fx.air.puff(at.x - dx * reach, at.y - dy * reach, at.z - dz * reach,
+                -dx * 5 + (Math.random() - 0.5) * 2, -dy * 3 + 0.6, -dz * 5 + (Math.random() - 0.5) * 2,
+                { life: 3 + Math.random() * 2, size: 1.4, grow: 3.4, burn: 0.04, tone: 0.82 });
+              if (j % 7 === 3) audio.rocket(at);
+            });
+          }
+          break;
+        }
+        case 'thermite':
+          // A 12 cm rocket's burst: its pellets thrown on, burning, in a cone
+          // of white streaks. Heard only close to.
+          fx.thermite(ev.x, ev.y, ev.z, ev.dx, ev.dy, ev.dz, ev.s || 150);
+          if (Math.random() < 0.2) audio.explosion(0.12, { x: ev.x, y: ev.y, z: ev.z });
+          break;
+        case 'upOpen':
+          // The UP's head blown off at the top of its climb and the mine's
+          // parachute out of it: a small puff, and the rocket's case falling.
+          fx.air.puff(ev.x, ev.y, ev.z, 0, 0, 0, { life: 0.1, size: 1.2, grow: 5, burn: 0.95, tone: 0.1 });
+          fx.air.puff(ev.x, ev.y, ev.z, 0, 0.3, 0, { life: 2.4, size: 1.4, grow: 2.2, burn: 0, tone: 0.8 });
+          break;
+        case 'upSnag':
+          // An aeroplane caught on a mine's wire, and the mine dragged down
+          // onto her and going off.
+          fx.flakBurst(ev.x, ev.y, ev.z, 90);
+          fx.debris(ev.x, ev.y, ev.z, 5, 0.6);
+          audio.explosion(0.3, { x: ev.x, y: ev.y, z: ev.z });
+          break;
         case 'torpKill':
           // A torpedo broken up by a bomb going off beside it: a column of
           // white water, and no fish under it any more.
+          fx.underwaterBlast(ev.x, -3, ev.z, ev.kg || 23);
           fx.splash(ev.x, ev.z, 260, { kind: 'bomb' });
           audio.explosion(0.3, { x: ev.x, y: 0, z: ev.z });
           if (ev.ship === this.shipId) this.hud.ribbon('TORPEDO DESTROYED');
@@ -4832,6 +4889,8 @@ export class Battle {
           // is not the fireball but the column it throws up alongside -- taller
           // than anything a gun makes, which is why one hit ends an argument.
           fx.splash(ev.x, ev.z, 620, { kind: 'torp' });
+          // And under the water, the gas of the warhead venting up her side.
+          fx.underwaterBlast(ev.x, -4, ev.z, ev.kg || 300);
           audio.torpHit({ x: ev.x, y: -1, z: ev.z });
           if (ev.air) this.eventLog?.air(ev.owner, 'torpedo', ev.victim);
           if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO HIT', 'cit');
@@ -4918,9 +4977,15 @@ export class Battle {
           // stands up in a column with the shock ring running out from under
           // it. Bigger the shallower it went off, because that is how much of
           // the energy reaches the surface at all.
+          // A Hedgehog's bomb or an RBU's is a fraction of a drum's charge,
+          // and throws up the cube root of that much water.
           const deep = Math.max(0, -(ev.y || 0));
-          const size = 780 * Math.max(0.28, 1 - deep / 70);
+          const kg = ev.kg || 136;
+          const size = 780 * Math.cbrt(kg / 136) * Math.max(0.28, 1 - deep / 70);
           fx.splash(ev.x, ev.z, size, { kind: 'dc' });
+          // And under the water: the flash, the shock and the gas bubble,
+          // pulsing as it climbs.
+          fx.underwaterBlast(ev.x, Math.min(-1, ev.y ?? -15), ev.z, kg);
           audio.depthCharge({ x: ev.x, y: -deep * 0.3, z: ev.z }, deep);
           this.shake = Math.max(this.shake, 0.3 * Math.max(0, 1 - d));
           break;
@@ -11019,6 +11084,8 @@ export class Battle {
       // And everything else that trains: her secondary mountings and her
       // tubes off the snapshot, her light battery off the aircraft overhead.
       view.layMounts(s.se, s.sl, s.tt, this.planesNow, dt, s.te, s.rt, s.rl);
+      // Her anti-aircraft rocket mountings, where the simulation has them.
+      view.layRockets(s.at, s.ae, dt);
       // Her box launchers, up or down.
       if (s.ml) view.layLaunchers(s.ml, dt);
       // Her searchlights: ours off our own hand, so a lamp answers at once;
@@ -11344,7 +11411,7 @@ export class Battle {
         }
         const lb = Math.max(250, (sh.c - 180) / 0.10);
         bombsNow.push({ x, y, z, dx, dy, dz, len: Math.min(3.2, 1.1 + lb * 0.0006), r: Math.min(0.5, 0.12 + lb * 0.00008) });
-      } else if (sh.rk) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz);
+      } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh));
       else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap');
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
     }
@@ -11403,11 +11470,22 @@ export class Battle {
       const prev = b ? (b.charges || []).find((x) => x.i === c.i) : null;
       return {
         i: c.i,
+        k: c.k,
         x: prev ? lerp(c.x, prev.x, t) : c.x,
         y: prev ? lerp(c.y, prev.y, t) : c.y,
         z: prev ? lerp(c.z, prev.z, t) : c.z,
       };
     });
+
+    // And the UP's mines on their parachutes, coming down.
+    {
+      const was = b && b.am ? new Map(b.am.map((m) => [m[0], m])) : null;
+      this.scene.airMinesNow = (a.am || []).map(([i, x, y, z, wire]) => {
+        const p = was && was.get(i);
+        return p ? { i, x: lerp(x, p[1], t), y: lerp(y, p[2], t), z: lerp(z, p[3], t), wire }
+          : { i, x, y, z, wire };
+      });
+    }
 
     // Squadrons are interpolated between snapshots like everything else. They
     // used not to be, and the aeroplane the camera rides was the one thing on

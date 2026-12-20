@@ -38,7 +38,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { box, cyl } from './shipkit.js';
 import { RIG, fitCatapults } from './catapult.js';
-import { arado, jake, kingfisher, walrus, loire, kor1, ro43 } from './planekit.js';
+import { arado, jake, kingfisher, walrus, loire, kor1, ro43, suisei } from './planekit.js';
 
 const P = { steel: 0x6c737b, steelDark: 0x555c64, gunDark: 0x40464d };
 const MATS = {};
@@ -55,6 +55,8 @@ const SCOUT = {
   loire: (car) => loire(car, 0, 0, 0, 0, { spin: true }),
   kor1: (car) => kor1(car, 0, 0, 0, 0, { spin: true }),
   ro43: (car) => ro43(car, 0, 0, 0, 0, { spin: true }),
+  // A wheeled dive bomber on a catapult car, as the Ise and Hyuga flew theirs.
+  suisei: (car) => suisei(car, 0, 0, 0, 0, false, { spin: true }),
 };
 
 // The rails, how far over the turntable the girder carries them.

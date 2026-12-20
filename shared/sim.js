@@ -23,7 +23,7 @@ import {
 } from './dogfight.js';
 import {
   freshAirframe, hitAirframe, stepAirframe, airframeState, flightState,
-  airframeHp, PARTS as AIR_PARTS,
+  airframeHp, PARTS as AIR_PARTS, burnAirframe,
 } from './airframe.js';
 import { crashKind, startFall, fallWire, stepFall } from './crash.js';
 import { stepInfantry, blastInfantry, gunAtMan } from './infantry.js';
@@ -87,6 +87,9 @@ export function createState(world, opts = {}) {
     flares: [],
     // The depth charges in the water, sinking. See stepCharges.
     charges: [],
+    // The UP's aerial mines, hanging on their parachutes with their wires
+    // under them. See stepAirMines.
+    airMines: [],
     // Rounds from aircraft guns, in flight. Small, short-lived and real:
     // see stepBullets.
     bullets: [],
@@ -316,6 +319,9 @@ export function addShip(state, {
     torpMounts: cls.torpedoes ? cls.torpedoes.mounts.map((m) => ({ id: m.id, angle: m.angle, cooldown: 0 })) : [],
     // Her RBU-1200 launchers, if she has them: where each is trained, its
     // reload, and the ripple it is firing, if any. See stepRbu.
+    // Her anti-aircraft rocket mountings, if she has them: trained,
+    // elevated, reloading, firing. See stepAaRockets.
+    arMounts: cls.aaRockets ? cls.aaRockets.mounts.map((m) => ({ id: m.id, angle: m.rest ?? m.angle, elev: cls.aaRockets.stow, cooldown: 0, ripple: null })) : [],
     rbuMounts: cls.rbu ? cls.rbu.mounts.map((m) => ({ id: m.id, angle: m.rest ?? m.angle, elev: cls.rbu.fixed ? rbuFlight(cls.rbu, cls.rbu.range).elev : 0, cooldown: 0, ripple: null })) : [],
     // The depth charge gear. `dcLeft` is how many charges are still in the
     // stowage, `dcMounts` is a reload clock per rack and per thrower, `dcSet`
@@ -8443,6 +8449,7 @@ function stepShells(state, dt) {
     // A round fused for a time of flight goes off where it is when the fuse
     // runs out: the black burst in the sky that is nearly every round of
     // heavy anti-aircraft fire ever fired. See dpAirSalvo.
+    if (sh.fuse && sh.life >= sh.fuse && sh.aar) { aaRocketBurst(state, sh); continue; }
     if (sh.fuse && sh.life >= sh.fuse) {
       state.events.push({ e: 'airburst', x: r(sh.x), y: r(sh.y), z: r(sh.z), cal: sh.caliber });
       if (sh.fromBattery || sh.gunship) batteryFlakBurst(state, sh);
@@ -10919,7 +10926,8 @@ function stepTorpedoes(state, dt) {
         openHull(state, target, hole,
           (34 + state.rng() * 30) * TORP_RENT * (1 - reduction) * rent, side, 4 + state.rng() * 2.5);
         if (owner) owner.ribbons.torps++;
-        state.events.push({ e: 'torpHit', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner, ...(tp.aerial ? { air: 1 } : {}) });
+        state.events.push({ e: 'torpHit', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner, ...(tp.aerial ? { air: 1 } : {}),
+          kg: (TORPEDOES[tp.kind] || {}).warhead || 300 });
         // And the column of water it throws up her side, which is a wave like
         // any other to whatever is lying alongside.
         waterBlow(state, tp.x, tp.z, 620);
@@ -12403,6 +12411,9 @@ function fireRbuBomb(state, ship, cls, spec, m, i, aim0, k) {
     asw: {
       set: aim.set, sink: R.sink, arming: R.arming, damage: R.damage,
       lethal: R.lethal, hurt: R.hurt, kill: R.kill, contact: !!R.contact,
+      // Its charge, kilograms of TNT or as good as: what the bubble it
+      // blows under the sea is drawn from (see uwblast.js).
+      kg: R.kg ?? (R.ring ? 20 : Math.round(23 * (R.caliber / 212) ** 3)),
     },
   });
   if (k === 0) {
@@ -12426,15 +12437,307 @@ function rbuSplash(state, sh) {
     if (tp.dead || tp.aboard || tp.kaiten?.phase === 'push' || tp.air > 0 || tp.team === sh.team) continue;
     if (dist(tp.x, tp.z, sh.x, sh.z) > A.kill) continue;
     tp.dead = true;
-    state.events.push({ e: 'torpKill', x: r(tp.x), z: r(tp.z), i: tp.id, ship: sh.owner });
+    state.events.push({ e: 'torpKill', x: r(tp.x), z: r(tp.z), i: tp.id, ship: sh.owner, kg: A.kg });
   }
   state.charges.push({
     id: eid(), owner: sh.owner, team: sh.team,
     x: sh.x, z: sh.z, y: 0,
     set: A.set, sink: A.sink, arming: A.arming,
     damage: A.damage, lethal: A.lethal, hurt: A.hurt, contact: A.contact,
-    age: 0,
+    age: 0, k: A.contact ? 'hh' : 'rbu', kg: A.kg,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Anti-aircraft rockets
+// ---------------------------------------------------------------------------
+//
+// Two answers to the aeroplane that both navies tried and neither kept: a
+// box of rocket tubes that trains and elevates like a gun and throws its
+// whole load at once, so that a sky a gun would put one burst in gets a
+// sheaf of them.
+//
+// The Hyuga's and the Ise's 12 cm 28-tube launchers of 1944: each rocket
+// an incendiary shrapnel round (the "funshindan"), fused for a time of
+// flight, that burst ahead of an aeroplane and threw a cone of burning
+// thermite pellets on along its own line -- a shotgun cartridge of fire.
+//
+// The Royal Navy's UP, the Unrotated Projectile, of 1940: a 7-inch rocket
+// that went up a thousand feet or so and there threw out a small mine on a
+// parachute, with four hundred feet of piano wire hanging under it and a
+// second parachute at its foot. An aeroplane that flew into the wire
+// dragged the mine down onto its wing, and the mine went off there. Twenty
+// of them at once was a curtain in the sky in front of a torpedo bomber's
+// run; the Hood carried five such mountings in May 1941.
+//
+// Each mounting is laid by its own crew on the aeroplane it would rather
+// shoot at, trained and elevated at its own rates (the wire carries both,
+// so the box is seen to come round and up), and fires when it is on, then
+// is reloaded by hand: `reload` seconds, tube by tube.
+
+/** A rocket's line to an aeroplane, led for its flight: bearing, elevation, time to the burst. */
+function aaRocketSolution(AR, at, air, lead = 0, ship = null) {
+  let av = airMotion(air.a);
+  // An aeroplane making her run on this ship is going to come at her, not
+  // on along the line she happens to be flying as she lines up: a curtain
+  // is laid across her run.
+  if (AR.mine && ship && closingOn(air.a, av, ship) > 0.5) {
+    const sp = Math.hypot(av.vx, av.vz);
+    const b = headingTo(air.a.x, air.a.z, ship.x, ship.z);
+    av = { vx: Math.sin(b) * sp, vy: av.vy, vz: Math.cos(b) * sp };
+  }
+  const v = AR.speed;
+  let tx = air.a.x, ty = air.y, tz = air.a.z, T = 0;
+  for (let k = 0; k < 3; k++) {
+    T = Math.hypot(tx - at.x, ty - at.y, tz - at.z) / v;
+    tx = air.a.x + av.vx * (T + lead);
+    ty = air.y + av.vy * (T + lead);
+    tz = air.a.z + av.vz * (T + lead);
+  }
+  // A mine is thrown out over where she will be, high enough that its
+  // wire hangs down past her: an aeroplane letting down onto her run is
+  // not aimed at where she is but where she is going, and she cannot be
+  // much under the sea's height.
+  if (AR.mine) ty = clamp(Math.min(ty, air.y), 25, AR.mine.ceiling) + AR.mine.wire * 0.7;
+  T = Math.max(0.4, Math.hypot(tx - at.x, ty - at.y, tz - at.z) / v);
+  const vh = Math.hypot(tx - at.x, tz - at.z) / T;
+  const vy = (ty - at.y) / T + (G * T) / 2;
+  return { x: tx, y: ty, z: tz, T, b: headingTo(at.x, at.z, tx, tz), up: Math.atan2(vy, vh), vh, vy };
+}
+
+/** How squarely an aeroplane is flying at a ship: 1 straight at her, 0 across, -1 away. */
+function closingOn(a, av, ship) {
+  const sp = Math.hypot(av.vx, av.vz);
+  const d = Math.hypot(ship.x - a.x, ship.z - a.z);
+  if (sp < 1 || d < 1) return 0;
+  return (av.vx * (ship.x - a.x) + av.vz * (ship.z - a.z)) / (sp * d);
+}
+
+/** The aeroplane a rocket mounting would rather be laid on, with its solution. */
+function aaRocketTarget(state, ship, AR, spec) {
+  const stops = gunLimits(AR);
+  const w = mountWorldPos(ship, spec);
+  const at = { x: w.x, y: spec.my ?? 10, z: w.z };
+  let best = null;
+  const consider = (a, y) => {
+    const d = Math.hypot(a.x - at.x, y - at.y, a.z - at.z);
+    if (d > AR.range || d < (AR.minRange || 150)) return;
+    if (best && d >= best.d) return;
+    const s = aaRocketSolution(AR, at, { a, y }, AR.mine ? AR.mine.lead : 0, ship);
+    if (!mountBears(ship, spec, s.b)) return;
+    const local = wrapAngle(s.b - ship.heading);
+    const up = s.up - deckTilt(ship, local);
+    if (up > stops.max || up < stops.min) return;
+    // A curtain is for an aeroplane coming low and coming in; one far over
+    // it, or going away, is a gun's.
+    if (AR.mine && (y > AR.mine.ceiling || closingOn(a, airMotion(a), ship) < 0.2)) return;
+    best = { a, y, d, s, local, up };
+  };
+  const ordered = orderedAir(state, ship);
+  if (ordered) { consider(ordered, ordered.y ?? 200); if (best) return best; }
+  for (const p of state.planes || []) {
+    if (p.dead || p.team === ship.team || !mayHurt(state, ship.team, p) || p.phase === 'landing') continue;
+    consider(p, p.y ?? 200);
+  }
+  for (const bm of state.bombers || []) {
+    if (!bm.alive || bm.team === ship.team) continue;
+    consider(bm, bm.y ?? 3000);
+  }
+  return best;
+}
+
+/** Her rocket mountings, laid and fired by their own crews. */
+function stepAaRockets(state, ship, dt) {
+  const cls = shipClass(ship);
+  const AR = cls.aaRockets;
+  if (!AR || !ship.arMounts || !ship.arMounts.length) return;
+  if (gunsDrowned(ship)) return;
+  const stops = gunLimits(AR);
+  ship.arMounts.forEach((m, i) => {
+    const spec = AR.mounts[m.id];
+    if (m.cooldown > 0) m.cooldown -= dt;
+    if (m.ripple) { stepAaRipple(state, ship, cls, spec, m, i, dt); return; }
+    m.look = (m.look || 0) - dt;
+    if (m.look <= 0) {
+      m.look = 0.3;
+      m.want = mountOff(ship, 'ar', i) ? null : aaRocketTarget(state, ship, AR, spec);
+    }
+    const want = m.want && (m.want.a.dead || (m.want.a.alive === false)) ? null : m.want;
+    const rest = spec.rest ?? spec.angle;
+    if (!want) {
+      m.angle = trainWithin(m.angle, rest, AR.traverse * dt, spec);
+      const e0 = m.elev ?? AR.stow;
+      m.elev = e0 + clamp(AR.stow - e0, -AR.climb * dt, AR.climb * dt);
+      return;
+    }
+    // Laid afresh every tick off where she is now: the solution the crew
+    // are winding their handwheels onto.
+    const w = mountWorldPos(ship, spec);
+    const s = aaRocketSolution(AR, { x: w.x, y: spec.my ?? 10, z: w.z }, want, AR.mine ? AR.mine.lead : 0, ship);
+    const local = wrapAngle(s.b - ship.heading);
+    const up = clamp(s.up - deckTilt(ship, local), stops.min, stops.max);
+    m.angle = trainWithin(m.angle, local, AR.traverse * dt, spec);
+    const e0 = m.elev ?? AR.stow;
+    m.elev = e0 + clamp(up - e0, -AR.climb * dt, AR.climb * dt);
+    if (m.cooldown > 0) return;
+    if (Math.abs(angleDelta(m.angle, local)) > 0.04 || Math.abs(m.elev - up) > 0.04) return;
+    if (!orderGiven(state, ship, 'aa')) return;
+    m.ripple = { left: AR.tubes, next: 0, air: want };
+    m.cooldown = AR.reload;
+    state.events.push({
+      e: 'arFire', ship: ship.id, m: i, b: r(s.b * 1000) / 1000, up: r(m.elev * 1000) / 1000,
+      x: r(w.x), y: r(spec.my ?? 10), z: r(w.z), k: AR.kind,
+    });
+  });
+}
+
+/** The next rockets of a salvo out of their tubes, on the mounting's lay. */
+function stepAaRipple(state, ship, cls, spec, m, i, dt) {
+  const AR = cls.aaRockets;
+  const rp = m.ripple;
+  rp.next -= dt;
+  while (rp.left > 0 && rp.next <= 0) {
+    fireAaRocket(state, ship, cls, spec, m, AR.tubes - rp.left, rp.air);
+    rp.left--;
+    rp.next += AR.ripple;
+  }
+  if (rp.left <= 0) m.ripple = null;
+}
+
+/**
+ * One rocket off its tube along the line the box is laid on, scattered as an
+ * unrotated rocket is (they wandered: `scatter` radians), and fused for the
+ * time of flight to its burst, give or take its fuse.
+ */
+function fireAaRocket(state, ship, cls, spec, m, k, air) {
+  const AR = cls.aaRockets;
+  const rng = flakRng(state);
+  const b = ship.heading + m.angle;
+  const up = m.elev + deckTilt(ship, m.angle);
+  const w = mountWorldPos(ship, spec);
+  // Which tube: across the box and up it, so the sheaf leaves from its face.
+  const cols = AR.cols || 4, rows = Math.ceil(AR.tubes / cols);
+  const cx = ((k % cols) - (cols - 1) / 2) * (AR.pitch || 0.2);
+  const cy = (Math.floor(k / cols) - (rows - 1) / 2) * (AR.pitch || 0.2);
+  const reach = AR.reach ?? 1;
+  const ox = Math.sin(b) * reach * Math.cos(up) + Math.cos(b) * cx;
+  const oz = Math.cos(b) * reach * Math.cos(up) - Math.sin(b) * cx;
+  const oy = Math.sin(up) * reach + cy * Math.cos(up);
+  const db = clamp(gauss(rng), -2.5, 2.5) * AR.scatter;
+  const de = clamp(gauss(rng), -2.5, 2.5) * AR.scatter;
+  const bb = b + db, ee = up + de;
+  // Fused for the solution's time: where its burst was meant to be. Its
+  // motor burns out at the speed that arc wants (the line's length over
+  // its time, and what gravity takes on the way up): leaving at the book
+  // speed, along a line laid for an arc, the sheaf fell short of it.
+  const at = { x: w.x + ox, y: (spec.my ?? 10) + oy, z: w.z + oz };
+  const live = air && !air.a.dead && air.a.alive !== false;
+  const sol = live ? aaRocketSolution(AR, at, air, AR.mine ? AR.mine.lead : 0, ship) : null;
+  const T = sol ? sol.T : AR.range / AR.speed;
+  const v = (sol ? Math.hypot(sol.vh, sol.vy) : AR.speed) * (1 + clamp(gauss(rng), -2, 2) * 0.015);
+  fireShell(state, {
+    id: eid(), owner: ship.id, team: ship.team, rocket: true, rk: AR.kind === 'up' ? 'up' : 'aa12',
+    x: at.x, y: at.y, z: at.z,
+    vx: Math.sin(bb) * Math.cos(ee) * v, vz: Math.cos(bb) * Math.cos(ee) * v, vy: Math.sin(ee) * v,
+    g: G, spec: AR.shells.he, caliber: AR.caliber, classId: cls.id, life: 0,
+    fuse: T * (1 + clamp(gauss(rng), -2, 2) * (AR.fuseError ?? 0.04)),
+    aar: AR.kind,
+  });
+  ship.lastFiredAt = state.t;
+}
+
+/**
+ * A rocket's fuse running out. A thermite round throws its pellets on along
+ * its line and sets alight what they meet; an UP rocket throws out its mine,
+ * which hangs on its parachute with its wire under it (see stepAirMines).
+ */
+function aaRocketBurst(state, sh) {
+  const cls = SHIP_CLASSES[sh.classId];
+  const AR = cls && cls.aaRockets;
+  if (!AR) return;
+  if (sh.aar === 'up') {
+    const M = AR.mine;
+    state.airMines.push({
+      id: eid(), owner: sh.owner, team: sh.team, x: sh.x, y: sh.y, z: sh.z,
+      wire: M.wire, sink: M.sink, hit: M.hit, snag: M.snag, age: 0, life: M.life,
+    });
+    state.events.push({ e: 'upOpen', x: r(sh.x), y: r(sh.y), z: r(sh.z) });
+    return;
+  }
+  const B = AR.burst;
+  const v = Math.hypot(sh.vx, sh.vy, sh.vz) || 1;
+  const ux = sh.vx / v, uy = sh.vy / v, uz = sh.vz / v;
+  state.events.push({
+    e: 'thermite', x: r(sh.x), y: r(sh.y), z: r(sh.z),
+    dx: r(ux * 100) / 100, dy: r(uy * 100) / 100, dz: r(uz * 100) / 100, s: r(v),
+  });
+  for (const { q, heavy } of airborne(state)) {
+    if (q.team === sh.team || !mayHurt(state, sh.team, q)) continue;
+    const y = heavy ? q.y : (q.y ?? 220);
+    const dx = q.x - sh.x, dy = y - sh.y, dz = q.z - sh.z;
+    const d = Math.hypot(dx, dy, dz);
+    const span = heavy ? 30 : 8 * Math.sqrt(Math.max(1, q.count || 1));
+    const near = Math.max(0, d - span);
+    // The pellets go on along the rocket's line, a cone of them: behind the
+    // burst there is little but its smoke.
+    const ahead = d > 1 ? (dx * ux + dy * uy + dz * uz) / d : 1;
+    const reachR = B.r * (ahead > 0.5 ? 1 : ahead > -0.2 ? 0.6 : 0.3);
+    if (near >= reachR) continue;
+    const k = (1 - near / reachR) ** 1.3;
+    const dmg = B.hit * k;
+    if (heavy) hurtBomber(state, q, dmg * 0.1, 'flak');
+    else { hurtFlight(state, q, dmg, 'flak'); q.flakAt = state.t; }
+    // And burning: the thermite in her, wherever the pellets went in.
+    const a = q.aimed;
+    if (a && a.alive && state.rng() < B.fire * k && burnAirframe(a, state.rng(), state.rng())) {
+      state.events.push({ e: 'planeFire', i: q.id, x: r(q.x), z: r(q.z), team: q.team });
+    }
+  }
+}
+
+/**
+ * The UP's mines, coming down on their parachutes with their wires under
+ * them, and the aeroplanes that fly into a wire: she drags the mine down
+ * onto her and it goes off there. Gone into the sea, or out of their time,
+ * they are gone.
+ */
+function stepAirMines(state, dt) {
+  if (!state.airMines || !state.airMines.length) return;
+  const air = airborne(state);
+  const out = [];
+  for (const mn of state.airMines) {
+    mn.age += dt;
+    mn.y -= mn.sink * dt;
+    if (state.wind) { mn.x += state.wind.x * 0.5 * dt; mn.z += state.wind.z * 0.5 * dt; }
+    if (mn.y < 2 || mn.age > mn.life) continue;
+    let caught = null;
+    for (const { q, heavy } of air) {
+      if (q.team === mn.team || (heavy ? !q.alive : q.dead)) continue;
+      const qy = heavy ? q.y : (q.y ?? 220);
+      if (qy > mn.y + 3 || qy < mn.y - mn.wire - 3) continue;
+      // Where she was a tick ago and where she is: did that line pass the wire?
+      const v = airMotion(q);
+      const px = q.x - v.vx * dt, pz = q.z - v.vz * dt;
+      const ex = q.x - px, ez = q.z - pz;
+      const L2 = ex * ex + ez * ez;
+      const t = L2 > 1e-6 ? clamp(((mn.x - px) * ex + (mn.z - pz) * ez) / L2, 0, 1) : 1;
+      if (t <= 0) continue;
+      const d = Math.hypot(px + ex * t - mn.x, pz + ez * t - mn.z);
+      const span = heavy ? 30 : 8 * Math.sqrt(Math.max(1, q.count || 1));
+      if (d > Math.max(mn.snag, span)) continue;
+      // A formation is aeroplanes with air between them: inside its spread,
+      // the wire finds one of them as often as their wings fill it.
+      if (d > mn.snag && state.rng() > (mn.snag * Math.max(1, q.count || 1)) / (span * 2.2)) continue;
+      caught = { q, heavy, y: qy };
+      break;
+    }
+    if (!caught) { out.push(mn); continue; }
+    const { q, heavy, y } = caught;
+    state.events.push({ e: 'upSnag', x: r(q.x), y: r(y), z: r(q.z), i: q.id });
+    if (heavy) hurtBomber(state, q, mn.hit * 0.3, 'flak');
+    else { hurtFlight(state, q, mn.hit, 'flak'); q.flakAt = state.t; }
+  }
+  state.airMines = out;
 }
 
 // ---------------------------------------------------------------------------
@@ -12638,7 +12941,7 @@ export function dropCharges(state, ship, only = null) {
       y: 0,
       set: ship.dcSet || D.set,
       sink: D.sink, arming: D.arming,
-      damage: D.damage, lethal: D.lethal, hurt: D.hurt,
+      damage: D.damage, lethal: D.lethal, hurt: D.hurt, k: 'dc', kg: D.kg ?? 136,
       // How long it has been in the water, so a charge whose hydrostat never
       // fires is not in the sea for the rest of the battle.
       age: 0,
@@ -12819,7 +13122,7 @@ function contactHull(state, c) {
 }
 
 function burstCharge(state, c) {
-  state.events.push({ e: 'dcBurst', x: c.x, y: c.y, z: c.z, owner: c.owner });
+  state.events.push({ e: 'dcBurst', x: c.x, y: c.y, z: c.z, owner: c.owner, k: c.k, kg: c.kg });
   // Against the foot of a sea wall, the shock goes into the concrete.
   if (state.world.works?.walls?.length && (c.y || 0) > -25 && wallAt(state.world, c.x, c.z, 25)) {
     landStrike(state, c.x, c.z, 0.45, 'bomb', 1);
@@ -24937,6 +25240,7 @@ export function step(state, dt = DT) {
       stepCiws(state, ship, dt);
       stepRbu(state, ship, dt);
     }
+    stepAaRockets(state, ship, dt);
     stepDrowning(state, ship, dt);
     if (!ship.aiIdle) stepDepthAttack(state, ship, dt);
     stepSwamp(state, ship, dt);
@@ -24952,6 +25256,7 @@ export function step(state, dt = DT) {
   stepMissiles(state, dt);
   stepChaff(state, dt);
   stepCharges(state, dt);
+  stepAirMines(state, dt);
   stepPlanes(state, dt);
   stepRearGunners(state, dt);
   stepDoorGuns(state, dt);
