@@ -207,6 +207,30 @@ export function arsenal(cls) {
     });
     lightAt += g.mounts.length;
   }
+  // Her anti-aircraft rocket launchers (the Hyuga's 12 cm, the Hood's UP),
+  // a part of their own as every other weapon has: laid and fired by their
+  // own crews (see stepAaRockets in sim.js), a ripple of the whole box at an
+  // aeroplane's run. The row reads where they bear like any battery's.
+  if (cls.aaRockets) {
+    const A = cls.aaRockets;
+    const n = A.mounts.length;
+    rows.push({
+      name: A.name,
+      caliber: A.caliber,
+      barrels: n * A.tubes,
+      mounts: n,
+      reload: A.reload,
+      range: A.range,
+      role: 'aa',
+      pen: null,
+      band: 'AA rockets',
+      note: `${n} ${n === 1 ? 'launcher' : 'launchers'} of ${A.tubes} tubes · `
+        + (A.kind === 'up' ? 'parachute mines on wires' : 'thermite shrapnel, burst ahead of her')
+        + ' · laid by their own crews',
+      specs: A.mounts.map((m) => ({ ...m, guns: A.tubes })),
+      aaRockets: true,
+    });
+  }
   if (cls.torpedoes) {
     const T = cls.torpedoes;
     rows.push({

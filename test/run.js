@@ -8556,6 +8556,22 @@ check("the Sovremenny's RBU-1000s break up torpedoes running at her", () => {
   assert.ok(kills > 0, 'her RBUs broke up no torpedo');
 });
 
+check('every ship with AA rocket launchers lists them as a part of their own in the arsenal', () => {
+  const ships = Object.values(SHIP_CLASSES).filter((c) => c.aaRockets);
+  assert.ok(ships.length >= 2, 'fewer than two classes carry AA rockets');
+  for (const cls of ships) {
+    const rows = arsenal(cls).filter((r) => r.band === 'AA rockets');
+    assert.equal(rows.length, 1, `the ${cls.name} has ${rows.length} AA rocket rows`);
+    const [row] = rows;
+    assert.equal(row.specs.length, cls.aaRockets.mounts.length, `the ${cls.name}'s rocket row misses launchers`);
+    assert.equal(row.barrels, cls.aaRockets.mounts.length * cls.aaRockets.tubes);
+    assert.equal(row.role, 'aa');
+    // Not folded into her light battery.
+    assert.ok(!arsenal(cls).some((r) => r.band === 'Light battery' && r.caliber === cls.aaRockets.caliber),
+      `the ${cls.name}'s rockets are also listed with her guns`);
+  }
+});
+
 check('every ship with rocket launchers can have one taken over, laid by hand and fired on the trigger', () => {
   const ships = Object.values(SHIP_CLASSES).filter((c) => c.rbu);
   assert.ok(ships.length >= 2, 'fewer than two classes carry rocket launchers');

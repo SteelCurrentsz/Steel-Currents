@@ -822,6 +822,8 @@ function batteryKind(row) {
   if (row.charges) return 'dc';
   // And the Kaiten on her deck: the word is given and the next goes off.
   if (row.kaiten) return 'kaiten';
+  // Her AA rocket launchers: nobody is put at one from here.
+  if (row.aaRockets) return 'ar';
   return null;
 }
 
@@ -991,7 +993,8 @@ export class Battle {
       this.armsBoard.onPick((i) => (batteryKind(row) === 'dc'
         ? this.dropCharges(i)
         : batteryKind(row) === 'kaiten' ? this.launchKaiten()
-          : this.manGun(batteryKind(row), i, row)));
+          : batteryKind(row) === 'ar' ? this.hud.alert('Laid and fired by her own crews')
+            : this.manGun(batteryKind(row), i, row)));
     });
     // And an aeroplane's own armament: pressing a turret puts you in it, and
     // pressing the one you are in gets you out again.
