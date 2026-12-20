@@ -8,12 +8,13 @@
 // frame, in the US Navy's 1943 tri-colour with the star-and-bar, the same as
 // the Hellcat she flies with (see hellcatModel.js).
 import * as THREE from '../../../vendor/three.module.js';
-import { decodePiece, weldPieces, paintedMaterial, USN } from './sculptKit.js';
+import { decodePiece, weldPieces, paintedMaterial, texturedMaterial, atlasTexture, USN } from './sculptKit.js';
 import { fitBombTo } from './bombModel.js';
 
 // Fetched by loadDauntless() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
 let PIECES = null;
+let ATLAS = null, TEXTURE = null;
 /** Her measurements -- hinges, guns, where she breaks -- once loadDauntless() is in. */
 export let DAUNTLESS = null;
 let loading = null;
@@ -22,6 +23,8 @@ export function loadDauntless() {
   loading ||= import('./dauntlessModel.data.js').then((m) => {
     PIECES = m.DAUNTLESS_PIECES;
     DAUNTLESS = m.DAUNTLESS_META;
+    ATLAS = m.DAUNTLESS_ATLAS || null;
+    TEXTURE = m.DAUNTLESS_TEXTURE || null;
   }, (e) => { loading = null; throw e; });
   return loading;
 }
@@ -64,12 +67,16 @@ export function dauntlessGeometries() {
   // Her bombs are the game's bomb (see bombModel.js), where hers hung.
   for (const k of ['store', 'bombL', 'bombR']) raw[k] = fitBombTo(raw[k]);
   GEOS = { ...raw };
-  GEOS.body = weldPieces(raw.body, raw.lugs);
-  GEOS.wingOutL = weldPieces(raw.wingOutL, raw.rackL);
-  GEOS.wingOutR = weldPieces(raw.wingOutR, raw.rackR);
-  GEOS.lod = weldPieces(raw.lod, raw.lugs);
-  GEOS.lodOutL = weldPieces(raw.lodOutL, raw.rackL);
-  GEOS.lodOutR = weldPieces(raw.lodOutR, raw.rackR);
+  // The sculpt's racks and lugs came as pieces of their own; her model has
+  // them built into her wings and her belly already.
+  if (raw.lugs) {
+    GEOS.body = weldPieces(raw.body, raw.lugs);
+    GEOS.wingOutL = weldPieces(raw.wingOutL, raw.rackL);
+    GEOS.wingOutR = weldPieces(raw.wingOutR, raw.rackR);
+    GEOS.lod = weldPieces(raw.lod, raw.lugs);
+    GEOS.lodOutL = weldPieces(raw.lodOutL, raw.rackL);
+    GEOS.lodOutR = weldPieces(raw.lodOutR, raw.rackR);
+  }
   return GEOS;
 }
 
@@ -126,6 +133,12 @@ let MAT = null;
 /** The one material every piece of every Dauntless is drawn with. */
 export function dauntlessMaterial() {
   if (MAT) return MAT;
+  if (ATLAS) {
+    // KOG_THORNS's SBD-5, in her own pictures.
+    MAT = texturedMaterial('sbd-skin', { map: atlasTexture(TEXTURE), ...ATLAS,
+      shine: 'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : 0.35' });
+    return MAT;
+  }
   MAT = paintedMaterial('sbd-paint', 'sbdPaint', paint(),
     'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : (vSTag > 6.5 && vSTag < 7.5 ? 1.4 : 0.35)');
   return MAT;

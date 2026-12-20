@@ -404,7 +404,7 @@ const ROLE_NAME = {
 /** What each machine's forward guns are, so the tracer is the right tracer. */
 const GUN_CALIBRE = {
   seafire: 20,        // two Hispanos and four Brownings in the wings
-  corsair: 12.7,      // six fifties in the wings
+  corsair: 20,        // four 20 mm in her wings (the F4U-1C the model is)
   a5m: 7.7,           // two Type 89s in the top of her fuselage
   b4y: 7.7,           // her gunner's Type 92: she has no gun forward
   d373: 7.5,          // two MAC 1934s in the wings
@@ -464,7 +464,7 @@ const GUN_CALIBRE = {
  * we have got round to drawing her.
  */
 const GUN_COUNT = {
-  seafire: 2, firefly: 4, corsair: 6, a5m: 2, b4y: 1, val: 2, tenzan: 1,
+  seafire: 2, firefly: 4, corsair: 4, a5m: 2, b4y: 1, val: 2, tenzan: 1,
   d373: 2, ln401: 1, pl7: 1, re2001: 2, re2001g: 2,
   hellcat: 6, wildcat: 4, dauntless: 2, avenger: 2, devastator: 1, mitchell: 1, f18: 1, f35: 1, rafale: 1, nh90: 1, su33: 1, mig29k: 1, su25: 2, ka52: 1, sh60: 1, ka27: 1, arado: 3, kingfisher: 1, besson: 1, loire: 1, walrus: 1, kor1: 1, ro43: 1,
   zero: 4, suisei: 2, b5n: 1, jake: 1,
@@ -9587,7 +9587,8 @@ export class Battle {
       if (!m) continue;
       const far = Math.hypot(m.elements[12] - eye.x, m.elements[13] - eye.y, m.elements[14] - eye.z);
       if (far > 1500) continue;
-      this.scene.gunFlashes.fire(`${pl.i}/rear/${i}`, m, [[0, 0.06, 0.88]], vel, 7.7,
+      // At the muzzle, where its tracer starts (see rearMuzzle).
+      this.scene.gunFlashes.fire(`${pl.i}/rear/${i}`, m, [[-g.muzzle[0], g.muzzle[1], -g.muzzle[2]]], vel, 7.7,
         this.scene.effects, dt, i === 0 && far < 400);
     }
   }

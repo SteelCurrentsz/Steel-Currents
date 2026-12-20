@@ -17,6 +17,7 @@
 // roundels above and below the wing and on her sides with a white surround,
 // a brown airscrew with yellow tips, and her canopy glazed and shut.
 import * as THREE from '../../../vendor/three.module.js';
+import { decodePiece, texturedMaterial, atlasTexture } from './sculptKit.js';
 
 // Her sculpt is several hundred kilobytes, and nothing on the title screen
 // flies her, so it is not imported with the rest of the game: it is fetched by
@@ -24,6 +25,7 @@ import * as THREE from '../../../vendor/three.module.js';
 // shipyard can want her -- and a captain is not kept at the loading screen
 // for an aeroplane he has not yet seen.
 let ZERO_PIECES = null;
+let ATLAS = null, TEXTURE = null;
 /** Her measurements -- hinges, guns, where she breaks -- once loadZero() is in. */
 export let ZERO = null;
 let loading = null;
@@ -38,9 +40,14 @@ export function loadZero() {
     // tail. The sculpt's own numbers swung the mains a hundred degrees and lifted
     // them three tenths of a metre, which put both wheels up through the top of
     // the wing at the root.
-    Object.assign(meta.gearL, { up: 1.35, tuck: 0.55, slide: -0.3 });
-    Object.assign(meta.gearR, { up: -1.65, tuck: 0.4, slide: -0.4 });
-    Object.assign(meta.gearT, { up: 1.2, tuck: 0.25, slide: 0 });
+    // (Waroxed's model, built by build/plane-remodel.mjs, comes with its own.)
+    if (!meta.remodel) {
+      Object.assign(meta.gearL, { up: 1.35, tuck: 0.55, slide: -0.3 });
+      Object.assign(meta.gearR, { up: -1.65, tuck: 0.4, slide: -0.4 });
+      Object.assign(meta.gearT, { up: 1.2, tuck: 0.25, slide: 0 });
+    }
+    ATLAS = m.ZERO_ATLAS || null;
+    TEXTURE = m.ZERO_TEXTURE || null;
     ZERO_PIECES = m.ZERO_PIECES;
     ZERO = meta;
   }, (e) => { loading = null; throw e; });
@@ -95,7 +102,7 @@ let GEOS = null;
 export function zeroGeometries() {
   if (GEOS) return GEOS;
   GEOS = {};
-  for (const [k, b64] of Object.entries(ZERO_PIECES)) GEOS[k] = decode(b64);
+  for (const [k, b64] of Object.entries(ZERO_PIECES)) GEOS[k] = b64.startsWith('x1:') ? decodePiece(b64) : decode(b64);
   return GEOS;
 }
 
@@ -172,6 +179,12 @@ let MAT = null;
  */
 export function zeroMaterial() {
   if (MAT) return MAT;
+  if (ATLAS) {
+    // Waroxed's A6M2, in her own picture.
+    MAT = texturedMaterial('zero-skin', { map: atlasTexture(TEXTURE), ...ATLAS,
+      shine: 'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : 0.45' });
+    return MAT;
+  }
   MAT = new THREE.MeshPhongMaterial({
     color: 0xffffff, specular: 0x3a4046, shininess: 34, side: THREE.DoubleSide,
   });
@@ -215,6 +228,10 @@ export function zeroSegOf(x, y, z) {
   if (z < ZERO.breaks.tail[2]) return 'tail';
   const ax = Math.abs(x);
   if (ax > Math.abs(ZERO.breaks.wingOutR[0])) return x > 0 ? 'wingOutR' : 'wingOutL';
+  if (ZERO.remodel) {
+    if (ax > Math.abs(ZERO.breaks.wingInR[0]) && y < ZERO.breaks.wingInR[1] + 0.5) return x > 0 ? 'wingInR' : 'wingInL';
+    return 'body';
+  }
   if (ax > 0.95 && y < 2.1) return x > 0 ? 'wingInR' : 'wingInL';
   return 'body';
 }

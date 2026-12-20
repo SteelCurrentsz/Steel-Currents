@@ -1,12 +1,14 @@
-// The owner's F6F Hellcat, as the game draws her.
+// The F6F Hellcat, as the game draws her.
 //
-// build/hellcat-source.mjs turns the sculpt into pieces -- her body, her tail,
-// each wing in two at the sto-wing's hinge, her airscrew and the three legs
-// built for her -- every point tagged with what it is. This decodes them and
-// paints her in the shader, off the point in her own frame, the way
-// bf109Model.js paints the Messerschmitt: the US Navy's 1943 tri-colour, sea
-// blue over intermediate blue over white, with the star-and-bar on her sides,
-// on top of her port wing and under her starboard one.
+// build/plane-remodel.mjs (KINDS.hellcat) cuts the owner's model -- KojfDiscord's
+// F6F-5N, none of its pictures or decals used -- into her pieces: her body,
+// her tail, each wing in two at the sto-wing's hinge, her airscrew and her own
+// three legs, swung down off where the model stows them, every point tagged
+// with what it is, the structure inside her laid in. This decodes them and
+// paints her in the shader, off the point in her own frame: the US Navy's
+// 1943 tri-colour, sea blue over intermediate blue over white, with the
+// star-and-bar on her sides, on top of her port wing and under her starboard
+// one, where her meta's `marks` put them.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, paintedMaterial, USN } from './sculptKit.js';
 
@@ -45,6 +47,7 @@ export function hellcatHinge(name) {
   return s ? s.at : [0, 0, 0];
 }
 
+const AXIS = new THREE.Vector3();
 let GEOS = null;
 /** Every piece of her, decoded once and shared by everything that draws her. */
 export function hellcatGeometries() {
@@ -57,7 +60,7 @@ export function hellcatGeometries() {
 
 const f = (v) => v.toFixed(5);
 // The paint is laid out in the level frame she was measured in -- see
-// build/hellcat-source.mjs -- so her points are turned back down before
+// build/plane-remodel.mjs -- so her points are turned back down before
 // anything is read off them. Her moving parts are written about their own
 // hinges and are painted by what they are, not where.
 const paint = () => /* glsl */`
@@ -71,18 +74,19 @@ vec3 hcPaint(float tag, vec3 q, vec3 n0) {
   // The blades, black, with the yellow tips that keep a deck crew's heads on.
   if (tag > 9.5) return ${USN.TIP};
   if (tag > 2.5 && tag < 4.5) return ${USN.BLADE};
+  // Her tyres, laid round each wheel's middle (her legs are drawn about
+  // their pivots; see HELLCAT.wheels).
+  if (tag > 4.5 && tag < 6.5) {
+${(HELLCAT.wheels || []).map(([c, [hub, out, w]]) => `    { vec3 d = q - vec3(${c.map(f).join(', ')}); float r = length(d.yz);
+      if (abs(d.x) < ${f(w)} && r < ${f(out)} && (tag > 5.5 || abs(n0.x) > 0.8)) return r > ${f(hub)} ? ${USN.TYRE} : ${USN.WHITE}; }`).join('\n')}
+  }
   // Her legs, their doors and her wells are white, the underside colour.
   if ((tag > 4.5 && tag < 5.5) || (tag > 7.5 && tag < 8.5)) return ${USN.WHITE};
   if (tag > 5.5 && tag < 6.5) return ${USN.TYRE};
   if (tag > 6.5 && tag < 7.5) return ${USN.METAL};
   if (tag > 0.5 && tag < 1.5) return ${USN.ENGINE};
-  if (tag > 1.5 && tag < 2.5) {
-    // The hood: the windscreen's frame and the sliding canopy's two hoops
-    // across her, and the sill along her; the rest is glass.
-    float fz = min(min(abs(p.z - 1.62), abs(p.z - 1.32)), min(abs(p.z - 0.72), abs(p.z - 0.18)));
-    if (fz < 0.035 || p.y < 1.02) return ${USN.SEA};
-    return ${USN.GLASS};
-  }
+  // Her hood: the model's own frames are drawn round it; this is the glass.
+  if (tag > 1.5 && tag < 2.5) return ${USN.GLASS};
   vec3 col;
   float k = 0.0;
   if (tag > 8.5) {
@@ -90,9 +94,9 @@ vec3 hcPaint(float tag, vec3 q, vec3 n0) {
     // star on top of her port wing and under her starboard one, its bars
     // along the span.
     col = n.y > 0.0 ? ${USN.SEA} : ${USN.WHITE};
-    if (abs(p.z) < 3.0) {
-      if (n.y > 0.0 && p.x > 0.0) k = usnStar(vec2(p.x - 4.45, p.z - 1.38), 0.46);
-      if (n.y < 0.0 && p.x < 0.0) k = usnStar(vec2(p.x + 4.45, p.z - 1.38), 0.46);
+    if (abs(p.z - ${f(HELLCAT.marks.wing[1])}) < 1.6) {
+      if (n.y > 0.0 && p.x > 0.0) k = usnStar(vec2(p.x - ${f(HELLCAT.marks.wing[0])}, p.z - ${f(HELLCAT.marks.wing[1])}), ${f(HELLCAT.marks.wing[2])});
+      if (n.y < 0.0 && p.x < 0.0) k = usnStar(vec2(p.x + ${f(HELLCAT.marks.wing[0])}, p.z - ${f(HELLCAT.marks.wing[1])}), ${f(HELLCAT.marks.wing[2])});
     }
   } else {
     // Her fuselage: sea blue along her back, intermediate blue down her sides
@@ -101,9 +105,9 @@ vec3 hcPaint(float tag, vec3 q, vec3 n0) {
     float up = smoothstep(0.35, 0.65, n.y);
     float down = smoothstep(-0.25, -0.5, n.y);
     col = mix(mix(${USN.MID}, ${USN.SEA}, up), ${USN.WHITE}, down);
-    if (p.z < -2.9 && p.y > 0.5 && abs(n.x) > 0.5) col = ${USN.MID};
+    if (p.z < ${f(HELLCAT.marks.finZ)} && p.y > ${f(HELLCAT.marks.fin)} && abs(n.x) > 0.5) col = ${USN.MID};
     // The star-and-bar on each side of her, abaft the cockpit.
-    if (abs(n.x) > 0.3 && ax < 0.9) k = usnStar(vec2(p.z + 1.55, p.y - 0.05), 0.40);
+    if (abs(n.x) > 0.3 && ax < 0.9) k = usnStar(vec2(p.z - ${f(HELLCAT.marks.side[0])}, p.y - ${f(HELLCAT.marks.side[1])}), ${f(HELLCAT.marks.side[2])});
   }
   if (k > 1.5) col = ${USN.BLUE}; else if (k > 0.5) col = ${USN.STAR};
   return col;
@@ -209,10 +213,12 @@ export function hellcatModel(opts = {}) {
       const k = Math.max(0, Math.min(1, u));
       const e = k * k * (3 - 2 * k);
       for (const { hinge, turn, spec } of legs) {
-        turn.rotation.set(spec.up * e, 0, 0);
+        if (Array.isArray(spec.axis)) turn.quaternion.setFromAxisAngle(AXIS.fromArray(spec.axis).normalize(), spec.up * e);
+        else turn.rotation.set(spec.up * e, 0, 0);
         hinge.position.fromArray(spec.at);
         hinge.position.y += (spec.tuck || 0) * e;
-        hinge.visible = k < 0.985;
+        // Her own legs fold into her wing, their doors closing her wells.
+        hinge.visible = k < 0.985 || !!spec.stow;
       }
     };
   }

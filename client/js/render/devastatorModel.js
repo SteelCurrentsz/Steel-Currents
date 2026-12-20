@@ -1,20 +1,18 @@
-// The owner's TBD-1 Devastator, as the game draws her.
+// The TBD-1 Devastator, as the game draws her.
 //
-// build/tbd-source.mjs turns the sculpt into pieces -- her body, her tail,
-// each wing in two at the fold, her airscrew, her two main legs, the gunner's
-// thirty and the Mark 13 slung under her belly -- every point tagged with what
-// it is. This decodes them and paints her in the shader, off the point in her
-// own frame, the way the Dauntless is painted (see dauntlessModel.js): the
-// non-specular blue-gray over light gray the Navy's carrier aircraft wore in
-// the spring of 1942, with the white star in its blue disc and no bars -- the
-// red ball in the middle of it was painted out that May, a month before
-// Midway.
+// build/plane-remodel.mjs (KINDS.devastator) cuts mgg8's "Douglas TBD-1
+// Devastator -- 1512" (CC0) into pieces -- her body, her tail, each wing in
+// two at the fold, her airscrew, her two main legs, the gunner's thirty and
+// the Mark 13 slung under her belly -- and packs the model's own pictures
+// into one atlas, which she wears. The shader paint below (blue-gray over
+// light gray, as at Midway) is kept for the old sculpt's data only.
 import * as THREE from '../../../vendor/three.module.js';
-import { decodePiece, weldPieces, paintedMaterial, USN } from './sculptKit.js';
+import { decodePiece, weldPieces, paintedMaterial, texturedMaterial, atlasTexture, USN } from './sculptKit.js';
 
 // Fetched by loadDevastator() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
 let PIECES = null;
+let ATLAS = null, TEXTURE = null;
 /** Her measurements -- hinges, guns, where she breaks -- once loadDevastator() is in. */
 export let DEVASTATOR = null;
 let loading = null;
@@ -23,6 +21,8 @@ export function loadDevastator() {
   loading ||= import('./devastatorModel.data.js').then((m) => {
     PIECES = m.DEVASTATOR_PIECES;
     DEVASTATOR = m.DEVASTATOR_META;
+    ATLAS = m.DEVASTATOR_ATLAS || null;
+    TEXTURE = m.DEVASTATOR_TEXTURE || null;
   }, (e) => { loading = null; throw e; });
   return loading;
 }
@@ -59,9 +59,11 @@ export function devastatorGeometries() {
   const raw = {};
   for (const [k, b64] of Object.entries(PIECES)) raw[k] = decodePiece(b64);
   GEOS = { ...raw };
-  // The crutch the torpedo hangs in stays with her when it goes.
-  GEOS.body = weldPieces(raw.body, raw.crutch);
-  GEOS.lod = weldPieces(raw.lod, raw.crutch);
+  // The crutch the torpedo hangs in (the old sculpt's) stays with her when it goes.
+  if (raw.crutch) {
+    GEOS.body = weldPieces(raw.body, raw.crutch);
+    GEOS.lod = weldPieces(raw.lod, raw.crutch);
+  }
   return GEOS;
 }
 
@@ -124,6 +126,11 @@ let MAT = null;
 /** The one material every piece of every Devastator is drawn with. */
 export function devastatorMaterial() {
   if (MAT) return MAT;
+  if (ATLAS) {
+    MAT = texturedMaterial('tbd-skin', { map: atlasTexture(TEXTURE), ...ATLAS,
+      shine: 'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : 0.3' });
+    return MAT;
+  }
   MAT = paintedMaterial('tbd-paint', 'tbdPaint', paint(),
     'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : (vSTag > 6.5 && vSTag < 7.5 ? 1.4 : 0.3)');
   return MAT;
