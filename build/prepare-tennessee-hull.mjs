@@ -4,6 +4,14 @@
 // (her 14-inch, her 5"/38 twins, her quad Bofors and her Oerlikons), and
 // checked (no holes, no misshapes, nothing extra; every mounting trains
 // about its own seat). Leave her model and this file as they are.
+// Remade again (20 Dec 2026, owner's asking: "EXACTLY the same and has
+// EVERYTHING"): not thinned at all, so every door, scuttle, ladder, locker
+// and raft net of her upperworks is there; planked only where the model
+// planks her (its teak materials); the plates the model lays on her decks
+// stood clear of them (`unfight`); and the faces the model leaves out put
+// back: her stem and transom at her waterline (`plates`), the slot under
+// and over her waterline band (`slots`) and every panel's missing half
+// (`fillTris`, the slit up her deckhouse wall abreast her funnel).
 //
 // USS California (BB-44) off the owner's model of her -- "USS California" by
 // HappySunpore (https://skfb.ly/oP7AS), under Creative Commons Attribution
@@ -31,7 +39,7 @@
 //   node build/prepare-tennessee-hull.mjs
 import { readFileSync } from 'node:fs';
 import { prepare } from './kriss-hull.mjs';
-import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
+import { SATSUMA_PAINTS, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 import { mul, compose } from './glb-flatten.mjs';
 
 const SRC = 'assets/models/uss_california-maximum-compressed.glb';
@@ -128,16 +136,31 @@ const ROOF_TUBS = (() => {
   return { x: [-4.6, 4.6], y: [12.5, 15.2], z: [-41.6, -35], nodes: mesh(18901, 18950).filter((n) => !guns.has(n)), hullToo: true, slack: 0.1 };
 })();
 
+// Her planking is where the model planks her (20 Dec 2026, owner's asking):
+// the faces it draws in its deck-plank pictures (boat_deck, Wood_Floor_Light)
+// are the Satsuma's teak and every other face her grey, so the hatches, blast
+// plates and fittings' feet the model lays on her deck in steel stay steel
+// (read by height, they had been planked, in patches). Her boot topping, her
+// bottom and her screws as usnCruiserPaint lays them.
+const WOOD = new Set(J.materials.map((m, i) => (/^(boat_deck|Wood_Floor_Light(_0)?)$/.test(m.name) ? i : -1)).filter((i) => i >= 0));
+console.log(`planked materials: ${[...WOOD].join(', ')}`);
+const californiaPaint = (f) => {
+  const k = usnCruiserPaint(f);
+  if (k === 'bottom' || k === 'boot' || k === 'dark') return k;
+  return !f.kind && f.up && WOOD.has(f.mat) ? 'wood' : 'grey';
+};
+
 await prepare({
   name: 'California', script: 'build/prepare-tennessee-hull.mjs',
   src: SRC, out: OUT,
   credit: '"USS California" by HappySunpore (https://skfb.ly/oP7AS), CC BY 4.0',
   // 190.3 m over all (624 ft), 9.2 m deep.
   loa: 190.3, draught: 9.2, bow: '+x', groupDepth: 2,
-  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
-  // Thinned no further than a hundred and fifty thousand faces (fewer, and
-  // her small fittings came out crumpled), her mountings no further than 8000.
-  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: californiaPaint, paintLines: [0, BOOT],
+  // Not thinned at all (20 Dec 2026, owner's asking): thinned to 150k faces
+  // her upperworks lost their doors, scuttles, wall ladders, lockers and
+  // raft nets, and walls came out notched; every face of the model is kept.
+  deckFallback: 8, decimate: false, amax: 2.0,
   drop: [...doubled, ...MIRRORED],
   // Her forecastle deck runs from her stem to z -24.4, 8.06 m up, her main
   // deck abaft it at 5.38. Read at her deck edge, the tops of her bulges
@@ -145,17 +168,34 @@ await prepare({
   // her bridge, and her forecastle's teak there came out grey.
   deckRuns: [{ z: [-24.3, 97], y: 8.06 }, { z: [-97, -24.5], y: 5.38 }],
   weldHalves: true,
+  // The plates, hatch tops and fittings' feet the model lays right on her
+  // planking stand 2 cm proud of it, so the two don't flicker.
+  unfight: {},
   // Whatever hangs clear of her goes.
   floaters: {},
   // The model leaves her port bulge open along its top: her starboard
   // bulge and the side over it copied across.
   mirrorBox: [{ x: [10.5, 17.6], y: [-0.8, 6.6], z: [-96, 96] }],
-  // Her pennant at the foremast head, and the SK radar her mainmast's pole
-  // held (the pole is too thin to survive her thinning).
-  removeFaces: [
-    { node: 19234, x: [-1, 1], y: [38.5, 41.2], z: [-2.3, 2] },
-    { x: [-1.6, 1.6], y: [34.9, 39.5], z: [-14.5, -11] },
+  // Her waterline band (0.6 m under her waterline to 1.56 m over it) leaves
+  // out a face at each end: one a side at her stem, the forward half of its
+  // last panel, and a wedge in the middle of her transom -- open slots into
+  // her from ahead and astern (20 Dec 2026, owner's asking). Plated.
+  plates: [
+    { poly: [[1.602, -0.6, 83.623], [0, -0.603, 87.474], [0, 1.565, 87.874]] },
+    { poly: [[-1.602, -0.6, 83.623], [0, -0.603, 87.474], [0, 1.565, 87.874]] },
+    { poly: [[0, -0.6, -94.933], [0.33, 1.565, -94.933], [-0.33, 1.565, -94.933]] },
   ],
+  // And it is drawn wider than her bottom plating's top edge under it and
+  // the plating's foot over it, leaving a flat slot up to 0.8 m wide along
+  // her side, open into her (seen from astern, a ragged edge at her
+  // waterline): plated across.
+  slots: [{ y: -0.603 }, { y: 1.5645 }],
+  // And elsewhere: a panel drawn as two triangles with one left out (a
+  // sliver slit up her deckhouse's port wall abreast her funnel) put back.
+  fillTris: {},
+  // Nothing of the model is taken off her (20 Dec 2026, owner's asking): her
+  // pennant at the foremast head and the SK radar on her mainmast's pole,
+  // taken off while she was thinned, are hers again.
   rigging: { y: 16 },
   wireTubes: {},
   kinds: {

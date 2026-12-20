@@ -1152,6 +1152,19 @@ before picking, and take only your own side's:
   forty-three Oerlikons (`oer`, the two on No.3's roof ride it). Forecastle
   teak by `deckRuns` (8.06 / 5.38 m). Her upperworks stand 0.165 m to
   starboard in the model, so port and starboard seats differ a little.
+  Redone 20 Dec 2026 (owner's asking, "EXACTLY the same"): `decimate:
+  false` (thinned, her upperworks lost doors, scuttles, ladders, lockers and
+  raft nets; 19 MB), planked by the model's own teak materials, nothing
+  `removeFaces`d. New kriss-hull options: `unfight` (a flat face lying in
+  another of a different paint, a plate on planking, stood 2 cm off it,
+  whole plates together), `plates` with `poly` (her stem's and transom's
+  faces the model leaves out), `slots` (the flat slot where her waterline
+  band and her bottom plating meet on different outlines, plated) and
+  `fillTris` (a panel's missing half put back; an opening ringed by thin
+  bars, a lattice drawn as one sheet, is left open). `holdBottom: true` in
+  tennessee.js. `build/glb-flatten.mjs` is the ship reader again (the SBD
+  remodel had overwritten it, breaking every ship build); the planes'
+  reader is `build/plane-flatten.mjs`.
 - Hannover (19 Dec 2026, owner's asking): made 2.6 m taller above her
   waterline (`raised`, deck 3.9; her weather deck amidships 6.55 m, the
   Großer Kurfürst's), her main battery is eight 50.8 cm (20-inch; stats
