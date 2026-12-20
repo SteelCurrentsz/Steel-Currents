@@ -36,6 +36,8 @@ import { ZERO } from './zeroModel.js';
 import { B5N } from './b5nModel.js';
 import { SUISEI } from './suiseiModel.js';
 import { HELLCAT } from './hellcatModel.js';
+import { CORSAIR } from './corsairModel.js';
+import { VAL } from './valModel.js';
 import { DAUNTLESS } from './dauntlessModel.js';
 import { DEVASTATOR } from './devastatorModel.js';
 import { AVENGER } from './avengerModel.js';
@@ -62,10 +64,9 @@ const TYPES = {
   // either side of the Merlin's and the Griffon's cowlings.
   seafire: { spread: 5.9, folded: 5.9, build: (g, x, y, z, ry, f, o) => seafire(g, x, y, z, ry, false, o),
     exhaust: () => [[0.42, 2.18, 3.25], [-0.42, 2.18, 3.25]] },
-  // The Illustrious's Corsair, off the owner's model: spotted wings spread.
-  // Her exhausts are the stubs down either side under her cowling.
-  corsair: { spread: 6.2, folded: 6.2, build: (g, x, y, z, ry, f, o) => corsair(g, x, y, z, ry, false, o),
-    exhaust: () => [[0.55, 2.3, 3.6], [-0.55, 2.3, 3.6]] },
+  // The Illustrious's Corsair, off the owner's model: her outer panels fold
+  // up over her. Her exhausts are the stubs down either side under her cowling.
+  corsair: { spread: 6.25, folded: 3.4, build: (g, x, y, z, ry, f, o) => corsair(g, x, y, z, ry, f, o), exhaust: () => CORSAIR && CORSAIR.exhaust },
   firefly: { spread: 6.9, folded: 6.9, build: (g, x, y, z, ry, f, o) => firefly(g, x, y, z, ry, false, { load: 'bombs', ...o }),
     exhaust: () => [[0.46, 2.72, 3.95], [-0.46, 2.72, 3.95]] },
   // The Hosho's, off the owner's models: neither folds. A B4Y on the deck
@@ -86,9 +87,8 @@ const TYPES = {
   // The Soryu's and the Akagi's: the Zero, whose wingtips fold, the Val,
   // which does not fold at all, and the B5N, whose wings fold up over her
   // back. The Val's exhausts are the stubs either side of her cowling.
-  zero: { spread: 5.5, folded: 5.0, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
-  val: { spread: 6.34, folded: 6.34, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, false, o),
-    exhaust: () => [[0.62, 2.05, 3.55], [-0.62, 2.05, 3.55]] },
+  zero: { spread: 6.0, folded: 5.5, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
+  val: { spread: 7.18, folded: 7.18, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, false, o), exhaust: () => VAL && VAL.exhaust },
   b5n: { spread: 7.75, folded: 3.8, build: (g, x, y, z, ry, f, o) => b5n(g, x, y, z, ry, f, o), exhaust: () => B5N && B5N.exhaust },
   // The Taiho's: the Suisei, which does not fold, and the Tenzan, drawn
   // spread. The Tenzan's exhausts are the stubs down either side of her

@@ -7,11 +7,12 @@
 // 186's 72 and 73 greens in splinter over her back, 65 blue under and up her
 // sides, and her hood glazed in its heavy frames.
 import * as THREE from '../../../vendor/three.module.js';
-import { decodePiece, paintedMaterial, LW } from './sculptKit.js';
+import { decodePiece, paintedMaterial, texturedMaterial, atlasTexture, LW } from './sculptKit.js';
 
 // Fetched by loadBf109() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
 let PIECES = null;
+let ATLAS = null, TEXTURE = null;
 /** Her measurements -- hinges, guns, where she breaks -- once loadBf109() is in. */
 export let BF109 = null;
 let loading = null;
@@ -20,6 +21,8 @@ export function loadBf109() {
   loading ||= import('./bf109Model.data.js').then((m) => {
     PIECES = m.BF109_PIECES;
     BF109 = m.BF109_META;
+    ATLAS = m.BF109_ATLAS || null;
+    TEXTURE = m.BF109_TEXTURE || null;
   }, (e) => { loading = null; throw e; });
   return loading;
 }
@@ -132,6 +135,12 @@ let MAT = null;
 /** The one material every piece of every Messerschmitt is drawn with. */
 export function bf109Material() {
   if (MAT) return MAT;
+  if (ATLAS) {
+    // adamero33susuwu33's F-2, in her own picture.
+    MAT = texturedMaterial('bf109-skin', { map: atlasTexture(TEXTURE), ...ATLAS,
+      shine: 'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : 0.45' });
+    return MAT;
+  }
   MAT = paintedMaterial('bf109-paint', 'bfPaint', paint(),
     'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : (vSTag > 6.5 && vSTag < 7.5 ? 1.4 : 0.5)');
   return MAT;

@@ -42,6 +42,12 @@ import {
   HELLCAT, HELLCAT_SEGS, hellcatGeometries, hellcatMaterial, hellcatSegOf, hellcatRest, hellcatHinge,
 } from './hellcatModel.js';
 import {
+  CORSAIR, CORSAIR_SEGS, corsairGeometries, corsairMaterial, corsairSegOf, corsairRest, corsairHinge,
+} from './corsairModel.js';
+import {
+  VAL, VAL_SEGS, valGeometries, valMaterial, valSegOf, valRest, valHinge,
+} from './valModel.js';
+import {
   DAUNTLESS, DAUNTLESS_SEGS, dauntlessGeometries, dauntlessMaterial, dauntlessSegOf, dauntlessRest,
   dauntlessHinge,
 } from './dauntlessModel.js';
@@ -619,6 +625,8 @@ function tipsOf(key, geo) {
   if (key === 'bf109') return { tips: BF109.tips, nose: [0, BF109.prop[1] - 0.2, BF109.prop[2] - 1.2] };
   if (key === 'ju87c' || key === 'ju87d') return { tips: JU87.tips, nose: [0, JU87.prop[1] - 0.2, JU87.prop[2] - 1.2] };
   if (key === 'hellcat') return { tips: HELLCAT.tips, nose: [0, HELLCAT.prop[1] - 0.2, HELLCAT.prop[2] - 1.2] };
+  if (key === 'corsair') return { tips: CORSAIR.tips, nose: [0, CORSAIR.prop[1] - 0.2, CORSAIR.prop[2] - 1.2] };
+  if (key === 'val') return { tips: VAL.tips, nose: [0, VAL.prop[1] - 0.2, VAL.prop[2] - 1.2] };
   if (key === 'avenger') return { tips: AVENGER.tips, nose: [0, AVENGER.prop[1] - 0.2, AVENGER.prop[2] - 1.2] };
   if (key === 'dauntless') return { tips: DAUNTLESS.tips, nose: [0, DAUNTLESS.prop[1] - 0.2, DAUNTLESS.prop[2] - 1.2] };
   if (key === 'devastator') return { tips: DEVASTATOR.tips, nose: [0, DEVASTATOR.prop[1] - 0.2, DEVASTATOR.prop[2] - 1.2] };
@@ -671,6 +679,13 @@ function withDisc(blades, radius) {
   pos.set(bp.array, 0); nor.set(bn.array, 0); col.set(bc.array, 0);
   pos.set(rp.array, nb * 3);
   for (let i = 0; i < nr; i++) nor[(nb + i) * 3 + 2] = 1;
+  // A textured airscrew keeps her pictures; the disc has none (green 255).
+  if (blades.attributes.uv) {
+    const uv = new Float32Array((nb + nr) * 2);
+    uv.set(blades.attributes.uv.array, 0);
+    for (let i = 0; i < nr; i++) col[(nb + i) * 3 + 1] = 255;
+    prop.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
   const idx = Array.from(blades.index.array);
   const bi = idx.length;
   for (let i = 0; i < ring.index.count; i++) idx.push(nb + ring.index.getX(i));
@@ -952,8 +967,8 @@ function brakeMaterial(color) {
  * The SBD's are her split flaps: perforated plates along the trailing edge
  * of her centre section and her outer panels as far as the ailerons, one
  * opening up and one down, which is the shape everybody knows her by. The
- * Suisei's are plates under the wing ahead of her flaps, and the Stuka's are
- * the slatted bars under her outer wings, turned square to the air.
+ * Suisei's are plates under the wing ahead of her flaps. (The Stuka's are her
+ * model's own bars: see ju87FlightModel.)
  */
 const BRAKES = {
   dauntless: {
@@ -969,19 +984,15 @@ const BRAKES = {
     panels: [{ seg: 'wingIn', x: [1.0, 3.1] }, { seg: 'wingOut', x: [3.45, 4.4] }],
     plates: [{ side: 'lo', a: 0.30, b: 0.46, h: 0.30, open: 1.35 }],
   },
-  ju87: {
-    color: 0x8fa6b6,
-    panels: [{ seg: 'wingOut', x: [2.4, 4.6] }],
-    plates: [{ side: 'lo', a: 0.69, b: 0.81, h: 0.75, drop: 0.16, open: -1.45, always: true }],
-  },
 };
 
 /**
- * A carrier Stuka: the owner's sculpt, in her pieces, with everything of her
- * that moves on its own hinge -- her airscrew and the gunner's guns, and for
- * the C her bomb doors, the SC 500 in her bay and an SC 250 under each wing,
- * which all go together; for the D the torpedo under her keel. Her legs are
- * fixed, and go with her inner panels.
+ * A carrier Stuka: the owner's model, in her pieces, with everything of her
+ * that moves on its own hinge -- her airscrew, the gunner's guns, her dive
+ * brakes (the model's own slatted bars under her outer wings, turning square
+ * to the air), and for the C the SC 500 under her belly and an SC 250 under
+ * each wing, which all go together; for the D the torpedo under her keel. Her
+ * legs are fixed, and go with her inner panels.
  */
 function ju87FlightModel(variant) {
   const geos = ju87Geometries(variant);
@@ -995,10 +1006,7 @@ function ju87FlightModel(variant) {
     geo: withDisc(geos.prop, JU87.propR), mats: [mat, discMaterial()],
   }];
   if (variant === 'c') {
-    for (const k of ['bayPort', 'bayStbd']) {
-      parts.push({ name: k, axis: 'z', open: JU87[k].open, at: at(k), rot: ju87Rest(k), geo: geos[k], mats: [mat] });
-    }
-    // The bomb in the bay first: it is the one the simulation's bomb is.
+    // The bomb under her belly first: it is the one the simulation's bomb is.
     parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('store'), rot: ju87Rest('store'),
       geo: geos.store, mats: [mat] });
     for (const k of ['bombL', 'bombR']) {
@@ -1010,8 +1018,17 @@ function ju87FlightModel(variant) {
   }
   parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: ju87Rest('gun'),
     geo: geos.gun, mats: [mat] });
-  const br = BRAKES.ju87;
-  parts.push(...brakeParts(geos, br.panels, br.plates, brakeMaterial(br.color)));
+  // Her brake bars, each about its own length.
+  for (const [k, seg] of [['brakeL', 'wingOutL'], ['brakeR', 'wingOutR']]) {
+    const spec = JU87[k];
+    const pivot = new THREE.Vector3().fromArray(spec.at);
+    const geo = geos[k].clone();
+    geo.translate(-pivot.x, -pivot.y, -pivot.z);
+    parts.push({
+      name: k, seg, brake: true, always: true, axis: 'x', axisV: new THREE.Vector3().fromArray(spec.axis).normalize(),
+      open: spec.open, at: pivot, rot: new THREE.Quaternion(), geo, mats: [mat],
+    });
+  }
   const segOf = ju87SegOf;
   segOf.breaks = JU87.breaks;
   return { segs, parts, probe, segOf, cy: JU87.cy, geo: probe, mats: [mat] };
@@ -1035,14 +1052,82 @@ function hellcatFlightModel() {
   }];
   for (const k of ['gearL', 'gearR', 'gearT']) {
     const spec = HELLCAT[k];
+    // Her own legs turn about a slant (an axis given as a vector): down off
+    // the deck, back up to where the model stows them, and stay drawn there.
+    const slant = Array.isArray(spec.axis);
     parts.push({
-      name: k, axis: spec.axis, open: spec.up, gear: true, tuck: spec.tuck || 0, slide: 0,
+      name: k, axis: slant ? 'x' : spec.axis, axisV: slant ? new THREE.Vector3().fromArray(spec.axis).normalize() : null,
+      open: spec.up, gear: true, stow: !!spec.stow, tuck: spec.tuck || 0, slide: 0,
       at: at(k), rot: hellcatRest(k), geo: geos[k], mats: [mat],
     });
   }
   const segOf = hellcatSegOf;
   segOf.breaks = HELLCAT.breaks;
   return { segs, parts, probe, segOf, cy: HELLCAT.cy, geo: probe, mats: [mat] };
+}
+
+/** The F4U Corsair, off the owner's model, in her pieces, her own legs on their hinges. */
+function corsairFlightModel() {
+  const geos = corsairGeometries();
+  const mat = corsairMaterial();
+  const segs = {};
+  for (const k of CORSAIR_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
+  const probe = probeOf(geos, CORSAIR_SEGS);
+  const at = (k) => new THREE.Vector3().fromArray(corsairHinge(k));
+  const parts = [{
+    name: 'prop', axis: 'z', open: 0, spin: true, at: at('prop'), rot: corsairRest('prop'),
+    geo: withDisc(geos.prop, CORSAIR.propR), mats: [mat, discMaterial()],
+  }];
+  for (const k of ['gearL', 'gearR', 'gearT']) {
+    const spec = CORSAIR[k];
+    // Her own legs turn about a slant (an axis given as a vector): down off
+    // the deck, back up to where the model stows them, and stay drawn there.
+    const slant = Array.isArray(spec.axis);
+    parts.push({
+      name: k, axis: slant ? 'x' : spec.axis, axisV: slant ? new THREE.Vector3().fromArray(spec.axis).normalize() : null,
+      open: spec.up, gear: true, stow: !!spec.stow, tuck: spec.tuck || 0, slide: 0,
+      at: at(k), rot: corsairRest(k), geo: geos[k], mats: [mat],
+    });
+  }
+  const segOf = corsairSegOf;
+  segOf.breaks = CORSAIR.breaks;
+  return { segs, parts, probe, segOf, cy: CORSAIR.cy, geo: probe, mats: [mat] };
+}
+
+/**
+ * The D3A1 Val, off mgg8's model, in her pieces: her airscrew, her 250 kg bomb
+ * and a 60 kg under each wing (the first the simulation's bomb), the gunner's
+ * Type 92 and the dive brake under each outer wing. Her legs are fixed.
+ */
+function valFlightModel() {
+  const geos = valGeometries();
+  const mat = valMaterial();
+  const segs = {};
+  for (const k of VAL_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
+  const probe = probeOf(geos, VAL_SEGS);
+  const at = (k) => new THREE.Vector3().fromArray(valHinge(k));
+  const parts = [{
+    name: 'prop', axis: 'z', open: 0, spin: true, at: at('prop'), rot: valRest('prop'),
+    geo: withDisc(geos.prop, VAL.propR), mats: [mat, discMaterial()],
+  }];
+  for (const k of ['store', 'bombL', 'bombR']) {
+    parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: valRest(k), geo: geos[k], mats: [mat] });
+  }
+  parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: valRest('gun'),
+    geo: geos.gun, mats: [mat] });
+  for (const [k, seg] of [['brakeL', 'wingOutL'], ['brakeR', 'wingOutR']]) {
+    const spec = VAL[k];
+    const pivot = new THREE.Vector3().fromArray(spec.at);
+    const geo = geos[k].clone();
+    geo.translate(-pivot.x, -pivot.y, -pivot.z);
+    parts.push({
+      name: k, seg, brake: true, always: true, axis: 'x', axisV: new THREE.Vector3().fromArray(spec.axis).normalize(),
+      open: spec.open, at: pivot, rot: new THREE.Quaternion(), geo, mats: [mat],
+    });
+  }
+  const segOf = valSegOf;
+  segOf.breaks = VAL.breaks;
+  return { segs, parts, probe, segOf, cy: VAL.cy, geo: probe, mats: [mat] };
 }
 
 /**
@@ -1148,7 +1233,7 @@ function devastatorFlightModel() {
   for (const k of ['gearL', 'gearR']) {
     const spec = DEVASTATOR[k];
     parts.push({
-      name: k, axis: spec.axis, open: spec.up, gear: true, tuck: spec.tuck || 0, slide: 0,
+      name: k, axis: spec.axis, open: spec.up, gear: true, stow: true, tuck: spec.tuck || 0, slide: 0,
       at: at(k), rot: devastatorRest(k), geo: geos[k], mats: [mat],
     });
   }
@@ -1188,6 +1273,9 @@ export function rearGunOf(kind) {
   if (kind === 'devastator') {
     return { at: DEVASTATOR.gun.at, rot: devastatorRest('gun'), muzzle: DEVASTATOR.gun.muzzle };
   }
+  if (kind === 'val') {
+    return { at: VAL.gun.at, rot: valRest('gun'), muzzle: VAL.gun.muzzle };
+  }
   return KIT_GUNS[kind] || null;
 }
 
@@ -1203,7 +1291,8 @@ export function rearGunOf(kind) {
 const REAR_SEATS = {
   // The SBD's gunner, behind the pilot under the after end of the greenhouse,
   // with his twin thirties.
-  dauntless: () => ({ x: 0, y: DAUNTLESS.gun.at[1] + 0.45, z: DAUNTLESS.gun.at[2] + 0.4, cal: 0.0077, guns: 2 }),
+  dauntless: () => (DAUNTLESS.eye ? { x: 0, y: DAUNTLESS.eye[1], z: DAUNTLESS.eye[2], cal: 0.0077, guns: 2 }
+    : { x: 0, y: DAUNTLESS.gun.at[1] + 0.45, z: DAUNTLESS.gun.at[2] + 0.4, cal: 0.0077, guns: 2 }),
   suisei: () => ({ x: 0, y: SUISEI.gun.at[1] + 0.5, z: SUISEI.gun.at[2] - 0.25, cal: 0.0077, guns: 1 }),
   // The Avenger's turret gunner, in the ball on her back with his fifty.
   avenger: () => ({ x: 0, y: AVENGER.gun.at[1] + 0.4, z: AVENGER.gun.at[2], cal: 0.0127, guns: 1 }),
@@ -1213,7 +1302,7 @@ const REAR_SEATS = {
   // The B4Y's observer-gunner, in her after cockpit behind his Type 92.
   b4y: () => ({ x: 0, y: 3.15, z: -0.55, cal: 0.0077, guns: 1 }),
   // The Val's, at the back of her long glasshouse behind his Type 92.
-  val: () => ({ x: 0, y: 3.3, z: -0.2, cal: 0.0077, guns: 1 }),
+  val: () => ({ x: 0, y: VAL.gun.at[1] + 0.45, z: VAL.gun.at[2] + 0.35, cal: 0.0077, guns: 1 }),
   // The Tenzan's, at the back of her glasshouse behind his Type 92.
   tenzan: () => ({ x: 0, y: 3.4, z: -1.0, cal: 0.0077, guns: 1 }),
   // A Stuka's gunner, under the aft end of her greenhouse with his twin MG 81Z.
@@ -1400,11 +1489,14 @@ export function flightModels() {
   make('a5m', (g) => a5m(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   make('b4y', (g) => b4y(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Akagi's and the Soryu's Vals.
-  make('val', (g) => val(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
+  out.val = valFlightModel();
+  readStore('val', out.val.parts);
+  MUZZLES.val = VAL.guns.slice().sort((a, b) => a[0] - b[0]);
   // And the Taiho's Tenzans.
   make('tenzan', (g) => tenzan(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Illustrious's Corsairs.
-  make('corsair', (g) => corsair(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
+  out.corsair = corsairFlightModel();
+  MUZZLES.corsair = CORSAIR.guns.slice().sort((a, b) => a[0] - b[0]);
   // And the Bearn's and the Aquila's plain stand-ins (see plainKit).
   make('d373', (g) => d373(g, 0, 0, 0, 0, false, { gear: false }));
   make('ln401', (g) => ln401(g, 0, 0, 0, 0, false, { gear: false }));
@@ -1937,7 +2029,8 @@ export class Flights {
       else if (q.spec.brake) ang = q.spec.open * brake * brake * (3 - 2 * brake);
       else if (q.spec.gear) {
         // Up, with the doors shut over it: not drawn. See planekit's gearRig.
-        if (gear >= 0.985) continue;
+        // (A leg that carries its own door, folded into her wing, stays.)
+        if (gear >= 0.985 && !q.spec.stow) continue;
         const e = gear * gear * (3 - 2 * gear);
         ang = q.spec.open * e;
         tuck = (q.spec.tuck || 0) * e;

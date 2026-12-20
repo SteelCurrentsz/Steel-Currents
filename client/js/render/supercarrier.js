@@ -144,7 +144,50 @@ export function supercarrier(cfg) {
       const deck = new THREE.Mesh(deckGeo(), deckMat());
       deck.userData.keepUv = true;
       g.add(deck);
+      // A skirt of plating `deckSkirt` metres deep hung from its outline:
+      // where the picture's edge stops a hair inside her side plating and the
+      // plating's top a hair under her deck, the hangar showed through the
+      // corner as a line along her deck edge (the Kuznetsov's).
+      if (cfg.deckSkirt) {
+        const sk = skirtGeo(deckGeo(), cfg.deckSkirt);
+        if (sk) g.add(new THREE.Mesh(sk, skirtMat()));
+      }
     }
+  }
+
+  let skirtMatCache = null;
+  function skirtMat() {
+    if (!skirtMatCache) skirtMatCache = new THREE.MeshLambertMaterial({ color: P.steel, side: THREE.DoubleSide });
+    return skirtMatCache;
+  }
+  /** Upright strips `depth` deep under every open edge of `geo` (an edge only one of its faces has). */
+  function skirtGeo(geo, depth) {
+    const pos = geo.attributes.position.array, idx = geo.index.array;
+    const key = (i) => `${Math.round(pos[i * 3] * 200)},${Math.round(pos[i * 3 + 2] * 200)}`;
+    const uses = new Map();
+    for (let t = 0; t < idx.length; t += 3) {
+      for (let k = 0; k < 3; k++) {
+        const a = idx[t + k], b = idx[t + (k + 1) % 3];
+        const ka = key(a), kb = key(b);
+        const e = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+        const u = uses.get(e);
+        if (u) u.n++; else uses.set(e, { n: 1, a, b });
+      }
+    }
+    const out = [];
+    // Not under anything laid below her deck's own level (her underlay).
+    const top = D.DECK_MARKS.y - 0.01;
+    for (const { n, a, b } of uses.values()) {
+      if (n !== 1 || pos[a * 3 + 1] < top || pos[b * 3 + 1] < top) continue;
+      const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+      const bx = pos[b * 3], by = pos[b * 3 + 1], bz = pos[b * 3 + 2];
+      out.push(ax, ay, az, bx, by, bz, bx, by - depth, bz, ax, ay, az, bx, by - depth, bz, ax, ay - depth, az);
+    }
+    if (!out.length) return null;
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out), 3));
+    g2.computeVertexNormals();
+    return g2;
   }
 
   /**
@@ -190,6 +233,12 @@ export function supercarrier(cfg) {
     deckGeoCache = geo;
     return geo;
   }
+  let liftUnderCache = null;
+  /** A lift top's underside: her plating's darker steel, seen from below only. */
+  function liftUnderMat() {
+    if (!liftUnderCache) liftUnderCache = new THREE.MeshLambertMaterial({ color: P.steelDark, side: THREE.BackSide });
+    return liftUnderCache;
+  }
   function deckMat() {
     if (deckMatCache) return deckMatCache;
     const m = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x1c1f23, shininess: 8 });
@@ -209,11 +258,37 @@ export function supercarrier(cfg) {
       tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.needsUpdate = true;
       const img = new Image();
-      img.onload = () => { tex.image = img; tex.needsUpdate = true; };
+      // Let go and sent again, not `tex.image = img`: once drawn, the grey
+      // pixel's texture is held at 1 x 1 on the card and the picture sent into
+      // it was refused, so her deck stayed plain grey wherever she was drawn
+      // before it loaded.
+      img.onload = () => { tex.dispose(); tex.source = new THREE.Source(img); tex.needsUpdate = true; };
       img.src = D.DECK_MARKS.pic;
       m.map = tex;
     } else m.color.set(0x5d5e5a);
     finish(m);
+    // Her deck's own relief, where the build read the model's normal map into
+    // the picture's frame (`nrm`: normals in her frame, y up): seams, tie-down
+    // pads, wire tracks and plate edges catch the sun. It stands in for the
+    // generic steel relief, flat until it loads.
+    if (D.DECK_MARKS.nrm && typeof document !== 'undefined' && typeof Image !== 'undefined') {
+      const flat = document.createElement('canvas');
+      flat.width = flat.height = 1;
+      const fx = flat.getContext('2d');
+      if (fx) { fx.fillStyle = '#80ff80'; fx.fillRect(0, 0, 1, 1); }
+      const nt = new THREE.Texture(flat);
+      nt.flipY = false;
+      nt.colorSpace = THREE.NoColorSpace;
+      nt.anisotropy = 8;
+      nt.wrapS = nt.wrapT = THREE.ClampToEdgeWrapping;
+      nt.needsUpdate = true;
+      const img = new Image();
+      img.onload = () => { nt.dispose(); nt.source = new THREE.Source(img); nt.needsUpdate = true; };
+      img.src = D.DECK_MARKS.nrm;
+      m.normalMap = nt;
+      m.normalMapType = THREE.ObjectSpaceNormalMap;
+      m.needsUpdate = true;
+    }
     deckMatCache = m;
     return m;
   }
@@ -625,6 +700,12 @@ export function supercarrier(cfg) {
         const top = new THREE.Mesh(deckGeo(l), deckMat());
         top.userData.keepUv = true;
         lift.add(top);
+        // And its underside, dark steel a hair under it: the picture is drawn
+        // from above only, and the slab under it is open at its ends, so from
+        // under her overhang the sky showed through the lift (the Kuznetsov's).
+        const under = new THREE.Mesh(top.geometry, liftUnderMat());
+        under.position.y = -0.02;
+        lift.add(under);
       }
       // Its girders, under the slab.
       for (let k = -3; k <= 3; k++) box(lift, M.steel, 0.3, 0.3, 2 * l.hd - 1.2, k * (l.hw - 1) / 3, -LIFT_DEPTH - 0.15, 0);

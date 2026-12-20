@@ -396,6 +396,37 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `contrails.update` and `planeFires.end` run after the heavies and wrecks
   are placed, so nothing is laid a frame behind its aeroplane.
 
+## Carrier and fighter remodels (`build/plane-remodel.mjs`, Dec 2026)
+
+- The owner's new aeroplane models (Zero, SBD-5, Bf 109, Ju 87 C/D, F6F-5N,
+  F4U-1C, TBD, D3A1 Val) are cut by `node build/plane-remodel.mjs <kind>` off
+  `KINDS` in `build/plane-remodel-kinds.mjs` into
+  `render/<out>Model.data.js` (pieces, meta, and the atlas of the model's own
+  pictures unless `texture: false`); each has a `render/<out>Model.js` and a
+  `<out>FlightModel` in planes.js. `pitch` levels a model drawn on its wheels;
+  `api.toLevel` turns the model's metres to her level frame.
+- A kind's sorter reads `ctx.c` (level), `ctx.m` (the model's own metres,
+  right for faces a cut made too), `ctx.ext`, `ctx.ni` (node), and
+  `ctx.comp` (the face's connected run: `lo/hi` level, `mlo/mhi` model).
+- Thinning: keep each piece's first pass under 65,536 points, or a much
+  harsher pass runs and opens holes (the Corsair's body with her formers in
+  it: budget 40,000 at `err` 0.0025). `errs` sets a piece's own error.
+- War Thunder models (Ju 87, Hellcat, Corsair): none of their pictures, their
+  decals, flags, damage skeleton or aerial wires (dropped by node or by
+  line); painted in the module's shader. The Corsair's node 11 is kept
+  outboard of |x| 2.3 (her gun-bay panels).
+- Inside-out decals (the Val's hinomaru, tail band): `decals: { skin, on }`
+  turns any `on` face lying flat on her skin (within 1.5 cm, parallel) to
+  look the way the skin does, normals too; `face(ctx)` names a way by hand.
+  Keep `skin` to big painted runs (her tail wheel's fork plates turned the
+  tyre) and `on` off rods (her hook's bar).
+- The Val's legs are fixed (in her inner panels); her dive brakes are parts
+  as the Ju 87's; her 60 kg bombs are her 250 kg one (the game's bomb)
+  drawn smaller under the model's racks.
+- Check holes: `if (!gl_FrontFacing) diffuseColor.rgb = vec3(1,0,0)` for
+  a moment in sculptKit's material (paintedMaterial or texturedMaterial),
+  then `build/sculptshot.html?kit=<planekit builder>&args=[false,{}]`.
+
 ## Heavy bombers: bays, sticks, insides (Dec 2026)
 
 - Bay doors open on every machine of a formation and the bombs fall out of
@@ -762,6 +793,35 @@ before picking, and take only your own side's:
   overrides even a coloured shade). A new model moves her seats and ramp:
   copy Kashtans, missile cells and `runHeight` into her class off the build
   log and her tests.
+  Polished (20 Dec 2026, owner's asking): her six AK-630s stand on the
+  model's own (nodes 6, 7, 67; the owner's AK630 drawn on each), none on her
+  flight deck. Holes and cracks found by rendering her outside, her insides
+  and her mountings in three flat colours from 48 cameras and counting the
+  pixels that show her insides (47,760 down to ~150 specks; the hangar doors'
+  code-built frames are meant): `seams` before cutting (open edges within
+  8 cm welded/split), deck greys merged by final paint, thinned to 300k at
+  0.003 (0.012 had crumpled sponsons and boats away), every face over 3 m
+  two-sided, walls' feet carried down to the deck under them (`FOOT`),
+  pinholes (a corner on another plate's edge) split, lifts by their plates'
+  height (`liftSurface`), her flight deck's slits plated and the picture
+  laid again 3 cm under itself (`DECK_UNDER`), a skirt off its outline
+  (`deckSkirt` in kuznetsov.js), and a dark underside to each lift's top
+  (supercarrier.js, all four carriers). Sliver-closing above 2 m
+  (`CRACK_Y=60`) was tried: it plated over the lattice under her island.
+  Her runway in full detail (20 Dec 2026, owner's asking): `deckMarks(...,
+  { full: true })` keeps her deck's wear, tyre marks, scorch and tie-down
+  lines (only each 1.5 m stretch's tint is taken off, and dark stretches are
+  lifted by their surroundings' lightness); `deckPicture(..., { normals:
+  true })` reads the model's normal map into the picture's frame, sent as
+  `DECK_MARKS.nrm` and drawn as an object-space normal map by `deckMat`. The
+  model's deck texture is 1024 square (~7 px a metre), so 0.1 m a pixel holds
+  all of it. Her lifts' own nodes (13, 24 tops, 8 cm proud; 27, 32 girders)
+  had stayed in her hull, a plain plate over each lift that never went down:
+  now `LIFT_OWN` in her script. And `deckMat` swapped its picture in with
+  `tex.image = img`, which three.js refuses once the 1x1 stand-in is on the
+  card (its size is fixed), so every super carrier's deck drawn before its
+  picture loaded stayed plain grey: it now disposes the texture and gives it
+  a new `Source`.
   The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
   done: her own pipeline with `satsumaPalette` (greys by the model's own
   lightness, as her LIFT is 1.85; teak by `isWoodShade`) and

@@ -22,6 +22,7 @@ import { AERO, launchProfile } from './aero.js';
 import { zeroModel } from './zeroModel.js';
 import { b5nModel } from './b5nModel.js';
 import { devastatorModel } from './devastatorModel.js';
+import { valModel } from './valModel.js';
 import { navalAirModel } from './navalAirModel.js';
 import * as AKAGI from './akagi.js';
 import * as SORYU from './soryu.js';
@@ -37,12 +38,12 @@ MODELS.kate ||= () => b5nModel();
 MODELS.devastator ||= () => devastatorModel();
 MODELS.wildcat ||= () => navalAirModel('wildcat');
 // The Val's legs are fixed in their spats: they never come up.
-MODELS.val ||= () => { const m = navalAirModel('val'); m.userData.gear?.(0); m.userData.gear = () => {}; return m; };
+MODELS.val ||= () => valModel();
 
 /** The Enterprise's flight deck: its height, and how far forward it runs, off her model. */
 const ENT_FD = ENTERPRISE.FD, ENT_FWD = ENTERPRISE.FD_FWD;
 /** Where the aeroplanes are spotted, her own frame: metres to port and ahead of midships. */
-const PARK = [[-6.5, -46], [6.5, -46], [-6.5, -60], [6.5, -60], [-6.5, -74], [6.5, -74], [-6.5, -88], [6.5, -88], [0, -102]];
+const PARK = [[-7.4, -46], [7.4, -46], [-7.4, -60], [7.4, -60], [-7.4, -74], [7.4, -74], [-7.4, -88], [7.4, -88], [0, -102]];
 const LAUNCH_Z = -30;
 const LAUNCH_EVERY = 6;
 

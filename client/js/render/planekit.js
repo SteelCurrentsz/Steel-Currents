@@ -34,6 +34,8 @@ import { b5nModel } from './b5nModel.js';
 import { bf109Model } from './bf109Model.js';
 import { ju87Model } from './ju87Model.js';
 import { hellcatModel } from './hellcatModel.js';
+import { corsairModel } from './corsairModel.js';
+import { valModel } from './valModel.js';
 import { dauntlessModel } from './dauntlessModel.js';
 import { avengerModel } from './avengerModel.js';
 import { devastatorModel } from './devastatorModel.js';
@@ -3944,10 +3946,10 @@ function bf109(g, x, y, z, ry, folded = false, opts = {}) {
 }
 
 /**
- * A Ju 87 for a carrier: the C, with an SC 500 in a bomb bay whose doors open
- * for the dive and an SC 250 under each outer wing, or with `opts.torpedo`
- * the D, with an aerial torpedo on a crutch under her keel. Both have the
- * gunner's twin MG 81Z on a mounting that turns, and legs that never come up.
+ * A Ju 87 for a carrier: the C, with an SC 500 under her belly and an SC 250
+ * under each outer wing, or with `opts.torpedo` the D, with an aerial torpedo
+ * on a crutch under her keel. Both have the gunner's twin MG 81Z on a mounting
+ * that turns, and legs that never come up.
  */
 function ju87(g, x, y, z, ry, folded = false, opts = {}) {
   const p = ju87Model({ variant: opts.torpedo ? 'd' : 'c', lod: !!opts.lod, folded });
@@ -4097,9 +4099,20 @@ const ka52 = (g, x, y, z, ry, folded, opts = {}) => navalAir('ka52', g, x, y, z,
 // And the Implacable's two of her own, off the owner's models of them.
 const seafire = (g, x, y, z, ry, folded, opts = {}) => navalAir('seafire', g, x, y, z, ry, opts);
 const firefly = (g, x, y, z, ry, folded, opts = {}) => fireflyStores(navalAir('firefly', g, x, y, z, ry, opts), opts);
-// The Illustrious's Corsair, off the owner's model of her: drawn spread, as
-// the model draws her; `folded` is taken and ignored.
-const corsair = (g, x, y, z, ry, folded, opts = {}) => navalAir('corsair', g, x, y, z, ry, opts);
+/**
+ * An F4U Corsair: the bent-winged fighter the Fleet Air Arm flew off its
+ * armoured carriers. Her legs swing aft into her wings, each wheel turning to
+ * lie flat in it, and her outer panels fold up over her.
+ */
+function corsair(g, x, y, z, ry, folded = false, opts = {}) {
+  const p = corsairModel({ lod: !!opts.lod, folded });
+  p.position.set(x, y, z);
+  p.rotation.y = ry;
+  g.add(p);
+  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
+  p.userData.wings = null;
+  return p;
+}
 
 /**
  * The catapult seaplanes and the Wildcat, off the models made with Meshy for
@@ -4168,13 +4181,20 @@ function b4yStores(p, opts = {}) {
 }
 
 /**
- * The Akagi's and the Soryu's dive bomber, off the owner's model of her, in
- * the texture her paint is drawn on: the Aichi D3A1, legs fixed in their
- * spats, her 250 kg Type 99 No. 25 on the swinging crutch under her belly and
- * a 60 kg bomb under each wing, and her gunner's Type 92 at the back of her
- * glasshouse. She does not fold: `folded` is taken and ignored.
+ * The Akagi's and the Soryu's dive bomber, off mgg8's model of her, in its own
+ * pictures: the Aichi D3A1, legs fixed in their spats, her 250 kg bomb on the
+ * swinging crutch under her belly and a 60 kg bomb under each wing, and her
+ * gunner's Type 92 at the back of her glasshouse. She does not fold:
+ * `folded` is taken and ignored.
  */
-const val = (g, x, y, z, ry, folded, opts = {}) => valStores(navalAir('val', g, x, y, z, ry, opts), opts);
+function val(g, x, y, z, ry, folded, opts = {}) {
+  const p = valModel({ lod: !!opts.lod });
+  p.position.set(x, y, z);
+  p.rotation.y = ry;
+  g.add(p);
+  p.userData.wings = null;
+  return p;
+}
 
 /**
  * The Taiho's torpedo bomber, off the owner's model of her, in the texture
@@ -4192,44 +4212,13 @@ function tenzanStores(p) {
   return p;
 }
 
-/**
- * A Navy bomb: the game's bomb (see bombModel.js) in the Navy's grey, `r` its
- * radius and `len` its body, metres. Nose along +z, about the middle of its
- * body: its nose is `1.6 r` ahead of that and its tail fins `1.16 len` aft.
- */
+/** The Navy's grey, for the B4Y's bombs. */
 const NAVY_GREY = new THREE.MeshLambertMaterial({ color: 0x55595c });
-function navyBomb(r, len) {
-  const b = new THREE.Group();
-  const nose = len / 2 + r * 1.6, tail = -len * 1.16;
-  const m = bombMesh(nose - tail, r, NAVY_GREY);
-  m.position.z = (nose + tail) / 2;
-  b.add(m);
-  return b;
-}
-
-function valStores(p, opts = {}) {
-  const parts = p.userData.parts || (p.userData.parts = []);
-  // Her 250 kg bomb on its crutch under her belly -- the first that falls,
-  // and the one the simulation reckons her hit by -- and a 60 kg bomb on the
-  // rack under each wing, outboard of her legs.
-  const big = navyBomb(0.155, 0.8);
-  big.position.set(0, 0.72, 1.45);
-  p.add(big);
-  parts.push({ name: 'bomb', node: big, axis: 'z', open: 0, fall: true });
-  for (const s of [-1, 1]) {
-    const small = navyBomb(0.1, 0.5);
-    small.position.set(s * 2.95, 1.2, 1.55);
-    p.add(small);
-    parts.push({ name: s < 0 ? 'bomb1' : 'bomb2', node: small, axis: 'z', open: 0, fall: true });
-  }
-  type92(p, parts, [0, 2.95, -0.55]);
-  return p;
-}
 
 /**
  * A gunner's Type 92 -- a 7.7 mm Lewis on a ring over her after cockpit, its
  * pan on top -- laid aft about its pivot at `at`, and swung by whoever is
- * laying it (see planes.js's rearGunOf). The B4Y's and the Val's.
+ * laying it (see planes.js's rearGunOf). The B4Y's and the Tenzan's.
  */
 function type92(p, parts, at) {
   const dark = new THREE.MeshLambertMaterial({ color: 0x2a2c2e });
