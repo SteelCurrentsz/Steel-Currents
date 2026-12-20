@@ -7,6 +7,13 @@
 // holes, no misshapes, nothing extra; every mounting trains about its own
 // seat). Leave her model and this file as they are.
 //
+// Polished at the owner's asking (20 Dec 2026, "her AK-630s on the wrong spot,
+// cracks and holes all round her"): her six AK-630s stand where the model draws
+// them (nodes 6, 7, 67); her plates' seams are welded before cutting and her
+// pinholes split after; her decks and everything over 3 m drawn from both
+// sides; walls' feet carried down to their decks; her flight deck's slits
+// plated and the deck laid again under itself; thinned to 300k faces at 0.003.
+//
 // Turn the owner's model of the Russian carrier Admiral Kuznetsov into what
 // client/js/render/kuznetsov.js ships: her hull, her island, her flight deck
 // and ski-jump with their markings, her sponsons and every fitting on her as
@@ -249,6 +256,132 @@ if (process.env.PROBE) {
   for (const [k, v] of [...h].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(k, Math.round(v), 'm2');
 }
 console.log(`frame: x${SCALE.toFixed(5)}, ${LOA} m long, ${((hi[0] - lo[0]) * SCALE).toFixed(2)} m across her flight deck, keel ${(lo[1] * SCALE - SINK).toFixed(2)}, truck ${(hi[1] * SCALE - SINK).toFixed(2)}, centreline ${XC.toFixed(3)}`);
+
+// ---- her seams --------------------------------------------------------------------------
+// The model's pieces meet edge to edge on points of their own, a hair apart:
+// her bottom (node 68) stops at y 2.935 and her side (node 34) starts 1.5 cm
+// off it, the length of her; her flight deck's edge, her sponsons and her
+// galleries meet her side the same way. Decimated, each edge went its own
+// way, and the hairline between them opened into cracks a ray's width that
+// showed her insides all round her (20 Dec 2026, the owner's shot). As
+// kriss-hull's `seams`: points of two pieces' open edges within SEAM_SNAP of
+// each other are made one, and an open edge another piece's open-edge point
+// lies within SEAM_GAP of is split at it, so the two edges are one line, which
+// the welder joins and the decimator keeps closed. Her mountings are left out
+// (they come out of her whole).
+{
+  const SNAP = +(process.env.SEAM_SNAP || 0.03), GAP = +(process.env.SEAM_GAP || 0.08);
+  const NOT = new Set([6, 7, 67, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 63, 64, 65]);
+  const P = model.P, UV = model.UV, T = model.T, nf = T.length / 3;
+  const ids = new Map(), idOf = new Int32Array(P.length / 3).fill(-1);
+  const id = (v) => {
+    if (idOf[v] >= 0) return idOf[v];
+    const k = `${Math.round(P[v * 3] * 1000)},${Math.round(P[v * 3 + 1] * 1000)},${Math.round(P[v * 3 + 2] * 1000)}`;
+    let i = ids.get(k);
+    if (i === undefined) { i = ids.size; ids.set(k, i); }
+    return (idOf[v] = i);
+  };
+  const edges = new Map();
+  for (let t = 0; t < nf; t++) {
+    if (NOT.has(model.L[t])) continue;
+    for (let k = 0; k < 3; k++) {
+      const a = id(T[t * 3 + k]), b = id(T[t * 3 + (k + 1) % 3]);
+      const e = a < b ? `${a},${b}` : `${b},${a}`;
+      const r = edges.get(e);
+      if (r) r.n++; else edges.set(e, { n: 1, t, k });
+    }
+  }
+  const CELL = 0.5, grid = new Map(), seen = new Set();
+  const cellKey = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`;
+  for (const r of edges.values()) {
+    if (r.n !== 1) continue;
+    for (const q of [0, 1]) {
+      const v = T[r.t * 3 + (r.k + q) % 3], i = id(v);
+      if (seen.has(i)) continue;
+      seen.add(i);
+      const c = cellKey(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      (grid.get(c) || grid.set(c, []).get(c)).push({ v, i, node: model.L[r.t] });
+    }
+  }
+  const near = (x, y, z, r, f) => {
+    for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++) {
+      for (let cy = Math.floor((y - r) / CELL); cy <= Math.floor((y + r) / CELL); cy++) {
+        for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++) {
+          for (const q of grid.get(`${cx},${cy},${cz}`) || []) f(q);
+        }
+      }
+    }
+  };
+  // Points all but on each other made one.
+  const byId = new Map();
+  for (let v = 0; v < P.length / 3; v++) if (idOf[v] >= 0 && seen.has(idOf[v])) (byId.get(idOf[v]) || byId.set(idOf[v], []).get(idOf[v])).push(v);
+  const moved = new Set();
+  let snapped = 0;
+  for (const list of grid.values()) {
+    for (const p of list) {
+      if (moved.has(p.i)) continue;
+      const x = P[p.v * 3], y = P[p.v * 3 + 1], z = P[p.v * 3 + 2];
+      near(x, y, z, SNAP, (q) => {
+        if (q.node === p.node || q.i === p.i || moved.has(q.i)) return;
+        if (Math.hypot(P[q.v * 3] - x, P[q.v * 3 + 1] - y, P[q.v * 3 + 2] - z) > SNAP) return;
+        for (const w of byId.get(q.i) || [q.v]) { P[w * 3] = x; P[w * 3 + 1] = y; P[w * 3 + 2] = z; }
+        moved.add(q.i); snapped++;
+      });
+    }
+  }
+  // Each open edge split at the other pieces' points along it.
+  const splits = new Map();
+  let points = 0;
+  for (const r of edges.values()) {
+    if (r.n !== 1) continue;
+    const a = T[r.t * 3 + r.k], b = T[r.t * 3 + (r.k + 1) % 3];
+    const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2];
+    const dx = P[b * 3] - ax, dy = P[b * 3 + 1] - ay, dz = P[b * 3 + 2] - az;
+    const L2 = dx * dx + dy * dy + dz * dz;
+    if (L2 < 1e-6) continue;
+    const on = [];
+    const lo = [Math.min(ax, ax + dx), Math.min(ay, ay + dy), Math.min(az, az + dz)].map((v) => Math.floor((v - GAP) / CELL));
+    const hi = [Math.max(ax, ax + dx), Math.max(ay, ay + dy), Math.max(az, az + dz)].map((v) => Math.floor((v + GAP) / CELL));
+    const each = (f) => {
+      for (let cx = lo[0]; cx <= hi[0]; cx++) for (let cy = lo[1]; cy <= hi[1]; cy++) for (let cz = lo[2]; cz <= hi[2]; cz++) {
+        for (const q of grid.get(`${cx},${cy},${cz}`) || []) f(q);
+      }
+    };
+    each((p) => {
+      if (p.node === model.L[r.t] || p.i === id(a) || p.i === id(b)) return;
+      const px = P[p.v * 3] - ax, py = P[p.v * 3 + 1] - ay, pz = P[p.v * 3 + 2] - az;
+      const s = (px * dx + py * dy + pz * dz) / L2;
+      if (s <= 0.01 || s >= 0.99) return;
+      const off = Math.hypot(px - s * dx, py - s * dy, pz - s * dz);
+      if (off > GAP || off * off > L2 / 16) return;
+      if (!on.some((o) => o.i === p.i)) on.push({ v: p.v, i: p.i, s });
+    });
+    if (!on.length) continue;
+    on.sort((p, q) => p.s - q.s);
+    splits.set(r.t * 3 + r.k, on);
+    points += on.length;
+  }
+  const T2 = [], G2 = [], L2a = [], M2 = [];
+  for (let t = 0; t < nf; t++) {
+    const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+    const k = [0, 1, 2].find((q) => splits.has(t * 3 + q));
+    const put = (a, b, c) => { T2.push(a, b, c); G2.push(model.G[t]); L2a.push(model.L[t]); M2.push(model.M[t]); };
+    if (k === undefined) { put(...v); continue; }
+    const a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3];
+    const chain = [a];
+    for (const p of splits.get(t * 3 + k)) {
+      const w = P.length / 3;
+      P.push(P[p.v * 3], P[p.v * 3 + 1], P[p.v * 3 + 2]);
+      model.N.push(0, 1, 0);
+      UV.push(UV[a * 2] + (UV[b * 2] - UV[a * 2]) * p.s, UV[a * 2 + 1] + (UV[b * 2 + 1] - UV[a * 2 + 1]) * p.s);
+      chain.push(w);
+    }
+    chain.push(b);
+    for (let q = 0; q + 1 < chain.length; q++) put(chain[q], chain[q + 1], c);
+  }
+  model.T = T2; model.G = G2; model.L = L2a; model.M = M2;
+  console.log(`seams: ${snapped} open-edge points put on the next piece's; ${splits.size} open edges split at ${points} points of the piece beside them`);
+}
 
 /** Each piece of hers by name, as the model's own pieces: the node under her root. */
 const nodeName = (n) => (j.nodes[n] && j.nodes[n].name) || '';
@@ -556,6 +689,21 @@ const SATSUMA_IDX = satsumaPalette(PAL.cent, PALETTE, { lift: LIFT, as: AS });
     else if (reddish.has(PAL.lab[t]) && y < 8 && !isDeck(t)) { PAL.lab[t] = grey; rust++; }
   }
   console.log(`her deck's plain grey ${PLAIN_DECK.length} faces in steel (${steel}); ${n} white faces aloft and ${rust} rust low on her side (${[...reddish]}) in grey (${grey})`);
+}
+// Shades of one paint made one index before she is decimated. Some thirty
+// of the model's forty shades are the Satsuma's one grey, but the decimator
+// keeps an edge wherever two indices meet and moves each side of it on its
+// own: where her weathering changed shade, her plating came apart in
+// hairline cracks the length of her, a ray's width, that showed her insides
+// (20 Dec 2026, the owner's shot).
+{
+  const rep = new Map(), to = PAL.cent.map((_, k) => {
+    const key = PALETTE[k].join(',');
+    if (!rep.has(key)) rep.set(key, k);
+    return rep.get(key);
+  });
+  for (let t = 0; t < nTri; t++) PAL.lab[t] = to[PAL.lab[t]];
+  console.log(`paints: ${PAL.cent.length} shades to ${rep.size} paints before decimating`);
 }
 
 // ---- what is hers and what trains ------------------------------------------------------
@@ -875,7 +1023,20 @@ function creaseNormals(m, deg = 38) {
   return { P: P2, N: N2, T: T2, C, S: m.S };
 }
 // ---- her hull --------------------------------------------------------------------------
-const hullRaw = subMeshOf((t) => !kindOf.has(t) && !liftOf.has(t) && !floorOf.has(t));
+// Her six AK-630s, as the model draws them: nodes 6, 7 and 67 are nothing
+// else, a run of each about its own seat. They were left in her hull and the
+// game's six stood elsewhere -- four out on her flight deck, two on her bow
+// sponsons, where she has none (20 Dec 2026, the owner's shot). They come
+// out of her, and the owner's AK-630 (ak630.data.js) is stood on the foot of
+// each, as her battery that trains.
+const AK_NODES = new Set([6, 7, 67]);
+const AK_SEATS = clustersOf(AK_NODES, 0.3).map((c) => {
+  const s = seatOf(groupMesh(c.tris));
+  return { x: +s.x.toFixed(3), z: +s.z.toFixed(3), y: s.y, drawn: +s.rest.toFixed(4) };
+});
+if (AK_SEATS.length !== 6) throw new Error(`AK-630s: ${AK_SEATS.length} found, not 6`);
+console.log('the model\'s AK-630s at', AK_SEATS.map((a) => `(${a.x}, ${a.z}) y ${a.y.toFixed(2)} drawn ${(a.drawn * 180 / Math.PI).toFixed(0)}`).join(' '));
+const hullRaw = subMeshOf((t) => !kindOf.has(t) && !liftOf.has(t) && !floorOf.has(t) && !AK_NODES.has(model.L[t]));
 console.log('hull:', hullRaw.T.length / 3, 'triangles before decimation');
 
 // ---- which way her faces face ---------------------------------------------------------
@@ -990,6 +1151,25 @@ hullRaw.S0 = orient(hullRaw);
   }
   console.log(`ski-jump: ${n} faces of her bow drawn from both sides`);
 }
+// Her decks and platforms above her hangar deck are single plates in the
+// model, and the rays above, blocked by the girders under them, left many
+// facing up only: from under her overhangs the sky showed through her flight
+// deck where it meets her lifts' ends, and through her sponsons' decks, and
+// from above through her galleries' floors, which faced down, and through
+// the back wall of the boat recess abaft her after lift, which faced in.
+// Every face of hers above her boot topping (3 m) is drawn from both sides:
+// from outside, what the rays turned the wrong way is still there.
+{
+  let n = 0;
+  for (let t = 0; t < hullRaw.T.length / 3; t++) {
+    if (hullRaw.S0[t]) continue;
+    const v = [0, 1, 2].map((k) => hullRaw.T[t * 3 + k]);
+    const y = v.reduce((a, i) => a + hullRaw.P[i * 3 + 1], 0) / 3;
+    if (y < 3) continue;
+    hullRaw.S0[t] = 1; n++;
+  }
+  console.log(`above 3 m: ${n} more faces drawn from both sides`);
+}
 // Pruned as it is decimated: what is too small to keep whole -- a cleat, a
 // stanchion -- goes, rather than being kept as a shard.
 // And her waterline held where it is drawn, the length of her new bottom:
@@ -997,7 +1177,11 @@ hullRaw.S0 = orient(hullRaw);
 // paints and so two edges, and the decimator, free to slide an edge along
 // itself, slid her side's off a metre of her starboard bow and left a notch
 // open to her insides.
-let hull = creaseNormals(reduce(hullRaw, +(process.env.HULL_TRIS || 130000), +(process.env.HULL_ERROR || 0.012),
+// Held to 0.003 of her size (about 0.9 m): at 0.012 (3.7 m) the decimator
+// stopped on its error, not its count, and crumpled her sponsons, galleries
+// and boats into slivers with the sky between them, and pruned whole
+// fittings smaller than that (20 Dec 2026, the owner's shot).
+let hull = creaseNormals(reduce(hullRaw, +(process.env.HULL_TRIS || 300000), +(process.env.HULL_ERROR || 0.003),
   (process.env.HULL_FLAGS ?? 'Prune').split(',').filter(Boolean),
   (x, y) => Math.abs(y - WATERLINE) < 1e-3));
 console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
@@ -1124,6 +1308,184 @@ console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points
   console.log(`cracks: ${plated} slivers between her plates closed, of ${open.length} open edges below ${MAXY} m`);
 }
 
+// Her walls' feet: a wall whose open foot hangs a hand over the deck under it
+// (the thinning lifted the foot of her bow sponsons' bulkheads 10 cm off
+// their platforms, and her insides showed through the slot along each,
+// 20 Dec 2026). Every open edge along the foot of an upright face, above her
+// boot topping, with a deck no more than FOOT under both its ends, is carried
+// down to that deck in the wall's own paint.
+{
+  const { P, N, T, C, S } = hull;
+  const FOOT = +(process.env.FOOT || 0.25), G = 0.1;
+  const key = (i) => `${Math.round(P[i * 3] * 1000)},${Math.round(P[i * 3 + 1] * 1000)},${Math.round(P[i * 3 + 2] * 1000)}`;
+  const id = new Map(), rep = [];
+  const vk = (i) => { const k = key(i); let v = id.get(k); if (v === undefined) { v = rep.length; id.set(k, v); rep.push(i); } return v; };
+  const nf = T.length / 3;
+  const tv = new Int32Array(T.length);
+  for (let i = 0; i < T.length; i++) tv[i] = vk(T[i]);
+  const count = new Map();
+  const ek = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
+  for (let t = 0; t < nf; t++) for (let k = 0; k < 3; k++) { const e = ek(tv[t * 3 + k], tv[t * 3 + (k + 1) % 3]); count.set(e, (count.get(e) || 0) + 1); }
+  // Her decks: every face facing up, as the heights of it in cells of G.
+  const decks = new Map();
+  const unit = (t) => { const n = faceNormal(hull, T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); const l = Math.hypot(...n) || 1; return n.map((v) => v / l); };
+  for (let t = 0; t < nf; t++) {
+    const n = unit(t);
+    if (Math.abs(n[1]) < 0.85) continue;
+    const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]].map((q) => [P[q * 3], P[q * 3 + 1], P[q * 3 + 2]]);
+    if (v.some((p) => p[1] < 3)) continue;
+    const [a, b, c] = v;
+    const d = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);
+    if (Math.abs(d) < 1e-9) continue;
+    const i0 = Math.floor(Math.min(a[0], b[0], c[0]) / G), i1 = Math.floor(Math.max(a[0], b[0], c[0]) / G);
+    const k0 = Math.floor(Math.min(a[2], b[2], c[2]) / G), k1 = Math.floor(Math.max(a[2], b[2], c[2]) / G);
+    if ((i1 - i0 + 1) * (k1 - k0 + 1) > 20000) continue;
+    for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) {
+      const px = (i + 0.5) * G, pz = (k + 0.5) * G;
+      const u = ((b[0] - px) * (c[2] - pz) - (b[2] - pz) * (c[0] - px)) / d;
+      const w = ((c[0] - px) * (a[2] - pz) - (c[2] - pz) * (a[0] - px)) / d;
+      const s = 1 - u - w;
+      if (u < -0.05 || w < -0.05 || s < -0.05) continue;
+      const y = a[1] * u + b[1] * w + c[1] * s;
+      const kk = `${i},${k}`;
+      if (!decks.has(kk)) decks.set(kk, []);
+      decks.get(kk).push(y);
+    }
+  }
+  /** The deck under (x, y, z) within FOOT, or null: the highest under it in the cell or the cells round it. */
+  const under = (x, y, z) => {
+    let best = -Infinity;
+    const i = Math.floor(x / G), k = Math.floor(z / G);
+    for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) {
+      for (const h of decks.get(`${i + di},${k + dk}`) || []) if (h < y - 0.005 && h > y - FOOT && h > best) best = h;
+    }
+    return best > -Infinity ? best : null;
+  };
+  let walls = 0;
+  for (let t = 0; t < nf; t++) {
+    const n = unit(t);
+    if (Math.abs(n[1]) > 0.3) continue;
+    for (let k = 0; k < 3; k++) {
+      const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3], o = T[t * 3 + (k + 2) % 3];
+      if (count.get(ek(tv[t * 3 + k], tv[t * 3 + (k + 1) % 3])) !== 1) continue;
+      const ya = P[a * 3 + 1], yb = P[b * 3 + 1];
+      // Its foot: level-ish, the face standing over it, and above her boot topping.
+      if (ya < 3 || yb < 3 || Math.abs(ya - yb) > 0.05 || P[o * 3 + 1] < Math.max(ya, yb) + 0.1) continue;
+      const len = Math.hypot(P[b * 3] - P[a * 3], P[b * 3 + 2] - P[a * 3 + 2]);
+      if (len < 0.05) continue;
+      const da = under(P[a * 3], ya, P[a * 3 + 2]), db = under(P[b * 3], yb, P[b * 3 + 2]);
+      if (da === null || db === null) continue;
+      const base = P.length / 3;
+      P.push(P[a * 3], ya, P[a * 3 + 2], P[b * 3], yb, P[b * 3 + 2], P[b * 3], db - 0.01, P[b * 3 + 2], P[a * 3], da - 0.01, P[a * 3 + 2]);
+      for (let q = 0; q < 4; q++) N.push(n[0], n[1], n[2]);
+      // Wound as its wall: the wall's edge runs a -> b, so the strip under it runs b -> a.
+      T.push(base + 1, base, base + 3, base + 1, base + 3, base + 2);
+      C.push(C[t], C[t]); S.push(1, 1);
+      walls++;
+    }
+  }
+  console.log(`walls' feet: ${walls} carried down to the deck under them`);
+}
+
+// Her pinholes: a corner of one plate lying on the edge of the next, which
+// has no point there (a T in the mesh). The line is closed, but the card
+// draws the two edges a hair apart, and the light came through as a row of
+// dots along her side a couple of metres over her waterline, the length of
+// her (20 Dec 2026). Every open edge with another plate's corner on it is
+// split at that corner, at every height, on points of its own lit as its face.
+{
+  const { P, N, T, C, S } = hull;
+  const key = (i) => `${Math.round(P[i * 3] * 1000)},${Math.round(P[i * 3 + 1] * 1000)},${Math.round(P[i * 3 + 2] * 1000)}`;
+  const id = new Map(), rep = [];
+  const vk = (i) => { const k = key(i); let v = id.get(k); if (v === undefined) { v = rep.length; id.set(k, v); rep.push(i); } return v; };
+  const nf = T.length / 3;
+  const tv = new Int32Array(T.length);
+  for (let i = 0; i < T.length; i++) tv[i] = vk(T[i]);
+  const count = new Map();
+  for (let t = 0; t < nf; t++) for (let k = 0; k < 3; k++) {
+    const a = tv[t * 3 + k], b = tv[t * 3 + (k + 1) % 3];
+    const e = a < b ? a * 4194304 + b : b * 4194304 + a;
+    count.set(e, (count.get(e) || 0) + 1);
+  }
+  const at = (v) => [P[rep[v] * 3], P[rep[v] * 3 + 1], P[rep[v] * 3 + 2]];
+  // Points on open edges, on a grid.
+  const CELL = 0.5, TOL = 0.01;
+  const grid = new Map();
+  const cellKey = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`;
+  const onOpen = new Set();
+  for (let t = 0; t < nf; t++) for (let k = 0; k < 3; k++) {
+    const a = tv[t * 3 + k], b = tv[t * 3 + (k + 1) % 3];
+    if (count.get(a < b ? a * 4194304 + b : b * 4194304 + a) === 1) { onOpen.add(a); onOpen.add(b); }
+  }
+  for (const v of onOpen) {
+    const p = at(v), k = cellKey(...p);
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(v);
+  }
+  const T2 = [], C2 = [], S2 = [];
+  let split = 0, faces = 0;
+  for (let t = 0; t < nf; t++) {
+    const corners = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+    // What lies along each of its open edges, in order from its first corner.
+    const along = [[], [], []];
+    let any = false;
+    for (let k = 0; k < 3; k++) {
+      const a = tv[t * 3 + k], b = tv[t * 3 + (k + 1) % 3];
+      if (count.get(a < b ? a * 4194304 + b : b * 4194304 + a) !== 1) continue;
+      const pa = at(a), pb = at(b);
+      const ab = pb.map((x, d) => x - pa[d]);
+      const len2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+      if (!(len2 > 1e-6)) continue;
+      const lo = pa.map((x, d) => Math.floor((Math.min(x, pb[d]) - TOL) / CELL));
+      const hi = pa.map((x, d) => Math.floor((Math.max(x, pb[d]) + TOL) / CELL));
+      if ((hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 4000) continue;
+      for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+        for (const v of grid.get(`${x},${y},${z}`) || []) {
+          if (v === a || v === b) continue;
+          const p = at(v);
+          const ap = p.map((q, d) => q - pa[d]);
+          const s = (ab[0] * ap[0] + ab[1] * ap[1] + ab[2] * ap[2]) / len2;
+          if (s <= 1e-3 || s >= 1 - 1e-3) continue;
+          const off = Math.hypot(...ap.map((q, d) => q - ab[d] * s));
+          if (off > TOL) continue;
+          along[k].push([s, v]);
+          any = true;
+        }
+      }
+    }
+    if (!any) { T2.push(...corners); C2.push(C[t]); S2.push(S[t]); continue; }
+    // The face as a polygon round its corners and the points on its edges,
+    // then fanned from the corner opposite the most split edge.
+    const poly = [];
+    for (let k = 0; k < 3; k++) {
+      poly.push(corners[k]);
+      const a = corners[k], b = corners[(k + 1) % 3];
+      const pts = along[k].sort((x, y) => x[0] - y[0]).filter((q, i, arr) => i === 0 || arr[i - 1][1] !== q[1]);
+      for (const [s, v] of pts) {
+        const w = P.length / 3;
+        P.push(...at(v));
+        const n = [0, 1, 2].map((d) => N[a * 3 + d] + (N[b * 3 + d] - N[a * 3 + d]) * s);
+        const l = Math.hypot(...n) || 1;
+        N.push(n[0] / l, n[1] / l, n[2] / l);
+        poly.push(w);
+        split++;
+      }
+    }
+    // The polygon is convex (a triangle with points on its sides), so a fan
+    // from any corner covers it; from the corner with the fewest points on
+    // its own two edges, fewest of the fan's triangles lie flat along them.
+    let best = 0, bestN = Infinity;
+    for (let k = 0; k < 3; k++) { const n = along[k].length + along[(k + 2) % 3].length; if (n < bestN) { bestN = n; best = k; } }
+    const start = poly.indexOf(corners[best]);
+    const ring = [...poly.slice(start), ...poly.slice(0, start)];
+    for (let i = 1; i + 1 < ring.length; i++) {
+      T2.push(ring[0], ring[i], ring[i + 1]); C2.push(C[t]); S2.push(S[t]); faces++;
+    }
+  }
+  hull = { P, N, T: T2, C: C2, S: S2 };
+  console.log(`pinholes: ${split} points split into open edges (${faces} faces for them);`, hull.T.length / 3, 'triangles');
+}
+
 // The model leaves her open under the overhang of her flight deck forward,
 // between her forecastle and her ski-jump: seen from abeam, the sea on her
 // far side showed through her. A bulkhead down her centreline there, in her
@@ -1174,7 +1536,25 @@ const hm = heightmap(hull, HM);
 // Her lifts are part of her flight deck whenever they are up, which is
 // whenever nothing is using them: they are her surface there.
 // The height of her lifts' plates, which is her flight deck's.
-const FD_LIFT = Math.max(...LIFT_SETS.flatMap((set) => [...set].flatMap((t) => [0, 1, 2].map((k) => model.P[model.T[t * 3 + k] * 3 + 1]))));
+// (The height of the most of each lift's plate that looks up, not the
+// highest point of it: the after lift carries the stanchions of its rails,
+// 0.42 m over its plate, and stood on them its plate was drawn sunk by that
+// much under her flight deck, a gap round it into her hangar and its
+// markings lost.)
+function liftSurface(set) {
+  const area = new Map();
+  for (const t of set) {
+    const v = [0, 1, 2].map((k) => model.T[t * 3 + k] * 3);
+    const ys = v.map((i) => model.P[i + 1]);
+    if (Math.max(...ys) - Math.min(...ys) > 0.02) continue;
+    const ux = model.P[v[1]] - model.P[v[0]], uz = model.P[v[1] + 2] - model.P[v[0] + 2];
+    const wx = model.P[v[2]] - model.P[v[0]], wz = model.P[v[2] + 2] - model.P[v[0] + 2];
+    const y = Math.round(ys[0] * 100) / 100;
+    area.set(y, (area.get(y) || 0) + Math.abs(ux * wz - uz * wx) / 2);
+  }
+  return [...area].sort((a, b) => b[1] - a[1])[0][0];
+}
+const FD_LIFT = Math.max(...LIFT_SETS.map(liftSurface));
 for (const [x0, x1, z0, z1] of LIFT_PLAN) {
   for (let j = Math.ceil((z0 + 0.2 - HM.z0) / HM.step); j <= Math.floor((z1 - 0.2 - HM.z0) / HM.step); j++) {
     for (let i = Math.ceil((x0 + 0.2 - HM.x0) / HM.step); i <= Math.floor((x1 - 0.2 - HM.x0) / HM.step); i++) {
@@ -1287,9 +1667,128 @@ console.log('her lines: keel amidships', LINES.keel[154].toFixed(2), 'half-bread
 let col;
 ({ hull, col } = satsumaWaterline(hull, LINES, PALETTE, SATSUMA_IDX, { deck: FD }));
 // Her flight deck's faces come out of her hull, drawn with its picture.
-let DECK_MESH;
+let DECK_MESH, DECK_DY = null;
 ({ hull, mesh: DECK_MESH } = takeDeck(hull, PIC));
+// The slits in her flight deck: strips a few centimetres wide where neither
+// the picture's faces nor her hull's lie (along her deck edge, inside her
+// gutter, between plates), which the hangar showed through as a line along
+// her deck from any height (20 Dec 2026). Her deck, picture and hull faces at
+// its height, is laid on a 5 cm grid, closed over any gap up to GAP wide, and
+// what that closes is plated in the picture's faces. Her lifts' wells stay
+// open: a lift's edge is its own.
+{
+  const CELL = 0.05, R = Math.round((+(process.env.DECK_GAP || 0.3) / 2) / CELL);
+  const xs = [], zs = [];
+  for (let i = 0; i < DECK_MESH.pts.length; i += 2) { xs.push(DECK_MESH.pts[i] / 100); zs.push(DECK_MESH.pts[i + 1] / 100); }
+  const X0 = Math.min(...xs) - 1, Z0 = Math.min(...zs) - 1;
+  const NX = Math.ceil((Math.max(...xs) + 1 - X0) / CELL), NZ = Math.ceil((Math.max(...zs) + 1 - Z0) / CELL);
+  const on = new Uint8Array(NX * NZ);
+  const fill = (ax, az, bx, bz, cx, cz) => {
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((Math.max(ax, bx, cx) - X0) / CELL));
+    const k0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - Z0) / CELL)), k1 = Math.min(NZ - 1, Math.floor((Math.max(az, bz, cz) - Z0) / CELL));
+    const d = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+    if (Math.abs(d) < 1e-12) return;
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+      // The cell's middle, inside the face (barycentric, with a hair to spare).
+      const px = X0 + (i + 0.5) * CELL, pz = Z0 + (k + 0.5) * CELL;
+      const u = ((bx - px) * (cz - pz) - (bz - pz) * (cx - px)) / d;
+      const v = ((cx - px) * (az - pz) - (cz - pz) * (ax - px)) / d;
+      const w = 1 - u - v;
+      if (u >= -0.02 && v >= -0.02 && w >= -0.02) on[k * NX + i] = 1;
+    }
+  };
+  const { pts, tri } = DECK_MESH;
+  for (let t = 0; t < tri.length; t += 3) {
+    const [a, b, c] = [tri[t], tri[t + 1], tri[t + 2]];
+    fill(pts[a * 2] / 100, pts[a * 2 + 1] / 100, pts[b * 2] / 100, pts[b * 2 + 1] / 100, pts[c * 2] / 100, pts[c * 2 + 1] / 100);
+  }
+  const before = Uint8Array.from(on);
+  // Her hull's faces at her deck's height count as deck (her gutter's lips, plates the picture left her).
+  {
+    const { P, T } = hull;
+    for (let t = 0; t < T.length / 3; t++) {
+      const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+      if (!v.every((q) => Math.abs(P[q * 3 + 1] - PIC.y) < 0.12)) continue;
+      fill(P[v[0] * 3], P[v[0] * 3 + 2], P[v[1] * 3], P[v[1] * 3 + 2], P[v[2] * 3], P[v[2] * 3 + 2]);
+    }
+  }
+  const covered = Uint8Array.from(on);
+  // Closed: grown R cells, then shrunk R cells (square, a pass each way).
+  const pass = (src, grow) => {
+    const a = new Uint8Array(src.length), b = new Uint8Array(src.length);
+    for (let k = 0; k < NZ; k++) {
+      let n = 0;
+      for (let i = -R; i < NX + R; i++) {
+        const add = i + R, drop = i - R - 1;
+        if (add >= 0 && add < NX && src[k * NX + add] === (grow ? 1 : 0)) n++;
+        if (drop >= 0 && drop < NX && src[k * NX + drop] === (grow ? 1 : 0)) n--;
+        if (i >= 0 && i < NX) a[k * NX + i] = grow ? (n > 0 ? 1 : 0) : (n > 0 ? 0 : 1);
+      }
+    }
+    for (let i = 0; i < NX; i++) {
+      let n = 0;
+      for (let k = -R; k < NZ + R; k++) {
+        const add = k + R, drop = k - R - 1;
+        if (add >= 0 && add < NZ && a[add * NX + i] === (grow ? 1 : 0)) n++;
+        if (drop >= 0 && drop < NZ && a[drop * NX + i] === (grow ? 1 : 0)) n--;
+        if (k >= 0 && k < NZ) b[k * NX + i] = grow ? (n > 0 ? 1 : 0) : (n > 0 ? 0 : 1);
+      }
+    }
+    return b;
+  };
+  const closed = pass(pass(covered, true), false);
+  const inLift = (x, z) => LIFT_PLAN.some(([x0, x1, z0, z1]) => x > x0 - 0.15 && x < x1 + 0.15 && z > z0 - 0.15 && z < z1 + 0.15);
+  // Plated in runs along her length, a column of cells at a time.
+  let cells = 0, quads = 0;
+  for (let i = 0; i < NX; i++) {
+    let k = 0;
+    while (k < NZ) {
+      const o = k * NX + i;
+      const x = X0 + (i + 0.5) * CELL, z = Z0 + (k + 0.5) * CELL;
+      if (!closed[o] || covered[o] || inLift(x, z)) { k++; continue; }
+      let e = k;
+      while (e + 1 < NZ && closed[(e + 1) * NX + i] && !covered[(e + 1) * NX + i] && !inLift(x, Z0 + (e + 1.5) * CELL)) e++;
+      // A cell over: laid a hair under the picture's own faces where they meet.
+      const xa = X0 + i * CELL - 0.01, xb = X0 + (i + 1) * CELL + 0.01, za = Z0 + k * CELL - 0.01, zb = Z0 + (e + 1) * CELL + 0.01;
+      const base = pts.length / 2;
+      pts.push(Math.round(xa * 100), Math.round(za * 100), Math.round(xb * 100), Math.round(za * 100), Math.round(xb * 100), Math.round(zb * 100), Math.round(xa * 100), Math.round(zb * 100));
+      // Facing up: (x, z) wound as her picture's faces are.
+      tri.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      cells += e - k + 1; quads++;
+      k = e + 1;
+    }
+  }
+  console.log(`deck slits: ${cells} cells (${(cells * CELL * CELL).toFixed(1)} m2) plated in ${quads} strips; picture covered ${before.reduce((a, b) => a + b, 0)} cells`);
+  // And the whole of it laid again UNDER mm under itself, in its picture:
+  // where the picture's faces meet her hull's at her deck's edge and gutter
+  // (a centimetre apart, two meshes), the card left hairlines between them,
+  // and the hangar's light side showed through as a line along her deck. Now
+  // what shows through a hairline is her deck.
+  const UNDER = +(process.env.DECK_UNDER || 30);
+  DECK_DY = new Array(pts.length / 2).fill(0);
+  let under = 0;
+  for (let i = 0; i < NX; i++) {
+    let k = 0;
+    while (k < NZ) {
+      const x = X0 + (i + 0.5) * CELL;
+      if (!closed[k * NX + i] || inLift(x, Z0 + (k + 0.5) * CELL)) { k++; continue; }
+      let e = k;
+      while (e + 1 < NZ && closed[(e + 1) * NX + i] && !inLift(x, Z0 + (e + 1.5) * CELL)) e++;
+      const j = i;
+      const xa = X0 + i * CELL, za = Z0 + k * CELL, zb = Z0 + (e + 1) * CELL;
+      const base = pts.length / 2;
+      pts.push(Math.round(xa * 100), Math.round(za * 100), Math.round((X0 + (j + 1) * CELL) * 100), Math.round(za * 100),
+        Math.round((X0 + (j + 1) * CELL) * 100), Math.round(zb * 100), Math.round(xa * 100), Math.round(zb * 100));
+      tri.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      DECK_DY.push(-UNDER, -UNDER, -UNDER, -UNDER);
+      under++;
+      k = e + 1;
+    }
+  }
+  console.log(`deck underlay: ${under} strips ${UNDER} mm under her deck`);
+}
 const DECK_MARKS = (await deckMarks(PIC, DECK_MESH, sharp, { floor: 0.24 })).marks;
+if (DECK_DY) DECK_MARKS.dy = Buffer.from(new Int16Array(DECK_DY).buffer).toString('base64');
 if (process.env.DECKPIC) writeFileSync(process.env.DECKPIC, Buffer.from(DECK_MARKS.pic.split(',')[1], 'base64'));
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 70), length: LOA, surfaceOf, kinds: 3, compact: true });
@@ -1499,16 +1998,23 @@ const CELLS = { granit: GRANIT.map(cell), kinzhal: KINZHAL.map(cell) };
 console.log('granit cells at', CELLS.granit.map((c) => c[1]).join(' '));
 console.log('kinzhal cells at', CELLS.kinzhal.map((c) => c[1]).join(' '));
 /**
- * Her six AK-630s: the owner's AK-630 (ak630.data.js), stood on her deck-edge
- * sponsons -- two to port abreast her angled deck, two either side forward
- * by her bow Kashtans, two either side aft. Where each stands, on her surface.
+ * Her six AK-630s: the owner's AK-630 (ak630.data.js), each stood where the
+ * model draws one of hers (AK_SEATS): two on her port sponson abreast her
+ * angled deck, two at the foot of her island to starboard, and two on the
+ * platforms either side of her stern under her round-down. Where each
+ * stands, on the deck the model's stood on.
  */
 const AK_AT = (process.env.AK_AT ? JSON.parse(process.env.AK_AT) : [
-  [30.2, 8], [30.2, 38], [-21.5, 66], [20.5, 64.5], [-26, -109], [24.5, -110],
+  ...AK_SEATS.map((a) => [a.x, a.z]),
 ]);
-MOUNTS.ak630 = AK_AT.map(([x, z]) => ({
-  x, z, y: +hullSeat(x, z).toFixed(3), rest: +(Math.sign(x) * Math.PI / 2).toFixed(4), drawn: 0, reach: 1.9, my: +(hullSeat(x, z) + 0.9).toFixed(2),
-}));
+MOUNTS.ak630 = AK_AT.map(([x, z], i) => {
+  // On the deck the model's own stood on (its foot), which is her surface
+  // there now it is taken off; stowed facing out over her side, or aft over
+  // her stern for the pair under her round-down.
+  const y = AK_SEATS[i] ? AK_SEATS[i].y : hullSeat(x, z);
+  const rest = AK_SEATS[i] && AK_SEATS[i].z < -140 ? Math.PI : Math.sign(x) * Math.PI / 2;
+  return { x, z, y: +y.toFixed(3), rest: +rest.toFixed(4), drawn: AK_SEATS[i] ? AK_SEATS[i].drawn : 0, reach: 1.9, my: +(y + 0.9).toFixed(2) };
+});
 console.log('ak630 seats', MOUNTS.ak630.map((m) => `(${m.x}, ${m.z}) y ${m.y}`).join(' '));
 
 // ---- her lifts, as pieces ---------------------------------------------------------------
@@ -1518,12 +2024,13 @@ console.log('ak630 seats', MOUNTS.ak630.map((m) => `(${m.x}, ${m.z}) y ${m.y}`).
  */
 const LIFTS = LIFT_SETS.map((set) => {
   const m = subMeshOf((t) => set.has(t));
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = -Infinity;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let i = 0; i < m.P.length; i += 3) {
     x0 = Math.min(x0, m.P[i]); x1 = Math.max(x1, m.P[i]);
     z0 = Math.min(z0, m.P[i + 2]); z1 = Math.max(z1, m.P[i + 2]);
-    top = Math.max(top, m.P[i + 1]);
   }
+  // Its top is its plate's, which is laid flush with her flight deck.
+  const top = liftSurface(set);
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const local0 = { ...m, P: m.P.map((v, i) => (i % 3 === 0 ? v - cx : i % 3 === 1 ? v - top : v - cz)) };
   // Its top is drawn with her flight deck's picture, so it comes out of the slab.

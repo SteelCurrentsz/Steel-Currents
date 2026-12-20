@@ -762,6 +762,21 @@ before picking, and take only your own side's:
   overrides even a coloured shade). A new model moves her seats and ramp:
   copy Kashtans, missile cells and `runHeight` into her class off the build
   log and her tests.
+  Polished (20 Dec 2026, owner's asking): her six AK-630s stand on the
+  model's own (nodes 6, 7, 67; the owner's AK630 drawn on each), none on her
+  flight deck. Holes and cracks found by rendering her outside, her insides
+  and her mountings in three flat colours from 48 cameras and counting the
+  pixels that show her insides (47,760 down to ~150 specks; the hangar doors'
+  code-built frames are meant): `seams` before cutting (open edges within
+  8 cm welded/split), deck greys merged by final paint, thinned to 300k at
+  0.003 (0.012 had crumpled sponsons and boats away), every face over 3 m
+  two-sided, walls' feet carried down to the deck under them (`FOOT`),
+  pinholes (a corner on another plate's edge) split, lifts by their plates'
+  height (`liftSurface`), her flight deck's slits plated and the picture
+  laid again 3 cm under itself (`DECK_UNDER`), a skirt off its outline
+  (`deckSkirt` in kuznetsov.js), and a dark underside to each lift's top
+  (supercarrier.js, all four carriers). Sliver-closing above 2 m
+  (`CRACK_Y=60`) was tried: it plated over the lattice under her island.
   The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
   done: her own pipeline with `satsumaPalette` (greys by the model's own
   lightness, as her LIFT is 1.85; teak by `isWoodShade`) and

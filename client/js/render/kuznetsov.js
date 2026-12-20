@@ -2,6 +2,8 @@
 // the Satsuma's colours and look, and checked (no holes, no misshapes, nothing
 // extra; every mounting trains about its own seat). Leave her model and this
 // file as they are.
+// Polished 20 Dec 2026 at the owner's asking: AK-630s on the model's own seats,
+// every crack and hole sealed (see build/prepare-kuznetsov-hull.mjs).
 //
 // Admiral Kuznetsov, drawn from the owner's model of her.
 //
@@ -53,6 +55,8 @@ const SHIP = supercarrier({
   hangar: { y: 10.8, top: 1.7, z: [-100, 36], hw: 13, doorTop: 16.9, door: { dz: 0, hd: 8.2, x: 15.2 } },
   citadel: { z: [-100, 90], deck: 4.0, beltTop: 3.0, beltFoot: -4.5 },
   liftDepth: 0.6,
+  // Her flight deck's picture hangs a skirt of plating at its edge (see supercarrier.js).
+  deckSkirt: 0.35,
   // No catapults: her two forward take-off positions either side of her
   // centreline, and from each a run of ninety-eight metres up to the lip of
   // her ski-jump, in a little over three seconds.
