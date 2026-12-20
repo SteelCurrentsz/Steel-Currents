@@ -13,6 +13,10 @@
 // pinholes split after; her decks and everything over 3 m drawn from both
 // sides; walls' feet carried down to their decks; her flight deck's slits
 // plated and the deck laid again under itself; thinned to 300k faces at 0.003.
+// Her runway in full detail (20 Dec 2026, owner's asking): wear, tyre marks
+// and tie-down lines kept and the model's deck relief drawn; her lifts' own
+// nodes (13, 24, 27, 32) go down with them, which had stayed in her hull as a
+// plain plate over each lift's picture.
 //
 // Turn the owner's model of the Russian carrier Admiral Kuznetsov into what
 // client/js/render/kuznetsov.js ships: her hull, her island, her flight deck
@@ -540,7 +544,10 @@ for (const m of j.materials) {
   const pbr = m.pbrMetallicRoughness || {};
   const f = sg ? sg.diffuseFactor || [1, 1, 1, 1] : pbr.baseColorFactor || [1, 1, 1, 1];
   const ti = sg ? sg.diffuseTexture && sg.diffuseTexture.index : pbr.baseColorTexture && pbr.baseColorTexture.index;
-  PAINT.push({ f, tex: ti !== undefined ? await texture(ti) : null });
+  // Its normal map too: her flight deck's picture carries its relief (seams,
+  // tie-downs, wire tracks), read by deckPicture's `normals`.
+  const ni = m.normalTexture && m.normalTexture.index;
+  PAINT.push({ f, tex: ti !== undefined ? await texture(ti) : null, nrm: ni !== undefined ? await texture(ni) : null });
 }
 const nTri = model.T.length / 3;
 const rgb = new Float32Array(nTri * 3);
@@ -561,11 +568,18 @@ for (let t = 0; t < nTri; t++) {
   } else c[0] = c[1] = c[2] = 1;
   for (let k = 0; k < 3; k++) rgb[t * 3 + k] = p.tex ? c[k] * p.f[k] : p.f[k];
 }
+// Her lifts' tops in the model (their own nodes, 8 cm proud of her deck).
+const LIFT_TOP_NODES = [13, 24];
 // Her flight deck's markings: the model's own deck texture read into a
 // picture of her flight deck and her lifts' tops from overhead, 0.1 m a pixel
-// (deck-picture.mjs); a face at a time they came out ragged.
-const PIC = deckPicture(model, [...Array(nTri).keys()].filter((t) => (model.L[t] === DECK_NODE || model.L[t] === 10)
-  && [0, 1, 2].every((k) => Math.abs(model.P[model.T[t * 3 + k] * 3 + 1] - +(process.env.FD_GUESS || 18.8)) < 0.8)), PAINT, { above: 0.6 });
+// (deck-picture.mjs); a face at a time they came out ragged. In full detail
+// (owner's asking, 20 Dec 2026): her deck's wear, tyre marks, scorch and
+// tie-down lines kept (`full` in deckMarks, only each stretch's tint taken
+// off), and her deck's relief off the model's normal map (`normals`), drawn
+// by supercarrier.js's deckMat. The texture is 1024 square, about 7 pixels a
+// metre on her deck, so 0.1 m a pixel already holds all it has.
+const PIC = deckPicture(model, [...Array(nTri).keys()].filter((t) => (model.L[t] === DECK_NODE || model.L[t] === 10 || LIFT_TOP_NODES.includes(model.L[t]))
+  && [0, 1, 2].every((k) => Math.abs(model.P[model.T[t * 3 + k] * 3 + 1] - +(process.env.FD_GUESS || 18.8)) < 0.8)), PAINT, { above: 0.6, normals: true });
 // Her flight deck's plain non-skid, evened out: the texture under it is
 // grime and weather a few pixels across, and painted a small face at a time it
 // came out a patchwork. Every face of her flight deck that is deck grey --
@@ -833,8 +847,16 @@ const LIFT_AT = [
   [-31.5, -15.0, -90.5, -71.0],
   [-32.0, -15.0, 7.5, 25.5],
 ];
-/** The pieces of the model a lift's plate is drawn by: her flight deck, and the plates over her lifts. */
-const LIFT_NODES = new Set([DECK_NODE, 10]);
+/**
+ * The pieces of the model a lift's plate is drawn by: her flight deck, the
+ * plates over her lifts, and the lifts' own nodes (this model's: 13 and 24
+ * their tops, 8 cm proud of her deck; 27 and 32 their sides, undersides and
+ * girders).
+ * Left out, those stayed in her hull: a plain plate over each lift that never
+ * went down with it, and over its top's picture. (LIFT_TOP_NODES is above.)
+ */
+const LIFT_OWN = new Set([...LIFT_TOP_NODES, 27, 32]);
+const LIFT_NODES = new Set([DECK_NODE, 10, ...LIFT_OWN]);
 /** Her flight deck's height, near enough to find her lifts by (the one measured comes later). */
 const FD_GUESS = +(process.env.FD_GUESS || 18.8);
 const liftOf = new Map();
@@ -842,11 +864,16 @@ const LIFT_SETS = LIFT_AT.map(([x0, x1, z0, z1], i) => {
   const set = new Set();
   for (let t = 0; t < nTri; t++) {
     if (kindOf.has(t) || !LIFT_NODES.has(model.L[t])) continue;
+    // A lift's own node goes whole, its girders under it (down to 2 m under
+    // her deck) and the fittings round its edge with it; her flight deck's
+    // only its plate.
+    const own = LIFT_OWN.has(model.L[t]);
+    const m = own ? 0.6 : 0.05, lo = own ? 2.5 : 0.6, hi = own ? 1.2 : 0.6;
     let ok = true;
     for (let k = 0; k < 3 && ok; k++) {
       const v = model.T[t * 3 + k] * 3;
       const x = model.P[v], y = model.P[v + 1], z = model.P[v + 2];
-      if (x < x0 - 0.05 || x > x1 + 0.05 || z < z0 - 0.05 || z > z1 + 0.05 || y < FD_GUESS - 0.6 || y > FD_GUESS + 0.6) ok = false;
+      if (x < x0 - m || x > x1 + m || z < z0 - m || z > z1 + m || y < FD_GUESS - lo || y > FD_GUESS + hi) ok = false;
     }
     if (ok) { set.add(t); liftOf.set(t, i); }
   }
@@ -856,7 +883,9 @@ const LIFT_SETS = LIFT_AT.map(([x0, x1, z0, z1], i) => {
 /** Each lift's plan, [x0, x1, z0, z1], off its own faces. */
 const LIFT_PLAN = LIFT_SETS.map((set) => {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const t of set) for (let k = 0; k < 3; k++) {
+  // Off its plate alone, at her deck: not the girders and fittings round it.
+  const plate = (t) => [0, 1, 2].every((k) => Math.abs(model.P[model.T[t * 3 + k] * 3 + 1] - FD_GUESS) < 0.2);
+  for (const t of set) if (plate(t)) for (let k = 0; k < 3; k++) {
     const v = model.T[t * 3 + k] * 3;
     x0 = Math.min(x0, model.P[v]); x1 = Math.max(x1, model.P[v]); z0 = Math.min(z0, model.P[v + 2]); z1 = Math.max(z1, model.P[v + 2]);
   }
@@ -1787,9 +1816,12 @@ let DECK_MESH, DECK_DY = null;
   }
   console.log(`deck underlay: ${under} strips ${UNDER} mm under her deck`);
 }
-const DECK_MARKS = (await deckMarks(PIC, DECK_MESH, sharp, { floor: 0.24 })).marks;
+const DECK_MARKS = (await deckMarks(PIC, DECK_MESH, sharp, { floor: 0.24, full: true, quality: 92 })).marks;
 if (DECK_DY) DECK_MARKS.dy = Buffer.from(new Int16Array(DECK_DY).buffer).toString('base64');
-if (process.env.DECKPIC) writeFileSync(process.env.DECKPIC, Buffer.from(DECK_MARKS.pic.split(',')[1], 'base64'));
+if (process.env.DECKPIC) {
+  writeFileSync(process.env.DECKPIC, Buffer.from(DECK_MARKS.pic.split(',')[1], 'base64'));
+  if (DECK_MARKS.nrm) writeFileSync(process.env.DECKPIC.replace(/(\.\w+)?$/, '-nrm.jpg'), Buffer.from(DECK_MARKS.nrm.split(',')[1], 'base64'));
+}
 const uv = new Float32Array(hull.P.length / 3 * 2);
 const packed = pack(hull, col, uv, { buckets: +(process.env.BUCKETS || 70), length: LOA, surfaceOf, kinds: 3, compact: true });
 console.log('packed hull', packed.blob.length, 'bytes in', packed.buckets, 'slices');

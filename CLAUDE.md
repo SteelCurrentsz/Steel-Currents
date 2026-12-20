@@ -808,6 +808,20 @@ before picking, and take only your own side's:
   (`deckSkirt` in kuznetsov.js), and a dark underside to each lift's top
   (supercarrier.js, all four carriers). Sliver-closing above 2 m
   (`CRACK_Y=60`) was tried: it plated over the lattice under her island.
+  Her runway in full detail (20 Dec 2026, owner's asking): `deckMarks(...,
+  { full: true })` keeps her deck's wear, tyre marks, scorch and tie-down
+  lines (only each 1.5 m stretch's tint is taken off, and dark stretches are
+  lifted by their surroundings' lightness); `deckPicture(..., { normals:
+  true })` reads the model's normal map into the picture's frame, sent as
+  `DECK_MARKS.nrm` and drawn as an object-space normal map by `deckMat`. The
+  model's deck texture is 1024 square (~7 px a metre), so 0.1 m a pixel holds
+  all of it. Her lifts' own nodes (13, 24 tops, 8 cm proud; 27, 32 girders)
+  had stayed in her hull, a plain plate over each lift that never went down:
+  now `LIFT_OWN` in her script. And `deckMat` swapped its picture in with
+  `tex.image = img`, which three.js refuses once the 1x1 stand-in is on the
+  card (its size is fixed), so every super carrier's deck drawn before its
+  picture loaded stayed plain grey: it now disposes the texture and gives it
+  a new `Source`.
   The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
   done: her own pipeline with `satsumaPalette` (greys by the model's own
   lightness, as her LIFT is 1.85; teak by `isWoodShade`) and

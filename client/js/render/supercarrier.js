@@ -258,11 +258,37 @@ export function supercarrier(cfg) {
       tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.needsUpdate = true;
       const img = new Image();
-      img.onload = () => { tex.image = img; tex.needsUpdate = true; };
+      // Let go and sent again, not `tex.image = img`: once drawn, the grey
+      // pixel's texture is held at 1 x 1 on the card and the picture sent into
+      // it was refused, so her deck stayed plain grey wherever she was drawn
+      // before it loaded.
+      img.onload = () => { tex.dispose(); tex.source = new THREE.Source(img); tex.needsUpdate = true; };
       img.src = D.DECK_MARKS.pic;
       m.map = tex;
     } else m.color.set(0x5d5e5a);
     finish(m);
+    // Her deck's own relief, where the build read the model's normal map into
+    // the picture's frame (`nrm`: normals in her frame, y up): seams, tie-down
+    // pads, wire tracks and plate edges catch the sun. It stands in for the
+    // generic steel relief, flat until it loads.
+    if (D.DECK_MARKS.nrm && typeof document !== 'undefined' && typeof Image !== 'undefined') {
+      const flat = document.createElement('canvas');
+      flat.width = flat.height = 1;
+      const fx = flat.getContext('2d');
+      if (fx) { fx.fillStyle = '#80ff80'; fx.fillRect(0, 0, 1, 1); }
+      const nt = new THREE.Texture(flat);
+      nt.flipY = false;
+      nt.colorSpace = THREE.NoColorSpace;
+      nt.anisotropy = 8;
+      nt.wrapS = nt.wrapT = THREE.ClampToEdgeWrapping;
+      nt.needsUpdate = true;
+      const img = new Image();
+      img.onload = () => { nt.dispose(); nt.source = new THREE.Source(img); nt.needsUpdate = true; };
+      img.src = D.DECK_MARKS.nrm;
+      m.normalMap = nt;
+      m.normalMapType = THREE.ObjectSpaceNormalMap;
+      m.needsUpdate = true;
+    }
     deckMatCache = m;
     return m;
   }
