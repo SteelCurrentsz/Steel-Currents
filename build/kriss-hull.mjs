@@ -58,6 +58,12 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   stationSeal         split the faces beside her 2 m station cuts at the same points (no T-junction slits)
  *   stepSeal             [{ z, y, c }]: walls closing the open step where hull sections of different depth meet
  *   pinBelow             with pinUnder, the height (m) under which she is not thinned (0: her waterline)
+ *   pinBoxes             [box]: her hull's points in these boxes are not thinned (a small loose plate the
+ *                        thinning's pruning would otherwise take off whole, leaving a hole in her deck);
+ *                        a box with `whole: true` keeps its faces out of the thinning altogether (an
+ *                        anchor cable's links, each a ring of its own, which pruning takes even pinned)
+ *   pinFine              metres: her hull's points on edges shorter than this are not thinned (railings
+ *                        a few centimetres round were folded flat into sheets)
  *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
  *                        her centreline, where the model left the other side's out
  *                        (`cx`: her centreline's x, where the model stands off x = 0)
@@ -2189,8 +2195,63 @@ export async function prepare(cfg) {
       for (let v = 0; v < lock.length; v++) {
         lock[v] = (pinned && pinned(w.P[v * 3], w.P[v * 3 + 1], w.P[v * 3 + 2])) || (cfg.lockSeams && w.seam[v]) ? 1 : 0;
       }
+      // `pinFine: m` (hull only): every point on an edge shorter than m kept.
+      // Thinned, a railing's tubes a few centimetres round were folded flat
+      // into sheets between its stanchions (the Revenge's).
+      if (pinned && cfg.pinFine) {
+        const L2 = cfg.pinFine ** 2, P = w.P, T = w.T;
+        const d2 = (a, b) => (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2;
+        let n = 0;
+        for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) {
+          const a = T[t + k], b = T[t + (k + 1) % 3];
+          if (d2(a, b) < L2) { n += !lock[a] + !lock[b]; lock[a] = lock[b] = 1; }
+        }
+        console.log(`pinFine: ${n} points on edges under ${cfg.pinFine} m kept`);
+      }
+    }
+    // `pinBoxes` (hull only): faces wholly inside a `whole` box are not handed to the
+    // thinning at all, so its pruning can't take small loose bits there (an
+    // anchor cable's links, each a ring of its own); they are put back after,
+    // on the same points (every point in a box is locked, so it stays put).
+    let whole = null;
+    const wholeBoxes = (cfg.pinBoxes || []).filter((b) => b.whole);
+    if (pinned && wholeBoxes.length && ratio < 1) {
+      const inAny = (v) => wholeBoxes.some((b) => inBox(b, w.P[v * 3], w.P[v * 3 + 1], w.P[v * 3 + 2]));
+      const keepT = [], restT = [];
+      for (let t = 0; t < w.T.length; t += 3) {
+        const tri = [w.T[t], w.T[t + 1], w.T[t + 2]];
+        (tri.every(inAny) ? keepT : restT).push(...tri);
+      }
+      whole = keepT;
+      w.T = restT;
     }
     const d = ratio < 1 ? decimateWith(MeshoptSimplifier, w, ratio, error, 0, flags, lock) : w;
+    if (whole && whole.length) {
+      // `thin: r` on the box: its faces thinned by themselves to r of them,
+      // never past 2 cm and never pruned, the points they share with the rest
+      // of her held.
+      const thin = wholeBoxes[0].thin;
+      let k2 = { P: w.P, T: whole, paint: w.paint };
+      if (thin && thin < 1) {
+        const shared = new Uint8Array(w.P.length / 3);
+        for (const v of w.T) shared[v] = 1;
+        k2 = decimateWith(MeshoptSimplifier, { P: w.P, N: w.N, T: whole, paint: w.paint }, thin, 1e-4, 0, [], shared); // 1e-4 of her size: 2 cm
+      }
+      // A point is welded once a paint, so it is found again by where it is
+      // and its paint (by place alone a plank took its steel twin's paint).
+      const at = new Map(), key = (m, v) => `${m.P[v * 3]},${m.P[v * 3 + 1]},${m.P[v * 3 + 2]},${m.paint[v]}`;
+      for (let v = 0; v < d.P.length / 3; v++) at.set(key(d, v), v);
+      for (const v of k2.T) {
+        const k = key(k2, v);
+        let u = at.get(k);
+        if (u === undefined) {
+          u = d.P.length / 3; at.set(k, u);
+          d.P.push(k2.P[v * 3], k2.P[v * 3 + 1], k2.P[v * 3 + 2]); d.N.push(0, 0, 0); d.paint.push(k2.paint[v]);
+        }
+        d.T.push(u);
+      }
+      console.log(`pinBoxes: ${whole.length / 3} faces kept out of her thinning, ${k2.T.length / 3} put back`);
+    }
     const C = [], S = [];
     for (let t = 0; t < d.T.length / 3; t++) { const pk = d.paint[d.T[t * 3]]; C.push(pk >> 1); S.push(pk & 1); }
     return { P: d.P, T: d.T, C, S };
@@ -2444,7 +2505,8 @@ export async function prepare(cfg) {
   // thousand faces; thinned with the rest of her, it was folded into lumps
   // and her two sides came out half a metre apart (the Revenge's bilge).
   let hull = creaseNormals(reduce(hullRaw, cfg.hullTris || 60000, cfg.hullError || 0.002, ['Prune'],
-    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < (cfg.pinBelow ?? 0) - 1e-3)));
+    (x, y, z) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < (cfg.pinBelow ?? 0) - 1e-3)
+      || (cfg.pinBoxes || []).some((b) => inBox(b, x, y, z))));
   console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
 
   // Her underwater body cut across every two metres, so the damage board finds her.
