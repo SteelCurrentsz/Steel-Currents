@@ -554,7 +554,7 @@ import {
   cityToWorld, surfaceAt, buildingAt,
 } from '../shared/works.js';
 import { planRoute } from '../shared/tankroute.js';
-import { packData, packDataFile } from '../build/pack-data.mjs';
+import { packData, packDataFile, binTag } from '../build/pack-data.mjs';
 import { gunzip, unpack } from '../client/js/unpack.js';
 // The sculpted ships are fetched on demand in the browser; here, all of them up front.
 await loadShips();
@@ -21339,6 +21339,40 @@ const swFresh = await (async () => {
   // PATIENCE (4 s) is 40 ms here; the module takes 120 ms to come down.
   try { return { fresh: await run(true), stale: await run(false) }; } catch (err) { return { err }; }
 })();
+// A packed hull's bytes asked for by their tag (`?h=`): the store hands back
+// only those very bytes, never the last build's kept under the same name,
+// however slow the line (the Hannover's new turrets over her old hull).
+const swTag = await (async () => {
+  const src = readFileSync(new URL('../client/sw.js', import.meta.url), 'utf8');
+  const on = {};
+  const store = new Map();
+  const resp = (body, hdr) => ({ ok: true, type: 'basic', body, status: 200, statusText: '', headers: new Map(Object.entries(hdr)), clone() { return this; }, text: async () => body });
+  store.set('/js/render/hullA.data.wasm', resp('old bytes', { 'x-steel-currents-version': 'v1', 'x-steel-currents-h': 'aaaaaaaaaaaa' }));
+  const caches = { open: async () => ({ match: async (k) => store.get(typeof k === 'string' ? k : k.url), put: async () => {} }) };
+  const fetch = () => new Promise((res) => setTimeout(() => res(resp('new bytes', {})), 120));
+  const ctx = {
+    self: { location: new URL('http://x/sw.js'), addEventListener: (t, f) => { (on[t] ||= []).push(f); }, navigator: { onLine: true } },
+    OFFLINE: { version: 'v1', shell: [], files: ['/js/render/hullA.data.wasm?h=bbbbbbbbbbbb'] },
+    caches, fetch, URL, Response: class { constructor(b) { this.body = b; } static error() { return { ok: false }; } }, Headers: Map,
+    AbortController, Promise, Set, Map,
+    setTimeout: (f, ms) => setTimeout(f, ms / 100), clearTimeout,
+  };
+  try {
+    vm.runInNewContext(src, ctx);
+    const ask = (url) => new Promise((resolve) => {
+      for (const f of on.fetch) f({ request: { method: 'GET', url, mode: 'cors' }, clientId: 'c9', resultingClientId: 'c9', respondWith: resolve });
+    });
+    return { other: (await ask('http://x/js/render/hullA.data.wasm?h=bbbbbbbbbbbb')).body, same: (await ask('http://x/js/render/hullA.data.wasm?h=aaaaaaaaaaaa')).body };
+  } catch (err) { return { err }; }
+})();
+check('a packed hull is never opened with another build\'s bytes', () => {
+  if (swTag.err) throw swTag.err;
+  assert.equal(swTag.other, 'new bytes', 'the store handed a module bytes kept under another tag');
+  assert.equal(swTag.same, 'old bytes', 'the store no longer hands back the bytes it has under the tag asked for');
+  const unpack = readFileSync(new URL('../client/js/unpack.js', import.meta.url), 'utf8');
+  assert.ok(/theseBytes\(bytes, size, tag\)/.test(unpack), 'unpack.js opens whatever bytes come back');
+});
+
 check('every yard lists its countries A to Z, and each country\'s ships from the lightest to the heaviest', () => {
   const lists = { all: SHIP_ORDER, WWI: WWI_ORDER, WWII: WWII_ORDER, Modern: MODERN_ORDER, Transport: CIVIL_ORDER, Premium: PREMIUM_ORDER };
   for (const [name, list] of Object.entries(lists)) {
@@ -27754,9 +27788,12 @@ check('the published build ships each ship\'s packed strings as a file of its ow
   for (const f of ['scheerHull.data.js', 'zeroModel.data.js']) {
     const src = readFileSync(new URL(`../client/js/render/${f}`, import.meta.url), 'utf8');
     const bin = f.replace(/\.js$/, '.wasm');
-    const { module, bytes } = packDataFile(src, bin);
+    const { module, bytes, h } = packDataFile(src, bin);
     assert.ok(bytes && module.length + bytes.length < packData(src).length * 0.85, `${f} is no smaller as a file of its own`);
-    assert.ok(module.includes(`await unpackFile(new URL('./${bin}', import.meta.url))`), `${f} does not fetch its file`);
+    // Asked for by its own bytes' tag and size, so no module is ever opened
+    // with another build's bytes (the Hannover's turrets over her old hull).
+    assert.equal(h, binTag(bytes), `${f}'s tag is not its bytes'`);
+    assert.ok(module.includes(`await unpackFile(new URL('./${bin}?h=${h}', import.meta.url), ${bytes.length}, "${h}")`), `${f} does not fetch its file by its tag`);
     const strings = [...src.matchAll(/"([A-Za-z0-9+/=]{256,})"/g)].map((m) => m[1]);
     assert.deepEqual(new TextDecoder().decode(gunzip(bytes)).split(','), strings, `${f} does not open to what was packed`);
   }

@@ -22,7 +22,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { packData, packDataFile } from './pack-data.mjs';
+import { packData, packDataFile, binTag } from './pack-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPLIT = process.argv.includes('--split');
@@ -63,7 +63,7 @@ function packOne(f, src) {
   let { module, bytes } = packDataFile(src, bin, { shuffle: src.length > SHUFFLE_OVER });
   if (bytes && (bytes.length < INLINE_UNDER || INLINE_ALWAYS.has(f))) { module = packData(src); bytes = null; }
   packedRaw += src.length; packedSent += module.length + (bytes ? bytes.length : 0);
-  return { module, bin, bytes };
+  return { module, bin, bytes, h: bytes ? binTag(bytes) : null };
 }
 const MP_SERVER = JSON.stringify(process.env.MP_SERVER || 'wss://steel-currents-naval-battles.onrender.com/ws');
 if (BUNDLE_DATA) {
@@ -221,12 +221,12 @@ if (!SPLIT) {
     const src = fs.readFileSync(path.join(HULLS, f), 'utf8');
     const { module, bin, bytes } = packOne(f, src);
     fs.writeFileSync(out('split', f), module);
-    if (bytes) { fs.writeFileSync(out('split', bin), bytes); bins.set(f, bin); }
+    if (bytes) { fs.writeFileSync(out('split', bin), bytes); bins.set(f, `${bin}?h=${binTag(bytes)}`); }
     console.log(`build/split/${f} — ${Math.round((module.length + (bytes ? bytes.length : 0)) / 1024)} KB${bytes ? ` (${Math.round(src.length / 1024)} KB unpacked)` : ''}`);
   }
   for (const [bin, bytes] of packedBins) {
     fs.writeFileSync(out('split', bin), bytes);
-    bins.set(bin, bin);
+    bins.set(bin, `${bin}?h=${binTag(bytes)}`);
     console.log(`build/split/${bin} — ${Math.round(bytes.length / 1024)} KB`);
   }
   console.log(`data files: ${(packedSent / 1e6).toFixed(1)} MB sent for ${(packedRaw / 1e6).toFixed(1)} MB of data`);
@@ -236,13 +236,13 @@ if (!SPLIT) {
   // A page put up anywhere as these files plays with no signal once opened.
   const files = ['./', './unpack.js', './simworker.js', ...chunks.map((f) => `./${f}`),
     ...named.flatMap((f) => (bins.has(f) ? [`./${f}`, `./${bins.get(f)}`] : [`./${f}`])),
-    ...[...packedBins.keys()].map((b) => `./${b}`)];
-  const shell = files.filter((f) => !/\.data\.(js|wasm)$/.test(f) || /Model\.data\.(js|wasm)$/.test(f));
+    ...[...packedBins.keys()].map((b) => `./${bins.get(b)}`)];
+  const shell = files.filter((f) => !/\.data\.(js|wasm)(\?|$)/.test(f) || /Model\.data\.(js|wasm)(\?|$)/.test(f));
   // Over what every file holds, the data files' too: a hull rebuilt under
   // the same name is a new version, or the worker would hand out the old one.
   const version = crypto.createHash('sha1')
     .update(html).update(every).update(named.join())
-    .update([...named, ...new Set(bins.values())].map((f) => fs.readFileSync(out('split', f))).reduce((h, b) => h.update(b), crypto.createHash('sha1')).digest())
+    .update([...named, ...new Set(bins.values())].map((f) => fs.readFileSync(out('split', f.split('?')[0]))).reduce((h, b) => h.update(b), crypto.createHash('sha1')).digest())
     .digest('hex').slice(0, 12);
   const worker = fs.readFileSync(path.join(ROOT, 'client/sw.js'), 'utf8');
   fs.writeFileSync(out('split', 'sw.js'),

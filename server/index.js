@@ -228,7 +228,9 @@ function cdnExtras() {
     if (!entry) continue;
     if (!all.length) { all.push('/js/render/unpack.js'); shell.push('/js/render/unpack.js'); }
     if (!entry.bin) continue;
-    const bin = `/js/render/${m[1]}.wasm`;
+    // Listed with the tag its module asks for them by (`?h=`, see
+    // build/pack-data.mjs), so the store keeps them as those bytes.
+    const bin = `/js/render/${m[1]}.wasm${typeof entry.h === 'string' ? `?h=${entry.h}` : ''}`;
     all.push(bin);
     if (/Model\.data$/.test(m[1])) shell.push(bin);
   }

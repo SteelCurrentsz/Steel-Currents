@@ -21,9 +21,14 @@ export async function unpack(packed) {
 /**
  * The strings the file at `url` holds: the same gzipped run of them, shipped
  * as a file of its own beside its module rather than base64 inside it (see
- * build/pack-data.mjs, packDataFile).
+ * build/pack-data.mjs, packDataFile). `size` and `tag` (the first twelve hex
+ * of the bytes' SHA-1) are what the module was packed with: bytes that are not
+ * those are another build's -- a cache's, or the offline store's after a slow
+ * line -- and are fetched again past every cache, never opened. Opened, a new
+ * module's guns stood on an old hull's seats (the Hannover's turrets, 2.6 m
+ * over her old barbettes).
  */
-export async function unpackFile(url) {
+export async function unpackFile(url, size, tag) {
   // Asked again when it does not come. These are fetched from the top of a
   // module, so one that fails takes the whole game down with it -- Safari on
   // an iPad reports it as "TypeError: Load failed" and the captain sees the
@@ -36,12 +41,27 @@ export async function unpackFile(url) {
     try {
       const res = await fetch(url, i ? { cache: 'reload' } : undefined);
       if (!res.ok) throw new Error(`could not fetch ${url}: ${res.status}`);
-      return await opened(new Uint8Array(await res.arrayBuffer()));
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (!(await theseBytes(bytes, size, tag))) throw new Error(`${url} came back as another build's bytes`);
+      return await opened(bytes);
     } catch (e) {
       last = e;
     }
   }
   throw last;
+}
+
+/** Whether `bytes` are the ones a module was packed with (see unpackFile). */
+async function theseBytes(bytes, size, tag) {
+  if (size !== undefined && bytes.length !== size) return false;
+  if (!tag) return true;
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  // No digest outside a secure context: the length has to do there.
+  if (!subtle) return true;
+  const d = new Uint8Array(await subtle.digest('SHA-1', bytes));
+  let hex = '';
+  for (let i = 0; i < 6; i++) hex += d[i].toString(16).padStart(2, '0');
+  return hex === tag;
 }
 
 async function opened(bytes) {

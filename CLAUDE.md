@@ -38,6 +38,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`PATIENCE`), except for a page whose own document came fresh off the line
   (`fresh`, by client id): it waits for its modules, so the first load after
   a deploy never mixes the new page with the last version's modules.
+- A packed module asks for its `.data.wasm` by its bytes' tag
+  (`?h=`, `binTag` in `build/pack-data.mjs`) with their size, and
+  `unpackFile` (client/js/unpack.js) refuses any other bytes; the worker keeps
+  each under its tag (`x-steel-currents-h`, `TAGS` from the manifest's `h`)
+  and never hands one back to a module asking for another. Asked by name
+  alone, a device paired a new module with the last build's bytes (20 Dec
+  2026: the Hannover's turrets 2.6 m over her old barbettes, the Aki's
+  removed aerial and the Aki's and Oregon's old open bottoms back again).
 - Pages must be switched on once by the owner: Settings > Pages > Source:
   GitHub Actions (the API for it is blocked from here). Until then the
   manifest is missing and Render serves everything itself.
