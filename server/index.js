@@ -274,7 +274,34 @@ function withPreloads(html) {
 // visit used to fetch all of it again uncompressed: `no-cache` with nothing to
 // revalidate against means "download it again". Now a browser that has the
 // file asks with its tag and gets a 304, and one that has not gets it zipped.
-const served = new Map();
+//
+// Kept within a budget, the longest unasked-for let go first: the hulls alone
+// came to half a gigabyte zipped (Dec 2026), and a host with half a gigabyte
+// held all of them from boot and was killed before it ever opened its port.
+const SERVED_BUDGET = (Number(process.env.SERVED_MB) || 96) * 1024 * 1024;
+let servedBytes = 0;
+const entryBytes = (e) => (e.gz ? e.gz.length : 0) + (e.data ? e.data.length : 0);
+const served = {
+  map: new Map(),
+  get(file) {
+    const e = this.map.get(file);
+    if (e) { this.map.delete(file); this.map.set(file, e); }
+    return e;
+  },
+  set(file, e) {
+    const old = this.map.get(file);
+    if (old) { servedBytes -= entryBytes(old); this.map.delete(file); }
+    const size = entryBytes(e);
+    if (size > SERVED_BUDGET / 4) return;
+    this.map.set(file, e);
+    servedBytes += size;
+    for (const [k, v] of this.map) {
+      if (servedBytes <= SERVED_BUDGET) break;
+      this.map.delete(k);
+      servedBytes -= entryBytes(v);
+    }
+  },
+};
 const ZIPPABLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt']);
 
 // Tagged by what is in a file, not by when it was written. Every deploy checks
@@ -376,10 +403,11 @@ function send(req, res, head, entry, file = null) {
 // The page and its modules zipped as the server comes up, off the request
 // path, so the first captain after a deploy is not kept waiting while three
 // megabytes are compressed one file at a time in front of him.
-// And then the hulls and the aircraft, one after another behind them, so the
-// first battle after a deploy is not waiting on its fleet being zipped either.
+// And the aircraft behind them. Not the hulls: zipped and held, every one of
+// them was more memory than the host has; each is zipped when first asked for
+// (most go to the CDN anyway).
 {
-  const queue = [INDEX, ...BOOT, ...OFFLINE_FILES.filter((f) => !BOOT.includes(f))];
+  const queue = [INDEX, ...BOOT, ...OFFLINE_FILES.filter((f) => !BOOT.includes(f) && /Model\.data\.js$/.test(f))];
   const next = () => {
     const file = queue.shift();
     if (!file) return;

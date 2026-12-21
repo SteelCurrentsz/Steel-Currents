@@ -46,6 +46,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   alone, a device paired a new module with the last build's bytes (20 Dec
   2026: the Hannover's turrets 2.6 m over her old barbettes, the Aki's
   removed aerial and the Aki's and Oregon's old open bottoms back again).
+- Memory (21 Dec 2026): Render Free has 512 MB. The server once zipped and
+  held every data file from boot (~500 MB zipped), was killed and the deploy
+  timed out ("no open ports detected"). Now it warms only the page, its
+  modules and the aircraft, and `served` is an LRU kept under `SERVED_MB`
+  (96). Idle ~160 MB.
 - Pages must be switched on once by the owner: Settings > Pages > Source:
   GitHub Actions (the API for it is blocked from here). Until then the
   manifest is missing and Render serves everything itself.
