@@ -1580,6 +1580,23 @@ The recipe, per ship:
   `not` boxes leave it to her hull. The Tone's flak arc failure
   was two starboard 25 mm stowed outside their arcs (fixed in ships.js).
 
+## Catapults (21 Dec 2026, owner's asking)
+
+- Every catapult the game draws (`fitSeaplanes`, render/seaplaneFit.js) is
+  the Kongō model's own (oiopu's "IJN Kongo"): girder, turntable and car,
+  ripped by `node build/prepare-catapult.mjs` into
+  `render/catapultModel.data.js`, fitted by `render/catapultModel.js`
+  (girder stretched to the fit's `back`/`front`, squashed by `deep` to clear
+  the deck; turntable on the pivot, a pedestal down to the deck under it).
+  Fits with `draw: false` keep the model's own girder (they were good) and
+  only take the Kongō car. The Satsuma and Satsuma2 (donotredo) keep the
+  old box girder (`legacy: true`).
+- `deep` is baked into each fit (reading it at load cost seconds): after
+  moving a fit, read it again with `girderDepth` (exported) and write it in.
+- The plane is seated by contact: `restOnCar` drops her onto the car's top
+  (a height grid); a twin-float plane's floats get the car's arms spread
+  under them (`floatSpread`).
+
 ## Models
 
 Most ship and aircraft models are the owner's Creative Commons (attribution)
