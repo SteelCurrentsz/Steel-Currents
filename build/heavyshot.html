@@ -14,13 +14,15 @@ try {
   const kit = await import('/client/js/render/planekit.js');
   const kind = q.get('kind') || 'lancaster';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9fb3c4);
+  scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg'), 16) : 0x9fb3c4);
   scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x585f66, 1.0));
   const sun = new THREE.DirectionalLight(0xfff4e2, 1.6); sun.position.set(30, 55, 40); scene.add(sun);
   const g = kit.heavyBomber(kind);
   scene.add(g);
-  const walk = q.get('cut') ? null : g.userData.aboard?.(true);
+  const walk = q.get('cut') || q.get('out') ? null : g.userData.aboard?.(true);
   if (q.get('cut')) g.userData.cutaway?.(true);
+  if (q.get('noglass')) g.traverse((o) => { if (o.isMesh && o.material && o.material.transparent) o.visible = false; });
+  { g.updateMatrixWorld(true); const gl = []; g.traverse((o) => { if (o.isMesh && o.material && o.material.transparent) gl.push(new THREE.Box3().setFromObject(o)); }); window.__box = gl.map((b) => [b.min.toArray().map((v) => +v.toFixed(2)), b.max.toArray().map((v) => +v.toFixed(2))]); }
   const bay = +(q.get('bay') || 0);
   for (const d of g.userData.parts || []) if (d.open) d.node.rotation.z = d.open * bay;
   if (walk) { const lamp = new THREE.PointLight(0xffdcae, 2.2, 9, 1.4); g.add(lamp); window.__lamp = lamp; }

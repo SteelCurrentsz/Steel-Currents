@@ -46,6 +46,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   alone, a device paired a new module with the last build's bytes (20 Dec
   2026: the Hannover's turrets 2.6 m over her old barbettes, the Aki's
   removed aerial and the Aki's and Oregon's old open bottoms back again).
+- Memory (21 Dec 2026): Render Free has 512 MB. The server once zipped and
+  held every data file from boot (~500 MB zipped), was killed and the deploy
+  timed out ("no open ports detected"). Now it warms only the page, its
+  modules and the aircraft, and `served` is an LRU kept under `SERVED_MB`
+  (96). Idle ~160 MB.
 - Pages must be switched on once by the owner: Settings > Pages > Source:
   GitHub Actions (the API for it is blocked from here). Until then the
   manifest is missing and Render serves everything itself.
@@ -135,8 +140,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade
   by `lag` (age past what her speed explains); 128 track points so even the
   fastest boat's trail dies by age, not length. The sea hides the wake map
-  inside a hull's outline and close round a ship whose deck is under the sea
-  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
+  inside a hull's waterline (not her deck edge: a flared bow or counter left
+  a dark band between her and her wake) and close round a ship whose deck is
+  under the sea (`hullWake` in ocean.js). The hull plan's second row
+  (`wetRows`: waterline half-breadth, the median of readings, and her
+  underside per station; `wz0/wz1`, `wetBeam`) lays a band of white water
+  on her real waterline while she makes way (`uHullWay`, her way ahead from
+  `Breakers.update`), keeps her wake off any part of her the sea has fallen
+  away from (bow or stern lifted on a wave), and stops `inHull` cutting the
+  sea away under a lifted end (that was the void under her bow/stern). Spray (`breakers.js`) is thrown only off her bow (forward
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
 - The wake map's near patch (2 m a texel) goes out to the ship nearest the
@@ -206,7 +218,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
   both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
   swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;
-  its proportions are rescaled to the real span and length. `jetBomber` in
+  its proportions are rescaled to the real span and length. The hood is
+  sealed (21 Dec 2026, owner's asking): hinge on the port sill rail, angle
+  fitted so both rails lie on the sills and its arches meet the windscreen's
+  and the rear glazing's, let down 1.2 cm (`dy`); then (owner's asking) its crown drawn down straight from the windscreen's top to the rear glazing's (`flat`), drawn in 1.5% (`inset`) and carried 1.5 cm past each end under the fixed frames (`reach`), so it reads as slid shut; her cockpit (material 3:
+  tub, seat, panel) is kept, else she was hollow under the glass.
+  `build/heavyshot.html` takes `bg=rrggbb` and `noglass=1` to find gaps. `jetBomber` in
   planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
 ## A-10 and AC-130 (premium aircraft)
@@ -347,6 +364,31 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `ps` goes on the `fly` message and the flight's wire entry (protocol.js),
   and other screens add it to the drawn pitch; a jump over 2 (a tail slide,
   a kulbit's wrap) is not blended.
+
+## Escorts (P-51D) and the bombing B-52 (21 Dec 2026)
+
+- The aircraft icon's dialog is "Commission Land-Based Aircraft", lists WWII,
+  Escorts, Modern, Premium (`BOMBER_ERAS`, `data-bera` in index.html).
+- `p51` (era `escort`, `escort: true`, shared/bombers.js): Tommy's "P-51
+  Mustang" (CC BY, credited), `KINDS.p51` in build/heavy-source.mjs (one
+  airscrew on the centreline; `muzzles` in meta, `MUZZLES.p51` in planes.js).
+  Flown as a heavy-squadron jet (`stepJet`, six .50s as `cannon`, `dp`):
+  `escortFoe` finds the nearest own heavy squadron (her charge) and the enemy
+  aircraft nearest it within `ESCORT_SWEEP`; with none she keeps station on
+  its flank (`escortPlace`), with no heavies she sweeps `ESCORT_FREE`.
+- Up to `ESCORT_MAX` (24) a side, apart from `BOMBER_MAX` heavies. The yard's
+  count is "Flight of 3" / "8 Aircraft"; `commissionEscort` (briefing.js)
+  tops up a part flight and always lays them in flights of three (a last one
+  of 1 or 2). Server: `airKept`/`flightOf` in server/setup.js.
+- B-52H (`stratofortress`): no more cruise missiles. A cell of three with
+  27 x 750 lb M117 each (`payload`, `bayAt`), laid as a stick like every
+  heavy's. build/b52-source.mjs cuts her bay out of her belly (`BAY`: doors
+  `doorL`/`doorR` about their hinges, the bay box); b52Model.js hangs the
+  doors, planekit `b52Bomber` hangs the 27 bombs (three rows, three abreast,
+  three tiers, bottom tier first to go), `liftTrims`, `rackKind: 'stick'`.
+  The ALCM code in sim.js stays, unused (`B.alcm`).
+- `build/heavyshot.html` takes `out=1` (outside, not walked aboard) with
+  `eyes=[[x,y,z,yaw,pitch]]` (yaw: the camera looks along (sin yaw, cos yaw)).
 
 ## AA rockets, ASW projectiles, underwater bursts (19 Dec 2026)
 

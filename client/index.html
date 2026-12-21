@@ -673,6 +673,9 @@
       <p class="credit">"<a href="https://sketchfab.com/3d-models/avro-lancaster-bi-r5868-s-for-sugar-9fc474d5aee94b55854c9d3059775aea" target="_blank" rel="noopener">Avro Lancaster B.I — R5868 S for Sugar</a>"
         by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
         <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/o8Rtz" target="_blank" rel="noopener">P-51 Mustang</a>"
+        by Tommy is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oRvTA" target="_blank" rel="noopener">Helijah's Me 262</a>"
         by <a href="https://sketchfab.com/sabrezor" target="_blank" rel="noopener">Secret Weapons - Arma 3 Mod</a> is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -1949,6 +1952,7 @@
     <div class="bomber-count" id="bomber-count" role="group" aria-label="How many fly">
       <button type="button" data-n="3" aria-pressed="true">Flight of 3</button>
       <button type="button" data-n="1" aria-pressed="false">Single</button>
+      <button type="button" data-n="8" aria-pressed="false" hidden>8 Aircraft</button>
     </div>
     <div class="yard-arrows">
       <button class="yard-arrow" id="bomber-prev" type="button" aria-label="Previous bomber">
@@ -2049,12 +2053,13 @@
 
 <!-- What the bomber icon opens first: which generation of heavies the bomber
      yard shows. -->
-<div id="bomber-era-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="bomber-era-title">
+<div id="bomber-era-pick" class="era-pick era-wide" hidden role="dialog" aria-modal="true" aria-labelledby="bomber-era-title">
   <div class="era-box">
-    <h3 id="bomber-era-title">Commission Bomber</h3>
+    <h3 id="bomber-era-title">Commission Land-Based Aircraft</h3>
     <p class="era-sub">Which air force?</p>
     <div class="era-choices">
       <button class="btn era-btn" type="button" data-bera="ww2">WWII<em>1939&ndash;1945</em></button>
+      <button class="btn era-btn" type="button" data-bera="escort">Escorts<em>P-51 Mustang</em></button>
       <button class="btn era-btn" type="button" data-bera="modern">Modern<em>Jet Age&ndash;Nuclear Strike</em></button>
       <button class="btn era-btn" type="button" data-bera="premium">Premium<em>Me 262, A-10, AC-130</em></button>
     </div>

@@ -13,7 +13,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
 
 /** The kinds drawn off a model of their own, rather than lofted. */
-export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'me262', 'me262u4', 'a10', 'ac130'];
+export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'p51', 'me262', 'me262u4', 'a10', 'ac130'];
 
 // All four in the one file, fetched together -- loadShips waits on it with
 // the other aircraft before a battle or the bomber yard can want them -- and
@@ -74,6 +74,8 @@ const FINISH = {
   heinkel: { specular: 0x2a2e32, shininess: 16 },
   junkers: { specular: 0x2a2e32, shininess: 16 },
   betty: { specular: 0x2a2e32, shininess: 16 },
+  // Bare polished alloy, as the Eighth Air Force's Mustangs were.
+  p51: { specular: 0x6a7076, shininess: 48 },
   me262: { specular: 0x2a2e32, shininess: 18 },
   me262u4: { specular: 0x2a2e32, shininess: 18 },
   // Low-visibility grey over a matt finish: the Warthog's and the gunship's

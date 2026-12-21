@@ -363,7 +363,8 @@ export class Room {
     const h = at && Number.isFinite(at.h) ? at.h : (team === 0 ? 0 : Math.PI);
     // A squadron is a flight of three, or a single machine when that was
     // what was ordered.
-    const n = count === 1 ? 1 : undefined;
+    // An escort flight of P-51s may be two, the odd ones of eight.
+    const n = count === 1 || count === 2 ? count : undefined;
     return addBomber(this.state, { bomberId, team, x, z, heading: h, count: n });
   }
 

@@ -19572,7 +19572,7 @@ export function bombThrow(alt, speed) {
 export function addBomber(state, { id, bomberId, team, x = 0, z = 0, heading = 0,
   count = null }) {
   const b = BOMBERS[bomberId] || BOMBERS.lancaster;
-  // A vic of three, unless she goes in some other number: a B-52 goes alone.
+  // A vic of three, unless she goes in some other number.
   const n = Math.max(1, Math.min(9, Math.round(count ?? b.flight ?? HEAVY_VIC)));
   // And a machine the size of a B-52 takes a great deal more stopping; a
   // jet fighter a great deal less.
@@ -21126,6 +21126,61 @@ function jetSnap(state, bm, C, dt) {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// Escort fighters: the P-51s, with the heavies
+// ---------------------------------------------------------------------------
+//
+// An escort is flown as a jet is (stepJet: a flight of three on the
+// formation's own position, guns forward), with one difference in what she
+// is for. She keeps with the nearest heavy squadron of her own side -- out
+// on its flank, a little ahead and above -- and anything of theirs in the
+// air within ESCORT_SWEEP of it she goes after; drawn further off than that
+// she lets it go and comes back. With no heavies of her own side up she
+// sweeps the sky for theirs, and only with nothing of theirs aloft does she
+// go down and strafe.
+
+/** How far from her heavies she goes after one of theirs, metres. */
+const ESCORT_SWEEP = 6000;
+/** And with no heavies to look after, how far from herself. */
+const ESCORT_FREE = 14000;
+/** How far above her heavies she flies, metres. */
+const ESCORT_ABOVE = 150;
+
+/** The heavies she is with, and what of theirs in the air she is to go for. */
+function escortFoe(state, bm) {
+  let charge = null;
+  let cd = Infinity;
+  for (const q of state.bombers || []) {
+    if (q === bm || !q.alive || q.team !== bm.team || q.stowed) continue;
+    if (BOMBERS[q.bomberId]?.escort) continue;
+    const d = dist(bm.x, bm.z, q.x, q.z);
+    if (d < cd) { cd = d; charge = q; }
+  }
+  const at = charge || bm;
+  const reach = charge ? ESCORT_SWEEP : ESCORT_FREE;
+  let foe = null;
+  let best = Infinity;
+  for (const { q } of airborne(state)) {
+    if (q.team === bm.team || !mayHurt(state, bm.team, q) || q.afloat || q.stowed) continue;
+    const d = dist(at.x, at.z, q.x, q.z);
+    if (d > reach) continue;
+    // The nearest to her heavies, and a little for the nearest to herself.
+    const v = d + 0.35 * dist(bm.x, bm.z, q.x, q.z);
+    if (v < best) { best = v; foe = q; }
+  }
+  return { foe, charge };
+}
+
+/** Her station on her heavies: out on a flank, a little ahead, weaving. */
+function escortPlace(bm, charge) {
+  const side = (bm.id % 2) ? 1 : -1;
+  const lat = side * 420 + Math.sin(bm.life * 0.13 + bm.id) * 160;
+  const ahead = 260 + Math.cos(bm.life * 0.09 + bm.id) * 180;
+  const sn = Math.sin(charge.heading || 0);
+  const cs = Math.cos(charge.heading || 0);
+  return { x: charge.x + sn * ahead + cs * lat, z: charge.z + cs * ahead - sn * lat };
+}
+
 /** How much over her cruise a jet opens up to when hunting an aeroplane, and how quickly. */
 const JET_DASH = 1.15;
 const JET_DASH_ACC = 3;
@@ -21501,11 +21556,32 @@ function stepJet(state, bm, B, vectored, dt) {
   // Put onto an aeroplane off the plot: she goes after it, at its height,
   // and her guns go whenever it is down her nose. Every jet's guns fire
   // forward, so any jet can be set on an aeroplane, an Me 262 on an Me 262.
-  const hunt = airOrder(state, bm);
+  // An escort fighter goes for whatever of theirs is in the air near the
+  // heavies she is with, before anything else: see escortFoe.
+  let hunt = airOrder(state, bm);
+  let charge = null;
+  if (B.escort && !hunt && !state.aiAll) {
+    const e = escortFoe(state, bm);
+    hunt = e.foe;
+    charge = e.charge;
+  }
   jetDash(bm, B, !!hunt, dt);
   if (hunt) {
     bm.phase = 'inbound';
     return jetHunt(state, bm, C, hunt, dt);
+  }
+  // Nothing of theirs near them: on her station with her heavies, weaving
+  // over them at their own pace.
+  if (charge && !vectored) {
+    bm.phase = 'inbound';
+    const at = escortPlace(bm, charge);
+    const d = dist(bm.x, bm.z, at.x, at.z);
+    const cruiseV = Math.min(B.cruise, 300) * 0.44704;
+    const pace = d < 900 ? Math.max((charge.speed || 90) * 1.12, 78) : cruiseV;
+    bm.speed += clamp(pace - bm.speed, -5 * dt, 5 * dt);
+    jetHeight(state, bm, (charge.y || cruise) + ESCORT_ABOVE, dt);
+    jetSnap(state, bm, C, dt);
+    return headingTo(bm.x, bm.z, at.x, at.z);
   }
   if (vectored) {
     if (bm.phase === 'run') bm.phase = 'inbound';

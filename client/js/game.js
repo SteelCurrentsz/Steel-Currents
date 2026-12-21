@@ -534,6 +534,8 @@ function jetBelt(C) {
   // A rotary gun (the A-10's GAU-8): her whole drum, 1,174 rounds, at the
   // low rate of 3,900 a minute.
   if ((C.barrels || 1) > 1) return { per: 1174, rpm: 3900, n: C.guns || 1 };
+  // A fighter's fifties (the P-51's): about three hundred rounds a gun.
+  if ((C.bore || 30) < 15) return { per: 313, rpm: 800, n: C.guns || 1 };
   const big = (C.bore || 30) >= 50;
   return { per: big ? 22 : 100, rpm: big ? 150 : 660, n: C.guns || 1 };
 }
@@ -9603,12 +9605,6 @@ export class Battle {
     // An A-10's bombs and Mavericks, off each of her as they go: what the
     // wire says is left on every machine.
     if (bm.b === 'a10') return Array.isArray(bm.st) ? { st: { mav: bm.st[0], bomb: bm.st[1] } } : null;
-    // A B-52's twelve on her pylons, gone one by one from the last station
-    // in: the eight on her drum go after them, out of sight in her bay.
-    if (bm.b === 'stratofortress') {
-      const A = BOMBERS.stratofortress.alcm;
-      return { alcm: Math.max(0, Math.min(A.external, (bm.ld || 0) - A.internal)) };
-    }
     // The rest with a bay: her doors, on every machine, and her bombs.
     if (!BOMBERS[bm.b]?.bayAt) return null;
     const map = this.bayOf || (this.bayOf = new Map());

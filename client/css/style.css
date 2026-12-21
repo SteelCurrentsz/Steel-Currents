@@ -2023,7 +2023,7 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
 .yard-commission.done { color: var(--ally); }
 /* Flight of three or a single machine, picked before she is commissioned. */
 .bomber-count { display: flex; gap: 0.4rem; margin: 0.3rem 0 0; }
-.bomber-count[hidden] { display: none; }
+.bomber-count[hidden], .bomber-count button[hidden] { display: none; }
 .bomber-count button {
   min-height: 36px; padding: 0.3rem 0.8rem;
   background: none; border: 1px solid var(--steel); border-radius: 3px;
@@ -3512,6 +3512,8 @@ body.dir-clean .fs-toggle, body.dir-clean .toast { display: none !important; }
   font-style: normal; font-weight: 400; font-size: 0.72rem;
   letter-spacing: 0.08em; opacity: 0.8; margin-top: 0.2rem;
 }
+/* The land-based aircraft's four: WWII, Escorts, Modern, Premium. */
+.era-wide .era-box { width: min(42rem, 100%); }
 .era-cancel { margin-top: 0.8rem; padding: 0.45rem 1.4rem; font-size: 0.9rem; }
 
 /* Barracks on the plotting board: whose the next one is. */

@@ -19,7 +19,7 @@ import { ReplayNet } from './replaynet.js';
 import { Input } from './input.js';
 import { TouchControls, isTouchDevice } from './touch.js';
 import * as fullscreen from './fullscreen.js';
-import { Briefing, FLEET_MAX, BOMBER_MAX } from './briefing.js';
+import { Briefing, FLEET_MAX, BOMBER_MAX, ESCORT_MAX } from './briefing.js';
 import { LayoutMap } from './layout.js';
 import { LoadoutPanel } from './loadouts.js';
 import { ScriptEditor } from './scripteditor.js';
@@ -2150,6 +2150,8 @@ document.getElementById('battery-emplace').onclick = () => {
 // which is the only place anybody ever saw one of these from.
 
 const bomberUi = { side: 'ally', index: 0, era: 'ww2' };
+/** The flight-size keys under Commission. */
+const countBox = document.getElementById('bomber-count');
 
 // The bomber icon asks first which generation to look at, as the ship icon
 // asks which navy: the Second World War's heavies, or the jet age's. The
@@ -2245,7 +2247,14 @@ function renderBombers() {
   cut.hidden = !!(b.cannon || b.gunship);
   document.getElementById('bomber-walk').hidden = !!(b.cannon || b.gunship);
   // Flight of three or single: not offered for a type that only flies alone.
-  document.getElementById('bomber-count').hidden = b.flight === 1;
+  // Escort fighters come three or eight at a time, and never one alone.
+  document.getElementById('bomber-count').hidden = b.flight === 1 && !b.escort;
+  for (const btn of countBox.querySelectorAll('button[data-n]')) {
+    const n = Number(btn.dataset.n);
+    btn.hidden = b.escort ? n === 1 : n === 8;
+  }
+  showCount();
+  document.getElementById('bomber-commission').textContent = b.escort ? 'Commission Escorts' : 'Commission Bomber';
   // And off her, if he was aboard the last one.
   setWalking(false);
 }
@@ -2279,26 +2288,43 @@ document.getElementById('bomber-walk').onclick = (e) => {
   setWalking(e.currentTarget.getAttribute('aria-pressed') !== 'true');
 };
 // A flight of three, or one machine on her own. Remembered between visits.
+// Escort fighters, three or eight at a time.
 let bomberCount = 3;
-const countBox = document.getElementById('bomber-count');
-const showCount = () => {
+let escortCount = 3;
+/** What the count key says for the machine on the stand: hers or a bomber's. */
+const escortUp = () => !!BOMBERS[bomberAt(bomberUi.index)]?.escort;
+function showCount() {
+  const n = escortUp() ? escortCount : bomberCount;
   for (const b of countBox.querySelectorAll('button')) {
-    b.setAttribute('aria-pressed', String(Number(b.dataset.n) === bomberCount));
+    b.setAttribute('aria-pressed', String(Number(b.dataset.n) === n));
   }
-};
+}
 countBox.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-n]');
   if (!b) return;
   audio.click();
-  bomberCount = Number(b.dataset.n) === 1 ? 1 : 3;
+  const n = Number(b.dataset.n);
+  if (escortUp()) escortCount = n === 8 ? 8 : 3;
+  else bomberCount = n === 1 ? 1 : 3;
   showCount();
 });
 document.getElementById('bomber-commission').onclick = () => {
   audio.click();
   const id = bomberAt(bomberUi.index);
   const whose = bomberUi.side === 'ally' ? 'your' : 'the enemy';
-  // A type that only ever flies alone (the B-52) is a single either way.
+  // A type that only ever flies alone (the AC-130) is a single either way.
   const alone = BOMBERS[id].flight === 1;
+  if (BOMBERS[id].escort) {
+    const took = briefing.commissionEscort(bomberUi.side, id, escortCount);
+    if (!took) {
+      toast(`${ESCORT_MAX} escort fighters is all ${whose} command will find pilots for.`);
+      return;
+    }
+    const have = briefing.escortCount(bomberUi.side);
+    toast(`${took} ${BOMBERS[id].name}s come on call for ${whose} side (${have} of ${ESCORT_MAX}; they fly in threes).`);
+    closeBombers();
+    return;
+  }
   const n = alone ? 1 : bomberCount;
   if (!briefing.commissionBomber(bomberUi.side, id, n)) {
     toast(`${BOMBER_MAX} squadrons is all ${whose} command will find crews for.`);

@@ -17,7 +17,7 @@
 
 /** The order the bomber yard steps through them. The Lancaster leads. */
 export const BOMBER_ORDER = [
-  'lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'stratofortress',
+  'lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'p51', 'stratofortress',
   'me262', 'me262u4', 'a10', 'ac130',
 ];
 
@@ -28,6 +28,9 @@ export const BOMBER_ORDER = [
  */
 export const BOMBER_ERAS = [
   { id: 'ww2', name: 'WWII' },
+  // The fighters that go with the heavies: the P-51s, flown as a flight of
+  // three and called on up to ESCORT_MAX machines a side.
+  { id: 'escort', name: 'Escorts' },
   { id: 'modern', name: 'Modern' },
   // The Premium store's aircraft (Premium Equipment, Aircraft): open only
   // while that pass is.
@@ -44,6 +47,28 @@ export function bomberOrder(era) {
 
 /** How many squadrons one side may have on call. */
 export const BOMBER_MAX = 15;
+
+/**
+ * How many escort fighters one side may have on call, machines rather than
+ * squadrons: they are commissioned three or eight at a time, and always go
+ * into the air in flights of three (see escortFlights). They do not count
+ * against BOMBER_MAX.
+ */
+export const ESCORT_MAX = 24;
+/** The most flights that makes: what the battle takes besides the heavies. */
+export const ESCORT_FLIGHTS = Math.ceil(ESCORT_MAX / 3);
+
+/** Whether she is an escort fighter (the P-51). */
+export const isEscort = (id) => !!(BOMBERS[id] && BOMBERS[id].escort);
+
+/**
+ * So many escort machines as flights of three: eight are three, three and two.
+ */
+export function escortFlights(n) {
+  const out = [];
+  for (let left = Math.max(0, Math.min(ESCORT_MAX, n | 0)); left > 0; left -= 3) out.push(Math.min(3, left));
+  return out;
+}
 
 /**
  * @typedef {object} Bomber
@@ -308,6 +333,47 @@ export const BOMBERS = {
     blurb: 'Fast enough that the fighters sent up could not catch her.',
   },
 
+  // The escort fighter: the P-51D, the aeroplane that took the bombers all
+  // the way to Berlin and back. Two seventy-five-gallon drop tanks under her
+  // wings and a Packard-built Merlin, six fifties in her wings, and a pilot
+  // whose orders were to stay with the bombers. She is called on as a flight
+  // of three, and she goes for whatever of theirs is in the air near her
+  // heavies before anything else (see escortFoe in the simulation). With
+  // nothing of theirs aloft and no heavies to look after, she strafes.
+  p51: {
+    name: 'P-51D Mustang',
+    fullName: 'North American P-51D-20-NA Mustang',
+    role: 'Long-range escort fighter',
+    nation: 'usaaf',
+    era: 'escort',
+    escort: true,
+    crew: 1,
+    span: 11.28, length: 9.83,
+    weight: 5.49, empty: 3.47,
+    speed: 437, cruise: 362,
+    ceiling: 41900, reach: 1650,
+    armour: 11,
+    plates: { crew: [11, 0.5], engine: [6, 0.15] },
+    seal: 0.65,
+    armourNote: 'Seat and head plate; self-sealing tanks',
+    engines: '1 × Packard V-1650-7 Merlin, 1,490 hp',
+    payload: 0,
+    load: '6 × .50 in M2 Browning in the wings, 1,880 rounds; 2 × 75 gal drop tanks',
+    // Every gun forward, harmonised on one point: on aircraft first (`dp`),
+    // and a strafing pass on whatever else is there when the sky is clear.
+    cannon: { bore: 12.7, guns: 6, passes: 6, hurt: 260, air: 170, dp: 1 },
+    tough: 0.35,
+    flight: 3,
+    turrets: 0,
+    stations: 'None',
+    posts: [],
+    postAt: [],
+    guns: 6,
+    calibre: '.50 in Browning M2',
+    arcs: 'Fixed, forward',
+    blurb: 'Six fifties, two drop tanks, and orders to stay with the bombers.',
+  },
+
   // The jet age's, and the only one here still in service: the BUFF, flying
   // since 1955 and to be flying until 2050. She does not go over the target
   // at all. She stands off outside the defences and lets go of cruise
@@ -319,7 +385,7 @@ export const BOMBERS = {
   stratofortress: {
     name: 'B-52H Stratofortress',
     fullName: 'Boeing B-52H Stratofortress',
-    role: 'Strategic nuclear bomber',
+    role: 'Strategic heavy bomber',
     nation: 'usaf',
     era: 'modern',
     crew: 5,
@@ -334,20 +400,26 @@ export const BOMBERS = {
     seal: 0.15,
     armourNote: "None: a jet's wet wing full of fuel",
     engines: '8 × Pratt & Whitney TF33-P-3/103, 17,000 lbf',
-    payload: 70000,
-    load: '20 × AGM-86B ALCM (W80-1): 8 rotary internal, 12 underwing',
-    alcm: { kind: 'agm86', n: 20, internal: 8, external: 12 },
-    flight: 1,
+    // Her bay full of iron bombs, as she carried them over Vietnam and the
+    // Gulf: twenty-seven 750 lb M117s on the clips in her bay, laid as a
+    // stick out of her doors like every other heavy's.
+    payload: 20250,
+    load: '27 × 750 lb M117 in the bay',
+    // A machine her size takes a great deal more stopping than a Fortress.
+    tough: 2.5,
     turrets: 0,
     stations: 'None — tail guns removed 1991',
     // No gun position aboard: what she has instead is her electronic
     // countermeasures, her chaff and her flares, and her distance.
     posts: [],
     postAt: [],
+    // Where her bombs hang in her bay, [up, forward] in metres off her middle
+    // (build/b52-source.mjs `BAY`): what she drops leaves from there.
+    bayAt: [-1.4, 1.2],
     guns: 0,
     calibre: 'None',
     arcs: 'None',
-    blurb: 'Twenty nuclear cruise missiles, and she never goes near the target.',
+    blurb: 'Twenty-seven 750 lb bombs a machine, three machines to a cell: the whole target goes at once.',
   },
 
   // The Premium store's two jets (Premium Equipment, Aircraft). Neither drops
@@ -584,6 +656,17 @@ export function payloadSheet(b) {
       ['Rockets', `${S.rkt} × Hydra 70 in 2 pods`],
       ['Targets', 'Ships, guns ashore, aircraft'],
       ['Defence', `${b.armour} mm titanium tub`],
+    ];
+  }
+  if (b.escort) {
+    return [
+      ['Payload', 'No bombs'],
+      ['Guns', `${b.guns} × .50 in Browning M2`],
+      ['Rounds', '1,880, belted (reloads between belts)'],
+      ['Duty', 'Stays with your bombers'],
+      ['Attack', 'Enemy aircraft first, then strafes'],
+      ['Flights', 'Of three; up to 24 a side'],
+      ['Defence', 'Her speed, and her wingman'],
     ];
   }
   if (b.cannon) {

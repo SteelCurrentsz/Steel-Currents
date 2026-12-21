@@ -15,9 +15,12 @@
 // What comes out:
 //   body   her airframe, painted: every texture sampled at every point
 //   glass  her cockpit glazing
+//   doorL, doorR   her bomb bay doors, each about the hinge it swings on
+//   bay    the inside of the bay, seen when the doors open
 //
-// The game hangs her twelve external cruise missiles on their two pylons and
-// turns her rotary launcher itself (see b52Model.js): the model has neither.
+// Her bomb bay is cut out of her belly here (`BAY`): two doors, each about
+// its hinge, and the dark inside of the bay; the game hangs her bombs in it
+// (see b52Model.js).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -138,9 +141,69 @@ console.log('extent', lo.map((v) => v.toFixed(2)), hi.map((v) => v.toFixed(2)));
 // Her middle, along her and across her: what the game measures her from.
 const MID = [0, 0, (lo[2] + hi[2]) / 2];
 
-const BODY = 0, GLASS = 1;
+// ---- her bomb bay ----------------------------------------------------------
+// The model's belly is shut and in one piece. Her bay is under the wing's
+// centre section, between her forward and after main gear trucks, where her
+// belly runs flat: cut out of it along straight lines (its two ends, the
+// height of the hinges, the hinges either side and her keel), so each door
+// is a clean panel about the hinge along its outer edge, swinging down and
+// out. In her own frame (nose +z, MID the origin).
+const BAY = { z0: -3.2, z1: 5.6, y: -2.3, x: 1.22, deep: 1.95, open: 1.5 };
+{
+  const zr = (z) => z + MID[2];
+  const centroidOf = (t) => {
+    const a = model.T[t * 3] * 3, b = model.T[t * 3 + 1] * 3, c = model.T[t * 3 + 2] * 3;
+    return [(P[a] + P[b] + P[c]) / 3, (P[a + 1] + P[b + 1] + P[c + 1]) / 3, (P[a + 2] + P[b + 2] + P[c + 2]) / 3];
+  };
+  const near = (c) => Math.abs(c[0]) < BAY.x + 1.2 && c[1] < BAY.y + 1.2 && c[2] > zr(BAY.z0) - 3 && c[2] < zr(BAY.z1) + 3;
+  const cut = (value, axis) => {
+    const T0 = model.T, M0 = model.M;
+    const made = new Map();
+    const side = (v) => Math.sign(P[v * 3 + axis] - value) || 1;
+    const cross = (a, b) => {
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (made.has(key)) return made.get(key);
+      const f = (value - P[a * 3 + axis]) / (P[b * 3 + axis] - P[a * 3 + axis]);
+      const w = P.length / 3;
+      for (let c = 0; c < 3; c++) P.push(P[a * 3 + c] + (P[b * 3 + c] - P[a * 3 + c]) * f);
+      const nx = N[a * 3] + (N[b * 3] - N[a * 3]) * f, ny = N[a * 3 + 1] + (N[b * 3 + 1] - N[a * 3 + 1]) * f,
+        nz = N[a * 3 + 2] + (N[b * 3 + 2] - N[a * 3 + 2]) * f;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      N.push(nx / l, ny / l, nz / l);
+      UV.push(UV[a * 2] + (UV[b * 2] - UV[a * 2]) * f, UV[a * 2 + 1] + (UV[b * 2 + 1] - UV[a * 2 + 1]) * f);
+      made.set(key, w);
+      return w;
+    };
+    const T2 = [], M2 = [];
+    let n = 0;
+    for (let t = 0; t < T0.length / 3; t++) {
+      const v = [T0[t * 3], T0[t * 3 + 1], T0[t * 3 + 2]];
+      const sd = v.map(side);
+      if (!near(centroidOf(t)) || !(sd.includes(1) && sd.includes(-1))) { T2.push(...v); M2.push(M0[t]); continue; }
+      n++;
+      const a = [], b = [];
+      for (let k = 0; k < 3; k++) {
+        const p = v[k], q = v[(k + 1) % 3];
+        (sd[k] > 0 ? a : b).push(p);
+        if (sd[k] !== sd[(k + 1) % 3]) { const w = cross(p, q); a.push(w); b.push(w); }
+      }
+      for (const poly of [a, b]) for (let k = 1; k + 1 < poly.length; k++) { T2.push(poly[0], poly[k], poly[k + 1]); M2.push(M0[t]); }
+    }
+    model.T = T2; model.M = M2;
+    return n;
+  };
+  console.log('bay cuts:', cut(zr(BAY.z0), 2), cut(zr(BAY.z1), 2), cut(BAY.y, 1), cut(-BAY.x, 0), cut(BAY.x, 0), cut(0, 0));
+}
+
+const BODY = 0, GLASS = 1, DOORL = 2, DOORR = 3;
 const PIECE = new Int8Array(model.T.length / 3);
-for (let t = 0; t < model.T.length / 3; t++) PIECE[t] = model.M[t] === GLASS_MAT ? GLASS : BODY;
+for (let t = 0; t < model.T.length / 3; t++) {
+  const a = model.T[t * 3] * 3, b = model.T[t * 3 + 1] * 3, c = model.T[t * 3 + 2] * 3;
+  const x = (P[a] + P[b] + P[c]) / 3, y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3 - MID[2];
+  if (model.M[t] === GLASS_MAT) PIECE[t] = GLASS;
+  else if (z > BAY.z0 && z < BAY.z1 && y < BAY.y && Math.abs(x) < BAY.x) PIECE[t] = x < 0 ? DOORL : DOORR;
+  else PIECE[t] = BODY;
+}
 
 // ---- her paint ------------------------------------------------------------
 const tex = new Map();
@@ -220,7 +283,7 @@ function creased(pos, col, idx) {
   return m;
 }
 
-async function piece(which, keep) {
+async function piece(which, keep, about = [0, 0, 0]) {
   const key = new Map();
   const pos = [], nrm = [], col = [], cn = [], idx = [];
   for (let t = 0; t < model.T.length / 3; t++) {
@@ -234,7 +297,7 @@ async function piece(which, keep) {
       if (n === undefined) {
         n = pos.length / 3;
         key.set(id, n);
-        pos.push(P[v * 3] - MID[0], P[v * 3 + 1] - MID[1], P[v * 3 + 2] - MID[2]);
+        pos.push(P[v * 3] - MID[0] - about[0], P[v * 3 + 1] - MID[1] - about[1], P[v * 3 + 2] - MID[2] - about[2]);
         nrm.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]);
         col.push(0, 0, 0);
         cn.push(0);
@@ -256,7 +319,7 @@ async function piece(which, keep) {
       [0.05, 0.05, 0.05, 0.6, 0.6, 0.6], null, target, 0.02, []);
   }
   const m = creased(pos, col, out);
-  console.log(`  ${['body', 'glass'][which]}: ${nt} -> ${m.T.length / 3} faces, ${m.P.length / 3} points`);
+  console.log(`  ${['body', 'glass', 'doorL', 'doorR'][which]}: ${nt} -> ${m.T.length / 3} faces, ${m.P.length / 3} points`);
   return m;
 }
 
@@ -289,6 +352,25 @@ const packed = (m) => packPieceCompact(m, (i) => [toByte(m.C[i * 3]), toByte(m.C
 console.log('pieces:');
 const body = chunks(await piece(BODY, +(process.env.KEEP || 0.6)));
 const glass = await piece(GLASS, 1);
+// Each door about the hinge along its outer edge.
+const zc = (BAY.z0 + BAY.z1) / 2;
+const doorL = await piece(DOORL, 1, [-BAY.x, BAY.y, zc]);
+const doorR = await piece(DOORR, 1, [BAY.x, BAY.y, zc]);
+// The inside of the bay: a box open underneath, its faces looking in, dark.
+const bay = { P: [], N: [], C: [], T: [] };
+{
+  const x = BAY.x - 0.03, y0 = BAY.y, y1 = BAY.y + BAY.deep, z0 = BAY.z0 + 0.02, z1 = BAY.z1 - 0.02;
+  const quad = (a, b, c, d, n) => {
+    const i = bay.P.length / 3;
+    for (const p of [a, b, c, d]) { bay.P.push(...p); bay.N.push(...n); bay.C.push(0.17, 0.18, 0.19); }
+    bay.T.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  };
+  quad([-x, y0, z0], [-x, y1, z0], [-x, y1, z1], [-x, y0, z1], [1, 0, 0]);
+  quad([x, y0, z1], [x, y1, z1], [x, y1, z0], [x, y0, z0], [-1, 0, 0]);
+  quad([-x, y1, z0], [x, y1, z0], [x, y1, z1], [-x, y1, z1], [0, -1, 0]);
+  quad([x, y0, z0], [x, y1, z0], [-x, y1, z0], [-x, y0, z0], [0, 0, 1]);
+  quad([-x, y0, z1], [-x, y1, z1], [x, y1, z1], [x, y0, z1], [0, 0, -1]);
+}
 
 const META = {
   span: +(hi[0] - lo[0]).toFixed(2),
@@ -296,12 +378,15 @@ const META = {
   // How far down her belly goes and where her wing is: what the game hangs
   // her pylons and her rotary launcher off.
   belly: +(lo[1] - MID[1]).toFixed(3),
+  // Her bomb bay: its ends, the height and the reach of the door hinges, how
+  // deep it goes up into her, and how far the doors swing open.
+  bay: BAY,
 };
 
 const lines = [
   '// Generated by build/b52-source.mjs from the owner\'s Boeing B-52 Stratofortress.',
   '// Do not hand-edit -- regenerate from assets/models/boeing_b-52_stratofortress.glb instead.',
-  `export const B52_PIECES = ${JSON.stringify({ body: body.map(packed), glass: packed(glass) })};`,
+  `export const B52_PIECES = ${JSON.stringify({ body: body.map(packed), glass: packed(glass), doorL: packed(doorL), doorR: packed(doorR), bay: packed(bay) })};`,
   `export const B52_META = ${JSON.stringify(META)};`,
   '',
 ];

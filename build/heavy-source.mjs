@@ -315,7 +315,8 @@ function barrel({ len, r, colour = [0.12, 0.12, 0.13] }, home) {
  * A hood the model has open, shut: every part of her lying wholly inside
  * `box` (in the model's own frame, before `turn`) -- the hood's frame and its
  * glass -- swung about the hinge line along her length through (`px`, `py`)
- * by `th` radians. Parts made only of the materials in `not` stay put.
+ * by `th` radians, then `dy` down. Parts made only of the materials in `not`
+ * stay put.
  */
 function shutHood(model, H) {
   const { P, N, T, M } = model;
@@ -358,10 +359,55 @@ function shutHood(model, H) {
       done.add(v);
       const x = P[v * 3] - H.px, y = P[v * 3 + 1] - H.py;
       P[v * 3] = H.px + x * c - y * s;
-      P[v * 3 + 1] = H.py + x * s + y * c;
+      // And let down onto her sills by `dy`, so its rails overlap them
+      // rather than meeting them edge to edge, a hairline of sky between.
+      P[v * 3 + 1] = H.py + x * s + y * c + (H.dy || 0);
       const nx = N[v * 3], ny = N[v * 3 + 1];
       N[v * 3] = nx * c - ny * s;
       N[v * 3 + 1] = nx * s + ny * c;
+    }
+  }
+  // Her crown drawn down (`flat`): the shut hood's top rose over the
+  // windscreen and the rear glazing between them, so it sat proud of both
+  // like a lid left on top. Each point is let down toward the rails in
+  // proportion to its height over them, so the crown runs straight from the
+  // windscreen's top to the rear glazing's; and drawn in a little (`inset`)
+  // so its rails lie just inside the sills and it reads as slid shut.
+  if (H.flat || H.inset || H.reach) {
+    const base = H.py + (H.dy || 0);
+    const vs = [...done];
+    const STEP = 0.02;
+    let z0 = Infinity, z1 = -Infinity;
+    for (const v of vs) { z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); }
+    const nb = Math.ceil((z1 - z0) / STEP) + 1;
+    const top = new Float64Array(nb).fill(-Infinity);
+    for (const v of vs) { const b = Math.round((P[v * 3 + 2] - z0) / STEP); top[b] = Math.max(top[b], P[v * 3 + 1]); }
+    // The crown is read off bins whose top stands in the upper part of the
+    // hood (many bins hold only rail points); the rest take their
+    // neighbours'.
+    const peak = Math.max(...top);
+    const known = [...top.keys()].filter((b) => top[b] > base + 0.85 * (peak - base));
+    const crown = (z) => {
+      const f = (z - z0) / STEP;
+      let a = known[0], b = known[known.length - 1];
+      for (const k of known) { if (k <= f) a = k; if (k >= f) { b = k; break; } }
+      return a === b ? top[a] : top[a] + (top[b] - top[a]) * (f - a) / (b - a);
+    };
+    const zf = z0 + known[known.length - 1] * STEP, zr = z0 + known[0] * STEP;
+    const yf = top[known[known.length - 1]], yr = top[known[0]];
+    const k = 1 - (H.inset || 0);
+    for (const v of vs) {
+      const z = P[v * 3 + 2];
+      if (H.flat) {
+        const want = yr + (yf - yr) * Math.min(1, Math.max(0, (z - zr) / (zf - zr)));
+        const have = crown(z);
+        if (have > want) P[v * 3 + 1] = base + (P[v * 3 + 1] - base) * (want - base) / (have - base);
+      }
+      P[v * 3] *= k;
+      P[v * 3 + 1] = base + (P[v * 3 + 1] - base) * k;
+      // And carried a little past each end (`reach`), under the windscreen's
+      // and rear glazing's frames, so no sliver of sky shows at either arch.
+      if (H.reach) P[v * 3 + 2] = (z0 + z1) / 2 + (z - (z0 + z1) / 2) * (1 + 2 * H.reach / (z1 - z0));
     }
   }
   console.log(`  hood: ${n} parts, ${done.size} points swung shut`);
@@ -660,7 +706,8 @@ async function build(kind, K) {
   const BODY = 0, GLASS = 1, PROP = 2, DOORL = 3, DOORR = 4, MOTOR = 5, GUN0 = 6;
   const GUNS = K.guns || [];
   const ENGINES = [];
-  for (const e of K.engines || []) for (const sx of [1, -1]) ENGINES.push(place([sx * e[0], e[1], e[2]]));
+  // One on her centreline (a single-engined fighter's) is not mirrored.
+  for (const e of K.engines || []) for (const sx of e[0] ? [1, -1] : [1]) ENGINES.push(place([sx * e[0], e[1], e[2]]));
   const nt = model.T.length / 3;
   const PIECE = new Int8Array(nt);
   const inBox = (c, b) => c[0] > b.x[0] && c[0] < b.x[1] && c[1] > b.y[0] && c[1] < b.y[1] && c[2] > b.z[0] && c[2] < b.z[1];
@@ -852,6 +899,8 @@ async function build(kind, K) {
   const META = {
     span: r3(hi[0] - lo[0]), length: r3(hi[2] - lo[2]),
     hubs: hubs.map((h) => h.map(r3)),
+    // Where each of her fixed guns' muzzles is (`muzzles`, model metres, turned), off her middle.
+    muzzles: K.muzzles ? K.muzzles.map((m) => place(K.turn(...m)).map(r3)) : undefined,
     turn: K.spin || 1,
     // Where each pylon is, under her: [x, y, z] off her middle, both sides.
     pylons: K.pylons ? Object.fromEntries(Object.entries(K.pylons).flatMap(([k, [x, y, z]]) => {
@@ -1076,18 +1125,23 @@ const KINDS = {
 KINDS.me262 = {
   // The A-1a off Helijah's model, as Secret Weapons put it up: on her wheels
   // with her hood swung open to starboard. Her undercarriage is left behind
-  // and her hood is shut (the hinge measured off the model: swung back until
-  // it lies square on her sills), and she is put to her own proportions.
+  // and her hood is shut, and she is put to her own proportions. The hood's
+  // hinge is her port sill rail, and the angle is fitted (21 Dec 2026) so
+  // both its rails lie on her sills and its front and rear arches meet the
+  // windscreen's and the fixed rear glazing's: the cockpit is sealed. (An
+  // earlier hinge left it 3 cm off her centreline and 6 cm proud, with sky
+  // showing past the glass at both arches and along a sill.)
   src: 'helijahs_me_262-balanced-compressed.glb',
   credit: '"Helijah\'s Me 262" by Secret Weapons - Arma 3 Mod (CC BY 4.0)',
-  hood: { box: [[-0.66, 0.6, -0.9], [-0.02, 1.25, 0.36]], px: -0.23, py: 0.68, th: -1.275, not: [3] },
+  hood: { box: [[-0.66, 0.6, -0.9], [-0.02, 1.25, 0.36]], px: -0.284, py: 0.626, th: -1.123, dy: -0.012, flat: true, inset: 0.015, reach: 0.015, not: [3] },
   turn: (x, y, z) => [x * SCHWALBE.sx, y, z * SCHWALBE.sz],
   turnNormal: (x, y, z) => [x / SCHWALBE.sx, y, z / SCHWALBE.sz],
   cl: 1.30, datum: [0, 0.25, 0],
-  // Her wheels and legs, nose and main; her cockpit's instrument panel and
-  // its knobs (the `panel` material), which nothing outside her will see; and
-  // her gun ports, which the export left as faces with nothing on them.
-  drop: (c, m, p) => m === 3 || m === 0
+  // Her wheels and legs, nose and main, and her gun ports, which the export
+  // left as faces with nothing on them. Her cockpit (the `panel` material:
+  // its tub, seat, instrument panel and knobs) is kept: without it she was
+  // hollow under her glass, sky straight through her.
+  drop: (c, m, p) => m === 0
     || (p.n < 2000 && p.hi[1] < -0.6 && p.hi[1] > -3)
     // Her main legs and the doors hanging off them.
     || within(p, [0.85 * SCHWALBE.sx, 1.45 * SCHWALBE.sx], [-1.45, -0.3], [-0.65 * SCHWALBE.sz, 0.45 * SCHWALBE.sz])
@@ -1300,6 +1354,34 @@ KINDS.ac130 = {
   guns: [],
   keep: 0.26,
   fine: 0.3,
+};
+
+// The P-51D Mustang, the escort fighter, off Tommy's "P-51 Mustang"
+// (CC BY 4.0, https://skfb.ly/o8Rtz): nose +z, up +y, gear already up in
+// its wells and her two 75-gallon drop tanks under her wings, as she flew
+// to Berlin. The model is drawn a little small (9.92 m across her tips for
+// 11.28), so she is put to her own span. Her six .50s' barrels stick out of
+// her leading edges; their muzzles are measured off the model (`muzzles`).
+const MUSTANG = 11.28 / 9.92;
+KINDS.p51 = {
+  src: 'p-51_mustang-balanced-compressed.glb',
+  credit: '"P-51 Mustang" by Tommy (CC BY 4.0)',
+  turn: (x, y, z) => [x * MUSTANG, y * MUSTANG, z * MUSTANG],
+  turnNormal: (x, y, z) => [x, y, z],
+  cl: 1.0, datum: [0, 0.15 * MUSTANG, 0],
+  glass: () => false,
+  // One Merlin, one four-bladed Hamilton Standard: the blades and the
+  // spinner are parts of their own ahead of her cowling.
+  engines: [[0, 0.165 * MUSTANG, 3.68 * MUSTANG]],
+  propPart: (p, m) => m === 0 && p.n <= 160 && p.lo[2] > 3.4 * MUSTANG,
+  propR: 1.6, hubR: 0.3, propKeep: 0.12,
+  muzzles: [
+    [-1.973, -0.307, 1.564], [-1.796, -0.323, 1.571], [-1.621, -0.333, 1.585],
+    [1.697, -0.333, 1.585], [1.871, -0.323, 1.571], [2.048, -0.307, 1.564],
+  ],
+  guns: [],
+  keep: 0.16,
+  fine: 0.05,
 };
 
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));
