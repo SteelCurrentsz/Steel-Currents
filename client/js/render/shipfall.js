@@ -163,7 +163,9 @@ export class ShipFall {
         start[t] = list.length;
         const o = t * 3;
         if (part.cent[o + 1] < low) continue;
-        const A = sa[o] * 3, B = sa[o + 1] * 3, C = sa[o + 2] * 3;
+        // (Triangles her plating was cut into since are read as they are.)
+        const ix = o + 2 < sa.length ? sa : part.idx.array;
+        const A = ix[o] * 3, B = ix[o + 1] * 3, C = ix[o + 2] * 3;
         if (A === B && A === C) continue;
         // Every cell it passes through: points laid over it no further apart
         // than a cell.
@@ -332,6 +334,63 @@ export class ShipFall {
     return true;
   }
 
+  /**
+   * Her plating cut finer since the cells were laid out (a dent or a tear
+   * works on her own plate, cut small where it is bent): each new triangle
+   * filed into the cells it passes through, so the plate it was cut from
+   * holds up what it did. Cells that were not there are not made: nothing
+   * new stands on her that was not standing before.
+   */
+  extend(pi) {
+    const V = this.vox;
+    const part = this.plating.parts[pi];
+    const old = V.live[pi].length;
+    if (part.count <= old) return;
+    const low = (this.view.deckY || 4) - 0.8;
+    const pa = part.mesh.geometry.attributes.position.array;
+    const ia = part.idx.array;
+    const st0 = V.starts[pi], li0 = V.lists[pi];
+    const start = new Int32Array(part.count + 1);
+    start.set(st0.subarray(0, old + 1));
+    const list = Array.from(li0);
+    const weak = new Uint8Array(part.count); weak.set(V.weaks[pi]);
+    const on = new Uint8Array(part.count); on.set(V.live[pi]);
+    for (let t = old; t < part.count; t++) {
+      start[t] = list.length;
+      const o = t * 3;
+      if (part.cent[o + 1] < low) continue;
+      const A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
+      if (A === B && A === C) continue;
+      const e = Math.max(
+        Math.hypot(pa[B] - pa[A], pa[B + 1] - pa[A + 1], pa[B + 2] - pa[A + 2]),
+        Math.hypot(pa[C] - pa[B], pa[C + 1] - pa[B + 1], pa[C + 2] - pa[B + 2]),
+        Math.hypot(pa[A] - pa[C], pa[A + 1] - pa[C + 1], pa[A + 2] - pa[C + 2]));
+      const n = Math.min(24, Math.max(1, Math.ceil(e / CELL)));
+      const ux = pa[B] - pa[A], uy = pa[B + 1] - pa[A + 1], uz = pa[B + 2] - pa[A + 2];
+      const vx = pa[C] - pa[A], vy = pa[C + 1] - pa[A + 1], vz = pa[C + 2] - pa[A + 2];
+      if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.max(e, 1e-6) < WIRE) weak[t] = 1;
+      const from = list.length;
+      for (let i = 0; i <= n; i++) {
+        for (let j = 0; j <= n - i; j++) {
+          const u = i / n, v = j / n, w = 1 - u - v;
+          const x = pa[A] * u + pa[B] * v + pa[C] * w, y = pa[A + 1] * u + pa[B + 1] * v + pa[C + 1] * w;
+          const z = pa[A + 2] * u + pa[B + 2] * v + pa[C + 2] * w;
+          const k = ((Math.floor(x / CELL) + 2048) * 4096 + (Math.floor(y / CELL) + 2048)) * 4096 + (Math.floor(z / CELL) + 2048);
+          const c = V.index.get(k);
+          if (c === undefined) continue;
+          let dup = false;
+          for (let q = from; q < list.length; q++) if (list[q] === c) { dup = true; break; }
+          if (!dup) list.push(c);
+        }
+      }
+    }
+    start[part.count] = list.length;
+    V.starts[pi] = start;
+    V.lists[pi] = Int32Array.from(list);
+    V.weaks[pi] = weak;
+    V.live[pi] = on;
+  }
+
   /** A triangle of her gone (or back): the cells it passes through emptied by it. */
   mark(pi, t, on) {
     const V = this.vox;
@@ -357,9 +416,10 @@ export class ShipFall {
     let k = 0;
     for (let pi = 0; pi < P.parts.length; pi++) {
       const part = P.parts[pi];
+      this.extend(pi);
       const st = V.starts[pi];
       const on = V.live[pi];
-      const was = (t) => st[t + 1] > st[t];
+      const was = (t) => t < on.length && st[t + 1] > st[t];
       if (full) {
         for (let t = 0; t < part.count; t++) {
           if (!was(t)) continue;
@@ -542,23 +602,6 @@ export class ShipFall {
       if (geo.index.addUpdateRange) geo.index.addUpdateRange(from, to - from);
       geo.index.needsUpdate = true;
       out.push([r.mesh, g]);
-    }
-    // The torn plate round its holes, torn from it, goes with it.
-    const F = this.view.crumple && this.view.crumple.flaps;
-    if (F) {
-      const V = this.vox;
-      const g = F.take((x, y, z) => {
-        const ix = Math.floor(x / CELL), iy = Math.floor(y / CELL), iz = Math.floor(z / CELL);
-        let hit = 0, near = 0;
-        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
-          const c = V.index.get(((ix + dx + 2048) * 4096 + (iy + dy + 2048)) * 4096 + (iz + dz + 2048));
-          if (c === undefined || V.occ[c] <= 0 && piece[c] < 0) continue;
-          near++;
-          if (piece[c] === p) hit++;
-        }
-        return hit > 0 && hit * 2 >= near;
-      });
-      if (g) out.push([F.mesh, g]);
     }
     return out;
   }

@@ -84,6 +84,7 @@ try {
   }
   if (any('shells')) for (let i = 0; i < 10; i++) shoot(beam * 0.5, deckY + 2 + (i % 3) * 2.5, -20 + i * 3.1, i % 3 ? 'pen' : 'citadel', 406);
   if (any('bomb')) { const bz = q.get('bz') ? parseFloat(q.get('bz')) : -half * 0.78; view.holeAt(4, deckY, bz, 3.2, null, null, 'out', 1.4); view.holeAt(-beam * 0.3, deckY, half * 0.72, 2.4, null, null, 'out', 1.2); }
+  if (any('side')) { const sz = parseFloat(q.get('sz') || '-40'); let sx = beam * 0.5; for (let xx = beam * 0.5 + 3; xx > 0; xx -= 0.25) { const h = view.plating.nearest(xx, deckY * 0.5, sz, 0.6); if (h && Math.abs(h[3]) > 0.8) { sx = h[0]; break; } } const which = q.get('which') || '123'; let w; if (which.includes('1')) { w = Wp(sx, deckY * 0.5, sz); view.punch(w.x, w.y, w.z, 1.6, 0.5, 2, 'in'); } if (which.includes('2')) { w = Wp(sx, deckY * 0.3, sz + 8); view.punch(w.x, w.y, w.z, 1.2, 0.5, 2, 'in'); } if (which.includes('3')) { w = Wp(sx, deckY * 0.62, sz - 10); view.punch(w.x, w.y, w.z, 2.2, 0.4, 3, 'out'); } }
   if (any('torp')) { const w = Wp(beam, -2, -half * 0.25); view.punch(w.x, w.y, w.z, 4.2, 0.4); }
   if (any('bow')) view.stove(0, deckY * 0.4, half * 0.95, parseFloat(q.get('crush') || '5'), 77, 'smash');
   const T = parseFloat(q.get('t') || '6');
@@ -116,10 +117,11 @@ try {
   const tz = parseFloat(q.get('tz') || String(towerZ)), ty = parseFloat(q.get('ty') || String(deckY + 4));
   const cam = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '35'), W / H, 0.5, 6000);
   window.__cam = cam; window.__THREE = THREE;
-  const tgt = Wp(0, ty, tz);
+  const tgt = Wp(parseFloat(q.get('tx') || '0'), ty, tz);
   cam.position.set(tgt.x + Math.sin(az) * Math.cos(el) * dist, tgt.y + Math.sin(el) * dist, tgt.z + Math.cos(az) * Math.cos(el) * dist);
   cam.lookAt(tgt);
   renderer.render(scene, cam);
+  window.__render = () => renderer.render(scene, cam);
   window.__ready = true;
 } catch (e) {
   window.__err = String(e && e.stack || e);

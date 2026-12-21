@@ -22372,17 +22372,39 @@ check('steel tears and crumples, and what is left standing on nothing comes down
   const cls = SHIP_CLASSES.cleveland;
   const deckY = view.deckY;
   assert.ok(deckY > 2 && deckY < 15, `her deck is read at ${deckY}`);
-  // A bomb through her quarterdeck: a hole, and her deck plating torn up
-  // round it in petals, bent up and back off its edge.
+  // A bomb through her quarterdeck: a hole, and her own deck plating torn
+  // round it and bent up and back off its edge. Nothing is added to her: the
+  // same buffers, no new meshes, only her plating cut finer and moved.
   const z = -cls.hull.length * 0.36;
   const holes = view.holes ? view.holes.list.length : 0;
+  // (Her insides are built the first time she is holed, and seen only
+  // through the hole; they are not counted.)
+  const meshes = () => { let n = 0; view.group.traverse((o) => { if (o.isMesh && !o.userData.inside) n++; }); return n; };
+  // Her own corners round the hole, where they stood.
+  const stood = P.parts.map((part) => {
+    const pa = part.mesh.geometry.attributes.position.array;
+    const n = part.vused || part.mesh.geometry.attributes.position.count;
+    const ys = new Map();
+    for (let v = 0; v < n; v++) if (Math.hypot(pa[v * 3], pa[v * 3 + 2] - z) < 6) ys.set(v, pa[v * 3 + 1]);
+    return ys;
+  });
+  const raised = () => {
+    let n = 0;
+    P.parts.forEach((part, i) => {
+      const pa = part.mesh.geometry.attributes.position.array;
+      for (const [v, y] of stood[i]) if (pa[v * 3 + 1] > y + 0.3) n++;
+    });
+    return n;
+  };
+  const m0 = meshes(), parts0 = P.parts.length, tris0 = P.parts.reduce((a, q) => a + q.count, 0);
   view.holeAt(0, deckY, z, 2.4, null, null, 'out', 1.3);
   if (view.holes) assert.equal(view.holes.list.length, holes + 1, 'a bomb made no hole');
-  const F = view.crumple.flaps;
-  assert.ok(F && F.n >= 3, `a bomb tore ${F ? F.n : 0} petals of her deck`);
-  let up = 0;
-  for (let w = 0; w < F.n * F.pos.length / F.cap; w += 3) if (F.pos[w + 1] > deckY + 0.3) up++;
-  assert.ok(up > 0, 'a burst under her deck bent nothing of it up');
+  assert.equal(P.parts.length, parts0, 'a bomb added plating of its own');
+  assert.equal(meshes(), m0, 'a bomb added a mesh to her');
+  assert.ok(P.parts.reduce((a, q) => a + q.count, 0) > tris0, 'her plating was not cut finer to bend');
+  const up = raised();
+  assert.ok(up > 20, `a burst under her deck bent ${up} corners of it up`);
+  assert.equal(view.crumple.loose().length, 0, 'torn steel was cut off her as a piece of its own');
   // A bow driven in: she is shorter there, crumpled, not cut off square.
   const tip = (P) => { let m = -Infinity; for (const part of P.parts) for (let t = 0; t < part.count; t++) if (!part.dead[t]) m = Math.max(m, part.cent[t * 3 + 2]); return m; };
   const before = tip(P);

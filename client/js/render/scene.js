@@ -1797,11 +1797,13 @@ export class ShipView {
       this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.2,
         { out: false, thick, seed, power: 1.5 });
     }
-    const went = this.plating.tear(x, y, z, r, seed);
-    if (went > 0 && near && this.crumple) {
-      // And her side torn open, the sheets of it bent in and hanging.
-      this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.15,
-        { out: false, thick, seed: seed + 3, power: 1, down: this.localDown() });
+    // And her side torn open: not cut away, but split into tongues of her
+    // own plate from where she was struck, bent in and hanging.
+    let went = 0;
+    if (near && this.crumple) {
+      went = this.plating.punch(near[0], near[1], near[2], r * 0.3, 0);
+      went += this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.15,
+        { out: false, thick, seed: seed + 3, power: 1.3, core: r * 0.3, down: this.localDown() });
     }
     if (went > 0) this.opened(x, y, z, r);
     if (this.fall) this.fall.poke(x, y, z, r * 1.5);
@@ -1982,18 +1984,15 @@ export class ShipView {
       this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r,
         { out, thick, seed, power: 1 + Math.min(1, power * 0.1) });
     }
-    // The hole, and the steel that was in it kept: not gone, but torn into
-    // tongues and folded back off its edge (see crumple.js).
-    const [went, got] = this.plating.take(() => this.plating.punch(px, py, pz, r, soft));
-    if (went > 0 && near && this.crumple) {
-      const paint = [0, 0, 0];
-      for (const k of got) { paint[0] += k.c[0]; paint[1] += k.c[1]; paint[2] += k.c[2]; }
-      const m = got.length || 1;
-      const thrown = this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.1, {
-        out, thick, seed, power: 1.2, down: this.localDown(),
-        paint: got.length ? [paint[0] / m, paint[1] / m, paint[2] / m] : null,
+    // The hole: its middle blown away, and the rest of the steel that was in
+    // it not gone but torn into tongues of her own plate from the middle out
+    // and bent back off it (see crumple.js).
+    const core = r * 0.4;
+    let went = this.plating.punch(px, py, pz, core, soft);
+    if (near && this.crumple) {
+      went += this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.1, {
+        out, thick, seed, power: 1.2, core, down: this.localDown(),
       });
-      if (thrown.length) this.shed(thrown);
     }
     // But what was standing on the plating that has gone has nothing under
     // it now, and it does not hang there: it falls.
@@ -2151,18 +2150,19 @@ export class ShipView {
     if (this.fall) this.fall.before();
     const out = how === 'out';
     const seed = seedAt(cx, cy, cz);
-    // The plate round it buckled first: pushed in by a round that came in
-    // from outside, blown up and out by a burst under it, creased either way
-    // (see crumple.js). Kept inside the slab her shader cuts, so the plate
-    // that is meant to be gone does not come back out of the hole.
+    // How deep her shader cuts the hole (the buckle is kept inside it).
     const slab = Math.max(0.9, r * 0.6) + Math.max(0.012, thick);
-    if (this.crumple) {
-      this.crumple.buckle([cx, cy, cz], [nx, ny, nz], r,
-        { out, thick, seed, power, limit: this.holes ? slab * 0.6 : Infinity });
-    }
     const old = this.holes
       ? this.holes.add(cx, cy, cz, r, nx, ny, nz, Math.max(0.012, thick)) : null;
     const hole = this.holes ? this.holes.list[this.holes.list.length - 1] : null;
+    // The plate round it buckled: pushed in by a round that came in from
+    // outside, blown up and out by a burst under it, creased either way (see
+    // crumple.js). Inside the hole it is kept inside the slab her shader
+    // cuts, so the plate that is meant to be gone does not come back out.
+    if (this.crumple) {
+      this.crumple.buckle([cx, cy, cz], [nx, ny, nz], r,
+        { out, thick, seed, power, limit: slab * 0.6, keepIn: hole });
+    }
     // Then its edge: torn and bent, and as thick as she is there (see Walls
     // in plating.js).
     if (this.holes) this.plating.ring(hole);
@@ -2173,16 +2173,11 @@ export class ShipView {
       this.plating.punch(old[0], old[1], old[2], old[3], 0.45);
     }
     if (!this.holes) this.plating.punch(x, y, z, r, 0.45);
-    // And the steel that was in it, torn into tongues and folded back off
-    // its edge -- in, or up and over -- painted side and primer side; a big
-    // burst tears some of it off altogether and throws it.
+    // And her plate round it torn into tongues of itself and folded back off
+    // its edge -- in, or up and over (see crumple.js).
     if (this.crumple) {
-      // Petals of older holes that hung off what this one took: off.
-      const loose = this.crumple.loose(hole, power * 0.4);
-      const thrown = this.crumple.tear([cx, cy, cz], [nx, ny, nz], r,
+      this.crumple.tear([cx, cy, cz], [nx, ny, nz], r,
         { out, thick, seed, hole, power, down: this.localDown() });
-      if (loose.length) thrown.push(...loose);
-      if (thrown.length) this.shed(thrown);
     }
     this.dropUnsupported(cx, cy, cz, r);
     this.opened(cx, cy, cz, r, [nx, ny, nz]);
