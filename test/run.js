@@ -20625,9 +20625,14 @@ check("a fighter's guns hurt the machine she is firing at", () => {
   theirs.y = mine.y;
   const whole = theirs.machines.map((a) => airframeHpOf(a));
   let fired = 0;
+  const h0 = mine.heading;
   for (let i = 0; i < 400 && theirs.machines.some((a) => a.alive); i++) {
     // Held there: she is closing at a hundred metres a second and the point of
-    // this check is her guns, not her navigation.
+    // this check is her guns, not her navigation. And the fighter held level
+    // on her, as a pilot would: left to her autopilot she climbs and turns,
+    // and her rounds go over a machine that is now hit only where she is.
+    mine.heading = h0; mine.pitch = 0; mine.gunPitch = 0;
+    mine.flown = true; mine.flownAt = st.t;
     theirs.x = mine.x + Math.sin(mine.heading) * 260;
     theirs.z = mine.z + Math.cos(mine.heading) * 260;
     theirs.y = mine.y;

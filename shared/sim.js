@@ -4372,7 +4372,9 @@ function fireBullet(state, p, dmg, hurt, spread) {
   const b = {
     id: eid(),
     team: p.team, owner: p.owner, plane: p.id,
-    x: o.x, y: o.y - 1.2, z: o.z,
+    // On her sight line: the pilot's ring is where the rounds go. Let go a
+    // metre under it and parallel, they passed under a level fighter's wing.
+    x: o.x, y: o.y, z: o.z,
     vx: Math.sin(h) * cp * vb,
     vy: Math.sin(el) * vb,
     vz: Math.cos(h) * cp * vb,
@@ -20822,7 +20824,8 @@ function jetFire(state, bm, C, at) {
   const from = flownFrom(state, bm);
   for (const a of up) {
     const o = heavyOffset(bm, machineSlot(bm, a));
-    const x = from.x + o.x, y = from.y + o.y - 0.8, z = from.z + o.z;
+    // Down her nose by hand (no point to harmonise on), off her sight line.
+    const x = from.x + o.x, y = from.y + o.y - (at ? 0.8 : 0), z = from.z + o.z;
     let h, el;
     if (at) {
       // Each machine's guns harmonised on the one point, as a Kette's were.
