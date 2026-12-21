@@ -367,6 +367,49 @@ function shutHood(model, H) {
       N[v * 3 + 1] = nx * s + ny * c;
     }
   }
+  // Her crown drawn down (`flat`): the shut hood's top rose over the
+  // windscreen and the rear glazing between them, so it sat proud of both
+  // like a lid left on top. Each point is let down toward the rails in
+  // proportion to its height over them, so the crown runs straight from the
+  // windscreen's top to the rear glazing's; and drawn in a little (`inset`)
+  // so its rails lie just inside the sills and it reads as slid shut.
+  if (H.flat || H.inset || H.reach) {
+    const base = H.py + (H.dy || 0);
+    const vs = [...done];
+    const STEP = 0.02;
+    let z0 = Infinity, z1 = -Infinity;
+    for (const v of vs) { z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); }
+    const nb = Math.ceil((z1 - z0) / STEP) + 1;
+    const top = new Float64Array(nb).fill(-Infinity);
+    for (const v of vs) { const b = Math.round((P[v * 3 + 2] - z0) / STEP); top[b] = Math.max(top[b], P[v * 3 + 1]); }
+    // The crown is read off bins whose top stands in the upper part of the
+    // hood (many bins hold only rail points); the rest take their
+    // neighbours'.
+    const peak = Math.max(...top);
+    const known = [...top.keys()].filter((b) => top[b] > base + 0.85 * (peak - base));
+    const crown = (z) => {
+      const f = (z - z0) / STEP;
+      let a = known[0], b = known[known.length - 1];
+      for (const k of known) { if (k <= f) a = k; if (k >= f) { b = k; break; } }
+      return a === b ? top[a] : top[a] + (top[b] - top[a]) * (f - a) / (b - a);
+    };
+    const zf = z0 + known[known.length - 1] * STEP, zr = z0 + known[0] * STEP;
+    const yf = top[known[known.length - 1]], yr = top[known[0]];
+    const k = 1 - (H.inset || 0);
+    for (const v of vs) {
+      const z = P[v * 3 + 2];
+      if (H.flat) {
+        const want = yr + (yf - yr) * Math.min(1, Math.max(0, (z - zr) / (zf - zr)));
+        const have = crown(z);
+        if (have > want) P[v * 3 + 1] = base + (P[v * 3 + 1] - base) * (want - base) / (have - base);
+      }
+      P[v * 3] *= k;
+      P[v * 3 + 1] = base + (P[v * 3 + 1] - base) * k;
+      // And carried a little past each end (`reach`), under the windscreen's
+      // and rear glazing's frames, so no sliver of sky shows at either arch.
+      if (H.reach) P[v * 3 + 2] = (z0 + z1) / 2 + (z - (z0 + z1) / 2) * (1 + 2 * H.reach / (z1 - z0));
+    }
+  }
   console.log(`  hood: ${n} parts, ${done.size} points swung shut`);
 }
 
@@ -1090,7 +1133,7 @@ KINDS.me262 = {
   // showing past the glass at both arches and along a sill.)
   src: 'helijahs_me_262-balanced-compressed.glb',
   credit: '"Helijah\'s Me 262" by Secret Weapons - Arma 3 Mod (CC BY 4.0)',
-  hood: { box: [[-0.66, 0.6, -0.9], [-0.02, 1.25, 0.36]], px: -0.284, py: 0.626, th: -1.123, dy: -0.012, not: [3] },
+  hood: { box: [[-0.66, 0.6, -0.9], [-0.02, 1.25, 0.36]], px: -0.284, py: 0.626, th: -1.123, dy: -0.012, flat: true, inset: 0.015, reach: 0.015, not: [3] },
   turn: (x, y, z) => [x * SCHWALBE.sx, y, z * SCHWALBE.sz],
   turnNormal: (x, y, z) => [x / SCHWALBE.sx, y, z / SCHWALBE.sz],
   cl: 1.30, datum: [0, 0.25, 0],

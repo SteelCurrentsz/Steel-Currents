@@ -209,7 +209,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   its proportions are rescaled to the real span and length. The hood is
   sealed (21 Dec 2026, owner's asking): hinge on the port sill rail, angle
   fitted so both rails lie on the sills and its arches meet the windscreen's
-  and the rear glazing's, let down 1.2 cm (`dy`); her cockpit (material 3:
+  and the rear glazing's, let down 1.2 cm (`dy`); then (owner's asking) its crown drawn down straight from the windscreen's top to the rear glazing's (`flat`), drawn in 1.5% (`inset`) and carried 1.5 cm past each end under the fixed frames (`reach`), so it reads as slid shut; her cockpit (material 3:
   tub, seat, panel) is kept, else she was hollow under the glass.
   `build/heavyshot.html` takes `bg=rrggbb` and `noglass=1` to find gaps. `jetBomber` in
   planekit.js draws them (no airscrews, bay, turrets or cutaway).
