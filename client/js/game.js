@@ -3832,7 +3832,7 @@ export class Battle {
         view.scrapeAt(o.lx, y, o.lz, 1.5 + (ev.v || 0) * 0.35, Math.max(0.3, o.r || 0.3), seed);
         continue;
       }
-      view.stove(o.lx, y, o.lz, Math.max(0.8, o.r || 1.5), seed);
+      view.stove(o.lx, y, o.lz, Math.max(0.8, o.r || 1.5), seed, o.what);
       if (o.ship === this.shipId) {
         this.markHole(...this.ownWorld(o.lx, o.lz), o.what === 'dent' ? 'he' : 'pen');
       }
@@ -5291,7 +5291,8 @@ export class Battle {
             const p = new THREE.Vector3(ev.x, ev.y, ev.z);
             view.group.updateMatrixWorld(true);
             view.group.worldToLocal(p);
-            view.holeAt(p.x, p.y, p.z, ev.rad || 1.5);
+            // Gone off on her deck: the plate blown up and out round it.
+            view.holeAt(p.x, p.y, p.z, ev.rad || 1.5, null, null, 'out', 1);
             view.scorchAt(p.x, p.y, p.z, (ev.rad || 1.5) * 2.5, 0.8);
           }
           this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.8 : 0.3);
@@ -5322,7 +5323,10 @@ export class Battle {
               const p = new THREE.Vector3(ev.x, ev.y, ev.z);
               view.group.updateMatrixWorld(true);
               view.group.worldToLocal(p);
-              view.holeAt(p.x, p.y, p.z, ev.rad || 1.5);
+              // Burst under her deck: the deck torn up and peeled back over
+              // the hole, the harder the further in it got.
+              view.holeAt(p.x, p.y, p.z, ev.rad || 1.5, null, null, 'out',
+                0.9 + 0.5 * Math.min(1, ev.lv / Math.max(1, ev.of)));
               view.scorchAt(p.x, p.y, p.z, (ev.rad || 1.5) * 2.2, 0.85);
             }
             if (ev.lv > 0) {
@@ -12855,7 +12859,7 @@ export class Battle {
       const p = new THREE.Vector3(x, y, z);
       hit.group.updateMatrixWorld(true);
       hit.group.worldToLocal(p);
-      if (hit.plating) hit.holeAt(p.x, p.y, p.z, holeRadius('bomb', 454) * 0.45);
+      if (hit.plating) hit.holeAt(p.x, p.y, p.z, holeRadius('bomb', 454) * 0.45, null, null, 'out', 1.4);
     }
     // On our own deck it goes on the board, where the deck went.
     if (hitId === this.shipId) this.markHole(x, y, z, 'bomb');

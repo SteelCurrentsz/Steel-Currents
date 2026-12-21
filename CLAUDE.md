@@ -600,6 +600,55 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
+## Hull damage: torn steel and gravity (21 Dec 2026, owner's asking)
+
+- No hit simply deletes plating, and nothing is added to her (owner's asking,
+  21 Dec 2026, after photos of the Missouri's stove-in side and destroyers'
+  crushed bows): every fold, tongue and shred is her own plating, cut finer
+  where it bends and moved. `render/crumple.js` (`Crumple`, `view.crumple`):
+  `buckle` dishes and creases the plate round a hit (two crease families,
+  pucker, noise; armour gives less; steel within the dent's depth behind the
+  plate, a bulkhead's head under a deck, goes with it), `tear` splits the
+  plate round a hole into tongues of her own triangles (corners copied along
+  their sides, joined along their root) folded in (a shell) or up and out (a
+  burst: bombs, `blast`, `bombPen` call `holeAt(..., 'out', power)`); a
+  tongue tears no further than `tearCap` (1.8 m), and a deck or bulkhead
+  crossing the struck plate square stays (`PAR`). `crush` concertinas a bow
+  or stern (`stove` with `smash`/`dent` near an end) and `shred`s her plating
+  near the stem into sheets peeled back off hinges.
+- `Plating.densify` cuts her triangles finer round a hit (graded edge
+  splitting, conforming; sides matched by where their ends stand, as her
+  models' plates meet on corners of their own in seams, so no T-junction
+  opens). Only true fittings (`piece.fitting`) are never cut; cut corners are
+  `lock`ed so `pieces.dent` leaves them. A long sliver bends only as far as
+  its sides allow (`warpPinned(..., stiff)`, judged per position). `grow`
+  widens a 16-bit index past 65,535 corners. `cornerIds` numbers corners
+  added since it was first built (it once gave them all one number and the
+  hole-edge tidy-up ate the fine plate as a honeycomb). `islandsNow` joins
+  triangles by position, anchors on anything reaching the ring round the
+  zone (her side is strips whose middles are metres off), and drops only a
+  loose run that touches a hole's edge.
+- `render/shipfall.js` (`ShipFall`, `view.fall`): what stands on nothing falls.
+  Her upperworks (plating above `deckY - 0.8`) are laid out in 0.6 m cells
+  (`CELL`) from her plating as built (`before()` snapshots it at the first
+  hit); support floods up from the deck through full cells, reaching at most
+  `REACH` cells sideways from a column that stands (models are box soup, so
+  corner-sharing can't be used). Cells in a shader hole are empty; wire-thin
+  triangles (`WIRE`) hold nothing up but go with what they are tied to.
+  Cells held when she was whole that no longer are fall as rigid bodies of
+  her own triangles (`Body`: mass and inertia off the plate, contacts against
+  `surfaceUnder`, one-way so nothing climbs out of her structure, bounce,
+  friction, sleep, a dent and kink on landing, over the side and down). Cards
+  and merged fittings ride the cell under them (`riding`), cut edges left
+  hanging off nothing go (`orphans`, `Walls.hideWhere`); `extend` files
+  triangles `densify` added into the cells laid out before.
+  Secondary and AA mountings whose deck went fall too (`dropObject`). The look
+  runs a little each frame (`BUDGET` 2.5 ms, `due()`), `SETTLE` s after hits.
+- `build/damageshot.html?ship=&case=tower|slab|shells|bomb|torp|bow|side|all&t=`
+  (static server on :8765; `az`, `el`, `dist`, `tx`, `tz`, `ty`, `cuty`,
+  `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
+  shoots a hit ship after `t` seconds.
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,

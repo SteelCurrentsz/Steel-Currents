@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#9aa7b3;overflow:hidden}</style></head>
+<body><script type="module">
+// A ship knocked about, for looking at what damage does to her (crumple.js,
+// shipfall.js): ?ship=iowa&case=tower|shells|bomb|torp|bow|all&t=seconds
+// &az=deg&el=deg&dist=m&tz=m&ty=m. window.__ready once the shot is drawn,
+// window.__out what happened.
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+try {
+  const q = new URL(location).searchParams;
+  const id = q.get('ship') || 'iowa';
+  const ships = await import('/client/js/render/ships.js');
+  const { ShipView } = await import('/client/js/render/scene.js');
+  const { Wreckage } = await import('/client/js/render/wreckage.js');
+  const { SHIP_CLASSES } = await import('/shared/ships.js');
+  if (ships.loadShips) await ships.loadShips([id]);
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9aa7b3);
+  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x4a5560, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 1.5); sun.position.set(80, 90, 40); scene.add(sun);
+  const s2 = new THREE.DirectionalLight(0xbfd4e6, 0.5); s2.position.set(-60, 30, -50); scene.add(s2);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x2b4a5c }));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -0.05; scene.add(sea);
+  const ocean = { heightAt: () => 0 };
+  const wreck = new Wreckage(scene, ocean);
+  const view = new ShipView(scene, id, 0, false, ocean, undefined, null, wreck);
+  window.__view = view;
+  const cls = SHIP_CLASSES[id];
+  const half = cls.hull.length / 2, beam = cls.hull.beam / 2;
+  const deckY = view.deckY;
+  view.group.updateMatrixWorld(true);
+  const Wp = (x, y, z) => view.group.localToWorld(new THREE.Vector3(x, y, z));
+  const shoot = (x, y, z, kind = 'pen', cal = 203, lv = [-600, -60, 0]) => {
+    const w = Wp(x, y, z);
+    view.hitMark({ kind, cal, x: w.x, y: w.y, z: w.z, lv });
+  };
+  // Her tallest upperworks forward of amidships: where her foremast stands.
+  const P = view.plating;
+  let towerZ = 0, towerTop = -1;
+  for (const part of P.parts) for (let t = 0; t < part.count; t++) {
+    const y = part.cent[t * 3 + 1], z = part.cent[t * 3 + 2], x = part.cent[t * 3];
+    if (Math.abs(x) < 3 && z > half * (parseFloat(q.get('zlo') || '0.08')) && z < half * 0.45 && y > towerTop) { towerTop = y; towerZ = z; }
+  }
+  const c = q.get('case') || 'all';
+  const out = { towerZ, towerTop, deckY };
+  const cases = c.split(',');
+  const any = (k) => cases.includes(k) || cases.includes('all');
+  if (any('tower')) {
+    // A ring of holes round her tower a few metres over her deck: cut its foot.
+    const y0 = deckY + parseFloat(q.get('cuty') || '6');
+    const rr = parseFloat(q.get('rr') || '6');
+    if (q.get('ringz')) towerZ = parseFloat(q.get('ringz'));
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const x = Math.cos(a) * rr, z = towerZ + Math.sin(a) * rr;
+      const w = Wp(x, y0, z), from = Wp(0, y0, towerZ);
+      view.hitMark({ kind: 'citadel', cal: 406, x: w.x, y: w.y, z: w.z, lv: [(from.x - w.x) * 50, 0, (from.z - w.z) * 50] });
+    }
+  }
+  if (cases.includes('slab')) {
+    // A clean cut through her tower a few metres up, as if a salvo had gone
+    // right through it: every piece of her plating in the slab taken.
+    const y0 = deckY + parseFloat(q.get('cuty') || '6');
+    const zc = q.get('ringz') ? parseFloat(q.get('ringz')) : towerZ;
+    view.fall.before();
+    for (const part of P.parts) {
+      const ia = part.idx.array;
+      for (let t = 0; t < part.count; t++) {
+        const o = t * 3;
+        const x = part.cent[o], z = part.cent[o + 2];
+        const pa = part.mesh.geometry.attributes.position.array;
+        const ys = [pa[ia[o] * 3 + 1], pa[ia[o + 1] * 3 + 1], pa[ia[o + 2] * 3 + 1]];
+        if (Math.max(...ys) < y0 || Math.min(...ys) > y0 + parseFloat(q.get('band') || '1.5') || Math.abs(x) > 12 || Math.abs(z - zc) > 14) continue;
+        part.dead[t] = 1; ia[o + 1] = ia[o]; ia[o + 2] = ia[o];
+      }
+      part.idx.needsUpdate = true;
+    }
+    view.fall.poke(0, y0, zc, 6);
+  }
+  if (any('shells')) for (let i = 0; i < 10; i++) shoot(beam * 0.5, deckY + 2 + (i % 3) * 2.5, -20 + i * 3.1, i % 3 ? 'pen' : 'citadel', 406);
+  if (any('bomb')) { const bz = q.get('bz') ? parseFloat(q.get('bz')) : -half * 0.78; view.holeAt(4, deckY, bz, 3.2, null, null, 'out', 1.4); view.holeAt(-beam * 0.3, deckY, half * 0.72, 2.4, null, null, 'out', 1.2); }
+  if (any('side')) { const sz = parseFloat(q.get('sz') || '-40'); let sx = beam * 0.5; for (let xx = beam * 0.5 + 3; xx > 0; xx -= 0.25) { const h = view.plating.nearest(xx, deckY * 0.5, sz, 0.6); if (h && Math.abs(h[3]) > 0.8) { sx = h[0]; break; } } const which = q.get('which') || '123'; let w; if (which.includes('1')) { w = Wp(sx, deckY * 0.5, sz); view.punch(w.x, w.y, w.z, 1.6, 0.5, 2, 'in'); } if (which.includes('2')) { w = Wp(sx, deckY * 0.3, sz + 8); view.punch(w.x, w.y, w.z, 1.2, 0.5, 2, 'in'); } if (which.includes('3')) { w = Wp(sx, deckY * 0.62, sz - 10); view.punch(w.x, w.y, w.z, 2.2, 0.4, 3, 'out'); } }
+  if (any('torp')) { const w = Wp(beam, -2, -half * 0.25); view.punch(w.x, w.y, w.z, 4.2, 0.4); }
+  if (any('bow')) view.stove(0, deckY * 0.4, half * 0.95, parseFloat(q.get('crush') || '5'), 77, 'smash');
+  const T = parseFloat(q.get('t') || '6');
+  const dt = 1 / 60;
+  if (q.get('probe')) {
+    globalThis.__fallSlow = [];
+    out.timing = {};
+    for (const k of ['drop', 'riding', 'orphans', 'dropObject', 'stepBodies', 'step']) {
+      const f = view.fall[k].bind(view.fall);
+      view.fall[k] = (...a) => { const t0 = performance.now(); const r = f(...a); const d = performance.now() - t0; out.timing[k] = Math.max(out.timing[k] || 0, +d.toFixed(1)); return r; };
+    }
+    for (const k of ['punch', 'holeAt', 'opened', 'shed']) {
+      const f = view[k].bind(view);
+      view[k] = (...a) => { const t0 = performance.now(); const r = f(...a); const d = performance.now() - t0; out.timing[k] = Math.max(out.timing[k] || 0, +d.toFixed(1)); return r; };
+    }
+  }
+  let worst = 0;
+  for (let s = 0; s < T / dt; s++) { const t0 = performance.now(); view.stepRupture(dt); worst = Math.max(worst, performance.now() - t0); wreck.update(dt); }
+  out.worstFrameMs = +worst.toFixed(1);
+  if (globalThis.__fallSlow) out.slow = globalThis.__fallSlow.slice(0, 20);
+  out.bodies = view.fall.bodies.map((b) => ({ mode: b.mode, tris: b.geo ? b.geo.index.count / 3 : 'obj', y: +b.p.y.toFixed(2) }));
+  out.petals = view.crumple.flaps ? view.crumple.flaps.n : 0;
+  out.holes = view.holes ? view.holes.list.length : 0;
+  out.torn = P.torn;
+  out.spentMs = Math.round(view.fall.spent); out.checks = view.fall.vox ? view.fall.vox.checks : 0; out.cells = view.fall.vox ? view.fall.vox.occ.length : 0;
+  window.__out = out;
+  // The camera.
+  const az = parseFloat(q.get('az') || '50') * Math.PI / 180, el = parseFloat(q.get('el') || '18') * Math.PI / 180;
+  const dist = parseFloat(q.get('dist') || String(cls.hull.length * 0.9));
+  const tz = parseFloat(q.get('tz') || String(towerZ)), ty = parseFloat(q.get('ty') || String(deckY + 4));
+  const cam = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '35'), W / H, 0.5, 6000);
+  window.__cam = cam; window.__THREE = THREE;
+  const tgt = Wp(parseFloat(q.get('tx') || '0'), ty, tz);
+  cam.position.set(tgt.x + Math.sin(az) * Math.cos(el) * dist, tgt.y + Math.sin(el) * dist, tgt.z + Math.cos(az) * Math.cos(el) * dist);
+  cam.lookAt(tgt);
+  renderer.render(scene, cam);
+  window.__render = () => renderer.render(scene, cam);
+  window.__ready = true;
+} catch (e) {
+  window.__err = String(e && e.stack || e);
+  window.__ready = true;
+}
+</script></body></html>

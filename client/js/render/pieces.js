@@ -282,8 +282,12 @@ export class Fittings {
       // a piece off the ship: each one moves the metal further in, and the
       // total is held to how deep a burst can dish plate.
       const fair = fairShape(geo);
+      // Corners her plating hangs others off now (crumple.js cut her fine
+      // there): moved alone they would open her up.
+      const locked = geo.userData.locked || null;
       let any = false;
       for (let i = s.v0; i < s.v0 + s.vn; i++) {
+        if (locked && i < locked.length && locked[i]) continue;
         const o = i * 3;
         const dx = arr[o] - x;
         const dy = arr[o + 1] - y;
