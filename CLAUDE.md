@@ -541,6 +541,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Rounds into aircraft: hitboxes and lag (21 Dec 2026)
 
+- Rounds leave down the pilot's sight line (no 1.2 m drop under it).
+  One Hellcat dead astern at 250 m, every round on: B-17 ~5 s on her
+  fuselage, ~9 s on a wing (was ~5 / ~6 s).
 - `shared/airhit.js`: every machine (flights and heavies) is her own shape,
   fuselage, wing (span and mean chord off AERO/HEAVY_AERO/BOMBERS), tailplane
   and fin, padded 0.3 m (0.45 heavies), laid on her heading, pitch (+`ps`)
@@ -559,7 +562,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 ## Heavies press on, fall long, and can blow up (18 Dec 2026)
 
 - Tougher: `HEAVY_TOUGH` 3.2 (fires eat slower, sections heavier) and
-  `HEAVY_SOAK` 0.58 of every hit reaches her airframe (`hurtBomber`); raised
+  `HEAVY_SOAK` 0.52 of every hit reaches her airframe (`hurtBomber`); raised
   from 2.8 / 0.65 on 21 Dec 2026 (owner's asking).
 - A heavy no longer falls out of the formation when `crippled`: shot about,
   she stays with it and flies on for the target (`heavyDamage`); only her

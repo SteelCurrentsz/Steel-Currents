@@ -26728,7 +26728,9 @@ check('a fighter cannot reach a formation she is nowhere near', () => {
   p.x = bm.x; p.z = bm.z;
   const near = bm.hp;
   step(st, DT);
-  assert.ok(bm.hp < near - 1,
+  // A tick of a fighter's guns into a heavy is under a point since heavies
+  // were made tougher (HEAVY_SOAK 0.52), still ten times the flak's.
+  assert.ok(bm.hp < near - 0.3,
     'a fighter a hundred metres under a formation could not reach it');
 });
 

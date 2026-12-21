@@ -19559,10 +19559,10 @@ const HEAVY_TOUGH = 3.2;
  * And how much of what hits a heavy does her harm: four engines, spars built
  * for a bomb load, armour and self-sealing tanks, ten men to put the fires
  * out. A little over half of it, so a formation takes a good deal of shooting:
- * a B-17 sat in a Hellcat's sight at 250 m, every round on, takes ~4.5 s of
- * her six .50s (~45 hits on the wire) to come down, a B-29 ~4 s.
+ * a B-17 sat in a Hellcat's sight at 250 m, every round on, takes ~5 s of
+ * her six .50s on her fuselage (~48 hits on the wire), ~9 s on a wing.
  */
-const HEAVY_SOAK = 0.58;
+const HEAVY_SOAK = 0.52;
 
 /**
  * Her gun positions, and how hard they are to put out of action.
