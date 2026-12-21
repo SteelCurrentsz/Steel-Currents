@@ -15,7 +15,7 @@
 //
 // What it does, for every kind:
 //
-//   - reads the glb flat (build/glb-flatten-plane.mjs) and turns it into her level
+//   - reads the glb flat (build/plane-flatten.mjs) and turns it into her level
 //     frame: nose +z, up +y, metres, put to her real span;
 //   - sorts every face into the piece it belongs to (the kind's `piece`), or
 //     drops it (game decals, stray objects, aerial ribbons, a War Thunder
@@ -37,7 +37,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { flatten, materialInfo } from './glb-flatten-plane.mjs';
+import { flatten, materialInfo } from './plane-flatten.mjs';
 import { pack, packTextured } from './plane-sculpt.mjs';
 import { packPieceCompact } from './sculpt.mjs';
 import { KINDS } from './plane-remodel-kinds.mjs';

@@ -1115,6 +1115,31 @@ before picking, and take only your own side's:
     overlaps her own plating a metre; `fineBow` eases it back to her own
     lines toward the stem). Her casemate guns' boxes are narrow (`slack:
     0.1`), so their cells and embrasure cheeks stay hull. Seats copied in.
+- Revenge's finer model (20 Dec 2026, owner's upload): cut from
+  `assets/models/hms_revenge_1915-balanced-compressed.glb` (same Sketchfab
+  model and node numbers as the old maximum-compressed one, now gone; ~970k
+  hull faces). Thinned to `hullError: 0.0011` (~430k faces plus what is held,
+  16 MB): at 150k / 0.004 the superstructure walls by her casemates folded into
+  slopes and a dark band, and at 0.0015 her bridge bulwark ends crumpled.
+  Compare any thinned ship against a `decimate: false` build of her (shots
+  side by side): the old Revenge had the same faults. New kriss-hull options:
+  `pinFine: m` holds every point on an edge under m (her railings' tubes
+  were folded into grey triangles between stanchions); `pinBoxes` holds
+  points in boxes (her quarter's loose bollard plates, the foot of her
+  forward superstructure's sides, which stood clear of her deck as a slit,
+  her capstans, her funnel cap), and a box with `whole: true` keeps its faces
+  out of the main thinning (pruning takes loose bits even pinned: her anchor
+  cables' links), thinned alone without pruning to `thin` of them, never
+  past 2 cm. loft-bottom.mjs gained `corners` (her side read at each corner
+  of her own section at `aft` too; a skeg corner was cut off) with
+  `aftBlend: 12`; `seams` takes `gap` (0.15 for her: 0.3 folded her boot
+  band strip shut aft of -76). Main turrets turn on their barbettes (`pivots`,
+  `faces` per mounting; the old pivots stood 3.4-4 m forward, so a trained
+  turret stood off its ring); `gun.reach` 13.8. Six fittings inside her
+  forecastle that the finer model joins up are `removeFaces`. Checks: rays
+  from inside her (1 m grid, 211k under water, 33k up from her lower deck)
+  let out only what the undecimated model does (her forecastle openings at
+  z 58-68 and one at z -28) and one hairline no jittered ray repeats.
 - USS California (19 Dec 2026, the owner's asking): the `tennessee` class is
   renamed California (BB-44; id kept for saved load outs) and rebuilt off
   HappySunpore's model (`prepare-tennessee-hull.mjs`). The SketchUp export
@@ -1127,6 +1152,19 @@ before picking, and take only your own side's:
   forty-three Oerlikons (`oer`, the two on No.3's roof ride it). Forecastle
   teak by `deckRuns` (8.06 / 5.38 m). Her upperworks stand 0.165 m to
   starboard in the model, so port and starboard seats differ a little.
+  Redone 20 Dec 2026 (owner's asking, "EXACTLY the same"): `decimate:
+  false` (thinned, her upperworks lost doors, scuttles, ladders, lockers and
+  raft nets; 19 MB), planked by the model's own teak materials, nothing
+  `removeFaces`d. New kriss-hull options: `unfight` (a flat face lying in
+  another of a different paint, a plate on planking, stood 2 cm off it,
+  whole plates together), `plates` with `poly` (her stem's and transom's
+  faces the model leaves out), `slots` (the flat slot where her waterline
+  band and her bottom plating meet on different outlines, plated) and
+  `fillTris` (a panel's missing half put back; an opening ringed by thin
+  bars, a lattice drawn as one sheet, is left open). `holdBottom: true` in
+  tennessee.js. `build/glb-flatten.mjs` is the ship reader again (the SBD
+  remodel had overwritten it, breaking every ship build); the planes'
+  reader is `build/plane-flatten.mjs`.
 - Hannover (19 Dec 2026, owner's asking): made 2.6 m taller above her
   waterline (`raised`, deck 3.9; her weather deck amidships 6.55 m, the
   Großer Kurfürst's), her main battery is eight 50.8 cm (20-inch; stats
@@ -1632,4 +1670,4 @@ untouched.
   game.js; a secondary's 1.0): at 0.5 the Graf Zeppelin's stern Vierling,
   split, looked into her flight deck's overhang.
 - `build/glb-flatten.mjs` is the ship one again (kriss-hull's);
-  plane-remodel.mjs uses `build/glb-flatten-plane.mjs`.
+  plane-remodel.mjs uses `build/plane-flatten.mjs`.

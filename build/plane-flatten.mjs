@@ -1,8 +1,8 @@
-// A glb read flat for build/plane-remodel.mjs: every triangle of every mesh
-// of the scene, in the model's own world frame (node transforms applied,
-// skinned meshes in their bind pose), with its texture coordinates, the
-// material it is drawn in and the node it came from. Meshopt-compressed and
-// quantised buffers are decoded. The ships' reader is build/glb-flatten.mjs.
+// A glb read flat: every triangle of every mesh of the scene, in the model's
+// own world frame (node transforms applied), with its texture coordinates,
+// the material it is drawn in and the node it came from. Meshopt-compressed
+// and quantised buffers are decoded. The same reading naval-air-source.mjs
+// does, as a module, for build/plane-remodel.mjs.
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
