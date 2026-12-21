@@ -9040,8 +9040,11 @@ export class Battle {
     f.sent -= dt;
     if (f.sent <= 0) {
       f.sent = 0.1;
+      // The moment of the battle this screen is drawing everybody else at:
+      // the simulation tests his rounds against them where he sees them.
+      const vt = Number.isFinite(this.renderST) ? Math.round(this.renderST * 1000) / 1000 : undefined;
       this.net.send(f.heavy ? {
-        t: 'flyb', i: f.id,
+        t: 'flyb', i: f.id, vt,
         x: Math.round(p.x), z: Math.round(p.z), h: Math.round(p.heading * 1000) / 1000,
         y: Math.round(p.y * 10) / 10,
         // How hard she is turning, so that everybody else's screen banks the
@@ -9051,7 +9054,7 @@ export class Battle {
         // Where her nose is: a jet's guns go down it.
         pt: f.load?.cannon ? Math.round((p.attitude || 0) * 1000) / 1000 : undefined,
       } : {
-        t: 'fly', i: f.id,
+        t: 'fly', i: f.id, vt,
         x: Math.round(p.x), z: Math.round(p.z), h: Math.round(p.heading * 1000) / 1000,
         // How high she is and which way her nose is pointed in the vertical.
         // Both are the pilot's, not the autopilot's, and the simulation needs

@@ -11,6 +11,7 @@ import { TORPEDOES, torpedoDamage } from './torpedoes.js';
 import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
 import { BOMBERS, STORE_BOMBS } from './bombers.js';
+import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
 import { stepVector, wingTarget, wingLeader, heavyWingTarget, VECTOR_REACHED } from './groups.js';
@@ -4160,6 +4161,7 @@ export function flyPlane(state, ship, msg) {
   const reach = top * since + 80;
   if (dist(p.x, p.z, msg.x, msg.z) > reach) return false;
   const was = { x: p.x, y: p.y ?? 220, z: p.z };
+  noteLag(state, p, msg.vt);
   p.x = msg.x;
   p.z = msg.z;
   p.heading = wrapAngle(msg.h);
@@ -4325,6 +4327,33 @@ function burst(state, p, P, dt, scale = 1) {
   }
 }
 
+/**
+ * Where an aeroplane's guns are, and how far behind the battle the man firing
+ * them sees everybody else. One flown by a player is where his last word put
+ * her, carried on along her way since (nothing here moves her between his
+ * messages), and his screen draws every other aeroplane `lag` seconds in the
+ * past (see `vt` in flyPlane): his rounds are tested against them there. One
+ * nobody is flying is where she is, and sees the battle as it is.
+ */
+function flownFrom(state, q) {
+  const y = q.y ?? 220;
+  if (!q.flown) return { x: q.x, y, z: q.z, lag: 0 };
+  const since = clamp(state.t - (q.flownAt ?? state.t), 0, 0.3);
+  const v = airWay(q);
+  const fresh = state.t - (q.lagAt ?? -9) < 2;
+  return { x: q.x + v.x * since, y: y + v.y * since, z: q.z + v.z * since, lag: fresh ? q.lag || 0 : 0 };
+}
+
+/** The lag a player's message reports: the battle's clock now, less the moment his screen shows. */
+function noteLag(state, q, vt) {
+  if (!Number.isFinite(vt)) return;
+  q.lag = clamp(state.tick * DT - vt, 0, MAX_LAG);
+  q.lagAt = state.t;
+}
+
+/** The furthest back a player's rounds are tested: past this he is too far behind to be helped. */
+const MAX_LAG = 0.9;
+
 /** One tracer and the rounds it stands for, down the bore and off she goes. */
 function fireBullet(state, p, dmg, hurt, spread) {
   const pitch = p.gunPitch ?? p.pitch ?? 0;
@@ -4339,14 +4368,16 @@ function fireBullet(state, p, dmg, hurt, spread) {
   // her own speed -- which is why the rounds out of a fighter go straight down
   // the line of her sight rather than falling back behind her.
   const vb = BULLET_V + clamp(p.speed || 0, 0, 260);
+  const o = flownFrom(state, p);
   const b = {
     id: eid(),
     team: p.team, owner: p.owner, plane: p.id,
-    x: p.x, y: (p.y ?? 220) - 1.2, z: p.z,
+    x: o.x, y: o.y - 1.2, z: o.z,
     vx: Math.sin(h) * cp * vb,
     vy: Math.sin(el) * vb,
     vz: Math.cos(h) * cp * vb,
     life: 0, dmg, hurt,
+    lag: o.lag,
   };
   state.bullets.push(b);
   // The tracer. One message for the burst rather than one for every round,
@@ -4388,62 +4419,64 @@ function stepBullets(state, dt) {
     if (b.life > BULLET_LIFE) continue;
 
     let done = false;
-    // Aeroplanes first: that is what a fighter's guns are for, and a flight is
-    // a small target that a coarse test walks straight past.
+    // Aeroplanes first: that is what a fighter's guns are for. Each machine is
+    // tested as her own shape (see airhit.js) along the round's path over the
+    // tick, as she moves, and where the man who fired it saw her: his screen
+    // draws her `b.lag` seconds behind the battle.
+    const lag = b.lag || 0;
+    let hitQ = null, hitAt = null, hitT = Infinity, hitHeavy = false, hitM = null;
     for (const q of state.planes) {
       if (q.dead || !mayHurt(state, b.team, q) || q.id === b.plane) continue;
-      if (!segNear(px, py, pz, b.x, b.y, b.z, q.x, q.y ?? 220, q.z, 26)) continue;
-      // Which machine of her it went into, and where on her.
-      const sx = b.x - px, sy = b.y - py, sz = b.z - pz;
-      const L2 = sx * sx + sy * sy + sz * sz || 1;
-      let at = null, near = (TOUCH + 4) ** 2;
+      const qy = q.y ?? 220;
+      // The flight as a whole first: a vic is a hundred metres across at most.
+      if (!segNear(px, py, pz, b.x, b.y, b.z, q.x, qy, q.z, 140 + (q.speed || 0) * lag)) continue;
+      const sh = flightShape(q.type);
+      const v = airWay(q);
+      const pose = { h: q.heading || 0, p: (q.pitch || 0) + (q.ps || 0), b: q.bank || 0 };
       for (const m of flyingMachines(q, false)) {
-        const u = clamp(((m.x - px) * sx + (m.y - py) * sy + (m.z - pz) * sz) / L2, 0, 1);
-        const dx = px + sx * u - m.x, dy = py + sy * u - m.y, dz = pz + sz * u - m.z;
-        const d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < near) { near = d2; at = { a: m.a, dx, dy, dz }; }
+        const e = roundIntoMachine(sh, m, v, pose, px, py, pz, b.x, b.y, b.z, dt, lag);
+        if (e && e.t < hitT) { hitT = e.t; hitQ = q; hitAt = e; hitHeavy = false; hitM = m; }
       }
-      hurtFlight(state, q, b.dmg, 'fighters', at);
-      state.events.push({
-        e: 'airHit', x: r(b.x), y: r(b.y), z: r(b.z), air: 1, i: q.id,
-      });
-      done = true;
-      break;
     }
-    if (done) continue;
-
     // The heavies, machine by machine: a vic of them is two hundred metres
-    // across and mostly air, so it is each bomber's own place that is tested,
-    // not the leader's. The same rounds a flight takes, into a great deal more
-    // aeroplane.
+    // across and mostly air, so it is each bomber's own shape that is tested.
     for (const bm of state.bombers || []) {
-      if (!bm.alive || !mayHurt(state, b.team, bm)) continue;
+      if (!bm.alive || !mayHurt(state, b.team, bm) || bm.id === b.bomber) continue;
       if (Math.abs(bm.y - b.y) > 300 || dist2(bm.x, bm.z, b.x, b.z) > 400 * 400) continue;
-      const m = flyingMachines(bm, true).find((n) => segNear(
-        px, py, pz, b.x, b.y, b.z, n.x, n.y, n.z, TOUCH_HEAVY + 4,
-      ));
-      if (!m) continue;
-      bm.aimed = m.a;
-      // Where on her it went in: the point of the round's path nearest the
-      // middle of the machine it hit, which is what decides whether it was a
-      // turret it hit.
-      const sx = b.x - px, sy = b.y - py, sz = b.z - pz;
-      const L2 = sx * sx + sy * sy + sz * sz || 1;
-      const u = clamp(((m.x - px) * sx + (m.y - py) * sy + (m.z - pz) * sz) / L2, 0, 1);
-      hurtBomber(state, bm, b.dmg, 'fighters', {
-        dx: px + sx * u - m.x, dy: py + sy * u - m.y, dz: pz + sz * u - m.z,
-        // What it goes through: off its calibre, where it says.
-        pen: roundPen(b.cal),
-      });
-      state.events.push({
-        e: 'airHit', x: r(b.x), y: r(b.y), z: r(b.z), air: 1, i: bm.id,
-        // Rung off her armour: sparks, not a hole.
-        ...(bm.rang ? { ar: 1 } : {}),
-      });
-      done = true;
-      break;
+      const sh = heavyShape(bm.bomberId);
+      const v = airWay(bm);
+      for (const m of flyingMachines(bm, true)) {
+        const own = bm.fmPose?.[machineSlot(bm, m.a)];
+        const pose = {
+          h: own ? own.h : bm.heading || 0,
+          p: bm.pitch || 0,
+          b: own ? own.bank || 0 : bm.bank || 0,
+        };
+        const e = roundIntoMachine(sh, m, v, pose, px, py, pz, b.x, b.y, b.z, dt, lag);
+        if (e && e.t < hitT) { hitT = e.t; hitQ = bm; hitAt = e; hitHeavy = true; hitM = m; }
+      }
     }
-    if (done) continue;
+    if (hitQ) {
+      // Where it struck, in the world: on her as he saw her.
+      const hx = px + (b.x - px) * hitT, hy = py + (b.y - py) * hitT, hz = pz + (b.z - pz) * hitT;
+      // Turned back by her heading alone, which is how aimOn and intoBay read it.
+      const at = levelAt(hitAt, hitQ.heading || 0);
+      if (hitHeavy) {
+        hitQ.aimed = hitM.a;
+        // What it goes through: off its calibre, where it says.
+        at.pen = roundPen(b.cal);
+        hurtBomber(state, hitQ, b.dmg, 'fighters', at);
+      } else {
+        at.a = hitM.a;
+        hurtFlight(state, hitQ, b.dmg, 'fighters', at);
+      }
+      state.events.push({
+        e: 'airHit', x: r(hx), y: r(hy), z: r(hz), air: 1, i: hitQ.id,
+        // Rung off her armour: sparks, not a hole.
+        ...(hitHeavy && hitQ.rang ? { ar: 1 } : {}),
+      });
+      continue;
+    }
 
     // Ships. Her box and her air draft, in four steps along the segment.
     for (const s of state.ships) {
@@ -19519,13 +19552,15 @@ const HEAVY_HP = 680;
  * before it takes her wing off.
  */
 const BOMBER_TOUGH = 1.6;
-const HEAVY_TOUGH = 2.8;
+const HEAVY_TOUGH = 3.2;
 /**
  * And how much of what hits a heavy does her harm: four engines, spars built
  * for a bomb load, armour and self-sealing tanks, ten men to put the fires
- * out. Two thirds of it, so a formation takes a good deal of shooting.
+ * out. A little over half of it, so a formation takes a good deal of shooting:
+ * a B-17 sat in a Hellcat's sight at 250 m, every round on, takes ~4.5 s of
+ * her six .50s (~45 hits on the wire) to come down, a B-29 ~4 s.
  */
-const HEAVY_SOAK = 0.65;
+const HEAVY_SOAK = 0.58;
 
 /**
  * Her gun positions, and how hard they are to put out of action.
@@ -20212,6 +20247,7 @@ export function flyBomber(state, ship, msg) {
   const reach = bm.speed * 2.4 * since + 80;
   if (dist(bm.x, bm.z, msg.x, msg.z) > reach) return false;
   const was = { x: bm.x, y: bm.y, z: bm.z };
+  noteLag(state, bm, msg.vt);
   bm.x = msg.x;
   bm.z = msg.z;
   bm.heading = wrapAngle(msg.h);
@@ -20783,9 +20819,10 @@ function jetFire(state, bm, C, at) {
   const hurt = (C.hurt || 300) * JET_ROUND;
   const air = (C.air || 260) * JET_ROUND;
   const spread = C.bore >= 50 ? 0.0035 : 0.006;
+  const from = flownFrom(state, bm);
   for (const a of up) {
     const o = heavyOffset(bm, machineSlot(bm, a));
-    const x = bm.x + o.x, y = bm.y + o.y - 0.8, z = bm.z + o.z;
+    const x = from.x + o.x, y = from.y + o.y - 0.8, z = from.z + o.z;
     let h, el;
     if (at) {
       // Each machine's guns harmonised on the one point, as a Kette's were.
@@ -20802,7 +20839,7 @@ function jetFire(state, bm, C, at) {
       id: eid(), team: bm.team, owner: 0, plane: 0, bomber: bm.id,
       x, y, z,
       vx: Math.sin(h) * cp * vb, vy: Math.sin(el) * vb, vz: Math.cos(h) * cp * vb,
-      life: 0, dmg: air, hurt, cal: C.bore,
+      life: 0, dmg: air, hurt, cal: C.bore, lag: from.lag,
     };
     state.bullets.push(b);
   }

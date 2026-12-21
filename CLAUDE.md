@@ -539,10 +539,28 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   bit goes whole, then with whatever mesh it touches, `anchorBits`), so
   nothing is left floating where a piece came off.
 
+## Rounds into aircraft: hitboxes and lag (21 Dec 2026)
+
+- `shared/airhit.js`: every machine (flights and heavies) is her own shape,
+  fuselage, wing (span and mean chord off AERO/HEAVY_AERO/BOMBERS), tailplane
+  and fin, padded 0.3 m (0.45 heavies), laid on her heading, pitch (+`ps`)
+  and bank (+bank drops her +x wing, as planes.js/heavies.js draw her).
+  `stepBullets` walks each round's tick through every machine as she moves
+  (`roundIntoMachine`), takes the first one struck, and passes the entry point
+  (`levelAt`, heading-only, what `aimOn`/`intoBay` read) as `at`. Before,
+  each was a 7 m / 15 m ball: a B-29's or B-52's outer wing was air.
+- Lag: the client draws others `interpDelay` behind the battle, so a player's
+  rounds went behind what he aimed at. `fly`/`flyb` carry `vt` (the client's
+  `renderST`); `noteLag` keeps `q.lag` (battle clock less `vt`, up to
+  `MAX_LAG` 0.9 s) and `flownFrom` gives his bullets `lag` and fires them from
+  where she is now (her last word carried on along her way: nothing moves a
+  flown aeroplane between messages). Targets are tested rewound by `lag`.
+
 ## Heavies press on, fall long, and can blow up (18 Dec 2026)
 
-- Tougher: `HEAVY_TOUGH` 2.8 (fires eat slower, sections heavier) and
-  `HEAVY_SOAK` 0.65 of every hit reaches her airframe (`hurtBomber`).
+- Tougher: `HEAVY_TOUGH` 3.2 (fires eat slower, sections heavier) and
+  `HEAVY_SOAK` 0.58 of every hit reaches her airframe (`hurtBomber`); raised
+  from 2.8 / 0.65 on 21 Dec 2026 (owner's asking).
 - A heavy no longer falls out of the formation when `crippled`: shot about,
   she stays with it and flies on for the target (`heavyDamage`); only her
   engines all stopped (`parts.engine.hp <= 0`) bring her down, as `limp`.
