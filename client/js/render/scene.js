@@ -27,7 +27,7 @@ import { OilField } from './oil.js';
 import { layMount, muzzleWorld, muzzleAim, glide } from './mounts.js';
 import { Seakeeping } from './seakeeping.js';
 import { meshSection, interiorMaterial } from './interior.js';
-import { Plating, holeRadius, wallStandIn } from './plating.js';
+import { Plating, holeRadius, wallStandIn, Scars as PlateScars, STEEL, SCUFF } from './plating.js';
 import { holePlating, lineInside } from './shellholes.js';
 import { GPU } from './gpusafe.js';
 import { Fittings } from './pieces.js';
@@ -752,6 +752,66 @@ function seedAt(x, y, z) {
 }
 
 const TMP = new THREE.Vector3();
+// How many marks a ship's record keeps (see ShipView.remember).
+const DAMAGE_LOG_MAX = 220;
+// The open mouth of a hole in a mounting: the dark of her inside.
+const MOUTH = [0.035, 0.03, 0.03];
+const MOUNT_RAY = new THREE.Raycaster();
+
+/** A mounting's own shape, in its own frame, as it stood when first asked. */
+function mountBox(m) {
+  if (m.userData.hitBox) return m.userData.hitBox;
+  const box = new THREE.Box3();
+  m.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+  const rel = new THREE.Matrix4();
+  m.traverse((o) => {
+    if (!o.isMesh || !o.geometry || o.userData.scars) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    rel.multiplyMatrices(inv, o.matrixWorld);
+    box.union(o.geometry.boundingBox.clone().applyMatrix4(rel));
+  });
+  // A hair over, as the battle's point of her lies on a box of her.
+  if (!box.isEmpty()) box.expandByScalar(0.25);
+  m.userData.hitBox = box;
+  return box;
+}
+
+/**
+ * Push a mesh's plating in round a point (its own frame), along `n` reversed,
+ * `R` across and `depth` deep at the middle. The mesh is given its own copy
+ * of its geometry first: mountings of a kind share one.
+ */
+function dentMesh(o, p, n, R, depth) {
+  const g0 = o.geometry;
+  if (!g0 || !g0.attributes.position || g0.attributes.position.isInterleavedBufferAttribute) return;
+  if (!o.userData.ownGeometry) {
+    o.geometry = g0.clone();
+    o.userData.ownGeometry = true;
+  }
+  const g = o.geometry;
+  const pos = g.attributes.position;
+  const a = pos.array;
+  const R2 = R * R;
+  let moved = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const j = i * pos.itemSize;
+    const dx = a[j] - p.x, dy = a[j + 1] - p.y, dz = a[j + 2] - p.z;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= R2) continue;
+    const off = dx * n.x + dy * n.y + dz * n.z;
+    // Only the skin it struck, not the far side of the gunhouse behind it.
+    if (off < -R * 0.6 || off > R * 0.6) continue;
+    const t = 1 - Math.sqrt(d2) / R;
+    const k = depth * t * t * (3 - 2 * t);
+    a[j] -= n.x * k; a[j + 1] -= n.y * k; a[j + 2] -= n.z * k;
+    moved++;
+  }
+  if (!moved) return;
+  pos.needsUpdate = true;
+  if (g.attributes.normal) g.computeVertexNormals();
+  g.computeBoundingSphere();
+}
 const TMP_AIM = new THREE.Vector3();
 
 /**
@@ -1783,6 +1843,7 @@ export class ShipView {
    */
   stove(x, y, z, r, seed = 0, what = null) {
     if (!this.plating || this.rupture) return 0;
+    this.remember(['stove', [x, y, z, r, seed, what]]);
     if (this.fall) this.fall.before();
     const half = this.cls.hull.length / 2;
     // Her own stem driven into something: her bow (or her stern, going
@@ -1972,6 +2033,7 @@ export class ShipView {
     this.group.updateMatrixWorld(true);
     this.group.worldToLocal(p);
     const px = p.x, py = p.y, pz = p.z;
+    this.remember(['punch', [px, py, pz, r, soft, power, how]]);
     if (this.fall) this.fall.before();
     // The plate round it buckled by the blow first -- dished, creased,
     // dragged toward the hole -- so what is cut out is cut out of bent steel.
@@ -2078,14 +2140,32 @@ export class ShipView {
     // model is not there to be marked or to shed anything.
     if (!this.plating || this.rupture) return;
     const bore = (ev.cal || 152) / 1000;
-    const p = TMP.set(ev.x, ev.y ?? 8, ev.z);
-    this.group.updateMatrixWorld(true);
-    this.group.worldToLocal(p);
+    // Where it struck in her own frame: given (`at`, a hit kept for a ship
+    // that was not drawn when it landed, see remember), or off the world.
+    let x, y, z;
+    if (Array.isArray(ev.at)) [x, y, z] = ev.at;
+    else {
+      const p = TMP.set(ev.x, ev.y ?? 8, ev.z);
+      this.group.updateMatrixWorld(true);
+      this.group.worldToLocal(p);
+      x = p.x; y = p.y; z = p.z;
+    }
+    // Kept, so a model of her built again (sighted again, or her own model
+    // in for her stand-in) carries every mark she had.
+    this.remember(['hit', { ...ev, at: [x, y, z] }]);
     // The shell's way in her own frame, for which way a gouge runs.
     const v = ev.lv ? new THREE.Vector3(ev.lv[0], ev.lv[1], ev.lv[2]) : null;
     const dir = v && v.lengthSq() > 1 ? [v.x, v.y, v.z] : null;
-    const seed = ((Math.round(ev.x * 7) * 73856093) ^ (Math.round(ev.z * 7) * 19349663)) >>> 0;
-    const x = p.x, y = p.y, z = p.z;
+    const seed = ((Math.round(x * 7) * 73856093) ^ (Math.round(z * 7) * 19349663)) >>> 0;
+    this.quiet = (this.quiet || 0) + 1;
+    try { this.hitMarkAt(ev, x, y, z, dir, bore, seed); } finally { this.quiet--; }
+  }
+
+  hitMarkAt(ev, x, y, z, dir, bore, seed) {
+    // A round whose way in went through one of her mountings first -- a
+    // turret's face or roof, a gunshield, a director -- is marked on that,
+    // not holed into the deck under it where nobody can see it.
+    if (this.mountHit(ev.kind, x, y, z, dir, bore, seed)) return;
     // The plate it came in through, as thick as it is: the first of the
     // layers the battle walked it through.
     const thick = Array.isArray(ev.pl) && ev.pl[0] ? (ev.pl[0][1] || 0) / 1000 : null;
@@ -2104,8 +2184,11 @@ export class ShipView {
         this.holeAt(x, y, z, Math.max(0.7, bore * 1.6), dir, thick);
         return;
       case 'he':
-        if (bore >= 0.2) this.holeAt(x, y, z, Math.max(1, holeRadius('he', ev.cal) * 0.55), dir, thick);
-        else mark('dent');
+        // It beat the plate and did its damage: a hole, however light the
+        // shell. A dent for a five-inch round that had wrecked what was
+        // behind the plate read as nothing having happened.
+        this.holeAt(x, y, z, bore >= 0.2 ? Math.max(1, holeRadius('he', ev.cal) * 0.55)
+          : Math.max(0.75, holeRadius('he', ev.cal) * 0.55), dir, thick);
         return;
       case 'pen':
         // No smaller than reads as a hole on plating cut as coarsely as hers:
@@ -2132,9 +2215,14 @@ export class ShipView {
    * it went through in metres -- off her armour where the battle did not say.
    */
   holeAt(x, y, z, r, dir = null, thick = null, how = 'in', power = 1) {
+    if (!this.plating || this.rupture) return 0;
+    this.remember(['hole', [x, y, z, r, dir, thick, how, power]]);
     // On her plating, not in the air beside it: the hit is reported off the
-    // battle's box of her, and her real side can be a metre or two inboard.
-    const near = this.plating.nearest(x, y, z, Math.max(6, r * 2.5));
+    // battle's box of her, and her real side can be a metre or two inboard
+    // -- or, on a fine-ended hull or high in her upperworks, a good deal
+    // more. Wherever it is, it goes on the nearest steel of hers.
+    const near = this.plating.nearest(x, y, z, Math.max(6, r * 2.5))
+      || this.plating.nearest(x, y, z, Math.max(20, r * 6));
     if (!near) return 0;
     let [cx, cy, cz, nx, ny, nz] = near;
     // Facing out of her: against the shell, or failing that up off a deck
@@ -2183,6 +2271,217 @@ export class ShipView {
     this.opened(cx, cy, cz, r, [nx, ny, nz]);
     if (this.fall) this.fall.poke(cx, cy, cz, r);
     return 1;
+  }
+
+  /** `punch` at a point in her own frame. */
+  punchLocal(x, y, z, r, soft = 0.55, power = 0, how = 'in') {
+    if (!this.plating || this.rupture) return 0;
+    this.group.updateMatrixWorld(true);
+    const p = this.group.localToWorld(new THREE.Vector3(x, y, z));
+    return this.punch(p.x, p.y, p.z, r, soft, power, how);
+  }
+
+  /**
+   * A burst on her that did not get through the plate it went off on (a
+   * bomb stopped by her armoured deck): the plate dished up and out round
+   * it, and scraped, at a point in her own frame. No hole.
+   */
+  dishAt(x, y, z, r) {
+    if (!this.plating || this.rupture) return 0;
+    this.remember(['dish', [x, y, z, r]]);
+    if (this.fall) this.fall.before();
+    const near = this.plating.nearest(x, y, z, Math.max(6, r * 2.5))
+      || this.plating.nearest(x, y, z, Math.max(20, r * 6));
+    if (!near) return 0;
+    const [cx, cy, cz] = near;
+    let [nx, ny, nz] = [near[3], near[4], near[5]];
+    if ((Math.abs(ny) > 0.6 ? ny : nx * cx) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const thick = this.plateAt(cy, cz, ny);
+    const seed = seedAt(cx, cy, cz);
+    if (this.crumple) {
+      this.crumple.buckle([cx, cy, cz], [nx, ny, nz], r * 0.6,
+        { out: false, thick, seed, power: 0.8 });
+    }
+    if (GPU.marks) this.plating.mark(cx, cy, cz, 'dent', null, Math.max(0.15, r / 6), seed);
+    if (this.fall) this.fall.poke(cx, cy, cz, r);
+    return 1;
+  }
+
+  /**
+   * Kept for her: what has been done to her, so a model of her built again
+   * -- she went out of sight and came back, or her own model came in for
+   * the stand-in she was drawn as -- is put back as she was (see replay).
+   * Only what is done to her from outside; what that does in turn (the
+   * holes a hit makes) is not kept twice.
+   */
+  remember(entry) {
+    if (this.quiet || !this.log) return;
+    this.log.push(entry);
+    if (this.log.length > DAMAGE_LOG_MAX) this.log.shift();
+  }
+
+  /** One kept mark put back on her, as it was first made. */
+  replayOne(entry) {
+    const [k, a] = entry;
+    this.quiet = (this.quiet || 0) + 1;
+    try {
+      if (k === 'hit') this.hitMark(a);
+      else if (k === 'hole') this.holeAt(...a);
+      else if (k === 'punch') this.punchLocal(...a);
+      else if (k === 'dish') this.dishAt(...a);
+      else if (k === 'stove') this.stove(...a);
+    } catch (e) {
+      console.warn('Steel Currents: putting her damage back', e);
+    } finally { this.quiet--; }
+  }
+
+  /**
+   * A round that struck one of her mountings on its way in: marked on the
+   * mounting itself, where it is seen and trains with it.
+   *
+   * The battle has her as a box and says where on the box the round landed;
+   * a turret standing on her deck can be in the way of that. So the round's
+   * path is followed in, over the last stretch before where it landed, and
+   * the first mounting of hers it meets is the one it struck. Without a path,
+   * one whose own shape the point is inside. Returns whether it did.
+   */
+  mountHit(kind, x, y, z, dir, bore, seed) {
+    const mounts = [...(this.turrets || []), ...(this.secMounts || []), ...(this.aaMounts || []),
+      ...(this.torpMounts || [])].filter((m) => m && m.visible !== false && this.carries(m));
+    if (!mounts.length) return false;
+    this.group.updateMatrixWorld(true);
+    const P = this.group.localToWorld(new THREE.Vector3(x, y, z));
+    let hit = null;
+    const pick = (list) => {
+      for (const h of list) {
+        const o = h.object;
+        if (!o.isMesh || o.isInstancedMesh || o.userData.scars) continue;
+        let shown = true;
+        for (let q = o; q && q !== this.group; q = q.parent) if (!q.visible) { shown = false; break; }
+        if (!shown) continue;
+        if (o.material && (Array.isArray(o.material) ? o.material[0] : o.material).transparent) continue;
+        return h;
+      }
+      return null;
+    };
+    if (dir) {
+      const d = new THREE.Vector3(dir[0], dir[1], dir[2]).transformDirection(this.group.matrixWorld);
+      const back = 40;
+      MOUNT_RAY.set(P.clone().addScaledVector(d, -back), d);
+      MOUNT_RAY.near = 0;
+      MOUNT_RAY.far = back + 1.2;
+      hit = pick(MOUNT_RAY.intersectObjects(mounts, true));
+    }
+    if (!hit) {
+      // No path, or nothing on it: inside a mounting's own shape, it struck
+      // that, from outside it toward its middle.
+      for (const m of mounts) {
+        const box = mountBox(m);
+        const q = m.worldToLocal(P.clone());
+        if (!box.containsPoint(q)) continue;
+        const c = m.localToWorld(box.getCenter(new THREE.Vector3()));
+        const out = P.clone().sub(c);
+        if (out.lengthSq() < 1e-4) out.set(0, 1, 0);
+        out.normalize();
+        MOUNT_RAY.set(P.clone().addScaledVector(out, 12), out.negate());
+        MOUNT_RAY.near = 0;
+        MOUNT_RAY.far = 14;
+        hit = pick(MOUNT_RAY.intersectObject(m, true));
+        if (hit) break;
+      }
+    }
+    if (!hit || !hit.face) return false;
+    this.markMounting(hit, MOUNT_RAY.ray.direction, kind, bore, seed);
+    return true;
+  }
+
+  /** Whether a mounting is still on her (not shot off into the sea). */
+  carries(m) {
+    for (let o = m; o; o = o.parent) if (o === this.group) return true;
+    return false;
+  }
+
+  /**
+   * The mark on a mounting where a round struck it: the plate dished in
+   * (deep, and opened black in the middle, for one that got in), the paint
+   * scraped off round it, or a gouge for one that glanced off.
+   */
+  markMounting(hit, rayDir, kind, bore, seed) {
+    const o = hit.object;
+    let h = (seed * 2654435761 + 13) >>> 0;
+    const rnd = () => { h = (h ^ (h << 13)) >>> 0; h = (h ^ (h >>> 17)) >>> 0; h = (h ^ (h << 5)) >>> 0; return (h % 10000) / 10000; };
+    o.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
+    // In the mesh's own frame, which trains and elevates with the gun.
+    const p = hit.point.clone().applyMatrix4(inv);
+    const n = hit.face.normal.clone();
+    const din = rayDir.clone().transformDirection(inv);
+    if (n.dot(din) > 0) n.negate();
+    const scale = o.matrixWorld.getMaxScaleOnAxis() || 1;
+    const b = Math.max(0.04, bore || 0.15) / scale;
+    const got = kind === 'pen' || kind === 'citadel' || kind === 'he' || kind === 'overpen';
+    // The plate pushed in.
+    const R = (got ? Math.max(0.45, b * 5) : Math.max(0.3, b * 4)) * (kind === 'citadel' ? 1.6 : 1);
+    const depth = Math.min(R * 0.45, got ? Math.max(0.08, b * 1.6) : Math.max(0.03, b * 0.6));
+    dentMesh(o, p, n, R, depth);
+    if (!GPU.marks) return;
+    // The scrapes, on a batch of its own riding the mesh.
+    let sc = o.userData.mountScars;
+    if (!sc) {
+      sc = o.userData.mountScars = new PlateScars(o);
+      sc.mesh.userData.scars = true;
+    }
+    const pa = [p.x, p.y, p.z], na = [n.x, n.y, n.z];
+    const inPlane = (v) => {
+      const d = v[0] * na[0] + v[1] * na[1] + v[2] * na[2];
+      const a = [v[0] - na[0] * d, v[1] - na[1] * d, v[2] - na[2] * d];
+      const l = Math.hypot(a[0], a[1], a[2]);
+      return l > 1e-3 ? [a[0] / l, a[1] / l, a[2] / l] : null;
+    };
+    const spin = (a, ang) => {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const bb = [na[1] * a[2] - na[2] * a[1], na[2] * a[0] - na[0] * a[2], na[0] * a[1] - na[1] * a[0]];
+      return [a[0] * c + bb[0] * s, a[1] * c + bb[1] * s, a[2] * c + bb[2] * s];
+    };
+    const along = inPlane([din.x, din.y, din.z]) || inPlane([0, 0, 1]) || inPlane([1, 0, 0]);
+    if (!along) return;
+    if (kind === 'ricochet') {
+      const len = 1.2 + b * 9 * (0.7 + rnd() * 0.6);
+      sc.strip(pa, na, along, len, b * 1.8, STEEL);
+      sc.strip(pa, na, along, len * 0.85, b * 0.6, SCUFF);
+      return;
+    }
+    if (got) {
+      // Opened: a black, ragged mouth where it went in.
+      for (let i = 0; i < 7; i++) {
+        const a = spin(along, (i / 7) * Math.PI + rnd() * 0.4);
+        const back = R * (0.45 + rnd() * 0.2);
+        sc.strip([pa[0] - a[0] * back, pa[1] - a[1] * back, pa[2] - a[2] * back], na, a, back * 2,
+          R * (0.5 + rnd() * 0.25), MOUTH);
+      }
+      // Scorched-dark steel bent back round the mouth.
+      for (let i = 0; i < 5; i++) {
+        const a = spin(along, rnd() * Math.PI * 2);
+        const from = R * 0.4;
+        sc.strip([pa[0] + a[0] * from, pa[1] + a[1] * from, pa[2] + a[2] * from], na, a,
+          R * (0.3 + rnd() * 0.3), R * (0.15 + rnd() * 0.1), SCUFF);
+      }
+    } else {
+      for (let i = 0; i < 3; i++) {
+        const a = spin(along, rnd() * Math.PI);
+        const back = b * (0.8 + rnd() * 0.8);
+        sc.strip([pa[0] - a[0] * back, pa[1] - a[1] * back, pa[2] - a[2] * back], na, a, back * 2,
+          b * (1.6 + rnd() * 1.4), SCUFF);
+      }
+    }
+    // And the paint torn off round it.
+    const k = 3 + Math.floor(rnd() * 3);
+    for (let i = 0; i < k; i++) {
+      const a = spin(along, rnd() * Math.PI * 2);
+      const from = got ? R * 0.3 : b;
+      sc.strip([pa[0] + a[0] * from, pa[1] + a[1] * from, pa[2] + a[2] * from], na, a,
+        (got ? R * 0.5 : b * 2) * (0.8 + rnd() * 1.2), b * (0.4 + rnd() * 0.5), STEEL);
+    }
   }
 
   /**
@@ -3238,6 +3537,13 @@ export class BattleScene {
     if (!v) v = BattleScene.prototype.makeShipView.call(this, classId, team, isSelf);
     if (!this.shipViews.has(id)) {
       this.shipViews.set(id, v);
+      // What has been done to her so far, kept by the battle, and put back
+      // on this model of her a few marks a frame (see pumpReplays): a ship
+      // that went out of sight, or was not yet drawn when she was struck,
+      // comes back into the picture with every hole she has.
+      const log = this.damageLog(id);
+      v.log = log;
+      v.replayQ = log.length ? log.slice() : null;
       // And her model put into the form the penetration camera cuts her
       // from, while nothing is happening -- not at the moment the first
       // shell strikes her, which is when a pause is noticed.
@@ -3253,6 +3559,37 @@ export class BattleScene {
       }
     }
     return v;
+  }
+
+  /** The record of what has been done to ship `id`, kept across her models. */
+  damageLog(id) {
+    if (!this.damageLogs) this.damageLogs = new Map();
+    let log = this.damageLogs.get(id);
+    if (!log) { log = []; this.damageLogs.set(id, log); }
+    return log;
+  }
+
+  /**
+   * Damage done to a ship that has no model in the picture at the moment it
+   * is done (not sighted, or not yet built): kept for when she has one.
+   */
+  logDamage(id, entry) {
+    const v = this.shipViews.get(id);
+    if (v) { v.replayOne(entry); v.remember(entry); return; }
+    const log = this.damageLog(id);
+    log.push(entry);
+    if (log.length > 220) log.shift();
+  }
+
+  /** Put kept damage back on rebuilt ships, a few milliseconds a frame. */
+  pumpReplays(budget = 4) {
+    const until = performance.now() + budget;
+    for (const v of this.shipViews.values()) {
+      if (!v.replayQ) continue;
+      while (v.replayQ.length && performance.now() < until) v.replayOne(v.replayQ.shift());
+      if (!v.replayQ.length) v.replayQ = null;
+      if (performance.now() >= until) return;
+    }
   }
 
   /** A ship's view, built: her model, and her searchlights off it. */
@@ -3465,6 +3802,7 @@ export class BattleScene {
 
   update(dt) {
     this.ultraDt = dt;
+    this.pumpReplays();
     const eye = this.camera.position;
     // The hulls what is thrown about can hit (see toss.js): only worth
     // listing while there is anything in the air.
@@ -3818,6 +4156,7 @@ export class BattleScene {
     this.scene.clear();
     this.shipViews.clear();
     this.parked?.clear();
+    this.damageLogs?.clear();
     clearSoups();
     if (this.renderer.renderLists) this.renderer.renderLists.dispose();
   }

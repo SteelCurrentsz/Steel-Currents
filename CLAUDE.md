@@ -649,6 +649,26 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
   shoots a hit ship after `t` seconds.
 
+## Every hit is seen (21 Dec 2026, owner's asking)
+
+- `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m
+  and marks the first mounting it meets (`mountHit`: turrets, secondaries,
+  AA, tubes), not a hole in the deck under the gunhouse: the mesh is dented
+  (`dentMesh`, on its own copy of the geometry) and marked by a `Scars` batch
+  riding it (`markMounting`; a black ragged mouth for one that got in).
+  Without a path, a point inside a mounting's box (`mountBox`) counts.
+- A high-explosive round that beat the plate (`he`) always holes her (light
+  ones 0.75 m at least; it was only a dent under 200 mm). A bomb stopped by
+  the first plate (`bombPen` with `lv` 0) dishes and scrapes it (`dishAt`).
+  `holeAt`, `dishAt` and `Plating.mark` look up to 20 m for her plating.
+- Her damage is kept by the scene per ship (`damageLogs`, `remember`, 220
+  marks): `hit`, `hole`, `punch` (torpedoes), `dish`, `stove`, in her own
+  frame. A ship view built again (sighted again after her view was dropped,
+  a parked or stand-in model brought out) gets it all put back a few ms a
+  frame (`pumpReplays`). A hit on a ship with no view is kept for her
+  (`logDamage`; `localOn` in game.js turns a world point into her frame off
+  the latest snapshot).
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,

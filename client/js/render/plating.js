@@ -248,7 +248,7 @@ class Rims {
  */
 const SCAR_MAX = 600;
 
-class Scars {
+export class Scars {
   constructor(group) {
     this.at = 0;
     this.live = 0;
@@ -692,9 +692,9 @@ export function paintOf(part, t) {
 }
 
 /** Bare steel, where the paint has been taken off it. */
-const STEEL = [0.62, 0.63, 0.64];
+export const STEEL = [0.62, 0.63, 0.64];
 /** A scuff: steel bruised dark by the blow. */
-const SCUFF = [0.2, 0.2, 0.21];
+export const SCUFF = [0.2, 0.2, 0.21];
 
 /**
  * Which way a piece of her plating faces.
@@ -1019,7 +1019,9 @@ export class Plating {
    * in metres. `seed` makes the shape the same on every client.
    */
   mark(x, y, z, kind, dir, bore, seed = 0) {
-    const near = this.nearest(x, y, z, 6);
+    // On the nearest plate of her, however far the battle's point of her is
+    // from her drawn plating: every round that struck her leaves its mark.
+    const near = this.nearest(x, y, z, 6) || this.nearest(x, y, z, 20);
     if (!near) return false;
     let h = (seed * 2654435761 + 7) >>> 0;
     const rnd = () => { h = (h ^ (h << 13)) >>> 0; h = (h ^ (h >>> 17)) >>> 0; h = (h ^ (h << 5)) >>> 0; return (h % 10000) / 10000; };

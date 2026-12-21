@@ -3279,6 +3279,13 @@ export class Battle {
   }
 
   /** The latest word on ship `id` off the wire, or null. */
+  /** A world point in ship `id`'s own frame, off the latest snapshot of her. */
+  localOn(id, wx, wz) {
+    const sh = this.snapShip(id);
+    if (!sh || !Number.isFinite(sh.x) || !Number.isFinite(sh.h)) return null;
+    return worldToLocal(wx - sh.x, wz - sh.z, sh.h);
+  }
+
   snapShip(id) {
     const snap = this.snapshots[this.snapshots.length - 1];
     return snap ? (snap.ships || []).find((q) => q.i === id) || null : null;
@@ -4732,7 +4739,15 @@ export class Battle {
           // And what it did to her plating, where it struck: a hole for a
           // round that got in, a gouge, a dent or a scrape for one that did
           // not. See ShipView.hitMark.
-          this.scene.shipViews.get(ev.victim)?.hitMark(ev);
+          // Not drawn at the moment (not sighted, or not built yet): kept,
+          // in her own frame, and put on her when she is.
+          {
+            const hv = this.scene.shipViews.get(ev.victim);
+            if (hv) hv.hitMark(ev);
+            else if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
+              this.scene.logDamage(ev.victim, ['hit', { ...ev, at: [ev.lx, ev.y ?? 8, ev.lz] }]);
+            }
+          }
           if (ev.kind !== 'splash' && Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
             const L = this.hitsOn.get(ev.victim) || [];
             L.push([ev.lx, ev.y ?? 4, ev.lz, ev.kind]);
@@ -4885,6 +4900,9 @@ export class Battle {
               // The hole and nothing else: the column of water it throws up is
               // what is seen.
               v.punch(ev.x, (ev.y ?? -2), ev.z, holeRadius('torpedo', 1000), 0.4);
+            } else {
+              const l = this.localOn(ev.victim, ev.x, ev.z);
+              if (l) this.scene.logDamage(ev.victim, ['punch', [l.x, ev.y ?? -2, l.z, holeRadius('torpedo', 1000), 0.4, 0, 'in']]);
             }
           }
           // A torpedo goes off under the water, so what is seen from a bridge
@@ -5294,6 +5312,9 @@ export class Battle {
             // Gone off on her deck: the plate blown up and out round it.
             view.holeAt(p.x, p.y, p.z, ev.rad || 1.5, null, null, 'out', 1);
             view.scorchAt(p.x, p.y, p.z, (ev.rad || 1.5) * 2.5, 0.8);
+          } else if (!view) {
+            const l = this.localOn(ev.ship, ev.x, ev.z);
+            if (l) this.scene.logDamage(ev.ship, ['hole', [l.x, ev.y, l.z, ev.rad || 1.5, null, null, 'out', 1]]);
           }
           this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.8 : 0.3);
           if (ev.ship === this.shipId) this.hud.alert('Ready-use ammunition exploded');
@@ -5319,15 +5340,29 @@ export class Battle {
           const show = () => {
             if (this.disposed) return;
             const view = this.scene.shipViews.get(ev.ship);
+            const power = 0.9 + 0.5 * Math.min(1, ev.lv / Math.max(1, ev.of));
             if (view && view.plating && !view.rupture && ev.lv > 0) {
               const p = new THREE.Vector3(ev.x, ev.y, ev.z);
               view.group.updateMatrixWorld(true);
               view.group.worldToLocal(p);
               // Burst under her deck: the deck torn up and peeled back over
               // the hole, the harder the further in it got.
-              view.holeAt(p.x, p.y, p.z, ev.rad || 1.5, null, null, 'out',
-                0.9 + 0.5 * Math.min(1, ev.lv / Math.max(1, ev.of)));
+              view.holeAt(p.x, p.y, p.z, ev.rad || 1.5, null, null, 'out', power);
               view.scorchAt(p.x, p.y, p.z, (ev.rad || 1.5) * 2.2, 0.85);
+            } else if (view && view.plating && !view.rupture) {
+              // Burst on a plate that held: no hole, but the plate dished
+              // and scraped where it went off -- it did its damage there.
+              const p = new THREE.Vector3(ev.x, ev.y, ev.z);
+              view.group.updateMatrixWorld(true);
+              view.group.worldToLocal(p);
+              view.dishAt(p.x, p.y, p.z, ev.rad || 1.5);
+            } else if (!view) {
+              const l = this.localOn(ev.ship, ev.x, ev.z);
+              if (l) {
+                this.scene.logDamage(ev.ship, ev.lv > 0
+                  ? ['hole', [l.x, ev.y, l.z, ev.rad || 1.5, null, null, 'out', power]]
+                  : ['dish', [l.x, ev.y, l.z, ev.rad || 1.5]]);
+              }
             }
             if (ev.lv > 0) {
               // The burst inside her, thrown back up out of the hole.
