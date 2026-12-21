@@ -1330,6 +1330,28 @@ underwater faces took the hull budget and their masts' lattices and poles
 came out dashed. Only HULL_B64, SURFACE and LINES changed (guns, mounts and
 screws byte for byte as checked; upperworks shots match).
 
+Nagato polish (21 Dec 2026, owner's asking; still DONOTREDO otherwise):
+built unthinned (`decimate: false`, ~16 MB) with `cutAll` and `weldHalves`,
+so her boot topping runs clean (bootcheck 0 off faces; a grey wedge and a
+slit at z ~32 starboard before). The model leaves an undercut under her upper
+casemates (z 6-32, |x| 8.6-10.9): a ledge whose underside slopes down and
+out, read as a dark slot along her side. `skirtUndercut` in her script hangs
+a two-sided upright plate from every edge of those faces down to the deck
+(y 6.02). Each plate takes the node, group and paint of the nearest face that
+is no gun's and no card's (`avoid`): taking a casemate's node pulled the
+plates into the sec boxes and dropped five 14 cm seats to the deck, and a
+card's node drew one as a black sheet. Her waterline strip aft (z -100 to
+-92) stands 6 cm inside the plating under it, a flat slot at y 0.33 open
+into her: `slots: [{ y: 0.33, gap: 0.3 }]`. `closeOpenings` (her script)
+closes every small flat loop of open edges on her hull nodes (157: open
+spar and pipe ends on her mainmast, her shafts' open ends; her bridge
+windows and the yard's lightening holes are not loops of hers and stay).
+Seats, guns and arcs are as checked (GUNS and MOUNTS byte for byte after
+elevate-whole and `--tails`). A ray sweep from inside her (scratch script,
+~200k rays) lets nothing out but rays from points on her open quarterdeck
+and the three by her transom the old build let out too. `build/yard.html` takes `bg=rrggbb`,
+`nosea=1` and `pick=px,py;...` (`window.__picks`: point, normal, mesh).
+
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
 

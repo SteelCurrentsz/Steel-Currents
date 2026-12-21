@@ -2,6 +2,9 @@
 // Satsuma's colours and look, the model's game traces and strays taken off,
 // and checked (no holes, no misshapes, nothing extra; every mounting trains
 // about its own seat). Leave her model and this file as they are.
+// (Polished 21 Dec 2026 at the owner's asking: built unthinned, her boot
+// topping cut clean, the undercut under her upper casemates skirted, the
+// slot under her waterline strip aft plated and her small open loops closed.)
 //
 // IJN Nagato off the owner's model of her -- "IJN Nagato (War Thunder)
 // Spearhead" by KojfDiscord (https://sketchfab.com/3d-models/ijn-nagato-war-thunder-spearhead-72d62280a7da4e8c88f1d34431eb379e), under Creative Commons
@@ -23,6 +26,148 @@ import { SATSUMA_PAINTS, inSatsuma, ijnBBPaint, BOOT } from './kriss-paints.mjs'
 // barrels, and read as barrels they lifted the bores' line off the barrels.)
 const BARREL = (p) => p.pz1 - p.pz0 > 4 && p.px1 - p.px0 < 1.6 && p.py1 - p.py0 < 1.6 && p.px1 - p.px0 > 0.5 && p.py1 - p.py0 > 0.5;
 const H = Math.PI / 2;
+
+// Under her upper casemates (the three 14 cm a side under her pagoda, z 8-31)
+// the model's wall stops at a ledge and runs back down to the deck in a slope
+// under it, facing down and out: from outside, a dark slot along her side
+// (the owner's shot). Every such face (leaning out as it rises, 20 cm tall or
+// more) hangs a plate straight down from each of its edges to under her deck,
+// in its own paint: together they stand under the slope's outline, so the
+// ledge reads as a plinth, its ends closed too.
+// Her railings, nets and grilles, drawn as see-through cards.
+const CARD_NODES = [11, 25, 31, 93, 97, 107, 108, 109];
+
+function skirtUndercut(model, { z: [z0, z1], x: [x0, x1], y: [y0, y1], foot, avoid }) {
+  const { P, T } = model;
+  const add = new Map();
+  const mid = (t) => [0, 1, 2].map((k) => (P[T[t * 3] * 3 + k] + P[T[t * 3 + 1] * 3 + k] + P[T[t * 3 + 2] * 3 + k]) / 3);
+  // The slopes are the casemates' own pieces: a plate taking their node would
+  // be cut away with the gun (and set its seat on the deck). Each takes the
+  // node, group and paint of the nearest face of her that is no gun's and not
+  // her shell's skeleton node.
+  const near = [];
+  for (let t = 0; t < T.length / 3; t++) {
+    if (avoid.has(model.L[t])) continue;
+    const c = mid(t);
+    if (c[2] > z0 - 2 && c[2] < z1 + 2 && Math.abs(c[0]) > x0 - 1 && Math.abs(c[0]) < x1 + 1 && c[1] > y0 - 0.5 && c[1] < y1 + 0.5) near.push([t, c]);
+  }
+  const like = (p) => {
+    let best = -1, bd = Infinity;
+    for (const [t, c] of near) { const d = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2 + (c[2] - p[2]) ** 2; if (d < bd) { bd = d; best = t; } }
+    return best;
+  };
+  for (let t = 0; t < T.length / 3; t++) {
+    const v = [0, 1, 2].map((k) => T[t * 3 + k] * 3);
+    const q = v.map((i) => [P[i], P[i + 1], P[i + 2]]);
+    const cx = (q[0][0] + q[1][0] + q[2][0]) / 3, cy = (q[0][1] + q[1][1] + q[2][1]) / 3, cz = (q[0][2] + q[1][2] + q[2][2]) / 3;
+    if (cz < z0 || cz > z1 || Math.abs(cx) < x0 || Math.abs(cx) > x1 || cy < y0 || cy > y1) continue;
+    const ys = q.map((p) => p[1]);
+    if (Math.max(...ys) - Math.min(...ys) < 0.2) continue;
+    // Leaning out as it rises: its slope across her and its slope up have
+    // opposite signs, whichever way the face is wound.
+    const u = [0, 1, 2].map((k) => q[1][k] - q[0][k]), w = [0, 1, 2].map((k) => q[2][k] - q[0][k]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const l = Math.hypot(...n) || 1, nx = (n[0] / l) * Math.sign(cx), ny = n[1] / l;
+    if (Math.abs(ny) < 0.15 || Math.abs(ny) > 0.97 || Math.abs(nx) < 0.2 || nx * ny > 0) continue;
+    for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+      const [a, b] = [q[i], q[j]];
+      if (a[1] < foot + 0.05 && b[1] < foot + 0.05) continue;
+      if (Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.01) continue;
+      const key = [a, b].map((p) => p.map((c) => c.toFixed(3)).join()).sort().join('|');
+      if (!add.has(key)) add.set(key, { t, a, b });
+    }
+  }
+  for (const { a, b } of add.values()) {
+    const t = like([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.3, (a[2] + b[2]) / 2]);
+    const Q = [a, b, [b[0], foot, b[2]], [a[0], foot, a[2]]];
+    const ex = b[0] - a[0], ez = b[2] - a[2], l = Math.hypot(ex, ez) || 1;
+    let n = [ez / l, 0, -ex / l];
+    if (n[0] * Math.sign(a[0]) < 0) n = n.map((c) => -c);
+    const w = P.length / 3;
+    for (const p of Q) { P.push(...p); model.N.push(...n); if (model.NS) model.NS.push(...n); model.UV.push(0, 0); }
+    for (const tri of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) {
+      T.push(...tri.map((k) => w + k));
+      model.G.push(model.G[t]); model.L.push(model.L[t]); model.M.push(model.M[t]);
+    }
+  }
+  console.log(`skirt: ${add.size} plates under the undercut of her upper casemates`);
+}
+// Small openings right through her plating that the model leaves open (her
+// scuttles aft, whose glass it doesn't draw: a dark square slit with a lid
+// swung off it, and a way in for the light): every loop of open edges on
+// her hull pieces no more than `span` across, near enough flat, is closed
+// with a face, both sides, painted as the plate round it.
+function closeOpenings(model, { nodes, span = 0.6, flat = 0.03 }) {
+  const { P, T } = model;
+  const nf = T.length / 3;
+  const key = (v) => `${Math.round(P[v * 3] * 1000)},${Math.round(P[v * 3 + 1] * 1000)},${Math.round(P[v * 3 + 2] * 1000)}`;
+  const pos = new Map();
+  const count = new Map();
+  for (let t = 0; t < nf; t++) {
+    for (let k = 0; k < 3; k++) {
+      const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3];
+      const A = key(a), B = key(b);
+      if (A === B) continue;
+      pos.set(A, a); pos.set(B, b);
+      const e = A < B ? `${A}|${B}` : `${B}|${A}`;
+      const q = count.get(e);
+      if (q) q.n++; else count.set(e, { n: 1, A, B, t });
+    }
+  }
+  const adj = new Map();
+  for (const q of count.values()) {
+    if (q.n !== 1 || !nodes.has(model.L[q.t])) continue;
+    (adj.get(q.A) || adj.set(q.A, []).get(q.A)).push(q);
+    (adj.get(q.B) || adj.set(q.B, []).get(q.B)).push(q);
+  }
+  const used = new Set();
+  const at = (K) => { const v = pos.get(K); return [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]; };
+  let closed = 0;
+  for (const start of count.values()) {
+    if (start.n !== 1 || used.has(start) || !nodes.has(model.L[start.t])) continue;
+    // Walk the open edges round from this one, never more than 16 of them.
+    const loop = [start.A];
+    const path = [start];
+    let cur = start.B, ok = false;
+    for (let s = 0; s < 16; s++) {
+      if (cur === start.A) { ok = true; break; }
+      loop.push(cur);
+      const next = (adj.get(cur) || []).filter((q) => !path.includes(q) && !used.has(q));
+      if (next.length !== 1) break;
+      path.push(next[0]);
+      cur = next[0].A === cur ? next[0].B : next[0].A;
+    }
+    if (!ok || loop.length < 3) continue;
+    const Q = loop.map(at);
+    const c = [0, 1, 2].map((k) => Q.reduce((s, p) => s + p[k], 0) / Q.length);
+    if (Q.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > span / 2)) continue;
+    // Newell's normal: the loop's plane, and its area.
+    const n = [0, 0, 0];
+    for (let i = 0; i < Q.length; i++) {
+      const p = Q[i], q = Q[(i + 1) % Q.length];
+      n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]);
+    }
+    const area = Math.hypot(...n) / 2;
+    if (area < 0.002) continue;
+    const u = n.map((a) => a / (2 * area));
+    if (Q.some((p) => Math.abs((p[0] - c[0]) * u[0] + (p[1] - c[1]) * u[1] + (p[2] - c[2]) * u[2]) > flat)) continue;
+    for (const q of path) used.add(q);
+    const t = start.t;
+    const w = P.length / 3;
+    P.push(...c); model.N.push(...u); if (model.NS) model.NS.push(...u); model.UV.push(0, 0);
+    for (const p of Q) { P.push(...p); model.N.push(...u); if (model.NS) model.NS.push(...u); model.UV.push(0, 0); }
+    for (let i = 0; i < Q.length; i++) {
+      const a = w + 1 + i, b = w + 1 + (i + 1) % Q.length;
+      for (const tri of [[w, a, b], [w, b, a]]) {
+        T.push(...tri);
+        model.G.push(model.G[t]); model.L.push(model.L[t]); model.M.push(model.M[t]);
+      }
+    }
+    closed++;
+    if (process.env.OPENINGS) console.log(`  opening ${Q.length} edges ${(area * 1e4).toFixed(0)} cm2 at ${c.map((v) => v.toFixed(2)).join(', ')} node ${model.L[t]}`);
+  }
+  console.log(`openings: ${closed} small openings through her plating closed`);
+}
 // The model's pieces that draw each kind of gun: a box takes only these.
 // (101: the strips along the tops of the after turrets' barrels, left in
 // her hull, level, as the barrels rose.)
@@ -70,7 +215,7 @@ const LIGHT = [
 await prepare({
   name: 'Nagato', script: 'build/prepare-nagato-hull.mjs',
   src: 'assets/models/ijn_nagato_war_thunder_spearhead-maximum-compressed.glb',
-  out: 'client/js/render/nagatoHull.data.js',
+  out: process.env.OUT || 'client/js/render/nagatoHull.data.js',
   credit: '"IJN Nagato" by KojfDiscord (https://sketchfab.com/3d-models/ijn-nagato-war-thunder-spearhead-72d62280a7da4e8c88f1d34431eb379e), CC BY 4.0',
   // The blast bags and the sleeves round the bores go up with the barrels
   // (kriss-hull `bagsUp`).
@@ -81,7 +226,22 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma((f) => (f.up && f.cy > 2 && !f.kind ? 'wood' : ijnBBPaint(f))), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
-  deckFallback: 8.0, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  // Unthinned (247k faces): thinned to 150k her casemates' walls and her
+  // boot topping came out folded and torn.
+  deckFallback: 8.0, decimate: false, mountTris: 8000, amax: 2.0,
+  // Every face of her cut along her paint lines (her bulge's plating ran
+  // through her boot topping in grey wedges and slits), and big faces cut by
+  // where their edges lie.
+  cutAll: true, weldHalves: true,
+  // Her waterline strip aft stands a few centimetres inside her plating
+  // under it, and the flat slot between them along y 0.33 was open into her
+  // (light got in under her quarters): plated across.
+  slots: [{ y: 0.33, gap: 0.3 }],
+  reshape: (model) => {
+    closeOpenings(model, { nodes: new Set([4, 47, 60, 85]) });
+    if (process.env.OPENINGS) process.exit(0);
+    skirtUndercut(model, { z: [6, 32], x: [8.6, 10.9], y: [6.25, 9.2], foot: 6.02, avoid: new Set([...MAIN, ...SEC, ...HA, ...AA, ...CARD_NODES, 47]) });
+  },
   // The flag the model flies goes (a flat sheet of 388 faces).
   removeFaces: [{ node: 11, x: [-0.2, 0.2], y: [12.8, 15.4], z: [-112.7, -108.9] }],
   floaters: {},
@@ -93,7 +253,7 @@ await prepare({
   wireCards: true,
   // Her railings, nets, aerials and ensign, which the model draws as cut-out
   // cards: kept with their pictures.
-  cards: { nodes: [11, 25, 31, 93, 97, 107, 108, 109] },
+  cards: { nodes: CARD_NODES },
   kinds: {
     // Her four twin 12.7 cm/40 Type 89, two a side: abreast her pagoda, and
     // abreast her mainmast a deck lower.
