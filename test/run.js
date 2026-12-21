@@ -20971,7 +20971,7 @@ check('a bomber has airscrews that turn, doors that swing and a stick in the bay
     // An A-10's fans and a gunship's four airscrews are her model's (see the
     // check on them below the models' loading); nothing of theirs is in a bay.
     if (BOMBERS[kind].cannon || BOMBERS[kind].gunship) {
-      const spun = { a10: 2, ac130: 4 }[kind] || 0;
+      const spun = { a10: 2, ac130: 4, p51: 1 }[kind] || 0;
       if (!g.userData.stub) assert.equal(g.userData.props.length, spun, `the ${kind} has ${g.userData.props.length} airscrews`);
       assert.equal(g.userData.rack.length, 0, `the ${kind} has bombs in a bay`);
       continue;
@@ -20981,7 +20981,8 @@ check('a bomber has airscrews that turn, doors that swing and a stick in the bay
       assert.equal(g.userData.rack.length, BOMBERS[kind].alcm.external, `the ${kind} has the wrong missiles on her pylons`);
       continue;
     }
-    const engines = spec.nacelles.length * 2;
+    // The B-52's are jets in pods: nothing turns.
+    const engines = kind === 'stratofortress' ? 0 : spec.nacelles.length * 2;
     assert.equal(g.userData.props.length, engines,
       `the ${kind} has ${g.userData.props.length} airscrews and ${engines} engines`);
     const doors = (g.userData.parts || [])
