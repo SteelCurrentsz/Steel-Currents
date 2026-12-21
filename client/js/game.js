@@ -3053,7 +3053,7 @@ export class Battle {
     // under the barbette's lid and inside its shell. (Not a main gun: its eye
     // starts well up, and one in a casemate is kept under the deck over it.)
     const cradle = m.userData.gunNode;
-    if (k !== 'main' && cradle && cradle !== m) up = Math.max(up, cradle.position.y + (k === 'sec' ? 1.0 : 0.5));
+    if (k !== 'main' && cradle && cradle !== m) up = Math.max(up, cradle.position.y + (k === 'sec' ? 1.0 : 0.2));
     EYE_TOP.copy(GUN_EYE).addScaledVector(EYE_UP, up);
     EYE_BACK.set(-sx, 0, -sz);
     const behind = this.structureAlong(v.group, m, EYE_TOP, EYE_BACK, back + 0.6);

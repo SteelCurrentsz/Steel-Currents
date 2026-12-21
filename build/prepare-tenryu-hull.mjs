@@ -16,8 +16,16 @@ import { prepare } from './kriss-hull.mjs';
 import { loftBottom } from './loft-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, ijnPaint, BOOT } from './kriss-paints.mjs';
 
-/** A 14 cm/50 on her centreline at z, its foot at y. */
-const gun = (z, y) => ({ x: [-2.2, 2.2], y: [y - 0.3, y + 3.6], z: [z - 3.4, z + 4.4] });
+/**
+ * A 14 cm/50 on her centreline at z, its foot at y; `dir` the way the model
+ * draws her barrel (+1 ahead, -1 astern). Her barrel reaches out of the box,
+ * so a lane along it (`also`, long runs only) gives it to her: left in her
+ * hull, it stayed behind when she trained (Guns that aim, 20 Dec 2026).
+ */
+const gun = (z, y, dir) => ({
+  x: [-2.2, 2.2], y: [y - 0.3, y + 3.6], z: [z - 3.4, z + 4.4],
+  also: [{ x: [-0.7, 0.7], y: [y + 0.4, y + 3.6], z: dir > 0 ? [z, z + 8] : [z - 8, z], minSize: 2.5 }],
+});
 
 await prepare({
   name: 'Tenryu', script: 'build/prepare-tenryu-hull.mjs',
@@ -41,7 +49,7 @@ await prepare({
   kinds: {
     // Her four 14 cm/50 3rd Year Type: No.1 on her forecastle and No.2 abaft
     // her bridge, No.3 and No.4 on her after deckhouse and quarterdeck.
-    main: { boxes: [gun(51.2, 6.5), gun(33.0, 6.5), gun(-31.8, 6.4), gun(-44.6, 6.4)],
+    main: { boxes: [gun(51.2, 6.5, 1), gun(33.0, 6.5, -1), gun(-31.8, 6.4, 1), gun(-44.6, 6.4, 1)],
       gun: { whole: true, tris: 1400, error: 0.01 } },
     // Her two triple banks of 53 cm tubes on her centreline.
     tubes: { boxes: [

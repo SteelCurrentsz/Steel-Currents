@@ -1575,3 +1575,61 @@ at the owner's asking but kept whole: their class entries
 tests. Nothing loads it and it is not shipped. Its README says how to put a
 ship back. The Kaiten code stays in the game, unused; the Tiger I tank is
 untouched.
+
+## Guns that aim (20 Dec 2026, the owner's asking)
+
+- kriss-hull cut many light and secondary kinds `whole` (no barrel split),
+  so their barrels never rose, and stood them by their furthest point, so
+  many were drawn turned off their frame (the Takao's 25 mm triples, the
+  B-65's secondaries and the Nagato's casemates fired backwards).
+  `build/elevate-whole.mjs <ship> [kind...]` (`DRY=1`) reads each whole
+  piece in a ship's data, finds its barrels (thin parallel runs reaching
+  its front, welded ones by cross-section), turns the piece to look along
+  them, splits off what elevates at a trunnion (enclosed: behind the face;
+  open: on the pedestal) and puts muzzles on the barrels' ends. Barrels
+  welded into a shield or box (casemates, octuple pom-poms) are found by
+  slicing the piece across its bore (`elevateWelded`). Each mounting is
+  split from its own piece only: cuts of one kind stand at different
+  heights over their feet (the Frithjof's turrets' trunnions 1.04-2.18 m),
+  so a piece is never drawn on another's seat. A reading that disagrees with
+  the kind's reference (most readings alike: barrels, drawn pitch, reach,
+  span) is read again guided by it, else the piece stays as it was. A
+  piece's `yaw` is the bearing its model drew it on, so it idles that way
+  (`idleStow` in mounts.js, used by krissShip, carrier.js and hornet.js;
+  a sector gun starts at that stow, not at its drawn bearing, which can lie
+  outside its arc);
+  turrets idle on their class stow. Main kinds are turned only on a clear
+  reading (under 6 deg, or past 150: the Tenryu's 14 cm were drawn
+  backwards and fired astern). `SHIPS` holds per-ship `skip`, `trunnion`,
+  `ref`, `turn: { i: deg }` (a whole piece drawn backwards is turned before
+  it is read; i is the `each` index, -1 the kind's own piece) and `bad: [i]`
+  (that piece's own reading is ignored, the guided one used). A piece's own
+  reading stands when it agrees with another of its kind or has two or more
+  barrels; a lone one-barrel reading must pass the guided read, and
+  readings agree only if they lift about as many faces (the Nagato's
+  casemates read from the breech lifted three times as many). A turned
+  piece keeps its turn as `yaw` (it idles as the model drew it) and its
+  muzzle goes on the furthest slim, level-running point ahead of it
+  (`turnWhole`); `turn: { i: 360 }` only re-seats that muzzle. Before
+  turning one, check the way it points in `build/aimshot.html` (bow to
+  the left in the side view), not in the gun sheet. The Tenryu's No.2
+  barrel was left in her hull by her cut box (her guns are drawn trained
+  either way); lane boxes along each barrel (`also` in her script) took it,
+  and only her new hull and No.2's piece and seat were spliced into her
+  data (her hull rebuilds byte for byte otherwise). A whole
+  piece drawn standing up (every muzzle low on it, e.g. stowed Oerlikons)
+  has its muzzle put at its top. The data files stay the same size.
+  `--tails <ship...>` then cuts off what of a gunhouse's cradle lies
+  further behind its trunnion than it stands over the floor (breeches that
+  swung out under the Nagato's and Lion's gunhouses raised, stray rods
+  behind the Nevada's and Musashi's); run it after any re-cut.
+  Not run on the donotredo three.
+- Checks: `build/gunsheet.html?ship=&e=50` (each kind level, raised, from
+  above; red muzzles, green trunnion; `WHOLE` = no split),
+  `build/aimshot.html?ship=&b=&e=` (every mounting laid on a bearing) and
+  `node build/aim-audit.mjs` (muzzles off barrel ends, barrels off bearing).
+- A light gun's layer stands 0.2 m over its trunnions (`eyeOffsets` in
+  game.js; a secondary's 1.0): at 0.5 the Graf Zeppelin's stern Vierling,
+  split, looked into her flight deck's overhang.
+- `build/glb-flatten.mjs` is the ship one again (kriss-hull's);
+  plane-remodel.mjs uses `build/glb-flatten-plane.mjs`.

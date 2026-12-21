@@ -36,6 +36,19 @@ const V = new THREE.Vector3();
  * @param gunNode  the group that elevates (may be the mount itself)
  * @param muzzles  [[x, y, z], ...], one per barrel, in gunNode's frame
  */
+/**
+ * Where a mounting with a sector stands idle: on its stow, turned by `yaw`
+ * (the bearing its own model drew its barrels on, off a piece turned to look
+ * along them: build/elevate-whole.mjs), unless that is outside its arc.
+ */
+export function idleStow(stow, spec, yaw) {
+  if (!yaw) return stow;
+  let o = stow + yaw - (spec.angle || 0);
+  while (o > Math.PI) o -= Math.PI * 2;
+  while (o < -Math.PI) o += Math.PI * 2;
+  return Math.abs(o) <= (spec.arc ?? Math.PI) + 1e-6 ? stow + yaw : stow;
+}
+
 export function arm(mount, gunNode, muzzles) {
   mount.userData.gunNode = gunNode;
   // The cradle moves, so it is marked as moving. Nothing used to say so --

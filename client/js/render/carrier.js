@@ -26,7 +26,7 @@ import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
 import { buildInterior, bySection } from './interior.js';
-import { arm } from './mounts.js';
+import { arm, idleStow } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
@@ -149,7 +149,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const key = own ? `${kind}#${ix}` : kind;
     if (!guns.has(key)) {
       const p = own || D.GUNS[kind];
-      guns.set(key, { house: decodePiece(p.house), guns: p.guns ? decodePiece(p.guns) : null, trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch, roof: p.roof });
+      guns.set(key, { house: decodePiece(p.house), guns: p.guns ? decodePiece(p.guns) : null, trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch, roof: p.roof, yaw: p.yaw || 0, yaws: p.yaws || null });
     }
     return guns.get(key);
   }
@@ -448,7 +448,10 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const piece = gunPiece(kind, ix);
     const m = new THREE.Group();
     m.position.set(x, y, z);
-    m.rotation.y = rest;
+    // turned to look along its barrels: stands as its model drew it (`yaws`)
+    const yaw = piece.yaws && ix >= 0 ? (piece.yaws[ix] ?? piece.yaw) : piece.yaw;
+    m.rotation.y = rest + yaw;
+    m.userData.drawnYaw = yaw;
     m.userData.rest = 0;
     m.userData.dynamic = true;
     m.userData.mounting = true;
@@ -491,7 +494,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       const s = seatFor(kind, spec.x, spec.z, `${CLS.secondary.caliber} mm`);
       const m = sculpted(g, kind, s.x, s.y, s.z, stowed(spec), CLS.secondary.traverse, undefined, s.ix);
       m.userData.rest = 0;
-      m.userData.sector = { angle: spec.angle, arc: spec.arc, stow: stowed(spec) };
+      m.userData.sector = { angle: spec.angle, arc: spec.arc, stow: idleStow(stowed(spec), spec, m.userData.drawnYaw) };
+      // and started there: drawn outside its arc, it was caught out of it
+      if (m.userData.drawnYaw) m.rotation.y = m.userData.sector.stow;
       m.userData.stops = CLS.secondary.elev || null;
       m.userData.lift = spec.lift || null;
       return m;
@@ -503,7 +508,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
         const s = seatFor(gun.piece, spec.x, spec.z, `${gun.caliber} mm`);
         const a = sculpted(g, gun.piece, s.x, s.y, s.z, stowed(spec), gun.caliber < 25 ? 0.8 : 0.6, undefined, s.ix);
         a.userData.rest = 0;
-        a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: stowed(spec) };
+        a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: idleStow(stowed(spec), spec, a.userData.drawnYaw) };
+        // and started there: drawn outside its arc, it was caught out of it
+        if (a.userData.drawnYaw) a.rotation.y = a.userData.sector.stow;
         a.userData.stops = gun.elev || null;
         a.userData.lift = spec.lift || null;
         aa.push(a);

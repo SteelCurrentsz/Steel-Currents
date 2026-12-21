@@ -24,7 +24,7 @@
 // Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the
 // waterline.
 import * as THREE from '../../../vendor/three.module.js';
-import { arm } from './mounts.js';
+import { arm, idleStow } from './mounts.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
@@ -149,6 +149,9 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       guns.set(key, {
         house: decodePiece(p.house), guns: p.guns ? decodePiece(p.guns) : null,
         trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch, roof: p.roof,
+        // `yaw`: the bearing the model drew its barrels on before the piece
+        // was turned to look along +Z (build/elevate-whole.mjs).
+        yaw: p.yaw || 0, yaws: p.yaws || null,
       });
     }
     return guns.get(key);
@@ -191,7 +194,11 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     const piece = gunPiece(kind, ix);
     const m = new THREE.Group();
     m.position.set(x, y, z);
-    m.rotation.y = rest;
+    // A piece turned to look along its barrels stands as the model drew it
+    // until it is laid (`stow` in lightGun).
+    const yaw = piece.yaws && ix >= 0 ? (piece.yaws[ix] ?? piece.yaw) : piece.yaw;
+    m.rotation.y = rest + yaw;
+    m.userData.drawnYaw = yaw;
     m.userData.rest = 0;
     m.userData.dynamic = true;
     m.userData.mounting = true;
@@ -282,7 +289,10 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       a.userData.ride = { turret: carrier, x: x * c + z * sn, y: a.position.y - carrier.position.y, z: -x * sn + z * c };
     }
     a.userData.rest = 0;
-    a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: stowed(spec) };
+    // Stowed with its barrels where the model drew them (`drawnYaw`).
+    a.userData.sector = { angle: spec.angle, arc: spec.arc, stow: idleStow(stowed(spec), spec, a.userData.drawnYaw) };
+    // and started there: drawn outside its arc, it was caught out of it
+    if (a.userData.drawnYaw) a.rotation.y = a.userData.sector.stow;
     a.userData.stops = battery.elev || null;
     a.userData.lift = spec.lift || null;
     if (battery.ciws) a.userData.ciws = true;
