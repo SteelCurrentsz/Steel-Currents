@@ -206,7 +206,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
   both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
   swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;
-  its proportions are rescaled to the real span and length. `jetBomber` in
+  its proportions are rescaled to the real span and length. The hood is
+  sealed (21 Dec 2026, owner's asking): hinge on the port sill rail, angle
+  fitted so both rails lie on the sills and its arches meet the windscreen's
+  and the rear glazing's, let down 1.2 cm (`dy`); her cockpit (material 3:
+  tub, seat, panel) is kept, else she was hollow under the glass.
+  `build/heavyshot.html` takes `bg=rrggbb` and `noglass=1` to find gaps. `jetBomber` in
   planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
 ## A-10 and AC-130 (premium aircraft)

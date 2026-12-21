@@ -315,7 +315,8 @@ function barrel({ len, r, colour = [0.12, 0.12, 0.13] }, home) {
  * A hood the model has open, shut: every part of her lying wholly inside
  * `box` (in the model's own frame, before `turn`) -- the hood's frame and its
  * glass -- swung about the hinge line along her length through (`px`, `py`)
- * by `th` radians. Parts made only of the materials in `not` stay put.
+ * by `th` radians, then `dy` down. Parts made only of the materials in `not`
+ * stay put.
  */
 function shutHood(model, H) {
   const { P, N, T, M } = model;
@@ -358,7 +359,9 @@ function shutHood(model, H) {
       done.add(v);
       const x = P[v * 3] - H.px, y = P[v * 3 + 1] - H.py;
       P[v * 3] = H.px + x * c - y * s;
-      P[v * 3 + 1] = H.py + x * s + y * c;
+      // And let down onto her sills by `dy`, so its rails overlap them
+      // rather than meeting them edge to edge, a hairline of sky between.
+      P[v * 3 + 1] = H.py + x * s + y * c + (H.dy || 0);
       const nx = N[v * 3], ny = N[v * 3 + 1];
       N[v * 3] = nx * c - ny * s;
       N[v * 3 + 1] = nx * s + ny * c;
@@ -1079,18 +1082,23 @@ const KINDS = {
 KINDS.me262 = {
   // The A-1a off Helijah's model, as Secret Weapons put it up: on her wheels
   // with her hood swung open to starboard. Her undercarriage is left behind
-  // and her hood is shut (the hinge measured off the model: swung back until
-  // it lies square on her sills), and she is put to her own proportions.
+  // and her hood is shut, and she is put to her own proportions. The hood's
+  // hinge is her port sill rail, and the angle is fitted (21 Dec 2026) so
+  // both its rails lie on her sills and its front and rear arches meet the
+  // windscreen's and the fixed rear glazing's: the cockpit is sealed. (An
+  // earlier hinge left it 3 cm off her centreline and 6 cm proud, with sky
+  // showing past the glass at both arches and along a sill.)
   src: 'helijahs_me_262-balanced-compressed.glb',
   credit: '"Helijah\'s Me 262" by Secret Weapons - Arma 3 Mod (CC BY 4.0)',
-  hood: { box: [[-0.66, 0.6, -0.9], [-0.02, 1.25, 0.36]], px: -0.23, py: 0.68, th: -1.275, not: [3] },
+  hood: { box: [[-0.66, 0.6, -0.9], [-0.02, 1.25, 0.36]], px: -0.284, py: 0.626, th: -1.123, dy: -0.012, not: [3] },
   turn: (x, y, z) => [x * SCHWALBE.sx, y, z * SCHWALBE.sz],
   turnNormal: (x, y, z) => [x / SCHWALBE.sx, y, z / SCHWALBE.sz],
   cl: 1.30, datum: [0, 0.25, 0],
-  // Her wheels and legs, nose and main; her cockpit's instrument panel and
-  // its knobs (the `panel` material), which nothing outside her will see; and
-  // her gun ports, which the export left as faces with nothing on them.
-  drop: (c, m, p) => m === 3 || m === 0
+  // Her wheels and legs, nose and main, and her gun ports, which the export
+  // left as faces with nothing on them. Her cockpit (the `panel` material:
+  // its tub, seat, instrument panel and knobs) is kept: without it she was
+  // hollow under her glass, sky straight through her.
+  drop: (c, m, p) => m === 0
     || (p.n < 2000 && p.hi[1] < -0.6 && p.hi[1] > -3)
     // Her main legs and the doors hanging off them.
     || within(p, [0.85 * SCHWALBE.sx, 1.45 * SCHWALBE.sx], [-1.45, -0.3], [-0.65 * SCHWALBE.sz, 0.45 * SCHWALBE.sz])
