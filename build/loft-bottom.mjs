@@ -42,7 +42,13 @@
 //             the Oregon's: started where the tunnels were, it filled them
 //             and left their roofs open to her insides.)
 //   across    points the bottom is read at across each side with aftBlend (48)
-export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fair = 7, forefoot = 18, fineBow = 0, dz = 1, keelEase = 3, deepen = false, aftBlend = 0, across = 48 }) {
+//   corners   true: her side is also read at each height where her own
+//             section at `aft` turns a corner (a hair over and under it), as
+//             well as at the `levels` even heights; read only at those, the
+//             Revenge's skeg meeting her bottom (y -5.18, between two of
+//             them) was cut across, and the triangle left between the skin's
+//             last ring and her stern's own plating stood open (default off)
+export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fair = 7, forefoot = 18, fineBow = 0, dz = 1, keelEase = 3, deepen = false, aftBlend = 0, across = 48, corners = false }) {
   const { P, UV, j } = model;
   const WATERLINE = 0;
   const nameOf = (t) => `${j.nodes[model.L[t]]?.name || ''}|${j.nodes[model.G[t]]?.name || ''}`;
@@ -162,7 +168,33 @@ export function loftBottom(model, { hull, aft, fore = Infinity, levels = 24, fai
   }
   // A little rise of floor out to her bilge: the first height her side is
   // read at is a hand over her keel, or the rise reads as the bilge.
-  const lv = (i, k) => (k ? keel[i] * (1 - k / levels) : keel[i] + Math.min(0.35, -keel[i] / levels * 0.6));
+  // The heights, as parts of her depth from keel (0) to waterline (1).
+  const EVEN = levels, F = Array.from({ length: levels + 1 }, (_, k) => k / levels);
+  if (corners) {
+    // Each side of her own section at `aft` read every centimetre up from
+    // her keel; a corner is where it turns by more than 30 degrees.
+    const K = st[0].keel, STEP = 0.01, EPS = 0.004, found = [];
+    for (const side of [1, -1]) {
+      const xs = [];
+      for (let y = K + STEP; y < -STEP; y += STEP) xs.push([reach(st[0].segs, y, side), y]);
+      const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+      for (let k = 1; k + 1 < xs.length; k++) {
+        let turn = Math.abs(ang(xs[k], xs[k + 1]) - ang(xs[k - 1], xs[k]));
+        if (turn > Math.PI) turn = 2 * Math.PI - turn;
+        if (turn > Math.PI / 6) found.push(xs[k][1]);
+      }
+    }
+    found.sort((a, b) => a - b);
+    const ys = found.filter((y, k) => k === 0 || y - found[k - 1] > 0.05);
+    for (const y of ys) for (const e of [-EPS, EPS]) {
+      const f = 1 - (y + e) / K;
+      if (f > F[1] && f < 1) F.push(f);
+    }
+    F.sort((a, b) => a - b);
+    levels = F.length - 1;
+    console.log(`bottom: her side read at ${ys.length} corners of her section at ${aft} too: y ${ys.map((y) => y.toFixed(2)).join(' ')}`);
+  }
+  const lv = (i, k) => (k ? keel[i] * (1 - F[k]) : keel[i] + Math.min(0.35, -keel[i] / EVEN * 0.6));
   // Under water she is given the outer of her two sides at every height,
   // both sides alike: a bottom drawn tilted let her insides out through it.
   // (`deepen`: read no deeper than a hand over the section's own bottom.)

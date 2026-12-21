@@ -11184,16 +11184,18 @@ export const SHIP_CLASSES = {
     // A cruiser's protection over her magazines and her machinery: she
     // carries the Granits a cruiser does.
     armor: { belt: 60, deck: 70, citadel: 90, bow: 25, superstructure: 18 },
-    // Her six AK-630s, as her battery (KUZ_MOUNTS.ak630): two to port on the
-    // edge of her angled deck, two on her bow sponsons, two on her quarters,
-    // each stowed facing out over her side.
+    // Her six AK-630s, as her battery (KUZ_MOUNTS.ak630), each where the
+    // model draws one of hers: two on her port sponson abreast her angled
+    // deck, two at the foot of her island to starboard, each stowed facing
+    // out over her side; and two on the platforms either side of her stern
+    // under her round-down, stowed facing aft.
     turrets: [
-      { id: 0, name: 'AK-630 1', x: 30.2, z: 8, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 19.7 },
-      { id: 1, name: 'AK-630 2', x: 30.2, z: 38, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 19.7 },
-      { id: 2, name: 'AK-630 3', x: -21.5, z: 66, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 16.51 },
-      { id: 3, name: 'AK-630 4', x: 20.5, z: 64.5, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 16.51 },
-      { id: 4, name: 'AK-630 5', x: -26, z: -109, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 19.7 },
-      { id: 5, name: 'AK-630 6', x: 24.5, z: -110, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 19.7 },
+      { id: 0, name: 'AK-630 1', x: 35.021, z: -5.632, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 18.72 },
+      { id: 1, name: 'AK-630 2', x: 35.021, z: -10.238, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 18.72 },
+      { id: 2, name: 'AK-630 3', x: -32.078, z: -5.969, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 19.71 },
+      { id: 3, name: 'AK-630 4', x: -32.078, z: -10.575, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 19.71 },
+      { id: 4, name: 'AK-630 5', x: -21.456, z: -145.336, angle: Math.PI, arc: 2.8, rest: Math.PI, guns: 6, my: 14.24 },
+      { id: 5, name: 'AK-630 6', x: 21.382, z: -145.323, angle: Math.PI, arc: 2.8, rest: Math.PI, guns: 6, my: 14.24 },
     ],
     gun: {
       name: '30 mm AK-630', role: 'dp',
@@ -11213,12 +11215,12 @@ export const SHIP_CLASSES = {
         { name: 'AK-630 CIWS', caliber: 30, role: 'aa', reload: 0.012, range: 2000, piece: 'ciws', ciws: true,
           elev: { min: -0.21, max: 1.54 },
           mounts: [
-            { x: 30.2, z: 8, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 19.7 },
-            { x: 30.2, z: 38, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 19.7 },
-            { x: -21.5, z: 66, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 16.51 },
-            { x: 20.5, z: 64.5, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 16.51 },
-            { x: -26, z: -109, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 19.7 },
-            { x: 24.5, z: -110, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 19.7 },
+            { x: 35.021, z: -5.632, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 18.72 },
+            { x: 35.021, z: -10.238, angle: Math.PI / 2, arc: 2.8, rest: Math.PI / 2, guns: 6, my: 18.72 },
+            { x: -32.078, z: -5.969, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 19.71 },
+            { x: -32.078, z: -10.575, angle: -Math.PI / 2, arc: 2.8, rest: -Math.PI / 2, guns: 6, my: 19.71 },
+            { x: -21.456, z: -145.336, angle: Math.PI, arc: 2.8, rest: Math.PI, guns: 6, my: 14.24 },
+            { x: 21.382, z: -145.323, angle: Math.PI, arc: 2.8, rest: Math.PI, guns: 6, my: 14.24 },
           ] },
         // Her eight Kashtans (KUZ_MOUNTS.kashtan): two GSh-6-30K six-barrelled
         // guns a mounting either side of its fire-control radar, ten thousand
@@ -11281,14 +11283,14 @@ export const SHIP_CLASSES = {
       // her Granits (KUZ_CELLS.granit) and of her Kinzhal drums
       // (KUZ_CELLS.kinzhal), eight rounds a drum. Each goes straight up.
       tubes: [
-        ...[[-7.5, 18.89, 86], [-2.5, 18.89, 86], [2.5, 18.89, 86], [7.5, 18.89, 86],
-          [-7.5, 19.11, 92], [-2.5, 19.13, 92], [2.5, 19.11, 92], [7.5, 19.11, 92],
-          [-7.5, 19.41, 98], [-2.5, 19.41, 98], [2.5, 19.41, 98], [7.5, 19.41, 98]]
+        ...[[-7.5, 18.88, 86], [-2.5, 18.89, 86], [2.5, 18.88, 86], [7.5, 18.89, 86],
+          [-7.5, 19.11, 92], [-2.5, 19.11, 92], [2.5, 19.1, 92], [7.5, 19.11, 92],
+          [-7.5, 19.4, 98], [-2.5, 19.41, 98], [2.5, 19.4, 98], [7.5, 19.41, 98]]
           .map(([x, y, z]) => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'granit']),
-        ...[[21.25, 17.74, 55], [21.25, 17.74, 58], [21.25, 17.74, 61], [18.75, 17.74, 55], [18.75, 17.74, 58], [18.75, 17.74, 61],
-          [-18.9, 17.74, 56.3], [-18.9, 17.74, 59.4], [-18.9, 17.74, 62.5], [-21.1, 17.74, 56.3], [-21.1, 17.74, 59.4], [-21.1, 17.74, 62.5],
-          [24.3, 18.56, -121.3], [24.3, 18.56, -118.3], [24.3, 18.56, -115.3], [22, 18.56, -121.3], [22, 18.56, -118.3], [22, 18.56, -115.3],
-          [-23.6, 18.82, -119], [-23.6, 18.82, -116.5], [-23.6, 18.82, -114], [-26.1, 18.82, -119], [-26.1, 18.82, -116.5], [-26.1, 18.82, -114]]
+        ...[[21.25, 17.88, 55], [21.25, 17.88, 58], [21.25, 17.88, 61], [18.75, 17.88, 55], [18.75, 17.77, 58], [18.75, 17.83, 61],
+          [-18.9, 17.88, 56.3], [-18.9, 17.88, 59.4], [-18.9, 17.88, 62.5], [-21.1, 17.77, 56.3], [-21.1, 17.81, 59.4], [-21.1, 17.75, 62.5],
+          [24.3, 18.71, -121.3], [24.3, 18.71, -118.3], [24.3, 18.71, -115.3], [22, 18.63, -121.3], [22, 18.56, -118.3], [22, 18.56, -115.3],
+          [-23.6, 18.71, -119], [-23.6, 18.71, -116.5], [-23.6, 18.56, -114], [-26.1, 18.71, -119], [-26.1, 18.56, -116.5], [-26.1, 18.71, -114]]
           .flatMap(([x, y, z]) => Array.from({ length: 8 }, () => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'kinzhal'])),
       ],
       tubeElev: Math.PI / 2 - 0.02,
@@ -20601,10 +20603,10 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 330, deck: 51, citadel: 330, bow: 102, superstructure: 25 },
     turrets: [
-      { id: 0, name: 'A', x: 0.003, z: 53.5, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 9.52 },
-      { id: 1, name: 'B', x: -0.002, z: 38.297, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 12.56 },
-      { id: 2, name: 'Y', x: -0.002, z: -59.001, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 7.82 },
-      { id: 3, name: 'X', x: -0.002, z: -44.026, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 10.26 },
+      { id: 0, name: 'A', x: 0, z: 49.515, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 9.57 },
+      { id: 1, name: 'B', x: 0, z: 34.85, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 12.62 },
+      { id: 2, name: 'Y', x: 0, z: -55.555, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 7.82 },
+      { id: 3, name: 'X', x: 0, z: -40.585, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 10.26 },
     ],
     gun: {
       name: '15"/42 Mk I', role: 'surface',
@@ -20612,7 +20614,7 @@ Object.assign(SHIP_CLASSES, {
       elev: { min: -0.087, max: 0.349 },
       caliber: 381, reload: 32, traverse: 0.05, range: 20000, sigma: 1.45,
       shells: shells(381, 12300, 5600, 560, 752, 0.24),
-      reach: 10.24,
+      reach: 13.8,
     },
     torpedoes: {
       mounts: [
@@ -20639,18 +20641,18 @@ Object.assign(SHIP_CLASSES, {
       name: '6"/45 BL Mk XII', role: 'surface', elev: { min: -0.122, max: 0.262 }, caliber: 152, reload: 8.0, traverse: 0.2, range: 12400, sigma: 1.6, shells: shells(152, 3000, 2300, 140, 840, 0.1), piece: 'sec',
       reach: 3.48,
       mounts: [
-        { x: 11.875, z: 17.031, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.13 },
-        { x: -11.75, z: 17.031, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.1 },
-        { x: 11.752, z: 8.774, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.1 },
-        { x: -11.75, z: 8.771, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.12 },
-        { x: 11.757, z: 0.512, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.11 },
-        { x: -11.75, z: 0.512, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.12 },
-        { x: 11.752, z: -7.75, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.12 },
-        { x: -11.75, z: -7.751, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.12 },
-        { x: 11.629, z: -20.204, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.14 },
-        { x: -11.628, z: -20.204, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.14 },
-        { x: 9.217, z: -31.136, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.13 },
-        { x: -9.216, z: -31.134, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.13 },
+        { x: 11.75, z: 17.031, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.12 },
+        { x: -11.754, z: 17.031, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.13 },
+        { x: 11.75, z: 8.768, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.12 },
+        { x: -11.754, z: 8.77, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.13 },
+        { x: 11.75, z: 0.512, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.11 },
+        { x: -11.754, z: 0.509, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.12 },
+        { x: 11.75, z: -7.75, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.12 },
+        { x: -11.754, z: -7.749, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.12 },
+        { x: 11.627, z: -20.204, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.14 },
+        { x: -11.631, z: -20.204, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.14 },
+        { x: 9.215, z: -31.136, angle: 1.4, arc: 1.1, rest: 1.4, guns: 1, my: 6.13 },
+        { x: -9.219, z: -31.134, angle: -1.4, arc: 1.1, rest: -1.4, guns: 1, my: 6.13 },
       ],
     },
     aa: {
@@ -21592,7 +21594,7 @@ Object.assign(SHIP_CLASSES, {
       elev: { min: -0.122, max: 0.96 },
       caliber: 155, reload: 7.5, traverse: 0.3, range: 18000, sigma: 1.55,
       shells: shells(155, 3500, 2600, 175, 920, 0.11),
-      reach: 9.21,
+      reach: 8.08,
     },
     torpedoes: null,
     // Her four twin 10 cm/65 Type 98 high-angle guns, two a side.

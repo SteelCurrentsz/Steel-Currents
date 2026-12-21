@@ -1,0 +1,87 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#8c8f93}</style></head>
+<body><script type="module">
+// Every gun aboard laid as the game lays it, onto one bearing and elevation:
+// what does not point that way does not aim where she shoots.
+//   build/aimshot.html?ship=<id>&b=<deg off her bow, + to starboard>&e=<deg>
+//   &views=[[x,y,z],...]&zoom=  &look=[x,y,z]  &w= &h=
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+try {
+  const q = new URL(location).searchParams;
+  const id = q.get('ship');
+  const ships = await import('/client/js/render/ships.js');
+  await ships.loadShips([id]);
+  const built = ships.buildShip(id);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg'), 16) : 0x8c8f93);
+  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x585f66, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.3); sun.position.set(60, 55, 30); scene.add(sun);
+  const B = (parseFloat(q.get('b') ?? '90') * Math.PI) / 180;
+  const E = (parseFloat(q.get('e') ?? '30') * Math.PI) / 180;
+  const lists = [['main', built.turrets], ['sec', built.secMounts], ['aa', built.aaMounts],
+    ['torp', built.torpMounts], ['rbu', built.rbuMounts], ['rocket', built.rocketMounts]];
+  for (const [kind, list] of lists) for (const m of list || []) {
+    const ud = m.userData;
+    // As game.js (main) and scene.js layMounts / layMount (the rest) do.
+    m.rotation.y = kind === 'main' || ud.sector ? B : B - (ud.rest || 0);
+    const node = ud.gunNode;
+    if (node && node !== m && kind !== 'torp') node.rotation.x = -E;
+  }
+  // Light guns that ride a turret's roof go where it has put them.
+  for (const m of built.aaMounts || []) {
+    const r = m.userData.ride; if (!r) continue;
+    const t = r.turret, c = Math.cos(t.rotation.y), s = Math.sin(t.rotation.y);
+    m.position.set(t.position.x + r.x * c + r.z * s, t.position.y + r.y, t.position.z - r.x * s + r.z * c);
+  }
+  scene.add(built.group);
+  // dots=1: a red dot at every muzzle, where shell, flash and tracer leave.
+  if (q.get('dots')) {
+    const { muzzleWorld } = await import('/client/js/render/mounts.js');
+    built.group.updateMatrixWorld(true);
+    const dot = new THREE.SphereGeometry(parseFloat(q.get('dots')) || 0.12, 10, 8);
+    const red = new THREE.MeshBasicMaterial({ color: 0xff2020, depthTest: false });
+    for (const [, list] of lists) for (const m of list || []) {
+      const n = (m.userData.muzzles || []).length;
+      for (let i = 0; i < n; i++) { const d = new THREE.Mesh(dot, red); d.renderOrder = 9; muzzleWorld(m, i, d.position); scene.add(d); }
+    }
+  }
+  // A red post off her stem and a blue one off her starboard side.
+  {
+    const bb = new THREE.Box3().setFromObject(built.group);
+    const post = (col, x, z) => { const p = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 2), new THREE.MeshBasicMaterial({ color: col })); p.position.set(x, 10, z); scene.add(p); };
+    post(0xff0000, 0, bb.max.z + 6);
+    post(0x0000ff, bb.max.x + 6, 0);
+  }
+  built.group.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(built.group);
+  const c = box.getCenter(new THREE.Vector3());
+  const r = box.getSize(new THREE.Vector3()).length() / 2;
+  if (q.get('look')) c.fromArray(JSON.parse(q.get('look')));
+  // at=aa:3 (or main:0, sec:2): close on that mounting, `r` metres round it.
+  let rr = r;
+  if (q.get('at')) {
+    const [k, i] = q.get('at').split(':');
+    const L = Object.fromEntries(lists);
+    L[k][+i].getWorldPosition(c);
+    c.y += 1;
+    rr = parseFloat(q.get('r') || '8');
+  }
+  const views = JSON.parse(q.get('views') || '[[0,1,0.0001],[1,0.08,0]]');
+  const zoom = parseFloat(q.get('zoom') || '1.25');
+  const W = parseInt(q.get('w') || '900', 10), H = parseInt(q.get('h') || '700', 10);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H * views.length, false);
+  document.body.appendChild(renderer.domElement);
+  renderer.setScissorTest(true);
+  views.forEach((v, i) => {
+    const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 6000);
+    cam.position.copy(c).add(new THREE.Vector3(...v).normalize().multiplyScalar(rr * zoom));
+    if (Math.abs(v[1]) > 0.99) cam.up.set(-1, 0, 0);
+    cam.lookAt(c);
+    renderer.setViewport(0, (views.length - 1 - i) * H, W, H);
+    renderer.setScissor(0, (views.length - 1 - i) * H, W, H);
+    renderer.render(scene, cam);
+  });
+  window.__done = true;
+} catch (e) { window.__err = String(e && e.stack || e); window.__done = true; }
+</script></body></html>

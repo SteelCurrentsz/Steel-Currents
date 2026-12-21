@@ -58,6 +58,12 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   stationSeal         split the faces beside her 2 m station cuts at the same points (no T-junction slits)
  *   stepSeal             [{ z, y, c }]: walls closing the open step where hull sections of different depth meet
  *   pinBelow             with pinUnder, the height (m) under which she is not thinned (0: her waterline)
+ *   pinBoxes             [box]: her hull's points in these boxes are not thinned (a small loose plate the
+ *                        thinning's pruning would otherwise take off whole, leaving a hole in her deck);
+ *                        a box with `whole: true` keeps its faces out of the thinning altogether (an
+ *                        anchor cable's links, each a ring of its own, which pruning takes even pinned)
+ *   pinFine              metres: her hull's points on edges shorter than this are not thinned (railings
+ *                        a few centimetres round were folded flat into sheets)
  *   mirrorBox            [{ x, y, z }]: her hull's faces in each box copied across
  *                        her centreline, where the model left the other side's out
  *                        (`cx`: her centreline's x, where the model stands off x = 0)
@@ -85,11 +91,17 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   wireTubes            { r, max, faces }: every wire run drawn again as a round tube
  *                        along its own line and sag (see tubeWires): flat ribbons
  *                        broke into dashes in the sky from most bearings
- *   plates               [{ x|y|z: n, the other two [a, b], like }]: flat plates closing
- *                        gaps the model leaves open right through her (see below)
+ *   plates               [{ x|y|z: n, the other two [a, b], like } | { poly, like }]: flat
+ *                        plates closing gaps the model leaves open right through her (see below)
+ *   fillTris             { max }: a face the model leaves out (three open edges in a loop)
+ *                        put back, wound against its neighbours (see below)
+ *   slots                [{ y, gap }]: the flat slot at height y between two runs of her
+ *                        plating meeting on outlines of their own, plated across (see below)
  *   noWires              true or { keep: [box] }: her rigging (every run the rigging pass
  *                        takes for a wire, and wires painted on cards) taken off her
  *                        altogether, and what it carried left adrift goes after it
+ *   unfight              { lift, tol }: a flat face lying in a face of another paint under it
+ *                        (a plate on her planking) lifted on points of its own, so they don't fight
  *   floaters             { gap, near, keep }: take off whatever the export left adrift
  *   innards              { keep, runs, small, below }: take off a War Thunder damage model's skeleton (bulkheads, decks)
  *   wound                the model's faces are wound to look out already: leave them
@@ -285,6 +297,28 @@ export async function prepare(cfg) {
   if (cfg.plates) {
     const { P, T } = model;
     for (const pl of cfg.plates) {
+      // `poly: [[x, y, z], ...]`: a flat plate of any outline (fanned from
+      // its first corner), both faces -- a face the model leaves out of her
+      // plating (the California's stem and transom at her waterline).
+      if (pl.poly) {
+        const Q = pl.poly, c = [0, 1, 2].map((k) => Q.reduce((q, v) => q + v[k], 0) / Q.length);
+        const like = pl.like || c;
+        let best = -1, bd = Infinity;
+        for (let t = 0; t < T.length / 3; t++) {
+          let d = 0;
+          for (let k = 0; k < 3; k++) d += ((P[T[t * 3] * 3 + k] + P[T[t * 3 + 1] * 3 + k] + P[T[t * 3 + 2] * 3 + k]) / 3 - like[k]) ** 2;
+          if (d < bd) { bd = d; best = t; }
+        }
+        const u = Q[1].map((q, k) => q - Q[0][k]), v = Q[2].map((q, k) => q - Q[0][k]);
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], nl = Math.hypot(...n) || 1;
+        const w = P.length / 3;
+        for (const q of Q) { P.push(...q); model.N.push(...n.map((a) => a / nl)); if (model.NS) model.NS.push(...n.map((a) => a / nl)); model.UV.push(0, 0); }
+        for (let i = 1; i + 1 < Q.length; i++) for (const tri of [[0, i, i + 1], [0, i + 1, i]]) {
+          T.push(...tri.map((k) => w + k));
+          model.G.push(model.G[best]); model.L.push(model.L[best]); model.M.push(model.M[best]);
+        }
+        continue;
+      }
       const ax = ['x', 'y', 'z'].find((k) => typeof pl[k] === 'number');
       const [u, v] = ['x', 'y', 'z'].filter((k) => k !== ax);
       const mid = { [ax]: pl[ax], [u]: (pl[u][0] + pl[u][1]) / 2, [v]: (pl[v][0] + pl[v][1]) / 2 };
@@ -308,6 +342,64 @@ export async function prepare(cfg) {
       }
     }
     console.log(`plates: ${cfg.plates.length} put in`);
+  }
+  // `slots: [{ y, gap }]`: where two runs of her plating meet at height y on
+  // outlines of their own (her waterline band over her bottom), the one
+  // standing out past the other, the flat slot between them is open right
+  // into her. Each side, station by station, the two outermost open edges
+  // lying at y are plated across where they stand apart (no more than `gap`,
+  // 1 m, so nothing inboard is taken for her side).
+  if (cfg.slots) {
+    const { P, T } = model;
+    for (const sl of cfg.slots) {
+      const Y = sl.y, GAP = sl.gap ?? 1.0, TOL = 0.012;
+      const key = (i) => `${Math.round(P[i * 3] * 1000)},${Math.round(P[i * 3 + 1] * 1000)},${Math.round(P[i * 3 + 2] * 1000)}`;
+      const use = new Map();
+      const nT = T.length / 3;
+      for (let t = 0; t < nT; t++) for (let e = 0; e < 3; e++) {
+        const a = T[t * 3 + e], b = T[t * 3 + (e + 1) % 3];
+        if (Math.abs(P[a * 3 + 1] - Y) > TOL || Math.abs(P[b * 3 + 1] - Y) > TOL) continue;
+        const A = key(a), B = key(b); if (A === B) continue;
+        const k = A < B ? A + '|' + B : B + '|' + A;
+        const q = use.get(k); if (q) q.n++; else use.set(k, { n: 1, a, b, t });
+      }
+      const open = [...use.values()].filter((q) => q.n === 1);
+      let made = 0, area = 0;
+      for (const sg of [-1, 1]) {
+        const E = open.filter((q) => (P[q.a * 3] + P[q.b * 3]) * sg > 0).map((q) => ({ x0: P[q.a * 3] * sg, z0: P[q.a * 3 + 2], x1: P[q.b * 3] * sg, z1: P[q.b * 3 + 2], t: q.t }));
+        const zs = [...new Set(E.flatMap((e) => [e.z0, e.z1]).map((z) => Math.round(z * 1000) / 1000))].sort((p, q) => p - q);
+        const at = (z) => {
+          const xs = [];
+          for (const e of E) {
+            const lo = Math.min(e.z0, e.z1), hi = Math.max(e.z0, e.z1);
+            if (hi - lo < 1e-4 || z < lo - 1e-4 || z > hi + 1e-4) continue;
+            const f = Math.max(0, Math.min(1, (z - e.z0) / (e.z1 - e.z0)));
+            xs.push({ x: e.x0 + (e.x1 - e.x0) * f, t: e.t });
+          }
+          xs.sort((p, q) => q.x - p.x);
+          const o = xs[0], i = xs.find((q) => q.x < o.x - 0.004);
+          return o && i && o.x - i.x <= GAP ? [o.x, i.x, o.t] : null;
+        };
+        for (let k = 0; k + 1 < zs.length; k++) {
+          const za = zs[k], zb = zs[k + 1];
+          if (zb - za < 1e-3) continue;
+          // Read just inside each station, so an edge ending there counts on
+          // the side it runs.
+          const A = at(za + 1e-4), B = at(zb - 1e-4);
+          if (!A || !B) continue;
+          const w = P.length / 3;
+          for (const [x, z] of [[A[0], za], [A[1], za], [B[1], zb], [B[0], zb]]) {
+            P.push(x * sg, Y, z); model.N.push(0, -1, 0); if (model.NS) model.NS.push(0, -1, 0); model.UV.push(0, 0);
+          }
+          for (const tri of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) {
+            T.push(...tri.map((q) => w + q));
+            model.G.push(model.G[A[2]]); model.L.push(model.L[A[2]]); model.M.push(model.M[A[2]]);
+          }
+          made++; area += (zb - za) * ((A[0] - A[1]) + (B[0] - B[1])) / 2;
+        }
+      }
+      console.log(`slots: at ${Y} m, ${open.length} open edges, ${made} strips, ${area.toFixed(1)} m² plated`);
+    }
   }
   // `posts: [{ x, z, y: [a, b], r, sides, like }]`: an upright round post
   // the model leaves out (a mast's leg its platforms hang off in the air),
@@ -342,7 +434,70 @@ export async function prepare(cfg) {
     }
     console.log(`posts: ${cfg.posts.length} put in`);
   }
-  if (cfg.reshape || cfg.plates || cfg.posts) {
+  // `fillTris: { max }`: a face the model leaves out of a panel drawn in
+  // two triangles (a sliver slit up a deckhouse wall, a wedge at her stem)
+  // is an open loop of three edges each used by one face alone; the face is
+  // put back, wound against its neighbours, on their own points so it joins
+  // their run. Edges longer than `max` (30 m) are left alone.
+  if (cfg.fillTris) {
+    const { P, T } = model, MAX = cfg.fillTris.max ?? 30;
+    const vk = (i) => `${Math.round(P[i * 3] * 1000)},${Math.round(P[i * 3 + 1] * 1000)},${Math.round(P[i * 3 + 2] * 1000)}`;
+    const rep = new Map(), K = new Int32Array(P.length / 3);
+    const keys = [];
+    for (let i = 0; i < P.length / 3; i++) { const k = vk(i); let r = rep.get(k); if (r === undefined) { r = keys.length; rep.set(k, r); keys.push(i); } K[i] = r; }
+    const nT = T.length / 3, use = new Map();
+    for (let t = 0; t < nT; t++) for (let e = 0; e < 3; e++) {
+      const a = K[T[t * 3 + e]], b = K[T[t * 3 + (e + 1) % 3]]; if (a === b) continue;
+      const k = a < b ? a * 4294967296 + b : b * 4294967296 + a;
+      const q = use.get(k); if (q) q.n++; else use.set(k, { n: 1, a, b, t, va: T[t * 3 + e], vb: T[t * 3 + (e + 1) % 3] });
+    }
+    const nb = new Map(); const open = [];
+    for (const q of use.values()) if (q.n === 1) {
+      const pa = keys[q.a] * 3, pb = keys[q.b] * 3;
+      if (Math.hypot(P[pa] - P[pb], P[pa + 1] - P[pb + 1], P[pa + 2] - P[pb + 2]) > MAX) continue;
+      open.push(q);
+      for (const [x, y] of [[q.a, q.b], [q.b, q.a]]) { let m = nb.get(x); if (!m) nb.set(x, (m = new Map())); m.set(y, q); }
+    }
+    const faces = new Set(); for (let t = 0; t < nT; t++) faces.add([K[T[t * 3]], K[T[t * 3 + 1]], K[T[t * 3 + 2]]].sort((p, q) => p - q).join(','));
+    let put = 0;
+    for (const q of open) {
+      const ma = nb.get(q.a), mb = nb.get(q.b);
+      for (const [c, qb] of mb) {
+        if (c === q.a || !ma.has(c)) continue;
+        const id = [q.a, q.b, c].sort((p, r) => p - r).join(',');
+        if (faces.has(id)) continue;
+        const vc = K[qb.va] === c ? qb.va : qb.vb;
+        const A = keys[q.a] * 3, B = keys[q.b] * 3, C = keys[c] * 3;
+        const u = [P[B] - P[A], P[B + 1] - P[A + 1], P[B + 2] - P[A + 2]], v = [P[C] - P[A], P[C + 1] - P[A + 1], P[C + 2] - P[A + 2]];
+        const area2 = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+        if (area2 < 1e-6) continue;
+        // A panel's missing half has a whole panel beside it across one of
+        // its edges; an opening in a lattice drawn as one sheet is ringed by
+        // bars, faces far narrower across than the opening is: left open.
+        const hOff = (t, i, j) => {
+          // How far face t's corner off the edge i-j stands from it.
+          const pi = keys[i] * 3, pj = keys[j] * 3, e = [P[pj] - P[pi], P[pj + 1] - P[pi + 1], P[pj + 2] - P[pi + 2]], el = Math.hypot(...e) || 1;
+          let h = 0;
+          for (let k = 0; k < 3; k++) { const w = T[t * 3 + k] * 3, d = [P[w] - P[pi], P[w + 1] - P[pi + 1], P[w + 2] - P[pi + 2]]; h = Math.max(h, Math.hypot(d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]) / el); }
+          return [h, el];
+        };
+        let whole = false;
+        for (const [qq, i, j] of [[q, q.a, q.b], [qb, q.b, c], [ma.get(c), c, q.a]]) {
+          const [hn, el] = hOff(qq.t, i, j);
+          if (hn >= 0.5 * (area2 / el)) whole = true;
+        }
+        if (!whole) continue;
+        faces.add(id);
+        // Against q's own face: it runs va -> vb, so the new one vb -> va.
+        T.push(q.vb, q.va, vc);
+        model.G.push(model.G[q.t]); model.L.push(model.L[q.t]); model.M.push(model.M[q.t]);
+        put++;
+        if (process.env.FILLTRIS) console.log(`  filled (${[A, B, C].map((i) => `${P[i].toFixed(2)},${P[i + 1].toFixed(2)},${P[i + 2].toFixed(2)}`).join(') (')}) node ${model.L[q.t]}`);
+      }
+    }
+    console.log(`fillTris: ${open.length} open edges, ${put} faces put back`);
+  }
+  if (cfg.reshape || cfg.plates || cfg.slots || cfg.fillTris || cfg.posts) {
     model.O = Array.from({ length: model.T.length / 3 }, (_, i) => i);
     SOURCE.T = model.T.slice(); SOURCE.M = model.M.slice(); SOURCE.nv = model.P.length / 3;
   }
@@ -2102,6 +2257,130 @@ export async function prepare(cfg) {
     if (!(k in PI)) throw new Error(`no paint ${k}`);
     lab[t] = PI[k];
   }
+  // `unfight: { lift, tol }`: a face of her hull lying in the plane of
+  // another, over it -- a steel plate, a hatch's top or a fitting's foot the
+  // model lays right on her planking, a door on a wall, a platform drawn
+  // twice -- fought it for the screen and flickered in patches. Of each such
+  // pair the one that ranks lower (her deck's own paint, `cfg.deckPaints[0]`,
+  // ranks first, then the bigger face) is given points of its own and stood
+  // `lift` metres (2 cm: her points are kept to the centimetre) off it, up
+  // if it lies flat, else out along its face, once more for each face it lies on.
+  if (cfg.unfight) {
+    const LIFT = cfg.unfight.lift ?? 0.02, TOL = cfg.unfight.tol ?? 0.006;
+    const P = model.P, T = model.T, UV = model.UV, DECK_PI = PI[(cfg.deckPaints || [])[0]];
+    const info = new Array(nTri), C = 1.0, cells = new Map();
+    for (let t = 0; t < nTri; t++) {
+      if (kindOf.get(t)) continue;
+      const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz);
+      if (l < 1e-6) continue;
+      const n = [nx / l, ny / l, nz / l];
+      // Its plane, the way round that has the larger part of it positive, and the axis it is seen along.
+      const ax = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2;
+      const sg = n[ax] < 0 ? -1 : 1;
+      const d = sg * (n[0] * P[a] + n[1] * P[a + 1] + n[2] * P[a + 2]);
+      const lo = [0, 1, 2].map((k) => Math.min(P[a + k], P[b + k], P[c + k])), hi = [0, 1, 2].map((k) => Math.max(P[a + k], P[b + k], P[c + k]));
+      info[t] = { area: l / 2, n, ax, sg, d, lo, hi };
+      const span = [0, 1, 2].map((k) => Math.floor(hi[k] / C) - Math.floor(lo[k] / C) + 1);
+      if (span[0] * span[1] * span[2] > 600) continue;
+      const nk = n.map((v) => Math.round(v * sg * 20)).join(',');
+      for (let i = Math.floor(lo[0] / C); i <= Math.floor(hi[0] / C); i++) for (let j = Math.floor(lo[1] / C); j <= Math.floor(hi[1] / C); j++) for (let k = Math.floor(lo[2] / C); k <= Math.floor(hi[2] / C); k++) for (const h of [0, 0.5]) {
+        // Two grids of plane offsets, the second half a step on, so faces either side of a step's edge meet in one.
+        const key = `${nk}|${h}:${Math.floor(d / 0.05 + h)}|${i},${j},${k}`;
+        let Lc = cells.get(key); if (!Lc) cells.set(key, (Lc = [])); Lc.push(t);
+      }
+    }
+    // Is (p, q) -- a point in the two axes other than face t's own -- well inside face t?
+    const inside = (t, p, q) => {
+      const ax = info[t].ax, u = (ax + 1) % 3, v = (ax + 2) % 3;
+      const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+      const den = (P[b + v] - P[c + v]) * (P[a + u] - P[c + u]) + (P[c + u] - P[b + u]) * (P[a + v] - P[c + v]);
+      if (Math.abs(den) < 1e-12) return false;
+      const s = ((P[b + v] - P[c + v]) * (p - P[c + u]) + (P[c + u] - P[b + u]) * (q - P[c + v])) / den;
+      const r = ((P[c + v] - P[a + v]) * (p - P[c + u]) + (P[a + u] - P[c + u]) * (q - P[c + v])) / den;
+      return s > 0.02 && r > 0.02 && s + r < 0.98;
+    };
+    const samples = (t, ax) => {
+      const u = (ax + 1) % 3, v = (ax + 2) % 3, a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+      const cu = (P[a + u] + P[b + u] + P[c + u]) / 3, cv = (P[a + v] + P[b + v] + P[c + v]) / 3;
+      return [[cu, cv], ...[a, b, c].map((p) => [cu + (P[p + u] - cu) * 0.6, cv + (P[p + v] - cv) * 0.6])];
+    };
+    const rank = (t) => [lab[t] === DECK_PI ? 0 : 1, -info[t].area, t];
+    const before = (s, t) => { const A = rank(s), B = rank(t); for (let k = 0; k < 3; k++) if (A[k] !== B[k]) return A[k] < B[k]; return false; };
+    const under = new Map(); // a face -> how many faces it lies on
+    const base = new Set(); // faces something lies on
+    const seen = new Set();
+    let pairs = 0;
+    for (const Lc of cells.values()) for (let i = 0; i < Lc.length; i++) for (let j = i + 1; j < Lc.length; j++) {
+      const s = Lc[i], t = Lc[j];
+      const key = s < t ? s * nTri + t : t * nTri + s;
+      if (seen.has(key)) continue; seen.add(key);
+      const A = info[s], B = info[t];
+      if (A.ax !== B.ax || Math.abs(A.d - B.d) > TOL) continue;
+      const dot = A.n[0] * B.n[0] + A.n[1] * B.n[1] + A.n[2] * B.n[2];
+      if (Math.abs(dot) < 0.9995) continue;
+      // A plate's two sides drawn back to back on the same corners in one paint are made one face later.
+      if (dot < 0 && lab[s] === lab[t] && [0, 1, 2].every((k) => [0, 1, 2].some((m) => [0, 1, 2].every((c) => Math.abs(P[T[s * 3 + k] * 3 + c] - P[T[t * 3 + m] * 3 + c]) < 1e-3)))) continue;
+      if ([0, 1, 2].some((k) => A.hi[k] < B.lo[k] - TOL || B.hi[k] < A.lo[k] - TOL)) continue;
+      // Every corner of each within TOL of the other's plane.
+      let flat = true;
+      for (const [f, g] of [[s, t], [t, s]]) for (let k = 0; k < 3 && flat; k++) {
+        const v = T[f * 3 + k] * 3, G = info[g];
+        if (Math.abs(G.sg * (G.n[0] * P[v] + G.n[1] * P[v + 1] + G.n[2] * P[v + 2]) - G.d) > TOL) flat = false;
+      }
+      if (!flat) continue;
+      if (!samples(t, A.ax).some(([p, q]) => inside(s, p, q)) && !samples(s, A.ax).some(([p, q]) => inside(t, p, q))) continue;
+      pairs++;
+      const top = before(s, t) ? t : s;
+      under.set(top, (under.get(top) || 0) + 1);
+      base.add(top === s ? t : s);
+    }
+    // A plate goes up whole: every face of it, joined corner to corner in its
+    // plane, by as much as the most any face of it needs (lifted alone, a
+    // face left a slit at its edge the deck under it showed through), but
+    // never the faces it lies on.
+    {
+      const byPoint = new Map();
+      for (let t = 0; t < nTri; t++) if (info[t]) for (let k = 0; k < 3; k++) { const v = T[t * 3 + k]; let L = byPoint.get(v); if (!L) byPoint.set(v, (L = [])); L.push(t); }
+      const done = new Set();
+      for (const t0 of [...under.keys()]) {
+        if (done.has(t0)) continue;
+        const A = info[t0], comp = [t0], stack = [t0];
+        done.add(t0);
+        while (stack.length) {
+          const t = stack.pop();
+          for (let k = 0; k < 3; k++) for (const u of byPoint.get(T[t * 3 + k]) || []) {
+            if (done.has(u)) continue;
+            const B = info[u];
+            if (B.ax !== A.ax || Math.abs(B.d - A.d) > TOL || Math.abs(A.n[0] * B.n[0] + A.n[1] * B.n[1] + A.n[2] * B.n[2]) < 0.9995) continue;
+            if (base.has(u) && !under.has(u)) continue;
+            done.add(u); comp.push(u); stack.push(u);
+          }
+        }
+        const k = Math.max(...comp.map((t) => under.get(t) || 0));
+        for (const t of comp) under.set(t, k);
+      }
+    }
+    const own = new Map(); // `${point},${lift}` -> its new point
+    for (const [t, k] of under) {
+      // A flat face (a deck's, wound either way up: some are turned over later) goes up; any other out along its face.
+      const n = info[t].ax === 1 ? [0, 1, 0] : info[t].n, by = LIFT * k;
+      for (let q = 0; q < 3; q++) {
+        const v = T[t * 3 + q], key = `${v},${k},${n.map((x) => x.toFixed(3))}`;
+        let w = own.get(key);
+        if (w === undefined) {
+          w = P.length / 3; own.set(key, w);
+          P.push(P[v * 3] + n[0] * by, P[v * 3 + 1] + n[1] * by, P[v * 3 + 2] + n[2] * by);
+          model.N.push(model.N[v * 3], model.N[v * 3 + 1], model.N[v * 3 + 2]);
+          if (model.NS && model.NS.length === w * 3) model.NS.push(model.NS[v * 3], model.NS[v * 3 + 1], model.NS[v * 3 + 2]);
+          UV.push(UV[v * 2], UV[v * 2 + 1]);
+        }
+        T[t * 3 + q] = w;
+      }
+    }
+    console.log(`unfight: ${pairs} faces lying in one another, ${under.size} stood ${LIFT} m off them`);
+  }
   const PAL = { lab, cent: PAINT_IDS.map((k) => hex(PAINTS[k])) };
   const PALETTE = PAL.cent.map((c) => c.map((v) => Math.round(toLin(v) * 255)));
 
@@ -2189,8 +2468,63 @@ export async function prepare(cfg) {
       for (let v = 0; v < lock.length; v++) {
         lock[v] = (pinned && pinned(w.P[v * 3], w.P[v * 3 + 1], w.P[v * 3 + 2])) || (cfg.lockSeams && w.seam[v]) ? 1 : 0;
       }
+      // `pinFine: m` (hull only): every point on an edge shorter than m kept.
+      // Thinned, a railing's tubes a few centimetres round were folded flat
+      // into sheets between its stanchions (the Revenge's).
+      if (pinned && cfg.pinFine) {
+        const L2 = cfg.pinFine ** 2, P = w.P, T = w.T;
+        const d2 = (a, b) => (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2;
+        let n = 0;
+        for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) {
+          const a = T[t + k], b = T[t + (k + 1) % 3];
+          if (d2(a, b) < L2) { n += !lock[a] + !lock[b]; lock[a] = lock[b] = 1; }
+        }
+        console.log(`pinFine: ${n} points on edges under ${cfg.pinFine} m kept`);
+      }
+    }
+    // `pinBoxes` (hull only): faces wholly inside a `whole` box are not handed to the
+    // thinning at all, so its pruning can't take small loose bits there (an
+    // anchor cable's links, each a ring of its own); they are put back after,
+    // on the same points (every point in a box is locked, so it stays put).
+    let whole = null;
+    const wholeBoxes = (cfg.pinBoxes || []).filter((b) => b.whole);
+    if (pinned && wholeBoxes.length && ratio < 1) {
+      const inAny = (v) => wholeBoxes.some((b) => inBox(b, w.P[v * 3], w.P[v * 3 + 1], w.P[v * 3 + 2]));
+      const keepT = [], restT = [];
+      for (let t = 0; t < w.T.length; t += 3) {
+        const tri = [w.T[t], w.T[t + 1], w.T[t + 2]];
+        (tri.every(inAny) ? keepT : restT).push(...tri);
+      }
+      whole = keepT;
+      w.T = restT;
     }
     const d = ratio < 1 ? decimateWith(MeshoptSimplifier, w, ratio, error, 0, flags, lock) : w;
+    if (whole && whole.length) {
+      // `thin: r` on the box: its faces thinned by themselves to r of them,
+      // never past 2 cm and never pruned, the points they share with the rest
+      // of her held.
+      const thin = wholeBoxes[0].thin;
+      let k2 = { P: w.P, T: whole, paint: w.paint };
+      if (thin && thin < 1) {
+        const shared = new Uint8Array(w.P.length / 3);
+        for (const v of w.T) shared[v] = 1;
+        k2 = decimateWith(MeshoptSimplifier, { P: w.P, N: w.N, T: whole, paint: w.paint }, thin, 1e-4, 0, [], shared); // 1e-4 of her size: 2 cm
+      }
+      // A point is welded once a paint, so it is found again by where it is
+      // and its paint (by place alone a plank took its steel twin's paint).
+      const at = new Map(), key = (m, v) => `${m.P[v * 3]},${m.P[v * 3 + 1]},${m.P[v * 3 + 2]},${m.paint[v]}`;
+      for (let v = 0; v < d.P.length / 3; v++) at.set(key(d, v), v);
+      for (const v of k2.T) {
+        const k = key(k2, v);
+        let u = at.get(k);
+        if (u === undefined) {
+          u = d.P.length / 3; at.set(k, u);
+          d.P.push(k2.P[v * 3], k2.P[v * 3 + 1], k2.P[v * 3 + 2]); d.N.push(0, 0, 0); d.paint.push(k2.paint[v]);
+        }
+        d.T.push(u);
+      }
+      console.log(`pinBoxes: ${whole.length / 3} faces kept out of her thinning, ${k2.T.length / 3} put back`);
+    }
     const C = [], S = [];
     for (let t = 0; t < d.T.length / 3; t++) { const pk = d.paint[d.T[t * 3]]; C.push(pk >> 1); S.push(pk & 1); }
     return { P: d.P, T: d.T, C, S };
@@ -2444,7 +2778,8 @@ export async function prepare(cfg) {
   // thousand faces; thinned with the rest of her, it was folded into lumps
   // and her two sides came out half a metre apart (the Revenge's bilge).
   let hull = creaseNormals(reduce(hullRaw, cfg.hullTris || 60000, cfg.hullError || 0.002, ['Prune'],
-    (x, y) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < (cfg.pinBelow ?? 0) - 1e-3)));
+    (x, y, z) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < (cfg.pinBelow ?? 0) - 1e-3)
+      || (cfg.pinBoxes || []).some((b) => inBox(b, x, y, z))));
   console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
 
   // Her underwater body cut across every two metres, so the damage board finds her.

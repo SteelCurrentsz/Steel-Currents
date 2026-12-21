@@ -818,6 +818,35 @@ before picking, and take only your own side's:
   overrides even a coloured shade). A new model moves her seats and ramp:
   copy Kashtans, missile cells and `runHeight` into her class off the build
   log and her tests.
+  Polished (20 Dec 2026, owner's asking): her six AK-630s stand on the
+  model's own (nodes 6, 7, 67; the owner's AK630 drawn on each), none on her
+  flight deck. Holes and cracks found by rendering her outside, her insides
+  and her mountings in three flat colours from 48 cameras and counting the
+  pixels that show her insides (47,760 down to ~150 specks; the hangar doors'
+  code-built frames are meant): `seams` before cutting (open edges within
+  8 cm welded/split), deck greys merged by final paint, thinned to 300k at
+  0.003 (0.012 had crumpled sponsons and boats away), every face over 3 m
+  two-sided, walls' feet carried down to the deck under them (`FOOT`),
+  pinholes (a corner on another plate's edge) split, lifts by their plates'
+  height (`liftSurface`), her flight deck's slits plated and the picture
+  laid again 3 cm under itself (`DECK_UNDER`), a skirt off its outline
+  (`deckSkirt` in kuznetsov.js), and a dark underside to each lift's top
+  (supercarrier.js, all four carriers). Sliver-closing above 2 m
+  (`CRACK_Y=60`) was tried: it plated over the lattice under her island.
+  Her runway in full detail (20 Dec 2026, owner's asking): `deckMarks(...,
+  { full: true })` keeps her deck's wear, tyre marks, scorch and tie-down
+  lines (only each 1.5 m stretch's tint is taken off, and dark stretches are
+  lifted by their surroundings' lightness); `deckPicture(..., { normals:
+  true })` reads the model's normal map into the picture's frame, sent as
+  `DECK_MARKS.nrm` and drawn as an object-space normal map by `deckMat`. The
+  model's deck texture is 1024 square (~7 px a metre), so 0.1 m a pixel holds
+  all of it. Her lifts' own nodes (13, 24 tops, 8 cm proud; 27, 32 girders)
+  had stayed in her hull, a plain plate over each lift that never went down:
+  now `LIFT_OWN` in her script. And `deckMat` swapped its picture in with
+  `tex.image = img`, which three.js refuses once the 1x1 stand-in is on the
+  card (its size is fixed), so every super carrier's deck drawn before its
+  picture loaded stayed plain grey: it now disposes the texture and gives it
+  a new `Source`.
   The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
   done: her own pipeline with `satsumaPalette` (greys by the model's own
   lightness, as her LIFT is 1.85; teak by `isWoodShade`) and
@@ -1111,6 +1140,31 @@ before picking, and take only your own side's:
     overlaps her own plating a metre; `fineBow` eases it back to her own
     lines toward the stem). Her casemate guns' boxes are narrow (`slack:
     0.1`), so their cells and embrasure cheeks stay hull. Seats copied in.
+- Revenge's finer model (20 Dec 2026, owner's upload): cut from
+  `assets/models/hms_revenge_1915-balanced-compressed.glb` (same Sketchfab
+  model and node numbers as the old maximum-compressed one, now gone; ~970k
+  hull faces). Thinned to `hullError: 0.0011` (~430k faces plus what is held,
+  16 MB): at 150k / 0.004 the superstructure walls by her casemates folded into
+  slopes and a dark band, and at 0.0015 her bridge bulwark ends crumpled.
+  Compare any thinned ship against a `decimate: false` build of her (shots
+  side by side): the old Revenge had the same faults. New kriss-hull options:
+  `pinFine: m` holds every point on an edge under m (her railings' tubes
+  were folded into grey triangles between stanchions); `pinBoxes` holds
+  points in boxes (her quarter's loose bollard plates, the foot of her
+  forward superstructure's sides, which stood clear of her deck as a slit,
+  her capstans, her funnel cap), and a box with `whole: true` keeps its faces
+  out of the main thinning (pruning takes loose bits even pinned: her anchor
+  cables' links), thinned alone without pruning to `thin` of them, never
+  past 2 cm. loft-bottom.mjs gained `corners` (her side read at each corner
+  of her own section at `aft` too; a skeg corner was cut off) with
+  `aftBlend: 12`; `seams` takes `gap` (0.15 for her: 0.3 folded her boot
+  band strip shut aft of -76). Main turrets turn on their barbettes (`pivots`,
+  `faces` per mounting; the old pivots stood 3.4-4 m forward, so a trained
+  turret stood off its ring); `gun.reach` 13.8. Six fittings inside her
+  forecastle that the finer model joins up are `removeFaces`. Checks: rays
+  from inside her (1 m grid, 211k under water, 33k up from her lower deck)
+  let out only what the undecimated model does (her forecastle openings at
+  z 58-68 and one at z -28) and one hairline no jittered ray repeats.
 - USS California (19 Dec 2026, the owner's asking): the `tennessee` class is
   renamed California (BB-44; id kept for saved load outs) and rebuilt off
   HappySunpore's model (`prepare-tennessee-hull.mjs`). The SketchUp export
@@ -1123,6 +1177,19 @@ before picking, and take only your own side's:
   forty-three Oerlikons (`oer`, the two on No.3's roof ride it). Forecastle
   teak by `deckRuns` (8.06 / 5.38 m). Her upperworks stand 0.165 m to
   starboard in the model, so port and starboard seats differ a little.
+  Redone 20 Dec 2026 (owner's asking, "EXACTLY the same"): `decimate:
+  false` (thinned, her upperworks lost doors, scuttles, ladders, lockers and
+  raft nets; 19 MB), planked by the model's own teak materials, nothing
+  `removeFaces`d. New kriss-hull options: `unfight` (a flat face lying in
+  another of a different paint, a plate on planking, stood 2 cm off it,
+  whole plates together), `plates` with `poly` (her stem's and transom's
+  faces the model leaves out), `slots` (the flat slot where her waterline
+  band and her bottom plating meet on different outlines, plated) and
+  `fillTris` (a panel's missing half put back; an opening ringed by thin
+  bars, a lattice drawn as one sheet, is left open). `holdBottom: true` in
+  tennessee.js. `build/glb-flatten.mjs` is the ship reader again (the SBD
+  remodel had overwritten it, breaking every ship build); the planes'
+  reader is `build/plane-flatten.mjs`.
 - Hannover (19 Dec 2026, owner's asking): made 2.6 m taller above her
   waterline (`raised`, deck 3.9; her weather deck amidships 6.55 m, the
   Großer Kurfürst's), her main battery is eight 50.8 cm (20-inch; stats
@@ -1571,3 +1638,61 @@ at the owner's asking but kept whole: their class entries
 tests. Nothing loads it and it is not shipped. Its README says how to put a
 ship back. The Kaiten code stays in the game, unused; the Tiger I tank is
 untouched.
+
+## Guns that aim (20 Dec 2026, the owner's asking)
+
+- kriss-hull cut many light and secondary kinds `whole` (no barrel split),
+  so their barrels never rose, and stood them by their furthest point, so
+  many were drawn turned off their frame (the Takao's 25 mm triples, the
+  B-65's secondaries and the Nagato's casemates fired backwards).
+  `build/elevate-whole.mjs <ship> [kind...]` (`DRY=1`) reads each whole
+  piece in a ship's data, finds its barrels (thin parallel runs reaching
+  its front, welded ones by cross-section), turns the piece to look along
+  them, splits off what elevates at a trunnion (enclosed: behind the face;
+  open: on the pedestal) and puts muzzles on the barrels' ends. Barrels
+  welded into a shield or box (casemates, octuple pom-poms) are found by
+  slicing the piece across its bore (`elevateWelded`). Each mounting is
+  split from its own piece only: cuts of one kind stand at different
+  heights over their feet (the Frithjof's turrets' trunnions 1.04-2.18 m),
+  so a piece is never drawn on another's seat. A reading that disagrees with
+  the kind's reference (most readings alike: barrels, drawn pitch, reach,
+  span) is read again guided by it, else the piece stays as it was. A
+  piece's `yaw` is the bearing its model drew it on, so it idles that way
+  (`idleStow` in mounts.js, used by krissShip, carrier.js and hornet.js;
+  a sector gun starts at that stow, not at its drawn bearing, which can lie
+  outside its arc);
+  turrets idle on their class stow. Main kinds are turned only on a clear
+  reading (under 6 deg, or past 150: the Tenryu's 14 cm were drawn
+  backwards and fired astern). `SHIPS` holds per-ship `skip`, `trunnion`,
+  `ref`, `turn: { i: deg }` (a whole piece drawn backwards is turned before
+  it is read; i is the `each` index, -1 the kind's own piece) and `bad: [i]`
+  (that piece's own reading is ignored, the guided one used). A piece's own
+  reading stands when it agrees with another of its kind or has two or more
+  barrels; a lone one-barrel reading must pass the guided read, and
+  readings agree only if they lift about as many faces (the Nagato's
+  casemates read from the breech lifted three times as many). A turned
+  piece keeps its turn as `yaw` (it idles as the model drew it) and its
+  muzzle goes on the furthest slim, level-running point ahead of it
+  (`turnWhole`); `turn: { i: 360 }` only re-seats that muzzle. Before
+  turning one, check the way it points in `build/aimshot.html` (bow to
+  the left in the side view), not in the gun sheet. The Tenryu's No.2
+  barrel was left in her hull by her cut box (her guns are drawn trained
+  either way); lane boxes along each barrel (`also` in her script) took it,
+  and only her new hull and No.2's piece and seat were spliced into her
+  data (her hull rebuilds byte for byte otherwise). A whole
+  piece drawn standing up (every muzzle low on it, e.g. stowed Oerlikons)
+  has its muzzle put at its top. The data files stay the same size.
+  `--tails <ship...>` then cuts off what of a gunhouse's cradle lies
+  further behind its trunnion than it stands over the floor (breeches that
+  swung out under the Nagato's and Lion's gunhouses raised, stray rods
+  behind the Nevada's and Musashi's); run it after any re-cut.
+  Not run on the donotredo three.
+- Checks: `build/gunsheet.html?ship=&e=50` (each kind level, raised, from
+  above; red muzzles, green trunnion; `WHOLE` = no split),
+  `build/aimshot.html?ship=&b=&e=` (every mounting laid on a bearing) and
+  `node build/aim-audit.mjs` (muzzles off barrel ends, barrels off bearing).
+- A light gun's layer stands 0.2 m over its trunnions (`eyeOffsets` in
+  game.js; a secondary's 1.0): at 0.5 the Graf Zeppelin's stern Vierling,
+  split, looked into her flight deck's overhang.
+- `build/glb-flatten.mjs` is the ship one again (kriss-hull's);
+  plane-remodel.mjs uses `build/plane-flatten.mjs`.

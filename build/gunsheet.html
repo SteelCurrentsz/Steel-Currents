@@ -1,0 +1,90 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>gun sheet</title>
+<style>body{margin:0;background:#888;font:11px sans-serif}#w{position:relative}.l{position:absolute;color:#fff;background:#0008;padding:1px 3px}</style>
+</head><body><div id="w"></div>
+<script type="module">
+// Every distinct mounting piece of one ship's hull data, each drawn from her
+// port side (bore to the right) level and raised `e` degrees, and from above,
+// red dots at its muzzles: a sheet to look over after build/elevate-whole.mjs.
+//   build/gunsheet.html?ship=takao[&e=50][&kinds=aa3,aa1][&all=1][&whole=1][&cell=200]
+// (`whole=1`: only the pieces that don't elevate)
+import * as THREE from '../vendor/three.module.js';
+import { decodePiece } from '../client/js/render/sculpt.js';
+const q = new URLSearchParams(location.search);
+try {
+  const ship = q.get('ship');
+  const D = await import(`../client/js/render/${ship}Hull.data.js`);
+  const G = D.GUNS || D[Object.keys(D).find((k) => k.endsWith('GUNS'))];
+  const E = parseFloat(q.get('e') || '50') * Math.PI / 180;
+  const want = q.get('kinds') ? q.get('kinds').split(',') : null;
+  const cells = [];
+  for (const [kind, g] of Object.entries(G)) {
+    if (want && !want.includes(kind)) continue;
+    const seen = new Set();
+    const list = [[kind, g], ...(g.each || []).map((e, i) => [`${kind} ${i}`, e]).filter(([, e]) => e)];
+    for (const [label, p] of list) {
+      if (q.get('whole') && p.guns) continue;
+      const sig = `${p.elevated ? 1 : 0}|${(p.muzzles || []).length}|${Math.round((p.pitch || 0) * 20)}|${Math.round((p.yaw || 0) * 2)}`;
+      if (!q.get('all') && seen.has(sig)) continue;
+      seen.add(sig);
+      cells.push([label, p]);
+    }
+  }
+  const C = parseInt(q.get('cell') || '210', 10);
+  const per = 3; // side level, side raised, top raised
+  const cols = Math.max(1, Math.floor(1500 / (C * per))) * per;
+  const rows = Math.ceil((cells.length * per) / cols);
+  const W = cols * C, H = rows * C;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.setClearColor(0x9aa0a6);
+  document.getElementById('w').appendChild(renderer.domElement);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1, side: THREE.DoubleSide });
+  const matG = new THREE.MeshStandardMaterial({ color: 0xc89060, roughness: 0.6, side: THREE.DoubleSide });
+  cells.forEach(([label, p], i) => {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-3, 6, 2); scene.add(sun);
+    const m = new THREE.Group();
+    m.add(new THREE.Mesh(decodePiece(p.house), mat));
+    const cradle = new THREE.Group();
+    cradle.position.set(...p.trunnion);
+    if (p.guns) cradle.add(new THREE.Mesh(decodePiece(p.guns), matG));
+    for (const mz of p.muzzles || []) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff0000, depthTest: false }));
+      d.position.set(...mz); d.renderOrder = 9; d.userData.dot = true; cradle.add(d);
+    }
+    const tr = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0x00ff00, depthTest: false }));
+    tr.renderOrder = 9; tr.userData.dot = true; cradle.add(tr);
+    m.add(cradle);
+    scene.add(m);
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3()).length();
+    const r = Math.max(size, 0.5) * 0.5;
+    scene.traverse((o) => { if (o.userData.dot) o.scale.setScalar(r * 0.025); });
+    const views = [[-1, 0, 0, 0], [-1, 0, 0, E], [0, 1, 0, E]];
+    views.forEach(([x, y, z, el], k) => {
+      cradle.rotation.x = -el;
+      m.updateMatrixWorld(true);
+      const b2 = new THREE.Box3().setFromObject(m);
+      const c = b2.getCenter(new THREE.Vector3());
+      const cam = new THREE.OrthographicCamera(-r, r, r, -r, 0.01, 1000);
+      cam.position.copy(c).add(new THREE.Vector3(x, y, z).multiplyScalar(r * 4));
+      if (y) cam.up.set(-1, 0, 0);
+      cam.lookAt(c);
+      const n = i * per + k, cx = (n % cols) * C, cy = Math.floor(n / cols) * C;
+      renderer.setViewport(cx, H - cy - C, C, C);
+      renderer.setScissor(cx, H - cy - C, C, C);
+      renderer.render(scene, cam);
+      if (k === 0) {
+        const l = document.createElement('div');
+        l.className = 'l'; l.style.left = `${cx}px`; l.style.top = `${cy}px`;
+        l.textContent = `${label}${p.guns ? (p.elevated ? ' *' : '') : ' WHOLE'} ${(p.muzzles || []).length}m p${((p.pitch || 0) * 57.3).toFixed(0)} y${((p.yaw || 0) * 57.3).toFixed(0)}`;
+        document.getElementById('w').appendChild(l);
+      }
+    });
+  });
+  window.__done = true;
+} catch (e) { window.__err = String(e && e.stack || e); window.__done = true; }
+</script></body></html>
