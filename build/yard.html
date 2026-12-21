@@ -29,7 +29,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(W, H);
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8fadc2);
+// bg=rrggbb: a loud background shows gaps through her; nosea=1 leaves the sea out.
+scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg'), 16) : 0x8fadc2);
 
 const sun = new THREE.DirectionalLight(0xffffff, 1.9);
 sun.position.set(0.4, 0.75, -0.5).multiplyScalar(3000);
@@ -50,7 +51,7 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000),
   new THREE.MeshLambertMaterial({ color: 0x2a6c90 }));
 sea.rotation.x = -Math.PI / 2;
 sea.position.y = 0;
-scene.add(sea);
+if (!q.get('nosea')) scene.add(sea);
 
 const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 32), W / H, 0.5, 20000);
 const px = +(q.get('x') || 0), py = +(q.get('y') || 60), pz = +(q.get('z') || 420);
@@ -58,6 +59,20 @@ const tx = +(q.get('tx') || 0), ty = +(q.get('ty') || 14), tz = +(q.get('tz') ||
 cam.position.set(px, py, pz);
 cam.lookAt(tx, ty, tz);
 renderer.render(scene, cam);
+// pick=px,py;px,py: what lies under each pixel (point, face normal, mesh), in window.__picks.
+if (q.get('pick')) {
+  const rc = new THREE.Raycaster();
+  window.__picks = q.get('pick').split(';').map((s) => {
+    const [px, py] = s.split(',').map(Number);
+    rc.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), cam);
+    const h = rc.intersectObject(built.group, true)[0];
+    if (!h) return { px, py, miss: true };
+    let m = h.object; const names = [];
+    for (let o = m; o && o !== built.group; o = o.parent) names.push(o.name || o.userData.mergeKey || o.type);
+    const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null;
+    return { px, py, p: h.point.toArray().map((v) => +v.toFixed(2)), n: n && n.toArray().map((v) => +v.toFixed(2)), d: +h.distance.toFixed(2), path: names.join('<'), key: m.userData.mergeKey };
+  });
+}
 window.__ready = true;
 </script>
 </body></html>
