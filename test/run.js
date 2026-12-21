@@ -28046,6 +28046,44 @@ check("the sea is kept out of a hull by her own plating, and off her deck by her
   }
 });
 
+check('her own white water meets her waterline, and none is made where the sea has fallen away from her', () => {
+  // The sea is told where her waterline is (the middle of several readings,
+  // not the least, so a hole in her lines does not pull it in to nothing) and
+  // how low her underside goes at each station. Her white water is laid on
+  // that waterline, and the wake is kept off only what is inside it -- not
+  // her deck edge, which flares out past it and left a dark band of sea
+  // between her and her wake -- and there is none where her underside stands
+  // over the sea: a bow or a stern lifted on a wave.
+  for (const id of ['hagen', 'iowa', 'fletcher']) {
+    const built = buildShip(id);
+    const plan = hullPlan(built.group.userData.lines, built.group);
+    const ruler = shellRuler(built.group);
+    const S = plan.wetRows.length / 4;
+    let checked = 0;
+    for (let k = 4; k < S - 4; k++) {
+      const z = plan.z0 + (plan.span * k) / (S - 1);
+      if (z < plan.wz0 + plan.span * 0.1 || z > plan.wz1 - plan.span * 0.1) continue;
+      const sp = ruler(FLOAT_Y, z);
+      if (!sp) continue;
+      const out = Math.min(-sp.lo, sp.hi);
+      const half = plan.wetRows[k * 4];
+      assert.ok(half > out - 1.5 && half < out + 0.3,
+        `the ${id}'s white water is laid ${half.toFixed(2)} m out ${z.toFixed(0)} m along her, her side is ${out.toFixed(2)} m out`);
+      assert.ok(plan.wetRows[k * 4 + 1] < FLOAT_Y - 1,
+        `the ${id} reads as standing clear of the sea ${z.toFixed(0)} m along her`);
+      checked++;
+    }
+    assert.ok(checked > 20, `only ${checked} stations of the ${id} were checked`);
+    assert.ok(plan.wz1 > plan.wz0 + plan.span * 0.7, `the ${id}'s waterline is too short`);
+  }
+  // The shader takes the wake off inside her waterline and keeps it off a
+  // part of her the sea is not touching; and the sea is no longer cut away
+  // under a bow or a stern lifted clear of it.
+  const OCEAN_SRC = readFileSync(new URL('../client/js/render/ocean.js', import.meta.url), 'utf8');
+  assert.ok(/vec4 hullWake\(vec3 p\)/.test(OCEAN_SRC) && /hullWet\(i, lp\.z, dim\)\.g/.test(OCEAN_SRC),
+    'the sea does not read her waterline and her underside');
+});
+
 check('the sea against a hull is eased down under her deck edge, and left alone below it', () => {
   const top = 4;
   const k = 0.8;

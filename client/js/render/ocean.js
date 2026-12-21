@@ -288,7 +288,8 @@ uniform float uHullCount;
 uniform mat4 uHullInv[MAX_HULLS];  // the world into her own frame
 uniform vec4 uHullAt[MAX_HULLS];   // xz of her middle, reach squared, how much she holds the sea off
 uniform vec4 uHullDim[MAX_HULLS];  // z of her after end, her length, how far out she is felt, easing
-uniform sampler2D uHullPlan;       // a row a hull: waterline half-breadth, deck edge, side under it
+uniform sampler2D uHullPlan;       // two rows a hull: waterline half-breadth, deck edge, side under it;
+                                   // then her waterline as the sea meets her, and her underside
 uniform float uHoldLeak;           // how much of a sea standing over her deck comes aboard
 
 // What she is at a station, by z in her own frame.
@@ -296,7 +297,15 @@ vec4 hullPlan(int i, float z, vec4 dim) {
   float u = clamp((z - dim.x) / dim.y, 0.0, 1.0);
   const float S = ${HULL_STATIONS}.0;
   return texture2D(uHullPlan, vec2((u * (S - 1.0) + 0.5) / S,
-                                   (float(i) + 0.5) / float(MAX_HULLS)));
+                                   (float(i) * 2.0 + 0.5) / float(MAX_HULLS * 2)));
+}
+// And where the sea meets her there: r her half-breadth at the waterline (the
+// middle of several readings, not the least), g the height of her underside.
+vec4 hullWet(int i, float z, vec4 dim) {
+  float u = clamp((z - dim.x) / dim.y, 0.0, 1.0);
+  const float S = ${HULL_STATIONS}.0;
+  return texture2D(uHullPlan, vec2((u * (S - 1.0) + 0.5) / S,
+                                   (float(i) * 2.0 + 1.5) / float(MAX_HULLS * 2)));
 }
 
 // How far a point is from her outline, in plan: abeam of her side, or out
@@ -547,21 +556,42 @@ bool inHull(vec3 p) {
     // surface inside her plan where there is no plating at all. Taken away
     // there, it opened a window through the sea onto nothing. Anywhere deeper
     // that her hull does stand, her own plating hides the water behind it.
-    if (abs(lp.x) < pl.r * keep && lp.y < pl.g - 0.15 && lp.y > ${HULL_CUT_FLOOR.toFixed(2)}) return true;
+    //
+    // And only where her hull is down in the sea at all. Lifted on a crest
+    // her forefoot or her counter stands clear of the water, and the sea
+    // under it was taken away just the same: a void under her ends, the sky
+    // showing through where the sea should have been. Her underside at the
+    // station (hullWet's g) says whether there is any of her there.
+    if (abs(lp.x) < pl.r * keep && lp.y < pl.g - 0.15 && lp.y > ${HULL_CUT_FLOOR.toFixed(2)}
+        && lp.y > hullWet(i, lp.z, dim).g - 0.1) return true;
   }
   return false;
 }
 
-// Where a ship's own wake is not to be drawn: x over her (inside her outline
-// in plan), y over her or close alongside with the sea standing above her deck.
-// The wake map has white water laid right across her footprint -- the stem,
-// the band down her side, the boil under her counter -- which is never seen
-// while she floats, because the sea inside her is not drawn. When a sea goes
-// over her it is: a wake lying on top of the wave that has buried her. And a
-// ship whose deck is under the sea is not shouldering anything aside, so
-// the white close round her goes too.
-vec2 wakeHidden(vec3 p) {
-  vec2 hid = vec2(0.0);
+uniform vec4 uHullWay[MAX_HULLS];   // her waterline's after and fore ends (z), her way ahead (m/s), her beam there
+
+// What the hulls close by do to their own wake here.
+//
+// x: over her (inside her waterline, in plan). y: as x, or close alongside
+// her with the sea standing above her deck. Neither has a wake drawn on it:
+// the wake map has white water laid right across her footprint, never seen
+// while she floats, but seen on a sea that has gone over her. Measured from
+// her waterline, not from her deck edge: a flared bow or an overhanging
+// counter stands out over the water, and the wake used to be taken away
+// under all of that and some way past it, which from any angle left a band
+// of dark sea between her and her own white water.
+//
+// z: how much of her wake is kept here. Her white water is made where her
+// hull is in the sea, so close round any part of her that the sea has fallen
+// away from -- her forefoot lifted clear on a crest, her stern out over a
+// trough -- there is none.
+//
+// w: the white water against her plating itself, laid along her real
+// waterline wherever she is in the sea and making way, so the wake meets her
+// side and her transom with no gap whatever her lines and the wake's own
+// idea of her shape make of it.
+vec4 hullWake(vec3 p) {
+  vec4 o = vec4(0.0, 0.0, 1.0, 0.0);
   for (int i = 0; i < MAX_HULLS; i++) {
     if (float(i) >= uHullCount) break;
     vec4 at = uHullAt[i];
@@ -569,13 +599,40 @@ vec2 wakeHidden(vec3 p) {
     if (at.w <= 0.0 || dot(dc, dc) > at.z) continue;
     vec3 lp = (uHullInv[i] * vec4(p, 1.0)).xyz;
     vec4 dim = uHullDim[i];
+    vec4 way = uHullWay[i];
     vec4 pl = hullPlan(i, lp.z, dim);
+    vec4 wt = hullWet(i, lp.z, dim);
+    // Whether she is in the sea is read a little inside her waterline's ends:
+    // past them is her counter and the flare over her stem, which stand clear
+    // of the water even at rest, and the water astern of her transom is hers
+    // as long as the body of her stern is down in it.
+    float wm = (way.y - way.x) * 0.04;
+    float under = hullWet(i, clamp(lp.z, way.x + wm, way.y - wm), dim).g;
+    float B = max(way.w, 2.0);
+    float s = smoothstep(0.0, 1.0, at.w);
+    // From her waterline, in plan.
+    vec2 ow = vec2(max(abs(lp.x) - wt.r, 0.0),
+                   max(max(way.x - lp.z, lp.z - way.y), 0.0));
+    float offW = length(ow);
+    float inside = 1.0 - smoothstep(0.0, 0.35, offW);
     float off = hullOff(lp, pl, dim);
-    float inside = 1.0 - smoothstep(0.0, 0.4, off);
     float drowned = smoothstep(-0.1, 0.9, lp.y - pl.g) * (1.0 - smoothstep(2.0, 4.0 + pl.b * 1.5, off));
-    hid = max(hid, vec2(inside, max(inside, drowned)) * smoothstep(0.0, 1.0, at.w));
+    o.xy = max(o.xy, vec2(inside, max(inside, drowned)) * s);
+    // In the sea here, or clear of it.
+    float wet = smoothstep(under - 0.5, under + 0.4, lp.y);
+    float close = 1.0 - smoothstep(B * 0.25, B * 0.7, offW);
+    o.z = min(o.z, mix(1.0, wet, close * s));
+    // Against her side. Wider at her bow, where she throws the sea off, than
+    // aft; and under her counter the boil of her screws.
+    float along = clamp((lp.z - way.x) / max(way.y - way.x, 1.0), 0.0, 1.0);
+    float band = (0.8 + 0.07 * B) * mix(1.0, 1.7, smoothstep(0.55, 1.0, along))
+               * (lp.z < way.x ? 1.5 : 1.0);
+    float drive = smoothstep(0.8, 6.0, way.z);
+    float hug = (1.0 - smoothstep(band * 0.3, band, offW)) * mix(0.7, 1.0, along)
+              * drive * wet * s * (1.0 - drowned);
+    o.w = max(o.w, hug);
   }
-  return hid;
+  return o;
 }
 
 float hash21(vec2 p) {
@@ -708,8 +765,16 @@ void main() {
   // ripple off it. That band of paler, glassier water is what a wake mostly
   // is from the air, and it outlasts the foam on it by minutes.
   vec4 wk = wakeAt(q);
-  vec2 hidW = uHullCount > 0.0 ? wakeHidden(vWorld) : vec2(0.0);
-  wk *= 1.0 - hidW.y;
+  vec4 hidW = uHullCount > 0.0 ? hullWake(vWorld) : vec4(0.0, 0.0, 1.0, 0.0);
+  wk *= (1.0 - hidW.y) * hidW.z;
+  if (hidW.w > 0.0) {
+    // Broken water, not a painted ring: torn along her by the same kind of
+    // noise as the rest of her wake, and turning over as she goes.
+    float tear = onoise(q * 0.21 + vec2(uTime * 0.35, -uTime * 0.2));
+    float hugB = hidW.w * mix(0.45, 0.85, smoothstep(0.3, 0.7, tear));
+    wk.b = max(wk.b, hugB);
+    wk.a = max(wk.a, hidW.w * 0.7);
+  }
   float aer = clamp(wk.a, 0.0, 1.0);
   float wkB = clamp(wk.b, 0.0, 1.0);
 #ifdef ULTRA
@@ -1325,8 +1390,8 @@ BLANK.needsUpdate = true;
  * something binds hulls to it -- see breakers.js.
  */
 function hullPlanTexture() {
-  const tex = new THREE.DataTexture(new Uint16Array(HULL_STATIONS * MAX_HULLS * 4),
-    HULL_STATIONS, MAX_HULLS, THREE.RGBAFormat, THREE.HalfFloatType);
+  const tex = new THREE.DataTexture(new Uint16Array(HULL_STATIONS * MAX_HULLS * 2 * 4),
+    HULL_STATIONS, MAX_HULLS * 2, THREE.RGBAFormat, THREE.HalfFloatType);
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.generateMipmaps = false;
@@ -1374,6 +1439,7 @@ export class Ocean {
         uHullAt: { value: Array.from({ length: MAX_HULLS }, () => new THREE.Vector4()) },
         uHullDim: { value: Array.from({ length: MAX_HULLS }, () => new THREE.Vector4(0, 1, 1, 1)) },
         uHullPlan: { value: this.hullPlan },
+        uHullWay: { value: Array.from({ length: MAX_HULLS }, () => new THREE.Vector4(0, 1, 0, 10)) },
         uHoldLeak: { value: 0.6 },
         uTime: { value: 0 },
         uAmp: { value: p.amp },

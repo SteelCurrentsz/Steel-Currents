@@ -255,6 +255,8 @@ export function hullPlan(lines, group = null) {
   const zd = new Float64Array(n);
   const deck = new Float64Array(n);
   const side = new Float64Array(n);
+  const wet = new Float64Array(n);
+  const bottom = new Float64Array(n);
   // How wide she is at her widest, so the ends of her can be told from her body.
   let widest = 0;
   for (let i = 0; i <= 20; i++) widest = Math.max(widest, lines.shellAt(-1 + i / 10, FLOAT_Y + 1));
@@ -285,6 +287,34 @@ export function hullPlan(lines, group = null) {
     }
     inBody[i] = wide > body ? 1 : 0;
     deck[i] = Math.min(edge, sheer + 0.3);
+    // Her breadth at the waterline itself, as the eye sees it where the sea
+    // meets her: the middle reading of a few about the waterline, so one bad
+    // reading between two of her plates (the mask above takes the least, and
+    // on some lines that is a hole) does not pull it in to nothing.
+    {
+      const r = [];
+      for (let y = FLOAT_Y - 0.6; y <= FLOAT_Y + 0.61; y += 0.3) r.push(lines.shellAt(t, y) || 0);
+      r.sort((a, b) => a - b);
+      wet[i] = Math.max(0, r[r.length >> 1]);
+    }
+    // And how low she goes here: her bottom at this station, or, where she
+    // stands clear of the water (her counter, the flare over her forefoot),
+    // the underside of her there. A sea that falls below it is not touching
+    // her at this station, and makes no white water against her.
+    {
+      let y = FLOAT_Y;
+      if (!(lines.shellAt(t, y) > 0.1)) {
+        while (y < sheer && !(lines.shellAt(t, y) > 0.1)) y += 0.25;
+      } else {
+        let lastIn = y;
+        for (let d = y - 0.25; d >= FLOAT_Y - 20; d -= 0.25) {
+          if (lines.shellAt(t, d) > 0.1) lastIn = d;
+          else if (lastIn - d > 1.5) break;
+        }
+        y = lastIn;
+      }
+      bottom[i] = y;
+    }
     zw[i] = zAt(t, FLOAT_Y);
     zd[i] = zAt(t, deck[i]);
   }
@@ -342,15 +372,31 @@ export function hullPlan(lines, group = null) {
   const S = HULL_STATIONS;
   const dz = (z1 - z0) / (S - 1);
   const rows = new Float32Array(S * 4);
+  // A second row: her waterline as the sea meets her (half-breadth, and the
+  // height of her underside at each station). What the white water against
+  // her is laid on -- see hullWake in ocean.js.
+  const wetRows = new Float32Array(S * 4);
   let beam = 0;
+  let wetBeam = 0;
   for (let k = 0; k < S; k++) {
     const z = z0 + k * dz;
     rows[k * 4] = Math.max(0, leastOver(zw, mask, z - dz, z + dz, 0));
     rows[k * 4 + 1] = leastOver(zd, deck, z - dz, z + dz, null);
     rows[k * 4 + 2] = Math.max(0, readAt(zd, side, z, 0));
     beam = Math.max(beam, rows[k * 4 + 2] * 2);
+    // The middle of the readings over the station's own span, for the same
+    // reason as above.
+    const near = [];
+    for (let i = 0; i < n; i++) if (Math.abs(zw[i] - z) <= dz) near.push(wet[i]);
+    near.sort((a, b) => a - b);
+    wetRows[k * 4] = near.length ? near[near.length >> 1] : Math.max(0, readAt(zw, wet, z, 0));
+    wetRows[k * 4 + 1] = readAt(zw, bottom, z, null);
+    wetBeam = Math.max(wetBeam, wetRows[k * 4] * 2);
   }
-  return { z0, z1, span: z1 - z0, rows, beam, deckMid: mid, freeboard: mid - FLOAT_Y };
+  return {
+    z0, z1, span: z1 - z0, rows, beam, deckMid: mid, freeboard: mid - FLOAT_Y,
+    wetRows, wetBeam: wetBeam || beam, wz0: Math.min(zw[0], zw[n - 1]), wz1: Math.max(zw[0], zw[n - 1]),
+  };
 }
 
 /** What a plan says at z in her own frame, read between stations as the GPU reads it. */
@@ -782,6 +828,19 @@ export class Breakers {
       }
       const e = st.m.elements;
       st.dist = eye ? Math.hypot(e[12] - eye.x, e[13] - eye.y, e[14] - eye.z) : 0;
+      // Her way ahead through the water, for the white water against her
+      // (see hullWake in ocean.js): off where she was last frame, along her
+      // own fore-and-aft line, so a ship backing or lying stopped has none.
+      if (dt > 0 && st.wayAt) {
+        const vx = (e[12] - st.wayAt.x) / dt;
+        const vz = (e[14] - st.wayAt.z) / dt;
+        const fl = Math.hypot(e[8], e[10]) || 1;
+        const ahead = (vx * e[8] + vz * e[10]) / fl;
+        // A jump is her being put somewhere, not way.
+        if (Math.hypot(vx, vz) < 40) st.way += (Math.max(0, ahead) - st.way) * Math.min(1, dt * 2);
+      }
+      if (dt > 0 || !st.wayAt) st.wayAt = { x: e[12], z: e[14] };
+      if (!(st.way >= 0)) st.way = 0;
       if (st.dist < HULL_RANGE) live.push(st);
     }
     live.sort((a, b) => a.dist - b.dist);
@@ -811,11 +870,14 @@ export class Breakers {
       const reach = Math.hypot(plan.span / 2, plan.beam / 2) + holdReach(plan) + 2;
       u.uHullAt.value[i].set(e[12] + e[8] * zc, e[14] + e[10] * zc, reach * reach, st.strength);
       u.uHullDim.value[i].set(plan.z0, plan.span, holdReach(plan), holdSoftness(plan));
+      if (u.uHullWay) u.uHullWay.value[i].set(plan.wz0, plan.wz1, st.way || 0, plan.wetBeam);
       if (tex && this.slots[i] !== plan) {
         const row = tex.image.data;
-        const o = i * HULL_STATIONS * 4;
+        // Two rows a hull: her plan, and her waterline as the sea meets her.
+        const o = 2 * i * HULL_STATIONS * 4;
         for (let k = 0; k < HULL_STATIONS * 4; k++) {
           row[o + k] = THREE.DataUtils.toHalfFloat(plan.rows[k]);
+          row[o + HULL_STATIONS * 4 + k] = THREE.DataUtils.toHalfFloat(plan.wetRows[k]);
         }
         this.slots[i] = plan;
         dirty = true;

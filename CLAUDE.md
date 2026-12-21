@@ -140,8 +140,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade
   by `lag` (age past what her speed explains); 128 track points so even the
   fastest boat's trail dies by age, not length. The sea hides the wake map
-  inside a hull's outline and close round a ship whose deck is under the sea
-  (`wakeHidden` in ocean.js). Spray (`breakers.js`) is thrown only off her bow (forward
+  inside a hull's waterline (not her deck edge: a flared bow or counter left
+  a dark band between her and her wake) and close round a ship whose deck is
+  under the sea (`hullWake` in ocean.js). The hull plan's second row
+  (`wetRows`: waterline half-breadth, the median of readings, and her
+  underside per station; `wz0/wz1`, `wetBeam`) lays a band of white water
+  on her real waterline while she makes way (`uHullWay`, her way ahead from
+  `Breakers.update`), keeps her wake off any part of her the sea has fallen
+  away from (bow or stern lifted on a wave), and stops `inHull` cutting the
+  sea away under a lifted end (that was the void under her bow/stern). Spray (`breakers.js`) is thrown only off her bow (forward
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
 - The wake map's near patch (2 m a texel) goes out to the ship nearest the
