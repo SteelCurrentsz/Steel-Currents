@@ -17,7 +17,7 @@ import { isTank } from '../shared/batteries.js';
 import { getClass } from '../shared/ships.js';
 import { registerDesigns } from '../shared/modding.js';
 import { isOpenSea } from '../shared/world.js';
-import { BOMBER_MAX } from '../shared/bombers.js';
+import { BOMBER_MAX, ESCORT_FLIGHTS, ESCORT_MAX, isEscort } from '../shared/bombers.js';
 import { MAX_BARRACKS } from '../shared/infantry.js';
 
 /**
@@ -68,6 +68,38 @@ export function oneOf(v, i) {
   return Array.isArray(v) && v[i] === 1 ? 1 : undefined;
 }
 
+/**
+ * How many machines squadron `i` flies: one, or a flight of three; an escort
+ * flight (the P-51s, called on three or eight at a time) one, two or three.
+ */
+export function flightOf(ids, v, i) {
+  const n = Array.isArray(v) ? v[i] : undefined;
+  if (isEscort(ids[i]) && (n === 1 || n === 2)) return n;
+  return n === 1 ? 1 : undefined;
+}
+
+/**
+ * A side's squadrons as sent, held to what it may have: so many bomber
+ * squadrons, and escort flights up to ESCORT_MAX machines between them.
+ * Returns the indices kept, in order.
+ */
+export function airKept(ids, per) {
+  const out = [];
+  let heavies = 0, escorts = 0;
+  ids.forEach((id, i) => {
+    if (isEscort(id)) {
+      const n = flightOf(ids, per, i) ?? 3;
+      if (escorts + n > ESCORT_MAX) return;
+      escorts += n;
+    } else {
+      if (heavies >= BOMBER_MAX) return;
+      heavies++;
+    }
+    out.push(i);
+  });
+  return out;
+}
+
 export function gunsFrom(v, cap) {
   return Array.isArray(v) ? v.slice(0, cap).filter((id) => typeof id === 'string') : [];
 }
@@ -84,7 +116,7 @@ export function gunsFrom(v, cap) {
  * chart draws them in and the order the fleet is built in below.
  */
 export function crewBattle(room, req, seat, limits = {}) {
-  const { allies: maxA = 24, enemies: maxE = 25, guns: maxG = 12, bombers: maxB = BOMBER_MAX } = limits;
+  const { allies: maxA = 24, enemies: maxE = 25, guns: maxG = 12, bombers: maxB = BOMBER_MAX + ESCORT_FLIGHTS } = limits;
   const layout = req.layout || {};
   const allyAt = berthsFrom(layout.allies, maxA + 1);
   const enemyAt = berthsFrom(layout.enemies, maxE);
@@ -189,12 +221,13 @@ export function crewBattle(room, req, seat, limits = {}) {
   // air base, a town or a barracks marked 1 is side 1's, whoever drew it.
   setFieldSides(room.state, limits.absolute ? 0 : team);
   const based = (bm, at) => { if (bm && at && Number.isInteger(at.b)) baseBomber(room.state, bm, at.b, at.k ?? -1); };
-  gunsFrom(req.allyBombers, maxB).forEach((id, i) => {
-    based(room.addBomberOnTeam(team, id, allyAir?.[i] ?? null, oneOf(req.allyBomberN, i)), allyAir?.[i]);
-  });
-  gunsFrom(req.enemyBombers, maxB).forEach((id, i) => {
-    based(room.addBomberOnTeam(1 - team, id, enemyAir?.[i] ?? null, oneOf(req.enemyBomberN, i)), enemyAir?.[i]);
-  });
+  const sendAir = (ids, per, at, tm) => {
+    for (const i of airKept(ids, per)) {
+      based(room.addBomberOnTeam(tm, ids[i], at?.[i] ?? null, flightOf(ids, per, i)), at?.[i]);
+    }
+  };
+  sendAir(gunsFrom(req.allyBombers, maxB), req.allyBomberN, allyAir, team);
+  sendAir(gunsFrom(req.enemyBombers, maxB), req.enemyBomberN, enemyAir, 1 - team);
   // And the ships the chart laid alongside a harbour's quay start the
   // battle made fast there.
   for (const [list, at] of [[fleets.ally, allyAt], [fleets.enemy, enemyAt]]) {

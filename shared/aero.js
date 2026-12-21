@@ -498,6 +498,13 @@ export const HEAVY_AERO = {
   // stressed for two g and a little.
   // The Me 262s: a fighter's wing loading and two turbojets, so a fighter's
   // handling and a good deal more speed than anything else in the sky.
+  // The P-51D: a laminar-flow wing and a Merlin, as clean an aeroplane as
+  // the war produced, and stressed to eight g.
+  p51: {
+    mass: 4585, wing: 21.65, span: 11.28, clMax: 1.45, cd0: 0.0163,
+    thrust: 17000, vMax: 195, name: 'P-51D',
+    helix: 0.085, gLimit: 8.0,
+  },
   me262: {
     mass: 6400, wing: 21.7, span: 12.65, clMax: 1.40, cd0: 0.0210,
     thrust: 17600, vMax: 241, name: 'Me 262 A-1a',

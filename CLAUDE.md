@@ -348,6 +348,31 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   and other screens add it to the drawn pitch; a jump over 2 (a tail slide,
   a kulbit's wrap) is not blended.
 
+## Escorts (P-51D) and the bombing B-52 (21 Dec 2026)
+
+- The aircraft icon's dialog is "Commission Land-Based Aircraft", lists WWII,
+  Escorts, Modern, Premium (`BOMBER_ERAS`, `data-bera` in index.html).
+- `p51` (era `escort`, `escort: true`, shared/bombers.js): Tommy's "P-51
+  Mustang" (CC BY, credited), `KINDS.p51` in build/heavy-source.mjs (one
+  airscrew on the centreline; `muzzles` in meta, `MUZZLES.p51` in planes.js).
+  Flown as a heavy-squadron jet (`stepJet`, six .50s as `cannon`, `dp`):
+  `escortFoe` finds the nearest own heavy squadron (her charge) and the enemy
+  aircraft nearest it within `ESCORT_SWEEP`; with none she keeps station on
+  its flank (`escortPlace`), with no heavies she sweeps `ESCORT_FREE`.
+- Up to `ESCORT_MAX` (24) a side, apart from `BOMBER_MAX` heavies. The yard's
+  count is "Flight of 3" / "8 Aircraft"; `commissionEscort` (briefing.js)
+  tops up a part flight and always lays them in flights of three (a last one
+  of 1 or 2). Server: `airKept`/`flightOf` in server/setup.js.
+- B-52H (`stratofortress`): no more cruise missiles. A cell of three with
+  27 x 750 lb M117 each (`payload`, `bayAt`), laid as a stick like every
+  heavy's. build/b52-source.mjs cuts her bay out of her belly (`BAY`: doors
+  `doorL`/`doorR` about their hinges, the bay box); b52Model.js hangs the
+  doors, planekit `b52Bomber` hangs the 27 bombs (three rows, three abreast,
+  three tiers, bottom tier first to go), `liftTrims`, `rackKind: 'stick'`.
+  The ALCM code in sim.js stays, unused (`B.alcm`).
+- `build/heavyshot.html` takes `out=1` (outside, not walked aboard) with
+  `eyes=[[x,y,z,yaw,pitch]]` (yaw: the camera looks along (sin yaw, cos yaw)).
+
 ## AA rockets, ASW projectiles, underwater bursts (19 Dec 2026)
 
 - `aaRockets` on a ship's class (shared/ships.js): Hyuga's six 12 cm

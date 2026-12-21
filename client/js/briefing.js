@@ -6,7 +6,7 @@
 
 import { SHIP_CLASSES } from '../../shared/ships.js';
 import { BATTERIES } from '../../shared/batteries.js';
-import { BOMBERS, BOMBER_MAX } from '../../shared/bombers.js';
+import { BOMBERS, BOMBER_MAX, ESCORT_MAX, isEscort } from '../../shared/bombers.js';
 import {
   TIMES, WEATHERS, WEATHER, theatreFor, battlefieldSeed, battlefieldHalf,
 } from '../../shared/world.js';
@@ -24,7 +24,7 @@ export const FLEET_MAX = 25;
 // How many bomber squadrons a side may have on call. It lives in the bomber
 // catalogue with the machines it counts; re-exported here because the briefing
 // is where everything else this screen is bounded by is written down.
-export { BOMBER_MAX };
+export { BOMBER_MAX, ESCORT_MAX };
 
 const cycle = (arr, cur, step = 1) => {
   const i = arr.indexOf(cur);
@@ -287,14 +287,15 @@ export class Briefing {
     const tally = new Map();
     const each = this.bomberN(side);
     this.bombers(side).forEach((id, i) => {
-      const key = `${id}|${each[i]}`;
-      tally.set(key, (tally.get(key) || 0) + 1);
+      // Escort fighters are counted by the machine, not by the flight.
+      const key = isEscort(id) ? `${id}|e` : `${id}|${each[i]}`;
+      tally.set(key, (tally.get(key) || 0) + (isEscort(id) ? each[i] : 1));
     });
     return [...tally].map(([key, n]) => {
       const [id, per] = key.split('|');
       const b = BOMBERS[id];
       const name = b ? b.name : id;
-      const what = per === '1' ? ' (single)' : '';
+      const what = per === '1' ? ' (single)' : per === 'e' ? ' (aircraft)' : '';
       return `<li class="bomber-sqn" title="${name}${what}">`
         + `<span class="sqn-n">&times;${n}</span>${name}${what}</li>`;
     }).join('');
@@ -303,13 +304,49 @@ export class Briefing {
   /** Order a squadron onto one side's roster. The bomber yard calls this once a
    *  commander has looked her over. False if that side is already at strength. */
   commissionBomber(side, bomberId, count = 3) {
+    if (isEscort(bomberId)) return this.commissionEscort(side, bomberId, count) > 0;
     const list = this.bombers(side);
-    if (list.length >= BOMBER_MAX) return false;
+    if (list.filter((id) => !isEscort(id)).length >= BOMBER_MAX) return false;
     const each = this.bomberN(side);
     list.push(bomberId);
     each.push(count === 1 ? 1 : 3);
     this.render();
     return true;
+  }
+
+  /** How many escort fighters one side has on call, machines. */
+  escortCount(side) {
+    const each = this.bomberN(side);
+    return this.bombers(side).reduce((n, id, i) => n + (isEscort(id) ? each[i] : 0), 0);
+  }
+
+  /**
+   * Escort fighters onto one side's roster, `count` machines (three or
+   * eight), up to ESCORT_MAX a side. They go up in flights of three: a flight
+   * of that type left short by the last order is made up first, and the rest
+   * are flights of three, the last of them what is left over. Returns how
+   * many were taken on, 0 if the side is at strength.
+   */
+  commissionEscort(side, bomberId, count = 3) {
+    const list = this.bombers(side);
+    const each = this.bomberN(side);
+    let left = Math.min(Math.max(1, count | 0), ESCORT_MAX - this.escortCount(side));
+    if (left <= 0) return 0;
+    const took = left;
+    for (let i = 0; i < list.length && left > 0; i++) {
+      if (list[i] !== bomberId || each[i] >= 3) continue;
+      const add = Math.min(3 - each[i], left);
+      each[i] += add;
+      left -= add;
+    }
+    while (left > 0) {
+      const n = Math.min(3, left);
+      list.push(bomberId);
+      each.push(n);
+      left -= n;
+    }
+    this.render();
+    return took;
   }
 
   /**
@@ -569,7 +606,7 @@ export class Briefing {
     for (const side of ['ally', 'enemy']) {
       const list = Array.isArray(saved[`${side}Bombers`]) ? saved[`${side}Bombers`] : [];
       const per = Array.isArray(saved[`${side}BomberN`]) ? saved[`${side}BomberN`] : [];
-      const keep = list.map((id, i) => [id, per[i] === 1 ? 1 : 3]).filter(([id]) => typeof id === 'string' && BOMBERS[id]);
+      const keep = list.map((id, i) => [id, per[i] === 1 || (per[i] === 2 && isEscort(id)) ? per[i] : 3]).filter(([id]) => typeof id === 'string' && BOMBERS[id]);
       s[`${side}Bombers`] = keep.map(([id]) => id);
       s[`${side}BomberN`] = keep.map(([, n]) => n);
     }

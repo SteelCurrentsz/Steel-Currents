@@ -19,7 +19,7 @@ try {
   const sun = new THREE.DirectionalLight(0xfff4e2, 1.6); sun.position.set(30, 55, 40); scene.add(sun);
   const g = kit.heavyBomber(kind);
   scene.add(g);
-  const walk = q.get('cut') ? null : g.userData.aboard?.(true);
+  const walk = q.get('cut') || q.get('out') ? null : g.userData.aboard?.(true);
   if (q.get('cut')) g.userData.cutaway?.(true);
   const bay = +(q.get('bay') || 0);
   for (const d of g.userData.parts || []) if (d.open) d.node.rotation.z = d.open * bay;

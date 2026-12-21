@@ -203,6 +203,10 @@ const MUZZLES = {
   // MK 108s two over two, the U4's one MK 214 out past the tip.
   me262: [[-0.15, 0.1, 5.0], [0.15, 0.1, 5.0], [-0.15, -0.15, 5.0], [0.15, -0.15, 5.0]],
   me262u4: [[0, -0.05, 6.2]],
+  // The P-51D's six fifties, three in each wing, off her model's barrels
+  // (build/heavy-source.mjs `muzzles`), from her fuselage's centreline.
+  p51: [[-2.243, -0.52, 2.051], [-2.042, -0.538, 2.059], [-1.843, -0.549, 2.074],
+    [1.93, -0.549, 2.074], [2.128, -0.538, 2.059], [2.329, -0.52, 2.051]],
   // The A-10's GAU-8: the firing barrel on her centreline under her nose,
   // where the model has it.
   a10: [[0.06, 0.97, 8.15]],

@@ -5605,12 +5605,15 @@ HEAVY.stratofortress = {
   nacelles: [{ x: 10.5, fwd: 4.0, dy: -1.2 }, { x: 19.0, fwd: 3.4, dy: -1.0 }],
   finH: 8.0, finC: 7.0, tpZ: -20.0, tpSpan: 16.0,
   turrets: [],
-  bay: { z: 1.0, len: 8.0, wide: 1.8, deep: 1.6, n: 1, bombLen: 6.32, bombR: 0.31 },
+  bay: { z: 1.2, len: 8.8, wide: 2.44, deep: 1.95, n: 27, bombLen: 2.13, bombR: 0.2 },
 };
 
 // The Premium store's Me 262s: drawn off the owner's models (heavyModels.js)
 // and nothing else. No turrets, no bay and no inside to walk through: a
 // fighter's cockpit is one man's, and he is in it.
+// The P-51D escort fighter, off the owner's model: drawn the jets' way (no
+// turrets, bay or inside), with her one airscrew turning.
+HEAVY.p51 = { id: 'p51', jet: true, span: 11.28, cl: 1.0, turrets: [], bay: null };
 HEAVY.me262 = { id: 'me262', jet: true, span: 12.65, cl: 1.30, turrets: [], bay: null };
 HEAVY.me262u4 = { id: 'me262u4', jet: true, span: 12.65, cl: 1.30, turrets: [], bay: null };
 // And the A-10 and the AC-130, the same way: the Warthog with her load hung
@@ -5619,7 +5622,7 @@ HEAVY.a10 = { id: 'a10', jet: true, span: 17.53, cl: 1.50, turrets: [], bay: nul
 HEAVY.ac130 = { id: 'ac130', jet: true, span: 40.41, cl: 2.20, turrets: [], bay: null };
 
 /** The kinds this file can build, in the order the bomber yard steps them. */
-const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'stratofortress',
+const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers', 'p51', 'stratofortress',
   'me262', 'me262u4', 'a10', 'ac130'];
 
 /**
@@ -5776,15 +5779,43 @@ function b52Bomber() {
   const g = new THREE.Group();
   const p = b52Model();
   g.add(p);
+  const bay = p.userData.bay;
+  // Her twenty-seven M117s on their clips in her bay: three rows fore and
+  // aft, three abreast, three tiers deep. Listed top tier first, so the
+  // bottom tier -- nearest the doors -- is the first to go (see
+  // Heavies.batch, which lets them go from the last hung).
+  const rack = [];
+  if (bay) {
+    const zc = (bay.z0 + bay.z1) / 2, len = bay.z1 - bay.z0;
+    const bl = 2.13, r = 0.2;
+    for (const ty of [1.42, 0.9, 0.38]) {
+      for (const dz of [-1, 0, 1]) {
+        for (const dx of [-1, 0, 1]) {
+          const cr = new THREE.Group();
+          cr.position.set(dx * bay.x * 0.6, bay.y + ty, zc + dz * (len - bl - 0.3) / 2);
+          p.add(cr);
+          bomb(cr, bl, r);
+          rack.push(cr);
+        }
+      }
+    }
+  }
+  p.userData.rack = rack;
+  dressPlane(g);
   g.userData.plane = p;
   g.userData.props = [];
-  g.userData.rack = p.userData.rack;
-  g.userData.rackKind = 'alcm';
-  g.userData.parts = [];
+  g.userData.rack = rack;
+  g.userData.parts = p.userData.parts;
   g.userData.turrets = [];
   g.userData.kind = 'stratofortress';
-  fitOut(g, p, 'stratofortress', null);
-  g.userData.liftTrims = true;
+  g.userData.bayZ = bay ? (bay.z0 + bay.z1) / 2 : 1.2;
+  fitOut(g, p, 'stratofortress', bay);
+  // In battle her doors open and her bombs go, on every machine of the cell,
+  // each by herself, as every heavy's do.
+  if (bay && rack.length) {
+    g.userData.liftTrims = true;
+    g.userData.rackKind = 'stick';
+  }
   return g;
 }
 

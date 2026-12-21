@@ -660,7 +660,8 @@ async function build(kind, K) {
   const BODY = 0, GLASS = 1, PROP = 2, DOORL = 3, DOORR = 4, MOTOR = 5, GUN0 = 6;
   const GUNS = K.guns || [];
   const ENGINES = [];
-  for (const e of K.engines || []) for (const sx of [1, -1]) ENGINES.push(place([sx * e[0], e[1], e[2]]));
+  // One on her centreline (a single-engined fighter's) is not mirrored.
+  for (const e of K.engines || []) for (const sx of e[0] ? [1, -1] : [1]) ENGINES.push(place([sx * e[0], e[1], e[2]]));
   const nt = model.T.length / 3;
   const PIECE = new Int8Array(nt);
   const inBox = (c, b) => c[0] > b.x[0] && c[0] < b.x[1] && c[1] > b.y[0] && c[1] < b.y[1] && c[2] > b.z[0] && c[2] < b.z[1];
@@ -852,6 +853,8 @@ async function build(kind, K) {
   const META = {
     span: r3(hi[0] - lo[0]), length: r3(hi[2] - lo[2]),
     hubs: hubs.map((h) => h.map(r3)),
+    // Where each of her fixed guns' muzzles is (`muzzles`, model metres, turned), off her middle.
+    muzzles: K.muzzles ? K.muzzles.map((m) => place(K.turn(...m)).map(r3)) : undefined,
     turn: K.spin || 1,
     // Where each pylon is, under her: [x, y, z] off her middle, both sides.
     pylons: K.pylons ? Object.fromEntries(Object.entries(K.pylons).flatMap(([k, [x, y, z]]) => {
@@ -1300,6 +1303,34 @@ KINDS.ac130 = {
   guns: [],
   keep: 0.26,
   fine: 0.3,
+};
+
+// The P-51D Mustang, the escort fighter, off Tommy's "P-51 Mustang"
+// (CC BY 4.0, https://skfb.ly/o8Rtz): nose +z, up +y, gear already up in
+// its wells and her two 75-gallon drop tanks under her wings, as she flew
+// to Berlin. The model is drawn a little small (9.92 m across her tips for
+// 11.28), so she is put to her own span. Her six .50s' barrels stick out of
+// her leading edges; their muzzles are measured off the model (`muzzles`).
+const MUSTANG = 11.28 / 9.92;
+KINDS.p51 = {
+  src: 'p-51_mustang-balanced-compressed.glb',
+  credit: '"P-51 Mustang" by Tommy (CC BY 4.0)',
+  turn: (x, y, z) => [x * MUSTANG, y * MUSTANG, z * MUSTANG],
+  turnNormal: (x, y, z) => [x, y, z],
+  cl: 1.0, datum: [0, 0.15 * MUSTANG, 0],
+  glass: () => false,
+  // One Merlin, one four-bladed Hamilton Standard: the blades and the
+  // spinner are parts of their own ahead of her cowling.
+  engines: [[0, 0.165 * MUSTANG, 3.68 * MUSTANG]],
+  propPart: (p, m) => m === 0 && p.n <= 160 && p.lo[2] > 3.4 * MUSTANG,
+  propR: 1.6, hubR: 0.3, propKeep: 0.12,
+  muzzles: [
+    [-1.973, -0.307, 1.564], [-1.796, -0.323, 1.571], [-1.621, -0.333, 1.585],
+    [1.697, -0.333, 1.585], [1.871, -0.323, 1.571], [2.048, -0.307, 1.564],
+  ],
+  guns: [],
+  keep: 0.16,
+  fine: 0.05,
 };
 
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));

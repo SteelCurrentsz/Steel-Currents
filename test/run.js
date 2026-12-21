@@ -21015,7 +21015,7 @@ check('a turret trains inside its own arcs, and never through her own tail', () 
     const g = heavyBomber(kind);
     const turrets = g.userData.turrets;
     // The B-52H flies with no guns at all: her tail guns came out in 1991.
-    // The Me 262s' are fixed in their noses: nothing trains.
+    // The Me 262s' and the P-51's are fixed in their wings or noses: nothing trains.
     // A gunship's battery is laid by her fire control, not in turrets.
     if (!BOMBERS[kind].guns || BOMBERS[kind].cannon || BOMBERS[kind].gunship) { assert.equal(turrets.length, 0, `${kind} has guns she does not carry`); continue; }
     assert.ok(turrets.length > 0, `${kind} has no turrets at all`);
@@ -34244,13 +34244,13 @@ check('a squadron is ordered as a flight of three or a single machine, and flies
     enemyBombers: ['me262u4', 'stratofortress'], enemyBomberN: [1, 3] };
   crewBattle(room, req, (at) => { room.join(player, { name: 'You', classId: req.classId, team: 0, at }); return { team: player.team }; });
   const flown = room.state.bombers.map((b) => `${b.bomberId}:${b.team}:${b.count}`);
-  assert.deepEqual(flown, ['lancaster:0:1', 'me262:0:3', 'lancaster:0:3', 'me262u4:1:1', 'stratofortress:1:1'],
+  assert.deepEqual(flown, ['lancaster:0:1', 'me262:0:3', 'lancaster:0:3', 'me262u4:1:1', 'stratofortress:1:3'],
     `the squadrons flew as ${flown.join(', ')}`);
   // An order from before there was a choice is a flight of three.
   const old = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 5 });
   crewBattle(old, { ...req, allyBomberN: undefined, enemyBomberN: undefined },
     (at) => { old.join({ ...player, id: 'p2' }, { name: 'You', classId: req.classId, team: 0, at }); return { team: 0 }; });
-  assert.deepEqual(old.state.bombers.map((b) => b.count), [3, 3, 3, 3, 1]);
+  assert.deepEqual(old.state.bombers.map((b) => b.count), [3, 3, 3, 3, 3]);
   const yard = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   assert.ok(/id="bomber-count"/.test(yard) && /data-n="1"/.test(yard) && /data-n="3"/.test(yard),
     'the bomber yard has no flight-of-three or single choice');
@@ -34370,7 +34370,8 @@ check('Fleet VS Fleet captains bring premium hulls and their own bomber squadron
   mp.handle(b, { t: 'mpJoin', code, name: 'Baker' });
   mp.handle(b, { t: 'mpSide', team: 1 });
   mp.handle(a, { t: 'mpShip', classId: 'tillman' });
-  // Nonsense and too many are cut down; the B-52 and the AC-130 fly alone.
+  // Nonsense and too many are cut down; the AC-130 flies alone, a B-52 cell
+  // is three.
   mp.handle(a, { t: 'mpBombers', bombers: [{ id: 'me262', n: 3 }, { id: 'ac130', n: 3 }, { id: 'nope' }, { id: 'lancaster', n: 1 }, { id: 'fortress' }] });
   mp.handle(b, { t: 'mpBombers', bombers: [{ id: 'stratofortress' }] });
   const last = said.filter(([id, m]) => id === 'pa' && m.t === 'mpLobby').pop()[1];
@@ -34386,7 +34387,7 @@ check('Fleet VS Fleet captains bring premium hulls and their own bomber squadron
     assert.equal(mine.classId, 'tillman');
     const sq = (team) => st.bombers.filter((q) => q.team === team).map((q) => `${q.bomberId}:${q.count}`).sort();
     assert.deepEqual(sq(0), ['ac130:1', 'lancaster:1', 'me262:3']);
-    assert.deepEqual(sq(1), ['stratofortress:1']);
+    assert.deepEqual(sq(1), ['stratofortress:3']);
     for (const q of st.bombers) assert.ok(q.team === 0 ? q.z < 0 : q.z > 0, 'over her own end');
   } finally {
     for (const r of made) r.close();
@@ -34591,112 +34592,109 @@ const { loadB52, b52Ready } = await import('../client/js/render/b52Model.js');
 const { AIR_MISSILES: AIR_MSL } = await import('../shared/ships.js');
 await loadB52();
 
-check('the bomber yard has a WWII list and a Modern list, and the B-52H is the Modern one', () => {
-  assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Modern', 'Premium']);
+check('the bomber yard has WWII, Escorts, Modern and Premium lists, and the B-52H is the Modern one', () => {
+  assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Escorts', 'Modern', 'Premium']);
+  assert.deepEqual(bomberOrder('escort'), ['p51']);
   assert.deepEqual(bomberOrder('modern'), ['stratofortress']);
   assert.deepEqual(bomberOrder('premium'), ['me262', 'me262u4', 'a10', 'ac130']);
   assert.ok(bomberOrder('ww2').includes('lancaster') && !bomberOrder('ww2').includes('stratofortress'));
-  assert.equal(bomberOrder('ww2').length + bomberOrder('modern').length + bomberOrder('premium').length, BOMBER_ORDER.length);
+  assert.equal(BOMBER_ERAS.reduce((n, e) => n + bomberOrder(e.id).length, 0), BOMBER_ORDER.length);
   const b = BOMBERS.stratofortress;
   assert.equal(b.name, 'B-52H Stratofortress');
-  assert.equal(b.alcm.n, 20, 'she does not carry twenty cruise missiles');
-  assert.equal(b.alcm.internal + b.alcm.external, 20);
-  assert.equal(b.alcm.internal, 8, 'not eight on the rotary launcher');
-  assert.equal(b.alcm.external, 12, 'not twelve under the wings');
-  const K = AIR_MSL[b.alcm.kind];
-  assert.ok(K && K.nuclear && /W80-1/.test(K.warhead), 'her missile is not a nuclear AGM-86B');
+  // A bomber now, bombs in her bay, in cells of three.
+  assert.ok(!b.alcm && !b.flight, 'she still goes alone with cruise missiles');
+  assert.ok(b.payload > 10000 && /M117/.test(b.load), `her load is ${b.load}`);
+  assert.ok(Array.isArray(b.bayAt), 'her bombs leave from nowhere in her');
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  assert.ok(/data-bera="ww2"[^>]*>WWII/.test(html) && /data-bera="modern"[^>]*>Modern/.test(html), 'no WWII / Modern choice on the bomber icon');
+  assert.ok(/data-bera="ww2"[^>]*>WWII/.test(html) && /data-bera="escort"[^>]*>Escorts/.test(html)
+    && /data-bera="modern"[^>]*>Modern/.test(html), 'no WWII / Escorts / Modern choice on the aircraft icon');
+  assert.ok(/Commission Land-Based Aircraft/.test(html), 'the choice is not "Commission Land-Based Aircraft"');
   assert.ok(html.includes('https://skfb.ly/oLo8p') && html.includes('bohmerang') && html.includes('Boeing B-52 Stratofortress'),
     'the B-52 model is not credited');
+  assert.ok(html.includes('https://skfb.ly/o8Rtz'), 'the P-51 model is not credited');
 });
 
-check("the owner's B-52 is built at her own size with twelve missiles on her pylons", () => {
+check("the owner's B-52 is built at her own size with her bombs in her bay and doors that open", () => {
   assert.ok(b52Ready(), 'her model is not in');
   const g = heavyBomber('stratofortress');
   assert.ok(!g.userData.stub, 'she is still the stand-in');
-  assert.equal(g.userData.rack.length, 12, `there are ${g.userData.rack.length} missiles under her wings`);
-  assert.equal(g.userData.rackKind, 'alcm');
+  assert.equal(g.userData.rack.length, 27, `there are ${g.userData.rack.length} bombs in her bay`);
+  assert.equal(g.userData.rackKind, 'stick');
+  assert.ok(g.userData.liftTrims, 'her doors and bombs are not drawn per machine');
+  const doors = g.userData.parts.filter((d) => d.node && d.open);
+  assert.equal(doors.length, 2, 'she has no bay doors');
   const dim = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
   assert.ok(Math.abs(dim.x - 56.39) < 1, `she is ${dim.x.toFixed(2)} m across`);
   assert.ok(Math.abs(dim.z - 48.5) < 1, `she is ${dim.z.toFixed(2)} m long`);
+  // Opened, each door swings down below her belly.
+  g.updateMatrixWorld(true);
+  const shut = new THREE.Box3().setFromObject(doors[0].node).min.y;
+  for (const d of doors) d.node.rotation.z = d.open;
+  g.updateMatrixWorld(true);
+  const open = new THREE.Box3().setFromObject(doors[0].node).min.y;
+  assert.ok(open < shut - 0.6, `her door only came down ${(shut - open).toFixed(2)} m`);
+  // Her bombs hang in the bay, between the doors' hinges and over them.
+  const bay = g.userData.plane.userData.bay;
+  for (const cr of g.userData.rack) {
+    assert.ok(Math.abs(cr.position.x) < bay.x && cr.position.y > bay.y && cr.position.z > bay.z0 && cr.position.z < bay.z1,
+      'a bomb hangs outside her bay');
+  }
   // Nose forward: her glass is in the front half of her.
   const glass = g.userData.plane.children.find((o) => o.isMesh && o.material.transparent);
   const gb = new THREE.Box3().setFromObject(glass);
   assert.ok(gb.min.z > 10, 'her cockpit is not at her nose');
 });
 
-/** A B-52 sent at a fleet lying still. */
-function b52Run(seed = 5252) {
-  const world = generateWorld(seed, 'open_ocean');
+check('a B-52 cell opens her doors and lays her sticks on a fleet, as every heavy does', () => pinned(() => {
+  const world = generateWorld(5252, 'open_ocean');
   world.islands = [];
   const st = createState(world, { mode: 'deathmatch' });
   const a = addShip(st, { name: 'A', classId: 'iowa', team: 0, index: 0 });
   a.x = 0; a.z = 0; a.speed = 0;
-  const b = addShip(st, { name: 'B', classId: 'fletcher', team: 0, index: 1 });
-  b.x = 3000; b.z = -3000; b.speed = 0;
   const bm = addBomber(st, { bomberId: 'stratofortress', team: 1, x: 0, z: 6400, heading: Math.PI });
-  return { st, a, b, bm };
-}
-
-check('a B-52 goes alone, stands off and puts a nuclear cruise missile on each ship, and lives', () => pinned(() => {
-  const { st, a, b, bm } = b52Run();
-  assert.equal(bm.count, 1, 'she did not go alone');
-  assert.equal(bm.loads, 20, 'she did not go with twenty missiles');
-  let away = 0, nukes = 0, closest = Infinity;
-  const bursts = [];
+  assert.equal(bm.count, 3, 'she did not go as a cell of three');
+  assert.ok(bm.machines.every((m) => m.carry > 0), 'nothing in her bay');
+  const hp0 = a.hp;
+  let doors = false, away = 0;
   for (let i = 0; i < 30 * 150; i++) {
-    for (const e of step(st, 1 / 30)) {
-      if (e.e === 'alcmAway') away++;
-      if (e.e === 'nuke') { nukes++; bursts.push(e); }
-    }
-    for (const n of bursts) closest = Math.min(closest, Math.hypot(bm.x - n.x, bm.z - n.z));
-    if (!a.alive && !b.alive) break;
+    for (const e of step(st, 1 / 30)) if (e.e === 'sticksAway' && e.i === bm.id) away++;
+    if (bm.doors) doors = true;
   }
-  assert.ok(away >= 2, `${away} missiles left her`);
-  assert.ok(nukes >= 2, `${nukes} warheads went off`);
-  assert.ok(!a.alive && !b.alive, 'the fleet is still afloat');
-  assert.ok(bm.alive, 'she flew into her own burst');
-  assert.ok(closest > NUKE.air, `she was ${closest.toFixed(0)} m from a burst`);
-  assert.ok(bm.loads <= 20 - away, 'what left her was not taken off her');
+  assert.ok(doors, 'her doors never opened');
+  assert.ok(away >= 1, 'she laid no stick');
+  assert.ok(bm.machines.some((m) => m.dropped > 0), 'nothing left her bay');
+  assert.ok(!st.missiles.some((q) => q.bomber === bm.id), 'she fired a missile');
+  assert.ok(!a.alive || a.hp < hp0, 'her bombs did the Iowa no harm');
 }));
 
-check("a B-52's pilot locks a target and her cruise missile goes at that one; a lock off her nose is refused", () => pinned(() => {
-  const { st, b, bm } = b52Run(5254);
-  // The ship she was flown off, on her side, well out of it.
-  const own = addShip(st, { name: 'Own', classId: 'iowa', team: 1, index: 0 });
-  own.x = -20000; own.z = 20000; own.speed = 0;
-  for (const s of st.ships) s.spottedBy = [true, true];
-  // The Fletcher, off to one side of the Iowa she would take by herself.
-  assert.ok(dropStick(st, own, bm.id, { tk: 's', tg: b.id }), 'a locked release was refused');
-  const m = st.missiles.find((q) => q.bomber === bm.id);
-  assert.ok(m, 'no missile left her');
-  assert.equal(m.target, b.id, 'the missile did not go at what was locked');
-  // Something behind her cannot have been in her seeker.
-  bm.mslCool = 0;
-  const behind = addShip(st, { name: 'Astern', classId: 'fletcher', team: 0, index: 2 });
-  behind.x = 0; behind.z = 14000; behind.speed = 0;
-  behind.spottedBy = [true, true];
-  const n = st.missiles.length;
-  assert.ok(!dropStick(st, own, bm.id, { tk: 's', tg: behind.id }), 'a lock astern of her was taken');
-  assert.equal(st.missiles.length, n);
-}));
-
-check('a B-52 ordered onto an aeroplane fires a nuclear cruise missile at it, and it goes off in the air', () => pinned(() => {
-  const { st, bm } = b52Run(5253);
-  for (const s of st.ships) { s.x = 0; s.z = -6800; }
-  const foe = addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: -2000, heading: 0 });
-  foe.spottedBy = [true, true];
-  assert.ok(orderAttack(st, 1, 'bomber', bm.id, 'bomber', foe.id) > 0, 'she would not take an order onto an aeroplane');
-  let air = null;
-  for (let i = 0; i < 30 * 120 && !air; i++) {
-    for (const e of step(st, 1 / 30)) if (e.e === 'nuke' && e.y > 200) air = e;
+check('P-51 escorts come in flights of three, at most twenty-four a side, and go after the enemy near their bombers', () => pinned(() => {
+  const room = new Room({ name: 'T', mode: 'deathmatch', autoStart: false, seed: 5 });
+  const player = { id: 'p1', name: 'You', send: () => {} };
+  const ids = Array.from({ length: 11 }, () => 'p51');
+  const req = { classId: 'fletcher', allyClasses: [], enemyClasses: ['fletcher'], allies: 0, enemies: 1, botSkill: 'regular',
+    allyBombers: ['lancaster', ...ids], allyBomberN: [3, ...ids.map(() => 3)],
+    enemyBombers: ['p51'], enemyBomberN: [3] };
+  crewBattle(room, req, (at) => { room.join(player, { name: 'You', classId: req.classId, team: 0, at }); return { team: player.team }; });
+  const esc = room.state.bombers.filter((b) => b.bomberId === 'p51' && b.team === 0);
+  assert.equal(esc.reduce((n, b) => n + b.count, 0), 24, `${esc.reduce((n, b) => n + b.count, 0)} Mustangs flew`);
+  assert.ok(esc.every((b) => b.count <= 3), 'a flight of more than three');
+  assert.ok(room.state.bombers.some((b) => b.bomberId === 'lancaster' && b.team === 0), 'the escorts took the bombers\' places');
+  room.close?.();
+  // In the air: with her Lancasters, a Heinkel coming the other way.
+  const world = generateWorld(77, 'open_ocean');
+  world.islands = [];
+  const st = createState(world, { mode: 'deathmatch' });
+  addShip(st, { name: 'CV', classId: 'enterprise', team: 1, index: 0 }).z = 12000;
+  addBomber(st, { bomberId: 'lancaster', team: 0, x: 0, z: -3000, count: 3 });
+  const p51 = addBomber(st, { bomberId: 'p51', team: 0, x: 300, z: -3200, count: 3 });
+  const foe = addBomber(st, { bomberId: 'heinkel', team: 1, x: 0, z: 9000, count: 3 });
+  let fired = 0;
+  for (let i = 0; i < 30 * 120; i++) {
+    step(st, 1 / 30);
+    fired += st.bullets.filter((b) => b.bomber === p51.id && b.life === 0).length;
   }
-  assert.ok(air, 'no warhead went off in the air');
-  // And the shock goes out through the air round it.
-  for (let i = 0; i < 30 * 5; i++) step(st, 1 / 30);
-  assert.ok(!foe.alive, 'the aeroplane it was sent at is still flying');
-  assert.ok(bm.alive, 'she was caught in it herself');
+  assert.ok(fired > 20, `the Mustangs fired ${fired} rounds`);
+  assert.ok(foe.hp < foe.maxHp, 'the Heinkels were never hurt');
 }));
 
 check("a B-52's AGM-86B is a 5 kt warhead, under a third of the B-29's 16 kt bomb, and wrecks far less sea", () => {
