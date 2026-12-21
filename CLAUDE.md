@@ -600,6 +600,36 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
+## Hull damage: torn steel and gravity (21 Dec 2026, owner's asking)
+
+- No hit simply deletes plating any more. `render/crumple.js` (`Crumple`, on
+  every `ShipView` as `view.crumple`): `buckle` dishes and creases the plate
+  round a hit (two crease families, pucker, noise; armour gives less), `tear`
+  folds the steel that was in a hole back off its edge as petals (paint one
+  side, primer/soot the other, `Flaps` batch; a shell's fold in, a burst's
+  out: bombs, `blast`, `bombPen` call `holeAt(..., 'out', power)`), and
+  `crush` concertinas a bow or stern (`stove` with `smash`/`dent` near an end).
+  `loose(hole)` drops older petals a new hole cut away; `Flaps.take` hands
+  petals to whatever piece of her falls.
+- `render/shipfall.js` (`ShipFall`, `view.fall`): what stands on nothing falls.
+  Her upperworks (plating above `deckY - 0.8`) are laid out in 0.6 m cells
+  (`CELL`) from her plating as built (`before()` snapshots it at the first
+  hit); support floods up from the deck through full cells, reaching at most
+  `REACH` cells sideways from a column that stands (models are box soup, so
+  corner-sharing can't be used). Cells in a shader hole are empty; wire-thin
+  triangles (`WIRE`) hold nothing up but go with what they are tied to.
+  Cells held when she was whole that no longer are fall as rigid bodies of
+  her own triangles (`Body`: mass and inertia off the plate, contacts against
+  `surfaceUnder`, one-way so nothing climbs out of her structure, bounce,
+  friction, sleep, a dent and kink on landing, over the side and down). Cards
+  and merged fittings ride the cell under them (`riding`), petals and cut
+  edges left hanging off nothing fall or go (`orphans`, `Walls.hideWhere`).
+  Secondary and AA mountings whose deck went fall too (`dropObject`). The look
+  runs a little each frame (`BUDGET` 2.5 ms, `due()`), `SETTLE` s after hits.
+- `build/damageshot.html?ship=&case=tower|slab|shells|bomb|torp|bow|all&t=`
+  (static server on :8765; `az`, `el`, `dist`, `tz`, `ty`, `cuty`, `band`,
+  `bz`, `probe=1` for timings) shoots a hit ship after `t` seconds.
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,

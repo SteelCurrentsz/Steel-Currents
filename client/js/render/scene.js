@@ -31,6 +31,8 @@ import { Plating, holeRadius, wallStandIn } from './plating.js';
 import { holePlating, lineInside } from './shellholes.js';
 import { GPU } from './gpusafe.js';
 import { Fittings } from './pieces.js';
+import { Crumple } from './crumple.js';
+import { ShipFall } from './shipfall.js';
 import { Wreckage } from './wreckage.js';
 import { Debris } from './debris.js';
 import { Breakers } from './breakers.js';
@@ -744,6 +746,11 @@ function weld(parts) {
 }
 
 // Scratch, so a shell hit does not allocate.
+/** The same shape of damage at the same place on her, on every screen. */
+function seedAt(x, y, z) {
+  return (((Math.round(x * 13) * 73856093) ^ (Math.round(y * 13) * 19349663) ^ (Math.round(z * 13) * 83492791)) >>> 0) % 1000003;
+}
+
 const TMP = new THREE.Vector3();
 const TMP_AIM = new THREE.Vector3();
 
@@ -923,6 +930,12 @@ export class ShipView {
     // (see shellholes.js) -- after her fittings have been given their own
     // copies of her paint, which the holes are then cut into.
     this.holes = GPU.holeShader ? holePlating(this.plating.parts) : null;
+    // Her steel bending where it is hit, and torn back off the holes rather
+    // than vanishing (see crumple.js); and what is left standing on nothing
+    // coming down (see shipfall.js).
+    this.deckY = freeboardOf(this.cls);
+    this.crumple = new Crumple(this);
+    this.fall = new ShipFall(this);
     // The sea coming in through whichever of those holes it reaches. Made
     // when she is first holed; see opened.
     this.ocean = ocean;
@@ -1395,6 +1408,7 @@ export class ShipView {
   /** The rent itself, and what came out of it: see tearOut. */
   tearNow(lx, ly, lz, r, seed = 0, dx = 0, dz = 0, claw = false, rig = null, face = null) {
     if (this.rupture || !this.group.parent) return;
+    if (this.fall) { this.fall.before(); this.fall.poke(lx, ly, lz, r * 1.4); }
     const world = this.group.parent;
     this.group.updateMatrixWorld(true);
     // What is standing on the piece she has hold of comes away with it --
@@ -1556,6 +1570,7 @@ export class ShipView {
 
   /** Once a frame, after she is posed. The splashes what was thrown made. */
   stepRupture(dt) {
+    if (this.fall) this.fall.step(dt);
     // Work on her held over from a frame that had enough to do: one a frame.
     if (this.jobs && this.jobs.length) {
       const job = this.jobs.shift();
@@ -1766,10 +1781,30 @@ export class ShipView {
    * crumpled back on itself, a gash along her side. The plating goes where it
    * went, and what is behind it is her inside.
    */
-  stove(x, y, z, r, seed = 0) {
-    if (!this.plating) return 0;
+  stove(x, y, z, r, seed = 0, what = null) {
+    if (!this.plating || this.rupture) return 0;
+    if (this.fall) this.fall.before();
+    const half = this.cls.hull.length / 2;
+    // Her own stem driven into something: her bow (or her stern, going
+    // astern) crushed back on itself, concertina'd, twisted and dropped.
+    if (this.crumple && (what === 'smash' || what === 'dent') && Math.abs(z) > half * 0.55) {
+      this.crumple.crush(Math.sign(z), Math.min(half * 0.2, Math.max(0.6, r * 1.2)), seed);
+    }
+    // The plate round where she was struck stoved in and creased.
+    const near = this.plating.nearest(x, y, z, Math.max(7, r * 3));
+    const thick = near ? this.plateAt(near[1], near[2], near[4]) : 0.02;
+    if (near && this.crumple) {
+      this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.2,
+        { out: false, thick, seed, power: 1.5 });
+    }
     const went = this.plating.tear(x, y, z, r, seed);
+    if (went > 0 && near && this.crumple) {
+      // And her side torn open, the sheets of it bent in and hanging.
+      this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.15,
+        { out: false, thick, seed: seed + 3, power: 1, down: this.localDown() });
+    }
     if (went > 0) this.opened(x, y, z, r);
+    if (this.fall) this.fall.poke(x, y, z, r * 1.5);
     return went;
   }
 
@@ -1929,21 +1964,51 @@ export class ShipView {
    * Returns how much plating went, so the caller can tell a hit that opened
    * her up from one that burst against something already blown away.
    */
-  punch(wx, wy, wz, r, soft = 0.55, power = 0) {
+  punch(wx, wy, wz, r, soft = 0.55, power = 0, how = 'in') {
     if (!this.plating || this.rupture) return 0;
     const p = TMP.set(wx, wy, wz);
     this.group.updateMatrixWorld(true);
     this.group.worldToLocal(p);
-    // The hole, and nothing round it: nothing standing near it is thrown off
-    // her or blackened. What a hit does to her that can be seen is the
-    // explosion; what it does to her inside is on the damage board.
-    void power;
-    const went = this.plating.punch(p.x, p.y, p.z, r, soft);
+    const px = p.x, py = p.y, pz = p.z;
+    if (this.fall) this.fall.before();
+    // The plate round it buckled by the blow first -- dished, creased,
+    // dragged toward the hole -- so what is cut out is cut out of bent steel.
+    const near = this.plating.nearest(px, py, pz, Math.max(7, r * 3));
+    const out = how === 'out';
+    const seed = seedAt(px, py, pz);
+    let thick = 0.02;
+    if (near && this.crumple) {
+      thick = this.plateAt(near[1], near[2], near[4]);
+      this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r,
+        { out, thick, seed, power: 1 + Math.min(1, power * 0.1) });
+    }
+    // The hole, and the steel that was in it kept: not gone, but torn into
+    // tongues and folded back off its edge (see crumple.js).
+    const [went, got] = this.plating.take(() => this.plating.punch(px, py, pz, r, soft));
+    if (went > 0 && near && this.crumple) {
+      const paint = [0, 0, 0];
+      for (const k of got) { paint[0] += k.c[0]; paint[1] += k.c[1]; paint[2] += k.c[2]; }
+      const m = got.length || 1;
+      const thrown = this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.1, {
+        out, thick, seed, power: 1.2, down: this.localDown(),
+        paint: got.length ? [paint[0] / m, paint[1] / m, paint[2] / m] : null,
+      });
+      if (thrown.length) this.shed(thrown);
+    }
     // But what was standing on the plating that has gone has nothing under
     // it now, and it does not hang there: it falls.
-    if (went > 0) this.dropUnsupported(p.x, p.y, p.z, r);
-    if (went > 0) this.opened(p.x, p.y, p.z, r);
+    if (went > 0) this.dropUnsupported(px, py, pz, r);
+    if (went > 0) this.opened(px, py, pz, r);
+    if (went > 0 && this.fall) this.fall.poke(px, py, pz, r);
     return went;
+  }
+
+  /** Down, in her own frame: her heel and her trim, for steel hanging off her. */
+  localDown() {
+    this.group.updateMatrixWorld(true);
+    const q = this.group.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const d = new THREE.Vector3(0, -1, 0).applyQuaternion(q);
+    return [d.x, d.y, d.z];
   }
 
   /**
@@ -2067,7 +2132,7 @@ export class ShipView {
    * `dir` is the way the shell was going, in her frame, and `thick` the plate
    * it went through in metres -- off her armour where the battle did not say.
    */
-  holeAt(x, y, z, r, dir = null, thick = null) {
+  holeAt(x, y, z, r, dir = null, thick = null, how = 'in', power = 1) {
     // On her plating, not in the air beside it: the hit is reported off the
     // battle's box of her, and her real side can be a metre or two inboard.
     const near = this.plating.nearest(x, y, z, Math.max(6, r * 2.5));
@@ -2075,22 +2140,32 @@ export class ShipView {
     let [cx, cy, cz, nx, ny, nz] = near;
     // Facing out of her: against the shell, or failing that up off a deck
     // and outboard off a side.
-    const out = dir ? -(nx * dir[0] + ny * dir[1] + nz * dir[2])
+    const facing = dir ? -(nx * dir[0] + ny * dir[1] + nz * dir[2])
       : Math.abs(ny) > 0.6 ? ny : nx * cx;
-    if (out < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    if (facing < 0) { nx = -nx; ny = -ny; nz = -nz; }
     // Where it struck on that plate, not the middle of the nearest piece of
     // it, which on a long strip of side can be a metre away.
     const off = (x - cx) * nx + (y - cy) * ny + (z - cz) * nz;
     cx = x - nx * off; cy = y - ny * off; cz = z - nz * off;
     if (thick == null) thick = this.plateAt(cy, cz, ny);
+    if (this.fall) this.fall.before();
+    const out = how === 'out';
+    const seed = seedAt(cx, cy, cz);
+    // The plate round it buckled first: pushed in by a round that came in
+    // from outside, blown up and out by a burst under it, creased either way
+    // (see crumple.js). Kept inside the slab her shader cuts, so the plate
+    // that is meant to be gone does not come back out of the hole.
+    const slab = Math.max(0.9, r * 0.6) + Math.max(0.012, thick);
+    if (this.crumple) {
+      this.crumple.buckle([cx, cy, cz], [nx, ny, nz], r,
+        { out, thick, seed, power, limit: this.holes ? slab * 0.6 : Infinity });
+    }
     const old = this.holes
       ? this.holes.add(cx, cy, cz, r, nx, ny, nz, Math.max(0.012, thick)) : null;
-    // The plate round it dished in by the blow, and then its edge: torn and
-    // bent in, and as thick as she is there (see Walls in plating.js).
-    if (this.holes) {
-      this.plating.dent(cx, cy, cz, r * 2.6, Math.min(0.45, 0.05 + r * 0.1), [cx, cy, cz, nx, ny, nz]);
-      this.plating.ring(this.holes.list[this.holes.list.length - 1]);
-    }
+    const hole = this.holes ? this.holes.list[this.holes.list.length - 1] : null;
+    // Then its edge: torn and bent, and as thick as she is there (see Walls
+    // in plating.js).
+    if (this.holes) this.plating.ring(hole);
     // One that has dropped out of what her shaders hold is cut out of her
     // the old way, so it stays a hole.
     if (old) {
@@ -2098,8 +2173,20 @@ export class ShipView {
       this.plating.punch(old[0], old[1], old[2], old[3], 0.45);
     }
     if (!this.holes) this.plating.punch(x, y, z, r, 0.45);
+    // And the steel that was in it, torn into tongues and folded back off
+    // its edge -- in, or up and over -- painted side and primer side; a big
+    // burst tears some of it off altogether and throws it.
+    if (this.crumple) {
+      // Petals of older holes that hung off what this one took: off.
+      const loose = this.crumple.loose(hole, power * 0.4);
+      const thrown = this.crumple.tear([cx, cy, cz], [nx, ny, nz], r,
+        { out, thick, seed, hole, power, down: this.localDown() });
+      if (loose.length) thrown.push(...loose);
+      if (thrown.length) this.shed(thrown);
+    }
     this.dropUnsupported(cx, cy, cz, r);
     this.opened(cx, cy, cz, r, [nx, ny, nz]);
+    if (this.fall) this.fall.poke(cx, cy, cz, r);
     return 1;
   }
 
@@ -2244,7 +2331,9 @@ export class ShipView {
         const near = this.plating.nearest(side * beam * 0.5, y, z, 8);
         if (near) {
           const r = 1.4 + 2.6 * k;
+          if (this.fall) this.fall.before();
           if (this.plating.punch(near[0], near[1], near[2], r, 0.5) > 0) {
+            if (this.fall) this.fall.poke(near[0], near[1], near[2], r);
             this.dropUnsupported(near[0], near[1], near[2], r);
             this.opened(near[0], near[1], near[2], r);
           }
@@ -2653,6 +2742,8 @@ export class ShipView {
     if (this.rupture) this.rupture.dispose();
     if (this.tossed) this.tossed.dispose();
     if (this.clawTears) { for (const c of this.clawTears) c.dispose(); this.clawTears = null; }
+    if (this.fall) this.fall.dispose();
+    if (this.crumple) this.crumple.dispose();
     scene.remove(this.group);
     if (this.wakes) this.wakes.remove(this.wake);
     this.wake.dispose();
@@ -3173,6 +3264,16 @@ export class BattleScene {
   makeShipView(classId, team, isSelf) {
     const v = new ShipView(this.scene, classId, team, isSelf, this.ocean, this.q.plating,
       this.wakes, this.wreck);
+    // What her steel does when it comes down: the crash and the dust of it
+    // on her deck, the splash of it over her side (see shipfall.js).
+    v.fallFx = {
+      land: (x, y, z, speed, size) => {
+        const k = Math.min(1.8, 0.3 + size * 0.2) * Math.min(1, 0.3 + speed / 10);
+        this.effects.dust(x, y + 0.3, z, k);
+        if (speed > 4) this.effects.strike(x, y, z, 8 + Math.min(30, speed * 2));
+      },
+      splash: (x, z, speed, size) => this.effects.splashes.splash(x, z, 30 + speed * 3 + size * 25),
+    };
     // Monster One's breath lights the sea and the ships round her with a
     // light the battle has had from the start.
     const rig = v.group.userData.monster;

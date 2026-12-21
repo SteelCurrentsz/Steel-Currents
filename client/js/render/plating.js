@@ -384,7 +384,7 @@ function framing(x, y, z) {
  * plate) for a hole at (x, y, z) of radius r, in a plate facing n -- the same
  * sum as FRAG_CUT in shellholes.js, before its lip is added on.
  */
-function ringReach(x, y, z, r, n, u) {
+export function ringReach(x, y, z, r, n, u) {
   let s = (x * 0.137 + z * 0.071 + y * 0.29);
   s = (s - Math.floor(s)) * 6.2832;
   const lobe = Math.sin(u[0] * 5 + s) * Math.sin(u[1] * 4 + s * 1.7) * Math.sin(u[2] * 6 + s * 2.3)
@@ -399,7 +399,7 @@ function ringReach(x, y, z, r, n, u) {
 }
 
 /** Whether a point is inside the cut of a shader hole `h` ([x, y, z, r, nx, ny, nz, thick]), lip and all. */
-function inRing(h, px, py, pz) {
+export function inRing(h, px, py, pz) {
   const dx = px - h[0], dy = py - h[1], dz = pz - h[2];
   const off = dx * h[4] + dy * h[5] + dz * h[6];
   if (Math.abs(off) >= Math.max(0.9, h[3] * 0.6) + (h[7] || 0) + 0.6) return false;
@@ -591,6 +591,27 @@ class Walls {
     }
   }
 
+  /**
+   * Every slot whose first corner `test(x, y, z)` says hangs off nothing
+   * now (what it was the cut edge of has gone): folded away. Not freed: a
+   * ring may write it again.
+   */
+  hideWhere(test) {
+    const S = WALL_VERTS * 3;
+    let n = 0;
+    for (let slot = 0; slot < this.next; slot++) {
+      const o = slot * S;
+      const P = this.pos;
+      if (P[o] === 0 && P[o + 1] === 0 && P[o + 2] === 0) continue;
+      if (!test(P[o], P[o + 1], P[o + 2])) continue;
+      P.fill(0, o, o + S);
+      this.touch(slot);
+      n++;
+    }
+    if (n) this.flush();
+    return n;
+  }
+
   kill(slot) {
     if (slot < 0) return;
     this.pos.fill(0, slot * WALL_VERTS * 3, (slot + 1) * WALL_VERTS * 3);
@@ -647,7 +668,7 @@ class Walls {
 }
 
 /** The colour she is painted at a piece of plating, as near as can be said. */
-function paintOf(part, t) {
+export function paintOf(part, t) {
   const mesh = part.mesh;
   const geo = mesh.geometry;
   const mm = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;

@@ -22364,6 +22364,77 @@ check('a round that got in holes her, and one that did not only marks her', () =
   assert.ok(blastScale(0) > 0 && blastScale(1e9) <= 2.4);
 });
 
+check('steel tears and crumples, and what is left standing on nothing comes down', () => {
+  const scene = new THREE.Scene();
+  const view = new ShipView(scene, 'cleveland', 0, false);
+  view.group.updateMatrixWorld(true);
+  const P = view.plating;
+  const cls = SHIP_CLASSES.cleveland;
+  const deckY = view.deckY;
+  assert.ok(deckY > 2 && deckY < 15, `her deck is read at ${deckY}`);
+  // A bomb through her quarterdeck: a hole, and her deck plating torn up
+  // round it in petals, bent up and back off its edge.
+  const z = -cls.hull.length * 0.36;
+  const holes = view.holes ? view.holes.list.length : 0;
+  view.holeAt(0, deckY, z, 2.4, null, null, 'out', 1.3);
+  if (view.holes) assert.equal(view.holes.list.length, holes + 1, 'a bomb made no hole');
+  const F = view.crumple.flaps;
+  assert.ok(F && F.n >= 3, `a bomb tore ${F ? F.n : 0} petals of her deck`);
+  let up = 0;
+  for (let w = 0; w < F.n * F.pos.length / F.cap; w += 3) if (F.pos[w + 1] > deckY + 0.3) up++;
+  assert.ok(up > 0, 'a burst under her deck bent nothing of it up');
+  // A bow driven in: she is shorter there, crumpled, not cut off square.
+  const tip = (P) => { let m = -Infinity; for (const part of P.parts) for (let t = 0; t < part.count; t++) if (!part.dead[t]) m = Math.max(m, part.cent[t * 3 + 2]); return m; };
+  const before = tip(P);
+  view.stove(0, deckY * 0.4, cls.hull.length * 0.48, 4, 77, 'smash');
+  assert.ok(tip(P) < before - 0.5, `a smashed bow is ${(before - tip(P)).toFixed(2)} m shorter`);
+  // Her upperworks cut through a little above her deck: everything over the
+  // cut comes down under gravity, as her own steel, and lands.
+  const top = view.fall;
+  top.before();
+  let zc = 0, best = -Infinity;
+  for (const part of P.parts) for (let t = 0; t < part.count; t++) {
+    const o = t * 3;
+    if (Math.abs(part.cent[o]) < 3 && Math.abs(part.cent[o + 2]) < cls.hull.length * 0.3 && part.cent[o + 1] > best) { best = part.cent[o + 1]; zc = part.cent[o + 2]; }
+  }
+  const y0 = deckY + 2.5;
+  assert.ok(best > y0 + 3, `her upperworks reach only ${best.toFixed(1)} m`);
+  for (const part of P.parts) {
+    const ia = part.idx.array, pa = part.mesh.geometry.attributes.position.array;
+    for (let t = 0; t < part.count; t++) {
+      const o = t * 3;
+      const ys = [pa[ia[o] * 3 + 1], pa[ia[o + 1] * 3 + 1], pa[ia[o + 2] * 3 + 1]];
+      if (Math.max(...ys) < y0 || Math.min(...ys) > y0 + 1.2 || Math.abs(part.cent[o]) > 9 || Math.abs(part.cent[o + 2] - zc) > 9) continue;
+      part.dead[t] = 1; ia[o + 1] = ia[o]; ia[o + 2] = ia[o];
+    }
+  }
+  top.poke(0, y0, zc, 5);
+  const realNow = performance.now;
+  let clock = 0;
+  performance.now = () => clock;   // every frame has all the time it wants
+  try {
+    for (let i = 0; i < 60 * 8; i++) { clock += 1; view.stepRupture(1 / 60); }
+  } finally { performance.now = realNow; }
+  const fell = top.bodies.filter((b) => b.geo);
+  assert.ok(fell.length > 0, 'nothing came down when what held it up was cut away');
+  const big = fell.reduce((a, b) => (b.geo.index.count > a.geo.index.count ? b : a));
+  assert.ok(big.geo.index.count / 3 > 200, `what came down was ${big.geo.index.count / 3} triangles`);
+  assert.ok(big.mode !== 'air', 'it is still in the air after eight seconds');
+  // Nothing of her is left over the cut in the air.
+  const V = top.vox;
+  // (A plate still mostly fast to her beside the cut is left hanging off
+  // her, torn: only a little of what stood over the cut.)
+  let floating = 0, over = 0;
+  for (let c = 0; c < V.occ.length; c++) {
+    if (!V.wasJoined[c] || !V.was[c] || V.cy[c] * 0.6 < y0 + 1.2 || Math.abs(V.cz[c] * 0.6 - zc) > 9 || Math.abs(V.cx[c] * 0.6) > 9) continue;
+    over++;
+    if (V.occ[c] > 0 && !V.hold[c]) floating++;
+  }
+  assert.ok(over > 200, `only ${over} cells of her stood over the cut`);
+  assert.ok(floating < over * 0.1, `${floating} of the ${over} cells of her over the cut are left in the air`);
+  view.dispose(scene);
+});
+
 check('her upperworks have an inside, with a bridge in it', () => {
   // A bridge tower was a hollow shell: shoot the front off a Cleveland's
   // bridge and you were looking through her at the sky beyond, which is worse
