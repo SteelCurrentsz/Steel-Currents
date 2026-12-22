@@ -729,7 +729,8 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       names.forEach((nm, ai) => geo.setAttribute(nm, new THREE.BufferAttribute(new (A[ai].array.constructor)(out[ai]), A[ai].itemSize, A[ai].normalized)));
       o.geometry = geo;
     }
-    const lo0 = (p) => Math.max(p.y, keelY(tOf(p.z)) + 0.5);
+    // Where a face taken out whole is put, as a point: low in her, never over her deck.
+    const lo0 = (p) => Math.min(Math.max(p.y, keelY(tOf(p.z)) + 0.5), deckOver(tOf(p.z)) - 0.3);
     g.traverse((o) => {
       if (!o.isMesh) return;
       let inside = false;
@@ -785,7 +786,8 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     // Her insides kept under her decks as the model draws them: nothing of
     // them showing through where a deck steps down.
     buildInterior(g, { loa: LOA, shellAt: holdBottom ? heldShellAt : shellAt, keelY: (t) => keelY(t) + floor, sheer: deckOver, zAt, roofAt: surface.surfaceY,
-      openTop: (z) => deckOver((2 * z) / LOA) - 0.2 });
+      openTop: (z) => deckOver((2 * z) / LOA) - 0.2,
+      plating: skinning ? () => { const h = new THREE.Group(); STATIC.find(([n]) => n === 'hull')[1](h); return h; } : null });
     if (skinning) insideHer(g);
     mergeStatic(g, bySection(LOA));
     // After the weld, which knows nothing of a picture on a mesh.

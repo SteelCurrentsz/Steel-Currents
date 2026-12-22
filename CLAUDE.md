@@ -2006,6 +2006,9 @@ untouched.
   (`stepFlooding`: `ship.cells` a space, `ship.bhd` how hurt each bulkhead is,
   open past `BULKHEAD_OPENS`), the board, the penetration camera and the
   bulkheads drawn inside her model (interior.js; `insideOf` says whose).
+  Drawn ones are held to her real plating (`spanAt`) and begin above open
+  water between skegs (`undersideAt`); a skinned ship (Yamato, Satsumas) hands
+  over her plain hull to be measured (`plating` in krissShip.js).
 - `shared/hitlog.js`: her damage book. **Everything that strikes a ship must
   call `logHit(state, ship, kind, at, {...})` right after its damage**, `at` in
   her model's frame (waterline y 1; port is +x). A new weapon needs a kind in
