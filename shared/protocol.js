@@ -3,14 +3,16 @@
 
 import { soldierWire, barracksWire, squadWire } from './infantry.js';
 import { getClass } from './ships.js';
+import { compartmentsOf } from './bulkheads.js';
 import {
   torpedoVisible, SECTIONS, sectionVolume, gunState, sonarContact, sonarReach, sonarDeaf, dpMounts, lightGunState,
-  slotMask, machineSlot, MISSILE_CODE, vlsKinds, samKinds, planeRack, CHAFF_LOAD,
+  slotMask, machineSlot, MISSILE_CODE, vlsKinds, samKinds, planeRack, rackFired, CHAFF_LOAD,
   canCallEscort, escortStrength, dockState, fieldReport, integrityCategories, HOIST_WAIT,
 } from './sim.js';
 import { PARTS } from './airframe.js';
 import { lampWire } from './searchlights.js';
 import { monsterWire } from './monster.js';
+import { nose } from './launch.js';
 
 /** The part keys, in the order a hole report packs them. */
 const PART_KEYS = PARTS.map((p) => p.k);
@@ -22,6 +24,15 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const r2 = (v) => Math.round(v * 100) / 100;
+
+/** How full each of her watertight compartments is, in hundredths of what it holds up to her waterline. */
+function cellFill(ship, cls) {
+  const cells = compartmentsOf(cls).cells;
+  return cells.map((c, i) => {
+    const v = sectionVolume(cls, c.sec) * c.share;
+    return v > 0 ? Math.min(199, Math.round((ship.cells[i] / v) * 100)) : 0;
+  });
+}
 
 /**
  * One ship on the wire.
@@ -122,6 +133,11 @@ export function shipSnapshot(ship, full, state = null) {
       // is wanted is the sea creeping up her frames while you watch it.
       return v ? Math.round(Math.min(1, (c.wP + c.wS) / v) * 100) : 0;
     }),
+    // And in each of her watertight compartments, bow to stern (see
+    // bulkheads.js), in hundredths, with which bulkheads are hurt and how
+    // badly: only while there is any, as most ships are dry and sound.
+    ...(ship.cells && ship.flooding ? { cw: cellFill(ship, cls) } : {}),
+    ...(ship.bhd && ship.bhd.some((v) => v > 0.05) ? { bh: ship.bhd.map((v) => Math.round(v * 100)) } : {}),
     fr: SECTIONS.map((k) => Math.round(ship.sections[k.k].fire * 9)),
     // How far down into her each fire has got, in ninths, and which are out
     // but still hot -- left smouldering after a deep fire, and liable to
@@ -214,6 +230,15 @@ export function shipSnapshot(ship, full, state = null) {
   if (ship.fleet) s.fg = ship.fleet;
   if (full) {
     s.notch = ship.notch;
+    // How long her damage book is, so a screen that has missed some of it --
+    // one that came in late, or has only just taken her over -- asks for the
+    // rest; and what each source of damage has cost her, in tenths of a
+    // percent of her. See hitlog.js.
+    if (ship.logN) s.lg = ship.logN;
+    if (ship.hurtBy) {
+      s.hu = {};
+      for (const k in ship.hurtBy) s.hu[k] = Math.max(1, Math.round((ship.hurtBy[k] / Math.max(1, ship.maxHp)) * 1000));
+    }
     // How many orders her fleet has given her: a captain whose helm was put
     // over by an order to his fleet takes it up.
     if (ship.fleetSeq) s.fq = ship.fleetSeq;
@@ -515,14 +540,21 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
   // missile at three hundred feet is on every radar in the sea, and the
   // ship it is coming for has to be able to see it to do anything about it.
   const missiles = (state.missiles || []).map((m) => ({
-    i: m.id, x: r1(m.x), y: r1(m.y), z: r1(m.z), h: r3(m.heading), p: r3(m.pitch),
+    i: m.id, x: r2(m.x), y: r2(m.y), z: r2(m.z),
+    // The way it points, which while it is being turned over is not yet the
+    // way it is going.
+    h: r3(nose(m).h), p: r3(nose(m).p),
     k: MISSILE_CODE[m.kind] || 'h', tm: m.team, o: m.owner,
     // The ship it is laid on; an interceptor's quarry is in the air, not a ship.
     tg: m.tk === 'm' || m.tk === 'a' || m.tk === 'b' ? undefined : m.target,
     // Still aboard, on its rail: drawn in its box or its canister.
-    a: m.aboard ? 1 : undefined,
-    // How long since it left, for its booster's flame.
-    ag: m.aboard ? 0 : r1(m.age),
+    a: m.aboard && m.hold > 0 ? 1 : undefined,
+    // On its way up its tube; off an aeroplane.
+    u: m.in > 0 && !(m.hold > 0) ? 1 : undefined,
+    ar: m.air ? 1 : undefined,
+    // How long since it cleared it, for its motor, its wings and its booster
+    // dropping off (see launch.js).
+    ag: r2(Math.min(99, m.fl || 0)),
   }));
   // The depth charges going down. Everybody gets them, whoever dropped them:
   // eight charges going into the sea off a destroyer's quarter is eight
@@ -749,6 +781,13 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // The missiles still on her rails, kind by kind, to her own side: what
       // a pilot has to lock on and fire (see fireLocked).
       rk: p.team === team && (p.rack || p.standoff) ? rackWire(p) : undefined,
+      // And what has gone off her stations, to everybody: what is left
+      // hanging under her is there for anyone to see (see airstores.js).
+      rg: rackFired(p) || undefined,
+      // Two ships' Kamovs carry different missiles by the same load's name.
+      sk: p.type === 'ka27' && p.standoff ? p.standoff.kind : undefined,
+      // Her weapons bay open.
+      bo: p.bayUp > 0 ? 1 : undefined,
       // The salvos of flares and chaff left in her dispenser, on a modern
       // aeroplane, to her own side: what the pilot's chaff key counts down.
       cf: p.team === team && CHAFF_LOAD[p.type] ? (p.chaff ?? CHAFF_LOAD[p.type]) : undefined,

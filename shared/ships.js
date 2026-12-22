@@ -3084,10 +3084,10 @@ export const SHIP_CLASSES = {
         [-5.436, 10.456, 25.588, 0], [-5.436, 8.877, 26.011, 0], [-7.156, 10.456, 25.588, 0], [-7.156, 8.877, 26.011, 0],
       ],
       tubeElev: 0.26,
-      // The ends of her two Uragan arms, [across, up, along, stowed bearing]
+      // Her two Uragan arms' turntables, [across, up, along, stowed bearing]
       // (SOV_URAGAN): before her bridge, stowed forward, and on her hangar,
       // stowed aft.
-      rails: [[0, 13.405, 37.3, 0], [0, 10.209, -45.206, Math.PI]],
+      rails: [[0, 13.7, 35.35, 0], [0, 10.5, -43.26, Math.PI]],
       // What her own fire control is called, on the switch that holds it.
       fcs: 'SAM',
     },
@@ -3266,18 +3266,20 @@ export const SHIP_CLASSES = {
       // [across, up, along, bearing, elevation, kind]. The mouths of her
       // sixteen Vulcan tubes, as the model draws them (SLAVA_VULCAN in
       // slavaHull.data.js), each pointed forward and cocked fifteen degrees
-      // up; and under each of her eight S-300F hatches (SLAVA_S300), the eight
-      // rounds of its drum, each going straight up out of it.
+      // up; and in each of her eight S-300F drums (SLAVA_S300), the eight
+      // lids the model draws round it, a round under each, going straight up.
       tubes: [
         ...[52.523, 41.29, 30.058, 18.826].flatMap((z) => [8.729, 6.274, -6.325, -8.78].map((x) => [x, 13.435, z, 0, 0.262, 'vulcan'])),
         ...[[3.142, -34.894], [-3.154, -34.894], [3.142, -38.88], [-3.154, -38.88],
           [3.142, -42.867], [-3.154, -42.867], [3.142, -46.853], [-3.154, -46.853]]
-          .flatMap(([x, z]) => Array.from({ length: 8 }, () => [x, 9.2, z, 0, Math.PI / 2 - 0.02, 's300'])),
+          .flatMap(([x, z]) => Array.from({ length: 8 }, (_, i) => [+(x + 1.37 * Math.sin((i * Math.PI) / 4)).toFixed(3), 8.48,
+            +(z + 1.37 * Math.cos((i * Math.PI) / 4)).toFixed(3), 0, Math.PI / 2, 's300'])),
       ],
       tubeElev: 0.262,
-      // The tops of her two OSA-M launchers, [across, up, along, stowed
-      // bearing] (SLAVA_OSA): either side of her hangar, stowed outboard.
-      rails: [[5.68, 12.218, -63.941, Math.PI / 2], [-5.618, 12.218, -63.941, -Math.PI / 2]],
+      // Her two OSA-M launchers, [across, up, along, stowed bearing], each
+      // under the round cover the model draws in the deck either side of her
+      // quarterdeck: it comes up through it to fire and goes down again.
+      rails: [[5, 9.75, -71.2, Math.PI / 2], [-5, 9.75, -71.2, -Math.PI / 2]],
       // What her own fire control is called, on the switch that holds it.
       fcs: 'SAM',
     },
@@ -3479,8 +3481,9 @@ export const SHIP_CLASSES = {
       // The mouths of her Harpoon canisters, [across, up, along], each cocked
       // thirty-eight degrees up and pointed square out over her side.
       tubes: [
-        [3.693, 10.629, -34.674], [3.162, 9.872, -33.793], [3.693, 10.629, -33.793], [3.162, 9.872, -34.674],
-        [-3.749, 10.629, -35.681], [-3.218, 9.872, -36.562], [-3.749, 10.629, -36.562], [-3.218, 9.872, -35.681],
+        // The two racks cross: those pointing to port stand abaft those pointing to starboard.
+        [0.41, 10.56, -35.53], [0.94, 9.8, -36.41], [0.41, 10.56, -36.41], [0.94, 9.8, -35.53],
+        [-0.46, 10.56, -34.83], [-0.99, 9.8, -33.95], [-0.46, 10.56, -33.95], [-0.99, 9.8, -34.83],
       ],
       tubeElev: 0.656,
     },
@@ -3989,6 +3992,108 @@ export const SHIP_CLASSES = {
         { caliber: 40, label: '2-pdr', barrels: 8, rounds: 14400 },
         { caliber: 13, label: '0.5in', barrels: 4, rounds: 10000 },
         { caliber: 20, label: '20mm', barrels: 10, rounds: 24000 },
+      ],
+    },
+  },
+
+  deruyter: {
+    // HNLMS De Ruyter, the Royal Netherlands Navy's flagship in the East
+    // Indies and the only one of her class: seven 15 cm Bofors in three twin
+    // turrets and a single -- A on her forecastle and the single B over it, X
+    // over Y aft -- a round tower forward and one funnel. The Depression left
+    // her light, without torpedoes and with that odd seventh gun, but her five
+    // twin 40 mm Bofors on Hazemeyer's stabilised mountings, all of them on
+    // her after deckhouse, were the best anti-aircraft battery afloat. Rear
+    // Admiral Doorman led the Allied striking force in her at the Java Sea,
+    // where a torpedo from the Haguro sank her on the night of 27 February 1942.
+    //
+    // She is drawn from the model made for the game off her plan of 1941 (see
+    // deruyter.js and build/prepare-deruyter-hull.mjs), at her own size: 170.9
+    // m over all, 15.7 m across, floated 4.9 m deep.
+    id: 'deruyter',
+    name: 'De Ruyter',
+    fullName: 'HNLMS De Ruyter',
+    className: 'De Ruyter',
+    type: 'CL',
+    typeName: 'Light Cruiser',
+    nation: 'ned',
+    blurb: "Doorman's flagship at the Java Sea: seven fast six-inch guns, no torpedoes, and the best light flak of her day all in one nest aft.",
+    hull: {
+      funnels: [[0, 11.9, 23.6]], length: 170.9, beam: 15.7, draft: 4.92, superstructure: 1.1 },
+    hp: 20600,
+    // Thirty-two knots off sixty-six thousand horsepower and two shafts.
+    maxSpeed: 32 * KNOTS,
+    reverseSpeed: 8 * KNOTS,
+    accel: 1.3,
+    turnRate: 0.094,
+    rudderShift: 6.0,
+    speedLossInTurn: 0.19,
+    concealment: 10000,
+    fireDetectPenalty: 4000,
+    // She never had a set.
+    radarRange: 0,
+    repairCooldown: 80,
+    repairHeal: 0.09,
+    smokeCharges: 0,
+    // Two inches of belt, thinning to her ends, an inch and a fifth of deck
+    // and the same on her turrets, barbettes and conning tower.
+    armor: { belt: 50, deck: 30, citadel: 50, bow: 30, superstructure: 10 },
+    turrets: [
+      // Each where the model stands it: A on her forecastle, the single B
+      // superfiring over it, X on her upper deck over Y on her quarterdeck.
+      { id: 0, name: 'A', x: 0, z: 52.468, angle: 0, arc: 2.27, lift: [[-0.42, -0.32, -0.008], [0.32, 0.42, -0.008]], mask: [[-2.74, -2.64, 0.437], [-2.65, -2.62, 0.35], [-0.4, -0.21, -0.008], [-0.22, -0.16, 0], [-0.17, -0.06, -0.008], [-0.07, 0.07, 0], [0.06, 0.17, -0.008], [0.16, 0.22, 0], [0.21, 0.4, -0.008], [2.62, 2.65, 0.35], [2.64, 2.74, 0.437]], rest: 0, guns: 2, my: 8.27 },
+      { id: 1, name: 'B', x: 0, z: 42.084, angle: 0, arc: 2.27, rest: 0, guns: 1, my: 11.64 },
+      { id: 2, name: 'X', x: 0, z: -42.267, angle: Math.PI, arc: 2.27, rest: Math.PI, guns: 2, my: 8.39 },
+      { id: 3, name: 'Y', x: 0, z: -56.01, angle: Math.PI, arc: 1.65, lift: [[1.47, 1.53, 0.044], [1.52, 1.71, 0.053], [1.7, 1.76, -0.008], [-1.76, -1.7, -0.008], [-1.71, -1.52, 0.053], [-1.53, -1.47, 0.044]], mask: [[1.47, 1.55, 0.044], [1.54, 1.69, 0.053], [1.68, 1.74, -0.008], [3.09, -3.13, -0.008], [-1.74, -1.68, -0.008], [-1.69, -1.54, 0.053], [-1.55, -1.47, 0.044]], rest: Math.PI, guns: 2, my: 6.33 },
+    ],
+    gun: {
+      name: '15 cm/50 Bofors Mk 9', role: 'surface',
+      elev: { min: -0.1745, max: 1.047 },
+      // Pivot to muzzle on the model's turrets.
+      reach: 6.87,
+      caliber: 150, reload: 8.5, traverse: 0.29, range: 14500, sigma: 1.6,
+      shells: shells(150, 3150, 2250, 150, 900, 0.11),
+    },
+    // None: the money ran out before her tubes did.
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 3800, dps: 44,
+      guns: [
+        // Five twins on Hazemeyer's triaxially stabilised mountings, each with
+        // its own director, on the roof of her after deckhouse: a pair forward,
+        // a pair abaft it and one on her centreline facing astern.
+        { name: '40mm Bofors Mk III', caliber: 40, role: 'aa', reload: 0.24, range: 3800, piece: 'bofors',
+          elev: { min: -0.0873, max: 1.5708 },
+          mounts: [
+            { x: -3.8, z: -19.24, angle: -1.03, arc: 2.87, mask: [[2.36, 2.42, 0.786], [2.41, 2.47, 0.873], [2.46, 2.6, 0.524], [2.59, 2.72, 0.437], [2.71, 2.74, 0.035], [2.73, 2.84, 0.053], [2.83, 2.89, 0.035], [2.88, 3, 0.018], [2.99, 3.03, 0.035], [3.02, -2.81, 0.053], [-2.82, -2.8, -0.026], [-0.08, -0.06, 0], [-0.07, -0.02, 0.035], [-0.03, 0, 0.105], [-0.01, 0.01, 0.123], [0, 0.21, 0.35], [0.2, 0.22, 0.053], [0.21, 0.29, 0.035], [1.33, 1.36, -0.026], [1.35, 1.53, 0.035], [1.52, 1.65, 0.437], [1.64, 1.71, 0.524], [1.7, 1.81, 0.699], [1.8, 1.86, 0.786]], rest: -0.733, guns: 2, my: 14.38 },
+            { x: 3.8, z: -19.24, angle: 1.03, arc: 2.87, mask: [[-1.86, -1.8, 0.786], [-1.81, -1.7, 0.699], [-1.71, -1.64, 0.524], [-1.65, -1.52, 0.437], [-1.53, -1.35, 0.035], [-1.36, -1.33, -0.026], [-0.29, -0.21, 0.035], [-0.22, -0.2, 0.053], [-0.21, 0, 0.35], [-0.01, 0.01, 0.123], [0, 0.03, 0.105], [0.02, 0.07, 0.035], [0.06, 0.08, 0], [2.8, 2.82, -0.026], [2.81, -3.02, 0.053], [-3.03, -2.99, 0.035], [-3, -2.88, 0.018], [-2.89, -2.83, 0.035], [-2.84, -2.73, 0.053], [-2.74, -2.71, 0.035], [-2.72, -2.59, 0.437], [-2.6, -2.46, 0.524], [-2.47, -2.41, 0.873], [-2.42, -2.36, 0.786]], rest: 0.733, guns: 2, my: 14.38 },
+            { x: -3.8, z: -24.249, angle: -2.17, arc: 2.94, mask: [[1.16, 1.25, 0.786], [1.24, 1.29, 0.699], [1.28, 1.31, 0.611], [1.3, 1.34, 0.524], [1.33, 1.51, 0.437], [1.5, 1.57, 0.35], [1.56, 1.79, 0.035], [1.78, 1.81, -0.026], [2.06, 2.11, 0.018], [2.1, 2.16, 0.035], [2.15, 2.6, 0.053], [2.59, 2.63, -0.026], [2.73, 2.75, -0.017], [2.74, 2.84, 0], [2.83, 2.86, -0.026], [2.85, 2.98, -0.017], [-0.33, -0.04, 0.053], [-0.05, -0.02, 0.088], [-0.03, 0.01, 0.105], [0, 0.12, 0.35], [0.11, 0.19, 0.262], [0.18, 0.26, 0.035], [0.25, 0.28, 0.018], [0.61, 0.78, 0.786]], rest: -2.3736, guns: 2, my: 14.25 },
+            { x: 3.8, z: -24.249, angle: 2.17, arc: 2.94, mask: [[-0.78, -0.61, 0.786], [-0.28, -0.25, 0.018], [-0.26, -0.18, 0.035], [-0.19, -0.11, 0.262], [-0.12, 0, 0.35], [-0.01, 0.03, 0.105], [0.02, 0.05, 0.088], [0.04, 0.33, 0.053], [-2.98, -2.85, -0.017], [-2.86, -2.83, -0.026], [-2.84, -2.74, 0], [-2.75, -2.73, -0.017], [-2.63, -2.59, -0.026], [-2.6, -2.15, 0.053], [-2.16, -2.1, 0.035], [-2.11, -2.06, 0.018], [-1.81, -1.78, -0.026], [-1.79, -1.56, 0.035], [-1.57, -1.5, 0.35], [-1.51, -1.33, 0.437], [-1.34, -1.3, 0.524], [-1.31, -1.28, 0.611], [-1.29, -1.24, 0.699], [-1.25, -1.16, 0.786]], rest: 2.3736, guns: 2, my: 14.25 },
+            { x: 0, z: -27.303, angle: 3.14, arc: 2.89, mask: [[0.23, 0.45, 0.35], [0.44, 0.47, 0.262], [0.46, 0.62, 0.035], [0.61, 0.64, 0.018], [0.65, 0.71, 0.018], [0.7, 0.75, -0.026], [0.74, 0.78, -0.017], [0.77, 0.8, 0.018], [0.79, 0.96, 0.035], [0.95, 1.01, 0.07], [1, 1.04, 0.035], [1.03, 1.06, 0.018], [1.05, 1.13, -0.017], [1.14, 1.24, -0.026], [2.97, 3, -0.026], [2.99, 3.14, -0.017], [-3.14, -2.99, -0.017], [-3, -2.97, -0.026], [-1.24, -1.14, -0.026], [-1.13, -1.05, -0.017], [-1.06, -1.03, 0.018], [-1.04, -1, 0.035], [-1.01, -0.95, 0.07], [-0.96, -0.79, 0.035], [-0.8, -0.77, 0.018], [-0.78, -0.74, -0.017], [-0.75, -0.7, -0.026], [-0.71, -0.65, 0.018], [-0.64, -0.61, 0.018], [-0.62, -0.46, 0.035], [-0.47, -0.44, 0.262], [-0.45, -0.23, 0.35]], rest: Math.PI, guns: 2, my: 13.89 },
+          ] },
+        // Four twin half-inch Brownings: a pair high on her tower and a pair
+        // on her bridge wings.
+        { name: '0.5 in Browning', caliber: 13, role: 'aa', reload: 0.15, range: 1400, piece: 'mg',
+          mounts: [
+            { x: -1.55, z: 35.854, angle: -0.65, arc: 2.67, lift: [[2.94, 3, 0.437], [2.99, 3.03, 0.35], [-1.86, -0.46, 0.35], [1.89, 1.92, 0.262], [1.91, 1.95, 0.35], [1.94, 2.04, 0.437]], mask: [[2.94, 3.1, 1.397], [3.09, -3.11, 1.222], [-3.12, -3.09, 0.07], [-3.1, -3.04, 1.222], [-3.05, -3.02, 0.35], [-3.03, -2.95, 0.07], [-2.96, -2.87, 0.088], [-2.88, -2.8, 0.105], [-2.81, -2.71, 0.123], [-2.72, -2.6, 0.14], [-2.61, -2.36, 0.175], [-2.37, -2.22, 0.21], [-2.23, -2.15, 0.262], [-2.16, -0.07, 0.35], [-0.08, 0.03, 0.262], [0.02, 0.47, 0.21], [0.46, 0.62, 0.262], [0.61, 1.18, 0.35], [1.17, 1.34, 0.262], [1.33, 1.38, 0.175], [1.37, 1.39, 0.14], [1.38, 1.43, 0.088], [1.42, 1.48, 0.105], [1.47, 1.53, 0.088], [1.52, 1.58, 0.105], [1.57, 1.78, 0.088], [1.77, 1.79, 1.222], [1.78, 2.04, 1.397]], rest: -0.3142, guns: 2, my: 22.55 },
+            { x: 1.55, z: 35.854, angle: 0.65, arc: 2.67, lift: [[-2.04, -1.94, 0.437], [-1.95, -1.91, 0.35], [-1.92, -1.89, 0.262], [0.46, 1.86, 0.35], [-3.03, -2.99, 0.35], [-3, -2.94, 0.437]], mask: [[-2.04, -1.78, 1.397], [-1.79, -1.77, 1.222], [-1.78, -1.57, 0.088], [-1.58, -1.52, 0.105], [-1.53, -1.47, 0.088], [-1.48, -1.42, 0.105], [-1.43, -1.38, 0.088], [-1.39, -1.37, 0.14], [-1.38, -1.33, 0.175], [-1.34, -1.17, 0.262], [-1.18, -0.61, 0.35], [-0.62, -0.46, 0.262], [-0.47, -0.02, 0.21], [-0.03, 0.08, 0.262], [0.07, 2.16, 0.35], [2.15, 2.23, 0.262], [2.22, 2.37, 0.21], [2.36, 2.61, 0.175], [2.6, 2.72, 0.14], [2.71, 2.81, 0.123], [2.8, 2.88, 0.105], [2.87, 2.96, 0.088], [2.95, 3.03, 0.07], [3.02, 3.05, 0.35], [3.04, 3.1, 1.222], [3.09, 3.12, 0.07], [3.11, -3.09, 1.222], [-3.1, -2.94, 1.397]], rest: 0.3142, guns: 2, my: 22.55 },
+            { x: -4.4, z: 31.455, angle: -1.81, arc: 2.2, lift: [[-1.76, -1.7, 0.262], [-1.71, -0.37, 0.35], [-0.38, -0.32, 0.262]], mask: [[2.26, 2.35, 0.873], [2.34, 2.37, 0.123], [2.36, 2.44, -0.008], [2.43, 2.51, -0.026], [2.62, 2.68, 0.14], [2.67, 2.7, 0.105], [2.69, 2.74, 0.088], [2.73, 2.75, -0.008], [2.74, 2.77, -0.026], [2.76, 2.98, 0.611], [2.97, 3.05, 0.524], [3.04, 3.09, 0.262], [3.08, 3.1, 0.175], [3.09, 3.12, 0.123], [3.11, 3.14, 0.07], [3.13, -3.08, 0.105], [-3.09, -3.06, -0.008], [-3.07, -2.92, -0.026], [-2.86, -2.83, -0.008], [-2.84, -2.5, 0.105], [-2.51, -2.45, 0.088], [-2.46, -2.33, 0.105], [-2.34, -2.26, 0.123], [-2.27, -2.19, 0.14], [-2.2, -2.01, 0.175], [-2.02, -1.92, 0.21], [-1.93, -1.68, 0.262], [-1.69, -0.39, 0.35], [-0.4, -0.14, 0.262], [-0.15, -0.06, 0.21], [-0.07, 0.12, 0.175], [0.11, 0.19, 0.14], [0.18, 0.26, 0.123], [0.25, 0.28, 0.105], [0.27, 0.29, 0.262], [0.28, 0.42, 0.437]], rest: -0.6109, guns: 2, my: 12.52 },
+            { x: 4.4, z: 31.455, angle: 1.81, arc: 2.2, lift: [[0.32, 0.38, 0.262], [0.37, 1.71, 0.35], [1.7, 1.76, 0.262]], mask: [[-0.42, -0.28, 0.437], [-0.29, -0.27, 0.262], [-0.28, -0.25, 0.105], [-0.26, -0.18, 0.123], [-0.19, -0.11, 0.14], [-0.12, 0.07, 0.175], [0.06, 0.15, 0.21], [0.14, 0.4, 0.262], [0.39, 1.69, 0.35], [1.68, 1.93, 0.262], [1.92, 2.02, 0.21], [2.01, 2.2, 0.175], [2.19, 2.27, 0.14], [2.26, 2.34, 0.123], [2.33, 2.46, 0.105], [2.45, 2.51, 0.088], [2.5, 2.84, 0.105], [2.83, 2.86, -0.008], [2.92, 3.07, -0.026], [3.06, 3.09, -0.008], [3.08, -3.13, 0.105], [-3.14, -3.11, 0.07], [-3.12, -3.09, 0.123], [-3.1, -3.08, 0.175], [-3.09, -3.04, 0.262], [-3.05, -2.97, 0.524], [-2.98, -2.76, 0.611], [-2.77, -2.74, -0.026], [-2.75, -2.73, -0.008], [-2.74, -2.69, 0.088], [-2.7, -2.67, 0.105], [-2.68, -2.62, 0.14], [-2.51, -2.43, -0.026], [-2.44, -2.36, -0.008], [-2.37, -2.34, 0.123], [-2.35, -2.26, 0.873]], rest: 0.6109, guns: 2, my: 12.52 },
+          ] },
+      ],
+    },
+    // Her two Fokkers: see FITTED_SCOUTS.
+    planes: null,
+    datasheet: {
+      displacement: 7822,
+      aircraft: 0,
+      mainRounds: 1400,
+      torpedoesCarried: 0,
+      secondary: null,
+      tertiary: [
+        { caliber: 40, label: '40mm', barrels: 10, rounds: 20000 },
+        { caliber: 13, label: '0.5in', barrels: 8, rounds: 20000 },
       ],
     },
   },
@@ -6394,7 +6499,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -38, 28.7]], length: 247.85, beam: 33, draft: 9.6, superstructure: 1.45 },
+      funnels: [[0, -37.5, 23.8]], length: 247.85, beam: 33, draft: 9.6, superstructure: 1.45 },
     hp: 74500,
     // Thirty-two knots on her trials, out of four shafts; a long, fine hull
     // that turned wide.
@@ -6709,8 +6814,11 @@ export const SHIP_CLASSES = {
       mounts: [
         { id: 0, x: -12.252, z: -19.635, angle: 2.74, arc: 3.1, rest: 0, tubes: 3, my: 5.56,
           mask: [[-0.38, -2.85]] },
+        // Her port bank is its own drawing in the model, its tubes a little
+        // higher and further over than the starboard one's.
         { id: 1, x: 12.253, z: -19.635, angle: -2.74, arc: 3.1, rest: 0, tubes: 3, my: 5.56,
-          mask: [[2.85, 0.38]] },
+          mask: [[2.85, 0.38]],
+          launch: { eject: 12, stagger: 0.35, lanes: [-0.379, 0.282, 0.987], lie: 0.55, muzzle: 4.182, height: 5.78 } },
       ],
       // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'g7a',
@@ -7898,7 +8006,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 5.0, 27.5], [0, -13.0, 26.0]], length: 242, beam: 31.3, draft: 8.2, superstructure: 1.3 },
+      funnels: [[0, 11.7, 26], [0, -7.2, 24]], length: 242, beam: 31.3, draft: 8.2, superstructure: 1.3 },
     hp: 54000,
     maxSpeed: 28.3 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -9826,7 +9934,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -17.3, 32.5]], length: 207.26, beam: 28.1, draft: 9.0, superstructure: 1.4 },
+      funnels: [[0, -10.8, 25]], length: 207.26, beam: 28.1, draft: 9.0, superstructure: 1.4 },
     hp: 66000,
     // Twenty-seven and a half knots, and a short hull that turned tighter than
     // anything else in the battle line.
@@ -10108,7 +10216,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 15.5, 25.3], [0, -14.5, 24.9]],
+      funnels: [[0, -4.4, 26], [0, -29.5, 25.5]],
       length: 270.4 * BIG, beam: 33 * BIG, draft: 11 * BIG, superstructure: 1.35,
     },
     hp: 76200,
@@ -11048,10 +11156,10 @@ export const SHIP_CLASSES = {
       // two modules on her starboard bow sponson and two on her port sponson
       // amidships. Each goes straight up.
       tubes: [
-        [-23.88, 16.4, 76.2], [-23.38, 16.5, 77.9], [-22.48, 16.5, 80.3], [-21.88, 16.5, 81.9],
-        [31.32, 17.1, -9.6], [31.32, 17.1, -7.8], [31.32, 17.0, -4.2], [31.32, 17.0, -2.5],
-      ].flatMap(([x, y, z]) => [-1.05, -0.35, 0.35, 1.05]
-        .map((dx) => [+(x + dx).toFixed(3), +(y + 0.1).toFixed(3), z, 0, Math.PI / 2 - 0.02, 'aster15'])),
+        [-23.88, 16.49, 76.2, 1], [-23.38, 16.52, 77.9, 1], [-22.48, 16.57, 80.3, 1], [-21.88, 16.62, 81.9, 1],
+        [31.32, 17.16, -9.6, 0], [31.32, 17.15, -7.8, 0], [31.32, 17.1, -4.2, 0], [31.32, 17.08, -2.5, 0],
+      ].flatMap(([x, y, z, slant]) => [-0.94, -0.313, 0.313, 0.94]
+        .map((d) => [+(x + d * (slant ? 0.945 : 1)).toFixed(3), y, +(z - d * (slant ? 0.327 : 0)).toFixed(3), 0, Math.PI / 2, 'aster15'])),
       tubeElev: Math.PI / 2 - 0.02,
       // The tops of her six Sadrals, [across, up, along, stowed bearing,
       // kind] (CDG_MOUNTS.sadral): two to starboard aft and forward of her
@@ -11281,17 +11389,19 @@ export const SHIP_CLASSES = {
       },
       // [across, up, along, bearing, elevation, kind]: the hatch of each of
       // her Granits (KUZ_CELLS.granit) and of her Kinzhal drums
-      // (KUZ_CELLS.kinzhal), eight rounds a drum. Each goes straight up.
+      // (KUZ_CELLS.kinzhal), eight rounds a drum, turned one after another
+      // under the one small hatch off the drum's middle. A Kinzhal goes
+      // straight up; her Granits lie in tubes sloped sixty degrees.
       tubes: [
         ...[[-7.5, 18.88, 86], [-2.5, 18.89, 86], [2.5, 18.88, 86], [7.5, 18.89, 86],
           [-7.5, 19.11, 92], [-2.5, 19.11, 92], [2.5, 19.1, 92], [7.5, 19.11, 92],
           [-7.5, 19.4, 98], [-2.5, 19.41, 98], [2.5, 19.4, 98], [7.5, 19.41, 98]]
-          .map(([x, y, z]) => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'granit']),
+          .map(([x, y, z]) => [x, y, z, 0, 1.05, 'granit']),
         ...[[21.25, 17.88, 55], [21.25, 17.88, 58], [21.25, 17.88, 61], [18.75, 17.88, 55], [18.75, 17.77, 58], [18.75, 17.83, 61],
           [-18.9, 17.88, 56.3], [-18.9, 17.88, 59.4], [-18.9, 17.88, 62.5], [-21.1, 17.77, 56.3], [-21.1, 17.81, 59.4], [-21.1, 17.75, 62.5],
           [24.3, 18.71, -121.3], [24.3, 18.71, -118.3], [24.3, 18.71, -115.3], [22, 18.63, -121.3], [22, 18.56, -118.3], [22, 18.56, -115.3],
           [-23.6, 18.71, -119], [-23.6, 18.71, -116.5], [-23.6, 18.56, -114], [-26.1, 18.71, -119], [-26.1, 18.56, -116.5], [-26.1, 18.71, -114]]
-          .flatMap(([x, y, z]) => Array.from({ length: 8 }, () => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'kinzhal'])),
+          .flatMap(([x, y, z]) => Array.from({ length: 8 }, () => [+(x + Math.sign(x) * 0.62).toFixed(3), +(y + 0.1).toFixed(2), +(z + 0.46).toFixed(2), 0, Math.PI / 2, 'kinzhal'])),
       ],
       tubeElev: Math.PI / 2 - 0.02,
       rails: [],
@@ -15175,7 +15285,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnel comes out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -18, 28.0]], length: 246.4, beam: 27.8, draft: 9.0, superstructure: 1.35 },
+      funnels: [[0, -18, 26.4]], length: 246.4, beam: 27.8, draft: 9.0, superstructure: 1.35 },
     hp: 54000,
     // Thirty-three knots off a hundred and fifty thousand horsepower, out of
     // four shafts; and one rudder, which made her a long ship to turn.
@@ -18734,8 +18844,8 @@ export const SHIP_CLASSES = {
       mainRounds: 3200,
       secondary: { caliber: 127, label: '5"', barrels: 8, rounds: 2400 },
       tertiary: [
-        { caliber: 40, label: '40mm', barrels: 32, rounds: 38400 },
-        { caliber: 20, label: '20mm', barrels: 44, rounds: 105600 },
+        { caliber: 40, label: '40mm', barrels: 16, rounds: 19200 },
+        { caliber: 20, label: '20mm', barrels: 30, rounds: 72000 },
       ],
     },
   },
@@ -20587,7 +20697,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,-2,25]], length: 190.3, beam: 27, draft: 8.7, superstructure: 1.3 },
+      funnels: [[0, 4.7, 24]], length: 190.3, beam: 27, draft: 8.7, superstructure: 1.3 },
     hp: 50000,
     maxSpeed: 21.5 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -21143,7 +21253,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,10.5,19],[0,-9,18.5]], length: 178.5, beam: 19.9, draft: 5.9, superstructure: 1.2 },
+      funnels: [[0, 16.5, 19.5], [0, -11.8, 18.5]], length: 178.5, beam: 19.9, draft: 5.9, superstructure: 1.2 },
     hp: 26500,
     maxSpeed: 32.5 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -21221,7 +21331,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,0,22],[0,-12.5,22]], length: 179.2, beam: 18.8, draft: 6.9, superstructure: 1.2 },
+      funnels: [[0, 12.3, 20.5], [0, -4.8, 20]], length: 179.2, beam: 18.8, draft: 6.9, superstructure: 1.2 },
     hp: 28000,
     maxSpeed: 32.7 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -21570,7 +21680,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,-3,18]], length: 192.1, beam: 16.6, draft: 5.95, superstructure: 1.2 },
+      funnels: [[0, 3.3, 18]], length: 192.1, beam: 16.6, draft: 5.95, superstructure: 1.2 },
     hp: 22800,
     maxSpeed: 35 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -21825,7 +21935,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,12,21]], length: 186.2, beam: 20, draft: 6.15, superstructure: 1.2 },
+      funnels: [[0, 16, 18]], length: 186.2, beam: 20, draft: 6.15, superstructure: 1.2 },
     hp: 29000,
     maxSpeed: 31 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -21917,7 +22027,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,8,18],[0,-20,17.5]], length: 196.96, beam: 20.6, draft: 6.8, superstructure: 1.2 },
+      funnels: [[0, 16, 19], [0, -20, 17.5]], length: 196.96, beam: 20.6, draft: 6.8, superstructure: 1.2 },
     hp: 26500,
     maxSpeed: 35 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -22011,7 +22121,8 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [], length: 252, beam: 28.5, draft: 9.1, superstructure: 1.4 },
+      // Her oil-fired boilers' uptakes come out abaft the top of her pyramid.
+      funnels: [[0, -21, 40]], length: 252, beam: 28.5, draft: 9.1, superstructure: 1.4 },
     hp: 52000,
     maxSpeed: 32 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -22075,10 +22186,14 @@ Object.assign(SHIP_CLASSES, {
           length: 7.25, kill: 22, pk: 0.8, air: true,
         },
       },
-      // [across, up, along, bearing, elevation, kind].
+      // [across, up, along, bearing, elevation, kind], each at the hatch the
+      // model draws for it: twenty Granits before her bridge, in tubes sloped
+      // sixty degrees, and forward of them the twelve hatches of her S-300F
+      // drums, eight rounds turned one after another under each.
       tubes: [
-        ...[30, 26, 22, 18, 14].flatMap((z) => [-4.5, -1.5, 1.5, 4.5].map((x) => [x, 12.2, z, 0, 1.05, 'granit'])),
-        ...[80, 76, 72, 68, 64, 60].flatMap((z) => [-2.4, 2.4].flatMap((x) => Array.from({ length: 8 }, () => [x, 12.8, z, 0, Math.PI / 2 - 0.02, 's300']))),
+        ...[45.83, 42.26, 38.68, 35.08, 31.5].flatMap((z) => [-4.63, -1.75, 1.7, 4.57].map((x) => [x, 11.61, z, 0, 1.05, 'granit'])),
+        ...[[61.94, 11.33], [58.08, 11.24], [54.2, 11.14], [50.4, 11.06]].flatMap(([z, y]) => [-4.58, -1.46, 4.37]
+          .flatMap((x) => Array.from({ length: 8 }, () => [x, y, z, 0, Math.PI / 2, 's300']))),
       ],
       tubeElev: 1.05,
       fcs: 'SAM',
@@ -22514,7 +22629,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,4,23.6],[0,-26,23.6]], length: 277.8, beam: 35.9, draft: 10.5, superstructure: 1.4 },
+      funnels: [[0, 4, 23.6], [0, -19.6, 23.6]], length: 277.8, beam: 35.9, draft: 10.5, superstructure: 1.4 },
     hp: 82000,
     maxSpeed: 30 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -23414,7 +23529,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,-12,25]], length: 228, beam: 24.9, draft: 7.5, superstructure: 1.3 },
+      funnels: [[-4.5, -11, 24], [4.5, -11, 24]], length: 228, beam: 24.9, draft: 7.5, superstructure: 1.3 },
     hp: 42000,
     maxSpeed: 34 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -23820,7 +23935,7 @@ Object.assign(SHIP_CLASSES, {
     nation: 'ger',
     blurb: "Eight 38 cm guns on a cruiser's hull, sixteen 12.8 cm, and a bank of four tubes behind either side: the Kriegsmarine's last large cruiser.",
     hull: {
-      funnels: [[0,-8,22]], length: 252, beam: 28.2, draft: 9, superstructure: 1.3 },
+      funnels: [[0, 6.9, 18], [0, -21.9, 17.5]], length: 252, beam: 28.2, draft: 9, superstructure: 1.3 },
     hp: 56000,
     maxSpeed: 32 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -23954,7 +24069,7 @@ Object.assign(SHIP_CLASSES, {
     nation: 'ger',
     blurb: "Eight 30.5 cm guns in two quadruple turrets, sixteen 12.8 cm and eight tubes: a large cruiser built for speed and a broadside.",
     hull: {
-      funnels: [[0,-6,22]], length: 238, beam: 25.7, draft: 8.5, superstructure: 1.3 },
+      funnels: [[0, 0.5, 22]], length: 238, beam: 25.7, draft: 8.5, superstructure: 1.3 },
     hp: 50000,
     maxSpeed: 33 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -24214,7 +24329,7 @@ Object.assign(SHIP_CLASSES, {
     hybrid: true,
     blurb: "Six 46 cm guns forward and a flight deck aft: a hybrid battleship that fights with her turrets and strikes with her dive bombers.",
     hull: {
-      funnels: [[0,-23,30]], length: 263, beam: 37.0, draft: 10.5, superstructure: 1.45 },
+      funnels: [[0, -18.3, 28]], length: 263, beam: 37.0, draft: 10.5, superstructure: 1.45 },
     hp: 78000,
     maxSpeed: 28 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -24345,7 +24460,7 @@ Object.assign(SHIP_CLASSES, {
     nation: 'gbr',
     blurb: "Ten 5.25-inch dual-purpose guns in five turrets: the Royal Navy's anti-aircraft cruiser, built to take a convoy through to Malta.",
     hull: {
-      funnels: [[0,5,15],[0,-9,14.5]], length: 156.1, beam: 15.4, draft: 5.1, superstructure: 1.2 },
+      funnels: [[0, 3.7, 17], [0, -19.3, 17]], length: 156.1, beam: 15.4, draft: 5.1, superstructure: 1.2 },
     hp: 17000,
     maxSpeed: 32.25 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -25518,6 +25633,7 @@ const SCOUT_TYPES = {
   ro43: SHIP_CLASSES.morosini.planes,
   kor1: SHIP_CLASSES.soyuz.planes,
   arado: SHIP_CLASSES.bismarck.planes,
+  cxiw: { ...SHIP_CLASSES.soyuz.planes, type: 'cxiw' },
 };
 export const FITTED_SCOUTS = {
   repulse: { type: 'walrus', squadrons: 1, per: 2, run: [190.7, 1.726, 1.571, 18.3] },
@@ -25551,6 +25667,7 @@ export const FITTED_SCOUTS = {
   dunkerque: { type: 'loire', squadrons: 1, per: 2, run: [194.6, -2.546, -2.142, 22.2, 1] },
   algerie: { type: 'loire', squadrons: 1, per: 2, run: [134.8, 1.493, 1.571, 24.0, 1] },
   lorraine: { type: 'loire', squadrons: 1, per: 2, run: [179.8, -2.542, -2.242, 18.6, 1] },
+  deruyter: { type: 'cxiw', squadrons: 1, per: 2, run: [126.0, 1.195, 1.2, 29.9, 1] },
   kirov: { type: 'kor1', squadrons: 1, per: 2, run: [127.7, 1.207, 1.2, 27.3, 1] },
   hannover: { type: 'arado', squadrons: 1, per: 2, run: [127.4, 1.628, 1.571, 29.0] },
   scheer: { type: 'arado', squadrons: 1, per: 2, run: [125.5, 1.528, 1.443, 31, 1] },
@@ -25663,7 +25780,7 @@ for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp
  */
 export const COUNTRY_NAMES = {
   arg: 'Argentina', chn: 'China', fra: 'France', ger: 'Germany', gbr: 'Great Britain',
-  ita: 'Italy', jpn: 'Japan', sov: 'Soviet Union', usa: 'United States',
+  ita: 'Italy', jpn: 'Japan', ned: 'Netherlands', sov: 'Soviet Union', usa: 'United States',
 };
 
 /**
@@ -25680,7 +25797,7 @@ export function yardOrder(ids) {
     .map((x) => x.id);
 }
 
-export const SHIP_ORDER = yardOrder(['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
+export const SHIP_ORDER = yardOrder(['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'deruyter', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
   'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'montana', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2', 'yumihari',
   'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm']);
 

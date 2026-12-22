@@ -4,7 +4,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
-import { buildInterior, bySection } from './interior.js';
+import { buildInterior, bySection, insideOf } from './interior.js';
 import { sectionAt } from '../../../shared/sim.js';
 import { mergeStatic, weldLoose } from './merge.js';
 import { dressShip } from './textures.js';
@@ -218,6 +218,7 @@ const SCULPTED = {
   alaska: () => import('./alaska.js').then((m) => { KRISS.alaska = m.buildAlaska; }),
   desmoines: () => import('./desmoines.js').then((m) => { KRISS.desmoines = m.buildDesMoines; }),
   ajax: () => import('./ajax.js').then((m) => { KRISS.ajax = m.buildAjax; }),
+  deruyter: () => import('./deruyter.js').then((m) => { KRISS.deruyter = m.buildDeRuyter; }),
   borgia: () => import('./borgia.js').then((m) => { KRISS.borgia = m.buildBorgia; }),
   suzuya: () => import('./suzuya.js').then((m) => { KRISS.suzuya = m.buildSuzuya; }),
   yodo: () => import('./yodo.js').then((m) => { KRISS.yodo = m.buildYodo; }),
@@ -957,7 +958,9 @@ export function buildStandIn(classId) {
 }
 
 export function buildShipModel(classId) {
+  insideOf(classId);
   const built = buildModel(classId);
+  insideOf(null);
   armTubes(built, SHIP_CLASSES[classId] || SHIP_CLASSES.fletcher);
   armCatapults(built, classId);
   return built;

@@ -21,7 +21,9 @@
 // the plating off. That is what it is for.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { SECTIONS, sectionAt } from '../../../shared/sim.js';
+import { sectionAt } from '../../../shared/sim.js';
+import { SHIP_CLASSES } from '../../../shared/ships.js';
+import { compartmentsOf } from '../../../shared/bulkheads.js';
 import { box, cyl, tubeZ, tubeX } from './shipkit.js';
 import { interiorModel } from './interiorModel.js';
 
@@ -177,7 +179,7 @@ function platform(g, m, hull, y, t0, t1, inset = 0.10, steps = 26) {
  * right. Open her up and the bulkhead you are looking at is the one the
  * flooding stopped at.
  */
-function bulkhead(g, m, hull, t, yTop, steps = 14) {
+function bulkhead(g, m, hull, t, yTop, tris = null, steps = 14) {
   const z = hull.zAt ? hull.zAt(t, 0) : (t * hull.loa) / 2;
   const keel = hull.keelY(t);
   // A transverse bulkhead is a flat plane at one distance along her, but a
@@ -219,7 +221,26 @@ function bulkhead(g, m, hull, t, yTop, steps = 14) {
   for (let i = halves.length - 2; i >= 0; i--) {
     if (ys[i] < 0) halves[i] = Math.min(halves[i], halves[i + 1]);
   }
-  for (let i = 0; i < halves.length; i++) {
+  // And held to the plating itself, both sides, where her lines are fuller
+  // than she is; and begun above any open water under her there. Between a
+  // pair of skegs, or in the tunnel of a flat stern, her section is not one
+  // shape but two with the sea between them, and a bulkhead cut to the
+  // outside of it stood in that sea for anyone alongside to look at.
+  let first = 0;
+  if (tris) {
+    const slab = slabsOf(tris).get(Math.floor(z));
+    for (let i = 0; i < halves.length; i++) {
+      for (const dy of [-0.25, 0, 0.25]) {
+        const sp = spanAt(tris, slab, ys[i] + dy * rise, z);
+        if (sp) halves[i] = Math.max(0, Math.min(halves[i], sp.hi - 0.2, -sp.lo - 0.2));
+      }
+      for (const f of [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9]) {
+        if (undersideAt(tris, slab, f * halves[i], z) > ys[i] + 0.15) { first = i + 1; break; }
+      }
+    }
+    if (first > halves.length - 3 || halves[halves.length - 1 - 2] < 0.4) return null;
+  }
+  for (let i = first; i < halves.length; i++) {
     const y = ys[i];
     const half = halves[i];
     const a = n;
@@ -370,6 +391,18 @@ function fits(hull, t0, t1, y0, y1) {
  * the screws. It is laid out to the machinery space the hull actually has, so
  * a destroyer gets two boilers to a battleship's eight.
  */
+/** Where her machinery (see `machinery`) leaves room for a bulkhead across her, aft to forward. */
+function machineryGaps(hull) {
+  const z0 = zOf(hull, -0.20), z1 = zOf(hull, 0.20);
+  const len = z1 - z0;
+  const bz1 = z0 + len * 0.62;
+  const rows = Math.max(1, Math.round(Math.max(2, Math.min(8, Math.round(hull.loa / 34))) / 2));
+  const out = [];
+  for (let i = 0; i < rows; i++) out.push(z0 + ((bz1 - z0) * i) / rows);
+  out.push(bz1 + 0.6, z1);
+  return out;
+}
+
 function machinery(g, hull, sole, top) {
   const t0 = -0.20;
   const t1 = 0.20;
@@ -1027,6 +1060,39 @@ function spanAt(tris, list, y, z) {
   return hi < lo ? null : { lo, hi };
 }
 
+/** Her plating filed by the metre of her length it stands in, once. */
+function slabsOf(tris) {
+  if (!tris.slabs) {
+    const m = new Map();
+    for (let i = 0; i < tris.length; i += 9) {
+      const a = tris[i + 2], b = tris[i + 5], c = tris[i + 8];
+      for (let k = Math.floor(Math.min(a, b, c)); k <= Math.floor(Math.max(a, b, c)); k++) {
+        let l = m.get(k);
+        if (!l) m.set(k, l = []);
+        l.push(i);
+      }
+    }
+    tris.slabs = m;
+  }
+  return tris.slabs;
+}
+
+/** How low her plating comes straight under one spot of her: -Infinity where there is none to say. */
+function undersideAt(tris, list, x, z) {
+  let low = Infinity;
+  for (const i of list || []) {
+    const ax = tris[i], az = tris[i + 2], bx = tris[i + 3], bz = tris[i + 5], cx = tris[i + 6], cz = tris[i + 8];
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(d) < 1e-9) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const y = u * tris[i + 1] + v * tris[i + 4] + (1 - u - v) * tris[i + 7];
+    if (y < low) low = y;
+  }
+  return low === Infinity ? -Infinity : low;
+}
+
 /**
  * Whether her plating closes round a block standing from `x0` to `x1` across
  * her, at heights `ys` and stations `zs` -- asked of the plating itself, both
@@ -1035,22 +1101,10 @@ function spanAt(tris, list, y, z) {
  * of bunks in, and the bunks are left out rather than stood in the air.
  */
 function enclosed(tris, x0, x1, ys, zs) {
-  const SLAB = 1;
-  if (!tris.slabs) {
-    const m = new Map();
-    for (let i = 0; i < tris.length; i += 9) {
-      const a = tris[i + 2], b = tris[i + 5], c = tris[i + 8];
-      for (let k = Math.floor(Math.min(a, b, c) / SLAB); k <= Math.floor(Math.max(a, b, c) / SLAB); k++) {
-        let l = m.get(k);
-        if (!l) m.set(k, l = []);
-        l.push(i);
-      }
-    }
-    tris.slabs = m;
-  }
+  const slabs = slabsOf(tris);
   for (const z of zs) {
     for (const y of ys) {
-      const sp = spanAt(tris, tris.slabs.get(Math.floor(z / SLAB)), y, z);
+      const sp = spanAt(tris, slabs.get(Math.floor(z)), y, z);
       if (!sp || sp.lo > x0 - 0.25 || sp.hi < x1 + 0.25) return false;
     }
   }
@@ -1402,6 +1456,11 @@ function copyInside(src) {
   return src.clone(true);
 }
 
+// (Her bulkheads are her class's, and the lines do not say which that is: see insideOf.)
+let buildingClass = null;
+/** Say which class the ship now being built is, so she is given her own bulkheads. */
+export function insideOf(classId) { buildingClass = classId; }
+
 /**
  * Build the whole of the inside of a hull.
  *
@@ -1410,6 +1469,7 @@ function copyInside(src) {
  * every hull in the yard already has for building her plating.
  */
 export function buildInterior(g, hull) {
+  const given = hull;
   // Fitted to the plating she is actually drawn with, not to the lines alone.
   //
   // Every hull carries a set of lines -- shellAt, keelY, sheer -- and the
@@ -1436,7 +1496,10 @@ export function buildInterior(g, hull) {
   // joins it. So the insides are worked out once for each set of plating and
   // every later ship of the class is given her own copy of them.
   const tris = platingTriangles(g);
-  const key = globalThis.__INSIDE_TRACE ? null : insideKey(tris, hull);
+  const cls = SHIP_CLASSES[buildingClass];
+  const bulkheads = cls ? compartmentsOf(cls).heads.map((h) => h.z)
+    : [0.87, 0.6, 0.4, 0.2, 0, -0.2, -0.41, -0.62, -0.92].map((t) => (t * hull.loa) / 2);
+  const key = globalThis.__INSIDE_TRACE ? null : `${insideKey(tris, hull)}:${bulkheads.map((z) => z.toFixed(1))}`;
   const kept = key && INSIDES.get(key);
   if (kept) {
     const inside = copyInside(kept.inside);
@@ -1479,17 +1542,26 @@ export function buildInterior(g, hull) {
   }
   const machTop = levels[0];
 
-  // Her bulkheads, at the divisions the damage model is written in.
-  for (const s of SECTIONS) {
-    if (s.from === null) continue;
-    for (const t of [s.from, s.to]) {
-      if (t <= -0.99 || t >= 0.99) continue;
-      bulkhead(inside, M.bulkhead, hull, t, hull.sheer(t));
-    }
+  // Her bulkheads, every one she is divided by: the same ones that hold the
+  // sea back in the battle and stand on the damage board (bulkheads.js). One
+  // that comes in the middle of a boiler or a turbine set is drawn at the end
+  // of it, a metre or two along, as the men who built her would have put it.
+  // Measured off her plating, which for a ship in a painted skin is not in
+  // the group yet: she hands her plain hull over to be measured instead.
+  const side = given.plating ? platingTriangles(given.plating()) : tris;
+  const gaps = machineryGaps(hull);
+  const stood = [];
+  for (const at of bulkheads) {
+    let z = at;
+    if (gaps.length && z > gaps[0] - 1 && z < gaps[gaps.length - 1] + 1) z = gaps.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
+    if (stood.some((q) => Math.abs(q - z) < 1)) continue;
+    const t = stationAt(hull, z, 0);
+    if (t <= -0.985 || t >= 0.985) continue;
+    // Not where she has no depth to stand one in: over her counter.
+    if (hull.sheer(t) - hull.keelY(t) < 1.5) continue;
+    stood.push(z);
+    bulkhead(inside, M.bulkhead, hull, t, hull.sheer(t), side);
   }
-  // And the collision bulkhead, which is the one right forward that a ship is
-  // meant to be able to steam home behind.
-  bulkhead(inside, M.bulkhead, hull, 0.78, hull.sheer(0.78));
 
   // What is between her decks everywhere else: the minor bulkheads that make
   // mess decks, stores and passageways out of one long space, and the ladders

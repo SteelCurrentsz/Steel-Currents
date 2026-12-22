@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset=utf8><link rel="stylesheet" href="/client/css/style.css">
+<style>body{margin:0;background:#0c1a26;overflow:auto}.conn-panel.wide{width:min(var(--w,430px),96vw)!important}.conn-panel{position:static!important;transform:none!important;max-height:none!important;margin:8px;--cp-bottom:0px}</style></head>
+<body><div class="conn-panel wide"><div class="conn-panel-head"><span>DAMAGE</span><span class="conn-panel-sub"></span></div><div class="conn-panel-body" id="b"></div></div><script type="module">
+// The damage board after a real battle, for looking at: ?ship=iowa&by=yamato
+// &secs=120&torp=1&bombs=3&spin=&tilt=&zoom=&pick=<hit number>. The battle is
+// fought here by the simulation; window.__ready once it is drawn.
+window.__err = null;
+try {
+  const q = new URL(location).searchParams;
+  if (q.has('wide')) document.body.style.setProperty('--w', q.get('wide') + 'px');
+  const N = (k, d) => (q.has(k) ? parseFloat(q.get(k)) : d);
+  const id = q.get('ship') || 'iowa', by = q.get('by') || 'yamato';
+  const sim = await import('/shared/sim.js');
+  const { generateWorld } = await import('/shared/world.js');
+  const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const { shipSnapshot } = await import('/shared/protocol.js');
+  const { setHitboxes } = await import('/shared/hitbox.js');
+  const { HITBOXES } = await import('/client/js/render/hitboxes.data.js').catch(() => ({}));
+  if (HITBOXES && setHitboxes) setHitboxes(HITBOXES);
+  const { loadShips } = await import('/client/js/render/ships.js');
+  await loadShips([id]);
+  const { DamageBoard } = await import('/client/js/render/damageboard.js');
+  const { HitBook } = await import('/client/js/hitbook.js');
+  const { Hud: HUD } = await import('/client/js/hud.js');
+  const { Battle: Game } = await import('/client/js/game.js');
+  const world = generateWorld(4242, 'open_ocean'); world.islands = [];
+  const st = sim.createState(world, { mode: 'deathmatch' });
+  const a = sim.addShip(st, { name: 'A', classId: by, team: 0, index: 0 });
+  const b = sim.addShip(st, { name: 'B', classId: id, team: 1, index: 0 });
+  a.x = N('x', 7000); a.z = 0; a.heading = 0; b.x = 0; b.z = 0; b.heading = N('head', 0);
+  const c = N('torp', 0) ? sim.addShip(st, { name: 'C', classId: 'shimakaze', team: 0, index: 1 }) : null;
+  if (c) { c.x = -1500; c.z = 0; c.heading = 0; }
+  const book = new HitBook();
+  const take = (evs) => { for (const e of evs) if (e.e === 'dmg' && e.ship === b.id) book.add(b.id, e.h); };
+  const secs = N('secs', 90);
+  const L = b.hullLen || SHIP_CLASSES[id].hull.length;
+  for (let n = 0; n < secs * 30 && b.alive; n++) {
+    a.aimX = b.x; a.aimZ = b.z + ((Math.floor(n / 300)) % 9 - 4) * L * 0.09;
+    if (n > 60 && n % 60 === 0) sim.fireGuns(st, a);
+    if (n === 600) for (let k = 0; k < N('bombs', 0); k++) sim.bombHit(st, b, a, 'fwd,mid,aft'.split(',')[k % 3], 1, SHIP_CLASSES.enterprise.planes);
+    if (c && n % 60 === 30) { c.aimX = b.x; c.aimZ = b.z; sim.fireTorpedoes(st, c); }
+    take(sim.step(st, sim.DT));
+  }
+  window.__st = { st, a, b, book };
+  const hud = Object.create(HUD.prototype);
+  hud.el = { connBody: document.getElementById('b') };
+  const game = Object.create(Game.prototype);
+  Object.assign(game, { hud, hitBook: book, roster: [{ id: a.id, name: 'Kurita', cls: by }], hitPicked: 0, snapshots: [] });
+  hud.onBoard = (cv) => { game.board = new DamageBoard(cv, id); game.board.onHit((i) => game.pickHit(i, false)); };
+  hud.onHitRow((i) => game.pickHit(i, true));
+  hud.buildDamagePanel();
+  const s = shipSnapshot(b, true, st);
+  window.__snap = s;
+  const B = game.board;
+  B.held = true;
+  const t0 = performance.now();
+  const frame = (dt) => {
+    B.setHits(b.id, book.of(b.id)); B.setWater(s.wt, s.cw); B.setBulkheads(s.bh);
+    B.setFires(s.fr, s.fd, s.fh, s.pa); hud.boardStatus(s); B.setFlow(s.fw, s.fs); B.update(s.sec, dt); game.paintDamage(b.id, s);
+  };
+  B.spin = N('spin', -Math.PI / 2 + 0.5); B.tilt = N('tilt', 0.3); B.zoom = N('zoom', 1.4);
+  const times = [];
+  for (let k = 0; k < 90; k++) { const t = performance.now(); frame(1 / 30); times.push(performance.now() - t); }
+  if (q.has('pick')) game.pickHit(book.of(b.id).rows[N('pick', 0)][0], true);
+  for (let k = 0; k < 90; k++) frame(1 / 30);
+  window.__game = game; window.__frame = frame;
+  window.__out = { hits: book.of(b.id).rows.length, alive: b.alive, hu: s.hu, cw: s.cw, bh: s.bh, most: Math.max(...times).toFixed(1), last: times[89].toFixed(1) };
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__ready = true;
+</script></body></html>

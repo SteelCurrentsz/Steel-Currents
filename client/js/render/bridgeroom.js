@@ -47,6 +47,10 @@ const STYLES = {
     out: 0x8a9196, paint: 0xbcbfb5, deck: 0x6e5a48, trim: 0x30343a,
     wheel: 'brass', wheelR: 0.38, spokes: 8, clearView: true, radar: false, planks: true,
   },
+  ned: {
+    out: 0x858c91, paint: 0xc8c6b6, deck: 0x86684a, trim: 0x33353a,
+    wheel: 'brass', wheelR: 0.36, spokes: 8, clearView: true, radar: false, planks: true,
+  },
 };
 
 /** The words on the telegraph's face, in her own language. */
@@ -56,6 +60,7 @@ const TELEGRAPH = {
   ger: ['ÄUSSERST', 'GROSSE', 'HALBE', 'LANGSAM', 'STOP', 'LANGSAM', 'HALBE', 'VOLLE'],
   jpn: ['第五', '第四', '原速', '半速', '微速', '停止', '微速', '半速', '後進'],
   fra: ['TOUTE', 'EN AVANT', 'DEMI', 'LENTE', 'STOP', 'LENTE', 'DEMI', 'ARRIÈRE'],
+  ned: ['VOLLE', 'HALVE', 'LANGZAAM', 'STOP', 'LANGZAAM', 'HALVE', 'VOLLE'],
 };
 
 const HEIGHT = 2.5;   // deck to deckhead

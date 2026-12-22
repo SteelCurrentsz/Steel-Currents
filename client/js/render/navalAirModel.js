@@ -9,6 +9,7 @@
 // whenever she is flying; the Seahawk's main and tail rotors; and the legs of
 // the two that fold them away.
 import * as THREE from '../../../vendor/three.module.js';
+import { stripMoulded, cutBays } from './airStores.js';
 import { decodePiece } from './sculpt.js';
 
 /** Each kind's data module, fetched by loadNavalAir() and not imported with the game. */
@@ -50,6 +51,8 @@ const SOURCES = {
   walrus: () => import('./walrusModel.data.js').then((m) => [m.WALRUS_PIECES, m.WALRUS_META, m.WALRUS_TEXTURE]),
   kor1: () => import('./kor1Model.data.js').then((m) => [m.KOR1_PIECES, m.KOR1_META, m.KOR1_TEXTURE]),
   ro43: () => import('./ro43Model.data.js').then((m) => [m.RO43_PIECES, m.RO43_META, m.RO43_TEXTURE]),
+  // And the De Ruyter's Fokker C.XI-W, off her ship's own model (build/prepare-fokker.mjs).
+  cxiw: () => import('./cxiwModel.data.js').then((m) => [m.CXIW_PIECES, m.CXIW_META]),
   jake: () => import('./jakeModel.data.js').then((m) => [m.JAKE_PIECES, m.JAKE_META, m.JAKE_TEXTURE]),
 };
 const PIECES = {};
@@ -91,6 +94,8 @@ export function loadNavalAir() {
 export function navalAirReady() { return Object.keys(SOURCES).every((k) => !!PIECES[k]); }
 
 const GEOS = {};
+/** The F-35C's weapons bay, cut from her body: see cutBays. */
+const BAYS = {};
 function geometries(kind) {
   if (GEOS[kind]) return GEOS[kind];
   GEOS[kind] = {};
@@ -107,8 +112,9 @@ function geometries(kind) {
       geo.setAttribute('uv', new THREE.BufferAttribute(a, 2));
       geo.userData.textured = true;
     }
-    GEOS[kind][k] = geo;
+    GEOS[kind][k] = k === 'body' ? stripMoulded(kind, geo) : geo;
   }
+  if (kind === 'f35') { BAYS[kind] = cutBays(GEOS[kind].body); GEOS[kind].body = BAYS[kind].skin; }
   return GEOS[kind];
 }
 
@@ -179,6 +185,20 @@ export function navalAirModel(kind, opts = {}) {
     p.add(glass);
   }
   p.userData.parts = [];
+  if (BAYS[kind]) {
+    p.add(new THREE.Mesh(BAYS[kind].well, BAYS[kind].wellMat));
+    const doors = BAYS[kind].doors.map((d, i) => {
+      const node = new THREE.Group();
+      node.position.fromArray(d.at);
+      node.add(new THREE.Mesh(d.geo, M.blades));
+      p.add(node);
+      // Swung down and right round past the vertical, clear of what drops.
+      const open = -d.side * 1.75;
+      p.userData.parts.push({ name: `bayDoor${i}`, node, axis: 'z', open });
+      return [node, open];
+    });
+    p.userData.bay = (u) => { for (const [node, open] of doors) node.rotation.z = open * u; };
+  }
   p.userData.props = meta.spins.map((s) => {
     const hub = new THREE.Group();
     hub.position.fromArray(s.hub);

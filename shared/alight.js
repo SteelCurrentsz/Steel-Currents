@@ -21,7 +21,7 @@ import { AERO, stallSpeed, thrust, alphaFor } from './aero.js';
 import { KNOTS } from './math.js';
 
 /** Every machine in the game built to come down on the water. */
-export const SEAPLANES = new Set(['arado', 'kingfisher', 'besson', 'loire', 'walrus', 'kor1', 'ro43', 'jake']);
+export const SEAPLANES = new Set(['arado', 'kingfisher', 'besson', 'loire', 'walrus', 'kor1', 'ro43', 'cxiw', 'jake']);
 
 /** Whether this type can alight on the sea. */
 export function isSeaplane(type) { return SEAPLANES.has(type); }

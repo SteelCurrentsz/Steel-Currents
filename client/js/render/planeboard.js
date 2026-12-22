@@ -25,12 +25,12 @@ import { BoardRenderer } from './boardgl.js';
 import { PARTS } from '../../../shared/airframe.js';
 import {
   wildcatKit as wildcat, avenger, aradoKit as arado, kingfisherKit as kingfisher, bessonKit as besson,
-  loireKit as loire, walrusKit as walrus, kor1Kit as kor1, ro43Kit as ro43, jakeKit as jake,
+  loireKit as loire, walrusKit as walrus, kor1Kit as kor1, ro43Kit as ro43, cxiwKit as cxiw, jakeKit as jake,
   zero, suisei, b5n, bf109, ju87c, ju87d, hellcat, sbd, tbf, tbd, heavyBomber, HEAVY_KINDS,
 } from './planekit.js';
 
 const BUILD = {
-  wildcat, dauntless: sbd, avenger: tbf, devastator: tbd, arado, kingfisher, besson, loire, walrus, kor1, ro43,
+  wildcat, dauntless: sbd, avenger: tbf, devastator: tbd, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
   zero, suisei, b5n, jake, bf109, ju87c, ju87d, hellcat,
 };
 
@@ -174,7 +174,7 @@ export class PlaneBoard {
       // In flight trim: wheels up, wings spread, nothing hanging off her.
       if (kind === 'avenger' || kind === 'devastator') f(holder, 0, 0, 0, 0, false, false, { gear: false });
       else if (kind === 'kingfisher' || kind === 'besson' || kind === 'loire'
-        || kind === 'walrus' || kind === 'kor1' || kind === 'ro43') f(holder, 0, 0, 0, 0, {});
+        || kind === 'walrus' || kind === 'kor1' || kind === 'ro43' || kind === 'cxiw') f(holder, 0, 0, 0, 0, {});
       else f(holder, 0, 0, 0, 0, false, { gear: false });
     }
     holder.updateMatrixWorld(true);

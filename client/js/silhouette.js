@@ -484,6 +484,22 @@ const HULLS = {
     <rect x="70" y="8" width="1.6" height="21"/>
     <rect x="74" y="22" width="7" height="4"/>
     <rect x="83" y="25" width="7" height="4"/>`,
+  // The De Ruyter: a long low hull with a break to her quarterdeck, a tall
+  // round tower forward, one upright capped funnel, a twin and the single
+  // superfiring over it forward, and two twins aft.
+  deruyter: `
+    <path d="M1 26 L70 28 L70 31 L98 31 L95 37 L6 37 Z"/>
+    <rect x="14" y="22.6" width="7" height="4"/>
+    <rect x="21.5" y="19.6" width="5" height="7"/>
+    <rect x="28" y="19" width="13" height="8"/>
+    <rect x="29" y="9" width="5" height="11"/>
+    <rect x="31" y="2" width="1.2" height="8"/>
+    <path d="M42 27 L43 12 L41.6 12 L41.6 10.6 L48.4 10.6 L48.4 12 L47 12 L48 27 Z"/>
+    <rect x="49" y="24" width="10" height="1.6"/>
+    <rect x="60" y="21" width="10" height="7"/>
+    <rect x="62" y="18.6" width="6" height="2.4"/>
+    <rect x="72" y="24.4" width="7" height="6.6"/>
+    <rect x="80.5" y="27.2" width="7" height="4"/>`,
   // The Brooklyn: a long flush-decked cruiser hull, three triple turrets
   // forward -- No.2 superfiring, No.3 low abaft it -- a tall bridge with the
   // foremast over it, two upright funnels close together, a short mainmast,

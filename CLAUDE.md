@@ -712,6 +712,46 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
   shoots a hit ship after `t` seconds.
 
+## Missile launches (22 Dec 2026, owner's asking)
+
+- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship. Everything
+  out of a cell, box, canister or tube goes **cold**, the American ones too
+  (the owner's decision; the real Mk 41 lights its motor in the cell): lid
+  open, thrown out by gas with nothing burning (`eject` m/s), motor lit
+  `light` s after the mouth. Only `uragan` and `osa`, off an arm, light on the
+  rail. Never go back to a motor lit in its tube; a test holds it.
+- Timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023,
+  archive.org): out at ~50 m/s, dark brown gas, lit ~0.9 s later, already
+  leaning over. Heavy rounds are thrown slower.
+- sim.js `launchLine`/`stepAway` fly it; `mslOrder` opens the lid, `mslLaunch`
+  is it moving. Wire: `a` waiting for its lid, `u` still in its tube, `ag` age,
+  `ar` off an aeroplane.
+- `render/hatches.js` (`Hatches`): cuts the model's own lids out of the drawn
+  hull while they are open and puts her faces back when shut (no hull data is
+  changed). The Slava's rising Osa launcher is built in code: her model has
+  only its deck cover.
+- `render/missiles.js`: flames, wings unfolding, boosters dropping, smoke
+  (`NO_FIRE`; `BROWN` for the launching gas, see trails.js).
+- `build/launchshot.html?ship=&kind=&t=` and `build/hatchshot.html` (static
+  server on :8765) lay a launch's moments side by side.
+
+## Missiles hung on aeroplanes (22 Dec 2026, owner's asking)
+
+- `shared/airstores.js` (`AIR_STORES`): where every missile, bomb, rocket pod
+  and torpedo of each modern type's loads hangs, in her model's frame. Both
+  ends read it: `render/airStores.js` draws them (`HungStores`, one instanced
+  batch a kind of store; `dressStores` for one on a deck or a pad) and
+  sim.js lets each go from its own station (`atStation`, `offStation`).
+  **A new load or type needs its row**: a test asks for one station a round.
+- Wire, to both sides: `ld` her load, `rg` what has gone by kind
+  (`rackFired`), `sk` a Ka-27's own missile, `bo` weapons bay open.
+- F-35C: her bays are cut out of the model's belly at load (`cutBays`); the
+  doors are parts on `trim.bay`; a missile inside waits `BAY_OPEN` (0.7 s,
+  `p.bayMsl`, `stepBay`) for them. The Rafale's moulded-on weapons are taken
+  off at load (`MOULDED`). No model data is changed.
+- `build/storeshot.html?type=&loads=&bay=1&fired={"aim9":1}` (static server on
+  :8765) lays every load side by side.
+
 ## Every hit is seen (21 Dec 2026, owner's asking)
 
 - `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m;
@@ -941,6 +981,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   not through a pipe. Quick checks of one module are better while working.
 - Known failing before the Steel Scraps work was added, not yet investigated:
   the Hōshō's B4Ys not bombing. (The Tone flak arc is fixed.)
+- Memory: one test process reaches ~6 GB, so on a 16 GB machine run at most
+  two at once (`SLICE=k/n`, `ONLY='name||name'`).
+- 22 Dec 2026, eighteen long-failing checks put right. What was the game's:
+  - Soot (`sooted` in pieces.js) darkens a ship's own paint, kept from the
+    first mark. Written as so much of white it was lighter than any remade
+    hull, so fires and bursts never blackened them.
+  - `hull.funnels` still held the old models' places on nineteen ships, so
+    their smoke rose out of thin air. **A ship given a new model needs her
+    funnels measured again**; the test builds every ship and looks.
+  - A turret asked for a bearing in its blind arc keeps to the stop it is on
+    the side of (`stopFor` in sim.js); it swung right round on a hair of helm.
+  - `build/pack-data.mjs` packs strings with a mark before their base64
+    (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
+  - Fighters too broad to stand two abreast in a hangar stand in line down it.
+  - The Scharnhorst's port bank has its own `launch`, off the model.
 
 ## Open items for the user
 
@@ -1800,6 +1855,25 @@ The recipe, per ship:
   `not` boxes leave it to her hull. The Tone's flak arc failure
   was two starboard 25 mm stowed outside their arcs (fixed in ships.js).
 
+## De Ruyter (22 Dec 2026, owner's asking)
+
+- HNLMS De Ruyter (`deruyter`, nation `ned`, the Netherlands' first ship) is
+  cut from the model made for the game,
+  `assets/models/HNLMS_De_Ruyter_1935-high-quality-compressed.glb`, by
+  `build/prepare-deruyter-hull.mjs`, in the Satsuma's paints and look. Her
+  script sets the model's size and trim itself (`trueSize`: the leaning ensign
+  staff made her read long) and takes off her flags, the model's own screws and (owner's asking) her bower
+  anchors with their recesses (`weighAnchors`).
+- `lifts: { nodes, trunnion: [y, z], pitch }` on a kriss-hull gun spec: those
+  nodes are what elevates, for a model that keeps its barrels as pieces of
+  their own. A third number in a `pivots` entry is the height the mounting
+  stands at. Her four mounted 0.5 in are split the usual way.
+- Her screws are 1.3 m in radius: her plating is 1.4 m from the shaft (the
+  model's 2 m ones cut into her; owner's asking). A test holds them clear.
+- Her Fokker C.XI-W (`cxiw`) is off the same file: `build/prepare-fokker.mjs`
+  writes `cxiwModel.data.js`; `cxiwKit` in planekit.js is the damage board's.
+- No radar, sonar, tubes or secondary battery, as she was.
+
 ## Catapults (21 Dec 2026, owner's asking)
 
 - Every catapult the game draws (`fitSeaplanes`, render/seaplaneFit.js) is
@@ -1993,3 +2067,39 @@ untouched.
   split, looked into her flight deck's overhang.
 - `build/glb-flatten.mjs` is the ship one again (kriss-hull's);
   plane-remodel.mjs uses `build/plane-flatten.mjs`.
+
+## Bulkheads, the damage book and the damage board (22 Dec 2026, owner's asking)
+
+- `shared/bulkheads.js` (`compartmentsOf(cls)`): every ship's own watertight
+  spaces, bow to stern, and the bulkheads between them (Fletcher 12, Iowa 19,
+  Ford 22; under 50 m, 4), spaced for her length, clear of her barbettes, with
+  a collision bulkhead and an after peak, each space named for what is in it.
+  Her five SECTIONS still end on bulkheads (`LENGTHS` must match them; a test).
+  `roomsOf` gives her magazines, machinery and steering as boxes. A new ship
+  needs nothing: it is worked out off her class. One list for the sea
+  (`stepFlooding`: `ship.cells` a space, `ship.bhd` how hurt each bulkhead is,
+  open past `BULKHEAD_OPENS`), the board, the penetration camera and the
+  bulkheads drawn inside her model (interior.js; `insideOf` says whose).
+  Drawn ones are held to her real plating (`spanAt`) and begin above open
+  water between skegs (`undersideAt`); a skinned ship (Yamato, Satsumas) hands
+  over her plain hull to be measured (`plating` in krissShip.js).
+- `shared/hitlog.js`: her damage book. **Everything that strikes a ship must
+  call `logHit(state, ship, kind, at, {...})` right after its damage**, `at` in
+  her model's frame (waterline y 1; port is +x). A new weapon needs a kind in
+  `HIT_KINDS` and in `MARK_KIND` (damageboard.js). What fires, the sea and
+  her own explosions do is tallied by `COUNTED`. `ship.hurtBy` adds up to
+  all she has lost (a test).
+- Wire: event `dmg` (`h`, a row in `ROW` order), sent again when a strafing
+  run adds to it; snapshot `cw` (each space's water, hundredths), `bh`
+  (bulkheads), and in full ones `lg` (entries ever made) and `hu` (cost by
+  source, tenths of a percent). `client/js/hitbook.js` keeps the books and
+  asks for a whole one (`dlog`, own side only) when its own is short.
+- The board (`render/damageboard.js`): she is glass (depth first, then one
+  layer of plating; a wire frame was a solid slug), so bulkheads and water
+  show inside her. Every hit is a ring on the nearest plate to where it struck
+  (white kept out, orange stopped by armour, red got in, blue ring round one
+  under water), instanced, laid ten a frame. Under it (`boardReport`,
+  hud.js): spaces flooding, bulkheads going, damage by source, every hit;
+  tapping a hit on her or in the list picks it out on both.
+- `build/boardshot.html?ship=&by=&secs=&bombs=&torp=1&spin=&tilt=&zoom=&pick=`
+  (static server) fights a battle in the page and draws the panel.

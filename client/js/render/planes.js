@@ -16,11 +16,12 @@
 // It reads as a squadron rather than as a queue of markers, and it is what
 // makes a strike look like a strike coming in.
 
+import { HungStores } from './airStores.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { SLOTS, slotAt } from '../../../shared/formation.js';
 import { CUT_BITS, sectionGone } from '../../../shared/airframe.js';
 import {
-  wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43,
+  wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
   jake, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, muzzlesOf, dressPlane,
 } from './planekit.js';
 import {
@@ -1527,6 +1528,8 @@ export function flightModels() {
   make('kor1', (g) => kor1(g, 0, 0, 0, 0, {}));
   // And the Ro.43 the Morosini throws off her stern catapult.
   make('ro43', (g) => ro43(g, 0, 0, 0, 0, {}));
+  // And the Fokker C.XI-W the De Ruyter throws off hers.
+  make('cxiw', (g) => cxiw(g, 0, 0, 0, 0, {}));
   // And the Japanese four: a Zero, a Suisei, a B5N and the Jake the
   // battleships and the cruisers work off their catapults. The Zero is the
   // owner's sculpt of her, in the pieces she is built to come apart in.
@@ -1572,7 +1575,7 @@ export const ROLE_TYPE = {
 };
 
 const TYPES = new Set(['hellcat', 'wildcat', 'dauntless', 'avenger', 'devastator', 'mitchell', 'f18', 'f35', 'rafale', 'nh90', 'su33', 'mig29k', 'su25', 'ka52', 'e2d', 'sh60', 'ka27', 'seafire', 'firefly', 'a5m', 'b4y', 'val', 'tenzan', 'corsair', 'd373', 'ln401', 'pl7', 're2001', 're2001g', 'arado', 'kingfisher',
-  'besson', 'loire', 'walrus', 'kor1', 'ro43', 'zero', 'suisei', 'b5n', 'jake', 'bf109', 'ju87c', 'ju87d']);
+  'besson', 'loire', 'walrus', 'kor1', 'ro43', 'cxiw', 'zero', 'suisei', 'b5n', 'jake', 'bf109', 'ju87c', 'ju87d']);
 
 /** The machine a flight is: what her ship flies, or what her job takes. */
 export function typeOf(type, role) {
@@ -1882,6 +1885,8 @@ export class Flights {
     this.batches = {};
     // Every hole in every aeroplane in the sky, cut out of her skin.
     this.holes = new HoleField(scene);
+    // And what hangs under them (see airStores.js).
+    this.stores = new HungStores(scene);
     const batch = (geo, mats, holed = false) => {
       // A list of materials is drawn group by group, and a geometry with no
       // groups under a list is drawn as nothing at all.
@@ -2077,6 +2082,7 @@ export class Flights {
   }
 
   begin() {
+    this.stores.begin();
     for (const b of Object.values(this.batches)) {
       for (const sg of Object.values(b.segs)) sg.n = 0;
       for (const q of b.parts) q.n = 0;
@@ -2153,6 +2159,7 @@ export class Flights {
       const row = this.holesOn(d.matrix, holes, span, i, b, key, c);
       this.body(b, d.matrix, c, row);
       this.trimParts(b, d.matrix, trim, c);
+      this.stores.hang(key, d.matrix, trim, c && b.segOf ? (sx, sy, sz) => segGone(b.segOf(sx, sy, sz), c) : null);
     }
   }
 
@@ -2180,6 +2187,7 @@ export class Flights {
     const row = this.holesOn(d.matrix, holes, span, 0, b, key, cut);
     this.body(b, d.matrix, cut, row);
     this.trimParts(b, d.matrix, trim, cut);
+    this.stores.hang(key, d.matrix, trim, cut && b.segOf ? (sx, sy, sz) => segGone(b.segOf(sx, sy, sz), cut) : null);
   }
 
   /**
@@ -2221,6 +2229,7 @@ export class Flights {
    */
   end() {
     this.holes.end();
+    this.stores.end();
     const close = (q) => {
       q.mesh.count = q.n;
       q.mesh.visible = q.n > 0;

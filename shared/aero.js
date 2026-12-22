@@ -305,6 +305,15 @@ export const AERO = {
     thrust: 9800, vMax: 76, name: 'Ro.43',
     helix: 0.052, gLimit: 4.0,
   },
+  // The De Ruyter's scout: a Fokker C.XI-W, a biplane on two floats with a
+  // Cyclone radial of seven hundred and fifty horsepower. Two and a half
+  // tonnes under forty square metres of wing, a hundred and seventy-odd miles
+  // an hour flat out, and stressed for the Heinkel catapult.
+  cxiw: {
+    mass: 2545, wing: 40.0, span: 13.00, clMax: 1.50, cd0: 0.0450,
+    thrust: 10000, vMax: 76, name: 'C.XI-W',
+    helix: 0.048, gLimit: 4.0,
+  },
   // The cruiser's scout. Four hundred and fifty horsepower and a great float
   // hung under her, so she is slow and draggy -- and much too slow to get off
   // anything, which is exactly why she is shot off a catapult instead.
