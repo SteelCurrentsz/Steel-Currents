@@ -187,11 +187,13 @@ export class TitleScene {
 
     // -- the sea -------------------------------------------------------------
     this.ocean = new Ocean('day', 44000, Math.min(240, q.oceanSegments), { lite: !!q.oceanLite });
+    this.ocean.reach = 29500;
     this.ocean.setSeaState(3);
     {
       const u = this.ocean.material.uniforms;
       u.uLightDir.value.copy(SUN);
       u.uFogColor.value.set(HAZE);
+      u.uZenith.value.set(0x3e6489).multiplyScalar(0.8);
       // Thick enough that the edge of the sea is lost in the haze however high
       // the camera climbs: from a strike's altitude it would otherwise show.
       u.uFogDensity.value = 0.000085;
@@ -269,7 +271,6 @@ export class TitleScene {
       for (const m of this.smokeMats()) fx.litSmoke(m);
       const om = this.ocean.material;
       om.defines.ULTRA = '';
-      om.defines.CHOP_OCTAVES = lite ? 6 : 8;
       om.uniforms.uUltraSun.value = 0.75 * (this.sunShow ?? 1);
       this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
       this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
@@ -298,7 +299,6 @@ export class TitleScene {
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.defines.CHOP_OCTAVES = this.quality.oceanLite ? 4 : 6;
       om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }
@@ -355,6 +355,7 @@ export class TitleScene {
     const o = this.ocean.material.uniforms;
     o.uLightDir.value.copy(sc.sun);
     o.uFogColor.value.set(sc.haze);
+    o.uZenith.value.set(sc.top).multiplyScalar(0.8);
     o.uFogDensity.value = sc.fog;
     this.ocean.setGlare(sc.sun.x * 5200, sc.sun.z * 5200, 3600);
     this.sun.color.set(sc.light);
@@ -464,7 +465,7 @@ export class TitleScene {
 
     const eye = this.camera.position;
     this.sky.position.set(eye.x, 0, eye.z);
-    this.ocean.update(dt, eye);
+    this.ocean.update(dt);
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     this.flames.update(dt);
@@ -475,6 +476,7 @@ export class TitleScene {
   render() {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
+    this.ocean.prepare(this.renderer);
     if (this.ultra) {
       if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
         this.skyCubeClock = this.ultraMode === 'lite' ? 1 : 0.5;

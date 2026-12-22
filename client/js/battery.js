@@ -346,6 +346,7 @@ export class BatteryScene {
     this.scene.add(this.sky);
 
     this.ocean = new Ocean('day', 14000, 190);
+    this.ocean.reach = 19700;
     const ou = this.ocean.material.uniforms;
     ou.uDeep.value = new THREE.Color(0x0c222e);
     ou.uShallow.value = new THREE.Color(0x225059);
@@ -554,6 +555,7 @@ export class BatteryScene {
   }
 
   render() {
+    this.ocean.prepare(this.renderer);
     this.renderer.render(this.scene, this.camera);
   }
 }

@@ -66,12 +66,12 @@ import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { clamp } from '../../../shared/math.js';
 
 const SKY = {
-  night: { top: 0x050d1c, bottom: 0x1d3550 },
-  dawn: { top: 0x1a2738, bottom: 0x8d7262 },
-  dusk: { top: 0x1c2232, bottom: 0x6e5a54 },
+  night: { top: 0x050d1c, bottom: 0x1d3550, haze: 0x0b1a2b },
+  dawn: { top: 0x1a2738, bottom: 0x8d7262, haze: 0x5b544f },
+  dusk: { top: 0x1c2232, bottom: 0x6e5a54, haze: 0x4a4346 },
   // A wartime sky, not a holiday one: high haze and a lid of grey over the
   // blue, so the noon sea is heavy and cold rather than bright.
-  day: { top: 0x3f5466, bottom: 0x96a2aa },
+  day: { top: 0x3f5466, bottom: 0x96a2aa, haze: 0x848f96 },
 };
 
 /**
@@ -104,13 +104,25 @@ export function skyDome(time, radius = 20000, overcast = 0) {
     uniforms: {
       top: { value: new THREE.Color(cfg.top).lerp(lidTop, overcast) },
       bottom: { value: new THREE.Color(cfg.bottom).lerp(lidBot, overcast) },
+      // The haze lying along the horizon, and how much of it there is: the
+      // colour the sea fades to, so the two meet with no line ruled between.
+      haze: { value: new THREE.Color(cfg.haze).lerp(lidBot, overcast) },
+      hazeK: { value: 0.92 },
+      // Where a low sun is, and what it does to the haze over it. Nothing until
+      // a battle fought at dawn or dusk says so.
+      sunDir: { value: new THREE.Vector3(0, 1, 0) },
+      sunGlow: { value: new THREE.Color(0, 0, 0) },
     },
     vertexShader: `varying vec3 vp; void main(){ vp = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
-      uniform vec3 top; uniform vec3 bottom; varying vec3 vp;
+      uniform vec3 top; uniform vec3 bottom; uniform vec3 haze; uniform float hazeK; uniform vec3 sunDir; uniform vec3 sunGlow; varying vec3 vp;
       void main(){
         float h = clamp(vp.y * 0.5 + 0.5, 0.0, 1.0);
         vec3 c = mix(bottom, top, pow(h, 0.65));
+        float up = max(vp.y, 0.0);
+        c = mix(c, haze, hazeK * exp(-up * (5.0 + up * 14.0)));
+        float mu = max(dot(normalize(vp), sunDir), 0.0);
+        c += sunGlow * (pow(mu, 5.0) * 0.30 * exp(-up * 3.5) + pow(mu, 60.0) * 0.45 + pow(mu, 700.0) * 1.2);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -3333,12 +3345,10 @@ export class BattleScene {
     if (this.stars) this.scene.add(this.stars);
 
     this.ocean = new Ocean(preset, q.oceanSize, q.oceanSegments, { lite: !!q.oceanLite });
+    this.ocean.reach = q.drawDistance * 0.79;
     // Ultra: the sun's glitter and glow in the water (see ULTRA in ocean.js).
     if (ultra) {
       this.ocean.material.defines.ULTRA = '';
-      // Ripples down to a fifth of a metre, close to (each is dropped as soon
-      // as it is too small to see, so the far sea does not shimmer).
-      this.ocean.material.defines.CHOP_OCTAVES = lite ? 6 : 8;
       this.ocean.material.uniforms.uUltraSun.value = (preset === 'night' ? 0.08 : preset === 'day' ? 1 : 0.75)
         * Math.max(0, 1 - overcast) * dark;
       this.ocean.material.needsUpdate = true;
@@ -3360,12 +3370,13 @@ export class BattleScene {
       const u = this.ocean.material.uniforms;
       const dull = (target, k) => (c) => c.lerp(new THREE.Color(target), k);
       dull(0x69747e, overcast)(u.uSkyTint.value);
+      dull(0x39434d, overcast)(u.uZenith.value);
       dull(0x121a20, overcast * 0.88)(u.uDeep.value);
       dull(0x27343c, overcast * 0.92)(u.uShallow.value);
       dull(0x78838d, overcast * 0.90)(u.uFogColor.value);
       dull(0xb4bdc6, overcast * 0.70)(u.uLightColor.value);
       if (dark < 1) {
-        for (const c of [u.uSkyTint, u.uDeep, u.uShallow, u.uFogColor]) c.value.multiplyScalar(dark);
+        for (const c of [u.uSkyTint, u.uZenith, u.uDeep, u.uShallow, u.uFogColor]) c.value.multiplyScalar(dark);
         u.uLightColor.value.multiplyScalar(Math.sqrt(dark));
       }
     }
@@ -3402,6 +3413,14 @@ export class BattleScene {
       const su = this.sky.material.uniforms;
       su.top.value.lerp(fogCol, 0.7);
       su.bottom.value.copy(fogCol);
+    }
+    // What haze there is on the horizon is the haze the sea goes into.
+    this.sky.material.uniforms.haze.value.copy(this.ocean.material.uniforms.uFogColor.value);
+    if (this.sky.material.uniforms.sunGlow && !world.fog && preset !== 'night') {
+      const su = this.sky.material.uniforms;
+      su.sunDir.value.copy(p.lightDir);
+      su.sunGlow.value.set(preset === 'day' ? 0xe9e7e1 : 0xe08a4c)
+        .multiplyScalar((preset === 'day' ? 0.35 : 0.8) * Math.max(0, 1 - overcast) ** 2 * dark);
     }
     // Kept, so the view can be put back the way it was when the camera comes up.
     this.airFog = { color: fogCol.clone(), density: this.scene.fog.density,
@@ -4024,7 +4043,7 @@ export class BattleScene {
     // slide the horizon up and down the sky as the camera climbed.
     if (this.sky) this.sky.position.set(eye.x, 0, eye.z);
     if (this.stars) this.stars.position.set(eye.x, 0, eye.z);
-    this.ocean.update(dt, eye);
+    this.ocean.update(dt);
     // After the sea has moved and before anything is drawn on it: where every
     // ship is now is where the sea has to keep out of her this frame.
     this.breakers.update(dt, this.camera, this.shipViews.values());
@@ -4183,6 +4202,7 @@ export class BattleScene {
     // to describe this frame rather than the last one.
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
+    this.ocean.prepare(this.renderer);
     // And the oil, which the water is about to be shaded by. Costs nothing at
     // all until there is a wreck making some.
     this.oil.render(this.renderer, this.camera);
@@ -4307,7 +4327,6 @@ export class BattleScene {
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.defines.CHOP_OCTAVES = this.q.oceanLite ? 4 : 6;
       om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }

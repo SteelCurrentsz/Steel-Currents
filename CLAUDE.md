@@ -100,14 +100,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
   burning trails, smoke screens; explosions light their own film). The sea reflects the
   Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
-  ocean.js); Ultra also gives 8 ripple octaves, sunlit foam and a stronger
-  wake (`#ifdef ULTRA` in ocean.js).
+  ocean.js); Ultra also gives sunlit foam and a brighter glitter
+  (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
   `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
   1.25 pixel ratio, 2x MSAA, 2048 shadow map over a 300 m box redrawn every
   other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
-  second, 6 chop octaves, 8 flash lights (`lite` in `UltraFX`, `lite` in
+  second, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
 - Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
@@ -128,12 +128,37 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - The wave train is `WAVES` in `shared/sea.js`, mirrored by `WAVE_GLSL` in
   `render/ocean.js` (a test checks they agree). Each wave has its own starting
   `phase`. Extra short Gerstner waves were tried and failed "the sea never
-  leaves the hull" for small ships, so variety is shading only: wave groups
-  (per-swell slope envelopes moving at group speed), crossing chop on the
-  first three octaves, and two gust fields. From a height (`aloft` in the
-  ocean fragment), and with distance across it, the swell's slope light and
-  crest colour fade out, as they
-  lined up into stripes across the sea when zoomed out.
+  leaves the hull" for small ships, so everything shorter than the swell is
+  the client's own and no ship rides it (22 Dec 2026, owner's asking: film
+  quality, a wartime look, no stripes from a height).
+- `render/seafft.js` (`SeaFFT`): the wind sea, a JONSWAP spectrum summed by an
+  FFT on the graphics card each frame, in three square patches (two in potato
+  mode) of sizes no whole number apart (a test; 6:1 repeats). Per patch: `lift`
+  (moves the mesh) and `slope` (slope, mean squared slope, foam), mipmapped:
+  what a pixel can't show goes into the glitter's breadth, so the far sea is
+  even and doesn't shimmer. `Ocean.prepare(renderer)` must be called every
+  frame before anything draws the sea. No half-float targets: flat maps, the
+  swell alone.
+- **Stripes from a height** came from the eight swells: their crest colour and
+  slope light, and the mesh too coarse for them. Never colour the water by the
+  swell's height; its slope light goes with `aloft`, and `gerstner(p, gap)`
+  drops a wave the mesh can't carry.
+- The mesh is a fan (`fanGeometry`, `fanOf`, `Ocean.aim`) laid over only what
+  the camera sees, out to `ocean.reach` (just inside the sky dome; set it
+  wherever a dome is hung), and is haze by then. `uZenith` darkens the sky it
+  reflects overhead (the waves' contrast); `skyDome`'s `haze` is the sea's fog
+  colour, and `sunGlow` the low sun at dawn and dusk.
+- Foam everywhere is one baked tile (`seaNoise`: noise, foam net, bubbles,
+  soft noise) flooded to a level by `froth(density, net, blur)`. Whitecaps are
+  the big patch's folding times the middle one's: either alone is round blots.
+- Texture looks are the sea's dearest thing: nearly every pixel takes one look
+  a patch (the two tilings meet along a thin border; a dither there showed as
+  a checker), the gusts are worked out per vertex (`vSlow`), and `SEA_CRISP`
+  (anisotropic) and the 256 grid are Ultra's alone. Time a change against the
+  old sea turn about in one run: single timings here are +-15%.
+- `build/seashot.html` (static server on :8765) photographs it with ships
+  steaming: `?time=&wx=&sea=&q=&ships=&speed=&turn=`, then `__shot({...})`,
+  `__time(n)`.
 
 - Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
   stopped, going astern, sinking or lifted lays no new track and what she laid

@@ -499,8 +499,9 @@ import {
 import { batteryParts, buildBattery } from '../client/js/render/battery.js';
 import { batteryModel, loadBatteries } from '../client/js/render/batteryModel.js';
 import {
-  Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN,
+  Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN, fanOf,
 } from '../client/js/render/ocean.js';
+import { cascadesFor, startingWaves, windOf } from '../client/js/render/seafft.js';
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
@@ -29282,6 +29283,59 @@ check('the sea the server reckons with is the sea the screen draws', () => {
       });
     }
   }
+});
+
+check('the wind sea is a real spectrum: more sea for more wind, and no two of its patches share a wave', () => {
+  for (const [n, count] of [[128, 3], [256, 3], [128, 2]]) {
+    const cs = cascadesFor(n, count);
+    // The bands of wavelength meet end to end, and no patch is a whole number
+    // of another across: that would lay the same crests side by side again.
+    cs.forEach((c, i) => {
+      if (i) assert.equal(c.top, cs[i - 1].low, 'a gap or an overlap between two patches');
+      if (i) {
+        const r = cs[i - 1].size / c.size;
+        assert.ok(Math.abs(r - Math.round(r)) > 0.05, `patches of ${cs[i - 1].size} and ${c.size} m line up`);
+      }
+    });
+    if (n > 128) continue;
+    const height = (U) => {
+      const d = startingWaves(n, cs, U);
+      let e = 0;
+      for (const v of d) { assert.ok(Number.isFinite(v)); e += v * v; }
+      return Math.sqrt(e);
+    };
+    const [calm, breeze, gale] = [windOf(0), windOf(2), windOf(6)].map(height);
+    assert.ok(calm < breeze && breeze < gale, `${calm} ${breeze} ${gale}: no more sea for more wind`);
+    assert.ok(gale < 1.2, `${gale} m of wind sea no ship is riding`);
+  }
+});
+
+check('the sea is laid out over everything the camera can see of it, and nothing else', () => {
+  const cam = new THREE.PerspectiveCamera(58, 16 / 9, 2, 30000);
+  const ray = new THREE.Vector3();
+  for (const at of [[300, 0, 40], [0, 0, 10], [-90, -60, 0], [5, -300, 5], [800, -100, -700]]) {
+    cam.position.set(0, 120, 0);
+    cam.lookAt(at[0], 120 + at[1], at[2]);
+    cam.updateMatrixWorld(true);
+    cam.updateProjectionMatrix();
+    const { yaw, half, near } = fanOf(cam, 120);
+    for (let i = 0; i <= 8; i++) {
+      for (let j = 0; j <= 8; j++) {
+        ray.set(i / 4 - 1, j / 4 - 1, 0.5).unproject(cam).sub(cam.position);
+        if (ray.y >= 0) continue;
+        const k = 120 / -ray.y, x = ray.x * k, z = ray.z * k;
+        let off = Math.atan2(x, z) - yaw;
+        off = Math.abs(off - Math.round(off / (2 * Math.PI)) * 2 * Math.PI);
+        assert.ok(off <= half + 1e-6, `sea in the picture ${off} round, the fan opens ${half}`);
+        assert.ok(Math.hypot(x, z) >= near - 1e-3, 'sea in the picture nearer than the nearest');
+      }
+    }
+  }
+  // Level, it is a wedge; straight down, it goes all the way round.
+  cam.lookAt(1000, 120, 0); cam.updateMatrixWorld(true);
+  assert.ok(fanOf(cam, 120).half < 1.1, 'a level camera is given sea behind it');
+  cam.lookAt(0.01, 0, 0); cam.updateMatrixWorld(true);
+  assert.equal(fanOf(cam, 120).half, Math.PI);
 });
 
 check('a hull lifts her bow to the sea standing under it', () => {

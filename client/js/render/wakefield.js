@@ -355,10 +355,13 @@ void main() {
   // ragged, because churned water does not stop along a ruled line.
   float coreW = spread;
   float behind = smoothstep(uStern * 0.62, uStern * 0.95, run);
-  float inCore = 1.0 - smoothstep(coreW * (0.40 + 0.30 * clump),
-                                  coreW * (0.95 + 0.30 * clump), m);
-  float inBand = 1.0 - smoothstep(coreW * (0.70 + 0.25 * clump),
-                                  coreW * (1.25 + 0.30 * clump), m);
+  // They billow: the churned water rolls out into the sea either side in
+  // lobes, big ones and small ones on those, the more so the older it is.
+  float lobe = (clump - 0.5) * 1.1 + (froth0 - 0.5) * 0.55;
+  float rag = mix(0.35, 1.0, smoothstep(0.0, 14.0, tSt));
+  float mE = m / max(coreW * (1.0 + lobe * rag), 0.5);
+  float inCore = 1.0 - smoothstep(0.52, 0.98, mE);
+  float inBand = 1.0 - smoothstep(0.80, 1.38, mE);
 
   // The confused water just astern of her is not flat: it is a heap of short
   // chop with nothing to do with the swell, and it settles in half a minute.
@@ -413,8 +416,16 @@ void main() {
   // Even the boil is not one sheet of white: it is heaps of churned water
   // with darker sea between them, turning over as the screw race spreads.
   float churn = fbm(vec2(wq.x * 0.09, wq.y * 0.07) + stir * 3.0 + 11.0);
-  float boilK = 0.48 + 0.42 * smoothstep(0.30, 0.68, churn);
-  float core = inCore * behind * liveF * mix(breakUp * 0.58, boilK, boil);
+  float boilK = 0.34 + 0.50 * smoothstep(0.34, 0.66, churn);
+  // The race itself runs down the middle of it, heaviest there; and along
+  // either margin, where the churned water shears against the still, the foam
+  // is rolled up into a line of its own. Between them it is thin.
+  float mid = exp(-mE * mE * 5.0);
+  float rim = smoothstep(0.52, 0.78, mE) * (1.0 - smoothstep(0.86, 1.10, mE));
+  float across = clamp(0.50 + 0.50 * mid + 0.34 * rim, 0.0, 1.0);
+  float core = inCore * behind * liveF * across * mix(breakUp * 0.62, boilK, boil);
+  core = max(core, rim * behind * liveF * drive * 0.40
+                 * smoothstep(0.38, 0.62, streak * 0.55 + froth0 * 0.45) * (1.0 - smoothstep(6.0, 60.0, tSt)));
   // Under her counter itself the water is not broken, it is boiling: the
   // screw race heaped up and thrown white, widest just abaft her transom.
   float race = smoothstep(uStern * 0.88, uStern * 1.0, run)
@@ -447,8 +458,11 @@ void main() {
             * (1.0 - smoothstep(uStern * 0.80, uStern * 1.08, run))
             * mix(0.55, 1.0, smoothstep(0.25, 0.7, froth)) * drive;
 
-  float foam = clamp((stem * 0.80 + front * 0.75 + band * 0.45 + hug * 0.62 + race * 0.85 + curl * 0.55) * hers + core,
-                     0.0, 0.88);
+  // Added up, but never past what broken water is: the more of it there is
+  // already, the less another lot of it whitens.
+  float foam = (stem * 0.72 + front * 0.70 + band * 0.34 + hug * 0.52 + curl * 0.62
+             + race * mix(0.45, 0.80, smoothstep(0.30, 0.66, froth0))) * hers + core;
+  foam = 0.86 * (1.0 - exp(-foam * 1.25));
 
   // ---- aeration -----------------------------------------------------------
   // The water her screws and her bow have been through, foam or no foam. It

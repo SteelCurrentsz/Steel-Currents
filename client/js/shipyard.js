@@ -51,11 +51,12 @@ export class ShipyardScene {
     this.scene.add(this.sky);
 
     this.ocean = new Ocean('day', 12000, 180);
+    this.ocean.reach = 19700;
     // Deeper and less mirror-bright than the battle sea: a hull is being looked
     // at here, and a blown-out glare path across the frame competes with it.
     const ou = this.ocean.material.uniforms;
-    ou.uDeep.value = new THREE.Color(0x07182a);
-    ou.uShallow.value = new THREE.Color(0x1a3d52);
+    ou.uDeep.value = new THREE.Color(0x07171f);
+    ou.uShallow.value = new THREE.Color(0x1c4048);
     ou.uSpecular.value = 0.20;
     // The sun sits abaft the beam rather than over the shoulder, so its path on
     // the water runs away behind her instead of washing out the near field.
@@ -370,9 +371,8 @@ export class ShipyardScene {
     // up, since every hull in a battle is floated a metre down -- says so,
     // and is let down that far here, where nothing else is.
     g.position.set(0, m.heave - (g.userData.floatDown || 0), this.way);
-    // The sea and the sky are carried along with her, so she never runs out
-    // from under either of them however long the screen is left open.
-    this.ocean.mesh.position.z = this.way;
+    // The sky is carried along with her, so she never runs out from under it
+    // however long the screen is left open. (The sea goes where the eye goes.)
     this.sky.position.z = this.way;
     // Her lifts work while she is being looked at, which is the only way to see
     // the hangar under the flight deck. On wall time, so they run at the same
@@ -404,7 +404,7 @@ export class ShipyardScene {
       this.hemi.intensity = under ? 0.95 : 1.05;
       this.sun.intensity = under ? 1.25 : 1.5;
     }
-    this.ocean.update(dt, null);
+    this.ocean.update(dt);
     this.breakers.update(dt, this.camera,
       this.hullView && g.userData.floatDown ? [this.hullView] : []);
   }
@@ -414,6 +414,7 @@ export class ShipyardScene {
     // by where she is now rather than by where she was last frame.
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
+    this.ocean.prepare(this.renderer);
     this.renderer.render(this.scene, this.camera);
   }
 }
