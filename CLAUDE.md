@@ -589,6 +589,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Nothing hurts a ship by missing her: shells' and bombs' near misses no
   longer spring plating (`seaNearMiss`, `mortarMiss` are gone). Still by
   distance, on purpose: depth charges, nuclear weapons, waves rocking her.
+- Aeroplanes flown or falling into her (`planeStrikes`) go by the same shape:
+  nose along their way, wings across it.
 - A dive bomber's hit or miss is still a roll at release, but its damage
   waits for the bomb to land (`stepBombsDown`).
 - Missiles sent from the ground at ships burst on contact (it was a 14 m
@@ -697,8 +699,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ones 0.75 m at least; it was only a dent under 200 mm). A bomb stopped by
   the first plate (`bombPen` with `lv` 0) dishes and scrapes it (`dishAt`).
   `holeAt`, `dishAt` and `Plating.mark` look up to 20 m for her plating.
-- Hits go where they can be seen (22 Dec 2026): the battle's point is on a
-  box round her, so holes used to land in the air, inside her, under a
+- Hits go where they can be seen (22 Dec 2026): the battle's point was then on a
+  box round her (it is on her steel now, see Exact hit shapes), so holes used to land in the air, inside her, under a
   carrier's flight deck or under the sea (about half of all hits on a big
   ship showed nothing). `plateOnPath` follows a shell's path to the first
   plate it meets (`Plating.along`, `firstPlate`: rails and wires don't

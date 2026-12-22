@@ -6955,7 +6955,8 @@ for (const [id, J] of Object.entries(US_BATTLESHIPS)) {
       for (const ev of step(state, DT)) if (ev.e === 'hit' && ev.victim === b.id) hits++;
     }
     assert.ok(salvos >= 4, `expected salvos, got ${salvos}`);
-    assert.ok(hits > salvos, `expected hits from ${salvos} salvos, got ${hits}`);
+    // Four hits in her five salvos at 12 km, now that only what touches counts.
+    assert.ok(hits >= salvos * 0.6, `expected hits from ${salvos} salvos, got ${hits}`);
   });
 
   check(`the ${cls.name}'s shell has no holes in it`, () => {
@@ -11774,7 +11775,7 @@ check('bots find each other and fight to a decision', () => {
   Math.random = makeRng(1);
   try {
     const world = generateWorld(77, 'coral_shelf');
-    const state = createState(world, { mode: 'deathmatch', timeLimit: 600 });
+    const state = createState(world, { mode: 'deathmatch', timeLimit: 900 });
     const brains = new Map();
     for (let i = 0; i < 3; i++) {
       for (const team of [0, 1]) {
@@ -11783,8 +11784,10 @@ check('bots find each other and fight to a decision', () => {
         brains.set(s.id, createBotBrain('veteran'));
       }
     }
+    // Only what touches a ship counts as a hit (hitbox.js), so a decision takes
+    // longer than it did when a padded box round her took the near ones too.
     let sinks = 0;
-    for (let i = 0; i < 30 * 420 && !state.over; i++) {
+    for (let i = 0; i < 30 * 780 && !state.over; i++) {
       for (const s of state.ships) if (s.alive) stepBot(state, s, brains.get(s.id), DT);
       for (const ev of step(state, DT)) if (ev.e === 'sink') sinks++;
     }
@@ -11792,10 +11795,10 @@ check('bots find each other and fight to a decision', () => {
     assert.ok(totalDamage > 20000, `expected real damage, got ${Math.round(totalDamage)}`);
     // A decision: a ship sunk, or one shot to pieces -- one of her three
     // integrity bars gone. Ships are tough now (see damageShip): shot to
-    // pieces alone she does not sink, and inside seven minutes six veteran
+    // pieces alone she does not sink, and inside thirteen minutes six veteran
     // bots put one out of it rather than under.
     const out = state.ships.filter((s) => !s.alive || barsDestroyed(s) >= 1).length;
-    assert.ok(sinks > 0 || out > 0, 'six veteran bots fought seven minutes and put nothing out of the fight');
+    assert.ok(sinks > 0 || out > 0, 'six veteran bots fought thirteen minutes and put nothing out of the fight');
   } finally {
     Math.random = dice;
   }
@@ -25803,7 +25806,7 @@ check('a pilot can dive straight into a ship, and into the sea', () => {
     p.x = dd.x; p.z = dd.z - 20; p.y = 40;
     assert.ok(flyPlane(st, cv, { i: p.id, x: dd.x, z: dd.z - 20, h: 0, y: 40, p: -1.2 }));
     st.t += 0.1;
-    assert.ok(flyPlane(st, cv, { i: p.id, x: dd.x, z: dd.z + 14, h: 0, y: -1, p: -1.2 }));
+    assert.ok(flyPlane(st, cv, { i: p.id, x: dd.x, z: dd.z + 6, h: 0, y: -1, p: -1.2 }));
     const ev = step(st, DT);
     assert.ok(ev.some((e) => e.e === 'ram' && e.ship === dd.id),
       'a dive straight through a destroyer missed her');

@@ -15965,18 +15965,16 @@ function sweepIntoShip(state, p, was) {
   const to = { x: p.x, y: p.y ?? 220, z: p.z };
   const len = Math.hypot(to.x - was.x, to.y - was.y, to.z - was.z);
   if (len < 1) return false;
-  const n = Math.min(80, Math.ceil(len / 3));
   for (const s of state.ships) {
     if (!s.alive || !mayHurt(state, p.team, s)) continue;
     const cls = shipClass(s);
     if (dist2(to.x, to.z, s.x, s.z) > (cls.hull.length + len) ** 2) continue;
-    for (let i = 1; i <= n; i++) {
-      const f = i / n;
-      const q = { x: lerp(was.x, to.x, f), y: lerp(was.y, to.y, f), z: lerp(was.z, to.z, f) };
-      if (!planeInShip(q, s, cls)) continue;
-      p.x = q.x; p.y = q.y; p.z = q.z;
-      return true;
-    }
+    const q = planeStrikes(state, s, cls, was, to, p.heading, RAM_WING);
+    if (!q) continue;
+    p.x = q.x; p.y = q.y; p.z = q.z;
+    // Settled here, by the line she flew: stepRam puts her into this ship.
+    p.struck = s.id;
+    return true;
   }
   return false;
 }
@@ -16015,6 +16013,41 @@ function planeInShip(p, s, cls) {
   const l = worldToLocal(p.x - s.x, p.z - s.z, s.heading);
   return shipTopAt(H, l.x, l.z) >= y;
 }
+
+/**
+ * Where a machine going from `a` to `b` meets this ship as she is drawn, or
+ * null: her nose along the way she went, or her wings (`half`, metres out to
+ * either side of her) across it. See strikeShip.
+ */
+function planeStrikes(state, s, cls, a, b, heading, half) {
+  // The cheap no first: nowhere near her outline, taken wide.
+  if (cls.monster) return planeInShip(b, s, cls) ? b : null;
+  const y = (q) => q.y ?? 220;
+  if (Math.min(y(a), y(b)) > hullShape(cls).top + 25) return null;
+  const p = { x: a.x, y: y(a), z: a.z }, q = { x: b.x, y: y(b), z: b.z };
+  const n = strikeShip(state, s, cls, p, q);
+  // Her wings, every couple of metres of the way as far as her nose got: a
+  // fast one covers a destroyer's beam between one look and the next.
+  const e = n || q;
+  const wx = Math.cos(heading) * half, wz = -Math.sin(heading) * half;
+  const N = clamp(Math.ceil(Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z) / 2.5), 1, 60);
+  for (let i = 1; i <= N; i++) {
+    const m = { x: lerp(p.x, e.x, i / N), y: lerp(p.y, e.y, i / N), z: lerp(p.z, e.z, i / N) };
+    const w = strikeShip(state, s, cls, m, { x: m.x + wx, y: m.y, z: m.z + wz })
+      || strikeShip(state, s, cls, m, { x: m.x - wx, y: m.y, z: m.z - wz });
+    if (w) return w;
+  }
+  return n;
+}
+
+/** Out to either side of her, how much wing there is to catch on something. */
+const RAM_WING = 5, RAM_WING_HEAVY = 14;
+
+/** Where a machine was a tick ago, near enough. */
+const tickBack = (p) => ({
+  x: p.x - Math.sin(p.heading) * (p.speed || 0) * DT, y: (p.y ?? 220) - (p.vy || 0) * DT,
+  z: p.z - Math.cos(p.heading) * (p.speed || 0) * DT,
+});
 
 /** How near a machine's centre has to come to steel, for her wings to meet it. */
 const WING_PAD = 2.5;
@@ -16448,14 +16481,12 @@ function fallInto(state, f, x0, y0, z0, air) {
     if (!s.alive || !mayHurt(state, f.team, s)) continue;
     const cls = shipClass(s);
     if (dist2(f.x, f.z, s.x, s.z) > (cls.hull.length * 0.6 + 30) ** 2) continue;
-    for (let i = 1; i <= 4; i++) {
-      const k = i / 4;
-      const q = { x: lerp(x0, f.x, k), y: lerp(y0, f.y, k), z: lerp(z0, f.z, k) };
-      if (!planeInShip(q, s, cls)) continue;
-      f.x = q.x; f.y = q.y; f.z = q.z;
-      wreckIntoShip(state, f, s, cls);
-      return true;
-    }
+    const q = planeStrikes(state, s, cls, { x: x0, y: y0, z: z0 }, f, Math.atan2(f.vx || 0, f.vz || 0),
+      f.heavy ? RAM_WING_HEAVY : RAM_WING);
+    if (!q) continue;
+    f.x = q.x; f.y = q.y; f.z = q.z;
+    wreckIntoShip(state, f, s, cls);
+    return true;
   }
   // Another aeroplane: anybody's, because nobody is flying this one.
   const rad = f.heavy ? TOUCH_HEAVY : TOUCH + 2;
@@ -16507,12 +16538,13 @@ function stepHeavyRam(state, bm) {
   for (const s of state.ships) {
     if (!s.alive || !mayHurt(state, bm.team, s)) continue;
     const cls = shipClass(s);
-    if (!planeInShip(bm, s, cls)) continue;
+    const at = planeStrikes(state, s, cls, tickBack(bm), bm, bm.heading, RAM_WING_HEAVY);
+    if (!at) continue;
     const L = heavyLoad(bm);
     const sp = Math.max(40, bm.speed || 80);
     wreckIntoShip(state, {
       id: 0, from: bm.id, team: bm.team, owner: 0, heavy: true,
-      x: bm.x, y: bm.y, z: bm.z,
+      x: at.x, y: at.y, z: at.z,
       vx: Math.sin(bm.heading) * sp, vy: 0, vz: Math.cos(bm.heading) * sp,
       mass: HEAVY_RAM, load: bm.loads > 0 ? L.bombDamage * 2.5 : 0,
     }, s, cls);
@@ -17029,7 +17061,9 @@ function stepRam(state, p) {
     // A helicopter coming down onto her own ship's deck is landing on it.
     if (s.id === p.owner && p.land && p.land.leg === 'hover') continue;
     const cls = shipClass(s);
-    if (!planeInShip(p, s, cls)) continue;
+    const at = p.struck === s.id ? p : planeStrikes(state, s, cls, tickBack(p), p, p.heading, RAM_WING);
+    if (!at) continue;
+    p.x = at.x; p.y = at.y; p.z = at.z;
     return ramShip(state, p, s, cls);
   }
   // Into a gun position. Anything low enough to be in the pit and over it has

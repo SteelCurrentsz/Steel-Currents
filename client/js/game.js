@@ -3305,7 +3305,7 @@ export class Battle {
    * gave it (`lx`, `lz`), or worked back off the world point.
    */
   struckAt(ev, id, view) {
-    if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) return { x: ev.lx, y: ev.y ?? 0, z: ev.lz };
+    if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) return { x: ev.lx, y: ev.ly ?? ev.y ?? 0, z: ev.lz };
     if (view) {
       view.group.updateMatrixWorld(true);
       return view.group.worldToLocal(new THREE.Vector3(ev.x, ev.y ?? 0, ev.z));
@@ -4768,8 +4768,8 @@ export class Battle {
           {
             const hv = this.scene.shipViews.get(ev.victim);
             if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
-              let y = ev.y ?? 8;
-              if (hv) y = hv.group.worldToLocal(HIT_AT.set(ev.x, y, ev.z)).y;
+              // (`ly`: the height on her model it met; see strikeEvent.)
+              const y = ev.ly ?? ev.y ?? 8;
               this.scene.logDamage(ev.victim, ['hit', { ...ev, at: [ev.lx, y, ev.lz] }]);
             } else if (hv) {
               hv.hitMark(ev);
