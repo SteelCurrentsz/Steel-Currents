@@ -1501,6 +1501,22 @@ elevate-whole and `--tails`). A ray sweep from inside her (scratch script,
 and the three by her transom the old build let out too. `build/yard.html` takes `bg=rrggbb`,
 `nosea=1` and `pick=px,py;...` (`window.__picks`: point, normal, mesh).
 
+Iowa, Montana, Maine, Midway bottoms (22 Dec 2026, owner's asking; Maine
+and Midway still DONOTREDO otherwise): their models' hull sections (the
+Midway's bottom and side) don't meet under water. `build/seal-bottom.mjs`
+(`sealBottom`, as or in a `reshape`; use it rather than `loftBottom` on a new
+ship) lays one faired skin between `aft` and `fore`, read round from the
+waterline's middle and laced corner to corner to her own plating at her
+waterline and both ends; bilge keels', skegs' and shafts' open feet are let
+into it. With it go `pinUnder`, `weldHalves`, `stationSeal` and kriss-hull's
+new `edgeSeal: { y, tol, snap }` (or a list), which gives open plate edges each
+other's corners on the packed centimetres, so no hairline is left.
+`build/holes.html?ship=` looks for sky from cameras inside her
+(`window.__holes`; `all=1` lists the cracks in `window.__cracks`): 0 on all
+four, 100 to 3,000 pixels before. Only HULL_B64, SURFACE and LINES were taken
+from the rebuilds (guns and mounts are as checked, and so is
+`shared/montanaSeats.js`, which the Montana's script rewrites: put it back).
+
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
 

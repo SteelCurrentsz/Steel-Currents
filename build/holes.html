@@ -1,0 +1,84 @@
+<!doctype html>
+<!--
+  Holes in a ship's hull, looked for from inside her: a camera down her middle
+  every few metres looks out to port, to starboard, down, ahead and astern at
+  her plating alone (nothing built inside her, nothing that trains), and every
+  pixel of open sky under `top` metres over her waterline is a hole. A whole hull
+  counts none.
+
+    holes.html?ship=iowa              counts in window.__holes: [{ z, y, look, n, at }]
+    holes.html?ship=iowa&z=40&look=0  one of them drawn, the sky magenta
+    &y=-3 (the camera's heights, comma apart), &every=4, &top=3, &all=1 (where the cracks are, in window.__cracks)
+-->
+<html><head><meta charset="utf-8"><title>holes</title>
+<style>html,body{margin:0;background:#888}canvas{display:block}</style></head><body>
+<script type="module">
+import * as THREE from '../vendor/three.module.js';
+import { buildShip, loadShips } from '../client/js/render/ships.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const id = q.get('ship'), TOP = num('top', 3), W = 1024, H = 1024;
+const YS = (q.get('y') || '-3,-7').split(',').map(Number);
+const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: false });
+renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+await loadShips([id]);
+const g = buildShip(id).group;
+if (g.userData.step) g.userData.step(3);
+g.updateMatrixWorld(true);
+const M = new THREE.ShaderMaterial({ side: THREE.DoubleSide,
+  vertexShader: 'varying vec3 w; void main() { vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+  fragmentShader: 'varying vec3 w; void main() { vec3 n = normalize(cross(dFdx(w), dFdy(w))); gl_FragColor = vec4(0.0, 0.25 + 0.4 * abs(n.y) + 0.3 * abs(n.x), 0.3, 1.0); }' });
+const under = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData[k]) return true; return false; };
+g.traverse((o) => {
+  if (!o.isMesh) return;
+  if (under(o, 'inside') || under(o, 'mounting') || under(o, 'dynamic') || o.name === 'cards') o.visible = false;
+  o.material = M;
+});
+const scene = new THREE.Scene(); scene.background = new THREE.Color(1, 0, 1); scene.add(g);
+const cam = new THREE.PerspectiveCamera(100, 1, 0.05, 600);
+const LOOKS = [[1, -0.1, 0], [-1, -0.1, 0], [0.01, -1, 0], [0, 0, 1], [0, 0, -1]];
+const box = new THREE.Box3().setFromObject(g), half = Math.max(box.max.x, -box.min.x);
+const shoot = (z, y, l) => { cam.position.set(0, y, z); cam.up.set(0, 1, 0); cam.lookAt(LOOKS[l][0], y + LOOKS[l][1], z + LOOKS[l][2]); cam.updateMatrixWorld(); renderer.render(scene, cam); };
+if (q.has('z')) shoot(num('z'), YS[0], num('look', 0));
+else {
+  // The camera is kept over her bottom on her centreline (a counter, the roof
+  // of a tunnel between skegs), never out in the water under it.
+  const rc = new THREE.Raycaster(), solid = [];
+  g.traverse((o) => { if (o.isMesh && o.visible) solid.push(o); });
+  const heights = (z) => {
+    rc.set(new THREE.Vector3(0.05, -60, z), new THREE.Vector3(0, 1, 0));
+    const h = rc.intersectObjects(solid, false)[0], floor = h ? h.point.y : 0;
+    return [...new Set(YS.map((y) => Math.max(y, floor + 0.7)))];
+  };
+  const gl = renderer.getContext(), buf = new Uint8Array(W * H * 4), out = [], v = new THREE.Vector3();
+  for (let z = num('from', box.min.z + 25); z <= num('to', box.max.z - 14); z += num('every', 4)) for (const y of heights(z)) for (let l = 0; l < 5; l++) {
+    shoot(z, y, l); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    let n = 0, at = null;
+    for (let i = 0; i < buf.length; i += 4) {
+      if (buf[i] < 250) continue;
+      // Where that ray is when it is as far out as she is broad: over `top` there is her deck's business.
+      const p = i / 4, px = p % W, py = (p - px) / W;
+      v.set((px + 0.5) / W * 2 - 1, (py + 0.5) / H * 2 - 1, 0.5).unproject(cam).sub(cam.position).normalize();
+      const s = Math.min(half / Math.max(1e-6, Math.abs(v.x)), 40);
+      if (y + v.y * s > TOP) continue;
+      n++; if (!at || q.has('all')) { const hit = [v.x * s, y + v.y * s, z + v.z * s]; if (q.has('all')) (window.__rays ||= []).push([[0, y, z], hit]); at ||= hit.map((c) => +c.toFixed(1)); }
+    }
+    if (n) out.push({ z: +z.toFixed(1), y, look: l, n, at });
+  }
+  window.__holes = out;
+  // all=1: where each such ray passes nearest a corner-to-corner crack: the hull corners nearest to it.
+  if (window.__rays) {
+    const pts = [], a = new THREE.Vector3(), d = new THREE.Vector3(), o = new THREE.Vector3(), tri = [0, 1, 2].map(() => new THREE.Vector3()), seg = new THREE.Vector3(), on = new THREE.Vector3();
+    const tris = [];
+    for (const m of solid) { const P = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : P.count;
+      for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(m.matrixWorld)); if (Math.min(...t.map((p) => p.y)) < 3 && Math.max(...t.map((p) => p.y)) > -6) tris.push(t); } }
+    const seen = {};
+    for (const [f, h] of window.__rays.slice(0, 60)) {
+      o.set(...f); d.set(...h).sub(o).normalize(); const ray = new THREE.Ray(o.clone(), d.clone()); let best = 1e9, bp = null;
+      for (const t of tris) for (let k = 0; k < 3; k++) { const D = ray.distanceSqToSegment(t[k], t[(k + 1) % 3], on, seg); if (D < best && seg.y < 3 && on.distanceTo(o) > 2) { best = D; bp = seg.clone(); } }
+      const key = bp.toArray().map((c) => c.toFixed(1)).join(); seen[key] = (seen[key] || 0) + 1;
+    }
+    window.__cracks = seen;
+  }
+}
+window.__ready = true;
+</script></body></html>

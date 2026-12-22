@@ -14,6 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-maine-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { sealBottom } from './seal-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnCruiserPaint, BOOT } from './kriss-paints.mjs';
 import { plantGuns } from './borrow-guns.mjs';
 import { SHIP_CLASSES } from '../shared/ships.js';
@@ -31,6 +32,10 @@ await prepare({
   pivots: { main: [[0, 73.05], [0, 48.03], [0, -51], [0, -77.87]], sec: [[0, 25.48], [13.56, 7.91], [-13.56, 7.91], [7.72, 1.5], [-7.72, 1.5], [8.97, -8.73], [-8.97, -8.73], [13.58, -12.7], [-13.58, -12.7], [-0.01, -30.26]] },
   // Each stowed as before its pivot moved (kriss-hull `rests`).
   rests: { sec: [-3.1416, -0.8132, 1.0538, 1.4898, -1.4899, 1.2864, -1.3047, -1.628, 1.6099, 3.1385] },
+  // Her model's hull is drawn in sections whose bottoms don't meet: under her
+  // waterline one faired skin, laced to her side and her ends (seal-bottom.mjs),
+  // held through the thinning point for point.
+  reshape: (model) => sealBottom(model, { aft: -60, fore: 105 }), pinUnder: true, weldHalves: true, stationSeal: true, edgeSeal: { y: [-12, 2.6] },
   name: 'Maine', script: 'build/prepare-maine-hull.mjs',
   src: 'assets/models/maine-maximum-compressed.glb',
   out: OUT,
@@ -40,7 +45,7 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnCruiserPaint), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
-  deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  deckFallback: 8, decimate: true, hullTris: 165000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // Whatever hangs clear of her goes.
   floaters: {},
   rigging: { y: 16 },
