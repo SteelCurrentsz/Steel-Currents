@@ -1840,6 +1840,25 @@ The recipe, per ship:
   `not` boxes leave it to her hull. The Tone's flak arc failure
   was two starboard 25 mm stowed outside their arcs (fixed in ships.js).
 
+## De Ruyter (22 Dec 2026, owner's asking)
+
+- HNLMS De Ruyter (`deruyter`, nation `ned`, the Netherlands' first ship) is
+  cut from the model made for the game,
+  `assets/models/HNLMS_De_Ruyter_1935-high-quality-compressed.glb`, by
+  `build/prepare-deruyter-hull.mjs`, in the Satsuma's paints and look. Her
+  script sets the model's size and trim itself (`trueSize`: the leaning ensign
+  staff made her read long) and takes off her flags, the model's own screws and (owner's asking) her bower
+  anchors with their recesses (`weighAnchors`).
+- `lifts: { nodes, trunnion: [y, z], pitch }` on a kriss-hull gun spec: those
+  nodes are what elevates, for a model that keeps its barrels as pieces of
+  their own. A third number in a `pivots` entry is the height the mounting
+  stands at. Her four mounted 0.5 in are split the usual way.
+- Her screws are 1.3 m in radius: her plating is 1.4 m from the shaft (the
+  model's 2 m ones cut into her; owner's asking). A test holds them clear.
+- Her Fokker C.XI-W (`cxiw`) is off the same file: `build/prepare-fokker.mjs`
+  writes `cxiwModel.data.js`; `cxiwKit` in planekit.js is the damage board's.
+- No radar, sonar, tubes or secondary battery, as she was.
+
 ## Catapults (21 Dec 2026, owner's asking)
 
 - Every catapult the game draws (`fitSeaplanes`, render/seaplaneFit.js) is

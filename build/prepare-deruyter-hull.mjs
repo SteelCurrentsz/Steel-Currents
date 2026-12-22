@@ -55,6 +55,45 @@ function strikeFlags(model) {
   for (const k of ['O', 'G', 'L', 'M']) model[k] = keep.map((t) => model[k][t]);
 }
 
+/**
+ * Her bower anchors and the frames of their recesses, off at the owner's asking
+ * (22 Dec 2026): every run of her side's fittings that lies wholly in that
+ * stretch of her bow, but for the scuttles there.
+ */
+function weighAnchors(model) {
+  const { P, T, L } = model;
+  const id = new Map(), up = [];
+  const find = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+  const point = (v) => {
+    const k = `${Math.round(P[v * 3] * 500)},${Math.round(P[v * 3 + 1] * 500)},${Math.round(P[v * 3 + 2] * 500)}`;
+    if (!id.has(k)) { id.set(k, up.length); up.push(up.length); }
+    return id.get(k);
+  };
+  const at = new Map();
+  for (let t = 0; t < L.length; t++) {
+    if (L[t] !== HULL_FITTINGS || P[T[t * 3] * 3 + 2] < 70) continue;
+    const w = [0, 1, 2].map((k) => point(T[t * 3 + k]));
+    up[find(w[1])] = find(w[0]); up[find(w[2])] = find(w[0]);
+    at.set(t, w[0]);
+  }
+  const runs = new Map();
+  for (const [t, w] of at) {
+    const r = find(w), b = runs.get(r) || { y: [1e9, -1e9], z: [1e9, -1e9] };
+    for (let k = 0; k < 3; k++) {
+      const v = T[t * 3 + k] * 3;
+      b.y = [Math.min(b.y[0], P[v + 1]), Math.max(b.y[1], P[v + 1])];
+      b.z = [Math.min(b.z[0], P[v + 2]), Math.max(b.z[1], P[v + 2])];
+    }
+    runs.set(r, b);
+  }
+  const theirs = ({ y, z }) => y[0] > 1.3 && y[1] < 4.95 && z[0] > 74.2 && z[1] < 82.2 && !(y[0] > 2.9 && y[1] < 3.45);
+  const keep = [];
+  for (let t = 0; t < L.length; t++) if (!at.has(t) || !theirs(runs.get(find(at.get(t))))) keep.push(t);
+  console.log(`anchors weighed: ${L.length - keep.length} faces`);
+  model.T = keep.flatMap((t) => [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]]);
+  for (const k of ['O', 'G', 'L', 'M']) model[k] = keep.map((t) => model[k][t]);
+}
+
 /** The model's own paint, by its materials, in the Satsuma's colours. */
 function paint(f) {
   if (f.kind === 'screw') return 'dark';
@@ -79,7 +118,7 @@ await prepare({
   credit: 'HNLMS De Ruyter (1935), made for Steel Currents',
   loa: 170.9, draught: 4.92, bow: '+x',
   drop: [/^Crew_/, /^Fokker_/, 'Catapult_Heinkel', /^Aircraft_Trolley/],
-  reshape: (model) => { trueSize(model); strikeFlags(model); },
+  reshape: (model) => { trueSize(model); strikeFlags(model); weighAnchors(model); },
   paints: { ...SATSUMA_PAINTS, glass: 0x1d262d, canvas: 0x6f6d66 }, deckPaints: ['wood'],
   paint, paintLines: [0, BOOT],
   deckFallback: 5, decimate: true, hullTris: +(process.env.HULL_TRIS || 180000), mountTris: 8000, hullError: 0.0015, amax: 2.0,
