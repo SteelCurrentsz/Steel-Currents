@@ -12,6 +12,7 @@ import { loadZero } from './zeroModel.js';
 import { loadSuisei } from './suiseiModel.js';
 import { loadB5n } from './b5nModel.js';
 import { fitTubes } from './tubes.js';
+import { fitSternGear } from './sternGear.js';
 import { FUNNEL_MOUTHS, MOUTH_SAME } from './funnelMouths.js';
 import { loadBf109 } from './bf109Model.js';
 import { loadB29 } from './b29Model.js';
@@ -777,6 +778,10 @@ export function buildShip(classId) {
   if (shipReady(classId)) laySoot(built.group, classId);
   weldLoose(built.group, handedOver(built));
   lighten(built.group);
+  // Her propellers and rudders, on their shafts and stocks (see sternGear.js).
+  // A design has the stern of the ship her hull came off.
+  const cls = SHIP_CLASSES[classId];
+  if (shipReady(classId)) fitSternGear(built.group, cls?.custom ? cls.custom.blueprint.hull : classId);
   return built;
 }
 

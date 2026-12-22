@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#8c8f93}canvas{display:block}</style></head>
+<body><script type="module">
+// A ship's stern under water, for her screws and rudders:
+//   sternshot.html?ship=<id>&span=<metres of her shown>&rud=<deg>&w=&h=
+// Three pictures side by side: from under her quarter, square from the side
+// (metres along her across, up her down) and square from beneath. Her moving
+// screws are gold and her moving rudders red; hull=1 keeps all her own paint.
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+const q = new URL(location).searchParams;
+const W = +(q.get('w') || 420), H = +(q.get('h') || 330);
+const ships = await import('/client/js/render/ships.js');
+const { SHIP_CLASSES } = await import('/shared/ships.js');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W * 3, H, false);
+const out = document.createElement('canvas'); out.width = W * 3; out.height = H; document.body.appendChild(out);
+const cx = out.getContext('2d');
+window.shoot = async (id, o = {}) => {
+  window.__err = null;
+  try {
+    await ships.loadShips([id]);
+    const cls = SHIP_CLASSES[id], L = cls.hull.length;
+    const b = ships.buildShip(id);
+    const g = b.group;
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb9c4cc);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa0a6, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-60, -25, -60); scene.add(sun);
+    scene.add(g);
+    if (o.rud) g.traverse((n) => { if (n.userData.rudder) n.rotation.y = (n.userData.rudder.sense || 1) * o.rud * Math.PI / 180; });
+    if (o.spin) g.traverse((n) => { if (n.userData.screw) n.rotation.z = o.spin; });
+    const flat = (c) => new THREE.MeshPhongMaterial({ color: c, side: THREE.DoubleSide, flatShading: false });
+    const hullM = flat(0x8a9299), gold = flat(0xe0a020), red = flat(0xd03020);
+    g.updateMatrixWorld(true);
+    let stern = Infinity;
+    const bb = new THREE.Box3();
+    g.traverse((n) => { if (!n.isMesh) return; bb.setFromObject(n); if (bb.min.z < stern) stern = bb.min.z; });
+    g.traverse((n) => {
+      if (!n.isMesh) return;
+      let p = n, k = null; while (p && !k) { k = p.userData.screw ? gold : p.userData.rudder ? red : null; p = p.parent; }
+      if (n.name === 'cards') { n.visible = false; return; }
+      if (!o.hull) n.material = k || hullM;
+    });
+    const span = o.span || L * 0.24, T = cls.hull.draft;
+    const z0 = o.z0 ?? stern - 1, z1 = z0 + span;
+    const zoom = o.zoom || 1, y0 = o.y ?? -T * 0.6;
+    const p = new THREE.PerspectiveCamera(30, W / H, 0.1, 3000);
+    const aim = new THREE.Vector3(o.x || 0, y0, z0 + span * (o.at ?? 0.38));
+    const dir = new THREE.Vector3(...(o.dir || [-0.75, -0.28, -0.9])).normalize();
+    p.position.copy(aim).addScaledVector(dir, (span * 1.15) / zoom); p.lookAt(aim);
+    const hs = (span * H) / W;
+    const side = new THREE.OrthographicCamera(-span / 2, span / 2, hs / 2, -hs / 2, 0.1, 400);
+    const ym = -T * 0.45; side.position.set(-100, ym, z0 + span / 2); side.lookAt(0, ym, z0 + span / 2);
+    const under = new THREE.OrthographicCamera(-span / 2, span / 2, hs / 2, -hs / 2, 0.1, 400);
+    under.position.set(0, -100, z0 + span / 2); under.up.set(1, 0, 0); under.lookAt(0, 0, z0 + span / 2);
+    renderer.setScissorTest(true);
+    [p, side, under].forEach((c, i) => { renderer.setViewport(i * W, 0, W, H); renderer.setScissor(i * W, 0, W, H); renderer.render(scene, c); });
+    cx.drawImage(renderer.domElement, 0, 0);
+    cx.font = '10px sans-serif'; cx.fillStyle = '#000'; cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = 1;
+    const m = W / span, step = span > 45 ? 5 : span > 18 ? 2 : span > 6 ? 1 : 0.5;
+    const line = (a, b2, c, d) => { cx.beginPath(); cx.moveTo(a, b2); cx.lineTo(c, d); cx.stroke(); };
+    for (const k of [1, 2]) {
+      // The side view looks to +x: +z runs to the right as the camera has it.
+      const cam = k === 1 ? side : under;
+      for (let z = Math.ceil(z0 / step) * step; z < z1; z += step) {
+        const v = new THREE.Vector3(0, ym, z).project(cam); const X = k * W + (v.x + 1) * W / 2;
+        line(X, 0, X, H); cx.fillText(z.toFixed(step < 1 ? 1 : 0), X + 1, H - 2);
+      }
+      for (let y = -30; y < 30; y += Math.min(step, 2)) {
+        const v = (k === 1 ? new THREE.Vector3(0, y, z0) : new THREE.Vector3(y, 0, z0)).project(cam); const Y = (1 - v.y) * H / 2;
+        if (Y < 0 || Y > H) continue; line(k * W, Y, (k + 1) * W, Y); cx.fillText(String(y), k * W + 1, Y - 1);
+      }
+    }
+    cx.font = 'bold 15px sans-serif'; cx.fillText(id, 5, 16);
+    g.traverse((n) => { if (n.isMesh) n.geometry.dispose(); });
+    void m;
+  } catch (e) { window.__err = String(e && e.stack || e); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W * 3, H); cx.fillStyle = '#f00'; cx.fillText(id + ' ' + window.__err.slice(0, 200), 5, 20); }
+};
+window.__ready = true;
+if (q.get('ship')) { await window.shoot(q.get('ship'), { span: +q.get('span') || undefined, rud: +q.get('rud') || 0, hull: !!q.get('hull') }); window.__done = true; }
+</script></body></html>

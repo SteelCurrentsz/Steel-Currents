@@ -4110,6 +4110,12 @@ export async function prepare(cfg) {
       y0 = Math.min(y0, raw.P[i + 1]); y1 = Math.max(y1, raw.P[i + 1]);
       z0 = Math.min(z0, raw.P[i + 2]); z1 = Math.max(z1, raw.P[i + 2]);
     }
+    // SCREWDUMP=file: her first screw as the model drew it, unthinned (see
+    // build/prepare-stern-gear.mjs), and stop.
+    if (process.env.SCREWDUMP) {
+      writeFileSync(process.env.SCREWDUMP, JSON.stringify({ P: Array.from(raw.P), T: Array.from(raw.T) }));
+      process.exit(0);
+    }
     const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
     const P = raw.P.slice();
     for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) P[i + k] -= c[k];

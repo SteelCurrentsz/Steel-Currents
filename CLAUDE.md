@@ -749,6 +749,35 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`logDamage`; `localOn` in game.js turns a world point into her frame off
   the latest snapshot).
 
+## Screws and rudders (22 Dec 2026, owner's asking)
+
+- Every ship's propellers turn and her rudders go over. `fitSternGear`
+  (`render/sternGear.js`), called at the end of `buildShip`, takes the model's
+  own screws off her hull (whole pieces found by where they stand; `cut` ones
+  drawn in one with a shaft or hull), hangs bronze ones on nodes with
+  `userData.screw`, and lifts her own rudder onto a node with
+  `userData.rudder` (its stock, leaning as the rudder leans). Hull data is
+  never written, so the donotredo three keep theirs as checked.
+- Where each stands is `render/sternGearFits.js` (`FITS`, format in its
+  head). **A new ship, or a stern that moved, needs her row**: a test asks
+  every ship for screws and rudders, clear of each other hard over. Shafts and
+  brackets the model leaves out are `shafts` and `arms` (Nimitz, Charles de
+  Gaulle, Mutsu, Yubari, Tenryu, Kitakami, landing craft).
+- The shapes are other ships' own, cut by `build/prepare-stern-gear.mjs` into
+  `render/sternGearShapes.js`: `broad` and `slim` (modern) blades set round a
+  boss in any number, and `rudder` and `spade` for ships whose model has none.
+- `ShipView.steer` puts them over off the wire's `rud` (own ship: her own
+  wheel); + is to port, `RUDDER_MAX` 35 deg. The shipyard works both slowly
+  (`workGear` in shipyard.js; look from under her quarter).
+- Checks: `node build/stern-audit.mjs [k/n] [ship]` (old blades left, no
+  shaft, rudder into a screw) and `node build/sternshots.mjs <dir>
+  '{"per":3,"rud":25}' <ships>` (sheets, screws gold, rudders red). After a
+  change run `prepare-hitboxes.mjs` for the ship.
+- The Landing Craft Mechanized's model stops at a flat sheet at the waterline;
+  `render/lcmBottom.js` is the hull under it: 1.45 m deep, flat, raked up in
+  one slope to the foot of her ramp, swept up aft over twin screws and
+  rudders with a skeg between.
+
 ## Bombs on ships (`bombHit` in shared/sim.js)
 
 - Every bomb that lands on a ship (dive bombers, heavies, hand-dropped,

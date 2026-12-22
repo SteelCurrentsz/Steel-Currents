@@ -31,6 +31,7 @@ import { Plating, holeRadius, wallStandIn } from './plating.js';
 import { holePlating, lineInside } from './shellholes.js';
 import { GPU } from './gpusafe.js';
 import { Fittings } from './pieces.js';
+import { RUDDER_MAX } from './sternGear.js';
 import { Crumple } from './crumple.js';
 import { ShipFall } from './shipfall.js';
 import { Wreckage } from './wreckage.js';
@@ -971,7 +972,12 @@ export class ShipView {
     // so a hull can be given as many shafts as she actually had without every
     // builder having to hand them back up through three signatures.
     this.screws = [];
-    this.group.traverse((o) => { if (o.userData.screw) this.screws.push(o); });
+    this.rudders = [];
+    this.group.traverse((o) => {
+      if (o.userData.screw) this.screws.push(o);
+      if (o.userData.rudder) this.rudders.push(o);
+    });
+    this.helm = 0;
 
     this.wake = new Wake({ length: len, beam: this.cls.hull.beam });
     if (wakes) wakes.add(this.wake);
@@ -2827,6 +2833,18 @@ export class ShipView {
       sc.rotation.z = (sc.rotation.z + rate * (sc.userData.screw.hand || 1) * dt)
         % (Math.PI * 2);
     }
+  }
+
+  /**
+   * Put her rudders over: `rud` is the simulation's, -1 to 1, and she swings
+   * her stern away from the side they go to. Followed rather than set, at the
+   * pace a steering engine works one, so a step in the wire is not a jerk.
+   */
+  steer(rud, dt) {
+    if (!this.rudders.length) return;
+    const want = Math.max(-1, Math.min(1, rud || 0)), step = 0.9 * dt;
+    this.helm += Math.max(-step, Math.min(step, want - this.helm));
+    for (const r of this.rudders) r.rotation.y = -this.helm * RUDDER_MAX;
   }
 
   /**
