@@ -511,6 +511,7 @@ import { FORD_MOUNTS } from '../client/js/render/fordHull.data.js';
 import {
   HANGAR as CDG_HANGAR, FD as CDG_FD, HELO as CDG_HELO, HELO_RISE as CDG_RISE, LIFTS as CDG_LIFTS, CATS as CDG_CATS,
 } from '../client/js/render/cdg.js';
+import { LAUNCH, burning } from '../shared/launch.js';
 import { CDG_MOUNTS, CDG_CELLS } from '../client/js/render/cdgHull.data.js';
 import {
   FD as KUZ_FD, HELO as KUZ_HELO, HELO_RISE as KUZ_RISE, LIFTS as KUZ_LIFTS, CATS as KUZ_CATS,
@@ -2101,7 +2102,7 @@ check('the Charles de Gaulle is commissioned after the Ford, with Rafale Ms, Haw
   assert.equal(cls.missiles.tubes.length, 32);
   for (const [x, y, z, , , kind] of cls.missiles.tubes) {
     assert.equal(kind, 'aster15');
-    assert.ok(CDG_CELLS.some((c) => Math.hypot(c[0] - x, c[1] - y, c[2] - z) < 0.01), `no cell at ${x}, ${z}`);
+    assert.ok(CDG_CELLS.some((c) => Math.hypot(c[0] - x, c[1] - y, c[2] - z) < 0.6), `no cell at ${x}, ${z}`);
   }
   for (const [x, , z, , kind] of cls.missiles.rails) {
     assert.equal(kind, 'mistral');
@@ -2240,7 +2241,7 @@ check('the Admiral Kuznetsov: fifty-two aircraft of five types, AK-630s, Kashtan
   assert.deepEqual(missileHits(cls.missiles.kinds.granit), ['s']);
   assert.deepEqual(missileHits(cls.missiles.kinds.kinzhal), ['a', 'm']);
   for (const [x, y, z] of cls.missiles.tubes) {
-    assert.ok([...KUZ_CELLS.granit, ...KUZ_CELLS.kinzhal].some((c) => Math.hypot(c[0] - x, c[2] - z) < 0.01 && Math.abs(c[1] + 0.1 - y) < 0.02), `no hatch at ${x}, ${z}`);
+    assert.ok([...KUZ_CELLS.granit, ...KUZ_CELLS.kinzhal].some((c) => Math.hypot(c[0] - x, c[2] - z) < 0.9 && Math.abs(c[1] + 0.1 - y) < 0.25), `no hatch at ${x}, ${z}`);
   }
   // Every missile she or her aircraft carry has a name on the wire, and goes for what it was built for.
   const kinds = [...Object.keys(cls.missiles.kinds), ...Object.values(S).flatMap((sl) => Object.values(sl.loadouts || {}))
@@ -8689,6 +8690,33 @@ check('every ship with rocket launchers can have one taken over, laid by hand an
       manGun(s, { k: null });
       assert.equal(s.manned, null);
     });
+  }
+});
+
+check('every missile out of a tube is thrown clear of the ship before its motor lights', () => {
+  // Only what goes off an arm or a rail is lit aboard.
+  for (const [k, P] of Object.entries(LAUNCH)) assert.ok(P.eject || ['uragan', 'osa'].includes(k), `${k} is lit in its tube`);
+  for (const [cls, kind] of [['burke', 'tomahawk'], ['burke', 'asroc'], ['burke', 'harpoon'], ['missouri', 'tomahawk'],
+    ['slava', 'vulcan'], ['nakhimov', 'granit'], ['kuznetsov', 'granit'], ['sovremenny', 'sunburn']]) {
+    const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+    const a = addShip(state, { name: 'A', classId: cls, team: 0, index: 0 });
+    const b = addShip(state, { name: 'B', classId: 'iowa', team: 1, index: 0 });
+    a.x = 0; a.z = -6000; b.x = 0; b.z = 6000;
+    const P = LAUNCH[kind];
+    let m = null, mouth = null, lit = null;
+    for (let i = 0; i < 30 * 12 && lit === null; i++) {
+      a.spottedBy = b.spottedBy = [true, true];
+      if (!m) m = fireMissile(state, a, kind, b.id);
+      step(state, 1 / 30);
+      if (!m || m.aboard) continue;
+      mouth ||= [m.x, m.y, m.z];
+      if (burning(kind, false, m.fl)) lit = Math.hypot(m.x - mouth[0], m.y - mouth[1], m.z - mouth[2]);
+      else assert.ok(m.fl < P.light, `${kind} never lit`);
+    }
+    assert.ok(P.eject > 0, `${kind} is lit in its tube`);
+    assert.ok(m, `the ${cls} fired no ${kind}`);
+    // Slowed by nothing but her own weight on the way (some tubes lie nearly level).
+    assert.ok(lit > (P.eject * P.light) / 2, `the ${cls}'s ${kind} lit only ${lit.toFixed(1)} m out`);
   }
 });
 

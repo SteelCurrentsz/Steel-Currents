@@ -12,6 +12,7 @@ import { WorksView } from './works.js';
 import { Shells, Flak, Bombs } from './ordnance.js';
 import { Rockets } from './rockets.js';
 import { Missiles } from './missiles.js';
+import { Hatches } from './hatches.js';
 import { Torpedoes } from './torpedo.js';
 import { Kaitens } from './kaiten.js';
 import { DepthCharges } from './depthcharge.js';
@@ -849,6 +850,9 @@ function mountToWreck(m, frame = null) {
 /** How far a box launcher is raised to fire, in radians: see BOX_ELEV in sim.js. */
 const LAUNCHER_ELEV = 0.6;
 
+const CELL_GEO = new THREE.CircleGeometry(0.3, 16);
+const CELL_MAT = new THREE.MeshBasicMaterial({ color: 0x08090a });
+
 export class ShipView {
   constructor(scene, classId, team, isSelf, ocean = null, quality = undefined,
     wakes = null, wreck = null) {
@@ -959,6 +963,8 @@ export class ShipView {
     this.deckY = freeboardOf(this.cls);
     this.crumple = new Crumple(this);
     this.fall = new ShipFall(this);
+    // The lids over her missiles, and where each comes out (see hatches.js).
+    this.hatches = this.cls.missiles ? new Hatches(this.group, this.cls.id || classId) : null;
     // The sea coming in through whichever of those holes it reaches. Made
     // when she is first holed; see opened.
     this.ocean = ocean;
@@ -2996,6 +3002,30 @@ export class ShipView {
     }
   }
 
+  /**
+   * One of the four round covers on the end of box `i` burst through, as each
+   * Tomahawk goes: a black mouth where it was.
+   */
+  boxCell(i) {
+    const b = this.group.userData.launchers?.[i];
+    if (!b) return;
+    b.fired = b.fired || [];
+    const n = b.fired.length;
+    if (n >= 4) return;
+    const m = new THREE.Mesh(CELL_GEO, CELL_MAT);
+    m.position.set(n % 2 ? 0.53 : -0.19, n < 2 ? 1.32 : 0.67, b.len - 0.07);
+    b.lift.add(m);
+    b.fired.push(m);
+  }
+
+  /** Which way a raised box points, in the world: a unit vector out of its mouth. */
+  launcherLine(i) {
+    const b = this.group.userData.launchers?.[i];
+    if (!b) return new THREE.Vector3(0, 1, 0);
+    b.lift.updateWorldMatrix(true, false);
+    return new THREE.Vector3(0, 0, 1).transformDirection(b.lift.matrixWorld);
+  }
+
   /** Where the outboard end of one of her raised boxes is, in the world. */
   launcherMouth(i, out = new THREE.Vector3()) {
     const b = this.group.userData.launchers?.[i];
@@ -3465,7 +3495,9 @@ export class BattleScene {
     // And the rockets, which are not shells: fins, a motor and a trail.
     this.rockets = new Rockets(this.scene, this.effects.trails, 240);
     // And the guided missiles: a Tomahawk or a Harpoon, its flame and its trail.
-    this.missiles = new Missiles(this.scene, this.effects.trails);
+    this.missiles = new Missiles(this.scene);
+    this.missiles.onSplash = (x, z) => this.effects.splash(x, z, 90);
+    this.missiles.glow = (x, y, z, size) => this.effects.gunFlash(x, y, z, size);
     // The light battery's tracer and the black puffs it leaves behind.
     this.flak = new Flak(this.scene, 900);
     // What the dive bombers let go of, on the way down.
@@ -3931,6 +3963,7 @@ export class BattleScene {
       this.torpedoes.update(dt, all.filter((tp) => tp.k !== 'kaiten'));
       this.kaitens.update(dt, all.filter((tp) => tp.k === 'kaiten'));
     }
+    for (const v of this.shipViews.values()) v.hatches?.update(dt);
     this.missiles.update(this.missilesNow || [], dt);
     this.charges.update(dt, this.chargesNow || []);
     this.airMines.update(dt, this.airMinesNow || []);

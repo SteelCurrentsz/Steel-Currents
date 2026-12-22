@@ -11,6 +11,7 @@ import {
 import { PARTS } from './airframe.js';
 import { lampWire } from './searchlights.js';
 import { monsterWire } from './monster.js';
+import { nose } from './launch.js';
 
 /** The part keys, in the order a hole report packs them. */
 const PART_KEYS = PARTS.map((p) => p.k);
@@ -503,14 +504,21 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
   // missile at three hundred feet is on every radar in the sea, and the
   // ship it is coming for has to be able to see it to do anything about it.
   const missiles = (state.missiles || []).map((m) => ({
-    i: m.id, x: r1(m.x), y: r1(m.y), z: r1(m.z), h: r3(m.heading), p: r3(m.pitch),
+    i: m.id, x: r2(m.x), y: r2(m.y), z: r2(m.z),
+    // The way it points, which while it is being turned over is not yet the
+    // way it is going.
+    h: r3(nose(m).h), p: r3(nose(m).p),
     k: MISSILE_CODE[m.kind] || 'h', tm: m.team, o: m.owner,
     // The ship it is laid on; an interceptor's quarry is in the air, not a ship.
     tg: m.tk === 'm' || m.tk === 'a' || m.tk === 'b' ? undefined : m.target,
     // Still aboard, on its rail: drawn in its box or its canister.
-    a: m.aboard ? 1 : undefined,
-    // How long since it left, for its booster's flame.
-    ag: m.aboard ? 0 : r1(m.age),
+    a: m.aboard && m.hold > 0 ? 1 : undefined,
+    // On its way up its tube; off an aeroplane.
+    u: m.in > 0 && !(m.hold > 0) ? 1 : undefined,
+    ar: m.air ? 1 : undefined,
+    // How long since it cleared it, for its motor, its wings and its booster
+    // dropping off (see launch.js).
+    ag: r2(Math.min(99, m.fl || 0)),
   }));
   // The depth charges going down. Everybody gets them, whoever dropped them:
   // eight charges going into the sea off a destroyer's quarter is eight

@@ -712,6 +712,29 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
   shoots a hit ship after `t` seconds.
 
+## Missile launches (22 Dec 2026, owner's asking)
+
+- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship. Everything
+  out of a cell, box, canister or tube goes **cold**, the American ones too
+  (the owner's decision; the real Mk 41 lights its motor in the cell): lid
+  open, thrown out by gas with nothing burning (`eject` m/s), motor lit
+  `light` s after the mouth. Only `uragan` and `osa`, off an arm, light on the
+  rail. Never go back to a motor lit in its tube; a test holds it.
+- Timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023,
+  archive.org): out at ~50 m/s, dark brown gas, lit ~0.9 s later, already
+  leaning over. Heavy rounds are thrown slower.
+- sim.js `launchLine`/`stepAway` fly it; `mslOrder` opens the lid, `mslLaunch`
+  is it moving. Wire: `a` waiting for its lid, `u` still in its tube, `ag` age,
+  `ar` off an aeroplane.
+- `render/hatches.js` (`Hatches`): cuts the model's own lids out of the drawn
+  hull while they are open and puts her faces back when shut (no hull data is
+  changed). The Slava's rising Osa launcher is built in code: her model has
+  only its deck cover.
+- `render/missiles.js`: flames, wings unfolding, boosters dropping, smoke
+  (`NO_FIRE`; `BROWN` for the launching gas, see trails.js).
+- `build/launchshot.html?ship=&kind=&t=` and `build/hatchshot.html` (static
+  server on :8765) lay a launch's moments side by side.
+
 ## Every hit is seen (21 Dec 2026, owner's asking)
 
 - `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m;
