@@ -16,15 +16,20 @@ const B64 = new Uint8Array(128);
 for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=') B64[c.charCodeAt(0)] = 1;
 
 // `src` with each long quoted base64 string replaced by `fn(string)`, quotes
-// and all. Scanned by hand: a regular expression over a string of several
+// and all. A string may have a few letters before its base64 saying what it is
+// (`x1:` on an aeroplane's pieces, `data:image/webp;base64,` on her pictures):
+// those stay in the module, joined to the front of what is opened. Scanned by
+// hand: a regular expression over a string of several
 // megabytes runs out of stack.
 function replaceLong(src, fn) {
   let out = '', from = 0, i = src.indexOf('"');
   while (i !== -1) {
-    let j = i + 1;
+    const mark = /^(?:data:[a-z0-9.+\/-]{1,40};base64,|[a-z0-9]{1,8}:)/.exec(src.slice(i + 1, i + 64));
+    const b = i + 1 + (mark ? mark[0].length : 0);
+    let j = b;
     while (j < src.length && B64[src.charCodeAt(j)]) j++;
-    if (src[j] === '"' && j - i - 1 >= MIN) {
-      out += src.slice(from, i) + fn(src.slice(i + 1, j));
+    if (src[j] === '"' && j - b >= MIN) {
+      out += src.slice(from, i) + (mark ? `"${mark[0]}" + ` : '') + fn(src.slice(b, j));
       from = j + 1;
       i = src.indexOf('"', from);
     } else {

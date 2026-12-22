@@ -6499,7 +6499,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -38, 28.7]], length: 247.85, beam: 33, draft: 9.6, superstructure: 1.45 },
+      funnels: [[0, -37.5, 23.8]], length: 247.85, beam: 33, draft: 9.6, superstructure: 1.45 },
     hp: 74500,
     // Thirty-two knots on her trials, out of four shafts; a long, fine hull
     // that turned wide.
@@ -6814,8 +6814,11 @@ export const SHIP_CLASSES = {
       mounts: [
         { id: 0, x: -12.252, z: -19.635, angle: 2.74, arc: 3.1, rest: 0, tubes: 3, my: 5.56,
           mask: [[-0.38, -2.85]] },
+        // Her port bank is its own drawing in the model, its tubes a little
+        // higher and further over than the starboard one's.
         { id: 1, x: 12.253, z: -19.635, angle: -2.74, arc: 3.1, rest: 0, tubes: 3, my: 5.56,
-          mask: [[2.85, 0.38]] },
+          mask: [[2.85, 0.38]],
+          launch: { eject: 12, stagger: 0.35, lanes: [-0.379, 0.282, 0.987], lie: 0.55, muzzle: 4.182, height: 5.78 } },
       ],
       // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'g7a',
@@ -8003,7 +8006,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 5.0, 27.5], [0, -13.0, 26.0]], length: 242, beam: 31.3, draft: 8.2, superstructure: 1.3 },
+      funnels: [[0, 11.7, 26], [0, -7.2, 24]], length: 242, beam: 31.3, draft: 8.2, superstructure: 1.3 },
     hp: 54000,
     maxSpeed: 28.3 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -9931,7 +9934,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -17.3, 32.5]], length: 207.26, beam: 28.1, draft: 9.0, superstructure: 1.4 },
+      funnels: [[0, -10.8, 25]], length: 207.26, beam: 28.1, draft: 9.0, superstructure: 1.4 },
     hp: 66000,
     // Twenty-seven and a half knots, and a short hull that turned tighter than
     // anything else in the battle line.
@@ -10213,7 +10216,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 15.5, 25.3], [0, -14.5, 24.9]],
+      funnels: [[0, -4.4, 26], [0, -29.5, 25.5]],
       length: 270.4 * BIG, beam: 33 * BIG, draft: 11 * BIG, superstructure: 1.35,
     },
     hp: 76200,
@@ -15282,7 +15285,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnel comes out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -18, 28.0]], length: 246.4, beam: 27.8, draft: 9.0, superstructure: 1.35 },
+      funnels: [[0, -18, 26.4]], length: 246.4, beam: 27.8, draft: 9.0, superstructure: 1.35 },
     hp: 54000,
     // Thirty-three knots off a hundred and fifty thousand horsepower, out of
     // four shafts; and one rudder, which made her a long ship to turn.
@@ -20694,7 +20697,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,-2,25]], length: 190.3, beam: 27, draft: 8.7, superstructure: 1.3 },
+      funnels: [[0, 4.7, 24]], length: 190.3, beam: 27, draft: 8.7, superstructure: 1.3 },
     hp: 50000,
     maxSpeed: 21.5 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -21250,7 +21253,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,10.5,19],[0,-9,18.5]], length: 178.5, beam: 19.9, draft: 5.9, superstructure: 1.2 },
+      funnels: [[0, 16.5, 19.5], [0, -11.8, 18.5]], length: 178.5, beam: 19.9, draft: 5.9, superstructure: 1.2 },
     hp: 26500,
     maxSpeed: 32.5 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -21328,7 +21331,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,0,22],[0,-12.5,22]], length: 179.2, beam: 18.8, draft: 6.9, superstructure: 1.2 },
+      funnels: [[0, 12.3, 20.5], [0, -4.8, 20]], length: 179.2, beam: 18.8, draft: 6.9, superstructure: 1.2 },
     hp: 28000,
     maxSpeed: 32.7 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -21677,7 +21680,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,-3,18]], length: 192.1, beam: 16.6, draft: 5.95, superstructure: 1.2 },
+      funnels: [[0, 3.3, 18]], length: 192.1, beam: 16.6, draft: 5.95, superstructure: 1.2 },
     hp: 22800,
     maxSpeed: 35 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -21932,7 +21935,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,12,21]], length: 186.2, beam: 20, draft: 6.15, superstructure: 1.2 },
+      funnels: [[0, 16, 18]], length: 186.2, beam: 20, draft: 6.15, superstructure: 1.2 },
     hp: 29000,
     maxSpeed: 31 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -22024,7 +22027,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,8,18],[0,-20,17.5]], length: 196.96, beam: 20.6, draft: 6.8, superstructure: 1.2 },
+      funnels: [[0, 16, 19], [0, -20, 17.5]], length: 196.96, beam: 20.6, draft: 6.8, superstructure: 1.2 },
     hp: 26500,
     maxSpeed: 35 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -22118,7 +22121,8 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [], length: 252, beam: 28.5, draft: 9.1, superstructure: 1.4 },
+      // Her oil-fired boilers' uptakes come out abaft the top of her pyramid.
+      funnels: [[0, -21, 40]], length: 252, beam: 28.5, draft: 9.1, superstructure: 1.4 },
     hp: 52000,
     maxSpeed: 32 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -22625,7 +22629,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,4,23.6],[0,-26,23.6]], length: 277.8, beam: 35.9, draft: 10.5, superstructure: 1.4 },
+      funnels: [[0, 4, 23.6], [0, -19.6, 23.6]], length: 277.8, beam: 35.9, draft: 10.5, superstructure: 1.4 },
     hp: 82000,
     maxSpeed: 30 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -23525,7 +23529,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,-12,25]], length: 228, beam: 24.9, draft: 7.5, superstructure: 1.3 },
+      funnels: [[-4.5, -11, 24], [4.5, -11, 24]], length: 228, beam: 24.9, draft: 7.5, superstructure: 1.3 },
     hp: 42000,
     maxSpeed: 34 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -23931,7 +23935,7 @@ Object.assign(SHIP_CLASSES, {
     nation: 'ger',
     blurb: "Eight 38 cm guns on a cruiser's hull, sixteen 12.8 cm, and a bank of four tubes behind either side: the Kriegsmarine's last large cruiser.",
     hull: {
-      funnels: [[0,-8,22]], length: 252, beam: 28.2, draft: 9, superstructure: 1.3 },
+      funnels: [[0, 6.9, 18], [0, -21.9, 17.5]], length: 252, beam: 28.2, draft: 9, superstructure: 1.3 },
     hp: 56000,
     maxSpeed: 32 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -24065,7 +24069,7 @@ Object.assign(SHIP_CLASSES, {
     nation: 'ger',
     blurb: "Eight 30.5 cm guns in two quadruple turrets, sixteen 12.8 cm and eight tubes: a large cruiser built for speed and a broadside.",
     hull: {
-      funnels: [[0,-6,22]], length: 238, beam: 25.7, draft: 8.5, superstructure: 1.3 },
+      funnels: [[0, 0.5, 22]], length: 238, beam: 25.7, draft: 8.5, superstructure: 1.3 },
     hp: 50000,
     maxSpeed: 33 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -24325,7 +24329,7 @@ Object.assign(SHIP_CLASSES, {
     hybrid: true,
     blurb: "Six 46 cm guns forward and a flight deck aft: a hybrid battleship that fights with her turrets and strikes with her dive bombers.",
     hull: {
-      funnels: [[0,-23,30]], length: 263, beam: 37.0, draft: 10.5, superstructure: 1.45 },
+      funnels: [[0, -18.3, 28]], length: 263, beam: 37.0, draft: 10.5, superstructure: 1.45 },
     hp: 78000,
     maxSpeed: 28 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -24456,7 +24460,7 @@ Object.assign(SHIP_CLASSES, {
     nation: 'gbr',
     blurb: "Ten 5.25-inch dual-purpose guns in five turrets: the Royal Navy's anti-aircraft cruiser, built to take a convoy through to Malta.",
     hull: {
-      funnels: [[0,5,15],[0,-9,14.5]], length: 156.1, beam: 15.4, draft: 5.1, superstructure: 1.2 },
+      funnels: [[0, 3.7, 17], [0, -19.3, 17]], length: 156.1, beam: 15.4, draft: 5.1, superstructure: 1.2 },
     hp: 17000,
     maxSpeed: 32.25 * KNOTS,
     reverseSpeed: 8 * KNOTS,

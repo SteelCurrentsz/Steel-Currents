@@ -2934,13 +2934,13 @@ function layMounting(m, spec, bearing, elev, trainStep, elevStep, stops) {
  * training gear does not move the stops, and a gun laid past them is a gun
  * that cannot fire.
  */
-function mannedDesired(ship, spec) {
+function mannedDesired(ship, spec, angle = spec.angle) {
   const world = headingTo(ship.x, ship.z, ship.manX, ship.manZ);
   const local = wrapAngle(world - ship.heading);
   const off = angleDelta(spec.angle, local);
   const limited = Math.abs(off) > spec.arc;
   return {
-    angle: limited ? wrapAngle(spec.angle + Math.sign(off) * spec.arc) : local,
+    angle: limited ? stopFor(spec, off, angle) : local,
     blocked: limited,
   };
 }
@@ -3077,6 +3077,20 @@ function mendMount(m, dt) {
   m.hurt = Math.max(0, m.hurt - GUN_MEND * dt);
 }
 
+/**
+ * The stop a mounting goes to for a bearing outside its arc, `off` from the
+ * middle of it: the nearer one -- but where the two are as good as each other
+ * (an after turret with the enemy right ahead), the one it is already on the
+ * side of. Taken off the sign alone, a hair of helm sent it round through her
+ * stern to its other stop, and the next hair sent it back.
+ */
+const STOP_HOLD = 0.26;
+function stopFor(spec, off, angle) {
+  let side = Math.sign(off);
+  if (Math.PI - Math.abs(off) < STOP_HOLD) side = Math.sign(angleDelta(spec.angle, angle)) || side;
+  return wrapAngle(spec.angle + side * spec.arc);
+}
+
 /** Bearing a turret wants, clamped into its firing arc; null when it cannot bear. */
 function turretDesired(ship, cls, t, aim = null) {
   const spec = cls.turrets[t.id];
@@ -3084,7 +3098,7 @@ function turretDesired(ship, cls, t, aim = null) {
   const local = wrapAngle(world - ship.heading);
   const off = angleDelta(spec.angle, local);
   const limited = Math.abs(off) > spec.arc;
-  const local2 = limited ? wrapAngle(spec.angle + Math.sign(off) * spec.arc) : local;
+  const local2 = limited ? stopFor(spec, off, t.angle) : local;
   return { angle: local2, blocked: limited };
 }
 
@@ -3150,7 +3164,7 @@ function stepTurrets(state, ship, dt, live = true) {
         continue;
       }
     }
-    const want = held ? mannedDesired(ship, spec) : turretDesired(ship, cls, t, given);
+    const want = held ? mannedDesired(ship, spec, t.angle) : turretDesired(ship, cls, t, given);
     // A gun that cannot bear comes down to the loading angle rather than
     // standing there pointing at the sky over her own bridge -- and one that
     // can never goes past its own stops.
@@ -3720,7 +3734,7 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
     const d = given ? clamp(given.d, 400, gun.range) : d0;
     const up = given ? aimHeight(state, given.x, given.z) : up0;
     const solution = given ? solveBallistic(gun, d, 12 - up).elev : solution0;
-    const want = manning ? mannedDesired(ship, tSpec) : turretDesired(ship, cls, t, given);
+    const want = manning ? mannedDesired(ship, tSpec, t.angle) : turretDesired(ship, cls, t, given);
     if (want.blocked) continue;
     // Nor past her stops, which are on her deck: a gun that will not come
     // down that far does not shoot at something alongside her, and one that
@@ -5915,7 +5929,7 @@ function stepSecondary(state, ship, dt) {
     // where he is holding, elevates on his range, and waits for his trigger.
     const stops = gunLimits(S);
     if (isManned(ship, 'sec', m.id)) {
-      const want = mannedDesired(ship, spec);
+      const want = mannedDesired(ship, spec, m.angle);
       const aim = solveBallistic(S,
         clamp(dist(ship.x, ship.z, ship.manX, ship.manZ), 400, S.range), 10 - Math.max(0, ship.manY || 0));
       const up = want.blocked ? 0 : clamp(aim.elev - deckTilt(ship, want.angle), stops.min, stops.max);
@@ -5970,9 +5984,7 @@ function stepSecondary(state, ship, dt) {
     const world = headingTo(ship.x, ship.z, lx, lz);
     const local = wrapAngle(world - ship.heading);
     const off = angleDelta(spec.angle, local);
-    const want = Math.abs(off) > spec.arc
-      ? wrapAngle(spec.angle + Math.sign(off) * spec.arc)
-      : local;
+    const want = Math.abs(off) > spec.arc ? stopFor(spec, off, m.angle) : local;
     // And how far up the gun captain has his guns, on the same solution and
     // off her deck as she is lying -- never past the stops on the mounting.
     const deck = aim.elev - deckTilt(ship, want);

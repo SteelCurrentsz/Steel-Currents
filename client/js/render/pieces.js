@@ -104,6 +104,43 @@ export function markable(mesh) {
 }
 
 /**
+ * Soot on a buffer: `soil(v, shade)` takes corner v down to `shade` (255 clean,
+ * 0 black) of the colour she was painted, and says whether it was cleaner than
+ * that before.
+ *
+ * Of her own paint, not of white. A ship cut from a model carries her paint in
+ * these same bytes -- battleship grey is thirty-seven in 255 there -- and soot
+ * written as so much of white was lighter than her plating wherever it fell,
+ * so none of it ever showed on her. What she was painted is kept from the
+ * first time she is marked, so she is darkened off that however many times a
+ * fire comes back to her.
+ */
+export function sooted(geo) {
+  const ca = geo.attributes.color.array;
+  const n = ca.length / 3;
+  let S = geo.userData.soot;
+  if (!S || S.level.length < n) {
+    // First marked, or cut finer since: the corners added take the colour
+    // they were given.
+    const level = new Uint8Array(n).fill(255);
+    const paint = ca.slice();
+    if (S) { level.set(S.level); paint.set(S.paint); }
+    S = geo.userData.soot = { level, paint };
+  }
+  const { level, paint } = S;
+  const whole = !(ca instanceof Float32Array);
+  return (v, shade) => {
+    if (level[v] <= shade) return false;
+    level[v] = shade;
+    for (let q = v * 3; q < v * 3 + 3; q++) {
+      const c = (paint[q] * shade) / 255;
+      ca[q] = whole ? Math.round(c) : c;
+    }
+    return true;
+  };
+}
+
+/**
  * Every piece of one ship, and what has happened to each.
  *
  * Built from the welded meshes after the ship is assembled. It holds no
@@ -335,14 +372,9 @@ export class Fittings {
     for (const s of piece.spans) {
       const geo = s.mesh.geometry;
       const col = geo.attributes.color;
-      const arr = col.array;
+      const soil = sooted(geo);
       let any = false;
-      for (let i = s.v0; i < s.v0 + s.vn; i++) {
-        const o = i * 3;
-        if (arr[o] <= v) continue;
-        arr[o] = v; arr[o + 1] = v; arr[o + 2] = v;
-        any = true;
-      }
+      for (let i = s.v0; i < s.v0 + s.vn; i++) if (soil(i, v)) any = true;
       if (any) touch(col, s.v0, s.vn);
     }
   }

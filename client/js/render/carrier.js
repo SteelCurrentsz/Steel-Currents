@@ -433,6 +433,16 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
         spots.push({ x: 0, y: HANGAR, z: zm, role: 'dive', folded: false });
       }
     }
+    // Fighters too broad folded to stand two abreast in her (a Zero folds only
+    // her wingtips): in line down the middle, wherever nothing stands yet.
+    if (!spots.some((s) => s.role === 'fighter')) {
+      const F = TYPES[KINDS.fighter];
+      for (let z = z1 - 7; F && z > z0 + 6; z -= 0.5) {
+        if (hangarHalf(z, HANGAR + 0.5, HANGAR_TOP) < F.folded + 0.5 || inWell(z, 5)) continue;
+        if (spots.some((s) => Math.abs(s.z - z) < 10.5)) continue;
+        spots.push({ x: 0, y: HANGAR, z, role: 'fighter', folded: true });
+      }
+    }
     return spots;
   }
   function airGroup(g) {
