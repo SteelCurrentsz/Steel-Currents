@@ -28682,7 +28682,8 @@ check('the published build\'s packed ship data opens to exactly what was packed'
     const packed = packData(src);
     assert.ok(packed.length < src.length * 0.9, `${f} packs to no smaller than it was`);
     const payload = packed.match(/await unpack\("([^"]+)"\)/)[1];
-    const strings = [...src.matchAll(/"([A-Za-z0-9+/=]{256,})"/g)].map((m) => m[1]);
+    // (Less the mark some have before their base64, which stays in the module.)
+    const strings = [...src.matchAll(/"(?:data:[a-z/]+;base64,|[a-z0-9]+:)?([A-Za-z0-9+/=]{256,})"/g)].map((m) => m[1]);
     // By hand, as a browser without DecompressionStream opens it.
     assert.deepEqual(new TextDecoder().decode(gunzip(Buffer.from(payload, 'base64'))).split(','), strings,
       `${f} does not open by hand to what was packed`);
