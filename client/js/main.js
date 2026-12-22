@@ -8,6 +8,7 @@ import { TitleScene, titleSceneId } from './menu.js';
 import { ShipyardScene, hullSheet, armsSheet } from './shipyard.js';
 import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } from './render/ships.js';
 import { paintGateHulls } from './gatehulls.js';
+import { batteryReady, loadBatteries } from './render/batteryModel.js';
 import { BatteryScene, mountingSheet, ordnanceSheet, tankSheet } from './battery.js';
 import { BomberScene } from './bomberyard.js';
 import { BATTERIES, BATTERY_ORDER, TANK_ORDER, TANKS, tankRoom } from '../../shared/batteries.js';
@@ -411,7 +412,10 @@ const PLANE_PATIENCE = 45000;
       ar: getSettings().arcadeRadar === true,
     });
     const need = fleetOf(m);
-    if (fleetReady(need)) return go();
+    // The guns ashore are waited for with the hulls, and no longer than they
+    // are: one that is late stands up when its model lands.
+    const shore = [...(m.allyGuns || []), ...(m.enemyGuns || [])].filter((id) => typeof id === 'string');
+    if (fleetReady(need) && shore.every(batteryReady)) return go();
     boot.show('Bringing up the fleet');
     let settled = false;
     const sail = () => {
@@ -436,7 +440,8 @@ const PLANE_PATIENCE = 45000;
     // Her own hull first: it is the one the captain is looking at, and on a
     // slow line it should not be sharing it with seven others.
     const own = m.classId ? loadShips([m.classId]).catch(() => {}) : Promise.resolve();
-    const ships = own.then(() => loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of))))
+    const ships = own.then(() => Promise.all([loadBatteries(shore).catch(() => {}),
+      loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of)))]))
       .catch((e) => { console.warn('Steel Currents: some hulls would not load', e); });
     // The aircraft: no battle goes without them.
     loadShips([]).then(() => {

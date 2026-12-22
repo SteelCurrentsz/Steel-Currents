@@ -306,6 +306,29 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   missing seat as nobody). The T-34 model's duplicate tracks (`segment2`) are
   dropped. Credits for both (and the Tiger I's) are on the Credits screen.
 
+## Coast batteries made in Blender (22 Dec 2026, owner's asking)
+
+- Merville, Longues, Katyusha, Oscarsborg, Fort Drum, Todt, Townsley and Karl are
+  models made for the game off photographs (`build/batteries/`: scripts, previews,
+  README on what is measured and what is worked out; `assets/models/batteries/*.glb`).
+  Never go back to guns built out of boxes. The flak88 and gustav are other people's.
+- `MESHOPT=<meshoptimizer 1.x index.js> node build/prepare-batteries.mjs [ids]`
+  packs them into `render/<id>Battery.data.js`: rigid pieces with two coarser cuts
+  each (0.6 pixel rule, `choose` in batteryModel.js), one colour picture and one of
+  roughness and metal. The repo's own meshoptimizer (0.22) can't thin across UV seams.
+- `render/batteryModel.js` fetches one when it is wanted (`loadBatteries`,
+  `batteryReady`), `releaseBatteries` lets the card go of it. `buildBattery` gives
+  `pending: true` until it is in; the battle and the gun park then build it again.
+- `MODELLED` in battery.js: what trains, lifts and runs back, stroke, `foot` (what
+  stands on the ground). `guns[].mouth` is the bore's frame where what recoils does
+  not lie along it (Oscarsborg goes up a slide). In battle a gun's flash comes out of
+  its model's muzzles and it recoils (`shore`, `view.fired` in game.js).
+- An emplacement's floor (`batteryApron` in scene.js) has no polygon offset, only its
+  bank: drawn forward it covered base plates a few centimetres high.
+- The claude.ai artifact has not been republished with these (about 9 MB more).
+- `build/gunpark.html?id=&yaw=&pitch=&range=&back=1&elev=` (static server on :8765)
+  shows one as the gun park does.
+
 ## 8.8 cm Flak 37 (`flak88` battery)
 
 - Arkikon's "88mmFlak37" (CC BY, credited) replaces the procedural gun:
@@ -994,8 +1017,6 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `npm test` takes well over an hour; run it in the background with output
   streamed to a file (`node --max-old-space-size=6144 test/run.js > log 2>&1`),
   not through a pipe. Quick checks of one module are better while working.
-- Known failing before the Steel Scraps work was added, not yet investigated:
-  the Hōshō's B4Ys not bombing. (The Tone flak arc is fixed.)
 - Memory: one test process reaches ~6 GB, so on a 16 GB machine run at most
   two at once (`SLICE=k/n`, `ONLY='name||name'`).
 - 22 Dec 2026, eighteen long-failing checks put right. What was the game's:
@@ -1011,6 +1032,57 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
   - Fighters too broad to stand two abreast in a hangar stand in line down it.
   - The Scharnhorst's port bank has its own `launch`, off the model.
+- Still failing after that (34, full suite 22 Dec 2026; every one failed the same
+  before it, none looked into):
+  - a bomb can be followed down the way a salvo can
+  - a flight shot down is reported once, not twice
+  - a full deckload goes up one aeroplane at a time, each going straight for
+    the enemy
+  - a hole under a mounting: it goes down through the deck, and a hole
+    elsewhere leaves it be
+  - a magazine blows her apart, and how far by what was in it
+  - a mounting only fires on a bearing it can train to
+  - a pilot with nothing left to drop and no way home goes into the ship
+  - a scout whose work is done comes down beside her ship, is craned aboard,
+    and goes out again rearmed
+  - a ship brings less to bear ahead than she does on the beam
+  - a ship drawn as a stand-in is built again as herself once her hull is in,
+    unless she is marked
+  - a ship fights herself while her captain cons her
+  - a squadron's holes go out on the wire and come back
+  - an aeroplane answers her controls the way her size and weight say
+  - an aeroplane points where she is going, and a little above it
+  - an aeroplane rolls right over, flies on her back and goes over the top
+  - cutting a ship's plating up leaves her still painted
+  - every ship is built out of pieces that can be found again
+  - every ship with tubes is seen firing them: each fish fits its own tube and
+    goes into the sea
+  - from outside her you never see her insides
+  - her own white water meets her waterline, and none is made where the sea
+    has fallen away from her
+  - her upperworks have an inside, with a bridge in it
+  - nothing on the Iowa stands out over her side
+  - the Hornet's runway is flat from end to end, with her B-25s ranged on it
+    aft
+  - the Iowa superfires off her deck, not off a barbette
+  - the Iowa's, the Montana's, the Maine's and the Midway's bottoms are one
+    skin joined to their sides: no plate's edge left open across them, no step
+    in their keels
+  - the Japanese ships are built the same on both sides
+  - the Scharnhorst has her armour and her insides fitted inside her plating
+  - the Scharnhorst's gunhouses and tubes clear her superstructure wherever
+    they train
+  - the arsenal says what the gun will go through, and shows where it is
+  - the cockpit says what happened, not what was hoped
+  - the damage board is drawn on her own lines, not on a box
+  - the fish her model throws out of her tubes go into the sea where the
+    simulation's go in
+  - there is no stick drawn on the glass: a drag aims her, left for left and
+    up for up
+  - what is hung on a ship after her weld is welded too, and nothing on screen
+    changes
+- A check that is `async` must be `await check(...)`, or it is called ok before
+  it is done and takes the whole run down when it fails.
 
 ## Open items for the user
 
