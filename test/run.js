@@ -13429,11 +13429,13 @@ check('a battery mixes its arcs, so some shells come down on the deck', () => {
   // Twenty thousand metres, which is a real coast-gunnery range, against a ship
   // lying still so that where the shells land is about the arc and nothing else.
   // Longues loads in ten seconds, so a long test gets a real sample of arcs.
+  // (Half an hour: over twenty minutes a run of the dice hit her anything from
+  // 21 times to 46, either side of what is asked for below.)
   const { state, ship } = shoot('longues', 20000, 32004, 'iowa');
   ship.hp = 1e12;
   ship.maxHp = 1e12;
   const parts = {};
-  for (let i = 0; i < 30 * 1200; i++) {
+  for (let i = 0; i < 30 * 1800; i++) {
     for (const ev of step(state, DT)) {
       if (ev.e === 'hit' && ev.victim === ship.id) parts[ev.part] = (parts[ev.part] || 0) + 1;
     }
