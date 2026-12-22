@@ -18844,8 +18844,8 @@ export const SHIP_CLASSES = {
       mainRounds: 3200,
       secondary: { caliber: 127, label: '5"', barrels: 8, rounds: 2400 },
       tertiary: [
-        { caliber: 40, label: '40mm', barrels: 32, rounds: 38400 },
-        { caliber: 20, label: '20mm', barrels: 44, rounds: 105600 },
+        { caliber: 40, label: '40mm', barrels: 16, rounds: 19200 },
+        { caliber: 20, label: '20mm', barrels: 30, rounds: 72000 },
       ],
     },
   },

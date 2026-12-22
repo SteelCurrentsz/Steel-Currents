@@ -17617,7 +17617,10 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     // And a carrier whose weapon is her air group may carry two kinds of gun:
     // the Hōshō's 14 cm and her 25 mm.
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
-    assert.ok(rows.length >= least, `${cls.id} lists only ${rows.length} weapons`);
+    // And the ships whose models draw them no light guns, or no deck gun, as
+    // nothing is drawn on a ship that her model has not got.
+    const fewer = { atlanta: 2, pensacola: 2, neworleans: 2, tenryu: 2, oyodo: 2, balao: 1 };
+    assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);
       assert.ok(ROLES.has(w.role), `${cls.id} ${w.name} may engage "${w.role}"`);
