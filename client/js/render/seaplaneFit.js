@@ -46,7 +46,7 @@ import {
   CATAPULT, girderGeometry, turntableGeometry, carGeometry, girderFoot, restOnCar, floatSpread,
 } from './catapultModel.js';
 import { RIG, fitCatapults } from './catapult.js';
-import { arado, jake, kingfisher, walrus, loire, kor1, ro43, suisei } from './planekit.js';
+import { arado, jake, kingfisher, walrus, loire, kor1, ro43, cxiw, suisei } from './planekit.js';
 
 const P = { steel: 0x6c737b, steelDark: 0x555c64, gunDark: 0x40464d };
 const MATS = {};
@@ -63,6 +63,7 @@ const SCOUT = {
   loire: (car) => loire(car, 0, 0, 0, 0, { spin: true }),
   kor1: (car) => kor1(car, 0, 0, 0, 0, { spin: true }),
   ro43: (car) => ro43(car, 0, 0, 0, 0, { spin: true }),
+  cxiw: (car) => cxiw(car, 0, 0, 0, 0, { spin: true }),
   // A wheeled dive bomber on a catapult car, as the Ise and Hyuga flew theirs.
   suisei: (car) => suisei(car, 0, 0, 0, 0, false, { spin: true }),
 };

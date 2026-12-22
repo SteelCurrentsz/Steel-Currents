@@ -228,6 +228,10 @@ import {
   ajaxSurfaceY, MOUNT_SEATS as AJAX_SEATS,
 } from '../client/js/render/ajax.js';
 import {
+  buildDeRuyter, shellAt as deruyterShellAt, keelY as deruyterKeel, deckOver as deruyterSheer, zAt as deruyterZAt,
+  deruyterSurfaceY, MOUNT_SEATS as DERUYTER_SEATS,
+} from '../client/js/render/deruyter.js';
+import {
   buildBorgia, shellAt as borgiaShellAt, keelY as borgiaKeel, deckOver as borgiaSheer, zAt as borgiaZAt,
 } from '../client/js/render/borgia.js';
 import { borgiaSurfaceY, MOUNT_SEATS as BORGIA_SEATS } from '../client/js/render/borgia.js';
@@ -6570,6 +6574,102 @@ check('the Credits screen credits the model the North Carolina is drawn from', (
   assert.ok(credit.includes('https://skfb.ly/pKNuG') && credit.includes('KojfDiscord')
     && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
     'the credit is not as its licence asks');
+});
+
+// ---- the De Ruyter ------------------------------------------------------------------------
+// The model made of her for the game, by build/prepare-deruyter-hull.mjs.
+check('the HNLMS De Ruyter is a Dutch light cruiser, armed as she was in 1941', () => {
+  assert.ok(SHIP_ORDER.includes('deruyter'), 'she is not in the yard');
+  const cls = SHIP_CLASSES.deruyter;
+  assert.equal(cls.fullName, 'HNLMS De Ruyter');
+  assert.equal(cls.type, 'CL');
+  assert.equal(cls.nation, 'ned');
+  assert.equal(COUNTRY_NAMES.ned, 'Netherlands');
+  // Seven 15 cm: three twins and the single superfiring forward.
+  assert.equal(cls.gun.caliber, 150);
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [2, 1, 2, 2]);
+  assert.equal(cls.torpedoes, null, 'she never had tubes');
+  assert.equal(cls.secondary, null);
+  assert.equal(cls.radarRange, 0, 'she never had a set');
+  const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns));
+  assert.deepEqual(by(40), [2, 2, 2, 2, 2]);
+  assert.deepEqual(by(13), [2, 2, 2, 2]);
+  assert.ok(cls.planes && cls.planes.catapult && cls.planes.type === 'cxiw', 'she carries no Fokker to throw off');
+  const built = buildDeRuyter();
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
+  for (const [kind, list] of Object.entries(DERUYTER_SEATS)) {
+    for (const st of list) {
+      const top = deruyterSurfaceY(st.x, st.z);
+      assert.ok(Math.abs(top - st.y) < 1.5 || top < st.y + 0.05,
+        `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up over a deck at ${top}`);
+    }
+  }
+});
+
+check("the De Ruyter's guns can be laid wherever her arcs say they can", () => {
+  surveyedArcsHold('deruyter');
+});
+
+check("the De Ruyter's shell has no holes in it, and her screws turn clear of it", () => {
+  const built = buildShip('deruyter');
+  built.group.updateMatrixWorld(true);
+  const meshes = [];
+  const screws = [];
+  built.group.traverse((o) => {
+    if (o.userData.screw) screws.push(o.getWorldPosition(new THREE.Vector3()));
+    let gear = false;
+    for (let a = o; a; a = a.parent) gear ||= !!(a.userData.screw || a.userData.rudder);
+    if (o.isMesh && !o.userData.inside && !gear) meshes.push(o);
+  });
+  const ray = new THREE.Raycaster();
+  let tested = 0;
+  const holes = [];
+  for (let t = -0.95; t <= 0.95; t += 0.01) {
+    const top = deruyterSheer(t);
+    for (let y = deruyterKeel(t) + 0.3; y <= top - 0.4; y += 0.5) {
+      const w = deruyterShellAt(t, y);
+      if (w < 0.35 || (deruyterZAt(t) < -55 && y < -2)) continue;
+      tested++;
+      for (const side of [-1, 1]) {
+        ray.set(new THREE.Vector3(side * 60, y, deruyterZAt(t)), new THREE.Vector3(-side, 0, 0));
+        const hit = ray.intersectObjects(meshes, false)[0];
+        if (!hit || (y > deruyterKeel(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+      }
+    }
+  }
+  assert.ok(tested > 1000, `only ${tested} stations of plating were tested`);
+  assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
+  // Out from each shaft all the way round, nothing of hers inside the disc.
+  assert.equal(screws.length, 2);
+  ray.near = 0.5;
+  for (const at of screws) {
+    for (let k = 0; k < 72; k++) {
+      const b = (k / 72) * Math.PI * 2;
+      ray.set(at, new THREE.Vector3(Math.cos(b), Math.sin(b), 0));
+      const hit = ray.intersectObjects(meshes, false)[0];
+      assert.ok(!hit || hit.distance > 1.3, `a blade of hers strikes her ${hit && hit.distance.toFixed(2)} m from the shaft`);
+    }
+  }
+});
+
+check("the De Ruyter throws her Fokker off where the simulation picks it up", () => {
+  const P = SHIP_CLASSES.deruyter.planes;
+  const g = buildShip('deruyter').group;
+  const deck = g.userData.deck;
+  g.userData.step(0);
+  g.userData.launch(0, undefined, undefined, undefined, undefined, undefined, 1);
+  let away = null;
+  for (let t = 0; t < 20 && away === null; t += 1 / 600) {
+    g.userData.step(t);
+    g.updateMatrixWorld(true);
+    if (deck.airborne) away = t;
+  }
+  assert.ok(away !== null && Math.abs(away - P.deckRun) < 0.2, `she was off the track at ${away}`);
+  const end = new THREE.Vector3().setFromMatrixPosition(deck.endMatrix);
+  const off = launchOffset(SHIP_CLASSES.deruyter, 1);
+  assert.ok(Math.hypot(end.x - Math.sin(off.bearing) * off.out, end.z - Math.cos(off.bearing) * off.out) < 3
+    && Math.abs(end.y - P.runHeight) < 3, `the model leaves her at ${end.toArray().map((v) => v.toFixed(0))}`);
 });
 
 check('the HMS Ajax is commissioned after the USS Cleveland and the USS Brooklyn, armed as she and her model were', () => {

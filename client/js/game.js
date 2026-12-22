@@ -371,6 +371,7 @@ const FLIGHT_NAME = {
   walrus: 'her Walruses',
   kor1: 'her KOR-1s',
   ro43: 'her Ro.43s',
+  cxiw: 'her Fokkers',
   bf109: 'her Messerschmitts',
   ju87c: 'her Stukas',
   ju87d: 'her torpedo Stukas',
@@ -391,7 +392,7 @@ const PLANE_NAME = {
   rafale: 'Dassault Rafale M', nh90: 'NH90 Caiman',
   su33: 'Sukhoi Su-33', mig29k: 'MiG-29K', su25: 'Sukhoi Su-25', ka52: 'Ka-52K Katran',
   arado: 'Arado 196', kingfisher: 'OS2U Kingfisher', besson: 'Besson MB.411', loire: 'Loire 130',
-  walrus: 'Supermarine Walrus', kor1: 'Beriev KOR-1', ro43: 'IMAM Ro.43',
+  walrus: 'Supermarine Walrus', kor1: 'Beriev KOR-1', ro43: 'IMAM Ro.43', cxiw: 'Fokker C.XI-W',
   zero: 'A6M Zero',
   suisei: 'D4Y Suisei', b5n: 'B5N2 Type 97', jake: 'E13A Jake',
   bf109: 'Bf 109T', ju87c: 'Ju 87C Stuka', ju87d: 'Ju 87D Stuka',
@@ -450,6 +451,8 @@ const GUN_CALIBRE = {
   kor1: 7.62,
   // And the Ro.43's Breda-SAFAT firing through her airscrew: 7.7 mm.
   ro43: 7.7,
+  // And the Fokker's FN-Browning firing through her airscrew: 7.9 mm.
+  cxiw: 7.92,
   bf109: 20,          // two MG FF in the wings and two MG 17 over the engine
   ju87c: 7.92,        // an MG 17 in each wing
   ju87d: 7.92,
@@ -468,7 +471,7 @@ const GUN_CALIBRE = {
 const GUN_COUNT = {
   seafire: 2, firefly: 4, corsair: 4, a5m: 2, b4y: 1, val: 2, tenzan: 1,
   d373: 2, ln401: 1, pl7: 1, re2001: 2, re2001g: 2,
-  hellcat: 6, wildcat: 4, dauntless: 2, avenger: 2, devastator: 1, mitchell: 1, f18: 1, f35: 1, rafale: 1, nh90: 1, su33: 1, mig29k: 1, su25: 2, ka52: 1, sh60: 1, ka27: 1, arado: 3, kingfisher: 1, besson: 1, loire: 1, walrus: 1, kor1: 1, ro43: 1,
+  hellcat: 6, wildcat: 4, dauntless: 2, avenger: 2, devastator: 1, mitchell: 1, f18: 1, f35: 1, rafale: 1, nh90: 1, su33: 1, mig29k: 1, su25: 2, ka52: 1, sh60: 1, ka27: 1, arado: 3, kingfisher: 1, besson: 1, loire: 1, walrus: 1, kor1: 1, ro43: 1, cxiw: 1,
   zero: 4, suisei: 2, b5n: 1, jake: 1,
   bf109: 4, ju87c: 2, ju87d: 2,
 };

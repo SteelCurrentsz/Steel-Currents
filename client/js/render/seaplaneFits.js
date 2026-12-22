@@ -39,6 +39,14 @@ export const SEAPLANE_FITS = {
     cut: [[-1.4, 1.4, 9.4, 11.4, -21.5, -0.5]],
   },
 
+  // ------------------------------------------- the Royal Netherlands Navy ----
+  // The De Ruyter's Heinkel, on its turntable amidships abaft her funnel,
+  // stowed fore and aft with a Fokker C.XI-W on it. (Her model's own is left
+  // off her at build time: it is a piece of the model to itself.)
+  deruyter: {
+    deep: 0.787, aero: 'cxiw', at: [0, 9.9, 0.7], base: 0, back: -9.5, front: 6.4, a: -1.5, out: 1.2,
+  },
+
   // ---------------------------------------------------- the US Navy ----
   // A Cleveland's quarterdeck: two catapults on their turntables either side
   // of the crane, stowed pointing forward and trained out over her quarters.

@@ -218,6 +218,7 @@ const SCULPTED = {
   alaska: () => import('./alaska.js').then((m) => { KRISS.alaska = m.buildAlaska; }),
   desmoines: () => import('./desmoines.js').then((m) => { KRISS.desmoines = m.buildDesMoines; }),
   ajax: () => import('./ajax.js').then((m) => { KRISS.ajax = m.buildAjax; }),
+  deruyter: () => import('./deruyter.js').then((m) => { KRISS.deruyter = m.buildDeRuyter; }),
   borgia: () => import('./borgia.js').then((m) => { KRISS.borgia = m.buildBorgia; }),
   suzuya: () => import('./suzuya.js').then((m) => { KRISS.suzuya = m.buildSuzuya; }),
   yodo: () => import('./yodo.js').then((m) => { KRISS.yodo = m.buildYodo; }),

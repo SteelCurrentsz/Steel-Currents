@@ -3221,7 +3221,8 @@ export async function prepare(cfg) {
     const ys = [];
     for (let i = 1; i < m.P.length; i += 3) ys.push(m.P[i]);
     ys.sort((a, b) => a - b);
-    const y0 = ys[Math.floor(ys.length * (spec.footAt ?? 0.03))];
+    // (or a third number to its `pivot`: the height the model stands it at)
+    const y0 = (Array.isArray(spec.pivot) ? spec.pivot[2] : undefined) ?? ys[Math.floor(ys.length * (spec.footAt ?? 0.03))];
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     const foot = spec.foot ?? 0.5;
     for (let i = 0; i < m.P.length; i += 3) {
@@ -3660,6 +3661,59 @@ export async function prepare(cfg) {
         guns: packPieceCompact(bd, paintOf(bd)).toString('base64'),
         trunnion: [0, +ty.toFixed(3), +tz.toFixed(3)], muzzles, pitch: +pitch.toFixed(4), roof: +roof.toFixed(3),
         face: [+(xb - xa).toFixed(3), +(yb - ya).toFixed(3)],
+      };
+    }
+    // `lifts: { nodes, trunnion: [y, z], pitch }`: a model that draws what
+    // elevates as pieces of its own: exactly those nodes' faces go up, about
+    // the trunnion given (mounting frame, metres over its foot), drawn at
+    // `pitch`; trunnion and pitch may be lists, one entry a mounting. Nothing
+    // is guessed off the shape of a barrel (the De Ruyter's).
+    if (spec.lifts) {
+      const E = spec.lifts, up = new Set(E.nodes);
+      const at = (v) => (Array.isArray(v) && Array.isArray(v[0]) ? v[template] : v);
+      const [ty, tz] = at(E.trunnion), pitch = Array.isArray(E.pitch) ? E.pitch[template] : E.pitch;
+      const nodeOf = [...g0].sort((a, b) => a - b).map((t) => model.L[t]);
+      const { P, T } = local, nf = T.length / 3;
+      if (nodeOf.length !== nf) throw new Error(`${kind}: its faces and its nodes do not match`);
+      const c = Math.cos(pitch), sn = Math.sin(pitch);
+      const part = (want) => {
+        const map = new Map(), Q = { P: [], T: [], C: [] };
+        for (let t = 0; t < nf; t++) {
+          if (up.has(nodeOf[t]) !== want) continue;
+          for (let k = 0; k < 3; k++) {
+            const v = T[t * 3 + k];
+            if (!map.has(v)) {
+              map.set(v, Q.P.length / 3);
+              const x = P[v * 3], y = P[v * 3 + 1] - ty, z = P[v * 3 + 2] - tz;
+              if (want) Q.P.push(x, y * c - z * sn, y * sn + z * c); else Q.P.push(x, y + ty, z + tz);
+            }
+            Q.T.push(map.get(v));
+          }
+          Q.C.push(local.C[t]);
+        }
+        return Q;
+      };
+      const bar = part(true);
+      if (!bar.T.length) throw new Error(`${kind}: none of the nodes that elevate is in it`);
+      // Each gun's muzzle: the fore end of its lane, at the middle of what is there.
+      let zMax = -Infinity;
+      for (let i = 2; i < bar.P.length; i += 3) zMax = Math.max(zMax, bar.P[i]);
+      const tips = [];
+      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05) tips.push([bar.P[i], bar.P[i + 1]]);
+      const muzzles = [...Array(guns)].map((_, i) => {
+        const lane = tips.filter(([x]) => guns === 1 || (x > 0) === (i > 0));
+        const mid = (k) => (Math.min(...lane.map((q) => q[k])) + Math.max(...lane.map((q) => q[k]))) / 2;
+        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +zMax.toFixed(3)];
+      });
+      const hd = creaseNormals(reduce(part(false), tris, error)), bd = creaseNormals(reduce(bar, barrelTris, 0.002));
+      let roof = 0;
+      for (let i = 1; i < hd.P.length; i += 3) roof = Math.max(roof, hd.P[i]);
+      const trunnion = [0, +ty.toFixed(3), +tz.toFixed(3)];
+      console.log(`${kind} ${template}: by its parts, house ${hd.T.length / 3} triangles, guns ${bd.T.length / 3}; trunnion ${ty}/${tz}, drawn at ${(pitch * 180 / Math.PI).toFixed(1)} deg, muzzles ${muzzles.join(' ')}`);
+      DEBUG[kind] = { hd, bd, trunnion, pitch };
+      return {
+        house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: packPieceCompact(bd, paintOf(bd)).toString('base64'),
+        trunnion, muzzles, pitch: +pitch.toFixed(4), roof: +roof.toFixed(3),
       };
     }
     if (whole) {

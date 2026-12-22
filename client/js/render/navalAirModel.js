@@ -50,6 +50,8 @@ const SOURCES = {
   walrus: () => import('./walrusModel.data.js').then((m) => [m.WALRUS_PIECES, m.WALRUS_META, m.WALRUS_TEXTURE]),
   kor1: () => import('./kor1Model.data.js').then((m) => [m.KOR1_PIECES, m.KOR1_META, m.KOR1_TEXTURE]),
   ro43: () => import('./ro43Model.data.js').then((m) => [m.RO43_PIECES, m.RO43_META, m.RO43_TEXTURE]),
+  // And the De Ruyter's Fokker C.XI-W, off her ship's own model (build/prepare-fokker.mjs).
+  cxiw: () => import('./cxiwModel.data.js').then((m) => [m.CXIW_PIECES, m.CXIW_META]),
   jake: () => import('./jakeModel.data.js').then((m) => [m.JAKE_PIECES, m.JAKE_META, m.JAKE_TEXTURE]),
 };
 const PIECES = {};

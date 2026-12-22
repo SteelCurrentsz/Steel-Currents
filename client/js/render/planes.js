@@ -20,7 +20,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { SLOTS, slotAt } from '../../../shared/formation.js';
 import { CUT_BITS, sectionGone } from '../../../shared/airframe.js';
 import {
-  wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43,
+  wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
   jake, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, muzzlesOf, dressPlane,
 } from './planekit.js';
 import {
@@ -1527,6 +1527,8 @@ export function flightModels() {
   make('kor1', (g) => kor1(g, 0, 0, 0, 0, {}));
   // And the Ro.43 the Morosini throws off her stern catapult.
   make('ro43', (g) => ro43(g, 0, 0, 0, 0, {}));
+  // And the Fokker C.XI-W the De Ruyter throws off hers.
+  make('cxiw', (g) => cxiw(g, 0, 0, 0, 0, {}));
   // And the Japanese four: a Zero, a Suisei, a B5N and the Jake the
   // battleships and the cruisers work off their catapults. The Zero is the
   // owner's sculpt of her, in the pieces she is built to come apart in.
@@ -1572,7 +1574,7 @@ export const ROLE_TYPE = {
 };
 
 const TYPES = new Set(['hellcat', 'wildcat', 'dauntless', 'avenger', 'devastator', 'mitchell', 'f18', 'f35', 'rafale', 'nh90', 'su33', 'mig29k', 'su25', 'ka52', 'e2d', 'sh60', 'ka27', 'seafire', 'firefly', 'a5m', 'b4y', 'val', 'tenzan', 'corsair', 'd373', 'ln401', 'pl7', 're2001', 're2001g', 'arado', 'kingfisher',
-  'besson', 'loire', 'walrus', 'kor1', 'ro43', 'zero', 'suisei', 'b5n', 'jake', 'bf109', 'ju87c', 'ju87d']);
+  'besson', 'loire', 'walrus', 'kor1', 'ro43', 'cxiw', 'zero', 'suisei', 'b5n', 'jake', 'bf109', 'ju87c', 'ju87d']);
 
 /** The machine a flight is: what her ship flies, or what her job takes. */
 export function typeOf(type, role) {

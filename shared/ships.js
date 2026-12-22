@@ -3993,6 +3993,108 @@ export const SHIP_CLASSES = {
     },
   },
 
+  deruyter: {
+    // HNLMS De Ruyter, the Royal Netherlands Navy's flagship in the East
+    // Indies and the only one of her class: seven 15 cm Bofors in three twin
+    // turrets and a single -- A on her forecastle and the single B over it, X
+    // over Y aft -- a round tower forward and one funnel. The Depression left
+    // her light, without torpedoes and with that odd seventh gun, but her five
+    // twin 40 mm Bofors on Hazemeyer's stabilised mountings, all of them on
+    // her after deckhouse, were the best anti-aircraft battery afloat. Rear
+    // Admiral Doorman led the Allied striking force in her at the Java Sea,
+    // where a torpedo from the Haguro sank her on the night of 27 February 1942.
+    //
+    // She is drawn from the model made for the game off her plan of 1941 (see
+    // deruyter.js and build/prepare-deruyter-hull.mjs), at her own size: 170.9
+    // m over all, 15.7 m across, floated 4.9 m deep.
+    id: 'deruyter',
+    name: 'De Ruyter',
+    fullName: 'HNLMS De Ruyter',
+    className: 'De Ruyter',
+    type: 'CL',
+    typeName: 'Light Cruiser',
+    nation: 'ned',
+    blurb: "Doorman's flagship at the Java Sea: seven fast six-inch guns, no torpedoes, and the best light flak of her day all in one nest aft.",
+    hull: {
+      funnels: [[0, 11.9, 23.6]], length: 170.9, beam: 15.7, draft: 4.92, superstructure: 1.1 },
+    hp: 20600,
+    // Thirty-two knots off sixty-six thousand horsepower and two shafts.
+    maxSpeed: 32 * KNOTS,
+    reverseSpeed: 8 * KNOTS,
+    accel: 1.3,
+    turnRate: 0.094,
+    rudderShift: 6.0,
+    speedLossInTurn: 0.19,
+    concealment: 10000,
+    fireDetectPenalty: 4000,
+    // She never had a set.
+    radarRange: 0,
+    repairCooldown: 80,
+    repairHeal: 0.09,
+    smokeCharges: 0,
+    // Two inches of belt, thinning to her ends, an inch and a fifth of deck
+    // and the same on her turrets, barbettes and conning tower.
+    armor: { belt: 50, deck: 30, citadel: 50, bow: 30, superstructure: 10 },
+    turrets: [
+      // Each where the model stands it: A on her forecastle, the single B
+      // superfiring over it, X on her upper deck over Y on her quarterdeck.
+      { id: 0, name: 'A', x: 0, z: 52.468, angle: 0, arc: 2.27, rest: 0, guns: 2, my: 8.27 },
+      { id: 1, name: 'B', x: 0, z: 42.084, angle: 0, arc: 2.27, rest: 0, guns: 1, my: 11.64 },
+      { id: 2, name: 'X', x: 0, z: -42.267, angle: Math.PI, arc: 2.27, rest: Math.PI, guns: 2, my: 8.39 },
+      { id: 3, name: 'Y', x: 0, z: -56.01, angle: Math.PI, arc: 1.65, rest: Math.PI, guns: 2, my: 6.33 },
+    ],
+    gun: {
+      name: '15 cm/50 Bofors Mk 9', role: 'surface',
+      elev: { min: -0.1745, max: 1.047 },
+      // Pivot to muzzle on the model's turrets.
+      reach: 6.87,
+      caliber: 150, reload: 8.5, traverse: 0.29, range: 14500, sigma: 1.6,
+      shells: shells(150, 3150, 2250, 150, 900, 0.11),
+    },
+    // None: the money ran out before her tubes did.
+    torpedoes: null,
+    secondary: null,
+    aa: {
+      range: 3800, dps: 44,
+      guns: [
+        // Five twins on Hazemeyer's triaxially stabilised mountings, each with
+        // its own director, on the roof of her after deckhouse: a pair forward,
+        // a pair abaft it and one on her centreline facing astern.
+        { name: '40mm Bofors Mk III', caliber: 40, role: 'aa', reload: 0.24, range: 3800, piece: 'bofors',
+          elev: { min: -0.0873, max: 1.5708 },
+          mounts: [
+            { x: -3.8, z: -19.24, angle: -1.3, arc: 1.9, rest: -0.733, guns: 2, my: 14.38 },
+            { x: 3.8, z: -19.24, angle: 1.3, arc: 1.9, rest: 0.733, guns: 2, my: 14.38 },
+            { x: -3.8, z: -24.249, angle: -1.9, arc: 1.9, rest: -2.3736, guns: 2, my: 14.25 },
+            { x: 3.8, z: -24.249, angle: 1.9, arc: 1.9, rest: 2.3736, guns: 2, my: 14.25 },
+            { x: 0, z: -27.303, angle: Math.PI, arc: 2.0, rest: Math.PI, guns: 2, my: 13.89 },
+          ] },
+        // Four twin half-inch Brownings: a pair high on her tower and a pair
+        // on her bridge wings.
+        { name: '0.5 in Browning', caliber: 13, role: 'aa', reload: 0.15, range: 1400, piece: 'mg',
+          mounts: [
+            { x: -1.55, z: 35.854, angle: -0.8, arc: 1.7, rest: -0.3142, guns: 2, my: 22.55 },
+            { x: 1.55, z: 35.854, angle: 0.8, arc: 1.7, rest: 0.3142, guns: 2, my: 22.55 },
+            { x: -4.4, z: 31.455, angle: -1.2, arc: 1.7, rest: -0.6109, guns: 2, my: 12.52 },
+            { x: 4.4, z: 31.455, angle: 1.2, arc: 1.7, rest: 0.6109, guns: 2, my: 12.52 },
+          ] },
+      ],
+    },
+    // Her two Fokkers: see FITTED_SCOUTS.
+    planes: null,
+    datasheet: {
+      displacement: 7822,
+      aircraft: 0,
+      mainRounds: 1400,
+      torpedoesCarried: 0,
+      secondary: null,
+      tertiary: [
+        { caliber: 40, label: '40mm', barrels: 10, rounds: 20000 },
+        { caliber: 13, label: '0.5in', barrels: 8, rounds: 20000 },
+      ],
+    },
+  },
+
   // DONOTREDO: the County is remade (Dec 2026 remake pass): her own model in the
   // Satsuma's colours and look, the model's game traces and strays taken off,
   // and checked (no holes, no misshapes, nothing extra; every mounting trains
@@ -25518,6 +25620,7 @@ const SCOUT_TYPES = {
   ro43: SHIP_CLASSES.morosini.planes,
   kor1: SHIP_CLASSES.soyuz.planes,
   arado: SHIP_CLASSES.bismarck.planes,
+  cxiw: { ...SHIP_CLASSES.soyuz.planes, type: 'cxiw' },
 };
 export const FITTED_SCOUTS = {
   repulse: { type: 'walrus', squadrons: 1, per: 2, run: [190.7, 1.726, 1.571, 18.3] },
@@ -25551,6 +25654,7 @@ export const FITTED_SCOUTS = {
   dunkerque: { type: 'loire', squadrons: 1, per: 2, run: [194.6, -2.546, -2.142, 22.2, 1] },
   algerie: { type: 'loire', squadrons: 1, per: 2, run: [134.8, 1.493, 1.571, 24.0, 1] },
   lorraine: { type: 'loire', squadrons: 1, per: 2, run: [179.8, -2.542, -2.242, 18.6, 1] },
+  deruyter: { type: 'cxiw', squadrons: 1, per: 2, run: [126.0, 1.195, 1.2, 29.9, 1] },
   kirov: { type: 'kor1', squadrons: 1, per: 2, run: [127.7, 1.207, 1.2, 27.3, 1] },
   hannover: { type: 'arado', squadrons: 1, per: 2, run: [127.4, 1.628, 1.571, 29.0] },
   scheer: { type: 'arado', squadrons: 1, per: 2, run: [125.5, 1.528, 1.443, 31, 1] },
@@ -25663,7 +25767,7 @@ for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp
  */
 export const COUNTRY_NAMES = {
   arg: 'Argentina', chn: 'China', fra: 'France', ger: 'Germany', gbr: 'Great Britain',
-  ita: 'Italy', jpn: 'Japan', sov: 'Soviet Union', usa: 'United States',
+  ita: 'Italy', jpn: 'Japan', ned: 'Netherlands', sov: 'Soviet Union', usa: 'United States',
 };
 
 /**
@@ -25680,7 +25784,7 @@ export function yardOrder(ids) {
     .map((x) => x.id);
 }
 
-export const SHIP_ORDER = yardOrder(['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
+export const SHIP_ORDER = yardOrder(['fletcher', 'evarts', 'hclass', 'tribal', 'z1', 'z57', 'soldati', 'matsu', 'yukikaze', 'fubuki', 'shimakaze', 'yugumo', 'samidare', 'akizuki', 'guangzhou', 'sovremenny', 'slava', 'burke', 'nakhimov', 'cleveland', 'brooklyn', 'ajax', 'deruyter', 'fiji', 'fargo', 'atlanta', 'dido', 'sanmartin', 'county', 'pensacola', 'neworleans', 'wichita', 'indianapolis', 'borgia', 'hipper', 'spee', 'scheer', 'hildebrand', 'beowulf', 'frithjof', 'trento', 'napoli', 'algerie', 'conde', 'kirov', 'chapayev', 'suzuya', 'yodo', 'agano', 'aoba', 'furutaka', 'tenryu', 'yubari', 'kitakami', 'oyodo', 'mogami', 'tone', 'takao', 'maya', 'baltimore', 'alaska', 'puertorico', 'sevastopol', 'stalingrad', 'b65', 'ticonderoga', 'desmoines', 'leviathan',
   'type7c', 'type7c41', 'uclass3', 'surcouf', 'sboat', 'pt', 'gato', 'balao', 'kurfurst', 'tosa', 'lorraine', 'doria', 'roma', 'morosini', 'dunkerque', 'richelieu', 'scharnhorst', 'hagen', 'bismarck', 'tirpitz', 'soyuz', 'hood', 'renown', 'repulse', 'kgv', 'rodney', 'n3', 'g3', 'warspite', 'revenge', 'arkhangelsk', 'lion', 'vanguard', 'tennessee', 'texas', 'nevada', 'newmexico', 'maryland', 'pennsylvania', 'northcarolina', 'massachusetts', 'maine', 'montana', 'iowa', 'louisiana', 'missouri', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'kongo', 'amagi', 'fuso', 'ise', 'hyuga', 'owari', 'mutsu', 'nagato', 'yamato', 'musashi', 'satsuma', 'satsuma2', 'yumihari',
   'grafzeppelin', 'implacable', 'illustrious', 'bearn', 'aquila', 'lexington', 'hornet', 'enterprise', 'essex', 'midwaycv', 'ranger', 'wasp', 'hosho', 'ryujo', 'soryu', 'shokaku', 'akagi', 'taiho', 'shinano', 'agincourt', 'ironduke', 'liberty', 'victory', 'higgins', 'lcm']);
 

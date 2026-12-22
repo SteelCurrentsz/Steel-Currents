@@ -4126,7 +4126,7 @@ function corsair(g, x, y, z, ry, folded = false, opts = {}) {
 // Each sits as far forward on her origin as the sculpt she replaces did --
 // the middle of her length was not on it, and the catapults and the decks she
 // stands on were laid out round where it was.
-const SEAT = { wildcat: 0.13, arado: 0, jake: -0.49, kingfisher: -0.22, besson: 0.02, loire: -0.19, walrus: -0.24, kor1: -0.09, ro43: -0.26 };
+const SEAT = { wildcat: 0.13, arado: 0, jake: -0.49, kingfisher: -0.22, besson: 0.02, loire: -0.19, walrus: -0.24, kor1: -0.09, ro43: -0.26, cxiw: 0 };
 function seated(kind, g, x, y, z, ry, opts) {
   const p = navalAir(kind, g, x, y, z, ry, opts);
   p.translateZ(SEAT[kind]);
@@ -4141,6 +4141,51 @@ const loire = (g, x, y, z, ry, opts = {}) => seated('loire', g, x, y, z, ry, opt
 const walrus = (g, x, y, z, ry, opts = {}) => seated('walrus', g, x, y, z, ry, opts);
 const kor1 = (g, x, y, z, ry, opts = {}) => seated('kor1', g, x, y, z, ry, opts);
 const ro43 = (g, x, y, z, ry, opts = {}) => seated('ro43', g, x, y, z, ry, opts);
+// The De Ruyter's Fokker C.XI-W, off her ship's own model.
+const cxiw = (g, x, y, z, ry, opts = {}) => seated('cxiw', g, x, y, z, ry, opts);
+/**
+ * And for the damage board, which reads an aeroplane's parts off her piece by
+ * piece: the same model, every run of faces that hangs together a mesh of its
+ * own.
+ */
+function cxiwKit(g, x, y, z, ry, opts = {}) {
+  const p = cxiw(g, x, y, z, ry, opts);
+  const skin = p.children.find((o) => o.isMesh);
+  const geo = skin.geometry, pos = geo.attributes.position, idx = geo.index.array;
+  const up = [], id = new Map();
+  const find = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+  const node = (v) => {
+    const k = `${pos.getX(v).toFixed(2)},${pos.getY(v).toFixed(2)},${pos.getZ(v).toFixed(2)}`;
+    if (!id.has(k)) { id.set(k, up.length); up.push(up.length); }
+    return id.get(k);
+  };
+  for (let i = 0; i < idx.length; i += 3) { const a = node(idx[i]); up[find(node(idx[i + 1]))] = find(a); up[find(node(idx[i + 2]))] = find(a); }
+  const runs = new Map();
+  for (let i = 0; i < idx.length; i += 3) {
+    const r = find(node(idx[i]));
+    if (!runs.has(r)) runs.set(r, []);
+    runs.get(r).push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  p.remove(skin);
+  for (const run of runs.values()) {
+    if (run.length < 36) continue;
+    const seen = new Map(), P3 = [], N3 = [], T3 = [];
+    for (const v of run) {
+      if (!seen.has(v)) {
+        seen.set(v, P3.length / 3);
+        P3.push(pos.getX(v), pos.getY(v), pos.getZ(v));
+        N3.push(geo.attributes.normal.getX(v), geo.attributes.normal.getY(v), geo.attributes.normal.getZ(v));
+      }
+      T3.push(seen.get(v));
+    }
+    const q = new THREE.BufferGeometry();
+    q.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3));
+    q.setAttribute('normal', new THREE.Float32BufferAttribute(N3, 3));
+    q.setIndex(T3);
+    p.add(new THREE.Mesh(q, skin.material));
+  }
+  return p;
+}
 
 /**
  * The Hosho's two, off the owner's models of them, each in her own texture:
@@ -6125,10 +6170,10 @@ export { d373, ln401, pl7, re2001, re2001g, PLAIN, plainExhaust };
 
 // The nine machines, so they can be looked at and measured without a ship
 // round them.
-export { wildcat, dauntless, avenger, arado, kingfisher, besson, loire, walrus, kor1, ro43 };
+export { wildcat, dauntless, avenger, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw };
 // And the sculpts the catapult seaplanes and the Wildcat were drawn as before,
 // which the damage board still reads her parts off.
-export { wildcatKit, aradoKit, kingfisherKit, bessonKit, loireKit, walrusKit, kor1Kit, ro43Kit, jakeKit };
+export { wildcatKit, aradoKit, kingfisherKit, bessonKit, loireKit, walrusKit, kor1Kit, ro43Kit, jakeKit, cxiwKit };
 export { zero, suisei, b5n, jake, bf109, ju87c, ju87d, hellcat, sbd, tbf, tbd, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair };
 export { airframe, wing, radial, inline, greenhouse, empennage, insignia,
   hinomaru, seaFloat };
