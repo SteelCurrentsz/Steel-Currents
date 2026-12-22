@@ -592,11 +592,13 @@ export class Bombs {
    * A null `tx` lets it fall where it falls, with nothing steering it to a
    * point: the second fish of a flight goes in off its own machine.
    */
-  drop(x, y, z, tx, tz, hit, effects, size = 1.8, speed = 108, rel = null) {
+  drop(x, y, z, tx, tz, hit, effects, size = 1.8, speed = 108, rel = null, way = null) {
     if (this.live.length >= this.max) return;
-    const y1 = hit ? 14 : 0;
+    // Where it is landing on her, if that is known (`way.on`), else about her deck.
+    const spot = way && way.on ? way.on() : null;
+    const y1 = spot ? spot.y : hit ? 14 : 0;
     const b = {
-      x, y: Math.max(40, y), z, vx: 0, vy: 0, vz: 0, ax: 0, az: 0,
+      x, y: Math.max(40, y), z, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0, on: (way && way.on) || null,
       x1: tx, z1: tz, y1, t: 0, fall: 0, hit, effects,
       len: size, r: size * 0.11, shape: null, q: null, settle: 0, land: null,
     };
@@ -634,6 +636,14 @@ export class Bombs {
     } else {
       b.ax = 2 * (tx - free.x) / (T * T);
       b.az = 2 * (tz - free.z) / (T * T);
+    }
+    // In the battle's own time for the fall, where it gives one near this.
+    if (way && way.T > T * 0.6 && way.T < T * 1.6) {
+      const f = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz };
+      for (let t = 0; t < way.T; t += 1 / 60) bombStep(f, 1 / 60);
+      T = way.T;
+      b.ay = 2 * (y1 - f.y) / (T * T);
+      if (tx !== null && tz !== null) { b.ax = 2 * (tx - f.x) / (T * T); b.az = 2 * (tz - f.z) / (T * T); }
     }
     b.fall = T;
     this.live.push(b);
@@ -673,9 +683,19 @@ export class Bombs {
         const h = Math.min(STEP, left);
         bombStep(b, h);
         b.vx += b.ax * h;
+        b.vy += b.ay * h;
         b.vz += b.az * h;
         b.t += h;
         left -= h;
+      }
+      // Onto the plate it is meant for, over the last of its fall: she has
+      // steamed on and rolled since it was let go.
+      const to = b.on && b.fall - b.t < 1 ? b.on() : null;
+      if (to) {
+        const w = Math.min(1, dt / Math.max(dt, b.fall - b.t));
+        const mx = (to.x - b.x1) * w, my = (to.y - b.y1) * w, mz = (to.z - b.z1) * w;
+        b.x += mx; b.y += my; b.z += mz;
+        b.x1 += mx; b.y1 += my; b.z1 += mz;
       }
       if (b.y <= b.y1 || b.t > b.fall + 2) {
         // Arrival: a burst on her upperworks, or a column of water alongside.
@@ -683,12 +703,12 @@ export class Bombs {
         // torpedo going in says what it does itself.
         if (b.land) b.land(b.x1, b.z1);
         else if (b.effects) {
-          if (b.hit) b.effects.explosion(b.x1, 14, b.z1, 1.7);
+          if (b.hit) b.effects.explosion(b.x1, b.y1, b.z1, 1.7);
           else b.effects.splash(b.x1, b.z1, 320, { kind: 'bomb' });
         }
         // And a bomb that hit went through a deck. Whoever is keeping the
         // ships knows which one and what that does to her.
-        if (b.hit && !b.quiet && this.onHit) this.onHit(b.x1, 14, b.z1);
+        if (b.hit && !b.quiet && this.onHit) this.onHit(b.x1, b.y1, b.z1);
         this.live.splice(i, 1);
         continue;
       }

@@ -559,7 +559,7 @@ export function designClass(input, author = '', { preview = false } = {}) {
   cls.name = bp.name;
   cls.fullName = bp.name;
   cls.className = bp.name;
-  cls.custom = { blueprint: bp, author: text(author, 24), modern: ev.modern, locks: ev.locks };
+  cls.custom = { blueprint: bp, author: text(author, 24), modern: ev.modern, locks: ev.locks, superScale: st.superScale };
   cls.blurb = `A ${base.typeName.toLowerCase()} designed on the ${base.fullName || base.name}'s hull`
     + `${author ? ` by ${text(author, 24)}` : ''}: ${st.barrels} x ${SHIP_CLASSES[bp.main.gun].gun.name}, `
     + `${bp.armor.belt} mm belt, ${st.knots} kn.`;

@@ -559,6 +559,41 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   where she is now (her last word carried on along her way: nothing moves a
   flown aeroplane between messages). Targets are tested rewound by `lag`.
 
+## Exact hit shapes for ships (22 Dec 2026, owner's asking)
+
+- Anything that strikes a ship must be seen to touch her: shells, bullets,
+  bombs, rockets, missiles, torpedoes and contact depth bombs all ask
+  `strikeShip` / `strikeAny` (sim.js; `fishMeets` for torpedoes), which run
+  the tick's line through her hit shape (`shared/hitbox.js`). The old test was
+  a box 2 m wider than her and as high as her masts all along her length.
+- **After any change to a ship's model, or for a new ship, run
+  `node build/prepare-hitboxes.mjs <id>`** (no id: all 160, about a minute).
+  It builds her as the renderer does and cuts her into columns 0.15-0.4 m
+  square of solid heights, inside filled, into
+  `client/js/render/hitboxes.data.js` (27 MB, ~8 MB packed). Turrets,
+  secondaries, tubes and light guns are cut apart (body, barrels) and turn
+  with the mounting. Tests check every ship has one and six agree with their
+  models. Measured over 16 ships: no ray through steel is missed, and every
+  strike is within ~0.5 m of drawn steel.
+- `hullLie` is the pose she is drawn in (syncEntities: 1 m down, heave, roll,
+  list, trim, squat). In calm seas her motion is kept in `ship.riding`, apart
+  from `ship.seaway` (storms only), which flooding reads.
+- The data is handed over by `setHitboxes`: server/index.js, localnet.js
+  (`haveShapes`, through render/hitboxes.js so the split build carries it; fetched before the first battle, messages held till then)
+  and test/run.js. Without it, or with no shape for a class, her plain outline
+  (`hullShape`) is used; Monster One keeps her box. Modded ships' shapes are
+  put together from their donors' (`compose`, mirrors composite.js).
+- Hit events carry `lx, ly, lz`, the point in her model's frame; game.js
+  `strikeEvent` / `pointOn` put the burst there on the ship as drawn, and the
+  drawn shell is flown to it.
+- Nothing hurts a ship by missing her: shells' and bombs' near misses no
+  longer spring plating (`seaNearMiss`, `mortarMiss` are gone). Still by
+  distance, on purpose: depth charges, nuclear weapons, waves rocking her.
+- A dive bomber's hit or miss is still a roll at release, but its damage
+  waits for the bomb to land (`stepBombsDown`).
+- Missiles sent from the ground at ships burst on contact (it was a 14 m
+  fuse). Hit rates fell by a third to a half or more in ship duels.
+
 ## Heavies press on, fall long, and can blow up (18 Dec 2026)
 
 - Tougher: `HEAVY_TOUGH` 3.2 (fires eat slower, sections heavier) and

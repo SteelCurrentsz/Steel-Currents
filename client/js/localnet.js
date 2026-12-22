@@ -13,6 +13,8 @@ import { crewBattle } from '../../server/setup.js';
 import { scoreboard } from '../../shared/protocol.js';
 import { cleanAsk } from '../../shared/works.js';
 import { poolDoctrine } from '../../shared/infantry.js';
+import { setHitboxes, hitboxesReady } from '../../shared/hitbox.js';
+import { fetchHitboxes } from './render/hitboxes.js';
 
 // How much of a battle the replay keeps, in characters of recorded messages.
 // A snapshot of a full action is ten or fifteen thousand of them and there
@@ -42,6 +44,20 @@ function keepLocalLessons(room) {
     if (!l || !globalThis.localStorage) return;
     globalThis.localStorage.setItem(LESSONS_KEY, JSON.stringify(poolDoctrine(localLessons(), poolDoctrine(l[0], l[1]))));
   } catch { /* nowhere to keep it */ }
+}
+
+/**
+ * The ships' shapes, which is what a round strikes (shared/hitbox.js): fetched
+ * by whichever thread hosts the battle, once, before its first. Without them
+ * -- no line, and none kept -- a battle goes by each class's plain outline.
+ */
+let shapes = null;
+function haveShapes() {
+  if (!shapes) {
+    shapes = fetchHitboxes().then(setHitboxes,
+      (e) => { shapes = null; console.warn('Steel Currents: no hit shapes', e); });
+  }
+  return shapes;
 }
 
 export class LocalNet extends EventTarget {
@@ -159,6 +175,22 @@ export class LocalNet extends EventTarget {
       if (!this.patience) this.patience = setTimeout(() => { if (!this.workerReady) this.fallBack(); }, WORKER_PATIENCE);
       return;
     }
+    // A battle asked for waits on the ships' shapes, and whatever is sent
+    // after it waits behind it.
+    const asks = msg.t === 'quickmatch' || msg.t === 'custom' || msg.t === 'joinRoom';
+    if (msg.t !== 'ping' && (this.held || (asks && !hitboxesReady()))) {
+      if (this.held) { this.held.push(msg); return; }
+      const held = this.held = [msg];
+      haveShapes().then(() => {
+        this.held = null;
+        for (const m of held) this.dispatch(m);
+      });
+      return;
+    }
+    this.dispatch(msg);
+  }
+
+  dispatch(msg) {
     switch (msg.t) {
       case 'ping':
         this.deliver({ t: 'pong', c: msg.c });

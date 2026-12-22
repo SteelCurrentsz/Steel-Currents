@@ -51,7 +51,9 @@ import { shipSnapshot, buildSnapshot } from '../shared/protocol.js';
 import { TORPEDOES, torpedoDamage } from '../shared/torpedoes.js';
 import { HULL_TOUGHNESS, FLOOD_CHOKE, realismSpread, realismBias, UR_SETTLE } from '../shared/sim.js';
 import { troopsFor } from '../shared/sim.js';
-import { holeDeck, seaNearMiss } from '../shared/sim.js';
+import { holeDeck } from '../shared/sim.js';
+import { setHitboxes, shapeOf, lineIntoShape } from '../shared/hitbox.js';
+import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 import {
   addBarracks, addSoldier, dryLand, footing, woundSoldier, blastInfantry, shootRifle, clearLine, orderSquads,
   infantryBrief, doctrineOut, doctrineIn, poolDoctrine, commandSoldier, driveSoldier, GARAND, BARRACKS_MEN,
@@ -108,6 +110,8 @@ import { enterDogfight, stepDogfight } from '../shared/dogfight.js';
 import { cleanScript, previewAt, unitKey } from '../shared/stage.js';
 import { ReplayNet } from '../client/js/replaynet.js';
 import { cutMaterial, cutUniforms, cutTree, disposeCut, trimQueue, trimSome } from '../client/js/render/sever.js';
+// The ships' own shapes, which is what everything here strikes them on.
+setHitboxes(HITBOXES);
 // The Japanese aircraft are fetched rather than imported (see loadShips), and
 // everything below that flies or builds one wants them in.
 await loadShips([]);
@@ -13010,7 +13014,14 @@ check('a Katyusha winds up, ripples sixteen rockets, and loads its rails again',
   // Each rocket is its own: they do not all land together, and not all of them hit.
   const shells = state.shells.filter((sh) => sh.rocket);
   assert.equal(shells.length, 0, 'every rocket has come down');
-  assert.ok(hits > 0 && hits < b.barrels, `a ripple should hit with some and miss with others, ${hits} hit`);
+  // One ripple in several at this range straddles her and touches nothing, so
+  // it is six of them that are counted.
+  for (let k = 1; k < 6; k++) {
+    const more = shoot('katyusha', 20000);
+    more.state.rng = makeRng(k * 7919);
+    for (let i = 0; i < 30 * 70; i++) for (const ev of step(more.state, DT)) if (ev.e === 'hit' && ev.victim === more.ship.id) hits++;
+  }
+  assert.ok(hits > 0 && hits < 6 * b.barrels, `six ripples should hit with some and miss with others, ${hits} hit`);
   assert.equal(emptied, 0, 'the last rocket leaves the rails empty');
   // Then three minutes of loading, a rocket at a time.
   assert.ok(bat.rails > 0 && bat.rails < b.barrels, `part-way through the reload, ${bat.rails} on the rails`);
@@ -19437,27 +19448,97 @@ check('a hole in her deck is dry until the sea is on her deck, and then it flood
     `her deck went under and only ${a.sections.mid.water.toFixed(1)} m3 came down through the hole in it`);
 });
 
-check('a heavy shell into the sea close alongside springs her plating, and one well off does not', () => {
+/** A shell of `spec` a tick short of a point in the world, going its way at it; what `step` makes of it. */
+function shootAt(state, from, to, extra = {}) {
+  const d = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+  const v = 600;
+  const sh = {
+    id: 990001 + state.shells.length, owner: 0, team: 1, x: from.x, y: from.y, z: from.z, px: from.x, py: from.y, pz: from.z,
+    vx: (to.x - from.x) / d * v, vy: (to.y - from.y) / d * v, vz: (to.z - from.z) / d * v,
+    g: 9.81, life: 0, caliber: 406, classId: 'iowa', spec: SHIP_CLASSES.iowa.gun.shells.ap, ...extra,
+  };
+  state.shells.push(sh);
+  const seen = [];
+  for (let i = 0; i < 90 && state.shells.includes(sh); i++) seen.push(...step(state, DT));
+  return seen;
+}
+
+check('a round into the sea close alongside a ship does nothing to her, and one over her forecastle goes on by', () => {
   const { state, a } = duel('cleveland', 'iowa', 40000);
   const cls = SHIP_CLASSES.cleveland;
-  const open = () => SECTIONS.reduce((n, k) => n + a.sections[k.k].holeP + a.sections[k.k].holeS, 0);
-  // Two hundred metres off her beam: a splash, nothing more.
-  const far = localToWorld(cls.hull.beam / 2 + 200, 0, a.heading);
-  seaNearMiss(state, a.x + far.x, a.z + far.z, 0.406, true, 1);
-  assert.equal(open(), 0, 'a sixteen-inch shell two hundred metres off holed her');
-  // Five metres off her side: her plating is opened along the waterline.
-  const near = localToWorld(cls.hull.beam / 2 + 5, 0, a.heading);
-  seaNearMiss(state, a.x + near.x, a.z + near.z, 0.406, true, 1);
-  assert.ok(open() > 0.1, 'a sixteen-inch burst five metres off her side left her plating sound');
-  assert.equal(a.sections.mid.side, 1, 'the near miss holed her on the far side from it');
-  for (let i = 0; i < 30 * 30; i++) step(state, DT);
-  assert.ok(a.sections.mid.water > 0.5, 'the sprung plating let no water in');
-  // And a light round does nothing of the kind.
-  const { state: s2, a: a2 } = duel('cleveland', 'iowa', 40000);
-  const n2 = localToWorld(cls.hull.beam / 2 + 2, 0, a2.heading);
-  seaNearMiss(s2, a2.x + n2.x, a2.z + n2.z, 0.04, true, 1);
-  assert.equal(SECTIONS.reduce((n, k) => n + a2.sections[k.k].holeP + a2.sections[k.k].holeS, 0), 0,
-    'a forty-millimetre splash sprung a cruiser\'s side');
+  const whole = () => SECTIONS.reduce((n, k) => n + a.sections[k.k].holeP + a.sections[k.k].holeS, 0);
+  step(state, DT);
+  const hp = a.hp;
+  // Across her a yard and a half clear of her stem, across her forecastle two
+  // metres over her deck forward of her turrets, and into the water off her side.
+  const at = (x, y, z) => { const w = localToWorld(x, z, a.heading); return { x: a.x + w.x, y, z: a.z + w.z }; };
+  const L = cls.hull.length / 2;
+  const lines = [
+    [at(-200, 4, L + 4), at(200, 2, L + 4)],
+    [at(-200, 20, L * 0.86), at(200, 12, L * 0.86)],
+    [at(200, 60, 0), at(cls.hull.beam / 2 + 4, 0, 0)],
+  ];
+  for (const [p, q] of lines) {
+    const seen = shootAt(state, p, q);
+    assert.ok(!seen.some((e) => e.e === 'hit' && e.victim === a.id && e.kind !== 'splash'), 'a round that never touched her struck her');
+  }
+  assert.equal(whole(), 0, 'a round that never touched her opened her plating');
+  assert.equal(a.hp, hp, 'a round that never touched her hurt her');
+  // And one at her side strikes her, on her side.
+  const seen = shootAt(state, at(200, 12, 0), at(0, 2, 0));
+  const hit = seen.find((e) => e.e === 'hit' && e.victim === a.id);
+  assert.ok(hit, 'a round at the middle of her side did not strike her');
+  assert.ok(Number.isFinite(hit.ly) && hit.lx > cls.hull.beam * 0.35 && hit.lx < cls.hull.beam * 0.52, `it struck her ${hit.lx} m off her centreline`);
+});
+
+await loadShips(['fletcher', 'iowa', 'takao', 'gato', 'hood', 'essex']);
+check('what strikes a ship strikes her where she is drawn: the shapes agree with the models', () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const id of ['fletcher', 'iowa', 'takao', 'gato', 'hood', 'essex']) {
+    const g = buildShip(id).group;
+    g.updateMatrixWorld(true);
+    const planes = new Set((g.userData.catapults || []).map((c) => c.plane));
+    const steel = [];
+    const walk = (o) => {
+      if (o.visible === false || planes.has(o) || o.userData.wings || o.userData.aero) return;
+      const mats = [].concat(o.material || []);
+      if (o.isMesh && o.userData.mergeKey !== 'in' && o.name !== 'cards'
+        && !mats.every((m) => m.transparent || m.alphaTest > 0 || m.visible === false)) {
+        for (const m of mats) m.side = THREE.DoubleSide;
+        steel.push(o);
+      }
+      o.children.forEach(walk);
+    };
+    walk(g);
+    const cls = SHIP_CLASSES[id];
+    const H = shapeOf(cls);
+    assert.ok(H, `${id} has no hit shape: run build/prepare-hitboxes.mjs ${id}`);
+    const ray = new THREE.Raycaster();
+    let past = 0, met = 0, air = 0;
+    for (let i = 0; i < 200; i++) {
+      const az = rnd() * Math.PI * 2, el = rnd() * 1.2;
+      const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), -Math.sin(el), Math.cos(az) * Math.cos(el));
+      const a = new THREE.Vector3((rnd() - 0.5) * (cls.hull.beam + 6), 1 + rnd() * 24, (rnd() - 0.5) * (cls.hull.length + 10))
+        .addScaledVector(dir, -300);
+      ray.set(a, dir);
+      ray.far = dir.y < -1e-3 ? Math.min(600, (1 - a.y) / dir.y) : 600;
+      const h = ray.intersectObjects(steel, false)[0];
+      const s = lineIntoShape(H, a, a.clone().addScaledVector(dir, ray.far));
+      if (h && s) met++;
+      else if (h) past++;
+      else if (s) air++;
+    }
+    assert.ok(met > 15, `${id}: only ${met} rounds met her`);
+    assert.ok(past <= 1, `${id}: ${past} rounds went through her as drawn; run build/prepare-hitboxes.mjs ${id}`);
+    assert.ok(air < 0.2 * (met + air), `${id}: ${air} of ${met + air} rounds struck where nothing is drawn; run build/prepare-hitboxes.mjs ${id}`);
+  }
+});
+
+check('every ship that can be fought has a hit shape', () => {
+  for (const [id, cls] of Object.entries(SHIP_CLASSES)) {
+    if (!cls.monster) assert.ok(HITBOXES[id], `${id} has none: run build/prepare-hitboxes.mjs ${id}`);
+  }
 });
 
 check('water that stands higher inside her than the sea outside runs back out through the hole', () => {
