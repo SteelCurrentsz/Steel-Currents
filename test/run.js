@@ -82,7 +82,7 @@ import {
   applyInput, secondaryShell, submerged, gunsDrowned, landStrike, hurtFlak, flakUp,
   mayFly, PILOT_HOLD, addBomber, bombAlt, hurtBomber, HEAVY_VIC, MAX_NOTCH,
   flyBomber, leadFromLiving, heavyOffset, machineSlot, slotMask, holdJetGuns, dropStick, gunTurret, layGunship, GUNSHIP_ARC, BOMB_ALT, highBattery, hurtFlight,
-  chargeMounts, dropCharges, setChargeDepth, sonarContact,
+  chargeMounts, dropCharges, setChargeDepth, sonarContact, heardOnly,
   stormSea, stepSeaway, seaOver, buffet, SWAMP_HOLD, LAMP_SEEN, freeboardOf, oneWay,
   landingFouled, touchdownOf, GROOVE, LANDING_CUT, torpedoKind, useSmoke, smokeBetween, SMOKE_LIFE,
 } from '../shared/sim.js';
@@ -91,7 +91,7 @@ import { craneSpot, HOIST_TIME, HOIST_SPEED, HOIST_REACH, HOIST_WAIT, aloftFoe, 
 import { alightFault, vStallOf, unstickSpeed, SEAPLANES, waterTrim } from '../shared/alight.js';
 import { SEAPLANE_FITS } from '../client/js/render/seaplaneFits.js';
 import { cutModel } from '../client/js/render/seaplaneFit.js';
-import { FITTED_SCOUTS, radarSet } from '../shared/ships.js';
+import { FITTED_SCOUTS, radarSet, sonarSet } from '../shared/ships.js';
 import { Pilot as SeaPilot, instruct as seaInstruct } from '../shared/pilot.js';
 import { createStaff, stepStaff, setCourse } from '../server/command.js';
 import {
@@ -14535,6 +14535,101 @@ check('her sonar hears a boat ahead, and nothing else', () => {
     'the beam followed a boat under her own forefoot');
   assert.equal(put(0, 800, 25, D.sonarSpeed + 2), null,
     'she held contact at thirty knots');
+});
+
+check('sonar: the ships that carried one have it, and theirs alone; boats and torpedoes go on the plot', () => {
+  // Who has one. The Indianapolis did not, and it is what she is known for.
+  for (const id of ['fletcher', 'evarts', 'tribal', 'atlanta', 'dido', 'fiji', 'bismarck', 'yamato', 'type7c', 'gato', 'burke']) {
+    assert.ok(sonarSet(SHIP_CLASSES[id]), `${id} has no sonar`);
+  }
+  for (const id of ['indianapolis', 'iowa', 'essex', 'roma', 'liberty', 'nimitz', 'pt', 'monsterone']) {
+    assert.equal(sonarSet(SHIP_CLASSES[id]), null, `${id} has a sonar`);
+  }
+  for (const [id, c] of Object.entries(SHIP_CLASSES)) {
+    if (c.depthCharges || c.rbu) assert.ok(sonarSet(c), `${id} hunts boats with no sonar`);
+    const S = sonarSet(c);
+    if (S) for (const k of ['range', 'torp', 'speed', 'hold']) assert.ok(S[k] > 0, `${id}: ${k} is ${S[k]}`);
+    if (S && c.depthCharges) assert.equal(S.range, c.depthCharges.sonar, `${id}'s racks and her sonar disagree`);
+  }
+  // A duel on open water: `a` stopped, a boat down 25 m at (x, z) off her bow.
+  const set = (cls, x, z, { speed = 0, world = {}, secs = 8, hurt = 0 } = {}) => {
+    const state = createState(generateWorld(4243, 'open_ocean'), { mode: 'deathmatch' });
+    Object.assign(state.world, { weather: 'sunny', fog: false }, world);
+    const a = addShip(state, { name: 'A', classId: cls, team: 0, index: 0 });
+    const u = addShip(state, { name: 'U', classId: 'type7c41', team: 1, index: 0 });
+    const hold = () => {
+      Object.assign(a, { x: 0, z: 0, heading: 0, speed, dcAuto: false });
+      Object.assign(u, { x, z, heading: 1, speed: 3.5, depth: 25, depthCmd: 25 });
+      if (a.sonarGear) a.sonarGear.hurt = hurt;
+    };
+    for (let i = 0; i < secs / DT; i++) { hold(); step(state, DT); }
+    hold();
+    return { state, a, u };
+  };
+  const has = (...q) => { const { u } = set(...q); return u.spottedBy[0]; };
+  assert.ok(has('fletcher', 0, 2000), 'a Fletcher has a boat at 2 km');
+  assert.ok(!has('fletcher', 0, 2000, { secs: 1 }), 'but not on the first ping');
+  assert.ok(!has('fletcher', 0, 2700), 'nor past her reach');
+  assert.ok(!has('fletcher', 0, -2000), 'nor through her own screws');
+  assert.ok(has('burke', 0, -2000), 'a towed array hears astern');
+  assert.ok(!has('fletcher', 0, 2000, { speed: 16 }), 'nor at thirty knots');
+  assert.ok(!has('fletcher', 0, 2000, { hurt: 3 }), 'nor with the set wrecked');
+  assert.ok(!has('fletcher', 0, 2000, { world: { weather: 'typhoon' } }), 'nor in a typhoon');
+  assert.ok(!has('iowa', 0, 2000), 'an Iowa has nothing to hear her with');
+  // Held by sound alone, she is no mark for a gun; and the bridge is told.
+  const { state, a, u } = set('fletcher', 0, 2000);
+  assert.ok(heardOnly(u, 0) && !heardOnly(u, 1), 'the lookouts are said to see a boat at 25 m down');
+  const own = () => buildSnapshot(state, 0, a.id).ships.find((s) => s.i === a.id);
+  assert.deepEqual(own().sp.map((p) => [p[0], p[1], p[4]]), [[0, u.id, 25]]);
+  assert.ok(own().sn[3] > 2300 && own().sn[2] === 0);
+  assert.ok(buildSnapshot(state, 0, a.id).ships.some((s) => s.i === u.id), 'she is not on the plot');
+  // A torpedo beyond what a lookout sees.
+  const fish = (cls, world = {}) => {
+    const q = set(cls, 0, 9000, { world, secs: 0.2 });
+    const tp = { id: 990, team: 1, owner: q.u.id, x: 1900, z: 200, heading: 0, speed: 15, range: 9000, travelled: 0, detection: 1100, age: 9 };
+    q.state.torps.push(tp);
+    for (let i = 0; i < 4; i++) { Object.assign(q.a, { x: 0, z: 0, heading: 0, speed: 0 }); step(q.state, DT); }
+    return buildSnapshot(q.state, 0, q.a.id).torps.some((t) => t.i === 990);
+  };
+  assert.ok(fish('fletcher'), 'a Fletcher does not hear a torpedo at 1,900 m');
+  assert.ok(!fish('iowa'), 'an Iowa hears one');
+  assert.ok(fish('iowa', { arcade: true }), 'an arcade battle hides a torpedo');
+  assert.ok(!fish('iowa', { arcade: true, arcadeSpot: true }), 'unless spotting is kept');
+  // Arcade: a boat is on the plot at any range and depth, and still no mark for a gun.
+  const far = set('iowa', 0, 9000, { world: { arcade: true }, secs: 0.2 });
+  assert.ok(far.u.spottedBy[0], 'an arcade battle hides a boat that is down');
+  assert.ok(heardOnly(far.u, 0), 'and guns are laid on her');
+  const near = set('iowa', 0, 900, { world: { arcade: true }, secs: 0.2 });
+  assert.ok(near.u.spottedBy[0] && !heardOnly(near.u, 0), 'a periscope close aboard is seen by eye');
+  // A torpedo in her forefoot can put the set out, and her parties mend it.
+  let out = 0;
+  for (let i = 0; i < 12; i++) {
+    const q = set('bismarck', 0, 9000, { secs: 0.1 });
+    q.state.rng = makeRng(i + 1);
+    q.state.torps.push({ id: 991, team: 1, owner: q.u.id, x: 14, z: 95, heading: -Math.PI / 2, speed: 20, range: 9000, travelled: 900, detection: 1100, age: 40, damage: 9000, floodChance: 0.4 });
+    for (let k = 0; k < 90; k++) step(q.state, DT);
+    if (q.a.sonarGear.hurt > 0) out++;
+  }
+  assert.ok(out > 3, `twelve torpedoes forward touched her sonar ${out} times`);
+});
+
+check('AI: a ship with ASROC throws one at a boat her sonar has, and lays no gun on her', () => {
+  const state = createState(generateWorld(4243, 'open_ocean'), { mode: 'deathmatch' });
+  Object.assign(state.world, { weather: 'sunny', fog: false });
+  const a = addShip(state, { name: 'A', classId: 'burke', team: 0, index: 0 });
+  const u = addShip(state, { name: 'U', classId: 'type7c41', team: 1, index: 0 });
+  Object.assign(a, { x: 0, z: 0, heading: 0 });
+  const brain = createBotBrain(0.8);
+  let asroc = 0, guns = 0;
+  for (let i = 0; i < 25 / DT; i++) {
+    if (u.alive) Object.assign(u, { x: 0, z: 6000, speed: 3, depth: 25, depthCmd: 25, oxygen: 700 });
+    stepBot(state, a, brain, DT);
+    asroc = Math.max(asroc, state.missiles.filter((m) => m.kind === 'asroc').length);
+    guns += state.shells.filter((s) => s.owner === a.id && !s.asw).length;
+    step(state, DT);
+  }
+  assert.equal(asroc, 1, `${asroc} ASROCs in the air at one boat`);
+  assert.equal(guns, 0, 'she shelled a boat under the sea');
 });
 
 check('her own anti-submarine officer attacks a contact without being asked', () => {

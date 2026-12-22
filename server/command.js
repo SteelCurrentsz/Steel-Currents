@@ -21,7 +21,7 @@ import { clamp, dist, headingTo, wrapAngle, angleDelta } from '../shared/math.js
 import { getClass } from '../shared/ships.js';
 import { BATTERIES } from '../shared/batteries.js';
 import { heavyWingTarget } from '../shared/groups.js';
-import { callEscort, canCallEscort } from '../shared/sim.js';
+import { callEscort, canCallEscort, heardOnly } from '../shared/sim.js';
 
 /** How long a contact is worth anything after the last report of it. */
 const STALE = 45;
@@ -107,7 +107,8 @@ function gatherReports(state, staff) {
   const them = 1 - staff.team;
   for (const s of state.ships) {
     if (!s.alive || s.team !== them) continue;
-    if (!s.spottedBy[staff.team]) continue;
+    // (A boat only the sonar has is nothing to concentrate a fleet's guns on.)
+    if (!s.spottedBy[staff.team] || heardOnly(s, staff.team)) continue;
     report(staff, s.id, s.x, s.z, s.heading, 'ship', t,
       WORTH[getClass(s.classId).type] ?? 40);
   }

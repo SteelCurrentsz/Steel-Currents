@@ -5,7 +5,7 @@ import { soldierWire, barracksWire, squadWire } from './infantry.js';
 import { getClass } from './ships.js';
 import { compartmentsOf } from './bulkheads.js';
 import {
-  torpedoVisible, SECTIONS, sectionVolume, gunState, sonarContact, dpMounts, lightGunState,
+  torpedoVisible, SECTIONS, sectionVolume, gunState, sonarContact, sonarReach, sonarDeaf, dpMounts, lightGunState,
   slotMask, machineSlot, MISSILE_CODE, vlsKinds, samKinds, planeRack, CHAFF_LOAD,
   canCallEscort, escortStrength, dockState, fieldReport, integrityCategories, HOIST_WAIT,
 } from './sim.js';
@@ -372,6 +372,18 @@ export function shipSnapshot(ship, full, state = null) {
     {
       const g = (x) => (x ? [Math.round((x.hurt || 0) * 10), Math.ceil(x.disabled || 0)] : [-1, 0]);
       s.fc = [...g(ship.radarGear), ...g(ship.spotGear), Math.round((ship.sol || 0) * 1000), ship.solId || 0];
+    }
+    // Her sonar, for its panel under the radar's: its hurt in tenths, the
+    // seconds it is knocked out for, whether she is going too fast for it to
+    // hear, and its reach now in metres; and what it holds, nearest first, as
+    // [0 a boat or 1 a torpedo, id, range, bearing off her head, depth].
+    if (ship.sonarGear) {
+      const g = ship.sonarGear;
+      s.sn = [Math.round((g.hurt || 0) * 10), Math.ceil(g.disabled || 0), sonarDeaf(ship) ? 1 : 0,
+        state ? Math.round(sonarReach(state.world, ship)) : 0];
+      if (ship.pings.length) {
+        s.sp = ship.pings.map((p) => [p.k === 'torp' ? 1 : 0, p.id, Math.round(p.range), r3(p.bearing), Math.round(p.depth)]);
+      }
     }
     s.eng = ship.engineDamage > 0 ? 1 : 0;
     s.str = ship.steeringDamage > 0 ? 1 : 0;
