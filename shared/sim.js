@@ -3927,6 +3927,8 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
   const y = works ? Math.min(works.top - 0.5, fb + 3) : fb;
   state.events.push({
     e: 'bombPen', ship: ship.id, x: r(ship.x + w.x), y: r(y), z: r(ship.z + w.z),
+    // Where on her, in her own frame: she steams on while the bomb falls.
+    lx: r(at.x), lz: r(at.z),
     lv: level, of: plates.length, p: pierced ? 1 : 0, m: met,
     rad: r(bombHoleR(base) * (pierced ? 1 : level ? 0.75 : 0.3)),
     cal: Math.round(bore * 1000), at: up && works ? 'works' : cell,
@@ -10085,6 +10087,7 @@ function readyUse(state, ship, cls, g, owner, depth) {
   state.events.push({
     e: 'blast', ship: ship.id, k: g.k, i: g.i,
     x: r(ship.x + w.x), y: r(at.y), z: r(ship.z + w.z), rad: r(hole), cal: Math.round(g.bore * 1000),
+    lx: r(at.x), lz: r(at.z),
   });
   // And the hole it made, under whatever was next to it. Two steps of that
   // and no more: a battleship's light battery going up rack by rack down the
@@ -10962,6 +10965,7 @@ function stepTorpedoes(state, dt) {
           (34 + state.rng() * 30) * TORP_RENT * (1 - reduction) * rent, side, 4 + state.rng() * 2.5);
         if (owner) owner.ribbons.torps++;
         state.events.push({ e: 'torpHit', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner, ...(tp.aerial ? { air: 1 } : {}),
+          lx: r(lt.x), lz: r(lt.z),
           kg: (TORPEDOES[tp.kind] || {}).warhead || 300 });
         // And the column of water it throws up her side, which is a wave like
         // any other to whatever is lying alongside.

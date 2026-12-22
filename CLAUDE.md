@@ -662,6 +662,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ones 0.75 m at least; it was only a dent under 200 mm). A bomb stopped by
   the first plate (`bombPen` with `lv` 0) dishes and scrapes it (`dishAt`).
   `holeAt`, `dishAt` and `Plating.mark` look up to 20 m for her plating.
+- Hits go where they can be seen (22 Dec 2026): the battle's point is on a
+  box round her, so holes used to land in the air, inside her, under a
+  carrier's flight deck or under the sea (about half of all hits on a big
+  ship showed nothing). `plateOnPath` follows a shell's path to the first
+  plate it meets (`Plating.along`, `firstPlate`: rails and wires don't
+  count; `shows`: not an inside wall), else `sidePlate`; `plateFromAbove`
+  puts bombs on the topmost deck; `torpMark` opens her side at her waterline,
+  not 2 m under it; a hit on a mounting that hurt her marks the deck beside
+  it (`besideMount`), never the mounting; `clearOfHoles` keeps a hole from
+  landing inside an old one; `dentPlate` dents what did not get through.
+  `torpHit`, `bombPen` and `blast` carry `lx`/`lz` (her own frame): a bomb's
+  hole is drawn seconds later and she has steamed on (`struckAt`). Live hits
+  go through `BattleScene.logDamage` onto her replay queue, a hit a frame, so a
+  salvo does not stop the picture.
+  `build/hitseen.html?ship=&n=&seed=&kind=` (static server on :8765) lays
+  hits as the battle does and counts those whose picture did not change.
 - Her damage is kept by the scene per ship (`damageLogs`, `remember`, 220
   marks): `hit`, `hole`, `punch` (torpedoes), `dish`, `stove`, in her own
   frame. A ship view built again (sighted again after her view was dropped,

@@ -3278,7 +3278,20 @@ export class Battle {
     return this.shipId;
   }
 
-  /** The latest word on ship `id` off the wire, or null. */
+  /**
+   * Where on a ship something struck her, in her own frame: as the battle
+   * gave it (`lx`, `lz`), or worked back off the world point.
+   */
+  struckAt(ev, id, view) {
+    if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) return { x: ev.lx, y: ev.y ?? 0, z: ev.lz };
+    if (view) {
+      view.group.updateMatrixWorld(true);
+      return view.group.worldToLocal(new THREE.Vector3(ev.x, ev.y ?? 0, ev.z));
+    }
+    const l = this.localOn(id, ev.x, ev.z);
+    return l ? { x: l.x, y: ev.y ?? 0, z: l.z } : null;
+  }
+
   /** A world point in ship `id`'s own frame, off the latest snapshot of her. */
   localOn(id, wx, wz) {
     const sh = this.snapShip(id);
@@ -3286,6 +3299,7 @@ export class Battle {
     return worldToLocal(wx - sh.x, wz - sh.z, sh.h);
   }
 
+  /** The latest word on ship `id` off the wire, or null. */
   snapShip(id) {
     const snap = this.snapshots[this.snapshots.length - 1];
     return snap ? (snap.ships || []).find((q) => q.i === id) || null : null;
@@ -4743,9 +4757,12 @@ export class Battle {
           // in her own frame, and put on her when she is.
           {
             const hv = this.scene.shipViews.get(ev.victim);
-            if (hv) hv.hitMark(ev);
-            else if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
-              this.scene.logDamage(ev.victim, ['hit', { ...ev, at: [ev.lx, ev.y ?? 8, ev.lz] }]);
+            if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
+              let y = ev.y ?? 8;
+              if (hv) y = hv.group.worldToLocal(HIT_AT.set(ev.x, y, ev.z)).y;
+              this.scene.logDamage(ev.victim, ['hit', { ...ev, at: [ev.lx, y, ev.lz] }]);
+            } else if (hv) {
+              hv.hitMark(ev);
             }
           }
           if (ev.kind !== 'splash' && Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
@@ -4896,14 +4913,10 @@ export class Battle {
           // the air with it.
           {
             const v = this.scene.shipViews.get(ev.victim);
-            if (v) {
-              // The hole and nothing else: the column of water it throws up is
-              // what is seen.
-              v.punch(ev.x, (ev.y ?? -2), ev.z, holeRadius('torpedo', 1000), 0.4);
-            } else {
-              const l = this.localOn(ev.victim, ev.x, ev.z);
-              if (l) this.scene.logDamage(ev.victim, ['punch', [l.x, ev.y ?? -2, l.z, holeRadius('torpedo', 1000), 0.4, 0, 'in']]);
-            }
+            // Where on her it struck: she is drawn a moment ahead of the
+            // battle or behind it, and a world point misses her by that.
+            const l = this.struckAt(ev, ev.victim, v);
+            if (l) this.scene.logDamage(ev.victim, ['torp', [l.x, l.z]]);
           }
           // A torpedo goes off under the water, so what is seen from a bridge
           // is not the fireball but the column it throws up alongside -- taller
@@ -5306,14 +5319,12 @@ export class Battle {
           audio.explosion(size, { x: ev.x, y: ev.y + 1.5, z: ev.z });
           const view = this.scene.shipViews.get(ev.ship);
           if (view && view.plating && !view.rupture) {
-            const p = new THREE.Vector3(ev.x, ev.y, ev.z);
-            view.group.updateMatrixWorld(true);
-            view.group.worldToLocal(p);
+            const p = this.struckAt(ev, ev.ship, view);
             // Gone off on her deck: the plate blown up and out round it.
             view.holeAt(p.x, p.y, p.z, ev.rad || 1.5, null, null, 'out', 1);
             view.scorchAt(p.x, p.y, p.z, (ev.rad || 1.5) * 2.5, 0.8);
           } else if (!view) {
-            const l = this.localOn(ev.ship, ev.x, ev.z);
+            const l = this.struckAt(ev, ev.ship, null);
             if (l) this.scene.logDamage(ev.ship, ['hole', [l.x, ev.y, l.z, ev.rad || 1.5, null, null, 'out', 1]]);
           }
           this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.8 : 0.3);
@@ -5341,10 +5352,14 @@ export class Battle {
             if (this.disposed) return;
             const view = this.scene.shipViews.get(ev.ship);
             const power = 0.9 + 0.5 * Math.min(1, ev.lv / Math.max(1, ev.of));
-            if (view && view.plating && !view.rupture && ev.lv > 0) {
-              const p = new THREE.Vector3(ev.x, ev.y, ev.z);
+            // The burst goes with the hole: on her where she is now.
+            if (view && Number.isFinite(ev.lx)) {
               view.group.updateMatrixWorld(true);
-              view.group.worldToLocal(p);
+              const w = view.group.localToWorld(new THREE.Vector3(ev.lx, ev.y, ev.lz));
+              ev.x = w.x; ev.z = w.z;
+            }
+            if (view && view.plating && !view.rupture && ev.lv > 0) {
+              const p = this.struckAt(ev, ev.ship, view);
               // Burst under her deck: the deck torn up and peeled back over
               // the hole, the harder the further in it got.
               view.holeAt(p.x, p.y, p.z, ev.rad || 1.5, null, null, 'out', power);
@@ -5352,12 +5367,10 @@ export class Battle {
             } else if (view && view.plating && !view.rupture) {
               // Burst on a plate that held: no hole, but the plate dished
               // and scraped where it went off -- it did its damage there.
-              const p = new THREE.Vector3(ev.x, ev.y, ev.z);
-              view.group.updateMatrixWorld(true);
-              view.group.worldToLocal(p);
+              const p = this.struckAt(ev, ev.ship, view);
               view.dishAt(p.x, p.y, p.z, ev.rad || 1.5);
             } else if (!view) {
-              const l = this.localOn(ev.ship, ev.x, ev.z);
+              const l = this.struckAt(ev, ev.ship, null);
               if (l) {
                 this.scene.logDamage(ev.ship, ev.lv > 0
                   ? ['hole', [l.x, ev.y, l.z, ev.rad || 1.5, null, null, 'out', power]]

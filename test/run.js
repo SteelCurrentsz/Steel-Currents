@@ -22312,8 +22312,8 @@ check('a magazine blows her apart, and how far by what was in it', () => {
 check('a round that got in holes her, and one that did not only marks her', () => {
   const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
   const body = (from, len = 2400) => { const at = game.indexOf(from); assert.ok(at >= 0, from); return game.slice(at, at + len); };
-  assert.ok(/hitMark\(ev\)/.test(body("        case 'hit': {", 3200)), 'a shell hit is not put on her plating');
-  assert.ok(/\.punch\(/.test(body("        case 'torpHit':", 1200)), 'a torpedo no longer opens her side');
+  assert.ok(/logDamage\(ev\.victim, \['hit'/.test(body("        case 'hit': {", 3800)), 'a shell hit is not put on her plating');
+  assert.ok(/logDamage\([^\n]*'torp'/.test(body("        case 'torpHit':", 1200)), 'a torpedo no longer opens her side');
   // On a real hull: what each kind of hit leaves on her.
   const scene = new THREE.Scene();
   const view = new ShipView(scene, 'cleveland', 0, false);
@@ -22362,6 +22362,65 @@ check('a round that got in holes her, and one that did not only marks her', () =
   // And the explosion is as big as the damage the round did.
   assert.ok(blastScale(2000) < blastScale(8000) && blastScale(8000) < blastScale(16000));
   assert.ok(blastScale(0) > 0 && blastScale(1e9) <= 2.4);
+});
+
+check('every hit is put where it is seen: on the first steel in its way, over the water, on the topmost deck', () => {
+  const scene = new THREE.Scene();
+  // What of her changed, over the water: the highest of her corners that moved or plates that went.
+  const look = (view) => view.plating.parts.map((p) => ({ dead: Uint8Array.from(p.dead), cent: Float32Array.from(p.cent) }));
+  const top = (view, was) => {
+    let y = -Infinity;
+    view.plating.parts.forEach((p, i) => {
+      for (let t = 0; t < was[i].dead.length; t++) if (p.dead[t] !== was[i].dead[t]) y = Math.max(y, was[i].cent[t * 3 + 1]);
+    });
+    return y;
+  };
+  for (const id of ['fletcher', 'iowa']) {
+    const view = new ShipView(scene, id, 0, false);
+    const { length, beam } = SHIP_CLASSES[id].hull;
+    // A torpedo goes off under water, off the battle's box of her: her side is open above it.
+    for (const z of [-0.3, 0.05, 0.3]) {
+      const was = look(view);
+      assert.ok(view.torpMark(Math.sign(z) * (beam / 2 + 2.5), z * length) > 0, `a torpedo did not open the ${id}`);
+      assert.ok(top(view, was) > 0.8, `the ${id}'s torpedo hole is under the sea (${top(view, was).toFixed(1)} m)`);
+    }
+    // Shells: at the edge of the battle's box, high, low and past her fine ends.
+    const P = view.plating;
+    for (const [y, z, fall] of [[14, 0.45, 0.1], [9, -0.46, 0.4], [18, 0, 0.2], [2, 0.2, 0.05], [0, -0.1, 0.3]]) {
+      const n = view.holes.list.length;
+      const p = view.group.localToWorld(new THREE.Vector3(beam / 2 + 2, y, z * length));
+      view.hitMark({ kind: 'pen', cal: 203, x: p.x, y: p.y, z: p.z, lv: [-600, -600 * fall, 60] });
+      assert.equal(view.holes.list.length, n + 1, `a shell into the ${id} at ${y}/${z} made no hole`);
+      const h = view.holes.list[n];
+      assert.ok(h[1] > 0, `the ${id}'s shell hole is under the sea`);
+      const steel = P.nearest(h[0], h[1], h[2], 3);
+      assert.ok(steel, `the ${id}'s shell hole is in the air beside her`);
+    }
+    view.dispose(scene);
+  }
+  // A salvo in one frame, as the battle hands it over: all of it is drawn, over the frames after.
+  {
+    const view = new ShipView(scene, 'fletcher', 0, false);
+    const battle = Object.assign(Object.create(BattleScene.prototype), { shipViews: new Map([[1, view]]) });
+    view.log = battle.damageLog(1);
+    for (const z of [-24, -12, 0, 12, 24]) battle.logDamage(1, ['hit', { kind: 'pen', cal: 203, at: [8, 6, z], lv: [-600, -90, 0] }]);
+    battle.logDamage(1, ['torp', [-8, 10]]);
+    const torn = view.plating.torn;
+    for (let i = 0; i < 12; i++) battle.pumpReplays();
+    assert.equal(view.holes.list.length, 5, 'a salvo landing together left some of its holes undrawn');
+    assert.ok(view.plating.torn > torn, 'a torpedo in the same frame was not drawn');
+    assert.equal(view.log.length, 6, 'a hit was kept twice, or not at all');
+    view.dispose(scene);
+  }
+  // A bomb on a carrier: her flight deck, not the hangar under it.
+  const cv = new ShipView(scene, 'akagi', 0, false);
+  const deck = cv.plating.along(3, 90, -20, 0, -1, 0, 90)[0][2];
+  assert.ok(deck > cv.deckY + 3, 'her flight deck is not where it was');
+  cv.holeAt(3, cv.deckY, -20, 2, null, null, 'out', 1.2);
+  const h = cv.holes.list[0];
+  assert.ok(h, 'a bomb made no hole in the Akagi');
+  assert.ok(Math.abs(h[1] - deck) < 1, `the bomb's hole is under her flight deck (${h[1].toFixed(1)} m)`);
+  cv.dispose(scene);
 });
 
 check('steel tears and crumples, and what is left standing on nothing comes down', () => {

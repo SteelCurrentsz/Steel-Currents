@@ -1018,10 +1018,11 @@ export class Plating {
    * without getting in, dents her round where it went. `bore` is its calibre
    * in metres. `seed` makes the shape the same on every client.
    */
-  mark(x, y, z, kind, dir, bore, seed = 0) {
+  mark(x, y, z, kind, dir, bore, seed = 0, on = null) {
     // On the nearest plate of her, however far the battle's point of her is
     // from her drawn plating: every round that struck her leaves its mark.
-    const near = this.nearest(x, y, z, 6) || this.nearest(x, y, z, 20);
+    // (`on`: the plate it struck, where that is known already.)
+    const near = on || this.nearest(x, y, z, 6) || this.nearest(x, y, z, 20);
     if (!near) return false;
     let h = (seed * 2654435761 + 7) >>> 0;
     const rnd = () => { h = (h ^ (h << 13)) >>> 0; h = (h ^ (h >>> 17)) >>> 0; h = (h ^ (h << 5)) >>> 0; return (h % 10000) / 10000; };
@@ -2195,6 +2196,59 @@ export class Plating {
       }
     }
     return best;
+  }
+
+  /**
+   * Every plate still on her that a straight line meets, nearest first:
+   * [how far along, x, y, z, nx, ny, nz], the way it faces turned to meet
+   * the line. From (x, y, z) along the unit vector (dx, dy, dz), `far`
+   * metres. In her own frame.
+   */
+  along(x, y, z, dx, dy, dz, far) {
+    const out = [];
+    const z0 = Math.min(z, z + dz * far), z1 = Math.max(z, z + dz * far);
+    for (const part of this.parts) {
+      if (z1 + BUCKET < part.minZ || z0 - BUCKET > part.maxZ) continue;
+      const pa = part.mesh.geometry.attributes.position.array;
+      const ia = part.idx.array;
+      const cent = part.cent;
+      const lo = Math.max(0, Math.floor((z0 - part.minZ) / BUCKET) - 1);
+      const hi = Math.min(part.buckets.length - 1, Math.floor((z1 - part.minZ) / BUCKET) + 1);
+      for (let b = lo; b <= hi; b++) {
+        const list = part.buckets[b];
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) {
+          const t = list[i];
+          if (part.dead[t]) continue;
+          const o = t * 3;
+          // Cheap reject: its middle well off the line.
+          const mx = cent[o] - x, my = cent[o + 1] - y, mz = cent[o + 2] - z;
+          const m = mx * dx + my * dy + mz * dz;
+          if (mx * mx + my * my + mz * mz - m * m > 64) continue;
+          const A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
+          const ax = pa[A], ay = pa[A + 1], az = pa[A + 2];
+          const ux = pa[B] - ax, uy = pa[B + 1] - ay, uz = pa[B + 2] - az;
+          const vx = pa[C] - ax, vy = pa[C + 1] - ay, vz = pa[C + 2] - az;
+          const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx;
+          const det = ux * px + uy * py + uz * pz;
+          if (Math.abs(det) < 1e-9) continue;
+          const sx = x - ax, sy = y - ay, sz = z - az;
+          const u = (sx * px + sy * py + sz * pz) / det;
+          if (u < -1e-4 || u > 1.0001) continue;
+          const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux;
+          const v = (dx * qx + dy * qy + dz * qz) / det;
+          if (v < -1e-4 || u + v > 1.0001) continue;
+          const d = (vx * qx + vy * qy + vz * qz) / det;
+          if (d < 0 || d > far) continue;
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const l = Math.hypot(nx, ny, nz) || 1;
+          const s = (nx * dx + ny * dy + nz * dz > 0 ? -1 : 1) / l;
+          nx *= s; ny *= s; nz *= s;
+          out.push([d, x + dx * d, y + dy * d, z + dz * d, nx, ny, nz]);
+        }
+      }
+    }
+    return out.sort((p, q) => p[0] - q[0]);
   }
 
   /**

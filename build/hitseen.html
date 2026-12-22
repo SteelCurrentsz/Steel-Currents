@@ -1,0 +1,93 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#9aa7b3}</style></head>
+<body><script type="module">
+// Whether every hit on a ship is seen: hits laid on her the way the battle
+// lays them (its box of her, see stepShells, bombHit and stepTorpedoes in
+// shared/sim.js), and a picture taken before and after each from where it
+// came. ?ship=iowa&n=8 (of each kind). window.__out: per kind, the hits whose
+// picture changed by less than SEEN square metres.
+import * as THREE from '/vendor/three.module.js';
+try {
+  const q = new URL(location).searchParams;
+  const id = q.get('ship') || 'iowa', N = +(q.get('n') || 8);
+  const only = q.get('kind') ? q.get('kind').split(',') : null;
+  const ships = await import('/client/js/render/ships.js');
+  const { ShipView } = await import('/client/js/render/scene.js');
+  const { Wreckage } = await import('/client/js/render/wreckage.js');
+  const { holeRadius } = await import('/client/js/render/plating.js');
+  const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const { freeboardOf } = await import('/shared/sim.js');
+  if (ships.loadShips) await ships.loadShips([id]);
+  const W = +(q.get('w') || 400), H = W * 0.75, DIST = +(q.get('dist') || 70), FOV = 45, SEEN = 0.4;
+  const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+  R.setSize(W, H); document.body.appendChild(R.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9aa7b3);
+  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x4a5560, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 1.5); sun.position.set(80, 90, 40); scene.add(sun);
+  const s2 = new THREE.DirectionalLight(0xbfd4e6, 0.5); s2.position.set(-60, 30, -50); scene.add(s2);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshBasicMaterial({ color: 0x2b4a5c }));
+  sea.rotation.x = -Math.PI / 2; scene.add(sea);
+  const ocean = { heightAt: () => 0 };
+  const cls = SHIP_CLASSES[id], half = cls.hull.length / 2, hb = cls.hull.beam / 2 + 2;
+  const fb = freeboardOf(cls), roof = 9 + cls.hull.superstructure * 14;
+  const mkView = () => { const w = new Wreckage(scene, ocean); return new ShipView(scene, id, 0, false, ocean, undefined, null, w); };
+  let view = mkView();
+  let s = +(q.get('seed') || 12345);
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const cam = new THREE.PerspectiveCamera(FOV, W / H, 0.5, 6000);
+  const gl = R.getContext();
+  const shot = () => { R.render(scene, cam); const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+  const m2 = (2 * DIST * Math.tan(FOV * Math.PI / 360) / H) ** 2;
+  const shell = (kind, cal) => {
+    const side = rnd() < 0.5 ? 1 : -1, fall = (4 + rnd() * 30) * Math.PI / 180, yaw = (rnd() - 0.5) * 1.6;
+    const d = [-side * Math.cos(yaw) * Math.cos(fall), -Math.sin(fall), Math.sin(yaw) * Math.cos(fall)];
+    // Aimed at a point of her, and walked to the battle's box in its steps.
+    const a = [(rnd() - 0.5) * 6, 1 + rnd() * (fb + 6), (rnd() * 2 - 1) * half * 0.97];
+    const step = 4 + rnd() * 4;
+    for (let t = -200; t < 60; t += step) {
+      const x = a[0] + d[0] * t, y = a[1] + d[1] * t, z = a[2] + d[2] * t;
+      if (y > roof || y < -2 || Math.abs(x) > hb || Math.abs(z) > half) continue;
+      return { kind, d, p: [x, y, z], go: () => view.hitMark({ kind, cal, x, y, z, lv: d.map((v) => Math.round(v * 500)), pl: [['b', kind === 'pen' ? 60 : 30, 30]] }) };
+    }
+    return null;
+  };
+  const inPlan = () => { const z = (rnd() * 2 - 1) * half * 0.97; return [(rnd() * 2 - 1) * hb * Math.max(0.3, 1 - Math.abs(z / half) ** 3), z]; };
+  const bomb = (lv) => { const [x, z] = inPlan(), rad = lv ? 1.2 + rnd() * 1.6 : 0.5;
+    return { kind: lv ? 'bomb' : 'bombStopped', d: [0.3, -0.85, 0.3], p: [x, fb, z], go: () => view.bombMark ? view.bombMark(x, fb, z, rad, lv, 1.2)
+      : lv ? view.holeAt(x, fb, z, rad, null, null, 'out', 1.2) : view.dishAt(x, fb, z, rad) }; };
+  const torp = () => { const side = rnd() < 0.5 ? 1 : -1, z = (rnd() * 2 - 1) * half * 0.97, x = side * (cls.hull.beam / 2 + 1 + rnd() * 2);
+    return { kind: 'torpedo', d: [-side * 0.95, -0.3, 0], p: [x, 0, z], go: () => view.torpMark ? view.torpMark(x, z) : view.punch(x, -2, z, holeRadius('torpedo', 1000), 0.4) }; };
+  const make = { pen127: () => shell('pen', 127), pen406: () => shell('pen', 406), he127: () => shell('he', 127), he203: () => shell('he', 203),
+    overpen406: () => shell('overpen', 406), citadel: () => shell('citadel', 406), splash203: () => shell('splash', 203), shatter406: () => shell('shatter', 406),
+    bomb: () => bomb(1), bombStopped: () => bomb(0), torpedo: torp };
+  const out = {}; const keep = [];
+  let laid = 0;
+  for (const k of Object.keys(make)) {
+    if (only && !only.includes(k)) continue;
+    const o = out[k] = { n: 0, unseen: 0, area: [], where: [] };
+    for (let i = 0; i < N; i++) {
+      const h = make[k](); if (!h) continue;
+      if (++laid % 20 === 0) { view.dispose(scene); view = mkView(); }
+      const l = Math.hypot(...h.d);
+      const at = new THREE.Vector3(...h.p), from = at.clone().addScaledVector(new THREE.Vector3(h.d[0], Math.min(h.d[1], -0.3 * l), h.d[2]).normalize(), -DIST);
+      cam.position.copy(from); cam.lookAt(at); cam.updateMatrixWorld();
+      const a = shot(); const url = q.get('pics') ? R.domElement.toDataURL('image/jpeg', 0.8) : 0;
+      // Where on her it is put, for the ones that are not seen.
+      for (const f of ['plateOnPath', 'mountHit', 'besideMount', 'sidePlate', 'plateFromAbove', 'clearOfHoles']) {
+        const was = view.constructor.prototype[f]; if (!was) continue;
+        view[f] = function (...z) { const v = was.apply(this, z); h.on = (h.on || '') + `${f}:${v ? Array.from(v).slice(0, 6).map((c) => c.toFixed(1)).join(',') : v} `; return v; };
+      }
+      let err = null; const t0 = performance.now();
+      try { h.go(); } catch (e) { err = String(e && e.stack || e).slice(0, 200); }
+      const ms = performance.now() - t0;
+      const b = shot(); let c = 0;
+      for (let p = 0; p < a.length; p += 4) if (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2]) > 45) c++;
+      const area = +(c * m2).toFixed(2);
+      o.n++; o.area.push(area); if (err) o.err = err; o.ms = Math.max(o.ms || 0, Math.round(ms));
+      if (area < SEEN) { o.unseen++; o.where.push(h.p.map((v) => +v.toFixed(1)).join('/') + (h.on ? '>' + h.on : '')); }
+      if (url) keep.push([k, i, area, url, R.domElement.toDataURL('image/jpeg', 0.8)]);
+    }
+  }
+  window.__pics = keep; window.__out = out;
+} catch (e) { window.__out = { error: String(e && e.stack || e) }; }
+</script></body></html>

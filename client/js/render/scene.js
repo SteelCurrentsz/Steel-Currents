@@ -1995,8 +1995,11 @@ export class ShipView {
     const p = TMP.set(wx, wy, wz);
     this.group.updateMatrixWorld(true);
     this.group.worldToLocal(p);
-    const px = p.x, py = p.y, pz = p.z;
+    let px = p.x, py = p.y, pz = p.z;
     this.remember(['punch', [px, py, pz, r, soft, power, how]]);
+    // Her side as she is drawn, abreast of where it went off.
+    const side = this.sidePlate(px, py, pz);
+    if (side) [px, py, pz] = side;
     if (this.fall) this.fall.before();
     // The plate round it buckled by the blow first -- dished, creased,
     // dragged toward the hole -- so what is cut out is cut out of bent steel.
@@ -2125,46 +2128,58 @@ export class ShipView {
   }
 
   hitMarkAt(ev, x, y, z, dir, bore, seed) {
-    // A round whose way in went through one of her mountings first -- a
-    // turret's face or roof, a gunshield -- struck that, not the deck under
-    // it: no hole is cut there. What it did to the mounting is shown by the
-    // mounting's own damaged look, off the wire.
-    if (this.mountHit(x, y, z, dir)) return;
+    // Where it struck her as she is drawn: the first steel on its way in.
+    // The battle's point is on a box round her, metres off her plating.
+    let on = this.plateOnPath(x, y, z, dir, bore);
+    // A round whose way in met one of her mountings before any of her
+    // plating struck that. The mounting shows it by its own damaged look,
+    // off the wire, and nothing is cut under it, where it would not be seen.
+    // One that hurt her is seen on the deck beside it.
+    const m = this.mountHit(x, y, z, dir, on);
+    if (m) {
+      if (ev.kind === 'ricochet' || ev.kind === 'shatter') return;
+      on = this.besideMount(m, dir) || this.sidePlate(x, y, z, dir);
+      if (!on) return;
+    }
+    if (on) [x, y, z] = on;
     // The plate it came in through, as thick as it is: the first of the
     // layers the battle walked it through.
     const thick = Array.isArray(ev.pl) && ev.pl[0] ? (ev.pl[0][1] || 0) / 1000 : null;
     // (Left off on a device that has lost its graphics: see gpusafe.js.)
-    const mark = GPU.marks ? (k) => this.plating.mark(x, y, z, k, dir, bore, seed) : () => {};
+    const mark = GPU.marks ? (k) => this.plating.mark(x, y, z, k, dir, bore, seed, on) : () => {};
     switch (ev.kind) {
       case 'ricochet':
       case 'shatter':
         mark(ev.kind);
+        if (ev.kind === 'shatter') this.dentPlate(on, Math.max(0.7, bore * 3), seed);
         return;
       case 'splash':
+        // Burst on her without getting in: the plate stove in under it.
         mark('dent');
+        this.dentPlate(on, Math.max(0.9, bore * 6), seed);
         return;
       case 'overpen':
         mark('dent');
-        this.holeAt(x, y, z, Math.max(0.7, bore * 1.6), dir, thick);
+        this.holeAt(x, y, z, Math.max(0.7, bore * 1.6), dir, thick, 'in', 1, on);
         return;
       case 'he':
         // It beat the plate and did its damage: a hole, however light the
         // shell. A dent for a five-inch round that had wrecked what was
         // behind the plate read as nothing having happened.
         this.holeAt(x, y, z, bore >= 0.2 ? Math.max(1, holeRadius('he', ev.cal) * 0.55)
-          : Math.max(0.75, holeRadius('he', ev.cal) * 0.55), dir, thick);
+          : Math.max(0.75, holeRadius('he', ev.cal) * 0.55), dir, thick, 'in', 1, on);
         return;
       case 'pen':
         // No smaller than reads as a hole on plating cut as coarsely as hers:
         // a five-inch shell's own bore takes out a sliver and looks like a
         // crack in the paint.
-        this.holeAt(x, y, z, Math.max(1, holeRadius('pen', ev.cal) * 1.3), dir, thick);
+        this.holeAt(x, y, z, Math.max(1, holeRadius('pen', ev.cal) * 1.3), dir, thick, 'in', 1, on);
         return;
       case 'citadel': {
         // The worst a shell can do short of her magazine: a big ragged
         // opening, longer one way than the other.
         const r = Math.max(2.2, holeRadius('citadel', ev.cal) * 0.6);
-        this.holeAt(x, y, z, r, dir, thick);
+        this.holeAt(x, y, z, r, dir, thick, 'in', 1, on);
         this.plating.tear(x, y, z, r * 0.8, seed);
         return;
       }
@@ -2178,14 +2193,23 @@ export class ShipView {
    * `dir` is the way the shell was going, in her frame, and `thick` the plate
    * it went through in metres -- off her armour where the battle did not say.
    */
-  holeAt(x, y, z, r, dir = null, thick = null, how = 'in', power = 1) {
+  holeAt(x, y, z, r, dir = null, thick = null, how = 'in', power = 1, on = null) {
     if (!this.plating || this.rupture) return 0;
-    this.remember(['hole', [x, y, z, r, dir, thick, how, power]]);
+    this.remember(['hole', [x, y, z, r, dir, thick, how, power, on]]);
+    // On what is seen of her there: a burst from above (a bomb, a magazine
+    // on her deck) on the topmost deck or roof over the point -- a carrier's
+    // flight deck, the top of a deckhouse -- not on whatever lies under it.
+    if (!on && how === 'out') on = this.plateFromAbove(x, y, z, r);
+    if (on) {
+      on = this.clearOfHoles(on, r);
+      [x, y, z] = on;
+      if (on.r) r = on.r;
+    }
     // On her plating, not in the air beside it: the hit is reported off the
     // battle's box of her, and her real side can be a metre or two inboard
     // -- or, on a fine-ended hull or high in her upperworks, a good deal
     // more. Wherever it is, it goes on the nearest steel of hers.
-    const near = this.plating.nearest(x, y, z, Math.max(6, r * 2.5))
+    const near = on || this.plating.nearest(x, y, z, Math.max(6, r * 2.5))
       || this.plating.nearest(x, y, z, Math.max(20, r * 6));
     if (!near) return 0;
     let [cx, cy, cz, nx, ny, nz] = near;
@@ -2254,19 +2278,15 @@ export class ShipView {
     if (!this.plating || this.rupture) return 0;
     this.remember(['dish', [x, y, z, r]]);
     if (this.fall) this.fall.before();
-    const near = this.plating.nearest(x, y, z, Math.max(6, r * 2.5))
+    const near = this.plateFromAbove(x, y, z, r)
       || this.plating.nearest(x, y, z, Math.max(20, r * 6));
     if (!near) return 0;
     const [cx, cy, cz] = near;
     let [nx, ny, nz] = [near[3], near[4], near[5]];
     if ((Math.abs(ny) > 0.6 ? ny : nx * cx) < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    const thick = this.plateAt(cy, cz, ny);
     const seed = seedAt(cx, cy, cz);
-    if (this.crumple) {
-      this.crumple.buckle([cx, cy, cz], [nx, ny, nz], r * 0.6,
-        { out: false, thick, seed, power: 0.8 });
-    }
-    if (GPU.marks) this.plating.mark(cx, cy, cz, 'dent', null, Math.max(0.15, r / 6), seed);
+    this.dentPlate([cx, cy, cz, nx, ny, nz], Math.max(1.5, r * 1.6), seed);
+    if (GPU.marks) this.plating.mark(cx, cy, cz, 'dent', null, Math.max(0.3, r / 4), seed, [cx, cy, cz, nx, ny, nz]);
     if (this.fall) this.fall.poke(cx, cy, cz, r);
     return 1;
   }
@@ -2293,9 +2313,196 @@ export class ShipView {
       else if (k === 'hole') this.holeAt(...a);
       else if (k === 'punch') this.punchLocal(...a);
       else if (k === 'dish') this.dishAt(...a);
+      else if (k === 'torp') this.torpMark(...a);
       else if (k === 'stove') this.stove(...a);
     } catch (e) {
       console.warn('Steel Currents: putting her damage back', e);
+    } finally { this.quiet--; }
+  }
+
+  /**
+   * The plate at `on` stove in, `r` metres across the middle of it, by
+   * something that did not get through: deep enough to be seen whatever
+   * armour is behind it, since it did her harm.
+   */
+  dentPlate(on, r, seed) {
+    if (!on || !this.crumple || !GPU.marks) return;
+    if (this.fall) this.fall.before();
+    this.crumple.buckle(on.slice(0, 3), on.slice(3, 6), Math.max(1.2, r), { out: false, thick: 0.02, seed, power: 1.5 });
+  }
+
+  /**
+   * The first of what a line meets that is a plate and not a rail, a wire or
+   * the edge of something: her plating is there round the point as well.
+   * [x, y, z, nx, ny, nz], or null.
+   */
+  firstPlate(x, y, z, d, far, r) {
+    const P = this.plating;
+    const met = P.along(x, y, z, d[0], d[1], d[2], far);
+    if (!met.length) return null;
+    // Four more lines round it, a little way off.
+    const s = Math.min(0.9, Math.max(0.35, r * 0.5));
+    const a = Math.abs(d[1]) < 0.9 ? [d[2], 0, -d[0]] : [1, 0, 0];
+    const k = a[0] * d[0] + a[1] * d[1] + a[2] * d[2];
+    for (let i = 0; i < 3; i++) a[i] -= d[i] * k;
+    const l = Math.hypot(a[0], a[1], a[2]);
+    for (let i = 0; i < 3; i++) a[i] /= l;
+    const b = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
+    const round = [a, b, a.map((v) => -v), b.map((v) => -v)].map((q) => P.along(
+      x + q[0] * s, y + q[1] * s, z + q[2] * s, d[0], d[1], d[2], far));
+    let last = -1;
+    for (const h of met) {
+      if (h[0] - last < 0.02) continue;
+      last = h[0];
+      const n = [h[4], h[5], h[6]];
+      let holds = 0;
+      for (const list of round) {
+        if (list.some((q) => Math.abs((q[1] - h[1]) * n[0] + (q[2] - h[2]) * n[1] + (q[3] - h[3]) * n[2]) < 0.35
+          && Math.hypot(q[1] - h[1], q[2] - h[2], q[3] - h[3]) < 6)) holds++;
+      }
+      if (holds >= 3) return h.slice(1);
+    }
+    return null;
+  }
+
+  /**
+   * The plate a round struck, off the battle's point of her and the way it
+   * was going: the first steel of hers on its path, from outside her
+   * to right through her. One the path carries clear over
+   * her drawn shape (the box is higher and wider than she is) struck her
+   * side where it came in.
+   */
+  plateOnPath(x, y, z, dir, r) {
+    if (dir) {
+      const l = Math.hypot(dir[0], dir[1], dir[2]);
+      const d = [dir[0] / l, dir[1] / l, dir[2] / l];
+      // From well outside her: the battle's box of her can be lower than she
+      // is (a carrier's flight deck) as well as wider.
+      const back = 70;
+      const on = this.firstPlate(x - d[0] * back, y - d[1] * back, z - d[2] * back, d,
+        back + this.cls.hull.beam * 1.8 + 12, r);
+      if (on && this.shows(on)) return on;
+    }
+    return this.sidePlate(x, y, z, dir) || this.plateFromAbove(x, y, z, r);
+  }
+
+  /**
+   * Whether a plate can be seen from outside her: out of the water, floating
+   * as she is now, and with nothing of hers over it or, failing that, before
+   * it. (A round can go in by an open hangar side and strike the far wall.)
+   */
+  shows(on) {
+    this.group.updateMatrixWorld(true);
+    if (this.group.localToWorld(TMP.set(on[0], on[1], on[2])).y <= 0.4) return false;
+    const [x, y, z, nx, ny, nz] = on;
+    const P = this.plating, o = 0.3;
+    const clear = (dx, dy, dz) => !P.along(x + nx * o, y + ny * o, z + nz * o, dx, dy, dz, 90).length;
+    return (ny > 0.3 && clear(0, 1, 0)) || clear(nx, ny, nz) || clear(Math.sign(x) || 1, 0, 0);
+  }
+
+  /**
+   * Her side abreast of a point, met from outboard: at that height, and
+   * failing any plate there (over her deck, or off the end of her) lower
+   * down it and further in from her ends.
+   */
+  sidePlate(x, y, z, dir = null) {
+    const side = Math.sign(dir && Math.abs(dir[0]) > 1e-3 ? -dir[0] : x) || 1;
+    const out = this.cls.hull.beam + 8;
+    const heights = [Math.max(y, 0.8), this.deckY + 2, this.deckY * 0.7, this.deckY * 0.45]
+      .filter((h, i) => i === 0 || h < y + 2);
+    if (heights.length === 1) heights.push(this.deckY * 0.45);
+    for (let i = 0; i < 12; i++) {
+      const zz = z - Math.sign(z) * Math.min(Math.abs(z), i * 2.5);
+      for (const h of heights) {
+        const on = this.firstPlate(side * out, h, zz, [-side, 0, 0], out, 0.8);
+        if (on) return on;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The topmost deck or roof of her over a point, which is what a bomb comes
+   * down on: a little in toward her middle where the point is over her side,
+   * and beside a mounting that stands on it.
+   */
+  plateFromAbove(x, y, z, r) {
+    const top = this.deckY + 90;
+    for (let i = 0; i < 14; i++) {
+      const xx = x - Math.sign(x) * Math.min(Math.abs(x), i * 0.8);
+      const zz = z - Math.sign(z) * Math.min(Math.abs(z), i * 1.2);
+      const on = this.firstPlate(xx, top, zz, [0, -1, 0], top + 2, r);
+      if (!on || on[4] < 0.35) continue;
+      const m = this.mountHit(on[0], on[1], on[2], [0, -1, 0], on);
+      if (!m) return on;
+      const by = this.besideMount(m, null);
+      if (by) return by;
+    }
+    return null;
+  }
+
+  /**
+   * The deck beside a mounting that was struck, on the side the round came
+   * from: the nearest of it that no mounting stands over.
+   */
+  besideMount(at, dir) {
+    const l = dir ? Math.hypot(dir[0], dir[2]) : 0;
+    const first = l > 1e-3 ? Math.atan2(-dir[2], -dir[0]) : Math.atan2(at[2] > 0 ? -1 : 1, 0);
+    for (let d = 2; d <= 14; d += 2) {
+      for (const a of [0, 0.7, -0.7, 1.5, -1.5, Math.PI]) {
+        const x = at[0] + Math.cos(first + a) * d, z = at[2] + Math.sin(first + a) * d;
+        const on = this.firstPlate(x, at[1] + 6, z, [0, -1, 0], at[1] + 8, 1);
+        if (!on || on[4] < 0.5) continue;
+        if (!this.mountHit(on[0], on[1], on[2], [0, -1, 0], on)) return on;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * A hole laid inside one she has already would change nothing that is
+   * seen: it goes at the edge of the old one, which it makes bigger.
+   */
+  clearOfHoles(on, r) {
+    const list = this.holes ? this.holes.list : [];
+    const under = (p) => list.find((h) => Math.hypot(h[0] - p[0], h[1] - p[1], h[2] - p[2]) < h[3] * 1.15);
+    const h = under(on);
+    if (!h) return on;
+    const n = [on[3], on[4], on[5]];
+    const u = new THREE.Vector3(0, 0, 1).cross(new THREE.Vector3(...n));
+    if (u.lengthSq() < 1e-3) u.set(1, 0, 0);
+    u.normalize();
+    const v = new THREE.Vector3(...n).cross(u);
+    const seed = seedAt(on[0], on[1], on[2]);
+    for (let i = 0; i < 8; i++) {
+      const a = ((seed % 8) + i * 3) * Math.PI / 4;
+      const d = h[3] * 1.2 + r * 0.6;
+      const p = [0, 1, 2].map((k) => h[k] + (u.getComponent(k) * Math.cos(a) + v.getComponent(k) * Math.sin(a)) * d);
+      const q = this.firstPlate(p[0] + n[0] * 2, p[1] + n[1] * 2, p[2] + n[2] * 2, n.map((c) => -c), 4, r);
+      if (q && !under(q) && (q[1] > 0.4 || on[1] <= 0.4)) return q;
+    }
+    const big = on.slice();
+    big.r = Math.max(r, h[3] * 1.25);
+    return big;
+  }
+
+  /**
+   * A torpedo's hole, off the battle's point of it in her own frame. It goes
+   * off under water, where the sea hides what it does; but it opens her side
+   * from there up past her waterline, and that much of it is drawn high
+   * enough to be seen, however deep she is floating.
+   */
+  torpMark(x, z) {
+    if (!this.plating || this.rupture) return 0;
+    this.remember(['torp', [x, z]]);
+    const r = holeRadius('torpedo', 1000);
+    this.group.updateMatrixWorld(true);
+    // Her waterline there, up her side.
+    const sea = -this.group.localToWorld(TMP.set(x, 0, z)).y;
+    const y = Math.min(sea + 0.4, this.deckY - 1);
+    this.quiet = (this.quiet || 0) + 1;
+    try {
+      return this.punchLocal(x, y, z, r, 0.4);
     } finally { this.quiet--; }
   }
 
@@ -2306,13 +2513,16 @@ export class ShipView {
    * a turret standing on her deck can be in the way of that. So the round's
    * path is followed in, over the last stretch before where it landed, and
    * the first mounting of hers it meets is the one it struck. Without a path,
-   * one whose own shape the point is inside. Returns whether it did.
+   * one whose own shape the point is inside. `on` is the plate it struck, if
+   * any: a mounting beyond that was not in its way. Returns where on the
+   * mounting, in her own frame, or null.
    */
-  mountHit(x, y, z, dir) {
+  mountHit(x, y, z, dir, on = null) {
     const mounts = [...(this.turrets || []), ...(this.secMounts || []), ...(this.aaMounts || []),
       ...(this.torpMounts || [])].filter((m) => m && m.visible !== false && this.carries(m));
-    if (!mounts.length) return false;
+    if (!mounts.length) return null;
     this.group.updateMatrixWorld(true);
+    if (on) [x, y, z] = on;
     const P = this.group.localToWorld(new THREE.Vector3(x, y, z));
     let hit = null;
     const pick = (list) => {
@@ -2332,10 +2542,10 @@ export class ShipView {
       const back = 40;
       MOUNT_RAY.set(P.clone().addScaledVector(d, -back), d);
       MOUNT_RAY.near = 0;
-      MOUNT_RAY.far = back + 1.2;
+      MOUNT_RAY.far = back + (on ? 0 : 1.2);
       hit = pick(MOUNT_RAY.intersectObjects(mounts, true));
     }
-    if (!hit) {
+    if (!hit && !on) {
       // No path, or nothing on it: inside a mounting's own shape, it struck
       // that, from outside it toward its middle.
       for (const m of mounts) {
@@ -2353,7 +2563,9 @@ export class ShipView {
         if (hit) break;
       }
     }
-    return !!(hit && hit.face);
+    if (!hit || !hit.face) return null;
+    const at = this.group.worldToLocal(hit.point.clone());
+    return [at.x, at.y, at.z];
   }
 
   /** Whether a mounting is still on her (not shot off into the sea). */
@@ -3448,12 +3660,14 @@ export class BattleScene {
   }
 
   /**
-   * Damage done to a ship that has no model in the picture at the moment it
-   * is done (not sighted, or not yet built): kept for when she has one.
+   * Damage done to a ship, in her own frame. Drawn on her model over the next
+   * frames, a hit a frame, so a salvo landing together does not stop the
+   * picture (see pumpReplays); or, with no model of her in the picture (not
+   * sighted, or not yet built), kept for when she has one.
    */
   logDamage(id, entry) {
     const v = this.shipViews.get(id);
-    if (v) { v.replayOne(entry); v.remember(entry); return; }
+    if (v) { v.remember(entry); (v.replayQ || (v.replayQ = [])).push(entry); return; }
     const log = this.damageLog(id);
     log.push(entry);
     if (log.length > 220) log.shift();
