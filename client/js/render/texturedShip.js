@@ -20,7 +20,7 @@ import { buildInterior, bySection } from './interior.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { lightMounts } from '../../../shared/sim.js';
 import { cyl, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 
 /**
  * A geometry's texture coordinates box-projected face by face, in metres: each
@@ -183,8 +183,7 @@ export function texturedShip({ id, name, data: D, armour: A, sec: SEC = 'dp' }) 
   const SCULPT_LINES = D.LINES;
   const MOUNT_SEATS = D.MOUNTS;
   const surface = surfaceOf(D.SURFACE);
-  let cached = null;
-  const slices = () => (cached || (cached = decodeSlices(D.HULL_B64).map(faceProjected)));
+  const slices = heldWhileBuilding(() => decodeSlices(D.HULL_B64).map(faceProjected));
   const guns = new Map();
   /** One of her guns as the model drew it, decoded once, in the frame of its mounting. */
   function gunPiece(kind) {

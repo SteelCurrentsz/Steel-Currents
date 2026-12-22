@@ -655,6 +655,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - The title's battle is let go when a battle starts (`dropTitle` in
     `joinBattle`, main.js) and built again on the next screen that is not
     the battle (`raiseTitle` in `show`).
+- Second pass (22 Dec 2026, the owner's "can't play 10 minutes"): what grew
+  while a battle ran and what stayed after it.
+  - The recording for replays (`client/js/recording.js`) is gzipped in the
+    simulation's worker in 2 MB pieces and capped at 40 MB packed; it was held
+    as plain strings, ~22 MB a minute with twelve ships. `ReplayNet` opens a
+    piece at a time.
+  - `heldWhileBuilding` (sculpt.js): decoded hulls are let go 8 s after they
+    were last asked for. New hull modules must use it, not a cache of their own.
+  - lod.js: coarse copies carry byte normals, and a mesh whose geometry is
+    replaced (she was hit) gets new copies; before she was drawn in full for
+    good. `Plating.grow` drops the old buffer's corner numbers.
+  - `BattleScene.letGo` empties a finished scene: the page's buttons
+    (`onclick`s in hud.js) hold the last `Battle`, and through it kept every
+    ship's plating until the next battle. An `img.onload` clears itself, as a
+    cached texture's handler kept the first ship it was drawn on.
 - To measure: Playwright with `--enable-precise-memory-info`, a load out put
   in `steel-currents:loadouts` (localStorage), Custom Battle, Load Outs, Load,
   `#lay-go`; `HeapProfiler.takeHeapSnapshot` and group `JSArrayBufferData`

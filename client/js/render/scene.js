@@ -4313,8 +4313,12 @@ export class BattleScene {
       if (typeof v.dispose === 'function') { try { v.dispose(); } catch { /* half built */ } }
     };
     for (const v of Object.values(this)) free(v);
-    for (const view of this.shipViews.values()) for (const v of Object.values(view)) free(v);
-    for (const view of this.parked?.values() || []) for (const v of Object.values(view)) free(v);
+    for (const views of [this.shipViews.values(), this.parked?.values() || []]) {
+      for (const view of views) {
+        for (const v of Object.values(view)) free(v);
+        view.disposed = true;
+      }
+    }
     const geos = new Set(), mats = new Set(), texs = new Set();
     const texOf = (x) => { if (x && x.isTexture) texs.add(x); };
     this.scene.traverse((o) => {
@@ -4343,5 +4347,24 @@ export class BattleScene {
     this.damageLogs?.clear();
     clearSoups();
     if (this.renderer.renderLists) this.renderer.renderLists.dispose();
+    queueMicrotask(() => this.letGo());
+  }
+
+  /**
+   * Hold on to nothing. The page's own buttons keep the last battle they were
+   * wired to until the next one takes them over, and a battle keeps its scene:
+   * its ships' plating, its aircraft and its effects stayed in memory (300 MB
+   * and more) all through the title and the building of the next, which a
+   * tablet hasn't the room for. Run once whatever called dispose() has
+   * finished with this frame.
+   */
+  letGo() {
+    const keep = new Set(['renderer', 'camera', 'scene', 'world', 'q', 'shipViews', 'batteryViews']);
+    for (const k of Object.keys(this)) {
+      const v = this[k];
+      if (!keep.has(k) && v && (typeof v === 'object' || typeof v === 'function')) this[k] = null;
+    }
+    this.shipViews.clear();
+    this.batteryViews.clear();
   }
 }

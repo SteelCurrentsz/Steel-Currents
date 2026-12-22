@@ -33,7 +33,7 @@ import { bottomHold } from './bottomHold.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { fiveInch38, fiveInch25, quadBofors, twinBofors, oerlikon, twinOerlikon } from './usnguns.js';
 import { phalanx } from './phalanx.js';
 import { triple25, twin25, single25 } from './ijnguns.js';
@@ -84,8 +84,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   const M = new Proxy({}, { get: (_, k) => { if (!MATS[k]) MATS[k] = new THREE.MeshLambertMaterial({ color: P[k] ?? P.steel }); return MATS[k]; } });
 
   // ------------------------------------------------------- her hull ----
-  let cached = null;
-  const slices = () => (cached || (cached = decodeSlices(D.HULL_B64)));
+  const slices = heldWhileBuilding(() => decodeSlices(D.HULL_B64));
   const surface = surfaceOf(D.SURFACE);
   let meanPaint = null;
   function paintMean() {
@@ -574,7 +573,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
           tex.flipY = false;
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = 4;
-          img.onload = () => { tex.needsUpdate = true; mat.needsUpdate = true; };
+          img.onload = () => { img.onload = null; tex.needsUpdate = true; mat.needsUpdate = true; };
           img.src = c.tex;
           mat.map = tex;
         }

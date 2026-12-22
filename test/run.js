@@ -110,6 +110,8 @@ import { Nukes } from '../client/js/render/nuke.js';
 import { enterDogfight, stepDogfight } from '../shared/dogfight.js';
 import { cleanScript, previewAt, unitKey } from '../shared/stage.js';
 import { ReplayNet } from '../client/js/replaynet.js';
+import { Recording, SEAL_AT } from '../client/js/recording.js';
+import { NumMap } from '../client/js/render/nummap.js';
 import { cutMaterial, cutUniforms, cutTree, disposeCut, trimQueue, trimSome } from '../client/js/render/sever.js';
 // The ships' own shapes, which is what everything here strikes them on.
 setHitboxes(HITBOXES);
@@ -31853,6 +31855,116 @@ check('every battle is recorded whole, and plays back from any moment', () => {
   rp.pump();
   assert.ok(got.length > 5 && got.every((t, i) => i === 0 || t > got[i - 1]), 'playback went out of order');
   rp.stop();
+});
+
+// Sealing and opening are the browser's own streams, and take their time: what
+// the check below asks about is worked out here first.
+const SEALED = await (async () => {
+  if (ONLY && !ONLY.split('||').some((o) => 'a long recording is kept packed, and plays back the same'.includes(o))) return null;
+  const rec = new Recording({ title: 'T', joined: {} });
+  const said = [];
+  const say = (m) => { const s = JSON.stringify(m); said.push(s); rec.push(s); };
+  for (let i = 0; i < 1500; i++) {
+    say({ t: 'snap', tick: i * 2, ships: Array.from({ length: 60 }, (_, k) => ({ i: k, x: i * k + 0.25, z: -i, cls: 'fletcher', name: 'Captain' })) });
+    if (i % 7 === 0) say({ t: 'ev', ev: [{ e: 'splash', x: i }] });
+  }
+  const counted = rec.count === said.length;
+  await rec.work;
+  const rp = new ReplayNet(rec);
+  const heard = [];
+  let open = 0;
+  rp.on('*', (m) => { if (m.t !== 'warp') heard.push(JSON.stringify(m)); });
+  rp.rate = 4;
+  const run = async (done) => {
+    for (let n = 0; n < 5000 && !done(); n++) {
+      rp.wallAt = performance.now() - 250;
+      rp.pump();
+      open = Math.max(open, rp.pieces.size);
+      await new Promise((r) => { setTimeout(r, 0); });
+    }
+  };
+  await run(() => rp.cursor >= rec.count);
+  const whole = heard.splice(0);
+  rp.setRate(0);
+  rp.seek(20);
+  await run(() => heard.length > 0);
+  return { rec, said, counted, whole, open, sought: JSON.parse(heard[0]).tick, start: rp.start };
+})();
+
+check('a long recording is kept packed, and plays back the same', () => {
+  const { rec, said, counted, whole, open, sought, start } = SEALED;
+  assert.ok(counted && rec.count === said.length, 'messages were lost count of while they were sealed');
+  assert.ok(rec.chunks.length >= 2, `only ${rec.chunks.length} pieces were sealed`);
+  assert.ok(rec.open < SEAL_AT, 'too much of it is held as text');
+  assert.ok(rec.kept < rec.size / 5, `${rec.size} characters are kept in ${rec.kept} bytes`);
+  assert.deepEqual(whole, said, 'what was played back is not what was said');
+  assert.ok(open <= 3, `${open} pieces of it were open at once`);
+  assert.ok(Math.abs(sought * DT - start - 20) < 0.2, `asked for 20 s, it put up ${sought * DT - start}`);
+});
+
+check('a finished battle keeps no ship, aircraft or effect in memory', () => {
+  const scene = new THREE.Scene(), camera = {}, renderer = {}, world = {};
+  const s = Object.assign(Object.create(BattleScene.prototype), {
+    renderer, camera, scene, world, q: { particles: 1 }, time: 'day',
+    shipViews: new Map([[1, {}]]), batteryViews: new Map([[2, {}]]),
+    breakers: { bound: [{ view: {} }] }, flights: {}, effects: {}, monsterLight: BattleScene.prototype.monsterLight,
+  });
+  s.letGo();
+  assert.equal(s.breakers, null, 'her spray still holds every ship');
+  assert.equal(s.flights, null);
+  assert.equal(s.effects, null);
+  assert.equal(s.shipViews.size + s.batteryViews.size, 0);
+  assert.ok(s.scene === scene && s.camera === camera && s.renderer === renderer && s.world === world);
+  assert.equal(s.time, 'day');
+});
+
+check('a hull outgrown is let go of, and her corners keep their numbers', () => {
+  const g = new THREE.Group();
+  const geo = new THREE.BufferGeometry();
+  const P = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1));
+  const plating = Object.create(Plating.prototype);
+  const part = { mesh: new THREE.Mesh(geo), idx: geo.index, count: 1, cent: new Float32Array(3), dead: new Uint8Array(1) };
+  plating.parts = [part];
+  const before = [...plating.cornerIds().get(P)];
+  for (let n = 0; n < 6; n++) {
+    const A = geo.attributes.position;
+    const nv = 200 * (n + 1);
+    plating.grow(part, nv, 0, [{ A, w: 3, name: 'position', add: Array.from({ length: nv * 3 }, (_, i) => 5 + n * 9 + i) }]);
+    plating.cornerIds();
+  }
+  assert.equal(plating.cornerOf.size, 1, 'the buffers she outgrew are still held');
+  assert.equal(plating.cornerUpto.size, 1);
+  const ids = plating.cornerOf.get(geo.attributes.position.array);
+  assert.deepEqual([...ids.subarray(0, 3)], before, 'her corners were numbered afresh');
+  assert.equal(plating.cornerUpto.get(geo.attributes.position.array), part.vused, 'the new ones have no numbers');
+});
+
+check('a number map answers as a Map does', () => {
+  const a = new Map(), b = new NumMap(16);
+  let s = 12345;
+  const rnd = (n) => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s % n; };
+  for (let i = 0; i < 40000; i++) {
+    const k = (65536 + rnd(900)) * 17179869184 + (65536 + rnd(9)) * 131072 + (65536 + rnd(5));
+    assert.equal(b.get(k), a.get(k));
+    if (!a.has(k)) { a.set(k, a.size); b.set(k, b.size); }
+  }
+  assert.equal(a.size, b.size);
+});
+
+check('a big mesh gets its coarse copies again after its buffers are let go', () => {
+  const geo = new THREE.SphereGeometry(20, 90, 90);
+  const mesh = new THREE.Mesh(geo);
+  buildLodsNow(mesh);
+  assert.ok(lodInfo(geo).levels.length, 'it had none to begin with');
+  const far = pickLod(mesh, geo, 1e6, 500, 1);
+  assert.notEqual(far, geo, 'a sphere a thousand kilometres off is drawn in full');
+  const N = far.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i < N.count; i += 7) assert.ok(Math.abs(v.fromBufferAttribute(N, i).length() - 1) < 0.03, 'a normal of a copy is not a unit long');
+  geo.dispose();
+  buildLodsNow(mesh);
+  assert.ok(lodInfo(geo)?.levels?.length, 'it is drawn in full for good');
 });
 
 check('a hull torn twice declares each tear once', () => {

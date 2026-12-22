@@ -27,6 +27,7 @@
 // opens her below the waterline shows it to anybody who puts the camera under.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { NumMap } from './nummap.js';
 import { markable } from './pieces.js';
 import { showWhenReady } from './warmgate.js';
 
@@ -735,6 +736,13 @@ function faceNormal(part, t) {
   const l = Math.hypot(nx, ny, nz) || 1;
   return [nx / l, ny / l, nz / l];
 }
+
+/**
+ * How much room a buffer of `n` is given over what it needs when it is made
+ * again. Two fifths, and never more than thirty thousand: two fifths of a
+ * battleship's whole side was megabytes put by for one shell hole.
+ */
+const spare = (n) => Math.min(30000, Math.ceil(n * 0.4)) + 64;
 
 export class Plating {
   /**
@@ -1645,7 +1653,8 @@ export class Plating {
     const reI = want > idxCap || (need > 65535 && !(part.idx.array instanceof Uint32Array));
     if (reV || reI) geo.dispose();   // the old buffers off the card; the new ones go up whole
     if (reV) {
-      const nc = Math.ceil(need * 1.4) + 64;
+      const was = geo.attributes.position.array;
+      const nc = need + spare(need);
       for (const A of attrs) {
         const arr = new A.A.array.constructor(nc * A.w);
         arr.set(A.A.array.subarray(0, cv * A.w));
@@ -1655,6 +1664,19 @@ export class Plating {
         geo.setAttribute(A.name, B);
       }
       part.vcap = nc;
+      // Her corners' numbers go over to the new buffer, and the old one is let
+      // go: kept as the key to them, every buffer she had ever outgrown stayed
+      // in memory till the battle was over.
+      const ids = this.cornerOf?.get(was);
+      if (ids) {
+        const now = geo.attributes.position.array;
+        const a = new Int32Array(nc);
+        a.set(ids.subarray(0, cv));
+        this.cornerOf.delete(was);
+        this.cornerOf.set(now, a);
+        this.cornerUpto.set(now, Math.min(cv, this.cornerUpto.get(was) || 0));
+        this.cornerUpto.delete(was);
+      }
     } else {
       for (const A of attrs) {
         const arr = A.A.array;
@@ -1666,7 +1688,7 @@ export class Plating {
     // Her position count is what is in use, whatever the buffer holds.
     part.vused = need;
     if (reI) {
-      const nc = Math.ceil(want * 1.4) + 64;
+      const nc = want + spare(want);
       const I = new Uint32Array(nc * 3);
       I.set(part.idx.array.subarray(0, part.count * 3));
       const B = new THREE.BufferAttribute(I, 1);
@@ -1721,7 +1743,7 @@ export class Plating {
    * of what they did. Returns a Map from each buffer's positions to its numbers.
    */
   cornerIds() {
-    const byPos = this.cornerMap || (this.cornerMap = new Map());
+    const byPos = this.cornerMap || (this.cornerMap = new NumMap(65536));
     const out = this.cornerOf || (this.cornerOf = new Map());
     // Corners added since (a buffer cut finer round a hit, a tear's split
     // corners) are numbered when they first come: `upto` is how far each

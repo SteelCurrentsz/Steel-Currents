@@ -34,7 +34,7 @@ function tile({ src, metres }, knee) {
   t.repeat.set(1 / metres[0], 1 / metres[1]);
   t.anisotropy = 4;
   const img = new Image();
-  img.onload = () => {
+  img.onload = () => { img.onload = null;   // or the picture keeps the ship it was first drawn on
     const full = document.createElement('canvas');
     full.width = img.width; full.height = img.height;
     const fg = full.getContext('2d', { willReadFrequently: true });

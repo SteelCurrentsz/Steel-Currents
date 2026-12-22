@@ -2702,11 +2702,17 @@ function joinBattle(m, replay = null, link = net) {
 
 let lastResult = null;
 
-function startReplay() {
-  const rec = net.recording;
-  if (!rec || !rec.frames.length) { toast('There is nothing recorded to replay.'); return; }
+let replayAsked = false;
+async function startReplay() {
+  if (replayAsked) return;
+  replayAsked = true;
+  // Asked for in the press itself: a browser gives the whole screen to nothing later.
+  if (net.recording) fullscreen.enterBattleView(document.documentElement);
+  let rec = null;
+  try { rec = await net.finishRecording(); } finally { replayAsked = false; }
+  if (current !== 'result') return;
+  if (!rec || !rec.marks.length) { toast('There is nothing recorded to replay.'); return; }
   const replay = new ReplayNet(rec);
-  fullscreen.enterBattleView(document.documentElement);
   boot.hold('Setting the scene', () => joinBattle(rec.joined, replay));
   if (rec.full) toast('The recording ran out of room before the end of the battle.');
 }
@@ -2750,7 +2756,7 @@ function endBattle(result) {
   // The replay is offered whenever there is a battle on record to play,
   // whether it was fought to a finish or left half way.
   const replayKey = document.getElementById('result-replay');
-  const recorded = !wasMp && !!(net.recording && net.recording.frames.length);
+  const recorded = !wasMp && !!net.recording;
   if (replayKey) replayKey.hidden = !recorded;
   if (wasMp && !(result && result.roster)) { show('mp'); mpUi.open(); return; }
   if (!(result && result.roster) && recorded) {

@@ -94,9 +94,22 @@ function entryOf(g) {
   let e = entries.get(g);
   if (e) return e;
   e = { sig: signature(g), refs: refsOf(g), index: g.index, levels: null, key: null,
-    changed: now(), queued: false, dead: false };
+    changed: now(), queued: false, dead: false, built: !!g.userData.lodMade };
   entries.set(g, e);
-  g.addEventListener('dispose', () => { e.dead = true; release(e); });
+  // Let go of, or taken off the card to be made bigger (a hull cut finer round
+  // a hit): these copies are done with either way. If it is drawn again it
+  // starts afresh -- left dead, a ship was drawn in full from her first hit on,
+  // however far off she was.
+  const gone = () => {
+    g.removeEventListener('dispose', gone);
+    e.dead = true;
+    release(e);
+    // Nor waiting its turn: a slow device's line of them held on to every
+    // buffer a hit ship had outgrown.
+    if (e.queued) { const i = queue.findIndex((q) => q.e === e); if (i >= 0) queue.splice(i, 1); e.queued = false; }
+    if (entries.get(g) === e) entries.delete(g);
+  };
+  g.addEventListener('dispose', gone);
   return e;
 }
 
@@ -184,7 +197,7 @@ export function pumpLods(budget = BUDGET) {
     }
     e.levels = r.value ? r.value.levels : [];
     e.key = r.value ? r.value.key : null;
-    e.built = true;
+    e.built = g.userData.lodMade = true;
   }
 }
 
@@ -395,13 +408,16 @@ function* cluster(g, c) {
     return new THREE.BufferAttribute(res, s, attr.normalized);
   };
   if (N) {
-    const na = average(N);
-    const v = na.array;
+    const v = average(N).array;
+    // Four signed bytes each rather than three floats: a third of the memory,
+    // on the page and on the card, and half a degree is nothing at the
+    // distance a copy is drawn from. (Four, so each starts on a whole word.)
+    const packed = new Int8Array(nOut * 4);
     for (let o = 0; o < nOut; o++) {
-      const l = Math.hypot(v[o * 3], v[o * 3 + 1], v[o * 3 + 2]) || 1;
-      v[o * 3] /= l; v[o * 3 + 1] /= l; v[o * 3 + 2] /= l;
+      const l = (Math.hypot(v[o * 3], v[o * 3 + 1], v[o * 3 + 2]) || 1) / 127;
+      for (let j = 0; j < 3; j++) packed[o * 4 + j] = Math.round(v[o * 3 + j] / l);
     }
-    out.setAttribute('normal', na);
+    out.setAttribute('normal', new THREE.BufferAttribute(packed, 4, true));
   }
   yield;
   for (const [k, attr] of others) out.setAttribute(k, average(attr));
@@ -442,7 +458,7 @@ export function buildLodsNow(root, budget = Infinity) {
     while (!r.done) r = it.next();
     e.levels = r.value ? r.value.levels : [];
     e.key = r.value ? r.value.key : null;
-    e.built = true;
+    e.built = g.userData.lodMade = true;
   });
 }
 

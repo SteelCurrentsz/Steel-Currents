@@ -30,7 +30,7 @@ import { arm, idleStow } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, plainExhaust } from './planekit.js';
 import { ZERO } from './zeroModel.js';
 import { B5N } from './b5nModel.js';
@@ -136,11 +136,10 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     finish(mats.plating); finish(mats.sheet); finish(mats.planked, 'wood'); finish(mats.deck, 'wood');
     return mats;
   }
-  let slicesCache = null;
+  const slices = heldWhileBuilding(() => decodeSlices(D.HULL_B64));
   function hullModel(g) {
-    if (!slicesCache) slicesCache = decodeSlices(D.HULL_B64);
     const m = materials();
-    for (const geo of slicesCache) g.add(new THREE.Mesh(geo, [m.plating, m.planked, m.sheet][geo.userData.surface] || m.plating));
+    for (const geo of slices()) g.add(new THREE.Mesh(geo, [m.plating, m.planked, m.sheet][geo.userData.surface] || m.plating));
   }
   const guns = new Map();
   function gunPiece(kind, ix = -1) {

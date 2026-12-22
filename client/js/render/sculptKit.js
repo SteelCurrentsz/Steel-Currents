@@ -343,6 +343,6 @@ export function atlasTexture(uri) {
   tex.anisotropy = 4;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  if (img) { img.onload = () => { tex.needsUpdate = true; }; img.src = uri; }
+  if (img) { img.onload = () => { img.onload = null; tex.needsUpdate = true; }; img.src = uri; }
   return tex;
 }
