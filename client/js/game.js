@@ -5115,7 +5115,7 @@ export class Battle {
         // tops: see hurtGear in sim.js.
         case 'gear':
           if (ev.ship === this.shipId) {
-            const what = ev.k === 'radar' ? 'RADAR' : 'SPOTTING TOPS';
+            const what = { radar: 'RADAR', sonar: 'SONAR' }[ev.k] || 'SPOTTING TOPS';
             this.hud.ribbon(ev.h >= 3 ? `${what} WRECKED` : `${what} KNOCKED OUT`);
           }
           break;
@@ -11287,7 +11287,13 @@ export class Battle {
           sinking: !s.a || Number.isFinite(s.sn),
         });
       }
-      view.marker.visible = !isSelf && this.camMode === 'tactical';
+      // Her ring on the water: from above, and at any height for a boat that is
+      // down, since the ring is then all there is of her to see. It stays on
+      // the surface over her, however deep she is.
+      const under = !!cls.dive && !!s.a && !isSelf && (view.depth || 0) > 1.2;
+      view.marker.visible = !isSelf && (this.camMode === 'tactical' || under);
+      if (cls.dive) view.marker.position.y = 1.5 + (under ? view.depth : 0);
+      if (cls.dive && !cls.monster) view.showDeep(under, this.scene.camera);
 
       // Funnel smoke and burning damage. Out of her own funnels, wherever
       // they are on her (see hull.funnels), and carried with her as she

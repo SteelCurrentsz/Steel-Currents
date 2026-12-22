@@ -32,7 +32,7 @@ import {
 import { stationPoint } from './command.js';
 import { setLamp } from '../shared/searchlights.js';
 import { stepMonsterBot } from '../shared/monster.js';
-import { MONSTER_HOOKS, arcadeSeesAll } from '../shared/sim.js';
+import { MONSTER_HOOKS, arcadeSeesAll, heardOnly, fireAsrocAtBoat } from '../shared/sim.js';
 
 const SKILL = { rookie: 0.45, regular: 0.7, veteran: 0.9 };
 
@@ -297,6 +297,11 @@ function stepCaptain(state, ship, brain, dt, conned = false, staff = null) {
   // Her aircraft go whether or not her guns have anything to shoot at: a
   // carrier's reach is her air group, not her five-inch.
   flyOff(state, ship, cls, staff, conned);
+  // And a boat under the sea is an ASROC's, whoever her guns are on.
+  if (!conned && cls.missiles?.kinds.asroc) {
+    brain.asrocTimer = (brain.asrocTimer ?? 4) - dt;
+    if (brain.asrocTimer <= 0) brain.asrocTimer = fireAsrocAtBoat(state, ship) ? 22 + 10 * (1 - brain.skill) : 2;
+  }
 
   if (!target) {
     // Nothing afloat to fight. He keeps his station and the fleet keeps
@@ -304,6 +309,7 @@ function stepCaptain(state, ship, brain, dt, conned = false, staff = null) {
     // off to look on their own.
     if (clearing) { /* backing clear of a ship she is fouled on */ } else if (conned) layAhead(ship);
     else if (comb) steerComb(state, ship, comb);
+    else if (hunt(state, ship, cls)) { /* a boat on her sonar and nothing else to fight */ }
     else if (!keepStation(state, ship, brain, staff, dt)) patrol(state, ship, brain, dt);
     if (!conned && !clearing) avoidCollision(state, ship, cls, brain);
     shellShore(state, ship, brain, cls);
@@ -377,7 +383,7 @@ function stepCaptain(state, ship, brain, dt, conned = false, staff = null) {
     useSmoke(state, ship);
   }
 
-  const canSee = target.spottedBy[ship.team];
+  const canSee = target.spottedBy[ship.team] && !heardOnly(target, ship.team);
   // In an arcade battle nothing but range holds the guns: not the weather,
   // and not an island across the line of fire either.
   const clear = arcadeSeesAll(state.world)
@@ -423,7 +429,7 @@ function stepCaptain(state, ship, brain, dt, conned = false, staff = null) {
       // A boat under the water is an ASROC's, if she carries any; a ship on
       // it whichever of her missiles for ships she has left and can reach.
       let kind = null;
-      if (submerged(target)) kind = K.asroc && left.asroc > 0 ? 'asroc' : null;
+      if (submerged(target)) kind = null;   // fired above
       else {
         const has = (k) => K[k] && left[k] > 0;
         kind = has('harpoon') && d < K.harpoon.range * 0.8 && (Math.random() < 0.5 || !has('tomahawk'))
@@ -463,11 +469,11 @@ function flyOff(state, ship, cls, staff, conned) {
   if (!cls.planes || (conned && !ship.autoLaunch)) return;
   const reach = cls.planes.strikeRange * 1.5;
   let mark = staff && staff.strikeAt
-    ? state.ships.find((q) => q.id === staff.strikeAt && q.alive && q.spottedBy[ship.team]) : null;
+    ? state.ships.find((q) => q.id === staff.strikeAt && q.alive && q.spottedBy[ship.team] && !heardOnly(q, ship.team)) : null;
   if (!mark) {
     let bestD = reach;
     for (const q of state.ships) {
-      if (!q.alive || q.team === ship.team || !q.spottedBy[ship.team]) continue;
+      if (!q.alive || q.team === ship.team || !q.spottedBy[ship.team] || heardOnly(q, ship.team)) continue;
       const d = dist(ship.x, ship.z, q.x, q.z);
       if (d < bestD) { bestD = d; mark = q; }
     }
@@ -665,14 +671,15 @@ function pickShell(cls, targetCls, d) {
 
 function isValidTarget(state, ship, id) {
   const t = state.ships.find((s) => s.id === id);
-  return !!t && t.alive && t.spottedBy[ship.team];
+  return !!t && t.alive && t.spottedBy[ship.team] && !heardOnly(t, ship.team);
 }
 
 function pickTarget(state, ship) {
   let best = 0, bestScore = -Infinity;
   const cls = shipClass(ship);
   for (const s of state.ships) {
-    if (!s.alive || s.team === ship.team || !s.spottedBy[ship.team]) continue;
+    // A boat only the sonar has is a place under the sea: the racks' business.
+    if (!s.alive || s.team === ship.team || !s.spottedBy[ship.team] || heardOnly(s, ship.team)) continue;
     const d = dist(ship.x, ship.z, s.x, s.z);
     if (d > cls.gun.range * 1.1) continue;
     const sc = shipClass(s);
@@ -842,7 +849,7 @@ function splitFire(state, ship, brain, cls, target) {
     let best = null;
     let bestV = -Infinity;
     for (const s of state.ships) {
-      if (!s.alive || s.team === ship.team || !s.spottedBy[ship.team] || s.id === target.id) continue;
+      if (!s.alive || s.team === ship.team || !s.spottedBy[ship.team] || heardOnly(s, ship.team) || s.id === target.id) continue;
       const d = dist(ship.x, ship.z, s.x, s.z);
       if (d > range) continue;
       if (!mountBears(ship, spec, headingTo(ship.x, ship.z, s.x, s.z))) continue;

@@ -823,6 +823,32 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   speed, so she can catch one going her own way (`jetDash`), and eases back
   after.
 
+## Sonar (22 Dec 2026, owner's asking)
+
+- `SONARS` in `shared/ships.js` fits a set to each class that carried one
+  (`SHIP_CLASSES[id].sonar`, read with `sonarSet(cls)`, null for none):
+  `active` (pings: true ranges, the slowest boat too) or `passive` (listens:
+  good bearings, rough ranges, a creeping boat hard to hear), `range`, `torp`
+  (reach on torpedoes), `speed` (deaf above it, own noise), `min` (blind close
+  in), `hold` (seconds to hold a boat before she goes on the plot), `tail`
+  (towed: hears astern). Ships with depth charges take range, speed and min
+  from `depthCharges`, so rack and scope agree. A new ship with a set needs a
+  line there. Ranges are tuned for play; fits are researched, a few inferred
+  (the Soldati, Chapayev, Surcouf, Taiho, Shinano, the later Soviet and Chinese
+  ships and hulls never built).
+- `stepSonar` (sim.js, end of `stepDetection`): `ship.pings` is her own scope;
+  a boat held long enough goes on her side's plot as `heardOnly(boat, team)`.
+  Guns, aircraft, staff and Monster One skip a `heardOnly` boat; depth charges,
+  Hedgehog, RBU and ASROC take her, and need a working set. Weather shortens
+  it (`sonarWeatherOf`). It is hurt by torpedo hits and depth charges
+  (`hurtSonar`) and mended like the radar.
+- Arcade: every submerged boat is on both plots and every torpedo in sight,
+  unless Arcade spotting is on in Options (`arcadeSpot`).
+- Client: the Sonar row under Radar in the arsenal (`paintSonar`, `drawSonar`
+  in hud.js), wire `sn`/`sp` on the captain's own ship. A boat that is down has
+  her ring on the surface over her and a diamond the same size at any range
+  (`ShipView.showDeep`).
+
 ## Multiplayer forces (server/mp.js)
 
 - The fleet modes (Arcade/Custom Fleet) take a captain's whole briefing, so

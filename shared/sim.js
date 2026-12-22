@@ -6,7 +6,7 @@ import {
   clamp, lerp, wrapAngle, angleDelta, approachAngle, approach, dist, dist2,
   headingTo, localToWorld, worldToLocal, makeRng, gauss, TAU, KNOTS,
 } from './math.js';
-import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS, radarSet, MODERN_SHIPS, WWI_SHIPS } from './ships.js';
+import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS, radarSet, sonarSet, MODERN_SHIPS, WWI_SHIPS } from './ships.js';
 import { TORPEDOES, torpedoDamage } from './torpedoes.js';
 import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
@@ -40,7 +40,7 @@ import {
 import {
   MAP_HALF, blockedByLand, islandAt, islandRadius, landAt, spawnPoint, getWeather,
   groundHeight, keelGround, addGouge, gougeWire, soilAt, addCrater, addNukeCrater, floodNear, craterWire, landCeiling, sightOf, drawnGround, shoreDistance,
-  radarWeatherOf,
+  radarWeatherOf, sonarWeatherOf,
 } from './world.js';
 import {
   worksImpact, blastWorks, stepWorks, clearForBattery, siteOnWorks, worksCeiling, breachedAt,
@@ -396,6 +396,10 @@ export function addShip(state, {
     // gearCond.
     radarGear: radarSet(cls).range > 0 ? freshGear() : null,
     spotGear: freshGear(),
+    // And her sonar, if she has one: the set under her keel, hurt and mended
+    // the same way, and what it holds now (see stepSonar).
+    sonarGear: sonarSet(cls) ? freshGear() : null,
+    pings: [],
     // Her radar's firing solution on the ship her main battery is laid on:
     // nought when the set first holds her, one once it has tracked her long
     // enough and seen enough of its own fall of shot. `solId` is the ship it
@@ -3339,7 +3343,7 @@ function aimedFoe(state, ship, ax = ship.aimX, az = ship.aimZ) {
   let bd = span;
   for (const s of state.ships) {
     if (!s.alive || s.team === ship.team) continue;
-    if (s.spottedBy && !s.spottedBy[ship.team]) continue;
+    if (s.spottedBy && (!s.spottedBy[ship.team] || heardOnly(s, ship.team))) continue;
     const d = dist(s.x, s.z, ax, az);
     if (d < bd) { bd = d; best = s; }
   }
@@ -3380,7 +3384,7 @@ function solutionOnto(ship, id) {
  * or fired on, a new ship takes it back to nought.
  */
 function stepSolution(state, ship, dt) {
-  for (const g of [ship.radarGear, ship.spotGear]) {
+  for (const g of [ship.radarGear, ship.spotGear, ship.sonarGear]) {
     if (!g) continue;
     if (g.disabled > 0) g.disabled = Math.max(0, g.disabled - dt);
     mendMount(g, dt);
@@ -3494,6 +3498,148 @@ function hurtGear(state, ship, kind) {
     hurtMount(state, g, (BURST_M[kind] ?? 4) / 9 + state.rng() * 1.2);
     if (was > 0) state.events.push({ e: 'gear', ship: ship.id, k, h: Math.round(g.hurt * 10) / 10 });
   }
+}
+
+// ------------------------------------------------------------------- Sonar
+//
+// The one set that works under the water. A ship that carries one (see SONARS
+// in ships.js) hears boats that are down and torpedoes that are running, out
+// to its reach, and what it hears is on her whole side's plot. It is deaf
+// above its own best speed, blind astern through her own screws unless she
+// tows a tail, shortened by a sea running, cut off by land, and knocked out by
+// a torpedo or a depth charge going off under her.
+
+/** What is left of her sonar, nought (none, or out) to one (sound). */
+export function sonarCond(ship) {
+  return ship.sonarGear ? gearCond(ship.sonarGear) : 0;
+}
+
+/** Whether she is going too fast for her set to hear anything but herself. */
+export function sonarDeaf(ship) {
+  const S = sonarSet(shipClass(ship));
+  return !!S && Math.abs(ship.speed) > S.speed;
+}
+
+/** How far her set holds a boat now, metres: its damage and the weather in it. */
+export function sonarReach(world, ship) {
+  const S = sonarSet(shipClass(ship));
+  if (!S || sonarDeaf(ship)) return 0;
+  return S.range * sonarCond(ship) * sonarWeatherOf(world);
+}
+
+/** Half the arc a set looks through: past this is the baffles, her own screws. */
+const SONAR_ARC = 2.62;
+
+/** Range and bearing off her head of (x, z) if her set can hear it at `reach`, or null. */
+function sonarHears(world, ship, S, x, z, reach) {
+  const range = dist(ship.x, ship.z, x, z);
+  if (range > reach) return null;
+  const bearing = wrapAngle(headingTo(ship.x, ship.z, x, z) - ship.heading);
+  if (!S.tail && Math.abs(bearing) > SONAR_ARC) return null;
+  if (range > 400 && blockedByLand(world, ship.x, ship.z, x, z)) return null;
+  return { range, bearing };
+}
+
+/** How much of a passive set's reach a boat gives it: her screws at speed, or creeping. */
+function boatNoise(boat) {
+  const v = Math.abs(boat.speed) / Math.max(1, shipClass(boat).dive.speed);
+  return 0.45 + 0.55 * Math.min(1, v);
+}
+
+/** The most contacts one ship reports to her bridge at once. */
+const PINGS_MAX = 12;
+
+/**
+ * Every set on both sides, listening: what each holds goes on her own scope
+ * (`ship.pings`: nearest first) and, once held long enough, on her side's
+ * plot. Run at the end of stepDetection, after the lookouts have had their say.
+ *
+ * A boat only the sonar has is `heardOnly` for that side. She is a place under
+ * the sea and not a target for a gun, so nobody's gunnery officer lays on her;
+ * depth charges, bomb launchers and ASROC do.
+ */
+function stepSonar(state) {
+  const { world } = state;
+  const boats = state.ships.filter((s) => s.alive && shipClass(s).dive && submerged(s));
+  for (const tp of state.torps) tp.heardBy = null;
+  const rate = new Map();
+  for (const ship of state.ships) {
+    if (!ship.sonarGear) continue;
+    if (ship.pings.length) ship.pings = [];
+    if (!ship.alive) continue;
+    const reach = sonarReach(world, ship);
+    if (reach <= 0) continue;
+    const S = sonarSet(shipClass(ship));
+    const got = [];
+    for (const boat of boats) {
+      if (boat.team === ship.team) continue;
+      const h = sonarHears(world, ship, S, boat.x, boat.z, S.kind === 'passive' ? reach * boatNoise(boat) : reach);
+      if (!h || h.range < S.min) continue;
+      got.push({ k: 'sub', id: boat.id, range: h.range, bearing: h.bearing, depth: boat.depth });
+      const key = `${boat.id}:${ship.team}`;
+      rate.set(key, Math.max(rate.get(key) || 0, 1 / S.hold));
+    }
+    // A torpedo's screws are the loudest thing in the sea: no waiting on it.
+    const far = reach * (S.torp / S.range);
+    for (const tp of state.torps) {
+      if (tp.team === ship.team || tp.aboard || tp.air > 0 || tp.kaiten?.phase === 'push') continue;
+      const h = sonarHears(world, ship, S, tp.x, tp.z, far);
+      if (!h) continue;
+      got.push({ k: 'torp', id: tp.id, range: h.range, bearing: h.bearing, depth: 0 });
+      if (!tp.heardBy) tp.heardBy = [false, false];
+      tp.heardBy[ship.team] = true;
+    }
+    if (got.length > 1) got.sort((a, b) => a.range - b.range);
+    // Too many for one scope: the furthest torpedoes go, never a submarine.
+    for (let i = got.length - 1; i >= 0 && got.length > PINGS_MAX; i--) if (got[i].k === 'torp') got.splice(i, 1);
+    ship.pings = got;
+  }
+  for (const boat of state.ships) {
+    if (!shipClass(boat).dive) continue;
+    const hold = boat.sonarHold || (boat.sonarHold = [0, 0]);
+    for (let team = 0; team < 2; team++) {
+      const r = rate.get(`${boat.id}:${team}`) || 0;
+      // Kept a few seconds between pings that miss her, then lost.
+      hold[team] = clamp(hold[team] + DETECT_DT * (r || -0.35), 0, 1);
+      if (!boat.alive || team === boat.team || !submerged(boat)) {
+        hold[team] = 0;
+        if (boat.sonarHad) boat.sonarHad[team] = false;
+        continue;
+      }
+      if (hold[team] < 1 && !(hold[team] > 0 && boat.sonarHad?.[team])) {
+        if (boat.sonarHad) boat.sonarHad[team] = false;
+        continue;
+      }
+      (boat.sonarHad || (boat.sonarHad = [false, false]))[team] = true;
+      if (boat.spottedBy[team]) continue;
+      boat.spottedBy[team] = true;
+      markHeard(boat, team);
+    }
+  }
+}
+
+/** She is on `team`'s plot, but there is nothing of her on the surface to lay on. */
+function markHeard(boat, team) {
+  if (shipClass(boat).monster) return;
+  if (!boat.heardOnly) boat.heardOnly = [false, false];
+  boat.heardOnly[team] = true;
+}
+
+/** Whether `team` has this ship only by sound (or the arcade plot): no mark for a gun. */
+export function heardOnly(foe, team) {
+  return !!(foe && foe.heardOnly && foe.heardOnly[team]);
+}
+
+/** A burst under water against her: her sonar is in her bottom, right forward. */
+function hurtSonar(state, ship, where, force = 1) {
+  const g = ship.sonarGear;
+  if (!g || g.hurt >= 3) return;
+  const odds = { bow: 0.7, fwd: 0.45, mid: 0.2 }[where] ?? 0.1;
+  if (state.rng() >= odds * force) return;
+  const was = gearCond(g);
+  g.disabled = Math.max(g.disabled || 0, 8 + state.rng() * 12);
+  hurtMount(state, g, (0.8 + state.rng() * 1.8) * force);
+  if (was > 0) state.events.push({ e: 'gear', ship: ship.id, k: 'sonar', h: Math.round(g.hurt * 10) / 10 });
 }
 
 /**
@@ -5314,7 +5460,7 @@ function foesInSight(state, ship) {
   const list = [];
   for (const foe of state.ships) {
     if (!foe.alive || foe.team === ship.team) continue;
-    if (!foe.spottedBy[ship.team]) continue;
+    if (!foe.spottedBy[ship.team] || heardOnly(foe, ship.team)) continue;
     list.push({ foe, d: dist(ship.x, ship.z, foe.x, foe.z), b: headingTo(ship.x, ship.z, foe.x, foe.z) });
   }
   // Stable, so of two at the same range the one first in the list is first,
@@ -5619,7 +5765,7 @@ function batteryAirTarget(state, bat, b, aa, ordered = null, only = false) {
  */
 function surfaceInReach(state, ship, range) {
   for (const foe of state.ships) {
-    if (!foe.alive || foe.team === ship.team || !foe.spottedBy[ship.team]) continue;
+    if (!foe.alive || foe.team === ship.team || !foe.spottedBy[ship.team] || heardOnly(foe, ship.team)) continue;
     if (dist(ship.x, ship.z, foe.x, foe.z) <= range) return true;
   }
   for (const bat of state.batteries || []) {
@@ -9743,6 +9889,7 @@ export function detonate(state, ship, where, owner, { force = false, bore = 0 } 
   for (const m of ship.torpMounts || []) hurtMount(state, m, 3);
   hurtMount(state, ship.radarGear, 3);
   hurtMount(state, ship.spotGear, 3);
+  if (ship.sonarGear) hurtMount(state, ship.sonarGear, 3);
   ship.engineDamage = Math.max(ship.engineDamage, 18 + state.rng() * 20);
   ship.steeringDamage = Math.max(ship.steeringDamage, 18 + state.rng() * 20);
   ship.flooding = floodedCount(ship);
@@ -11047,6 +11194,7 @@ function stepTorpedoes(state, dt) {
         // torpedo goes off and a long way below anything that trains.
         wreckContents(state, target, hole, 0.533, 'torpedo',
           { x: lt.x, y: -4, z: lt.z });
+        hurtSonar(state, target, hole);
         // Because it does not make a hole, it makes a room: thirty to sixty
         // square metres of her side is simply gone, four metres under water, on
         // whichever side she was hit -- which is why one torpedo puts a list on
@@ -11280,7 +11428,7 @@ export const ASROC_SONAR = 7000;
  */
 function asrocMark(state, from, t) {
   if (!t || !t.alive || t.team === from.team) return false;
-  if (submerged(t)) return dist(from.x, from.z, t.x, t.z) <= ASROC_SONAR || !!(t.spottedBy && t.spottedBy[from.team]);
+  if (submerged(t)) return (sonarCond(from) > 0 && dist(from.x, from.z, t.x, t.z) <= ASROC_SONAR) || !!(t.spottedBy && t.spottedBy[from.team]);
   return !t.spottedBy || !!t.spottedBy[from.team];
 }
 
@@ -11382,6 +11530,25 @@ function asrocAuto(state, from, reach) {
     bd = d; best = t;
   }
   return best;
+}
+
+/**
+ * Her own anti-submarine officer's ASROC: at the nearest boat under the sea
+ * that her sonar or her side has, in its reach, unless one of hers is already
+ * on its way to her. Returns whether one went.
+ */
+export function fireAsrocAtBoat(state, ship) {
+  const K = shipClass(ship).missiles?.kinds.asroc;
+  if (!K || !(ship.missiles?.left.asroc > 0)) return false;
+  let best = null, bd = K.range * 0.9;
+  for (const t of state.ships) {
+    if (!submerged(t) || !shipClass(t).dive || !asrocMark(state, ship, t)) continue;
+    const d = dist(ship.x, ship.z, t.x, t.z);
+    if (d >= bd) continue;
+    if ((state.missiles || []).some((m) => m.kind === 'asroc' && m.target === t.id && m.owner === ship.id)) continue;
+    bd = d; best = t;
+  }
+  return !!best && !!fireMissile(state, ship, 'asroc', best.id);
 }
 
 // ---- what a surface-to-air missile goes for --------------------------------
@@ -12298,7 +12465,7 @@ function rbuTarget(state, ship, cls, spec) {
   }
   if (best) return best;
   // A boat under the water, on her sonar: deaf at speed, as every hull set is.
-  if (!(R.sonarSpeed && Math.abs(ship.speed) > R.sonarSpeed)) {
+  if (sonarCond(ship) > 0 && !(R.sonarSpeed && Math.abs(ship.speed) > R.sonarSpeed)) {
     for (const boat of state.ships) {
       if (!boat.alive || boat.team === ship.team || !shipClass(boat).dive || !submerged(boat)) continue;
       const d = dist(ship.x, ship.z, boat.x, boat.z);
@@ -12910,7 +13077,7 @@ function hedgehogAim(ship, R, spec, kind = 'pin', set = 0) {
  */
 function hedgehogTarget(state, ship, cls, spec) {
   const R = cls.rbu;
-  if (R.sonarSpeed && Math.abs(ship.speed) > R.sonarSpeed) return null;
+  if (sonarCond(ship) <= 0 || (R.sonarSpeed && Math.abs(ship.speed) > R.sonarSpeed)) return null;
   const aim = hedgehogAim(ship, R, spec, 'sub');
   const tof = rbuFlight(R, R.range).tof;
   for (const boat of state.ships) {
@@ -13014,12 +13181,14 @@ export function sonarContact(state, ship) {
   // water going past it, which is why an escort holding contact goes slowly
   // and why the run-in is the dangerous part.
   if (D.sonarSpeed && Math.abs(ship.speed) > D.sonarSpeed) return null;
+  // Out of action, or a sea running: see sonarReach.
+  const reach = D.sonar * sonarCond(ship) * sonarWeatherOf(state.world);
   let best = null;
   for (const boat of state.ships) {
     if (!boat.alive || boat.team === ship.team) continue;
     if (!shipClass(boat).dive || !submerged(boat)) continue;
     const range = dist(ship.x, ship.z, boat.x, boat.z);
-    if (range > D.sonar) continue;
+    if (range > reach) continue;
     // And the near limit: the beam will not depress far enough to follow her
     // under the forefoot. This is not a detail -- it is the reason every
     // attack in the war ended blind, fired on a plot carried forward from the
@@ -13028,7 +13197,7 @@ export function sonarContact(state, ship) {
     const bearing = wrapAngle(headingTo(ship.x, ship.z, boat.x, boat.z) - ship.heading);
     // The baffles: her own wake and her own screws, and nothing is heard
     // through them.
-    if (Math.abs(bearing) > 2.62) continue;
+    if (Math.abs(bearing) > SONAR_ARC) continue;
     if (!best || range < best.range) best = { ship: boat, range, bearing };
   }
   return best;
@@ -13293,6 +13462,7 @@ function burstCharge(state, c) {
     if (share < 0.02) continue;
     const where = sectionAt(clamp(l.z / (cls.hull.length * 0.5), -1, 1), 'belt');
     damageShip(state, target, owner, c.damage * share, 'depthCharge', where);
+    hurtSonar(state, target, where, Math.min(1, near));
     if (target.sections[where]) target.sections[where].pens++;
     // Inside the lethal radius her plating is opened and the sea comes in,
     // which for a boat that is already under is the end of the argument.
@@ -15755,7 +15925,7 @@ export function pickAirTarget(state, p) {
     const want = state.ships.find((q) => q.id === p.orderTarget && q.alive
       && q.team !== p.team);
     if (want && (dist(p.x, p.z, want.x, want.z) < REACH * 1.6
-      || (want.spottedBy && want.spottedBy[p.team]))) return { ship: want };
+      || (want.spottedBy && want.spottedBy[p.team] && !heardOnly(want, p.team)))) return { ship: want };
   }
   // Anything her side has spotted is hers to go for, however far: she does
   // not wait to stumble on it inside her own sight. Something nobody has
@@ -15766,7 +15936,7 @@ export function pickAirTarget(state, p) {
   for (const s2 of state.ships) {
     if (!s2.alive || s2.team === p.team) continue;
     const d = dist(p.x, p.z, s2.x, s2.z);
-    if (d > REACH && !(s2.spottedBy && s2.spottedBy[p.team])) continue;
+    if (d > REACH && !(s2.spottedBy && s2.spottedBy[p.team] && !heardOnly(s2, p.team))) continue;
     let v;
     if (p.role === 'fighter') v = bulk(s2) * 2.2 + d * 0.02;          // the smallest
     else if (p.role === 'torpedo') v = -bulk(s2) * 6 + d * 0.02;      // the biggest
@@ -24050,9 +24220,9 @@ function partyWork(ship, cls, job) {
     look('main', ship.turrets, cls.turrets);
     look('sec', ship.secMounts, cls.secondary ? cls.secondary.mounts : null);
     // And her fire control's eyes, which the gunnery department answers for:
-    // her radar set and her spotting tops. Put ahead of a gun in the same
-    // state, because every gun aboard shoots off them.
-    for (const [k, g] of [['radar', ship.radarGear], ['spot', ship.spotGear]]) {
+    // her radar set and her spotting tops, and her sonar. Put ahead of a gun
+    // in the same state, because every gun aboard shoots off them.
+    for (const [k, g] of [['radar', ship.radarGear], ['spot', ship.spotGear], ['sonar', ship.sonarGear]]) {
       if (!g || !((g.hurt || 0) > 0 || (g.disabled || 0) > 0)) continue;
       const bad = (g.hurt || 0) * 10 + (g.disabled || 0) + 1;
       if (!best || bad > best.bad) best = { on: `gear:${k}`, m: g, bad };
@@ -24444,21 +24614,28 @@ function stepDetection(state) {
     // the guns and the aircraft lay on: a wreck is to be seen, not shot at.
     if (!s.alive && !s.wreckSeen) s.wreckSeen = [!!s.spottedBy?.[0], !!s.spottedBy?.[1]];
     s.spottedBy = [false, false];
+    s.heardOnly = null;
   }
   wreckSighting(state);
   // An arcade battle has no lookouts to beat: every ship afloat is on both
   // sides' plots from the first second, whatever the fog, the rain or the
   // hour, and the only thing that keeps the guns quiet is range. A boat that
-  // is down is still down -- there is nothing on the surface to lay a gun on.
+  // is down is on them too, and so is every torpedo running (torpedoVisible);
+  // but there is still nothing of her on the surface to lay a gun on unless a
+  // lookout or an aeroplane is near enough to see her (heardOnly).
   // Monster One is not a boat: half under or right down in the deep, she is
   // on both plots and in everybody's sight the whole battle.
   if (arcadeSeesAll(state.world)) {
     for (const target of state.ships) {
       if (!target.alive) continue;
       const tc = shipClass(target);
-      if (tc.dive && submerged(target) && !tc.monster) continue;
       target.spottedBy = [true, true];
+      target.heardOnly = null;
+      if (tc.dive && submerged(target) && !tc.monster && !feather(state, target)) {
+        markHeard(target, 1 - target.team);
+      }
     }
+    stepSonar(state);
     return;
   }
   for (const target of state.ships) {
@@ -24576,6 +24753,15 @@ function stepDetection(state) {
       }
     }
   }
+  stepSonar(state);
+}
+
+/** Whether anybody of the other side is near enough to see a boat that is down. */
+function feather(state, boat) {
+  const see = shipClass(boat).dive.concealment * sightOf(state.world);
+  return state.ships.some((s) => s.alive && s.team !== boat.team
+      && dist(s.x, s.z, boat.x, boat.z) <= see * spotFactor(s))
+    || state.planes.some((p) => p.team !== boat.team && !p.dead && dist(p.x, p.z, boat.x, boat.z) < 3200);
 }
 
 /**
@@ -24603,6 +24789,8 @@ function wreckSighting(state) {
 
 export function torpedoVisible(state, tp, team) {
   if (tp.team === team) return true;
+  // An arcade battle shows every one of them; a sonar hears it coming.
+  if (arcadeSeesAll(state.world) || tp.heardBy?.[team]) return true;
   for (const s of state.ships) {
     if (!s.alive || s.team !== team) continue;
     if (dist(s.x, s.z, tp.x, tp.z) < tp.detection) return true;
@@ -25022,7 +25210,7 @@ function stepDock(state, ship, dt) {
   ship.steeringDamage = Math.max(0, (ship.steeringDamage || 0) - dt * 0.01);
   // The dockyard's riggers and electricians on her radar and her tops,
   // wrecked or not.
-  for (const g of [ship.radarGear, ship.spotGear]) {
+  for (const g of [ship.radarGear, ship.spotGear, ship.sonarGear]) {
     if (!g) continue;
     g.hurt = Math.max(0, (g.hurt || 0) - dt * 0.05);
     g.disabled = 0;

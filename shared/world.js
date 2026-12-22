@@ -359,6 +359,14 @@ export function radarWeatherOf(world, resist = 0) {
   return 1 - (1 - r) * (1 - Math.max(0, Math.min(1, resist)));
 }
 
+/**
+ * How much of its flat-calm reach a sonar has in this weather: a sea running
+ * is noise all round the set, and its foam and bubbles drown an echo.
+ */
+export function sonarWeatherOf(world) {
+  return 1 - Math.min(0.5, (getWeather(world?.weather).sea || 0) * 0.13);
+}
+
 export function generateWorld(seed, presetId, time = null, half = MAP_HALF, place = null,
   weather = null, fog = false, works = null) {
   const preset = getPreset(presetId);

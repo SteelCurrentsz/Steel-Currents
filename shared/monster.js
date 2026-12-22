@@ -1766,7 +1766,7 @@ export function stepMonsterBot(state, ship, brain, dt, conned, hooks) {
   B.think -= dt;
   const team = ship.team;
   const foes = state.ships.filter((s) => s.alive && s.team !== team && !shipClass(s).monster && !s.flung);
-  const seen = foes.filter((s) => s.spottedBy?.[team]);
+  const seen = foes.filter((s) => s.spottedBy?.[team] && !s.heardOnly?.[team]);
   const friends = state.ships.filter((s) => s.alive && s.team === team && s.id !== ship.id);
   const hpFrac = ship.hp / ship.maxHp;
   // What matters most first, every so often; between, she carries on.
