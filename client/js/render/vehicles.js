@@ -20,6 +20,7 @@ import { T34_HULL, T34_TURRET, T34_RING, T34_TRUNNIONS, T34_MUZZLE } from './t34
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { mergeStatic } from './merge.js';
 import { bySection } from './interior.js';
+import { lcmBottom } from './lcmBottom.js';
 
 /** One packed part (see `pack` in the build script) as a geometry. */
 export function decode(b64) {
@@ -208,6 +209,13 @@ export function buildLcm() {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   g.add(mesh);
+  // Under it, the hull her model has none of: her double bottom, raked up
+  // forward to the foot of her ramp (lcmBottom.js).
+  if (!cache.has('lcm-bottom')) cache.set('lcm-bottom', lcmBottom());
+  const under = new THREE.Mesh(cache.get('lcm-bottom'), m.craft);
+  under.castShadow = true;
+  under.receiveShadow = true;
+  g.add(under);
   // Welded a buffer per compartment, as every hull is, so a battle can cut
   // her plating up and open a compartment shot out of her.
   mergeStatic(g, bySection(cls.hull.length));
@@ -233,7 +241,7 @@ export function buildLcm() {
     return f;
   };
   g.userData.rampNode = hinge;
-  // Her keel is drawn a metre up, at the waterline the battle floats every
+  // Her well deck is drawn a metre up, at the waterline the battle floats every
   // hull to (see DRAFT in build/prepare-vehicles.mjs); the shipyard floats a
   // hull at y = 0 and lets her down by this much.
   g.userData.floatDown = 1.0;

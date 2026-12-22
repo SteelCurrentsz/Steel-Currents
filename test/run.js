@@ -374,6 +374,8 @@ import { drift } from '../client/js/render/effects.js';
 import { MuzzleBlasts, blastRecipe, blastSize } from '../client/js/render/muzzleblast.js';
 import { Effects } from '../client/js/render/effects.js';
 import { buildShip, buildShipModel, buildStandIn, loadShips } from '../client/js/render/ships.js';
+import { fitSternGear, gearOf, RUDDER_MAX } from '../client/js/render/sternGear.js';
+import { lcmBottomY, LCM_KEEL, LCM_WATER } from '../client/js/render/lcmBottom.js';
 import { mergeStatic } from '../client/js/render/merge.js';
 import { FUNNEL_MOUTHS, MOUTH_SAME } from '../client/js/render/funnelMouths.js';
 import { muzzleWorld } from '../client/js/render/mounts.js';
@@ -11465,6 +11467,82 @@ check('her screws turn, and each shaft the way it is handed', () => {
   }
 });
 
+// A third of the fleet to a check, so none of them is long.
+for (const part of [0, 1, 2]) {
+  check(`every ship has screws that turn and rudders that go over, clear of each other (${part + 1} of 3)`, () => {
+    const ids = Object.keys(SHIP_CLASSES).filter((id) => !SHIP_CLASSES[id].monster);
+    const v = new THREE.Vector3(), box = new THREE.Box3();
+    for (const id of ids.filter((_, i) => i % 3 === part)) {
+      const gear = gearOf(id);
+      assert.ok(gear && gear.screws.length && gear.rudders.length, `${id} has no fit of screws and rudders`);
+      const g = buildShip(id).group;
+      g.updateMatrixWorld(true);
+      const screws = [], ruds = [];
+      g.traverse((o) => { if (o.userData.screw) screws.push(o); if (o.userData.rudder) ruds.push(o); });
+      assert.equal(screws.length, gear.screws.length, `${id} has ${screws.length} screws, not ${gear.screws.length}`);
+      assert.equal(ruds.length, gear.rudders.length, `${id} has ${ruds.length} rudders, not ${gear.rudders.length}`);
+      for (const [i, sc] of screws.entries()) {
+        const s = gear.screws[i];
+        assert.ok(sc.userData.dynamic, `${id} has a screw welded into her hull`);
+        // Blades out to her tips, and a boss no longer than a boss is.
+        box.setFromObject(sc);
+        assert.ok(box.max.y - box.min.y > 1.4 * s.r && box.max.y - box.min.y < 2.1 * s.r, `${id}'s screw at ${s.z} is ${(box.max.y - box.min.y).toFixed(2)} m across on a ${s.r} m radius`);
+        assert.ok(box.max.y < 1.5, `${id}'s screw at ${s.z} is out of the water`);
+        const n = sc.children.reduce((a, c) => a + (c.geometry.index ? c.geometry.index.count : 0) / 3, 0);
+        assert.ok(n > 60 * s.n, `${id}'s screw at ${s.z} is ${n} triangles`);
+      }
+      for (const [i, r] of ruds.entries()) {
+        const R = gear.rudders[i];
+        box.setFromObject(r);
+        assert.ok(box.max.z - box.min.z > 0.7 * (R.z1 - R.z0) && box.max.y - box.min.y > 0.7 * (R.y1 - R.y0), `${id}'s rudder at ${R.z0} is only ${(box.max.z - box.min.z).toFixed(2)} m by ${(box.max.y - box.min.y).toFixed(2)}`);
+        // Put over, its after edge goes the way the helm asks, and no part of
+        // it comes into the disc a screw sweeps.
+        for (const a of [-RUDDER_MAX, RUDDER_MAX]) {
+          r.rotation.y = a; r.updateMatrixWorld(true);
+          let aft = null;
+          r.traverse((o) => {
+            if (!o.isMesh) return;
+            const P = o.geometry.attributes.position;
+            for (let k = 0; k < P.count; k++) {
+              v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld);
+              if (!aft || v.z < aft.z) aft = v.clone();
+              for (const s of gear.screws) assert.ok(Math.abs(v.z - s.z) > 0.12 * s.r || Math.hypot(v.x - s.x, v.y - s.y) > s.r, `${id}'s rudder at ${R.z0} strikes her screw at ${s.z}`);
+            }
+          });
+          assert.ok((aft.x - r.getWorldPosition(new THREE.Vector3()).x) * -a > 0, `${id}'s rudder at ${R.z0} goes over the wrong way`);
+        }
+      }
+    }
+  });
+}
+
+check('a ship under helm puts her rudders over, no faster than a steering engine does', () => {
+  const view = new ShipView({ add() {}, remove() {} }, 'fletcher', 0, false);
+  assert.ok(view.rudders.length >= 1);
+  view.steer(1, 1 / 30);
+  assert.ok(view.rudders[0].rotation.y < 0 && view.rudders[0].rotation.y > -0.1, 'her rudder jumped over');
+  for (let i = 0; i < 90; i++) view.steer(1, 1 / 30);
+  assert.ok(Math.abs(view.rudders[0].rotation.y + RUDDER_MAX) < 1e-6, 'her rudder is not hard over');
+  for (let i = 0; i < 90; i++) view.steer(0, 1 / 30);
+  assert.ok(Math.abs(view.rudders[0].rotation.y) < 1e-6, 'her rudder does not come back amidships');
+});
+
+check('the Landing Craft Mechanized has a hull under her well: a flat bottom raked up to her ramp', () => {
+  assert.ok(LCM_WATER - LCM_KEEL > 1.2 && LCM_WATER - LCM_KEEL < SHIP_CLASSES.lcm.hull.draft, 'her bottom is not as deep as she floats');
+  assert.equal(lcmBottomY(0), LCM_KEEL);
+  assert.ok(Math.abs(lcmBottomY(SHIP_CLASSES.lcm.ramp.hinge) - LCM_WATER) < 0.01, 'her bottom does not meet the foot of her ramp');
+  let was = LCM_KEEL;
+  for (let z = 3.8; z < 7.4; z += 0.2) { assert.ok(lcmBottomY(z) > was, 'her bow does not slope'); was = lcmBottomY(z); }
+  // And what is drawn is that: looked at from under, no way into her well.
+  const g = buildShip('lcm').group; g.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  for (let z = -10.5; z <= 7; z += 0.5) for (const x of [-2.6, 0.7, 2.9]) {
+    ray.set(new THREE.Vector3(x, -20, z), new THREE.Vector3(0, 1, 0));
+    const h = ray.intersectObject(g, true)[0];
+    assert.ok(h && h.point.y < lcmBottomY(z) + 0.05, `at ${x}, ${z} her bottom is at ${h && h.point.y.toFixed(2)}`);
+  }
+});
+
 check('a torpedo is a torpedo', () => {
   // The fish: seven metres long and half a metre across, which is what a
   // Mk 15 is. It used to be a box.
@@ -16512,6 +16590,8 @@ check('what is hung on a ship after her weld is welded too, and nothing on scree
   let before = 0, after = 0;
   for (const id of ['massachusetts', 'bismarck', 'enterprise', 'kongo']) {
     const raw = buildShipModel(id);
+    // Her screws and rudders are hung after her weld, on either.
+    fitSternGear(raw.group, id);
     const welded = buildShip(id);
     raw.group.traverseVisible((o) => { if (o.isMesh) before++; });
     welded.group.traverseVisible((o) => { if (o.isMesh) after++; });
