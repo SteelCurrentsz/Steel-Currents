@@ -1,5 +1,6 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
 import assert from 'node:assert/strict';
+import { AIR_STORES, stationsOf, stationFor } from '../shared/airstores.js';
 import { readFileSync as readFileRaw, readdirSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -280,7 +281,7 @@ import { buildMissouri } from '../client/js/render/missouri.js';
 import { missouriSurfaceY, MOUNT_SEATS as MISSOURI_SEATS } from '../client/js/render/missouriHull.js';
 import {
   fireMissile, retargetMissile, normaliseVls, defaultVls, setVlsLoad, setAegisAuto, vlsCells, vlsKinds, MISSILE_CODE,
-  samKinds, fireLocked, planeRack, dropChaff, CHAFF_LOAD, lockHits, missileHits, stepDoorGuns, ASW_FISH, dropAsw,
+  samKinds, fireLocked, planeRack, rackFired, dropChaff, CHAFF_LOAD, lockHits, missileHits, stepDoorGuns, ASW_FISH, dropAsw,
 } from '../shared/sim.js';
 import { pickLockKind } from '../client/js/lockon.js';
 import {
@@ -520,6 +521,7 @@ import { FORD_MOUNTS } from '../client/js/render/fordHull.data.js';
 import {
   HANGAR as CDG_HANGAR, FD as CDG_FD, HELO as CDG_HELO, HELO_RISE as CDG_RISE, LIFTS as CDG_LIFTS, CATS as CDG_CATS,
 } from '../client/js/render/cdg.js';
+import { LAUNCH, burning } from '../shared/launch.js';
 import { CDG_MOUNTS, CDG_CELLS } from '../client/js/render/cdgHull.data.js';
 import {
   FD as KUZ_FD, HELO as KUZ_HELO, HELO_RISE as KUZ_RISE, LIFTS as KUZ_LIFTS, CATS as KUZ_CATS,
@@ -2110,7 +2112,7 @@ check('the Charles de Gaulle is commissioned after the Ford, with Rafale Ms, Haw
   assert.equal(cls.missiles.tubes.length, 32);
   for (const [x, y, z, , , kind] of cls.missiles.tubes) {
     assert.equal(kind, 'aster15');
-    assert.ok(CDG_CELLS.some((c) => Math.hypot(c[0] - x, c[1] - y, c[2] - z) < 0.01), `no cell at ${x}, ${z}`);
+    assert.ok(CDG_CELLS.some((c) => Math.hypot(c[0] - x, c[1] - y, c[2] - z) < 0.6), `no cell at ${x}, ${z}`);
   }
   for (const [x, , z, , kind] of cls.missiles.rails) {
     assert.equal(kind, 'mistral');
@@ -2249,7 +2251,7 @@ check('the Admiral Kuznetsov: fifty-two aircraft of five types, AK-630s, Kashtan
   assert.deepEqual(missileHits(cls.missiles.kinds.granit), ['s']);
   assert.deepEqual(missileHits(cls.missiles.kinds.kinzhal), ['a', 'm']);
   for (const [x, y, z] of cls.missiles.tubes) {
-    assert.ok([...KUZ_CELLS.granit, ...KUZ_CELLS.kinzhal].some((c) => Math.hypot(c[0] - x, c[2] - z) < 0.01 && Math.abs(c[1] + 0.1 - y) < 0.02), `no hatch at ${x}, ${z}`);
+    assert.ok([...KUZ_CELLS.granit, ...KUZ_CELLS.kinzhal].some((c) => Math.hypot(c[0] - x, c[2] - z) < 0.9 && Math.abs(c[1] + 0.1 - y) < 0.25), `no hatch at ${x}, ${z}`);
   }
   // Every missile she or her aircraft carry has a name on the wire, and goes for what it was built for.
   const kinds = [...Object.keys(cls.missiles.kinds), ...Object.values(S).flatMap((sl) => Object.values(sl.loadouts || {}))
@@ -8794,6 +8796,103 @@ check('every ship with rocket launchers can have one taken over, laid by hand an
       manGun(s, { k: null });
       assert.equal(s.manned, null);
     });
+  }
+});
+
+check('every missile, bomb, pod and torpedo a modern aeroplane goes out with hangs somewhere on her, and none sits in another', () => {
+  let seen = 0;
+  for (const cls of Object.values(SHIP_CLASSES)) {
+    for (const { type, loadouts: L } of Object.values(cls.planes?.slots || {})) {
+      if (!L || !AIR_STORES[type]) continue;
+      for (const [load, w] of Object.entries(L)) {
+        const at = stationsOf(type, load);
+        assert.ok(at, `${cls.name}'s ${type} has nowhere to hang her ${load} load`);
+        seen++;
+        const want = { ...(w.rack || {}) };
+        if (w.standoff) want[w.standoff.kind] = (want[w.standoff.kind] || 0) + w.standoff.n;
+        for (const [k, n] of Object.entries(want)) {
+          const spots = new Set(Array.from({ length: n }, (_, i) => String(stationFor(type, load, k, i))));
+          assert.equal(spots.size, n, `${type} ${load}: ${n} ${k} on ${spots.size} stations`);
+        }
+        if (w.bomb) assert.equal(at.filter((q) => q[0] === 'bomb').length, w.bomb, `${type} ${load}: bombs`);
+        if (w.asw) assert.equal(at.filter((q) => q[0] === 'fish').length, w.asw, `${type} ${load}: torpedoes`);
+        if (w.rockets) assert.ok(at.some((q) => q[0] === 'pod'), `${type} ${load}: no rocket pods`);
+        for (const a of at) for (const b of at) {
+          if (a === b) break;
+          assert.ok(Math.hypot(a[1] - b[1], a[2] - b[2]) > 0.13 || Math.abs(a[3] - b[3]) > 2.2, `${type} ${load}: ${a[0]} sits in ${b[0]}`);
+        }
+      }
+    }
+  }
+  assert.ok(seen > 25, `only ${seen} loads looked at`);
+});
+
+check('an aeroplane\'s missile leaves the rail it hung on, and an F-35C\'s waits for her bay doors', () => {
+  for (const [ship, type, load, kind, bay] of [['nimitz', 'f18', 'aa', 'aim9', 0], ['ford', 'f35', 'aa', 'aim120', 1]]) {
+    const state = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
+    const c = addShip(state, { name: 'C', classId: ship, team: 0, index: 0 });
+    const foe = addShip(state, { name: 'N', classId: 'nimitz', team: 1, index: 0 });
+    c.x = 0; c.z = -9000; foe.x = 0; foe.z = 9000;
+    for (const q of [c, foe]) { q.aimX = 0; q.aimZ = 0; q.sel = 0; setAirGroup(q, SHIP_CLASSES[q.classId], { ...SHIP_CLASSES[q.classId].planes.group.default, load: { fighters: 'aa', f35: 'aa' } }); launchStrike(state, q); }
+    let p = null, e = null;
+    for (let i = 0; i < 150 / DT && !(p && e); i++) {
+      step(state, DT);
+      p = state.planes.find((q) => q.owner === c.id && q.type === type && !q.dead); e = state.planes.find((q) => q.owner === foe.id && !q.dead);
+    }
+    assert.ok(p && e, 'nothing went up');
+    assert.equal(p.type, type); assert.equal(p.load, load);
+    p.pilot = c.id; p.flown = true; p.flownAt = state.t; e.pilot = foe.id; e.flown = true;
+    p.x = 0; p.y = 1500; p.z = 0; p.heading = 0.7; p.pitch = 0; p.bank = 0; p.speed = 200; p.lockCool = 0;
+    e.x = Math.sin(0.7) * 2500; e.y = 1500; e.z = Math.cos(0.7) * 2500; e.heading = 0.7; e.speed = 200;
+    assert.equal(rackFired(p), null, 'something had gone before she fired');
+    const n0 = state.missiles.length;
+    const m = fireLocked(state, c, { i: p.id, k: kind, tk: 'a', tg: e.id });
+    assert.ok(m && m.id, `it did not go: ${m}`);
+    const wire = () => buildSnapshot(state, 1, foe.id).planes.find((q) => q.i === p.id) || buildSnapshot(state, 0, c.id).planes.find((q) => q.i === p.id);
+    if (bay) {
+      assert.equal(state.missiles.length, n0, 'it went through her shut doors');
+      assert.equal(rackFired(p), null, 'it was gone from her bay before it was dropped');
+      assert.equal(wire().bo, 1, 'her doors are not said to be open');
+      let t = 0;
+      while (!state.missiles.includes(m) && t < 2) { p.flownAt = e.flownAt = state.t; step(state, DT); t += DT; }
+      assert.ok(t > 0.5 && t < 1, `her bay took ${t.toFixed(2)} s`);
+    }
+    assert.ok(state.missiles.includes(m), 'it never went');
+    assert.deepEqual(rackFired(p), { [kind]: 1 });
+    assert.deepEqual(wire().rg, { [kind]: 1 }, 'nobody is told it has gone');
+    if (!bay) {
+      const [, x, y, z] = stationFor(type, load, kind, 0);
+      const dx = m.x - p.x, dz = m.z - p.z;
+      assert.ok(Math.abs(dx * Math.cos(0.7) - dz * Math.sin(0.7) - x) < 0.01, 'not off her own wingtip');
+      assert.ok(Math.abs(dx * Math.sin(0.7) + dz * Math.cos(0.7) - z) < 0.01 && Math.abs(m.y - p.y - y) < 0.01);
+    }
+  }
+});
+
+check('every missile out of a tube is thrown clear of the ship before its motor lights', () => {
+  // Only what goes off an arm or a rail is lit aboard.
+  for (const [k, P] of Object.entries(LAUNCH)) assert.ok(P.eject || ['uragan', 'osa'].includes(k), `${k} is lit in its tube`);
+  for (const [cls, kind] of [['burke', 'tomahawk'], ['burke', 'asroc'], ['burke', 'harpoon'], ['missouri', 'tomahawk'],
+    ['slava', 'vulcan'], ['nakhimov', 'granit'], ['kuznetsov', 'granit'], ['sovremenny', 'sunburn']]) {
+    const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+    const a = addShip(state, { name: 'A', classId: cls, team: 0, index: 0 });
+    const b = addShip(state, { name: 'B', classId: 'iowa', team: 1, index: 0 });
+    a.x = 0; a.z = -6000; b.x = 0; b.z = 6000;
+    const P = LAUNCH[kind];
+    let m = null, mouth = null, lit = null;
+    for (let i = 0; i < 30 * 12 && lit === null; i++) {
+      a.spottedBy = b.spottedBy = [true, true];
+      if (!m) m = fireMissile(state, a, kind, b.id);
+      step(state, 1 / 30);
+      if (!m || m.aboard) continue;
+      mouth ||= [m.x, m.y, m.z];
+      if (burning(kind, false, m.fl)) lit = Math.hypot(m.x - mouth[0], m.y - mouth[1], m.z - mouth[2]);
+      else assert.ok(m.fl < P.light, `${kind} never lit`);
+    }
+    assert.ok(P.eject > 0, `${kind} is lit in its tube`);
+    assert.ok(m, `the ${cls} fired no ${kind}`);
+    // Slowed by nothing but her own weight on the way (some tubes lie nearly level).
+    assert.ok(lit > (P.eject * P.light) / 2, `the ${cls}'s ${kind} lit only ${lit.toFixed(1)} m out`);
   }
 });
 

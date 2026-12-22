@@ -12,9 +12,11 @@ import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
 import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
+import { shapeOf, lineIntoShape, lineIntoGrid, intoShip, outOfShip, topAt } from './hitbox.js';
+import { stationFor } from './airstores.js';
+import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew } from './launch.js';
 import { compartmentsOf, cellAt } from './bulkheads.js';
 import { HIT_KINDS, COUNTED, LOG_CAP } from './hitlog.js';
-import { shapeOf, lineIntoShape, lineIntoGrid, intoShip, topAt } from './hitbox.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
 import { stepVector, wingTarget, wingLeader, heavyWingTarget, VECTOR_REACHED } from './groups.js';
@@ -11307,11 +11309,10 @@ function stepTorpedoes(state, dt) {
 
 /** How much of a squadron's punishment a missile in the same flak takes. */
 export const MISSILE_FLAK = 4e-5;
-/** How fast a missile comes off its rail, and how hard its booster pushes. */
-const MISSILE_EJECT = 38;
-const MISSILE_BOOST = 85;
-/** Seconds it climbs out along its rail's line before it turns for her. */
+/** The age from which a missile is flying itself: got onto its way (see stepAway), or off an aeroplane. */
 const MISSILE_CLIMB = 2.2;
+/** The hardest a missile flying in on a ship pulls up or down, m/s2. */
+const MISSILE_PULL = 75;
 /** How long a box stays up after its last missile, in case of another. */
 const BOX_HOLD = 6;
 /** Seconds a box takes to come up, or go down. */
@@ -11708,7 +11709,7 @@ function launchLine(cls, ship, kind, at, bearing = 0) {
     // Straight up out of its cell, its hatch already open: it pitches over
     // onto its course once it is clear of her.
     const [x, y, z] = M.vls.cells[at];
-    return { lx: x, lz: z, y: y + 0.6, bearing, elev: Math.PI / 2 - 0.02 };
+    return { lx: x, lz: z, y, bearing, elev: Math.PI / 2 };
   }
   if (how === 'box') {
     const [x, y, z, rest, len] = M.boxes[at];
@@ -11730,8 +11731,9 @@ function launchLine(cls, ship, kind, at, bearing = 0) {
   // Moskit's point forward -- and cocked up as her canisters are, unless it
   // says how far: a Slava's S-300F goes straight up.
   const [x, y, z, b, e] = M.tubes[at];
-  const along = Number.isFinite(b) ? b : x < 0 ? -Math.PI / 2 : Math.PI / 2;
-  return { lx: x, lz: z, y, bearing: along, elev: Number.isFinite(e) ? e : M.tubeElev || 0.55 };
+  const out = Number.isFinite(b) ? b : x < 0 ? -Math.PI / 2 : Math.PI / 2;
+  const elev = Number.isFinite(e) ? e : M.tubeElev || 0.55;
+  return { lx: x, lz: z, y, bearing: elev > 1.5 ? bearing : out, elev };
 }
 
 /** The cell of hers holding a `kind` nearest the end of her that faces `bearing` (local). */
@@ -11808,13 +11810,13 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
   const bearing = headingTo(ship.x, ship.z, aim.x, aim.z);
   const how = launchOf(K, kind);
   let at = -1;
-  let hold = 0;
+  // Its lid opening, before anything moves (see LAUNCH in launch.js).
+  const P = launchOfKind(kind);
+  let hold = P.open;
   if (how === 'vls') {
     at = vlsCell(cls, S, kind, wrapAngle(bearing - ship.heading));
     if (at < 0) return null;
     S.cells[at] = null;
-    // The hatch opening, and the motor lighting.
-    hold = 0.35;
   } else if (how === 'box') {
     // The box on the side she is to go, with missiles in it; one already up
     // before one that is down.
@@ -11867,6 +11869,9 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
   S.cool[kind] = K.interval * (aew ? AEW_FASTER : 1);
   const L = launchLine(cls, ship, kind, at, wrapAngle(bearing - ship.heading));
   const w = localToWorld(L.lx, L.lz, ship.heading);
+  // How far down its tube its middle starts, and so how far it runs before it
+  // is out; off an arm, it starts at the arm and runs along it.
+  const run = how === 'rail' ? P.rail || (K.length || 4) * 0.8 : (K.length || 5) * 0.5 + 0.5;
   const m = {
     id: eid(), owner: ship.id, team: ship.team, kind,
     x: ship.x + w.x, y: L.y, z: ship.z + w.z,
@@ -11874,7 +11879,8 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
     speed: 0, travelled: 0, age: 0,
     target: tid, tk, hold, from: at, vls: how === 'vls' ? 1 : 0,
     // Aboard until it is off its rail: carried with her, in her frame.
-    aboard: { lx: L.lx, lz: L.lz, y: L.y, bearing: L.bearing, elev: L.elev },
+    aboard: { lx: L.lx, lz: L.lz, y: L.y, bearing: L.bearing, elev: L.elev, arm: how === 'rail' ? 1 : 0 },
+    run, in: run, fl: 0,
     hp: K.hp, burn: 0,
     ...(ground || {}),
     ...(reachOf !== K.range ? { reach: reachOf } : {}),
@@ -11958,12 +11964,179 @@ function stepAegis(state, ship, dt) {
   }
 }
 
-/** How a surface-to-air missile pushes off its cell. */
-const SAM_BOOST = 420;
-/** Seconds it goes straight up before it turns for its target. */
-const SAM_UP = 0.7;
+/** What a missile that has spent its motor still has of its speed at the end of its reach. */
+const COAST_LEFT = 0.45;
+
+/**
+ * Its speed, a tick, once it is flying itself: its booster while that lasts,
+ * then its sustainer up to its best; one with no engine left slows from there
+ * all the way to its target, as every surface-to-air missile does.
+ */
+function missilePace(m, K, dt, top = K.speed) {
+  const P = m.air ? dropOfKind(m.kind) : launchOfKind(m.kind);
+  const lit = m.air ? P.drop : P.eject ? P.light : 0;
+  const t = m.fl ?? 9;
+  if (t < lit) return;
+  if (t < lit + P.burn) { m.speed = Math.max(m.speed, Math.min(top, m.speed + P.push * dt)); return; }
+  if (P.coast) {
+    const reach = m.reach || K.range;
+    // Its sustainer, where it has one, holds it for the first of the way.
+    if (P.sustain && m.travelled < reach * 0.3) { m.speed = Math.max(m.speed, Math.min(top, m.speed + P.sustain * dt)); return; }
+    m.speed *= Math.exp((Math.log(COAST_LEFT) / reach) * m.speed * dt);
+    return;
+  }
+  m.speed = Math.max(m.speed, Math.min(top, m.speed + (P.sustain || 40) * dt));
+}
+
+/** One let go by an aeroplane and not yet lit: falling clear under her, going her way. Returns whether it still is. */
+function stillFalling(state, m, dt) {
+  if (!m.air || m.fl >= dropOfKind(m.kind).drop) return false;
+  const c = Math.cos(m.pitch) * m.speed;
+  // Shoved off the pylon at three metres a second, and then its own weight.
+  m.y = Math.max(1, m.y + (Math.sin(m.pitch) * m.speed - 3 - 9.81 * m.fl) * dt);
+  m.x += Math.sin(m.heading) * c * dt; m.z += Math.cos(m.heading) * c * dt;
+  m.travelled += m.speed * dt;
+  return true;
+}
+
+/** What a missile is being sent at, where it is now and how it is going: for getting it round onto it. */
+function missileAim(state, m) {
+  if (goesForAir(m)) return m.decoy ? flareTarget(state, m.decoy) : airTarget(state, m.tk, m.target);
+  if (m.tk === 's') {
+    const s = state.ships.find((q) => q.id === m.target);
+    if (!s || !s.alive) return null;
+    const v = velocityOf(s);
+    return { x: s.x, y: 5, z: s.z, vx: v.x, vy: 0, vz: v.z };
+  }
+  const b = m.tk === 'b' ? (state.batteries || []).find((q) => q.id === m.target) : null;
+  if (b) return { x: b.x, y: (b.y ?? 0) + 1.5, z: b.z, vx: 0, vy: 0, vz: 0 };
+  return Number.isFinite(m.gx) ? { x: m.gx, y: 2, z: m.gz, vx: 0, vy: 0, vz: 0 } : null;
+}
+
+/** How far off something thrown as `m` is going now comes down. */
+function lobReach(m) {
+  const { x, y, z } = m.v;
+  return Math.hypot(x, z) * (y + Math.sqrt(Math.max(0, y * y + 2 * 9.81 * m.y))) / 9.81;
+}
+
+/**
+ * The first seconds of a missile off a ship, a tick (see launch.js): up its
+ * tube, carried with her; clear of it, on its booster or falling back from the
+ * charge that threw it until its motor lights; and turned over onto its way
+ * while the air takes hold of it. When it is going the way it points and its
+ * booster is out -- or, going for something in the air, as soon as it is round
+ * onto it -- it flies itself. Returns null while it is still at it, false if it
+ * was lost, true when it is away.
+ */
+function stepAway(state, m, K, ship, dt) {
+  const P = launchOfKind(m.kind);
+  if (m.in > 0) {
+    const cls = shipClass(ship);
+    const a = m.aboard;
+    const L = hullLie(state, ship, cls);
+    const out = slideOut(m, P, dt, a.elev);
+    const d = along(a.bearing, a.elev);
+    // Off an arm it starts at the arm and runs out; in a tube, up to the mouth.
+    const s = a.arm ? m.run - Math.max(0, m.in) : -Math.max(0, m.in);
+    const p = outOfShip(L, a.lx + d.x * s, a.y + d.y * s, a.lz + d.z * s);
+    const q = outOfShip(L, a.lx + d.x * (s + 1), a.y + d.y * (s + 1), a.lz + d.z * (s + 1));
+    m.x = p.x; m.y = p.y; m.z = p.z;
+    const v = { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z };
+    m.heading = Math.hypot(v.x, v.z) > 0.04 ? Math.atan2(v.x, v.z) : wrapAngle(ship.heading + a.bearing);
+    m.pitch = Math.asin(clamp(v.y, -1, 1));
+    if (!out) return null;
+    m.in = 0; m.aboard = null; m.fl = 0;
+    const w = velocityOf(ship);
+    letGo(m, w.x, w.z);
+    return null;
+  }
+  const t = missileAim(state, m);
+  const air = goesForAir(m);
+  let want = null;
+  if (t) {
+    const d = Math.hypot(t.x - m.x, t.y - m.y, t.z - m.z);
+    const tti = Math.min(12, d / Math.max(150, K.speed * 0.7));
+    const ax = t.x + t.vx * tti, az = t.z + t.vz * tti;
+    const h = headingTo(m.x, m.z, ax, az);
+    const flat = Math.hypot(ax - m.x, az - m.z);
+    want = along(h, air ? samPitch(m, K, Math.atan2(t.y + t.vy * tti - m.y, Math.max(1, flat)), flat)
+      // Something close under her bows leaves it no room to climb.
+      : P.climb * clamp((flat - 600) / 3500, 0.25, 1));
+  } else want = along(m.heading, P.climb);
+  const px = m.x, py = m.y, pz = m.z;
+  boost(m, P, want, m.fl, dt, missileRole(K) === 'asroc' ? 620 : K.speed);
+  // Something in its way, or the thing itself, before it is even round.
+  if (air) {
+    if (t && fuse(state, m, K, t, px, py, pz, dt)) return false;
+  } else if (missileInto(state, m, K, px, py, pz)) return false;
+  if (m.y <= 0.3) {
+    state.events.push({ e: 'splash', x: r(m.x), z: r(m.z), cal: 300 });
+    loseMissile(state, m, 'sea');
+    return false;
+  }
+  if (groundHeight(state.world, m.x, m.z) > m.y) {
+    landStrike(state, m.x, m.z, 0.4, 'bomb', 1.2);
+    loseMissile(state, m, 'land');
+    return false;
+  }
+  const lit = P.eject ? P.light : 0;
+  const round = m.fl > lit + 0.4 && skew(m) < 0.12;
+  // An ASROC's motor is cut the moment it is thrown hard enough to reach.
+  if (missileRole(K) === 'asroc') {
+    if (m.v.y > 0 && t && dist(m.x, m.z, t.x, t.z) <= lobReach(m)) { m.b = null; return true; }
+    if (m.fl >= lit + P.burn) { m.b = null; return true; }
+    return null;
+  }
+  const away = air ? round && Math.acos(clamp(m.b.x * want.x + m.b.y * want.y + m.b.z * want.z, -1, 1)) < 0.2 : m.fl >= lit + P.burn;
+  if (!away && m.fl < lit + P.burn + 4) return null;
+  m.b = null; m.v = null;
+  m.age = Math.max(m.age, MISSILE_CLIMB);
+  return true;
+}
+
+/**
+ * The pitch a missile is flown at something in the air `flat` metres off: at
+ * it, and on a long shot above it, up into thin air where it keeps its speed,
+ * coming down on it at the end.
+ */
+function samPitch(m, K, at, flat) {
+  return Math.min(1.45, at + clamp((flat - 5000) / 22000, 0, 0.45));
+}
 /** Seconds it flies on without a target before it destroys itself. */
 const SAM_LOST = 3;
+
+/**
+ * Its proximity fuse, along the way it came this tick from `px, py, pz`:
+ * whether it went off by `t`.
+ */
+function fuse(state, m, K, t, px, py, pz, dt) {
+  // Its fuse: the nearest it came to the target this tick, along the way
+  // both of them went.
+  const tx0 = t.x - t.vx * dt, ty0 = t.y - t.vy * dt, tz0 = t.z - t.vz * dt;
+  let near = Infinity;
+  for (let k = 0; k <= 4; k++) {
+    const u = k / 4;
+    near = Math.min(near, Math.hypot(px + (m.x - px) * u - (tx0 + (t.x - tx0) * u),
+      py + (m.y - py) * u - (ty0 + (t.y - ty0) * u), pz + (m.z - pz) * u - (tz0 + (t.z - tz0) * u)));
+  }
+  if (near <= (K.kill || 15)) {
+    // A nuclear warhead does not need to be close, and takes everything
+    // round it with it.
+    if (K.nuclear && !t.decoy) {
+      t.kill('sam');
+      missileNuke(state, m, m.x, m.y, m.z);
+      return true;
+    }
+    const hit = !t.decoy && state.rng() < (K.pk ?? 0.8);
+    if (hit) t.kill('sam');
+    const owner = state.ships.find((s) => s.id === m.owner);
+    if (hit && owner) owner.ribbons.hits++;
+    state.events.push({ e: 'samBurst', x: r(m.x), y: r(m.y), z: r(m.z), k: m.kind, i: m.id, owner: m.owner, hit: hit ? 1 : 0, tk: m.tk });
+    loseMissile(state, m, 'burst');
+    return true;
+  }
+  return false;
+}
 
 /**
  * A surface-to-air missile in the air, a tick: up out of its cell, over onto
@@ -11973,7 +12146,7 @@ const SAM_LOST = 3;
  * time. Returns whether it is still flying.
  */
 function stepInterceptor(state, m, K, dt) {
-  m.speed = Math.min(K.speed, m.speed + SAM_BOOST * dt);
+  missilePace(m, K, dt);
   // Seduced by a flare: it flies at that, and when the flare burns out it has
   // nothing left to fly at and destroys itself.
   const t = m.decoy ? flareTarget(state, m.decoy) : airTarget(state, m.tk, m.target);
@@ -11981,14 +12154,15 @@ function stepInterceptor(state, m, K, dt) {
   if (!t) {
     m.lost = (m.lost || 0) + dt;
     if (m.lost > SAM_LOST) { loseMissile(state, m, 'burst'); return false; }
-  } else if (m.age > SAM_UP) {
+  } else {
     m.lost = 0;
     const d = Math.hypot(t.x - m.x, t.y - m.y, t.z - m.z);
     const tti = Math.min(20, d / Math.max(100, m.speed));
     const ax = t.x + t.vx * tti, ay = Math.max(2, t.y + t.vy * tti), az = t.z + t.vz * tti;
     const wantH = headingTo(m.x, m.z, ax, az);
-    const wantP = Math.atan2(ay - m.y, Math.max(1, Math.hypot(ax - m.x, az - m.z)));
-    const turn = K.turn * (m.age < SAM_UP + 1.5 ? 2 : 1) * dt;
+    const flat = Math.hypot(ax - m.x, az - m.z);
+    const wantP = samPitch(m, K, Math.atan2(ay - m.y, Math.max(1, flat)), flat);
+    const turn = K.turn * dt;
     m.heading = wrapAngle(m.heading + clamp(angleDelta(m.heading, wantH), -turn, turn));
     m.pitch += clamp(wantP - m.pitch, -turn, turn);
   }
@@ -11997,33 +12171,7 @@ function stepInterceptor(state, m, K, dt) {
   m.z += Math.cos(m.heading) * c * m.speed * dt;
   m.y += Math.sin(m.pitch) * m.speed * dt;
   m.travelled += m.speed * dt;
-  if (t) {
-    // Its fuse: the nearest it came to the target this tick, along the way
-    // both of them went.
-    const tx0 = t.x - t.vx * dt, ty0 = t.y - t.vy * dt, tz0 = t.z - t.vz * dt;
-    let near = Infinity;
-    for (let k = 0; k <= 4; k++) {
-      const u = k / 4;
-      near = Math.min(near, Math.hypot(px + (m.x - px) * u - (tx0 + (t.x - tx0) * u),
-        py + (m.y - py) * u - (ty0 + (t.y - ty0) * u), pz + (m.z - pz) * u - (tz0 + (t.z - tz0) * u)));
-    }
-    if (near <= (K.kill || 15)) {
-      // A nuclear warhead does not need to be close, and takes everything
-      // round it with it.
-      if (K.nuclear && !t.decoy) {
-        t.kill('sam');
-        missileNuke(state, m, m.x, m.y, m.z);
-        return false;
-      }
-      const hit = !t.decoy && state.rng() < (K.pk ?? 0.8);
-      if (hit) t.kill('sam');
-      const owner = state.ships.find((s) => s.id === m.owner);
-      if (hit && owner) owner.ribbons.hits++;
-      state.events.push({ e: 'samBurst', x: r(m.x), y: r(m.y), z: r(m.z), k: m.kind, i: m.id, owner: m.owner, hit: hit ? 1 : 0, tk: m.tk });
-      loseMissile(state, m, 'burst');
-      return false;
-    }
-  }
+  if (t && fuse(state, m, K, t, px, py, pz, dt)) return false;
   if (m.travelled > (m.reach || K.range)) { loseMissile(state, m, 'burst'); return false; }
   if (m.y <= 0.3) {
     state.events.push({ e: 'splash', x: r(m.x), z: r(m.z), cal: 250 });
@@ -12034,9 +12182,9 @@ function stepInterceptor(state, m, K, dt) {
 }
 
 /**
- * An ASROC in the air, a tick: up out of its cell, over onto the ship or the
- * boat it was thrown at, at the height it flies, and -- once it is close
- * enough -- its rocket falls away and the Mk 46 under it comes down on its
+ * An ASROC in the air, a tick, its motor cut (see stepAway): over the top
+ * and down on the ship or the boat it was thrown at, and -- low enough and
+ * close enough -- its rocket falls away and the Mk 46 under it comes down on its
  * parachute ahead of her and goes into the sea, already hunting. The torpedo
  * is a homing one like any other (see steerHoming), and will go for a ship on
  * the surface or a boat under it. Returns whether it is still flying.
@@ -12048,24 +12196,23 @@ function stepAsroc(state, m, K, dt) {
     t = owner ? asrocAuto(state, owner, Math.max(3000, K.range - m.travelled)) : null;
     m.target = t ? t.id : 0;
   }
-  m.speed = Math.min(K.speed, m.speed + MISSILE_BOOST * dt);
-  if (m.age < MISSILE_CLIMB) {
-    m.pitch = Math.max(0.35, m.pitch - 0.6 * dt);
-  } else {
-    const climb = clamp((K.cruise - m.y) * 0.5, -40, 40);
-    m.pitch = Math.atan2(climb, Math.max(1, m.speed));
-  }
+  // Its motor is spent: it goes over the top and down as a shell does, its
+  // fins holding it on the line to her.
+  const v = m.v;
   if (t) {
-    const want = headingTo(m.x, m.z, t.x, t.z);
-    m.heading = wrapAngle(m.heading + clamp(angleDelta(m.heading, want), -K.turn * dt, K.turn * dt));
+    const flat = Math.hypot(v.x, v.z);
+    const h = Math.atan2(v.x, v.z);
+    const h2 = h + clamp(angleDelta(h, headingTo(m.x, m.z, t.x, t.z)), -K.turn * 0.15 * dt, K.turn * 0.15 * dt);
+    v.x = Math.sin(h2) * flat; v.z = Math.cos(h2) * flat;
   }
-  const c = Math.cos(m.pitch);
-  m.x += Math.sin(m.heading) * c * m.speed * dt;
-  m.z += Math.cos(m.heading) * c * m.speed * dt;
-  m.y += Math.sin(m.pitch) * m.speed * dt;
-  m.travelled += m.speed * dt;
+  v.y -= 9.81 * dt;
+  m.x += v.x * dt; m.y += v.y * dt; m.z += v.z * dt;
+  m.speed = Math.hypot(v.x, v.y, v.z);
+  m.heading = Math.atan2(v.x, v.z);
+  m.pitch = Math.asin(clamp(v.y / Math.max(1, m.speed), -1, 1));
+  m.travelled += Math.hypot(v.x, v.z) * dt;
   const d = t ? dist(m.x, m.z, t.x, t.z) : Infinity;
-  if (t && d < (K.drop || 1200) && m.age > MISSILE_CLIMB) {
+  if (t && v.y < 0 && d < (K.drop || 1200) && (m.y < 320 || d < 250)) {
     // Separation: the torpedo goes in a little short of her, on her line,
     // and the seeker does the rest.
     const T = owner ? shipClass(owner).torpedoes : null;
@@ -12196,7 +12343,7 @@ function missileFlak(state, m, dt) {
  * flying.
  */
 function stepGroundMissile(state, m, K, dt) {
-  m.speed = Math.min(K.speed, m.speed + MISSILE_BOOST * dt);
+  missilePace(m, K, dt);
   const b = m.tk === 'b' ? (state.batteries || []).find((q) => q.id === m.target) : null;
   if (b && b.alive) { m.gx = b.x; m.gz = b.z; }
   // A ship, for a missile built to go up at aircraft put on one instead: it
@@ -12287,18 +12434,28 @@ function stepMissiles(state, dt) {
       m.x = ship.x + w.x; m.z = ship.z + w.z; m.y = a.y;
       m.heading = wrapAngle(ship.heading + a.bearing);
       m.pitch = a.elev;
+      const held = m.hold > 0;
       m.hold -= dt;
       if (m.hold > 0) { out.push(m); continue; }
-      m.aboard = null;
-      m.speed = MISSILE_EJECT;
+      m.speed = held ? 0 : m.speed;
       m.age = 0;
-      state.events.push({ e: 'mslLaunch', ship: ship.id, k: m.kind, at: m.from, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), v: m.vls || undefined });
+      if (held || !m.gone) state.events.push({ e: 'mslLaunch', ship: ship.id, k: m.kind, at: m.from, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), v: m.vls || undefined });
+      m.gone = 1;
     }
+    m.fl = m.in > 0 ? 0 : (m.fl || 0) + dt;
     // Shot down by one of the other side's: a Phalanx, or a Standard missile.
     if (m.hp <= 0) { loseMissile(state, m, m.downBy || 'ciws'); continue; }
     // Something going for something in the air, and a rocket throwing a
     // torpedo: each flies its own way.
     //
+    // And before any of that, off the ship: up its tube, lit, and turned over
+    // onto its way.
+    if (m.in > 0 || m.b) {
+      const away = stepAway(state, m, goesForAir(m) ? airKindOf(K) : strikeKind(K), ship, dt);
+      if (away !== false) out.push(m);
+      continue;
+    }
+    if (stillFalling(state, m, dt)) { out.push(m); continue; }
     // How it flies is what it is going for, not what it was built for: any
     // missile put on something in the air flies at it as an interceptor
     // does, any put on something on the land flies down onto it, and any
@@ -12319,45 +12476,40 @@ function stepMissiles(state, dt) {
     }
     // Her booster, and then her sustainer up to her speed.
     K = strikeKind(K);
-    m.speed = Math.min(K.speed, m.speed + MISSILE_BOOST * dt);
+    missilePace(m, K, dt);
     let t = state.ships.find((s) => s.id === m.target);
     if (!t || !t.alive || submerged(t)) {
       t = missileAuto(state, m.team, m.x, m.z, Math.max(3000, K.range - m.travelled), m.heading);
       m.target = t ? t.id : 0;
     }
-    const climbing = m.age < MISSILE_CLIMB;
     let wantY = K.cruise;
     // The last of the run, flown straight at the point on her it is going
     // for: her deck, or her side at the waterline.
     let dive = null;
-    if (t && !climbing) {
+    if (t) {
       const d = dist(m.x, m.z, t.x, t.z);
       // Led onto where she will be when it gets there.
       const tti = d / Math.max(60, m.speed);
       const v = velocityOf(t);
       const ax = t.x + v.x * tti, az = t.z + v.z * tti;
       const want = headingTo(m.x, m.z, ax, az);
-      const turn = K.turn * (m.age < MISSILE_CLIMB + 2 ? 1.6 : 1);
+      const turn = K.turn;
       m.heading = wrapAngle(m.heading + clamp(angleDelta(m.heading, want), -turn * dt, turn * dt));
       // The end of the run: a Tomahawk rises and comes down on her decks, a
       // Harpoon stays on the sea and goes in at her waterline.
       if (K.popUp && d < K.popUp) {
         if (d > K.popUp * 0.4) wantY = K.cruise + (1 - d / K.popUp) * 260;
         else dive = Math.atan2(missileHeight(t, 9) - m.y, Math.max(1, d));
-      } else if (!K.popUp && d < 600) {
+      } else if (!K.popUp && d < Math.max(600, m.speed * 1.7)) {
         dive = Math.atan2(missileHeight(t, 3) - m.y, Math.max(1, d));
       }
     }
-    if (climbing) {
-      // Out of a cell it goes up first and pitches over hard onto its course;
-      // off a rail it is already most of the way there.
-      m.pitch = Math.max(0.12, m.pitch - (m.vls ? 0.75 : 0.12) * dt);
-    } else if (dive !== null) {
-      m.pitch += clamp(dive - m.pitch, -1.2 * dt, 1.2 * dt);
-    } else {
-      const climb = clamp((wantY - m.y) * 0.9, -45, 35);
-      m.pitch = Math.atan2(climb, Math.max(1, m.speed));
-    }
+    // Pulled up or pushed over no harder than its wings will bear, harder
+    // going in: off its booster it comes down in a long bow onto its height
+    // and flattens out over the sea.
+    const pull = (dive !== null ? 2 : 1) * MISSILE_PULL / Math.max(60, m.speed) * dt;
+    const wantP = dive !== null ? dive : Math.atan2(clamp((wantY - m.y) * 0.8, -Math.max(55, m.speed * 0.2), 40), Math.max(1, m.speed));
+    m.pitch += clamp(wantP - m.pitch, -pull, pull);
     const hs = Math.cos(m.pitch) * m.speed;
     const px = m.x, pz = m.z, py = m.y;
     m.x += Math.sin(m.heading) * hs * dt;
@@ -18074,21 +18226,89 @@ function stepAirJobs(state, p, carrier) {
   }
 }
 
+/** How long a weapons bay's doors take to open before anything goes out of it. */
+const BAY_OPEN = 0.7;
+
+/** How many of a kind she went out with, on her rails and her standoff load. */
+function carriedOf(p, kind) {
+  const f = p.sortie || {};
+  return ((f.rack || {})[kind] || 0) + (f.standoff && f.standoff.kind === kind ? f.standoff.n : 0);
+}
+
+/**
+ * What has gone off each of her stations, by kind: what everybody sees is no
+ * longer hanging there. One waiting for its doors has not gone yet.
+ */
+export function rackFired(p) {
+  if (!p.sortie || !(p.sortie.rack || p.sortie.standoff)) return null;
+  const left = planeRack(p), out = {};
+  const kinds = new Set([...Object.keys(p.sortie.rack || {}), ...(p.sortie.standoff ? [p.sortie.standoff.kind] : [])]);
+  for (const k of kinds) {
+    const n = carriedOf(p, k) - (left[k] || 0) - (p.bayMsl || []).filter((b) => b.m.kind === k).length;
+    if (n > 0) out[k] = n;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Put `m` at the station it hangs on, as she is flying now. */
+function atStation(p, m, st) {
+  const [, x, y, z] = st;
+  const b = p.df || p.flown ? p.bank || 0 : 0;
+  const a = p.df || p.flown ? p.pitch || 0 : 0;
+  const h = p.heading || 0;
+  // Rolled, pitched and then headed, as she is drawn (see Flights.add).
+  const rx = x * Math.cos(b) + y * Math.sin(b), ry = -x * Math.sin(b) + y * Math.cos(b);
+  const uy = ry * Math.cos(a) + z * Math.sin(a), uz = -ry * Math.sin(a) + z * Math.cos(a);
+  m.x = p.x + rx * Math.cos(h) + uz * Math.sin(h);
+  m.y = Math.max(1.5, (p.y ?? 200) + uy);
+  m.z = p.z - rx * Math.sin(h) + uz * Math.cos(h);
+}
+
+/** Away off its station `st`: at once off a rail, and out of a bay once its doors are open. */
+function offStation(state, p, m, st) {
+  if (st && st[5]) {
+    (p.bayMsl ||= []).push({ m, st, t: (p.bayUp || 0) > 0 ? 0.05 : BAY_OPEN });
+    p.bayUp = 2;
+    return m;
+  }
+  if (st) atStation(p, m, st);
+  state.missiles.push(m);
+  state.events.push({ e: 'mslLaunch', ship: p.owner, k: m.kind, at: -1, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), air: 1, pl: p.id });
+  return m;
+}
+
+/** Her bay: anything waiting on its doors, and the doors shut again after. */
+function stepBay(state, p, dt) {
+  if (!(p.bayUp > 0)) return;
+  p.bayUp -= dt;
+  const wait = p.bayMsl;
+  if (!wait || !wait.length) return;
+  p.bayUp = Math.max(p.bayUp, 1.2);
+  for (const b of wait) b.t -= dt;
+  p.bayMsl = wait.filter((b) => b.t > 0);
+  for (const { m, st, t } of wait) {
+    if (t > 0) continue;
+    m.speed = Math.max(m.speed, p.speed || 0);
+    if (m.tk === 'a') { m.heading = p.heading || 0; m.pitch = clamp(p.pitch || 0, -1.2, 1.2); }
+    offStation(state, p, m, [...st.slice(0, 5), 0]);
+  }
+}
+
 /** One missile off an aeroplane's pylon, laid on `t`. */
 function fireAirMissile(state, p, kind, K, t, i) {
+  const st = stationFor(p.type, p.load, kind, carriedOf(p, kind) - p.standoff.n + i);
   const h = wrapAngle(headingTo(p.x, p.z, t.x, t.z) + (i % 2 ? 0.05 : -0.05));
   const m = {
     id: eid(), owner: p.owner, team: p.team, kind,
     x: p.x + Math.sin(h + Math.PI / 2) * (i % 2 ? 2 : -2), y: Math.max(20, (p.y ?? 200) - 3), z: p.z,
     heading: h, pitch: -0.05,
-    // Already at her own speed and clear of the aeroplane: there is no cell
-    // to climb out of.
-    speed: Math.max(K.speed * 0.7, p.speed || 100), travelled: 0, age: MISSILE_CLIMB,
+    // At her own speed, dropping clear of her until its motor lights: there is
+    // no cell to climb out of.
+    speed: Math.max(90, p.speed || 100), travelled: 0, fl: 0, age: MISSILE_CLIMB,
     target: t.id, tk: 's', hold: 0, from: -1, vls: 0, aboard: null,
     hp: K.hp, burn: 0, air: 1,
   };
-  state.missiles.push(m);
-  state.events.push({ e: 'mslLaunch', ship: p.owner, k: kind, at: -1, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), air: 1 });
+  offStation(state, p, m, st);
 }
 
 // ---------------------------------------------------------------------------
@@ -18189,14 +18409,13 @@ function launchLocked(state, p, kind, K, tk, tg, side) {
     heading: h, pitch: clamp(p.pitch || 0, -1.2, 1.2),
     // Off the rail at her own speed: there is no cell to climb out of, and
     // for a missile at a ship or a gun no climb-out to fly first.
-    speed: Math.max(p.speed || 100, air ? 200 : 120), travelled: 0,
+    speed: Math.max(p.speed || 100, 60), travelled: 0, fl: 0,
     age: air ? 0.35 : MISSILE_CLIMB,
     target: tg, tk, hold: 0, from: -1, vls: 0, aboard: null,
     hp: K.hp, burn: 0, air: 1,
   };
-  state.missiles.push(m);
-  state.events.push({ e: 'mslLaunch', ship: p.owner, k: kind, at: -1, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), air: 1, pl: p.id });
-  return m;
+  // Hers has already been counted off the rack: the one before that is it.
+  return offStation(state, p, m, stationFor(p.type, p.load, kind, carriedOf(p, kind) - (planeRack(p)[kind] || 0) - 1));
 }
 
 /**
@@ -18206,6 +18425,7 @@ function launchLocked(state, p, kind, K, tk, tg, side) {
  * and goes on with her guns if it misses.
  */
 function stepAirMissiles(state, p, dt, force = false) {
+  stepBay(state, p, dt);
   if (p.lockCool > 0) p.lockCool -= dt;
   if (p.flown || p.dead || !p.rack) return;
   // Not forming up over her own ship, and not coming in to land: off the
@@ -21099,7 +21319,7 @@ function fireAlcm(state, bm, B, K, foe) {
     heading: h, pitch: -0.06,
     // Dropped, not launched: it falls clear, its wings come out and its
     // engine lights. Off her at her own speed.
-    speed: Math.max(140, bm.speed || 200), travelled: 0, age: air ? 0.35 : MISSILE_CLIMB,
+    speed: Math.max(140, bm.speed || 200), travelled: 0, fl: 0, age: air ? 0.35 : MISSILE_CLIMB,
     target: foe.id, tk: foe.tk, hold: 0, from: -1, vls: 0, aboard: null,
     hp: K.hp, burn: 0, air: 1,
     ...(foe.tk === 'g' ? { gx: foe.gx, gz: foe.gz } : {}),
@@ -21351,7 +21571,7 @@ function fireMavs(state, bm, foe) {
       id: eid(), owner: 0, bomber: bm.id, team: bm.team, kind: 'agm65',
       x, y: Math.max(20, bm.y + o.y - 1.3), z,
       heading: headingTo(x, z, foe.x, foe.z), pitch: -0.05,
-      speed: Math.max(140, bm.speed || 150), travelled: 0, age: MISSILE_CLIMB,
+      speed: Math.max(140, bm.speed || 150), travelled: 0, fl: 0, age: MISSILE_CLIMB,
       target: foe.id, tk: foe.tk, hold: 0, from: -1, vls: 0, aboard: null,
       hp: K.hp, burn: 0, air: 1,
       ...(foe.tk === 'g' ? { gx: foe.gx, gz: foe.gz } : {}),

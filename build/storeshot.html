@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#8c8f93}</style></head>
+<body><script type="module">
+// What hangs under a modern aeroplane, drawn as the battle draws her.
+//   storeshot.html?type=f18&loads=aa,as        a row a load, a column a view
+//   fired   JSON of how many of each kind have gone; bay 0..1; gone=1 bombs dropped
+//   views   JSON [[az, el, dist, look y, look z], ...] in degrees and metres
+import * as THREE from '/vendor/three.module.js';
+import { loadShips } from '/client/js/render/ships.js';
+import { Flights } from '/client/js/render/planes.js';
+import { AIR_STORES } from '/shared/airstores.js';
+try {
+  const q = new URL(location).searchParams, type = q.get('type') || 'f18';
+  const loads = (q.get('loads') || Object.keys(AIR_STORES[type]).join(',')).split(',');
+  const views = JSON.parse(q.get('views') || '[[25,-30,17,1,-1],[0,-80,17,1,-1],[0,-4,15,1,0]]');
+  await loadShips(['fletcher']);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb2c2);
+  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0xa0a6ac, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.4); sun.position.set(40, -20, 60); scene.add(sun);
+  const F = new Flights(scene);
+  const W = +(q.get('w') || 520), H = +(q.get('h') || 340);
+  const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  R.setSize(W * views.length, H * loads.length, false); document.body.appendChild(R.domElement); R.setScissorTest(true);
+  const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 48), W / H, 0.1, 500);
+  loads.forEach((load, j) => views.forEach(([az, el, d, ly, lz], i) => {
+    F.begin();
+    F.add('fighter', 0, 0, 0, 0, 0, 0, 1, -1, type, { bay: +(q.get('bay') || 0), fall: null, gone: q.get('gone') === '1', hold: 0, prop: 0, gear: 1, load,
+      standoff: q.get('standoff'), fired: JSON.parse(q.get('fired') || 'null') });
+    F.end();
+    const a = az * Math.PI / 180, e = el * Math.PI / 180;
+    cam.up.set(0, Math.abs(el) > 75 ? 0 : 1, Math.abs(el) > 75 ? 1 : 0);
+    cam.position.set(Math.sin(a) * Math.cos(e) * d, ly + Math.sin(e) * d, lz + Math.cos(a) * Math.cos(e) * d); cam.lookAt(0, ly, lz);
+    const y = H * (loads.length - 1 - j);
+    R.setViewport(W * i, y, W, H); R.setScissor(W * i, y, W, H); R.render(scene, cam);
+  }));
+} catch (e) { window.__err = String(e.stack || e); }
+window.__done = true;
+</script></body></html>

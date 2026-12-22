@@ -3084,10 +3084,10 @@ export const SHIP_CLASSES = {
         [-5.436, 10.456, 25.588, 0], [-5.436, 8.877, 26.011, 0], [-7.156, 10.456, 25.588, 0], [-7.156, 8.877, 26.011, 0],
       ],
       tubeElev: 0.26,
-      // The ends of her two Uragan arms, [across, up, along, stowed bearing]
+      // Her two Uragan arms' turntables, [across, up, along, stowed bearing]
       // (SOV_URAGAN): before her bridge, stowed forward, and on her hangar,
       // stowed aft.
-      rails: [[0, 13.405, 37.3, 0], [0, 10.209, -45.206, Math.PI]],
+      rails: [[0, 13.7, 35.35, 0], [0, 10.5, -43.26, Math.PI]],
       // What her own fire control is called, on the switch that holds it.
       fcs: 'SAM',
     },
@@ -3266,18 +3266,20 @@ export const SHIP_CLASSES = {
       // [across, up, along, bearing, elevation, kind]. The mouths of her
       // sixteen Vulcan tubes, as the model draws them (SLAVA_VULCAN in
       // slavaHull.data.js), each pointed forward and cocked fifteen degrees
-      // up; and under each of her eight S-300F hatches (SLAVA_S300), the eight
-      // rounds of its drum, each going straight up out of it.
+      // up; and in each of her eight S-300F drums (SLAVA_S300), the eight
+      // lids the model draws round it, a round under each, going straight up.
       tubes: [
         ...[52.523, 41.29, 30.058, 18.826].flatMap((z) => [8.729, 6.274, -6.325, -8.78].map((x) => [x, 13.435, z, 0, 0.262, 'vulcan'])),
         ...[[3.142, -34.894], [-3.154, -34.894], [3.142, -38.88], [-3.154, -38.88],
           [3.142, -42.867], [-3.154, -42.867], [3.142, -46.853], [-3.154, -46.853]]
-          .flatMap(([x, z]) => Array.from({ length: 8 }, () => [x, 9.2, z, 0, Math.PI / 2 - 0.02, 's300'])),
+          .flatMap(([x, z]) => Array.from({ length: 8 }, (_, i) => [+(x + 1.37 * Math.sin((i * Math.PI) / 4)).toFixed(3), 8.48,
+            +(z + 1.37 * Math.cos((i * Math.PI) / 4)).toFixed(3), 0, Math.PI / 2, 's300'])),
       ],
       tubeElev: 0.262,
-      // The tops of her two OSA-M launchers, [across, up, along, stowed
-      // bearing] (SLAVA_OSA): either side of her hangar, stowed outboard.
-      rails: [[5.68, 12.218, -63.941, Math.PI / 2], [-5.618, 12.218, -63.941, -Math.PI / 2]],
+      // Her two OSA-M launchers, [across, up, along, stowed bearing], each
+      // under the round cover the model draws in the deck either side of her
+      // quarterdeck: it comes up through it to fire and goes down again.
+      rails: [[5, 9.75, -71.2, Math.PI / 2], [-5, 9.75, -71.2, -Math.PI / 2]],
       // What her own fire control is called, on the switch that holds it.
       fcs: 'SAM',
     },
@@ -3479,8 +3481,9 @@ export const SHIP_CLASSES = {
       // The mouths of her Harpoon canisters, [across, up, along], each cocked
       // thirty-eight degrees up and pointed square out over her side.
       tubes: [
-        [3.693, 10.629, -34.674], [3.162, 9.872, -33.793], [3.693, 10.629, -33.793], [3.162, 9.872, -34.674],
-        [-3.749, 10.629, -35.681], [-3.218, 9.872, -36.562], [-3.749, 10.629, -36.562], [-3.218, 9.872, -35.681],
+        // The two racks cross: those pointing to port stand abaft those pointing to starboard.
+        [0.41, 10.56, -35.53], [0.94, 9.8, -36.41], [0.41, 10.56, -36.41], [0.94, 9.8, -35.53],
+        [-0.46, 10.56, -34.83], [-0.99, 9.8, -33.95], [-0.46, 10.56, -33.95], [-0.99, 9.8, -34.83],
       ],
       tubeElev: 0.656,
     },
@@ -11150,10 +11153,10 @@ export const SHIP_CLASSES = {
       // two modules on her starboard bow sponson and two on her port sponson
       // amidships. Each goes straight up.
       tubes: [
-        [-23.88, 16.4, 76.2], [-23.38, 16.5, 77.9], [-22.48, 16.5, 80.3], [-21.88, 16.5, 81.9],
-        [31.32, 17.1, -9.6], [31.32, 17.1, -7.8], [31.32, 17.0, -4.2], [31.32, 17.0, -2.5],
-      ].flatMap(([x, y, z]) => [-1.05, -0.35, 0.35, 1.05]
-        .map((dx) => [+(x + dx).toFixed(3), +(y + 0.1).toFixed(3), z, 0, Math.PI / 2 - 0.02, 'aster15'])),
+        [-23.88, 16.49, 76.2, 1], [-23.38, 16.52, 77.9, 1], [-22.48, 16.57, 80.3, 1], [-21.88, 16.62, 81.9, 1],
+        [31.32, 17.16, -9.6, 0], [31.32, 17.15, -7.8, 0], [31.32, 17.1, -4.2, 0], [31.32, 17.08, -2.5, 0],
+      ].flatMap(([x, y, z, slant]) => [-0.94, -0.313, 0.313, 0.94]
+        .map((d) => [+(x + d * (slant ? 0.945 : 1)).toFixed(3), y, +(z - d * (slant ? 0.327 : 0)).toFixed(3), 0, Math.PI / 2, 'aster15'])),
       tubeElev: Math.PI / 2 - 0.02,
       // The tops of her six Sadrals, [across, up, along, stowed bearing,
       // kind] (CDG_MOUNTS.sadral): two to starboard aft and forward of her
@@ -11383,17 +11386,19 @@ export const SHIP_CLASSES = {
       },
       // [across, up, along, bearing, elevation, kind]: the hatch of each of
       // her Granits (KUZ_CELLS.granit) and of her Kinzhal drums
-      // (KUZ_CELLS.kinzhal), eight rounds a drum. Each goes straight up.
+      // (KUZ_CELLS.kinzhal), eight rounds a drum, turned one after another
+      // under the one small hatch off the drum's middle. A Kinzhal goes
+      // straight up; her Granits lie in tubes sloped sixty degrees.
       tubes: [
         ...[[-7.5, 18.88, 86], [-2.5, 18.89, 86], [2.5, 18.88, 86], [7.5, 18.89, 86],
           [-7.5, 19.11, 92], [-2.5, 19.11, 92], [2.5, 19.1, 92], [7.5, 19.11, 92],
           [-7.5, 19.4, 98], [-2.5, 19.41, 98], [2.5, 19.4, 98], [7.5, 19.41, 98]]
-          .map(([x, y, z]) => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'granit']),
+          .map(([x, y, z]) => [x, y, z, 0, 1.05, 'granit']),
         ...[[21.25, 17.88, 55], [21.25, 17.88, 58], [21.25, 17.88, 61], [18.75, 17.88, 55], [18.75, 17.77, 58], [18.75, 17.83, 61],
           [-18.9, 17.88, 56.3], [-18.9, 17.88, 59.4], [-18.9, 17.88, 62.5], [-21.1, 17.77, 56.3], [-21.1, 17.81, 59.4], [-21.1, 17.75, 62.5],
           [24.3, 18.71, -121.3], [24.3, 18.71, -118.3], [24.3, 18.71, -115.3], [22, 18.63, -121.3], [22, 18.56, -118.3], [22, 18.56, -115.3],
           [-23.6, 18.71, -119], [-23.6, 18.71, -116.5], [-23.6, 18.56, -114], [-26.1, 18.71, -119], [-26.1, 18.56, -116.5], [-26.1, 18.71, -114]]
-          .flatMap(([x, y, z]) => Array.from({ length: 8 }, () => [x, y + 0.1, z, 0, Math.PI / 2 - 0.02, 'kinzhal'])),
+          .flatMap(([x, y, z]) => Array.from({ length: 8 }, () => [+(x + Math.sign(x) * 0.62).toFixed(3), +(y + 0.1).toFixed(2), +(z + 0.46).toFixed(2), 0, Math.PI / 2, 'kinzhal'])),
       ],
       tubeElev: Math.PI / 2 - 0.02,
       rails: [],
@@ -22177,10 +22182,14 @@ Object.assign(SHIP_CLASSES, {
           length: 7.25, kill: 22, pk: 0.8, air: true,
         },
       },
-      // [across, up, along, bearing, elevation, kind].
+      // [across, up, along, bearing, elevation, kind], each at the hatch the
+      // model draws for it: twenty Granits before her bridge, in tubes sloped
+      // sixty degrees, and forward of them the twelve hatches of her S-300F
+      // drums, eight rounds turned one after another under each.
       tubes: [
-        ...[30, 26, 22, 18, 14].flatMap((z) => [-4.5, -1.5, 1.5, 4.5].map((x) => [x, 12.2, z, 0, 1.05, 'granit'])),
-        ...[80, 76, 72, 68, 64, 60].flatMap((z) => [-2.4, 2.4].flatMap((x) => Array.from({ length: 8 }, () => [x, 12.8, z, 0, Math.PI / 2 - 0.02, 's300']))),
+        ...[45.83, 42.26, 38.68, 35.08, 31.5].flatMap((z) => [-4.63, -1.75, 1.7, 4.57].map((x) => [x, 11.61, z, 0, 1.05, 'granit'])),
+        ...[[61.94, 11.33], [58.08, 11.24], [54.2, 11.14], [50.4, 11.06]].flatMap(([z, y]) => [-4.58, -1.46, 4.37]
+          .flatMap((x) => Array.from({ length: 8 }, () => [x, y, z, 0, Math.PI / 2, 's300']))),
       ],
       tubeElev: 1.05,
       fcs: 'SAM',

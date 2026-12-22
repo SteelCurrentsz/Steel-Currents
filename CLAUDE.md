@@ -712,6 +712,46 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
   shoots a hit ship after `t` seconds.
 
+## Missile launches (22 Dec 2026, owner's asking)
+
+- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship. Everything
+  out of a cell, box, canister or tube goes **cold**, the American ones too
+  (the owner's decision; the real Mk 41 lights its motor in the cell): lid
+  open, thrown out by gas with nothing burning (`eject` m/s), motor lit
+  `light` s after the mouth. Only `uragan` and `osa`, off an arm, light on the
+  rail. Never go back to a motor lit in its tube; a test holds it.
+- Timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023,
+  archive.org): out at ~50 m/s, dark brown gas, lit ~0.9 s later, already
+  leaning over. Heavy rounds are thrown slower.
+- sim.js `launchLine`/`stepAway` fly it; `mslOrder` opens the lid, `mslLaunch`
+  is it moving. Wire: `a` waiting for its lid, `u` still in its tube, `ag` age,
+  `ar` off an aeroplane.
+- `render/hatches.js` (`Hatches`): cuts the model's own lids out of the drawn
+  hull while they are open and puts her faces back when shut (no hull data is
+  changed). The Slava's rising Osa launcher is built in code: her model has
+  only its deck cover.
+- `render/missiles.js`: flames, wings unfolding, boosters dropping, smoke
+  (`NO_FIRE`; `BROWN` for the launching gas, see trails.js).
+- `build/launchshot.html?ship=&kind=&t=` and `build/hatchshot.html` (static
+  server on :8765) lay a launch's moments side by side.
+
+## Missiles hung on aeroplanes (22 Dec 2026, owner's asking)
+
+- `shared/airstores.js` (`AIR_STORES`): where every missile, bomb, rocket pod
+  and torpedo of each modern type's loads hangs, in her model's frame. Both
+  ends read it: `render/airStores.js` draws them (`HungStores`, one instanced
+  batch a kind of store; `dressStores` for one on a deck or a pad) and
+  sim.js lets each go from its own station (`atStation`, `offStation`).
+  **A new load or type needs its row**: a test asks for one station a round.
+- Wire, to both sides: `ld` her load, `rg` what has gone by kind
+  (`rackFired`), `sk` a Ka-27's own missile, `bo` weapons bay open.
+- F-35C: her bays are cut out of the model's belly at load (`cutBays`); the
+  doors are parts on `trim.bay`; a missile inside waits `BAY_OPEN` (0.7 s,
+  `p.bayMsl`, `stepBay`) for them. The Rafale's moulded-on weapons are taken
+  off at load (`MOULDED`). No model data is changed.
+- `build/storeshot.html?type=&loads=&bay=1&fired={"aim9":1}` (static server on
+  :8765) lays every load side by side.
+
 ## Every hit is seen (21 Dec 2026, owner's asking)
 
 - `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m;

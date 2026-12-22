@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#8c8f93}</style></head>
+<body><script type="module">
+// A missile leaving a ship, as the simulation flies it and the game draws it.
+//   launchshot.html?ship=burke&kind=tomahawk&t=0,0.4,0.9,1.5,3
+//   t      seconds after it is ordered, one picture each (r=1: after it moves)
+//   v      [across, up, along] of the camera from the launcher, in her frame
+//   look   how high over the launcher it looks; follow=1 looks at the missile
+//   gap    how far off what it is fired at is; n: how many are fired, `every` s
+import * as THREE from '/vendor/three.module.js';
+import * as Sim from '/shared/sim.js';
+import { generateWorld } from '/shared/world.js';
+import { SHIP_CLASSES } from '/shared/ships.js';
+import { nose } from '/shared/launch.js';
+import { buildShip, loadShips } from '/client/js/render/ships.js';
+import { Hatches } from '/client/js/render/hatches.js';
+import { Missiles } from '/client/js/render/missiles.js';
+try {
+  const q = new URL(location).searchParams, num = (k, d) => +(q.get(k) ?? d);
+  const ship = q.get('ship') || 'burke', kind = q.get('kind') || 'tomahawk';
+  const K = SHIP_CLASSES[ship].missiles.kinds[kind];
+  await loadShips([ship]);
+  const { group } = buildShip(ship);
+  group.rotation.order = 'YXZ';
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb2c2);
+  scene.fog = new THREE.FogExp2(0x9fb2c2, 0.00005);
+  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x585f66, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.8); sun.position.set(40, 80, 30); scene.add(sun);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.MeshLambertMaterial({ color: 0x35505f }));
+  sea.rotation.x = -Math.PI / 2; scene.add(sea, group);
+  const st = Sim.createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+  const a = Sim.addShip(st, { name: 'A', classId: ship, team: 0, index: 0 });
+  const b = Sim.addShip(st, { name: 'B', classId: 'missouri', team: 1, index: 0 });
+  const gap = num('gap', 14000), h0 = num('h', 0.3);
+  a.x = 0; a.z = 0; a.heading = h0; b.x = Math.sin(num('b', 0)) * gap; b.z = Math.cos(num('b', 0)) * gap;
+  if (a.missiles) a.missiles.auto = false;
+  const H = new Hatches(group, ship), fx = new Missiles(scene);
+  const air = K.role && K.role !== 'surface' && K.role !== 'asw' && kind !== 'asroc';
+  if (air) { a.spottedBy = [true, true]; Sim.fireMissile(st, b, 'harpoon', a.id); for (let i = 0; i < 30 * 12; i++) { a.spottedBy = [true, true]; Sim.step(st, 1 / 30); a.x = 0; a.z = 0; a.heading = h0; } }
+  const put = () => { const P = Sim.hullLie(st, a); group.position.set(P.x, P.y, P.z); group.rotation.set(P.p, P.h, P.r); group.updateMatrixWorld(true); };
+  const ts = (q.get('t') || '0,0.5,1,1.5,3').split(',').map(Number), rel = q.get('r');
+  const W = num('w', 380), Hh = num('hh', 620);
+  const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  R.setSize(W * ts.length, Hh, false); document.body.appendChild(R.domElement); R.setScissorTest(true);
+  const v = JSON.parse(q.get('v') || '[16,8,-22]');
+  // A raised box's mouth, as ShipView's launcherMouth and launcherLine find it.
+  const boxOut = (at) => {
+    const k = group.userData.launchers?.[at];
+    if (!k) return null;
+    k.lift.updateWorldMatrix(true, false);
+    const o = k.lift.position.clone().set(0, k.h * 0.6, k.len);
+    return { o: k.lift.localToWorld(o), d: o.clone().set(0, 0, 1).transformDirection(k.lift.matrixWorld), len: 6.2 };
+  };
+  let t = 0, t1 = null, i = 0, left = num('n', 1), next = 0, first = null; const mine = new Set(); let from = null; window.__log = [];
+  while (i < ts.length && t < 90) {
+    a.spottedBy = [true, true]; b.spottedBy = [true, true];
+    if (left && t >= next) {
+      const m = Sim.fireMissile(st, a, kind, air ? 0 : b.id);
+      if (m) { mine.add(m.id); if (!first) { first = m; t = 0; } left--; next = t + num('every', 1.5); }
+    }
+    const evs = Sim.step(st, 1 / 30); put();
+    for (const e of evs) {
+      if (e.e === 'mslOrder' && e.ship === a.id) { H.bear.set(e.k + e.at, e.b); group.userData.trainLauncher?.(e.at, e.b); H.open(e.k, e.at, e.hold || 0.3, e.b); from ||= H.exit(e.k, e.at, e.b); }
+      if (e.e === 'mslLaunch' && e.ship === a.id) {
+        t1 ??= t; const x = H.exit(e.k, e.at, H.bear.get(e.k + e.at) || 0) || boxOut(e.at) || { o: { x: e.x, y: e.y, z: e.z }, d: { x: 0, y: 1, z: 0 } };
+        H.gone(e.k, e.at); fx.launch(e.k, x.o, x.d, x);
+        const L = group.userData.launchers?.[e.at]; if (L) window.__log.push('box');
+      }
+    }
+    const L = group.userData.launchers;
+    if (L && a.missiles.boxes) L.forEach((q, j) => { q.lift.rotation.x = -a.missiles.boxes[j].raise * Sim.BOX_ELEV; });
+    const list = (st.missiles || []).filter((m) => mine.has(m.id)).map((m) => ({ i: m.id, x: m.x, y: m.y, z: m.z, h: nose(m).h, p: nose(m).p, k: Sim.MISSILE_CODE[m.kind], a: m.aboard && m.hold > 0 ? 1 : undefined, u: m.in > 0 && !(m.hold > 0) ? 1 : undefined, ag: m.fl || 0 }));
+    H.update(1 / 30); fx.update(list, 1 / 30);
+    t += 1 / 30;
+    const now = !first ? -1 : rel ? (t1 === null ? -1 : t - t1) : t;
+    while (i < ts.length && now >= ts[i]) {
+      const cam = new THREE.PerspectiveCamera(num('fov', 45), W / Hh, 0.1, 30000);
+      const o = from ? from.o : { x: first.x, y: first.y, z: first.z };
+      const c = Math.cos(h0), s = Math.sin(h0);
+      cam.position.set(o.x + v[0] * c + v[2] * s, o.y + v[1], o.z - v[0] * s + v[2] * c);
+      const f = st.missiles.find((m) => m.id === first?.id);
+      if (q.get('follow') && f) cam.lookAt(f.x, f.y, f.z); else cam.lookAt(o.x, o.y + num('look', 5), o.z);
+      fx.trails.mat.uniforms.uPix.value = Hh / (2 * Math.tan((cam.fov * Math.PI) / 360));
+      // Every puff laid since the last picture goes up to the card, not one step's.
+      for (const n of ['position', 'drift', 'born', 'kind']) { const A = fx.trails.geo.attributes[n]; A.clearUpdateRanges(); A.needsUpdate = true; }
+      R.setViewport(i * W, 0, W, Hh); R.setScissor(i * W, 0, W, Hh); R.render(scene, cam);
+      window.__log.push(f ? `${now.toFixed(2)}s y${f.y.toFixed(1)} v${f.speed.toFixed(0)}${f.in > 0 ? ' in tube' : ''}` : `${now.toFixed(2)}s -`);
+      i++;
+    }
+  }
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__done = true;
+</script></body></html>
