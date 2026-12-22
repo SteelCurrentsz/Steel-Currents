@@ -103,8 +103,8 @@ void main() {
 
   float burn = vKind.x;
   // How far it is through the burning part of its life, and whether it has
-  // left it yet.
-  float fire = 1.0 - smoothstep(burn * 0.55, burn + 0.02, vAge);
+  // left it yet. A puff laid with less than nought never had any fire in it.
+  float fire = burn < 0.0 ? 0.0 : 1.0 - smoothstep(burn * 0.55, burn + 0.02, vAge);
   float hot = 1.0 - smoothstep(0.0, max(burn, 0.01), vAge);
 
   // Smoke: grey, with the dark of the curls showing in it, paler as it
@@ -112,6 +112,8 @@ void main() {
   // and spray.
   float tone = vKind.z;
   vec3 smoke = mix(vec3(0.06, 0.055, 0.05), vec3(0.62, 0.61, 0.60), tone);
+  // (Below -1.5 it is the brown gas of a launching charge.)
+  if (burn < -1.5) smoke = mix(smoke * vec3(1.10, 0.97, 0.80), vec3(0.50, 0.46, 0.40), 0.7 * smoothstep(0.05, 0.6, vAge));
   smoke *= 0.78 + 0.44 * n;
   smoke = mix(smoke, smoke + vec3(0.10), smoothstep(0.2, 1.0, vAge) * 0.6);
   smoke *= uLight;

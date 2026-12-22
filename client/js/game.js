@@ -74,6 +74,7 @@ import {
   worksTarget, worksTargets, wallMiddle, isWorksTarget, buildingById,
 } from '../../shared/works.js';
 import { MISSILE_SHAPES } from './render/missiles.js';
+import { launchOfKind } from '../../shared/launch.js';
 import { rocketKind } from './render/rockets.js';
 import { EventLog } from './eventlog.js';
 
@@ -84,6 +85,8 @@ const MISSILE_NAMES = Object.fromEntries(Object.entries(MISSILE_SHAPES).map(([k,
 // seconds. A little over two snapshots at fifteen a second, so one of them can
 // arrive late without the picture running out of road.
 const INTERP_DELAY = 0.15;
+/** How near a ship has to be, in metres, for the lids over her missiles to be worth opening. */
+const LIDS_SEEN = 3500;
 /**
  * The losses that are held until the picture reaches the moment they happened
  * at; see lateEvents.
@@ -97,6 +100,9 @@ const LATE_EVENTS = new Set([
   // like everything else; a burst played the moment the word came in went off
   // in the air a hundred metres short of her, with the shell still on its way.
   'hit',
+  // A missile's lid, its going and its end, for the same reason: it does a
+  // hundred metres and more in that moment.
+  'mslOrder', 'mslLaunch', 'mslHit', 'mslDown', 'samBurst', 'asrocDrop',
 ]);
 /** What a loss is called on the alert line, by how she went. */
 function downSay(ev, what) {
@@ -4215,29 +4221,49 @@ export class Battle {
           break;
         }
         // A missile's launcher getting ready: on her own bridge, the word.
-        case 'mslOrder':
+        case 'mslOrder': {
           // A trainable launcher swings onto the bearing it is firing on.
-          this.scene.shipViews.get(ev.ship)?.group.userData.trainLauncher?.(ev.at, ev.b);
+          const v = this.scene.shipViews.get(ev.ship);
+          v?.group.userData.trainLauncher?.(ev.at, ev.b);
+          v?.hatches?.bear.set(`${ev.k}${ev.at}`, ev.b);
+          // And the lid over it opens, if there is anybody near enough to see.
+          if (v?.hatches && v.group.position.distanceTo(this.scene.camera.position) < LIDS_SEEN) {
+            v.hatches.open(ev.k, ev.at, ev.hold || 0.3, ev.b);
+          }
+          this.scene.missiles.onLight ||= (x, y, z) => audio.rocket({ x, y, z });
           if (ev.ship === bridge) {
             audio.click();
             if (ev.ship === this.shipId) this.hud.missileOrdered?.(ev);
           }
           break;
+        }
         case 'mslLaunch': {
           // Off the rail: the booster lighting, and the cloud it leaves the
           // box in.
           const v = this.scene.shipViews.get(ev.ship);
+          // Off an aeroplane there is nothing but its own motor, when it
+          // lights (see missiles.js).
+          if (ev.air || ev.hv) {
+            if (!ev.hv) audio.rocket({ x: ev.x, y: ev.y, z: ev.z });
+            break;
+          }
           // A box-launched Tomahawk goes from the mouth of its box as the
-          // box stands now; anything out of a VLS cell or a canister from
-          // where the simulation says.
-          const at = ev.k === 'tomahawk' && !ev.v && v && v.launcherMouth ? v.launcherMouth(ev.at) : null;
-          const x = at ? at.x : ev.x, y = at ? at.y : ev.y, z = at ? at.z : ev.z;
-          // Dropped off a B-52's pylon or out of her bay: no booster, only
-          // its little engine lighting as it falls clear.
-          if (ev.hv) break;
-          this.scene.missiles.launch(x, y, z);
-          fx.hit(x, y, z, 'he', 90);
-          audio.explosion(0.32, { x, y, z });
+          // box stands now; anything out of a cell, a canister or off an arm
+          // from where it is on the ship as she is drawn.
+          const box = ev.k === 'tomahawk' && !ev.v && v && v.launcherMouth ? v.launcherMouth(ev.at) : null;
+          const from = box ? { o: box, d: v.launcherLine(ev.at), len: 6.2 }
+            : v?.hatches?.exit(ev.k, ev.at, v.hatches.bear.get(`${ev.k}${ev.at}`) || 0) || { o: { x: ev.x, y: ev.y, z: ev.z }, d: { x: 0, y: 1, z: 0 } };
+          if (box) v.boxCell(ev.at);
+          v?.hatches?.gone(ev.k, ev.at);
+          this.scene.missiles.launch(ev.k, from.o, from.d, from);
+          const cold = !!launchOfKind(ev.k).eject;
+          // Lit aboard, it is the motor; thrown out, a thump of gas, and the
+          // motor is heard when it lights.
+          if (cold) audio.torpedo({ x: ev.x, y: ev.y, z: ev.z });
+          else {
+            audio.rocket({ x: ev.x, y: ev.y, z: ev.z });
+            audio.explosion(0.22, { x: ev.x, y: ev.y, z: ev.z });
+          }
           break;
         }
         case 'mslHit': {
@@ -9839,6 +9865,10 @@ export class Battle {
     t.brake = (t.brake ?? brakeWant) + (brakeWant - (t.brake ?? brakeWant)) * (1 - Math.exp(-dt * 8));
     // What is under her wings: her load, for a type that has more than one.
     t.load = pl.ld || null;
+    // And which of it has gone (see airStores.js), and her weapons bay open.
+    t.fired = pl.rg || null;
+    t.standoff = pl.sk || null;
+    if (pl.bo) t.hold = Math.max(t.hold, 0.2);
     if (pl.d && !t.gone) { t.gone = true; t.fall = 0; t.hold = 2.4; }
     const mine = this.flight && this.flight.id === pl.i ? this.flight : null;
     if (mine && mine.asked > 0) t.hold = Math.max(t.hold, 1.0);
@@ -9856,7 +9886,7 @@ export class Battle {
     t.hold = Math.max(0, t.hold - dt);
     // A bomb bay takes about a second and a half either way.
     const want = t.hold > 0 ? 1 : 0;
-    const step = dt / 1.4;
+    const step = dt / (pl.k === 'f35' ? 0.6 : 1.4);
     t.bay = want > t.bay ? Math.min(want, t.bay + step) : Math.max(want, t.bay - step);
     // And the weapon, once it is let go: away under gravity, and out of the
     // picture entirely by the time the simulation's own bomb has taken over.
@@ -11565,7 +11595,7 @@ export class Battle {
     // missile that stepped through it would read as one that jumped.
     this.missilesNow = (a.missiles || []).map((m) => {
       const prev = b ? (b.missiles || []).find((x) => x.i === m.i) : null;
-      if (!prev || m.a || prev.a) return m;
+      if (!prev || m.a) return m;
       return {
         ...m,
         x: lerp(m.x, prev.x, t), y: lerp(m.y, prev.y, t), z: lerp(m.z, prev.z, t),
