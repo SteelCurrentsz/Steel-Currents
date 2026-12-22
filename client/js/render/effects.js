@@ -1140,7 +1140,7 @@ export class Effects {
         for (let i = 0; i < n; i++) {
           const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2, v = big * (0.9 + Math.random() * 0.5);
           B.card({ kind: 'air', x: x + Math.cos(a) * big * 0.5, y: big * 0.1, z: z + Math.sin(a) * big * 0.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v,
-            drag: 1.0, w: big * (1.3 + Math.random() * 0.5), from: 0.5, fire: 0, tone: 1.6, thick: 0.3, life: 7 + Math.random() * 4, rate: 0.5, delay: 0.1, flat: 0.34 });
+            drag: 1.0, w: big * (1.3 + Math.random() * 0.5), from: 0.5, fire: 0, tone: 1.3, thick: 0.15, life: 7 + Math.random() * 4, rate: 0.5, delay: 0.1, flat: 0.34 });
         }
       }
     }
