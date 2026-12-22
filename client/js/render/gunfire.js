@@ -134,8 +134,10 @@ export class GunFire {
   /** One round away. */
   fire(gun) {
     gun.node.updateMatrixWorld(true);
-    const p = this._p.set(0, 0, gun.muzzleZ).applyMatrix4(gun.node.matrixWorld);
-    const d = this._d.set(0, 0, 1).transformDirection(gun.node.matrixWorld).normalize();
+    // The bore's own frame, where what runs back does not lie along it.
+    const along = (gun.mouth || gun.node).matrixWorld;
+    const p = this._p.set(0, 0, gun.muzzleZ).applyMatrix4(along);
+    const d = this._d.set(0, 0, 1).transformDirection(along).normalize();
     const bore = gun.bore;
     this.blasts.fire(p.x, p.y, p.z, d, bore * 1000);
 

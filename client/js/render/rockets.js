@@ -651,7 +651,7 @@ export class LauncherShow {
     r.node.matrixWorld.decompose(_p, _q, _d);
     r.node.visible = false;
     const obj = new THREE.Group();
-    const body = buildRocket(r.studs);
+    const body = this.L.round ? this.L.round() : buildRocket(r.studs);
     obj.add(body);
     const flame = flameFor();
     flame.position.z = -M13.length / 2 - 0.03;

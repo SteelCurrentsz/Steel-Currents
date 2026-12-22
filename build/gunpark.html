@@ -1,0 +1,37 @@
+<!doctype html><html><body style="margin:0;background:#223"><script type="module">
+// The gun park as the player sees it: ?id=<battery>&yaw=&pitch=&range=&y=
+// (radians, metres; y looks that much above the ground), back=0..1 runs the
+// guns back, elev=degrees lays a launcher, clean=1 leaves out the smoke.
+try {
+  const THREE = await import('/vendor/three.module.js');
+  const { BatteryScene } = await import('/client/js/battery.js');
+  const { loadBatteries } = await import('/client/js/render/batteryModel.js');
+  const q = new URLSearchParams(location.search);
+  const id = q.get('id') || 'longues';
+  await loadBatteries([id]);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  // As main.js sets the game's own.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  document.body.appendChild(renderer.domElement);
+  const s = new BatteryScene(renderer);
+  s.resize(innerWidth, innerHeight);
+  s.setBattery(id);
+  if (q.get('yaw')) s.orbit.yaw = +q.get('yaw');
+  if (q.get('pitch')) s.orbit.pitch = +q.get('pitch');
+  if (q.get('range')) { s.ranged = true; s.orbit.range = s.orbit.target = +q.get('range'); }
+  if (q.get('y')) s.battery.focusY = +q.get('y');
+  await new Promise((r) => setTimeout(r, +(q.get('delay') || 700)));
+  s.fire.guns.forEach((g) => { g.next = 1e9; });
+  if (s.fire.show) s.fire.show.update = () => 0;
+  s.update(1 / 60);
+  for (const g of s.battery.guns) g.node.position.z = -g.stroke * +(q.get('back') || 0);
+  if (s.battery.launcher) s.battery.launcher.pose(q.get('elev') ? +q.get('elev') * Math.PI / 180 : s.battery.launcher.travel, 0);
+  s.battery.group.updateMatrixWorld(true);
+  renderer.info.autoReset = false; renderer.info.reset();
+  s.render();
+  window.__r = renderer; window.__s = s;
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__done = true;
+</script></body></html>

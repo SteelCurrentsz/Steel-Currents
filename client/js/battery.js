@@ -11,6 +11,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { Ocean } from './render/ocean.js';
 import { skyDome } from './render/scene.js';
 import { buildBattery } from './render/battery.js';
+import { batteryReady, loadBatteries, releaseBatteries } from './render/batteryModel.js';
 import { GunFire } from './render/gunfire.js';
 import { BATTERIES } from '../../shared/batteries.js';
 
@@ -395,11 +396,19 @@ export class BatteryScene {
 
   /** Put a different battery on the headland. */
   setBattery(id) {
-    if (this.id === id) return;
+    if (this.id === id && !this.battery?.pending) return;
     this.id = id;
+    // Its model is fetched the first time it is asked for: the ground stands
+    // empty until it is in, and it goes up then if it is still the one wanted.
+    if (!batteryReady(id)) {
+      loadBatteries([id]).then(() => { if (this.id === id) this.setBattery(id); }, () => {
+        setTimeout(() => { if (this.id === id && this.battery?.pending) this.setBattery(id); }, 9000);
+      });
+    }
     if (this.battery) {
       this.scene.remove(this.battery.group);
       this.battery.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+      releaseBatteries();
     }
     this.battery = buildBattery(id);
     this.battery.group.position.y = CREST;

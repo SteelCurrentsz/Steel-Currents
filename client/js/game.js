@@ -6,6 +6,7 @@ import { fireSeats } from './render/fireseats.js';
 import { BattleScene } from './render/scene.js';
 import { glide } from './render/mounts.js';
 import { loadShips, shipReady } from './render/ships.js';
+import { recoilAt } from './render/gunfire.js';
 import { BATTERIES, batteryGun } from '../../shared/batteries.js';
 import { nukeScale, NUKE } from '../../shared/nuke.js';
 import { Hud, readTarget, THROTTLE_MAX, MISSILE_KEYS } from './hud.js';
@@ -4116,9 +4117,23 @@ export class Battle {
               }
             }
           }
-          // A coast gun has no ship and no model to ask; so has a mounting the
-          // scene has not built. Both fall back on where the simulation says
-          // the muzzle is, which is the same point, less the roll.
+          // A coast gun: out of the muzzles of its model, which run back.
+          const shore = !lit && ev.battery ? this.scene.batteryViews.get(ev.battery) : null;
+          if (shore && shore.guns?.length && !(this.commandBat?.tank && ev.battery === this.commandBat.id)) {
+            for (const gun of shore.guns) {
+              const bore = gun.mouth || gun.node;
+              bore.updateWorldMatrix(true, false);
+              const p = new THREE.Vector3(0, 0, gun.muzzleZ).applyMatrix4(bore.matrixWorld);
+              const d = new THREE.Vector3(0, 0, 1).transformDirection(bore.matrixWorld);
+              const up = ev.up ?? Math.asin(clamp(d.y, -1, 1)), c = Math.cos(up);
+              fx.muzzle(p.x, p.y, p.z, ev.b, ev.cal, { x: Math.sin(ev.b) * c, y: Math.sin(up), z: Math.cos(ev.b) * c });
+              heard ||= { x: p.x, y: p.y, z: p.z };
+            }
+            if (!shore.tank) shore.fired = 0;
+            lit = true;
+          }
+          // A mounting the scene has not built falls back on where the
+          // simulation says the muzzle is, which is the same point, less the roll.
           if (!lit && ev.battery && ev.up > 0.6) {
             // A mortar cocked up at sixty degrees and more: the blast goes up
             // the bore, out of the muzzle five metres over the carriage.
@@ -11452,8 +11467,19 @@ export class Battle {
       // The emplacement stands still; the mounting inside it trains. A model
       // with two mountings -- Townsley has a gun at each end -- turns both.
       if (g.al) for (const m of view.spin) m.rotation.y = g.h + ang;
+      // Its guns run back when it fires and are walked home again.
+      if (view.fired >= 0) {
+        view.fired += dt;
+        let home = true;
+        for (const gun of view.guns) {
+          const out = 0.07 + gun.stroke * 0.1, back = 0.55 + gun.stroke * 1.05;
+          gun.node.position.z = -gun.stroke * recoilAt(view.fired, out, back);
+          if (view.fired < out + back) home = false;
+        }
+        if (home) view.fired = -1;
+      }
       // A launcher's rails come up for a ripple and go down again to be
-      // loaded; the shutters drop over the cab with them; and the rockets on
+      // loaded; and the rockets on
       // the rails are the ones the simulation says are still there.
       const L = view.launcher;
       if (L && g.al) {
