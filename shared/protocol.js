@@ -3,6 +3,7 @@
 
 import { soldierWire, barracksWire, squadWire } from './infantry.js';
 import { getClass } from './ships.js';
+import { compartmentsOf } from './bulkheads.js';
 import {
   torpedoVisible, SECTIONS, sectionVolume, gunState, sonarContact, dpMounts, lightGunState,
   slotMask, machineSlot, MISSILE_CODE, vlsKinds, samKinds, planeRack, CHAFF_LOAD,
@@ -22,6 +23,15 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const r2 = (v) => Math.round(v * 100) / 100;
+
+/** How full each of her watertight compartments is, in hundredths of what it holds up to her waterline. */
+function cellFill(ship, cls) {
+  const cells = compartmentsOf(cls).cells;
+  return cells.map((c, i) => {
+    const v = sectionVolume(cls, c.sec) * c.share;
+    return v > 0 ? Math.min(199, Math.round((ship.cells[i] / v) * 100)) : 0;
+  });
+}
 
 /**
  * One ship on the wire.
@@ -122,6 +132,11 @@ export function shipSnapshot(ship, full, state = null) {
       // is wanted is the sea creeping up her frames while you watch it.
       return v ? Math.round(Math.min(1, (c.wP + c.wS) / v) * 100) : 0;
     }),
+    // And in each of her watertight compartments, bow to stern (see
+    // bulkheads.js), in hundredths, with which bulkheads are hurt and how
+    // badly: only while there is any, as most ships are dry and sound.
+    ...(ship.cells && ship.flooding ? { cw: cellFill(ship, cls) } : {}),
+    ...(ship.bhd && ship.bhd.some((v) => v > 0.05) ? { bh: ship.bhd.map((v) => Math.round(v * 100)) } : {}),
     fr: SECTIONS.map((k) => Math.round(ship.sections[k.k].fire * 9)),
     // How far down into her each fire has got, in ninths, and which are out
     // but still hot -- left smouldering after a deep fire, and liable to
@@ -214,6 +229,15 @@ export function shipSnapshot(ship, full, state = null) {
   if (ship.fleet) s.fg = ship.fleet;
   if (full) {
     s.notch = ship.notch;
+    // How long her damage book is, so a screen that has missed some of it --
+    // one that came in late, or has only just taken her over -- asks for the
+    // rest; and what each source of damage has cost her, in tenths of a
+    // percent of her. See hitlog.js.
+    if (ship.logN) s.lg = ship.logN;
+    if (ship.hurtBy) {
+      s.hu = {};
+      for (const k in ship.hurtBy) s.hu[k] = Math.max(1, Math.round((ship.hurtBy[k] / Math.max(1, ship.maxHp)) * 1000));
+    }
     // How many orders her fleet has given her: a captain whose helm was put
     // over by an order to his fleet takes it up.
     if (ship.fleetSeq) s.fq = ship.fleetSeq;

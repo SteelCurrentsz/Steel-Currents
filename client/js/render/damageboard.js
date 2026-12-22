@@ -22,6 +22,8 @@ import { BoardRenderer } from './boardgl.js';
 import { buildShip } from './ships.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { SECTIONS, freeboardOf } from '../../../shared/sim.js';
+import { compartmentsOf, roomsOf } from '../../../shared/bulkheads.js';
+import { ROW, LOG_CAP, HIT_KINDS } from '../../../shared/hitlog.js';
 import { meshSection } from './interior.js';
 
 // Sound, hurt, gone. Read straight off the compartment, so the board says the
@@ -44,44 +46,41 @@ const STATIONS = 64;
 const LEVELS = 12;
 
 /**
- * What the shell did, in one word, from the simulation's own name for the hit.
+ * What the hit did, in one word, from the simulation's own name for it.
  *
  * `none` is a round that struck her and did not get in; `dent` opened her
- * plating without defeating her armour; `pen` got in. See resolveShellHit.
+ * plating without defeating her armour; `pen` got in. See resolveShellHit,
+ * and hitlog.js for every kind there is.
  */
 export const MARK_KIND = {
-  shatter: 'none', ricochet: 'none', splash: 'none',
-  he: 'dent',
+  shatter: 'none', ricochet: 'none', splash: 'none', dud: 'none', strafe: 'none', scrape: 'none', wave: 'none',
+  he: 'dent', bombTop: 'dent', rocket: 'dent', depth: 'dent',
   pen: 'pen', citadel: 'pen', overpen: 'pen', torpedo: 'pen',
-  bomb: 'pen', magazine: 'pen', cook: 'pen',
+  bomb: 'pen', bombGun: 'pen', magazine: 'pen', cook: 'pen',
+  missile: 'pen', crash: 'pen', ram: 'pen', ground: 'pen', nuke: 'pen', monster: 'pen',
 };
 
-/**
- * The compartments inside her, as fractions of her half-length.
- *
- * A warship is not five boxes. She is boiler rooms and engine rooms in the
- * middle of her, magazines under her turrets, shell rooms over the magazines
- * and the steering gear right aft under the counter -- and which of those the
- * sea has got into is the whole question when she is holed. `t0` and `t1` are
- * stations, forward positive, in fractions of her half-length; `lo` and `hi`
- * are heights as fractions of her depth from keel to main deck; `k` is the
- * length of hull the compartment belongs to, so it takes its condition from
- * the same figure the simulation keeps.
- *
- * These are the standard arrangement rather than any one ship's plans: engines
- * abaft the boilers, magazines under the turrets they feed, steering gear aft
- * of the after magazine. Every ship in the game is laid out that way, because
- * every ship of the period was.
- */
-export const ROOMS = [
-  { name: 'Forward magazine', k: 'fwd', t0: 0.26, t1: 0.50, lo: 0.0, hi: 0.34 },
-  { name: 'Forward shell room', k: 'fwd', t0: 0.28, t1: 0.48, lo: 0.34, hi: 0.58 },
-  { name: 'Boiler room', k: 'mid', t0: 0.02, t1: 0.19, lo: 0.0, hi: 0.62 },
-  { name: 'Engine room', k: 'mid', t0: -0.18, t1: 0.0, lo: 0.0, hi: 0.58 },
-  { name: 'After magazine', k: 'aft', t0: -0.52, t1: -0.30, lo: 0.0, hi: 0.34 },
-  { name: 'After shell room', k: 'aft', t0: -0.50, t1: -0.32, lo: 0.34, hi: 0.58 },
-  { name: 'Steering gear', k: 'stern', t0: -0.88, t1: -0.72, lo: 0.0, hi: 0.42 },
-];
+/** What colour each of those is drawn in. */
+export const MARK_COLOUR = { none: 0xffffff, dent: 0xffa03a, pen: 0xff3a2a };
+
+/** The middle of the ring round a hole. */
+const DOT = new THREE.Color(0xfff3d6);
+
+/** How far round the place her plating is lit, in metres. */
+const TORE = {
+  citadel: 5, torpedo: 7, bomb: 4.5, bombGun: 3.5, magazine: 9, cook: 4, overpen: 2.4, he: 2.2,
+  missile: 5, crash: 3.5, ram: 5, ground: 5, depth: 3, rocket: 1.8, bombTop: 2.2, monster: 3.5, nuke: 0,
+};
+
+/** The most spaces any ship is divided into, for the shaders' lists (a test counts them). */
+export const CELLS_MAX = 26;
+
+/** A sound bulkhead, one strained and weeping, and one the sea walks through. */
+const HEAD_SOUND = new THREE.Color(0x7fd4ec);
+const HEAD_WEEPS = new THREE.Color(0xffc04a);
+const HEAD_OPEN = new THREE.Color(0xff4a3a);
+/** Hurt past this a bulkhead is open (BULKHEAD_OPENS in sim.js). */
+const HEAD_GONE = 0.35;
 
 /** Sound, damaged, barely in action, finished. */
 const MOUNT_COLOUR = [0xffffff, 0xffe14a, 0xff8a2a, 0xff3a2a];
@@ -120,6 +119,10 @@ export class DamageBoard {
     this.U = {
       time: { value: 0 }, scan: { value: 0 }, span: { value: 4 },
       rigInv: { value: new THREE.Matrix4() },
+      // How high the sea stands in each of her spaces, and where each begins,
+      // bow to stern.
+      cellZ: { value: new Float32Array(CELLS_MAX).fill(-1e6) },
+      cellY: { value: new Float32Array(CELLS_MAX).fill(-1e4) },
     };
     this.grabbed(canvas);
     this.build(classId);
@@ -197,6 +200,10 @@ export class DamageBoard {
       if (down && moved < 6 && this.onMountPick) {
         const hit = this.mountAt(e.clientX, e.clientY);
         if (hit >= 0) this.onMountPick(hit);
+      } else if (down && moved < 6 && this.onHitPick && e.type === 'pointerup') {
+        const id = this.hitAt(e.clientX, e.clientY);
+        this.select(id);
+        this.onHitPick(id);
       }
       down = null;
       pts.delete(e.pointerId);
@@ -239,6 +246,7 @@ export class DamageBoard {
     }
 
     const cls = SHIP_CLASSES[classId];
+    this.cells = compartmentsOf(cls);
     this.len = cls.hull.length;
     this.beam = cls.hull.beam;
     this.draft = cls.hull.draft;
@@ -266,24 +274,32 @@ export class DamageBoard {
     // her.
     this.painted = [];
     const deck = this.deck;
+    // Glass, and only one thickness of it: her depth is laid down first and
+    // then the nearest of her plating drawn over that, thin, brightest at its
+    // edges. Whatever is inside her is drawn before either, so her bulkheads
+    // and the sea in her are seen through her side. Drawn as a wire frame she
+    // was a solid slug of colour at this size -- her models are hundreds of
+    // thousands of plates -- and nothing inside her could be made out.
+    const depthOnly = new THREE.MeshBasicMaterial({
+      colorWrite: false, transparent: true, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    });
+    const firsts = [];
     this.hull.traverse((o) => {
+      // Not her lamps' beams, nor the ring round her on the plot.
+      if (o.userData.marker || o.userData.lamp !== undefined) { o.visible = false; return; }
       if (!o.isMesh) return;
-      // Normal blending, not additive: a wireframe hull drawn additively over
-      // itself saturates, and what came out was a white slug rather than a
-      // ship. Her shape has to survive being lit from inside.
-      // Her plating carries the reading and everything else is context: her
-      // frames, her machinery, her boats and her masts are held right back, or
-      // the whole ship is a ball of wire at the size this panel is and the one
-      // compartment that has been opened is lost in it.
+      // Her insides are drawn as her bulkheads and her rooms instead.
+      if (o.userData.mergeKey && o.userData.mergeKey.startsWith('in')) { o.visible = false; return; }
       const mat = new THREE.MeshBasicMaterial({
-        color: NEUTRAL, wireframe: true, transparent: true, opacity: 0.075,
-        depthWrite: false,
+        color: NEUTRAL, transparent: true, opacity: 0.5, side: THREE.DoubleSide,
       });
       o.material = mat;
-      holoize(mat, this.U);
+      o.renderOrder = 1;
+      holoize(mat, this.U, true);
+      firsts.push(o);
       let k = meshSection(o);
       if (k) {
-        mat.opacity = 0.22;
         // Her upperworks are welded into whichever length of hull they stand
         // over, because that is where they are; but a bridge tower is not part
         // of the compartment under it, and a captain reading the board wants
@@ -297,30 +313,32 @@ export class DamageBoard {
         this.painted.push({ mat, k });
       }
     });
+    for (const o of firsts) {
+      const d = o.clone(false);
+      d.material = depthOnly;
+      d.renderOrder = 0;
+      o.parent.add(d);
+    }
+    // Where each of her spaces begins, for the shaders that tint her plating
+    // where there is sea behind it.
+    this.U.cellZ.value.fill(-1e6);
+    this.U.cellY.value.fill(-1e4);
+    this.cells.cells.slice(0, CELLS_MAX - 1).forEach((c, i) => { this.U.cellZ.value[i] = i === this.cells.cells.length - 1 ? -1e5 : c.z0; });
     // The arsenal's hologram never shows a hole, so it does not pay for this.
     this.plateBins = null;
     if (!this.plain) this.indexPlating();
     this.rig.add(this.hull);
 
-    // The bulkheads she is divided by, drawn at her own section rather than as
-    // a rectangle the full beam: the division between one compartment and the
-    // next is a real place on the ship and it is worth seeing where it is.
     this.parts = {};
     for (const sec of SECTIONS) {
       if (sec.from === null) continue;
       const half = this.len / 2;
-      const z0 = Math.max(-1, sec.from) * half;
-      const z1 = Math.min(1, sec.to) * half;
-      this.parts[sec.k] = { z0, z1 };
-      const bh = new THREE.Mesh(
-        sectionPlane(this.lines, z1),
-        new THREE.MeshBasicMaterial({
-          color: 0x7fd4ec, transparent: true, opacity: 0.16,
-          side: THREE.DoubleSide, depthWrite: false,
-        }),
-      );
-      this.rig.add(bh);
+      this.parts[sec.k] = { z0: Math.max(-1, sec.from) * half, z1: Math.min(1, sec.to) * half };
     }
+    // Every bulkhead she has, where it stands, from her keel up to her deck
+    // and cut to her own section there: what holds the sea in the space it
+    // got into. Coloured by the state it is in (see setBulkheads).
+    this.buildBulkheads();
 
     // A plain hologram stops here: the rest of this is damage, and the
     // arsenal panel is not about damage.
@@ -334,27 +352,11 @@ export class DamageBoard {
       return;
     }
 
-    // The sea in her: one body per compartment, cut to the inside of the ship
-    // at that station, standing in the bottom of her and rising as she floods.
-    for (const sec of SECTIONS) {
-      if (sec.from === null) continue;
-      const { z0, z1 } = this.parts[sec.k];
-      const body = new THREE.Mesh(new THREE.BufferGeometry(),
-        waterMaterial(this.U, 0x1b5fc4, 0.55, false));
-      body.visible = false;
-      body.renderOrder = 2;
-      this.rig.add(body);
-      // The surface of it. A body of blue inside a blue ship is hard to read
-      // at the size this panel is; a bright sheet where the water actually
-      // stands is not, and that level is the number a damage control officer
-      // is after.
-      const top = new THREE.Mesh(new THREE.BufferGeometry(),
-        waterMaterial(this.U, 0x9fe6ff, 0.85, true));
-      top.visible = false;
-      top.renderOrder = 3;
-      this.rig.add(top);
-      this.water[sec.k] = { body, top, z0, z1, level: 0 };
-    }
+    // The sea in her: one body to each of her watertight spaces, cut to the
+    // inside of the ship at that station, standing in the bottom of her and
+    // rising as the space floods. The meshes are made as the sea gets in.
+    this.cellWater = this.cells.cells.map((c) => ({ z0: c.z0, z1: c.z1, f: 0, y: null, body: null, top: null }));
+    for (const sec of SECTIONS) if (sec.from !== null) this.water[sec.k] = { ...this.parts[sec.k], level: 0 };
 
     // Where she is burning. A fire is in a compartment, so it is drawn
     // standing on the length of deck that compartment is: tongues of flame
@@ -384,7 +386,7 @@ export class DamageBoard {
         const f = new THREE.Mesh(flameGeo, flameMat);
         const dz = (((i * 37) % 100) / 100 - 0.5) * span * 0.75;
         const hw = this.halfBeam(mid + dz, y) || this.beam * 0.4;
-        f.position.set((((i * 53) % 100) / 100 - 0.5) * hw * 1.2, y, mid + dz);
+        f.position.set((((i * 53) % 100) / 100 - 0.5) * hw * 1.2, sec.from === null ? y : this.deckAt(mid + dz), mid + dz);
         f.userData.seed = i * 1.37;
         f.renderOrder = 4;
         g.add(f);
@@ -466,84 +468,14 @@ export class DamageBoard {
     // The rooms inside her.
     this.buildRooms();
 
-    // Where she has been holed. Marks are added as the hits come in.
-    this.marks = new THREE.Group();
-    this.rig.add(this.marks);
-    // Her own plating, lit where it has been holed. See paintHole.
-    this.holo = new THREE.Group();
-    this.rig.add(this.holo);
-    this.holoMat = {
-      pen: [
-        new THREE.MeshBasicMaterial({ color: 0xff2a1a, wireframe: true, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false }),
-        new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
-      ],
-      dent: [
-        new THREE.MeshBasicMaterial({ color: 0xffa03a, wireframe: true, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false }),
-        new THREE.MeshBasicMaterial({ color: 0xffa03a, transparent: true, opacity: 0.25, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
-      ],
-    };
-    this.hitKey = null;
-    // Big enough to read at this range, and drawn over the hull rather than
-    // behind it: a hole you cannot see is not much of a damage board.
-    // A circle on her plating where the round struck, because that is what a
-    // hit looks like on a damage report: a ring drawn round the place, not a
-    // bead stuck to her side.
-    const mr = Math.max(2, this.beam * 0.11);
-    this.markGeo = new THREE.RingGeometry(mr * 0.52, mr, 18);
-    // Three of them, and what tells them apart is what the shell did rather
-    // than where it landed.
-    //
-    //   white   struck her and did not get in -- shattered on the armour, or
-    //           came off it at too fine an angle to bite
-    //   orange  opened her plating and did not defeat her armour: she is
-    //           dented and holed there and her armour held
-    //   red     got in -- through the belt, through the deck, or under her
-    //
-    // It used to be the height of the hole that chose the colour, which told a
-    // captain something he could already see and nothing at all about whether
-    // his armour was doing its job.
-    this.markMat = {
-      none: new THREE.MeshBasicMaterial({
-        color: 0xffffff, transparent: true, opacity: 0.92, depthTest: false,
-        side: THREE.DoubleSide,
-      }),
-      dent: new THREE.MeshBasicMaterial({
-        color: 0xffa03a, transparent: true, opacity: 0.95, depthTest: false,
-        side: THREE.DoubleSide,
-      }),
-      pen: new THREE.MeshBasicMaterial({
-        color: 0xff3a2a, transparent: true, opacity: 0.97, depthTest: false,
-        side: THREE.DoubleSide,
-      }),
-    };
-    // And a ring round the ring for one below her waterline, because that is
-    // where the sea is getting in and it is a different problem.
-    this.wetGeo = new THREE.RingGeometry(mr * 1.25, mr * 1.55, 18);
-    // The hole itself, filled in inside the ring: the spot it went in, solid,
-    // and no wider than the ring round it -- that piece of her, and not the
-    // length of hull it happens to be in.
-    this.patchGeo = new THREE.CircleGeometry(mr * 0.54, 22);
-    this.patchMat = {
-      dent: new THREE.MeshBasicMaterial({
-        color: 0xffa03a, transparent: true, opacity: 0.32, depthTest: false,
-        side: THREE.DoubleSide, depthWrite: false,
-      }),
-      pen: new THREE.MeshBasicMaterial({
-        color: 0xff2a1a, transparent: true, opacity: 0.9, depthTest: false,
-        side: THREE.DoubleSide, depthWrite: false,
-      }),
-    };
-    this.wetMat = new THREE.MeshBasicMaterial({
-      color: 0x4fd2ff, transparent: true, opacity: 0.8, depthTest: false,
-      side: THREE.DoubleSide,
-    });
+    this.buildMarks();
 
     this.frame(this.len);
   }
 
   /** Stand off far enough to see the whole of her. */
   frame(len) {
-    this.dist = len * 1.15;
+    this.dist = len * 1.02;
   }
 
   /**
@@ -562,7 +494,7 @@ export class DamageBoard {
     const half = this.len / 2;
     const keel = this.lines.keel;
     const depth = Math.max(1, this.deck - keel);
-    for (const r of ROOMS) {
+    for (const r of roomsOf(SHIP_CLASSES[this.classId])) {
       const z0 = r.t0 * half;
       const z1 = r.t1 * half;
       const y0 = keel + r.lo * depth;
@@ -586,9 +518,9 @@ export class DamageBoard {
       holoize(mat, this.U);
       const mesh = new THREE.Mesh(box, mat);
       mesh.position.set(0, (y0 + y1) / 2, mid);
-      mesh.renderOrder = 1;
+      mesh.renderOrder = -5;
       this.rig.add(mesh);
-      this.rooms.push({ mesh, mat, k: r.k, name: r.name, y0, y1, z0, z1, hw: w / 2, hits: 0 });
+      this.rooms.push({ mesh, mat, k: r.k, cell: r.cell, name: r.name, y0, y1, z0, z1, hw: w / 2, hits: 0 });
     }
   }
 
@@ -694,29 +626,399 @@ export class DamageBoard {
     }
   }
 
+  /** Say who wants to know when a hit is pointed at: its number, or 0 for none. */
+  onHit(fn) { this.onHitPick = fn; }
+
   /**
-   * A hole in her, at the point on her own hull where the shell went in.
+   * Her bulkheads: one buffer of plates and one of their edges, whatever the
+   * number of them, coloured a bulkhead at a time.
+   */
+  buildBulkheads() {
+    const up = this.upperLines();
+    const verts = [], edges = [];
+    this.headRuns = [];
+    for (const h of this.cells.heads) {
+      const rows = [];
+      for (let l = 0; l <= LEVELS; l++) {
+        const y = this.lines.keel + (this.lines.wl - this.lines.keel) * (l / LEVELS);
+        rows.push([y, halfBeamAt(this.lines, h.z, y) * 0.985]);
+      }
+      const s = Math.min(STATIONS - 1, Math.max(0, Math.floor((h.z - this.lines.minZ) / (this.lines.maxZ - this.lines.minZ) * STATIONS)));
+      const top = this.deckAt(h.z) - 0.1;
+      for (let l = 0; l < up.levels; l++) rows.push([this.lines.wl + (top - this.lines.wl) * ((l + 1) / up.levels), up.grid[s * up.levels + l] * 0.985]);
+      const run = { v0: verts.length / 3, e0: edges.length / 3 };
+      for (let l = 0; l + 1 < rows.length; l++) {
+        const [y0, b0] = rows[l], [y1, b1] = rows[l + 1];
+        verts.push(-b0, y0, h.z, b0, y0, h.z, b1, y1, h.z, -b0, y0, h.z, b1, y1, h.z, -b1, y1, h.z);
+        edges.push(-b0, y0, h.z, -b1, y1, h.z, b0, y0, h.z, b1, y1, h.z);
+      }
+      const [yt, bt] = rows[rows.length - 1], [yk, bk] = rows[0];
+      edges.push(-bt, yt, h.z, bt, yt, h.z, -bk, yk, h.z, bk, yk, h.z);
+      run.v1 = verts.length / 3; run.e1 = edges.length / 3;
+      this.headRuns.push(run);
+    }
+    const make = (list, Mat, Obj, extra) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(list, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array((list.length / 3) * 4), 4));
+      const o = new Obj(geo, new Mat({ vertexColors: true, transparent: true, depthWrite: false, ...extra }));
+      o.renderOrder = -6;
+      this.rig.add(o);
+      return o;
+    };
+    this.headPlates = make(verts, THREE.MeshBasicMaterial, THREE.Mesh, { side: THREE.DoubleSide });
+    this.headEdges = make(edges, THREE.LineBasicMaterial, THREE.LineSegments, {});
+    this.headKey = null;
+    this.setBulkheads(null);
+  }
+
+  /** How high her deck is at a station: her own sheer where her insides were built to it. */
+  deckAt(z) {
+    const L = this.hull.userData.lines;
+    const y = L && L.sheer ? L.sheer(Math.max(-1, Math.min(1, z / (this.len / 2)))) : NaN;
+    return Number.isFinite(y) ? Math.max(this.lines.wl + 0.5, Math.min(y, this.deck + 6)) : this.deck;
+  }
+
+  /** How wide she is above her waterline, up to her deck: what `lines` leaves out, measured the same way. */
+  upperLines() {
+    const levels = 5;
+    const grid = new Float32Array(STATIONS * levels);
+    const { minZ, maxZ, wl } = this.lines;
+    const tops = Array.from({ length: STATIONS }, (_, s) => this.deckAt(minZ + ((s + 0.5) / STATIONS) * (maxZ - minZ)));
+    const v = new THREE.Vector3();
+    this.hull.traverse((o) => {
+      if (!o.isMesh || !o.geometry?.attributes?.position || !meshSection(o)) return;
+      const P = o.geometry.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        if (v.y <= wl) continue;
+        const s = Math.min(STATIONS - 1, Math.max(0, Math.floor((v.z - minZ) / (maxZ - minZ) * STATIONS)));
+        if (v.y > tops[s] + 0.2) continue;
+        const l = Math.min(levels - 1, Math.floor(((v.y - wl) / Math.max(0.5, tops[s] - wl)) * levels));
+        const a = Math.min(Math.abs(v.x), this.beam * 0.62);
+        if (a > grid[s * levels + l]) grid[s * levels + l] = a;
+      }
+    });
+    for (let s = 0; s < STATIONS; s++) {
+      let last = halfBeamAt(this.lines, minZ + ((s + 0.5) / STATIONS) * (maxZ - minZ), wl);
+      for (let l = 0; l < levels; l++) {
+        const at = s * levels + l;
+        // A level with no corner of hers in it, or only a fitting's, stands on the one under it.
+        if (grid[at] < last * 0.7) grid[at] = last;
+        else last = grid[at];
+      }
+    }
+    return { levels, grid };
+  }
+
+  /**
+   * The state of each of her bulkheads, off the wire (`bh`, hundredths hurt,
+   * bow to stern): sound, strained and weeping, or open to the sea.
+   */
+  setBulkheads(bh) {
+    if (!this.headPlates) return;
+    const key = bh ? bh.join() : '';
+    if (key === this.headKey) return;
+    this.headKey = key;
+    const P = this.headPlates.geometry.attributes.color, E = this.headEdges.geometry.attributes.color;
+    const c = new THREE.Color();
+    this.headRuns.forEach((r, i) => {
+      const v = bh ? (bh[i] || 0) / 100 : 0;
+      if (v <= 0.05) c.copy(HEAD_SOUND);
+      else if (v < HEAD_GONE) c.copy(HEAD_WEEPS);
+      else c.copy(HEAD_OPEN);
+      const a = v <= 0.05 ? 0.13 : v < HEAD_GONE ? 0.32 : 0.45;
+      for (let k = r.v0; k < r.v1; k++) P.setXYZW(k, c.r, c.g, c.b, a);
+      for (let k = r.e0; k < r.e1; k++) E.setXYZW(k, c.r, c.g, c.b, v <= 0.05 ? 0.5 : 1);
+    });
+    P.needsUpdate = true;
+    E.needsUpdate = true;
+  }
+
+  /**
+   * The marks on her: a ring lying on the plating at the very place each hit
+   * landed, a bright spot in it where it opened her, a second ring round one that is
+   * below her waterline; and her own plating lit round it. One draw to each,
+   * however many hits she has taken.
    *
-   * Wherever it went in. A hole used to be pushed out onto her side whatever
-   * the shell had actually hit, so a bomb through her quarterdeck and a shell
-   * into her bridge both came out as marks on her waterline -- which is the
-   * one place neither of them was. Her plating is measured, so the mark can be
-   * put on the plating nearest where the round stopped: her side, her deck or
-   * her upperworks, as the case may be.
+   *   white   struck her and did not get in -- shattered on the armour, or
+   *           came off it at too fine an angle to bite
+   *   orange  opened her plating and did not defeat her armour
+   *   red     got in -- through the belt, through the deck, or under her
    */
+  buildMarks() {
+    const mr = this.markR = Math.max(1.3, Math.min(2.6, this.beam * 0.075));
+    const layer = (geo, opacity, order) => {
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+      }), LOG_CAP + 1);
+      m.count = 0;
+      m.frustumCulled = false;
+      m.renderOrder = order;
+      m.setColorAt(0, new THREE.Color(0xffffff));
+      // On the far side of her it is seen through her, and drawn fainter. And
+      // it leans toward the eye off the plate it is on: laid flat, a hit on
+      // her deck was a line a pixel thick from abeam.
+      m.material.onBeforeCompile = (sh) => {
+        sh.vertexShader = 'varying float vFace;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n  vFace = (modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 0.0)).z;')
+          .replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  {
+    float big = length(instanceMatrix[0].xyz);
+    vec3 fN = normalize((modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+    vec3 fE = normalize(-mvPosition.xyz);
+    fN = normalize((dot(fN, fE) < 0.0 ? -fN : fN) + 0.9 * fE);
+    vec3 fU = normalize(cross(fN, abs(fN.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+    mvPosition.xyz += (fU * transformed.x + cross(fN, fU) * transformed.y) * big;
+  }
+  gl_Position = projectionMatrix * mvPosition;`);
+        sh.fragmentShader = 'varying float vFace;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+          '#include <color_fragment>\n  diffuseColor.a *= vFace > 0.0 ? 1.0 : 0.35;');
+      };
+      m.material.customProgramCacheKey = () => 'dmg-mark-2';
+      this.rig.add(m);
+      return m;
+    };
+    this.markLayers = {
+      ring: layer(new THREE.RingGeometry(mr * 0.66, mr, 24), 1, 8),
+      fill: layer(new THREE.CircleGeometry(mr * 0.36, 16), 1, 9),
+      wet: layer(new THREE.RingGeometry(mr * 1.22, mr * 1.46, 20), 0.9, 8),
+    };
+    // The one that is picked: a wide ring round it and a line up out of her.
+    this.pickRing = new THREE.Mesh(new THREE.RingGeometry(mr * 1.8, mr * 2.2, 28), new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 1, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.pickRing.renderOrder = 10;
+    this.pickRing.visible = false;
+    this.rig.add(this.pickRing);
+    this.holo = {};
+    for (const what of ['pen', 'dent']) {
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), scorch(MARK_COLOUR[what], what === 'pen' ? 0.75 : 0.5));
+      mesh.renderOrder = 2;
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      this.rig.add(mesh);
+      this.holo[what] = mesh;
+    }
+    this.hitKey = null;
+    this.placed = new Map();
+    this.marked = [];
+    this.toPlace = [];
+    this.picked = 0;
+  }
+
   /**
-   * Every hole she has, off the battle: `[lx, ly, lz, kind]` each, in her own
-   * frame. Drawn afresh whenever the list or the ship on the board changes,
-   * so a board rebuilt for another ship and back does not lose her holes.
+   * Every hit she has taken, off her damage book: its entries (see ROW in
+   * hitlog.js), in her own frame. `key` is whose book it is. Hits already on
+   * the board stay where they are; new ones are laid on her plating a few a
+   * frame (stepMarks).
    */
-  setHits(key, list) {
-    const k = `${key}|${this.classId}|${list ? list.v || list.length : 0}`;
-    if (k === this.hitKey || !this.marks) return;
+  setHits(key, book) {
+    if (!this.markLayers) return;
+    const who = `${key}|${this.classId}`;
+    const k = `${who}|${book ? book.v : 0}`;
+    if (k === this.hitKey) return;
+    const fresh = this.hitWho !== who || this.hitKey === null;
+    if (fresh) { this.placed.clear(); this.hitWho = who; this.picked = 0; }
     this.hitKey = k;
-    this.marks.clear();
-    for (const o of this.holo.children) o.geometry.dispose();
-    this.holo.clear();
-    for (const h of list || []) this.hole(h[0], h[1], h[2], h[3]);
+    this.marked = [];
+    this.toPlace = [];
+    for (const row of (book && book.rows) || []) {
+      if (row[ROW.x] === null) continue;
+      const id = row[ROW.id];
+      const have = this.placed.get(id);
+      if (have) { have.row = row; this.marked.push(have); } else this.toPlace.push(row);
+    }
+    if (this.placed.size > this.marked.length) {
+      const keep = new Set(this.marked.map((m) => m.id));
+      for (const id of [...this.placed.keys()]) if (!keep.has(id)) this.placed.delete(id);
+    }
+    this.old = fresh || !!this.old;
+    this.markDirty = this.holoDirty = true;
+  }
+
+  /** Which hit is under this point on the canvas: its number, or 0. The nearest within a finger's breadth. */
+  hitAt(clientX, clientY) {
+    const r = this.canvas.getBoundingClientRect();
+    if (!r.width || !r.height || !this.marked) return 0;
+    this.camera.updateMatrixWorld();
+    this.rig.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    let best = 0, bestD = 22;
+    for (const m of this.marked) {
+      v.copy(m.p).applyMatrix4(this.rig.matrixWorld).project(this.camera);
+      const d = Math.hypot((v.x * 0.5 + 0.5) * r.width - (clientX - r.left), (0.5 - v.y * 0.5) * r.height - (clientY - r.top));
+      if (d < bestD) { bestD = d; best = m.id; }
+    }
+    return best;
+  }
+
+  /**
+   * Pick out one hit by its number (0 for none). `turn` swings her round so
+   * the side of her it is on, or her deck, faces the eye.
+   */
+  select(id, turn = false) {
+    this.picked = id || 0;
+    this.turnTo = null;
+    const m = id && this.placed && this.placed.get(id);
+    if (!m || !turn) return;
+    this.held = true;
+    const flat = Math.abs(m.n.y) > 0.75;
+    const side = Math.sign(Math.abs(m.p.x) > 0.5 ? m.p.x : m.n.x || 1);
+    const want = flat ? this.spin : -side * Math.PI / 2;
+    // The short way round.
+    const d = Math.atan2(Math.sin(want - this.spin), Math.cos(want - this.spin));
+    this.turnTo = { spin: this.spin + d, tilt: flat ? (m.n.y > 0 ? 0.95 : -0.55) : m.p.y < 0 ? 0.02 : 0.2 };
+  }
+
+  /**
+   * Lay the hits still waiting onto her: the nearest plate of hers to where
+   * the battle says each one struck, and the way that plate faces. A few to
+   * a frame, so a ship with hundreds in her opens the board without a hitch.
+   */
+  stepMarks(dt) {
+    if (!this.markLayers) return;
+    for (let n = 0; n < 10 && this.toPlace.length; n++) {
+      const row = this.toPlace.shift();
+      const m = this.place(row);
+      m.age = this.old ? 9 : 0;
+      this.placed.set(m.id, m);
+      this.marked.push(m);
+      this.markDirty = this.holoDirty = true;
+    }
+    if (!this.toPlace.length) this.old = false;
+    // The newest hit throbs for a few seconds, so it is seen which it is.
+    let live = false;
+    for (const m of this.marked) if (m.age < 4) { m.age += dt; live = true; }
+    if (this.markDirty || live) this.drawMarks();
+    if (this.holoDirty && !this.toPlace.length) this.drawHolo();
+    const p = this.picked && this.placed.get(this.picked);
+    this.pickRing.visible = !!p;
+    if (p) {
+      this.pickRing.position.copy(p.p).addScaledVector(p.n, 0.3);
+      this.pickRing.quaternion.copy(p.q);
+      this.pickRing.scale.setScalar(this.markScale(p) * (1.05 + 0.2 * Math.sin(this.time * 6)));
+      this.pickRing.material.opacity = 0.75 + 0.25 * Math.sin(this.time * 6);
+    }
+    if (this.turnTo) {
+      const k = 1 - Math.exp(-dt * 6);
+      this.spin += (this.turnTo.spin - this.spin) * k;
+      this.tilt += (this.turnTo.tilt - this.tilt) * k;
+      if (Math.abs(this.turnTo.spin - this.spin) < 0.004 && Math.abs(this.turnTo.tilt - this.tilt) < 0.004) this.turnTo = null;
+    }
+  }
+
+  /** One hit, on the plate of hers it struck. */
+  place(row) {
+    const kind = row[ROW.kind];
+    const at = new THREE.Vector3(row[ROW.x], row[ROW.y], row[ROW.z]);
+    const what = MARK_KIND[kind] || 'pen';
+    // As far as a hit can stand off the plate it is marked on: an explosion
+    // inside her is where it is, and is not dragged out to her side.
+    const inside = kind === 'cook' || kind === 'magazine';
+    const near = inside ? null : this.nearestPlate(at, 6);
+    const n = near ? near.n : new THREE.Vector3(0, 1, 0);
+    const p = near ? near.p : at;
+    // Looking out of her: away from her centreline, or up off her deck.
+    if (near && (Math.abs(n.y) > 0.6 ? n.y * (p.y < this.lines.keel * 0.6 ? -1 : 1) : n.x * p.x) < 0) n.negate();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    const K = HIT_KINDS[kind] || {};
+    // A light round's mark is a small one, a torpedo's is not.
+    const cal = row[ROW.cal];
+    const size = kind === 'strafe' ? 0.4 : K.by === 'shell' ? Math.max(0.5, Math.min(1.25, 0.42 + (cal || 200) / 480))
+      : ['torpedo', 'magazine', 'missile', 'bomb', 'ram'].includes(kind) ? 1.35 : 0.9;
+    const r = Math.max(0.8, (TORE[kind] ?? 3.2) * (K.by === 'shell' && cal ? Math.min(1, 0.4 + cal / 400) : 1));
+    const tris = what === 'none' ? null : this.platesNear(p, r);
+    return { id: row[ROW.id], row, p, n, q, what, size, tris, r, wet: p.y < 0.7, age: 9 };
+  }
+
+  /** The point of her plating nearest this one, and the way it faces. */
+  nearestPlate(at, reach) {
+    if (!this.plateBins) return null;
+    const { BIN, bins } = this.plateBins;
+    let best = reach * reach, tri = -1, from = null;
+    const T = new THREE.Triangle(), c = new THREE.Vector3(), out = new THREE.Vector3();
+    // How far a coordinate is outside the span of a plate's three corners.
+    const off = (a, p, q, r) => Math.max(0, Math.min(p, q, r) - a, a - Math.max(p, q, r));
+    // From the place itself outward, so what is near is found first and all
+    // but a handful of the rest are passed over on their boxes.
+    const home = Math.floor(at.z / BIN), wide = Math.ceil(reach / BIN) + 1;
+    for (let k = 0; k <= wide * 2; k++) {
+      const list = bins.get(home + (k % 2 ? 1 : -1) * Math.ceil(k / 2));
+      if (!list) continue;
+      for (let i = 0; i < list.length; i += 9) {
+        const dy = off(at.y, list[i + 1], list[i + 4], list[i + 7]);
+        if (dy * dy >= best) continue;
+        const dx = off(at.x, list[i], list[i + 3], list[i + 6]), dz = off(at.z, list[i + 2], list[i + 5], list[i + 8]);
+        if (dx * dx + dy * dy + dz * dz >= best) continue;
+        T.a.fromArray(list, i); T.b.fromArray(list, i + 3); T.c.fromArray(list, i + 6);
+        T.closestPointToPoint(at, c);
+        const e = c.distanceToSquared(at);
+        if (e < best) { best = e; tri = i; from = list; out.copy(c); }
+      }
+    }
+    if (tri < 0) return null;
+    T.a.fromArray(from, tri); T.b.fromArray(from, tri + 3); T.c.fromArray(from, tri + 6);
+    const n = T.getNormal(new THREE.Vector3());
+    if (n.lengthSq() < 0.5) n.set(0, 1, 0);
+    return { p: out, n };
+  }
+
+  /** The rings, where they are and in their colours. */
+  /** How big one is drawn: its own size on her, but never under five pixels or so across her picture. */
+  markScale(m) {
+    const least = (this.pxM || 0) * (3.4 + 2.2 * Math.min(1.35, m.size));
+    return Math.max(m.size, least / this.markR);
+  }
+
+  drawMarks() {
+    this.markDirty = false;
+    const { ring, fill, wet } = this.markLayers;
+    const M = new THREE.Matrix4(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
+    let nr = 0, nf = 0, nw = 0;
+    for (const m of this.marked) {
+      if (nr >= LOG_CAP) break;
+      const young = Math.max(0, 1 - m.age / 4);
+      const k = this.markScale(m) * (1 + young * (0.9 + 0.5 * Math.sin(m.age * 9)));
+      M.compose(p.copy(m.p).addScaledVector(m.n, 0.12), m.q, s.setScalar(k));
+      c.setHex(MARK_COLOUR[m.what]);
+      ring.setMatrixAt(nr, M);
+      ring.setColorAt(nr++, c);
+      if (m.what !== 'none') { fill.setMatrixAt(nf, M); fill.setColorAt(nf++, c.lerp(DOT, m.what === 'pen' ? 0.8 : 0.25)); }
+      if (m.wet) { wet.setMatrixAt(nw, M); wet.setColorAt(nw++, c.setHex(0x4fd2ff)); }
+    }
+    for (const [l, n] of [[ring, nr], [fill, nf], [wet, nw]]) {
+      l.count = n;
+      l.visible = n > 0;
+      l.instanceMatrix.needsUpdate = true;
+      if (l.instanceColor) l.instanceColor.needsUpdate = true;
+    }
+  }
+
+  /** Her own plating round every hit that opened it, each plate knowing the hit it is lit by. */
+  drawHolo() {
+    this.holoDirty = false;
+    for (const what of ['pen', 'dent']) {
+      const mesh = this.holo[what];
+      // The newest have it if there is more than a phone should be given.
+      const lots = [];
+      let n = 0;
+      for (let i = this.marked.length - 1; i >= 0 && n < 600000; i--) {
+        const m = this.marked[i];
+        if (m.what === what && m.tris && m.tris.length) { lots.push(m); n += m.tris.length; }
+      }
+      const all = new Float32Array(n), at = new Float32Array((n / 3) * 4);
+      let o = 0;
+      for (const m of lots) {
+        all.set(m.tris, o);
+        for (let k = o / 3; k < (o + m.tris.length) / 3; k++) { at[k * 4] = m.p.x; at[k * 4 + 1] = m.p.y; at[k * 4 + 2] = m.p.z; at[k * 4 + 3] = m.r; }
+        o += m.tris.length;
+      }
+      mesh.geometry.dispose();
+      mesh.geometry.setAttribute('position', new THREE.BufferAttribute(all, 3));
+      mesh.geometry.setAttribute('aHit', new THREE.BufferAttribute(at, 4));
+      mesh.visible = n > 0;
+    }
   }
 
   /**
@@ -747,79 +1049,31 @@ export class DamageBoard {
   }
 
   /**
-   * The plating round a hole, drawn in the hologram itself: the triangles of
-   * her own hull within reach of it, red for a round that got in and orange
-   * for one her armour stopped. That piece of her, and nothing round it.
+   * The plating round a hole: the triangles of her own hull within `r` of it.
+   * That piece of her, and nothing round it.
    */
-  paintHole(x, y, z, r, what) {
-    const mats = this.holoMat && this.holoMat[what];
-    if (!mats || !this.plateBins) return;
+  platesNear(p, r) {
+    if (!this.plateBins || r <= 0) return null;
     const { BIN, bins } = this.plateBins;
     const out = [];
     const r2 = r * r;
-    for (let b = Math.floor((z - r) / BIN) - 1; b <= Math.floor((z + r) / BIN) + 1; b++) {
+    for (let b = Math.floor((p.z - r) / BIN) - 1; b <= Math.floor((p.z + r) / BIN) + 1; b++) {
       const list = bins.get(b);
       if (!list) continue;
-      for (let i = 0; i < list.length; i += 9) {
-        let near = false;
-        for (let j = 0; j < 9 && !near; j += 3) {
-          const dx = list[i + j] - x, dy = list[i + j + 1] - y, dz = list[i + j + 2] - z;
-          near = dx * dx + dy * dy + dz * dz < r2;
+      for (let i = 0; i < list.length && out.length < 45000; i += 9) {
+        // Any part of the plate, not only its corners: a strake forty metres
+        // long goes past a hole with neither end of it near.
+        let d = 0;
+        for (let k = 0; k < 3; k++) {
+          const a = [p.x, p.y, p.z][k], u = list[i + k], v = list[i + k + 3], w = list[i + k + 6];
+          const e = Math.max(0, Math.min(u, v, w) - a, a - Math.max(u, v, w));
+          d += e * e;
         }
+        const near = d < r2;
         if (near) for (let j = 0; j < 9; j++) out.push(list[i + j]);
       }
     }
-    if (!out.length) return;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
-    for (const [i, m] of mats.entries()) {
-      const mesh = new THREE.Mesh(geo, m);
-      mesh.renderOrder = 4 - i;
-      this.holo.add(mesh);
-    }
-  }
-
-  hole(lx, ly, lz, kind = 'pen') {
-    while (this.marks.children.length > 90) {
-      this.marks.remove(this.marks.children[0]);
-    }
-    const wet = ly < 0.4;
-    const what = MARK_KIND[kind] || 'pen';
-    const m = new THREE.Mesh(this.markGeo, this.markMat[what]);
-    m.renderOrder = 3;
-    const half = this.halfBeam(lz, ly);
-    // Out onto her side only if it was in her side. A round that stopped near
-    // her centreline was in her deck or her upperworks and the mark belongs
-    // where it stopped.
-    const out = Math.abs(lx) > half * 0.55;
-    const y = Math.max(-this.draft * 1.1, Math.min(this.lines.top, ly));
-    const g = new THREE.Group();
-    g.position.set(out ? Math.sign(lx || 1) * half : lx, y, lz);
-    // Lying on the plating it went through: on her side the circle faces
-    // outboard, on her deck it faces up. A ring drawn edge-on to the eye is a
-    // line, which is no mark at all.
-    if (out) g.rotation.y = Math.sign(lx || 1) * Math.PI / 2;
-    else g.rotation.x = -Math.PI / 2;
-    // And her own plating there, lit in the hologram: as far round the hole
-    // as the round tore it open.
-    const tore = { citadel: 5, torpedo: 7, bomb: 4.5, magazine: 9, cook: 4, overpen: 2.4, he: 2.2 }[kind] ?? 3.2;
-    this.paintHole(g.position.x, g.position.y, g.position.z, Math.max(tore, this.beam * 0.05), what);
-    g.add(m);
-    if (this.patchMat[what]) {
-      const p = new THREE.Mesh(this.patchGeo, this.patchMat[what]);
-      p.renderOrder = 2;
-      g.add(p);
-    }
-    // The red is the spot it went in and nothing else. The room it went into
-    // used to light up as well, and a room is the length of a compartment --
-    // a whole engine room, a whole magazine -- so one round turned a third of
-    // her red and the spot it struck was lost in it.
-    if (wet) {
-      const w = new THREE.Mesh(this.wetGeo, this.wetMat);
-      w.renderOrder = 3;
-      g.add(w);
-    }
-    this.marks.add(g);
+    return Float32Array.from(out);
   }
 
   /** Her half-beam at a station and a height, off her own plating. */
@@ -828,39 +1082,48 @@ export class DamageBoard {
   }
 
   /**
-   * How much sea is in each compartment, in tenths.
+   * How much sea is in her: `wt` by the five lengths she is counted in, `cw`
+   * by each of her own watertight spaces, bow to stern, both in hundredths.
    *
    * Drawn as water standing in the shape of the inside of her: a body cut to
-   * her own section at every station of the compartment, filling from the keel
-   * up. It is the one thing a damage control officer actually needs to see and
-   * the one thing a row of hit-point bars cannot show him.
+   * her own section at every station of the space it is in, filling from the
+   * keel up and stopping at the bulkheads that are holding it.
    */
-  setWater(wt) {
-    if (!wt || !this.water) return;
-    // Kept, so the rooms inside her can be drowned off the same figures on the
-    // same frame rather than a frame behind. See drownRooms.
+  setWater(wt, cw) {
+    if (!wt || !this.cellWater) return;
     this.wt = wt;
     SECTIONS.forEach((sec, i) => {
-      const w = this.water[sec.k];
-      if (!w) return;
-      const f = Math.max(0, Math.min(1, (wt[i] || 0) / 100));
-      w.level = f;
-      const on = f > 0.01;
-      if (!on) w.y = null;
-      w.body.visible = on;
-      w.top.visible = on;
-      if (!on) return;
-      // Only when it has moved enough to see: the geometry is rebuilt from her
-      // lines, and rebuilding it for a thousandth of a metre a frame is work
-      // nobody is going to look at.
-      if (Math.abs(f - (w.drawn ?? -1)) < 0.0015) return;
-      w.drawn = f;
-      const y = waterTop(this.lines, f);
-      fillTo(w.body.geometry, this.lines, w.z0, w.z1, y);
-      capAt(w.top.geometry, this.lines, w.z0, w.z1, y);
-      w.body.material.uniforms.uOpacity.value = 0.4 + f * 0.3;
-      w.y = y;
+      if (this.water[sec.k]) this.water[sec.k].level = Math.max(0, Math.min(1, (wt[i] || 0) / 100));
     });
+    this.cellWater.forEach((w, i) => {
+      // Off a server that does not say, each space has its length's share.
+      const sec = this.water[this.cells.cells[i].sec];
+      const f = cw ? Math.max(0, Math.min(1, (cw[i] || 0) / 100)) : sec ? sec.level : 0;
+      const on = f > 0.004;
+      w.f = f;
+      w.y = on ? waterTop(this.lines, f) : null;
+      this.U.cellY.value[i] = on ? w.y : -1e4;
+      if (on && !w.body) this.makeWater(w);
+      if (!w.body) return;
+      w.body.visible = w.top.visible = on;
+      if (!on || Math.abs(f - (w.drawn ?? -1)) < 0.0015) return;
+      // Only when it has moved enough to see: the shape is cut from her lines.
+      w.drawn = f;
+      fillTo(w.body.geometry, this.lines, w.z0, w.z1, w.y, 4);
+      capAt(w.top.geometry, this.lines, w.z0, w.z1, w.y, 4);
+      w.body.material.uniforms.uOpacity.value = 0.4 + f * 0.3;
+      // A few inches in the bilge is a film, and drawn as one.
+      w.top.material.uniforms.uOpacity.value = 0.25 + 0.6 * Math.min(1, f * 7);
+    });
+  }
+
+  /** The sea in one space, and the surface of it: a bright sheet where the water actually stands. */
+  makeWater(w) {
+    w.body = new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(this.U, 0x1b5fc4, 0.55, false));
+    w.top = new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(this.U, 0x9fe6ff, 0.85, true));
+    w.body.renderOrder = -4;
+    w.top.renderOrder = -3;
+    this.rig.add(w.body, w.top);
   }
 
   /**
@@ -976,10 +1239,9 @@ export class DamageBoard {
     };
     for (const p of this.painted) {
       p.mat.color.copy(SOUND);
-      p.mat.opacity = 0.2;
+      p.mat.opacity = 0.62;
       p.mat.userData.heat.value = heat(p.k, false);
-      const w = p.k !== 'works' && this.water && this.water[p.k];
-      p.mat.userData.wet.value = w && w.y != null ? w.y : -1e4;
+      p.mat.userData.wet.value = p.k !== 'works' ? 1 : 0;
     }
     for (const r of this.rooms || []) {
       const f = Math.min(1, (r.hits || 0) / 3);
@@ -1007,9 +1269,8 @@ export class DamageBoard {
   drownRooms(wt) {
     if (!wt || !this.rooms) return;
     for (const r of this.rooms) {
-      const i = SECTIONS.findIndex((q) => q.k === r.k);
-      if (i < 0) continue;
-      const level = waterTop(this.lines, Math.max(0, Math.min(1, (wt[i] || 0) / 100)));
+      const w = this.cellWater[r.cell];
+      const level = w && w.y !== null ? w.y : -1e4;
       // How much of the room is under, from its own deck to its own deckhead.
       const wet = Math.max(0, Math.min(1, (level - r.y0) / Math.max(0.001, r.y1 - r.y0)));
       r.wet = wet;
@@ -1024,6 +1285,7 @@ export class DamageBoard {
     this.time += dt;
     // She turns herself slowly until somebody takes hold of her.
     if (!this.held) this.spin += dt * 0.24;
+    if (!this.plain) this.stepMarks(dt);
     this.rig.rotation.y = this.spin;
     this.rig.rotation.x = this.tilt;
     // The hologram's clock, and the scan going down her from stem to stern
@@ -1048,12 +1310,20 @@ export class DamageBoard {
     }
     const w = this.canvas.clientWidth || 300;
     const h = this.canvas.clientHeight || 160;
-    if (this.canvas.width !== w || this.canvas.height !== h) {
+    // Sharper than the page's own pixels on a screen that has them, and no
+    // further than half as many again: it is a small picture.
+    const pr = Math.min(1.5, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
+    if (this.canvas.width !== Math.floor(w * pr) || this.canvas.height !== Math.floor(h * pr)) {
+      this.renderer.setPixelRatio(pr);
       this.renderer.setSize(w, h, false);
       this.camera.aspect = w / Math.max(1, h);
       this.camera.updateProjectionMatrix();
     }
     const d = this.dist / this.zoom;
+    // Metres to a pixel of the picture at the middle of her, for her marks:
+    // however small she is drawn, a hit on her can be seen.
+    const px = (2 * d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / Math.max(1, h);
+    if (!this.pxM || Math.abs(px / this.pxM - 1) > 0.05) { this.pxM = px; this.markDirty = true; }
     this.camera.position.set(0, d * 0.34, d);
     this.camera.lookAt(0, 0, 0);
     this.renderer.render(this.scene, this.camera);
@@ -1129,7 +1399,10 @@ export class DamageBoard {
       const fl = this.flow[sec.k];
       if (!fl || !fl.group.visible) continue;
       const w = this.water[sec.k];
-      const zm = (w.z0 + w.z1) / 2;
+      // At the space of that length with the most sea in it, which is where
+      // she is open.
+      let zm = (w.z0 + w.z1) / 2, most = 0.004;
+      for (const i of this.cells.by[sec.k]) if (this.cellWater[i].f > most) { most = this.cellWater[i].f; zm = (this.cellWater[i].z0 + this.cellWater[i].z1) / 2; }
       // Where it comes in: on the side she was opened on, at the waterline,
       // which is where a hole that matters is. Where it is going: down into
       // whatever is standing in the compartment already.
@@ -1137,7 +1410,7 @@ export class DamageBoard {
       const inflow = fl.rate > 0;
       const ax = fl.side * half, ay = 0;
       const bx = fl.side * half * 0.18;
-      const by = waterTop(this.lines, Math.max(0.06, w.level || 0));
+      const by = waterTop(this.lines, Math.max(0.06, most));
       const speed = 0.35 + Math.min(1, Math.abs(fl.rate)) * 1.1;
       fl.marks.forEach((m, i) => {
         // Marching along the run, one behind the other, and round again.
@@ -1271,8 +1544,7 @@ export function halfBeamAt(lines, z, y) {
  * every frame a compartment is filling, and a new geometry a frame is a new
  * upload a frame for nothing.
  */
-export function fillTo(geo, lines, z0, z1, y) {
-  const n = 10;
+export function fillTo(geo, lines, z0, z1, y, n = 10) {
   const verts = [];
   const at = (j) => z0 + (z1 - z0) * (j / n);
   const quad = (a, b, c, d) => {
@@ -1303,8 +1575,7 @@ export function fillTo(geo, lines, z0, z1, y) {
 }
 
 /** The surface of the water in one compartment: a sheet at her own section. */
-function capAt(geo, lines, z0, z1, y) {
-  const n = 10;
+function capAt(geo, lines, z0, z1, y, n = 10) {
   const verts = [];
   for (let j = 0; j < n; j++) {
     const za = z0 + (z1 - z0) * (j / n);
@@ -1314,22 +1585,6 @@ function capAt(geo, lines, z0, z1, y) {
     verts.push(-ba, y, za, bb, y, zb, -bb, y, zb);
   }
   setPositions(geo, verts);
-}
-
-/** A bulkhead at a station, cut to her section there. */
-function sectionPlane(lines, z) {
-  const geo = new THREE.BufferGeometry();
-  const verts = [];
-  const k = lines.keel;
-  for (let l = 0; l < LEVELS; l++) {
-    const y0 = k + (lines.wl - k) * (l / LEVELS);
-    const y1 = k + (lines.wl - k) * ((l + 1) / LEVELS);
-    const b0 = halfBeamAt(lines, z, y0), b1 = halfBeamAt(lines, z, y1);
-    verts.push(-b0, y0, z, b0, y0, z, b1, y1, z);
-    verts.push(-b0, y0, z, b1, y1, z, -b1, y1, z);
-  }
-  setPositions(geo, verts);
-  return geo;
 }
 
 /** An arrowhead, pointing along +x, for the streams. */
@@ -1365,12 +1620,13 @@ function setPositions(geo, verts) {
  * Make one of her hologram materials a hologram: a scan of light that runs
  * down her length, faint scanlines up her, plating that glows where a fire is
  * on it (`userData.heat`, 0 to 1) and goes the colour of the sea below the
- * water standing inside her (`userData.wet`, a height in her own frame).
+ * water standing in the space inside her there (`cellZ`, `cellY`), where
+ * `userData.wet` is 1.
  * Still a MeshBasicMaterial, so its colour and opacity are set as before.
  */
-function holoize(mat, U) {
+function holoize(mat, U, glass = false) {
   mat.userData.heat = { value: 0 };
-  mat.userData.wet = { value: -1e4 };
+  mat.userData.wet = { value: 0 };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = U.time;
     sh.uniforms.uScan = U.scan;
@@ -1378,30 +1634,59 @@ function holoize(mat, U) {
     sh.uniforms.uRigInv = U.rigInv;
     sh.uniforms.uHeat = mat.userData.heat;
     sh.uniforms.uWet = mat.userData.wet;
-    sh.vertexShader = 'uniform mat4 uRigInv;\nvarying vec3 vHP;\n' + sh.vertexShader.replace(
+    sh.uniforms.uCellZ = U.cellZ;
+    sh.uniforms.uCellY = U.cellY;
+    sh.vertexShader = `uniform mat4 uRigInv;\nuniform float uWet, uCellZ[${CELLS_MAX}], uCellY[${CELLS_MAX}];\nvarying vec3 vHP;\nvarying float vSea;\nvarying vec3 vEye;\n` + sh.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n  vHP = (uRigInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform float uTime, uScan, uSpan, uHeat, uWet;\nvarying vec3 vHP;\n'
+      '#include <begin_vertex>\n  vHP = (uRigInv * modelMatrix * vec4(transformed, 1.0)).xyz;\n  vEye = (modelViewMatrix * vec4(transformed, 1.0)).xyz;'
+      + `\n  vSea = -1e4;\n  if (uWet > 0.5) for (int i = 0; i < ${CELLS_MAX}; i++) if (vHP.z >= uCellZ[i]) { vSea = uCellY[i]; break; }`);
+    sh.fragmentShader = 'uniform float uTime, uScan, uSpan, uHeat;\nvarying vec3 vHP;\nvarying float vSea;\nvarying vec3 vEye;\n'
       + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   float band = exp(-pow((vHP.z - uScan) / max(0.5, uSpan), 2.0));
   float lines = 0.78 + 0.22 * step(0.45, fract(vHP.y * 0.8 - uTime * 0.35));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.98, 1.0), band * 0.6);
-  diffuseColor.a *= lines * (1.0 + band * 1.6);
-  if (vHP.y < uWet) {
-    float d = clamp((uWet - vHP.y) * 0.5, 0.0, 1.0);
-    float ripple = 0.85 + 0.15 * sin(vHP.z * 0.9 + uTime * 2.4);
+  ${glass ? `// The way this plate faces, off the plate itself: lit from over the eye's
+  // shoulder, and bright where she turns away.
+  vec3 fn = normalize(cross(dFdx(vEye), dFdy(vEye)));
+  if (dot(fn, vEye) > 0.0) fn = -fn;
+  float lit = max(0.0, dot(fn, normalize(vec3(-0.35, 0.75, 0.55))));
+  float rim = 1.0 - max(0.0, dot(fn, normalize(-vEye)));
+  diffuseColor.rgb *= 0.35 + 1.1 * lit + 0.9 * rim * rim;
+  diffuseColor.a *= 0.55 + 0.5 * lit + 0.6 * rim * rim;` : ''}
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.98, 1.0), band * ${glass ? '0.22' : '0.6'});
+  diffuseColor.a *= lines * (1.0 + band * ${glass ? '0.5' : '1.6'});
+  if (vHP.y < vSea) {
+    float d = clamp((vSea - vHP.y) * 0.5, 0.0, 1.0);
+    float ripple = 0.93 + 0.07 * sin(vHP.z * 0.9 + uTime * 2.4);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.2, 1.0) * ripple, 0.55 + 0.3 * d);
     diffuseColor.a = max(diffuseColor.a, 0.34);
   }
   if (uHeat > 0.001) {
     float fl = 0.55 + 0.45 * sin(uTime * 9.0 + vHP.z * 0.8 + vHP.y * 1.7) * sin(uTime * 5.7 - vHP.x * 2.3 + vHP.z * 0.31);
     vec3 hot = mix(vec3(0.8, 0.02, 0.003), vec3(1.0, 0.36, 0.03), fl);
-    float h = clamp(uHeat, 0.0, 1.0);
+    // (A small fire is its flames; only a big one has her plating glowing.)
+    float h = smoothstep(${glass ? '0.45, 1.1' : '0.0, 1.0'}, uHeat);
     diffuseColor.rgb = mix(diffuseColor.rgb, hot, min(0.92, h * 1.25));
     diffuseColor.a = mix(diffuseColor.a, 0.22 + 0.35 * fl, h * 0.8);
   }`);
   };
-  mat.customProgramCacheKey = () => 'dmg-holo-1';
+  mat.customProgramCacheKey = () => (glass ? 'dmg-glass-3' : 'dmg-holo-3');
+}
+
+/** Her plating burnt round a hit: brightest at the hole, gone at the edge of what it tore. `aHit` is the place and how far. */
+function scorch(colour, opacity) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(colour) }, uOpacity: { value: opacity } },
+    vertexShader: `attribute vec4 aHit; varying vec3 vP; varying vec4 vHit;
+void main() { vP = position; vHit = aHit; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying vec3 vP; varying vec4 vHit;
+void main() {
+  float d = distance(vP, vHit.xyz) / vHit.w;
+  if (d > 1.0) discard;
+  gl_FragColor = vec4(uColor, uOpacity * (1.0 - smoothstep(0.35, 1.0, d)));
+}`,
+    transparent: true, side: THREE.DoubleSide, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
 }
 
 /**
@@ -1422,7 +1707,7 @@ void main() {
   float c = sin(vP.z * 0.55 + uTime * 1.7) * sin(vP.x * 1.3 - uTime * 1.1) + sin(vP.z * 1.3 - vP.x * 0.7 + uTime * 2.3) * 0.5;
   ${surface
     ? 'float r = 0.5 + 0.5 * sin(vP.z * 1.6 - uTime * 3.0 + sin(vP.x * 2.0) * 1.5); vec3 col = mix(uColor, vec3(1.0), r * 0.3 + c * 0.08); float a = uOpacity * (0.75 + 0.25 * r);'
-    : 'vec3 col = uColor * (0.85 + 0.25 * c); float a = uOpacity * (0.85 + 0.15 * c);'}
+    : 'vec3 col = uColor * (0.9 + 0.1 * c); float a = uOpacity * (0.85 + 0.15 * c);'}
   gl_FragColor = vec4(col, a);
 }`,
     transparent: true, side: THREE.DoubleSide, depthWrite: false,

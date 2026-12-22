@@ -12,6 +12,8 @@ import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
 import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
+import { compartmentsOf, cellAt } from './bulkheads.js';
+import { HIT_KINDS, COUNTED, LOG_CAP } from './hitlog.js';
 import { shapeOf, lineIntoShape, lineIntoGrid, intoShip, topAt } from './hitbox.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
@@ -1330,8 +1332,9 @@ function touchBottom(state, ship, cls, h0, nx, nz, dt) {
     // flat bottom, at the speed she drove onto it, and none the worse.
     if (v > 1 && !cls.beaches) {
       damageShip(state, ship, null, ship.maxHp * 0.07 * hard, 'grounding', where(now.at));
+      logHit(state, ship, 'ground', { x: 0, y: 1 - T * 0.95, z: now.at * cls.hull.length * 0.48 });
       if (v > 2.5) {
-        openHull(state, ship, where(now.at), (v - 2.5) * 0.12, now.at >= 0 ? 1 : -1, T * 0.95);
+        openHull(state, ship, where(now.at), (v - 2.5) * 0.12, now.at >= 0 ? 1 : -1, T * 0.95, null, { z: now.at * cls.hull.length * 0.5, r: 3 + v * 0.6 });
       }
     }
     // Where she struck, for the spray and the sand it throws.
@@ -1354,7 +1357,8 @@ function touchBottom(state, ship, cls, h0, nx, nz, dt) {
       // weaker her stem against the wall the worse it is.
       const crush = clamp(v / 10, 0, 1.4) * clamp(60 / Math.max(10, stemStrength(cls)), 0.4, 2);
       damageShip(state, ship, null, ship.maxHp * 0.05 * crush, 'grounding', where(now.at));
-      if (v > 3) openHull(state, ship, where(now.at), (v - 3) * 0.1, now.at >= 0 ? 1 : -1, T * 0.4);
+      logHit(state, ship, 'ground', { x: 0, y: 1, z: now.at * cls.hull.length * 0.49 });
+      if (v > 3) openHull(state, ship, where(now.at), (v - 3) * 0.1, now.at >= 0 ? 1 : -1, T * 0.4, null, { z: now.at * cls.hull.length * 0.5, r: 3 });
     }
     // What she hit it with, which decides how far up it she goes.
     ship.groundV = v;
@@ -1784,10 +1788,15 @@ function depthUnder(cls, y) {
   return Math.max(0, cls.dive.periscope * 0.6 - y + 0.1);
 }
 
+/** Where a rent of this area is and how far it runs each way, for openHull: torn plating is longer than it is round. */
+function rentAt(z, area) {
+  return { z, r: Math.sqrt(area) + 0.5 };
+}
+
 /** Holed along her bottom: the sea comes in at the full depth she draws. */
-function openBottom(state, ship, cls, where, area) {
-  openHull(state, ship, where, area / 2, 1, cls.hull.draft * 0.95);
-  openHull(state, ship, where, area / 2, -1, cls.hull.draft * 0.95);
+function openBottom(state, ship, cls, where, area, z) {
+  openHull(state, ship, where, area / 2, 1, cls.hull.draft * 0.95, null, { z, r: 3 + area });
+  openHull(state, ship, where, area / 2, -1, cls.hull.draft * 0.95, null, { z, r: 3 + area });
 }
 
 /**
@@ -1839,19 +1848,19 @@ function keelStrike(state, U, L, cu, cl, at, v) {
   // Her bottom, opened along the boat's back.
   const whereU = sectionAt(pu.station);
   damageShip(state, U, L, cu.hp * (0.01 + 0.05 * k) * Math.min(1.5, Math.sqrt(ml / mu) * 2), 'ram', whereU);
-  if (v > 1.5) openBottom(state, U, cu, whereU, 1 + 8 * k);
-  struck(out, U, pu, 'keel', 0.6 + cl.hull.beam * 0.2 * k);
+  if (v > 1.5) openBottom(state, U, cu, whereU, 1 + 8 * k, pu.lz);
+  struck(state, out, U, pu, 'keel', 0.6 + cl.hull.beam * 0.2 * k);
   // And the boat, run down.
   const whereL = sectionAt(pl.station);
   const heavy = Math.min(2, Math.sqrt(mu / ml));
   if (k > 0.55 && mu > ml * 2.5 && cl.hull.length > 40 && !L.cut && L.broke == null) {
     damageShip(state, L, U, cl.hp * 0.4, 'ram', whereL);
     cutHer(state, L, clamp(pl.station, -0.5, 0.5), U.id, 'ram');
-    struck(out, L, pl, 'split', cl.hull.beam);
+    struck(state, out, L, pl, 'split', cl.hull.beam);
   } else {
     damageShip(state, L, U, cl.hp * (0.12 + 0.45 * k) * heavy, 'ram', whereL);
-    openHull(state, L, whereL, 2 + 14 * k, pl.side, cl.hull.draft * 0.5);
-    struck(out, L, pl, 'crush', 1 + cl.hull.beam * 0.3 * k);
+    openHull(state, L, whereL, 2 + 14 * k, pl.side, cl.hull.draft * 0.5, null, rentAt(pl.lz, 2 + 14 * k));
+    struck(state, out, L, pl, 'crush', 1 + cl.hull.beam * 0.3 * k);
   }
   state.events.push({ e: 'collide', a: U.id, b: L.id, x: r(at.x), z: r(at.z), v: r(v), kind: 'keel', out });
 }
@@ -1882,10 +1891,10 @@ function surfaceUnder(state, U, L, cu, cl, at, rise) {
     kind = 'split';
     damageShip(state, L, U, cl.hp * 0.5, 'ram', whereL);
     cutHer(state, L, clamp(pl.station, -0.5, 0.5), U.id, 'ram');
-    struck(out, L, pl, 'split', cl.hull.beam);
+    struck(state, out, L, pl, 'split', cl.hull.beam);
     damageShip(state, U, L, cu.hp * 0.01, 'ram', whereU);
-    openBottom(state, U, cu, whereU, 2);
-    struck(out, U, pu, 'keel', 0.6 + cl.hull.beam * 0.1);
+    openBottom(state, U, cu, whereU, 2, pu.lz);
+    struck(state, out, U, pu, 'keel', 0.6 + cl.hull.beam * 0.1);
   } else {
     // She is lifted, the more the lighter she is against the boat.
     const lift = clamp(rise * Math.sqrt(ml / mu) * 1.6, 0.2, 3);
@@ -1897,11 +1906,11 @@ function surfaceUnder(state, U, L, cu, cl, at, rise) {
       * clamp(lift / cu.hull.beam * 2.2, 0.03, 0.32);
     U.liftTrim = -clamp(pu.lz / half, -1, 1) * clamp(lift / half * 2, 0.005, 0.06);
     damageShip(state, U, L, cu.hp * (0.015 + 0.04 * k) * (light ? 1.4 : 1), 'ram', whereU);
-    openBottom(state, U, cu, whereU, 1 + 6 * k);
-    struck(out, U, pu, 'keel', 0.6 + cl.hull.beam * 0.2 * k);
+    openBottom(state, U, cu, whereU, 1 + 6 * k, pu.lz);
+    struck(state, out, U, pu, 'keel', 0.6 + cl.hull.beam * 0.2 * k);
     damageShip(state, L, U, cl.hp * (0.06 + 0.12 * k) * (light ? 1 : 1.6), 'ram', whereL);
-    openHull(state, L, whereL, 1 + 6 * k, pl.side, cl.hull.draft * 0.4);
-    struck(out, L, pl, 'crush', 1 + cl.hull.beam * 0.25 * k);
+    openHull(state, L, whereL, 1 + 6 * k, pl.side, cl.hull.draft * 0.4, null, rentAt(pl.lz, 1 + 6 * k));
+    struck(state, out, L, pl, 'crush', 1 + cl.hull.beam * 0.25 * k);
   }
   state.events.push({ e: 'collide', a: U.id, b: L.id, x: r(at.x), z: r(at.z), v: r(rise), kind: 'rise', lift: kind, out });
 }
@@ -1962,8 +1971,8 @@ function ramImpact(state, a, b, ca, cb, at, nx, nz) {
     const k = Math.min(1, Math.max(v, vrel) / 12);
     const where = sectionAt(ps.station);
     damageShip(state, S, S === a ? b : a, cs.hp * 0.01 * k, 'ram', where);
-    openBottom(state, S, cs, where, 1 + 5 * k);
-    struck(out, S, ps, 'keel', 0.5 + cs.hull.beam * 0.1 * k);
+    openBottom(state, S, cs, where, 1 + 5 * k, ps.lz);
+    struck(state, out, S, ps, 'keel', 0.5 + cs.hull.beam * 0.1 * k);
   }
   state.events.push({
     e: 'collide', a: a.id, b: b.id, x: r(at.x), z: r(at.z), v: r(Math.max(v, vrel * 0.5)),
@@ -1982,10 +1991,14 @@ function stemWidth(cls) {
 }
 
 /** One ship's share of a collision, for the event: what it did to her and where. */
-function struck(out, ship, p, what, size) {
+function struck(state, out, ship, p, what, size) {
   // Too small to open her: the paint and a dent in the plating, no more.
   if (size < SCRATCH_R && !['cut', 'chop', 'split', 'keel', 'crush'].includes(what)) what = 'scratch';
   out.push({ ship: ship.id, what, lx: r(p.lx), lz: r(p.lz), r: r(size) });
+  // Into her damage book: down her bottom, or on her side about her waterline.
+  const D = shipClass(ship).hull.draft;
+  logHit(state, ship, what === 'scrape' || what === 'scratch' ? 'scrape' : 'ram',
+    { x: p.lx, y: what === 'keel' ? 1 - D : 1 - D * 0.15, z: p.lz });
 }
 
 /**
@@ -2020,7 +2033,7 @@ function ram(state, R, T, cr, ct, pr, pt, v, out) {
     if (f >= 1 && ct.hull.length > 40 && !T.cut && T.broke == null) {
       damageShip(state, T, R, ct.hp * 0.06, 'ram', whereT);
       cutHer(state, T, pt.station, R.id, 'ram');
-      struck(out, T, pt, 'cut', ct.hull.beam);
+      struck(state, out, T, pt, 'cut', ct.hull.beam);
       // Driven right through her magazine, it may well set it off.
       ramMagazine(state, T, R, ct, whereT, 0.55);
     } else {
@@ -2030,8 +2043,8 @@ function ram(state, R, T, cr, ct, pr, pt, v, out) {
       const k = Math.min(1, f);
       const edge = Math.min(2.2, Math.sqrt(margin));
       damageShip(state, T, R, ct.hp * (0.02 + 0.1 * k * k) * Math.min(1.2, edge), 'ram', whereT);
-      openHull(state, T, whereT, 2 + 20 * k * k * edge, pt.side, ct.hull.draft * 0.55);
-      struck(out, T, pt, 'gash', Math.min(stemWidth(cr) * 1.2, 0.5 + Math.min(ct.hull.beam, 40) * 0.12 * k * edge + 1.2 * k));
+      openHull(state, T, whereT, 2 + 20 * k * k * edge, pt.side, ct.hull.draft * 0.55, null, rentAt(pt.lz, 2 + 20 * k * k * edge));
+      struck(state, out, T, pt, 'gash', Math.min(stemWidth(cr) * 1.2, 0.5 + Math.min(ct.hull.beam, 40) * 0.12 * k * edge + 1.2 * k));
       // Only a stem driven deep into her gets as far as her magazine; a dent
       // in her side never does.
       if (k > 0.45) ramMagazine(state, T, R, ct, whereT, 0.35 * k * k * Math.min(1.5, edge));
@@ -2040,8 +2053,8 @@ function ram(state, R, T, cr, ct, pr, pt, v, out) {
     const bowR = sectionAt(pr.station);
     const k = Math.min(1, v / need);
     damageShip(state, R, T, cr.hp * (0.015 + 0.04 * k), 'ram', bowR);
-    if (v > 2) openHull(state, R, bowR, 1 + 4 * k, pr.side, cr.hull.draft * 0.3);
-    struck(out, R, pr, 'dent', 0.5 + stemWidth(cr) * 0.35 * k);
+    if (v > 2) openHull(state, R, bowR, 1 + 4 * k, pr.side, cr.hull.draft * 0.3, null, rentAt(pr.lz, 1 + 4 * k));
+    struck(state, out, R, pr, 'dent', 0.5 + stemWidth(cr) * 0.35 * k);
   } else {
     // The side is the stronger, and her stem is what goes.
     crushBow(state, R, T, cr, pr, v * (1 - margin * 0.8), out);
@@ -2051,8 +2064,8 @@ function ram(state, R, T, cr, ct, pr, pt, v, out) {
     const mass = clamp(Math.sqrt(tonnage(cr) / tonnage(ct)), 0.08, 1);
     const k = Math.min(1, (drive / need) * (0.12 + margin) * mass * 1.6);
     damageShip(state, T, R, ct.hp * (0.002 + 0.05 * k) * (0.3 + 0.7 * mass), 'ram', whereT);
-    if (k > 0.2) openHull(state, T, whereT, 1 + 10 * k * k, pt.side, ct.hull.draft * 0.5);
-    struck(out, T, pt, 'gash', 0.3 + stemWidth(cr) * 0.55 * k);
+    if (k > 0.2) openHull(state, T, whereT, 1 + 10 * k * k, pt.side, ct.hull.draft * 0.5, null, rentAt(pt.lz, 1 + 10 * k * k));
+    struck(state, out, T, pt, 'gash', 0.3 + stemWidth(cr) * 0.55 * k);
     // A heavy ship driven hard into her can still crush her side in as far as
     // her magazine, even if her stem goes too.
     if (k > 0.45) ramMagazine(state, T, R, ct, whereT, 0.4 * k * k * Math.min(1, margin + 0.1));
@@ -2102,10 +2115,10 @@ function headOn(state, a, b, ca, cb, pa, pb, v, out) {
   const where = sectionAt(ps.station);
   damageShip(state, S, W, cs.hp * (0.01 + 0.06 * k) * clamp(Math.sqrt(tonnage(cw) / tonnage(cs)), 0.15, 1), 'ram', where);
   if (k > 0.25) {
-    openHull(state, S, where, 1 + 8 * k, 1, cs.hull.draft * 0.35);
-    openHull(state, S, where, 1 + 8 * k, -1, cs.hull.draft * 0.35);
+    openHull(state, S, where, 1 + 8 * k, 1, cs.hull.draft * 0.35, null, rentAt(ps.lz, 1 + 8 * k));
+    openHull(state, S, where, 1 + 8 * k, -1, cs.hull.draft * 0.35, null, rentAt(ps.lz, 1 + 8 * k));
   }
-  struck(out, S, ps, 'dent', 0.3 + stemWidth(cw) * 0.6 * k);
+  struck(state, out, S, ps, 'dent', 0.3 + stemWidth(cw) * 0.6 * k);
 }
 
 /**
@@ -2122,16 +2135,16 @@ function crushBow(state, R, T, cr, pr, crush, out) {
     const at = pr.station > 0 ? sp.hi - back : sp.lo + back;
     damageShip(state, R, T, cr.hp * 0.05, 'ram', where);
     cutHer(state, R, at, T.id, 'ram');
-    struck(out, R, pr, 'chop', cr.hull.beam);
+    struck(state, out, R, pr, 'chop', cr.hull.beam);
     return;
   }
   // Smashed in: her bow crumpled back on itself and open to the sea.
   const k = Math.min(1, crush / CHOP_V);
   damageShip(state, R, T, cr.hp * (0.03 + 0.11 * k), 'ram', where);
   const open = 2 + 18 * k;
-  openHull(state, R, where, open, 1, cr.hull.draft * 0.45);
-  openHull(state, R, where, open, -1, cr.hull.draft * 0.45);
-  struck(out, R, pr, 'smash', 0.8 + stemWidth(cr) * 0.8 * k);
+  openHull(state, R, where, open, 1, cr.hull.draft * 0.45, null, rentAt(pr.lz, open));
+  openHull(state, R, where, open, -1, cr.hull.draft * 0.45, null, rentAt(pr.lz, open));
+  struck(state, out, R, pr, 'smash', 0.8 + stemWidth(cr) * 0.8 * k);
 }
 
 /** Two sides ground together. Plating opened along both, and nothing worse. */
@@ -2140,8 +2153,8 @@ function scrape(state, a, b, ca, cb, pa, pb, vrel, out) {
   for (const [s, o, c, p] of [[a, b, ca, pa], [b, a, cb, pb]]) {
     const where = sectionAt(p.station);
     damageShip(state, s, o, c.hp * 0.03 * k * Math.sqrt(tonnage(shipClass(o)) / tonnage(c)), 'ram', where);
-    if (vrel > 3) openHull(state, s, where, 1 + 6 * k, p.side, c.hull.draft * 0.3);
-    struck(out, s, p, 'scrape', 0.4 + 1.6 * k * Math.min(1, Math.sqrt(tonnage(shipClass(o)) / tonnage(c))));
+    if (vrel > 3) openHull(state, s, where, 1 + 6 * k, p.side, c.hull.draft * 0.3, null, rentAt(p.lz, 1 + 6 * k));
+    struck(state, out, s, p, 'scrape', 0.4 + 1.6 * k * Math.min(1, Math.sqrt(tonnage(shipClass(o)) / tonnage(c))));
   }
 }
 
@@ -2174,8 +2187,8 @@ export function cutHer(state, ship, at, by = 0, why = 'ram') {
     if (lose.includes(s.k)) {
       c.lost = true;
       c.hp = 0;
-      c.water = 0; c.wP = 0; c.wS = 0;
-      c.holeP = 0; c.holeS = 0; c.inflow = 0; c.holes = []; c.deck = []; c.posArea = 0; c.rent0 = 0;
+      c.water = 0; c.wP = 0; c.wS = 0; c.wZ = null;
+      c.holeP = 0; c.holeS = 0; c.inflow = 0; c.holes = []; c.rents = []; c.deck = []; c.posArea = 0; c.rent0 = 0;
       c.fire = 0; c.burnt = 0; c.deep = 0; c.smoulder = 0;
       continue;
     }
@@ -2193,7 +2206,10 @@ export function cutHer(state, ship, at, by = 0, why = 'ram') {
     openHull(state, ship, open, area, -1, cls.hull.draft * 0.85);
     c.side = 0;
   }
-  ship.hp = hullIntegrity(ship);
+  // What went with the piece is part of what the blow cost her.
+  const left = hullIntegrity(ship);
+  ship.toLog = (ship.toLog || 0) + Math.max(0, ship.hp - left);
+  ship.hp = left;
   // Everything that was standing on the piece that went.
   const gone = (spec) => spec && severed(ship, cls, spec.z || 0);
   ship.turrets.forEach((t) => { if (gone(cls.turrets[t.id])) t.hurt = 3; });
@@ -3891,6 +3907,8 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
     const roof = mountRoof(cls, g.k);
     const through = roof <= 0 || strike >= roof;
     bombOnMount(state, ship, owner, P, g, through, roof);
+    logHit(state, ship, 'bombGun', at.on || { x: at.x, y: (g.s.my ?? fb) + 1, z: at.z },
+      { cal: bore * 1000, by: owner ? owner.id : 0, sec: sectionAt(clamp(at.z / (cls.hull.length / 2), -1, 1), 'deck') });
     if (!ship.alive) return;
     // An enclosed gunhouse takes the burst itself, in it or on its roof, and
     // the deck under it is under its floor and its barbette.
@@ -3955,6 +3973,19 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
   // a storey or so up, or on her deck.
   const y = works ? Math.min(works.top - 0.5, fb + 3) : fb;
   const on = at.on || { x: at.x, y: y + 1, z: at.z };
+  if (!g) {
+    logHit(state, ship, level >= 1 ? 'bomb' : 'bombTop', on,
+      { cal: bore * 1000, by: owner ? owner.id : 0, sec: up && works ? 'works' : cell, lv: level, of: plates.length });
+  } else {
+    // The same bomb: what its burst did going on down, on the entry for it.
+    const h = ship.hitLog && ship.hitLog[ship.hitLog.length - 1];
+    if (h && h.k === 'bombGun') {
+      h.d += ship.toLog || 0; h.lv = level; h.of = plates.length;
+      tallyHurt(ship, 'bomb', ship.toLog || 0);
+      ship.toLog = 0;
+      (ship.logAgain || (ship.logAgain = {}))[h.i] = 1;
+    }
+  }
   state.events.push({
     e: 'bombPen', ship: ship.id, x: r(ship.x + w.x), y: r(y), z: r(ship.z + w.z),
     // Where on her, in her own frame: she steams on while the bomb falls.
@@ -3995,11 +4026,11 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
   let bottom = 0;
   if (deep && blast >= BOMB_BOTTOM) {
     openHull(state, ship, cell, Math.min(16, 3 + blast * 0.18) * (0.7 + state.rng() * 0.6), side,
-      cls.hull.draft * (0.6 + state.rng() * 0.3));
+      cls.hull.draft * (0.6 + state.rng() * 0.3), null, rentAt(at.z, 9));
     bottom = 2;
   } else if (deep && blast >= BOMB_SPRING && state.rng() < (blast - BOMB_SPRING) / (BOMB_BOTTOM - BOMB_SPRING) * 0.8 + 0.2) {
     openHull(state, ship, cell, (0.4 + (blast - BOMB_SPRING) * 0.08) * (0.7 + state.rng() * 0.6), side,
-      cls.hull.draft * (0.7 + state.rng() * 0.25));
+      cls.hull.draft * (0.7 + state.rng() * 0.25), null, rentAt(at.z, 4));
     bottom = 1;
   }
   if (bottom) state.events.push({ e: 'bombFlood', ship: ship.id, at: cell, how: bottom, ...stamp });
@@ -4615,6 +4646,7 @@ function bulletIntoShip(state, b, s, cls, cx, cy, cz, at) {
     cy > 12 ? 'superstructure' : 'belt');
   damageShip(state, s, owner, b.hurt, 'he', where);
   hurtFlak(state, s, cls, { x: l.x, y: cy, z: l.z }, b.hurt);
+  logHit(state, s, 'strafe', at, { cal: b.cal, by: b.owner, sec: where });
   state.events.push({
     e: 'airHit', x: r(cx), y: r(cy), z: r(cz), air: 0, ship: s.id, ...onHer(at),
   });
@@ -8556,6 +8588,9 @@ function overSea(px, py, pz, q) {
   return [{ x: px, y: py, z: pz }, { x: lerp(px, q.x, f), y: lerp(py, q.y, f), z: lerp(pz, q.z, f) }];
 }
 
+/** To the centimetre. */
+const r2 = (v) => Math.round(v * 100) / 100;
+
 /** Where on her something struck, for the wire: her own frame, to the centimetre, so it is drawn on her. */
 const onHer = (l) => ({ lx: Math.round(l.x * 100) / 100, ly: Math.round(l.y * 100) / 100, lz: Math.round(l.z * 100) / 100 });
 
@@ -8850,7 +8885,13 @@ export function nukeBlast(state, x, y, z, sh = null, kt = NUKE.kt) {
  * burst of her breath does at a distance.
  */
 const MONSTER_HOOKS = {
-  damageShip: (...a) => damageShip(...a),
+  // And into her damage book, at the place that was torn when one was.
+  damageShip: (state, t, by, amount, kind, ...a) => {
+    damageShip(state, t, by, amount, kind, ...a);
+    const torn = t.tornAt && t.tornAt.t === state.t ? t.tornAt : null;
+    if (kind === 'nuke') { if (t.lastBlow > 0) logHit(state, t, 'nuke', null, { by: by ? by.id : 0 }); }
+    else if (t.toLog > 0) logHit(state, t, 'monster', torn, { by: by ? by.id : 0 });
+  },
   nukeBlast: (...a) => nukeBlast(...a),
   mayHurt: (...a) => mayHurt(...a),
   founder: (...a) => founder(...a),
@@ -8950,6 +8991,7 @@ function monsterTear(state, t, mo, how) {
   // Over her deck edge it is her upperworks that comes away: no sea comes in
   // through that.
   const upper = !claw && ly > fb + 1;
+  t.tornAt = { x: lx, y: ly + 1, z: lz, t: state.t };
   const where = upper ? 'works' : sectionAt(clamp(lz / half, -1, 1), 'deck');
   if (!upper && t.sections && t.sections[where]) {
     openHull(state, t, where, rad * rad * (claw ? 0.5 : 0.3), lx >= 0 ? 1 : -1,
@@ -9197,7 +9239,10 @@ function stepNukes(state, dt) {
       // Monster One takes somebody else's burst as she takes anything (see
       // monsterHurt), and her own not at all; it neither burns nor shoves her.
       if (cls.monster) {
-        if (n.by !== s.id) damageShip(state, s, null, cls.hp * nukeBite(d, n.land, k), 'nuke');
+        if (n.by !== s.id) {
+          damageShip(state, s, null, cls.hp * nukeBite(d, n.land, k), 'nuke');
+          if (s.lastBlow > 0) logHit(state, s, 'nuke', null);
+        }
         continue;
       }
       // Her breath's work is hers, in the book.
@@ -9210,6 +9255,7 @@ function stepNukes(state, dt) {
       const bite = nukeBite(d, n.land, k) * deep * lee;
       if (bite <= 0) continue;
       damageShip(state, s, src, cls.hp * bite, 'nuke');
+      if (s.lastBlow > 0) logHit(state, s, 'nuke', null, { by: src ? src.id : 0 });
       if (s.alive) blastMounts(state, s, cls, n, bite);
       if (s.alive) {
         // Everything on her upper deck that will burn is alight.
@@ -9307,7 +9353,10 @@ function stepNukes(state, dt) {
         // The blow of it against her side, which a big enough sea is on its
         // own: plates started, frames buckled, boats and rafts gone.
         const slam = Math.min(0.18, Math.max(0, h - 6) / 160);
-        if (slam > 0) damageShip(state, s, null, cls.hp * slam, 'wave');
+        if (slam > 0) {
+          damageShip(state, s, null, cls.hp * slam, 'wave');
+          if (s.lastBlow > 0) logHit(state, s, 'wave', null);
+        }
         if (over > 0 && s.alive) {
           damageShip(state, s, null, cls.hp * Math.min(0.25, over * 0.012), 'flood');
           // And what green water sweeping her deck takes with it.
@@ -9658,6 +9707,7 @@ export function magazineFire(state, ship, where, owner, bore = 0) {
   }
   startFire(state, ship, 'works', Math.min(1, 0.45 * k));
   damageShip(state, ship, owner, cls.hp * Math.min(0.2, 0.07 * k), 'cook', where);
+  logHit(state, ship, 'cook', inLength(cls, where, 1 - cls.hull.draft * 0.3), { by: owner ? owner.id : 0, sec: where });
   if (!ship.alive) return;
   openHull(state, ship, where, (4 + state.rng() * 6) * k, state.rng() < 0.5 ? 1 : -1, -cls.hull.draft * 0.2);
   // Every mounting it fed is out while the handling rooms under it burn.
@@ -9704,6 +9754,7 @@ export function detonate(state, ship, where, owner, { force = false, bore = 0 } 
   c.hp = 0;
   ship.hp = hullIntegrity(ship);
   damageShip(state, ship, owner, gone + cls.hp * 0.34, 'magazine', where);
+  logHit(state, ship, 'magazine', inLength(cls, where, 1 - cls.hull.draft * 0.5), { by: owner ? owner.id : 0, sec: where });
   // A magazine going up is the one thing that breaks her outright, there and
   // then, at the magazine.
   const sec = SECTIONS.find((q) => q.k === where);
@@ -9724,6 +9775,7 @@ export function detonate(state, ship, where, owner, { force = false, bore = 0 } 
   openHull(state, ship, where, open, 1, cls.hull.draft * 0.9);
   openHull(state, ship, where, open, -1, cls.hull.draft * 0.9);
   c.side = 0;
+  openBulkheads(ship, cls, where);
   // And in the compartments either side of it, because a bulkhead next to a
   // magazine that has gone is not a bulkhead any more.
   const at = SECTIONS.findIndex((q) => q.k === where);
@@ -10124,6 +10176,7 @@ function readyUse(state, ship, cls, g, owner, depth) {
   const at = { x: g.s.x || 0, y, z: g.s.z };
   const where = sectionAt(clamp(at.z / half, -1, 1), (g.s.my ?? deckY) > deckY + 3 ? 'superstructure' : 'deck');
   damageShip(state, ship, owner, cls.hp * clamp(0.01 + g.bore * 0.08, 0.012, 0.045), 'cook', where);
+  logHit(state, ship, 'cook', { x: at.x, y: y + 1, z: at.z }, { cal: g.bore * 1000, by: owner ? owner.id : 0, sec: where });
   if (!ship.alive) return;
   startFire(state, ship, where, 0.3);
   ship.fires = burningCount(ship);
@@ -10362,6 +10415,8 @@ export function resolveShellHit(state, sh, target, cx, cz, cy, on = null) {
   // what that plate was worth at the angle it met it, where it stopped, and
   // the strike in her own frame -- where on her and which way it was going.
   const lv = worldToLocal(sh.vx, sh.vz, target.heading);
+  logHit(state, target, sh.rocket && HOLING.has(kind) ? 'rocket' : kind, { x: l.x, y: on ? l.y : cy + 1, z: l.z },
+    { cal: sh.caliber, by: sh.owner, sec: where });
   state.events.push({
     e: 'hit', kind, part: sec.part,
     x: cx, y: cy, z: cz, cal: sh.caliber,
@@ -11021,6 +11076,8 @@ function stepTorpedoes(state, dt) {
         if (!tp.aerial && !tp.kaiten && tp.age <= TORP_ARM_TIME) {
           // A dud: it hits her and that is all. Her plating is dented, the
           // fish breaks up against her side, and nobody is any the worse.
+          const ld = worldToLocal(tp.x - target.x, tp.z - target.z, target.heading);
+          logHit(state, target, 'dud', { x: ld.x, y: 1 - Math.min(3, cls.hull.draft * 0.5), z: ld.z }, { cal: 533, by: tp.owner });
           state.events.push({ e: 'torpDud', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner });
           hit = true;
           break;
@@ -11058,8 +11115,13 @@ function stepTorpedoes(state, dt) {
         // A Kaiten's ton and a half of explosive opens as much more of her
         // as it carries more than a Mark 14 (see TORPEDOES in torpedoes.js).
         const rent = tp.kaiten ? tp.damage / torpedoDamage('mk14') : 1;
-        openHull(state, target, hole,
-          (34 + state.rng() * 30) * TORP_RENT * (1 - reduction) * rent, side, 4 + state.rng() * 2.5);
+        const gone = (34 + state.rng() * 30) * TORP_RENT * (1 - reduction) * rent;
+        const under = 4 + state.rng() * 2.5;
+        // The room it makes runs a good way along her, and the bulkheads
+        // either end of it are started or gone: two or three of her spaces
+        // are open to the sea for one torpedo.
+        openHull(state, target, hole, gone, side, under, null, { z: lt.z, r: 2 + Math.sqrt(gone) });
+        logHit(state, target, 'torpedo', { x: lt.x, y: 1 - Math.min(under, cls.hull.draft * 0.85), z: lt.z }, { cal: 533, by: tp.owner, sec: hole });
         if (owner) owner.ribbons.torps++;
         state.events.push({ e: 'torpHit', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner, ...(tp.aerial ? { air: 1 } : {}),
           lx: r(lt.x), lz: r(lt.z),
@@ -11914,12 +11976,13 @@ function missileHit(state, m, K, t, cls, on) {
   // Unburnt fuel: a missile's own tanks go up with her.
   if (state.rng() < K.fire * 0.6) startFire(state, t, 'works', 0.3);
   if (skims) {
-    openHull(state, t, where, 6 + state.rng() * 6, lt.x >= 0 ? 1 : -1, 0.5 + state.rng());
+    openHull(state, t, where, 6 + state.rng() * 6, lt.x >= 0 ? 1 : -1, 0.5 + state.rng(), null, rentAt(lt.z, 9));
   } else if (where !== 'works') {
     // Down through her deck.
     holeDeck(state, t, where, 7, { x: lt.x, z: lt.z });
   }
   if (owner) owner.ribbons.hits++;
+  logHit(state, t, 'missile', on, { by: m.owner, sec: where });
   state.events.push({
     e: 'mslHit', x: r(m.x), y: r(Math.max(1, m.y)), z: r(m.z), k: m.kind, victim: t.id, owner: m.owner, i: m.id, ...onHer(on),
   });
@@ -13299,10 +13362,15 @@ function burstCharge(state, c) {
     if (d < c.lethal) {
       const side = l.x >= 0 ? 1 : -1;
       openHull(state, target, where, (14 + state.rng() * 20) * (boat ? 1 : 0.4),
-        side, Math.max(1, cls.hull.draft * 0.8));
+        side, Math.max(1, cls.hull.draft * 0.8), null, rentAt(l.z, 14));
       wreckContents(state, target, where, 0.53, 'depthCharge',
         { x: l.x, y: -cls.hull.draft * 0.6, z: l.z });
     }
+    // Where on her it was nearest: her side or her bottom, abreast of it.
+    logHit(state, target, 'depth', {
+      x: clamp(l.x, -cls.hull.beam * 0.5, cls.hull.beam * 0.5), z: clamp(l.z, -cls.hull.length * 0.48, cls.hull.length * 0.48),
+      y: 1 - (c.y < keel ? cls.hull.draft : clamp(top - c.y, 0, cls.hull.draft)),
+    }, { by: c.owner, sec: where });
     if (owner && owner.team !== target.team && boat) owner.ribbons.torps++;
     state.events.push({
       e: 'dcHit', x: c.x, y: c.y, z: c.z, victim: target.id, owner: c.owner,
@@ -16199,12 +16267,13 @@ function ramShip(state, p, s, cls) {
     const deep = y < 1
       ? cls.hull.draft * (0.35 + state.rng() * 0.45)
       : Math.max(0.5, cls.hull.draft * 0.2 * state.rng());
-    openHull(state, s, where, area, side, deep);
+    openHull(state, s, where, area, side, deep, null, rentAt(l.z, area));
   }
   // And the fuel. There is always a fire: that is what an aeroplane is mostly
   // made of once the tanks go.
   startFire(state, s, where, armed ? 0.9 : 0.6);
 
+  logHit(state, s, 'crash', { x: l.x, y: y + 1, z: l.z }, { by: p.owner, sec: where });
   state.events.push({
     e: 'ram', ship: s.id, team: p.team, i: p.id,
     x: r(p.x), y: r(y), z: r(p.z), h: Math.round(p.heading * 100) / 100, v: Math.round(speed),
@@ -16305,9 +16374,10 @@ function wreckIntoShip(state, f, s, cls) {
     { x: l.x, y, z: l.z });
   if (y < 9) {
     const area = (f.heavy ? 6 : 2) + state.rng() * (armed ? 8 : 4);
-    openHull(state, s, where, area, side, Math.max(0.5, cls.hull.draft * 0.25 * state.rng()));
+    openHull(state, s, where, area, side, Math.max(0.5, cls.hull.draft * 0.25 * state.rng()), null, rentAt(l.z, area));
   }
   startFire(state, s, where, f.heavy || armed ? 0.85 : 0.5);
+  logHit(state, s, 'crash', { x: l.x, y: y + 1, z: l.z }, { by: f.owner || 0, sec: where });
   state.events.push({
     e: 'wreckHit', ship: s.id, f: f.id, i: f.from, team: f.team, heavy: f.heavy ? 1 : 0,
     x: r(f.x), y: r(y), z: r(f.z), armed: armed ? 1 : 0, dmg: Math.round(dmg), tk: state.tick,
@@ -22180,6 +22250,7 @@ function cookOff(state, ship, where) {
   // cooked off once has less left in it to go off again.
   c.burnt = COOK_OFF * 0.45;
   damageShip(state, ship, null, cls.hp * 0.05, 'cook', where);
+  logHit(state, ship, 'cook', inLength(cls, where, 1 + freeboardOf(cls)), { sec: where });
   if (!ship.alive) return;
   // A hole, above the waterline where the fire was rather than below it.
   openHull(state, ship, where, 3 + state.rng() * 5,
@@ -22282,9 +22353,15 @@ export function holeHead(state, ship, h) {
 /** How fast a wave's pressure dies away with depth, per metre. */
 const WAVE_DECAY = 0.14;
 
-export function openHull(state, ship, where, area, side, depth, at = null) {
+export function openHull(state, ship, where, area, side, depth, at = null, spot = null) {
   const c = ship.sections[where];
   if (!c || area <= 0) return;
+  // The bulkheads near enough to it go with the plating: started, buckled or
+  // blown clean through, by how big the hole is and how close it came.
+  if (at || spot) {
+    const r = Math.sqrt(area / Math.PI);
+    strainBulkheads(ship, shipClass(ship), (at || spot).z, spot ? spot.r * 1.25 : r * 1.5 + 1, clamp(area / 30, 0, 0.6));
+  }
   const first = c.holeP + c.holeS < 0.01;
   if (side < 0) c.holeP += area; else c.holeS += area;
   // A hole that is somewhere in particular on her -- a shell's, with the
@@ -22326,6 +22403,12 @@ export function openHull(state, ship, where, area, side, depth, at = null) {
   // How big it was when it was made, which is what decides how far her
   // parties can close it. See closable.
   c.rent0 = (c.rent0 || 0) + area;
+  // And how far along her it runs, where that is known (`spot`: its middle and
+  // half its length): the sea comes into the spaces it opened, and not into
+  // the ones either side of them. One with no place opens the whole length.
+  const rents = c.rents || (c.rents = []);
+  if (rents.length < 12) rents.push(spot ? { z: spot.z, r: spot.r, a: area } : { a: area });
+  else rents[rents.length - 1].a += area;
   // How far below her waterline the hole is, so the head of water over it can
   // be worked out. Holes above the waterline are recorded at a negative depth
   // and only start drawing when she has settled onto them.
@@ -22479,10 +22562,86 @@ function sectionMidZ(cls, s) {
  * the world, whichever way she is lying, so a hole on her low side has more of
  * it over it than one on her high side.
  */
-function innerLevelY(ship, cls, c, vol, zc) {
+function innerLevelY(ship, cls, water, vol, zc) {
   const D = cls.hull.draft;
-  const L = vol > 0 ? (c.water / vol) * D : 0;
+  const L = vol > 0 ? (water / vol) * D : 0;
   return hullPointY(ship, 0, 1 - D + L, zc);
+}
+
+/**
+ * The water in each of her watertight compartments, in cubic metres, bow to
+ * stern (see bulkheads.js), kept in step with what is in each of the lengths
+ * she is counted in (`c.water`): the pumps, the parties and the dockyard work
+ * on a length, and what they take out of it comes out of the spaces in it.
+ */
+export function cellWater(ship, cls) {
+  const C = compartmentsOf(cls);
+  const W = ship.cells && ship.cells.length === C.cells.length ? ship.cells : (ship.cells = C.cells.map(() => 0));
+  for (const k in C.by) {
+    const c = ship.sections[k];
+    const ids = C.by[k];
+    let sum = 0;
+    for (const i of ids) sum += W[i];
+    const over = c.water - sum;
+    if (Math.abs(over) < 1e-7) continue;
+    if (!(c.water > 0)) { for (const i of ids) W[i] = 0; continue; }
+    if (over < 0) { for (const i of ids) W[i] *= c.water / sum; continue; }
+    for (const i of ids) W[i] += over * C.cells[i].share;
+  }
+  return W;
+}
+
+/**
+ * What a blow does to the bulkheads within reach of it: `reach` metres either
+ * way, `force` nought to one. A bulkhead's hurt (`ship.bhd`) runs from sound,
+ * through weeping at every seam, to standing open; her parties shore it (see
+ * stepParties).
+ */
+export function strainBulkheads(ship, cls, z, reach, force) {
+  if (!(force > 0) || cls.monster) return;
+  const heads = compartmentsOf(cls).heads;
+  for (const h of heads) {
+    const d = Math.abs(h.z - z) / reach;
+    if (d >= 1) continue;
+    const B = ship.bhd || (ship.bhd = heads.map(() => 0));
+    B[h.i] = Math.min(1, B[h.i] + force * (1 - d * d));
+  }
+}
+
+/** Every bulkhead of one length of her, and those at its ends, standing open: what is left after a magazine. */
+function openBulkheads(ship, cls, k) {
+  const C = compartmentsOf(cls);
+  const B = ship.bhd || (ship.bhd = C.heads.map(() => 0));
+  for (const h of C.heads) if (C.cells[h.a].sec === k || C.cells[h.b].sec === k) B[h.i] = 1;
+}
+
+/** How much hurt a bulkhead takes before it stops weeping and starts to open. */
+export const BULKHEAD_OPENS = 0.35;
+
+/** How open a bulkhead that has been hurt this much is, nought to one. */
+function bulkheadGap(hurt) {
+  if (!(hurt > 0.05)) return 0;
+  return hurt <= BULKHEAD_OPENS ? SEEP * (hurt / BULKHEAD_OPENS)
+    : SEEP + (1 - SEEP) * ((hurt - BULKHEAD_OPENS) / (1 - BULKHEAD_OPENS)) ** 2;
+}
+
+/** The worst of her hurt bulkheads, for a party to shore, or null: which, and which length it is in. */
+function worstBulkhead(ship, cls) {
+  if (!ship.bhd) return null;
+  let best = -1;
+  for (let i = 0; i < ship.bhd.length; i++) if (ship.bhd[i] > 0.05 && (best < 0 || ship.bhd[i] > ship.bhd[best])) best = i;
+  if (best < 0) return null;
+  const C = compartmentsOf(cls);
+  const k = C.cells[C.heads[best].a].sec;
+  return ship.sections[k].lost ? null : { i: best, k };
+}
+
+/** Which of these spaces a hole at `z` reaching `r` metres each way opens. */
+function spacesAlong(C, ids, z, r) {
+  const out = [];
+  for (const i of ids) if (C.cells[i].z1 > z - r && C.cells[i].z0 < z + r) out.push(i);
+  if (!out.length) out.push(z > C.cells[ids[0]].z1 ? ids[0] : ids[ids.length - 1]);
+  return out;
 }
 
 /**
@@ -22494,12 +22653,20 @@ function innerLevelY(ship, cls, c, vol, zc) {
  * list and her trim and lifted and dropped by the waves the same way.
  */
 function openings(ship, cls, s, c) {
+  const C = compartmentsOf(cls);
+  const ids = C.by[s.k];
   const out = [];
   const B = cls.hull.beam;
   const D = cls.hull.draft;
-  const zc = sectionMidZ(cls, s);
-  for (const h of c.holes || []) if (h.a > 0) out.push(h);
-  for (const h of c.deck || []) if (h.a > 0) out.push(h);
+  // `i` is which of her watertight spaces it lets the sea into: a hole across
+  // a bulkhead lets it into both.
+  const place = (h) => {
+    if (!(h.a > 0)) return;
+    const into = ids.length > 1 ? spacesAlong(C, ids, h.z, Math.sqrt(h.a / Math.PI) * 0.8) : ids;
+    for (const i of into) out.push({ x: h.x, y: h.y, z: h.z, a: h.a / into.length, i });
+  };
+  for (const h of c.holes || []) place(h);
+  for (const h of c.deck || []) place(h);
   const rent = Math.max(0, c.holeP + c.holeS - (c.posArea || 0));
   if (rent > 0) {
     const depth = c.holeY ?? 1;
@@ -22507,8 +22674,22 @@ function openings(ship, cls, s, c) {
     const x = depth > D * 0.75 ? B * 0.22 : B * 0.5;
     const both = c.holeP + c.holeS;
     const pShare = both > 0 ? c.holeP / both : 0.5;
-    if (pShare > 0) out.push({ x: -x, y: 1 - depth, z: zc, a: rent * pShare });
-    if (pShare < 1) out.push({ x, y: 1 - depth, z: zc, a: rent * (1 - pShare) });
+    // How the rents she has are spread over the spaces in this length.
+    const on = ids.map(() => 0);
+    let all = 0;
+    for (const q of c.rents || []) {
+      all += q.a;
+      if (q.z === undefined) { ids.forEach((i, k) => { on[k] += q.a * C.cells[i].share; }); continue; }
+      const into = spacesAlong(C, ids, q.z, q.r);
+      for (const i of into) on[i - ids[0]] += q.a / into.length;
+    }
+    ids.forEach((i, k) => {
+      const f = all > 0 ? on[k] / all : C.cells[i].share;
+      if (!(f > 0)) return;
+      const z = C.cells[i].zc;
+      if (pShare > 0) out.push({ x: -x, y: 1 - depth, z, a: rent * f * pShare, i });
+      if (pShare < 1) out.push({ x, y: 1 - depth, z, a: rent * f * (1 - pShare), i });
+    });
   }
   return out;
 }
@@ -22531,6 +22712,8 @@ function stepFlooding(state, ship, dt) {
   // at it. So it buys her time and nothing else. See useRepair.
   const shored = 1 - 0.72 * clamp(ship.shored || 0, 0, 1);
   let took = 0;
+  const C = compartmentsOf(cls);
+  const W = cellWater(ship, cls);
   for (const s of SECTIONS) {
     if (s.from === null) continue;
     const c = ship.sections[s.k];
@@ -22550,21 +22733,37 @@ function stepFlooding(state, ship, dt) {
     // water starts and where it stays worst.
     const wrecked = 1 - clamp(c.hp / c.max, 0, 1);
     const worse = (1 + wrecked * 1.5) * shored;
-    const zc = sectionMidZ(cls, s);
-    const inner = innerLevelY(ship, cls, c, vol, zc);
     // Each opening asked separately, where it is: the sea over it this
     // instant -- her settling, her list, her trim and the waves running along
-    // her all in it -- against the water already inside standing over it.
-    let rate = 0;
-    for (const h of openings(ship, cls, s, c)) {
-      const sea = holeHead(state, ship, h);
-      const own = inner - hullPointY(ship, h.x, h.y, h.z);
-      rate += orificeFlow(h.a * worse, sea, own);
-    }
-    if (rate > 0) {
-      const q = Math.min(Math.max(0, cap - c.water), rate * dt);
-      if (q > 0) {
-        c.water += q; took += q; c.inflow = q / dt; c.making = q / dt;
+    // her all in it -- against the water already standing over it inside, in
+    // the space it opens into and no other. A hole floods the space behind it
+    // as far as the bulkheads each end of that space, and there it stops, for
+    // as long as they hold.
+    const open = openings(ship, cls, s, c);
+    if (open.length) {
+      const rate = {};
+      for (const h of open) {
+        const q = C.cells[h.i];
+        const sea = holeHead(state, ship, h);
+        const own = innerLevelY(ship, cls, W[h.i], vol * q.share, q.zc) - hullPointY(ship, h.x, h.y, h.z);
+        rate[h.i] = (rate[h.i] || 0) + orificeFlow(h.a * worse, sea, own);
+      }
+      let net = 0;
+      let came = 0;
+      for (const i in rate) {
+        const v = rate[i];
+        // In, or running back out of her where the water inside stands higher
+        // than the sea over the hole it is running out of.
+        const q = v > 0 ? Math.min(Math.max(0, cap * C.cells[i].share - W[i]), v * dt) : -Math.min(W[i], -v * dt);
+        W[i] += q;
+        net += q;
+        if (q > 0) came += q;
+      }
+      if (net || came) {
+        c.water = Math.max(0, c.water + net);
+        took += came;
+        c.inflow = net / dt;
+        c.making = came / dt;
         // The first of the sea into a dry compartment: that is when her
         // bridge hears she is flooding, not when the hole was made.
         if (!c.wet && c.making > FLOOD_MAKING) {
@@ -22572,11 +22771,6 @@ function stepFlooding(state, ship, dt) {
           state.events.push({ e: 'flood', ship: ship.id, at: s.k });
         }
       }
-    } else if (rate < 0) {
-      // Running back out of her, where the water inside stands higher than
-      // the sea over the hole it is running out of.
-      const q = Math.min(c.water, -rate * dt);
-      if (q > 0) { c.water -= q; c.inflow = -q / dt; }
     }
     // And it puts the fire out, which is the one good thing about it. The
     // water is in the bottom of the compartment, which is where the fire is,
@@ -22605,29 +22799,31 @@ function stepFlooding(state, ship, dt) {
   // The water runs downhill: it goes from whichever side stands higher in the
   // world, so a ship down by the head has the sea running forward through her
   // until the levels stand even, and the low end fills first.
+  //
+  // Every bulkhead she has, one after another: what has become of the
+  // structure round it, and what has been done to that bulkhead in particular
+  // (see strainBulkheads), whichever is the worse.
   const D = cls.hull.draft;
-  for (let i = 0; i < SECTIONS.length - 1; i++) {
-    const a = SECTIONS[i];
-    const bb = SECTIONS[i + 1];
-    if (a.from === null || bb.from === null) continue;
-    const ca = ship.sections[a.k];
-    const cb = ship.sections[bb.k];
+  for (const h of C.heads) {
+    const wa = W[h.a], wb = W[h.b];
+    if (wa <= 0 && wb <= 0) continue;
+    const qa = C.cells[h.a], qb = C.cells[h.b];
+    const ca = ship.sections[qa.sec];
+    const cb = ship.sections[qb.sec];
     // A compartment that has been cut off her is not there to flood into.
     if (ca.lost || cb.lost) continue;
-    if (ca.water <= 0 && cb.water <= 0) continue;
     const worst = Math.min(ca.hp / ca.max, cb.hp / cb.max);
     const gap = Math.max(worst <= 0.25 ? 1 - worst * 4 : 0,
-      SEEP * clamp((0.85 - worst) / 0.6, 0, 1));
+      SEEP * clamp((0.85 - worst) / 0.6, 0, 1),
+      ship.bhd ? bulkheadGap(ship.bhd[h.i]) * shored : 0);
     if (gap <= 0) continue;
-    const va = sectionVolume(cls, a.k);
-    const vb = sectionVolume(cls, bb.k);
+    const va = sectionVolume(cls, qa.sec) * qa.share;
+    const vb = sectionVolume(cls, qb.sec) * qb.share;
     if (!va || !vb) continue;
-    // The bulkhead between them, and the level each side of it there.
-    const zb = (a.from + bb.to) / 2 * cls.hull.length * 0.5;
-    const ya = innerLevelY(ship, cls, ca, va, zb);
-    const yb = innerLevelY(ship, cls, cb, vb, zb);
-    // How far up the bulkhead the water stands each side of it.
-    const foot = hullPointY(ship, 0, 1 - D, zb);
+    // The level each side of it, there, and how far up it that stands.
+    const ya = innerLevelY(ship, cls, wa, va, h.z);
+    const yb = innerLevelY(ship, cls, wb, vb, h.z);
+    const foot = hullPointY(ship, 0, 1 - D, h.z);
     const head = Math.max(0, ya - foot) - Math.max(0, yb - foot);
     if (Math.abs(head) < 0.02) continue;
     const area = gap * cls.hull.beam * D * BREACH_AREA;
@@ -22635,10 +22831,11 @@ function stepFlooding(state, ship, dt) {
     // No further than the two standing level, and no more than there is.
     const level = Math.abs(head) / (D / va + D / vb);
     move = Math.sign(move) * Math.min(Math.abs(move), level);
-    move = clamp(move, -Math.min(cb.water, Math.max(0, sectionCapacity(cls, a.k) - ca.water)),
-      Math.min(ca.water, Math.max(0, sectionCapacity(cls, bb.k) - cb.water)));
-    ca.water -= move;
-    cb.water += move;
+    move = clamp(move, -Math.min(wb, Math.max(0, sectionCapacity(cls, qa.sec) * qa.share - wa)),
+      Math.min(wa, Math.max(0, sectionCapacity(cls, qb.sec) * qb.share - wb)));
+    W[h.a] -= move;
+    W[h.b] += move;
+    if (ca !== cb) { ca.water = Math.max(0, ca.water - move); cb.water = Math.max(0, cb.water + move); }
   }
 
   // The pumps, if they have been got going -- which takes a second call-away;
@@ -22665,6 +22862,7 @@ function stepFlooding(state, ship, dt) {
       c.inflow = (c.inflow || 0) - q / dt;
     }
     ship.flooding = floodedCount(ship);
+    cellWater(ship, cls);
   }
 
   // Where it all ends up, port and starboard: derived from how much there is
@@ -22690,6 +22888,14 @@ function stepFlooding(state, ship, dt) {
     const cf = clamp(c.cf || 0, 0, 1);
     c.wP = wp + (c.water / 2 - wp) * cf;
     c.wS = ws + (c.water / 2 - ws) * cf;
+    // And how far along her: at the middle of the water, in whichever of the
+    // spaces here it is in, which is what trims her. See floodWater.
+    c.wZ = null;
+    if (c.water > 0 && C.by[s.k].length > 1) {
+      let m = 0;
+      for (const i of C.by[s.k]) m += W[i] * C.cells[i].zc;
+      c.wZ = m / c.water / C.half;
+    }
   }
   // Counted afresh every step, whichever way the water went: in through her
   // holes, out through them, onward through a bulkhead, or out by her pumps.
@@ -23025,6 +23231,7 @@ function flashOff(state, ship, k) {
   const c = ship.sections[k];
   c.flashT = state.t;
   damageShip(state, ship, null, cls.hp * (0.008 + state.rng() * 0.008), 'cook', k);
+  logHit(state, ship, 'cook', inLength(cls, k, 1 + freeboardOf(cls)), { sec: k });
   if (!ship.alive) return;
   // The fire it throws about, and the depth it drives the fire to.
   c.fire = Math.min(1, c.fire + 0.08);
@@ -23588,7 +23795,8 @@ export function floodWater(ship) {
     // the compartment that is still on her, if it was cut through.
     const a = Math.max(s.from, sp.lo);
     const b = Math.min(s.to, sp.hi);
-    moment += w * ((b > a ? (a + b) / 2 : (s.from + s.to) / 2) - mid);
+    const at = c.wZ != null ? clamp(c.wZ, Math.min(a, b), Math.max(a, b)) : b > a ? (a + b) / 2 : (s.from + s.to) / 2;
+    moment += w * (at - mid);
   }
   return { total, port, stbd, moment };
 }
@@ -23703,6 +23911,88 @@ export function hullIntegrity(ship) {
   return hp;
 }
 
+/** Add to what one source of damage has cost her, in hit points. */
+function tallyHurt(ship, by, amount) {
+  const T = ship.hurtBy || (ship.hurtBy = {});
+  T[by] = (T[by] || 0) + amount;
+}
+
+/** Kinds that come many to the second, kept as one entry a place with a count. */
+const RAKED = new Set(['strafe', 'monster', 'scrape']);
+/** How near another of the same it has to land, metres, and how soon after, seconds, to be the same entry. */
+const RAKE_NEAR = 3.5;
+const RAKE_SOON = 25;
+
+/**
+ * Write a hit in her damage book: what it was, exactly where on her it struck
+ * and what it cost her. Called where the blow is struck, once its damage has
+ * been done, for every last thing that strikes a ship; see hitlog.js.
+ *
+ * `at` is the point in her own frame, or null for what takes the whole of her
+ * (a nuclear burst, a great wave). `more`: `cal` its calibre in millimetres,
+ * `by` whose it was, `sec` the length of her that took it, `lv` and `of` how
+ * many of her decks a bomb got through.
+ */
+export function logHit(state, ship, kind, at, more = {}) {
+  const cls = shipClass(ship);
+  const K = HIT_KINDS[kind];
+  if (!K) return null;
+  const counted = K.by === 'cook' || K.by === 'magazine' || K.by === 'ground' || K.by === 'nuke' || K.by === 'wave';
+  const dmg = counted ? ship.lastBlow || 0 : ship.toLog || 0;
+  if (counted) ship.lastBlow = 0;
+  else { ship.toLog = 0; tallyHurt(ship, K.by, dmg); }
+  const log = ship.hitLog || (ship.hitLog = []);
+  const p = at ? { x: r2(at.x), y: r2(at.y), z: r2(at.z) } : { x: null, y: null, z: null };
+  if (RAKED.has(kind)) {
+    for (let i = log.length - 1; i >= 0 && i >= log.length - 60; i--) {
+      const q = log[i];
+      if (q.k !== kind || (q.x === null) !== !at || state.t - q.t > RAKE_SOON) continue;
+      if (at && Math.hypot(q.x - at.x, q.y - at.y, q.z - at.z) > RAKE_NEAR) continue;
+      q.n++; q.d += dmg; q.t = state.t;
+      (ship.logAgain || (ship.logAgain = {}))[q.i] = 1;
+      return q;
+    }
+  }
+  const sec = more.sec || (at ? sectionAt(clamp(at.z / (cls.hull.length * 0.5), -1, 1)) : null);
+  const h = {
+    i: (ship.logN = (ship.logN || 0) + 1), k: kind, ...p, d: dmg, c: Math.round(more.cal || 0),
+    s: sec, q: at ? cellAt(cls, at.z, sec === 'works' ? null : sec) : null,
+    t: state.t, n: 1, b: more.by || 0, lv: more.lv ?? null, of: more.of ?? null,
+  };
+  log.push(h);
+  if (log.length > LOG_CAP) {
+    // Full: the lightest thing in the older half of it goes, never a hole.
+    let least = 0;
+    for (let i = 1; i < LOG_CAP / 2; i++) {
+      const a = log[i], b = log[least];
+      const ia = HIT_KINDS[a.k].in || 0, ib = HIT_KINDS[b.k].in || 0;
+      if (ia < ib || (ia === ib && a.d < b.d)) least = i;
+    }
+    log.splice(least, 1);
+  }
+  state.events.push({ e: 'dmg', ship: ship.id, h: logRow(h) });
+  return h;
+}
+
+/** The middle of one length of her at this height, for an explosion that is in it and nowhere nearer known. */
+function inLength(cls, k, y) {
+  const s = SECTIONS.find((q) => q.k === k);
+  return { x: 0, y: s && s.from !== null ? y : 1 + freeboardOf(cls) + 3, z: s && s.from !== null ? sectionMidZ(cls, s) : 0 };
+}
+
+/** An entry of her damage book as it goes over the wire (see ROW in hitlog.js). */
+export function logRow(h) {
+  return [h.i, h.k, h.x, h.y, h.z, Math.round(h.d), h.c, h.s, h.q, Math.round(h.t), h.n, h.b, h.lv, h.of];
+}
+
+/** Entries that have been added to since they were sent -- a strafing run -- sent again, twice a second. */
+function stepHitLog(state, ship) {
+  if (!ship.logAgain || state.t - (ship.logSent || 0) < 0.5) return;
+  ship.logSent = state.t;
+  for (const h of ship.hitLog) if (ship.logAgain[h.i]) state.events.push({ e: 'dmg', ship: ship.id, h: logRow(h) });
+  ship.logAgain = null;
+}
+
 export function damageShip(state, ship, source, amount, kind, where = null, contain = false) {
   if (!ship.alive || amount <= 0) return;
   if (shipClass(ship).monster) { monsterHurt(state, ship, source, amount, kind, MONSTER_HOOKS); return; }
@@ -23715,6 +24005,12 @@ export function damageShip(state, ship, source, amount, kind, where = null, cont
   if (!overwhelming && !boat) amount *= HULL_TOUGHNESS;
   if (HEAVY_KINDS.has(kind)) ship.heavyBlow = true;
   const before = ship.hp;
+  // Into her damage book: straight in, for what her fires and the sea do to
+  // her a little at a time; or held until the hit that did it is written up,
+  // which says what it was (see logHit).
+  const cost = Math.min(amount, Math.max(before, overwhelming ? amount : 0));
+  if (COUNTED[kind]) { tallyHurt(ship, COUNTED[kind], cost); ship.lastBlow = cost; }
+  else ship.toLog = (ship.toLog || 0) + cost;
   // Into the compartment that took it. Fire, flooding, ramming and the ground
   // are not a hit in one place, so they are shared out over what is left of
   // her -- a fire eats the ship, not a frame of it.
@@ -24030,9 +24326,15 @@ function partyWork(ship, cls, job) {
       if (open > 0.05 && (!hole || open > closable(ship.sections[hole]))) hole = s.k;
       if (c.hp < c.max * 0.995 && (!hull || c.hp / c.max < ship.sections[hull].hp / ship.sections[hull].max)) hull = s.k;
     }
+    const head = worstBulkhead(ship, cls);
     if (fire) return { on: `fire:${fire}`, k: fire, what: 'fire' };
     // Then what is left hot after a deep fire, so it does not light again.
     if (hot) return { on: `fire:${hot}`, k: hot, what: 'overhaul' };
+    // A bulkhead giving way first, if there is water against it: it is all
+    // that is keeping the sea out of the next space.
+    if (head && (!hole || (ship.bhd[head.i] > BULKHEAD_OPENS && ship.sections[head.k].water > 1))) {
+      return { on: `hole:${head.k}`, k: head.k, what: 'shore', head: head.i };
+    }
     if (hole) return { on: `hole:${hole}`, k: hole, what: 'hole' };
     if (hull) return { on: `hull:${hull}`, k: hull, what: 'hull' };
     return null;
@@ -24176,6 +24478,9 @@ function stepParties(state, ship, dt) {
           // Beaten out. One that had got down into her leaves it hot.
           if (c.fire <= 0) { c.burnt = 0; if ((c.deep || 0) > 0.15) c.smoulder = 15 + 45 * c.deep; else c.deep = 0; }
         }
+      } else if (w.what === 'shore') {
+        // Timber against a bulkhead that is working, and wedges driven home.
+        ship.bhd[w.head] = Math.max(0, ship.bhd[w.head] - eff * dt / 90);
       } else if (w.what === 'hole') {
         // A patch over the worst of it: a collision mat, timber and wedges.
         patchHoles(c, PARTY.patch * eff * dt);
@@ -24317,6 +24622,7 @@ export function useSmoke(state, ship) {
 
 function stepDamageOverTime(state, ship, dt) {
   const cls = shipClass(ship);
+  stepHitLog(state, ship);
   stepFires(state, ship, dt);
   stepParties(state, ship, dt);
   stepFlooding(state, ship, dt);
@@ -25018,6 +25324,7 @@ function stepDock(state, ship, dt) {
       for (const h of c2.deck || []) h.a = Math.max(0, h.a - shut);
     }
   }
+  if (ship.bhd) for (let i = 0; i < ship.bhd.length; i++) ship.bhd[i] = Math.max(0, ship.bhd[i] - dt * 0.03);
   ship.engineDamage = Math.max(0, (ship.engineDamage || 0) - dt * 0.01);
   ship.steeringDamage = Math.max(0, (ship.steeringDamage || 0) - dt * 0.01);
   // The dockyard's riggers and electricians on her radar and her tops,

@@ -19,6 +19,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { armourScheme, LAYER_NAMES } from '../../../shared/armor.js';
 import { freeboardOf } from '../../../shared/sim.js';
 import { getClass } from '../../../shared/ships.js';
+import { roomsOf } from '../../../shared/bulkheads.js';
 import { sectionAt, extents, halfAt } from './section.js';
 import { isInteriorMaterial } from './interior.js';
 
@@ -26,17 +27,6 @@ const RESULT = {
   citadel: 'CITADEL', pen: 'PENETRATION', overpen: 'OVERPENETRATION', he: 'HIT',
   splash: 'NO PENETRATION', shatter: 'SHATTERED', ricochet: 'RICOCHET',
 };
-
-/** The rooms of her at a station, as fractions of her half-length; see damageboard.js. */
-const ROOMS = [
-  { name: 'Forward magazine', t0: 0.26, t1: 0.5, lo: 0, hi: 0.34 },
-  { name: 'Shell room', t0: 0.26, t1: 0.5, lo: 0.34, hi: 0.58 },
-  { name: 'Boiler room', t0: 0.02, t1: 0.26, lo: 0, hi: 0.62 },
-  { name: 'Engine room', t0: -0.26, t1: 0.02, lo: 0, hi: 0.58 },
-  { name: 'After magazine', t0: -0.52, t1: -0.26, lo: 0, hi: 0.34 },
-  { name: 'Shell room', t0: -0.52, t1: -0.26, lo: 0.34, hi: 0.58 },
-  { name: 'Steering gear', t0: -0.9, t1: -0.72, lo: 0, hi: 0.42 },
-];
 
 // How long each part of it runs, in seconds.
 const APPROACH = 0.55;
@@ -56,7 +46,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const C_HOT = 0xe8c46a;
 const C_STOP = 0xff5a3c;
 const C_COLD = 0x8e9aa6;
-const ROOM_TINT = (name) => (name.includes('magazine') ? 0xc8503a : name.includes('Shell') ? 0xc8963c : 0x5a8caa);
+const ROOM_TINT = (name) => (name.includes('magazine') ? 0xc8503a : /shell room/i.test(name) ? 0xc8963c : 0x5a8caa);
 
 const TMP = new THREE.Vector3();
 
@@ -243,7 +233,7 @@ export class PenCam {
     else if (kind === 'overpen') burstAt = hb * 2.6;
     else if (kind === 'citadel') burstAt = last + Math.min(hb * 0.7, 7);
     else burstAt = last + 3.2;
-    const rooms = ROOMS.filter((r) => {
+    const rooms = roomsOf(cls).filter((r) => {
       const t = P.z / half;
       return t >= Math.min(r.t0, r.t1) && t <= Math.max(r.t0, r.t1);
     });
@@ -450,7 +440,7 @@ export class PenCam {
       rig.add(m);
       return m;
     };
-    if (name === 'Boiler room') {
+    if (/boiler|reactor/i.test(name)) {
       const n = w > 18 ? 4 : w > 10 ? 3 : 2;
       const rows = Math.max(1, Math.min(3, Math.round(L / 12)));
       const bw = (w * 0.86) / n;
@@ -458,7 +448,7 @@ export class PenCam {
         add(new THREE.BoxGeometry(bw * 0.8, h * 0.6, Math.min(8, L / rows * 0.7)),
           -inner + w * 0.07 + (i + 0.5) * bw, y0 + h * 0.38, za + (j + 0.5) * (L / rows));
       }
-    } else if (name === 'Engine room') {
+    } else if (/engine|turbine|machinery|motor/i.test(name)) {
       const n = w > 18 ? 4 : 2;
       const bw = (w * 0.86) / n;
       for (let i = 0; i < n; i++) {
@@ -466,10 +456,10 @@ export class PenCam {
           -inner + w * 0.07 + (i + 0.5) * bw, y0 + h * 0.36, (za + zb) / 2);
         c.rotation.x = Math.PI / 2;
       }
-    } else if (name.includes('magazine') || name === 'Shell room') {
+    } else if (/magazine|shell room/i.test(name)) {
       const cols = Math.max(3, Math.min(8, Math.round(w / 2.4)));
       const rows = Math.max(2, Math.min(6, Math.round(L / 4)));
-      const geo = name === 'Shell room'
+      const geo = /shell room/i.test(name)
         ? new THREE.CylinderGeometry(0.3, 0.3, h * 0.6, 8)
         : new THREE.BoxGeometry((w / cols) * 0.6, h * 0.6, (L / rows) * 0.5);
       for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {

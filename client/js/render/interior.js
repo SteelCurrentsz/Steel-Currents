@@ -21,7 +21,9 @@
 // the plating off. That is what it is for.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { SECTIONS, sectionAt } from '../../../shared/sim.js';
+import { sectionAt } from '../../../shared/sim.js';
+import { SHIP_CLASSES } from '../../../shared/ships.js';
+import { compartmentsOf } from '../../../shared/bulkheads.js';
 import { box, cyl, tubeZ, tubeX } from './shipkit.js';
 import { interiorModel } from './interiorModel.js';
 
@@ -370,6 +372,18 @@ function fits(hull, t0, t1, y0, y1) {
  * the screws. It is laid out to the machinery space the hull actually has, so
  * a destroyer gets two boilers to a battleship's eight.
  */
+/** Where her machinery (see `machinery`) leaves room for a bulkhead across her, aft to forward. */
+function machineryGaps(hull) {
+  const z0 = zOf(hull, -0.20), z1 = zOf(hull, 0.20);
+  const len = z1 - z0;
+  const bz1 = z0 + len * 0.62;
+  const rows = Math.max(1, Math.round(Math.max(2, Math.min(8, Math.round(hull.loa / 34))) / 2));
+  const out = [];
+  for (let i = 0; i < rows; i++) out.push(z0 + ((bz1 - z0) * i) / rows);
+  out.push(bz1 + 0.6, z1);
+  return out;
+}
+
 function machinery(g, hull, sole, top) {
   const t0 = -0.20;
   const t1 = 0.20;
@@ -1402,6 +1416,11 @@ function copyInside(src) {
   return src.clone(true);
 }
 
+// (Her bulkheads are her class's, and the lines do not say which that is: see insideOf.)
+let buildingClass = null;
+/** Say which class the ship now being built is, so she is given her own bulkheads. */
+export function insideOf(classId) { buildingClass = classId; }
+
 /**
  * Build the whole of the inside of a hull.
  *
@@ -1436,7 +1455,10 @@ export function buildInterior(g, hull) {
   // joins it. So the insides are worked out once for each set of plating and
   // every later ship of the class is given her own copy of them.
   const tris = platingTriangles(g);
-  const key = globalThis.__INSIDE_TRACE ? null : insideKey(tris, hull);
+  const cls = SHIP_CLASSES[buildingClass];
+  const bulkheads = cls ? compartmentsOf(cls).heads.map((h) => h.z)
+    : [0.87, 0.6, 0.4, 0.2, 0, -0.2, -0.41, -0.62, -0.92].map((t) => (t * hull.loa) / 2);
+  const key = globalThis.__INSIDE_TRACE ? null : `${insideKey(tris, hull)}:${bulkheads.map((z) => z.toFixed(1))}`;
   const kept = key && INSIDES.get(key);
   if (kept) {
     const inside = copyInside(kept.inside);
@@ -1479,17 +1501,23 @@ export function buildInterior(g, hull) {
   }
   const machTop = levels[0];
 
-  // Her bulkheads, at the divisions the damage model is written in.
-  for (const s of SECTIONS) {
-    if (s.from === null) continue;
-    for (const t of [s.from, s.to]) {
-      if (t <= -0.99 || t >= 0.99) continue;
-      bulkhead(inside, M.bulkhead, hull, t, hull.sheer(t));
-    }
+  // Her bulkheads, every one she is divided by: the same ones that hold the
+  // sea back in the battle and stand on the damage board (bulkheads.js). One
+  // that comes in the middle of a boiler or a turbine set is drawn at the end
+  // of it, a metre or two along, as the men who built her would have put it.
+  const gaps = machineryGaps(hull);
+  const stood = [];
+  for (const at of bulkheads) {
+    let z = at;
+    if (gaps.length && z > gaps[0] - 1 && z < gaps[gaps.length - 1] + 1) z = gaps.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
+    if (stood.some((q) => Math.abs(q - z) < 1)) continue;
+    const t = stationAt(hull, z, 0);
+    if (t <= -0.985 || t >= 0.985) continue;
+    // Not where she has no depth to stand one in: over her counter.
+    if (hull.sheer(t) - hull.keelY(t) < 1.5) continue;
+    stood.push(z);
+    bulkhead(inside, M.bulkhead, hull, t, hull.sheer(t));
   }
-  // And the collision bulkhead, which is the one right forward that a ship is
-  // meant to be able to steam home behind.
-  bulkhead(inside, M.bulkhead, hull, 0.78, hull.sheer(0.78));
 
   // What is between her decks everywhere else: the minor bulkheads that make
   // mess decks, stores and passageways out of one long space, and the ladders

@@ -10,6 +10,7 @@ import { BATTERIES } from '../../shared/batteries.js';
 import { BOMBERS } from '../../shared/bombers.js';
 import { MPS_TO_KNOTS, clamp, wrapAngle, angleDelta, dist } from '../../shared/math.js';
 import { SECTIONS, torpedoClear, layFloor, partyCount, MISSILE_CODE as MISSILE_CODES, samKinds } from '../../shared/sim.js';
+import { SOURCES } from '../../shared/hitlog.js';
 import { MISSILE_SHAPES } from './render/missiles.js';
 
 /** The key each missile is fired on, by kind (see onKey in game.js). */
@@ -1352,6 +1353,7 @@ class HudBase {
     }
     this.el.connPanel.hidden = !this.panel;
     this.el.connPanel.classList.toggle('wide', this.panel === 'dmg' || this.panel === 'targeting');
+    this.el.connPanel.classList.toggle('dmg', this.panel === 'dmg');
     this.el.connPanel.classList.toggle('tall', this.panel === 'arms' || this.panel === 'ship');
     if (!this.panel) return;
     setText(this.el.connTitle, PANEL_TITLES[this.panel] || '');
@@ -1399,21 +1401,104 @@ class HudBase {
     const cv = document.createElement('canvas');
     cv.className = 'board-canvas';
     wrap.appendChild(cv);
-    this.el.connBody.appendChild(wrap);
+    // Her picture and what is said of it now, and beside or under them (a
+    // phone on its side has no room underneath) the book of what hit her.
+    const left = document.createElement('div');
+    left.className = 'board-left';
+    left.appendChild(wrap);
+    this.el.connBody.appendChild(left);
     // What is burning and how deep, and the fire main: a line of chips.
     this.boardStat = document.createElement('div');
     this.boardStat.className = 'board-status';
     this.boardStatKey = '';
-    this.el.connBody.appendChild(this.boardStat);
-    // No list of meters underneath. The board is the ship, and everything
-    // that used to be in the rows -- what is left of each compartment, how
-    // many holes are in it, how much water is in it -- is drawn on her.
+    left.appendChild(this.boardStat);
+    // No list of meters underneath. The board is the ship, and what is left of
+    // each compartment and how much water is in it is drawn on her. Under it
+    // is what a drawing cannot say: what did the damage, and every hit there
+    // has been, by name. See boardReport.
     this.boardRows = null;
     const note = document.createElement('p');
     note.className = 'conn-note';
-    setText(note, 'Drag to turn her · pinch or scroll to come in');
-    this.el.connBody.appendChild(note);
+    setText(note, 'Drag to turn her · tap a hit to read it');
+    left.appendChild(note);
+    this.boardRep = document.createElement('div');
+    this.boardRep.className = 'board-report';
+    this.el.connBody.appendChild(this.boardRep);
+    this.reportStale = true;
     this.onBoard?.(cv);
+  }
+
+  /** Say who wants to know when a hit in the list is picked. */
+  onHitRow(fn) { this.onHitPicked = fn; }
+
+  /**
+   * Under the damage board: what has cost her what, the spaces the sea is in
+   * and the bulkheads that are going, and every hit on her, newest first.
+   * `r` is put together in game.js (paintDamage).
+   */
+  boardReport(r) {
+    const el = this.boardRep;
+    if (!el || !el.isConnected) return;
+    this.reportStale = false;
+    const make = (cls, text, tag = 'div') => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    };
+    const pc = (v) => (v >= 10 ? `${Math.round(v)}%` : v >= 0.1 ? `${v.toFixed(1)}%` : v > 0 ? '<0.1%' : '\u2014');
+    const out = document.createDocumentFragment();
+    if (r.wet.length || r.heads.length) {
+      out.append(make('br-head', 'Watertight compartments'));
+      const box = make('br-wet');
+      for (const w of r.wet) {
+        const c = make('br-space');
+        c.append(make('br-fill'), make('', w.name, 'span'), make('', w.pct >= 100 ? 'Flooded' : `${w.pct}%`, 'b'));
+        c.firstChild.style.width = `${w.pct}%`;
+        box.append(c);
+      }
+      for (const h of r.heads) box.append(make(h.open ? 'br-bulk open' : 'br-bulk', `Bulkhead ${h.open ? 'breached' : 'leaking'}: ${h.name}`));
+      out.append(box);
+    }
+    if (r.sources.length) {
+      out.append(make('br-head', 'Damage taken from'));
+      const most = r.sources[0][1];
+      for (const [k, v] of r.sources) {
+        const row = make('br-src');
+        const bar = make('br-bar');
+        const fill = make(`br-in src-${k}`);
+        fill.style.width = `${Math.max(2, (v / most) * 100)}%`;
+        bar.append(fill);
+        row.append(make('', SOURCES[k] || k, 'span'), bar, make('', pc(v), 'b'));
+        out.append(row);
+      }
+    }
+    // What is picked is opened out, and stays where the list was scrolled to.
+    const was = el.querySelector('.br-hits');
+    const top = was ? was.scrollTop : 0, repTop = el.scrollTop;
+    out.append(make('br-head', r.hits.length ? `Hits (${r.hits.length})` : 'No hits taken'));
+    const list = make('br-hits');
+    let on = null;
+    for (const h of r.hits) {
+      const b = make(`br-hit ${h.tone}${h.id === r.picked ? ' on' : ''}`, null, 'button');
+      b.type = 'button';
+      b.append(make('br-dot', null, 'i'), make('br-what', h.what, 'span'), make('br-pct', pc(h.pct), 'b'),
+        make('br-where', [h.where, h.deep, h.by && `from ${h.by}`, h.at].filter(Boolean).join(' \u00b7 '), 'small'));
+      if (h.mark) b.onclick = () => this.onHitPicked?.(h.id);
+      if (h.id === r.picked) on = b;
+      list.append(b);
+    }
+    out.append(list);
+    el.replaceChildren(out);
+    list.scrollTop = top;
+    el.scrollTop = repTop;
+    if (on && this.reportPick !== r.picked) {
+      // Whichever of them scrolls: the list, or (a phone on its side) all of it.
+      const box = list.scrollHeight > list.clientHeight + 1 ? list : el;
+      const a = on.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - 20;
+    }
+    this.reportPick = r.picked;
   }
 
   /**

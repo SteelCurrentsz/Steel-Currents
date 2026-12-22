@@ -1967,3 +1967,36 @@ untouched.
   split, looked into her flight deck's overhang.
 - `build/glb-flatten.mjs` is the ship one again (kriss-hull's);
   plane-remodel.mjs uses `build/plane-flatten.mjs`.
+
+## Bulkheads, the damage book and the damage board (22 Dec 2026, owner's asking)
+
+- `shared/bulkheads.js` (`compartmentsOf(cls)`): every ship's own watertight
+  spaces, bow to stern, and the bulkheads between them (Fletcher 12, Iowa 19,
+  Ford 22; under 50 m, 4), spaced for her length, clear of her barbettes, with
+  a collision bulkhead and an after peak, each space named for what is in it.
+  Her five SECTIONS still end on bulkheads (`LENGTHS` must match them; a test).
+  `roomsOf` gives her magazines, machinery and steering as boxes. A new ship
+  needs nothing: it is worked out off her class. One list for the sea
+  (`stepFlooding`: `ship.cells` a space, `ship.bhd` how hurt each bulkhead is,
+  open past `BULKHEAD_OPENS`), the board, the penetration camera and the
+  bulkheads drawn inside her model (interior.js; `insideOf` says whose).
+- `shared/hitlog.js`: her damage book. **Everything that strikes a ship must
+  call `logHit(state, ship, kind, at, {...})` right after its damage**, `at` in
+  her model's frame (waterline y 1; port is +x). A new weapon needs a kind in
+  `HIT_KINDS` and in `MARK_KIND` (damageboard.js). What fires, the sea and
+  her own explosions do is tallied by `COUNTED`. `ship.hurtBy` adds up to
+  all she has lost (a test).
+- Wire: event `dmg` (`h`, a row in `ROW` order), sent again when a strafing
+  run adds to it; snapshot `cw` (each space's water, hundredths), `bh`
+  (bulkheads), and in full ones `lg` (entries ever made) and `hu` (cost by
+  source, tenths of a percent). `client/js/hitbook.js` keeps the books and
+  asks for a whole one (`dlog`, own side only) when its own is short.
+- The board (`render/damageboard.js`): she is glass (depth first, then one
+  layer of plating; a wire frame was a solid slug), so bulkheads and water
+  show inside her. Every hit is a ring on the nearest plate to where it struck
+  (white kept out, orange stopped by armour, red got in, blue ring round one
+  under water), instanced, laid ten a frame. Under it (`boardReport`,
+  hud.js): spaces flooding, bulkheads going, damage by source, every hit;
+  tapping a hit on her or in the list picks it out on both.
+- `build/boardshot.html?ship=&by=&secs=&bombs=&torp=1&spin=&tilt=&zoom=&pick=`
+  (static server) fights a battle in the page and draws the panel.

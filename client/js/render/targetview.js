@@ -10,7 +10,8 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { BoardRenderer } from './boardgl.js';
 import { buildShip, loadShips, shipReady } from './ships.js';
-import { MARK_KIND } from './damageboard.js';
+import { MARK_KIND, MARK_COLOUR } from './damageboard.js';
+import { ROW, LOG_CAP } from '../../../shared/hitlog.js';
 
 // Her models, one a class, kept across the panel being raised and put away:
 // building a hull is the slow part, and she does not change.
@@ -168,44 +169,45 @@ export class TargetingView {
   }
 
   /**
-   * The rounds she has been seen to take, each marked where it went in:
-   * red for one that got in, orange for one that holed her and was stopped by
-   * her armour, white for one her armour turned away. The spot it struck and
-   * nothing round it -- a penetration is a hole in one place, not a
-   * compartment. `list` is `[lx, ly, lz, kind]` in her own frame.
+   * Every hit she has taken, each marked where it struck: red for one that
+   * got in, orange for one that holed her and was stopped by her armour,
+   * white for one her armour turned away. The spot it struck and nothing
+   * round it -- a penetration is a hole in one place, not a compartment.
+   * `book` is her damage book (see hitbook.js), in her own frame.
    */
-  setHits(id, list) {
+  setHits(id, book) {
     const m = this.shown;
-    const n = list ? list.v || list.length : 0;
-    const key = `${id}|${this.classId}|${n}`;
+    const key = `${id}|${this.classId}|${book ? book.v : 0}`;
     if (key === this.hitKey) return;
     this.hitKey = key;
-    if (!this.hitGroup) {
-      this.hitGroup = new THREE.Group();
-      this.hitGroup.renderOrder = 9;
-      const mat = (color, opacity) => new THREE.MeshBasicMaterial({
-        color, transparent: true, opacity, depthTest: false, depthWrite: false,
-      });
-      this.hitMat = { pen: mat(0xff2a1a, 0.95), dent: mat(0xffa03a, 0.9), none: mat(0xffffff, 0.75) };
-      this.scene.add(this.hitGroup);
-    }
-    for (const c of [...this.hitGroup.children]) this.hitGroup.remove(c);
-    if (!m || !list) return;
-    const beam = Math.min(m.size.x, m.size.z) || 20;
+    const beam = m ? Math.min(m.size.x, m.size.z) || 20 : 20;
     const rad = Math.max(0.8, beam * 0.045);
-    if (!this.hitGeo || this.hitRad !== rad) {
-      this.hitGeo = new THREE.SphereGeometry(rad, 10, 8);
+    if (!this.hitDots || this.hitRad !== rad) {
+      if (this.hitDots) { this.scene.remove(this.hitDots); this.hitDots.geometry.dispose(); this.hitDots.dispose(); }
+      this.hitDots = new THREE.InstancedMesh(new THREE.SphereGeometry(rad, 10, 8), new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false,
+      }), LOG_CAP + 1);
+      this.hitDots.renderOrder = 11;
+      this.hitDots.frustumCulled = false;
       this.hitRad = rad;
+      this.scene.add(this.hitDots);
     }
-    for (const [lx, ly, lz, kind] of list) {
-      const what = MARK_KIND[kind] || 'pen';
-      const dot = new THREE.Mesh(this.hitGeo, this.hitMat[what]);
-      dot.position.set(lx, ly, lz);
-      // A round that got in is drawn larger, so it reads at a glance.
-      if (what === 'pen') dot.scale.setScalar(1.35);
-      dot.renderOrder = what === 'pen' ? 12 : 11;
-      this.hitGroup.add(dot);
+    const M = new THREE.Matrix4(), c = new THREE.Color();
+    let n = 0;
+    // What only marked her first, so what got in is drawn over it.
+    for (const pass of ['none', 'dent', 'pen']) {
+      for (const row of (m && book && book.rows) || []) {
+        if (row[ROW.x] === null || (MARK_KIND[row[ROW.kind]] || 'pen') !== pass || n >= LOG_CAP) continue;
+        const k = pass === 'pen' ? 1.35 : row[ROW.kind] === 'strafe' ? 0.5 : 1;
+        M.makeScale(k, k, k).setPosition(row[ROW.x], row[ROW.y], row[ROW.z]);
+        this.hitDots.setMatrixAt(n, M);
+        this.hitDots.setColorAt(n++, c.setHex(MARK_COLOUR[pass]));
+      }
     }
+    this.hitDots.count = n;
+    this.hitDots.visible = n > 0;
+    this.hitDots.instanceMatrix.needsUpdate = true;
+    if (this.hitDots.instanceColor) this.hitDots.instanceColor.needsUpdate = true;
   }
 
   render() {

@@ -76,7 +76,7 @@ import {
   SECTIONS, PENETRATING, hullIntegrity, sectionAt, freshSections, pickAirTarget,
   DECK_RUN, DECK_NEXT, DECK_RUN_OUT, aaBattery, aaBarrels, aaBearing, mountBears, torpedoClear,
   flightDeckOut, runwayLength, takeoffRoll, deckRunFate, resolveShellHit, buoyancy, launchOffset, gunLimits,
-  flyPlane, releasePlane, dropOrdnance, strafe, openHull, bombHit,
+  flyPlane, releasePlane, dropOrdnance, strafe, openHull, bombHit, logHit,
   gunState, gunPenalty, lightGunState, magazineOf, magazineDrowned, magazineTons,
   sectionVolume, canFire, manGun, layGun, shootGun, lightMounts, layFloor,
   applyInput, secondaryShell, submerged, gunsDrowned, landStrike, hurtFlak, flakUp,
@@ -130,7 +130,10 @@ const AERO_AVENGER = AERO.avenger;
 import { Hud, arsenal, readTarget } from '../client/js/hud.js';
 import { armsSheet } from '../client/js/shipyard.js';
 import { silhouette } from '../client/js/silhouette.js';
-import { MARK_KIND, ROOMS } from '../client/js/render/damageboard.js';
+import { MARK_KIND, CELLS_MAX } from '../client/js/render/damageboard.js';
+import { compartmentsOf, cellAt, roomsOf, bulkheadSpacing } from '../shared/bulkheads.js';
+import { ROW, HIT_KINDS, SOURCES, COUNTED, LOG_CAP } from '../shared/hitlog.js';
+import { HitBook, damageBySource, whereOf, whatOf } from '../client/js/hitbook.js';
 import { Flames } from '../client/js/render/flames.js';
 import {
   buildSpee, buildScheer, panzerschiffParts, deckOver as speeSheer, shellAt as speeShellAt,
@@ -23694,6 +23697,102 @@ check('the wire says what condition every one of her mountings is in', () => {
 });
 
 
+check('every ship has watertight bulkheads of her own, spaced for her size', () => {
+  for (const [id, cls] of Object.entries(SHIP_CLASSES)) {
+    const C = compartmentsOf(cls);
+    const half = cls.hull.length / 2;
+    assert.ok(C.cells.length + 1 <= CELLS_MAX, `${id} has more spaces than the board can show`);
+    assert.equal(C.heads.length, C.cells.length - 1, id);
+    // Bow to stern, one against the next, from her stem to her sternpost.
+    assert.ok(Math.abs(C.cells[0].z1 - half) < 1e-6 && Math.abs(C.cells[C.cells.length - 1].z0 + half) < 1e-6, `${id} is not divided from end to end`);
+    C.cells.forEach((c, i) => {
+      assert.ok(c.z1 - c.z0 > 1, `${id}: ${c.name} is ${(c.z1 - c.z0).toFixed(1)} m long`);
+      assert.ok(c.name, `${id} has a space with no name`);
+      if (i) assert.ok(Math.abs(C.cells[i - 1].z0 - c.z1) < 1e-6, `${id} has a gap between two spaces`);
+      assert.equal(cellAt(cls, c.zc), i);
+    });
+    // The lengths she is counted in end on bulkheads, and each length's water is all in its own spaces.
+    for (const s of SECTIONS) {
+      if (s.from === null) continue;
+      const own = C.by[s.k].map((i) => C.cells[i]);
+      assert.ok(Math.abs(own[0].z1 - Math.min(1, s.to) * half) < 1e-6 && Math.abs(own[own.length - 1].z0 - Math.max(-1, s.from) * half) < 1e-6, `${id}: her ${s.k} does not end on bulkheads`);
+      assert.ok(Math.abs(own.reduce((n, c) => n + c.share, 0) - 1) < 1e-9, `${id}: her ${s.k} holds more or less than it holds`);
+    }
+    if (cls.hull.length < 50 || cls.monster) continue;
+    // A collision bulkhead behind her stem and one before her counter, and no
+    // space of hers longer than two and a half of what she would be built to.
+    assert.equal(C.heads[0].kind, 'collision', id);
+    assert.equal(C.heads[C.heads.length - 1].kind, 'peak', id);
+    assert.ok(C.heads.length >= 8, `${id} has ${C.heads.length} bulkheads`);
+    for (const c of C.cells) assert.ok(c.z1 - c.z0 < bulkheadSpacing(cls) * 2.5, `${id}: ${c.name} is ${(c.z1 - c.z0).toFixed(1)} m long`);
+  }
+  assert.ok(compartmentsOf(SHIP_CLASSES.iowa).heads.length > compartmentsOf(SHIP_CLASSES.fletcher).heads.length);
+});
+
+check('the sea stays in the space it got into while the bulkheads hold, and goes through one that does not', () => {
+  const { state, a } = duel('iowa', 'fletcher');
+  const cls = SHIP_CLASSES.iowa;
+  const C = compartmentsOf(cls);
+  const i = C.by.mid[1];
+  openHull(state, a, 'mid', 1.2, 1, 5, 0, { z: C.cells[i].zc, r: 0.8 });
+  a.bhd = C.heads.map(() => 0);
+  for (let n = 0; n < 30 * 40; n++) { a.bhd.fill(0); step(state, DT); }
+  assert.ok(a.cells[i] > 20, `${a.cells[i]} m3 in the space that is open`);
+  a.cells.forEach((w, k) => { if (k !== i) assert.ok(w < 1, `${C.cells[k].name} has ${w.toFixed(0)} m3 in it through sound bulkheads`); });
+  const snap = shipSnapshot(a, true);
+  assert.ok(snap.cw[i] > 0 && snap.cw.filter((v) => v > 0).length === 1, `the wire has water in ${snap.cw}`);
+  // The bulkhead abaft it goes.
+  a.bhd[i] = 0.9;
+  for (let n = 0; n < 30 * 20; n++) { a.bhd[i] = 0.9; step(state, DT); }
+  assert.ok(a.cells[i + 1] > 5, 'the sea did not go through a breached bulkhead');
+  assert.ok(shipSnapshot(a, true).bh[i] >= 35, 'the wire does not say the bulkhead is gone');
+  // What is in her spaces is what is in the length they are in.
+  for (const k in C.by) assert.ok(Math.abs(C.by[k].reduce((s, q) => s + a.cells[q], 0) - a.sections[k].water) < 1);
+});
+
+check('everything that hits her is written in her damage book, where it struck, and all of her damage is accounted for', () => {
+  for (const k in HIT_KINDS) {
+    assert.ok(SOURCES[HIT_KINDS[k].by], `${k} is counted under nothing`);
+    assert.ok(MARK_KIND[k], `the board has no mark for a ${k}`);
+  }
+  for (const k in COUNTED) assert.ok(SOURCES[COUNTED[k]], k);
+  // A long gun duel: every hit event has its entry, at the place it struck.
+  const { state, a, b } = duel('iowa', 'yamato', 6000);
+  let hits = 0, rows = 0;
+  const seen = new HitBook();
+  for (let n = 0; n < 30 * 400 && hits < 25 && a.alive && b.alive; n++) {
+    a.aimX = b.x; a.aimZ = b.z;
+    if (n > 60 && n % 30 === 0) fireGuns(state, a);
+    const evs = step(state, DT).slice();
+    const got = evs.filter((e) => e.e === 'dmg' && e.ship === b.id);
+    for (const e of got) seen.add(b.id, e.h);
+    for (const e of evs) {
+      if (e.e !== 'hit' || e.victim !== b.id) continue;
+      hits++;
+      const r = got.find((g) => Math.hypot(g.h[ROW.x] - e.lx, g.h[ROW.y] - e.ly, g.h[ROW.z] - e.lz) < 0.05);
+      assert.ok(r, `a ${e.kind} is not in her book where it struck`);
+      assert.equal(r.h[ROW.by], a.id, 'the book does not say who fired it');
+      assert.ok(whereOf(r.h, compartmentsOf(SHIP_CLASSES.yamato).cells, SHIP_CLASSES.yamato).length > 3 && whatOf(r.h).length > 3);
+      rows++;
+    }
+  }
+  assert.ok(hits >= 5, `only ${hits} hits to go by`);
+  // The same book on the screen as in the battle, asked for or sent.
+  assert.equal(seen.of(b.id).rows.length, b.hitLog.length);
+  assert.ok(!seen.wants(b.id, b.logN, 100), 'a book with nothing missing was asked for');
+  assert.ok(!seen.wants(b.id, b.logN + 1, 100) && seen.wants(b.id, b.logN + 1, 102), 'a book with a page missing was not asked for');
+  // And the tally is all of what she has lost.
+  const T = Object.values(b.hurtBy).reduce((s, v) => s + v, 0);
+  assert.ok(T >= (b.maxHp - b.hp) * 0.98, `${T.toFixed(0)} accounted for of ${(b.maxHp - b.hp).toFixed(0)} lost`);
+  assert.equal(damageBySource(shipSnapshot(b, true).hu, [], b.maxHp)[0][0], 'shell');
+  // More hits than it holds: it is held to its length, and the holes are kept.
+  const s2 = duel('iowa', 'yamato');
+  logHit(s2.state, s2.b, 'citadel', { x: 1, y: 2, z: 3 }, { cal: 406 });
+  for (let n = 0; n < LOG_CAP + 50; n++) logHit(s2.state, s2.b, 'ricochet', { x: 1, y: 2, z: n / 10 }, { cal: 127 });
+  assert.equal(s2.b.hitLog.length, LOG_CAP);
+  assert.equal(s2.b.hitLog[0].k, 'citadel', 'a penetration was thrown out to keep a ricochet');
+});
+
 check('the damage board says what the shell did, and where her rooms are', () => {
   // Three colours, and what tells them apart is what the shell did rather than
   // where it landed. It used to be the height of the hole that chose: below
@@ -23713,32 +23812,30 @@ check('the damage board says what the shell did, and where her rooms are', () =>
   }
   assert.equal(MARK_KIND.overpen, 'pen', 'a shell that went in one side and out the other did not get in');
 
-  // And the rooms inside her. Every one of them belongs to a length of hull
-  // the simulation actually keeps a figure for -- otherwise it takes its
-  // condition from nothing and never changes colour -- and every one of them
-  // is inside the ship.
-  const named = new Set();
-  for (const r of ROOMS) {
-    assert.ok(SECTIONS.some((q) => q.k === r.k),
-      `${r.name} is in a compartment "${r.k}" the simulation does not have`);
-    const sec = SECTIONS.find((q) => q.k === r.k);
-    assert.ok(sec.from !== null, `${r.name} is in her upperworks`);
-    assert.ok(r.t0 < r.t1, `${r.name} runs backwards`);
-    assert.ok(r.lo < r.hi, `${r.name} has no height`);
-    assert.ok(Math.abs(r.t0) <= 1 && Math.abs(r.t1) <= 1, `${r.name} is off the ends of the ship`);
-    // Inside the length of hull it belongs to, so a boiler room is drawn in
-    // her machinery spaces and not sticking out through the bulkhead into the
-    // magazine next door.
-    assert.ok(r.t0 >= Math.max(-1, sec.from) - 1e-9 && r.t1 <= Math.min(1, sec.to) + 1e-9,
-      `${r.name} runs from ${r.t0} to ${r.t1}, outside ${sec.name} (${sec.from} to ${sec.to})`);
-    assert.ok(!named.has(r.name), `there are two of ${r.name}`);
-    named.add(r.name);
+  // And the rooms inside her, her own and not one arrangement for every ship.
+  // Every one of them belongs to a length of hull the simulation actually
+  // keeps a figure for and to one of her watertight spaces -- otherwise it
+  // takes its condition from nothing and never changes colour -- and every one
+  // of them is inside that space and not sticking out through a bulkhead into
+  // the one next door.
+  for (const id of ['fletcher', 'cleveland', 'iowa', 'yamato', 'shokaku', 'nimitz']) {
+    const cls = SHIP_CLASSES[id];
+    const C = compartmentsOf(cls);
+    const named = new Set();
+    for (const r of roomsOf(cls)) {
+      assert.ok(SECTIONS.some((q) => q.k === r.k && q.from !== null), `${id}: ${r.name} is in "${r.k}"`);
+      const c = C.cells[r.cell];
+      assert.equal(c.sec, r.k, `${id}: ${r.name} is not in its own length of her`);
+      assert.ok(r.t0 < r.t1 && r.lo < r.hi, `${id}: ${r.name} has no size`);
+      assert.ok(r.t0 * C.half >= c.z0 && r.t1 * C.half <= c.z1, `${id}: ${r.name} runs through a bulkhead`);
+      assert.ok(!named.has(r.name), `${id}: there are two of ${r.name}`);
+      named.add(r.name);
+    }
+    // The ones a captain asks after by name.
+    for (const want of [/engine room/i, /boiler|reactor/i, /steering gear/i, /magazine/i]) {
+      assert.ok([...named].some((n) => want.test(n)), `${id} has no ${want}`);
+    }
   }
-  // The ones a captain asks after by name.
-  for (const want of ['Engine room', 'Boiler room', 'Steering gear']) {
-    assert.ok(named.has(want), `she has no ${want.toLowerCase()}`);
-  }
-  assert.ok([...named].some((n) => /magazine/i.test(n)), 'she has no magazines');
 });
 
 
