@@ -13,6 +13,7 @@ import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
 import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
 import { shapeOf, lineIntoShape, lineIntoGrid, intoShip, outOfShip, topAt } from './hitbox.js';
+import { stationFor } from './airstores.js';
 import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew } from './launch.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
@@ -17985,8 +17986,77 @@ function stepAirJobs(state, p, carrier) {
   }
 }
 
+/** How long a weapons bay's doors take to open before anything goes out of it. */
+const BAY_OPEN = 0.7;
+
+/** How many of a kind she went out with, on her rails and her standoff load. */
+function carriedOf(p, kind) {
+  const f = p.sortie || {};
+  return ((f.rack || {})[kind] || 0) + (f.standoff && f.standoff.kind === kind ? f.standoff.n : 0);
+}
+
+/**
+ * What has gone off each of her stations, by kind: what everybody sees is no
+ * longer hanging there. One waiting for its doors has not gone yet.
+ */
+export function rackFired(p) {
+  if (!p.sortie || !(p.sortie.rack || p.sortie.standoff)) return null;
+  const left = planeRack(p), out = {};
+  const kinds = new Set([...Object.keys(p.sortie.rack || {}), ...(p.sortie.standoff ? [p.sortie.standoff.kind] : [])]);
+  for (const k of kinds) {
+    const n = carriedOf(p, k) - (left[k] || 0) - (p.bayMsl || []).filter((b) => b.m.kind === k).length;
+    if (n > 0) out[k] = n;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Put `m` at the station it hangs on, as she is flying now. */
+function atStation(p, m, st) {
+  const [, x, y, z] = st;
+  const b = p.df || p.flown ? p.bank || 0 : 0;
+  const a = p.df || p.flown ? p.pitch || 0 : 0;
+  const h = p.heading || 0;
+  // Rolled, pitched and then headed, as she is drawn (see Flights.add).
+  const rx = x * Math.cos(b) + y * Math.sin(b), ry = -x * Math.sin(b) + y * Math.cos(b);
+  const uy = ry * Math.cos(a) + z * Math.sin(a), uz = -ry * Math.sin(a) + z * Math.cos(a);
+  m.x = p.x + rx * Math.cos(h) + uz * Math.sin(h);
+  m.y = Math.max(1.5, (p.y ?? 200) + uy);
+  m.z = p.z - rx * Math.sin(h) + uz * Math.cos(h);
+}
+
+/** Away off its station `st`: at once off a rail, and out of a bay once its doors are open. */
+function offStation(state, p, m, st) {
+  if (st && st[5]) {
+    (p.bayMsl ||= []).push({ m, st, t: (p.bayUp || 0) > 0 ? 0.05 : BAY_OPEN });
+    p.bayUp = 2;
+    return m;
+  }
+  if (st) atStation(p, m, st);
+  state.missiles.push(m);
+  state.events.push({ e: 'mslLaunch', ship: p.owner, k: m.kind, at: -1, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), air: 1, pl: p.id });
+  return m;
+}
+
+/** Her bay: anything waiting on its doors, and the doors shut again after. */
+function stepBay(state, p, dt) {
+  if (!(p.bayUp > 0)) return;
+  p.bayUp -= dt;
+  const wait = p.bayMsl;
+  if (!wait || !wait.length) return;
+  p.bayUp = Math.max(p.bayUp, 1.2);
+  for (const b of wait) b.t -= dt;
+  p.bayMsl = wait.filter((b) => b.t > 0);
+  for (const { m, st, t } of wait) {
+    if (t > 0) continue;
+    m.speed = Math.max(m.speed, p.speed || 0);
+    if (m.tk === 'a') { m.heading = p.heading || 0; m.pitch = clamp(p.pitch || 0, -1.2, 1.2); }
+    offStation(state, p, m, [...st.slice(0, 5), 0]);
+  }
+}
+
 /** One missile off an aeroplane's pylon, laid on `t`. */
 function fireAirMissile(state, p, kind, K, t, i) {
+  const st = stationFor(p.type, p.load, kind, carriedOf(p, kind) - p.standoff.n + i);
   const h = wrapAngle(headingTo(p.x, p.z, t.x, t.z) + (i % 2 ? 0.05 : -0.05));
   const m = {
     id: eid(), owner: p.owner, team: p.team, kind,
@@ -17998,8 +18068,7 @@ function fireAirMissile(state, p, kind, K, t, i) {
     target: t.id, tk: 's', hold: 0, from: -1, vls: 0, aboard: null,
     hp: K.hp, burn: 0, air: 1,
   };
-  state.missiles.push(m);
-  state.events.push({ e: 'mslLaunch', ship: p.owner, k: kind, at: -1, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), air: 1 });
+  offStation(state, p, m, st);
 }
 
 // ---------------------------------------------------------------------------
@@ -18105,9 +18174,8 @@ function launchLocked(state, p, kind, K, tk, tg, side) {
     target: tg, tk, hold: 0, from: -1, vls: 0, aboard: null,
     hp: K.hp, burn: 0, air: 1,
   };
-  state.missiles.push(m);
-  state.events.push({ e: 'mslLaunch', ship: p.owner, k: kind, at: -1, i: m.id, x: r(m.x), y: r(m.y), z: r(m.z), air: 1, pl: p.id });
-  return m;
+  // Hers has already been counted off the rack: the one before that is it.
+  return offStation(state, p, m, stationFor(p.type, p.load, kind, carriedOf(p, kind) - (planeRack(p)[kind] || 0) - 1));
 }
 
 /**
@@ -18117,6 +18185,7 @@ function launchLocked(state, p, kind, K, tk, tg, side) {
  * and goes on with her guns if it misses.
  */
 function stepAirMissiles(state, p, dt, force = false) {
+  stepBay(state, p, dt);
   if (p.lockCool > 0) p.lockCool -= dt;
   if (p.flown || p.dead || !p.rack) return;
   // Not forming up over her own ship, and not coming in to land: off the

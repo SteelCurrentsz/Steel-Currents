@@ -9879,6 +9879,10 @@ export class Battle {
     t.brake = (t.brake ?? brakeWant) + (brakeWant - (t.brake ?? brakeWant)) * (1 - Math.exp(-dt * 8));
     // What is under her wings: her load, for a type that has more than one.
     t.load = pl.ld || null;
+    // And which of it has gone (see airStores.js), and her weapons bay open.
+    t.fired = pl.rg || null;
+    t.standoff = pl.sk || null;
+    if (pl.bo) t.hold = Math.max(t.hold, 0.2);
     if (pl.d && !t.gone) { t.gone = true; t.fall = 0; t.hold = 2.4; }
     const mine = this.flight && this.flight.id === pl.i ? this.flight : null;
     if (mine && mine.asked > 0) t.hold = Math.max(t.hold, 1.0);
@@ -9896,7 +9900,7 @@ export class Battle {
     t.hold = Math.max(0, t.hold - dt);
     // A bomb bay takes about a second and a half either way.
     const want = t.hold > 0 ? 1 : 0;
-    const step = dt / 1.4;
+    const step = dt / (pl.k === 'f35' ? 0.6 : 1.4);
     t.bay = want > t.bay ? Math.min(want, t.bay + step) : Math.max(want, t.bay - step);
     // And the weapon, once it is let go: away under gravity, and out of the
     // picture entirely by the time the simulation's own bomb has taken over.

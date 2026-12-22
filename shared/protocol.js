@@ -5,7 +5,7 @@ import { soldierWire, barracksWire, squadWire } from './infantry.js';
 import { getClass } from './ships.js';
 import {
   torpedoVisible, SECTIONS, sectionVolume, gunState, sonarContact, dpMounts, lightGunState,
-  slotMask, machineSlot, MISSILE_CODE, vlsKinds, samKinds, planeRack, CHAFF_LOAD,
+  slotMask, machineSlot, MISSILE_CODE, vlsKinds, samKinds, planeRack, rackFired, CHAFF_LOAD,
   canCallEscort, escortStrength, dockState, fieldReport, integrityCategories, HOIST_WAIT,
 } from './sim.js';
 import { PARTS } from './airframe.js';
@@ -745,6 +745,13 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // The missiles still on her rails, kind by kind, to her own side: what
       // a pilot has to lock on and fire (see fireLocked).
       rk: p.team === team && (p.rack || p.standoff) ? rackWire(p) : undefined,
+      // And what has gone off her stations, to everybody: what is left
+      // hanging under her is there for anyone to see (see airstores.js).
+      rg: rackFired(p) || undefined,
+      // Two ships' Kamovs carry different missiles by the same load's name.
+      sk: p.type === 'ka27' && p.standoff ? p.standoff.kind : undefined,
+      // Her weapons bay open.
+      bo: p.bayUp > 0 ? 1 : undefined,
       // The salvos of flares and chaff left in her dispenser, on a modern
       // aeroplane, to her own side: what the pilot's chaff key counts down.
       cf: p.team === team && CHAFF_LOAD[p.type] ? (p.chaff ?? CHAFF_LOAD[p.type]) : undefined,

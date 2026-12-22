@@ -735,6 +735,23 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/launchshot.html?ship=&kind=&t=` and `build/hatchshot.html` (static
   server on :8765) lay a launch's moments side by side.
 
+## Missiles hung on aeroplanes (22 Dec 2026, owner's asking)
+
+- `shared/airstores.js` (`AIR_STORES`): where every missile, bomb, rocket pod
+  and torpedo of each modern type's loads hangs, in her model's frame. Both
+  ends read it: `render/airStores.js` draws them (`HungStores`, one instanced
+  batch a kind of store; `dressStores` for one on a deck or a pad) and
+  sim.js lets each go from its own station (`atStation`, `offStation`).
+  **A new load or type needs its row**: a test asks for one station a round.
+- Wire, to both sides: `ld` her load, `rg` what has gone by kind
+  (`rackFired`), `sk` a Ka-27's own missile, `bo` weapons bay open.
+- F-35C: her bays are cut out of the model's belly at load (`cutBays`); the
+  doors are parts on `trim.bay`; a missile inside waits `BAY_OPEN` (0.7 s,
+  `p.bayMsl`, `stepBay`) for them. The Rafale's moulded-on weapons are taken
+  off at load (`MOULDED`). No model data is changed.
+- `build/storeshot.html?type=&loads=&bay=1&fired={"aim9":1}` (static server on
+  :8765) lays every load side by side.
+
 ## Every hit is seen (21 Dec 2026, owner's asking)
 
 - `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m;

@@ -8,6 +8,7 @@
 // hand-over. Coming home she comes down onto the spot (heloHover), and the
 // moment her wheels are on it she is the machine on the pad again, her rotors
 // running down.
+import { dressStores } from './airStores.js';
 import { navalAirModel, navalAirReady } from './navalAirModel.js';
 
 /** How long she takes to go straight up from the spot to her hover. */
@@ -20,6 +21,9 @@ const RUN_DOWN = 14;
 const SPIN = 32;
 
 const ease = (u) => u * u * (3 - 2 * u);
+
+/** What a ship's own Kamov calls her anti-ship missile. */
+const STANDOFF = { ka27: 'kh25' };
 
 /**
  * Put her on `g`'s pad: `pad` is the spot in the ship's own frame, `{ x, z,
@@ -47,7 +51,9 @@ export function fitHelipad(g, { pad, kind }) {
   };
   // Sent: wound up on the spot and up to the hover, in `dur` seconds from
   // the order, which is what the simulation gives her (`deckRun`).
-  g.userData.launch = (t, role, dur) => {
+  g.userData.launch = (t, role, dur, k = null, n = 1, load = null) => {
+    const body = build();
+    if (body) dressStores(body, kind, load, STANDOFF[kind]);
     deck.plan = 'launch';
     deck.t0 = t;
     deck.dur = Math.max(RISE_T + 1, dur || 16);

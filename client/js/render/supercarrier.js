@@ -30,6 +30,7 @@ import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, strip, sheet } from './shipkit.js';
 import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { dressStores } from './airStores.js';
 import { f18, e2d, sh60, f35, rafale, nh90, su33, mig29k, su25, ka27, ka52 } from './planekit.js';
 
 /** Each type a super carrier flies, as it is built. */
@@ -1209,10 +1210,12 @@ export function supercarrier(cfg) {
     };
     // Told how long the deck has to get her off (see the launch event): what
     // the evolution is played to. `kind` is which of her types she is.
-    g.userData.launch = (t, role, dur = DECK_RUN, kind = null) => {
+    g.userData.launch = (t, role, dur = DECK_RUN, kind = null, n = 1, load = null) => {
       const k = isKind(kind) ? kind : KIND_OF[role] || KINDS[0];
       const helo = HELOS.has(k);
       const a = begin(deck, t, helo ? 'heloLaunch' : 'launch', k, role, dur);
+      // Armed as she was ordered: what she takes off with is what she flies with.
+      dressStores(a.m.body, k, load);
       deck.current = a;
       deck.stowed = false;
       deck.dur = dur;
@@ -1231,7 +1234,7 @@ export function supercarrier(cfg) {
     // One of hers down: a jet in the wires, or a Seahawk on the spot.
     g.userData.recover = (t = deck.lastT ?? 0, role = null, kind = null) => {
       const k = isKind(kind) ? kind : KIND_OF[role] || KINDS[0];
-      begin(deck, t, HELOS.has(k) ? 'heloRecover' : 'recover', k, role, 0);
+      dressStores(begin(deck, t, HELOS.has(k) ? 'heloRecover' : 'recover', k, role, 0).m.body, k, null);
     };
     // Told the deck is done with the launch it was on. Every aeroplane on her
     // deck has her own evolution and her own clock, so there is nothing to

@@ -1,5 +1,6 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
 import assert from 'node:assert/strict';
+import { AIR_STORES, stationsOf, stationFor } from '../shared/airstores.js';
 import { readFileSync as readFileRaw, readdirSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -273,7 +274,7 @@ import { buildMissouri } from '../client/js/render/missouri.js';
 import { missouriSurfaceY, MOUNT_SEATS as MISSOURI_SEATS } from '../client/js/render/missouriHull.js';
 import {
   fireMissile, retargetMissile, normaliseVls, defaultVls, setVlsLoad, setAegisAuto, vlsCells, vlsKinds, MISSILE_CODE,
-  samKinds, fireLocked, planeRack, dropChaff, CHAFF_LOAD, lockHits, missileHits, stepDoorGuns, ASW_FISH, dropAsw,
+  samKinds, fireLocked, planeRack, rackFired, dropChaff, CHAFF_LOAD, lockHits, missileHits, stepDoorGuns, ASW_FISH, dropAsw,
 } from '../shared/sim.js';
 import { pickLockKind } from '../client/js/lockon.js';
 import {
@@ -8692,6 +8693,76 @@ check('every ship with rocket launchers can have one taken over, laid by hand an
       manGun(s, { k: null });
       assert.equal(s.manned, null);
     });
+  }
+});
+
+check('every missile, bomb, pod and torpedo a modern aeroplane goes out with hangs somewhere on her, and none sits in another', () => {
+  let seen = 0;
+  for (const cls of Object.values(SHIP_CLASSES)) {
+    for (const { type, loadouts: L } of Object.values(cls.planes?.slots || {})) {
+      if (!L || !AIR_STORES[type]) continue;
+      for (const [load, w] of Object.entries(L)) {
+        const at = stationsOf(type, load);
+        assert.ok(at, `${cls.name}'s ${type} has nowhere to hang her ${load} load`);
+        seen++;
+        const want = { ...(w.rack || {}) };
+        if (w.standoff) want[w.standoff.kind] = (want[w.standoff.kind] || 0) + w.standoff.n;
+        for (const [k, n] of Object.entries(want)) {
+          const spots = new Set(Array.from({ length: n }, (_, i) => String(stationFor(type, load, k, i))));
+          assert.equal(spots.size, n, `${type} ${load}: ${n} ${k} on ${spots.size} stations`);
+        }
+        if (w.bomb) assert.equal(at.filter((q) => q[0] === 'bomb').length, w.bomb, `${type} ${load}: bombs`);
+        if (w.asw) assert.equal(at.filter((q) => q[0] === 'fish').length, w.asw, `${type} ${load}: torpedoes`);
+        if (w.rockets) assert.ok(at.some((q) => q[0] === 'pod'), `${type} ${load}: no rocket pods`);
+        for (const a of at) for (const b of at) {
+          if (a === b) break;
+          assert.ok(Math.hypot(a[1] - b[1], a[2] - b[2]) > 0.13 || Math.abs(a[3] - b[3]) > 2.2, `${type} ${load}: ${a[0]} sits in ${b[0]}`);
+        }
+      }
+    }
+  }
+  assert.ok(seen > 25, `only ${seen} loads looked at`);
+});
+
+check('an aeroplane\'s missile leaves the rail it hung on, and an F-35C\'s waits for her bay doors', () => {
+  for (const [ship, type, load, kind, bay] of [['nimitz', 'f18', 'aa', 'aim9', 0], ['ford', 'f35', 'aa', 'aim120', 1]]) {
+    const state = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
+    const c = addShip(state, { name: 'C', classId: ship, team: 0, index: 0 });
+    const foe = addShip(state, { name: 'N', classId: 'nimitz', team: 1, index: 0 });
+    c.x = 0; c.z = -9000; foe.x = 0; foe.z = 9000;
+    for (const q of [c, foe]) { q.aimX = 0; q.aimZ = 0; q.sel = 0; setAirGroup(q, SHIP_CLASSES[q.classId], { ...SHIP_CLASSES[q.classId].planes.group.default, load: { fighters: 'aa', f35: 'aa' } }); launchStrike(state, q); }
+    let p = null, e = null;
+    for (let i = 0; i < 150 / DT && !(p && e); i++) {
+      step(state, DT);
+      p = state.planes.find((q) => q.owner === c.id && q.type === type && !q.dead); e = state.planes.find((q) => q.owner === foe.id && !q.dead);
+    }
+    assert.ok(p && e, 'nothing went up');
+    assert.equal(p.type, type); assert.equal(p.load, load);
+    p.pilot = c.id; p.flown = true; p.flownAt = state.t; e.pilot = foe.id; e.flown = true;
+    p.x = 0; p.y = 1500; p.z = 0; p.heading = 0.7; p.pitch = 0; p.bank = 0; p.speed = 200; p.lockCool = 0;
+    e.x = Math.sin(0.7) * 2500; e.y = 1500; e.z = Math.cos(0.7) * 2500; e.heading = 0.7; e.speed = 200;
+    assert.equal(rackFired(p), null, 'something had gone before she fired');
+    const n0 = state.missiles.length;
+    const m = fireLocked(state, c, { i: p.id, k: kind, tk: 'a', tg: e.id });
+    assert.ok(m && m.id, `it did not go: ${m}`);
+    const wire = () => buildSnapshot(state, 1, foe.id).planes.find((q) => q.i === p.id) || buildSnapshot(state, 0, c.id).planes.find((q) => q.i === p.id);
+    if (bay) {
+      assert.equal(state.missiles.length, n0, 'it went through her shut doors');
+      assert.equal(rackFired(p), null, 'it was gone from her bay before it was dropped');
+      assert.equal(wire().bo, 1, 'her doors are not said to be open');
+      let t = 0;
+      while (!state.missiles.includes(m) && t < 2) { p.flownAt = e.flownAt = state.t; step(state, DT); t += DT; }
+      assert.ok(t > 0.5 && t < 1, `her bay took ${t.toFixed(2)} s`);
+    }
+    assert.ok(state.missiles.includes(m), 'it never went');
+    assert.deepEqual(rackFired(p), { [kind]: 1 });
+    assert.deepEqual(wire().rg, { [kind]: 1 }, 'nobody is told it has gone');
+    if (!bay) {
+      const [, x, y, z] = stationFor(type, load, kind, 0);
+      const dx = m.x - p.x, dz = m.z - p.z;
+      assert.ok(Math.abs(dx * Math.cos(0.7) - dz * Math.sin(0.7) - x) < 0.01, 'not off her own wingtip');
+      assert.ok(Math.abs(dx * Math.sin(0.7) + dz * Math.cos(0.7) - z) < 0.01 && Math.abs(m.y - p.y - y) < 0.01);
+    }
   }
 });
 
