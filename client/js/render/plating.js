@@ -248,7 +248,7 @@ class Rims {
  */
 const SCAR_MAX = 600;
 
-export class Scars {
+class Scars {
   constructor(group) {
     this.at = 0;
     this.live = 0;
@@ -692,9 +692,9 @@ export function paintOf(part, t) {
 }
 
 /** Bare steel, where the paint has been taken off it. */
-export const STEEL = [0.62, 0.63, 0.64];
+const STEEL = [0.62, 0.63, 0.64];
 /** A scuff: steel bruised dark by the blow. */
-export const SCUFF = [0.2, 0.2, 0.21];
+const SCUFF = [0.2, 0.2, 0.21];
 
 /**
  * Which way a piece of her plating faces.

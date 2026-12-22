@@ -27,7 +27,7 @@ import { OilField } from './oil.js';
 import { layMount, muzzleWorld, muzzleAim, glide } from './mounts.js';
 import { Seakeeping } from './seakeeping.js';
 import { meshSection, interiorMaterial } from './interior.js';
-import { Plating, holeRadius, wallStandIn, Scars as PlateScars, STEEL, SCUFF } from './plating.js';
+import { Plating, holeRadius, wallStandIn } from './plating.js';
 import { holePlating, lineInside } from './shellholes.js';
 import { GPU } from './gpusafe.js';
 import { Fittings } from './pieces.js';
@@ -754,8 +754,6 @@ function seedAt(x, y, z) {
 const TMP = new THREE.Vector3();
 // How many marks a ship's record keeps (see ShipView.remember).
 const DAMAGE_LOG_MAX = 220;
-// The open mouth of a hole in a mounting: the dark of her inside.
-const MOUTH = [0.035, 0.03, 0.03];
 const MOUNT_RAY = new THREE.Raycaster();
 
 /** A mounting's own shape, in its own frame, as it stood when first asked. */
@@ -777,41 +775,6 @@ function mountBox(m) {
   return box;
 }
 
-/**
- * Push a mesh's plating in round a point (its own frame), along `n` reversed,
- * `R` across and `depth` deep at the middle. The mesh is given its own copy
- * of its geometry first: mountings of a kind share one.
- */
-function dentMesh(o, p, n, R, depth) {
-  const g0 = o.geometry;
-  if (!g0 || !g0.attributes.position || g0.attributes.position.isInterleavedBufferAttribute) return;
-  if (!o.userData.ownGeometry) {
-    o.geometry = g0.clone();
-    o.userData.ownGeometry = true;
-  }
-  const g = o.geometry;
-  const pos = g.attributes.position;
-  const a = pos.array;
-  const R2 = R * R;
-  let moved = 0;
-  for (let i = 0; i < pos.count; i++) {
-    const j = i * pos.itemSize;
-    const dx = a[j] - p.x, dy = a[j + 1] - p.y, dz = a[j + 2] - p.z;
-    const d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 >= R2) continue;
-    const off = dx * n.x + dy * n.y + dz * n.z;
-    // Only the skin it struck, not the far side of the gunhouse behind it.
-    if (off < -R * 0.6 || off > R * 0.6) continue;
-    const t = 1 - Math.sqrt(d2) / R;
-    const k = depth * t * t * (3 - 2 * t);
-    a[j] -= n.x * k; a[j + 1] -= n.y * k; a[j + 2] -= n.z * k;
-    moved++;
-  }
-  if (!moved) return;
-  pos.needsUpdate = true;
-  if (g.attributes.normal) g.computeVertexNormals();
-  g.computeBoundingSphere();
-}
 const TMP_AIM = new THREE.Vector3();
 
 /**
@@ -2163,9 +2126,10 @@ export class ShipView {
 
   hitMarkAt(ev, x, y, z, dir, bore, seed) {
     // A round whose way in went through one of her mountings first -- a
-    // turret's face or roof, a gunshield, a director -- is marked on that,
-    // not holed into the deck under it where nobody can see it.
-    if (this.mountHit(ev.kind, x, y, z, dir, bore, seed)) return;
+    // turret's face or roof, a gunshield -- struck that, not the deck under
+    // it: no hole is cut there. What it did to the mounting is shown by the
+    // mounting's own damaged look, off the wire.
+    if (this.mountHit(x, y, z, dir)) return;
     // The plate it came in through, as thick as it is: the first of the
     // layers the battle walked it through.
     const thick = Array.isArray(ev.pl) && ev.pl[0] ? (ev.pl[0][1] || 0) / 1000 : null;
@@ -2336,8 +2300,7 @@ export class ShipView {
   }
 
   /**
-   * A round that struck one of her mountings on its way in: marked on the
-   * mounting itself, where it is seen and trains with it.
+   * Whether a round struck one of her mountings on its way in.
    *
    * The battle has her as a box and says where on the box the round landed;
    * a turret standing on her deck can be in the way of that. So the round's
@@ -2345,7 +2308,7 @@ export class ShipView {
    * the first mounting of hers it meets is the one it struck. Without a path,
    * one whose own shape the point is inside. Returns whether it did.
    */
-  mountHit(kind, x, y, z, dir, bore, seed) {
+  mountHit(x, y, z, dir) {
     const mounts = [...(this.turrets || []), ...(this.secMounts || []), ...(this.aaMounts || []),
       ...(this.torpMounts || [])].filter((m) => m && m.visible !== false && this.carries(m));
     if (!mounts.length) return false;
@@ -2390,98 +2353,13 @@ export class ShipView {
         if (hit) break;
       }
     }
-    if (!hit || !hit.face) return false;
-    this.markMounting(hit, MOUNT_RAY.ray.direction, kind, bore, seed);
-    return true;
+    return !!(hit && hit.face);
   }
 
   /** Whether a mounting is still on her (not shot off into the sea). */
   carries(m) {
     for (let o = m; o; o = o.parent) if (o === this.group) return true;
     return false;
-  }
-
-  /**
-   * The mark on a mounting where a round struck it: the plate dished in
-   * (deep, and opened black in the middle, for one that got in), the paint
-   * scraped off round it, or a gouge for one that glanced off.
-   */
-  markMounting(hit, rayDir, kind, bore, seed) {
-    const o = hit.object;
-    let h = (seed * 2654435761 + 13) >>> 0;
-    const rnd = () => { h = (h ^ (h << 13)) >>> 0; h = (h ^ (h >>> 17)) >>> 0; h = (h ^ (h << 5)) >>> 0; return (h % 10000) / 10000; };
-    o.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
-    // In the mesh's own frame, which trains and elevates with the gun.
-    const p = hit.point.clone().applyMatrix4(inv);
-    const n = hit.face.normal.clone();
-    const din = rayDir.clone().transformDirection(inv);
-    if (n.dot(din) > 0) n.negate();
-    const scale = o.matrixWorld.getMaxScaleOnAxis() || 1;
-    const b = Math.max(0.04, bore || 0.15) / scale;
-    const got = kind === 'pen' || kind === 'citadel' || kind === 'he' || kind === 'overpen';
-    // The plate pushed in.
-    const R = (got ? Math.max(0.45, b * 5) : Math.max(0.3, b * 4)) * (kind === 'citadel' ? 1.6 : 1);
-    const depth = Math.min(R * 0.45, got ? Math.max(0.08, b * 1.6) : Math.max(0.03, b * 0.6));
-    dentMesh(o, p, n, R, depth);
-    if (!GPU.marks) return;
-    // The scrapes, on a batch of its own riding the mesh.
-    let sc = o.userData.mountScars;
-    if (!sc) {
-      sc = o.userData.mountScars = new PlateScars(o);
-      sc.mesh.userData.scars = true;
-    }
-    const pa = [p.x, p.y, p.z], na = [n.x, n.y, n.z];
-    const inPlane = (v) => {
-      const d = v[0] * na[0] + v[1] * na[1] + v[2] * na[2];
-      const a = [v[0] - na[0] * d, v[1] - na[1] * d, v[2] - na[2] * d];
-      const l = Math.hypot(a[0], a[1], a[2]);
-      return l > 1e-3 ? [a[0] / l, a[1] / l, a[2] / l] : null;
-    };
-    const spin = (a, ang) => {
-      const c = Math.cos(ang), s = Math.sin(ang);
-      const bb = [na[1] * a[2] - na[2] * a[1], na[2] * a[0] - na[0] * a[2], na[0] * a[1] - na[1] * a[0]];
-      return [a[0] * c + bb[0] * s, a[1] * c + bb[1] * s, a[2] * c + bb[2] * s];
-    };
-    const along = inPlane([din.x, din.y, din.z]) || inPlane([0, 0, 1]) || inPlane([1, 0, 0]);
-    if (!along) return;
-    if (kind === 'ricochet') {
-      const len = 1.2 + b * 9 * (0.7 + rnd() * 0.6);
-      sc.strip(pa, na, along, len, b * 1.8, STEEL);
-      sc.strip(pa, na, along, len * 0.85, b * 0.6, SCUFF);
-      return;
-    }
-    if (got) {
-      // Opened: a black, ragged mouth where it went in.
-      for (let i = 0; i < 7; i++) {
-        const a = spin(along, (i / 7) * Math.PI + rnd() * 0.4);
-        const back = R * (0.45 + rnd() * 0.2);
-        sc.strip([pa[0] - a[0] * back, pa[1] - a[1] * back, pa[2] - a[2] * back], na, a, back * 2,
-          R * (0.5 + rnd() * 0.25), MOUTH);
-      }
-      // Scorched-dark steel bent back round the mouth.
-      for (let i = 0; i < 5; i++) {
-        const a = spin(along, rnd() * Math.PI * 2);
-        const from = R * 0.4;
-        sc.strip([pa[0] + a[0] * from, pa[1] + a[1] * from, pa[2] + a[2] * from], na, a,
-          R * (0.3 + rnd() * 0.3), R * (0.15 + rnd() * 0.1), SCUFF);
-      }
-    } else {
-      for (let i = 0; i < 3; i++) {
-        const a = spin(along, rnd() * Math.PI);
-        const back = b * (0.8 + rnd() * 0.8);
-        sc.strip([pa[0] - a[0] * back, pa[1] - a[1] * back, pa[2] - a[2] * back], na, a, back * 2,
-          b * (1.6 + rnd() * 1.4), SCUFF);
-      }
-    }
-    // And the paint torn off round it.
-    const k = 3 + Math.floor(rnd() * 3);
-    for (let i = 0; i < k; i++) {
-      const a = spin(along, rnd() * Math.PI * 2);
-      const from = got ? R * 0.3 : b;
-      sc.strip([pa[0] + a[0] * from, pa[1] + a[1] * from, pa[2] + a[2] * from], na, a,
-        (got ? R * 0.5 : b * 2) * (0.8 + rnd() * 1.2), b * (0.4 + rnd() * 0.5), STEEL);
-    }
   }
 
   /**

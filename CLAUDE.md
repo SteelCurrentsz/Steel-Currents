@@ -651,12 +651,13 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Every hit is seen (21 Dec 2026, owner's asking)
 
-- `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m
-  and marks the first mounting it meets (`mountHit`: turrets, secondaries,
-  AA, tubes), not a hole in the deck under the gunhouse: the mesh is dented
-  (`dentMesh`, on its own copy of the geometry) and marked by a `Scars` batch
-  riding it (`markMounting`; a black ragged mouth for one that got in).
-  Without a path, a point inside a mounting's box (`mountBox`) counts.
+- `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m;
+  if the first thing it meets is a mounting (`mountHit`: turrets,
+  secondaries, AA, tubes) nothing is cut in the deck under the gunhouse.
+  The mounting itself is not dented or marked (owner's asking, 22 Dec 2026:
+  a black blot on Turret I was rejected; its disabled look off the wire is
+  what shows). Without a path, a point inside a mounting's box (`mountBox`)
+  counts.
 - A high-explosive round that beat the plate (`he`) always holes her (light
   ones 0.75 m at least; it was only a dent under 200 mm). A bomb stopped by
   the first plate (`bombPen` with `lv` 0) dishes and scrapes it (`dishAt`).
