@@ -4,7 +4,7 @@
 
 import {
   clamp, lerp, wrapAngle, angleDelta, approachAngle, approach, dist, dist2,
-  headingTo, localToWorld, worldToLocal, pointInBox, makeRng, gauss, TAU, KNOTS,
+  headingTo, localToWorld, worldToLocal, makeRng, gauss, TAU, KNOTS,
 } from './math.js';
 import { getClass, SHIP_CLASSES, AIR_MISSILES, AIR_MISSILE_HITS, radarSet, MODERN_SHIPS, WWI_SHIPS } from './ships.js';
 import { TORPEDOES, torpedoDamage } from './torpedoes.js';
@@ -12,6 +12,7 @@ import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
 import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
+import { shapeOf, lineIntoShape, lineIntoGrid, intoShip, topAt } from './hitbox.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
 import { stepVector, wingTarget, wingLeader, heavyWingTarget, VECTOR_REACHED } from './groups.js';
@@ -3747,6 +3748,15 @@ function deliverOrdnance(state, p, best, P) {
     x: clamp(lb.x, -cls.hull.beam * 0.25, cls.hull.beam * 0.25),
     z: clamp(lb.z, -cls.hull.length * 0.38, cls.hull.length * 0.38),
   };
+  // On something of hers: in from her side to where there is a deck to land
+  // on, and how high up her it is that the bomb meets.
+  const H = shapeOf(cls, SHIP_CLASSES);
+  let up = freeboardOf(cls);
+  if (H && H.hull) {
+    for (let k = 0; k < 8 && topAt(H, on.x, on.z) === -Infinity; k++) on.x *= 0.75;
+    const top = topAt(H, on.x, on.z);
+    if (top > -Infinity) up = top - 1;
+  }
   const onW = localToWorld(on.x, on.z, best.heading);
   for (let i = 0; i < p.bomb; i++) {
     const hit = state.rng() <= bombOdds(P, p);
@@ -3769,6 +3779,10 @@ function deliverOrdnance(state, p, best, P) {
       x: p.x, z: p.z,
       tx: Math.round(tx * 10) / 10, tz: Math.round(tz * 10) / 10,
       hit: hit ? 1 : 0,
+      // And where on her, in her own frame, on a hit.
+      ...(hit ? { bx: r(on.x), by: r(up + 1), bz: r(on.z) } : {}),
+      // And how long it is on the way down.
+      T: Math.round(drop * 100) / 100,
       // Whose it was and whom it was meant for, for the event log.
       victim: best.id, owner: p.owner,
     });
@@ -3776,16 +3790,31 @@ function deliverOrdnance(state, p, best, P) {
       // Into the sea beside her, a couple of seconds after it left the rack,
       // which is how long it takes to get there (see the drop in ordnance.js).
       waterBlow(state, tx, tz, 320, 2.2, p.team);
-      // And close alongside, it springs her plating as surely as a hit.
-      seaNearMiss(state, tx, tz, P.bombBore ?? 0.36, true, p.team);
       continue;
     }
-    const owner = state.ships.find((s) => s.id === p.owner) || null;
-    const cell = sectionAt(on.z / (cls.hull.length * 0.5), 'deck');
+    // And nothing happens to her until it gets there (see stepBombsDown).
+    (state.bombsDown || (state.bombsDown = [])).push({
+      at: state.t + drop, ship: best.id, owner: p.owner, P, x: on.x, z: on.z, up,
+    });
+  }
+}
+
+/** The dive bombers' bombs that have reached the ships they were on their way to. */
+function stepBombsDown(state) {
+  const q = state.bombsDown;
+  if (!q || !q.length) return;
+  state.bombsDown = q.filter((b) => b.at > state.t);
+  for (const b of q) {
+    if (b.at > state.t) continue;
+    const ship = state.ships.find((s) => s.id === b.ship);
+    if (!ship || !ship.alive) continue;
+    const cls = shipClass(ship);
+    if (severed(ship, cls, b.z)) continue;
+    const owner = state.ships.find((s) => s.id === b.owner) || null;
     // Where on her it landed, so the burst breaks what it actually reached
     // rather than something at the other end of the ship.
-    bombHit(state, best, owner, cell, on.x >= 0 ? 1 : -1, P,
-      { x: on.x, y: freeboardOf(cls), z: on.z }, drop);
+    bombHit(state, ship, owner, sectionAt(b.z / (cls.hull.length * 0.5), 'deck'), b.x >= 0 ? 1 : -1, b.P,
+      { x: b.x, y: freeboardOf(cls), z: b.z, on: { x: b.x, y: b.up + 1, z: b.z } });
   }
 }
 
@@ -3925,6 +3954,7 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
   // Where the burst is, to the event log and the picture: on her upperworks
   // a storey or so up, or on her deck.
   const y = works ? Math.min(works.top - 0.5, fb + 3) : fb;
+  const on = at.on || { x: at.x, y: y + 1, z: at.z };
   state.events.push({
     e: 'bombPen', ship: ship.id, x: r(ship.x + w.x), y: r(y), z: r(ship.z + w.z),
     // Where on her, in her own frame: she steams on while the bomb falls.
@@ -3932,7 +3962,7 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
     lv: level, of: plates.length, p: pierced ? 1 : 0, m: met,
     rad: r(bombHoleR(base) * (pierced ? 1 : level ? 0.75 : 0.3)),
     cal: Math.round(bore * 1000), at: up && works ? 'works' : cell,
-    on: g ? 'gun' : works ? 'works' : 'deck', ...stamp,
+    on: g ? 'gun' : works ? 'works' : 'deck', ...onHer(on), ...stamp,
   });
   if (!ship.alive) return;
   // The blast round the burst, on deck and through it: the light guns and
@@ -4482,26 +4512,13 @@ function stepBullets(state, dt) {
       continue;
     }
 
-    // Ships. Her box and her air draft, in four steps along the segment.
-    for (const s of state.ships) {
-      if (!s.alive || !mayHurt(state, b.team, s)) continue;
-      const cls = shipClass(s);
-      if (dist2(b.x, b.z, s.x, s.z) > 9e6) continue;
-      const halfLen = cls.hull.length * 0.5;
-      const halfBeam = cls.hull.beam * 0.5;
-      const top = 16 + cls.hull.superstructure * 14;
-      for (let i = 1; i <= 4 && !done; i++) {
-        const f = i / 4;
-        const cx = lerp(px, b.x, f), cy = lerp(py, b.y, f), cz = lerp(pz, b.z, f);
-        if (cy > top || cy < -1) continue;
-        if (!pointInBox(cx, cz, s.x, s.z, s.heading, halfLen, halfBeam)) continue;
-        if (severed(s, cls, worldToLocal(cx - s.x, cz - s.z, s.heading).z)) continue;
-        bulletIntoShip(state, b, s, cls, cx, cy, cz);
-        done = true;
-      }
-      if (done) break;
+    // Ships: the steel of her the round meets.
+    const into = strikeAny(state, ...overSea(px, py, pz, b), (q) => mayHurt(state, b.team, q)
+      && !(shipClass(q).dive && q.depth > 2));
+    if (into) {
+      bulletIntoShip(state, b, into.ship, into.cls, into.x, into.y, into.z, into.l);
+      continue;
     }
-    if (done) continue;
 
     // The guns ashore, which are a low wide target.
     for (const bat of state.batteries) {
@@ -4591,7 +4608,7 @@ function segNear(ax, ay, az, bx, by, bz, px, py, pz, rad) {
  * fighter's guns stops firing, and it stops firing because its crew are down
  * rather than because the gun is broken, which is why it comes back.
  */
-function bulletIntoShip(state, b, s, cls, cx, cy, cz) {
+function bulletIntoShip(state, b, s, cls, cx, cy, cz, at) {
   const owner = state.ships.find((q) => q.id === b.owner) || null;
   const l = worldToLocal(cx - s.x, cz - s.z, s.heading);
   const where = sectionAt(l.z / (cls.hull.length * 0.5),
@@ -4599,7 +4616,7 @@ function bulletIntoShip(state, b, s, cls, cx, cy, cz) {
   damageShip(state, s, owner, b.hurt, 'he', where);
   hurtFlak(state, s, cls, { x: l.x, y: cy, z: l.z }, b.hurt);
   state.events.push({
-    e: 'airHit', x: r(cx), y: r(cy), z: r(cz), air: 0, ship: s.id,
+    e: 'airHit', x: r(cx), y: r(cy), z: r(cz), air: 0, ship: s.id, ...onHer(at),
   });
 }
 
@@ -7681,30 +7698,6 @@ function stepLaid(state, bat, b, gun, dt) {
 }
 
 /**
- * A mortar bomb into the water close aboard a ship.
- *
- * Two tonnes of bomb going off under the surface a few metres from her side
- * is not a miss: it opens her plating along the waterline and sprays her
- * upperworks. It does a fraction of what a hit does, falling away across the
- * forty metres or so it reaches.
- */
-function mortarMiss(state, sh) {
-  const reach = 40;
-  for (const q of state.ships) {
-    if (!q.alive || !mayHurt(state, sh.team, q)) continue;
-    const cls = shipClass(q);
-    const l = worldToLocal(sh.x - q.x, sh.z - q.z, q.heading);
-    // Distance to her side or her ends, not to her middle.
-    const dx = Math.max(0, Math.abs(l.x) - cls.hull.beam / 2);
-    const dz = Math.max(0, Math.abs(l.z) - cls.hull.length / 2);
-    const d = Math.hypot(dx, dz);
-    if (d > reach) continue;
-    const owner = shellOwner(state, sh);
-    damageShip(state, q, owner, (sh.spec?.damage || 0) * 0.28 * (1 - d / reach) ** 1.5, 'shell');
-  }
-}
-
-/**
  * The mortar's bomb, thrown up and over onto the point it is laid on.
  *
  * High-angle fire: between sixty-two and sixty-eight degrees, the sector the
@@ -8381,12 +8374,12 @@ const SUPPORT_OUT = { heave: 0, pitch: 0 };
  * Her motion in the seaway, as the renderer has it (see seakeeping.js): a
  * damped spring each in roll, pitch and heave, pushed by the water under her.
  */
-export function stepSeaway(state, ship, W, h) {
+export function stepSeaway(state, ship, W, h, slot = 'seaway') {
   const cls = shipClass(ship);
   const L = cls.hull.length, B = cls.hull.beam;
   const att = seaAttitude(W, ship.x, ship.z, ship.heading, L, B, state.t, 5);
   const ride = rideOf(state.world);
-  const k = ship.seaway || (ship.seaway = { r: 0, rv: 0, p: 0, pv: 0, h: att.heave * ride.heave, hv: 0 });
+  const k = ship[slot] || (ship[slot] = { r: 0, rv: 0, p: 0, pv: 0, h: att.heave * ride.heave, hv: 0 });
   const rw = (Math.PI * 2) / (2.7 * Math.sqrt(B));
   const pp = 0.44 * Math.sqrt(L) * 1.02;
   const pw = (Math.PI * 2) / (pp * SEAWAY.pitchSlow);
@@ -8433,11 +8426,17 @@ export function hullPointY(ship, x, y, z) {
 
 function stepSwamp(state, ship, dt) {
   const W = stormSea(state);
-  if (!W) return;
   ship.seaAcc = (ship.seaAcc || 0) + dt;
   if (ship.seaAcc < SWAMP_EVERY) return;
   const h = ship.seaAcc;
   ship.seaAcc = 0;
+  // In any lesser sea she is only lifted and rolled by it, a little, which is
+  // nothing to anybody aboard but moves what a shell is aimed at: see hullLie.
+  if (!W) {
+    if (!state.calmTerms) { const S = seaOf(state.world); state.calmTerms = waveTerms(S.amp, S.steep, S.short); }
+    stepSeaway(state, ship, state.calmTerms, h, 'riding');
+    return;
+  }
   stepSeaway(state, ship, W, h);
   // A boat under the water is not being swamped: she is a boat.
   if (submerged(ship)) return;
@@ -8467,6 +8466,98 @@ function stepSwamp(state, ship, dt) {
     aw[i] = box.swamp;
   }
 }
+
+// ---------------------------------------------------------------------------
+// What strikes a ship
+// ---------------------------------------------------------------------------
+//
+// Everything that flies, falls or swims at a ship -- shells, bullets, bombs,
+// rockets, missiles, torpedoes -- is asked the same question here: does the
+// line it went along this tick meet her, as she is drawn, and where first? See
+// shared/hitbox.js. Nothing that does not touch her does anything to her.
+
+/** The way she is lying: the pose the renderer draws her model in (see syncEntities in game.js). */
+export function hullLie(state, ship, cls = shipClass(ship)) {
+  const k = (stormSea(state) ? ship.seaway : ship.riding) || { r: 0, p: 0, h: 0 };
+  // Settled, she is too heavy to ride the sea as she did, as she is drawn.
+  const calm = 1 - 0.75 * clamp((ship.sink || 0) / Math.max(1, freeboardOf(cls)), 0, 1);
+  // Under way she sits a little deeper (squatFor in render/seakeeping.js).
+  const fn = Math.min(0.5, Math.abs(ship.speed || 0) / Math.sqrt(9.81 * Math.max(10, cls.hull.length)));
+  const squat = Math.min(1, fn * fn * 4 * Math.sqrt(cls.hull.length / 100));
+  return {
+    x: ship.x, z: ship.z, h: ship.heading,
+    y: k.h * calm - 1 - (ship.sink || 0) + (ship.lift || 0) + (ship.groundLift || 0) - (cls.dive ? ship.depth || 0 : 0) - squat,
+    p: k.p * calm + (ship.trim || 0) + (ship.liftTrim || 0) + (ship.groundTrim || 0) + (ship.groundJolt || 0),
+    r: k.r * calm - (ship.heel || 0) - (ship.liftHeel || 0) - (ship.lean || 0) - (ship.rock || 0),
+  };
+}
+
+/** How each mounting of hers stands, for lineIntoShape: false where it has been thrown off her. */
+function mountLay(ship) {
+  return (k, i) => {
+    if (mountTossed(ship, k, i)) return false;
+    const m = k === 'main' ? ship.turrets?.[i] : k === 'sec' ? ship.secMounts?.[i] : k === 'torp' ? ship.torpMounts?.[i] : null;
+    return m && Number.isFinite(m.angle) ? { a: m.angle, e: k === 'torp' ? 0 : m.elev ?? null } : null;
+  };
+}
+
+/**
+ * Where a line from `a` to `b` first meets this ship, or null: `t` along it,
+ * the point in the world and (`l`) in her own frame, the model's.
+ */
+export function strikeShip(state, ship, cls, a, b) {
+  // Nowhere near her: the cheap no, which is nearly every answer.
+  const far = cls.hull.length * 0.5 + 30;
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const u = clamp(((ship.x - a.x) * dx + (ship.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  if (dist2(a.x + dx * u, a.z + dz * u, ship.x, ship.z) > far * far) return null;
+  const at = (t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) });
+  const H = cls.monster ? null : shapeOf(cls, SHIP_CLASSES);
+  if (H) {
+    const P = hullLie(state, ship, cls);
+    const h = lineIntoShape(H, intoShip(P, a.x, a.y, a.z), intoShip(P, b.x, b.y, b.z), mountLay(ship),
+      ship.cut ? (z) => !severed(ship, cls, z) : null);
+    return h && { ship, cls, t: h.t, ...at(h.t), l: { x: h.x, y: h.y, z: h.z }, k: h.k, i: h.i };
+  }
+  // No model of her cut: Monster One, who is no hull and is reckoned as she
+  // always was, or a battle hosted where the shapes could not be had, which
+  // goes by her class's own outline.
+  const S = cls.monster ? null : hullShape(cls);
+  const n = Math.max(1, Math.min(60, Math.ceil(Math.hypot(dx, b.y - a.y, dz) / (cls.monster ? 6 : 1.5))));
+  for (let i = 1; i <= n; i++) {
+    const q = at(i / n);
+    const l = worldToLocal(q.x - ship.x, q.z - ship.z, ship.heading);
+    if (severed(ship, cls, l.z)) continue;
+    const y = q.y + (cls.dive ? ship.depth || 0 : 0);
+    if (y < -cls.hull.draft) continue;
+    if (cls.monster ? y <= 9 + cls.hull.superstructure * 14 && Math.abs(l.x) <= cls.hull.beam * 0.5 + 2 && Math.abs(l.z) <= cls.hull.length * 0.5
+      : y <= shipTopAt(S, l.x, l.z, 0, 0)) {
+      return { ship, cls, t: i / n, ...q, l: { x: l.x, y: y + 1, z: l.z }, k: null, i: -1 };
+    }
+  }
+  return null;
+}
+
+/** The first ship a line meets, of those `may` allows, and where on her. */
+function strikeAny(state, a, b, may) {
+  let best = null;
+  for (const ship of state.ships) {
+    if (!ship.alive || !may(ship)) continue;
+    const h = strikeShip(state, ship, shipClass(ship), a, best || b);
+    // Found against a line already cut short at the last one: nearer than it.
+    if (h) best = h;
+  }
+  return best;
+}
+
+/** The line a round went along this tick, no further than the sea. */
+function overSea(px, py, pz, q) {
+  const f = q.y < 0 && py > 0 ? py / (py - q.y) : 1;
+  return [{ x: px, y: py, z: pz }, { x: lerp(px, q.x, f), y: lerp(py, q.y, f), z: lerp(pz, q.z, f) }];
+}
+
+/** Where on her something struck, for the wire: her own frame, to the centimetre, so it is drawn on her. */
+const onHer = (l) => ({ lx: Math.round(l.x * 100) / 100, ly: Math.round(l.y * 100) / 100, lz: Math.round(l.z * 100) / 100 });
 
 function stepShells(state, dt) {
   const out = [];
@@ -8514,51 +8605,32 @@ function stepShells(state, dt) {
     }
 
     let consumed = false;
-    // Ship intersection: sample the segment so fast shells cannot tunnel.
-    for (const target of state.ships) {
-      if (!target.alive || !mayHurt(state, sh.team, target)) continue;
-      // Never the ship that fired it: it leaves her muzzles inside her own box.
-      if (target.id === sh.owner && !sh.fromBattery && !sh.bomb) continue;
-      const cls = shipClass(target);
-      // A boat down past her tower is under the sea, and a shell or a bomb
-      // coming down over her goes into the water, not into her: the sea
-      // between is what she dived for. (A thrown anti-submarine bomb goes on
-      // down after her from the splash -- see rbuSplash.)
-      if (cls.dive && target.depth > 2) continue;
-      const halfLen = cls.hull.length * 0.5;
-      const halfBeam = cls.hull.beam * 0.5 + 2;
-      const deck = 9 + cls.hull.superstructure * 14;
-      if (dist2(sh.x, sh.z, target.x, target.z) > (halfLen + 260) * (halfLen + 260)) continue;
-      const steps = sh.steps || 4;
-      for (let i = 1; i <= steps; i++) {
-        const f = i / steps;
-        const cx = lerp(px, sh.x, f), cz = lerp(pz, sh.z, f), cy = lerp(py, sh.y, f);
-        if (cy > deck || cy < -2) continue;
-        if (!pointInBox(cx, cz, target.x, target.z, target.heading, halfLen, halfBeam)) continue;
-        // The piece of her that has been cut off is not her any more: a shell
-        // into it is a shell into wreckage, and it goes on to the sea.
-        if (severed(target, cls, worldToLocal(cx - target.x, cz - target.z, target.heading).z)) continue;
-        if (sh.bomb) {
-          // A bomb has no belt to beat. It arrives on her deck, and what it
-          // reaches is settled there -- see bombHit, which is what a dive
-          // bomber's weapon goes through as well.
-          const lb = worldToLocal(cx - target.x, cz - target.z, target.heading);
-          const cell = sectionAt(clamp(lb.z / halfLen, -1, 1), 'deck');
-          const owner = state.bombers
-            ? state.bombers.find((q) => q.id === sh.bomber) || null : null;
-          bombHit(state, target, sh.plane ? shellOwner(state, sh) : null, cell, lb.x >= 0 ? 1 : -1, sh.bomb,
-            { x: lb.x, y: freeboardOf(cls), z: lb.z });
-          state.events.push({ e: 'bombhit', x: cx, z: cz, cal: sh.caliber });
-          void owner;
-        } else {
-          resolveShellHit(state, sh, target, cx, cz, cy);
-        }
-        consumed = true;
-        break;
+    // Into a ship: the first she meets of any it may hurt, on the steel of
+    // her it meets, and nowhere else.
+    //
+    // Never the ship that fired it, which it leaves the muzzles of. And a boat
+    // down past her tower is under the sea, where a shell or a bomb goes into
+    // the water and not into her: the sea between is what she dived for. (A
+    // thrown anti-submarine bomb goes on down after her from the splash --
+    // see rbuSplash.)
+    const [from, to] = overSea(px, py, pz, sh);
+    const into = strikeAny(state, from, to, (q) => mayHurt(state, sh.team, q)
+      && !(q.id === sh.owner && !sh.fromBattery && !sh.bomb) && !(shipClass(q).dive && q.depth > 2));
+    if (into) {
+      const { ship: target, cls, l } = into;
+      if (sh.bomb) {
+        // A bomb has no belt to beat. It arrives on her, and what it reaches
+        // is settled there -- see bombHit, which is what a dive bomber's
+        // weapon goes through as well.
+        const cell = sectionAt(clamp(l.z / (cls.hull.length * 0.5), -1, 1), 'deck');
+        state.events.push({ e: 'bombhit', x: into.x, y: into.y, z: into.z, cal: sh.caliber, victim: target.id, ...onHer(l) });
+        bombHit(state, target, sh.plane ? shellOwner(state, sh) : null, cell, l.x >= 0 ? 1 : -1, sh.bomb,
+          { x: l.x, y: freeboardOf(cls), z: l.z, on: l });
+      } else {
+        resolveShellHit(state, sh, target, into.x, into.z, into.y, l);
       }
-      if (consumed) break;
+      continue;
     }
-    if (consumed) continue;
 
     // And the guns ashore, which are a low, wide target rather than a hull.
     for (const bat of state.batteries) {
@@ -8636,18 +8708,14 @@ function stepShells(state, dt) {
         : groundHeight(state.world, sh.x, sh.z);
       if (sh.y <= Math.max(0, g)) {
         const ashore = g > 0.5;
+        // Into the sea where it met the sea, not where it would have got to
+        // under it by the end of the tick.
+        if (!ashore && !cross) { sh.x = to.x; sh.z = to.z; }
         state.events.push({
           e: ashore ? 'landhit' : 'splash', x: sh.x, z: sh.z, cal: sh.caliber,
           bomb: sh.bomb ? 1 : 0,
         });
         if (!ashore) waterBlow(state, sh.x, sh.z, sh.caliber, 0, sh.team ?? null);
-        // Close enough alongside a ship, a miss is still a hole in her.
-        if (!ashore && !sh.asw && !sh.fuse) {
-          seaNearMiss(state, sh.x, sh.z,
-            sh.bomb ? (sh.bomb.bombBore ?? 0.36) : sh.caliber / 1000,
-            sh.bomb ? true : sh.spec?.type !== 'ap', sh.team);
-        }
-        if (!ashore && sh.mortar) mortarMiss(state, sh);
         if (!ashore && sh.asw) rbuSplash(state, sh);
         // Short of a sea wall, at its foot: the burst is against its face.
         if (!ashore && state.world.works?.walls?.length && wallAt(state.world, sh.x, sh.z, 8)) {
@@ -8707,18 +8775,14 @@ function stepShells(state, dt) {
  */
 function atomicArrives(state, sh, px, py, pz) {
   const steps = 6;
+  const hull = strikeAny(state, ...overSea(px, py, pz, sh), () => true);
   for (let i = 1; i <= steps; i++) {
     const f = i / steps;
-    const cx = lerp(px, sh.x, f), cz = lerp(pz, sh.z, f), cy = lerp(py, sh.y, f);
-    for (const target of state.ships) {
-      if (!target.alive) continue;
-      const cls = shipClass(target);
-      const deck = 9 + cls.hull.superstructure * 14;
-      if (cy > deck) continue;
-      if (!pointInBox(cx, cz, target.x, target.z, target.heading, cls.hull.length * 0.5, cls.hull.beam * 0.5 + 2)) continue;
-      nukeBlast(state, cx, cy, cz, sh);
+    if (hull && dist(px, pz, hull.x, hull.z) + Math.abs(py - hull.y) <= (dist(px, pz, sh.x, sh.z) + Math.abs(py - sh.y)) * f) {
+      nukeBlast(state, hull.x, hull.y, hull.z, sh);
       return true;
     }
+    const cx = lerp(px, sh.x, f), cz = lerp(pz, sh.z, f), cy = lerp(py, sh.y, f);
     for (const bat of state.batteries) {
       if (!bat.alive) continue;
       const reach = BATTERIES[bat.batteryId].span * 0.6 + 6;
@@ -10108,10 +10172,11 @@ function deckHole(kind, bore) {
   return 0;
 }
 
-export function resolveShellHit(state, sh, target, cx, cz, cy) {
+export function resolveShellHit(state, sh, target, cx, cz, cy, on = null) {
   const cls = shipClass(target);
   const spec = sh.spec;
-  const l = worldToLocal(cx - target.x, cz - target.z, target.heading);
+  // Where on her, in her own frame, as strikeShip has it.
+  const l = on || worldToLocal(cx - target.x, cz - target.z, target.heading);
   const speed = Math.hypot(sh.vx, sh.vz);
   const descent = Math.atan2(-sh.vy, Math.max(1, speed));
   const sec = hitSection(target, cls, l.x, l.z, cy, descent);
@@ -10307,7 +10372,7 @@ export function resolveShellHit(state, sh, target, cx, cz, cy) {
     victim: target.id, owner: sh.owner, dmg: Math.round(dmg),
     pl: layers.map((L, i) => [L.k, Math.round(L.t), walk.met[i] ?? Math.round(L.t)]),
     ps: walk.stop,
-    lx: Math.round(l.x * 10) / 10, lz: Math.round(l.z * 10) / 10,
+    ...onHer({ x: l.x, y: on ? l.y : cy + 1, z: l.z }),
     lv: [Math.round(lv.x), Math.round(sh.vy), Math.round(lv.z)],
     sc: target.classId, ap: spec.type === 'ap' ? 1 : 0,
     // Off an aeroplane, and what it was: a bomb, a rocket or her guns.
@@ -10830,6 +10895,43 @@ function stepKaiten(state, tp, dt) {
   return false;
 }
 
+/**
+ * Where a fish running from (px, pz) to (x, z) comes up against a ship's side
+ * under water, or null: her own underwater shape, at the depth it runs -- a
+ * few metres, or half a shallow hull's draught -- so it goes off against her
+ * plating and passes ahead of a stem or under a counter that is not there.
+ */
+function fishMeets(ship, cls, px, pz, x, z) {
+  const far = cls.hull.length * 0.5 + 60;
+  if (dist2(x, z, ship.x, ship.z) > far * far) return null;
+  const a = worldToLocal(px - ship.x, pz - ship.z, ship.heading), b = worldToLocal(x - ship.x, z - ship.z, ship.heading);
+  const H = cls.monster ? null : shapeOf(cls, SHIP_CLASSES);
+  const lerpAt = (t) => ({ x: lerp(px, x, t), z: lerp(pz, z, t) });
+  if (H && H.hull) {
+    // A dived boat is met wherever along her height it is, as her depth is
+    // the seeker's business (and a Kaiten's: kaitenMeets).
+    const deep = Math.min(3, cls.hull.draft * 0.5);
+    const y = 1 - deep + (cls.dive && ship.depth > 2 ? 0 : ship.sink || 0);
+    let from = 0;
+    for (let k = 0; k < 40; k++) {
+      const h = lineIntoGrid(H.hull, lerp(a.x, b.x, from), y, lerp(a.z, b.z, from), b.x, y, b.z);
+      if (!h) return null;
+      const t = from + h.t * (1 - from);
+      if (!severed(ship, cls, lerp(a.z, b.z, t))) return lerpAt(t);
+      from = t + 0.02;
+      if (from >= 1) return null;
+    }
+    return null;
+  }
+  const S = cls.monster ? null : hullShape(cls);
+  for (let k = 1; k <= 8; k++) {
+    const lx = lerp(a.x, b.x, k / 8), lz = lerp(a.z, b.z, k / 8);
+    if (Math.abs(lz) > cls.hull.length * 0.5 || severed(ship, cls, lz)) continue;
+    if (Math.abs(lx) <= (S ? halfBreadth({ ...S, carrier: false }, lz / S.half) : cls.hull.beam * 0.5)) return lerpAt(k / 8);
+  }
+  return null;
+}
+
 function stepTorpedoes(state, dt) {
   const out = [];
   for (const tp of state.torps) {
@@ -10912,13 +11014,8 @@ function stepTorpedoes(state, dt) {
         // so a fish fired into a ship from close aboard cannot step over her.
         const px = tp.x - Math.sin(tp.heading) * tp.speed * dt;
         const pz = tp.z - Math.cos(tp.heading) * tp.speed * dt;
-        let at = null;
-        for (let k = 1; k <= 4 && !at; k++) {
-          const qx = px + (tp.x - px) * (k / 4), qz = pz + (tp.z - pz) * (k / 4);
-          if (pointInBox(qx, qz, target.x, target.z, target.heading, cls.hull.length * 0.5, cls.hull.beam * 0.5 + 3)) at = { x: qx, z: qz };
-        }
+        const at = fishMeets(target, cls, px, pz, tp.x, tp.z);
         if (!at) continue;
-        if (severed(target, cls, worldToLocal(at.x - target.x, at.z - target.z, target.heading).z)) continue;
         tp.x = at.x; tp.z = at.z;
         // (A Kaiten's pilot fires it himself: it has no arming run.)
         if (!tp.aerial && !tp.kaiten && tp.age <= TORP_ARM_TIME) {
@@ -11784,10 +11881,23 @@ function loseMissile(state, m, why) {
 /** The missiles that come in on the sea and go into a ship's side at her waterline. */
 const SEA_SKIMMERS = new Set(['harpoon', 'agm84', 'penguin', 'kh25', 'am39', 'anl', 'kh35', 'kh31a']);
 
+/** Whether the way a missile flew this tick took it into an enemy ship; if it did, it has gone off on her. */
+function missileInto(state, m, K, px, py, pz) {
+  const h = strikeAny(state, ...overSea(px, py, pz, m), (s) => s.team !== m.team && !submerged(s));
+  if (!h) return false;
+  m.x = h.x; m.y = h.y; m.z = h.z;
+  if (K.nuclear) missileNuke(state, m, h.x, h.y, h.z);
+  else missileHit(state, m, K, h.ship, h.cls, h.l);
+  return true;
+}
+
+/** How high up a ship a missile is flown at: her side, half way to her deck, so it is her it meets. */
+const missileHeight = (ship, most) => Math.min(most, freeboardOf(shipClass(ship)) * 0.5);
+
 /** Put a missile into her: a burst inside her, fire, and for a Harpoon a hole at her waterline. */
-function missileHit(state, m, K, t, cls) {
+function missileHit(state, m, K, t, cls, on) {
   const owner = state.ships.find((s) => s.id === m.owner);
-  const lt = worldToLocal(m.x - t.x, m.z - t.z, t.heading);
+  const lt = on;
   const rel = lt.z / (cls.hull.length * 0.5);
   const high = m.y > (cls.hull.draft || 8) * 0.9 + 6;
   const where = sectionAt(rel, m.kind === 'tomahawk' && high && Math.abs(rel) < 0.35 ? 'superstructure' : 'belt');
@@ -11811,7 +11921,7 @@ function missileHit(state, m, K, t, cls) {
   }
   if (owner) owner.ribbons.hits++;
   state.events.push({
-    e: 'mslHit', x: r(m.x), y: r(Math.max(1, m.y)), z: r(m.z), k: m.kind, victim: t.id, owner: m.owner, i: m.id,
+    e: 'mslHit', x: r(m.x), y: r(Math.max(1, m.y)), z: r(m.z), k: m.kind, victim: t.id, owner: m.owner, i: m.id, ...onHer(on),
   });
 }
 
@@ -11871,7 +11981,7 @@ function stepGroundMissile(state, m, K, dt) {
   }
   const has = Number.isFinite(m.gx) && Number.isFinite(m.gz);
   const px = m.x, py = m.y, pz = m.z;
-  const ty = sh ? 6 : b && b.alive ? (b.y ?? 0) + 1.5 : has ? Math.max(0, groundHeight(state.world, m.gx, m.gz)) + 1.5 : 0;
+  const ty = sh ? missileHeight(sh, 6) : b && b.alive ? (b.y ?? 0) + 1.5 : has ? Math.max(0, groundHeight(state.world, m.gx, m.gz)) + 1.5 : 0;
   if (has) {
     const d = Math.hypot(m.gx - m.x, m.gz - m.z);
     const wantH = headingTo(m.x, m.z, m.gx, m.gz);
@@ -11893,24 +12003,23 @@ function stepGroundMissile(state, m, K, dt) {
   m.z += Math.cos(m.heading) * c * m.speed * dt;
   m.y += Math.sin(m.pitch) * m.speed * dt;
   m.travelled += m.speed * dt;
-  if (has) {
+  if (missileInto(state, m, K, px, py, pz)) return false;
+  // (On a ship it waits to touch her, unless it is nuclear.)
+  if (has && (!sh || K.nuclear)) {
     // Its fuse: the nearest it came to the mark along the way it went.
     let near = Infinity;
     for (let k = 0; k <= 4; k++) {
       const u = k / 4;
       near = Math.min(near, Math.hypot(px + (m.x - px) * u - m.gx, py + (m.y - py) * u - ty, pz + (m.z - pz) * u - m.gz));
     }
-    if (near <= (K.nuclear ? K.fuze || 45 : sh ? 14 : 9)) {
+    if (near <= (K.nuclear ? K.fuze || 45 : 9)) {
       if (K.nuclear) return !missileNuke(state, m, m.x, m.y, m.z);
-      const victim = sh ? sh.id : 0, bat = b && b.alive ? b.id : undefined;
-      if (sh) missileHit(state, m, K, sh, shipClass(sh));
-      else {
-        if (b && b.alive) hurtBattery(state, b, K.damage);
-        landStrike(state, m.gx, m.gz, 0.3, 'bomb', 1.2);
-      }
+      const victim = 0, bat = b && b.alive ? b.id : undefined;
+      if (b && b.alive) hurtBattery(state, b, K.damage);
+      landStrike(state, m.gx, m.gz, 0.3, 'bomb', 1.2);
       const owner = state.ships.find((s) => s.id === m.owner);
-      if (owner && !sh) owner.ribbons.hits++;
-      if (!sh) state.events.push({ e: 'mslHit', x: r(m.gx), y: r(ty), z: r(m.gz), k: m.kind, victim, bat, owner: m.owner, i: m.id });
+      if (owner) owner.ribbons.hits++;
+      state.events.push({ e: 'mslHit', x: r(m.gx), y: r(ty), z: r(m.gz), k: m.kind, victim, bat, owner: m.owner, i: m.id });
       return false;
     }
   }
@@ -12004,9 +12113,9 @@ function stepMissiles(state, dt) {
       // Harpoon stays on the sea and goes in at her waterline.
       if (K.popUp && d < K.popUp) {
         if (d > K.popUp * 0.4) wantY = K.cruise + (1 - d / K.popUp) * 260;
-        else dive = Math.atan2(9 - m.y, Math.max(1, d));
+        else dive = Math.atan2(missileHeight(t, 9) - m.y, Math.max(1, d));
       } else if (!K.popUp && d < 600) {
-        dive = Math.atan2(3 - m.y, Math.max(1, d));
+        dive = Math.atan2(missileHeight(t, 3) - m.y, Math.max(1, d));
       }
     }
     if (climbing) {
@@ -12035,6 +12144,9 @@ function stepMissiles(state, dt) {
       missileNuke(state, m, m.x, m.y, m.z);
       continue;
     }
+    // Into a ship: any enemy hull it runs into, not only the one it was sent
+    // at, and asked before the sea is -- it may meet both in the one tick.
+    if (missileInto(state, m, K, px, py, pz)) continue;
     if (m.y <= 0.3) {
       if (K.nuclear) { missileNuke(state, m, m.x, 0, m.z); continue; }
       state.events.push({ e: 'splash', x: r(m.x), z: r(m.z), cal: 350 });
@@ -12048,24 +12160,6 @@ function stepMissiles(state, dt) {
       loseMissile(state, m, 'land');
       continue;
     }
-    // Into a ship: any enemy hull it runs into, not only the one it was sent at.
-    let hit = false;
-    for (const s of state.ships) {
-      if (!s.alive || s.team === m.team || submerged(s)) continue;
-      const scls = shipClass(s);
-      const top = (scls.hull.superstructure || 1.3) * 14;
-      for (let k = 1; k <= 3 && !hit; k++) {
-        const qx = px + (m.x - px) * (k / 3), qz = pz + (m.z - pz) * (k / 3), qy = py + (m.y - py) * (k / 3);
-        if (qy > top) continue;
-        if (!pointInBox(qx, qz, s.x, s.z, s.heading, scls.hull.length * 0.5, scls.hull.beam * 0.5 + 1)) continue;
-        m.x = qx; m.z = qz; m.y = qy;
-        if (K.nuclear) missileNuke(state, m, qx, qy, qz);
-        else missileHit(state, m, K, s, scls);
-        hit = true;
-      }
-      if (hit) break;
-    }
-    if (hit) continue;
     if (missileFlak(state, m, dt)) { loseMissile(state, m, 'flak'); continue; }
     if (m.hp <= 0) { loseMissile(state, m, m.downBy || 'ciws'); continue; }
     out.push(m);
@@ -13118,7 +13212,7 @@ function stepCharges(state, dt) {
       // A contact bomb goes off against a hull and against nothing else: on
       // the way down through a boat it bursts on her, and past the depth any
       // boat can be it is gone, with no sound at all.
-      const hit = -c.y >= c.arming && contactHull(state, c);
+      const hit = -c.y >= c.arming && contactHull(state, c, dt);
       if (hit) { burstCharge(state, c); continue; }
       if (-c.y < 260 && c.age < 90) out.push(c);
       continue;
@@ -13142,19 +13236,14 @@ function stepCharges(state, dt) {
  * gland -- which is most of what depth charging actually achieved, and is why
  * it worked: a boat does not have to be sunk, only made to come up.
  */
-/** The boat a sinking contact bomb is touching, if any: inside her hull's box, a hand off her plating. */
-function contactHull(state, c) {
+/** The boat a sinking contact bomb came down on this tick, if any. */
+function contactHull(state, c, dt) {
   for (const boat of state.ships) {
     if (!boat.alive || c.team === boat.team) continue;
     const cls = shipClass(boat);
     if (!cls.dive || !submerged(boat)) continue;
-    const l = worldToLocal(c.x - boat.x, c.z - boat.z, boat.heading);
-    const top = -boat.depth, keel = top - cls.hull.draft;
-    // Her pressure hull is round, not a box: narrower at her ends.
-    const along = Math.abs(l.z) / (cls.hull.length * 0.5);
-    if (along > 1) continue;
-    const half = cls.hull.beam * 0.5 * Math.sqrt(Math.max(0, 1 - along * along)) + 0.3;
-    if (Math.abs(l.x) > half || c.y > top + 0.3 || c.y < keel - 0.3) continue;
+    const fell = c.sink * dt;
+    if (!strikeShip(state, boat, cls, { x: c.x, y: c.y + fell, z: c.z }, { x: c.x, y: c.y, z: c.z })) continue;
     return boat;
   }
   return null;
@@ -15876,18 +15965,16 @@ function sweepIntoShip(state, p, was) {
   const to = { x: p.x, y: p.y ?? 220, z: p.z };
   const len = Math.hypot(to.x - was.x, to.y - was.y, to.z - was.z);
   if (len < 1) return false;
-  const n = Math.min(80, Math.ceil(len / 3));
   for (const s of state.ships) {
     if (!s.alive || !mayHurt(state, p.team, s)) continue;
     const cls = shipClass(s);
     if (dist2(to.x, to.z, s.x, s.z) > (cls.hull.length + len) ** 2) continue;
-    for (let i = 1; i <= n; i++) {
-      const f = i / n;
-      const q = { x: lerp(was.x, to.x, f), y: lerp(was.y, to.y, f), z: lerp(was.z, to.z, f) };
-      if (!planeInShip(q, s, cls)) continue;
-      p.x = q.x; p.y = q.y; p.z = q.z;
-      return true;
-    }
+    const q = planeStrikes(state, s, cls, was, to, p.heading, RAM_WING);
+    if (!q) continue;
+    p.x = q.x; p.y = q.y; p.z = q.z;
+    // Settled here, by the line she flew: stepRam puts her into this ship.
+    p.struck = s.id;
+    return true;
   }
   return false;
 }
@@ -15926,6 +16013,41 @@ function planeInShip(p, s, cls) {
   const l = worldToLocal(p.x - s.x, p.z - s.z, s.heading);
   return shipTopAt(H, l.x, l.z) >= y;
 }
+
+/**
+ * Where a machine going from `a` to `b` meets this ship as she is drawn, or
+ * null: her nose along the way she went, or her wings (`half`, metres out to
+ * either side of her) across it. See strikeShip.
+ */
+function planeStrikes(state, s, cls, a, b, heading, half) {
+  // The cheap no first: nowhere near her outline, taken wide.
+  if (cls.monster) return planeInShip(b, s, cls) ? b : null;
+  const y = (q) => q.y ?? 220;
+  if (Math.min(y(a), y(b)) > hullShape(cls).top + 25) return null;
+  const p = { x: a.x, y: y(a), z: a.z }, q = { x: b.x, y: y(b), z: b.z };
+  const n = strikeShip(state, s, cls, p, q);
+  // Her wings, every couple of metres of the way as far as her nose got: a
+  // fast one covers a destroyer's beam between one look and the next.
+  const e = n || q;
+  const wx = Math.cos(heading) * half, wz = -Math.sin(heading) * half;
+  const N = clamp(Math.ceil(Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z) / 2.5), 1, 60);
+  for (let i = 1; i <= N; i++) {
+    const m = { x: lerp(p.x, e.x, i / N), y: lerp(p.y, e.y, i / N), z: lerp(p.z, e.z, i / N) };
+    const w = strikeShip(state, s, cls, m, { x: m.x + wx, y: m.y, z: m.z + wz })
+      || strikeShip(state, s, cls, m, { x: m.x - wx, y: m.y, z: m.z - wz });
+    if (w) return w;
+  }
+  return n;
+}
+
+/** Out to either side of her, how much wing there is to catch on something. */
+const RAM_WING = 5, RAM_WING_HEAVY = 14;
+
+/** Where a machine was a tick ago, near enough. */
+const tickBack = (p) => ({
+  x: p.x - Math.sin(p.heading) * (p.speed || 0) * DT, y: (p.y ?? 220) - (p.vy || 0) * DT,
+  z: p.z - Math.cos(p.heading) * (p.speed || 0) * DT,
+});
 
 /** How near a machine's centre has to come to steel, for her wings to meet it. */
 const WING_PAD = 2.5;
@@ -15998,8 +16120,7 @@ function halfBreadth(H, u) {
  * How high she stands at this point in her own frame (metres across, along),
  * or -Infinity if the point is off her.
  */
-function shipTopAt(H, lx, lz) {
-  const pad = WING_PAD;
+function shipTopAt(H, lx, lz, pad = WING_PAD, up = VPAD) {
   const u = lz / H.half;
   if (Math.abs(lz) > H.half + pad) return -Infinity;
   const hw = halfBreadth(H, clamp(u, -1, 1));
@@ -16009,15 +16130,15 @@ function shipTopAt(H, lx, lz) {
   // Up, only as far as a fuselage is deep: the hull is drawn a metre lower
   // than her freeboard puts it, and a machine skimming her deck has to be on
   // it to have hit it.
-  top += VPAD;
+  top += up;
   for (const b of H.blocks) {
     if (lz < b.z0 - pad || lz > b.z1 + pad || lx < b.x0 - pad || lx > b.x1 + pad) continue;
-    top = Math.max(top, b.top + VPAD);
+    top = Math.max(top, b.top + up);
   }
   for (const m of H.mounts) {
     const rr = m.r + pad;
     if ((lx - m.x) ** 2 + (lz - m.z) ** 2 > rr * rr) continue;
-    top = Math.max(top, m.top + VPAD);
+    top = Math.max(top, m.top + up);
   }
   return top;
 }
@@ -16360,14 +16481,12 @@ function fallInto(state, f, x0, y0, z0, air) {
     if (!s.alive || !mayHurt(state, f.team, s)) continue;
     const cls = shipClass(s);
     if (dist2(f.x, f.z, s.x, s.z) > (cls.hull.length * 0.6 + 30) ** 2) continue;
-    for (let i = 1; i <= 4; i++) {
-      const k = i / 4;
-      const q = { x: lerp(x0, f.x, k), y: lerp(y0, f.y, k), z: lerp(z0, f.z, k) };
-      if (!planeInShip(q, s, cls)) continue;
-      f.x = q.x; f.y = q.y; f.z = q.z;
-      wreckIntoShip(state, f, s, cls);
-      return true;
-    }
+    const q = planeStrikes(state, s, cls, { x: x0, y: y0, z: z0 }, f, Math.atan2(f.vx || 0, f.vz || 0),
+      f.heavy ? RAM_WING_HEAVY : RAM_WING);
+    if (!q) continue;
+    f.x = q.x; f.y = q.y; f.z = q.z;
+    wreckIntoShip(state, f, s, cls);
+    return true;
   }
   // Another aeroplane: anybody's, because nobody is flying this one.
   const rad = f.heavy ? TOUCH_HEAVY : TOUCH + 2;
@@ -16419,12 +16538,13 @@ function stepHeavyRam(state, bm) {
   for (const s of state.ships) {
     if (!s.alive || !mayHurt(state, bm.team, s)) continue;
     const cls = shipClass(s);
-    if (!planeInShip(bm, s, cls)) continue;
+    const at = planeStrikes(state, s, cls, tickBack(bm), bm, bm.heading, RAM_WING_HEAVY);
+    if (!at) continue;
     const L = heavyLoad(bm);
     const sp = Math.max(40, bm.speed || 80);
     wreckIntoShip(state, {
       id: 0, from: bm.id, team: bm.team, owner: 0, heavy: true,
-      x: bm.x, y: bm.y, z: bm.z,
+      x: at.x, y: at.y, z: at.z,
       vx: Math.sin(bm.heading) * sp, vy: 0, vz: Math.cos(bm.heading) * sp,
       mass: HEAVY_RAM, load: bm.loads > 0 ? L.bombDamage * 2.5 : 0,
     }, s, cls);
@@ -16941,7 +17061,9 @@ function stepRam(state, p) {
     // A helicopter coming down onto her own ship's deck is landing on it.
     if (s.id === p.owner && p.land && p.land.leg === 'hover') continue;
     const cls = shipClass(s);
-    if (!planeInShip(p, s, cls)) continue;
+    const at = p.struck === s.id ? p : planeStrikes(state, s, cls, tickBack(p), p, p.heading, RAM_WING);
+    if (!at) continue;
+    p.x = at.x; p.y = at.y; p.z = at.z;
     return ramShip(state, p, s, cls);
   }
   // Into a gun position. Anything low enough to be in the pit and over it has
@@ -22260,42 +22382,6 @@ export function holeDeck(state, ship, where, area, at) {
 }
 
 /**
- * A heavy round or a bomb into the sea close alongside her.
- *
- * It does not have to hit her to hole her. The burst under water a few yards
- * off her side is a hammer blow on her plating: seams start, rivets shear,
- * splinters go through her side at the waterline -- and she is making water
- * from a shell that missed. Near misses sank ships that were never hit at all.
- * The closer and the bigger, the worse; a light round does nothing of the kind.
- */
-export function seaNearMiss(state, x, z, bore, he, team) {
-  if (!(bore >= 0.1)) return;
-  for (const ship of state.ships) {
-    if (!ship.alive || ship.sinking?.under || submerged(ship)) continue;
-    if (team != null && !mayHurt(state, team, ship)) continue;
-    const cls = shipClass(ship);
-    const half = cls.hull.length * 0.5;
-    const B = cls.hull.beam * 0.5;
-    const reach = 4 + bore * (he ? 40 : 18);
-    const dx = x - ship.x, dz = z - ship.z;
-    if (dx * dx + dz * dz > (half + reach) ** 2) continue;
-    const l = worldToLocal(dx, dz, ship.heading);
-    const gap = Math.max(0, Math.abs(l.x) - B, Math.abs(l.z) - half);
-    if (gap >= reach) continue;
-    const bite = (1 - gap / reach) ** 2;
-    const area = Math.PI * (bore * 1.2) ** 2 * bite * (he ? 1 : 0.4);
-    if (area < 0.03) continue;
-    const side = l.x >= 0 ? 1 : -1;
-    const zz = clamp(l.z, -half * 0.98, half * 0.98);
-    const where = sectionAt(zz / half, 'belt');
-    if (!ship.sections[where] || ship.sections[where].lost) continue;
-    // Along her side where the blow came, about the waterline and just below.
-    const deep = Math.min(cls.hull.draft * 0.4, 1 + bore * 3);
-    openHull(state, ship, where, area, side, deep, { x: side * B, y: 1 - deep, z: zz });
-  }
-}
-
-/**
  * How much of a compartment is in wing spaces, each side.
  *
  * This is what decides whether flooding puts a list on her. Water lies level:
@@ -25371,6 +25457,7 @@ export function step(state, dt = DT) {
   stepHeld(state, dt, MONSTER_HOOKS);
   stepBatteries(state, dt);
   stepShells(state, dt);
+  stepBombsDown(state);
   stepBullets(state, dt);
   stepTorpedoes(state, dt);
   stepMissiles(state, dt);

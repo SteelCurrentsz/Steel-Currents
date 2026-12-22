@@ -18,6 +18,11 @@ import { OpusCommander, opusWanted } from './opus.js';
 import { poolDoctrine } from '../shared/infantry.js';
 import { createMultiplayer } from './mp.js';
 import { createMarket } from './market.js';
+import { setHitboxes } from '../shared/hitbox.js';
+import { HITBOXES } from '../client/js/render/hitboxes.data.js';
+
+// What a round strikes on every ship: see shared/hitbox.js.
+setHitboxes(HITBOXES);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');

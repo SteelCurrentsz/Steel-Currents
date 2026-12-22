@@ -85,7 +85,6 @@ const INTERP_DELAY = 0.15;
  * The losses that are held until the picture reaches the moment they happened
  * at; see lateEvents.
  */
-const HIT_AT = new THREE.Vector3();
 // Under this, metres a second, a ship is lying stopped and lays no wake.
 const WAKE_MIN_SPEED = 0.6;
 const LATE_EVENTS = new Set([
@@ -2169,6 +2168,29 @@ export class Battle {
     return { ...ev, x: w.x, y: w.y, z: w.z, lifted: 1 };
   }
 
+  /** A point of a ship's own model (`lx`, `ly`, `lz`), out in the world where she is drawn; null if she is not. */
+  pointOn(id, l) {
+    const view = this.scene.shipViews.get(id);
+    if (!view) return null;
+    view.group.updateMatrixWorld(true);
+    const p = view.group.localToWorld(new THREE.Vector3(l.lx, l.ly, l.lz));
+    return Number.isFinite(p.x + p.y + p.z) ? p : null;
+  }
+
+  /**
+   * Something that struck a ship, put on her where she is drawn. The battle
+   * says where on her it met her steel, in her own frame (shared/hitbox.js):
+   * put back out through her model that is the plating it struck, whatever
+   * the sea has done with her on this screen, and wherever a moment's lag has
+   * our own ship. Placed off the battle's world point it could go off a few
+   * metres off her side.
+   */
+  strikeEvent(ev) {
+    if (!ev || !Number.isFinite(ev.ly) || !Number.isFinite(ev.lx) || !Number.isFinite(ev.lz)) return ev;
+    const p = this.pointOn(ev.victim ?? ev.ship, ev);
+    return p ? { ...ev, x: p.x, y: p.y, z: p.z } : ev;
+  }
+
   /** The settings' word on Monster One's breath, left to her own mind, to the battle. */
   sendMonsterRules() {
     const st = getSettings();
@@ -3283,7 +3305,7 @@ export class Battle {
    * gave it (`lx`, `lz`), or worked back off the world point.
    */
   struckAt(ev, id, view) {
-    if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) return { x: ev.lx, y: ev.y ?? 0, z: ev.lz };
+    if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) return { x: ev.lx, y: ev.ly ?? ev.y ?? 0, z: ev.lz };
     if (view) {
       view.group.updateMatrixWorld(true);
       return view.group.worldToLocal(new THREE.Vector3(ev.x, ev.y ?? 0, ev.z));
@@ -4022,12 +4044,15 @@ export class Battle {
     // The bridge you are standing on.
     const bridge = this.conned();
     for (let ev of events) {
-      ev = this.liftEvent(ev);
+      ev = this.strikeEvent(this.liftEvent(ev));
       // Where a round struck and when, for the round itself: it is flown on
       // to that point and put out there (see the shells in syncEntities).
       if (!late && ev.e === 'hit' && ev.si != null && Number.isFinite(ev.tk)) {
         (this.shellImpacts || (this.shellImpacts = new Map()))
-          .set(ev.si, { x: ev.x, y: ev.y ?? 8, z: ev.z, st: ev.tk * DT });
+          .set(ev.si, { x: ev.x, y: ev.y ?? 8, z: ev.z, st: ev.tk * DT,
+            // And on whom, where on her: she may be drawn a little off where
+            // the battle has her -- our own ship is drawn where she is now.
+            on: ev.victim, l: Number.isFinite(ev.ly) ? ev : null });
       }
       if (!late && this.holdBack(ev)) continue;
       // Felt, close to the man or the tank in hand: see immersion.js.
@@ -4727,21 +4752,6 @@ export class Battle {
             break;
           }
           this.eventLog?.impact(ev, this.batteryName(ev.owner));
-          // On her, where she is drawn: the point it struck in her own frame,
-          // put back out into the world off her model. Our own ship is drawn
-          // where she is now rather than a moment ago, and a burst placed off
-          // the battle's world point went off a few metres off her side.
-          {
-            const hv = this.scene.shipViews.get(ev.victim);
-            if (hv && ev.kind !== 'splash' && Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
-              const p = HIT_AT.set(ev.x, ev.y ?? 8, ev.z);
-              hv.group.updateMatrixWorld(true);
-              hv.group.worldToLocal(p);
-              p.x = ev.lx; p.z = ev.lz;
-              hv.group.localToWorld(p);
-              if (Number.isFinite(p.x) && Number.isFinite(p.z)) { ev.x = p.x; ev.y = p.y; ev.z = p.z; }
-            }
-          }
           // A round that got into her goes off inside her: an explosion, as
           // big as the damage it did. One that did not get in is a flash and
           // a puff against her armour. Neither leaves a mark on the ship.
@@ -4758,8 +4768,8 @@ export class Battle {
           {
             const hv = this.scene.shipViews.get(ev.victim);
             if (Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
-              let y = ev.y ?? 8;
-              if (hv) y = hv.group.worldToLocal(HIT_AT.set(ev.x, y, ev.z)).y;
+              // (`ly`: the height on her model it met; see strikeEvent.)
+              const y = ev.ly ?? ev.y ?? 8;
               this.scene.logDamage(ev.victim, ['hit', { ...ev, at: [ev.lx, y, ev.lz] }]);
             } else if (hv) {
               hv.hitMark(ev);
@@ -5562,7 +5572,12 @@ export class Battle {
           const y = from ? this.planeHeight(from) : 220;
           // Off the rack it was hanging on, in the machine it was hanging in.
           const rel = this.releaseOf(ev.i);
-          this.scene.bombs.drop(ev.x, y, ev.z, ev.tx, ev.tz, !!ev.hit, fx, 1.8, 108, rel);
+          // On a hit it is brought down onto the point of her the battle has
+          // it land on, wherever she has got to by then; and in the battle's
+          // own time, so what it does to her is seen as it lands.
+          const spot = ev.hit && Number.isFinite(ev.by) ? { lx: ev.bx, ly: ev.by, lz: ev.bz } : null;
+          const way = { T: ev.T, on: spot ? () => this.pointOn(ev.victim, spot) : null };
+          this.scene.bombs.drop(ev.x, y, ev.z, ev.tx, ev.tz, !!ev.hit, fx, 1.8, 108, rel, way);
           // A Stuka's wing bombs go with it, and come down either side of it
           // -- bursting on her if the big one does, alongside if it does not.
           // The simulation's one bomb is the whole of the damage.
@@ -11443,6 +11458,8 @@ export class Battle {
         const q = impacts.get(sh.i);
         if (q) {
           if (nowST >= q.st) continue;
+          const p = q.l && this.pointOn(q.on, q.l);
+          if (p) { q.x = p.x; q.y = p.y; q.z = p.z; }
           const f = clamp((nowST - a.st) / Math.max(1e-3, q.st - a.st), 0, 1);
           dx = q.x - sh.x; dy = q.y - sh.y; dz = q.z - sh.z;
           x = sh.x + dx * f; y = sh.y + dy * f; z = sh.z + dz * f;
