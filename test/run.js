@@ -683,8 +683,12 @@ function check(name, fn) {
   // Several at once, separated by `||`.
   if (ONLY && !ONLY.split('||').some((o) => name.includes(o))) return;
   if (PARTS > 1 && (seen++ % PARTS) !== PART) return;
-  try { fn(); console.log(`  ok   ${name}`); }
-  catch (err) { failures++; console.log(`  FAIL ${name}\n       ${process.env.STACK ? err.stack : err.message}`); }
+  const ok = () => console.log(`  ok   ${name}`);
+  const fail = (err) => { failures++; console.log(`  FAIL ${name}\n       ${process.env.STACK ? err.stack : err.message}`); };
+  // One that waits for something is itself waited for (`await check(...)`):
+  // called ok before it was done, it failed later and took the whole run down.
+  try { const r = fn(); if (r?.then) return r.then(ok, fail); ok(); }
+  catch (err) { fail(err); }
 }
 
 /**
@@ -3514,7 +3518,7 @@ check("the Yukikaze trains both banks out and throws their fish over her side, w
   });
 });
 
-check('the Yumihari carries eight 41 cm, No.3 over No.4, and the Kongo\'s fourteen casemates as 14 cm, loaded faster, each looking out of her side', async () => {
+await check('the Yumihari carries eight 41 cm, No.3 over No.4, and the Kongo\'s fourteen casemates as 14 cm, loaded faster, each looking out of her side', async () => {
   const cls = SHIP_CLASSES.yumihari;
   assert.ok(SHIP_ORDER.includes('yumihari'), 'she is not in the yard');
   assert.equal(cls.typeName, 'Battlecruiser');
@@ -5808,7 +5812,7 @@ check('the Iowa is drawn off the owner\'s Missouri, every turret and mounting on
   for (const t of cls.turrets) assert.ok(IOWA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.8), `turret ${t.name} is not on the model's`);
 });
 
-check('the Montana is the Iowa made broader and longer, every mounting on her model\'s own', async () => {
+await check('the Montana is the Iowa made broader and longer, every mounting on her model\'s own', async () => {
   // Her hull is the Iowa's model, 121 ft 2 in in the beam for 108 ft 2 in and
   // lengthened at two stations aft (shared/montanaLines.js). Her battery is the
   // Iowa's for now, moved to where the stretch puts it.
@@ -5851,7 +5855,7 @@ check('the Montana is the Iowa made broader and longer, every mounting on her mo
   assert.equal(holes.length, 0, `${holes.length} hole(s) in her side: ${holes.slice(0, 3).join('; ')}`);
 });
 
-check('the Iowa\'s, the Montana\'s, the Maine\'s and the Midway\'s bottoms are one skin joined to their sides: no plate\'s edge left open across them, no step in their keels', async () => {
+await check('the Iowa\'s, the Montana\'s, the Maine\'s and the Midway\'s bottoms are one skin joined to their sides: no plate\'s edge left open across them, no step in their keels', async () => {
   // Their models draw the hull in sections (the Midway's, a bottom and a side)
   // that don't meet; build/seal-bottom.mjs lays one skin under the waterline.
   // From inside her at each station, a ray every degree from her waterline
@@ -11331,7 +11335,7 @@ check('the Yamato and the Musashi build with every mounting their datasheets lis
   }
 });
 
-check('the Satsuma is the Yamato grown, with three 51 cm twins whose barrels reach their muzzles', async () => {
+await check('the Satsuma is the Yamato grown, with three 51 cm twins whose barrels reach their muzzles', async () => {
   await loadShips(['satsuma']);
   const C = SHIP_CLASSES.satsuma, Y = SHIP_CLASSES.yamato;
   const GROW = 283 / 263;
@@ -11371,7 +11375,7 @@ check('the Satsuma is the Yamato grown, with three 51 cm twins whose barrels rea
   }
 });
 
-check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4 superfiring aft over No.3, and both her 15.5 cm', async () => {
+await check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4 superfiring aft over No.3, and both her 15.5 cm', async () => {
   await loadShips(['satsuma', 'satsuma2']);
   const C = SHIP_CLASSES.satsuma2, K = SHIP_CLASSES.satsuma;
   assert.equal(C.hull.length, 308.2);
@@ -11468,7 +11472,7 @@ check('the Credits screen credits the Yamato and the Musashi as their licences a
   }
 });
 
-check('the title\'s battle: the Yamato alone in her destroyers, and four carriers flying off from their decks', async () => {
+await check('the title\'s battle: the Yamato alone in her destroyers, and four carriers flying off from their decks', async () => {
   // Behind the title the carriers fly their strikes off and they go in on
   // the Yamato. She is alone in it -- her sister is not there -- with her
   // destroyer screen round her, and every aeroplane that starts on a deck is
@@ -23570,7 +23574,7 @@ check('smoke goes up and burning wreckage comes down', () => {
   }
 });
 
-check('an explosion is played from film: it grows, its fire goes out long before its smoke, and it hangs about', async () => {
+await check('an explosion is played from film: it grows, its fire goes out long before its smoke, and it hangs about', async () => {
   const { FILM, SHEETS } = await import('../client/js/render/explosionFilm.data.js');
   const { ExplosionSystem } = await import('../client/js/render/explosion.js');
   for (const k of ['fuel', 'ground', 'air']) {
