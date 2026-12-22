@@ -28,7 +28,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { NumMap } from './nummap.js';
-import { markable } from './pieces.js';
+import { markable, sooted } from './pieces.js';
 import { showWhenReady } from './warmgate.js';
 
 // How the triangles are filed for lookup: one bucket per this many metres of
@@ -2335,7 +2335,7 @@ export class Plating {
       const col = part.mesh.geometry.attributes.color;
       if (!col) continue;
       const pos = part.mesh.geometry.attributes.position.array;
-      const ca = col.array;
+      const soil = sooted(part.mesh.geometry);
       const cent = part.cent;
       const ia = part.idx.array;
       let from = Infinity, to = -1;
@@ -2363,13 +2363,9 @@ export class Plating {
             // rather than being a disc of grey.
             const want = 1 - dark * (1 - Math.sqrt(e2) / r) ** 1.4;
             const shade = Math.round(255 * want);
-            for (let c = 0; c < 3; c++) {
-              const q = p + c;
-              if (ca[q] <= shade) continue;
-              ca[q] = shade;
-              if (p < from) from = p;
-              if (p + 3 > to) to = p + 3;
-            }
+            if (!soil(v, shade)) continue;
+            if (p < from) from = p;
+            if (p + 3 > to) to = p + 3;
           }
         }
       }

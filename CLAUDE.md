@@ -996,6 +996,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   not through a pipe. Quick checks of one module are better while working.
 - Known failing before the Steel Scraps work was added, not yet investigated:
   the Hōshō's B4Ys not bombing. (The Tone flak arc is fixed.)
+- Memory: one test process reaches ~6 GB, so on a 16 GB machine run at most
+  two at once (`SLICE=k/n`, `ONLY='name||name'`).
+- 22 Dec 2026, eighteen long-failing checks put right. What was the game's:
+  - Soot (`sooted` in pieces.js) darkens a ship's own paint, kept from the
+    first mark. Written as so much of white it was lighter than any remade
+    hull, so fires and bursts never blackened them.
+  - `hull.funnels` still held the old models' places on nineteen ships, so
+    their smoke rose out of thin air. **A ship given a new model needs her
+    funnels measured again**; the test builds every ship and looks.
+  - A turret asked for a bearing in its blind arc keeps to the stop it is on
+    the side of (`stopFor` in sim.js); it swung right round on a hair of helm.
+  - `build/pack-data.mjs` packs strings with a mark before their base64
+    (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
+  - Fighters too broad to stand two abreast in a hangar stand in line down it.
+  - The Scharnhorst's port bank has its own `launch`, off the model.
 
 ## Open items for the user
 

@@ -173,7 +173,7 @@ function preferredRange(cls) {
  * has and runs over the plot. And then she keeps going, opens out, and comes
  * back round: a ship circling inside her own disturbance hears nothing at all.
  */
-function hunt(state, ship, cls) {
+export function hunt(state, ship, cls) {
   if (!cls.depthCharges || ship.dcLeft <= 0) return false;
   const got = sonarContact(state, ship);
   const at = got ? got.ship
