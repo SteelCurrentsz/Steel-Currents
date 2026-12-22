@@ -26,6 +26,7 @@
 import { prepare } from './kriss-hull.mjs';
 import { iowaConfig } from './iowa-config.mjs';
 import { dazzle, IOWA_PAINTS } from './iowa-camo.mjs';
+import { sealBottom } from './seal-bottom.mjs';
 import { montanaReshape } from './montana-reshape.mjs';
 import { BROAD, LOA, SUPER, BARBETTE3, montanaZ, montanaMount } from '../shared/montanaLines.js';
 import { writeFileSync } from 'node:fs';
@@ -117,7 +118,11 @@ await prepare({
   ...I,
   name: 'Montana', script: 'build/prepare-montana-hull.mjs',
   out: 'client/js/render/montanaHull.data.js',
-  reshape,
+  // Then, under her waterline, one faired skin for her sections' bottoms, which
+  // don't meet, laced to her side and her ends (seal-bottom.mjs) and held
+  // through the thinning point for point.
+  reshape: (model) => { const her = reshape(model); sealBottom(model, { aft: -80, fore: 105 }); return her; },
+  pinUnder: true, weldHalves: true, stationSeal: true, edgeSeal: { y: [-12, 2.6] }, hullTris: 165000,
   paints: IOWA_PAINTS, paint: CAMO.paint, cutPlanes: CAMO.planes,
   kinds,
 });

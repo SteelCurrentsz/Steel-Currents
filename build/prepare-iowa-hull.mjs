@@ -31,9 +31,15 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-iowa-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { sealBottom } from './seal-bottom.mjs';
 import { iowaConfig } from './iowa-config.mjs';
 
 // Her 5"/38s turn on the middle of their rings in her hull (the ring
 // survey, build/turn-audit.html), not the middle of their feet, which is
 // abaft it: seated there they swung off their rings when trained.
-await prepare({ ...iowaConfig(), pivots: { sec: [[8.67, 8.38], [-8.56, 8.37], [13.23, -0.42], [-13.18, -0.46], [-8.94, -8.89], [9.05, -8.89], [-13.35, -24.88], [13.4, -24.91], [9.39, -33.97], [-9.38, -33.98]] } });
+await prepare({ ...iowaConfig(),
+  // Her model's hull is drawn in sections whose bottoms don't meet: under her
+  // waterline one faired skin, laced to her side and her ends (seal-bottom.mjs),
+  // held through the thinning point for point.
+  reshape: (model) => sealBottom(model, { aft: -75, fore: 100 }), pinUnder: true, weldHalves: true, stationSeal: true, edgeSeal: { y: [-12, 2.6] }, hullTris: 165000,
+  pivots: { sec: [[8.67, 8.38], [-8.56, 8.37], [13.23, -0.42], [-13.18, -0.46], [-8.94, -8.89], [9.05, -8.89], [-13.35, -24.88], [13.4, -24.91], [9.39, -33.97], [-9.38, -33.98]] } });

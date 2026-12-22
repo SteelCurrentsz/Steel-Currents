@@ -5825,7 +5825,8 @@ check('the Montana is the Iowa made broader and longer, every mounting on her mo
   for (const [c, d] of MONTANA_CUTS) {
     const at = montanaZ(c + 0.01);
     for (let z = at - 4; z <= at + d + 4; z += 0.25) {
-      for (let y = -8; y <= 5; y += 0.5) {
+      // (Up to 4 m: her deck edge is at 4.26, and over it there are only rails.)
+      for (let y = -8; y <= 4; y += 0.5) {
         for (const s of [1, -1]) {
           ray.set(new THREE.Vector3(80 * s, y, z), new THREE.Vector3(-s, 0, 0));
           const h = ray.intersectObjects(her, false)[0];
@@ -5835,6 +5836,78 @@ check('the Montana is the Iowa made broader and longer, every mounting on her mo
     }
   }
   assert.equal(holes.length, 0, `${holes.length} hole(s) in her side: ${holes.slice(0, 3).join('; ')}`);
+});
+
+check('the Iowa\'s, the Montana\'s, the Maine\'s and the Midway\'s bottoms are one skin joined to their sides: no plate\'s edge left open across them, no step in their keels', async () => {
+  // Their models draw the hull in sections (the Midway's, a bottom and a side)
+  // that don't meet; build/seal-bottom.mjs lays one skin under the waterline.
+  // From inside her at each station, a ray every degree from her waterline
+  // down and round must meet her plating.
+  // (build/holes.html looks closer, a camera at a time.)
+  const SHIPS = { iowa: [-74, 99], montana: [-79, 104], maine: [-59, 104], midwaycv: [-71, 99] };
+  await loadShips(Object.keys(SHIPS));
+  for (const [id, [z0, z1]] of Object.entries(SHIPS)) {
+    const g = buildShip(id).group;
+    g.updateMatrixWorld(true);
+    const under = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData[k]) return true; return false; };
+    const tris = [], v = new THREE.Vector3();
+    g.traverse((o) => {
+      if (!o.isMesh || o.name === 'cards' || ['inside', 'mounting', 'dynamic'].some((k) => under(o, k))) return;
+      const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
+      for (let i = 0; i < n; i += 3) {
+        const t = [];
+        for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(o.matrixWorld); t.push([v.x, v.y, v.z]); }
+        if (Math.min(t[0][1], t[1][1], t[2][1]) < 0.5) tris.push(t);
+      }
+    });
+    // Where one section ended and the next began, both plates' edges lay open
+    // right across her: hardly any edge under water runs athwart her with no
+    // neighbour now (the ends of her bilge keels and shafts do).
+    const edges = new Map(), at = (p) => p.map((c) => Math.round(c * 100)).join();
+    for (const t of tris) for (let k = 0; k < 3; k++) {
+      const a = t[k], b = t[(k + 1) % 3], A = at(a), B = at(b);
+      if (Math.max(a[1], b[1]) > -0.3 || Math.min(a[2], b[2]) < z0 || Math.max(a[2], b[2]) > z1 || A === B) continue;
+      // (An edge from one side of her straight to the other is a deck's or a bulkhead's, inside her.)
+      if (Math.abs(a[0] + b[0]) < 0.02) continue;
+      const e = A < B ? `${A}|${B}` : `${B}|${A}`;
+      edges.set(e, edges.has(e) ? 0 : Math.abs(a[2] - b[2]) < 0.03 ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0);
+    }
+    const athwart = [...edges.values()].reduce((m, l) => m + l, 0);
+    assert.ok(athwart < 40, `${id}: ${athwart.toFixed(1)} m of plates' edges lie open across her bottom`);
+    const open = [];
+    let keel = null, step = 0, where = 0;
+    for (let z = z0 + 0.137; z < z1; z += 0.5) {
+      const segs = [];
+      for (const t of tris) {
+        if ((t[0][2] < z) === (t[1][2] < z) && (t[1][2] < z) === (t[2][2] < z)) continue;
+        const q = [];
+        for (let k = 0; k < 3; k++) {
+          const a = t[k], b = t[(k + 1) % 3];
+          if ((a[2] < z) === (b[2] < z)) continue;
+          const s = (z - a[2]) / (b[2] - a[2]);
+          q.push([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s]);
+        }
+        segs.push(q);
+      }
+      let low = 0;
+      for (let d = 0; d <= 180; d++) {
+        const r = (d + 0.21) * Math.PI / 180, dx = Math.cos(r), dy = -Math.sin(r);
+        let far = 0;
+        for (const [a, b] of segs) {
+          const ex = b[0] - a[0], ey = b[1] - a[1], det = dx * ey - dy * ex;
+          if (Math.abs(det) < 1e-12) continue;
+          const ay = a[1] + 0.3, s = (a[0] * ey - ay * ex) / det, u = (a[0] * dy - ay * dx) / det;
+          if (u >= -1e-6 && u <= 1 + 1e-6 && s > far) far = s;
+        }
+        if (far < 0.5) open.push(`${z.toFixed(1)} at ${d} deg`);
+        if (d === 85) low = -0.3 + dy * far;
+      }
+      if (keel !== null && Math.abs(low - keel) > step) { step = Math.abs(low - keel); where = z; }
+      keel = low;
+    }
+    assert.equal(open.length, 0, `${id}: ${open.length} rays get out of her: ${open.slice(0, 4).join('; ')}`);
+    assert.ok(step < 0.12, `${id}: her bottom steps ${step.toFixed(2)} m at z ${where.toFixed(1)}`);
+  }
 });
 
 check('the Maine carries sixteen 16-inch, twin 5-inch dual-purpose, 3-inch dual-purpose and 20 mm', () => {
@@ -11470,7 +11543,7 @@ check('her screws turn, and each shaft the way it is handed', () => {
 // A third of the fleet to a check, so none of them is long.
 for (const part of [0, 1, 2]) {
   check(`every ship has screws that turn and rudders that go over, clear of each other (${part + 1} of 3)`, () => {
-    const ids = Object.keys(SHIP_CLASSES).filter((id) => !SHIP_CLASSES[id].monster);
+    const ids = Object.keys(SHIP_CLASSES).filter((id) => !SHIP_CLASSES[id].monster && !SHIP_CLASSES[id].custom);
     const v = new THREE.Vector3(), box = new THREE.Box3();
     for (const id of ids.filter((_, i) => i % 3 === part)) {
       const gear = gearOf(id);

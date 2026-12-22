@@ -11,6 +11,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-midwaycv-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { sealBottom } from './seal-bottom.mjs';
 import { SATSUMA_PAINTS, inSatsuma, usnPaint, BOOT } from './kriss-paints.mjs';
 
 const PI = Math.PI;
@@ -19,6 +20,16 @@ await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
   pivots: {five: [[-16.66, 74.16], [-17.65, 64.06], [-18.69, 53.19], [19.03, 49.64], [19.03, 39.66], [19.03, -18.65], [-18.78, -33.11], [19.03, -33.11], [-18.78, -43.2], [19.03, -43.2], [-18.77, -57.51], [19.03, -57.51], [-18.78, -67.59], [19.03, -67.59], [19.03, -78.38], [-18.78, -78.38], [-18.78, -91.76], [19.03, -91.76]]},
+  // Her model's bottom and side are drawn apart, on outlines of their own: under her
+  // waterline one faired skin, laced to her side and her ends (seal-bottom.mjs),
+  // held through the thinning point for point.
+  // Her side's waterline band (12, 14, 16) and a strip of her starboard bilge
+  // (36) are runs of their own.
+  reshape: (model) => sealBottom(model, { aft: -72, fore: 100, xc: 0.13,
+    also: (lo, hi, node) => ([12, 14, 16].includes(node) && hi[2] - lo[2] > 5 && hi[1] > 2.4) || (node === 36 && hi[2] - lo[2] > 120) }), pinUnder: true, weldHalves: true, stationSeal: true, 
+  // Abaft the skin her bottom's upper edge (y -0.14) and her side's lower one
+  // (-0.19) lap without meeting: laced into one first.
+  edgeSeal: [{ y: [-0.21, -0.17], tol: 0.12, snap: 0.09 }, { y: [-12, 2.6], tol: 0.05 }],
   name: 'Midway', script: 'build/prepare-midwaycv-hull.mjs',
   src: 'assets/models/uss_midway-balanced-compressed.glb',
   out: 'client/js/render/midwaycvHull.data.js',
@@ -30,7 +41,7 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint: inSatsuma(usnPaint, { deck: () => false }), paintLines: [0, BOOT],
   // Thinned no further than a hundred and fifty thousand faces (fewer, and
   // her small fittings came out crumpled), her mountings no further than 8000.
-  deckFallback: 12, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
+  deckFallback: 12, decimate: true, hullTris: 165000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   // Whatever hangs clear of her goes.
   floaters: {},
   rigging: { y: 22 },

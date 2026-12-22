@@ -107,6 +107,8 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   wound                the model's faces are wound to look out already: leave them
  *   cutAll               cut every face of her along her paint lines, not her shell's alone
  *   lockSeams            decimate without moving any point where two of her colours meet
+ *   edgeSeal             { y: [a, b], tol, snap }: open edges between two heights given each other's
+ *                        corners, so no hairline is left where plates meet (see below)
  *   faceOut              [box]: side plating in the box looking inboard turned to look out
  *   shiftX               metres to move her across, onto her hull's own middle
  *   mountTris            the fewest faces a mounting is thinned to (its barrels a third of it)
@@ -2844,6 +2846,103 @@ export async function prepare(cfg) {
       } else hull = { P, N, T: T2, C: C2, S: S2 };
     }
     console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m${cfg.stationSeal ? `, ${sealed} beside them split to meet them` : ''}`);
+  }
+  // `edgeSeal: { y: [a, b], tol }`: where one plate's edge runs past a corner of
+  // the next one's that it has no corner for, the data's centimetres left a
+  // hairline open between them (an indexed cut can't see it: the two sides
+  // carry points of their own). Every open edge between the heights `y` takes
+  // each open corner lying within `tol` (0.03) of it as a corner of its own (open
+  // corners within `snap`, 0.015, of each other are made one first),
+  // all of them on the centimetres she is packed in, so the edges are one.
+  // (A list of them is done in turn.)
+  for (const seal of [cfg.edgeSeal || []].flat()) {
+    const [Y0, Y1] = seal.y, TOL = seal.tol ?? 0.03, SNAP = seal.snap ?? 0.015, CELL = 1;
+    const { P, N } = hull;
+    const key = (v) => `${P[v * 3]},${P[v * 3 + 1]},${P[v * 3 + 2]}`;
+    const inY = (v) => P[v * 3 + 1] >= Y0 && P[v * 3 + 1] <= Y1;
+    for (let i = 0; i < P.length; i++) P[i] = Math.round(P[i] * 100) / 100 + 0;
+    const openEdges = () => {
+      const E = new Map(), { T } = hull;
+      for (let t = 0; t < T.length / 3; t++) for (let k = 0; k < 3; k++) {
+        const a = T[t * 3 + k], b = T[t * 3 + (k + 1) % 3];
+        if (!inY(a) || !inY(b)) continue;
+        const A = key(a), B = key(b);
+        if (A === B) continue;
+        const e = A < B ? `${A}|${B}` : `${B}|${A}`;
+        E.set(e, (E.get(e) || 0) + 1);
+      }
+      return E;
+    };
+    const grid = (E) => {
+      const G = new Map(), had = new Set();
+      for (const [e, n] of E) if (n === 1) for (const q of e.split('|')) {
+        if (had.has(q)) continue;
+        had.add(q);
+        const p = q.split(',').map(Number), c = p.map((v) => Math.floor(v / CELL)).join();
+        if (!G.has(c)) G.set(c, []);
+        G.get(c).push(p);
+      }
+      return G;
+    };
+    const near = (G, lo, hi) => {
+      const out = [];
+      for (let x = Math.floor(lo[0] / CELL); x <= Math.floor(hi[0] / CELL); x++) for (let y = Math.floor(lo[1] / CELL); y <= Math.floor(hi[1] / CELL); y++) for (let z = Math.floor(lo[2] / CELL); z <= Math.floor(hi[2] / CELL); z++) out.push(...(G.get(`${x},${y},${z}`) || []));
+      return out;
+    };
+    // Open corners a hair apart made one.
+    {
+      const G = grid(openEdges()), to = new Map();
+      for (const L of G.values()) for (const p of L) {
+        if (to.has(p.join())) continue;
+        for (const q of near(G, p.map((v) => v - SNAP), p.map((v) => v + SNAP))) if (q !== p && !to.has(q.join()) && Math.hypot(...q.map((v, c) => v - p[c])) <= SNAP) to.set(q.join(), p);
+        to.set(p.join(), p);
+      }
+      for (let v = 0; v < P.length / 3; v++) { const p = inY(v) && to.get(key(v)); if (p) for (let c = 0; c < 3; c++) P[v * 3 + c] = p[c]; }
+    }
+    let put = 0, was = 0, left = 0;
+    for (let pass = 0; pass < 4; pass++) {
+      const E = openEdges(), G = grid(E), { T, C, S } = hull, T2 = [], C2 = [], S2 = [];
+      left = [...E.values()].filter((n) => n === 1).length;
+      if (!pass) was = left;
+      let here = 0;
+      for (let t = 0; t < T.length / 3; t++) {
+        const todo = [[T[t * 3], T[t * 3 + 1], T[t * 3 + 2]]];
+        // A face with two corners in one place is no face.
+        while (todo.length) {
+          const v = todo.pop(), K = v.map(key);
+          if (K[0] === K[1] || K[1] === K[2] || K[0] === K[2]) continue;
+          let hit = null;
+          for (let k = 0; k < 3 && !hit; k++) {
+            const a = v[k], b = v[(k + 1) % 3], A = K[k], B = K[(k + 1) % 3];
+            if (E.get(A < B ? `${A}|${B}` : `${B}|${A}`) !== 1 && !v.fresh) continue;
+            if (v.fresh && v.fresh[k] === false) continue;
+            const p = [0, 1, 2].map((c) => P[a * 3 + c]), d = [0, 1, 2].map((c) => P[b * 3 + c] - p[c]), L = Math.hypot(...d);
+            if (L < 0.03 || !inY(a) || !inY(b)) continue;
+            let best = null, bs = 2;
+            for (const q of near(G, p.map((x, c) => Math.min(x, x + d[c]) - TOL), p.map((x, c) => Math.max(x, x + d[c]) + TOL))) {
+              const j = q.join(); if (K.includes(j)) continue;
+              const s = q.reduce((u, x, c) => u + (x - p[c]) * d[c], 0) / (L * L);
+              if (s * L < 0.01 || (1 - s) * L < 0.01) continue;
+              if (Math.hypot(...q.map((x, c) => x - p[c] - d[c] * s)) > TOL) continue;
+              if (s < bs) { bs = s; best = q; }
+            }
+            if (best) hit = { k, a, b, o: v[(k + 2) % 3], q: best, s: bs };
+          }
+          if (!hit) { T2.push(...v); C2.push(C[t]); S2.push(S[t]); continue; }
+          const w = P.length / 3, n = [0, 1, 2].map((c) => N[hit.a * 3 + c] + (N[hit.b * 3 + c] - N[hit.a * 3 + c]) * hit.s), l = Math.hypot(...n) || 1;
+          P.push(...hit.q); N.push(...n.map((x) => x / l)); here++;
+          const isOpen = (k) => (v.fresh ? v.fresh[k] !== false : E.get(K[k] < K[(k + 1) % 3] ? `${K[k]}|${K[(k + 1) % 3]}` : `${K[(k + 1) % 3]}|${K[k]}`) === 1);
+          // [a, w, o] is done along a-w (the nearest corner was taken); [w, b, o] goes on along w-b.
+          const one = [hit.a, w, hit.o], two = [w, hit.b, hit.o];
+          one.fresh = [false, false, isOpen((hit.k + 2) % 3)]; two.fresh = [true, isOpen((hit.k + 1) % 3), false];
+          todo.push(one, two);
+        }
+      }
+      hull = { P, N, T: T2, C: C2, S: S2 };
+      put += here;
+      if (!here) break;
+    }
+    console.log(`edgeSeal: ${put} corners shared along her edges, y ${Y0} to ${Y1}; open edges ${was} before, ${[...openEdges().values()].filter((n) => n === 1).length} after`);
   }
   // `stepSeal: [{ z, y, c }]`: a model built in sections whose bottoms stand
   // at different depths (the Aki's keel steps 1.1 m at z 38.9) leaves the
