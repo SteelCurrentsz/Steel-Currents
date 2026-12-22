@@ -3,7 +3,7 @@ import bpy, math, os, sys, json
 from mathutils import Vector, Matrix
 import kit
 from kit import G2B
-OUT = os.environ.get('OUT', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'out')); os.makedirs(OUT, exist_ok=True)
+OUT = os.environ.get('OUT', '/tmp/claude-0/s/960988937795/scratchpad/out'); os.makedirs(OUT, exist_ok=True)
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -72,7 +72,7 @@ def material(name, col, rough=.55, metal=0., wear=.5, dirt=.5, rust=.25, var=.12
     m['_'] = 1; ref[name] = (m, k, orm.outputs[0], e); return m
 ref = {}
 
-def bake(obs, size=2048, samples=12, margin=6, tag=''):
+def bake(obs, size=2048, samples=12, margin=6, tag='', alone=()):
     s = bpy.context.scene; s.cycles.samples = samples; s.cycles.use_denoising = False
     bpy.ops.object.select_all(action='DESELECT')
     for o in obs.values(): o.select_set(True)
@@ -89,6 +89,14 @@ def bake(obs, size=2048, samples=12, margin=6, tag=''):
             m, e = r[0], r[3]; t = m.node_tree
             t.links.new(r[i], e.inputs[0]); n = t.nodes.get('IMG') or t.nodes.new('ShaderNodeTexImage'); n.name = 'IMG'; n.image = im; t.nodes.active = n
         bpy.ops.object.bake(type='EMIT', margin=margin, use_clear=(True))
+        # what stays put while the gun trains is shaded by itself alone, or the shadow of the wheels stays behind on the rail
+        if alone:
+            aos = [n for r in ref.values() for n in r[0].node_tree.nodes if n.type == 'AMBIENT_OCCLUSION']
+            for n in aos: n.only_local = True
+            for k_, o in obs.items(): o.select_set(k_ in alone)
+            bpy.context.view_layer.objects.active = obs[alone[0]]; bpy.ops.object.bake(type='EMIT', margin=margin, use_clear=False)
+            for n in aos: n.only_local = False
+            for o in obs.values(): o.select_set(True)
         p = f'{OUT}/{tag}_{ch}.png'; im.filepath_raw = p; im.file_format = 'PNG'; im.save(); out[ch] = im
     from mend import mend; mend(list(obs.values()), out['col'], out['orm'])
     m = bpy.data.materials.new(tag); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']

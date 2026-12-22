@@ -70,6 +70,7 @@ try {
   } else if (what.startsWith('battery:')) {
     // A shore gun or tank, as the battlefield builds it.
     const bat = await import('/client/js/render/battery.js');
+    await (await import('/client/js/render/batteryModel.js')).loadBatteries([what.slice(8)]);
     const built = bat.buildBattery(what.slice(8));
     g.add(built.group);
     window.__built = built;

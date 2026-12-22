@@ -6,6 +6,7 @@ import { windAt } from '../../../shared/sea.js';
 import { Weather } from './weather.js';
 import { buildShip, shipReady } from './ships.js';
 import { buildBattery } from './battery.js';
+import { batteryReady, loadBatteries, releaseBatteries } from './batteryModel.js';
 import { Effects } from './effects.js';
 import { Flames } from './flames.js';
 import { WorksView } from './works.js';
@@ -591,6 +592,7 @@ function batteryApron(world, at, span, foot = 0) {
   // Rings out from the floor's edge, closer together where the bank turns.
   const BANK = 12;
   const rings = [0.45, 0.8, 1];
+  const FLOOR = rings.length;
   for (let k = 1; k <= BANK; k++) {
     const t = k / BANK;
     rings.push(1 + (reach / R - 1) * t * t * (0.6 + 0.4 * t));
@@ -660,28 +662,37 @@ function batteryApron(world, at, span, foot = 0) {
   }
   const nr = rings.length;
   const ring = (i, k) => 1 + i * nr + k;
-  for (let i = 0; i < SPOKES; i++) {
-    const j = (i + 1) % SPOKES;
-    idx.push(0, ring(i, 0), ring(j, 0));
-    for (let k = 0; k < nr - 1; k++) {
+  const band = (k) => {
+    for (let i = 0; i < SPOKES; i++) {
+      const j = (i + 1) % SPOKES;
       idx.push(ring(i, k), ring(i, k + 1), ring(j, k + 1));
       idx.push(ring(i, k), ring(j, k + 1), ring(j, k));
     }
-  }
+  };
+  // The floor first, then the bank: they are drawn differently, below.
+  for (let i = 0; i < SPOKES; i++) idx.push(0, ring(i, 0), ring((i + 1) % SPOKES, 0));
+  for (let k = 0; k < FLOOR - 1; k++) band(k);
+  const floor = idx.length;
+  for (let k = FLOOR - 1; k < nr - 1; k++) band(k);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 1, metalness: 0, transparent: true,
-  }));
+  geo.addGroup(0, floor, 0);
+  geo.addGroup(floor, idx.length - floor, 1);
+  const earth = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+  const bank = earth();
+  bank.transparent = true;
   // Over the hillside it is laid on, so the two do not fight for the same
-  // fragments along the join.
+  // fragments along the join. Not the floor: that stands well clear of the
+  // hill (batteryRise), and drawn forward it covered the racers and base
+  // plates let into it, which stand a few centimetres out of the ground.
+  bank.polygonOffset = true;
+  bank.polygonOffsetFactor = -2;
+  bank.polygonOffsetUnits = -2;
+  const mesh = new THREE.Mesh(geo, [earth(), bank]);
   mesh.renderOrder = 1;
-  mesh.material.polygonOffset = true;
-  mesh.material.polygonOffsetFactor = -2;
-  mesh.material.polygonOffsetUnits = -2;
   // Where to look to tell whether the ground under it has changed since.
   const probe = [];
   for (let i = 0; i < SPOKES; i += 3) {
@@ -3879,8 +3890,16 @@ export class BattleScene {
    */
   getBatteryView(id, batteryId, team, at = null) {
     let v = this.batteryViews.get(id);
+    // Its model was still coming down when it was first seen: ask again until
+    // it is in (a fetch that failed is tried afresh every few seconds), then
+    // stand the gun up on its ground.
+    if (v && v.pending) {
+      if (batteryReady(batteryId)) { this.removeBatteryView(id); v = null; }
+      else loadBatteries([batteryId]).catch(() => {});
+    }
     if (!v) {
       const built = buildBattery(batteryId);
+      if (built.pending) loadBatteries([batteryId]).catch(() => {});
       const group = new THREE.Group();
       group.add(built.group);
       this.scene.add(group);
@@ -3910,6 +3929,10 @@ export class BattleScene {
         apron: null, apronY: NaN, apronRev: -1,
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,
+        guns: built.guns,
+        fired: -1,
+        tank: !!built.group.userData.tank,
+        pending: !!built.pending,
         elev: built.launcher ? built.launcher.travel : 0,
         shut: 0,
       };
@@ -3932,7 +3955,7 @@ export class BattleScene {
       if (v.apron) {
         v.group.remove(v.apron);
         v.apron.geometry.dispose();
-        v.apron.material.dispose();
+        for (const m of v.apron.material) m.dispose();
       }
       // In the town, the street furniture on the site went with the houses.
       if (!v.apron) this.worksView?.clearProps(at.x, at.z, v.span * 0.8 + 3);
@@ -4302,6 +4325,7 @@ export class BattleScene {
   dispose() {
     // Nothing of this battle is waiting to have its detail levels made.
     resetLods();
+    releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
     if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }

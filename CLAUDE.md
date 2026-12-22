@@ -306,6 +306,29 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   missing seat as nobody). The T-34 model's duplicate tracks (`segment2`) are
   dropped. Credits for both (and the Tiger I's) are on the Credits screen.
 
+## Coast batteries made in Blender (22 Dec 2026, owner's asking)
+
+- Merville, Longues, Katyusha, Oscarsborg, Fort Drum, Todt, Townsley and Karl are
+  models made for the game off photographs (`build/batteries/`: scripts, previews,
+  README on what is measured and what is worked out; `assets/models/batteries/*.glb`).
+  Never go back to guns built out of boxes. The flak88 and gustav are other people's.
+- `MESHOPT=<meshoptimizer 1.x index.js> node build/prepare-batteries.mjs [ids]`
+  packs them into `render/<id>Battery.data.js`: rigid pieces with two coarser cuts
+  each (0.6 pixel rule, `choose` in batteryModel.js), one colour picture and one of
+  roughness and metal. The repo's own meshoptimizer (0.22) can't thin across UV seams.
+- `render/batteryModel.js` fetches one when it is wanted (`loadBatteries`,
+  `batteryReady`), `releaseBatteries` lets the card go of it. `buildBattery` gives
+  `pending: true` until it is in; the battle and the gun park then build it again.
+- `MODELLED` in battery.js: what trains, lifts and runs back, stroke, `foot` (what
+  stands on the ground). `guns[].mouth` is the bore's frame where what recoils does
+  not lie along it (Oscarsborg goes up a slide). In battle a gun's flash comes out of
+  its model's muzzles and it recoils (`shore`, `view.fired` in game.js).
+- An emplacement's floor (`batteryApron` in scene.js) has no polygon offset, only its
+  bank: drawn forward it covered base plates a few centimetres high.
+- The claude.ai artifact has not been republished with these (about 9 MB more).
+- `build/gunpark.html?id=&yaw=&pitch=&range=&back=1&elev=` (static server on :8765)
+  shows one as the gun park does.
+
 ## 8.8 cm Flak 37 (`flak88` battery)
 
 - Arkikon's "88mmFlak37" (CC BY, credited) replaces the procedural gun:

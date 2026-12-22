@@ -11,7 +11,7 @@ def oval(cx, cy, w, h, n=8, tilt=0):
     r = w/2; o = arc(r, 0, pi, n, 0, h/2-r)+arc(r, pi, 2*pi, n, 0, -h/2+r); c, s = math.cos(tilt), math.sin(tilt)
     return [(cx+x*c-y*s, cy+x*s+y*c) for x, y in o]
 def build():
-    B = Part('osc_base'); C = Part('osc_carriage'); G = Part('osc_gun', (0, TY, TZ-2.0), 'osc_carriage')
+    B = Part('osc_base'); C = Part('osc_carriage'); U = Part('osc_top', (0, 0, 0), 'osc_carriage'); G = Part('osc_gun', (0, TY, TZ-2.0), 'osc_carriage')
     # ==== what is let into the emplacement: rack ring, wheel path, pedestal ====
     B.mat = 'paint'
     B.lathe([(GR-.10, 0), (GR-.10, .05), (GR-.08, .07), (GR, .07), (GR, .125), (GR+.015, .14), (GR+.085, .14), (GR+.10, .125), (GR+.10, .07), (GR+.20, .06), (GR+.20, 0)], 0, 0, 0, 'y', 128)
@@ -24,12 +24,12 @@ def build():
         a = 2*pi*i/12; B.side([(.62, .62), (1.02, .10), (.62, .10)], .05, 0, c=.006) if False else B.tube([(.60*math.cos(a), .60, .24+.60*math.sin(a)), (.98*math.cos(a), .10, .24+.98*math.sin(a))], 0, sq=(.05, .10))
     B.bolts(24, 1.055, 0, .085, .24, 'y', .032)
     # ==== carriage ====
-    with C.at(S): carriage(C)
+    with C.at(S), U.at(S): carriage(C, U)      # U: the top carriage, which runs back up the slide with the gun
     # ==== gun ====
     gun(G)
-    return [B, C, G], INFO
-def carriage(p):
-    p.mat = 'paint'
+    return [B, C, U, G], INFO
+def carriage(p, U):
+    p.mat = U.mat = 'paint'
     # ---- the shield's roof: a round arch drawn out down a slope until it meets the round front
     N, M_ = 40, 14
     def shell(q):
@@ -147,7 +147,9 @@ def carriage(p):
         p.cyl(.07, .05, 0, 4.05, 1.90, 'x', 20, mat='steel'); p.tube([(0, 4.0, 1.96), (0, 3.90, 1.965), (.0, 3.85, 1.99)]+[(0, 3.80+.055*math.sin(a), 1.955+.055*math.cos(a)) for a in [.6-.5*i for i in range(9)]], .013, 7, 'steel')
         p.tube([(.05, .98, -.10), (.0, 1.0, -.30), (.02, 1.18, -.42)], .02, 8)
     # ---- elevating and slide gear either side of the breech (as photographed close to)
+    C = p
     for s in (-1, 1):
+        p = U
         ax = 'x' if s > 0 else '-x'; f = RY(0) if s > 0 else RY(pi)
         c = [(-1.92, slope(-1.92)+.03), (-1.92, 2.52), (-1.80, 2.60), (-.95, 2.55), (-.20, 2.46), (-.02, 2.50)]+[(TZ+.36*math.cos(a), TY+.36*math.sin(a)) for a in [pi*(1-i/12) for i in range(13)]]+[(.80, 2.38), (.80, slope(.8)+.03)]
         p.side(c, .06, s*.80, c=.01)
@@ -169,6 +171,7 @@ def carriage(p):
         p.cyl(.135, .05, s*.85, 2.24, -1.52, 'x', 28); p.bolts(8, .11, s*.875, 2.24, -1.52, 'x' if s > 0 else '-x', .013); p.cyl(.055, .16, s*.93, 2.24, -1.52, 'x', 18); p.bolt(s*1.0, 2.24, -1.52, .036, .035, ax)
         p.cyl(.095, .06, s*.86, 2.48, -1.70, 'x', 24); p.bolts(6, .078, s*.89, 2.48, -1.70, 'x' if s > 0 else '-x', .013); p.cyl(.050, .12, s*.92, 2.48, -1.70, 'x', 16)
         p.tube([(s*.935, 2.48, -1.70), (s*.935, 2.36, -1.60), (s*.935, 2.24, -1.52)], 0, sq=(.075, .03)); p.tube([(s*.96, 2.24, -1.52), (s*.985, 2.20, -1.40), (s*.99, 2.22, -1.30)], .016, 8); p.cyl(.024, .16, s*1.01, 2.38, -1.50, 'y', 10)
+        p = C
         # breech-side guard rail of the slide, and the girders' tail to the buffer
         p.tube([(s*.72, slope(-2.6)+.06, -2.2), (s*.72, slope(-4)+.02, -4.0)], 0, sq=(.12, .09)); p.tube([(s*.45, slope(-2.6)+.02, -1.9), (s*.45, slope(-4)-.02, -4.0)], .055, 14, 'steel')
     p.front([(-.86, 1.70), (.86, 1.70), (.86, 2.28), (-.86, 2.28)], .05, -4.05)

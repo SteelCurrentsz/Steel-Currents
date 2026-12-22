@@ -30,7 +30,9 @@ def views(tag,spp,w,h,only=None):
 if mode=='clay':
     pose(os.environ.get('LOW')!='1'); f.clay(obs); copies(); f.stage(**info.get('stage',{})); views(f'{name}_c',10,960,640,sys.argv[3] if len(sys.argv)>3 else None)
 else:
-    f.bake(obs,int(sys.argv[3]) if len(sys.argv)>3 else 2048,8,tag=name); copies(); f.export(obs,name); print('BAKED',time.time()-t0)
-    bpy.ops.wm.save_as_mainfile(filepath=f'{f.OUT}/{name}.blend'); pose(); f.stage(**info.get('stage',{})); views(name,24,1600,1000)
+    f.bake(obs,int(sys.argv[3]) if len(sys.argv)>3 else 2048,8,tag=name,alone=[p.name for p in parts if p.name in ('todt_base','osc_base','drum_ring','tow_base','lon_base')]); copies(); f.export(obs,name); print('BAKED',time.time()-t0)
+    bpy.ops.wm.save_as_mainfile(filepath=f'{f.OUT}/{name}.blend')
+    if mode=='bake': sys.exit()
+    pose(); f.stage(**info.get('stage',{})); views(name,24,1600,1000)
 if mode=='none': pass
 print('TIME',time.time()-t0)

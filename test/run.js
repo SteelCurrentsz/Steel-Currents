@@ -496,7 +496,8 @@ function shellRuler(group) {
 import {
   angleDelta, dist, clamp, wrapAngle, headingTo, MPS_TO_KNOTS, KNOTS, makeRng, worldToLocal, localToWorld,
 } from '../shared/math.js';
-import { batteryParts } from '../client/js/render/battery.js';
+import { batteryParts, buildBattery } from '../client/js/render/battery.js';
+import { batteryModel, loadBatteries } from '../client/js/render/batteryModel.js';
 import {
   Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN,
 } from '../client/js/render/ocean.js';
@@ -573,6 +574,9 @@ import { packData, packDataFile, binTag } from '../build/pack-data.mjs';
 import { gunzip, unpack } from '../client/js/unpack.js';
 // The sculpted ships are fetched on demand in the browser; here, all of them up front.
 await loadShips();
+// The coast guns' models are fetched when one is wanted; the checks want them all.
+const MODEL_GUNS = ['merville', 'longues', 'oscarsborg', 'drum', 'todt', 'townsley', 'karl', 'katyusha'];
+await loadBatteries(MODEL_GUNS);
 
 
 /**
@@ -14157,7 +14161,8 @@ check('no piece of a gun stands in mid-air', () => {
   };
   for (const id of Object.keys(BATTERIES)) {
     const parts = batteryParts(id);
-    assert.ok(parts.length > 40, `${id} should be built of more than ${parts.length} pieces`);
+    // The guns off the models made for this game are a few big pieces each.
+    if (!MODEL_GUNS.includes(id)) assert.ok(parts.length > 40, `${id} should be built of more than ${parts.length} pieces`);
     const n = parts.length;
     const up = [...Array(n).keys()];
     const find = (k) => (up[k] === k ? k : (up[k] = find(up[k])));
@@ -14172,6 +14177,58 @@ check('no piece of a gun stands in mid-air', () => {
     }
     assert.equal(floating.length, 0,
       `${id}: ${floating.length} pieces in mid-air, first at ${JSON.stringify(floating[0])}`);
+  }
+});
+
+check('the coast guns made for the game are the size of the real ones, and recoil along their bores', () => {
+  // Metres from the trunnions to the muzzle, and over the whole of it, off the
+  // drawings each was modelled from.
+  const REAL = {
+    merville: { reach: 1.518, guns: 1 }, longues: { reach: 6.545, guns: 1 },
+    oscarsborg: { reach: 8.16, guns: 1 }, drum: { reach: 9.35, guns: 2 },
+    todt: { reach: 13.63, guns: 1 }, townsley: { reach: 15.62, guns: 2 },
+    karl: { reach: 2.92, guns: 1 },
+  };
+  for (const id of MODEL_GUNS) {
+    const b = buildBattery(id);
+    assert.ok(!b.pending, `${id} is not in`);
+    const { node, seats } = batteryModel(id);
+    for (const [name, g] of Object.entries(node)) {
+      const [full, mid] = g.children[0].geometry.userData.cuts;
+      assert.ok(mid[1] < full[1], `${id}: ${name} is no lighter further off`);
+    }
+    if (id === 'katyusha') {
+      assert.equal(b.launcher.rockets.length, 16);
+      assert.equal(new Set(b.launcher.order).size, 16, 'a rocket is fired twice');
+      assert.equal(seats.kat_rocket.length, 16);
+      for (const r of b.launcher.rockets) assert.ok(b.launcher.railAhead(r) > 2, 'a rocket has no rail to run up');
+      // The two halves of the screw meet whatever the rails are laid at.
+      for (const e of [b.launcher.travel, b.launcher.fire]) {
+        b.launcher.pose(e);
+        b.group.updateMatrixWorld(true);
+        const screw = b.group.getObjectByName('kat_screw'), rod = b.group.getObjectByName('kat_rod');
+        const along = new THREE.Vector3(0, 0, 1).transformDirection(screw.matrixWorld);
+        const back = new THREE.Vector3(0, 0, 1).transformDirection(rod.matrixWorld);
+        const line = rod.getWorldPosition(new THREE.Vector3()).sub(screw.getWorldPosition(new THREE.Vector3())).normalize();
+        assert.ok(Math.abs(along.dot(line)) > 0.9999 && Math.abs(back.dot(line)) > 0.9999, 'the elevating screw is bent');
+      }
+      continue;
+    }
+    assert.equal(b.guns.length, REAL[id].guns, `${id} has ${b.guns.length} guns`);
+    for (const g of b.guns) {
+      assert.ok(Math.abs(g.muzzleZ - REAL[id].reach) < 0.03, `${id}: her muzzle is ${g.muzzleZ.toFixed(2)} m out, not ${REAL[id].reach}`);
+      b.group.updateMatrixWorld(true);
+      const muzzle = () => new THREE.Vector3(0, 0, g.muzzleZ).applyMatrix4(g.mouth.matrixWorld);
+      const was = muzzle();
+      const bore = new THREE.Vector3(0, 0, 1).transformDirection(g.mouth.matrixWorld);
+      g.node.position.z = -g.stroke;
+      b.group.updateMatrixWorld(true);
+      const back = was.sub(muzzle());
+      assert.ok(Math.abs(back.length() - g.stroke) < 1e-6, `${id} does not run back`);
+      // The Oscarsborg gun goes back up its slide, which is not its bore.
+      if (id !== 'oscarsborg') assert.ok(back.normalize().dot(bore) > 0.99999, `${id} recoils off its bore`);
+      g.node.position.z = 0;
+    }
   }
 });
 
