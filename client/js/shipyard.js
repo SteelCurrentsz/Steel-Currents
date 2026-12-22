@@ -12,6 +12,7 @@ import { Breakers } from './render/breakers.js';
 import { Wake, WakeField } from './render/wakefield.js';
 import { Seakeeping } from './render/seakeeping.js';
 import { buildShip, shipReady } from './render/ships.js';
+import { RUDDER_MAX } from './render/sternGear.js';
 import { skyDome } from './render/scene.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
@@ -183,6 +184,9 @@ export class ShipyardScene {
       t.rotation.y = (rest[i]?.angle || 0) + (i % 2 ? 0.42 : -0.38);
     });
     this.scene.add(this.ship.group);
+    // Her screws and rudders, worked while she is looked over (see workGear).
+    this.gear = [];
+    this.ship.group.traverse((o) => { if (o.userData.screw || o.userData.rudder) this.gear.push(o); });
     this.addWake();
 
     this.ranged = false;
@@ -213,6 +217,18 @@ export class ShipyardScene {
     // is being looked over.
     this.way = 0;
     for (let i = 0; i < 900; i++) this.stepWake(1 / 6);
+  }
+
+  /**
+   * Turn her screws, slowly enough to be looked at from under her quarter,
+   * and put her rudders over a little one way and then the other.
+   */
+  workGear(dt) {
+    const helm = Math.sin(this.time * 0.45) * 0.4;
+    for (const o of this.gear || []) {
+      if (o.userData.screw) o.rotation.z = (o.rotation.z + 1.9 * (o.userData.screw.hand || 1) * dt) % (Math.PI * 2);
+      else o.rotation.y = -helm * RUDDER_MAX;
+    }
   }
 
   /** Carry her forward and lay another piece of her track. */
@@ -340,6 +356,7 @@ export class ShipyardScene {
     }
     // Another few metres of her track, and the water she is now in.
     this.stepWake(dt);
+    this.workGear(dt);
     // Under her, where she is: at z = way, heading up the z axis. (It was
     // asked of the water at the origin, on a heading of `way` radians, which
     // was nowhere near her -- a big hull rode it out, a small boat rode a

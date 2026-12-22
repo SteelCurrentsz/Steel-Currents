@@ -11188,6 +11188,8 @@ export class Battle {
       }
       // And her screws, at the rate her speed sets.
       view.spinScrews(s.v, dt);
+      // And her rudders, where her helm has them: ours off our own wheel.
+      view.steer(own ? this.localShip.rudder : s.rud, dt);
       // Her way, so anything blown off her leaves with it rather than
       // stopping dead in the air where it was standing.
       view.speedNow = speed;
