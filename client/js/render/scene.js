@@ -38,7 +38,7 @@ import { Debris } from './debris.js';
 import { Breakers } from './breakers.js';
 import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
-import { ExplosionSystem } from './explosion.js';
+import { ExplosionSystem, filmScale } from './explosion.js';
 import { prepareSoup, clearSoups } from './section.js';
 import { cutMaterial, cutUniforms } from './sever.js';
 import { Severance } from './sever.js';
@@ -3348,11 +3348,9 @@ export class BattleScene {
     // What falls out of the sky comes down on the ground where there is some.
     this.effects.groundAt = (x, z) => groundHeight(world, x, z);
     // What a round that gets into a ship does that can be seen: it goes off
-    // inside her, fireball and soot and the pieces it throws. No lights of its
-    // own -- see ExplosionSystem.
-    this.bursts = new ExplosionSystem(this.scene, { slots: 40, lights: false });
-    // And lent to the effects, so an aeroplane going up is the same boiling
-    // fireball as a shell going off inside a ship, not a glowing disc.
+    // inside her, fire and soot and the pieces it throws. See explosion.js.
+    this.bursts = new ExplosionSystem(this.scene, { film: filmScale(q) });
+    // And lent to the effects: every blast there is is played from them.
     this.effects.bursts = this.bursts;
     // Every blast leaves the same cold wreckage and black smoke a shell
     // bursting in a ship does.
@@ -3374,6 +3372,7 @@ export class BattleScene {
       });
       // And the smoke off fires, funnels and bursts leans on the same wind.
       this.effects.wind = { x: dx * speed, z: dz * speed };
+      this.bursts.wind = this.effects.wind;
       this.effects.splashes.wind = this.effects.wind;
       // The sea against the ships: kept off their decks, and thrown up their
       // sides as spray under the same sky and down the same wind.
@@ -3431,7 +3430,6 @@ export class BattleScene {
         if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
         // The sun on the smoke of fires, blasts and burning wreckage.
         this.ultra.litSmoke(this.flames.puffMat);
-        this.ultra.litSmoke(this.bursts.layers.plume.mat);
         this.ultra.litSmoke(this.effects.trails.mat);
         this.ultra.litSmoke(this.effects.air.mat);
         // The sea reflects this sky, clouds and all: the dome drawn into a
@@ -3849,25 +3847,13 @@ export class BattleScene {
    * her whole superstructure.
    */
   shipBurst(x, y, z, scale = 1) {
-    // A shell bursting inside a ship, the way the gun-camera film and the
-    // newsreels show it: a short, dull flash, and then a ragged mass of black
-    // and grey smoke with dark wreckage flung up out of it. No embers, no
-    // glowing sparks raining down -- the fire of it is over in a moment and
-    // what is left is smoke and steel. The smoke that stands afterwards is the
-    // effects' (see Effects.burstRemains), not the ball left to fade.
-    this.bursts.blast(x, y, z, {
-      size: 4 + 5.5 * scale,
-      duration: 0.5 + 0.3 * scale,
-      debris: 0,
-      light: false,
-      plume: false,
-      ring: false,
-      linger: 1.15,
-      power: Math.min(1, scale / 2),
-      grim: 1,
-    });
-    this.effects.flash?.(x, y + 4, z, 0.8 * scale);
-    this.effects.burstRemains?.(x, y, z, scale);
+    // The way the gun-camera film and the newsreels show it: a hard flash,
+    // black tongues of wreckage and smoke thrown up out of her round a short
+    // dirty fire, and the smoke going on coming off the place after.
+    const size = 5 + 7 * scale;
+    this.bursts.blast(x, y, z, { size, power: Math.min(1, 0.2 + scale / 2.5) });
+    this.effects.burstLight(x, y + 3, z, size);
+    this.effects.burstRemains(x, y, z, scale);
   }
 
   /** Put off finishing compiled shaders (see linkPending) for `sec` seconds. */
@@ -4184,7 +4170,7 @@ export class BattleScene {
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
     UltraFX.unboostAdditive(this.scene);
-    for (const m of [this.flames?.puffMat, this.bursts?.layers?.plume?.mat, this.effects?.trails?.mat,
+    for (const m of [this.flames?.puffMat, this.effects?.trails?.mat,
       this.effects?.air?.mat, this.smokeScreens?.mesh?.material]) UltraFX.unlitSmoke(m);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }

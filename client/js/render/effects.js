@@ -416,46 +416,98 @@ export class Effects {
       }
       return;
     }
-    // A burst on the surface: the same grim burst as one inside a ship.
+    // A burst on the surface: the same film as one inside a ship.
     const big = kind === 'citadel' ? 2.4 : kind === 'pen' ? 1.3 : 0.8;
     const s = big * Math.max(0.6, sz);
-    this.flash(x, y + 3, z, 0.7 * big);
-    if (this.bursts) {
-      this.bursts.blast(x, y + 1, z, {
-        size: 2.2 + 3 * s, duration: 0.35 + 0.22 * s,
-        debris: 0, light: false, plume: false, ring: false,
-        linger: 1.15, power: Math.min(0.6, s / 3), grim: 1,
-      });
-    }
+    const size = 2.8 + 3.6 * s;
+    this.burstLight(x, y + 2, z, size);
+    this.bursts?.blast(x, y, z, { size, power: Math.min(0.6, s / 3), tone: this.groundTone(x, z) });
     this.burstRemains(x, y, z, 0.6 * s);
   }
 
   /**
-   * What a shell bursting in a ship leaves: dark wreckage thrown up out of
-   * the cloud and falling cold, and a column of black and grey smoke climbing
-   * off the place and leaning away down the wind.
+   * What a shell bursting in a ship throws out of her and leaves over her: a
+   * spray of splinters, a few heavy pieces going up on long smoking arcs and
+   * into the sea, and black smoke coming off the place after.
    */
   burstRemains(x, y, z, scale = 1) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
     const k = Math.min(1.5, this.intensity);
     const sc = Math.min(2.2, scale);
-    // Plating, splinters, fittings: black against the sky, tumbling, into
-    // the sea. Most of them cold.
-    const bits = Math.round((8 + 10 * sc) * k);
+    // Plating, splinters, fittings: black against the sky, tumbling, most of
+    // them cold.
+    const bits = Math.round((9 + 11 * sc) * k);
     for (let i = 0; i < bits; i++) {
       const d = this.sphere(0.1);
-      const v = (14 + Math.random() * 26) * Math.sqrt(sc);
-      this.shards.throw(x, y + 2, z, d.x * v * 0.7, (0.6 + Math.random() * 0.9) * v, d.z * v * 0.7, {
-        life: 2.5 + Math.random() * 2.5,
-        size: (0.3 + Math.pow(Math.random(), 2.5) * 1.6) * Math.sqrt(sc),
-        // A few of them still alight as they go, so the burst reads as one
-        // from any range and not only as black specks.
-        hot: Math.random() < 0.35 ? 0.6 + Math.random() * 0.4 : 0,
+      const v = (18 + Math.random() * 38) * Math.sqrt(sc);
+      this.shards.throw(x, y + 1, z, d.x * v * 0.7, (0.5 + Math.random() * 0.9) * v, d.z * v * 0.7, {
+        life: 2.5 + Math.random() * 3,
+        size: (0.18 + Math.pow(Math.random(), 3) * 0.9) * Math.sqrt(sc),
+        hot: Math.random() < 0.3 ? 0.5 + Math.random() * 0.5 : 0,
+        heft: Math.random() * 0.5,
       });
     }
-    this.smokeOver(x, y + 2, z, 0.9 + 0.9 * scale, {
-      count: 6 + Math.round(4 * sc), life: 7 + 3 * sc,
-    });
+    // White-hot splinters, out before the eye has caught up with them.
+    this.sparks.shower(x, y + 1, z, Math.round((8 + 12 * sc) * k), { speed: 60 * Math.sqrt(sc), life: 0.7, ny: 0.8, spread: 1 });
+    this.wreckage(x, y + 1, z, Math.round((1.4 + 2.6 * sc) * k), { speed: 26 * Math.sqrt(sc), size: 0.5 + 0.5 * sc });
+    if (this.bursts) {
+      this.bursts.smoke(x, y + 1.5, z, 4 + 5.5 * scale, {
+        n: Math.max(1, Math.round((1.4 + 1.2 * sc) * Math.min(1, k))), life: 11 + 4 * sc, tone: 0.09, delay: 0.8, over: 2.4, spread: 0.3, rise: 2.4 + sc,
+      });
+    } else this.smokeOver(x, y + 2, z, 0.9 + 0.9 * scale, { count: 6 + Math.round(4 * sc), life: 7 + 3 * sc });
+  }
+
+  /**
+   * Heavy pieces of whatever went up: a hatch, a length of frame, a boiler
+   * tube. Each is thrown hard, slowed by the air, falls under its own weight,
+   * drags a thread of smoke the whole way and, over the sea, goes into it with
+   * a spout of its own.
+   */
+  wreckage(x, y, z, n, { speed = 30, size = 1, vx = 0, vy = 0, vz = 0, up = 0.35 } = {}) {
+    const sea = !this.groundAt || this.groundAt(x, z) <= 0;
+    const floor = this.groundAt ? Math.max(0, this.groundAt(x, z)) : 0;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, el = up + Math.random() * (1.45 - up);
+      const v = speed * (0.55 + 0.9 * Math.random());
+      const ux = Math.cos(a) * Math.cos(el) * v + vx, uy = Math.sin(el) * v + vy, uz = Math.sin(a) * Math.cos(el) * v + vz;
+      const sz = size * (0.55 + Math.pow(Math.random(), 2) * 1.2), drag = 0.28;
+      // When it comes down, and where.
+      let t = 0, py = y;
+      while (t < 11) {
+        t += 0.05;
+        const e = (1 - Math.exp(-drag * t)) / drag;
+        py = y + uy * e - 9.81 * (t - e) / drag;
+        if (py < floor) break;
+      }
+      this.shards.throw(x, y, z, ux, uy, uz, { life: t + (sea ? 0 : 6), size: sz, hot: 0.7, heft: 1, floor });
+      this.trails.arc(x, y, z, ux, uy, uz, {
+        flight: t, floor, drag, even: true, limit: Math.round((30 + 45 * Math.min(1.3, this.intensity)) * (0.4 + 0.6 * Math.random())),
+        size: 0.75 * sz, grow: 0.9 * sz, life: 1.6 + Math.random() * 1.6, tone: 0.10 + Math.random() * 0.14,
+      });
+      if (sea && t < 11) {
+        const e = (1 - Math.exp(-drag * t)) / drag, sx = x + ux * e, zz = z + uz * e;
+        this.later(t, () => this.spout(sx, zz, 20 + 25 * sz));
+      }
+    }
+  }
+
+  /** What a burst here throws up: earth ashore, soot and paint in a ship. */
+  groundTone(x, z) {
+    return this.groundAt && this.groundAt(x, z) > 0.5 ? 0.48 : null;
+  }
+
+  /**
+   * The light of a blast on whatever is round it: as hard as a flash bulb for
+   * a moment and then the red of the fire going out in its own smoke.
+   */
+  burstLight(x, y, z, size) {
+    const entry = this.nextLight(), g = this.flashGain ?? 1;
+    entry.light.position.set(x, y, z);
+    entry.light.color.setHex(0xff9c50);
+    entry.light.intensity = Math.min(24000, 26 * Math.pow(size, 1.55)) * g;
+    entry.light.distance = (60 + 24 * size) * Math.sqrt(g);
+    entry.life = 0.35 + 0.02 * Math.min(40, size);
+    entry.fade = size > 20 ? 0.02 : 0.002;
   }
 
   /**
@@ -514,35 +566,27 @@ export class Effects {
    */
   explosion(x, y, z, scale = 1, vel = null) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
-    // The same grim burst as a shell going off in a ship (see hit and
-    // burstRemains): a short, dull flash, a ragged ball that is black soot
-    // almost at once, dark cold wreckage thrown up out of it, and a column of
-    // black-grey smoke leaning off downwind. No burning heads, no fiery
-    // trails, no embers.
-    this.flash(x, y + 4, z, 0.8 * scale);
-    const vx = vel?.x || 0, vz = vel?.z || 0;
-    if (this.bursts) {
-      this.bursts.blast(x, y + scale, z, {
-        size: 4 + 5.5 * scale,
-        duration: 0.5 + 0.3 * scale,
-        debris: 0, light: false, plume: false, ring: false,
-        linger: 1.15, power: Math.min(1, scale / 2), grim: 1,
-      });
-      // And a second head off to the side of it and a beat behind, carried
-      // on down the track of whatever it was: one ball, however ragged, is
-      // still a ball.
-      const d = this.sphere(0.35);
-      const off = (2 + Math.random() * 2.5) * scale;
-      const bx = x + d.x * off + vx * 0.08, by = y + scale + Math.abs(d.y) * off, bz = z + d.z * off + vz * 0.08;
-      this.later(0.04 + Math.random() * 0.1, () => this.bursts?.blast(bx, by, bz, {
-        size: (2.4 + 3.4 * scale) * (0.6 + Math.random() * 0.25),
-        duration: 0.45 + 0.25 * scale,
-        debris: 0, light: false, plume: false, ring: false, linger: 1.15,
-        power: Math.min(1, scale / 3), grim: 1,
+    const size = 5 + 7 * scale;
+    const floor = this.groundAt ? Math.max(0, this.groundAt(x, z)) : 0;
+    const vx = vel?.x || 0, vy = vel?.y || 0, vz = vel?.z || 0;
+    this.burstLight(x, y + 2, z, size);
+    if (vel || y > floor + 45) {
+      // In the air: her petrol, a rolling mass of fire carried on down her
+      // track and going over to black, and what is left of her falling out of
+      // the bottom of it.
+      const go = { x: vx * 0.62, y: vy * 0.5, z: vz * 0.62 };
+      this.bursts?.blast(x, y, z, { size: size * 1.45, kind: 'fuel', vel: go, power: 0.5 });
+      const d = this.sphere(0.3), off = size * 0.45;
+      this.later(0.08 + Math.random() * 0.14, () => this.bursts?.blast(x + d.x * off + vx * 0.1, y + d.y * off + vy * 0.1, z + d.z * off + vz * 0.1, {
+        size: size * (0.7 + Math.random() * 0.3), kind: Math.random() < 0.5 ? 'fuel' : 'air', vel: { x: go.x * 0.8, y: go.y * 0.8, z: go.z * 0.8 }, power: 0.3, flash: false,
       }));
+      this.wreckage(x, y, z, Math.round((2 + 2.5 * Math.min(2, scale)) * Math.min(1.5, this.intensity)), {
+        speed: 20 + 6 * scale, size: 0.6 + 0.3 * scale, vx: vx * 0.7, vy: vy * 0.6, vz: vz * 0.7, up: -0.5,
+      });
+      return;
     }
-    // What it leaves: smeared a little way down the track it was going.
-    this.burstRemains(x + vx * 0.1, y, z + vz * 0.1, scale);
+    this.bursts?.blast(x, y, z, { size, power: Math.min(1, 0.25 + scale / 2.5), tone: this.groundTone(x, z) });
+    this.burstRemains(x, y, z, scale);
   }
 
   /**
@@ -572,93 +616,31 @@ export class Effects {
     const run = v / 110;
     const floor = this.groundAt ? Math.max(0, this.groundAt(x, z)) : 0;
 
-    this.flash(x, y + 3, z, (armed ? 1.4 : 0.9) * s);
+    this.burstLight(x, y + 3, z, (armed ? 16 : 11) * s);
 
-    // The first of it: where she struck, small and hot.
-    if (this.bursts) {
-      this.bursts.blast(x, y + 1, z, {
-        size: (armed ? 11 : 9) * s, duration: armed ? 1.3 : 1.1,
-        debris: 0,
-        light: false, plume: false, ring: false, linger: 1.15, power: armed ? 0.55 : 0.2, grim: 1,
-      });
-    }
+    // Where she struck: the machine herself, broken up and burst.
+    this.bursts?.blast(x, y, z, { size: (armed ? 12 : 9.5) * s, power: 0.35 });
 
-    // The fuel, carried on down her track: a run of fireballs, each a little
-    // further on, a little later and a little lower, so the whole thing reads
-    // as one sheet of flame rolling along the deck and spilling off it.
-    const heads = armed ? 4 : 3;
-    for (let i = 1; i <= heads; i++) {
-      const f = i / heads;
-      const d = (7 + 26 * f) * run * s * (0.8 + Math.random() * 0.4);
-      const off = (Math.random() - 0.5) * 9 * s;
+    // The petrol, carried on down her track at what is left of her speed: a
+    // run of rolling fires, each further on, later and lower, so it reads as
+    // one sheet of flame going along the deck and spilling off it, and then as
+    // the bank of black smoke that stands along the way it went.
+    const heads = Math.max(2, Math.round((armed ? 5 : 4) * Math.min(1, 0.4 + k * 0.6)));
+    for (let i = 0; i < heads; i++) {
+      const f = (i + 0.5) / heads;
+      const d = (3 + 20 * f) * run * s * (0.8 + Math.random() * 0.4), off = (Math.random() - 0.5) * 9 * s;
       const bx = x + fx * d + sx * off, bz = z + fz * d + sz * off;
-      const by = Math.max(floor + 1, y - dive * d * 0.5) + Math.random() * 2;
-      this.later(0.035 + f * 0.13 + Math.random() * 0.04, () => {
-        if (!this.bursts) return;
-        this.bursts.blast(bx, by, bz, {
-          size: (armed ? 9 : 7.5) * s * (1.05 - f * 0.4) * (0.85 + Math.random() * 0.3),
-          duration: 0.95 + Math.random() * 0.35,
-          debris: 0, light: false, plume: false, ring: false,
-          linger: 1.15, power: 0.15, grim: 1,
-        });
-      });
-    }
-
-    // Burning petrol thrown on ahead of her: lumps of fire flung down her
-    // track and spread across it, each cooling through orange to soot as it
-    // slows. These are what turn the fireballs into a smear.
-    const sheet = Math.round((armed ? 34 : 26) * k);
-    for (let i = 0; i < sheet; i++) {
-      const fwd = (0.25 + Math.random() * 0.75) * v * 0.32;
-      const lat = (Math.random() - 0.5) * 2 * (6 + fwd * 0.45);
-      const up = 2 + Math.random() * 9;
-      const hot = Math.random();
-      this.spawn({
-        x: x + fx * Math.random() * 6 * s, y: y + 1 + Math.random() * 3, z: z + fz * Math.random() * 6 * s,
-        vx: fx * fwd + sx * lat, vy: up, vz: fz * fwd + sz * lat,
-        size: (3.5 + Math.random() * 4.5) * s, grow: (7 + Math.random() * 9) * s,
-        ttl: 0.7 + Math.random() * 1.0, drag: 0.82, lift: 1.2,
-        // Gone to soot almost as soon as it is fire, like every other
-        // blast: a dull flicker of colour in the first of it and then black.
-        billow: true,
-        color: hot > 0.75 ? 0x6a3a1c : hot > 0.4 ? 0x3a2416 : 0x1c1612,
-        cool: 0x121010,
-        opacity: 0.85,
-      });
-    }
-
-    // The smoke of it: petrol burns black and thick, and it is what you see
-    // of a hit from the next ship in the line -- a dark mass boiling up out
-    // of the flame and leaning off down the track she came in on.
-    const smoke = Math.round((armed ? 18 : 13) * k);
-    for (let i = 0; i < smoke; i++) {
-      const f = Math.random();
-      const d = f * 30 * run * s;
-      const lat = (Math.random() - 0.5) * 12 * s;
-      this.air.puff(
-        x + fx * d + sx * lat, y + 2 + Math.random() * 5 * s, z + fz * d + sz * lat,
-        fx * v * 0.05 + (Math.random() - 0.5) * 4, 5 + Math.random() * 7, fz * v * 0.05 + (Math.random() - 0.5) * 4, {
-          delay: 0.35 + f * 0.3 + Math.random() * 0.5,
-          life: 7 + Math.random() * 6,
-          size: (4.5 + Math.random() * 4) * s, grow: (8 + Math.random() * 6) * s,
-          burn: 0,
-          tone: 0.02 + Math.random() * 0.06,
-        });
-    }
-    // ...and standing over the place, climbing, after the flame is gone.
-    for (let i = 0; i < Math.round(6 * k); i++) {
-      const up = i / 6;
-      this.later(0.7 + up * 0.8 + Math.random() * 0.3, () => this.spawn({
-        x: x + fx * 8 * s + (Math.random() - 0.5) * 10 * s,
-        y: y + 6 + up * 22 * s,
-        z: z + fz * 8 * s + (Math.random() - 0.5) * 10 * s,
-        vx: (Math.random() - 0.5) * 3, vy: 6 + Math.random() * 5, vz: (Math.random() - 0.5) * 3,
-        size: (10 + up * 10) * s, grow: (9 + Math.random() * 5) * s,
-        ttl: 9 + Math.random() * 6, drag: 0.3, billow: true, lift: 2.2,
-        color: 0x161311, opacity: 0.82 - up * 0.2,
-        spin: (Math.random() - 0.5) * 0.25,
+      const by = Math.max(floor + 1.5, y + 1 - dive * d * 0.4) + Math.random() * 2;
+      const go = v * (0.42 - 0.2 * f), lat = (Math.random() - 0.5) * 12;
+      this.later(0.03 + f * 0.16 + Math.random() * 0.04, () => this.bursts?.blast(bx, by, bz, {
+        size: (armed ? 14 : 11) * s * (1.1 - f * 0.45) * (0.8 + Math.random() * 0.35), kind: 'fuel', power: 0.45, flash: i === 0,
+        vel: { x: fx * go + sx * lat, y: 4 + Math.random() * 5, z: fz * go + sz * lat }, linger: 1.1,
       }));
     }
+    // ...and the smoke of it going on coming off the place.
+    this.bursts?.smoke(x + fx * 8 * s, y + 3, z + fz * 8 * s, (armed ? 13 : 10) * s, {
+      n: Math.max(2, Math.round(4 * Math.min(1.2, k))), life: 18, tone: 0.03, rise: 4, over: 4, delay: 1.0, spread: 0.6,
+    });
 
     // The wreckage: a fan thrown on ahead of her, low and fast, with a few
     // heavy pieces tumbling end over end and a scatter of sparks.
@@ -680,13 +662,8 @@ export class Effects {
     // smoke going up out of the ship.
     if (armed) {
       this.later(0.06, () => {
-        this.flash(x, y + 8, z, 1.6 * s);
-        if (this.bursts) {
-          this.bursts.blast(x + fx * 4 * s, y + 3, z + fz * 4 * s, {
-            size: 12 * s, duration: 1.2, debris: 0,
-            light: false, plume: false, ring: false, linger: 1.15, power: 0.75, grim: 1,
-          });
-        }
+        this.burstLight(x, y + 8, z, 18 * s);
+        this.bursts?.blast(x + fx * 4 * s, y + 1, z + fz * 4 * s, { size: 17 * s, power: 0.8 });
         this.burstRemains(x + fx * 4 * s, y + 1, z + fz * 4 * s, 1.6 * s);
       });
     }
@@ -901,26 +878,21 @@ export class Effects {
   flakBurst(x, y, z, caliber = 127) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
     const scale = 0.4 + caliber / 200;
-    // The burst itself: a hard orange flash that is gone in a fraction of a
-    // second, inside the smoke it makes.
-    this.air.puff(x, y, z, 0, 0, 0, {
-      life: 0.2, size: 2.4 * scale, grow: 10 * scale, burn: 0.98, tone: 0.05,
-    });
-    // And the smoke. Black -- American and British heavy flak burst black, and
-    // it is the one thing every gun-camera film of an attack has in it -- and
-    // not a ball but a knot: a handful of curls thrown out of the one point,
-    // tight and dense for the first second and then spreading and thinning
-    // into the ragged smudge that hangs there long after.
-    const n = Math.max(3, Math.round((4 + 3 * scale) * Math.min(1.5, this.intensity)));
-    for (let i = 0; i < n; i++) {
-      const d = this.sphere(0);
-      const sp = (3 + Math.random() * 5) * scale;
-      this.air.puff(x + d.x * 0.8 * scale, y + d.y * 0.8 * scale, z + d.z * 0.8 * scale,
-        d.x * sp, d.y * sp + 0.5, d.z * sp, {
-          life: 4.5 + Math.random() * 3,
-          size: (2.2 + Math.random() * 1.4) * scale, grow: (3.4 + Math.random() * 1.8) * scale,
-          burn: 0.025, tone: 0.03 + Math.random() * 0.07,
+    // Black -- American and British heavy flak burst black, and it is the one
+    // thing every gun-camera film of an attack has in it: a wink of orange
+    // inside a knot of smoke thrown out every way at once, tight and hard for
+    // the first second, that then hangs there, turning over, and is still
+    // there as a ragged smudge when the aeroplanes have gone.
+    if (this.bursts) {
+      this.bursts.flash(x, y, z, 6.5 * scale, { life: 0.09 });
+      const rot = Math.random() * 6.283, d = this.sphere(0);
+      for (let i = this.intensity >= 0.9 && this.bursts.cards.length < 300 ? 0 : 1; i < 2; i++) {
+        this.bursts.card({
+          kind: 'air', x: x + d.x * (1 - i) * 1.6 * scale, y: y + d.y * (1 - i) * 1.6 * scale, z: z + d.z * (1 - i) * 1.6 * scale,
+          w: (i ? 7.5 : 5.6) * scale * (0.85 + Math.random() * 0.3), rate: 2.0, life: 11 + Math.random() * 6,
+          tone: 0.02 + Math.random() * 0.07, fire: 1.3, rot: rot + (1 - i) * (1.6 + Math.random() * 3), turn: (Math.random() - 0.5) * 0.05, rise: 0.3,
         });
+      }
     }
     // The shell case going out of it, too fast to be anything but a glint.
     for (let i = 0; i < Math.round(4 * Math.min(1.5, this.intensity)); i++) {
@@ -1122,60 +1094,59 @@ export class Effects {
    */
   magazine(x, y, z, scale = 1) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
-    // The same grim burst as every other blast now (see explosion and
-    // burstRemains), only a ship's worth of it: a dull flash, a cluster of
-    // ragged heads gone to black soot almost at once, cold wreckage flung up
-    // out of it, and the column standing over the place afterwards. No
-    // glowing base surge, no burning trails, and nothing so big it fills the
-    // screen with overdraw for seconds on end -- which is where the lag was.
+    // The Hood, the Barham, the Arizona: a white light, and then a wall of
+    // fire going up out of her faster than anything that size should move,
+    // wreckage arcing out of the head of it trailing smoke, a white ring
+    // running out over the sea; the fire rolling over on itself and going to
+    // black from the outside in; and the cloud standing over the place, still
+    // climbing, long after.
     const s = scale;
-    const e = Math.min(9, 4 * s);
-    this.flash(x, y + 6 * s, z, Math.min(3, 1.2 * s));
-    if (this.bursts) {
-      this.bursts.blast(x, y + e, z, {
-        size: 4 + 5.5 * e,
-        duration: Math.min(1.8, 0.5 + 0.3 * e),
-        debris: 0, light: false, plume: false, ring: false,
-        linger: 1.15, power: 1, grim: 1,
-      });
-      // More heads round it and a beat behind, going off one after another
-      // up the length of what went: a cluster, not a ball.
-      for (let i = 0; i < 3; i++) {
-        const d = this.sphere(0.35);
-        const off = (2 + Math.random() * 2.5) * e;
-        const bx = x + d.x * off, by = y + e + Math.abs(d.y) * off, bz = z + d.z * off;
-        this.later(0.05 + i * 0.08 + Math.random() * 0.08, () => this.bursts?.blast(bx, by, bz, {
-          size: (2.4 + 3.4 * e) * (0.6 + Math.random() * 0.25),
-          duration: Math.min(1.5, 0.45 + 0.25 * e),
-          debris: 0, light: false, plume: false, ring: false, linger: 1.15,
-          power: 0.6, grim: 1,
-        }));
+    const big = 2 + 8 * Math.min(8, 4 * s);
+    const k = Math.min(1.3, this.intensity);
+    const floor = this.groundAt ? Math.max(0, this.groundAt(x, z)) : 0;
+    const sea = floor <= 0.5 && y < 60;
+    this.burstLight(x, y + big * 0.5, z, big * 1.3);
+    const B = this.bursts;
+    if (B) {
+      B.flash(x, y + big * 0.4, z, big * 4, { life: 0.24 });
+      B.blast(x, y, z, { size: big, power: 1, flash: false, linger: 1.15 });
+      // The pillar: cordite burning as it goes up.
+      // Several together, each let go a little later and left lower than the
+      // last, stood on end, so they roll into one another and it is one thing.
+      const heads = Math.round(3 + 2 * Math.min(1, k));
+      for (let i = 0; i < heads; i++) {
+        const f = 1 - i / heads, side = (Math.random() - 0.5) * big * 0.35, deep = (Math.random() - 0.5) * big * 0.35;
+        B.card({ kind: 'fuel', x: x + side, y: y + big * (0.25 + 0.55 * f), z: z + deep, w: big * (0.85 + 0.35 * f), vy: big * (0.35 + 1.5 * f), drag: 1.0,
+          delay: 0.03 + i * 0.09, life: (20 + big * 0.2) * (0.75 + 0.35 * Math.random()), rate: 0.95 * Math.sqrt(16 / big) * (0.8 + 0.3 * Math.random()),
+          fire: 1.5, tone: 0.03 + 0.05 * Math.random(), rise: 2.5 + big * 0.05, rot: (Math.random() < 0.5 ? 1 : -1) * Math.PI * (0.35 + 0.3 * Math.random()), turn: (Math.random() - 0.5) * 0.04 });
+      }
+      // Not one bang: the rest of what is in there, finding the fire.
+      const more = Math.round((s > 0.6 ? 4 : 1) * Math.min(1, 0.5 + k * 0.5));
+      for (let i = 0; i < more; i++) {
+        const d = this.sphere(0.4), off = big * (0.35 + 0.35 * Math.random()), sz = big * (0.3 + Math.random() * 0.25);
+        this.later(0.18 + i * i * 0.28 + Math.random() * 0.3, () => {
+          B.blast(x + d.x * off, y + (i % 2 ? Math.abs(d.y) * off : 0), z + d.z * off, { size: sz, kind: i % 2 ? 'fuel' : 'ground', power: 0.9, flash: false });
+          this.burstLight(x + d.x * off, y + sz * 0.5, z + d.z * off, sz);
+        });
+      }
+      // The column, seen from the other end of the map.
+      B.smoke(x, y + big * 0.5, z, big * 0.95, { n: Math.round(6 * Math.min(1, 0.4 + k * 0.6)), life: 34 + big * 0.25, tone: 0.05,
+        rise: 3.5 + big * 0.07, over: 9, delay: 2.2, spread: 0.4 });
+      if (sea) {
+        B.ring(x, z, big * 5.5, { life: 1.9 });
+        // And the sea it blew flat, thrown out along the surface as a bank of
+        // spray and steam.
+        const n = Math.round(11 * Math.min(1, 0.4 + k * 0.6));
+        for (let i = 0; i < n; i++) {
+          const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2, v = big * (0.9 + Math.random() * 0.5);
+          B.card({ kind: 'air', x: x + Math.cos(a) * big * 0.5, y: big * 0.1, z: z + Math.sin(a) * big * 0.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v,
+            drag: 1.0, w: big * (1.3 + Math.random() * 0.5), from: 0.5, fire: 0, tone: 1.6, thick: 0.3, life: 7 + Math.random() * 4, rate: 0.5, delay: 0.1, flat: 0.34 });
+        }
       }
     }
-    // Her plating and fittings thrown up out of it and falling cold, and the
-    // black smoke climbing off it.
     this.burstRemains(x, y + 2 * s, z, Math.min(2.2, 1.6 * s));
-    // And the column, standing over the place long after the noise has gone:
-    // the part seen from the other end of the map. Few, large, slow sprites.
-    const W = this.wind || WIND;
-    const C = Math.round(14 * Math.min(1.2, this.intensity));
-    for (let i = 0; i < C; i++) {
-      const up = i / C;
-      const g = 0.06 + Math.random() * 0.08 + up * 0.06;
-      this.spawn({
-        x: x + (Math.random() - 0.5) * (14 + up * 40) * s,
-        y: y + 8 + up * 120 * s,
-        z: z + (Math.random() - 0.5) * (14 + up * 40) * s,
-        vy: 10 + (1 - up) * 16, vx: (Math.random() - 0.5) * 6 + W.x * 0.8,
-        vz: (Math.random() - 0.5) * 6 + W.z * 0.8,
-        size: (14 + up * 26) * s, grow: 14 * s,
-        ttl: 14 + up * 10, drag: 0.12, billow: true, lift: 2.4,
-        spin: (Math.random() - 0.5) * 0.15,
-        color: TMP_COLOR.setRGB(g, g, g * 1.03).getHex(),
-        cool: TMP_COLOR.setRGB(g + 0.14, g + 0.14, g + 0.15).getHex(),
-        opacity: 0.82 - up * 0.2,
-      });
-    }
+    // Her: plating, guns' shields, boats, thrown a thousand feet.
+    this.wreckage(x, y + big * 0.2, z, Math.round((4 + 10 * Math.min(1.6, s)) * k), { speed: 22 + 8 * Math.sqrt(big), size: 1 + 0.9 * Math.min(2, s), up: 0.45 });
   }
 
   /** `camera` is what the gun smoke is sorted against; see muzzleblast.js. */

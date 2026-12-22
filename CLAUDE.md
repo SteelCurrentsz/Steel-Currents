@@ -98,7 +98,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`render/scene.js`, search `ultra`).
 - `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
   switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
-  explosion columns, burning trails, smoke screens). The sea reflects the
+  burning trails, smoke screens; explosions light their own film). The sea reflects the
   Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
   ocean.js); Ultra also gives 8 ripple octaves, sunlit foam and a stronger
   wake (`#ifdef ULTRA` in ocean.js).
@@ -157,10 +157,36 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   A solid white strip hugs her plating stem to quarter (`hug` in the strip's
   shader). While frames come under 25 ms the near patch is drawn every other
   frame and the far every fourth.
-- Explosions: `BLAST_GRIM` (explosion.js) caps every blast's soot at 0.4, so
-  each has a fire head going over to soot; held at 1 (soot from the first
-  frame) blasts showed only as black specks. A third of the pieces thrown by
-  `burstRemains` are alight.
+
+## Explosions (22 Dec 2026, owner's asking: war film, never cartoonish)
+
+- Every blast (ship hits, bombs, magazines, aircraft, flak, kamikazes, the
+  title's battles) is played from film: `build/explosion-sim.c` simulates
+  burning gas, soot and thrown fragments in 3D, `build/prepare-explosions.mjs`
+  runs it for three kinds and packs `render/explosionFilm.data.js` (64 frames
+  each, 8 x 8 on a sheet: `a` cover/fire/lit from above, `b` lit from right,
+  left, front, `m` how it moves by the next frame; `FILM` has each frame's
+  width and middle). Full bake N=192: about 15 min on 4 cores;
+  `RAW=<dir>` only packs what is there. Never go back to shader noise balls.
+- Kinds: `ground` (HE on something solid: black tongues round a short fire,
+  then a standing cloud), `fuel` (petrol, cordite: rolling fire to black
+  soot), `air` (HE in the open: a black knot).
+- `render/explosion.js` (`ExplosionSystem`): a pool of `CARDS` in one instanced
+  draw. `card()` plays one film; `blast()`, `smoke()`, `flash()`, `ring()` are
+  made of cards. A film starts with a kick (`c.kick`: first gas is fast
+  whatever the size) and then runs as the root of its size (`rate`), so big
+  ones burn slowly. Smoke goes by optical depth (`tau`), edges first; plain
+  fading of alpha read as flat cut-outs. `light()` takes the scene's own sun
+  and hemisphere. `tone` 0 soot, 1 dust, 2 spray. The film is shared by every
+  scene, loaded once, handed to the card a sheet a frame; `filmScale(q)`
+  shrinks the sheets for lighter presets (about 84 MB of texture at full).
+- `effects.js`: `explosion` (with `vel`, or 45 m up, an aeroplane's petrol),
+  `impact`, `magazine` (pillar of `fuel` cards stood on end, base surge, ring,
+  secondaries), `burstRemains`, `wreckage` (heavy pieces on smoking arcs with
+  spouts where they fall; `trails.arc(..., { even: true })`), `burstLight`.
+- `build/blastshot.html?what=ship|hit|magazine|air|flak|impact|armed|deck&t=`
+  (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
+  the moments of one side by side.
 
 ## Cockpit weapons (aircraft flown by hand)
 

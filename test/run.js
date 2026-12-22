@@ -22910,6 +22910,41 @@ check('smoke goes up and burning wreckage comes down', () => {
   }
 });
 
+check('an explosion is played from film: it grows, its fire goes out long before its smoke, and it hangs about', async () => {
+  const { FILM, SHEETS } = await import('../client/js/render/explosionFilm.data.js');
+  const { ExplosionSystem } = await import('../client/js/render/explosion.js');
+  for (const k of ['fuel', 'ground', 'air']) {
+    const m = FILM.kinds[k];
+    assert.equal(m.size.length, FILM.frames, `${k}: a width for each frame`);
+    assert.equal(m.mid.length, FILM.frames, `${k}: a height for each frame`);
+    assert.ok(m.size[0] < 0.2 && m.size.at(-1) > 0.85, `${k} goes from ${m.size[0]} to ${m.size.at(-1)} of its width`);
+    for (let i = 1; i < FILM.frames; i++) assert.ok(m.size[i] > m.size[i - 1] - 0.02, `${k} shrinks at frame ${i}`);
+    for (const s of ['a', 'b', 'm']) assert.match(SHEETS[k][s], /^data:image\/jpeg;base64,/);
+  }
+  const scene = new THREE.Scene();
+  const B = new ExplosionSystem(scene);
+  let thrown = 0;
+  B.remains = () => { thrown++; };
+  B.blast(0, 0, 0, { size: 10, debris: 20 });
+  assert.equal(thrown, 1, 'it throws its wreckage');
+  const run = (sec) => { for (let t = 0; t < sec; t += 1 / 30) B.update(1 / 30); };
+  run(1);
+  assert.ok(!B.cards.some((c) => c.kind === 3), 'the flash is over in a wink');
+  run(9);
+  assert.ok(B.cards.length > 0, 'its smoke is still there ten seconds on');
+  run(40);
+  assert.equal(B.cards.length, 0, 'and it does go in the end');
+  // A place that is no place is let go by, and the pool is never outgrown.
+  B.blast(NaN, 0, 0);
+  assert.equal(B.cards.length, 0);
+  for (let i = 0; i < 600; i++) B.blast(i, 0, 0, { size: 8 });
+  assert.ok(B.cards.length <= B.max && B.max <= 800, `${B.cards.length} cards`);
+  B.update(1 / 30);
+  // A big one burns slower than a small one.
+  const small = B.card({ kind: 'fuel', x: 0, y: 0, z: 0, w: 8 }), big = B.card({ kind: 'fuel', x: 0, y: 0, z: 0, w: 60 });
+  assert.ok(big.rate < small.rate * 0.6, `rates ${big.rate} and ${small.rate}`);
+});
+
 check('a gun goes off in a flash, and its smoke hangs on long after', () => {
   // What makes it a gun rather than a lamp is the order things happen in and
   // how long each of them lasts. The fire is over in a fifth of a second. The

@@ -231,23 +231,49 @@ export class SmokeTrails {
    */
   arc(x, y, z, vx, vy, vz, {
     flight = 3, floor = 0, spacing = 0.06, size = 1, grow = 2.6, life = 2.8,
-    burnFor = 1, tone = 0.4, gravity = G, start = 0, limit = 40,
+    burnFor = 1, tone = 0.4, gravity = G, start = 0, limit = 40, drag = 0, even = false,
   } = {}) {
     let n = 0;
+    // `even`: laid by distance, not by time, so it is one thin thread where the
+    // piece leaves fast as well as where it hangs at the top; and thinner as
+    // it goes, as the piece cools.
+    if (even) {
+      const at = (t) => { const e = drag > 0 ? (1 - Math.exp(-drag * t)) / drag : t; return [vx * e, vy * e - (drag > 0 ? gravity * (t - e) / drag : 0.5 * gravity * t * t), vz * e]; };
+      const gap = size * 0.7;
+      let next = gap, len = 0, p = at(0);
+      const all = gap * limit;
+      for (let t = 0.02; t < flight && n < limit; t += 0.02) {
+        const q = at(t);
+        const from = p, l0 = len, d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+        len += d; p = q;
+        for (; next <= len && n < limit; next += gap, n++) {
+          const k = (next - l0) / d, f = next / all, py = y + from[1] + (q[1] - from[1]) * k;
+          if (py < floor) return;
+          this.puff(x + from[0] + (q[0] - from[0]) * k, py, z + from[2] + (q[2] - from[2]) * k, (Math.random() - 0.5) * 1.6, (Math.random() - 0.3) * 1.2, (Math.random() - 0.5) * 1.6, {
+            delay: t - 0.02 + 0.02 * k, life: life * (1.2 - 0.7 * f) * (0.7 + Math.random() * 0.5), size: size * (1.25 - 0.7 * f) * (0.75 + Math.random() * 0.4), grow: grow * (1.15 - 0.6 * f), burn: 0, tone,
+          });
+        }
+      }
+      return;
+    }
     // Laid at least a little way apart in time, and never more of them than
     // the budget allows: a long flight gets a sparser trail, not a longer one.
     const step = Math.max(spacing, (flight - start) / limit);
     for (let t = start; t < flight && n < limit; t += step, n++) {
-      const py = y + vy * t - 0.5 * gravity * t * t;
+      // With `drag`, what it was thrown with is spent as it goes (as a shard's
+      // is, see shards.js); without, it flies as in a vacuum.
+      const e = drag > 0 ? (1 - Math.exp(-drag * t)) / drag : t;
+      const py = y + vy * e - (drag > 0 ? gravity * (t - e) / drag : 0.5 * gravity * t * t);
       if (py < floor) break;
       const burning = t < burnFor;
       // Never narrower than the gap to the next one, or the line falls apart
       // into a string of beads wherever the piece is moving fast.
-      const gap = Math.hypot(vx, vy - gravity * t, vz) * step;
+      const keep = drag > 0 ? Math.exp(-drag * t) : 1;
+      const gap = Math.hypot(vx * keep, vy * keep - gravity * e, vz * keep) * step;
       const sz = Math.max(size, gap * 2.1);
       // Fire is short-lived and tight; what is left after is a longer, wider
       // smear that hangs where the piece went by.
-      this.puff(x + vx * t, py, z + vz * t,
+      this.puff(x + vx * e, py, z + vz * e,
         vx * 0.04 + (Math.random() - 0.5) * 0.8, (Math.random() - 0.3) * 0.8, vz * 0.04 + (Math.random() - 0.5) * 0.8, {
           delay: t,
           life: burning ? life * (0.75 + Math.random() * 0.35) : life * (0.9 + Math.random() * 0.5),

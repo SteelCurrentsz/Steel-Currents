@@ -326,7 +326,8 @@ export class Battle1941 extends Battle {
     const p = H.world(0, 10, -55, new THREE.Vector3());
     effects.flash(p.x, 80, p.z, 10);
     effects.magazine(p.x, 6, p.z, 3.4);
-    bursts?.blast(p.x, 50, p.z, { size: 150, duration: 2.4, debris: 220, light: false, plume: true, ring: true, linger: 5 });
+    // The mushroom of it, that stood over the place for minutes.
+    bursts?.smoke(p.x, 90, p.z, 95, { n: 6, life: 75, tone: 0.07, rise: 9, over: 12, delay: 2.5, spread: 0.35 });
     effects.debris?.(p.x, 30, p.z, 60, 3);
     this.later(0.35, () => effects.explosion(p.x, 20, p.z + 10, 3.2));
     this.later(0.8, () => effects.magazine(p.x, 4, p.z, 2.2));

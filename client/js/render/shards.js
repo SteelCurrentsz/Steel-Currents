@@ -23,6 +23,7 @@ uniform float uFogDensity;
 attribute vec3 vel;
 attribute vec4 born;   // x: when, y: how long, z: size in metres, w: seed
 attribute float hot;   // 0 cold metal, 1 burning
+attribute float heft;  // 0 a scrap of skin, 1 a lump of steel
 attribute float ground; // the height of the ground under it; 0 at sea
 varying float vAge;
 varying float vSeed;
@@ -45,7 +46,8 @@ void main() {
   // Drag that goes as the speed, and a sheet of skin has a lot of it: what it
   // was thrown with is spent in a second or two, and after that it falls at a
   // few metres a second, fluttering.
-  float k = 1.4 + born.w * 1.2;
+  // A lump keeps it, and comes down like one.
+  float k = mix(1.4 + born.w * 1.2, 0.28, heft);
   float e = 1.0 - exp(-k * t);
   float g = 9.81;
   vec3 pos = position + vel * e / k;
@@ -88,17 +90,20 @@ void main() {
   vec2 d = gl_PointCoord - 0.5;
   float c = cos(vRot), s = sin(vRot);
   d = mat2(c, -s, s, c) * d;
-  d.x *= 0.45 + 0.6 * vSeed;
+  d.x *= 0.9 + 1.6 * vSeed;
   float ang = atan(d.y, d.x) / 6.2832 * 5.0 + 5.0;
   float k = floor(ang), f = fract(ang);
-  float lim = 0.18 + 0.28 * mix(hs(mod(k, 5.0)), hs(mod(k + 1.0, 5.0)), f);
+  float lim = 0.16 + 0.32 * mix(hs(mod(k, 5.0)), hs(mod(k + 1.0, 5.0)), f);
   if (length(d) > lim) discard;
   // Painted metal, mostly in shadow, with the sky in it once a turn.
   vec3 metal = mix(vec3(0.10, 0.11, 0.12), vec3(0.30, 0.31, 0.30), vSeed);
   vec3 col = (metal + vec3(0.85, 0.84, 0.78) * vGlint * 0.9) * uLight;
   // A burning one starts out alight and goes out on the way down.
   float burn = vHot * (1.0 - smoothstep(0.15, 0.6, vAge));
-  col = mix(col, mix(vec3(1.0, 0.45, 0.1), vec3(1.0, 0.85, 0.5), burn), burn);
+  // Hot where it is torn and black where it is thick.
+  float edge = smoothstep(0.25, 1.0, length(d) / lim) * 0.7 + 0.3 * hs(k + 9.0);
+  float glow = burn * edge;
+  col = col * (1.0 - 0.8 * burn) + vec3(1.3, 0.42, 0.09) * glow * glow + vec3(0.35, 0.03, 0.0) * glow;
   col = mix(col, uFogColor, vFog * 0.85);
   float a = 1.0 - smoothstep(0.8, 1.0, vAge);
   gl_FragColor = vec4(col, a * (1.0 - vFog * 0.6));
@@ -123,6 +128,7 @@ export class Shards {
     geo.setAttribute('vel', at(3));
     geo.setAttribute('born', at(4, -1e9));
     geo.setAttribute('hot', at(1));
+    geo.setAttribute('heft', at(1));
     geo.setAttribute('ground', at(1));
     this.geo = geo;
     this.mat = new THREE.ShaderMaterial({
@@ -154,7 +160,7 @@ export class Shards {
   }
 
   /** One scrap, thrown from a point at a velocity. */
-  throw(x, y, z, vx, vy, vz, { life = 4, size = 0.6, hot = 0, floor = 0 } = {}) {
+  throw(x, y, z, vx, vy, vz, { life = 4, size = 0.6, hot = 0, floor = 0, heft = 0 } = {}) {
     const i = this.next;
     this.next = (i + 1) % this.max;
     const g = this.geo.attributes;
@@ -162,6 +168,7 @@ export class Shards {
     g.vel.setXYZ(i, vx, vy, vz);
     g.born.setXYZW(i, this.time, life, size, Math.random());
     g.hot.setX(i, hot);
+    g.heft.setX(i, heft);
     g.ground.setX(i, floor);
     if (i < this.lo) this.lo = i;
     if (i > this.hi) this.hi = i;
@@ -171,7 +178,7 @@ export class Shards {
     this.time += dt;
     this.mat.uniforms.uTime.value = this.time;
     if (this.hi < 0) return;
-    for (const k of ['position', 'vel', 'born', 'hot', 'ground']) {
+    for (const k of ['position', 'vel', 'born', 'hot', 'heft', 'ground']) {
       const a = this.geo.attributes[k];
       a.clearUpdateRanges();
       a.addUpdateRange(this.lo * a.itemSize, (this.hi - this.lo + 1) * a.itemSize);

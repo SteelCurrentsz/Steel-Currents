@@ -679,9 +679,9 @@ export class Battle {
         if (s.gone) return;
         if (e.hit) {
           const y = deck;
-          effects.explosion(x, y, z, 1.8);
+          effects.explosion(x, y, z, 3);
           effects.debris?.(x, y, z, 16, 1.2);
-          bursts?.blast(x, y + 4, z, { size: 34, duration: 1.6, debris: 60, light: false, plume: true, ring: false, linger: 2 });
+          bursts?.smoke(x, y + 6, z, 24, { n: 4, life: 26, tone: 0.05, rise: 5, over: 5, delay: 1.5 });
           s.burn(e.lx, deck - 2, e.lz, 0.85, 14);
           e.onHit?.(x, y, z);
         } else {
@@ -1263,18 +1263,18 @@ export class Strike extends Battle {
    */
   sanshiki(x, y, z) {
     const { effects, bursts } = this.fx;
-    bursts?.blast(x, y, z, { size: 70, duration: 1.4, debris: 160, light: false, plume: false, ring: false, linger: 6 });
+    bursts?.blast(x, y, z, { size: 38, kind: 'air', power: 0.6, debris: 12, tone: 0.3, linger: 1.3 });
     effects.flakBurst(x, y, z, 460);
     effects.flash(x, y, z, 4);
   }
 
   /** Her forward magazines going up as she rolls over. */
   magazine() {
-    const { effects, bursts } = this.fx;
+    const { effects } = this.fx;
     const s = this.yamato;
     const p = s.world(0, 6, 40, new THREE.Vector3());
     effects.flash(p.x, 40, p.z, 8);
-    effects.explosion(p.x, 20, p.z, 4);
+    effects.magazine(p.x, 8, p.z, 2.2);
     effects.debris?.(p.x, 20, p.z, 40, 3);
     // And what is left burning on the water where she was, putting up the
     // column (see update).

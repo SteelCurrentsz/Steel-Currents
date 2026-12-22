@@ -339,8 +339,9 @@ export class Midway extends Battle {
       this.later(0.6 + k * sr(0.5, 1.4), () => {
         if (ship.gone) return;
         const p = ship.world(ox, deck + 2, oz, new THREE.Vector3());
-        effects.explosion(p.x, p.y, p.z, 1.4 * scale);
-        bursts?.blast(p.x, p.y + 6, p.z, { size: 30 * scale, duration: 1.4, debris: 50, light: false, plume: true, ring: false, linger: 3 });
+        effects.explosion(p.x, p.y, p.z, 2.2 * scale);
+        // Aviation spirit going up with it.
+        bursts?.blast(p.x, p.y + 6, p.z, { size: 24 * scale, kind: 'fuel', power: 0.8, plume: true, flash: false, vel: { x: 0, y: 14, z: 0 }, linger: 1.2 });
         ship.burn(ox, deck + 1, oz, 0.7 * scale, 18 * scale);
       });
     }

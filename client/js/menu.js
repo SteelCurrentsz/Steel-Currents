@@ -21,7 +21,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { Ocean } from './render/ocean.js';
 import { loadShips } from './render/ships.js';
 import { Effects } from './render/effects.js';
-import { ExplosionSystem } from './render/explosion.js';
+import { ExplosionSystem, filmScale } from './render/explosion.js';
 import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
 import { WakeField } from './render/wakefield.js';
@@ -211,7 +211,7 @@ export class TitleScene {
 
     // -- the battle's effects ------------------------------------------------
     this.effects = new Effects(this.scene, q.particles);
-    this.bursts = new ExplosionSystem(this.scene, { slots: 22, lights: false });
+    this.bursts = new ExplosionSystem(this.scene, { film: filmScale(q) });
     this.effects.bursts = this.bursts;
     this.bursts.remains = (x, y, z, k) => this.effects.burstRemains(x, y, z, k);
     this.effects.splashes.setWaves(this.wakes.rings);
@@ -306,7 +306,7 @@ export class TitleScene {
   }
 
   smokeMats() {
-    return [this.flames?.puffMat, this.bursts?.layers?.plume?.mat, this.effects?.trails?.mat, this.effects?.air?.mat];
+    return [this.flames?.puffMat, this.effects?.trails?.mat, this.effects?.air?.mat];
   }
 
   /** What throws a shadow: everything on the water but the sea and the sky. */
@@ -366,6 +366,7 @@ export class TitleScene {
     const atm = { preset: 'day', overcast: sc.overcast, sunDir: sc.sun };
     this.effects.splashes.setAtmosphere(atm);
     this.effects.blasts.setAtmosphere({ ...atm, wind: sc.wind });
+    this.effects.wind = this.bursts.wind = { x: sc.wind.x, z: sc.wind.z };
     this.flames.wind.x = sc.wind.x;
     this.flames.wind.z = sc.wind.z;
     // How much of the sun shows through this battle's cloud, for Ultra's
