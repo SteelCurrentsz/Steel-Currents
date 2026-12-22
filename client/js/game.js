@@ -9,7 +9,10 @@ import { loadShips, shipReady } from './render/ships.js';
 import { BATTERIES, batteryGun } from '../../shared/batteries.js';
 import { nukeScale, NUKE } from '../../shared/nuke.js';
 import { Hud, readTarget, THROTTLE_MAX, MISSILE_KEYS } from './hud.js';
-import { DamageBoard } from './render/damageboard.js';
+import { DamageBoard, MARK_KIND } from './render/damageboard.js';
+import { HitBook, damageBySource, whereOf, whatOf } from './hitbook.js';
+import { ROW } from '../../shared/hitlog.js';
+import { compartmentsOf } from '../../shared/bulkheads.js';
 import { TargetingView } from './render/targetview.js';
 import { PlaneBoard, PART_NAME } from './render/planeboard.js';
 import { holeRadius } from './render/plating.js';
@@ -955,7 +958,11 @@ export class Battle {
       // of contexts and the battle's own is the one the browser takes back.
       this.board?.dispose();
       this.board = new DamageBoard(canvas, classId);
+      this.hitPicked = 0;
+      this.reportKey = null;
+      this.board.onHit((id) => this.pickHit(id, false));
     });
+    this.hud.onHitRow?.((id) => this.pickHit(id, true));
     // The targeting panel's picture of her: her own model in a fixed view. A
     // fresh canvas each time the panel is raised, so a fresh renderer on it.
     this.hud.onTargetingBoard?.((canvas) => {
@@ -1037,12 +1044,10 @@ export class Battle {
         audio.click();
       }
     });
-    // Where she has been holed, in her own frame, kept so the board can show
-    // the same holes after it has been put away and raised again.
-    this.holes = [];
-    // Every round seen to strike each ship, where on her it went in and what
-    // it did, for the targeting panel's picture of her. See TargetingView.setHits.
-    this.hitsOn = new Map();
+    // Every hit on every ship, off the battle's own damage books: what it
+    // was, where on her it struck and what it did. The damage board and the
+    // targeting panel's picture of her both read it. See hitbook.js.
+    this.hitBook = new HitBook();
     // The three conn keys, and what each of their panels does.
     // Every one of these is given to whichever ship is being conned -- your
     // own, or whoever you have picked off the plot and are watching.
@@ -1430,6 +1435,8 @@ export class Battle {
     this.off = [
       this.net.on('snap', (s) => this.onSnapshot(s)),
       this.net.on('ev', (m) => this.onEvents(m.ev)),
+      // A ship's damage book, whole, asked for because this screen's was short.
+      this.net.on('dlog', (m) => { if (m && m.rows) this.hitBook.fill(m.ship, m.rows); }),
       this.net.on('roster', (m) => { this.roster = m.roster; m.roster.forEach((r) => this.names.set(r.id, r.name)); }),
       this.net.on('result', (m) => this.onResult(m)),
       this.net.on('warp', (m) => this.onWarp(m.s)),
@@ -1629,6 +1636,11 @@ export class Battle {
     this.serverTime = snap.time;
     this.syncClock(now, st);
 
+    // Her damage book, if this screen has missed any of it: on coming in, on
+    // taking over another ship, or a message lost on the way.
+    for (const q of snap.ships) {
+      if ((q.i === this.shipId || q.i === this.watching) && this.hitBook.wants(q.i, q.lg || 0, now)) this.net.send({ t: 'dlog', ship: q.i });
+    }
     // Who is lying alongside a quay, or on the way in: the dock key is
     // "dock" or "cast off" by it.
     this.docked = new Map(snap.ships.filter((q) => q.dk).map((q) => [q.i, q.dk]));
@@ -3882,9 +3894,6 @@ export class Battle {
         continue;
       }
       view.stove(o.lx, y, o.lz, Math.max(0.8, o.r || 1.5), seed, o.what);
-      if (o.ship === this.shipId) {
-        this.markHole(...this.ownWorld(o.lx, o.lz), o.what === 'dent' ? 'he' : 'pen');
-      }
     }
     // Who hit whom, for the people who were there.
     const mine = ev.a === this.shipId || ev.b === this.shipId;
@@ -3911,13 +3920,6 @@ export class Battle {
       });
       if (ours && d < 1) this.hud.ribbon('COLLISION');
     }
-  }
-
-  /** A point in our own ship's frame, put out into the world. */
-  ownWorld(lx, lz) {
-    const ls = this.localShip;
-    const w = localToWorld(lx, lz, ls.heading);
-    return [ls.x + w.x, 0.5, ls.z + w.z];
   }
 
   /**
@@ -4050,6 +4052,8 @@ export class Battle {
     // The bridge you are standing on.
     const bridge = this.conned();
     for (let ev of events) {
+      // An entry in a ship's damage book: nothing to see or hear.
+      if (ev.e === 'dmg') { this.hitBook.add(ev.ship, ev.h); continue; }
       ev = this.strikeEvent(this.liftEvent(ev));
       // Where a round struck and when, for the round itself: it is flown on
       // to that point and put out there (see the shells in syncEntities).
@@ -4801,13 +4805,6 @@ export class Battle {
               hv.hitMark(ev);
             }
           }
-          if (ev.kind !== 'splash' && Number.isFinite(ev.lx) && Number.isFinite(ev.lz)) {
-            const L = this.hitsOn.get(ev.victim) || [];
-            L.push([ev.lx, ev.y ?? 4, ev.lz, ev.kind]);
-            if (L.length > 90) L.shift();
-            L.v = (L.v || 0) + 1;
-            this.hitsOn.set(ev.victim, L);
-          }
           // Heard from wherever it struck, whoever's it was.
           audio.hit(ev.kind, ev.cal, { x: ev.x, y: ev.y ?? 8, z: ev.z });
           // Our own round: cut to her section and watch it go in, if the
@@ -4828,14 +4825,6 @@ export class Battle {
             this.hud.ribbon(`${label}${sec}${ev.dmg ? `  ${ev.dmg}` : ''}`, ev.kind === 'citadel' ? 'cit' : (ev.kind === 'shatter' || ev.kind === 'ricochet') ? 'miss' : '');
           } else if (ev.victim === this.shipId) {
             this.shake = Math.max(this.shake, 0.5);
-            // A hole in our own hull goes on the damage board, at the place on
-            // her the shell actually went in.
-            // Every round that struck her goes on the board, not only the
-            // ones that got in. What her armour turned away is the other half
-            // of the story -- a captain wants to see the white rings down her
-            // belt as much as the red ones through it -- and only a splash
-            // alongside leaves no mark, because it did not touch her.
-            if (ev.kind !== 'splash') this.markHole(ev.x, ev.y, ev.z, ev.kind);
           }
           break;
         }
@@ -4965,9 +4954,6 @@ export class Battle {
           if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO HIT', 'cit');
           if (ev.victim === this.shipId) {
             this.hud.alert('Torpedo hit');
-            // Under her belt and through it: on the board it is a red ring
-            // below her waterline, with the sea running in through it.
-            this.markHole(ev.x, ev.y ?? -2, ev.z, 'torpedo');
           }
           break;
         // The depth charge gear. A pattern going over is a row of splashes off
@@ -5141,7 +5127,7 @@ export class Battle {
         // tops: see hurtGear in sim.js.
         case 'gear':
           if (ev.ship === this.shipId) {
-            const what = ev.k === 'radar' ? 'RADAR' : 'SPOTTING TOPS';
+            const what = { radar: 'RADAR', sonar: 'SONAR' }[ev.k] || 'SPOTTING TOPS';
             this.hud.ribbon(ev.h >= 3 ? `${what} WRECKED` : `${what} KNOCKED OUT`);
           }
           break;
@@ -10830,7 +10816,7 @@ export class Battle {
       if (c) {
         this.targetView.build(c);
         this.targetView.follow(this.scene.shipViews.get(id));
-        this.targetView.setHits(id, this.hitsOn.get(id));
+        this.targetView.setHits(id, this.hitBook.of(id));
         this.targetView.render();
       }
       // The enemy boxes over her, four times a second.
@@ -10864,13 +10850,11 @@ export class Battle {
     }
     if (this.board && this.hud.panel === 'dmg') {
       if (shown) this.board.build(shown.c);
-      // Her holes: our own as our own bridge has them, anyone else's as they
-      // were seen to strike her.
-      {
-        const id = this.conned();
-        this.board.setHits(id, id === this.shipId ? this.holes : this.hitsOn.get(id));
-      }
-      this.board.setWater(shown?.wt);
+      // Every hit she has taken, where it struck, out of her damage book.
+      const id = this.conned();
+      this.board.setHits(id, this.hitBook.of(id));
+      this.board.setWater(shown?.wt, shown?.cw);
+      this.board.setBulkheads(shown?.bh);
       // What is burning, and where the sea is running -- in through her
       // plating, or back out of it once the pumps are going.
       this.board.setFires(shown?.fr, shown?.fd, shown?.fh, shown?.pa);
@@ -10878,6 +10862,7 @@ export class Battle {
       this.hud.boardStatus?.(shown);
       this.board.setFlow(shown?.fw, shown?.fs);
       this.board.update(shown?.sec, dt);
+      this.paintDamage(id, shown);
     }
     // The plot is always drawn round your own hull, whoever the camera is on:
     // it is your chart table, and the mark in the middle of it is you.
@@ -10893,6 +10878,56 @@ export class Battle {
     }
     if (this.showScores) this.hud.showScoreboard(this.roster, this.shipId, true);
     this.eventLog?.update(dt);
+  }
+
+  /**
+   * The words under the damage board: what has cost her what, her spaces that
+   * are making water and her bulkheads that are going, and every hit on her,
+   * the newest first. Only when any of it has changed.
+   */
+  paintDamage(id, shown) {
+    if (!shown || !this.hud.boardReport) return;
+    const cls = getClass(shown.c);
+    const book = this.hitBook.of(id);
+    const key = `${id}|${book.v}|${shown.cw || ''}|${shown.bh || ''}|${shown.hu ? Object.values(shown.hu) : ''}|${this.hitPicked || 0}|${this.roster?.length || 0}`;
+    if (key === this.reportKey && !this.hud.reportStale) return;
+    this.reportKey = key;
+    const C = compartmentsOf(cls);
+    const wet = [];
+    C.cells.forEach((c, i) => {
+      const v = shown.cw ? shown.cw[i] || 0 : 0;
+      if (v >= 1) wet.push({ name: c.name, pct: Math.min(100, v) });
+    });
+    const heads = [];
+    C.heads.forEach((h, i) => {
+      const v = shown.bh ? shown.bh[i] || 0 : 0;
+      if (v > 5) heads.push({ open: v >= 35, name: `${C.cells[h.a].name} / ${C.cells[h.b].name}` });
+    });
+    const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    this.hud.boardReport({
+      sources: damageBySource(shown.hu, book.rows, cls.hp),
+      wet: wet.sort((a, b) => b.pct - a.pct), heads,
+      picked: this.hitPicked || 0,
+      hits: book.rows.slice().reverse().map((r) => {
+        const by = r[ROW.by] && r[ROW.by] !== id ? this.whoIs(r[ROW.by])?.captain || this.batteryName(r[ROW.by]) : null;
+        const lv = r[ROW.lv];
+        return {
+          id: r[ROW.id], at: clock(r[ROW.t]), what: whatOf(r), where: whereOf(r, C.cells, cls), by,
+          // How deep a bomb got: through so many of her decks.
+          deep: lv ? `through ${lv} deck${lv === 1 ? '' : 's'}` : null,
+          pct: (r[ROW.dmg] / Math.max(1, cls.hp)) * 100, mark: r[ROW.x] !== null,
+          tone: MARK_KIND[r[ROW.kind]] || 'pen',
+        };
+      }),
+    });
+  }
+
+  /** One hit picked out, off the board or off the list under it (0 for none). */
+  pickHit(id, turn) {
+    this.hitPicked = id && id !== this.hitPicked ? id : 0;
+    if (turn) this.board?.select(this.hitPicked, true);
+    else this.board?.select(this.hitPicked);
+    this.reportKey = null;
   }
 
   /** Where the guns are laid: the sea point under the crosshair. */
@@ -11319,7 +11354,13 @@ export class Battle {
           sinking: !s.a || Number.isFinite(s.sn),
         });
       }
-      view.marker.visible = !isSelf && this.camMode === 'tactical';
+      // Her ring on the water: from above, and at any height for a boat that is
+      // down, since the ring is then all there is of her to see. It stays on
+      // the surface over her, however deep she is.
+      const under = !!cls.dive && !!s.a && !isSelf && (view.depth || 0) > 1.2;
+      view.marker.visible = !isSelf && (this.camMode === 'tactical' || under);
+      if (cls.dive) view.marker.position.y = 1.5 + (under ? view.depth : 0);
+      if (cls.dive && !cls.monster) view.showDeep(under, this.scene.camera);
 
       // Funnel smoke and burning damage. Out of her own funnels, wherever
       // they are on her (see hull.funnels), and carried with her as she
@@ -12935,12 +12976,11 @@ export class Battle {
    */
   bombThrough(x, y, z) {
     let hit = null;
-    let hitId = 0;
     let best = 70;
-    for (const [id, v] of this.scene.shipViews) {
+    for (const v of this.scene.shipViews.values()) {
       const d = Math.hypot(v.group.position.x - x, v.group.position.z - z);
       if (d < v.cls.hull.length * 0.6 && d < best + v.cls.hull.length * 0.6) {
-        hit = v; hitId = id; best = d;
+        hit = v; best = d;
       }
     }
     if (!hit) return;
@@ -12958,32 +12998,6 @@ export class Battle {
       hit.group.worldToLocal(p);
       if (hit.plating) hit.holeAt(p.x, p.y, p.z, holeRadius('bomb', 454) * 0.45, null, null, 'out', 1.4);
     }
-    // On our own deck it goes on the board, where the deck went.
-    if (hitId === this.shipId) this.markHole(x, y, z, 'bomb');
-  }
-
-  /**
-   * Remember a hole, in her own frame rather than the world's.
-   *
-   * The event says where the shell struck in the world; she has moved and
-   * turned since, so it is put into her own coordinates at the moment it
-   * happens and stays there.
-   */
-  markHole(wx, wy, wz, kind = 'pen') {
-    const ls = this.localShip;
-    const l = worldToLocal(wx - ls.x, wz - ls.z, ls.heading);
-    // In her own frame, at the height it went in at: her waterline is nought,
-    // her deck is eight or nine metres up and her bridge is twenty. The board
-    // puts the mark on whichever of her plating is nearest that, so a hole in
-    // her quarterdeck is drawn in her quarterdeck. There used to be six metres
-    // taken off here to force everything down onto her side, which is where
-    // the board then drew all of them.
-    const h = [l.x, wy ?? 8, l.z, kind];
-    this.holes.push(h);
-    if (this.holes.length > 90) this.holes.shift();
-    // Counted, so the board knows the list has changed when it is full and
-    // one goes off the front as one comes on the back. See DamageBoard.setHits.
-    this.holes.v = (this.holes.v || 0) + 1;
   }
 
   /**

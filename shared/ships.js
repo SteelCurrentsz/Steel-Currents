@@ -25751,6 +25751,98 @@ export function radarSet(cls) {
     echo,
   };
 }
+
+/**
+ * Which ships carry a sonar, and what it is. Only ships the record gives one
+ * (or, for a ship never built, her navy's practice for a ship like her): most
+ * cruisers, battleships and carriers of the war had none at all and left the
+ * listening to their destroyers. The Indianapolis is the famous case.
+ *
+ *   set    what it was called
+ *   kind   'active' (sends a ping and times the echo: a bearing and a range),
+ *          or 'passive' (listens: a good bearing, a rough range, and a boat
+ *          creeping on her motors is much harder to hear)
+ *   range  how far out it holds a boat under the sea, metres
+ *   torp   how far out it hears a torpedo running, metres
+ *   speed  above this speed of her own (m/s) it hears only the water going past
+ *   min    nearer than this an echo is under her forefoot, out of the beam
+ *   hold   seconds a boat must be held before the plot believes it
+ *   tail   a set towed astern as well: nothing is hidden behind her own screws
+ *
+ * A ship with depth charges has her set's range, speed and near limit on that
+ * entry already (what the racks are worked by), and they are taken from there.
+ */
+const SONARS = {
+  // The destroyers and the escort.
+  fletcher: { set: 'QC sonar' },
+  evarts: { set: 'QC sonar' },
+  hclass: { set: 'Type 124 Asdic' },
+  tribal: { set: 'Type 124 Asdic' },
+  z1: { set: 'S-Gerät and GHG hydrophones', torp: 3200 },
+  z57: { set: 'S-Gerät and GHG hydrophones', torp: 3600 },
+  soldati: { set: 'S-Gerät' },
+  matsu: { set: 'Type 93 sonar and hydrophones' },
+  yukikaze: { set: 'Type 3 sonar, Type 93 hydrophones' },
+  fubuki: { set: 'Type 93 sonar and hydrophones' },
+  shimakaze: { set: 'Type 93 sonar and hydrophones' },
+  yugumo: { set: 'Type 93 sonar and hydrophones' },
+  samidare: { set: 'Type 93 sonar and hydrophones' },
+  akizuki: { set: 'Type 93 sonar and hydrophones' },
+  // The few cruisers that had one.
+  atlanta: { set: 'QC sonar', range: 2200, speed: 22 * KNOTS },
+  dido: { set: 'Type 128 Asdic', range: 2100, speed: 20 * KNOTS },
+  fiji: { set: 'Type 132 Asdic', range: 2100, speed: 20 * KNOTS },
+  agano: { set: 'Type 93 sonar and hydrophones', range: 2000, speed: 20 * KNOTS },
+  yubari: { set: 'Type 93 sonar and hydrophones', range: 1900, speed: 20 * KNOTS },
+  chapayev: { set: 'Tamir-5N sonar', range: 2800, speed: 22 * KNOTS },
+  stalingrad: { set: 'Gerkules sonar', range: 3600, speed: 24 * KNOTS },
+  // Listening gear only. The Arktur was deaf at anything over a crawl.
+  kirov: { set: 'Arktur hydrophones', kind: 'passive', range: 1200, torp: 1800, speed: 3 * KNOTS },
+  // The Kriegsmarine's big ships: a group listening array down each side.
+  ...Object.fromEntries(['hipper', 'spee', 'scheer', 'scharnhorst', 'bismarck', 'tirpitz', 'grafzeppelin',
+    'hagen', 'kurfurst', 'hannover', 'hildebrand', 'beowulf', 'frithjof'].map((id) => [id,
+    { set: 'GHG hydrophone array', kind: 'passive', range: 2400, torp: 3600, speed: 20 * KNOTS }])),
+  // And the Type 0 array in the bulb of the Japanese big ships' bows, good
+  // stopped or going slowly.
+  ...Object.fromEntries(['yamato', 'musashi', 'satsuma', 'satsuma2', 'shinano', 'shokaku', 'taiho'].map((id) => [id,
+    { set: 'Type 0 hydrophones', kind: 'passive', range: 2200, torp: 3200, speed: 14 * KNOTS }])),
+  // The submarines.
+  type7c: { set: 'GHG hydrophones', kind: 'passive', range: 3000, torp: 4500, speed: 9 * KNOTS },
+  type7c41: { set: 'GHG hydrophones', kind: 'passive', range: 3000, torp: 4500, speed: 9 * KNOTS },
+  uclass3: { set: 'Type 129 Asdic', range: 2200, torp: 3200, speed: 10 * KNOTS },
+  surcouf: { set: 'Hydrophones', kind: 'passive', range: 2000, torp: 3000, speed: 8 * KNOTS },
+  gato: { set: 'WCA sonar and JP hydrophones', range: 2800, torp: 4500, speed: 10 * KNOTS },
+  balao: { set: 'WCA sonar and JP hydrophones', range: 2800, torp: 4500, speed: 10 * KNOTS },
+  // The missile age.
+  guangzhou: { set: 'MGK-335 hull sonar', range: 5500, torp: 5000, speed: 26 * KNOTS, hold: 2 },
+  sovremenny: { set: 'Platina hull sonar', range: 5500, torp: 5000, speed: 26 * KNOTS, hold: 2 },
+  slava: { set: 'MG-332 and Platina towed sonar', range: 7500, torp: 6000, speed: 28 * KNOTS, hold: 2, tail: true },
+  nakhimov: { set: 'Polinom hull and towed sonar', range: 9500, torp: 7500, speed: 28 * KNOTS, hold: 2, tail: true },
+  kuznetsov: { set: 'Hull sonar', range: 6000, torp: 5500, speed: 26 * KNOTS, hold: 2 },
+  burke: { set: 'AN/SQS-53C and towed array', range: 10000, torp: 8000, speed: 28 * KNOTS, hold: 1.5, tail: true },
+  ticonderoga: { set: 'AN/SQS-53 and towed array', range: 9500, torp: 7500, speed: 28 * KNOTS, hold: 1.5, tail: true },
+};
+for (const [id, s] of Object.entries(SONARS)) {
+  const D = SHIP_CLASSES[id].depthCharges;
+  const range = D?.sonar ?? s.range;
+  // On the class itself, so a design built on her hull carries it too.
+  SHIP_CLASSES[id].sonar = {
+    set: s.set,
+    kind: s.kind || 'active',
+    range,
+    torp: s.torp ?? range,
+    speed: D?.sonarSpeed ?? s.speed,
+    min: D?.sonarMin ?? (s.kind === 'passive' || s.tail ? 0 : 150),
+    hold: s.hold ?? (s.kind === 'passive' ? 6 : 4),
+    tail: !!s.tail,
+  };
+}
+
+/** A class's sonar (see SONARS), or null for the many ships with none. */
+export function sonarSet(cls) {
+  return (cls && cls.sonar) || null;
+}
+
 // And the Great War's: the dreadnoughts that sailed as they were before 1919.
 export const WWI_SHIPS = new Set(['ironduke', 'agincourt', 'revenge']);
 // And the ships that are not warships at all, whatever war they sailed in:

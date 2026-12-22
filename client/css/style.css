@@ -517,6 +517,39 @@ input[type="range"] { accent-color: var(--red); }
 .board-status .bs-clear { color: var(--steel); opacity: 0.6; border-color: transparent; }
 @keyframes bs-pulse { 50% { opacity: 0.55; } }
 
+/* Under the board: what cost her what, where the sea is, and every hit. */
+.board-report { font-size: 0.72rem; color: var(--sand); }
+.br-head {
+  margin: 0.55rem 0 0.25rem; font-size: 0.6rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--steel);
+}
+.br-src { display: grid; grid-template-columns: 7.2em 1fr 3.4em; align-items: center; gap: 0.5rem; padding: 0.1rem 0; }
+.br-src b, .br-pct { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.br-bar { height: 6px; background: rgba(255, 255, 255, 0.08); }
+.br-in { height: 100%; background: #ff7a5c; }
+.br-in.src-flood { background: #4f9dff; }
+.br-in.src-fire { background: #ffae4a; }
+.br-wet { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5em, 1fr)); gap: 0.25rem; }
+.br-space {
+  position: relative; display: flex; justify-content: space-between; gap: 0.4rem;
+  padding: 0.18rem 0.4rem; border: 1px solid rgba(88, 182, 255, 0.4); overflow: hidden;
+}
+.br-space > * { position: relative; }
+.br-space > .br-fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(40, 110, 220, 0.5); }
+.br-bulk { grid-column: 1 / -1; padding: 0.15rem 0.4rem; border-left: 3px solid #ffc04a; color: #ffd98a; }
+.br-bulk.open { border-color: #ff4a3a; color: #ff9a8c; }
+.br-hits { position: relative; max-height: 11.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.br-hit {
+  display: grid; grid-template-columns: 0.8rem 1fr auto; column-gap: 0.4rem; align-items: center;
+  width: 100%; min-height: 2.5rem; padding: 0.28rem 0.4rem; margin: 0; text-align: left;
+  font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.br-hit small { grid-column: 2 / -1; font-size: 0.64rem; color: var(--steel); }
+.br-hit.on { background: rgba(88, 200, 232, 0.18); }
+.br-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 2px solid #ffffff; box-sizing: border-box; }
+.br-hit.dent .br-dot { border-color: #ffa03a; background: rgba(255, 160, 58, 0.5); }
+.br-hit.pen .br-dot { border-color: #ff3a2a; background: #ff3a2a; }
+
 /* The damage panel is the one that needs room: it has a ship in it. */
 .conn-panel.wide { width: min(430px, 92vw); }
 .status-row { display: flex; gap: 0.4rem; margin-top: 0.45rem; flex-wrap: wrap; }
@@ -1228,6 +1261,19 @@ input[type="range"] { accent-color: var(--red); }
   border: 1px solid var(--panel-line); overflow: hidden;
 }
 .arms-fc-bar i { display: block; height: 100%; background: var(--ally); transition: width 0.3s linear; }
+
+/* The sonar's scope, and beside it what it has. */
+.arms-sonar { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.3rem; }
+.arms-sonar canvas { width: 8.4rem; height: 8.4rem; flex: none; }
+.arms-sonar-list { list-style: none; margin: 0; padding: 0; min-width: 0; flex: 1; }
+.arms-sonar-list li {
+  padding: 0.16rem 0 0.16rem 0.4rem; margin-bottom: 0.18rem;
+  border-left: 2px solid var(--panel-line); line-height: 1.25;
+}
+.arms-sonar-list li.sub { border-left-color: var(--enemy); }
+.arms-sonar-list li.fish { border-left-color: #f0a640; }
+.arms-sonar-list b { display: block; font-size: 0.7rem; letter-spacing: 0.06em; color: var(--sand-bright); }
+.arms-sonar-list span { font-size: 0.62rem; color: #dbe4ec; }
 
 /* A gun battery's bearing, and beside it what she is loading: armour-piercing
    or high explosive. */
@@ -4710,3 +4756,13 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .mp-bomber { cursor: default; }
 .mp-bm-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.45rem; }
 .mp-bm-btns .btn { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+
+/* The damage panel on a phone held on its side: her picture on the left, and
+   what hit her on the right of it, where underneath there was no room for it. */
+@media (max-height: 520px) and (min-width: 621px) {
+  .conn-panel.wide.dmg { width: min(600px, max(400px, calc(100vw - 320px))); }
+  .conn-panel.dmg .conn-panel-body { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0.6rem; overflow: hidden; }
+  .conn-panel.dmg .board-left, .conn-panel.dmg .board-report { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .conn-panel.dmg .board-wrap { aspect-ratio: 16 / 10; }
+  .conn-panel.dmg .br-hits { max-height: none; overflow: visible; }
+}

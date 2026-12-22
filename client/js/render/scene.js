@@ -854,7 +854,61 @@ const LAUNCHER_ELEV = 0.6;
 const CELL_GEO = new THREE.CircleGeometry(0.3, 16);
 const CELL_MAT = new THREE.MeshBasicMaterial({ color: 0x08090a });
 
+/** The mark over a boat that is down: a small diamond, one picture for all of them. */
+let deepTexture = null;
+function deepPicture() {
+  if (deepTexture) return deepTexture;
+  const cv = document.createElement('canvas');
+  cv.width = 64;
+  cv.height = 64;
+  const g = cv.getContext('2d');
+  g.beginPath();
+  g.moveTo(32, 8);
+  g.lineTo(56, 32);
+  g.lineTo(32, 56);
+  g.lineTo(8, 32);
+  g.closePath();
+  g.fillStyle = 'rgba(255,255,255,0.28)';
+  g.fill();
+  g.lineJoin = 'round';
+  g.lineWidth = 11;
+  g.strokeStyle = 'rgba(0,0,0,0.55)';
+  g.stroke();
+  g.lineWidth = 6;
+  g.strokeStyle = '#fff';
+  g.stroke();
+  deepTexture = new THREE.CanvasTexture(cv);
+  deepTexture.colorSpace = THREE.SRGBColorSpace;
+  return deepTexture;
+}
+
 export class ShipView {
+  /**
+   * Down, there is nothing else of her to see, and a ring lying flat on the
+   * sea is a line from a bridge a mile off: she has a diamond standing over
+   * her too, the same size on the glass however far off she is, through a scope
+   * or from the bridge. Built the first time she goes under.
+   */
+  showDeep(on, camera) {
+    if (!on) { if (this.deepMark) this.deepMark.visible = false; return; }
+    if (!this.deepMark) {
+      const mark = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: deepPicture(), color: this.marker.material.color,
+        transparent: true, opacity: 0.95, depthWrite: false, sizeAttenuation: false,
+        fog: false, toneMapped: false,
+      }));
+      mark.raycast = () => {};
+      // Stood on its foot, so however far off she is none of it is in the sea.
+      mark.center.set(0.5, -0.1);
+      mark.position.y = 5;
+      mark.renderOrder = 20;
+      this.marker.add(mark);
+      this.deepMark = mark;
+    }
+    this.deepMark.visible = true;
+    this.deepMark.scale.setScalar(0.052 / camera.projectionMatrix.elements[5]);
+  }
+
   constructor(scene, classId, team, isSelf, ocean = null, quality = undefined,
     wakes = null, wreck = null) {
     const built = buildShip(classId);
@@ -942,6 +996,7 @@ export class ShipView {
     }));
     this.marker.position.y = 1.5;
     this.group.add(this.marker);
+    this.deepMark = null;   // see showDeep
 
     // Which of her compartments have had the structure shot out of them, so
     // that whatever was standing on one is only let go of once. See

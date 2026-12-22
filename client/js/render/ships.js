@@ -4,7 +4,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
-import { buildInterior, bySection } from './interior.js';
+import { buildInterior, bySection, insideOf } from './interior.js';
 import { sectionAt } from '../../../shared/sim.js';
 import { mergeStatic, weldLoose } from './merge.js';
 import { dressShip } from './textures.js';
@@ -957,7 +957,9 @@ export function buildStandIn(classId) {
 }
 
 export function buildShipModel(classId) {
+  insideOf(classId);
   const built = buildModel(classId);
+  insideOf(null);
   armTubes(built, SHIP_CLASSES[classId] || SHIP_CLASSES.fletcher);
   armCatapults(built, classId);
   return built;

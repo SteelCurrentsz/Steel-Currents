@@ -2,7 +2,7 @@
 
 import {
   createState, addShip, addBattery, addBomber, applyInput, step, fireGuns, fireTorpedoes,
-  manGun, layGun, shootGun, assignMount, setMountOff,
+  manGun, layGun, shootGun, logRow, assignMount, setMountOff,
   steerToWaypoint,
   launchStrike, strikeAim, useRepair, useSmoke, setParty, DT, TICK_RATE, flyPlane, dropOrdnance,
   releasePlane, strafe, flyBomber, holdJetGuns, dropStick, gunTurret, gunRear, layGunship,
@@ -662,6 +662,15 @@ export class Room {
       const own = this.shipOf(player);
       if (player.holds && player.watching !== player.holds
         && !(player.watching === player.shipId && own && !own.alive)) this.release(player);
+      return;
+    }
+    // A ship's damage book, whole: hits this screen was not there for. His
+    // own side's ships only -- or anybody's, for a director.
+    if (msg.t === 'dlog') {
+      const ship = this.state.ships.find((q) => q.id === msg.ship);
+      if (ship && (player.director || ship.team === player.team)) {
+        player.send({ t: 'dlog', ship: ship.id, rows: (ship.hitLog || []).map(logRow) });
+      }
       return;
     }
     // How fast the battle runs. Only a captain alone in it may change that --

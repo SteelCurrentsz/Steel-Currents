@@ -892,6 +892,32 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   speed, so she can catch one going her own way (`jetDash`), and eases back
   after.
 
+## Sonar (22 Dec 2026, owner's asking)
+
+- `SONARS` in `shared/ships.js` fits a set to each class that carried one
+  (`SHIP_CLASSES[id].sonar`, read with `sonarSet(cls)`, null for none):
+  `active` (pings: true ranges, the slowest boat too) or `passive` (listens:
+  good bearings, rough ranges, a creeping boat hard to hear), `range`, `torp`
+  (reach on torpedoes), `speed` (deaf above it, own noise), `min` (blind close
+  in), `hold` (seconds to hold a boat before she goes on the plot), `tail`
+  (towed: hears astern). Ships with depth charges take range, speed and min
+  from `depthCharges`, so rack and scope agree. A new ship with a set needs a
+  line there. Ranges are tuned for play; fits are researched, a few inferred
+  (the Soldati, Chapayev, Surcouf, Taiho, Shinano, the later Soviet and Chinese
+  ships and hulls never built).
+- `stepSonar` (sim.js, end of `stepDetection`): `ship.pings` is her own scope;
+  a boat held long enough goes on her side's plot as `heardOnly(boat, team)`.
+  Guns, aircraft, staff and Monster One skip a `heardOnly` boat; depth charges,
+  Hedgehog, RBU and ASROC take her, and need a working set. Weather shortens
+  it (`sonarWeatherOf`). It is hurt by torpedo hits and depth charges
+  (`hurtSonar`) and mended like the radar.
+- Arcade: every submerged boat is on both plots and every torpedo in sight,
+  unless Arcade spotting is on in Options (`arcadeSpot`).
+- Client: the Sonar row under Radar in the arsenal (`paintSonar`, `drawSonar`
+  in hud.js), wire `sn`/`sp` on the captain's own ship. A boat that is down has
+  her ring on the surface over her and a diamond the same size at any range
+  (`ShipView.showDeep`).
+
 ## Multiplayer forces (server/mp.js)
 
 - The fleet modes (Arcade/Custom Fleet) take a captain's whole briefing, so
@@ -2007,3 +2033,36 @@ untouched.
   split, looked into her flight deck's overhang.
 - `build/glb-flatten.mjs` is the ship one again (kriss-hull's);
   plane-remodel.mjs uses `build/plane-flatten.mjs`.
+
+## Bulkheads, the damage book and the damage board (22 Dec 2026, owner's asking)
+
+- `shared/bulkheads.js` (`compartmentsOf(cls)`): every ship's own watertight
+  spaces, bow to stern, and the bulkheads between them (Fletcher 12, Iowa 19,
+  Ford 22; under 50 m, 4), spaced for her length, clear of her barbettes, with
+  a collision bulkhead and an after peak, each space named for what is in it.
+  Her five SECTIONS still end on bulkheads (`LENGTHS` must match them; a test).
+  `roomsOf` gives her magazines, machinery and steering as boxes. A new ship
+  needs nothing: it is worked out off her class. One list for the sea
+  (`stepFlooding`: `ship.cells` a space, `ship.bhd` how hurt each bulkhead is,
+  open past `BULKHEAD_OPENS`), the board, the penetration camera and the
+  bulkheads drawn inside her model (interior.js; `insideOf` says whose).
+- `shared/hitlog.js`: her damage book. **Everything that strikes a ship must
+  call `logHit(state, ship, kind, at, {...})` right after its damage**, `at` in
+  her model's frame (waterline y 1; port is +x). A new weapon needs a kind in
+  `HIT_KINDS` and in `MARK_KIND` (damageboard.js). What fires, the sea and
+  her own explosions do is tallied by `COUNTED`. `ship.hurtBy` adds up to
+  all she has lost (a test).
+- Wire: event `dmg` (`h`, a row in `ROW` order), sent again when a strafing
+  run adds to it; snapshot `cw` (each space's water, hundredths), `bh`
+  (bulkheads), and in full ones `lg` (entries ever made) and `hu` (cost by
+  source, tenths of a percent). `client/js/hitbook.js` keeps the books and
+  asks for a whole one (`dlog`, own side only) when its own is short.
+- The board (`render/damageboard.js`): she is glass (depth first, then one
+  layer of plating; a wire frame was a solid slug), so bulkheads and water
+  show inside her. Every hit is a ring on the nearest plate to where it struck
+  (white kept out, orange stopped by armour, red got in, blue ring round one
+  under water), instanced, laid ten a frame. Under it (`boardReport`,
+  hud.js): spaces flooding, bulkheads going, damage by source, every hit;
+  tapping a hit on her or in the list picks it out on both.
+- `build/boardshot.html?ship=&by=&secs=&bombs=&torp=1&spin=&tilt=&zoom=&pick=`
+  (static server) fights a battle in the page and draws the panel.

@@ -4,12 +4,13 @@
 // and he lays her course off on the plot.
 
 import { chartGrain } from './worldmap.js';
-import { SHIP_CLASSES, radarSet } from '../../shared/ships.js';
+import { SHIP_CLASSES, radarSet, sonarSet } from '../../shared/ships.js';
 import { MAP_HALF, islandRing, CHART_X, sightOf, radarWeatherOf } from '../../shared/world.js';
 import { BATTERIES } from '../../shared/batteries.js';
 import { BOMBERS } from '../../shared/bombers.js';
 import { MPS_TO_KNOTS, clamp, wrapAngle, angleDelta, dist } from '../../shared/math.js';
 import { SECTIONS, torpedoClear, layFloor, partyCount, MISSILE_CODE as MISSILE_CODES, samKinds } from '../../shared/sim.js';
+import { SOURCES } from '../../shared/hitlog.js';
 import { MISSILE_SHAPES } from './render/missiles.js';
 
 /** The key each missile is fired on, by kind (see onKey in game.js). */
@@ -1352,6 +1353,7 @@ class HudBase {
     }
     this.el.connPanel.hidden = !this.panel;
     this.el.connPanel.classList.toggle('wide', this.panel === 'dmg' || this.panel === 'targeting');
+    this.el.connPanel.classList.toggle('dmg', this.panel === 'dmg');
     this.el.connPanel.classList.toggle('tall', this.panel === 'arms' || this.panel === 'ship');
     if (!this.panel) return;
     setText(this.el.connTitle, PANEL_TITLES[this.panel] || '');
@@ -1399,21 +1401,104 @@ class HudBase {
     const cv = document.createElement('canvas');
     cv.className = 'board-canvas';
     wrap.appendChild(cv);
-    this.el.connBody.appendChild(wrap);
+    // Her picture and what is said of it now, and beside or under them (a
+    // phone on its side has no room underneath) the book of what hit her.
+    const left = document.createElement('div');
+    left.className = 'board-left';
+    left.appendChild(wrap);
+    this.el.connBody.appendChild(left);
     // What is burning and how deep, and the fire main: a line of chips.
     this.boardStat = document.createElement('div');
     this.boardStat.className = 'board-status';
     this.boardStatKey = '';
-    this.el.connBody.appendChild(this.boardStat);
-    // No list of meters underneath. The board is the ship, and everything
-    // that used to be in the rows -- what is left of each compartment, how
-    // many holes are in it, how much water is in it -- is drawn on her.
+    left.appendChild(this.boardStat);
+    // No list of meters underneath. The board is the ship, and what is left of
+    // each compartment and how much water is in it is drawn on her. Under it
+    // is what a drawing cannot say: what did the damage, and every hit there
+    // has been, by name. See boardReport.
     this.boardRows = null;
     const note = document.createElement('p');
     note.className = 'conn-note';
-    setText(note, 'Drag to turn her · pinch or scroll to come in');
-    this.el.connBody.appendChild(note);
+    setText(note, 'Drag to turn her · tap a hit to read it');
+    left.appendChild(note);
+    this.boardRep = document.createElement('div');
+    this.boardRep.className = 'board-report';
+    this.el.connBody.appendChild(this.boardRep);
+    this.reportStale = true;
     this.onBoard?.(cv);
+  }
+
+  /** Say who wants to know when a hit in the list is picked. */
+  onHitRow(fn) { this.onHitPicked = fn; }
+
+  /**
+   * Under the damage board: what has cost her what, the spaces the sea is in
+   * and the bulkheads that are going, and every hit on her, newest first.
+   * `r` is put together in game.js (paintDamage).
+   */
+  boardReport(r) {
+    const el = this.boardRep;
+    if (!el || !el.isConnected) return;
+    this.reportStale = false;
+    const make = (cls, text, tag = 'div') => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    };
+    const pc = (v) => (v >= 10 ? `${Math.round(v)}%` : v >= 0.1 ? `${v.toFixed(1)}%` : v > 0 ? '<0.1%' : '\u2014');
+    const out = document.createDocumentFragment();
+    if (r.wet.length || r.heads.length) {
+      out.append(make('br-head', 'Watertight compartments'));
+      const box = make('br-wet');
+      for (const w of r.wet) {
+        const c = make('br-space');
+        c.append(make('br-fill'), make('', w.name, 'span'), make('', w.pct >= 100 ? 'Flooded' : `${w.pct}%`, 'b'));
+        c.firstChild.style.width = `${w.pct}%`;
+        box.append(c);
+      }
+      for (const h of r.heads) box.append(make(h.open ? 'br-bulk open' : 'br-bulk', `Bulkhead ${h.open ? 'breached' : 'leaking'}: ${h.name}`));
+      out.append(box);
+    }
+    if (r.sources.length) {
+      out.append(make('br-head', 'Damage taken from'));
+      const most = r.sources[0][1];
+      for (const [k, v] of r.sources) {
+        const row = make('br-src');
+        const bar = make('br-bar');
+        const fill = make(`br-in src-${k}`);
+        fill.style.width = `${Math.max(2, (v / most) * 100)}%`;
+        bar.append(fill);
+        row.append(make('', SOURCES[k] || k, 'span'), bar, make('', pc(v), 'b'));
+        out.append(row);
+      }
+    }
+    // What is picked is opened out, and stays where the list was scrolled to.
+    const was = el.querySelector('.br-hits');
+    const top = was ? was.scrollTop : 0, repTop = el.scrollTop;
+    out.append(make('br-head', r.hits.length ? `Hits (${r.hits.length})` : 'No hits taken'));
+    const list = make('br-hits');
+    let on = null;
+    for (const h of r.hits) {
+      const b = make(`br-hit ${h.tone}${h.id === r.picked ? ' on' : ''}`, null, 'button');
+      b.type = 'button';
+      b.append(make('br-dot', null, 'i'), make('br-what', h.what, 'span'), make('br-pct', pc(h.pct), 'b'),
+        make('br-where', [h.where, h.deep, h.by && `from ${h.by}`, h.at].filter(Boolean).join(' \u00b7 '), 'small'));
+      if (h.mark) b.onclick = () => this.onHitPicked?.(h.id);
+      if (h.id === r.picked) on = b;
+      list.append(b);
+    }
+    out.append(list);
+    el.replaceChildren(out);
+    list.scrollTop = top;
+    el.scrollTop = repTop;
+    if (on && this.reportPick !== r.picked) {
+      // Whichever of them scrolls: the list, or (a phone on its side) all of it.
+      const box = list.scrollHeight > list.clientHeight + 1 ? list : el;
+      const a = on.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - 20;
+    }
+    this.reportPick = r.picked;
   }
 
   /**
@@ -2294,10 +2379,11 @@ class HudBase {
   }
 
   /**
-   * The arsenal's fire control rows: her radar and her spotting tops, each
-   * with what it does and what state it is in. Pressing the radar opens its
-   * firing solution on the ship her guns are on; pressing the spotting tops
-   * opens what her lookouts can see at present.
+   * The arsenal's fire control rows: her radar, her sonar and her spotting
+   * tops, each with what it does and what state it is in. Pressing the radar
+   * opens its firing solution on the ship her guns are on; pressing the sonar
+   * opens its scope; pressing the spotting tops opens what her lookouts can
+   * see at present.
    */
   buildGearRows(list) {
     const cls = this.shown;
@@ -2345,6 +2431,18 @@ class HudBase {
       ]);
     } else {
       make('radar', 'Radar', 'None fitted: she ranges by eye and rangefinder alone', []);
+    }
+    const S = sonarSet(cls);
+    if (S) {
+      const e = make('sonar', 'Sonar', `${S.set} · press for scope`, [
+        ['Submarines', '', 'sub'],
+        ['Torpedoes', '', 'torp'],
+        ['Type', S.kind === 'passive' ? 'Listening' : 'Active'],
+        ['Hears below', `${Math.round(S.speed / 0.514444)} kn`],
+      ]);
+      this.buildSonarScope(e);
+    } else {
+      make('sonar', 'Sonar', 'None fitted: her escorts do her listening', []);
     }
     make('spot', 'Spotting tops', 'Rangefinders, director and lookouts · press for detail', [
       ['Destroyer', '', 'dd'],
@@ -2402,6 +2500,7 @@ class HudBase {
       }
       return;
     }
+    if (entry.gear === 'sonar') { this.paintSonar(entry, own); return; }
     const st = fc[2] < 0 ? { cond: 1, text: 'Sound', cls: '' } : this.gearState(fc[2], fc[3]);
     const all = !!world?.arcade && !world.arcadeSpot;
     const f = st.cond <= 0 ? 0.55 : 1 - (1 - st.cond) * 0.6;
@@ -2419,6 +2518,171 @@ class HudBase {
           + ` and what her tops have left (${Math.round(f * 100)}%). A ship firing, burning or showing a light is seen further out.</p>`
           + (st.cond <= 0 ? '<p>Her tops are out: only the bridge lookouts are keeping watch.</p>' : '');
     }
+  }
+
+  /** The sonar row's scope and its list of contacts, built once and drawn into. */
+  buildSonarScope(entry) {
+    entry.box.innerHTML = '<div class="arms-fc-head"><span>SONAR SCOPE</span><b></b></div>'
+      + '<div class="arms-sonar"><canvas width="320" height="320" role="img" aria-label="Sonar scope, her bow at the top"></canvas>'
+      + '<ol class="arms-sonar-list"></ol></div>'
+      + '<p class="arms-fc-note"></p>';
+    entry.count = entry.box.querySelector('b');
+    entry.scope = entry.box.querySelector('canvas');
+    entry.list = entry.box.querySelector('ol');
+    entry.note = entry.box.querySelector('p');
+    entry.drawnAt = 0;
+  }
+
+  /**
+   * The sonar row, every frame: what state the set is in, how far it hears
+   * now, and what it has. `own.sn` is its hurt, the seconds it is out for,
+   * whether she is too fast for it and its reach; `own.sp` its contacts.
+   */
+  paintSonar(entry, own) {
+    const S = sonarSet(this.shown);
+    if (!S) {
+      setText(entry.el, 'No sonar');
+      entry.el.className = 'arms-bear masked';
+      if (entry.open && !entry.told) {
+        entry.told = true;
+        entry.box.innerHTML = '<p>No set: she finds a submarine or a torpedo by eye, or by what a ship of her side hears.</p>';
+      }
+      return;
+    }
+    const [hurt, off, deaf, reach] = own.sn || [0, 0, 0, S.range];
+    const st = this.gearState(hurt, off);
+    const pings = own.sp || [];
+    const arcade = !!this.world?.arcade && !this.world.arcadeSpot;
+    const dead = st.cond <= 0;
+    const yd = (m) => `${Math.round(m * M_TO_YARDS).toLocaleString()} yd`;
+    const quiet = dead ? 'Out' : deaf ? 'Too fast' : '';
+    setText(entry.dd.sub, quiet || yd(reach));
+    setText(entry.dd.torp, quiet || yd(reach * (S.torp / S.range)));
+    const subs = pings.reduce((n, p) => n + (p[0] ? 0 : 1), 0);
+    const fish = pings.length - subs;
+    const has = [subs && `${subs} submarine${subs > 1 ? 's' : ''}`, fish && `${fish} torpedo${fish > 1 ? 'es' : ''}`]
+      .filter(Boolean).join(' · ');
+    setText(entry.el, dead ? st.text
+      : deaf ? `Deaf at this speed · slow below ${Math.round(S.speed / 0.514444)} kn`
+        : `${st.text} · ${has || 'No contact'}`);
+    const cls = `arms-bear ${dead ? 'masked' : deaf || has ? 'part' : st.cls}`;
+    if (entry.el.className !== cls) entry.el.className = cls;
+    if (!entry.open) return;
+    // A dozen times a second is all a scope wants.
+    const now = performance.now();
+    if (now - entry.drawnAt < 80) return;
+    entry.drawnAt = now;
+    setText(entry.count, `${pings.length}`);
+    // A listening set knows the bearing and can only guess at the range.
+    const rough = S.kind === 'passive';
+    // A spread running in together is one line, and the submarines come first:
+    // eight fish off one boat must not crowd the boat off the list.
+    const lines = pings.filter((p) => !p[0]).map((p) => ({ p, n: 1 }));
+    const spreads = [];
+    for (const p of pings) {
+      if (!p[0]) continue;
+      const with_ = spreads.find(({ p: q }) => Math.abs(q[2] - p[2]) < 200
+        && Math.abs(Math.atan2(Math.sin(q[3] - p[3]), Math.cos(q[3] - p[3]))) < 0.14);
+      if (with_) with_.n++; else spreads.push({ p, n: 1 });
+    }
+    lines.splice(Math.max(1, 5 - spreads.length), 0, ...spreads);
+    const rows = lines.slice(0, 5).map(({ p, n }) => {
+      const deg = (Math.round((p[3] * 180) / Math.PI) + 360) % 360;
+      const range = rough ? `~${(Math.round((p[2] * M_TO_YARDS) / 200) * 200).toLocaleString()} yd` : yd(p[2]);
+      return `<li class="${p[0] ? 'fish' : 'sub'}"><b>${!p[0] ? 'Submarine' : n > 1 ? `${n} torpedoes` : 'Torpedo'}</b>`
+        + `<span>${String(deg).padStart(3, '0')}° · ${range}${p[0] || rough ? '' : ` · ${p[4]} m deep`}</span></li>`;
+    });
+    const left = lines.slice(5).reduce((k, l) => k + l.n, 0);
+    if (left) rows.push(`<li><span>and ${left} more</span></li>`);
+    setHtml(entry.list, rows.join('') || `<li><span>${dead ? 'Set out of action' : deaf ? 'Own noise only' : 'Nothing heard'}</span></li>`);
+    setText(entry.note, `${rough ? 'Listens only: bearings, off her bow, are good; ranges are rough, and a slow boat is hard to hear. '
+      : 'Bearings are off her bow. '}${S.tail ? 'Her towed set hears astern as well. ' : 'Blind astern, through her own screws. '}`
+      + `${arcade ? 'In Arcade battles every submarine and torpedo is in sight already.'
+        : 'What she holds is on her whole side\'s plot.'}`);
+    this.drawSonar(entry.scope, S, dead || deaf ? 0 : reach, pings, now);
+  }
+
+  /** The scope: her bow at the top, rings of range, the baffles astern, and what she has. */
+  drawSonar(cv, S, reach, pings, now) {
+    const g = cv.getContext('2d');
+    if (!g) return;
+    const c = cv.width / 2;
+    const R = c - 10;
+    const full = Math.max(S.range, S.torp);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.save();
+    g.beginPath();
+    g.arc(c, c, R, 0, Math.PI * 2);
+    g.fillStyle = '#04140f';
+    g.fill();
+    g.clip();
+    // What she cannot hear: abaft the arc of the set, unless she tows a tail.
+    if (!S.tail) {
+      g.beginPath();
+      g.moveTo(c, c);
+      g.arc(c, c, R, 2.62 - Math.PI / 2, Math.PI * 2 - 2.62 - Math.PI / 2);
+      g.closePath();
+      g.fillStyle = 'rgba(154,166,178,0.16)';
+      g.fill();
+    }
+    // The ping going out, on a set that sends one.
+    if (reach > 0 && S.kind === 'active') {
+      const u = (now % 2600) / 2600;
+      g.beginPath();
+      g.arc(c, c, u * R * Math.min(1, (reach * (S.torp / S.range > 1 ? S.torp / S.range : 1)) / full), 0, Math.PI * 2);
+      g.strokeStyle = `rgba(111,211,160,${(0.75 * (1 - u)).toFixed(3)})`;
+      g.lineWidth = 4;
+      g.stroke();
+    }
+    g.lineWidth = 1.5;
+    g.strokeStyle = 'rgba(111,211,160,0.28)';
+    for (const k of [1 / 3, 2 / 3]) { g.beginPath(); g.arc(c, c, R * k, 0, Math.PI * 2); g.stroke(); }
+    g.beginPath();
+    g.moveTo(c, c - R); g.lineTo(c, c + R);
+    g.moveTo(c - R, c); g.lineTo(c + R, c);
+    g.stroke();
+    // How far she hears a boat now, in this sea and with this damage.
+    if (reach > 0) {
+      g.beginPath();
+      g.arc(c, c, R * Math.min(1, reach / full), 0, Math.PI * 2);
+      g.setLineDash([7, 7]);
+      g.strokeStyle = 'rgba(230,207,156,0.75)';
+      g.stroke();
+      g.setLineDash([]);
+    }
+    // Herself.
+    g.fillStyle = '#e6cf9c';
+    g.beginPath();
+    g.moveTo(c, c - 11); g.lineTo(c + 5, c + 9); g.lineTo(c - 5, c + 9);
+    g.closePath();
+    g.fill();
+    // And the contacts: a boat a diamond, a torpedo a short bar pointing in.
+    for (const p of pings) {
+      const r = R * Math.min(0.97, p[2] / full);
+      const x = c + Math.sin(p[3]) * r;
+      const y = c - Math.cos(p[3]) * r;
+      g.save();
+      g.translate(x, y);
+      if (p[0]) {
+        g.rotate(p[3]);
+        g.fillStyle = '#f0a640';
+        g.fillRect(-3, -10, 6, 20);
+      } else {
+        g.rotate(Math.PI / 4);
+        g.fillStyle = '#e2564f';
+        g.fillRect(-8, -8, 16, 16);
+        g.strokeStyle = '#fff3d4';
+        g.lineWidth = 1.5;
+        g.strokeRect(-8, -8, 16, 16);
+      }
+      g.restore();
+    }
+    g.restore();
+    g.beginPath();
+    g.arc(c, c, R, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(111,211,160,0.7)';
+    g.lineWidth = 2.5;
+    g.stroke();
   }
 
   /** A ship's name off the last snapshot, for the radar row. */
@@ -3124,7 +3388,7 @@ class HudBase {
     if (what === 'hull') return `Repairing the ${name(a)}`;
     if (what === 'engine') return 'Repairing the engines';
     if (what === 'steering') return 'Repairing the steering gear';
-    if (what === 'gear') return a === 'radar' ? 'Repairing the radar' : 'Repairing the spotting tops';
+    if (what === 'gear') return `Repairing the ${{ radar: 'radar', sonar: 'sonar' }[a] || 'spotting tops'}`;
     if (what === 'gun') {
       const i = Number(b);
       if (a === 'main') {
@@ -3301,6 +3565,7 @@ class HudBase {
       if (own.fc[0] >= 0 && (own.fc[1] > 0 || own.fc[0] >= 30)) chips.push('<span class="status-chip engine">RADAR</span>');
       if (own.fc[2] >= 0 && (own.fc[3] > 0 || own.fc[2] >= 30)) chips.push('<span class="status-chip engine">SPOTTING</span>');
     }
+    if (own.sn && (own.sn[1] > 0 || own.sn[0] >= 30)) chips.push('<span class="status-chip engine">SONAR</span>');
     setHtml(this.el.status, chips.join(''));
 
     this.lastOwn = own;
