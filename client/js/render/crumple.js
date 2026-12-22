@@ -38,7 +38,7 @@
 // and what loses its support comes down (shipfall.js).
 
 import * as THREE from '../../../vendor/three.module.js';
-import { ringReach, inRing, LIP, posKey } from './plating.js';
+import { ringReach, inRing, LIP, posKey, stamps } from './plating.js';
 import { GPU } from './gpusafe.js';
 
 const BUCKET = 6;
@@ -210,10 +210,8 @@ export class Crumple {
     const lo = Math.max(0, Math.floor((zlo - 3 - part.minZ) / BUCKET));
     const hi = Math.min(part.buckets.length - 1, Math.floor((zhi + 3 - part.minZ) / BUCKET));
     if (hi < lo) return 0;
-    if (part.warpSeen && part.warpSeen.length < Pa.count) part.warpSeen = null;
-    const stampArr = part.warpSeen || (part.warpSeen = new Uint32Array(Pa.count));
+    const { seen: stampArr, stamp } = stamps(Pa.count);
     const pins = this.pins ? this.pins.get(part) : null;
-    const stamp = (this.stamp = ((this.stamp || 0) + 1) >>> 0) || (this.stamp = 1);
     // The corners that move, and how far.
     const moved = [];
     for (let b = lo; b <= hi; b++) {

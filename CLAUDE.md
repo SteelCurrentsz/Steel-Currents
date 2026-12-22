@@ -689,6 +689,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - lod.js: coarse copies carry byte normals, and a mesh whose geometry is
     replaced (she was hit) gets new copies; before she was drawn in full for
     good. `Plating.grow` drops the old buffer's corner numbers.
+  - A ship is not cut finer without end (`FINE_FREE`, `COARSEST` in
+    plating.js): past 150,000 triangles added, new damage is cut coarser, up to
+    twice the side. The Nagato had gone from 400k to 953k in one battle, about
+    1 MB a hit. Her midpoints are a `NumMap`, `stamps` is one array for all
+    ships, and `Walls` starts small and doubles. `worn=1` in
+    `build/damageshot.html` shows her damage at its coarsest.
   - `BattleScene.letGo` empties a finished scene: the page's buttons
     (`onclick`s in hud.js) hold the last `Battle`, and through it kept every
     ship's plating until the next battle. An `img.onload` clears itself, as a

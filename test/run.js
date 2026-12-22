@@ -32090,6 +32090,49 @@ check('a hull outgrown is let go of, and her corners keep their numbers', () => 
   assert.equal(plating.cornerUpto.get(geo.attributes.position.array), part.vused, 'the new ones have no numbers');
 });
 
+check('a ship hit all battle long is not cut finer without end', () => {
+  // Her side, hit in a new place every time.
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(260, 24, 130, 12));
+  mesh.userData.mergeKey = 'out:side';
+  g.add(mesh);
+  const P = new Plating(g);
+  const adds = [];
+  for (let i = 0; i < 150; i++) {
+    const was = P.total;
+    P.densify(-125 + (i % 25) * 10, -9 + Math.floor(i / 25) * 3.5, 0, 4, 0.2);
+    adds.push(P.total - was);
+  }
+  const added = P.total - P.built;
+  assert.ok(adds[0] > 1000, `the first hit cut her into only ${adds[0]} more`);
+  assert.ok(added > 150000, `she was never cut up enough to ask (${added})`);
+  // The last forty of them, on fresh plate, take a third of what the first did.
+  const sum = (a) => a.reduce((n, v) => n + v, 0);
+  assert.ok(sum(adds.slice(-40)) < sum(adds.slice(0, 40)) / 3, `hit late she is cut up as much as ever: ${added} were added to her`);
+  const area = (q) => { const pa = q.mesh.geometry.attributes.position.array, ia = q.idx.array; let A = 0;
+    for (let t = 0; t < q.count; t++) { const [a, b, c] = [ia[t * 3] * 3, ia[t * 3 + 1] * 3, ia[t * 3 + 2] * 3];
+      A += Math.abs((pa[b] - pa[a]) * (pa[c + 1] - pa[a + 1]) - (pa[b + 1] - pa[a + 1]) * (pa[c] - pa[a])) / 2; } return A; };
+  assert.ok(Math.abs(P.parts.reduce((n, q) => n + area(q), 0) - 260 * 24) < 1, 'her side is not all there');
+});
+
+check('the faces of her cut edges make room as they are wanted, and keep what they had', () => {
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(20, 20, 4, 4));
+  mesh.userData.mergeKey = 'out:side';
+  g.add(mesh);
+  const W = new Plating(g).walls;
+  const first = W.pos.length;
+  for (let i = 0; i < 2600; i++) {
+    const s = W.alloc();
+    if (i >= 2500) { assert.equal(s, -1); continue; }
+    assert.equal(s, i);
+    W.begin(s); W.pos[s * 144] = i + 1;
+  }
+  assert.ok(first < W.pos.length / 8, 'all the room is taken from the first');
+  for (let i = 0; i < 2500; i++) assert.equal(W.pos[i * 144], i + 1);
+  for (const [k, n] of [['pos', 'position'], ['nor', 'normal'], ['col', 'color']]) assert.equal(W.geo.attributes[n].array, W[k]);
+});
+
 check('a number map answers as a Map does', () => {
   const a = new Map(), b = new NumMap(16);
   let s = 12345;
