@@ -16,6 +16,12 @@
 //         falling back, round a short hard fire.
 // kind 2  high explosive bursting in the air: jets every way, a flash of fire
 //         and a knot of black smoke that hangs, turns over and spreads.
+// kind 3  a fire: oil burning on a deck, six metres across. It is let run
+//         until it has settled down, then filmed for LOOP_S seconds and some
+//         over, which prepare-explosions.mjs folds back into the beginning.
+//         Nothing tells it to flicker: hot gas climbing off a pool rolls the
+//         air in under itself about once and a half a second over the root of
+//         how wide the pool is, and that is the beat of it.
 //
 // The gas: velocities on a staggered grid, carried by MacCormack advection,
 // made divergence-free by a multigrid pressure solve (but for what the
@@ -39,6 +45,9 @@ static int NX, NY, NZ;
 static size_t NC;
 static F H, Y0;               // cell size, height of the grid's floor
 static int GROUND, KIND;
+// The fire's pool, metres in radius; how rich its vapour is; seconds before it is filmed, and of film.
+static F BURN = 3.2f, COOL = 0.9f, PUSH = 5.0f, SOOT = 2.2f, LIFT = 22.0f;
+static F POOL = 3.0f, FUEL = 1.0f, WARM = 5.0f, LOOP_S = 5.0f;
 static F *u, *v, *w, *t0, *t1, *t2, *rho, *T, *fuel, *dv, *prs, *rhs;
 #define ID(i,j,k) ((size_t)(k)*NY*NX + (size_t)(j)*NX + (i))
 #define FORK _Pragma("omp parallel for schedule(static)") for (int k = 0; k < NZ; k++) for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++)
@@ -259,6 +268,27 @@ static Dab *pt; static int npt, cap;
 static void sources(F t, F dt) {
   npt = 0;
   memset(dv, 0, NC * 4);
+  if (KIND == 3) {
+    // Vapour coming off burning oil: slowly, in patches that wander over it.
+#pragma omp parallel for
+    for (int k = 0; k < NZ; k++) for (int i = 0; i < NX; i++) {
+      F x = (i + 0.5f - NX * 0.5f) * H, z = (k + 0.5f - NZ * 0.5f) * H, r = sqrtf(x * x + z * z);
+      if (r > POOL * 1.5f) continue;
+      F edge = POOL * (0.62f + 0.75f * fbm(x * 0.45f + 7, z * 0.45f + 7, t * 0.35f, 400));
+      F in = 1 - sst(edge * 0.8f, edge, r), n = fbm(x * 0.8f, z * 0.8f, t * 0.9f + 3, 410);
+      in *= 0.25f + 0.95f * sst(0.36f, 0.60f, n);
+      if (in < 0.02f) continue;
+      int top = 0.45f / H + 1;
+      for (int j = 0; j < top; j++) {
+        size_t id = ID(i, j, k);
+        fuel[id] = fmaxf(fuel[id], in * FUEL);
+        T[id] = fmaxf(T[id], in * 0.55f);
+        rho[id] = fmaxf(rho[id], in * 0.10f);
+        v[id] += cl(dt * 12, 0, 1) * (in * 1.6f - v[id]);
+      }
+    }
+    return;
+  }
   for (int n = 0; n < ng; n++) {
     Gout *g = &gout[n]; if (t + dt < g->t || t > g->t + g->dur) continue;
     // Gas under pressure: it pushes everything out from it, unevenly, for as
@@ -341,15 +371,16 @@ static void unripple(F *q, F c) {
 }
 static void step(F t, F dt) {
   sources(t, dt);
-  F burnK = KIND == 0 ? 2.3f : 6.0f, cool = KIND == 0 ? 0.42f : KIND == 1 ? 1.6f : 1.8f;
-  F KICK = (KIND == 0 ? 15 : KIND == 1 ? 12 : 9) * (0.35f + 2.6f * expf(-t * (KIND == 0 ? 1.1f : 1.8f))), conf = 0.55f, buo = KIND == 2 ? 7 : 26;
+  F burnK = KIND == 0 ? 2.3f : KIND == 3 ? BURN : 6.0f, cool = KIND == 0 ? 0.42f : KIND == 1 ? 1.6f : KIND == 3 ? COOL : 1.8f;
+  F KICK = (KIND == 0 ? 15 : KIND == 1 ? 12 : 9) * (0.35f + 2.6f * expf(-t * (KIND == 0 ? 1.1f : 1.8f))), conf = 0.55f, buo = KIND == 2 ? 7 : KIND == 3 ? LIFT : 26;
+  if (KIND == 3) KICK = PUSH;
   F *cx = t0, *cy = t1, *cz = t2;
   FORK {
     size_t id = ID(i, j, k); F f = fuel[id];
     if (f > 1e-3f) {
       // Rich gas has no air in it to burn with: it burns where it has mixed.
       F b = burnK * f * (0.10f + 1.0f * (1 - cl(f, 0, 1))) * cl(T[id] * 4, 0, 1) * dt; if (b > f) b = f;
-      fuel[id] = f - b; T[id] = fminf(1.25f, T[id] + b * 2.1f); rho[id] += b * (KIND == 0 ? 2.6f : 1.7f); dv[id] += b / dt * (KIND == 0 ? 1.4f : 0.8f);
+      fuel[id] = f - b; T[id] = fminf(1.25f, T[id] + b * 2.1f); rho[id] += b * (KIND == 0 ? 2.6f : KIND == 3 ? SOOT : 1.7f); dv[id] += b / dt * (KIND == 0 ? 1.4f : 0.8f);
     }
     F q = T[id]; q -= dt * cool * (0.16f * q + 1.5f * q * q * q); T[id] = q > 0 ? q : 0;
     // curl, at the cell's middle
@@ -374,7 +405,7 @@ static void step(F t, F dt) {
     b += buo * T[id] / (0.45f + T[id]) - (KIND == 1 ? 1.1f : 0.25f) * fminf(rho[id], 2);
     F act = cl(rho[id] * 1.5f + T[id] * 2, 0, 1);
     if (act > 0.02f) {
-      F e1[3], e2[3], x = i * H, y = Y0 + j * H, z = k * H, L1 = 0.42f * NX * H, L2 = L1 * 0.36f, k1 = KICK * act, k2 = k1 * 1.1f; F e3[3], L3 = L1 * 0.15f, k3 = k1 * (1.4f + 5.0f * expf(-t * 5));
+      F e1[3], e2[3], x = i * H, y = Y0 + j * H, z = k * H, L1 = 0.42f * NX * H, L2 = L1 * 0.36f, k1 = KICK * act, k2 = k1 * 1.1f; F e3[3], L3 = L1 * 0.15f, k3 = k1 * (1.4f + (KIND == 3 ? 0 : 5.0f * expf(-t * 5)));
       eddy(x / L1 + t * 0.13f, y / L1 - t * 0.21f, z / L1, e1); eddy(x / L2 + t * 0.2f, y / L2, z / L2 + t * 0.31f, e2); eddy(x / L3, y / L3 + t * 0.7f, z / L3, e3);
       a += k1 * e1[0] + k2 * e2[0] + k3 * e3[0]; b += k1 * e1[1] + k2 * e2[1] + k3 * e3[1]; c += k1 * e1[2] + k2 * e2[2] + k3 * e3[2];
     }
@@ -394,6 +425,12 @@ static void step(F t, F dt) {
   ADV(rho, 0, 0, 0) ADV(T, 0, 0, 0) ADV(fuel, 0, 0, 0)
   unripple(u, 0.004f); unripple(v, 0.004f); unripple(w, 0.004f); unripple(T, 0.003f); unripple(rho, 0.0015f);
   FORK { size_t id = ID(i, j, k); if (T[id] < 0) T[id] = 0; if (rho[id] < 0) rho[id] = 0; }
+  // A fire goes on for ever in a box that does not: its smoke is let out near the walls.
+  if (KIND == 3) FORK {
+    int m = i < NX - 1 - i ? i : NX - 1 - i, q = k < NZ - 1 - k ? k : NZ - 1 - k, y = NY - 1 - j; if (q < m) m = q;
+    F e = fmaxf(1 - m / (0.10f * NX), 0.7f * (1 - y / (0.08f * NY))); if (e <= 0) continue;
+    size_t id = ID(i, j, k); F d = 1 - cl(dt * 9 * e, 0, 0.9f); rho[id] *= d; T[id] *= d; fuel[id] *= d;
+  }
 }
 
 // Everything onto a grid of cell H2 with its floor at Y2.
@@ -499,13 +536,35 @@ static void picture(const char *dir, int f, int P, F E, F Yc, F ex) {
 int main(int c, char **a) {
   KIND = atoi(a[1]); int N = atoi(a[2]), Fr = atoi(a[3]), P = atoi(a[4]); rs = 88172645463325252ull + 7919ull * atoi(a[5]); const char *dir = a[6];
   for (int n = 0; n < 20; n++) rnd();
-  GROUND = KIND == 1; NX = NZ = N; NY = KIND == 2 ? N : (N * 5 / 4) / 16 * 16; NC = (size_t)NX * NY * NZ;
+  GROUND = KIND == 1 || KIND == 3; NX = NZ = N; NY = KIND == 2 ? N : (N * 5 / 4) / 16 * 16; NC = (size_t)NX * NY * NZ;
   u = al(); v = al(); w = al(); t0 = al(); t1 = al(); t2 = al(); rho = al(); T = al(); fuel = al(); dv = al(); prs = al(); Us = al(); Vs = al(); Ws = al(); Lr = al(); Ll = al(); Lt = al();
   mgInit(); eddies(); setup();
   H = (KIND == 0 ? 15.0f : 9.0f) / N; Y0 = GROUND ? 0 : -0.45f * NY * H;
   F Tend = KIND == 0 ? 7.5f : KIND == 1 ? 7.0f : 7.0f, pw = KIND == 0 ? 1.7f : 2.0f, ex = KIND == 0 ? 1.9f : 1.8f;
   F E = 0, Yc = 0; char nm[512]; snprintf(nm, 512, "%s/frames.txt", dir); FILE *log = fopen(nm, "w"); fprintf(log, "%g %g %d\n", Tend, pw, Fr);
   F t = 0; int st = 0;
+  if (KIND == 3) {
+    const char *q;
+    if ((q = getenv("FIRE"))) sscanf(q, "%f,%f,%f,%f,%f,%f,%f", &BURN, &COOL, &PUSH, &SOOT, &LIFT, &FUEL, &POOL);
+    H = 22.0f / N; Y0 = 0; ex = 1.5f; E = 12.5f; Yc = E * 0.985f;
+    if ((q = getenv("WARM"))) WARM = atof(q);
+    // Fr frames of the loop, and a quarter as many again to fold into its start.
+    for (int f = -1; f < Fr + Fr / 4; f++) {
+      F at = f < 0 ? WARM : WARM + LOOP_S * f / Fr;
+      while (t < at - 1e-5f) {
+        F vm = 1;
+#pragma omp parallel for reduction(max:vm)
+        for (size_t n = 0; n < NC; n++) { F q = fabsf(u[n]) + fabsf(v[n]) + fabsf(w[n]); if (q > vm) vm = q; }
+        F dt = fminf(fminf(0.03f, 2.6f * H / vm), at - t); if (dt < 0.001f) dt = fminf(0.001f, at - t);
+        step(t + 1, dt); t += dt; st++;
+      }
+      if (f < 0) continue;
+      picture(dir, f, P, E, Yc, ex);
+      fprintf(log, "%g %g %g\n", at - WARM, E, Yc); fflush(log);
+      printf("fire %d t %.3f steps %d\n", f, at, st); fflush(stdout);
+    }
+    return 0;
+  }
   for (int f = 0; f < Fr; f++) {
     if (getenv("TSTOP") && Tend * powf((f + 0.6f) / Fr, pw) > atof(getenv("TSTOP"))) break;
     F at = Tend * powf((f + 0.6f) / Fr, pw);

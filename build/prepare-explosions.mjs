@@ -1,10 +1,11 @@
-// The film the game's explosions are played from: runs build/explosion-sim.c
+// The film the game's explosions and fires are played from: runs build/explosion-sim.c
 // (a gas simulation of each kind of blast) and packs its frames into
-// client/js/render/explosionFilm.data.js.
+// client/js/render/explosionFilm.data.js, and the fire's into fireFilm.data.js.
 //
 //   node build/prepare-explosions.mjs              run the simulations and pack
 //   RAW=<dir> node build/prepare-explosions.mjs    pack what <dir>/F0..F2 already hold
-//   N=192 (grid), SEED=1
+//   ONLY=fire (or fuel,ground,air: the blasts are packed together)   just that
+//   N=192 (grid; the fire's is 160), SEED=1
 //
 // The full run is about an hour on four cores. Needs gcc and ImageMagick.
 //
@@ -14,6 +15,10 @@
 //   m  how far what is there moves by the next frame, across and up (small)
 // and a table of how many metres across each frame is and where its middle
 // stands, so a frame a tenth of a second in is as sharp as the last.
+//
+// The fire's goes round and round: the simulation films a quarter as long again
+// as is kept, and that is faded into the beginning, so the last frame runs on
+// into the first.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -21,7 +26,9 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'client/js/render/explosionFilm.data.js');
-const KINDS = ['fuel', 'ground', 'air'];
+const FIRE_OUT = path.join(ROOT, 'client/js/render/fireFilm.data.js');
+const KINDS = ['fuel', 'ground', 'air', 'fire'];
+const only = process.env.ONLY ? process.env.ONLY.split(',') : KINDS;
 const FR = 64, P = 256, GRID = 8, MP = 32;
 const Q = +(process.env.QUALITY || 84);
 /** The brightest the fire is kept at, and the power it is stored to. */
@@ -34,8 +41,9 @@ if (!process.env.RAW) {
   const bin = path.join(work, 'sim');
   execFileSync('gcc', ['-O3', '-march=native', '-ffast-math', '-fopenmp', path.join(ROOT, 'build/explosion-sim.c'), '-o', bin, '-lm']);
   KINDS.forEach((k, i) => {
+    if (!only.includes(k)) return;
     fs.mkdirSync(path.join(work, `F${i}`), { recursive: true });
-    execFileSync(bin, [i, process.env.N || 192, FR, P, process.env.SEED || 1, path.join(work, `F${i}`)].map(String), { stdio: 'inherit' });
+    execFileSync(bin, [i, process.env.N || (k === 'fire' ? 160 : 192), FR, P, process.env.SEED || 1, path.join(work, `F${i}`)].map(String), { stdio: 'inherit' });
   });
 }
 
@@ -69,6 +77,8 @@ const jpeg = (buf, w, name, quality, to = w) => {
 
 const film = {}, sheets = {};
 KINDS.forEach((kind, ki) => {
+  if (!only.includes(kind)) return;
+  const loop = kind === 'fire', stands = loop || kind === 'ground';
   const dir = path.join(work, `F${ki}`);
   const [head, ...rows] = fs.readFileSync(path.join(dir, 'frames.txt'), 'utf8').trim().split('\n').map((l) => l.split(' ').map(Number));
   const [tend, pw] = head;
@@ -76,20 +86,24 @@ KINDS.forEach((kind, ki) => {
   const S = GRID * P, M = GRID * MP;
   const a = Buffer.alloc(S * S * 3), b = Buffer.alloc(S * S * 3), m = Buffer.alloc(M * M * 3, 128);
   for (let f = 0; f < FR; f++) {
-    const file = fs.readFileSync(path.join(dir, `f${String(f).padStart(3, '0')}.raw`));
-    const raw = new Float32Array(file.buffer, file.byteOffset, P * P * 8);
+    const read = (n) => { const file = fs.readFileSync(path.join(dir, `f${String(n).padStart(3, '0')}.raw`)); return new Float32Array(file.buffer.slice(file.byteOffset, file.byteOffset + P * P * 32)); };
+    const raw = read(f);
+    if (loop && f < rows.length - FR) {
+      const over = read(FR + f), u = (f + 0.5) / (rows.length - FR), k = u * u * (3 - 2 * u);
+      for (let q = 0; q < raw.length; q++) raw[q] = raw[q] * k + over[q] * (1 - k);
+    }
     const ch = (c, un) => Float32Array.from({ length: P * P }, (_, q) => (un ? raw[q * 8 + c] / Math.max(raw[q * 8], 0.02) : raw[q * 8 + c]));
     const al = ch(0), em = ch(1), [top, right, left, front] = [2, 3, 4, 5].map((c) => spread(ch(c, true), al, P));
     const ox = (f % GRID) * P, oy = Math.floor(f / GRID) * P;
     for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
       const q = y * P + x, o = ((oy + y) * S + ox + x) * 3;
       // Nothing at all at the frame's own edge, whatever is next to it on the sheet.
-      const e = Math.min(1, Math.min(x, P - 1 - x, y + (kind === 'ground' ? 0 : 0), kind === 'ground' ? 9 : P - 1 - y) / 4);
+      const e = Math.min(1, Math.min(x, P - 1 - x, y, stands ? 9 : P - 1 - y) / 4);
       a[o] = byte(al[q] * e); a[o + 1] = byte(Math.pow(Math.min(1, em[q] / EM), 1 / EP) * e); a[o + 2] = byte(Math.sqrt(top[q]));
       b[o] = byte(Math.sqrt(right[q])); b[o + 1] = byte(Math.sqrt(left[q])); b[o + 2] = byte(Math.sqrt(front[q]));
     }
     // How it moves: the gas's own way over the frame, less the frame's.
-    const [t0, E0, Y0] = rows[f], [t1, E1, Y1] = rows[Math.min(FR - 1, f + 1)], dt = t1 - t0;
+    const [t0, E0, Y0] = rows[f], [t1, E1, Y1] = rows[loop ? f + 1 : Math.min(FR - 1, f + 1)], dt = t1 - t0;
     const vx = spread(ch(6, true), al, P), vy = spread(ch(7, true), al, P), k = P / MP;
     for (let y = 0; y < MP; y++) for (let x = 0; x < MP; x++) {
       let sx = 0, sy = 0;
@@ -102,17 +116,22 @@ KINDS.forEach((kind, ki) => {
     }
   }
   const last = rows[FR - 1][1];
-  film[kind] = { tend, pow: pw, metres: +last.toFixed(2),
+  film[kind] = loop ? { tend: +rows[FR][0].toFixed(3), metres: +last.toFixed(2), mid: [+(rows[0][2] / last).toFixed(4)] } : { tend, pow: pw, metres: +last.toFixed(2),
     // Half its height and width, and how high its middle is, against the last frame's.
     size: rows.map((r) => +(r[1] / last).toFixed(4)), mid: rows.map((r) => +(r[2] / last).toFixed(4)) };
   sheets[kind] = { a: jpeg(a, S, `${kind}-a`, Q), b: jpeg(b, S, `${kind}-b`, Q, S / 2), m: jpeg(m, M, `${kind}-m`, 95) };
   console.log(kind, Object.entries(sheets[kind]).map(([n, j]) => `${n} ${(j.length / 1024).toFixed(0)}k`).join(' '), `metres ${last.toFixed(1)}`);
 });
-fs.writeFileSync(OUT, `// Generated by build/prepare-explosions.mjs from the gas simulation in
+const write = (out, kinds) => {
+  if (!kinds.every((k) => sheets[k])) return;
+  fs.writeFileSync(out, `// Generated by build/prepare-explosions.mjs from the gas simulation in
 // build/explosion-sim.c. Do not hand-edit -- regenerate instead.
-export const FILM = ${JSON.stringify({ grid: GRID, frames: FR, em: EM, ep: EP, mv: MV, kinds: film })};
+export const FILM = ${JSON.stringify({ grid: GRID, frames: FR, em: EM, ep: EP, mv: MV, kinds: Object.fromEntries(kinds.map((k) => [k, film[k]])) })};
 export const SHEETS = {
-${KINDS.map((k) => `  ${k}: { ${Object.entries(sheets[k]).map(([n, j]) => `${n}: "data:image/jpeg;base64,${j.toString('base64')}"`).join(',\n    ')} },`).join('\n')}
+${kinds.map((k) => `  ${k}: { ${Object.entries(sheets[k]).map(([n, j]) => `${n}: "data:image/jpeg;base64,${j.toString('base64')}"`).join(',\n    ')} },`).join('\n')}
 };
 `);
-console.log('wrote', OUT, `${(fs.statSync(OUT).size / 1048576).toFixed(1)} MB`);
+  console.log('wrote', out, `${(fs.statSync(out).size / 1048576).toFixed(1)} MB`);
+};
+write(OUT, ['fuel', 'ground', 'air']);
+write(FIRE_OUT, ['fire']);

@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><script type="module">
 // An explosion as the game draws it, stepped to given moments and laid side
-// by side. ?what=ship|hit|magazine|air|flak|impact|armed|deck&t=0.1,0.5,1,3&scale=1
+// by side. ?what=fire|ship|hit|magazine|air|flak|impact|armed|deck&t=0.1,0.5,1,3&scale=1
 //   ship=<id> stands one under it; dist, el, az the camera; night=1; w, h of one
 //   picture, cols of them to a row; k how much the preset throws (particles).
 import * as THREE from '/vendor/three.module.js';
@@ -22,17 +22,22 @@ try {
   scene.add(new THREE.HemisphereLight(0xc4d2dd, 0x3a4852, night ? 0.12 : 1.45));
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.MeshLambertMaterial({ color: 0x33505f }));
   sea.rotation.x = -Math.PI / 2; scene.add(sea);
-  let deck = 6;
+  let deck = 6, view = null;
   if (q.get('ship')) {
     const ships = await import('/client/js/render/ships.js');
     const { ShipView } = await import('/client/js/render/scene.js');
     const { freeboardOf } = await import('/shared/sim.js');
     const { SHIP_CLASSES } = await import('/shared/ships.js');
     if (ships.loadShips) await ships.loadShips([q.get('ship')]);
-    new ShipView(scene, q.get('ship'), 0, false);
+    view = new ShipView(scene, q.get('ship'), 0, false); view.group.updateMatrixWorld(true);
     deck = freeboardOf(SHIP_CLASSES[q.get('ship')]);
   }
+  const { Flames } = await import('/client/js/render/flames.js');
   const fx = new Effects(scene, num('k', 1.7)), B = new ExplosionSystem(scene, {});
+  if (view) fx.pieces.ships = () => [view];
+  const F = new Flames(scene, num('k', 1.7)); F.effects = fx; F.wind = { x: num('wx', 5), z: 2 };
+  // what=fire: burning from the beginning, `heat` hard, over `span` metres, at x, y and z (and more, in fires=x,y,z,span,heat;...)
+  const fires = (q.get('fires') || `${num('x', 0)},${q.has('y') ? num('y', 0) : ''},${num('z', 0)},${num('span', 20)},${num('heat', 0.9)}`).split(';').map((r) => r.split(','));
   fx.bursts = B; fx.wind = B.wind = { x: num('wx', 5), z: 2 };
   const cam = new THREE.PerspectiveCamera(num('fov', 50), W / H, 1, 40000);
   const dist = num('dist', 120), el = num('el', 8) * Math.PI / 180, az = num('az', 90) * Math.PI / 180, z0 = num('z', 0), ty = num('ty', dist * 0.14);
@@ -47,6 +52,7 @@ try {
   B.cards.length = 0;
   const y = num('y', what === 'air' || what === 'flak' ? 60 : deck);
   const go = {
+    fire: () => {},
     ship: () => { B.blast(0, y, z0, { size: 5 + 7 * scale, power: 0.2 + scale / 2.5 }); fx.burstLight(0, y + 3, z0, 5 + 7 * scale); fx.burstRemains(0, y, z0, scale); },
     hit: () => fx.hit(0, y, z0, 'he', num('cal', 127)), deck: () => fx.explosion(0, y, z0, scale), magazine: () => fx.magazine(0, y, z0, scale),
     air: () => fx.explosion(0, y, z0, scale, { x: 0, y: -8, z: 95 }), flak: () => { for (let i = 0; i < 9; i++) fx.later(i * 0.25, () => fx.flakBurst((i % 3 - 1) * 26, y + (i * 17) % 40, z0 + ((i * 31) % 90) - 45, num('cal', 127))); },
@@ -57,7 +63,7 @@ try {
   window.__peak = 0;
   while (i < times.length) {
     const dt = Math.min(1 / 30, times[i] - t);
-    if (dt > 1e-6) { t += dt; fx.update(dt, cam); B.update(dt, cam); window.__peak = Math.max(window.__peak, B.live.length); }
+    if (dt > 1e-6) { t += dt; if (what === 'fire') fires.forEach(([a, b, c, sp, h], n) => F.at(`f${n}`, +a, b === '' ? deck : +b, +c, +h, +sp)); fx.update(dt, cam); B.update(dt, cam); F.update(dt, cam); window.__peak = Math.max(window.__peak, B.live.length); }
     if (t >= times[i] - 1e-6) {
       const cx = i % cols, cy = rows - 1 - Math.floor(i / cols);
       R.setViewport(cx * W, cy * H, W, H); R.setScissor(cx * W, cy * H, W, H); R.clear(); R.render(scene, cam); i++;

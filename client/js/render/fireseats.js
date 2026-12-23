@@ -11,6 +11,7 @@
 // her, and the fire stands on what it meets -- her deck over a compartment
 // below, her decks and platforms for her superstructure. They are kept in her
 // own frame, so the fire goes with her as she rolls, settles and steams.
+// Where she has been torn open over it, it burns out of the hole (holeSeats).
 
 import * as THREE from '../../../vendor/three.module.js';
 
@@ -87,4 +88,25 @@ export function fireSeats(view, cls, sec, fb) {
     seats.push({ x, y: y - 0.3, z, span });
   }
   return seats;
+}
+
+/**
+ * And where she was hit: fire comes out of the holes in her before it comes
+ * through her decks. The mouths of the biggest two torn open over compartment
+ * `sec` and clear of the sea, each no wider than the hole feeds it.
+ */
+export function holeSeats(view, cls, sec, fb) {
+  const list = view.holes ? view.holes.list : [];
+  const half = cls.hull.length / 2, works = sec.from === null;
+  const out = [];
+  for (const [x, y, z, r, nx, ny, nz] of list) {
+    if (!(r > 0.6) || y - r * 0.5 < 1.8) continue;
+    if (works ? y < fb + 1.5 : y >= fb + 1.5 || z < sec.from * half || z > sec.to * half) continue;
+    // (Two shells into one place are one fire.)
+    if (out.some((s) => Math.hypot(s.x - x, s.y - y, s.z - z) < 4 + r)) continue;
+    // Out of the mouth of it, from the foot of the hole up.
+    const o = Math.min(0.8, r * 0.3);
+    out.push({ x: x + nx * o, y: y + ny * o - (1 - Math.abs(ny)) * r * 0.45, z: z + nz * o, span: Math.max(3, Math.min(14, r * 3.4)), r });
+  }
+  return out.sort((a, b) => b.r - a.r).slice(0, 2);
 }

@@ -1326,296 +1326,6 @@ export class Plating {
   }
 
   /**
-   * Her plating cut finer round a point, so it has the pieces to crumple in.
-   *
-   * She is built with her plates cut to a couple of square metres -- enough
-   * to be holed anywhere, far too coarse to buckle: a dent in them was a few
-   * flat facets. So where she is struck, before she is bent, every piece of
-   * her plating within `R` of (x, y, z) (and within `T` of the plate, either
-   * side) is split by midpoints until no edge is longer than `edge`. Nothing
-   * is added to her and nothing taken away: each triangle keeps its own slot
-   * and its children go on the end of her buffers, every corner welded to
-   * its neighbours (midpoints are kept per buffer, so the next hit beside
-   * this one splits the shared edge at the same point). `skip(part, t)`
-   * leaves a triangle whole (a fitting, which is shed by its own slots).
-   *
-   * Returns, per buffer, the first new triangle and the corners on the edge
-   * of what was split ({ part, from, pins }): a corner made on an edge shared
-   * with plating that was not split must not move, or the plate tears open
-   * along the seam.
-   */
-  densify(x, y, z, R, edge, { skip = null, cap = 24000, n = null, T = Infinity, grade = 0 } = {}) {
-    const out = [];
-    const R2 = (R + 0.3) * (R + 0.3);
-    const e2 = edge * edge;
-    let budget = cap;
-    // Where a corner stands: her model's plates meet in seams (paints, flat
-    // shading, separate pieces) on corners of their own, so a side is known
-    // by where its ends stand, not by their numbers.
-    const spot = posKey;
-    // A side, by its ends: smaller end -> the other ends it meets.
-    const outer = new Map();
-    const isOuter = (p, q) => { const l = outer.get(p < q ? p : q); return !!l && l.has(p < q ? q : p); };
-    // What is cut, in every buffer, first: a side shared with plating that
-    // is not cut (in this buffer or the next) stays whole, so no seam opens.
-    const plan = [];
-    for (const part of this.parts) {
-      if (z + R + 20 < part.minZ || z - R - 20 > part.maxZ) continue;
-      const geo = part.mesh.geometry;
-      const ia0 = part.idx.array;
-      const pa0 = geo.attributes.position.array;
-      const lo = Math.max(0, Math.floor((z - R - 20 - part.minZ) / BUCKET));
-      const hi = Math.min(part.buckets.length - 1, Math.floor((z + R + 20 - part.minZ) / BUCKET));
-      // Whether a side of a triangle passes within reach: a long sliver of
-      // her side whose corners are all far off still runs through the hit.
-      const near = (v, w) => {
-        const o = v * 3, q = w * 3;
-        const ex = pa0[q] - pa0[o], ey = pa0[q + 1] - pa0[o + 1], ez = pa0[q + 2] - pa0[o + 2];
-        const l2 = ex * ex + ey * ey + ez * ez;
-        let t = l2 > 0 ? ((x - pa0[o]) * ex + (y - pa0[o + 1]) * ey + (z - pa0[o + 2]) * ez) / l2 : 0;
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        const dx = pa0[o] + ex * t - x, dy = pa0[o + 1] + ey * t - y, dz = pa0[o + 2] + ez * t - z;
-        if (n) {
-          const off = dx * n[0] + dy * n[1] + dz * n[2];
-          if (off > T || off < -T) return false;
-          return dx * dx + dy * dy + dz * dz - off * off < R2;
-        }
-        return dx * dx + dy * dy + dz * dz < R2;
-      };
-      const pick = [];
-      for (let b = lo; b <= hi; b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (const t of list) {
-          if (part.dead[t] || t >= part.count) continue;
-          const o = t * 3;
-          const a = ia0[o], bb = ia0[o + 1], c = ia0[o + 2];
-          if (a === bb && a === c) continue;
-          if (!near(a, bb) && !near(bb, c) && !near(c, a)) continue;
-          if (skip && skip(part, t)) continue;
-          pick.push(t);
-        }
-      }
-      plan.push({ part, pick, lo, hi });
-    }
-    // Only ends a picked triangle has can be on a side it shares.
-    const ends = new Set();
-    for (const { part, pick } of plan) {
-      const ia0 = part.idx.array;
-      const pa0 = part.mesh.geometry.attributes.position.array;
-      for (const t of pick) for (let k = 0; k < 3; k++) ends.add(spot(pa0, ia0[t * 3 + k] * 3));
-    }
-    const addSide = (p, q) => {
-      if (!ends.has(p) || !ends.has(q)) return;
-      const a = p < q ? p : q, b = p < q ? q : p;
-      let l = outer.get(a);
-      if (!l) outer.set(a, (l = new Set()));
-      l.add(b);
-    };
-    for (const { part, pick, lo, hi } of plan) {
-      const ia0 = part.idx.array;
-      const pa0 = part.mesh.geometry.attributes.position.array;
-      const inPick = new Set(pick);
-      for (let b = Math.max(0, lo - 1); b <= Math.min(part.buckets.length - 1, hi + 1); b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (const t of list) {
-          if (inPick.has(t) || part.dead[t] || t >= part.count) continue;
-          const o = t * 3;
-          const k0 = spot(pa0, ia0[o] * 3), k1 = spot(pa0, ia0[o + 1] * 3), k2 = spot(pa0, ia0[o + 2] * 3);
-          addSide(k0, k1); addSide(k1, k2); addSide(k2, k0);
-        }
-      }
-    }
-    for (const { part, pick } of plan) {
-      if (budget <= 0) break;
-      if (!pick.length) continue;
-      const geo = part.mesh.geometry;
-      const ia0 = part.idx.array;
-      // Corners, as working arrays; every attribute she has goes through.
-      const attrs = [];
-      for (const name of Object.keys(geo.attributes)) {
-        const A = geo.attributes[name];
-        if (A.isInterleavedBufferAttribute) continue;
-        attrs.push({ name, A, w: A.itemSize, add: [] });
-      }
-      let nv = part.vused || geo.attributes.position.count;
-      const v0 = nv;
-      const mids = part.mids || (part.mids = new Map());
-      const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
-      const get = (A, v, j) => (v < v0 ? A.A.array[v * A.w + j] : A.add[(v - v0) * A.w + j]);
-      const P = attrs.find((q) => q.name === 'position');
-      const px = (v, j) => get(P, v, j);
-      const midpoint = (a, b) => {
-        const k = key(a, b);
-        const had = mids.get(k);
-        if (had !== undefined && had < nv) return had;
-        for (const A of attrs) {
-          for (let j = 0; j < A.w; j++) A.add.push((get(A, a, j) + get(A, b, j)) / 2);
-          if (A.name === 'normal') {
-            const o = A.add.length - 3;
-            const l = Math.hypot(A.add[o], A.add[o + 1], A.add[o + 2]) || 1;
-            A.add[o] /= l; A.add[o + 1] /= l; A.add[o + 2] /= l;
-          }
-        }
-        mids.set(k, nv);
-        return nv++;
-      };
-      // An edge is cut in two where it is longer than `edge` and its middle
-      // lies inside the reach: decided by the edge, so the two triangles that
-      // share it always agree and no crack opens between them.
-      const want = (a, b) => {
-        const ax = px(a, 0), ay = px(a, 1), az = px(a, 2), bx = px(b, 0), by = px(b, 1), bz = px(b, 2);
-        const dx = ax - bx, dy = ay - by, dz = az - bz;
-        const l2 = dx * dx + dy * dy + dz * dz;
-        if (l2 <= e2) return false;
-        // The nearest point of the edge to the middle of it all: a long
-        // strip of her side passing through is cut where it passes.
-        let tt = ((x - bx) * (ax - bx) + (y - by) * (ay - by) + (z - bz) * (az - bz)) / l2;
-        tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
-        const mx = bx + (ax - bx) * tt - x, my = by + (ay - by) * tt - y, mz = bz + (az - bz) * tt - z;
-        let d2 = mx * mx + my * my + mz * mz;
-        if (n) {
-          const off = mx * n[0] + my * n[1] + mz * n[2];
-          if (off > T || off < -T) return false;
-          d2 -= off * off;
-        }
-        if (d2 >= R * R) return false;
-        // Finest where it is bent hardest, coarser further out (`grade`).
-        if (grade > 0) {
-          const g = Math.max(1, Math.sqrt(Math.max(0, d2)) / grade);
-          return l2 > e2 * g * g;
-        }
-        return true;
-      };
-      const spotOf = new Map();
-      const sp = (v) => {
-        let k = spotOf.get(v);
-        if (k === undefined) spotOf.set(v, (k = posKeyOf(px(v, 0), px(v, 1), px(v, 2))));
-        return k;
-      };
-      let tris = [];
-      let home = [];
-      for (const t of pick) { const o = t * 3; tris.push(ia0[o], ia0[o + 1], ia0[o + 2]); home.push(t); }
-      const pins = new Set();
-      const doneT = [], doneH = [];
-      for (let pass = 0; pass < 8 && budget > 0; pass++) {
-        // This pass's edges to cut, each once.
-        const cut = new Map();
-        for (let i = 0; i < tris.length; i += 3) {
-          for (let k = 0; k < 3; k++) {
-            const p = tris[i + k], q = tris[i + (k + 1) % 3];
-            const kk = key(p, q);
-            if (cut.has(kk)) continue;
-            cut.set(kk, isOuter(sp(p), sp(q)) || !want(p, q) ? -1 : -2);
-          }
-        }
-        let any = false;
-        const next = [], nh = [];
-        const mid = (p, q) => {
-          const kk = key(p, q);
-          const m = cut.get(kk);
-          if (m === undefined || m === -1) return -1;
-          if (m >= 0) return m;
-          if (budget <= 0) { cut.set(kk, -1); return -1; }
-          const v = midpoint(p, q);
-          cut.set(kk, v);
-          return v;
-        };
-        for (let i = 0; i < tris.length; i += 3) {
-          const h = home[i / 3];
-          let A = tris[i], B = tris[i + 1], C = tris[i + 2];
-          let ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
-          const nc = (ab >= 0) + (bc >= 0) + (ca >= 0);
-          // A triangle none of whose sides is cut now never will be (each
-          // side is judged by where its ends are, and they do not move): it
-          // is done, and not looked at again.
-          if (!nc) { doneT.push(A, B, C); doneH.push(h); continue; }
-          any = true;
-          budget -= nc;
-          if (nc === 3) {
-            next.push(A, ab, ca, ab, B, bc, ca, bc, C, ab, bc, ca);
-            nh.push(h, -1, -1, -1);
-            continue;
-          }
-          // Turned so the cut (or the first of two) is on A-B.
-          for (let r = 0; r < 3 && !(ab >= 0 && (nc === 1 || bc >= 0)); r++) {
-            [A, B, C] = [B, C, A];
-            [ab, bc, ca] = [bc, ca, ab];
-          }
-          if (nc === 1) {
-            next.push(A, ab, C, ab, B, C);
-            nh.push(h, -1);
-          } else {
-            next.push(ab, B, bc, A, ab, bc, A, bc, C);
-            nh.push(h, -1, -1);
-          }
-        }
-        tris = next;
-        home = nh;
-        if (!any) break;
-      }
-      for (let i = 0; i < doneT.length; i++) tris.push(doneT[i]);
-      for (let i = 0; i < doneH.length; i++) home.push(doneH[i]);
-      const added = nv - v0;
-      // Each picked triangle keeps its slot (its first child); the rest go on
-      // the end. (Written once the buffer has grown: its index may have had to
-      // widen to name the new corners.)
-      const extra = [];
-      const slots = [];
-      const used = new Set();
-      for (let i = 0; i < home.length; i++) {
-        const t = home[i];
-        if (t >= 0 && !used.has(t)) { used.add(t); slots.push(t, tris[i * 3], tris[i * 3 + 1], tris[i * 3 + 2]); }
-        else extra.push(tris[i * 3], tris[i * 3 + 1], tris[i * 3 + 2]);
-      }
-      if (!added && !extra.length) { flush(part, 0, part.count * 3); continue; }
-      const from = part.count;
-      this.grow(part, added, extra.length / 3, attrs);
-      const ia = part.idx.array;
-      { const vs = []; for (let i = 0; i < tris.length; i++) vs.push(tris[i]); this.lock(part, vs); }
-      for (let i = 0; i < slots.length; i += 4) { const o = slots[i] * 3; ia[o] = slots[i + 1]; ia[o + 1] = slots[i + 2]; ia[o + 2] = slots[i + 3]; }
-      // Slots whose first child went elsewhere (it never does, but safely).
-      for (const t of pick) if (!used.has(t)) { const o = t * 3; ia[o + 1] = ia[o]; ia[o + 2] = ia[o]; }
-      ia.set(extra, from * 3);
-      // Where each triangle is, and which bucket it is filed in.
-      const pa = part.mesh.geometry.attributes.position.array;
-      const recent = (t) => {
-        const o = t * 3;
-        const A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
-        part.cent[o] = (pa[A] + pa[B] + pa[C]) / 3;
-        part.cent[o + 1] = (pa[A + 1] + pa[B + 1] + pa[C + 1]) / 3;
-        part.cent[o + 2] = (pa[A + 2] + pa[B + 2] + pa[C + 2]) / 3;
-      };
-      // A slot cut down to its first child is filed again where that child is
-      // (a long sliver's slot was filed by its middle, metres away).
-      const nb = part.buckets.length;
-      const binOf = (t) => Math.max(0, Math.min(nb - 1, Math.floor((part.cent[t * 3 + 2] - part.minZ) / BUCKET)));
-      const away = new Map();   // bucket -> slots leaving it
-      for (const t of pick) {
-        const b0 = binOf(t);
-        recent(t);
-        const b1 = binOf(t);
-        if (b1 === b0) continue;
-        let l = away.get(b0);
-        if (!l) away.set(b0, (l = new Set()));
-        l.add(t);
-        (part.buckets[b1] || (part.buckets[b1] = [])).push(t);
-      }
-      for (const [b0, l] of away) if (part.buckets[b0]) part.buckets[b0] = part.buckets[b0].filter((t) => !l.has(t));
-      for (let t = from; t < part.count; t++) {
-        recent(t);
-        const bk = Math.max(0, Math.min(nb - 1, Math.floor((part.cent[t * 3 + 2] - part.minZ) / BUCKET)));
-        (part.buckets[bk] || (part.buckets[bk] = [])).push(t);
-      }
-      flush(part, 0, part.count * 3);
-      this.total += part.count - from;
-      out.push({ part, from, pins, picked: pick, v0 });
-    }
-    return out;
-  }
-
-  /**
    * Corners of hers that other corners now hang off (a side split at its
    * middle, a corner copied where a tear ran through it): moving them alone
    * opens her up, so the old piece-by-piece dent (pieces.js) leaves them be.
@@ -1692,6 +1402,78 @@ export class Plating {
       geo.userData.fair = f;
     }
     if (this.onGrow) this.onGrow(part, part.count - nt);
+  }
+
+  /**
+   * What `press` (platefit.js) made of her triangles written into her buffers:
+   * each keeps its own slot for its first piece, and the rest of its pieces go
+   * on the end. Every one of them is a piece of a triangle of hers.
+   */
+  put(work) {
+    let n = 0;
+    for (const [part, A] of work) {
+      if (!A.slots.length) continue;
+      const from = part.count;
+      this.grow(part, A.nv - A.v0, A.extra.length / 3, A.attrs);
+      const ia = part.idx.array;
+      for (let i = 0; i < A.slots.length; i += 4) { const o = A.slots[i] * 3; ia[o] = A.slots[i + 1]; ia[o + 1] = A.slots[i + 2]; ia[o + 2] = A.slots[i + 3]; }
+      ia.set(A.extra, from * 3);
+      const vs = [];
+      for (let v = A.v0; v < A.nv; v++) vs.push(v);
+      this.lock(part, vs);
+      const pa = part.mesh.geometry.attributes.position.array;
+      const nb = part.buckets.length;
+      const mid = (t) => {
+        const o = t * 3, a = ia[o] * 3, b = ia[o + 1] * 3, c = ia[o + 2] * 3;
+        part.cent[o] = (pa[a] + pa[b] + pa[c]) / 3;
+        part.cent[o + 1] = (pa[a + 1] + pa[b + 1] + pa[c + 1]) / 3;
+        part.cent[o + 2] = (pa[a + 2] + pa[b + 2] + pa[c + 2]) / 3;
+      };
+      const bin = (t) => Math.max(0, Math.min(nb - 1, Math.floor((part.cent[t * 3 + 2] - part.minZ) / BUCKET)));
+      const away = new Map();
+      for (let i = 0; i < A.slots.length; i += 4) {
+        const t = A.slots[i], b0 = bin(t);
+        mid(t);
+        const b1 = bin(t);
+        if (b1 === b0) continue;
+        let l = away.get(b0);
+        if (!l) away.set(b0, (l = new Set()));
+        l.add(t);
+        (part.buckets[b1] || (part.buckets[b1] = [])).push(t);
+      }
+      for (const [b0, l] of away) if (part.buckets[b0]) part.buckets[b0] = part.buckets[b0].filter((t) => !l.has(t));
+      for (let t = from; t < part.count; t++) {
+        mid(t);
+        const b = bin(t);
+        (part.buckets[b] || (part.buckets[b] = [])).push(t);
+      }
+      flush(part, 0, part.count * 3);
+      const col = part.mesh.geometry.attributes.color;
+      if (col && A.soot.length) {
+        const soil = sooted(part.mesh.geometry);
+        const S = part.mesh.geometry.userData.soot;
+        const ca = col.array;
+        for (let v = A.v0; v < A.nv; v++) { S.level[v] = 255; S.paint[v * 3] = ca[v * 3]; S.paint[v * 3 + 1] = ca[v * 3 + 1]; S.paint[v * 3 + 2] = ca[v * 3 + 2]; }
+        for (let i = 0; i < A.soot.length; i++) if (A.soot[i] < 0.995) soil(A.v0 + i, Math.max(0, Math.round(A.soot[i] * 255)));
+        if (col.addUpdateRange) col.addUpdateRange(A.v0 * col.itemSize, A.soot.length * col.itemSize);
+        col.needsUpdate = true;
+      }
+      if (this.parts.includes(part)) this.total += part.count - from;
+      n += part.count - from;
+    }
+    return n;
+  }
+
+  /** What is inside her, filed as her plating is, so a blow that drives her side in drives it in too. */
+  get inner() {
+    if (this.within) return this.within;
+    this.within = [];
+    for (const child of this.group.children) {
+      if (!child.isMesh || !child.geometry || !child.geometry.index || child.userData.mergeKey !== 'in') continue;
+      const part = buildPart(child, 'in', Infinity);
+      if (part) this.within.push(part);
+    }
+    return this.within;
   }
 
   /** The faces of her cut edges, made when first wanted. */

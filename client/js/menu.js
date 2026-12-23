@@ -211,6 +211,7 @@ export class TitleScene {
 
     // -- the battle's effects ------------------------------------------------
     this.effects = new Effects(this.scene, q.particles);
+    this.effects.pieces.ocean = this.ocean;
     this.bursts = new ExplosionSystem(this.scene, { film: filmScale(q) });
     this.effects.bursts = this.bursts;
     this.bursts.remains = (x, y, z, k) => this.effects.burstRemains(x, y, z, k);
@@ -219,6 +220,7 @@ export class TitleScene {
     this.effects.splashes.setAtmosphere({ preset: 'day', overcast: 0.25, sunDir: SUN });
     this.effects.blasts.setAtmosphere({ preset: 'day', overcast: 0.25, sunDir: SUN, wind: { x: -4, z: 2 } });
     this.flames = new Flames(this.scene, q.particles);
+    this.flames.effects = this.effects;
     this.flames.wind.x = -4;
     this.flames.wind.z = 2;
     this.flak = new Flak(this.scene, 1400);
@@ -306,7 +308,7 @@ export class TitleScene {
   }
 
   smokeMats() {
-    return [this.flames?.puffMat, this.effects?.trails?.mat, this.effects?.air?.mat];
+    return [this.effects?.trails?.mat, this.effects?.air?.mat];
   }
 
   /** What throws a shadow: everything on the water but the sea and the sky. */
@@ -467,7 +469,7 @@ export class TitleScene {
     this.ocean.update(dt, eye);
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
-    this.flames.update(dt);
+    this.flames.update(dt, this.camera);
     this.flak.update(dt, this.camera);
     this.bombs.update(dt, this.camera);
   }

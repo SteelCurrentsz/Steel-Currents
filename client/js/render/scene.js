@@ -37,7 +37,6 @@ import { RUDDER_MAX } from './sternGear.js';
 import { Crumple } from './crumple.js';
 import { ShipFall } from './shipfall.js';
 import { Wreckage } from './wreckage.js';
-import { Debris } from './debris.js';
 import { Breakers } from './breakers.js';
 import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
@@ -1890,23 +1889,22 @@ export class ShipView {
     // Her own stem driven into something: her bow (or her stern, going
     // astern) crushed back on itself, concertina'd, twisted and dropped.
     if (this.crumple && (what === 'smash' || what === 'dent') && Math.abs(z) > half * 0.55) {
-      this.crumple.crush(Math.sign(z), Math.min(half * 0.2, Math.max(0.6, r * 1.2)), seed);
+      const went = this.crumple.crush(Math.sign(z), Math.min(half * 0.2, Math.max(0.6, r * 1.2)), seed);
+      if (went > 0) {
+        this.opened(x, y, z, r);
+        if (this.fall) this.fall.poke(x, y, z, r * 1.5);
+        return went;
+      }
     }
     // The plate round where she was struck stoved in and creased.
     const near = this.plating.nearest(x, y, z, Math.max(7, r * 3));
     const thick = near ? this.plateAt(near[1], near[2], near[4]) : 0.02;
-    if (near && this.crumple) {
-      this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.2,
-        { out: false, thick, seed, power: 1.5 });
-    }
-    // And her side torn open: not cut away, but split into tongues of her
-    // own plate from where she was struck, bent in and hanging.
-    let went = 0;
-    if (near && this.crumple) {
-      went = this.plating.punch(near[0], near[1], near[2], r * 0.3, 0);
-      went += this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.15,
-        { out: false, thick, seed: seed + 3, power: 1.3, core: r * 0.3, down: this.localDown() });
-    }
+    // Her side driven in and torn open: not cut away, but split into tongues
+    // of her own plate from where she was struck, bent in and hanging.
+    const went = near && this.crumple ? this.crumple.blow([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.1, {
+      thick: Math.min(thick, 0.1), seed: seed + 3, power: 1.15, depth: r * 0.65,
+      limit: Math.max(1, this.cls.hull.beam * 0.3), soot: 0.2,
+    }) : 0;
     if (went > 0) this.opened(x, y, z, r);
     if (this.fall) this.fall.poke(x, y, z, r * 1.5);
     return went;
@@ -2079,32 +2077,28 @@ export class ShipView {
     const side = this.sidePlate(px, py, pz);
     if (side) [px, py, pz] = side;
     if (this.fall) this.fall.before();
-    // The plate round it buckled by the blow first -- dished, creased,
-    // dragged toward the hole -- so what is cut out is cut out of bent steel.
     const near = this.plating.nearest(px, py, pz, Math.max(7, r * 3));
+    if (!near) return 0;
     const out = how === 'out';
-    const seed = seedAt(px, py, pz);
-    let thick = 0.02;
-    if (near && this.crumple) {
-      thick = this.plateAt(near[1], near[2], near[4]);
-      this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r,
-        { out, thick, seed, power: 1 + Math.min(1, power * 0.1) });
+    const thick = this.plateAt(near[1], near[2], near[4]);
+    // Her side driven in, rucked up, torn from the middle and laid back in
+    // tongues: every scrap of it still hers and still fast to her.
+    const went = this.crumple ? this.crumple.blow([px, py, pz], [near[3], near[4], near[5]], r, {
+      out, thick: Math.min(thick, 0.1), seed: seedAt(px, py, pz), power: 1 + Math.min(1, power * 0.1),
+      depth: r * 0.6, limit: Math.max(1, this.cls.hull.beam * 0.3), soot: 0.45,
+    }) : 0;
+    if (went > 0) {
+      this.opened(px, py, pz, r);
+      if (this.fall) this.fall.poke(px, py, pz, r);
+      return went;
     }
-    // The hole: its middle blown away, and the rest of the steel that was in
-    // it not gone but torn into tongues of her own plate from the middle out
-    // and bent back off it (see crumple.js).
-    const core = r * 0.4;
-    let went = this.plating.punch(px, py, pz, core, soft);
-    if (near && this.crumple) {
-      went += this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.1, {
-        out, thick, seed, power: 1.2, core, down: this.localDown(),
-      });
+    // A device that has lost its graphics once has no marks made on her
+    // plating (see gpusafe.js): there the plate is only taken out.
+    if (!GPU.marks) {
+      const cut = this.plating.punch(px, py, pz, r, soft);
+      if (cut > 0) this.opened(px, py, pz, r);
+      return cut;
     }
-    // But what was standing on the plating that has gone has nothing under
-    // it now, and it does not hang there: it falls.
-    if (went > 0) this.dropUnsupported(px, py, pz, r);
-    if (went > 0) this.opened(px, py, pz, r);
-    if (went > 0 && this.fall) this.fall.poke(px, py, pz, r);
     return went;
   }
 
@@ -2258,7 +2252,6 @@ export class ShipView {
         // opening, longer one way than the other.
         const r = Math.max(2.2, holeRadius('citadel', ev.cal) * 0.6);
         this.holeAt(x, y, z, r, dir, thick, 'in', 1, on);
-        this.plating.tear(x, y, z, r * 0.8, seed);
         return;
       }
       default:
@@ -2304,36 +2297,21 @@ export class ShipView {
     if (this.fall) this.fall.before();
     const out = how === 'out';
     const seed = seedAt(cx, cy, cz);
-    // How deep her shader cuts the hole (the buckle is kept inside it).
-    const slab = Math.max(0.9, r * 0.6) + Math.max(0.012, thick);
-    const old = this.holes
-      ? this.holes.add(cx, cy, cz, r, nx, ny, nz, Math.max(0.012, thick)) : null;
-    const hole = this.holes ? this.holes.list[this.holes.list.length - 1] : null;
-    // The plate round it buckled: pushed in by a round that came in from
-    // outside, blown up and out by a burst under it, creased either way (see
-    // crumple.js). Inside the hole it is kept inside the slab her shader
-    // cuts, so the plate that is meant to be gone does not come back out.
-    if (this.crumple) {
-      this.crumple.buckle([cx, cy, cz], [nx, ny, nz], r,
-        { out, thick, seed, power, limit: slab * 0.6, keepIn: hole });
+    // Her plate holed and torn open: driven in by a round that came in from
+    // outside, blown up and out by a burst under it, and laid back in tongues
+    // of itself. All of it hers, and all of it still fast to her.
+    const went = this.crumple ? this.crumple.blow([cx, cy, cz], [nx, ny, nz], r, {
+      out, thick: Math.min(thick, 0.12), seed, power: clamp(0.85 + power * 0.15, 0.85, 1.4),
+      depth: r * (out ? 0.55 : 0.5), way: dir, soot: out ? 0.7 : 0.5,
+      limit: Math.max(0.8, this.cls.hull.beam * 0.25),
+    }) : 0;
+    if (!went && !GPU.marks) this.plating.punch(cx, cy, cz, r, 0.45);
+    else if (!went) {
+      // Nothing there with a face to bend (a rod, a bracket): it is marked,
+      // and that is where she was hit.
+      this.plating.mark(cx, cy, cz, 'dent', dir, Math.max(0.2, r / 5), seed, [cx, cy, cz, nx, ny, nz]);
+      if (this.holes) this.holes.open(cx, cy, cz, r, nx, ny, nz, thick);
     }
-    // Then its edge: torn and bent, and as thick as she is there (see Walls
-    // in plating.js).
-    if (this.holes) this.plating.ring(hole);
-    // One that has dropped out of what her shaders hold is cut out of her
-    // the old way, so it stays a hole.
-    if (old) {
-      this.plating.unring(old);
-      this.plating.punch(old[0], old[1], old[2], old[3], 0.45);
-    }
-    if (!this.holes) this.plating.punch(x, y, z, r, 0.45);
-    // And her plate round it torn into tongues of itself and folded back off
-    // its edge -- in, or up and over (see crumple.js).
-    if (this.crumple) {
-      this.crumple.tear([cx, cy, cz], [nx, ny, nz], r,
-        { out, thick, seed, hole, power, down: this.localDown() });
-    }
-    this.dropUnsupported(cx, cy, cz, r);
     this.opened(cx, cy, cz, r, [nx, ny, nz]);
     if (this.fall) this.fall.poke(cx, cy, cz, r);
     return 1;
@@ -2406,7 +2384,8 @@ export class ShipView {
   dentPlate(on, r, seed) {
     if (!on || !this.crumple || !GPU.marks) return;
     if (this.fall) this.fall.before();
-    this.crumple.buckle(on.slice(0, 3), on.slice(3, 6), Math.max(1.2, r), { out: false, thick: 0.02, seed, power: 1.5 });
+    const R = Math.max(1.2, r);
+    this.crumple.blow(on.slice(0, 3), on.slice(3, 6), R, { thick: 0.02, seed, depth: R * 0.32, zone: R * 1.9, arms: 0, soot: 0.45, inside: false });
   }
 
   /**
@@ -2788,18 +2767,8 @@ export class ShipView {
         const u = ((i * 0.3819660 + 0.17) % 1) * 2 - 1;
         const z = u * half * 0.55;
         const y = fb + 2 + (top - fb - 4) * ((i * 0.7548776) % 1);
-        // Torn out of her rather than cut by the hole shader, which would
-        // put the plate back in its own paint and take the char off it.
         const near = this.plating.nearest(side * beam * 0.5, y, z, 8);
-        if (near) {
-          const r = 1.4 + 2.6 * k;
-          if (this.fall) this.fall.before();
-          if (this.plating.punch(near[0], near[1], near[2], r, 0.5) > 0) {
-            if (this.fall) this.fall.poke(near[0], near[1], near[2], r);
-            this.dropUnsupported(near[0], near[1], near[2], r);
-            this.opened(near[0], near[1], near[2], r);
-          }
-        }
+        if (near) this.holeAt(near[0], near[1], near[2], 1.4 + 2.6 * k, null, null, 'in', 1.2, near);
         yield;
       }
     }
@@ -3510,6 +3479,7 @@ export class BattleScene {
     }
     // Flame is geometry, not a billboard: see flames.js.
     this.flames = new Flames(this.scene, q.particles);
+    this.flames.effects = this.effects;
     // The town and the sea walls, if the battle has them. See works.js.
     this.worksView = world.works
       ? new WorksView(this.scene, world, { effects: this.effects, flames: this.flames, time: this.time })
@@ -3543,7 +3513,6 @@ export class BattleScene {
         // Lightning you can see, where there is lightning.
         if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
         // The sun on the smoke of fires, blasts and burning wreckage.
-        this.ultra.litSmoke(this.flames.puffMat);
         this.ultra.litSmoke(this.effects.trails.mat);
         this.ultra.litSmoke(this.effects.air.mat);
         // The sea reflects this sky, clouds and all: the dome drawn into a
@@ -3668,9 +3637,10 @@ export class BattleScene {
       (x, y, z, speed) => this.effects.splashes.splash(x, z, 30 + speed * 4));
     // Ashore, what falls lands on the ground, and slides down it where it is steep.
     this.wreck.groundAt = this.effects.groundAt;
-    this.debris = new Debris(this.scene, this.ocean,
-      Math.max(120, Math.round(420 * q.particles)));
-    this.debris.onSplash = (x, z, size) => this.effects.splashes.splash(x, z, 60 * size);
+    // (The effects' own: every burst throws out of the one pool.)
+    this.debris = this.effects.pieces;
+    this.debris.ocean = this.ocean;
+    this.debris.ships = () => this.shipViews.values();
 
     this.dummy = new THREE.Object3D();
   }
@@ -4038,8 +4008,7 @@ export class BattleScene {
       this.flames.wind.z = w.z;
     }
     this.worksView?.update(dt, this.camera);
-    this.flames.update(dt);
-    this.debris.update(dt);
+    this.flames.update(dt, this.camera);
     this.wreck.update(dt);
     this.flak.update(dt, this.camera);
     this.bombs.update(dt, this.camera);
@@ -4299,7 +4268,7 @@ export class BattleScene {
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
     UltraFX.unboostAdditive(this.scene);
-    for (const m of [this.flames?.puffMat, this.effects?.trails?.mat,
+    for (const m of [this.effects?.trails?.mat,
       this.effects?.air?.mat, this.smokeScreens?.mesh?.material]) UltraFX.unlitSmoke(m);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }

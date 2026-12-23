@@ -2,7 +2,7 @@
 // else, camera rig, effects and the loop that ties them together.
 
 import * as THREE from '../../vendor/three.module.js';
-import { fireSeats } from './render/fireseats.js';
+import { fireSeats, holeSeats } from './render/fireseats.js';
 import { BattleScene } from './render/scene.js';
 import { glide } from './render/mounts.js';
 import { loadShips, shipReady } from './render/ships.js';
@@ -7574,17 +7574,9 @@ export class Battle {
     // Burning and still fighting: smoke and flame off the engine deck. A
     // wreck burns where it stands (see the battery views in the snapshot loop).
     if (!g.ab && g.al && g.fi) {
-      const now = performance.now();
-      const every = g.fi === 2 ? 90 : 160;
-      if (!view.smokeAt || now - view.smokeAt > every) {
-        view.smokeAt = now;
-        const p = grp.position;
-        const fx = this.scene.effects;
-        const back = BATTERIES[g.b]?.tank?.length * 0.3 || 1.8;
-        const hx = p.x - Math.sin(g.h) * back;
-        const hz = p.z - Math.cos(g.h) * back;
-        fx.fire(hx, p.y + 2.2, hz, g.fi === 2 ? 0.7 : 0.35);
-      }
+      const p = grp.position;
+      const back = BATTERIES[g.b]?.tank?.length * 0.3 || 1.8;
+      this.scene.flames.at(`tank:${g.i}`, p.x - Math.sin(g.h) * back, p.y + 1.7, p.z - Math.cos(g.h) * back, g.fi === 2 ? 0.6 : 0.25, 4);
     }
   }
 
@@ -11423,11 +11415,21 @@ export class Battle {
             this.seatBudget -= performance.now() - t0;
             view.fireSeats.set(i, seats);
           }
+          // Out of the holes she has over it first (looked for again when she has more).
+          const torn = view.holes ? view.holes.list.length : 0;
+          if (torn && seats.torn !== torn) { seats.torn = torn; seats.holes = holeSeats(view, cls, SECTIONS[i], freeboardOf(cls)); }
+          const mouths = seats.holes || [];
+          for (let j = 0; j < mouths.length; j++) {
+            const st = mouths[j];
+            FIRE_AT.set(st.x, st.y, st.z).applyMatrix4(view.group.matrix);
+            this.scene.flames.at(`${s.i}:${i}:h${j}`, FIRE_AT.x, FIRE_AT.y, FIRE_AT.z, Math.min(1, heat * 1.1), st.span);
+          }
           // The whole of the compartment goes up, not one column over it:
           // the hottest seat first, the others catching as it spreads.
           for (let j = 0; j < seats.length; j++) {
             const st = seats[j];
-            const catchAt = j === 1 ? 0 : 0.12 + 0.1 * j;
+            // (A fire with a hole to come out of has less need of the deck.)
+            const catchAt = (j === 1 ? 0 : 0.12 + 0.1 * j) + (mouths.length ? 0.3 : 0);
             if (heat < catchAt) continue;
             FIRE_AT.set(st.x, st.y, st.z).applyMatrix4(view.group.matrix);
             this.scene.flames.at(`${s.i}:${i}:${j}`, FIRE_AT.x, FIRE_AT.y, FIRE_AT.z,
