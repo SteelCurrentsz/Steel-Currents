@@ -661,6 +661,11 @@ if (vStone.w > 0.5) {
   vec2 sx = texture(uGroundN, vec3(P3.zy, 3.0)).xy - 0.502, sy = texture(uGroundN, vec3(P3.xz, 3.0)).xy - 0.502, sz = texture(uGroundN, vec3(P3.xy, 3.0)).xy - 0.502;
   stoneN = vec3(0.0, sx.y, sx.x) * w3.x + vec3(sy.x, 0.0, sy.y) * w3.y + vec3(sz.x, sz.y, 0.0) * w3.z;
   diffuseColor.rgb *= st * 4.6;
+} else if (vLeafC.a <= 0.5) {
+  // Bark: the rock's grain drawn out up the trunk.
+  float t = atan(vLeafN.x, vLeafN.z) * 0.32;
+  float g = dot(texture(uGroundC, vec3(t, vStone.y * 0.16, 3.0)).rgb, vec3(0.33)) / 0.13;
+  diffuseColor.rgb *= vec3(0.56, 0.50, 0.42) * clamp(g * g, 0.25, 1.7);
 }`)
       .replace('#include <normal_fragment_maps>', `vec3 n0 = normalize(normalize(vLeafN) - stoneN * 1.6);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.63, 0.68), uSnow * smoothstep(0.35, 0.8, n0.y) * 0.8);
@@ -1110,8 +1115,8 @@ export class Flora {
         const y = g(px, pz);
         if (y < 1.4) continue;
         const cv = coverAt(this.tropic, px, pz, y);
-        const p = this.pools[y < cv.top + 0.9 ? 'dune' : 'meadow'];
-        if (p.n >= p.room || r > (y < cv.top ? 0.05 + 0.5 * step01(cv.top - 0.9, cv.top, y) : 0.85 * (1 - cv.wood * 0.75))) continue;
+        const p = this.pools[y < cv.top + 0.9 && cv.wood < 0.3 ? 'dune' : 'meadow'];
+        if (p.n >= p.room || r > (y < cv.top ? 0.05 + 0.5 * step01(cv.top - 0.9, cv.top, y) : 0.85) * (1 - cv.wood * 0.85)) continue;
         if (!this.open(px, pz)) continue;
         const o = p.n++ * 4, a = p.g.attributes, l = hash(i, j, 149);
         a.iA.array.set([px, y - 0.03, pz, 0.6 + 0.8 * l], o);

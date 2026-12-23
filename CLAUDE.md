@@ -219,8 +219,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   crater's mesh was wound backwards and had never been drawn; both are right now.
 - Pictures and models: `build/land/` (`flora.py` in Blender's `bpy`, `ground.py`,
   then `node build/land/pack.mjs <dir>` writes `render/land.data.js`, 3.3 MB).
-  `ONLY=oak,pine` bakes those kinds again. Photographs put in `<dir>/photo/`
-  (`sand.png`, `sand-h.png` and so on) are used by `ground.py` instead of its own.
+  `ONLY=oak,pine` bakes those kinds again. Turf, wood floor, rock and earth are
+  Poly Haven's photographs (CC0), fetched and toned by `photos.py` (run it before
+  `ground.py`); the rippled sand is `ground.py`'s own.
 - `build/landshot.html?map=&time=&wx=&q=&at=lon,lat` (static server on :8765),
   then `__land({ dist, h, az, ground })` photographs it and `__time(n)` times it.
 
