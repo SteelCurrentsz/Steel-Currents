@@ -612,7 +612,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   magenta; README there says what is measured and what is worked out).
   `python build/suisei/model.py <dir> [--glb assets/models/D4Y-Suisei-blender.glb]`
   (needs `pip install bpy pillow`, 40 s), then `node build/suisei-pack.mjs <dir>`
-  writes `suiseiModel.data.js`. `suisei-source.mjs` (the old sculpt) is out of use.
+  writes `suiseiModel.data.js`. The old sculpt and its script are gone.
 - `x1:` pieces packed with `fine` (flag 2) keep their picture coordinates to
   1/16384, for a skin that fills one atlas.
 - Her legs swing about `dir`, not a plain axis; `wellL`/`wellR` are her wheel
@@ -629,8 +629,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   made for the game: `build/airkit/` (README there: how to run it, what is
   measured, what is worked out), packed by `build/airkit-pack.mjs` into
   `render/<kind>Kit.data.js`, drawn by `render/kitPlane.js`. The Meshy models and
-  sculpts they replaced are gone; their entries in `naval-air-source.mjs` and
-  `meshy-air-kinds.mjs` are out of use.
+  sculpts they replaced are gone; so are their
+  source glbs and build entries (23 Dec 2026).
 - **Every one has air brakes** (`brake*` parts on her wing, `brake` in
   shared/aero.js), the owner's asking; on most they are flaps or invented.
 - Folded, each fits her ships' lifts and stands under their flight decks (a

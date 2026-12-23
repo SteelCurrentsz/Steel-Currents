@@ -1,9 +1,8 @@
-// Out of use for the Wildcat, Seafire, Firefly, A5M, B4Y, Tenzan, B5N, Avenger,
-// B-25 and every modern type: those are made by build/airkit/ now.
-// Aircraft from the glbs the owner uploaded to the pieces the game flies. The
-// modern types' and the Seafire's old glbs are gone, and their entries with them.
+// Out of use: the Val and the Corsair are cut by build/plane-remodel.mjs now, and
+// the rest are made by build/airkit/. The replaced aeroplanes' old glbs are gone,
+// and their entries with them.
 //
-//   node build/naval-air-source.mjs firefly|a5m|b4y|val|tenzan|corsair
+//   node build/naval-air-source.mjs val|corsair
 //     ->  client/js/render/<kind>Model.data.js
 //
 // Wants the decimator and the image decoder (see build/sculpt-source.mjs):
@@ -28,7 +27,6 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packPieceCompact } from './sculpt.mjs';
-import { MESHY_KINDS } from './meshy-air-kinds.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -46,113 +44,6 @@ const hyp = Math.hypot;
  * came from where the model names its parts, and otherwise by where it is.
  */
 const KINDS = {
-  // And her strike fighter, the Fairey Firefly.
-  firefly: {
-    src: 'fairey_firefly_f.i-maximum-compressed.glb', length: 11.46, keep: 0.28,
-    // Her four 20 mm Hispanos, two in each wing.
-    guns: [[-2.95, 1.95, 2.7], [-2.55, 1.95, 2.7], [2.55, 1.95, 2.7], [2.95, 1.95, 2.7]],
-    piece: ({ c, mat, own }) => {
-      const [x, y, z] = c;
-      if (mat === 4) return 'glass';
-      // Her spinner and her three blades.
-      if (own === 'Object_19') return 'spin0';
-      if (own === 'Object_4' && z > 4.9 && (y > 2.6 || z > 5.06) && Math.hypot(x, y - 2.73) > 0.3) return 'spin0';
-      // Her main legs and wheels, outboard under her centre section, and her
-      // tail wheel.
-      if (own === 'Object_4' && Math.abs(x) > 1.55 && Math.abs(x) < 2.1 && y < 1.6 && z > 2.2 && z < 3.7) return 'gear';
-      if (own === 'Object_4' && Math.abs(x) < 0.25 && y < 0.9 && z < -3.0 && z > -3.95) return 'gear';
-      return 'body';
-    },
-    spins: [{ name: 'prop', hub: [0, 2.73, 5.2], axis: 'z' }],
-  },
-  // The Hosho's fighter: the Mitsubishi A5M, the Navy's first carrier
-  // monoplane -- "Claude" to the Allies -- off the owner's model of her, in
-  // the model's own paint: her two-bladed airscrew turns, and her legs,
-  // fixed and spatted, stay down.
-  a5m: {
-    src: 'Type96Claude-maximum-compressed.glb', length: 7.565, keep: 0.12, nose: '-x', comps: true, texture: 1024,
-    // Her two Type 89s, in the top of her fuselage ahead of her windscreen.
-    guns: [[-0.19, 2.39, 2.95], [0.19, 2.39, 2.95]],
-    piece: ({ comp }) => (comp.lo[0] < -0.715 && comp.hi[0] < -0.67 ? 'spin0' : 'body'),
-    spins: [{ name: 'prop', hub: [0.003, 0.004, 0.735], axis: 'z' }],
-  },
-  // And her attack aeroplane: the Yokosuka B4Y1 -- "Jean" -- the last
-  // biplane the Navy took to sea, with a torpedo slung under her belly. The
-  // model is bare, so she is given the paint of a carrier's attack aeroplane
-  // of 1937 to 1942 here: ameiro, the Navy's grey-green, over all of her, her
-  // engine black, her tail red as her carrier's fighters' are, the hinomaru on
-  // her upper wing and under her lower, her airscrew bare metal with red tips,
-  // and her torpedo the dark steel of a Type 91.
-  b4y: {
-    src: 'Type96Jean-maximum-compressed.glb', length: 10.15, keep: 0.045, storeKeep: 0.2, nose: '-x', comps: true,
-    piece: ({ o, comp }) => {
-      // Her torpedo: a piece of the model of its own, under her belly.
-      if (comp.n > 5000 && comp.n < 40000 && comp.hi[1] < -0.05) return 'store';
-      // Her airscrew and its hub, ahead of her engine.
-      if (o[0] < -0.6895 && Math.hypot(o[1] - 0.094, o[2]) < 0.3) return 'spin0';
-      return 'body';
-    },
-    stores: ['store'],
-    // The model's frame: her nose at -x, her span along z, her airscrew's hub
-    // 0.094 up; her upper wing's skins between 0.2 and 0.29 up, her lower
-    // wing's between -0.1 and 0.06; her fin from 0.476 aft, her tailplane
-    // from 0.43.
-    // Her torpedo, which is not on the texture: a Type 91's warhead darker
-    // than her air vessel and her tail. (And what the rest of her is at each
-    // corner, where a texture cannot be drawn.)
-    // (Corner colours are drawn as they stand, where her texture is
-    // decoded from sRGB: they are given here in light, not in paint.)
-    paint: ({ o, piece }) => (piece === 'store' ? (o[0] < -0.105 ? [0.2, 0.21, 0.22] : [0.28, 0.29, 0.3])
-      : piece === 'spin0' ? [0.6, 0.59, 0.56] : [0.64, 0.63, 0.53]).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)),
-    atlas: {
-      size: 2048, pieces: ['body', 'spin0'],
-      layer: ({ o: [x, y, z], axis, sign, piece }) => {
-        if (piece !== 'body') return 'p';
-        // Her tyres and her tail wheel, under: black.
-        if (axis === 1 && sign < 0 && (y < -0.255 || (x > 0.52 && y < -0.13))) return 'k';
-        if (axis === 1 && sign > 0 && y > 0.2 && x > -0.41 && x < -0.12) return 'uw';
-        if (axis === 1 && sign < 0 && y < 0.06 && y > -0.1 && x > -0.38 && x < -0.09 && Math.abs(z) > 0.1) return 'lw';
-        if (axis === 2) return Math.abs(z) < 0.1 ? 'f' : 'o';
-        if (axis === 0) return x < -0.52 ? 'n' : x > 0.432 ? 't' : 'm';
-        return 'o';
-      },
-      paint: ({ piece, axis, layer, a, b }) => {
-        const AMEIRO = [0.64, 0.63, 0.53], RED = [0.66, 0.09, 0.09], BLACK = [0.08, 0.08, 0.08];
-        const ENGINE = [0.15, 0.15, 0.16];
-        if (piece === 'spin0') {
-          // Bare metal, red at the tips, the hub dark.
-          const r = axis === 0 ? Math.hypot(b - 0.094, a) : axis === 1 ? Math.abs(b) : Math.abs(b - 0.094);
-          if (r > 0.224 && r < 0.241) return RED;
-          if (r < 0.06) return [0.2, 0.2, 0.21];
-          return [0.6, 0.59, 0.56];
-        }
-        if (layer === 'k') return BLACK;
-        const R = 0.085, TAIL = 0.432, NOSE = -0.52;
-        if (axis === 1) {
-          const [x, z] = [a, b];
-          if (x < NOSE && Math.abs(z) < 0.215) return ENGINE;
-          if (layer === 'uw' && Math.hypot(x + 0.267, Math.abs(z) - 0.74) < R) return RED;
-          if (layer === 'lw' && Math.hypot(x + 0.237, Math.abs(z) - 0.74) < R) return RED;
-          if (x > TAIL) return RED;
-          return AMEIRO;
-        }
-        if (axis === 2) {
-          const [x, y] = [a, b];
-          if (y < -0.255) return BLACK;
-          if (x > 0.52 && y < -0.13 && layer === 'f') return BLACK;
-          if (x < NOSE && Math.abs(y - 0.094) < 0.215) return ENGINE;
-          if (x > TAIL) return RED;
-          return AMEIRO;
-        }
-        const [z, y] = [a, b];
-        if (y < -0.255) return BLACK;
-        if (layer === 'n' && Math.hypot(y - 0.094, z) < 0.215) return ENGINE;
-        if (layer === 't') return y < -0.13 ? BLACK : RED;
-        return AMEIRO;
-      },
-    },
-    spins: [{ name: 'prop', hub: [0, 0.094, 0.70], axis: 'z' }],
-  },
   // The Akagi's and the Soryu's dive bomber: the Aichi D3A1 -- "Val" --
   // fixed legs in their spats, elliptical wings, a 250 kg bomb on the
   // swinging crutch under her belly that throws it clear of her airscrew in
@@ -292,97 +183,7 @@ const KINDS = {
     },
     spins: [{ name: 'prop', hub: [0, 0.143, 0.74], axis: 'z' }],
   },
-  // The Taiho's torpedo bomber: the Nakajima B6N2 Tenzan -- "Jill" -- off
-  // the owner's model of her: a Kasei under a long cowling, her three crew
-  // under one long glasshouse, her Type 91 slung off to starboard of her
-  // centreline on its crutches, her legs folding back into her wings, and
-  // her tailwheel. The model is one welded skin sat on its tailwheel: she
-  // is levelled first (`tilt`), and her airscrew, her torpedo and her legs
-  // are told from her airframe by where they are. The model is bare: she
-  // is painted here as the carriers' Tenzans of 1944 were, a dark green
-  // over grey, her cowling black, the hinomaru on her wings and her sides.
-  tenzan: {
-    src: 'Tenzan.glb', length: 10.87, keep: 0.035, storeKeep: 0.3, nose: '-x',
-    // Nose up twelve degrees on her tailwheel, as the model sits her.
-    tilt: 0.2094,
-    // Her one Type 97, in her port wing.
-    guns: [[2.5, 1.95, 2.4]],
-    piece: ({ o: [x, y, z] }) => {
-      // Her airscrew and its spinner, ahead of her cowling's lip.
-      if (x < -0.612) return 'spin0';
-      // Her Type 91, under her belly: round its own axis, which runs a hair
-      // nose-down; its ogive nose slimmer than its body, clear of her oil
-      // cooler's scoop.
-      if (Math.abs(z) < 0.06 && x > -0.55 && x < 0.26) {
-        const r = Math.hypot(y - (-0.172 + (x + 0.0) * 0.034), z);
-        if (r < (x < -0.42 ? 0.04 : x > 0.04 ? 0.062 : 0.048)) return 'store';
-      }
-      // Her main legs and wheels, out under her wings; and her tailwheel.
-      if (x > -0.4 && x < -0.12 && Math.abs(z) > 0.24 && Math.abs(z) < 0.4 && y < -0.08) return 'gear';
-      if (x > 0.5 && x < 0.66 && Math.abs(z) < 0.04 && y < -0.095) return 'gear';
-      return 'body';
-    },
-    stores: ['store'],
-    paint: ({ o: [x], piece }) => (piece === 'store' ? (x < -0.3 ? [0.2, 0.21, 0.22] : [0.3, 0.31, 0.32])
-      : piece === 'gear' ? [0.4, 0.4, 0.38] : piece === 'spin0' ? [0.36, 0.25, 0.17] : [0.2, 0.25, 0.18])
-      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)),
-    atlas: {
-      size: 2048, pieces: ['body', 'spin0'],
-      layer: ({ o: [x, y, z], axis, sign, piece }) => {
-        if (piece !== 'body') return 'p';
-        // Her glasshouse over her three cockpits.
-        if (x > -0.33 && x < 0.2 && y > 0.055 && Math.abs(z) < 0.075) return 'g';
-        if (axis === 1) return sign > 0 ? 'u' : 'l';
-        if (axis === 0) return x < -0.4 ? 'n' : x > 0.45 ? 't' : 'm';
-        return Math.abs(z) < 0.12 ? 'f' : 'o';
-      },
-      paint: ({ piece, axis, layer, a, b }) => {
-        const GREEN = [0.2, 0.25, 0.18], GREY = [0.62, 0.62, 0.55], RED = [0.66, 0.09, 0.09];
-        const WHITE = [0.86, 0.86, 0.84], COWL = [0.1, 0.1, 0.11], YELLOW = [0.85, 0.6, 0.1];
-        if (piece === 'spin0') {
-          // Brown blades with yellow tips; the spinner bare metal.
-          const r = axis === 0 ? Math.hypot(b + 0.015, a) : axis === 1 ? Math.abs(b) : Math.abs(b + 0.015);
-          if (r > 0.165) return YELLOW;
-          if (r < 0.04) return [0.55, 0.55, 0.53];
-          return [0.36, 0.25, 0.17];
-        }
-        // Her glasshouse: glass, framed every so often along it.
-        if (layer === 'g') {
-          const along = axis === 0 ? 0 : a;
-          return ((along + 0.33) % 0.065) < 0.008 ? [0.18, 0.22, 0.16] : [0.24, 0.3, 0.33];
-        }
-        const COWL_AFT = -0.4;
-        const disc = (d, R, ring) => (d < R ? RED : ring && d < R + 0.013 ? WHITE : null);
-        if (axis === 1) {
-          const [x, z] = [a, b];
-          if (x < COWL_AFT && Math.abs(z) < 0.12) return COWL;
-          if (layer === 'u') {
-            // Yellow along her wings' leading edges, inboard: the recognition
-            // strips of 1944.
-            if (Math.abs(z) > 0.14 && Math.abs(z) < 0.55 && x < -0.354 + (Math.abs(z) - 0.14) * 0.15 + 0.035) return YELLOW;
-            return disc(Math.hypot(x + 0.16, Math.abs(z) - 0.68), 0.075, true) || GREEN;
-          }
-          return disc(Math.hypot(x + 0.16, Math.abs(z) - 0.68), 0.075) || GREY;
-        }
-        if (axis === 2) {
-          const [x, y] = [a, b];
-          if (x < COWL_AFT && layer === 'f') return COWL;
-          if (layer === 'f') {
-            const h = disc(Math.hypot(x - 0.26, y + 0.025), 0.05, true);
-            if (h) return h;
-            return y > -0.035 + (x > 0.3 ? (x - 0.3) * 0.08 : 0) ? GREEN : GREY;
-          }
-          return y > -0.06 ? GREEN : GREY;
-        }
-        const [z, y] = [a, b];
-        if (layer === 'n') return Math.hypot(y + 0.03, z) < 0.13 ? COWL : GREEN;
-        return y > -0.035 ? GREEN : GREY;
-      },
-    },
-    spins: [{ name: 'prop', hub: [0, -0.015, 0.63], axis: 'z' }],
-  },
 };
-Object.assign(KINDS, MESHY_KINDS);
 const KIND = process.argv[2];
 const K = KINDS[KIND];
 if (!K) throw new Error(`which aircraft? ${Object.keys(KINDS).join(', ')}`);
@@ -490,7 +291,7 @@ function flatten(buf) {
 }
 const model = flatten(readFileSync(SRC));
 // `rework`: the model's own faces changed before anything else reads them --
-// a float cut away and others put in its place (see meshy-air-kinds.mjs).
+// a float cut away and others put in its place.
 if (K.rework) K.rework(model);
 const { j, P, UV } = model;
 // A model drawn nose along +x is turned to put it along +z, about her
