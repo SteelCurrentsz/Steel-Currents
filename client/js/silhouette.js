@@ -484,6 +484,33 @@ const HULLS = {
     <rect x="70" y="8" width="1.6" height="21"/>
     <rect x="74" y="22" width="7" height="4"/>
     <rect x="83" y="25" width="7" height="4"/>`,
+  // The Casablanca: a short high hull, her flight deck the whole length of
+  // it over an open stern, her island small and well forward with a tall
+  // lattice mast.
+  casablanca: `
+    <path d="M1 28 L16 28 L16 24.4 L88 24.4 L99 23 L96 37 L12 37 Z"/>
+    <rect x="4" y="21" width="94" height="2.4"/>
+    <rect x="8" y="23" width="1.4" height="5"/>
+    <rect x="12" y="23" width="1.4" height="5"/>
+    <rect x="1.5" y="25.6" width="5" height="2.4"/>
+    <rect x="66" y="16.6" width="8" height="5"/>
+    <rect x="66" y="14.6" width="9" height="2.4"/>
+    <rect x="67.4" y="6" width="1.6" height="9"/>
+    <rect x="65.8" y="9" width="4.8" height="1.2"/>
+    <path d="M18 21 L24 14 L24.8 14.6 L20 21 Z"/>`,
+  // The Bogue: a merchant hull, her forecastle open ahead of her flight deck,
+  // her hangar's end standing clear of it, a tall narrow island forward.
+  bogue: `
+    <path d="M1 28 L11 28 L11 23 L78 23 L78 28 L85 28 L89 24 L99.4 24 L95 37 L10 37 Z"/>
+    <rect x="3" y="20" width="89" height="2.4"/>
+    <rect x="6" y="22" width="1.4" height="6"/>
+    <rect x="80" y="22" width="1.2" height="6"/>
+    <rect x="84.6" y="22" width="1.2" height="5"/>
+    <rect x="62" y="12.6" width="7.4" height="8"/>
+    <rect x="60.6" y="14" width="2" height="1.8"/>
+    <rect x="62.8" y="4" width="1.6" height="9"/>
+    <rect x="61.6" y="7.4" width="4.6" height="1.2"/>
+    <path d="M14 20 L20 13 L20.8 13.6 L16 20 Z"/>`,
   // The De Ruyter: a long low hull with a break to her quarterdeck, a tall
   // round tower forward, one upright capped funnel, a twin and the single
   // superfiring over it forward, and two twins aft.

@@ -1,3 +1,5 @@
+// Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
+//
 // Cut the owner's model of the Dutch light cruiser De Ruyter for the game (see
 // build/kriss-hull.mjs): her hull, her tower and bridge, her funnel, her
 // after deckhouse, boats and every fitting on her as one mesh in the
@@ -115,7 +117,7 @@ await prepare({
   name: 'De Ruyter', script: 'build/prepare-deruyter-hull.mjs',
   src: 'assets/models/HNLMS_De_Ruyter_1935-high-quality-compressed.glb',
   out: 'client/js/render/deruyterHull.data.js',
-  credit: 'HNLMS De Ruyter (1935), made for Steel Currents',
+  credit: 'HNLMS De Ruyter (1935), made for Steel Currents', brand: true,
   loa: 170.9, draught: 4.92, bow: '+x',
   drop: [/^Crew_/, /^Fokker_/, 'Catapult_Heinkel', /^Aircraft_Trolley/],
   reshape: (model) => { trueSize(model); strikeFlags(model); weighAnchors(model); },

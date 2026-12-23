@@ -150,7 +150,7 @@ const TURRET_ROOF = {
   // And those of its last week: the H-41's and the hybrid's battleship
   // gunhouses, the large cruisers', the Puerto Rico's (the Alaska's own), the
   // Dido's light ones and the Ranger's open 5"/25s.
-  kurfurst: 240, aki: 270, hildebrand: 150, beowulf: 130, puertorico: 127, dido: 25, ranger: 3,
+  kurfurst: 240, aki: 270, hildebrand: 150, beowulf: 130, puertorico: 127, dido: 25, ranger: 3, casablanca: 0, bogue: 0,
   // The Frithjof's, the Scharnhorst's own triple; the Stalingrad's and the
   // Tosa's.
   frithjof: 150, stalingrad: 125, tosa: 230,

@@ -235,6 +235,10 @@ import {
   buildDeRuyter, shellAt as deruyterShellAt, keelY as deruyterKeel, deckOver as deruyterSheer, zAt as deruyterZAt,
   deruyterSurfaceY, MOUNT_SEATS as DERUYTER_SEATS,
 } from '../client/js/render/deruyter.js';
+import { fileMesh } from '../build/file-mesh.mjs';
+import { FITS as STERN_FITS } from '../client/js/render/sternGearFits.js';
+import * as CASABLANCA from '../client/js/render/casablanca.js';
+import * as BOGUE from '../client/js/render/bogue.js';
 import {
   buildBorgia, shellAt as borgiaShellAt, keelY as borgiaKeel, deckOver as borgiaSheer, zAt as borgiaZAt,
 } from '../client/js/render/borgia.js';
@@ -6612,6 +6616,124 @@ check('the Credits screen credits the model the North Carolina is drawn from', (
   assert.ok(credit.includes('https://skfb.ly/pKNuG') && credit.includes('KojfDiscord')
     && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
     'the credit is not as its licence asks');
+});
+
+// ---- the escort carriers ------------------------------------------------------------------
+// USS Casablanca and USS Bogue, made for the game in Blender (build/cve/).
+const ESCORT_MODULES = { casablanca: CASABLANCA, bogue: BOGUE };
+const ESCORTS = {
+  casablanca: { full: 'USS Casablanca CVE-55', guns: 1, role: 'dp', aircraft: 28, screws: 2 },
+  bogue: { full: 'USS Bogue CVE-9', guns: 2, role: 'surface', aircraft: 24, screws: 1 },
+};
+check('the Casablanca and the Bogue are escort carriers in the yard, every gun on its seat', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(/USS Casablanca \(CVE-55\) and USS Bogue \(CVE-9\) were modelled for Steel Currents/.test(html), 'they are not on the Credits screen');
+  for (const [id, w] of Object.entries(ESCORTS)) {
+    const cls = SHIP_CLASSES[id];
+    assert.ok(SHIP_ORDER.includes(id) && WWII_ORDER.includes(id), `${id} is not in the Second World War's yard`);
+    assert.deepEqual([cls.fullName, cls.type, cls.nation, cls.gun.caliber, cls.gun.role], [w.full, 'CV', 'usa', 127, w.role]);
+    assert.equal(cls.planes.group.total, w.aircraft);
+    const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns));
+    assert.deepEqual([by(40).length, by(20).length], [8, 20]);
+    const built = buildShip(id), D = ESCORT_MODULES[id];
+    assert.deepEqual([built.turrets.length, built.aaMounts.length], [w.guns, lightMounts(cls).length]);
+    for (const [kind, list] of Object.entries(D.MOUNT_SEATS)) {
+      for (const st of list) assert.ok(st.y > 4 && st.y < D.FD, `${id}'s ${kind} at ${st.x}, ${st.z} stands ${st.y} m up`);
+    }
+    const e = built.group.userData.deck.endPoses, P = cls.planes;
+    for (const role of ['fighter', 'dive', 'torpedo']) {
+      assert.ok(Math.abs(P.runOut[role] - e[role].z) < 6 && Math.abs(P.runHeight[role] - e[role].y) < 1.5,
+        `${id}'s deck leaves her ${role}s at ${e[role].z.toFixed(0)}, ${e[role].y.toFixed(1)} up`);
+    }
+  }
+});
+
+check("the escort carriers' guns can be laid wherever their arcs say they can", () => {
+  for (const id of Object.keys(ESCORTS)) surveyedArcsHold(id);
+});
+
+check("the escort carriers' lifts go right down into their hangars, with nothing across the wells", () => {
+  for (const id of Object.keys(ESCORTS)) {
+    const { group } = buildShip(id), D = ESCORT_MODULES[id];
+    const lifts = group.userData.deck.lifts;
+    assert.equal(lifts.length, 2, `${id} has not two lifts`);
+    const mine = new Set();
+    for (const l of lifts) l.group.traverse((o) => mine.add(o));
+    group.userData.deck.plane.group.traverse((o) => mine.add(o));
+    group.updateMatrixWorld(true);
+    const meshes = [];
+    group.traverse((o) => { if (o.isMesh && !mine.has(o)) meshes.push(...fileMesh(o)); });
+    for (const l of lifts) {
+      assert.ok(Math.abs(l.drop - (D.FD - D.HANGAR)) < 0.3, `${id}: a lift goes down ${l.drop} m`);
+      for (const [dx, dz] of [[0, 0], [4, 5], [-4, 5], [4, -5], [-4, -5], [0, 5.5], [4.5, 0]]) {
+        const ray = new THREE.Raycaster(new THREE.Vector3(dx, D.FD + 1, l.group.position.z + dz), new THREE.Vector3(0, -1, 0));
+        const hit = ray.intersectObjects(meshes, false)[0];
+        assert.ok(hit && hit.point.y < D.HANGAR + 0.3, `${id}: something lies across a lift's well at ${hit && hit.point.y.toFixed(2)} m`);
+      }
+    }
+    // And both of them work: over a launch each is seen low and seen flush.
+    const low = lifts.map(() => 99), high = lifts.map(() => -99);
+    for (let t = 0; t < 120; t += 0.25) {
+      group.userData.step(t);
+      lifts.forEach((l, i) => { low[i] = Math.min(low[i], l.group.position.y); high[i] = Math.max(high[i], l.group.position.y); });
+    }
+    assert.ok(low.at(-1) < D.HANGAR + 0.5 && high.at(-1) > D.FD - 0.1, `${id}: her after lift runs from ${low.at(-1).toFixed(1)} to ${high.at(-1).toFixed(1)}`);
+  }
+});
+
+check("the escort carriers' shells have no holes in them, and their screws turn clear", () => {
+  for (const [id, w] of Object.entries(ESCORTS)) {
+    const D = ESCORT_MODULES[id], { group } = buildShip(id);
+    group.updateMatrixWorld(true);
+    const meshes = [], screws = [];
+    group.traverse((o) => {
+      if (o.userData.screw) screws.push(o.getWorldPosition(new THREE.Vector3()));
+      let gear = false;
+      for (let a = o; a; a = a.parent) gear ||= !!(a.userData.screw || a.userData.rudder);
+      if (o.isMesh && !o.userData.inside && !gear) meshes.push(...fileMesh(o));
+    });
+    const ray = new THREE.Raycaster(), holes = [];
+    let tested = 0;
+    for (let t = -0.95; t <= 0.95; t += 0.01) {
+      for (let y = D.keelY(t) + 0.3; y <= 5; y += 0.5) {
+        const wide = D.shellAt(t, y);
+        if (wide < 0.35 || (D.zAt(t) < -56 && y < -2)) continue;
+        tested++;
+        for (const side of [-1, 1]) {
+          ray.set(new THREE.Vector3(side * 60, y, D.zAt(t)), new THREE.Vector3(-side, 0, 0));
+          const hit = ray.intersectObjects(meshes, false)[0];
+          // Her sponsons (from two metres up) count in her breadth, and end square.
+          if (!hit || (y > D.keelY(t) + 1.5 && side * hit.point.x < wide - (y > 1.9 ? 2.8 : 1.5))) holes.push(`z ${D.zAt(t).toFixed(1)} y ${y.toFixed(2)} side ${side}: ${hit ? hit.point.x.toFixed(2) : 'nothing'} for ${wide.toFixed(2)}`);
+        }
+      }
+    }
+    assert.ok(tested > 1000, `only ${tested} stations of ${id}'s plating were tested`);
+    assert.ok(holes.length <= 2, `${holes.length} hole(s) in ${id}'s shell: ${holes.slice(0, 6).join('; ')}`);
+    assert.equal(screws.length, w.screws, `${id}'s screws`);
+    const r = STERN_FITS[id].screws[0][3];
+    ray.near = 0.6;
+    for (const at of screws) {
+      for (let k = 0; k < 72; k++) {
+        const b = (k / 72) * Math.PI * 2;
+        ray.set(at, new THREE.Vector3(Math.cos(b), Math.sin(b), 0));
+        const hit = ray.intersectObjects(meshes, false)[0];
+        assert.ok(!hit || hit.distance > r, `a blade of ${id}'s strikes her ${hit && hit.distance.toFixed(2)} m from the shaft`);
+      }
+    }
+    ray.near = 0;
+  }
+});
+
+check('the models made for the game carry its mark in their files, and not on themselves', () => {
+  for (const [id, glb] of [['casablanca', 'USS-Casablanca-blender'], ['bogue', 'USS-Bogue-blender'], ['deruyter', 'HNLMS_De_Ruyter_1935-high-quality-compressed']]) {
+    const data = readFileSync(new URL(`../client/js/render/${id}Hull.data.js`, import.meta.url), 'utf8');
+    assert.ok(data.includes('export const BRAND') && data.slice(0, 600).includes('Steel Currents: Naval Battles'), `${id}'s hull data is not marked`);
+    const b = readFileSync(new URL(`../assets/models/${glb}.glb`, import.meta.url));
+    const j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
+    assert.ok(/Steel Currents: Naval Battles/.test(j.asset.copyright), `${id}'s .glb is not marked`);
+    assert.ok(j.nodes.filter((n) => n.mesh !== undefined).every((n) => n.extras && /Steel Currents/.test(JSON.stringify(n.extras.brand))), `${id}'s pieces are not all marked`);
+    assert.ok(/Steel Currents: Naval Battles/.test(JSON.stringify(buildShip(id).group.userData.brand)), `${id} as built is not marked`);
+  }
 });
 
 // ---- the De Ruyter ------------------------------------------------------------------------
@@ -31948,7 +32070,7 @@ check('a modern aeroplane far off is drawn coarse, and one that is close or hurt
 
 check('the Blender kit\'s machines fit their ships: on her lifts, and under her flight deck in her hangar', () => {
   const kits = new Set(KIT_TYPES);
-  for (const id of ['hosho', 'ryujo', 'akagi', 'soryu', 'shokaku', 'shinano', 'taiho', 'implacable', 'illustrious', 'bearn', 'aquila', 'wasp', 'ranger', 'lexington', 'essex', 'midwaycv', 'enterprise']) {
+  for (const id of ['hosho', 'ryujo', 'akagi', 'soryu', 'shokaku', 'shinano', 'taiho', 'implacable', 'illustrious', 'bearn', 'aquila', 'wasp', 'ranger', 'casablanca', 'bogue', 'lexington', 'essex', 'midwaycv', 'enterprise']) {
     const types = SHIP_CLASSES[id].planes.types;
     if (!Object.values(types).some((t) => kits.has(t))) continue;
     const { group } = buildShip(id);

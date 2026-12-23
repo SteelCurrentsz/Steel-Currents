@@ -187,6 +187,8 @@ const SCULPTED = {
   taiho: () => import('./taiho.js').then((m) => { CARRIERS.taiho = m.buildTaiho; }),
   essex: () => import('./essex.js').then((m) => { CARRIERS.essex = m.buildEssex; }),
   lexington: () => import('./lexington.js').then((m) => { CARRIERS.lexington = m.buildLexington; }),
+  casablanca: () => import('./casablanca.js').then((m) => { CARRIERS.casablanca = m.buildCasablanca; }),
+  bogue: () => import('./bogue.js').then((m) => { CARRIERS.bogue = m.buildBogue; }),
   ranger: () => import('./ranger.js').then((m) => { CARRIERS.ranger = m.buildRanger; }),
   enterprise: () => import('./enterprise.js').then((m) => { CARRIERS.enterprise = m.buildEnterprise; }),
   shinano: () => import('./shinano.js').then((m) => { CARRIERS.shinano = m.buildShinano; }),
@@ -255,7 +257,7 @@ function needs(classId) {
   const design = SHIP_CLASSES[classId]?.custom;
   if (design) return [...new Set(donorsOf(SHIP_CLASSES[classId]).flatMap(needs))];
   const k = sculptOf(classId);
-  return [...(k ? [k] : []), ...(['wasp', 'ryujo', 'midwaycv', 'bearn', 'aquila', 'shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki', 'hyuga'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
+  return [...(k ? [k] : []), ...(['wasp', 'ryujo', 'midwaycv', 'bearn', 'aquila', 'shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'casablanca', 'bogue', 'enterprise', 'surcouf', 'illustrious', 'aki', 'hyuga'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
 }
 
 /** Whether a class can be built now, without waiting for anything. */

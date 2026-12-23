@@ -1,3 +1,5 @@
+// Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
+//
 // HNLMS De Ruyter, drawn from the model made of her for the game.
 //
 // The Royal Netherlands Navy's flagship in the East Indies in 1941-42: a

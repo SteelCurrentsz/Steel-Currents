@@ -61,6 +61,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.js';
+import { fileMesh } from './file-mesh.mjs';
 import { buildShip, loadShips } from '../client/js/render/ships.js';
 import { SHIP_CLASSES } from '../shared/ships.js';
 import { lightMounts, torpedoClear, gunLimits } from '../shared/sim.js';
@@ -138,6 +139,15 @@ function surveyAll() {
   // carries no `wings`, and is no more in the way of a gun for that.
   for (const c of g.userData.catapults || []) {
     if (c.plane) c.plane.traverse((o) => { if (o.isMesh) planes.add(o); });
+  }
+  // Her plating filed in blocks, so a ray asks only the ones it passes.
+  for (const o of allMeshes.splice(0)) {
+    if (owner.get(o)) { allMeshes.push(o); continue; }
+    for (const m of fileMesh(o)) {
+      if (planes.has(o)) planes.add(m);
+      if (barrel.has(o)) barrel.add(m);
+      allMeshes.push(m);
+    }
   }
   const sphereOf = new Map();
   for (const o of allMeshes) {
