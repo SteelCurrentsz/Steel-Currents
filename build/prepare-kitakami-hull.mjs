@@ -53,7 +53,8 @@ await prepare({
     tubes: { boxes: [[-46.4, -35.4], [-32.0, -21.4], [-18.0, -7.4], [-3.0, 7.6], [11.6, 20.8]].flatMap(([a, b]) => [bank(1, a, b), bank(-1, a, b)]),
       gun: { tubes: 4, tris: 1400, rest: 'axis' } },
     // Her twin 25 mm Type 96, one a side on her bridge.
-    aa2: { auto: { regions: [{ y: [11, 15], z: [40, 48] }], nodes: [160], size: [0.8, 3], minFaces: 300, gap: 0.2 },
+    // her sighting telescopes, no guns: left on her hull
+    //     aa2: { auto: { regions: [{ y: [11, 15], z: [40, 48] }], nodes: [160], size: [0.8, 3], minFaces: 300, gap: 0.2 },
       gun: { whole: true, tris: 500, error: 0.02 } },
   },
 });

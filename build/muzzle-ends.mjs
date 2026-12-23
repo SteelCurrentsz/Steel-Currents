@@ -1,0 +1,6 @@
+// node build/muzzle-ends.mjs nameHull kind : puts each barrel's muzzle at the end of its own steel (a flash hider past the tube had been left out), and the reach and height of her seats with it.
+import fs from 'node:fs'; import { decode } from './elevate-whole.mjs'; const [name, kind] = process.argv.slice(2), f = new URL(`../client/js/render/${name}.data.js`, import.meta.url).pathname; if (/^(yamato|satsuma2?)Hull$/.test(name)) throw new Error('finished: left alone'); let s = fs.readFileSync(f, 'utf8');
+const get = (q) => new RegExp(`export const ${q} = (.*?);\\n`, 's').exec(s), G = JSON.parse(get('GUNS')[1]), M = JSON.parse(get('MOUNTS')[1]), g = G[kind]; let n = 0;
+for (const p of new Set([g, ...(g.each || [])])) if (p?.guns) { const P = decode(p.guns).P; for (const m of p.muzzles) { let z = m[2]; for (let v = 0; v < P.length; v += 3) if (Math.hypot(P[v] - m[0], P[v + 1] - m[1]) < 0.12 && P[v + 2] > z) z = P[v + 2]; if (z - m[2] > 0.02) { m[2] = +z.toFixed(3); n++; } } }
+M[kind].forEach((q, i) => { const p = g.each?.[i] || g; if (p.muzzles) q.reach = +(p.trunnion[2] + Math.max(...p.muzzles.map((m) => m[2]))).toFixed(2); });
+for (const [q, v] of [['GUNS', G], ['MOUNTS', M]]) { const m = get(q); s = s.replace(m[0], () => `export const ${q} = ${JSON.stringify(v)};\n`); } fs.writeFileSync(f, s); console.log(name, kind, n, 'muzzles moved');
