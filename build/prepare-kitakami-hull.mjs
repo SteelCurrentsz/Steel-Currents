@@ -55,6 +55,6 @@ await prepare({
     // Her twin 25 mm Type 96, one a side on her bridge.
     // her sighting telescopes, no guns: left on her hull
     //     aa2: { auto: { regions: [{ y: [11, 15], z: [40, 48] }], nodes: [160], size: [0.8, 3], minFaces: 300, gap: 0.2 },
-      gun: { whole: true, tris: 500, error: 0.02 } },
+    //       gun: { whole: true, tris: 500, error: 0.02 } },
   },
 });

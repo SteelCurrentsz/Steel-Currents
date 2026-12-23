@@ -1876,6 +1876,42 @@ The recipe, per ship:
   (a height grid); a twin-float plane's floats get the car's arms spread
   under them (`floatSpread`).
 
+## Fleet scan (Dec 2026, owner's asking: every ship checked before release)
+
+- Every ship but the donotredo three was scanned from outside and inside, and
+  mended **in her hull data** (`<name>Hull.data.js`), not in her build script:
+  holes plated, insides held in, stray and floating bits seated or dropped,
+  every mounting turned to look down its barrels and pivot on its ring, every
+  light gun's barrels made to lift. **Rebuilding a hull from its script loses
+  this**: run the tools below on her again, and compare with git first.
+- Tools, in order: `heal-hull` (cracks), `patch-hull` (what a scan saw
+  through), `restick`, `strays`, `barrels-left`, `round-wires`/`slim-wires`,
+  `afloat`, `seat-fittings`; for guns `regun`/`reaim` (their jobs are kept in
+  `build/regun-jobs.json`, `build/reaim-jobs.json`), `mend-gun`, `reseat`,
+  `lift-cut`, `close-gap`, `settle-feet`, `muzzle-ends`, `thin-barrels`,
+  `knit-seams` (a plate torn between gun and hull goes whole to one),
+  `implacable-guns`; then `class-sync` (ships.js follows the model's seats and
+  barrel counts), `muzzle-reach`, `tube-class`, `hide-insides`
+  (`render/insideGaps.js`) and `prepare-hitboxes`. Each says how at its head.
+- Checks: `node build/deepscan.mjs <dir> [k/n] [ship]` (`in` her insides seen
+  from outside, `sky` daylight seen from inside, `cull` plates facing the
+  wrong way, `deep` steel seen well inside her); `gunlook.mjs` (a gun: blue
+  trains, green lifts, grey is hull, red muzzles), `looks.mjs` (lit shots),
+  `ring-audit`, `bore-audit`, `seams-audit`, `stuck-audit`, `muzzle-audit`.
+- `build/ring-seats.json` holds the seats moved, read by kriss-hull.
+- Torpedo banks: a tube's mouth is its spoon end, away from the breech gear.
+  Fourteen ships' banks fired from their breeches until they were turned.
+  A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
+- Barrel counts follow the model. Guns borrowed where the model draws none:
+  Vanguard (Dido 5.25-inch), Fiji and Warspite (Hood 4-inch), Repulse (H-class
+  .50), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
+  (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
+  rafts, the Kitakami's telescopes) were given back to the hull.
+- Left as they were: about 330 guns the models draw that are not in the
+  ships' batteries (scenery), and main or secondary turrets whose model has
+  another number of barrels than the class: Sevastopol, Condé, Napoli,
+  Lorraine, Ushakov.
+
 ## Models
 
 Most ship and aircraft models are the owner's Creative Commons (attribution)

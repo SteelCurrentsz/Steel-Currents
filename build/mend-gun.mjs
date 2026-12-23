@@ -7,6 +7,7 @@
 //     take: [[x0,y0,z0,x1,y1,z1]],  faces of her hull wholly in a box go to it
 //     lift: [[...]],                the same, and it lifts with the barrels
 //     give: [[...]],                faces of its own wholly in a box go back to her hull
+//     runs: [[...]],                the same, but only whole runs of joined faces
 //     drop: [[...]],                faces of its own wholly in a box go
 //     raise: [[...]],               whole runs of its gunhouse in a box (in the barrels' own frame: trunnion 0, +z down the bore) lift with the barrels; long ones get a muzzle
 //     loose: r,                     whole runs of its gunhouse further than r from what it turns on go back to her hull
@@ -32,6 +33,7 @@ for (const J of jobs) {
   if (J.lift) J.take = [...(J.take || []), ...J.lift];
   if (J.take) for (const sl of H.slices) { const T = []; for (let t = 0; t < sl.T.length; t += 3) { const f = [0, 1, 2].map((k) => { const v = sl.T[t + k] * 3, x = sl.P[v] / 100 - s.x, z = sl.P[v + 2] / 100 - s.z, nx = sl.N[v] / 127, nz = sl.N[v + 2] / 127; return { p: [x * c - z * d, sl.P[v + 1] / 100 - s.y, x * d + z * c], n: [nx * c - nz * d, sl.N[v + 1] / 127, nx * d + nz * c], c: [sl.C[v], sl.C[v + 1], sl.C[v + 2]] }; }); if (inBox(J.take, f)) { hs.push(f); got++; } else T.push(sl.T[t], sl.T[t + 1], sl.T[t + 2]); } sl.T = T; }
   if (J.give) hs = hs.filter((f) => !(inBox(J.give, f) && out.push(f)));
+  if (J.runs) { const go = new Set(); for (const r of runsOf(hs)) if (r.f.every((f) => inBox(J.runs, f))) r.f.forEach((f) => go.add(f)); hs = hs.filter((f) => !(go.has(f) && out.push(f))); }
   if (J.loose) { const go = new Set(); for (const r of runsOf(hs)) if (r.f.every((f) => f.every((v) => Math.hypot(v.p[0], v.p[2]) > J.loose))) r.f.forEach((f) => go.add(f)); hs = hs.filter((f) => !(go.has(f) && out.push(f))); }
   if (J.cut !== undefined) hs = hs.filter((f) => !(f.every((v) => v.p[1] <= J.cut[1]) && Math.min(...f.map((v) => v.p[1])) < J.cut[0] && out.push(f)));
   if (J.drop) { const n = hs.length; hs = hs.filter((f) => !inBox(J.drop, f)); dropped = n - hs.length; }

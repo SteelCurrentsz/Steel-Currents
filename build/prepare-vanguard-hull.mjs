@@ -14,6 +14,7 @@
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-vanguard-hull.mjs
 import { prepare } from './kriss-hull.mjs';
+import { borrowGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, inSatsuma, renownPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
@@ -70,3 +71,7 @@ await prepare({
     ], gun: { whole: true, tris: 1000, error: 0.01 } },
   },
 });
+
+// The model draws no barrels on her 5.25-inch, so the Dido's twins stand on her
+// rings, as the King George V's and the Lion's do.
+await borrowGuns('client/js/render/vanguardHull.data.js', { sec: ['dido', 'main'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });
