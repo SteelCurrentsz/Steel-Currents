@@ -717,8 +717,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - A ship is not cut finer without end (`FINE_FREE`, `COARSEST` in
     plating.js): past 150,000 triangles added, new damage is cut coarser, up to
     twice the side. The Nagato had gone from 400k to 953k in one battle, about
-    1 MB a hit. Her midpoints are a `NumMap`, `stamps` is one array for all
-    ships, and `Walls` starts small and doubles. `worn=1` in
+    1 MB a hit (`Plating.coarse`, which crumple.js works by). `stamps` is
+    one array for all ships, and `Walls` starts small and doubles. `worn=1` in
     `build/damageshot.html` shows her damage at its coarsest.
   - `BattleScene.letGo` empties a finished scene: the page's buttons
     (`onclick`s in hud.js) hold the last `Battle`, and through it kept every
@@ -753,7 +753,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `render/crumple.js` (`Crumple`, `view.crumple`): `blow` (shell, bomb,
   torpedo) and `crush` (bow or stern driven back in a collision: opened on both
   sides, then one continuous concertina field, `turn` for its normals). Both
-  answer 0 when there was nothing to bend; `holeAt` then only marks her.
+  answer 0 when there was nothing to bend; `holeAt` then only marks her (`miss`).
+- In a battle a blow is worked out over the next frames (`Crumple.later`, `job`,
+  `work`, driven by `pumpReplays`, one blow at a time on a ship): a torpedo's is
+  about a second's work. `laying`, `pressing`, `striking` are generators, and
+  nothing of hers is touched till `Plating.put`. Tests and tools run it at once.
+  ShipFall waits while one is in hand.
+- Memory: `Adding.weld` makes corners that are alike one, and `Plating.seats`
+  puts new corners where an earlier hit's, no longer used, were. Without the two
+  a wrecked Fletcher held 200 MB of hull (54 with them). `Bent.touches` turns
+  away what a blow can't move, nine in ten of what is near.
 - A hole in `view.holes` no longer cuts her in the shader (`open`/`show`,
   weight 0 in shellholes.js): it is the list of where she is open, for
   darkness inside, fires and replays. The deleting ways (`Plating.punch`,
