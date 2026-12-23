@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#9aa7b3;overflow:hidden}</style></head>
+<body><script type="module">
+// A ship coming apart, for looking at (rupture.js): serve the repo root on
+// :8765 and ask for ?ship=fuso&case=mag|snap|founder&at=0.3 , then
+// __to(t, { az, el, dist }) runs her on to t seconds and draws her there.
+// mag: her magazine at `at` (-1 stern .. 1 stem). snap: down by one end at
+// `trim` degrees, her back goes at `at`. founder: flooded by one end, going
+// down on her own. both: her magazine, and then flooded by one end. fires=1 burns her; speed=, wind= (m/s, from ahead +).
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+try {
+  const q = new URL(location).searchParams, num = (k, d) => (q.has(k) ? parseFloat(q.get(k)) : d);
+  const id = q.get('ship') || 'fuso';
+  const ships = await import('/client/js/render/ships.js');
+  const { ShipView } = await import('/client/js/render/scene.js');
+  const { Wreckage } = await import('/client/js/render/wreckage.js');
+  const { Flames } = await import('/client/js/render/flames.js');
+  const { fireSeats } = await import('/client/js/render/fireseats.js');
+  const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const { SECTIONS, freeboardOf } = await import('/shared/sim.js');
+  await ships.loadShips([id]);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9aa7b3);
+  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x4a5560, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 1.6); sun.position.set(80, 90, 40); scene.add(sun);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: 0x2b4a5c, transparent: true, opacity: num('water', 0.85) }));
+  sea.rotation.x = -Math.PI / 2; scene.add(sea);
+  const ocean = { heightAt: () => 0 };
+  const wreck = new Wreckage(scene, ocean);
+  const view = new ShipView(scene, id, 0, false, ocean, undefined, null, wreck);
+  const cls = SHIP_CLASSES[id], half = cls.hull.length / 2, what = q.get('case') || 'mag', at = num('at', 0.3);
+  window.__view = view;
+  view.group.position.y = -1;
+  view.group.updateMatrixWorld(true);
+  const speed = num('speed', 0);
+  const flames = q.get('fires') ? new Flames(scene, 1) : null;
+  if (flames) flames.wind = { x: 0, z: -num('wind', 0) };
+  const seats = flames ? SECTIONS.map((sec) => fireSeats(view, cls, sec, freeboardOf(cls))) : [];
+  const out = window.__out = { throes: [], mounts: [] };
+  let t = 0;
+  const go = () => {
+    if (what === 'mag' || what === 'both') view.blowApart(at * half, num('tons', 40));
+    if (what === 'mag') return;
+    if (what === 'both') view.group.rotation.x = num('trim', 12) * Math.PI / 180;
+    if (what === 'snap') { view.group.rotation.x = num('trim', 36) * Math.PI / 180; view.group.updateMatrixWorld(true); view.breakHer(at); }
+    else view.founder({ kind: 'bow', trim: num('trim', 12) * Math.PI / 180, heel: 0.05, wrecked: 0.4, water: 0.5, rate: num('rate', 0.25) });
+  };
+  go();
+  const pitch = (o) => { const e = o.matrixWorld.elements; return Math.asin(Math.max(-1, Math.min(1, -e[9]))) * 180 / Math.PI; };
+  window.__to = (T, { az = 90, el = 8, dist = cls.hull.length * 1.5, z = 0, y = 0, fov = 35 } = {}) => {
+    const dt = 1 / 30;
+    let worst = 0;
+    for (; t < T; t += dt) {
+      if (what === 'snap') view.group.position.y -= num('sink', 0.12) * dt;
+      if (view.going) view.stepFounder(dt);
+      view.stepRupture(dt);
+      for (const th of view.throes) out.throes.push({ at: +t.toFixed(1), ...th });
+      view.throes.length = 0;
+      wreck.update(dt);
+      if (view.rupture) for (const p of view.rupture.parts) worst = Math.max(worst, Math.abs(pitch(p.piece)));
+      if (flames) {
+        seats.forEach((list, i) => list.forEach((s, j) => {
+          const v = new THREE.Vector3(s.x, s.y, s.z);
+          if (view.onHer(v)) flames.at(`${i}:${j}`, v.x, v.y, v.z, 0.9, s.span, { v: speed, h: 0 });
+        }));
+        flames.update(dt, null);
+      }
+    }
+    const cam = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.5, 8000);
+    const a = az * Math.PI / 180, e = el * Math.PI / 180;
+    cam.position.set(Math.sin(a) * Math.cos(e) * dist, y + Math.sin(e) * dist, z + Math.cos(a) * Math.cos(e) * dist);
+    cam.lookAt(0, y, z);
+    if (flames) flames.update(1e-4, cam);
+    renderer.render(scene, cam);
+    return { t, worst, parts: (view.rupture ? view.rupture.parts : []).map((p) => ({ lo: p.lo, hi: p.hi, how: p.how, pitch: +pitch(p.piece).toFixed(1), y: +(p.y ?? 0).toFixed(1), mounts: p.mounts.length })), throes: out.throes };
+  };
+  window.__ready = true;
+} catch (e) { window.__err = String(e && e.stack || e); window.__ready = true; }
+</script></body></html>

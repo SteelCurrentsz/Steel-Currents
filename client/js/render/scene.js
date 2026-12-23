@@ -46,7 +46,7 @@ import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
 import { ExplosionSystem, filmScale } from './explosion.js';
 import { cutMaterial, cutUniforms } from './sever.js';
 import { Severance } from './sever.js';
-import { Rupture } from './rupture.js';
+import { Rupture, SNAP } from './rupture.js';
 import { applyGunLook, LOOK } from './gunlooks.js';
 import { Tossed, hullPiece, setTossHulls, pieceMaterial } from './toss.js';
 import { ClawTear, CLAW_BREAK } from './clawtear.js';
@@ -997,7 +997,6 @@ export class ShipView {
     this.trimBy = 0;
     // Set once she has stopped floating; see founder.
     this.going = null;
-    this.halves = null;
     // A piece of her cut off by another ship's stem, if one has been. See
     // cutHer and sever.js.
     this.severed = null;
@@ -1530,7 +1529,7 @@ export class ShipView {
    * every gun on her torn off and scattered. See Rupture's shatter.
    */
   shatter(bx, bz, force = 0) {
-    if (this.rupture || this.halves || this.severed || !this.group.parent) return false;
+    if (this.rupture || this.severed || !this.group.parent) return false;
     this.rupture = new Rupture(this, 0, 0, {
       v: this.speedNow || 0, h: this.group.rotation.y,
     }, { shatter: { x: bx, z: bz, force, deck: freeboardOf(this.cls) } });
@@ -1608,7 +1607,7 @@ export class ShipView {
    * -- and the caller falls back to opening up the length of her that went.
    */
   blowApart(zc, tons) {
-    if (this.rupture || this.halves || this.severed) return false;
+    if (this.rupture || this.severed) return false;
     this.rupture = new Rupture(this, zc, tons, {
       v: this.speedNow || 0, h: this.group.rotation.y,
     });
@@ -1745,56 +1744,32 @@ export class ShipView {
       // The clock on her oil. See stepFounder.
       oil: 0.4,
     };
-    if (this.going.broke != null && !this.rupture) this.breakHer(this.going.broke);
+    if (this.going.broke != null && !this.rupture) this.breakHer(this.going.broke, true);
   }
 
   /**
-   * Her back goes, and she is two ships.
-   *
-   * Everything forward of the break is put in one group and everything abaft
-   * it in another, and from then on each half is on its own: the broken ends
-   * are the heavy ends, so they go down first and the two halves stand up on
-   * end away from each other. Nothing here is animated by hand -- each half
-   * simply has its own trim, and the trim is which way its broken end is.
+   * Her back goes, and she is two pieces, torn apart at `at` (-1 stern .. 1
+   * stem): the end of her that was up in the air falls back into the sea, and
+   * the other goes on down. See rupture.js. `late` when she parted before
+   * anybody here was watching.
    */
-  breakHer(at) {
-    if (this.halves) return;
-    // Which end is the heavy one: the one she was going down by. That half
-    // goes on down; the other comes up, and falls back. See stepHalves.
-    this.heavyEnd = (this.group.rotation.x || this.trimBy || 0) >= 0 ? 'fore' : 'aft';
-    this.halfT = 0;
-    this.slammed = false;
-    const half = this.cls.hull.length / 2;
-    const zc = at * half;
-    // Her plating at the break. She did not part along a clean line: a few
-    // metres of her either side of it is simply not there any more, which is
-    // what you are looking at when the two halves stand up out of the water.
-    this.plating.strip(zc - 3, zc + 3);
-    const fore = new THREE.Group();
-    const aft = new THREE.Group();
-    fore.position.z = zc;
-    aft.position.z = zc;
-    for (const child of [...this.group.children]) {
-      if (child === this.marker) continue;
-      // A batch that spans the whole of her belongs to neither half -- see
-      // Rims in plating.js -- so it stops being drawn rather than jumping to
-      // one end of her.
-      if (child.userData.noSplit) { cancelWarm(child); child.visible = false; continue; }
-      // Which side of the break it is on, by where it actually sits.
-      let z = child.position.z;
-      if (child.isMesh && child.geometry) {
-        if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
-        z = child.geometry.boundingBox.getCenter(new THREE.Vector3()).z + child.position.z;
-      }
-      const into = z >= zc ? fore : aft;
-      this.group.remove(child);
-      child.position.z -= zc;
-      into.add(child);
-    }
-    this.group.add(fore);
-    this.group.add(aft);
-    this.breakZ = zc;
-    this.halves = { fore, aft };
+  breakHer(at, late = false) {
+    if (this.rupture || !this.group.parent || this.cls.monster) return false;
+    this.rupture = new Rupture(this, 0, 0, undefined, { snap: at * this.cls.hull.length / 2, late });
+    return true;
+  }
+
+  /**
+   * A point of her own frame, out in the world on whichever piece of her it is
+   * now: her pieces lie each its own way once she has come apart. False where
+   * there is nothing of her left to stand it on, or it is under the sea.
+   */
+  onHer(v) {
+    const p = this.rupture ? this.rupture.pieceAt(v.z) : this.group;
+    if (!p) return false;
+    if (p === this.group) p.updateMatrix();
+    v.applyMatrix4(p === this.group ? p.matrix : p.matrixWorld);
+    return v.y > -0.5;
   }
 
   /**
@@ -1809,7 +1784,7 @@ export class ShipView {
    * here was watching, and the piece is long gone.
    */
   cutHer(at, keep, motion = null) {
-    if (this.severed) return null;
+    if (this.severed || this.rupture) return null;
     const z = at * this.cls.hull.length / 2;
     this.severed = new Severance(this, z, keep, motion);
     return this.severed;
@@ -1918,13 +1893,17 @@ export class ShipView {
     // And how far down by the head or the stern. The flooded end goes on
     // getting heavier as the sea works aft through her, so the trim runs away:
     // a ship that went down by the bow ends up standing on it.
-    const trim = g.follow ? g.trim : g.trim + Math.sign(g.trim || 0.2)
+    // -- until, past thirty-five degrees, her back goes (see SNAP).
+    let trim = g.follow ? g.trim : g.trim + Math.sign(g.trim || 0.2)
       * Math.min(1.35, k * 0.05 * (1 + g.wrecked * 0.8));
+    if (Math.abs(trim) > SNAP) {
+      trim = Math.sign(trim) * SNAP;
+      this.group.rotation.x = trim;
+      if (!this.rupture) this.breakHer(-0.25 * Math.sign(trim));
+    }
 
-    // Her back does not go on its own here, and she does not blow up because
-    // she was burning: both come from the battle -- her magazine, or her going
-    // down so hard by one end that she breaks (see breakHer in sim.js) -- and
-    // reach her as events.
+    // She does not blow up because she was burning: that comes from the
+    // battle, and reaches her as an event.
 
     // Her oil.
     //
@@ -1944,62 +1923,15 @@ export class ShipView {
       });
     }
 
-    // Her own frame goes on settling as one ship would: a break does not put
-    // her back level and start her again. The halves hinge off it.
+    // Her own frame goes on settling as one ship would, broken or not: the
+    // pieces of her are laid off it (see Rupture.step).
     this.group.position.y = -down;
     this.group.rotation.x = g.rest ? g.rest.trim : trim;
     this.group.rotation.z = -(g.rest ? g.rest.heel : heel);
-    if (this.halves) this.stepHalves(dt);
     // Gone when the highest part of her is well under -- and a wreck on the
     // bottom in shallow water is never that: she stays, for as long as the
     // battle does.
     return g.rest ? true : down < this.cls.hull.length * 0.5 + 20;
-  }
-
-  /**
-   * Two halves, hinged where she parted, moving off the hull's own pose.
-   *
-   * The heavy half -- the end she was going down by -- goes on down, steeper
-   * and steeper, its broken end leading. The other has nothing holding up the
-   * end that was joined to her: its far end comes up out of the sea as it
-   * pivots, stands there, and then the whole of it falls back flat into the
-   * water, which is a great deal of steel arriving in the sea at once -- and
-   * throws it up accordingly (a 'slam', drained by the battle into a splash).
-   * Everything starts from nought at the moment she broke, so there is no
-   * jump: she goes on from exactly where she was.
-   */
-  stepHalves(dt) {
-    if (!this.halves) return;
-    this.halfT = (this.halfT || 0) + dt;
-    const t = this.halfT;
-    const len = this.cls.hull.length;
-    const smooth = (x) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
-    for (const [key, part] of Object.entries(this.halves)) {
-      // +1 for the fore half, whose far end is her stem; -1 for the after half.
-      const end = key === 'fore' ? 1 : -1;
-      let lift;
-      if (key === this.heavyEnd) {
-        // Down by its far end, which is the end she was already going down by.
-        lift = -Math.min(0.6, t * 0.045);
-      } else if (t < 4.5) {
-        lift = 0.34 * smooth(t / 4.5);
-      } else if (t < 7) {
-        lift = 0.34 * (1 - smooth((t - 4.5) / 2.5)) - 0.05 * smooth((t - 4.5) / 2.5);
-      } else {
-        lift = -0.05 - Math.min(0.3, (t - 7) * 0.02);
-        if (!this.slammed) {
-          this.slammed = true;
-          // Where the far end of it came down.
-          const reach = (len / 2 - Math.abs(this.breakZ || 0)) * 0.6;
-          this.throes.push({ kind: 'slam', z: (this.breakZ || 0) + end * reach, size: 0.6 + len / 200 });
-        }
-      }
-      // Rotation about her beam at the break: positive puts her +z down, so a
-      // far end coming up is a turn the other way from the fore half's stem.
-      part.rotation.x = -end * lift;
-      // And they drift apart along the line she was on.
-      part.position.z = (this.breakZ || 0) + end * Math.min(len * 0.06, t * 0.7);
-    }
   }
 
   /**
@@ -3748,7 +3680,7 @@ export class BattleScene {
     let v = this.shipViews.get(id);
     // Drawn as her stand-in, and her own model is in now: she is built again
     // as herself, if nothing has happened to the stand-in worth keeping.
-    if (v && v.standIn && !v.marked && !v.sinking && !(v.sinkY > 0.3) && !v.rupture && !v.halves && !v.severed && shipReady(classId)) {
+    if (v && v.standIn && !v.marked && !v.sinking && !(v.sinkY > 0.3) && !v.rupture && !v.severed && shipReady(classId)) {
       this.removeShipView(id);
       v = null;
     }
@@ -3951,7 +3883,7 @@ export class BattleScene {
   park(id) {
     const v = this.shipViews.get(id);
     if (!v) return;
-    if (v.standIn || v.going || v.rupture || v.halves || v.severed || v.cls.monster || GPU.level > 0) { this.letGoOf(id); return; }
+    if (v.standIn || v.going || v.rupture || v.severed || v.cls.monster || GPU.level > 0) { this.letGoOf(id); return; }
     this.shipViews.delete(id);
     v.putBy();
     (this.parked || (this.parked = new Map())).set(id, v);

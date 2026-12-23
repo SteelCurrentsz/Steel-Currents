@@ -858,6 +858,32 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
+## Torpedoes, bombs that always burst, and hulls that snap (23 Dec 2026, owner's asking)
+
+- **Torpedoes**: every one (tubes, aircraft, homing, Kaiten) must run
+  `TORP_ARM_TIME` (1 s, `tp.run`, in the water) before it goes off. One that
+  strikes sooner does nothing and sinks (event `torpDud`). One that meets the
+  plating within `TORP_GLANCE` (20 deg of running along it, after the German
+  contact pistol) glances off and runs on (`strikeAngle`, `glanceOff`, event
+  `torpGlance`). The old 5 s rule was for ships' tubes only; it is gone.
+- **Bombs are never duds**: no timer, no arming depth on depth charges, and one
+  that a deck, a gunhouse or a wreck stops bursts there and is seen to. A dive
+  bomber's bomb is already drawn bursting, so its `bombPen` carries `dr: 1`.
+- **No length of hull stands past `BREAK_TRIM` (35 deg) in one piece**:
+  `snapIfSteep` (sim.js, `break` event with `why: 'trim'`) for the ship, and
+  `Rupture.snapPart` (rupture.js) for each piece of one already blown apart. The
+  end in the air falls back, the other goes down, neither past 35 deg.
+- `render/rupture.js`: each mounting goes with the one piece it stands on
+  (`mountsOn`); copied to every piece, guns hung in the sea by themselves.
+  `ShipView.breakHer` makes a `Rupture` too (`halves` and `stepHalves` are gone).
+  Over her weather deck (`uCutDeck`) a tear goes straight up, else her tower was
+  left hanging off the wrong piece.
+- **Fires go up and aft**: `flames.at(..., way)` takes the ship's way, `airOver`
+  never leans one toward her bow, `LEAN` is the most it leans. `view.onHer(v)`
+  puts a fire on the piece it is on, and answers false once that is under water.
+- `build/wreckshot.html?ship=&case=mag|snap|founder|both&at=&trim=&fires=1&water=`
+  (static server on :8765), then `__to(t, { az, el, dist })`.
+
 ## Smooth frames, no crashes (23 Dec 2026, owner's asking: no detail given up)
 
 - Nothing a hit, a fire or a sinking asks for may be done in one frame if it
@@ -1294,7 +1320,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
   - Fighters too broad to stand two abreast in a hangar stand in line down it.
   - The Scharnhorst's port bank has its own `launch`, off the model.
-- Still failing after that (34, full suite 22 Dec 2026; every one failed the same
+- Still failing after that (33, full suite 22 Dec 2026; every one failed the same
   before it, none looked into):
   - a bomb can be followed down the way a salvo can
   - a flight shot down is reported once, not twice
@@ -1302,7 +1328,6 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     the enemy
   - a hole under a mounting: it goes down through the deck, and a hole
     elsewhere leaves it be
-  - a magazine blows her apart, and how far by what was in it
   - a mounting only fires on a bearing it can train to
   - a pilot with nothing left to drop and no way home goes into the ship
   - a scout whose work is done comes down beside her ship, is craned aboard,
@@ -1353,6 +1378,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   both" and "the Borgia's 152 mm land on a stationary target" fail every time;
   "an eighty-eight hurts only what its rounds burst near..." and "the Hood's UP
   lays mines..." by which checks ran before them.
+- 23 Dec 2026, full suite after the torpedo, snapping and fires work (1,136 pass,
+  37 fail): the same ones. "an American float plane with no crane left..." and
+  "the Hyuga's rocket launchers train..." failed once and passed run again in the
+  same order: their dice are not fixed. "a magazine blows her apart" passes now.
+  Two processes at once, not three: three were killed for memory.
 - 23 Dec 2026, full suite after the modern aircraft were modelled (1,135 pass, 36 fail): nothing
   fails that is not listed above.
 - The container is restarted when a session goes idle, and a background suite is
@@ -2237,6 +2267,25 @@ The recipe, per ship:
 - Her Fokker C.XI-W (`cxiw`) is one of the Blender seaplanes (see The aircraft
   kit); the one drawn off this file is gone.
 - No radar, sonar, tubes or secondary battery, as she was.
+
+## Escort carriers Casablanca and Bogue, and the mark (23 Dec 2026, owner's asking)
+
+- `casablanca` (CVE-55) and `bogue` (CVE-9) are models made for the game in Blender:
+  `build/cve/` (README there: how to build them, what is measured, what is worked
+  out), cut by `build/prepare-{casablanca,bogue}-hull.mjs`, drawn by carrier.js.
+  Unthinned (~400,000 triangles drawn, fewer than the Ranger). Nothing stands on the
+  flight deck in the model: whatever is over it inside its outline is carved off
+  (the island stands outboard of its edge).
+- Each mounting's seat and trunnions are on its node in the .glb. After moving a gun:
+  copy seats into ships.js, survey arcs, hitboxes.
+- `hangar.open: true` (carrier.js) cuts the hangar's deckhead away under the lifts, so
+  they are seen going right down. Other carriers keep their lid.
+- `build/brand.mjs` marks a model as the game's own **in its files only** (the
+  owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
+  tail bytes, `userData.brand`. `brand: true` in a kriss-hull config does it for the
+  data; run it by hand on a new .glb. On these two and the De Ruyter; a test asks.
+- `build/file-mesh.mjs` files a mesh in blocks for raycasts (same answers):
+  `survey-arcs.mjs` takes ~6 s a gun with it, where it took minutes.
 
 ## Catapults (21 Dec 2026, owner's asking)
 

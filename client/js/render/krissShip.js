@@ -815,6 +815,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     // the Satsuma's guns on the Ise and the Hyuga, see yamatoGuns.js).
     dressSkin(g);
     g.userData.classId = id;
+    if (D.BRAND) g.userData.brand = D.BRAND;
     // How light her paint is over her waterline, off her hull as the model
     // paints it: what ships.js lightens a dark ship by (see lighten there).
     // `lift: false`: her paint is the shade it is meant to be (the Satsuma's,

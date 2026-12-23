@@ -352,7 +352,25 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const half = (z) => hangarHalf(z, y0 + 0.5, y1);
     const N = 60;
     sheet(g, M.deckSteel, z0, z1, half, () => y0, N).userData.inside = true;
-    sheet(g, M.steelDark, z0, z1, half, () => y1, N, false).userData.inside = true;
+    // `hangar.open`: her deckhead is cut away under her lifts' wells, so a lift
+    // is seen going down into her hangar and not into a dark lid.
+    const wells = H.open ? LIFTS.filter((l) => !l.x).map((l) => [l.z - l.hd - 0.1, l.z + l.hd + 0.1, l.hw + 0.1]).sort((a, b) => a[0] - b[0]) : [];
+    if (!wells.length) sheet(g, M.steelDark, z0, z1, half, () => y1, N, false).userData.inside = true;
+    else {
+      const lid = strip();
+      const lay = (a, b, k = 0) => {
+        const n = Math.max(1, Math.round((b - a) / 2));
+        for (let i = 0; i < n; i++) {
+          const za = a + ((b - a) * i) / n, zb = a + ((b - a) * (i + 1)) / n;
+          for (const sgn of [-1, 1]) if (half(za) > k && half(zb) > k) lid.quad([sgn * k, y1, za], [sgn * half(za), y1, za], [sgn * half(zb), y1, zb], [sgn * k, y1, zb], [0, -1, 0]);
+        }
+      };
+      let at = z0;
+      for (const [a, b, w] of wells) { lay(at, a); lay(a, b, w); at = b; }
+      lay(at, z1);
+      const m = lid.mesh(g, M.steelDark);
+      if (m) m.userData.inside = true;
+    }
     for (const out of [1, -1]) {
       const w = strip();
       for (let i = 0; i < N; i++) {
@@ -765,6 +783,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     mountings(g);
     mergeMoving(g);
     g.userData.classId = id;
+    if (D.BRAND) g.userData.brand = D.BRAND;
     // `lift: false`: her paint is the shade it is meant to be (see krissShip.js).
     if (lift === false) g.userData.paintMean = 1;
     else if (typeof lift === 'number') g.userData.paintMean = lift;
