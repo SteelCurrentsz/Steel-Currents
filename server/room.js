@@ -117,15 +117,15 @@ export class Room {
     // process, so a single bad frame in one battle disconnected every player
     // in every battle on the server. A tick that goes wrong now costs that
     // tick and says so.
-    this.tickErrors = 0;
+    this.tickErrors = 0;   // in a row: a battle goes on past one that went wrong now and then
+    this.faults = 0;
     this.timer = setInterval(() => {
       try {
         this.tick();
+        this.tickErrors = 0;
       } catch (e) {
         this.tickErrors++;
-        if (this.tickErrors <= 3) {
-          console.error(`room ${this.id}: tick failed (${this.tickErrors})`, e);
-        }
+        this.fault('tick failed', e);
         // A room that cannot get through a tick at all is not a battle any
         // more, and holding it open serves nobody: it is closed, and everybody
         // in it is told rather than left watching a frozen sea.
@@ -139,6 +139,11 @@ export class Room {
     this.lastTick = Date.now();
     this.endedAt = 0;
     this.onEmpty = opts.onEmpty || (() => {});
+  }
+
+  /** Something in the battle threw: said the first few times, with where. */
+  fault(what, e) {
+    if (++this.faults <= 5) console.error(`room ${this.id}: ${what} (${this.faults})`, e);
   }
 
   get playerCount() { return this.players.size; }
@@ -480,7 +485,11 @@ export class Room {
         // Off completely, a ship nobody has the con of does nothing at all:
         // her captain is not run, and her guns are silent (see mountOff).
         ship.aiIdle = aiAll && ship.isBot && !ship.heldBy;
-        if (brain && !ship.aiIdle) stepBot(this.state, ship, brain, DT, conned, aiOff ? null : this.staff[ship.team]);
+        // (One captain whose thinking goes wrong costs her that thought, not
+        // everybody else theirs, and the battle its step.)
+        if (brain && !ship.aiIdle) {
+          try { stepBot(this.state, ship, brain, DT, conned, aiOff ? null : this.staff[ship.team]); } catch (e) { this.fault(`${ship.cls?.id || ship.cls} captain`, e); }
+        }
         // And a course laid off on the chart is steered to, whoever gave it.
         if (conned) steerToWaypoint(this.state, ship);
         // There: she is her own captain's again.
@@ -494,6 +503,10 @@ export class Room {
       const events = step(this.state, DT);
       if (events.length) this.dispatchEvents(events);
     }
+    // More behind than half a second is let go of: a device that cannot keep
+    // up runs the battle a little slow, rather than further and further behind
+    // until it does nothing else.
+    this.accum = Math.min(this.accum, 0.5 * Math.max(1, scale));
     // The infantry's commander, if it is Opus: it sends a brief when one is
     // due and goes straight back to the battle. See server/opus.js.
     if (this.commander && this.phase === 'battle' && this.aiMode !== 'all') this.commander.tick(this);

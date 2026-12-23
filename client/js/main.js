@@ -31,7 +31,7 @@ import { audio } from './audio.js';
 import * as account from './account.js';
 import { getSettings, setSettings, currentQuality } from './settings.js';
 import { setCullPixels } from './render/pixelcull.js';
-import { setLodPx } from './render/lod.js';
+import { setLodPx, forgetLods } from './render/lod.js';
 import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
@@ -565,6 +565,7 @@ function watchContext(c) {
   c.addEventListener('webglcontextlost', (e) => {
     // Without this the context is never restored.
     e.preventDefault();
+    forgetLods();
     letGoBoards();
     goSafe();
     // Dropped with Ultra on and being checked: it was too much for it.
@@ -2921,8 +2922,9 @@ function drawFrame(dt) {
       if (mode && !battle.scene.ultra) ultraFailed();
       else if (mode) startUltraCheck('battle');
     }
-    battle.update(dt);
-    battle.render();
+    // A step that goes wrong is still followed by a picture of the battle: the
+    // frame's own error is told of in frame().
+    try { battle.update(dt); } finally { battle?.render(); }
     feedUltraCheck('battle', frameInterval);
   } else if (current === 'map') {
     // The chart is a 2D canvas that repaints only when something moves, so the

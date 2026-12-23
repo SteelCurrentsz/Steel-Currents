@@ -19,6 +19,8 @@ const ray = new THREE.Raycaster();
 const ORIGIN = new THREE.Vector3();
 const DOWN = new THREE.Vector3();
 const INV = new THREE.Matrix4();
+const M = new THREE.Matrix4();
+const BOX = new THREE.Box3();
 
 /** Whether this mesh is part of her, and solid: not a marker, a lamp's beam or an effect. */
 function solid(o, root) {
@@ -32,27 +34,104 @@ function solid(o, root) {
   return true;
 }
 
-/** Every height of her under (x, z) in her own frame, highest first. */
-function heightsAt(view, meshes, x, z) {
-  const g = view.group;
+/** Every height of a thing no plain mesh, under (x, z) in her own frame. */
+function oddAt(g, mesh, x, z, out) {
   INV.copy(g.matrixWorld).invert();
   ORIGIN.set(x, 200, z).applyMatrix4(g.matrixWorld);
   DOWN.set(0, -1, 0).transformDirection(g.matrixWorld);
   ray.set(ORIGIN, DOWN);
   ray.far = 400;
-  const out = [];
-  for (const h of ray.intersectObjects(meshes, false)) {
-    out.push(h.point.clone().applyMatrix4(INV).y);
+  for (const h of ray.intersectObject(mesh, false)) out.push(h.point.applyMatrix4(INV).y);
+}
+
+/** Faces `from` to `to` of a mesh that lies in her frame by `e`: which of the lines `near` ([x, z, heights]) meet them. */
+function met(a, n, ia, e, from, to, face, near) {
+  const e0 = e[0], e2 = e[2], e4 = e[4], e6 = e[6], e8 = e[8], e10 = e[10], e12 = e[12], e14 = e[14];
+  for (let i = from; i + 2 < to; i += 3) {
+    const A = (ia ? ia[i] : i) * n, B = (ia ? ia[i + 1] : i + 1) * n, C = (ia ? ia[i + 2] : i + 2) * n;
+    const ax = e0 * a[A] + e4 * a[A + 1] + e8 * a[A + 2] + e12, az = e2 * a[A] + e6 * a[A + 1] + e10 * a[A + 2] + e14;
+    const bx = e0 * a[B] + e4 * a[B + 1] + e8 * a[B + 2] + e12, bz = e2 * a[B] + e6 * a[B + 1] + e10 * a[B + 2] + e14;
+    const cx = e0 * a[C] + e4 * a[C + 1] + e8 * a[C + 2] + e12, cz = e2 * a[C] + e6 * a[C + 1] + e10 * a[C + 2] + e14;
+    // Twice its area seen from above: more than nothing where it faces up.
+    const area = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    if (area === 0 || area * face < 0) continue;
+    for (let k = 0; k < near.length; k++) {
+      const x = near[k][0], z = near[k][1];
+      const u = ((z - az) * (cx - ax) - (x - ax) * (cz - az)) / area;
+      if (u < 0 || u > 1) continue;
+      const v = ((bz - az) * (x - ax) - (bx - ax) * (z - az)) / area;
+      if (v < 0 || u + v > 1) continue;
+      const h = e[13] + (e[1] * a[A] + e[5] * a[A + 1] + e[9] * a[A + 2]) * (1 - u - v)
+        + (e[1] * a[B] + e[5] * a[B + 1] + e[9] * a[B + 2]) * u + (e[1] * a[C] + e[5] * a[C + 1] + e[9] * a[C + 2]) * v;
+      if (h <= 200 && h >= -200) near[k][2].push(h);
+    }
   }
-  return out.sort((a, b) => b - a);
+}
+
+/**
+ * Every height of her under each of `at` ([x, z] in her own frame), highest
+ * first: the faces a line let straight down there meets from the side they are
+ * drawn on. All the lines at once, in her own frame, and set down every few
+ * thousand faces: a battleship is a million of them, and a ray let down
+ * through her three times over stopped the picture for a twentieth of a second.
+ */
+function* heightsAt(g, meshes, at) {
+  const out = at.map(() => []);
+  let count = 0;
+  for (const mesh of meshes) {
+    const geo = mesh.geometry, pos = geo && geo.attributes.position;
+    if (!pos || !pos.array.length) continue;
+    if ((count += 200) >= 12000) { count = 0; yield; }
+    if (mesh.isSkinnedMesh || pos.isInterleavedBufferAttribute || geo.morphAttributes.position) {
+      at.forEach(([x, z], k) => oddAt(g, mesh, x, z, out[k]));
+      yield;
+      continue;
+    }
+    if (!geo.boundingBox) { geo.computeBoundingBox(); count += pos.count / 8; }
+    const dr = geo.drawRange, all = geo.index ? geo.index.count : pos.count;
+    const runs = Array.isArray(mesh.material)
+      ? geo.groups.map((q) => [q.start, q.start + q.count, mesh.material[q.materialIndex]]) : [[0, all, mesh.material]];
+    // One of it, or as many as it is drawn.
+    const many = mesh.isInstancedMesh ? mesh.count : 1;
+    for (let one = 0; one < many; one++) {
+      // From its own frame to hers, by way of whatever it hangs on.
+      M.identity();
+      if (mesh.isInstancedMesh) { mesh.getMatrixAt(one, M); count += 30; }
+      for (let o = mesh; o && o !== g; o = o.parent) M.premultiply(o.matrix);
+      BOX.copy(geo.boundingBox).applyMatrix4(M);
+      // (A hair over: she may have been bent since she was measured.)
+      const near = [];
+      at.forEach(([x, z], k) => { if (x > BOX.min.x - 3 && x < BOX.max.x + 3 && z > BOX.min.z - 3 && z < BOX.max.z + 3) near.push([x, z, out[k]]); });
+      if (!near.length) continue;
+      const e = M.elements.slice(), flip = M.determinant() < 0;
+      for (const [from, to, mat] of runs) {
+        if (!mat) continue;
+        const face = mat.side === THREE.DoubleSide ? 0 : (mat.side === THREE.BackSide) !== flip ? -1 : 1;
+        const end = Math.min(all, to, dr.start + dr.count);
+        for (let i = Math.max(from, dr.start); i < end;) {
+          const till = Math.min(end, i + Math.max(300, 12000 - Math.floor(count)) * 3);
+          met(pos.array, pos.itemSize, geo.index ? geo.index.array : null, e, i, till, face, near);
+          count += (till - i) / 3;
+          i = till;
+          if (count >= 12000) { count = 0; yield; }
+        }
+      }
+    }
+  }
+  return out.map((l) => l.sort((p, q) => q - p));
 }
 
 /**
  * The seats of a fire in compartment `sec` of her (see SECTIONS in sim.js):
  * a few points in her own frame, each with how much of her it covers.
  * `fb` is her freeboard -- where her weather deck is, near enough.
+ * (`findSeats` a little at a time, for a battle; its last word is the seats.)
  */
 export function fireSeats(view, cls, sec, fb) {
+  const it = findSeats(view, cls, sec, fb);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+export function* findSeats(view, cls, sec, fb) {
   const g = view.group;
   g.updateMatrixWorld(true);
   const meshes = [];
@@ -67,11 +146,12 @@ export function fireSeats(view, cls, sec, fb) {
   const narrow = !works && (sec.k === 'bow' || sec.k === 'stern');
   const across = works ? [B * 0.24, 0, -B * 0.24] : [-B * (narrow ? 0.1 : 0.2), 0, B * (narrow ? 0.1 : 0.2)];
   const span = works ? Math.max(6, B * 0.5) : Math.max(6, (sec.to - sec.from) * L * 0.55);
+  // Clear of the end of her: a bow compartment runs out to her stem.
+  const at = zs.map((f, i) => [across[i], THREE.MathUtils.clamp(f, -0.94, 0.94) * L]);
+  const heights = yield* heightsAt(g, meshes, at);
   for (let i = 0; i < zs.length; i++) {
-    // Clear of the end of her: a bow compartment runs out to her stem.
-    const z = THREE.MathUtils.clamp(zs[i], -0.94, 0.94) * L;
-    const x = across[i];
-    const hs = heightsAt(view, meshes, x, z);
+    const [x, z] = at[i];
+    const hs = heights[i];
     if (!hs.length) continue;
     let y;
     if (works) {

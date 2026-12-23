@@ -29,7 +29,9 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { NumMap } from './nummap.js';
 import { fileLong } from './platefit.js';
+import { through } from './sheetmetal.js';
 import { markable, sooted } from './pieces.js';
+import { PlateGrid, crossed, cellOver } from './plategrid.js';
 import { showWhenReady } from './warmgate.js';
 
 // How the triangles are filed for lookup: one bucket per this many metres of
@@ -754,6 +756,22 @@ function faceNormal(part, t) {
  * again. Two fifths, and never more than thirty thousand: two fifths of a
  * battleship's whole side was megabytes put by for one shell hole.
  */
+/** Corners go up to the card in runs of this many (as a power of two). */
+const RUN = 8;
+/** Only the runs of a buffer marked in `sent` to go up: a dent's few corners lie anywhere in her megabytes. */
+function sendUp(attr, sent) {
+  const w = attr.itemSize, n = attr.array.length / w;
+  for (let i = 0; i < sent.length; i++) {
+    if (!sent[i]) continue;
+    let e = i;
+    while (e + 1 < sent.length && (sent[e + 1] || sent[e + 2])) e++;
+    const a = i << RUN, b = Math.min(n, (e + 1) << RUN);
+    attr.addUpdateRange(a * w, (b - a) * w);
+    i = e;
+  }
+  attr.needsUpdate = true;
+}
+
 const spare = (n) => Math.min(30000, Math.ceil(n * 0.4)) + 64;
 
 // Which corners have been looked at already, by the number of the look. One
@@ -992,7 +1010,9 @@ export class Plating {
       // Each corner once, though it is listed once per triangle it is in:
       // marked with this dent's number, not kept in a set made for it.
       const { seen, stamp } = stamps(P.count);
-      let vmin = Infinity, vmax = -1;
+      let any1 = false;
+      const sent = new Uint8Array((P.count >> RUN) + 1);
+      part.above?.fresh(); part.ahead?.fresh();
       for (let b = lo; b <= hi; b++) {
         const list = part.buckets[b];
         if (!list) continue;
@@ -1003,7 +1023,9 @@ export class Plating {
             if (seen[v] === stamp) continue;
             seen[v] = stamp;
             const o = v * 3;
-            const dx = pa[o] - cx, dy = pa[o + 1] - cy, dz = pa[o + 2] - cz;
+            const dz = pa[o + 2] - cz;
+            if (dz >= r || dz <= -r) continue;
+            const dx = pa[o] - cx, dy = pa[o + 1] - cy;
             // Only plating facing the same way: a dent in her side does not
             // push her deck in, and it does not dish the other side of her.
             if (na && na[o] * nx + na[o + 1] * ny + na[o + 2] * nz < 0.6) continue;
@@ -1021,16 +1043,17 @@ export class Plating {
               const l = Math.hypot(na[o], na[o + 1], na[o + 2]) || 1;
               na[o] /= l; na[o + 1] /= l; na[o + 2] /= l;
             }
-            if (v < vmin) vmin = v;
-            if (v > vmax) vmax = v;
-            any = true;
+            sent[v >> RUN] = 1;
+            any = any1 = true;
           }
         }
       }
-      if (vmax >= 0) {
-        P.addUpdateRange(vmin * 3, (vmax - vmin + 1) * 3);
-        P.needsUpdate = true;
-        if (N) { N.addUpdateRange(vmin * 3, (vmax - vmin + 1) * 3); N.needsUpdate = true; }
+      if (any1) {
+        sendUp(P, sent);
+        if (N) sendUp(N, sent);
+        const over = [];
+        for (let b = Math.max(0, lo - 2); b <= hi + 2; b++) over.push(b);
+        part.above?.changed(over); part.ahead?.changed(over);
         // Where her pieces are now, for the next hit to find them.
         for (let b = lo; b <= hi; b++) {
           const list = part.buckets[b];
@@ -1464,108 +1487,133 @@ export class Plating {
    * each keeps its own slot for its first piece, and the rest of its pieces go
    * on the end. Every one of them is a piece of a triangle of hers.
    */
-  put(work) {
+  put(work) { return through(this.putting(work)); }
+
+  /**
+   * The same, a buffer of hers at a time and each of those in steps: a big
+   * ship's take a tenth of a second between them, and all in one frame the
+   * picture stopped at the end of every torpedo. Room is made first; each
+   * buffer's new corners are written where nothing uses them, and then its
+   * triangles all go over to them at once, so she is never seen half done.
+   */
+  *putting(work) {
     let n = 0;
     for (const [part, A] of work) {
-      // What came off her while this was being worked out stays off.
-      if (A.off.length || A.slots.length) {
-        const dead = part.dead;
-        let k = 0;
-        for (let i = 0; i < A.off.length; i++) if (!dead[A.off[i]]) { if (k !== i) for (let j = 0; j < 3; j++) A.extra[k * 3 + j] = A.extra[i * 3 + j]; k++; }
-        A.extra.length = k * 3;
-        A.slots = A.slots.filter((_, i) => !dead[A.slots[i - (i & 3)]]);
-      }
-      if (!A.slots.length) continue;
-      const from = part.count;
-      // Her new corners go where corners nothing uses any more are (what an
-      // earlier hit made and this one has just replaced), and then on the end.
-      const at = this.seats(part, A);
-      const ia = part.idx.array, v0 = A.v0;
-      for (let i = 0; i < A.slots.length; i += 4) { const o = A.slots[i] * 3; ia[o] = at[A.slots[i + 1] - v0]; ia[o + 1] = at[A.slots[i + 2] - v0]; ia[o + 2] = at[A.slots[i + 3] - v0]; }
-      for (let i = 0; i < A.extra.length; i++) ia[from * 3 + i] = at[A.extra[i] - v0];
-      this.lock(part, at);
-      const pa = part.mesh.geometry.attributes.position.array;
-      const nb = part.buckets.length;
-      const mid = (t) => {
-        const o = t * 3, a = ia[o] * 3, b = ia[o + 1] * 3, c = ia[o + 2] * 3;
-        part.cent[o] = (pa[a] + pa[b] + pa[c]) / 3;
-        part.cent[o + 1] = (pa[a + 1] + pa[b + 1] + pa[c + 1]) / 3;
-        part.cent[o + 2] = (pa[a + 2] + pa[b + 2] + pa[c + 2]) / 3;
-      };
-      const bin = (t) => Math.max(0, Math.min(nb - 1, Math.floor((part.cent[t * 3 + 2] - part.minZ) / BUCKET)));
-      const away = new Map();
-      for (let i = 0; i < A.slots.length; i += 4) {
-        const t = A.slots[i], b0 = bin(t);
-        mid(t);
-        const b1 = bin(t);
-        if (b1 === b0) continue;
-        let l = away.get(b0);
-        if (!l) away.set(b0, (l = new Set()));
-        l.add(t);
-        (part.buckets[b1] || (part.buckets[b1] = [])).push(t);
-      }
-      for (const [b0, l] of away) if (part.buckets[b0]) part.buckets[b0] = part.buckets[b0].filter((t) => !l.has(t));
-      for (let t = from; t < part.count; t++) {
-        mid(t);
-        const b = bin(t);
-        (part.buckets[b] || (part.buckets[b] = [])).push(t);
-      }
-      flush(part, 0, part.count * 3);
-      const col = part.mesh.geometry.attributes.color;
-      if (col && A.soot.length) {
-        const soil = sooted(part.mesh.geometry);
-        const S = part.mesh.geometry.userData.soot;
-        const ca = col.array;
-        for (const v of at) { S.level[v] = 255; S.paint[v * 3] = ca[v * 3]; S.paint[v * 3 + 1] = ca[v * 3 + 1]; S.paint[v * 3 + 2] = ca[v * 3 + 2]; }
-        for (let i = 0; i < A.soot.length; i++) if (A.soot[i] < 0.995) soil(at[i], Math.max(0, Math.round(A.soot[i] * 255)));
-      }
+      const ready = yield* this.making(part, A);
+      if (!ready) continue;
+      const [at, from] = ready;
+      // Here she changes.
+      const over = new Set();
+      part.above?.fresh(); part.ahead?.fresh();
+      rename(part, A, at, from);
+      // Sent up as the runs that changed, not the whole of it.
+      const S = new Uint32Array(A.slots.length / 4);
+      for (let i = 0; i < S.length; i++) S[i] = A.slots[i * 4];
+      S.sort();
+      for (let i = 0; i < S.length;) { let e = i; while (e + 1 < S.length && S[e + 1] - S[e] < 512) e++; flush(part, S[i] * 3, (S[e] + 1) * 3); i = e + 1; }
+      if (part.count > from) flush(part, from * 3, part.count * 3);
+      part.above?.changed(over); part.ahead?.changed(over);
+      yield;
+      refile(part, A.slots, from, over);
       fileLong(part, from, A.slots);
+      part.above?.changed(over); part.ahead?.changed(over);
       if (this.parts.includes(part)) this.total += part.count - from;
       n += part.count - from;
+      yield;
     }
     return n;
+  }
+
+  /**
+   * All of that but the last of it: room made, and `A`'s corners written where
+   * they go. [where, how many triangles she had], or null with nothing to do.
+   * Should anything else have cut her in the meantime (a claw, a piece blown
+   * off), it is done over, in one go.
+   */
+  *making(part, A) {
+    const it = this.make(part, A);
+    let r = it.next();
+    const now = () => `${part.idx.version}:${part.count}:${part.vused}`;
+    while (!r.done) {
+      const mine = now();
+      yield;
+      if (now() !== mine) return through(this.make(part, A));
+      r = it.next();
+    }
+    return r.value;
+  }
+
+  *make(part, A) {
+    // What came off her while this was being worked out stays off.
+    const dead = part.dead;
+    let k = 0;
+    for (let i = 0; i < A.off.length; i++) {
+      if (dead[A.off[i]]) continue;
+      if (k !== i) { A.off[k] = A.off[i]; for (let j = 0; j < 3; j++) A.extra[k * 3 + j] = A.extra[i * 3 + j]; }
+      k++;
+    }
+    A.off.length = k;
+    A.extra.length = k * 3;
+    A.slots = A.slots.filter((_, i) => !dead[A.slots[i - (i & 3)]]);
+    if (!A.slots.length) return null;
+    yield;
+    // Her new corners go where corners nothing uses any more are (what an
+    // earlier hit made and this one has just replaced), and then on the end.
+    const [at, again] = yield* this.seating(part, A);
+    const from = part.count;
+    yield;
+    this.grow(part, at.length - again, A.extra.length / 3, A.attrs.map((a) => ({ ...a, add: [] })));
+    part.count = from;      // (what it made room for is not there yet)
+    yield;
+    yield* this.seat(part, A, at);
+    blacken(part.mesh.geometry, A.soot, at);
+    this.lock(part, at);
+    yield;
+    return [at, from];
   }
 
   /** How much coarser new damage to her is cut: 1 till she has been cut up a great deal. */
   get coarse() { return Math.min(COARSEST, Math.max(1, (this.total - this.built) / FINE_FREE)); }
 
   /**
-   * Where `A`'s corners (platefit.js) go in her buffer, and them put there:
-   * their places, in order. Only corners she was not built with are used
-   * again, as her fittings know their own by number (pieces.js).
+   * Where `A`'s corners (platefit.js) are to go in her buffer: their places, in
+   * order, and how many of those had been somebody's. Nothing is written. Only
+   * corners she was not built with are used again, as her fittings know their
+   * own by number (pieces.js).
    */
-  seats(part, A) {
-    const geo = part.mesh.geometry, n = A.nv - A.v0, used = A.v0;
+  *seating(part, A) {
+    const n = A.nv - A.v0, used = part.vused || part.mesh.geometry.attributes.position.count;
     if (part.v00 === undefined) part.v00 = used;
     const at = new Uint32Array(n);
     let k = 0;
     if (used > part.v00) {
       const { seen, stamp } = stamps(used), ia = part.idx.array;
-      // (What this hit replaces is on its way out: its old corners don't count.)
-      for (let i = 0; i < A.slots.length; i += 4) { const o = A.slots[i] * 3; ia[o] = ia[o + 1] = ia[o + 2] = 0; }
+      // (What this hit replaces is on its way out, but it is drawn till the
+      // new is all in: its corners are for the next hit.)
       for (let i = 0, e = part.count * 3; i < e; i++) seen[ia[i]] = stamp;
       if (part.gone) for (const c of part.gone.values()) for (const v of c) seen[v] = stamp;
       for (let v = part.v00; v < used && k < n; v++) if (seen[v] !== stamp) at[k++] = v;
     }
     const again = k;
     for (let v = used; k < n; k++) at[k] = v++;
-    this.grow(part, n - again, A.extra.length / 3, A.attrs);
+    return [at, again];
+  }
+
+  /** `A`'s corners put at the places found for them. */
+  *seat(part, A, at) {
+    const geo = part.mesh.geometry, n = at.length;
     for (const { name, w, add } of A.attrs) {
-      const T = geo.attributes[name], arr = T.array, whole = !(arr instanceof Float32Array);
-      for (let i = 0; i < n; i++) for (let j = 0, o = at[i] * w; j < w; j++) arr[o + j] = whole ? Math.round(add[i * w + j]) : add[i * w + j];
-      // Sent up in runs: near ones together.
-      if (T.addUpdateRange) for (let i = 0; i < n;) { let e = i; while (e + 1 < n && at[e + 1] - at[e] < 256) e++; T.addUpdateRange(at[i] * w, (at[e] - at[i] + 1) * w); i = e + 1; }
-      T.needsUpdate = true;
+      const T = geo.attributes[name], sent = new Uint8Array((T.array.length / w >> RUN) + 1);
+      fillIn(T.array, w, add, at, sent);
+      sendUp(T, sent);
+      yield;
     }
-    if (again) {
-      const pa = geo.attributes.position.array, fair = geo.userData.fair, ids = this.cornerOf && this.cornerOf.get(pa), upto = ids ? this.cornerUpto.get(pa) || 0 : 0;
-      for (let i = 0; i < again; i++) {
-        const v = at[i];
-        if (fair) { fair[v * 3] = pa[v * 3]; fair[v * 3 + 1] = pa[v * 3 + 1]; fair[v * 3 + 2] = pa[v * 3 + 2]; }
-        if (v < upto) ids[v] = this.cornerId(pa, v);
-      }
+    const pa = geo.attributes.position.array, fair = geo.userData.fair, ids = this.cornerOf && this.cornerOf.get(pa), upto = ids ? this.cornerUpto.get(pa) || 0 : 0;
+    if (fair || ids) for (let i = 0; i < n; i++) {
+      const v = at[i];
+      if (fair) { fair[v * 3] = pa[v * 3]; fair[v * 3 + 1] = pa[v * 3 + 1]; fair[v * 3 + 2] = pa[v * 3 + 2]; }
+      if (v < upto) ids[v] = this.cornerId(pa, v);
     }
-    return at;
   }
 
   /** What is inside her, filed as her plating is, so a blow that drives her side in drives it in too. */
@@ -2028,6 +2076,19 @@ export class Plating {
   }
 
   /**
+   * Her decks from `z0` to `z1` laid out ready for `floorUnder`, a stretch at a
+   * time: a piece of her about to come down asks about them all at once. Or
+   * (`up` 1) for `along`, which a hit about to be drawn asks for its plate.
+   */
+  *layOut(z0, z1, due, up = 2) {
+    for (const part of this.parts) {
+      const grid = up === 1 ? part.ahead || (part.ahead = new PlateGrid(part, 1)) : part.above || (part.above = new PlateGrid(part, 2));
+      const lo = Math.max(0, Math.floor((z0 - part.minZ) / BUCKET) - 1), hi = Math.min(part.buckets.length - 1, Math.floor((z1 - part.minZ) / BUCKET) + 1);
+      for (let b = lo; b <= hi; b++) { grid.fresh(); grid.at(b); if (due()) yield; }
+    }
+  }
+
+  /**
    * What of her is under a point, in her own frame: the highest of her live
    * plating straight below (x, z) that is no higher than `y + above`, and
    * facing more up than sideways -- a deck, a deckhouse roof, the top of a
@@ -2045,11 +2106,13 @@ export class Plating {
       const pa = part.mesh.geometry.attributes.position.array;
       const ia = part.idx.array;
       const cb = Math.floor((z - part.minZ) / BUCKET);
+      const grid = part.above || (part.above = new PlateGrid(part, 2));
+      grid.fresh();
       for (let b = Math.max(0, cb - 1); b <= Math.min(part.buckets.length - 1, cb + 1); b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (let i = 0; i < list.length; i++) {
-          const t = list[i];
+        const g = grid.at(b), cell = g ? cellOver(g, x, z) : -1;
+        if (cell < 0) continue;
+        for (let i = g.start[cell]; i < g.start[cell + 1]; i++) {
+          const t = g.item[i];
           if (part.dead[t]) continue;
           const o = t * 3;
           // Cheap reject: its middle well off to the side, or above the top.
@@ -2103,11 +2166,12 @@ export class Plating {
       const cent = part.cent;
       const lo = Math.max(0, Math.floor((z0 - part.minZ) / BUCKET) - 1);
       const hi = Math.min(part.buckets.length - 1, Math.floor((z1 - part.minZ) / BUCKET) + 1);
-      for (let b = lo; b <= hi; b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (let i = 0; i < list.length; i++) {
-          const t = list[i];
+      const grid = part.ahead || (part.ahead = new PlateGrid(part, 1));
+      grid.fresh();
+      const first = out.length;
+      const look = (from, to) => {
+        for (let i = from; i < to; i++) {
+          const t = item[i];
           if (part.dead[t]) continue;
           const o = t * 3;
           // Cheap reject: its middle well off the line.
@@ -2133,10 +2197,21 @@ export class Plating {
           const l = Math.hypot(nx, ny, nz) || 1;
           const s = (nx * dx + ny * dy + nz * dz > 0 ? -1 : 1) / l;
           nx *= s; ny *= s; nz *= s;
-          out.push([d, x + dx * d, y + dy * d, z + dz * d, nx, ny, nz]);
+          // (Met in one cell already.)
+          let had = false;
+          for (let k = first; k < out.length; k++) if (out[k][7] === t) { had = true; break; }
+          if (!had) out.push([d, x + dx * d, y + dy * d, z + dz * d, nx, ny, nz, t]);
         }
+      };
+      let item = null;
+      for (let b = lo; b <= hi; b++) {
+        const g = grid.at(b);
+        if (!g) continue;
+        item = g.item;
+        crossed(g, x, y, dx, dy, far, look);
       }
     }
+    for (const h of out) h.length = 7;
     return out.sort((p, q) => p[0] - q[0]);
   }
 
@@ -2340,6 +2415,7 @@ function buildPart(mesh, key, piece = PIECE_AREA) {
  * at.
  */
 function refine(geo, area, cap) {
+  if (area === Infinity) return;      // (nothing is bigger than that)
   const p0 = geo.attributes.position;
   const n0 = geo.attributes.normal;
   // Her texture coordinates go through this as well. They were an
@@ -2447,6 +2523,69 @@ function refine(geo, area, cap) {
     ? new THREE.Uint32BufferAttribute(tris, 1)
     : new THREE.Uint16BufferAttribute(tris, 1));
   geo.computeBoundingSphere();
+}
+
+// What `putting` does to a buffer all at once, each in a function of its own:
+// these are the long loops of it, and a browser is quicker with them so.
+
+/** `add`, `w` numbers a corner, written at the corners `at`, and where they are marked to be sent. */
+function fillIn(arr, w, add, at, sent) {
+  const whole = !(arr instanceof Float32Array), n = at.length;
+  for (let i = 0; i < n; i++) {
+    const o = at[i] * w, q = i * w;
+    if (whole) for (let j = 0; j < w; j++) arr[o + j] = Math.round(add[q + j]);
+    else for (let j = 0; j < w; j++) arr[o + j] = add[q + j];
+    sent[at[i] >> RUN] = 1;
+  }
+}
+
+/** New corners blackened, and none of them by what stood there before. */
+function blacken(geo, soot, at) {
+  if (!geo.attributes.color || !soot.length) return;
+  const soil = sooted(geo), { level, paint } = geo.userData.soot, ca = geo.attributes.color.array;
+  for (let i = 0; i < at.length; i++) { const v = at[i], o = v * 3; level[v] = 255; paint[o] = ca[o]; paint[o + 1] = ca[o + 1]; paint[o + 2] = ca[o + 2]; }
+  for (let i = 0; i < soot.length; i++) if (soot[i] < 0.995) soil(at[i], Math.max(0, Math.round(soot[i] * 255)));
+}
+
+/** Her triangles in `A`'s slots given their new corners, and its extra ones put on the end. */
+function rename(part, A, at, from) {
+  const I = part.idx.array, { slots, extra, v0 } = A;
+  for (let i = 0; i < slots.length; i += 4) { const o = slots[i] * 3; I[o] = at[slots[i + 1] - v0]; I[o + 1] = at[slots[i + 2] - v0]; I[o + 2] = at[slots[i + 3] - v0]; }
+  for (let i = 0, o = from * 3; i < extra.length; i++) I[o + i] = at[extra[i] - v0];
+  part.count = from + extra.length / 3;
+}
+
+/** Their middles, and the stretch of her each is filed under; the stretches that changed into `over`. */
+function refile(part, slots, from, over) {
+  const I = part.idx.array, pa = part.mesh.geometry.attributes.position.array, cent = part.cent;
+  const buckets = part.buckets, nb = buckets.length, minZ = part.minZ;
+  const mid = (t) => {
+    const o = t * 3, a = I[o] * 3, b = I[o + 1] * 3, c = I[o + 2] * 3;
+    cent[o] = (pa[a] + pa[b] + pa[c]) / 3;
+    cent[o + 1] = (pa[a + 1] + pa[b + 1] + pa[c + 1]) / 3;
+    cent[o + 2] = (pa[a + 2] + pa[b + 2] + pa[c + 2]) / 3;
+  };
+  const bin = (t) => Math.max(0, Math.min(nb - 1, Math.floor((cent[t * 3 + 2] - minZ) / BUCKET)));
+  const away = new Map();
+  for (let i = 0; i < slots.length; i += 4) {
+    const t = slots[i], b0 = bin(t);
+    mid(t);
+    const b1 = bin(t);
+    over.add(b0);
+    if (b1 === b0) continue;
+    over.add(b1);
+    let l = away.get(b0);
+    if (!l) away.set(b0, (l = new Set()));
+    l.add(t);
+    (buckets[b1] || (buckets[b1] = [])).push(t);
+  }
+  for (const [b0, l] of away) if (buckets[b0]) buckets[b0] = buckets[b0].filter((t) => !l.has(t));
+  for (let t = from; t < part.count; t++) {
+    mid(t);
+    const b = bin(t);
+    over.add(b);
+    (buckets[b] || (buckets[b] = [])).push(t);
+  }
 }
 
 /**

@@ -18,6 +18,7 @@
 
 import { HungStores } from './airStores.js';
 import * as THREE from '../../../vendor/three.module.js';
+import { sendUsed } from './sent.js';
 import { SLOTS, slotAt } from '../../../shared/formation.js';
 import { CUT_BITS, sectionGone } from '../../../shared/airframe.js';
 import { KIT, KIT_KINDS, KIT_SEGS, kitGeometries, kitMaterial, kitSegOf, kitRest, kitFlightParts } from './kitPlane.js';
@@ -2153,8 +2154,9 @@ export class Flights {
     const close = (q) => {
       q.mesh.count = q.n;
       q.mesh.visible = q.n > 0;
-      if (q.n > 0) q.mesh.instanceMatrix.needsUpdate = true;
-      if (q.n > 0 && q.mesh.userData.holeRow) q.mesh.userData.holeRow.needsUpdate = true;
+      if (!q.n) return;
+      sendUsed(q.mesh.instanceMatrix, q.n);
+      sendUsed(q.mesh.userData.holeRow, q.n);
     };
     for (const b of Object.values(this.batches)) {
       for (const sg of Object.values(b.segs)) close(sg);

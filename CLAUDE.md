@@ -870,6 +870,54 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/wreckshot.html?ship=&case=mag|snap|founder|both&at=&trim=&fires=1&water=`
   (static server on :8765), then `__to(t, { az, el, dist })`.
 
+## Smooth frames, no crashes (23 Dec 2026, owner's asking: no detail given up)
+
+- Nothing a hit, a fire or a sinking asks for may be done in one frame if it
+  can take more than a few ms. The long jobs are generators, worked a slice a
+  frame, and leave exactly what doing it at once leaves (tests hold both):
+  `Plating.putting`/`layOut`, `Crumple.work`, `findSeats` (fireseats.js),
+  `ShipFall`, `pumpReplays` (nearest ship first). `BattleScene.pace()` says
+  what a frame can spare (`spare`).
+- `render/plategrid.js` (`PlateGrid`): a part's plates filed in a grid so
+  `along`, `firstPlate` and the deck lookups ask only the plates near a line.
+  Filed a stretch at a time, refiled only where she was hit (`changed`), 4
+  million triangles kept over all ships (`MOST`), the oldest let go.
+- Coarse copies (lod.js) are made on a thread of their own (`lodwork.js`,
+  turned to text and started from a Blob: it must use nothing from outside its
+  own functions). Their arrays are dropped once on the card (`onCard`), a copy
+  not drawn for 12 s is let go and made again when wanted, and `forgetLods()`
+  is called when the card loses everything.
+- `render/sent.js` (`sendUsed(attr, n)`): use it, not `needsUpdate = true`, for
+  any pool of instances: only the first n go up to the card.
+- Never call `updateMatrixWorld()` on a ship's group in a frame: it goes
+  through all she is made of. `updateWorldMatrix(true, false)` is one node.
+- What goes wrong costs itself only: a server order (`handle`), one bot captain
+  (`Room.fault`), one tick (a room closes after 30 bad ones in a row), one
+  event on the page (`onEvents` -> `drawEvents`), one frame. The server drops a
+  socket with 24 MB waiting and outlives uncaught errors. A room is never more
+  than half a second behind (`accum`): a slow device runs slow, not worse and
+  worse.
+- One thing that can't be drawn is left out (`Battle.fault`): each ship, battery,
+  shell, aeroplane, wreck and heavy in `syncEntities` has its own `try`. A type
+  with two loads whose parts did not all say so (B5N, Tenzan, B4Y, PL.7) had
+  stopped every frame while one climbed out off a deck.
+- A ship lost sight of is kept, hidden (`BattleScene.park`, `bringOut`), not
+  built again when she is sighted; what hit her meanwhile is put on her then.
+  One gone right under with no bottom to rest on is let go of (`lostUnder`,
+  `letGoOf`), her oil still coming up (`seep`). **Whatever outlives a ship must
+  not know her**: her warmed shaders (`cutWarm`, by owner, `dropWarm`), the
+  plating grids (`forgetGrids`) and the class's insides (a carrier's know the
+  first one's deck; `ShipView.empty`) each kept every sunk ship whole. 17 of 24
+  sunk: heap 1,649 -> 1,300 MB, buffers on the card 478 -> 306 MB. To find what
+  holds one: a `WeakRef` to her view, then her retainers in a heap snapshot.
+- A barrage (four ships hit a second, magazines and all): 12 -> 31 frames a
+  second, frames over 60 ms 228 -> 2. While all 24 stay afloat and are torn up,
+  the heap still creeps (~1.3 GB to ~2.0 in half an hour): it is torn plate.
+- Measured, 24 ships and heavies, same machine turn about: frames over 60 ms in
+  20 s 36 -> 2, 99th percentile 89 -> 47 ms, buffers sent 2.7 -> 1.4 MB a
+  frame; heap after 150 s of battle 2,039 -> 1,651 MB (unbuilt page, which
+  holds ~300 MB of source more than the published one).
+
 ## Hull damage: crumpled steel and gravity (22 Dec 2026, owner's asking)
 
 - A hit **crumples** her and takes nothing away (owner's asking, with photos of
@@ -1311,6 +1359,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   sea (6c628b52): "shells fired at a stationary target land on it" (11 hits,
   the check wants more). "a strike gets through and drops what it is carrying"
   fails now and then by chance (its dice are not fixed).
+- 23 Dec 2026, full suite after the smooth frames work and the new islands
+  (1,131 pass, 37 fail): four not listed above, the same on the Render branch
+  without that work. "fires burn her down, the sea comes in, and repair fights
+  both" and "the Borgia's 152 mm land on a stationary target" fail every time;
+  "an eighty-eight hurts only what its rounds burst near..." and "the Hood's UP
+  lays mines..." by which checks ran before them.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
