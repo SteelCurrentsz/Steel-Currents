@@ -263,7 +263,7 @@ export function kitFlightParts(kind, disc, discMat) {
     else if (q.kind === 'door') s.open = q.open;
     else if (q.kind === 'store') {
       // Rockets go one by one with the shells that take them over; the rest falls.
-      Object.assign(s, { seg: q.seg || 'body', ...(q.load ? { load: q.load, loads: q.loads } : {}) }, q.load === 'rockets' ? { fired: true } : { fall: true });
+      Object.assign(s, { seg: q.seg || 'body', ...(q.load ? { load: q.load, loads: q.loads || kitLoads(kind) } : {}) }, q.load === 'rockets' ? { fired: true } : { fall: true });
     }
     else if (q.kind === 'gun') Object.assign(s, { axis: 'y', turret: true });
     else if (q.kind === 'gear') Object.assign(s, { open: q.up, gear: true, stay: !!q.stay, stow: !!q.stow, tuck: q.tuck || 0, slide: q.slide || 0 });

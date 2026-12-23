@@ -4021,6 +4021,27 @@ export class Battle {
     view.throes.length = 0;
   }
 
+  /**
+   * Whether the last of a ship going down has been seen: she is well under,
+   * with no bottom there for her to come to rest on, nothing of hers still in
+   * the air or on the water, and nobody's camera on her.
+   */
+  lostUnder(view, s, isSelf) {
+    return !view.group.visible && !isSelf && !view.going.rest && view.going.floor === Infinity
+      && !view.severed && !(view.tossed && view.tossed.live?.length) && !view.wake.mesh.visible
+      && !(this.watching && this.watching.id === s.i) && this.selected !== s.i;
+  }
+
+  /** Her oil, still coming up from a ship that has gone (see ShipView.stepFounder). */
+  seep(u, s, dt) {
+    u.t += dt;
+    u.oil -= dt;
+    if (u.oil > 0) return;
+    u.oil = 1.1;
+    this.scene.oil.spill(s.x, s.z, u.len * u.len * 0.0075 * (0.35 + u.wrecked) * Math.max(0.12, 1 - u.t / 45),
+      (s.fr ? Math.max(...s.fr) / 9 : 0) > 0.28);
+  }
+
   /** The nearest of your side still afloat, for the flag to shift to. */
   nextAfloat() {
     const snap = this.snapshots[this.snapshots.length - 1];
@@ -4060,10 +4081,15 @@ export class Battle {
     for (const ev of events) {
       one[0] = ev;
       try { this.drawEvents(one, late); } catch (e) {
-        this.eventFaults = (this.eventFaults || 0) + 1;
-        if (this.eventFaults <= 5) console.error(`Steel Currents: ${ev && ev.e} would not draw`, e);
+        this.fault(ev && ev.e, e);
       }
     }
+  }
+
+  /** Something that would not draw. It is left out; the rest of the frame goes on. */
+  fault(what, e) {
+    this.faults = (this.faults || 0) + 1;
+    if (this.faults <= 5) console.error(`Steel Currents: ${what} would not draw`, e);
   }
 
   drawEvents(events, late = false) {
@@ -10735,7 +10761,8 @@ export class Battle {
     }
 
     this.stepFlight(dt, sdt);
-    this.syncEntities(sdt);
+    // (The camera, the helm and the guns go on, whatever would not be drawn.)
+    try { this.syncEntities(sdt); } catch (e) { this.fault('the battle', e); }
     // After the entities, because the camera rides an interpolated round and
     // syncEntities is what interpolates them.
     this.stepShellCam(dt);
@@ -11106,7 +11133,7 @@ export class Battle {
     // What each ship sounds like this frame, for the audio to pick the nearest
     // of: how hard she is steaming, and whether she is going down.
     const heard = [];
-    for (const s of a.ships) {
+    for (const s of a.ships) try {
       seen.add(s.i);
       const prev = b ? b.ships.find((x) => x.i === s.i) : null;
       // A hull whose model has not come down yet -- a ship that joined the
@@ -11115,6 +11142,10 @@ export class Battle {
       // drawn meanwhile as the hull generated off her class (see buildModel),
       // rather than left out of the picture until it lands -- and is built
       // again as herself once it has (see getShipView).
+      if (this.under && this.under.has(s.i)) {
+        if (!s.a && !s.go) { this.seep(this.under.get(s.i), s, dt); continue; }
+        this.under.delete(s.i);     // (a replay run back to when she was afloat)
+      }
       if (!shipReady(s.c)) loadShips([s.c], null, { quiet: true }).catch(() => {});
       const view = this.scene.getShipView(s.i, s.c, s.tm, s.i === this.shipId);
       const isSelf = s.i === this.shipId;
@@ -11369,6 +11400,11 @@ export class Battle {
         }
       }
       if (view.throes.length) this.deathThroes(view, s, x, z, h);
+      if (view.going && this.lostUnder(view, s, isSelf)) {
+        (this.under || (this.under = new Map())).set(s.i, { t: view.going.t, oil: view.going.oil, wrecked: view.going.wrecked, len: cls.hull.length });
+        this.scene.letGoOf(s.i);
+        continue;
+      }
       if (view.group.visible) {
         heard.push({
           id: s.i, x, z, load, len: cls.hull.length, sub: !!cls.dive,
@@ -11461,7 +11497,7 @@ export class Battle {
         }
       }
 
-    }
+    } catch (e) { this.fault('a ship', e); }
     // A ship in Monster One's hands is where her hands are, and one she has
     // thrown is up in the air: after every ship has been put where the sea has
     // her, and after Monster One has been posed.
@@ -11469,13 +11505,20 @@ export class Battle {
     audio.ships(heard);
 
     for (const [id] of this.scene.shipViews) {
-      if (!seen.has(id)) this.scene.removeShipView(id);
+      if (!seen.has(id)) this.scene.park(id);
+    }
+    // One that has gone out of the battle altogether while nobody saw her.
+    if (this.scene.parked?.size && (this.parkLook = (this.parkLook ?? 5) - dt) < 0) {
+      this.parkLook = 5;
+      for (const id of [...this.scene.parked.keys()]) {
+        if (!seen.has(id) && !(a.contacts || []).some((c) => c.i === id)) this.scene.letGoOf(id);
+      }
     }
 
     // The guns ashore. They do not move, so there is nothing to interpolate
     // but the training -- which is the only thing about them that changes.
     const gunsSeen = new Set();
-    for (const g of a.batteries || []) {
+    for (const g of a.batteries || []) try {
       gunsSeen.add(g.i);
       const tank = !!BATTERIES[g.b]?.tank;
       // A tank has no earthwork to cut, and moves: see placeTank.
@@ -11522,7 +11565,7 @@ export class Battle {
       view.marker.visible = this.camMode === 'tactical';
       // Silenced, and burning where it stands.
       if (!g.al) this.scene.flames.at(`bat:${g.i}`, g.x, g.y + 2, g.z, 0.6, view.span * 0.5);
-    }
+    } catch (e) { this.fault('a battery', e); }
     for (const [id] of this.scene.batteryViews) {
       if (!gunsSeen.has(id)) this.scene.removeBatteryView(id);
     }
@@ -11568,7 +11611,7 @@ export class Battle {
     if (impacts && impacts.size && Number.isFinite(nowST)) {
       for (const [id, q] of impacts) if (q.st < nowST - 3) impacts.delete(id);
     }
-    for (const sh of a.shells) {
+    for (const sh of a.shells) try {
       const prev = b ? b.shells.find((x) => x.i === sh.i) : null;
       let x = prev ? lerp(sh.x, prev.x, t) : sh.x;
       let y = prev ? lerp(sh.y, prev.y, t) : sh.y;
@@ -11609,7 +11652,7 @@ export class Battle {
       } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh));
       else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap');
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
-    }
+    } catch (e) { this.fault('a shell', e); }
     this.scene.bombs.carry(bombsNow);
     this.shellsNow = shells;
     // And heard: the shriek of the rounds going over, nearest first.
@@ -11812,7 +11855,7 @@ export class Battle {
     // for each flight's wing below).
     const drawnAt = a.st;
     this.pruneDowns();
-    for (const pl of planes) {
+    for (const pl of planes) try {
       // How hard she is banked.
       //
       // It used to be worked out by differencing her heading between two
@@ -11982,14 +12025,14 @@ export class Battle {
         this.smokeFlight(pl, dt, mask, kind, a.span, mine ? pathOf(mine) : null,
           mine ? mine.v : gs);
       }
-    }
-    for (const w of this.wrecks) {
+    } catch (e) { this.fault('an aeroplane', e); }
+    for (const w of this.wrecks) try {
       if (w.heavy) continue;
       this.scene.flights.one(w.role, w.x, w.y, w.z, w.heading, w.bank, w.pitch,
         0, w.kind, w.trim || null, w.holes, w.span || 12, w.cut || 0);
-    }
+    } catch (e) { this.fault('a wreck', e); }
     // And the ones that have just gone off a deck and are not on the wire yet.
-    this.drawClimbOuts();
+    try { this.drawClimbOuts(); } catch (e) { this.fault('a climb out', e); }
     // And the pieces that came off them.
     this.pieces.draw(this.scene.flights);
     // And the one the player is riding down after the simulation has finished
@@ -12019,7 +12062,7 @@ export class Battle {
     // the screen is showing rather than a snapshot position five times a
     // second behind it.
     const heavies = [];
-    for (const bm of (a.bombers || [])) {
+    for (const bm of (a.bombers || [])) try {
       const nx = b ? (b.bombers || []).find((q) => q.i === bm.i) : null;
       const x = nx ? lerp(bm.x, nx.x, t) : bm.x;
       const y = nx ? lerp(bm.y, nx.y, t) : bm.y;
@@ -12132,13 +12175,13 @@ export class Battle {
       }
       heavies.push({ ...bm, x: lx, y: ly, z: lz, h: lh, bank: lb, fx: x, fy: y, fz: z, lead });
       if (!poses) this.heavyAir(bm, x, y, z, h, bank, pitch, gs, mask);
-    }
+    } catch (e) { this.fault('a heavy', e); }
     // And the ones on their way down, each on her own.
-    for (const w of this.wrecks) {
+    for (const w of this.wrecks) try {
       if (!w.heavy) continue;
       this.scene.heavies.add(w.kind, w.x, w.y, w.z, w.heading, w.bank, w.pitch, 1,
         w.holes, w.span || 31, 0, null, null, [w.cut || 0]);
-    }
+    } catch (e) { this.fault('a wreck', e); }
     // And what has come off them.
     this.heavyPieces.draw(this.scene.heavies);
     this.bombersNow = heavies;
@@ -12866,7 +12909,7 @@ export class Battle {
       at, t: v.group.userData.simClock ? this.time : deck.airborneAt ?? this.time,
       h: Math.atan2(fwd.x, fwd.z), pitch: clamp(pitch, -0.2, 0.35),
       v: rotor ? Math.max(ls ?? 4, (v.speedNow || 0) + 2) : ls ?? 44,
-      role, kind: typeOf(type, role), handed: false,
+      role, kind: typeOf(type, role), load: kitLoadFor(typeOf(type, role), role, (deck.plane && deck.plane.load) || null), handed: false,
     };
   }
 
@@ -12908,7 +12951,7 @@ export class Battle {
       const e = this.climbOutAt(left);
       left.prop = (left.prop || 0) + 1.6;
       this.scene.flights.one(left.role, e.x, e.y, e.z, left.h, 0, left.pitch, 0,
-        left.kind, { prop: left.prop, gear: 1 });
+        left.kind, { prop: left.prop, gear: 1, load: left.load });
     }
   }
 

@@ -589,6 +589,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       for (const [k, v] of Object.entries(kinds)) v.body.visible = k === r;
       const k = kinds[r];
       out.role = base;
+      out.load = load;
       out.prop = k.prop; out.props = k.props; out.wings = k.wings; out.fold = k.fold; out.gear = k.gear;
       out.blur = k.blur; out.exhaust = k.exhaust;
     };

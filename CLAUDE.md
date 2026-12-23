@@ -824,6 +824,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   socket with 24 MB waiting and outlives uncaught errors. A room is never more
   than half a second behind (`accum`): a slow device runs slow, not worse and
   worse.
+- One thing that can't be drawn is left out (`Battle.fault`): each ship, battery,
+  shell, aeroplane, wreck and heavy in `syncEntities` has its own `try`. A type
+  with two loads whose parts did not all say so (B5N, Tenzan, B4Y, PL.7) had
+  stopped every frame while one climbed out off a deck.
+- A ship lost sight of is kept, hidden (`BattleScene.park`, `bringOut`), not
+  built again when she is sighted; what hit her meanwhile is put on her then.
+  One gone right under with no bottom to rest on is let go of (`lostUnder`,
+  `letGoOf`), her oil still coming up (`seep`). **Whatever outlives a ship must
+  not know her**: her warmed shaders (`cutWarm`, by owner, `dropWarm`), the
+  plating grids (`forgetGrids`) and the class's insides (a carrier's know the
+  first one's deck; `ShipView.empty`) each kept every sunk ship whole. 17 of 24
+  sunk: heap 1,649 -> 1,300 MB, buffers on the card 478 -> 306 MB. To find what
+  holds one: a `WeakRef` to her view, then her retainers in a heap snapshot.
+- A barrage (four ships hit a second, magazines and all): 12 -> 31 frames a
+  second, frames over 60 ms 228 -> 2. While all 24 stay afloat and are torn up,
+  the heap still creeps (~1.3 GB to ~2.0 in half an hour): it is torn plate.
 - Measured, 24 ships and heavies, same machine turn about: frames over 60 ms in
   20 s 36 -> 2, 99th percentile 89 -> 47 ms, buffers sent 2.7 -> 1.4 MB a
   frame; heap after 150 s of battle 2,039 -> 1,651 MB (unbuilt page, which

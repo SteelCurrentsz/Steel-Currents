@@ -28,6 +28,16 @@ const laid = [];
 let filed = 0;
 /** All of it let go: the battle those ships were in is over. */
 export function letGoGrids() { laid.length = 0; filed = 0; }
+/** One ship's let go: a list of what was laid out kept every ship in it, and all of hers, long after she had gone. */
+export function forgetGrids(parts) {
+  const hers = new Set(parts);
+  let n = 0;
+  for (const e of laid) {
+    if (hers.has(e[0].part)) filed -= e[2].item.length;
+    else laid[n++] = e;
+  }
+  laid.length = n;
+}
 function kept(grid, b, g) {
   laid.push([grid, b, g]);
   filed += g.item.length;

@@ -385,7 +385,7 @@ import { Debris } from '../client/js/render/debris.js';
 import { drift } from '../client/js/render/effects.js';
 import { MuzzleBlasts, blastRecipe, blastSize } from '../client/js/render/muzzleblast.js';
 import { Effects } from '../client/js/render/effects.js';
-import { KIT, kitModel, kitLoads } from '../client/js/render/kitPlane.js';
+import { KIT, KIT_KINDS, kitModel, kitLoads, kitFlightParts, loadKitPlanes } from '../client/js/render/kitPlane.js';
 import { buildShip, buildShipModel, buildStandIn, loadShips } from '../client/js/render/ships.js';
 import { fitSternGear, gearOf, RUDDER_MAX } from '../client/js/render/sternGear.js';
 import { lcmBottomY, LCM_KEEL, LCM_WATER } from '../client/js/render/lcmBottom.js';
@@ -38312,6 +38312,88 @@ check('a battle goes on past a captain, an event or a tick that goes wrong', () 
   console.error = () => {};
   try { battle.onEvents([{ e: 'hit' }, { e: 'bad' }, { e: 'sink' }]); } finally { console.error = said; }
   assert.deepEqual(seen, ['hit', 'sink'], 'a sinking was lost with the event before it');
+});
+
+check('a ship lost sight of is kept as she was, not built again, and what was done to her out of sight is on her when she is sighted', () => {
+  const scene = { scene: new THREE.Scene(), shipViews: new Map(), parked: null, q: { plating: 1 }, wakes: null, effects: {} };
+  Object.setPrototypeOf(scene, BattleScene.prototype);
+  const v = scene.getShipView(7, 'fletcher', 1, false);
+  scene.logDamage(7, ['hole', [0, 5, 10, 1]]);
+  assert.equal(v.replayQ.length, 1);
+  v.replayQ = null;                 // drawn
+  v.tossed = null;
+  scene.park(7);
+  assert.ok(!scene.shipViews.has(7) && !v.group.visible, 'she is still in the picture');
+  scene.logDamage(7, ['hole', [0, 5, -10, 1]]);
+  scene.logDamage(7, ['hole', [0, 5, -20, 1]]);
+  const again = scene.getShipView(7, 'fletcher', 1, false);
+  assert.equal(again, v, 'she was built again');
+  assert.ok(v.group.visible);
+  assert.deepEqual(v.replayQ.map((q) => q[1][2]), [-10, -20], 'what is put back on her is not what was new');
+  assert.equal(scene.damageLogs.get(7).length, 3);
+  // And a great many hits out of sight: as many as are kept, and no more.
+  v.replayQ = null;
+  scene.park(7);
+  for (let i = 0; i < 500; i++) scene.logDamage(7, ['hole', [0, 5, i % 40, 1]]);
+  assert.equal(scene.getShipView(7, 'fletcher', 1, false).replayQ.length, scene.damageLogs.get(7).length);
+  // One coming to pieces is not kept.
+  v.going = {};
+  scene.park(7);
+  assert.ok(!scene.parked.has(7) && !scene.shipViews.has(7), 'a ship going down was put by');
+});
+
+check('a ship gone right under is let go of, her oil still coming up; one lying on the bottom in the shallows stays', () => {
+  const spilt = [], let_ = [];
+  const battle = Object.assign(Object.create(Battle.prototype), {
+    watching: null, selected: 1, scene: { oil: { spill: (...a) => spilt.push(a) }, letGoOf: (id) => let_.push(id) },
+  });
+  const view = (o = {}) => ({ group: { visible: false }, going: { floor: Infinity, t: 60, oil: 0, wrecked: 0.5 }, wake: { mesh: { visible: false } }, ...o });
+  assert.ok(battle.lostUnder(view(), { i: 9 }, false));
+  assert.ok(!battle.lostUnder(view({ group: { visible: true } }), { i: 9 }, false), 'while she can be seen');
+  assert.ok(!battle.lostUnder(view({ going: { floor: 30, rest: {} } }), { i: 9 }, false), 'a wreck on the bottom');
+  assert.ok(!battle.lostUnder(view({ going: { floor: 130 } }), { i: 9 }, false), 'one with a bottom to come to rest on');
+  assert.ok(!battle.lostUnder(view({ severed: {} }), { i: 9 }, false), 'her bow is still afloat');
+  assert.ok(!battle.lostUnder(view(), { i: 9 }, true), "the captain's own");
+  battle.watching = { id: 9 };
+  assert.ok(!battle.lostUnder(view(), { i: 9 }, false), 'with the camera on her');
+  const u = { t: 60, oil: 0.5, wrecked: 0.5, len: 100 };
+  for (let i = 0; i < 110; i++) battle.seep(u, { x: 5, z: 6 }, 0.05);
+  assert.ok(spilt.length >= 4 && spilt.length <= 6, `${spilt.length} times in five seconds`);
+  assert.deepEqual(spilt[0].slice(0, 2), [5, 6]);
+});
+
+await check('every aeroplane climbs out off a deck with nobody having said what she carries', async () => {
+  await loadKitPlanes();
+  for (const kind of KIT_KINDS) {
+    const parts = KIT[kind].parts.filter((q) => q.load);
+    if (!parts.length) continue;
+    const drawn = kitFlightParts(kind, (g) => g, null).filter((q) => q.load);
+    assert.equal(drawn.length, parts.length);
+    for (const q of drawn) assert.deepEqual(q.loads, kitLoads(kind), `${kind}'s ${q.name} does not know what else she can carry`);
+    assert.ok(drawn.some((q) => q.load === q.loads[0]), `${kind} is drawn with nothing under her`);
+  }
+});
+
+check('the shaders made ready for a ship go with her, but for those another ship is drawn with too', () => {
+  const S = Object.assign(Object.create(BattleScene.prototype), {
+    shipViews: new Map(), parked: null, cutWarm: { mats: new Set(), owned: new Map(), seen: new Set() },
+  });
+  const gone = [], mat = (n) => { const m = new THREE.MeshBasicMaterial(); m.name = n; m.addEventListener('dispose', () => gone.push(n)); return m; };
+  const ship = (...mats) => { const group = new THREE.Group(); for (const m of mats) group.add(new THREE.Mesh(new THREE.BufferGeometry(), m)); return { group }; };
+  const both = mat('both'), hers = mat('hers');
+  const a = ship(hers, both), b = ship(both);
+  S.shipViews.set(1, a); S.shipViews.set(2, b);
+  S.holdWarm(a, mat('hers cut'), hers);
+  S.holdWarm(a, mat('both cut'), both);
+  S.shipViews.delete(1);
+  S.dropWarm(a);
+  assert.deepEqual(gone, ['hers cut']);
+  assert.deepEqual([...S.cutWarm.mats].map((m) => m.name), ['both cut']);
+  assert.ok(!S.cutWarm.owned.has(a), 'she is still held');
+  S.shipViews.delete(2);
+  S.dropWarm(b);
+  assert.deepEqual(gone, ['hers cut', 'both cut']);
+  assert.equal(S.cutWarm.mats.size, 0);
 });
 
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);

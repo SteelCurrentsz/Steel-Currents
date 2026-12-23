@@ -37,7 +37,7 @@ import { Fittings } from './pieces.js';
 import { RUDDER_MAX } from './sternGear.js';
 import { Crumple } from './crumple.js';
 import { ShipFall } from './shipfall.js';
-import { letGoGrids } from './plategrid.js';
+import { letGoGrids, forgetGrids } from './plategrid.js';
 import { Wreckage } from './wreckage.js';
 import { Breakers } from './breakers.js';
 import { BowWaves } from './bowwave.js';
@@ -2368,7 +2368,54 @@ export class ShipView {
   remember(entry) {
     if (this.quiet || !this.log) return;
     this.log.push(entry);
+    this.log.made = (this.log.made || 0) + 1;
     if (this.log.length > DAMAGE_LOG_MAX) this.log.shift();
+  }
+
+  /**
+   * Out of sight, and put by as she is till she is sighted again (see
+   * BattleScene.park): her wake is let go, and nothing of hers carries on from
+   * where she was last seen.
+   */
+  putBy() {
+    this.group.visible = false;
+    this.wake.pts = [];
+    this.wake.mesh.visible = false;
+    this.lamps?.set(null, 10, null);
+    // (What was thrown off her is in the scene's own frame, and she steps it.)
+    if (this.tossed) { this.tossed.dispose(); this.tossed = null; }
+    this.log && (this.known = this.log.made || 0);
+  }
+
+  /** Sighted again: on the water where she is now, and what was done to her out of sight put on her. */
+  bringOut() {
+    this.group.visible = true;
+    if (this.known === undefined) return;      // (built ahead, and never yet seen)
+    const log = this.log || [], since = Math.min(log.length, (log.made || 0) - this.known);
+    if (since > 0) this.replayQ = (this.replayQ || []).concat(log.slice(log.length - since));
+    this.known = undefined;
+    this.sea = new Seakeeping(this.cls.hull);
+    this.spray = null;
+    // Her guns are found laid where they are, not swinging round to it.
+    for (const t of this.turrets) if (t && t.userData.lay) t.userData.lay.seen = undefined;
+  }
+
+  /** Her plating off the graphics card: she is not coming back (see BattleScene.letGoOf). */
+  letGo() {
+    const P = this.plating;
+    for (const part of [...P.parts, ...(P.within || [])]) part.mesh.geometry.dispose();
+    if (P.cut) P.cut.mesh.geometry.dispose();
+    this.empty();
+  }
+
+  /**
+   * Nothing left on her. What was worked out about a class when the first of
+   * her was built is kept for good, and on a carrier it knows that first
+   * ship's deck: a whole ship, and the battle she was in, with it.
+   */
+  empty() {
+    this.group.clear();
+    this.group.userData.surfaceUnder = null;
   }
 
   /** One kept mark put back on her, as it was first made. */
@@ -3250,6 +3297,7 @@ export class ShipView {
     scene.remove(this.group);
     if (this.wakes) this.wakes.remove(this.wake);
     this.wake.dispose();
+    forgetGrids(this.plating.parts.concat(this.plating.within || []));
   }
 
   /**
@@ -3771,7 +3819,7 @@ export class BattleScene {
         if (p.classId === classId && p.team === team && p.isSelf === isSelf
           && !(p.standIn && shipReady(classId))) {
           v = p;
-          v.group.visible = true;
+          v.bringOut();
         } else {
           p.dispose(this.scene);
         }
@@ -3785,8 +3833,11 @@ export class BattleScene {
       // that went out of sight, or was not yet drawn when she was struck,
       // comes back into the picture with every hole she has.
       const log = this.damageLog(id);
-      v.log = log;
-      v.replayQ = log.length ? log.slice() : null;
+      // (One that was put by has all of it on her but what is newest: bringOut.)
+      if (v.log !== log) {
+        v.log = log;
+        v.replayQ = log.length ? log.slice() : null;
+      }
       if (typeof window !== 'undefined') {
         setTimeout(() => { if (this.shipViews.get(id) === v) this.warmCuts([v]); }, 2500);
       }
@@ -3813,7 +3864,8 @@ export class BattleScene {
     if (v) { v.remember(entry); (v.replayQ || (v.replayQ = [])).push(entry); return; }
     const log = this.damageLog(id);
     log.push(entry);
-    if (log.length > 220) log.shift();
+    log.made = (log.made || 0) + 1;
+    if (log.length > DAMAGE_LOG_MAX) log.shift();
   }
 
   /**
@@ -3944,7 +3996,34 @@ export class BattleScene {
 
   removeShipView(id) {
     const v = this.shipViews.get(id);
-    if (v) { v.dispose(this.scene); this.shipViews.delete(id); }
+    if (v) { v.dispose(this.scene); this.shipViews.delete(id); this.dropWarm(v); }
+  }
+
+  /**
+   * A ship lost sight of. She used to be thrown away and built again when she
+   * was sighted next, a few hundred milliseconds of it in the one frame, and
+   * then every hit she had ever had put back on her: now she is kept, out of
+   * the picture, as she was. One coming to pieces is not, nor any on a card
+   * that has already run out of room.
+   */
+  park(id) {
+    const v = this.shipViews.get(id);
+    if (!v) return;
+    if (v.standIn || v.going || v.rupture || v.halves || v.severed || v.cls.monster || GPU.level > 0) { this.letGoOf(id); return; }
+    this.shipViews.delete(id);
+    v.putBy();
+    (this.parked || (this.parked = new Map())).set(id, v);
+  }
+
+  /** A ship nobody will see again, out of the picture and out of memory. */
+  letGoOf(id) {
+    const v = this.shipViews.get(id) || this.parked?.get(id);
+    if (!v) return;
+    this.shipViews.delete(id);
+    this.parked?.delete(id);
+    v.dispose(this.scene);
+    v.letGo();
+    this.dropWarm(v);
   }
 
   /**
@@ -4299,7 +4378,7 @@ export class BattleScene {
    */
   warmCuts(views = this.shipViews.values()) {
     views = [...views];
-    const w = this.cutWarm || (this.cutWarm = { mats: [], bare: null, seen: new Set(), U: cutUniforms(0, 1, 0.5) });
+    const w = this.cutWarm || (this.cutWarm = { mats: new Set(), owned: new Map(), bare: null, seen: new Set(), U: cutUniforms(0, 1, 0.5) });
     const scene = new THREE.Scene();
     // Her insides, too: built only when she is opened up, and cut with her.
     const inside = new THREE.Group();
@@ -4308,6 +4387,7 @@ export class BattleScene {
     inside.add(new THREE.Mesh(w.bare, interiorMaterial()));
     for (const view of [{ group: inside }, ...views]) {
       if (!view || !view.group) continue;
+      const hold = (m, q) => this.holdWarm(view, m, q);
       view.group.traverse((o) => {
         if (!(o.isMesh || o.isInstancedMesh) || !o.material) return;
         for (const q of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -4319,7 +4399,7 @@ export class BattleScene {
           if (!q.vertexColors && !q.isShaderMaterial && !o.isInstancedMesh) {
             const vc = q.clone();
             vc.vertexColors = true;
-            w.mats.push(vc);
+            hold(vc, q);
             const vm = new THREE.Mesh(o.geometry, vc);
             vm.frustumCulled = false;
             scene.add(vm);
@@ -4330,7 +4410,7 @@ export class BattleScene {
           for (let depth = 0; depth < 3; depth++) {
             m = cutMaterial(m, w.U);
             if (!m) break;
-            w.mats.push(m);
+            hold(m, q);
             // On her own geometry: what attributes it has is part of the
             // shader too.
             const mesh = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : new THREE.Mesh(o.geometry, m);
@@ -4347,7 +4427,7 @@ export class BattleScene {
         const key = `${m.uuid}|holes`;
         if (!geo || w.seen.has(key)) continue;
         w.seen.add(key);
-        w.mats.push(m);
+        this.holdWarm(view, m, m);
         const mesh = new THREE.Mesh(geo, m);
         mesh.frustumCulled = false;
         scene.add(mesh);
@@ -4361,6 +4441,39 @@ export class BattleScene {
       const done = r.compileAsync ? r.compileAsync(scene, this.camera, this.scene) : r.compile(scene, this.camera, this.scene);
       done?.catch?.(() => {});
     } catch { /* drawn the first time it is needed instead */ }
+  }
+
+  /** A shader made ready for `view`, off her material `q`, held till the battle or she is over. */
+  holdWarm(view, m, q) {
+    const w = this.cutWarm;
+    w.mats.add(m);
+    let list = w.owned.get(view);
+    if (!list) w.owned.set(view, list = []);
+    list.push([m, q]);
+  }
+
+  /**
+   * And hers let go of with her. A material knows the plate it is drawn on, so
+   * any of these kept the whole of a ship that had gone: her hull, everything
+   * torn in it, and the tables of both. What ships still here are drawn with
+   * too stays ready for them.
+   */
+  dropWarm(view) {
+    const w = this.cutWarm, list = w && w.owned.get(view);
+    if (!list) return;
+    w.owned.delete(view);
+    const used = new Map();
+    for (const views of [this.shipViews.values(), this.parked?.values() || []]) {
+      for (const v of views) {
+        if (v !== view) v.group.traverse((o) => { for (const q of Array.isArray(o.material) ? o.material : [o.material]) if (q && !used.has(q)) used.set(q, v); });
+      }
+    }
+    for (const [m, q] of list) {
+      const heir = used.get(q);
+      if (heir) { this.holdWarm(heir, m, q); continue; }
+      w.mats.delete(m);
+      m.dispose();
+    }
   }
 
   /**
@@ -4453,6 +4566,7 @@ export class BattleScene {
     for (const m of mats) m.dispose();
     for (const t of texs) t.dispose();
     this.scene.clear();
+    for (const views of [this.shipViews.values(), this.parked?.values() || []]) for (const v of views) v.empty();
     this.shipViews.clear();
     this.parked?.clear();
     this.damageLogs?.clear();
