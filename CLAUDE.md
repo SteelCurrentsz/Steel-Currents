@@ -2223,6 +2223,25 @@ The recipe, per ship:
   kit); the one drawn off this file is gone.
 - No radar, sonar, tubes or secondary battery, as she was.
 
+## Escort carriers Casablanca and Bogue, and the mark (23 Dec 2026, owner's asking)
+
+- `casablanca` (CVE-55) and `bogue` (CVE-9) are models made for the game in Blender:
+  `build/cve/` (README there: how to build them, what is measured, what is worked
+  out), cut by `build/prepare-{casablanca,bogue}-hull.mjs`, drawn by carrier.js.
+  Unthinned (~400,000 triangles drawn, fewer than the Ranger). Nothing stands on the
+  flight deck in the model: whatever is over it inside its outline is carved off
+  (the island stands outboard of its edge).
+- Each mounting's seat and trunnions are on its node in the .glb. After moving a gun:
+  copy seats into ships.js, survey arcs, hitboxes.
+- `hangar.open: true` (carrier.js) cuts the hangar's deckhead away under the lifts, so
+  they are seen going right down. Other carriers keep their lid.
+- `build/brand.mjs` marks a model as the game's own **in its files only** (the
+  owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
+  tail bytes, `userData.brand`. `brand: true` in a kriss-hull config does it for the
+  data; run it by hand on a new .glb. On these two and the De Ruyter; a test asks.
+- `build/file-mesh.mjs` files a mesh in blocks for raycasts (same answers):
+  `survey-arcs.mjs` takes ~6 s a gun with it, where it took minutes.
+
 ## Catapults (21 Dec 2026, owner's asking)
 
 - Every catapult the game draws (`fitSeaplanes`, render/seaplaneFit.js) is
