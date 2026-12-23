@@ -3,11 +3,12 @@
 // patch-hull): what build/deepscan.mjs then still sees of her insides is seen
 // through something open by design, and those pieces are not drawn at all.
 // Adds to client/js/render/insideGaps.js.   MIN=12 pixels a cluster  RESET=1 forgets a ship's old cells
+// MAX=20000 a cluster bigger than this is left: a hangar seen down an open lift well is meant to be
 import fs from 'node:fs';
-const [, , dir, ...ships] = process.argv, file = new URL('../client/js/render/insideGaps.js', import.meta.url), { INSIDE_GAPS: G } = await import(file), MIN = Number(process.env.MIN || 12);
+const [, , dir, ...ships] = process.argv, file = new URL('../client/js/render/insideGaps.js', import.meta.url), { INSIDE_GAPS: G } = await import(file), MIN = Number(process.env.MIN || 12), MAX = Number(process.env.MAX || 20000);
 for (const id of ships) {
   const s = JSON.parse(fs.readFileSync(`${dir}/${id}.json`)), had = new Set(!process.env.RESET && G[id] ? G[id].split(' ') : []), n0 = had.size; let hits = 0;
-  for (const c of s.in.list) if (c.n >= MIN) for (const r of c.rays) { hits++; const q = r.slice(3, 6).map((v) => v * 2); for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) had.add([q[0] + x * 0.7, q[1] + y * 0.7, q[2] + z * 0.7].map(Math.floor).join()); }
+  for (const c of s.in.list) if (c.n >= MIN && c.n <= MAX) for (const r of c.rays) { hits++; const q = r.slice(3, 6).map((v) => v * 2); for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) had.add([q[0] + x * 0.7, q[1] + y * 0.7, q[2] + z * 0.7].map(Math.floor).join()); }
   if (had.size) G[id] = [...had].sort().join(' '); console.log(`${id}: ${hits} sights of her insides, ${n0} -> ${had.size} cells`);
 }
 const src = fs.readFileSync(file, 'utf8'), at = src.indexOf('export const');

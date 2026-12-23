@@ -1372,26 +1372,31 @@ function upperworks(inside, hull) {
   }
   if (!bridge) return;
   const by = bridge.y + 0.12;
+  // One set: if any of it would be looked at from outside, all of it goes
+  // (`clipToPlating`), not a binnacle sawn through and a wheel left standing.
+  const fit = new THREE.Group();
+  fit.userData.fit = true;
+  inside.add(fit);
   // The wheel, amidships of the wheelhouse, where the quartermaster stands.
   const wing = Math.min(1.6, bw * 0.6);
-  cyl(inside, M.frame, 0.52, 0.52, 0.1, bx, by + 1.15, bz, 14);
+  cyl(fit, M.frame, 0.52, 0.52, 0.1, bx, by + 1.15, bz, 14);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    cyl(inside, M.frame, 0.05, 0.05, 0.44,
+    cyl(fit, M.frame, 0.05, 0.05, 0.44,
       bx + Math.cos(a) * 0.28, by + 1.15 + Math.sin(a) * 0.28, bz, 5);
   }
-  cyl(inside, M.machine, 0.2, 0.28, 1.15, bx, by + 0.58, bz, 10);
+  cyl(fit, M.machine, 0.2, 0.28, 1.15, bx, by + 0.58, bz, 10);
   // The binnacle, right forward of it, and the two telegraphs either side.
-  cyl(inside, M.machine, 0.26, 0.3, 1.25, bx, by + 0.62, bz + 1.5, 12);
-  cyl(inside, M.frame, 0.3, 0.3, 0.24, bx, by + 1.3, bz + 1.5, 12);
+  cyl(fit, M.machine, 0.26, 0.3, 1.25, bx, by + 0.62, bz + 1.5, 12);
+  cyl(fit, M.frame, 0.3, 0.3, 0.24, bx, by + 1.3, bz + 1.5, 12);
   for (const sx of [-1, 1]) {
-    cyl(inside, M.machine, 0.2, 0.24, 1.1, bx + sx * wing, by + 0.55, bz + 1.1, 10);
-    cyl(inside, M.shell, 0.26, 0.26, 0.12, bx + sx * wing, by + 1.14, bz + 1.1, 12);
+    cyl(fit, M.machine, 0.2, 0.24, 1.1, bx + sx * wing, by + 0.55, bz + 1.1, 10);
+    cyl(fit, M.shell, 0.26, 0.26, 0.12, bx + sx * wing, by + 1.14, bz + 1.1, 12);
   }
   // The chart table, aft of the wheel against the after bulkhead, and the
   // captain's chair in the corner.
-  box(inside, M.frame, Math.min(2.4, bw * 1.2), 0.1, 1.1, bx, by + 0.92, bz - 1.9);
-  box(inside, M.machine, 0.5, 0.85, 0.5,
+  box(fit, M.frame, Math.min(2.4, bw * 1.2), 0.1, 1.1, bx, by + 0.92, bz - 1.9);
+  box(fit, M.machine, 0.5, 0.85, 0.5,
     bx + Math.min(1.9, bw * 0.7) * 0.5, by + 0.45, bz - 1.2);
   // And the armoured conning tower under it: the one place on the bridge that
   // is not a shell, going down through the house to the deck.
@@ -1431,6 +1436,8 @@ function upperworks(inside, hull) {
 const FEEL = 0.25;
 const BEHIND = 0.08;
 const CUT_TO = 0.4;
+// The biggest thing taken for a fitting, and left off whole, where it shows.
+const FITTING = 4;
 
 /**
  * Whether a point is inside her: with plating over it, under it, and to
@@ -1521,7 +1528,7 @@ function behindPlating(tris) {
  * `behindPlating`): a plate wholly outside her goes, one that stands half
  * out of her is cut small and loses the half that does.
  */
-function clipToPlating(g, list, within) {
+function clipToPlating(g, list, within, shown = null) {
   g.updateMatrixWorld(true);
   const inv = g.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
   const gone = [];
@@ -1543,6 +1550,31 @@ function clipToPlating(g, list, within) {
   };
   const meshes = [];
   for (const o of list) o.traverse((q) => { if (q.isMesh && q.geometry?.attributes?.position) meshes.push(q); });
+  // A fitting, or the bridge's set of them, with any part of it where it would
+  // be seen from outside (`shown`): not drawn at all.
+  if (shown) {
+    const seen = (o) => {
+      const pos = o.geometry.attributes.position, box = new THREE.Box3();
+      m.multiplyMatrices(inv, o.matrixWorld);
+      const at = [];
+      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m); box.expandByPoint(v); at.push(v.x, v.y, v.z); }
+      box.getSize(v);
+      if (Math.max(v.x, v.y, v.z) > FITTING) return false;
+      const idx = o.geometry.index, n = idx ? idx.count : pos.count;
+      for (let i = 0; i + 2 < n; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => 3 * (idx ? idx.getX(i + k) : i + k));
+        for (let j = 0; j <= 4; j++) for (let k = 0; j + k <= 4; k++) {
+          const p = j / 4, q = k / 4, r = 1 - p - q;
+          if (shown(at[a] * p + at[b] * q + at[c] * r, at[a + 1] * p + at[b + 1] * q + at[c + 1] * r, at[a + 2] * p + at[b + 2] * q + at[c + 2] * r)) return true;
+        }
+      }
+      return false;
+    };
+    const out = new Set();
+    for (const o of meshes) if (!out.has(o) && seen(o)) { const set = o.parent?.userData.fit ? o.parent.children : [o]; for (const q of set) out.add(q); }
+    for (const o of out) o.removeFromParent();
+    for (let i = meshes.length - 1; i >= 0; i--) if (out.has(meshes[i])) meshes.splice(i, 1);
+  }
   for (const o of meshes) {
     const geo = o.geometry, idx = geo.index, pos = geo.attributes.position;
     m.multiplyMatrices(inv, o.matrixWorld);
@@ -1865,8 +1897,9 @@ export function buildInterior(g, hull) {
   const held = heldIn(g);
   // Nor where she is open by design and they would be looked at (insideGaps.js).
   const behind = behindPlating(platingTriangles(given.plating ? given.plating() : g, true));
-  const shown = INSIDE_GAPS[buildingClass] && new Set(INSIDE_GAPS[buildingClass].split(' '));
-  clipToPlating(g, [inside, ...held], shown ? (x, y, z) => behind(x, y, z) && !shown.has(`${Math.floor(x * 2)},${Math.floor(y * 2)},${Math.floor(z * 2)}`) : behind);
+  const cells = INSIDE_GAPS[buildingClass] && new Set(INSIDE_GAPS[buildingClass].split(' '));
+  const shown = cells && ((x, y, z) => cells.has(`${Math.floor(x * 2)},${Math.floor(y * 2)},${Math.floor(z * 2)}`));
+  clipToPlating(g, [inside, ...held], shown ? (x, y, z) => behind(x, y, z) && !shown(x, y, z) : behind, shown);
   hull.release?.();
   // Kept for the next of her class, before anything welds it into her.
   if (key) INSIDES.set(key, { inside: copyInside(inside), lines: hull, held: held.map((o) => (o.parent ? o.geometry : null)) });

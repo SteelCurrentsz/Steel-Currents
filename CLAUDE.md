@@ -1903,8 +1903,30 @@ The recipe, per ship:
   or so runs a ship on the worst): build the ship with `FINE=1` (kriss-hull
   then thins no big mesh) in another worktree, and only the pieces standing a
   hand or more off that build are swapped in.
+- `restore-lost` puts back whole small parts thinning ate (a mast's lattice, a
+  funnel's pipes), off the same `FINE=1` build; rigging stays off. A piece
+  welded to her main deck is one run with it and past `refine-parts`: swap it
+  by its box (the Missouri's after deckhouse was). The Missouri, Soyuz,
+  Nimitz, Ford and CdG have their own thinning, done the same way.
+- Deck paint: `deck-sheets` (what is teak and what is steel, by sheet;
+  `FIX=down`), `deck-paint`/`paint-deck`, `deck-edge`, `recolour` (one paint to
+  another in a box), `one-paint` (a dome in two paints made one), `wall-greys`
+  (a flat wall in several greys), `face-normals` (shading that does not go with
+  a plate). Holes: `deck-holes`, `plate-hole` (its corners given), `cut-well`
+  (what stands in a carrier's lift well). `refine-parts` carries new paint.
+- `render/insideGaps.js` is filled: the cells where an opening of the model's
+  own (a gallery, a casemate, a lattice, free-flooding holes) lets her insides
+  be seen, and nothing of her insides is drawn there. After moving an inside
+  or an opening run `deepscan` and `hide-insides` on her again. Small fittings
+  (wheel, binnacle, chart table) go whole, the bridge set as one
+  (`clipToPlating` in interior.js).
+- carrier.js `hangarHalf` reads her side past the model's own girders and lift
+  trunks (`own`): the Ranger's and Wasp's after wells had a bulkhead down the
+  middle.
+- An armour deck (`armour.deck`) above her weather deck lies on her planking as
+  a grey sheet (the Wichita's, 5.8 for 5.3).
 - `add-post` stands a post the model leaves out: the King George V's and the
-  Lion's lower mainmasts (their topmasts hung in the air).
+  Lion's lower mainmasts (their topmasts hung in the air), the Nagato's.
   `drop-bits` also moves a run (three more numbers); `mend-gun` takes `runs`.
 - Torpedo banks: a tube's mouth is its spoon end, away from the breech gear.
   Fourteen ships' banks fired from their breeches until they were turned.
