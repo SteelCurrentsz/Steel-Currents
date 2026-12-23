@@ -1816,7 +1816,7 @@ export const SHIP_CLASSES = {
       // `main1`), laid over her bow; her open twin on her quarterdeck, laid
       // over her stern. Arcs and sectors measured off the model by
       // build/survey-arcs.mjs (see layFloor in sim.js).
-      { id: 0, name: 'No.1', x: 0, z: 33.261, angle: 0, arc: 2.96, rest: 0, guns: 1, my: 6.81, piece: 'main1', reach: 3.06,
+      { id: 0, name: 'No.1', x: 0, z: 33.261, angle: 0, arc: 2.96, rest: 0, guns: 1, my: 6.81, piece: 'main1', reach: 3.77,
         mask: [[-2.98, -2.92, 0.088], [-2.93, -2.9, 0.07], [-0.12, -0.06, 0], [-0.06, 0.06, 0.1], [0.06, 0.12, 0], [2.9, 2.93, 0.07], [2.92, 2.98, 0.088]] },
       { id: 1, name: 'No.2', x: -0.016, z: -32.239, angle: -3.12, arc: 3.1, rest: Math.PI, guns: 2, my: 4.82,
         mask: [[0.04, 0.08], [0.07, 0.12, 0.262], [0.11, 0.17, 0.21], [0.16, 0.22, 0.175], [0.21, 0.28, 0.14], [0.27, 0.31, 0.088], [0.3, 0.35, 0.07], [0.34, 0.38, 0], [-0.33, -0.27, 0.105], [-0.28, -0.23, 0.14], [-0.24, -0.11, 0.175], [-0.12, -0.09, 0.21], [-0.1, -0.06, 0.262], [-0.07, 0, 0.35], [3.08, 3.1416, 0.1], [-3.1416, -3.08, 0.1]] },
@@ -4513,14 +4513,14 @@ export const SHIP_CLASSES = {
         { x: 7.225, z: 0.389, angle: 1.57, arc: 1.45, rest: -3.1416, guns: 1, my: 10.65 },
         { x: -5.908, z: -5.875, angle: -1.57, arc: 1.45, rest: 3.1412, guns: 1, my: 10.65 },
         { x: 5.908, z: -5.875, angle: 1.57, arc: 1.45, rest: -3.1414, guns: 1, my: 10.66 },
-        { x: -7.892, z: 34.411, angle: -1.57, arc: 1.45, rest: -1.3737, guns: 1, my: 8.30, reach: 4.19, piece: 'dp2' },
-        { x: 7.906, z: 34.393, angle: 1.57, arc: 1.45, rest: 1.3737, guns: 1, my: 10.02, reach: 4.21, piece: 'dp2' },
-        { x: -3.907, z: -13.949, angle: -1.57, arc: 1.6, rest: -1.7643, guns: 1, my: 12.3, reach: 4.2, piece: 'dp2' },
-        { x: 3.931, z: -13.872, angle: 1.57, arc: 1.6, rest: 1.765, guns: 1, my: 12.29, reach: 4.29, piece: 'dp2' },
-        { x: -8.533, z: -31.763, angle: -1.57, arc: 1.45, rest: -1.7647, guns: 1, my: 7.71, reach: 4.3, piece: 'dp2' },
-        { x: 8.554, z: -31.706, angle: 1.57, arc: 1.45, rest: 1.7662, guns: 1, my: 7.73, reach: 4.25, piece: 'dp2' },
-        { x: -7.205, z: -39.823, angle: -1.57, arc: 1.45, rest: -1.7657, guns: 1, my: 7.77, reach: 4.27, piece: 'dp2' },
-        { x: 7.204, z: -39.823, angle: 1.57, arc: 1.45, rest: 1.7665, guns: 1, my: 7.77, reach: 4.31, piece: 'dp2' },
+        { x: -7.892, z: 34.411, angle: -1.57, arc: 1.45, rest: -1.3737, guns: 1, my: 10.02, reach: 2.92, piece: 'dp2' },
+        { x: 7.906, z: 34.393, angle: 1.57, arc: 1.45, rest: 1.3737, guns: 1, my: 10.02, reach: 2.92, piece: 'dp2' },
+        { x: -3.907, z: -13.949, angle: -1.57, arc: 1.6, rest: -1.7643, guns: 1, my: 12.3, reach: 2.96, piece: 'dp2' },
+        { x: 3.931, z: -13.872, angle: 1.57, arc: 1.6, rest: 1.765, guns: 1, my: 12.29, reach: 2.96, piece: 'dp2' },
+        { x: -8.533, z: -31.763, angle: -1.57, arc: 1.45, rest: -1.7647, guns: 1, my: 7.71, reach: 2.95, piece: 'dp2' },
+        { x: 8.554, z: -31.706, angle: 1.57, arc: 1.45, rest: 1.7662, guns: 1, my: 7.73, reach: 2.94, piece: 'dp2' },
+        { x: -7.205, z: -39.823, angle: -1.57, arc: 1.45, rest: -1.7657, guns: 1, my: 7.77, reach: 2.96, piece: 'dp2' },
+        { x: 7.204, z: -39.823, angle: 1.57, arc: 1.45, rest: 1.7665, guns: 1, my: 7.77, reach: 2.96, piece: 'dp2' },
       ],
     },
     aa: {

@@ -1970,6 +1970,35 @@ The recipe, per ship:
   renderer (rays all meet plating). Her waist casemates have a backing plate.
 - The Illustrious's two port pom-pom tubs had lost their bulwarks in the
   model's own compression; they are built again round the platform's edge.
+- Guns, second pass: `off-centre` (barrels to one side of the pivot),
+  `left-housing` (a dome or foot left in the hull), `roof-audit` (fittings that
+  must turn with their turret), `barbette-round`/`round-drum` (a crushed ring
+  made a plain round drum), `sound-barrels`/`bore-round`/`bore-gaps`/`true-bore`
+  (barrels crushed in the model), `tub-audit`, `raise-bulwark` (a crushed tub's
+  bulwark put up again along its outline) and `chord-plates` (plates folded
+  across a tub; `LOOSE=1` by the number of the gun, look after). After a seat
+  moves: copy her data first, then `SINCE=<dir> node build/reseat.mjs`.
+- Crushed barrels, tubs and gun blocks on the Enterprise, Iowa, Montana,
+  Tillman, Oregon, G3 and N3 are in their `maximum`/`balanced-compressed`
+  uploads, not our thinning; a `high-quality-compressed` export would give them
+  back. Borrowed meanwhile: the Tillman's and Oregon's Bofors are the Alaska's
+  quads, the Iowa's and Montana's 5"/38 tubes the Tillman's, the Aoba's tubes the
+  Furutaka's, some of the Scharnhorst's the Bismarck's and Scheer's.
+- The Enterprise's Oerlikons are one sound cut of her own, thirty-one of them
+  (one more than before: the model draws it). The Roma's twelve 90 mm carry their
+  domes and stand on round platforms.
+- The Missouri's steel decks and turret roofs are one grey a sheet; what lay on
+  Turret I's roof (the model's number) is off, and his two hatch caps are in the
+  gunhouse, so all three turrets carry them.
+- After closing cracks near a stern run `stern-audit` and compare with git: the
+  welds had joined the County's and Implacable's rudders to the hull (`cut: 1`
+  in sternGearFits.js) and brought the Pensacola's and Scharnhorst's old blades
+  back beside the new screws.
+- The game's grey aeroplanes and flags the models carried are off (the Fiji's,
+  Nevada's, Missouri's drones, Lion, Warspite, California); the Nagato keeps her
+  own grey seaplane.
+- Carriers: `ends` and `lap` in carrier.js close a flight deck's round-downs on
+  to her plating; lifts lowered by design read as openings in `deepscan`.
 - Left as they were: about 330 guns the models draw that are not in the
   ships' batteries (scenery), and main or secondary turrets whose model has
   another number of barrels than the class: Sevastopol, Condé, Napoli,
