@@ -1353,6 +1353,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   both" and "the Borgia's 152 mm land on a stationary target" fail every time;
   "an eighty-eight hurts only what its rounds burst near..." and "the Hood's UP
   lays mines..." by which checks ran before them.
+- 23 Dec 2026, full suite after the modern aircraft were modelled (1,135 pass, 36 fail): nothing
+  fails that is not listed above.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
