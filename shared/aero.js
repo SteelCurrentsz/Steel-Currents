@@ -138,11 +138,13 @@ export const AERO = {
   // engines and a wing built for the deck, sixteen tonnes with a load on her;
   // nothing in the air of the war she would meet could stay with her.
   f18: {
-    mass: 16000, wing: 37.16, span: 12.31, clMax: 1.7, cd0: 0.0240,
+    mass: 16000, wing: 37.16, span: 13.22, clMax: 1.7, cd0: 0.0240,
     thrust: 190000, vMax: 300, name: 'F/A-18 Super Hornet', jet: true,
     helix: 0.11, gLimit: 7.5,
     // A modern fighter: flown past the stall on purpose (see postStall).
     postStall: true,
+    // Her spoilers up out of her leading-edge extensions.
+    brake: 0.050,
   },
   // The Ford's F-35C Lightning II: the carrier's own, with the bigger wing
   // of the three, one F135 and her weapons inside her; twenty tonnes loaded,
@@ -187,7 +189,7 @@ export const AERO = {
   // two M88s, a navalised airframe strong enough for a steam catapult and an
   // arrested landing, and quicker round a turn than anything else here.
   rafale: {
-    mass: 15000, wing: 45.7, span: 10.8, clMax: 1.8, cd0: 0.0220,
+    mass: 15000, wing: 45.7, span: 10.9, clMax: 1.8, cd0: 0.0220,
     thrust: 150000, vMax: 300, name: 'Rafale M', jet: true,
     helix: 0.12, gLimit: 9.0,
     // A modern fighter: flown past the stall on purpose (see postStall).
@@ -214,6 +216,8 @@ export const AERO = {
     helix: 0.11, gLimit: 8.0,
     // A modern fighter: flown past the stall on purpose (see postStall).
     postStall: true,
+    // The one big brake on her back.
+    brake: 0.045,
   },
   // Her MiG-29K: the smaller multirole fighter, with the bigger wing of the
   // naval Fulcrum and two RD-33MKs.
@@ -223,6 +227,8 @@ export const AERO = {
     helix: 0.11, gLimit: 8.0,
     // A modern fighter: flown past the stall on purpose (see postStall).
     postStall: true,
+    // The one big brake on her back.
+    brake: 0.045,
   },
   // Her Su-25: the armoured ground-attack jet -- slow for a jet, straight-
   // winged, and steady low down with a great deal under her wings.
@@ -230,6 +236,8 @@ export const AERO = {
     mass: 14600, wing: 30.1, span: 14.36, clMax: 1.9, cd0: 0.0300,
     thrust: 88000, vMax: 270, name: 'Su-25', jet: true,
     helix: 0.1, gLimit: 6.5,
+    // The pods at her wingtips split open.
+    brake: 0.070,
   },
   // And her Ka-52K Katran: the naval attack helicopter, two coaxial rotors
   // and two seats side by side, quicker than the Ka-27 and handier.

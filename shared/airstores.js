@@ -24,65 +24,69 @@ const block = (k, x, y, z, wide, high, d, top) => {
   return out;
 };
 
+// The heights are the undersides of the model's own pylons (build/airkit/kinds/),
+// less the store's own radius `r`; `rack` is a twin carrier under a pylon.
+const twin = (k, x, foot, r, z) => [...two('rack', x, foot - 0.035, z), ...two(k, x + 0.19, foot - 0.07 - r, z), ...two(k, x - 0.19, foot - 0.07 - r, z)];
 const F18 = {
-  tip: two('aim9', 6.0, 1.95, -2.6),
-  inner: (k, r) => two(k, 2.24, 1.53 - r, -1.15),
-  outer: (k, r) => two(k, 3.42, 1.46 - r, -1.4),
+  tip: two('aim9', 6.7, 2.115, -2.55),
+  inner: (k, r) => two(k, 2.28, 1.86 - r, -1.55),
+  outer: (k, r) => two(k, 3.2, 1.83 - r, -1.95),
+  far: (k, r) => two(k, 4.08, 1.8 - r, -2.3),
 };
 const F35 = {
-  tip: two('aim9', 5.5, 1.0, -2.6, 1.24),
-  wing: (k, r, x) => two(k, x, 0.86 - r, x > 3.4 ? -2.4 : -1.7, x > 3.4 ? 1.18 : 1.13),
-  bay: (k, x, y) => two(k, x, y, 0, 0, 1),
+  tip: two('aim9', 5.45, 1.6 - 0.07, -2.9),
+  inner: (k, r) => two(k, 2.75, 1.45 - r, -2.0),
+  outer: (k, r) => two(k, 3.85, 1.47 - r, -2.5),
+  bay: (k, x, r) => two(k, x, 1.6 - r, 0, 0, 1),
 };
 const RAF = {
-  tip: two('micair', 5.48, 1.01, -3.6),
-  inner: (k, r) => two(k, 2.905, 0.9 - r, -1.7),
-  outer: (k, r) => two(k, 3.72, 0.9 - r, -2.2),
-  belly: (k) => two(k, 1.05, 0.42, -3.6, 0.7),
+  tip: two('micair', 5.52, 1.5, -3.95),
+  inner: (k, r) => two(k, 2.28, 1.36 - r, -2.35),
+  outer: (k, r) => two(k, 3.3, 1.3 - r, -3.1),
+  belly: (k) => two(k, 0.98, 1.22, -3.7),
 };
 const FLK = {
-  tip: two('r73', 7.24, 1.2, -5.0),
-  out: (k, r) => two(k, 6.0, 0.95 - r, -4.2, 1.16),
-  mid: (k, r) => two(k, 4.6, 0.92 - r, -3.4, 1.3),
-  inner: (k, r) => two(k, 3.2, 0.92 - r, -2.4, 1.26),
+  tip: two('r73', 7.38, 2.2, -5.05),
+  out: (k, r) => two(k, 6.05, 2.01 - r, -4.9),
+  mid: (k, r) => two(k, 4.55, 1.89 - r, -3.7),
+  inner: (k, r) => two(k, 3.02, 1.88 - r, -2.5),
 };
 const MIG = {
-  inner: (k, r) => two(k, 2.25, 0.69 - r, -1.9),
-  mid: (k, r) => two(k, 3.2, 0.67 - r, -2.6),
-  outer: (k, r) => two(k, 4.05, 0.65 - r, -3.3),
+  inner: (k, r) => two(k, 2.55, 1.6 - r, -2.1),
+  mid: (k, r) => two(k, 3.35, 1.6 - r, -2.75),
+  outer: (k, r) => two(k, 4.25, 1.67 - r, -3.4),
 };
 const S25 = {
-  a: (k, r) => two(k, 1.95, 1.6 - r, 0.0), b: (k, r) => two(k, 2.75, 1.58 - r, -0.1),
-  c: (k, r) => two(k, 3.52, 1.55 - r, -0.4), d: (k, r) => two(k, 4.25, 1.5 - r, -0.7),
-  tip: two('r60', 5.02, 1.33, -0.9),
+  a: (k, r) => two(k, 1.96, 1.87 - r, -0.35), b: (k, r) => two(k, 2.74, 1.83 - r, -0.5),
+  c: (k, r) => two(k, 3.52, 1.79 - r, -0.85), d: (k, r) => two(k, 4.3, 1.76 - r, -1.1),
+  tip: two('r60', 5.04, 1.72 - 0.07, -1.45),
 };
-// The Kamovs' and the Seahawk's stores ride clear of the wheels, out on arms.
-const K27 = (k, r) => two(k, 2.0, 1.12 - r, 1.3, 1.2);
-const HELO = {
-  at: (x, y, z, top) => [...block('vikhr', x, y, z, 3, 2, 0.17, top), ...two('iglav', x + 0.62, y + 0.1, z, 0)],
-};
+// The Kamov's anti-ship stores ride clear of her wheels, out on arms; her torpedoes lie in her belly.
+const K27 = (k, r) => two(k, 1.95, 1.42 - r, 0.1, 1.5);
+const IGLA27 = two('iglav', 2.45, 1.36, 0.1);
+const IGLA52 = two('iglav', 2.84, 1.8, 0.45);
 
 export const AIR_STORES = {
   f18: {
     as: [...F18.inner('agm84', 0.17), ...F18.tip],
     aa: [...F18.outer('aim120', 0.09), ...F18.inner('aim120', 0.09), ...F18.tip],
-    mr: [...two('aim120', 0.98, 1.08, -1.6), ...F18.outer('agm65', 0.15), ...F18.inner('bomb', 0.14), ...F18.tip],
-    cas: [...F18.outer('agm65', 0.15), ...two('agm65', 4.42, 1.8, -1.9), ...two('bomb', 2.05, 1.38, -1.15), ...two('bomb', 2.43, 1.38, -1.15), ...F18.tip],
+    mr: [...F18.far('aim120', 0.09), ...F18.outer('agm65', 0.15), ...F18.inner('bomb', 0.14), ...F18.tip],
+    cas: [...F18.outer('agm65', 0.15), ...F18.far('agm65', 0.15), ...twin('bomb', 2.28, 1.86, 0.14, -1.55), ...F18.tip],
   },
   f35: {
-    aa: [...F35.bay('aim120', 1.06, 0.6), ...F35.bay('aim120', 0.68, 0.74), ...F35.tip],
-    has: [...F35.wing('agm84', 0.17, 4.1), ...F35.wing('agm84', 0.17, 2.9), ...F35.bay('aim120', 0.86, 0.66)],
-    mr: [...F35.bay('bomb', 1.06, 0.62), ...F35.bay('aim120', 0.68, 0.7), ...F35.tip],
-    cas: [...F35.wing('bomb', 0.14, 4.1), ...F35.bay('bomb', 1.06, 0.62), ...F35.wing('agm65', 0.15, 2.9), ...F35.bay('aim120', 0.68, 0.7)],
+    aa: [...F35.bay('aim120', 1.06, 0.1), ...F35.bay('aim120', 0.62, 0.1), ...F35.tip],
+    has: [...F35.outer('agm84', 0.17), ...F35.inner('agm84', 0.17), ...F35.bay('aim120', 0.62, 0.1)],
+    mr: [...F35.bay('bomb', 1.06, 0.15), ...F35.bay('aim120', 0.62, 0.1), ...F35.tip],
+    cas: [...F35.outer('bomb', 0.14), ...F35.bay('bomb', 1.06, 0.15), ...F35.inner('agm65', 0.15), ...F35.bay('aim120', 0.62, 0.1)],
   },
   rafale: {
     aa: [...RAF.outer('meteor', 0.09), ...RAF.inner('meteor', 0.09), ...RAF.belly('micaem'), ...RAF.tip],
-    strike: [...mid('scalp', 0.24, -1.2, 1.02), ...RAF.inner('hammer', 0.13), ...RAF.outer('bomb', 0.14), ...RAF.tip],
-    as: [...mid('am39', 0.38, -1.1, 1.02), ...RAF.inner('micaem', 0.08), ...RAF.tip],
+    strike: [...mid('scalp', 0.89, -0.7), ...RAF.inner('hammer', 0.13), ...RAF.outer('bomb', 0.14), ...RAF.tip],
+    as: [...mid('am39', 0.98, -0.7), ...RAF.inner('micaem', 0.08), ...RAF.tip],
   },
   su33: {
-    aa: [...FLK.inner('r27er', 0.13), ...mid('r27er', 0.5, -0.6, 0.8), ...mid('r27er', 0.5, -5.6, 0.8), ...FLK.mid('r27et', 0.13), ...FLK.out('r73', 0.09), ...FLK.tip],
-    bomb: [...FLK.mid('bomb', 0.17), ...FLK.inner('bomb', 0.17), ...mid('bomb', 0.45, -0.6, 0.8), ...mid('bomb', 0.45, -4.4, 0.8), ...FLK.tip],
+    aa: [...FLK.inner('r27er', 0.13), ...mid('r27er', 1.5, -0.9), ...mid('r27er', 1.6, -5.75), ...FLK.mid('r27et', 0.13), ...FLK.out('r73', 0.09), ...FLK.tip],
+    bomb: [...FLK.mid('bomb', 0.14), ...FLK.inner('bomb', 0.14), ...mid('bomb', 1.49, -1.0), ...mid('bomb', 1.58, -5.75), ...FLK.tip],
     rkt: [...FLK.mid('pod', 0.2), ...FLK.inner('pod', 0.2), ...FLK.tip],
   },
   mig29k: {
@@ -90,30 +94,31 @@ export const AIR_STORES = {
     as: [...MIG.inner('kh35', 0.21), ...MIG.outer('r73', 0.09)],
     asx: [...MIG.inner('kh31a', 0.18), ...MIG.mid('r77', 0.1), ...MIG.outer('r73', 0.09)],
     sead: [...MIG.inner('kh31p', 0.18), ...MIG.mid('r77', 0.1), ...MIG.outer('r73', 0.09)],
-    strike: [...MIG.mid('bomb', 0.17), ...MIG.inner('bomb', 0.17), ...MIG.outer('r73', 0.09)],
+    strike: [...MIG.mid('bomb', 0.14), ...MIG.inner('bomb', 0.14), ...MIG.outer('r73', 0.09)],
   },
   su25: {
     cas: [...S25.b('pod', 0.2), ...S25.c('pod', 0.2), ...S25.tip],
-    pgm: [...S25.a('kh29', 0.2), ...S25.b('kh25', 0.14), ...S25.c('bomb', 0.17), ...block('vikhr', 4.25, 1.32, -0.6, 2, 2, 0.17, 0), ...S25.tip],
+    pgm: [...S25.a('kh29', 0.2), ...S25.b('kh25', 0.14), ...S25.c('bomb', 0.14), ...block('vikhr', 4.3, 1.575, -1.1, 2, 2, 0.17, 0), ...S25.tip],
     heavy: [...S25.a('pod', 0.2), ...S25.b('pod', 0.2), ...S25.c('pod', 0.2), ...S25.d('pod', 0.2), ...S25.tip],
-    area: [...S25.d('bomb', 0.17), ...S25.c('bomb', 0.17), ...S25.b('bomb', 0.17), ...S25.a('bomb', 0.17), ...S25.tip],
+    area: [...S25.d('bomb', 0.14), ...S25.c('bomb', 0.14), ...S25.b('bomb', 0.14), ...S25.a('bomb', 0.14), ...S25.tip],
   },
   ka52: {
-    at: [...block('vikhr', 1.76, 0.92, 1.4, 3, 2, 0.17, 0), ...two('iglav', 2.85, 1.08, 1.5)],
-    ataka: [...block('ataka', 1.76, 0.92, 1.4, 2, 2, 0.17, 0), ...two('iglav', 2.85, 1.08, 1.5)],
-    rkt: [...two('pod', 1.76, 0.94, 1.5), ...two('iglav', 2.85, 1.08, 1.5)],
-    as: two('kh35', 1.78, 0.91, 1.3),
-    strike: [...two('kh38', 1.76, 0.96, 1.3), ...two('iglav', 2.85, 1.08, 1.5)],
+    at: [...block('vikhr', 1.62, 1.715, 0.45, 3, 2, 0.17, 0), ...IGLA52],
+    ataka: [...block('ataka', 1.62, 1.715, 0.45, 2, 2, 0.17, 0), ...IGLA52],
+    rkt: [...two('pod', 1.62, 1.7, 0.45), ...IGLA52],
+    as: two('kh35', 1.62, 1.69, 0.45),
+    strike: [...two('kh38', 1.62, 1.74, 0.45), ...IGLA52],
   },
   ka27: {
-    as: K27('kh35', 0.21), asw: K27('fish', 0.2),
-    at: HELO.at(1.95, 0.92, 1.3, 1.2),
-    ataka: [...block('ataka', 1.95, 0.92, 1.3, 2, 2, 0.17, 1.2), ...two('iglav', 2.5, 1.05, 1.3)],
-    rkt: [...K27('pod', 0.2), ...two('iglav', 2.5, 1.05, 1.3)],
-    strike: [...K27('kh38', 0.16), ...two('iglav', 2.5, 1.05, 1.3)],
+    as: K27('kh35', 0.21),
+    asw: two('fish', 0.23, 0.92, -0.86, 0, 1),
+    at: [...block('vikhr', 1.9, 1.235, 0.1, 3, 2, 0.17, 1.5), ...IGLA27],
+    ataka: [...block('ataka', 1.9, 1.235, 0.1, 2, 2, 0.17, 1.5), ...IGLA27],
+    rkt: [...K27('pod', 0.2), ...IGLA27],
+    strike: [...K27('kh38', 0.16), ...IGLA27],
   },
-  sh60: { as: two('penguin', 1.62, 1.12, 0.9, 1.4), asw: two('fish', 1.62, 1.12, 0.9, 1.4) },
-  nh90: { as: two('anl', 2.2, 1.2, 0.6, 1.45), asw: two('fish', 2.2, 1.2, 0.6, 1.45) },
+  sh60: { as: two('penguin', 1.98, 0.9, 2.87), asw: two('fish', 1.98, 0.88, 2.87) },
+  nh90: { as: two('anl', 1.8, 0.6, 3.1), asw: two('fish', 1.8, 0.6, 3.1) },
 };
 
 /** Her stations for a load, or null for a type with nothing to hang. */

@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw, ImageFont
 hx = lambda h: A([(h >> 16) & 255, (h >> 8) & 255, h & 255])/255.
 WHITE, SOOT, ALU, PRIMER = hx(0xe2dfd3), hx(0x15140f), hx(0x9a9d9c), hx(0x6f7848)
 SWATCH = dict(metal=hx(0x2f3135), exhaust=hx(0x4a2c1e), duct=hx(0x3f423e), leg=hx(0x8d918a), chrome=hx(0xb9bdbf), tyre=hx(0x1f1f1f), wheel=hx(0x6d716c), bomb=hx(0x46493f), red=hx(0xb3161b), blue=hx(0x1c4fa0), clear=hx(0xc9d3d6), pane=hx(0x55696f),
-              engine=hx(0x5c6063), cyl=hx(0x34363a), hub=hx(0x6b6e70), cowl=hx(0x1b1c1e), upper=hx(0x33492f), lower=hx(0xa4a796), flapin=hx(0x6f7848), flapedge=hx(0x8b8f80), doorin=hx(0x8b8f80), dial=hx(0xa9aca6), leather=hx(0x4a3222), skin=hx(0xb98a68), suit=hx(0x5d5238), fish=hx(0x7f8685), warhead=hx(0x2c2f31), brass=hx(0x8d7a45), wood=hx(0x8a6b45), wing2=hx(0x33492f))
+              engine=hx(0x5c6063), cyl=hx(0x34363a), hub=hx(0x6b6e70), cowl=hx(0x1b1c1e), upper=hx(0x33492f), lower=hx(0xa4a796), flapin=hx(0x6f7848), flapedge=hx(0x8b8f80), doorin=hx(0x8b8f80), dial=hx(0xa9aca6), leather=hx(0x4a3222), skin=hx(0xb98a68), suit=hx(0x5d5238), fish=hx(0x7f8685), warhead=hx(0x2c2f31), brass=hx(0x8d7a45), wood=hx(0x8a6b45), wing2=hx(0x33492f),
+              nozzle=hx(0x4b4742), seal=hx(0x2b2927), burner=hx(0x8a8076), turbine=hx(0x3a3430), rotor=hx(0x33363a), rotortip=hx(0xc9a227), lamp=hx(0xe4e8ea), lens=hx(0x18222c), white=hx(0xdcdedc), radome=hx(0x8b9094))
 G = 7
 
 def noise(p, f, seed=0):
@@ -169,6 +170,9 @@ class Paint:
         k.chips[:] = .1; k.ao = np.ones(len(x)); return k.done()*(.30+.70*edge**.7)[:, None]
     def door(s, k): k.rivets(k.y-np.round(k.y/.3)*.3, k.z, off=0); k.chips = .42+.3*k.lines; k.streak += .5*fbm(k.p*[1, 2, 6], 3., 9)
     def chart(s, name, p, n, uv, ao, right):
+        cant = s.K.get('cant', {}).get(name[:-1] if name.endswith('I') else name)
+        if cant:        # a fin that leans is painted as if it stood upright
+            sg = np.where(p[:, 0] < 0, -1., 1.); x0, y0, a = cant; X, Y = np.abs(p[:, 0])-x0, p[:, 1]-y0; ca, sa = math.cos(a), math.sin(a); p = np.stack([X*ca-Y*sa, y0+X*sa+Y*ca, p[:, 2]], -1); p[:, 0] = np.where(sg < 0, -1, 1)*np.maximum(np.abs(p[:, 0]), 1e-6)
         k = Skin(p, n, uv, ao, name, right); s.base(k); c = name
         if c == 'glass': return s.glass(k)
         if c == 'well': return s.well(k)

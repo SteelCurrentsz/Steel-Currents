@@ -1005,6 +1005,13 @@ export function supercarrier(cfg) {
     const onLift = () => (mine ? L.y : FD) + ON;
     const hold = inHangar(l);
     p.userData.gear(0);
+    // Her wings are folded below, on the lift and across the deck; spread on her way to the bow.
+    if (p.userData.fold) {
+      const going = a.plan === 'launch' || a.plan === 'heloLaunch';
+      const f = ph.name === 'taxi' ? (going ? 1 - clamp((ph.u - 0.45) / 0.45, 0, 1) : clamp((ph.u - 0.05) / 0.4, 0, 1))
+        : ph.name === 'down' || ph.name === 'in' || (going && (ph.name === 'out' || ph.name === 'up')) ? 1 : 0;
+      if (a.fold !== f) p.userData.fold(a.fold = f);
+    }
     p.rotation.set(0, 0, 0);
     a.route ||= routeFor(a, l);
     if (a.plan === 'launch' || a.plan === 'heloLaunch') {

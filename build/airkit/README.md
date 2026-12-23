@@ -8,6 +8,7 @@ Ar 196A-3, OS2U-3, MB.411, Loire 130, Walrus, KOR-1, Ro.43, C.XI-W and E13A1.
 
 - `kinds/<kind>.py`: one aeroplane. Her lines, her pieces and her paint.
 - `geom.py`, `parts.py`: lofts, wings, flaps, canopies, legs, stores.
+- `jets.py`: shells, intakes, nozzles, rotors, jet legs and hatches (the modern types).
 - `skin.py`: draws her 2048 skin: panel lines, rivets, markings, wear.
 - `make.py`: builds her fine and coarse, bakes the shading, writes her pieces.
 - `../airkit-pack.mjs`: packs those into `client/js/render/<kind>Kit.data.js`.
@@ -53,3 +54,16 @@ one (static server on :8765).
   The MB.411 is the least certain: a photograph of a model and a small profile.
 - Only the E13A had a bomb bay. Racks known: Ar 196, OS2U, KOR-1, Walrus, Loire 130.
   Worked out, as the game has them drop bombs: Ro.43, C.XI-W, MB.411.
+
+## The modern aircraft
+
+F/A-18E, F-35C, E-2D, Rafale M, Su-33, MiG-29K, Su-25, MH-60R, NH90 NFH, Ka-27 and
+Ka-52K, on `jets.Jet`. Off published dimensions, three-views and photographs.
+
+- `p.hatch` cuts a bay in the finished skin and makes its doors of the piece cut out, so
+  shut they are flush. A `gear` door stands open with the legs, a `door` with the bay.
+- `p.rotor` gives a rotor its axis and pace. `lod_<rotor>` and `lodGear` are baked apart, so
+  one far off turns and has her legs up.
+- Air brakes: the Hornet's spoilers, the brakes on the Su-33's and MiG-29K's backs, the
+  Su-25's split pods. The F-35C, Rafale and E-2D have none.
+- Worked out: what is inside the wells, bays and nozzles, and the pylons' exact places.

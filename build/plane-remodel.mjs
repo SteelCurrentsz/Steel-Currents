@@ -2,7 +2,7 @@
 // the pieces the game flies -- in the same pieces and with the same
 // measurements as the sculpts they replace, so the model modules
 // (zeroModel.js, bf109Model.js, ju87Model.js, hellcatModel.js,
-// dauntlessModel.js, devastatorModel.js, and navalAirModel.js for the Val and
+// dauntlessModel.js, devastatorModel.js, and planekit.js for the Val and
 // the Corsair) and everything that flies, folds, breaks and arms them keep
 // working as they were.
 //
@@ -1103,7 +1103,7 @@ const textured = !!ATLAS;
 const enc = {};
 for (const [name, o] of Object.entries(OUTP)) {
   if (plan.format === 'naval') {
-    // navalAirModel.js: compact pieces in centimetres; a textured piece carries
+    // The model modules: compact pieces in centimetres; a textured piece carries
     // the x1 form instead.
     enc[name] = packTextured({ ...o, U: textured ? o.U : null, K: textured ? o.K : null });
   } else {

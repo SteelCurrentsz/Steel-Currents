@@ -20,7 +20,7 @@ class Plane:
         for z in base[1:]:
             if not s.hi and z-st[-1] < .16 and z != tail and z != base[-1]: continue
             k = max(1, math.ceil((z-st[-1])/g)); st += list(np.linspace(st[-1], z, k+1)[1:])
-        zs = A(st if zs is None or not s.hi else sorted(zs))[::-1]; m = nq//2 if s.hi else 5; qs = np.concatenate([lin(0, 1, m), lin(1, 2, m)[1:]]); Z, Q = np.meshgrid(zs, qs, indexing='ij')
+        zs = A(st if zs is None or not s.hi else sorted(zs))[::-1]; m = nq//2 if s.hi else 5; qs = B.qs(nq if s.hi else 10) if hasattr(B, 'qs') else np.concatenate([lin(0, 1, m), lin(1, 2, m)[1:]]); Z, Q = np.meshgrid(zs, qs, indexing='ij')
         if nose: Z = np.where(Z > nose[0], nose[0]+(Z-nose[0])*(nose[1](Q)-nose[0])/(z1-nose[0]), Z)
         G = B.at(Z, Q); T = sheet(G); ar = B.arc(Z, Q); uv = np.stack([-Z, ar], -1); a, b, c, d = uv[:-1, :-1], uv[:-1, 1:], uv[1:, 1:], uv[1:, :-1]; U = np.stack([np.stack([a, b, c], -2), np.stack([a, c, d], -2)], 2).reshape(-1, 3, 2)
         ctr = lambda mm: np.stack([mm[:, 0], mm[:, 1]-B.f(mm[:, 2])[:, 3], 0*mm[:, 0]], -1)
@@ -124,7 +124,7 @@ class Plane:
             g += [[sg*x, y, z+max(out, 0)+.02] for sg in (1, -1)]
     # ---- tail ----
     def fin(s, F, chart='fin', seg='tail', dorsal=None, B=None, sw='upper', both=False):
-        n = 11 if s.hi else 5; c = cosp(n); S = F.s; top = F.hi; ys = [y for y in S.stations(s.hi)]; G = []
+        n = getattr(s, "finn", 11) if s.hi else 5; c = cosp(n); S = F.s; top = F.hi; ys = [y for y in S.stations(s.hi)]; G = []
         for y in ys: ch = float(S.ch(y)); yt = foil(c, S.t(y), 0, .3)[1]; G.append(np.stack([F.x0+yt*ch, np.full(n+1, y), float(S.le(y))-c*ch], -1))
         G = A(G); G[-1, :, 0] = F.x0; T = facing(sheet(G), (1, 0, 0)); N = soup_normals(T, 70); e = (np.abs(T[..., 0]-F.x0) < 1e-7) & (T[..., 2] > F.te(T[..., 1])+.12)
         if not both: N[e, 0] = 0
