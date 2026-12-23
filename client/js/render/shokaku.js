@@ -27,6 +27,8 @@ import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
+  // How far her deck comes down at its ends, to meet the model's own.
+  ends: { aft: 0.15, fwd: 0.15 },
   id: 'shokaku', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js);
   // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.

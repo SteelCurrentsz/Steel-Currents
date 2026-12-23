@@ -24,6 +24,8 @@ import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
+  // How far her deck comes down at its ends, to meet the model's own.
+  ends: { aft: 0.6, fwd: 0.08 },
   id: 'enterprise', data: D,
   // Measure 21: navy blue all over, her flight deck stained deck blue.
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).

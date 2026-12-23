@@ -21,6 +21,8 @@ import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
+  // How far her deck comes down at its ends, to meet the model's own.
+  ends: { aft: 0, fwd: 0.25 },
   id: 'ranger', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,

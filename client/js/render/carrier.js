@@ -107,7 +107,7 @@ const TYPES = {
  * them: the Satsuma's plating and teak, at full strength, and her paint not
  * lightened as a dark ship's is.
  */
-export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null }) {
+export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null, ends = {} }) {
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
   const BEAM = CLS.hull.beam;
@@ -199,9 +199,11 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   }
   const FD_FWD = D.DECK.flat.fwd;
   const FD_AFT = D.DECK.flat.aft;
-  // Her round-downs, drawn here: a metre at her after end, a hand forward.
+  // Her round-downs, drawn here: a metre at her after end, a hand forward,
+  // unless `ends` says where the model's own deck stands past hers (a deck
+  // drawn lower than that left a step there, with her beams up through it).
   const FLAT = { aft: FD_AFT + 9, fwd: FD_FWD - 4 };
-  const DROP = { aft: 1.0, fwd: 0.25 };
+  const DROP = { aft: 1.0, fwd: 0.25, ...ends };
   const rounded = (d, len, drop) => (d <= 0 ? 0 : drop * Math.min(1, d / len) ** 2);
   // A flight deck the model draws sloping -- the Hosho's, carried out over
   // her stern and running down to it -- is laid along the model's own
@@ -267,6 +269,17 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       quad(la, Math.max(la, Math.min(ra, x - ea)), za, lb, Math.max(lb, Math.min(rb, x - eb)), zb);
       quad(Math.min(ra, Math.max(la, x + ea)), ra, za, Math.min(rb, Math.max(lb, x + eb)), rb, zb);
     }
+    // Carried a little on under the model's own deck past her ends, where the
+    // two don't quite meet (`ends.lap`, metres).
+    const lap = (z, d) => {
+      const y = fdY(z) - 0.05, [l, r] = [-planAt('stbd', z), planAt('port', z)], n = pos.length / 3;
+      const [za, zb] = d < 0 ? [z + d, z + 0.02] : [z - 0.02, z + d];
+      pos.push(l, y, za, r, y, za, r, y, zb, l, y, zb);
+      uv.push(l, za, r, za, r, zb, l, zb);
+      idx.push(n, n + 2, n + 1, n, n + 3, n + 2);
+    };
+    if (ends.lap?.[0]) lap(FD_AFT, -ends.lap[0]);
+    if (ends.lap?.[1]) lap(FD_FWD, ends.lap[1]);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
