@@ -655,8 +655,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - **The eleven modern types** (23 Dec 2026, owner's asking: F/A-18E, F-35C, E-2D, Rafale M,
   Su-33, MiG-29K, Su-25, MH-60R, NH90, Ka-27, Ka-52K) are of the kit too, off `jets.py`
   (shells, intakes, nozzles, canted fins, rotors, hatches cut in the skin). The Sketchfab
-  models they replaced, `navalAirModel.js` and their data are gone; those makers' credits are
-  in `assets/models/CREDITS-out-of-use.md`. Real sizes; brakes only where the real one has them.
+  models they replaced, `navalAirModel.js` and their data are gone, and so are those makers'
+  credits (23 Dec 2026, owner's asking: no credit for a work that has been replaced). Real sizes; brakes only where the real one has them.
   - A `prop` part has an `axis` and a `rate`: rotors, tail rotors, the E-2D's dome.
     `userData.turn(a)` winds them all. Only a part named `prop*` smears into a disc.
   - Helicopters have no wing pieces (`kitSegs`). The NH90 and Ka-52 put their legs up.

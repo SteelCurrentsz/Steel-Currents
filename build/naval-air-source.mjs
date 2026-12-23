@@ -1,5 +1,5 @@
-// Out of use for the Wildcat, Seafire, Firefly, A5M, B4Y, Tenzan, B5N, Avenger and
-// B-25: those are made by build/airkit/ now.
+// Out of use for the Wildcat, Seafire, Firefly, A5M, B4Y, Tenzan, B5N, Avenger,
+// B-25 and every modern type: those are made by build/airkit/ now.
 // The Nimitz's three aircraft, the Ka-27, and the Implacable's Seafire and
 // Firefly, from the glbs the owner uploaded to the pieces the game flies.
 //
@@ -9,40 +9,6 @@
 // Wants the decimator and the image decoder (see build/sculpt-source.mjs):
 //
 //   npm i --no-save meshoptimizer@0.22 sharp
-//
-// Each is a Sketchfab export, credited on the game's Credits screen, under
-// Creative Commons Attribution 4.0:
-//
-//   f18   "McDonnell Douglas F/A-18C Hornet" by Rhine_Lab_Muelsyse
-//         (https://skfb.ly/puTvR) -- assets/models/mcdonnell_douglas_fa-18c_hornet.glb
-//   e2d   "Grumman E-2D Advanced Hawkeye" by Muhamad Mirza Arrafi
-//         (https://skfb.ly/pHKou) -- assets/models/grumman_e-2d_advanced_hawkeye-maximum-compressed.glb
-//   sh60  "SH-60B Seahawk Helicopter" by Muhamad Mirza Arrafi
-//         (https://skfb.ly/p96qS) -- assets/models/sh-60b_seahawk_helicopter-maximum-compressed.glb
-//   ka27  "KA-27" by theutkarsh
-//         (https://skfb.ly/poZTv) -- assets/models/ka-27-maximum-compressed.glb
-//   seafire  "Supermarine Spitfire Mk.IIa" by barking_dogo
-//         (https://skfb.ly/oyQIs) -- assets/models/supermarine_spitfire_mk.iia-maximum-compressed.glb,
-//         repainted as a Fleet Air Arm Seafire (see its `recolour`)
-//   firefly  the owner's Fairey Firefly F.I
-//         -- assets/models/fairey_firefly_f.i-maximum-compressed.glb
-//   f35   "F-35A Lightning II - USAF (WARNO mod)" by rran81 (Sketchfab), the
-//         owner's upload -- assets/models/f-35a_lightning_ii__usaf_warno_mod-maximum-compressed.glb,
-//         flown as the Ford's F-35C
-//   rafale  "Dassault Rafale" by CloudHubOmniTeam (https://skfb.ly/oOHxM)
-//         -- assets/models/dassault_rafale-maximum-compressed.glb, flown as the
-//         Charles de Gaulle's Rafale M
-//   nh90  "NH90 Caiman Door Gun - French Army (WARNO mod)" by rran81
-//         (Sketchfab), the owner's upload --
-//         assets/models/nh90_caiman_door_gun__french_army_warno_mod-maximum-compressed.glb,
-//         flown as the Charles de Gaulle's Caiman
-//   su33  "Sukhoi Su-33" by andertan (https://skfb.ly/pnzn8) -- assets/models/Su33-maximum-compressed.glb
-//   mig29k  "MiG 29" by Usman Zia (https://skfb.ly/6XBBu) -- assets/models/mig_29-maximum-compressed.glb,
-//         flown as the Admiral Kuznetsov's MiG-29K
-//   su25  "Su-25" by Ford mondeo (https://skfb.ly/oLNqX) -- assets/models/su-25-maximum-compressed.glb
-//   ka52  "Russian Ka-52 58 Blue" by 42manako (https://skfb.ly/pvZNE) --
-//         assets/models/russian_ka-52_58_blue-maximum-compressed.glb, flown as
-//         the Admiral Kuznetsov's Ka-52K Katran
 //
 // What comes out, in her own frame -- nose +z, up +y, wheels on y = 0, put to
 // her real length -- each piece painted at every point off the model's own
@@ -170,9 +136,7 @@ const KINDS = {
     },
     spins: [],
   },
-  // The Charles de Gaulle's Rafale M, off the owner's model of a Rafale:
-  // "Dassault Rafale" by CloudHubOmniTeam (https://skfb.ly/oOHxM), under
-  // Creative Commons Attribution 4.0. Drawn nose along -x, her canopy and her
+  // The Charles de Gaulle's Rafale M. Drawn nose along -x, her canopy and her
   // lights in its glass materials; no legs of her own.
   rafale: {
     src: 'dassault_rafale-maximum-compressed.glb', length: 15.27, keep: 0.6, nose: '-x',
@@ -180,8 +144,7 @@ const KINDS = {
     spins: [],
     guns: null,
   },
-  // And her NH90 Caiman, off the owner's model of the army's: "NH90 Caiman
-  // Door Gun - French Army (WARNO mod)" by rran81 (Sketchfab). Drawn nose along
+  // And her NH90 Caiman. Drawn nose along
   // +x. Her four-bladed main rotor and its head, her tail rotor and its
   // gearbox on her port side, her three wheels, and a machine gun in each
   // cabin door -- given a second each (`copies`), a metre aft of the first,
@@ -206,29 +169,28 @@ const KINDS = {
     ],
   },
   // The Admiral Kuznetsov's four new types, off the owner's models of them.
-  // Her Su-33, the navalised Flanker with canards and folding wings:
-  // "Sukhoi Su-33" by andertan (https://skfb.ly/pnzn8).
+  // Her Su-33, the navalised Flanker with canards and folding wings.
   su33: {
     src: 'Su33-maximum-compressed.glb', length: 21.19, keep: 0.6, nose: '+x',
     piece: ({ mat }) => (mat === 2 ? 'glass' : 'body'),
     spins: [],
     guns: null,
   },
-  // Her MiG-29K: "MiG 29" by Usman Zia (https://skfb.ly/6XBBu), at the K's length.
+  // Her MiG-29K, at the K's length.
   mig29k: {
     src: 'mig_29-maximum-compressed.glb', length: 17.3, keep: 0.8,
     piece: ({ mat }) => (mat === 0 ? 'glass' : 'body'),
     spins: [],
     guns: null,
   },
-  // Her Su-25: "Su-25" by Ford mondeo (https://skfb.ly/oLNqX).
+  // Her Su-25.
   su25: {
     src: 'su-25-maximum-compressed.glb', length: 15.33, keep: 0.5,
     piece: ({ mat }) => (mat === 1 ? 'glass' : 'body'),
     spins: [],
     guns: null,
   },
-  // And her Ka-52K Katran: "Russian Ka-52 58 Blue" by 42manako (https://skfb.ly/pvZNE).
+  // And her Ka-52K Katran.
   ka52: {
     src: 'russian_ka-52_58_blue-maximum-compressed.glb', length: 13.53, keep: 0.1,
     lengthOf: 'body',

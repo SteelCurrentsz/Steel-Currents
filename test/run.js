@@ -4585,10 +4585,10 @@ check('the Implacable has her two lifts, and they run', () => {
   assert.ok(a.some((y, i) => Math.abs(y - b[i]) > 1), 'no lift moved');
 });
 
-check('the Credits screen credits the Standards, the Hyuga, the Implacable and the Spitfire', () => {
+check('the Credits screen credits the Standards, the Hyuga and the Implacable', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const m of [...STANDARD_MODELS, { link: 'oyQIs', title: 'Supermarine Spitfire Mk.IIa', by: 'barking_dogo' }]) {
+  for (const m of STANDARD_MODELS) {
     const at = screen.indexOf(`${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
     const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
