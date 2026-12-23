@@ -200,12 +200,53 @@ export const buildT34 = tankBuilder('t34', T34_HULL, T34_TURRET, T34_RING, T34_T
 const RAMP_DOWN = 0.86;
 const RAMP_FALL = 2.2;
 
+/**
+ * Corners shaded off a face square to their own get the shade of their own:
+ * the edge of her well deck shares its corners with its underside, and the
+ * fore end of the deck came out as a dark smudge.
+ */
+function trueCorners(g) {
+  if (!g.index || g.userData.trued) return g;
+  const P = g.attributes.position, N = g.attributes.normal, I = Array.from(g.index.array), from = [], nrm = [];
+  for (let i = 0; i < I.length; i += 3) {
+    const [a, b, c] = [I[i], I[i + 1], I[i + 2]];
+    const u = [P.getX(b) - P.getX(a), P.getY(b) - P.getY(a), P.getZ(b) - P.getZ(a)], v = [P.getX(c) - P.getX(a), P.getY(c) - P.getY(a), P.getZ(c) - P.getZ(a)];
+    const f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...f);
+    if (l < 1e-9) continue;
+    for (let j = 0; j < 3; j++) {
+      const k = I[i + j];
+      if ((N.getX(k) * f[0] + N.getY(k) * f[1] + N.getZ(k) * f[2]) / l > 0.5) continue;
+      I[i + j] = P.count + from.length;
+      from.push(k); nrm.push(f[0] / l, f[1] / l, f[2] / l);
+    }
+  }
+  for (const [name, at] of Object.entries(g.attributes)) {
+    const w = at.itemSize, out = new at.array.constructor((at.count + from.length) * w);
+    out.set(at.array.subarray(0, at.count * w));
+    from.forEach((k, i) => { for (let q = 0; q < w; q++) out[(at.count + i) * w + q] = at.array[k * w + q]; });
+    g.setAttribute(name, new THREE.BufferAttribute(out, w, at.normalized));
+  }
+  from.forEach((_, i) => g.attributes.normal.setXYZ(P.count + i, nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]));
+  // Her number, 1650, on the after side of her conning box: the model showed it
+  // only by its shading, flat in the plate, so it is painted, in white, and
+  // stands a centimetre off it.
+  const at = g.attributes.position, colour = g.attributes.color, own = new Set();
+  for (let i = 0; i < I.length; i += 3) {
+    if (![I[i], I[i + 1], I[i + 2]].every((k) => Math.abs(at.getZ(k) + 6.94) < 0.012 && at.getY(k) > 5.1 && at.getY(k) < 5.76 && at.getX(k) > 3.05 && at.getX(k) < 4.56)) continue;
+    for (let j = 0; j < 3; j++) own.add(I[i + j]);
+  }
+  for (const k of own) { colour.setXYZ(k, 1, 1, 1); at.setZ(k, at.getZ(k) - 0.01); g.attributes.normal.setXYZ(k, 0, 0, 1); }
+  g.setIndex(I);
+  g.userData.trued = from.length;
+  return g;
+}
+
 /** The Landing Craft Mechanized, as a ship builder returns her. */
 export function buildLcm() {
   const cls = SHIP_CLASSES.lcm;
   const g = new THREE.Group();
   const m = materials();
-  const mesh = new THREE.Mesh(geo('lcm', LCM_HULL), m.craft);
+  const mesh = new THREE.Mesh(trueCorners(geo('lcm', LCM_HULL)), m.craft);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   g.add(mesh);

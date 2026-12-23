@@ -58,6 +58,13 @@ export function lcmBottom() {
     const a = ring(zs[i]), b = ring(zs[i + 1]);
     for (let j = 0; j + 1 < a.length; j++) quad(a[j], a[j + 1], b[j + 1], b[j], RED);
   }
+  // Under her well deck: the model cuts her lashing sockets, crosses, right
+  // through the deck, and her red bottom was seen down them.
+  const SOCKET = [0.11, 0.115, 0.125], under = LCM_WATER - 0.06, floor = zs.filter((z) => z > -8 && z < 4.5);
+  for (let i = 0; i + 1 < floor.length; i++) {
+    const [l0, r0] = plan(floor[i]), [l1, r1] = plan(floor[i + 1]), n = 0.12;
+    quad([l0 + n, under, floor[i]], [l1 + n, under, floor[i + 1]], [r1 - n, under, floor[i + 1]], [r0 - n, under, floor[i]], SOCKET);
+  }
   // Her transom under water.
   const t = ring(zs[0]);
   for (let j = 1; j + 1 < t.length; j++) tri(t[0], t[j + 1], t[j], RED);
