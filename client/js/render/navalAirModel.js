@@ -19,9 +19,6 @@ const SOURCES = {
   sh60: () => import('./sh60Model.data.js').then((m) => [m.SH60_PIECES, m.SH60_META]),
   // And the Ka-27 the Sovremenny and the Slava carry.
   ka27: () => import('./ka27Model.data.js').then((m) => [m.KA27_PIECES, m.KA27_META]),
-  // And the Implacable's Seafires and Fireflies.
-  seafire: () => import('./seafireModel.data.js').then((m) => [m.SEAFIRE_PIECES, m.SEAFIRE_META]),
-  firefly: () => import('./fireflyModel.data.js').then((m) => [m.FIREFLY_PIECES, m.FIREFLY_META]),
   // And the Gerald R. Ford's F-35C Lightning II.
   f35: () => import('./f35Model.data.js').then((m) => [m.F35_PIECES, m.F35_META]),
   // And the Charles de Gaulle's Rafale M and NH90 Caiman, off the owner's
@@ -33,17 +30,9 @@ const SOURCES = {
   mig29k: () => import('./mig29kModel.data.js').then((m) => [m.MIG29K_PIECES, m.MIG29K_META]),
   su25: () => import('./su25Model.data.js').then((m) => [m.SU25_PIECES, m.SU25_META]),
   ka52: () => import('./ka52Model.data.js').then((m) => [m.KA52_PIECES, m.KA52_META]),
-  // And the Hosho's two: the A5M in her model's own texture, and the B4Y in
-  // the texture her paint is drawn on.
-  a5m: () => import('./a5mModel.data.js').then((m) => [m.A5M_PIECES, m.A5M_META, m.A5M_TEXTURE]),
-  b4y: () => import('./b4yModel.data.js').then((m) => [m.B4Y_PIECES, m.B4Y_META, m.B4Y_TEXTURE]),
-  // And the Taiho's torpedo bomber, the Tenzan, in the texture her paint is
-  // drawn on.
-  tenzan: () => import('./tenzanModel.data.js').then((m) => [m.TENZAN_PIECES, m.TENZAN_META, m.TENZAN_TEXTURE]),
-  // And the catapult seaplanes and the Wildcat, off the models made with
+  // And the catapult seaplanes, off the models made with
   // Meshy for the game, each in the texture her paint is drawn on (see
   // build/meshy-air-kinds.mjs).
-  wildcat: () => import('./wildcatModel.data.js').then((m) => [m.WILDCAT_PIECES, m.WILDCAT_META, m.WILDCAT_TEXTURE]),
   arado: () => import('./aradoModel.data.js').then((m) => [m.ARADO_PIECES, m.ARADO_META, m.ARADO_TEXTURE]),
   kingfisher: () => import('./kingfisherModel.data.js').then((m) => [m.KINGFISHER_PIECES, m.KINGFISHER_META, m.KINGFISHER_TEXTURE]),
   besson: () => import('./bessonModel.data.js').then((m) => [m.BESSON_PIECES, m.BESSON_META, m.BESSON_TEXTURE]),

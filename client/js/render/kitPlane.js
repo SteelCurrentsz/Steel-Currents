@@ -115,6 +115,19 @@ export function kitLoads(kind) {
   return q ? q.loads : [];
 }
 
+/**
+ * Which of her loads she has under her: the one she went out with (`load`),
+ * or, when nobody has said, what her job wants -- bombs to dive or to bomb
+ * from the level, a fish to go in low. Null for a type with one load.
+ */
+export function kitLoadFor(kind, role, load = null) {
+  const K = KIT[kind === 're2001g' ? 're2001' : kind];
+  const q = K && K.parts.find((s) => s.loads);
+  if (!q || (load && q.loads.includes(load))) return load;
+  const want = role === 'torpedo' ? 'torpedo' : 'bombs';
+  return q.loads.includes(want) ? want : q.loads[0];
+}
+
 const ease = (u) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
 
 /**
@@ -248,7 +261,10 @@ export function kitFlightParts(kind, disc, discMat) {
     if (q.axis) s.axisV = new THREE.Vector3().fromArray(q.axis).normalize();
     if (q.kind === 'prop') Object.assign(s, { spin: true, geo: disc(s.geo, q.R), mats: [mat, discMat] });
     else if (q.kind === 'door') s.open = q.open;
-    else if (q.kind === 'store') Object.assign(s, { fall: true, ...(q.load ? { load: q.load, loads: q.loads } : {}) });
+    else if (q.kind === 'store') {
+      // Rockets go one by one with the shells that take them over; the rest falls.
+      Object.assign(s, { seg: q.seg || 'body', ...(q.load ? { load: q.load, loads: q.loads } : {}) }, q.load === 'rockets' ? { fired: true } : { fall: true });
+    }
     else if (q.kind === 'gun') Object.assign(s, { axis: 'y', turret: true });
     else if (q.kind === 'gear') Object.assign(s, { open: q.up, gear: true, stow: !!q.stow, tuck: q.tuck || 0, slide: q.slide || 0 });
     else if (q.kind === 'well') Object.assign(s, { at: new THREE.Vector3(), rot: new THREE.Quaternion(), seg: q.seg, well: true, gear: true });

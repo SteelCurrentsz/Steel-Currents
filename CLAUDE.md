@@ -571,6 +571,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   joints. Her supercharger intake (port only) is left out of the shading bake,
   as both sides share one picture.
 
+## The aircraft kit made in Blender (23 Dec 2026, owner's asking)
+
+- Wildcat (now the F4F-4, six guns), Avenger, B5N, Tenzan, A5M, B4Y, Seafire,
+  Firefly, D.373, LN.401, PL.7, Re.2001/2001G and the Hornet's B-25 are models
+  made for the game: `build/airkit/` (README there: how to run it, what is
+  measured, what is worked out), packed by `build/airkit-pack.mjs` into
+  `render/<kind>Kit.data.js`, drawn by `render/kitPlane.js`. The Meshy models and
+  sculpts they replaced are gone; their entries in `naval-air-source.mjs` and
+  `meshy-air-kinds.mjs` are out of use.
+- **Every one has air brakes** (`brake*` parts on her wing, `brake` in
+  shared/aero.js), the owner's asking; on most they are flaps or invented.
+- Folded, each fits her ships' lifts and stands under their flight decks (a
+  test). To change a fold: `meta.fold` in her script, then bake again.
+- `kitLoadFor(kind, role, load)` says which load is drawn; a store hung on a
+  wing folds with it.
+
 ## Heavy bombers: bays, sticks, insides (Dec 2026)
 
 - Bay doors open on every machine of a formation and the bombs fall out of

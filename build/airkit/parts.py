@@ -197,7 +197,7 @@ class Plane:
         if s.hi: u = unit(np.cross(d, (0, 1, .1))); v = np.cross(d, u); an = np.linspace(0, 2*PI, 13); f(facing(fan(P[-1]+d*.0015, P[-1]+d*.0015+.8*r*(np.cos(an)[:, None]*u+np.sin(an)[:, None]*v)), d), None, seg, tag=22)
     # ---- airscrew ----
     def prop(s, at, R, n=3, spin=None, chord=.22, pitch=2.7, root=.24, name='prop', dirn=1, hub='hub', half=False, tip=.55, cuff=True, square=False):
-        """n blades to R on a hub at `at`. spin: a spinner's profile, (radius, ahead of the blades), after end first; or None for a bare hub.
+        """n blades to R on a hub at `at`, stopped as low as they go (none straight up), to clear a hangar's deckhead. spin: a spinner's profile, (radius, ahead of the blades), after end first; or None for a bare hub.
         dirn 1 turns clockwise seen from her tail. Blades are drawn on the charts 'blade' (their front) and 'bladeB'."""
         c0 = A(at, float); S = s.H if half else s.W; f = s.h if half else s.w
         if spin:
@@ -212,7 +212,7 @@ class Plane:
         if turned(T.copy())[0, 0].tolist() != T[0, 0].tolist(): T, U = T[:, ::-1], U[:, ::-1]
         e = facing(fan(G[-1].mean(0), wrap(G)[-1]), (0, 1, 0)); T = np.concatenate([T, e]); U = np.concatenate([U, np.stack([e[..., 1], 0*e[..., 1]], -1)]); front = fnorm(T)[:, 2] > 0
         for i in range(n):
-            an = i*2*PI/n+(0 if n != 2 else .0); M = A([[math.cos(an), -math.sin(an), 0], [math.sin(an), math.cos(an), 0], [0, 0, 1]]); S.add(T @ M.T+c0, soup_normals(T, 50) @ M.T, 4, name, np.where(front, 'blade', 'bladeB'), U)
+            an = (i+.5)*2*PI/n; M = A([[math.cos(an), -math.sin(an), 0], [math.sin(an), math.cos(an), 0], [0, 0, 1]]); S.add(T @ M.T+c0, soup_normals(T, 50) @ M.T, 4, name, np.where(front, 'blade', 'bladeB'), U)
             if s.hi and cuff: f(lathe([(0, root*.3), (.062, root*.3), (.066, root), (.055, root+.10), (0, root+.10)], (0, 0, 0), 'y', 14) @ M.T+c0, hub, name, 45, 7)
         s.move(name, kind='prop', at=c0.tolist(), R=R, level=True, pair=half)
     # ---- undercarriage ----

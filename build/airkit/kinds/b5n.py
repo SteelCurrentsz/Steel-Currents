@@ -36,7 +36,7 @@ def build(p):
     p.tailwheel((0, 1.60, -4.28), (0, 1.14, -4.50), .155, fixed=True); p.hook((0, 1.36, -2.45), (0, 1.60, -3.75))
     # her torpedo off centre to starboard on its crutches, or three bombs in its place
     p.rack((0, 1.03, 1.35), h=.10, long=.9, arms=(.32, -.32), r=.225)
-    p.torpedo((0, .705, 1.05), 5.27, .225, 'store', 'torpedo', ['torpedo', 'bombs'], box_tail=.32, incl=0)
+    p.torpedo((0, .705, 1.05), 5.27, .225, 'store', 'torpedo', ['torpedo', 'bombs'], box_tail=.32, incl=.045)
     p.bomb((0, .72, 1.15), 2.6, .235, 'bombs', 'bombs')
     p.meta.update(span=15.52, stand=[((.02, 2.56), .37), ((1.14, -4.50), .155)], mid=-.03, tip=(7.7, 2.1, 1.9), cuts=dict(root=ROOT, clip=CLIP, tail=-2.95, y=1.3, z=1.6, ty=1.85), nose=(0, 1.75, 5.5), exhaust=[(.775, 1.21, 3.55), (-.775, 1.21, 3.55)], eye=(0, 2.72, 2.42), fold=dict(at=(3.30, 1.50, 1.6), axis=(0, 0, 1), up=2.34, upL=2.62))
 

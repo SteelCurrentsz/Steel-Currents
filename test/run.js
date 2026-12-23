@@ -358,17 +358,17 @@ import {
 } from '../shared/airframe.js';
 import { stepFall, startFall, crashKind, fallWire, fallFromWire } from '../shared/crash.js';
 import {
-  // The sculpts the catapult seaplanes and the Wildcat were drawn as, which
+  // The sculpts the catapult seaplanes were drawn as, which
   // the damage board still reads her parts off: what is built piece by piece
   // is checked piece by piece below. The models she is drawn as now are
-  // checked on their own (see 'the catapult seaplanes and the Wildcat').
+  // checked on their own (see 'the catapult seaplanes').
   aradoKit as arado, kingfisherKit as kingfisher, walrusKit as walrus, kor1Kit as kor1, ro43Kit as ro43,
-  wildcatKit as pkWildcat, zero as pkZero, suisei as pkSuisei,
+  zero as pkZero, suisei as pkSuisei,
   b5n as pkB5n, jakeKit as pkJake, dauntless as pkDauntless,
-  wildcat as mWildcat, arado as mArado, kingfisher as mKingfisher, besson as mBesson, loire as mLoire,
+  wildcat as pkWildcat, arado as mArado, kingfisher as mKingfisher, besson as mBesson, loire as mLoire,
   walrus as mWalrus, kor1 as mKor1, ro43 as mRo43, jake as mJake,
-  avenger as pkAvenger, heavyBomber, HEAVY, HEAVY_KINDS, layTurret,
-  bf109 as pkBf109, ju87c as pkJu87c, ju87d as pkJu87d, hellcat as pkHellcat, sbd as pkSbd, tbf as pkTbf,
+  heavyBomber, HEAVY, HEAVY_KINDS, layTurret,
+  bf109 as pkBf109, ju87c as pkJu87c, ju87d as pkJu87d, hellcat as pkHellcat, sbd as pkSbd, tbf as pkTbf, tbf as pkAvenger,
 } from '../client/js/render/planekit.js';
 import {
   BOMBERS, BOMBER_ORDER, BOMBER_MAX as CATALOGUE_MAX, airframeSheet, payloadSheet,
@@ -384,6 +384,7 @@ import { Debris } from '../client/js/render/debris.js';
 import { drift } from '../client/js/render/effects.js';
 import { MuzzleBlasts, blastRecipe, blastSize } from '../client/js/render/muzzleblast.js';
 import { Effects } from '../client/js/render/effects.js';
+import { KIT, kitModel, kitLoads } from '../client/js/render/kitPlane.js';
 import { buildShip, buildShipModel, buildStandIn, loadShips } from '../client/js/render/ships.js';
 import { fitSternGear, gearOf, RUDDER_MAX } from '../client/js/render/sternGear.js';
 import { lcmBottomY, LCM_KEEL, LCM_WATER } from '../client/js/render/lcmBottom.js';
@@ -4730,19 +4731,12 @@ check('the Hōshō\'s runway runs down the slope of her flight deck over her ste
   assert.ok(HO_SPOT > -70, 'she spots them on the slope');
 });
 
-check('the Hōshō\'s A5M and B4Y are drawn in their own textures, and the B4Y carries the load she was given', () => {
-  for (const k of ['a5m', 'b4y']) {
-    const src = readFileSync(new URL(`../client/js/render/${k}Model.data.js`, import.meta.url), 'utf8');
-    assert.ok(src.includes(`${k.toUpperCase()}_TEXTURE = "data:image/jpeg;base64,`), `the ${k} has no texture`);
-    assert.ok(/"bodyUV":"u16:/.test(src), `the ${k}'s airframe has no place on her texture`);
-  }
-  const torp = new THREE.Group(), bombs = new THREE.Group();
-  const t = planekitB4y(torp, 0, 0, 0, 0, false, { load: 'torpedo' });
-  const b = planekitB4y(bombs, 0, 0, 0, 0, false, { load: 'bombs' });
-  const falls = (p) => p.userData.parts.filter((q) => q.fall).map((q) => q.load);
-  assert.deepEqual(falls(t), ['torpedo']);
-  assert.deepEqual(falls(b), ['bombs', 'bombs']);
-  assert.ok(t.userData.parts.some((q) => q.turret), 'her gunner has no gun');
+check('the Hōshō\'s A5M and B4Y are off their own models, and the B4Y carries the load she was given', () => {
+  const t = planekitB4y(new THREE.Group(), 0, 0, 0, 0, false, { load: 'torpedo' });
+  const b = planekitB4y(new THREE.Group(), 0, 0, 0, 0, false, { load: 'bombs' });
+  assert.equal(t.userData.stores.length, 1);
+  assert.equal(b.userData.stores.length, 2);
+  assert.ok(t.userData.gun, 'her gunner has no gun');
   // In the air: what falls is what she went out with.
   flightModels();
   assert.ok(storeOf('b4y', 'torpedo') && storeOf('b4y', 'bombs'), 'she has nothing to drop');
@@ -4859,12 +4853,12 @@ check('nothing struck below in the Sōryū or the Akagi stands up through her fl
   }
 });
 
-check('the catapult seaplanes and the Wildcat are drawn off their models, in their own paint, at their own size', () => {
+check('the catapult seaplanes are drawn off their models, in their own paint, at their own size', () => {
   // Made with Meshy for the game and painted in build/meshy-air-kinds.mjs:
   // each her own texture, put to her real span and length, her airscrew
   // turning about her hub, and on what she floats on.
   const KINDS = {
-    wildcat: [mWildcat, 11.58, 8.76], arado: [mArado, 12.44, 11.0], kingfisher: [mKingfisher, 10.95, 10.31],
+    arado: [mArado, 12.44, 11.0], kingfisher: [mKingfisher, 10.95, 10.31],
     besson: [mBesson, 12.19, 8.37], loire: [mLoire, 16.0, 11.3], walrus: [mWalrus, 14.0, 11.45],
     kor1: [mKor1, 11.0, 8.67], ro43: [mRo43, 11.57, 9.71], jake: [mJake, 14.5, 10.0],
   };
@@ -4873,7 +4867,7 @@ check('the catapult seaplanes and the Wildcat are drawn off their models, in the
     assert.ok(src.includes(`${kind.toUpperCase()}_TEXTURE = "data:image/jpeg;base64,`), `the ${kind} has no paint`);
     assert.ok(/"bodyUV":"u16:/.test(src), `the ${kind}'s airframe has no place on her texture`);
     const g = new THREE.Group();
-    const p = ['wildcat', 'arado', 'jake'].includes(kind) ? build(g, 0, 0, 0, 0, false, {}) : build(g, 0, 0, 0, 0, {});
+    const p = ['arado', 'jake'].includes(kind) ? build(g, 0, 0, 0, 0, false, {}) : build(g, 0, 0, 0, 0, {});
     g.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(g, true);
     assert.ok(Math.abs((b.max.x - b.min.x) - span) < 0.3, `the ${kind} spans ${(b.max.x - b.min.x).toFixed(2)} m, not ${span}`);
@@ -4887,13 +4881,6 @@ check('the catapult seaplanes and the Wildcat are drawn off their models, in the
     p.userData.turn(0.5);
     assert.ok(p.userData.prop.rotation.z !== before, `the ${kind}'s airscrew does not turn`);
   }
-  // The Wildcat's legs fold up into her and are gone once they are.
-  const g = new THREE.Group();
-  const w = mWildcat(g, 0, 0, 0, 0, false, {});
-  const legs = w.userData.parts.find((q) => q.gear);
-  assert.ok(legs, 'the Wildcat has no legs to raise');
-  w.userData.gear(1);
-  assert.ok(!legs.node.visible, 'the Wildcat flies with her wheels down');
   // And every seaplane has something long and low under her: her floats, or
   // the hull she is.
   for (const kind of ['arado', 'kingfisher', 'besson', 'loire', 'walrus', 'kor1', 'ro43', 'jake']) {
@@ -15946,7 +15933,7 @@ check('a bomber carries her weapon, and it comes out of her when she drops', () 
   const want = {
     // Two doors and the fish inside them, her ball turret, and her legs,
     // which come down on the approach.
-    avenger: ['prop', 'bayPort', 'bayStbd', 'store', 'gun', 'gearL', 'gearR', 'gearT'],
+    avenger: ['prop', 'bayL', 'bayR', 'store', 'gun', 'gearL', 'gearR', 'gearT'],
     // The Suisei is the one dive bomber of the four with an internal bay, and
     // her legs and her gunner's gun move too.
     suisei: ['prop', 'bayPort', 'bayStbd', 'store', 'gun', 'gearL', 'gearR', 'gearT'],
@@ -15955,9 +15942,9 @@ check('a bomber carries her weapon, and it comes out of her when she drops', () 
     // on a trapeze first. The owner's sculpt of her has a hundred-pounder
     // under each wing as well, her gunner's guns and her legs.
     dauntless: ['prop', 'trapeze', 'store', 'bombL', 'bombR', 'gun', 'gearL', 'gearR'],
-    // A B5N's torpedo hangs outside, on a crutch under her belly; she is the
-    // owner's sculpt, so her legs and her gunner's gun move too.
-    b5n: ['prop', 'store', 'gun', 'gearL', 'gearR', 'gearT'],
+    // A B5N's torpedo hangs outside, on a crutch under her belly, and so do
+    // the bombs she takes instead; her tail wheel is fixed.
+    b5n: ['prop', 'store', 'bombs', 'gun', 'gearL', 'gearR'],
   };
   for (const [kind, names] of Object.entries(want)) {
     // Her dive brakes are a check of their own; see the one on her wings. And
@@ -15978,8 +15965,8 @@ check('a bomber carries her weapon, and it comes out of her when she drops', () 
   }
   // A fighter has no bay and carries nothing, so all she has that moves is
   // her airscrew and her legs.
-  assert.deepEqual((models.wildcat.parts || []).map((q) => q.name), ['prop', 'gear'],
-    'a Wildcat has moving parts that are neither her airscrew nor her legs');
+  assert.deepEqual((models.wildcat.parts || []).filter((q) => !q.brake).map((q) => q.name).sort(), ['gearL', 'gearR', 'prop'],
+    'a Wildcat has moving parts that are neither her airscrew nor her legs nor her brakes');
   assert.ok(!models.wildcat.parts.some((q) => q.fall), 'a Wildcat has been given something to drop');
   assert.ok(!models.hellcat.parts.some((q) => q.fall), 'a Hellcat has been given something to drop');
 });
@@ -16158,8 +16145,10 @@ check('the doors actually swing and the weapon actually leaves', () => {
   const scene = { add() {} };
   const fl = new Flights(scene, 8);
   const bat = fl.batches.avenger;
-  // Her airscrew, her two doors, her fish, her ball turret and her three legs.
-  assert.ok(bat.parts.length === 8, `an Avenger has ${bat.parts.length} moving parts`);
+  // Her airscrew, her two doors, her fish, her ball turret and her three legs,
+  // besides her air brakes and the wells her wheels leave.
+  const works = bat.parts.filter((q) => !q.spec.brake && !q.spec.well).length;
+  assert.equal(works, 8, `an Avenger has ${works} moving parts`);
   const readAt = (trim) => {
     fl.begin();
     fl.add('torpedo', 0, 100, 0, 0, 0, 0, 1, -1, 'avenger', trim);
@@ -16176,7 +16165,7 @@ check('the doors actually swing and the weapon actually leaves', () => {
   };
   const shut = readAt({ bay: 0, fall: null });
   const open = readAt({ bay: 1, fall: null });
-  for (const side of ['bayPort', 'bayStbd']) {
+  for (const side of ['bayL', 'bayR']) {
     assert.ok(shut[side] && open[side], `her ${side} door is not drawn`);
     // The hinge does not move; the door swings about it.
     assert.ok(shut[side].pos.distanceTo(open[side].pos) < 0.01,
@@ -21166,19 +21155,19 @@ check('the wire says how many compartments are flooding and how she is floating'
 
 check('an aeroplane fires the guns she actually has, where she has them', () => {
   // Every aeroplane in the game used to fire one stream out of the middle of
-  // her nose, which is a weapon none of them carried: a Wildcat's four fifties
-  // are in her wings, two either side, and what a fighter's fire looks like is
-  // four lines leaving the wings and converging. The muzzles are read off the
+  // her nose, which is a weapon none of them carried: a Wildcat's six fifties
+  // are in her wings, three either side, and what a fighter's fire looks like is
+  // six lines leaving the wings and converging. The muzzles are read off the
   // models themselves, so they cannot drift out of step with the aeroplanes.
   flightModels();
   const gs = {};
   for (const k of ['wildcat', 'dauntless', 'avenger', 'arado', 'kingfisher']) gs[k] = gunsOf(k);
 
-  // The fighter: four guns, two in each wing, none on the centreline.
+  // The fighter, an F4F-4: six guns, three in each wing, none on the centreline.
   const wc = gs.wildcat;
-  assert.equal(wc.length, 4, `a Wildcat fires from ${wc.length} places, not four`);
-  assert.equal(wc.filter((m) => m[0] < 0).length, 2, 'her port wing has not got two guns in it');
-  assert.equal(wc.filter((m) => m[0] > 0).length, 2, 'her starboard wing has not got two guns in it');
+  assert.equal(wc.length, 6, `a Wildcat fires from ${wc.length} places, not six`);
+  assert.equal(wc.filter((m) => m[0] < 0).length, 3, 'her port wing has not got three guns in it');
+  assert.equal(wc.filter((m) => m[0] > 0).length, 3, 'her starboard wing has not got three guns in it');
   for (const m of wc) {
     assert.ok(Math.abs(m[0]) > 1.2,
       `a Wildcat gun sits ${m[0].toFixed(2)} m off the centreline, which is inside the fuselage`);
@@ -21186,7 +21175,7 @@ check('an aeroplane fires the guns she actually has, where she has them', () => 
   // Symmetrical, because they are the same guns in the same bays.
   const port = wc.filter((m) => m[0] < 0).map((m) => -m[0]).sort();
   const stbd = wc.filter((m) => m[0] > 0).map((m) => m[0]).sort();
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     assert.ok(Math.abs(port[i] - stbd[i]) < 0.02,
       `her wings are armed differently: ${port[i].toFixed(2)} to port, ${stbd[i].toFixed(2)} to starboard`);
   }
@@ -25366,14 +25355,14 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
   // Swung out, the bomb is ahead of where it hangs: clear of her airscrew.
   assert.ok(sb.at[2] > DAUNTLESS.store.at[2] + 0.3, 'the trapeze does not throw the bomb forward');
   assert.deepEqual(gear('avenger'), ['gearL', 'gearR', 'gearT'], 'the Avenger cannot lower her legs');
-  for (const k of ['bayPort', 'bayStbd']) {
+  for (const k of ['bayL', 'bayR']) {
     const door = a.parts.find((q) => q.name === k);
     assert.ok(door && Math.abs(door.open) > 1, `the Avenger's ${k} does not open`);
   }
   const fish = storeOf('avenger');
   assert.ok(fish.len > 4 && Math.abs(fish.at[0]) < 0.05, 'the Avenger\'s torpedo is not on her centreline');
   // In her belly: the top of the fish is up inside her, above the doors.
-  const doorY = a.parts.find((q) => q.name === 'bayPort').at.y;
+  const doorY = a.parts.find((q) => q.name === 'bayR').at.y;
   assert.ok(fish.at[1] + fish.r > doorY, 'the Avenger carries her torpedo outside her bay');
   for (const k of ['dauntless', 'avenger']) {
     assert.ok(models[k].parts.some((q) => q.name === 'gun' && q.turret), `the ${k}'s gunner has no gun that turns`);
@@ -31584,6 +31573,90 @@ check('dive brakes hold a dive bomber to an aimable speed, and do nothing on a f
   assert.equal(hc.brakes, 0, 'a fighter put out dive brakes she has not got');
 });
 
+const KIT_TYPES = ['wildcat', 'avenger', 'b5n', 'tenzan', 'a5m', 'b4y', 'seafire', 'firefly', 'd373', 'ln401', 'pl7', 're2001', 're2001g', 'mitchell'];
+
+check('every machine of the Blender kit has air brakes that open, slow her, and go with her wing', () => {
+  const models = flightModels();
+  const dive = (aero, out) => {
+    const p = new Pilot(aero, { y: 3500, speed: 60 });
+    p.throttle = 0.2;
+    p.brakeCmd = out;
+    for (let i = 0; i < 60 * 12; i++) { p.pitch = -1.05; p.bank = 0; p.step(1 / 60); }
+    return p;
+  };
+  for (const k of KIT_TYPES) {
+    const on = models[k].parts.filter((q) => q.brake);
+    assert.ok(on.length >= 2, `a ${k} has no air brakes`);
+    assert.equal(on.filter((q) => q.at.x > 0).length, on.length / 2, `a ${k}'s brakes are not a pair`);
+    for (const q of on) {
+      assert.ok(q.always && Math.abs(q.open) > 0.5, `a ${k}'s ${q.name} does not swing`);
+      assert.ok(/^wing(In|Out)[LR]$/.test(q.seg), `a ${k}'s ${q.name} is hung on her ${q.seg}`);
+      assert.ok(Math.abs(q.axisV.x) > 0.85, `a ${k}'s ${q.name} does not swing about her span`);
+      // Opened, its after edge goes down into the air under her wing.
+      const bb = new THREE.Box3().setFromBufferAttribute(q.geo.attributes.position);
+      const v = new THREE.Vector3(0, 0, bb.min.z).applyAxisAngle(q.axisV, q.open);
+      assert.ok(v.y < -0.12, `a ${k}'s ${q.name} opens into her wing (${v.y.toFixed(2)})`);
+    }
+    assert.ok(AERO[k].brake > 0, `a ${k}'s brakes do nothing`);
+    const out = dive(AERO[k], true), clean = dive(AERO[k], false);
+    assert.ok(out.brakes > 0.99 && out.v < clean.v * 0.92, `a ${k} dives at ${out.v.toFixed(0)} with her brakes out and ${clean.v.toFixed(0)} without`);
+  }
+});
+
+check('the machines of the Blender kit stand on their wheels at their own size, and fold to go below', () => {
+  const SPAN = { wildcat: 11.58, avenger: 16.51, b5n: 15.52, tenzan: 14.89, a5m: 11.0, b4y: 15.0, seafire: 11.23, firefly: 13.56, d373: 11.5, ln401: 14.0, pl7: 18.0, re2001: 11.0, mitchell: 18.5 };
+  // Half her breadth folded, and her height: what a lift and a hangar are to take.
+  const FOLDED = { wildcat: 2.45, avenger: 3.25, b5n: 3.6, tenzan: 3.8, b4y: 3.4, seafire: 2.75, firefly: 3.3, ln401: 2.55, pl7: 3.55 };
+  for (const [k, span] of Object.entries(SPAN)) {
+    for (const lod of [false, true]) {
+      for (const folded of FOLDED[k] ? [false, true] : [false]) {
+        for (const load of kitLoads(k).length ? kitLoads(k) : [null]) {
+          const what = `the ${k}${folded ? ', folded' : ''}${lod ? ', far off' : ''}${load ? `, with her ${load}` : ''}`;
+          const p = kitModel(k, { lod, folded, load });
+          p.updateMatrixWorld(true);
+          const b = new THREE.Box3().setFromObject(p, true);
+          assert.ok(b.min.y > -0.04 && b.min.y < 0.06, `${what} stands at ${b.min.y.toFixed(2)} m, not on her wheels`);
+          const half = Math.max(b.max.x, -b.min.x);
+          if (!folded) assert.ok(Math.abs(half * 2 - span) < 0.35, `${what} spans ${(half * 2).toFixed(2)} m, not ${span}`);
+          else assert.ok(half < FOLDED[k], `${what} is ${half.toFixed(2)} m to a side`);
+          for (const s of p.userData.stores || []) {
+            assert.ok(new THREE.Box3().setFromObject(s, true).min.y > 0.05, `${what}: what she carries is on the deck`);
+          }
+        }
+      }
+    }
+  }
+});
+
+check('the Blender kit\'s machines fit their ships: on her lifts, and under her flight deck in her hangar', () => {
+  const kits = new Set(KIT_TYPES);
+  for (const id of ['hosho', 'ryujo', 'akagi', 'soryu', 'shokaku', 'shinano', 'taiho', 'implacable', 'illustrious', 'bearn', 'aquila', 'wasp', 'ranger', 'lexington', 'essex', 'midwaycv', 'enterprise']) {
+    const types = SHIP_CLASSES[id].planes.types;
+    if (!Object.values(types).some((t) => kits.has(t))) continue;
+    const { group } = buildShip(id);
+    const deck = group.userData.deck;
+    const lift = deck.lifts.filter((l) => !l.edge).at(-1);
+    group.updateMatrixWorld(true);
+    const lb = new THREE.Box3().setFromObject(lift.group, true);
+    const wide = (lb.max.x - lb.min.x) / 2;
+    for (const [role, v] of Object.entries(deck.plane.kinds)) {
+      if (!v.body.userData.kind || !KIT[v.body.userData.kind]) continue;
+      if (v.fold) v.fold(1);
+      v.gear(0);
+      const at = new THREE.Vector3();
+      deck.plane.group.updateMatrixWorld(true);
+      deck.plane.group.getWorldPosition(at);
+      deck.plane.group.rotation.set(0, 0, 0);
+      deck.plane.group.updateMatrixWorld(true);
+      const b = new THREE.Box3();
+      v.body.traverse((o) => { if (o.isMesh) b.expandByObject(o, true); });
+      const half = Math.max(b.max.x - at.x, at.x - b.min.x), high = b.max.y - at.y;
+      assert.ok(half < wide + 0.05, `the ${id}'s ${role} is ${half.toFixed(2)} m to a side on a lift ${wide.toFixed(2)}`);
+      assert.ok(high < lift.drop - 0.02, `the ${id}'s ${role} stands ${high.toFixed(2)} m high under a flight deck ${lift.drop.toFixed(2)} up`);
+    }
+  }
+});
+
 check('a dive bomber has brakes on her wings that open, and go with the wing', () => {
   const models = flightModels();
   for (const k of ['dauntless', 'suisei', 'ju87c', 'ju87d']) {
@@ -31596,7 +31669,7 @@ check('a dive bomber has brakes on her wings that open, and go with the wing', (
       assert.ok(Math.abs(q.at.x) > 0.5, `a ${k} brake is hung on her fuselage`);
     }
   }
-  for (const k of ['hellcat', 'avenger', 'zero', 'b5n']) {
+  for (const k of ['hellcat', 'zero', 'devastator']) {
     assert.ok(!(models[k].parts || []).some((q) => q.brake), `a ${k} has dive brakes`);
   }
   // Drawn only when they are out, and not on a wing that has been shot off.

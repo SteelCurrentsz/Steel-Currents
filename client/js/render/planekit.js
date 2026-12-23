@@ -30,16 +30,14 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { zeroModel } from './zeroModel.js';
 import { suiseiModel } from './suiseiModel.js';
-import { b5nModel } from './b5nModel.js';
+import { kitModel } from './kitPlane.js';
 import { bf109Model } from './bf109Model.js';
 import { ju87Model } from './ju87Model.js';
 import { hellcatModel } from './hellcatModel.js';
 import { corsairModel } from './corsairModel.js';
 import { valModel } from './valModel.js';
 import { dauntlessModel } from './dauntlessModel.js';
-import { avengerModel } from './avengerModel.js';
 import { devastatorModel } from './devastatorModel.js';
-import { b25Model, B25 } from './b25Model.js';
 import { b29Model, b29Ready, loadB29, B29 } from './b29Model.js';
 import { b52Model, b52Ready, loadB52 } from './b52Model.js';
 import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
@@ -2108,114 +2106,6 @@ function foldWing(p, s, o) {
 // a long main leg forward and a stub wheel under the sternpost.
 const sitline = (f, k) => (z) => f + k * z;
 
-/**
- * An F4F-4 Wildcat. Folded by default, because that is how she is struck below.
- *
- * The signature matches the other two: `folded` says which set of wings is
- * showing, and `opts` carries the rest of her trim.
- */
-function wildcatKit(g, x, y, z, ry, folded = true, opts = {}) {
-  const p = new THREE.Group();
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  const cl = sitline(1.36, 0.15);
-  // The barrel body: deepest at the wing, tapering hard to a slender sternpost.
-  airframe(p, M.planeTop, [
-    { z: -4.05, w: 0.18, h: 0.58, y: cl(-4.05) + 0.35 },
-    { z: -3.50, w: 0.42, h: 0.86, y: cl(-3.50) + 0.27 },
-    { z: -2.80, w: 0.66, h: 1.12, y: cl(-2.80) + 0.18 },
-    { z: -2.00, w: 0.86, h: 1.36, y: cl(-2.00) + 0.11 },
-    { z: -1.10, w: 1.04, h: 1.56, y: cl(-1.10) + 0.05 },
-    { z: -0.20, w: 1.18, h: 1.72, y: cl(-0.20) + 0.01 },
-    { z: 0.60, w: 1.24, h: 1.80, y: cl(0.60) },
-    { z: 1.40, w: 1.24, h: 1.80, y: cl(1.40) },
-    { z: 2.20, w: 1.18, h: 1.70, y: cl(2.20) + 0.02 },
-    { z: 2.90, w: 1.08, h: 1.52, y: cl(2.90) + 0.05 },
-    { z: 3.55, w: 0.94, h: 1.30, y: cl(3.55) + 0.08 },
-  ], { flat: 0.10, e: 0.95, mBot: M.planeBottom });
-  radial(p, 0.8, cl(3.9) + 0.08, 3.85, 3.0);
-  greenhouse(p, 0.96, 0.64, cl(1.0) + 0.86, 0.05, 1.65, 3);
-  // The turtledeck aft of the hood, running down to the fin.
-  airframe(p, M.planeTop, [
-    { z: -3.60, w: 0.30, h: 0.30, y: cl(-3.60) + 0.42 },
-    { z: -2.20, w: 0.62, h: 0.52, y: cl(-2.20) + 0.52 },
-    { z: -0.90, w: 0.82, h: 0.66, y: cl(-0.90) + 0.62 },
-    { z: 0.00, w: 0.90, h: 0.70, y: cl(0.00) + 0.66 },
-  ], { flat: 0.3, e: 0.96, capF: false, mBot: M.planeTop });
-  // The sto-wing: the panels pivot on a skewed hinge at the root, stand up on
-  // edge with the leading edge down, and swing aft to lie fore and aft along
-  // her sides. It is why twice as many of them fitted below as of anything
-  // else, and the aeroplane ends up no wider than her own tailplane.
-  //
-  // Both sets are built and one of them is shown, the same way the Avenger
-  // does it. She used to be built folded and only folded, which is why every
-  // Wildcat in the air had no wings on her.
-  const stowed = new THREE.Group();
-  const spread = new THREE.Group();
-  p.add(stowed);
-  p.add(spread);
-  for (const s of [-1, 1]) {
-    foldWing(stowed, s, {
-      at: [s * 0.62, cl(1.05) - 0.74, 1.6], skew: 0.10, lean: 0.05,
-      span: 4.15, rootC: 1.80, tipC: 1.26, sweep: 0.30, thick: 0.112,
-      star: 0.56, guns: [[0.9, 0.14], [2.0, 0.11]],
-    });
-    // Spread: the same panel, straight out off the same hinge, with a little
-    // dihedral on it.
-    const w = new THREE.Group();
-    w.position.set(s * 0.66, cl(1.05) - 0.30, 1.45);
-    w.rotation.z = -s * 0.05;
-    spread.add(w);
-    const sw = wing(w, M.planeTop, M.planeBottom, {
-      side: s, x: 0, y: 0, z: 0, span: 4.98, rootC: 1.80, tipC: 1.26,
-      sweep: 0.30, thick: 0.112, camber: 0.022, twist: -0.02, rootCap: false,
-    });
-    ctrlSurface(w, M.planeTop, sw, 0.57, 0.92);                      // aileron
-    ctrlSurface(w, M.planeTop, sw, 0.12, 0.48, 0.70);                // flap
-    // Her fifties: the muzzles standing out of the leading edge at the station
-    // they are in, with the breech inside the panel. Placed by hand they were
-    // a pair of cubes hung two thirds of a metre ahead of the wing, in the air
-    // on their own; asked of the panel, they come out of it.
-    for (const gf of [1.3 / 4.98, 2.3 / 4.98]) {
-      wingGun(w, sw, gf, 0.05, 0.30, 0.66);
-      // The ammunition-bay access panel over the breech, lying in the skin.
-      surfPatch(w, M.planeTop, sw, gf - 0.045, gf + 0.045, 0.14, 0.40, true, 0.006, 2, 2);
-    }
-    insignia(w, s * 2.7, 0.14, -0.42, 0.56);
-    // The root fillet: the wing does not meet the body at a step.
-    rootFillet(w, M.planeTop, s * 0.16, 0.02, -0.70, 2.3, 0.48, 0.30);
-  }
-  stowed.visible = !!folded;
-  spread.visible = !folded;
-  p.userData.wings = { stowed, spread };
-  // The stub the panels fold off, which is there whichever way they are set,
-  // and the hinge fairing, which is only a thing to look at when they are
-  // folded back along her: spread, it stood out at the root as a pale slab
-  // half a metre thick on top of a wing.
-  for (const s of [-1, 1]) {
-    rootFillet(p, M.planeTop, s * 0.66, cl(1.05) - 0.24, 1.15, 2.7, 0.66, 0.62);
-    const hinge = box(stowed, M.planeBottom, 0.86, 0.34, 1.0,
-      s * 0.98, cl(1.1) - 0.12, 1.3);
-    hinge.rotation.z = s * 0.22;
-  }
-  insignia(p, 0.40, cl(-1.5) + 0.08, -1.5, 0.38, false);
-  insignia(p, -0.40, cl(-1.5) + 0.08, -1.5, 0.38, false);
-  const tail = empennage(p, 1.34, 1.16, 3.75, 0.92, cl(-3.5) + 0.34, -3.3);
-  // Her narrow-track gear cranks up into the fuselage sides, so it stands close
-  // in under her and the wheels are half buried when it is down.
-  if (opts.gear !== false) {
-    // Cranked up by hand into the sides of her fuselage.
-    const mains = [-1, 1].map((s) => ({ s, g: mainGear(p, s, s * 0.72, 1.5, 1.02, 0.34, 0.02) }));
-    gearRig(p, mains, tailGear(p, -3.85, 0.17, 1.0, 0.3),
-      { main: [1.2, 0.6, 0.2], tail: [-1.2, 0.5, 0.4] });
-  }
-  // Aerial mast and the wire back to the fin.
-  aerial(p, 0, cl(0.5) + 1.01, 0.5, 0.62, tail.finTop);
-  trueSize(p, 'wildcat');
-  return p;
-}
-
 /** An SBD Dauntless: the perforated dive flaps are the whole point of her. */
 function dauntless(g, x, y, z, ry, folded = false, opts = {}) {
   const p = new THREE.Group();
@@ -2355,144 +2245,6 @@ function dauntless(g, x, y, z, ry, folded = false, opts = {}) {
   return p;
 }
 
-/**
- * A TBF-1C Avenger: the ball turret is what names her at any range. In the
- * 1943 sea blue over white the Hellcats and the Dauntlesses she flies with
- * wear, with the star-and-bar.
- */
-function avenger(g, x, y, z, ry, folded = true, spin = false, opts = {}) {
-  const p = new THREE.Group();
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  paint('usn43');
-  const cl = sitline(1.74, 0.12);
-  // A deep body with the bomb bay in the belly of it -- she is a big aeroplane,
-  // and the whole middle of her is the space a torpedo goes in.
-  airframe(p, M.planeTop, [
-    { z: -5.90, w: 0.20, h: 0.66, y: cl(-5.90) + 0.44 },
-    { z: -5.20, w: 0.40, h: 0.92, y: cl(-5.20) + 0.36 },
-    { z: -4.40, w: 0.64, h: 1.18, y: cl(-4.40) + 0.27 },
-    { z: -3.40, w: 0.92, h: 1.50, y: cl(-3.40) + 0.17 },
-    { z: -2.40, w: 1.12, h: 1.72, y: cl(-2.40) + 0.10 },
-    { z: -1.20, w: 1.28, h: 1.92, y: cl(-1.20) + 0.05 },
-    { z: 0.10, w: 1.38, h: 2.06, y: cl(0.10) },
-    { z: 1.40, w: 1.40, h: 2.10, y: cl(1.40) },
-    { z: 2.60, w: 1.36, h: 2.02, y: cl(2.60) + 0.02 },
-    { z: 3.60, w: 1.26, h: 1.86, y: cl(3.60) + 0.05 },
-    { z: 4.40, w: 1.14, h: 1.66, y: cl(4.40) + 0.08 },
-    { z: 4.95, w: 1.02, h: 1.48, y: cl(4.95) + 0.11 },
-  ], { flat: 0.06, e: 0.95, mBot: M.planeBottom });
-  radial(p, 0.95, cl(5.2) + 0.1, 5.1, 3.9, 3, spin);
-  // Her bomb bay, and the Mark 13 in it. An Avenger is built round this: she
-  // is the only carrier aeroplane in the game that carries her weapon inside
-  // her, and the bay door either side is a third of her belly. The belly line
-  // is asked of the model rather than typed in, so the doors lie in the skin
-  // instead of a hand's breadth under it.
-  const belly = underside(p, 0, 1.2, -4) ?? (cl(1.2) - 1.04);
-  bombBay(p, { y: belly + 0.01, z: 1.2, len: 4.6, wide: 0.98, deep: 0.56 });
-  const fish = new THREE.Group();
-  fish.position.set(0, belly + 0.33, 1.15);
-  p.add(fish);
-  torpedo(fish, 4.3, 0.24);
-  animPart(p, 'store', fish, { fall: true });
-  greenhouse(p, 1.14, 0.80, cl(2.3) + 1.0, 1.05, 3.55, 4);
-  // The turret: a glazed ball on its ring with the fifty out of the back of
-  // it, and the one thing that names a TBF at any range. The ring is hers; the
-  // ball turns on it, round in azimuth and up and down in elevation, and the
-  // gun goes with it -- a moving part, laid by whoever is in it (see
-  // planes.js's rearGunOf), built laid aft about the middle of the ball.
-  const TY = cl(-0.5) + 0.86;
-  lathe(p, M.planeTop, [[0.74, 0], [0.76, 0.1], [0.74, 0.2]], 0, TY, -0.5, 18);
-  const BALL = 0.62;
-  const ball = new THREE.Group();
-  ball.position.set(0, TY + BALL, -0.5);
-  p.add(ball);
-  lathe(ball, M.glass, [
-    [0.70, 0.18], [0.72, 0.36], [0.70, 0.62], [0.62, 0.86],
-    [0.48, 1.04], [0.28, 1.16], [0, 1.20],
-  ], 0, -BALL, 0, 18);
-  // Four frames over the dome and a hoop round its waist -- what you actually
-  // see of a turret, and no more of them than there were.
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    const f = box(ball, M.planeTop, 0.05, 1.06, 0.05,
-      Math.sin(a) * 0.66, 0.66 - BALL, Math.cos(a) * 0.66);
-    f.rotation.x = Math.cos(a) * 0.36;
-    f.rotation.z = -Math.sin(a) * 0.36;
-  }
-  lathe(ball, M.planeTop, [[0.71, 0.60], [0.735, 0.64], [0.71, 0.68]], 0, -BALL, 0, 18);
-  lathe(ball, M.planeTop, [[0.2, 1.17], [0.16, 1.24], [0, 1.26]], 0, -BALL, 0, 14);
-  // The fifty, out of the back of the ball on the gunner's right, with the
-  // collar round its breech where it comes through the glazing.
-  const GUN_X = 0.24;
-  cyl(ball, M.gunDark, 0.05, 0.05, 1.3, GUN_X, 0.04, -1.0, 6).rotation.x = Math.PI / 2;
-  cyl(ball, M.gunDark, 0.075, 0.075, 0.3, GUN_X, 0.04, -0.62, 8).rotation.x = Math.PI / 2;
-  cyl(ball, M.planeTop, 0.13, 0.13, 0.12, GUN_X, 0.04, -0.66, 10).rotation.x = Math.PI / 2;
-  animPart(p, 'gun', ball, { axis: 'y', turret: true, muzzle: [GUN_X, 0.04, -1.65] });
-  // The spine aft of her, and the tunnel gun under the tail.
-  airframe(p, M.planeTop, [
-    { z: -4.60, w: 0.30, h: 0.30, y: cl(-4.60) + 0.5 },
-    { z: -3.20, w: 0.60, h: 0.52, y: cl(-3.20) + 0.62 },
-    { z: -1.60, w: 0.76, h: 0.66, y: cl(-1.60) + 0.72 },
-    { z: -0.90, w: 0.80, h: 0.70, y: cl(-0.90) + 0.74 },
-  ], { flat: 0.3, e: 0.96, capF: false, mBot: M.planeTop });
-  box(p, M.cave, 0.4, 0.1, 0.7, 0, cl(-3.0) - 0.68, -3.0);
-  const tunnel = cyl(p, M.gunDark, 0.05, 0.05, 0.9, 0, cl(-3.0) - 0.6, -3.05, 6);
-  tunnel.rotation.x = 0.5;
-  // The same sto-wing as the Wildcat's, on a wing half as big again -- and
-  // both states of it are built, because an aeroplane spreads her wings before
-  // she runs and folds them again when she is struck below. Which pair is
-  // showing is a matter of which group is visible, so the evolution can spread
-  // them at the right moment instead of her taking off folded.
-  const WY = cl(1.5) - 0.82;
-  const stowed = new THREE.Group();
-  const spread = new THREE.Group();
-  p.add(stowed);
-  p.add(spread);
-  for (const s of [-1, 1]) {
-    // The centre section stays put whether she is folded or spread.
-    wing(p, M.planeTop, M.planeBottom, {
-      side: s, x: 0, y: WY, z: 2.9, span: 0.95, rootC: 3.0, tipC: 2.9,
-      sweep: 0.04, thick: 0.118, stations: 2, round: false, rootCap: false,
-    });
-    foldWing(stowed, s, {
-      at: [s * 0.92, WY - 0.72, 2.8], skew: 0.09, lean: 0.05,
-      span: 6.0, rootC: 2.9, tipC: 1.5, sweep: 0.85, thick: 0.112,
-      star: s > 0 ? 0.72 : 0, mark: 'starbar', guns: [[2.0, 0.12]],
-    });
-    const w = new THREE.Group();
-    w.position.set(s * 0.95, WY, 2.9);
-    w.rotation.z = -s * 0.06;
-    spread.add(w);
-    const sw = wing(w, M.planeTop, M.planeBottom, {
-      side: s, x: 0, y: 0, z: 0, span: 7.25, rootC: 2.9, tipC: 1.5,
-      sweep: 0.85, thick: 0.112, camber: 0.024, twist: -0.03, rootCap: false,
-    });
-    ctrlSurface(w, M.planeTop, sw, 0.57, 0.88);                      // aileron
-    ctrlSurface(w, M.planeTop, sw, 0.06, 0.47, 0.70);                // flap
-    wingGun(w, sw, 1.5 / 7.25, 0.05, 0.28, 0.70);                    // wing fifty
-    // The star on top of her port wing and under her starboard one.
-    if (s > 0) starAndBar(w, s * 4.0, 0.16, -0.6, 0.72);
-    else starAndBar(w, s * 4.0, -0.35, -0.6, 0.72, 'down');
-  }
-  stowed.visible = folded;
-  spread.visible = !folded;
-  p.userData.wings = { stowed, spread };
-  starAndBar(p, 0.48, cl(-2.6) + 0.10, -2.6, 0.46, false);
-  starAndBar(p, -0.48, cl(-2.6) + 0.10, -2.6, 0.46, false);
-  const tail = empennage(p, 2.05, 1.7, 5.8, 1.3, cl(-5.2) + 0.46, -4.8);
-  const legs = opts.gear === false ? []
-    : [-1, 1].map((s) => ({ s, g: mainGear(p, s, s * 1.55, 2.3, 1.3, 0.46) }));
-  const tailLeg = opts.gear === false ? null : tailGear(p, -5.5, 0.21, 1.1, 0.36);
-  // 0 is down and locked, 1 is up and the doors shut behind her. The legs
-  // used to swing outward and up through the top of the wing, so a climbing
-  // Avenger carried her wheels standing on her mainplane.
-  if (legs.length) gearRig(p, legs, tailLeg, { main: [1.8, -0.2, 0.3], tail: [-1.9, 0.45, -0.3] });
-  aerial(p, 0, cl(1.4) + 1.50, 1.4, 0.8, tail.finTop);
-  trueSize(p, 'avenger');
-  return p;
-}
 /**
  * An Arado 196 A-3: the Kriegsmarine's shipboard scout, and the one the
  * Hipper shot off her catapult.
@@ -3780,25 +3532,26 @@ function suisei(g, x, y, z, ry, folded = false, opts = {}) {
 }
 
 /**
- * A B5N: the torpedo bomber.
- *
- * The aeroplane that sank the battleships at Pearl Harbor and the carriers at
- * Midway and Santa Cruz: three crew under one long greenhouse, a Sakae radial,
- * and an eighteen-inch Type 91 slung on a crutch under her belly. The owner's
- * sculpt of her (see b5nModel.js), with her legs, her fish and her gunner's
- * gun on their own hinges. Her outer panels fold up over her back, which is
- * how she is struck below and how she is ranged in a deck park.
+ * One of the machines made with the kit in Blender (kitPlane.js,
+ * build/airkit/), standing on her wheels at `y`: `folded` with her wings
+ * folded, for a type that folds; `opts.gear === false` with her legs up;
+ * `opts.load` which of her loads she carries, `opts.store: false` none.
  */
-function b5n(g, x, y, z, ry, folded = false, opts = {}) {
-  const p = b5nModel({ lod: !!opts.lod, folded });
+function kitted(kind, g, x, y, z, ry, folded = false, opts = {}) {
+  const p = kitModel(kind, { ...opts, folded: !!folded });
   p.position.set(x, y, z);
   p.rotation.y = ry;
   g.add(p);
   if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-  if (opts.fish === false && p.userData.store) p.userData.store.visible = false;
   p.userData.wings = null;
   return p;
 }
+const kitBuilder = (kind, more = {}) => (g, x, y, z, ry, folded = false, opts = {}) => kitted(kind, g, x, y, z, ry, folded, { ...more, ...opts });
+const [b5n, wildcat, seafire, firefly, a5m, b4y, tenzan, d373, ln401, pl7, re2001g, mitchell] = [
+  'b5n', 'wildcat', 'seafire', 'firefly', 'a5m', 'b4y', 'tenzan', 'd373', 'ln401', 'pl7', 're2001', 'mitchell',
+].map((k) => kitBuilder(k));
+// The plain Re.2001 is the G's airframe with nothing on her rack.
+const re2001 = kitBuilder('re2001', { store: false });
 
 /**
  * An E13A Jake: the battleship's and the cruiser's scout.
@@ -4007,22 +3760,9 @@ function sbd(g, x, y, z, ry, folded = false, opts = {}) {
   return p;
 }
 
-/**
- * A TBF Avenger, off the owner's sculpt: the Mark 13 in her bomb bay behind
- * two doors, the ball turret on her back with its fifty, legs that swing
- * outboard into her wings, and outer panels that fold back along her sides on
- * the sto-wing. Called the way the kit's `avenger` is: `spin` is taken and
- * ignored, because her airscrew is always on its hub.
- */
+/** The TBF Avenger, off the same kit. `spin` is taken and ignored. */
 function tbf(g, x, y, z, ry, folded = true, spin = false, opts = {}) {
-  const p = avengerModel({ lod: !!opts.lod, folded });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-  if (p.userData.bay) p.userData.bay(0);
-  p.userData.wings = null;
-  return p;
+  return kitted('avenger', g, x, y, z, ry, folded, opts);
 }
 
 /**
@@ -4041,31 +3781,6 @@ function tbd(g, x, y, z, ry, folded = true, spin = false, opts = {}) {
   p.userData.wings = null;
   return p;
 }
-
-/**
- * A B-25 Mitchell, off the owner's Hornet: the Army's medium bomber, too big
- * to land on a carrier and flown off one anyway. She does not fold, and
- * `folded` and `spin` are taken and ignored; `opts.gear === false` has her
- * legs up.
- */
-function mitchell(g, x, y, z, ry, folded = false, opts = {}) {
-  const p = b25Model({ solidGlass: opts.solidGlass });
-  // Her bombs: five-hundred-pounders, racked in her bay over where the model
-  // says they leave her. Inside her, out of sight until they go; and what
-  // falls when she lets one go is one of them.
-  const store = new THREE.Group();
-  store.position.set(B25.bay[0], B25.bay[1] + 0.32, B25.bay[2]);
-  p.add(store);
-  bomb(store, 1.45, 0.18);
-  animPart(p, 'store', store, { fall: true });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  p.userData.gear(opts.gear === false ? 1 : 0);
-  p.userData.wings = null;
-  return p;
-}
-
 
 /**
  * One of the Nimitz's or the Ford's air wing, off the owner's models of them:
@@ -4096,9 +3811,6 @@ const su33 = (g, x, y, z, ry, folded, opts = {}) => navalAir('su33', g, x, y, z,
 const mig29k = (g, x, y, z, ry, folded, opts = {}) => navalAir('mig29k', g, x, y, z, ry, opts);
 const su25 = (g, x, y, z, ry, folded, opts = {}) => navalAir('su25', g, x, y, z, ry, opts);
 const ka52 = (g, x, y, z, ry, folded, opts = {}) => navalAir('ka52', g, x, y, z, ry, opts);
-// And the Implacable's two of her own, off the owner's models of them.
-const seafire = (g, x, y, z, ry, folded, opts = {}) => navalAir('seafire', g, x, y, z, ry, opts);
-const firefly = (g, x, y, z, ry, folded, opts = {}) => fireflyStores(navalAir('firefly', g, x, y, z, ry, opts), opts);
 /**
  * An F4U Corsair: the bent-winged fighter the Fleet Air Arm flew off its
  * armoured carriers. Her legs swing aft into her wings, each wheel turning to
@@ -4115,9 +3827,9 @@ function corsair(g, x, y, z, ry, folded = false, opts = {}) {
 }
 
 /**
- * The catapult seaplanes and the Wildcat, off the models made with Meshy for
+ * The catapult seaplanes, off the models made with Meshy for
  * the game and painted in build/meshy-air-kinds.mjs: each in the scheme of her
- * navy, her airscrew turning, the Wildcat's legs folding up into her. None of
+ * navy, her airscrew turning. None of
  * them folds her wings here; `folded` is taken and ignored, and each keeps
  * the call it was always built with. The sculpts they replace (the `Kit`
  * builders above) are kept for the damage board, which reads her parts off
@@ -4126,13 +3838,12 @@ function corsair(g, x, y, z, ry, folded = false, opts = {}) {
 // Each sits as far forward on her origin as the sculpt she replaces did --
 // the middle of her length was not on it, and the catapults and the decks she
 // stands on were laid out round where it was.
-const SEAT = { wildcat: 0.13, arado: 0, jake: -0.49, kingfisher: -0.22, besson: 0.02, loire: -0.19, walrus: -0.24, kor1: -0.09, ro43: -0.26, cxiw: 0 };
+const SEAT = { arado: 0, jake: -0.49, kingfisher: -0.22, besson: 0.02, loire: -0.19, walrus: -0.24, kor1: -0.09, ro43: -0.26, cxiw: 0 };
 function seated(kind, g, x, y, z, ry, opts) {
   const p = navalAir(kind, g, x, y, z, ry, opts);
   p.translateZ(SEAT[kind]);
   return p;
 }
-const wildcat = (g, x, y, z, ry, folded, opts = {}) => seated('wildcat', g, x, y, z, ry, opts);
 const arado = (g, x, y, z, ry, folded, opts = {}) => seated('arado', g, x, y, z, ry, opts);
 const jake = (g, x, y, z, ry, folded, opts = {}) => seated('jake', g, x, y, z, ry, opts);
 const kingfisher = (g, x, y, z, ry, opts = {}) => seated('kingfisher', g, x, y, z, ry, opts);
@@ -4188,44 +3899,6 @@ function cxiwKit(g, x, y, z, ry, opts = {}) {
 }
 
 /**
- * The Hosho's two, off the owner's models of them, each in her own texture:
- * the A5M fighter, legs fixed in their spats, and the B4Y with whichever load
- * she was given -- her Type 91 torpedo under her belly, the model's own, or
- * two 250 kg bombs on the same crutches -- and her gunner's Type 92 on its
- * ring in her after cockpit. Neither folds: `folded` is taken and ignored.
- */
-const a5m = (g, x, y, z, ry, folded, opts = {}) => navalAir('a5m', g, x, y, z, ry, opts);
-const b4y = (g, x, y, z, ry, folded, opts = {}) => b4yStores(navalAir('b4y', g, x, y, z, ry, opts), opts);
-
-const B4Y_LOADS = ['torpedo', 'bombs'];
-function b4yStores(p, opts = {}) {
-  const parts = p.userData.parts || (p.userData.parts = []);
-  const show = (load) => !opts.load || opts.load === load;
-  // Her torpedo: the model's own, on the crutches under her belly.
-  const fish = p.userData.stores.store;
-  if (fish) {
-    if (show('torpedo')) parts.push({ name: 'store', node: fish, axis: 'z', open: 0, fall: true, load: 'torpedo', loads: B4Y_LOADS });
-    else fish.parent.remove(fish);
-  }
-  // Or her two 250 kg bombs -- Type 98 No. 25s, the game's bomb (see
-  // bombModel.js) in the Navy's grey -- side by side on the same crutches.
-  if (show('bombs')) {
-    for (const s of [-1, 1]) {
-      const b = new THREE.Group();
-      b.position.set(s * 0.29, 1.0, -0.05);
-      // Nose 0.63 m ahead of her middle and the ring round her fins 0.9 aft.
-      const m = bombMesh(1.535, 0.15, NAVY_GREY);
-      m.position.z = -0.1375;
-      b.add(m);
-      p.add(b);
-      parts.push({ name: s < 0 ? 'bomb' : 'bomb1', node: b, axis: 'z', open: 0, fall: true, load: 'bombs', loads: B4Y_LOADS });
-    }
-  }
-  type92(p, parts, [0, 2.82, -0.9]);
-  return p;
-}
-
-/**
  * The Akagi's and the Soryu's dive bomber, off mgg8's model of her, in its own
  * pictures: the Aichi D3A1, legs fixed in their spats, her 250 kg bomb on the
  * swinging crutch under her belly and a 60 kg bomb under each wing, and her
@@ -4238,138 +3911,6 @@ function val(g, x, y, z, ry, folded, opts = {}) {
   p.rotation.y = ry;
   g.add(p);
   p.userData.wings = null;
-  return p;
-}
-
-/**
- * The Taiho's torpedo bomber, off the owner's model of her, in the texture
- * her paint is drawn on: the Nakajima B6N2 Tenzan, her Type 91 the model's
- * own under her belly, her legs coming up into her wings, and her gunner's
- * Type 92 at the back of her glasshouse. Her wings are drawn spread:
- * `folded` is taken and ignored.
- */
-const tenzan = (g, x, y, z, ry, folded, opts = {}) => tenzanStores(navalAir('tenzan', g, x, y, z, ry, opts), opts);
-function tenzanStores(p) {
-  const parts = p.userData.parts || (p.userData.parts = []);
-  const fish = p.userData.stores.store;
-  if (fish) parts.push({ name: 'store', node: fish, axis: 'z', open: 0, fall: true });
-  type92(p, parts, [0, 3.05, -1.35]);
-  return p;
-}
-
-/** The Navy's grey, for the B4Y's bombs. */
-const NAVY_GREY = new THREE.MeshLambertMaterial({ color: 0x55595c });
-
-/**
- * A gunner's Type 92 -- a 7.7 mm Lewis on a ring over her after cockpit, its
- * pan on top -- laid aft about its pivot at `at`, and swung by whoever is
- * laying it (see planes.js's rearGunOf). The B4Y's and the Tenzan's.
- */
-function type92(p, parts, at) {
-  const dark = new THREE.MeshLambertMaterial({ color: 0x2a2c2e });
-  const gun = new THREE.Group();
-  gun.position.set(...at);
-  const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.62, 10), dark);
-  jacket.rotation.x = Math.PI / 2;
-  jacket.position.z = -0.42;
-  gun.add(jacket);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), dark);
-  barrel.rotation.x = Math.PI / 2;
-  barrel.position.z = -0.88;
-  gun.add(barrel);
-  const breech = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.4), dark);
-  breech.position.z = 0.02;
-  gun.add(breech);
-  const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 16), dark);
-  pan.position.set(0, 0.08, -0.02);
-  gun.add(pan);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.05), dark);
-  grip.position.set(0, -0.08, 0.2);
-  gun.add(grip);
-  p.add(gun);
-  parts.push({ name: 'gun', node: gun, axis: 'y', open: 0, turret: true, muzzle: [0, 0, -1.04] });
-}
-
-/**
- * What a Firefly carries under her wings, by her load: two 1,000 lb bombs on
- * the racks just outboard of her legs ('bombs'), or sixteen RP-3 rockets --
- * three-inch motors with sixty-pound heads -- eight under each wing, two to a
- * rail on four rails a side, the lower of each pair hung on the upper's
- * lugs ('rockets'). Each is a moving part of her (see Flights.trimParts),
- * drawn only for the load she went out with; a bomb falls when she lets go,
- * and the rockets go with the shell that takes each one over. `opts.load`
- * draws one load only, for a model that is not a flight's.
- */
-const FIREFLY_LOADS = ['bombs', 'rockets'];
-function fireflyStores(p, opts = {}) {
-  const steel = new THREE.MeshLambertMaterial({ color: 0x3c4146 });
-  const olive = new THREE.MeshLambertMaterial({ color: 0x5a5c45 });
-  const head = new THREE.MeshLambertMaterial({ color: 0x6b6a5e });
-  const parts = p.userData.parts || (p.userData.parts = []);
-  const show = (load) => !opts.load || opts.load === load;
-  // Her two bombs: a thousand pounds each, on the racks outboard of her legs.
-  if (show('bombs')) {
-    for (const s of [-1, 1]) {
-      const b = new THREE.Group();
-      b.position.set(s * 2.62, 0.8, 1.55);
-      // The game's bomb (see bombModel.js), nose 0.81 m ahead of the rack and
-      // fins 1.16 aft of it.
-      const m = bombMesh(1.97, 0.235, olive);
-      m.position.z = -0.175;
-      b.add(m);
-      // The rack's crutches over it.
-      const rack = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.7), steel);
-      rack.position.set(0, 0.28, 0);
-      b.add(rack);
-      p.add(b);
-      parts.push({ name: s < 0 ? 'store' : 'store1', node: b, axis: 'z', open: 0, fall: true, load: 'bombs', loads: FIREFLY_LOADS });
-    }
-  }
-  // Her rockets: four rails a side, two rounds to a rail.
-  if (show('rockets')) {
-    const rails = new THREE.Group();
-    const rounds = new THREE.Group();
-    const motor = new THREE.CylinderGeometry(0.038, 0.038, 1.4, 8);
-    const warhead = new THREE.CylinderGeometry(0.076, 0.076, 0.42, 10);
-    const tip = new THREE.ConeGeometry(0.076, 0.14, 10);
-    const fin = new THREE.BoxGeometry(0.012, 0.2, 0.26);
-    const rail = new THREE.BoxGeometry(0.05, 0.07, 1.7);
-    for (const s of [-1, 1]) {
-      for (let k = 0; k < 4; k++) {
-        const x = s * (2.42 + k * 0.4);
-        const yTop = 1.03 + k * 0.035;
-        const r0 = new THREE.Mesh(rail, steel);
-        r0.position.set(x, yTop + 0.06, 1.55);
-        rails.add(r0);
-        for (let tier = 0; tier < 2; tier++) {
-          const y = yTop - 0.05 - tier * 0.19;
-          const m = new THREE.Mesh(motor, steel);
-          m.rotation.x = Math.PI / 2;
-          m.position.set(x, y, 1.35);
-          rounds.add(m);
-          const h = new THREE.Mesh(warhead, head);
-          h.rotation.x = Math.PI / 2;
-          h.position.set(x, y, 2.26);
-          rounds.add(h);
-          const t = new THREE.Mesh(tip, head);
-          t.rotation.x = Math.PI / 2;
-          t.position.set(x, y, 2.54);
-          rounds.add(t);
-          for (let f = 0; f < 4; f++) {
-            const fm = new THREE.Mesh(fin, steel);
-            fm.position.set(x, y, 0.72);
-            fm.rotation.z = (f * Math.PI) / 2 + Math.PI / 4;
-            fm.translateY(0.1);
-            rounds.add(fm);
-          }
-        }
-      }
-    }
-    p.add(rails);
-    p.add(rounds);
-    parts.push({ name: 'rails', node: rails, axis: 'x', open: 0, load: 'rockets', loads: FIREFLY_LOADS });
-    parts.push({ name: 'rp3', node: rounds, axis: 'x', open: 0, load: 'rockets', loads: FIREFLY_LOADS, fired: true });
-  }
   return p;
 }
 
@@ -6051,129 +5592,13 @@ function fitOut(g, p, kind, bay) {
   };
 }
 
-/**
- * A plain aeroplane for a carrier whose own aircraft the game has no model
- * of yet -- the Bearn's and the Aquila's -- drawn from a short description:
- * a body lofted to her length, her engine (a radial in its cowling or an
- * inline under a long nose), one wing or two, her tail, her guns, her gear,
- * her national markings, and the store her role carries. Low in detail by
- * intent: it stands in until a model of her is made.
- *
- *   len, span        metres, nose to tail and tip to tip
- *   engine           'radial' or 'inline'
- *   nation           'fra' (cockades and rudder stripes) or 'ita' (fasci)
- *   biplane          a second wing over the first, on struts
- *   gull             the inverted gull of a dive bomber's wing, in metres down at the crank
- *   guns             wing guns a side
- *   stores           what she can carry: [] (a fighter), ['bombs'], ['torpedo'], or both
- */
-const PLAIN = {
-  // Dewoitine D.373: the Aeronavale's carrier fighter of 1939.
-  d373: { len: 7.4, span: 11.5, engine: 'radial', nation: 'fra', guns: 2, stores: [] },
-  // Loire-Nieuport LN.401: her dive bomber, an inverted gull on a Hispano.
-  ln401: { len: 9.75, span: 14.0, engine: 'inline', nation: 'fra', gull: 0.35, guns: 1, stores: ['bombs'] },
-  // Levasseur PL.7: her torpedo bomber, a big biplane.
-  pl7: { len: 11.6, span: 18.0, engine: 'inline', nation: 'fra', biplane: true, guns: 0, stores: ['torpedo', 'bombs'] },
-  // Reggiane Re.2001 OR: the Aquila's fighter, and as a fighter-bomber.
-  re2001: { len: 8.36, span: 11.0, engine: 'inline', nation: 'ita', guns: 1, stores: [] },
-  re2001g: { len: 8.36, span: 11.0, engine: 'inline', nation: 'ita', guns: 1, stores: ['bombs', 'torpedo'] },
-};
-function plainKit(kind, g, x, y, z, ry, opts = {}) {
-  const S = PLAIN[kind];
-  paint(S.nation === 'ita' ? 'rai' : 'france');
-  const p = new THREE.Group();
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  const L = S.len, B = S.span / 2;
-  const k = L / 8.5;
-  const cl = sitline(1.3 * k, 0.12);
-  const z0 = -L * 0.55, z1 = L * 0.42;
-  // Her body, aft to forward.
-  const st = [[0.00, 0.16, 0.45], [0.18, 0.38, 0.74], [0.36, 0.62, 1.02], [0.55, 0.86, 1.28], [0.72, 1.00, 1.42], [0.86, 1.02, 1.42], [1.00, 0.90, 1.24]];
-  airframe(p, M.planeTop, st.map(([f, w, h]) => {
-    const zz = z0 + f * (z1 - z0);
-    return { z: zz, w: w * k, h: h * k, y: cl(zz) + (1 - Math.min(1, f * 2)) * 0.3 * k };
-  }), { flat: 0.1, e: 0.95, mBot: M.planeBottom });
-  if (S.engine === 'radial') radial(p, 0.72 * k, cl(z1 + 0.3), z1 + 0.3, 2.9 * k);
-  else inline(p, 0.55 * k, cl(z1 + 0.4), z1 + 0.9 * k, 2.9 * k);
-  greenhouse(p, 0.8 * k, 0.55 * k, cl(L * 0.02) + 0.72 * k, -L * 0.12, L * 0.1, S.biplane ? 2 : 3);
-  // Her wing, or her two, each half off her centreline.
-  const wingAt = (yy, zz, span, chord, gull = 0) => {
-    for (const s of [-1, 1]) {
-      const w = new THREE.Group();
-      w.position.set(s * 0.45 * k, yy, zz);
-      w.rotation.z = -s * (gull ? -0.12 : 0.05);
-      p.add(w);
-      const sw = wing(w, M.planeTop, M.planeBottom, {
-        side: s, x: 0, y: 0, z: 0, span, rootC: chord, tipC: chord * 0.62,
-        sweep: chord * 0.2, thick: 0.12, camber: 0.022, twist: -0.02, rootCap: false,
-      });
-      ctrlSurface(w, M.planeTop, sw, 0.6, 0.94);
-      for (let i = 0; i < (S.guns || 0); i++) wingGun(w, sw, 0.3 + i * 0.12, 0.045, 0.3, 0.6);
-      const r = chord * 0.32;
-      if (S.nation === 'ita') fasci(w, s * span * 0.72, 0.12, -chord * 0.1, r);
-      else cockade(w, s * span * 0.72, 0.12, -chord * 0.1, r);
-    }
-  };
-  const chord = S.biplane ? 2.0 * k : 2.1 * k;
-  wingAt(cl(L * 0.05) - 0.5 * k - (S.gull || 0), L * 0.12, B - 0.45 * k, chord, S.gull);
-  if (S.biplane) {
-    const top = cl(L * 0.05) + 1.25 * k;
-    wingAt(top, L * 0.18, B - 0.2 * k, chord);
-    // The interplane struts, and the cabane over her back.
-    for (const s of [-1, 1]) {
-      for (const dz of [-0.5 * chord, 0.1 * chord]) {
-        strut(p, M.planeBottom, [s * B * 0.62, cl(L * 0.05) - 0.45 * k, L * 0.12 + dz], [s * B * 0.62, top, L * 0.18 + dz], 0.05);
-        strut(p, M.planeBottom, [s * 0.35 * k, cl(L * 0.05) + 0.6 * k, L * 0.12 + dz], [s * 0.5 * k, top, L * 0.18 + dz], 0.045);
-      }
-    }
-  }
-  // Markings on her flanks.
-  for (const s of [-1, 1]) {
-    if (S.nation === 'ita') fasci(p, s * 0.42 * k, cl(-L * 0.3) + 0.12, -L * 0.3, 0.3 * k, false);
-    else cockade(p, s * 0.42 * k, cl(-L * 0.3) + 0.12, -L * 0.3, 0.3 * k, false);
-  }
-  const tail = empennage(p, 1.3 * k, 1.1 * k, 3.6 * k, 0.9 * k, cl(z0 + 0.6) + 0.3 * k, z0 + 0.7);
-  if (S.nation === 'fra') rudderStripes(p, cl(z0 + 0.6) + 0.95 * k, z0 + 0.3, 1.0 * k, 0.8 * k);
-  // Her store, under her belly: a bomb, or a torpedo, whichever her load is.
-  const loads = S.stores || [];
-  const load = loads.includes(opts.load) ? opts.load : loads[0];
-  if (load) {
-    const belly = cl(L * 0.1) - 0.75 * k;
-    const store = new THREE.Group();
-    store.position.set(0, belly - 0.32, L * 0.08);
-    p.add(store);
-    if (load === 'torpedo') torpedo(store, 5.0, 0.23);
-    else bomb(store, 2.0, 0.23);
-    (p.userData.parts || (p.userData.parts = [])).push({ name: 'store', node: store, axis: 'z', open: 0, fall: true, load, loads });
-  }
-  if (opts.gear !== false) {
-    const mains = [-1, 1].map((s) => ({ s, g: mainGear(p, s, s * 1.3 * k, L * 0.2, 1.0 * k, 0.35 * k) }));
-    gearRig(p, mains, tailGear(p, z0 + 0.4, 0.15, 1.0, 0.3), { main: [1.6, 0.4, 0.4], tail: [-1.2, 0.5, 0.4] });
-  }
-  aerial(p, 0, cl(-L * 0.12) + 0.9 * k, -L * 0.12, 0.55, tail.finTop);
-  return p;
-}
-const d373 = (g, x, y, z, ry, folded, opts = {}) => plainKit('d373', g, x, y, z, ry, opts);
-const ln401 = (g, x, y, z, ry, folded, opts = {}) => plainKit('ln401', g, x, y, z, ry, opts);
-const pl7 = (g, x, y, z, ry, folded, opts = {}) => plainKit('pl7', g, x, y, z, ry, opts);
-const re2001 = (g, x, y, z, ry, folded, opts = {}) => plainKit('re2001', g, x, y, z, ry, opts);
-const re2001g = (g, x, y, z, ry, folded, opts = {}) => plainKit('re2001g', g, x, y, z, ry, opts);
-/** Where a plain machine's exhausts are: either side of her nose, just aft of her engine. */
-function plainExhaust(kind) {
-  const L = PLAIN[kind].len, k = L / 8.5, z = L * 0.42 - 0.2 * k;
-  const y = 1.3 * k + 0.12 * z;
-  return [[0.5 * k, y, z], [-0.5 * k, y, z]];
-}
-export { d373, ln401, pl7, re2001, re2001g, PLAIN, plainExhaust };
-
 // The nine machines, so they can be looked at and measured without a ship
 // round them.
-export { wildcat, dauntless, avenger, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw };
-// And the sculpts the catapult seaplanes and the Wildcat were drawn as before,
+export { kitted, d373, ln401, pl7, re2001, re2001g };
+export { wildcat, dauntless, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw };
+// And the sculpts the catapult seaplanes were drawn as before,
 // which the damage board still reads her parts off.
-export { wildcatKit, aradoKit, kingfisherKit, bessonKit, loireKit, walrusKit, kor1Kit, ro43Kit, jakeKit, cxiwKit };
+export { aradoKit, kingfisherKit, bessonKit, loireKit, walrusKit, kor1Kit, ro43Kit, jakeKit, cxiwKit };
 export { zero, suisei, b5n, jake, bf109, ju87c, ju87d, hellcat, sbd, tbf, tbd, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair };
 export { airframe, wing, radial, inline, greenhouse, empennage, insignia,
   hinomaru, seaFloat };

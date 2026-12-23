@@ -35,7 +35,7 @@ def build(p):
     p.rack((FISH, 1.23, .95), h=.10, long=.9, arms=(.32, -.32), r=.225)
     p.torpedo((FISH, .90, .75), 5.27, .225, 'store', 'torpedo', ['torpedo', 'bombs'], box_tail=.32); p.bomb((FISH, .93, 1.0), 2.6, .235, 'bombs', 'bombs')
     if p.hi: x = 2.42; z = float(W.le(x)); y = float(W.at(x, z-.004, 1))-.008; p.w(tube([(x, y, z-.1), (x, y, z+.03)], .020, 10), 'metal', 'wingInR', tag=7)
-    p.meta.update(span=14.89, stand=[((.10, 2.30), .45), ((1.17, -4.95), .125)], mid=0, tip=(7.4, 2.2, 1.1), cuts=dict(root=ROOT, clip=CLIP, tail=-3.30, y=1.6, z=1.1, ty=2.0), nose=(0, 1.99, 5.28), guns=[(2.42, 1.65, 2.62)], exhaust=[(.80, 1.9, 3.5), (-.80, 1.9, 3.5)], eye=(0, 2.93, 1.42), fold=dict(at=(3.55, 1.95, 1.1), axis=(0, 0, 1), up=2.30))
+    p.meta.update(span=14.89, stand=[((.10, 2.30), .45), ((1.17, -4.95), .125)], mid=0, tip=(7.4, 2.2, 1.1), cuts=dict(root=ROOT, clip=CLIP, tail=-3.30, y=1.6, z=1.1, ty=2.0), nose=(0, 1.99, 5.28), guns=[(2.42, 1.65, 2.62)], exhaust=[(.80, 1.9, 3.5), (-.80, 1.9, 3.5)], eye=(0, 2.93, 1.42), fold=dict(at=(3.55, 1.95, 1.1), axis=(0, 0, 1), up=2.4750))
 class Paint(sk.Paint):
     UP, LOW = hx(0x2c4531), hx(0xa2a79a); COWL = hx(0x2c4531); BLADE = hx(0x5d3526); TIP = hx(0xc79a2c); TIPW = .08; SPIN = hx(0x5d3526); SW = dict(cowl=COWL, bay=hx(0x4f7f86), hub=hx(0x5d3f31))
     frames = (3.30, 2.55, 1.85, 1.0, .2, -.55, -1.42, -1.95, -2.5, -3.30, -3.8, -4.35, -4.8); stringers = ((-.32, -4.9, 3.5), (.26, -4.9, 3.5)); belts = (2.2, 1.4, .6, -.2, -1.0, -1.7, -2.2, -2.9, -3.55, -4.1)

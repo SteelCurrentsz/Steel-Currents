@@ -20,9 +20,10 @@ import { HungStores } from './airStores.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { SLOTS, slotAt } from '../../../shared/formation.js';
 import { CUT_BITS, sectionGone } from '../../../shared/airframe.js';
+import { KIT, KIT_KINDS, KIT_SEGS, kitGeometries, kitMaterial, kitSegOf, kitRest, kitFlightParts } from './kitPlane.js';
 import {
-  wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
-  jake, mitchell, f18, e2d, sh60, ka27, seafire, firefly, f35, rafale, nh90, su33, mig29k, su25, ka52, a5m, b4y, val, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, muzzlesOf, dressPlane,
+  arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
+  jake, f18, e2d, sh60, ka27, f35, rafale, nh90, su33, mig29k, su25, ka52, val, corsair, muzzlesOf, dressPlane,
 } from './planekit.js';
 import {
   ZERO, ZERO_SEGS, zeroGeometries, zeroMaterial, zeroSegOf,
@@ -30,9 +31,6 @@ import {
 import {
   SUISEI, SUISEI_SEGS, SUISEI_WELLS, suiseiGeometries, suiseiMaterial, suiseiSegOf, suiseiRest, suiseiHinge,
 } from './suiseiModel.js';
-import {
-  B5N, B5N_SEGS, b5nGeometries, b5nMaterial, b5nSegOf, b5nRest, b5nHinge,
-} from './b5nModel.js';
 import {
   BF109, BF109_SEGS, bf109Geometries, bf109Material, bf109SegOf, bf109Rest, bf109Hinge,
 } from './bf109Model.js';
@@ -52,9 +50,6 @@ import {
   DAUNTLESS, DAUNTLESS_SEGS, dauntlessGeometries, dauntlessMaterial, dauntlessSegOf, dauntlessRest,
   dauntlessHinge,
 } from './dauntlessModel.js';
-import {
-  AVENGER, AVENGER_SEGS, avengerGeometries, avengerMaterial, avengerSegOf, avengerRest, avengerHinge,
-} from './avengerModel.js';
 import {
   DEVASTATOR, DEVASTATOR_SEGS, devastatorGeometries, devastatorMaterial, devastatorSegOf, devastatorRest,
   devastatorHinge,
@@ -624,15 +619,15 @@ export function segment(geo, segOf) {
  * her vapour trails and her contrail come off.
  */
 function tipsOf(key, geo) {
+  const K = KIT[kitOf(key)];
+  if (K) return { tips: K.tips, nose: [K.nose[0], K.nose[1] - 0.2, K.nose[2] - 1.8] };
   if (key === 'zero') return { tips: ZERO.tips, nose: [0, ZERO.prop[1] - 0.2, ZERO.prop[2] - 1.2] };
   if (key === 'suisei') return { tips: SUISEI.tips, nose: [0, SUISEI.prop[1] - 0.2, SUISEI.prop[2] - 1.2] };
-  if (key === 'b5n') return { tips: B5N.tips, nose: [0, B5N.prop[1] - 0.2, B5N.prop[2] - 1.2] };
   if (key === 'bf109') return { tips: BF109.tips, nose: [0, BF109.prop[1] - 0.2, BF109.prop[2] - 1.2] };
   if (key === 'ju87c' || key === 'ju87d') return { tips: JU87.tips, nose: [0, JU87.prop[1] - 0.2, JU87.prop[2] - 1.2] };
   if (key === 'hellcat') return { tips: HELLCAT.tips, nose: [0, HELLCAT.prop[1] - 0.2, HELLCAT.prop[2] - 1.2] };
   if (key === 'corsair') return { tips: CORSAIR.tips, nose: [0, CORSAIR.prop[1] - 0.2, CORSAIR.prop[2] - 1.2] };
   if (key === 'val') return { tips: VAL.tips, nose: [0, VAL.prop[1] - 0.2, VAL.prop[2] - 1.2] };
-  if (key === 'avenger') return { tips: AVENGER.tips, nose: [0, AVENGER.prop[1] - 0.2, AVENGER.prop[2] - 1.2] };
   if (key === 'dauntless') return { tips: DAUNTLESS.tips, nose: [0, DAUNTLESS.prop[1] - 0.2, DAUNTLESS.prop[2] - 1.2] };
   if (key === 'devastator') return { tips: DEVASTATOR.tips, nose: [0, DEVASTATOR.prop[1] - 0.2, DEVASTATOR.prop[2] - 1.2] };
   const pos = geo.attributes.position;
@@ -811,38 +806,26 @@ function suiseiFlightModel() {
   return { segs, parts, probe, segOf, cy: SUISEI.cy, geo: probe, mats: [mat] };
 }
 
+/** Which of the kit's machines a type is: the two Re.2001s are one airframe. */
+const kitOf = (key) => (key === 're2001g' ? 're2001' : key);
+
 /**
- * The B5N: the owner's sculpt, in her pieces, with everything of her that
- * moves on its own hinge -- her airscrew, the fish on its crutch, the
- * gunner's gun and her three legs. The fish hangs outside her, so there are
- * no doors to open: it simply goes.
+ * One of the aeroplanes made with the kit in Blender (kitPlane.js), in her
+ * pieces, with everything of hers that moves on its own hinge: her airscrews,
+ * her bay doors, what she drops, her gunner's gun, her legs and the wells they
+ * leave, and her air brakes.
  */
-function b5nFlightModel() {
-  const geos = b5nGeometries();
-  const mat = b5nMaterial();
+function kitFlightModel(key) {
+  const kind = kitOf(key);
+  const geos = kitGeometries(kind);
+  const mat = kitMaterial(kind);
   const segs = {};
-  for (const k of B5N_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
-  const probe = probeOf(geos, B5N_SEGS);
-  const at = (k) => new THREE.Vector3().fromArray(b5nHinge(k));
-  const parts = [{
-    name: 'prop', axis: 'z', open: 0, spin: true, at: at('prop'), rot: b5nRest('prop'),
-    geo: withDisc(geos.prop, B5N.propR), mats: [mat, discMaterial()],
-  }];
-  parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('store'), rot: b5nRest('store'),
-    geo: geos.store, mats: [mat] });
-  parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: b5nRest('gun'),
-    geo: geos.gun, mats: [mat] });
-  for (const k of ['gearL', 'gearR', 'gearT']) {
-    const spec = B5N[k];
-    parts.push({
-      name: k, axis: spec.axis, open: spec.up, gear: true, tuck: spec.tuck || 0,
-      slide: spec.slide || 0,
-      at: at(k), rot: b5nRest(k), geo: geos[k], mats: [mat],
-    });
-  }
-  const segOf = b5nSegOf;
-  segOf.breaks = B5N.breaks;
-  return { segs, parts, probe, segOf, cy: B5N.cy, geo: probe, mats: [mat] };
+  for (const k of KIT_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
+  const probe = probeOf(geos, KIT_SEGS);
+  let parts = kitFlightParts(kind, withDisc, discMaterial());
+  // The plain Re.2001 is a fighter: nothing on her rack.
+  if (key === 're2001') parts = parts.filter((q) => !q.fall);
+  return { segs, parts, probe, segOf: kitSegOf(kind), cy: KIT[kind].cy, geo: probe, mats: [mat] };
 }
 
 /**
@@ -1185,42 +1168,6 @@ function dauntlessFlightModel() {
 }
 
 /**
- * The TBF Avenger: the owner's sculpt, in her pieces, with everything of her
- * that moves on its own hinge -- her airscrew, the two doors of her bomb bay
- * and the Mark 13 behind them, the ball turret with its fifty, and the three
- * legs built for her, the mains swinging outboard into her wings.
- */
-function avengerFlightModel() {
-  const geos = avengerGeometries();
-  const mat = avengerMaterial();
-  const segs = {};
-  for (const k of AVENGER_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
-  const probe = probeOf(geos, AVENGER_SEGS);
-  const at = (k) => new THREE.Vector3().fromArray(avengerHinge(k));
-  const parts = [{
-    name: 'prop', axis: 'z', open: 0, spin: true, at: at('prop'), rot: avengerRest('prop'),
-    geo: withDisc(geos.prop, AVENGER.propR), mats: [mat, discMaterial()],
-  }];
-  for (const k of ['bayPort', 'bayStbd']) {
-    parts.push({ name: k, axis: 'z', open: AVENGER[k].open, at: at(k), rot: avengerRest(k), geo: geos[k], mats: [mat] });
-  }
-  parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('store'), rot: avengerRest('store'),
-    geo: geos.store, mats: [mat] });
-  parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: avengerRest('gun'),
-    geo: geos.gun, mats: [mat] });
-  for (const k of ['gearL', 'gearR', 'gearT']) {
-    const spec = AVENGER[k];
-    parts.push({
-      name: k, axis: spec.axis, open: spec.up, gear: true, tuck: spec.tuck || 0, slide: 0,
-      at: at(k), rot: avengerRest(k), geo: geos[k], mats: [mat],
-    });
-  }
-  const segOf = avengerSegOf;
-  segOf.breaks = AVENGER.breaks;
-  return { segs, parts, probe, segOf, cy: AVENGER.cy, geo: probe, mats: [mat] };
-}
-
-/**
  * The TBD Devastator: the owner's sculpt, in her pieces, with her airscrew,
  * the Mark 13 slung under her belly, the gunner's thirty and her two main
  * legs, which swing aft and leave the wheels half out of the wing. Her tail
@@ -1269,14 +1216,10 @@ export function rearGunOf(kind) {
   if (kind === 'suisei') {
     return { at: SUISEI.gun.at, rot: suiseiRest('gun'), muzzle: SUISEI.gun.muzzle };
   }
-  if (kind === 'b5n') {
-    return { at: B5N.gun.at, rot: b5nRest('gun'), muzzle: B5N.gun.muzzle };
-  }
+  const gun = KIT[kitOf(kind)] && KIT[kitOf(kind)].parts.find((q) => q.kind === 'gun');
+  if (gun) return { at: gun.at, rot: kitRest(kitOf(kind), gun), muzzle: gun.muzzle };
   if (kind === 'ju87c' || kind === 'ju87d') {
     return { at: JU87.gun.at, rot: ju87Rest('gun'), muzzle: JU87.gun.muzzle };
-  }
-  if (kind === 'avenger') {
-    return { at: AVENGER.gun.at, rot: avengerRest('gun'), muzzle: AVENGER.gun.muzzle };
   }
   if (kind === 'dauntless') {
     return { at: DAUNTLESS.gun.at, rot: dauntlessRest('gun'), muzzle: DAUNTLESS.gun.muzzle };
@@ -1299,6 +1242,10 @@ export function rearGunOf(kind) {
  */
 // Functions, because the Suisei's, the B5N's and the Stuka's are read off their sculpts,
 // which are fetched after this module is loaded (see loadShips).
+const kitSeat = (kind, up = 0.45, ahead = 0.35, cal = 0.0077) => {
+  const { at } = KIT[kind].parts.find((q) => q.kind === 'gun');
+  return { x: 0, y: at[1] + up, z: at[2] + ahead, cal, guns: 1 };
+};
 const REAR_SEATS = {
   // The SBD's gunner, behind the pilot under the after end of the greenhouse,
   // with his twin thirties.
@@ -1306,16 +1253,18 @@ const REAR_SEATS = {
     : { x: 0, y: DAUNTLESS.gun.at[1] + 0.45, z: DAUNTLESS.gun.at[2] + 0.4, cal: 0.0077, guns: 2 }),
   suisei: () => ({ x: 0, y: SUISEI.gun.at[1] + 0.5, z: SUISEI.gun.at[2] - 0.25, cal: 0.0077, guns: 1 }),
   // The Avenger's turret gunner, in the ball on her back with his fifty.
-  avenger: () => ({ x: 0, y: AVENGER.gun.at[1] + 0.4, z: AVENGER.gun.at[2], cal: 0.0127, guns: 1 }),
+  avenger: () => kitSeat('avenger', 0.4, 0, 0.0127),
   // The Devastator's gunner, at the back of her long greenhouse with his thirty.
   devastator: () => ({ x: 0, y: DEVASTATOR.gun.at[1] + 0.45, z: DEVASTATOR.gun.at[2] + 0.35, cal: 0.0077, guns: 1 }),
-  b5n: () => ({ x: 0, y: B5N.gun.at[1] + 0.5, z: B5N.gun.at[2] + 0.35, cal: 0.0077, guns: 1 }),
+  b5n: () => kitSeat('b5n'),
   // The B4Y's observer-gunner, in her after cockpit behind his Type 92.
-  b4y: () => ({ x: 0, y: 3.15, z: -0.55, cal: 0.0077, guns: 1 }),
+  b4y: () => kitSeat('b4y'),
+  // The PL.7's, in her aftermost cockpit behind his Lewis.
+  pl7: () => kitSeat('pl7'),
   // The Val's, at the back of her long glasshouse behind his Type 92.
   val: () => ({ x: 0, y: VAL.gun.at[1] + 0.45, z: VAL.gun.at[2] + 0.35, cal: 0.0077, guns: 1 }),
   // The Tenzan's, at the back of her glasshouse behind his Type 92.
-  tenzan: () => ({ x: 0, y: 3.4, z: -1.0, cal: 0.0077, guns: 1 }),
+  tenzan: () => kitSeat('tenzan'),
   // A Stuka's gunner, under the aft end of her greenhouse with his twin MG 81Z.
   ju87c: () => ({ x: 0, y: JU87.gun.at[1] + 0.45, z: JU87.gun.at[2] + 0.35, cal: 0.0079, guns: 2 }),
   ju87d: () => ({ x: 0, y: JU87.gun.at[1] + 0.45, z: JU87.gun.at[2] + 0.35, cal: 0.0079, guns: 2 }),
@@ -1367,12 +1316,19 @@ function storeSpec(sp) {
 function readStore(key, parts) {
   const falls = parts.filter((q) => q.fall);
   if (!falls.length) return;
-  STORES[key] = storeSpec(falls[0]);
-  if (falls.length > 1) STORES[key].extra = falls.slice(1).map(storeSpec);
+  const group = (list) => {
+    const st = storeSpec(list[0]);
+    if (list.length > 1) st.extra = list.slice(1).map(storeSpec);
+    return st;
+  };
   // A type with a choice of loads (a B4Y's torpedo or her two bombs) has what
-  // falls for each of them as well, one at a time: storeOf(kind, load).
-  const loads = new Set(falls.map((q) => q.load).filter(Boolean));
-  if (loads.size > 1) for (const load of loads) STORES[`${key}:${load}`] = storeSpec(falls.find((q) => q.load === load));
+  // falls for each of them, one at a time: storeOf(kind, load). Told nothing,
+  // she drops the first.
+  const loads = [...new Set(falls.map((q) => q.load).filter(Boolean))];
+  if (loads.length > 1) {
+    for (const load of loads) STORES[`${key}:${load}`] = group(falls.filter((q) => q.load === load));
+    STORES[key] = STORES[`${key}:${falls[0].loads[0]}`];
+  } else STORES[key] = group(falls);
 }
 
 /** One of each type, in flight trim, welded, cut into her pieces and ready to instance. */
@@ -1460,11 +1416,12 @@ export function flightModels() {
     out[key] = { segs, parts, probe: geo, segOf, cy: 0, geo, mats };
     readStore(key, parts);
   };
-  make('wildcat', (g) => wildcat(g, 0, 0, 0, 0, false, { gear: false }));
-  // The Avenger, off the owner's sculpt, with her fish in her belly.
-  out.avenger = avengerFlightModel();
-  MUZZLES.avenger = AVENGER.guns.slice().sort((a, b) => a[0] - b[0]);
-  readStore('avenger', out.avenger.parts);
+  // The machines made with the kit in Blender: see kitPlane.js.
+  for (const key of [...KIT_KINDS, 're2001g']) {
+    out[key] = kitFlightModel(key);
+    MUZZLES[key] = KIT[kitOf(key)].guns.slice().sort((a, b) => a[0] - b[0]);
+    readStore(key, out[key].parts);
+  }
   // The American carrier's fighter and dive bomber, off the owner's sculpts:
   // the Hellcat that took over from the Wildcat, and the Dauntless.
   out.hellcat = hellcatFlightModel();
@@ -1472,10 +1429,6 @@ export function flightModels() {
   out.dauntless = dauntlessFlightModel();
   MUZZLES.dauntless = DAUNTLESS.guns.slice().sort((a, b) => a[0] - b[0]);
   readStore('dauntless', out.dauntless.parts);
-  // And the B-25 the Hornet carried to Japan on her deck, off the owner's
-  // model of her. Built and welded like the kit's machines, but in her own
-  // paint, which goes through the weld with her points.
-  make('mitchell', (g) => mitchell(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Nimitz's air wing, off the owner's models of them: the Hornet,
   // the Hawkeye with her rotodome turning over her back, and the Seahawk.
   make('f18', (g) => f18(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
@@ -1493,27 +1446,13 @@ export function flightModels() {
   make('ka52', (g) => ka52(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Ka-27 off the Sovremenny's and the Slava's pads.
   make('ka27', (g) => ka27(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  // And the Implacable's Seafires and Fireflies.
-  make('seafire', (g) => seafire(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('firefly', (g) => firefly(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  // And the Hosho's A5Ms and B4Ys.
-  make('a5m', (g) => a5m(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('b4y', (g) => b4y(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Akagi's and the Soryu's Vals.
   out.val = valFlightModel();
   readStore('val', out.val.parts);
   MUZZLES.val = VAL.guns.slice().sort((a, b) => a[0] - b[0]);
-  // And the Taiho's Tenzans.
-  make('tenzan', (g) => tenzan(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Illustrious's Corsairs.
   out.corsair = corsairFlightModel();
   MUZZLES.corsair = CORSAIR.guns.slice().sort((a, b) => a[0] - b[0]);
-  // And the Bearn's and the Aquila's plain stand-ins (see plainKit).
-  make('d373', (g) => d373(g, 0, 0, 0, 0, false, { gear: false }));
-  make('ln401', (g) => ln401(g, 0, 0, 0, 0, false, { gear: false }));
-  make('pl7', (g) => pl7(g, 0, 0, 0, 0, false, { gear: false }));
-  make('re2001', (g) => re2001(g, 0, 0, 0, 0, false, { gear: false }));
-  make('re2001g', (g) => re2001g(g, 0, 0, 0, 0, false, { gear: false }));
   // And the Devastator the Hornet's torpedo squadron flew at Midway.
   out.devastator = devastatorFlightModel();
   MUZZLES.devastator = DEVASTATOR.guns.slice().sort((a, b) => a[0] - b[0]);
@@ -1544,10 +1483,6 @@ export function flightModels() {
   out.suisei = suiseiFlightModel();
   MUZZLES.suisei = SUISEI.guns.slice().sort((a, b) => a[0] - b[0]);
   readStore('suisei', out.suisei.parts);
-  // The B5N is the owner's sculpt too, with the fish she carries her own.
-  out.b5n = b5nFlightModel();
-  MUZZLES.b5n = [];
-  readStore('b5n', out.b5n.parts);
   make('jake', (g) => jake(g, 0, 0, 0, 0, false, {}));
   // And the Graf Zeppelin's three, off the owner's sculpts: the Messerschmitt,
   // and the two Stukas -- the C with her bombs and the D with her torpedo,

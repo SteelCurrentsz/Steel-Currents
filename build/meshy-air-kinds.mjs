@@ -1,3 +1,5 @@
+// Out of use for the Wildcat, Seafire, Firefly, A5M, B4Y, Tenzan, B5N, Avenger and
+// B-25: those are made by build/airkit/ now.
 // The catapult seaplanes and the Wildcat, off models made with Meshy for the
 // game, each painted here rather than in the paint Meshy would have given it.
 //

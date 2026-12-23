@@ -30,7 +30,7 @@ def build(p):
     p.tailwheel((0, 1.84, -3.62), (0, 1.59, -3.89), .16, fixed=True); p.hook((0, 1.50, -1.5), (0, 1.66, -3.12), r=.016)
     p.rack((0, 1.36, 1.72), h=.10, long=.7, r=.18); p.bomb((0, 1.06, 1.72), 1.65, .18, 'store', 'bombs', ['bombs'])
     if p.hi: [p.h(tube([(.16, 1.40, 2.62), (.13, 1.13, 1.98)], .014, 6), 'metal', tag=7)]
-    p.meta.update(span=14.0, stand=[((.36, 2.51), .36), ((1.59, -3.89), .16)], mid=0, tip=(6.9, 2.42, 1.6), cuts=dict(root=ROOT, clip=CLIP, tail=-2.62, y=1.8, z=1.4, ty=2.1), nose=(0, 2.17, 5.0), exhaust=[(.50, 2.27, z) for z in (3.9, 3.1)]+[(-.50, 2.27, z) for z in (3.9, 3.1)], eye=(0, 2.90, 1.78), fold=dict(at=(CLIP, 1.78, 1.70), axis=(1, 1, -1), up=2*PI/3))
+    p.meta.update(span=14.0, stand=[((.36, 2.51), .36), ((1.59, -3.89), .16)], mid=0, tip=(6.9, 2.42, 1.6), cuts=dict(root=ROOT, clip=CLIP, tail=-2.62, y=1.8, z=1.4, ty=2.1), nose=(0, 2.17, 5.0), exhaust=[(.50, 2.27, z) for z in (3.9, 3.1)]+[(-.50, 2.27, z) for z in (3.9, 3.1)], eye=(0, 2.90, 1.78), fold=dict(at=(CLIP, 1.78, 1.70), axis=(.5957, .5957, -.5389), up=2.1531))
 class Paint(sk.Paint):
     UP, LOW = hx(0x46545f), hx(0xa3b1b8); BLADE = hx(0x2b2d30); TIP = hx(0xc79a34); TIPW = .08; SPIN = hx(0x46545f); SW = dict(bay=hx(0x87918c), flapin=hx(0x87918c))
     frames = (4.0, 3.25, 2.62, .90, .25, -.45, -1.1, -1.8, -2.62, -3.2, -3.8); stringers = ((-.42, -4.2, 4.0), (.02, -4.2, 4.3), (.40, -3.0, 4.2)); belts = (3.6, 2.9, 2.2, 1.6, .6, -.1, -.8, -1.45, -2.2, -2.9, -3.5); boxes = ((-1.65, -1.2, -.1, .25), (3.35, 3.95, -.38, -.05))

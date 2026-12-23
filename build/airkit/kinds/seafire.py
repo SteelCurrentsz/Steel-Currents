@@ -27,7 +27,7 @@ def build(p):
     p.prop((0, 2.05, 4.10), 1.63, 4, spin=[(.345, -.12), (.350, -.06), (.340, .05), (.305, .17), (.235, .30), (.135, .40), (.05, .447), (0, .455)], chord=.27, root=.28, tip=.6, dirn=1)
     p.leg((.74, 1.36, 2.12), (.92, .36, 2.34), .305, .075, PI/2-.08, (0, .12, 1), door=dict(x=.21, w=.13, R=.0, top=1.20, foot=.28, side=1), wing=W, well=dict(w=.13), rk=.042)
     p.tailwheel((0, 1.72, -3.58), (0, 1.40, -3.78), .14, fixed=True); p.hook((0, 1.36, -1.0), (0, 1.54, -2.50), r=.014)
-    p.meta.update(span=11.23, stand=[((.36, 2.34), .305), ((1.40, -3.78), .14)], mid=0, tip=(5.55, 1.99, 1.9), cuts=dict(root=ROOT, clip=CLIP, tail=-2.62, y=1.48, z=1.6, ty=2.0), nose=(0, 2.05, 4.6), exhaust=[(.47, 2.22, z) for z in (3.4, 2.7)]+[(-.47, 2.22, z) for z in (3.4, 2.7)], eye=(0, 2.76, .80), fold=dict(at=(CLIP, 1.80, 1.6), axis=(0, 0, 1), up=1.78))
+    p.meta.update(span=11.23, stand=[((.36, 2.34), .305), ((1.40, -3.78), .14)], mid=0, tip=(5.55, 1.99, 1.9), cuts=dict(root=ROOT, clip=CLIP, tail=-2.62, y=1.48, z=1.6, ty=2.0), nose=(0, 2.05, 4.6), exhaust=[(.47, 2.22, z) for z in (3.4, 2.7)]+[(-.47, 2.22, z) for z in (3.4, 2.7)], eye=(0, 2.76, .80), fold=dict(at=(CLIP, 1.80, 1.6), axis=(0, 0, 1), up=2.04))
 BLUE, RRED, YEL, SKY = hx(0x233457), hx(0x8e2b2a), hx(0xc79a34), hx(0xa9b8a0)
 class Paint(sk.Paint):
     UP, UP2, LOW = hx(0x43494e), hx(0x4b5240), SKY; BLADE = hx(0x1c1c1e); TIP = hx(0xc79a34); TIPW = .10; SPIN = hx(0x1f2022); SW = dict(bay=hx(0x8d978a), flapin=hx(0x8d978a))

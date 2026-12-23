@@ -24,14 +24,16 @@ import * as THREE from '../../../vendor/three.module.js';
 import { BoardRenderer } from './boardgl.js';
 import { PARTS } from '../../../shared/airframe.js';
 import {
-  wildcatKit as wildcat, avenger, aradoKit as arado, kingfisherKit as kingfisher, bessonKit as besson,
+  wildcat, aradoKit as arado, kingfisherKit as kingfisher, bessonKit as besson,
   loireKit as loire, walrusKit as walrus, kor1Kit as kor1, ro43Kit as ro43, cxiwKit as cxiw, jakeKit as jake,
   zero, suisei, b5n, bf109, ju87c, ju87d, hellcat, sbd, tbf, tbd, heavyBomber, HEAVY_KINDS,
+  seafire, firefly, a5m, b4y, tenzan, d373, ln401, pl7, re2001, re2001g, mitchell, val, corsair,
 } from './planekit.js';
 
 const BUILD = {
   wildcat, dauntless: sbd, avenger: tbf, devastator: tbd, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
   zero, suisei, b5n, jake, bf109, ju87c, ju87d, hellcat,
+  seafire, firefly, a5m, b4y, tenzan, d373, ln401, pl7, re2001, re2001g, mitchell, val, corsair,
 };
 
 /** Whether this is one of the heavy squadrons rather than a carrier machine. */

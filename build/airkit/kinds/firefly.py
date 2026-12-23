@@ -1,5 +1,6 @@
 """Fairey Firefly F.I: the Griffon over a deep chin radiator, four long cannon, her observer
-under his own panes behind the wing, and Youngman flaps, which she lowers to slow and to turn."""
+under his own panes behind the wing, and Youngman flaps, which she lowers to slow and to turn. Her outer panels turn on their rear spar and lie
+back along her, leading edge up, so her cannon clear the deck."""
 from geom import *
 import skin as sk
 from skin import hx
@@ -17,7 +18,7 @@ def build(p):
     p.canopy(HOOD, 2.72, 1.86, frames=[(2.70, .045), (2.30, .028), (1.88, .040)], rails=[(.34, .010)], screen=((.13, 2.27, 3.20), (.115, 2.555, 2.80), .62), aft=None); hc = p.hoodc; p.w(box((0, 2.42, 1.875), (.44, .28, .015)), None, tag=22) if p.hi else 0
     p.canopy(OBS, .86, -.42, frames=[(.84, .045), (.52, .026), (.20, .040), (-.12, .026), (-.40, .045)], rails=[(.44, .010)]); p.hoodc = hc
     if p.hi: C = [p.hood(.865, a) for a in np.linspace(0, 1, 9)]; p.h(each(fan(A([0, 2.3, .865]), C), (0, 0, 1)), None, tag=22)
-    for x in (2.62, 2.98): z = float(W.le(x)); y = float(W.at(x, z-.01, 1))-.025; p.h(tube([(x, y, z-.2), (x, y, z+.16), (x, y, z+.18), (x, y, z+.96), (x, y, z+.965), (x, y, z+1.02)], [.056, .046, .036, .030, .038, .036], 12 if p.hi else 6), 'metal', 'wingOutR', 50, 7); p.meta.setdefault('guns', []).extend([[s_*x, y, z+1.04] for s_ in (1, -1)])
+    for x in (2.62, 2.98): z = float(W.le(x)); y = float(W.at(x, z-.01, 1))-.025; p.h(tube([(x, y, z-.2), (x, y, z+.16), (x, y, z+.18), (x, y, z+.81), (x, y, z+.815), (x, y, z+.87)], [.056, .046, .036, .030, .038, .036], 12 if p.hi else 6), 'metal', 'wingOutR', 50, 7); p.meta.setdefault('guns', []).extend([[s_*x, y, z+.89] for s_ in (1, -1)])
     p.lights(W, 6.35); p.pitot(W, 5.6, out=.40); p.stab(S); p.fin(F)
     p.mast((0, 2.47, 1.10), (0, 2.98, 1.04), .04); p.wire((0, 2.97, 1.04), (0, 3.58, -4.3))
     p.stubs(BODY, np.linspace(5.02, 4.02, 6), lambda z: 1.88+.01*(z-4), w=.080, h=.036, long=.16)
@@ -31,7 +32,7 @@ def build(p):
     for i, (n, x) in enumerate((('bomb', 3.30),)):
         yy = float(W.at(x, 2.6, -1)); p.rack((x, yy, 2.55), h=.09, long=.6, r=.2, seg='wingOutR', half=True); p.bomb((x, yy-.32, 2.45), 1.97, .235, 'store', 'bombs', ['bombs', 'rockets'], pair=True); p.moves['storeR']['seg'] = 'wingOutR'
     rockets(p)
-    p.meta.update(span=13.56, stand=[((-.22, 3.16), .395), ((.78, -3.62), .165)], mid=0, tip=(6.7, 1.62, 2.5), cuts=dict(root=ROOT, clip=CLIP, tail=-2.62, y=1.15, z=2.2, ty=1.6), nose=(0, 1.68, 6.2), exhaust=[(.52, 1.88, z) for z in (4.8, 4.0)]+[(-.52, 1.88, z) for z in (4.8, 4.0)], eye=(0, 2.52, 2.36), fold=dict(at=(CLIP, 1.42, 2.20), axis=(1, 1, -1), up=2*PI/3))
+    p.meta.update(span=13.56, stand=[((-.22, 3.16), .395), ((.78, -3.62), .165)], mid=0, tip=(6.7, 1.62, 2.5), cuts=dict(root=ROOT, clip=CLIP, tail=-2.62, y=1.15, z=2.2, ty=1.6), nose=(0, 1.68, 6.2), exhaust=[(.52, 1.88, z) for z in (4.8, 4.0)]+[(-.52, 1.88, z) for z in (4.8, 4.0)], eye=(0, 2.52, 2.36), fold=dict(at=(CLIP, 1.42, 1.35), axis=(-.6510, .5367, .5367), up=1.9874))
 def rockets(p):
     """Eight RP-3 under each wing, two to a rail."""
     at = A([4.35, float(W.at(4.35, 2.4, -1)), 2.35]); k = 8 if p.hi else 5
