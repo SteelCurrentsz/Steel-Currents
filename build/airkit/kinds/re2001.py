@@ -25,7 +25,7 @@ def build(p):
     p.prop((0, 1.95, 3.74), 1.55, 3, spin=[(.340, -.12), (.345, -.06), (.332, .05), (.290, .18), (.205, .32), (.105, .42), (.03, .455), (0, .46)], chord=.28, root=.30, tip=.5, dirn=1)
     p.leg((1.52, 1.40, 1.92), (1.61, .33, 2.06), .325, .085, 2*PI/3, (1, 1, 1), door=dict(x=-.075, w=.13, R=.0, top=1.28, foot=.42, side=-1), wing=W, well=dict(w=.14), rk=.052)
     p.tailwheel((0, 1.74, -3.12), (0, 1.36, -3.36), .15, up=1.4); p.hook((0, 1.32, -1.0), (0, 1.54, -2.55), r=.015)
-    p.rack((0, 1.19, 1.0), h=.09, long=.7, r=.2); G = ['bombs', 'torpedo']; p.bomb((0, .90, .98), 1.75, .20, 'bomb', 'bombs', G); p.torpedo((0, .87, .60), 5.0, .225, 'store', 'torpedo', G, incl=.035)
+    p.rack((0, 1.19, 1.0), h=.09, long=.7, r=.2); G = ['bombs', 'torpedo']; p.bomb((0, .90, .98), 1.75, .20, 'bomb', 'bombs', G); p.torpedo((0, .885, .60), 5.0, .225, 'store', 'torpedo', G, incl=.115)
     p.meta.update(span=11.0, stand=[((.33, 2.06), .325), ((1.36, -3.36), .15)], mid=0, tip=(5.44, 1.87, 1.2), cuts=dict(root=ROOT, clip=CLIP, tail=-2.30, y=1.45, z=1.0, ty=2.0), nose=(0, 1.95, 4.2), exhaust=[(.50, 2.03, z) for z in (3.1, 2.3)]+[(-.50, 2.03, z) for z in (3.1, 2.3)], eye=(0, 2.88, .62))
 class Paint(sk.Paint):
     UP, LOW = hx(0x474d3a), hx(0x8f989b); BLADE = hx(0x33363a); TIP = hx(0xc79a34); TIPW = .06; SPIN = hx(0xd6d6d0); SW = dict(bay=hx(0x8c9a86), flapin=hx(0x8c9a86))

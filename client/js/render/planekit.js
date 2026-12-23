@@ -3319,11 +3319,9 @@ function ro43Kit(g, x, y, z, ry, opts = {}) {
  */
 function zero(g, x, y, z, ry, folded = false, opts = {}) {
   // The owner's sculpt of her, wherever she is spread to fly or ranged on a
-  // deck. Struck below with her wings folded she is still the one built here
-  // out of primitives: the sculpt's wings do not fold, and a hangar is no
-  // place for eleven metres of them.
-  if (!folded && !opts.primitive) {
-    const p = zeroModel({ lod: !!opts.lod });
+  // deck, and struck below with her wingtips stood up.
+  if (!opts.primitive) {
+    const p = zeroModel({ lod: !!opts.lod, folded: folded && !!opts.lod });
     p.position.set(x, y, z);
     p.rotation.y = ry;
     g.add(p);

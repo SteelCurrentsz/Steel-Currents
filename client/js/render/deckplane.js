@@ -49,6 +49,9 @@ export function propBlur(hub) {
     // Her own blades, not every airscrew of the type.
     const list = [].concat(o.material).map((q) => {
       const c = q.clone();
+      // A clone does not bring the shader a sculpt's paint is drawn by.
+      c.onBeforeCompile = q.onBeforeCompile;
+      c.customProgramCacheKey = q.customProgramCacheKey;
       c.transparent = true;
       mats.push(c);
       return c;

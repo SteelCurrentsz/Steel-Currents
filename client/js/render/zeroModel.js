@@ -236,6 +236,62 @@ export function zeroSegOf(x, y, z) {
   return 'body';
 }
 
+/** Where her wingtips folded, out from her centreline. */
+const TIP_X = 5.5;
+let TIPS = null;
+/** Her coarse piece cut at the fold: `rest`, and a tip each side, `y` the height of the hinge. */
+function tipsOf(geo) {
+  if (TIPS) return TIPS;
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const names = Object.keys(g.attributes);
+  const out = { rest: {}, port: {}, stbd: {} };
+  for (const o of Object.values(out)) for (const n of names) o[n] = [];
+  const corner = (i) => Object.fromEntries(names.map((n) => {
+    const a = g.attributes[n];
+    return [n, Array.from({ length: a.itemSize }, (_, k) => a.getComponent(i, k))];
+  }));
+  // What of a face lies on one side of the fold.
+  const part = (tri, f) => {
+    const o = [];
+    tri.forEach((a, i) => {
+      const b = tri[(i + 1) % tri.length], fa = f(a.position[0]), fb = f(b.position[0]);
+      if (fa >= 0) o.push(a);
+      if (fa * fb < 0) {
+        const u = fa / (fa - fb);
+        o.push(Object.fromEntries(names.map((n) => [n, a[n].map((v, k) => v + (b[n][k] - v) * u)])));
+      }
+    });
+    return o;
+  };
+  const put = (o, poly) => {
+    for (let i = 2; i < poly.length; i++) for (const c of [poly[0], poly[i - 1], poly[i]]) for (const n of names) o[n].push(...c[n]);
+  };
+  let y = 0, k = 0;
+  for (let i = 0; i < g.attributes.position.count; i += 3) {
+    const tri = [corner(i), corner(i + 1), corner(i + 2)];
+    const xs = tri.map((c) => c.position[0]);
+    const s = xs.some((x) => x > TIP_X) ? 1 : xs.some((x) => x < -TIP_X) ? -1 : 0;
+    if (!s) { put(out.rest, tri); continue; }
+    put(out.rest, part(tri, (x) => TIP_X - s * x));
+    const tip = part(tri, (x) => s * x - TIP_X);
+    put(s > 0 ? out.port : out.stbd, tip);
+    for (const c of tip) if (Math.abs(Math.abs(c.position[0]) - TIP_X) < 1e-4) { y += c.position[1]; k++; }
+  }
+  const made = (o) => {
+    const r = new THREE.BufferGeometry();
+    for (const n of names) {
+      const a = g.attributes[n];
+      // Kept as whole-valued data is, so tags and packed normals read the same.
+      const arr = new (a.isInterleavedBufferAttribute ? Float32Array : a.array.constructor)(a.normalized ? o[n].map((v) => THREE.MathUtils.normalize(v, a.array)) : o[n]);
+      r.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
+    }
+    r.computeBoundingSphere();
+    return r;
+  };
+  TIPS = { rest: made(out.rest), port: made(out.port), stbd: made(out.stbd), y: k ? y / k : 0 };
+  return TIPS;
+}
+
 /**
  * A whole Zero as a scene-graph model, for a deck or anything else that draws
  * one aeroplane by herself rather than out of a batch.
@@ -254,7 +310,20 @@ export function zeroModel(opts = {}) {
   p.userData.dynamic = true;
   // Built from a sculpt rather than out of primitives.
   p.userData.sculpt = true;
-  if (opts.lod) {
+  if (opts.folded) {
+    // Struck below: her wingtips stood up, half a metre a side, as hers did.
+    const t = tipsOf(geos.lod);
+    p.add(new THREE.Mesh(t.rest, mat));
+    for (const s of [1, -1]) {
+      const h = new THREE.Group();
+      h.position.set(s * TIP_X, t.y, 0);
+      h.rotation.z = s * Math.PI / 2;
+      const m = new THREE.Mesh(s > 0 ? t.port : t.stbd, mat);
+      m.position.copy(h.position).negate();
+      h.add(m);
+      p.add(h);
+    }
+  } else if (opts.lod) {
     p.add(new THREE.Mesh(geos.lod, mat));
   } else {
     for (const k of ZERO_SEGS) {

@@ -15984,7 +15984,7 @@ check('the airscrew reads as a disc without a plate under her nose', () => {
   for (const [kind, m] of Object.entries(models)) {
     // A jet has no airscrew, and a helicopter's rotor is not one either.
     if (AIRFRAMES[kind]?.jet || AIRFRAMES[kind]?.rotor) continue;
-    const props = (m.parts || []).filter((q) => /^prop\d*$/.test(q.name));
+    const props = (m.parts || []).filter((q) => /^prop[LR\d]*$/.test(q.name));
     assert.ok(props.length, `the ${kind} has no airscrew`);
     for (const prop of props) {
     prop.geo.computeBoundingBox();
@@ -25340,7 +25340,7 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
   assert.equal(SHIP_CLASSES.enterprise.planes.types.fighter, 'hellcat', 'the Enterprise does not fly Hellcats');
   assert.equal(typeOf(null, 'fighter'), 'hellcat', 'a carrier fighter is not an F6F');
   const models = flightModels();
-  const gear = (k) => models[k].parts.filter((q) => q.gear).map((q) => q.name).sort();
+  const gear = (k) => models[k].parts.filter((q) => q.gear && !q.well).map((q) => q.name).sort();
   const h = models.hellcat, d = models.dauntless, a = models.avenger;
   assert.deepEqual(gear('hellcat'), ['gearL', 'gearR', 'gearT'], 'the Hellcat cannot raise her legs');
   assert.ok(!h.parts.some((q) => q.fall), 'the Hellcat drops something');
@@ -31649,7 +31649,8 @@ check('the Blender kit\'s machines fit their ships: on her lifts, and under her 
       deck.plane.group.rotation.set(0, 0, 0);
       deck.plane.group.updateMatrixWorld(true);
       const b = new THREE.Box3();
-      v.body.traverse((o) => { if (o.isMesh) b.expandByObject(o, true); });
+      // Stopped, so not the disc her blades blur into.
+      v.body.traverse((o) => { if (o.isMesh && ![o.material].flat().every((q) => q.transparent)) b.expandByObject(o, true); });
       const half = Math.max(b.max.x - at.x, at.x - b.min.x), high = b.max.y - at.y;
       assert.ok(half < wide + 0.05, `the ${id}'s ${role} is ${half.toFixed(2)} m to a side on a lift ${wide.toFixed(2)}`);
       assert.ok(high < lift.drop - 0.02, `the ${id}'s ${role} stands ${high.toFixed(2)} m high under a flight deck ${lift.drop.toFixed(2)} up`);

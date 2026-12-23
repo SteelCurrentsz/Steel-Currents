@@ -105,7 +105,7 @@ FULL = [(H, uh), (M, um), (W, uw)]; have = sorted(set(H.S) | set(M.S) | set(W.S)
 for n in have: give(n, *gather(FULL, lambda x: x == n))
 pl, Hl, Wl = build(True); Ml = mirror(Hl); LL = [(S, at.place(S.U, charts(S, mm), S.M, one(S), names)) for S, mm in ((Hl, False), (Ml, True), (Wl, False))]; off = lambda x: x.startswith(('store', 'fish', 'bombs', 'crew'))
 if p.meta.get('fold'):
-    for n in ('wingOutL', 'wingOutR'): give('lod'+n[4:], *gather(LL, lambda x: x == n or (moves.get(x, {}).get('seg') == n))); 
+    for n in ('wingOutL', 'wingOutR'): give('lod'+n[4:], *gather(LL, lambda x: x == n or (moves.get(x, {}).get('seg') == n and not off(x)))); 
     give('lod', *gather(LL, lambda x: not off(x) and not x.startswith('wingOut') and not str(moves.get(x, {}).get('seg')).startswith('wingOut')))
 else: give('lod', *gather(LL, lambda x: not off(x)))
 meta = p.meta; gm = lambda q: g(q)
