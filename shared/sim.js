@@ -16,6 +16,7 @@ import { shapeOf, lineIntoShape, lineIntoGrid, solidAt as steelAt, intoShip, out
 import { stationFor } from './airstores.js';
 import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew } from './launch.js';
 import { compartmentsOf, cellAt } from './bulkheads.js';
+import { STAND_OFF, harbourTurn, tracks, withRun, trackAt } from './docking.js';
 import { HIT_KINDS, COUNTED, LOG_CAP } from './hitlog.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
@@ -857,8 +858,9 @@ export const SWAY_ARM = 0.17;
 
 function stepMovement(state, ship, dt) {
   const cls = shipClass(ship);
-  // Alongside, she is made fast: her lines hold her where the tugs left her.
-  if (ship.dock && ship.dock.st !== 'approach') {
+  // Alongside, she is made fast; coming in to the quay or off it the last few
+  // yards, her lines and the tugs have her, not her engines.
+  if (ship.dock && !dockSteams(ship.dock)) {
     ship.speed = 0; ship.yawRate = 0; ship.driftX = 0; ship.driftZ = 0;
     ship.rudder = 0; ship.rudderCmd = 0;
     return;
@@ -895,7 +897,10 @@ function stepMovement(state, ship, dt) {
   // full -- and a ship barely making way barely turns at all. All she has
   // then is the screw race over her rudder, with the engines going ahead: a
   // kick ahead to bring her head round, the way a ship is turned in harbour.
-  const kick = !cls.pivots && ship.notch > 1 ? 0.07 * (1 - speedFrac) : 0;
+  // (In harbour her engines are worked to a speed rather than a telegraph
+  // setting: `pace`, and `twist`, one screw ahead and one astern. See stepDock.)
+  const pace = ship.dock && Number.isFinite(ship.dock.pace) ? ship.dock.pace : null;
+  const kick = !cls.pivots && (pace === null ? ship.notch > 1 : pace > 0.3) ? 0.07 * (1 - speedFrac) : 0;
   const helm = cls.pivots ? 0.7 + 0.3 * speedFrac
     : 0.75 * Math.pow(speedFrac, 0.93) + kick;
   // No rudder at all once her stern has gone.
@@ -903,7 +908,8 @@ function stepMovement(state, ship, dt) {
   // (Monster One with her weight on a ship too big to lift does not swing
   // round on it: her hands stay where they came down until she lets go.)
   const pinning = cls.monster && ship.mo && ship.mo.holdId && ship.mo.pin ? 0 : 1;
-  const rate = cls.turnRate * ship.rudder * helm * Math.sign(ship.speed || 1) * rudderGone * pinning;
+  const rate = cls.turnRate * ship.rudder * helm * Math.sign(ship.speed || 1) * rudderGone * pinning
+    + (pace === null ? 0 : ship.dock.twist || 0);
   // She does not turn the moment the rudder bites. Thirty thousand tonnes has
   // to be got swinging, and once it is swinging it goes on swinging: the rate
   // the rudder is asking for is worked up to over a few seconds -- longer the
@@ -958,7 +964,8 @@ function stepMovement(state, ship, dt) {
   const screws = ship.stranded || ship.landed ? 0 : 1;
   const ordered = THROTTLE_NOTCHES[ship.notch] * (ship.notch === 0 ? cls.reverseSpeed : maxSpeed)
     * engine * going * screws;
-  const target = ordered * bleed * flood;
+  const target = pace === null ? ordered * bleed * flood
+    : Math.min(pace, maxSpeed * engine * going * screws * flood);
   // Way comes off her whether she has an engine or not: a ship stopped by
   // the loss of her machinery carries her way and loses it to the water.
   const accel = cls.accel * (target < ship.speed ? 1.6 : 1) * (engine > 0 ? engine : 0.6);
@@ -25446,8 +25453,10 @@ function finish(state, winner, reason) {
 // ---------------------------------------------------------------------------
 //
 // A harbour is a quay a ship can be taken alongside: ordered in, she steams
-// for the stretch of it with room for her, the tugs take her the last few
-// hundred yards, and she is made fast. Alongside, the dockyard is hers -- her
+// for the stretch of it with room for her on a track she can turn on (see
+// docking.js), her way coming off her as she runs in along the quay until she
+// lies stopped abreast of her berth; then her lines go ashore, she is hove in
+// the last few yards, and she is made fast. Alongside, the dockyard is hers -- her
 // fires out, her compartments pumped, her damage made good a little at a
 // time, her depth charges struck down again -- for as long as she
 // lies there. Ring down for way and she casts off.
@@ -25461,9 +25470,12 @@ function finish(state, winner, reason) {
 
 /** The telegraph a ship lies alongside at: stopped. */
 const DOCK_NOTCH = 1;
-/** How fast the tugs walk her, and how fast they swing her. */
-const TUG_SPEED = 5;
-const TUG_TURN = 0.09;
+/** How fast the tugs tow a ship they have had to take off the ground, and how fast they swing her. */
+const TUG_SPEED = 2.5;
+const TUG_TURN = 0.03;
+/** How fast her capstans heave her in to the quay, and how fast she is breasted off it. */
+const HEAVE_IN = 0.9;
+const BREAST_OFF = 1.1;
 /**
  * How far out in front of her berth she is swung round, clear of the quay:
  * her half-length and a margin, so her ends go round in open water.
@@ -25472,7 +25484,7 @@ function offing(cls) {
   return Math.max(200, cls.hull.length / 2 + 70);
 }
 /** How long the tugs have her for casting off, at most. */
-const CAST_OFF_TIME = 120;
+const CAST_OFF_TIME = 300;
 /** What a dockyard makes good a second: a share of her hull. */
 const YARD_RATE = 0.004;
 /** How long a squadron is in its hangar being refuelled and bombed up. */
@@ -25557,28 +25569,6 @@ function offingOf(c, d, cls) {
 }
 
 /**
- * Whether the water is clear for her on a straight line from where she is
- * to a point: deep enough under her keel, and under her sides, the whole way.
- */
-function clearRun(world, ship, cls, x, z) {
-  const L = dist(ship.x, ship.z, x, z);
-  const h = headingTo(ship.x, ship.z, x, z);
-  const sn = Math.sin(h), cs = Math.cos(h);
-  const need = cls.hull.draft + 1.5;
-  const side = cls.hull.beam;
-  const n = Math.max(1, Math.ceil(L / 40));
-  for (let i = 1; i <= n; i++) {
-    const t = (L * i) / n;
-    for (const w of [-side, 0, side]) {
-      const px = ship.x + sn * t + cs * w;
-      const pz = ship.z + cs * t - sn * w;
-      if (-bedAt(world, px, pz) < need) return false;
-    }
-  }
-  return true;
-}
-
-/**
  * Order a ship into harbour: the one numbered `h` among the works, or the
  * nearest to her with room. With `now`, she starts the battle alongside.
  * False if there is no harbour, or no room at one.
@@ -25607,14 +25597,313 @@ export function dockShip(state, ship, h = -1, now = false) {
   return false;
 }
 
-/** The tugs take her off the quay (see stepDock), her bow to go out to sea. */
+/** Whether a ship in harbour is moving under her own engines: standing in, or standing out. */
+export function dockSteams(d) { return d.st === 'approach' || (d.st === 'off' && d.leg === 1); }
+
+/** She lets go her lines and is breasted off the quay (see stepDock), to go out to sea. */
 function startCastOff(state, ship, c) {
   const d = ship.dock;
-  // Her bow out to sea: straight out from the quay, the way she came in.
+  // Out to sea: straight out from the quay.
   d.out = Math.atan2(Math.sin(c.rot), Math.cos(c.rot));
   d.st = 'off';
   d.t = 0;
+  d.leg = 0;
+  d.v = 0;
+  d.track = null;
+  d.pace = undefined;
+  d.twist = 0;
+  ship.speed = 0;
   state.events.push({ e: 'dock', ship: ship.id, tm: ship.team, h: d.h, st: 3 });
+}
+
+/**
+ * Whether there is water for her the whole length of a track, at every
+ * heading she takes on it, and a little either side of it. Looked along a few
+ * places at a time: answers null when `job.n` runs out before the track does,
+ * and goes on from `job.s` when asked again.
+ */
+function trackClear(world, ship, cls, t, job = { s: 0, n: Infinity }) {
+  const half = cls.hull.length / 2;
+  const need = cls.hull.draft + 1;
+  const side = cls.hull.beam / 2 + (t.slow ? 22 : 8);
+  const gap = Math.max(12, Math.min(40, cls.hull.length * 0.15));
+  // (A ship already nearer the edge of the chart than this may come in off it.)
+  const edge = Math.max((world.half || MAP_HALF) - 220, Math.max(Math.abs(t.ax), Math.abs(t.az)) + 5);
+  for (; ; job.s += gap) {
+    if (job.n-- <= 0) return null;
+    const e = Math.min(job.s, t.len);
+    const p = trackAt(t, e);
+    p.h += p.k * cls.hull.length * SWAY_ARM;
+    if (Math.abs(p.x) > edge || Math.abs(p.z) > edge) return false;
+    // (Not asked of where she lies now: aground, or close in, she is there.)
+    if (e > half * 0.5) {
+      const cs = Math.cos(p.h), sn = Math.sin(p.h);
+      // Close in, along the quay's own face, she is held to a few metres:
+      // the nearer her berth the fewer, as she steadies.
+      const near = t.len - e < half * 2;
+      if (keelContact(world, ship, cls, p.x, p.z, p.h).pen > 0) return false;
+      if (near) {
+        const slack = Math.min(t.slow ? 18 : 13, 4 + (t.len - e) * 0.1);
+        for (const w of [-slack, slack]) if (keelContact(world, ship, cls, p.x + cs * w, p.z - sn * w, p.h).pen > 0) return false;
+      } else {
+        for (const w of [-side, side]) {
+          for (const f of [-0.8, 0, 0.8]) {
+            if (-bedAt(world, p.x + cs * w + sn * half * f, p.z - sn * w + cs * half * f) < need) return false;
+          }
+        }
+      }
+    }
+    if (job.s >= t.len) return true;
+  }
+}
+
+/** How far off the quay's face she makes her stop: clear of anybody lying at it. */
+function standOff(state, ship, d) {
+  let gap = STAND_OFF;
+  for (const o of state.ships) {
+    if (o === ship || !o.alive || o.dock?.h !== d.h || o.dock.st !== 'moored') continue;
+    gap = Math.max(gap, shipClass(o).hull.beam + 12);
+  }
+  return gap;
+}
+
+/** The tightest she is turned on her screws, as a share of her ordinary harbour turn, and how fast she may go at it. */
+const TIGHT = 0.45;
+const TIGHT_SPEED = 2.4;
+
+/**
+ * Her way in: the shortest track she can steam, with water under her all
+ * along it, that brings her out parallel to the quay either way along it and
+ * stopped abreast of her berth, as near in as the bottom off the end of the
+ * quay lets her come. Looked for over a few ticks (`d.plan`); undefined while
+ * it is being looked for, null when there is none from where she is.
+ */
+function planIn(state, ship, cls, c, d) {
+  if (!d.plan) {
+    const close = standOff(state, ship, d);
+    const nx = Math.sin(c.rot), nz = Math.cos(c.rot);
+    const R0 = harbourTurn(cls);
+    // Begun from where she will be by the time her helm is over.
+    const lead = Math.max(ship.speed, cls.maxSpeed * 0.3) * (yawLag(cls) * 0.7 + 1);
+    const ax = ship.x + Math.sin(ship.heading) * lead;
+    const az = ship.z + Math.cos(ship.heading) * lead;
+    const list = [];
+    for (const h of [d.heading, wrapAngle(d.heading + Math.PI)]) {
+      for (const gap of [close, close + 16, close + 36, close + 60, close + 95]) {
+        for (const run of [0.7, 0.25]) {
+          const L = cls.hull.length * run;
+          const ex = d.x + nx * gap - Math.sin(h) * L;
+          const ez = d.z + nz * gap - Math.cos(h) * L;
+          // (The last is one she only makes dead slow, working her screws
+          // against each other: for where there is no room for the others.)
+          for (const R of [R0 * 1.4, R0, R0 * TIGHT]) for (const t of tracks(ax, az, ship.heading, ex, ez, h, R)) {
+            // A closer stop, a steadier run in and an easier turn are worth a
+            // little distance.
+            list.push({
+              t: withRun(R < R0 ? { ...t, slow: true } : t, L), h,
+              cost: t.len + L + (gap - close) * 28 + (run < 0.5 ? 250 : 0) + (R > R0 ? 0 : R === R0 ? 120 : 900 + t.len),
+            });
+          }
+        }
+      }
+    }
+    list.sort((p, q) => p.cost - q.cost);
+    d.plan = { list, i: 0, s: 0, n: 0 };
+  }
+  const job = d.plan;
+  job.n = 30;
+  while (job.i < job.list.length) {
+    const ok = trackClear(state.world, ship, cls, job.list[job.i].t, job);
+    if (ok === null) return undefined;
+    if (ok) { const q = job.list[job.i]; d.plan = null; return q; }
+    job.i++;
+    job.s = 0;
+  }
+  d.plan = null;
+  return null;
+}
+
+/** The sea as a chart of squares, the depth in each: for finding a way round the land. */
+const SOUNDINGS = new WeakMap();
+const SQUARE = 200;
+function soundings(world) {
+  let q = SOUNDINGS.get(world);
+  if (q) return q;
+  const half = (world.half || MAP_HALF) - 150;
+  const n = Math.ceil((half * 2) / SQUARE);
+  const at = (i) => -half + (i + 0.5) * ((half * 2) / n);
+  const depth = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) depth[j * n + i] = -bedAt(world, at(i), at(j));
+  q = { n, half, at, depth, cell: (v) => clamp(Math.floor(((v + half) / (half * 2)) * n), 0, n - 1) };
+  SOUNDINGS.set(world, q);
+  return q;
+}
+
+/**
+ * Round the land to a point off the harbour: the squares of the chart she
+ * floats in, flooded outward from the point, and each step taken downhill
+ * from where she is. Answers the furthest square of the way she can steer
+ * straight for, or null with no way there by sea.
+ */
+function wayRound(world, ship, cls, x, z) {
+  const q = soundings(world);
+  const { n, at, depth, cell } = q;
+  const need = cls.hull.draft + 3;
+  const wet = (i, j) => i >= 0 && j >= 0 && i < n && j < n && depth[j * n + i] > need;
+  // (Clear water all round it, or it is off a beach: gone through only for want of better.)
+  const toll = (i, j) => (wet(i - 1, j) && wet(i + 1, j) && wet(i, j - 1) && wet(i, j + 1) ? 1 : 4);
+  const far = new Float32Array(n * n).fill(Infinity);
+  let front = [cell(z) * n + cell(x)];
+  far[front[0]] = 0;
+  while (front.length) {
+    const next = [];
+    for (const k of front) {
+      const i = k % n, j = (k - i) / n;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if ((!di && !dj) || !wet(i + di, j + dj)) continue;
+        if (di && dj && !(wet(i + di, j) && wet(i, j + dj))) continue;
+        const e = k + dj * n + di;
+        const w = far[k] + Math.hypot(di, dj) * toll(i + di, j + dj);
+        if (w < far[e] - 1e-4) { far[e] = w; next.push(e); }
+      }
+    }
+    front = next;
+  }
+  let k = cell(ship.z) * n + cell(ship.x);
+  if (far[k] === Infinity) {
+    // She lies in a square that reads as shoal: from the best one beside her.
+    const i = k % n, j = (k - i) / n;
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+      if (wet(i + di, j + dj) && far[k] > far[(j + dj) * n + i + di]) k = (j + dj) * n + i + di;
+    }
+    if (far[k] === Infinity) return null;
+  }
+  let mark = null;
+  for (let m = 0; m < 60 && far[k] > 0; m++) {
+    const i = k % n, j = (k - i) / n;
+    let best = k;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (i + di < 0 || j + dj < 0 || i + di >= n || j + dj >= n) continue;
+      if (di && dj && !(wet(i + di, j) && wet(i, j + dj))) continue;
+      if (far[(j + dj) * n + i + di] < far[best]) best = (j + dj) * n + i + di;
+    }
+    if (best === k) break;
+    k = best;
+    const p = { x: at(k % n), z: at(Math.floor(k / n)) };
+    if (mark && !deepRun(world, ship, cls, p)) break;
+    mark = p;
+  }
+  return mark;
+}
+
+/** Whether a straight line from her to a point is deep enough for her, with her beam to spare either side. */
+function deepRun(world, ship, cls, p) {
+  const L = dist(ship.x, ship.z, p.x, p.z);
+  const h = headingTo(ship.x, ship.z, p.x, p.z);
+  const sn = Math.sin(h), cs = Math.cos(h);
+  const side = cls.hull.beam + 40;
+  for (let t = 60; t < L; t += 60) {
+    for (const w of [-side, 0, side]) {
+      if (-bedAt(world, ship.x + sn * t + cs * w, ship.z + cs * t - sn * w) < cls.hull.draft + 2) return false;
+    }
+  }
+  return true;
+}
+
+/** Her way out from abreast of her berth: ahead, and round to seaward. Null if the shore is in it. */
+function planOut(state, ship, cls, d) {
+  const turn = angleDelta(ship.heading, d.out);
+  const sg = Math.sign(turn) || 1;
+  for (const [tight, f] of [[1, 1], [1, 0.75], [TIGHT, 1], [TIGHT, 0.75], [1, 0.5]]) {
+    const R = harbourTurn(cls) * tight;
+    for (const ahead of [0.1, 0.5]) {
+      const L = cls.hull.length * ahead;
+      const t = {
+        ax: ship.x, az: ship.z, ah: ship.heading, R, s1: sg, t1: 0, L, s2: sg, t2: Math.abs(turn) * f, slow: tight < 1,
+      };
+      t.len = L + t.t2 * R;
+      // Clear on out beyond it, too, or she is let go pointing at a beach.
+      const out = withRun(t, cls.hull.length * 2.2);
+      if (trackClear(state.world, ship, cls, out)) return t;
+    }
+  }
+  return null;
+}
+
+/** How fast she can be turned where she lies, one screw ahead and one astern: a destroyer far quicker than a carrier. */
+const twistOf = (cls) => clamp(cls.turnRate * 0.22, 0.011, 0.035);
+
+/**
+ * Hold her to her track: her rudder over for the bend of it and for whatever
+ * she is off it, and, as her way comes off her and the rudder stops biting,
+ * one screw ahead and one astern.
+ */
+function followTrack(ship, cls, d, dt) {
+  const t = d.track;
+  let p = trackAt(t, d.s);
+  d.s = clamp(d.s + (ship.x - p.x) * Math.sin(p.h) + (ship.z - p.z) * Math.cos(p.h), 0, t.len);
+  p = trackAt(t, d.s);
+  d.left = t.len - d.s;
+  const v = Math.max(0, ship.speed);
+  // How far she is to the side of it she grows her heading toward.
+  const off = (ship.x - p.x) * Math.cos(p.h) - (ship.z - p.z) * Math.sin(p.h);
+  d.off = off;
+  const lag = yawLag(cls);
+  const soon = trackAt(t, Math.min(t.len, d.s + v * lag));
+  const reach = Math.max(cls.hull.length * 0.7, v * lag * 2.2);
+  // In a bend she points inside her track and skids along it (see the sway in
+  // stepMovement); and what she goes on being off it is worked out of her.
+  const skid = soon.k * cls.hull.length * SWAY_ARM * Math.min(1, v / 3);
+  d.trim = clamp((d.trim || 0) + (off / reach) * dt * 0.02, -0.12, 0.12);
+  const want = p.h + skid - Math.atan(off / reach) - d.trim;
+  const rate = soon.k * v + (angleDelta(ship.heading, want) * 1.1) / lag - (ship.yawRate - p.k * v) * 0.35;
+  const f = clamp(v / cls.maxSpeed, 0, 1);
+  const bite = cls.turnRate * (0.75 * Math.pow(f, 0.93) + (d.pace > 0.3 ? 0.07 * (1 - f) : 0));
+  ship.rudderCmd = clamp(rate / Math.max(1e-4, bite), -1, 1);
+  const most = twistOf(cls) * clamp(1 - v / 4, 0, 1);
+  d.twist = most > 0 ? clamp(rate - ship.rudder * bite, -most, most) : 0;
+  return p;
+}
+
+/** Whether another ship under way lies across the water just ahead of her. */
+function fouled(state, ship, cls) {
+  const sn = Math.sin(ship.heading), cs = Math.cos(ship.heading);
+  for (const o of state.ships) {
+    if (o === ship || !o.alive || o.dock?.st === 'moored') continue;
+    // Of two coming in together the one nearer her berth goes first.
+    if (o.dock && o.dock.st === 'approach' && (o.dock.left ?? 1e9) > (ship.dock.left ?? 1e9)) continue;
+    const h = shipClass(o).hull;
+    const dx = o.x - ship.x, dz = o.z - ship.z;
+    const ahead = dx * sn + dz * cs;
+    const aside = Math.abs(dx * cs - dz * sn);
+    const a = angleDelta(ship.heading, o.heading);
+    const long = Math.abs(Math.cos(a)) * h.length / 2 + Math.abs(Math.sin(a)) * h.beam / 2;
+    const wide = Math.abs(Math.sin(a)) * h.length / 2 + Math.abs(Math.cos(a)) * h.beam / 2;
+    if (ahead > 0 && ahead - long - cls.hull.length / 2 < 40 + ship.speed * ship.speed * 6
+      && aside < wide + cls.hull.beam / 2 + 12) return true;
+  }
+  return false;
+}
+
+/** The telegraph setting nearest a speed she is being worked to: astern while she is being brought up. */
+function noteOf(cls, pace, v = 0) {
+  if (v > pace + 0.4 && pace < cls.maxSpeed * 0.2) return 0;
+  if (pace < 0.3) return DOCK_NOTCH;
+  const f = pace / cls.maxSpeed;
+  return f <= 0.3 ? 2 : f <= 0.6 ? 3 : 4;
+}
+
+/** Stopped abreast of her berth: her lines go ashore. */
+function abreast(state, ship, d) {
+  d.st = 'tugs';
+  d.leg = 1;
+  d.t = 0;
+  d.v = 0;
+  d.track = null;
+  d.pace = undefined;
+  d.twist = 0;
+  ship.notch = DOCK_NOTCH;
+  state.events.push({ e: 'dock', ship: ship.id, tm: ship.team, h: d.h, st: 1, lines: 1 });
 }
 
 /**
@@ -25628,8 +25917,9 @@ export function castOffShip(state, ship) {
   const d = ship?.dock;
   if (!d) return false;
   if (d.st === 'off') return true;
+  const cls0 = shipClass(ship);
   const c = harborSite(state, d.h);
-  if (c && (d.st === 'moored' || (d.st === 'tugs' && d.leg))) { startCastOff(state, ship, c); return true; }
+  if (c && (d.st === 'moored' || (d.st === 'tugs' && d.leg) || (d.st === 'approach' && d.final && Math.abs(ship.speed) < 3 && d.left < cls0.hull.length))) { startCastOff(state, ship, c); return true; }
   return undock(state, ship);
 }
 
@@ -25644,11 +25934,12 @@ export function undock(state, ship) {
 
 /**
  * Whether she is alongside: 0 no, 1 on her way in under her own steam, 2
- * made fast, 3 being taken off by the tugs, 4 being taken in by them.
+ * made fast, 3 being breasted off, 4 being hove in, 5 standing out under her
+ * own steam.
  */
 export function dockState(ship) {
   const st = ship?.dock?.st;
-  return !st ? 0 : st === 'moored' ? 2 : st === 'off' ? 3 : st === 'tugs' ? 4 : 1;
+  return !st ? 0 : st === 'moored' ? 2 : st === 'off' ? (ship.dock.leg === 1 ? 5 : 3) : st === 'tugs' ? 4 : 1;
 }
 
 /** Her way into harbour, and her time alongside. */
@@ -25661,117 +25952,203 @@ function stepDock(state, ship, dt) {
   const nz = Math.cos(c.rot);
   const off = offingOf(c, d, cls);
   if (d.st === 'approach') {
-    // She steams for her offing, out in front of her berth with room to be
-    // swung round in, and the tugs take her there. Straight for it when the
-    // water is clear all the way; round whatever is in the way when it is
-    // not. (Asked again once a second: the way does not change faster.)
     const toOff = dist(ship.x, ship.z, off.x, off.z);
-    const reach = Math.max(160, cls.hull.length * 0.6);
     // Hard and fast on the way, and not coming off it under her own steam,
     // the tugs come out for her and take her the rest of the way.
     // (Once she has backed off once and touched again, or has been on it a
     // while.)
     d.stuck = ship.aground > 0 ? (d.stuck || 0) + dt : Math.max(0, (d.stuck || 0) - dt * 0.25);
     const fast = ship.aground > 0 && ((d.tries || 0) >= 1 && !(d.back > 0) || d.stuck > 15);
-    if (toOff < reach || fast) {
-      if (ship.aground > 0) { ship.aground = 0; ship.groundAt = 0; ship.stranded = false; groundPose(ship, cls, null); }
+    // Or if she lies there getting nowhere, for whatever reason.
+    d.idle = Math.abs(ship.speed) < 0.3 && Math.abs(ship.yawRate || 0) < 0.003 && !(d.back > 0) && d.t > 20
+      ? (d.idle || 0) + dt : Math.max(0, (d.idle || 0) - dt);
+    d.t += dt;
+    if (fast || d.idle > (d.wait > 0 && d.wait < 90 ? 100 : 45)) {
+      ship.aground = 0; ship.groundAt = 0; ship.stranded = false; groundPose(ship, cls, null);
       d.st = 'tugs';
       d.leg = 0;
-      d.v = Math.abs(ship.speed);
+      d.v = 0;
+      d.pace = undefined; d.twist = 0; d.track = null;
+      ship.speed = 0;
       state.events.push({ e: 'dock', ship: ship.id, tm: ship.team, h: d.h, st: 1, tugs: 1 });
-    } else {
-      const want = headingTo(ship.x, ship.z, off.x, off.z);
-      // Put on the ground on the way, she backs off it, and comes round the
-      // other way from the one that put her there.
-      if (ship.aground > 0 && !ship.stranded && !(d.back > 0) && ship.notch > DOCK_NOTCH && ship.groundAt >= 0) {
-        d.back = 10;
-        d.tries = (d.tries || 0) + 1;
-        d.side = -(Math.sign(ship.rudder) || Math.sign(angleDelta(ship.heading, want)) || 1);
-      }
-      // (Backed onto the ground astern, she goes ahead off it.)
-      if (d.back > 0 && ship.aground > 0 && ship.groundAt < 0 && ship.speed <= 0.05) d.back = dt;
-      if (d.back > 0) {
-        d.back -= dt;
-        ship.notch = 0;
-        ship.rudderCmd = 0;
-        d.look = 0;
-        if (d.back <= 0) d.swing = 60;
-        return;
-      }
-      d.look = (d.look || 0) - dt;
-      if (d.look <= 0) { d.look = 1; d.clear = clearRun(state.world, ship, cls, off.x, off.z); }
-      if (d.swing > 0) {
-        d.swing -= dt;
-        if (Math.abs(angleDelta(ship.heading, want)) < 0.3 || d.clear) d.swing = 0;
-      }
-      if (d.swing > 0) ship.rudderCmd = d.side;
-      else if (d.clear) ship.rudderCmd = clamp(angleDelta(ship.heading, want) * 2.2, -1, 1);
-      else steerToward(state, ship, want);
-      // Easing down as she closes it, so she is not carried past it; and
-      // dead slow while she is still swinging to point at it.
-      const turning = Math.abs(angleDelta(ship.heading, want)) > 0.6;
-      ship.notch = turning && toOff < 1500 ? 2 : toOff < 800 ? 2 : toOff < 2500 ? 3 : 4;
       return;
     }
+    // Put on the ground on the way, she backs off it, and comes round the
+    // other way from the one that put her there.
+    if (ship.aground > 0 && !ship.stranded && !(d.back > 0) && ship.speed > -0.1 && ship.groundAt >= 0) {
+      d.back = 10;
+      d.tries = (d.tries || 0) + 1;
+      d.track = null;
+      d.plan = null;
+    }
+    // (Backed onto the ground astern, she goes ahead off it.)
+    if (d.back > 0 && ship.aground > 0 && ship.groundAt < 0 && ship.speed <= 0.05) d.back = dt;
+    if (d.back > 0) {
+      d.back -= dt;
+      d.pace = undefined; d.twist = 0;
+      ship.notch = 0;
+      ship.rudderCmd = 0;
+      d.look = 0;
+      return;
+    }
+    // Lying off her berth already, near enough parallel to it and stopped, she
+    // has only to send her lines across.
+    if (!d.track && Math.abs(ship.speed) < 1.5
+      && Math.hypot(ship.x - d.x, ship.z - d.z) < Math.max(70, cls.hull.beam * 2.5)
+      && Math.abs(Math.sin(angleDelta(ship.heading, d.heading))) < 0.3) {
+      if (Math.cos(angleDelta(ship.heading, d.heading)) < 0) d.heading = wrapAngle(d.heading + Math.PI);
+      abreast(state, ship, d);
+      return;
+    }
+    // Laid off again if she has been set well off it.
+    if (d.track && d.s > 60 && d.left > cls.hull.length * 1.5 && Math.abs(d.off || 0) > Math.max(20, cls.hull.length * 0.1)) {
+      d.track = null; d.look = 0; d.plan = null;
+    }
+    // Hard against the edge of the chart there is no laying off anything:
+    // she comes round for the harbour first.
+    const brim = (state.world.half || MAP_HALF) - 200;
+    if (Math.abs(ship.x) > brim || Math.abs(ship.z) > brim) {
+      const bear = angleDelta(ship.heading, headingTo(ship.x, ship.z, off.x, off.z));
+      d.track = null; d.plan = null; d.look = 0;
+      ship.rudderCmd = clamp(bear * 2.2, -1, 1);
+      d.twist = clamp(bear * 0.1, -twistOf(cls), twistOf(cls)) * clamp(1 - Math.abs(ship.speed) / 4, 0, 1);
+      d.pace = cls.maxSpeed * (Math.abs(bear) > 1 ? 0.12 : 0.4);
+      ship.notch = noteOf(cls, d.pace);
+      return;
+    }
+    if (!d.track) {
+      d.look = (d.look || 0) - dt;
+      if (d.look <= 0) {
+        const way = planIn(state, ship, cls, c, d);
+        if (way === null) { d.look = 4; d.mark = wayRound(state.world, ship, cls, off.x, off.z); }
+        if (way) { d.track = way.t; d.heading = way.h; d.s = 0; d.off = 0; d.trim = 0; d.left = way.t.len; d.final = false; }
+      }
+    }
+    if (!d.track) {
+      // No clear water between her and the quay yet: round whatever is in the
+      // way, for the offing in front of her berth, till there is.
+      if (d.mark && dist(ship.x, ship.z, d.mark.x, d.mark.z) < 150) { d.mark = null; d.look = 0; }
+      const inshore = !d.plan && toOff < Math.max(900, harbourTurn(cls) * 2);
+      const want = inshore ? d.heading + (Math.cos(angleDelta(ship.heading, d.heading)) < 0 ? Math.PI : 0)
+        : d.mark ? headingTo(ship.x, ship.z, d.mark.x, d.mark.z) : ship.heading;
+      const bear = angleDelta(ship.heading, want);
+      ship.rudderCmd = clamp(bear * 2.2, -1, 1);
+      d.twist = 0;
+      if (inshore) {
+        // Off the harbour already with no room to come in as she lies:
+        // brought up, and turned where she is on her screws until there is.
+        d.twist = clamp(bear * 0.1, -twistOf(cls), twistOf(cls)) * clamp(1 - Math.abs(ship.speed) / 4, 0, 1);
+        d.pace = 0;
+        if (Math.abs(bear) < 0.05 && ship.speed < 0.3) d.heading = wrapAngle(d.heading + Math.PI);
+        ship.notch = noteOf(cls, 0, ship.speed);
+        return;
+      }
+      d.pace = cls.maxSpeed * (Math.abs(angleDelta(ship.heading, want)) > 0.6 || toOff < 1200 ? 0.35 : toOff < 2500 ? 0.55 : 0.8);
+      ship.notch = noteOf(cls, d.pace);
+      return;
+    }
+    followTrack(ship, cls, d, dt);
+    d.final = d.left < Math.max(700, cls.hull.length * 3);
+    // Her way comes off her as she closes: full speed out at sea, harbour
+    // speed by the time she is running in, and next to nothing abreast of
+    // her berth. A small craft is brought up in less water than a battleship.
+    const ease = clamp(9 / cls.hull.length, 0.035, 0.09);
+    let pace = Math.min(cls.maxSpeed * 0.85, Math.sqrt(2 * ease * Math.max(0, d.left - 1)) + 0.12);
+    if (d.track.slow) pace = Math.min(pace, TIGHT_SPEED);
+    // A ship across her bows on the run in is waited for, though not for ever.
+    if (d.final && (d.wait || 0) < 90 && fouled(state, ship, cls)) { pace = 0; d.wait = (d.wait || 0) + dt; }
+    d.pace = pace;
+    ship.notch = noteOf(cls, pace, ship.speed);
+    if (d.left < 2.5 && ship.speed < 0.6 && pace > 0) abreast(state, ship, d);
+    return;
   }
   if (d.st === 'tugs') {
-    // The tugs have her. First out to her offing, her way coming off her as
-    // they get hold, swung there until she lies along the quay; then walked
-    // in square to it, sideways onto her berth. She never swings close in,
-    // where her ends would go into the quay or the shore beside it.
-    ship.speed = 0;
-    ship.notch = DOCK_NOTCH;
-    d.v = Math.max(TUG_SPEED, (d.v || 0) * Math.exp(-dt / 6));
     const turn = angleDelta(ship.heading, d.heading);
+    ship.notch = DOCK_NOTCH;
+    d.t += dt;
     if (!d.leg) {
+      // The tugs have her, off the ground she could not get off herself:
+      // towed out to her offing, and swung there until she lies along the
+      // quay. She never swings close in, where her ends would go into the
+      // quay or the shore beside it.
+      ship.speed = 0;
       const dx = off.x - ship.x, dz = off.z - ship.z;
       const L = Math.hypot(dx, dz);
-      // (Brisker over a long tow, from wherever she was taken off the ground.)
-      const step = Math.max(d.v, Math.min(10, L * 0.01)) * dt;
+      d.v = Math.min(TUG_SPEED * (L > 400 ? 2 : 1), 0.15 + L * 0.05, (d.v || 0) + 0.06 * dt);
+      const step = d.v * dt;
       if (L > step) { ship.x += (dx / L) * step; ship.z += (dz / L) * step; } else { ship.x = off.x; ship.z = off.z; }
       // Swung only once she is far enough out for her ends to clear.
       if (L < cls.hull.length * 0.25) ship.heading = wrapAngle(ship.heading + clamp(turn, -TUG_TURN * dt, TUG_TURN * dt));
-      if (L <= step && Math.abs(angleDelta(ship.heading, d.heading)) < 0.005) { ship.heading = d.heading; d.leg = 1; }
+      if (L <= step && Math.abs(angleDelta(ship.heading, d.heading)) < 0.005) { ship.heading = d.heading; d.leg = 1; d.v = 0; d.t = 0; }
       return;
     }
-    ship.heading = wrapAngle(ship.heading + clamp(turn, -TUG_TURN * dt, TUG_TURN * dt));
+    // Stopped abreast of her berth. What way she has left comes off her, her
+    // lines go across, and her capstans heave her in sideways, square to the
+    // quay, slower and slower until she lies against her fenders.
+    if (ship.speed) {
+      ship.speed = approach(ship.speed, 0, 0.15 * dt);
+      ship.x += Math.sin(ship.heading) * ship.speed * dt;
+      ship.z += Math.cos(ship.heading) * ship.speed * dt;
+    }
+    if (d.t < 4) return;
     const dx = d.x - ship.x;
     const dz = d.z - ship.z;
     const L = Math.hypot(dx, dz);
-    // Slower the last stretch, so she comes alongside and does not hit it.
-    const step = Math.min(TUG_SPEED, 0.6 + L * 0.08) * dt;
+    const most = L > 40 ? 1.4 : HEAVE_IN;
+    d.v = Math.min(most, 0.06 + L * 0.045, (d.v || 0) + 0.05 * dt);
+    const step = d.v * dt;
+    // Brought parallel in step with being hove in, not swung on her heel.
+    const swing = Math.min(TUG_TURN * 0.4, Math.max(0.0004, (Math.abs(turn) * d.v) / Math.max(1, L * 0.6))) * dt;
+    ship.heading = wrapAngle(ship.heading + clamp(turn, -swing, swing));
     if (L > step) { ship.x += (dx / L) * step; ship.z += (dz / L) * step; } else { ship.x = d.x; ship.z = d.z; }
-    if (L <= step && Math.abs(turn) < 0.01) {
+    if (L <= step && Math.abs(turn) < 0.004) {
       ship.heading = d.heading;
+      ship.speed = 0;
       d.st = 'moored';
       d.t = 0;
+      d.track = null;
       state.events.push({ e: 'dock', ship: ship.id, tm: ship.team, h: d.h, st: 2 });
     }
     return;
   }
   if (d.st === 'off') {
-    // Casting off: the tugs pull her straight off the quay, square to it,
-    // out to her offing where her ends are clear of the quay and the shore
-    // either side of it, swing her bow round to point out to sea there, and
-    // let her go. Ahead from there she goes out the way she came in.
+    // Casting off: her lines let go, she is breasted off the quay, square to
+    // it, far enough for her stern to swing clear as she turns; then she goes
+    // ahead on her own engines and rounds to seaward, and is her captain's
+    // again once she is pointing out. Where the shore is in the way of that
+    // she is taken out to her offing and swung there instead.
     d.t += dt;
+    if (d.leg === 1) {
+      followTrack(ship, cls, d, dt);
+      d.pace = Math.min(cls.maxSpeed * 0.5, 1 + d.t0 * 0.12);
+      if (d.track.slow) d.pace = Math.min(d.pace, TIGHT_SPEED);
+      d.t0 += dt;
+      if (d.left < 5 || d.t >= CAST_OFF_TIME || ship.aground > 0) { ship.rudderCmd = 0; undock(state, ship); }
+      return;
+    }
     ship.speed = 0;
     const out = (ship.x - d.x) * nx + (ship.z - d.z) * nz;
-    const need = offing(cls);
-    const pull = Math.min(TUG_SPEED * dt, Math.max(0, need - out));
+    const len = cls.hull.length;
+    const room = Math.max(standOff(state, ship, d), 10 + (len * len) / (7 * harbourTurn(cls)));
+    if (out >= (d.wide || room) - 0.05 && Math.abs(angleDelta(ship.heading, d.heading)) < 0.2) {
+      d.track = planOut(state, ship, cls, d);
+      if (d.track) { d.leg = 1; d.s = 0; d.trim = 0; d.t0 = 0; d.pace = 0.5; ship.yawRate = 0; return; }
+      // Asked again a little further out: the shore she would run on is less in the way there.
+      d.wide = out + 25;
+    }
+    const need = d.wide ? offing(cls) : room;
+    const most = d.wide ? TUG_SPEED : BREAST_OFF;
+    d.v = Math.min(most, 0.1 + Math.max(0, need - out) * 0.09, (d.v || 0) + 0.06 * dt);
+    const pull = d.t < 3 ? 0 : Math.min(d.v * dt, Math.max(0, need - out));
     ship.x += nx * pull;
     ship.z += nz * pull;
+    if (!d.wide) return;
     let turn = 0;
-    if (out >= need - 0.01) {
+    if (out >= need - 0.5) {
       turn = angleDelta(ship.heading, d.out);
       ship.heading = wrapAngle(ship.heading + clamp(turn, -TUG_TURN * dt, TUG_TURN * dt));
     }
-    if (d.t >= CAST_OFF_TIME || (out >= need - 0.01 && Math.abs(turn) < 0.01)) {
-      // She goes with a little way on, so the helm answers at once.
-      ship.heading = wrapAngle(ship.heading + clamp(turn, -0.01, 0.01));
-      ship.speed = Math.min(2, cls.maxSpeed * 0.1);
-      undock(state, ship);
-    }
+    if (d.t >= CAST_OFF_TIME || (out >= need - 0.5 && Math.abs(turn) < 0.01)) undock(state, ship);
     return;
   }
   // Made fast. Way rung down on her is her casting off -- or, for a ship

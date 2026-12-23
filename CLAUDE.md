@@ -383,6 +383,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   turn round the sight's point by herself (`steerAim`); the drag goes to the
   sight, and the cockpit's other controls are hidden (`.cockpit.gs-on`).
 
+## Docking (23 Dec 2026, owner's asking: she sails to the dock and stops, never glides and clicks in)
+
+- `stepDock` (sim.js) steams her in on her own screws and rudder along a track
+  (`shared/docking.js`: turn, straight, turn, checked for water under her), stops
+  her 14 m or more off the quay (`standOff`), then her lines go over and she is
+  hove in at about 1 m/s (`HEAVE_IN`). Never move a docking ship sideways or
+  faster than she steams: a test holds both. Casting off is the same backwards.
+- `dockState` on the wire (`dk`): 1 standing in, 4 hove in, 2 fast, 3 breasted off,
+  5 standing out; `dp` is her pace, twist (one screw ahead, one astern) and wheel for
+  the captain's own screen. Planning is spread over ticks. Only a ship that finds no
+  water, or gets nowhere (`d.idle`), is handed to the tugs (`TUG_SPEED`).
+- Lines: `render/moorings.js`. `build/dockshot.html?ship=&a=&r=` shoots a docking.
+
 ## Tanks: Type 97 Chi-Ha and T-34-85
 
 - `ONLY=chiha` / `ONLY=t34 node build/prepare-vehicles.mjs` (`SPECS` near the

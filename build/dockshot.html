@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// A ship taken into harbour by the simulation itself, photographed on the way.
+// Static server on :8765. ?ship=fletcher&a=-0.8&r=1400 (where she starts, as a
+// bearing off the harbour's front and metres), &wx= &time= &q=
+// window.__to(t) steams to `t` seconds after the order (NaN: until made fast,
+// 'off': cast off); window.__shot({ az, el, dist, ty }) photographs her.
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+try {
+  const q = new URL(location).searchParams;
+  const { BattleScene } = await import('/client/js/render/scene.js');
+  const ships = await import('/client/js/render/ships.js');
+  const { generateWorld } = await import('/shared/world.js');
+  const S = await import('/shared/sim.js');
+  const { harborsOf } = await import('/shared/works.js');
+  const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const id = q.get('ship') || 'fletcher';
+  if (ships.loadShips) await ships.loadShips([id]);
+  const gen = (ask) => generateWorld(1234, 'solomon_narrows', q.get('time') || 'day', undefined, q.get('wx') || 'sunny', undefined, false, ask);
+  const big = gen(null).islands.slice().sort((a, b) => b.r - a.r)[0];
+  const world = gen({ harbors: [{ seed: 7, x: big.x + big.r * 1.3, z: big.z, n: 1 }] });
+  const h = harborsOf(world)[0];
+  const st = S.createState(world, { mode: 'deathmatch' });
+  const foe = S.addShip(st, { name: 'E', classId: 'liberty', team: 1, index: 0 }); foe.x = foe.z = -20000;
+  const s = S.addShip(st, { name: 'S', classId: id, team: 0, index: 0 });
+  const a = parseFloat(q.get('a') || '-0.8'), r = parseFloat(q.get('r') || '1400');
+  s.x = h.x + Math.sin(h.rot + a) * r; s.z = h.z + Math.cos(h.rot + a) * r; s.heading = h.rot + a + Math.PI; s.notch = 4;
+  S.dockShip(st, s);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04;
+  document.body.appendChild(renderer.domElement);
+  const sc = new BattleScene(renderer, world, q.get('q') || 'medium');
+  sc.resize(innerWidth, innerHeight);
+  const v = sc.makeShipView(id, 0, true); sc.shipViews.set(s.id, v);
+  if (v.marker) v.marker.visible = false;
+  const cls = SHIP_CLASSES[id];
+  const DT = 1 / 20;
+  let t = 0;
+  const pose = (dt) => {
+    sc.ocean.clock = st.t;
+    const w = sc.ocean.attitude(s.x, s.z, s.heading, cls.hull.length, cls.hull.beam);
+    v.group.position.set(s.x, w.heave - 1, s.z); v.group.rotation.order = 'YXZ';
+    v.group.rotation.set(w.pitch * 0.5, s.heading, w.roll * 0.4); v.group.updateMatrixWorld(true);
+    if (Math.abs(s.speed) > 0.5) v.wake.update(dt, s.x, s.z, s.heading, s.speed); else v.wake.stop(dt);
+    v.speed = s.speed;
+    const dk = S.dockState(s);
+    sc.moorings.update(dk >= 2 && dk <= 4 ? [{ id: s.id, view: v, state: dk, x: s.x, z: s.z }] : [], dt);
+  };
+  window.__to = (to) => {
+    if (to === 'off') { S.castOffShip(st, s); s.notch = 3; return S.dockState(s); }
+    while (Number.isFinite(to) ? t < to : S.dockState(s) !== 2 && t < 900) { S.step(st, DT); t += DT; if (Math.round(t / DT) % 2 === 0) pose(DT * 2); }
+    return { t, dk: S.dockState(s), v: s.speed };
+  };
+  window.__shot = (o = {}) => {
+    const az = (o.az ?? 60) * Math.PI / 180, el = (o.el ?? 14) * Math.PI / 180, d = o.dist ?? cls.hull.length * 1.6;
+    const b = s.heading + az;
+    const c = sc.camera;
+    c.position.set(s.x + Math.sin(b) * Math.cos(el) * d, 4 + Math.sin(el) * d, s.z + Math.cos(b) * Math.cos(el) * d);
+    c.lookAt(s.x + Math.sin(s.heading) * (o.tz || 0), o.ty ?? 6, s.z + Math.cos(s.heading) * (o.tz || 0)); c.updateMatrixWorld(true);
+    pose(0.05);
+    for (let i = 0; i < 3; i++) { sc.update?.(0.03, c); sc.render(0.03); }
+    return true;
+  };
+  window.__ready = true;
+} catch (e) { window.__err = String(e && e.stack || e); }
+</script></body></html>

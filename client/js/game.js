@@ -1660,7 +1660,10 @@ export class Battle {
       ls.dockSt = dk;
       // (On the tugs, in or out, she lies still under her own prediction:
       // they move her, not her engines.)
-      ls.dock = dk === 2 ? { st: 'moored' } : dk === 3 ? { st: 'off' } : dk === 4 ? { st: 'tugs' } : dk === 1 ? { st: 'approach' } : null;
+      ls.dock = dk === 2 ? { st: 'moored' } : dk === 3 ? { st: 'off' } : dk === 4 ? { st: 'tugs' } : dk === 1 ? { st: 'approach' }
+        : dk === 5 ? { st: 'off', leg: 1 } : null;
+      // (Under way in harbour, the same engines and the same wheel as hers.)
+      if (ls.dock && own.dp) { ls.dock.pace = own.dp[0]; ls.dock.twist = own.dp[1]; ls.dock.wheel = own.dp[2]; }
       // An order given to her fleet from another ship of it: her helm and her
       // telegraph take it up, or her own prediction would steer against it.
       if ((own.fq || 0) !== (this.fleetSeq || 0)) {
@@ -5190,9 +5193,10 @@ export class Battle {
         case 'dock':
           if (ev.ship === this.shipId) {
             if (ev.st === 2) this.hud.ribbon('MADE FAST ALONGSIDE');
-            else if (ev.st === 1 && ev.tugs) this.hud.ribbon('TUGS ALONGSIDE');
+            else if (ev.st === 1 && ev.tugs) this.hud.ribbon('TUGS TAKING HER IN HAND');
+            else if (ev.st === 1 && ev.lines) this.hud.ribbon('STOPPED ABREAST OF HER BERTH: LINES ASHORE');
             else if (ev.st === 1) this.hud.ribbon('STANDING IN TO HARBOUR');
-            else if (ev.st === 3) this.hud.ribbon('TUGS TAKING HER OFF');
+            else if (ev.st === 3) this.hud.ribbon('LINES LET GO');
             else this.hud.ribbon('CAST OFF');
           }
           break;
@@ -10703,7 +10707,8 @@ export class Battle {
     if (!this.sunk) {
       ls.wayX = this.wayX ?? null;
       ls.wayZ = this.wayZ ?? null;
-      if (!steerToWaypoint(this.local, ls)) ls.rudderCmd = 0;
+      if (ls.dock && Number.isFinite(ls.dock.wheel)) ls.rudderCmd = ls.dock.wheel;
+      else if (!steerToWaypoint(this.local, ls)) ls.rudderCmd = 0;
       if (ls.wayX === null) { this.wayX = null; this.wayZ = null; }
     }
 
@@ -11165,6 +11170,7 @@ export class Battle {
     // What each ship sounds like this frame, for the audio to pick the nearest
     // of: how hard she is steaming, and whether she is going down.
     const heard = [];
+    this.lying = [];
     for (const s of a.ships) try {
       seen.add(s.i);
       const prev = b ? b.ships.find((x) => x.i === s.i) : null;
@@ -11313,6 +11319,7 @@ export class Battle {
         const lit = !s.a ? null : isSelf ? (this.sunk ? null : this.ownLamps()) : unpackLamps(s.lp);
         view.lamps.set(lit, dt, this.scene.scene.fog);
       }
+      if (s.a && (s.dk === 2 || s.dk === 3 || s.dk === 4)) this.lying.push({ id: s.i, view, state: s.dk, x: view.group.position.x, z: view.group.position.z });
       // And her screws, at the rate her speed sets.
       view.spinScrews(s.v, dt);
       // And her rudders, where her helm has them: ours off our own wheel.
@@ -11898,6 +11905,7 @@ export class Battle {
     // them as she actually has.
     this.scene.flights.begin(this.scene.camera, this.scene.renderer.domElement.height);
     this.scene.gunFlashes.begin();
+    try { this.scene.moorings.update(this.lying, dt); } catch (e) { this.fault('the moorings', e); }
     this.scene.planeFires.begin();
     // The moment the snapshot these were drawn from was taken (`a` is taken
     // for each flight's wing below).

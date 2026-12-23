@@ -35893,8 +35893,24 @@ check('a ship ordered into harbour is taken alongside, made good there, and cast
   s.hp = s.maxHp * 0.5;
   s.notch = 5;
   assert.ok(dockShip(state, s), 'she was refused a berth');
-  for (let i = 0; i < Math.round(400 / DT) && dockState(s) !== 2; i++) step(state, DT);
+  // On her own engines all the way: she is never moved but by steaming, and
+  // stops abreast of her berth, until her lines heave her in the last of it.
+  let glide = 0, stopped = null, fastest = 0;
+  for (let i = 0; i < Math.round(500 / DT) && dockState(s) !== 2; i++) {
+    const x = s.x, z = s.z;
+    step(state, DT);
+    const v = Math.hypot(s.x - x, s.z - z) / DT;
+    if (dockState(s) === 1 && s.dock.track) glide = Math.max(glide, v - Math.abs(s.speed));
+    if (dockState(s) === 4) {
+      if (!stopped) stopped = { v: Math.abs(s.speed), off: Math.hypot(s.x - s.dock.x, s.z - s.dock.z), along: Math.abs(angleDelta(s.heading, s.dock.heading)) };
+      fastest = Math.max(fastest, v);
+    }
+  }
   assert.equal(dockState(s), 2, 'she was never made fast');
+  assert.ok(glide < 1.5, `she was carried ${glide.toFixed(2)} m/s faster than she was steaming`);
+  assert.ok(stopped && stopped.v < 0.6, 'she did not stop abreast of her berth');
+  assert.ok(stopped.off < 60 && stopped.along < 0.2, `she stopped ${stopped.off.toFixed(0)} m off, ${stopped.along.toFixed(2)} round from her berth`);
+  assert.ok(fastest < 1.5, `she was hove in at ${fastest.toFixed(2)} m/s`);
   assert.ok(Math.hypot(s.x - s.dock.x, s.z - s.dock.z) < 1, 'she is not at her berth');
   const hp = s.hp;
   // Her client still sending the telegraph it had before is not an order.
@@ -35905,15 +35921,14 @@ check('a ship ordered into harbour is taken alongside, made good there, and cast
   assert.ok(Math.abs(s.speed) < 0.01, 'she moved while made fast');
   applyInput(s, { notch: 1 });
   applyInput(s, { notch: 4 });
-  // The tugs pull her straight off, out to where she can be swung clear of
-  // the quay, swing her bow out to sea, and let her go.
+  // Breasted off, then ahead on her own engines and round to seaward.
   let freed = -1;
-  for (let i = 0; i < Math.round(150 / DT) && freed < 0; i++) {
+  for (let i = 0; i < Math.round(250 / DT) && freed < 0; i++) {
     step(state, DT);
     if (dockState(s) === 0) freed = i * DT;
   }
   assert.ok(freed >= 0, 'ringing up did not cast her off');
-  assert.ok(Math.abs(angleDelta(s.heading, h.rot)) < 0.05, 'she was not let go pointing out to sea');
+  assert.ok(Math.abs(angleDelta(s.heading, h.rot)) < 0.9, 'she was not let go pointing out to sea');
   for (let i = 0; i < Math.round(30 / DT); i++) step(state, DT);
   assert.ok(s.speed > 1, 'she did not get under way');
   assert.ok(!s.aground && !s.stranded, 'she went aground going out');
@@ -35937,9 +35952,8 @@ check('every class of ship is taken into harbour and out again without touching 
       s.notch = 4;
       let touched = false;
       assert.ok(dockShip(state, s), `the ${cls} was refused a berth`);
-      for (let i = 0; i < Math.round(500 / DT) && dockState(s) !== 2; i++) {
-        step(state, DT);
-        if (state.events.some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
+      for (let i = 0; i < Math.round(900 / DT) && dockState(s) !== 2; i++) {
+        if (step(state, DT).some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
       }
       assert.equal(dockState(s), 2, `the ${cls} was never made fast (${a})`);
       assert.ok(!touched, `the ${cls} touched the ground on her way in (${a})`);
@@ -35950,9 +35964,8 @@ check('every class of ship is taken into harbour and out again without touching 
         assert.equal(dockState(s), 3, `the ${cls} was let go at the quay`);
         s.notch = 3;
       }
-      for (let i = 0; i < Math.round(200 / DT); i++) {
-        step(state, DT);
-        if (state.events.some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
+      for (let i = 0; i < Math.round(420 / DT); i++) {
+        if (step(state, DT).some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
       }
       assert.equal(dockState(s), 0, `the ${cls} was never let go (${a})`);
       assert.ok(!touched && !s.stranded, `the ${cls} went aground going out (${a})`);
