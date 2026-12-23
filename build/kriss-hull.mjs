@@ -2269,7 +2269,7 @@ export async function prepare(cfg) {
   // pair the one that ranks lower (her deck's own paint, `cfg.deckPaints[0]`,
   // ranks first, then the bigger face) is given points of its own and stood
   // `lift` metres (2 cm: her points are kept to the centimetre) off it, up
-  // if it lies flat, else out along its face, once more for each face it lies on.
+  // if it lies flat, else out along its face.
   if (cfg.unfight) {
     const LIFT = cfg.unfight.lift ?? 0.02, TOL = cfg.unfight.tol ?? 0.006;
     const P = model.P, T = model.T, UV = model.UV, DECK_PI = PI[(cfg.deckPaints || [])[0]];
@@ -2342,7 +2342,7 @@ export async function prepare(cfg) {
       base.add(top === s ? t : s);
     }
     // A plate goes up whole: every face of it, joined corner to corner in its
-    // plane, by as much as the most any face of it needs (lifted alone, a
+    // plane, by one lift (lifted alone, a
     // face left a slit at its edge the deck under it showed through), but
     // never the faces it lies on.
     {
@@ -2363,7 +2363,11 @@ export async function prepare(cfg) {
             done.add(u); comp.push(u); stack.push(u);
           }
         }
-        const k = Math.max(...comp.map((t) => under.get(t) || 0));
+        // One lift, however many faces it lies on: by their number (as it was
+        // until 23 Dec 2026) the bare backs of the California's planked decks,
+        // one sheet over 145 small faces, went up 2.9 m and hung over her
+        // forecastle, through her turret.
+        const k = 1;
         for (const t of comp) under.set(t, k);
       }
     }

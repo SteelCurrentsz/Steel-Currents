@@ -1925,6 +1925,14 @@ The recipe, per ship:
   middle.
 - An armour deck (`armour.deck`) above her weather deck lies on her planking as
   a grey sheet (the Wichita's, 5.8 for 5.3).
+- California (23 Dec 2026): `unfight` (kriss-hull) lifted a plate 2 cm for
+  every face it lay on, so the bare backs of her planked decks (the model's
+  default material, one sheet over 145 faces) went up to 2.9 m: a grey sheet
+  hung over her starboard forecastle, through No.1, and her port deck was grey
+  over its teak. One lift a plate now; the backs lying on planking are out of
+  her data, every other plate is back at 2 cm. Her bulges' missing top plates
+  are in her data and the `lining` that hid them is gone from tennessee.js.
+- `restore-lost` leaves out dense specks (`DENSE`: insulators, chain links).
 - `add-post` stands a post the model leaves out: the King George V's and the
   Lion's lower mainmasts (their topmasts hung in the air), the Nagato's.
   `drop-bits` also moves a run (three more numbers); `mend-gun` takes `runs`.

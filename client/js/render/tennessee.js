@@ -23,11 +23,10 @@ const SHIP = krissShip({
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes; and, as her model's bulges are open shells (the port
-  // one with plates left out), a lining inside them in her plating's grey
-  // (`lining`, krissShip.js), so no gap looks into her.
-  armour: { citadel: [-62, 52], deck: 5.0, foot: -3.6, inset: 0.5, barbette: 5.6,
-    lining: { y: [1.2, 5.4], z: [-82, 72], inset: 0.2, paint: 'hullGrey' } },
+  // and her barbettes. (The plates her model leaves out of her bulges are in
+  // her hull data now, so the lining that hid them, and stood out through the
+  // tops of her bulges, is gone: 23 Dec 2026.)
+  armour: { citadel: [-62, 52], deck: 5.0, foot: -3.6, inset: 0.5, barbette: 5.6 },
   paints: { ...SATSUMA_GEAR, hullGrey: 0x6b6d73 },
   // Her insides held inside her plating as she is drawn (bottomHold.js): at
   // her fine bow and her stern her lines read wider than her plating near her
