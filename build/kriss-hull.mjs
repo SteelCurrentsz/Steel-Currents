@@ -1685,11 +1685,27 @@ export async function prepare(cfg) {
   // a mounting stays with the mounting, which trains.
   const CARDS = [];
   const CARD_WIRES = [];
+  // AUTOCARDS=1: every face whose own picture is mostly clear (a rail, a net,
+  // a grating painted on a strip) goes to her cards; CARDOUT=file writes the
+  // strips. build/cut-cards.mjs puts them into a hull already mended by hand.
+  const clearFace = new Set();
+  if (process.env.AUTOCARDS && !cfg.cards) {
+    const sharp = require('sharp'), pics = new Map();
+    const pic = async (mi) => { if (pics.has(mi)) return pics.get(mi); const mat = j.materials?.[mi] || {}; let a = null;
+      if (mat.alphaMode === 'BLEND' || mat.alphaMode === 'MASK') { const sg = (mat.extensions && mat.extensions.KHR_materials_pbrSpecularGlossiness) || {}, tx = (mat.pbrMetallicRoughness || {}).baseColorTexture || sg.diffuseTexture, fc = (sg.diffuseFactor || (mat.pbrMetallicRoughness || {}).baseColorFactor || [1, 1, 1, 1])[3] ?? 1;
+        if (tx && fc > 0.5) { const img = j.images[j.textures[tx.index].source]; const { data, info } = await sharp(Buffer.from(model.views[img.bufferView])).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); a = { data, w: info.width, h: info.height }; } }
+      pics.set(mi, a); return a; };
+    const by = {};
+    for (let t = 0; t < model.T.length / 3; t++) { const a = await pic(model.M[t]); if (!a || kindOf.has(t) || NOT_HERS.has(t)) continue; const U = model.UV, q = [0, 1, 2].map((k) => model.T[t * 3 + k] * 2); let on = 0, n = 0;
+      for (let i = 0; i <= 14; i++) for (let k = 0; k <= 14 - i; k++) { const w = [(i + 0.33) / 15, (k + 0.33) / 15]; w.push(1 - w[0] - w[1]); const u = w[0] * U[q[0]] + w[1] * U[q[1]] + w[2] * U[q[2]], v = w[0] * U[q[0] + 1] + w[1] * U[q[1] + 1] + w[2] * U[q[2] + 1]; const x = Math.floor((((u % 1) + 1) % 1) * a.w) % a.w, y = Math.floor((((v % 1) + 1) % 1) * a.h) % a.h; n++; if (a.data[(y * a.w + x) * 4 + 3] > 115) on++; }
+      const r = by[model.L[t]] || (by[model.L[t]] = [0, 0]); r[1]++; if (on / n < 0.75) { clearFace.add(t); r[0]++; } }
+    if (clearFace.size) { cfg.cards = { nodes: [] }; console.log('AUTOCARDS', clearFace.size, JSON.stringify(by)); }
+  }
   if (cfg.cards) {
     const want = new Set(cfg.cards.nodes);
     const byMat = new Map();
     for (let t = 0; t < model.T.length / 3; t++) {
-      if (!want.has(model.L[t]) || kindOf.has(t) || NOT_HERS.has(t)) continue;
+      if ((!want.has(model.L[t]) && !clearFace.has(t)) || kindOf.has(t) || NOT_HERS.has(t)) continue;
       const mat = model.M[t];
       let c = byMat.get(mat);
       if (!c) byMat.set(mat, c = { at: new Map(), P: [], UV: [], I: [] });
@@ -1710,7 +1726,7 @@ export async function prepare(cfg) {
     // runs long and high (an aerial) is a wire painted on a strip: seen from
     // anywhere but square on, a few dashes in the sky. It comes off the card
     // and is drawn as a wire, a tube along the strip's middle (tubeWires).
-    if (cfg.wireTubes || cfg.noWires) for (const c of byMat.values()) {
+    if ((cfg.wireTubes || cfg.noWires) && !clearFace.size) for (const c of byMat.values()) {
       const n = c.P.length / 3, up = new Int32Array(n).map((_, i) => i);
       const find = (x) => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
       for (let i = 0; i < c.I.length; i += 3) { up[find(c.I[i + 1])] = find(c.I[i]); up[find(c.I[i + 2])] = find(c.I[i]); }
@@ -1749,6 +1765,7 @@ export async function prepare(cfg) {
       if (drop.size) { const I = []; for (let i = 0; i < c.I.length; i += 3) if (!drop.has(i)) I.push(c.I[i], c.I[i + 1], c.I[i + 2]); c.I = I; }
     }
     if (CARD_WIRES.length) console.log(`cards: ${CARD_WIRES.length} wires painted on strips, drawn as wires`);
+    if (process.env.CARDOUT) { const st = []; for (const t of clearFace) for (let k = 0; k < 3; k++) { const v = model.T[t * 3 + k] * 3; st.push(+model.P[v].toFixed(3), +model.P[v + 1].toFixed(3), +model.P[v + 2].toFixed(3)); } require('fs').writeFileSync(process.env.CARDOUT, JSON.stringify({ strips: st, wires: CARD_WIRES })); }
     for (const [mat, c] of byMat) {
       const m = j.materials[mat] || {};
       const sg = m.extensions && m.extensions.KHR_materials_pbrSpecularGlossiness;

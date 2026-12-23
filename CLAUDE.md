@@ -1949,6 +1949,20 @@ The recipe, per ship:
   .50), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
   (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
   rafts, the Kitakami's telescopes) were given back to the hull.
+- Railings, nets and gratings a model paints on see-through strips were built
+  as solid steel bands on some forty ships. `AUTOCARDS=1 FINE=1 CARDOUT=<json>`
+  on a prepare script builds the ship with them as `CARDS`, and
+  `build/cut-cards.mjs` puts them into a hull already mended by hand: the solid
+  strips off, plain lines strung as 2 cm wires (`lines`), the rest cut out by
+  the picture's own alpha (white, none of the game's paint), and the rail's
+  posts back. `render/cards.js` draws them, for krissShip and carrier.js alike.
+- `teak-bits` paints planking off lids, slats, capstans and narrow strakes;
+  `wall-feet` carries a wall that stops short of the deck down to it (the
+  Hannover); `rig-ship` strings a list of lines as wires (the Scharnhorst).
+- The Mutsu's `deepscan` shows sky through her bottom: a fault of the software
+  renderer (rays all meet plating). Her waist casemates have a backing plate.
+- The Illustrious's two port pom-pom tubs had lost their bulwarks in the
+  model's own compression; they are built again round the platform's edge.
 - Left as they were: about 330 guns the models draw that are not in the
   ships' batteries (scenery), and main or secondary turrets whose model has
   another number of barrels than the class: Sevastopol, Condé, Napoli,
