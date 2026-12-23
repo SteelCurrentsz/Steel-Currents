@@ -2466,7 +2466,7 @@ export async function prepare(cfg) {
   function reduce(m, target, error, flags = [], pinned = null) {
     const w = weldPainted(m);
     // Her model exactly as drawn: nothing thinned out of it unless a ship asks.
-    const ratio = cfg.decimate ? Math.min(1, target / (w.T.length / 3)) : 1;
+    const ratio = cfg.decimate && !(process.env.FINE && m.T.length / 3 > 40000) ? Math.min(1, target / (w.T.length / 3)) : 1;
     let lock = null;
     if (pinned || cfg.lockSeams) {
       lock = new Uint8Array(w.P.length / 3);

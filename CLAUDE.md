@@ -1899,6 +1899,13 @@ The recipe, per ship:
   trains, green lifts, grey is hull, red muzzles), `looks.mjs` (lit shots),
   `ring-audit`, `bore-audit`, `seams-audit`, `stuck-audit`, `muzzle-audit`.
 - `build/ring-seats.json` holds the seats moved, read by kriss-hull.
+- `refine-parts` puts back what thinning folded (the Hood's conning tower, 150
+  or so runs a ship on the worst): build the ship with `FINE=1` (kriss-hull
+  then thins no big mesh) in another worktree, and only the pieces standing a
+  hand or more off that build are swapped in.
+- `add-post` stands a post the model leaves out: the King George V's and the
+  Lion's lower mainmasts (their topmasts hung in the air).
+  `drop-bits` also moves a run (three more numbers); `mend-gun` takes `runs`.
 - Torpedo banks: a tube's mouth is its spoon end, away from the breech gear.
   Fourteen ships' banks fired from their breeches until they were turned.
   A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
