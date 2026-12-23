@@ -15951,7 +15951,7 @@ check('a bomber carries her weapon, and it comes out of her when she drops', () 
   for (const [kind, names] of Object.entries(want)) {
     // Her dive brakes are a check of their own; see the one on her wings. And
     // a wheel well does not move: it is only there while the leg is out of it.
-    const parts = (models[kind].parts || []).filter((q) => !q.brake && !q.well).map((q) => q.name).sort();
+    const parts = (models[kind].parts || []).filter((q) => !q.brake && !q.well && !q.stay).map((q) => q.name).sort();
     assert.deepEqual(parts, [...names].sort(),
       `the ${kind} has moving parts ${parts.join(', ') || '(none)'}`);
     for (const q of models[kind].parts) {
@@ -16149,7 +16149,7 @@ check('the doors actually swing and the weapon actually leaves', () => {
   const bat = fl.batches.avenger;
   // Her airscrew, her two doors, her fish, her ball turret and her three legs,
   // besides her air brakes and the wells her wheels leave.
-  const works = bat.parts.filter((q) => !q.spec.brake && !q.spec.well).length;
+  const works = bat.parts.filter((q) => !q.spec.brake && !q.spec.well && !q.spec.stay).length;
   assert.equal(works, 8, `an Avenger has ${works} moving parts`);
   const readAt = (trim) => {
     fl.begin();
@@ -16388,6 +16388,7 @@ check('her undercarriage goes up into her and stays there', () => {
     suisei: (g) => pkSuisei(g, 0, 0, 0, 0, false, {}),
     b5n: (g) => pkB5n(g, 0, 0, 0, 0, false, {}),
   };
+  for (const k of ['tenzan', 'seafire', 'firefly', 'ln401', 're2001', 'mitchell']) builders[k] = (g) => { const p = kitModel(k); g.add(p); return p; };
   for (const [kind, build] of Object.entries(builders)) {
     const g = new THREE.Group();
     const p = build(g);
@@ -16396,7 +16397,7 @@ check('her undercarriage goes up into her and stays there', () => {
     g.updateMatrixWorld(true);
     const legs = [];
     p.traverse((o) => { if (o.userData.legFoot) legs.push(o.isMesh ? o.parent : o); });
-    assert.ok(legs.length >= 3, `a ${kind} has ${legs.length} legs`);
+    assert.ok(legs.length >= 2, `a ${kind} has ${legs.length} legs`);
     const isLeg = (o) => { for (let n = o; n; n = n.parent) if (legs.includes(n) || legs.includes(n.parent)) return true; return false; };
     const shown = (o) => { for (let n = o; n; n = n.parent) if (n.visible === false) return false; return true; };
     const skin = [];
@@ -16427,7 +16428,14 @@ check('her undercarriage goes up into her and stays there', () => {
     assert.ok(worst < 0.12, `a ${kind}'s legs stand ${worst.toFixed(2)} m through the top of her`);
     // And up, the doors shut on them.
     p.userData.gear(1);
-    assert.ok(legs.every((l) => !shown(l)), `a ${kind}'s legs are still showing with her gear up`);
+    // -- but a Wildcat's lie in her sides and an LN.401's in the tails of
+    // their fairings, seen: up close under her, clear of the deck.
+    if (KIT[kind] && KIT[kind].parts.some((q) => q.stow)) {
+      g.updateMatrixWorld(true);
+      const b = new THREE.Box3();
+      for (const l of legs) b.expandByObject(l, true);
+      assert.ok(b.min.y > 0.45, `a ${kind}'s wheels hang ${b.min.y.toFixed(2)} m up with her gear up`);
+    } else assert.ok(legs.every((l) => !shown(l)), `a ${kind}'s legs are still showing with her gear up`);
     // And down again, all of them.
     p.userData.gear(0);
     assert.ok(legs.every((l) => shown(l)), `a ${kind} landed with a leg still up`);
@@ -25342,7 +25350,7 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
   assert.equal(SHIP_CLASSES.enterprise.planes.types.fighter, 'hellcat', 'the Enterprise does not fly Hellcats');
   assert.equal(typeOf(null, 'fighter'), 'hellcat', 'a carrier fighter is not an F6F');
   const models = flightModels();
-  const gear = (k) => models[k].parts.filter((q) => q.gear && !q.well).map((q) => q.name).sort();
+  const gear = (k) => models[k].parts.filter((q) => q.gear && !q.well && !q.stay).map((q) => q.name).sort();
   const h = models.hellcat, d = models.dauntless, a = models.avenger;
   assert.deepEqual(gear('hellcat'), ['gearL', 'gearR', 'gearT'], 'the Hellcat cannot raise her legs');
   assert.ok(!h.parts.some((q) => q.fall), 'the Hellcat drops something');

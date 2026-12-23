@@ -238,7 +238,6 @@ class Plane:
         if s.hi:
             fw = A([0, 0, float(link)]); p, q0, r_ = at(slide)+fw*rk, at((slide+.97)/2)+fw*rk*3.1, at(.93)+fw*rk*.8; g(beam(p, q0, (0, 1, link), .050, .014)); g(beam(q0, r_, (0, -1, link), .042, .014)); g(tube([q0-[.035, 0, 0], q0+[.035, 0, 0]], .012, 8), 'metal', 7)
             g(tube([at(.08)-fw*rk*1.15, at(slide*.85)-fw*rk*1.2, at(slide+.04)-fw*rk*1.9, at(.80)-fw*rk*1.6, at(.94)-fw*rk*.7], .007, 6), 'tyre', 6)
-            for b in braces: g(tube([A(b[0], float), at(b[1])], b[2] if len(b) > 2 else .022, 8))
         if door:
             dx = hip[0]+door['x']; R_ = door.get('R', 0); hw = door.get('w', .11); xc = lambda y: hip[2]+(wh[2]-hip[2])*(y-hip[1])/(wh[1]-hip[1]); ty = door['top']; cut = door.get('cut', -.6)
             if R_:
@@ -249,6 +248,10 @@ class Plane:
             if s.hi:
                 for t in (.22, .50, .90): g(tube([at(t), (dx, at(t)[1], at(t)[2])], .012, 6))
         axis = unit(A(axis, float)); s.move(name+'R', pair='gear', kind='gear', at=hip.tolist(), axis=axis.tolist(), up=up, stow=stow)
+        for b, nm in zip(braces, ('S', 'U')):       # a stay on a hinge of its own in the wing: stiff with the leg, its head came up through the top of her
+            top, foot = A(b[0], float), at(b[1]); v = foot-top; k_ = next((t for t in np.linspace(0, PI, 181) if (rot(axis, math.copysign(t, up)) @ v)[1] > -.04), PI/2); q = name+nm+'R'
+            if s.hi: s.h(tube([top, foot], b[2] if len(b) > 2 else .022, 8), sw, q, 38)
+            s.move(q, pair='gear', kind='gear', at=top.tolist(), axis=axis.tolist(), up=math.copysign(k_, up), stow=stow, stay=True)
         if well and s.hi:
             M = rot(axis, up); f = lambda p: hip+M @ (A(p, float)-hip); c = f(wh); print(name, 'wheel goes to', c.round(2), 'ahead of it', round(float(wing.le(c[0]))-c[2]-r, 2), 'to the leading edge') if wing else 0; rr = r+.03; hz = f(at(.02)); surf = well.get('surf', wing); side = -1; v = A([c[0]-hz[0], c[2]-hz[2]]); L = np.linalg.norm(v); v = v/L; q = A([-v[1], v[0]]); hw = well.get('w', .115); a0 = math.asin(min(1, hw/rr)); an = np.linspace(PI+a0, -PI+PI*2-a0+PI, 24)
             ring = [A([c[0], c[2]])+rr*(math.cos(t)*v+math.sin(t)*q) for t in np.linspace(PI-a0, -PI+a0, 24)]; h0 = A([hz[0], hz[2]])-v*.06; poly = [tuple(h0+q*hw)]+[tuple(p) for p in ring]+[tuple(h0-q*hw)]

@@ -244,8 +244,8 @@ export function segGone(name, cut) {
   switch (name) {
     case 'tail': case 'gearT': return (cut & (CUT.tail | CUT.aft)) !== 0;
     case 'tailL': case 'tailR': case 'aft': return sectionGone(name, cut);
-    case 'wingInL': case 'gearL': return (cut & CUT.wingInL) !== 0;
-    case 'wingInR': case 'gearR': return (cut & CUT.wingInR) !== 0;
+    case 'wingInL': case 'gearL': case 'gearSL': case 'gearUL': return (cut & CUT.wingInL) !== 0;
+    case 'wingInR': case 'gearR': case 'gearSR': case 'gearUR': return (cut & CUT.wingInR) !== 0;
     case 'wingOutL': return (cut & (CUT.wingOutL | CUT.wingInL)) !== 0;
     case 'wingOutR': return (cut & (CUT.wingOutR | CUT.wingInR)) !== 0;
     case 'prop': return (cut & CUT.prop) !== 0;

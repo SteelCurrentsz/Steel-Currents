@@ -206,7 +206,7 @@ export function kitModel(kind, opts = {}) {
       else if (q.kind === 'gear') {
         const l = hinged(q);
         legs.push(l);
-        l.turn.children[0].userData.legFoot = { x: q.at[0], z: q.at[2], skin: q.at[1], top: q.at[1] };
+        if (!q.stay) l.turn.children[0].userData.legFoot = { x: q.at[0], z: q.at[2], skin: q.at[1], top: q.at[1] };
       } else if (q.kind === 'well') wells.push(onPanel(q));
       else if (q.kind === 'gun') {
         p.userData.gun = hinged(q).turn;
@@ -266,7 +266,7 @@ export function kitFlightParts(kind, disc, discMat) {
       Object.assign(s, { seg: q.seg || 'body', ...(q.load ? { load: q.load, loads: q.loads } : {}) }, q.load === 'rockets' ? { fired: true } : { fall: true });
     }
     else if (q.kind === 'gun') Object.assign(s, { axis: 'y', turret: true });
-    else if (q.kind === 'gear') Object.assign(s, { open: q.up, gear: true, stow: !!q.stow, tuck: q.tuck || 0, slide: q.slide || 0 });
+    else if (q.kind === 'gear') Object.assign(s, { open: q.up, gear: true, stay: !!q.stay, stow: !!q.stow, tuck: q.tuck || 0, slide: q.slide || 0 });
     else if (q.kind === 'well') Object.assign(s, { at: new THREE.Vector3(), rot: new THREE.Quaternion(), seg: q.seg, well: true, gear: true });
     else if (q.kind === 'brake') Object.assign(s, { open: q.open, seg: q.seg, brake: true, always: true });
     parts.push(s);
