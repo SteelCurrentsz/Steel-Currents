@@ -20,10 +20,11 @@ try {
   const W = +(q.get('w') || 520), H = +(q.get('h') || 340);
   const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   R.setSize(W * views.length, H * loads.length, false); document.body.appendChild(R.domElement); R.setScissorTest(true);
+  await new Promise((r) => setTimeout(r, 1500));      // her skin is a picture, and has to load
   const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 48), W / H, 0.1, 500);
   loads.forEach((load, j) => views.forEach(([az, el, d, ly, lz], i) => {
     F.begin();
-    F.add('fighter', 0, 0, 0, 0, 0, 0, 1, -1, type, { bay: +(q.get('bay') || 0), fall: null, gone: q.get('gone') === '1', hold: 0, prop: 0, gear: 1, load,
+    F.add('fighter', 0, 0, 0, 0, 0, 0, 1, -1, type, { bay: +(q.get('bay') || 0), brake: +(q.get('brake') || 0), fall: null, gone: q.get('gone') === '1', hold: 0, prop: 0, gear: 1, load,
       standoff: q.get('standoff'), fired: JSON.parse(q.get('fired') || 'null') });
     F.end();
     const a = az * Math.PI / 180, e = el * Math.PI / 180;

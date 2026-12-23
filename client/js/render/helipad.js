@@ -9,7 +9,7 @@
 // moment her wheels are on it she is the machine on the pad again, her rotors
 // running down.
 import { dressStores } from './airStores.js';
-import { navalAirModel, navalAirReady } from './navalAirModel.js';
+import { kitModel, kitReady } from './kitPlane.js';
 
 /** How long she takes to go straight up from the spot to her hover. */
 const RISE_T = 3.2;
@@ -33,8 +33,8 @@ const STANDOFF = { ka27: 'kh25' };
 export function fitHelipad(g, { pad, kind }) {
   const deck = { body: null, t0: 0, plan: 'parked', dur: 0, aloft: false, lastT: null };
   const build = () => {
-    if (deck.body || !navalAirReady()) return deck.body;
-    const p = navalAirModel(kind, { solidGlass: true });
+    if (deck.body || !kitReady(kind)) return deck.body;
+    const p = kitModel(kind);
     p.userData.gear(0);
     p.position.set(pad.x, pad.y, pad.z);
     p.visible = !deck.aloft;

@@ -5,10 +5,6 @@
 // batch for every aeroplane in the sky, so a sky full of loaded Hornets is a
 // dozen draw calls. A round is left out as soon as the wire says it has gone,
 // and the missile in the air starts from that very station.
-//
-// Also what her model wants doing to it first: the Rafale's comes with an
-// Exocet and six missiles moulded on, which stood there whatever she carried
-// and however many she had fired; and the F-35C's belly is cut for her bays.
 import * as THREE from '../../../vendor/three.module.js';
 import { stationsOf } from '../../../shared/airstores.js';
 import { MISSILE_CODE } from '../../../shared/sim.js';
@@ -112,6 +108,10 @@ export function planOf(type, load, standoff = null) {
     out = [];
     const count = {}, arms = new Set();
     for (const [k0, x, y, z, top] of L) {
+      if (k0 === 'rack') {
+        out.push({ kind: 'pylon', n: -1, x, y, z, at: new THREE.Matrix4().makeScale(0.46, 0.07, 1.2).setPosition(x, y, z) });
+        continue;
+      }
       // Two ships' Kamovs call different missiles their anti-ship load.
       const kind = standoff && k0 === 'kh35' ? standoff : k0;
       const n = (count[kind] = (count[kind] ?? -1) + 1);
@@ -134,7 +134,7 @@ export function planOf(type, load, standoff = null) {
   return out;
 }
 /** How far out a helicopter's side is where her arm leaves it. */
-const ARMS = { ka27: 0.85, sh60: 0.9, nh90: 1.2 };
+const ARMS = { ka27: 0.85 };
 
 /** What is drawn at a station: the round, what is left of its tube, or nothing. */
 function shown(s, fired, dropped) {
@@ -198,156 +198,23 @@ export class HungStores {
 export function dressStores(p, type, load, standoff = null) {
   const had = p.userData.hung;
   if (had && had.userData.load === `${load}:${standoff}`) return;
-  if (had) p.remove(had);
+  if (had) { p.remove(had); for (const m of had.userData.away) m.removeFromParent(); }
   p.userData.hung = null;
   const plan = load ? planOf(type, load, standoff) : null;
   if (!plan) return;
-  const g = new THREE.Group();
+  const g = new THREE.Group(), away = g.userData.away = [];
   g.userData.load = `${load}:${standoff}`;
   for (const s of plan) {
     const m = new THREE.Mesh(geometryOf(s.kind), material());
     m.matrixAutoUpdate = false;
     m.matrix.copy(s.at);
-    g.add(m);
+    // Under a panel that folds, it folds with her wing.
+    const on = p.userData.panelAt ? p.userData.panelAt(s.x) : p;
+    if (on === p) { g.add(m); continue; }
+    m.matrix.premultiply(new THREE.Matrix4().makeTranslation(-on.position.x, -on.position.y, -on.position.z));
+    on.add(m);
+    away.push(m);
   }
   p.add(g);
   p.userData.hung = g;
-}
-
-// ---------------------------------------------------------------- her model
-
-/** The Rafale's moulded-on weapons, by the boxes their pieces lie in, a side at a time: [x0, x1, y0, y1, z0, z1]. */
-const MOULDED = {
-  rafale: [[-0.75, 0.75, -0.3, 1.03, -3.6, 1.3], [2.6, 3.25, 0.55, 1.05, -3.5, -0.2], [5.2, 5.85, 0.7, 1.35, -5.5, -2.1]],
-};
-
-/** Take whole connected pieces of `geo` lying inside any of her boxes, either side, off her. */
-export function stripMoulded(kind, geo) {
-  const boxes = MOULDED[kind];
-  if (!boxes) return geo;
-  const P = geo.attributes.position, I = geo.index;
-  const ids = new Map(), par = [];
-  const find = (i) => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
-  const id = (i) => {
-    const k = `${Math.round(P.getX(i) * 500)},${Math.round(P.getY(i) * 500)},${Math.round(P.getZ(i) * 500)}`;
-    let v = ids.get(k);
-    if (v === undefined) { v = par.length; par.push(v); ids.set(k, v); }
-    return v;
-  };
-  const n = (I ? I.count : P.count) / 3, vert = (i) => (I ? I.getX(i) : i);
-  const tri = [];
-  for (let t = 0; t < n; t++) {
-    const v = [0, 1, 2].map((j) => id(vert(t * 3 + j)));
-    par[find(v[0])] = find(v[1]); par[find(v[1])] = find(v[2]);
-    tri.push(v[0]);
-  }
-  const out = new Map();
-  const inside = (i) => {
-    const x = Math.abs(P.getX(i)), y = P.getY(i), z = P.getZ(i);
-    let hit = 0;
-    boxes.forEach((b, k) => { if (x >= Math.max(0, b[0]) - 1e-6 && x <= b[1] && y >= b[2] && y <= b[3] && z >= b[4] && z <= b[5]) hit |= 1 << k; });
-    return hit;
-  };
-  for (let t = 0; t < n; t++) {
-    const r = find(tri[t]);
-    let m = out.has(r) ? out.get(r) : -1;
-    for (let j = 0; j < 3 && m; j++) m &= inside(vert(t * 3 + j));
-    out.set(r, m);
-  }
-  const keep = [];
-  for (let t = 0; t < n; t++) if (!out.get(find(tri[t]))) for (let j = 0; j < 3; j++) keep.push(vert(t * 3 + j));
-  const g = geo.clone();
-  g.setIndex(keep);
-  g.userData = geo.userData;
-  return g;
-}
-
-/** The F-35C's two weapons bays: across, along, how deep the door skin may lie, and the roof over them. */
-const BAY = { x0: 0.44, x1: 1.32, z0: -1.95, z1: 1.95, skin: 0.62, roof: 0.98 };
-
-/**
- * Cut her bays out of her belly. Gives her skin less the doors, the bay's own
- * walls, and four doors, each about its hinge: `{ skin, well, doors: [{ geo,
- * at, side }] }`.
- */
-export function cutBays(geo) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  const names = Object.keys(g.attributes);
-  const size = names.map((k) => g.attributes[k].itemSize);
-  const n = g.attributes.position.count;
-  const read = (i) => names.map((k, a) => Array.from({ length: size[a] }, (_, j) => g.attributes[k].getComponent(i, j)));
-  const pi = names.indexOf('position');
-  const mix = (a, b, t) => a.map((c, k) => c.map((v, j) => v + (b[k][j] - v) * t));
-  const split = (poly, ax, at, up) => {
-    const on = [], off = [];
-    const d = (v) => (up ? 1 : -1) * (v[pi][ax] - at);
-    for (let i = 0; i < poly.length; i++) {
-      const a = poly[i], b = poly[(i + 1) % poly.length], da = d(a), db = d(b);
-      (da >= 0 ? on : off).push(a);
-      if ((da > 0 && db < 0) || (da < 0 && db > 0)) { const m = mix(a, b, da / (da - db)); on.push(m); off.push(m); }
-    }
-    return [on.length > 2 ? on : null, off.length > 2 ? off : null];
-  };
-  const skin = [], doors = [[], [], [], []];
-  const put = (to, poly) => { for (let i = 2; i < poly.length; i++) to.push(poly[0], poly[i - 1], poly[i]); };
-  const xm = (BAY.x0 + BAY.x1) / 2;
-  for (let i = 0; i < n; i += 3) {
-    const T = [read(i), read(i + 1), read(i + 2)];
-    const X = T.map((v) => v[pi][0]), Y = T.map((v) => v[pi][1]), Z = T.map((v) => v[pi][2]);
-    const ny = (Z[1] - Z[0]) * (X[2] - X[0]) - (X[1] - X[0]) * (Z[2] - Z[0]);
-    const s = X[0] + X[1] + X[2] > 0 ? 1 : -1;
-    const ax = X.map((x) => x * s);
-    if (Math.min(...Y) > BAY.roof || Math.max(...Y) > BAY.roof + 0.25 || Math.max(...ax) < BAY.x0 || Math.min(...ax) > BAY.x1 || Math.max(...Z) < BAY.z0 || Math.min(...Z) > BAY.z1) { skin.push(...T); continue; }
-    let p = T, off;
-    for (const [a, at, up] of [[2, BAY.z0, true], [2, BAY.z1, false], [0, s * BAY.x0, s > 0], [0, s * BAY.x1, s < 0]]) {
-      if (!p) break;
-      [p, off] = split(p, a, at, up);
-      if (off) put(skin, off);
-    }
-    // Only her belly is door; whatever the model draws inside goes, for the bay.
-    if (!p || ny > 0 || Math.max(...Y) > BAY.skin) continue;
-    const [far, near] = split(p, 0, s * xm, s > 0);
-    if (near) put(doors[s > 0 ? 0 : 2], near);
-    if (far) put(doors[s > 0 ? 1 : 3], far);
-  }
-  const make = (vs, off = [0, 0, 0]) => {
-    const o = new THREE.BufferGeometry();
-    names.forEach((k, a) => o.setAttribute(k, new THREE.Float32BufferAttribute(vs.flatMap((v) => (a === pi ? v[a].map((c, j) => c - off[j]) : v[a])), size[a])));
-    return o;
-  };
-  const hinge = (vs, x) => {
-    // The height of the skin along the hinge line.
-    let y = 0, w = 0;
-    for (const v of vs) if (Math.abs(Math.abs(v[pi][0]) - x) < 0.03) { y += v[pi][1]; w++; }
-    return w ? y / w : 0.3;
-  };
-  const list = doors.map((vs, i) => {
-    const s = i < 2 ? 1 : -1, x = i % 2 ? BAY.x1 : BAY.x0;
-    const at = [s * x, hinge(vs, x), 0];
-    return { geo: make(vs, at), at, side: s * (i % 2 ? -1 : 1), n: vs.length / 3 };
-  });
-  // The bays themselves: four walls and a roof each, in the white primer they are kept in.
-  const wall = [];
-  const c = [0.42, 0.43, 0.42], c2 = [0.3, 0.31, 0.3];
-  // Wound to face into her bay: a face's back is drawn as the inside of her skin.
-  const quad = (a, b, d, e, col, to) => wall.push([(() => {
-    const u = b.map((v, j) => v - a[j]), w = d.map((v, j) => v - a[j]);
-    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    if (n[0] * (to[0] - a[0]) + n[1] * (to[1] - a[1]) + n[2] * (to[2] - a[2]) < 0) [b, e] = [e, b];
-    const q = new THREE.BufferGeometry();
-    q.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...d, ...a, ...d, ...e], 3));
-    q.computeVertexNormals();
-    return q;
-  })(), col]);
-  for (const s of [1, -1]) {
-    const a = s * BAY.x0, b = s * BAY.x1, y0 = 0.3, y1 = BAY.roof, { z0, z1 } = BAY;
-    const to = [(a + b) / 2, 0.6, 0];
-    quad([a, y1, z0], [b, y1, z0], [b, y1, z1], [a, y1, z1], c2, to);
-    quad([a, y0, z0], [a, y0, z1], [a, y1, z1], [a, y1, z0], c, to);
-    quad([b, y0 + 0.05, z0], [b, y0 + 0.05, z1], [b, y1, z1], [b, y1, z0], c, to);
-    for (const z of [z0, z1]) quad([a, y0, z], [b, y0 + 0.05, z], [b, y1, z], [a, y1, z], c, to);
-  }
-  // And between them, behind her keel's own joints.
-  quad([-BAY.x0, 0.5, BAY.z0], [BAY.x0, 0.5, BAY.z0], [BAY.x0, 0.5, BAY.z1], [-BAY.x0, 0.5, BAY.z1], [0.2, 0.2, 0.2], [0, 0, 0]);
-  return { skin: make(skin), well: weld(wall), doors: list, wellMat: material() };
 }

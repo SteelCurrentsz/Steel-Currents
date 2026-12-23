@@ -44,7 +44,6 @@ import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.
 import { airman } from './airman.js';
 import { buildInterior } from './bomberInterior.js';
 import { CREW_FITS, GUNNER_FITS } from './crewFits.js';
-import { navalAirModel } from './navalAirModel.js';
 import { bombMesh } from './bombModel.js';
 import { hangA10Stores } from './a10Stores.js';
 
@@ -2452,34 +2451,30 @@ function tbd(g, x, y, z, ry, folded = true, spin = false, opts = {}) {
 }
 
 /**
- * One of the Nimitz's or the Ford's air wing, off the owner's models of them:
- * an F/A-18 Super Hornet ('f18'), an F-35C Lightning II ('f35'), an E-2D
- * Hawkeye ('e2d') or an SH-60 Seahawk ('sh60'). None
- * of them folds here; `opts.gear === false` has her legs up.
+ * One of the modern carriers' air wings, or a destroyer's helicopter, made
+ * with the kit in Blender (kitPlane.js): on her wheels, or with them up for
+ * `opts.gear === false`. `folded` folds the wings of those that fold.
  */
-function navalAir(kind, g, x, y, z, ry, opts = {}) {
-  const p = navalAirModel(kind, { solidGlass: opts.solidGlass });
+function navalAir(kind, g, x, y, z, ry, folded = false, opts = {}) {
+  const p = kitModel(kind, { lod: !!opts.lod, folded, brakes: !!opts.brakes });
   p.position.set(x, y, z);
   p.rotation.y = ry;
   g.add(p);
-  p.userData.gear(opts.gear === false ? 1 : 0);
+  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
   p.userData.wings = null;
   return p;
 }
-const f18 = (g, x, y, z, ry, folded, opts = {}) => navalAir('f18', g, x, y, z, ry, opts);
-const e2d = (g, x, y, z, ry, folded, opts = {}) => navalAir('e2d', g, x, y, z, ry, opts);
-const sh60 = (g, x, y, z, ry, folded, opts = {}) => navalAir('sh60', g, x, y, z, ry, opts);
-const ka27 = (g, x, y, z, ry, folded, opts = {}) => navalAir('ka27', g, x, y, z, ry, opts);
-// The Ford's F-35C.
-const f35 = (g, x, y, z, ry, folded, opts = {}) => navalAir('f35', g, x, y, z, ry, opts);
-// The Charles de Gaulle's Rafale M and NH90 Caiman.
-const rafale = (g, x, y, z, ry, folded, opts = {}) => navalAir('rafale', g, x, y, z, ry, opts);
-const nh90 = (g, x, y, z, ry, folded, opts = {}) => navalAir('nh90', g, x, y, z, ry, opts);
-// The Admiral Kuznetsov's Su-33, MiG-29K, Su-25 and Ka-52K.
-const su33 = (g, x, y, z, ry, folded, opts = {}) => navalAir('su33', g, x, y, z, ry, opts);
-const mig29k = (g, x, y, z, ry, folded, opts = {}) => navalAir('mig29k', g, x, y, z, ry, opts);
-const su25 = (g, x, y, z, ry, folded, opts = {}) => navalAir('su25', g, x, y, z, ry, opts);
-const ka52 = (g, x, y, z, ry, folded, opts = {}) => navalAir('ka52', g, x, y, z, ry, opts);
+const f18 = (...a) => navalAir('f18', ...a);
+const e2d = (...a) => navalAir('e2d', ...a);
+const sh60 = (...a) => navalAir('sh60', ...a);
+const ka27 = (...a) => navalAir('ka27', ...a);
+const f35 = (...a) => navalAir('f35', ...a);
+const rafale = (...a) => navalAir('rafale', ...a);
+const nh90 = (...a) => navalAir('nh90', ...a);
+const su33 = (...a) => navalAir('su33', ...a);
+const mig29k = (...a) => navalAir('mig29k', ...a);
+const su25 = (...a) => navalAir('su25', ...a);
+const ka52 = (...a) => navalAir('ka52', ...a);
 /**
  * An F4U Corsair: the bent-winged fighter the Fleet Air Arm flew off its
  * armoured carriers. Her legs swing aft into her wings, each wheel turning to

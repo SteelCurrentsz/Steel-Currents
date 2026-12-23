@@ -652,6 +652,20 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `deep` and each ship's `run` measured again). The Warspite has one Walrus
   (`one`): her boat cranes lie where a second would be. The two Satsumas (donotredo)
   keep their fits, so their port Jake grazes her ship (it did before, a little less).
+- **The eleven modern types** (23 Dec 2026, owner's asking: F/A-18E, F-35C, E-2D, Rafale M,
+  Su-33, MiG-29K, Su-25, MH-60R, NH90, Ka-27, Ka-52K) are of the kit too, off `jets.py`
+  (shells, intakes, nozzles, canted fins, rotors, hatches cut in the skin). The Sketchfab
+  models they replaced, `navalAirModel.js` and their data are gone; those makers' credits are
+  in `assets/models/CREDITS-out-of-use.md`. Real sizes; brakes only where the real one has them.
+  - A `prop` part has an `axis` and a `rate`: rotors, tail rotors, the E-2D's dome.
+    `userData.turn(a)` winds them all. Only a part named `prop*` smears into a disc.
+  - Helicopters have no wing pieces (`kitSegs`). The NH90 and Ka-52 put their legs up.
+  - Far off (under 4.5 pixels a metre, `FAR_PX` in planes.js), whole and shut up, she is drawn
+    coarse (`kitAfar`): `Flights.begin(camera, height)` must be told who is looking.
+  - Super carriers fold them below and spread them on the way to the catapult (`poseActor`);
+    what hangs under a panel folds with it (`panelAt`, `dressStores`).
+  - **Move a pylon and its row in `shared/airstores.js` moves**: the heights there are the
+    pylons' undersides. `build/storeshot.html` shows every load.
 - `kitLoadFor(kind, role, load)` says which load is drawn; a store hung on a
   wing folds with it.
 
@@ -984,10 +998,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   **A new load or type needs its row**: a test asks for one station a round.
 - Wire, to both sides: `ld` her load, `rg` what has gone by kind
   (`rackFired`), `sk` a Ka-27's own missile, `bo` weapons bay open.
-- F-35C: her bays are cut out of the model's belly at load (`cutBays`); the
-  doors are parts on `trim.bay`; a missile inside waits `BAY_OPEN` (0.7 s,
-  `p.bayMsl`, `stepBay`) for them. The Rafale's moulded-on weapons are taken
-  off at load (`MOULDED`). No model data is changed.
+- F-35C: her bays' doors are parts on `trim.bay`; a missile inside waits
+  `BAY_OPEN` (0.7 s, `p.bayMsl`, `stepBay`) for them. The Ka-27's two torpedoes
+  lie in her belly bay; her missiles ride on arms (`ARMS` in airStores.js).
 - `build/storeshot.html?type=&loads=&bay=1&fired={"aim9":1}` (static server on
   :8765) lays every load side by side.
 
