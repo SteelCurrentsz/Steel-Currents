@@ -375,6 +375,7 @@ import {
 } from '../shared/bombers.js';
 import { meshSection } from '../client/js/render/interior.js';
 import { Plating, holeRadius } from '../client/js/render/plating.js';
+import { Crumple } from '../client/js/render/crumple.js';
 import { measureLines, halfBeamAt, fillTo, waterTop }
   from '../client/js/render/damageboard.js';
 import { Fittings } from '../client/js/render/pieces.js';
@@ -21047,6 +21048,39 @@ check('a big explosion throws the ship into the air', () => {
     'a magazine and a shell throw out the same wreckage');
 });
 
+check('what an explosion throws flies like the steel it is: thin plate is stopped by the air, a beam goes on, and it lands and lies', () => {
+  const sea = { heightAt: () => -1e6 };
+  const far = (flat) => {
+    let sum = 0, n = 0;
+    for (let k = 0; k < 40; k++) {
+      const d = new Debris({ add() {} }, sea, 400);
+      d.burst(0, 0, 0, 6, 1);
+      d.items = d.items.filter((p) => (p.shape < 3) === flat);
+      for (const p of d.items) p.was = Math.hypot(p.vx, p.vz);
+      for (let i = 0; i < 90; i++) d.update(1 / 60);
+      for (const p of d.items) { sum += Math.hypot(p.vx, p.vz) / p.was; n++; }
+    }
+    return sum / n;
+  };
+  const plate = far(true), beam = far(false);
+  assert.ok(plate < beam * 0.98, `plate keeps ${plate.toFixed(3)} of its way and a beam ${beam.toFixed(3)}`);
+  // Mostly small, and no two the same.
+  const d = new Debris({ add() {} }, { heightAt: () => 0 }, 400);
+  d.burst(0, 20, 0, 6, 1);
+  const sizes = d.items.map((p) => p.size).sort((a, b) => a - b);
+  assert.ok(sizes[sizes.length >> 1] < 0.7 && sizes[sizes.length - 1] > 1.2, `the middle one is ${sizes[sizes.length >> 1]} m and the biggest ${sizes[sizes.length - 1]}`);
+  assert.ok(d.items.filter((p) => p.smoke > 0).length < d.items.length * 0.4, 'every piece of it trails smoke');
+  // Over land it comes to rest on the ground, lying flat, and is cleared away.
+  d.groundAt = () => 5;
+  let lay = 0;
+  for (let i = 0; i < 60 * 40; i++) {
+    d.update(1 / 60);
+    for (const p of d.items) { if (p.on) lay++; assert.ok(!p.on || p.y < 5.2, 'a piece lies in the air'); assert.ok(Number.isFinite(p.x + p.y + p.z), 'a piece flew off the world'); }
+  }
+  assert.ok(lay > 0, 'nothing came to rest');
+  assert.equal(d.items.length, 0, 'wreckage is left lying for good');
+});
+
 check('a dive bomber climbs to the perch and dives on her target', () => {
   // She used to fly flat at nine hundred metres and let the bomb go from
   // there. The bomb had to be thrown thirty degrees above the horizontal to
@@ -23037,22 +23071,11 @@ check('a round that got in holes her, and one that did not only marks her', () =
   shoot('citadel', 35, 406);
   assert.equal(view.holes.list.length, 2, 'a citadel hit made no hole');
   assert.ok(view.holes.list[1][3] > pen * 1.8, 'a citadel hit opened her no more than a penetration');
-  // Cut in her own copies of her materials, so no other ship of her class is
-  // holed -- and only on the plating within reach of a hole: the rest of her
-  // keeps her own paint, which a phone's graphics chip draws far more cheaply.
-  const lit = (m) => m.isMeshPhongMaterial || m.isMeshLambertMaterial || m.isMeshStandardMaterial;
-  const near = (part, z) => z + 12 >= part.minZ && z - 12 <= part.maxZ;
-  let holed = 0, plain = 0;
-  for (const part of P.parts) {
-    for (const m of [].concat(part.mesh.material)) {
-      if (!lit(m)) continue;
-      const struck = view.holes.list.some((h) => near(part, h[2]));
-      if (m.userData.holed) { holed++; assert.ok(struck || part.minZ <= -1e9, 'plating nowhere near a hole was given the hole shader'); }
-      else { plain++; assert.ok(!struck || !(view.holes.list.some((h) => h[2] + h[3] * 2.7 + 1 >= part.minZ && h[2] - h[3] * 2.7 - 1 <= part.maxZ)), 'plating at a hole is not cut for it'); }
-    }
-  }
-  assert.ok(holed > 0, 'none of her plating was cut for its holes');
-  assert.ok(plain > 0, 'all of her plating carries the hole shader, holes or not');
+  // Driven in and torn, not taken away: nothing of her is gone, and nothing
+  // of her is hidden by a shader that cuts holes.
+  assert.equal(P.parts.reduce((a, q) => a + q.dead.reduce((b, d) => b + d, 0), 0), 0, 'plating was deleted at a hole');
+  for (const part of P.parts) for (const m of [].concat(part.mesh.material)) assert.ok(!m.userData.holed, 'a hole was cut out of her in her shader');
+  assert.ok(view.crumple.last.bent.sheet.whole(), 'a piece of her plate was torn right off her');
   // And a hole is only a hole: no torn collar stood round it, no soot.
   assert.equal(P.rims.at, 0, 'a hole was given a collar');
   view.dispose(scene);
@@ -23068,7 +23091,12 @@ check('every hit is put where it is seen: on the first steel in its way, over th
   const top = (view, was) => {
     let y = -Infinity;
     view.plating.parts.forEach((p, i) => {
-      for (let t = 0; t < was[i].dead.length; t++) if (p.dead[t] !== was[i].dead[t]) y = Math.max(y, was[i].cent[t * 3 + 1]);
+      // (Its first piece keeps a plate's place in her list.)
+      for (let t = 0; t < was[i].dead.length; t++) {
+        const o = t * 3, c = was[i].cent;
+        assert.equal(p.dead[t], was[i].dead[t], 'plating was deleted by a torpedo');
+        if (Math.hypot(p.cent[o] - c[o], p.cent[o + 1] - c[o + 1], p.cent[o + 2] - c[o + 2]) > 0.25) y = Math.max(y, c[o + 1]);
+      }
     });
     return y;
   };
@@ -23102,10 +23130,9 @@ check('every hit is put where it is seen: on the first steel in its way, over th
     view.log = battle.damageLog(1);
     for (const z of [-24, -12, 0, 12, 24]) battle.logDamage(1, ['hit', { kind: 'pen', cal: 203, at: [8, 6, z], lv: [-600, -90, 0] }]);
     battle.logDamage(1, ['torp', [-8, 10]]);
-    const torn = view.plating.torn;
     for (let i = 0; i < 12; i++) battle.pumpReplays();
-    assert.equal(view.holes.list.length, 5, 'a salvo landing together left some of its holes undrawn');
-    assert.ok(view.plating.torn > torn, 'a torpedo in the same frame was not drawn');
+    assert.equal(view.holes.list.length, 6, 'a salvo landing together left some of its holes undrawn');
+    assert.ok(view.holes.list.some((h) => h[3] > 3), 'a torpedo in the same frame was not drawn');
     assert.equal(view.log.length, 6, 'a hit was kept twice, or not at all');
     view.dispose(scene);
   }
@@ -23136,29 +23163,27 @@ check('steel tears and crumples, and what is left standing on nothing comes down
   // (Her insides are built the first time she is holed, and seen only
   // through the hole; they are not counted.)
   const meshes = () => { let n = 0; view.group.traverse((o) => { if (o.isMesh && !o.userData.inside) n++; }); return n; };
-  // Her own corners round the hole, where they stood.
-  const stood = P.parts.map((part) => {
-    const pa = part.mesh.geometry.attributes.position.array;
-    const n = part.vused || part.mesh.geometry.attributes.position.count;
-    const ys = new Map();
-    for (let v = 0; v < n; v++) if (Math.hypot(pa[v * 3], pa[v * 3 + 2] - z) < 6) ys.set(v, pa[v * 3 + 1]);
-    return ys;
-  });
+  // How much of the plate drawn round the hole stands well over her deck.
   const raised = () => {
     let n = 0;
-    P.parts.forEach((part, i) => {
-      const pa = part.mesh.geometry.attributes.position.array;
-      for (const [v, y] of stood[i]) if (pa[v * 3 + 1] > y + 0.3) n++;
-    });
+    for (const part of P.parts) {
+      const pa = part.mesh.geometry.attributes.position.array, ia = part.idx.array;
+      for (let i = 0; i < part.count * 3; i++) {
+        const v = ia[i] * 3;
+        if (Math.hypot(pa[v], pa[v + 2] - z) < 5 && pa[v + 1] > roof + 0.4 && pa[v + 1] < roof + 3) n++;
+      }
+    }
     return n;
   };
+  const roof = view.plateFromAbove(0, deckY, z, 2.4)[1];
+  const flat = raised();
   const m0 = meshes(), parts0 = P.parts.length, tris0 = P.parts.reduce((a, q) => a + q.count, 0);
   view.holeAt(0, deckY, z, 2.4, null, null, 'out', 1.3);
   if (view.holes) assert.equal(view.holes.list.length, holes + 1, 'a bomb made no hole');
   assert.equal(P.parts.length, parts0, 'a bomb added plating of its own');
   assert.equal(meshes(), m0, 'a bomb added a mesh to her');
   assert.ok(P.parts.reduce((a, q) => a + q.count, 0) > tris0, 'her plating was not cut finer to bend');
-  const up = raised();
+  const up = raised() - flat;
   assert.ok(up > 20, `a burst under her deck bent ${up} corners of it up`);
   assert.equal(view.crumple.loose().length, 0, 'torn steel was cut off her as a piece of its own');
   // A bow driven in: she is shorter there, crumpled, not cut off square.
@@ -23211,6 +23236,87 @@ check('steel tears and crumples, and what is left standing on nothing comes down
   assert.ok(over > 200, `only ${over} cells of her stood over the cut`);
   assert.ok(floating < over * 0.1, `${floating} of the ${over} cells of her over the cut are left in the air`);
   view.dispose(scene);
+});
+
+check('a hit crumples her own plating: none of it added, none taken away, none left in the air', () => {
+  const scene = new THREE.Scene();
+  const at = (P) => P.parts.map((part) => part.count);
+  // The steel there is, and any run of it that was joined to her and is not now.
+  const steel = (work) => {
+    let was = 0, now = 0;
+    const X = [], R = [], T = [];
+    for (const [part, A] of work) {
+      if (part.key === 'in') continue;
+      const o = X.length / 3 - A.v0;
+      for (const v of A.attrs.find((q) => q.name === 'position').add) X.push(v);
+      for (const v of A.rest) R.push(v);
+      for (let i = 0; i < A.slots.length; i += 4) T.push(A.slots[i + 1] + o, A.slots[i + 2] + o, A.slots[i + 3] + o);
+      for (const v of A.extra) T.push(v + o);
+    }
+    const n = X.length / 3;
+    const area = (Y, i, j, k) => { i *= 3; j *= 3; k *= 3; const u = [Y[j] - Y[i], Y[j + 1] - Y[i + 1], Y[j + 2] - Y[i + 2]], v = [Y[k] - Y[i], Y[k + 1] - Y[i + 1], Y[k + 2] - Y[i + 2]]; return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+    const joined = (Y) => {
+      const p = Int32Array.from({ length: n }, (_, i) => i);
+      const f = (a) => { while (p[a] !== a) { p[a] = p[p[a]]; a = p[a]; } return a; };
+      for (let i = 0; i < T.length; i += 3) { p[f(T[i])] = f(T[i + 1]); p[f(T[i + 1])] = f(T[i + 2]); }
+      const H = new Map(), C = 0.02;
+      for (let i = 0; i < n; i++) {
+        const g = [0, 1, 2].map((k) => Math.floor(Y[i * 3 + k] / C));
+        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const j of H.get(`${g[0] + a},${g[1] + b},${g[2] + c}`) || []) if (Math.hypot(Y[i * 3] - Y[j * 3], Y[i * 3 + 1] - Y[j * 3 + 1], Y[i * 3 + 2] - Y[j * 3 + 2]) < C) p[f(i)] = f(j);
+        const k = g.join(); const l = H.get(k); if (l) l.push(i); else H.set(k, [i]);
+      }
+      const fast = new Set();
+      for (let i = 0; i < n; i++) if (Math.hypot(X[i * 3] - R[i * 3], X[i * 3 + 1] - R[i * 3 + 1], X[i * 3 + 2] - R[i * 3 + 2]) < 0.003) fast.add(f(i));
+      const held = (i) => fast.has(f(i));
+      held.run = f;
+      return held;
+    };
+    const j0 = joined(R), j1 = joined(X);
+    let loose = 0;
+    const frames = new Map();   // runs with nothing standing still in them: each is to stay one
+    for (let i = 0; i < T.length; i += 3) {
+      const a = area(X, T[i], T[i + 1], T[i + 2]);
+      was += area(R, T[i], T[i + 1], T[i + 2]); now += a;
+      if (j0(T[i])) { if (!j1(T[i])) loose += a; continue; }
+      const r = j0.run(T[i]), q = j1.run(T[i]);
+      if (!frames.has(r)) frames.set(r, new Map());
+      frames.get(r).set(q, (frames.get(r).get(q) || 0) + a);
+    }
+    for (const m of frames.values()) { const l = [...m.values()].sort((a, b) => b - a); for (let i = 1; i < l.length; i++) loose += l[i]; }
+    return { was, now, loose };
+  };
+  for (const id of ['fletcher', 'cleveland']) {
+    const view = new ShipView(scene, id, 0, false);
+    const P = view.plating, L = SHIP_CLASSES[id].hull.length, D = view.deckY;
+    const meshes = () => { let n = 0; view.group.traverse((o) => { if (o.isMesh && !o.userData.inside) n++; }); return n; };
+    const m0 = meshes();
+    let work = null;
+    const put = P.put.bind(P);
+    P.put = (w) => { work = w; return put(w); };
+    const side = (z, y) => view.sidePlate(30, y, z);
+    const hits = {
+      torpedo: () => view.torpMark(side(-0.25 * L, 1)[0], -0.25 * L),
+      shell: () => view.hitMark({ kind: 'pen', cal: 203, at: side(0.02 * L, 3).slice(0, 3), lv: [-600, 0, 0] }),
+      citadel: () => view.hitMark({ kind: 'citadel', cal: 406, at: side(0.12 * L, 3).slice(0, 3), lv: [-600, 0, 0] }),
+      bomb: () => view.holeAt(1, D, 0.3 * L, 2.6, null, null, 'out', 1.3),
+      'second torpedo on the first': () => view.torpMark(side(-0.25 * L + 4, 1)[0], -0.25 * L + 4),
+      'crushed bow': () => view.stove(0, D * 0.4, L * 0.475, 4, 77, 'smash'),
+    };
+    for (const [name, hit] of Object.entries(hits)) {
+      work = null;
+      const before = at(P);
+      hit();
+      assert.ok(work, `the ${id}'s ${name} moved nothing`);
+      const s = steel(work);
+      assert.ok(s.now < s.was * 1.08 && s.now > s.was * 0.85, `the ${id}'s ${name} left ${s.now.toFixed(0)} m2 of her steel where there were ${s.was.toFixed(0)}`);
+      assert.ok(s.loose < 0.02, `the ${id}'s ${name} left ${s.loose.toFixed(3)} m2 of her in the air`);
+      assert.ok(at(P).some((n, i) => n > before[i]), `the ${id}'s ${name} bent nothing`);
+    }
+    assert.equal(P.parts.reduce((a, q) => a + q.dead.reduce((b, d) => b + d, 0), 0), 0, `plating of the ${id}'s was deleted`);
+    assert.equal(P.rims.at, 0, `the ${id} was given lips that are not hers`);
+    assert.equal(meshes(), m0, `something was added to the ${id}`);
+    view.dispose(scene);
+  }
 });
 
 check('her upperworks have an inside, with a bridge in it', () => {
@@ -24341,6 +24447,34 @@ check('a ship going down leaves no wake, and nothing burns once she is under', (
   flames.dispose();
 });
 
+await check('a fire is played from film, lays its smoke without gaps, and comes out of the hole she was hit in', async () => {
+  const { FILM, SHEETS } = await import('../client/js/render/fireFilm.data.js');
+  const { holeSeats } = await import('../client/js/render/fireseats.js');
+  assert.equal(FILM.frames, 64);
+  assert.ok(FILM.kinds.fire.tend > 3 && FILM.kinds.fire.metres > 8, 'the fire film says how long it runs and how wide it is');
+  for (const s of ['a', 'b', 'm']) assert.match(SHEETS.fire[s], /^data:image\/jpeg;base64,/);
+  // A small fire's smoke and a great one's: each puff joined to the last.
+  for (const span of [5, 14, 40]) {
+    const flames = new Flames(new THREE.Scene(), 1);
+    for (let i = 0; i < 300; i++) { flames.at('a', 0, 8, 0, 0.8, span); flames.update(1 / 30); }
+    const s = flames.size(flames.fires.get('a'));
+    const low = flames.puffs.filter((p) => p.y < 8 + s.h * 3).map((p) => p.y).sort((a, b) => a - b);
+    assert.ok(low.length > 3, `a fire ${s.w.toFixed(0)} m across has ${low.length} puffs over it`);
+    const gap = Math.max(...low.slice(1).map((y, i) => y - low[i]));
+    assert.ok(gap < s.w * 1.6, `a gap of ${gap.toFixed(1)} m in the smoke of a fire ${s.w.toFixed(1)} m across`);
+    assert.ok(flames.puffs.length < 160, `${flames.puffs.length} puffs over one fire`);
+    flames.dispose();
+  }
+  // Out of her side where the shell went in; not out of a hole under the sea,
+  // nor one in another compartment, nor twice out of one place.
+  const cls = SHIP_CLASSES.cleveland, half = cls.hull.length / 2, sec = { from: -0.1, to: 0.3 };
+  const hole = (x, y, z, r) => [x, y, z, r, 1, 0, 0, 0.02];
+  const view = { holes: { list: [hole(9, 5, 10, 2), hole(9, 5, 11, 1.8), hole(9, -1, 0, 4), hole(9, 5, -0.6 * half, 3), hole(9, 6, 24, 1)] } };
+  const seats = holeSeats(view, cls, sec, 8);
+  assert.equal(seats.length, 2);
+  assert.ok(Math.abs(seats[0].z - 10) < 0.01 && seats[0].x > 9 && seats[0].y < 5, 'the bigger hole first, from its foot, out of its mouth');
+  assert.ok(Math.abs(seats[1].z - 24) < 0.01);
+});
 
 check('a gun somebody is standing at answers him and nobody else', () => {
   // Every gun aboard is laid by her own fire control, which is what a gunnery
@@ -32224,10 +32358,11 @@ check('a ship hit all battle long is not cut finer without end', () => {
   mesh.userData.mergeKey = 'out:side';
   g.add(mesh);
   const P = new Plating(g);
+  const struck = new Crumple({ plating: P, group: g, localDown: () => [0, -1, 0] });
   const adds = [];
   for (let i = 0; i < 150; i++) {
     const was = P.total;
-    P.densify(-125 + (i % 25) * 10, -9 + Math.floor(i / 25) * 3.5, 0, 4, 0.2);
+    struck.blow([-125 + (i % 25) * 10, -9 + Math.floor(i / 25) * 3.5, 0], [0, 0, 1], 2.4, { seed: i + 1, depth: 1.2 });
     adds.push(P.total - was);
   }
   const added = P.total - P.built;
@@ -32236,10 +32371,9 @@ check('a ship hit all battle long is not cut finer without end', () => {
   // The last forty of them, on fresh plate, take a third of what the first did.
   const sum = (a) => a.reduce((n, v) => n + v, 0);
   assert.ok(sum(adds.slice(-40)) < sum(adds.slice(0, 40)) / 3, `hit late she is cut up as much as ever: ${added} were added to her`);
-  const area = (q) => { const pa = q.mesh.geometry.attributes.position.array, ia = q.idx.array; let A = 0;
-    for (let t = 0; t < q.count; t++) { const [a, b, c] = [ia[t * 3] * 3, ia[t * 3 + 1] * 3, ia[t * 3 + 2] * 3];
-      A += Math.abs((pa[b] - pa[a]) * (pa[c + 1] - pa[a + 1]) - (pa[b + 1] - pa[a + 1]) * (pa[c] - pa[a])) / 2; } return A; };
-  assert.ok(Math.abs(P.parts.reduce((n, q) => n + area(q), 0) - 260 * 24) < 1, 'her side is not all there');
+  // None of it taken off her, however often she is hit: laid flat again (where
+  // each corner stood, x and y) she would still be her whole side.
+  assert.ok(P.parts.every((q) => !q.dead.some((d) => d)), 'some of her side was taken away');
 });
 
 check('the faces of her cut edges make room as they are wanted, and keep what they had', () => {

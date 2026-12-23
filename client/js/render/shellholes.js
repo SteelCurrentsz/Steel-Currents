@@ -51,7 +51,7 @@ const FRAG_CUT = `
     float off = dot(d, hn);
     vec3 p = d - hn * off;
     float d2 = dot(p, p);
-    if (d2 < r * r * 6.0 && abs(off) < max(0.9, r * 0.6) + uHoleNorm[i].w) {
+    if (h.w > 0.0 && d2 < r * r * 6.0 && abs(off) < max(0.9, r * 0.6) + uHoleNorm[i].w) {
       vec3 u = p / max(sqrt(d2), 1e-3);
       float s = fract(h.x * 0.137 + h.z * 0.071 + h.y * 0.29) * 6.2832;
       float lobe = sin(u.x * 5.0 + s) * sin(u.y * 4.0 + s * 1.7) * sin(u.z * 6.0 + s * 2.3)
@@ -85,7 +85,7 @@ const FRAG_SHADE = `
       vec3 p = d - hn * off;
       float reach = r * 2.2 + 1.0 - off * 0.45;
       float lat = sqrt(dot(p, p));
-      if (lat < reach) holeShade = min(holeShade, mix(0.28, 1.0, smoothstep(reach * 0.55, reach, lat)));
+      if (lat < reach) holeShade = min(holeShade, mix(0.17, 1.0, smoothstep(reach * 0.55, reach, lat)));
     }
   }
   gl_FragColor.rgb *= holeShade;
@@ -139,6 +139,45 @@ function liningOf(mat, U) {
   }
   per.set(key, m);
   return m;
+}
+
+/**
+ * What is inside her (her bulkheads, decks and machinery), in the same shadow
+ * her lining is in where it is looked at through a hole: no light gets in there
+ * but what comes by the hole. Her own copies, put on once, at her first.
+ */
+const DARK = new WeakMap();
+export function darkInside(meshes, U) {
+  if (!U) return;
+  for (const q of meshes) {
+    const mesh = q.mesh || q;
+    if (!mesh || !mesh.material || mesh.userData.darkened) continue;
+    mesh.userData.darkened = true;
+    const wrap = (src) => {
+      if (!src || src.isShaderMaterial || src.isRawShaderMaterial) return src;
+      let per = DARK.get(src);
+      if (!per) DARK.set(src, (per = new WeakMap()));
+      if (per.has(U)) return per.get(U);
+      const m = cloneMaterial(src);
+      const prev = src.onBeforeCompile;
+      const prevKey = src.customProgramCacheKey ? src.customProgramCacheKey() : '';
+      m.onBeforeCompile = (shader, renderer) => {
+        if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev.call(m, shader, renderer);
+        Object.assign(shader.uniforms, U);
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>\n${VERT_HEAD}`)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_BODY}`);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>\n${FRAG_HEAD}`)
+          .replace('#include <tonemapping_fragment>', `${FRAG_SHADE}\n#include <tonemapping_fragment>`);
+      };
+      m.customProgramCacheKey = () => `dark1|${prevKey}`;
+      m.userData = { ...(m.userData || {}), perShip: true };
+      per.set(U, m);
+      return m;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(wrap) : wrap(mesh.material);
+  }
 }
 
 /**
@@ -208,7 +247,7 @@ export function holePlating(parts) {
         .replace('#include <common>', `#include <common>\n${FRAG_HEAD}`)
         .replace(/void main\(\) \{/, `void main() {\n${FRAG_CUT}`);
     };
-    m.customProgramCacheKey = () => `holes5|${prevKey}`;
+    m.customProgramCacheKey = () => `holes6|${prevKey}`;
     // Hers alone already, so nothing that wants a ship's own copy of her
     // paint (see markable in pieces.js) copies it again and loses the holes.
     m.userData = { ...(m.userData || {}), holed: true, perShip: true, paint: src };
@@ -271,6 +310,32 @@ export function holePlating(parts) {
         return out.filter(([, x]) => x);
       });
     }),
+    /**
+     * Where her plate has been driven in and torn open (platefit.js): nothing
+     * is cut there, since it is her own plate that is open, but what is seen
+     * through it is in shadow, and nothing stands on it. The list marks it by
+     * a ninth number, and the shaders by a radius under nought.
+     */
+    open(x, y, z, r, nx, ny, nz, thick = 0.02) {
+      const list = this.list;
+      list.push([x, y, z, r, nx, ny, nz, thick, 1]);
+      while (list.length > 96) list.shift();
+      lineInside(pieces, U);
+      this.show();
+    },
+    show() {
+      const list = this.list;
+      const n = Math.min(list.length, HOLE_SLOTS);
+      // The biggest and the newest: a machine gun's dents never put the light
+      // on in a torpedo's hole.
+      let use = list.map((h, i) => [h, h[3] + (i / list.length) * 1.5, i]);
+      if (list.length > n) use = use.sort((a, b) => b[1] - a[1]).slice(0, n).sort((a, b) => a[2] - b[2]);
+      use.forEach(([h], i) => {
+        U.uHoles.value[i].set(h[0], h[1], h[2], h[8] ? -h[3] : h[3]);
+        U.uHoleNorm.value[i].set(h[4], h[5], h[6], h[7]);
+      });
+      U.uHoleN.value = n;
+    },
     /**
      * A hole at (x, y, z) in her plating's own frame, `r` across the middle,
      * in a plate facing (nx, ny, nz) that is `thick` metres of steel.

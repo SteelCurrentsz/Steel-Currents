@@ -25,7 +25,7 @@ try {
   const sun = new THREE.DirectionalLight(0xfff1dc, 1.5); sun.position.set(80, 90, 40); scene.add(sun);
   const s2 = new THREE.DirectionalLight(0xbfd4e6, 0.5); s2.position.set(-60, 30, -50); scene.add(s2);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x2b4a5c }));
-  sea.rotation.x = -Math.PI / 2; sea.position.y = -0.05; scene.add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.y = parseFloat(q.get('sea') || '-0.05'); scene.add(sea);
   const ocean = { heightAt: () => 0 };
   const wreck = new Wreckage(scene, ocean);
   const view = new ShipView(scene, id, 0, false, ocean, undefined, null, wreck);
@@ -108,7 +108,7 @@ try {
   out.worstFrameMs = +worst.toFixed(1);
   if (globalThis.__fallSlow) out.slow = globalThis.__fallSlow.slice(0, 20);
   out.bodies = view.fall.bodies.map((b) => ({ mode: b.mode, tris: b.geo ? b.geo.index.count / 3 : 'obj', y: +b.p.y.toFixed(2) }));
-  out.petals = view.crumple.flaps ? view.crumple.flaps.n : 0;
+  
   out.holes = view.holes ? view.holes.list.length : 0;
   out.torn = P.torn;
   out.spentMs = Math.round(view.fall.spent); out.checks = view.fall.vox ? view.fall.vox.checks : 0; out.cells = view.fall.vox ? view.fall.vox.occ.length : 0;

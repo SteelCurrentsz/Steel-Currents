@@ -217,8 +217,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   shrinks the sheets for lighter presets (about 84 MB of texture at full).
 - `effects.js`: `explosion` (with `vel`, or 45 m up, an aeroplane's petrol),
   `impact`, `magazine` (pillar of `fuel` cards stood on end, base surge, ring,
-  secondaries), `burstRemains`, `wreckage` (heavy pieces on smoking arcs with
-  spouts where they fall; `trails.arc(..., { even: true })`), `burstLight`.
+  secondaries), `burstRemains`, `wreckage` (heavy pieces out of `debris.js`),
+  `burstLight`.
 - `build/blastshot.html?what=ship|hit|magazine|air|flak|impact|armed|deck&t=`
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
@@ -745,8 +745,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - A ship is not cut finer without end (`FINE_FREE`, `COARSEST` in
     plating.js): past 150,000 triangles added, new damage is cut coarser, up to
     twice the side. The Nagato had gone from 400k to 953k in one battle, about
-    1 MB a hit. Her midpoints are a `NumMap`, `stamps` is one array for all
-    ships, and `Walls` starts small and doubles. `worn=1` in
+    1 MB a hit (`Plating.coarse`, which crumple.js works by). `stamps` is
+    one array for all ships, and `Walls` starts small and doubles. `worn=1` in
     `build/damageshot.html` shows her damage at its coarsest.
   - `BattleScene.letGo` empties a finished scene: the page's buttons
     (`onclick`s in hud.js) hold the last `Battle`, and through it kept every
@@ -760,34 +760,43 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
-## Hull damage: torn steel and gravity (21 Dec 2026, owner's asking)
+## Hull damage: crumpled steel and gravity (22 Dec 2026, owner's asking)
 
-- No hit simply deletes plating, and nothing is added to her (owner's asking,
-  21 Dec 2026, after photos of the Missouri's stove-in side and destroyers'
-  crushed bows): every fold, tongue and shred is her own plating, cut finer
-  where it bends and moved. `render/crumple.js` (`Crumple`, `view.crumple`):
-  `buckle` dishes and creases the plate round a hit (two crease families,
-  pucker, noise; armour gives less; steel within the dent's depth behind the
-  plate, a bulkhead's head under a deck, goes with it), `tear` splits the
-  plate round a hole into tongues of her own triangles (corners copied along
-  their sides, joined along their root) folded in (a shell) or up and out (a
-  burst: bombs, `blast`, `bombPen` call `holeAt(..., 'out', power)`); a
-  tongue tears no further than `tearCap` (1.8 m), and a deck or bulkhead
-  crossing the struck plate square stays (`PAR`). `crush` concertinas a bow
-  or stern (`stove` with `smash`/`dent` near an end) and `shred`s her plating
-  near the stem into sheets peeled back off hinges.
-- `Plating.densify` cuts her triangles finer round a hit (graded edge
-  splitting, conforming; sides matched by where their ends stand, as her
-  models' plates meet on corners of their own in seams, so no T-junction
-  opens). Only true fittings (`piece.fitting`) are never cut; cut corners are
-  `lock`ed so `pieces.dent` leaves them. A long sliver bends only as far as
-  its sides allow (`warpPinned(..., stiff)`, judged per position). `grow`
-  widens a 16-bit index past 65,535 corners. `cornerIds` numbers corners
-  added since it was first built (it once gave them all one number and the
-  hole-edge tidy-up ate the fine plate as a honeycomb). `islandsNow` joins
-  triangles by position, anchors on anything reaching the ring round the
-  zone (her side is strips whose middles are metres off), and drops only a
-  loose run that touches a hole's edge.
+- A hit **crumples** her and takes nothing away (owner's asking, with photos of
+  a battleship's stove-in side and two destroyers' crushed bows): a torpedo
+  drives the section in and the hole is where the plate parted and folded back.
+  Two hard rules of the owner's: **no new parts are added to the hull and none
+  is left floating**. A test measures both on every kind of hit ("a hit
+  crumples her own plating"): area within a few percent, no triangle deleted,
+  no scrap joined to her before and not after.
+- `render/sheetmetal.js` (no three.js): a sheet of steel as a cloth of springs
+  that stretches, gives for good, rucks up and rips (`strike`; `tear` never
+  closes a loop, so nothing can be cut right out of it).
+- `render/platefit.js`: `lay` puts such a sheet on her plate where she was
+  struck and works the blow out on it; `press` cuts her own triangles finer
+  there, carries each corner by what the sheet did, splits them along the
+  sheet's rips and ties back any scrap that would hang loose (`fasten`;
+  a frame inside her that only touches her side is held together too). The
+  result goes to her buffers by `Plating.put`; her insides (`Plating.inner`)
+  give way too.
+- `render/crumple.js` (`Crumple`, `view.crumple`): `blow` (shell, bomb,
+  torpedo) and `crush` (bow or stern driven back in a collision: opened on both
+  sides, then one continuous concertina field, `turn` for its normals). Both
+  answer 0 when there was nothing to bend; `holeAt` then only marks her (`miss`).
+- In a battle a blow is worked out over the next frames (`Crumple.later`, `job`,
+  `work`, driven by `pumpReplays`, one blow at a time on a ship): a torpedo's is
+  about a second's work. `laying`, `pressing`, `striking` are generators, and
+  nothing of hers is touched till `Plating.put`. Tests and tools run it at once.
+  ShipFall waits while one is in hand.
+- Memory: `Adding.weld` makes corners that are alike one, and `Plating.seats`
+  puts new corners where an earlier hit's, no longer used, were. Without the two
+  a wrecked Fletcher held 200 MB of hull (54 with them). `Bent.touches` turns
+  away what a blow can't move, nine in ten of what is near.
+- A hole in `view.holes` no longer cuts her in the shader (`open`/`show`,
+  weight 0 in shellholes.js): it is the list of where she is open, for
+  darkness inside, fires and replays. The deleting ways (`Plating.punch`,
+  `tear`) are left only for Monster One's bites, which carry the piece off, and
+  for a GPU with no marks.
 - `render/shipfall.js` (`ShipFall`, `view.fall`): what stands on nothing falls.
   Her upperworks (plating above `deckY - 0.8`) are laid out in 0.6 m cells
   (`CELL`) from her plating as built (`before()` snapshots it at the first
@@ -801,13 +810,38 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   friction, sleep, a dent and kink on landing, over the side and down). Cards
   and merged fittings ride the cell under them (`riding`), cut edges left
   hanging off nothing go (`orphans`, `Walls.hideWhere`); `extend` files
-  triangles `densify` added into the cells laid out before.
+  triangles `Plating.put` added into the cells laid out before.
   Secondary and AA mountings whose deck went fall too (`dropObject`). The look
   runs a little each frame (`BUDGET` 2.5 ms, `due()`), `SETTLE` s after hits.
 - `build/damageshot.html?ship=&case=tower|slab|shells|bomb|torp|bow|side|all&t=`
-  (static server on :8765; `az`, `el`, `dist`, `tx`, `tz`, `ty`, `cuty`,
+  (static server on :8765; `az`, `el`, `dist`, `tx`, `tz`, `ty`, `sea`, `cuty`,
   `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
   shoots a hit ship after `t` seconds.
+
+## Fires and flying wreckage (22 Dec 2026, owner's asking: realistic, never cartoonish)
+
+- Fires are film too: kind 3 in `build/explosion-sim.c` is a pool of oil
+  burning (N=160 wanted: at 64 the flames come out blocky; about an hour on 3
+  cores), folded into a 5 s loop. `ONLY=fire RAW=<dir> node
+  build/prepare-explosions.mjs` packs `<dir>/F3` into
+  `render/fireFilm.data.js`, loaded with the explosions' film (`loadFilm`).
+- `render/flames.js` (`Flames`): up to three cards of the film a fire, each at
+  its own place in the loop, run as the root of its size and leant by the
+  wind; smoke puffs off its head (the `fuel` film's soot), laid by how far the
+  last has climbed so no gap shows, lit by the sun and from beneath by the
+  fire, more by night (`dark`); embers; two of the effects' lights shared by
+  all that burns (`holdLight`). `at(key, x, y, z, heat, span)` every frame.
+- `fireseats.js`: fires stand on her decks, and first come out of the holes
+  torn in her over the burning compartment (`holeSeats`).
+- `render/debris.js` (`Debris`, one pool, `effects.pieces`): seven shapes of torn
+  plate, beam, pipe and rail, each flown as steel: drag square to its face over
+  its thickness, so thin plate is stopped and flutters and a beam goes on.
+  Mostly small, mostly cold; a few trail smoke. Splash by size, or skid and
+  lie on a deck or the ground, then cleared. `burst(x, y, z, power, up, burn)`.
+- `render/shards.js` (`Shards`): the splinters, small bent sheets lit by the
+  sun, all in the vertex shader. No flat sprites for either.
+- `build/blastshot.html?what=fire&fires=x,y,z,span,heat;...&wx=&night=1&ship=`
+  photographs fires; the other `what`s show the wreckage.
 
 ## Missile launches (22 Dec 2026, owner's asking)
 
@@ -1140,6 +1174,13 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     up for up
   - what is hung on a ship after her weld is welded too, and nothing on screen
     changes
+- 23 Dec 2026, full suite again: the same ones fail, and one more since the new
+  sea (6c628b52): "shells fired at a stationary target land on it" (11 hits,
+  the check wants more). "a strike gets through and drops what it is carrying"
+  fails now and then by chance (its dice are not fixed).
+- The container is restarted when a session goes idle, and a background suite is
+  lost with it: run it in small slices that each leave a mark when done, and
+  stay with it.
 - A check that is `async` must be `await check(...)`, or it is called ok before
   it is done and takes the whole run down when it fails.
 

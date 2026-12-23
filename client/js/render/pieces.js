@@ -96,7 +96,13 @@ export function markable(mesh) {
     }
   }
   if (!mesh.material.userData.perShip) {
-    mesh.material = mesh.material.clone();
+    // By way of her own copy of its notes: three.js copies those as text, and
+    // one that points at another material (liftForPlay in ships.js, a skin
+    // whose pictures are still coming) came out pointing at nothing.
+    const src = mesh.material, notes = src.userData;
+    src.userData = {};
+    try { mesh.material = src.clone(); } finally { src.userData = notes; }
+    mesh.material.userData = { ...notes };
     mesh.material.userData.perShip = true;
     mesh.material.vertexColors = true;
     mesh.material.needsUpdate = true;

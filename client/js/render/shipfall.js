@@ -103,7 +103,8 @@ export class ShipFall {
         this.wait -= dt;
         if (this.wait < 0 && !this.job) this.job = this.check();
       }
-      if (this.job) {
+      // (Not while a blow to her is being worked out: her plate is about to change.)
+      if (this.job && !(this.view.crumple && this.view.crumple.job)) {
         const t0 = performance.now();
         this.deadline = t0 + BUDGET;
         try {
@@ -541,8 +542,7 @@ export class ShipFall {
    * from has gone, cut away by later holes or come down): it falls.
    */
   orphans(zones) {
-    const C = this.view.crumple;
-    if (!C || !zones.length) return;
+    if (!zones.length) return;
     const V = this.vox;
     const hangs = (x, y, z) => {
       if (!zones.some((zn) => Math.abs(zn[2] - z) < zn[3] * 3 + 10)) return false;
@@ -555,9 +555,7 @@ export class ShipFall {
       // cells: what hangs there hangs off her.
       return iy > Math.floor(((this.view.deckY || 4) - 0.8) / CELL) + 2;
     };
-    const cuts = C.fallOff(hangs);
-    if (cuts.length && this.view.shed) this.view.shed(cuts);
-    // And the cut edges of holes in steel that is no longer there.
+    // The cut edges of holes in steel that is no longer there.
     const P = this.plating;
     if (P && P.cut) P.cut.hideWhere(hangs);
   }
@@ -1074,6 +1072,14 @@ class Body {
       this.w.multiplyScalar(Math.exp(-1.2 * dt));
       this.v.multiplyScalar(Math.exp(-0.4 * dt));
       if (this.v.lengthSq() < 0.04 && this.w.lengthSq() < 0.02) this.still += dt; else this.still = 0;
+      // Rocking on its corners and going nowhere: a second of that and it has
+      // settled (steel lying on steel does not go on twitching).
+      if (this.v.lengthSq() < 0.5) { this.w.multiplyScalar(Math.exp(-2.5 * dt)); this.v.multiplyScalar(Math.exp(-1.5 * dt)); }
+      if (!this.was) this.was = { p: this.p.clone(), t: this.t };
+      else if (this.t - this.was.t > 1) {
+        if (this.p.distanceTo(this.was.p) < 0.12 && this.v.lengthSq() < 0.36 && this.w.lengthSq() < 0.25) this.still = 1;
+        this.was.p.copy(this.p); this.was.t = this.t;
+      }
       if (this.still > 0.7) {
         this.mode = 'sleep';
         this.v.set(0, 0, 0); this.w.set(0, 0, 0);
