@@ -757,7 +757,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `render/platefit.js`: `lay` puts such a sheet on her plate where she was
   struck and works the blow out on it; `press` cuts her own triangles finer
   there, carries each corner by what the sheet did, splits them along the
-  sheet's rips and ties back any scrap that would hang loose (`fasten`). The
+  sheet's rips and ties back any scrap that would hang loose (`fasten`;
+  a frame inside her that only touches her side is held together too). The
   result goes to her buffers by `Plating.put`; her insides (`Plating.inner`)
   give way too.
 - `render/crumple.js` (`Crumple`, `view.crumple`): `blow` (shell, bomb,
@@ -1155,6 +1156,13 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     up for up
   - what is hung on a ship after her weld is welded too, and nothing on screen
     changes
+- 23 Dec 2026, full suite again: the same ones fail, and one more since the new
+  sea (6c628b52): "shells fired at a stationary target land on it" (11 hits,
+  the check wants more). "a strike gets through and drops what it is carrying"
+  fails now and then by chance (its dice are not fixed).
+- The container is restarted when a session goes idle, and a background suite is
+  lost with it: run it in small slices that each leave a mark when done, and
+  stay with it.
 - A check that is `async` must be `await check(...)`, or it is called ok before
   it is done and takes the whole run down when it fails.
 
