@@ -1334,6 +1334,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   sea (6c628b52): "shells fired at a stationary target land on it" (11 hits,
   the check wants more). "a strike gets through and drops what it is carrying"
   fails now and then by chance (its dice are not fixed).
+- 23 Dec 2026, full suite after the smooth frames work and the new islands
+  (1,131 pass, 37 fail): four not listed above, the same on the Render branch
+  without that work. "fires burn her down, the sea comes in, and repair fights
+  both" and "the Borgia's 152 mm land on a stationary target" fail every time;
+  "an eighty-eight hurts only what its rounds burst near..." and "the Hood's UP
+  lays mines..." by which checks ran before them.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
