@@ -1932,6 +1932,11 @@ The recipe, per ship:
   over its teak. One lift a plate now; the backs lying on planking are out of
   her data, every other plate is back at 2 cm. Her bulges' missing top plates
   are in her data and the `lining` that hid them is gone from tennessee.js.
+- Scharnhorst (23 Dec 2026, owner's asking): rigged. The thick beams, crumpled
+  yards and loose ends the model's rigging had left are out of her data, and
+  `build/rig-ship.mjs` strung her own stays as 2.5 cm round wires, each end on
+  steel. Its lines come from a build of her with `wireTubes` for `noWires`
+  and TUBEDUMP=1. This replaces the 13 Dec "no rigging" on her.
 - `restore-lost` leaves out dense specks (`DENSE`: insulators, chain links).
 - `add-post` stands a post the model leaves out: the King George V's and the
   Lion's lower mainmasts (their topmasts hung in the air), the Nagato's.
