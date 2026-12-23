@@ -3624,7 +3624,7 @@ export class BattleScene {
     this.heavies = new Heavies(this.scene, 27);
     // And an atomic bomb going off, which is nothing like anything else here.
     // See nuke.js.
-    this.nukes = new Nukes(this.scene, this.effects);
+    this.nukes = new Nukes(this.scene, this.effects, { particles: q.particles });
     // And whatever is made in the middle of the battle -- a hull's torn faces
     // and insides, the pieces torn out of her -- compiled as it is made and
     // shown once it is ready, not built in the frame it is first drawn.
@@ -4226,6 +4226,12 @@ export class BattleScene {
         over.push({ x: g.position.x, z: g.position.z, heading: g.rotation.y, length: v.cls.hull.length, beam: v.cls.hull.beam });
       }
       this.water.update(this.camera, this.ocean.heightAt(at.x, at.z), this.ocean.material.uniforms.uTime.value, this.lookOff, over);
+    }
+    // An atomic burst's cloud, and its fire's light on the sea.
+    this.nukes.prepare(this.renderer, this.camera, { wind: this.effects.wind, off: !!this.under });
+    {
+      const u = this.ocean.material.uniforms;
+      this.nukes.fireOn(u.uNukeAt.value, u.uNukeTint.value);
     }
     this.water.begin();
     if (this.ultra) this.ultra.under = !!this.under;

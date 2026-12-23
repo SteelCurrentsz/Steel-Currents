@@ -855,6 +855,30 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
   shoots a hit ship after `t` seconds.
 
+## Atomic bursts (23 Dec 2026, owner's asking: film-real, land and sea, no lag)
+
+- `render/nukevolume.js` (`NukeVolumes`): the cloud is one ray-marched volume,
+  never puffs, billboards or mist cards. `shapeOf(t, land)` (plain JS, metres of
+  a B-29's bomb, scaled by `k`) is the whole story over time: on land a fireball
+  that rolls up into a mushroom with its condensation cap, stem and dust skirt;
+  at sea Crossroads Baker (condensation dome, hollow white column, cauliflower
+  head, base surge rolling out over the ships). A test holds that no part of it
+  ever jumps. `MUSHROOM_LIFE` is how long it stands.
+- Kept cheap, and keep it so: marched off to one side at the preset's own fixed
+  size (`GRADES`, `gradeFor(particles)`; screen size costs nothing), only in
+  the burst's rectangle, half the pixels a frame, the rest carried over from the
+  last (`resolve`). One layer laid in from afar, two or three when the eye is
+  near or in it (ships stand in the mist by `gl_FragDepth`). `pace()` cuts the
+  size, to 0.55 at least, when frames run slow, which looks softer. The noise is
+  baked on the card, and again after a lost context.
+- `render/nuke.js` (`Nukes`) keeps the shock front, the lent lights and the
+  jolt. `prepare(renderer, camera, { wind, off })` must run each frame before
+  the scene is drawn. `fireOn` lays the fire's light on the sea (`uNukeAt`,
+  `uNukeTint` in ocean.js).
+- `build/nukeshot.html?time=&wx=&sea=&q=&ships=&map=islands` (static server on
+  :8765), then `__nuke({ t, land, k, dist, h })` photographs one and
+  `__cost(n)` times it. In a headless browser `pace()` is at its floor soon.
+
 ## Fires and flying wreckage (22 Dec 2026, owner's asking: realistic, never cartoonish)
 
 - Fires are film too: kind 3 in `build/explosion-sim.c` is a pool of oil

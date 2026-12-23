@@ -107,6 +107,7 @@ import { FLUSH as HYUGA_FLUSH, along as hyugaAlong, flushEdge as hyugaFlushEdge 
 import { ports as isePorts, BARBETTE3 as ISE_BARBETTE3 } from '../client/js/render/ise.js';
 import { Bombs, bombScale } from '../client/js/render/ordnance.js';
 import { Nukes } from '../client/js/render/nuke.js';
+import { NukeVolumes, shapeOf as nukeShape, gradeFor, MUSHROOM_LIFE } from '../client/js/render/nukevolume.js';
 import { enterDogfight, stepDogfight } from '../shared/dogfight.js';
 import { cleanScript, previewAt, unitKey } from '../shared/stage.js';
 import { ReplayNet } from '../client/js/replaynet.js';
@@ -34377,54 +34378,68 @@ check('an atomic burst on the sea is Baker: no fireball disc, a column, the whit
   assert.equal(sprites, 0, 'a glow sprite is drawn over the burst');
   assert.equal(balls, 0, 'a ball of fire is drawn');
   for (let t = 0; t < 3; t += 0.25) nukes.update(0.25);
-  assert.ok(n.cloud.mesh.visible, 'no column');
-  assert.ok(n.dome.mesh.visible, 'no condensation dome');
   assert.ok(n.shock.visible, 'the shock is not drawn');
   assert.ok(n.shock.scale.x > 3000, 'the shock is not out where the front is');
-  // The dome stands over the column with its crown showing over its top.
-  const D = n.dome.data, C = n.cloud.data;
-  assert.ok(D[1] > 900 && D[1] < C[1], `dome ${D[1]} against the crown ${C[1]}`);
-  // And it clears, and the shock has run out.
   for (let t = 3; t < 50; t += 0.5) nukes.update(0.5);
-  assert.ok(!n.dome.mesh.visible, 'the dome never cleared');
   assert.ok(!n.shock.visible, 'the shock never ran out');
-  // On land: the mushroom, and no dome.
-  nukes.add(0, 0, 0, true, null, 1);
-  const l = nukes.live[nukes.live.length - 1];
-  for (let t = 0; t < 4; t += 0.25) nukes.update(0.25);
-  assert.ok(l.cloud.mesh.visible && !l.dome.mesh.visible);
+  // The dome stands over the column with the crown showing over its top.
+  const at3 = nukeShape(3, false);
+  assert.ok(at3.domeD > 0.9 && at3.capD === 1, 'no dome, or no column in it');
+  assert.ok(at3.domeH > 900 && at3.domeH < at3.capY + at3.capB, `dome ${at3.domeH} against the crown ${at3.capY + at3.capB}`);
+  // It clears, the column falls back, and the base surge has the sea to itself.
+  assert.equal(at3.surgeD, 0, 'the base surge came before the column had begun to fall');
+  const at80 = nukeShape(80, false);
+  assert.equal(at80.domeD, 0, 'the dome never cleared');
+  assert.equal(at80.capD, 0, 'the column never fell');
+  assert.ok(at80.surgeD > 0.5 && at80.surgeR > 2500, 'no base surge');
 });
 
-check('mist hidden under mist drawn over it is left out, and the rest drawn as it was', () => {
-  // Close to a burst the eye is down in hundreds of billows of mist, each a
-  // screenful; what cannot be seen through what is drawn over it is not drawn.
-  const scene = new THREE.Scene();
-  const nukes = new Nukes(scene, null);
-  nukes.add(0, 0, 0, false, null, 1);
-  const n = nukes.live[0];
-  const cam = new THREE.PerspectiveCamera(60, 16 / 9, 1, 50000);
-  cam.position.set(0, 50, 2000);
-  cam.lookAt(0, 50, 0);
-  cam.updateMatrixWorld();
-  const m = n.mist, A = m.at.array, T = m.tint.array;
-  const put = (i, z, r) => {
-    A.set([0, 50, z, r], i * 4);
-    T.set([1, 0, 0, i], i * 4);
+check('an atomic burst on land is a fireball that becomes a mushroom, with no part of it ever jumping', () => {
+  const early = nukeShape(0.6, true);
+  assert.ok(early.capY < 400 && early.heat > 0.9, 'the fireball does not start on the ground, burning');
+  const m = nukeShape(60, true);
+  assert.ok(m.capY > 2500 && m.stemTop >= m.capY - 1 && m.stem < m.capR, 'no cap standing on a stem at a minute');
+  assert.ok(m.heat < 0.2, 'still burning like the fireball at a minute');
+  assert.equal(m.domeD, 0);
+  for (const land of [true, false]) {
+    const life = land ? MUSHROOM_LIFE : NUKE.life;
+    let was = null;
+    for (let t = 0.5; t <= life; t += 1 / 30) {
+      const s = { ...nukeShape(t, land) };
+      for (const [k, v] of Object.entries(s)) if (typeof v === 'number') assert.ok(Number.isFinite(v), `${k} is ${v} at ${t}`);
+      if (was) {
+        for (const k of ['capY', 'capR', 'capA', 'stem', 'skirtR', 'skirtH', 'surgeR']) {
+          assert.ok(Math.abs(s[k] - was[k]) < 45, `${k} jumped ${was[k]} to ${s[k]} at ${t}`);
+        }
+        for (const k of ['capD', 'surgeD', 'domeD', 'collarD', 'ringD', 'glow']) {
+          assert.ok(Math.abs(s[k] - was[k]) < 0.13, `${k} popped at ${t}`);
+        }
+      }
+      was = s;
+    }
+    assert.ok(was.gone > 0.98, 'the cloud is still there when it is taken away');
+  }
+});
+
+check('the cloud of a burst is worked out only where it is on the screen, and never finer than its preset', () => {
+  const V = new NukeVolumes(gradeFor(1));
+  const cam = new THREE.PerspectiveCamera(58, 16 / 9, 2, 30000);
+  const box = (x, y, z, ax, ay, az) => {
+    cam.position.set(x, y, z);
+    cam.lookAt(ax, ay, az);
+    cam.updateMatrixWorld(true);
+    const v = cam.matrixWorldInverse.clone().setPosition(0, 0, 0);
+    const vp = cam.projectionMatrix.clone().multiply(v);
+    return V.rect({ x: 0, y: 0, z: 0, k: 1 }, nukeShape(60, true), new THREE.Vector2(), vp, cam.position);
   };
-  // Far off and drawn first, so under the wall; a thick wall close to the
-  // eye; and far off again but drawn last, so over it.
-  put(0, -500, 300);
-  for (let i = 1; i <= 30; i++) put(i, 1500, 600);
-  put(31, -500, 300);
-  m.n = 32;
-  nukes.cullMist(n, cam);
-  const seeds = [];
-  for (let i = 0; i < m.n; i++) seeds.push(T[i * 4 + 3]);
-  assert.ok(!seeds.includes(0), 'mist under a wall of mist drawn over it was drawn');
-  assert.ok(seeds.includes(31), 'mist drawn over the wall was left out');
-  assert.deepEqual(seeds, [...Array(31)].map((_, i) => i + 1), 'what is drawn is not drawn in the order it was');
-  // None of it made any thinner or thicker: none of it is faint.
-  for (let i = 0; i < m.n; i++) assert.equal(T[i * 4 + 2], 0);
+  assert.equal(box(0, 50, 9000, 0, 50, 20000), null, 'drawn with its back to it');
+  const far = box(0, 50, 20000, 0, 1500, 0);
+  assert.ok((far[2] - far[0]) * (far[3] - far[1]) / 4 < 0.4, `a far burst takes ${far} of the screen`);
+  assert.deepEqual(box(0, 50, 1000, 0, 50, 0), [-1, -1, 1, 1], 'cut off with the eye inside it');
+  // Finer presets are finer, and none of them the whole of a big screen.
+  const g = [0.25, 0.5, 1, 1.3, 1.7, 2.2].map(gradeFor);
+  for (let i = 1; i < g.length; i++) assert.ok(g[i].rows > g[i - 1].rows && g[i].steps >= g[i - 1].steps);
+  assert.ok(g[5].rows <= 600);
 });
 
 check('a piece of a ship blown apart draws only its own length of her, on her own vertices', () => {
