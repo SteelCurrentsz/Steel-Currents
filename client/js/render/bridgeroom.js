@@ -3,1032 +3,1017 @@
 // The hull models are built to be looked at from outside: the bridge on every
 // one of them is a block with its windows painted on. The human view puts a
 // man on his feet aboard her, and a man who goes up to the bridge expects to
-// be stood in a wheelhouse -- the wheel in front of him and the telegraphs
-// either side of it, the windows looking out over her forecastle, the chart
-// table in the corner and the voice pipes coming up through the deck -- and
-// to be able to walk out of it onto the wing.
+// be stood in *her* bridge: the room that is behind those windows, on the deck
+// it is really on, the shape her plating makes it.
 //
-// So this builds one, for any ship, out of her own plan. Where it goes is
-// found off the same overhead height map the searchlights are placed on: the
-// level of her bridge platform, the forward face of her superstructure at the
-// level under it, and how wide she is there. What is in it is what a ship of
-// her navy carried: a US wheelhouse in light grey over red-brown linoleum, a
-// British one in cream over teak, a German one with a small brass wheel, a
-// Japanese one with a great spoked wooden wheel. A boat gets the conning tower
-// instead: the attack periscope through the middle of it and the plot beside.
+// So every ship has her own. `bridgeSpots.js` holds where each one is -- its
+// deck, its deckhead, the outline of its plating, the ground outside its
+// doors -- measured off her own model (build/bridges/). This builds the room
+// inside that outline and fits it out as her navy fitted a ship of her kind:
+// a British cruiser's open compass platform with its binnacle and voice pipes
+// and no wheel, an American pilot house with the wheel in it (inside a
+// foot and a half of armour, on the fast battleships), a German bridge where
+// she is steered by two press buttons, a Japanese one lined with great
+// binoculars, a missile ship's consoles, a boat's conning tower round its
+// periscopes. What stands in it comes from the bridge kit (bridgeKit.js).
 //
 // Everything is to scale, in metres, because the man standing in it is: his
-// eye is a metre and sixty off the deck, the deckhead is two and a half over
-// it, a door is a man's height.
+// eye is a metre and sixty off the deck.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { freeboardOf, bridgeStation } from '../../../shared/sim.js';
-import { mergeStatic } from './merge.js';
+import { MODERN_SHIPS } from '../../../shared/ships.js';
+import { BRIDGES, SAME_BRIDGE } from './bridgeSpots.js';
+import { SCOPES } from './scopemasts.js';
+import { Assembly, Faces, faceFrame, faceMaterial, footprint, kitMaterial, palette, partMesh, partOf, piece, PATTERN } from './bridgeKit.js';
 
-/** How every navy painted and fitted her wheelhouse. */
-const STYLES = {
-  usa: {
-    out: 0x6f7a80, paint: 0xbac2bb, deck: 0x5c3427, trim: 0x2b3035,
-    wheel: 'steel', wheelR: 0.33, spokes: 6, clearView: false, radar: true, planks: false,
-  },
-  gbr: {
-    out: 0x9aa3a6, paint: 0xd2cdb9, deck: 0x8c6b45, trim: 0x3a3a34,
-    wheel: 'brass', wheelR: 0.4, spokes: 8, clearView: true, radar: true, planks: true,
-  },
-  ger: {
-    out: 0x8e959a, paint: 0xc3c4b8, deck: 0x7a5e3e, trim: 0x2f3236,
-    wheel: 'small', wheelR: 0.26, spokes: 6, clearView: true, radar: false, planks: true,
-  },
-  jpn: {
-    out: 0x7d8285, paint: 0xaeae9f, deck: 0x8b6b48, trim: 0x2d2b27,
-    wheel: 'wood', wheelR: 0.55, spokes: 8, clearView: false, radar: false, planks: true,
-  },
-  fra: {
-    out: 0x8a9196, paint: 0xbcbfb5, deck: 0x6e5a48, trim: 0x30343a,
-    wheel: 'brass', wheelR: 0.38, spokes: 8, clearView: true, radar: false, planks: true,
-  },
-  ned: {
-    out: 0x858c91, paint: 0xc8c6b6, deck: 0x86684a, trim: 0x33353a,
-    wheel: 'brass', wheelR: 0.36, spokes: 8, clearView: true, radar: false, planks: true,
-  },
-};
-
-/** The words on the telegraph's face, in her own language. */
-const TELEGRAPH = {
-  usa: ['FLANK', 'FULL', 'STD', '2/3', '1/3', 'STOP', '1/3', '2/3', 'FULL'],
-  gbr: ['FULL', 'HALF', 'SLOW', 'STOP', 'SLOW', 'HALF', 'FULL'],
-  ger: ['ÄUSSERST', 'GROSSE', 'HALBE', 'LANGSAM', 'STOP', 'LANGSAM', 'HALBE', 'VOLLE'],
-  jpn: ['第五', '第四', '原速', '半速', '微速', '停止', '微速', '半速', '後進'],
-  fra: ['TOUTE', 'EN AVANT', 'DEMI', 'LENTE', 'STOP', 'LENTE', 'DEMI', 'ARRIÈRE'],
-  ned: ['VOLLE', 'HALVE', 'LANGZAAM', 'STOP', 'LANGZAAM', 'HALVE', 'VOLLE'],
-};
-
-const HEIGHT = 2.5;   // deck to deckhead
-const WALL = 0.12;    // her plating, and the lining inside it
-const SILL = 1.05;    // the bottom of the windows
+const WALL = 0.09;    // from her plating in to the lining
+const PROUD = 0.03;   // and how far this stands outside her own plating
+const SILL = 1.06;    // the bottom of the windows
 const HEAD = 2.02;    // and the top
 const BODY = 0.26;    // how close a man's eye comes to anything
 
-// ---------------------------------------------------------- materials ----
+/** How every navy painted and fitted her bridges. */
+const NAVY = {
+  usa: { out: 0x6b757c, paint: 0xaeb8ae, lead: 0xc9cec6, deck: [0x5b3a2e, PATTERN.lino], trim: 0x343a40, frame: 'trim', win: 0.62, bar: 0.13 },
+  gbr: { out: 0x858f94, paint: 0xcfcab4, lead: 0xe0dcc9, deck: [0x7d6242, PATTERN.planks], trim: 0x4a4d4a, frame: 'brass', win: 0.7, bar: 0.11 },
+  ger: { out: 0x868d92, paint: 0xc8c7b6, lead: 0xdcdaca, deck: [0x77603f, PATTERN.planks], trim: 0x3b3f43, frame: 'trim', win: 0.5, bar: 0.14 },
+  jpn: { out: 0x6e7478, paint: 0xa1a797, lead: 0xc3c5b4, deck: [0x7a3f2e, PATTERN.lino], trim: 0x35342f, frame: 'brass', win: 0.78, bar: 0.08 },
+  fra: { out: 0x828a90, paint: 0xbfc3b8, lead: 0xdadbce, deck: [0x7a6244, PATTERN.planks], trim: 0x3a3f45, frame: 'brass', win: 0.66, bar: 0.12 },
+  ita: { out: 0x8b9296, paint: 0xd3cdba, lead: 0xe4dfcf, deck: [0x80603f, PATTERN.planks], trim: 0x44443f, frame: 'brass', win: 0.6, bar: 0.12 },
+  sov: { out: 0x7d878d, paint: 0xb4c0b6, lead: 0xdadcd0, deck: [0x5a4438, PATTERN.lino], trim: 0x3a4249, frame: 'trim', win: 0.64, bar: 0.13 },
+  ned: { out: 0x7e868b, paint: 0xc6c6b4, lead: 0xdcdacb, deck: [0x7d6242, PATTERN.planks], trim: 0x3e4246, frame: 'brass', win: 0.64, bar: 0.11 },
+  chn: { out: 0x8b979d, paint: 0xc3ccc8, lead: 0xe2e5e0, deck: [0x3d4a45, PATTERN.lino], trim: 0x3a4046, frame: 'trim', win: 0.95, bar: 0.14 },
+  arg: { out: 0x7f888d, paint: 0xcbc9b6, lead: 0xdedccd, deck: [0x7d6242, PATTERN.planks], trim: 0x45494a, frame: 'brass', win: 0.62, bar: 0.12 },
+};
+/** What a missile ship's is, whoever built her. */
+const MODERN = { paint: 0xbfc6c4, lead: 0xe0e4e1, trim: 0x3b4147, frame: 'trim', win: 0.95, bar: 0.15 };
 
-const mats = new Map();
-function mat(color, opts = {}) {
-  const key = `${color}:${JSON.stringify(opts)}`;
-  if (!mats.has(key)) {
-    // A little light of their own, so a wheelhouse at night is the dim room
-    // it was under its red night lighting and not a black box.
-    mats.set(key, new THREE.MeshLambertMaterial({
-      color, emissive: new THREE.Color(color).multiplyScalar(opts.glow ?? 0.16), ...opts.three,
-    }));
+/** Fast battleships whose wheel stands inside the armoured tower in the middle of the pilot house. */
+const ARMOURED = new Set(['iowa', 'missouri', 'montana', 'northcarolina', 'massachusetts']);
+/** Japanese ships too big to be steered from the compass bridge: the wheel is decks below. */
+export const MODERN_FIT = new Set(['guangzhou', 'sovremenny', 'slava', 'nakhimov', 'burke', 'ticonderoga', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'missouri']);
+
+/** What the bridge of each kind of ship is called on the line over the screen. */
+const TITLE = { sub: 'Conning tower', island: 'Island bridge', compass: 'Compass platform', house: 'Bridge — wheelhouse', cockpit: 'Cockpit' };
+
+/** Her bridge as it was measured, or her donor's on a design made in the yard. */
+export function bridgeOf(cls, at = null) {
+  const own = BRIDGES[cls.id] || BRIDGES[SAME_BRIDGE[cls.id]];
+  if (own) return own;
+  const id = at?.id || cls.custom?.blueprint?.superstructure;
+  const b = id && (BRIDGES[id] || BRIDGES[SAME_BRIDGE[id]]);
+  if (!b) return null;
+  // Another ship's bridge, set down where her superstructure was.
+  const s = at?.s ?? 1;
+  const z = Math.max(...b.p.filter((_, i) => i & 1));
+  const lift = at ? at.y(b.f, z) - b.f : 0;
+  const out = { f: b.f + lift, p: b.p.map((v) => v * s), o: b.o };
+  if (b.r) out.r = b.f + lift + (b.r - b.f) * Math.max(1, s);
+  if (b.d) out.d = b.d.map(([e, u]) => [e, u * s]);
+  if (b.w) out.w = [b.w[0] * s, b.w[1] * s, b.w[2], b.w[3], b.w[4], 0.15 * s];
+  return out;
+}
+
+/** A block of a room for a ship nobody has measured, so she is never without one. */
+function guessed(cls) {
+  const B = cls.hull.beam, L = cls.hull.length;
+  const w = Math.min(3.2, B * 0.24), z = L * 0.08, f = (cls.hull.freeboard || B * 0.25) + 7;
+  return { f, r: f + 2.4, p: [w, z - 4.6, w, z - 1, w * 0.6, z, -w * 0.6, z, -w, z - 1, -w, z - 4.6] };
+}
+
+function kindOf(cls, b) {
+  if (cls.type === 'SS') return 'sub';
+  if (['pt', 'sboat', 'higgins', 'lcm'].includes(cls.id)) return 'cockpit';
+  if (cls.type === 'CV') return 'island';
+  return b.o ? 'compass' : 'house';
+}
+
+// ---------------------------------------------------------- plane geometry --
+
+const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+/** The outline moved `d` metres outward (inward if less than nothing), corner for corner. */
+function offset(P, d) {
+  const n = P.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n];
+    const l1 = len(a, b), l2 = len(b, c);
+    const n1 = [(b[1] - a[1]) / l1, -(b[0] - a[0]) / l1], n2 = [(c[1] - b[1]) / l2, -(c[0] - b[0]) / l2];
+    const k = Math.max(0.35, 1 + n1[0] * n2[0] + n1[1] * n2[1]);
+    out.push([b[0] + (n1[0] + n2[0]) / k * d, b[1] + (n1[1] + n2[1]) / k * d]);
   }
-  return mats.get(key);
+  return out;
 }
-
-/** A picture drawn on a canvas, or nothing where there is no canvas (the tests). */
-function canvasTex(w, h, draw) {
-  if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+function inPoly(P, x, z) {
+  let on = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [ax, az] = P[i], [bx, bz] = P[j];
+    if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) on = !on;
+  }
+  return on;
 }
-
-/** A face with a picture on it, lit like everything else and glowing a little. */
-function faceMat(tex, fallback = 0xe6e0cc, glow = 0.35) {
-  if (!tex) return mat(fallback);
-  return new THREE.MeshLambertMaterial({
-    map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: glow,
-  });
+/** How far a point is inside the walls: less than nothing outside them. */
+function depthIn(P, x, z) {
+  let d = Infinity;
+  for (let i = 0, n = P.length; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n], l = len(a, b) || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / (l * l)));
+    d = Math.min(d, Math.hypot(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - z));
+  }
+  return inPoly(P, x, z) ? d : -d;
 }
-
-/** A round instrument's face: a ring of ticks, the words round it, a needle. */
-function dialTex(words, { bg = '#ece5cf', ink = '#141414', arc = Math.PI * 1.5, title = '' } = {}) {
-  return canvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = bg;
-    c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = ink; c.fillStyle = ink;
-    c.lineWidth = 6;
-    c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 6, 0, Math.PI * 2); c.stroke();
-    const n = words.length;
-    const a0 = -Math.PI / 2 - arc / 2;
-    for (let i = 0; i < n; i++) {
-      const a = n === 1 ? -Math.PI / 2 : a0 + (arc * i) / (n - 1);
-      c.lineWidth = 3;
-      c.beginPath();
-      c.moveTo(w / 2 + Math.cos(a) * 96, h / 2 + Math.sin(a) * 96);
-      c.lineTo(w / 2 + Math.cos(a) * 116, h / 2 + Math.sin(a) * 116);
-      c.stroke();
-      if (words[i]) {
-        c.save();
-        c.translate(w / 2 + Math.cos(a) * 76, h / 2 + Math.sin(a) * 76);
-        c.rotate(a + Math.PI / 2);
-        c.font = `bold ${words[i].length > 5 ? 13 : 17}px sans-serif`;
-        c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(words[i], 0, 0);
-        c.restore();
-      }
+/** The outline with its hollows filled: what a set of planes can cut out of her. */
+export function convexHull(P) {
+  const q = P.map((p) => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (pts) => {
+    const h = [];
+    for (const p of pts) {
+      while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (p[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (p[0] - h[h.length - 2][0]) <= 1e-9) h.pop();
+      h.push(p);
     }
-    if (title) {
-      c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
-      c.fillText(title, w / 2, h / 2 + 52);
-    }
-    c.beginPath(); c.arc(w / 2, h / 2, 9, 0, Math.PI * 2); c.fill();
-  });
-}
-
-/** A compass card: the points and the degrees, black on white. */
-function compassTex() {
-  return canvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = '#efe9d6';
-    c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#111'; c.strokeStyle = '#111';
-    for (let d = 0; d < 360; d += 5) {
-      const a = (d * Math.PI) / 180 - Math.PI / 2;
-      const r0 = d % 30 === 0 ? 96 : 108;
-      c.lineWidth = d % 30 === 0 ? 3 : 1.5;
-      c.beginPath();
-      c.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0);
-      c.lineTo(w / 2 + Math.cos(a) * 122, h / 2 + Math.sin(a) * 122);
-      c.stroke();
-      if (d % 30 === 0) {
-        c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(String(d).padStart(3, '0'), w / 2 + Math.cos(a) * 82, h / 2 + Math.sin(a) * 82);
-      }
-    }
-    c.font = 'bold 30px serif';
-    for (const [t, a] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) {
-      const r = ((a - 90) * Math.PI) / 180;
-      c.fillText(t, w / 2 + Math.cos(r) * 50, h / 2 + Math.sin(r) * 50);
-    }
-    c.beginPath(); c.moveTo(w / 2, h / 2 - 34); c.lineTo(w / 2 - 8, h / 2); c.lineTo(w / 2 + 8, h / 2); c.fill();
-  });
-}
-
-/** A chart on the table: soundings, a coast, the track laid off in pencil. */
-function chartTex(seed = 1) {
-  return canvasTex(512, 384, (c, w, h) => {
-    c.fillStyle = '#e9e2c8'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = 'rgba(70,90,120,0.35)'; c.lineWidth = 1;
-    for (let x = 0; x < w; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
-    for (let y = 0; y < h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-    let r = seed * 9301 + 49297;
-    const rnd = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
-    c.fillStyle = '#d4c69a'; c.strokeStyle = '#6b5a35'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(0, h * 0.15);
-    for (let x = 0; x <= w * 0.45; x += 16) c.lineTo(x, h * (0.12 + rnd() * 0.12) + x * 0.2);
-    c.lineTo(0, h * 0.6); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = 'rgba(40,60,90,0.6)'; c.font = '10px serif';
-    for (let i = 0; i < 70; i++) c.fillText(String(Math.round(10 + rnd() * 90)), w * (0.3 + rnd() * 0.68), h * (0.1 + rnd() * 0.85));
-    c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.6; c.setLineDash([10, 5]);
-    c.beginPath(); c.moveTo(w * 0.25, h * 0.92); c.lineTo(w * 0.55, h * 0.55); c.lineTo(w * 0.9, h * 0.38); c.stroke();
-    c.setLineDash([]);
-    c.beginPath(); c.arc(w * 0.82, h * 0.72, 46, 0, Math.PI * 2); c.stroke();
-    c.font = 'bold 16px serif'; c.fillStyle = '#4a3a20';
-    c.fillText('N', w * 0.82 - 5, h * 0.72 - 50);
-  });
-}
-
-/** The green face of a radar repeater, with the coast painted on it. */
-function scopeTex() {
-  return canvasTex(256, 256, (c, w, h) => {
-    const g = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
-    g.addColorStop(0, '#0d3a1e'); g.addColorStop(1, '#03130a');
-    c.fillStyle = g; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(80,255,140,0.35)'; c.lineWidth = 1;
-    for (let r = 30; r < w / 2; r += 30) { c.beginPath(); c.arc(w / 2, h / 2, r, 0, Math.PI * 2); c.stroke(); }
-    c.strokeStyle = 'rgba(120,255,170,0.9)'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w * 0.86, h * 0.18); c.stroke();
-    c.fillStyle = 'rgba(120,255,170,0.8)';
-    for (const [x, y] of [[0.7, 0.3], [0.32, 0.62], [0.6, 0.72]]) { c.beginPath(); c.arc(w * x, h * y, 3, 0, Math.PI * 2); c.fill(); }
-  });
-}
-
-// ---------------------------------------------------------- the pieces ----
-
-/** A box stood on `y` (its bottom), not centred on it. */
-function slab(g, m, w, h, d, x, y, z, ry = 0) {
-  const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-  o.position.set(x, y + h / 2, z);
-  o.rotation.y = ry;
-  g.add(o);
-  return o;
-}
-function post(g, m, r, h, x, y, z, seg = 12, r2 = r) {
-  const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r2, h, seg), m);
-  o.position.set(x, y + h / 2, z);
-  g.add(o);
-  return o;
-}
-/** A flat round face looking aft (-z), at its centre. */
-function disc(g, m, r, x, y, z, toward = -1, seg = 32) {
-  const o = new THREE.Mesh(new THREE.CircleGeometry(r, seg), m);
-  o.position.set(x, y, z);
-  o.rotation.y = toward < 0 ? Math.PI : 0;
-  g.add(o);
-  return o;
-}
-/** A brass ring round a face. */
-function bezel(g, m, r, x, y, z, rot = null) {
-  const o = new THREE.Mesh(new THREE.TorusGeometry(r, Math.max(0.008, r * 0.08), 8, 28), m);
-  o.position.set(x, y, z);
-  if (rot) o.rotation.set(rot[0], rot[1], rot[2]);
-  g.add(o);
-  return o;
-}
-/** A rail from one point to another. */
-function rail(g, m, r, a, b) {
-  const d = new THREE.Vector3().subVectors(b, a);
-  const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m);
-  o.position.copy(a).addScaledVector(d, 0.5);
-  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-  g.add(o);
-  return o;
-}
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-
-/** A round instrument on a bulkhead: its case, its face and its glass. */
-function gauge(g, M, r, x, y, z, tex, toward = -1) {
-  const caseM = M.trim;
-  const c = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.08, r * 1.08, 0.06, 24), caseM);
-  c.rotation.x = Math.PI / 2;
-  c.position.set(x, y, z - toward * 0.03);
-  g.add(c);
-  disc(g, faceMat(tex), r, x, y, z + toward * 0.002, toward);
-  bezel(g, M.brass, r, x, y, z + toward * 0.004);
-}
-
-/** The ship's wheel: rim, spokes, hub, and the handles of a wooden one. */
-function wheel(style, M) {
-  const w = new THREE.Group();
-  const R = style.wheelR;
-  const wood = style.wheel === 'wood';
-  const rimM = wood ? M.wood : style.wheel === 'steel' ? M.steel : M.brass;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, wood ? 0.032 : 0.022, 10, 40), rimM);
-  w.add(rim);
-  if (wood) {
-    // An inner brass band, and the turned handles standing out past the rim.
-    w.add(new THREE.Mesh(new THREE.TorusGeometry(R * 0.55, 0.018, 8, 28), M.brass));
-  }
-  for (let i = 0; i < style.spokes; i++) {
-    const a = (i / style.spokes) * Math.PI * 2;
-    const len = wood ? R * 1.32 : R;
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, len, 8), wood ? M.wood : rimM);
-    s.position.set(Math.cos(a) * len / 2, Math.sin(a) * len / 2, 0);
-    s.rotation.z = a - Math.PI / 2;
-    w.add(s);
-    if (wood) {
-      const h = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.11, 10), M.wood);
-      h.position.set(Math.cos(a) * (R * 1.32 + 0.04), Math.sin(a) * (R * 1.32 + 0.04), 0);
-      h.rotation.z = a - Math.PI / 2;
-      w.add(h);
-    }
-  }
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 16), M.brass);
-  hub.rotation.x = Math.PI / 2;
-  w.add(hub);
-  // The king spoke, marked so the helmsman knows where amidships is.
-  const king = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.03), M.red);
-  king.position.set(0, R + (wood ? 0.02 : 0.03), 0);
-  w.add(king);
-  w.userData.dynamic = true;
-  return w;
-}
-
-/**
- * An engine-order telegraph: the column, the drum with the dial on both
- * faces, and the handle that is rung round it. `lever` turns about its
- * pivot; Bridge.set lays it on the notch she is rung up to.
- */
-function telegraph(g, M, words, x, z) {
-  const t = new THREE.Group();
-  t.position.set(x, 0, z);
-  post(t, M.steel, 0.07, 0.1, 0, 0, 0, 16, 0.14);       // its foot
-  post(t, M.steel, 0.055, 0.9, 0, 0.1, 0, 14);          // the column
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.13, 32), M.brass);
-  drum.rotation.x = Math.PI / 2;
-  drum.position.set(0, 1.18, 0);
-  t.add(drum);
-  const tex = dialTex(words, { arc: Math.PI * 1.55, title: 'ENGINES' });
-  disc(t, faceMat(tex), 0.19, 0, 1.18, -0.066, -1);
-  disc(t, faceMat(tex), 0.19, 0, 1.18, 0.066, 1);
-  bezel(t, M.brass, 0.195, 0, 1.18, -0.068);
-  bezel(t, M.brass, 0.195, 0, 1.18, 0.068);
-  // The handle: an arm either side of the drum joined by a grip.
-  const lever = new THREE.Group();
-  lever.position.set(0, 1.18, 0);
-  for (const s of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.012), M.brass);
-    arm.position.set(0, 0.15, s * 0.085);
-    lever.add(arm);
-  }
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 10), M.black);
-  grip.rotation.x = Math.PI / 2;
-  grip.position.set(0, 0.3, 0);
-  lever.add(grip);
-  // And the pointer on the dial, which shows the reply from the engine room.
-  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.15, 0.004), M.red);
-  needle.position.set(0, 0.075, -0.07);
-  lever.add(needle);
-  lever.userData.dynamic = true;
-  t.add(lever);
-  // The answering bell on the column.
-  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.brass);
-  bell.position.set(0, 0.85, -0.07);
-  bell.rotation.x = Math.PI;
-  t.add(bell);
-  g.add(t);
-  return { group: t, lever, n: words.length };
-}
-
-/** A voice pipe: up out of the deck, round, and a bell mouth with its lid. */
-function voicePipe(g, M, x, z, top) {
-  post(g, M.brass, 0.032, top, x, 0, z, 10);
-  const mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.034, 0.12, 16, 1, true), M.brass2);
-  mouth.position.set(x, top + 0.06, z);
-  g.add(mouth);
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.012, 16), M.brass);
-  lid.position.set(x, top + 0.13, z - 0.06);
-  lid.rotation.x = -1.1;
-  g.add(lid);
-  bezel(g, M.brass, 0.075, x, top + 0.12, z, [Math.PI / 2, 0, 0]);
-}
-
-/** A ladder up a bulkhead to a hatch in the deckhead. */
-function ladderUp(g, M, x, z, h, facing = 1) {
-  for (const s of [-0.22, 0.22]) slab(g, M.steel, 0.05, h, 0.05, x + s, 0, z);
-  for (let y = 0.3; y < h - 0.1; y += 0.3) {
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.44, 8), M.steel);
-    r.rotation.z = Math.PI / 2;
-    r.position.set(x, y, z + facing * 0.02);
-    g.add(r);
-  }
-  // The scuttle in the deckhead it goes up to, and its coaming.
-  slab(g, M.trim, 0.72, 0.08, 0.06, x, h - 0.08, z - 0.33);
-  slab(g, M.trim, 0.72, 0.08, 0.06, x, h - 0.08, z + 0.33);
-  slab(g, M.trim, 0.06, 0.08, 0.72, x - 0.36, h - 0.08, z);
-  slab(g, M.trim, 0.06, 0.08, 0.72, x + 0.36, h - 0.08, z);
-}
-
-/** A watertight door, open and dogged back against the outside of her. */
-function doorLeaf(g, M, x, z, side) {
-  const d = new THREE.Group();
-  slab(d, M.out, 0.05, 1.86, 0.78, 0, 0, 0);
-  for (const y of [0.25, 0.93, 1.6]) {
-    const dog = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.08, 8), M.steel);
-    dog.rotation.z = Math.PI / 2;
-    dog.position.set(side * 0.05, y, -0.34);
-    d.add(dog);
-  }
-  slab(d, M.steel, 0.04, 0.04, 0.16, side * 0.045, 1.0, -0.28);
-  // Its rubber gasket, round the edge.
-  slab(d, M.black, 0.02, 1.8, 0.03, -side * 0.03, 0.03, 0.37);
-  slab(d, M.black, 0.02, 1.8, 0.03, -side * 0.03, 0.03, -0.37);
-  d.position.set(x, 0.12, z);
-  g.add(d);
-}
-
-// ---------------------------------------------------------- where it goes --
-
-/**
- * Where on her the wheelhouse is, in her own frame: the middle of its deck
- * (x = 0), the forward face of it, its width and depth, and the wings out
- * either side. Off her plan where there is one, off her class where not.
- */
-export function bridgeSpot(cls, plan) {
-  const L = cls.hull.length, B = cls.hull.beam;
-  const sub = cls.type === 'SS';
-  const carrier = cls.type === 'CV';
-  const fb = freeboardOf(cls);
-  const map = plan && plan.map;
-  const lamps = (plan && plan.lamps) || [];
-  const at = (x, z) => {
-    if (!map) return NaN;
-    const i = Math.round((((-x / map.halfX) + 1) / 2) * map.w - 0.5);
-    const j = Math.round((((z / map.halfZ) + 1) / 2) * map.h - 0.5);
-    if (i < 0 || j < 0 || i >= map.w || j >= map.h) return NaN;
-    return map.heights[j * map.w + i];
+    h.pop();
+    return h;
   };
-  // Her main deck, about where the bridge stands.
-  const zGuess = bridgeStation(cls) * L / 2;
-  let deck = fb + 1;
-  if (map) {
-    const all = [];
-    for (const y of map.heights) if (Number.isFinite(y)) all.push(y);
-    all.sort((a, b) => a - b);
-    if (all.length) deck = all[Math.floor(all.length * 0.3)];
+  return [...half(q), ...half(q.reverse())];
+}
+/** Where a line across the room at z meets its walls. */
+function across(P, z) {
+  const xs = [];
+  for (let i = 0, n = P.length; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n];
+    if ((a[1] > z) !== (b[1] > z)) xs.push(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]));
   }
-  if (sub) {
-    const tower = lamps[0];
-    const z = tower ? tower.z - 0.6 : zGuess;
-    // Up in her sail, under the open bridge on top of it: the attack
-    // position, clear of the water when she is on the surface.
-    const top = tower ? tower.y - 0.7 : deck + 4.5;
-    return {
-      kind: 'tower', z, floor: Math.max(deck + 0.6, top - 2.25 - 0.45), width: Math.max(2.3, Math.min(3.2, B * 0.42)),
-      depth: Math.max(3.6, Math.min(5, L * 0.06)), wing: 0, front: z + 2,
-    };
-  }
-  const pair = lamps.filter((l) => /^(Bridge|Island)/.test(l.name));
-  const platform = pair.length ? Math.min(...pair.map((l) => l.y)) - 0.7 : deck + 6 + 4 * (cls.hull.superstructure || 1);
-  const zl = pair.length ? pair[0].z : zGuess;
-  const span = pair.length ? Math.max(...pair.map((l) => Math.abs(l.x))) : B * 0.3;
-  // The wheelhouse is the deck under her open bridge, with the wings on its
-  // level. Not so low that it is down among her gunhouses.
-  let floor = platform - (HEIGHT + 0.25);
-  if (floor < deck + 2.2) floor = Math.max(deck + 2.2, platform);
-  // The forward face of her at a man's chest on that deck.
-  let front = zl + 2;
-  if (map) {
-    let z = zl;
-    for (; z < zl + 18; z += 0.2) {
-      const y = at(0, z);
-      if (!(y >= floor + 1.2)) break;
-    }
-    front = Math.max(zl + 1.2, z - 0.15);
-  }
-  const depth = carrier ? 4.2 : Math.max(4.2, Math.min(7, L * 0.026));
-  // A carrier's island is on her starboard edge: everything about it is
-  // offset that way.
-  const x0 = carrier && pair.length ? (pair[0].x + pair[pair.length - 1].x) / 2 : 0;
-  let width = Math.min(B * 0.62, carrier ? 7 : 15);
-  if (map) {
-    // As wide as she is there, short of her edges.
-    let w = 0;
-    for (let x = 0; x < B; x += 0.2) {
-      const zc = front - depth / 2;
-      if (!(at(x0 + x, zc) >= floor + 1) && !(at(x0 - x, zc) >= floor + 1)) break;
-      w = 2 * x;
-    }
-    if (w > 3) width = Math.min(width, w - 0.3);
-  }
-  width = Math.max(carrier ? 3.6 : 4.4, width);
-  const reach = pair.length ? Math.max(...pair.map((l) => Math.abs(l.x - x0))) : span;
-  const wing = Math.max(1.6, Math.min(4.5, reach - width / 2 + 0.6));
-  return { kind: 'house', x0, z: front - depth / 2, front, floor, width, depth, wing };
+  return xs.length < 2 ? null : [Math.min(...xs), Math.max(...xs)];
 }
 
-// ---------------------------------------------------------- the room ----
+// ---------------------------------------------------------- the room --
 
 /**
- * Build her wheelhouse. Returns { group, walk, spot, set(state), clipBox,
- * stand } -- the model, in her frame and hidden until it is wanted; the map
- * a man walks in it on; where the helmsman stands; and the box of her own
- * model that has to be cut away round it for it to be seen.
+ * Build her bridge. The kit has to be in (`loadBridgeKit`). Returns
+ *   group    the model, in her frame, hidden until it is wanted
+ *   walk     the map a man walks it on, her own wings and all
+ *   stand    where he is put down
+ *   planes   what of her own model has to be cut away for it to be seen:
+ *            [nx, ny, nz, d] facing out; inside all of them is cut
+ *   where(x, z)  'house' in the room, else the side he is on
+ *   scopes   a boat's periscopes
  */
-export function buildBridge(cls, plan) {
-  const spot = bridgeSpot(cls, plan);
-  const nation = STYLES[cls.nation] ? cls.nation : 'usa';
-  const style = STYLES[nation];
-  const M = {
-    out: mat(style.out), paint: mat(style.paint), deck: mat(style.deck, { glow: 0.12 }),
-    trim: mat(style.trim), steel: mat(0x4b5258), brass: mat(0xb38f45, { glow: 0.22 }),
-    black: mat(0x16181b), wood: mat(0x6a4426, { glow: 0.14 }), red: mat(0xa22b22, { glow: 0.3 }),
-    leather: mat(0x3e2a1c), canvas: mat(0xb9b29a), grate: mat(0x5b4a35),
-    glass: new THREE.MeshLambertMaterial({
-      color: 0xa9cbd8, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide,
-    }),
-    lamp: new THREE.MeshBasicMaterial({ color: 0xffe2b0 }),
-    // Open-ended things -- a bell mouth, a lamp shade, a scope's hood -- are
-    // seen from inside as well as out.
-    brass2: mat(0xb38f45, { glow: 0.22, three: { side: THREE.DoubleSide } }),
-    trim2: mat(style.trim, { three: { side: THREE.DoubleSide } }),
-    black2: mat(0x16181b, { three: { side: THREE.DoubleSide } }),
-    nightLamp: new THREE.MeshBasicMaterial({ color: 0xff4a3a }),
+export function buildBridge(cls, superAt = null, opts = {}) {
+  const b = bridgeOf(cls, superAt) || guessed(cls);
+  const kind = kindOf(cls, b);
+  const modern = MODERN_FIT.has(cls.id);
+  const navy = { ...(NAVY[cls.nation] || NAVY.usa), ...(modern ? MODERN : null) };
+  const open = !!b.o;
+  const P0 = [];
+  for (let i = 0; i < b.p.length; i += 2) P0.push([b.p[i], b.p[i + 1]]);
+  const xs = P0.map((p) => p[0]), zs = P0.map((p) => p[1]);
+  const xm = (Math.min(...xs) + Math.max(...xs)) / 2, front = Math.max(...zs), back = Math.min(...zs);
+  // In the room's own frame: x across from its middle, z from its front, y off its deck.
+  const P = P0.map((p) => [p[0] - xm, p[1] - front]);
+  const H = open ? 3.2 : Math.max(1.92, Math.min(kind === 'sub' ? 2.2 : 2.5, (b.r ? b.r - b.f : 2.4) - 0.03));
+  const R = {
+    cls, b, kind, modern, navy, open, H, P,
+    out: offset(P, PROUD), inn: offset(P, -WALL),
+    W: Math.max(...xs) - Math.min(...xs), D: front - back,
+    head: Math.min(HEAD, H - 0.13), nation: cls.nation,
   };
+  R.hw = R.W / 2;
+  R.sill = Math.min(SILL, R.head - 0.62);
+  const paint = open || kind === 'cockpit' ? (opts.paint ?? navy.out) : navy.paint;
+  R.pal = palette({ paint, trim: navy.trim, cream: navy.lead });
+  R.solid = new Assembly(R.pal, !open);
+  R.faces = new Faces();
+  R.glass = [];
+  R.moves = {};
+  R.cards = [];
+  R.needles = [];
+  R.levers = [];
+  R.rects = [];
+  R.shade = [];
+  R.outside = [opts.paint ?? navy.out, 0.6, 0];
+
+  shell(R);
+  if (kind === 'sub') fitSub(R);
+  else if (kind === 'cockpit') fitCockpit(R);
+  else if (modern) fitModern(R);
+  else fitHouse(R);
+
   const g = new THREE.Group();
   g.name = 'bridge-room';
-  g.position.set(spot.x0 || 0, spot.floor, spot.z);
-  const parts = new THREE.Group();
-  g.add(parts);
-  const built = spot.kind === 'tower'
-    ? buildTower(parts, M, style, nation, spot)
-    : buildHouse(parts, M, style, nation, spot, cls);
-  // Welded into one mesh a colour -- except anything with a picture on it, a
-  // dial face or the chart, which the weld would lose the mapping of.
-  parts.traverse((o) => { if (o.isMesh && o.material && o.material.map) o.userData.dynamic = true; });
-  mergeStatic(parts);
+  g.position.set(xm, b.f, front);
+  const mesh = new THREE.Mesh(R.solid.geometry(), kitMaterial());
+  g.add(mesh);
+  const fm = faceMaterial(NAVY[cls.nation] ? cls.nation : 'usa', kind === 'sub');
+  g.add(new THREE.Mesh(R.faces.geometry(), fm));
+  if (R.shade.length) g.add(shadeMesh(R.shade));
+  if (R.glass.length) g.add(glassMesh(R.glass));
+  for (const k in R.moves) g.add(R.moves[k]);
+  const cards = cardMesh(R.cards, fm);
+  if (cards) g.add(cards);
+  const needles = needleMesh(R.needles);
+  if (needles) g.add(needles);
+  g.traverse((o) => { o.userData.dynamic = true; o.castShadow = false; });
   g.visible = false;
 
-  const walk = walkMap(spot, built.blocks, built.open);
-  const W = spot.width / 2 + (spot.wing || 0);
-  const clipBox = new THREE.Box3(
-    new THREE.Vector3((spot.x0 || 0) - W - 0.1, spot.floor - 0.05, spot.z - spot.depth / 2 - 0.2),
-    new THREE.Vector3((spot.x0 || 0) + W + 0.1, spot.floor + HEIGHT + 0.3, spot.z + spot.depth / 2 + 0.25),
-  );
-  // The wheelhouse's own model is in her frame, offset to its place.
-  const stand = { x: (spot.x0 || 0) + built.stand.x, z: spot.z + built.stand.z };
-  return {
-    group: g, walk, spot, clipBox, stand,
-    // How far along her the wing doors are, in her frame; none in a conning tower.
-    door: built.door === undefined ? null : spot.z + built.door,
-    /** Where in it a point in her frame is: 'house', 'port', 'starboard'. */
-    where(x) {
-      const lx = x - (spot.x0 || 0);
-      if (Math.abs(lx) <= spot.width / 2) return 'house';
-      return lx > 0 ? 'port' : 'starboard';
+  const ways = walkMap(R, xm, front);
+  const cut = convexHull(offset(P, PROUD + 0.05));
+  const planes = [];
+  for (let i = 0; i < cut.length; i++) {
+    const a = cut[i], c = cut[(i + 1) % cut.length], l = len(a, c);
+    if (l < 1e-6) continue;
+    const n = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l];
+    planes.push([n[0], 0, n[1], -(n[0] * (a[0] + xm) + n[1] * (a[1] + front))]);
+  }
+  planes.push([0, 1, 0, -(b.f + (open ? 2.3 : H + 0.035))], [0, -1, 0, b.f - 0.07]);
+
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), Z = new THREE.Vector3(0, 0, 1);
+  const lay = (inst, list, turn) => {
+    if (!inst) return;
+    list.forEach((c, i) => { q.setFromAxisAngle(Z, turn(c)); inst.setMatrixAt(i, m4.copy(c.at).multiply(m4b.makeRotationFromQuaternion(q))); });
+    inst.instanceMatrix.needsUpdate = true;
+  };
+  const m4b = new THREE.Matrix4();
+  void v; void one;
+  const scopes = kind === 'sub' ? (SCOPES[cls.id] || []).map((s) => ({ ...s, mesh: R.moves[`scope:${s.kind}`] })) : [];
+  const said = { rudder: NaN, throttle: NaN, heading: NaN };
+  const br = {
+    group: g, walk: ways.map, stand: ways.stand, planes, kind, scopes, cls,
+    spot: { floor: b.f, front, x0: xm, z: (front + back) / 2, width: R.W, depth: R.D, height: H, kind },
+    title: TITLE[kind], doors: R.doors.map((d) => ({ x: d.mid[0] + xm, z: d.mid[1] + front, out: d.n })),
+    items: R.items,
+    where(x, z) {
+      if (inPoly(P, x - xm, z - front)) return 'house';
+      if (z < back + 0.2 && Math.abs(x - xm) < R.hw) return 'aft';
+      return x > xm ? 'port' : 'starboard';
     },
     /**
      * The wheel over to her rudder, the telegraphs on what she is rung up to
-     * (-1 astern .. 1 full), and the compass on her heading.
+     * (-1 astern .. 1 full), the compasses on her heading and every needle
+     * where it should be. `scopesUp` is how far up her periscopes are, 0 to 1.
      */
-    set({ rudder = 0, throttle = 0, heading = 0 } = {}) {
-      // The gyro repeater's card turns under its lubber line as she does.
-      if (built.card) built.card.rotation.z = -heading;
-      if (built.wheel) built.wheel.rotation.z = -rudder * 4.5;
-      // Ahead is over to one side of the dial, astern the other.
-      for (const t of built.telegraphs) t.lever.rotation.z = -throttle * 1.25;
-      if (built.periscope) built.periscope.rotation.y += 0.002;
+    set({ rudder = 0, throttle = 0, heading = 0, speed = 0, depth = 0, hours = null, scopesUp = null } = {}) {
+      if (scopesUp) for (const s of scopes) if (s.mesh) s.mesh.position.y = -1.5 * (1 - (scopesUp[s.kind] ?? 1));
+      if (Math.abs(rudder - said.rudder) < 0.002 && Math.abs(throttle - said.throttle) < 0.002 && Math.abs(heading - said.heading) < 0.0008) return;
+      said.rudder = rudder; said.throttle = throttle; said.heading = heading;
+      if (R.moves.wheel) R.moves.wheel.rotation.z = -rudder * (R.pointer ? 1.9 : 4.5);
+      for (const l of R.levers) l.rotation.z = R.modern ? 0 : throttle * 2.3 * (l.userData.flip || 1);
+      if (R.modern) for (const l of R.levers) l.rotation.x = throttle * 0.55;
+      lay(cards, R.cards, () => -heading);
+      const t = hours ?? 9.4;
+      lay(needles, R.needles, (c) => {
+        if (c.k === 'rudder') return rudder * 1.9;
+        if (c.k === 'rpm') return 2.3 - Math.abs(throttle) * 3.8;
+        if (c.k === 'knots') return 2.3 - Math.min(1, Math.abs(speed) / 20.6) * 4.6;
+        if (c.k === 'depth') return 2.3 - Math.min(1, depth / (cls.nation === 'usa' || cls.nation === 'gbr' ? 137 : 200)) * 4.6;
+        if (c.k === 'hour') return -t / 6 * Math.PI;
+        if (c.k === 'minute') return -(t % 1) * 2 * Math.PI;
+        return -0.35;
+      });
+    },
+    dispose() {
+      g.removeFromParent();
+      g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); } });
     },
   };
+  br.set({});
+  return br;
 }
 
-function buildHouse(g, M, style, nation, spot, cls) {
-  const W = spot.width, D = spot.depth, H = HEIGHT;
-  const hw = W / 2, hd = D / 2;
-  const blocks = [];   // [x0, z0, x1, z1] where a man cannot stand
-  const open = [];     // [x0, z0, x1, z1, y] where he can, beyond the room
-  const block = (x, z, w, d) => blocks.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+/** Roughly where her bridge is, before it is built: the middle of it, on its deck. */
+buildBridge.seat = (cls, superAt = null) => {
+  const b = bridgeOf(cls, superAt);
+  if (!b) return null;
+  let x = 0, z = 0;
+  for (let i = 0; i < b.p.length; i += 2) { x += b.p[i]; z += b.p[i + 1]; }
+  return { x: x * 2 / b.p.length, y: b.f, z: z * 2 / b.p.length };
+};
 
-  // --- the deck --------------------------------------------------------
-  slab(g, M.out, W + 0.02, 0.18, D + 0.02, 0, -0.18, 0);
-  if (style.planks) {
-    // Laid fore and aft, with the caulking between them.
-    const n = Math.round(W / 0.14);
-    for (let i = 0; i < n; i++) {
-      slab(g, i % 2 ? M.deck : mat(new THREE.Color(style.deck).multiplyScalar(0.92).getHex(), { glow: 0.12 }),
-        W / n - 0.008, 0.012, D - 2 * WALL, -hw + (i + 0.5) * (W / n), 0, 0);
+// ---------------------------------------------------------- her plating --
+
+/** One stretch of wall between u0 and u1 along an edge, y0 to y1 up it. */
+function panel(R, e, u0, u1, y0, y1, ends = true) {
+  if (u1 - u0 < 1e-4 || y1 - y0 < 1e-4) return;
+  const { a, b, A, B, L } = e, k0 = u0 / L, k1 = u1 / L;
+  const I = (k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], O = (k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k];
+  const i0 = I(k0), i1 = I(k1), o0 = O(k0), o1 = O(k1), S = R.solid, h = R.open ? 9 : R.H;
+  const at = (p, y) => [p[0], y, p[1]];
+  // Darker where it meets the deck and the deckhead.
+  const cuts = [y0, ...[0.16, h - 0.16].filter((y) => y > y0 + 0.02 && y < y1 - 0.02), y1];
+  const ao = (y) => (y < 0.02 || y > h - 0.02 ? 120 : 245);
+  for (let j = 0; j + 1 < cuts.length; j++) {
+    const p = cuts[j], q = cuts[j + 1];
+    S.quad(at(i0, p), at(i1, p), at(i1, q), at(i0, q), 'paint', { ao: [ao(p), ao(p), ao(q), ao(q)] });
+  }
+  S.quad(at(o1, y0), at(o0, y0), at(o0, y1), at(o1, y1), R.outside, { inside: false });
+  if (!ends) return;
+  if (y1 < h - 0.01) S.quad(at(i0, y1), at(i1, y1), at(o1, y1), at(o0, y1), 'paint');
+  if (y0 > 0.01) S.quad(at(o0, y0), at(o1, y0), at(i1, y0), at(i0, y0), 'paint');
+  if (u0 > 1e-3) S.quad(at(o0, y0), at(i0, y0), at(i0, y1), at(o0, y1), 'paint');
+  if (u1 < L - 1e-3) S.quad(at(i1, y0), at(o1, y0), at(o1, y1), at(i1, y1), 'paint');
+}
+/** A bar laid along a wall just inside it. */
+function bar(R, e, u0, u1, y0, y1, d0, d1, slot, o) {
+  const p = (u, d) => [e.a[0] + e.t[0] * u - e.n[0] * d, e.a[1] + e.t[1] * u - e.n[1] * d];
+  const c = [p(u0, d0), p(u1, d0), p(u1, d1), p(u0, d1)], S = R.solid, at = (i, y) => [c[i][0], y, c[i][1]];
+  S.quad(at(3, y0), at(2, y0), at(2, y1), at(3, y1), slot, o);
+  S.quad(at(1, y0), at(0, y0), at(0, y1), at(1, y1), slot, o);
+  S.quad(at(3, y1), at(2, y1), at(1, y1), at(0, y1), slot, o);
+  S.quad(at(0, y0), at(1, y0), at(2, y0), at(3, y0), slot, o);
+  S.quad(at(0, y0), at(3, y0), at(3, y1), at(0, y1), slot, o);
+  S.quad(at(2, y0), at(1, y0), at(1, y1), at(2, y1), slot, o);
+}
+
+function shell(R) {
+  const { P, inn, out, H, navy, kind, open, solid: S } = R;
+  const n = P.length, zb = Math.min(...P.map((p) => p[1]));
+  R.items = [];
+  R.doors = [];
+  R.edges = [];
+  // --- the deck, darker round its edge where the walls stand on it
+  const deck = kind === 'sub' ? [0x4b4f50, PATTERN.grating] : kind === 'cockpit' ? [0x77603f, PATTERN.grating] : R.modern ? [0x3f5a4d, PATTERN.lino] : open ? [navy.deck[0], navy.deck[1] === PATTERN.lino ? PATTERN.tread : navy.deck[1]] : navy.deck;
+  const dk = open && deck[1] === PATTERN.tread ? 0x5d666c : deck[0];
+  floorOf(R, inn, 0, [dk, 0.5, 0], deck[1], 1);
+  // --- the walls
+  for (let i = 0; i < n; i++) {
+    const a = inn[i], b = inn[(i + 1) % n], L = len(a, b);
+    if (L < 0.02) continue;
+    const t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], nn = [t[1], -t[0]];
+    const e = { i, a, b, A: out[i], B: out[(i + 1) % n], L, t, n: nn, used: [], wins: false };
+    e.aft = nn[1] < -0.8 && Math.max(a[1], b[1]) < zb + 1.2;
+    const d = (R.b.d || []).find((q) => q[0] === i);
+    if (d && L > 0.86) {
+      const u = Math.max(0.42, Math.min(L - 0.42, d[1] * L / len(P[i], P[(i + 1) % n])));
+      e.door = [u - 0.37, u + 0.37];
+      const mid = [a[0] + t[0] * u, a[1] + t[1] * u];
+      R.doors.push({ mid, n: nn, t, e });
+      e.used.push([u - 0.48, u + 0.48]);
     }
-  } else {
-    slab(g, M.deck, W - 2 * WALL, 0.012, D - 2 * WALL, 0, 0, 0);
-    // The linoleum's seams.
-    for (let x = -hw + 1.2; x < hw - 0.5; x += 1.2) slab(g, M.trim, 0.008, 0.014, D - 2 * WALL, x, 0, 0);
+    R.edges.push(e);
   }
-
-  // --- the forward bulkhead and its windows ------------------------------
-  const zf = hd - WALL / 2;
-  slab(g, M.out, W, SILL, WALL, 0, 0, zf);
-  slab(g, M.out, W, H - HEAD, WALL, 0, HEAD, zf);
-  slab(g, M.paint, W - 2 * WALL, SILL - 0.05, 0.02, 0, 0.05, zf - WALL / 2 - 0.01);
-  slab(g, M.paint, W - 2 * WALL, H - HEAD, 0.02, 0, HEAD, zf - WALL / 2 - 0.01);
-  const nWin = Math.max(3, Math.round(W / 1.05));
-  const mull = 0.11;
-  const paneW = (W - (nWin + 1) * mull) / nWin;
-  for (let i = 0; i <= nWin; i++) {
-    const x = -hw + mull / 2 + i * (paneW + mull);
-    slab(g, M.out, mull, HEAD - SILL, WALL, x, SILL, zf);
-  }
-  for (let i = 0; i < nWin; i++) {
-    const x = -hw + mull + paneW / 2 + i * (paneW + mull);
-    const pane = slab(g, M.glass, paneW, HEAD - SILL, 0.01, x, SILL, zf);
-    pane.renderOrder = 2;
-    // Each frame's brass trim inside.
-    slab(g, M.trim, paneW, 0.03, 0.03, x, SILL, zf - 0.07);
-    slab(g, M.trim, paneW, 0.03, 0.03, x, HEAD - 0.03, zf - 0.07);
-  }
-  // The clear-view screen on the middle pane: a disc of glass spun fast
-  // enough that spray cannot stay on it.
-  if (style.clearView) {
-    const x = -hw + mull + paneW / 2 + Math.floor(nWin / 2) * (paneW + mull);
-    const r = Math.min(0.28, paneW * 0.4);
-    const ring = bezel(g, M.trim, r, x, (SILL + HEAD) / 2, zf - 0.06);
-    ring.scale.z = 1.6;
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 14), M.trim);
-    hub.rotation.x = Math.PI / 2;
-    hub.position.set(x, (SILL + HEAD) / 2, zf - 0.08);
-    g.add(hub);
-  }
-  // The sill shelf under the windows, with what the officer of the watch
-  // keeps on it.
-  slab(g, M.wood, W - 2 * WALL, 0.035, 0.28, 0, SILL - 0.035, zf - WALL / 2 - 0.14);
-  const binoc = (x) => {
-    for (const s of [-0.035, 0.035]) {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.16, 12), M.black);
-      b.rotation.x = Math.PI / 2;
-      b.position.set(x + s, SILL + 0.03, zf - 0.22);
-      g.add(b);
-    }
-  };
-  binoc(hw * 0.45);
-  binoc(-hw * 0.6);
-
-  // Instruments over the windows, looking aft: the rudder angle indicator in
-  // the middle, the clock, the revolutions and the clinometer.
-  const yI = HEAD + (H - HEAD) * 0.48;
-  const iz = zf - WALL / 2 - 0.03;
-  const rIn = Math.min(0.15, (H - HEAD) * 0.4);
-  gauge(g, M, rIn, 0, yI, iz, dialTex(['35', '20', '10', '0', '10', '20', '35'], { arc: Math.PI * 0.9, title: 'RUDDER' }));
-  gauge(g, M, rIn * 0.85, -hw * 0.35, yI, iz, dialTex(['12', '3', '6', '9'], { arc: Math.PI * 1.5, title: '' }));
-  gauge(g, M, rIn * 0.85, hw * 0.35, yI, iz, dialTex(['0', '50', '100', '150', '200', '250'], { arc: Math.PI * 1.4, title: 'R.P.M.' }));
-  gauge(g, M, rIn * 0.8, hw * 0.7, yI, iz, dialTex(['40', '20', '0', '20', '40'], { arc: Math.PI * 0.8, title: 'HEEL' }));
-  gauge(g, M, rIn * 0.8, -hw * 0.7, yI, iz, dialTex(['0', '10', '20', '30', '40'], { arc: Math.PI * 1.3, title: 'KNOTS' }));
-
-  // --- the sides: windows forward, the door to the wing aft ---------------
-  // Laid out about the athwartships passage between the two wing doors,
-  // which is kept clear: the conning position forward of it, the chart
-  // table, the chart house door, the ladder and the radar aft of it.
-  const doorW = 0.82;
-  const AFT = 1.1;   // the depth of the space aft of the passage
-  const doorZ = -hd + WALL + AFT + doorW / 2;
-  for (const s of [1, -1]) {
-    const x = s * (hw - WALL / 2);
-    const xi = s * (hw - WALL - 0.01);
-    // Aft of the door: plain plating.
-    const aftLen = doorZ - doorW / 2 + hd;
-    slab(g, M.out, WALL, H, aftLen, x, 0, -hd + aftLen / 2);
-    slab(g, M.paint, 0.02, H - 0.05, aftLen - WALL, xi, 0.05, -hd + aftLen / 2 + WALL / 2);
-    // Over the door, and its frame and coaming.
-    slab(g, M.out, WALL, H - 1.98, doorW, x, 1.98, doorZ);
-    slab(g, M.trim, WALL + 0.06, 0.14, doorW, x, 0, doorZ);
-    slab(g, M.trim, WALL + 0.08, 1.98, 0.06, x, 0, doorZ - doorW / 2 - 0.03);
-    slab(g, M.trim, WALL + 0.08, 1.98, 0.06, x, 0, doorZ + doorW / 2 + 0.03);
-    doorLeaf(g, M, s * (hw + 0.05), doorZ - doorW / 2 - 0.42, s);
-    // Forward of the door: plating under the sill and over the head, windows between.
-    const z0 = doorZ + doorW / 2, len = hd - z0;
-    slab(g, M.out, WALL, SILL, len, x, 0, z0 + len / 2);
-    slab(g, M.out, WALL, H - HEAD, len, x, HEAD, z0 + len / 2);
-    slab(g, M.paint, 0.02, SILL - 0.05, len - WALL, xi, 0.05, z0 + len / 2 - WALL / 2);
-    const n = Math.max(1, Math.round(len / 1.0));
-    const pw = (len - (n + 1) * mull) / n;
-    for (let i = 0; i <= n; i++) slab(g, M.out, WALL, HEAD - SILL, mull, x, SILL, z0 + mull / 2 + i * (pw + mull));
-    for (let i = 0; i < n; i++) {
-      const zc = z0 + mull + pw / 2 + i * (pw + mull);
-      slab(g, M.glass, 0.01, HEAD - SILL, pw, x, SILL, zc).renderOrder = 2;
-    }
-    slab(g, M.wood, 0.26, 0.035, len - WALL, s * (hw - WALL - 0.13), SILL - 0.035, z0 + len / 2 - WALL / 2);
-    // A sound-powered telephone, its handset in its cradle, and the alarm push.
-    const px = s * (hw - WALL - 0.06);
-    slab(g, M.trim, 0.1, 0.32, 0.22, px, 1.25, doorZ - doorW / 2 - 0.35);
-    slab(g, M.black, 0.06, 0.05, 0.2, px - s * 0.06, 1.47, doorZ - doorW / 2 - 0.35);
-    slab(g, M.red, 0.04, 0.1, 0.1, px, 1.7, doorZ - doorW / 2 - 0.7);
-  }
-
-  // --- the after bulkhead: the chart house door, the ladder, the clock ---
-  const zb = -hd + WALL / 2;
-  const cw = Math.min(1.25, W * 0.24), cd = 0.82;
-  const chartX = hw - WALL - cw / 2 - 0.05;
-  const lx = -hw + 0.55;
-  const radar = style.radar && W > 5;
-  // The chart house door between the ladder (and the radar beside it) and the chart table.
-  const dx = ((radar ? lx + 1.35 : lx + 0.3) + (chartX - cw / 2)) / 2;
-  slab(g, M.out, W, H, WALL, 0, 0, zb);
-  slab(g, M.paint, W - 2 * WALL, H - 0.05, 0.02, 0, 0.05, zb + WALL / 2 + 0.01);
-  // The door to the chart house, shut.
-  // A shade darker than the bulkhead round it, as a door is that gets
-  // handled forty times a watch.
-  const doorM = mat(new THREE.Color(style.paint).multiplyScalar(0.72).getHex());
-  slab(g, doorM, 0.78, 1.86, 0.04, dx, 0.12, zb + WALL / 2 + 0.03);
-  for (const s of [-1, 1]) slab(g, M.trim, 0.05, 1.9, 0.05, dx + s * 0.42, 0.1, zb + WALL / 2 + 0.03);
-  slab(g, M.trim, 0.78, 0.14, 0.06, dx, 0, zb + WALL / 2 + 0.04);
-  slab(g, M.trim, 0.9, 0.06, 0.05, dx, 1.98, zb + WALL / 2 + 0.03);
-  for (const y of [0.35, 1.0, 1.65]) {
-    const dog = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 8), M.steel);
-    dog.rotation.x = Math.PI / 2;
-    dog.position.set(dx + 0.33, y, zb + WALL / 2 + 0.08);
-    g.add(dog);
-  }
-  gauge(g, M, 0.11, dx - 0.2, 2.2, zb + WALL / 2 + 0.03, dialTex(['12', '3', '6', '9']), 1);
-  gauge(g, M, 0.09, dx + 0.2, 2.2, zb + WALL / 2 + 0.03, dialTex(['RAIN', 'CHANGE', 'FAIR'], { arc: Math.PI * 1.2, title: 'BAROMETER' }), 1);
-  // A fire extinguisher and the first aid locker by the door.
-  post(g, M.red, 0.07, 0.55, dx - 0.55, 0.3, zb + WALL / 2 + 0.1, 14);
-  slab(g, M.paint, 0.3, 0.36, 0.12, dx + 0.6, 1.25, zb + WALL / 2 + 0.06);
-  slab(g, M.red, 0.12, 0.03, 0.005, dx + 0.6, 1.45, zb + WALL / 2 + 0.125);
-  // The ladder to the open bridge over the deckhead, starboard aft.
-  ladderUp(g, M, lx, -hd + WALL + 0.07, H, 1);
-  block(lx, -hd + 0.3, 0.7, 0.45);
-
-  // --- the deckhead: beams, the cable runs, the lights ---------------------
-  slab(g, M.out, W + 0.02, 0.2, D + 0.02, 0, H, 0);
-  slab(g, M.paint, W - 2 * WALL, 0.02, D - 2 * WALL, 0, H - 0.02, 0);
-  for (let z = -hd + 0.5; z < hd - 0.3; z += 0.55) slab(g, M.paint, W - 2 * WALL, 0.14, 0.07, 0, H - 0.16, z);
-  for (const x of [-hw * 0.55, hw * 0.55]) {
-    slab(g, M.steel, 0.16, 0.03, D - 2 * WALL, x, H - 0.22, 0);
-    for (let k = 0; k < 4; k++) {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, D - 2 * WALL, 6), M.black);
-      c.rotation.x = Math.PI / 2;
-      c.position.set(x - 0.05 + k * 0.033, H - 0.2, 0);
-      g.add(c);
+  const top = open ? (kind === 'cockpit' ? 0.95 : 1.14) : H;
+  for (const e of R.edges) {
+    const spans = e.door ? [[0, e.door[0]], [e.door[1], e.L]] : [[0, e.L]];
+    if (e.door) doorway(R, e, top);
+    for (const [u0, u1] of spans) {
+      if (open) { bulwark(R, e, u0, u1, top); continue; }
+      if (kind === 'sub' || e.aft || u1 - u0 < 0.34) { panel(R, e, u0, u1, 0, H); continue; }
+      glaze(R, e, u0, u1);
     }
   }
-  for (const [x, z] of [[-hw * 0.3, hd * 0.3], [hw * 0.3, hd * 0.3], [0, -hd * 0.45]]) {
-    post(g, M.trim, 0.13, 0.05, x, H - 0.24, z, 18);
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.lamp);
-    glow.position.set(x, H - 0.24, z);
-    g.add(glow);
-    // The red night light beside each, so a man keeps his eyes for the dark.
-    const red = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 6), M.nightLamp);
-    red.position.set(x + 0.22, H - 0.2, z);
-    g.add(red);
+  if (open) return;
+  // --- the deckhead, its beams and what runs along it
+  floorOf(R, inn, H, [navy.lead, 0.6, 0], 0, -1);
+  if (kind === 'sub') return;
+  const Lb = 1.25, k = Math.max(1, Math.floor((R.D - 0.6) / Lb));
+  for (let i = 1; i <= k; i++) {
+    const z = -0.25 - (i - 0.35) * (R.D - 0.4) / (k + 0.4), s = across(inn, z);
+    if (!s) continue;
+    const deep = H > 2.2 ? 0.11 : 0.06;
+    S.box(s[0], H - deep, z - 0.012, s[1], H, z + 0.012, 'cream', { ao: 215 });
+    S.box(s[0], H - deep - 0.012, z - 0.045, s[1], H - deep, z + 0.045, 'cream', { ao: 225 });
   }
-  // The voice pipe run overhead, out to the forward pipes.
-  for (let k = 0; k < 3; k++) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, D - 0.8, 10), M.brass);
-    p.rotation.x = Math.PI / 2;
-    p.position.set(-hw * 0.18 - k * 0.09, H - 0.3, -0.2);
-    g.add(p);
-  }
-
-  // --- the conning position ---------------------------------------------
-  const zs = hd - 1.45;
-  // The steering stand: its column, its head, and the gyro repeater on it.
-  post(g, M.trim, 0.2, 0.08, 0, 0, zs, 18, 0.26);
-  slab(g, M.trim, 0.34, 0.95, 0.3, 0, 0.08, zs);
-  slab(g, M.trim, 0.42, 0.26, 0.38, 0, 1.03, zs);
-  slab(g, M.steel, 0.3, 0.02, 0.005, 0, 0.6, zs - 0.153);  // its maker's plate
-  const bowl = post(g, M.brass, 0.17, 0.12, 0, 1.29, zs + 0.02, 24, 0.15);
-  bowl.rotation.x = -0.35;
-  const card = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), faceMat(compassTex(), 0xe8e2cc, 0.45));
-  card.rotation.x = -Math.PI / 2 - 0.35;
-  card.position.set(0, 1.43, zs - 0.03);
-  g.add(card);
-  card.userData.dynamic = true;
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), M.brass);
-  hood.position.set(0, 1.4, zs + 0.06);
-  hood.rotation.x = 0.9;
-  g.add(hood);
-  // The wheel, on its shaft out of the stand, facing the helmsman.
-  const wh = wheel(style, M);
-  const wheelY = 1.0 + (style.wheel === 'wood' ? 0.1 : 0);
-  wh.position.set(0, wheelY, zs - 0.27);
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 10), M.steel);
-  shaft.rotation.x = Math.PI / 2;
-  shaft.position.set(0, wheelY, zs - 0.2);
-  g.add(shaft);
-  g.add(wh);
-  block(0, zs, 0.6, 0.6);
-  // The helmsman's grating, on the deck behind the wheel.
-  for (let k = 0; k < 6; k++) slab(g, M.grate, 0.8, 0.05, 0.06, 0, 0, zs - 0.55 - k * 0.1);
-  for (const x of [-0.37, 0, 0.37]) slab(g, M.grate, 0.05, 0.05, 0.6, x, 0, zs - 0.8);
-  open.push([-0.4, zs - 1.1, 0.4, zs - 0.5, 0.05]);
-
-  // Telegraphs either side of him -- one a shaft on a ship with two, and two
-  // a side on one with four, as the big ships had.
-  const words = TELEGRAPH[nation];
-  const telegraphs = [];
-  const shafts = cls.shafts || (cls.type === 'DD' ? 2 : 4);
-  const tx = Math.min(1.0, hw - 0.6);
-  telegraphs.push(telegraph(g, M, words, tx, zs - 0.05));
-  telegraphs.push(telegraph(g, M, words, -tx, zs - 0.05));
-  block(tx, zs - 0.05, 0.42, 0.42);
-  block(-tx, zs - 0.05, 0.42, 0.42);
-  if (shafts >= 4 && hw > 2.6) {
-    telegraphs.push(telegraph(g, M, words, tx + 0.48, zs - 0.05));
-    telegraphs.push(telegraph(g, M, words, -tx - 0.48, zs - 0.05));
-    block(tx + 0.48, zs - 0.05, 0.42, 0.42);
-    block(-tx - 0.48, zs - 0.05, 0.42, 0.42);
-  }
-  // The revolution telegraph, a small dial on its own column beside the port one.
-  post(g, M.steel, 0.04, 1.05, tx + (shafts >= 4 && hw > 2.6 ? 0.95 : 0.45), 0, zs + 0.2, 10);
-  gauge(g, M, 0.08, tx + (shafts >= 4 && hw > 2.6 ? 0.95 : 0.45), 1.15, zs + 0.17,
-    dialTex(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], { arc: Math.PI * 1.8 }));
-
-  // The voice pipes, up through the deck forward of the stand: to the
-  // plot, the director, the engine room, the wheel below, the captain's
-  // sea cabin.
-  for (let k = 0; k < 5; k++) voicePipe(g, M, -0.55 + k * 0.13, hd - WALL - 0.22, 1.22 + (k % 2) * 0.08);
-  block(-0.29, hd - WALL - 0.22, 0.85, 0.3);
-  // And the captain's chair, to starboard of them, where he can see past the
-  // helmsman to the bow.
-  {
-    const cx = -Math.min(hw - 0.75, 1.9), cz = hd - 0.95;
-    post(g, M.steel, 0.05, 0.85, cx, 0, cz, 12);
-    post(g, M.steel, 0.22, 0.04, cx, 0, cz, 18);
-    const ring = bezel(g, M.steel, 0.2, cx, 0.42, cz, [Math.PI / 2, 0, 0]);
-    ring.scale.set(1, 1, 1);
-    slab(g, M.leather, 0.5, 0.1, 0.46, cx, 0.85, cz);
-    slab(g, M.leather, 0.5, 0.5, 0.08, cx, 0.95, cz - 0.22);
-    for (const s of [-1, 1]) slab(g, M.steel, 0.04, 0.04, 0.42, cx + s * 0.26, 1.15, cz);
-    block(cx, cz, 0.6, 0.6);
-  }
-
-  // --- the chart table, port aft ----------------------------------------
-  {
-    const cx = chartX, cz = -hd + WALL + cd / 2 + 0.04;
-    slab(g, M.wood, cw, 0.88, cd, cx, 0, cz);
-    for (let k = 0; k < 3; k++) {
-      slab(g, M.trim, cw - 0.1, 0.008, 0.005, cx, 0.25 + k * 0.24, cz + cd / 2 + 0.002);
-      slab(g, M.brass, 0.1, 0.02, 0.02, cx, 0.36 + k * 0.24, cz + cd / 2 + 0.01);
+  const fz = across(inn, -0.6);
+  if (fz && H > 2.1) {
+    for (const [off, r, slot] of [[0.35, 0.035, 'trim'], [0.45, 0.022, 'paint'], [0.51, 0.022, 'paint']]) {
+      const x = fz[1] - off, q = [];
+      for (let i = 0; i <= 8; i++) q.push([x + Math.cos(i / 4 * Math.PI) * r, H - 0.15 - r + Math.sin(i / 4 * Math.PI) * r]);
+      let z0 = -0.6;
+      while (z0 < -0.12) { const s = across(inn, z0 + 0.05); if (!s || s[1] < x + r + 0.02) break; z0 += 0.05; }
+      const z1 = Math.max(zb + 0.14, (() => { let z = z0; while (z > zb + 0.14) { const s = across(inn, z - 0.1); if (!s || s[1] < x + 0.05) break; z -= 0.1; } return z; })());
+      for (let i = 0; i < 8; i++) S.quad([q[i][0], q[i][1], z0], [q[i][0], q[i][1], z1], [q[i + 1][0], q[i + 1][1], z1], [q[i + 1][0], q[i + 1][1], z0], slot, { ao: 210 });
     }
-    slab(g, M.wood, cw + 0.06, 0.04, cd + 0.06, cx, 0.88, cz);
-    const chart = new THREE.Mesh(new THREE.PlaneGeometry(cw - 0.08, cd - 0.08), faceMat(chartTex(cls.hull.length | 0), 0xe6dfc2, 0.3));
-    chart.rotation.x = -Math.PI / 2;
-    chart.position.set(cx, 0.925, cz);
-    g.add(chart);
-    // Its fiddle rail, the parallel rule, the dividers, a pencil.
-    slab(g, M.wood, cw + 0.06, 0.04, 0.02, cx, 0.92, cz - cd / 2 - 0.02);
-    slab(g, M.black, 0.45, 0.012, 0.05, cx - 0.1, 0.925, cz + 0.1, 0.4);
-    slab(g, M.black, 0.45, 0.012, 0.05, cx - 0.1, 0.925, cz + 0.17, 0.4);
-    for (const r of [-0.25, 0.25]) slab(g, M.brass, 0.17, 0.008, 0.012, cx + 0.15, 0.93, cz - 0.15, r);
-    slab(g, M.red, 0.15, 0.01, 0.01, cx - 0.2, 0.93, cz - 0.22, 1.2);
-    // The chart lamp on its gooseneck, hooded so it lights the chart and
-    // nothing else.
-    post(g, M.black, 0.015, 0.5, cx + cw / 2 - 0.08, 0.92, cz - cd / 2 + 0.08, 8);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.1, 14, 1, true), M.trim2);
-    shade.position.set(cx + cw / 2 - 0.2, 1.4, cz - cd / 2 + 0.2);
-    g.add(shade);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 6), M.nightLamp);
-    bulb.position.set(cx + cw / 2 - 0.2, 1.36, cz - cd / 2 + 0.2);
-    g.add(bulb);
-    // The chronometer in its box beside it.
-    slab(g, M.wood, 0.24, 0.16, 0.24, cx - cw / 2 + 0.17, 0.92, cz - cd / 2 + 0.17);
-    block(cx, cz, cw + 0.1, cd + 0.1);
   }
-
-  // --- the radar repeater, where she had one ----------------------------
-  if (radar) {
-    const rx = lx + 0.95, rz = -hd + WALL + 0.3;
-    slab(g, M.trim, 0.55, 1.05, 0.55, rx, 0, rz);
-    const hoodR = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.3, 20, 1, true), M.black2);
-    hoodR.position.set(rx, 1.2, rz);
-    g.add(hoodR);
-    const ppi = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), faceMat(scopeTex(), 0x1b6b36, 0.9));
-    ppi.rotation.x = -Math.PI / 2;
-    ppi.position.set(rx, 1.06, rz);
-    g.add(ppi);
-    for (let k = 0; k < 4; k++) post(g, M.black, 0.018, 0.03, rx - 0.15 + k * 0.1, 1.0, rz + 0.24, 10).rotation.x = Math.PI / 2;
-    block(rx, rz, 0.6, 0.6);
+  const rows = Math.max(1, Math.round(R.D / 2.4)), cols = Math.max(1, Math.round(R.W / 3.4));
+  for (let r = 0; r < rows; r++) {
+    const z = -R.D * (r + 0.55) / rows, s = across(inn, z);
+    if (!s) continue;
+    for (let c = 0; c < cols; c++) {
+      const x = s[0] + (s[1] - s[0]) * (c + 0.5) / cols;
+      put(R, 'lamp', x, z, 0, { y: H - (H > 2.2 ? 0.0 : 0), free: true });
+    }
   }
+}
 
-  // --- the wings ---------------------------------------------------------
-  const wingL = spot.wing || 0;
-  const wz0 = -hd, wz1 = Math.min(hd, -hd + Math.max(2.4, D * 0.75));
-  if (wingL > 0.5) {
-    for (const s of [1, -1]) {
-      const x0 = s * hw, x1 = s * (hw + wingL), xc = (x0 + x1) / 2;
-      slab(g, M.out, wingL, 0.14, wz1 - wz0, xc, -0.14, (wz0 + wz1) / 2);
-      if (style.planks) {
-        for (let z = wz0 + 0.07; z < wz1 - 0.05; z += 0.14) slab(g, M.deck, wingL - 0.04, 0.012, 0.12, xc, 0, z);
+/** The deck (facing up) or the deckhead (down), with a soft dark border. */
+function floorOf(R, poly, y, slot, pattern, up) {
+  const S = R.solid, rim = offset(poly, -0.28), n = poly.length;
+  const c = [poly.reduce((s, p) => s + p[0], 0) / n, poly.reduce((s, p) => s + p[1], 0) / n];
+  const ok = rim.every((p, i) => inPoly(poly, p[0], p[1]) && len(p, poly[i]) < 0.9);
+  const at = (p) => [p[0], y, p[1]];
+  const q = (a, b, cc, d, ao) => (up > 0 ? S.quad(at(b), at(a), at(d), at(cc), slot, { ao: [ao[1], ao[0], ao[3], ao[2]], pattern }) : S.quad(at(a), at(b), at(cc), at(d), slot, { ao, pattern }));
+  if (ok) for (let i = 0; i < n; i++) { const j = (i + 1) % n; q(poly[i], poly[j], rim[j], rim[i], [110, 110, 250, 250]); }
+  const core = ok ? rim : poly;
+  const v2 = core.map((p) => new THREE.Vector2(p[0], p[1]));
+  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(v2, [])) {
+    const a = core[i], b = core[j], d = core[k];
+    const cr = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+    const [p1, p2] = (cr > 0) === (up > 0) ? [d, b] : [b, d];
+    S.quad(at(a), at(p1), at(p2), at(p2), slot, { ao: 250, pattern });
+  }
+  void c;
+}
+
+/** Windows along a stretch of wall, of her navy's size and spacing. */
+function glaze(R, e, u0, u1) {
+  const { navy, sill, head, H, solid: S } = R, w = u1 - u0;
+  e.wins = true;
+  const n = Math.max(1, Math.round((w - navy.bar) / (navy.win + navy.bar)));
+  const gap = Math.min(navy.bar, w * 0.2), pane = (w - gap * (n + 1)) / n;
+  if (pane < 0.2) { panel(R, e, u0, u1, 0, H); e.wins = false; return; }
+  panel(R, e, u0, u1, 0, sill);
+  panel(R, e, u0, u1, head, H);
+  for (let i = 0; i <= n; i++) panel(R, e, u0 + i * (pane + gap), u0 + i * (pane + gap) + gap, sill, head);
+  const f = navy.frame;
+  for (let i = 0; i < n; i++) {
+    const a = u0 + gap + i * (pane + gap), b = a + pane;
+    // The glass in its frame, and the frame's screws' width of metal round it.
+    for (const [p, q, y0, y1] of [[a, b, sill, sill + 0.035], [a, b, head - 0.035, head], [a, a + 0.035, sill + 0.035, head - 0.035], [b - 0.035, b, sill + 0.035, head - 0.035]]) bar(R, e, p, q, y0, y1, -0.05, 0.018, f, { ao: 235 });
+    const g = (u) => [e.a[0] + e.t[0] * u + e.n[0] * 0.03, e.a[1] + e.t[1] * u + e.n[1] * 0.03];
+    R.glass.push([g(a), g(b), sill, head]);
+  }
+  // A shelf under them, and the rail a man holds on to in a sea.
+  if (e.n[1] > -0.3 && w > 0.5) {
+    bar(R, e, u0 + 0.02, u1 - 0.02, sill - 0.075, sill - 0.045, 0, 0.16, R.modern ? 'trim' : 'wood', { ao: 235 });
+    if (e.n[1] > 0.5) for (const y of [0.92]) bar(R, e, u0 + 0.05, u1 - 0.05, y - 0.016, y + 0.016, 0.21, 0.242, 'brass');
+  }
+  void S;
+}
+
+/** Waist-high round an open bridge, with a glass wind screen where she drives into it. */
+function bulwark(R, e, u0, u1, top) {
+  if (u1 - u0 < 0.05) return;
+  panel(R, e, u0, u1, 0, top);
+  bar(R, e, u0, u1, top, top + 0.035, -0.13, 0.04, R.kind === 'cockpit' ? 'trim' : 'wood');
+  if (e.n[1] > 0.15 && R.kind !== 'sub') {
+    const h = top + (R.kind === 'cockpit' ? 0.3 : 0.42), n = Math.max(1, Math.round((u1 - u0) / 0.9));
+    for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n; bar(R, e, Math.max(u0, u - 0.014), Math.min(u1, u + 0.014), top + 0.035, h, -0.075, -0.045, 'brass'); }
+    bar(R, e, u0, u1, h, h + 0.02, -0.075, -0.045, 'brass');
+    const g = (u) => [e.a[0] + e.t[0] * u + e.n[0] * 0.06, e.a[1] + e.t[1] * u + e.n[1] * 0.06];
+    R.glass.push([g(u0), g(u1), top + 0.035, h]);
+  }
+  // The frames that hold it up.
+  for (let u = u0 + 0.25; u < u1 - 0.1; u += 0.75) bar(R, e, u - 0.006, u + 0.006, 0.02, top - 0.02, 0, 0.09, 'paint', { ao: 225 });
+}
+
+/** The way out: its sill, its frame, the wall over it, and the door hooked back outside. */
+function doorway(R, e, top) {
+  const [u0, u1] = e.door, h = Math.min(2.0, R.H - 0.08);
+  if (R.open) { for (const u of [u0, u1]) bar(R, e, u - 0.025, u + 0.025, 0, top + 0.035, -0.1, 0.02, 'paint'); return; }
+  panel(R, e, u0, u1, h, R.H);
+  panel(R, e, u0, u1, 0, 0.1);
+  for (const [a, b, y0, y1] of [[u0 - 0.05, u0, 0.05, h + 0.05], [u1, u1 + 0.05, 0.05, h + 0.05], [u0, u1, h, h + 0.05], [u0, u1, 0.05, 0.12]]) { bar(R, e, a, b, y0, y1, -0.002, 0.03, 'trim'); bar(R, e, a, b, y0, y1, -0.16, -0.118, 'trim', { inside: false }); }
+  // Stood straight out from her side, hinged at its after edge.
+  const after = e.t[1] < 0 ? u1 : u0, x = e.a[0] + e.t[0] * after + e.n[0] * 0.17, z = e.a[1] + e.t[1] * after + e.n[1] * 0.17;
+  const s = (h - 0.02) / 1.97;
+  const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(-e.n[0], 0, -e.n[1]), new THREE.Vector3(0, s, 0), new THREE.Vector3(e.n[1], 0, -e.n[0])).setPosition(x, 0.0, z);
+  R.solid.part('doorleaf', 'body', m, false);
+}
+
+// ---------------------------------------------------------- standing things in it --
+
+const E = new THREE.Euler(), M4 = new THREE.Matrix4(), QQ = new THREE.Quaternion(), S1 = new THREE.Vector3(1, 1, 1), P3 = new THREE.Vector3();
+
+/** A piece where it stands: its still parts welded in, its dials laid on, its moving parts kept. */
+function put(R, name, x, z, ry, { y = 0, sy = 1, free = false, keep = null } = {}) {
+  const k = piece(name);
+  if (!k) return false;
+  const m = new THREE.Matrix4().compose(P3.set(x, y, z), QQ.setFromEuler(E.set(0, ry, 0)), S1.set(1, sy, 1));
+  R.items.push({ name, x, z, y, ry });
+  for (const part in k.parts) {
+    const moving = part === 'wheel' || part.startsWith('lever') || part === 'scope';
+    if (!moving) { const p = partOf(name, part); R.solid.part(name, part, M4.copy(m).multiply(new THREE.Matrix4().makeTranslation(...p.at))); continue; }
+    const mesh = partMesh(name, part, R.pal, !R.open);
+    // A holder where the piece stands, the part turning about its own middle in it.
+    const hold = new THREE.Group();
+    hold.position.set(x, y, z);
+    hold.rotation.y = ry;
+    hold.add(mesh);
+    if (part.startsWith('lever')) R.levers.push(mesh);
+    const id = keep || `${name}:${part}:${R.items.length}`;
+    R.moves[id] = hold;
+    if (part === 'wheel') { R.moves[id] = undefined; delete R.moves[id]; R.moves[`hold:${id}`] = hold; Object.defineProperty(R.moves, 'wheel', { value: mesh, enumerable: false, configurable: true }); R.pointer = name === 'helm_button' || name === 'helm_uboat'; }
+    if (part === 'scope') {
+      delete R.moves[id];
+      R.moves[`hold:${id}`] = hold;
+      Object.defineProperty(R.moves, id, { value: mesh, enumerable: false, configurable: true });
+      const fs = new Faces();
+      for (const f of k.faces) if (f.p === 'scope') fs.add(f, faceFrame(f));
+      mesh.add(new THREE.Mesh(fs.geometry(), faceMaterial(R.nation, true)));
+    }
+  }
+  for (const f of k.faces) {
+    if (f.p === 'scope') continue;
+    const at = M4.copy(m).multiply(faceFrame(f)).clone();
+    if (f.k === 'compass') { R.cards.push({ at, r: f.r }); continue; }
+    R.faces.add(f, at);
+    const over = (dz) => at.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, dz));
+    if (['rudder', 'rpm', 'knots', 'depth', 'baro'].includes(f.k)) R.needles.push({ k: f.k, at: over(0.004), r: f.r * 0.82 });
+    if (f.k === 'clock') { R.needles.push({ k: 'hour', at: over(0.004), r: f.r * 0.55 }); R.needles.push({ k: 'minute', at: over(0.006), r: f.r * 0.85 }); }
+  }
+  if (!free && y < 0.05) {
+    const f = footprint(name);
+    R.shade.push([x, z, ry, f]);
+  }
+  return true;
+}
+
+/** The four corners of a piece's foot, laid down at (x, z). */
+function corners(f, x, z, ry, grow = 0) {
+  const c = Math.cos(ry), s = Math.sin(ry);
+  return [[f[0] - grow, f[1] - grow], [f[2] + grow, f[1] - grow], [f[2] + grow, f[3] + grow], [f[0] - grow, f[3] + grow]].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+}
+function overlap(A, B) {
+  for (const Q of [A, B]) for (let i = 0; i < 4; i++) {
+    const a = Q[i], b = Q[(i + 1) % 4], n = [b[1] - a[1], a[0] - b[0]];
+    const pr = (T) => { let lo = Infinity, hi = -Infinity; for (const p of T) { const d = p[0] * n[0] + p[1] * n[1]; lo = Math.min(lo, d); hi = Math.max(hi, d); } return [lo, hi]; };
+    const [l1, h1] = pr(A), [l2, h2] = pr(B);
+    if (h1 <= l2 + 1e-6 || h2 <= l1 + 1e-6) return false;
+  }
+  return true;
+}
+/** Room kept clear just inside every door. */
+function doorClear(R) {
+  return R.doors.map((d) => { const c = [d.mid[0] - d.n[0] * 0.5, d.mid[1] - d.n[1] * 0.5]; const ry = Math.atan2(d.n[0], d.n[1]); return corners([-0.45, -0.55, 0.45, 0.55], c[0], c[1], ry); });
+}
+function fits(R, C, margin = 0.015) {
+  for (const [x, z] of C) if (depthIn(R.inn, x, z) < margin) return false;
+  for (const Q of R.rects) if (overlap(C, Q)) return false;
+  for (const Q of (R.keepOff ||= doorClear(R))) if (overlap(C, Q)) return false;
+  return true;
+}
+/** Stand a piece on the deck at the first of these places it fits. */
+function stand(R, name, spots, opts = {}) {
+  const f = footprint(name);
+  if (!R.open && f[4] > R.H - 0.02 && !opts.sy) opts = { ...opts, sy: (R.H - 0.04) / f[4] };
+  for (const [x, z, ry = 0] of spots) {
+    const C = corners(f, x, z, ry, opts.grow || 0);
+    if (!fits(R, C)) continue;
+    put(R, name, x, z, ry, opts);
+    R.rects.push(C);
+    return { x, z, ry };
+  }
+  return null;
+}
+/** Ground a man needs kept for him. */
+function keep(R, x0, z0, x1, z1) { (R.keepOff ||= doorClear(R)).push([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); }
+
+/**
+ * Hang a piece on a wall: the after bulkhead first, or whichever edges `pick`
+ * takes. `under` lets it go below the windows of a glazed one.
+ */
+function hang(R, name, y, { pick = (e) => e.aft, from = 'mid', foot = false, sy = 1, side = 0, under = false } = {}) {
+  const f = footprint(name), w = f[2] - f[0] + 0.05;
+  const list = R.edges.filter((e) => pick(e) && e.L >= w && (!e.wins || under));
+  for (const e of list) {
+    const tries = [];
+    for (let u = w / 2 + 0.02; u <= e.L - w / 2 - 0.01; u += 0.05) tries.push(u);
+    const X = (u) => e.a[0] + e.t[0] * u;
+    const mid = e.L / 2;
+    tries.sort((p, q) => (side ? (X(q) - X(p)) * side : from === 'mid' ? Math.abs(p - mid) - Math.abs(q - mid) : p - q));
+    for (const u of tries) {
+      const round = name === 'clock' || name === 'baro', lo = y - (round ? 0.16 : 0), hi = y + Math.max(round ? 0.16 : 0, f[4] * sy);
+      if (e.used.some(([a, b, c = -1, d = 9]) => u - w / 2 < b && u + w / 2 > a && lo < d && hi > c)) continue;
+      const x = e.a[0] + e.t[0] * u, z = e.a[1] + e.t[1] * u, ry = Math.atan2(e.n[0], e.n[1]);
+      if (foot) {
+        const C = corners(f, x - e.n[0] * 0.012, z - e.n[1] * 0.012, ry).map(([p, q]) => [p - e.n[0] * 0.03, q - e.n[1] * 0.03]);
+        if (!fits(R, C, -0.02)) continue;
+        R.rects.push(C);
+      } else if (lo < 1.4 && f[1] < -0.2) {
+        const C = corners(f, x, z, ry);
+        if (R.rects.some((Q) => overlap(C, Q))) continue;
+        R.rects.push(C);
       }
-      // A bulwark with a canvas dodger forward, rails round the rest.
-      slab(g, M.out, wingL, 1.05, 0.06, xc, 0, wz1 - 0.03);
-      slab(g, M.canvas, wingL, 0.3, 0.02, xc, 1.05, wz1 - 0.04);
-      const edge = x1 - s * 0.03;
-      for (let z = wz0 + 0.05; z <= wz1 - 0.05; z += 0.9) post(g, M.out, 0.025, 1.1, edge, 0, z, 8);
-      for (const y of [0.5, 1.08]) rail(g, M.out, 0.022, V(edge, y, wz0 + 0.03), V(edge, y, wz1 - 0.05));
-      for (let x = Math.min(x0, x1) + 0.4; x < Math.max(x0, x1) - 0.1; x += 0.9) post(g, M.out, 0.025, 1.1, x, 0, wz0 + 0.03, 8);
-      for (const y of [0.5, 1.08]) rail(g, M.out, 0.022, V(x0, y, wz0 + 0.03), V(edge, y, wz0 + 0.03));
-      // Its pelorus, for taking bearings: a stand, a card, and the sight vanes.
-      const px = s * (hw + wingL - 0.55), pz = wz1 - 0.55;
-      post(g, M.steel, 0.06, 1.1, px, 0, pz, 12);
-      const card2 = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), faceMat(compassTex(), 0xe8e2cc, 0.3));
-      card2.rotation.x = -Math.PI / 2;
-      card2.position.set(px, 1.13, pz);
-      g.add(card2);
-      bezel(g, M.brass, 0.165, px, 1.13, pz, [Math.PI / 2, 0, 0]);
-      slab(g, M.brass, 0.015, 0.12, 0.02, px, 1.13, pz + 0.17);
-      slab(g, M.brass, 0.015, 0.06, 0.02, px, 1.13, pz - 0.17);
-      block(px, pz, 0.35, 0.35);
-      // A signalling lamp on its bracket, aft on the wing.
-      const sx = s * (hw + wingL * 0.5);
-      post(g, M.steel, 0.03, 1.05, sx, 0, wz0 + 0.3, 8);
-      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.26, 18), M.trim);
-      lamp.rotation.x = Math.PI / 2;
-      lamp.position.set(sx, 1.18, wz0 + 0.3);
-      g.add(lamp);
-      disc(g, M.glass, 0.1, sx, 1.18, wz0 + 0.44, 1);
-      block(sx, wz0 + 0.3, 0.3, 0.3);
-      open.push([Math.min(x0, x1) - 0.05, wz0 + 0.06, Math.max(x0, x1) - 0.06, wz1 - 0.06, 0]);
+      put(R, name, x - e.n[0] * 0.004, z - e.n[1] * 0.004, ry, { y, sy, free: !foot });
+      e.used.push([u - w / 2, u + w / 2, lo, hi]);
+      return { x, z, u, e };
     }
-    // Out through the doors.
-    open.push([-hw - 0.2, doorZ - doorW / 2 + 0.08, hw + 0.2, doorZ + doorW / 2 - 0.08, 0]);
   }
-  return { blocks, open, wheel: wh, telegraphs, card, door: doorZ, stand: { x: 0, z: zs - 0.85 } };
+  return null;
+}
+const fwdEdge = (e) => e.n[1] > 0.8;
+const sideEdge = (e) => Math.abs(e.n[0]) > 0.75 && !e.aft;
+
+/** Over the forward windows, and what a navigator has on every wall aft. */
+function dress(R, { quick = false } = {}) {
+  const { H, head } = R;
+  const wide = R.edges.filter(fwdEdge).sort((a, b) => b.L - a.L)[0];
+  if (!R.open && wide) {
+    const y = (head + H) / 2 + 0.02;
+    if (R.modern && wide.L > 1.9) put(R, 'screens', (wide.a[0] + wide.b[0]) / 2, wide.a[1] - 0.004, 0, { y: Math.min(H - 0.17, head + 0.12), free: true });
+    else if (wide.L > 1.45 && H > 2.16) put(R, 'gauges', (wide.a[0] + wide.b[0]) / 2, wide.a[1] - 0.004, 0, { y: Math.min(H - 0.15, head + 0.16), free: true });
+    if (!R.modern && ['gbr', 'ger', 'fra', 'ned', 'ita'].includes(R.nation) && wide.wins) {
+      put(R, 'clearview', (wide.a[0] + wide.b[0]) / 2 + (wide.L > 1.6 ? -R.navy.win / 2 - R.navy.bar / 2 : 0), wide.a[1] + 0.02, 0, { y: (R.sill + head) / 2, free: true });
+    }
+    for (const k of [0.3, -0.34]) if (wide.L > 1) put(R, 'binos', k * wide.L, wide.a[1] - 0.08, 0.4 * Math.sign(k), { y: R.sill - 0.044, free: true });
+  }
+  if (R.open) return;
+  const tall = Math.min(1, (H - 0.05) / 2.02);
+  if (!R.doors.length) hang(R, 'door', 0, { sy: tall, side: 1 });
+  hang(R, 'ladder', 0, { foot: true, sy: (H - 0.01) / 2.3, side: -1 });
+  hang(R, 'clock', Math.min(1.95, H - 0.18));
+  hang(R, 'phones', 1.18);
+  if (quick) return;
+  hang(R, 'squawk', 1.16, { side: 1 });
+  hang(R, 'baro', 1.6);
+  hang(R, 'fusebox', 0.95, { side: -1 });
+  hang(R, 'extinguisher', 0.35);
+  hang(R, 'locker', 0.9);
+  if (R.W > 8.5) { hang(R, 'fusebox', 0.95); hang(R, 'locker', 0.5, { side: 1 }); hang(R, 'phones', 1.18, { side: -1 }); }
+  hang(R, 'phones', 0.55, { pick: sideEdge, under: true });
+  hang(R, 'squawk', 0.62, { pick: fwdEdge, under: true });
 }
 
-/** A boat's conning tower: the attack periscope, the plot, the helm and the hatch. */
-function buildTower(g, M, style, nation, spot) {
-  const W = spot.width, D = spot.depth, H = 2.25;
-  const hw = W / 2, hd = D / 2;
-  const blocks = [];
-  const block = (x, z, w, d) => blocks.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
-  const hull = mat(0x5d6468);
-  slab(g, hull, W, 0.16, D, 0, -0.16, 0);
-  slab(g, M.grate, W - 0.3, 0.02, D - 0.3, 0, 0, 0);
-  // A pressure hull is round: drawn as plating in strakes with the frames
-  // inside it. The viewports -- thick glass in heavy rings, forward and either
-  // side -- are holes in it a man can put his eye to.
-  const P0 = 1.43, P1 = 1.67, PW = 0.12;   // the band the ports are cut in, and half a port
-  const pz = hd * 0.3;
+/** Everything along the after end that wants its back to a bulkhead. */
+function chartCorner(R, name = R.open ? 'chart_open' : 'chart') {
+  const f = footprint(name), zb = -R.D + 0.1 + f[3], s = across(R.inn, -R.D + 0.5) || [-1, 1], hw = (s[1] - s[0]) / 2, cx = (s[0] + s[1]) / 2;
+  const spots = [];
+  for (const side of [1, -1]) for (let k = 0; k < 6; k++) spots.push([cx + side * Math.max(0, hw - 0.75 - k * 0.25), -R.D + 0.115 + f[3], Math.PI]);
+  for (const side of [1, -1]) for (let k = 0; k < 4; k++) spots.push([cx + side * (hw - 0.13 - f[3]), -R.D + 1.1 + k * 0.3, side * Math.PI / 2]);
+  void zb;
+  return stand(R, name, spots);
+}
+/** Beside the windows, both sides, the same thing. */
+function pair(R, name, x, z, ry = 0) {
   for (const s of [1, -1]) {
-    const x = s * (hw - WALL / 2);
-    slab(g, hull, WALL, P0, D, x, 0, 0);
-    slab(g, hull, WALL, H - P1, D, x, P1, 0);
-    slab(g, hull, WALL, P1 - P0, pz - PW + hd, x, P0, (-hd + pz - PW) / 2);
-    slab(g, hull, WALL, P1 - P0, hd - pz - PW, x, P0, (pz + PW + hd) / 2);
-    for (let z = -hd + 0.4; z < hd; z += 0.5) {
-      if (Math.abs(z - pz) < 0.2) continue;
-      slab(g, M.paint, 0.08, H - 0.1, 0.05, s * (hw - WALL - 0.04), 0.05, z);
+    const spots = [];
+    for (let k = 0; k < 8; k++) spots.push([s * (x - k * 0.16), z - (k % 3) * 0.12, ry * s]);
+    stand(R, name, spots);
+  }
+}
+const line = (x, z, ry = 0) => { const out = []; for (let k = 0; k < 9; k++) out.push([x, z - k * 0.12, ry]); return out; };
+
+function fitHouse(R) {
+  const { D, hw, nation, cls, kind, open } = R;
+  const big = R.W > 6, deep = D > 3.4;
+  const fw = (across(R.inn, -0.75) || [-hw, hw])[1];
+  let helm = null;
+  const steer = (name, z) => { helm = stand(R, name, line(0, z)); if (helm) keep(R, -0.32, helm.z - 1.15, 0.32, helm.z - 0.3); return helm; };
+  // Clear to walk along under the forward windows.
+  const hz = -Math.max(1.15, Math.min(2.1, D * 0.42));
+  if (nation === 'usa') {
+    if (ARMOURED.has(cls.id) && D > 4.4) armouredTower(R);
+    else { steer('helm_us', hz); stand(R, 'telegraph_twin', [[0.85, hz], [-0.85, hz], [0.85, hz - 0.3], [-0.8, hz - 0.4]]); }
+    stand(R, 'chair', [[-fw + 0.42, -0.62], [-fw + 0.6, -0.8], [-hw + 0.5, -1.2], [-hw + 0.7, -1.5]]);
+    if (big) stand(R, 'chair', [[fw - 0.42, -0.62], [fw - 0.6, -0.8], [hw - 0.5, -1.3]]);
+    stand(R, 'radar', [[fw - 1.15, -0.72], [fw - 0.6, -0.8], [hw - 0.45, -1.7], [-hw + 0.5, -2.0], [hw - 0.5, -D + 1.6]]);
+    if (big && deep) stand(R, 'pelorus', [[0, -0.5], [0.5, -0.5]]);
+    chartCorner(R);
+    if (R.W > 7.5 && deep) stand(R, 'plot', [[-hw + 1.2, -D + 0.75, Math.PI], [-hw + 1.4, -D + 1.0, Math.PI], [-hw + 1.0, -D + 1.5]]);
+  } else if (nation === 'gbr') {
+    // Conned from here and steered from below: a compass and voice pipes, and no wheel.
+    const c = stand(R, 'binnacle', line(0, -Math.min(1.25, D * 0.4)));
+    if (c) keep(R, -0.35, c.z - 1.1, 0.35, c.z - 0.3);
+    helm = c;
+    hang(R, 'voices', 0, { pick: fwdEdge, foot: true, under: true });
+    if (!hangSide(R, 'voices')) void 0;
+    pair(R, 'pelorus', Math.min(fw - 0.35, 1.7), -0.55);
+    stand(R, 'chair', [[-Math.min(fw - 0.35, 0.95), -0.95], [-fw + 0.45, -1.3], [-hw + 0.6, -1.7], [-0.8, -1.6]]);
+    pair(R, 'director_sight', hw - 0.42, -Math.min(D - 0.6, D * 0.55), 0);
+    chartCorner(R);
+    if (!open && cls.id !== 'renown') stand(R, 'radar', [[hw - 0.5, -1.4], [-hw + 0.5, -D + 1.3], [hw - 0.5, -D + 1.3]]);
+    if (open) { pair(R, 'lookout', hw - 0.45, -D + 0.75, 0.6); if (big) pair(R, 'signal_lamp', hw - 0.35, -D + 0.4); }
+  } else if (nation === 'ger') {
+    steer('helm_button', hz);
+    stand(R, 'telegraph', [[0.75, hz], [0.75, hz - 0.3]]); stand(R, 'telegraph', [[-0.75, hz], [-0.75, hz - 0.3]]);
+    pair(R, 'director_sight', fw - 0.4, -0.6);
+    if (big) stand(R, 'pelorus', [[0, -0.5]]);
+    chartCorner(R);
+    stand(R, 'stool', [[-1.5, -1.0], [-hw + 0.5, -1.7], [-hw + 0.6, -2.2]]);
+    hangSide(R, 'voices');
+    if (R.W > 9) pair(R, 'bigbino', hw - 0.9, -1.7);
+  } else if (nation === 'jpn') {
+    // Great binoculars all along the front, the compass in the middle. She is steered
+    // from here only on the smaller ships.
+    const small = ['DD', 'CL'].includes(cls.type) && !['suzuya', 'mogami'].includes(cls.id);
+    if (small && D > 3) { steer('helm_wood', hz - 0.15); stand(R, 'telegraph', [[0.95, hz], [0.9, hz - 0.3]]); stand(R, 'telegraph', [[-0.95, hz], [-0.9, hz - 0.3]]); stand(R, 'binnacle_wood', [[0, -0.5], [0.55, -0.5]]); } else {
+      const c = stand(R, 'binnacle_wood', line(0, -Math.min(1.35, D * 0.42)));
+      if (c) keep(R, -0.35, c.z - 1.0, 0.35, c.z - 0.3);
+      helm = c;
+    }
+    const n = Math.max(1, Math.min(3, Math.floor((fw - 0.4) / 0.85)));
+    for (let k = 0; k < n; k++) pair(R, 'bigbino', Math.min(fw - 0.42, 0.85 + k * 0.85), -0.62, 0.16 * (k + 1));
+    pair(R, 'director_sight', hw - 0.42, -Math.min(D - 0.5, 1.75));
+    stand(R, 'stool', [[-0.85, -1.5], [-1.1, -1.8], [-hw + 0.5, -D + 1.0]]);
+    chartCorner(R);
+    hangSide(R, 'voices'); hangSide(R, 'voices');
+  } else {
+    // Italian, French, Russian, Dutch, Argentine: a brass wheel, a telegraph a shaft, a compass before it.
+    steer('helm_brass', hz - 0.2);
+    stand(R, 'telegraph', [[0.85, hz - 0.1], [0.85, hz - 0.4]]); stand(R, 'telegraph', [[-0.85, hz - 0.1], [-0.85, hz - 0.4]]);
+    stand(R, 'binnacle', [[0, -0.55], [0, -0.5]]);
+    pair(R, 'pelorus', fw - 0.4, -0.5);
+    pair(R, 'director_sight', hw - 0.42, -Math.min(D - 0.5, D * 0.5));
+    if (nation === 'sov') stand(R, 'chair', [[-1.5, -1.0], [-hw + 0.5, -1.6]]);
+    if (nation === 'sov' && MODERN_SHIPS.has(cls.id)) stand(R, 'radar', [[hw - 0.5, -1.5], [hw - 0.5, -2.0]]);
+    chartCorner(R);
+    hangSide(R, 'voices');
+    if (nation === 'fra' || nation === 'ita') stand(R, 'stool', [[-1.5, -1.0], [1.5, -1.0], [-hw + 0.5, -1.8]]);
+  }
+  if (kind !== 'compass' && ['liberty', 'victory', 'lexington', 'texas'].includes(cls.id)) hang(R, 'flags', 1.0);
+  R.helm = helm;
+  dress(R);
+}
+function hangSide(R, name) { return hang(R, name, 0, { pick: sideEdge, foot: true, under: true }); }
+
+/** The armoured tower in the middle of an American fast battleship's pilot house, the wheel inside it. */
+function armouredTower(R) {
+  const S = R.solid, { H, D } = R, rx = 1.42, rz = Math.min(1.35, D * 0.27), T = 0.3, cz = -Math.min(2.55, D * 0.52), N = 40;
+  const at = (a, k, y) => [Math.sin(a) * (rx + k), y, cz + Math.cos(a) * (rz + k)];
+  // Slits at a man's eye forward and to the sides; the way in is aft.
+  const door = 0.36, inDoor = (a) => Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < door;
+  const y0 = 1.5, y1 = 1.68;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * 2 * Math.PI, b = (i + 1) / N * 2 * Math.PI, m = (a + b) / 2;
+    if (inDoor(m)) {
+      if (H > 2.02) { S.quad(at(a, 0, 1.95), at(b, 0, 1.95), at(b, 0, H), at(a, 0, H), 'paint'); S.quad(at(b, -T, 1.95), at(a, -T, 1.95), at(a, -T, H), at(b, -T, H), 'paint'); S.quad(at(b, 0, 1.95), at(a, 0, 1.95), at(a, -T, 1.95), at(b, -T, 1.95), 'paint'); }
+      continue;
+    }
+    const slit = Math.cos(m) > -0.25 && i % 5 !== 0;
+    for (const [p, q] of slit ? [[0, y0], [y1, H]] : [[0, H]]) {
+      const ao = [p < 0.1 ? 140 : 240, p < 0.1 ? 140 : 240, q > H - 0.1 ? 150 : 240, q > H - 0.1 ? 150 : 240];
+      S.quad(at(a, 0, p), at(b, 0, p), at(b, 0, q), at(a, 0, q), 'paint', { ao });
+      S.quad(at(b, -T, p), at(a, -T, p), at(a, -T, q), at(b, -T, q), 'paint', { ao: ao.map((v) => v * 0.85) });
+    }
+    if (slit) {
+      S.quad(at(a, 0, y0), at(b, 0, y0), at(b, -T, y0), at(a, -T, y0), 'trim', { ao: 170 });
+      S.quad(at(a, -T, y1), at(b, -T, y1), at(b, 0, y1), at(a, 0, y1), 'trim', { ao: 170 });
+      const pr = i % 5 === 1, nx = i % 5 === 4;
+      if (pr) S.quad(at(a, 0, y0), at(a, -T, y0), at(a, -T, y1), at(a, 0, y1), 'trim', { ao: 170 });
+      if (nx) S.quad(at(b, -T, y0), at(b, 0, y0), at(b, 0, y1), at(b, -T, y1), 'trim', { ao: 170 });
+    } else { S.quad(at(a, 0, y0), at(a, -T, y0), at(a, -T, y1), at(a, 0, y1), 'trim', { ao: 170 }); }
+  }
+  // Its door's edges: you see how thick it is as you go in.
+  const e0 = Math.ceil((Math.PI - door) / (2 * Math.PI) * N - 0.5) / N * 2 * Math.PI, e1 = 2 * Math.PI - e0;
+  S.quad(at(e0, -T, 0), at(e0, 0, 0), at(e0, 0, Math.min(H, 1.95)), at(e0, -T, Math.min(H, 1.95)), 'steel');
+  S.quad(at(e1, 0, 0), at(e1, -T, 0), at(e1, -T, Math.min(H, 1.95)), at(e1, 0, Math.min(H, 1.95)), 'steel');
+  R.ring = { cz, rx, rz, T, door };
+  const z = cz + 0.32;
+  put(R, 'helm_us', 0.32, z, 0); R.rects.push(corners(footprint('helm_us'), 0.32, z, 0));
+  put(R, 'telegraph_twin', -0.42, z + 0.05, 0, {}); R.rects.push(corners(footprint('telegraph_twin'), -0.42, z + 0.05, 0));
+  keep(R, -rx - 0.5, cz - rz - 0.55, rx + 0.5, cz + rz + 0.55);
+  put(R, 'pelorus', 0, -0.48, 0); R.rects.push(corners(footprint('pelorus'), 0, -0.48, 0));
+}
+
+function fitModern(R) {
+  const { D, hw } = R, fw = (across(R.inn, -0.75) || [-hw, hw])[1];
+  const hz = -Math.max(1.35, Math.min(2.4, D * 0.45));
+  R.helm = stand(R, 'helm_modern', line(0, hz));
+  if (R.helm) keep(R, -0.35, R.helm.z - 1.2, 0.35, R.helm.z - 0.3);
+  stand(R, 'telegraph_modern', [[-0.95, hz], [-0.9, hz - 0.2], [0.95, hz]]);
+  stand(R, 'chair_modern', [[-fw + 0.55, -0.75], [-fw + 0.8, -0.95], [-hw + 0.6, -1.4]]);
+  stand(R, 'chair_modern', [[fw - 0.55, -0.75], [fw - 0.8, -0.95], [hw - 0.6, -1.4]]);
+  stand(R, 'console', [[Math.min(2.0, fw - 1.7), -0.55], [1.5, -0.62], [1.35, -0.7]]);
+  if (R.W > 7) stand(R, 'console', [[-Math.min(2.0, fw - 1.7), -0.55], [-1.5, -0.62], [-1.35, -0.7]]);
+  if (R.W > 8) stand(R, 'console', [[hw - 0.75, -D * 0.55, Math.PI / 2], [hw - 1.2, -D * 0.6]]);
+  stand(R, 'pelorus', [[0, -0.45]]);
+  chartCorner(R);
+  stand(R, 'plot', [[-hw + 1.0, -D + 0.8, Math.PI], [-hw + 1.4, -D + 0.9, Math.PI], [-1.6, -D + 0.9, Math.PI]]);
+  stand(R, 'radar', [[hw - 1.6, -D * 0.6], [-hw + 1.0, -D * 0.5], [1.7, -D * 0.55]]);
+  dress(R);
+}
+
+function fitCockpit(R) {
+  const { cls, D } = R;
+  if (cls.id === 'sboat') {
+    R.helm = stand(R, 'helm_button', [[0, -0.42], [0, -0.5], [0, -0.6], [0, -0.7]]);
+    stand(R, 'telegraph', [[0.62, -0.75], [0.66, -0.95], [0.62, -1.1]]);
+    stand(R, 'telegraph', [[-0.62, -0.75], [-0.66, -0.95], [-0.62, -1.1]]);
+    hang(R, 'voices', 0, { pick: (e) => e.aft, foot: true });
+  } else R.helm = stand(R, 'helm_boat', [[0, -0.28], [0, -0.32], [0, -0.4], [0, -0.5]], { grow: -0.06 });
+  if (D > 1.8) stand(R, 'stool', [[-R.hw + 0.35, -D + 0.42], [0.3, -D + 0.42]]);
+}
+
+function fitSub(R) {
+  const { H, D, hw, cls, nation, solid: S, inn } = R;
+  // Frames round her every half metre, standing in from her plating.
+  for (const e of R.edges) {
+    if (e.L < 0.5) { bar(R, e, 0.02, 0.05, 0, H, 0, 0.05, 'paint', { ao: 210 }); continue; }
+    if (e.aft || fwdEdge(e)) continue;
+    const n = Math.round(e.L / 0.55);
+    for (let i = 0; i <= n; i++) { const u = Math.min(e.L - 0.02, Math.max(0.02, e.L * i / n)); bar(R, e, u - 0.012, u + 0.012, 0, H, 0, 0.055, 'paint', { ao: 205 }); }
+  }
+  // The deckhead comes down to her sides in a curve, as a pressure hull does.
+  for (const e of R.edges) {
+    const p = (u, d) => [e.a[0] + e.t[0] * u - e.n[0] * d, e.a[1] + e.t[1] * u - e.n[1] * d], K = 5, r = 0.3;
+    if (e.L < 0.2) continue;
+    for (let k = 0; k < K; k++) {
+      const a = k / K * Math.PI / 2, b = (k + 1) / K * Math.PI / 2;
+      const q = (u, t) => { const [x, z] = p(u, r * (1 - Math.cos(t))); return [x, H - r + r * Math.sin(t), z]; };
+      S.quad(q(0, a), q(e.L, a), q(e.L, b), q(0, b), 'paint', { ao: 215 - k * 12 });
     }
   }
-  const zf = hd - WALL / 2;
-  slab(g, hull, W, P0, WALL, 0, 0, zf);
-  slab(g, hull, W, H - P1, WALL, 0, P1, zf);
-  for (const [a, b] of [[-hw, -0.45 - PW], [-0.45 + PW, 0.45 - PW], [0.45 + PW, hw]]) {
-    slab(g, hull, b - a, P1 - P0, WALL, (a + b) / 2, P0, zf);
+  const front = R.b.p.reduce((m, v, i) => (i & 1 ? Math.max(m, v) : m), -Infinity);
+  for (const s of SCOPES[cls.id] || []) {
+    const z = s.z - front, name = `scope_${s.kind}`;
+    put(R, name, s.x, z, 0, { keep: `scope:${s.kind}`, free: true });
+    R.rects.push(corners([-0.17, -0.2, 0.17, 0.17], s.x, z, 0));
+    put(R, 'gland', s.x, z, 0, { y: H, free: true });
   }
-  slab(g, hull, W, H, WALL, 0, 0, -hd + WALL / 2);
-  slab(g, hull, W, 0.18, D, 0, H, 0);
-  const pc = (P0 + P1) / 2;
-  for (const [x, z, ry] of [[-0.45, hd - WALL - 0.02, 0], [0.45, hd - WALL - 0.02, 0],
-    [hw - WALL - 0.02, pz, Math.PI / 2], [-hw + WALL + 0.02, pz, Math.PI / 2]]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.035, 10, 24), M.brass);
-    ring.position.set(x, pc, z);
-    ring.rotation.y = ry;
-    g.add(ring);
-    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), M.glass);
-    glass.position.set(x, pc, z);
-    glass.rotation.y = ry;
-    g.add(glass);
-    // The deadlight that swings down over it, hinged open.
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 20), M.brass);
-    lid.position.set(x + (ry ? 0 : 0), pc + 0.2, z + (ry ? 0 : -0.08));
-    if (ry) lid.position.x += x > 0 ? -0.08 : 0.08;
-    lid.rotation.set(ry ? 0 : 0.3, 0, ry ? (x > 0 ? 0.3 : -0.3) : 0);
-    if (!ry) lid.rotation.x = Math.PI / 2 - 0.3;
-    else lid.rotation.z = (x > 0 ? 1 : -1) * (Math.PI / 2 - 0.3);
-    g.add(lid);
+  const fe = R.edges.filter(fwdEdge).sort((a, b) => b.L - a.L)[0];
+  if (fe) put(R, nation === 'ger' ? 'helm_uboat' : 'helm_sub', (fe.a[0] + fe.b[0]) / 2, fe.a[1] - 0.005, 0, { free: true });
+  R.helm = { x: 0, z: -0.3 };
+  R.rects.push([[-0.3, -0.45], [0.3, -0.45], [0.3, 0], [-0.3, 0]]);
+  const side = (s) => (e) => Math.abs(e.n[0]) > 0.75 && Math.sign(e.n[0]) === s;
+  hang(R, 'depth', 1.62, { pick: side(1), from: 'fore' });
+  if (nation === 'usa') hang(R, 'tdc', 0, { pick: side(1), foot: true });
+  else hang(R, 'valves', 0.05, { pick: side(1) });
+  hang(R, 'valves', 0.05, { pick: side(-1) });
+  hang(R, 'phones', 1.2, { pick: side(-1) });
+  hang(R, 'squawk', 1.3, { pick: side(1) });
+  hang(R, 'fusebox', 0.6, { pick: side(1) });
+  hang(R, 'clock', 1.72, { pick: side(-1) });
+  hang(R, 'locker', 0.7, { pick: side(1) });
+  hang(R, 'ladder', 0, { foot: true, sy: (H - 0.01) / 2.3 });
+  hang(R, 'phones', 1.2);
+  stand(R, 'stool', [[-hw + 0.4, -D + 0.9], [hw - 0.4, -D + 0.6]]);
+  // The hatch over the ladder, up to her open bridge.
+  const lad = R.items.find((i) => i.name === 'ladder');
+  if (lad) {
+    const c = [lad.x, -D + 0.52], r = 0.3, n = 20;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI, q = (t, k, y) => [c[0] + Math.sin(t) * k, y, c[1] + Math.cos(t) * k];
+      S.quad(q(b, r, H - 0.07), q(a, r, H - 0.07), q(a, r, H), q(b, r, H), 'trim');
+      S.quad(q(a, r + 0.05, H - 0.07), q(b, r + 0.05, H - 0.07), q(b, r + 0.05, H), q(a, r + 0.05, H), 'trim');
+      S.quad(q(b, r, H - 0.07), q(b, r + 0.05, H - 0.07), q(a, r + 0.05, H - 0.07), q(a, r, H - 0.07), 'brass');
+      S.quad(q(b, 0, H - 0.012), q(b, r, H - 0.012), q(a, r, H - 0.012), q(a, 0, H - 0.012), 'steel', { ao: 150 });
+    }
   }
-  // The attack periscope, up through the middle with its training handles.
-  const peri = new THREE.Group();
-  peri.position.set(0, 0, -0.2);
-  post(peri, M.steel, 0.1, H, 0, 0, 0, 18);
-  slab(peri, M.trim, 0.3, 0.28, 0.32, 0, 1.38, -0.15);
-  post(peri, M.black, 0.04, 0.06, 0, 1.5, -0.33, 12).rotation.x = Math.PI / 2;
-  for (const s of [-1, 1]) {
-    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 10), M.black);
-    h.rotation.z = Math.PI / 2;
-    h.position.set(s * 0.3, 1.38, -0.15);
-    peri.add(h);
+  for (const z of [-0.75, -D * 0.55, -D + 0.6]) { const s = across(inn, z); if (s) put(R, 'lamp', s[1] - 0.42, z, 0, { y: H - 0.01, free: true }); }
+}
+
+// ---------------------------------------------------------- glass, shade and dials --
+
+let GLASS = null;
+function glassMesh(list) {
+  const pos = [], nrm = [], ix = [];
+  for (const [a, b, y0, y1] of list) {
+    const k = pos.length / 3, l = len(a, b) || 1, n = [(b[1] - a[1]) / l, 0, -(b[0] - a[0]) / l];
+    pos.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]);
+    for (let i = 0; i < 4; i++) nrm.push(...n);
+    ix.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
-  peri.userData.dynamic = true;
-  g.add(peri);
-  block(0, -0.3, 0.55, 0.55);
-  // The helm, forward, and the plane wheels and depth gauges beside it.
-  const wh = wheel({ ...style, wheelR: 0.24, spokes: 6, wheel: 'steel' }, M);
-  wh.position.set(0, 1.1, hd - 0.45);
-  g.add(wh);
-  slab(g, M.trim, 0.3, 1.1, 0.25, 0, 0, hd - 0.25);
-  block(0, hd - 0.3, 0.4, 0.4);
-  gauge(g, M, 0.12, -0.85, 1.15, hd - WALL - 0.02, dialTex(['0', '20', '40', '60', '80', '100', '120'], { arc: Math.PI * 1.6, title: 'DEPTH' }));
-  gauge(g, M, 0.1, 0.85, 1.15, hd - WALL - 0.02, dialTex(['35', '0', '35'], { arc: Math.PI * 0.9, title: 'RUDDER' }));
-  gauge(g, M, 0.09, 0, 1.95, hd - WALL - 0.02, dialTex(['0', '5', '10', '15', '20'], { arc: Math.PI * 1.3, title: 'KNOTS' }));
-  // The torpedo director: a cabinet of dials and cranks along the port side.
-  slab(g, M.trim, 0.5, 1.4, Math.min(1.6, D * 0.4), hw - WALL - 0.27, 0, -0.1);
-  for (let k = 0; k < 4; k++) {
-    gauge(g, M, 0.07, hw - WALL - 0.53, 1.0 + (k % 2) * 0.22, -0.4 + Math.floor(k / 2) * 0.35,
-      dialTex(['0', '90', '180', '270']), -1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setIndex(ix);
+  // Clear looked through, and shining only at a slant.
+  GLASS ||= Object.assign(new THREE.MeshLambertMaterial({ color: 0xbfd4d8, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide }), {
+    onBeforeCompile(s) {
+      s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  float gf = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 4.0);
+  gl_FragColor.a = 0.035 + 0.3 * gf;`);
+    },
+  });
+  const m = new THREE.Mesh(g, GLASS);
+  m.renderOrder = 7;
+  return m;
+}
+
+let SHADE = null;
+/** Soft dark under what stands on the deck. */
+function shadeMesh(list) {
+  const pos = [], uv = [], ix = [];
+  for (const [x, z, ry, f] of list) {
+    const k = pos.length / 3;
+    corners(f, x, z, ry, 0.16).forEach(([a, b], i) => { pos.push(a, 0.004, b); uv.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); });
+    ix.push(k, k + 2, k + 1, k, k + 3, k + 2);
   }
-  block(hw - WALL - 0.27, -0.1, 0.55, Math.min(1.6, D * 0.4) + 0.1);
-  // The ladder up to the bridge hatch, and the one down to the control room.
-  ladderUp(g, M, -hw + 0.55, -hd + WALL + 0.07, H, 1);
-  block(-hw + 0.55, -hd + 0.3, 0.7, 0.45);
-  for (let k = 0; k < 4; k++) voicePipe(g, M, -hw + 0.3, -0.3 + k * 0.15, 1.2);
-  block(-hw + 0.3, -0.07, 0.3, 0.7);
-  for (const [x, z] of [[0, hd * 0.4], [0, -hd * 0.6]]) {
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.nightLamp);
-    glow.position.set(x, H - 0.02, z);
-    g.add(glow);
-  }
-  return { blocks, open: [], wheel: wh, telegraphs: [], periscope: peri, stand: { x: 0, z: hd - 1.15 } };
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(ix);
+  SHADE ||= new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 vU; void main() { vec2 q = max(vec2(0.0), abs(vU) - 0.45) / 0.55; gl_FragColor = vec4(0.0, 0.0, 0.0, 0.5 * (1.0 - smoothstep(0.0, 1.0, length(q)))); }',
+  });
+  const m = new THREE.Mesh(g, SHADE);
+  m.renderOrder = 1;
+  return m;
+}
+
+/** Every compass card on the bridge in one draw, each turning about its own middle. */
+function cardMesh(list, mat) {
+  if (!list.length) return null;
+  const f = new Faces();
+  f.add({ k: 'compass', r: 1 }, new THREE.Matrix4());
+  const m = new THREE.InstancedMesh(f.geometry(), mat, list.length);
+  for (const c of list) c.at.scale(new THREE.Vector3(c.r, c.r, 1));
+  m.frustumCulled = false;
+  return m;
+}
+let NEEDLE = null;
+function needleMesh(list) {
+  if (!list.length) return null;
+  const g = new THREE.BufferGeometry();
+  // A tapered hand with a tail and a boss.
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.05, -0.22, 0, 0.05, -0.22, 0, 0.028, 1, 0, -0.028, 1, 0, -0.09, 0, 0.002, 0, -0.09, 0.002, 0.09, 0, 0.002, 0, 0.09, 0.002], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  NEEDLE ||= new THREE.MeshBasicMaterial({ color: 0xb5402c });
+  const m = new THREE.InstancedMesh(g, NEEDLE, list.length);
+  for (const c of list) c.at.scale(new THREE.Vector3(c.r, c.r, 1));
+  m.frustumCulled = false;
+  return m;
 }
 
 // ---------------------------------------------------------- walking in it --
 
+/** The ground outside, out of its runs: height over the deck by cell, NaN where there is none. */
+export function wingsOf(b) {
+  if (!b.w) return null;
+  const [x0, z0, w, h, s, cell = 0.15] = b.w, y = new Float32Array(w * h).fill(NaN);
+  let i = 0;
+  for (const r of s.split(',')) {
+    if (!r) continue;
+    const v = r.charCodeAt(0) - 97, n = r.length > 1 ? parseInt(r.slice(1), 36) : 1;
+    if (v) y.fill((v - 6) / 10, i, i + n);
+    i += n;
+  }
+  return { x0, z0, w, h, cell, y };
+}
+
 /**
- * The map a man walks the wheelhouse on, in her frame, in the same form as
- * her plan (see walker.js) but exact: a wall is a wall however thin it is
- * drawn. Everywhere he may stand is the deck's own height; everywhere else is
- * too high to climb.
+ * The map a man walks her bridge on, in her frame, in the same form as her
+ * plan (see walker.js) but exact: a wall is a wall however thin it is drawn.
+ * Inside, everywhere clear of the walls and of what stands on the deck;
+ * outside, whatever of her own wings and decks her doors lead to.
  */
-function walkMap(spot, blocks, open) {
-  const cell = 0.08;
-  const x0 = spot.x0 || 0;
-  const halfX = spot.width / 2 + (spot.wing || 0) + 0.6;
-  const halfZ = spot.depth / 2 + 0.6;
-  const w = Math.ceil((2 * halfX) / cell), h = Math.ceil((2 * halfZ) / cell);
-  const F = spot.floor;
+function walkMap(R, xm, front) {
+  const { b, inn, W, D } = R, F = b.f, cell = 0.08, wings = R.doors.length ? wingsOf(b) : null;
+  let x0 = xm - W / 2 - 0.4, x1 = xm + W / 2 + 0.4, z0 = front - D - 0.4, z1 = front + 0.4;
+  if (wings) { x0 = Math.min(x0, wings.x0 - 0.3); x1 = Math.max(x1, wings.x0 + wings.w * wings.cell + 0.3); z0 = Math.min(z0, wings.z0 - 0.3); z1 = Math.max(z1, wings.z0 + wings.h * wings.cell + 0.3); }
+  const halfX = (x1 - x0) / 2, halfZ = (z1 - z0) / 2, w = Math.ceil(2 * halfX / cell), h = Math.ceil(2 * halfZ / cell);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const heights = new Float32Array(w * h).fill(F + 20);
-  const map = { w, h, halfX, halfZ, heights, cx: x0, cz: spot.z, exact: true };
-  // Room-local (x across, z along from the middle of the room) for cell (i, j).
-  const lx = (i) => ((i + 0.5) / w * 2 - 1) * -halfX;
-  const lz = (j) => ((j + 0.5) / h * 2 - 1) * halfZ;
-  const fill = (ax, az, bx, bz, y) => {
-    for (let j = 0; j < h; j++) {
-      const z = lz(j);
-      if (z < az || z > bz) continue;
-      for (let i = 0; i < w; i++) {
-        const x = lx(i);
-        if (x >= ax && x <= bx) heights[j * w + i] = F + y;
+  const rects = R.rects.map((C) => { const m = [(C[0][0] + C[2][0]) / 2, (C[0][1] + C[2][1]) / 2]; return C.map((p) => { const l = len(m, p) || 1; const k = (l + BODY * 0.8) / l; return [m[0] + (p[0] - m[0]) * k, m[1] + (p[1] - m[1]) * k]; }); });
+  const body = Math.min(BODY, W * 0.13);
+  const ring = R.ring;
+  const free = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) {
+    const z = cz + ((j + 0.5) / h * 2 - 1) * halfZ;
+    for (let i = 0; i < w; i++) {
+      const x = cx - ((i + 0.5) / w * 2 - 1) * halfX, lx = x - xm, lz = z - front, k = j * w + i;
+      let y = NaN;
+      if (wings && !inPoly(R.out, lx, lz)) {
+        const a = Math.floor((x - wings.x0) / wings.cell), c = Math.floor((z - wings.z0) / wings.cell);
+        if (a >= 0 && c >= 0 && a < wings.w && c < wings.h) y = wings.y[c * wings.w + a];
+      }
+      if (depthIn(inn, lx, lz) >= body) y = 0;
+      for (const d of R.doors) {
+        const u = (lx - d.mid[0]) * d.t[0] + (lz - d.mid[1]) * d.t[1], o = (lx - d.mid[0]) * d.n[0] + (lz - d.mid[1]) * d.n[1];
+        if (Math.abs(u) < 0.2 && o > -0.5 && o < 0.62) y = Number.isFinite(y) ? y : 0;
+      }
+      if (ring && Number.isFinite(y)) {
+        const a = Math.atan2(lx / ring.rx, (lz - ring.cz) / ring.rz), r = Math.hypot(lx / ring.rx, (lz - ring.cz) / ring.rz), gap = Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < ring.door * 0.62;
+        if (!gap && r > (ring.rx - ring.T - 0.18) / ring.rx && r < 1 + 0.2 / ring.rz) y = NaN;
+      }
+      if (Number.isFinite(y)) for (const C of rects) if (inPoly(C, lx, lz)) { y = NaN; break; }
+      if (!Number.isFinite(y)) continue;
+      heights[k] = F + y;
+      free[k] = 1;
+    }
+  }
+  const map = { w, h, halfX, halfZ, heights, cx, cz, exact: true };
+  // Behind whoever has the wheel, or as near it as there is clear deck; and only
+  // the ground that can be got to from there is ground.
+  const hm = R.helm || { x: 0, z: -D * 0.45 };
+  const want = [xm + (R.ring ? 1.95 : hm.x), front + (R.ring ? -1.0 : hm.z - (R.kind === 'sub' ? 0.6 : 0.95))];
+  // In a boat, abaft her periscopes, where he sees them and all of the tower before him.
+  const mast = R.kind === 'sub' ? (SCOPES[R.cls.id] || []).filter((q) => inPoly(R.P, q.x - xm, q.z - front)) : [];
+  if (mast.length) want[1] = Math.max(front - D + 0.45, Math.min(...mast.map((q) => q.z)) - 0.95);
+  const pick = (from) => {
+    let best = -1, bd = Infinity;
+    for (let k = 0; k < free.length; k++) {
+      if (free[k] !== from) continue;
+      const x = cx - (((k % w) + 0.5) / w * 2 - 1) * halfX, z = cz + ((Math.floor(k / w) + 0.5) / h * 2 - 1) * halfZ;
+      if (!inPoly(R.P, x - xm, z - front)) continue;
+      const d = Math.hypot(x - want[0], z - want[1]) + (z > want[1] + 0.2 ? 0.4 : 0);
+      if (d < bd) { bd = d; best = k; }
+    }
+    return best;
+  };
+  // The biggest piece of clear deck in the room, not a pocket behind the chart table.
+  let id = 1, big = 0, bigId = 0;
+  const seen = [];
+  for (let k = 0; k < free.length; k++) {
+    if (free[k] !== 1) continue;
+    id++;
+    let n = 0;
+    const q = [k];
+    const tag = Math.min(255, id);
+    free[k] = tag;
+    while (q.length) {
+      const c = q.pop(), i = c % w;
+      n++;
+      for (const nb of [i > 0 ? c - 1 : -1, i < w - 1 ? c + 1 : -1, c - w, c + w]) {
+        if (nb < 0 || nb >= free.length || free[nb] !== 1 || Math.abs(heights[nb] - heights[c]) > 0.5) continue;
+        free[nb] = tag; q.push(nb);
       }
     }
-  };
-  const wall = WALL + BODY;
-  fill(-spot.width / 2 + wall, -spot.depth / 2 + wall, spot.width / 2 - wall, spot.depth / 2 - wall, 0);
-  for (const [ax, az, bx, bz, y] of open) fill(ax + (ax < -spot.width / 2 ? BODY : 0), az, bx - (bx > spot.width / 2 ? BODY : 0), bz, y);
-  for (const [ax, az, bx, bz] of blocks) fill(ax - BODY * 0.7, az - BODY * 0.7, bx + BODY * 0.7, bz + BODY * 0.7, 20);
-  // The helmsman's grating stands a little proud of the deck.
-  for (const o of open) if (o[4]) fill(o[0], o[1], o[2], o[3], o[4]);
-  return map;
+    seen.push([tag, n]);
+  }
+  for (const [t, n] of seen) { const p = pick(t); if (p >= 0 && n > big) { big = n; bigId = t; } }
+  for (let k = 0; k < free.length; k++) if (free[k] !== bigId) heights[k] = F + 20;
+  const s = pick(bigId);
+  const standAt = s < 0 ? { x: xm, z: front - D / 2 } : { x: cx - (((s % w) + 0.5) / w * 2 - 1) * halfX, z: cz + ((Math.floor(s / w) + 0.5) / h * 2 - 1) * halfZ };
+  return { map, stand: standAt, area: big * cell * cell };
 }

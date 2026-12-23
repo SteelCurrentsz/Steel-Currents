@@ -1,0 +1,11 @@
+# Where no searchlight goes, whatever it measures: ship x0 x1 z0 z1 (boats, mostly)
+bearn -20 -12 -4 14
+scheer 2.6 9 8 20
+scheer -9 -2.6 8 20
+spee 2.6 9 8 20
+spee -9 -2.6 8 20
+z1 2.6 7 2 24
+z1 -7 -2.6 2 24
+aki -30 30 -140 -30
+owari -4.5 4.5 -9 9
+yumihari -4.5 4.5 -14 12

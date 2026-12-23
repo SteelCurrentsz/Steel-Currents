@@ -282,6 +282,8 @@ export function composeDesign(cls, buildWhole) {
   const deckY = A.deck(0);
   Object.assign(root.userData, {
     classId: cls.id, length: cls.hull.length, beam: cls.hull.beam, deckY,
+    // Where a point of the ship her upperworks came off is on this one.
+    superAt: { id: bp.superstructure, s, y: (y, z) => A.deck(z * s) + (y - B.deck(z)) * s },
     lines: A.lines, turrets, secMounts, aaMounts, torpMounts, rbuMounts: [],
     // Her torpedo banks came off another ship already fitted with their fish.
     fireTubes: !!torpMounts.length,

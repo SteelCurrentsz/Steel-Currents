@@ -1540,7 +1540,18 @@
   <div class="human-sight" id="human-sight" hidden>
     <p class="lamp-name" id="human-where"></p>
     <button class="human-jump" id="human-jump" type="button">Jump</button>
+    <div class="scope-asks" id="scope-asks" hidden></div>
     <button class="gun-leave" id="human-leave" type="button">Leave human view</button>
+  </div>
+  <!-- At a boat's periscope: the glass, its wires, and the bearing under them. -->
+  <div class="human-sight scope-sight" id="scope-sight" hidden>
+    <div class="scope-glass" aria-hidden="true"></div>
+    <div class="scope-ring" aria-hidden="true"><b class="sv"></b><b class="sh"></b></div>
+    <div class="scope-tape" aria-hidden="true"><div id="scope-card"></div><u></u></div>
+    <p class="scope-read"><span id="scope-name"></span><strong id="scope-bearing">000</strong><span id="scope-true"></span></p>
+    <button class="human-jump" id="scope-power" type="button">1.5x</button>
+    <button class="human-jump scope-other" id="scope-other" type="button">Search</button>
+    <button class="gun-leave" id="scope-leave" type="button">Down periscope</button>
   </div>
   <!-- A soldier in hand: the stick walks him, the drag aims, and the keys
        fire, crouch, sprint, jump and reload. See troops.js. -->

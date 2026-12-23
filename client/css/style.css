@@ -3176,6 +3176,65 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
 }
 .battle.human .reticle { display: none; }
 
+/* Which of a boat's periscopes to put an eye to, over the plate. */
+.scope-asks {
+  position: absolute; left: 50%; bottom: 22vh; transform: translateX(-50%);
+  display: flex; gap: 0.6rem; white-space: nowrap;
+}
+.scope-asks[hidden] { display: none; }
+.human-sight .scope-ask { pointer-events: auto; color: var(--sand); min-height: 40px; }
+/* The glass: black but for the round of it, its edge soft, with the wires across. */
+.scope-sight { --glass: min(43vh, 43vw); z-index: 1; }
+body.at-scope #human-sight { display: none; }
+.scope-glass {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(var(--glass) * 0.9),
+    rgba(0, 0, 0, 0.55) calc(var(--glass) * 0.975), #000 var(--glass));
+}
+.scope-ring {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--glass) * 2); height: calc(var(--glass) * 2);
+  transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; opacity: 0.8;
+}
+.scope-ring .sv, .scope-ring .sh { position: absolute; }
+.scope-ring .sv {
+  left: calc(50% - 0.5px); top: 0; bottom: 0; width: 1px; background: #0a0d0a;
+  box-shadow: 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.scope-ring .sv::after {
+  content: ''; position: absolute; left: -7px; width: 15px; top: 10%; bottom: 10%;
+  background: repeating-linear-gradient(to bottom, #0a0d0a 0 1px, transparent 1px 5%);
+}
+.scope-ring .sh {
+  top: calc(50% - 0.5px); left: 0; right: 0; height: 1px; background: #0a0d0a;
+  box-shadow: 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.scope-ring .sh::after {
+  content: ''; position: absolute; top: -7px; height: 15px; left: 10%; right: 10%;
+  background: repeating-linear-gradient(to right, #0a0d0a 0 1px, transparent 1px 5%);
+}
+.scope-tape {
+  position: absolute; left: 50%; top: calc(50% - var(--glass) * 0.86); width: 220px; height: 30px;
+  transform: translateX(-50%); overflow: hidden; color: #ffe9b8;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+}
+.scope-tape > div { position: absolute; left: 50%; top: 0; }
+.scope-tape i {
+  position: absolute; bottom: -28px; width: 40px; margin-left: -20px; height: 28px; text-align: center;
+  font: 600 11px var(--ui); text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+.scope-tape i::after { content: ''; position: absolute; left: 20px; bottom: 0; width: 1px; height: 7px; background: currentColor; }
+.scope-tape i.big::after { height: 12px; }
+.scope-tape u { position: absolute; left: calc(50% - 1px); bottom: 0; width: 2px; height: 16px; background: #ff6a4a; }
+.scope-read {
+  position: absolute; left: 50%; top: calc(50% + var(--glass) * 0.42); transform: translateX(-50%); margin: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap;
+  font-family: var(--ui); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #ffe9b8; text-shadow: 0 0 4px #000, 0 0 4px #000;
+}
+.scope-read strong { font-size: 1.15rem; letter-spacing: 0.1em; }
+.scope-other { bottom: calc(16vh + 96px); }
+
 /* The prompt to turn a phone or tablet on its side. Never seen otherwise: it
    is at the foot of the page, and with nothing over it -- a battle whose
    picture had gone -- it used to show through as a line of bare text. */

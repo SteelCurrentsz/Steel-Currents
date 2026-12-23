@@ -63,6 +63,8 @@ import { lampPlan, planImage } from './render/searchlights.js';
 import { PenCam } from './render/pencam.js';
 import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
+import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, paintNear, superAtOf } from './render/bridgeKit.js';
+import { PeriscopeView } from './periscope.js';
 import {
   MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
@@ -3374,6 +3376,8 @@ export class Battle {
 
   /** What the human view panel draws: her plan, and whether a place is on it. */
   humanPanel() {
+    // Her bridge is one key away from here: have it ready.
+    loadBridgeKit().catch(() => {});
     const id = this.manShipId();
     if (this.shipGone(id)) return null;
     const view = this.scene.shipViews.get(id);
@@ -3470,11 +3474,23 @@ export class Battle {
     this.standMan(view, map, x, z, false, id);
   }
 
-  /** Her wheelhouse, built the first time anybody goes up to it. */
+  /** Her bridge, built the first time anybody goes up to it. */
   shipBridge(view) {
     if (!view.bridge) {
-      view.bridge = buildBridge(view.cls || this.manClsOf(this.manShipId()), lampPlan(view, this.scene.renderer));
-      view.group.add(view.bridge.group);
+      const cls = view.cls || this.manClsOf(this.manShipId());
+      const at = superAtOf(view.group);
+      const seat = buildBridge.seat(cls, at);
+      const br = buildBridge(cls, at, { paint: paintNear(view, seat ? [seat] : []) });
+      view.bridge = br;
+      view.group.add(br.group);
+      // A searchlight out on the wing is in a man's way like anything else.
+      const m = br.walk, near = (view.lamps?.lamps || []).filter((l) => Math.abs(l.p.y - br.spot.floor) < 1.2);
+      if (near.length) {
+        for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) {
+          const x = m.cx - ((i + 0.5) / m.w * 2 - 1) * m.halfX, z = m.cz + ((j + 0.5) / m.h * 2 - 1) * m.halfZ;
+          if (near.some((l) => Math.hypot(l.p.x - x, l.p.z - z) < l.size.D * 0.6 + 0.3) && br.where(x, z) !== 'house') m.heights[j * m.w + i] = br.spot.floor + 20;
+        }
+      }
     }
     return view.bridge;
   }
@@ -3484,12 +3500,26 @@ export class Battle {
     const id = this.manShipId();
     const view = this.scene.shipViews.get(id);
     if (this.shipGone(id) || !view) return;
+    if (!bridgeKitReady()) {
+      // What stands on a bridge is fetched the first time one is wanted.
+      if (this.goingUp) return;
+      this.goingUp = true;
+      this.hud.alert('Going up to the bridge…');
+      loadBridgeKit().then(() => {
+        this.goingUp = false;
+        if (!this.disposed && this.manShipId() === id) this.deployBridge();
+      }, () => {
+        this.goingUp = false;
+        if (!this.disposed) this.hud.alert('Her bridge could not be loaded');
+      });
+      return;
+    }
     const br = this.shipBridge(view);
     this.standMan(view, br.walk, br.stand.x, br.stand.z, true, id);
   }
 
   /**
-   * Show her wheelhouse, or put it away. While it is up, her own model is cut
+   * Show her bridge, or put it away. While it is up, her own model is cut
    * away round it -- her bridge on the outside is a solid block, and a man
    * stood in the room would otherwise be stood inside that block.
    */
@@ -3500,49 +3530,64 @@ export class Battle {
     br.group.visible = on;
     const r = this.scene.renderer;
     if (on) r.localClippingEnabled = true;
-    if (!br.planes) {
-      const b = br.clipBox;
-      // Facing out of the box: what is inside all six is cut away.
-      br.local = [
-        new THREE.Plane(new THREE.Vector3(1, 0, 0), -b.max.x),
-        new THREE.Plane(new THREE.Vector3(-1, 0, 0), b.min.x),
-        new THREE.Plane(new THREE.Vector3(0, 1, 0), -b.max.y),
-        new THREE.Plane(new THREE.Vector3(0, -1, 0), b.min.y),
-        new THREE.Plane(new THREE.Vector3(0, 0, 1), -b.max.z),
-        new THREE.Plane(new THREE.Vector3(0, 0, -1), b.min.z),
-      ];
-      br.planes = br.local.map((p) => p.clone());
+    if (!br.cut) {
+      // Facing out of the room: what is inside them all is cut away.
+      br.local = br.planes.map(([x, y, z, d]) => new THREE.Plane(new THREE.Vector3(x, y, z), d));
+      br.cut = br.local.map((p) => p.clone());
     }
-    const mats = new Set();
-    view.group.traverse((o) => {
-      if (!o.isMesh || !o.material) return;
-      for (let p = o; p; p = p.parent) if (p === br.group) return;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) mats.add(m);
-    });
-    for (const m of mats) {
-      m.clippingPlanes = on ? br.planes : null;
-      m.clipIntersection = on;
-      m.needsUpdate = true;
+    if (on) this.cutBridge(view);
+    else {
+      for (const m of br.cutIn || []) { m.clippingPlanes = null; m.clipIntersection = false; m.needsUpdate = true; }
+      br.cutIn = null;
     }
     if (on) this.placeBridge(view, this.manShipId());
   }
 
-  /** Her wheelhouse's cut, where she is this frame, and her wheel and telegraphs on her. */
+  /**
+   * Every paint of hers cut away round the room. Looked over again as he
+   * stands there: a hit gives her plating, and the insides that show through
+   * it, paints she had not got when he came in, and they stood across his windows.
+   */
+  cutBridge(view) {
+    const br = view.bridge, own = kitMaterial();
+    const cutIn = br.cutIn || (br.cutIn = new Set());
+    const walk = (o) => {
+      if (o === br.group) return;
+      if (o.isMesh && o.material) {
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          // The fittings and her searchlights are drawn with a paint of their
+          // own, shared by every ship: nothing is cut out of that.
+          if (m === own || m.clippingPlanes === br.cut) continue;
+          m.clippingPlanes = br.cut;
+          m.clipIntersection = true;
+          m.needsUpdate = true;
+          cutIn.add(m);
+        }
+      }
+      for (const c of o.children) walk(c);
+    };
+    walk(view.group);
+  }
+
+  /** Her bridge's cut, where she is this frame, and her wheel, telegraphs and dials on her. */
   placeBridge(view, id = this.shipId) {
     const br = view.bridge;
-    view.group.updateMatrixWorld(true);
-    br.local.forEach((p, k) => br.planes[k].copy(p).applyMatrix4(view.group.matrixWorld));
+    if (br.shown) this.cutBridge(view);
+    view.group.updateWorldMatrix(true, false);
+    br.local.forEach((p, k) => br.cut[k].copy(p).applyMatrix4(view.group.matrixWorld));
+    KIT_UNIFORMS.uKitNight.value = this.scene.world?.time === 'night' ? 1 : 0;
+    const said = { depth: view.depth || 0, scopesUp: this.periscope?.up || null };
     if (id !== this.shipId) {
       // Another ship's bridge: her wheel and her heading off the wire. Her
       // telegraph is her own bridge's business, so it is read off her way.
       const sh = this.snapShip(id);
-      if (sh) br.set({ rudder: sh.rud || 0, throttle: clamp((sh.v || 0) / 15, -1, 1), heading: sh.h || 0 });
+      if (sh) br.set({ ...said, rudder: sh.rud || 0, throttle: clamp((sh.v || 0) / 15, -1, 1), heading: sh.h || 0, speed: sh.v || 0 });
       return;
     }
     const ls = this.localShip;
     // Her telegraph runs astern, stop, then four speeds ahead.
     const ahead = ls.notch <= MIN_NOTCH ? -1 : (ls.notch - MIN_NOTCH - 1) / Math.max(1, MAX_NOTCH - MIN_NOTCH - 1);
-    br.set({ rudder: ls.rudder || 0, throttle: ahead, heading: ls.heading || 0 });
+    br.set({ ...said, rudder: ls.rudder || 0, throttle: ahead, heading: ls.heading || 0, speed: ls.speed || 0 });
   }
 
   /** Put a man on her at (x, z) on `map`, facing her bow. */
@@ -3561,6 +3606,7 @@ export class Battle {
     this.man.ship = ship;
     this.man.back = back;
     this.showBridge(view, room);
+    if (room && view.bridge.scopes.length) this.periscope = new PeriscopeView(this, view);
     this.jumpAsked = false;
     this.watching = null;
     this.hud.setWatching(null);
@@ -3576,6 +3622,8 @@ export class Battle {
   /** Back to the bridge from wherever you have walked or swum to. */
   leaveMan(quiet = false) {
     if (!this.man) return;
+    this.periscope?.dispose();
+    this.periscope = null;
     const back = this.man.back;
     this.showBridge(this.scene.shipViews.get(this.man.ship ?? this.shipId), false);
     this.man = null;
@@ -3604,8 +3652,9 @@ export class Battle {
     const her = mid !== this.shipId ? ` · ${this.names.get(mid) || this.snapShip(mid)?.n || mcls.name}` : '';
     if (m.aboard && m.room) {
       const view = this.scene.shipViews.get(mid);
-      const w = view && view.bridge ? view.bridge.where(m.x) : 'house';
-      if (w === 'house') return (mcls.type === 'SS' ? 'Conning tower' : 'Bridge — wheelhouse') + her;
+      const w = view && view.bridge ? view.bridge.where(m.x, m.z) : 'house';
+      if (w === 'house') return (view?.bridge?.title || 'Bridge') + her;
+      if (w === 'aft') return `Abaft the bridge${her}`;
       return `Bridge wing, ${w} side${her}`;
     }
     if (m.aboard) return placeOn(mcls.hull.length, mcls.hull.beam, m.x, m.z) + her;
@@ -3627,6 +3676,8 @@ export class Battle {
       m.x = p.x; m.y = p.y; m.z = p.z;
       m.yaw = wrapAngle(m.yaw + view.group.rotation.y);
     }
+    this.periscope?.dispose();
+    this.periscope = null;
     m.aboard = false;
     m.grounded = false;
     m.swimming = false;
@@ -3642,6 +3693,8 @@ export class Battle {
   /** One frame of the man: his head off the drag, his feet off the stick and keys. */
   stepMan(dt) {
     const m = this.man;
+    // At the periscope, the drag trains it and he stands where he is.
+    if (this.periscope && this.periscope.step(dt)) return;
     const look = this.input.takeMouse();
     if (!this.hud.stickMouse) {
       // Dragging right looks right; dragging up looks up.
@@ -3757,11 +3810,11 @@ export class Battle {
     // Trained out on her own side to start with, which is where a lamp on
     // that wing is looking when it is not looking at anything.
     if (!l.on && Math.abs(l.yaw) < 1e-3) {
-      const side = view.lamps.plan.lamps[k].side || 0;
-      l.yaw = side * 0.6;
+      l.yaw = view.lamps.lamps[k].rest;
       l.pitch = -0.04;
     }
     l.on = true;
+    view.lamps.held = k;
     this.sendLamp(k);
     this.watching = null;
     this.hud.setWatching(null);
@@ -3777,6 +3830,8 @@ export class Battle {
   leaveLamp(quiet = false) {
     if (!this.lamp) return;
     this.lamp = null;
+    const own = this.scene.shipViews.get(this.shipId);
+    if (own?.lamps) own.lamps.held = -1;
     this.hud.setLampSight(null);
     this.input.orbiting = false;
     if (!quiet) audio.click();
@@ -6209,6 +6264,7 @@ export class Battle {
     if (this.cabin && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) return;
     if (this.man) {
       if (code === 'Space') { this.jumpAsked = true; return; }
+      if (this.periscope && this.periscope.key(code)) return;
       if (code === 'Escape') { this.leaveMan(); return; }
       if (['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(code)) return;
     }
@@ -13226,6 +13282,7 @@ export class Battle {
         const view = this.scene.shipViews.get(mid);
         if (view && view.bridge) this.placeBridge(view, mid);
       }
+      if (this.periscope && this.periscope.camera(cam)) { this.input.orbiting = true; return; }
       const e = this.manEye();
       cam.fov = manFov(cam.aspect);
       cam.near = this.man.room ? 0.05 : 0.1;
@@ -13247,8 +13304,9 @@ export class Battle {
         cam.updateProjectionMatrix();
         cam.up.set(0, 1, 0);
         const flat = Math.hypot(e.dir.x, e.dir.z) || 1;
-        cam.position.set(e.pos.x - (e.dir.x / flat) * 2.2, e.pos.y + 1.1, e.pos.z - (e.dir.z / flat) * 2.2);
-        cam.lookAt(e.pos.x + e.dir.x * 600, e.pos.y + e.dir.y * 600 + 1.1, e.pos.z + e.dir.z * 600);
+        const up = (e.size.D || 1) * 0.5 + 0.55, back = e.size.f * 2 + 1.1;
+        cam.position.set(e.pos.x - (e.dir.x / flat) * back, e.pos.y + up, e.pos.z - (e.dir.z / flat) * back);
+        cam.lookAt(e.pos.x + e.dir.x * 600, e.pos.y + e.dir.y * 600 + up, e.pos.z + e.dir.z * 600);
         this.input.orbiting = true;
         return;
       }
@@ -13629,7 +13687,7 @@ export class Battle {
     if (this.man && this.man.swimming) cam.position.y = sea + MAN.float;
     // Stood in her wheelhouse or her conning tower he is in a dry room,
     // whatever the sea outside it is doing.
-    const under = cam.position.y < sea - 0.2 && !(this.man && this.man.room);
+    const under = cam.position.y < sea - 0.2 && !(this.man && this.man.room && !this.periscope?.looking);
     // How far off what is being looked at is: the water is thinned for her.
     let off = 100;
     if (under) {
