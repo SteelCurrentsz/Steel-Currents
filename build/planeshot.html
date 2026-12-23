@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.js';
 import { loadKitPlanes, kitModel, KIT } from '../client/js/render/kitPlane.js';
 const q = new URLSearchParams(location.search), n = (k, d) => +(q.get(k) ?? d);
 try {
-  await loadKitPlanes();
+  await loadKitPlanes([q.get('kind')]);
   const p = kitModel(q.get('kind'), { brakes: true, lod: !!n('lod', 0), folded: !!n('fold', 0), load: q.get('load') || undefined });
   p.userData.brake?.(n('brake', 0)); p.userData.gear?.(n('gear', 0)); p.userData.bay?.(n('bay', 0));
   const w = n('w', 1280), h = n('h', 920), cols = n('cols', 2);

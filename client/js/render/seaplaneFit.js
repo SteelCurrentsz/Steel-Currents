@@ -25,6 +25,7 @@
 //           their own quarters
 //   cross   true for a single girder across the ship, shooting either way:
 //           two cars, one to each beam (the KGV's and the Bismarck's)
+//   one     with `cross` or `pair`, a scout on the port side alone
 //   draw    false where the model's own girder is left to carry the car (one
 //           fixed to the deck, which never moves); otherwise the model's
 //           girder is cut away with the scout on it and one drawn here that
@@ -185,7 +186,7 @@ const STATIONS = 10;
  */
 export function girderDepth(g, fit, railTop, back, front) {
   const foot = girderFoot(back, front, STATIONS);
-  const sides = fit.pair || fit.cross ? [1, -1] : [fit.sgn ?? 1];
+  const sides = (fit.pair || fit.cross) && !fit.one ? [1, -1] : [fit.sgn ?? 1];
   const [x0, , z0] = fit.at;
   // Readings in threes (across the girder, or round the turntable's rim and
   // middle), each wanting `need` metres under the rails.
@@ -362,7 +363,7 @@ export function fitSeaplanes(g, fit, run) {
   const front = fit.front;
   const back = fit.cross ? 0 : fit.back ?? -3;
   const a = fit.a ?? (fit.cross ? front * 0.45 : back + 3.6);
-  const sides = fit.pair || fit.cross ? [1, -1] : [fit.sgn ?? 1];
+  const sides = (fit.pair || fit.cross) && !fit.one ? [1, -1] : [fit.sgn ?? 1];
   // How deep her girders are drawn: given (`deep`), or read off what is
   // under them.
   const deep = fit.draw === false || fit.legacy ? 1 : fit.deep ?? girderDepth(g, fit, railTop, back, front);

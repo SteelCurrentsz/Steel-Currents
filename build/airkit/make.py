@@ -117,7 +117,7 @@ meta.update(kind=KIND, tilt=round(TILT, 5), cy=round(float(to(A([0, br['ty'], br
 json.dump(dict(meta=meta, pieces=pieces), open(f'{OUT}/{KIND}-pieces.json', 'w'), default=float); T = sum(len(v['P'])//3 for k, v in pieces.items() if not k.startswith('lod')); P_ = to(al); print('tilt', round(math.degrees(TILT), 2), 'box', P_.min((0, 1)).round(2), P_.max((0, 1)).round(2), 'triangles', T, 'lod', sum(len(v['P'])//3 for k, v in pieces.items() if k.startswith('lod')), {k: len(v['P'])//3 for k, v in pieces.items()}, round(time.time()-t0))
 if '--glb' in sys.argv:
     s = fresh(); im = bpy.data.images.load(f'{OUT}/{KIND}-skin.png'); mt = bpy.data.materials.new('skin'); mt.use_nodes = True; nt = mt.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; b_ = nt.nodes['Principled BSDF']; b_.inputs['Roughness'].default_value = .5; nt.links.new(t.outputs[0], b_.inputs[0]); fl = {}
-    for tag, col in ((20, (.15, .19, .05)), (21, (.35, .36, .37)), (22, (.01, .01, .012)), (24, (.02, .02, .02))): m = bpy.data.materials.new(f'inside{tag}'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (*col, 1); fl[tag] = m
+    for tag, col in ((20, (.15, .19, .05)), (21, (.35, .36, .37)), (22, (.01, .01, .012)), (23, (.09, .095, .10)), (24, (.02, .02, .02))): m = bpy.data.materials.new(f'inside{tag}'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (*col, 1); fl[tag] = m
     for name in have:
         P, N, U, Gt, Kn = gather(FULL, lambda x: x == name); Gt = np.where(Kn == 255, Gt, 0); u = U/Z; u[..., 1] = 1-u[..., 1]; o = mesh(name, P, N, u); mats = [0]+sorted(set(Gt[Gt >= 20]))
         for m in mats: o.data.materials.append(mt if m == 0 else fl[m])

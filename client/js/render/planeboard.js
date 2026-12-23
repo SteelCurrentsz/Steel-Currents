@@ -24,8 +24,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { BoardRenderer } from './boardgl.js';
 import { PARTS } from '../../../shared/airframe.js';
 import {
-  wildcat, aradoKit as arado, kingfisherKit as kingfisher, bessonKit as besson,
-  loireKit as loire, walrusKit as walrus, kor1Kit as kor1, ro43Kit as ro43, cxiwKit as cxiw, jakeKit as jake,
+  wildcat, arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw, jake,
   zero, suisei, b5n, bf109, ju87c, ju87d, hellcat, sbd, tbf, tbd, heavyBomber, HEAVY_KINDS,
   seafire, firefly, a5m, b4y, tenzan, d373, ln401, pl7, re2001, re2001g, mitchell, val, corsair,
 } from './planekit.js';
@@ -176,8 +175,8 @@ export class PlaneBoard {
       // In flight trim: wheels up, wings spread, nothing hanging off her.
       if (kind === 'avenger' || kind === 'devastator') f(holder, 0, 0, 0, 0, false, false, { gear: false });
       else if (kind === 'kingfisher' || kind === 'besson' || kind === 'loire'
-        || kind === 'walrus' || kind === 'kor1' || kind === 'ro43' || kind === 'cxiw') f(holder, 0, 0, 0, 0, {});
-      else f(holder, 0, 0, 0, 0, false, { gear: false });
+        || kind === 'walrus' || kind === 'kor1' || kind === 'ro43' || kind === 'cxiw') f(holder, 0, 0, 0, 0, { still: false, store: false });
+      else f(holder, 0, 0, 0, 0, false, { gear: false, still: false, ...(kind === 'arado' || kind === 'jake' ? { store: false } : {}) });
     }
     holder.updateMatrixWorld(true);
 

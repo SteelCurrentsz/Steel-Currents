@@ -3,7 +3,8 @@
 Fourteen carrier types drawn off thirteen scripts, modelled in Blender for the
 game the way the Suisei was (`build/suisei/`): Wildcat (F4F-4), Avenger, B5N2,
 Tenzan, A5M, B4Y, Seafire III, Firefly F.I, D.373, LN.401, PL.7, Re.2001 (and the
-2001G), and the B-25B off the Hornet's deck.
+2001G), and the B-25B off the Hornet's deck. And the nine catapult seaplanes:
+Ar 196A-3, OS2U-3, MB.411, Loire 130, Walrus, KOR-1, Ro.43, C.XI-W and E13A1.
 
 - `kinds/<kind>.py`: one aeroplane. Her lines, her pieces and her paint.
 - `geom.py`, `parts.py`: lofts, wings, flaps, canopies, legs, stores.
@@ -41,3 +42,14 @@ one (static server on :8765).
   or on the biplanes, the PL.7, the A5M and the D.373 panels of our own, so that
   every one of them has working brakes (the owner's asking).
 - The Firefly's cannon barrels are 15 cm short of true, to clear the deck folded.
+
+## The seaplanes
+
+- `p.pontoon`, `p.tipfloat` and `Paint.hull` are their floats and hulls. `p.meet = True`
+  makes every strut and wire run on into what it meets; make.py prints "loose end"
+  where one can't.
+- Off three-view drawings: Loire 130, E13A, Walrus, Ro.43. Scaled off a square side
+  photograph: C.XI-W. Off photographs and published dimensions: Ar 196, OS2U, KOR-1.
+  The MB.411 is the least certain: a photograph of a model and a small profile.
+- Only the E13A had a bomb bay. Racks known: Ar 196, OS2U, KOR-1, Walrus, Loire 130.
+  Worked out, as the game has them drop bombs: Ro.43, C.XI-W, MB.411.
