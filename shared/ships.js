@@ -25330,10 +25330,8 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
-  // DONOTREDO: the Ranger is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and her files as they are.
+  // DONOTREDO: the Casablanca and the Bogue were made for the game in Blender
+  // (build/cve/) and checked. Leave their models and their files as they are.
   casablanca: {
     // USS Casablanca (CVE-55): the first of the fifty escort carriers Kaiser's yard at
     // Vancouver, Washington, launched in a year, commissioned in July 1943. A light hull
@@ -25488,6 +25486,8 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Casablanca and the Bogue were made for the game in Blender
+  // (build/cve/) and checked. Leave their models and their files as they are.
   bogue: {
     // USS Bogue (CVE-9): a C3 merchant hull finished as a carrier at Seattle-Tacoma in
     // 1942, and the first American escort carrier sent after the U-boats. Her aircraft and
@@ -25645,6 +25645,10 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
+  // DONOTREDO: the Ranger is remade (Dec 2026 remake pass): her own model in the
+  // Satsuma's colours and look, the model's game traces and strays taken off,
+  // and checked (no holes, no misshapes, nothing extra; every mounting trains
+  // about its own seat). Leave her model and her files as they are.
   ranger: {
     // USS Ranger (CV-4): the first American ship laid down as a carrier from
     // the keel up, built to what was left of the treaty tonnage after the
