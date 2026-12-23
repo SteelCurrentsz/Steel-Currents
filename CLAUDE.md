@@ -605,6 +605,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   shared/aero.js), the owner's asking; on most they are flaps or invented.
 - Folded, each fits her ships' lifts and stands under their flight decks (a
   test). To change a fold: `meta.fold` in her script, then bake again.
+- A leg's `braces` are parts of their own (`gearSL/R`, `gearUL/R`, `stay: true`),
+  each folding about its head in the wing: fixed to the leg, they came up
+  through the top of the wing as it folded. A test runs every type's gear up.
 - `kitLoadFor(kind, role, load)` says which load is drawn; a store hung on a
   wing folds with it.
 
