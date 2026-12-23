@@ -16,6 +16,7 @@ import { ROW } from '../../shared/hitlog.js';
 import { compartmentsOf } from '../../shared/bulkheads.js';
 import { TargetingView } from './render/targetview.js';
 import { PlaneBoard, PART_NAME } from './render/planeboard.js';
+import { kitLoadFor } from './render/kitPlane.js';
 import { holeRadius } from './render/plating.js';
 import { blastPower } from './render/rupture.js';
 import { Airborne, AERO, HEAVY_AERO, stallSpeed, Pilot, flightAttitude, weathercock, instruct, alphaFor, hovers }
@@ -417,7 +418,7 @@ const GUN_CALIBRE = {
   corsair: 20,        // four 20 mm in her wings (the F4U-1C the model is)
   a5m: 7.7,           // two Type 89s in the top of her fuselage
   b4y: 7.7,           // her gunner's Type 92: she has no gun forward
-  d373: 7.5,          // two MAC 1934s in the wings
+  d373: 7.5,          // two MAC 1934s in each wing and two in the cowling
   ln401: 20,          // the Hispano firing through her airscrew hub
   pl7: 7.7,           // her gunners' Lewis guns
   re2001: 12.7,       // two Bredas in the cowling
@@ -426,7 +427,7 @@ const GUN_CALIBRE = {
   tenzan: 7.7,        // a Type 97 in her port wing
   firefly: 20,        // four Hispanos in the wings
   hellcat: 12.7,      // six fifties in the wings
-  wildcat: 12.7,      // four fifties in the wings
+  wildcat: 12.7,      // six fifties in the wings (the F4F-4)
   dauntless: 12.7,    // two in the cowling
   avenger: 12.7,      // one in each wing
   devastator: 7.62,   // one thirty in the cowling
@@ -477,8 +478,8 @@ const GUN_CALIBRE = {
  */
 const GUN_COUNT = {
   seafire: 2, firefly: 4, corsair: 4, a5m: 2, b4y: 1, val: 2, tenzan: 1,
-  d373: 2, ln401: 1, pl7: 1, re2001: 2, re2001g: 2,
-  hellcat: 6, wildcat: 4, dauntless: 2, avenger: 2, devastator: 1, mitchell: 1, f18: 1, f35: 1, rafale: 1, nh90: 1, su33: 1, mig29k: 1, su25: 2, ka52: 1, sh60: 1, ka27: 1, arado: 3, kingfisher: 1, besson: 1, loire: 1, walrus: 1, kor1: 1, ro43: 1, cxiw: 1,
+  d373: 6, ln401: 1, pl7: 1, re2001: 2, re2001g: 2,
+  hellcat: 6, wildcat: 6, dauntless: 2, avenger: 2, devastator: 1, mitchell: 1, f18: 1, f35: 1, rafale: 1, nh90: 1, su33: 1, mig29k: 1, su25: 2, ka52: 1, sh60: 1, ka27: 1, arado: 3, kingfisher: 1, besson: 1, loire: 1, walrus: 1, kor1: 1, ro43: 1, cxiw: 1,
   zero: 4, suisei: 2, b5n: 1, jake: 1,
   bf109: 4, ju87c: 2, ju87d: 2,
 };
@@ -9888,7 +9889,7 @@ export class Battle {
     const brakeWant = flyer && !flyer.heavy ? (flyer.pilot.brakes || 0) : (pl.db || 0);
     t.brake = (t.brake ?? brakeWant) + (brakeWant - (t.brake ?? brakeWant)) * (1 - Math.exp(-dt * 8));
     // What is under her wings: her load, for a type that has more than one.
-    t.load = pl.ld || null;
+    t.load = kitLoadFor(typeOf(pl.k, pl.r || 'torpedo'), pl.r || 'torpedo', pl.ld || null);
     // And which of it has gone (see airStores.js), and her weapons bay open.
     t.fired = pl.rg || null;
     t.standoff = pl.sk || null;

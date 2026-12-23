@@ -41,6 +41,8 @@ scene.add(new THREE.HemisphereLight(0xa8cee6, 0x2c5a72, 1.0));
 await loadShips([id]);
 const built = buildShip(id);
 scene.add(built.group);
+// launch=role: her deck crew bring one up and send it off, `t` seconds in.
+if (q.get('launch')) { built.group.userData.launch(0, q.get('launch')); for (let t = 0; t < +(q.get('t') || 3); t += 0.05) built.group.userData.step(t); }
 if (built.group.userData.step) built.group.userData.step(+(q.get('t') || 3));
 // hide=mounts draws her without anything that trains, to see the hull under it.
 if (q.get('hide') === 'mounts') built.group.traverse((o) => { if (o.userData.mounting) o.visible = false; });
@@ -58,7 +60,11 @@ const px = +(q.get('x') || 0), py = +(q.get('y') || 60), pz = +(q.get('z') || 42
 const tx = +(q.get('tx') || 0), ty = +(q.get('ty') || 14), tz = +(q.get('tz') || 0);
 cam.position.set(px, py, pz);
 cam.lookAt(tx, ty, tz);
+// cutx=m: everything to port of there cut away, to look into her.
+if (q.get('cutx')) renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), +q.get('cutx'))];
 renderer.render(scene, cam);
+// Again once the skins (pictures decoded off the page's own time) are in.
+setTimeout(() => { renderer.render(scene, cam); window.__done = true; }, 1500);
 // pick=px,py;px,py: what lies under each pixel (point, face normal, mesh), in window.__picks.
 if (q.get('pick')) {
   const rc = new THREE.Raycaster();

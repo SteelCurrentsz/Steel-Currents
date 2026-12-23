@@ -42,7 +42,7 @@
 //   * her three lifts, which run, and the wells they run in;
 //   * her hangar, and the aircraft struck below in it;
 //   * the deckload: sixteen B-25s ranged aft in two staggered rows, the
-//     model's own aeroplane (see b25Model.js), which go off her one at a
+//     model's own aeroplane (see kitPlane.js), which go off her one at a
 //     time -- the first with a hundred and forty metres of deck ahead of it --
 //     before anything of hers can come up a lift;
 //   * her guns -- the model's own 5"/38s, Bofors and Oerlikons, each where the
@@ -68,6 +68,7 @@ import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { hellcat, sbd, tbd, mitchell } from './planekit.js';
+import { KIT } from './kitPlane.js';
 import { HELLCAT } from './hellcatModel.js';
 import { DAUNTLESS } from './dauntlessModel.js';
 import { DEVASTATOR } from './devastatorModel.js';
@@ -701,8 +702,17 @@ function deckload(g) {
   return DECKLOAD.map((d) => {
     const holder = new THREE.Group();
     holder.userData.dynamic = true;
-    const p = mitchell(holder, d.x, fdY(d.z) + WHEELS, d.z, d.yaw, false, {});
+    // Sixteen of her drawn whole is most of a million triangles: past
+    // sixty metres each is her coarse one.
+    const p = new THREE.LOD();
+    p.position.set(d.x, fdY(d.z) + WHEELS, d.z);
+    p.rotation.y = d.yaw;
+    p.addLevel(mitchell(new THREE.Group(), 0, 0, 0, 0, false, {}), 0);
+    const far = mitchell(new THREE.Group(), 0, 0, 0, 0, false, { lod: true });
+    far.visible = false;
+    p.addLevel(far, 60, 0.05);
     p.userData.dynamic = true;
+    holder.add(p);
     g.add(holder);
     return holder;
   });
@@ -906,7 +916,7 @@ function deckAircraft(g) {
   make('fighter', hellcat(plane, 0, 0, 0, 0, false, {}), HELLCAT.exhaust);
   make('dive', sbd(plane, 0, 0, 0, 0, false, {}), DAUNTLESS.exhaust);
   const b25 = mitchell(plane, 0, 0, 0, 0, false, {});
-  make('mitchell', b25, b25.userData.props.map((h) => [h.position.x, h.position.y - 0.4, h.position.z - 1.6]));
+  make('mitchell', b25, KIT.mitchell.exhaust);
   const out = { group: plane, kinds, role: 'torpedo' };
   out.pick = (role) => {
     const r = kinds[role] ? role : 'torpedo';

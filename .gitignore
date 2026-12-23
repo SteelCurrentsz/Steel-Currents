@@ -28,3 +28,4 @@ DerivedData/
 *.aab
 client/__*.html
 server/data/
+__pycache__/

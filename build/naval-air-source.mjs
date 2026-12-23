@@ -1,3 +1,5 @@
+// Out of use for the Wildcat, Seafire, Firefly, A5M, B4Y, Tenzan, B5N, Avenger and
+// B-25: those are made by build/airkit/ now.
 // The Nimitz's three aircraft, the Ka-27, and the Implacable's Seafire and
 // Firefly, from the glbs the owner uploaded to the pieces the game flies.
 //
