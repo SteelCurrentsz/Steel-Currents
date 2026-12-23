@@ -29,7 +29,7 @@ import { arm } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { dressStores } from './airStores.js';
 import { f18, e2d, sh60, f35, rafale, nh90, su33, mig29k, su25, ka27, ka52 } from './planekit.js';
 
@@ -91,7 +91,7 @@ export function supercarrier(cfg) {
 
   // ----------------------------------------------------------- her model --
 
-  let slicesCache = null;
+  const slices = heldWhileBuilding(() => decodeSlices(D.HULL_B64));
   const surface = surfaceOf(D.SURFACE);
   /** Height of her surface at (x, z), or -99 off her. */
   const surfaceY = surface.surfaceY;
@@ -136,9 +136,8 @@ export function supercarrier(cfg) {
 
   /** Add the model's hull, painted, as its length-wise slices. */
   function hullModel(g) {
-    if (!slicesCache) slicesCache = decodeSlices(D.HULL_B64);
     const m = materials();
-    for (const geo of slicesCache) {
+    for (const geo of slices()) {
       g.add(new THREE.Mesh(geo, [m.plating, m.deck, m.sheet][geo.userData.surface] || m.plating));
     }
     if (D.DECK_MARKS) {
@@ -263,7 +262,7 @@ export function supercarrier(cfg) {
       // pixel's texture is held at 1 x 1 on the card and the picture sent into
       // it was refused, so her deck stayed plain grey wherever she was drawn
       // before it loaded.
-      img.onload = () => { tex.dispose(); tex.source = new THREE.Source(img); tex.needsUpdate = true; };
+      img.onload = () => { img.onload = null; tex.dispose(); tex.source = new THREE.Source(img); tex.needsUpdate = true; };
       img.src = D.DECK_MARKS.pic;
       m.map = tex;
     } else m.color.set(0x5d5e5a);
@@ -284,7 +283,7 @@ export function supercarrier(cfg) {
       nt.wrapS = nt.wrapT = THREE.ClampToEdgeWrapping;
       nt.needsUpdate = true;
       const img = new Image();
-      img.onload = () => { nt.dispose(); nt.source = new THREE.Source(img); nt.needsUpdate = true; };
+      img.onload = () => { img.onload = null; nt.dispose(); nt.source = new THREE.Source(img); nt.needsUpdate = true; };
       img.src = D.DECK_MARKS.nrm;
       m.normalMap = nt;
       m.normalMapType = THREE.ObjectSpaceNormalMap;
@@ -320,7 +319,7 @@ export function supercarrier(cfg) {
           tex.flipY = false;
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = 4;
-          img.onload = () => { tex.needsUpdate = true; mat.needsUpdate = true; };
+          img.onload = () => { img.onload = null; tex.needsUpdate = true; mat.needsUpdate = true; };
           img.src = c.tex;
           mat.map = tex;
         } else mat.visible = false;

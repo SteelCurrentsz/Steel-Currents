@@ -106,7 +106,7 @@ export function skinOf(S, { scale = 1, shininess = 18, specular = 0x262a2e } = {
         tex.anisotropy = 8;
         t.tex = tex;
         waiting.push(new Promise((res) => {
-          img.onload = () => {
+          img.onload = () => { img.onload = null;   // or the picture keeps the ship it was first drawn on
             tex.needsUpdate = true;
             t.done = true;
             for (const [m, c] of t.mats) {

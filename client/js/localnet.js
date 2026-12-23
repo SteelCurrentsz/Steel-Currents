@@ -15,13 +15,7 @@ import { cleanAsk } from '../../shared/works.js';
 import { poolDoctrine } from '../../shared/infantry.js';
 import { setHitboxes, hitboxesReady } from '../../shared/hitbox.js';
 import { fetchHitboxes } from './render/hitboxes.js';
-
-// How much of a battle the replay keeps, in characters of recorded messages.
-// A snapshot of a full action is ten or fifteen thousand of them and there
-// are fifteen a second, so this is the best part of a quarter of an hour --
-// past it the replay stops recording rather than the page running out of
-// memory, and says so.
-const RECORD_CAP = 160e6;
+import { Recording } from './recording.js';
 
 // Where the battle's own thread is (see simworker.js), beside the page. The
 // standalone build says where it put it, or that there is none -- a page
@@ -135,14 +129,38 @@ export class LocalNet extends EventTarget {
       return;
     }
     if (d.k === 'rec') {
-      // The replay, kept here where it is played from.
-      if (d.start || !this.recording) {
-        this.recording = { title: d.start?.title, joined: d.start?.joined, frames: [], size: 0, full: false, end: 0 };
-      }
+      // The replay, kept here where it is played from: sealed on the battle's
+      // thread, a piece at a time (recording.js), and what was not yet sealed
+      // when it is asked for (finishRecording).
+      if (d.start) { this.recording = new Recording({ ...d.start, id: d.id }); return; }
       const rec = this.recording;
-      for (const f of d.frames) rec.frames.push(f);
-      rec.size = d.size; rec.full = d.full; rec.end = d.end;
+      if (!rec || rec.id !== d.id) return;   // of the battle before
+      if (d.chunk) rec.adopt(d.chunk);
+      if (d.rest) {
+        rec.frames = d.rest;
+        rec.marks = d.marks;
+        rec.size = d.size;
+        rec.end = d.end;
+        rec.full = d.full;
+        this.gotRest?.();
+      }
     }
+  }
+
+  /**
+   * The recording of the last battle, whole: what the battle's thread has not
+   * sent across yet is asked for. Null if there is none.
+   */
+  async finishRecording() {
+    const rec = this.recording;
+    if (!rec) return null;
+    if (!this.worker) { await rec.work; return rec; }
+    await new Promise((resolve) => {
+      const t = setTimeout(resolve, 5000);
+      this.gotRest = () => { clearTimeout(t); this.gotRest = null; resolve(); };
+      this.worker.postMessage({ k: 'rest', id: rec.id });
+    });
+    return rec;
   }
 
   connect() {
@@ -349,22 +367,8 @@ export class LocalNet extends EventTarget {
    * cannot be changed under the recording by whoever reads it afterwards.
    */
   record(room, joined, title) {
-    const rec = {
-      title,
-      joined: { ...joined, shipId: -1, team: 0, director: true },
-      frames: [],
-      size: 0,
-      full: false,
-      end: 0,
-    };
+    const rec = new Recording({ title, joined: { ...joined, shipId: -1, team: 0, director: true } });
     this.recording = rec;
-    room.recorder = (msg) => {
-      if (rec.full || !msg) return;
-      const text = JSON.stringify(msg);
-      rec.size += text.length;
-      if (rec.size > RECORD_CAP) { rec.full = true; return; }
-      rec.frames.push(text);
-      if (msg.t === 'snap' && Number.isFinite(msg.tick)) rec.end = msg.tick;
-    };
+    room.recorder = (msg) => { if (!rec.full && msg) rec.push(JSON.stringify(msg)); };
   }
 }

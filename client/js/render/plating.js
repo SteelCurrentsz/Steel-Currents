@@ -27,6 +27,7 @@
 // opens her below the waterline shows it to anybody who puts the camera under.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { NumMap } from './nummap.js';
 import { markable, sooted } from './pieces.js';
 import { showWhenReady } from './warmgate.js';
 
@@ -338,6 +339,9 @@ class Scars {
  * and the wall goes when the piece it stands on goes in its turn.
  */
 const WALL_SLOTS = 2500;
+// Room for this many at first, doubled as it runs out: few ships are ever cut
+// up enough to want them all, and all of them is nine megabytes a ship.
+const WALL_START = 160;
 // A slot: up to six quads. An edge wall is two lengths of three bands (the
 // plate, the framing, the deep framing); a shell hole's segment is one length
 // of those three and two rows of the bent lip round it.
@@ -442,14 +446,9 @@ export function wallStandIn() {
 
 class Walls {
   constructor(group) {
-    const n = WALL_SLOTS * WALL_VERTS * 3;
-    this.pos = new Float32Array(n);
-    this.nor = new Float32Array(n);
-    this.col = new Float32Array(n);
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo = geo;
+    this.room(WALL_START);
     geo.setDrawRange(0, 0);
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     // Lit as her plating is lit, so the lip round a hole is the same paint
@@ -461,7 +460,6 @@ class Walls {
     this.mesh.userData.inside = true;
     this.mesh.raycast = () => {};
     group.add(this.mesh);
-    this.geo = geo;
     this.next = 0;
     this.free = [];
     // Edge walls by the piece of plating they stand on and which of its
@@ -475,9 +473,23 @@ class Walls {
     this.w = 0;
   }
 
+  /** Buffers for `cap` slots, with what was in the old ones. */
+  room(cap) {
+    const n = cap * WALL_VERTS * 3;
+    this.cap = cap;
+    if (this.pos) this.geo.dispose();   // the old ones off the card; the new go up whole
+    for (const [k, name] of [['pos', 'position'], ['nor', 'normal'], ['col', 'color']]) {
+      const a = new Float32Array(n);
+      if (this[k]) a.set(this[k]);
+      this[k] = a;
+      this.geo.setAttribute(name, new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+    }
+  }
+
   alloc() {
     if (this.free.length) return this.free.pop();
     if (this.next >= WALL_SLOTS) return -1;
+    if (this.next >= this.cap) this.room(Math.min(WALL_SLOTS, this.cap * 2));
     return this.next++;
   }
 
@@ -736,6 +748,34 @@ function faceNormal(part, t) {
   return [nx / l, ny / l, nz / l];
 }
 
+/**
+ * How much room a buffer of `n` is given over what it needs when it is made
+ * again. Two fifths, and never more than thirty thousand: two fifths of a
+ * battleship's whole side was megabytes put by for one shell hole.
+ */
+const spare = (n) => Math.min(30000, Math.ceil(n * 0.4)) + 64;
+
+// Which corners have been looked at already, by the number of the look. One
+// array for every ship there is: each look has a number of its own.
+let seenAll = new Uint32Array(0);
+let look = 0;
+/** An array with room for `n` corners, and a number nothing in it has yet. */
+export function stamps(n) {
+  if (seenAll.length < n) { seenAll = new Uint32Array(n + spare(n)); look = 0; }
+  if (++look > 0xffffffff) { seenAll.fill(0); look = 1; }
+  return { seen: seenAll, stamp: look };
+}
+
+/**
+ * How many triangles a ship may be cut into beyond what she was built of
+ * before new damage is cut coarser. Without an end to it a battleship hit all
+ * battle long was two and a half times the triangles she began with, a
+ * megabyte a hit, and a tablet closed the page before the battle was over.
+ */
+const FINE_FREE = 150000;
+/** The coarsest, as so many times the length of side asked for. */
+const COARSEST = 2;
+
 export class Plating {
   /**
    * `group` is the ship, already welded. Everything in her that is plating --
@@ -776,6 +816,7 @@ export class Plating {
     }
     this.minZ = minZ === Infinity ? -1 : minZ;
     this.maxZ = maxZ === -Infinity ? 1 : maxZ;
+    this.built = this.total;
   }
 
   /**
@@ -949,8 +990,7 @@ export class Plating {
       const hi = Math.min(part.buckets.length - 1, Math.floor((cz + r + 3 - part.minZ) / BUCKET));
       // Each corner once, though it is listed once per triangle it is in:
       // marked with this dent's number, not kept in a set made for it.
-      const seen = part.seen || (part.seen = new Uint32Array(P.count));
-      const stamp = (this.dentN = ((this.dentN || 0) + 1) >>> 0) || (this.dentN = 1);
+      const { seen, stamp } = stamps(P.count);
       let vmin = Infinity, vmax = -1;
       for (let b = lo; b <= hi; b++) {
         const list = part.buckets[b];
@@ -1347,6 +1387,10 @@ export class Plating {
   densify(x, y, z, R, edge, { skip = null, cap = 24000, n = null, T = Infinity, grade = 0 } = {}) {
     const out = [];
     const R2 = (R + 0.3) * (R + 0.3);
+    // Coarser once she has been cut up a great deal already.
+    const coarse = Math.min(COARSEST, Math.max(1, (this.total - this.built) / FINE_FREE));
+    edge *= coarse;
+    cap /= coarse * coarse;
     const e2 = edge * edge;
     let budget = cap;
     // Where a corner stands: her model's plates meet in seams (paints, flat
@@ -1441,7 +1485,7 @@ export class Plating {
       }
       let nv = part.vused || geo.attributes.position.count;
       const v0 = nv;
-      const mids = part.mids || (part.mids = new Map());
+      const mids = part.mids || (part.mids = new NumMap());
       const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
       const get = (A, v, j) => (v < v0 ? A.A.array[v * A.w + j] : A.add[(v - v0) * A.w + j]);
       const P = attrs.find((q) => q.name === 'position');
@@ -1645,7 +1689,8 @@ export class Plating {
     const reI = want > idxCap || (need > 65535 && !(part.idx.array instanceof Uint32Array));
     if (reV || reI) geo.dispose();   // the old buffers off the card; the new ones go up whole
     if (reV) {
-      const nc = Math.ceil(need * 1.4) + 64;
+      const was = geo.attributes.position.array;
+      const nc = need + spare(need);
       for (const A of attrs) {
         const arr = new A.A.array.constructor(nc * A.w);
         arr.set(A.A.array.subarray(0, cv * A.w));
@@ -1655,6 +1700,19 @@ export class Plating {
         geo.setAttribute(A.name, B);
       }
       part.vcap = nc;
+      // Her corners' numbers go over to the new buffer, and the old one is let
+      // go: kept as the key to them, every buffer she had ever outgrown stayed
+      // in memory till the battle was over.
+      const ids = this.cornerOf?.get(was);
+      if (ids) {
+        const now = geo.attributes.position.array;
+        const a = new Int32Array(nc);
+        a.set(ids.subarray(0, cv));
+        this.cornerOf.delete(was);
+        this.cornerOf.set(now, a);
+        this.cornerUpto.set(now, Math.min(cv, this.cornerUpto.get(was) || 0));
+        this.cornerUpto.delete(was);
+      }
     } else {
       for (const A of attrs) {
         const arr = A.A.array;
@@ -1666,7 +1724,7 @@ export class Plating {
     // Her position count is what is in use, whatever the buffer holds.
     part.vused = need;
     if (reI) {
-      const nc = Math.ceil(want * 1.4) + 64;
+      const nc = want + spare(want);
       const I = new Uint32Array(nc * 3);
       I.set(part.idx.array.subarray(0, part.count * 3));
       const B = new THREE.BufferAttribute(I, 1);
@@ -1682,8 +1740,6 @@ export class Plating {
     part.count = want;
     geo.setDrawRange(0, Infinity);
     geo.boundingSphere = null;
-    part.seen = null;
-    part.warpSeen = null;
     if (geo.userData.fair && geo.userData.fair.length < need * 3) {
       const f = new Float32Array(Math.max(need, part.vcap || need) * 3);
       f.set(geo.userData.fair);
@@ -1721,7 +1777,7 @@ export class Plating {
    * of what they did. Returns a Map from each buffer's positions to its numbers.
    */
   cornerIds() {
-    const byPos = this.cornerMap || (this.cornerMap = new Map());
+    const byPos = this.cornerMap || (this.cornerMap = new NumMap(65536));
     const out = this.cornerOf || (this.cornerOf = new Map());
     // Corners added since (a buffer cut finer round a hit, a tear's split
     // corners) are numbered when they first come: `upto` is how far each

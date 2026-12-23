@@ -3,7 +3,7 @@
 // A ship knocked about, for looking at what damage does to her (crumple.js,
 // shipfall.js): ?ship=iowa&case=tower|shells|bomb|torp|bow|all&t=seconds
 // &az=deg&el=deg&dist=m&tz=m&ty=m. window.__ready once the shot is drawn,
-// window.__out what happened.
+// window.__out what happened. &worn=1 hits her as late in a battle.
 import * as THREE from '/vendor/three.module.js';
 window.__err = null;
 try {
@@ -39,6 +39,8 @@ try {
     const w = Wp(x, y, z);
     view.hitMark({ kind, cal, x: w.x, y: w.y, z: w.z, lv });
   };
+  // As if she had been cut up all battle long: new damage is cut coarser.
+  if (q.get('worn')) view.plating.built -= 1e6;
   // Her tallest upperworks forward of amidships: where her foremast stands.
   const P = view.plating;
   let towerZ = 0, towerTop = -1;

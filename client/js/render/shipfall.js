@@ -29,6 +29,7 @@
 // goes down.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { NumMap } from './nummap.js';
 import { inRing, LIP } from './plating.js';
 import { showWhenReady } from './warmgate.js';
 import { vnoise } from './crumple.js';
@@ -140,7 +141,7 @@ export class ShipFall {
     const P = this.plating;
     const view = this.view;
     const low = (view.deckY || 4) - 0.8;
-    const index = new Map();
+    const index = new NumMap(16384);
     const cx = [], cy = [], cz = [];
     const cellAt = (x, y, z) => {
       const ix = Math.floor(x / CELL), iy = Math.floor(y / CELL), iz = Math.floor(z / CELL);

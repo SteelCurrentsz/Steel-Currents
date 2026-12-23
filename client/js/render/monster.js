@@ -112,7 +112,7 @@ function textures() {
   TEXTURES = D.IMAGES.map((b64, i) => {
     const t = new THREE.Texture();
     const img = new Image();
-    img.onload = () => { t.image = img; t.needsUpdate = true; };
+    img.onload = () => { img.onload = null; t.image = img; t.needsUpdate = true; };
     img.src = `data:image/webp;base64,${b64}`;
     // As glTF has them: not flipped, repeating, mipmapped.
     t.flipY = false;

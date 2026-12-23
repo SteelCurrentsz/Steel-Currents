@@ -31,6 +31,46 @@ function viewOf(b64) {
 }
 
 /**
+ * Decoded hulls, held only while ships are being built off them.
+ *
+ * A hull decoded is ten to twenty megabytes, and once a ship is built she is
+ * drawn from her own welded buffers and never looks at it again. Kept for good
+ * they were a hundred and fifty megabytes of a twelve-ship battle, and more
+ * for every other class looked at since the page was opened -- on a tablet,
+ * the difference between a battle and a page the browser closes. So each is
+ * let go `HOLD_MS` after it was last asked for: long enough that a fleet of
+ * one class decodes her once, and a class wanted again later is decoded again.
+ */
+const HOLD_MS = 8000;
+const held = new Set();
+let holdTimer = null;
+function letGoOld() {
+  holdTimer = null;
+  const now = Date.now();
+  for (const h of held) if (now - h.at >= HOLD_MS) { h.v = null; held.delete(h); }
+  if (held.size) holdLater();
+}
+function holdLater() {
+  if (holdTimer) return;
+  holdTimer = setTimeout(letGoOld, HOLD_MS);
+  holdTimer.unref?.();   // under node, nothing waits for it
+}
+/** `make()` when first asked, and the same again until it has gone unasked for a while. */
+export function heldWhileBuilding(make) {
+  const h = { v: null, at: 0 };
+  return () => {
+    if (!h.v) h.v = make();
+    h.at = Date.now();
+    held.add(h);
+    holdLater();
+    return h.v;
+  };
+}
+/** How many decoded hulls are held now (for the tests), and all of them let go. */
+export const hullsHeld = () => held.size;
+export function dropHeldHulls() { for (const h of held) h.v = null; held.clear(); }
+
+/**
  * Decode a packed blob into one BufferGeometry per slice.
  *
  * A blob whose slice count has its high bit set carries a word more at the
