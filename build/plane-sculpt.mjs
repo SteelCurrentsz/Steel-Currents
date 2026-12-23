@@ -294,7 +294,8 @@ export function packTextured(pc) {
   const h = Buffer.alloc(12);
   h.writeUInt32LE(nv, 0);
   h.writeUInt32LE(nt, 4);
-  h.writeUInt32LE(uv ? 1 : 0, 8);
+  // `fine`: one skin over the whole atlas, its coordinates kept to an eighth of a texel.
+  h.writeUInt32LE(uv ? (pc.fine ? 3 : 1) : 0, 8);
   const pos = Buffer.from(Int16Array.from(pc.P, (v) => Math.round(v * 1000)).buffer);
   const nrm = Buffer.from(Int8Array.from(pc.N, (v) => Math.max(-127, Math.min(127, Math.round(v * 127)))).buffer);
   const tt = new Uint8Array(nv * 2);
@@ -302,7 +303,7 @@ export function packTextured(pc) {
   const parts = [h, pos, nrm, Buffer.from(tt.buffer)];
   let at = parts.reduce((s, b) => s + b.length, 0);
   parts.push(Buffer.alloc(at % 2));
-  if (uv) parts.push(Buffer.from(Int16Array.from(pc.U, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 2048)))).buffer));
+  if (uv) parts.push(Buffer.from(Int16Array.from(pc.U, (v) => Math.max(-32767, Math.min(32767, Math.round(v * (pc.fine ? 16384 : 2048))))).buffer));
   parts.push(Buffer.from(Uint16Array.from(pc.T).buffer));
   return 'x1:' + Buffer.concat(parts).toString('base64');
 }

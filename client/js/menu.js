@@ -187,11 +187,13 @@ export class TitleScene {
 
     // -- the sea -------------------------------------------------------------
     this.ocean = new Ocean('day', 44000, Math.min(240, q.oceanSegments), { lite: !!q.oceanLite });
+    this.ocean.reach = 29500;
     this.ocean.setSeaState(3);
     {
       const u = this.ocean.material.uniforms;
       u.uLightDir.value.copy(SUN);
       u.uFogColor.value.set(HAZE);
+      u.uZenith.value.set(0x3e6489).multiplyScalar(0.8);
       // Thick enough that the edge of the sea is lost in the haze however high
       // the camera climbs: from a strike's altitude it would otherwise show.
       u.uFogDensity.value = 0.000085;
@@ -211,6 +213,7 @@ export class TitleScene {
 
     // -- the battle's effects ------------------------------------------------
     this.effects = new Effects(this.scene, q.particles);
+    this.effects.pieces.ocean = this.ocean;
     this.bursts = new ExplosionSystem(this.scene, { film: filmScale(q) });
     this.effects.bursts = this.bursts;
     this.bursts.remains = (x, y, z, k) => this.effects.burstRemains(x, y, z, k);
@@ -219,6 +222,7 @@ export class TitleScene {
     this.effects.splashes.setAtmosphere({ preset: 'day', overcast: 0.25, sunDir: SUN });
     this.effects.blasts.setAtmosphere({ preset: 'day', overcast: 0.25, sunDir: SUN, wind: { x: -4, z: 2 } });
     this.flames = new Flames(this.scene, q.particles);
+    this.flames.effects = this.effects;
     this.flames.wind.x = -4;
     this.flames.wind.z = 2;
     this.flak = new Flak(this.scene, 1400);
@@ -269,7 +273,6 @@ export class TitleScene {
       for (const m of this.smokeMats()) fx.litSmoke(m);
       const om = this.ocean.material;
       om.defines.ULTRA = '';
-      om.defines.CHOP_OCTAVES = lite ? 6 : 8;
       om.uniforms.uUltraSun.value = 0.75 * (this.sunShow ?? 1);
       this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
       this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
@@ -298,7 +301,6 @@ export class TitleScene {
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.defines.CHOP_OCTAVES = this.quality.oceanLite ? 4 : 6;
       om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }
@@ -306,7 +308,7 @@ export class TitleScene {
   }
 
   smokeMats() {
-    return [this.flames?.puffMat, this.effects?.trails?.mat, this.effects?.air?.mat];
+    return [this.effects?.trails?.mat, this.effects?.air?.mat];
   }
 
   /** What throws a shadow: everything on the water but the sea and the sky. */
@@ -355,6 +357,7 @@ export class TitleScene {
     const o = this.ocean.material.uniforms;
     o.uLightDir.value.copy(sc.sun);
     o.uFogColor.value.set(sc.haze);
+    o.uZenith.value.set(sc.top).multiplyScalar(0.8);
     o.uFogDensity.value = sc.fog;
     this.ocean.setGlare(sc.sun.x * 5200, sc.sun.z * 5200, 3600);
     this.sun.color.set(sc.light);
@@ -464,10 +467,10 @@ export class TitleScene {
 
     const eye = this.camera.position;
     this.sky.position.set(eye.x, 0, eye.z);
-    this.ocean.update(dt, eye);
+    this.ocean.update(dt);
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
-    this.flames.update(dt);
+    this.flames.update(dt, this.camera);
     this.flak.update(dt, this.camera);
     this.bombs.update(dt, this.camera);
   }
@@ -475,6 +478,7 @@ export class TitleScene {
   render() {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
+    this.ocean.prepare(this.renderer);
     if (this.ultra) {
       if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
         this.skyCubeClock = this.ultraMode === 'lite' ? 1 : 0.5;

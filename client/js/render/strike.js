@@ -30,7 +30,7 @@ import { muzzleWorld } from './mounts.js';
 import { Wake } from './wakefield.js';
 import { hellcatModel } from './hellcatModel.js';
 import { dauntlessModel } from './dauntlessModel.js';
-import { avengerModel } from './avengerModel.js';
+import { kitModel } from './kitPlane.js';
 import { AERO, launchProfile } from './aero.js';
 import { standIn } from './proxy.js';
 // The Essex's own numbers -- her flight deck's height and how far forward it
@@ -267,7 +267,7 @@ export class Hull {
     if (!this.gone) {
       for (const f of this.fires) {
         _v.set(f.lx, f.ly, f.lz).applyMatrix4(g.matrix);
-        flames.at(f.key, _v.x, _v.y, _v.z, f.heat, f.span);
+        flames.at(f.key, _v.x, _v.y, _v.z, f.heat, f.span, { v: p.speed, h: p.h });
       }
     }
   }
@@ -285,7 +285,7 @@ export class Hull {
 
 // --------------------------------------------------------------- aircraft --
 
-export const MODELS = { hellcat: hellcatModel, dauntless: dauntlessModel, avenger: avengerModel };
+export const MODELS = { hellcat: hellcatModel, dauntless: dauntlessModel, avenger: () => kitModel('avenger') };
 
 /** Turn an aeroplane's airscrew: about her hub's own axis where it has one. */
 export function spinProp(m, a) {

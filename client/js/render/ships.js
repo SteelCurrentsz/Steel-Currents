@@ -10,7 +10,7 @@ import { mergeStatic, weldLoose } from './merge.js';
 import { dressShip } from './textures.js';
 import { loadZero } from './zeroModel.js';
 import { loadSuisei } from './suiseiModel.js';
-import { loadB5n } from './b5nModel.js';
+import { loadKitPlanes } from './kitPlane.js';
 import { fitTubes } from './tubes.js';
 import { fitSternGear } from './sternGear.js';
 import { FUNNEL_MOUTHS, MOUTH_SAME } from './funnelMouths.js';
@@ -22,10 +22,7 @@ import { loadJu87 } from './ju87Model.js';
 import { loadHellcat } from './hellcatModel.js';
 import { loadCorsair } from './corsairModel.js';
 import { loadVal } from './valModel.js';
-import { loadAvenger } from './avengerModel.js';
 import { loadDevastator } from './devastatorModel.js';
-import { loadB25 } from './b25Model.js';
-import { loadNavalAir } from './navalAirModel.js';
 import { loadDauntless } from './dauntlessModel.js';
 import { fitSeaplanes } from './seaplaneFit.js';
 import { SEAPLANE_FITS } from './seaplaneFits.js';
@@ -59,8 +56,8 @@ const SCULPTED = {
   // the Graf Zeppelin and the Enterprise carry them, so whichever ships are waited for, these
   // are too -- and they come first, ahead of the ships, when everything is
   // fetched behind the title screen.
-  planes: () => Promise.all([loadZero(), loadSuisei(), loadB5n(), loadBf109(), loadJu87(),
-    loadHellcat(), loadCorsair(), loadVal(), loadDauntless(), loadAvenger(), loadDevastator(), loadB25(), loadB29(), loadB52(), loadHeavies(), loadNavalAir()]),
+  planes: () => Promise.all([loadZero(), loadSuisei(), loadKitPlanes(), loadBf109(), loadJu87(),
+    loadHellcat(), loadCorsair(), loadVal(), loadDauntless(), loadDevastator(), loadB29(), loadB52(), loadHeavies()]),
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
   scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.
@@ -190,6 +187,8 @@ const SCULPTED = {
   taiho: () => import('./taiho.js').then((m) => { CARRIERS.taiho = m.buildTaiho; }),
   essex: () => import('./essex.js').then((m) => { CARRIERS.essex = m.buildEssex; }),
   lexington: () => import('./lexington.js').then((m) => { CARRIERS.lexington = m.buildLexington; }),
+  casablanca: () => import('./casablanca.js').then((m) => { CARRIERS.casablanca = m.buildCasablanca; }),
+  bogue: () => import('./bogue.js').then((m) => { CARRIERS.bogue = m.buildBogue; }),
   ranger: () => import('./ranger.js').then((m) => { CARRIERS.ranger = m.buildRanger; }),
   enterprise: () => import('./enterprise.js').then((m) => { CARRIERS.enterprise = m.buildEnterprise; }),
   shinano: () => import('./shinano.js').then((m) => { CARRIERS.shinano = m.buildShinano; }),
@@ -258,7 +257,7 @@ function needs(classId) {
   const design = SHIP_CLASSES[classId]?.custom;
   if (design) return [...new Set(donorsOf(SHIP_CLASSES[classId]).flatMap(needs))];
   const k = sculptOf(classId);
-  return [...(k ? [k] : []), ...(['wasp', 'ryujo', 'midwaycv', 'bearn', 'aquila', 'shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'enterprise', 'surcouf', 'illustrious', 'aki', 'hyuga'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
+  return [...(k ? [k] : []), ...(['wasp', 'ryujo', 'midwaycv', 'bearn', 'aquila', 'shinano', 'shokaku', 'hosho', 'soryu', 'akagi', 'taiho', 'hornet', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'essex', 'lexington', 'ranger', 'casablanca', 'bogue', 'enterprise', 'surcouf', 'illustrious', 'aki', 'hyuga'].includes(classId) || SEAPLANE_FITS[classId] ? ['planes'] : [])];
 }
 
 /** Whether a class can be built now, without waiting for anything. */
@@ -840,7 +839,7 @@ function lighten(group) {
   group.traverse((o) => {
     if (!o.isMesh || !o.geometry || !outside(o, group)) return;
     const m = [].concat(o.material)[0];
-    if (!m || !m.color || m.transparent) return;
+    if (!m || !m.color || m.transparent || m.userData.ownPaint) return;
     const pos = o.geometry.getAttribute('position');
     if (!pos) return;
     const tris = o.geometry.index ? o.geometry.index.count / 3 : pos.count / 3;
@@ -861,7 +860,8 @@ function lighten(group) {
   if (k < 1.05) return 1;
   const copies = new Map();
   const lifted = (m) => {
-    if (!m || !m.color || m.transparent) return m;
+    // (Nor is her scout's: an aeroplane is painted what she is painted.)
+    if (!m || !m.color || m.transparent || m.userData.ownPaint) return m;
     let c = copies.get(m);
     if (!c) {
       c = m.clone();

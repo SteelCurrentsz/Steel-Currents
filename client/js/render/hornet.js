@@ -42,7 +42,7 @@
 //   * her three lifts, which run, and the wells they run in;
 //   * her hangar, and the aircraft struck below in it;
 //   * the deckload: sixteen B-25s ranged aft in two staggered rows, the
-//     model's own aeroplane (see b25Model.js), which go off her one at a
+//     model's own aeroplane (see kitPlane.js), which go off her one at a
 //     time -- the first with a hundred and forty metres of deck ahead of it --
 //     before anything of hers can come up a lift;
 //   * her guns -- the model's own 5"/38s, Bofors and Oerlikons, each where the
@@ -66,8 +66,9 @@ import { arm, idleStow } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { hellcat, sbd, tbd, mitchell } from './planekit.js';
+import { KIT } from './kitPlane.js';
 import { HELLCAT } from './hellcatModel.js';
 import { DAUNTLESS } from './dauntlessModel.js';
 import { DEVASTATOR } from './devastatorModel.js';
@@ -120,7 +121,7 @@ const ease = (k) => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 
 // ----------------------------------------------------------- her model --
 
-let slicesCache = null;
+const slices = heldWhileBuilding(() => decodeSlices(HORNET_HULL_B64));
 let bottomCache = null;
 const surface = surfaceOf(HORNET_SURFACE);
 
@@ -167,9 +168,8 @@ export function hornetMaterials() {
 
 /** Add the model's hull, painted and textured, as its length-wise slices. */
 function hullModel(g) {
-  if (!slicesCache) slicesCache = decodeSlices(HORNET_HULL_B64);
   const m = hornetMaterials();
-  for (const geo of slicesCache) {
+  for (const geo of slices()) {
     g.add(new THREE.Mesh(geo, [m.plating, m.planked, m.sheet][geo.userData.surface] || m.plating));
   }
 }
@@ -702,8 +702,17 @@ function deckload(g) {
   return DECKLOAD.map((d) => {
     const holder = new THREE.Group();
     holder.userData.dynamic = true;
-    const p = mitchell(holder, d.x, fdY(d.z) + WHEELS, d.z, d.yaw, false, {});
+    // Sixteen of her drawn whole is most of a million triangles: past
+    // sixty metres each is her coarse one.
+    const p = new THREE.LOD();
+    p.position.set(d.x, fdY(d.z) + WHEELS, d.z);
+    p.rotation.y = d.yaw;
+    p.addLevel(mitchell(new THREE.Group(), 0, 0, 0, 0, false, {}), 0);
+    const far = mitchell(new THREE.Group(), 0, 0, 0, 0, false, { lod: true });
+    far.visible = false;
+    p.addLevel(far, 60, 0.05);
     p.userData.dynamic = true;
+    holder.add(p);
     g.add(holder);
     return holder;
   });
@@ -907,7 +916,7 @@ function deckAircraft(g) {
   make('fighter', hellcat(plane, 0, 0, 0, 0, false, {}), HELLCAT.exhaust);
   make('dive', sbd(plane, 0, 0, 0, 0, false, {}), DAUNTLESS.exhaust);
   const b25 = mitchell(plane, 0, 0, 0, 0, false, {});
-  make('mitchell', b25, b25.userData.props.map((h) => [h.position.x, h.position.y - 0.4, h.position.z - 1.6]));
+  make('mitchell', b25, KIT.mitchell.exhaust);
   const out = { group: plane, kinds, role: 'torpedo' };
   out.pick = (role) => {
     const r = kinds[role] ? role : 'torpedo';
@@ -1140,7 +1149,7 @@ export function buildHornet() {
   // accommodation in it.
   // Low down they are held to her bottom as drawn, not her bilge keels
   // (bottomHold.js): her tank top showed under her either side of her keel.
-  if (!bottomCache) bottomCache = bottomHold(slicesCache);
+  if (!bottomCache) bottomCache = bottomHold(slices());
   const held = (t, y) => Math.min(shellAt(t, y), bottomCache(zAt(t), y));
   buildInterior(g, {
     loa: LOA, shellAt: held, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true,

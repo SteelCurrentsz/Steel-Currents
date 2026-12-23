@@ -36,7 +36,7 @@ export function cutCards(list, P) {
           tex.flipY = false;
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = 4;
-          img.onload = () => { tex.needsUpdate = true; mat.needsUpdate = true; };
+          img.onload = () => { img.onload = null; tex.needsUpdate = true; mat.needsUpdate = true; };
           img.src = c.tex;
           mat.map = tex;
         }

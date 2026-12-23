@@ -70,6 +70,7 @@ try {
   } else if (what.startsWith('battery:')) {
     // A shore gun or tank, as the battlefield builds it.
     const bat = await import('/client/js/render/battery.js');
+    await (await import('/client/js/render/batteryModel.js')).loadBatteries([what.slice(8)]);
     const built = bat.buildBattery(what.slice(8));
     g.add(built.group);
     window.__built = built;
@@ -80,9 +81,8 @@ try {
     const d = await import(`/client/js/render/${mod}.js`);
     g.add(new THREE.Mesh(decode(d[name]), new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   } else {
-    // An aeroplane off the owner's models has her pieces fetched first.
-    const air = await import('/client/js/render/navalAirModel.js');
-    await air.loadNavalAir();
+    // An aeroplane made with the kit has her pieces fetched first.
+    await (await import('/client/js/render/kitPlane.js')).loadKitPlanes();
     planekit[what](g, 0, 0, 0, 0, false, {});
   }
   scene.add(g); g.updateMatrixWorld(true);

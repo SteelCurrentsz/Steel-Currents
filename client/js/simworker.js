@@ -37,39 +37,24 @@ host.deliver = (msg) => {
 // A handle for the console, like window.__battle on the page.
 self.__host = host;
 
-// The recording, handed across as it is made: a batch at a time, not a
-// message apiece.
-let sent = null;
-let batch = [];
-let flushAt = 0;
-function flush() {
-  flushAt = 0;
-  const rec = host.recording;
-  if (!rec) return;
-  const start = sent !== rec ? { title: rec.title, joined: rec.joined } : null;
-  sent = rec;
-  self.postMessage({ k: 'rec', start, frames: batch, size: rec.size, full: rec.full, end: rec.end });
-  batch = [];
-}
-
+// The recording, sealed here and handed across a piece at a time: the page is
+// the one that plays it, and nothing of it is kept twice.
 const record = host.record.bind(host);
 host.record = (room, joined, title) => {
   record(room, joined, title);
-  const keep = room.recorder;
   const rec = host.recording;
-  room.recorder = (msg) => {
-    const n = rec.frames.length;
-    keep(msg);
-    // Only what is new, and the store here is not kept twice: the page holds
-    // the replay, this side only passes it on.
-    if (rec.frames.length > n) batch.push(...rec.frames.splice(n));
-    if (!flushAt) flushAt = setTimeout(flush, 0);
-  };
-  // A new battle's recording starts from nothing.
-  sent = null;
-  batch = [];
-  flush();
+  const { id } = rec;
+  self.postMessage({ k: 'rec', id, start: { title: rec.title, joined: rec.joined } });
+  rec.onSealed = (chunk) => self.postMessage({ k: 'rec', id, chunk }, [chunk.data]);
 };
+
+/** What of it is not sealed yet, for a playback about to begin. */
+async function sendRest(id) {
+  const rec = host.recording;
+  if (!rec || rec.id !== id) return;
+  await rec.work;
+  self.postMessage({ k: 'rec', id, rest: rec.frames, marks: rec.marks, size: rec.size, end: rec.end, full: rec.full });
+}
 
 // Each room's clock, held while the page is not drawing.
 const startBattle = host.startBattle.bind(host);
@@ -88,6 +73,7 @@ self.onmessage = (e) => {
   const d = e.data;
   if (!d) return;
   if (d.k === 'beat') { beat = Date.now(); return; }
+  if (d.k === 'rest') { sendRest(d.id); return; }
   if (d.k === 'send') {
     beat = Date.now();
     host.send(d.msg);

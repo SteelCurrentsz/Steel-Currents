@@ -22,13 +22,12 @@ import * as THREE from '../../../vendor/three.module.js';
 import {
   SCHARNHORST_HULL_B64, SCHARNHORST_SURFACE, SCHARNHORST_GUNS, SCHARNHORST_MOUNTS, SCHARNHORST_LINES,
 } from './scharnhorstHull.data.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { steelMap, woodMap, finish } from './textures.js';
 
-let cached = null;
+const held = heldWhileBuilding(() => decodeSlices(SCHARNHORST_HULL_B64));
 function slices() {
-  if (!cached) cached = decodeSlices(SCHARNHORST_HULL_B64);
-  return cached;
+  return held();
 }
 
 const surface = surfaceOf(SCHARNHORST_SURFACE);

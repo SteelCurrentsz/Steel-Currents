@@ -31,22 +31,29 @@ import { arm, idleStow } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
-import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, plainExhaust } from './planekit.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
+import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair, d373, ln401, pl7, re2001, re2001g } from './planekit.js';
 import { ZERO } from './zeroModel.js';
-import { B5N } from './b5nModel.js';
+import { KIT, kitLoadFor } from './kitPlane.js';
 import { SUISEI } from './suiseiModel.js';
 import { HELLCAT } from './hellcatModel.js';
 import { CORSAIR } from './corsairModel.js';
 import { VAL } from './valModel.js';
 import { DAUNTLESS } from './dauntlessModel.js';
 import { DEVASTATOR } from './devastatorModel.js';
-import { AVENGER } from './avengerModel.js';
 import { engineStart } from './deckengine.js';
 import { propBlur, propRate, deckClock, deckProfiles, rowSpeed, recoveryAt } from './deckplane.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ease = (k) => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
+
+/** One of the kit's machines for the table below: `loads` what she has a choice of. */
+function kit(build, kind, spread, folded, loads = null) {
+  return {
+    spread, folded, ...(loads ? { loads } : {}), exhaust: () => KIT[kind] && KIT[kind].exhaust,
+    build: (g, x, y, z, ry, f, o) => build(g, x, y, z, ry, f, o),
+  };
+}
 
 /**
  * Each type she can fly, as it is built: half its span spread and folded,
@@ -55,48 +62,31 @@ const ease = (k) => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
  */
 const TYPES = {
   hellcat: { spread: 6.53, folded: 2.95, build: (g, x, y, z, ry, f, o) => hellcat(g, x, y, z, ry, f, o), exhaust: () => HELLCAT && HELLCAT.exhaust },
-  wildcat: { spread: 5.8, folded: 5.8, build: (g, x, y, z, ry, f, o) => wildcat(g, x, y, z, ry, false, o), exhaust: () => HELLCAT && HELLCAT.exhaust },
   dauntless: { spread: 6.33, folded: 6.33, build: (g, x, y, z, ry, f, o) => sbd(g, x, y, z, ry, false, o), exhaust: () => DAUNTLESS && DAUNTLESS.exhaust },
   devastator: { spread: 7.62, folded: 4.1, build: (g, x, y, z, ry, f, o) => tbd(g, x, y, z, ry, f, false, o), exhaust: () => DEVASTATOR && DEVASTATOR.exhaust },
-  avenger: { spread: 8.3, folded: 2.9, build: (g, x, y, z, ry, f, o) => tbf(g, x, y, z, ry, f, false, o), exhaust: () => AVENGER && AVENGER.exhaust },
-  // The Implacable's own, off the owner's models: spotted wings spread, as
-  // the models draw them. A Firefly on the deck carries the bombs her load
-  // gives her unless she is told otherwise. Their exhausts are the stubs
-  // either side of the Merlin's and the Griffon's cowlings.
-  seafire: { spread: 5.9, folded: 5.9, build: (g, x, y, z, ry, f, o) => seafire(g, x, y, z, ry, false, o),
-    exhaust: () => [[0.42, 2.18, 3.25], [-0.42, 2.18, 3.25]] },
   // The Illustrious's Corsair, off the owner's model: her outer panels fold
   // up over her. Her exhausts are the stubs down either side under her cowling.
   corsair: { spread: 6.25, folded: 3.4, build: (g, x, y, z, ry, f, o) => corsair(g, x, y, z, ry, f, o), exhaust: () => CORSAIR && CORSAIR.exhaust },
-  firefly: { spread: 6.9, folded: 6.9, build: (g, x, y, z, ry, f, o) => firefly(g, x, y, z, ry, false, { load: 'bombs', ...o }),
-    exhaust: () => [[0.46, 2.72, 3.95], [-0.46, 2.72, 3.95]] },
-  // The Hosho's, off the owner's models: neither folds. A B4Y on the deck
-  // carries the torpedo her load gives her unless she is told otherwise. The
-  // A5M's exhausts come out under her cowling's lip, and the B4Y's collector
-  // ring empties under her nose.
-  // The Bearn's and the Aquila's: plain stand-ins for aeroplanes the game has
-  // no model of yet (see plainKit). None of them folds.
-  d373: { spread: 5.75, folded: 5.75, build: (g, x, y, z, ry, f, o) => d373(g, x, y, z, ry, false, o), exhaust: () => plainExhaust('d373') },
-  ln401: { spread: 7.0, folded: 7.0, build: (g, x, y, z, ry, f, o) => ln401(g, x, y, z, ry, false, o), exhaust: () => plainExhaust('ln401') },
-  pl7: { spread: 9.0, folded: 9.0, loads: ['torpedo', 'bombs'], build: (g, x, y, z, ry, f, o) => pl7(g, x, y, z, ry, false, { load: 'torpedo', ...o }), exhaust: () => plainExhaust('pl7') },
-  re2001: { spread: 5.5, folded: 5.5, build: (g, x, y, z, ry, f, o) => re2001(g, x, y, z, ry, false, o), exhaust: () => plainExhaust('re2001') },
-  re2001g: { spread: 5.5, folded: 5.5, loads: ['bombs', 'torpedo'], build: (g, x, y, z, ry, f, o) => re2001g(g, x, y, z, ry, false, { load: 'bombs', ...o }), exhaust: () => plainExhaust('re2001g') },
-  a5m: { spread: 4.63, folded: 4.63, build: (g, x, y, z, ry, f, o) => a5m(g, x, y, z, ry, false, o),
-    exhaust: () => [[0.42, 1.22, 2.62], [-0.42, 1.22, 2.62]] },
-  b4y: { spread: 6.71, folded: 6.71, loads: ['torpedo', 'bombs'], build: (g, x, y, z, ry, f, o) => b4y(g, x, y, z, ry, false, { load: 'torpedo', ...o }),
-    exhaust: () => [[0.36, 1.72, 3.95], [-0.36, 1.72, 3.95]] },
-  // The Soryu's and the Akagi's: the Zero, whose wingtips fold, the Val,
-  // which does not fold at all, and the B5N, whose wings fold up over her
-  // back. The Val's exhausts are the stubs either side of her cowling.
+  // The Zero, whose wingtips fold, and the Val and the Suisei, which do not
+  // fold at all. The Val's exhausts are the stubs either side of her cowling.
   zero: { spread: 6.0, folded: 5.5, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
   val: { spread: 7.18, folded: 7.18, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, false, o), exhaust: () => VAL && VAL.exhaust },
-  b5n: { spread: 7.75, folded: 3.8, build: (g, x, y, z, ry, f, o) => b5n(g, x, y, z, ry, f, o), exhaust: () => B5N && B5N.exhaust },
-  // The Taiho's: the Suisei, which does not fold, and the Tenzan, drawn
-  // spread. The Tenzan's exhausts are the stubs down either side of her
-  // long cowling.
   suisei: { spread: 5.75, folded: 5.75, build: (g, x, y, z, ry, f, o) => suisei(g, x, y, z, ry, false, o), exhaust: () => SUISEI && SUISEI.exhaust },
-  tenzan: { spread: 7.45, folded: 7.45, build: (g, x, y, z, ry, f, o) => tenzan(g, x, y, z, ry, false, o),
-    exhaust: () => [[0.72, 2.35, 3.6], [-0.72, 2.35, 3.6]] },
+  // And the machines made with the kit in Blender (kitPlane.js). One with a
+  // choice of loads is ranged with the one her flight went out with.
+  avenger: { ...kit(tbf, 'avenger', 8.25, 3.2), build: (g, x, y, z, ry, f, o) => tbf(g, x, y, z, ry, f, false, o) },
+  wildcat: kit(wildcat, 'wildcat', 5.8, 2.4),
+  seafire: kit(seafire, 'seafire', 5.62, 2.7),
+  firefly: kit(firefly, 'firefly', 6.8, 2.6, ['bombs', 'rockets']),
+  b5n: kit(b5n, 'b5n', 7.77, 3.55, ['torpedo', 'bombs']),
+  tenzan: kit(tenzan, 'tenzan', 7.45, 3.77, ['torpedo', 'bombs']),
+  a5m: kit(a5m, 'a5m', 5.5, 5.5),
+  b4y: kit(b4y, 'b4y', 7.5, 3.35, ['torpedo', 'bombs']),
+  d373: kit(d373, 'd373', 5.75, 5.75),
+  ln401: kit(ln401, 'ln401', 7.0, 2.47),
+  pl7: kit(pl7, 'pl7', 9.0, 3.5, ['torpedo', 'bombs']),
+  re2001: kit(re2001, 're2001', 5.5, 5.5),
+  re2001g: kit(re2001g, 're2001', 5.5, 5.5, ['bombs', 'torpedo']),
 };
 
 /**
@@ -138,11 +128,10 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     finish(mats.plating); finish(mats.sheet); finish(mats.planked, 'wood'); finish(mats.deck, 'wood');
     return mats;
   }
-  let slicesCache = null;
+  const slices = heldWhileBuilding(() => decodeSlices(D.HULL_B64));
   function hullModel(g) {
-    if (!slicesCache) slicesCache = decodeSlices(D.HULL_B64);
     const m = materials();
-    for (const geo of slicesCache) g.add(new THREE.Mesh(geo, [m.plating, m.planked, m.sheet][geo.userData.surface] || m.plating));
+    for (const geo of slices()) g.add(new THREE.Mesh(geo, [m.plating, m.planked, m.sheet][geo.userData.surface] || m.plating));
   }
   const guns = new Map();
   function gunPiece(kind, ix = -1) {
@@ -399,7 +388,25 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const half = (z) => hangarHalf(z, y0 + 0.5, y1);
     const N = 60;
     sheet(g, M.deckSteel, z0, z1, half, () => y0, N).userData.inside = true;
-    sheet(g, M.steelDark, z0, z1, half, () => y1, N, false).userData.inside = true;
+    // `hangar.open`: her deckhead is cut away under her lifts' wells, so a lift
+    // is seen going down into her hangar and not into a dark lid.
+    const wells = H.open ? LIFTS.filter((l) => !l.x).map((l) => [l.z - l.hd - 0.1, l.z + l.hd + 0.1, l.hw + 0.1]).sort((a, b) => a[0] - b[0]) : [];
+    if (!wells.length) sheet(g, M.steelDark, z0, z1, half, () => y1, N, false).userData.inside = true;
+    else {
+      const lid = strip();
+      const lay = (a, b, k = 0) => {
+        const n = Math.max(1, Math.round((b - a) / 2));
+        for (let i = 0; i < n; i++) {
+          const za = a + ((b - a) * i) / n, zb = a + ((b - a) * (i + 1)) / n;
+          for (const sgn of [-1, 1]) if (half(za) > k && half(zb) > k) lid.quad([sgn * k, y1, za], [sgn * half(za), y1, za], [sgn * half(zb), y1, zb], [sgn * k, y1, zb], [0, -1, 0]);
+        }
+      };
+      let at = z0;
+      for (const [a, b, w] of wells) { lay(at, a); lay(a, b, w); at = b; }
+      lay(at, z1);
+      const m = lid.mesh(g, M.steelDark);
+      if (m) m.userData.inside = true;
+    }
     for (const out of [1, -1]) {
       const w = strip();
       for (let i = 0; i < N; i++) {
@@ -449,7 +456,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const T = TYPES[KINDS[role]] || TYPES.avenger;
     return T.build(g, x, y, z, yaw, folded, opts);
   }
-  /** Where her air group is struck below: folded down both sides, a spread one down the middle. */
+  /** Where her air group is struck below: folded down both sides, and one down the middle. */
   function hangarSpots() {
     const spots = [];
     const [z0, z1] = HANGAR_Z;
@@ -465,8 +472,18 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       }
       const zm = z - 6.5;
       const D2 = TYPES[KINDS.dive] || TYPES.dauntless;
-      if (zm > z0 + 5 && hangarHalf(zm, HANGAR + 0.5, HANGAR_TOP) >= D2.spread + 0.5 && !inWell(zm, 5)) {
-        spots.push({ x: 0, y: HANGAR, z: zm, role: 'dive', folded: false });
+      if (zm > z0 + 5 && hangarHalf(zm, HANGAR + 0.5, HANGAR_TOP) >= D2.folded + 0.5 && !inWell(zm, 5)) {
+        spots.push({ x: 0, y: HANGAR, z: zm, role: 'dive', folded: true });
+      }
+    }
+    // Fighters too broad folded to stand two abreast in her (a Zero folds only
+    // her wingtips): in line down the middle, wherever nothing stands yet.
+    if (!spots.some((s) => s.role === 'fighter')) {
+      const F = TYPES[KINDS.fighter];
+      for (let z = z1 - 7; F && z > z0 + 6; z -= 0.5) {
+        if (hangarHalf(z, HANGAR + 0.5, HANGAR_TOP) < F.folded + 0.5 || inWell(z, 5)) continue;
+        if (spots.some((s) => Math.abs(s.z - z) < 10.5)) continue;
+        spots.push({ x: 0, y: HANGAR, z, role: 'fighter', folded: true });
       }
     }
     return spots;
@@ -626,6 +643,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       for (const [k, v] of Object.entries(kinds)) v.body.visible = k === r;
       const k = kinds[r];
       out.role = base;
+      out.load = load;
       out.prop = k.prop; out.props = k.props; out.wings = k.wings; out.fold = k.fold; out.gear = k.gear;
       out.blur = k.blur; out.exhaust = k.exhaust;
     };
@@ -688,6 +706,11 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       plane.wings.stowed.visible = u < 0.5;
     };
     const turnProps = (rate) => { for (const h of plane.props || []) h.rotation.z += rate * dt; };
+    // Stopped as her model stands them, no blade upright: a tall machine's
+    // would go up through the flight deck when she is struck below.
+    const stopProps = (share) => {
+      for (const h of plane.props || []) h.rotation.z += (Math.ceil(h.rotation.z / (Math.PI * 2) - 1e-6) * Math.PI * 2 - h.rotation.z) * share;
+    };
     if (deck.landAt != null) {
       const at = recoveryAt(t - deck.landAt, landZ(), AFT_Z - 0.4);
       if (!at.done) {
@@ -697,7 +720,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
         aft.group.position.y = ly;
         p.position.set(0, (at.lift > 0 ? ly : deckAt(at.z)) + ON, at.z);
         p.rotation.set(at.lift > 0 ? 0 : -slope(at.z), 0, 0);
-        turnProps(at.turning);
+        if (at.lift > 0) stopProps(Math.min(1, at.lift * 4)); else turnProps(at.turning);
         return;
       }
       deck.landAt = null;
@@ -724,12 +747,15 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       if (plane.gear) plane.gear(0);
       const u = ease(run / UP);
       aft.group.position.y = aft.top - aft.drop * (1 - u);
-      wings(clamp((u - 0.3) / 0.6, 0, 1));
+      // Folded all the way up the well, which is no wider than she is folded.
+      wings(0);
+      if (u < 0.05) stopProps(1);
       p.position.set(0, aft.group.position.y + ON, AFT_Z - 0.4);
       p.rotation.set(0, 0.08 * (1 - u), 0);
     } else if (run < ROLL) {
       aft.group.position.y = aft.top;
-      wings(true);
+      // Spread as she taxies up the deck.
+      wings(clamp((run - UP) / (TAXIED - UP) / 0.75, 0, 1));
       if (plane.gear) plane.gear(0);
       if (run < TAXIED) {
         const u = ease((run - UP) / (TAXIED - UP));
@@ -756,7 +782,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       const off = pr.bow >= 0 ? (run - ROLL) - pr.bow : -1;
       if (plane.gear) plane.gear(up && off > 0 ? Math.min(1, off / 2.6) : 0);
     }
-    const START = 1.2;
+    const START = 1.6;
     const el = t - deck.launchAt;
     const rate = propRate(engineStart(deck.engine || (deck.engine = {}), run >= START, el - START / pace, power, dt, deck.fx, p, plane.exhaust), speed, pr ? pr.vr : 30);
     turnProps(rate);
@@ -794,6 +820,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     mountings(g);
     mergeMoving(g);
     g.userData.classId = id;
+    if (D.BRAND) g.userData.brand = D.BRAND;
     // `lift: false`: her paint is the shade it is meant to be (see krissShip.js).
     if (lift === false) g.userData.paintMean = 1;
     else if (typeof lift === 'number') g.userData.paintMean = lift;
@@ -812,7 +839,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     g.userData.step = (t) => stepDeck(deck, t);
     g.userData.launch = (t, role, dur = DECK_RUN, kind = null, index = null, load = null) => {
       deck.launchAt = t; deck.landAt = null; deck.stowed = false; deck.airborne = false; deck.engine = {}; deck.dur = dur;
-      plane.pick(role, load);
+      plane.pick(role, kitLoadFor(KINDS[role], role, load));
       deck.profile = deck.profiles[plane.role];
       deck.endPose = deck.endPoses[plane.role];
       plane.group.visible = true;

@@ -505,6 +505,17 @@ function broadcastLobby() {
 }
 
 const players = new Map();
+/** The most that may wait to go out to one captain, bytes, before his line is given up for dead. */
+const BACKLOG = 24 * 1024 * 1024;
+
+// Nothing that goes wrong anywhere else ends everybody's battles: it is
+// written down, and the service goes on. (Not a port that can't be had: a
+// service nobody can reach is better started again.)
+process.on('uncaughtException', (err) => {
+  console.error('uncaught:', err);
+  if (err && (err.syscall === 'listen' || err.code === 'EADDRINUSE')) process.exit(1);
+});
+process.on('unhandledRejection', (err) => { console.error('unhandled:', err); });
 
 wss.on('connection', (ws, req) => {
   const player = {
@@ -517,6 +528,9 @@ wss.on('connection', (ws, req) => {
     alive: true,
     send(msg) {
       if (ws.readyState === ws.OPEN) {
+        // A line that has stopped taking anything: what is waiting for it is
+        // held in memory, and there is only so much of that for everybody.
+        if (ws.bufferedAmount > BACKLOG) { ws.terminate(); return; }
         try { ws.send(JSON.stringify(msg)); } catch { /* socket closing */ }
       }
     },
@@ -527,12 +541,14 @@ wss.on('connection', (ws, req) => {
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
-    handle(player, msg);
+    // One captain's order that goes wrong is one order lost: thrown out of
+    // here it took the service down, and every battle on it.
+    try { handle(player, msg); } catch (err) { console.error(`order ${msg?.t}:`, err); }
   });
 
   ws.on('close', () => {
-    mp.leave(player);
-    if (player.room) player.room.leave(player.id);
+    try { mp.leave(player); } catch (err) { console.error('leaving the lobby:', err); }
+    try { if (player.room) player.room.leave(player.id); } catch (err) { console.error('leaving the battle:', err); }
     players.delete(player.id);
     broadcastLobby();
   });

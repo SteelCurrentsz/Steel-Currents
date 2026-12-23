@@ -1,14 +1,17 @@
 // The battle world: sky, sea, islands, ship view-models and the camera rig.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { Underwater } from './underwater.js';
 import { Ocean, OCEAN_PRESETS, WAVES } from './ocean.js';
 import { windAt } from '../../../shared/sea.js';
 import { Weather } from './weather.js';
 import { buildShip, shipReady } from './ships.js';
 import { buildBattery } from './battery.js';
+import { batteryReady, loadBatteries, releaseBatteries } from './batteryModel.js';
 import { Effects } from './effects.js';
 import { Flames } from './flames.js';
 import { WorksView } from './works.js';
+import { wallAt } from '../../../shared/works.js';
 import { Shells, Flak, Bombs } from './ordnance.js';
 import { Rockets } from './rockets.js';
 import { Missiles } from './missiles.js';
@@ -35,16 +38,15 @@ import { Fittings } from './pieces.js';
 import { RUDDER_MAX } from './sternGear.js';
 import { Crumple } from './crumple.js';
 import { ShipFall } from './shipfall.js';
+import { letGoGrids, forgetGrids } from './plategrid.js';
 import { Wreckage } from './wreckage.js';
-import { Debris } from './debris.js';
 import { Breakers } from './breakers.js';
 import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
 import { ExplosionSystem, filmScale } from './explosion.js';
-import { prepareSoup, clearSoups } from './section.js';
 import { cutMaterial, cutUniforms } from './sever.js';
 import { Severance } from './sever.js';
-import { Rupture } from './rupture.js';
+import { Rupture, SNAP } from './rupture.js';
 import { applyGunLook, LOOK } from './gunlooks.js';
 import { Tossed, hullPiece, setTossHulls, pieceMaterial } from './toss.js';
 import { ClawTear, CLAW_BREAK } from './clawtear.js';
@@ -56,7 +58,8 @@ import { ultraSky, Bolts } from './ultrasky.js';
 const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
-import { Scars, scarUniforms, cutLand } from './scars.js';
+import { Scars, scarUniforms } from './scars.js';
+import { Flora, ShoreMap, landLook, landMaterial, loadLand } from './land.js';
 import {
   MAP_HALF, landMask, groundHeight, keelGround, getWeather, islandRadius, islandHeight,
   isleRings, isleSpokes, isleVertex, coastGrid, coastSplit, SHELF_DEEP, drawnGround, LIP_OUT,
@@ -65,12 +68,12 @@ import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { clamp } from '../../../shared/math.js';
 
 const SKY = {
-  night: { top: 0x050d1c, bottom: 0x1d3550 },
-  dawn: { top: 0x1a2738, bottom: 0x8d7262 },
-  dusk: { top: 0x1c2232, bottom: 0x6e5a54 },
+  night: { top: 0x050d1c, bottom: 0x1d3550, haze: 0x0b1a2b },
+  dawn: { top: 0x1a2738, bottom: 0x8d7262, haze: 0x5b544f },
+  dusk: { top: 0x1c2232, bottom: 0x6e5a54, haze: 0x4a4346 },
   // A wartime sky, not a holiday one: high haze and a lid of grey over the
   // blue, so the noon sea is heavy and cold rather than bright.
-  day: { top: 0x3f5466, bottom: 0x96a2aa },
+  day: { top: 0x3f5466, bottom: 0x96a2aa, haze: 0x848f96 },
 };
 
 /**
@@ -103,13 +106,25 @@ export function skyDome(time, radius = 20000, overcast = 0) {
     uniforms: {
       top: { value: new THREE.Color(cfg.top).lerp(lidTop, overcast) },
       bottom: { value: new THREE.Color(cfg.bottom).lerp(lidBot, overcast) },
+      // The haze lying along the horizon, and how much of it there is: the
+      // colour the sea fades to, so the two meet with no line ruled between.
+      haze: { value: new THREE.Color(cfg.haze).lerp(lidBot, overcast) },
+      hazeK: { value: 0.92 },
+      // Where a low sun is, and what it does to the haze over it. Nothing until
+      // a battle fought at dawn or dusk says so.
+      sunDir: { value: new THREE.Vector3(0, 1, 0) },
+      sunGlow: { value: new THREE.Color(0, 0, 0) },
     },
     vertexShader: `varying vec3 vp; void main(){ vp = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
-      uniform vec3 top; uniform vec3 bottom; varying vec3 vp;
+      uniform vec3 top; uniform vec3 bottom; uniform vec3 haze; uniform float hazeK; uniform vec3 sunDir; uniform vec3 sunGlow; varying vec3 vp;
       void main(){
         float h = clamp(vp.y * 0.5 + 0.5, 0.0, 1.0);
         vec3 c = mix(bottom, top, pow(h, 0.65));
+        float up = max(vp.y, 0.0);
+        c = mix(c, haze, hazeK * exp(-up * (5.0 + up * 14.0)));
+        float mu = max(dot(normalize(vp), sunDir), 0.0);
+        c += sunGlow * (pow(mu, 5.0) * 0.30 * exp(-up * 3.5) + pow(mu, 60.0) * 0.45 + pow(mu, 700.0) * 1.2);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -154,22 +169,6 @@ function starField(count = 700) {
  * them, so the hillsides shade as hills rather than as a field of facets.
  */
 /**
- * Two greens and a sand, by height: beach, scrub, high ground. Run into each
- * other rather than stepped, because the colour is laid on at the vertices and
- * the first one ashore already stands a dozen metres up: stepped at six, the
- * coast had no beach at all.
- */
-function coastShade(h) {
-  const SAND = [0.62, 0.58, 0.44];
-  const SCRUB = [0.30, 0.35, 0.22];
-  const HIGH = [0.24, 0.27, 0.20];
-  if (h < 8) return SAND;
-  if (h < 22) return mix(SAND, SCRUB, (h - 8) / 14);
-  if (h < 60) return SCRUB;
-  return mix(SCRUB, HIGH, Math.min(1, (h - 60) / 40));
-}
-
-/**
  * The burn an atomic burst on the ground leaves, as a colour laid over the
  * ground's own: glassed black-green on the crater floor, char up its walls,
  * grey ash on the rim, and blackened country going out from it.
@@ -181,24 +180,44 @@ function burnsOf(world) {
 const CHAR = [0.055, 0.048, 0.042];
 const GLASS = [0.07, 0.10, 0.08];
 const ASH = [0.40, 0.37, 0.33];
+/** The side of a shell hole, and what was thrown out of it. */
+const DUG = [0.060, 0.046, 0.032];
+const THROWN = [0.110, 0.088, 0.062];
 const BURNT = [0.15, 0.12, 0.09];
 
-function scorch(burns, x, z, c) {
-  if (!burns.length) return c;
+/** What lies over the ground at a point, [r, g, b, how much of it]: see aOver in land.js. */
+const CLEAN = [0, 0, 0, 0];
+function scorch(burns, x, z) {
+  if (!burns.length) return CLEAN;
   let bd = Infinity;
   for (const b of burns) bd = Math.min(bd, Math.hypot(x - b.x, z - b.z) / b.r);
-  if (bd >= 2.8) return c;
+  if (bd >= 2.8) return CLEAN;
   // The floor, fused to glass where the fireball sat on it.
-  if (bd < 0.45) return mix(GLASS, CHAR, bd / 0.45);
-  if (bd < 0.86) return CHAR;
+  if (bd < 0.45) return [...mix(GLASS, CHAR, bd / 0.45), 1];
+  if (bd < 0.86) return [...CHAR, 1];
   // Up the inside wall to the spoil on the rim, which is what fell back pale.
-  if (bd < 1.0) return mix(CHAR, ASH, (bd - 0.86) / 0.14);
-  if (bd < 1.18) return ASH;
+  if (bd < 1.0) return [...mix(CHAR, ASH, (bd - 0.86) / 0.14), 1];
+  if (bd < 1.18) return [...ASH, 1];
   // Then the country it burnt: the thrown-out spoil gives way to blackened
   // scrub, which goes back to the ground's own colour.
-  if (bd < 1.6) return mix(ASH, BURNT, (bd - 1.18) / 0.42);
+  if (bd < 1.6) return [...mix(ASH, BURNT, (bd - 1.18) / 0.42), 1];
   const t = (bd - 1.6) / 1.2;
-  return mix(BURNT, c, t * t * (3 - 2 * t));
+  return [...BURNT, 1 - t * t * (3 - 2 * t)];
+}
+
+/**
+ * The same, and the made ground along a sea wall: the land's mesh is coarser
+ * than the wall's walkway and stands up through it here and there, so there it
+ * is paved too.
+ */
+const PAVED = [0.52, 0.49, 0.43, 1];
+function laid(world, burns, x, z) {
+  const c = scorch(burns, x, z);
+  return !c[3] && world.works?.walls?.length && wallAt(world, x, z, 26) ? PAVED : c;
+}
+
+function mix(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
 /** A builder below run straight through: what it builds, built now. */
@@ -220,19 +239,21 @@ function finish(job) {
  * running out past its rim onto the scorched country, where it meets the
  * terrain's own colour and stops.
  */
-function buildCraters(world, tint) { return finish(cratersJob(world, tint)); }
+function buildCraters(world, mat) { return finish(cratersJob(world, mat)); }
 
 /**
  * The terrain builders are generators that stop every so often -- see
  * BattleScene.syncGround, which works them a few milliseconds a frame -- and
  * build exactly what they built when they ran straight through.
  */
-function* cratersJob(world, tint) {
+function* cratersJob(world, mat) {
   const burns = burnsOf(world);
-  if (!burns.length) return null;
+  const holes = (world.craters || []).filter((c) => !c.nuke);
+  if (!burns.length && !holes.length) return null;
   const pos = [];
   const col = [];
   const idx = [];
+  const nrm = [];
   const SP = 96;
   // Rings packed towards the rim, where the shape is.
   const RF = [0, 0.12, 0.24, 0.36, 0.48, 0.58, 0.67, 0.75, 0.82, 0.88, 0.93, 0.97, 1.0,
@@ -253,11 +274,8 @@ function* cratersJob(world, tint) {
         // still burnt glass, seen through the sea that has filled it.
         dry[i * NR + j] = g > 0.15 || (b.wet && f < LIP_OUT) ? 1 : 0;
         pos.push(x, h, z);
-        // The outermost ring is the terrain's own colour, so it ends in it.
-        const ground = tint(x, z);
-        const grain = 1 + ((((i * 131 + j * 977 + b.id * 7) * 2654435761) >>> 0) % 1000 / 1000 - 0.5) * 0.16;
-        const c = j === NR - 1 ? ground : scorch([b], x, z, ground);
-        col.push(clamp(c[0] * grain, 0, 1), clamp(c[1] * grain, 0, 1), clamp(c[2] * grain, 0, 1));
+        // The same burn as the land round it has, so it ends in it.
+        col.push(...scorch(burns, x, z));
       }
       if ((i & 7) === 7) yield;
     }
@@ -270,27 +288,59 @@ function* cratersJob(world, tint) {
         const d = i2 * NR + j + 1;
         // Not out over the sea: a burst on a beach does not glass the water.
         if (!(dry[a] && dry[bb] && dry[c] && dry[d])) continue;
-        idx.push(base + a, base + d, base + bb, base + a, base + c, base + d);
+        // Wound to be seen from above: the other way round it was never drawn at all.
+        idx.push(base + a, base + bb, base + d, base + a, base + d, base + c);
       }
     }
+  }
+  const burnt = pos.length / 3;
+  // A shell's hole is smaller than the squares the land is drawn in, so the
+  // land alone hardly shows it. It is laid on as a bowl of its own: scorched
+  // in the bottom, raw earth up the sides, and what came out of it thrown
+  // about in tongues, lit by the lie of the true ground.
+  const HF = [0, 0.3, 0.55, 0.78, 0.94, 1.08, 1.3, 1.7, 2.3], HS = 18, HR = HF.length;
+  for (let n = 0; n < holes.length; n++) {
+    const b = holes[n], base = pos.length / 3, dry = [];
+    for (let i = 0; i < HS; i++) {
+      const a = (i / HS) * Math.PI * 2;
+      const tongue = 0.72 + 0.5 * Math.abs(Math.sin(a * 2.5 + b.x) * Math.cos(a * 4 + b.z));
+      for (let j = 0; j < HR; j++) {
+        const f = HF[j] * (j > 5 ? tongue : 1);
+        const x = b.x + Math.sin(a) * b.r * f, z = b.z + Math.cos(a) * b.r * f;
+        const g = keelGround(world, x, z), e = b.r * 0.16;
+        dry.push(g > 0.15);
+        pos.push(x, Math.max(g, drawnGround(world, x, z)) + (j < 6 ? 0.4 : [0.3, 0.2, 0.06][j - 6]), z);
+        const nx = (keelGround(world, x - e, z) - keelGround(world, x + e, z)) / (2 * e);
+        const nz = (keelGround(world, x, z - e) - keelGround(world, x, z + e)) / (2 * e);
+        const l = Math.hypot(nx, 1, nz);
+        nrm.push(nx / l, 1 / l, nz / l);
+        const c = f < 0.55 ? mix(CHAR, DUG, f / 0.55) : f < 1.1 ? mix(DUG, THROWN, (f - 0.55) / 0.55) : THROWN;
+        col.push(...c, j < 5 ? 1 : [0.85, 0.6, 0.28, 0][j - 5]);
+      }
+    }
+    for (let i = 0; i < HS; i++) {
+      for (let j = 0; j < HR - 1; j++) {
+        const a = i * HR + j, c = ((i + 1) % HS) * HR + j;
+        if (dry[a] && dry[a + 1] && dry[c] && dry[c + 1]) idx.push(base + a, base + a + 1, base + c + 1, base + a, base + c + 1, base + c);
+      }
+    }
+    if ((n & 1) === 1) yield;
   }
   if (!idx.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.97, metalness: 0,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  }));
+  geo.attributes.normal.array.set(nrm, burnt * 3);
+  const m = new THREE.Mesh(geo, mat);
   m.renderOrder = 0;
   return m;
 }
 
-function buildCoast(world, mat = null) { return finish(coastJob(world, mat)); }
+function buildCoast(world, mat) { return finish(coastJob(world, mat)); }
 
-function* coastJob(world, mat = null) {
+function* coastJob(world, mat) {
   const g = coastGrid(world);
   if (!g.m.any) return null;
   const { m, n, o, cell } = g;
@@ -320,8 +370,7 @@ function* coastJob(world, mat = null) {
       vid[k] = pos.length / 3;
       const h = hs[k];
       pos.push(o + i * cell, h, o + j * cell);
-      const c = scorch(burns, o + i * cell, o + j * cell, coastShade(h));
-      col.push(c[0], c[1], c[2]);
+      col.push(...laid(world, burns, o + i * cell, o + j * cell));
     }
     return vid[k];
   };
@@ -347,12 +396,10 @@ function* coastJob(world, mat = null) {
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat || new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.95, metalness: 0,
-  }));
+  return new THREE.Mesh(geo, mat);
 }
 
 /**
@@ -375,53 +422,9 @@ function* coastJob(world, mat = null) {
 // shared/world.js, because the gun pits have to know exactly where the drawn
 // ground is: see drawnGround.
 
-/**
- * The colour of a piece of ground, by how high it stands and how steep it is.
- *
- * Height alone gives a hill painted in stripes, which is the one thing real
- * land never looks like. What breaks the banding is the slope: anything steeper
- * than about thirty degrees is rock, because soil does not stay on it, and
- * that is true at ten metres and at three hundred. So a cliff at the waterline
- * is grey, the shelf behind the beach is sand, the gentle flanks are scrub and
- * grass, and the tops go bare.
- *
- * `slope` is the fall of the ground, 0 flat and 1 at forty-five degrees.
- */
-const GROUND = {
-  seabed: [0.17, 0.22, 0.25],
-  sand: [0.71, 0.66, 0.50],
-  dune: [0.62, 0.60, 0.44],
-  scrub: [0.40, 0.44, 0.28],
-  grass: [0.24, 0.33, 0.18],
-  upland: [0.30, 0.32, 0.23],
-  rock: [0.40, 0.39, 0.36],
-  crag: [0.30, 0.30, 0.29],
-};
+function buildIslands(world, mat) { return finish(islandsJob(world, mat)); }
 
-function mix(a, b, t) {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
-function isleShade(h, slope = 0, grain = 0) {
-  if (h < -1.5) return GROUND.seabed;
-  // The soil line: steep ground is bare whatever height it is at.
-  const bare = clamp((slope - 0.52) / 0.5, 0, 1);
-  let soil;
-  if (h < 1.5) soil = GROUND.sand;
-  else if (h < 6) soil = mix(GROUND.sand, GROUND.dune, (h - 1.5) / 4.5);
-  else if (h < 20) soil = mix(GROUND.dune, GROUND.scrub, (h - 6) / 14);
-  else if (h < 75) soil = mix(GROUND.scrub, GROUND.grass, (h - 20) / 55);
-  else soil = mix(GROUND.grass, GROUND.upland, Math.min(1, (h - 75) / 170));
-  const stone = h > 120 ? mix(GROUND.rock, GROUND.crag, Math.min(1, (h - 120) / 160)) : GROUND.rock;
-  const c = mix(soil, stone, bare);
-  // A little variation vertex to vertex, so a flank is not one flat wash.
-  const g = 1 + grain;
-  return [clamp(c[0] * g, 0, 1), clamp(c[1] * g, 0, 1), clamp(c[2] * g, 0, 1)];
-}
-
-function buildIslands(world, mat = null) { return finish(islandsJob(world, mat)); }
-
-function* islandsJob(world, mat = null) {
+function* islandsJob(world, mat) {
   const islands = world.islands || [];
   if (!islands.length) return null;
   const burns = burnsOf(world);
@@ -429,7 +432,6 @@ function* islandsJob(world, mat = null) {
   const pos = [];
   const col = [];
   const idx = [];
-  const foam = [];
 
   for (const isle of islands) {
     // Enough spokes that the ridges and gullies the height field carries are
@@ -460,24 +462,10 @@ function* islandsJob(world, mat = null) {
     // per-triangle instead, it comes out as a fan of hard radial facets --
     // which is what a spoked mesh looks like when nothing is welded.
     const base = pos.length / 3;
-    // How steep the ground is at a vertex, from its neighbours along the spoke
-    // and round the ring: the rise over the run between the samples either
-    // side of it. It is what decides whether a piece of ground is soil or rock.
-    const fall = (a, b) => {
-      const run = Math.hypot(px[a] - px[b], pz[a] - pz[b]);
-      return run > 1 ? (py[a] - py[b]) / run : 0;
-    };
-    const slopeAt = (i, j) => {
-      const along = fall(i * nr + Math.min(nr - 1, j + 1), i * nr + Math.max(0, j - 1));
-      const round = fall((i + 1) % spokes * nr + j, ((i - 1) + spokes) % spokes * nr + j);
-      return Math.hypot(along, round);
-    };
-    const grain = (k) => (((k * 2654435761) >>> 0) % 1000) / 1000 * 0.17 - 0.085;
     const put = (i, j) => {
       const k = i * nr + j;
       pos.push(px[k], py[k], pz[k]);
-      const c = scorch(burns, px[k], pz[k], isleShade(py[k], slopeAt(i, j), grain(k + isle.shape)));
-      col.push(c[0], c[1], c[2]);
+      col.push(...laid(world, burns, px[k], pz[k]));
     };
     put(0, 0);                               // the summit, once
     const apex = base;
@@ -496,57 +484,18 @@ function* islandsJob(world, mat = null) {
         idx.push(a, b, d, a, d, c);
       }
     }
-
-    // Foam at the waterline, following the rim rather than ringing it.
-    for (let i = 0; i < spokes; i++) {
-      const i2 = (i + 1) % spokes;
-      const a0 = (i / spokes) * Math.PI * 2;
-      const a1 = (i2 / spokes) * Math.PI * 2;
-      const r0 = islandRadius(isle, a0);
-      const r1 = islandRadius(isle, a1);
-      const p = (a, r) => [isle.x + Math.sin(a) * r, 1.2, isle.z + Math.cos(a) * r];
-      const in0 = p(a0, r0 * 0.985);
-      const in1 = p(a1, r1 * 0.985);
-      const out0 = p(a0, r0 * 1.06);
-      const out1 = p(a1, r1 * 1.06);
-      foam.push(...in0, ...out1, ...out0);
-      foam.push(...in0, ...in1, ...out1);
-    }
     yield;
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const land = new THREE.Mesh(geo, mat || new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.95, metalness: 0,
-  }));
+  const land = new THREE.Mesh(geo, mat);
   land.renderOrder = -1;
   g.add(land);
-
-  const fg = new THREE.BufferGeometry();
-  fg.setAttribute('position', new THREE.Float32BufferAttribute(foam, 3));
-  g.add(new THREE.Mesh(fg, new THREE.MeshBasicMaterial({
-    color: 0xa8c6d2, transparent: true, opacity: 0.2, depthWrite: false,
-    side: THREE.DoubleSide,
-  })));
   return g;
-}
-
-/**
- * The colour the terrain is drawn in at a point, so whatever is laid over it
- * can meet it without a seam.
- */
-function terrainTint(world, x, z) {
-  const h = drawnGround(world, x, z);
-  const burns = burnsOf(world);
-  if (world.land?.length && !(world.islands || []).length) return scorch(burns, x, z, coastShade(h));
-  const d = 14;
-  const gx = (drawnGround(world, x + d, z) - drawnGround(world, x - d, z)) / (2 * d);
-  const gz = (drawnGround(world, x, z + d) - drawnGround(world, x, z - d)) / (2 * d);
-  return scorch(burns, x, z, isleShade(h, Math.hypot(gx, gz), 0));
 }
 
 /**
@@ -569,7 +518,7 @@ function terrainTint(world, x, z) {
  * `at` is the emplacement's world position; the mesh is built in the view's own
  * local frame, so its origin is the pad and its y is metres above or below it.
  */
-function batteryApron(world, at, span, foot = 0) {
+function batteryApron(world, at, span, foot, look) {
   // The levelled floor is the emplacement's whole size: everything the gun is
   // built with has to stand on it. `foot` is what the model measures across
   // the ground; the datasheet span is the floor under that.
@@ -591,6 +540,7 @@ function batteryApron(world, at, span, foot = 0) {
   // Rings out from the floor's edge, closer together where the bank turns.
   const BANK = 12;
   const rings = [0.45, 0.8, 1];
+  const FLOOR = rings.length;
   for (let k = 1; k <= BANK; k++) {
     const t = k / BANK;
     rings.push(1 + (reach / R - 1) * t * t * (0.6 + 0.4 * t));
@@ -599,6 +549,7 @@ function batteryApron(world, at, span, foot = 0) {
   const pos = [];
   const idx = [];
   const col = [];
+  const over = [];
 
   // Trodden earth and gravel on the floor; the spoil in the bank a little
   // lighter and drier than the ground it came out of; and at the edge the
@@ -616,7 +567,8 @@ function batteryApron(world, at, span, foot = 0) {
   const ease = (t) => t * t * (3 - 2 * t);
 
   pos.push(0, 0, 0);
-  col.push(...EARTH, 1);
+  col.push(1, 1, 1, 1);
+  over.push(...EARTH, 1);
   for (let i = 0; i < SPOKES; i++) {
     const th = (i / SPOKES) * Math.PI * 2;
     const sn = Math.sin(th);
@@ -641,13 +593,7 @@ function batteryApron(world, at, span, foot = 0) {
         const g = drawnGround(world, wx, wz) - at.y;
         y = g * ease(t);
         if (k === rings.length - 1) y = g;
-        const tint = terrainTint(world, wx, wz);
-        const m = ease(Math.min(1, t * 1.6));
-        c = [
-          SPOIL[0] + (tint[0] - SPOIL[0]) * m,
-          SPOIL[1] + (tint[1] - SPOIL[1]) * m,
-          SPOIL[2] + (tint[2] - SPOIL[2]) * m,
-        ];
+        c = SPOIL;
       }
       const n = grain(i * 31 + k);
       pos.push(x, y, z);
@@ -655,33 +601,44 @@ function batteryApron(world, at, span, foot = 0) {
       // it: what shows through is the terrain's own colour and shading, so
       // there is no seam to see however the two meshes' facets fall.
       const alpha = 1 - ease(clamp((t - 0.5) / 0.5, 0, 1));
-      col.push(clamp(c[0] + n, 0, 1), clamp(c[1] + n, 0, 1), clamp(c[2] + n, 0, 1), alpha);
+      col.push(1, 1, 1, alpha);
+      // Grassed over again toward its foot.
+      over.push(clamp(c[0] + n, 0, 1), clamp(c[1] + n, 0, 1), clamp(c[2] + n, 0, 1), 1 - ease(Math.min(1, t * 1.6)));
     }
   }
   const nr = rings.length;
   const ring = (i, k) => 1 + i * nr + k;
-  for (let i = 0; i < SPOKES; i++) {
-    const j = (i + 1) % SPOKES;
-    idx.push(0, ring(i, 0), ring(j, 0));
-    for (let k = 0; k < nr - 1; k++) {
+  const band = (k) => {
+    for (let i = 0; i < SPOKES; i++) {
+      const j = (i + 1) % SPOKES;
       idx.push(ring(i, k), ring(i, k + 1), ring(j, k + 1));
       idx.push(ring(i, k), ring(j, k + 1), ring(j, k));
     }
-  }
+  };
+  // The floor first, then the bank: they are drawn differently, below.
+  for (let i = 0; i < SPOKES; i++) idx.push(0, ring(i, 0), ring((i + 1) % SPOKES, 0));
+  for (let k = 0; k < FLOOR - 1; k++) band(k);
+  const floor = idx.length;
+  for (let k = FLOOR - 1; k < nr - 1; k++) band(k);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(over, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 1, metalness: 0, transparent: true,
-  }));
+  geo.addGroup(0, floor, 0);
+  geo.addGroup(floor, idx.length - floor, 1);
+  const earth = (more) => landMaterial(look, { vertexColors: true, ...more });
+  const bank = earth({ transparent: true });
   // Over the hillside it is laid on, so the two do not fight for the same
-  // fragments along the join.
+  // fragments along the join. Not the floor: that stands well clear of the
+  // hill (batteryRise), and drawn forward it covered the racers and base
+  // plates let into it, which stand a few centimetres out of the ground.
+  bank.polygonOffset = true;
+  bank.polygonOffsetFactor = -2;
+  bank.polygonOffsetUnits = -2;
+  const mesh = new THREE.Mesh(geo, [earth(), bank]);
   mesh.renderOrder = 1;
-  mesh.material.polygonOffset = true;
-  mesh.material.polygonOffsetFactor = -2;
-  mesh.material.polygonOffsetUnits = -2;
   // Where to look to tell whether the ground under it has changed since.
   const probe = [];
   for (let i = 0; i < SPOKES; i += 3) {
@@ -1040,7 +997,6 @@ export class ShipView {
     this.trimBy = 0;
     // Set once she has stopped floating; see founder.
     this.going = null;
-    this.halves = null;
     // A piece of her cut off by another ship's stem, if one has been. See
     // cutHer and sever.js.
     this.severed = null;
@@ -1573,7 +1529,7 @@ export class ShipView {
    * every gun on her torn off and scattered. See Rupture's shatter.
    */
   shatter(bx, bz, force = 0) {
-    if (this.rupture || this.halves || this.severed || !this.group.parent) return false;
+    if (this.rupture || this.severed || !this.group.parent) return false;
     this.rupture = new Rupture(this, 0, 0, {
       v: this.speedNow || 0, h: this.group.rotation.y,
     }, { shatter: { x: bx, z: bz, force, deck: freeboardOf(this.cls) } });
@@ -1651,7 +1607,7 @@ export class ShipView {
    * -- and the caller falls back to opening up the length of her that went.
    */
   blowApart(zc, tons) {
-    if (this.rupture || this.halves || this.severed) return false;
+    if (this.rupture || this.severed) return false;
     this.rupture = new Rupture(this, zc, tons, {
       v: this.speedNow || 0, h: this.group.rotation.y,
     });
@@ -1788,56 +1744,32 @@ export class ShipView {
       // The clock on her oil. See stepFounder.
       oil: 0.4,
     };
-    if (this.going.broke != null && !this.rupture) this.breakHer(this.going.broke);
+    if (this.going.broke != null && !this.rupture) this.breakHer(this.going.broke, true);
   }
 
   /**
-   * Her back goes, and she is two ships.
-   *
-   * Everything forward of the break is put in one group and everything abaft
-   * it in another, and from then on each half is on its own: the broken ends
-   * are the heavy ends, so they go down first and the two halves stand up on
-   * end away from each other. Nothing here is animated by hand -- each half
-   * simply has its own trim, and the trim is which way its broken end is.
+   * Her back goes, and she is two pieces, torn apart at `at` (-1 stern .. 1
+   * stem): the end of her that was up in the air falls back into the sea, and
+   * the other goes on down. See rupture.js. `late` when she parted before
+   * anybody here was watching.
    */
-  breakHer(at) {
-    if (this.halves) return;
-    // Which end is the heavy one: the one she was going down by. That half
-    // goes on down; the other comes up, and falls back. See stepHalves.
-    this.heavyEnd = (this.group.rotation.x || this.trimBy || 0) >= 0 ? 'fore' : 'aft';
-    this.halfT = 0;
-    this.slammed = false;
-    const half = this.cls.hull.length / 2;
-    const zc = at * half;
-    // Her plating at the break. She did not part along a clean line: a few
-    // metres of her either side of it is simply not there any more, which is
-    // what you are looking at when the two halves stand up out of the water.
-    this.plating.strip(zc - 3, zc + 3);
-    const fore = new THREE.Group();
-    const aft = new THREE.Group();
-    fore.position.z = zc;
-    aft.position.z = zc;
-    for (const child of [...this.group.children]) {
-      if (child === this.marker) continue;
-      // A batch that spans the whole of her belongs to neither half -- see
-      // Rims in plating.js -- so it stops being drawn rather than jumping to
-      // one end of her.
-      if (child.userData.noSplit) { cancelWarm(child); child.visible = false; continue; }
-      // Which side of the break it is on, by where it actually sits.
-      let z = child.position.z;
-      if (child.isMesh && child.geometry) {
-        if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
-        z = child.geometry.boundingBox.getCenter(new THREE.Vector3()).z + child.position.z;
-      }
-      const into = z >= zc ? fore : aft;
-      this.group.remove(child);
-      child.position.z -= zc;
-      into.add(child);
-    }
-    this.group.add(fore);
-    this.group.add(aft);
-    this.breakZ = zc;
-    this.halves = { fore, aft };
+  breakHer(at, late = false) {
+    if (this.rupture || !this.group.parent || this.cls.monster) return false;
+    this.rupture = new Rupture(this, 0, 0, undefined, { snap: at * this.cls.hull.length / 2, late });
+    return true;
+  }
+
+  /**
+   * A point of her own frame, out in the world on whichever piece of her it is
+   * now: her pieces lie each its own way once she has come apart. False where
+   * there is nothing of her left to stand it on, or it is under the sea.
+   */
+  onHer(v) {
+    const p = this.rupture ? this.rupture.pieceAt(v.z) : this.group;
+    if (!p) return false;
+    if (p === this.group) p.updateMatrix();
+    v.applyMatrix4(p === this.group ? p.matrix : p.matrixWorld);
+    return v.y > -0.5;
   }
 
   /**
@@ -1852,7 +1784,7 @@ export class ShipView {
    * here was watching, and the piece is long gone.
    */
   cutHer(at, keep, motion = null) {
-    if (this.severed) return null;
+    if (this.severed || this.rupture) return null;
     const z = at * this.cls.hull.length / 2;
     this.severed = new Severance(this, z, keep, motion);
     return this.severed;
@@ -1879,23 +1811,22 @@ export class ShipView {
     // Her own stem driven into something: her bow (or her stern, going
     // astern) crushed back on itself, concertina'd, twisted and dropped.
     if (this.crumple && (what === 'smash' || what === 'dent') && Math.abs(z) > half * 0.55) {
-      this.crumple.crush(Math.sign(z), Math.min(half * 0.2, Math.max(0.6, r * 1.2)), seed);
+      const went = this.crumple.crush(Math.sign(z), Math.min(half * 0.2, Math.max(0.6, r * 1.2)), seed);
+      if (went > 0) {
+        this.opened(x, y, z, r);
+        if (this.fall) this.fall.poke(x, y, z, r * 1.5);
+        return went;
+      }
     }
     // The plate round where she was struck stoved in and creased.
     const near = this.plating.nearest(x, y, z, Math.max(7, r * 3));
     const thick = near ? this.plateAt(near[1], near[2], near[4]) : 0.02;
-    if (near && this.crumple) {
-      this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.2,
-        { out: false, thick, seed, power: 1.5 });
-    }
-    // And her side torn open: not cut away, but split into tongues of her
-    // own plate from where she was struck, bent in and hanging.
-    let went = 0;
-    if (near && this.crumple) {
-      went = this.plating.punch(near[0], near[1], near[2], r * 0.3, 0);
-      went += this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.15,
-        { out: false, thick, seed: seed + 3, power: 1.3, core: r * 0.3, down: this.localDown() });
-    }
+    // Her side driven in and torn open: not cut away, but split into tongues
+    // of her own plate from where she was struck, bent in and hanging.
+    const went = near && this.crumple ? this.crumple.blow([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.1, {
+      thick: Math.min(thick, 0.1), seed: seed + 3, power: 1.15, depth: r * 0.65,
+      limit: Math.max(1, this.cls.hull.beam * 0.3), soot: 0.2,
+    }) : 0;
     if (went > 0) this.opened(x, y, z, r);
     if (this.fall) this.fall.poke(x, y, z, r * 1.5);
     return went;
@@ -1962,13 +1893,17 @@ export class ShipView {
     // And how far down by the head or the stern. The flooded end goes on
     // getting heavier as the sea works aft through her, so the trim runs away:
     // a ship that went down by the bow ends up standing on it.
-    const trim = g.follow ? g.trim : g.trim + Math.sign(g.trim || 0.2)
+    // -- until, past thirty-five degrees, her back goes (see SNAP).
+    let trim = g.follow ? g.trim : g.trim + Math.sign(g.trim || 0.2)
       * Math.min(1.35, k * 0.05 * (1 + g.wrecked * 0.8));
+    if (Math.abs(trim) > SNAP) {
+      trim = Math.sign(trim) * SNAP;
+      this.group.rotation.x = trim;
+      if (!this.rupture) this.breakHer(-0.25 * Math.sign(trim));
+    }
 
-    // Her back does not go on its own here, and she does not blow up because
-    // she was burning: both come from the battle -- her magazine, or her going
-    // down so hard by one end that she breaks (see breakHer in sim.js) -- and
-    // reach her as events.
+    // She does not blow up because she was burning: that comes from the
+    // battle, and reaches her as an event.
 
     // Her oil.
     //
@@ -1988,62 +1923,15 @@ export class ShipView {
       });
     }
 
-    // Her own frame goes on settling as one ship would: a break does not put
-    // her back level and start her again. The halves hinge off it.
+    // Her own frame goes on settling as one ship would, broken or not: the
+    // pieces of her are laid off it (see Rupture.step).
     this.group.position.y = -down;
     this.group.rotation.x = g.rest ? g.rest.trim : trim;
     this.group.rotation.z = -(g.rest ? g.rest.heel : heel);
-    if (this.halves) this.stepHalves(dt);
     // Gone when the highest part of her is well under -- and a wreck on the
     // bottom in shallow water is never that: she stays, for as long as the
     // battle does.
     return g.rest ? true : down < this.cls.hull.length * 0.5 + 20;
-  }
-
-  /**
-   * Two halves, hinged where she parted, moving off the hull's own pose.
-   *
-   * The heavy half -- the end she was going down by -- goes on down, steeper
-   * and steeper, its broken end leading. The other has nothing holding up the
-   * end that was joined to her: its far end comes up out of the sea as it
-   * pivots, stands there, and then the whole of it falls back flat into the
-   * water, which is a great deal of steel arriving in the sea at once -- and
-   * throws it up accordingly (a 'slam', drained by the battle into a splash).
-   * Everything starts from nought at the moment she broke, so there is no
-   * jump: she goes on from exactly where she was.
-   */
-  stepHalves(dt) {
-    if (!this.halves) return;
-    this.halfT = (this.halfT || 0) + dt;
-    const t = this.halfT;
-    const len = this.cls.hull.length;
-    const smooth = (x) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
-    for (const [key, part] of Object.entries(this.halves)) {
-      // +1 for the fore half, whose far end is her stem; -1 for the after half.
-      const end = key === 'fore' ? 1 : -1;
-      let lift;
-      if (key === this.heavyEnd) {
-        // Down by its far end, which is the end she was already going down by.
-        lift = -Math.min(0.6, t * 0.045);
-      } else if (t < 4.5) {
-        lift = 0.34 * smooth(t / 4.5);
-      } else if (t < 7) {
-        lift = 0.34 * (1 - smooth((t - 4.5) / 2.5)) - 0.05 * smooth((t - 4.5) / 2.5);
-      } else {
-        lift = -0.05 - Math.min(0.3, (t - 7) * 0.02);
-        if (!this.slammed) {
-          this.slammed = true;
-          // Where the far end of it came down.
-          const reach = (len / 2 - Math.abs(this.breakZ || 0)) * 0.6;
-          this.throes.push({ kind: 'slam', z: (this.breakZ || 0) + end * reach, size: 0.6 + len / 200 });
-        }
-      }
-      // Rotation about her beam at the break: positive puts her +z down, so a
-      // far end coming up is a turn the other way from the fore half's stem.
-      part.rotation.x = -end * lift;
-      // And they drift apart along the line she was on.
-      part.position.z = (this.breakZ || 0) + end * Math.min(len * 0.06, t * 0.7);
-    }
   }
 
   /**
@@ -2068,38 +1956,33 @@ export class ShipView {
     const side = this.sidePlate(px, py, pz);
     if (side) [px, py, pz] = side;
     if (this.fall) this.fall.before();
-    // The plate round it buckled by the blow first -- dished, creased,
-    // dragged toward the hole -- so what is cut out is cut out of bent steel.
     const near = this.plating.nearest(px, py, pz, Math.max(7, r * 3));
+    if (!near) return 0;
     const out = how === 'out';
-    const seed = seedAt(px, py, pz);
-    let thick = 0.02;
-    if (near && this.crumple) {
-      thick = this.plateAt(near[1], near[2], near[4]);
-      this.crumple.buckle([near[0], near[1], near[2]], [near[3], near[4], near[5]], r,
-        { out, thick, seed, power: 1 + Math.min(1, power * 0.1) });
+    const thick = this.plateAt(near[1], near[2], near[4]);
+    // Her side driven in, rucked up, torn from the middle and laid back in
+    // tongues: every scrap of it still hers and still fast to her.
+    const went = this.crumple ? this.crumple.blow([px, py, pz], [near[3], near[4], near[5]], r, {
+      out, thick: Math.min(thick, 0.1), seed: seedAt(px, py, pz), power: 1 + Math.min(1, power * 0.1),
+      depth: r * 0.6, limit: Math.max(1, this.cls.hull.beam * 0.3), soot: 0.45,
+    }) : 0;
+    if (went > 0) {
+      this.opened(px, py, pz, r);
+      if (this.fall) this.fall.poke(px, py, pz, r);
+      return went;
     }
-    // The hole: its middle blown away, and the rest of the steel that was in
-    // it not gone but torn into tongues of her own plate from the middle out
-    // and bent back off it (see crumple.js).
-    const core = r * 0.4;
-    let went = this.plating.punch(px, py, pz, core, soft);
-    if (near && this.crumple) {
-      went += this.crumple.tear([near[0], near[1], near[2]], [near[3], near[4], near[5]], r * 1.1, {
-        out, thick, seed, power: 1.2, core, down: this.localDown(),
-      });
+    // A device that has lost its graphics once has no marks made on her
+    // plating (see gpusafe.js): there the plate is only taken out.
+    if (!GPU.marks) {
+      const cut = this.plating.punch(px, py, pz, r, soft);
+      if (cut > 0) this.opened(px, py, pz, r);
+      return cut;
     }
-    // But what was standing on the plating that has gone has nothing under
-    // it now, and it does not hang there: it falls.
-    if (went > 0) this.dropUnsupported(px, py, pz, r);
-    if (went > 0) this.opened(px, py, pz, r);
-    if (went > 0 && this.fall) this.fall.poke(px, py, pz, r);
     return went;
   }
 
   /** Down, in her own frame: her heel and her trim, for steel hanging off her. */
   localDown() {
-    this.group.updateMatrixWorld(true);
     const q = this.group.getWorldQuaternion(new THREE.Quaternion()).invert();
     const d = new THREE.Vector3(0, -1, 0).applyQuaternion(q);
     return [d.x, d.y, d.z];
@@ -2179,7 +2062,6 @@ export class ShipView {
     if (Array.isArray(ev.at)) [x, y, z] = ev.at;
     else {
       const p = TMP.set(ev.x, ev.y ?? 8, ev.z);
-      this.group.updateMatrixWorld(true);
       this.group.worldToLocal(p);
       x = p.x; y = p.y; z = p.z;
     }
@@ -2247,7 +2129,6 @@ export class ShipView {
         // opening, longer one way than the other.
         const r = Math.max(2.2, holeRadius('citadel', ev.cal) * 0.6);
         this.holeAt(x, y, z, r, dir, thick, 'in', 1, on);
-        this.plating.tear(x, y, z, r * 0.8, seed);
         return;
       }
       default:
@@ -2293,36 +2174,22 @@ export class ShipView {
     if (this.fall) this.fall.before();
     const out = how === 'out';
     const seed = seedAt(cx, cy, cz);
-    // How deep her shader cuts the hole (the buckle is kept inside it).
-    const slab = Math.max(0.9, r * 0.6) + Math.max(0.012, thick);
-    const old = this.holes
-      ? this.holes.add(cx, cy, cz, r, nx, ny, nz, Math.max(0.012, thick)) : null;
-    const hole = this.holes ? this.holes.list[this.holes.list.length - 1] : null;
-    // The plate round it buckled: pushed in by a round that came in from
-    // outside, blown up and out by a burst under it, creased either way (see
-    // crumple.js). Inside the hole it is kept inside the slab her shader
-    // cuts, so the plate that is meant to be gone does not come back out.
-    if (this.crumple) {
-      this.crumple.buckle([cx, cy, cz], [nx, ny, nz], r,
-        { out, thick, seed, power, limit: slab * 0.6, keepIn: hole });
-    }
-    // Then its edge: torn and bent, and as thick as she is there (see Walls
-    // in plating.js).
-    if (this.holes) this.plating.ring(hole);
-    // One that has dropped out of what her shaders hold is cut out of her
-    // the old way, so it stays a hole.
-    if (old) {
-      this.plating.unring(old);
-      this.plating.punch(old[0], old[1], old[2], old[3], 0.45);
-    }
-    if (!this.holes) this.plating.punch(x, y, z, r, 0.45);
-    // And her plate round it torn into tongues of itself and folded back off
-    // its edge -- in, or up and over (see crumple.js).
-    if (this.crumple) {
-      this.crumple.tear([cx, cy, cz], [nx, ny, nz], r,
-        { out, thick, seed, hole, power, down: this.localDown() });
-    }
-    this.dropUnsupported(cx, cy, cz, r);
+    // Her plate holed and torn open: driven in by a round that came in from
+    // outside, blown up and out by a burst under it, and laid back in tongues
+    // of itself. All of it hers, and all of it still fast to her.
+    // Nothing there with a face to bend (a rod, a bracket): it is marked, and
+    // that is where she was hit.
+    const miss = () => {
+      this.plating.mark(cx, cy, cz, 'dent', dir, Math.max(0.2, r / 5), seed, [cx, cy, cz, nx, ny, nz]);
+      if (this.holes) this.holes.open(cx, cy, cz, r, nx, ny, nz, thick);
+    };
+    const went = this.crumple ? this.crumple.blow([cx, cy, cz], [nx, ny, nz], r, {
+      miss, out, thick: Math.min(thick, 0.12), seed, power: clamp(0.85 + power * 0.15, 0.85, 1.4),
+      depth: r * (out ? 0.55 : 0.5), way: dir, soot: out ? 0.7 : 0.5,
+      limit: Math.max(0.8, this.cls.hull.beam * 0.25),
+    }) : 0;
+    if (!went && !GPU.marks) this.plating.punch(cx, cy, cz, r, 0.45);
+    else if (!this.crumple) miss();
     this.opened(cx, cy, cz, r, [nx, ny, nz]);
     if (this.fall) this.fall.poke(cx, cy, cz, r);
     return 1;
@@ -2331,7 +2198,6 @@ export class ShipView {
   /** `punch` at a point in her own frame. */
   punchLocal(x, y, z, r, soft = 0.55, power = 0, how = 'in') {
     if (!this.plating || this.rupture) return 0;
-    this.group.updateMatrixWorld(true);
     const p = this.group.localToWorld(new THREE.Vector3(x, y, z));
     return this.punch(p.x, p.y, p.z, r, soft, power, how);
   }
@@ -2368,11 +2234,85 @@ export class ShipView {
   remember(entry) {
     if (this.quiet || !this.log) return;
     this.log.push(entry);
+    this.log.made = (this.log.made || 0) + 1;
     if (this.log.length > DAMAGE_LOG_MAX) this.log.shift();
   }
 
+  /**
+   * Out of sight, and put by as she is till she is sighted again (see
+   * BattleScene.park): her wake is let go, and nothing of hers carries on from
+   * where she was last seen.
+   */
+  putBy() {
+    this.group.visible = false;
+    this.wake.pts = [];
+    this.wake.mesh.visible = false;
+    this.lamps?.set(null, 10, null);
+    // (What was thrown off her is in the scene's own frame, and she steps it.)
+    if (this.tossed) { this.tossed.dispose(); this.tossed = null; }
+    this.log && (this.known = this.log.made || 0);
+  }
+
+  /** Sighted again: on the water where she is now, and what was done to her out of sight put on her. */
+  bringOut() {
+    this.group.visible = true;
+    if (this.known === undefined) return;      // (built ahead, and never yet seen)
+    const log = this.log || [], since = Math.min(log.length, (log.made || 0) - this.known);
+    if (since > 0) this.replayQ = (this.replayQ || []).concat(log.slice(log.length - since));
+    this.known = undefined;
+    this.sea = new Seakeeping(this.cls.hull);
+    this.spray = null;
+    // Her guns are found laid where they are, not swinging round to it.
+    for (const t of this.turrets) if (t && t.userData.lay) t.userData.lay.seen = undefined;
+  }
+
+  /** Her plating off the graphics card: she is not coming back (see BattleScene.letGoOf). */
+  letGo() {
+    const P = this.plating;
+    for (const part of [...P.parts, ...(P.within || [])]) part.mesh.geometry.dispose();
+    if (P.cut) P.cut.mesh.geometry.dispose();
+    this.empty();
+  }
+
+  /**
+   * Nothing left on her. What was worked out about a class when the first of
+   * her was built is kept for good, and on a carrier it knows that first
+   * ship's deck: a whole ship, and the battle she was in, with it.
+   */
+  empty() {
+    this.group.clear();
+    this.group.userData.surfaceUnder = null;
+  }
+
   /** One kept mark put back on her, as it was first made. */
+  /**
+   * What a hit about to be drawn will ask of her plating, laid out beforehand
+   * a stretch at a time till `until`: true once there is nothing left of it to
+   * do. Found all at once, the plate a shell met was the longest frame of a
+   * battle on a big ship.
+   */
+  ready(entry, until) {
+    const P = this.plating;
+    if (!P || this.rupture) return true;
+    if (!this.readying || this.readying.entry !== entry) {
+      const [k, a] = entry;
+      let z0 = NaN, z1 = NaN;
+      if (k === 'hit') {
+        const v = a.lv, l = v ? Math.hypot(v[0], v[1], v[2]) : 0;
+        const z = Array.isArray(a.at) ? a.at[2] : NaN, d = l > 1 ? v[2] / l : 0;
+        z0 = z - d * 70; z1 = z + d * (this.cls.hull.beam * 1.8 + 12);
+      } else if (k === 'torp') z0 = z1 = a[1];
+      else if (k !== 'stove') z0 = z1 = a[2];
+      const due = () => performance.now() >= this.readying.until;
+      this.readying = { entry, until, it: Number.isFinite(z0 + z1) ? P.layOut(Math.min(z0, z1) - 1, Math.max(z0, z1) + 1, due, 1) : null };
+    }
+    const r = this.readying;
+    r.until = until;
+    return !r.it || !!r.it.next().done;
+  }
+
   replayOne(entry) {
+    this.readying = null;
     const [k, a] = entry;
     this.quiet = (this.quiet || 0) + 1;
     try {
@@ -2395,7 +2335,8 @@ export class ShipView {
   dentPlate(on, r, seed) {
     if (!on || !this.crumple || !GPU.marks) return;
     if (this.fall) this.fall.before();
-    this.crumple.buckle(on.slice(0, 3), on.slice(3, 6), Math.max(1.2, r), { out: false, thick: 0.02, seed, power: 1.5 });
+    const R = Math.max(1.2, r);
+    this.crumple.blow(on.slice(0, 3), on.slice(3, 6), R, { thick: 0.02, seed, depth: R * 0.32, zone: R * 1.9, arms: 0, soot: 0.45, inside: false });
   }
 
   /**
@@ -2459,7 +2400,6 @@ export class ShipView {
    * it. (A round can go in by an open hangar side and strike the far wall.)
    */
   shows(on) {
-    this.group.updateMatrixWorld(true);
     if (this.group.localToWorld(TMP.set(on[0], on[1], on[2])).y <= 0.4) return false;
     const [x, y, z, nx, ny, nz] = on;
     const P = this.plating, o = 0.3;
@@ -2563,7 +2503,6 @@ export class ShipView {
     if (!this.plating || this.rupture) return 0;
     this.remember(['torp', [x, z]]);
     const r = holeRadius('torpedo', 1000);
-    this.group.updateMatrixWorld(true);
     // Her waterline there, up her side.
     const sea = -this.group.localToWorld(TMP.set(x, 0, z)).y;
     const y = Math.min(sea + 0.4, this.deckY - 1);
@@ -2777,18 +2716,8 @@ export class ShipView {
         const u = ((i * 0.3819660 + 0.17) % 1) * 2 - 1;
         const z = u * half * 0.55;
         const y = fb + 2 + (top - fb - 4) * ((i * 0.7548776) % 1);
-        // Torn out of her rather than cut by the hole shader, which would
-        // put the plate back in its own paint and take the char off it.
         const near = this.plating.nearest(side * beam * 0.5, y, z, 8);
-        if (near) {
-          const r = 1.4 + 2.6 * k;
-          if (this.fall) this.fall.before();
-          if (this.plating.punch(near[0], near[1], near[2], r, 0.5) > 0) {
-            if (this.fall) this.fall.poke(near[0], near[1], near[2], r);
-            this.dropUnsupported(near[0], near[1], near[2], r);
-            this.opened(near[0], near[1], near[2], r);
-          }
-        }
+        if (near) this.holeAt(near[0], near[1], near[2], 1.4 + 2.6 * k, null, null, 'in', 1.2, near);
         yield;
       }
     }
@@ -3234,6 +3163,7 @@ export class ShipView {
     scene.remove(this.group);
     if (this.wakes) this.wakes.remove(this.wake);
     this.wake.dispose();
+    forgetGrids(this.plating.parts.concat(this.plating.within || []));
   }
 
   /**
@@ -3322,12 +3252,10 @@ export class BattleScene {
     if (this.stars) this.scene.add(this.stars);
 
     this.ocean = new Ocean(preset, q.oceanSize, q.oceanSegments, { lite: !!q.oceanLite });
+    this.ocean.reach = q.drawDistance * 0.79;
     // Ultra: the sun's glitter and glow in the water (see ULTRA in ocean.js).
     if (ultra) {
       this.ocean.material.defines.ULTRA = '';
-      // Ripples down to a fifth of a metre, close to (each is dropped as soon
-      // as it is too small to see, so the far sea does not shimmer).
-      this.ocean.material.defines.CHOP_OCTAVES = lite ? 6 : 8;
       this.ocean.material.uniforms.uUltraSun.value = (preset === 'night' ? 0.08 : preset === 'day' ? 1 : 0.75)
         * Math.max(0, 1 - overcast) * dark;
       this.ocean.material.needsUpdate = true;
@@ -3349,12 +3277,13 @@ export class BattleScene {
       const u = this.ocean.material.uniforms;
       const dull = (target, k) => (c) => c.lerp(new THREE.Color(target), k);
       dull(0x69747e, overcast)(u.uSkyTint.value);
+      dull(0x39434d, overcast)(u.uZenith.value);
       dull(0x121a20, overcast * 0.88)(u.uDeep.value);
       dull(0x27343c, overcast * 0.92)(u.uShallow.value);
       dull(0x78838d, overcast * 0.90)(u.uFogColor.value);
       dull(0xb4bdc6, overcast * 0.70)(u.uLightColor.value);
       if (dark < 1) {
-        for (const c of [u.uSkyTint, u.uDeep, u.uShallow, u.uFogColor]) c.value.multiplyScalar(dark);
+        for (const c of [u.uSkyTint, u.uZenith, u.uDeep, u.uShallow, u.uFogColor]) c.value.multiplyScalar(dark);
         u.uLightColor.value.multiplyScalar(Math.sqrt(dark));
       }
     }
@@ -3392,6 +3321,14 @@ export class BattleScene {
       su.top.value.lerp(fogCol, 0.7);
       su.bottom.value.copy(fogCol);
     }
+    // What haze there is on the horizon is the haze the sea goes into.
+    this.sky.material.uniforms.haze.value.copy(this.ocean.material.uniforms.uFogColor.value);
+    if (this.sky.material.uniforms.sunGlow && !world.fog && preset !== 'night') {
+      const su = this.sky.material.uniforms;
+      su.sunDir.value.copy(p.lightDir);
+      su.sunGlow.value.set(preset === 'day' ? 0xe9e7e1 : 0xe08a4c)
+        .multiplyScalar((preset === 'day' ? 0.35 : 0.8) * Math.max(0, 1 - overcast) ** 2 * dark);
+    }
     // Kept, so the view can be put back the way it was when the camera comes up.
     this.airFog = { color: fogCol.clone(), density: this.scene.fog.density,
       sky: this.scene.background || null };
@@ -3407,25 +3344,40 @@ export class BattleScene {
     this.sun = sun;
     // The sky term is held up more than the sun is: under cloud the light is
     // all sky and no sun, which is why an overcast day is flat rather than dark.
-    this.scene.add(new THREE.HemisphereLight(
+    const hemi = new THREE.HemisphereLight(
       preset === 'day' ? 0x9eacb7 : preset === 'dusk' ? 0x737d90 : 0x44597a,
       preset === 'day' ? 0x25343f : 0x111a26,
       // Held up more than the sun, or a ship in a typhoon is a black shape
       // on a black sea; but it goes down with it.
       (preset === 'day' ? 1.0 : preset === 'dusk' ? 0.7 : 0.55) * (0.45 + 0.55 * wx.light)
         * (0.35 + 0.65 * dark),
-    ));
+    );
+    this.scene.add(hemi);
+    // The sea from inside it: how far it can be seen through, and the sun in it.
+    const hour = preset === 'day' ? 1 : preset === 'night' ? 0.17 : 0.42;
+    this.water = new Underwater(this.scene, { sheets: this.q.particles < 0.6 ? 12 : 24 });
+    this.water.setLight({
+      sun: p.lightDir,
+      shine: world.fog ? 0 : Math.max(0, 1 - overcast * 1.1) * dark * (preset === 'day' ? 1 : preset === 'night' ? 0.45 : 0.8),
+      day: hour * (0.45 + 0.55 * wx.light) * (0.4 + 0.6 * dark),
+      grey: overcast,
+      // Wind mixes air and silt into it.
+      rough: 1 + 0.1 * Math.max(0, (world.sea ?? 2) - 2) + (wx.short ? 0.35 : 0),
+      sky: this.ocean.material.uniforms.uSkyTint.value,
+    });
+    // In the water light comes from all round, off the water itself.
+    this.hemi = hemi;
+    this.airHemi = { color: hemi.color.clone(), ground: hemi.groundColor.clone(), intensity: hemi.intensity };
 
     // The land's materials, made once and kept across every redraw of the
     // ground: they carry the holes the keels' trenches are drawn in (see
     // scars.js).
     this.scarU = scarUniforms();
-    this.isleMat = cutLand(new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.95, metalness: 0,
-    }), this.scarU);
-    this.coastMat = cutLand(new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.95, metalness: 0,
-    }), this.scarU);
+    this.landLook = landLook(world, { fine: q.particles >= 0.8, snow: wx.fall === 'snow', wet: wx.fall && wx.fall !== 'snow' ? 1 : 0 });
+    this.isleMat = landMaterial(this.landLook, { scars: this.scarU });
+    this.coastMat = landMaterial(this.landLook, { scars: this.scarU });
+    const over = (k) => landMaterial(this.landLook, { polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k * 2 });
+    this.craterMat = over(5);
     const isles = buildIslands(world, this.isleMat);
     if (isles) this.scene.add(isles);
     this.isleMesh = isles;
@@ -3437,10 +3389,19 @@ export class BattleScene {
     if (coast) this.scene.add(coast);
     this.coastMesh = coast;
     // And any atomic crater in it, at its own detail.
-    this.craterMesh = buildCraters(world, (x, z) => terrainTint(world, x, z));
+    this.craterMesh = buildCraters(world, this.craterMat);
     if (this.craterMesh) this.scene.add(this.craterMesh);
     // And the trenches keels have cut in it.
-    this.scars = new Scars(this.scene, world, (x, z) => terrainTint(world, x, z), this.scarU);
+    this.scars = new Scars(this.scene, world, over(1), this.scarU);
+    // How deep the water lies, for the sea to be shaded by; and what grows.
+    if (isles || coast) {
+      loadLand(q.particles < 1 ? 0.5 : 1);
+      this.shore = new ShoreMap(world, { size: q.particles < 1 ? 512 : 1024 });
+      this.shore.setMeshes([isles, coast, this.craterMesh]);
+      this.ocean.material.uniforms.uTropic.value = this.landLook.u.uTropic.value;
+      this.flora = new Flora(this.scene, world, q, { sun: p.lightDir, snow: wx.fall === 'snow',
+        shade: world.fog ? 0 : 0.62 * Math.max(0, 1 - overcast * 1.1) * dark * (preset === 'night' ? 0.5 : 1) });
+    }
     // What the ground looked like when it was last drawn. The simulation bumps
     // this every time a shell takes a piece out of it; see syncGround.
     this.groundRev = world.groundRev || 0;
@@ -3499,6 +3460,7 @@ export class BattleScene {
     }
     // Flame is geometry, not a billboard: see flames.js.
     this.flames = new Flames(this.scene, q.particles);
+    this.flames.effects = this.effects;
     // The town and the sea walls, if the battle has them. See works.js.
     this.worksView = world.works
       ? new WorksView(this.scene, world, { effects: this.effects, flames: this.flames, time: this.time })
@@ -3532,7 +3494,6 @@ export class BattleScene {
         // Lightning you can see, where there is lightning.
         if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
         // The sun on the smoke of fires, blasts and burning wreckage.
-        this.ultra.litSmoke(this.flames.puffMat);
         this.ultra.litSmoke(this.effects.trails.mat);
         this.ultra.litSmoke(this.effects.air.mat);
         // The sea reflects this sky, clouds and all: the dome drawn into a
@@ -3607,7 +3568,7 @@ export class BattleScene {
     this.heavies = new Heavies(this.scene, 27);
     // And an atomic bomb going off, which is nothing like anything else here.
     // See nuke.js.
-    this.nukes = new Nukes(this.scene, this.effects);
+    this.nukes = new Nukes(this.scene, this.effects, { particles: q.particles });
     // And whatever is made in the middle of the battle -- a hull's torn faces
     // and insides, the pieces torn out of her -- compiled as it is made and
     // shown once it is ready, not built in the frame it is first drawn.
@@ -3657,9 +3618,10 @@ export class BattleScene {
       (x, y, z, speed) => this.effects.splashes.splash(x, z, 30 + speed * 4));
     // Ashore, what falls lands on the ground, and slides down it where it is steep.
     this.wreck.groundAt = this.effects.groundAt;
-    this.debris = new Debris(this.scene, this.ocean,
-      Math.max(120, Math.round(420 * q.particles)));
-    this.debris.onSplash = (x, z, size) => this.effects.splashes.splash(x, z, 60 * size);
+    // (The effects' own: every burst throws out of the one pool.)
+    this.debris = this.effects.pieces;
+    this.debris.ocean = this.ocean;
+    this.debris.ships = () => this.shipViews.values();
 
     this.dummy = new THREE.Object3D();
   }
@@ -3671,22 +3633,32 @@ export class BattleScene {
    * carrying, the surface becomes a ceiling you look up through rather than an
    * opaque sheet, and the sky is not there any more.
    */
-  setUnderwater(on) {
+  setUnderwater(on, off = 100) {
+    this.lookOff = off;
     if (this.under === on) return;
     this.under = on;
     this.ocean.setUnder(on);
     // The sky is a dome, not a background colour, so it has to be taken away
     // rather than painted over -- and there is no sky under water.
+    this.water?.set(on);
+    // Nor any rain falling through it.
+    if (this.weather?.mesh) this.weather.mesh.visible = !on;
     if (this.sky) this.sky.visible = !on;
     if (this.stars) this.stars.visible = !on;
     if (!this.airFog) return;
     if (on) {
-      const deep = new THREE.Color(0x0a2531);
-      this.scene.fog = new THREE.FogExp2(deep, 0.011);
-      this.scene.background = deep;
+      this.scene.fog = this.water.fog;
+      this.scene.background = null;
+      const day = this.water.light.g / 0.068;
+      this.hemi.color.setRGB(0.42, 0.72, 0.78);
+      this.hemi.groundColor.setRGB(0.16, 0.34, 0.40);
+      this.hemi.intensity = 0.25 + 1.5 * day;
     } else {
       this.scene.fog = new THREE.FogExp2(this.airFog.color, this.airFog.density);
       this.scene.background = this.airFog.sky || null;
+      this.hemi.color.copy(this.airHemi.color);
+      this.hemi.groundColor.copy(this.airHemi.ground);
+      this.hemi.intensity = this.airHemi.intensity;
     }
   }
 
@@ -3708,7 +3680,7 @@ export class BattleScene {
     let v = this.shipViews.get(id);
     // Drawn as her stand-in, and her own model is in now: she is built again
     // as herself, if nothing has happened to the stand-in worth keeping.
-    if (v && v.standIn && !v.marked && !v.sinking && !(v.sinkY > 0.3) && !v.rupture && !v.halves && !v.severed && shipReady(classId)) {
+    if (v && v.standIn && !v.marked && !v.sinking && !(v.sinkY > 0.3) && !v.rupture && !v.severed && shipReady(classId)) {
       this.removeShipView(id);
       v = null;
     }
@@ -3721,7 +3693,7 @@ export class BattleScene {
         if (p.classId === classId && p.team === team && p.isSelf === isSelf
           && !(p.standIn && shipReady(classId))) {
           v = p;
-          v.group.visible = true;
+          v.bringOut();
         } else {
           p.dispose(this.scene);
         }
@@ -3735,20 +3707,13 @@ export class BattleScene {
       // that went out of sight, or was not yet drawn when she was struck,
       // comes back into the picture with every hole she has.
       const log = this.damageLog(id);
-      v.log = log;
-      v.replayQ = log.length ? log.slice() : null;
-      // And her model put into the form the penetration camera cuts her
-      // from, while nothing is happening -- not at the moment the first
-      // shell strikes her, which is when a pause is noticed.
+      // (One that was put by has all of it on her but what is newest: bringOut.)
+      if (v.log !== log) {
+        v.log = log;
+        v.replayQ = log.length ? log.slice() : null;
+      }
       if (typeof window !== 'undefined') {
-        // Only the other side's: they are what the camera watches shells go
-        // into, and a soup is the best part of twenty megabytes for a
-        // battleship. Anything else is built the moment it is first wanted.
         setTimeout(() => { if (this.shipViews.get(id) === v) this.warmCuts([v]); }, 2500);
-        if (isSelf) this.ownTeam = team;
-        if (!isSelf && (this.ownTeam == null || team !== this.ownTeam)) {
-          setTimeout(() => { try { if (this.shipViews.get(id) === v) prepareSoup(v); } catch { /* drawn without */ } }, 1500);
-        }
       }
     }
     return v;
@@ -3773,16 +3738,55 @@ export class BattleScene {
     if (v) { v.remember(entry); (v.replayQ || (v.replayQ = [])).push(entry); return; }
     const log = this.damageLog(id);
     log.push(entry);
-    if (log.length > 220) log.shift();
+    log.made = (log.made || 0) + 1;
+    if (log.length > DAMAGE_LOG_MAX) log.shift();
+  }
+
+  /**
+   * How many milliseconds of a frame may go on work that can wait (`spare`):
+   * a hit's crumpling, the ground after a shell. Seven while frames are
+   * coming at the screen's own rate, down to four when they are running long,
+   * so that a great deal going on at once never makes a slow frame slower.
+   */
+  pace() {
+    const now = performance.now(), ms = Math.min(60, now - (this.pacedAt || now));
+    this.pacedAt = now;
+    this.beat = (this.beat ?? 16) * 0.92 + ms * 0.08;
+    this.spare = Math.max(4, Math.min(7, 7 - (this.beat - 17) * 0.25));
   }
 
   /** Put kept damage back on rebuilt ships, a few milliseconds a frame. */
-  pumpReplays(budget = 4) {
-    const until = performance.now() + budget;
+  pumpReplays(budget = this.spare ?? 6) {
+    ShipFall.frame();
+    const all = [];
+    let waiting = 0;
     for (const v of this.shipViews.values()) {
-      if (!v.replayQ) continue;
-      while (v.replayQ.length && performance.now() < until) v.replayOne(v.replayQ.shift());
-      if (!v.replayQ.length) v.replayQ = null;
+      const n = (v.replayQ ? v.replayQ.length : 0) + (v.crumple && v.crumple.job ? 1 : 0);
+      if (n) { all.push(v); waiting += n; }
+    }
+    if (!waiting) return;
+    // A little more of the frame the more is waiting, so a ship under fire keeps up.
+    const until = performance.now() + budget + Math.min(3, waiting * 0.2);
+    // The ship nearest the eye first, where it is seen; every third frame
+    // another, turn about, or the nearest would starve the rest.
+    const turn = (this.pumpAt = (this.pumpAt || 0) + 1);
+    const eye = this.camera && this.camera.position;
+    const far = (v) => v.group.position.distanceToSquared(eye) * (v.group.visible ? 1 : 1e6);
+    if (all.length > 1 && eye) {
+      all.sort((a, b) => far(a) - far(b));
+      if (turn % 3 === 0) all.unshift(...all.splice(Math.floor(turn / 3) % all.length, 1));
+    }
+    for (const v of all) {
+      const C = v.crumple;
+      if (C && C.job && (v.rupture || v.disposed)) C.job = null;
+      for (;;) {
+        // One at a time on a ship: each blow falls on what the last one left.
+        if (C && C.work(until)) return;
+        if (!v.replayQ || !v.replayQ.length || performance.now() >= until) break;
+        if (!v.ready(v.replayQ[0], until)) return;
+        v.replayOne(v.replayQ.shift());
+      }
+      if (v.replayQ && !v.replayQ.length) v.replayQ = null;
       if (performance.now() >= until) return;
     }
   }
@@ -3791,6 +3795,7 @@ export class BattleScene {
   makeShipView(classId, team, isSelf) {
     const v = new ShipView(this.scene, classId, team, isSelf, this.ocean, this.q.plating,
       this.wakes, this.wreck);
+    if (v.crumple) v.crumple.later = true;
     // What her steel does when it comes down: the crash and the dust of it
     // on her deck, the splash of it over her side (see shipfall.js).
     v.fallFx = {
@@ -3865,7 +3870,34 @@ export class BattleScene {
 
   removeShipView(id) {
     const v = this.shipViews.get(id);
-    if (v) { v.dispose(this.scene); this.shipViews.delete(id); }
+    if (v) { v.dispose(this.scene); this.shipViews.delete(id); this.dropWarm(v); }
+  }
+
+  /**
+   * A ship lost sight of. She used to be thrown away and built again when she
+   * was sighted next, a few hundred milliseconds of it in the one frame, and
+   * then every hit she had ever had put back on her: now she is kept, out of
+   * the picture, as she was. One coming to pieces is not, nor any on a card
+   * that has already run out of room.
+   */
+  park(id) {
+    const v = this.shipViews.get(id);
+    if (!v) return;
+    if (v.standIn || v.going || v.rupture || v.severed || v.cls.monster || GPU.level > 0) { this.letGoOf(id); return; }
+    this.shipViews.delete(id);
+    v.putBy();
+    (this.parked || (this.parked = new Map())).set(id, v);
+  }
+
+  /** A ship nobody will see again, out of the picture and out of memory. */
+  letGoOf(id) {
+    const v = this.shipViews.get(id) || this.parked?.get(id);
+    if (!v) return;
+    this.shipViews.delete(id);
+    this.parked?.delete(id);
+    v.dispose(this.scene);
+    v.letGo();
+    this.dropWarm(v);
   }
 
   /**
@@ -3879,8 +3911,16 @@ export class BattleScene {
    */
   getBatteryView(id, batteryId, team, at = null) {
     let v = this.batteryViews.get(id);
+    // Its model was still coming down when it was first seen: ask again until
+    // it is in (a fetch that failed is tried afresh every few seconds), then
+    // stand the gun up on its ground.
+    if (v && v.pending) {
+      if (batteryReady(batteryId)) { this.removeBatteryView(id); v = null; }
+      else loadBatteries([batteryId]).catch(() => {});
+    }
     if (!v) {
       const built = buildBattery(batteryId);
+      if (built.pending) loadBatteries([batteryId]).catch(() => {});
       const group = new THREE.Group();
       group.add(built.group);
       this.scene.add(group);
@@ -3910,6 +3950,10 @@ export class BattleScene {
         apron: null, apronY: NaN, apronRev: -1,
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,
+        guns: built.guns,
+        fired: -1,
+        tank: !!built.group.userData.tank,
+        pending: !!built.pending,
         elev: built.launcher ? built.launcher.travel : 0,
         shut: 0,
       };
@@ -3932,12 +3976,14 @@ export class BattleScene {
       if (v.apron) {
         v.group.remove(v.apron);
         v.apron.geometry.dispose();
-        v.apron.material.dispose();
+        for (const m of v.apron.material) m.dispose();
       }
       // In the town, the street furniture on the site went with the houses.
       if (!v.apron) this.worksView?.clearProps(at.x, at.z, v.span * 0.8 + 3);
-      v.apron = batteryApron(this.world, at, v.span, v.foot);
+      v.apron = batteryApron(this.world, at, v.span, v.foot, this.landLook);
       v.group.add(v.apron);
+      // Its field of fire is cleared: nothing grows before a gun. A tank only wants room to stand.
+      this.flora?.keepClear(at.x, at.z, v.tank ? 6 : Math.max(70, v.span * 2.5));
       v.apronY = at.y;
       v.apronRev = rev;
       v.apronProbe = v.apron.userData.probe;
@@ -3985,6 +4031,7 @@ export class BattleScene {
 
   update(dt) {
     this.ultraDt = dt;
+    this.pace();
     this.pumpReplays();
     const eye = this.camera.position;
     // The hulls what is thrown about can hit (see toss.js): only worth
@@ -4001,7 +4048,7 @@ export class BattleScene {
     // slide the horizon up and down the sky as the camera climbed.
     if (this.sky) this.sky.position.set(eye.x, 0, eye.z);
     if (this.stars) this.stars.position.set(eye.x, 0, eye.z);
-    this.ocean.update(dt, eye);
+    this.ocean.update(dt);
     // After the sea has moved and before anything is drawn on it: where every
     // ship is now is where the sea has to keep out of her this frame.
     this.breakers.update(dt, this.camera, this.shipViews.values());
@@ -4015,8 +4062,7 @@ export class BattleScene {
       this.flames.wind.z = w.z;
     }
     this.worksView?.update(dt, this.camera);
-    this.flames.update(dt);
-    this.debris.update(dt);
+    this.flames.update(dt, this.camera);
     this.wreck.update(dt);
     this.flak.update(dt, this.camera);
     this.bombs.update(dt, this.camera);
@@ -4110,10 +4156,8 @@ export class BattleScene {
     this.groundWait = 0.45;
     const world = this.world;
     const jobs = [];
-    // The crater meshes are rebuilt only when there is a crater to draw or one
-    // to take away, which is to say almost never.
-    if (this.craterMesh || world.craters?.some((c) => c.nuke)) {
-      jobs.push({ k: 'craterMesh', job: cratersJob(world, (x, z) => terrainTint(world, x, z)) });
+    if (this.craterMesh || world.craters?.length) {
+      jobs.push({ k: 'craterMesh', job: cratersJob(world, this.craterMat) });
     }
     if (this.isleMesh) jobs.push({ k: 'isleMesh', job: islandsJob(world, this.isleMat) });
     if (this.coastMesh) jobs.push({ k: 'coastMesh', job: world.land?.length ? coastJob(world, this.coastMat) : null });
@@ -4124,7 +4168,7 @@ export class BattleScene {
   /** Work the ground's rebuild for a few milliseconds; put it up when it is done. */
   workGround() {
     const g = this.groundJob;
-    const until = performance.now() + 4;
+    const until = performance.now() + Math.min(4, this.spare ?? 4);
     for (const j of g.jobs) {
       if (g.done.has(j.k)) continue;
       if (!j.job) { g.done.set(j.k, null); continue; }
@@ -4142,7 +4186,6 @@ export class BattleScene {
         this.scene.remove(old);
         if (j.k === 'craterMesh') {
           old.geometry.dispose();
-          old.material.dispose();
         } else {
           old.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
         }
@@ -4152,6 +4195,7 @@ export class BattleScene {
     }
     // The trenches are lofted on the land as drawn, and that has just moved.
     if (this.scars) this.scars.invalidate();
+    this.shore?.setMeshes([this.isleMesh, this.coastMesh, this.craterMesh]);
     return true;
   }
 
@@ -4160,10 +4204,37 @@ export class BattleScene {
     // to describe this frame rather than the last one.
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
+    this.ocean.prepare(this.renderer);
+    if (this.shore) {
+      const t = this.ocean.material.uniforms.uTime.value;
+      this.shore.update(this.renderer, this.camera, this.ocean.material.uniforms);
+      this.landLook.u.uLandTime.value = t;
+      // The first pictures of a battle are drawn behind the loading screen.
+      this.landFrames = (this.landFrames || 0) + 1;
+      this.flora.update(this.camera, t, this.landFrames < 12 ? 40 : 2.5);
+      this.flora.group.visible = !this.under;
+    }
     // And the oil, which the water is about to be shaded by. Costs nothing at
     // all until there is a wreck making some.
     this.oil.render(this.renderer, this.camera);
     this.oil.bind(this.ocean.material.uniforms);
+    if (this.under) {
+      const at = this.camera.position, over = [];
+      for (const v of this.shipViews.values()) {
+        const g = v.group;
+        if (!g || !g.visible || !v.cls) continue;
+        over.push({ x: g.position.x, z: g.position.z, heading: g.rotation.y, length: v.cls.hull.length, beam: v.cls.hull.beam });
+      }
+      this.water.update(this.camera, this.ocean.heightAt(at.x, at.z), this.ocean.material.uniforms.uTime.value, this.lookOff, over);
+    }
+    // An atomic burst's cloud, and its fire's light on the sea.
+    this.nukes.prepare(this.renderer, this.camera, { wind: this.effects.wind, off: !!this.under });
+    {
+      const u = this.ocean.material.uniforms;
+      this.nukes.fireOn(u.uNukeAt.value, u.uNukeTint.value);
+    }
+    this.water.begin();
+    if (this.ultra) this.ultra.under = !!this.under;
     if (this.ultra) {
       // The sky the sea reflects, brought up to date twice a second.
       if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
@@ -4175,6 +4246,7 @@ export class BattleScene {
     } else {
       renderCulled(this.renderer, this.scene, this.camera);
     }
+    this.water.end();
     // And the shock of an atomic burst, over all of it (see nuke.js).
     this.nukes.renderShock(this.renderer, this.camera);
   }
@@ -4189,7 +4261,7 @@ export class BattleScene {
    */
   warmCuts(views = this.shipViews.values()) {
     views = [...views];
-    const w = this.cutWarm || (this.cutWarm = { mats: [], bare: null, seen: new Set(), U: cutUniforms(0, 1, 0.5) });
+    const w = this.cutWarm || (this.cutWarm = { mats: new Set(), owned: new Map(), bare: null, seen: new Set(), U: cutUniforms(0, 1, 0.5) });
     const scene = new THREE.Scene();
     // Her insides, too: built only when she is opened up, and cut with her.
     const inside = new THREE.Group();
@@ -4198,6 +4270,7 @@ export class BattleScene {
     inside.add(new THREE.Mesh(w.bare, interiorMaterial()));
     for (const view of [{ group: inside }, ...views]) {
       if (!view || !view.group) continue;
+      const hold = (m, q) => this.holdWarm(view, m, q);
       view.group.traverse((o) => {
         if (!(o.isMesh || o.isInstancedMesh) || !o.material) return;
         for (const q of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -4209,7 +4282,7 @@ export class BattleScene {
           if (!q.vertexColors && !q.isShaderMaterial && !o.isInstancedMesh) {
             const vc = q.clone();
             vc.vertexColors = true;
-            w.mats.push(vc);
+            hold(vc, q);
             const vm = new THREE.Mesh(o.geometry, vc);
             vm.frustumCulled = false;
             scene.add(vm);
@@ -4220,7 +4293,7 @@ export class BattleScene {
           for (let depth = 0; depth < 3; depth++) {
             m = cutMaterial(m, w.U);
             if (!m) break;
-            w.mats.push(m);
+            hold(m, q);
             // On her own geometry: what attributes it has is part of the
             // shader too.
             const mesh = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : new THREE.Mesh(o.geometry, m);
@@ -4237,7 +4310,7 @@ export class BattleScene {
         const key = `${m.uuid}|holes`;
         if (!geo || w.seen.has(key)) continue;
         w.seen.add(key);
-        w.mats.push(m);
+        this.holdWarm(view, m, m);
         const mesh = new THREE.Mesh(geo, m);
         mesh.frustumCulled = false;
         scene.add(mesh);
@@ -4251,6 +4324,39 @@ export class BattleScene {
       const done = r.compileAsync ? r.compileAsync(scene, this.camera, this.scene) : r.compile(scene, this.camera, this.scene);
       done?.catch?.(() => {});
     } catch { /* drawn the first time it is needed instead */ }
+  }
+
+  /** A shader made ready for `view`, off her material `q`, held till the battle or she is over. */
+  holdWarm(view, m, q) {
+    const w = this.cutWarm;
+    w.mats.add(m);
+    let list = w.owned.get(view);
+    if (!list) w.owned.set(view, list = []);
+    list.push([m, q]);
+  }
+
+  /**
+   * And hers let go of with her. A material knows the plate it is drawn on, so
+   * any of these kept the whole of a ship that had gone: her hull, everything
+   * torn in it, and the tables of both. What ships still here are drawn with
+   * too stays ready for them.
+   */
+  dropWarm(view) {
+    const w = this.cutWarm, list = w && w.owned.get(view);
+    if (!list) return;
+    w.owned.delete(view);
+    const used = new Map();
+    for (const views of [this.shipViews.values(), this.parked?.values() || []]) {
+      for (const v of views) {
+        if (v !== view) v.group.traverse((o) => { for (const q of Array.isArray(o.material) ? o.material : [o.material]) if (q && !used.has(q)) used.set(q, v); });
+      }
+    }
+    for (const [m, q] of list) {
+      const heir = used.get(q);
+      if (heir) { this.holdWarm(heir, m, q); continue; }
+      w.mats.delete(m);
+      m.dispose();
+    }
   }
 
   /**
@@ -4276,7 +4382,7 @@ export class BattleScene {
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
     UltraFX.unboostAdditive(this.scene);
-    for (const m of [this.flames?.puffMat, this.effects?.trails?.mat,
+    for (const m of [this.effects?.trails?.mat,
       this.effects?.air?.mat, this.smokeScreens?.mesh?.material]) UltraFX.unlitSmoke(m);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
@@ -4284,7 +4390,6 @@ export class BattleScene {
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.defines.CHOP_OCTAVES = this.q.oceanLite ? 4 : 6;
       om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }
@@ -4302,8 +4407,10 @@ export class BattleScene {
   dispose() {
     // Nothing of this battle is waiting to have its detail levels made.
     resetLods();
+    releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    if (this.water) { this.water.dispose(); this.water.on = false; }
     if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
@@ -4313,8 +4420,12 @@ export class BattleScene {
       if (typeof v.dispose === 'function') { try { v.dispose(); } catch { /* half built */ } }
     };
     for (const v of Object.values(this)) free(v);
-    for (const view of this.shipViews.values()) for (const v of Object.values(view)) free(v);
-    for (const view of this.parked?.values() || []) for (const v of Object.values(view)) free(v);
+    for (const views of [this.shipViews.values(), this.parked?.values() || []]) {
+      for (const view of views) {
+        for (const v of Object.values(view)) free(v);
+        view.disposed = true;
+      }
+    }
     const geos = new Set(), mats = new Set(), texs = new Set();
     const texOf = (x) => { if (x && x.isTexture) texs.add(x); };
     this.scene.traverse((o) => {
@@ -4338,10 +4449,30 @@ export class BattleScene {
     for (const m of mats) m.dispose();
     for (const t of texs) t.dispose();
     this.scene.clear();
+    for (const views of [this.shipViews.values(), this.parked?.values() || []]) for (const v of views) v.empty();
     this.shipViews.clear();
     this.parked?.clear();
     this.damageLogs?.clear();
-    clearSoups();
+    letGoGrids();
     if (this.renderer.renderLists) this.renderer.renderLists.dispose();
+    queueMicrotask(() => this.letGo());
+  }
+
+  /**
+   * Hold on to nothing. The page's own buttons keep the last battle they were
+   * wired to until the next one takes them over, and a battle keeps its scene:
+   * its ships' plating, its aircraft and its effects stayed in memory (300 MB
+   * and more) all through the title and the building of the next, which a
+   * tablet hasn't the room for. Run once whatever called dispose() has
+   * finished with this frame.
+   */
+  letGo() {
+    const keep = new Set(['renderer', 'camera', 'scene', 'world', 'q', 'shipViews', 'batteryViews']);
+    for (const k of Object.keys(this)) {
+      const v = this[k];
+      if (!keep.has(k) && v && (typeof v === 'object' || typeof v === 'function')) this[k] = null;
+    }
+    this.shipViews.clear();
+    this.batteryViews.clear();
   }
 }

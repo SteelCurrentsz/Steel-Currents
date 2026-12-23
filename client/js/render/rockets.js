@@ -19,6 +19,7 @@
 // Metres throughout, and the rocket points down +Z.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { sendUsed } from './sent.js';
 import { SmokeTrails } from './trails.js';
 
 /** The M-13 as built: 132 mm across, 1.41 m long, fins 300 mm tip to tip. */
@@ -508,9 +509,10 @@ export class Rockets {
   }
 
   flush() {
-    for (const k in this.kinds) if (this.kinds[k].n) this.kinds[k].mesh.instanceMatrix.needsUpdate = true;
-    this.outer.instanceMatrix.needsUpdate = true;
-    this.core.instanceMatrix.needsUpdate = true;
+    for (const k in this.kinds) if (this.kinds[k].n) sendUsed(this.kinds[k].mesh.instanceMatrix, this.kinds[k].n);
+    if (!this.flames) return;
+    sendUsed(this.outer.instanceMatrix, this.flames);
+    sendUsed(this.core.instanceMatrix, this.flames);
   }
 }
 
@@ -651,7 +653,7 @@ export class LauncherShow {
     r.node.matrixWorld.decompose(_p, _q, _d);
     r.node.visible = false;
     const obj = new THREE.Group();
-    const body = buildRocket(r.studs);
+    const body = this.L.round ? this.L.round() : buildRocket(r.studs);
     obj.add(body);
     const flame = flameFor();
     flame.position.z = -M13.length / 2 - 0.03;

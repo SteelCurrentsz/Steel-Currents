@@ -27,7 +27,11 @@
 // opens her below the waterline shows it to anybody who puts the camera under.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { markable } from './pieces.js';
+import { NumMap } from './nummap.js';
+import { fileLong } from './platefit.js';
+import { through } from './sheetmetal.js';
+import { markable, sooted } from './pieces.js';
+import { PlateGrid, crossed, cellOver } from './plategrid.js';
 import { showWhenReady } from './warmgate.js';
 
 // How the triangles are filed for lookup: one bucket per this many metres of
@@ -338,6 +342,9 @@ class Scars {
  * and the wall goes when the piece it stands on goes in its turn.
  */
 const WALL_SLOTS = 2500;
+// Room for this many at first, doubled as it runs out: few ships are ever cut
+// up enough to want them all, and all of them is nine megabytes a ship.
+const WALL_START = 160;
 // A slot: up to six quads. An edge wall is two lengths of three bands (the
 // plate, the framing, the deep framing); a shell hole's segment is one length
 // of those three and two rows of the bent lip round it.
@@ -442,14 +449,9 @@ export function wallStandIn() {
 
 class Walls {
   constructor(group) {
-    const n = WALL_SLOTS * WALL_VERTS * 3;
-    this.pos = new Float32Array(n);
-    this.nor = new Float32Array(n);
-    this.col = new Float32Array(n);
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo = geo;
+    this.room(WALL_START);
     geo.setDrawRange(0, 0);
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     // Lit as her plating is lit, so the lip round a hole is the same paint
@@ -461,7 +463,6 @@ class Walls {
     this.mesh.userData.inside = true;
     this.mesh.raycast = () => {};
     group.add(this.mesh);
-    this.geo = geo;
     this.next = 0;
     this.free = [];
     // Edge walls by the piece of plating they stand on and which of its
@@ -475,9 +476,23 @@ class Walls {
     this.w = 0;
   }
 
+  /** Buffers for `cap` slots, with what was in the old ones. */
+  room(cap) {
+    const n = cap * WALL_VERTS * 3;
+    this.cap = cap;
+    if (this.pos) this.geo.dispose();   // the old ones off the card; the new go up whole
+    for (const [k, name] of [['pos', 'position'], ['nor', 'normal'], ['col', 'color']]) {
+      const a = new Float32Array(n);
+      if (this[k]) a.set(this[k]);
+      this[k] = a;
+      this.geo.setAttribute(name, new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+    }
+  }
+
   alloc() {
     if (this.free.length) return this.free.pop();
     if (this.next >= WALL_SLOTS) return -1;
+    if (this.next >= this.cap) this.room(Math.min(WALL_SLOTS, this.cap * 2));
     return this.next++;
   }
 
@@ -736,6 +751,50 @@ function faceNormal(part, t) {
   return [nx / l, ny / l, nz / l];
 }
 
+/**
+ * How much room a buffer of `n` is given over what it needs when it is made
+ * again. Two fifths, and never more than thirty thousand: two fifths of a
+ * battleship's whole side was megabytes put by for one shell hole.
+ */
+/** Corners go up to the card in runs of this many (as a power of two). */
+const RUN = 8;
+/** Only the runs of a buffer marked in `sent` to go up: a dent's few corners lie anywhere in her megabytes. */
+function sendUp(attr, sent) {
+  const w = attr.itemSize, n = attr.array.length / w;
+  for (let i = 0; i < sent.length; i++) {
+    if (!sent[i]) continue;
+    let e = i;
+    while (e + 1 < sent.length && (sent[e + 1] || sent[e + 2])) e++;
+    const a = i << RUN, b = Math.min(n, (e + 1) << RUN);
+    attr.addUpdateRange(a * w, (b - a) * w);
+    i = e;
+  }
+  attr.needsUpdate = true;
+}
+
+const spare = (n) => Math.min(30000, Math.ceil(n * 0.4)) + 64;
+
+// Which corners have been looked at already, by the number of the look. One
+// array for every ship there is: each look has a number of its own.
+let seenAll = new Uint32Array(0);
+let look = 0;
+/** An array with room for `n` corners, and a number nothing in it has yet. */
+export function stamps(n) {
+  if (seenAll.length < n) { seenAll = new Uint32Array(n + spare(n)); look = 0; }
+  if (++look > 0xffffffff) { seenAll.fill(0); look = 1; }
+  return { seen: seenAll, stamp: look };
+}
+
+/**
+ * How many triangles a ship may be cut into beyond what she was built of
+ * before new damage is cut coarser. Without an end to it a battleship hit all
+ * battle long was two and a half times the triangles she began with, a
+ * megabyte a hit, and a tablet closed the page before the battle was over.
+ */
+const FINE_FREE = 150000;
+/** The coarsest, as so many times the length of side asked for. */
+const COARSEST = 2;
+
 export class Plating {
   /**
    * `group` is the ship, already welded. Everything in her that is plating --
@@ -776,6 +835,7 @@ export class Plating {
     }
     this.minZ = minZ === Infinity ? -1 : minZ;
     this.maxZ = maxZ === -Infinity ? 1 : maxZ;
+    this.built = this.total;
   }
 
   /**
@@ -949,9 +1009,10 @@ export class Plating {
       const hi = Math.min(part.buckets.length - 1, Math.floor((cz + r + 3 - part.minZ) / BUCKET));
       // Each corner once, though it is listed once per triangle it is in:
       // marked with this dent's number, not kept in a set made for it.
-      const seen = part.seen || (part.seen = new Uint32Array(P.count));
-      const stamp = (this.dentN = ((this.dentN || 0) + 1) >>> 0) || (this.dentN = 1);
-      let vmin = Infinity, vmax = -1;
+      const { seen, stamp } = stamps(P.count);
+      let any1 = false;
+      const sent = new Uint8Array((P.count >> RUN) + 1);
+      part.above?.fresh(); part.ahead?.fresh();
       for (let b = lo; b <= hi; b++) {
         const list = part.buckets[b];
         if (!list) continue;
@@ -962,7 +1023,9 @@ export class Plating {
             if (seen[v] === stamp) continue;
             seen[v] = stamp;
             const o = v * 3;
-            const dx = pa[o] - cx, dy = pa[o + 1] - cy, dz = pa[o + 2] - cz;
+            const dz = pa[o + 2] - cz;
+            if (dz >= r || dz <= -r) continue;
+            const dx = pa[o] - cx, dy = pa[o + 1] - cy;
             // Only plating facing the same way: a dent in her side does not
             // push her deck in, and it does not dish the other side of her.
             if (na && na[o] * nx + na[o + 1] * ny + na[o + 2] * nz < 0.6) continue;
@@ -980,16 +1043,17 @@ export class Plating {
               const l = Math.hypot(na[o], na[o + 1], na[o + 2]) || 1;
               na[o] /= l; na[o + 1] /= l; na[o + 2] /= l;
             }
-            if (v < vmin) vmin = v;
-            if (v > vmax) vmax = v;
-            any = true;
+            sent[v >> RUN] = 1;
+            any = any1 = true;
           }
         }
       }
-      if (vmax >= 0) {
-        P.addUpdateRange(vmin * 3, (vmax - vmin + 1) * 3);
-        P.needsUpdate = true;
-        if (N) { N.addUpdateRange(vmin * 3, (vmax - vmin + 1) * 3); N.needsUpdate = true; }
+      if (any1) {
+        sendUp(P, sent);
+        if (N) sendUp(N, sent);
+        const over = [];
+        for (let b = Math.max(0, lo - 2); b <= hi + 2; b++) over.push(b);
+        part.above?.changed(over); part.ahead?.changed(over);
         // Where her pieces are now, for the next hit to find them.
         for (let b = lo; b <= hi; b++) {
           const list = part.buckets[b];
@@ -1326,296 +1390,6 @@ export class Plating {
   }
 
   /**
-   * Her plating cut finer round a point, so it has the pieces to crumple in.
-   *
-   * She is built with her plates cut to a couple of square metres -- enough
-   * to be holed anywhere, far too coarse to buckle: a dent in them was a few
-   * flat facets. So where she is struck, before she is bent, every piece of
-   * her plating within `R` of (x, y, z) (and within `T` of the plate, either
-   * side) is split by midpoints until no edge is longer than `edge`. Nothing
-   * is added to her and nothing taken away: each triangle keeps its own slot
-   * and its children go on the end of her buffers, every corner welded to
-   * its neighbours (midpoints are kept per buffer, so the next hit beside
-   * this one splits the shared edge at the same point). `skip(part, t)`
-   * leaves a triangle whole (a fitting, which is shed by its own slots).
-   *
-   * Returns, per buffer, the first new triangle and the corners on the edge
-   * of what was split ({ part, from, pins }): a corner made on an edge shared
-   * with plating that was not split must not move, or the plate tears open
-   * along the seam.
-   */
-  densify(x, y, z, R, edge, { skip = null, cap = 24000, n = null, T = Infinity, grade = 0 } = {}) {
-    const out = [];
-    const R2 = (R + 0.3) * (R + 0.3);
-    const e2 = edge * edge;
-    let budget = cap;
-    // Where a corner stands: her model's plates meet in seams (paints, flat
-    // shading, separate pieces) on corners of their own, so a side is known
-    // by where its ends stand, not by their numbers.
-    const spot = posKey;
-    // A side, by its ends: smaller end -> the other ends it meets.
-    const outer = new Map();
-    const isOuter = (p, q) => { const l = outer.get(p < q ? p : q); return !!l && l.has(p < q ? q : p); };
-    // What is cut, in every buffer, first: a side shared with plating that
-    // is not cut (in this buffer or the next) stays whole, so no seam opens.
-    const plan = [];
-    for (const part of this.parts) {
-      if (z + R + 20 < part.minZ || z - R - 20 > part.maxZ) continue;
-      const geo = part.mesh.geometry;
-      const ia0 = part.idx.array;
-      const pa0 = geo.attributes.position.array;
-      const lo = Math.max(0, Math.floor((z - R - 20 - part.minZ) / BUCKET));
-      const hi = Math.min(part.buckets.length - 1, Math.floor((z + R + 20 - part.minZ) / BUCKET));
-      // Whether a side of a triangle passes within reach: a long sliver of
-      // her side whose corners are all far off still runs through the hit.
-      const near = (v, w) => {
-        const o = v * 3, q = w * 3;
-        const ex = pa0[q] - pa0[o], ey = pa0[q + 1] - pa0[o + 1], ez = pa0[q + 2] - pa0[o + 2];
-        const l2 = ex * ex + ey * ey + ez * ez;
-        let t = l2 > 0 ? ((x - pa0[o]) * ex + (y - pa0[o + 1]) * ey + (z - pa0[o + 2]) * ez) / l2 : 0;
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        const dx = pa0[o] + ex * t - x, dy = pa0[o + 1] + ey * t - y, dz = pa0[o + 2] + ez * t - z;
-        if (n) {
-          const off = dx * n[0] + dy * n[1] + dz * n[2];
-          if (off > T || off < -T) return false;
-          return dx * dx + dy * dy + dz * dz - off * off < R2;
-        }
-        return dx * dx + dy * dy + dz * dz < R2;
-      };
-      const pick = [];
-      for (let b = lo; b <= hi; b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (const t of list) {
-          if (part.dead[t] || t >= part.count) continue;
-          const o = t * 3;
-          const a = ia0[o], bb = ia0[o + 1], c = ia0[o + 2];
-          if (a === bb && a === c) continue;
-          if (!near(a, bb) && !near(bb, c) && !near(c, a)) continue;
-          if (skip && skip(part, t)) continue;
-          pick.push(t);
-        }
-      }
-      plan.push({ part, pick, lo, hi });
-    }
-    // Only ends a picked triangle has can be on a side it shares.
-    const ends = new Set();
-    for (const { part, pick } of plan) {
-      const ia0 = part.idx.array;
-      const pa0 = part.mesh.geometry.attributes.position.array;
-      for (const t of pick) for (let k = 0; k < 3; k++) ends.add(spot(pa0, ia0[t * 3 + k] * 3));
-    }
-    const addSide = (p, q) => {
-      if (!ends.has(p) || !ends.has(q)) return;
-      const a = p < q ? p : q, b = p < q ? q : p;
-      let l = outer.get(a);
-      if (!l) outer.set(a, (l = new Set()));
-      l.add(b);
-    };
-    for (const { part, pick, lo, hi } of plan) {
-      const ia0 = part.idx.array;
-      const pa0 = part.mesh.geometry.attributes.position.array;
-      const inPick = new Set(pick);
-      for (let b = Math.max(0, lo - 1); b <= Math.min(part.buckets.length - 1, hi + 1); b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (const t of list) {
-          if (inPick.has(t) || part.dead[t] || t >= part.count) continue;
-          const o = t * 3;
-          const k0 = spot(pa0, ia0[o] * 3), k1 = spot(pa0, ia0[o + 1] * 3), k2 = spot(pa0, ia0[o + 2] * 3);
-          addSide(k0, k1); addSide(k1, k2); addSide(k2, k0);
-        }
-      }
-    }
-    for (const { part, pick } of plan) {
-      if (budget <= 0) break;
-      if (!pick.length) continue;
-      const geo = part.mesh.geometry;
-      const ia0 = part.idx.array;
-      // Corners, as working arrays; every attribute she has goes through.
-      const attrs = [];
-      for (const name of Object.keys(geo.attributes)) {
-        const A = geo.attributes[name];
-        if (A.isInterleavedBufferAttribute) continue;
-        attrs.push({ name, A, w: A.itemSize, add: [] });
-      }
-      let nv = part.vused || geo.attributes.position.count;
-      const v0 = nv;
-      const mids = part.mids || (part.mids = new Map());
-      const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
-      const get = (A, v, j) => (v < v0 ? A.A.array[v * A.w + j] : A.add[(v - v0) * A.w + j]);
-      const P = attrs.find((q) => q.name === 'position');
-      const px = (v, j) => get(P, v, j);
-      const midpoint = (a, b) => {
-        const k = key(a, b);
-        const had = mids.get(k);
-        if (had !== undefined && had < nv) return had;
-        for (const A of attrs) {
-          for (let j = 0; j < A.w; j++) A.add.push((get(A, a, j) + get(A, b, j)) / 2);
-          if (A.name === 'normal') {
-            const o = A.add.length - 3;
-            const l = Math.hypot(A.add[o], A.add[o + 1], A.add[o + 2]) || 1;
-            A.add[o] /= l; A.add[o + 1] /= l; A.add[o + 2] /= l;
-          }
-        }
-        mids.set(k, nv);
-        return nv++;
-      };
-      // An edge is cut in two where it is longer than `edge` and its middle
-      // lies inside the reach: decided by the edge, so the two triangles that
-      // share it always agree and no crack opens between them.
-      const want = (a, b) => {
-        const ax = px(a, 0), ay = px(a, 1), az = px(a, 2), bx = px(b, 0), by = px(b, 1), bz = px(b, 2);
-        const dx = ax - bx, dy = ay - by, dz = az - bz;
-        const l2 = dx * dx + dy * dy + dz * dz;
-        if (l2 <= e2) return false;
-        // The nearest point of the edge to the middle of it all: a long
-        // strip of her side passing through is cut where it passes.
-        let tt = ((x - bx) * (ax - bx) + (y - by) * (ay - by) + (z - bz) * (az - bz)) / l2;
-        tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
-        const mx = bx + (ax - bx) * tt - x, my = by + (ay - by) * tt - y, mz = bz + (az - bz) * tt - z;
-        let d2 = mx * mx + my * my + mz * mz;
-        if (n) {
-          const off = mx * n[0] + my * n[1] + mz * n[2];
-          if (off > T || off < -T) return false;
-          d2 -= off * off;
-        }
-        if (d2 >= R * R) return false;
-        // Finest where it is bent hardest, coarser further out (`grade`).
-        if (grade > 0) {
-          const g = Math.max(1, Math.sqrt(Math.max(0, d2)) / grade);
-          return l2 > e2 * g * g;
-        }
-        return true;
-      };
-      const spotOf = new Map();
-      const sp = (v) => {
-        let k = spotOf.get(v);
-        if (k === undefined) spotOf.set(v, (k = posKeyOf(px(v, 0), px(v, 1), px(v, 2))));
-        return k;
-      };
-      let tris = [];
-      let home = [];
-      for (const t of pick) { const o = t * 3; tris.push(ia0[o], ia0[o + 1], ia0[o + 2]); home.push(t); }
-      const pins = new Set();
-      const doneT = [], doneH = [];
-      for (let pass = 0; pass < 8 && budget > 0; pass++) {
-        // This pass's edges to cut, each once.
-        const cut = new Map();
-        for (let i = 0; i < tris.length; i += 3) {
-          for (let k = 0; k < 3; k++) {
-            const p = tris[i + k], q = tris[i + (k + 1) % 3];
-            const kk = key(p, q);
-            if (cut.has(kk)) continue;
-            cut.set(kk, isOuter(sp(p), sp(q)) || !want(p, q) ? -1 : -2);
-          }
-        }
-        let any = false;
-        const next = [], nh = [];
-        const mid = (p, q) => {
-          const kk = key(p, q);
-          const m = cut.get(kk);
-          if (m === undefined || m === -1) return -1;
-          if (m >= 0) return m;
-          if (budget <= 0) { cut.set(kk, -1); return -1; }
-          const v = midpoint(p, q);
-          cut.set(kk, v);
-          return v;
-        };
-        for (let i = 0; i < tris.length; i += 3) {
-          const h = home[i / 3];
-          let A = tris[i], B = tris[i + 1], C = tris[i + 2];
-          let ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
-          const nc = (ab >= 0) + (bc >= 0) + (ca >= 0);
-          // A triangle none of whose sides is cut now never will be (each
-          // side is judged by where its ends are, and they do not move): it
-          // is done, and not looked at again.
-          if (!nc) { doneT.push(A, B, C); doneH.push(h); continue; }
-          any = true;
-          budget -= nc;
-          if (nc === 3) {
-            next.push(A, ab, ca, ab, B, bc, ca, bc, C, ab, bc, ca);
-            nh.push(h, -1, -1, -1);
-            continue;
-          }
-          // Turned so the cut (or the first of two) is on A-B.
-          for (let r = 0; r < 3 && !(ab >= 0 && (nc === 1 || bc >= 0)); r++) {
-            [A, B, C] = [B, C, A];
-            [ab, bc, ca] = [bc, ca, ab];
-          }
-          if (nc === 1) {
-            next.push(A, ab, C, ab, B, C);
-            nh.push(h, -1);
-          } else {
-            next.push(ab, B, bc, A, ab, bc, A, bc, C);
-            nh.push(h, -1, -1);
-          }
-        }
-        tris = next;
-        home = nh;
-        if (!any) break;
-      }
-      for (let i = 0; i < doneT.length; i++) tris.push(doneT[i]);
-      for (let i = 0; i < doneH.length; i++) home.push(doneH[i]);
-      const added = nv - v0;
-      // Each picked triangle keeps its slot (its first child); the rest go on
-      // the end. (Written once the buffer has grown: its index may have had to
-      // widen to name the new corners.)
-      const extra = [];
-      const slots = [];
-      const used = new Set();
-      for (let i = 0; i < home.length; i++) {
-        const t = home[i];
-        if (t >= 0 && !used.has(t)) { used.add(t); slots.push(t, tris[i * 3], tris[i * 3 + 1], tris[i * 3 + 2]); }
-        else extra.push(tris[i * 3], tris[i * 3 + 1], tris[i * 3 + 2]);
-      }
-      if (!added && !extra.length) { flush(part, 0, part.count * 3); continue; }
-      const from = part.count;
-      this.grow(part, added, extra.length / 3, attrs);
-      const ia = part.idx.array;
-      { const vs = []; for (let i = 0; i < tris.length; i++) vs.push(tris[i]); this.lock(part, vs); }
-      for (let i = 0; i < slots.length; i += 4) { const o = slots[i] * 3; ia[o] = slots[i + 1]; ia[o + 1] = slots[i + 2]; ia[o + 2] = slots[i + 3]; }
-      // Slots whose first child went elsewhere (it never does, but safely).
-      for (const t of pick) if (!used.has(t)) { const o = t * 3; ia[o + 1] = ia[o]; ia[o + 2] = ia[o]; }
-      ia.set(extra, from * 3);
-      // Where each triangle is, and which bucket it is filed in.
-      const pa = part.mesh.geometry.attributes.position.array;
-      const recent = (t) => {
-        const o = t * 3;
-        const A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
-        part.cent[o] = (pa[A] + pa[B] + pa[C]) / 3;
-        part.cent[o + 1] = (pa[A + 1] + pa[B + 1] + pa[C + 1]) / 3;
-        part.cent[o + 2] = (pa[A + 2] + pa[B + 2] + pa[C + 2]) / 3;
-      };
-      // A slot cut down to its first child is filed again where that child is
-      // (a long sliver's slot was filed by its middle, metres away).
-      const nb = part.buckets.length;
-      const binOf = (t) => Math.max(0, Math.min(nb - 1, Math.floor((part.cent[t * 3 + 2] - part.minZ) / BUCKET)));
-      const away = new Map();   // bucket -> slots leaving it
-      for (const t of pick) {
-        const b0 = binOf(t);
-        recent(t);
-        const b1 = binOf(t);
-        if (b1 === b0) continue;
-        let l = away.get(b0);
-        if (!l) away.set(b0, (l = new Set()));
-        l.add(t);
-        (part.buckets[b1] || (part.buckets[b1] = [])).push(t);
-      }
-      for (const [b0, l] of away) if (part.buckets[b0]) part.buckets[b0] = part.buckets[b0].filter((t) => !l.has(t));
-      for (let t = from; t < part.count; t++) {
-        recent(t);
-        const bk = Math.max(0, Math.min(nb - 1, Math.floor((part.cent[t * 3 + 2] - part.minZ) / BUCKET)));
-        (part.buckets[bk] || (part.buckets[bk] = [])).push(t);
-      }
-      flush(part, 0, part.count * 3);
-      this.total += part.count - from;
-      out.push({ part, from, pins, picked: pick, v0 });
-    }
-    return out;
-  }
-
-  /**
    * Corners of hers that other corners now hang off (a side split at its
    * middle, a corner copied where a tear ran through it): moving them alone
    * opens her up, so the old piece-by-piece dent (pieces.js) leaves them be.
@@ -1645,19 +1419,35 @@ export class Plating {
     const reI = want > idxCap || (need > 65535 && !(part.idx.array instanceof Uint32Array));
     if (reV || reI) geo.dispose();   // the old buffers off the card; the new ones go up whole
     if (reV) {
-      const nc = Math.ceil(need * 1.4) + 64;
+      const was = geo.attributes.position.array;
+      const nc = need + spare(need);
       for (const A of attrs) {
         const arr = new A.A.array.constructor(nc * A.w);
         arr.set(A.A.array.subarray(0, cv * A.w));
-        for (let i = 0; i < A.add.length; i++) arr[cv * A.w + i] = A.A.array instanceof Float32Array ? A.add[i] : Math.round(A.add[i]);
+        const add = A.add.length === nv * A.w ? A.add : [];   // (else written by whoever asked: put)
+        for (let i = 0; i < add.length; i++) arr[cv * A.w + i] = A.A.array instanceof Float32Array ? add[i] : Math.round(add[i]);
         const B = new THREE.BufferAttribute(arr, A.w, A.A.normalized);
         B.setUsage(THREE.DynamicDrawUsage);
         geo.setAttribute(A.name, B);
       }
       part.vcap = nc;
+      // Her corners' numbers go over to the new buffer, and the old one is let
+      // go: kept as the key to them, every buffer she had ever outgrown stayed
+      // in memory till the battle was over.
+      const ids = this.cornerOf?.get(was);
+      if (ids) {
+        const now = geo.attributes.position.array;
+        const a = new Int32Array(nc);
+        a.set(ids.subarray(0, cv));
+        this.cornerOf.delete(was);
+        this.cornerOf.set(now, a);
+        this.cornerUpto.set(now, Math.min(cv, this.cornerUpto.get(was) || 0));
+        this.cornerUpto.delete(was);
+      }
     } else {
       for (const A of attrs) {
         const arr = A.A.array;
+        if (A.add.length !== nv * A.w) continue;
         for (let i = 0; i < A.add.length; i++) arr[cv * A.w + i] = arr instanceof Float32Array ? A.add[i] : Math.round(A.add[i]);
         if (A.A.addUpdateRange) A.A.addUpdateRange(cv * A.w, A.add.length);
         A.A.needsUpdate = true;
@@ -1666,7 +1456,7 @@ export class Plating {
     // Her position count is what is in use, whatever the buffer holds.
     part.vused = need;
     if (reI) {
-      const nc = Math.ceil(want * 1.4) + 64;
+      const nc = want + spare(want);
       const I = new Uint32Array(nc * 3);
       I.set(part.idx.array.subarray(0, part.count * 3));
       const B = new THREE.BufferAttribute(I, 1);
@@ -1682,8 +1472,6 @@ export class Plating {
     part.count = want;
     geo.setDrawRange(0, Infinity);
     geo.boundingSphere = null;
-    part.seen = null;
-    part.warpSeen = null;
     if (geo.userData.fair && geo.userData.fair.length < need * 3) {
       const f = new Float32Array(Math.max(need, part.vcap || need) * 3);
       f.set(geo.userData.fair);
@@ -1692,6 +1480,152 @@ export class Plating {
       geo.userData.fair = f;
     }
     if (this.onGrow) this.onGrow(part, part.count - nt);
+  }
+
+  /**
+   * What `press` (platefit.js) made of her triangles written into her buffers:
+   * each keeps its own slot for its first piece, and the rest of its pieces go
+   * on the end. Every one of them is a piece of a triangle of hers.
+   */
+  put(work) { return through(this.putting(work)); }
+
+  /**
+   * The same, a buffer of hers at a time and each of those in steps: a big
+   * ship's take a tenth of a second between them, and all in one frame the
+   * picture stopped at the end of every torpedo. Room is made first; each
+   * buffer's new corners are written where nothing uses them, and then its
+   * triangles all go over to them at once, so she is never seen half done.
+   */
+  *putting(work) {
+    let n = 0;
+    for (const [part, A] of work) {
+      const ready = yield* this.making(part, A);
+      if (!ready) continue;
+      const [at, from] = ready;
+      // Here she changes.
+      const over = new Set();
+      part.above?.fresh(); part.ahead?.fresh();
+      rename(part, A, at, from);
+      // Sent up as the runs that changed, not the whole of it.
+      const S = new Uint32Array(A.slots.length / 4);
+      for (let i = 0; i < S.length; i++) S[i] = A.slots[i * 4];
+      S.sort();
+      for (let i = 0; i < S.length;) { let e = i; while (e + 1 < S.length && S[e + 1] - S[e] < 512) e++; flush(part, S[i] * 3, (S[e] + 1) * 3); i = e + 1; }
+      if (part.count > from) flush(part, from * 3, part.count * 3);
+      part.above?.changed(over); part.ahead?.changed(over);
+      yield;
+      refile(part, A.slots, from, over);
+      fileLong(part, from, A.slots);
+      part.above?.changed(over); part.ahead?.changed(over);
+      if (this.parts.includes(part)) this.total += part.count - from;
+      n += part.count - from;
+      yield;
+    }
+    return n;
+  }
+
+  /**
+   * All of that but the last of it: room made, and `A`'s corners written where
+   * they go. [where, how many triangles she had], or null with nothing to do.
+   * Should anything else have cut her in the meantime (a claw, a piece blown
+   * off), it is done over, in one go.
+   */
+  *making(part, A) {
+    const it = this.make(part, A);
+    let r = it.next();
+    const now = () => `${part.idx.version}:${part.count}:${part.vused}`;
+    while (!r.done) {
+      const mine = now();
+      yield;
+      if (now() !== mine) return through(this.make(part, A));
+      r = it.next();
+    }
+    return r.value;
+  }
+
+  *make(part, A) {
+    // What came off her while this was being worked out stays off.
+    const dead = part.dead;
+    let k = 0;
+    for (let i = 0; i < A.off.length; i++) {
+      if (dead[A.off[i]]) continue;
+      if (k !== i) { A.off[k] = A.off[i]; for (let j = 0; j < 3; j++) A.extra[k * 3 + j] = A.extra[i * 3 + j]; }
+      k++;
+    }
+    A.off.length = k;
+    A.extra.length = k * 3;
+    A.slots = A.slots.filter((_, i) => !dead[A.slots[i - (i & 3)]]);
+    if (!A.slots.length) return null;
+    yield;
+    // Her new corners go where corners nothing uses any more are (what an
+    // earlier hit made and this one has just replaced), and then on the end.
+    const [at, again] = yield* this.seating(part, A);
+    const from = part.count;
+    yield;
+    this.grow(part, at.length - again, A.extra.length / 3, A.attrs.map((a) => ({ ...a, add: [] })));
+    part.count = from;      // (what it made room for is not there yet)
+    yield;
+    yield* this.seat(part, A, at);
+    blacken(part.mesh.geometry, A.soot, at);
+    this.lock(part, at);
+    yield;
+    return [at, from];
+  }
+
+  /** How much coarser new damage to her is cut: 1 till she has been cut up a great deal. */
+  get coarse() { return Math.min(COARSEST, Math.max(1, (this.total - this.built) / FINE_FREE)); }
+
+  /**
+   * Where `A`'s corners (platefit.js) are to go in her buffer: their places, in
+   * order, and how many of those had been somebody's. Nothing is written. Only
+   * corners she was not built with are used again, as her fittings know their
+   * own by number (pieces.js).
+   */
+  *seating(part, A) {
+    const n = A.nv - A.v0, used = part.vused || part.mesh.geometry.attributes.position.count;
+    if (part.v00 === undefined) part.v00 = used;
+    const at = new Uint32Array(n);
+    let k = 0;
+    if (used > part.v00) {
+      const { seen, stamp } = stamps(used), ia = part.idx.array;
+      // (What this hit replaces is on its way out, but it is drawn till the
+      // new is all in: its corners are for the next hit.)
+      for (let i = 0, e = part.count * 3; i < e; i++) seen[ia[i]] = stamp;
+      if (part.gone) for (const c of part.gone.values()) for (const v of c) seen[v] = stamp;
+      for (let v = part.v00; v < used && k < n; v++) if (seen[v] !== stamp) at[k++] = v;
+    }
+    const again = k;
+    for (let v = used; k < n; k++) at[k] = v++;
+    return [at, again];
+  }
+
+  /** `A`'s corners put at the places found for them. */
+  *seat(part, A, at) {
+    const geo = part.mesh.geometry, n = at.length;
+    for (const { name, w, add } of A.attrs) {
+      const T = geo.attributes[name], sent = new Uint8Array((T.array.length / w >> RUN) + 1);
+      fillIn(T.array, w, add, at, sent);
+      sendUp(T, sent);
+      yield;
+    }
+    const pa = geo.attributes.position.array, fair = geo.userData.fair, ids = this.cornerOf && this.cornerOf.get(pa), upto = ids ? this.cornerUpto.get(pa) || 0 : 0;
+    if (fair || ids) for (let i = 0; i < n; i++) {
+      const v = at[i];
+      if (fair) { fair[v * 3] = pa[v * 3]; fair[v * 3 + 1] = pa[v * 3 + 1]; fair[v * 3 + 2] = pa[v * 3 + 2]; }
+      if (v < upto) ids[v] = this.cornerId(pa, v);
+    }
+  }
+
+  /** What is inside her, filed as her plating is, so a blow that drives her side in drives it in too. */
+  get inner() {
+    if (this.within) return this.within;
+    this.within = [];
+    for (const child of this.group.children) {
+      if (!child.isMesh || !child.geometry || !child.geometry.index || child.userData.mergeKey !== 'in') continue;
+      const part = buildPart(child, 'in', Infinity);
+      if (part) this.within.push(part);
+    }
+    return this.within;
   }
 
   /** The faces of her cut edges, made when first wanted. */
@@ -1721,7 +1655,6 @@ export class Plating {
    * of what they did. Returns a Map from each buffer's positions to its numbers.
    */
   cornerIds() {
-    const byPos = this.cornerMap || (this.cornerMap = new Map());
     const out = this.cornerOf || (this.cornerOf = new Map());
     // Corners added since (a buffer cut finer round a hit, a tear's split
     // corners) are numbered when they first come: `upto` is how far each
@@ -1734,17 +1667,21 @@ export class Plating {
       if (from >= n) continue;
       const a = out.get(pa) || new Int32Array(pa.length / 3);
       upto.set(pa, n);
-      for (let v = from; v < n; v++) {
-        const k = (Math.round(pa[v * 3] * 64) + 65536) * 17179869184
-          + (Math.round(pa[v * 3 + 1] * 64) + 65536) * 131072
-          + (Math.round(pa[v * 3 + 2] * 64) + 65536);
-        let id = byPos.get(k);
-        if (id === undefined) { id = byPos.size; byPos.set(k, id); }
-        a[v] = id;
-      }
+      for (let v = from; v < n; v++) a[v] = this.cornerId(pa, v);
       out.set(pa, a);
     }
     return out;
+  }
+
+  /** The number of the place a corner stands at. */
+  cornerId(pa, v) {
+    const byPos = this.cornerMap || (this.cornerMap = new NumMap(65536));
+    const k = (Math.round(pa[v * 3] * 64) + 65536) * 17179869184
+      + (Math.round(pa[v * 3 + 1] * 64) + 65536) * 131072
+      + (Math.round(pa[v * 3 + 2] * 64) + 65536);
+    let id = byPos.get(k);
+    if (id === undefined) { id = byPos.size; byPos.set(k, id); }
+    return id;
   }
 
   /**
@@ -2139,6 +2076,19 @@ export class Plating {
   }
 
   /**
+   * Her decks from `z0` to `z1` laid out ready for `floorUnder`, a stretch at a
+   * time: a piece of her about to come down asks about them all at once. Or
+   * (`up` 1) for `along`, which a hit about to be drawn asks for its plate.
+   */
+  *layOut(z0, z1, due, up = 2) {
+    for (const part of this.parts) {
+      const grid = up === 1 ? part.ahead || (part.ahead = new PlateGrid(part, 1)) : part.above || (part.above = new PlateGrid(part, 2));
+      const lo = Math.max(0, Math.floor((z0 - part.minZ) / BUCKET) - 1), hi = Math.min(part.buckets.length - 1, Math.floor((z1 - part.minZ) / BUCKET) + 1);
+      for (let b = lo; b <= hi; b++) { grid.fresh(); grid.at(b); if (due()) yield; }
+    }
+  }
+
+  /**
    * What of her is under a point, in her own frame: the highest of her live
    * plating straight below (x, z) that is no higher than `y + above`, and
    * facing more up than sideways -- a deck, a deckhouse roof, the top of a
@@ -2156,11 +2106,13 @@ export class Plating {
       const pa = part.mesh.geometry.attributes.position.array;
       const ia = part.idx.array;
       const cb = Math.floor((z - part.minZ) / BUCKET);
+      const grid = part.above || (part.above = new PlateGrid(part, 2));
+      grid.fresh();
       for (let b = Math.max(0, cb - 1); b <= Math.min(part.buckets.length - 1, cb + 1); b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (let i = 0; i < list.length; i++) {
-          const t = list[i];
+        const g = grid.at(b), cell = g ? cellOver(g, x, z) : -1;
+        if (cell < 0) continue;
+        for (let i = g.start[cell]; i < g.start[cell + 1]; i++) {
+          const t = g.item[i];
           if (part.dead[t]) continue;
           const o = t * 3;
           // Cheap reject: its middle well off to the side, or above the top.
@@ -2214,11 +2166,12 @@ export class Plating {
       const cent = part.cent;
       const lo = Math.max(0, Math.floor((z0 - part.minZ) / BUCKET) - 1);
       const hi = Math.min(part.buckets.length - 1, Math.floor((z1 - part.minZ) / BUCKET) + 1);
-      for (let b = lo; b <= hi; b++) {
-        const list = part.buckets[b];
-        if (!list) continue;
-        for (let i = 0; i < list.length; i++) {
-          const t = list[i];
+      const grid = part.ahead || (part.ahead = new PlateGrid(part, 1));
+      grid.fresh();
+      const first = out.length;
+      const look = (from, to) => {
+        for (let i = from; i < to; i++) {
+          const t = item[i];
           if (part.dead[t]) continue;
           const o = t * 3;
           // Cheap reject: its middle well off the line.
@@ -2244,10 +2197,21 @@ export class Plating {
           const l = Math.hypot(nx, ny, nz) || 1;
           const s = (nx * dx + ny * dy + nz * dz > 0 ? -1 : 1) / l;
           nx *= s; ny *= s; nz *= s;
-          out.push([d, x + dx * d, y + dy * d, z + dz * d, nx, ny, nz]);
+          // (Met in one cell already.)
+          let had = false;
+          for (let k = first; k < out.length; k++) if (out[k][7] === t) { had = true; break; }
+          if (!had) out.push([d, x + dx * d, y + dy * d, z + dz * d, nx, ny, nz, t]);
         }
+      };
+      let item = null;
+      for (let b = lo; b <= hi; b++) {
+        const g = grid.at(b);
+        if (!g) continue;
+        item = g.item;
+        crossed(g, x, y, dx, dy, far, look);
       }
     }
+    for (const h of out) h.length = 7;
     return out.sort((p, q) => p[0] - q[0]);
   }
 
@@ -2313,7 +2277,7 @@ export class Plating {
       const col = part.mesh.geometry.attributes.color;
       if (!col) continue;
       const pos = part.mesh.geometry.attributes.position.array;
-      const ca = col.array;
+      const soil = sooted(part.mesh.geometry);
       const cent = part.cent;
       const ia = part.idx.array;
       let from = Infinity, to = -1;
@@ -2341,13 +2305,9 @@ export class Plating {
             // rather than being a disc of grey.
             const want = 1 - dark * (1 - Math.sqrt(e2) / r) ** 1.4;
             const shade = Math.round(255 * want);
-            for (let c = 0; c < 3; c++) {
-              const q = p + c;
-              if (ca[q] <= shade) continue;
-              ca[q] = shade;
-              if (p < from) from = p;
-              if (p + 3 > to) to = p + 3;
-            }
+            if (!soil(v, shade)) continue;
+            if (p < from) from = p;
+            if (p + 3 > to) to = p + 3;
           }
         }
       }
@@ -2455,6 +2415,7 @@ function buildPart(mesh, key, piece = PIECE_AREA) {
  * at.
  */
 function refine(geo, area, cap) {
+  if (area === Infinity) return;      // (nothing is bigger than that)
   const p0 = geo.attributes.position;
   const n0 = geo.attributes.normal;
   // Her texture coordinates go through this as well. They were an
@@ -2562,6 +2523,69 @@ function refine(geo, area, cap) {
     ? new THREE.Uint32BufferAttribute(tris, 1)
     : new THREE.Uint16BufferAttribute(tris, 1));
   geo.computeBoundingSphere();
+}
+
+// What `putting` does to a buffer all at once, each in a function of its own:
+// these are the long loops of it, and a browser is quicker with them so.
+
+/** `add`, `w` numbers a corner, written at the corners `at`, and where they are marked to be sent. */
+function fillIn(arr, w, add, at, sent) {
+  const whole = !(arr instanceof Float32Array), n = at.length;
+  for (let i = 0; i < n; i++) {
+    const o = at[i] * w, q = i * w;
+    if (whole) for (let j = 0; j < w; j++) arr[o + j] = Math.round(add[q + j]);
+    else for (let j = 0; j < w; j++) arr[o + j] = add[q + j];
+    sent[at[i] >> RUN] = 1;
+  }
+}
+
+/** New corners blackened, and none of them by what stood there before. */
+function blacken(geo, soot, at) {
+  if (!geo.attributes.color || !soot.length) return;
+  const soil = sooted(geo), { level, paint } = geo.userData.soot, ca = geo.attributes.color.array;
+  for (let i = 0; i < at.length; i++) { const v = at[i], o = v * 3; level[v] = 255; paint[o] = ca[o]; paint[o + 1] = ca[o + 1]; paint[o + 2] = ca[o + 2]; }
+  for (let i = 0; i < soot.length; i++) if (soot[i] < 0.995) soil(at[i], Math.max(0, Math.round(soot[i] * 255)));
+}
+
+/** Her triangles in `A`'s slots given their new corners, and its extra ones put on the end. */
+function rename(part, A, at, from) {
+  const I = part.idx.array, { slots, extra, v0 } = A;
+  for (let i = 0; i < slots.length; i += 4) { const o = slots[i] * 3; I[o] = at[slots[i + 1] - v0]; I[o + 1] = at[slots[i + 2] - v0]; I[o + 2] = at[slots[i + 3] - v0]; }
+  for (let i = 0, o = from * 3; i < extra.length; i++) I[o + i] = at[extra[i] - v0];
+  part.count = from + extra.length / 3;
+}
+
+/** Their middles, and the stretch of her each is filed under; the stretches that changed into `over`. */
+function refile(part, slots, from, over) {
+  const I = part.idx.array, pa = part.mesh.geometry.attributes.position.array, cent = part.cent;
+  const buckets = part.buckets, nb = buckets.length, minZ = part.minZ;
+  const mid = (t) => {
+    const o = t * 3, a = I[o] * 3, b = I[o + 1] * 3, c = I[o + 2] * 3;
+    cent[o] = (pa[a] + pa[b] + pa[c]) / 3;
+    cent[o + 1] = (pa[a + 1] + pa[b + 1] + pa[c + 1]) / 3;
+    cent[o + 2] = (pa[a + 2] + pa[b + 2] + pa[c + 2]) / 3;
+  };
+  const bin = (t) => Math.max(0, Math.min(nb - 1, Math.floor((cent[t * 3 + 2] - minZ) / BUCKET)));
+  const away = new Map();
+  for (let i = 0; i < slots.length; i += 4) {
+    const t = slots[i], b0 = bin(t);
+    mid(t);
+    const b1 = bin(t);
+    over.add(b0);
+    if (b1 === b0) continue;
+    over.add(b1);
+    let l = away.get(b0);
+    if (!l) away.set(b0, (l = new Set()));
+    l.add(t);
+    (buckets[b1] || (buckets[b1] = [])).push(t);
+  }
+  for (const [b0, l] of away) if (buckets[b0]) buckets[b0] = buckets[b0].filter((t) => !l.has(t));
+  for (let t = from; t < part.count; t++) {
+    mid(t);
+    const b = bin(t);
+    over.add(b);
+    (buckets[b] || (buckets[b] = [])).push(t);
+  }
 }
 
 /**

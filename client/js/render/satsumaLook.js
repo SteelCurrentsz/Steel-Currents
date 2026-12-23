@@ -34,13 +34,17 @@ function tile({ src, metres }, knee) {
   t.repeat.set(1 / metres[0], 1 / metres[1]);
   t.anisotropy = 4;
   const img = new Image();
-  img.onload = () => {
+  img.onload = () => { img.onload = null;   // or the picture keeps the ship it was first drawn on
     const full = document.createElement('canvas');
     full.width = img.width; full.height = img.height;
     const fg = full.getContext('2d', { willReadFrequently: true });
     fg.drawImage(img, 0, 0);
     unitGain(fg, img.width, 232, knee, img.height);
-    t.image = full;
+    // The stand-in may be on the card already, and its size there is fixed: a
+    // picture of another size put into it is refused, and her steel stayed
+    // plain. So it is let go of, and this goes up as a picture of its own.
+    t.dispose();
+    t.source = new THREE.Source(full);
     t.needsUpdate = true;
   };
   img.src = src;

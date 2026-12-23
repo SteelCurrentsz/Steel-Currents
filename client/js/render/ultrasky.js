@@ -30,6 +30,8 @@ void main() {
 const SKY_FRAG = /* glsl */`
 uniform vec3 top;
 uniform vec3 bottom;
+uniform vec3 haze;          // what the sea fades to, lying along the horizon
+uniform float hazeK;
 uniform vec3 uSunDir;
 uniform vec3 uSunCol;
 uniform float uSunDisc;     // the disc's angular radius, in cos terms (1 - cos r)
@@ -109,6 +111,9 @@ void main() {
   c += uSunCol * disc * uSunPower * (1.0 - cloudA) * (1.0 - uHide);
   // A fog bank swallows all of it.
   c = mix(c, mix(bottom, top, pow(h, 0.65)), uHide);
+  // The haze over the horizon, cloud and all: the sea goes into the same.
+  float up = max(d.y, 0.0);
+  c = mix(c, haze + glow * uGlow * (1.0 - uHide), hazeK * exp(-up * (14.0 + up * 40.0)));
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -144,6 +149,8 @@ export function ultraSky(sky, { preset, lightDir, lightCol, overcast = 0, dark =
     uniforms: {
       top: old.uniforms.top,
       bottom: old.uniforms.bottom,
+      haze: old.uniforms.haze,
+      hazeK: old.uniforms.hazeK,
       uSunDir: { value: lightDir.clone().normalize() },
       uSunCol: { value: sun },
       // The moon is the sun's size in the sky, and far dimmer.

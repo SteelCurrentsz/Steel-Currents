@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Kit aeroplanes</title><body style="margin:0;background:#a0b4c6"><script type="module">
+// The carrier aeroplanes made with build/airkit/, photographed as the game draws them. Static server from the repo root:
+//   build/planeshot.html?kind=b5n&shots=x,y,z[,tx,ty,tz[,fov]];...&brake=1&gear=0&bay=0&fold=0&load=&lod=1&cols=2&w=1280&h=920
+import * as THREE from '../vendor/three.module.js';
+import { loadKitPlanes, kitModel, KIT } from '../client/js/render/kitPlane.js';
+const q = new URLSearchParams(location.search), n = (k, d) => +(q.get(k) ?? d);
+try {
+  await loadKitPlanes([q.get('kind')]);
+  const p = kitModel(q.get('kind'), { brakes: true, lod: !!n('lod', 0), folded: !!n('fold', 0), load: q.get('load') || undefined });
+  p.userData.brake?.(n('brake', 0)); p.userData.gear?.(n('gear', 0)); p.userData.bay?.(n('bay', 0));
+  const w = n('w', 1280), h = n('h', 920), cols = n('cols', 2);
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(devicePixelRatio); r.setSize(w, h); document.body.append(r.domElement); r.setScissorTest(true);
+  const s = new THREE.Scene(); s.background = new THREE.Color(q.get('bg') ? `#${q.get('bg')}` : 0xa0b4c6);
+  s.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 2.6); d.position.set(n('sx', 4), 8, n('sz', 5)); s.add(d); s.add(p);
+  if (n('deck', 0)) { const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ color: 0x6d6a60 })); m.rotation.x = -Math.PI / 2; s.add(m); }
+  await new Promise((f) => setTimeout(f, 900));
+  const shots = (q.get('shots') || '7,3.4,8;-7,3,-8;8,.4,4;0,11,.1').split(';').map((c) => c.split(',').map(Number));
+  const rows = Math.ceil(shots.length / cols), cw = w / cols, ch = h / rows;
+  shots.forEach((c, i) => {
+    const cam = new THREE.PerspectiveCamera(c[6] || 45, cw / ch, 0.05, 200); cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3] ?? 0, c[4] ?? 1.7, c[5] ?? 0);
+    const x = (i % cols) * cw, y = h - ch * (1 + Math.floor(i / cols)); r.setViewport(x, y, cw, ch); r.setScissor(x, y, cw, ch); r.render(s, cam);
+  });
+  window.__meta = KIT[q.get('kind')]; window.__done = true;
+} catch (e) { window.__err = e.stack; }
+</script>

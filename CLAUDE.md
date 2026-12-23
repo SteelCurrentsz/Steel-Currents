@@ -100,14 +100,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
   burning trails, smoke screens; explosions light their own film). The sea reflects the
   Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
-  ocean.js); Ultra also gives 8 ripple octaves, sunlit foam and a stronger
-  wake (`#ifdef ULTRA` in ocean.js).
+  ocean.js); Ultra also gives sunlit foam and a brighter glitter
+  (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
   `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
   1.25 pixel ratio, 2x MSAA, 2048 shadow map over a 300 m box redrawn every
   other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
-  second, 6 chop octaves, 8 flash lights (`lite` in `UltraFX`, `lite` in
+  second, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
 - Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
@@ -126,15 +126,53 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 ## Sea (all modes)
 
 - The wave train is `WAVES` in `shared/sea.js`, mirrored by `WAVE_GLSL` in
-  `render/ocean.js` (a test checks they agree). Each wave has its own starting
-  `phase`. Extra short Gerstner waves were tried and failed "the sea never
-  leaves the hull" for small ships, so variety is shading only: wave groups
-  (per-swell slope envelopes moving at group speed), crossing chop on the
-  first three octaves, and two gust fields. From a height (`aloft` in the
-  ocean fragment), and with distance across it, the swell's slope light and
-  crest colour fade out, as they
-  lined up into stripes across the sea when zoomed out.
+  `render/ocean.js` (a test checks they agree): 24 waves, eight bands of three
+  (23 Dec 2026, owner's asking: eight waves were "symmetrical hills"). Crests
+  lean the way they run (`LEAN`), are drawn up sharp (`SHARP`, `waveDraw`) and
+  stand higher than the troughs are deep (`PEAK`); a test measures all three.
+  Raise `SHARP` past ~0.2 and the sea climbs small ships' sides or folds.
+  How ships ride is judged over four headings: one heading is luck. Extra short
+  Gerstner waves were tried and failed "the sea never leaves the hull", so
+  everything shorter than the swell is the client's own and no ship rides it
+  (22 Dec 2026, owner's asking: film quality, a wartime look, no stripes from a
+  height). `uBreak` (nothing under 11 m/s of wind) breaks the big crests white.
+- `render/seafft.js` (`SeaFFT`): the wind sea, a JONSWAP spectrum summed by an
+  FFT on the graphics card each frame, in three square patches (two in potato
+  mode) of sizes no whole number apart (a test; 6:1 repeats). Per patch: `lift`
+  (moves the mesh) and `slope` (slope, mean squared slope, foam), mipmapped:
+  what a pixel can't show goes into the glitter's breadth, so the far sea is
+  even and doesn't shimmer. `Ocean.prepare(renderer)` must be called every
+  frame before anything draws the sea. No half-float targets: flat maps, the
+  swell alone.
+- **Stripes from a height** came from the swells: their crest colour and
+  slope light, and the mesh too coarse for them. Never colour the water by the
+  swell's height; its slope light goes with `aloft`, and `gerstner(p, gap)`
+  drops a wave the mesh can't carry.
+- The mesh is a fan (`fanGeometry`, `fanOf`, `Ocean.aim`) laid over only what
+  the camera sees, out to `ocean.reach` (just inside the sky dome; set it
+  wherever a dome is hung), and is haze by then. `uZenith` darkens the sky it
+  reflects overhead (the waves' contrast); `skyDome`'s `haze` is the sea's fog
+  colour, and `sunGlow` the low sun at dawn and dusk.
+- Foam everywhere is one baked tile (`seaNoise`: noise, foam net, bubbles,
+  soft noise) flooded to a level by `froth(density, net, blur)`. Whitecaps are
+  the big patch's folding times the middle one's: either alone is round blots.
+- Texture looks are the sea's dearest thing: nearly every pixel takes one look
+  a patch (the two tilings meet along a thin border; a dither there showed as
+  a checker), the gusts are worked out per vertex (`vSlow`), and `SEA_CRISP`
+  (anisotropic) and the 256 grid are Ultra's alone. Time a change against the
+  old sea turn about in one run: single timings here are +-15%.
+- `build/seashot.html` (static server on :8765) photographs it with ships
+  steaming: `?time=&wx=&sea=&q=&ships=&speed=&turn=`, then `__shot({...})`,
+  `__time(n)`.
 
+- **The wake is an arrow** (23 Dec 2026, owner's asking): two arms off her stem
+  (`ARM_K`, 13 deg, inside Kelvin's 19.5), a second small V off her quarter and
+  the trail astern. Nothing white ahead of her stem, along her side between the
+  arms, or round her when she lies still: the old strip (`hug`), the cushion
+  ahead of her and the pale ring where the sea is held off her deck are gone
+  (`dash` in ocean.js: gales only). Don't bring them back. `Wake.fit` tells it
+  her real waterline's ends and breadth (from breakers.js). A ship with no way
+  on throws no bow spray in an ordinary sea (`watchBow`).
 - Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
   stopped, going astern, sinking or lifted lays no new track and what she laid
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade
@@ -144,19 +182,67 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   a dark band between her and her wake) and close round a ship whose deck is
   under the sea (`hullWake` in ocean.js). The hull plan's second row
   (`wetRows`: waterline half-breadth, the median of readings, and her
-  underside per station; `wz0/wz1`, `wetBeam`) lays a band of white water
-  on her real waterline while she makes way (`uHullWay`, her way ahead from
-  `Breakers.update`), keeps her wake off any part of her the sea has fallen
+  underside per station; `wz0/wz1`, `wetBeam`) keeps her wake off any part of her the sea has fallen
   away from (bow or stern lifted on a wave), and stops `inHull` cutting the
   sea away under a lifted end (that was the void under her bow/stern). Spray (`breakers.js`) is thrown only off her bow (forward
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
 - The wake map's near patch (2 m a texel) goes out to the ship nearest the
   middle of the view when she is past it (`WakeField.focus`: scope, gun
-  sight), else she fell in the 16 m far patch and her side foam was a blot.
-  A solid white strip hugs her plating stem to quarter (`hug` in the strip's
-  shader). While frames come under 25 ms the near patch is drawn every other
+  sight), else she fell in the 16 m far patch and her bow wave was a blot.
+  Never while a ship close by, or her wake, is in the picture (23 Dec 2026: a
+  ship on the horizon took it, and the one watched lost her wake on that bearing).
+  While frames come under 25 ms the near patch is drawn every other
   frame and the far every fourth.
+
+## Land (23 Dec 2026, owner's asking: real islands and ground, wartime look)
+
+- `render/land.js`. `landMaterial(look)` shades every piece of ground (islands,
+  a real coast, craters, trenches, a gun's earthwork) pixel by pixel off where it
+  stands: sand and tide line, turf, wood floor, rock, turned earth, farm fields on
+  a real northern coast, snow, rain. **No vertex colours**: what lies over the
+  ground (burnt, dug) is the attribute `aOver` (linear rgb, how much), and every
+  geometry given this material needs it. The land's shape is untouched (it is the
+  simulation's). `LAND_LITE` on the light presets.
+- `coverAt` (JS) and `LAND_GLSL` do the same sums off the same baked noise, so
+  trees stand on what is drawn as wood. Change both or neither.
+- `Flora`: near plants are models, the rest pictures of them (16 kinds, four
+  sides by four heights) in three rings, planted a square at a time within a
+  few ms a frame. `keepClear` (guns), `uproot`/`fell` (shell holes, tanks),
+  `replant` (an atomic burst: bare trunks). It is looks only: nothing in the
+  simulation knows of a tree. Tropic plants south of 30 degrees
+  (`world.lat`), or by theatre where a battle has no place on the chart (`tropicOf`).
+- `ShoreMap` renders the ground's height off the terrain meshes for the sea
+  (`uShoreNear`, `uShoreFar` in ocean.js): shallows, reef, breakers coming in
+  along the depth, wash. Call `setMeshes` after rebuilding any ground.
+- Shell holes are bowls of their own in `cratersJob` (scene.js). The atomic
+  crater's mesh was wound backwards and had never been drawn; both are right now.
+- Pictures and models: `build/land/` (`flora.py` in Blender's `bpy`, `ground.py`,
+  then `node build/land/pack.mjs <dir>` writes `render/land.data.js`, 3.3 MB).
+  `ONLY=oak,pine` bakes those kinds again. Turf, wood floor, rock and earth are
+  Poly Haven's photographs (CC0), fetched and toned by `photos.py` (run it before
+  `ground.py`); the rippled sand is `ground.py`'s own.
+- `build/landshot.html?map=&time=&wx=&q=&at=lon,lat` (static server on :8765),
+  then `__land({ dist, h, az, ground })` photographs it and `__time(n)` times it.
+
+## Under the sea (23 Dec 2026, owner's asking: cloudy, sun rays, never a black void, "how real life works")
+
+- `render/underwater.js` (`Underwater`, one in `BattleScene` as `water`, one in
+  the shipyard). The murk is added to three.js's own fog chunks when the module
+  loads (`SEA_VEIL`: loss by the metre with red going first, plus the water's
+  own light in closed form), so everything fogged takes it; `begin()`/`end()`
+  round a render switch it on and off by shared uniforms (`SEA_UNIFORMS`, plain
+  objects on purpose: three.js would copy its own kinds).
+- Water is thinned with the distance to what is looked at (`murk`), else a
+  battleship seen whole could not be seen; the yard thinner still (`show`, `least`).
+- Shafts are 24 sheets across the view (12 on light presets), depth-tested, so
+  hulls stand before them; ships overhead put them out; no sun, no shafts. The
+  same net (`seaNet`) plays on whatever faces up.
+- From below the surface is Snell's window (`uUnder` in ocean.js): sky inside
+  it, the water's reflection outside. `uUnder` also starts the fan at 1.5 m, or
+  there is a hole overhead.
+- `build/undershot.html?ship=&yaw=&pitch=&range=` shoots the yard's;
+  `build/seashot.html` with `__shot({ eye: [x,-14,z], at })` the battle's.
 
 ## Explosions (22 Dec 2026, owner's asking: war film, never cartoonish)
 
@@ -182,8 +268,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   shrinks the sheets for lighter presets (about 84 MB of texture at full).
 - `effects.js`: `explosion` (with `vel`, or 45 m up, an aeroplane's petrol),
   `impact`, `magazine` (pillar of `fuel` cards stood on end, base surge, ring,
-  secondaries), `burstRemains`, `wreckage` (heavy pieces on smoking arcs with
-  spouts where they fall; `trails.arc(..., { even: true })`), `burstLight`.
+  secondaries), `burstRemains`, `wreckage` (heavy pieces out of `debris.js`),
+  `burstLight`.
 - `build/blastshot.html?what=ship|hit|magazine|air|flak|impact|armed|deck&t=`
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
@@ -305,6 +391,29 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tankarmor.js. The Chi-Ha has four men (no loader seat; `crewRoles` counts a
   missing seat as nobody). The T-34 model's duplicate tracks (`segment2`) are
   dropped. Credits for both (and the Tiger I's) are on the Credits screen.
+
+## Coast batteries made in Blender (22 Dec 2026, owner's asking)
+
+- Merville, Longues, Katyusha, Oscarsborg, Fort Drum, Todt, Townsley and Karl are
+  models made for the game off photographs (`build/batteries/`: scripts, previews,
+  README on what is measured and what is worked out; `assets/models/batteries/*.glb`).
+  Never go back to guns built out of boxes. The flak88 and gustav are other people's.
+- `MESHOPT=<meshoptimizer 1.x index.js> node build/prepare-batteries.mjs [ids]`
+  packs them into `render/<id>Battery.data.js`: rigid pieces with two coarser cuts
+  each (0.6 pixel rule, `choose` in batteryModel.js), one colour picture and one of
+  roughness and metal. The repo's own meshoptimizer (0.22) can't thin across UV seams.
+- `render/batteryModel.js` fetches one when it is wanted (`loadBatteries`,
+  `batteryReady`), `releaseBatteries` lets the card go of it. `buildBattery` gives
+  `pending: true` until it is in; the battle and the gun park then build it again.
+- `MODELLED` in battery.js: what trains, lifts and runs back, stroke, `foot` (what
+  stands on the ground). `guns[].mouth` is the bore's frame where what recoils does
+  not lie along it (Oscarsborg goes up a slide). In battle a gun's flash comes out of
+  its model's muzzles and it recoils (`shore`, `view.fired` in game.js).
+- An emplacement's floor (`batteryApron` in scene.js) has no polygon offset, only its
+  bank: drawn forward it covered base plates a few centimetres high.
+- The claude.ai artifact has not been republished with these (about 9 MB more).
+- `build/gunpark.html?id=&yaw=&pitch=&range=&back=1&elev=` (static server on :8765)
+  shows one as the gun park does.
 
 ## 8.8 cm Flak 37 (`flak88` battery)
 
@@ -495,6 +604,71 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   a moment in sculptKit's material (paintedMaterial or texturedMaterial),
   then `build/sculptshot.html?kit=<planekit builder>&args=[false,{}]`.
 
+## D4Y Suisei made in Blender (23 Dec 2026, owner's asking)
+
+- She is a model made for the game, built like the Val: `build/suisei/`
+  (`shape.py` her lines, `build.py` her pieces, `paint.py` her 2048 skin,
+  `model.py` bake and export, `look.py` a grey look with wrong-way faces in
+  magenta; README there says what is measured and what is worked out).
+  `python build/suisei/model.py <dir> [--glb assets/models/D4Y-Suisei-blender.glb]`
+  (needs `pip install bpy pillow`, 40 s), then `node build/suisei-pack.mjs <dir>`
+  writes `suiseiModel.data.js`. The old sculpt and its script are gone.
+- `x1:` pieces packed with `fine` (flag 2) keep their picture coordinates to
+  1/16384, for a skin that fills one atlas.
+- Her legs swing about `dir`, not a plain axis; `wellL`/`wellR` are her wheel
+  wells, drawn while the legs are out (`well: true` parts). Her brakes are parts
+  hung on her inner panels (`brakeL/R`), welded in on a deck (`deckInL/R`).
+- The caps where her pieces part are dark: primer showed as specks along the
+  joints. Her supercharger intake (port only) is left out of the shading bake,
+  as both sides share one picture.
+
+## The aircraft kit made in Blender (23 Dec 2026, owner's asking)
+
+- Wildcat (now the F4F-4, six guns), Avenger, B5N, Tenzan, A5M, B4Y, Seafire,
+  Firefly, D.373, LN.401, PL.7, Re.2001/2001G and the Hornet's B-25 are models
+  made for the game: `build/airkit/` (README there: how to run it, what is
+  measured, what is worked out), packed by `build/airkit-pack.mjs` into
+  `render/<kind>Kit.data.js`, drawn by `render/kitPlane.js`. The Meshy models and
+  sculpts they replaced are gone; so are their
+  source glbs and build entries (23 Dec 2026).
+- **Every one has air brakes** (`brake*` parts on her wing, `brake` in
+  shared/aero.js), the owner's asking; on most they are flaps or invented.
+- Folded, each fits her ships' lifts and stands under their flight decks (a
+  test). To change a fold: `meta.fold` in her script, then bake again.
+- A leg's `braces` are parts of their own (`gearSL/R`, `gearUL/R`, `stay: true`),
+  each folding about its head in the wing: fixed to the leg, they came up
+  through the top of the wing as it folded. A test runs every type's gear up.
+- **The nine catapult seaplanes** (23 Dec 2026, owner's asking: Ar 196, OS2U,
+  MB.411, Loire 130, Walrus, KOR-1, Ro.43, C.XI-W, E13A) are of the kit too; their
+  sculpts and Meshy models are gone. Only the Jake has a bomb bay (as in life:
+  two inside, two under her wings); the rest drop off racks. No air brakes.
+  `kitModel(kind, { still: true })` is one on a catapult: one mesh and her
+  airscrew. `p.meet` in a kit script runs every strut and wire on until it is in
+  what it meets.
+- A kit aeroplane's material is `ownPaint`: `lighten` (ships.js) leaves it alone, or
+  a dark ship's scouts came out white.
+- **A scout must stand clear of her ship and of the other scout.** The Jake is her
+  full 11.3 m now, so `a` and `rest` were moved in seaplaneFits.js (and
+  `deep` and each ship's `run` measured again). The Warspite has one Walrus
+  (`one`): her boat cranes lie where a second would be. The two Satsumas (donotredo)
+  keep their fits, so their port Jake grazes her ship (it did before, a little less).
+- **The eleven modern types** (23 Dec 2026, owner's asking: F/A-18E, F-35C, E-2D, Rafale M,
+  Su-33, MiG-29K, Su-25, MH-60R, NH90, Ka-27, Ka-52K) are of the kit too, off `jets.py`
+  (shells, intakes, nozzles, canted fins, rotors, hatches cut in the skin). The Sketchfab
+  models they replaced, `navalAirModel.js` and their data are gone, and so are those makers'
+  credits (23 Dec 2026, owner's asking: no credit for a work that has been replaced). Real sizes; brakes only where the real one has them.
+  - A `prop` part has an `axis` and a `rate`: rotors, tail rotors, the E-2D's dome.
+    `userData.turn(a)` winds them all. Only a part named `prop*` smears into a disc.
+  - Helicopters have no wing pieces (`kitSegs`). The NH90 and Ka-52 put their legs up.
+  - Far off (under 4.5 pixels a metre, `FAR_PX` in planes.js), whole and shut up, she is drawn
+    coarse (`kitAfar`): `Flights.begin(camera, height)` must be told who is looking.
+  - Super carriers fold them below and spread them on the way to the catapult (`poseActor`);
+    what hangs under a panel folds with it (`panelAt`, `dressStores`).
+  - **Move a pylon and its row in `shared/airstores.js` moves**: the heights there are the
+    pylons' undersides. `build/storeshot.html` shows every load.
+- `kitLoadFor(kind, role, load)` says which load is drawn; a store hung on a
+  wing folds with it.
+
 ## Heavy bombers: bays, sticks, insides (Dec 2026)
 
 - Bay doors open on every machine of a formation and the bombs fall out of
@@ -655,6 +829,27 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - The title's battle is let go when a battle starts (`dropTitle` in
     `joinBattle`, main.js) and built again on the next screen that is not
     the battle (`raiseTitle` in `show`).
+- Second pass (22 Dec 2026, the owner's "can't play 10 minutes"): what grew
+  while a battle ran and what stayed after it.
+  - The recording for replays (`client/js/recording.js`) is gzipped in the
+    simulation's worker in 2 MB pieces and capped at 40 MB packed; it was held
+    as plain strings, ~22 MB a minute with twelve ships. `ReplayNet` opens a
+    piece at a time.
+  - `heldWhileBuilding` (sculpt.js): decoded hulls are let go 8 s after they
+    were last asked for. New hull modules must use it, not a cache of their own.
+  - lod.js: coarse copies carry byte normals, and a mesh whose geometry is
+    replaced (she was hit) gets new copies; before she was drawn in full for
+    good. `Plating.grow` drops the old buffer's corner numbers.
+  - A ship is not cut finer without end (`FINE_FREE`, `COARSEST` in
+    plating.js): past 150,000 triangles added, new damage is cut coarser, up to
+    twice the side. The Nagato had gone from 400k to 953k in one battle, about
+    1 MB a hit (`Plating.coarse`, which crumple.js works by). `stamps` is
+    one array for all ships, and `Walls` starts small and doubles. `worn=1` in
+    `build/damageshot.html` shows her damage at its coarsest.
+  - `BattleScene.letGo` empties a finished scene: the page's buttons
+    (`onclick`s in hud.js) hold the last `Battle`, and through it kept every
+    ship's plating until the next battle. An `img.onload` clears itself, as a
+    cached texture's handler kept the first ship it was drawn on.
 - To measure: Playwright with `--enable-precise-memory-info`, a load out put
   in `steel-currents:loadouts` (localStorage), Custom Battle, Load Outs, Load,
   `#lay-go`; `HeapProfiler.takeHeapSnapshot` and group `JSArrayBufferData`
@@ -663,34 +858,117 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
-## Hull damage: torn steel and gravity (21 Dec 2026, owner's asking)
+## Torpedoes, bombs that always burst, and hulls that snap (23 Dec 2026, owner's asking)
 
-- No hit simply deletes plating, and nothing is added to her (owner's asking,
-  21 Dec 2026, after photos of the Missouri's stove-in side and destroyers'
-  crushed bows): every fold, tongue and shred is her own plating, cut finer
-  where it bends and moved. `render/crumple.js` (`Crumple`, `view.crumple`):
-  `buckle` dishes and creases the plate round a hit (two crease families,
-  pucker, noise; armour gives less; steel within the dent's depth behind the
-  plate, a bulkhead's head under a deck, goes with it), `tear` splits the
-  plate round a hole into tongues of her own triangles (corners copied along
-  their sides, joined along their root) folded in (a shell) or up and out (a
-  burst: bombs, `blast`, `bombPen` call `holeAt(..., 'out', power)`); a
-  tongue tears no further than `tearCap` (1.8 m), and a deck or bulkhead
-  crossing the struck plate square stays (`PAR`). `crush` concertinas a bow
-  or stern (`stove` with `smash`/`dent` near an end) and `shred`s her plating
-  near the stem into sheets peeled back off hinges.
-- `Plating.densify` cuts her triangles finer round a hit (graded edge
-  splitting, conforming; sides matched by where their ends stand, as her
-  models' plates meet on corners of their own in seams, so no T-junction
-  opens). Only true fittings (`piece.fitting`) are never cut; cut corners are
-  `lock`ed so `pieces.dent` leaves them. A long sliver bends only as far as
-  its sides allow (`warpPinned(..., stiff)`, judged per position). `grow`
-  widens a 16-bit index past 65,535 corners. `cornerIds` numbers corners
-  added since it was first built (it once gave them all one number and the
-  hole-edge tidy-up ate the fine plate as a honeycomb). `islandsNow` joins
-  triangles by position, anchors on anything reaching the ring round the
-  zone (her side is strips whose middles are metres off), and drops only a
-  loose run that touches a hole's edge.
+- **Torpedoes**: every one (tubes, aircraft, homing, Kaiten) must run
+  `TORP_ARM_TIME` (1 s, `tp.run`, in the water) before it goes off. One that
+  strikes sooner does nothing and sinks (event `torpDud`). One that meets the
+  plating within `TORP_GLANCE` (20 deg of running along it, after the German
+  contact pistol) glances off and runs on (`strikeAngle`, `glanceOff`, event
+  `torpGlance`). The old 5 s rule was for ships' tubes only; it is gone.
+- **Bombs are never duds**: no timer, no arming depth on depth charges, and one
+  that a deck, a gunhouse or a wreck stops bursts there and is seen to. A dive
+  bomber's bomb is already drawn bursting, so its `bombPen` carries `dr: 1`.
+- **No length of hull stands past `BREAK_TRIM` (35 deg) in one piece**:
+  `snapIfSteep` (sim.js, `break` event with `why: 'trim'`) for the ship, and
+  `Rupture.snapPart` (rupture.js) for each piece of one already blown apart. The
+  end in the air falls back, the other goes down, neither past 35 deg.
+- `render/rupture.js`: each mounting goes with the one piece it stands on
+  (`mountsOn`); copied to every piece, guns hung in the sea by themselves.
+  `ShipView.breakHer` makes a `Rupture` too (`halves` and `stepHalves` are gone).
+  Over her weather deck (`uCutDeck`) a tear goes straight up, else her tower was
+  left hanging off the wrong piece.
+- **Fires go up and aft**: `flames.at(..., way)` takes the ship's way, `airOver`
+  never leans one toward her bow, `LEAN` is the most it leans. `view.onHer(v)`
+  puts a fire on the piece it is on, and answers false once that is under water.
+- `build/wreckshot.html?ship=&case=mag|snap|founder|both&at=&trim=&fires=1&water=`
+  (static server on :8765), then `__to(t, { az, el, dist })`.
+
+## Smooth frames, no crashes (23 Dec 2026, owner's asking: no detail given up)
+
+- Nothing a hit, a fire or a sinking asks for may be done in one frame if it
+  can take more than a few ms. The long jobs are generators, worked a slice a
+  frame, and leave exactly what doing it at once leaves (tests hold both):
+  `Plating.putting`/`layOut`, `Crumple.work`, `findSeats` (fireseats.js),
+  `ShipFall`, `pumpReplays` (nearest ship first). `BattleScene.pace()` says
+  what a frame can spare (`spare`).
+- `render/plategrid.js` (`PlateGrid`): a part's plates filed in a grid so
+  `along`, `firstPlate` and the deck lookups ask only the plates near a line.
+  Filed a stretch at a time, refiled only where she was hit (`changed`), 4
+  million triangles kept over all ships (`MOST`), the oldest let go.
+- Coarse copies (lod.js) are made on a thread of their own (`lodwork.js`,
+  turned to text and started from a Blob: it must use nothing from outside its
+  own functions). Their arrays are dropped once on the card (`onCard`), a copy
+  not drawn for 12 s is let go and made again when wanted, and `forgetLods()`
+  is called when the card loses everything.
+- `render/sent.js` (`sendUsed(attr, n)`): use it, not `needsUpdate = true`, for
+  any pool of instances: only the first n go up to the card.
+- Never call `updateMatrixWorld()` on a ship's group in a frame: it goes
+  through all she is made of. `updateWorldMatrix(true, false)` is one node.
+- What goes wrong costs itself only: a server order (`handle`), one bot captain
+  (`Room.fault`), one tick (a room closes after 30 bad ones in a row), one
+  event on the page (`onEvents` -> `drawEvents`), one frame. The server drops a
+  socket with 24 MB waiting and outlives uncaught errors. A room is never more
+  than half a second behind (`accum`): a slow device runs slow, not worse and
+  worse.
+- One thing that can't be drawn is left out (`Battle.fault`): each ship, battery,
+  shell, aeroplane, wreck and heavy in `syncEntities` has its own `try`. A type
+  with two loads whose parts did not all say so (B5N, Tenzan, B4Y, PL.7) had
+  stopped every frame while one climbed out off a deck.
+- A ship lost sight of is kept, hidden (`BattleScene.park`, `bringOut`), not
+  built again when she is sighted; what hit her meanwhile is put on her then.
+  One gone right under with no bottom to rest on is let go of (`lostUnder`,
+  `letGoOf`), her oil still coming up (`seep`). **Whatever outlives a ship must
+  not know her**: her warmed shaders (`cutWarm`, by owner, `dropWarm`), the
+  plating grids (`forgetGrids`) and the class's insides (a carrier's know the
+  first one's deck; `ShipView.empty`) each kept every sunk ship whole. 17 of 24
+  sunk: heap 1,649 -> 1,300 MB, buffers on the card 478 -> 306 MB. To find what
+  holds one: a `WeakRef` to her view, then her retainers in a heap snapshot.
+- A barrage (four ships hit a second, magazines and all): 12 -> 31 frames a
+  second, frames over 60 ms 228 -> 2. While all 24 stay afloat and are torn up,
+  the heap still creeps (~1.3 GB to ~2.0 in half an hour): it is torn plate.
+- Measured, 24 ships and heavies, same machine turn about: frames over 60 ms in
+  20 s 36 -> 2, 99th percentile 89 -> 47 ms, buffers sent 2.7 -> 1.4 MB a
+  frame; heap after 150 s of battle 2,039 -> 1,651 MB (unbuilt page, which
+  holds ~300 MB of source more than the published one).
+
+## Hull damage: crumpled steel and gravity (22 Dec 2026, owner's asking)
+
+- A hit **crumples** her and takes nothing away (owner's asking, with photos of
+  a battleship's stove-in side and two destroyers' crushed bows): a torpedo
+  drives the section in and the hole is where the plate parted and folded back.
+  Two hard rules of the owner's: **no new parts are added to the hull and none
+  is left floating**. A test measures both on every kind of hit ("a hit
+  crumples her own plating"): area within a few percent, no triangle deleted,
+  no scrap joined to her before and not after.
+- `render/sheetmetal.js` (no three.js): a sheet of steel as a cloth of springs
+  that stretches, gives for good, rucks up and rips (`strike`; `tear` never
+  closes a loop, so nothing can be cut right out of it).
+- `render/platefit.js`: `lay` puts such a sheet on her plate where she was
+  struck and works the blow out on it; `press` cuts her own triangles finer
+  there, carries each corner by what the sheet did, splits them along the
+  sheet's rips and ties back any scrap that would hang loose (`fasten`;
+  a frame inside her that only touches her side is held together too). The
+  result goes to her buffers by `Plating.put`; her insides (`Plating.inner`)
+  give way too.
+- `render/crumple.js` (`Crumple`, `view.crumple`): `blow` (shell, bomb,
+  torpedo) and `crush` (bow or stern driven back in a collision: opened on both
+  sides, then one continuous concertina field, `turn` for its normals). Both
+  answer 0 when there was nothing to bend; `holeAt` then only marks her (`miss`).
+- In a battle a blow is worked out over the next frames (`Crumple.later`, `job`,
+  `work`, driven by `pumpReplays`, one blow at a time on a ship): a torpedo's is
+  about a second's work. `laying`, `pressing`, `striking` are generators, and
+  nothing of hers is touched till `Plating.put`. Tests and tools run it at once.
+  ShipFall waits while one is in hand.
+- Memory: `Adding.weld` makes corners that are alike one, and `Plating.seats`
+  puts new corners where an earlier hit's, no longer used, were. Without the two
+  a wrecked Fletcher held 200 MB of hull (54 with them). `Bent.touches` turns
+  away what a blow can't move, nine in ten of what is near.
+- A hole in `view.holes` no longer cuts her in the shader (`open`/`show`,
+  weight 0 in shellholes.js): it is the list of where she is open, for
+  darkness inside, fires and replays. The deleting ways (`Plating.punch`,
+  `tear`) are left only for Monster One's bites, which carry the piece off, and
+  for a GPU with no marks.
 - `render/shipfall.js` (`ShipFall`, `view.fall`): what stands on nothing falls.
   Her upperworks (plating above `deckY - 0.8`) are laid out in 0.6 m cells
   (`CELL`) from her plating as built (`before()` snapshots it at the first
@@ -704,13 +982,62 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   friction, sleep, a dent and kink on landing, over the side and down). Cards
   and merged fittings ride the cell under them (`riding`), cut edges left
   hanging off nothing go (`orphans`, `Walls.hideWhere`); `extend` files
-  triangles `densify` added into the cells laid out before.
+  triangles `Plating.put` added into the cells laid out before.
   Secondary and AA mountings whose deck went fall too (`dropObject`). The look
   runs a little each frame (`BUDGET` 2.5 ms, `due()`), `SETTLE` s after hits.
 - `build/damageshot.html?ship=&case=tower|slab|shells|bomb|torp|bow|side|all&t=`
-  (static server on :8765; `az`, `el`, `dist`, `tx`, `tz`, `ty`, `cuty`,
+  (static server on :8765; `az`, `el`, `dist`, `tx`, `tz`, `ty`, `sea`, `cuty`,
   `band`, `bz`, `sz` and `which=123` for `side`, `probe=1` for timings)
   shoots a hit ship after `t` seconds.
+
+## Atomic bursts (23 Dec 2026, owner's asking: film-real, land and sea, no lag)
+
+- `render/nukevolume.js` (`NukeVolumes`): the cloud is one ray-marched volume,
+  never puffs, billboards or mist cards. `shapeOf(t, land)` (plain JS, metres of
+  a B-29's bomb, scaled by `k`) is the whole story over time: on land a fireball
+  that rolls up into a mushroom with its condensation cap, stem and dust skirt;
+  at sea Crossroads Baker (condensation dome, hollow white column, cauliflower
+  head, base surge rolling out over the ships). A test holds that no part of it
+  ever jumps. `MUSHROOM_LIFE` is how long it stands.
+- Kept cheap, and keep it so: marched off to one side at the preset's own fixed
+  size (`GRADES`, `gradeFor(particles)`; screen size costs nothing), only in
+  the burst's rectangle, half the pixels a frame, the rest carried over from the
+  last (`resolve`). One layer laid in from afar, two or three when the eye is
+  near or in it (ships stand in the mist by `gl_FragDepth`). `pace()` cuts the
+  size, to 0.55 at least, when frames run slow, which looks softer. The noise is
+  baked on the card, and again after a lost context.
+- `render/nuke.js` (`Nukes`) keeps the shock front, the lent lights and the
+  jolt. `prepare(renderer, camera, { wind, off })` must run each frame before
+  the scene is drawn. `fireOn` lays the fire's light on the sea (`uNukeAt`,
+  `uNukeTint` in ocean.js).
+- `build/nukeshot.html?time=&wx=&sea=&q=&ships=&map=islands` (static server on
+  :8765), then `__nuke({ t, land, k, dist, h })` photographs one and
+  `__cost(n)` times it. In a headless browser `pace()` is at its floor soon.
+
+## Fires and flying wreckage (22 Dec 2026, owner's asking: realistic, never cartoonish)
+
+- Fires are film too: kind 3 in `build/explosion-sim.c` is a pool of oil
+  burning (N=160 wanted: at 64 the flames come out blocky; about an hour on 3
+  cores), folded into a 5 s loop. `ONLY=fire RAW=<dir> node
+  build/prepare-explosions.mjs` packs `<dir>/F3` into
+  `render/fireFilm.data.js`, loaded with the explosions' film (`loadFilm`).
+- `render/flames.js` (`Flames`): up to three cards of the film a fire, each at
+  its own place in the loop, run as the root of its size and leant by the
+  wind; smoke puffs off its head (the `fuel` film's soot), laid by how far the
+  last has climbed so no gap shows, lit by the sun and from beneath by the
+  fire, more by night (`dark`); embers; two of the effects' lights shared by
+  all that burns (`holdLight`). `at(key, x, y, z, heat, span)` every frame.
+- `fireseats.js`: fires stand on her decks, and first come out of the holes
+  torn in her over the burning compartment (`holeSeats`).
+- `render/debris.js` (`Debris`, one pool, `effects.pieces`): seven shapes of torn
+  plate, beam, pipe and rail, each flown as steel: drag square to its face over
+  its thickness, so thin plate is stopped and flutters and a beam goes on.
+  Mostly small, mostly cold; a few trail smoke. Splash by size, or skid and
+  lie on a deck or the ground, then cleared. `burst(x, y, z, power, up, burn)`.
+- `render/shards.js` (`Shards`): the splinters, small bent sheets lit by the
+  sun, all in the vertex shader. No flat sprites for either.
+- `build/blastshot.html?what=fire&fires=x,y,z,span,heat;...&wx=&night=1&ship=`
+  photographs fires; the other `what`s show the wreckage.
 
 ## Missile launches (22 Dec 2026, owner's asking)
 
@@ -745,10 +1072,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   **A new load or type needs its row**: a test asks for one station a round.
 - Wire, to both sides: `ld` her load, `rg` what has gone by kind
   (`rackFired`), `sk` a Ka-27's own missile, `bo` weapons bay open.
-- F-35C: her bays are cut out of the model's belly at load (`cutBays`); the
-  doors are parts on `trim.bay`; a missile inside waits `BAY_OPEN` (0.7 s,
-  `p.bayMsl`, `stepBay`) for them. The Rafale's moulded-on weapons are taken
-  off at load (`MOULDED`). No model data is changed.
+- F-35C: her bays' doors are parts on `trim.bay`; a missile inside waits
+  `BAY_OPEN` (0.7 s, `p.bayMsl`, `stepBay`) for them. The Ka-27's two torpedoes
+  lie in her belly bay; her missiles ride on arms (`ARMS` in airStores.js).
 - `build/storeshot.html?type=&loads=&bay=1&fired={"aim9":1}` (static server on
   :8765) lays every load side by side.
 
@@ -979,8 +1305,91 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `npm test` takes well over an hour; run it in the background with output
   streamed to a file (`node --max-old-space-size=6144 test/run.js > log 2>&1`),
   not through a pipe. Quick checks of one module are better while working.
-- Known failing before the Steel Scraps work was added, not yet investigated:
-  the Hōshō's B4Ys not bombing. (The Tone flak arc is fixed.)
+- Memory: one test process reaches ~6 GB, so on a 16 GB machine run at most
+  two at once (`SLICE=k/n`, `ONLY='name||name'`).
+- 22 Dec 2026, eighteen long-failing checks put right. What was the game's:
+  - Soot (`sooted` in pieces.js) darkens a ship's own paint, kept from the
+    first mark. Written as so much of white it was lighter than any remade
+    hull, so fires and bursts never blackened them.
+  - `hull.funnels` still held the old models' places on nineteen ships, so
+    their smoke rose out of thin air. **A ship given a new model needs her
+    funnels measured again**; the test builds every ship and looks.
+  - A turret asked for a bearing in its blind arc keeps to the stop it is on
+    the side of (`stopFor` in sim.js); it swung right round on a hair of helm.
+  - `build/pack-data.mjs` packs strings with a mark before their base64
+    (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
+  - Fighters too broad to stand two abreast in a hangar stand in line down it.
+  - The Scharnhorst's port bank has its own `launch`, off the model.
+- Still failing after that (33, full suite 22 Dec 2026; every one failed the same
+  before it, none looked into):
+  - a bomb can be followed down the way a salvo can
+  - a flight shot down is reported once, not twice
+  - a full deckload goes up one aeroplane at a time, each going straight for
+    the enemy
+  - a hole under a mounting: it goes down through the deck, and a hole
+    elsewhere leaves it be
+  - a mounting only fires on a bearing it can train to
+  - a pilot with nothing left to drop and no way home goes into the ship
+  - a scout whose work is done comes down beside her ship, is craned aboard,
+    and goes out again rearmed
+  - a ship brings less to bear ahead than she does on the beam
+  - a ship drawn as a stand-in is built again as herself once her hull is in,
+    unless she is marked
+  - a ship fights herself while her captain cons her
+  - a squadron's holes go out on the wire and come back
+  - an aeroplane answers her controls the way her size and weight say
+  - an aeroplane points where she is going, and a little above it
+  - an aeroplane rolls right over, flies on her back and goes over the top
+  - cutting a ship's plating up leaves her still painted
+  - every ship is built out of pieces that can be found again
+  - every ship with tubes is seen firing them: each fish fits its own tube and
+    goes into the sea
+  - from outside her you never see her insides
+  - her own white water meets her waterline, and none is made where the sea
+    has fallen away from her
+  - her upperworks have an inside, with a bridge in it
+  - nothing on the Iowa stands out over her side
+  - the Hornet's runway is flat from end to end, with her B-25s ranged on it
+    aft
+  - the Iowa superfires off her deck, not off a barbette
+  - the Iowa's, the Montana's, the Maine's and the Midway's bottoms are one
+    skin joined to their sides: no plate's edge left open across them, no step
+    in their keels
+  - the Japanese ships are built the same on both sides
+  - the Scharnhorst has her armour and her insides fitted inside her plating
+  - the Scharnhorst's gunhouses and tubes clear her superstructure wherever
+    they train
+  - the arsenal says what the gun will go through, and shows where it is
+  - the cockpit says what happened, not what was hoped
+  - the damage board is drawn on her own lines, not on a box
+  - the fish her model throws out of her tubes go into the sea where the
+    simulation's go in
+  - there is no stick drawn on the glass: a drag aims her, left for left and
+    up for up
+  - what is hung on a ship after her weld is welded too, and nothing on screen
+    changes
+- 23 Dec 2026, full suite again: the same ones fail, and one more since the new
+  sea (6c628b52): "shells fired at a stationary target land on it" (11 hits,
+  the check wants more). "a strike gets through and drops what it is carrying"
+  fails now and then by chance (its dice are not fixed).
+- 23 Dec 2026, full suite after the smooth frames work and the new islands
+  (1,131 pass, 37 fail): four not listed above, the same on the Render branch
+  without that work. "fires burn her down, the sea comes in, and repair fights
+  both" and "the Borgia's 152 mm land on a stationary target" fail every time;
+  "an eighty-eight hurts only what its rounds burst near..." and "the Hood's UP
+  lays mines..." by which checks ran before them.
+- 23 Dec 2026, full suite after the torpedo, snapping and fires work (1,136 pass,
+  37 fail): the same ones. "an American float plane with no crane left..." and
+  "the Hyuga's rocket launchers train..." failed once and passed run again in the
+  same order: their dice are not fixed. "a magazine blows her apart" passes now.
+  Two processes at once, not three: three were killed for memory.
+- 23 Dec 2026, full suite after the modern aircraft were modelled (1,135 pass, 36 fail): nothing
+  fails that is not listed above.
+- The container is restarted when a session goes idle, and a background suite is
+  lost with it: run it in small slices that each leave a mark when done, and
+  stay with it.
+- A check that is `async` must be `await check(...)`, or it is called ok before
+  it is done and takes the whole run down when it fails.
 
 ## Open items for the user
 
@@ -1855,9 +2264,28 @@ The recipe, per ship:
   stands at. Her four mounted 0.5 in are split the usual way.
 - Her screws are 1.3 m in radius: her plating is 1.4 m from the shaft (the
   model's 2 m ones cut into her; owner's asking). A test holds them clear.
-- Her Fokker C.XI-W (`cxiw`) is off the same file: `build/prepare-fokker.mjs`
-  writes `cxiwModel.data.js`; `cxiwKit` in planekit.js is the damage board's.
+- Her Fokker C.XI-W (`cxiw`) is one of the Blender seaplanes (see The aircraft
+  kit); the one drawn off this file is gone.
 - No radar, sonar, tubes or secondary battery, as she was.
+
+## Escort carriers Casablanca and Bogue, and the mark (23 Dec 2026, owner's asking)
+
+- `casablanca` (CVE-55) and `bogue` (CVE-9) are models made for the game in Blender:
+  `build/cve/` (README there: how to build them, what is measured, what is worked
+  out), cut by `build/prepare-{casablanca,bogue}-hull.mjs`, drawn by carrier.js.
+  Unthinned (~400,000 triangles drawn, fewer than the Ranger). Nothing stands on the
+  flight deck in the model: whatever is over it inside its outline is carved off
+  (the island stands outboard of its edge).
+- Each mounting's seat and trunnions are on its node in the .glb. After moving a gun:
+  copy seats into ships.js, survey arcs, hitboxes.
+- `hangar.open: true` (carrier.js) cuts the hangar's deckhead away under the lifts, so
+  they are seen going right down. Other carriers keep their lid.
+- `build/brand.mjs` marks a model as the game's own **in its files only** (the
+  owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
+  tail bytes, `userData.brand`. `brand: true` in a kriss-hull config does it for the
+  data; run it by hand on a new .glb. On these two and the De Ruyter; a test asks.
+- `build/file-mesh.mjs` files a mesh in blocks for raycasts (same answers):
+  `survey-arcs.mjs` takes ~6 s a gun with it, where it took minutes.
 
 ## Catapults (21 Dec 2026, owner's asking)
 

@@ -312,6 +312,15 @@ export function topAt(H, x, z) {
   return G.at[q + 1] > G.at[q] ? G.y0 + G.runs[G.at[q + 1] - 1] * Y_STEP : -Infinity;
 }
 
+/** Whether there is steel of her at a point of the model's frame. */
+export function solidAt(G, x, y, z) {
+  const i = Math.floor((x - G.x0) / G.cell), k = Math.floor((z - G.z0) / G.cell);
+  if (i < 0 || k < 0 || i >= G.nx || k >= G.nz) return false;
+  const q = k * G.nx + i, v = (y - G.y0) / Y_STEP;
+  for (let j = G.at[q]; j < G.at[q + 1]; j += 2) if (G.runs[j] <= v && G.runs[j + 1] >= v) return true;
+  return false;
+}
+
 /**
  * A world point in the frame of a ship lying at `P` ({ x, y, z, h, p, r }: the
  * renderer's position, heading, pitch and roll, turned in that order).

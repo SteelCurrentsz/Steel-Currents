@@ -1,0 +1,126 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// An atomic burst at a moment, in the battle's own scene: for looking at the
+// cloud (render/nukevolume.js, nuke.js). Static server on :8765.
+//   ?time=day|dawn|dusk|night &wx= &sea= &q=low|medium|high|ultra|ultraLite|potato
+//   &ships=fletcher &map=islands (a land burst on a real island)
+// Then window.__nuke({ t, land, k, dist, h, off, at, fov, frames }) draws it
+// `t` seconds after it went off, `dist` metres from the eye, the eye `h` up
+// and `at` metres up it looked at; `off` turns the eye round it, degrees.
+// window.__cost(n) times n frames of it, and n with it hidden.
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+try {
+  const q = new URL(location).searchParams;
+  const { BattleScene } = await import('/client/js/render/scene.js');
+  const ships = await import('/client/js/render/ships.js');
+  const { generateWorld } = await import('/shared/world.js');
+  const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const ids = (q.get('ships') || 'fletcher').split(',').filter((s) => s && s !== 'none');
+  if (ships.loadShips) await ships.loadShips(ids);
+  const world = generateWorld(4242, q.get('map') || 'open_ocean', q.get('time') || 'day', 16000, null);
+  world.time = q.get('time') || 'day';
+  world.weather = q.get('wx') || 'sunny';
+  world.sea = parseFloat(q.get('sea') || '2');
+  if (!q.get('map')) { world.islands = []; world.land = []; }
+  window.__world = world;
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(parseFloat(q.get('pr') || '1'));
+  renderer.setSize(W, H);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  document.body.appendChild(renderer.domElement);
+  const sc = new BattleScene(renderer, world, q.get('q') || 'medium');
+  sc.resize(W, H);
+  const speed = parseFloat(q.get('speed') || '16'), turn = parseFloat(q.get('turn') || '0') * Math.PI / 180;
+  const list = ids.map((id, i) => {
+    const v = sc.makeShipView(id, 0, i === 0);
+    sc.shipViews.set(i, v);
+    return { v, id, x: i * 260, z: i * -140, h: 0, cls: SHIP_CLASSES[id] };
+  });
+  window.__sc = sc; for (const l of list) if (l.v.marker) l.v.marker.visible = false; window.__list = list; window.__THREE = THREE;
+  let clock = parseFloat(q.get('t0') || '100');
+  const pose = (s) => {
+    const a = sc.ocean.attitude(s.x, s.z, s.h, s.cls.hull.length, s.cls.hull.beam);
+    const g = s.v.group;
+    g.position.set(s.x, a.heave - 1, s.z);
+    g.rotation.order = 'YXZ';
+    g.rotation.set(a.pitch * 0.5, s.h, a.roll * 0.4);
+  };
+  const step = (dt, full) => {
+    clock += dt;
+    sc.ocean.clock = clock;
+    for (const s of list) {
+      s.h += turn * dt;
+      s.x += Math.sin(s.h) * speed * dt; s.z += Math.cos(s.h) * speed * dt;
+      if (speed > 0.5) s.v.wake.update(dt, s.x, s.z, s.h, speed); else s.v.wake.stop(dt);
+      s.v.speed = speed;
+    }
+    if (full) { sc.ocean.setTime(clock); for (const s of list) pose(s); sc.update(dt); }
+  };
+  window.__step = step;
+  const T = parseFloat(q.get('run') || '60');
+  for (let i = 0; i < T * 10; i++) step(0.1, false);
+  const place = (o) => {
+    const s = list[0] || { x: 0, z: 0, h: 0 };
+    const cam = sc.camera;
+    const R = (x, z) => [s.x + Math.cos(s.h) * x + Math.sin(s.h) * z, s.z - Math.sin(s.h) * x + Math.cos(s.h) * z];
+    cam.fov = o.fov || 58;
+    if (o.eye) {
+      const [ex, ez] = R(o.eye[0], o.eye[2]), [ax, az] = R(o.at[0], o.at[2]);
+      cam.position.set(ex, o.eye[1], ez); cam.lookAt(ax, o.at[1], az);
+    } else {
+      const az = (o.az ?? 150) * Math.PI / 180, el = (o.el ?? 20) * Math.PI / 180, d = o.dist || 200;
+      const [tx, tz] = R(o.tx || 0, o.tz || 0);
+      const ty = o.ty ?? 6;
+      const a = s.h + az;
+      cam.position.set(tx + Math.sin(a) * Math.cos(el) * d, ty + Math.sin(el) * d, tz + Math.cos(a) * Math.cos(el) * d);
+      cam.lookAt(tx, ty, tz);
+    }
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  };
+  // Under the sea when the eye is, as the game decides it (Game.render).
+  const wet = () => {
+    const c = sc.camera.position, s = list[0] || { x: 0, z: 0 };
+    sc.setUnderwater(c.y < sc.ocean.heightAt(c.x, c.z) - 0.2, Math.hypot(c.x - s.x, c.y, c.z - s.z));
+  };
+  const { groundHeight } = await import('/shared/world.js');
+  window.__nuke = (o) => {
+    for (const n of [...sc.nukes.live]) sc.nukes.drop(n);
+    sc.nukes.live.length = 0; sc.ocean.bursts = []; sc.ocean.syncBursts();
+    const s = list[0] || { x: 0, z: 0 }, d = o.dist ?? 6000, a = (o.off || 0) * Math.PI / 180;
+    let x = s.x, z = s.z + (o.gap ?? d - 250), y = 0;
+    if (q.get('map') && o.land) { const is = world.islands[o.isle || 0]; x = is.x; z = is.z; y = groundHeight(world, x, z); }
+    const t0 = clock - o.t;
+    sc.nukes.add(x, y, z, !!o.land, t0, o.k || 1);
+    if (!o.land) sc.ocean.addBurst(x, z, t0, o.k || 1);
+    const cam = sc.camera;
+    cam.fov = o.fov || 58; cam.updateProjectionMatrix();
+    cam.position.set(x - 60 - Math.sin(a) * d, o.h ?? 40, z - Math.cos(a) * d);
+    cam.lookAt(x, o.at ?? 1300, z); cam.updateMatrixWorld(true);
+    // Held at the moment, for the picture to settle as it does in the game.
+    sc.ocean.setTime(clock); for (const l of list) pose(l);
+    for (let i = 0; i < (o.frames ?? 10); i++) { sc.nukes.live[0].t0 = t0 + 0.0; sc.update(i ? 0 : 1 / 30); sc.render(); }
+    return true;
+  };
+  window.__cost = (n = 4) => {
+    const gl = renderer.getContext(), px = new Uint8Array(4), run = () => {
+      const a = performance.now();
+      for (let i = 0; i < n; i++) { sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+      return (performance.now() - a) / n;
+    };
+    const on = run(), live = sc.nukes.live;
+    for (const l of live) l.vol.lay.visible = l.vol.glow.visible = false;
+    sc.nukes.live = [];
+    const without = run();
+    sc.nukes.live = live;
+    return { with: on, without };
+  };
+  await new Promise((r) => setTimeout(r, 300));
+  window.__ready = true;
+} catch (e) {
+  window.__err = String(e && e.stack || e);
+  window.__ready = true;
+}
+</script></body></html>

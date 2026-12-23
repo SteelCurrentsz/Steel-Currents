@@ -8,6 +8,8 @@ import { TitleScene, titleSceneId } from './menu.js';
 import { ShipyardScene, hullSheet, armsSheet } from './shipyard.js';
 import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } from './render/ships.js';
 import { paintGateHulls } from './gatehulls.js';
+import { batteryReady, loadBatteries } from './render/batteryModel.js';
+import { loadLand } from './render/land.js';
 import { BatteryScene, mountingSheet, ordnanceSheet, tankSheet } from './battery.js';
 import { BomberScene } from './bomberyard.js';
 import { BATTERIES, BATTERY_ORDER, TANK_ORDER, TANKS, tankRoom } from '../../shared/batteries.js';
@@ -29,7 +31,7 @@ import { audio } from './audio.js';
 import * as account from './account.js';
 import { getSettings, setSettings, currentQuality } from './settings.js';
 import { setCullPixels } from './render/pixelcull.js';
-import { setLodPx } from './render/lod.js';
+import { setLodPx, forgetLods } from './render/lod.js';
 import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
@@ -411,7 +413,10 @@ const PLANE_PATIENCE = 45000;
       ar: getSettings().arcadeRadar === true,
     });
     const need = fleetOf(m);
-    if (fleetReady(need)) return go();
+    // The guns ashore are waited for with the hulls, and no longer than they
+    // are: one that is late stands up when its model lands.
+    const shore = [...(m.allyGuns || []), ...(m.enemyGuns || [])].filter((id) => typeof id === 'string');
+    if (fleetReady(need) && shore.every(batteryReady)) return go();
     boot.show('Bringing up the fleet');
     let settled = false;
     const sail = () => {
@@ -436,7 +441,9 @@ const PLANE_PATIENCE = 45000;
     // Her own hull first: it is the one the captain is looking at, and on a
     // slow line it should not be sharing it with seven others.
     const own = m.classId ? loadShips([m.classId]).catch(() => {}) : Promise.resolve();
-    const ships = own.then(() => loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of))))
+    const ships = own.then(() => Promise.all([loadBatteries(shore).catch(() => {}),
+      loadLand(currentQuality().particles < 1 ? 0.5 : 1),
+      loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of)))]))
       .catch((e) => { console.warn('Steel Currents: some hulls would not load', e); });
     // The aircraft: no battle goes without them.
     loadShips([]).then(() => {
@@ -558,6 +565,7 @@ function watchContext(c) {
   c.addEventListener('webglcontextlost', (e) => {
     // Without this the context is never restored.
     e.preventDefault();
+    forgetLods();
     letGoBoards();
     goSafe();
     // Dropped with Ultra on and being checked: it was too much for it.
@@ -2702,11 +2710,17 @@ function joinBattle(m, replay = null, link = net) {
 
 let lastResult = null;
 
-function startReplay() {
-  const rec = net.recording;
-  if (!rec || !rec.frames.length) { toast('There is nothing recorded to replay.'); return; }
+let replayAsked = false;
+async function startReplay() {
+  if (replayAsked) return;
+  replayAsked = true;
+  // Asked for in the press itself: a browser gives the whole screen to nothing later.
+  if (net.recording) fullscreen.enterBattleView(document.documentElement);
+  let rec = null;
+  try { rec = await net.finishRecording(); } finally { replayAsked = false; }
+  if (current !== 'result') return;
+  if (!rec || !rec.marks.length) { toast('There is nothing recorded to replay.'); return; }
   const replay = new ReplayNet(rec);
-  fullscreen.enterBattleView(document.documentElement);
   boot.hold('Setting the scene', () => joinBattle(rec.joined, replay));
   if (rec.full) toast('The recording ran out of room before the end of the battle.');
 }
@@ -2750,7 +2764,7 @@ function endBattle(result) {
   // The replay is offered whenever there is a battle on record to play,
   // whether it was fought to a finish or left half way.
   const replayKey = document.getElementById('result-replay');
-  const recorded = !wasMp && !!(net.recording && net.recording.frames.length);
+  const recorded = !wasMp && !!net.recording;
   if (replayKey) replayKey.hidden = !recorded;
   if (wasMp && !(result && result.roster)) { show('mp'); mpUi.open(); return; }
   if (!(result && result.roster) && recorded) {
@@ -2908,8 +2922,9 @@ function drawFrame(dt) {
       if (mode && !battle.scene.ultra) ultraFailed();
       else if (mode) startUltraCheck('battle');
     }
-    battle.update(dt);
-    battle.render();
+    // A step that goes wrong is still followed by a picture of the battle: the
+    // frame's own error is told of in frame().
+    try { battle.update(dt); } finally { battle?.render(); }
     feedUltraCheck('battle', frameInterval);
   } else if (current === 'map') {
     // The chart is a 2D canvas that repaints only when something moves, so the

@@ -68,12 +68,12 @@ function curls() {
 }
 
 /** Everything the shaders read of the film; `ready` once it has all come. */
-const film = { u: null, meta: null, ready: false, loading: null, queue: [] };
+export const film = { u: null, meta: null, ready: false, loading: null, queue: [] };
 
-function filmUniforms() {
+export function filmUniforms() {
   if (film.u) return film.u;
   film.u = { uCurl: { value: curls() } };
-  for (const k of KINDS) {
+  for (const k of [...KINDS, 'fire']) {
     film.u[`${k}A`] = { value: blank(0, 0, 0) };
     film.u[`${k}B`] = { value: blank(128, 128, 128) };
     film.u[`${k}M`] = { value: blank(128, 128, 128) };
@@ -90,39 +90,42 @@ export const filmScale = (q) => (q.particles >= 1.3 ? 1 : q.particles >= 1 ? 0.7
  * graphics card one a frame (see pump), before anything has gone off, so the
  * first shot of a battle is not the one that waits for them.
  */
-function loadFilm(scale) {
+export function loadFilm(scale) {
   if (film.loading || typeof Image === 'undefined' || typeof document === 'undefined') return;
-  film.loading = import('./explosionFilm.data.js').then(async ({ FILM, SHEETS }) => {
+  const fetch = async (from, kinds) => {
+    const { FILM, SHEETS } = await from;
     const u = filmUniforms();
-    const jobs = [];
-    for (const k of KINDS) for (const s of ['a', 'b', 'm']) {
-      jobs.push((async () => {
-        const img = new Image();
-        img.src = SHEETS[k][s];
-        await img.decode();
-        let src = img;
-        if (scale < 1 && s !== 'm') {
-          src = document.createElement('canvas');
-          src.width = Math.round(img.width * scale);
-          src.height = Math.round(img.height * scale);
-          src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-        }
-        const t = new THREE.Texture(src);
-        t.colorSpace = THREE.NoColorSpace;
-        t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-        t.magFilter = THREE.LinearFilter;
-        t.generateMipmaps = s !== 'm';
-        t.needsUpdate = true;
-        film.queue.push([u[`${k}${s.toUpperCase()}`], t]);
-      })());
-    }
-    await Promise.all(jobs);
-    film.meta = FILM;
-    film.queue.push(null);
-  }).catch((e) => { console.warn('explosion film', e); });
+    await Promise.all(kinds.flatMap((k) => ['a', 'b', 'm'].map(async (s) => {
+      const img = new Image();
+      img.src = SHEETS[k][s];
+      await img.decode();
+      let src = img;
+      if (scale < 1 && s !== 'm') {
+        src = document.createElement('canvas');
+        src.width = Math.round(img.width * scale);
+        src.height = Math.round(img.height * scale);
+        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
+      }
+      const t = new THREE.Texture(src);
+      t.colorSpace = THREE.NoColorSpace;
+      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = s !== 'm';
+      t.needsUpdate = true;
+      film.queue.push([u[`${k}${s.toUpperCase()}`], t]);
+    })));
+    return FILM;
+  };
+  // The blasts', and the fire's (see flames.js).
+  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), KINDS), fetch(import('./fireFilm.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
+    .then(([a, b]) => {
+      film.meta = { ...a, kinds: { ...a.kinds, ...b.kinds } };
+      film.queue.push(null);
+    }).catch((e) => { console.warn('explosion film', e); });
 }
 
-function pump() {
+/** Hand the card the next sheet, if one is waiting. */
+export function pump() {
   if (!film.queue.length) return;
   const q = film.queue.shift();
   if (q === null) { film.ready = true; return; }
@@ -131,6 +134,16 @@ function pump() {
 }
 
 // ---- the cards ---------------------------------------------------------------
+
+/**
+ * What burning gas looks like on film, by how bright it is: a dull red where
+ * it is going out or seen through soot, orange, and white only at its hottest.
+ */
+export const FIRE_LIGHT = /* glsl */`
+vec3 fireLight(float e) {
+  return vec3(e, pow(e, 1.42) * 0.36, pow(e, 2.1) * 0.075);
+}
+`;
 
 const VERT = /* glsl */`
 attribute vec4 iP;   // where its middle is, and the frame it is on
@@ -228,12 +241,7 @@ vec4 sheet(int s, vec2 at, vec2 dx, vec2 dy) {
   if (k < 1.5) return s == 0 ? textureGrad(fuelA, at, dx, dy) : s == 1 ? textureGrad(fuelB, at, dx, dy) : textureGrad(fuelM, at, dx, dy);
   return s == 0 ? textureGrad(airA, at, dx, dy) : s == 1 ? textureGrad(airB, at, dx, dy) : textureGrad(airM, at, dx, dy);
 }
-// What burning gas looks like on film, by how bright it is: a dull red where
-// it is going out or seen through soot, orange, and white only at its hottest.
-vec3 fireLight(float e) {
-  return vec3(e, pow(e, 1.42) * 0.36, pow(e, 2.1) * 0.075);
-}
-
+${FIRE_LIGHT}
 void main() {
   #include <logdepthbuf_fragment>
   float keep = vA.z;
@@ -346,6 +354,29 @@ void main() {
 const rand = (a, b) => a + Math.random() * (b - a);
 const PI = Math.PI;
 
+/** The sun and sky `o`'s scene is lit by now, put in its material, so smoke and ships agree. */
+export function litBy(o) {
+  // Looked for again now and then until it is there: a scene may be lit late.
+  if (!o.lamps || (!o.lamps.sun && (o.looked = (o.looked || 0) + 1) % 60 === 0)) {
+    o.lamps = { sun: null, hemi: null };
+    o.scene.traverse?.((l) => {
+      if (l.isDirectionalLight && (!o.lamps.sun || l.intensity > o.lamps.sun.intensity)) o.lamps.sun = l;
+      if (!o.lamps.hemi && l.isHemisphereLight) o.lamps.hemi = l;
+    });
+  }
+  const u = o.mat.uniforms, { sun, hemi } = o.lamps;
+  if (sun) {
+    u.uSunDir.value.copy(sun.position);
+    if (sun.target) u.uSunDir.value.sub(sun.target.position);
+    u.uSunDir.value.normalize();
+    u.uSun.value.copy(sun.color).multiplyScalar(sun.intensity / PI * 1.5);
+  }
+  if (hemi) {
+    u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / PI);
+    u.uGround.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / PI);
+  }
+}
+
 /** One pool of blasts, from a stick of bombs down to a burning drum going up. */
 export class ExplosionSystem {
   constructor(scene, { slots = CARDS, film: scale = 1 } = {}) {
@@ -399,28 +430,7 @@ export class ExplosionSystem {
     loadFilm(scale);
   }
 
-  /** The sun and sky the scene is lit by now, so smoke and ships agree. */
-  light() {
-    // Looked for again now and then until it is there: a scene may be lit late.
-    if (!this.lamps || (!this.lamps.sun && (this.looked = (this.looked || 0) + 1) % 60 === 0)) {
-      this.lamps = { sun: null, hemi: null };
-      this.scene.traverse?.((o) => {
-        if (o.isDirectionalLight && (!this.lamps.sun || o.intensity > this.lamps.sun.intensity)) this.lamps.sun = o;
-        if (!this.lamps.hemi && o.isHemisphereLight) this.lamps.hemi = o;
-      });
-    }
-    const u = this.mat.uniforms, { sun, hemi } = this.lamps;
-    if (sun) {
-      u.uSunDir.value.copy(sun.position);
-      if (sun.target) u.uSunDir.value.sub(sun.target.position);
-      u.uSunDir.value.normalize();
-      u.uSun.value.copy(sun.color).multiplyScalar(sun.intensity / PI * 1.5);
-    }
-    if (hemi) {
-      u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / PI);
-      u.uGround.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / PI);
-    }
-  }
+  light() { litBy(this); }
 
   /**
    * One card: a film, playing.

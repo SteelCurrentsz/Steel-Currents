@@ -74,12 +74,12 @@ export const BATTERIES = {
     place: 'Merville-Franceville, Normandy',
     piece: '10 cm leFH 14/19(t)',
     caliber: 100, bore: '100 mm', barrels: 1,
-    calibers: 19,
+    calibers: 24,
     // A field howitzer laid on the beaches and the ships off them. No
   // anti-aircraft laying gear and nothing like the ceiling for it.
     targets: 'ships',
     traverse: 60,
-    mount: 'Split-trail carriage',
+    mount: 'Box-trail carriage',
     armour: 4,
     weight: 1.5, reload: 7.5, range: 9970,
     crew: 6, span: 7,
@@ -151,9 +151,9 @@ export const BATTERIES = {
   drum: {
     name: 'Fort Drum',
     place: 'El Fraile Island, Manila Bay',
-    piece: '14"/50 M1909 twin turret',
+    piece: '14"/40 M1909 twin turret',
     caliber: 356, bore: '14 in', barrels: 2,
-    calibers: 50,
+    calibers: 40,
     // Ships. A battleship turret does not train fast enough for anything else.
     targets: 'ships',
     traverse: 360,
@@ -184,13 +184,13 @@ export const BATTERIES = {
   townsley: {
     name: 'Battery Townsley & Battery Davis',
     place: 'Marin Headlands and Fort Funston, San Francisco',
-    piece: '16"/50 M1919 on barbette carriage',
+    piece: '16"/50 Mark II on barbette carriage',
     caliber: 406, bore: '16 in', barrels: 2,
     calibers: 50,
     // Ships, and only ships: the elevation stops well short of the sky.
     targets: 'ships',
     traverse: 145,
-    mount: 'Barbette carriage M1919',
+    mount: 'Barbette carriage M4',
     armour: 0,
     weight: 400, reload: 60, range: 41150,
     crew: 70, span: 36,

@@ -62,6 +62,7 @@ export const AERO = {
     // into a roll rate out of her own span and her own speed. `gLimit` is the
     // limit load factor her structure was stressed to.
     helix: 0.085, gLimit: 6.0,
+    brake: 0.085,
   },
   // The Hellcat that replaced her: two thousand horsepower, half as heavy
   // again, faster than a Zero everywhere and as strong as the Grumman Iron
@@ -80,6 +81,7 @@ export const AERO = {
     mass: 3200, wing: 22.5, span: 11.23, clMax: 1.45, cd0: 0.0215,
     thrust: 17500, vMax: 160, name: 'Seafire L.III',
     helix: 0.090, gLimit: 7.5,
+    brake: 0.085,
   },
   // The Illustrious's fighter, the Vought Corsair II: two thousand
   // horsepower on the biggest airscrew of any fighter of the war, her wings
@@ -101,6 +103,7 @@ export const AERO = {
     mass: 6360, wing: 30.5, span: 13.56, clMax: 1.75, cd0: 0.0260,
     thrust: 21000, vMax: 141, name: 'Firefly F.I',
     helix: 0.072, gLimit: 6.0,
+    brake: 0.105,
   },
   dauntless: {
     mass: 4320, wing: 30.2, span: 12.66, clMax: 1.50, cd0: 0.0300,
@@ -129,16 +132,19 @@ export const AERO = {
     mass: 13200, wing: 56.7, span: 20.6, clMax: 1.75, cd0: 0.0300,
     thrust: 41000, vMax: 125, name: 'B-25B',
     helix: 0.040, gLimit: 3.67,
+    brake: 0.075,
   },
   // The Nimitz's and the Ford's air wings. The F/A-18 Super Hornet: two
   // engines and a wing built for the deck, sixteen tonnes with a load on her;
   // nothing in the air of the war she would meet could stay with her.
   f18: {
-    mass: 16000, wing: 37.16, span: 12.31, clMax: 1.7, cd0: 0.0240,
+    mass: 16000, wing: 37.16, span: 13.22, clMax: 1.7, cd0: 0.0240,
     thrust: 190000, vMax: 300, name: 'F/A-18 Super Hornet', jet: true,
     helix: 0.11, gLimit: 7.5,
     // A modern fighter: flown past the stall on purpose (see postStall).
     postStall: true,
+    // Her spoilers up out of her leading-edge extensions.
+    brake: 0.050,
   },
   // The Ford's F-35C Lightning II: the carrier's own, with the bigger wing
   // of the three, one F135 and her weapons inside her; twenty tonnes loaded,
@@ -183,7 +189,7 @@ export const AERO = {
   // two M88s, a navalised airframe strong enough for a steam catapult and an
   // arrested landing, and quicker round a turn than anything else here.
   rafale: {
-    mass: 15000, wing: 45.7, span: 10.8, clMax: 1.8, cd0: 0.0220,
+    mass: 15000, wing: 45.7, span: 10.9, clMax: 1.8, cd0: 0.0220,
     thrust: 150000, vMax: 300, name: 'Rafale M', jet: true,
     helix: 0.12, gLimit: 9.0,
     // A modern fighter: flown past the stall on purpose (see postStall).
@@ -210,6 +216,8 @@ export const AERO = {
     helix: 0.11, gLimit: 8.0,
     // A modern fighter: flown past the stall on purpose (see postStall).
     postStall: true,
+    // The one big brake on her back.
+    brake: 0.045,
   },
   // Her MiG-29K: the smaller multirole fighter, with the bigger wing of the
   // naval Fulcrum and two RD-33MKs.
@@ -219,6 +227,8 @@ export const AERO = {
     helix: 0.11, gLimit: 8.0,
     // A modern fighter: flown past the stall on purpose (see postStall).
     postStall: true,
+    // The one big brake on her back.
+    brake: 0.045,
   },
   // Her Su-25: the armoured ground-attack jet -- slow for a jet, straight-
   // winged, and steady low down with a great deal under her wings.
@@ -226,6 +236,8 @@ export const AERO = {
     mass: 14600, wing: 30.1, span: 14.36, clMax: 1.9, cd0: 0.0300,
     thrust: 88000, vMax: 270, name: 'Su-25', jet: true,
     helix: 0.1, gLimit: 6.5,
+    // The pods at her wingtips split open.
+    brake: 0.070,
   },
   // And her Ka-52K Katran: the naval attack helicopter, two coaxial rotors
   // and two seats side by side, quicker than the Ka-27 and handier.
@@ -241,6 +253,7 @@ export const AERO = {
     // A loaded torpedo bomber is a bus. She rolls slowly and she will not be
     // hauled about, which is exactly why she needs the fighters.
     helix: 0.050, gLimit: 4.0,
+    brake: 0.080,
   },
   // The German cruiser's scout: an Arado 196, a low-wing monoplane on two big
   // floats with a nine-hundred-horsepower radial. Faster and a good deal
@@ -338,6 +351,7 @@ export const AERO = {
     mass: 1671, wing: 17.8, span: 11.00, clMax: 1.55, cd0: 0.0265,
     thrust: 9300, vMax: 121, name: 'A5M4',
     helix: 0.092, gLimit: 7.0,
+    brake: 0.080,
   },
   // And her attack aeroplane, the B4Y1 -- "Jean" -- the last of the Navy's
   // biplanes at sea: two wings and their bracing, a fixed undercarriage and an
@@ -347,6 +361,7 @@ export const AERO = {
     mass: 3600, wing: 50.0, span: 15.00, clMax: 1.70, cd0: 0.0420,
     thrust: 10200, vMax: 77, name: 'B4Y1',
     helix: 0.048, gLimit: 4.5,
+    brake: 0.070,
   },
   // The Bearn's air group of 1939: the Dewoitine D.373 parasol fighter, the
   // Loire-Nieuport LN.401 dive bomber and the Levasseur PL.7 torpedo biplane;
@@ -355,6 +370,7 @@ export const AERO = {
     mass: 1730, wing: 16.5, span: 11.50, clMax: 1.50, cd0: 0.0300,
     thrust: 8600, vMax: 110, name: 'D.373',
     helix: 0.085, gLimit: 7.0,
+    brake: 0.080,
   },
   ln401: {
     mass: 2800, wing: 27.0, span: 14.00, clMax: 1.50, cd0: 0.0300,
@@ -366,16 +382,19 @@ export const AERO = {
     mass: 3900, wing: 74.0, span: 18.00, clMax: 1.70, cd0: 0.0450,
     thrust: 8200, vMax: 60, name: 'PL.7',
     helix: 0.046, gLimit: 4.0,
+    brake: 0.070,
   },
   re2001: {
     mass: 3240, wing: 20.4, span: 11.00, clMax: 1.50, cd0: 0.0230,
     thrust: 12600, vMax: 150, name: 'Re.2001 OR',
     helix: 0.076, gLimit: 7.0,
+    brake: 0.085,
   },
   re2001g: {
     mass: 3700, wing: 20.4, span: 11.00, clMax: 1.50, cd0: 0.0250,
     thrust: 12600, vMax: 138, name: 'Re.2001 G',
     helix: 0.070, gLimit: 6.0,
+    brake: 0.085,
   },
   // The Aichi D3A1 -- "Val" -- the dive bomber the Navy went to war with
   // off the Akagi and the Soryu: fixed spatted legs, an elliptical wing with
@@ -404,6 +423,7 @@ export const AERO = {
     mass: 3800, wing: 37.7, span: 15.52, clMax: 1.55, cd0: 0.0295,
     thrust: 11900, vMax: 105, name: 'B5N2',
     helix: 0.052, gLimit: 4.5,
+    brake: 0.080,
   },
   // The B6N2 Tenzan -- "Jill" -- the B5N's successor off the Taiho and the
   // carriers of 1944: a 1,850 hp Kasei under a long cowling, half as fast
@@ -413,6 +433,7 @@ export const AERO = {
     mass: 5200, wing: 37.2, span: 14.89, clMax: 1.5, cd0: 0.0275,
     thrust: 17600, vMax: 133, name: 'B6N2',
     helix: 0.05, gLimit: 4.5,
+    brake: 0.080,
   },
   // And the German three, the Graf Zeppelin's group. The Bf 109T is an E with
   // a longer wing to bring her landing speed down for a deck: a little slower
@@ -640,6 +661,11 @@ export function drag(a, v, cl) {
 
 /**
  * What her dive brakes cost her, in newtons, `out` of the way open.
+ *
+ * On a dive bomber they are what they were built as; on the machines made with
+ * the kit in Blender (23 Dec 2026, the owner's asking: every one with brakes
+ * that work) they are her landing flaps run out in the dive, or a panel split
+ * off the underside of her wing, and cost her a little less.
  *
  * Nothing at all on a type that has none. On one that has, they are sized so
  * that with them right out she settles at about two hundred and seventy knots

@@ -23,13 +23,12 @@ import * as THREE from '../../../vendor/three.module.js';
 import {
   YUKIKAZE_HULL_B64, YUKIKAZE_SURFACE, YUKIKAZE_GUNS, YUKIKAZE_MOUNTS, YUKIKAZE_LINES,
 } from './yukikazeHull.data.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { steelMap, linoleumMap, finish } from './textures.js';
 
-let cached = null;
+const held = heldWhileBuilding(() => decodeSlices(YUKIKAZE_HULL_B64));
 function slices() {
-  if (!cached) cached = decodeSlices(YUKIKAZE_HULL_B64);
-  return cached;
+  return held();
 }
 
 const surface = surfaceOf(YUKIKAZE_SURFACE);

@@ -86,26 +86,21 @@ for (int i = 0; i < ${SCAR_CUTS}; i++) {
 /**
  * The scars on a battlefield, as drawn.
  *
- * `tint(x, z)` is the colour the land is drawn in at a point, so a strip's edge
- * is the colour of the ground it fades into.
+ * `mat` is the land's own ground (landMaterial), so a strip's edge is the ground
+ * it fades into; what is turned over is laid on that (`aOver`).
  */
 export class Scars {
-  constructor(scene, world, tint, uniforms) {
+  constructor(scene, world, mat, uniforms) {
     this.scene = scene;
     this.world = world;
-    this.tint = tint;
     this.uniforms = uniforms;
     this.rev = -1;
     this.wait = 0;
     // Scar id -> { key, pos, col, idx, seen }.
     this.strips = new Map();
     this.mesh = null;
-    this.mat = new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 1, metalness: 0,
-      // Wins the tie with the land along its edge, where the two are the same
-      // surface.
-      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-    });
+    // Drawn a hair forward, so it wins the tie with the land along its edge.
+    this.mat = mat;
   }
 
   /** Loft every strip again: the land under them has been redrawn. */
@@ -169,14 +164,8 @@ export class Scars {
     const pos = [];
     const col = [];
     const idx = [];
-    // The land's colour, at either end and the middle: it changes slowly and
-    // asking for it is the expensive part.
-    const t0 = this.tint(g.x0, g.z0);
-    const t1 = this.tint(g.x1, g.z1);
     for (let i = 0; i <= steps; i++) {
       const s = start + (span * i) / steps;
-      const f = Math.min(1, Math.max(0, s / Math.max(L, 1e-3)));
-      const land = [t0[0] + (t1[0] - t0[0]) * f, t0[1] + (t1[1] - t0[1]) * f, t0[2] + (t1[2] - t0[2]) * f];
       for (let j = 0; j < cols; j++) {
         const u = across[j];
         const x = g.x0 + ax * s + nx * u * g.w;
@@ -196,7 +185,7 @@ export class Scars {
         ];
         // Furrows along the cut, where the plates and the bilge keels dragged.
         const grain = 1 + 0.07 * Math.sin(u * g.w * 1.9);
-        for (let c = 0; c < 3; c++) col.push(Math.min(1, (land[c] + (dug[c] - land[c]) * deep) * grain));
+        col.push(...dug.map((v) => v * grain), Math.max(0, deep));
       }
     }
     for (let i = 0; i < steps; i++) {
@@ -230,7 +219,7 @@ export class Scars {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('aOver', new THREE.Float32BufferAttribute(col, 4));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     this.mesh = new THREE.Mesh(geo, this.mat);

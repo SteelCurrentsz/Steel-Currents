@@ -34,7 +34,7 @@ import { bottomHold } from './bottomHold.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { fiveInch38, fiveInch25, quadBofors, twinBofors, oerlikon, twinOerlikon } from './usnguns.js';
 import { phalanx } from './phalanx.js';
 import { triple25, twin25, single25 } from './ijnguns.js';
@@ -85,8 +85,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   const M = new Proxy({}, { get: (_, k) => { if (!MATS[k]) MATS[k] = new THREE.MeshLambertMaterial({ color: P[k] ?? P.steel }); return MATS[k]; } });
 
   // ------------------------------------------------------- her hull ----
-  let cached = null;
-  const slices = () => (cached || (cached = decodeSlices(D.HULL_B64)));
+  const slices = heldWhileBuilding(() => decodeSlices(D.HULL_B64));
   const surface = surfaceOf(D.SURFACE);
   let meanPaint = null;
   function paintMean() {
@@ -773,6 +772,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     // the Satsuma's guns on the Ise and the Hyuga, see yamatoGuns.js).
     dressSkin(g);
     g.userData.classId = id;
+    if (D.BRAND) g.userData.brand = D.BRAND;
     // How light her paint is over her waterline, off her hull as the model
     // paints it: what ships.js lightens a dark ship by (see lighten there).
     // `lift: false`: her paint is the shade it is meant to be (the Satsuma's,

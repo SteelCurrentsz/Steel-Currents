@@ -7,6 +7,7 @@
 // will put on the water — not a picture of one.
 
 import * as THREE from '../../vendor/three.module.js';
+import { Underwater } from './render/underwater.js';
 import { Ocean } from './render/ocean.js';
 import { Breakers } from './render/breakers.js';
 import { Wake, WakeField } from './render/wakefield.js';
@@ -51,11 +52,12 @@ export class ShipyardScene {
     this.scene.add(this.sky);
 
     this.ocean = new Ocean('day', 12000, 180);
+    this.ocean.reach = 19700;
     // Deeper and less mirror-bright than the battle sea: a hull is being looked
     // at here, and a blown-out glare path across the frame competes with it.
     const ou = this.ocean.material.uniforms;
-    ou.uDeep.value = new THREE.Color(0x07182a);
-    ou.uShallow.value = new THREE.Color(0x1a3d52);
+    ou.uDeep.value = new THREE.Color(0x07171f);
+    ou.uShallow.value = new THREE.Color(0x1c4048);
     ou.uSpecular.value = 0.20;
     // The sun sits abaft the beam rather than over the shoulder, so its path on
     // the water runs away behind her instead of washing out the near field.
@@ -84,8 +86,13 @@ export class ShipyardScene {
 
     // Above water she is seen through clear air; below it, through water.
     this.airFog = new THREE.FogExp2(0x8a959c, 0.00008);
-    this.seaFog = new THREE.FogExp2(0x0d3348, 0.0013);
     this.scene.fog = this.airFog;
+    // And the water itself, thick enough to lose the distance in and thin
+    // enough to look her over by.
+    this.water = new Underwater(this.scene);
+    this.water.setLight({ sun: ou.uLightDir.value, sky: ou.uSkyTint.value });
+    this.water.show = 0.8;
+    this.water.least = 0.001;
 
     // What she is doing to that water. She is making way, so she has a wake,
     // and it is the ocean's own surface being moved rather than anything laid
@@ -370,9 +377,8 @@ export class ShipyardScene {
     // up, since every hull in a battle is floated a metre down -- says so,
     // and is let down that far here, where nothing else is.
     g.position.set(0, m.heave - (g.userData.floatDown || 0), this.way);
-    // The sea and the sky are carried along with her, so she never runs out
-    // from under either of them however long the screen is left open.
-    this.ocean.mesh.position.z = this.way;
+    // The sky is carried along with her, so she never runs out from under it
+    // however long the screen is left open. (The sea goes where the eye goes.)
     this.sky.position.z = this.way;
     // Her lifts work while she is being looked at, which is the only way to see
     // the hangar under the flight deck. On wall time, so they run at the same
@@ -398,13 +404,21 @@ export class ShipyardScene {
     const under = this.camera.position.y < 0;
     if (under !== this.under) {
       this.under = under;
-      this.scene.fog = under ? this.seaFog : this.airFog;
+      this.scene.fog = under ? this.water.fog : this.airFog;
       this.sky.visible = !under;
       this.ocean.setUnder(under);
-      this.hemi.intensity = under ? 0.95 : 1.05;
+      this.water.set(under);
+      // In the water light comes from all round, off the water itself.
+      this.hemi.color.set(under ? 0xa9dbe2 : 0xa6b2bb);
+      this.hemi.groundColor.set(under ? 0x6fa0ab : 0x252e35);
+      this.hemi.intensity = under ? 1.9 : 1.05;
       this.sun.intensity = under ? 1.25 : 1.5;
     }
-    this.ocean.update(dt, null);
+    if (under) {
+      this.water.update(this.camera, 0, this.ocean.material.uniforms.uTime.value, o.range,
+        [{ x: 0, z: this.way, heading: 0, length: this.ship.length, beam: this.ship.beam }]);
+    }
+    this.ocean.update(dt);
     this.breakers.update(dt, this.camera,
       this.hullView && g.userData.floatDown ? [this.hullView] : []);
   }
@@ -414,7 +428,10 @@ export class ShipyardScene {
     // by where she is now rather than by where she was last frame.
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
+    this.ocean.prepare(this.renderer);
+    this.water.begin();
     this.renderer.render(this.scene, this.camera);
+    this.water.end();
   }
 }
 

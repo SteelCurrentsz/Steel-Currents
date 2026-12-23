@@ -55,7 +55,7 @@ export const NUKE = {
   /**
    * How long a burst on the sea is worth drawing, seconds: the column, its
    * base surge hanging over the water, and the wave running on out under it.
-   * (On land the cloud has its own clock: see MUSHROOM_LIFE.)
+   * (On land the cloud has its own clock: see MUSHROOM_LIFE in client/js/render/nukevolume.js.)
    */
   life: 300,
   /** The surface wave: how far out it ever gets, metres. */

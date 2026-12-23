@@ -32,6 +32,7 @@ import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } 
 import { measureLines } from './sculpt-parts.mjs';
 import { mirrorSides, sealFromOutside } from './seal.mjs';
 import { flatten } from './glb-flatten.mjs';
+import { stampData } from './brand.mjs';
 const RING_SEATS = JSON.parse(readFileSync(new URL('./ring-seats.json', import.meta.url), 'utf8'));
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -112,6 +113,7 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *                        corners, so no hairline is left where plates meet (see below)
  *   faceOut              [box]: side plating in the box looking inboard turned to look out
  *   shiftX               metres to move her across, onto her hull's own middle
+ *   brand                true: a model made for the game: its mark is put in her data module
  *   mountTris            the fewest faces a mounting is thinned to (its barrels a third of it)
  */
 export async function prepare(cfg) {
@@ -1556,7 +1558,8 @@ export async function prepare(cfg) {
     // Or `group(name)`: the mounting a piece belongs to, by its name, where
     // the model draws one mounting in several pieces named alike.
     // Or `sets`: the model's nodes a mounting is drawn in, a list to each
-    // mounting (a gunhouse and its barrels as two pieces).
+    // mounting (a gunhouse and its barrels as two pieces); `ordered: true`
+    // keeps the mountings in that list's order, not bow first.
     const key = (n) => (A.sets ? A.sets.findIndex((s) => s.includes(n)) : A.group ? A.group(j.nodes[n]?.name || '') : n);
     const near = (X, Y) => (!(A.byNode || A.group || A.sets) || key(X.ps[0].node) === key(Y.ps[0].node)) && [0, 1, 2].every((c) => X.lo[c] - gap <= Y.hi[c] && Y.lo[c] - gap <= X.hi[c]);
     const only = autoNodes(A);
@@ -1611,7 +1614,8 @@ export async function prepare(cfg) {
       const n = c.ps.reduce((q, p) => q + p.tris.length, 0);
       return w >= A.size[0] && w <= A.size[1] && h >= (A.height ? A.height[0] : 0) && h <= (A.height ? A.height[1] : 99) && n >= (A.minFaces ?? 40) && n <= (A.maxFaces ?? Infinity);
     });
-    cl.sort((a, b) => (b.lo[2] + b.hi[2]) - (a.lo[2] + a.hi[2]) || (a.lo[0] + a.hi[0]) - (b.lo[0] + b.hi[0]));
+    if (A.sets && A.ordered) cl.sort((a, b) => key(a.ps[0].node) - key(b.ps[0].node));
+    else cl.sort((a, b) => (b.lo[2] + b.hi[2]) - (a.lo[2] + a.hi[2]) || (a.lo[0] + a.hi[0]) - (b.lo[0] + b.hi[0]));
     spec.boxes = cl.map((c) => ({ x: [c.lo[0], c.hi[0]], y: [c.lo[1], c.hi[1]], z: [c.lo[2], c.hi[2]], parts: c.ps }));
     console.log(`${kind}: found ${spec.boxes.length} mountings by themselves`);
   };
@@ -4250,6 +4254,8 @@ export async function prepare(cfg) {
     + `export const EXTRA = ${JSON.stringify(cfg.extra || {})};\n`
     + `// Her cut-out cards -- railings, nets, aerial wires -- with their pictures.\n`
     + `export const CARDS = ${JSON.stringify(CARDS)};\n`);
+  // `brand: true`: a model made for the game carries its mark in her data (see brand.mjs).
+  if (cfg.brand) writeFileSync(OUT_DATA, stampData(readFileSync(OUT_DATA, 'utf8')));
   console.log('wrote', path.relative(ROOT, OUT_DATA), `${(readFileSync(OUT_DATA).length / 1e6).toFixed(2)} MB`);
 }
 

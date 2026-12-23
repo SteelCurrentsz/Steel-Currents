@@ -40,7 +40,8 @@ function decodeTextured(b64) {
   let uv = null;
   if (flags & 1) {
     uv = new Float32Array(nv * 2);
-    for (let k = 0; k < nv * 2; k++, p += 2) uv[k] = dv.getInt16(p, true) / 2048;
+    const one = flags & 2 ? 16384 : 2048;
+    for (let k = 0; k < nv * 2; k++, p += 2) uv[k] = dv.getInt16(p, true) / one;
   }
   const idx = new Uint16Array(nt * 3);
   for (let k = 0; k < nt * 3; k++, p += 2) idx[k] = dv.getUint16(p, true);
@@ -343,6 +344,6 @@ export function atlasTexture(uri) {
   tex.anisotropy = 4;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  if (img) { img.onload = () => { tex.needsUpdate = true; }; img.src = uri; }
+  if (img) { img.onload = () => { img.onload = null; tex.needsUpdate = true; }; img.src = uri; }
   return tex;
 }

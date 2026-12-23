@@ -12,7 +12,7 @@ import { freshLamps } from './searchlights.js';
 import { armourScheme, layersFor, walkLayers, mountRoof } from './armor.js';
 import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
-import { shapeOf, lineIntoShape, lineIntoGrid, intoShip, outOfShip, topAt } from './hitbox.js';
+import { shapeOf, lineIntoShape, lineIntoGrid, solidAt as steelAt, intoShip, outOfShip, topAt } from './hitbox.js';
 import { stationFor } from './airstores.js';
 import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew } from './launch.js';
 import { compartmentsOf, cellAt } from './bulkheads.js';
@@ -1779,7 +1779,7 @@ export function bodySpan(ship, cls) {
       top = Math.max(top, fb + y + Math.abs(Math.sin(ship.trim)) * cls.hull.length * 0.5);
     }
     // And broken in two, her halves go up on end, each with her broken end
-    // down (see stepHalves in scene.js): the far end of each is up in the air
+    // down (see Rupture.step in rupture.js): the far end of each is up in the air
     // long after her deck has gone under.
     if (ship.sinking && ship.broke != null) top = Math.max(top, fb + y + cls.hull.length * 0.4);
     return { keel: -cls.hull.draft + y, deck: fb + y, top };
@@ -2934,13 +2934,13 @@ function layMounting(m, spec, bearing, elev, trainStep, elevStep, stops) {
  * training gear does not move the stops, and a gun laid past them is a gun
  * that cannot fire.
  */
-function mannedDesired(ship, spec) {
+function mannedDesired(ship, spec, angle = spec.angle) {
   const world = headingTo(ship.x, ship.z, ship.manX, ship.manZ);
   const local = wrapAngle(world - ship.heading);
   const off = angleDelta(spec.angle, local);
   const limited = Math.abs(off) > spec.arc;
   return {
-    angle: limited ? wrapAngle(spec.angle + Math.sign(off) * spec.arc) : local,
+    angle: limited ? stopFor(spec, off, angle) : local,
     blocked: limited,
   };
 }
@@ -3077,6 +3077,20 @@ function mendMount(m, dt) {
   m.hurt = Math.max(0, m.hurt - GUN_MEND * dt);
 }
 
+/**
+ * The stop a mounting goes to for a bearing outside its arc, `off` from the
+ * middle of it: the nearer one -- but where the two are as good as each other
+ * (an after turret with the enemy right ahead), the one it is already on the
+ * side of. Taken off the sign alone, a hair of helm sent it round through her
+ * stern to its other stop, and the next hair sent it back.
+ */
+const STOP_HOLD = 0.26;
+function stopFor(spec, off, angle) {
+  let side = Math.sign(off);
+  if (Math.PI - Math.abs(off) < STOP_HOLD) side = Math.sign(angleDelta(spec.angle, angle)) || side;
+  return wrapAngle(spec.angle + side * spec.arc);
+}
+
 /** Bearing a turret wants, clamped into its firing arc; null when it cannot bear. */
 function turretDesired(ship, cls, t, aim = null) {
   const spec = cls.turrets[t.id];
@@ -3084,7 +3098,7 @@ function turretDesired(ship, cls, t, aim = null) {
   const local = wrapAngle(world - ship.heading);
   const off = angleDelta(spec.angle, local);
   const limited = Math.abs(off) > spec.arc;
-  const local2 = limited ? wrapAngle(spec.angle + Math.sign(off) * spec.arc) : local;
+  const local2 = limited ? stopFor(spec, off, t.angle) : local;
   return { angle: local2, blocked: limited };
 }
 
@@ -3150,7 +3164,7 @@ function stepTurrets(state, ship, dt, live = true) {
         continue;
       }
     }
-    const want = held ? mannedDesired(ship, spec) : turretDesired(ship, cls, t, given);
+    const want = held ? mannedDesired(ship, spec, t.angle) : turretDesired(ship, cls, t, given);
     // A gun that cannot bear comes down to the loading angle rather than
     // standing there pointing at the sky over her own bridge -- and one that
     // can never goes past its own stops.
@@ -3720,7 +3734,7 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
     const d = given ? clamp(given.d, 400, gun.range) : d0;
     const up = given ? aimHeight(state, given.x, given.z) : up0;
     const solution = given ? solveBallistic(gun, d, 12 - up).elev : solution0;
-    const want = manning ? mannedDesired(ship, tSpec) : turretDesired(ship, cls, t, given);
+    const want = manning ? mannedDesired(ship, tSpec, t.angle) : turretDesired(ship, cls, t, given);
     if (want.blocked) continue;
     // Nor past her stops, which are on her deck: a gun that will not come
     // down that far does not shoot at something alongside her, and one that
@@ -3874,10 +3888,7 @@ function deliverOrdnance(state, p, best, P) {
       // Still in the air: neither running nor able to hurt anybody until it
       // is in the water.
       air: fall ? fall.t : 0,
-      // An aerial fish is armed by the time it is in the sea: its pistol is
-      // run off by the drop and the first few metres of its run, and it goes
-      // off against the first hull it meets. There is no tube for it to need
-      // clearing from, so it is never a dud.
+      // (Armed after its first second in the water, as every torpedo is.)
       aerial: true,
       kind,
     });
@@ -3978,7 +3989,7 @@ function stepBombsDown(state) {
     // Where on her it landed, so the burst breaks what it actually reached
     // rather than something at the other end of the ship.
     bombHit(state, ship, owner, sectionAt(b.z / (cls.hull.length * 0.5), 'deck'), b.x >= 0 ? 1 : -1, b.P,
-      { x: b.x, y: freeboardOf(cls), z: b.z, on: { x: b.x, y: b.up + 1, z: b.z } });
+      { x: b.x, y: freeboardOf(cls), z: b.z, on: { x: b.x, y: b.up + 1, z: b.z }, drawn: true });
   }
 }
 
@@ -4044,7 +4055,8 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
   const blast0 = bombBlast(base);
   const fire = clamp(0.15 + (P.bombFire ?? 0.3) * 1.4, 0, 0.9) * (ship.fires >= 4 ? 0.4 : 1);
   const w = localToWorld(at.x, at.z, ship.heading);
-  const stamp = delay > 0 ? { t: Math.round(delay * 10) / 10 } : {};
+  // (`dr`: the burst itself is drawn already, by the bomb the scene is flying.)
+  const stamp = { ...(delay > 0 ? { t: Math.round(delay * 10) / 10 } : {}), ...(at?.drawn ? { dr: 1 } : {}) };
 
   // What it came down on first: one of her guns, her upperworks, or her deck.
   const g = given ? mountUnder(ship, cls, at) : null;
@@ -4054,7 +4066,7 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
     // blown up; stopped by it, the gun is shaken and knocked about.
     const roof = mountRoof(cls, g.k);
     const through = roof <= 0 || strike >= roof;
-    bombOnMount(state, ship, owner, P, g, through, roof);
+    bombOnMount(state, ship, owner, P, g, through, roof, stamp);
     logHit(state, ship, 'bombGun', at.on || { x: at.x, y: (g.s.my ?? fb) + 1, z: at.z },
       { cal: bore * 1000, by: owner ? owner.id : 0, sec: sectionAt(clamp(at.z / (cls.hull.length / 2), -1, 1), 'deck') });
     if (!ship.alive) return;
@@ -4205,7 +4217,7 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
 }
 
 /** A gun plate this thick or more is an enclosed gunhouse: a burst in or on it stays in or on it. */
-const BOMB_SHIELD = 6;
+export const BOMB_SHIELD = 6;
 
 /**
  * The block of her upperworks a point in her own frame stands under, if any:
@@ -5915,7 +5927,7 @@ function stepSecondary(state, ship, dt) {
     // where he is holding, elevates on his range, and waits for his trigger.
     const stops = gunLimits(S);
     if (isManned(ship, 'sec', m.id)) {
-      const want = mannedDesired(ship, spec);
+      const want = mannedDesired(ship, spec, m.angle);
       const aim = solveBallistic(S,
         clamp(dist(ship.x, ship.z, ship.manX, ship.manZ), 400, S.range), 10 - Math.max(0, ship.manY || 0));
       const up = want.blocked ? 0 : clamp(aim.elev - deckTilt(ship, want.angle), stops.min, stops.max);
@@ -5970,9 +5982,7 @@ function stepSecondary(state, ship, dt) {
     const world = headingTo(ship.x, ship.z, lx, lz);
     const local = wrapAngle(world - ship.heading);
     const off = angleDelta(spec.angle, local);
-    const want = Math.abs(off) > spec.arc
-      ? wrapAngle(spec.angle + Math.sign(off) * spec.arc)
-      : local;
+    const want = Math.abs(off) > spec.arc ? stopFor(spec, off, m.angle) : local;
     // And how far up the gun captain has his guns, on the same solution and
     // off her deck as she is lying -- never past the stops on the mounting.
     const deck = aim.elev - deckTilt(ship, want);
@@ -8315,7 +8325,8 @@ function resolveBatteryHit(state, sh, bat) {
   }
   state.events.push({
     e: 'hit', x: bat.x, y: bat.y + 5, z: bat.z, cal: sh.caliber,
-    kind: through ? 'pen' : 'shatter', victim: bat.id, battery: true,
+    // (A bomb bursts on what it can't get through: it is never a shell broken up.)
+    kind: through ? 'pen' : sh.bomb ? 'he' : 'shatter', victim: bat.id, battery: true,
     si: sh.id, tk: state.tick,
   });
   if (bat.hp <= 0 && bat.alive) {
@@ -8719,10 +8730,10 @@ export function strikeShip(state, ship, cls, a, b) {
 }
 
 /** The first ship a line meets, of those `may` allows, and where on her. */
-function strikeAny(state, a, b, may) {
+function strikeAny(state, a, b, may, wrecks = false) {
   let best = null;
   for (const ship of state.ships) {
-    if (!ship.alive || !may(ship)) continue;
+    if (!(ship.alive || (wrecks && ship.sinking && !ship.sinking.under)) || !may(ship)) continue;
     const h = strikeShip(state, ship, shipClass(ship), a, best || b);
     // Found against a line already cut short at the last one: nearer than it.
     if (h) best = h;
@@ -8813,6 +8824,15 @@ function stepShells(state, dt) {
         resolveShellHit(state, sh, target, into.x, into.z, into.y, l);
       }
       continue;
+    }
+    // A bomb goes off on whatever it comes down on, always: a wreck still
+    // going down, or a ship of its own side it is not let hurt, stops it too.
+    if (sh.bomb) {
+      const on = strikeAny(state, from, to, (q) => !(shipClass(q).dive && q.depth > 2), true);
+      if (on) {
+        state.events.push({ e: 'bombhit', x: on.x, y: on.y, z: on.z, cal: sh.caliber, victim: on.ship.id, spent: 1, ...onHer(on.l) });
+        continue;
+      }
     }
 
     // And the guns ashore, which are a low, wide target rather than a hull.
@@ -9790,18 +9810,6 @@ export function magazineTons(state, ship, cls, where) {
 export const MAGAZINE_FIRE_BORE = 152.4;
 
 /**
- * A magazine of six-inch rounds or smaller -- a destroyer's main battery as
- * much as a battleship's secondaries, since what matters is the bore of the
- * guns it feeds and not which battery they are -- burns rather than blows
- * (see magazineBlows), and a ship that has had one burn does not then go down
- * broken in two: she settles and goes down whole, however hard the round that
- * set it off was. Only a heavier blow on top of it breaks her back -- a
- * torpedo, a bomb, a missile, a ram.
- *
- * The damage kinds that are a heavy blow in themselves, whatever caused them. */
-const HEAVY_KINDS = new Set(['bomb', 'depthCharge', 'magazine', 'nuke', 'ram', 'torpedo', 'wave', 'grounding']);
-
-/**
  * Whether a magazine in `where` feeds a main battery heavy enough to take the
  * ship with it. A magazine under her secondaries, or under guns of six inches
  * and less -- a destroyer's, a light cruiser's -- holds charges in cases and
@@ -10176,7 +10184,7 @@ function tossMount(state, ship, cls, g, how, dir = null, pw = 0.5, by = 0) {
  * damaged for as long as it takes them to put it right, which is longer the
  * less roof there was to stop it.
  */
-function bombOnMount(state, ship, owner, P, g, through, roof) {
+function bombOnMount(state, ship, owner, P, g, through, roof, stamp = {}) {
   if (!ship.alive || !g) return false;
   const cls = shipClass(ship);
   const key = `${g.k}:${g.i}`;
@@ -10184,6 +10192,7 @@ function bombOnMount(state, ship, owner, P, g, through, roof) {
   const ev = {
     e: 'bombMount', ship: ship.id, k: g.k, i: g.i, pen: through ? 1 : 0, roof,
     x: r(ship.x + w.x), y: r(g.s.my ?? freeboardOf(cls) + 1), z: r(ship.z + w.z),
+    lx: r(g.s.x || 0), lz: r(g.s.z), ...stamp,
   };
   if (through) {
     // Blown up: badly damaged, out of action while its crew clear it.
@@ -10850,12 +10859,22 @@ export function torpedoKind(cls, aerial = false) {
 }
 
 /**
- * Seconds from launch before a torpedo's pistol is armed. A fish that strikes
- * sooner than this still strikes -- it is half a ton of steel at forty knots
- * and it stops against her side -- but it does not go off. Only a fish out of
- * a tube: one dropped from an aeroplane is armed when it reaches the water.
+ * Seconds a torpedo has to have run in the water before its pistol is armed:
+ * every torpedo, out of a tube, off an aeroplane, homing or with a man in it.
+ * One that strikes sooner does her no harm at all: it stops against her side
+ * and sinks. (The time in the tube, or falling, does not count.)
  */
-export const TORP_ARM_TIME = 5;
+export const TORP_ARM_TIME = 1;
+
+/**
+ * The least angle, between a torpedo's course and the plating it strikes, at
+ * which its pistol fires: finer than this it glances off her. A contact pistol
+ * wants its nose or its whiskers driven in, and along a ship's side they are
+ * only brushed: the German one was good to about twenty degrees.
+ */
+export const TORP_GLANCE = 20 * Math.PI / 180;
+/** Seconds after it has glanced off a ship before it can strike her again. */
+const GLANCE_CLEAR = 3;
 
 /**
  * A homing torpedo's seeker at work.
@@ -11136,6 +11155,55 @@ function fishMeets(ship, cls, px, pz, x, z) {
   return null;
 }
 
+/**
+ * How square a fish on `heading` strikes a ship at (x, z) in the world: the
+ * angle in radians between its course and her plating there, and which way her
+ * plating faces (`n`, a heading in the world). Null when her side can't be read.
+ *
+ * Read off her own underwater shape: which way the steel within a couple of
+ * metres of the blow lies from it, so her side, the fine run of her bow, a
+ * stem met end on and a flat transom are each what they are.
+ */
+export function strikeAngle(ship, cls, x, z, heading) {
+  if (cls.monster) return null;
+  const l = worldToLocal(x - ship.x, z - ship.z, ship.heading);
+  const H = shapeOf(cls, SHIP_CLASSES);
+  const S = H && H.hull ? null : hullShape(cls);
+  const y = 1 - Math.min(3, cls.hull.draft * 0.5) + (cls.dive && ship.depth > 2 ? 0 : ship.sink || 0);
+  const steel = (lx, lz) => !severed(ship, cls, lz) && (S
+    ? Math.abs(lz) <= S.half && Math.abs(lx) <= halfBreadth({ ...S, carrier: false }, lz / S.half)
+    : steelAt(H.hull, lx, y, lz));
+  const R = Math.min(2.6, cls.hull.beam * 0.35), step = R / 9;
+  let nx = 0, nz = 0, n = 0;
+  for (let i = -9; i <= 9; i++) {
+    for (let k = -9; k <= 9; k++) {
+      if (i * i + k * k > 81 || !steel(l.x + i * step, l.z + k * step)) continue;
+      nx -= i; nz -= k; n++;
+    }
+  }
+  const len = Math.hypot(nx, nz);
+  // Steel all round it, or none: there is no side to read.
+  if (!n || len < n * 0.6) return null;
+  const face = Math.atan2(nx, nz) + ship.heading;
+  return { angle: Math.asin(clamp(-Math.cos(heading - face), -1, 1)), n: wrapAngle(face) };
+}
+
+/**
+ * A fish that struck too fine: turned along her side and a little off it, and
+ * running on. It cannot meet her again till it has had time to get clear.
+ */
+function glanceOff(state, tp, target, cls, hit) {
+  // Along her plating whichever way it was going, and a few degrees out.
+  const along = Math.sin(tp.heading - hit.n) >= 0 ? 1 : -1;
+  tp.heading = wrapAngle(hit.n + along * (Math.PI / 2 - 0.12));
+  tp.x += Math.sin(hit.n) * 0.6;
+  tp.z += Math.cos(hit.n) * 0.6;
+  tp.off = { id: target.id, until: state.t + GLANCE_CLEAR };
+  const l = worldToLocal(tp.x - target.x, tp.z - target.z, target.heading);
+  logHit(state, target, 'glance', { x: l.x, y: 1 - Math.min(3, cls.hull.draft * 0.5), z: l.z }, { cal: 533, by: tp.owner });
+  state.events.push({ e: 'torpGlance', x: r(tp.x), z: r(tp.z), i: tp.id, victim: target.id, owner: tp.owner });
+}
+
 function stepTorpedoes(state, dt) {
   const out = [];
   for (const tp of state.torps) {
@@ -11178,7 +11246,10 @@ function stepTorpedoes(state, dt) {
       out.push(tp);
       continue;
     }
-    if (tp.homing) steerHoming(state, tp, dt);
+    if (tp.homing && !(tp.off && state.t < tp.off.until)) steerHoming(state, tp, dt);
+    // How long it has been running in the water, which is what arms it.
+    tp.run = (tp.run ?? (tp.travelled || 0) / Math.max(1, tp.speed)) + dt;
+    const armed = tp.run >= TORP_ARM_TIME;
     const nx = tp.x + Math.sin(tp.heading) * tp.speed * dt;
     const nz = tp.z + Math.cos(tp.heading) * tp.speed * dt;
     tp.travelled += tp.speed * dt;
@@ -11191,7 +11262,7 @@ function stepTorpedoes(state, dt) {
     const onWall = !!(state.world.works?.walls?.length && wallAt(state.world, tp.x, tp.z, 2));
     if (onWall) {
       state.events.push({ e: 'splash', x: tp.x, z: tp.z, cal: 200 });
-      if (tp.age > TORP_ARM_TIME || tp.aerial) landStrike(state, tp.x, tp.z, 0.533, 'bomb', 1.4);
+      if (armed) landStrike(state, tp.x, tp.z, 0.533, 'bomb', 1.4);
       continue;
     }
     // Run up a beach or onto rocks it does not go off. The shore shelves:
@@ -11210,6 +11281,7 @@ function stepTorpedoes(state, dt) {
         if (!target.alive || !mayHurt(state, tp.team, target)) continue;
         // Not the ship that fired it while it is still getting clear of her.
         if (target.id === tp.owner && tp.age < 10) continue;
+        if (tp.off && tp.off.id === target.id && state.t < tp.off.until) continue;
         const cls = shipClass(target);
         // A Kaiten held too deep goes under her keel, and one at the surface
         // passes over a boat deep under it.
@@ -11221,14 +11293,20 @@ function stepTorpedoes(state, dt) {
         const at = fishMeets(target, cls, px, pz, tp.x, tp.z);
         if (!at) continue;
         tp.x = at.x; tp.z = at.z;
-        // (A Kaiten's pilot fires it himself: it has no arming run.)
-        if (!tp.aerial && !tp.kaiten && tp.age <= TORP_ARM_TIME) {
-          // A dud: it hits her and that is all. Her plating is dented, the
-          // fish breaks up against her side, and nobody is any the worse.
+        // Too soon out of the tube, or off the aeroplane: its pistol has not
+        // armed. It stops against her side and sinks, and she takes nothing.
+        if (!armed) {
           const ld = worldToLocal(tp.x - target.x, tp.z - target.z, target.heading);
           logHit(state, target, 'dud', { x: ld.x, y: 1 - Math.min(3, cls.hull.draft * 0.5), z: ld.z }, { cal: 533, by: tp.owner });
-          state.events.push({ e: 'torpDud', x: tp.x, z: tp.z, victim: target.id, owner: tp.owner });
+          state.events.push({ e: 'torpDud', x: r(tp.x), z: r(tp.z), i: tp.id, h: r(tp.heading), k: tp.kind || undefined,
+            victim: target.id, owner: tp.owner });
           hit = true;
+          break;
+        }
+        // Too slantwise to fire it: it slides off along her and runs on.
+        const square = strikeAngle(target, cls, tp.x, tp.z, tp.heading);
+        if (square && square.angle < TORP_GLANCE) {
+          glanceOff(state, tp, target, cls, square);
           break;
         }
         const owner = state.ships.find((s) => s.id === tp.owner);
@@ -12283,7 +12361,6 @@ function missileHit(state, m, K, t, cls, on) {
   const skims = SEA_SKIMMERS.has(m.kind);
   const armour = skims ? cls.armor.belt : cls.armor.deck;
   const cut = clamp(armour / 900, 0, 0.32);
-  t.heavyBlow = true;
   damageShip(state, t, owner, K.damage * (1 - cut), 'he', where);
   wreckContents(state, t, where, 0.53, 'bomb', { x: lt.x, y: m.y, z: lt.z });
   if (state.rng() < K.fire) startFire(state, t, where, 0.45);
@@ -13596,7 +13673,7 @@ function stepCharges(state, dt) {
       // A contact bomb goes off against a hull and against nothing else: on
       // the way down through a boat it bursts on her, and past the depth any
       // boat can be it is gone, with no sound at all.
-      const hit = -c.y >= c.arming && contactHull(state, c, dt);
+      const hit = contactHull(state, c, dt);
       if (hit) { burstCharge(state, c); continue; }
       if (-c.y < 260 && c.age < 90) out.push(c);
       continue;
@@ -13645,8 +13722,6 @@ function burstCharge(state, c) {
   const deep = Math.max(0, -(c.y || 0));
   waterBlow(state, c.x, c.z, 780 * Math.pow(Math.max(0.12, 1 - deep / 45), 1.5));
   const owner = state.ships.find((s) => s.id === c.owner);
-  // A pistol that has not armed is a drum of wet TNT and does nothing at all.
-  if (-c.y < c.arming) return;
   for (const target of state.ships) {
     if (!target.alive) continue;
     // Her own charges can always get her -- a pattern dropped from a ship not
@@ -16571,7 +16646,6 @@ function ramShip(state, p, s, cls) {
     }
   }
 
-  if (armed) s.heavyBlow = true;
   damageShip(state, s, owner, dmg, armed ? 'bomb' : 'he', where);
   s.sections[where].pens++;
   // Everything standing about where she came in. A burst this size on a boat
@@ -16688,7 +16762,6 @@ function wreckIntoShip(state, f, s, cls) {
   const speed = Math.max(30, Math.hypot(f.vx, f.vy, f.vz));
   const armed = f.load > 0;
   const dmg = f.mass * (speed / 110) * (speed / 110) * 0.7 + f.load;
-  if (armed) s.heavyBlow = true;
   damageShip(state, s, owner, dmg, armed ? 'bomb' : 'he', where);
   s.sections[where].pens++;
   wreckContents(state, s, y > 12 ? 'works' : where,
@@ -23330,14 +23403,9 @@ function stepFlooding(state, ship, dt) {
     if (Math.abs(R.sink) < 0.02 && Math.abs(R.heel) < 0.002 && Math.abs(R.trim) < 0.001) ship.rising = null;
   }
   // Her back can go before she does. Once it has, there is no ship: two
-  // halves, and neither of them floats for long.
-  //
-  // Only when she is going down by the head or the stern hard enough to put
-  // her back across the sea: a ship flooded level settles, she does not break.
-  if (ship.alive && ship.broke == null && Math.abs(after.trim + (ship.sinking?.trim || 0)) > BREAK_TRIM * 0.6) {
-    const at = breakStation(ship);
-    if (at != null) breakHer(state, ship, at, 'trim');
-  }
+  // halves, and neither of them floats for long. (Going down already, it is
+  // asked in stepSinking, with what that has added to her trim.)
+  if (!ship.sinking) snapIfSteep(state, ship);
   // The sea coming in over the deck edge, or over on her beam ends. She is
   // going -- but going takes time, and until she has gone she is fighting.
   if (ship.alive && !ship.sinking && (after.reserve <= 0 || Math.abs(after.heel) > 1.25)) {
@@ -23349,8 +23417,12 @@ function stepFlooding(state, ship, dt) {
 
 /** The longest a ship takes to go from the sea over her deck edge to gone, in seconds. */
 export const SINK_MAX = 600;
-/** How far down by the head or the stern she can go before her back goes, in radians. */
-export const BREAK_TRIM = 0.42;
+/**
+ * How far down by the head or the stern she can go before her back goes, in
+ * radians: past thirty-five degrees any hull snaps in two, whatever put her
+ * there. The pieces a ship is drawn in go by the same figure (rupture.js).
+ */
+export const BREAK_TRIM = 35 * Math.PI / 180;
 
 /** How high she stands above her waterline, all told: the depth the sea has to come up. */
 export function standsAbove(cls) {
@@ -23413,15 +23485,26 @@ export function startSinking(state, ship, kind, by = 0) {
 export function breakHer(state, ship, at, why) {
   if (shipClass(ship).monster) return;
   // A ship that has already had a piece cut off her has parted once, at the
-  // cut: what is left of her goes down as one piece.
-  if (ship.broke != null || ship.cut) return;
-  // A ship whose small-gun magazine has burned goes down whole: see
-  // HEAVY_KINDS. Only something heavy on top of it breaks her back.
-  if (why === 'trim' && ship.smallMag && !ship.heavyBlow) return;
+  // cut: only standing on end breaks what is left of her.
+  if (ship.broke != null || (ship.cut && why !== 'trim')) return;
   ship.broke = at;
   state.events.push({ e: 'break', ship: ship.id, at: r(at), x: r(ship.x), z: r(ship.z), why });
   if (!ship.sinking) startSinking(state, ship, why === 'magazine' ? 'magazine' : 'shattered');
   else ship.sinking.T = Math.min(ship.sinking.T, ship.sinking.t + 120);
+}
+
+/**
+ * Past BREAK_TRIM by the head or the stern she is a girder standing on one end
+ * with half of her in the air, and she snaps: at the bulkhead her damage has
+ * weakened most, else a little to the high side of amidships -- of what is
+ * left of her, if a piece has been cut off her.
+ */
+function snapIfSteep(state, ship) {
+  if (ship.broke != null || !(Math.abs(ship.trim || 0) > BREAK_TRIM)) return;
+  const c = ship.cut;
+  const lo = c && c.keep > 0 ? c.at : -1, hi = c && c.keep < 0 ? c.at : 1;
+  const at = breakStation(ship) ?? (lo + hi) / 2 - Math.sign(ship.trim) * 0.125 * (hi - lo);
+  breakHer(state, ship, clamp(at, lo + 0.2 * (hi - lo), hi - 0.2 * (hi - lo)), 'trim');
 }
 
 /**
@@ -23498,10 +23581,10 @@ function stepSinking(state, ship, dt) {
   ship.sink = (ship.sink || 0) + S.down;
   ship.trim = (ship.trim || 0) + S.trim;
   ship.heel = (ship.heel || 0) + S.heel;
-  // Too far down by one end: her back goes, where the sea has got to.
-  if (ship.broke == null && cls.hull.length > 90 && Math.abs(ship.trim) > BREAK_TRIM && S.down > 2) {
-    breakHer(state, ship, clamp(-Math.sign(ship.trim) * 0.25, -0.6, 0.6), 'trim');
-  }
+  // Too far down by one end: her back goes. And with it gone there is nothing
+  // left to hold either piece of her up on end any steeper.
+  snapIfSteep(state, ship);
+  if (ship.broke != null) ship.trim = clamp(ship.trim, -BREAK_TRIM, BREAK_TRIM);
   // Resting on the bottom with her decks awash counts as gone once she has
   // had as long to go as she would have had to go under: there is no more
   // going down for her to do.
@@ -23553,6 +23636,8 @@ function stepWreckDown(state, ship, dt) {
 
 /** Whether she has a main or secondary gun left that could fire, now or after her crews have cleared it. */
 export function canFight(ship) {
+  // In two pieces, nobody is laying a gun on either of them.
+  if (ship.broke != null) return false;
   const cls = shipClass(ship);
   const any = (list, specs) => list.some((m, i) => gunState(ship, cls, specs[m.id ?? i], m, true) < 3);
   const main = ship.turrets?.length ? any(ship.turrets, cls.turrets || []) : false;
@@ -24393,7 +24478,6 @@ export function damageShip(state, ship, source, amount, kind, where = null, cont
   // nuclear burst: nothing a ship is built to take is anything like either.
   const overwhelming = kind === 'magazine' || kind === 'nuke';
   if (!overwhelming && !boat) amount *= HULL_TOUGHNESS;
-  if (HEAVY_KINDS.has(kind)) ship.heavyBlow = true;
   const before = ship.hp;
   // Into her damage book: straight in, for what her fires and the sea do to
   // her a little at a time; or held until the hit that did it is written up,

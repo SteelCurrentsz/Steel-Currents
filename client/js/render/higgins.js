@@ -33,7 +33,7 @@ import { mergeStatic, mergeMoving } from './merge.js';
 import { bySection } from './interior.js';
 import { dressShip, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import {
   HIGGINS_HULL_B64, HIGGINS_SURFACE, HIGGINS_RAMP, HIGGINS_GUNS, HIGGINS_LINES,
@@ -109,11 +109,10 @@ export function higginsMaterials() {
   return mats;
 }
 
-let slices = null;
+const slices = heldWhileBuilding(() => decodeSlices(HIGGINS_HULL_B64));
 function hull(g) {
-  if (!slices) slices = decodeSlices(HIGGINS_HULL_B64);
   const m = higginsMaterials();
-  for (const geo of slices) g.add(new THREE.Mesh(geo, m.hull));
+  for (const geo of slices()) g.add(new THREE.Mesh(geo, m.hull));
 }
 
 const pieces = new Map();
