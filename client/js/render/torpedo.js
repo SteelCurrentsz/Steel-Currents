@@ -16,6 +16,7 @@
 // wave ever uncovers it and none ever lifts it.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { sendUsed } from './sent.js';
 
 /**
  * The torpedoes, each to its own drawings. Length and radius in metres.
@@ -643,7 +644,7 @@ export class Torpedoes {
       for (const m of [b.body, b.fore, b.aft]) {
         m.count = b.n;
         m.visible = b.n > 0;
-        if (b.n > 0) m.instanceMatrix.needsUpdate = true;
+        if (b.n > 0) sendUsed(m.instanceMatrix, b.n);
       }
     }
   }

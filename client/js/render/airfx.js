@@ -16,6 +16,7 @@
 // smoke is the sky's: a grey thread off each gun that the slipstream takes and
 // the aeroplane flies out of.
 import * as THREE from '../../../vendor/three.module.js';
+import { sendUsed } from './sent.js';
 
 // ---- the trails ------------------------------------------------------------
 
@@ -404,9 +405,9 @@ export class Contrails {
     this.geo.instanceCount = q;
     this.mesh.visible = q > 0;
     if (q) {
-      this.iPos.needsUpdate = true;
-      this.iData.needsUpdate = true;
-      this.iTint.needsUpdate = true;
+      sendUsed(this.iPos, q);
+      sendUsed(this.iData, q);
+      sendUsed(this.iTint, q);
     }
   }
 }
@@ -776,7 +777,7 @@ export class GunFlashes {
   end(dt) {
     this.mesh.count = this.n;
     this.mesh.visible = this.n > 0;
-    if (this.n) this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.n) sendUsed(this.mesh.instanceMatrix, this.n);
     this.lit -= dt;
     if (this.lit <= 0) this.light.intensity = 0;
   }

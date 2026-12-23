@@ -292,7 +292,9 @@ export class BowWaves {
       const v = gone ? 0 : Math.abs(view.sea?.speed ?? view.speed ?? 0);
       // Eased, so she gathers her bow wave and loses it rather than switching it.
       r.speed += (v - r.speed) * Math.min(1, dt * 1.5);
-      g.updateMatrixWorld();
+      // Only where she is herself: all that stands on her is put in its place
+      // once a frame, when she is drawn.
+      g.updateWorldMatrix(true, false);
       const e = g.matrixWorld.elements;
       const far = eye ? Math.hypot(e[12] - eye.x, e[14] - eye.z) : 0;
       // A bow wave's height goes as her speed squared: a foot or two at

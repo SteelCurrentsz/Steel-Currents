@@ -16,6 +16,7 @@
 // round and a 20 mm round on screen is the relationship they really have.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { sendUsed } from './sent.js';
 import { SHELL_PROFILE } from './shellModel.data.js';
 import { bombModelGeometry } from './bombModel.js';
 
@@ -200,9 +201,9 @@ export class Shells {
   }
 
   flush() {
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.stripe.instanceMatrix.needsUpdate = true;
-    this.stripe.instanceColor.needsUpdate = true;
+    const n = this.mesh.count;
+    if (!n) return;
+    for (const at of [this.mesh.instanceMatrix, this.stripe.instanceMatrix, this.stripe.instanceColor]) sendUsed(at, n);
   }
 }
 
@@ -301,7 +302,7 @@ export class Flak {
     for (const m of [this.mesh, this.trace]) {
       m.count = from;
       m.visible = from > 0;
-      if (from > 0) m.instanceMatrix.needsUpdate = true;
+      if (from > 0) sendUsed(m.instanceMatrix, from);
     }
   }
 
@@ -573,7 +574,7 @@ export class Bombs {
   park(from) {
     this.mesh.count = from;
     this.mesh.visible = from > 0;
-    if (from > 0) this.mesh.instanceMatrix.needsUpdate = true;
+    if (from > 0) sendUsed(this.mesh.instanceMatrix, from);
   }
 
   /**
@@ -746,7 +747,7 @@ export class Bombs {
     for (const sh of this.shapes.values()) {
       sh.mesh.count = sh.n;
       sh.mesh.visible = sh.n > 0;
-      if (sh.n > 0) sh.mesh.instanceMatrix.needsUpdate = true;
+      if (sh.n > 0) sendUsed(sh.mesh.instanceMatrix, sh.n);
     }
   }
 }

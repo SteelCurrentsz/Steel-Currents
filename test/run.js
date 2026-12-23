@@ -38049,5 +38049,171 @@ check('the rockets, bombs and charges are each drawn as their own model, at thei
   assert.ok(nose.y < -0.95, `a Hedgehog's bomb sinks nose ${nose.y.toFixed(2)} down`);
 });
 
+// ------------------------------------------- smooth and unbroken (23 Dec 2026) --
+
+await check("her plating's lookups give what asking every one of her plates gives, whole and torn", async () => {
+  const scene = new THREE.Scene();
+  const view = new ShipView(scene, 'fletcher', 0, false);
+  const P = view.plating, H = SHIP_CLASSES.fletcher.hull;
+  let s = 7;
+  const R = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  // Every plate of her, asked one at a time.
+  const slow = (o, d, far) => {
+    let n = 0, first = Infinity;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), hit = new THREE.Vector3();
+    const ray = new THREE.Ray(new THREE.Vector3(...o), new THREE.Vector3(...d));
+    for (const part of P.parts) {
+      const at = part.mesh.geometry.attributes.position, ia = part.idx.array;
+      for (let t = 0; t < part.count; t++) {
+        if (part.dead[t]) continue;
+        a.fromBufferAttribute(at, ia[t * 3]); b.fromBufferAttribute(at, ia[t * 3 + 1]); c.fromBufferAttribute(at, ia[t * 3 + 2]);
+        if (!ray.intersectTriangle(a, b, c, false, hit)) continue;
+        const l = hit.distanceTo(ray.origin);
+        if (l <= far) { n++; first = Math.min(first, l); }
+      }
+    }
+    return [n, first];
+  };
+  const compare = (when) => {
+    for (let i = 0; i < 25; i++) {
+      const th = R() * 6.283, el = (R() - 0.5) * 1.2;
+      const d = i % 5 ? [Math.cos(th) * Math.cos(el), Math.sin(el), Math.sin(th) * Math.cos(el)] : [0, -1, 0];
+      const o = [(R() - 0.5) * H.beam, R() * 12 - 1, (R() - 0.5) * H.length].map((q, k) => q - d[k] * 60);
+      const got = P.along(...o, ...d, 130), [n, first] = slow(o, d, 130);
+      assert.ok(Math.abs(got.length - n) <= Math.max(1, n * 0.03), `${when}: ${got.length} plates met, not ${n}`);
+      if (n) assert.ok(got.length && Math.abs(got[0][0] - first) < 0.01, `${when}: the first plate met at ${got[0]?.[0]}, not ${first}`);
+    }
+  };
+  compare('whole');
+  view.hitMark({ kind: 'citadel', cal: 406, at: [-H.beam / 2, 2, -8], lv: [600, -60, 50] });
+  view.torpMark(H.beam / 2, 14);
+  compare('torn');
+  view.dispose(scene);
+});
+
+check('a hit worked out over many frames leaves her exactly as one worked out at once', () => {
+  const scene = new THREE.Scene();
+  const L = SHIP_CLASSES.fletcher.hull;
+  const shape = (later) => {
+    const view = new ShipView(scene, 'fletcher', 0, false);
+    const C = view.crumple;
+    C.later = later;
+    let frames = 0;
+    const work = () => { while (C.job) { C.work(performance.now()); frames++; assert.ok(frames < 1e5, 'it never ended'); } };
+    view.torpMark(L.beam / 2, 12); work();
+    view.hitMark({ kind: 'citadel', cal: 203, at: [-L.beam / 2, 3, -10], lv: [600, -60, 0] }); work();
+    // Every triangle she is drawn with, whatever order they stand in.
+    let sum = 0, n = 0;
+    for (const part of view.plating.parts) {
+      const a = part.mesh.geometry.attributes.position.array, ia = part.idx.array;
+      for (let t = 0; t < part.count; t++) {
+        const o = t * 3;
+        if (ia[o] === ia[o + 1] && ia[o] === ia[o + 2]) continue;
+        let h = 1;
+        for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) h = Math.imul(h ^ Math.round(a[ia[o + k] * 3 + j] * 1e4), 0x45d9f3b) >>> 0;
+        sum += h; n++;
+      }
+    }
+    view.dispose(scene);
+    return { sum, n, frames };
+  };
+  const once = shape(false), spread = shape(true);
+  assert.ok(spread.frames > 20, `it was worked in ${spread.frames} pieces`);
+  assert.deepEqual([spread.n, spread.sum], [once.n, once.sum], 'she is not the same ship');
+});
+
+await check("a mesh's coarse copies made on their own thread are the ones the page makes, one of them alone the same", async () => {
+  const { lodWork, lodWorker } = await import('../client/js/render/lodwork.js');
+  const said = [];
+  const self = { postMessage: (d) => said.push(d) };
+  // As the page starts it: out of nothing but its own source.
+  new Function('self', `(${lodWorker})(${lodWork})`)(self);
+  const geo = new THREE.TorusKnotGeometry(20, 3, 300, 40);
+  const mesh = new THREE.Mesh(geo);
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  buildLodsNow(mesh);
+  const { min, max } = geo.boundingBox;
+  const plain = () => ({
+    attrs: Object.entries(geo.attributes).map(([name, a]) => ({ name, array: a.array.slice(), itemSize: a.itemSize, normalized: a.normalized, count: a.count })),
+    index: geo.index.array.slice(), box: [min.x, min.y, min.z, max.x, max.y, max.z], radius: geo.boundingSphere.radius,
+    cells: [1 / 900, 1 / 320, 1 / 110, 1 / 36, 1 / 12], shrink: 0.72,
+  });
+  self.onmessage({ data: { id: 1, g: plain(), make: true } });
+  const all = said.find((d) => d.levels).levels;
+  assert.ok(all.length >= 2, 'it made none');
+  assert.deepEqual(all.map((l) => l.index.length / 3), lodInfo(geo).levels.map((l) => l[0]), 'not the copies the page makes');
+  // One let go of and wanted again.
+  said.length = 0;
+  self.onmessage({ data: { id: 2, g: { ...plain(), only: all[1].f }, make: true } });
+  const [again] = said.find((d) => d.levels).levels;
+  assert.deepEqual([...again.index], [...all[1].index], 'made again it is another copy');
+  assert.deepEqual([...again.attrs[0].array], [...all[1].attrs[0].array], 'made again it stands somewhere else');
+});
+
+await check('a fire aboard stands on the plate a line let down onto her meets', async () => {
+  const { findSeats } = await import('../client/js/render/fireseats.js');
+  const scene = new THREE.Scene();
+  const view = new ShipView(scene, 'fletcher', 0, false);
+  view.group.position.set(300, 1, -200); view.group.rotation.set(0.02, 0.8, 0.05);
+  const g = view.group, cls = SHIP_CLASSES.fletcher;
+  let pieces = 0;
+  for (const sec of [{ k: 'mid', from: -0.2, to: 0.2 }, { k: 'works', from: null }]) {
+    const it = findSeats(view, cls, sec, 5);
+    let r;
+    do { r = it.next(); pieces++; } while (!r.done);
+    assert.equal(r.value.length, 3, `${sec.k}: ${r.value.length} seats`);
+    const solid = [];
+    g.traverse((o) => { if (o.isMesh && o !== view.marker && !o.material.transparent && !o.material.isShaderMaterial) solid.push(o); });
+    for (const seat of r.value) {
+      const from = g.localToWorld(new THREE.Vector3(seat.x, 200, seat.z));
+      const ray = new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0).transformDirection(g.matrixWorld), 0, 400);
+      const ys = ray.intersectObjects(solid, false).map((h) => g.worldToLocal(h.point.clone()).y);
+      assert.ok(ys.some((y) => Math.abs(y - 0.3 - seat.y) < 0.01), `${sec.k}: it stands at ${seat.y.toFixed(2)}, on nothing of hers`);
+    }
+  }
+  assert.ok(pieces > 4, 'it is found all in one frame');
+  view.dispose(scene);
+});
+
+await check('only the aeroplanes and rounds in the air go up to the graphics card, not the room for the rest', async () => {
+  const { sendUsed } = await import('../client/js/render/sent.js');
+  const a = new THREE.InstancedBufferAttribute(new Float32Array(240 * 16), 16);
+  const v = a.version;
+  sendUsed(a, 3); sendUsed(a, 5);
+  assert.deepEqual(a.updateRanges, [{ start: 0, count: 80 }]);
+  assert.ok(a.version > v, 'it is not sent at all');
+  sendUsed(a, 999);
+  assert.deepEqual(a.updateRanges, [{ start: 0, count: 240 * 16 }], 'past the end of it');
+});
+
+check('a battle goes on past a captain, an event or a tick that goes wrong', () => {
+  const said = console.error;
+  console.error = () => {};
+  const room = new Room({ name: 'Test', mode: 'deathmatch', autoStart: false, seed: 7 });
+  try {
+    clearInterval(room.timer);
+    room.phase = 'battle';
+    const st = room.state;
+    const a = addShip(st, { name: 'A', classId: 'fletcher', team: 0, index: 0 });
+    const b = addShip(st, { name: 'B', classId: 'fletcher', team: 1, index: 0 });
+    a.isBot = b.isBot = true;
+    // A captain who cannot think at all.
+    room.brains.set(a.id, new Proxy({}, { get() { throw new Error('no'); }, set() { throw new Error('no'); } }));
+    const t0 = st.t;
+    for (let i = 0; i < 40; i++) { room.lastTick = Date.now() - 34; room.tick(); }
+    assert.ok(st.t > t0 + 0.8, 'the battle stopped with him');
+    assert.ok(room.faults >= 1, 'nobody was told');
+    // And a device a long way behind does not fall further behind for ever.
+    for (let i = 0; i < 20; i++) { room.lastTick = Date.now() - 5000; room.tick(); }
+    assert.ok(room.accum <= 0.5 + 1e-9, `${room.accum} s owed`);
+  } finally { console.error = said; room.close(); }
+  // On the page: the splash that throws is one splash.
+  const seen = [];
+  const battle = Object.assign(Object.create(Battle.prototype), { drawEvents: ([ev]) => { if (ev.e === 'bad') throw new Error('no'); seen.push(ev.e); } });
+  console.error = () => {};
+  try { battle.onEvents([{ e: 'hit' }, { e: 'bad' }, { e: 'sink' }]); } finally { console.error = said; }
+  assert.deepEqual(seen, ['hit', 'sink'], 'a sinking was lost with the event before it');
+});
+
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);
 process.exit(failures === 0 ? 0 : 1);

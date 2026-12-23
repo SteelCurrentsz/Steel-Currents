@@ -781,6 +781,38 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
+## Smooth frames, no crashes (23 Dec 2026, owner's asking: no detail given up)
+
+- Nothing a hit, a fire or a sinking asks for may be done in one frame if it
+  can take more than a few ms. The long jobs are generators, worked a slice a
+  frame, and leave exactly what doing it at once leaves (tests hold both):
+  `Plating.putting`/`layOut`, `Crumple.work`, `findSeats` (fireseats.js),
+  `ShipFall`, `pumpReplays` (nearest ship first). `BattleScene.pace()` says
+  what a frame can spare (`spare`).
+- `render/plategrid.js` (`PlateGrid`): a part's plates filed in a grid so
+  `along`, `firstPlate` and the deck lookups ask only the plates near a line.
+  Filed a stretch at a time, refiled only where she was hit (`changed`), 4
+  million triangles kept over all ships (`MOST`), the oldest let go.
+- Coarse copies (lod.js) are made on a thread of their own (`lodwork.js`,
+  turned to text and started from a Blob: it must use nothing from outside its
+  own functions). Their arrays are dropped once on the card (`onCard`), a copy
+  not drawn for 12 s is let go and made again when wanted, and `forgetLods()`
+  is called when the card loses everything.
+- `render/sent.js` (`sendUsed(attr, n)`): use it, not `needsUpdate = true`, for
+  any pool of instances: only the first n go up to the card.
+- Never call `updateMatrixWorld()` on a ship's group in a frame: it goes
+  through all she is made of. `updateWorldMatrix(true, false)` is one node.
+- What goes wrong costs itself only: a server order (`handle`), one bot captain
+  (`Room.fault`), one tick (a room closes after 30 bad ones in a row), one
+  event on the page (`onEvents` -> `drawEvents`), one frame. The server drops a
+  socket with 24 MB waiting and outlives uncaught errors. A room is never more
+  than half a second behind (`accum`): a slow device runs slow, not worse and
+  worse.
+- Measured, 24 ships and heavies, same machine turn about: frames over 60 ms in
+  20 s 36 -> 2, 99th percentile 89 -> 47 ms, buffers sent 2.7 -> 1.4 MB a
+  frame; heap after 150 s of battle 2,039 -> 1,651 MB (unbuilt page, which
+  holds ~300 MB of source more than the published one).
+
 ## Hull damage: crumpled steel and gravity (22 Dec 2026, owner's asking)
 
 - A hit **crumples** her and takes nothing away (owner's asking, with photos of

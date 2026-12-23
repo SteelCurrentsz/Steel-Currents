@@ -2,7 +2,7 @@
 // else, camera rig, effects and the loop that ties them together.
 
 import * as THREE from '../../vendor/three.module.js';
-import { fireSeats, holeSeats } from './render/fireseats.js';
+import { findSeats, holeSeats } from './render/fireseats.js';
 import { BattleScene } from './render/scene.js';
 import { glide } from './render/mounts.js';
 import { loadShips, shipReady } from './render/ships.js';
@@ -2184,7 +2184,6 @@ export class Battle {
     const dx = ev.x - P.x, dz = ev.z - P.z;
     const lx = dx * Math.cos(P.h) - dz * Math.sin(P.h);
     const lz = dx * Math.sin(P.h) + dz * Math.cos(P.h);
-    view.group.updateMatrixWorld(true);
     const w = view.group.localToWorld(new THREE.Vector3(lx, Number.isFinite(ev.y) ? ev.y : 4, lz));
     // (Marked, so an event held back and drawn later is not moved twice.)
     return { ...ev, x: w.x, y: w.y, z: w.z, lifted: 1 };
@@ -2194,7 +2193,6 @@ export class Battle {
   pointOn(id, l) {
     const view = this.scene.shipViews.get(id);
     if (!view) return null;
-    view.group.updateMatrixWorld(true);
     const p = view.group.localToWorld(new THREE.Vector3(l.lx, l.ly, l.lz));
     return Number.isFinite(p.x + p.y + p.z) ? p : null;
   }
@@ -4051,7 +4049,23 @@ export class Battle {
     return g ? (BATTERIES[g.b]?.name || 'Shore battery') : null;
   }
 
+  /**
+   * What happened, seen and heard. Each on its own: one that goes wrong is one
+   * splash missing, not the rest of a broadside, and the sinking that came
+   * after it, with it.
+   */
   onEvents(events, late = false) {
+    const one = [null];
+    for (const ev of events) {
+      one[0] = ev;
+      try { this.drawEvents(one, late); } catch (e) {
+        this.eventFaults = (this.eventFaults || 0) + 1;
+        if (this.eventFaults <= 5) console.error(`Steel Currents: ${ev && ev.e} would not draw`, e);
+      }
+    }
+  }
+
+  drawEvents(events, late = false) {
     const fx = this.scene.effects;
     // The bridge you are standing on.
     const bridge = this.conned();
@@ -11063,7 +11077,7 @@ export class Battle {
     // the same instant: found all at once, that was a frame of a second or
     // more. Spread over the next few frames instead, a fire stands up a
     // frame or two later than it caught, which nobody can see.
-    this.seatBudget = 4;
+    this.seatBudget = 3;
 
     // A ship conned off the chart holds the con until she sinks or drops off
     // the plot altogether. She used to have to be in `ships` -- which an
@@ -11410,9 +11424,17 @@ export class Battle {
           let seats = view.fireSeats.get(i);
           if (!seats) {
             if (!(this.seatBudget > 0)) continue;
+            // A few milliseconds of it a frame, one fire of hers at a time.
             const t0 = performance.now();
-            seats = fireSeats(view, cls, SECTIONS[i], freeboardOf(cls));
+            if (!view.seeking) view.seeking = { i, it: findSeats(view, cls, SECTIONS[i], freeboardOf(cls)) };
+            if (view.seeking.i !== i && (s.fr[view.seeking.i] || 0) / 9 >= 0.06) continue;
+            if (view.seeking.i !== i) view.seeking = { i, it: findSeats(view, cls, SECTIONS[i], freeboardOf(cls)) };
+            let r;
+            do r = view.seeking.it.next(); while (!r.done && performance.now() - t0 < this.seatBudget);
             this.seatBudget -= performance.now() - t0;
+            if (!r.done) continue;
+            seats = r.value;
+            view.seeking = null;
             view.fireSeats.set(i, seats);
           }
           // Out of the holes she has over it first (looked for again when she has more).

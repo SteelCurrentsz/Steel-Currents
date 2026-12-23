@@ -37,12 +37,12 @@ import { Fittings } from './pieces.js';
 import { RUDDER_MAX } from './sternGear.js';
 import { Crumple } from './crumple.js';
 import { ShipFall } from './shipfall.js';
+import { letGoGrids } from './plategrid.js';
 import { Wreckage } from './wreckage.js';
 import { Breakers } from './breakers.js';
 import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
 import { ExplosionSystem, filmScale } from './explosion.js';
-import { prepareSoup, clearSoups } from './section.js';
 import { cutMaterial, cutUniforms } from './sever.js';
 import { Severance } from './sever.js';
 import { Rupture } from './rupture.js';
@@ -2117,7 +2117,6 @@ export class ShipView {
 
   /** Down, in her own frame: her heel and her trim, for steel hanging off her. */
   localDown() {
-    this.group.updateMatrixWorld(true);
     const q = this.group.getWorldQuaternion(new THREE.Quaternion()).invert();
     const d = new THREE.Vector3(0, -1, 0).applyQuaternion(q);
     return [d.x, d.y, d.z];
@@ -2197,7 +2196,6 @@ export class ShipView {
     if (Array.isArray(ev.at)) [x, y, z] = ev.at;
     else {
       const p = TMP.set(ev.x, ev.y ?? 8, ev.z);
-      this.group.updateMatrixWorld(true);
       this.group.worldToLocal(p);
       x = p.x; y = p.y; z = p.z;
     }
@@ -2334,7 +2332,6 @@ export class ShipView {
   /** `punch` at a point in her own frame. */
   punchLocal(x, y, z, r, soft = 0.55, power = 0, how = 'in') {
     if (!this.plating || this.rupture) return 0;
-    this.group.updateMatrixWorld(true);
     const p = this.group.localToWorld(new THREE.Vector3(x, y, z));
     return this.punch(p.x, p.y, p.z, r, soft, power, how);
   }
@@ -2375,7 +2372,34 @@ export class ShipView {
   }
 
   /** One kept mark put back on her, as it was first made. */
+  /**
+   * What a hit about to be drawn will ask of her plating, laid out beforehand
+   * a stretch at a time till `until`: true once there is nothing left of it to
+   * do. Found all at once, the plate a shell met was the longest frame of a
+   * battle on a big ship.
+   */
+  ready(entry, until) {
+    const P = this.plating;
+    if (!P || this.rupture) return true;
+    if (!this.readying || this.readying.entry !== entry) {
+      const [k, a] = entry;
+      let z0 = NaN, z1 = NaN;
+      if (k === 'hit') {
+        const v = a.lv, l = v ? Math.hypot(v[0], v[1], v[2]) : 0;
+        const z = Array.isArray(a.at) ? a.at[2] : NaN, d = l > 1 ? v[2] / l : 0;
+        z0 = z - d * 70; z1 = z + d * (this.cls.hull.beam * 1.8 + 12);
+      } else if (k === 'torp') z0 = z1 = a[1];
+      else if (k !== 'stove') z0 = z1 = a[2];
+      const due = () => performance.now() >= this.readying.until;
+      this.readying = { entry, until, it: Number.isFinite(z0 + z1) ? P.layOut(Math.min(z0, z1) - 1, Math.max(z0, z1) + 1, due, 1) : null };
+    }
+    const r = this.readying;
+    r.until = until;
+    return !r.it || !!r.it.next().done;
+  }
+
   replayOne(entry) {
+    this.readying = null;
     const [k, a] = entry;
     this.quiet = (this.quiet || 0) + 1;
     try {
@@ -2463,7 +2487,6 @@ export class ShipView {
    * it. (A round can go in by an open hangar side and strike the far wall.)
    */
   shows(on) {
-    this.group.updateMatrixWorld(true);
     if (this.group.localToWorld(TMP.set(on[0], on[1], on[2])).y <= 0.4) return false;
     const [x, y, z, nx, ny, nz] = on;
     const P = this.plating, o = 0.3;
@@ -2567,7 +2590,6 @@ export class ShipView {
     if (!this.plating || this.rupture) return 0;
     this.remember(['torp', [x, z]]);
     const r = holeRadius('torpedo', 1000);
-    this.group.updateMatrixWorld(true);
     // Her waterline there, up her side.
     const sea = -this.group.localToWorld(TMP.set(x, 0, z)).y;
     const y = Math.min(sea + 0.4, this.deckY - 1);
@@ -3765,18 +3787,8 @@ export class BattleScene {
       const log = this.damageLog(id);
       v.log = log;
       v.replayQ = log.length ? log.slice() : null;
-      // And her model put into the form the penetration camera cuts her
-      // from, while nothing is happening -- not at the moment the first
-      // shell strikes her, which is when a pause is noticed.
       if (typeof window !== 'undefined') {
-        // Only the other side's: they are what the camera watches shells go
-        // into, and a soup is the best part of twenty megabytes for a
-        // battleship. Anything else is built the moment it is first wanted.
         setTimeout(() => { if (this.shipViews.get(id) === v) this.warmCuts([v]); }, 2500);
-        if (isSelf) this.ownTeam = team;
-        if (!isSelf && (this.ownTeam == null || team !== this.ownTeam)) {
-          setTimeout(() => { try { if (this.shipViews.get(id) === v) prepareSoup(v); } catch { /* drawn without */ } }, 1500);
-        }
       }
     }
     return v;
@@ -3804,23 +3816,48 @@ export class BattleScene {
     if (log.length > 220) log.shift();
   }
 
+  /**
+   * How many milliseconds of a frame may go on work that can wait (`spare`):
+   * a hit's crumpling, the ground after a shell. Seven while frames are
+   * coming at the screen's own rate, down to four when they are running long,
+   * so that a great deal going on at once never makes a slow frame slower.
+   */
+  pace() {
+    const now = performance.now(), ms = Math.min(60, now - (this.pacedAt || now));
+    this.pacedAt = now;
+    this.beat = (this.beat ?? 16) * 0.92 + ms * 0.08;
+    this.spare = Math.max(4, Math.min(7, 7 - (this.beat - 17) * 0.25));
+  }
+
   /** Put kept damage back on rebuilt ships, a few milliseconds a frame. */
-  pumpReplays(budget = 8) {
-    // More of the frame the more is waiting, so a ship under fire keeps up.
+  pumpReplays(budget = this.spare ?? 6) {
+    ShipFall.frame();
+    const all = [];
     let waiting = 0;
-    for (const v of this.shipViews.values()) waiting += (v.replayQ ? v.replayQ.length : 0) + (v.crumple && v.crumple.job ? 1 : 0);
+    for (const v of this.shipViews.values()) {
+      const n = (v.replayQ ? v.replayQ.length : 0) + (v.crumple && v.crumple.job ? 1 : 0);
+      if (n) { all.push(v); waiting += n; }
+    }
     if (!waiting) return;
-    const until = performance.now() + Math.min(16, budget + waiting * 1.5);
-    // A different ship first each frame, or the first hit starves the rest.
-    const all = [...this.shipViews.values()];
-    const first = (this.pumpAt = ((this.pumpAt || 0) + 1) % all.length);
-    for (let i = 0; i < all.length; i++) {
-      const v = all[(first + i) % all.length], C = v.crumple;
+    // A little more of the frame the more is waiting, so a ship under fire keeps up.
+    const until = performance.now() + budget + Math.min(3, waiting * 0.2);
+    // The ship nearest the eye first, where it is seen; every third frame
+    // another, turn about, or the nearest would starve the rest.
+    const turn = (this.pumpAt = (this.pumpAt || 0) + 1);
+    const eye = this.camera && this.camera.position;
+    const far = (v) => v.group.position.distanceToSquared(eye) * (v.group.visible ? 1 : 1e6);
+    if (all.length > 1 && eye) {
+      all.sort((a, b) => far(a) - far(b));
+      if (turn % 3 === 0) all.unshift(...all.splice(Math.floor(turn / 3) % all.length, 1));
+    }
+    for (const v of all) {
+      const C = v.crumple;
       if (C && C.job && (v.rupture || v.disposed)) C.job = null;
       for (;;) {
         // One at a time on a ship: each blow falls on what the last one left.
         if (C && C.work(until)) return;
         if (!v.replayQ || !v.replayQ.length || performance.now() >= until) break;
+        if (!v.ready(v.replayQ[0], until)) return;
         v.replayOne(v.replayQ.shift());
       }
       if (v.replayQ && !v.replayQ.length) v.replayQ = null;
@@ -4039,6 +4076,7 @@ export class BattleScene {
 
   update(dt) {
     this.ultraDt = dt;
+    this.pace();
     this.pumpReplays();
     const eye = this.camera.position;
     // The hulls what is thrown about can hit (see toss.js): only worth
@@ -4177,7 +4215,7 @@ export class BattleScene {
   /** Work the ground's rebuild for a few milliseconds; put it up when it is done. */
   workGround() {
     const g = this.groundJob;
-    const until = performance.now() + 4;
+    const until = performance.now() + Math.min(4, this.spare ?? 4);
     for (const j of g.jobs) {
       if (g.done.has(j.k)) continue;
       if (!j.job) { g.done.set(j.k, null); continue; }
@@ -4412,7 +4450,7 @@ export class BattleScene {
     this.shipViews.clear();
     this.parked?.clear();
     this.damageLogs?.clear();
-    clearSoups();
+    letGoGrids();
     if (this.renderer.renderLists) this.renderer.renderLists.dispose();
     queueMicrotask(() => this.letGo());
   }

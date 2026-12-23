@@ -52,8 +52,11 @@ export function fileLong(part, from = 0, slots = null) {
  * [part, t]. `one`: stop at the first. `only(pa, a, b, c)` may turn one away
  * by where its corners are (their places in `pa`).
  */
-export function trianglesNear(parts, c, R, skip = null, { one = false, only = null } = {}) {
+export const trianglesNear = (parts, c, R, skip = null, how = {}) => through(findNear(parts, c, R, skip, how));
+/** The same a piece at a time: a big ship has thirty thousand to look at. */
+function* findNear(parts, c, R, skip = null, { one = false, only = null } = {}) {
   const out = [];
+  let turn = 0;
   const x0 = c[0] - R, x1 = c[0] + R, y0 = c[1] - R, y1 = c[1] + R, z0 = c[2] - R, z1 = c[2] + R;
   for (const part of parts) {
     if (z1 < part.minZ - 20 || z0 > part.maxZ + 20) continue;
@@ -78,6 +81,7 @@ export function trianglesNear(parts, c, R, skip = null, { one = false, only = nu
       const list = part.buckets[b];
       if (!list) continue;
       for (let i = 0; i < list.length; i++) if (look(list[i])) return out;
+      if ((turn += list.length) > 4000) { turn = 0; yield; }
     }
     // And the long ones, filed by a middle that is further off.
     for (const t of part.long) {
@@ -109,11 +113,13 @@ class Flat {
  * How far her plating stands off a flat frame, at every step of a grid across
  * it: every layer of it met, for `follow` to choose between.
  */
-function survey(tris, F, u0, w0, nu, nw, ds, lo, hi, face) {
+function* survey(tris, F, u0, w0, nu, nw, ds, lo, hi, face) {
   const K = 6;
   const got = new Float32Array(nu * nw * K).fill(NaN);
   const have = new Uint8Array(nu * nw);
+  let turn = 0;
   for (const [part, t] of tris) {
+    if (++turn > 1500) { turn = 0; yield; }
     const pa = part.mesh.geometry.attributes.position.array, ia = part.idx.array;
     const o = t * 3, U = [], W = [], O = [];
     for (let k = 0; k < 3; k++) {
@@ -128,6 +134,7 @@ function survey(tris, F, u0, w0, nu, nw, ds, lo, hi, face) {
     if (cl < 1e-9 || Math.abs(cr[2]) / cl < face) continue;
     const i0 = Math.max(0, Math.ceil(Math.min(...U))), i1 = Math.min(nu - 1, Math.floor(Math.max(...U)));
     const j0 = Math.max(0, Math.ceil(Math.min(...W))), j1 = Math.min(nw - 1, Math.floor(Math.max(...W)));
+    if (i1 >= i0 && j1 >= j0) turn += ((i1 - i0 + 1) * (j1 - j0 + 1)) >> 3;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const a = ((U[1] - i) * (W[2] - j) - (U[2] - i) * (W[1] - j)) / det;
       const b = ((U[2] - i) * (W[0] - j) - (U[0] - i) * (W[2] - j)) / det;
@@ -268,14 +275,16 @@ export function* laying({ parts, c, n, r, out = false, depth = null, zone = null
   // A few hundred corners for a shell's hole, two thousand for a torpedo's.
   let s = clamp(Rd / (7.5 + 9.5 * clamp((r - 0.6) / 3, 0, 1)), 0.08, 0.5) * coarse;
   const side = Math.abs(n[1]) < 0.62;
-  const near = trianglesNear(parts, c, Rd * 1.45 + 1.5, skip);
+  const near = yield* findNear(parts, c, Rd * 1.45 + 1.5, skip);
   if (!near.length) return null;
   yield;
   // The way her plate faces, over the whole of what is struck and not only
   // the one piece of it: her side, not a rubbing strake.
   {
     const s0 = [0, 0, 0];
+    let turn = 0;
     for (const [part, t] of near) {
+      if ((++turn & 2047) === 0) yield;
       const pa = part.mesh.geometry.attributes.position.array, ia = part.idx.array, o = t * 3;
       const A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
       const f = cross([pa[B] - pa[A], pa[B + 1] - pa[A + 1], pa[B + 2] - pa[A + 2]], [pa[C] - pa[A], pa[C + 1] - pa[A + 1], pa[C + 2] - pa[A + 2]]);
@@ -294,7 +303,7 @@ export function* laying({ parts, c, n, r, out = false, depth = null, zone = null
   const ds = clamp(s * 0.45, 0.08, 0.2);
   const m0 = Math.ceil(half / ds) + 1;
   const lo = -Math.max(1.6, Rd * 0.55), hi = Math.max(1.2, Rd * 0.5);
-  const S1 = survey(near, F, -m0 * ds, -m0 * ds, m0 * 2 + 1, m0 * 2 + 1, ds, lo, hi, 0.3);
+  const S1 = yield* survey(near, F, -m0 * ds, -m0 * ds, m0 * 2 + 1, m0 * 2 + 1, ds, lo, hi, 0.3);
   yield;
   const z1 = follow(S1, m0, m0, 0);
   yield;
@@ -330,7 +339,7 @@ export function* laying({ parts, c, n, r, out = false, depth = null, zone = null
       deckF = new Flat(pe, [0, 1, 0], inw);
       if (dot(deckF.e1, F.e1) < 0) deckF.e1 = deckF.e1.map((q) => -q);
       const m2 = Math.ceil((half * 1.0) / ds) + 1, n2 = Math.ceil((half * 0.8) / ds) + 8;
-      S2 = survey(near, deckF, -m2 * ds, -8 * ds, m2 * 2 + 1, n2, ds, -1.8, 0.7, 0.6);
+      S2 = yield* survey(near, deckF, -m2 * ds, -8 * ds, m2 * 2 + 1, n2, ds, -1.8, 0.7, 0.6);
       z2 = follow(S2, m2, 8 + Math.ceil(0.7 / ds), 0, 0.5);
       let ok = 0, tried = 0;
       for (let i = 0; i < nu; i++) {
@@ -429,7 +438,9 @@ export function* laying({ parts, c, n, r, out = false, depth = null, zone = null
     for (const [key, m] of at) if (m === 1) { held[Math.floor(key / 65536)] = 1; held[key % 65536] = 1; }
   }
   // What stands on her deck holds it: a deckhouse's sides, a gun's barbette.
+  let seen = 0;
   if (edge) for (const [part, t] of near) {
+    if ((++seen & 2047) === 0) yield;
     const pa = part.mesh.geometry.attributes.position.array, ia = part.idx.array, o = t * 3;
     const A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
     const y0 = Math.min(pa[A + 1], pa[B + 1], pa[C + 1]) - deckF.c[1], y1 = Math.max(pa[A + 1], pa[B + 1], pa[C + 1]) - deckF.c[1];
@@ -521,7 +532,9 @@ export function* laying({ parts, c, n, r, out = false, depth = null, zone = null
   yield;
   const fine = sheet.finer(r < 1.5 ? Infinity : sag * coarse);
   yield;
-  return new Bent({ F, deckF, sheet, fine, s, half, nu, nw, nd, id, uvS, uvD, edge, held, r, Rd, c, n, out, give, thick, seed, dist, near, skip, tris, grid, read: { S1, z1 } });
+  const bent = new Bent({ F, deckF, sheet, fine, s, half, nu, nw, nd, id, uvS, uvD, edge, held, r, Rd, c, n, out, give, thick, seed, dist, near, skip, tris, grid, read: { S1, z1 } });
+  yield* bent.take();
+  return bent;
 }
 
 /**
@@ -549,6 +562,10 @@ function stops({ c, n, far, back, sheet, isDeck, sag, lift }) {
 class Bent {
   constructor(o) {
     Object.assign(this, o);
+  }
+
+  /** What it needs to know of itself before it can carry anything, a piece at a time. */
+  *take() {
     const { fine, F, deckF } = this;
     // How sharply the plate turns at each corner of it, a metre.
     const fan = fine.fan = new Float64Array(fine.hurt.length);
@@ -559,6 +576,7 @@ class Bent {
       if (f > fan[a / 3]) fan[a / 3] = f;
       if (f > fan[b / 3]) fan[b / 3] = f;
     }
+    yield;
     // The fine sheet flat again, side and deck, to find her triangles in.
     const nf = fine.tris.length / 3, nv = fine.hurt.length;
     const deckTri = new Uint8Array(nf), lay = new Uint8Array(this.sheet.nt);
@@ -584,7 +602,11 @@ class Bent {
       const m = this.s;
       return { flat: Q, W: new Where(P, T, this.s * 0.75), P, T, from, box: [box[0] - m, box[1] - m, box[2] + m, box[3] + m] };
     };
-    this.faces = [mk(F, 0), deckF ? mk(deckF, 1) : null].filter(Boolean);
+    this.faces = [mk(F, 0)].filter(Boolean);
+    yield;
+    const over = deckF ? mk(deckF, 1) : null;
+    if (over) this.faces.push(over);
+    yield;
     // How everything near it goes, smoothed over tears: for her rails, her
     // frames, and what is behind her plate.
     const { nu, nw, nd } = this, N = nu * (nw + nd);
@@ -604,6 +626,7 @@ class Bent {
       }
       D.set(E); have.set(h);
     }
+    yield;
     // What is near the plate goes with the dent, not with a flap that has been
     // laid right over: held to what the plate as a whole did, and smooth.
     const most = 0.35 + this.r * 0.5;
@@ -803,7 +826,9 @@ class Adding {
    * the same in every way. Without it a ship was left with three corners a
    * triangle, five times what she needs.
    */
-  weld() {
+  weld() { through(this.welding()); }
+
+  *welding() {
     const n = this.nv - this.v0;
     if (n < 2) return;
     const { attrs, rest, soot, kind } = this;
@@ -820,6 +845,7 @@ class Adding {
     };
     let m = 0;
     for (let i = 0; i < n; i++) {
+      if ((i & 2047) === 2047) yield;
       const o = i * 3;
       const h = (Math.imul(Math.round(rest[o] * 256), 73856093) ^ Math.imul(Math.round(rest[o + 1] * 256), 19349663) ^ Math.imul(Math.round(rest[o + 2] * 256), 83492791)) & (size - 1);
       let j = head[h], tries = 0;
@@ -867,7 +893,7 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
   const { faces, fine, r, Rd } = bent;
   const R = bent.half * 1.5 + bent.behind;
   const only = bent.touches ? (pa, a, b, c) => bent.touches(pa, a, b, c) : null;
-  const near = trianglesNear(parts, bent.c, R, null, { only });
+  const near = yield* findNear(parts, bent.c, R, null, { only });
   const work = new Map();
   const addTo = (part) => { let a = work.get(part); if (!a) work.set(part, (a = new Adding(part))); return a; };
   const ledger = { before: 0, after: 0, tris: 0 };
@@ -907,20 +933,20 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
           const x0 = Math.min(U[0][0], U[1][0], U[2][0]), x1 = Math.max(U[0][0], U[1][0], U[2][0]), y0 = Math.min(U[0][1], U[1][1], U[2][1]), y1 = Math.max(U[0][1], U[1][1], U[2][1]);
           if (x1 < S.W.u0 || x0 > S.W.u1 || y1 < S.W.w0 || y0 > S.W.w1) continue;
         }
-        done = cutIn(S, part, t, tri, P, U, f, na);
+        done = yield* cutIn(S, part, t, tri, P, U, f, na);
         break;
       }
     }
     if (done) continue;
-    loose(part, t, tri, P, na, fitted);
+    yield* loose(part, t, tri, P, na, fitted);
   }
-  for (const part of inner) for (const [, t] of trianglesNear([part], bent.c, R, null, { only })) {
+  for (const part of inner) for (const [, t] of yield* findNear([part], bent.c, R, null, { only })) {
     if ((++n & 31) === 0) yield;
     const geo = part.mesh.geometry, pa = geo.attributes.position.array, na = geo.attributes.normal ? geo.attributes.normal.array : null, ia = part.idx.array, o = t * 3;
     const tri = [ia[o], ia[o + 1], ia[o + 2]];
-    loose(part, t, tri, tri.map((v) => [pa[v * 3], pa[v * 3 + 1], pa[v * 3 + 2]]), na, false, true);
+    yield* loose(part, t, tri, tri.map((v) => [pa[v * 3], pa[v * 3 + 1], pa[v * 3 + 2]]), na, false, true);
   }
-  for (const A of work.values()) { yield; A.weld(); }
+  for (const A of work.values()) { yield; yield* A.welding(); }
   yield;
   ledger.mended = yield* fasten(work);
   yield;
@@ -944,7 +970,7 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
    * One of her triangles cut along the sheet's lines and each piece carried by
    * the face it is in. What of it runs on past the sheet stays where it is.
    */
-  function cutIn(S, part, t, tri, P, U, f, na) {
+  function* cutIn(S, part, t, tri, P, U, f, na) {
     const W = S.W;
     // The pieces, as polygons of weights on her three corners.
     const x0 = Math.min(U[0][0], U[1][0], U[2][0]), x1 = Math.max(U[0][0], U[1][0], U[2][0]), y0 = Math.min(U[0][1], U[1][1], U[2][1]), y1 = Math.max(U[0][1], U[1][1], U[2][1]);
@@ -971,7 +997,12 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
     const share = areaOf(whole);
     const A = addTo(part);
     const pieces = [];
+    // One big plate may have thousands of the sheet's faces over it, and be a
+    // tenth of a second's work by itself: it stops for breath too. (Nothing of
+    // hers changes till all of it is done, so it finds things as it left them.)
+    let turn = 0;
     for (const k of cand) {
+      if ((++turn & 127) === 0) yield;
       const g = [W.T[k * 3], W.T[k * 3 + 1], W.T[k * 3 + 2]];
       const q = g.map((v) => [W.P[v * 2], W.P[v * 2 + 1]]);
       if (Math.min(q[0][0], q[1][0], q[2][0]) > x1 || Math.max(q[0][0], q[1][0], q[2][0]) < x0 || Math.min(q[0][1], q[1][1], q[2][1]) > y1 || Math.max(q[0][1], q[1][1], q[2][1]) < y0) continue;
@@ -979,7 +1010,7 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
       let poly = whole;
       for (let e = 0; e < 3 && poly.length; e++) {
         const a = q[e], b = q[(e + 1) % 3];
-        poly = clip(poly, (z) => way * ((b[0] - a[0]) * (wAt(z) - a[1]) - (b[1] - a[1]) * (uAt(z) - a[0])));
+        poly = clipLine(poly, U, a, b, way, 1);
       }
       const ar = areaOf(poly);
       if (ar < 1e-9 / Math.max(1e-6, total)) continue;
@@ -990,6 +1021,7 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
     // Over it on the picture is not in it: a plate metres behind, with its
     // corners out past the sheet, is not cut by it.
     for (const [k, poly] of pieces) {
+      if ((++turn & 127) === 0) yield;
       const b = [0, 1, 2].map((j) => poly.reduce((q, z) => q + z[j], 0) / poly.length);
       const y = W.bary(k, uAt(b), wAt(b)) || UNIT[0];
       let e = 0;
@@ -1002,6 +1034,7 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
       for (let i = 1; i + 1 < ids.length; i++) { A.face(t, ids[0], ids[i], ids[i + 1], first); first = false; }
     };
     for (const [k, poly] of pieces) {
+      if ((++turn & 31) === 0) yield;
       const g = [W.T[k * 3], W.T[k * 3 + 1], W.T[k * 3 + 2]], f0 = S.from[k];
       const g0 = g[0] * 3, g1 = g[1] * 3, g2 = g[2] * 3, s1 = fine.s1, sf = f0 * 9;
       const [P0, P1, P2] = P;
@@ -1043,16 +1076,16 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
     if (got < share - 1e-6) {
       let over = [whole];
       for (const [k] of pieces) {
+        if ((turn += over.length) > 160) { turn = 0; yield; }
         const q = [0, 1, 2].map((j) => [W.P[W.T[k * 3 + j] * 2], W.P[W.T[k * 3 + j] * 2 + 1]]);
         const way = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]) > 0 ? 1 : -1;
         const next = [];
         for (let poly of over) {
           for (let e = 0; e < 3 && poly.length; e++) {
             const a = q[e], b = q[(e + 1) % 3];
-            const h = (z) => way * ((b[0] - a[0]) * (wAt(z) - a[1]) - (b[1] - a[1]) * (uAt(z) - a[0]));
-            const outside = clip(poly, (z) => -h(z));
+            const outside = clipLine(poly, U, a, b, way, -1);
             if (areaOf(outside) > 1e-7) next.push(outside);
-            poly = clip(poly, h);
+            poly = clipLine(poly, U, a, b, way, 1);
             if (areaOf(poly) < 1e-7) poly = [];
           }
         }
@@ -1063,6 +1096,7 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
     }
     {
       for (const poly of past) {
+        if ((++turn & 31) === 0) yield;
         if (areaOf(poly) < 1e-7) continue;
         emit(poly, (b) => {
           const q = [0, 1, 2].map((j) => b[0] * P[0][j] + b[1] * P[1][j] + b[2] * P[2][j]);
@@ -1101,7 +1135,7 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
   }
 
   /** A piece of her that is not in the sheet, carried by it: cut finer only where it is long and she is bent. */
-  function loose(part, t, tri, P, na, fitted, deep = false) {
+  function* loose(part, t, tri, P, na, fitted, deep = false) {
     // Anywhere near it moved?
     let any = false;
     const m = [0, 1, 2].map((k) => (P[0][k] + P[1][k] + P[2][k]) / 3);
@@ -1142,19 +1176,24 @@ export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) 
     };
     // A side is cut by where its ends are, so two plates that share it agree.
     const want = (a, b) => bends(a, b, L);
-    const split = (bs, lvl) => {
+    // (Last in, first out, each one's pieces put on in reverse, so they come in
+    // the order they lie. A deck in one plate is thousands: it stops for breath.)
+    const todo = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]]], left = [8];
+    let turn = 0;
+    while (todo.length) {
+      const bs = todo.pop(), lvl = left.pop();
       const q = bs.map(at);
       const cut = lvl > 0 ? [want(q[0], q[1]), want(q[1], q[2]), want(q[2], q[0])] : [false, false, false];
       const k = cut[0] + cut[1] + cut[2];
-      if (!k) { done(bs); return; }
+      if ((++turn & 31) === 0) yield;
+      if (!k) { done(bs); continue; }
       let [a, b, c] = bs, [x, y, z] = cut;
       const mid = (p, w) => [0, 1, 2].map((j) => (p[j] + w[j]) / 2);
-      if (k === 3) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); for (const s of [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]) split(s, lvl - 1); return; }
+      if (k === 3) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); todo.push([ab, bc, ca], [ca, bc, c], [ab, b, bc], [a, ab, ca]); left.push(lvl - 1, lvl - 1, lvl - 1, lvl - 1); continue; }
       for (let i = 0; i < 3 && !(x && (k === 1 || y)); i++) { [a, b, c] = [b, c, a]; [x, y, z] = [y, z, x]; }
       const ab = mid(a, b);
-      if (k === 1) { split([a, ab, c], lvl - 1); split([ab, b, c], lvl - 1); } else { const bc = mid(b, c); split([ab, b, bc], lvl - 1); split([a, ab, bc], lvl - 1); split([a, bc, c], lvl - 1); }
-    };
-    split([[1, 0, 0], [0, 1, 0], [0, 0, 1]], 8);
+      if (k === 1) { todo.push([ab, b, c], [a, ab, c]); left.push(lvl - 1, lvl - 1); } else { const bc = mid(b, c); todo.push([a, bc, c], [a, ab, bc], [ab, b, bc]); left.push(lvl - 1, lvl - 1, lvl - 1); }
+    }
   }
 
   /**
@@ -1233,6 +1272,7 @@ function* fasten(work) {
   yield;
   const apart = (a, b) => { a *= 3; b *= 3; return Math.hypot(X[a] - X[b], X[a + 1] - X[b + 1], X[a + 2] - X[b + 2]); };
   for (let k = 0; k < pa.length; k++) {
+    if ((k & 4095) === 4095) yield;
     W[find(W, pa[k])] = find(W, pb[k]);
     if (apart(pa[k], pb[k]) < 0.015) J[find(J, pa[k])] = find(J, pb[k]);
   }
@@ -1240,19 +1280,23 @@ function* fasten(work) {
   // Fast: joined to something that did not move.
   const fast = new Uint8Array(n), was = new Uint8Array(n), went = new Float64Array(n);
   for (let i = 0; i < n; i++) { const o = i * 3; went[i] = Math.abs(X[o] - R[o]) + Math.abs(X[o + 1] - R[o + 1]) + Math.abs(X[o + 2] - R[o + 2]); if (went[i] < 0.004) { fast[find(J, i)] = 1; was[find(W, i)] = 1; } }
+  yield;
   // A run that has nothing standing still in it (a frame inside her that only
   // touches her side) still holds together: by whatever of it moved least.
   const least = new Map();
   for (let i = 0; i < n; i++) { const r = find(W, i); if (was[r]) continue; const h = least.get(r); if (h === undefined || went[i] < went[h]) least.set(r, i); }
   for (const [r, i] of least) { was[r] = 1; fast[find(J, i)] = 1; }
+  yield;
   let open = [];
   for (let k = 0; k < pa.length; k++) if (was[find(W, pa[k])] && find(J, pa[k]) !== find(J, pb[k]) && !(fast[find(J, pa[k])] && fast[find(J, pb[k])])) open.push(k);
   if (!open.length) return 0;
+  yield;
   const of = new Map();
   for (let i = 0; i < n; i++) { const r = find(J, i); if (fast[r]) continue; const l = of.get(r); if (l) l.push(i); else of.set(r, [i]); }
   yield;
   let mended = 0;
   for (let guard = 0; open.length && guard < 400; guard++) {
+    if ((guard & 3) === 3) yield;
     // For each loose run with a neighbour that is fast, its nearest joint.
     const best = new Map(), left = [];
     for (const k of open) {
@@ -1296,6 +1340,39 @@ function clip(poly, h) {
   }
   return out.length > 2 ? out : [];
 }
+
+/**
+ * The same against the line a..b in the sheet's flat, where `U` says her three
+ * corners lie in it: what is on its `way` side (`sg` 1) or past it (-1). By far
+ * the most of the cutting is this one, thousands of times for a big plate.
+ */
+let CUTV = new Float64Array(64);
+function clipLine(poly, U, a, b, way, sg) {
+  const n = poly.length;
+  if (n > CUTV.length) CUTV = new Float64Array(n * 2);
+  const u0 = U[0][0], u1 = U[1][0], u2 = U[2][0], w0 = U[0][1], w1 = U[1][1], w2 = U[2][1];
+  const ax = a[0], ay = a[1], dx = b[0] - ax, dy = b[1] - ay, k = way * sg;
+  let inside = 0;
+  for (let i = 0; i < n; i++) {
+    const p = poly[i];
+    const h = k * (dx * (p[0] * w0 + p[1] * w1 + p[2] * w2 - ay) - dy * (p[0] * u0 + p[1] * u1 + p[2] * u2 - ax));
+    CUTV[i] = h;
+    if (h >= 0) inside++;
+  }
+  if (inside === n) return poly;
+  if (!inside) return NONE;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const j = i + 1 < n ? i + 1 : 0, p = CUTV[i], q = CUTV[j];
+    if (p >= 0) out.push(poly[i]);
+    if ((p >= 0) !== (q >= 0)) {
+      const f = p / (p - q), P = poly[i], Q = poly[j];
+      out.push([P[0] + (Q[0] - P[0]) * f, P[1] + (Q[1] - P[1]) * f, P[2] + (Q[2] - P[2]) * f]);
+    }
+  }
+  return out.length > 2 ? out : NONE;
+}
+const NONE = Object.freeze([]);
 
 /** Its share of the triangle it was cut from. */
 function areaOf(p) {
