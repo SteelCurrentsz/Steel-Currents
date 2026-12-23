@@ -287,7 +287,7 @@ export class BowWaves {
       if (!r) continue;
       seen.add(view);
       const g = view.group;
-      const gone = !g.visible || view.going || view.halves || view.rupture || view.severed
+      const gone = !g.visible || view.going || view.rupture || view.severed
         || (view.depth || 0) > 1 || (view.sinkY || 0) > 2;
       const v = gone ? 0 : Math.abs(view.sea?.speed ?? view.speed ?? 0);
       // Eased, so she gathers her bow wave and loses it rather than switching it.

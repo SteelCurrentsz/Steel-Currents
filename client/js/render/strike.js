@@ -267,7 +267,7 @@ export class Hull {
     if (!this.gone) {
       for (const f of this.fires) {
         _v.set(f.lx, f.ly, f.lz).applyMatrix4(g.matrix);
-        flames.at(f.key, _v.x, _v.y, _v.z, f.heat, f.span);
+        flames.at(f.key, _v.x, _v.y, _v.z, f.heat, f.span, { v: p.speed, h: p.h });
       }
     }
   }

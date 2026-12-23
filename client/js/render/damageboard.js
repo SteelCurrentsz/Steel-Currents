@@ -53,7 +53,7 @@ const LEVELS = 12;
  * and hitlog.js for every kind there is.
  */
 export const MARK_KIND = {
-  shatter: 'none', ricochet: 'none', splash: 'none', dud: 'none', strafe: 'none', scrape: 'none', wave: 'none',
+  shatter: 'none', ricochet: 'none', splash: 'none', dud: 'none', glance: 'none', strafe: 'none', scrape: 'none', wave: 'none',
   he: 'dent', bombTop: 'dent', rocket: 'dent', depth: 'dent',
   pen: 'pen', citadel: 'pen', overpen: 'pen', torpedo: 'pen',
   bomb: 'pen', bombGun: 'pen', magazine: 'pen', cook: 'pen',

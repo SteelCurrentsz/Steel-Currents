@@ -830,6 +830,32 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
+## Torpedoes, bombs that always burst, and hulls that snap (23 Dec 2026, owner's asking)
+
+- **Torpedoes**: every one (tubes, aircraft, homing, Kaiten) must run
+  `TORP_ARM_TIME` (1 s, `tp.run`, in the water) before it goes off. One that
+  strikes sooner does nothing and sinks (event `torpDud`). One that meets the
+  plating within `TORP_GLANCE` (20 deg of running along it, after the German
+  contact pistol) glances off and runs on (`strikeAngle`, `glanceOff`, event
+  `torpGlance`). The old 5 s rule was for ships' tubes only; it is gone.
+- **Bombs are never duds**: no timer, no arming depth on depth charges, and one
+  that a deck, a gunhouse or a wreck stops bursts there and is seen to. A dive
+  bomber's bomb is already drawn bursting, so its `bombPen` carries `dr: 1`.
+- **No length of hull stands past `BREAK_TRIM` (35 deg) in one piece**:
+  `snapIfSteep` (sim.js, `break` event with `why: 'trim'`) for the ship, and
+  `Rupture.snapPart` (rupture.js) for each piece of one already blown apart. The
+  end in the air falls back, the other goes down, neither past 35 deg.
+- `render/rupture.js`: each mounting goes with the one piece it stands on
+  (`mountsOn`); copied to every piece, guns hung in the sea by themselves.
+  `ShipView.breakHer` makes a `Rupture` too (`halves` and `stepHalves` are gone).
+  Over her weather deck (`uCutDeck`) a tear goes straight up, else her tower was
+  left hanging off the wrong piece.
+- **Fires go up and aft**: `flames.at(..., way)` takes the ship's way, `airOver`
+  never leans one toward her bow, `LEAN` is the most it leans. `view.onHer(v)`
+  puts a fire on the piece it is on, and answers false once that is under water.
+- `build/wreckshot.html?ship=&case=mag|snap|founder|both&at=&trim=&fires=1&water=`
+  (static server on :8765), then `__to(t, { az, el, dist })`.
+
 ## Hull damage: crumpled steel and gravity (22 Dec 2026, owner's asking)
 
 - A hit **crumples** her and takes nothing away (owner's asking, with photos of
@@ -1219,7 +1245,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
   - Fighters too broad to stand two abreast in a hangar stand in line down it.
   - The Scharnhorst's port bank has its own `launch`, off the model.
-- Still failing after that (34, full suite 22 Dec 2026; every one failed the same
+- Still failing after that (33, full suite 22 Dec 2026; every one failed the same
   before it, none looked into):
   - a bomb can be followed down the way a salvo can
   - a flight shot down is reported once, not twice
@@ -1227,7 +1253,6 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     the enemy
   - a hole under a mounting: it goes down through the deck, and a hole
     elsewhere leaves it be
-  - a magazine blows her apart, and how far by what was in it
   - a mounting only fires on a bearing it can train to
   - a pilot with nothing left to drop and no way home goes into the ship
   - a scout whose work is done comes down beside her ship, is craned aboard,

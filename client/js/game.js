@@ -53,7 +53,7 @@ import { readStores, mergeStores, firstStore, nextStore, stationOf, releaseCount
 import {
   createState, addShip, applyInput, predictShip, MIN_NOTCH, MAX_NOTCH, solveBallistic,
   steerToWaypoint, PENETRATING, SECTIONS, sectionAt, gunLimits, layFloor, DT,
-  freeboardOf, cutLoses, dpMounts, bombThrow, seabedRoom, SMOKE_DRIFT, samKinds, MISSILE_CODE, missileHits, missileRole, RAMP_RUN,
+  freeboardOf, BOMB_SHIELD, cutLoses, dpMounts, bombThrow, seabedRoom, SMOKE_DRIFT, samKinds, MISSILE_CODE, missileHits, missileRole, RAMP_RUN,
   driveHull, ROCKET_SPEED,
 } from '../../shared/sim.js';
 import { Held } from './predict.js';
@@ -3982,8 +3982,9 @@ export class Battle {
       // Her own frame into the world: she is heeled, trimmed and half under,
       // and a thing that happened forty metres abaft her bridge happened where
       // her bridge actually is.
-      const p = new THREE.Vector3(0, 2, t.z || 0);
-      view.group.localToWorld(p);
+      // (What a piece of her does on its own is put in the world already.)
+      const p = new THREE.Vector3(t.x || 0, 2, t.z || 0);
+      if (!Number.isFinite(t.x)) view.group.localToWorld(p);
       const wx = Number.isFinite(p.x) ? p.x : x;
       const wz = Number.isFinite(p.z) ? p.z : z;
       if (t.kind === 'break') {
@@ -3994,7 +3995,7 @@ export class Battle {
         audio.tear({ x: wx, y: 3, z: wz }, t.size || 1);
         this.shake = Math.max(this.shake, s.i === this.shipId ? 0.9 : 0.35 * near);
         const who = this.names.get(s.i) || 'A ship';
-        this.hud.alert(`${who}: broken in two`);
+        if (t.whole !== false) this.hud.alert(`${who}: broken in two`);
       } else if (t.kind === 'blast') {
         // The fire got to what was left of her ammunition.
         this.scene.holdLinks?.(4);
@@ -4943,11 +4944,28 @@ export class Battle {
           fx.splash(ev.x, ev.z, 40, { kind: 'bow' });
           break;
         case 'torpDud':
-          // Struck her before its pistol had armed: a thump against her side
-          // and a little white water, and nothing else.
+          // Struck her inside its first second in the water, before its pistol
+          // had armed: a thump against her side, and it goes to the bottom.
+          this.scene.torpedoes.founder(ev.i, ev.x, ev.z, ev.h || 0, ev.k);
           fx.splash(ev.x, ev.z, 90, { kind: 'bow' });
-          if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO DUD');
-          if (ev.victim === this.shipId) this.hud.alert('Torpedo struck us — a dud, no damage');
+          audio.hit('ricochet', 203, { x: ev.x, y: 0, z: ev.z });
+          if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO NOT ARMED');
+          if (ev.victim === this.shipId) this.hud.alert('Torpedo struck us before it armed — it sank, no damage');
+          break;
+        case 'torpGlance':
+          // Too slantwise for its pistol: it slides off along her and runs on.
+          fx.splash(ev.x, ev.z, 60, { kind: 'bow' });
+          audio.hit('ricochet', 203, { x: ev.x, y: 0, z: ev.z });
+          if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO GLANCED OFF');
+          if (ev.victim === this.shipId) this.hud.alert('Torpedo glanced off our side — no damage');
+          break;
+        case 'bombhit':
+          // On a ship: what it does to her is bombPen's to show. On a wreck, or
+          // on one of its own side it may not hurt, it goes off all the same.
+          if (!ev.spent) break;
+          fx.explosion(ev.x, ev.y + 0.5, ev.z, 1.5);
+          this.scene.debris.burst(ev.x, ev.y + 1, ev.z, 3, 0.5);
+          audio.explosion(1.2, { x: ev.x, y: ev.y, z: ev.z });
           break;
         case 'torpHit':
           // Under her side, not on it: what shows is the column of water it
@@ -5026,14 +5044,11 @@ export class Battle {
         case 'break': {
           // Her back has gone: off a magazine, or going down so hard by one end
           // that the middle of her could not carry it. From where she is, not
-          // from level -- see breakHer and stepHalves in scene.js.
+          // from level -- see Rupture.snapHer.
           const view = this.scene.shipViews.get(ev.ship);
           // Off a magazine she is not broken, she is blown apart, and the
           // detonation that comes with this in the same tick does that.
-          if (view && !view.halves && ev.why !== 'magazine') {
-            view.breakHer(ev.at);
-            view.throes.push({ kind: 'break', z: (ev.at || 0) * view.cls.hull.length / 2, size: 0.5 + view.cls.hull.length / 320 });
-          }
+          if (view && ev.why !== 'magazine') view.breakHer(ev.at);
           break;
         }
         case 'collide':
@@ -5341,6 +5356,17 @@ export class Battle {
         case 'bombMount': {
           // A bomb on a mounting. Through its roof it is finished; on top of
           // it, it is shaken and damaged.
+          // An enclosed gunhouse takes the burst itself. (An open gun's goes on
+          // into the deck it stands on, and is seen there: see bombPen.)
+          if (ev.roof >= BOMB_SHIELD && !ev.dr) {
+            const view = this.scene.shipViews.get(ev.ship);
+            const at = view && Number.isFinite(ev.lx)
+              ? view.group.localToWorld(new THREE.Vector3(ev.lx, ev.y, ev.lz)) : { x: ev.x, z: ev.z };
+            const y = ev.y + (ev.k === 'main' ? 3.5 : 2);
+            fx.explosion(at.x, y, at.z, ev.pen ? 1.9 : 1.5);
+            this.scene.debris.burst(at.x, y, at.z, 3.5, 0.6);
+            audio.explosion(1.4, { x: at.x, y, z: at.z });
+          }
           // Through its plate, or with none, the gun is blown up -- badly
           // damaged, which the wire's gun states draw.
           const name = ev.k === 'main' ? 'Turret' : ev.k === 'sec' ? 'Secondary mount' : 'AA mount';
@@ -5424,6 +5450,12 @@ export class Battle {
               fx.explosion(ev.x, ev.y + 0.5, ev.z, size);
               this.scene.debris.burst(ev.x, ev.y + 1, ev.z, 2 + size * 1.4, 0.5 + size * 0.12);
               fx.smokeOver(ev.x, ev.y + 1.5, ev.z, 0.7 + 0.2 * ev.lv, { dark: 0.45, count: 4 + ev.lv * 2, life: 8 });
+            } else if (!ev.dr) {
+              // (A dive bomber's is drawn bursting there as it lands: see Bombs.)
+              // On top of the plate that stopped it, all of it in the open.
+              const size = 1.0 + (ev.cal || 360) / 600;
+              fx.explosion(ev.x, ev.y + 0.8, ev.z, size);
+              this.scene.debris.burst(ev.x, ev.y + 1, ev.z, 2 + size, 0.5);
             }
             if (ev.ship === this.shipId) {
               this.shake = Math.max(this.shake || 0, 0.4 + 0.15 * ev.lv);
@@ -11313,6 +11345,13 @@ export class Battle {
       // was fighting -- so she goes on going down the way she was. Only once
       // the sea has closed over her does the picture take her the last of
       // the way.
+      // A piece of her cut off before we were watching her: she is drawn
+      // without it. The tear follows her from wherever she has been posed.
+      if (s.ct && !view.severed) view.cutHer(s.ct[0], s.ct[1], null);
+      // Nor a ship already in two, seen again after her view was let go of. (The
+      // word of a break we did see comes first, and is given time to.)
+      view.brokeFor = s.bk != null && !view.rupture ? (view.brokeFor || 0) + dt : 0;
+      if (view.brokeFor > 3) view.breakHer(s.bk, true);
       if (!s.a && !view.going && !s.go) {
         let left = 0;
         let wet = 0;
@@ -11337,12 +11376,7 @@ export class Battle {
         view.group.visible = view.stepFounder(dt);
       } else {
         view.group.visible = !!s.a || !!s.go;
-        // Broken in two: the halves hinge off her pose.
-        if (view.halves) view.stepHalves(dt);
       }
-      // A piece of her cut off before we were watching her: she is drawn
-      // without it. The tear follows her from wherever she has been posed.
-      if (s.ct && !view.severed) view.cutHer(s.ct[0], s.ct[1], null);
       view.stepCut(dt, this.scene.shipViews);
       // What her magazine threw into the air, coming down into the sea.
       const fell = view.stepRupture(dt);
@@ -11403,7 +11437,11 @@ export class Battle {
         // her own model (see fireseats.js) and carried in her own frame, so
         // the fire is on the deck or the superstructure that is alight and
         // goes with her as she heels, settles and steams.
+        // Come apart, each fire goes with the piece of her it is on, and is out
+        // when that has gone under: they used to burn on where she had been,
+        // in the air between her two ends.
         view.group.updateMatrix();
+        const way = { v: speed, h };
         for (let i = 0; i < SECTIONS.length; i++) {
           const heat = (s.fr[i] || 0) / 9;
           if (heat < 0.06) continue;
@@ -11412,7 +11450,8 @@ export class Battle {
           if (!seats) {
             if (!(this.seatBudget > 0)) continue;
             const t0 = performance.now();
-            seats = fireSeats(view, cls, SECTIONS[i], freeboardOf(cls));
+            const find = () => fireSeats(view, cls, SECTIONS[i], freeboardOf(cls));
+            seats = view.rupture ? view.rupture.asBuilt(find) : find();
             this.seatBudget -= performance.now() - t0;
             view.fireSeats.set(i, seats);
           }
@@ -11422,8 +11461,8 @@ export class Battle {
           const mouths = seats.holes || [];
           for (let j = 0; j < mouths.length; j++) {
             const st = mouths[j];
-            FIRE_AT.set(st.x, st.y, st.z).applyMatrix4(view.group.matrix);
-            this.scene.flames.at(`${s.i}:${i}:h${j}`, FIRE_AT.x, FIRE_AT.y, FIRE_AT.z, Math.min(1, heat * 1.1), st.span);
+            if (!view.onHer(FIRE_AT.set(st.x, st.y, st.z))) continue;
+            this.scene.flames.at(`${s.i}:${i}:h${j}`, FIRE_AT.x, FIRE_AT.y, FIRE_AT.z, Math.min(1, heat * 1.1), st.span, way);
           }
           // The whole of the compartment goes up, not one column over it:
           // the hottest seat first, the others catching as it spreads.
@@ -11432,9 +11471,9 @@ export class Battle {
             // (A fire with a hole to come out of has less need of the deck.)
             const catchAt = (j === 1 ? 0 : 0.12 + 0.1 * j) + (mouths.length ? 0.3 : 0);
             if (heat < catchAt) continue;
-            FIRE_AT.set(st.x, st.y, st.z).applyMatrix4(view.group.matrix);
+            if (!view.onHer(FIRE_AT.set(st.x, st.y, st.z))) continue;
             this.scene.flames.at(`${s.i}:${i}:${j}`, FIRE_AT.x, FIRE_AT.y, FIRE_AT.z,
-              heat * (j === 1 ? 1 : 0.85), st.span);
+              heat * (j === 1 ? 1 : 0.85), st.span, way);
           }
         }
       }

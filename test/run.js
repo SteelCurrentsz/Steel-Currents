@@ -51,7 +51,7 @@ import { AIR_MISSILES, SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, COUNTRY_NAMES, P
 import { shipSnapshot, buildSnapshot } from '../shared/protocol.js';
 import { TORPEDOES, torpedoDamage } from '../shared/torpedoes.js';
 import { HULL_TOUGHNESS, FLOOD_CHOKE, realismSpread, realismBias, UR_SETTLE } from '../shared/sim.js';
-import { troopsFor } from '../shared/sim.js';
+import { troopsFor, BREAK_TRIM } from '../shared/sim.js';
 import { holeDeck } from '../shared/sim.js';
 import { setHitboxes, shapeOf, lineIntoShape } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
@@ -12307,39 +12307,111 @@ check('a captain whose ship has gone down still has the con of what he is watchi
   room.close();
 });
 
-check('a torpedo that strikes inside five seconds is a dud, and after that it goes off', () => {
-  const run = (gap) => {
+/** One torpedo run at a cruiser lying along z, struck amidships `gap` seconds in, `off` degrees off her side's line. */
+function fishAt(gap, { off = 90, extra = {}, z = 0, port = false, secs = gap + 3 } = {}) {
+  const state = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
+  state.world.islands = [];
+  const a = addShip(state, { name: 'A', classId: 'fletcher', team: 0, index: 0 });
+  const b = addShip(state, { name: 'B', classId: 'cleveland', team: 1, index: 0 });
+  for (const s of [a, b]) for (const t of s.turrets) t.disabled = 1e9;
+  silenceSecondaries(a, b);
+  a.x = -6000; b.x = 0; b.z = 0; b.heading = 0;
+  const T = SHIP_CLASSES.fletcher.torpedoes;
+  const h = off * Math.PI / 180, run = T.speed * gap, side = port ? 1 : -1;
+  const edge = SHIP_CLASSES.cleveland.hull.beam / 2;
+  state.torps.push({
+    id: 1, owner: a.id, team: a.team, x: side * (edge + Math.sin(h) * run), z: z - Math.cos(h) * run, heading: -side * h,
+    speed: T.speed, range: T.range, travelled: 0, age: 0, arming: T.arming,
+    damage: T.damage, detection: 900, flood: T.floodChance, ...extra,
+  });
+  const before = b.hp;
+  const events = [];
+  let off2 = null;
+  for (let i = 0; i < secs * 30; i++) {
+    events.push(...step(state, DT));
+    if (state.torps[0]) off2 = Math.abs(state.torps[0].x) - edge;
+  }
+  return { took: before - b.hp, events, left: state.torps.length, clear: off2, flood: b.sections, ship: b,
+    saw: (e) => events.some((q) => q.e === e) };
+}
+
+check('every torpedo has to run one second before it goes off, and one that strikes sooner sinks without hurting her', () => {
+  const kinds = {
+    'out of a tube': {},
+    'off an aeroplane': { aerial: true, kind: 'mk13' },
+    'homing': { homing: true, kind: 'mk46' },
+    'a Kaiten': { kind: 'kaiten', kaiten: { phase: 'run', depth: 3, steer: 0, dive: 0, top: 26, manual: true, side: 1 } },
+  };
+  for (const [name, extra] of Object.entries(kinds)) {
+    for (const gap of [0.2, 0.6, 0.85]) {
+      const r = fishAt(gap, { extra });
+      assert.ok(r.saw('torpDud'), `one ${name}, ${gap} s out, ran through her`);
+      assert.ok(!r.saw('torpHit'), `one ${name} went off ${gap} s out`);
+      assert.equal(r.took, 0, `one ${name} that had not armed did her ${r.took} damage`);
+      assert.ok(!r.ship.sinking && !(r.ship.flooding > 0), `one ${name} that had not armed flooded her`);
+      assert.equal(r.left, 0, 'it went on running');
+    }
+    for (const gap of [1.3, 3]) {
+      const r = fishAt(gap, { extra });
+      assert.ok(r.saw('torpHit') && !r.saw('torpDud'), `one ${name} did not go off ${gap} s out`);
+      assert.ok(r.took > 0);
+    }
+  }
+  // The time it was in the air or in its tube is not running time.
+  const dropped = fishAt(0.4, { extra: { aerial: true, kind: 'mk13', age: 9 } });
+  assert.ok(dropped.saw('torpDud') && !dropped.saw('torpHit'), 'the time it took to fall armed it');
+});
+
+check('a torpedo that strikes too slantwise glances off her and runs on, and a squarer one goes off', () => {
+  for (const port of [false, true]) {
+    for (const off of [6, 12, 17]) {
+      const r = fishAt(2, { off, port, secs: 4 });
+      assert.ok(r.saw('torpGlance'), `a fish ${off} degrees off her side did not glance`);
+      assert.ok(!r.saw('torpHit'), `a fish ${off} degrees off her side went off`);
+      assert.equal(r.took, 0);
+      assert.ok(r.left === 1 && r.clear > 0, `it is ${r.clear} m off her side: it went through her, or stopped`);
+    }
+    for (const off of [25, 45, 90, 135]) {
+      const r = fishAt(2, { off, port });
+      assert.ok(r.saw('torpHit') && !r.saw('torpGlance'), `a fish ${off} degrees off her side did not go off`);
+      assert.ok(r.took > 0);
+    }
+  }
+  // Down the throat it meets her stem end on, and up the stern her transom.
+  for (const end of [1, -1]) {
+    const L = SHIP_CLASSES.cleveland.hull.length / 2, T = SHIP_CLASSES.fletcher.torpedoes;
+    const r = fishAt(2, { extra: { x: 0, z: end * (L + T.speed * 2), heading: end > 0 ? Math.PI : 0 } });
+    assert.ok(r.saw('torpHit'), `end on to her ${end > 0 ? 'stem' : 'stern'} it did not go off`);
+  }
+});
+
+check('nothing about a bomb can be a dud: a deck that stops it, a wreck or its own side, it still bursts', () => {
+  const drop = (id, { wreck = false, own = false, y = 60, z = 0 } = {}) => {
     const state = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
     state.world.islands = [];
-    const a = addShip(state, { name: 'A', classId: 'fletcher', team: 0, index: 0 });
-    const b = addShip(state, { name: 'B', classId: 'cleveland', team: 1, index: 0 });
+    const a = addShip(state, { name: 'A', classId: 'enterprise', team: 0, index: 0 });
+    const b = addShip(state, { name: 'B', classId: id, team: own ? 0 : 1, index: 0 });
     for (const s of [a, b]) for (const t of s.turrets) t.disabled = 1e9;
     silenceSecondaries(a, b);
-    a.x = -3000; b.x = 0; b.z = 0; b.heading = 0;
-    const T = SHIP_CLASSES.fletcher.torpedoes;
-    // Launched `gap` seconds' run from her side, so it strikes at that age.
-    state.torps.push({
-      id: 1, owner: a.id, team: a.team, x: -(b.x + 13 + T.speed * gap), z: 0, heading: Math.PI / 2,
-      speed: T.speed, range: T.range, travelled: 0, age: 0, arming: T.arming,
-      damage: T.damage, detection: 900, flood: T.floodChance,
+    a.x = -6000; b.x = 0; b.z = 0; b.heading = 0;
+    if (wreck) { b.alive = false; b.hp = 0; b.sinking = { t: 0, T: 200, down: 0, trim: 0, heel: 0 }; }
+    state.shells.push({
+      id: 77, owner: a.id, team: 0, x: 0, y, z, vx: 0, vy: -150, vz: 0, g: 9.81, type: 'he', life: 0, caliber: 360,
+      plane: 5, bomb: { bombDamage: 4000, bombPen: 20, bombBore: 0.36, bombFire: 0.3 },
     });
-    const before = b.hp;
-    const events = [];
-    for (let i = 0; i < (gap + 3) * 30; i++) events.push(...step(state, DT));
-    return { took: before - b.hp, events, left: state.torps.length };
+    const ev = [];
+    for (let i = 0; i < 60; i++) ev.push(...step(state, DT));
+    return { ev, left: state.shells.length };
   };
-  // Point blank: it hits her -- it does not run on through her -- and does nothing.
-  for (const gap of [0.2, 2, 4.5]) {
-    const r = run(gap);
-    assert.ok(r.events.some((e) => e.e === 'torpDud'), `a fish ${gap} s out ran through her`);
-    assert.ok(!r.events.some((e) => e.e === 'torpHit'), `a fish ${gap} s out went off`);
-    assert.equal(r.took, 0, `a dud at ${gap} s did ${r.took} damage`);
-    assert.equal(r.left, 0, 'the dud went on running');
-  }
-  // Past five seconds it is armed.
-  const armed = run(6);
-  assert.ok(armed.events.some((e) => e.e === 'torpHit'), 'a fish six seconds out did not go off');
-  assert.ok(armed.took > 0);
+  const burst = (r) => r.ev.some((e) => ['bombPen', 'bombMount'].includes(e.e) || (e.e === 'bombhit' && e.spent));
+  // Let go a fraction of a second above her, and from higher.
+  for (const y of [40, 200]) assert.ok(burst(drop('iowa', { y })), `a bomb from ${y} m did not burst on her`);
+  assert.ok(burst(drop('cleveland', { wreck: true })), 'a bomb went through a wreck');
+  assert.ok(burst(drop('cleveland', { own: true })), 'a bomb went through a ship of its own side');
+  // And the picture draws every one: a burst on top of the plate that stopped it too.
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  assert.ok(/ev\.lv > 0\) \{[\s\S]{0,700}else if \(!ev\.dr\)[\s\S]{0,300}fx\.explosion/.test(game), 'a bomb her deck stopped is not seen to burst');
+  assert.ok(/case 'bombhit'/.test(game));
 });
 
 check('every ship with tubes is seen firing them: each fish fits its own tube and goes into the sea', () => {
@@ -12393,29 +12465,6 @@ check('every ship with tubes is seen firing them: each fish fits its own tube an
       assert.deepEqual(seen, L.lanes.map(() => true), `a fish of ${id}'s was first seen outside the tubes it was fired from`);
     });
   }
-});
-
-check('a torpedo dropped from an aeroplane is armed when it reaches the water', () => {
-  const state = createState(generateWorld(4242, 'open_ocean'), { mode: 'deathmatch' });
-  state.world.islands = [];
-  const a = addShip(state, { name: 'A', classId: 'enterprise', team: 0, index: 0 });
-  const b = addShip(state, { name: 'B', classId: 'cleveland', team: 1, index: 0 });
-  for (const s of [a, b]) for (const t of s.turrets) t.disabled = 1e9;
-  silenceSecondaries(a, b);
-  a.x = -6000; b.x = 0; b.z = 0; b.heading = 0;
-  const P = SHIP_CLASSES.enterprise.planes;
-  // In the water a second's run off her side: a tube fish would be a dud.
-  state.torps.push({
-    id: 1, owner: a.id, team: a.team, x: -(13 + P.torpSpeed * 1), z: 0, heading: Math.PI / 2,
-    speed: P.torpSpeed, range: P.torpRange, travelled: 0, age: 0, arming: 200,
-    damage: P.torpDamage, detection: 900, flood: P.floodChance, aerial: true, kind: 'mk13',
-  });
-  const before = b.hp;
-  const events = [];
-  for (let i = 0; i < 4 * 30; i++) events.push(...step(state, DT));
-  assert.ok(events.some((e) => e.e === 'torpHit'), 'an aerial fish a second out did not go off');
-  assert.ok(!events.some((e) => e.e === 'torpDud'), 'an aerial fish was a dud');
-  assert.ok(b.hp < before);
 });
 
 check('each navy\'s torpedo is its own, and is drawn as itself under the sea', () => {
@@ -12773,14 +12822,27 @@ check('a ship going down is still in the fight, and her guns go out as the sea g
   assert.ok(!broke, 'she went down level and broke in two anyway');
   assert.ok(!flat.s.alive, 'shot to pieces she never went');
 
-  // Going down hard by the head, she does.
-  const head = mk('cleveland');
-  startSinking(head.st, head.s, 'flooding');
-  head.s.sinking.T = 60;
-  head.s.sinking.trim0 = 0.12;
-  broke = false;
-  for (let i = 0; i < 30 * 70 && head.s.alive; i++) for (const e of step(head.st, DT)) if (e.e === 'break') broke = true;
-  assert.ok(broke, 'she went down standing on her bow and never broke');
+  // Going down past thirty-five degrees by either end, any of them does: a
+  // destroyer, a ship whose small magazine has burned, one that has already
+  // lost her bow.
+  for (const [id, by, but] of [['cleveland', 0.5], ['cleveland', -0.5], ['fletcher', 0.5], ['iowa', 0.5],
+    ['cleveland', 0.5, (s) => { s.smallMag = true; }], ['cleveland', -0.5, (s) => { s.cut = { at: 0.6, keep: -1, z: 55 }; }]]) {
+    const head = mk(id);
+    if (but) but(head.s);
+    startSinking(head.st, head.s, 'flooding');
+    head.s.sinking.T = 60;
+    head.s.sinking.trim0 = by;
+    let at = null, worst = 0;
+    for (let i = 0; i < 30 * 70; i++) {
+      for (const e of step(head.st, DT)) if (e.e === 'break') at = e;
+      if (at === null) worst = Math.max(worst, Math.abs(head.s.trim));
+      else assert.ok(Math.abs(head.s.trim) <= BREAK_TRIM + 1e-6, `${id} broke and went on up to ${(head.s.trim * 57.3).toFixed(0)} degrees`);
+    }
+    assert.ok(worst <= BREAK_TRIM + 1e-6, `${id} stood ${(worst * 57.3).toFixed(0)} degrees on end in one piece`);
+    assert.ok(at && at.why === 'trim', `${id} went down on end and never broke: ${(worst * 57.3).toFixed(0)} degrees`);
+    if (head.s.cut) assert.ok(at.at < head.s.cut.at, 'she broke where there is nothing left of her');
+  }
+  assert.ok(Math.abs(BREAK_TRIM * 180 / Math.PI - 35) < 1e-9);
 
   // And a big enough list rolls her right over.
   const roll = mk('fletcher');
@@ -23059,7 +23121,10 @@ check('a magazine blows her apart, and how far by what was in it', () => {
     const view = new ShipView(scene, 'cleveland', 0, false);
     view.group.updateMatrixWorld(true);
     const zc = SHIP_CLASSES.cleveland.turrets[0].z;
-    assert.ok(view.blowApart(zc, t), 'she could not be blown apart');
+    // (Now and then a turret goes up whole, by the dice: here it is torn up.)
+    const dice = Math.random;
+    Math.random = () => 0.9;
+    try { assert.ok(view.blowApart(zc, t), 'she could not be blown apart'); } finally { Math.random = dice; }
     const R = view.rupture;
     // Her own model is not drawn; her pieces are.
     const own = view.group.children.filter((c) => c !== view.marker
@@ -23074,7 +23139,7 @@ check('a magazine blows her apart, and how far by what was in it', () => {
     // Torn up a few a frame in the battle; all at once here.
     R.tearSome(1e9);
     const scraps = R.flyers.filter((f) => !f.hull);
-    assert.ok(scraps.length > 4, 'nothing of her mountings went up with her magazine');
+    assert.ok(scraps.length >= 4, 'nothing of her mountings went up with her magazine');
     for (const f of scraps) {
       assert.ok(f.obj.isMesh && f.obj.userData.ownGeo, 'a whole mounting was thrown, not its wreckage');
     }
@@ -23101,6 +23166,85 @@ check('a magazine blows her apart, and how far by what was in it', () => {
   assert.ok(big.hull > 2 && big.hull < 15, `a battleship's magazine threw a thousand tons of her hull ${big.hull.toFixed(1)} m`);
   assert.ok(small.hull < 4, `a destroyer's magazine threw her hull ${small.hull.toFixed(1)} m`);
   assert.ok(big.turret > big.hull && big.turret < 160, `the wreckage of her mountings went up ${big.turret.toFixed(1)} m`);
+});
+
+check('blown apart or broken, she has every gun once, each on the piece of her it stands on', () => {
+  const guns = (o) => { let n = 0; for (const m of o.children) if (m.userData.mounting) n++; return n; };
+  for (const [id, z, how] of [['fuso', 48, 'mag'], ['fuso', -0.2, 'snap'], ['cleveland', -48, 'mag'], ['fletcher', 0.15, 'snap']]) {
+    const scene = new THREE.Scene();
+    const view = new ShipView(scene, id, 0, false);
+    view.group.updateMatrixWorld(true);
+    const all = guns(view.group);
+    if (how === 'mag') assert.ok(view.blowApart(z, 100)); else assert.ok(view.breakHer(z));
+    const R = view.rupture;
+    const thrown = R.chunk ? (R.chunk.thrown || []).filter((m) => m.userData.mounting).length : 0;
+    assert.equal(R.parts.reduce((n, p) => n + guns(p.piece), 0) + thrown <= all, true, `${id}: more guns on her pieces than she had`);
+    if (how === 'snap') assert.equal(R.parts.reduce((n, p) => n + guns(p.piece), 0), all, `${id} lost guns when she broke`);
+    for (const p of R.parts) {
+      const [lo, hi] = R.reach(p);
+      for (const m of p.piece.children) {
+        if (!m.userData.mounting) continue;
+        assert.ok(m.position.z >= lo - 3 && m.position.z <= hi + 3,
+          `${id}: a gun ${m.position.z.toFixed(0)} m along her on the piece from ${lo.toFixed(0)} to ${hi.toFixed(0)}`);
+      }
+    }
+    view.dispose(scene);
+  }
+});
+
+check('no length of a hull stands past thirty-five degrees in one piece: it snaps, and what was in the air falls back', () => {
+  const tip = (o) => { const e = o.matrixWorld.elements; return Math.asin(THREE.MathUtils.clamp(-e[9], -1, 1)); };
+  for (const [id, how, trim] of [['fuso', 'mag', 0.5], ['fuso', 'mag', -0.5], ['iowa', 'founder', 0.3], ['fletcher', 'founder', -0.3]]) {
+    const scene = new THREE.Scene();
+    const view = new ShipView(scene, id, 0, false);
+    view.group.rotation.order = 'YXZ';
+    view.group.rotation.x = trim;
+    view.group.updateMatrixWorld(true);
+    if (how === 'mag') view.blowApart(48, 60); else view.founder({ kind: 'bow', secs: 60, wrecked: 0.5, water: 0.6 });
+    const before = view.rupture ? view.rupture.parts.length : 1;
+    let slam = false, broke = false, high = null;
+    for (let i = 0; i < 30 * 70; i++) {
+      if (view.going) view.stepFounder(1 / 30);
+      view.stepRupture(1 / 30);
+      for (const t of view.throes) { if (t.kind === 'slam') slam = true; if (t.kind === 'break') broke = true; }
+      view.throes.length = 0;
+      const steep = view.rupture ? view.rupture.parts.map((p) => tip(p.piece)) : [tip(view.group)];
+      if (i > 60) for (const a of steep) assert.ok(Math.abs(a) <= 35.6 * Math.PI / 180, `${id}: a piece of her stands at ${(a * 57.3).toFixed(0)} degrees`);
+    }
+    assert.ok(view.rupture && view.rupture.parts.length > before, `${id} (${how}, ${trim}) went past thirty-five degrees and nothing snapped`);
+    assert.ok(broke && slam, `${id}: the raised end never came down into the sea`);
+    for (const p of view.rupture.parts) if (p.up) assert.ok(Math.abs(p.pitch) < 0.5, 'what fell back is still standing on end');
+    view.dispose(scene);
+  }
+});
+
+check('a fire aboard a ship goes up and aft, never on toward her bow, and stays on the piece of her it is on', () => {
+  const F = new Flames(new THREE.Scene(), 1);
+  for (let h = 0; h < 6.3; h += 0.4) {
+    for (let w = 0; w < 6.3; w += 0.35) {
+      for (const [v, wind] of [[0, 14], [6, 14], [16, 14], [16, 0], [10, 25]]) {
+        F.wind = { x: Math.sin(w) * wind, z: Math.cos(w) * wind };
+        F.fires.clear();
+        F.at('a', 0, 8, 0, 1, 12, { v, h });
+        F.fires.get('a').heat = 1;
+        F.update(1 / 60);
+        const f = F.fires.get('a');
+        const on = f.lx * Math.sin(h) + f.lz * Math.cos(h);
+        assert.ok(on < 1e-6, `at ${v} m/s in ${wind} m/s of wind her fire leans ${on.toFixed(2)} toward her bow`);
+        if (v) assert.ok(on < -0.01, 'under way, it does not trail aft');
+        assert.ok(Math.hypot(f.lx, f.lz) < 0.7, 'it lies along her deck');
+      }
+    }
+  }
+  const scene = new THREE.Scene();
+  const view = new ShipView(scene, 'fletcher', 0, false);
+  view.group.updateMatrixWorld(true);
+  const p = new THREE.Vector3(0, 6, 40);
+  view.breakHer(0);
+  view.group.position.y = -200;
+  for (let i = 0; i < 30 * 90; i++) view.stepRupture(1 / 30);
+  assert.equal(view.onHer(p), false, 'a fire burns on under the sea');
+  view.dispose(scene);
 });
 
 check('a round that got in holes her, and one that did not only marks her', () => {

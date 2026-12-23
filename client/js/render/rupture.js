@@ -21,17 +21,27 @@
 //   into the sea and their far ends coming up, while the battle settles what
 //   is left of her the way it already was.
 //
+// And no length of a hull stands on end and stays in one piece: past
+// thirty-five degrees by the head or the stern it is a girder with one end in
+// the air, and it snaps. A whole ship going down that steep breaks in two
+// (`how.snap`: the battle says where), and so does any piece of one blown apart.
+// The end that was in the air falls back into the sea; the other goes on down.
+//
 // How hard is not a number made up for the effect. It is how much ammunition
 // was stowed in that magazine (`tons`, off the wire; see detonate in sim.js),
 // and the same tonnage sizes the fireball, the column and the splash.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { cutUniforms, cutTree, copyOf, disposeCut, cloneMaterial, trimQueue, trimSome } from './sever.js';
+import { cutUniforms, cutTree, copyOf, disposeCut, cloneMaterial, trimQueue, trimSome, trimLater, uncut, recopy } from './sever.js';
+import { BREAK_TRIM } from '../../../shared/sim.js';
 import { inWater, pieceMaterial } from './toss.js';
 
 const G = 9.81;
 const TMP = new THREE.Vector3();
 const TMPQ = new THREE.Quaternion();
+const TMPE = new THREE.Euler();
+const TMPM = new THREE.Matrix4();
+const TMPN = new THREE.Matrix4();
 
 /** How hard a magazine of `tons` goes: about 0.3 for a destroyer's, 1 for a battleship's. */
 export function blastPower(tons) {
@@ -301,9 +311,40 @@ function scorched(mat) {
 const SEED_AFT = 3.7;
 const SEED_FORE = 19.3;
 
-/** A mounting that stands on her and has to be cut whole or not at all. */
-function isMount(o) {
-  return !!(o.userData && (o.userData.mounting || o.userData.dynamic));
+/** How far by the head or the stern a hull stands before it snaps: the battle's own figure. */
+export const SNAP = BREAK_TRIM;
+
+const BOX = new THREE.Box3();
+
+/**
+ * The mountings that stand on a copy of her, each `{ m, z }`: what has to go
+ * with one piece of her or another whole, and never be torn, with the place
+ * along her it stands. Read before the copy is put on her, in her own frame.
+ *
+ * Not everything that moves is one: a carrier's parked aircraft or a stern's
+ * whole gear can be one group the length of her, set at her middle, and that is
+ * torn where she is like the rest of her.
+ */
+function mountsOn(piece, len) {
+  const out = [];
+  for (const m of piece.children) {
+    if (!m.userData || !(m.userData.mounting || m.userData.dynamic)) continue;
+    let z = m.position.z;
+    BOX.setFromObject(m);
+    if (!BOX.isEmpty()) {
+      if (BOX.max.z - BOX.min.z > Math.max(34, len * 0.2)) continue;
+      if (z < BOX.min.z - 0.5 || z > BOX.max.z + 0.5) z = (BOX.min.z + BOX.max.z) / 2;
+    }
+    out.push({ m, z });
+  }
+  return out;
+}
+
+const smooth = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
+/** How far down by the head a thing is, in the world: the slope of its own fore-and-aft line. */
+function pitchOf(o) {
+  const e = o.matrixWorld.elements;
+  return Math.asin(THREE.MathUtils.clamp(-e[9] / Math.hypot(e[8], e[9], e[10]), -1, 1));
 }
 
 /**
@@ -345,11 +386,15 @@ export class Rupture {
    */
   constructor(view, zc, tons, motion = { v: 0, h: 0 }, how = {}) {
     this.view = view;
+    // The pieces of her still afloat, or going down: see afloat().
+    this.parts = [];
+    this.trim = trimQueue();
     if (how.shatter) { this.shatterHer(view, how.shatter, motion); return; }
     const cls = view.cls;
     const len = cls.hull.length;
     const beam = cls.hull.beam;
     this.len = len;
+    if (how.snap != null) { this.snapHer(view, how.snap, !!how.late); return; }
     this.power = blastPower(tons);
     const P = this.power;
     this.jag = Math.min(9, 1.5 + beam * 0.16);
@@ -372,39 +417,38 @@ export class Rupture {
     // still posed by the battle, and the two pieces left afloat ride on it.
     this.hidden = group.children.filter((c) => c !== view.marker && c.visible);
     const inBand = (z) => z >= z0 && z <= z1;
-    const make = (U, inside, throwMounts) => {
-      const piece = copyOf(view);
-      piece.position.set(0, 0, 0);
-      piece.quaternion.identity();
-      piece.scale.set(1, 1, 1);
+    const make = (U, inside, thrown = null) => {
+      const piece = this.copy(view);
       // Her mountings are cut whole: a turret is not torn in half by a tear
-      // that wanders through its barbette. The ones over the magazine are
-      // the chunk's, or are thrown; on the other pieces they are not there.
-      const mounts = piece.children.filter(isMount);
+      // that wanders through its barbette. Each goes with the length of her it
+      // stands on and with no other -- left on both of her ends, a second set
+      // of her guns hung in the air off each of them as it leaned. The ones
+      // over the magazine are thrown.
       const keep = [];
-      const thrown = [];
-      for (const m of mounts) {
+      for (const { m, z } of mountsOn(piece, len)) {
         piece.remove(m);
-        const z = m.position.z;
-        if (throwMounts === null) { if (!inBand(z)) keep.push(m); continue; }
-        if (inBand(z)) (throwMounts ? thrown : keep).push(m);
+        if (!inside(z)) continue;
+        if (thrown) thrown.push(m); else keep.push({ m, z });
       }
-      cutTree(piece, U, inside, null);
-      for (const m of keep) piece.add(m);
+      cutTree(piece, U, inside, null, this.trim);
+      for (const { m } of keep) piece.add(m);
       group.add(piece);
-      return { piece, U, thrown };
+      return { piece, U, thrown, mounts: keep };
     };
     const opts = (o) => ({ seed: SEED_AFT, seed2: SEED_FORE, ...o });
     // Her two ends. The fore piece keeps what is forward of the forward tear,
     // the after piece what is abaft the after one.
-    this.fore = make(cutUniforms(z1, 1, this.jag, { seed: SEED_FORE }),
-      (z) => z >= z1, null);
-    this.aft = make(cutUniforms(z0, -1, this.jag, { seed: SEED_AFT }),
-      (z) => z <= z0, null);
+    this.fore = make(cutUniforms(z1, 1, this.jag, { deck: view.deckY, seed: SEED_FORE }),
+      (z) => z > z1);
+    this.aft = make(cutUniforms(z0, -1, this.jag, { deck: view.deckY, seed: SEED_AFT }),
+      (z) => z < z0);
     // And the length between them.
-    const chunk = make(cutUniforms(z0, 0, this.jag, opts({ z2: z1, band: true })),
-      inBand, true);
+    const chunk = make(cutUniforms(z0, 0, this.jag, opts({ deck: view.deckY, z2: z1, band: true })),
+      inBand, []);
     this.chunk = chunk;
+    Object.assign(this.fore, { lo: z1, hi: null, seedLo: SEED_FORE, end: 1, how: 'lean' });
+    Object.assign(this.aft, { lo: null, hi: z0, seedHi: SEED_AFT, end: -1, how: 'lean' });
+    this.parts.push(this.fore, this.aft);
     for (const c of this.hidden) c.visible = false;
 
     // The way she had on her, in the world.
@@ -429,7 +473,7 @@ export class Rupture {
     const up = 1.5 + 7 * Math.pow(P, 1.2);
     const out = (Math.random() - 0.5) * 2 * P;
     this.flyers = [{
-      obj: pivot, piece: chunk.piece, U: chunk.U, hull: true,
+      obj: pivot, piece: chunk.piece, U: chunk.U, hull: true, lo: z0, hi: z1,
       vx: vx * 0.5 + side.x * out, vy: up, vz: vz * 0.5 + side.z * out,
       // Turning end over end about her beam, mostly, and a little about her
       // length.
@@ -493,6 +537,215 @@ export class Rupture {
     // broken by her main magazine stands both ends up out of the sea.
     this.lean = 0.12 + 0.3 * Math.min(1, P);
     this.apart = 1.2 + 6 * P;
+  }
+
+  /** A copy of her, square in her own frame and as she was before any tear, to be cut into a piece. */
+  copy(view) {
+    const piece = copyOf(view);
+    piece.position.set(0, 0, 0);
+    piece.quaternion.identity();
+    piece.scale.set(1, 1, 1);
+    uncut(piece);
+    piece.updateMatrixWorld(true);
+    return piece;
+  }
+
+  /**
+   * Her back goes at `at`, metres along her: two pieces, each torn along the
+   * one tear, from exactly where she lies. `late` when she parted before
+   * anybody here was watching, and there is nothing of it to see but the end.
+   */
+  snapHer(view, at, late) {
+    const len = this.len, half = len / 2;
+    const S = view.severed;
+    // Only what is left of her, if she has lost a piece already.
+    const lo = S && S.keep > 0 ? S.z : null, hi = S && S.keep < 0 ? S.z : null;
+    const a = lo ?? -half, b = hi ?? half;
+    this.jag = Math.min(9, 1.5 + view.cls.hull.beam * 0.16, (b - a) * 0.06);
+    this.power = 0;
+    this.t = 0;
+    this.lean = this.apart = 0;
+    this.flyers = [];
+    this.seeds = 0;
+    at = THREE.MathUtils.clamp(at, a + (b - a) * 0.2, b - (b - a) * 0.2);
+    const group = view.group;
+    group.updateMatrixWorld(true);
+    this.hidden = group.children.filter((c) => c !== view.marker && c.visible);
+    const piece = this.copy(view);
+    const part = { piece, lo, hi, seedLo: 0, seedHi: 0, end: 0, how: 'lean' };
+    part.U = cutUniforms(0, 0, this.jag, { deck: view.deckY });
+    this.lay(part);
+    const inside = (z) => z >= a && z <= b;
+    const mounts = mountsOn(piece, len);
+    for (const { m } of mounts) piece.remove(m);
+    cutTree(piece, part.U, inside, null, this.trim);
+    part.mounts = [];
+    for (const { m, z } of mounts) if (inside(z)) { piece.add(m); part.mounts.push({ m, z }); }
+    group.add(piece);
+    piece.updateMatrixWorld(true);
+    this.parts.push(part);
+    for (const c of this.hidden) c.visible = false;
+    this.snapPart(part, at, late);
+    [this.aft, this.fore] = this.parts;
+  }
+
+  /** Put a piece's two ends into its tear: the length of her it is. */
+  lay(part) {
+    const U = part.U, end = this.len / 2 + this.jag + 10;
+    U.uCutBand.value = 1;
+    U.uCutZ.value = part.lo ?? -end;
+    U.uCutZ2.value = part.hi ?? end;
+    U.uCutSeed.value = part.seedLo || 0;
+    U.uCutSeed2.value = part.seedHi || 0;
+  }
+
+  /** Where a piece of her begins and ends, metres along her. */
+  reach(part) { return [part.lo ?? -this.len / 2, part.hi ?? this.len / 2]; }
+
+  /**
+   * One piece of her becomes two, torn across at `at`. Whichever half of it was
+   * up in the air has nothing holding it there now: it falls back into the sea.
+   * The other goes on down.
+   */
+  snapPart(part, at, late = false) {
+    const group = this.view.group;
+    const [z0, z1] = this.reach(part);
+    const seed = 31.7 + 11.3 * (this.seeds = (this.seeds || 0) + 1);
+    // Read off it before it is taken in two: how it lies, and where each half's
+    // middle is.
+    group.updateWorldMatrix(true, false);
+    part.piece.updateWorldMatrix(true, false);
+    const pitch = pitchOf(part.piece);
+    const mid = (a, b) => {
+      const p = TMP.set(0, 0, (a + b) / 2).applyMatrix4(part.piece.matrixWorld);
+      const g = group.position, h = group.rotation.y;
+      return { y: p.y, along: (p.x - g.x) * Math.sin(h) + (p.z - g.z) * Math.cos(h) };
+    };
+    const aftAt = mid(z0, at), foreAt = mid(at, z1);
+    const mounts = part.mounts;
+    const U = cutUniforms(0, 0, this.jag, { deck: this.view.deckY });
+    U.uCutInv.value.copy(part.U.uCutInv.value);
+    const twin = { piece: recopy(part.piece, U), U, lo: at, hi: part.hi, seedLo: seed, seedHi: part.seedHi };
+    // The mountings each half has no deck for go; the copy's stand in the same order.
+    const index = mounts.map(({ m }) => part.piece.children.indexOf(m));
+    const theirs = index.map((i) => twin.piece.children[i]);
+    twin.mounts = [];
+    part.mounts = [];
+    mounts.forEach((q, i) => {
+      if (q.z < at) { part.mounts.push(q); twin.piece.remove(theirs[i]); } else {
+        twin.mounts.push({ m: theirs[i], z: q.z }); part.piece.remove(q.m);
+      }
+    });
+    Object.assign(part, { hi: at, seedHi: seed });
+    trimLater(twin.piece, U, this.trim || (this.trim = trimQueue()));
+    group.add(twin.piece);
+    this.parts.splice(this.parts.indexOf(part) + 1, 0, twin);
+    for (const p of [part, twin]) {
+      this.lay(p);
+      const [a, b] = this.reach(p);
+      const up = p === (pitch > 0 ? part : twin);
+      const from = p === part ? aftAt : foreAt;
+      const g0 = group.position.y;
+      Object.assign(p, {
+        how: 'loose', end: p === part ? -1 : 1, up, t: 0, sign: Math.sign(pitch) || 1,
+        a, b, y: from.y, y0: from.y, g0, along: from.along, pitch, pitch0: pitch, vy: 0, w: 0,
+        roll: part.piece.rotation.z, rollTo: (Math.random() - 0.5) * 0.24, slammed: late,
+        z: from.along,
+      });
+      // What does not take a tear is drawn on the half it stands on.
+      p.piece.traverse((o) => {
+        if (!o.material || o.userData.cutMat || !o.visible) return;
+        for (let q = o; q && q !== p.piece; q = q.parent) if (q.userData.mounting || q.userData.dynamic) return;
+        let z = 0;
+        for (let q = o; q && q !== p.piece; q = q.parent) z += q.position.z;
+        if (z < a || z > b) o.visible = false;
+      });
+      if (late) for (let i = 0; i < 1500; i++) this.stepLoose(p, 1 / 30, group);
+      this.pose(p, group);
+    }
+    if (late) return;
+    const w = TMP.set(0, 2, at).applyMatrix4(part.piece.matrixWorld);
+    this.view.throes.push({ kind: 'break', x: w.x, z: w.z, whole: z1 - z0 > this.len * 0.7, size: 0.4 + (z1 - z0) / 320 });
+  }
+
+  /**
+   * A piece of her on its own: where it is going, and how it gets there. Falling
+   * it falls, no faster than things do; in the sea it is held up, or let down, by
+   * how much of it the sea has got into.
+   */
+  stepLoose(p, dt, group) {
+    p.t += dt;
+    const g = group.position.y, L = p.b - p.a;
+    let y, a;
+    if (p.up) {
+      // Afloat for a while on the air in it, open end lowest; then as deep as
+      // what is left of her has gone.
+      const afloat = Math.min(g, -1.2 - this.view.cls.hull.draft * 0.3);
+      y = afloat + (g - afloat) * smooth((p.t - 6) / 45) - 1.5 * smooth(p.t / 30);
+      a = p.sign * (0.05 + 0.26 * smooth((p.t - 8) / 40));
+    } else {
+      // Filling from the tear and from where she was hit: down it goes.
+      y = Math.min(p.y0, p.y0 + (g - p.g0)) - Math.min(L * 0.4, 0.05 * p.t * p.t);
+      a = p.sign * (0.5 - 0.12 * smooth(p.t / 25));
+      if (this.view.going && this.view.going.rest) y = Math.max(y, g - 4);
+    }
+    // How hard the sea takes hold of it, and lets go.
+    const k = p.up ? 0.9 : 0.5, sink = p.up ? 0.62 : 1;
+    p.vy += THREE.MathUtils.clamp(k * k * (y - p.y) - 2 * sink * k * p.vy, -G, G * 0.6) * dt;
+    p.y += p.vy * dt;
+    p.w += THREE.MathUtils.clamp(k * k * (a - p.pitch) - 2 * sink * k * p.w, -0.6, 0.6) * dt;
+    p.pitch = THREE.MathUtils.clamp(p.pitch + p.w * dt, -SNAP, SNAP);
+    p.roll += (p.rollTo - p.roll) * (1 - Math.exp(-dt / 12));
+    // Lying flatter it reaches further along, so its torn end is kept clear of the other's.
+    p.along = p.z + p.end * (L / 2 * (Math.cos(p.pitch) - Math.cos(p.pitch0))
+      + Math.min(this.len * 0.05, 2.5 * (1 - Math.exp(-p.t / 1.5)) + p.t * 0.35));
+    // Down into the sea with a crash: the far end of it, which came furthest.
+    if (p.up && !p.slammed && p.vy < 0 && Math.abs(p.pitch) < 0.16) {
+      p.slammed = true;
+      const s = p.along + p.end * L * 0.3, h = group.rotation.y;
+      this.view.throes.push({ kind: 'slam', x: group.position.x + Math.sin(h) * s, z: group.position.z + Math.cos(h) * s,
+        size: 0.25 + L / 160 });
+    }
+  }
+
+  /** Put a loose piece where it lies: a place in the world, kept on her because she is what is drawn. */
+  pose(p, group) {
+    const h = group.rotation.y, at = (p.a + p.b) / 2;
+    const q = p.piece;
+    TMPE.set(p.pitch, h, group.rotation.z + p.roll, 'YXZ');
+    TMPM.makeRotationFromEuler(TMPE);
+    TMP.set(0, 0, at).applyMatrix4(TMPM);
+    TMPM.setPosition(group.position.x + Math.sin(h) * p.along - TMP.x, p.y - TMP.y,
+      group.position.z + Math.cos(h) * p.along - TMP.z);
+    TMPM.premultiply(TMPN.copy(group.matrix).invert());
+    TMPM.decompose(q.position, q.quaternion, q.scale);
+    q.updateMatrixWorld(true);
+    p.U.uCutInv.value.copy(q.matrixWorld).invert();
+  }
+
+  /**
+   * The piece of her that a point `z` metres along her is on, to be placed by;
+   * null where there is nothing left of her to stand it on.
+   */
+  pieceAt(z) {
+    for (const p of this.parts) {
+      const [a, b] = this.reach(p);
+      if (z >= a && z <= b) return p.piece;
+    }
+    const half = this.len / 2;
+    for (const f of this.flyers) if (f.U && z >= (f.lo ?? -half) && z <= (f.hi ?? half)) return f.piece;
+    return null;
+  }
+
+  /** Run `fn` with her drawn as she was built, for finding where things are on her. */
+  asBuilt(fn) {
+    const own = this.parts.map((p) => p.piece);
+    for (const o of own) o.visible = false;
+    for (const c of this.hidden) c.visible = true;
+    try { return fn(); } finally {
+      for (const c of this.hidden) c.visible = false;
+      for (const o of own) o.visible = true;
+    }
   }
 
   /**
@@ -564,6 +817,7 @@ export class Rupture {
     this.aft = null;
     this.flyers = [];
     this.t = 0;
+    this.lean = this.apart = 0;
     const group = view.group;
     group.updateMatrixWorld(true);
     const world = group.parent;
@@ -588,29 +842,25 @@ export class Rupture {
     const vx = Math.sin(motion.h || 0) * (motion.v || 0);
     const vz = Math.cos(motion.h || 0) * (motion.v || 0);
 
-    const isMountOf = (o) => isMount(o);
     const mounts = [];
     // Each piece of her drawn with only its own length of her model (see
     // trimToCut), worked out a little a frame from the next one on.
-    const trim = this.trim = trimQueue();
+    const trim = this.trim;
     for (let k = 0; k <= n; k++) {
       const lo = k === 0 ? null : cuts[k - 1];
       const hi = k === n ? null : cuts[k];
       let U, inside;
-      if (lo === null) { U = cutUniforms(hi, -1, this.jag, { seed: seeds[k] }); inside = (z) => z <= hi; }
-      else if (hi === null) { U = cutUniforms(lo, 1, this.jag, { seed: seeds[k - 1] }); inside = (z) => z >= lo; }
+      if (lo === null) { U = cutUniforms(hi, -1, this.jag, { deck: view.deckY, seed: seeds[k] }); inside = (z) => z <= hi; }
+      else if (hi === null) { U = cutUniforms(lo, 1, this.jag, { deck: view.deckY, seed: seeds[k - 1] }); inside = (z) => z >= lo; }
       else {
-        U = cutUniforms(lo, 0, this.jag, { seed: seeds[k - 1], z2: hi, seed2: seeds[k], band: true });
+        U = cutUniforms(lo, 0, this.jag, { deck: view.deckY, seed: seeds[k - 1], z2: hi, seed2: seeds[k], band: true });
         inside = (z) => z >= lo && z <= hi;
       }
-      const piece = copyOf(view);
-      piece.position.set(0, 0, 0);
-      piece.quaternion.identity();
-      piece.scale.set(1, 1, 1);
-      for (const m of piece.children.filter(isMountOf)) {
+      const piece = this.copy(view);
+      for (const { m, z } of mountsOn(piece, len)) {
         piece.remove(m);
         // Each mounting is taken once, off the piece of her it stood on.
-        if (inside(m.position.z) && m.visible && !m.userData.gone) mounts.push(m);
+        if (inside(z) && m.visible && !m.userData.gone) mounts.push(m);
       }
       cutTree(piece, U, inside, null, trim);
       group.add(piece);
@@ -634,7 +884,7 @@ export class Rupture {
         .add(new THREE.Vector3((Math.random() - 0.5) * (0.8 + F), (Math.random() - 0.5) * (0.4 + F), (Math.random() - 0.5) * (0.8 + F)))
         .normalize();
       this.flyers.push({
-        obj: pivot, piece, U, hull: true,
+        obj: pivot, piece, U, hull: true, lo, hi,
         vx: vx * 0.3 + away.x * out + along.x * slide,
         vy: (0.8 + Math.random() * 2.2) * (1 + F * 5),
         vz: vz * 0.3 + away.z * out + along.z * slide,
@@ -761,22 +1011,34 @@ export class Rupture {
     const t = this.t;
     const splashes = [];
     // Her two ends, hinged at their broken ends: the broken end goes down
-    // into the sea and the far end comes up, and the two of them part.
-    const ease = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
-    const lean = this.lean * ease(t / 9) + Math.min(0.25, t * 0.004);
+    // into the sea and the far end comes up, and the two of them part. Too far
+    // up, and that end of her snaps in its turn.
+    const group = this.view.group;
+    group.updateWorldMatrix(true, false);
+    const lean = this.lean * smooth(t / 9) + Math.min(0.25, t * 0.004);
     const gap = this.apart * (1 - Math.exp(-t / 3)) + t * 0.15;
-    for (const [part, end, at] of [[this.fore, 1, this.z1], [this.aft, -1, this.z0]]) {
-      if (!part) continue;
+    for (const part of [...this.parts]) {
+      if (part.how === 'loose') { this.stepLoose(part, dt, group); this.pose(part, group); continue; }
+      const { end } = part, at = end > 0 ? part.lo : part.hi;
       const p = part.piece;
       // Rotation about her beam at the broken end: positive puts +z down, so
       // the fore piece turns the other way to lift its stem.
-      const a = -end * lean;
-      p.rotation.set(a, 0, end * 0.04 * ease(t / 12));
-      // Put back so the broken end stays where it was, parting from the other.
-      TMP.set(0, 0, at).applyEuler(p.rotation);
-      p.position.set(0, -ease(t / 6) * 1.5, at + end * gap - TMP.z);
-      p.position.y -= TMP.y;
-      p.updateMatrixWorld(true);
+      const set = (a) => {
+        p.rotation.set(a, 0, end * 0.04 * smooth(t / 12));
+        // Put back so the broken end stays where it was, parting from the other.
+        TMP.set(0, 0, at).applyEuler(p.rotation);
+        p.position.set(0, -smooth(t / 6) * 1.5, at + end * gap - TMP.z);
+        p.position.y -= TMP.y;
+        p.updateMatrixWorld(true);
+        return pitchOf(p);
+      };
+      const tilt = set(-end * lean), over = Math.abs(tilt) - SNAP;
+      if (over > 0) {
+        const [a, b] = this.reach(part);
+        // A stub of her is all one lump: it stays where a hull would snap.
+        if (b - a < Math.max(14, this.len * 0.16)) set(-end * lean - Math.sign(tilt) * over * (Math.cos(group.rotation.z) < 0 ? -1 : 1));
+        else if (t > 1.5) { this.snapPart(part, a + (b - a) * (0.42 + 0.16 * Math.random())); continue; }
+      }
       part.U.uCutInv.value.copy(p.matrixWorld).invert();
     }
     // What was thrown.
@@ -830,11 +1092,11 @@ export class Rupture {
     this.trim = null;
     for (const f of this.flyers) this.drop(f);
     this.flyers.length = 0;
-    for (const part of [this.fore, this.aft]) {
-      if (!part) continue;
+    for (const part of this.parts) {
       if (part.piece.parent) part.piece.parent.remove(part.piece);
       disposeCut(part.piece);
     }
+    this.parts.length = 0;
     this.fore = this.aft = null;
   }
 }

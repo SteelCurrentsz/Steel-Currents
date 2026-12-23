@@ -96,7 +96,7 @@ export class ShipFall {
 
   step(dt) {
     const v = this.view;
-    if (v.rupture || v.halves || !v.group.parent) {
+    if (v.rupture || !v.group.parent) {
       this.job = null;
     } else {
       if (this.wait >= 0) {

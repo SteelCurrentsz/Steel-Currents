@@ -512,6 +512,9 @@ export class Torpedoes {
     // Where fish have just left her tubes, for the running torpedo to be
     // picked up from: see seed.
     this.seeds = [];
+    // Those that struck before they had armed, on their way to the bottom:
+    // see founder.
+    this.lost = [];
     this.clock = 0;
     this.mat = torpedoMaterial();
     this.dummy = new THREE.Object3D();
@@ -561,10 +564,33 @@ export class Torpedoes {
     this.seeds.push({ x, y: Math.min(y, -0.3), z, t: this.clock });
   }
 
+  /**
+   * Torpedo `id` has struck a ship too soon to go off. The simulation is done
+   * with it: it is stopped dead against her side, knocked back, and goes down
+   * nose first with its screws running out.
+   */
+  founder(id, x, z, h, k) {
+    if (this.lost.length > 12) this.lost.shift();
+    this.lost.push({ x, z, h, k: k ?? 'mk15', y: this.runs.has(id) ? this.runs.get(id).y : -2, t: 0, roll: Math.random() < 0.5 ? -1 : 1, spin: 0 });
+  }
+
   /** Where torpedo `id` is running, as a height: for the camera that rides one. */
   depthOf(id) {
     const run = this.runs.get(id);
     return run ? run.y : -this.runDepth();
+  }
+
+  /** One more of a kind, drawn: its body, and its two screws turned opposite ways. */
+  lay(b, x, y, z, pitch, h, roll, spin) {
+    const d = this.dummy;
+    d.position.set(x, y, z);
+    d.scale.setScalar(1);
+    for (const [m, turn] of [[b.body, 0], [b.fore, spin], [b.aft, -spin]]) {
+      d.rotation.set(pitch, h, roll + turn);
+      d.updateMatrix();
+      m.setMatrixAt(b.n, d.matrix);
+    }
+    b.n++;
   }
 
   /**
@@ -575,7 +601,6 @@ export class Torpedoes {
     for (const b of this.kinds.values()) b.n = 0;
     const depth = this.runDepth();
     const live = new Set();
-    const d = this.dummy;
     for (const tp of list) {
       // Not in the water yet: her model is drawing it leaving the tube, or the
       // aeroplane's is drawing it falling.
@@ -620,20 +645,19 @@ export class Torpedoes {
       const ease = u * u * (3 - 2 * u);
       run.y = run.y0 + (-depth - run.y0) * ease;
       const pitch = u < 1 ? Math.sin(u * Math.PI) * 0.12 * Math.sign(run.y0 + depth) : 0;
-      d.position.set(tp.x, run.y, tp.z);
-      d.scale.setScalar(1);
-      d.rotation.set(pitch, tp.h, 0);
-      d.updateMatrix();
-      b.body.setMatrixAt(b.n, d.matrix);
       // The screws, contra-rotating. At several hundred revolutions a minute
       // nobody can see a blade, so they turn slowly enough to read.
-      d.rotation.set(pitch, tp.h, this.clock * 11);
-      d.updateMatrix();
-      b.fore.setMatrixAt(b.n, d.matrix);
-      d.rotation.set(pitch, tp.h, -this.clock * 11);
-      d.updateMatrix();
-      b.aft.setMatrixAt(b.n, d.matrix);
-      b.n++;
+      this.lay(b, tp.x, run.y, tp.z, pitch, tp.h, 0, this.clock * 11);
+    }
+    this.lost = this.lost.filter((f) => f.y > -70);
+    for (const f of this.lost) {
+      f.t += dt;
+      const back = 3 * Math.exp(-f.t * 1.6), u = Math.min(1, f.t / 5);
+      f.x -= Math.sin(f.h) * back * dt; f.z -= Math.cos(f.h) * back * dt;
+      f.y -= (0.3 + 3.2 * u) * dt;
+      f.spin += 11 * Math.exp(-f.t * 0.5) * dt;
+      const b = this.batch(kindOf(f.k));
+      if (b.n < this.max) this.lay(b, f.x, f.y, f.z, 0.95 * u * u * (3 - 2 * u), f.h + 0.12 * f.roll * u, f.roll * 0.5 * u, f.spin);
     }
     for (const id of this.runs.keys()) if (!live.has(id)) this.runs.delete(id);
     // A seed nobody picked up -- a fish this client is not being shown -- is

@@ -221,6 +221,9 @@ void main() {
   }
 }`;
 
+/** The furthest a flame is leant by the wind: how far over its head is for how high. */
+const LEAN = 0.62;
+
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = THREE.MathUtils.clamp;
 
@@ -292,8 +295,12 @@ export class Flames {
    * ties this frame's call to the same fire as last frame's, so the flames
    * live and climb rather than being respawned from nothing. Stop calling and
    * the fire dies back on its own.
+   *
+   * `way` is how the ship it is on is going: { v, h }, metres a second and her
+   * heading. A fire aboard her leans with the wind over her decks, not the
+   * wind over the sea (see airOver). A fire that stands still needs none.
    */
-  at(key, x, y, z, heat, span = 8) {
+  at(key, x, y, z, heat, span = 8, way = null) {
     let f = this.fires.get(key);
     if (!f) {
       if (this.fires.size >= MAX_FIRES) return;
@@ -314,6 +321,7 @@ export class Flames {
     }
     f.x = x; f.y = y; f.z = z;
     f.span = span;
+    f.way = way ? { v: way.v || 0, h: way.h || 0 } : null;
     // Eased, so a fire that has just caught grows into its size and one that
     // has been put out dies back rather than snapping off.
     f.heat += (heat - f.heat) * 0.035;
@@ -330,6 +338,25 @@ export class Flames {
     return { w, h: w * (1.5 + 1.0 / Math.sqrt(0.6 + w / 9)), heat: h };
   }
 
+  /**
+   * The air round a fire: `x`, `z` what it feels and leans to, and `wx`, `wz`
+   * the same over the ground, which is what its smoke goes with.
+   *
+   * On a ship that is the wind less her own way, and never on toward her bow:
+   * a following wind that is faster than she is is broken by her upperworks,
+   * and what is left over her decks is a quarter of her own speed. So a fire
+   * aboard goes up, aft and to leeward, whichever way the wind is.
+   */
+  airOver(f) {
+    let x = this.wind.x, z = this.wind.z;
+    if (!f.way) return { x, z, wx: x, wz: z };
+    const s = Math.sin(f.way.h), c = Math.cos(f.way.h);
+    x -= s * f.way.v; z -= c * f.way.v;
+    const on = Math.max(0, x * s + z * c + 0.25 * Math.max(0, f.way.v));
+    x -= s * on; z -= c * on;
+    return { x, z, wx: x + s * f.way.v, wz: z + c * f.way.v };
+  }
+
   update(dt, camera = null) {
     this.time += dt;
     pump();
@@ -342,8 +369,6 @@ export class Flames {
     const M = film.ready ? meta.kinds.fire : null;
     const live = this.live;
     live.length = 0;
-    const W = Math.hypot(this.wind.x, this.wind.z);
-
     // Lit up by day there is no glow to see on the air, and by night a great deal.
     const u = this.mat.uniforms, day = u.uSky.value.g + 0.6 * u.uSun.value.g, dark = 1 / (1 + (Math.max(0, day) / 0.24) ** 2.5);
     this.dark = dark;
@@ -354,9 +379,11 @@ export class Flames {
       if (f.seen <= 0 && f.heat < 0.02) { this.fires.delete(key); continue; }
       const s = this.size(f);
       // Over in the wind: by how fast it blows against how fast the flame of
-      // a fire that wide climbs.
-      const tilt = W > 0.1 ? Math.min(1.1, (0.62 * W) / Math.sqrt(9.81 * s.w)) / W : 0;
-      f.lx = this.wind.x * tilt; f.lz = this.wind.z * tilt;
+      // a fire that wide climbs. (Leant further than LEAN it lay along the
+      // deck: however it blows, a fire goes up.)
+      const air = f.air = this.airOver(f), W = Math.hypot(air.x, air.z);
+      const tilt = W > 0.1 ? Math.min(LEAN, (0.62 * W) / Math.sqrt(9.81 * s.w)) / W : 0;
+      f.lx = air.x * tilt; f.lz = air.z * tilt;
       // Only as wide as it has caught: a small one is one flame.
       const parts = s.w < 4 ? 1 : s.w < 8 ? 2 : CARDS;
       for (let c = 0; c < parts && M; c++) {
@@ -414,6 +441,7 @@ export class Flames {
       y: f.y + up,
       z: f.z + (f.lz || 0) * lean + Math.sin(a) * d,
       vx: (f.lx || 0) * 6, vz: (f.lz || 0) * 6,
+      ax: f.air ? f.air.wx : this.wind.x, az: f.air ? f.air.wz : this.wind.z,
       // As fast as gas climbs off a fire that size.
       vy: (1.5 + 1.15 * Math.sqrt(9.81 * s.w)) * rand(0.62, 0.95) * (0.6 + 0.4 * s.heat),
       r0: s.w * rand(0.42, 0.62),
@@ -431,7 +459,6 @@ export class Flames {
   }
 
   stepSmoke(dt, meta) {
-    const wx = this.wind.x, wz = this.wind.z;
     const F = film.ready ? meta.kinds.fuel : null;
     let n = 0;
     for (const p of this.puffs) {
@@ -444,8 +471,8 @@ export class Flames {
       const slow = 1.6 + 0.5 * Math.sqrt(p.w);
       p.vy = slow + (p.vy - slow) * k;
       const hold = Math.min(1, dt * (0.5 + 0.5 * Math.min(1, p.age / 3)));
-      p.vx += (wx - p.vx) * hold;
-      p.vz += (wz - p.vz) * hold;
+      p.vx += (p.ax - p.vx) * hold;
+      p.vz += (p.az - p.vz) * hold;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.rot += p.turn * dt;
       if (!F) continue;
@@ -473,6 +500,7 @@ export class Flames {
     this.embers.push({
       x: f.x + rand(-0.35, 0.35) * s.w, y: f.y + rand(0.1, 0.6) * s.h, z: f.z + rand(-0.35, 0.35) * s.w,
       vx: 0, vy: Math.sqrt(9.81 * s.w) * rand(0.5, 1.2), vz: 0, w: s.w,
+      ax: f.air ? f.air.wx : this.wind.x, az: f.air ? f.air.wz : this.wind.z,
       age: 0, ttl: rand(1.2, 4.2), e: rand(0.05, 0.14), ph: Math.random() * 6.28, hot: rand(0.7, 1.6),
     });
   }
@@ -486,8 +514,8 @@ export class Flames {
       this.embers[n++] = p;
       // Carried about by the eddies, and coming down as the draught lets go of it.
       const k = Math.min(1, dt * 2.2), g = 1.6 + 0.4 * Math.sqrt(p.w);
-      p.vx += (this.wind.x * 0.8 + Math.sin(T * 2.3 + p.ph) * g + Math.sin(T * 5.1 + p.ph * 3) * g * 0.6 - p.vx) * k;
-      p.vz += (this.wind.z * 0.8 + Math.cos(T * 2.0 + p.ph * 2) * g + Math.cos(T * 4.7 + p.ph) * g * 0.6 - p.vz) * k;
+      p.vx += (p.ax * 0.8 + Math.sin(T * 2.3 + p.ph) * g + Math.sin(T * 5.1 + p.ph * 3) * g * 0.6 - p.vx) * k;
+      p.vz += (p.az * 0.8 + Math.cos(T * 2.0 + p.ph * 2) * g + Math.cos(T * 4.7 + p.ph) * g * 0.6 - p.vz) * k;
       p.vy += (-1.4 + Math.sin(T * 3.3 + p.ph) * 1.5 - p.vy) * Math.min(1, dt * 0.55);
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const u = p.age / p.ttl;

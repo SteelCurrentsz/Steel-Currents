@@ -48,6 +48,7 @@ uniform float uCutSeed;
 uniform float uCutZ2;
 uniform float uCutSeed2;
 uniform float uCutBand;
+uniform float uCutDeck;
 varying vec3 vCutP;
 float cutTear;
 `;
@@ -74,19 +75,24 @@ float cutNoise( vec2 p ) {
 // round the frames, and short teeth on top of it.
 // \`seed\` picks a different tear, so two of them across the same ship do not
 // run parallel to one another.
-float cutLine( vec3 p, float z, float seed, float jag ) {
-  vec2 q = vec2( p.x + p.y * 0.31, p.y - p.x * 0.17 ) + seed;
+// Over her deck it goes straight up from where it is at the deck, but for
+// small teeth: wandering there as well, it left lengths of her mast and her
+// tower on the piece their own feet were not on, hanging in the air.
+float cutLine( vec3 p, float z, float seed, float jag, float deck ) {
+  float y = min( p.y, deck );
+  vec2 q = vec2( p.x + y * 0.31, y - p.x * 0.17 ) + seed;
   float n = cutNoise( q * 0.32 ) * 0.62 + cutNoise( q * 1.35 + 7.1 ) * 0.38;
-  return z + jag * ( n * 2.0 - 1.0 );
+  float up = p.y > deck ? cutNoise( p.xy * 1.7 + seed ) - 0.5 : 0.0;
+  return z + jag * ( n * 2.0 - 1.0 ) + min( 0.8, jag * 0.12 ) * up;
 }
 #endif
 `;
 
 const FRAG_CLIP = /* glsl */`
-  cutTear = vCutP.z - cutLine( vCutP, uCutZ, uCutSeed, uCutJag );
+  cutTear = vCutP.z - cutLine( vCutP, uCutZ, uCutSeed, uCutJag, uCutDeck );
   if ( uCutBand > 0.5 ) {
     // A length of her torn out at both ends: only what lies between the two.
-    float hiTear = cutLine( vCutP, uCutZ2, uCutSeed2, uCutJag ) - vCutP.z;
+    float hiTear = cutLine( vCutP, uCutZ2, uCutSeed2, uCutJag, uCutDeck ) - vCutP.z;
     if ( cutTear < 0.0 || hiTear < 0.0 ) discard;
     cutTear = min( cutTear, hiTear );
   } else if ( uCutSide * cutTear < 0.0 ) discard;
@@ -114,9 +120,10 @@ const FRAG_TINT = /* glsl */`
  * One tear at `z` keeping the `side` of it, or -- with `band` -- the length of
  * her between a tear at `z` and another at `z2`. `seed` and `seed2` choose
  * which way each tear wanders; a piece either side of a tear has to be given
- * the same seed for that tear, so the two fit tooth for tooth.
+ * the same seed for that tear, so the two fit tooth for tooth. `deck` is the
+ * height of her weather deck, over which the tear goes straight up.
  */
-export function cutUniforms(z, side, jag, { seed = 0, z2 = 0, seed2 = 0, band = false } = {}) {
+export function cutUniforms(z, side, jag, { seed = 0, z2 = 0, seed2 = 0, band = false, deck = 1e4 } = {}) {
   return {
     uCutInv: { value: new THREE.Matrix4() },
     uCutZ: { value: z },
@@ -126,6 +133,7 @@ export function cutUniforms(z, side, jag, { seed = 0, z2 = 0, seed2 = 0, band = 
     uCutZ2: { value: z2 },
     uCutSeed2: { value: seed2 },
     uCutBand: { value: band ? 1 : 0 },
+    uCutDeck: { value: deck },
   };
 }
 
@@ -209,6 +217,32 @@ export function cutMaterial(src, U) {
   return m;
 }
 
+/** Every mesh under `root` back in the materials it had before any tear was put in them. */
+export function uncut(root) {
+  const was = (q) => CUT_FROM.get(q) || q;
+  root.traverse((o) => {
+    if (!o.userData.cutMat || !o.material) return;
+    o.material = Array.isArray(o.material) ? o.material.map(was) : was(o.material);
+    o.userData.cutMat = false;
+  });
+}
+
+/**
+ * A second copy of a piece already torn, torn by `U` instead: the materials it
+ * was cut from, cut afresh, so no program is built that is not built already.
+ */
+export function recopy(piece, U) {
+  const twin = cloneTree(piece);
+  twin.traverse((o) => {
+    if (!o.userData.cutMat || !o.material) return;
+    const cut = (q) => cutMaterial(CUT_FROM.get(q) || q, U) || q;
+    o.material = Array.isArray(o.material) ? o.material.map(cut) : cut(o.material);
+    // (Its cut-down list of triangles, if it has one, is the first piece's to give back.)
+    o.userData.trimGeo = false;
+  });
+  return twin;
+}
+
 /** A mesh with fewer triangles than this is drawn whole: see trimToCut. */
 const TRIM_MIN = 400;
 
@@ -241,7 +275,7 @@ function trimToCut(o, rel, U, cache) {
   let top = o;
   while (top.parent) top = top.parent;
   if (!top.isScene) return;
-  if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+  if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.trimGeo) return;
   const g = o.geometry;
   const pos = g && g.attributes.position;
   if (!pos || g.groups.length || Object.keys(g.morphAttributes).length) return;
@@ -250,7 +284,7 @@ function trimToCut(o, rel, U, cache) {
   const nTri = Math.floor((idx ? idx.count : pos.count) / 3);
   if (nTri < TRIM_MIN) return;
   // What is kept, along her: the tear laid at z, give or take its jag, and a
-  // little over for rounding.
+  // little over for her upperworks' small teeth and for rounding.
   const jag = U.uCutJag.value + 0.5;
   let lo = -Infinity, hi = Infinity;
   if (U.uCutBand.value > 0.5) { lo = U.uCutZ.value - jag; hi = U.uCutZ2.value + jag; }
@@ -322,6 +356,21 @@ export function trimSome(trim, budget) {
   return trim.queue.length > 0;
 }
 
+function queueTrim(root, o, U, trim) {
+  // Its frame in the piece's, from its own and its parents' matrices
+  // rather than their world ones, which a copy just made has not got.
+  const rel = o.matrix.clone();
+  for (let p = o.parent; p && p !== root; p = p.parent) rel.premultiply(p.matrix);
+  trim.queue.push({ o, rel, U });
+}
+
+/** Put a piece's meshes on the list to be cut down to it (see cutTree), for one made off another. */
+export function trimLater(root, U, trim) {
+  root.traverse((o) => {
+    if (o.userData.cutMat && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) queueTrim(root, o, U, trim);
+  });
+}
+
 /**
  * Put every material under `root` behind the tear. Anything that cannot be
  * cut is kept whole if it stands on this side of the tear and hidden if it
@@ -348,11 +397,7 @@ export function cutTree(root, U, inside, skip, trim = null) {
       o.userData.ownMat = true;
       o.userData.cutMat = true;
       if (trim && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) {
-        // Its frame in the piece's, from its own and its parents' matrices
-        // rather than their world ones, which a copy just made has not got.
-        const rel = o.matrix.clone();
-        for (let p = o.parent; p && p !== root; p = p.parent) rel.premultiply(p.matrix);
-        trim.queue.push({ o, rel, U });
+        queueTrim(root, o, U, trim);
       }
       return;
     }
@@ -463,7 +508,7 @@ export class Severance {
     this.jag = Math.min(9, 1.5 + cls.hull.beam * 0.16);
     const group = view.group;
     group.updateMatrixWorld(true);
-    this.U = cutUniforms(z, keep, this.jag);
+    this.U = cutUniforms(z, keep, this.jag, { deck: view.deckY });
     this.U.uCutInv.value.copy(group.matrixWorld).invert();
     // The piece that went, while it is still worth drawing.
     this.piece = null;
@@ -473,7 +518,7 @@ export class Severance {
       piece.position.copy(group.position);
       piece.quaternion.copy(group.quaternion);
       piece.updateMatrixWorld(true);
-      this.PU = cutUniforms(z, -keep, this.jag);
+      this.PU = cutUniforms(z, -keep, this.jag, { deck: view.deckY });
       this.PU.uCutInv.value.copy(piece.matrixWorld).invert();
       cutTree(piece, this.PU, (q) => -keep * (q - z) >= 0, null);
       // Which end of it is the broken one, in its own frame: the end that
@@ -548,8 +593,9 @@ export class Severance {
     p.rotation.order = 'YXZ';
     p.rotation.y += D.yaw * dt;
     // And at the end it stands on its broken end and goes.
+    // (Never past what snaps a hull in two: see SNAP in rupture.js.)
     const plunge = u * u * 3.2;
-    p.rotation.x = D.pitch0 + D.trimTo * (lean + plunge);
+    p.rotation.x = THREE.MathUtils.clamp(D.pitch0 + D.trimTo * (lean + plunge), -0.58, 0.58);
     p.rotation.z = D.roll0 + D.rollTo * lean * (1 + u);
     // Put back so that its middle is where the pivot is.
     const off = TMP.set(0, 0, D.mid).applyEuler(p.rotation);
