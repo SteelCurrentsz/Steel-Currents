@@ -223,12 +223,12 @@ const GROUND = {
     }
   },
   grass: (g, w, h) => {
-    g.fillStyle = '#6c8a4c';
+    g.fillStyle = '#5f6838';
     g.fillRect(0, 0, w, h);
     const r = rngOf(17);
     for (let i = 0; i < 2600; i++) {
       const v = r();
-      g.fillStyle = `rgba(${60 + v * 70},${100 + v * 70},${40 + v * 40},0.5)`;
+      g.fillStyle = `rgba(${62 + v * 62},${72 + v * 58},${34 + v * 34},0.5)`;
       g.fillRect(r() * w, r() * h, 1, 2 + r() * 2);
     }
   },
@@ -1197,14 +1197,14 @@ function propModel(t) {
       break;
     case 'tree':
       cylInto(b, F, 0, 0, 0.2, 0.14, 0, 3.4, [0.3, 0.24, 0.18], 6);
-      blobInto(b, F, 0, 4.8, 0, 2.3, 2.1, 2.3, [0.26, 0.4, 0.2], 3);
-      blobInto(b, F, 0.8, 5.9, 0.4, 1.5, 1.4, 1.5, [0.3, 0.45, 0.22], 5);
+      blobInto(b, F, 0, 4.8, 0, 2.3, 2.1, 2.3, [0.150, 0.200, 0.075], 3);
+      blobInto(b, F, 0.8, 5.9, 0.4, 1.5, 1.4, 1.5, [0.180, 0.235, 0.085], 5);
       break;
     case 'bigtree':
       cylInto(b, F, 0, 0, 0.32, 0.22, 0, 5, [0.32, 0.26, 0.19], 7);
-      blobInto(b, F, 0, 7.2, 0, 3.8, 3.2, 3.8, [0.24, 0.38, 0.18], 7);
-      blobInto(b, F, -1.4, 8.6, 0.8, 2.4, 2.1, 2.4, [0.28, 0.43, 0.21], 9);
-      blobInto(b, F, 1.5, 8.2, -0.9, 2.2, 2, 2.2, [0.22, 0.36, 0.17], 11);
+      blobInto(b, F, 0, 7.2, 0, 3.8, 3.2, 3.8, [0.140, 0.190, 0.070], 7);
+      blobInto(b, F, -1.4, 8.6, 0.8, 2.4, 2.1, 2.4, [0.170, 0.225, 0.080], 9);
+      blobInto(b, F, 1.5, 8.2, -0.9, 2.2, 2, 2.2, [0.130, 0.175, 0.065], 11);
       break;
     case 'bench':
       boxInto(b, F, -0.9, 0.9, 0.42, 0.48, -0.22, 0.22, [0.45, 0.32, 0.2]);
@@ -1465,7 +1465,7 @@ function lowProp(t, full) {
     const rx = (x1 - x0) / 2, rz = (z1 - z0) / 2;
     const tw = Math.max(0.15, Math.min(rx, rz) * 0.12);
     boxInto(buf, F, cx - tw, cx + tw, y0, y0 + H * 0.45, cz - tw, cz + tw, [0.22, 0.16, 0.1]);
-    blobInto(buf, F, cx, y0 + H * 0.64, cz, rx * 0.95, H * 0.36, rz * 0.95, [0.16, 0.26, 0.1], 3);
+    blobInto(buf, F, cx, y0 + H * 0.64, cz, rx * 0.95, H * 0.36, rz * 0.95, [0.120, 0.160, 0.058], 3);
   } else {
     // A body, and a cab or a glasshouse on it: white, so the instance's own
     // paint comes through as it does on the model.

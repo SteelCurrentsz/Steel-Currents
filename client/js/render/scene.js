@@ -11,6 +11,7 @@ import { batteryReady, loadBatteries, releaseBatteries } from './batteryModel.js
 import { Effects } from './effects.js';
 import { Flames } from './flames.js';
 import { WorksView } from './works.js';
+import { wallAt } from '../../../shared/works.js';
 import { Shells, Flak, Bombs } from './ordnance.js';
 import { Rockets } from './rockets.js';
 import { Missiles } from './missiles.js';
@@ -57,7 +58,8 @@ import { ultraSky, Bolts } from './ultrasky.js';
 const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
-import { Scars, scarUniforms, cutLand } from './scars.js';
+import { Scars, scarUniforms } from './scars.js';
+import { Flora, ShoreMap, landLook, landMaterial, loadLand } from './land.js';
 import {
   MAP_HALF, landMask, groundHeight, keelGround, getWeather, islandRadius, islandHeight,
   isleRings, isleSpokes, isleVertex, coastGrid, coastSplit, SHELF_DEEP, drawnGround, LIP_OUT,
@@ -167,22 +169,6 @@ function starField(count = 700) {
  * them, so the hillsides shade as hills rather than as a field of facets.
  */
 /**
- * Two greens and a sand, by height: beach, scrub, high ground. Run into each
- * other rather than stepped, because the colour is laid on at the vertices and
- * the first one ashore already stands a dozen metres up: stepped at six, the
- * coast had no beach at all.
- */
-function coastShade(h) {
-  const SAND = [0.62, 0.58, 0.44];
-  const SCRUB = [0.30, 0.35, 0.22];
-  const HIGH = [0.24, 0.27, 0.20];
-  if (h < 8) return SAND;
-  if (h < 22) return mix(SAND, SCRUB, (h - 8) / 14);
-  if (h < 60) return SCRUB;
-  return mix(SCRUB, HIGH, Math.min(1, (h - 60) / 40));
-}
-
-/**
  * The burn an atomic burst on the ground leaves, as a colour laid over the
  * ground's own: glassed black-green on the crater floor, char up its walls,
  * grey ash on the rim, and blackened country going out from it.
@@ -194,24 +180,44 @@ function burnsOf(world) {
 const CHAR = [0.055, 0.048, 0.042];
 const GLASS = [0.07, 0.10, 0.08];
 const ASH = [0.40, 0.37, 0.33];
+/** The side of a shell hole, and what was thrown out of it. */
+const DUG = [0.060, 0.046, 0.032];
+const THROWN = [0.110, 0.088, 0.062];
 const BURNT = [0.15, 0.12, 0.09];
 
-function scorch(burns, x, z, c) {
-  if (!burns.length) return c;
+/** What lies over the ground at a point, [r, g, b, how much of it]: see aOver in land.js. */
+const CLEAN = [0, 0, 0, 0];
+function scorch(burns, x, z) {
+  if (!burns.length) return CLEAN;
   let bd = Infinity;
   for (const b of burns) bd = Math.min(bd, Math.hypot(x - b.x, z - b.z) / b.r);
-  if (bd >= 2.8) return c;
+  if (bd >= 2.8) return CLEAN;
   // The floor, fused to glass where the fireball sat on it.
-  if (bd < 0.45) return mix(GLASS, CHAR, bd / 0.45);
-  if (bd < 0.86) return CHAR;
+  if (bd < 0.45) return [...mix(GLASS, CHAR, bd / 0.45), 1];
+  if (bd < 0.86) return [...CHAR, 1];
   // Up the inside wall to the spoil on the rim, which is what fell back pale.
-  if (bd < 1.0) return mix(CHAR, ASH, (bd - 0.86) / 0.14);
-  if (bd < 1.18) return ASH;
+  if (bd < 1.0) return [...mix(CHAR, ASH, (bd - 0.86) / 0.14), 1];
+  if (bd < 1.18) return [...ASH, 1];
   // Then the country it burnt: the thrown-out spoil gives way to blackened
   // scrub, which goes back to the ground's own colour.
-  if (bd < 1.6) return mix(ASH, BURNT, (bd - 1.18) / 0.42);
+  if (bd < 1.6) return [...mix(ASH, BURNT, (bd - 1.18) / 0.42), 1];
   const t = (bd - 1.6) / 1.2;
-  return mix(BURNT, c, t * t * (3 - 2 * t));
+  return [...BURNT, 1 - t * t * (3 - 2 * t)];
+}
+
+/**
+ * The same, and the made ground along a sea wall: the land's mesh is coarser
+ * than the wall's walkway and stands up through it here and there, so there it
+ * is paved too.
+ */
+const PAVED = [0.52, 0.49, 0.43, 1];
+function laid(world, burns, x, z) {
+  const c = scorch(burns, x, z);
+  return !c[3] && world.works?.walls?.length && wallAt(world, x, z, 26) ? PAVED : c;
+}
+
+function mix(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
 /** A builder below run straight through: what it builds, built now. */
@@ -233,19 +239,21 @@ function finish(job) {
  * running out past its rim onto the scorched country, where it meets the
  * terrain's own colour and stops.
  */
-function buildCraters(world, tint) { return finish(cratersJob(world, tint)); }
+function buildCraters(world, mat) { return finish(cratersJob(world, mat)); }
 
 /**
  * The terrain builders are generators that stop every so often -- see
  * BattleScene.syncGround, which works them a few milliseconds a frame -- and
  * build exactly what they built when they ran straight through.
  */
-function* cratersJob(world, tint) {
+function* cratersJob(world, mat) {
   const burns = burnsOf(world);
-  if (!burns.length) return null;
+  const holes = (world.craters || []).filter((c) => !c.nuke);
+  if (!burns.length && !holes.length) return null;
   const pos = [];
   const col = [];
   const idx = [];
+  const nrm = [];
   const SP = 96;
   // Rings packed towards the rim, where the shape is.
   const RF = [0, 0.12, 0.24, 0.36, 0.48, 0.58, 0.67, 0.75, 0.82, 0.88, 0.93, 0.97, 1.0,
@@ -266,11 +274,8 @@ function* cratersJob(world, tint) {
         // still burnt glass, seen through the sea that has filled it.
         dry[i * NR + j] = g > 0.15 || (b.wet && f < LIP_OUT) ? 1 : 0;
         pos.push(x, h, z);
-        // The outermost ring is the terrain's own colour, so it ends in it.
-        const ground = tint(x, z);
-        const grain = 1 + ((((i * 131 + j * 977 + b.id * 7) * 2654435761) >>> 0) % 1000 / 1000 - 0.5) * 0.16;
-        const c = j === NR - 1 ? ground : scorch([b], x, z, ground);
-        col.push(clamp(c[0] * grain, 0, 1), clamp(c[1] * grain, 0, 1), clamp(c[2] * grain, 0, 1));
+        // The same burn as the land round it has, so it ends in it.
+        col.push(...scorch(burns, x, z));
       }
       if ((i & 7) === 7) yield;
     }
@@ -283,27 +288,59 @@ function* cratersJob(world, tint) {
         const d = i2 * NR + j + 1;
         // Not out over the sea: a burst on a beach does not glass the water.
         if (!(dry[a] && dry[bb] && dry[c] && dry[d])) continue;
-        idx.push(base + a, base + d, base + bb, base + a, base + c, base + d);
+        // Wound to be seen from above: the other way round it was never drawn at all.
+        idx.push(base + a, base + bb, base + d, base + a, base + d, base + c);
       }
     }
+  }
+  const burnt = pos.length / 3;
+  // A shell's hole is smaller than the squares the land is drawn in, so the
+  // land alone hardly shows it. It is laid on as a bowl of its own: scorched
+  // in the bottom, raw earth up the sides, and what came out of it thrown
+  // about in tongues, lit by the lie of the true ground.
+  const HF = [0, 0.3, 0.55, 0.78, 0.94, 1.08, 1.3, 1.7, 2.3], HS = 18, HR = HF.length;
+  for (let n = 0; n < holes.length; n++) {
+    const b = holes[n], base = pos.length / 3, dry = [];
+    for (let i = 0; i < HS; i++) {
+      const a = (i / HS) * Math.PI * 2;
+      const tongue = 0.72 + 0.5 * Math.abs(Math.sin(a * 2.5 + b.x) * Math.cos(a * 4 + b.z));
+      for (let j = 0; j < HR; j++) {
+        const f = HF[j] * (j > 5 ? tongue : 1);
+        const x = b.x + Math.sin(a) * b.r * f, z = b.z + Math.cos(a) * b.r * f;
+        const g = keelGround(world, x, z), e = b.r * 0.16;
+        dry.push(g > 0.15);
+        pos.push(x, Math.max(g, drawnGround(world, x, z)) + (j < 6 ? 0.4 : [0.3, 0.2, 0.06][j - 6]), z);
+        const nx = (keelGround(world, x - e, z) - keelGround(world, x + e, z)) / (2 * e);
+        const nz = (keelGround(world, x, z - e) - keelGround(world, x, z + e)) / (2 * e);
+        const l = Math.hypot(nx, 1, nz);
+        nrm.push(nx / l, 1 / l, nz / l);
+        const c = f < 0.55 ? mix(CHAR, DUG, f / 0.55) : f < 1.1 ? mix(DUG, THROWN, (f - 0.55) / 0.55) : THROWN;
+        col.push(...c, j < 5 ? 1 : [0.85, 0.6, 0.28, 0][j - 5]);
+      }
+    }
+    for (let i = 0; i < HS; i++) {
+      for (let j = 0; j < HR - 1; j++) {
+        const a = i * HR + j, c = ((i + 1) % HS) * HR + j;
+        if (dry[a] && dry[a + 1] && dry[c] && dry[c + 1]) idx.push(base + a, base + a + 1, base + c + 1, base + a, base + c + 1, base + c);
+      }
+    }
+    if ((n & 1) === 1) yield;
   }
   if (!idx.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.97, metalness: 0,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  }));
+  geo.attributes.normal.array.set(nrm, burnt * 3);
+  const m = new THREE.Mesh(geo, mat);
   m.renderOrder = 0;
   return m;
 }
 
-function buildCoast(world, mat = null) { return finish(coastJob(world, mat)); }
+function buildCoast(world, mat) { return finish(coastJob(world, mat)); }
 
-function* coastJob(world, mat = null) {
+function* coastJob(world, mat) {
   const g = coastGrid(world);
   if (!g.m.any) return null;
   const { m, n, o, cell } = g;
@@ -333,8 +370,7 @@ function* coastJob(world, mat = null) {
       vid[k] = pos.length / 3;
       const h = hs[k];
       pos.push(o + i * cell, h, o + j * cell);
-      const c = scorch(burns, o + i * cell, o + j * cell, coastShade(h));
-      col.push(c[0], c[1], c[2]);
+      col.push(...laid(world, burns, o + i * cell, o + j * cell));
     }
     return vid[k];
   };
@@ -360,12 +396,10 @@ function* coastJob(world, mat = null) {
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat || new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.95, metalness: 0,
-  }));
+  return new THREE.Mesh(geo, mat);
 }
 
 /**
@@ -388,53 +422,9 @@ function* coastJob(world, mat = null) {
 // shared/world.js, because the gun pits have to know exactly where the drawn
 // ground is: see drawnGround.
 
-/**
- * The colour of a piece of ground, by how high it stands and how steep it is.
- *
- * Height alone gives a hill painted in stripes, which is the one thing real
- * land never looks like. What breaks the banding is the slope: anything steeper
- * than about thirty degrees is rock, because soil does not stay on it, and
- * that is true at ten metres and at three hundred. So a cliff at the waterline
- * is grey, the shelf behind the beach is sand, the gentle flanks are scrub and
- * grass, and the tops go bare.
- *
- * `slope` is the fall of the ground, 0 flat and 1 at forty-five degrees.
- */
-const GROUND = {
-  seabed: [0.17, 0.22, 0.25],
-  sand: [0.71, 0.66, 0.50],
-  dune: [0.62, 0.60, 0.44],
-  scrub: [0.40, 0.44, 0.28],
-  grass: [0.24, 0.33, 0.18],
-  upland: [0.30, 0.32, 0.23],
-  rock: [0.40, 0.39, 0.36],
-  crag: [0.30, 0.30, 0.29],
-};
+function buildIslands(world, mat) { return finish(islandsJob(world, mat)); }
 
-function mix(a, b, t) {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
-function isleShade(h, slope = 0, grain = 0) {
-  if (h < -1.5) return GROUND.seabed;
-  // The soil line: steep ground is bare whatever height it is at.
-  const bare = clamp((slope - 0.52) / 0.5, 0, 1);
-  let soil;
-  if (h < 1.5) soil = GROUND.sand;
-  else if (h < 6) soil = mix(GROUND.sand, GROUND.dune, (h - 1.5) / 4.5);
-  else if (h < 20) soil = mix(GROUND.dune, GROUND.scrub, (h - 6) / 14);
-  else if (h < 75) soil = mix(GROUND.scrub, GROUND.grass, (h - 20) / 55);
-  else soil = mix(GROUND.grass, GROUND.upland, Math.min(1, (h - 75) / 170));
-  const stone = h > 120 ? mix(GROUND.rock, GROUND.crag, Math.min(1, (h - 120) / 160)) : GROUND.rock;
-  const c = mix(soil, stone, bare);
-  // A little variation vertex to vertex, so a flank is not one flat wash.
-  const g = 1 + grain;
-  return [clamp(c[0] * g, 0, 1), clamp(c[1] * g, 0, 1), clamp(c[2] * g, 0, 1)];
-}
-
-function buildIslands(world, mat = null) { return finish(islandsJob(world, mat)); }
-
-function* islandsJob(world, mat = null) {
+function* islandsJob(world, mat) {
   const islands = world.islands || [];
   if (!islands.length) return null;
   const burns = burnsOf(world);
@@ -442,7 +432,6 @@ function* islandsJob(world, mat = null) {
   const pos = [];
   const col = [];
   const idx = [];
-  const foam = [];
 
   for (const isle of islands) {
     // Enough spokes that the ridges and gullies the height field carries are
@@ -473,24 +462,10 @@ function* islandsJob(world, mat = null) {
     // per-triangle instead, it comes out as a fan of hard radial facets --
     // which is what a spoked mesh looks like when nothing is welded.
     const base = pos.length / 3;
-    // How steep the ground is at a vertex, from its neighbours along the spoke
-    // and round the ring: the rise over the run between the samples either
-    // side of it. It is what decides whether a piece of ground is soil or rock.
-    const fall = (a, b) => {
-      const run = Math.hypot(px[a] - px[b], pz[a] - pz[b]);
-      return run > 1 ? (py[a] - py[b]) / run : 0;
-    };
-    const slopeAt = (i, j) => {
-      const along = fall(i * nr + Math.min(nr - 1, j + 1), i * nr + Math.max(0, j - 1));
-      const round = fall((i + 1) % spokes * nr + j, ((i - 1) + spokes) % spokes * nr + j);
-      return Math.hypot(along, round);
-    };
-    const grain = (k) => (((k * 2654435761) >>> 0) % 1000) / 1000 * 0.17 - 0.085;
     const put = (i, j) => {
       const k = i * nr + j;
       pos.push(px[k], py[k], pz[k]);
-      const c = scorch(burns, px[k], pz[k], isleShade(py[k], slopeAt(i, j), grain(k + isle.shape)));
-      col.push(c[0], c[1], c[2]);
+      col.push(...laid(world, burns, px[k], pz[k]));
     };
     put(0, 0);                               // the summit, once
     const apex = base;
@@ -509,57 +484,18 @@ function* islandsJob(world, mat = null) {
         idx.push(a, b, d, a, d, c);
       }
     }
-
-    // Foam at the waterline, following the rim rather than ringing it.
-    for (let i = 0; i < spokes; i++) {
-      const i2 = (i + 1) % spokes;
-      const a0 = (i / spokes) * Math.PI * 2;
-      const a1 = (i2 / spokes) * Math.PI * 2;
-      const r0 = islandRadius(isle, a0);
-      const r1 = islandRadius(isle, a1);
-      const p = (a, r) => [isle.x + Math.sin(a) * r, 1.2, isle.z + Math.cos(a) * r];
-      const in0 = p(a0, r0 * 0.985);
-      const in1 = p(a1, r1 * 0.985);
-      const out0 = p(a0, r0 * 1.06);
-      const out1 = p(a1, r1 * 1.06);
-      foam.push(...in0, ...out1, ...out0);
-      foam.push(...in0, ...in1, ...out1);
-    }
     yield;
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const land = new THREE.Mesh(geo, mat || new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.95, metalness: 0,
-  }));
+  const land = new THREE.Mesh(geo, mat);
   land.renderOrder = -1;
   g.add(land);
-
-  const fg = new THREE.BufferGeometry();
-  fg.setAttribute('position', new THREE.Float32BufferAttribute(foam, 3));
-  g.add(new THREE.Mesh(fg, new THREE.MeshBasicMaterial({
-    color: 0xa8c6d2, transparent: true, opacity: 0.2, depthWrite: false,
-    side: THREE.DoubleSide,
-  })));
   return g;
-}
-
-/**
- * The colour the terrain is drawn in at a point, so whatever is laid over it
- * can meet it without a seam.
- */
-function terrainTint(world, x, z) {
-  const h = drawnGround(world, x, z);
-  const burns = burnsOf(world);
-  if (world.land?.length && !(world.islands || []).length) return scorch(burns, x, z, coastShade(h));
-  const d = 14;
-  const gx = (drawnGround(world, x + d, z) - drawnGround(world, x - d, z)) / (2 * d);
-  const gz = (drawnGround(world, x, z + d) - drawnGround(world, x, z - d)) / (2 * d);
-  return scorch(burns, x, z, isleShade(h, Math.hypot(gx, gz), 0));
 }
 
 /**
@@ -582,7 +518,7 @@ function terrainTint(world, x, z) {
  * `at` is the emplacement's world position; the mesh is built in the view's own
  * local frame, so its origin is the pad and its y is metres above or below it.
  */
-function batteryApron(world, at, span, foot = 0) {
+function batteryApron(world, at, span, foot, look) {
   // The levelled floor is the emplacement's whole size: everything the gun is
   // built with has to stand on it. `foot` is what the model measures across
   // the ground; the datasheet span is the floor under that.
@@ -613,6 +549,7 @@ function batteryApron(world, at, span, foot = 0) {
   const pos = [];
   const idx = [];
   const col = [];
+  const over = [];
 
   // Trodden earth and gravel on the floor; the spoil in the bank a little
   // lighter and drier than the ground it came out of; and at the edge the
@@ -630,7 +567,8 @@ function batteryApron(world, at, span, foot = 0) {
   const ease = (t) => t * t * (3 - 2 * t);
 
   pos.push(0, 0, 0);
-  col.push(...EARTH, 1);
+  col.push(1, 1, 1, 1);
+  over.push(...EARTH, 1);
   for (let i = 0; i < SPOKES; i++) {
     const th = (i / SPOKES) * Math.PI * 2;
     const sn = Math.sin(th);
@@ -655,13 +593,7 @@ function batteryApron(world, at, span, foot = 0) {
         const g = drawnGround(world, wx, wz) - at.y;
         y = g * ease(t);
         if (k === rings.length - 1) y = g;
-        const tint = terrainTint(world, wx, wz);
-        const m = ease(Math.min(1, t * 1.6));
-        c = [
-          SPOIL[0] + (tint[0] - SPOIL[0]) * m,
-          SPOIL[1] + (tint[1] - SPOIL[1]) * m,
-          SPOIL[2] + (tint[2] - SPOIL[2]) * m,
-        ];
+        c = SPOIL;
       }
       const n = grain(i * 31 + k);
       pos.push(x, y, z);
@@ -669,7 +601,9 @@ function batteryApron(world, at, span, foot = 0) {
       // it: what shows through is the terrain's own colour and shading, so
       // there is no seam to see however the two meshes' facets fall.
       const alpha = 1 - ease(clamp((t - 0.5) / 0.5, 0, 1));
-      col.push(clamp(c[0] + n, 0, 1), clamp(c[1] + n, 0, 1), clamp(c[2] + n, 0, 1), alpha);
+      col.push(1, 1, 1, alpha);
+      // Grassed over again toward its foot.
+      over.push(clamp(c[0] + n, 0, 1), clamp(c[1] + n, 0, 1), clamp(c[2] + n, 0, 1), 1 - ease(Math.min(1, t * 1.6)));
     }
   }
   const nr = rings.length;
@@ -689,13 +623,13 @@ function batteryApron(world, at, span, foot = 0) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  geo.setAttribute('aOver', new THREE.Float32BufferAttribute(over, 4));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   geo.addGroup(0, floor, 0);
   geo.addGroup(floor, idx.length - floor, 1);
-  const earth = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-  const bank = earth();
-  bank.transparent = true;
+  const earth = (more) => landMaterial(look, { vertexColors: true, ...more });
+  const bank = earth({ transparent: true });
   // Over the hillside it is laid on, so the two do not fight for the same
   // fragments along the join. Not the floor: that stands well clear of the
   // hill (batteryRise), and drawn forward it covered the racers and base
@@ -3437,12 +3371,11 @@ export class BattleScene {
     // ground: they carry the holes the keels' trenches are drawn in (see
     // scars.js).
     this.scarU = scarUniforms();
-    this.isleMat = cutLand(new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.95, metalness: 0,
-    }), this.scarU);
-    this.coastMat = cutLand(new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.95, metalness: 0,
-    }), this.scarU);
+    this.landLook = landLook(world, { fine: q.particles >= 0.8, snow: wx.fall === 'snow', wet: wx.fall && wx.fall !== 'snow' ? 1 : 0 });
+    this.isleMat = landMaterial(this.landLook, { scars: this.scarU });
+    this.coastMat = landMaterial(this.landLook, { scars: this.scarU });
+    const over = (k) => landMaterial(this.landLook, { polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k * 2 });
+    this.craterMat = over(5);
     const isles = buildIslands(world, this.isleMat);
     if (isles) this.scene.add(isles);
     this.isleMesh = isles;
@@ -3454,10 +3387,19 @@ export class BattleScene {
     if (coast) this.scene.add(coast);
     this.coastMesh = coast;
     // And any atomic crater in it, at its own detail.
-    this.craterMesh = buildCraters(world, (x, z) => terrainTint(world, x, z));
+    this.craterMesh = buildCraters(world, this.craterMat);
     if (this.craterMesh) this.scene.add(this.craterMesh);
     // And the trenches keels have cut in it.
-    this.scars = new Scars(this.scene, world, (x, z) => terrainTint(world, x, z), this.scarU);
+    this.scars = new Scars(this.scene, world, over(1), this.scarU);
+    // How deep the water lies, for the sea to be shaded by; and what grows.
+    if (isles || coast) {
+      loadLand(q.particles < 1 ? 0.5 : 1);
+      this.shore = new ShoreMap(world, { size: q.particles < 1 ? 512 : 1024 });
+      this.shore.setMeshes([isles, coast, this.craterMesh]);
+      this.ocean.material.uniforms.uTropic.value = this.landLook.u.uTropic.value;
+      this.flora = new Flora(this.scene, world, q, { sun: p.lightDir, snow: wx.fall === 'snow',
+        shade: world.fog ? 0 : 0.62 * Math.max(0, 1 - overcast * 1.1) * dark * (preset === 'night' ? 0.5 : 1) });
+    }
     // What the ground looked like when it was last drawn. The simulation bumps
     // this every time a shell takes a piece out of it; see syncGround.
     this.groundRev = world.groundRev || 0;
@@ -3990,8 +3932,10 @@ export class BattleScene {
       }
       // In the town, the street furniture on the site went with the houses.
       if (!v.apron) this.worksView?.clearProps(at.x, at.z, v.span * 0.8 + 3);
-      v.apron = batteryApron(this.world, at, v.span, v.foot);
+      v.apron = batteryApron(this.world, at, v.span, v.foot, this.landLook);
       v.group.add(v.apron);
+      // Its field of fire is cleared: nothing grows before a gun. A tank only wants room to stand.
+      this.flora?.keepClear(at.x, at.z, v.tank ? 6 : Math.max(70, v.span * 2.5));
       v.apronY = at.y;
       v.apronRev = rev;
       v.apronProbe = v.apron.userData.probe;
@@ -4163,10 +4107,8 @@ export class BattleScene {
     this.groundWait = 0.45;
     const world = this.world;
     const jobs = [];
-    // The crater meshes are rebuilt only when there is a crater to draw or one
-    // to take away, which is to say almost never.
-    if (this.craterMesh || world.craters?.some((c) => c.nuke)) {
-      jobs.push({ k: 'craterMesh', job: cratersJob(world, (x, z) => terrainTint(world, x, z)) });
+    if (this.craterMesh || world.craters?.length) {
+      jobs.push({ k: 'craterMesh', job: cratersJob(world, this.craterMat) });
     }
     if (this.isleMesh) jobs.push({ k: 'isleMesh', job: islandsJob(world, this.isleMat) });
     if (this.coastMesh) jobs.push({ k: 'coastMesh', job: world.land?.length ? coastJob(world, this.coastMat) : null });
@@ -4195,7 +4137,6 @@ export class BattleScene {
         this.scene.remove(old);
         if (j.k === 'craterMesh') {
           old.geometry.dispose();
-          old.material.dispose();
         } else {
           old.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
         }
@@ -4205,6 +4146,7 @@ export class BattleScene {
     }
     // The trenches are lofted on the land as drawn, and that has just moved.
     if (this.scars) this.scars.invalidate();
+    this.shore?.setMeshes([this.isleMesh, this.coastMesh, this.craterMesh]);
     return true;
   }
 
@@ -4214,6 +4156,15 @@ export class BattleScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    if (this.shore) {
+      const t = this.ocean.material.uniforms.uTime.value;
+      this.shore.update(this.renderer, this.camera, this.ocean.material.uniforms);
+      this.landLook.u.uLandTime.value = t;
+      // The first pictures of a battle are drawn behind the loading screen.
+      this.landFrames = (this.landFrames || 0) + 1;
+      this.flora.update(this.camera, t, this.landFrames < 12 ? 40 : 2.5);
+      this.flora.group.visible = !this.under;
+    }
     // And the oil, which the water is about to be shaded by. Costs nothing at
     // all until there is a wreck making some.
     this.oil.render(this.renderer, this.camera);

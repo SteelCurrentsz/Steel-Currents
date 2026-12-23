@@ -23,6 +23,7 @@
 // spreads it, and there is nothing in it to line up into stripes or to
 // shimmer.
 
+import { SHORE_LOW, SHORE_SPAN } from './land.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { SEA_VEIL, SEA_UNIFORMS } from './underwater.js';
 import { NUKE, MAX_BURSTS } from '../../../shared/nuke.js';
@@ -517,6 +518,19 @@ uniform vec2 uGlare;
 uniform float uGlareSize;
 uniform float uStreak;
 uniform float uUnder;
+// How deep the water is (ShoreMap in land.js): close round the eye, and the
+// whole battlefield. w says whether there is any land at all.
+uniform sampler2D uShoreNear, uShoreFar;
+uniform vec4 uShoreAt, uShoreFarAt;
+uniform float uTropic;
+/** The height of the ground under the sea at a point; ${SHORE_LOW} is that deep or deeper. */
+float shoreAt(vec2 p) {
+  vec2 o = (p - uShoreAt.xy) / uShoreAt.z;
+  float in1 = max(abs(o.x), abs(o.y));
+  float h = in1 < 0.98 ? textureLod(uShoreNear, o * 0.5 + 0.5, 0.0).r
+                       : textureLod(uShoreFar, (p - uShoreFarAt.xy) / uShoreFarAt.z * 0.5 + 0.5, 0.0).r;
+  return h * ${F(SHORE_SPAN)} + (${F(SHORE_LOW)});
+}
 ${SEA_VEIL}
 varying vec3 vWorld;
 varying vec2 vP;
@@ -983,6 +997,39 @@ void main() {
   float white01 = max(capF, wkF);
   float heap = wkF > capF ? wkH : capT.y;
 
+  // ---- the shore ------------------------------------------------------------
+  // Where the bottom comes up the swell shortens, stands up and breaks: lines
+  // of white water coming in along the depth, one behind another, each with a
+  // sharp face to the beach and its foam spread out behind it, and last the
+  // wash running up the sand. Nowhere in one unbroken line: a breaker comes in
+  // lengths. Outside it the water pales as the bottom shows through.
+  float shoal = 0.0, wetD = 99.0;
+  if (uShoreFarAt.w > 0.0) {
+    float bed = shoreAt(q);
+    if (bed > ${F(SHORE_LOW + 0.2)}) {
+      wetD = max(vWorld.y - bed, 0.0);
+      shoal = 1.0;
+      float still = max(-bed, 0.0);
+      float heave = clamp(0.35 + uCrest * 0.65, 0.35, 1.7);
+      float seaward = 1.6 + 3.4 * heave;
+      if (still < seaward) {
+        float along = ns(q * 0.016 + 5.0, 0.016), rag = ns(q * 0.075 + uTime * 0.02, 0.075);
+        float ph = sqrt(still + 0.05) * 1.55 + uTime / 8.5 + (along - 0.5) * 3.4 + (rag - 0.5) * 0.35;
+        float w = fract(ph);
+        float set = ns(q * 0.010 + floor(ph) * 7.7, 0.010);
+        float line = exp(-w * 4.2) * smoothstep(0.0, 0.035, w) * smoothstep(0.36, 0.56, set + 0.10 * heave);
+        float zone = smoothstep(seaward, seaward * 0.45, still);
+        float lace = 0.20 * zone * heave * (0.5 + along);
+        float edge = (1.0 - smoothstep(0.02, 0.50, wetD)) * (0.16 + 0.34 * rag);
+        float d01 = clamp(line * zone * (0.75 + 0.4 * heave) + lace + edge, 0.0, 1.0);
+        vec4 s0t = tile(q + S * 2.0, 15.0), s1t = tile(TURN * q, 5.3);
+        float net = s0t.y * 0.62 + s1t.y * 0.38;
+        float sf = froth(d01, net, 1.0 - clamp(1.5 - gFoam * 0.7, 0.0, 1.0)) * mix(1.0, 0.70 + 0.45 * s1t.z, nearK) * clean;
+        if (sf > white01) { white01 = sf; heap = net; }
+      }
+    }
+  }
+
   // The burst's white water and the slick, which are seen from anywhere.
   vec2 bm = uBurstN > 0.0 ? burstMarks(q) : vec2(0.0);
 
@@ -1035,6 +1082,24 @@ void main() {
   // And a breath of the same round every breaking crest.
   bubbles = max(bubbles, capD * 0.30 * nearK);
   body = mix(body, aqua, bubbles * clean);
+  if (shoal > 0.0) {
+    // The bottom, through the water over it: lit through that much of it and
+    // seen through that much more, with the red gone first. Sand, and the dark
+    // of reef and weed; green water in the south, grey-green in the north.
+    float path = wetD * (1.0 + 1.0 / max(0.45 + 0.55 * ndv, 0.3));
+    vec3 loss = mix(vec3(0.62, 0.34, 0.42), vec3(0.40, 0.095, 0.105), uTropic);
+    vec3 T = exp(-path * loss);
+    float reef = smoothstep(0.50, 0.62, ns(q * 0.019 + 2.0, 0.019) * 0.65 + ns(q * 0.11, 0.11) * 0.35) * smoothstep(0.7, 2.4, wetD);
+    // By night the moon hardly reaches the bottom: the sky says how dark it is.
+    float skyIn = dot(uSkyTint, vec3(0.33));
+    float lightIn = skyIn * 1.1 + dot(uLightColor, vec3(0.33)) * max(l.y, 0.05) * 0.35 * min(1.0, skyIn * 5.0);
+    vec3 sandc = mix(mix(vec3(0.34, 0.31, 0.26), vec3(0.56, 0.51, 0.42), uTropic), vec3(0.085, 0.085, 0.055), reef * 0.85);
+    vec3 glow = mix(vec3(0.075, 0.125, 0.115), vec3(0.055, 0.30, 0.30), uTropic) * lightIn;
+    // Gone before the reading of the bottom stops.
+    float deepK = exp(-wetD * 0.26) * smoothstep(13.0, 8.0, wetD);
+    T *= smoothstep(13.0, 8.0, wetD);
+    body = mix(body, glow, deepK * 0.85) * (1.0 - T) + sandc * lightIn * T;
+  }
 
   // The sky it is reflecting: brighter overhead, and the horizon haze low
   // down. A rough patch of sea reflects a patch of sky, and leans to the part
@@ -1056,7 +1121,8 @@ void main() {
   float rs = max(dot(r, l), 0.0);
   sky += uLightColor * (pow(rs, 64.0) * 0.5 + pow(rs, 12.0) * 0.04) * uSpecular * uUltraSun;
 #endif
-  vec3 col = mix(body, sky, fres * 0.94);
+  // The last inch of it over the sand is a wet shine and no mirror.
+  vec3 col = mix(body, sky, fres * 0.94 * smoothstep(-0.02, 0.35, wetD));
 
   // ---- the light on it -----------------------------------------------------
   // The sun, off every ripple whose slope happens to throw it at the eye: how
@@ -1460,6 +1526,11 @@ export class Ocean {
         uGlareSize: { value: 1600 },
         uStreak: { value: 0 },
         uUnder: { value: 0 },
+        uShoreNear: { value: BLANK },
+        uShoreFar: { value: BLANK },
+        uShoreAt: { value: new THREE.Vector4(1e9, 1e9, 1, 0) },
+        uShoreFarAt: { value: new THREE.Vector4(0, 0, 1, 0) },
+        uTropic: { value: 1 },
         ...SEA_UNIFORMS,
         // The wake map. Empty until a WakeField binds itself to these, and
         // harmless empty: a blank map is water nobody has been through.

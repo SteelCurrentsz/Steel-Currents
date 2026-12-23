@@ -195,6 +195,36 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   While frames come under 25 ms the near patch is drawn every other
   frame and the far every fourth.
 
+## Land (23 Dec 2026, owner's asking: real islands and ground, wartime look)
+
+- `render/land.js`. `landMaterial(look)` shades every piece of ground (islands,
+  a real coast, craters, trenches, a gun's earthwork) pixel by pixel off where it
+  stands: sand and tide line, turf, wood floor, rock, turned earth, farm fields on
+  a real northern coast, snow, rain. **No vertex colours**: what lies over the
+  ground (burnt, dug) is the attribute `aOver` (linear rgb, how much), and every
+  geometry given this material needs it. The land's shape is untouched (it is the
+  simulation's). `LAND_LITE` on the light presets.
+- `coverAt` (JS) and `LAND_GLSL` do the same sums off the same baked noise, so
+  trees stand on what is drawn as wood. Change both or neither.
+- `Flora`: near plants are models, the rest pictures of them (16 kinds, four
+  sides by four heights) in three rings, planted a square at a time within a
+  few ms a frame. `keepClear` (guns), `uproot`/`fell` (shell holes, tanks),
+  `replant` (an atomic burst: bare trunks). It is looks only: nothing in the
+  simulation knows of a tree. Tropic plants south of 30 degrees
+  (`world.lat`), or by theatre where a battle has no place on the chart (`tropicOf`).
+- `ShoreMap` renders the ground's height off the terrain meshes for the sea
+  (`uShoreNear`, `uShoreFar` in ocean.js): shallows, reef, breakers coming in
+  along the depth, wash. Call `setMeshes` after rebuilding any ground.
+- Shell holes are bowls of their own in `cratersJob` (scene.js). The atomic
+  crater's mesh was wound backwards and had never been drawn; both are right now.
+- Pictures and models: `build/land/` (`flora.py` in Blender's `bpy`, `ground.py`,
+  then `node build/land/pack.mjs <dir>` writes `render/land.data.js`, 3.3 MB).
+  `ONLY=oak,pine` bakes those kinds again. Turf, wood floor, rock and earth are
+  Poly Haven's photographs (CC0), fetched and toned by `photos.py` (run it before
+  `ground.py`); the rippled sand is `ground.py`'s own.
+- `build/landshot.html?map=&time=&wx=&q=&at=lon,lat` (static server on :8765),
+  then `__land({ dist, h, az, ground })` photographs it and `__time(n)` times it.
+
 ## Under the sea (23 Dec 2026, owner's asking: cloudy, sun rays, never a black void, "how real life works")
 
 - `render/underwater.js` (`Underwater`, one in `BattleScene` as `water`, one in

@@ -416,6 +416,8 @@ export function generateWorld(seed, presetId, time = null, half = MAP_HALF, plac
   const wx = WEATHERS.includes(weather) ? weather : 'sunny';
   const world = {
     seed, preset: preset.id, islands, land, half: HALF,
+    // Where on the chart it is, for what grows there; null for a sea of its own.
+    lat: place && Number.isFinite(place.lat) ? place.lat : null,
     time: TIMES.includes(time) ? time : preset.time,
     weather: wx,
     fog: !!fog,
