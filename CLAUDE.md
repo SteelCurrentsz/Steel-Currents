@@ -1365,6 +1365,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   both" and "the Borgia's 152 mm land on a stationary target" fail every time;
   "an eighty-eight hurts only what its rounds burst near..." and "the Hood's UP
   lays mines..." by which checks ran before them.
+- 23 Dec 2026, full suite after the torpedo, snapping and fires work (1,136 pass,
+  37 fail): the same ones. "an American float plane with no crane left..." and
+  "the Hyuga's rocket launchers train..." failed once and passed run again in the
+  same order: their dice are not fixed. "a magazine blows her apart" passes now.
+  Two processes at once, not three: three were killed for memory.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
