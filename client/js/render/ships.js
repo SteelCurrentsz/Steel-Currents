@@ -23,7 +23,6 @@ import { loadHellcat } from './hellcatModel.js';
 import { loadCorsair } from './corsairModel.js';
 import { loadVal } from './valModel.js';
 import { loadDevastator } from './devastatorModel.js';
-import { loadNavalAir } from './navalAirModel.js';
 import { loadDauntless } from './dauntlessModel.js';
 import { fitSeaplanes } from './seaplaneFit.js';
 import { SEAPLANE_FITS } from './seaplaneFits.js';
@@ -58,7 +57,7 @@ const SCULPTED = {
   // are too -- and they come first, ahead of the ships, when everything is
   // fetched behind the title screen.
   planes: () => Promise.all([loadZero(), loadSuisei(), loadKitPlanes(), loadBf109(), loadJu87(),
-    loadHellcat(), loadCorsair(), loadVal(), loadDauntless(), loadDevastator(), loadB29(), loadB52(), loadHeavies(), loadNavalAir()]),
+    loadHellcat(), loadCorsair(), loadVal(), loadDauntless(), loadDevastator(), loadB29(), loadB52(), loadHeavies()]),
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
   scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.

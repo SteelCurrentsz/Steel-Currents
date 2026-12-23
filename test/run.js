@@ -31884,6 +31884,68 @@ check('the machines of the Blender kit stand on their wheels at their own size, 
   }
 });
 
+check('the modern aircraft of the kit stand at their own size, fold, put their legs up and turn what turns', () => {
+  // Span and length as built, and half her breadth folded.
+  const SIZE = { f18: [13.22, 18.31, 5.2], f35: [13.1, 15.7, 5.0], e2d: [24.56, 17.6, 5.4], rafale: [10.9, 15.27], su33: [14.7, 21.19, 4.2], mig29k: [11.99, 17.3, 4.3], su25: [14.36, 15.53], sh60: [0, 19.76], nh90: [0, 19.5], ka27: [0, 16], ka52: [0, 16] };
+  const models = flightModels();
+  const box = (p) => {
+    p.updateMatrixWorld(true);
+    const b = new THREE.Box3();
+    const rotors = new Set((p.userData.props || []).filter((h) => h.userData.axis && Math.abs(h.userData.axis.z) < 0.9));
+    const go = (o) => { if (rotors.has(o)) return; if (o.isMesh) b.expandByObject(o, true); for (const c of o.children) if (!o.isMesh) go(c); };
+    go(p);
+    return b;
+  };
+  for (const [k, [span, len, fold]] of Object.entries(SIZE)) {
+    const p = kitModel(k), b = box(p);
+    assert.ok(b.min.y > -0.04 && b.min.y < 0.06, `the ${k} stands at ${b.min.y.toFixed(2)} m, not on her wheels`);
+    if (span) {
+      assert.ok(Math.abs(b.max.x - b.min.x - span) < 0.35, `the ${k} spans ${(b.max.x - b.min.x).toFixed(2)} m, not ${span}`);
+      assert.ok(Math.abs(AERO[k].span - span) < 0.1, `the ${k} flies on a span of ${AERO[k].span}`);
+      assert.ok(Math.abs(b.max.z - b.min.z - len) < len * 0.06, `the ${k} is ${(b.max.z - b.min.z).toFixed(2)} m long, not ${len}`);
+    }
+    assert.equal(!!p.userData.fold, !!fold, `the ${k}'s wings`);
+    if (fold) {
+      p.userData.fold(1);
+      const f = box(p);
+      assert.ok(Math.max(f.max.x, -f.min.x) < fold, `the ${k} folded is ${Math.max(f.max.x, -f.min.x).toFixed(2)} m to a side`);
+    }
+    // Her legs come up off the ground, but for the two helicopters whose legs are fixed.
+    p.userData.gear(1);
+    if (k !== 'sh60' && k !== 'ka27') assert.ok(box(p).min.y > 0.1, `the ${k}'s legs stay down (${box(p).min.y.toFixed(2)})`);
+    if (['e2d', 'sh60', 'nh90', 'ka27', 'ka52'].includes(k)) {
+      const was = p.userData.props.map((h) => h.quaternion.clone());
+      p.userData.turn(0.7);
+      p.userData.props.forEach((h, i) => assert.ok(h.quaternion.angleTo(was[i]) > 0.005, `the ${k}'s ${i} does not turn`));
+    }
+    // From far off she is a few thousand triangles and not twenty.
+    assert.ok(models[k].far && models[k].far.index.count / 3 < 6000, `the ${k} has no coarse self`);
+    const brakes = models[k].parts.filter((q) => q.brake).length;
+    assert.equal(brakes > 0, !!AERO[k].brake, `the ${k} has ${brakes} brakes and ${AERO[k].brake}`);
+  }
+  // The two coaxial Kamovs' rotors go round opposite ways.
+  for (const k of ['ka27', 'ka52']) {
+    const r = models[k].parts.filter((q) => q.spin).map((q) => q.rate * Math.sign(q.axisV.y));
+    assert.ok(r.length === 2 && r[0] * r[1] < 0, `the ${k}'s rotors turn the same way`);
+  }
+});
+
+check('a modern aeroplane far off is drawn coarse, and one that is close or hurt in full', () => {
+  const f = new Flights(new THREE.Scene(), 4);
+  const cam = new THREE.PerspectiveCamera(58, 1.6, 1, 60000);
+  cam.updateMatrixWorld(true);
+  const drawn = (z, cut = 0) => {
+    f.begin(cam, 1080);
+    f.one('fighter', 0, 0, -z, 0, 0, 0, 0, 'f18', { gear: 1, bay: 0, brake: 0, prop: 0 }, null, 13, cut);
+    f.end();
+    const b = f.batches.f18;
+    return [b.far.n, b.segs.body.n];
+  };
+  assert.deepEqual(drawn(60), [0, 1]);
+  assert.deepEqual(drawn(900), [1, 0]);
+  assert.deepEqual(drawn(900, CUT.wingInR), [0, 1]);
+});
+
 check('the Blender kit\'s machines fit their ships: on her lifts, and under her flight deck in her hangar', () => {
   const kits = new Set(KIT_TYPES);
   for (const id of ['hosho', 'ryujo', 'akagi', 'soryu', 'shokaku', 'shinano', 'taiho', 'implacable', 'illustrious', 'bearn', 'aquila', 'wasp', 'ranger', 'lexington', 'essex', 'midwaycv', 'enterprise']) {

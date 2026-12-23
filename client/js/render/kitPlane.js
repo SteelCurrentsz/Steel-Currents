@@ -36,6 +36,18 @@ const SOURCES = {
   ro43: () => import('./ro43Kit.data.js'),
   cxiw: () => import('./cxiwKit.data.js'),
   jake: () => import('./jakeKit.data.js'),
+  // The modern ones: jets, the Hawkeye and the helicopters (Dec 2026).
+  f18: () => import('./f18Kit.data.js'),
+  f35: () => import('./f35Kit.data.js'),
+  e2d: () => import('./e2dKit.data.js'),
+  rafale: () => import('./rafaleKit.data.js'),
+  su33: () => import('./su33Kit.data.js'),
+  mig29k: () => import('./mig29kKit.data.js'),
+  su25: () => import('./su25Kit.data.js'),
+  sh60: () => import('./sh60Kit.data.js'),
+  nh90: () => import('./nh90Kit.data.js'),
+  ka27: () => import('./ka27Kit.data.js'),
+  ka52: () => import('./ka52Kit.data.js'),
 };
 const DATA = {};
 /** Each kind's measurements -- hinges, guns, where she breaks -- once loadKitPlanes() is in. */
@@ -60,7 +72,7 @@ export function kitReady() { return KIT_KINDS.every((k) => !!KIT[k]); }
 /** The pieces she can lose. */
 export const KIT_SEGS = ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR'];
 
-const X = new THREE.Vector3(1, 0, 0);
+const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 /** The rotation a part of her sits at before it moves: those made level are turned up with her. */
 export function kitRest(kind, spec, out = new THREE.Quaternion()) {
   return spec && spec.level ? out.setFromAxisAngle(X, -KIT[kind].tilt) : out.identity();
@@ -86,7 +98,7 @@ function deckGeometries(kind) {
   if (DECK[kind]) return DECK[kind];
   const g = kitGeometries(kind);
   const out = {};
-  for (const k of KIT_SEGS) {
+  for (const k of kitSegs(kind)) {
     const on = KIT[kind].parts.filter((q) => q.kind === 'brake' && q.seg === k)
       .map((q) => g[q.name].clone().translate(q.at[0], q.at[1], q.at[2]));
     out[k] = on.length ? weldPieces(g[k], ...on) : g[k];
@@ -94,6 +106,18 @@ function deckGeometries(kind) {
   DECK[kind] = out;
   return out;
 }
+
+const COARSE = {};
+/** Her coarse self standing on her wheels: her body, her legs and her airscrews still. */
+function coarse(kind) {
+  const g = kitGeometries(kind);
+  const more = Object.keys(g).filter((k) => k === 'lodGear' || k.startsWith('lod_'));
+  COARSE[kind] ||= more.length ? weldPieces(g.lod, ...more.map((k) => g[k])) : g.lod;
+  return COARSE[kind];
+}
+
+/** The pieces this kind is made in: a helicopter has no wing to lose. */
+export const kitSegs = (kind) => KIT_SEGS.filter((k) => !!kitGeometries(kind)[k]);
 
 const MATS = {};
 /** The one material every piece of a kind is drawn with. */
@@ -112,8 +136,10 @@ const SEGOF = {};
 export function kitSegOf(kind) {
   if (SEGOF[kind]) return SEGOF[kind];
   const b = KIT[kind].breaks;
+  const winged = !!DATA[kind].pieces.wingInR;
   const f = (x, y, z) => {
     if (z < b.tail[2]) return 'tail';
+    if (!winged) return 'body';
     const ax = Math.abs(x);
     if (ax > b.wingOutR[0]) return x > 0 ? 'wingOutR' : 'wingOutL';
     if (ax > b.wingInR[0] && y < b.wingInR[1] + KIT[kind].reach) return x > 0 ? 'wingInR' : 'wingInL';
@@ -155,7 +181,7 @@ function stillGeometry(kind, load, store) {
   const key = `${kind} ${store ? load || '' : '-'}`;
   if (STILL[key]) return STILL[key];
   const deck = deckGeometries(kind), g = kitGeometries(kind);
-  const on = KIT_SEGS.map((k) => deck[k]);
+  const on = kitSegs(kind).map((k) => deck[k]);
   const m = new THREE.Matrix4(), at = new THREE.Vector3(), q4 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   for (const q of KIT[kind].parts) {
     if (q.kind === 'prop' || q.kind === 'brake') continue;
@@ -192,7 +218,7 @@ export function kitModel(kind, opts = {}) {
   p.userData.kind = kind;
   p.userData.span = K.span;
   const mesh = (geo, name, to = p) => { const m = new THREE.Mesh(geo, mat); m.name = name; to.add(m); return m; };
-  const swings = [];
+  const swings = [], flips = [];      // flips: tailplanes and rotor blades that fold with her wings
   // An outer panel hangs on its fold, and swings back or up about it.
   const outer = (geo, name, side) => {
     const F = K.fold;
@@ -207,7 +233,7 @@ export function kitModel(kind, opts = {}) {
     return swing;
   };
   if (opts.lod) {
-    mesh(geos.lod, 'lod');
+    mesh(coarse(kind), 'lod');
     if (K.fold) { outer(geos.lodOutL, 'wingOutL', -1); outer(geos.lodOutR, 'wingOutR', 1); }
   } else if (opts.still) {
     mesh(stillGeometry(kind, opts.load || kitLoads(kind)[0], opts.store !== false), 'body');
@@ -225,9 +251,8 @@ export function kitModel(kind, opts = {}) {
     p.userData.gear = () => {};
   } else {
     const deck = opts.brakes ? geos : deckGeometries(kind);
-    for (const k of KIT_SEGS) if (!k.startsWith('wingOut')) mesh(deck[k], k);
-    outer(deck.wingOutL, 'wingOutL', -1);
-    outer(deck.wingOutR, 'wingOutR', 1);
+    for (const k of kitSegs(kind)) if (!k.startsWith('wingOut')) mesh(deck[k], k);
+    if (deck.wingOutL) { outer(deck.wingOutL, 'wingOutL', -1); outer(deck.wingOutR, 'wingOutR', 1); }
     // What lies in a panel that folds goes with it.
     const panel = { wingOutL: 0, wingOutR: 1 };
     const hinged = (q) => {
@@ -254,9 +279,16 @@ export function kitModel(kind, opts = {}) {
     const legs = [], wells = [], doors = [], brakes = [];
     p.userData.props = [];
     for (const q of K.parts) {
-      if (q.kind === 'prop') p.userData.props.push(hinged(q).turn);
+      if (q.kind === 'prop') {
+        const { turn, axis } = hinged(q);
+        turn.userData.axis = axis;      // null: about her own length, as an airscrew goes
+        turn.userData.rate = q.rate ?? 1;
+        if (q.name === 'rotorD') p.userData.dome = turn;
+        p.userData.props.push(turn);
+      }
       else if (q.kind === 'door') doors.push(hinged(q));
       else if (q.kind === 'brake') { if (opts.brakes) brakes.push(hinged(q)); }
+      else if (q.kind === 'flip') flips.push(hinged(q));
       else if (q.kind === 'gear') {
         const l = hinged(q);
         legs.push(l);
@@ -272,6 +304,8 @@ export function kitModel(kind, opts = {}) {
       }
     }
     p.userData.prop = p.userData.props[0];
+    // Wound on by `a` radians of airscrew, each at its own pace: rotors, and a rotodome, go slower.
+    p.userData.turn = (a) => { for (const h of p.userData.props) h.rotateOnAxis(h.userData.axis || Z, a * h.userData.rate); };
     if (doors.length) p.userData.bay = (u) => { for (const d of doors) d.turn.quaternion.setFromAxisAngle(d.axis, d.q.open * Math.max(0, Math.min(1, u))); };
     p.userData.brake = (u) => { for (const d of brakes) d.turn.quaternion.setFromAxisAngle(d.axis, d.q.open * ease(u)); };
     p.userData.gear = (u) => {
@@ -284,9 +318,12 @@ export function kitModel(kind, opts = {}) {
       }
     };
   }
+  // Where something hung at `x` across her goes: on the panel that folds, or on her.
+  p.userData.panelAt = (x) => (K.fold && swings.length && Math.abs(x) > K.fold.at[0] ? swings[x < 0 ? 0 : 1].swing : p);
   if (K.fold && !opts.still) {
     p.userData.fold = (u) => {
       for (const s of swings) s.swing.quaternion.setFromAxisAngle(s.axis, s.up * ease(u));
+      for (const d of flips) d.turn.quaternion.setFromAxisAngle(d.axis, d.q.open * ease(u));
       p.userData.folded = u > 0.5;
     };
     p.userData.fold(opts.folded ? 1 : 0);
@@ -313,7 +350,8 @@ export function kitFlightParts(kind, disc, discMat) {
       name: q.name, axis: 'z', open: 0, at: new THREE.Vector3().fromArray(q.at), rot: kitRest(kind, q), geo: geos[q.name], mats: [mat],
     };
     if (q.axis) s.axisV = new THREE.Vector3().fromArray(q.axis).normalize();
-    if (q.kind === 'prop') Object.assign(s, { spin: true, geo: disc(s.geo, q.R), mats: [mat, discMat] });
+    // A rotor's blades are seen going round: only an airscrew smears into a disc.
+    if (q.kind === 'prop') Object.assign(s, { spin: true, rate: q.rate ?? 1, far: geos[`lod_${q.name}`] || null }, q.name.startsWith('prop') ? { geo: disc(s.geo, q.R), mats: [mat, discMat] } : {});
     else if (q.kind === 'door') s.open = q.open;
     else if (q.kind === 'store') {
       // Rockets go one by one with the shells that take them over; the rest falls.
@@ -322,10 +360,20 @@ export function kitFlightParts(kind, disc, discMat) {
     else if (q.kind === 'gun') Object.assign(s, { axis: 'y', turret: true });
     else if (q.kind === 'gear') Object.assign(s, { open: q.up, gear: true, stay: !!q.stay, stow: !!q.stow, tuck: q.tuck || 0, slide: q.slide || 0 });
     else if (q.kind === 'well') Object.assign(s, { at: new THREE.Vector3(), rot: new THREE.Quaternion(), seg: q.seg, well: true, gear: true });
+    else if (q.kind === 'flip') Object.assign(s, { open: 0, seg: q.seg, brake: true, always: true });
     else if (q.kind === 'brake') Object.assign(s, { open: q.open, seg: q.seg, brake: true, always: true });
     parts.push(s);
   }
   // Her crew, where they sit in the open: in the air, not on the deck.
   if (geos.crew) parts.push({ name: 'crew', seg: 'body', crew: true, axis: 'z', open: 0, at: new THREE.Vector3(), rot: new THREE.Quaternion(), geo: geos.crew, mats: [mat] });
   return parts;
+}
+
+const AFAR = {};
+/** Her whole airframe coarse, wings spread and legs up, for one seen from far off; null for a kind baked without. */
+export function kitAfar(kind) {
+  const g = kitGeometries(kind);
+  if (!g.lodGear && !Object.keys(g).some((k) => k.startsWith('lod_'))) return null;
+  AFAR[kind] ||= g.lodOutL ? weldPieces(g.lod, g.lodOutL, g.lodOutR) : g.lod;
+  return AFAR[kind];
 }

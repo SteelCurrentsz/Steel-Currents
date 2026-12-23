@@ -21,9 +21,9 @@ import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
 import { SLOTS, slotAt } from '../../../shared/formation.js';
 import { CUT_BITS, sectionGone } from '../../../shared/airframe.js';
-import { KIT, KIT_KINDS, KIT_SEGS, kitGeometries, kitMaterial, kitSegOf, kitRest, kitFlightParts } from './kitPlane.js';
+import { KIT, KIT_KINDS, kitSegs, kitGeometries, kitMaterial, kitSegOf, kitRest, kitFlightParts, kitAfar } from './kitPlane.js';
 import {
-  f18, e2d, sh60, ka27, f35, rafale, nh90, su33, mig29k, su25, ka52, val, corsair, muzzlesOf, dressPlane,
+  val, corsair, muzzlesOf, dressPlane,
 } from './planekit.js';
 import {
   ZERO, ZERO_SEGS, zeroGeometries, zeroMaterial, zeroSegOf,
@@ -820,12 +820,12 @@ function kitFlightModel(key) {
   const geos = kitGeometries(kind);
   const mat = kitMaterial(kind);
   const segs = {};
-  for (const k of KIT_SEGS) segs[k] = { geo: geos[k], mats: [mat] };
-  const probe = probeOf(geos, KIT_SEGS);
+  for (const k of kitSegs(kind)) segs[k] = { geo: geos[k], mats: [mat] };
+  const probe = probeOf(geos, kitSegs(kind));
   let parts = kitFlightParts(kind, withDisc, discMaterial());
   // The plain Re.2001 is a fighter: nothing on her rack.
   if (key === 're2001') parts = parts.filter((q) => !q.fall);
-  return { segs, parts, probe, segOf: kitSegOf(kind), cy: KIT[kind].cy, geo: probe, mats: [mat] };
+  return { segs, parts, probe, segOf: kitSegOf(kind), cy: KIT[kind].cy, geo: probe, mats: [mat], far: kitAfar(kind) };
 }
 
 /**
@@ -1429,23 +1429,6 @@ export function flightModels() {
   out.dauntless = dauntlessFlightModel();
   MUZZLES.dauntless = DAUNTLESS.guns.slice().sort((a, b) => a[0] - b[0]);
   readStore('dauntless', out.dauntless.parts);
-  // And the Nimitz's air wing, off the owner's models of them: the Hornet,
-  // the Hawkeye with her rotodome turning over her back, and the Seahawk.
-  make('f18', (g) => f18(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('e2d', (g) => e2d(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('sh60', (g) => sh60(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  // And the Ford's F-35C.
-  make('f35', (g) => f35(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  // And the Charles de Gaulle's Rafale M and NH90 Caiman.
-  make('rafale', (g) => rafale(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('nh90', (g) => nh90(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  // And the Admiral Kuznetsov's Su-33, MiG-29K, Su-25 and Ka-52K.
-  make('su33', (g) => su33(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('mig29k', (g) => mig29k(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('su25', (g) => su25(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  make('ka52', (g) => ka52(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
-  // And the Ka-27 off the Sovremenny's and the Slava's pads.
-  make('ka27', (g) => ka27(g, 0, 0, 0, 0, false, { gear: false, solidGlass: true }));
   // And the Akagi's and the Soryu's Vals.
   out.val = valFlightModel();
   readStore('val', out.val.parts);
@@ -1799,6 +1782,9 @@ function shareGeometry(geo) {
   return g;
 }
 
+/** How many pixels a metre of her must cover before she is drawn in all her detail. */
+const FAR_PX = 4.5;
+
 export class Flights {
   constructor(scene, max = 72) {
     this.max = max;
@@ -1840,11 +1826,15 @@ export class Flights {
       // One batch per moving part as well, drawn at whatever angle that part
       // is at on each aeroplane: a squadron with her bays open is the same
       // number of draw calls as a squadron with them shut.
-      const moving = (model.parts || []).map((sp) => ({ spec: sp, mesh: batch(sp.geo, sp.mats), n: 0 }));
+      const moving = (model.parts || []).map((sp) => ({
+        spec: sp, mesh: batch(sp.geo, sp.mats), n: 0, far: sp.far ? { mesh: batch(sp.far, sp.mats[0]), n: 0 } : null,
+      }));
       this.batches[key] = {
         // The body is the batch every machine of the type is in, whatever she
         // has lost: what anything asking for "her batch" is given.
         mesh: segs.body.mesh,
+        // And whole and coarse, for one far off with nothing wrong with her.
+        far: model.far ? { mesh: batch(model.far, model.mats), n: 0 } : null,
         segs, parts: moving, probe: model.probe, segOf: model.segOf, cy: model.cy || 0,
         ...tipsOf(key, model.probe),
       };
@@ -1992,7 +1982,18 @@ export class Flights {
    * Put one aeroplane's pieces in at `matrix`, less what she has lost, cut
    * with the holes in `row` of the hole field (-1 for none).
    */
-  body(b, matrix, cut = 0, row = -1) {
+  body(b, matrix, cut = 0, row = -1, trim = null) {
+    if (b.far && !cut && row < 0 && b.far.n < this.max && this.isFar(b, matrix, trim)) {
+      b.far.mesh.setMatrixAt(b.far.n++, matrix);
+      for (const q of b.parts) {
+        if (!q.far || q.far.n >= this.max) continue;
+        this.spin.setFromAxisAngle(q.spec.axisV || this.axis.set(0, 0, 1), ((trim && trim.prop) || 0) * (q.spec.rate ?? 1));
+        this.part.makeRotationFromQuaternion(q.spec.rot).multiply(this.hinge.makeRotationFromQuaternion(this.spin));
+        this.part.setPosition(q.spec.at).premultiply(matrix);
+        q.far.mesh.setMatrixAt(q.far.n++, this.part);
+      }
+      return true;
+    }
     for (const [name, sg] of Object.entries(b.segs)) {
       if (sg.n >= this.max) continue;
       if (segGone(name, cut)) continue;
@@ -2000,13 +2001,25 @@ export class Flights {
       if (rows) rows.array[sg.n] = row;
       sg.mesh.setMatrixAt(sg.n++, matrix);
     }
+    return false;
   }
 
-  begin() {
+  /** Whether she is small enough on the screen, and shut up and clean, to be drawn coarse. */
+  isFar(b, matrix, trim) {
+    if (!this.eye || (trim && (trim.bay > 0.02 || trim.brake > 0.02 || (trim.gear !== undefined && trim.gear < 0.985)))) return false;
+    const e = matrix.elements;
+    return Math.hypot(e[12] - this.eye.x, e[13] - this.eye.y, e[14] - this.eye.z) > this.eyeK / FAR_PX;
+  }
+
+  /** A new frame. `camera` is who is looking and `px` how tall his picture is: far aeroplanes are drawn coarse for him. */
+  begin(camera = null, px = 1080) {
+    this.eye = camera ? (this.eye || new THREE.Vector3()).setFromMatrixPosition(camera.matrixWorld) : null;
+    if (camera) this.eyeK = px / (2 * Math.tan((camera.getEffectiveFOV() * Math.PI) / 360));
     this.stores.begin();
     for (const b of Object.values(this.batches)) {
       for (const sg of Object.values(b.segs)) sg.n = 0;
-      for (const q of b.parts) q.n = 0;
+      if (b.far) b.far.n = 0;
+      for (const q of b.parts) { q.n = 0; if (q.far) q.far.n = 0; }
     }
     this.holes.begin();
   }
@@ -2078,8 +2091,7 @@ export class Flights {
       // one place for each machine, so the wingman is not the leader's holes
       // drawn twice.
       const row = this.holesOn(d.matrix, holes, span, i, b, key, c);
-      this.body(b, d.matrix, c, row);
-      this.trimParts(b, d.matrix, trim, c);
+      if (!this.body(b, d.matrix, c, row, trim)) this.trimParts(b, d.matrix, trim, c);
       this.stores.hang(key, d.matrix, trim, c && b.segOf ? (sx, sy, sz) => segGone(b.segOf(sx, sy, sz), c) : null);
     }
   }
@@ -2106,8 +2118,7 @@ export class Flights {
     this.slotI[0] = 0;
     this.slotN = 1;
     const row = this.holesOn(d.matrix, holes, span, 0, b, key, cut);
-    this.body(b, d.matrix, cut, row);
-    this.trimParts(b, d.matrix, trim, cut);
+    if (!this.body(b, d.matrix, cut, row, trim)) this.trimParts(b, d.matrix, trim, cut);
     this.stores.hang(key, d.matrix, trim, cut && b.segOf ? (sx, sy, sz) => segGone(b.segOf(sx, sy, sz), cut) : null);
   }
 
@@ -2160,7 +2171,8 @@ export class Flights {
     };
     for (const b of Object.values(this.batches)) {
       for (const sg of Object.values(b.segs)) close(sg);
-      for (const q of b.parts) close(q);
+      if (b.far) close(b.far);
+      for (const q of b.parts) { close(q); if (q.far) close(q.far); }
     }
   }
 }

@@ -21,7 +21,7 @@ def mesh(name, P, N=None, U=None):
 def fresh(): bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; return s
 def group(s):
     """What shades what: things that move apart are shaded apart."""
-    return 1 if s.startswith('prop') else 2 if s.startswith('gear') else 3 if s == 'gun' else 4 if s.startswith(('store', 'fish', 'bombs')) else 5 if s.startswith('brake') else 6 if s.startswith('well') else 0
+    return 1 if s.startswith(('prop', 'rotor')) else 2 if s.startswith('gear') else 3 if s == 'gun' else 4 if s.startswith(('store', 'fish', 'bombs')) else 5 if s.startswith('brake') else 6 if s.startswith('well') else 0
 def corner_ao(sets):
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
@@ -55,7 +55,7 @@ def bake_ao(s, size0, prim, rest, size=1024):
     a = np.array(img.pixels[:], 'f4').reshape(size, size, 4)[::-1, :, 0]; k = np.arange(size0)/size0*size-.25; i = np.clip(np.floor(k).astype(int), 0, size-2); f = np.clip(k-i, 0, 1); X = a[:, i]*(1-f)+a[:, i+1]*f; return X[i]*(1-f)[:, None]+X[i+1]*f[:, None]
 
 def build(lod):
-    p = parts.Plane(lod); K.build(p); H, W = p.done()
+    p = getattr(K, 'PLANE', parts.Plane)(lod); K.build(p); H, W = p.done()
     if not lod:
         for c, (ax, a, b) in getattr(K, 'OWN', {}).items():      # strips each side has to itself: cut clean along their ends
             f = H.M == c
@@ -87,9 +87,9 @@ for n, m in p.moves.items():
     for nm, sg in ((n, 1),)+(((other(n), -1),) if m.get('pair') else ()):
         q = dict(m); q.pop('pair', None); fl = A([sg, 1, 1.]); at_ = A(q.get('at', (0, 0, 0)), float)*fl; q['at'] = g(at_); lv = q.get('level')
         if 'axis' in q: x = A(q['axis'], float)*(A([1, sg, sg]) if sg < 0 else 1); q['axis'] = [round(float(v), 5) for v in (x if lv else tn(x))]
-        if sg < 0 and q['kind'] in ('gear', 'door') and abs(q['axis'][0]) < .5: q['axis'] = [round(float(v), 5) for v in ((A(m['axis'])*[-1, 1, 1]) if lv else tn(A(m['axis'])*[-1, 1, 1]))]
-        for k in ('up', 'open'):
-            if k in q and sg < 0 and q['kind'] in ('gear', 'door'): q[k] = -q[k] if abs(m['axis'][0]) < .5 else q[k]
+        if sg < 0 and q['kind'] in ('gear', 'door', 'flip') and abs(q['axis'][0]) < .5: q['axis'] = [round(float(v), 5) for v in ((A(m['axis'])*[-1, 1, 1]) if lv else tn(A(m['axis'])*[-1, 1, 1]))]
+        for k in ('up', 'open', 'pre'):
+            if k in q and sg < 0 and q['kind'] in ('gear', 'door', 'flip'): q[k] = -q[k] if abs(m['axis'][0]) < .5 else q[k]
         if sg < 0 and 'seg' in q: q['seg'] = other(q['seg'])
         if sg < 0 and 'slide' in q: q['slide'] = -q['slide']
         q['_at'] = at_; moves[nm] = q
@@ -99,21 +99,28 @@ def give(name, P, N, U, Gt, Kn):
     else:
         P, N = to(P), tn(N)
         if m and m['kind'] not in ('well',): P = P-to(m['_at'])
+        if m and m.get('pre'): Q = rot(m['axis'], m['pre']); P, N = P @ Q.T, N @ Q.T       # a door cut out of her skin, standing open
     pieces[name] = dict(P=np.round(P.reshape(-1, 3), 5).tolist(), N=np.round(N.reshape(-1, 3), 4).tolist(), U=np.round(U.reshape(-1, 2)/Z, 6).tolist(), G=np.repeat(Gt, 3).tolist(), K=np.repeat(Kn, 3).tolist())
 def gather(L, pick): q = [(S.P[f], S.N[f], u[f], S.G[f], np.where(S.M[f] == 'none', 255, 0)) for S, u in L for f in [np.array([pick(x) for x in S.S], bool)] if f.any()]; return [np.concatenate(x) for x in zip(*q)] if q else None
 FULL = [(H, uh), (M, um), (W, uw)]; have = sorted(set(H.S) | set(M.S) | set(W.S))
 for n in have: give(n, *gather(FULL, lambda x: x == n))
 pl, Hl, Wl = build(True); Ml = mirror(Hl); LL = [(S, at.place(S.U, charts(S, mm), S.M, one(S), names)) for S, mm in ((Hl, False), (Ml, True), (Wl, False))]; off = lambda x: x.startswith(('store', 'fish', 'bombs', 'crew'))
+AIR = getattr(getattr(K, 'PLANE', None), '__name__', '') == 'Jet'       # hers afar in the air: her coarse self less her legs and what turns, those apart
+if AIR:
+    turns = [n for n in have if moves.get(n, {}).get('kind') == 'prop']; legs = lambda x: x.startswith('gear') or moves.get(x, {}).get('kind') == 'gear'; off_ = off; off = lambda x: off_(x) or x in turns or legs(x)
+    for n, f in [('lodGear', legs)]+[('lod_'+n, lambda x, n=n: x == n) for n in turns]:
+        q = gather(LL, f)
+        if q: give(n, *q)
 if p.meta.get('fold'):
     for n in ('wingOutL', 'wingOutR'): give('lod'+n[4:], *gather(LL, lambda x: x == n or (moves.get(x, {}).get('seg') == n and not off(x)))); 
     give('lod', *gather(LL, lambda x: not off(x) and not x.startswith('wingOut') and not str(moves.get(x, {}).get('seg')).startswith('wingOut')))
 else: give('lod', *gather(LL, lambda x: not off(x)))
 meta = p.meta; gm = lambda q: g(q)
 for k in ('guns', 'exhaust'): meta[k] = [gm(q) for q in meta.get(k, [])]
-tips = meta.pop('tip'); meta['tips'] = [gm((sx*tips[0], tips[1], tips[2])) for sx in (1, -1)]; br = meta.pop('cuts'); X = lambda x: gm((x, br['y'], br['z'])); r = br['root']; o = br['clip']; meta['breaks'] = dict(tail=gm((0, br['ty'], br['tail'])), wingInL=X(-r), wingInR=X(r), wingOutL=X(-o), wingOutR=X(o), prop=gm(p.moves['prop' if 'prop' in p.moves else 'propR']['at'])); meta['nose'] = gm(meta['nose']); meta['reach'] = br.get('reach', .5)
+tips = meta.pop('tip'); meta['tips'] = [gm((sx*tips[0], tips[1], tips[2])) for sx in (1, -1)]; br = meta.pop('cuts'); X = lambda x: gm((x, br['y'], br['z'])); r = br['root']; o = br['clip']; meta['breaks'] = dict(tail=gm((0, br['ty'], br['tail'])), wingInL=X(-r), wingInR=X(r), wingOutL=X(-o), wingOutR=X(o), prop=gm(next((p.moves[k]['at'] for k in ('prop', 'propR') if k in p.moves), meta['nose']))); meta['nose'] = gm(meta['nose']); meta['reach'] = br.get('reach', .5)
 if meta.get('fold'): F = meta['fold']; F['at'] = gm(F['at']); F['axis'] = [round(float(v), 5) for v in tn(unit(A(F['axis'], float)))]
 if meta.get('eye'): meta['eye'] = gm(meta['eye'])
-meta.update(kind=KIND, tilt=round(TILT, 5), cy=round(float(to(A([0, br['ty'], br['z']]))[1]), 3), parts=[{k: v for k, v in dict(name=n, **m).items() if k not in ('_at', 'level', 'body') and v is not None} | ({'level': 1} if m.get('level') else {}) for n, m in moves.items() if n in pieces]); meta.pop('twheel', None)
+meta.update(kind=KIND, tilt=round(TILT, 5), cy=round(float(to(A([0, br['ty'], br['z']]))[1]), 3), parts=[{k: v for k, v in dict(name=n, **m).items() if k not in ('_at', 'level', 'body', 'pre') and v is not None} | ({'level': 1} if m.get('level') else {}) for n, m in moves.items() if n in pieces]); meta.pop('twheel', None)
 json.dump(dict(meta=meta, pieces=pieces), open(f'{OUT}/{KIND}-pieces.json', 'w'), default=float); T = sum(len(v['P'])//3 for k, v in pieces.items() if not k.startswith('lod')); P_ = to(al); print('tilt', round(math.degrees(TILT), 2), 'box', P_.min((0, 1)).round(2), P_.max((0, 1)).round(2), 'triangles', T, 'lod', sum(len(v['P'])//3 for k, v in pieces.items() if k.startswith('lod')), {k: len(v['P'])//3 for k, v in pieces.items()}, round(time.time()-t0))
 if '--glb' in sys.argv:
     s = fresh(); im = bpy.data.images.load(f'{OUT}/{KIND}-skin.png'); mt = bpy.data.materials.new('skin'); mt.use_nodes = True; nt = mt.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; b_ = nt.nodes['Principled BSDF']; b_.inputs['Roughness'].default_value = .5; nt.links.new(t.outputs[0], b_.inputs[0]); fl = {}

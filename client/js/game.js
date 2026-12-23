@@ -11896,7 +11896,7 @@ export class Battle {
 
     // Every flight in the air, as the aircraft she actually is and as many of
     // them as she actually has.
-    this.scene.flights.begin();
+    this.scene.flights.begin(this.scene.camera, this.scene.renderer.domElement.height);
     this.scene.gunFlashes.begin();
     this.scene.planeFires.begin();
     // The moment the snapshot these were drawn from was taken (`a` is taken

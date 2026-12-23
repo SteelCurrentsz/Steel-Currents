@@ -128,7 +128,7 @@ const KINDS = {
   },
   // The Ka-27 the Sovremenny and the Slava carry: her two rotors one over the
   // other on the one mast, the lower turning the other way (see RATE in
-  // navalAirModel.js). The model has them as four meshes -- the hub and
+  // now gone: see build/airkit). The model has them as four meshes -- the hub and
   // swashplate and three of blades -- with the two rotors' blades in each,
   // so they are told apart by height: the upper's roots are at 5.8 m and the
   // lower's at 4.3, and both droop towards their tips.
