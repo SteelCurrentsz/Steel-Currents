@@ -13516,7 +13516,14 @@ export class Battle {
     // Stood in her wheelhouse or her conning tower he is in a dry room,
     // whatever the sea outside it is doing.
     const under = cam.position.y < sea - 0.2 && !(this.man && this.man.room);
-    this.scene.setUnderwater(under);
+    // How far off what is being looked at is: the water is thinned for her.
+    let off = 100;
+    if (under) {
+      const w = this.watching ? this.watchPoint() : null;
+      const at = w || this.roam || this.localShip || this.scene.shipViews.get(this.shipId)?.group.position;
+      if (at) off = Math.hypot(at.x - cam.position.x, at.z - cam.position.z, (w ? w.y : 0) - cam.position.y);
+    }
+    this.scene.setUnderwater(under, off);
     // The glass: dry and out of the way on the chart, under the sea and
     // through a man's own eyes; streaming for a moment after coming up.
     if (this.lens) {

@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// The shipyard as the game shows it, looked at from under the water (see
+// client/js/render/underwater.js). Static server on :8765.
+//   ?ship=hood&yaw=-0.72&pitch=-0.4&range=1 (of the range she is shown at)
+// The battle's own under-water view is seashot.html, with __shot({ eye: [x,-12,z], at: [..] }).
+import * as THREE from '/vendor/three.module.js';
+try {
+  const q = new URL(location).searchParams, id = q.get('ship') || 'hood';
+  const { ShipyardScene } = await import('/client/js/shipyard.js');
+  const { loadShips } = await import('/client/js/render/ships.js');
+  await loadShips([id]);
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(innerWidth, innerHeight);
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.04;
+  document.body.appendChild(r.domElement);
+  const y = new ShipyardScene(r);
+  y.camera.aspect = innerWidth / innerHeight; y.camera.updateProjectionMatrix();
+  y.setShip(id);
+  for (let i = 0; i < 600 && !y.ship; i++) await new Promise((k) => setTimeout(k, 100));
+  window.__yard = y;
+  window.__shot = (o = {}) => {
+    y.orbit.yaw = o.yaw ?? -0.72; y.orbit.pitch = o.pitch ?? -0.4;
+    y.orbit.range = y.orbit.target = y.fitRange() * (o.range ?? 1);
+    for (let i = 0; i < 3; i++) { y.update(1 / 30); y.render(); }
+  };
+  __shot({ yaw: +(q.get('yaw') || -0.72), pitch: +(q.get('pitch') || -0.4), range: +(q.get('range') || 1) });
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__ready = true;
+</script></body></html>

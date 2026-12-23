@@ -7,6 +7,7 @@
 // will put on the water — not a picture of one.
 
 import * as THREE from '../../vendor/three.module.js';
+import { Underwater } from './render/underwater.js';
 import { Ocean } from './render/ocean.js';
 import { Breakers } from './render/breakers.js';
 import { Wake, WakeField } from './render/wakefield.js';
@@ -85,8 +86,13 @@ export class ShipyardScene {
 
     // Above water she is seen through clear air; below it, through water.
     this.airFog = new THREE.FogExp2(0x8a959c, 0.00008);
-    this.seaFog = new THREE.FogExp2(0x0d3348, 0.0013);
     this.scene.fog = this.airFog;
+    // And the water itself, thick enough to lose the distance in and thin
+    // enough to look her over by.
+    this.water = new Underwater(this.scene);
+    this.water.setLight({ sun: ou.uLightDir.value, sky: ou.uSkyTint.value });
+    this.water.show = 0.8;
+    this.water.least = 0.001;
 
     // What she is doing to that water. She is making way, so she has a wake,
     // and it is the ocean's own surface being moved rather than anything laid
@@ -398,11 +404,19 @@ export class ShipyardScene {
     const under = this.camera.position.y < 0;
     if (under !== this.under) {
       this.under = under;
-      this.scene.fog = under ? this.seaFog : this.airFog;
+      this.scene.fog = under ? this.water.fog : this.airFog;
       this.sky.visible = !under;
       this.ocean.setUnder(under);
-      this.hemi.intensity = under ? 0.95 : 1.05;
+      this.water.set(under);
+      // In the water light comes from all round, off the water itself.
+      this.hemi.color.set(under ? 0xa9dbe2 : 0xa6b2bb);
+      this.hemi.groundColor.set(under ? 0x6fa0ab : 0x252e35);
+      this.hemi.intensity = under ? 1.9 : 1.05;
       this.sun.intensity = under ? 1.25 : 1.5;
+    }
+    if (under) {
+      this.water.update(this.camera, 0, this.ocean.material.uniforms.uTime.value, o.range,
+        [{ x: 0, z: this.way, heading: 0, length: this.ship.length, beam: this.ship.beam }]);
     }
     this.ocean.update(dt);
     this.breakers.update(dt, this.camera,
@@ -415,7 +429,9 @@ export class ShipyardScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    this.water.begin();
     this.renderer.render(this.scene, this.camera);
+    this.water.end();
   }
 }
 

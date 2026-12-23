@@ -549,6 +549,7 @@ import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
 import { BROAD as MONTANA_BROAD, CUTS as MONTANA_CUTS, montanaZ } from '../shared/montanaLines.js';
+import { Underwater, SEA_UNIFORMS, murk, sunInWater } from '../client/js/render/underwater.js';
 import * as THREE from '../vendor/three.module.js';
 import { EAST_X } from '../shared/coast.js';
 import { createBotBrain, stepBot, hunt } from '../server/bots.js';
@@ -16699,6 +16700,39 @@ check("a ship's wake is written into the water, not laid on top of it", () => {
   field.remove(wake);
   assert.equal(field.wakes.size, 0, 'the field kept a wake it was told to drop');
   assert.equal(wake.mesh.parent, null, 'her strip is still in the field scene');
+});
+
+check('under the sea the distance is lost, the water is never black, and the shafts lean the way the bent sun does', () => {
+  // The veil is in three.js's own fog, so everything fogged takes it; and out
+  // of the water it is switched off.
+  assert.match(THREE.ShaderChunk.fog_fragment, /seaVeil/);
+  assert.match(THREE.ShaderChunk.fog_vertex, /vSeaPos/);
+  assert.equal(THREE.ShaderLib.standard.uniforms.uSeaA.value, SEA_UNIFORMS.uSeaA.value,
+    'the lit materials read some other water');
+  // Close to, the sea is as thick as it is; stood off a battleship she still shows.
+  assert.equal(murk(0.036, 20), 0.036);
+  assert.ok(Math.exp(-murk(0.036, 20) * 120) < 0.02, 'a ship can be seen a hundred and twenty metres off');
+  assert.ok(Math.exp(-murk(0.036, 200) * 200) > 0.15, 'the ship being looked at cannot be made out');
+  // Snell: a sun on the horizon stands at 42 degrees seen from below.
+  const low = sunInWater(new THREE.Vector3(1, 0, 0));
+  assert.ok(Math.abs(Math.asin(low.y) * 180 / Math.PI - 41.7) < 1, `${low.y}`);
+  const w = new Underwater(new THREE.Scene());
+  const cam = new THREE.PerspectiveCamera(58, 1, 2, 30000);
+  cam.position.y = -34;
+  w.setLight({ sun: new THREE.Vector3(0.4, 0.7, 0.2) });
+  w.set(true);
+  w.update(cam, 0, 10, 100);
+  w.begin();
+  assert.ok(SEA_UNIFORMS.uSeaA.value.w > 0);
+  assert.ok(w.fog.color.g > 0.02, 'black water');
+  assert.ok(w.shafts.visible);
+  w.end();
+  assert.equal(SEA_UNIFORMS.uSeaA.value.w, 0, 'the water is left in the next scene drawn');
+  // No sun, no shafts.
+  w.setLight({ sun: new THREE.Vector3(0.4, 0.7, 0.2), shine: 0 });
+  w.set(true);
+  assert.ok(!w.shafts.visible);
+  w.dispose();
 });
 
 check("the sea reads the wake map the way the wake map is drawn", () => {

@@ -193,6 +193,25 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   While frames come under 25 ms the near patch is drawn every other
   frame and the far every fourth.
 
+## Under the sea (23 Dec 2026, owner's asking: cloudy, sun rays, never a black void, "how real life works")
+
+- `render/underwater.js` (`Underwater`, one in `BattleScene` as `water`, one in
+  the shipyard). The murk is added to three.js's own fog chunks when the module
+  loads (`SEA_VEIL`: loss by the metre with red going first, plus the water's
+  own light in closed form), so everything fogged takes it; `begin()`/`end()`
+  round a render switch it on and off by shared uniforms (`SEA_UNIFORMS`, plain
+  objects on purpose: three.js would copy its own kinds).
+- Water is thinned with the distance to what is looked at (`murk`), else a
+  battleship seen whole could not be seen; the yard thinner still (`show`, `least`).
+- Shafts are 24 sheets across the view (12 on light presets), depth-tested, so
+  hulls stand before them; ships overhead put them out; no sun, no shafts. The
+  same net (`seaNet`) plays on whatever faces up.
+- From below the surface is Snell's window (`uUnder` in ocean.js): sky inside
+  it, the water's reflection outside. `uUnder` also starts the fan at 1.5 m, or
+  there is a hole overhead.
+- `build/undershot.html?ship=&yaw=&pitch=&range=` shoots the yard's;
+  `build/seashot.html` with `__shot({ eye: [x,-14,z], at })` the battle's.
+
 ## Explosions (22 Dec 2026, owner's asking: war film, never cartoonish)
 
 - Every blast (ship hits, bombs, magazines, aircraft, flak, kamikazes, the

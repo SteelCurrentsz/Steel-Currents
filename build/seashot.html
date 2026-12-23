@@ -82,9 +82,14 @@ try {
     }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   };
+  // Under the sea when the eye is, as the game decides it (Game.render).
+  const wet = () => {
+    const c = sc.camera.position, s = list[0] || { x: 0, z: 0 };
+    sc.setUnderwater(c.y < sc.ocean.heightAt(c.x, c.z) - 0.2, Math.hypot(c.x - s.x, c.y, c.z - s.z));
+  };
   window.__shot = (o) => {
     place(o);
-    for (let i = 0; i < (o.warm ?? 3); i++) { step(1 / 30, true); place(o); sc.render(); }
+    for (let i = 0; i < (o.warm ?? 3); i++) { step(1 / 30, true); place(o); wet(); sc.render(); }
     return true;
   };
   window.__time = (n = 20) => {
