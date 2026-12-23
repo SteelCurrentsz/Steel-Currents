@@ -369,7 +369,8 @@ export class UltraFX {
     SUNP.copy(cam.position).addScaledVector(this.lightDir, 10000).project(cam);
     u.uSun.value.set(SUNP.x * 0.5 + 0.5, SUNP.y * 0.5 + 0.5);
     const edge = Math.max(Math.abs(SUNP.x), Math.abs(SUNP.y));
-    u.uVis.value = facing <= 0 ? 0
+    // (Under the sea the shafts are the water's own: see underwater.js.)
+    u.uVis.value = facing <= 0 || this.under ? 0
       : THREE.MathUtils.smoothstep(facing, 0, 0.35) * (1 - THREE.MathUtils.smoothstep(edge, 1.0, 1.8)) * this.sunShow;
     u.uAspect.value = this.size.x / Math.max(1, this.size.y);
   }

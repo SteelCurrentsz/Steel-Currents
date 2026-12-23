@@ -1,6 +1,7 @@
 // The battle world: sky, sea, islands, ship view-models and the camera rig.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { Underwater } from './underwater.js';
 import { Ocean, OCEAN_PRESETS, WAVES } from './ocean.js';
 import { windAt } from '../../../shared/sea.js';
 import { Weather } from './weather.js';
@@ -3407,14 +3408,30 @@ export class BattleScene {
     this.sun = sun;
     // The sky term is held up more than the sun is: under cloud the light is
     // all sky and no sun, which is why an overcast day is flat rather than dark.
-    this.scene.add(new THREE.HemisphereLight(
+    const hemi = new THREE.HemisphereLight(
       preset === 'day' ? 0x9eacb7 : preset === 'dusk' ? 0x737d90 : 0x44597a,
       preset === 'day' ? 0x25343f : 0x111a26,
       // Held up more than the sun, or a ship in a typhoon is a black shape
       // on a black sea; but it goes down with it.
       (preset === 'day' ? 1.0 : preset === 'dusk' ? 0.7 : 0.55) * (0.45 + 0.55 * wx.light)
         * (0.35 + 0.65 * dark),
-    ));
+    );
+    this.scene.add(hemi);
+    // The sea from inside it: how far it can be seen through, and the sun in it.
+    const hour = preset === 'day' ? 1 : preset === 'night' ? 0.17 : 0.42;
+    this.water = new Underwater(this.scene, { sheets: this.q.particles < 0.6 ? 12 : 24 });
+    this.water.setLight({
+      sun: p.lightDir,
+      shine: world.fog ? 0 : Math.max(0, 1 - overcast * 1.1) * dark * (preset === 'day' ? 1 : preset === 'night' ? 0.45 : 0.8),
+      day: hour * (0.45 + 0.55 * wx.light) * (0.4 + 0.6 * dark),
+      grey: overcast,
+      // Wind mixes air and silt into it.
+      rough: 1 + 0.1 * Math.max(0, (world.sea ?? 2) - 2) + (wx.short ? 0.35 : 0),
+      sky: this.ocean.material.uniforms.uSkyTint.value,
+    });
+    // In the water light comes from all round, off the water itself.
+    this.hemi = hemi;
+    this.airHemi = { color: hemi.color.clone(), ground: hemi.groundColor.clone(), intensity: hemi.intensity };
 
     // The land's materials, made once and kept across every redraw of the
     // ground: they carry the holes the keels' trenches are drawn in (see
@@ -3672,22 +3689,32 @@ export class BattleScene {
    * carrying, the surface becomes a ceiling you look up through rather than an
    * opaque sheet, and the sky is not there any more.
    */
-  setUnderwater(on) {
+  setUnderwater(on, off = 100) {
+    this.lookOff = off;
     if (this.under === on) return;
     this.under = on;
     this.ocean.setUnder(on);
     // The sky is a dome, not a background colour, so it has to be taken away
     // rather than painted over -- and there is no sky under water.
+    this.water?.set(on);
+    // Nor any rain falling through it.
+    if (this.weather?.mesh) this.weather.mesh.visible = !on;
     if (this.sky) this.sky.visible = !on;
     if (this.stars) this.stars.visible = !on;
     if (!this.airFog) return;
     if (on) {
-      const deep = new THREE.Color(0x0a2531);
-      this.scene.fog = new THREE.FogExp2(deep, 0.011);
-      this.scene.background = deep;
+      this.scene.fog = this.water.fog;
+      this.scene.background = null;
+      const day = this.water.light.g / 0.068;
+      this.hemi.color.setRGB(0.42, 0.72, 0.78);
+      this.hemi.groundColor.setRGB(0.16, 0.34, 0.40);
+      this.hemi.intensity = 0.25 + 1.5 * day;
     } else {
       this.scene.fog = new THREE.FogExp2(this.airFog.color, this.airFog.density);
       this.scene.background = this.airFog.sky || null;
+      this.hemi.color.copy(this.airHemi.color);
+      this.hemi.groundColor.copy(this.airHemi.ground);
+      this.hemi.intensity = this.airHemi.intensity;
     }
   }
 
@@ -4191,6 +4218,17 @@ export class BattleScene {
     // all until there is a wreck making some.
     this.oil.render(this.renderer, this.camera);
     this.oil.bind(this.ocean.material.uniforms);
+    if (this.under) {
+      const at = this.camera.position, over = [];
+      for (const v of this.shipViews.values()) {
+        const g = v.group;
+        if (!g || !g.visible || !v.cls) continue;
+        over.push({ x: g.position.x, z: g.position.z, heading: g.rotation.y, length: v.cls.hull.length, beam: v.cls.hull.beam });
+      }
+      this.water.update(this.camera, this.ocean.heightAt(at.x, at.z), this.ocean.material.uniforms.uTime.value, this.lookOff, over);
+    }
+    this.water.begin();
+    if (this.ultra) this.ultra.under = !!this.under;
     if (this.ultra) {
       // The sky the sea reflects, brought up to date twice a second.
       if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
@@ -4202,6 +4240,7 @@ export class BattleScene {
     } else {
       renderCulled(this.renderer, this.scene, this.camera);
     }
+    this.water.end();
     // And the shock of an atomic burst, over all of it (see nuke.js).
     this.nukes.renderShock(this.renderer, this.camera);
   }
@@ -4331,6 +4370,7 @@ export class BattleScene {
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    if (this.water) { this.water.dispose(); this.water.on = false; }
     if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);

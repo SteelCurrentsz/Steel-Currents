@@ -24,6 +24,7 @@
 // shimmer.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { SEA_VEIL, SEA_UNIFORMS } from './underwater.js';
 import { NUKE, MAX_BURSTS } from '../../../shared/nuke.js';
 import {
   WAVES, AMP_SCALE, LEAN, PEAK, waveTerms, waveScales, waveDraw, seaSample, seaAttitude,
@@ -514,6 +515,7 @@ uniform vec2 uGlare;
 uniform float uGlareSize;
 uniform float uStreak;
 uniform float uUnder;
+${SEA_VEIL}
 varying vec3 vWorld;
 varying vec2 vP;
 varying vec2 vSwell;
@@ -1187,16 +1189,32 @@ void main() {
   // Seen from underneath, the surface is not the opaque sheet it is from above:
   // looking steeply up it is a window onto the sky, and towards the horizontal
   // it turns into a mirror.
+  // Water bends the light: the whole sky is squeezed into a window overhead
+  // (Snell's, 97 degrees across), and outside it the surface throws back the
+  // water below. The waves break up the window's edge.
   float alpha = 1.0;
   if (uUnder > 0.0) {
-    float look = clamp(abs(v.y), 0.0, 1.0);
-    alpha = mix(0.95, 0.16, pow(look, 0.7));
-    col = mix(col * 0.45 + vec3(0.02, 0.09, 0.13), col, look);
+    float up = max(dot(-v, n), 0.0);
+    float k = 1.0 - 1.7956 * (1.0 - up * up);
+    float soft = 0.05 + sig * 0.7;
+    float open = smoothstep(-soft, soft, k);
+    vec3 out1 = normalize(-v * 1.34 + n * (sqrt(max(k, 0.0)) - 1.34 * up));
+    float oe = max(out1.y, 0.0);
+    vec3 over = mix(mix(uFogColor, uSkyTint, clamp(oe * 4.0, 0.0, 1.0)), uZenith, smoothstep(0.3, 1.0, oe) * 0.6);
+    float os = max(dot(out1, l), 0.0);
+    over = over * 1.5 + uLightColor * uSeaB.w * (pow(os, 500.0) * 12.0 + pow(os, 40.0) * 1.1 + pow(os, 6.0) * 0.18);
+    vec3 below = seaGlow(reflect(-v, -n), 0.0, 1e5);
+    col = mix(below, over, open);
+    // Foam from under it is a cloud of bubbles against the light.
+    col = mix(col, uSeaA.rgb * 3.0 + white * 0.12, clamp(white01 * 0.75 + bubbles * 0.35, 0.0, 0.85));
+    // What stands over the water shows through the window, and only there.
+    alpha = 1.0 - 0.35 * open;
   }
 
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  if (uUnder > 0.0 && uSeaA.w > 0.0) gl_FragColor.rgb = seaVeil(gl_FragColor.rgb, vWorld - cameraPosition, 1.0);
 }
 `;
 
@@ -1423,6 +1441,7 @@ export class Ocean {
         uGlareSize: { value: 1600 },
         uStreak: { value: 0 },
         uUnder: { value: 0 },
+        ...SEA_UNIFORMS,
         // The wake map. Empty until a WakeField binds itself to these, and
         // harmless empty: a blank map is water nobody has been through.
         uWakeNear: { value: BLANK },
@@ -1457,7 +1476,8 @@ export class Ocean {
     const h = Math.max(0, Math.abs(e[13]) - swell);
     const { yaw, half, near } = fanOf(camera, h);
     // The first ring a little inside the nearest water in the picture.
-    const inner = Math.min(4000, Math.max(1.5, near * 0.55 - 6));
+    // (From under it, overhead is in the picture as often as not.)
+    const inner = u.uUnder.value ? 1.5 : Math.min(4000, Math.max(1.5, near * 0.55 - 6));
     const outer = Math.min(this.reach, camera.far * 0.999);
     u.uFan.value.set(e[12], e[14], yaw, half);
     u.uRing.value.set(inner, Math.log(outer / inner), this.rings);
