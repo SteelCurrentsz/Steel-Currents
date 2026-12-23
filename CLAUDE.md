@@ -638,6 +638,20 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - A leg's `braces` are parts of their own (`gearSL/R`, `gearUL/R`, `stay: true`),
   each folding about its head in the wing: fixed to the leg, they came up
   through the top of the wing as it folded. A test runs every type's gear up.
+- **The nine catapult seaplanes** (23 Dec 2026, owner's asking: Ar 196, OS2U,
+  MB.411, Loire 130, Walrus, KOR-1, Ro.43, C.XI-W, E13A) are of the kit too; their
+  sculpts and Meshy models are gone. Only the Jake has a bomb bay (as in life:
+  two inside, two under her wings); the rest drop off racks. No air brakes.
+  `kitModel(kind, { still: true })` is one on a catapult: one mesh and her
+  airscrew. `p.meet` in a kit script runs every strut and wire on until it is in
+  what it meets.
+- A kit aeroplane's material is `ownPaint`: `lighten` (ships.js) leaves it alone, or
+  a dark ship's scouts came out white.
+- **A scout must stand clear of her ship and of the other scout.** The Jake is her
+  full 11.3 m now, so `a` and `rest` were moved in seaplaneFits.js (and
+  `deep` and each ship's `run` measured again). The Warspite has one Walrus
+  (`one`): her boat cranes lie where a second would be. The two Satsumas (donotredo)
+  keep their fits, so their port Jake grazes her ship (it did before, a little less).
 - `kitLoadFor(kind, role, load)` says which load is drawn; a store hung on a
   wing folds with it.
 
@@ -2176,8 +2190,8 @@ The recipe, per ship:
   stands at. Her four mounted 0.5 in are split the usual way.
 - Her screws are 1.3 m in radius: her plating is 1.4 m from the shaft (the
   model's 2 m ones cut into her; owner's asking). A test holds them clear.
-- Her Fokker C.XI-W (`cxiw`) is off the same file: `build/prepare-fokker.mjs`
-  writes `cxiwModel.data.js`; `cxiwKit` in planekit.js is the damage board's.
+- Her Fokker C.XI-W (`cxiw`) is one of the Blender seaplanes (see The aircraft
+  kit); the one drawn off this file is gone.
 - No radar, sonar, tubes or secondary battery, as she was.
 
 ## Catapults (21 Dec 2026, owner's asking)

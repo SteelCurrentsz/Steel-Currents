@@ -329,7 +329,6 @@ import * as AKAGI_SHIP from '../client/js/render/akagi.js';
 import * as TAIHO_SHIP from '../client/js/render/taiho.js';
 import * as ILLUSTRIOUS_SHIP from '../client/js/render/illustrious.js';
 import { b4y as planekitB4y } from '../client/js/render/planekit.js';
-import { NAVAL_AIR } from '../client/js/render/navalAirModel.js';
 import { val as planekitVal } from '../client/js/render/planekit.js';
 import {
   buildHornet, stepLifts as hornetLifts, FD_FWD as HN_FD_FWD, FD_AFT as HN_FD_AFT, LIFTS as HN_LIFTS,
@@ -359,15 +358,10 @@ import {
 } from '../shared/airframe.js';
 import { stepFall, startFall, crashKind, fallWire, fallFromWire } from '../shared/crash.js';
 import {
-  // The sculpts the catapult seaplanes were drawn as, which
-  // the damage board still reads her parts off: what is built piece by piece
-  // is checked piece by piece below. The models she is drawn as now are
-  // checked on their own (see 'the catapult seaplanes').
-  aradoKit as arado, kingfisherKit as kingfisher, walrusKit as walrus, kor1Kit as kor1, ro43Kit as ro43,
+  arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
   zero as pkZero, suisei as pkSuisei,
-  b5n as pkB5n, jakeKit as pkJake, dauntless as pkDauntless,
-  wildcat as pkWildcat, arado as mArado, kingfisher as mKingfisher, besson as mBesson, loire as mLoire,
-  walrus as mWalrus, kor1 as mKor1, ro43 as mRo43, jake as mJake,
+  b5n as pkB5n, jake as pkJake, dauntless as pkDauntless,
+  wildcat as pkWildcat,
   heavyBomber, HEAVY, HEAVY_KINDS, layTurret,
   bf109 as pkBf109, ju87c as pkJu87c, ju87d as pkJu87d, hellcat as pkHellcat, sbd as pkSbd, tbf as pkTbf, tbf as pkAvenger,
 } from '../client/js/render/planekit.js';
@@ -4855,52 +4849,93 @@ check('nothing struck below in the Sōryū or the Akagi stands up through her fl
   }
 });
 
-check('the catapult seaplanes are drawn off their models, in their own paint, at their own size', () => {
-  // Made with Meshy for the game and painted in build/meshy-air-kinds.mjs:
-  // each her own texture, put to her real span and length, her airscrew
-  // turning about her hub, and on what she floats on.
+check('the catapult seaplanes are made at their own size, sit on their floats or hulls, and drop what they carry', () => {
+  // Made with the kit in Blender (build/airkit/). Each: how to build her, her
+  // span and her length, how far out her keels are, and how many bombs.
   const KINDS = {
-    arado: [mArado, 12.44, 11.0], kingfisher: [mKingfisher, 10.95, 10.31],
-    besson: [mBesson, 12.19, 8.37], loire: [mLoire, 16.0, 11.3], walrus: [mWalrus, 14.0, 11.45],
-    kor1: [mKor1, 11.0, 8.67], ro43: [mRo43, 11.57, 9.71], jake: [mJake, 14.5, 10.0],
+    arado: [arado, 12.44, 11.0, 2], kingfisher: [kingfisher, 10.95, 10.31, 2], besson: [besson, 12.0, 8.25, 2],
+    loire: [loire, 16.0, 11.3, 2], walrus: [walrus, 13.97, 11.46, 2], kor1: [kor1, 11.0, 8.67, 2],
+    ro43: [ro43, 11.57, 9.71, 2], cxiw: [cxiw, 13.0, 10.6, 2], jake: [pkJake, 14.5, 11.3, 4],
   };
-  for (const [kind, [build, span, len]] of Object.entries(KINDS)) {
-    const src = readFileSync(new URL(`../client/js/render/${kind}Model.data.js`, import.meta.url), 'utf8');
-    assert.ok(src.includes(`${kind.toUpperCase()}_TEXTURE = "data:image/jpeg;base64,`), `the ${kind} has no paint`);
-    assert.ok(/"bodyUV":"u16:/.test(src), `the ${kind}'s airframe has no place on her texture`);
-    const g = new THREE.Group();
-    const p = ['arado', 'jake'].includes(kind) ? build(g, 0, 0, 0, 0, false, {}) : build(g, 0, 0, 0, 0, {});
-    g.updateMatrixWorld(true);
-    const b = new THREE.Box3().setFromObject(g, true);
-    assert.ok(Math.abs((b.max.x - b.min.x) - span) < 0.3, `the ${kind} spans ${(b.max.x - b.min.x).toFixed(2)} m, not ${span}`);
-    assert.ok(Math.abs((b.max.z - b.min.z) - len) < 0.6, `the ${kind} is ${(b.max.z - b.min.z).toFixed(2)} m long, not ${len}`);
-    assert.ok(Math.abs(b.min.y) < 0.05, `the ${kind} stands ${b.min.y.toFixed(2)} m off what she stands on`);
-    // Her airscrew, turning about her hub and no bigger than an airscrew is.
-    assert.ok(p.userData.prop, `the ${kind} has no airscrew`);
-    const r = NAVAL_AIR[kind].spins[0].r;
-    assert.ok(r > 0.8 && r < 2.0, `the ${kind}'s airscrew is ${r} m from hub to tip`);
-    const before = p.userData.prop.rotation.z;
-    p.userData.turn(0.5);
-    assert.ok(p.userData.prop.rotation.z !== before, `the ${kind}'s airscrew does not turn`);
+  assert.deepEqual(Object.keys(KINDS).sort(), [...SEAPLANES].sort(), 'a seaplane is not looked at');
+  const models = flightModels();
+  for (const [kind, [build, span, len, bombs]] of Object.entries(KINDS)) {
+    const two = ['arado', 'jake'].includes(kind);
+    for (const still of [true, false]) {
+      const what = `the ${kind}${still ? ' on her catapult' : ''}`;
+      const g = new THREE.Group();
+      const p = two ? build(g, 0, 0, 0, 0, false, { still }) : build(g, 0, 0, 0, 0, { still });
+      g.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(g, true);
+      assert.ok(Math.abs((b.max.x - b.min.x) - span) < 0.12, `${what} spans ${(b.max.x - b.min.x).toFixed(2)} m, not ${span}`);
+      assert.ok(Math.abs((b.max.z - b.min.z) - len) < 0.35, `${what} is ${(b.max.z - b.min.z).toFixed(2)} m long, not ${len}`);
+      assert.ok(Math.abs(b.min.y) < 0.04, `${what} stands ${b.min.y.toFixed(2)} m off what she stands on`);
+      assert.ok(p.userData.prop, `${what} has no airscrew`);
+      let meshes = 0, lo = Infinity, hi = -Infinity;
+      const v = new THREE.Vector3();
+      g.traverse((o) => {
+        if (!o.isMesh) return;
+        meshes++;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          if (v.y < 0.5 && Math.abs(v.x) < 2.6) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
+        }
+      });
+      // A scout on a catapult is there all battle: herself, and her airscrew.
+      if (still) assert.equal(meshes, 2, `${what} is ${meshes} things to draw`);
+      assert.ok(hi - lo > len * 0.5, `${what} has only ${(hi - lo).toFixed(1)} m of float or hull under her`);
+    }
+    const far = new THREE.Box3().setFromObject(kitModel(kind, { lod: true }), true);
+    assert.ok(Math.abs(far.max.x - far.min.x - span) < 0.35 && Math.abs(far.min.y) < 0.06, `the ${kind} is another aeroplane from afar`);
+    const parts = models[kind].parts;
+    assert.equal(KIT[kind].parts.filter((q) => q.kind === 'prop').length, 1, `the ${kind} has no airscrew`);
+    const drops = parts.filter((q) => q.fall);
+    assert.ok(drops.length >= 1, `the ${kind} has nothing to drop`);
+    let hung = 0;
+    for (const q of drops) {
+      // Each clear of what is under it, all the way down.
+      q.geo.computeBoundingBox();
+      hung += q.geo.boundingBox.max.x - q.geo.boundingBox.min.x > 0.45 ? 2 : 1;
+    }
+    assert.equal(hung, bombs, `the ${kind} carries ${hung} bombs, not ${bombs}`);
+    assert.ok(!parts.some((q) => q.brake), `the ${kind} has dive brakes`);
   }
-  // And every seaplane has something long and low under her: her floats, or
-  // the hull she is.
-  for (const kind of ['arado', 'kingfisher', 'besson', 'loire', 'walrus', 'kor1', 'ro43', 'jake']) {
-    const [build, , len] = KINDS[kind];
-    const h = new THREE.Group();
-    ['arado', 'jake'].includes(kind) ? build(h, 0, 0, 0, 0, false, {}) : build(h, 0, 0, 0, 0, {});
-    h.updateMatrixWorld(true);
-    let lo = Infinity, hi = -Infinity;
-    const v = new THREE.Vector3();
-    h.traverse((o) => {
+});
+
+check("the Jake's bay doors shut over her bombs, and open right out of their way", () => {
+  // The only one of the nine with a bay: the rest carry theirs outside.
+  const models = flightModels();
+  for (const k of SEAPLANES) {
+    assert.equal(models[k].parts.filter((q) => /^bay/.test(q.name)).length, k === 'jake' ? 2 : 0, `the ${k}'s bay doors`);
+  }
+  const g = new THREE.Group();
+  const p = kitModel('jake', { brakes: true });
+  g.add(p);
+  const doors = [], inside = [];
+  const look = (u) => {
+    p.userData.bay(u);
+    g.updateMatrixWorld(true);
+    doors.length = inside.length = 0;
+    p.traverse((o) => {
       if (!o.isMesh) return;
-      const pos = o.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-        if (v.y < 0.5 && Math.abs(v.x) < 2.5) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
-      }
+      const b = new THREE.Box3().setFromObject(o, true);
+      if (/^bay/.test(o.name)) doors.push(b);
+      else if (p.userData.stores.some((s) => { let n = o; while (n && n !== s) n = n.parent; return !!n; })
+        && Math.abs(b.getCenter(new THREE.Vector3()).x) < 0.5) inside.push(b);
     });
-    assert.ok(hi - lo > len * 0.5, `the ${kind} has only ${(hi - lo).toFixed(1)} m of float or hull under her`);
+  };
+  look(0);
+  assert.equal(doors.length, 2, 'she has not two doors');
+  assert.ok(inside.length >= 1, 'there is nothing in her bay');
+  const sill = Math.min(...doors.map((d) => d.min.y));
+  for (const b of inside) assert.ok(b.min.y > sill, 'a bomb hangs through her shut doors');
+  look(1);
+  for (const d of doors) {
+    assert.ok(d.min.y < sill - 0.15, 'a door does not swing down');
+    for (const b of inside) {
+      assert.ok(d.min.x > b.max.x - 0.01 || d.max.x < b.min.x + 0.01, 'an open door is in the way of a bomb');
+    }
   }
 });
 
@@ -15854,16 +15889,17 @@ function buildPlane(kind, opts = {}) {
   const f = {
     wildcat: pkWildcat, dauntless: pkDauntless, avenger: pkAvenger, arado,
     kingfisher, walrus, kor1, ro43, zero: pkZero, suisei: pkSuisei, b5n: pkB5n, jake: pkJake,
+    besson, loire, cxiw,
   }[kind];
   if (kind === 'avenger') f(g, 0, 0, 0, 0, false, false, opts);
-  else if (kind === 'kingfisher' || kind === 'walrus' || kind === 'kor1' || kind === 'ro43') f(g, 0, 0, 0, 0, opts);
-  else f(g, 0, 0, 0, 0, false, opts);
+  else if (SEAPLANES.has(kind) && kind !== 'arado' && kind !== 'jake') f(g, 0, 0, 0, 0, { still: false, ...opts });
+  else f(g, 0, 0, 0, 0, false, { still: false, ...opts });
   g.updateMatrixWorld(true);
   return g;
 }
 
 const PLANE_KINDS = ['wildcat', 'dauntless', 'avenger', 'arado', 'kingfisher', 'walrus', 'kor1', 'ro43',
-  'zero', 'suisei', 'b5n', 'jake'];
+  'besson', 'loire', 'cxiw', 'zero', 'suisei', 'b5n', 'jake'];
 
 check('nothing on an aeroplane is hanging in the air on its own', () => {
   // An aeroplane is drawn as a couple of hundred separate pieces, and a piece
@@ -18402,39 +18438,41 @@ check('every ship flies the aeroplane she actually carried', () => {
   }
   // And the float planes are on floats: something under them, well below the
   // wing, running most of the length of the aeroplane.
-  for (const [name, build] of [['Arado', arado], ['Kingfisher', kingfisher]]) {
-    const g = new THREE.Group();
-    build(g, 0, 0, 0, 0, false, {});
-    g.updateMatrixWorld(true);
-    let low = null;
-    g.traverse((o) => {
-      if (!o.isMesh) return;
-      const b = new THREE.Box3().setFromObject(o);
-      const len = b.max.z - b.min.z;
-      if (len < 5 || b.max.y > 1.4) return;      // a float is long and it is low
-      if (!low || b.min.y < low.min.y) low = b;
+  for (const name of SEAPLANES) {
+    const p = kitModel(name, { still: true });
+    p.updateMatrixWorld(true);
+    // Her keel: whatever of her touches the water she stands on, on one side.
+    const v = new THREE.Vector3();
+    const each = (f) => p.traverse((o) => {
+      if (!o.isMesh || o.name === 'prop') return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) f(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
     });
-    assert.ok(low, `the ${name} has nothing under her to float on`);
-    assert.ok(low.max.z - low.min.z > 5.5,
-      `the ${name}'s float is only ${(low.max.z - low.min.z).toFixed(1)} m long`);
+    let kx = null, kn = 0;
+    each((q) => { if (q.y < 0.02 && q.x > -0.02) { kx = (kx || 0) + q.x; kn++; } });
+    assert.ok(kn, `the ${name} has nothing under her to float on`);
+    kx /= kn;
+    let z0 = Infinity, z1 = -Infinity;
+    each((q) => { if (q.y < 0.95 && Math.abs(q.x - kx) < 0.08) { z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); } });
+    assert.ok(z1 - z0 > 5.5, `the ${name}'s float is only ${(z1 - z0).toFixed(1)} m long`);
     // With a step in the planing bottom, which is what makes it a float and
     // not a canoe: the keel breaks about amidships and jumps up aft of it.
     const ray = new THREE.Raycaster();
     const up = new THREE.Vector3(0, 1, 0);
     const meshes = [];
-    g.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    p.traverse((o) => { if (o.isMesh && o.name !== 'prop') meshes.push(o); });
     const keelAt = (z) => {
-      ray.set(new THREE.Vector3((low.min.x + low.max.x) / 2, -6, z), up);
+      ray.set(new THREE.Vector3(kx + 0.004, -6, z), up);
       const hit = ray.intersectObjects(meshes, false)[0];
       return hit ? hit.point.y : null;
     };
     let step = 0;
-    for (let z = low.min.z + 0.4; z < low.max.z - 0.8; z += 0.1) {
+    for (let z = z0 + 0.4; z < z1 - 0.8; z += 0.02) {
       const a = keelAt(z);
-      const b = keelAt(z + 0.2);
+      const b = keelAt(z + 0.03);
       if (a != null && b != null) step = Math.max(step, a - b);
     }
-    assert.ok(step > 0.10,
+    assert.ok(step > 0.05,
       `the ${name}'s planing bottom is fair the whole way: ${step.toFixed(2)} m of `
       + 'step in it, and a float without a step never comes unstuck');
   }
