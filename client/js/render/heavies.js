@@ -13,6 +13,7 @@
 // is not being shown.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { sendUsed } from './sent.js';
 import { heavyBomber, heavyIsReady } from './planekit.js';
 import {
   weld, HoleField, holeRows, segment, refineSegs, segGone, centroidOf,
@@ -342,13 +343,14 @@ export class Heavies {
       for (const sg of Object.values(b.segs)) {
         sg.mesh.count = sg.n;
         sg.mesh.visible = sg.n > 0;
-        sg.mesh.instanceMatrix.needsUpdate = true;
-        sg.mesh.userData.holeRow.needsUpdate = true;
+        if (!sg.n) continue;
+        sendUsed(sg.mesh.instanceMatrix, sg.n);
+        sendUsed(sg.mesh.userData.holeRow, sg.n);
       }
       for (const q of [...b.props, ...b.trims]) {
         q.mesh.count = q.n;
         q.mesh.visible = q.n > 0;
-        q.mesh.instanceMatrix.needsUpdate = true;
+        if (q.n) sendUsed(q.mesh.instanceMatrix, q.n);
       }
     }
     this.holes.end();

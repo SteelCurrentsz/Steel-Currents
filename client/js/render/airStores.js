@@ -6,6 +6,7 @@
 // dozen draw calls. A round is left out as soon as the wire says it has gone,
 // and the missile in the air starts from that very station.
 import * as THREE from '../../../vendor/three.module.js';
+import { sendUsed } from './sent.js';
 import { stationsOf } from '../../../shared/airstores.js';
 import { MISSILE_CODE } from '../../../shared/sim.js';
 import { MISSILE_SHAPES, buildMissile } from './missiles.js';
@@ -189,7 +190,7 @@ export class HungStores {
       const b = this.batches[k];
       b.mesh.count = b.n;
       b.mesh.visible = b.n > 0;
-      if (b.n) b.mesh.instanceMatrix.needsUpdate = true;
+      if (b.n) sendUsed(b.mesh.instanceMatrix, b.n);
     }
   }
 }

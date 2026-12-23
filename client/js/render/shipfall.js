@@ -61,6 +61,9 @@ const TM = new THREE.Matrix4();
 const M3 = new THREE.Matrix3();
 const M3B = new THREE.Matrix3();
 
+/** What is left of this frame's looking over, shared by every ship (see `frame`); all each wants where no battle sets it. */
+let share = Infinity;
+
 export class ShipFall {
   constructor(view) {
     this.view = view;
@@ -75,6 +78,9 @@ export class ShipFall {
   }
 
   get plating() { return this.view.plating; }
+
+  /** A new frame: this many milliseconds of looking over between all the ships that want it. */
+  static frame(ms = BUDGET) { share = ms; }
 
   /** Whether this frame's share of the work is done. */
   due() { return performance.now() > this.deadline; }
@@ -104,11 +110,11 @@ export class ShipFall {
         if (this.wait < 0 && !this.job) this.job = this.check();
       }
       // (Not while a blow to her is being worked out: her plate is about to change.)
-      if (this.job && !(this.view.crumple && this.view.crumple.job)) {
-        const t0 = performance.now();
-        this.deadline = t0 + BUDGET;
+      if (this.job && share > 0 && !(this.view.crumple && this.view.crumple.job)) {
+        const t0 = performance.now(), most = Math.min(BUDGET, share);
+        this.deadline = t0 + most;
         try {
-          while (performance.now() - t0 < BUDGET) {
+          while (performance.now() - t0 < most) {
             if (this.job.next().done) {
               this.job = null;
               if (this.zones.length) this.wait = SETTLE;
@@ -121,6 +127,7 @@ export class ShipFall {
           this.job = null;
         }
         this.spent += performance.now() - t0;
+        share -= performance.now() - t0;
       }
     }
     if (this.bodies.length) this.stepBodies(Math.min(dt, 1 / 30));
@@ -157,12 +164,14 @@ export class ShipFall {
       const part = P.parts[pi];
       const sa = this.snap ? this.snap[pi] : part.idx.array;
       const pa = part.mesh.geometry.attributes.position.array;
-      const start = new Int32Array(part.count + 1);
+      const count = part.count;      // (it goes on over several frames)
+      const start = new Int32Array(count + 1);
       const list = [];
-      const on = new Uint8Array(part.count);
-      const weak = new Uint8Array(part.count);
-      for (let t = 0; t < part.count; t++) {
+      const on = new Uint8Array(count);
+      const weak = new Uint8Array(count);
+      for (let t = 0; t < count; t++) {
         start[t] = list.length;
+        if ((++k & 255) === 0 && this.due()) yield;
         const o = t * 3;
         if (part.cent[o + 1] < low) continue;
         // (Triangles her plating was cut into since are read as they are.)
@@ -196,13 +205,13 @@ export class ShipFall {
           }
         }
         on[t] = 1;
-        if ((++k & 63) === 0 && this.due()) yield;
       }
-      start[part.count] = list.length;
+      start[count] = list.length;
       starts.push(start);
       lists.push(Int32Array.from(list));
       live.push(on);
       weaks.push(weak);
+      if (this.due()) yield;
     }
     const N = cx.length;
     // Which cells touch which: all 26 round each.
@@ -224,9 +233,11 @@ export class ShipFall {
     const floor = Math.floor(low / CELL) + 1;
     for (let c = 0; c < N; c++) if (cy[c] <= floor) ground[c] = 1;
     const occ = new Int32Array(N);
+    yield;
     for (let pi = 0; pi < P.parts.length; pi++) {
       const st = starts[pi], li = lists[pi], on = live[pi];
       const wk = weaks[pi];
+      if (this.due()) yield;
       for (let t = 0; t < on.length; t++) if (on[t] && !wk[t]) for (let q = st[t]; q < st[t + 1]; q++) occ[li[q]]++;
     }
     this.vox = {
@@ -343,7 +354,7 @@ export class ShipFall {
    * holds up what it did. Cells that were not there are not made: nothing
    * new stands on her that was not standing before.
    */
-  extend(pi) {
+  *extend(pi) {
     const V = this.vox;
     const part = this.plating.parts[pi];
     const old = V.live[pi].length;
@@ -351,14 +362,13 @@ export class ShipFall {
     const low = (this.view.deckY || 4) - 0.8;
     const pa = part.mesh.geometry.attributes.position.array;
     const ia = part.idx.array;
-    const st0 = V.starts[pi], li0 = V.lists[pi];
-    const start = new Int32Array(part.count + 1);
-    start.set(st0.subarray(0, old + 1));
-    const list = Array.from(li0);
-    const weak = new Uint8Array(part.count); weak.set(V.weaks[pi]);
-    const on = new Uint8Array(part.count); on.set(V.live[pi]);
-    for (let t = old; t < part.count; t++) {
-      start[t] = list.length;
+    // Only what is new is worked out, and put on the end of what there is.
+    const count = part.count, base = V.starts[pi][old];
+    const start = new Int32Array(count - old + 1), list = [];
+    const weak = new Uint8Array(count - old);
+    for (let t = old; t < count; t++) {
+      start[t - old] = base + list.length;
+      if ((t & 255) === 0 && this.due()) yield;
       const o = t * 3;
       if (part.cent[o + 1] < low) continue;
       const A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
@@ -370,7 +380,7 @@ export class ShipFall {
       const n = Math.min(24, Math.max(1, Math.ceil(e / CELL)));
       const ux = pa[B] - pa[A], uy = pa[B + 1] - pa[A + 1], uz = pa[B + 2] - pa[A + 2];
       const vx = pa[C] - pa[A], vy = pa[C + 1] - pa[A + 1], vz = pa[C + 2] - pa[A + 2];
-      if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.max(e, 1e-6) < WIRE) weak[t] = 1;
+      if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.max(e, 1e-6) < WIRE) weak[t - old] = 1;
       const from = list.length;
       for (let i = 0; i <= n; i++) {
         for (let j = 0; j <= n - i; j++) {
@@ -386,11 +396,12 @@ export class ShipFall {
         }
       }
     }
-    start[part.count] = list.length;
-    V.starts[pi] = start;
-    V.lists[pi] = Int32Array.from(list);
-    V.weaks[pi] = weak;
-    V.live[pi] = on;
+    start[count - old] = base + list.length;
+    const longer = (was, n, add, at) => { const a = new was.constructor(n); a.set(at < was.length ? was.subarray(0, at) : was); a.set(add, at); return a; };
+    V.starts[pi] = longer(V.starts[pi], count + 1, start, old);
+    V.lists[pi] = longer(V.lists[pi], base + list.length, list, base);
+    V.weaks[pi] = longer(V.weaks[pi], count, weak, old);
+    V.live[pi] = longer(V.live[pi], count, [], old);
   }
 
   /** A triangle of her gone (or back): the cells it passes through emptied by it. */
@@ -418,15 +429,15 @@ export class ShipFall {
     let k = 0;
     for (let pi = 0; pi < P.parts.length; pi++) {
       const part = P.parts[pi];
-      this.extend(pi);
+      yield* this.extend(pi);
       const st = V.starts[pi];
       const on = V.live[pi];
       const was = (t) => t < on.length && st[t + 1] > st[t];
       if (full) {
         for (let t = 0; t < part.count; t++) {
+          if ((++k & 255) === 0 && this.due()) yield;
           if (!was(t)) continue;
           this.mark(pi, t, this.alive(part, t, holes) ? 1 : 0);
-          if ((++k & 63) === 0 && this.due()) yield;
         }
         continue;
       }
@@ -438,10 +449,10 @@ export class ShipFall {
           const list = part.buckets[b];
           if (!list) continue;
           for (const t of list) {
+            if ((++k & 127) === 0 && this.due()) yield;
             if (!was(t)) continue;
             const a = this.alive(part, t, holes) ? 1 : 0;
             if (a !== on[t]) this.mark(pi, t, a);
-            if ((++k & 63) === 0 && this.due()) yield;
           }
         }
       }
@@ -454,10 +465,13 @@ export class ShipFall {
       const reach = h[3] * 2.6 + 0.6;
       const n = Math.ceil(reach / CELL);
       const ix = Math.floor(h[0] / CELL), iy = Math.floor(h[1] / CELL), iz = Math.floor(h[2] / CELL);
-      for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) for (let dz = -n; dz <= n; dz++) {
-        const c = V.index.get(((ix + dx + 2048) * 4096 + (iy + dy + 2048)) * 4096 + (iz + dz + 2048));
-        if (c === undefined) continue;
-        if (inRing(h, (ix + dx + 0.5) * CELL, (iy + dy + 0.5) * CELL, (iz + dz + 0.5) * CELL)) block[c] = 1;
+      for (let dx = -n; dx <= n; dx++) {
+        if (this.due()) yield;
+        for (let dy = -n; dy <= n; dy++) for (let dz = -n; dz <= n; dz++) {
+          const c = V.index.get(((ix + dx + 2048) * 4096 + (iy + dy + 2048)) * 4096 + (iz + dz + 2048));
+          if (c === undefined) continue;
+          if (inRing(h, (ix + dx + 0.5) * CELL, (iy + dy + 0.5) * CELL, (iz + dz + 0.5) * CELL)) block[c] = 1;
+        }
       }
     }
     yield* this.flood();
@@ -503,6 +517,9 @@ export class ShipFall {
       const part = P.parts[pi];
       const st = V.starts[pi], li = V.lists[pi], on = V.live[pi], wk = V.weaks[pi];
       for (let t = 0; t < part.count; t++) {
+        // (By how many are looked at, not how many are found: she has two
+        // hundred thousand, and it all went by in one frame.)
+        if ((++k & 1023) === 0 && this.due()) yield;
         if (!on[t]) continue;
         // A plate across the break goes with whichever side has most of it:
         // it tears there.
@@ -525,12 +542,13 @@ export class ShipFall {
           if (v < bx.lo[a]) bx.lo[a] = v;
           if (v > bx.hi[a]) bx.hi[a] = v;
         }
-        if ((++k & 63) === 0 && this.due()) yield;
       }
     }
     for (const [p, list] of tris) {
       if (this.view.rupture) return;
       if (list.length / 2 > MAX_TRIS) continue;
+      yield* P.layOut(box.get(p).lo[2], box.get(p).hi[2], () => this.due());
+      if (this.view.rupture) return;
       this.drop(list, box.get(p), zones, this.riding(piece, p));
       yield;
     }
@@ -708,6 +726,7 @@ export class ShipFall {
     for (const [part, killed] of cuts) {
       const ia = part.idx.array;
       let from = Infinity, to = -1;
+      part.above?.fresh(); part.ahead?.fresh();
       for (let i = 0; i < killed.length; i += 4) {
         const t = killed[i], o = t * 3;
         part.dead[t] = 1;
@@ -717,6 +736,8 @@ export class ShipFall {
       }
       if (part.idx.addUpdateRange) part.idx.addUpdateRange(from, to - from);
       part.idx.needsUpdate = true;
+      // (Gone, not moved: the stretches laid out still hold, less these.)
+      part.above?.changed([]); part.ahead?.changed([]);
       P.torn += killed.length / 4;
     }
     // Her fittings that were part of it are gone from her with it.
@@ -780,7 +801,6 @@ export class ShipFall {
   stepBodies(dt) {
     const g = this.view.group;
     if (!g.parent) return;
-    g.updateMatrixWorld(true);
     // Down, in her frame: her heel and her trim are the slope of her deck.
     TQ.copy(g.getWorldQuaternion(TQ)).invert();
     const down = TV.set(0, -G, 0).applyQuaternion(TQ).clone();
@@ -1020,12 +1040,15 @@ class Body {
       // Against her decks.
       this.look -= h;
       const refresh = this.look <= 0;
-      if (refresh) this.look = 0.08;
+      const first = this.turn === undefined;
+      if (refresh) { this.look = 0.04; this.turn = first ? 0 : this.turn + 1; }
       for (let i = 0; i < this.contacts.length; i++) {
         r.copy(this.contacts[i]).applyQuaternion(this.q);
         const px = this.p.x + r.x, py = this.p.y + r.y, pz = this.p.z + r.z;
         let f = this.floors[i];
-        if (refresh || (f && (Math.abs(f.x - px) > 0.6 || Math.abs(f.z - pz) > 0.6))) {
+        // (A few corners a step, turn about: all of every piece's at once was
+        // a frame lost each time a tower came down.)
+        if ((refresh && (first || (i + this.turn) % 2 === 0)) || (f && (Math.abs(f.x - px) > 0.6 || Math.abs(f.z - pz) > 0.6))) {
           const s2 = view.surfaceUnder ? view.surfaceUnder(px, py + 0.4, pz, 0.6) : null;
           f = this.floors[i] = s2 ? { y: s2[0], n: new THREE.Vector3(s2[1], s2[2], s2[3]), x: px, z: pz } : null;
         }

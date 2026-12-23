@@ -25,6 +25,7 @@
 // frame behind the picture, never in front of it.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { lodWork, lodWorker } from './lodwork.js';
 
 /** How far, in pixels of the drawing buffer, a copy may put anything. */
 export const LOD_PX = 0.4;
@@ -117,14 +118,15 @@ function now() { return performance.now() / 1000; }
 
 function release(e) {
   if (!e.levels) return;
+  if (e.gen !== gen) { e.levels = null; e.key = null; return; }   // (gone already)
   if (e.key !== null) {
     const s = shared.get(e.key);
     if (s && --s.users <= 0) {
       shared.delete(e.key);
-      for (const l of s.levels) l.geo.dispose();
+      for (const l of s.levels) l.geo?.dispose();
     }
   } else {
-    for (const l of e.levels) l.geo.dispose();
+    for (const l of e.levels) l.geo?.dispose();
   }
   e.levels = null;
   e.key = null;
@@ -154,18 +156,41 @@ export function pickLod(object, g, d, k, scale) {
     release(e);
     if (!eligible(g)) { entries.set(g, NONE); return g; }
   }
+  if (e.levels && e.gen !== gen) release(e);
   if (!e.levels) {
     if (!e.queued && now() - e.changed >= (e.built ? SETTLE : 0)) { e.queued = true; queue.push({ g, e }); }
     return g;
   }
   // The coarsest copy that is still under half a pixel out from here.
   const px = (k * scale) / d;
-  let pick = g;
+  let pick = null, best = null;
   for (const l of e.levels) {
-    if (l.err * px <= lodPx) pick = l.geo;
-    else break;
+    if (l.err * px > lodPx) break;
+    best = l;
+    if (l.geo) pick = l;
   }
-  return pick;
+  if (!best) return g;
+  // Let go of since it was last wanted: it is made again, and she is drawn
+  // with the next finer one there is till then.
+  if (!best.geo && !best.asked) { best.asked = true; queue.unshift({ g, e, l: best }); }
+  if (!pick) return g;
+  pick.at = clock;
+  return pick.geo;
+}
+
+// How long a copy is kept that nothing is drawn with, in seconds. Every ship
+// has four or five, and is only ever drawn with one or two of them at the
+// range she is at: the rest were a third of a gigabyte in a fleet action.
+const KEEP = 12;
+let clock = now();
+let sweptAt = 0;
+function sweep() {
+  clock = now();
+  if (clock - sweptAt < 2) return;
+  sweptAt = clock;
+  for (const s of shared.values()) {
+    for (const l of s.levels) if (l.geo && clock - l.at > KEEP) { l.geo.dispose(); l.geo = null; }
+  }
 }
 const NONE = { none: true };
 let enabled = true;
@@ -174,29 +199,47 @@ export function setLods(on) { enabled = !!on; }
 
 /** Make copies for a few milliseconds. Called once a frame, after it is drawn. */
 export function pumpLods(budget = BUDGET) {
+  sweep();
   const until = performance.now() + budget;
   while (performance.now() < until) {
     if (!job) {
       const next = queue.shift();
       if (!next) return;
-      const { g, e } = next;
+      const { g, e, l } = next;
+      if (l) {
+        // One copy of hers again, while hers are still copies of her as she is.
+        l.asked = false;
+        if (l.geo || !e.levels || !e.levels.includes(l) || e.gen !== gen || signature(g) !== e.sig || !same(e, g)) continue;
+        const w = workerOf();
+        job = { g, e, l, it: w ? sendAway(g, w, l.f) : again(g, l.f), sig: e.sig };
+        continue;
+      }
       e.queued = false;
       if (e.dead || e.levels || signature(g) !== e.sig || !same(e, g)) continue;
-      job = { g, e, it: makeLevels(g, e), sig: e.sig };
+      const w = workerOf();
+      job = { g, e, it: w ? sendAway(g, w) : makeLevels(g), sig: e.sig };
     }
     const r = job.it.next();
-    if (!r.done) continue;
-    const { g, e, sig } = job;
+    if (!r.done) { if (r.value === true) return; continue; }
+    const { g, e, l, sig } = job;
     job = null;
+    if (l) {
+      const [made] = r.value || [];
+      if (!made) continue;
+      // (Hers have been let go of, or the card has, while it was made.)
+      if (l.geo || e.gen !== gen || !e.levels || !e.levels.includes(l)) made.geo.dispose();
+      else { l.geo = made.geo; l.at = clock; }
+      continue;
+    }
     // Changed while it was being worked on: what was made is of something
     // that is not there any more.
     if (e.dead || signature(g) !== sig || !same(e, g)) {
-      if (r.value && r.value.key === null) for (const l of r.value.levels) l.geo.dispose();
-      else if (r.value) unshare(r.value.key);
+      if (r.value && r.value.key !== null) unshare(r.value.key);
       continue;
     }
     e.levels = r.value ? r.value.levels : [];
     e.key = r.value ? r.value.key : null;
+    e.gen = gen;
     e.built = g.userData.lodMade = true;
   }
 }
@@ -205,47 +248,82 @@ function unshare(key) {
   const s = shared.get(key);
   if (s && --s.users <= 0) {
     shared.delete(key);
-    for (const l of s.levels) l.geo.dispose();
+    for (const l of s.levels) l.geo?.dispose();
   }
 }
+
+/**
+ * The graphics card has lost everything it held (a phone short of memory), and
+ * the copies with it, as nothing of them is kept here: every one is made again
+ * from the ship herself when she is next drawn far enough off to want it.
+ */
+export function forgetLods() {
+  resetLods();
+  gen++;
+  for (const s of shared.values()) for (const l of s.levels) l.geo?.dispose();
+  shared.clear();
+}
+/** Which card the copies are on, counted up each time one is lost. */
+let gen = 0;
 
 /** Throw away every copy that is waiting to be made. The next battle starts afresh. */
 export function resetLods() {
+  for (const q of queue) if (q.l) q.l.asked = false;
   queue.length = 0;
   job = null;
+  asked++;          // (whatever the worker still has is for nobody)
+  answer = null;
 }
 
-// A fingerprint of a buffer's whole contents, for finding the same buffer on
-// another ship.
-function hashArray(h, arr) {
-  const n = arr.length;
-  const u = new Uint32Array(arr.buffer, arr.byteOffset, (arr.byteLength / 4) | 0);
-  for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619);
-  // Whatever does not fill a whole word.
-  const tail = arr.byteLength % 4;
-  if (tail) {
-    const b = new Uint8Array(arr.buffer, arr.byteOffset + arr.byteLength - tail, tail);
-    for (let i = 0; i < tail; i++) h = Math.imul(h ^ b[i], 16777619);
-  }
-  return Math.imul(h ^ n, 16777619);
+// ---------------------------------------------------------- the work itself ---
+
+const { fingerprint, levels: weld } = lodWork();
+
+/** A mesh as the work wants it (lodwork.js): its own arrays, not copies of them. */
+function plain(g) {
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  if (!g.boundingBox) g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  return {
+    attrs: Object.entries(g.attributes).map(([name, a]) => ({ name, array: a.array, itemSize: a.itemSize, normalized: a.normalized, count: a.count })),
+    index: g.index ? g.index.array : null,
+    box: [min.x, min.y, min.z, max.x, max.y, max.z], radius: g.boundingSphere.radius, cells: CELLS, shrink: SHRINK,
+  };
 }
 
-function fingerprint(g) {
-  let h1 = 2166136261;
-  let h2 = 0x9747b28c;
-  const parts = [];
-  for (const k of Object.keys(g.attributes).sort()) {
-    const a = g.attributes[k];
-    parts.push(k, a.itemSize, a.normalized ? 1 : 0, a.array.constructor.name, a.count);
-    h1 = hashArray(h1, a.array);
-    h2 = hashArray(h2 ^ a.count, a.array);
-  }
-  if (g.index) {
-    parts.push('i', g.index.count, g.index.array.constructor.name);
-    h1 = hashArray(h1, g.index.array);
-    h2 = hashArray(h2 ^ 77, g.index.array);
-  }
-  return `${parts.join(':')}#${h1 >>> 0}.${h2 >>> 0}`;
+/**
+ * A copy is only ever drawn, never read: once it is on the card its arrays
+ * are let go, a quarter of a gigabyte of them in a fleet action, held twice
+ * over for nothing. (Should the card lose them, they are made again: see
+ * forgetLods.)
+ */
+function onCard() { this.array = new this.array.constructor(0); }
+
+/** What the work made, as geometry to draw. */
+function dress(g, made) {
+  return made.map(({ attrs, index, err, f }) => {
+    const geo = new THREE.BufferGeometry();
+    for (const a of attrs) geo.setAttribute(a.name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
+    geo.setIndex(new THREE.BufferAttribute(index, 1));
+    for (const a of [...Object.values(geo.attributes), geo.index]) a.onUpload(onCard);
+    geo.boundingSphere = g.boundingSphere.clone();
+    geo.boundingBox = g.boundingBox.clone();
+    return { geo, err, f, tris: index.length / 3, at: now(), asked: false };
+  });
+}
+
+/** Copies somebody has already of the very same buffer. */
+function haveOf(key) {
+  const have = shared.get(key);
+  if (!have) return null;
+  have.users++;
+  return { key, levels: have.levels };
+}
+
+function keep(key, levels) {
+  if (!levels.length) return { key: null, levels };
+  shared.set(key, { users: 1, levels });
+  return { key, levels };
 }
 
 /**
@@ -253,180 +331,69 @@ function fingerprint(g) {
  * vertex from where it was. A generator: it gives the frame back between
  * pieces of the work.
  */
-function* makeLevels(g, e) {
-  const key = fingerprint(g);
+function* makeLevels(g) {
+  const p = plain(g);
+  const key = fingerprint(p);
   yield;
-  const have = shared.get(key);
-  if (have) {
-    have.users++;
-    return { key, levels: have.levels };
-  }
-  if (!g.boundingSphere) g.computeBoundingSphere();
-  const R = g.boundingSphere.radius;
-  if (!(R > 0)) return null;
-  const levels = [];
-  let tris = triCount(g);
-  for (const f of CELLS) {
-    const made = yield* cluster(g, R * f);
-    if (!made) continue;
-    const n = triCount(made.geo);
-    if (n > tris * SHRINK) { made.geo.dispose(); continue; }
-    levels.push(made);
-    tris = n;
-    if (n < 200) break;
-  }
-  if (!levels.length) return { key: null, levels };
-  shared.set(key, { users: 1, levels });
-  return { key, levels };
+  const have = haveOf(key);
+  if (have) return have;
+  if (!(p.radius > 0)) return null;
+  return keep(key, dress(g, yield* weld(p)));
 }
 
-// The direction a normal is binned in: five steps on each axis, which is
-// about twenty degrees either side.
-function bin(nx, ny, nz) {
-  const qx = Math.round((nx + 1) * 2);
-  const qy = Math.round((ny + 1) * 2);
-  const qz = Math.round((nz + 1) * 2);
-  return (qx * 5 + qy) * 5 + qz;
+/** Just the one of them, welded in cubes `f` of her radius. */
+function* again(g, f) { return dress(g, yield* weld({ ...plain(g), only: f })); }
+
+// The worker, made the first time it is wanted; false where there can be none.
+let worker = null;
+let asked = 0;
+let answer = null;
+function workerOf() {
+  if (worker !== null) return worker;
+  worker = false;
+  if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL || typeof window === 'undefined') return worker;
+  try {
+    const url = URL.createObjectURL(new Blob([`(${lodWorker.toString()})(${lodWork.toString()});`], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    w.onmessage = (e) => { if (e.data.id === asked) answer = e.data; };
+    // It would not start, or fell over: the page does it from here on.
+    w.onerror = (e) => { e.preventDefault?.(); worker = false; try { w.terminate(); } catch { /* gone */ } answer = { id: asked, fault: 'worker' }; };
+    worker = w;
+  } catch { worker = false; }
+  return worker;
 }
 
 /**
- * `g` welded in cubes `c` on a side: one position for each cube, shared by
- * everything in it so no seam opens, and within the cube one vertex for each
- * way its faces look.
+ * The same made by the worker. Its arrays are copied out one a step (a
+ * battleship's are twenty megabytes), and it waits, giving `true` back, while
+ * the worker has it.
  */
-function* cluster(g, c) {
-  const P = g.attributes.position;
-  const N = g.attributes.normal || null;
-  const others = [];
-  for (const k in g.attributes) if (k !== 'position' && k !== 'normal') others.push([k, g.attributes[k]]);
-  const n = P.count;
-  const p = P.array;
-  const nrm = N ? N.array : null;
-  if (!g.boundingBox) g.computeBoundingBox();
-  const bb = g.boundingBox;
-  const nx = Math.floor((bb.max.x - bb.min.x) / c) + 1;
-  const ny = Math.floor((bb.max.y - bb.min.y) / c) + 1;
-  const nz = Math.floor((bb.max.z - bb.min.z) / c) + 1;
-  if (nx * ny * nz > 2 ** 45 || n * 128 > 2 ** 31) return null;
-  const ox = bb.min.x, oy = bb.min.y, oz = bb.min.z;
-
-  // Which cube each vertex is in, and which vertex of the copy it becomes:
-  // two open-addressed tables, because a Map keyed on numbers was most of the
-  // time this took.
-  const cellOf = new Int32Array(n);
-  const outOf = new Int32Array(n);
-  let cap = 1;
-  while (cap < n * 2) cap <<= 1;
-  const mask = cap - 1;
-  const ck = new Float64Array(cap).fill(-1);
-  const cv = new Int32Array(cap);
-  const ok = new Int32Array(cap).fill(-1);
-  const ov = new Int32Array(cap);
-  let nCells = 0;
-  let nOut = 0;
-  const cellSum = new Float64Array(n * 4);
-  for (let i = 0; i < n; i++) {
-    const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
-    const ix = Math.floor((x - ox) / c), iy = Math.floor((y - oy) / c), iz = Math.floor((z - oz) / c);
-    const key = (ix * ny + iy) * nz + iz;
-    let h = (Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791)) & mask;
-    while (ck[h] !== -1 && ck[h] !== key) h = (h + 1) & mask;
-    let ci;
-    if (ck[h] === -1) { ck[h] = key; ci = cv[h] = nCells++; } else ci = cv[h];
-    cellOf[i] = ci;
-    cellSum[ci * 4] += x; cellSum[ci * 4 + 1] += y; cellSum[ci * 4 + 2] += z; cellSum[ci * 4 + 3]++;
-    const b = nrm ? bin(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]) : 0;
-    const okey = ci * 128 + b;
-    let q = Math.imul(okey, 2654435761) & mask;
-    while (ok[q] !== -1 && ok[q] !== okey) q = (q + 1) & mask;
-    let oi;
-    if (ok[q] === -1) { ok[q] = okey; oi = ov[q] = nOut++; } else oi = ov[q];
-    outOf[i] = oi;
-    if ((i & 65535) === 65535) yield;
+function* sendAway(g, w, only = 0) {
+  const p = plain(g), hand = [];
+  if (!(p.radius > 0)) return null;
+  for (const a of p.attrs) { a.array = a.array.slice(); hand.push(a.array.buffer); yield; }
+  if (p.index) { p.index = p.index.slice(); hand.push(p.index.buffer); yield; }
+  const id = ++asked;
+  answer = null;
+  if (only) p.only = only;
+  w.postMessage({ id, g: p, make: !!only }, hand);
+  while (!answer) yield true;
+  if (only) {
+    const { levels, fault } = answer;
+    answer = null;
+    return fault ? yield* again(g, only) : dress(g, levels);
   }
-  // The cube's one position, and how far that moved the furthest vertex in it.
-  let err = 0;
-  for (let i = 0; i < n; i++) {
-    const ci = cellOf[i];
-    const w = cellSum[ci * 4 + 3];
-    const dx = p[i * 3] - cellSum[ci * 4] / w;
-    const dy = p[i * 3 + 1] - cellSum[ci * 4 + 1] / w;
-    const dz = p[i * 3 + 2] - cellSum[ci * 4 + 2] / w;
-    const d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 > err) err = d2;
-  }
-  err = Math.sqrt(err);
-  yield;
-
-  // The triangles, less every one welded down to nothing.
-  const src = g.index ? g.index.array : null;
-  const triN = (src ? src.length : n) / 3;
-  const tri = new Uint32Array(triN * 3);
-  let t = 0;
-  for (let f = 0; f < triN; f++) {
-    const a = src ? src[f * 3] : f * 3;
-    const b = src ? src[f * 3 + 1] : f * 3 + 1;
-    const d = src ? src[f * 3 + 2] : f * 3 + 2;
-    const ca = cellOf[a], cb = cellOf[b], cd = cellOf[d];
-    if (ca === cb || cb === cd || ca === cd) continue;
-    tri[t++] = outOf[a]; tri[t++] = outOf[b]; tri[t++] = outOf[d];
-    if ((f & 32767) === 32767) yield;
-  }
-  if (!t) return null;
-
-  // Each vertex of the copy: its cube's position, and the average of the
-  // normals, colours and texture coordinates welded into it.
-  const pos = new Float32Array(nOut * 3);
-  const outCell = new Int32Array(nOut);
-  const cnt = new Float32Array(nOut);
-  for (let i = 0; i < n; i++) { outCell[outOf[i]] = cellOf[i]; cnt[outOf[i]]++; }
-  for (let o = 0; o < nOut; o++) {
-    const ci = outCell[o];
-    const w = cellSum[ci * 4 + 3];
-    pos[o * 3] = cellSum[ci * 4] / w;
-    pos[o * 3 + 1] = cellSum[ci * 4 + 1] / w;
-    pos[o * 3 + 2] = cellSum[ci * 4 + 2] / w;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const average = (attr) => {
-    const s = attr.itemSize;
-    const a = attr.array;
-    const sum = new Float64Array(nOut * s);
-    for (let i = 0; i < n; i++) {
-      const o = outOf[i];
-      for (let j = 0; j < s; j++) sum[o * s + j] += a[i * s + j];
-    }
-    const res = new a.constructor(nOut * s);
-    const whole = !(a instanceof Float32Array || a instanceof Float64Array);
-    for (let o = 0; o < nOut; o++) {
-      for (let j = 0; j < s; j++) {
-        const v = sum[o * s + j] / cnt[o];
-        res[o * s + j] = whole ? Math.round(v) : v;
-      }
-    }
-    return new THREE.BufferAttribute(res, s, attr.normalized);
-  };
-  if (N) {
-    const v = average(N).array;
-    // Four signed bytes each rather than three floats: a third of the memory,
-    // on the page and on the card, and half a degree is nothing at the
-    // distance a copy is drawn from. (Four, so each starts on a whole word.)
-    const packed = new Int8Array(nOut * 4);
-    for (let o = 0; o < nOut; o++) {
-      const l = (Math.hypot(v[o * 3], v[o * 3 + 1], v[o * 3 + 2]) || 1) / 127;
-      for (let j = 0; j < 3; j++) packed[o * 4 + j] = Math.round(v[o * 3 + j] / l);
-    }
-    out.setAttribute('normal', new THREE.BufferAttribute(packed, 4, true));
-  }
-  yield;
-  for (const [k, attr] of others) out.setAttribute(k, average(attr));
-  const idx = nOut < 65536 ? new Uint16Array(t) : new Uint32Array(t);
-  idx.set(tri.subarray(0, t));
-  out.setIndex(new THREE.BufferAttribute(idx, 1));
-  out.boundingSphere = g.boundingSphere.clone();
-  out.boundingBox = g.boundingBox.clone();
-  return { geo: out, err };
+  if (answer.fault) return yield* makeLevels(g);
+  const { key } = answer;
+  answer = null;
+  const have = haveOf(key);
+  w.postMessage({ id, make: !have });
+  if (have) return have;
+  while (!answer) yield true;
+  if (answer.fault) return yield* makeLevels(g);
+  const { levels } = answer;
+  answer = null;
+  return haveOf(key) || keep(key, dress(g, levels));
 }
 
 /** For the console and the tests: how far the copies have got. */
@@ -453,11 +420,12 @@ export function buildLodsNow(root, budget = Infinity) {
     }
     // Whatever was waiting for it in the queue finds it done, and passes on.
     e.queued = false;
-    const it = makeLevels(g, e);
+    const it = makeLevels(g);
     let r = it.next();
     while (!r.done) r = it.next();
     e.levels = r.value ? r.value.levels : [];
     e.key = r.value ? r.value.key : null;
+    e.gen = gen;
     e.built = g.userData.lodMade = true;
   });
 }
@@ -466,5 +434,5 @@ export function buildLodsNow(root, budget = Infinity) {
 export function lodInfo(g) {
   const e = entries.get(g);
   if (!e || e === NONE) return null;
-  return { levels: e.levels && e.levels.map((l) => [triCount(l.geo), +l.err.toFixed(3)]), queued: e.queued };
+  return { levels: e.levels && e.levels.map((l) => [l.tris, +l.err.toFixed(3)]), queued: e.queued };
 }

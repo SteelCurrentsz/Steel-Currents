@@ -164,8 +164,8 @@ export class Crumple {
     const inner = opts.inside === false ? [] : P.inner;
     for (const part of inner) if (c[2] + R > part.minZ && c[2] - R < part.maxZ) markable(part.mesh);
     const { work, ledger } = yield* pressing(bent, { parts: P.parts, inner, skip, soot: opts.soot ?? 0.8 });
-    P.put(work);
-    this.last = { bent, ledger };
+    if (this.later) yield* P.putting(work); else P.put(work);
+    if (!this.later) this.last = { bent, ledger };   // (for a test: it is megabytes)
     // Open where it was torn: dark inside, and nothing stands on it.
     const H = this.view.holes;
     if (H && opts.arms !== 0) {
@@ -304,7 +304,7 @@ export class Crumple {
     for (const part of P.inner) markable(part.mesh);
     const skip = (part, t) => { const q = part.key !== 'in' && this.pieceAt(part, t); return !!q && q.r < 2.2; };
     const { work, ledger } = yield* pressing(zone, { parts: P.parts, inner: P.inner, skip, soot: 0 });
-    P.put(work);
+    if (this.later) yield* P.putting(work); else P.put(work);
     const moved = ledger.moved;
     // Her holes (the shader's) moved with the plate they are in.
     const H = view.holes;
