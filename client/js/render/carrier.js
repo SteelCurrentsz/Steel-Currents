@@ -22,6 +22,7 @@
 // Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the
 // waterline.
 import * as THREE from '../../../vendor/three.module.js';
+import { cutCards } from './cards.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
@@ -118,6 +119,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   const MATS = {};
   const M = new Proxy({}, { get: (_, k) => { if (!MATS[k]) MATS[k] = new THREE.MeshLambertMaterial({ color: P[k] ?? P.steel }); return MATS[k]; } });
 
+  const cards = cutCards(D.CARDS, P);
   const surface = surfaceOf(D.SURFACE);
   let mats = null;
   function materials() {
@@ -774,6 +776,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const lifts = elevators(g);
     const plane = deckAircraft(g);
     mergeStatic(g, bySection(LOA));
+    cards(g);
     const turrets = mainBattery(g);
     mountings(g);
     mergeMoving(g);
