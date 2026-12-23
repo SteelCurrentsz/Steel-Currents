@@ -1991,8 +1991,8 @@ The recipe, per ship:
   Turret I's roof (the model's number) is off, and his two hatch caps are in the
   gunhouse, so all three turrets carry them.
 - After closing cracks near a stern run `stern-audit` and compare with git: the
-  welds had joined the County's and Implacable's rudders to the hull (`cut: 1`
-  in sternGearFits.js) and brought the Pensacola's and Scharnhorst's old blades
+  welds had joined the County's and Implacable's rudders to the hull (parted
+  again in their data) and brought the Pensacola's and Scharnhorst's old blades
   back beside the new screws.
 - The game's grey aeroplanes and flags the models carried are off (the Fiji's,
   Nevada's, Missouri's drones, Lion, Warspite, California); the Nagato keeps her
