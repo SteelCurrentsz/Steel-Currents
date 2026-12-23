@@ -1090,7 +1090,9 @@ void main() {
     vec3 loss = mix(vec3(0.62, 0.34, 0.42), vec3(0.40, 0.095, 0.105), uTropic);
     vec3 T = exp(-path * loss);
     float reef = smoothstep(0.50, 0.62, ns(q * 0.019 + 2.0, 0.019) * 0.65 + ns(q * 0.11, 0.11) * 0.35) * smoothstep(0.7, 2.4, wetD);
-    float lightIn = dot(uSkyTint, vec3(0.33)) * 1.1 + dot(uLightColor, vec3(0.33)) * max(l.y, 0.05) * 0.35;
+    // By night the moon hardly reaches the bottom: the sky says how dark it is.
+    float skyIn = dot(uSkyTint, vec3(0.33));
+    float lightIn = skyIn * 1.1 + dot(uLightColor, vec3(0.33)) * max(l.y, 0.05) * 0.35 * min(1.0, skyIn * 5.0);
     vec3 sandc = mix(mix(vec3(0.34, 0.31, 0.26), vec3(0.56, 0.51, 0.42), uTropic), vec3(0.085, 0.085, 0.055), reef * 0.85);
     vec3 glow = mix(vec3(0.075, 0.125, 0.115), vec3(0.055, 0.30, 0.30), uTropic) * lightIn;
     // Gone before the reading of the bottom stops.

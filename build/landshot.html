@@ -3,6 +3,7 @@
 // The land of a battle, photographed from anywhere: islands, or a real coast.
 // Static server on :8765.
 //   ?time=&wx=&sea=&q=&map=<preset>&seed=&half=&ships=none
+//   &town=1        a town and a sea wall on it
 //   &at=lon,lat   a real coast in place of invented islands
 // Then window.__land({ isle, az, dist, h, aim, fov, ground, look, tilt }).
 import * as THREE from '/vendor/three.module.js';
@@ -18,6 +19,7 @@ try {
   const at = q.get('at')?.split(',').map(Number);   // a real coast: ?at=lon,lat
   const world = generateWorld(+(q.get('seed') || 4242), q.get('map') || 'archipelago', q.get('time') || 'day', +(q.get('half') || 9000),
     at ? { lon: at[0], lat: at[1] } : null);
+  if (q.get('town')) (await import('/shared/works.js')).raiseWorks(world, { cities: [{ seed: 7 }], walls: [{ seed: 3 }] });
   world.time = q.get('time') || 'day';
   world.weather = q.get('wx') || 'sunny';
   world.sea = parseFloat(q.get('sea') || '2');

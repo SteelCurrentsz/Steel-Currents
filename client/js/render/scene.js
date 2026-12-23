@@ -11,6 +11,7 @@ import { batteryReady, loadBatteries, releaseBatteries } from './batteryModel.js
 import { Effects } from './effects.js';
 import { Flames } from './flames.js';
 import { WorksView } from './works.js';
+import { wallAt } from '../../../shared/works.js';
 import { Shells, Flak, Bombs } from './ordnance.js';
 import { Rockets } from './rockets.js';
 import { Missiles } from './missiles.js';
@@ -204,6 +205,17 @@ function scorch(burns, x, z) {
   return [...BURNT, 1 - t * t * (3 - 2 * t)];
 }
 
+/**
+ * The same, and the made ground along a sea wall: the land's mesh is coarser
+ * than the wall's walkway and stands up through it here and there, so there it
+ * is paved too.
+ */
+const PAVED = [0.52, 0.49, 0.43, 1];
+function laid(world, burns, x, z) {
+  const c = scorch(burns, x, z);
+  return !c[3] && world.works?.walls?.length && wallAt(world, x, z, 26) ? PAVED : c;
+}
+
 function mix(a, b, t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
@@ -358,7 +370,7 @@ function* coastJob(world, mat) {
       vid[k] = pos.length / 3;
       const h = hs[k];
       pos.push(o + i * cell, h, o + j * cell);
-      col.push(...scorch(burns, o + i * cell, o + j * cell));
+      col.push(...laid(world, burns, o + i * cell, o + j * cell));
     }
     return vid[k];
   };
@@ -453,7 +465,7 @@ function* islandsJob(world, mat) {
     const put = (i, j) => {
       const k = i * nr + j;
       pos.push(px[k], py[k], pz[k]);
-      col.push(...scorch(burns, px[k], pz[k]));
+      col.push(...laid(world, burns, px[k], pz[k]));
     };
     put(0, 0);                               // the summit, once
     const apex = base;

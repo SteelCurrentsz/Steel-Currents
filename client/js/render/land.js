@@ -107,6 +107,8 @@ function coverAt(tropic, x, z, h) {
 
 /** Which plants a battlefield has: a warm sea's or a cold one's. */
 export function tropicOf(world) {
+  // By the chart where the battle has a place on it: Italy grows no jungle.
+  if (Number.isFinite(world.lat)) return Math.abs(world.lat) < 30;
   return world.preset !== 'north_atlantic';
 }
 
@@ -364,7 +366,7 @@ vec3 landGround(vec3 P, vec3 N) {
   float damp = (1.0 - smoothstep(0.5, 1.45, h + (fine.g - 0.5) * 0.7)) * (1.0 - vOver.a * 0.5);
   float wash = 1.0 - smoothstep(run, run + 0.22, h + (fine.b - 0.5) * 0.25);
   c *= mix(vec3(1.0), vec3(0.52, 0.50, 0.50), max(damp * 0.72, wash));
-  rough = mix(rough, 0.56, wash);
+  rough = mix(rough, 0.74, wash);
   c *= 1.0 - 0.30 * uRainWet; rough = mix(rough, 0.55, uRainWet * 0.7);
   if (uSnow > 0.0) {
     float lies = smoothstep(0.35, 0.60, N.y - slope * 0.5 + (fine.b - 0.5) * 0.35 + (grain - 0.5) * 0.25) * smoothstep(0.9, 2.2, h + ragged);
