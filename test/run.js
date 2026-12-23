@@ -23237,15 +23237,22 @@ check('a hit crumples her own plating: none of it added, none taken away, none l
       }
       const fast = new Set();
       for (let i = 0; i < n; i++) if (Math.hypot(X[i * 3] - R[i * 3], X[i * 3 + 1] - R[i * 3 + 1], X[i * 3 + 2] - R[i * 3 + 2]) < 0.003) fast.add(f(i));
-      return (i) => fast.has(f(i));
+      const held = (i) => fast.has(f(i));
+      held.run = f;
+      return held;
     };
     const j0 = joined(R), j1 = joined(X);
     let loose = 0;
+    const frames = new Map();   // runs with nothing standing still in them: each is to stay one
     for (let i = 0; i < T.length; i += 3) {
       const a = area(X, T[i], T[i + 1], T[i + 2]);
       was += area(R, T[i], T[i + 1], T[i + 2]); now += a;
-      if (j0(T[i]) && !j1(T[i])) loose += a;
+      if (j0(T[i])) { if (!j1(T[i])) loose += a; continue; }
+      const r = j0.run(T[i]), q = j1.run(T[i]);
+      if (!frames.has(r)) frames.set(r, new Map());
+      frames.get(r).set(q, (frames.get(r).get(q) || 0) + a);
     }
+    for (const m of frames.values()) { const l = [...m.values()].sort((a, b) => b - a); for (let i = 1; i < l.length; i++) loose += l[i]; }
     return { was, now, loose };
   };
   for (const id of ['fletcher', 'cleveland']) {
@@ -23272,7 +23279,7 @@ check('a hit crumples her own plating: none of it added, none taken away, none l
       assert.ok(work, `the ${id}'s ${name} moved nothing`);
       const s = steel(work);
       assert.ok(s.now < s.was * 1.08 && s.now > s.was * 0.85, `the ${id}'s ${name} left ${s.now.toFixed(0)} m2 of her steel where there were ${s.was.toFixed(0)}`);
-      assert.ok(s.loose < Math.max(0.3, s.was * 0.0005), `the ${id}'s ${name} left ${s.loose.toFixed(2)} m2 of her in the air`);
+      assert.ok(s.loose < 0.02, `the ${id}'s ${name} left ${s.loose.toFixed(3)} m2 of her in the air`);
       assert.ok(at(P).some((n, i) => n > before[i]), `the ${id}'s ${name} bent nothing`);
     }
     assert.equal(P.parts.reduce((a, q) => a + q.dead.reduce((b, d) => b + d, 0), 0), 0, `plating of the ${id}'s was deleted`);

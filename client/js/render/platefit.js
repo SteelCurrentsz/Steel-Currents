@@ -1199,26 +1199,6 @@ function* fasten(work) {
   if (!n) return 0;
   const X = new Float64Array(n * 3), R = new Float64Array(n * 3);
   As.forEach((A, i) => { X.set(A.attrs.find((q) => q.name === 'position').add, base[i] * 3); R.set(A.rest, base[i] * 3); });
-  // Corners that stood together: one after another through each place.
-  const C = 0.04, size = 1 << Math.ceil(Math.log2(n * 2)), head = new Int32Array(size).fill(-1), next = new Int32Array(n), pa = [], pb = [];
-  const hash = (x, y, z) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (size - 1);
-  for (let i = 0; i < n; i++) {
-    if ((i & 2047) === 2047) yield;
-    const o = i * 3, fx = R[o] / C, fy = R[o + 1] / C, fz = R[o + 2] / C;
-    const x = Math.floor(fx), y = Math.floor(fy), z = Math.floor(fz);
-    // This place and the one over whichever wall of it is nearest, each way.
-    const sx = fx - x < 0.5 ? -1 : 1, sy = fy - y < 0.5 ? -1 : 1, sz = fz - z < 0.5 ? -1 : 1;
-    for (let q = 0; q < 8; q++) {
-      let m = 0;
-      for (let j = head[hash(x + (q & 1 ? sx : 0), y + (q & 2 ? sy : 0), z + (q & 4 ? sz : 0))]; j >= 0 && m < 4; j = next[j]) {
-        const p = j * 3;
-        if (Math.abs(R[p] - R[o]) < C * 0.5 && Math.abs(R[p + 1] - R[o + 1]) < C * 0.5 && Math.abs(R[p + 2] - R[o + 2]) < C * 0.5) { pa.push(i); pb.push(j); m++; }
-      }
-    }
-    const h = hash(x, y, z);
-    next[i] = head[h]; head[h] = i;
-  }
-  yield;
   const J = new Int32Array(n), W = new Int32Array(n);
   for (let i = 0; i < n; i++) J[i] = W[i] = i;
   const find = (P, a) => { while (P[a] !== a) { P[a] = P[P[a]]; a = P[a]; } return a; };
@@ -1229,6 +1209,28 @@ function* fasten(work) {
     for (let k = 0; k < A.extra.length; k += 3) face(A.extra[k] + o, A.extra[k + 1] + o, A.extra[k + 2] + o);
   });
   yield;
+  // Corners that stood together: one after another through each place. (Those of
+  // one run are joined already, and don't count: a thin post's own crowded the
+  // plate it stood on out of the list, and it was left hanging.)
+  const C = 0.04, size = 1 << Math.ceil(Math.log2(n * 2)), head = new Int32Array(size).fill(-1), next = new Int32Array(n), pa = [], pb = [];
+  const hash = (x, y, z) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (size - 1);
+  for (let i = 0; i < n; i++) {
+    if ((i & 2047) === 2047) yield;
+    const o = i * 3, fx = R[o] / C, fy = R[o + 1] / C, fz = R[o + 2] / C;
+    const x = Math.floor(fx), y = Math.floor(fy), z = Math.floor(fz);
+    // This place and the one over whichever wall of it is nearest, each way.
+    const sx = fx - x < 0.5 ? -1 : 1, sy = fy - y < 0.5 ? -1 : 1, sz = fz - z < 0.5 ? -1 : 1;
+    for (let q = 0; q < 8; q++) {
+      let m = 0;
+      for (let j = head[hash(x + (q & 1 ? sx : 0), y + (q & 2 ? sy : 0), z + (q & 4 ? sz : 0))]; j >= 0 && m < 12; j = next[j]) {
+        const p = j * 3;
+        if (Math.abs(R[p] - R[o]) < C * 0.5 && Math.abs(R[p + 1] - R[o + 1]) < C * 0.5 && Math.abs(R[p + 2] - R[o + 2]) < C * 0.5 && find(J, i) !== find(J, j)) { pa.push(i); pb.push(j); m++; }
+      }
+    }
+    const h = hash(x, y, z);
+    next[i] = head[h]; head[h] = i;
+  }
+  yield;
   const apart = (a, b) => { a *= 3; b *= 3; return Math.hypot(X[a] - X[b], X[a + 1] - X[b + 1], X[a + 2] - X[b + 2]); };
   for (let k = 0; k < pa.length; k++) {
     W[find(W, pa[k])] = find(W, pb[k]);
@@ -1236,8 +1238,13 @@ function* fasten(work) {
   }
   yield;
   // Fast: joined to something that did not move.
-  const fast = new Uint8Array(n), was = new Uint8Array(n);
-  for (let i = 0; i < n; i++) { const o = i * 3; if (Math.abs(X[o] - R[o]) + Math.abs(X[o + 1] - R[o + 1]) + Math.abs(X[o + 2] - R[o + 2]) < 0.004) { fast[find(J, i)] = 1; was[find(W, i)] = 1; } }
+  const fast = new Uint8Array(n), was = new Uint8Array(n), went = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const o = i * 3; went[i] = Math.abs(X[o] - R[o]) + Math.abs(X[o + 1] - R[o + 1]) + Math.abs(X[o + 2] - R[o + 2]); if (went[i] < 0.004) { fast[find(J, i)] = 1; was[find(W, i)] = 1; } }
+  // A run that has nothing standing still in it (a frame inside her that only
+  // touches her side) still holds together: by whatever of it moved least.
+  const least = new Map();
+  for (let i = 0; i < n; i++) { const r = find(W, i); if (was[r]) continue; const h = least.get(r); if (h === undefined || went[i] < went[h]) least.set(r, i); }
+  for (const [r, i] of least) { was[r] = 1; fast[find(J, i)] = 1; }
   let open = [];
   for (let k = 0; k < pa.length; k++) if (was[find(W, pa[k])] && find(J, pa[k]) !== find(J, pb[k]) && !(fast[find(J, pa[k])] && fast[find(J, pb[k])])) open.push(k);
   if (!open.length) return 0;
