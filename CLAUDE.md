@@ -1959,6 +1959,13 @@ The recipe, per ship:
 - `teak-bits` paints planking off lids, slats, capstans and narrow strakes;
   `wall-feet` carries a wall that stops short of the deck down to it (the
   Hannover); `rig-ship` strings a list of lines as wires (the Scharnhorst).
+- `paintline` reads the outermost paint along her side at set heights and lists
+  stretches in the wrong paint (`FIX=1 LINES=0,0.6` cuts the plates along the
+  lines and repaints): fifteen ships' ragged boot toppings were mended by it.
+- `deck-lip` runs a deck's inner edges on to the walls that stand on it: the
+  Hannover's decks stopped a hand short of her deckhouses all round.
+- The Implacable's hangar floor is at 7.65: at 8.0 her stowed aircraft's
+  airscrews stood up through her runway.
 - The Mutsu's `deepscan` shows sky through her bottom: a fault of the software
   renderer (rays all meet plating). Her waist casemates have a backing plate.
 - The Illustrious's two port pom-pom tubs had lost their bulwarks in the
