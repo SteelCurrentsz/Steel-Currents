@@ -29,7 +29,7 @@ def build(p):
     p.tailwheel((0, 1.46, -4.10), (0, .90, -4.32), .19, up=-1.45); p.hook((0, 1.50, -4.62), (0, 1.73, -5.62), r=.020)
     # the lower gunner's gun, in the step of her belly
     if p.hi: p.w(tube([(0, 1.02, -2.10), (0, 1.0, -2.62)], .014, 8), 'metal', tag=7); p.w(lathe([(0, .0), (.10, .02), (.13, .08)], (0, 1.02, -2.22), 'z', 14), 'pane', tag=2)
-    p.torpedo((0, 1.03, 1.70), 3.92, .285, 'store', head='fish', headl=1.1, fins=.3); p.rack((0, 1.40, 1.70), h=.09, long=.8, arms=(.30, -.30), r=.285)
+    p.torpedo((0, 1.03, 1.70), 4.09, .285, 'store', head='fish', headl=1.1, fins=.3); p.rack((0, 1.40, 1.70), h=.09, long=.8, arms=(.30, -.30), r=.285)
     p.meta.update(span=16.51, stand=[((-.02, 2.92), .44), ((.90, -4.32), .19)], mid=.03, tip=(8.2, 2.34, 2.1), cuts=dict(root=ROOT, clip=CLIP, tail=-3.10, y=1.66, z=1.9, ty=1.8), nose=(0, 1.555, 6.5), exhaust=[(.90, .93, 4.0), (-.90, .93, 4.0)], eye=(0, 3.05, 2.60), fold=dict(at=(2.62, 2.02, 2.50), axis=(1, 1, -1), up=2*PI/3))
 STAR = dict(blue=hx(0x1f2d49), bars=True)
 class Paint(sk.Paint):

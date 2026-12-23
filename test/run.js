@@ -15917,7 +15917,9 @@ check('every undercarriage leg has aeroplane over it', () => {
         + `${(d.skin - d.top).toFixed(2)} m short of her`);
     });
   }
-  assert.ok(legs >= 18, `only ${legs} undercarriage legs were checked`);
+  // A wheel that never comes up (the Wildcat's and the B5N's at the tail) is
+  // part of her, not a leg.
+  assert.ok(legs >= 16, `only ${legs} undercarriage legs were checked`);
 });
 
 check('a bomber carries her weapon, and it comes out of her when she drops', () => {
