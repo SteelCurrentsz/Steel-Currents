@@ -494,7 +494,7 @@ export function supercarrier(cfg) {
   const BELT_FOOT = cfg.citadel.beltFoot;
 
   function armour(g) {
-    const inside = (o) => { if (o) o.userData.inside = true; return o; };
+    const inside = (o) => { if (o) o.userData.inside = o.userData.held = true; return o; };
     const at = (z, y, in_) => Math.max(0.4, shellAt((2 * z) / LOA, y) - in_);
     const N = 64;
     const [z0, z1] = CITADEL;

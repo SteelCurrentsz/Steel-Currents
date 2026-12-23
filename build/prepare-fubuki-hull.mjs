@@ -35,7 +35,8 @@ await prepare({
   kinds: {
     // Her three 12.7 cm/50 Type 3 twins: A on her forecastle, and aft No.2
     // superfiring over No.3, both laid astern.
-    main: { boxes: [
+    // (No.3 is drawn from No.2's cut and stands on the quarterdeck, 1.05 m lower than that put her.)
+    main: { sinks: [0, 0, 1.053], boxes: [
       { x: [-3.2, 3.2], y: [5.9, 9.8], z: [38, 51], not: [{ x: [-3, 3], y: [5, 7.6], z: [46.3, 53] }] },
       { x: [-3.2, 3.2], y: [5.8, 9.8], z: [-38.9, -27.3], not: [{ x: [-3, 3], y: [5, 6.25], z: [-33.8, -28] }, { x: [-1.4, 1.4], y: [5, 7.2], z: [-38.6, -36.8] }] },
       { x: [-3.2, 3.2], y: [3.9, 7.2], z: [-47.6, -36.4], not: [{ x: [-3, 3], y: [3, 6.2], z: [-47.5, -45.3] }] },

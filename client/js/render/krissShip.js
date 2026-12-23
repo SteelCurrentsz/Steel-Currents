@@ -441,7 +441,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
   // ------------------------------------------------------ her armour ----
   const AR = { citadel: [-LOA * 0.25, LOA * 0.25], deck: 2.0, foot: -1.5, inset: 0.4, barbette: 0, ...arm0 };
   function armour(g) {
-    const inside = (o) => { o.userData.inside = true; return o; };
+    const inside = (o) => { o.userData.inside = o.userData.held = true; return o; };
     // `hug`: each point of the belt taken at the narrowest of her lines within
     // that many metres along her and up and down her, so it stays inside a
     // side that steps in sharply (the Aki's bulge, a dent at her bow).
@@ -510,7 +510,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
           }
         }
       }
-      inside(liner.mesh(g, M[L0.paint || 'cave']));
+      liner.mesh(g, M[L0.paint || 'cave']).userData.inside = true;
     }
     for (const up of [true, false]) inside(sheet(g, M.armour, z0, z1, (z) => at(z, top(z), AR.inset), (z) => top(z) + (up ? 0.05 : -0.05), N, up));
     if (AR.barbette) {

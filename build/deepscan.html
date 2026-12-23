@@ -1,0 +1,136 @@
+<!doctype html>
+<!--
+  Every fault that shows from outside a ship, counted: she is drawn in flat
+  colours that say what each face is, from all round her, over her and under
+  her, and the pixels that should not be there are filed by where they are.
+
+    in     her insides (bulkheads, frames, machinery) seen from outside
+    cull   a plate of hers facing the wrong way: on her, and not drawn
+    deep   steel seen from outside that stands well inside her side, under her
+           deck edge (a hole, or a recess her model means to be there)
+    sky    open sky seen from inside her, down her middle, with nothing drawn
+           inside her: a hole in her side, her bottom or her deck
+
+    deepscan.html?ship=iowa          window.__scan: { in: [...], cull, back }
+    &px=0.1 (metres a pixel) &az=24 (bearings) &el=-35,-8,... (heights of eye)
+  build/deepscan.mjs runs it over the fleet.
+-->
+<html><head><meta charset="utf-8"><title>deepscan</title></head><body>
+<script type="module">
+import * as THREE from '../vendor/three.module.js';
+import { buildShip, loadShips } from '../client/js/render/ships.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const id = q.get('ship'), PX = num('px', 0.1), AZ = num('az', 24);
+const ELS = (q.get('el') || '-50,-20,-5,0.5,4,12,30,60').split(',').map(Number);
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+renderer.setSize(8, 8); document.body.appendChild(renderer.domElement);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+await loadShips([id]);
+const built = buildShip(id), g = built.group;
+if (g.userData.step) g.userData.step(3);
+g.updateMatrixWorld(true);
+const L = g.userData.lines, half = (L ? L.loa : 200) / 2;
+const under = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData[k]) return true; return false; };
+// Category codes: 1 insides, 2 hull, 3 mounting, 4 stern gear, 5 what moves (aircraft, lifts).
+const catOf = (o) => (o.userData.mergeKey === 'in' || under(o, 'inside') ? 1 : under(o, 'mounting') ? 3 : under(o, 'screw') || under(o, 'rudder') ? 4 : under(o, 'dynamic') ? 5 : 2);
+const vert = 'varying vec3 w; void main() { vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\n p = instanceMatrix * p;\n#endif\n p = modelMatrix * p; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }';
+const mats = new Map();
+const matFor = (cat, side) => { const k = cat * 10 + side; if (!mats.has(k)) { const m = new THREE.ShaderMaterial({ side, uniforms: { POS: { value: 0 } }, vertexShader: vert,
+  fragmentShader: `uniform float POS; varying vec3 w; void main() { gl_FragColor = POS > 0.5 ? vec4(w, ${cat}.0 + (gl_FrontFacing ? 0.5 : 0.0)) : vec4(${(cat / 10).toFixed(2)}, gl_FrontFacing ? 1.0 : 0.0, ${side === 2 ? '1.0' : '0.0'}, 1.0); }` }); mats.set(k, m); } return mats.get(k); };
+const parts = [];
+g.traverse((o) => {
+  if (!o.isMesh || !o.geometry?.attributes?.position) return;
+  if (o.name === 'cards' || o.isSprite || (o.material && !Array.isArray(o.material) && (o.material.transparent && o.material.opacity < 0.5))) { o.visible = false; return; }
+  if (!o.visible) return;
+  const cat = catOf(o), side = Array.isArray(o.material) ? Math.max(...o.material.map((m) => m.side)) : o.material.side;
+  parts.push([o, cat, side]);
+  if (Array.isArray(o.material)) o.geometry.clearGroups();
+});
+const asDrawn = () => { for (const [o, c, s] of parts) o.material = matFor(c, s === 2 ? 2 : s); };
+const bothSides = () => { for (const [o, c, s] of parts) o.material = matFor(c, 2); };
+const scene = new THREE.Scene(); renderer.setClearColor(0, 0); scene.add(g);
+const box = new THREE.Box3().setFromObject(g), ctr = box.getCenter(new THREE.Vector3());
+const corners = [...Array(8)].map((_, i) => new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
+const cam = new THREE.OrthographicCamera();
+const views = [];
+ELS.forEach((e, k) => { for (let a = 0; a < AZ; a++) views.push([(a + (k % 2) / 2) * 360 / AZ + 1.3, e]); });
+views.push([1.3, 89], [91.3, 85], [271.3, 85], [1.3, -89], [91.3, -80], [271.3, -80]);
+const rt = new Map();
+const target = (w, h, type) => { const k = `${w}x${h}:${type}`; if (!rt.has(k)) { for (const [kk, t] of rt) if (kk.endsWith(`:${type}`)) { t.dispose(); rt.delete(kk); } rt.set(k, new THREE.WebGLRenderTarget(w, h, { type, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); } return rt.get(k); };
+let buf8 = null, buf8b = null, bufF = null;
+const read8 = (t, w, h, b) => { const n = w * h * 4; if (!b || b.length !== n) b = new Uint8Array(n); renderer.readRenderTargetPixels(t, 0, 0, w, h, b); return b; };
+const setPos = (v) => { for (const m of mats.values()) m.uniforms.POS.value = v; };
+const found = { in: new Map(), cull: new Map(), deep: new Map(), sky: new Map() };
+// (The first few sight lines through each cell are kept, from where they start to what they meet: what a patch has to stop.)
+const file = (kind, x, y, z, v, from, to = [x, y, z]) => { const k = `${Math.round(x)},${Math.round(y)},${Math.round(z)}`; let e = found[kind].get(k); if (!e) found[kind].set(k, e = { n: 0, x: 0, y: 0, z: 0, views: new Map(), rays: [] }); if (from && (e.rays.length < 12 || Math.random() < 12 / e.n)) { const r = [...from, ...to].map((c) => +c.toFixed(3)); if (e.rays.length < 12) e.rays.push(r); else e.rays[Math.floor(Math.random() * 12)] = r; } e.n++; e.x += x; e.y += y; e.z += z; e.views.set(v, (e.views.get(v) || 0) + 1); };
+const sheer = (z) => (L ? L.sheer(Math.max(-1, Math.min(1, z / half))) : 3);
+asDrawn(); bothSides();   // every material made before the first look, so setPos reaches them all
+const t0 = performance.now();
+// How far in off her side counts as deep, on a table: asked for every pixel.
+const RY = -20, NYR = 200, NZR = Math.ceil(half * 4) + 4, ROOM = new Float32Array(NYR * NZR).fill(-1);
+if (L) for (let k = 0; k < NZR; k++) for (let j = 0; j < NYR; j++) { const z = -half + k * 0.5, y = RY + j * 0.25, t = z / half; if (Math.abs(t) > 0.97 || y > sheer(z) - 0.8 || y < L.keelY(t) + 1.2) continue; ROOM[j * NZR + k] = L.shellAt(t, y) - 0.9; }
+const room = (y, z) => { const j = Math.round((y - RY) * 4), k = Math.round((z + half) * 2); return j < 0 || j >= NYR || k < 0 || k >= NZR ? -1 : ROOM[j * NZR + k]; };
+// Whether anything of hers is drawn from one side only: else nothing can face the wrong way.
+const odd = parts.some(([, c, s]) => c === 2 && s !== 2);
+for (const [az, el] of views) {
+  const a = az * Math.PI / 180, e = el * Math.PI / 180;
+  const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  cam.position.copy(ctr).addScaledVector(dir, 600); cam.up.set(0, 1, 0.001); cam.lookAt(ctr); cam.updateMatrixWorld();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const c of corners) { const p = c.clone().applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const w = Math.ceil((x1 - x0) / PX), h = Math.ceil((y1 - y0) / PX);
+  Object.assign(cam, { left: x0, right: x0 + w * PX, bottom: y0, top: y0 + h * PX, near: 1, far: 1200 }); cam.updateProjectionMatrix();
+  const key = `${az.toFixed(0)}/${el}`, F = target(w, h, THREE.FloatType), T = target(w, h, THREE.UnsignedByteType);
+  if (!bufF || bufF.length !== w * h * 4) bufF = new Float32Array(w * h * 4);
+  setPos(1); asDrawn(); renderer.setRenderTarget(F); renderer.render(scene, cam); renderer.readRenderTargetPixels(F, 0, 0, w, h, bufF);
+  let wrong = false;
+  if (odd) { setPos(0); bothSides(); renderer.setRenderTarget(T); renderer.render(scene, cam); buf8b = read8(T, w, h, buf8b); }
+  for (let i = 0; i < bufF.length; i += 4) {
+    const c = Math.floor(bufF[i + 3]);
+    if (c === 1) file('in', bufF[i], bufF[i + 1], bufF[i + 2], key, [bufF[i] + dir.x * 60, bufF[i + 1] + dir.y * 60, bufF[i + 2] + dir.z * 60]);
+    else if (odd && Math.round(buf8b[i] / 25.5) === 2 && (c !== 2 || (bufF[i + 3] - c > 0.25) !== (buf8b[i + 1] > 127))) wrong = true;
+    else if (c === 2 && L) { const y = bufF[i + 1], z = bufF[i + 2]; if (Math.abs(bufF[i]) < room(y, z)) file('deep', bufF[i], y, z, key); }
+  }
+  if (!wrong) continue;
+  // What the wrong-way plates would be, drawn from both sides.
+  const was = (i) => { const c = Math.floor(asSeen[i + 3]); return Math.round(buf8b[i] / 25.5) === 2 && (c !== 2 || (asSeen[i + 3] - c > 0.25) !== (buf8b[i + 1] > 127)); }, asSeen = bufF.slice();
+  setPos(1); renderer.setRenderTarget(F); renderer.render(scene, cam); renderer.readRenderTargetPixels(F, 0, 0, w, h, bufF);
+  for (let i = 0; i < bufF.length; i += 4) if (was(i)) file('cull', bufF[i], bufF[i + 1], bufF[i + 2], key);
+}
+// From inside her: every way out from her middle, her insides and all that trains left out.
+const tOut = performance.now() - t0;
+if (L && !q.has('nosky')) {
+  bothSides(); setPos(0);
+  for (const [o, c] of parts) if (c !== 2 && c !== 3) o.visible = false;
+  const N = num('n', 512), pc = new THREE.PerspectiveCamera(90, 1, 0.05, 900), T = target(N, N, THREE.UnsignedByteType), at = (z) => Math.max(-1, Math.min(1, z / half));
+  const LOOK = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], v = new THREE.Vector3();
+  const rc = new THREE.Raycaster(), solid = parts.filter((p) => p[1] === 2).map((p) => p[0]);
+  for (let z = -half + 8; z <= half - 8; z += num('every', 8)) {
+    const k = L.keelY(at(z)), d = L.sheer(at(z)); if (d - k < 3) continue;
+    rc.set(new THREE.Vector3(0.05, -80, z), new THREE.Vector3(0, 1, 0)); const hit = rc.intersectObjects(solid, false)[0], floor = Math.max(k, hit ? hit.point.y : k);
+    for (const y of new Set([Math.max(floor + 0.8, k + (d - k) * 0.25), Math.max(floor + 0.8, d - 1.2)])) { if (y > d - 0.5) continue;
+      for (const l of LOOK) {
+        pc.position.set(0, y, z); pc.up.set(0, l[1] ? 0 : 1, l[1] ? 1 : 0); pc.lookAt(l[0], y + l[1], z + l[2]); pc.updateMatrixWorld();
+        renderer.setRenderTarget(T); renderer.render(scene, pc); buf8 = read8(T, N, N, buf8);
+        for (let i = 0; i < buf8.length; i += 4) { if (buf8[i]) continue; const p = i / 4, px = p % N, py = (p - px) / N;
+          v.set((px + 0.5) / N * 2 - 1, (py + 0.5) / N * 2 - 1, 0.5).unproject(pc).sub(pc.position).normalize();
+          let s = 0.5; for (; s < 60; s += 0.25) { const X = Math.abs(v.x * s), Y = y + v.y * s, Z = z + v.z * s, t = Z / half; if (Math.abs(t) >= 1 || Y > L.sheer(t) || Y < L.keelY(t) || X > L.shellAt(t, Y)) break; }
+          { const Y = y + v.y * s, t = (z + v.z * s) / half; if (Math.abs(t) >= 1 || Y > L.sheer(t) - 0.8 || y > L.sheer(t)) continue; }
+          file('sky', v.x * s, y + v.y * s, z + v.z * s, `${z.toFixed(0)}/${y.toFixed(1)}/${l.join('')}`, [v.x * 60, y + v.y * 60, z + v.z * 60], [0, y, z]); }
+      } }
+  }
+}
+// Cells joined to their neighbours, biggest first.
+const out = {};
+for (const kind in found) {
+  const M = found[kind], seen = new Set(), list = [];
+  for (const k of M.keys()) { if (seen.has(k)) continue; seen.add(k); const st = [k], c = { n: 0, x: 0, y: 0, z: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], views: new Map(), rays: [] };
+    while (st.length) { const kk = st.pop(), e = M.get(kk), p = kk.split(',').map(Number); c.n += e.n; c.x += e.x; c.y += e.y; c.z += e.z; if (c.rays.length < 600) c.rays.push(...e.rays); p.forEach((v, j) => { c.lo[j] = Math.min(c.lo[j], v); c.hi[j] = Math.max(c.hi[j], v); }); for (const [v, n] of e.views) c.views.set(v, (c.views.get(v) || 0) + n);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const nk = `${p[0] + dx},${p[1] + dy},${p[2] + dz}`; if (M.has(nk) && !seen.has(nk)) { seen.add(nk); st.push(nk); } } }
+    const top = [...c.views].sort((p, r) => r[1] - p[1]);
+    list.push({ n: c.n, at: [c.x / c.n, c.y / c.n, c.z / c.n].map((v) => +v.toFixed(1)), lo: c.lo, hi: c.hi, nv: c.views.size, over: +(c.y / c.n - sheer(c.z / c.n)).toFixed(2), best: top.slice(0, 3), rays: c.rays }); }
+  list.sort((p, r) => r.n - p.n); out[kind] = { n: list.reduce((s, c) => s + c.n, 0), k: list.length, list: list.slice(0, 60) };
+}
+out.ms = Math.round(performance.now() - t0); out.out = Math.round(tOut); out.views = views.length; out.tris = parts.reduce((s, [o]) => s + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, 0);
+window.__scan = out; window.__ready = true;
+</script></body></html>

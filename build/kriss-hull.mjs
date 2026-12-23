@@ -23,7 +23,7 @@
 //
 // Writes the ship's hull data module, which is committed, so a fresh clone
 // runs without any of this.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,7 @@ import { heightmap, heightBytes, pack, packPieceCompact, stations, faceNormal } 
 import { measureLines } from './sculpt-parts.mjs';
 import { mirrorSides, sealFromOutside } from './seal.mjs';
 import { flatten } from './glb-flatten.mjs';
+const RING_SEATS = JSON.parse(readFileSync(new URL('./ring-seats.json', import.meta.url), 'utf8'));
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -819,6 +820,8 @@ export async function prepare(cfg) {
       g.n += q.tris.length; g.runs++; g.nodes.add(q.node); g.tris.push(...q.tris);
       for (let c = 0; c < 3; c++) { g.lo[c] = Math.min(g.lo[c], q.lo[c]); g.hi[c] = Math.max(g.hi[c], q.hi[c]); }
     });
+    // FLOATDUMP=file: every loose run's faces, so a barrel that went with them can be put back (build/put-back.mjs).
+    if (say && process.env.FLOATDUMP) appendFileSync(process.env.FLOATDUMP, runs.filter((_, i) => !anchored.has(rfind(i))).map((q) => JSON.stringify({ script: process.argv[1].split('/').pop(), pass: say, node: q.node, lo: q.lo, hi: q.hi, f: q.tris.map((t) => [0, 1, 2].map((k) => { const v = T[t * 3 + k] * 3; return [P[v], P[v + 1], P[v + 2]].map((x) => +x.toFixed(4)); })) }) + '\n').join(''));
     if (say) for (const g of loose.values()) console.log(`  ${say}: ${g.n}t in ${g.runs} runs, nodes ${[...g.nodes].join('/')} x ${g.lo[0].toFixed(2)}..${g.hi[0].toFixed(2)} y ${g.lo[1].toFixed(2)}..${g.hi[1].toFixed(2)} z ${g.lo[2].toFixed(2)}..${g.hi[2].toFixed(2)}`);
     const out = new Set();
     for (let t = 0; t < nf; t++) if (runOf[t] >= 0 && loose.has(rfind(runOf[t]))) out.add(t);
@@ -3477,7 +3480,9 @@ export async function prepare(cfg) {
   // towards its furthest point from its pivot, and a pivot moved to the middle
   // of its round base can make that the back of its gunhouse.
   const withPivots = (kind, spec) => {
-    const p = cfg.pivots && cfg.pivots[kind], r = cfg.rests && cfg.rests[kind];
+    // Over both: the middles of the rings build/ring-audit.mjs measured (build/ring-seats.json, by data file).
+    const rung = RING_SEATS[String(cfg.out).replace(/^.*\/|\.data\.js$/g, '')]?.[kind], given = cfg.pivots && cfg.pivots[kind];
+    const p = rung ? rung.map((v, i) => v || given?.[i] || null) : given, r = cfg.rests && cfg.rests[kind];
     if (!spec || (!p && !r)) return spec;
     const own = spec.pivots || [], ownR = spec.rests || [];
     return { ...spec, ...(p ? { pivots: p.map((v, i) => v || own[i] || null) } : {}),

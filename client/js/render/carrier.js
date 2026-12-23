@@ -273,7 +273,18 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const deck = new THREE.Mesh(geo, materials().deck);
     deck.userData.deck = true;
     g.add(deck);
+    // And its underside: drawn from above only, the sky showed through her
+    // deck's edges to anyone low down beside her.
+    const under = new THREE.Mesh(geo, underMat());
+    under.position.y = -0.03;
+    g.add(under);
     return deck;
+  }
+  let underCache = null;
+  /** Her flight deck from below: dark steel. */
+  function underMat() {
+    if (!underCache) underCache = new THREE.MeshLambertMaterial({ color: P.steelDark ?? 0x2b3036, side: THREE.BackSide });
+    return underCache;
   }
   /** A broken white centreline, and her arrester wires across her after end. */
   function deckMarks(g) {
@@ -523,7 +534,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
 
   // ------------------------------------------------------ her armour ----
   function armour(g) {
-    const inside = (o) => { if (o) o.userData.inside = true; return o; };
+    const inside = (o) => { if (o) o.userData.inside = o.userData.held = true; return o; };
     // Inside the narrower of her two sides: her half-breadth is the wider
     // one's, and where a sponson or gallery makes her wider to one side (the
     // Shinano's port side amidships, 1.6 m) the belt came out through the
