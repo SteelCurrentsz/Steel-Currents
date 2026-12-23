@@ -56,13 +56,15 @@ export function soyuzMaterials() {
   const plate = (SL && SL.steel) || steelMap();
   const planks = (SL && SL.wood) || woodMap();
   mats = {
+    // Every plate is seen from both sides, as on krissShip's ships: drawn from
+    // the front only, a plate went missing whenever it was seen from behind.
     plating: new THREE.MeshPhongMaterial({
       vertexColors: true, map: plate, specularMap: plate,
-      specular: 0x3a4148, shininess: 30,
+      specular: 0x3a4148, shininess: 30, side: THREE.DoubleSide,
     }),
     deck: new THREE.MeshPhongMaterial({
       vertexColors: true, map: planks, specularMap: planks,
-      specular: 0x16181c, shininess: 5,
+      specular: 0x16181c, shininess: 5, side: THREE.DoubleSide,
     }),
     // What the model drew as single sheets, seen from both sides; and every
     // one of her guns, whose shields are the same.
