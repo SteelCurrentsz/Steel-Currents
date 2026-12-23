@@ -26,7 +26,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { NUKE, MAX_BURSTS } from '../../../shared/nuke.js';
 import {
-  WAVES, AMP_SCALE, waveTerms, waveScales, seaSample, seaAttitude,
+  WAVES, AMP_SCALE, LEAN, PEAK, waveTerms, waveScales, waveDraw, seaSample, seaAttitude,
 } from '../../../shared/sea.js';
 import { SeaFFT, seaNoise, bakeSeaNoise, windOf, SEA_WIND, CALM } from './seafft.js';
 
@@ -72,10 +72,12 @@ export const WAVE_GLSL = /* glsl */`
 uniform float uTime;
 uniform float uAmp;
 uniform float uSteep;
+uniform float uSwellRms;        // how high it runs, root mean square
 
 const int NWAVE = ${WAVES.length};
+const float LEAN = ${LEAN.toFixed(4)};    // how far a crest leans the way it runs (shared/sea.js)
 uniform vec4 uWave[NWAVE];      // xy = direction, z = wavenumber, w = amplitude
-uniform vec3 uWaveB[NWAVE];     // x = angular speed, y = steepness, z = starting phase
+uniform vec3 uWaveB[NWAVE];     // x = angular speed, y = how hard it is drawn up sharp, z = starting phase
 
 // gap is how far apart the points it is being asked for are: a wave the mesh
 // has not got three points to is left out of it, or what is drawn is not the
@@ -91,15 +93,28 @@ vec3 gerstner(vec2 p, float gap, out vec3 nrm, out float fold) {
     float k = uWave[i].z;
     float a = uWave[i].w * uAmp;
     float w = uWaveB[i].x;
-    float q = uWaveB[i].y * uSteep / max(k * a * float(NWAVE), 1e-4);
-    a *= 1.0 - smoothstep(0.17, 0.36, gap * k * 0.15915494);
+    // Its sideways throw, which is the same however high it stands.
+    float t = uWaveB[i].y * (0.7 + 0.3 * uSteep) / k;
+    float keep = 1.0 - smoothstep(0.17, 0.36, gap * k * 0.15915494);
+    if (keep <= 0.0) continue;
+    t *= keep * a / max(a, 1e-4 / k);
+    a *= keep;
     float ph = k * dot(d, p) - w * uTime + uWaveB[i].z;
     float c = cos(ph);
     float s = sin(ph);
-    disp += vec3(q * a * d.x * c, a * s, q * a * d.y * c);
+    float th = t * (c + LEAN * s);
+    disp += vec3(d.x * th, a * s, d.y * th);
     float wa = k * a;
-    ddx += vec3(-q * wa * d.x * d.x * s, wa * d.x * c, -q * wa * d.x * d.y * s);
-    ddz += vec3(-q * wa * d.x * d.y * s, wa * d.y * c, -q * wa * d.y * d.y * s);
+    float sq = t * k * (s - LEAN * c);
+    ddx += vec3(-sq * d.x * d.x, wa * d.x * c, -sq * d.x * d.y);
+    ddz += vec3(-sq * d.x * d.y, wa * d.y * c, -sq * d.y * d.y);
+  }
+  // The crests stood up and the troughs filled, as shared/sea.js has it.
+  if (uSwellRms > 1e-6) {
+    float up = 1.0 + ${(2 * PEAK).toFixed(4)} * disp.y / uSwellRms;
+    disp.y += ${PEAK.toFixed(4)} * (disp.y * disp.y / uSwellRms - uSwellRms);
+    ddx.y *= up;
+    ddz.y *= up;
   }
   nrm = normalize(cross(ddz, ddx));
   // The determinant of the horizontal part: it goes to nothing where the crest
@@ -264,7 +279,7 @@ vec3 oilAt(vec2 p) {
  * drawn inside her at all. Against her it is held down to just under her deck
  * edge: a wave that would have gone over her meets her side and stops there,
  * and what it would have put on her deck is thrown up the side as spray
- * instead (see breakers.js). Where it is being held off her, it is white.
+ * instead (see breakers.js). Where it is being held off her in a gale, it is white.
  */
 export const MAX_HULLS = 8;
 /** Stations along each hull in the plan, stem to stern. */
@@ -404,7 +419,15 @@ void main() {
   vec4 wp = vec4(uFan.x + sin(an) * r, 0.0, uFan.y + cos(an) * r, 1.0);
   float gap = max(r * uRing.y * ${RING_P.toFixed(2)} * pow(max(t, 1e-3), ${(RING_P - 1).toFixed(2)}) / uRing.z,
                   2.0 * wide * r / uSectors);
-  vP = wp.xz;
+  vec2 p0 = wp.xz;
+  // Where the swell carries this water to. The wind sea is laid on the water
+  // there, most of it, and not on the water at rest: at rest, a storm crest
+  // squeezed every wave and thread of foam on it together, and its face came
+  // out combed into long lines like hair.
+  vec3 nrm;
+  float fold;
+  vec3 d = gerstner(p0, gap, nrm, fold);
+  vP = p0 + d.xz * 0.85;
   // The wind does not blow evenly. It comes in gusts a few hundred metres
   // across that roughen the patch of sea they are crossing and leave the water
   // either side of them smoother -- which is why a real sea seen from a height
@@ -420,9 +443,6 @@ void main() {
   vSlow.y = slowNoise(vP * 0.0061 + 3.7, gap * 0.0061);
 #endif
 
-  vec3 nrm;
-  float fold;
-  vec3 d = gerstner(wp.xz, gap, nrm, fold);
   // The wind sea on top of it, as much of it as the mesh is fine enough for
   // here: its mip levels are its own average, and the average of a wave is
   // nothing at all.
@@ -473,6 +493,7 @@ ${SEA_GLSL}
 uniform float uCrest;
 uniform float uChop;       // how much of the wind sea's slope is on the water
 uniform float uCaps;       // how much of the sea is breaking
+uniform float uBreak;      // how readily the big seas break
 uniform float uStreaks;    // and how much a gale has combed out into lanes of foam
 uniform vec2 uWindDir;
 uniform float uRipple;     // the mean squared slope of the smallest patch
@@ -505,6 +526,7 @@ varying vec2 vSlow;        // the gusts, and which look at a patch is on top: to
 // looks are in branches, where a derivative cannot be asked for.
 float gPx = 0.1;
 float gSee = 0.1;     // the same, leaning to the pixel's long way over the water
+float gFoam = 0.1;    // and leaning further, for foam: black and white, it is the first to sparkle
 // The noise (see NOISE_FRAG in seafft.js), at \`p\`, which is the sea's metres
 // times \`s\`. It is in the tile already averaged, so it never sparkles.
 float ns(vec2 p, float s) {
@@ -513,7 +535,7 @@ float ns(vec2 p, float s) {
 // The foam tile, laid \`m\` metres to a tile: x the noise, y the net of
 // threads, z bubbles, w soft.
 vec4 tile(vec2 p, float m) {
-  return textureLod(uNoise, p / m, log2(max(gPx * 512.0 / m, 1.0)));
+  return textureLod(uNoise, p / m, log2(max(gFoam * 512.0 / m, 1.0)));
 }
 /**
  * Foam: how much of this pixel is white, where \`d\` of the water round it is.
@@ -669,12 +691,11 @@ uniform vec4 uHullWay[MAX_HULLS];   // her waterline's after and fore ends (z), 
 // away from -- her forefoot lifted clear on a crest, her stern out over a
 // trough -- there is none.
 //
-// w: the white water against her plating itself, laid along her real
-// waterline wherever she is in the sea and making way, so the wake meets her
-// side and her transom with no gap whatever her lines and the wake's own
-// idea of her shape make of it.
-vec4 hullWake(vec3 p) {
-  vec4 o = vec4(0.0, 0.0, 1.0, 0.0);
+// There is no white water laid along her side here. There was, a strip of it
+// against her plating from stem to quarter whatever she was doing, and it read
+// as a line drawn round her (taken off at the owner's asking, 23 Dec 2026).
+vec3 hullWake(vec3 p) {
+  vec3 o = vec3(0.0, 0.0, 1.0);
   for (int i = 0; i < MAX_HULLS; i++) {
     if (float(i) >= uHullCount) break;
     vec4 at = uHullAt[i];
@@ -707,15 +728,6 @@ vec4 hullWake(vec3 p) {
     float wet = smoothstep(under - 0.5, under + 0.4, lp.y);
     float close = 1.0 - smoothstep(B * 0.25, B * 0.7, offW);
     o.z = min(o.z, mix(1.0, wet, close * s));
-    // Against her side. Wider at her bow, where she throws the sea off, than
-    // aft; and under her counter the boil of her screws.
-    float along = clamp((lp.z - way.x) / max(way.y - way.x, 1.0), 0.0, 1.0);
-    float band = (0.8 + 0.07 * B) * mix(1.0, 1.7, smoothstep(0.55, 1.0, along))
-               * (lp.z < way.x ? 1.5 : 1.0);
-    float drive = smoothstep(0.8, 6.0, way.z);
-    float hug = (1.0 - smoothstep(band * 0.3, band, offW)) * mix(0.7, 1.0, along)
-              * drive * wet * s * (1.0 - drowned);
-    o.w = max(o.w, hug);
   }
   return o;
 }
@@ -729,7 +741,9 @@ void main() {
   {
     vec2 dx = dFdx(q), dy = dFdy(q);
     gPx = sqrt(max(abs(dx.x * dy.y - dx.y * dy.x), 1e-7));
-    gSee = mix(gPx, max(length(dx), length(dy)), 0.20);
+    float gLong = max(length(dx), length(dy));
+    gSee = mix(gPx, gLong, 0.20);
+    gFoam = min(mix(gPx, gLong, 0.65), gPx * 4.0);
   }
 
   // ---- the wind sea --------------------------------------------------------
@@ -802,16 +816,8 @@ void main() {
   // is from the air, and it outlasts the foam on it by minutes.
   vec4 wk = wakeAt(q);
   float wk0 = wk.r + wk.g + wk.b + wk.a;
-  vec4 hidW = uHullCount > 0.0 ? hullWake(vWorld) : vec4(0.0, 0.0, 1.0, 0.0);
+  vec3 hidW = uHullCount > 0.0 ? hullWake(vWorld) : vec3(0.0, 0.0, 1.0);
   wk *= (1.0 - hidW.y) * hidW.z;
-  if (hidW.w > 0.0) {
-    // Broken water, not a painted ring: torn along her by the same kind of
-    // noise as the rest of her wake, and turning over as she goes.
-    float tear = ns(q * 0.21 + vec2(uTime * 0.35, -uTime * 0.2), 0.21);
-    float hugB = hidW.w * mix(0.40, 0.85, smoothstep(0.3, 0.7, tear));
-    wk.b = max(wk.b, hugB);
-    wk.a = max(wk.a, hidW.w * 0.7);
-  }
   float aer = clamp(wk.a, 0.0, 1.0);
   float wkB = clamp(wk.b, 0.0, 1.0);
   // And whether there is oil on this piece of water: the first thing oil does
@@ -832,7 +838,8 @@ void main() {
   // Knocked down where a ship has been through it, and all but gone under oil:
   // the film damps the ripple that makes water matt, so a slick lies glassy
   // while the sea round it goes on breaking.
-  float calm = (1.0 - 0.55 * max(aer, clamp(wkB * 1.4, 0.0, 1.0))) * (1.0 - 0.88 * oilCov) * gustK * uChop;
+  float calm = (1.0 - 0.55 * max(aer, clamp(wkB * 1.4, 0.0, 1.0))) * (1.0 - 0.88 * oilCov) * gustK * uChop
+             * (1.0 + 0.30 * clamp(vRide.x / max(uCrest, 0.05), -1.0, 1.0) * (1.0 - smoothstep(300.0, 1200.0, dcam)));
   vec2 S = (s0.xy + s1.xy + s2.xy) * calm;
   // What is too small for this pixel to show, as roughness: the squared slope
   // that was averaged with it, less what of it is still here to be seen, and
@@ -840,9 +847,9 @@ void main() {
   float rough = max(s0.z - dot(s0.xy, s0.xy), 0.0) + max(s1.z - dot(s1.xy, s1.xy), 0.0)
               + max(s2.z - dot(s2.xy, s2.xy), 0.0);
   rough = (rough + 0.0035) * calm * calm + 0.0012;
-  // The swell. Eight long trains are what a ship rides and what is seen from
+  // The swell. The long trains are what a ship rides and what is seen from
   // her deck. From a height, or far across the water, real swell is only the
-  // faintest undulation under the texture of the wind sea, and eight of
+  // faintest undulation under the texture of the wind sea, and a handful of
   // anything line up into stripes: there it is let go of.
   float hgt = max(cameraPosition.y - vWorld.y, 0.0);
   float aloft = max(smoothstep(45.0, 420.0, hgt), smoothstep(350.0, 1700.0, dcam));
@@ -868,7 +875,7 @@ void main() {
     // drifting. The same four looks, so it costs nothing.
     vec2 aGrad = vec2(wxp.a - wxm.a, wzp.a - wzm.a) + vec2(wxp.b - wxm.b, wzp.b - wzm.b) * 0.5;
     float aGl = length(aGrad);
-    wFlow = -aGrad / max(aGl, 1e-4) * smoothstep(0.004, 0.04, aGl);
+    wFlow = -aGrad / max(aGl, 1e-4) * smoothstep(0.01, 0.22, aGl);
   }
 
   // ---- foam, as shape ----------------------------------------------------------
@@ -884,26 +891,47 @@ void main() {
   float capD = max(s0.w * 0.62 - 0.30, 0.0);
 #endif
   capD *= uCaps * mix(0.35, 1.3, smoothstep(0.34, 0.60, gust));
+  // And the big seas themselves, breaking: where the swell has drawn itself up
+  // so hard that its face is falling over, which is just ahead of the crest and
+  // only ever a short length of it. Torn along by the wind sea riding on it.
+  float brk = uBreak > 0.0 ? smoothstep(0.64 + 0.15 * uBreak, 0.38 + 0.12 * uBreak,
+                                         vRide.z - (gust - 0.47) * 0.5 - s0.w * 0.12) : 0.0;
+  // Gone by the height where the mesh carries the big seas only straight under
+  // the eye: past that they stood in a knot in the middle of the picture.
+  float near = 1.0 - smoothstep(900.0, 2300.0, dcam);
+  brk = min(brk * (0.7 + 1.6 * s0.w + 0.8 * s1.w), 1.0) * near;
   // On the shoulders of the swell sooner than in its hollows.
   capD *= mix(clamp(0.8 + 0.55 * vRide.x / max(uCrest, 0.05), 0.35, 1.5), 1.0, aloft);
   capD = 0.80 * (1.0 - exp(-capD * 1.5)) * clean;
   float capF = 0.0;
   vec4 capT = vec4(0.5);
-  if (capD > 0.012) {
+  if (capD > 0.012 || brk > 0.01) {
     capT = tile(vP + s1.xy * 3.0, 19.0);
     vec4 capU = tile(TURN * vP, 6.1);
     float net = capT.y * 0.68 + capU.y * 0.32;
-    capF = froth(capD, net, 1.0 - clamp(1.4 - gPx * 1.1, 0.0, 1.0));
+    capF = froth(capD, net, 1.0 - clamp(1.4 - gFoam * 1.1, 0.0, 1.0));
     capF *= mix(1.0, 0.62 + 0.55 * capU.z, nearK);
     // Far off a whitecap is a fleck the sea nearly swallows, not a snowflake.
     capF *= mix(1.0, 0.42, smoothstep(0.35, 2.4, gPx));
   }
+  // Broken water is heaps and holes at every size, so from further off it is a
+  // wider net it is torn by, and never a smooth pale smear.
+  if (brk > 0.01) {
+    float wideK = smoothstep(0.25, 0.9, gFoam);
+    float net = (wideK < 1.0 ? (capT.y * 0.68 + capT.z * 0.32) * (1.0 - wideK) : 0.0)
+              + (wideK > 0.0 ? (tile(vP + s0.xy * 6.0, 73.0).y * 0.6 + tile(TURN * vP, 31.0).y * 0.4) * wideK : 0.0);
+    capF = max(capF, froth(brk * 0.88, net, clamp(gFoam * 0.22 - 0.3, 0.0, 0.8)) * mix(0.95, 0.75, wideK) * clean);
+  }
   // A gale combs the foam out into lanes down the wind.
   if (uStreaks > 0.0 && gPx < 2.2) {
     vec2 ax = vec2(dot(vP, uWindDir), dot(vP, vec2(-uWindDir.y, uWindDir.x)));
-    float lane = tile(ax * vec2(0.13, 1.0) + s0.xy * 9.0, 61.0).y * 0.6 + tile(ax * vec2(0.22, 1.0) + 7.0, 23.0).y * 0.4;
-    float sd = uStreaks * mix(0.4, 1.2, smoothstep(0.3, 0.65, gust)) * (1.0 - smoothstep(0.5, 2.2, gPx));
-    capF = max(capF, froth(clamp(sd, 0.0, 0.6), lane, clamp(gPx * 0.5, 0.0, 1.0)) * 0.55 * clean);
+    // Torn threads, not brush strokes: long only by a few times their breadth,
+    // bent by the waves they lie on and broken by the net close to.
+    vec2 bend = (s0.xy + s1.xy) * 5.0;
+    vec4 l0 = tile(ax * vec2(0.24, 1.0) + bend, 43.0), l1 = tile(ax * vec2(0.42, 1.0) + bend * 0.5 + 7.0, 15.0);
+    float sd = uStreaks * mix(0.25, 1.25, smoothstep(0.3, 0.65, gust)) * (1.0 - smoothstep(0.5, 2.2, gPx));
+    float lane = l0.y * 0.52 + l1.y * 0.48;
+    capF = max(capF, froth(clamp(sd, 0.0, 0.6), lane, clamp(gFoam * 0.5, 0.0, 1.0)) * mix(0.55, 0.25 + 0.5 * l1.z, nearK) * clean);
   }
 
   // A ship's. The map says how much of the water is white; the net says where.
@@ -913,7 +941,12 @@ void main() {
   // gone: two copies of it slid along the flow on staggered clocks and faded
   // one into the other, so it moves without ever stretching.
   float wkF = 0.0, wkH = 0.5, wkL = 0.0;
-  if (wkB > 0.004 || vHeld > 0.004) {
+  // Where a wave stands against her deck edge and is held off it the water is
+  // white in a gale, where it is a sea breaking on her. In anything less it is
+  // left as it is: it was a pale ring that came and went round every ship,
+  // lying still too. (The owner's asking, 23 Dec 2026.)
+  float dash = vHeld * smoothstep(0.35, 0.9, uBreak);
+  if (wkB > 0.004 || dash > 0.004) {
     vec2 st = vec2(ns(q * 0.045 + 3.1 + uTime * 0.01, 0.045), ns(q * 0.045 - 7.7 - uTime * 0.012, 0.045)) - 0.47;
     vec2 qw = q + st * 11.0;
     float ph0 = fract(uTime / 9.0), ph1 = fract(uTime / 9.0 + 0.5);
@@ -926,7 +959,7 @@ void main() {
     // it is put back.
     float back = 1.0 + 0.32 * (1.0 - abs(mixK * 2.0 - 1.0));
     float net = 0.5 + ((n0.y * 0.62 + n1.y * 0.38) - 0.5) * back;
-    float far = 1.0 - clamp(1.35 - gPx * 0.8, 0.0, 1.0);
+    float far = 1.0 - clamp(1.35 - gFoam * 0.8, 0.0, 1.0);
     wkF = froth(clamp(wkB * 1.04, 0.0, 1.0), net, far) * clamp(1.0 - dcam / 9000.0, 0.0, 1.0);
     // Bubbles, close to: froth with the water showing through it.
     wkF *= mix(1.0, 0.55 + 0.62 * n1.z, nearK * (1.0 - wkB * 0.5));
@@ -940,7 +973,7 @@ void main() {
     }
     // And the water a hull is holding off, which has just struck her side and
     // come apart against it.
-    if (vHeld > 0.004) wkF = max(wkF, froth(vHeld * 0.62, net, far) * 0.8);
+    if (dash > 0.004) wkF = max(wkF, froth(dash * 0.62, net, far) * 0.8);
     wkF *= clean;
   }
   float white01 = max(capF, wkF);
@@ -964,7 +997,7 @@ void main() {
   // nearly everything. What does come back has been a little way through a
   // wave, and it comes back green, because sea water takes the red out first:
   // from the thin tops of the waves, most of all with the sun behind them.
-  float top = clamp((vRide.y * 1.6 + vRide.x * 0.35 * (1.0 - aloft)) / max(uCrest, 0.12), -1.0, 1.6);
+  float top = clamp((vRide.y * 1.6 * near + vRide.x * 0.35 * (1.0 - aloft)) / max(uCrest, 0.12), -1.0, 1.6);
   float away = max(dot(v, -vec3(l.x, l.y * 0.35, l.z)), 0.0);
   float thin = away * away * max(0.5 - 0.5 * dot(l, n), 0.0);
   float backlit = thin * thin;
@@ -1321,11 +1354,12 @@ export class Ocean {
     // The wave train, precomputed into the form the shader wants.
     const wave = [];
     const waveB = [];
-    for (const w of WAVES) {
+    const draw = waveDraw(waveScales(0));
+    for (const [i, w] of WAVES.entries()) {
       const k = (Math.PI * 2) / w.len;
       const len = Math.hypot(w.dir[0], w.dir[1]);
       wave.push(new THREE.Vector4(w.dir[0] / len, w.dir[1] / len, k, w.amp));
-      waveB.push(new THREE.Vector3(Math.sqrt(G * k), w.steep, w.phase || 0));
+      waveB.push(new THREE.Vector3(Math.sqrt(G * k), draw[i], w.phase || 0));
     }
 
     this.hullPlan = hullPlanTexture();
@@ -1348,6 +1382,7 @@ export class Ocean {
         uAmp: { value: p.amp },
         uCrest: { value: p.amp },
         uSteep: { value: 1 },
+        uSwellRms: { value: 1 },
         uChop: { value: 1 },
         uFade: { value: size * 0.34 },
         uFan: { value: new THREE.Vector4(0, 0, 0, Math.PI) },
@@ -1363,6 +1398,7 @@ export class Ocean {
         uSlope2: { value: CALM },
         uLiftK: { value: 1 },
         uCaps: { value: 1 },
+        uBreak: { value: 0 },
         uStreaks: { value: 0 },
         uRipple: { value: 0.02 },
         uWindDir: { value: new THREE.Vector2(SEA_WIND[0], SEA_WIND[1]) },
@@ -1493,10 +1529,12 @@ export class Ocean {
     if (u.uHoldLeak) u.uHoldLeak.value = this.short ? 0.95 : 0.6;
     const scale = waveScales(this.short);
     u.uWave.value.forEach((w, i) => { w.w = WAVES[i].amp * scale[i]; });
+    if (u.uWaveB) { const draw = waveDraw(scale); u.uWaveB.value.forEach((w, i) => { w.y = draw[i]; }); }
     // The crests whiten at the same share of the sea's height whatever is
     // building it, and a storm's a little sooner: a gale is white all over.
     const was = Math.hypot(...WAVES.map((w) => w.amp));
     const now = Math.hypot(...WAVES.map((w, i) => w.amp * scale[i]));
+    if (u.uSwellRms) u.uSwellRms.value = u.uAmp.value * now / Math.SQRT2;
     if (u.uCrest) u.uCrest.value = u.uAmp.value * (now / was) * (this.short ? 0.9 : 1);
     // The wind sea is whatever a wind that raised this swell would raise with
     // it, down to the ripples; and how much of it is breaking goes up with the
@@ -1505,6 +1543,8 @@ export class Ocean {
     this.fft?.setWind(U);
     u.uChop.value = 1.12;
     if (u.uCaps) u.uCaps.value = Math.min(1.5, Math.max(0, (U - 3.5) / 7));
+    // The big seas break from a fresh gale up, and in a calm never.
+    if (u.uBreak) u.uBreak.value = Math.min(1.25, Math.max(0, (U - 11) / 7));
     // Lanes of foam down the wind: none in any ordinary sea, and a gale's sea
     // streaked with them.
     if (u.uStreaks) u.uStreaks.value = Math.min(0.42, Math.max(0, (U - 14.5) * 0.06));

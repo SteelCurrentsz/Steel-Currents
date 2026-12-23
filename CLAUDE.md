@@ -126,11 +126,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 ## Sea (all modes)
 
 - The wave train is `WAVES` in `shared/sea.js`, mirrored by `WAVE_GLSL` in
-  `render/ocean.js` (a test checks they agree). Each wave has its own starting
-  `phase`. Extra short Gerstner waves were tried and failed "the sea never
-  leaves the hull" for small ships, so everything shorter than the swell is
-  the client's own and no ship rides it (22 Dec 2026, owner's asking: film
-  quality, a wartime look, no stripes from a height).
+  `render/ocean.js` (a test checks they agree): 24 waves, eight bands of three
+  (23 Dec 2026, owner's asking: eight waves were "symmetrical hills"). Crests
+  lean the way they run (`LEAN`), are drawn up sharp (`SHARP`, `waveDraw`) and
+  stand higher than the troughs are deep (`PEAK`); a test measures all three.
+  Raise `SHARP` past ~0.2 and the sea climbs small ships' sides or folds.
+  How ships ride is judged over four headings: one heading is luck. Extra short
+  Gerstner waves were tried and failed "the sea never leaves the hull", so
+  everything shorter than the swell is the client's own and no ship rides it
+  (22 Dec 2026, owner's asking: film quality, a wartime look, no stripes from a
+  height). `uBreak` (nothing under 11 m/s of wind) breaks the big crests white.
 - `render/seafft.js` (`SeaFFT`): the wind sea, a JONSWAP spectrum summed by an
   FFT on the graphics card each frame, in three square patches (two in potato
   mode) of sizes no whole number apart (a test; 6:1 repeats). Per patch: `lift`
@@ -139,7 +144,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   even and doesn't shimmer. `Ocean.prepare(renderer)` must be called every
   frame before anything draws the sea. No half-float targets: flat maps, the
   swell alone.
-- **Stripes from a height** came from the eight swells: their crest colour and
+- **Stripes from a height** came from the swells: their crest colour and
   slope light, and the mesh too coarse for them. Never colour the water by the
   swell's height; its slope light goes with `aloft`, and `gerstner(p, gap)`
   drops a wave the mesh can't carry.
@@ -160,6 +165,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   steaming: `?time=&wx=&sea=&q=&ships=&speed=&turn=`, then `__shot({...})`,
   `__time(n)`.
 
+- **The wake is an arrow** (23 Dec 2026, owner's asking): two arms off her stem
+  (`ARM_K`, 13 deg, inside Kelvin's 19.5), a second small V off her quarter and
+  the trail astern. Nothing white ahead of her stem, along her side between the
+  arms, or round her when she lies still: the old strip (`hug`), the cushion
+  ahead of her and the pale ring where the sea is held off her deck are gone
+  (`dash` in ocean.js: gales only). Don't bring them back. `Wake.fit` tells it
+  her real waterline's ends and breadth (from breakers.js). A ship with no way
+  on throws no bow spray in an ordinary sea (`watchBow`).
 - Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
   stopped, going astern, sinking or lifted lays no new track and what she laid
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade
@@ -169,18 +182,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   a dark band between her and her wake) and close round a ship whose deck is
   under the sea (`hullWake` in ocean.js). The hull plan's second row
   (`wetRows`: waterline half-breadth, the median of readings, and her
-  underside per station; `wz0/wz1`, `wetBeam`) lays a band of white water
-  on her real waterline while she makes way (`uHullWay`, her way ahead from
-  `Breakers.update`), keeps her wake off any part of her the sea has fallen
+  underside per station; `wz0/wz1`, `wetBeam`) keeps her wake off any part of her the sea has fallen
   away from (bow or stern lifted on a wave), and stops `inHull` cutting the
   sea away under a lifted end (that was the void under her bow/stern). Spray (`breakers.js`) is thrown only off her bow (forward
   ~third) while she drives forward into a sea, or when her bow slams; a sea
   striking her side or quarter throws none, nor does green water on deck.
 - The wake map's near patch (2 m a texel) goes out to the ship nearest the
   middle of the view when she is past it (`WakeField.focus`: scope, gun
-  sight), else she fell in the 16 m far patch and her side foam was a blot.
-  A solid white strip hugs her plating stem to quarter (`hug` in the strip's
-  shader). While frames come under 25 ms the near patch is drawn every other
+  sight), else she fell in the 16 m far patch and her bow wave was a blot.
+  While frames come under 25 ms the near patch is drawn every other
   frame and the far every fourth.
 
 ## Explosions (22 Dec 2026, owner's asking: war film, never cartoonish)
