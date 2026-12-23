@@ -3668,9 +3668,9 @@ function zero(g, x, y, z, ry, folded = false, opts = {}) {
  * brakes under the wing rather than on the trailing edge.
  */
 function suisei(g, x, y, z, ry, folded = false, opts = {}) {
-  // The owner's sculpt of her, spread to fly or ranged on a deck; struck
-  // below with her wings folded she is still the one built here, as the
-  // Zero is.
+  // The model made of her in Blender (suiseiModel.js), spread to fly or ranged
+  // on a deck; struck below with her wings folded she is still the one built
+  // here, as the Zero is.
   if (!folded && !opts.primitive) {
     const p = suiseiModel({ lod: !!opts.lod });
     p.position.set(x, y, z);

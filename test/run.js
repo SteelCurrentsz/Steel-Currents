@@ -15946,8 +15946,8 @@ check('a bomber carries her weapon, and it comes out of her when she drops', () 
     // Two doors and the fish inside them, her ball turret, and her legs,
     // which come down on the approach.
     avenger: ['prop', 'bayPort', 'bayStbd', 'store', 'gun', 'gearL', 'gearR', 'gearT'],
-    // The Suisei is the one dive bomber of the four with an internal bay --
-    // and, being the owner's sculpt, her legs and her gunner's gun move too.
+    // The Suisei is the one dive bomber of the four with an internal bay, and
+    // her legs and her gunner's gun move too.
     suisei: ['prop', 'bayPort', 'bayStbd', 'store', 'gun', 'gearL', 'gearR', 'gearT'],
     // A Dauntless has no bay: a bomb let go from the belly of a machine
     // standing on her nose goes through her own airscrew, so it swings clear
@@ -15959,8 +15959,9 @@ check('a bomber carries her weapon, and it comes out of her when she drops', () 
     b5n: ['prop', 'store', 'gun', 'gearL', 'gearR', 'gearT'],
   };
   for (const [kind, names] of Object.entries(want)) {
-    // Her dive brakes are a check of their own; see the one on her wings.
-    const parts = (models[kind].parts || []).filter((q) => !q.brake).map((q) => q.name).sort();
+    // Her dive brakes are a check of their own; see the one on her wings. And
+    // a wheel well does not move: it is only there while the leg is out of it.
+    const parts = (models[kind].parts || []).filter((q) => !q.brake && !q.well).map((q) => q.name).sort();
     assert.deepEqual(parts, [...names].sort(),
       `the ${kind} has moving parts ${parts.join(', ') || '(none)'}`);
     for (const q of models[kind].parts) {
@@ -15970,7 +15971,7 @@ check('a bomber carries her weapon, and it comes out of her when she drops', () 
         `the ${kind}'s ${q.name} has no hinge`);
       // A door swings, the weapon falls away, the airscrew turns. Nothing
       // registered as a moving part may be inert.
-      assert.ok(q.open !== 0 || q.fall || q.spin || q.turret,
+      assert.ok(q.open !== 0 || q.fall || q.spin || q.turret || q.well,
         `the ${kind}'s ${q.name} cannot move`);
     }
   }
@@ -31477,7 +31478,7 @@ check('a dive bomber has brakes on her wings that open, and go with the wing', (
   assert.ok(count({ brake: 1 }, CUT.wingInR) < all, 'a brake flew on without its wing');
 });
 
-check('the Suisei is the owner\'s sculpt, with her legs, her bay, her bomb and her gun', () => {
+check('the Suisei has her legs, her bay, her bomb, her gun and her brakes', () => {
   const geos = suiseiGeometries();
   for (const k of [...SUISEI_SEGS, ...SUISEI_PARTS, 'lod']) {
     assert.ok(geos[k] && geos[k].index.count > 0, `she has no ${k}`);
@@ -31505,6 +31506,27 @@ check('the Suisei is the owner\'s sculpt, with her legs, her bay, her bomb and h
   for (const k of ['prop', 'bayPort', 'bayStbd', 'store', 'gun', 'gearL', 'gearR', 'gearT']) {
     assert.ok(m.parts.some((q) => q.name === k), `her ${k} does not move`);
   }
+  // She is the size she was: 11.5 m across, 10.2 m long, on her wheels.
+  const box = new THREE.Box3();
+  for (const k of SUISEI_SEGS) { geos[k].computeBoundingBox(); box.union(geos[k].boundingBox); }
+  assert.ok(Math.abs(box.max.x - box.min.x - 11.5) < 0.06, `she spans ${(box.max.x - box.min.x).toFixed(2)} m`);
+  // Her panels meet: where a wing comes away, both sides have the same points.
+  const rim = (k, x) => {
+    const p = geos[k].attributes.position, out = new Set();
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getX(i) - x) < 0.0006) out.add([p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1000)).join());
+    }
+    return [...out].sort();
+  };
+  for (const [a, b, x] of [['body', 'wingInR', SUISEI.breaks.wingInR[0]], ['body', 'wingInL', SUISEI.breaks.wingInL[0]],
+    ['wingInR', 'wingOutR', SUISEI.breaks.wingOutR[0]], ['wingInL', 'wingOutL', SUISEI.breaks.wingOutL[0]]]) {
+    const A = rim(a, x), B = rim(b, x);
+    assert.ok(A.length > 20, `no edge at ${x}`);
+    assert.deepEqual(A, B, `the ${a} and the ${b} do not meet`);
+  }
+  // And she is no heavier than the Val she is built like.
+  const tris = [...SUISEI_SEGS, ...SUISEI_PARTS].reduce((n, k) => n + geos[k].index.count / 3, 0);
+  assert.ok(tris < 40000 && geos.lod.index.count / 3 < 6000, `she is drawn with ${tris} triangles`);
 });
 
 check('a bomb leaves the rack it hung on, at her speed, and arrives where it was sent', () => {

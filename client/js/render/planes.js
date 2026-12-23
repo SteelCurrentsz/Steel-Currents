@@ -28,7 +28,7 @@ import {
   ZERO, ZERO_SEGS, zeroGeometries, zeroMaterial, zeroSegOf,
 } from './zeroModel.js';
 import {
-  SUISEI, SUISEI_SEGS, suiseiGeometries, suiseiMaterial, suiseiSegOf, suiseiRest, suiseiHinge,
+  SUISEI, SUISEI_SEGS, SUISEI_WELLS, suiseiGeometries, suiseiMaterial, suiseiSegOf, suiseiRest, suiseiHinge,
 } from './suiseiModel.js';
 import {
   B5N, B5N_SEGS, b5nGeometries, b5nMaterial, b5nSegOf, b5nRest, b5nHinge,
@@ -760,9 +760,9 @@ function zeroFlightModel() {
 }
 
 /**
- * The Suisei: the owner's sculpt, in her pieces, with everything of her that
- * moves on its own hinge -- her airscrew, her bomb doors, the bomb on its
- * crutch, the gunner's gun and her three legs.
+ * The Suisei, in her pieces, with everything of her that moves on its own
+ * hinge -- her airscrew, her bomb doors, the bomb on its crutch, the gunner's
+ * gun, her three legs (and the wells they leave open) and her dive brakes.
  */
 function suiseiFlightModel() {
   const geos = suiseiGeometries();
@@ -788,16 +788,27 @@ function suiseiFlightModel() {
   for (const k of ['gearL', 'gearR', 'gearT']) {
     const spec = SUISEI[k];
     parts.push({
-      name: k, axis: spec.axis, open: spec.up, gear: true, tuck: spec.tuck || 0,
-      slide: spec.slide || 0,
+      name: k, axis: spec.axis, axisV: new THREE.Vector3().fromArray(spec.dir).normalize(), open: spec.up, gear: true,
       at: at(k), rot: suiseiRest(k), geo: geos[k], mats: [mat],
     });
   }
-  const br = BRAKES.suisei;
-  parts.push(...brakeParts(geos, br.panels, br.plates, brakeMaterial(br.color)));
+  for (const k of SUISEI_WELLS) {
+    parts.push({ name: k, seg: k === 'wellL' ? 'wingInL' : 'wingInR', well: true, gear: true, axis: 'z', open: 0,
+      at: new THREE.Vector3(), rot: new THREE.Quaternion(), geo: geos[k], mats: [mat] });
+  }
+  for (const [k, seg] of [['brakeL', 'wingInL'], ['brakeR', 'wingInR']]) {
+    const spec = SUISEI[k];
+    const pivot = new THREE.Vector3().fromArray(spec.at);
+    const geo = geos[k].clone();
+    geo.translate(-pivot.x, -pivot.y, -pivot.z);
+    parts.push({
+      name: k, seg, brake: true, always: true, axis: 'x', axisV: new THREE.Vector3().fromArray(spec.axis).normalize(),
+      open: spec.open, at: pivot, rot: new THREE.Quaternion(), geo, mats: [mat],
+    });
+  }
   const segOf = suiseiSegOf;
   segOf.breaks = SUISEI.breaks;
-  return { segs, parts, probe, segOf, cy: 1.3, geo: probe, mats: [mat] };
+  return { segs, parts, probe, segOf, cy: SUISEI.cy, geo: probe, mats: [mat] };
 }
 
 /**
@@ -983,11 +994,6 @@ const BRAKES = {
       { side: 'lo', a: 0.02, b: 0.24, h: 0.24, open: -1.05 },
       { side: 'hi', a: 0.02, b: 0.24, h: 0.24, open: 1.05, color: 0x55687e },
     ],
-  },
-  suisei: {
-    color: 0xa3a596,
-    panels: [{ seg: 'wingIn', x: [1.0, 3.1] }, { seg: 'wingOut', x: [3.45, 4.4] }],
-    plates: [{ side: 'lo', a: 0.30, b: 0.46, h: 0.30, open: 1.35 }],
   },
 };
 

@@ -1,3 +1,7 @@
+// OUT OF USE since 23 Dec 2026: the game flies the Suisei made in Blender now
+// (build/suisei/, packed by build/suisei-pack.mjs). Running this would write the
+// old sculpt over her.
+//
 // The owner's D4Y Suisei, from the glb it came as to the pieces the game flies.
 //
 //   node build/suisei-source.mjs    ->  client/js/render/suiseiModel.data.js

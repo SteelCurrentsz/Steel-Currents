@@ -553,6 +553,24 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   a moment in sculptKit's material (paintedMaterial or texturedMaterial),
   then `build/sculptshot.html?kit=<planekit builder>&args=[false,{}]`.
 
+## D4Y Suisei made in Blender (23 Dec 2026, owner's asking)
+
+- She is a model made for the game, built like the Val: `build/suisei/`
+  (`shape.py` her lines, `build.py` her pieces, `paint.py` her 2048 skin,
+  `model.py` bake and export, `look.py` a grey look with wrong-way faces in
+  magenta; README there says what is measured and what is worked out).
+  `python build/suisei/model.py <dir> [--glb assets/models/D4Y-Suisei-blender.glb]`
+  (needs `pip install bpy pillow`, 40 s), then `node build/suisei-pack.mjs <dir>`
+  writes `suiseiModel.data.js`. `suisei-source.mjs` (the old sculpt) is out of use.
+- `x1:` pieces packed with `fine` (flag 2) keep their picture coordinates to
+  1/16384, for a skin that fills one atlas.
+- Her legs swing about `dir`, not a plain axis; `wellL`/`wellR` are her wheel
+  wells, drawn while the legs are out (`well: true` parts). Her brakes are parts
+  hung on her inner panels (`brakeL/R`), welded in on a deck (`deckInL/R`).
+- The caps where her pieces part are dark: primer showed as specks along the
+  joints. Her supercharger intake (port only) is left out of the shading bake,
+  as both sides share one picture.
+
 ## Heavy bombers: bays, sticks, insides (Dec 2026)
 
 - Bay doors open on every machine of a formation and the bombs fall out of

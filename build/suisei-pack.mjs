@@ -1,0 +1,43 @@
+// The Suisei made in Blender (build/suisei/), into the game's data:
+//
+//   python build/suisei/model.py <work dir>      (Blender as a module: pip install bpy pillow)
+//   node build/suisei-pack.mjs <work dir>
+//
+// Corners that agree are one point; her skin goes in as a JPEG. Writes
+// client/js/render/suiseiModel.data.js.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { packTextured } from './plane-sculpt.mjs';
+
+const dir = process.argv[2];
+const { meta, pieces } = JSON.parse(readFileSync(`${dir}/suisei-pieces.json`, 'utf8'));
+const out = {};
+let tris = 0, points = 0;
+for (const [name, s] of Object.entries(pieces)) {
+  const at = new Map(), pc = { P: [], N: [], U: [], G: [], K: [], T: [], fine: true };
+  const index = s.G.map((g, i) => {
+    const p = s.P[i], n = s.N[i], u = s.K[i] === 255 ? [0, 0] : s.U[i];
+    const key = [...p.map((v) => Math.round(v * 1000)), ...n.map((v) => Math.round(v * 40)), ...u.map((v) => Math.round(v * 16384)), g, s.K[i]].join();
+    let k = at.get(key);
+    if (k === undefined) {
+      k = at.size; at.set(key, k);
+      pc.P.push(...p); pc.N.push(...n); pc.U.push(...u); pc.G.push(g); pc.K.push(s.K[i]);
+    }
+    return k;
+  });
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
+    const same = (x, y) => [0, 1, 2].every((q) => Math.round(pc.P[x * 3 + q] * 1000) === Math.round(pc.P[y * 3 + q] * 1000));
+    if (!same(a, b) && !same(b, c) && !same(c, a)) pc.T.push(a, b, c);
+  }
+  out[name] = packTextured(pc);
+  tris += pc.T.length / 3; points += at.size;
+}
+const jpg = readFileSync(`${dir}/suisei-skin.jpg`).toString('base64');
+const js = `// Written by build/suisei-pack.mjs off the model made in build/suisei/. Do not edit.
+export const SUISEI_PIECES = ${JSON.stringify(out)};
+export const SUISEI_META = ${JSON.stringify(meta)};
+export const SUISEI_ATLAS = {"tiles":[[0,0,1,1]],"flat":[],"colours":{}};
+export const SUISEI_TEXTURE = "data:image/jpeg;base64,${jpg}";
+`;
+writeFileSync(new URL('../client/js/render/suiseiModel.data.js', import.meta.url), js);
+console.log(`${tris} triangles, ${points} points, ${(js.length / 1024).toFixed(0)} KB (skin ${(jpg.length / 1024).toFixed(0)})`);
