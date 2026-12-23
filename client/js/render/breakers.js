@@ -802,6 +802,8 @@ export class Breakers {
         m: new THREE.Matrix4(), primed: false,
         px: 0, pz: 0, vx: 0, vz: 0, strength: 0, dist: 0,
       };
+      // And her wake is told where her cutwater is, which it springs from.
+      view.wake?.fit?.(plan.wz0, plan.wz1, plan.wetBeam);
     }
     this.watched.set(view, st);
     return st;
@@ -1048,7 +1050,10 @@ export class Breakers {
     if (st.bowCool > 0 || sub < -0.35 || st.bowRate < 0.6 || st.bowDry < 0.25) return;
     const speed = Math.hypot(st.vx, st.vz);
     const f = Math.min(1, smooth(0.6, 2.6, st.bowRate) * (0.5 + 0.5 * smooth(0.25, 1.6, st.bowDry))
-      * (0.6 + 0.4 * smooth(2, 12, speed)) * 1.3) * st.strength;
+      * (0.6 + 0.4 * smooth(2, 12, speed)) * 1.3) * st.strength
+      // A ship lying still in an ordinary sea only nods in it, and throws
+      // nothing. It takes way on her, or a storm to drop her into it.
+      * Math.max(smooth(1, 5, speed), smooth(3, 6, st.bowRate));
     st.bowDry = 0;
     st.bowCool = 1.0;
     if (f > 0.08) this.slam(st, f);

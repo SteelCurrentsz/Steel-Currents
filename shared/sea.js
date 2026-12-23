@@ -20,23 +20,67 @@ const G = 9.81;
 // The wave train. Wavelength in metres, amplitude as a fraction of the sea
 // state's, steepness, heading and where in its cycle it starts.
 //
-// The eight long waves of the sea, each starting at a phase of its own. In
-// step, every crest of every train lined up through the origin and the sea
-// laid the same lattice wherever you looked; out of step they meet in
-// different places, so crests build and fall away in groups. The short,
-// many-headed texture between them is the shader's (crossing chop in
-// render/ocean.js): more Gerstner waves under 240 m were tried and lift the
-// water at a ship's middle too far from her waterline for the small ships.
+// Twenty-four of them, in eight bands of three. It was one wave to a band, and
+// eight waves are eight sets of straight, endless ridges: where they cross they
+// heap the sea up into round hills, every one the like of the next. Three to a
+// band, a few per cent apart in length and fanned out round the wind, beat
+// against each other: crests come in groups, run a few hundred metres and die,
+// and no two are alike -- which is what a sea does. The energy in each band is
+// what it was, so ships ride it as hard as they did, but for the shortest three
+// bands: the wind sea on the screen carries most of those now, and sharpened
+// they stood up small ships' sides. The long ones keep near the wind and the short ones fan wider, as a real sea's do.
+//
+// The short, many-headed texture between them is the shader's (seafft.js).
 export const WAVES = [
-  { len: 452, amp: 0.810, steep: 0.55, dir: [0.860, 0.510], phase: 5.360 },
-  { len: 311, amp: 0.570, steep: 0.60, dir: [0.592, 0.806], phase: 1.302 },
-  { len: 227, amp: 0.440, steep: 0.64, dir: [1.000, -0.006], phase: 6.070 },
-  { len: 163, amp: 0.310, steep: 0.68, dir: [0.735, 0.678], phase: 0.842 },
-  { len: 118, amp: 0.230, steep: 0.72, dir: [0.960, -0.281], phase: 2.083 },
-  { len: 86, amp: 0.170, steep: 0.74, dir: [0.364, 0.931], phase: 5.117 },
-  { len: 61, amp: 0.115, steep: 0.78, dir: [0.972, 0.236], phase: 0.091 },
-  { len: 44, amp: 0.083, steep: 0.80, dir: [-0.029, 1.000], phase: 5.288 },
+  { len: 411.9, amp: 0.468, steep: 0.55, dir: [0.860, 0.510], phase: 2.398 },
+  { len: 448.9, amp: 0.524, steep: 0.55, dir: [0.761, 0.649], phase: 0.818 },
+  { len: 498.5, amp: 0.402, steep: 0.55, dir: [0.889, 0.457], phase: 4.545 },
+  { len: 285.6, amp: 0.329, steep: 0.60, dir: [0.578, 0.816], phase: 2.928 },
+  { len: 314.4, amp: 0.369, steep: 0.60, dir: [0.810, 0.587], phase: 5.060 },
+  { len: 340.3, amp: 0.283, steep: 0.60, dir: [0.966, 0.259], phase: 0.190 },
+  { len: 203.8, amp: 0.254, steep: 0.64, dir: [0.675, 0.738], phase: 0.444 },
+  { len: 225.8, amp: 0.285, steep: 0.64, dir: [0.880, 0.474], phase: 6.238 },
+  { len: 252.5, amp: 0.218, steep: 0.64, dir: [0.403, 0.915], phase: 0.663 },
+  { len: 149.5, amp: 0.179, steep: 0.68, dir: [0.767, 0.642], phase: 1.210 },
+  { len: 165.2, amp: 0.200, steep: 0.68, dir: [0.965, 0.261], phase: 1.077 },
+  { len: 183.7, amp: 0.154, steep: 0.68, dir: [0.549, 0.836], phase: 1.877 },
+  { len: 104.5, amp: 0.133, steep: 0.72, dir: [0.848, 0.530], phase: 5.020 },
+  { len: 116.7, amp: 0.149, steep: 0.72, dir: [0.996, -0.087], phase: 2.065 },
+  { len: 129.7, amp: 0.114, steep: 0.72, dir: [0.687, 0.727], phase: 5.728 },
+  { len: 76.4, amp: 0.071, steep: 0.74, dir: [0.947, 0.321], phase: 4.671 },
+  { len: 84.5, amp: 0.079, steep: 0.74, dir: [0.286, 0.958], phase: 2.799 },
+  { len: 97.1, amp: 0.060, steep: 0.74, dir: [0.796, 0.605], phase: 5.254 },
+  { len: 54.3, amp: 0.033, steep: 0.78, dir: [1.000, -0.031], phase: 5.890 },
+  { len: 60.7, amp: 0.037, steep: 0.78, dir: [0.522, 0.853], phase: 4.000 },
+  { len: 67.4, amp: 0.029, steep: 0.78, dir: [0.899, 0.438], phase: 0.310 },
+  { len: 39, amp: 0.024, steep: 0.80, dir: [-0.118, 0.993], phase: 0.286 },
+  { len: 43.9, amp: 0.027, steep: 0.80, dir: [0.710, 0.704], phase: 3.105 },
+  { len: 49.6, amp: 0.021, steep: 0.80, dir: [0.991, 0.131], phase: 2.651 },
 ];
+
+/** The way the sea runs, and the wind with it. */
+export const SEA_HEADING = [0.80, 0.60];
+
+/**
+ * How far each crest leans the way it is going. A round wave is the same back
+ * and front, and a sea of them is a field of hills. A real one is pushed over by
+ * the wind: a long back up to the crest and a short steep face down from it.
+ */
+export const LEAN = 0.45;
+
+/**
+ * How hard the crests are drawn up sharp and the troughs laid out flat: the
+ * root mean square of how far the surface is squeezed together. 0 is round
+ * hills; much past a third and it folds through itself.
+ */
+export const SHARP = 0.17;
+
+/**
+ * And how much higher the crests stand over the still water than the troughs
+ * lie under it, as every real sea's do: a wave twice as high as the common run
+ * of them has its crest a fifth higher again and its trough a fifth shallower.
+ */
+export const PEAK = 0.05;
 
 /** The scale that turns a weather preset into metres of wave. */
 export const AMP_SCALE = 0.42;
@@ -62,6 +106,20 @@ export function waveScales(short = 0) {
   return WAVES.map((w) => 1 + short * Math.min(1, Math.max(0, (SHORT_TOP - w.len) / SHORT_SPAN)));
 }
 
+/**
+ * Each wave's part in that squeeze, for the heights a sea state has put on
+ * them. It goes mostly to the biggest waves of the moment, which are the ones
+ * seen as waves: shared out evenly it all went into the little ones, and the
+ * big ones they ride on stayed as round as sines.
+ */
+export function waveDraw(scale) {
+  let top = 0;
+  WAVES.forEach((w, i) => { top = Math.max(top, w.amp * scale[i]); });
+  const d = WAVES.map((w, i) => w.steep * (0.3 + 0.7 * Math.sqrt((w.amp * scale[i]) / top)));
+  const k = SHARP / Math.sqrt(d.reduce((n, v) => n + v * v, 0) / 2);
+  return d.map((v) => v * k);
+}
+
 /** The sea a world was set up with: height, steepness and the short sea. */
 export function seaOf(world, hour = null) {
   const wx = getWeather(world?.weather);
@@ -81,12 +139,14 @@ export function seaOf(world, hour = null) {
 export function waveTerms(amp, steep = 1, short = 0) {
   const n = WAVES.length;
   const scale = waveScales(short);
+  const draw = waveDraw(scale);
   const t = {
     amp, steep, short, n,
     dirx: new Float64Array(n), dirz: new Float64Array(n), k: new Float64Array(n),
     a: new Float64Array(n), om: new Float64Array(n), q: new Float64Array(n),
     ph: new Float64Array(n),
   };
+  let sum = 0;
   for (let i = 0; i < n; i++) {
     const w = WAVES[i];
     const len = Math.hypot(w.dir[0], w.dir[1]);
@@ -101,8 +161,11 @@ export function waveTerms(amp, steep = 1, short = 0) {
     // The same as the shader has it. The sideways throw of a Gerstner wave
     // comes out the same whatever its height, so a storm's short sea stands
     // up taller without folding over itself into loops.
-    t.q[i] = (w.steep * steep) / Math.max(k * a * n, 1e-4);
+    sum += a * a;
+    // A storm's are drawn up no more than a little harder, or they fold.
+    t.q[i] = (draw[i] * (0.7 + 0.3 * steep)) / Math.max(k * a, 1e-4);
   }
+  t.rms = Math.sqrt(sum / 2);
   return t;
 }
 
@@ -115,6 +178,15 @@ export function waveTerms(amp, steep = 1, short = 0) {
  * on the point asked about.
  */
 const BS = { y: 0, gx: 0, gz: 0 };
+
+// The sine off a table: thousands of these samples are asked for a frame, at
+// twenty-four waves and three passes each. Straight lines between 4,096
+// readings are right to a third of a millionth, and several times as quick as
+// Math.sin.
+const TN = 4096;
+const TURN = TN / (Math.PI * 2);
+const SIN = new Float64Array(TN + 1);
+for (let i = 0; i <= TN; i++) SIN[i] = Math.sin((i / TN) * Math.PI * 2);
 const ZERO_PH = new Float64Array(64);
 
 // Each wave's sideways throw along x and z, multiplied out once: the same
@@ -143,8 +215,11 @@ export function seaSample(W, x, z, time, tilt = true) {
     let dx = 0;
     let dz = 0;
     for (let i = 0; i < n; i++) {
-      const ph = K[i] * (DX[i] * px + DZ[i] * pz) - OM[i] * time + PH[i];
-      const c = Math.cos(ph);
+      const u = (K[i] * (DX[i] * px + DZ[i] * pz) - OM[i] * time + PH[i]) * TURN;
+      const f = Math.floor(u), r = u - f;
+      const j = f & (TN - 1), g = (j + (TN >> 2)) & (TN - 1);
+      const s = SIN[j] + (SIN[j + 1] - SIN[j]) * r;
+      const c = SIN[g] + (SIN[g + 1] - SIN[g]) * r + LEAN * s;
       dx += QX[i] * c;
       dz += QZ[i] * c;
     }
@@ -155,20 +230,32 @@ export function seaSample(W, x, z, time, tilt = true) {
   let ddxx = 1, ddxy = 0, ddxz = 0, ddzx = 0, ddzy = 0, ddzz = 1;
   for (let i = 0; i < n; i++) {
     const dirx = DX[i], dirz = DZ[i], k = K[i], a = A[i], q = Q[i];
-    const ph = k * (dirx * px + dirz * pz) - OM[i] * time + PH[i];
-    const c = Math.cos(ph);
-    const s = Math.sin(ph);
-    dx += QX[i] * c;
+    const u = (k * (dirx * px + dirz * pz) - OM[i] * time + PH[i]) * TURN;
+    const f = Math.floor(u), r = u - f;
+    const j = f & (TN - 1), g = (j + (TN >> 2)) & (TN - 1);
+    const s = SIN[j] + (SIN[j + 1] - SIN[j]) * r;
+    const c = SIN[g] + (SIN[g + 1] - SIN[g]) * r;
+    // Thrown toward its crest, and over the way it is going: see LEAN.
+    dx += QX[i] * (c + LEAN * s);
     dy += a * s;
-    dz += QZ[i] * c;
+    dz += QZ[i] * (c + LEAN * s);
     if (!tilt) continue;
     const wa = k * a;
-    ddxx += -q * wa * dirx * dirx * s;
+    const sq = q * wa * (s - LEAN * c);
+    ddxx -= sq * dirx * dirx;
     ddxy += wa * dirx * c;
-    ddxz += -q * wa * dirx * dirz * s;
-    ddzx += -q * wa * dirx * dirz * s;
+    ddxz -= sq * dirx * dirz;
+    ddzx -= sq * dirx * dirz;
     ddzy += wa * dirz * c;
-    ddzz += -q * wa * dirz * dirz * s;
+    ddzz -= sq * dirz * dirz;
+  }
+  // The crests stood up and the troughs filled: see PEAK.
+  const rms = W.rms || 0;
+  if (rms > 1e-6) {
+    const up = 1 + 2 * PEAK * dy / rms;
+    dy += PEAK * (dy * dy / rms - rms);
+    ddxy *= up;
+    ddzy *= up;
   }
   px = x - dx;
   pz = z - dz;

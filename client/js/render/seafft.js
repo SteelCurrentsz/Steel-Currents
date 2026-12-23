@@ -1,8 +1,8 @@
 // The wind sea: thousands of waves at once, worked out on the graphics card.
 //
-// The long swell a ship rides is eight Gerstner waves (shared/sea.js), because
-// the server has to be able to work it out too. Eight waves are a swell and
-// not a sea: from any height they line up into bands. What lies on top of
+// The long swell a ship rides is two dozen Gerstner waves (shared/sea.js),
+// because the server has to be able to work it out too. Two dozen waves are a
+// swell and not a sea: from any height they line up into bands. What lies on top of
 // them -- everything from a sixty-metre wind wave down to a ripple a hand
 // across -- is made here, the way the sea makes it: a spectrum. How much
 // energy a wind of this strength puts into waves of every length and heading
@@ -36,7 +36,9 @@ const G = 9.81;
 /** How long before every wave is back where it began, in seconds. */
 export const SEA_LOOP = 512;
 /** How hard its crests are drawn up sharp: 0 is round, 1.5 about to fold. */
-const THROW = 1.45;
+const THROW = 1.35;
+/** And how far they are pushed over the way they run (see LEAN in shared/sea.js). */
+const TIP = 0.45;
 /** The way the wind sea runs: the middle of the swell's own fan (WAVES). */
 export const SEA_WIND = [0.80, 0.60];
 
@@ -121,7 +123,7 @@ export function startingWaves(n, cascades, U) {
     if (x === n / 2 || y === n / 2) return null;
     // The swell carries the long end of it: what is left there is only enough
     // to keep one crest from being the twin of the next.
-    const t = Math.min(1, Math.max(0, (95 - len) / 70));
+    const t = Math.min(1, Math.max(0, (118 - len) / 74));
     const long = 0.03 + 0.97 * t * t * (3 - 2 * t);
     // The shortest of them are steeper than the tail of a JONSWAP has them
     // (Cox and Munk's photographs of glitter).
@@ -185,6 +187,7 @@ uniform sampler2D uH0;
 uniform int uN;
 uniform float uSize[4];
 uniform float uPhase;      // how far through SEA_LOOP the clock is, 0..1
+const float TIP = ${TIP.toFixed(3)};
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 vec2 cmul(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
@@ -203,13 +206,19 @@ void main() {
   float ph = 6.28318530718 * fract(w * uPhase);
   vec2 e = vec2(cos(ph), sin(ph));
   // Running down the wind: e^(i(kx - wt)).
-  vec2 h = cmul(h0.xy, vec2(e.x, -e.y)) + cmul(h0.zw, e);
+  vec2 h1 = cmul(h0.xy, vec2(e.x, -e.y)), h2 = cmul(h0.zw, e);
+  vec2 h = h1 + h2;
   vec2 kn = k / kl;
   vec2 ih = ci(h);
-  vec2 Dx = ih * kn.x, Dz = ih * kn.y;
-  vec2 Dxz = -h * k.x * kn.y;
+  // Thrown toward its crest, which sharpens it; and its crest thrown over the
+  // way the wave is going (h1 runs along k and h2 back along it), which is
+  // what gives a wave a long back and a short steep face.
+  vec2 t = ih + (h1 - h2) * TIP;
+  vec2 it = ci(t);
+  vec2 Dx = t * kn.x, Dz = t * kn.y;
+  vec2 Dxz = it * k.x * kn.y;
   vec2 sx = ih * k.x, sz = ih * k.y;
-  vec2 Dxx = -h * k.x * kn.x, Dzz = -h * k.y * kn.y;
+  vec2 Dxx = it * k.x * kn.x, Dzz = it * k.y * kn.y;
   o0 = vec4(Dx + ci(Dz), h + ci(Dxz));
   o1 = vec4(sx + ci(sz), Dxx + ci(Dzz));
 }
