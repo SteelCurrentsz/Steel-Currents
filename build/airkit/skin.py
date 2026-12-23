@@ -73,7 +73,7 @@ class Paint:
         """Her two colours, before any marking."""
         c = k.chart
         if c in ('wingU', 'stabU', 'upwU', 'dorsal'): k.c[:] = s.UP
-        elif c in ('wingL', 'stabL', 'upwL', 'flapO', 'door'): k.c[:] = s.LOW
+        elif c in ('wingL', 'stabL', 'upwL', 'flapO', 'door', 'float', 'tipfloat'): k.c[:] = s.LOW
         elif 'fin' in c: k.c[:] = s.UP
         else: k.c[:] = s.LOW; k.mix(s.UP, k.edge(s.line_y(k.z)-k.y, .012))
         if c == 'cowl' and s.COWL is not None: k.c[:] = s.COWL
@@ -122,6 +122,14 @@ class Paint:
     def tread(s, k, x0, x1, z0, z1):
         """Paint walked off her wing root."""
         w = np.clip((k.x-x0)/.05, 0, 1)*np.clip((x1-k.x)/.14, 0, 1)*np.clip((k.z-z0)/.14, 0, 1)*np.clip((z1-k.z)/.25, 0, 1); k.c = k.c*(1-.10*w*(.7+.6*fbm(k.p, 30., 5, 2)))[:, None]; k.chips = k.chips+.30*w
+    def hull(s, k, bulk, wet=None, chine=None, on=True):
+        """The plating of a float or a hull: its bulkheads, hatches on its deck, and the weed and salt of its waterline (y = wet)."""
+        up = k.n[:, 1] > .5
+        for z in bulk: k.seam(k.z-z, np.where(up, k.x, k.y), on)
+        for a, b in zip(bulk, bulk[1:]): z = (a+b)/2; d = np.maximum(np.abs(k.x)-.085, np.abs(k.z-z)-.075); k.line(np.where(up, d, 9.), on); k.rivets(k.z-z, np.where(up, k.x, k.y), on & ~up, off=0)
+        for x in (.12, .24): k.rivets(k.x-x, k.z, on & (k.n[:, 1] < -.3), off=0)
+        if wet is not None: q = wet+.02*fbm(k.p*[2, 0, 2], 2., 21); k.c = k.c*(1-.15*np.where(on, np.clip((q-k.y)/.05, 0, 1), 0))[:, None]; k.streak += np.where(on, np.exp(-((k.y-q)/.035)**2)*.55+.22*np.clip((q-k.y)/.2, 0, 1)*fbm(k.p*[4, 1, 1.5], 3., 33), 0)
+        k.chips = np.maximum(k.chips, .26+.32*k.lines)
     # what every kind shares
     def flapI(s, k):
         """The hidden face of a brake, and what it bares."""
@@ -254,3 +262,21 @@ def fasces(k, u, v, r, white=True):
     if white: k.mix(WHITE, k.edge(d-r))
     k.mix(SOOT, k.edge(np.abs(d-r*.94)-r*.06))
     for x in (-.42, 0, .42): q = u-x*r; k.mix(SOOT, k.edge(np.maximum(np.abs(q)-r*.085, np.abs(v)-r*(.56 if x else .66)))); k.mix(SOOT, k.edge(np.maximum(np.maximum(q-r*.22, -q), np.abs(v-r*.34)-r*.10)))
+def splinter(k, col, lines):
+    """Germany's: straight-edged patches, where so many ruled lines have been crossed. lines: (a, b, c), a x + b z + c = 0 on her plan, x signed."""
+    s = np.ones(len(k.x)); near = np.full(len(k.x), 9.)
+    for a, b, c in lines: d = (a*k.p[:, 0]+b*k.z+c+.35*(k.y-2.6))/math.hypot(a, b); s *= np.where(d > 0, 1, -1); near = np.minimum(near, np.abs(d))
+    k.mix(col, np.clip(.5-s*near/.012, 0, 1))
+def balken(k, u, v, r, edge=WHITE, core=None):
+    """The straight-armed cross, r to the end of an arm: white angles, and black within them unless core is None."""
+    a, b = np.abs(u), np.abs(v); lo, hi = np.minimum(a, b), np.maximum(a, b); arm = lambda w, l: np.maximum(lo-w, hi-l)
+    k.mix(edge, k.edge(arm(r*.36, r))); k.mix(SOOT*1.2 if core is None else core, k.edge(arm(r*.235, r+.02)))
+def redstar(k, u, v, r, col=RED, rim=.10, rimc=WHITE):
+    """The Soviet star, no disc behind it."""
+    th = np.arctan2(u, v); d = np.hypot(u, v); q = 2*PI/5; a = np.abs((th+q/2) % q-q/2); X, Y = d*np.sin(a), d*np.cos(a)
+    def arm(R): t = R*math.cos(2*PI/5)/math.cos(PI/5); A0, B0 = A([0, R]), A([t*math.sin(PI/5), t*math.cos(PI/5)]); e = unit(B0-A0); return -((X-A0[0])*e[1]*-1+(Y-A0[1])*e[0])*-1
+    if rim: k.mix(rimc, k.edge(arm(r*(1+rim*1.9))))
+    k.mix(col, k.edge(arm(r)))
+def triangle(k, u, v, r, col, rim=.10):
+    """The Netherlands' of October 1939: orange, edged in black, point up."""
+    d = np.maximum(-v-r*.5, np.maximum(u*.866+v*.5, -u*.866+v*.5)-r*.5); k.mix(SOOT, k.edge(d-r*rim)); k.mix(col, k.edge(d))

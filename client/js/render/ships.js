@@ -838,7 +838,7 @@ function lighten(group) {
   group.traverse((o) => {
     if (!o.isMesh || !o.geometry || !outside(o, group)) return;
     const m = [].concat(o.material)[0];
-    if (!m || !m.color || m.transparent) return;
+    if (!m || !m.color || m.transparent || m.userData.ownPaint) return;
     const pos = o.geometry.getAttribute('position');
     if (!pos) return;
     const tris = o.geometry.index ? o.geometry.index.count / 3 : pos.count / 3;
@@ -859,7 +859,8 @@ function lighten(group) {
   if (k < 1.05) return 1;
   const copies = new Map();
   const lifted = (m) => {
-    if (!m || !m.color || m.transparent) return m;
+    // (Nor is her scout's: an aeroplane is painted what she is painted.)
+    if (!m || !m.color || m.transparent || m.userData.ownPaint) return m;
     let c = copies.get(m);
     if (!c) {
       c = m.clone();

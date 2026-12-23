@@ -33,18 +33,25 @@ def table(tab, curved=False):
     return lerp(tab)
 
 class Body:
-    """Rounded sections along her: rows of (z, top, bottom, half breadth, height of the widest, n above, n below)."""
-    def __init__(s, rows): s.f = pchip(rows); s.z = A(sorted(r[0] for r in rows)); s.lo, s.hi = s.z[0], s.z[-1]
+    """Rounded sections along her: rows of (z, top, bottom, half breadth, height of the widest, n above, n below[, lean]);
+    lean: how much narrower her sides are at the top than at the widest, a flying boat's."""
+    def __init__(s, rows): s.lean = lerp([(r[0], r[6+1] if len(r) > 7 else 0) for r in rows]) if any(len(r) > 7 for r in rows) else None; rows = [r[:7] for r in rows]; s.f = pchip(rows); s.z = A(sorted(r[0] for r in rows)); s.lo, s.hi = s.z[0], s.z[-1]
     def at(s, z, q):
         """The point q round her: 0 her spine, 1 her widest, 2 her keel."""
         z, q = np.broadcast_arrays(np.asarray(z, float), np.asarray(q, float)); t, b, w, m, nu, nl = np.moveaxis(s.f(z), -1, 0)
         lo = q > 1; a = np.where(lo, q-1, q)*PI/2; n = np.where(lo, nl, nu); sn, c = np.sin(a), np.cos(a)
         x = w*np.where(lo, np.abs(c)**(2/n), np.abs(sn)**(2/n)); y = np.where(lo, m+(b-m)*np.abs(sn)**(2/n), m+(t-m)*np.abs(c)**(2/n))
+        if s.lean: x = x*(1-s.lean(z)*np.clip((y-m)/(t-m), 0, 1))
         return np.stack([np.where((q <= 0) | (q >= 2), 0, x), y, z], -1)
     def side(s, z, y):
         t, b, w, m, nu, nl = np.moveaxis(s.f(np.asarray(z, float)), -1, 0); y = np.asarray(y, float)
-        u = np.where(y > m, (y-m)/(t-m), (m-y)/(m-b)); n = np.where(y > m, nu, nl); return w*np.clip(1-np.clip(u, 0, 1)**n, 0, 1)**(1/n)
-    def top(s, z, x=0.): t, b, w, m, nu, nl = np.moveaxis(s.f(np.asarray(z, float)), -1, 0); return m+(t-m)*np.clip(1-np.minimum(1, np.abs(x)/w)**nu, 0, 1)**(1/nu)
+        u = np.where(y > m, (y-m)/(t-m), (m-y)/(m-b)); n = np.where(y > m, nu, nl); return w*np.clip(1-np.clip(u, 0, 1)**n, 0, 1)**(1/n)*(1-s.lean(z)*np.where(y > m, np.clip(u, 0, 1), 0) if s.lean else 1)
+    def top(s, z, x=0.):
+        if s.lean and np.any(np.abs(x) > 1e-6):       # by halves, down from her widest
+            z, x = np.broadcast_arrays(np.asarray(z, float), np.abs(np.asarray(x, float))); t, _, _, m, *_ = np.moveaxis(s.f(z), -1, 0); lo, hi = m.copy(), t.copy()
+            for _ in range(26): c = (lo+hi)/2; f = s.side(z, c) > x; lo, hi = np.where(f, c, lo), np.where(f, hi, c)
+            return lo
+        t, b, w, m, nu, nl = np.moveaxis(s.f(np.asarray(z, float)), -1, 0); return m+(t-m)*np.clip(1-np.minimum(1, np.abs(x)/w)**nu, 0, 1)**(1/nu)
     def low(s, z, x=0.): t, b, w, m, nu, nl = np.moveaxis(s.f(np.asarray(z, float)), -1, 0); return m+(b-m)*np.clip(1-np.minimum(1, np.abs(x)/w)**nl, 0, 1)**(1/nl)
     def arc(s, z, q):
         """Metres round her from her widest line, down +."""

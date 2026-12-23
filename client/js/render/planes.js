@@ -23,8 +23,7 @@ import { SLOTS, slotAt } from '../../../shared/formation.js';
 import { CUT_BITS, sectionGone } from '../../../shared/airframe.js';
 import { KIT, KIT_KINDS, KIT_SEGS, kitGeometries, kitMaterial, kitSegOf, kitRest, kitFlightParts } from './kitPlane.js';
 import {
-  arado, kingfisher, besson, loire, walrus, kor1, ro43, cxiw,
-  jake, f18, e2d, sh60, ka27, f35, rafale, nh90, su33, mig29k, su25, ka52, val, corsair, muzzlesOf, dressPlane,
+  f18, e2d, sh60, ka27, f35, rafale, nh90, su33, mig29k, su25, ka52, val, corsair, muzzlesOf, dressPlane,
 } from './planekit.js';
 import {
   ZERO, ZERO_SEGS, zeroGeometries, zeroMaterial, zeroSegOf,
@@ -1458,33 +1457,13 @@ export function flightModels() {
   out.devastator = devastatorFlightModel();
   MUZZLES.devastator = DEVASTATOR.guns.slice().sort((a, b) => a[0] - b[0]);
   readStore('devastator', out.devastator.parts);
-  // The two float planes fly as themselves. A cruiser's scout used to be
-  // drawn as whatever the carrier had in the same role -- which is `dive` --
-  // so a Dauntless dive bomber came off a battleship's quarterdeck, and the
-  // Arado and the Kingfisher existed only as models sitting on a catapult.
-  make('arado', (g) => arado(g, 0, 0, 0, 0, false, {}));
-  make('kingfisher', (g) => kingfisher(g, 0, 0, 0, 0, {}));
-  // And the Besson, which flies off one boat and nothing else.
-  make('besson', (g) => besson(g, 0, 0, 0, 0, {}));
-  // And the Loire 130 the Richelieu works off her quarterdeck.
-  make('loire', (g) => loire(g, 0, 0, 0, 0, {}));
-  // And the Walrus the King George V throws off her cross-deck catapult.
-  make('walrus', (g) => walrus(g, 0, 0, 0, 0, {}));
-  // And the KOR-1 the Sovetsky Soyuz throws off her stern catapult.
-  make('kor1', (g) => kor1(g, 0, 0, 0, 0, {}));
-  // And the Ro.43 the Morosini throws off her stern catapult.
-  make('ro43', (g) => ro43(g, 0, 0, 0, 0, {}));
-  // And the Fokker C.XI-W the De Ruyter throws off hers.
-  make('cxiw', (g) => cxiw(g, 0, 0, 0, 0, {}));
-  // And the Japanese four: a Zero, a Suisei, a B5N and the Jake the
-  // battleships and the cruisers work off their catapults. The Zero is the
+  // And the Japanese four: a Zero, a Suisei, a B5N and the Jake. The Zero is the
   // owner's sculpt of her, in the pieces she is built to come apart in.
   out.zero = zeroFlightModel();
   MUZZLES.zero = ZERO.guns.slice().sort((a, b) => a[0] - b[0]);
   out.suisei = suiseiFlightModel();
   MUZZLES.suisei = SUISEI.guns.slice().sort((a, b) => a[0] - b[0]);
   readStore('suisei', out.suisei.parts);
-  make('jake', (g) => jake(g, 0, 0, 0, 0, false, {}));
   // And the Graf Zeppelin's three, off the owner's sculpts: the Messerschmitt,
   // and the two Stukas -- the C with her bombs and the D with her torpedo,
   // which are the one airframe.

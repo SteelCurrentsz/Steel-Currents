@@ -30,19 +30,6 @@ const SOURCES = {
   mig29k: () => import('./mig29kModel.data.js').then((m) => [m.MIG29K_PIECES, m.MIG29K_META]),
   su25: () => import('./su25Model.data.js').then((m) => [m.SU25_PIECES, m.SU25_META]),
   ka52: () => import('./ka52Model.data.js').then((m) => [m.KA52_PIECES, m.KA52_META]),
-  // And the catapult seaplanes, off the models made with
-  // Meshy for the game, each in the texture her paint is drawn on (see
-  // build/meshy-air-kinds.mjs).
-  arado: () => import('./aradoModel.data.js').then((m) => [m.ARADO_PIECES, m.ARADO_META, m.ARADO_TEXTURE]),
-  kingfisher: () => import('./kingfisherModel.data.js').then((m) => [m.KINGFISHER_PIECES, m.KINGFISHER_META, m.KINGFISHER_TEXTURE]),
-  besson: () => import('./bessonModel.data.js').then((m) => [m.BESSON_PIECES, m.BESSON_META, m.BESSON_TEXTURE]),
-  loire: () => import('./loireModel.data.js').then((m) => [m.LOIRE_PIECES, m.LOIRE_META, m.LOIRE_TEXTURE]),
-  walrus: () => import('./walrusModel.data.js').then((m) => [m.WALRUS_PIECES, m.WALRUS_META, m.WALRUS_TEXTURE]),
-  kor1: () => import('./kor1Model.data.js').then((m) => [m.KOR1_PIECES, m.KOR1_META, m.KOR1_TEXTURE]),
-  ro43: () => import('./ro43Model.data.js').then((m) => [m.RO43_PIECES, m.RO43_META, m.RO43_TEXTURE]),
-  // And the De Ruyter's Fokker C.XI-W, off her ship's own model (build/prepare-fokker.mjs).
-  cxiw: () => import('./cxiwModel.data.js').then((m) => [m.CXIW_PIECES, m.CXIW_META]),
-  jake: () => import('./jakeModel.data.js').then((m) => [m.JAKE_PIECES, m.JAKE_META, m.JAKE_TEXTURE]),
 };
 const PIECES = {};
 /**

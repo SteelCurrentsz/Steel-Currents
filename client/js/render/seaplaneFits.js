@@ -19,7 +19,7 @@ export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the Royal Navy ----
   // The fixed cross-deck D-type abaft her after funnel, with a Walrus on it.
   repulse: {
-    aero: 'walrus', cross: true, at: [0, 7.9, -29.5], front: 8.5, draw: false,
+    aero: 'walrus', cross: true, at: [0, 7.9, -29.5], a: 6.85, front: 10.8, draw: false,
     cut: [[-7.5, 7.5, 8.3, 14, -37, -21]],
   },
   // The King George V's, on the Lion's model: the model's cross-deck girder
@@ -28,14 +28,16 @@ export const SEAPLANE_FITS = {
     aero: 'walrus', cross: true, at: [0, 6.95, -10.8], front: 14.6, draw: false,
   },
   // Her cross-deck catapult between the hangars and her funnel, the same.
+  // One Walrus on her girder: her boat cranes' booms lie where a second one's
+  // wings would be, and the two together lapped tails.
   warspite: {
-    aero: 'walrus', cross: true, at: [0, 7.4, -21.5], front: 8.5, draw: false,
+    aero: 'walrus', cross: true, one: true, at: [0, 7.4, -21.5], a: 3.83, front: 10.8, draw: false,
     cut: [[-7.5, 7.5, 7.8, 13.5, -29, -14]],
   },
   // A Leander: the girder on its turntable on her centreline between her
   // funnel and her mainmast, under the crane.
   ajax: {
-    deep: 0.348, aero: 'walrus', at: [0, 10.5, -19], base: 0, back: -1.5, front: 17, out: 1.2,
+    deep: 0.953, aero: 'walrus', at: [0, 10.5, -19], rest: 0.25, a: 8, base: 0, back: -1.5, front: 17, out: 1.2,
     cut: [[-1.4, 1.4, 9.4, 11.4, -21.5, -0.5]],
   },
 
@@ -75,8 +77,8 @@ export const SEAPLANE_FITS = {
   },
   // Her two on the fantail with a Kingfisher on each, and two more on deck.
   northcarolina: {
-    deep: 0.312, aero: 'kingfisher', pair: true, at: [8.8, 6.3, -93], a: 1.5,
-    base: 0, rest: 0.1, out: 1.0, back: -3, front: 19,
+    deep: 0.717, aero: 'kingfisher', pair: true, at: [8.8, 6.3, -93], a: 8,
+    base: 0, rest: 0.35, out: 1.0, back: -3, front: 19,
     cut: [[2.5, 10, 5.4, 12, -103, -72], [-10, -2.5, 5.4, 12, -103, -72], [-6, 6, 5.4, 12, -95, -80]],
   },
   // The Iowa's two on her fantail, forward of her crane, lying fore and aft
@@ -95,7 +97,7 @@ export const SEAPLANE_FITS = {
   },
   // One on her fantail: her plane on it, her two cranes either side.
   tennessee: {
-    deep: 0.752, aero: 'kingfisher', at: [0, 6.9, -84], base: PI, back: -9, front: 11, out: 1.2,
+    deep: 0.752, aero: 'kingfisher', at: [0, 6.9, -84], a: -7.4, base: PI, back: -9, front: 11, out: 1.2,
     cut: [[-1.6, 1.6, 5.8, 9.5, -96, -72], [-4.5, 4.5, 6.6, 9.5, -88, -79]],
   },
   // The Brooklyn's pair on her fantail, either side of her crane, each on a
@@ -134,7 +136,7 @@ export const SEAPLANE_FITS = {
   },
   // On the roof of her hangar between her funnels, trained out to starboard.
   indianapolis: {
-    deep: 0.365, aero: 'kingfisher', at: [-1, 13.2, -9.5], base: -0.435, sgn: -1, back: -2.5, front: 15, out: 0.8,
+    deep: 0.924, aero: 'kingfisher', at: [-1, 13.2, -9.5], rest: -0.12, a: 2.5, base: -0.435, sgn: -1, back: -2.5, front: 15, out: 0.8,
     cut: [[-8.5, 0.5, 12.0, 15, -10, 6]],
   },
   // Her pair amidships, trained out over either beam.
@@ -155,7 +157,7 @@ export const SEAPLANE_FITS = {
     cut: [[-7.5, 7.5, 10.4, 15.5, -41, -12.5], [-1.6, 1.6, 8.9, 10.4, -41, -18]],
   },
   aoba: {
-    deep: 0.3, aero: 'jake', at: [0, 9.4, -30], base: PI, back: -2, front: 16, out: -1.2,
+    deep: 1, aero: 'jake', at: [0, 9.4, -30], rest: 0.3, a: 8.4, base: PI, back: -2, front: 16, out: -1.2,
     cut: [[-1.6, 1.6, 8.3, 10.2, -47, -28.5]],
   },
   furutaka: {
@@ -192,14 +194,14 @@ export const SEAPLANE_FITS = {
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
   mogami: {
-    deep: 0.3, aero: 'jake', pair: true, at: [7.3, 8.7, -25], a: 6, base: PI, out: -1.3, back: -3, front: 14,
+    deep: 0.599, aero: 'jake', pair: true, at: [7.3, 8.7, -25], rest: -0.05, a: 6.5, base: PI, out: -1.3, back: -3, front: 14,
     cut: [[-4.5, 4.5, 7.9, 13, -46, -38]],
   },
   suzuya: {
-    deep: 0.3, aero: 'jake', pair: true, at: [7.3, 8.5, -25.5], a: 6, base: PI, out: -1.3, back: -3, front: 14,
+    deep: 0.547, aero: 'jake', pair: true, at: [7.3, 8.5, -25.5], rest: -0.06, a: 8, base: PI, out: -1.3, back: -3, front: 14,
   },
   tone: {
-    deep: 0.463, aero: 'jake', pair: true, at: [7.3, 8.3, -36], base: PI, out: -1.2, back: -3, front: 15,
+    deep: 0.556, aero: 'jake', pair: true, at: [7.3, 8.3, -36], rest: -0.12, a: 4.3, base: PI, out: -1.2, back: -3, front: 15,
   },
   // The Shikishima (the class `satsuma`), on the Yamato's model grown: a
   // catapult on each quarter, its turntable on a pedestal at her deck edge,
@@ -224,7 +226,7 @@ export const SEAPLANE_FITS = {
     cut: [[-1.6, 1.6, 7.4, 9.2, -86, -54.5], [-8, 8, 8.8, 13, -82, -68]],
   },
   yodo: {
-    deep: 0.61, aero: 'jake', pair: true, at: [7.2, 7.2, -100], base: 0, out: 1.1, back: -3, front: 15,
+    deep: 0.938, aero: 'jake', pair: true, at: [7.2, 7.2, -100], rest: 0.08, a: 6, base: 0, out: 1.1, back: -3, front: 15,
     cut: [[2, 6, 6.2, 9, -106, -84], [-7.5, -3.5, 6.2, 9, -106, -84]],
   },
 
@@ -249,7 +251,7 @@ export const SEAPLANE_FITS = {
   },
   // Trained out over her port side, as the model stood it.
   algerie: {
-    deep: 0.814, aero: 'loire', at: [1, 11.2, 10.5], base: PI / 2, back: -2, front: 15,
+    deep: 0.967, aero: 'loire', at: [1, 11.2, 10.5], a: 6.6, rest: -0.12, base: PI / 2, back: -2, front: 15,
     cut: [[1.6, 17, 9.0, 14.5, 4, 14]],
   },
   lorraine: {
@@ -275,11 +277,11 @@ export const SEAPLANE_FITS = {
   // two Arados stand tail to tail clear of each other); the model's Arado is left
   // off her at build time (build/prepare-bismarck2-hull.mjs).
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, a: 5.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 11.3, a: 6.75, draw: false,
   },
   // Her sister the Tirpitz's, off the same model.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 10.3, a: 5.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 11.3, a: 6.75, draw: false,
   },
   // The Aki's pair on her flight deck abaft her lift, one either side of her
   // centreline: her model carries no catapult (the lattice girders along her
@@ -293,6 +295,8 @@ export const SEAPLANE_FITS = {
   },
   // A cross-deck catapult between her funnels, bare.
   hannover: {
-    aero: 'arado', cross: true, at: [0, 9.5, -7.3], front: 8.5, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.5, -7.3], a: 6.35, front: 10.8, draw: false,
+    // A locker a side, under the bow of an Arado's float.
+    cut: [[9.6, 10.8, 9.25, 10.8, -9.7, -8.6], [-10.8, -9.6, 9.25, 10.8, -9.7, -8.6]],
   },
 };

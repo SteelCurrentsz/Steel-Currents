@@ -26,6 +26,16 @@ const SOURCES = {
   re2001: () => import('./re2001Kit.data.js'),
   pl7: () => import('./pl7Kit.data.js'),
   mitchell: () => import('./mitchellKit.data.js'),
+  // The seaplanes the ships carry (23 Dec 2026).
+  arado: () => import('./aradoKit.data.js'),
+  kingfisher: () => import('./kingfisherKit.data.js'),
+  besson: () => import('./bessonKit.data.js'),
+  loire: () => import('./loireKit.data.js'),
+  walrus: () => import('./walrusKit.data.js'),
+  kor1: () => import('./kor1Kit.data.js'),
+  ro43: () => import('./ro43Kit.data.js'),
+  cxiw: () => import('./cxiwKit.data.js'),
+  jake: () => import('./jakeKit.data.js'),
 };
 const DATA = {};
 /** Each kind's measurements -- hinges, guns, where she breaks -- once loadKitPlanes() is in. */
@@ -33,11 +43,14 @@ export const KIT = {};
 export const KIT_KINDS = Object.keys(SOURCES);
 let loading = null;
 
-export function loadKitPlanes() {
-  loading ||= Promise.all(Object.entries(SOURCES).map(([k, f]) => f().then((m) => {
-    DATA[k] = { pieces: m.PIECES, texture: m.TEXTURE };
-    KIT[k] = m.META;
-  }))).catch((e) => { loading = null; throw e; });
+const load = (kinds) => Promise.all(kinds.map((k) => SOURCES[k]().then((m) => {
+  DATA[k] = { pieces: m.PIECES, texture: m.TEXTURE };
+  KIT[k] = m.META;
+})));
+/** Every one of them, or only the `kinds` a tool asks for. */
+export function loadKitPlanes(kinds = null) {
+  if (kinds) return load(kinds);
+  loading ||= load(KIT_KINDS).catch((e) => { loading = null; throw e; });
   return loading;
 }
 
@@ -89,6 +102,8 @@ export function kitMaterial(kind) {
     map: atlasTexture(DATA[kind].texture), tiles: [[0, 0, 1, 1]], flat: [], colours: {},
     shine: 'vSTag > 1.5 && vSTag < 2.5 ? 3.2 : (vSTag > 6.5 && vSTag < 7.5 ? 1.2 : 0.34)',
   });
+  // Not a ship's paint: a dark ship lifted light keeps her aircraft as they are.
+  MATS[kind].userData.ownPaint = true;
   return MATS[kind];
 }
 
@@ -130,6 +145,28 @@ export function kitLoadFor(kind, role, load = null) {
 
 const ease = (u) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
 
+const STILL = {};
+/**
+ * All of her that stands still, welded into one mesh: a scout on her catapult
+ * is there the whole battle, and is two things to draw and not twenty. Her
+ * coarser copies for afar are made off it like any big mesh's (see lod.js).
+ */
+function stillGeometry(kind, load, store) {
+  const key = `${kind} ${store ? load || '' : '-'}`;
+  if (STILL[key]) return STILL[key];
+  const deck = deckGeometries(kind), g = kitGeometries(kind);
+  const on = KIT_SEGS.map((k) => deck[k]);
+  const m = new THREE.Matrix4(), at = new THREE.Vector3(), q4 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  for (const q of KIT[kind].parts) {
+    if (q.kind === 'prop' || q.kind === 'brake') continue;
+    if (q.kind === 'store' && (!store || (q.load && q.load !== load))) continue;
+    if (q.kind === 'well') { on.push(g[q.name]); continue; }
+    on.push(g[q.name].clone().applyMatrix4(m.compose(at.fromArray(q.at), kitRest(kind, q, q4), one)));
+  }
+  STILL[key] = weldPieces(...on);
+  return STILL[key];
+}
+
 /**
  * One of them whole as a scene-graph model, for a deck or anything else that
  * draws one aeroplane by herself.
@@ -141,6 +178,9 @@ const ease = (u) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 -
  * drops (`userData.store`, `opts.load` which) and the gunner's gun
  * (`userData.gun`). A kind that folds does (`userData.fold(u)`), and
  * `opts.folded` puts her down so.
+ *
+ * `opts.still` is her as she sits on a catapult: her airscrew turns and
+ * nothing else of her moves.
  */
 export function kitModel(kind, opts = {}) {
   const K = KIT[kind];
@@ -169,6 +209,20 @@ export function kitModel(kind, opts = {}) {
   if (opts.lod) {
     mesh(geos.lod, 'lod');
     if (K.fold) { outer(geos.lodOutL, 'wingOutL', -1); outer(geos.lodOutR, 'wingOutR', 1); }
+  } else if (opts.still) {
+    mesh(stillGeometry(kind, opts.load || kitLoads(kind)[0], opts.store !== false), 'body');
+    p.userData.props = K.parts.filter((q) => q.kind === 'prop').map((q) => {
+      const h = new THREE.Group();
+      h.position.fromArray(q.at);
+      kitRest(kind, q, h.quaternion);
+      const hub = new THREE.Group();
+      h.add(hub);
+      mesh(geos[q.name], q.name, hub);
+      p.add(h);
+      return hub;
+    });
+    p.userData.prop = p.userData.props[0];
+    p.userData.gear = () => {};
   } else {
     const deck = opts.brakes ? geos : deckGeometries(kind);
     for (const k of KIT_SEGS) if (!k.startsWith('wingOut')) mesh(deck[k], k);
@@ -230,7 +284,7 @@ export function kitModel(kind, opts = {}) {
       }
     };
   }
-  if (K.fold) {
+  if (K.fold && !opts.still) {
     p.userData.fold = (u) => {
       for (const s of swings) s.swing.quaternion.setFromAxisAngle(s.axis, s.up * ease(u));
       p.userData.folded = u > 0.5;

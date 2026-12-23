@@ -7,14 +7,14 @@ Moving parts are told to `move`, which make.py hands to the game."""
 from geom import *
 
 class Plane:
-    def __init__(s, lod=False): s.lod, s.hi = lod, not lod; s.H, s.W = Soup(), Soup(); s.moves = {}; s.meta = {}; s.wells_ = []
+    def __init__(s, lod=False): s.lod, s.hi = lod, not lod; s.H, s.W = Soup(), Soup(); s.moves = {}; s.meta = {}; s.wells_ = []; s.meet = False; s.late = []; s.seatTag = 21
     def put(s, S, T, tag, seg, mode, a=38, U=None):
         if len(T): S.add(T, soup_normals(T, a), 1 if tag >= 20 and mode != 'none' else tag, seg, mode, U)       # 20 and over are drawn without her picture
     def h(s, T, sw, seg='body', a=38, tag=0): s.put(s.H, T, tag, seg, 'none' if sw is None else 'misc:'+sw, a)
     def w(s, T, sw, seg='body', a=38, tag=0): s.put(s.W, T, tag, seg, 'none' if sw is None else 'misc:'+sw, a)
     def move(s, name, **k): s.moves[name] = k
     # ---- fuselage ----
-    def fuselage(s, B, zs=None, tail=None, cuts=(), doors=(), chart='fus', seg='body', gap=.27, nq=26, cap=True, nose=None):
+    def fuselage(s, B, zs=None, tail=None, cuts=(), doors=(), chart='fus', seg='body', gap=.27, nq=26, cap=True, nose=None, crease=60):
         """cuts: (z0, z1, half width, 'top'|'low') openings; doors: (z0, z1, half width, piece) that come away as doors."""
         z0, z1 = B.lo, B.hi; base = sorted(set([z0, z1]+[z for z in B.z]+([tail] if tail else []))); st = [base[0]]; g = gap if s.hi else 1.1
         for z in base[1:]:
@@ -25,7 +25,7 @@ class Plane:
         G = B.at(Z, Q); T = sheet(G); ar = B.arc(Z, Q); uv = np.stack([-Z, ar], -1); a, b, c, d = uv[:-1, :-1], uv[:-1, 1:], uv[1:, 1:], uv[1:, :-1]; U = np.stack([np.stack([a, b, c], -2), np.stack([a, c, d], -2)], 2).reshape(-1, 3, 2)
         ctr = lambda mm: np.stack([mm[:, 0], mm[:, 1]-B.f(mm[:, 2])[:, 3], 0*mm[:, 0]], -1)
         if np.sum(fnorm(T)*ctr(T.mean(1))) < 0: T, U = T[:, ::-1], U[:, ::-1]
-        N = soup_normals(T, 60); N[np.abs(T[..., 0]) < 1e-6, 0] = 0; N = unit(N+1e-12); P = T
+        N = soup_normals(T, crease); soft = (T[..., 1] > B.f(T[..., 2])[..., 3]) | (B.f(T[..., 2])[..., 5] > 1.45); N[(np.abs(T[..., 0]) < 1e-6) & soft, 0] = 0; N = unit(N+1e-12); P = T       # a V bottom keeps its keel
         for ax, at in ([(2, tail)] if tail else [])+([q for c in list(cuts)+list(doors) for q in ((2, c[0]), (2, c[1]), (0, c[2]))] if s.hi else []): P, N, U, _ = clip(P, N, U, ax, at)
         c = P.mean(1); mid = B.f(c[:, 2])[:, 3]; sg = np.full(len(P), seg, object)
         if tail: sg[c[:, 2] < tail] = 'tail'
@@ -166,10 +166,12 @@ class Plane:
         for u, q in ((0, 1.), (.5, .76), (1, .5)): p = a+(b-a)*u; V += [(p[0]+t*q*math.sin(2*PI*j/k), p[1], p[2]+w*q*math.cos(2*PI*j/k)) for j in range(k)]
         s.w(turned(tris(V, [(r*k+j, r*k+(j+1) % k, (r+1)*k+(j+1) % k, (r+1)*k+j) for r in range(2) for j in range(k)]+[tuple(range(2*k, 3*k)), tuple(range(k))[::-1]])), sw, seg, 60)
     def wire(s, a, b, r=.004, seg='body', half=False, sw='metal', sag=0.):
+        if s.meet: s.late.append(('wire', a, b, half, dict(r=r, seg=seg, half=half, sw=sw, sag=sag))); return
         if s.lod: return
         a, b = A(a, float), A(b, float); P = [a+(b-a)*t-[0, sag*4*t*(1-t), 0] for t in ((0, .25, .5, .75, 1) if sag else (0, 1))]; (s.h if half else s.w)(tube(P, r, 4, False), sw, seg, 80, 7)
     def strut(s, a, b, w, t, sw='lower', seg='body', half=True, k=10, up=(0, 0, 1)):
         """A streamlined strut from a to b: w along her way, t across."""
+        if s.meet: s.late.append(('strut', a, b, half, dict(w=w, t=t, sw=sw, seg=seg, half=half, k=k, up=up))); return
         a, b = A(a, float), A(b, float); d = unit(b-a); f = unit(A(up, float)-d*(A(up, float) @ d)); q = np.cross(d, f); k = k if s.hi else 6; an = np.arange(k)*2*PI/k; pr = np.stack([.5*w*np.cos(an)-.06*w*(1-np.cos(an))*.5, .5*t*np.sin(an)*(1+.25*np.cos(an))], -1); V = np.concatenate([p+pr[:, :1]*f+pr[:, 1:]*q for p in (a, b)]); T = turned(tris(V, [(j, (j+1) % k, k+(j+1) % k, k+j) for j in range(k)]+[tuple(range(k))[::-1], tuple(range(k, 2*k))])); (s.h if half else s.w)(T, sw, seg, 60)
     # ---- lofted fairings, scoops, spats ----
     def loft(s, secs, sw, seg='body', half=True, n=None, mouth=None, exit=None, a=60, k=2.4, chart=None, tag=0):
@@ -290,7 +292,7 @@ class Plane:
         for z, d in ((z1, -1), (z0, 1)): C = A([(xx, float(B.top(z, xx)), z) for xx in np.linspace(0, x, 6)]); s.h(facing(sheet(A([C, C*[1, 0, 1]+[0, floor, 0]])), (0, 0, d)), None, seg, tag=inside)
         s.h(facing(tris([(0, floor, z1), (x, floor, z1), (x, floor, z0), (0, floor, z0)], [(0, 1, 2, 3)]), (0, 1, 0)), None, seg, tag=22); s.h(ribbon(top-[.004, .001, 0], (.25, 1, 0), sill, .014), rim, seg)
         for z in (z0, z1): s.h(ribbon([(xx, float(B.top(z, xx)), z) for xx in np.linspace(0, x, 5)], (0, 1, 0), sill, .014), rim, seg)
-        if seat is not None: z, y = seat; s.w(box((0, y, z), (.36, .05, .32)), None, seg, tag=21); s.w(box((0, y+.03, z), (.32, .05, .28)), None, seg, tag=24); s.w(box((0, y+.24, z-.18), (.36, .44, .04)), None, seg, tag=21)
+        if seat is not None: z, y = seat; s.w(box((0, y, z), (.36, .05, .32)), None, seg, tag=s.seatTag); s.w(box((0, y+.03, z), (.32, .05, .28)), None, seg, tag=24); s.w(box((0, y+.24, z-.18), (.36, .44, .04)), None, seg, tag=s.seatTag)
         if panel:
             y = float(B.top(z1, 0)); s.w(box((0, y-.20, z1-.035), (1.75*x, .26, .02)), None, seg, tag=22)
             for dx, dy, r in ((-.13, -.14, .045), (0, -.13, .050), (.13, -.14, .045), (-.07, -.25, .038), (.07, -.25, .038)): s.w(lathe([(r, 0), (r, -.012), (r*.82, -.014)], (dx*x/.26, y+dy, z1-.045), 'z', 12), 'dial', seg, tag=21); s.w(facing(fan(A([dx*x/.26, y+dy, z1-.0585]), [(dx*x/.26+r*.8*math.cos(t), y+dy+r*.8*math.sin(t), z1-.0585) for t in np.linspace(0, 2*PI, 11)]), (0, 0, -1)), 'dial', seg, tag=21)
@@ -364,5 +366,40 @@ class Plane:
             s.w(lathe([(r*1.02, -.10), (r*1.10, -.10), (r*1.11, -.03), (r*1.03, .0), (r*1.015, -.01)], c+[0, -r*.18, 0], 'y', 32), collar, seg, 60); s.w(facing(fan(c+[0, -r*.80, 0], [c+[r*.6*math.sin(t), -r*.80, r*.6*math.cos(t)] for t in np.linspace(0, 2*PI, 17)]), (0, 1, 0)), None, 'gun', tag=22)
         g = c+[gun[0], gun[1], 0]; b = A([0, 0, -1.]); s.w(tube([g+b*r*.88, g+b*(r+.30), g+b*(r+.30), g+b*long], [.032, .030, .019, .017], 10 if s.hi else 5), 'metal', 'gun', tag=7); s.w(tube([g+b*(long-.05), g+b*(long+.012)], .023, 10 if s.hi else 5), 'metal', 'gun', tag=7)
         s.w(box(g+b*r*.86, (.10, .13, .10)), 'metal', 'gun', tag=7); s.move('gun', kind='gun', at=c.tolist(), level=True, muzzle=[gun[0], gun[1], -long-.02])
+    # ---- on the water ----
+    def pontoon(s, B, x=0., chart='float', seg='body', rudder=None, cleats=(), sw='lower', gap=.30, nq=18, rail=None):
+        """A float, about its own middle line, x out on each side (0: one, on her centreline). B's rows as a fuselage's,
+        with n below 1 for a V bottom and its step two rows a centimetre apart. rudder: (z of its stock, top, foot, chord)."""
+        def draw():
+            s.fuselage(B, chart=chart, seg=seg, gap=gap, nq=nq, cap=False, crease=42)
+            if not s.hi: return
+            for z in cleats: y = float(B.top(z)); s.w(box((0, y+.030, z), (.10, .022, .030)), 'metal', seg, tag=7); s.w(tube([(0, y-.02, z), (0, y+.03, z)], .013, 8), 'metal', seg, tag=7)
+            z, r = B.hi, .05; y = float(B.f(z)[3]); s.w(lathe([(0, .035), (r*.7, .025), (r, -.01), (r*1.15, -.07), (r*.9, -.10)], (0, y, z), 'z', 14), 'tyre', seg, 60, 6)       # the rubber on its nose
+            if rail: za, zb, hx_ = rail; s.h(tube([(hx_, float(B.top(za, hx_))-.02, za), (hx_, float(B.top(za, hx_))+.05, za-.04), (hx_, float(B.top(zb, hx_))+.05, zb+.04), (hx_, float(B.top(zb, hx_))-.02, zb)], .011, 6), 'metal', seg, tag=7)
+        def fin():
+            z, t, b, c = rudder; T = sheet(A([[(0, y, z+.02), (.022, y, z-.03), (.016, y, z-c*.5), (0, y, z-c*k)] for y, k in ((t, .82), (t-(t-b)*.3, 1), (b+(t-b)*.15, .95), (b, .60))])); s.h(facing(T, (1, 0, 0)), sw, seg, 50); s.h(facing(tris([(0, b, z+.02), (.022, b, z-.03), (.016, b, z-c*.5), (0, b, z-c*.6)], [(0, 1, 2, 3)]), (0, -1, 0)), sw, seg)
+            s.w(tube([(0, t-.05, z), (0, t+.10, z)], .020, 8), 'metal', seg, tag=7)
+        both = lambda: (draw(), fin() if rudder and s.hi else 0)
+        s.beside(x, both) if x else both()
+    def tipfloat(s, B, x, seg='wingOutR', chart='tipfloat', cleats=()): s.pontoon(B, x, chart, seg, cleats=cleats, gap=.28, nq=14)
     def door_move(s, name, at, open): s.move(name, kind='door', pair=True, at=list(at), axis=[0, 0, 1], open=open, level=True)
-    def done(s): return s.H.done(), s.W.done()
+    def seat(s):
+        """With `meet` set, struts and wires are drawn last, each run on until its ends are in what they meet, if that is within a hand."""
+        from mathutils.bvhtree import BVHTree
+        from mathutils import Vector as V
+        L, s.late, s.meet = s.late, [], False; h = np.concatenate([A(q).reshape(-1, 3, 3) for q in s.H.P]); w = np.concatenate([A(q).reshape(-1, 3, 3) for q in s.W.P]); T = np.concatenate([h, h[:, ::-1]*[-1, 1, 1], w]); t = BVHTree.FromPolygons(T.reshape(-1, 3).tolist(), [(3*i, 3*i+1, 3*i+2) for i in range(len(T))]); q = [(A(a, float), A(b, float)) for _, a, b, *_ in L]
+        def off(p, a, b): d = b-a; u = np.clip((p-a) @ d/(d @ d), 0, 1); return np.linalg.norm(a+d*u-p)
+        for i, (kind, _, _, _, k) in enumerate(L):
+            ends = []
+            for e, o in (q[i], q[i][::-1]):
+                c, n, _, d = t.find_nearest(V(e.tolist())); u = unit(e-o); free = (e-A(c)) @ A(n) > 0 and d > .004
+                if free and min((off(e, *x) for j, x in enumerate(q) if j != i), default=9) > .035:
+                    hit = t.ray_cast(V(e.tolist()), V(u.tolist()), min(.30, 3*d))[0]; into = .02 if kind == 'strut' else .005
+                    if hit is not None: e = A(hit)+u*into
+                    elif d < .16: e = A(c)-A(n)*into
+                    else: print('  loose end', kind, e.round(2), 'by', round(d, 3))
+                ends.append(e)
+            getattr(s, kind)(*ends, **k)
+    def done(s):
+        if s.meet: s.seat()
+        return s.H.done(), s.W.done()
