@@ -21,7 +21,7 @@
 // can't come apart (see `tear` in sheetmetal.js) all of it is still fast to
 // her. `ledger` keeps count, and a test holds it to that.
 
-import { Sheet, dice } from './sheetmetal.js';
+import { Sheet, dice, through } from './sheetmetal.js';
 
 const BUCKET = 6;
 /** Off the sheet by less than this (metres) is the sheet: plate, doublers, strakes, port rims. */
@@ -33,29 +33,56 @@ const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] 
 const ramp = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
-/** Every live triangle of these buffers that comes within `R` of a point: [part, t]. */
-export function trianglesNear(parts, c, R, skip = null) {
+/** A triangle whose corners stand further than this, along her, from its middle is kept in a list of its own. */
+const LONG = 2.5;
+const tooLong = (part, t) => {
+  const pa = part.mesh.geometry.attributes.position.array, ia = part.idx.array, o = t * 3;
+  const a = pa[ia[o] * 3 + 2], b = pa[ia[o + 1] * 3 + 2], c = pa[ia[o + 2] * 3 + 2];
+  return Math.max(a, b, c) - Math.min(a, b, c) > LONG;
+};
+/** The long ones among these triangles, filed (new ones, and at first all of them). */
+export function fileLong(part, from = 0, slots = null) {
+  if (!part.long) { part.long = new Set(); from = 0; slots = null; }
+  if (slots) for (let i = 0; i < slots.length; i += 4) if (tooLong(part, slots[i])) part.long.add(slots[i]); else part.long.delete(slots[i]);
+  for (let t = from; t < part.count; t++) if (tooLong(part, t)) part.long.add(t);
+}
+
+/**
+ * Every live triangle of these buffers that comes within `R` of a point:
+ * [part, t]. `one`: stop at the first. `only(pa, a, b, c)` may turn one away
+ * by where its corners are (their places in `pa`).
+ */
+export function trianglesNear(parts, c, R, skip = null, { one = false, only = null } = {}) {
   const out = [];
+  const x0 = c[0] - R, x1 = c[0] + R, y0 = c[1] - R, y1 = c[1] + R, z0 = c[2] - R, z1 = c[2] + R;
   for (const part of parts) {
-    if (c[2] + R < part.minZ - 20 || c[2] - R > part.maxZ + 20) continue;
-    const pa = part.mesh.geometry.attributes.position.array, ia = part.idx.array;
-    const lo = Math.max(0, Math.floor((c[2] - R - 22 - part.minZ) / BUCKET));
-    const hi = Math.min(part.buckets.length - 1, Math.floor((c[2] + R + 22 - part.minZ) / BUCKET));
+    if (z1 < part.minZ - 20 || z0 > part.maxZ + 20) continue;
+    if (!part.long) fileLong(part);
+    const pa = part.mesh.geometry.attributes.position.array, ia = part.idx.array, dead = part.dead, count = part.count;
+    const look = (t) => {
+      if (dead[t] || t >= count) return false;
+      const o = t * 3, A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
+      const az = pa[A + 2], bz = pa[B + 2], cz = pa[C + 2];
+      if ((az > z1 && bz > z1 && cz > z1) || (az < z0 && bz < z0 && cz < z0)) return false;
+      const ax = pa[A], bx = pa[B], cx = pa[C];
+      if ((ax > x1 && bx > x1 && cx > x1) || (ax < x0 && bx < x0 && cx < x0)) return false;
+      const ay = pa[A + 1], by = pa[B + 1], cy = pa[C + 1];
+      if ((ay > y1 && by > y1 && cy > y1) || (ay < y0 && by < y0 && cy < y0)) return false;
+      if ((only && !only(pa, A, B, C)) || (skip && skip(part, t))) return false;
+      out.push([part, t]);
+      return one;
+    };
+    const lo = Math.max(0, Math.floor((z0 - LONG - 1 - part.minZ) / BUCKET));
+    const hi = Math.min(part.buckets.length - 1, Math.floor((z1 + LONG + 1 - part.minZ) / BUCKET));
     for (let b = lo; b <= hi; b++) {
       const list = part.buckets[b];
       if (!list) continue;
-      for (const t of list) {
-        if (part.dead[t] || t >= part.count) continue;
-        const o = t * 3, A = ia[o] * 3, B = ia[o + 1] * 3, C = ia[o + 2] * 3;
-        if (A === B && A === C) continue;
-        let near = true;
-        for (let k = 0; k < 3 && near; k++) {
-          const a = pa[A + k], bb = pa[B + k], cc = pa[C + k];
-          if (Math.min(a, bb, cc) > c[k] + R || Math.max(a, bb, cc) < c[k] - R) near = false;
-        }
-        if (!near || (skip && skip(part, t))) continue;
-        out.push([part, t]);
-      }
+      for (let i = 0; i < list.length; i++) if (look(list[i])) return out;
+    }
+    // And the long ones, filed by a middle that is further off.
+    for (const t of part.long) {
+      const b = Math.max(0, Math.min(part.buckets.length - 1, Math.floor((part.cent[t * 3 + 2] - part.minZ) / BUCKET)));
+      if ((b < lo || b > hi) && look(t)) return out;
     }
   }
   return out;
@@ -228,9 +255,10 @@ class Where {
  *
  * Works out everything first and touches nothing: returns null when there is
  * no plate there to lay a sheet on, else { sheet, fine, jobs, field, ... } for
- * `press` to put on her.
+ * `press` to put on her. `laying` is the same a piece at a time.
  */
-export function lay({ parts, c, n, r, out = false, depth = null, zone = null, thick = 0.02, wrap = true, limit = Infinity,
+export const lay = (how) => through(laying(how));
+export function* laying({ parts, c, n, r, out = false, depth = null, zone = null, thick = 0.02, wrap = true, limit = Infinity,
   down = [0, -1, 0], seed = 1, skip = null, power = 1, arms = null, coarse = 1, sag = 0.035, way = null }) {
   const rnd = dice(seed + 7);
   // Thick plate gives less and tears less.
@@ -242,6 +270,7 @@ export function lay({ parts, c, n, r, out = false, depth = null, zone = null, th
   const side = Math.abs(n[1]) < 0.62;
   const near = trianglesNear(parts, c, Rd * 1.45 + 1.5, skip);
   if (!near.length) return null;
+  yield;
   // The way her plate faces, over the whole of what is struck and not only
   // the one piece of it: her side, not a rubbing strake.
   {
@@ -266,7 +295,9 @@ export function lay({ parts, c, n, r, out = false, depth = null, zone = null, th
   const m0 = Math.ceil(half / ds) + 1;
   const lo = -Math.max(1.6, Rd * 0.55), hi = Math.max(1.2, Rd * 0.5);
   const S1 = survey(near, F, -m0 * ds, -m0 * ds, m0 * 2 + 1, m0 * 2 + 1, ds, lo, hi, 0.3);
+  yield;
   const z1 = follow(S1, m0, m0, 0);
+  yield;
   if (!(readAt(S1, z1, 0, 0) === readAt(S1, z1, 0, 0))) {
     let any = 0;
     for (const v of z1) if (v === v) any++;
@@ -328,6 +359,7 @@ export function lay({ parts, c, n, r, out = false, depth = null, zone = null, th
     }
   }
   if (!edge) { deckF = null; S2 = null; }
+  yield;
 
   // ---- the sheet ----
   const rows = [];
@@ -408,7 +440,9 @@ export function lay({ parts, c, n, r, out = false, depth = null, zone = null, th
     if (u1 - u0 < 0.3) continue;
     for (let i = 0; i < held.length; i++) if (uvD[i * 2] > u0 - s * 0.5 && uvD[i * 2] < u1 + s * 0.5 && uvD[i * 2 + 1] > w0 - s * 0.6) held[i] = 1;
   }
+  yield;
   const sheet = new Sheet({ rest, tris, held, line, heavy });
+  yield;
 
   // ---- the blow ----
   const dirIn = out ? n : n.map((q) => -q);
@@ -460,7 +494,7 @@ export function lay({ parts, c, n, r, out = false, depth = null, zone = null, th
   const A = (V * V) / Math.max(0.4, r) * 1.6;
   // The gas goes on bearing on what it has laid open until it has laid it over.
   const lift = side && !out ? 0.1 : 0;
-  sheet.strike({
+  yield* sheet.striking({
     into, dt, steps, settle, seed, tearing, fastest: V * 1.3,
     kick: (i) => { const v = sheet.of[i]; return k0 * prof(dist[v]) * (isDeck(v) ? 0.12 : 1) * (0.9 + 0.2 * rnd()); },
     push: (t, time) => {
@@ -484,7 +518,9 @@ export function lay({ parts, c, n, r, out = false, depth = null, zone = null, th
     const k = ramp(rim) * ramp((1.32 - dist[v] / Rd) / 0.5);
     if (k < 1) for (let q = 0; q < 3; q++) sheet.x[i * 3 + q] = sheet.rest[v * 3 + q] + (sheet.x[i * 3 + q] - sheet.rest[v * 3 + q]) * k;
   }
+  yield;
   const fine = sheet.finer(r < 1.5 ? Infinity : sag * coarse);
+  yield;
   return new Bent({ F, deckF, sheet, fine, s, half, nu, nw, nd, id, uvS, uvD, edge, held, r, Rd, c, n, out, give, thick, seed, dist, near, skip, tris, grid, read: { S1, z1 } });
 }
 
@@ -586,6 +622,46 @@ class Bent {
     this.deepest = 0;
     for (let q = 0; q < N; q++) this.deepest = Math.max(this.deepest, Math.hypot(D[q * 3], D[q * 3 + 1], D[q * 3 + 2]));
     this.behind = Math.max(2.2, this.deepest * 2.4);
+  }
+
+  /**
+   * Whether a triangle (its corners' places in `pa`) can be moved by this at
+   * all. False only where `carry` would be false for every point of it: nine
+   * in ten of what stands within reach of a hit, and not worth another look.
+   */
+  touches(pa, A, B, C) {
+    const L = this.lies || (this.lies = this.bounds());
+    for (let g = 0; g < 2; g++) {
+      const Q = L[g];
+      if (!Q) continue;
+      const { c, e1, e2, n } = Q.flat;
+      const ax = pa[A] - c[0], ay = pa[A + 1] - c[1], az = pa[A + 2] - c[2];
+      const bx = pa[B] - c[0], by = pa[B + 1] - c[1], bz = pa[B + 2] - c[2];
+      const cx = pa[C] - c[0], cy = pa[C + 1] - c[1], cz = pa[C + 2] - c[2];
+      let in3 = true;
+      for (let q = 0; q < 3; q++) {
+        const e = q === 0 ? e1 : q === 1 ? e2 : n, lo = Q.lo[q], hi = Q.hi[q];
+        const a = ax * e[0] + ay * e[1] + az * e[2], b = bx * e[0] + by * e[1] + bz * e[2], d = cx * e[0] + cy * e[1] + cz * e[2];
+        if ((a < lo && b < lo && d < lo) || (a > hi && b > hi && d > hi)) { in3 = false; break; }
+      }
+      if (in3) return true;
+    }
+    return false;
+  }
+
+  /** Where it can reach: a box on her side, and one on her deck. */
+  bounds() {
+    const { F, deckF, half, behind, s, nd, id, nu, nw, uvD, edge } = this, m = 0.1;
+    this.offAt(0, 0);
+    let o0 = 0, o1 = 0;
+    for (const o of this.offs) if (o === o) { if (o < o0) o0 = o; if (o > o1) o1 = o; }
+    const out = [{ flat: F, lo: [-half - m, -half - m, o0 - behind - m], hi: [half + m, (edge ? Math.max(half, ...edge) + 2.2 : Infinity) + m, o1 + 1.6 + m] }, null];
+    if (deckF) {
+      let w0 = Infinity, w1 = -Infinity;
+      for (let i = 0; i < nu; i++) { const e = id[(nw - 1) * nu + i], q = e >= 0 ? uvD[e * 2 + 1] : 0; if (q < w0) w0 = q; if (q > w1) w1 = q; }
+      out[1] = { flat: deckF, lo: [-half - s - m, w0 - 0.6 - m, -behind - m], hi: [half + s + m, w1 + (nd + 1) * s + m, 3.7 + m] };
+    }
+    return out;
   }
 
   field(i, j, out) {
@@ -695,6 +771,7 @@ class Adding {
     this.nv = this.v0;
     this.slots = [];     // [t, a, b, c] her slot, its first piece
     this.extra = [];     // more pieces of it, on the end
+    this.off = [];       // and which of hers each was cut from
     this.soot = [];
     // What she was painted, under what soot she has already (see sooted).
     const S = geo.userData.soot;
@@ -720,23 +797,86 @@ class Adding {
     return this.nv++;
   }
 
-  face(t, a, b, c, first) { if (first) this.slots.push(t, a, b, c); else this.extra.push(a, b, c); }
+  /**
+   * Corners that are one corner made one: every triangle of hers brings three
+   * of its own, and where two of them meet, unbent or bent alike, theirs are
+   * the same in every way. Without it a ship was left with three corners a
+   * triangle, five times what she needs.
+   */
+  weld() {
+    const n = this.nv - this.v0;
+    if (n < 2) return;
+    const { attrs, rest, soot, kind } = this;
+    const size = 1 << Math.ceil(Math.log2(n * 1.5)), head = new Int32Array(size).fill(-1), next = new Int32Array(n), to = new Int32Array(n);
+    const tol = attrs.map(({ name, A }) => (name === 'position' ? 5e-4 : name === 'normal' ? 0.03 : A.array instanceof Float32Array ? 2e-3 : 1.01));
+    const same = (a, b) => {
+      for (let j = 0; j < 3; j++) if (Math.abs(rest[a * 3 + j] - rest[b * 3 + j]) > 5e-4) return false;
+      if (Math.abs(soot[a] - soot[b]) > 0.02) return false;
+      for (let q = 0; q < attrs.length; q++) {
+        const { add, w } = attrs[q], e = tol[q];
+        for (let j = 0; j < w; j++) if (Math.abs(add[a * w + j] - add[b * w + j]) > e) return false;
+      }
+      return true;
+    };
+    let m = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 3;
+      const h = (Math.imul(Math.round(rest[o] * 256), 73856093) ^ Math.imul(Math.round(rest[o + 1] * 256), 19349663) ^ Math.imul(Math.round(rest[o + 2] * 256), 83492791)) & (size - 1);
+      let j = head[h], tries = 0;
+      while (j >= 0 && tries < 24 && !same(j, i)) { j = next[j]; tries++; }
+      if (j >= 0 && tries < 24) { to[i] = j; continue; }
+      // Kept, moved down over what was not.
+      if (m !== i) {
+        for (let k = 0; k < 3; k++) rest[m * 3 + k] = rest[o + k];
+        soot[m] = soot[i]; kind[m] = kind[i];
+        for (const { add, w } of attrs) for (let k = 0; k < w; k++) add[m * w + k] = add[i * w + k];
+      }
+      to[i] = m; next[m] = head[h]; head[h] = m; m++;
+    }
+    rest.length = m * 3; soot.length = m; kind.length = m;
+    for (const { add, w } of attrs) add.length = m * w;
+    const v0 = this.v0;
+    for (let i = 0; i < this.slots.length; i += 4) for (let k = 1; k < 4; k++) this.slots[i + k] = v0 + to[this.slots[i + k] - v0];
+    for (let i = 0; i < this.extra.length; i++) this.extra[i] = v0 + to[this.extra[i] - v0];
+    this.nv = v0 + m;
+    // A sliver thinner than that is nothing now: gone from the list, and where
+    // it was a triangle's first piece another of its pieces has that place.
+    const { extra, off, slots } = this, flat = (a, b, c) => a === b || b === c || c === a, first = new Map();
+    for (let i = 0; i < slots.length; i += 4) if (flat(slots[i + 1], slots[i + 2], slots[i + 3])) first.set(slots[i], i);
+    let k = 0;
+    for (let i = 0; i < off.length; i++) {
+      const o = i * 3, a = extra[o], b = extra[o + 1], c = extra[o + 2];
+      if (flat(a, b, c)) continue;
+      const q = first.get(off[i]);
+      if (q !== undefined) { slots[q + 1] = a; slots[q + 2] = b; slots[q + 3] = c; first.delete(off[i]); continue; }
+      extra[k * 3] = a; extra[k * 3 + 1] = b; extra[k * 3 + 2] = c; off[k++] = off[i];
+    }
+    extra.length = k * 3; off.length = k;
+  }
+
+  face(t, a, b, c, first) { if (first) this.slots.push(t, a, b, c); else { this.extra.push(a, b, c); this.off.push(t); } }
 }
 
 /**
  * A sheet's lie put on her: her triangles in it cut along it and carried.
  * Returns the buffers to be added to (for Plating to write), and the ledger.
  */
-export function press(bent, { parts, inner = [], skip = null, soot = 0.8 }) {
+export const press = (bent, how) => through(pressing(bent, how));
+/** The same a piece at a time. Nothing of hers is touched till its answer is `put` on her. */
+export function* pressing(bent, { parts, inner = [], skip = null, soot = 0.8 }) {
   const { faces, fine, r, Rd } = bent;
   const R = bent.half * 1.5 + bent.behind;
-  const near = trianglesNear(parts, bent.c, R);
+  const only = bent.touches ? (pa, a, b, c) => bent.touches(pa, a, b, c) : null;
+  const near = trianglesNear(parts, bent.c, R, null, { only });
   const work = new Map();
   const addTo = (part) => { let a = work.get(part); if (!a) work.set(part, (a = new Adding(part))); return a; };
   const ledger = { before: 0, after: 0, tris: 0 };
   const D = [0, 0, 0], E0 = [0, 0, 0], E1 = [0, 0, 0], E2 = [0, 0, 0];
   const p0 = fine.p0, p1 = fine.p1, n0 = fine.n0, n1 = fine.n1, T = fine.tris;
+  yield;
+  let n = 0;
   for (const [part, t] of near) {
+    if ((++n & 31) === 0) yield;
     const geo = part.mesh.geometry;
     const pa = geo.attributes.position.array, na = geo.attributes.normal ? geo.attributes.normal.array : null, ia = part.idx.array;
     const o = t * 3, tri = [ia[o], ia[o + 1], ia[o + 2]];
@@ -774,12 +914,16 @@ export function press(bent, { parts, inner = [], skip = null, soot = 0.8 }) {
     if (done) continue;
     loose(part, t, tri, P, na, fitted);
   }
-  for (const part of inner) for (const [, t] of trianglesNear([part], bent.c, R)) {
+  for (const part of inner) for (const [, t] of trianglesNear([part], bent.c, R, null, { only })) {
+    if ((++n & 31) === 0) yield;
     const geo = part.mesh.geometry, pa = geo.attributes.position.array, na = geo.attributes.normal ? geo.attributes.normal.array : null, ia = part.idx.array, o = t * 3;
     const tri = [ia[o], ia[o + 1], ia[o + 2]];
     loose(part, t, tri, tri.map((v) => [pa[v * 3], pa[v * 3 + 1], pa[v * 3 + 2]]), na, false, true);
   }
-  ledger.mended = fasten(work);
+  for (const A of work.values()) { yield; A.weld(); }
+  yield;
+  ledger.mended = yield* fasten(work);
+  yield;
   return { work, ledger };
 
   function T_(S, k) { const t = S.from[k] * 3; return [T[t], T[t + 1], T[t + 2]]; }
@@ -1048,7 +1192,7 @@ const OUT = [0, 0, 0], NRM = [0, 0, 0];
  * it was joined to, by the corner of it that is nearest to where it was. So
  * nothing of hers is ever left in the air. Returns how many it put back.
  */
-function fasten(work) {
+function* fasten(work) {
   const As = [...work.values()];
   let n = 0;
   const base = As.map((A) => { const o = n; n += A.nv - A.v0; return o; });
@@ -1059,6 +1203,7 @@ function fasten(work) {
   const C = 0.04, size = 1 << Math.ceil(Math.log2(n * 2)), head = new Int32Array(size).fill(-1), next = new Int32Array(n), pa = [], pb = [];
   const hash = (x, y, z) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (size - 1);
   for (let i = 0; i < n; i++) {
+    if ((i & 2047) === 2047) yield;
     const o = i * 3, fx = R[o] / C, fy = R[o + 1] / C, fz = R[o + 2] / C;
     const x = Math.floor(fx), y = Math.floor(fy), z = Math.floor(fz);
     // This place and the one over whichever wall of it is nearest, each way.
@@ -1073,6 +1218,7 @@ function fasten(work) {
     const h = hash(x, y, z);
     next[i] = head[h]; head[h] = i;
   }
+  yield;
   const J = new Int32Array(n), W = new Int32Array(n);
   for (let i = 0; i < n; i++) J[i] = W[i] = i;
   const find = (P, a) => { while (P[a] !== a) { P[a] = P[P[a]]; a = P[a]; } return a; };
@@ -1082,11 +1228,13 @@ function fasten(work) {
     for (let k = 0; k < A.slots.length; k += 4) face(A.slots[k + 1] + o, A.slots[k + 2] + o, A.slots[k + 3] + o);
     for (let k = 0; k < A.extra.length; k += 3) face(A.extra[k] + o, A.extra[k + 1] + o, A.extra[k + 2] + o);
   });
+  yield;
   const apart = (a, b) => { a *= 3; b *= 3; return Math.hypot(X[a] - X[b], X[a + 1] - X[b + 1], X[a + 2] - X[b + 2]); };
   for (let k = 0; k < pa.length; k++) {
     W[find(W, pa[k])] = find(W, pb[k]);
     if (apart(pa[k], pb[k]) < 0.015) J[find(J, pa[k])] = find(J, pb[k]);
   }
+  yield;
   // Fast: joined to something that did not move.
   const fast = new Uint8Array(n), was = new Uint8Array(n);
   for (let i = 0; i < n; i++) { const o = i * 3; if (Math.abs(X[o] - R[o]) + Math.abs(X[o + 1] - R[o + 1]) + Math.abs(X[o + 2] - R[o + 2]) < 0.004) { fast[find(J, i)] = 1; was[find(W, i)] = 1; } }
@@ -1095,6 +1243,7 @@ function fasten(work) {
   if (!open.length) return 0;
   const of = new Map();
   for (let i = 0; i < n; i++) { const r = find(J, i); if (fast[r]) continue; const l = of.get(r); if (l) l.push(i); else of.set(r, [i]); }
+  yield;
   let mended = 0;
   for (let guard = 0; open.length && guard < 400; guard++) {
     // For each loose run with a neighbour that is fast, its nearest joint.

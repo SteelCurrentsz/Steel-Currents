@@ -66,7 +66,7 @@ import { arm, idleStow } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { hellcat, sbd, tbd, mitchell } from './planekit.js';
 import { HELLCAT } from './hellcatModel.js';
 import { DAUNTLESS } from './dauntlessModel.js';
@@ -120,7 +120,7 @@ const ease = (k) => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 
 // ----------------------------------------------------------- her model --
 
-let slicesCache = null;
+const slices = heldWhileBuilding(() => decodeSlices(HORNET_HULL_B64));
 let bottomCache = null;
 const surface = surfaceOf(HORNET_SURFACE);
 
@@ -167,9 +167,8 @@ export function hornetMaterials() {
 
 /** Add the model's hull, painted and textured, as its length-wise slices. */
 function hullModel(g) {
-  if (!slicesCache) slicesCache = decodeSlices(HORNET_HULL_B64);
   const m = hornetMaterials();
-  for (const geo of slicesCache) {
+  for (const geo of slices()) {
     g.add(new THREE.Mesh(geo, [m.plating, m.planked, m.sheet][geo.userData.surface] || m.plating));
   }
 }
@@ -1140,7 +1139,7 @@ export function buildHornet() {
   // accommodation in it.
   // Low down they are held to her bottom as drawn, not her bilge keels
   // (bottomHold.js): her tank top showed under her either side of her keel.
-  if (!bottomCache) bottomCache = bottomHold(slicesCache);
+  if (!bottomCache) bottomCache = bottomHold(slices());
   const held = (t, y) => Math.min(shellAt(t, y), bottomCache(zAt(t), y));
   buildInterior(g, {
     loa: LOA, shellAt: held, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true,

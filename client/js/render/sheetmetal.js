@@ -30,6 +30,9 @@
 // Everything is plain arithmetic on numbers handed in, with chance off a seed,
 // so every player's machine bends the same ship the same way.
 
+/** Work that is done a piece at a time, all done now. */
+export function through(g) { let q; do q = g.next(); while (!q.done); return q.value; }
+
 /** A run of numbers off a seed, 0..1. */
 export function dice(seed) {
   let h = ((seed | 0) * 2654435761 + 0x9e3779b9) >>> 0 || 1;
@@ -224,7 +227,10 @@ export class Sheet {
    * corner is given at the start, along `into`. Runs `steps` steps of `dt`,
    * and settles with `down` pulling on it for the last of them.
    */
-  strike({ push, kick, into, steps, dt, settle = 0, down = null, rounds = 3, stretch = 0.14, tearing = true,
+  strike(how) { through(this.striking(how)); }
+
+  /** The same, a step at a time: it stops after each, to be gone on with. */
+  *striking({ push, kick, into, steps, dt, settle = 0, down = null, rounds = 3, stretch = 0.14, tearing = true,
     crush = 0.82, stiff = 0.5, crease = 0.02, drag = 1.2, floor = null, seed = 1, spread = 2, grain = null, soft = 1, fastest = Infinity, ease = 70 }) {
     const { x, v, px, w, nd } = this;
     const rnd = dice(seed + 101);
@@ -277,11 +283,13 @@ export class Sheet {
       }
       this.yield(crush, crease);
       if (tearing && !late && s % 3 === 2) this.rip(strong, spread, grain);
+      yield;
     }
     // Any side still longer than steel goes drawn back to what it can be.
     for (let r = 0; r < ease; r++) {
       this.hold(stiff * 0.4 * (1 - r / ease), 1, r & 1);
       if (floor && r < ease * 0.7) for (let i = 0; i < this.n; i++) if (w[i]) floor(x, i * 3, this.of[i]);
+      yield;
     }
   }
 

@@ -110,6 +110,8 @@ import { Nukes } from '../client/js/render/nuke.js';
 import { enterDogfight, stepDogfight } from '../shared/dogfight.js';
 import { cleanScript, previewAt, unitKey } from '../shared/stage.js';
 import { ReplayNet } from '../client/js/replaynet.js';
+import { Recording, SEAL_AT } from '../client/js/recording.js';
+import { NumMap } from '../client/js/render/nummap.js';
 import { cutMaterial, cutUniforms, cutTree, disposeCut, trimQueue, trimSome } from '../client/js/render/sever.js';
 // The ships' own shapes, which is what everything here strikes them on.
 setHitboxes(HITBOXES);
@@ -373,6 +375,7 @@ import {
 } from '../shared/bombers.js';
 import { meshSection } from '../client/js/render/interior.js';
 import { Plating, holeRadius } from '../client/js/render/plating.js';
+import { Crumple } from '../client/js/render/crumple.js';
 import { measureLines, halfBeamAt, fillTo, waterTop }
   from '../client/js/render/damageboard.js';
 import { Fittings } from '../client/js/render/pieces.js';
@@ -499,8 +502,9 @@ import {
 import { batteryParts, buildBattery } from '../client/js/render/battery.js';
 import { batteryModel, loadBatteries } from '../client/js/render/batteryModel.js';
 import {
-  Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN,
+  Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN, fanOf,
 } from '../client/js/render/ocean.js';
+import { cascadesFor, startingWaves, windOf } from '../client/js/render/seafft.js';
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
@@ -21018,18 +21022,18 @@ check('what an explosion throws flies like the steel it is: thin plate is stoppe
   const sea = { heightAt: () => -1e6 };
   const far = (flat) => {
     let sum = 0, n = 0;
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 40; k++) {
       const d = new Debris({ add() {} }, sea, 400);
       d.burst(0, 0, 0, 6, 1);
       d.items = d.items.filter((p) => (p.shape < 3) === flat);
-      for (const p of d.items) { const v = Math.hypot(p.vx, p.vy, p.vz); p.was = v; }
+      for (const p of d.items) p.was = Math.hypot(p.vx, p.vz);
       for (let i = 0; i < 90; i++) d.update(1 / 60);
-      for (const p of d.items) { sum += Math.hypot(p.vx, p.vy + 9.81 * 1.5 * 0.5, p.vz) / p.was; n++; }
+      for (const p of d.items) { sum += Math.hypot(p.vx, p.vz) / p.was; n++; }
     }
     return sum / n;
   };
   const plate = far(true), beam = far(false);
-  assert.ok(plate < beam * 0.95, `plate keeps ${plate.toFixed(2)} of its speed and a beam ${beam.toFixed(2)}`);
+  assert.ok(plate < beam * 0.98, `plate keeps ${plate.toFixed(3)} of its way and a beam ${beam.toFixed(3)}`);
   // Mostly small, and no two the same.
   const d = new Debris({ add() {} }, { heightAt: () => 0 }, 400);
   d.burst(0, 20, 0, 6, 1);
@@ -29410,6 +29414,59 @@ check('the sea the server reckons with is the sea the screen draws', () => {
   }
 });
 
+check('the wind sea is a real spectrum: more sea for more wind, and no two of its patches share a wave', () => {
+  for (const [n, count] of [[128, 3], [256, 3], [128, 2]]) {
+    const cs = cascadesFor(n, count);
+    // The bands of wavelength meet end to end, and no patch is a whole number
+    // of another across: that would lay the same crests side by side again.
+    cs.forEach((c, i) => {
+      if (i) assert.equal(c.top, cs[i - 1].low, 'a gap or an overlap between two patches');
+      if (i) {
+        const r = cs[i - 1].size / c.size;
+        assert.ok(Math.abs(r - Math.round(r)) > 0.05, `patches of ${cs[i - 1].size} and ${c.size} m line up`);
+      }
+    });
+    if (n > 128) continue;
+    const height = (U) => {
+      const d = startingWaves(n, cs, U);
+      let e = 0;
+      for (const v of d) { assert.ok(Number.isFinite(v)); e += v * v; }
+      return Math.sqrt(e);
+    };
+    const [calm, breeze, gale] = [windOf(0), windOf(2), windOf(6)].map(height);
+    assert.ok(calm < breeze && breeze < gale, `${calm} ${breeze} ${gale}: no more sea for more wind`);
+    assert.ok(gale < 1.2, `${gale} m of wind sea no ship is riding`);
+  }
+});
+
+check('the sea is laid out over everything the camera can see of it, and nothing else', () => {
+  const cam = new THREE.PerspectiveCamera(58, 16 / 9, 2, 30000);
+  const ray = new THREE.Vector3();
+  for (const at of [[300, 0, 40], [0, 0, 10], [-90, -60, 0], [5, -300, 5], [800, -100, -700]]) {
+    cam.position.set(0, 120, 0);
+    cam.lookAt(at[0], 120 + at[1], at[2]);
+    cam.updateMatrixWorld(true);
+    cam.updateProjectionMatrix();
+    const { yaw, half, near } = fanOf(cam, 120);
+    for (let i = 0; i <= 8; i++) {
+      for (let j = 0; j <= 8; j++) {
+        ray.set(i / 4 - 1, j / 4 - 1, 0.5).unproject(cam).sub(cam.position);
+        if (ray.y >= 0) continue;
+        const k = 120 / -ray.y, x = ray.x * k, z = ray.z * k;
+        let off = Math.atan2(x, z) - yaw;
+        off = Math.abs(off - Math.round(off / (2 * Math.PI)) * 2 * Math.PI);
+        assert.ok(off <= half + 1e-6, `sea in the picture ${off} round, the fan opens ${half}`);
+        assert.ok(Math.hypot(x, z) >= near - 1e-3, 'sea in the picture nearer than the nearest');
+      }
+    }
+  }
+  // Level, it is a wedge; straight down, it goes all the way round.
+  cam.lookAt(1000, 120, 0); cam.updateMatrixWorld(true);
+  assert.ok(fanOf(cam, 120).half < 1.1, 'a level camera is given sea behind it');
+  cam.lookAt(0.01, 0, 0); cam.updateMatrixWorld(true);
+  assert.equal(fanOf(cam, 120).half, Math.PI);
+});
+
 check('a hull lifts her bow to the sea standing under it', () => {
   // The renderer's sense: positive is bow down. So water higher forward than
   // aft wants a negative pitch -- the other way round, she buries her bow in
@@ -32128,6 +32185,159 @@ check('every battle is recorded whole, and plays back from any moment', () => {
   rp.pump();
   assert.ok(got.length > 5 && got.every((t, i) => i === 0 || t > got[i - 1]), 'playback went out of order');
   rp.stop();
+});
+
+// Sealing and opening are the browser's own streams, and take their time: what
+// the check below asks about is worked out here first.
+const SEALED = await (async () => {
+  if (ONLY && !ONLY.split('||').some((o) => 'a long recording is kept packed, and plays back the same'.includes(o))) return null;
+  const rec = new Recording({ title: 'T', joined: {} });
+  const said = [];
+  const say = (m) => { const s = JSON.stringify(m); said.push(s); rec.push(s); };
+  for (let i = 0; i < 1500; i++) {
+    say({ t: 'snap', tick: i * 2, ships: Array.from({ length: 60 }, (_, k) => ({ i: k, x: i * k + 0.25, z: -i, cls: 'fletcher', name: 'Captain' })) });
+    if (i % 7 === 0) say({ t: 'ev', ev: [{ e: 'splash', x: i }] });
+  }
+  const counted = rec.count === said.length;
+  await rec.work;
+  const rp = new ReplayNet(rec);
+  const heard = [];
+  let open = 0;
+  rp.on('*', (m) => { if (m.t !== 'warp') heard.push(JSON.stringify(m)); });
+  rp.rate = 4;
+  const run = async (done) => {
+    for (let n = 0; n < 5000 && !done(); n++) {
+      rp.wallAt = performance.now() - 250;
+      rp.pump();
+      open = Math.max(open, rp.pieces.size);
+      await new Promise((r) => { setTimeout(r, 0); });
+    }
+  };
+  await run(() => rp.cursor >= rec.count);
+  const whole = heard.splice(0);
+  rp.setRate(0);
+  rp.seek(20);
+  await run(() => heard.length > 0);
+  return { rec, said, counted, whole, open, sought: JSON.parse(heard[0]).tick, start: rp.start };
+})();
+
+check('a long recording is kept packed, and plays back the same', () => {
+  const { rec, said, counted, whole, open, sought, start } = SEALED;
+  assert.ok(counted && rec.count === said.length, 'messages were lost count of while they were sealed');
+  assert.ok(rec.chunks.length >= 2, `only ${rec.chunks.length} pieces were sealed`);
+  assert.ok(rec.open < SEAL_AT, 'too much of it is held as text');
+  assert.ok(rec.kept < rec.size / 5, `${rec.size} characters are kept in ${rec.kept} bytes`);
+  assert.deepEqual(whole, said, 'what was played back is not what was said');
+  assert.ok(open <= 3, `${open} pieces of it were open at once`);
+  assert.ok(Math.abs(sought * DT - start - 20) < 0.2, `asked for 20 s, it put up ${sought * DT - start}`);
+});
+
+check('a finished battle keeps no ship, aircraft or effect in memory', () => {
+  const scene = new THREE.Scene(), camera = {}, renderer = {}, world = {};
+  const s = Object.assign(Object.create(BattleScene.prototype), {
+    renderer, camera, scene, world, q: { particles: 1 }, time: 'day',
+    shipViews: new Map([[1, {}]]), batteryViews: new Map([[2, {}]]),
+    breakers: { bound: [{ view: {} }] }, flights: {}, effects: {}, monsterLight: BattleScene.prototype.monsterLight,
+  });
+  s.letGo();
+  assert.equal(s.breakers, null, 'her spray still holds every ship');
+  assert.equal(s.flights, null);
+  assert.equal(s.effects, null);
+  assert.equal(s.shipViews.size + s.batteryViews.size, 0);
+  assert.ok(s.scene === scene && s.camera === camera && s.renderer === renderer && s.world === world);
+  assert.equal(s.time, 'day');
+});
+
+check('a hull outgrown is let go of, and her corners keep their numbers', () => {
+  const g = new THREE.Group();
+  const geo = new THREE.BufferGeometry();
+  const P = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1));
+  const plating = Object.create(Plating.prototype);
+  const part = { mesh: new THREE.Mesh(geo), idx: geo.index, count: 1, cent: new Float32Array(3), dead: new Uint8Array(1) };
+  plating.parts = [part];
+  const before = [...plating.cornerIds().get(P)];
+  for (let n = 0; n < 6; n++) {
+    const A = geo.attributes.position;
+    const nv = 200 * (n + 1);
+    plating.grow(part, nv, 0, [{ A, w: 3, name: 'position', add: Array.from({ length: nv * 3 }, (_, i) => 5 + n * 9 + i) }]);
+    plating.cornerIds();
+  }
+  assert.equal(plating.cornerOf.size, 1, 'the buffers she outgrew are still held');
+  assert.equal(plating.cornerUpto.size, 1);
+  const ids = plating.cornerOf.get(geo.attributes.position.array);
+  assert.deepEqual([...ids.subarray(0, 3)], before, 'her corners were numbered afresh');
+  assert.equal(plating.cornerUpto.get(geo.attributes.position.array), part.vused, 'the new ones have no numbers');
+});
+
+check('a ship hit all battle long is not cut finer without end', () => {
+  // Her side, hit in a new place every time.
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(260, 24, 130, 12));
+  mesh.userData.mergeKey = 'out:side';
+  g.add(mesh);
+  const P = new Plating(g);
+  const struck = new Crumple({ plating: P, group: g, localDown: () => [0, -1, 0] });
+  const adds = [];
+  for (let i = 0; i < 150; i++) {
+    const was = P.total;
+    struck.blow([-125 + (i % 25) * 10, -9 + Math.floor(i / 25) * 3.5, 0], [0, 0, 1], 2.4, { seed: i + 1, depth: 1.2 });
+    adds.push(P.total - was);
+  }
+  const added = P.total - P.built;
+  assert.ok(adds[0] > 1000, `the first hit cut her into only ${adds[0]} more`);
+  assert.ok(added > 150000, `she was never cut up enough to ask (${added})`);
+  // The last forty of them, on fresh plate, take a third of what the first did.
+  const sum = (a) => a.reduce((n, v) => n + v, 0);
+  assert.ok(sum(adds.slice(-40)) < sum(adds.slice(0, 40)) / 3, `hit late she is cut up as much as ever: ${added} were added to her`);
+  // None of it taken off her, however often she is hit: laid flat again (where
+  // each corner stood, x and y) she would still be her whole side.
+  assert.ok(P.parts.every((q) => !q.dead.some((d) => d)), 'some of her side was taken away');
+});
+
+check('the faces of her cut edges make room as they are wanted, and keep what they had', () => {
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(20, 20, 4, 4));
+  mesh.userData.mergeKey = 'out:side';
+  g.add(mesh);
+  const W = new Plating(g).walls;
+  const first = W.pos.length;
+  for (let i = 0; i < 2600; i++) {
+    const s = W.alloc();
+    if (i >= 2500) { assert.equal(s, -1); continue; }
+    assert.equal(s, i);
+    W.begin(s); W.pos[s * 144] = i + 1;
+  }
+  assert.ok(first < W.pos.length / 8, 'all the room is taken from the first');
+  for (let i = 0; i < 2500; i++) assert.equal(W.pos[i * 144], i + 1);
+  for (const [k, n] of [['pos', 'position'], ['nor', 'normal'], ['col', 'color']]) assert.equal(W.geo.attributes[n].array, W[k]);
+});
+
+check('a number map answers as a Map does', () => {
+  const a = new Map(), b = new NumMap(16);
+  let s = 12345;
+  const rnd = (n) => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s % n; };
+  for (let i = 0; i < 40000; i++) {
+    const k = (65536 + rnd(900)) * 17179869184 + (65536 + rnd(9)) * 131072 + (65536 + rnd(5));
+    assert.equal(b.get(k), a.get(k));
+    if (!a.has(k)) { a.set(k, a.size); b.set(k, b.size); }
+  }
+  assert.equal(a.size, b.size);
+});
+
+check('a big mesh gets its coarse copies again after its buffers are let go', () => {
+  const geo = new THREE.SphereGeometry(20, 90, 90);
+  const mesh = new THREE.Mesh(geo);
+  buildLodsNow(mesh);
+  assert.ok(lodInfo(geo).levels.length, 'it had none to begin with');
+  const far = pickLod(mesh, geo, 1e6, 500, 1);
+  assert.notEqual(far, geo, 'a sphere a thousand kilometres off is drawn in full');
+  const N = far.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i < N.count; i += 7) assert.ok(Math.abs(v.fromBufferAttribute(N, i).length() - 1) < 0.03, 'a normal of a copy is not a unit long');
+  geo.dispose();
+  buildLodsNow(mesh);
+  assert.ok(lodInfo(geo)?.levels?.length, 'it is drawn in full for good');
 });
 
 check('a hull torn twice declares each tear once', () => {

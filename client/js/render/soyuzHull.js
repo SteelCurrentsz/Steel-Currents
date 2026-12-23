@@ -16,15 +16,14 @@ import * as THREE from '../../../vendor/three.module.js';
 import {
   SOYUZ_HULL_B64, SOYUZ_SURFACE, SOYUZ_GUNS, SOYUZ_MOUNTS, SOYUZ_LINES,
 } from './soyuzHull.data.js';
-import { decodeSlices, decodePiece, surfaceOf } from './sculpt.js';
+import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
 
-let cached = null;
+const held = heldWhileBuilding(() => decodeSlices(SOYUZ_HULL_B64));
 /** Her plating's length-wise slices, decoded once (her interior reads her bottom off them). */
 export function slices() {
-  if (!cached) cached = decodeSlices(SOYUZ_HULL_B64);
-  return cached;
+  return held();
 }
 
 const surface = surfaceOf(SOYUZ_SURFACE);

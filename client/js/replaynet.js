@@ -7,9 +7,10 @@
 // and wound back to any moment of it -- which is what a replay is for when the
 // point of the battle was to be filmed.
 //
-// A recording is the text of every message the room sent, kept as text (see
-// LocalNet.record). Each one is read the moment it is needed and not before,
-// so a quarter of an hour of battle costs its text and nothing else.
+// A recording is the text of every message the room sent, sealed a couple of
+// megabytes at a time (see recording.js). Two or three of those pieces are
+// open at once, round where the playback has got to, and each message is read
+// the moment it is needed and not before.
 
 import { DT } from '../../shared/sim.js';
 
@@ -26,15 +27,13 @@ export class ReplayNet extends EventTarget {
     this.connected = true;
     this.ping = 0;
     // Where each snapshot is in the recording and what moment of the battle
-    // it is a picture of, read off the head of its text without parsing the
-    // whole of it. Everything else in the recording happens at the moment of
-    // the snapshot before it.
-    this.marks = [];
-    const tickOf = /^\{"t":"snap","tick":(\d+)/;
-    rec.frames.forEach((text, i) => {
-      const m = tickOf.exec(text.slice(0, 40));
-      if (m) this.marks.push({ i, t: Number(m[1]) * DT });
-    });
+    // it is a picture of. Everything else in the recording happens at the
+    // moment of the snapshot before it.
+    this.marks = rec.marks;
+    // The sealed pieces open now, by number; null for one being opened.
+    this.pieces = new Map();
+    // A moment has been gone to, and its picture is still to be put up.
+    this.due = false;
     this.start = this.marks.length ? this.marks[0].t : 0;
     this.end = this.marks.length ? this.marks[this.marks.length - 1].t : 0;
     this.cursor = 0;
@@ -75,15 +74,52 @@ export class ReplayNet extends EventTarget {
     this.timer = null;
   }
 
+  /** Message `i`, or undefined while the piece it is in is being opened. */
+  frame(i) {
+    const { rec } = this;
+    const k = rec.chunkOf(i);
+    if (k < 0) return rec.frames[i - rec.sealed];
+    // This piece and the one after it, so that running on never waits.
+    this.open(k);
+    this.open(k + 1);
+    for (const q of this.pieces.keys()) if (q < k - 1 || q > k + 1) this.pieces.delete(q);
+    return this.pieces.get(k)?.[i - rec.chunks[k].at];
+  }
+
+  open(k) {
+    if (k >= this.rec.chunks.length || this.pieces.has(k)) return;
+    this.pieces.set(k, null);
+    const put = (list) => { if (this.pieces.get(k) === null) this.pieces.set(k, list); };
+    this.rec.read(k).then(put, (e) => {
+      // Lost: played as if nothing was said in it, rather than waited on for ever.
+      console.warn('Steel Currents: a piece of the recording would not open', e);
+      put(new Array(this.rec.chunks[k].n).fill('{}'));
+    });
+  }
+
+  /** The picture at the moment gone to, as soon as it can be read. */
+  putUp() {
+    const text = this.frame(this.cursor);
+    if (text === undefined) return false;
+    this.due = false;
+    this.cursor++;
+    this.send1(text);
+    return true;
+  }
+
   /** Everything that has come due since the last look, in the order it happened. */
   pump() {
     const now = performance.now();
     const wall = Math.min(0.25, Math.max(0, (now - this.wallAt) / 1000));
     this.wallAt = now;
+    if (this.due && !this.putUp()) return;
+    const count = this.rec.count;
+    // The clock stands while the next of it is being opened.
+    if (this.cursor < count && this.frame(this.cursor) === undefined) return;
     this.t = Math.min(this.end, this.t + wall * this.rate);
-    const frames = this.rec.frames;
-    while (this.cursor < frames.length) {
-      const text = frames[this.cursor];
+    while (this.cursor < count) {
+      const text = this.frame(this.cursor);
+      if (text === undefined) return;
       if (text.startsWith('{"t":"snap"')) {
         const m = /"tick":(\d+)/.exec(text.slice(0, 40));
         if (m && Number(m[1]) * DT > this.t + 1e-6) break;
@@ -93,7 +129,7 @@ export class ReplayNet extends EventTarget {
     }
     // At the end it stops, rather than running a clock past the last picture
     // there is.
-    if (this.t >= this.end && this.rate > 0 && this.cursor >= frames.length) this.setRate(0);
+    if (this.t >= this.end && this.rate > 0 && this.cursor >= count) this.setRate(0);
   }
 
   send1(text) {
@@ -127,7 +163,8 @@ export class ReplayNet extends EventTarget {
     this.cursor = mark.i;
     this.t = mark.t;
     this.wallAt = performance.now();
-    this.send1(this.rec.frames[this.cursor++]);
+    this.due = true;
+    this.putUp();
   }
 
   // -- what the battle view asks of a room -------------------------------------

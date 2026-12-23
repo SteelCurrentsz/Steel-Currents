@@ -28,7 +28,8 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { markable } from './pieces.js';
-import { lay, press, trianglesNear } from './platefit.js';
+import { laying, pressing, trianglesNear } from './platefit.js';
+import { through } from './sheetmetal.js';
 import { darkInside } from './shellholes.js';
 import { GPU } from './gpusafe.js';
 
@@ -98,6 +99,31 @@ export class Crumple {
   constructor(view) {
     this.view = view;
     this.D = [0, 0, 0];
+    // Set by a battle: a blow is worked out over the next few frames (`work`)
+    // and put on her when it is done. A torpedo's takes about a second, and
+    // all in one frame the picture stopped for it. Its own smoke covers it.
+    this.later = false;
+    this.job = null;
+  }
+
+  /** What is being worked out gone on with for a few milliseconds. Whether there is any left. */
+  work(until) {
+    while (this.job) {
+      if (this.job.next().done) this.job = null;
+      else if (performance.now() >= until) break;
+    }
+    return !!this.job;
+  }
+
+  /** All of it, now: the next blow falls on what this one left. */
+  finish() { if (this.job) { const g = this.job; this.job = null; through(g); } }
+
+  /** Done now, or begun and left for `work`. */
+  go(g) {
+    this.finish();
+    if (!this.later) return through(g);
+    this.job = g;
+    return 1;
   }
 
   get plating() { return this.view.plating; }
@@ -109,32 +135,36 @@ export class Crumple {
    * her own plating bent, rucked, torn and folded as the sheet was (see
    * sheetmetal.js and platefit.js). Nothing is taken off her and nothing is
    * put on her. Returns how many of her triangles it moved, or 0 where there
-   * is no plate to hit.
+   * is no plate to hit (`miss` is called then as well).
    */
   blow(c, n, r, opts = {}) {
+    if (!this.plating || !GPU.marks) return 0;
+    return this.go(this.blowing(c, n, r, opts));
+  }
+
+  *blowing(c, n, r, opts) {
     const P = this.plating;
-    if (!P || !GPU.marks) return 0;
     // Her small gear is carried whole; a length of her side that happens to be
     // filed as a piece of her (they are welded up in runs) is plate, and once
     // it has been cut it is part of her for good and never comes off in one.
     const skip = (part, t) => { const q = this.pieceAt(part, t); return !!q && q.r < 2.2; };
-    // (A ship hit over and over is worked coarser as she fills up with folds.)
+    // (A ship hit over and over is cut coarser as she fills up with folds: Plating.coarse.)
     const how = { parts: P.parts, c, n, r, skip, down: this.view.localDown(),
-      coarse: 1 + 0.9 * Math.min(1, (this.added || 0) / 200000), ...opts };
+      coarse: P.coarse, ...opts };
     // Some of her is small -- a locker, the leg of a mast, a tub's rim -- and
     // wants a small sheet, cut fine; and some of it is her gear, not her plate.
-    const bent = lay(how) || lay({ ...how, coarse: 0.55 })
-      || lay({ ...how, r: r * 0.6, zone: r, depth: (opts.depth || r * 0.5) * 0.6, coarse: 0.6, skip: null });
-    if (!bent) return 0;
+    const bent = (yield* laying(how)) || (yield* laying({ ...how, coarse: 0.55 * P.coarse }))
+      || (yield* laying({ ...how, r: r * 0.6, zone: r, depth: (opts.depth || r * 0.5) * 0.6, coarse: 0.6 * P.coarse, skip: null }));
+    if (!bent) { if (opts.miss) opts.miss(); return 0; }
     const R = bent.half * 1.5 + bent.behind;
-    for (const part of P.parts) if (c[2] + R > part.minZ && c[2] - R < part.maxZ && trianglesNear([part], c, bent.half).length) markable(part.mesh);
+    for (const part of P.parts) if (c[2] + R > part.minZ && c[2] - R < part.maxZ && trianglesNear([part], c, bent.half, null, { one: true }).length) markable(part.mesh);
     for (const q of (this.view.fittings && this.view.fittings.pieces) || []) {
       if (q.fitting && q.r >= 2.2 && Math.hypot(q.cx - c[0], q.cy - c[1], q.cz - c[2]) < R + q.r) q.fitting = false;
     }
     const inner = opts.inside === false ? [] : P.inner;
     for (const part of inner) if (c[2] + R > part.minZ && c[2] - R < part.maxZ) markable(part.mesh);
-    const { work, ledger } = press(bent, { parts: P.parts, inner, skip, soot: opts.soot ?? 0.8 });
-    this.added = (this.added || 0) + P.put(work);
+    const { work, ledger } = yield* pressing(bent, { parts: P.parts, inner, skip, soot: opts.soot ?? 0.8 });
+    P.put(work);
     this.last = { bent, ledger };
     // Open where it was torn: dark inside, and nothing stands on it.
     const H = this.view.holes;
@@ -187,8 +217,12 @@ export class Crumple {
    * holes, mountings. Nothing is added to her: every fold is her own plate.
    */
   crush(end, by, seed = 0) {
-    const view = this.view;
     if (!this.plating || by <= 0.05) return 0;
+    return this.go(this.crushing(end, by, seed));
+  }
+
+  *crushing(end, by, seed) {
+    const view = this.view;
     const P = this.plating;
     const half = view.cls.hull.length / 2;
     const beam = view.cls.hull.beam / 2;
@@ -209,8 +243,8 @@ export class Crumple {
         const z = z0 + end * L * (0.42 + 0.5 * rnd());
         const at = view.sidePlate(sd * beam * 1.2, D0 * (0.25 + 0.6 * rnd()), z);
         if (!at) continue;
-        this.blow(at.slice(0, 3), at.slice(3, 6), Math.min(by * (0.22 + 0.2 * rnd()), D0 * 0.45), {
-          thick: 0.016, seed: seed + 31 * i, power: 1.1, out: rnd() < 0.45, soot: 0.15, limit: beam * 0.6, down, inside: false, sag: Infinity, coarse: 1.35,
+        if (GPU.marks) yield* this.blowing(at.slice(0, 3), at.slice(3, 6), Math.min(by * (0.22 + 0.2 * rnd()), D0 * 0.45), {
+          thick: 0.016, seed: seed + 31 * i, power: 1.1, out: rnd() < 0.45, soot: 0.15, limit: beam * 0.6, down, inside: false, sag: Infinity, coarse: 1.35 * P.coarse,
         });
       }
     }
@@ -251,6 +285,7 @@ export class Crumple {
     const field = lattice(fn, Math.max(0.24, beam * 0.02), [-beam * 1.05, -view.cls.hull.draft - 2, Math.min(z0, tip) - 1], [beam * 1.05, D0 + 8, Math.max(z0, tip) + 1]);
     const zone = { c: mid, tol: 0.06, r: 0.01, Rd: reach, half: reach / 1.5, behind: 0.5, s: Math.max(0.28, lam / 7), faces: [], fine: { p0: [], p1: [], n0: [], n1: [], tris: [] },
       carry: field, onto: () => false,
+      touches: (pa, a, b, c) => (pa[a + 2] - z0) * end > -1 || (pa[b + 2] - z0) * end > -1 || (pa[c + 2] - z0) * end > -1,
       // The way her plate faces once folded: off the field itself, so a fold is a fold and not a row of flats.
       turn: (p, n) => {
         const e = 0.12, A = [0, 0, 0], B = [0, 0, 0], J = [];
@@ -268,8 +303,8 @@ export class Crumple {
     for (const part of P.parts) if (Math.max(z0, tip) + 1 > part.minZ && Math.min(z0, tip) - 1 < part.maxZ) markable(part.mesh);
     for (const part of P.inner) markable(part.mesh);
     const skip = (part, t) => { const q = part.key !== 'in' && this.pieceAt(part, t); return !!q && q.r < 2.2; };
-    const { work, ledger } = press(zone, { parts: P.parts, inner: P.inner, skip, soot: 0 });
-    this.added = (this.added || 0) + P.put(work);
+    const { work, ledger } = yield* pressing(zone, { parts: P.parts, inner: P.inner, skip, soot: 0 });
+    P.put(work);
     const moved = ledger.moved;
     // Her holes (the shader's) moved with the plate they are in.
     const H = view.holes;
@@ -315,7 +350,7 @@ export class Crumple {
   /** Nothing of her is added here any more: kept so older callers find nothing to throw. */
   loose() { return []; }
 
-  dispose() {}
+  dispose() { this.job = null; }
 }
 
 // -------------------------------------------------------------- helpers ----

@@ -27,6 +27,8 @@
 // opens her below the waterline shows it to anybody who puts the camera under.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { NumMap } from './nummap.js';
+import { fileLong } from './platefit.js';
 import { markable, sooted } from './pieces.js';
 import { showWhenReady } from './warmgate.js';
 
@@ -338,6 +340,9 @@ class Scars {
  * and the wall goes when the piece it stands on goes in its turn.
  */
 const WALL_SLOTS = 2500;
+// Room for this many at first, doubled as it runs out: few ships are ever cut
+// up enough to want them all, and all of them is nine megabytes a ship.
+const WALL_START = 160;
 // A slot: up to six quads. An edge wall is two lengths of three bands (the
 // plate, the framing, the deep framing); a shell hole's segment is one length
 // of those three and two rows of the bent lip round it.
@@ -442,14 +447,9 @@ export function wallStandIn() {
 
 class Walls {
   constructor(group) {
-    const n = WALL_SLOTS * WALL_VERTS * 3;
-    this.pos = new Float32Array(n);
-    this.nor = new Float32Array(n);
-    this.col = new Float32Array(n);
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo = geo;
+    this.room(WALL_START);
     geo.setDrawRange(0, 0);
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     // Lit as her plating is lit, so the lip round a hole is the same paint
@@ -461,7 +461,6 @@ class Walls {
     this.mesh.userData.inside = true;
     this.mesh.raycast = () => {};
     group.add(this.mesh);
-    this.geo = geo;
     this.next = 0;
     this.free = [];
     // Edge walls by the piece of plating they stand on and which of its
@@ -475,9 +474,23 @@ class Walls {
     this.w = 0;
   }
 
+  /** Buffers for `cap` slots, with what was in the old ones. */
+  room(cap) {
+    const n = cap * WALL_VERTS * 3;
+    this.cap = cap;
+    if (this.pos) this.geo.dispose();   // the old ones off the card; the new go up whole
+    for (const [k, name] of [['pos', 'position'], ['nor', 'normal'], ['col', 'color']]) {
+      const a = new Float32Array(n);
+      if (this[k]) a.set(this[k]);
+      this[k] = a;
+      this.geo.setAttribute(name, new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+    }
+  }
+
   alloc() {
     if (this.free.length) return this.free.pop();
     if (this.next >= WALL_SLOTS) return -1;
+    if (this.next >= this.cap) this.room(Math.min(WALL_SLOTS, this.cap * 2));
     return this.next++;
   }
 
@@ -736,6 +749,34 @@ function faceNormal(part, t) {
   return [nx / l, ny / l, nz / l];
 }
 
+/**
+ * How much room a buffer of `n` is given over what it needs when it is made
+ * again. Two fifths, and never more than thirty thousand: two fifths of a
+ * battleship's whole side was megabytes put by for one shell hole.
+ */
+const spare = (n) => Math.min(30000, Math.ceil(n * 0.4)) + 64;
+
+// Which corners have been looked at already, by the number of the look. One
+// array for every ship there is: each look has a number of its own.
+let seenAll = new Uint32Array(0);
+let look = 0;
+/** An array with room for `n` corners, and a number nothing in it has yet. */
+export function stamps(n) {
+  if (seenAll.length < n) { seenAll = new Uint32Array(n + spare(n)); look = 0; }
+  if (++look > 0xffffffff) { seenAll.fill(0); look = 1; }
+  return { seen: seenAll, stamp: look };
+}
+
+/**
+ * How many triangles a ship may be cut into beyond what she was built of
+ * before new damage is cut coarser. Without an end to it a battleship hit all
+ * battle long was two and a half times the triangles she began with, a
+ * megabyte a hit, and a tablet closed the page before the battle was over.
+ */
+const FINE_FREE = 150000;
+/** The coarsest, as so many times the length of side asked for. */
+const COARSEST = 2;
+
 export class Plating {
   /**
    * `group` is the ship, already welded. Everything in her that is plating --
@@ -776,6 +817,7 @@ export class Plating {
     }
     this.minZ = minZ === Infinity ? -1 : minZ;
     this.maxZ = maxZ === -Infinity ? 1 : maxZ;
+    this.built = this.total;
   }
 
   /**
@@ -949,8 +991,7 @@ export class Plating {
       const hi = Math.min(part.buckets.length - 1, Math.floor((cz + r + 3 - part.minZ) / BUCKET));
       // Each corner once, though it is listed once per triangle it is in:
       // marked with this dent's number, not kept in a set made for it.
-      const seen = part.seen || (part.seen = new Uint32Array(P.count));
-      const stamp = (this.dentN = ((this.dentN || 0) + 1) >>> 0) || (this.dentN = 1);
+      const { seen, stamp } = stamps(P.count);
       let vmin = Infinity, vmax = -1;
       for (let b = lo; b <= hi; b++) {
         const list = part.buckets[b];
@@ -1355,19 +1396,35 @@ export class Plating {
     const reI = want > idxCap || (need > 65535 && !(part.idx.array instanceof Uint32Array));
     if (reV || reI) geo.dispose();   // the old buffers off the card; the new ones go up whole
     if (reV) {
-      const nc = Math.ceil(need * 1.4) + 64;
+      const was = geo.attributes.position.array;
+      const nc = need + spare(need);
       for (const A of attrs) {
         const arr = new A.A.array.constructor(nc * A.w);
         arr.set(A.A.array.subarray(0, cv * A.w));
-        for (let i = 0; i < A.add.length; i++) arr[cv * A.w + i] = A.A.array instanceof Float32Array ? A.add[i] : Math.round(A.add[i]);
+        const add = A.add.length === nv * A.w ? A.add : [];   // (else written by whoever asked: put)
+        for (let i = 0; i < add.length; i++) arr[cv * A.w + i] = A.A.array instanceof Float32Array ? add[i] : Math.round(add[i]);
         const B = new THREE.BufferAttribute(arr, A.w, A.A.normalized);
         B.setUsage(THREE.DynamicDrawUsage);
         geo.setAttribute(A.name, B);
       }
       part.vcap = nc;
+      // Her corners' numbers go over to the new buffer, and the old one is let
+      // go: kept as the key to them, every buffer she had ever outgrown stayed
+      // in memory till the battle was over.
+      const ids = this.cornerOf?.get(was);
+      if (ids) {
+        const now = geo.attributes.position.array;
+        const a = new Int32Array(nc);
+        a.set(ids.subarray(0, cv));
+        this.cornerOf.delete(was);
+        this.cornerOf.set(now, a);
+        this.cornerUpto.set(now, Math.min(cv, this.cornerUpto.get(was) || 0));
+        this.cornerUpto.delete(was);
+      }
     } else {
       for (const A of attrs) {
         const arr = A.A.array;
+        if (A.add.length !== nv * A.w) continue;
         for (let i = 0; i < A.add.length; i++) arr[cv * A.w + i] = arr instanceof Float32Array ? A.add[i] : Math.round(A.add[i]);
         if (A.A.addUpdateRange) A.A.addUpdateRange(cv * A.w, A.add.length);
         A.A.needsUpdate = true;
@@ -1376,7 +1433,7 @@ export class Plating {
     // Her position count is what is in use, whatever the buffer holds.
     part.vused = need;
     if (reI) {
-      const nc = Math.ceil(want * 1.4) + 64;
+      const nc = want + spare(want);
       const I = new Uint32Array(nc * 3);
       I.set(part.idx.array.subarray(0, part.count * 3));
       const B = new THREE.BufferAttribute(I, 1);
@@ -1392,8 +1449,6 @@ export class Plating {
     part.count = want;
     geo.setDrawRange(0, Infinity);
     geo.boundingSphere = null;
-    part.seen = null;
-    part.warpSeen = null;
     if (geo.userData.fair && geo.userData.fair.length < need * 3) {
       const f = new Float32Array(Math.max(need, part.vcap || need) * 3);
       f.set(geo.userData.fair);
@@ -1412,15 +1467,23 @@ export class Plating {
   put(work) {
     let n = 0;
     for (const [part, A] of work) {
+      // What came off her while this was being worked out stays off.
+      if (A.off.length || A.slots.length) {
+        const dead = part.dead;
+        let k = 0;
+        for (let i = 0; i < A.off.length; i++) if (!dead[A.off[i]]) { if (k !== i) for (let j = 0; j < 3; j++) A.extra[k * 3 + j] = A.extra[i * 3 + j]; k++; }
+        A.extra.length = k * 3;
+        A.slots = A.slots.filter((_, i) => !dead[A.slots[i - (i & 3)]]);
+      }
       if (!A.slots.length) continue;
       const from = part.count;
-      this.grow(part, A.nv - A.v0, A.extra.length / 3, A.attrs);
-      const ia = part.idx.array;
-      for (let i = 0; i < A.slots.length; i += 4) { const o = A.slots[i] * 3; ia[o] = A.slots[i + 1]; ia[o + 1] = A.slots[i + 2]; ia[o + 2] = A.slots[i + 3]; }
-      ia.set(A.extra, from * 3);
-      const vs = [];
-      for (let v = A.v0; v < A.nv; v++) vs.push(v);
-      this.lock(part, vs);
+      // Her new corners go where corners nothing uses any more are (what an
+      // earlier hit made and this one has just replaced), and then on the end.
+      const at = this.seats(part, A);
+      const ia = part.idx.array, v0 = A.v0;
+      for (let i = 0; i < A.slots.length; i += 4) { const o = A.slots[i] * 3; ia[o] = at[A.slots[i + 1] - v0]; ia[o + 1] = at[A.slots[i + 2] - v0]; ia[o + 2] = at[A.slots[i + 3] - v0]; }
+      for (let i = 0; i < A.extra.length; i++) ia[from * 3 + i] = at[A.extra[i] - v0];
+      this.lock(part, at);
       const pa = part.mesh.geometry.attributes.position.array;
       const nb = part.buckets.length;
       const mid = (t) => {
@@ -1453,15 +1516,56 @@ export class Plating {
         const soil = sooted(part.mesh.geometry);
         const S = part.mesh.geometry.userData.soot;
         const ca = col.array;
-        for (let v = A.v0; v < A.nv; v++) { S.level[v] = 255; S.paint[v * 3] = ca[v * 3]; S.paint[v * 3 + 1] = ca[v * 3 + 1]; S.paint[v * 3 + 2] = ca[v * 3 + 2]; }
-        for (let i = 0; i < A.soot.length; i++) if (A.soot[i] < 0.995) soil(A.v0 + i, Math.max(0, Math.round(A.soot[i] * 255)));
-        if (col.addUpdateRange) col.addUpdateRange(A.v0 * col.itemSize, A.soot.length * col.itemSize);
-        col.needsUpdate = true;
+        for (const v of at) { S.level[v] = 255; S.paint[v * 3] = ca[v * 3]; S.paint[v * 3 + 1] = ca[v * 3 + 1]; S.paint[v * 3 + 2] = ca[v * 3 + 2]; }
+        for (let i = 0; i < A.soot.length; i++) if (A.soot[i] < 0.995) soil(at[i], Math.max(0, Math.round(A.soot[i] * 255)));
       }
+      fileLong(part, from, A.slots);
       if (this.parts.includes(part)) this.total += part.count - from;
       n += part.count - from;
     }
     return n;
+  }
+
+  /** How much coarser new damage to her is cut: 1 till she has been cut up a great deal. */
+  get coarse() { return Math.min(COARSEST, Math.max(1, (this.total - this.built) / FINE_FREE)); }
+
+  /**
+   * Where `A`'s corners (platefit.js) go in her buffer, and them put there:
+   * their places, in order. Only corners she was not built with are used
+   * again, as her fittings know their own by number (pieces.js).
+   */
+  seats(part, A) {
+    const geo = part.mesh.geometry, n = A.nv - A.v0, used = A.v0;
+    if (part.v00 === undefined) part.v00 = used;
+    const at = new Uint32Array(n);
+    let k = 0;
+    if (used > part.v00) {
+      const { seen, stamp } = stamps(used), ia = part.idx.array;
+      // (What this hit replaces is on its way out: its old corners don't count.)
+      for (let i = 0; i < A.slots.length; i += 4) { const o = A.slots[i] * 3; ia[o] = ia[o + 1] = ia[o + 2] = 0; }
+      for (let i = 0, e = part.count * 3; i < e; i++) seen[ia[i]] = stamp;
+      if (part.gone) for (const c of part.gone.values()) for (const v of c) seen[v] = stamp;
+      for (let v = part.v00; v < used && k < n; v++) if (seen[v] !== stamp) at[k++] = v;
+    }
+    const again = k;
+    for (let v = used; k < n; k++) at[k] = v++;
+    this.grow(part, n - again, A.extra.length / 3, A.attrs);
+    for (const { name, w, add } of A.attrs) {
+      const T = geo.attributes[name], arr = T.array, whole = !(arr instanceof Float32Array);
+      for (let i = 0; i < n; i++) for (let j = 0, o = at[i] * w; j < w; j++) arr[o + j] = whole ? Math.round(add[i * w + j]) : add[i * w + j];
+      // Sent up in runs: near ones together.
+      if (T.addUpdateRange) for (let i = 0; i < n;) { let e = i; while (e + 1 < n && at[e + 1] - at[e] < 256) e++; T.addUpdateRange(at[i] * w, (at[e] - at[i] + 1) * w); i = e + 1; }
+      T.needsUpdate = true;
+    }
+    if (again) {
+      const pa = geo.attributes.position.array, fair = geo.userData.fair, ids = this.cornerOf && this.cornerOf.get(pa), upto = ids ? this.cornerUpto.get(pa) || 0 : 0;
+      for (let i = 0; i < again; i++) {
+        const v = at[i];
+        if (fair) { fair[v * 3] = pa[v * 3]; fair[v * 3 + 1] = pa[v * 3 + 1]; fair[v * 3 + 2] = pa[v * 3 + 2]; }
+        if (v < upto) ids[v] = this.cornerId(pa, v);
+      }
+    }
+    return at;
   }
 
   /** What is inside her, filed as her plating is, so a blow that drives her side in drives it in too. */
@@ -1503,7 +1607,6 @@ export class Plating {
    * of what they did. Returns a Map from each buffer's positions to its numbers.
    */
   cornerIds() {
-    const byPos = this.cornerMap || (this.cornerMap = new Map());
     const out = this.cornerOf || (this.cornerOf = new Map());
     // Corners added since (a buffer cut finer round a hit, a tear's split
     // corners) are numbered when they first come: `upto` is how far each
@@ -1516,17 +1619,21 @@ export class Plating {
       if (from >= n) continue;
       const a = out.get(pa) || new Int32Array(pa.length / 3);
       upto.set(pa, n);
-      for (let v = from; v < n; v++) {
-        const k = (Math.round(pa[v * 3] * 64) + 65536) * 17179869184
-          + (Math.round(pa[v * 3 + 1] * 64) + 65536) * 131072
-          + (Math.round(pa[v * 3 + 2] * 64) + 65536);
-        let id = byPos.get(k);
-        if (id === undefined) { id = byPos.size; byPos.set(k, id); }
-        a[v] = id;
-      }
+      for (let v = from; v < n; v++) a[v] = this.cornerId(pa, v);
       out.set(pa, a);
     }
     return out;
+  }
+
+  /** The number of the place a corner stands at. */
+  cornerId(pa, v) {
+    const byPos = this.cornerMap || (this.cornerMap = new NumMap(65536));
+    const k = (Math.round(pa[v * 3] * 64) + 65536) * 17179869184
+      + (Math.round(pa[v * 3 + 1] * 64) + 65536) * 131072
+      + (Math.round(pa[v * 3 + 2] * 64) + 65536);
+    let id = byPos.get(k);
+    if (id === undefined) { id = byPos.size; byPos.set(k, id); }
+    return id;
   }
 
   /**
