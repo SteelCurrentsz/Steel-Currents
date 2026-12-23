@@ -508,7 +508,7 @@ import { cascadesFor, startingWaves, windOf } from '../client/js/render/seafft.j
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
-import { Wake, WakeField, waveReach, POINTS as WAKE_POINTS, LIFE as WAKE_LIFE, ARM_K } from '../client/js/render/wakefield.js';
+import { Wake, WakeField, waveReach, POINTS as WAKE_POINTS, LIFE as WAKE_LIFE, ARM_K, NEAR_M } from '../client/js/render/wakefield.js';
 import { ShipView, BattleScene } from '../client/js/render/scene.js';
 import { torpedoGeometry, TORPEDO_KINDS, Torpedoes } from '../client/js/render/torpedo.js';
 import { Seakeeping, rollPeriod, rollHeed, pitchPeriod, pitchHeed, heaveHeed }
@@ -16733,6 +16733,35 @@ check('under the sea the distance is lost, the water is never black, and the sha
   w.set(true);
   assert.ok(!w.shafts.visible);
   w.dispose();
+});
+
+check('a ship close by keeps her wake from every bearing, whoever is on the horizon behind her', () => {
+  const field = new WakeField({ size: 8 });
+  const lay = (x, z) => {
+    const w = new Wake({ length: 250, beam: 29 });
+    for (let i = 0; i < 400; i++) w.update(0.1, x, z - (400 - i) * 1.5, 0, 15);
+    field.add(w);
+    return w;
+  };
+  lay(0, 0);
+  // A ring of ships out on the horizon.
+  for (let a = 0; a < 12; a++) lay(Math.sin(a * Math.PI / 6) * 5000, Math.cos(a * Math.PI / 6) * 5000);
+  const cam = new THREE.PerspectiveCamera(52, 1.45, 2, 30000);
+  const at = (x, y, z, tx, tz) => {
+    cam.position.set(x, y, z);
+    cam.lookAt(tx, 20, tz);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const flat = Math.hypot(fwd.x, fwd.z);
+    return field.focus(cam, fwd, x + fwd.x / flat * NEAR_M * 0.3, z + fwd.z / flat * NEAR_M * 0.3);
+  };
+  for (let b = 0; b < 360; b += 10) {
+    const r = b * Math.PI / 180;
+    assert.equal(at(Math.sin(r) * 420, 100, Math.cos(r) * 420, 0, 0), null, `her wake goes at ${b} degrees`);
+  }
+  // Through a gun sight, off her, the one looked at has it.
+  cam.fov = 9;
+  const far = at(0, 30, 300, 0, 5000);
+  assert.ok(far && Math.abs(far.z - 5000) < NEAR_M / 2, 'a ship in the sights is left in the coarse patch');
 });
 
 check("the sea reads the wake map the way the wake map is drawn", () => {

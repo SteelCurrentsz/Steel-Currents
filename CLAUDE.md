@@ -190,6 +190,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - The wake map's near patch (2 m a texel) goes out to the ship nearest the
   middle of the view when she is past it (`WakeField.focus`: scope, gun
   sight), else she fell in the 16 m far patch and her bow wave was a blot.
+  Never while a ship close by, or her wake, is in the picture (23 Dec 2026: a
+  ship on the horizon took it, and the one watched lost her wake on that bearing).
   While frames come under 25 ms the near patch is drawn every other
   frame and the far every fourth.
 

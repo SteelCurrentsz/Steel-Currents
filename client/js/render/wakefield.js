@@ -1057,7 +1057,10 @@ export class WakeField {
   /**
    * The ship nearest the middle of the view, if she is out past the near
    * patch where it would be put; where to put it to take her in. Null when
-   * the patch already holds what is being looked at.
+   * the patch already holds what is being looked at -- and any ship close by
+   * and in the picture is that, or her wake is. A ship on the horizon behind
+   * her, nearer the middle of the view, used to take the patch away, and the
+   * one filling the screen lost her wake from that bearing alone.
    */
   focus(camera, fwd, cx, cz) {
     const fov = camera.isPerspectiveCamera ? camera.fov : 60;
@@ -1066,14 +1069,31 @@ export class WakeField {
     const cosLim = Math.cos(Math.max(halfW * 0.8, 0.05));
     const px = camera.position.x, py = camera.position.y, pz = camera.position.z;
     const reach = NEAR_M / 2 - 260;
+    // The picture out to its corners, for what is close.
+    const tanH = Math.tan((fov * Math.PI) / 360);
+    const cosIn = 1 / Math.hypot(1, tanH, tanH * (camera.aspect || 1));
+    const seen = (x, z) => {
+      const dx = x - px, dz = z - pz;
+      return dx * fwd.x - py * fwd.y + dz * fwd.z > cosIn * Math.hypot(dx, py, dz);
+    };
+    // Through a glass it is the ships that count, not the water between.
+    const wide = fov > 30;
     let best = null, bestCos = cosLim;
     for (const w of this.wakes) {
       if (!w.mesh.visible || !w.pts.length) continue;
       const p = w.pts[0];
       const mx = p.x - Math.sin(p.h) * w.bowOffset;
       const mz = p.z - Math.cos(p.h) * w.bowOffset;
-      // Already well inside the patch: nothing to do for her.
-      if (Math.abs(mx - cx) < reach - w.length && Math.abs(mz - cz) < reach - w.length) continue;
+      // Already well inside the patch: if she is in the picture -- her bow, her
+      // middle, her stern or the water she has just been through -- it stays.
+      if (Math.abs(mx - cx) < reach - w.length && Math.abs(mz - cz) < reach - w.length) {
+        const sx = Math.sin(p.h), cz1 = Math.cos(p.h), half = w.length / 2;
+        if (seen(mx, mz) || seen(mx + sx * half, mz + cz1 * half) || seen(mx - sx * half, mz - cz1 * half)) return null;
+        if (wide) {
+          for (let i = 1; i < w.pts.length && i < 24; i += 2) if (seen(w.pts[i].x, w.pts[i].z)) return null;
+        }
+        continue;
+      }
       const dx = mx - px, dy = -py, dz = mz - pz;
       const d = Math.hypot(dx, dy, dz);
       if (d < 1 || d > FAR_M * 0.45) continue;
