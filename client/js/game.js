@@ -11462,6 +11462,14 @@ export class Battle {
       const ang = prev ? g.a + angleDelta(g.a, prev.a) * t : g.a;
       if (tank) {
         this.placeTank(view, g, prev, t, ang, ahead);
+        // What she drives into goes over ahead of her.
+        if (g.al && !g.ab && this.scene.flora) {
+          const p = view.group.position, was = view.trod;
+          if (!was || Math.hypot(p.x - was.x, p.z - was.z) > 1) {
+            this.scene.flora.fell(p.x, p.z, 3.5, view.group.rotation.y);
+            view.trod = { x: p.x, z: p.z };
+          }
+        }
         view.marker.visible = this.camMode === 'tactical';
         if (!g.al) this.scene.flames.at(`bat:${g.i}`, view.group.position.x, view.group.position.y + 1.5, view.group.position.z, 0.4, 3);
         continue;
