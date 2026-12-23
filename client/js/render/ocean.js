@@ -511,6 +511,8 @@ uniform float uRim;        // how far out the sea is drawn
 // the way it faces (w the cosine of its edge). See render/searchlights.js.
 uniform vec4 uLampPos[3];
 uniform vec4 uLampDir[3];
+uniform vec4 uNukeAt;       // an atomic burst's fire, and how much light it gives (see Nukes.fireOn)
+uniform vec3 uNukeTint;
 uniform vec2 uGlare;
 uniform float uGlareSize;
 uniform float uStreak;
@@ -1174,6 +1176,21 @@ void main() {
     col += vec3(1.0, 0.95, 0.84) * inside * reach * (face * 1.5 + gl * 3.0);
   }
 
+  // The light of an atomic burst: a road of it down the water to the eye, and
+  // a warmth on everything that faces it.
+  if (uNukeAt.w > 0.0) {
+    vec3 Ln = uNukeAt.xyz - vWorld;
+    float dn = length(Ln);
+    Ln /= max(dn, 1.0);
+    vec3 hn = normalize(Ln + v);
+    vec2 zn = -hn.xz / max(hn.y, 0.05) - S;
+    float sn = rough * 1.3 + 0.004;
+    float road = exp(-dot(zn, zn) / sn) / (3.14159 * sn);
+    float fn = 0.02 + 0.98 * pow(1.0 - max(dot(hn, v), 0.0), 5.0);
+    float fall = uNukeAt.w / (1.0 + dn * dn * 1.1e-7);
+    col += uNukeTint * fall * (min(road * fn * 1.6, 2.5) + mix(vec3(0.03, 0.045, 0.045), white, clamp(white01 + bm.x * 0.5, 0.0, 1.0)) * (0.25 + 0.75 * max(dot(n, Ln), 0.0)) * 0.6);
+  }
+
   // A fog bank is not even: it lies in drifts, thicker here and thinner
   // there, and moves with the air. Varied over a kilometre or so, so the sea
   // goes into it patchily rather than at one ruled distance.
@@ -1436,6 +1453,8 @@ export class Ocean {
         uRim: { value: size },
         uLampPos: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) },
         uLampDir: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 1)) },
+        uNukeAt: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uNukeTint: { value: new THREE.Color(1, 0.5, 0.2) },
         uFogColor: { value: new THREE.Color(p.fogColor) },
         uGlare: { value: new THREE.Vector2(300, 1400) },
         uGlareSize: { value: 1600 },
