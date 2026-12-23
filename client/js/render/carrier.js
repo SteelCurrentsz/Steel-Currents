@@ -359,12 +359,22 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       return { group: lift, phase: i / LIFTS.length, edge: !!l.x, top, drop: top - HANGAR };
     });
   }
+  // A reading that is the model's own girders or lift trunk inside her, not
+  // her side: far short of her breadth there, or within a lift's line where
+  // she is well broader. Taken for her side, it stood a bulkhead down the
+  // middle of a lift's well (the Ranger's, the Ryujo's).
+  const own = (z, y, w) => {
+    const s = shellAt((2 * z) / LOA, y);
+    if (w < 0.5 * s) return true;
+    const l = LIFTS.find((q) => !q.x && Math.abs(z - q.z) < q.hd + 3.5);
+    return !!l && w < l.hw + 1.5 && s > l.hw + 2;
+  };
   function hangarHalf(z, y0, y1) {
     let plating = Infinity;
     for (let dz = -3; dz <= 3; dz++) {
       for (let y = y0; y <= y1 + 1e-6; y += 0.5) {
         const w = platingAt(z + dz, y);
-        if (w > 0) plating = Math.min(plating, w);
+        if (w > 0 && !own(z + dz, y, w)) plating = Math.min(plating, w);
       }
     }
     return Math.max(0.5, Math.min(HANGAR_HW, plating - 1.2));
