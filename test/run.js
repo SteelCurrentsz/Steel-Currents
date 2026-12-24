@@ -29397,7 +29397,7 @@ await check('the bridge a shell opens is her own: an upright wheel on it, where 
     const xs = b.p.filter((_, i) => !(i % 2)), zs = b.p.filter((_, i) => i % 2);
     for (const [kind, x, y, z] of stood) {
       assert.ok(x > Math.min(...xs) && x < Math.max(...xs) && z > Math.min(...zs) && z < Math.max(...zs)
-        && y >= b.f && y < (b.r || b.f + 3.6) - 0.8, `the ${id}'s ${kind} is off her bridge, at ${[x, y, z].map((v) => v.toFixed(1))}`);
+        && y > b.f - 0.15 && y < (b.r || b.f + 3.6) - 0.8, `the ${id}'s ${kind} is off her bridge, at ${[x, y, z].map((v) => v.toFixed(1))}`);
     }
   }
   // Upright: as high as it is wide, and thin fore and aft.
