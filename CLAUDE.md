@@ -1544,6 +1544,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 24 Dec 2026, suite after the shells, bombs and missiles: two fail that are not listed above, both the same without
   that work: "a ship's funnels are on her datasheet..." (the Bismarck's) and "a hit crumples her own plating..." (the new
   Fletcher, 0.024 m2 left in the air). "a dive bomber whose target goes in under her..." fails or passes by which checks ran before it.
+- 24 Dec 2026, full suite after the fleet scan (1,160 pass, 38 fail; 24 slices): four fail that are not listed above. Three
+  are the same without that work: "a ship's funnels are on her datasheet..." (the Bismarck's and the Tirpitz's), "a hit
+  crumples her own plating..." and "an American float plane with no crane left..." (the new Fletcher shoots her down, 8
+  times in 10). "every ship has an inside, and it is inside her" was the scan's own (the Shinano) and is mended.
+  Since then "the arsenal lists every weapon aboard..." fails on the Pensacola, whose `datasheet.tertiary` is no list
+  (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
