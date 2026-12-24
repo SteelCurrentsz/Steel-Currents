@@ -141,9 +141,8 @@ export const SEAPLANE_FITS = {
   },
   // Her pair amidships, trained out over either beam.
   pensacola: {
-    // A pair, on their turntables either side between her funnels.
-    deep: 0.63, aero: 'kingfisher', pair: true, at: [7.24, 8.1, 8.66], base: 0, back: -10.3, front: 10.3, a: 1.5, out: 1.2,
-    cut: [[2, 13.5, 8.1, 13.5, -2.5, 9.5], [-13.5, -2, 8.1, 13.5, -2.5, 9.5]],
+    // A pair, each on the ring of its silo either side between her funnels.
+    deep: 0.624, aero: 'kingfisher', pair: true, at: [7.1, 8.41, 7.91], base: 0, back: -10.6, front: 10.5, a: 1.5, out: 1.2,
   },
   // Her one left, to starboard on its silo in her waist: Mare Island had taken
   // the port one off her. The girder is the game's, over the model's own ring.

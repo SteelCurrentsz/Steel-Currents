@@ -13,6 +13,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `usn_cruiser.py` | what its cruisers carry beyond that: turrets, open five-inch, quadruple Bofors, directors, radars, cranes |
 | `fletcher_lines.py`, `fletcher.py` | USS Fletcher: her lines, and everything that stands on them |
 | `neworleans_lines.py`, `neworleans.py` | USS New Orleans, the same |
+| `pensacola_lines.py`, `pensacola.py` | USS Pensacola, the same |
 | `sheet.py` | writes a ship's mountings onto her datasheet off the seats she is modelled with, and the arcs measured there |
 | `run.py` | builds a ship and writes her `.glb`; draws her, or one mounting alone |
 | `prepare.mjs` | cuts a ship for the game (called by `build/prepare-<ship>-hull.mjs`) |
@@ -70,5 +71,23 @@ and rudder. *Off the yard's photographs of her own* (8 March 1945): the round-fr
 the catapult and the crane she had lost, the wind deflector of her open bridge, the rafts and
 nets. *Worked out*: her after radar dish, her deck fittings' exact places, her rigging. Her
 number is painted on, 32.
+
+428,000 faces with her mountings.
+
+## USS Pensacola
+
+As she fought in the autumn of 1942, from Midway to Tassafaronga: a twin 8-inch under a
+triple at each end, tall tripods, eight 5-inch/25, four quadruple 1.1-inch, eight
+Oerlikons, a catapult on its silo either side, the crane on its tripod.
+
+*Measured* off the Navy's Booklet of General Plans for her own self (August 1941), in frames
+of four feet and feet over the base line: the hull (its bulb, its full counter, the deadwood
+between her shafts) off the outlines of her hold, platforms and decks and her two profiles;
+every deck, platform and house, the tripods and funnels, the seats of the guns, directors,
+boats, silos, crane and searchlights, shafts, struts and rudder. *Off photographs of 28
+September and December 1942*: the cowl on her fore funnel, the drums of her foretop and
+director, the Mk 3 and Mk 4 radars, the CXAM, the shields' height, the big rafts under her
+sponsons. *Worked out*: the Oerlikons, put where the plan has her half-inch guns; the bilges
+between the outlines; her deck fittings' exact places; her rigging. Her number is painted on, 24.
 
 428,000 faces with her mountings.

@@ -4135,7 +4135,7 @@ export async function prepare(cfg) {
     // `shared`: her mountings of the kind are one drawing, copied: each is
     // drawn as the one, and not written out again for every one of them.
     GUNS[kind].each = KINDS[kind].map((_, i) => {
-      if (i === tpl || spec.gun.shared) return null;
+      if (i === tpl || spec.gun.shared || (spec.gun.drawAs || {})[i] !== undefined) return null;
       // `per: { i: {...} }`: one mounting's own options over the kind's (a
       // mounting the model draws with no barrel stays `whole`).
       try { return gunKind(kind, { ...spec.gun, ...((spec.gun.per && spec.gun.per[i]) || {}), template: i }); } catch (e) {
@@ -4226,7 +4226,7 @@ export async function prepare(cfg) {
     + `export const SURFACE = ${JSON.stringify({ ...HM, b64: heightBytes(hm).toString('base64') })};\n`
     + `// One of each of her mountings as the model drew it, each in the frame of its own\n`
     + `// mounting: what trains, and the barrels about their trunnions.\n`
-    + `export const GUNS = ${JSON.stringify(GUNS)};\n`
+    + `export const GUNS = ${JSON.stringify(GUNS, (k, v) => (k === 'each' && Array.isArray(v) ? v.map((e, i) => (e && v.indexOf(e) < i ? v.indexOf(e) : e)) : v))};\n`
     + `// Where every one of her mountings stands, which way it faces, and its\n`
     + `// muzzles' reach and height stowed.\n`
     + `export const MOUNTS = ${JSON.stringify(MOUNTS)};\n`
