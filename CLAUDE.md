@@ -1391,6 +1391,33 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Each `bldghit` knocks the struck bay out (`knockOut`) and leaves a hole
   where it struck (`WorksView.scars`, chunk redrawn at most every 0.5 s).
 
+### Drawn afresh (24 Dec 2026, owner's asking: triple A, wartime, not laggy)
+
+- Surfaces and props are made in Blender: `build/town/` (README there). `render/townskin.js` is the
+  one material (38 surfaces in two texture arrays, `loadTown`, fetched before a battle beside
+  `loadLand`; until it is in, plain stand-ins). `works.js` lays every building's fronts, reveals,
+  roofs, gutted shells, broken walls and rubble in it. Never go back to painted boxes.
+- `Grades` in works.js deals near, middling and far drawings by distance: a close street is about 600,000
+  triangles in 150 calls (it was 474,000 in 190); from the air fewer than before. Keep it so.
+- `build/landshot.html?town=1` shows it (`&q=potato`, `&time=night&wx=snow`).
+
+## Damage to guns ashore (24 Dec 2026, owner's asking: actual physical damage)
+
+- `shared/gunparts.js`: every gun ashore but a tank has parts (`GUN_PARTS`: barrels, breech, shield, mounting,
+  laying gear, crew, ammunition; a Katyusha's rack, rockets, cab). A shell, bomb, rocket or bullet meets her own
+  steel (`strikeGun`, off `shared/gunshape.data.js`), and its burst hurts what is near it (`burstOnGun`).
+  **After any change to a gun's model run `node build/prepare-gunshapes.mjs`.**
+- What is broken tells (`gunCan`): slower loading and training, wider shooting, a barrel gone, a jammed mounting,
+  elevation stuck. Her crew mend what can be mended; a wrecked barrel or breech stays so. Every barrel or the
+  breech gone, or `batteryHp` spent, and she is silenced. Ready ammunition can go up (`gunCookOff`).
+- Wire: `gd` on a battery (a figure 0-3 a part, nothing while whole); events `gunHit`, `gunAmmo`, `gunMended`;
+  `br` on a muzzle event says which barrels fired. `gunReport` is what her captain reads.
+- `render/gunwreck.js` (`GunWreck`, `view.wreck`): her own plate is cut finer, dished in and burst open in leaves,
+  barrels are shot off and lie where they fall, fittings are torn away, paint burnt, the bags and boards of her pit
+  thrown about, her tube droops. Nothing is added or taken away (a test). Worked in slices (`step`); the struck
+  piece gets its own copy, the rest stay shared. The scene keeps each gun's blows (`gunLogs`) for a view built again.
+- `build/gunhit.html?id=&hits=[{"az":60,"el":12,"at":[0,1.6,0.6],"cal":152}]&dead=1` photographs one.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),

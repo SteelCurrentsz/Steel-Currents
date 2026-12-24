@@ -44,6 +44,10 @@ import {
   BATTERIES, batteryGun, batteryArc, batteryHp, batteryAa, mortarFlight, isTank, tankRoom,
 } from './batteries.js';
 import {
+  freshGun, gunCan, gunDone, gunLevel, gunShape, strikeGun, burstOnGun, intoGun, outOfGun, mendGun, partMiddle,
+  GUN_PARTS, WRECKED, OUT,
+} from './gunparts.js';
+import {
   MAP_HALF, blockedByLand, islandAt, islandRadius, landAt, spawnPoint, getWeather,
   groundHeight, keelGround, addGouge, gougeWire, soilAt, addCrater, addNukeCrater, floodNear, craterWire, landCeiling, sightOf, drawnGround, shoreDistance,
   radarWeatherOf, sonarWeatherOf,
@@ -4739,8 +4743,15 @@ function stepBullets(state, dt) {
       // that is right: it is what strafing a coast battery was actually like.
       // And against a tank, next to nothing at all: rifle calibre and
       // half-inch rounds go off armour like hail off a roof.
+      let hx = b.x, hy = b.y, hz = b.z;
+      if (bat.gp) {
+        const hit = strikeGun(bat, { x: px, y: py, z: pz }, b);
+        if (hit) { hx = lerp(px, b.x, hit.f); hy = lerp(py, b.y, hit.f); hz = lerp(pz, b.z, hit.f); }
+        const bore = b.cal || 12.7;
+        gunBurst(state, bat, { x: hx, y: Math.max(bat.y, hy), z: hz }, { hit, bore, k: 0.5, through: bore >= 20, quiet: true });
+      }
       hurtBattery(state, bat, b.hurt * 0.25 * (bat.tank ? 0.04 : 1));
-      state.events.push({ e: 'airHit', x: r(b.x), y: r(b.y), z: r(b.z), air: 0 });
+      state.events.push({ e: 'airHit', x: r(hx), y: r(hy), z: r(hz), air: 0 });
       done = true;
       break;
     }
@@ -4979,6 +4990,9 @@ function bombBattery(state, p, bat, P) {
   let hit = 0;
   for (let i = 0; i < (p.bomb || 1); i++) {
     if (state.rng() > bombOdds(P, p)) continue;
+    // Down on her from overhead, on what of her is under it.
+    const a = state.rng() * Math.PI * 2, off = Math.sqrt(state.rng()) * Math.min(5, BATTERIES[bat.batteryId].span * 0.22);
+    bombOnGun(state, bat, { x: bat.x + Math.sin(a) * off, y: bat.y + 40, z: bat.z + Math.cos(a) * off }, 330, true);
     hurtBattery(state, bat, each);
     hit++;
   }
@@ -6149,6 +6163,8 @@ export function addBattery(state, { id, batteryId, team, x, z, heading = 0 }) {
     lastFiredAt: -999,
     kills: 0,
     damageDealt: 0,
+    // How badly each part of her is hurt: see gunparts.js.
+    gp: b.tank ? null : freshGun(batteryId),
   };
   // A tank stands on the ground rather than on a pad cut into it, and has a
   // hull to drive: how fast it is going, and what its driver is being told.
@@ -7411,7 +7427,10 @@ function stepBatteries(state, dt) {
       stepTank(state, bat, b, dt);
       if (!bat.alive) continue;
     }
-    if (bat.cooldown > 0) bat.cooldown -= dt;
+    // What a gun that has been knocked about can still do: loaded slower, trained
+    // slower or not at all, and mended by the men who are left (gunparts.js).
+    const fit = gunFit(state, bat, dt);
+    if (bat.cooldown > 0) bat.cooldown -= dt / fit.load;
     if (gun.rocket) reloadRails(bat, b, gun);
 
     // A gun ashore that shoots upward hurts aeroplanes with its rounds and
@@ -7445,10 +7464,11 @@ function stepBatteries(state, dt) {
       const air = batteryAirTarget(state, bat, b, aa, upOrd, !!state.aiAll);
       if (air) {
         const want = clamp(angleDelta(bat.heading, air.b), -arc, arc);
-        bat.angle = approachAngle(bat.angle, want, gun.traverse * 2 * dt);
-        if (bat.cooldown <= 0 && Math.abs(angleDelta(bat.angle, want)) < 0.05) {
+        bat.angle = approachAngle(bat.angle, want, gun.traverse * 2 * dt * fit.train);
+        if (bat.cooldown <= 0 && fit.fires && Math.abs(angleDelta(bat.angle, want)) < 0.05) {
           const at = { x: bat.x + Math.sin(air.b) * 4, z: bat.z + Math.cos(air.b) * 4, y: bat.y + 3 };
           for (let g = 0; g < b.barrels; g++) {
+            if (fit.barrels && !fit.barrels[g]) continue;
             fuzedRound(state, at, gun, air,
               { owner: bat.id, team: bat.team, fromBattery: true, classId: null });
           }
@@ -7501,14 +7521,14 @@ function stepBatteries(state, dt) {
     }
     if (!target && bat.relayTo !== null && bat.relayTo !== undefined) {
       const rate = relayRate(b);
-      bat.heading = approachAngle(bat.heading, bat.relayTo, rate * dt);
+      bat.heading = approachAngle(bat.heading, bat.relayTo, rate * dt * fit.train);
       if (Math.abs(angleDelta(bat.heading, bat.relayTo)) < 0.01) bat.relayTo = null;
     }
     // With nothing to shoot at, back to the bearing it was laid on.
     const want = target
       ? clamp(angleDelta(bat.heading, headingTo(bat.x, bat.z, target.x, target.z)), -arc, arc)
       : 0;
-    bat.angle = approachAngle(bat.angle, want, gun.traverse * dt);
+    bat.angle = approachAngle(bat.angle, want, gun.traverse * dt * fit.train);
     // A ripple once begun goes on to its last rocket: the firing circuit is
     // already closed, and what changes is only where the rails are pointing.
     if (bat.salvo) {
@@ -7517,7 +7537,7 @@ function stepBatteries(state, dt) {
     }
     if (!target) { bat.targetId = 0; continue; }
     bat.relayTo = null;
-    if (bat.cooldown > 0) continue;
+    if (bat.cooldown > 0 || !fit.fires) continue;
     // Laid on, or still coming round.
     if (Math.abs(angleDelta(bat.angle, want)) > 0.02) continue;
     if (gun.rocket) {
@@ -7832,12 +7852,13 @@ function plotMortar(state, bat, b, gun) {
  */
 function stepLaid(state, bat, b, gun, dt) {
   const arc = batteryArc(b);
+  const fit = gunCan(bat);
   // Trained round by hand: off whatever it was laid on, and swung as fast as
   // the mounting goes. See trainBattery.
   if (bat.ctl && bat.trainCmd) {
     bat.ctlTarget = 0;
     bat.pin = null;
-    handTrain(bat, b, gun, bat.trainCmd, dt);
+    handTrain(bat, b, gun, bat.trainCmd, dt * fit.train);
   }
   let target = null;
   let aim = null;
@@ -7864,10 +7885,10 @@ function stepLaid(state, bat, b, gun, dt) {
   // player has the guns, who keeps the bearing he left them on and may fire
   // down it at whatever is there.
   if (!aim) {
-    if (!bat.ctl) bat.angle = approachAngle(bat.angle, 0, gun.traverse * dt);
+    if (!bat.ctl) bat.angle = approachAngle(bat.angle, 0, gun.traverse * dt * fit.train);
     if (bat.salvo) { stepRipple(state, bat, b, gun, null, dt); return; }
     bat.targetId = 0;
-    if (bat.ctl && bat.cooldown <= 0 && bat.trigger > state.t) {
+    if (bat.ctl && bat.cooldown <= 0 && fit.fires && bat.trigger > state.t) {
       bat.trigger = 0;
       const free = freePoint(bat, gun);
       if (gun.mortar) fireMortar(state, bat, b, gun, free);
@@ -7882,13 +7903,14 @@ function stepLaid(state, bat, b, gun, dt) {
   // a mounting of its kind can be.
   if (Math.abs(angleDelta(bat.heading, bearing)) > arc) {
     const rate = relayRate(b) || 0.02;
-    bat.heading = approachAngle(bat.heading, bearing, rate * dt);
+    bat.heading = approachAngle(bat.heading, bearing, rate * dt * fit.train);
   }
   const want = clamp(angleDelta(bat.heading, bearing), -arc, arc);
-  bat.angle = approachAngle(bat.angle, want, gun.traverse * dt);
+  bat.angle = approachAngle(bat.angle, want, gun.traverse * dt * fit.train);
   if (bat.salvo) { stepRipple(state, bat, b, gun, target, dt); return; }
-  if (bat.cooldown > 0) return;
-  if (Math.abs(angleDelta(wrapAngle(bat.heading + bat.angle), bearing)) > 0.02) return;
+  if (bat.cooldown > 0 || !fit.fires) return;
+  // Jammed, a gun in a player's hands still fires when he says so, where it points.
+  if (!(fit.jammed && bat.ctl) && Math.abs(angleDelta(wrapAngle(bat.heading + bat.angle), bearing)) > 0.02) return;
   // A player fires when he pulls the trigger -- the mortar as well, now that
   // his sight is what lays it and the pin goes wherever he looks; a crew
   // given a target off the plot fires every time it is loaded and laid.
@@ -7912,7 +7934,7 @@ function fireMortar(state, bat, b, gun, pin) {
   const d0 = clamp(dist(bat.x, bat.z, pin.x, pin.z), 300, gun.range);
   const bearing0 = headingTo(bat.x, bat.z, pin.x, pin.z);
   // Scattered round the pin, a little more in range than across it.
-  const sc = gun.scatter.base + d0 * gun.scatter.perM;
+  const sc = (gun.scatter.base + d0 * gun.scatter.perM) * gunCan(bat).spread;
   const rng = clamp(gauss(state.rng), -2.4, 2.4) * sc;
   const lat = clamp(gauss(state.rng), -2.4, 2.4) * sc * 0.7;
   const ax = bat.x + Math.sin(bearing0) * (d0 + rng) + Math.cos(bearing0) * lat;
@@ -8118,6 +8140,14 @@ function loftedGun(state, gun, d) {
 
 function fireBattery(state, bat, b, gun, target) {
   if (b.tank) { fireTankGun(state, bat, b, gun, target); return; }
+  const fit = gunCan(bat);
+  // Her training gear jammed: whatever is wanted, it goes where she points.
+  // Her elevating gear gone: it goes as far as she was last laid for.
+  if (fit.jammed || (fit.fixed && bat.lastRange)) {
+    const at = headingTo(bat.x, bat.z, target.x, target.z), far = dist(bat.x, bat.z, target.x, target.z);
+    const by = fit.jammed ? wrapAngle(bat.heading + bat.angle) : at, d0 = fit.fixed && bat.lastRange ? bat.lastRange : far;
+    target = { id: 0, x: bat.x + Math.sin(by) * d0, z: bat.z + Math.cos(by) * d0, heading: 0, speed: 0, point: true, alive: true };
+  }
   const spec = batteryShell(gun, target);
   const d = clamp(dist(bat.x, bat.z, target.x, target.z), 400, gun.range);
   const bearing = wrapAngle(bat.heading + bat.angle);
@@ -8132,8 +8162,8 @@ function fireBattery(state, bat, b, gun, target) {
   const az = target.z + Math.cos(target.heading || 0) * (target.speed || 0) * lead;
   const aimD = clamp(dist(bat.x, bat.z, ax, az), 400, gun.range);
   const aimB = headingTo(bat.x, bat.z, ax, az);
-  const spreadBase = (aimD * 0.0125) / gun.sigma;
-  bat.lastRange = aimD;
+  const spreadBase = ((aimD * 0.0125) / gun.sigma) * fit.spread;
+  if (!fit.fixed || !bat.lastRange) bat.lastRange = aimD;
   // How far above what it is laid on the muzzle is. Solved for the sea, a
   // round laid on a hillside, a house or a gun pit on a headland arrives at
   // the height of the sea -- which is short of anything above it and, for
@@ -8147,6 +8177,7 @@ function fireBattery(state, bat, b, gun, target) {
   // solver runs out of reach and falls back on a forty-five degree lob.
   const arc = loftedGun(state, gun, aimD + Math.max(0, -drop) * 1.5);
   for (let g = 0; g < b.barrels; g++) {
+    if (fit.barrels && !fit.barrels[g]) continue;
     const lat = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase * 0.35;
     const rng = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase;
     const shotD = clamp(aimD + rng, 300, gun.range);
@@ -8170,6 +8201,8 @@ function fireBattery(state, bat, b, gun, target) {
   state.events.push({
     e: 'muzzle', x: bat.x, z: bat.z, y: bat.y + 6, b: bearing,
     cal: gun.caliber, battery: bat.id,
+    // The barrels that did, when one of them is scrap.
+    ...(fit.lost ? { br: fit.barrels.map((q) => (q ? 1 : 0)) } : {}),
   });
 }
 
@@ -8299,35 +8332,138 @@ function nearMiss(state, sh) {
     const cover = b.armour >= sh.spec.pen ? 0.05 : b.armour > 0 ? 0.85 : 1;
     const dmg = sh.spec.damage * k * bite * cover;
     if (dmg < 1) continue;
-    bat.hp -= dmg;
     if (!sh.fromBattery) { bat.hitBy = sh.owner; bat.hitAt = state.t; }
     const shooter = shellOwner(state, sh);
     if (shooter) shooter.damageDealt += dmg;
-    if (bat.hp <= 0) {
-      bat.alive = false;
-      bat.hp = 0;
-      if (shooter) shooter.kills++;
-      state.events.push({ e: 'batterySilenced', x: bat.x, y: bat.y, z: bat.z, id: bat.id });
-    }
+    const was = bat.alive;
+    // What it throws out of the ground goes through whatever of her is near.
+    gunBurst(state, bat, { x: sh.x, y: Math.max(sh.y, bat.y + 0.3), z: sh.z }, {
+      bore: sh.caliber, k: sh.spec.type === 'he' ? 0.85 : 0.4, through: b.armour < sh.spec.pen || b.armour < 40,
+    });
+    hurtBattery(state, bat, dmg);
+    if (shooter && was && !bat.alive) shooter.kills++;
   }
 }
 
-function resolveBatteryHit(state, sh, bat) {
+/**
+ * Something has gone off on a gun ashore, or close by her: what it does to the
+ * parts of her, and word of it to everybody who is looking. `p` is where in
+ * the battle, `hit` what it struck first (see strikeGun), if it struck her.
+ */
+function gunBurst(state, bat, p, { hit = null, bore, k = 1, through = true, bomb = 0, way = null, quiet = false }) {
+  if (!bat.gp || !bat.alive) return;
+  const own = BATTERIES[bat.batteryId].caliber;
+  let s = hit ? hit.s : 0, at = hit ? hit.at : null;
+  if (!at) {
+    // Of two mountings, the one it is nearer to.
+    let best = Infinity;
+    for (let i = 0; i < gunShape(bat.batteryId).grids.length; i++) {
+      const q = intoGun(bat, i, p.x, p.y, p.z), d = Math.hypot(...q);
+      if (d < best) { best = d; at = q; s = i; }
+    }
+  }
+  const worse = burstOnGun(bat, own, { at, s, on: hit ? hit.part : -1, bore, through, k, rng: state.rng });
+  bat.hurtT = state.t;
+  if (!quiet || worse.length) {
+    state.events.push({
+      e: 'gunHit', id: bat.id, s, at: at.map(r2e), on: hit ? hit.part : -1, cal: Math.round(bore), th: through ? 1 : 0,
+      ...(hit?.way || way ? { w: (hit?.way || way).map(r2e) } : {}), ...(bomb ? { bomb: 1 } : {}),
+      ...(worse.length ? { br: worse } : {}),
+    });
+  }
+  const parts = GUN_PARTS[bat.batteryId];
+  for (const [i, l] of worse) {
+    if (l < 3) continue;
+    const load = parts[i] === 'ammo' || (parts[i] === 'rockets' && bat.rails > 0);
+    if (load) gunCookOff(state, bat, s, i, own);
+    // A lorry's rockets are gone from her rails, and new ones are brought up.
+    if (parts[i] === 'rockets') { bat.gp[i] = 0; bat.rails = 0; bat.salvo = null; bat.cooldown = batteryGun(bat.batteryId).reload; }
+  }
+  if (gunDone(bat)) silenceGun(state, bat);
+}
+const r2e = (v) => Math.round(v * 100) / 100;
+
+/** Her ready rounds, or the rockets on her rails, going up beside her. */
+function gunCookOff(state, bat, s, i, own) {
+  const m = partMiddle(bat.batteryId, i, s) || [0, 1, -2];
+  const p = outOfGun(bat, s, m);
+  state.events.push({ e: 'gunAmmo', id: bat.id, x: r2e(p.x), y: r2e(p.y), z: r2e(p.z), cal: own });
+  burstOnGun(bat, own, { at: m, s, on: -1, bore: clamp(own * 1.2, 110, 420), rng: state.rng });
+  hurtBattery(state, bat, bat.maxHp * (0.3 + state.rng() * 0.3));
+}
+
+/** A battery finished with: nothing of her is as it was. */
+function silenceGun(state, bat) {
+  if (!bat.alive) return;
+  bat.alive = false;
+  bat.hp = 0;
+  if (bat.gp) {
+    // Whatever did it, a gun that is done for looks it.
+    for (let i = 0; i < bat.gp.length; i++) bat.gp[i] = Math.max(bat.gp[i], 0.35 + state.rng() * 0.75);
+  }
+  state.events.push({ e: 'batterySilenced', x: bat.x, y: bat.y, z: bat.z, id: bat.id });
+}
+
+/** What a gun can still do this tick, her crew having been at her with spanners meanwhile. */
+function gunFit(state, bat, dt) {
+  if (bat.gp && bat.hurtT !== undefined && state.t - bat.hurtT > 6) {
+    const back = mendGun(bat, dt);
+    if (back >= 0) state.events.push({ e: 'gunMended', id: bat.id, p: back });
+  }
+  return gunCan(bat);
+}
+
+/**
+ * Where a round's path this tick ends among a gun's works: on the gun, or on
+ * the floor of her pit. Null if it goes by.
+ */
+function intoWorks(bat, b, from, to) {
+  const hit = strikeGun(bat, from, to);
+  const reach = b.span * 0.5 + 5;
+  // The floor she stands on, where the path comes down through it.
+  if (from.y >= bat.y && to.y < bat.y) {
+    const f = (from.y - bat.y) / (from.y - to.y);
+    if (!hit || f < hit.f) {
+      const x = lerp(from.x, to.x, f), z = lerp(from.z, to.z, f);
+      if (dist2(x, z, bat.x, bat.z) <= reach * reach) return { f, hit: null, x, y: bat.y + 0.1, z };
+    }
+  }
+  return hit && { f: hit.f, hit, x: lerp(from.x, to.x, hit.f), y: lerp(from.y, to.y, hit.f), z: lerp(from.z, to.z, hit.f) };
+}
+
+/** Something heavy arriving on a gun off no shell's path: a dive bomber's bomb, a missile, an aeroplane. */
+function bombOnGun(state, bat, p, bore, down = false) {
+  if (!bat.gp || !bat.alive) return;
+  // From overhead straight down; else on in towards the middle of her.
+  const m = gunShape(bat.batteryId).grids[0].at;
+  const to = down ? { x: p.x, y: bat.y, z: p.z } : { x: bat.x + m[0], y: bat.y + 1.2, z: bat.z + m[1] };
+  const hit = strikeGun(bat, p, to);
+  const at = hit ? { x: lerp(p.x, to.x, hit.f), y: lerp(p.y, to.y, hit.f), z: lerp(p.z, to.z, hit.f) } : { ...to, y: bat.y + 0.2 };
+  gunBurst(state, bat, at, { hit, bore, k: 1.2, bomb: 1 });
+}
+
+function resolveBatteryHit(state, sh, bat, into) {
   const b = BATTERIES[bat.batteryId];
   // A bomb has no gun behind it and so no gun's datasheet: what it beats and
-  // what it does come off the body itself. A casemate's overhead cover is the
+  // what it does come off the body itself. A turret's roof is the
   // armour it has to get through, and a thousand-pounder that does is the end
   // of the position -- which is the whole reason a heavy squadron is sent
   // against one rather than a cruiser's secondaries.
   const spec = sh.bomb
     ? { pen: sh.bomb.bombPen, damage: sh.bomb.bombDamage }
     : sh.spec;
-  const through = spec.pen >= b.armour;
+  // Only what is behind the plate is behind the plate: the tube stands out
+  // before it, and an open mounting's shield covers its front.
+  const part = into.hit ? GUN_PARTS[bat.batteryId][into.hit.part] : null;
+  const housed = b.armour >= 100;
+  const plate = part === 'shield' || housed ? b.armour : 0;
+  const bare = /^(barrel|mount|chassis|cab|rack|rockets)/.test(part || '');
+  const through = bare || spec.pen >= plate;
   // Short of getting through, what it does goes by how far short: a shell
   // that nearly beats a shield still wrecks what is behind it, and a five-inch
   // round on fourteen inches of turret face does nothing but chip paint.
-  const dmg = spec.damage * (through ? 0.5 : 0.12 * clamp((spec.pen / Math.max(1, b.armour)) * 2, 0.1, 1));
-  bat.hp -= dmg;
+  const beats = spec.pen >= plate;
+  const dmg = spec.damage * (beats ? (into.hit ? 0.5 : lerp(0.46, 0.26, clamp(dist(into.x, into.z, bat.x, bat.z) / (b.span * 0.5 + 5), 0, 1))) : 0.12 * clamp((spec.pen / Math.max(1, plate)) * 2, 0.1, 1));
   // Who it was, which is the first thing the battery commander wants to know.
   if (!sh.fromBattery && !sh.bomb) { bat.hitBy = sh.owner; bat.hitAt = state.t; }
   const shooter = shellOwner(state, sh);
@@ -8336,17 +8472,20 @@ function resolveBatteryHit(state, sh, bat) {
     if (shooter.ribbons) shooter.ribbons.hits++;
   }
   state.events.push({
-    e: 'hit', x: bat.x, y: bat.y + 5, z: bat.z, cal: sh.caliber,
+    e: 'hit', x: r2e(into.x), y: r2e(into.y), z: r2e(into.z), cal: sh.caliber,
     // (A bomb bursts on what it can't get through: it is never a shell broken up.)
     kind: through ? 'pen' : sh.bomb ? 'he' : 'shatter', victim: bat.id, battery: true,
     si: sh.id, tk: state.tick,
   });
-  if (bat.hp <= 0 && bat.alive) {
-    bat.alive = false;
-    bat.hp = 0;
-    if (shooter) shooter.kills++;
-    state.events.push({ e: 'batterySilenced', x: bat.x, y: bat.y, z: bat.z, id: bat.id });
-  }
+  const was = bat.alive;
+  gunBurst(state, bat, into, {
+    hit: into.hit, bore: sh.bomb ? (sh.bomb.bombBore || 0.3) * 1000 : sh.caliber, through, bomb: sh.bomb ? 1 : 0,
+    // High explosive bursts on her; a piercing round goes a long way through
+    // light work before it does, and much of it is wasted.
+    k: sh.bomb ? 1.4 : sh.spec.type === 'he' ? 1 : 0.8,
+  });
+  hurtBattery(state, bat, dmg);
+  if (shooter && was && !bat.alive) shooter.kills++;
 }
 
 // ---------------------------------------------------------------------------
@@ -8493,6 +8632,10 @@ function settleBatteries(state, x, z, reach) {
     // Half her strength for every two metres she has dropped. Four metres and
     // the mounting is finished whatever her plating was worth: nothing is
     // proof against the ground going out from under it.
+    if (bat.gp) {
+      bat.gp = bat.gp.map((d, i) => (/^(mount|lay|crew)/.test(GUN_PARTS[bat.batteryId][i]) ? d + clamp(fell / 5, 0.1, 1) : d));
+      bat.hurtT = state.t;
+    }
     hurtBattery(state, bat, bat.maxHp * clamp(fell / 4, 0.12, 1));
   }
 }
@@ -8873,15 +9016,14 @@ function stepShells(state, dt) {
       }
       const reach = b.span * 0.6 + 6;
       if (dist2(sh.x, sh.z, bat.x, bat.z) > (reach + 240) * (reach + 240)) continue;
-      const steps = sh.steps || 4;
-      for (let i = 1; i <= steps; i++) {
-        const f = i / steps;
-        const cx = lerp(px, sh.x, f), cz = lerp(pz, sh.z, f), cy = lerp(py, sh.y, f);
-        if (cy > bat.y + 14 || cy < bat.y - 4) continue;
-        if (dist2(cx, cz, bat.x, bat.z) > reach * reach) continue;
-        resolveBatteryHit(state, sh, bat);
+      const works = intoWorks(bat, b, { x: px, y: py, z: pz }, sh);
+      if (works) {
+        // Into the ground short of her: the ground is what it hit.
+        if (works.hit && solidHit(state.world, px, py, pz, works.x, works.y, works.z, 6, false)
+          && groundHeight(state.world, works.x, works.z) > works.y + 1) continue;
+        sh.x = works.x; sh.y = works.y; sh.z = works.z;
+        resolveBatteryHit(state, sh, bat, works);
         consumed = true;
-        break;
       }
       if (consumed) break;
     }
@@ -8969,6 +9111,9 @@ function stepShells(state, dt) {
               const d = dist(sh.x, sh.z, bat.x, bat.z);
               if (d > reach) continue;
               const bite = Math.pow(1 - d / reach, 1.4);
+              gunBurst(state, bat, { x: sh.x, y: Math.max(sh.y, bat.y + 0.3), z: sh.z }, {
+                bore: (sh.bomb.bombBore || 0.3) * 1000, k: 1.3, bomb: 1, through: (spec?.armour || 0) < 100,
+              });
               hurtBattery(state, bat, (sh.bomb.bombDamage || 3000) * 0.55 * bite);
             }
           }
@@ -9487,6 +9632,7 @@ function stepNukes(state, dt) {
       const d = Math.hypot(bat.x - n.x, bat.z - n.z);
       if (!crossed(d)) continue;
       const bite = nukeBite(d, n.land, k) * nukeLee(state, n, bat.x, (bat.y || 0) + 4, bat.z, d);
+      if (bite > 0 && bat.gp) { bat.gp = bat.gp.map((d) => Math.min(1.5, d + bite * (0.4 + state.rng()))); bat.hurtT = state.t; }
       if (bite > 0) hurtBattery(state, bat, batteryHp(BATTERIES[bat.batteryId]) * bite * 1.2);
     }
     // What is in the water near it does not survive the shock in the water.
@@ -12483,7 +12629,7 @@ function stepGroundMissile(state, m, K, dt) {
     if (near <= (K.nuclear ? K.fuze || 45 : 9)) {
       if (K.nuclear) return !missileNuke(state, m, m.x, m.y, m.z);
       const victim = 0, bat = b && b.alive ? b.id : undefined;
-      if (b && b.alive) hurtBattery(state, b, K.damage);
+      if (b && b.alive) { bombOnGun(state, b, { x: m.x, y: m.y, z: m.z }, clamp(90 + Math.sqrt(K.damage) * 3, 100, 450)); hurtBattery(state, b, K.damage); }
       landStrike(state, m.gx, m.gz, 0.3, 'bomb', 1.2);
       const owner = state.ships.find((s) => s.id === m.owner);
       if (owner) owner.ribbons.hits++;
@@ -16405,9 +16551,7 @@ function hurtBattery(state, bat, damage) {
   if (!bat.alive) return;
   bat.hp -= damage;
   if (bat.hp > 0) return;
-  bat.hp = 0;
-  bat.alive = false;
-  state.events.push({ e: 'batterySilenced', x: bat.x, y: bat.y, z: bat.z, id: bat.id });
+  silenceGun(state, bat);
 }
 
 // ---------------------------------------------------------------------------
@@ -16749,6 +16893,7 @@ function ramBattery(state, p, bat) {
   // turret roof is most of the answer.
   dmg *= spec.armour > 150 ? 0.35 : spec.armour > 40 ? 0.6 : 1;
   const was = bat.alive;
+  bombOnGun(state, bat, { x: p.x, y: p.y ?? bat.y + 2, z: p.z }, armed ? 380 : 220);
   hurtBattery(state, bat, dmg);
   if (owner) {
     owner.damageDealt = (owner.damageDealt || 0) + dmg;

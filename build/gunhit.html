@@ -1,0 +1,53 @@
+<!doctype html><html><body style="margin:0;background:#8a97a3"><script type="module">
+// A gun ashore, struck as the battle strikes her (see client/js/render/gunwreck.js):
+//   ?id=longues&az=&el=&dist=&ty=&hits=[{"az":,"el":,"at":[x,y,z],"cal":,"he":1,"pit":1}]&dead=1&bg=rrggbb&wild=1
+// az, el: where the round comes from (degrees); at: what it was going for, in her own frame.
+try {
+  const THREE = await import('/vendor/three.module.js');
+  const { buildBattery } = await import('/client/js/render/battery.js');
+  const { loadBatteries } = await import('/client/js/render/batteryModel.js');
+  const { GunWreck } = await import('/client/js/render/gunwreck.js');
+  const G = await import('/shared/gunparts.js');
+  const { BATTERIES } = await import('/shared/batteries.js');
+  const q = new URLSearchParams(location.search), n = (k, d) => (q.get(k) === null ? d : +q.get(k));
+  const id = q.get('id') || 'longues';
+  await loadBatteries([id]);
+  const r = new THREE.WebGLRenderer({ antialias: true });
+  r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.04;
+  document.body.appendChild(r.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(`#${q.get('bg') || '93a0aa'}`);
+  scene.add(new THREE.HemisphereLight(0xb8c8d8, 0x5a5648, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.6); sun.position.set(30, 40, 25); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5e5a48 })); ground.position.y = -0.06; scene.add(ground);
+  const built = buildBattery(id), group = new THREE.Group(); group.add(built.group); scene.add(group);
+  const spin = built.turn.length ? built.turn : [built.group];
+  for (const s of spin) s.rotation.y = 0;
+  const view = { group, spin, guns: built.guns, span: built.span, foot: built.foot, batteryId: id };
+  const bat = { batteryId: id, x: 0, y: 0, z: 0, heading: 0, angle: 0, gp: G.freshGun(id) };
+  const W = new GunWreck(view, { scene, floor: () => 0 });
+  const said = [], t0 = performance.now(); let worst = 0, sum = 0;
+  let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const h of JSON.parse(q.get('hits') || '[]')) {
+    const a = h.az * Math.PI / 180, e = h.el * Math.PI / 180, at = h.at;
+    const from = { x: at[0] + Math.sin(a) * Math.cos(e) * 60, y: at[1] + Math.sin(e) * 60, z: at[2] + Math.cos(a) * Math.cos(e) * 60 };
+    const to = { x: at[0] * 2 - from.x, y: at[1] * 2 - from.y, z: at[2] * 2 - from.z };
+    const hit = h.pit ? null : G.strikeGun(bat, from, to);
+    const ev = { id: 1, s: hit ? hit.s : 0, at: hit ? hit.at : at, w: hit?.way, on: hit ? hit.part : -1, cal: h.cal, th: h.stop ? 0 : 1, bomb: h.bomb, parts: G.GUN_PARTS[id] };
+    ev.br = G.burstOnGun(bat, BATTERIES[id].caliber, { at: ev.at, s: ev.s, on: ev.on, bore: h.cal, k: h.k || 1, through: !h.stop, rng });
+    if (h.force) for (const [k, l] of h.force) { ev.br = ev.br.filter((x) => x[0] !== k); ev.br.push([k, l]); }
+    said.push([hit ? ev.parts[hit.part] : 'pit', ev.at.map((v) => +v.toFixed(2)), ev.br.map(([i, l]) => `${ev.parts[i]}:${l}`).join(' ')]);
+    W.hit(ev);
+  }
+  while (W.jobs.length) { const t = performance.now(); W.step(3); const d = performance.now() - t; worst = Math.max(worst, d); sum += d; }
+  if (q.get('dead')) W.finish();
+  for (let i = 0; i < n('t', 4) * 30; i++) W.update(1 / 30, 3);
+  const cam = new THREE.PerspectiveCamera(n('fov', 32), innerWidth / innerHeight, 0.1, 900);
+  const d = n('dist', built.span * 1.9), a = n('az', 35) * Math.PI / 180, e = n('el', 14) * Math.PI / 180;
+  const look = new THREE.Vector3(n('tx', 0), n('ty', built.focusY), n('tz', 0));
+  cam.position.set(look.x + Math.sin(a) * Math.cos(e) * d, look.y + Math.sin(e) * d, look.z + Math.cos(a) * Math.cos(e) * d); cam.lookAt(look);
+  r.render(scene, cam);
+  window.__out = { said, state: G.gunCan(bat), done: G.gunDone(bat), worst: +worst.toFixed(1), sum: +sum.toFixed(0), tris: r.info.render.triangles, loose: W.loose.length, rest: W.loose.filter((b) => b.rest).length };
+  window.__W = W;
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__done = true;
+</script></body></html>
