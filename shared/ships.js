@@ -10997,8 +10997,8 @@ export const SHIP_CLASSES = {
       catapult: true, deckRun: 8.6, deckCycle: 30,
       // Where the shot leaves her, off the integrated shot from her own
       // girders (seaplaneFits.js).
-      runHeight: 22.3,
-      runOut: 149.3, runBearing: 2.016, runHeading: 1.2, launchSpeed: 32,
+      runHeight: 24.3,
+      runOut: 136.2, runBearing: 2.016, runHeading: 1.1, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
