@@ -49,7 +49,28 @@ jobs:
 
       # The game itself: the client, the simulation and every model, packed
       # into www/ (about 230 MB, which takes a few minutes).
+      # This branch is the Google Play test build: STORE_SAFE leaves out what
+      # Google would turn away until it is finished (client/js/storesafe.js).
       - run: npm run build
+        env:
+          STORE_SAFE: '1'
+
+      # That it is left out here, and still there in the web game.
+      - name: Check what the test build leaves out
+        run: node test/storesafe-check.mjs files
+
+      - name: Open both in a browser and look
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node test/storesafe-check.mjs browser
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storesafe-pictures
+          path: storesafe-pictures
+          retention-days: 7
+          if-no-files-found: ignore
 
       # Copy www/ into the Android project and wire in the plugins.
       - run: npx cap sync android

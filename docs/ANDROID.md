@@ -61,6 +61,16 @@ lost one can be reset through Play Console support.
 The version code of each bundle is the build's run number, so every upload is
 higher than the last.
 
+## The closed-test build (branch `android-closed-test`)
+
+This branch is built with `STORE_SAFE=1`, which leaves out of the Android app
+what Google Play would turn away until it is finished: chat, the design market
+(and the Saved tab it fills), Monster One and her model, and the Apple and
+Google Play sign-in buttons. The switch is `client/js/storesafe.js`; without it
+the same code builds the full game. `test/storesafe-check.mjs` runs in each
+build and compares the app with the web game. Ads stay on Google's test ads.
+Run it from Actions > Android test build > Run workflow, on this branch.
+
 ## Before Google Play
 
 These are still to do:

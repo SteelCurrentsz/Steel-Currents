@@ -4825,3 +4825,12 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .conn-panel.dmg .board-wrap { aspect-ratio: 16 / 10; }
   .conn-panel.dmg .br-hits { max-height: none; overflow: visible; }
 }
+
+/* ---------------------------------------------- the Google Play test build --
+   Built with STORE_SAFE=1 (client/js/storesafe.js), the page carries this
+   class and leaves out chat, the design market (and Saved, which only the
+   market fills), Monster One and the sign-in buttons that are not wired up. */
+.store-safe .mpl-chat-field, .store-safe #mp-chat-form, .store-safe #mp-chat-open,
+.store-safe [data-mod-tab="market"], .store-safe [data-mod-tab="saved"],
+.store-safe [data-premium="special"], .store-safe .opt-monster,
+.store-safe #gate-apple, .store-safe #gate-google { display: none !important; }

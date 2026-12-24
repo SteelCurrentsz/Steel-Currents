@@ -12,6 +12,7 @@
 // part off a missile-age ship the Modern pass (premium.js): to fit one, to
 // save, show or sail a design that has one, and to get one off the market.
 
+import { STORE_SAFE } from './storesafe.js';
 import {
   catalog, stockBlueprint, evaluate, cleanBlueprint, hullLimits, registerDesign, designClass,
   lockOf, partLocks, turretVariants,
@@ -222,7 +223,7 @@ function renderDesign(body) {
   <div class="mod-actions">
     <button class="btn" type="button" id="md-save">${editing ? 'Save changes' : 'Save to my designs'}</button>
     <button class="btn ghost" type="button" id="md-view">View at sea</button>
-    <button class="btn ghost" type="button" id="md-publish">Publish to market</button>
+    ${STORE_SAFE ? '' : '<button class="btn ghost" type="button" id="md-publish">Publish to market</button>'}
     <button class="btn ghost" type="button" id="md-new">Start over</button>
   </div>`;
 
@@ -308,7 +309,7 @@ function renderDesign(body) {
   }, () => '');
   $('md-save').addEventListener('click', () => { hooks.click(); saveDraft(); });
   $('md-view').addEventListener('click', () => { hooks.click(); viewAtSea(draft); });
-  $('md-publish').addEventListener('click', () => { hooks.click(); publish(draft); });
+  $('md-publish')?.addEventListener('click', () => { hooks.click(); publish(draft); });
   $('md-new').addEventListener('click', () => {
     hooks.click();
     editing = null;
@@ -422,7 +423,7 @@ function renderList(body, which) {
     <div class="mod-listhead"><p>${items.length} of ${cap} slots used.${u.owned ? '' : ` Watch ${u.needed} ads to make it ${cap + kept.EXTRA_SLOTS}, for good.`}</p>${more}</div>
     ${items.length ? '' : `<p class="mod-note">${which === 'mine' ? 'Nothing here yet. Design one on the Design tab.' : 'Nothing saved yet. Find designs on the Market tab.'}</p>`}
     <div class="mod-cards">${items.map((e, i) => card(e.blueprint, e.author, which === 'mine'
-    ? [['edit', 'Edit in dock'], ['view', 'View at sea'], ['publish', 'Publish'], ['delete', 'Delete']]
+    ? [['edit', 'Edit in dock'], ['view', 'View at sea'], ...(STORE_SAFE ? [] : [['publish', 'Publish']]), ['delete', 'Delete']]
     : [['copy', 'Copy to my designs'], ['view', 'View at sea'], ['delete', 'Delete']], i)).join('')}</div>`;
   $('md-more')?.addEventListener('click', () => { hooks.click(); upgrade(which); });
   for (const b of body.querySelectorAll('[data-act]')) {
@@ -486,6 +487,7 @@ function chooseSlot(which, title) {
 const api = (path) => `${serviceHttp()}${path}`;
 
 async function loadMarket() {
+  if (STORE_SAFE) return;
   market = { ...market, loading: true, error: null };
   render();
   try {
@@ -547,6 +549,7 @@ function renderMarket(body) {
 }
 
 async function publish(bp) {
+  if (STORE_SAFE) return;
   const ev = evaluate(bp);
   if (!ev.ok) { hooks.toast(ev.problems[0] || 'She cannot be built like that.'); return; }
   if (!(await locksOk(ev.blueprint))) return;
