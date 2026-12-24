@@ -1,0 +1,99 @@
+<!doctype html>
+<!--
+  Catapults: one ship, photographed round her catapult at any moment of a shot.
+
+    build/catshot.html?ship=iowa          (static server on :8765)
+
+  then, in the page:
+
+    __top({ x, z, w, h })                 straight down on a w x h metre patch
+    __side({ x, z, w, h, y, from })       level, from port (1) or starboard (-1);
+                                          `end: 1` from ahead, -1 from astern
+    __eye([x, y, z], [tx, ty, tz], fov)   from anywhere
+    __launch(u, side)                     u of the way through a shot (0 the
+                                          order, 1 her flight on the plot);
+                                          null stowed again
+
+  every one in metres, in the ship's own frame. nofit=1 draws her without the
+  game's own catapult (seaplaneFits.js), to see what her model has there;
+  grid=n rules lines n metres apart over a __top or a __side, so a girder can
+  be measured straight off the picture. Port is +x.
+-->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#789}canvas{display:block}</style></head><body>
+<script type="module">
+import * as THREE from '../vendor/three.module.js';
+import { buildShip, loadShips } from '../client/js/render/ships.js';
+import { SEAPLANE_FITS } from '../client/js/render/seaplaneFits.js';
+const q = new URLSearchParams(location.search);
+const id = q.get('ship') || 'iowa';
+const GRID = +(q.get('grid') || 0);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7d9db3);
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(0.5, 0.8, 0.35);
+scene.add(sun, new THREE.HemisphereLight(0xdbe9f4, 0x4c5a66, 1.5));
+const lines = new THREE.Group();
+scene.add(lines);
+try {
+  await loadShips([id]);
+  if (q.get('nofit')) delete SEAPLANE_FITS[id];
+  const built = buildShip(id);
+  const g = built.group;
+  scene.add(g);
+  if (g.userData.step) g.userData.step(0);
+  g.updateMatrixWorld(true);
+  window.__g = g; window.__THREE = THREE; window.__built = built;
+  const size = (W, H) => renderer.setSize(W, H);
+  const rule = (w, h, to) => {
+    lines.clear();
+    if (!GRID) return;
+    const p = [], heavy = [];
+    for (let a = Math.ceil(-w / GRID) * GRID; a <= w; a += GRID) (Math.abs(a % (GRID * 5)) < 1e-6 ? heavy : p).push(...to(a, null, -1), ...to(a, null, 1));
+    for (let b = Math.ceil(-h / GRID) * GRID; b <= h; b += GRID) (Math.abs(b % (GRID * 5)) < 1e-6 ? heavy : p).push(...to(null, b, -1), ...to(null, b, 1));
+    for (const [pts, col, o] of [[p, 0xffff00, 0.35], [heavy, 0xff2000, 0.8]]) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: o, depthTest: false }));
+      l.renderOrder = 99;
+      lines.add(l);
+    }
+  };
+  const PX = (w, h, px) => { const k = px / Math.max(w, h); size(Math.round(w * k), Math.round(h * k)); };
+  // Lines on whole metres of the ship's own frame, whatever the middle.
+  window.__top = ({ x = 0, z = 0, w = 30, h = 40, px = 1000 }) => {
+    // Bow to the right, port (+x) up.
+    PX(h, w, px);
+    const cam = new THREE.OrthographicCamera(-h / 2, h / 2, w / 2, -w / 2, 1, 400);
+    cam.up.set(1, 0, 0); cam.position.set(x, 200, z); cam.lookAt(x, 0, z);
+    rule(400, 400, (a, b, s) => (a !== null ? [a, 150, s * 400] : [s * 400, 150, b]));
+    renderer.render(scene, cam);
+  };
+  window.__side = ({ x = 0, z = 0, y = 10, w = 40, h = 20, from = 1, end = 0, px = 1000, near = 150 }) => {
+    PX(w, h, px);
+    const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0, 400);
+    if (end) { cam.position.set(x, y, z + end * near); cam.lookAt(x, y, z); rule(400, 400, (a, b, s) => (a !== null ? [a, s * 400, z + end * near * 0.9] : [s * 400, b, z + end * near * 0.9])); }
+    else { cam.position.set(x + from * near, y, z); cam.lookAt(x, y, z); rule(400, 400, (a, b, s) => (a !== null ? [x + from * near * 0.9, s * 400, a] : [x + from * near * 0.9, b, s * 400])); }
+    renderer.render(scene, cam);
+  };
+  window.__eye = (eye, at, fov = 35, W = 1000, H = 640) => {
+    size(W, H); lines.clear();
+    const cam = new THREE.PerspectiveCamera(fov, W / H, 0.2, 3000);
+    cam.position.set(...eye); cam.lookAt(...at);
+    renderer.render(scene, cam);
+  };
+  let t0 = 0;
+  window.__launch = (u, side) => {
+    const deck = g.userData.deck;
+    if (!deck) return null;
+    if (u === null) { g.userData.recover(); g.userData.step((t0 += 1000)); g.updateMatrixWorld(true); return null; }
+    t0 += 1000;
+    g.userData.launch(t0, 'dive', undefined, undefined, undefined, undefined, side);
+    for (let t = 0; t <= u * deck.run; t += 0.05) g.userData.step(t0 + t);
+    g.updateMatrixWorld(true);
+    return new THREE.Vector3().setFromMatrixPosition(deck.live.plane.matrixWorld).toArray();
+  };
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__done = true;
+</script></body></html>

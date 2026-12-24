@@ -74,21 +74,34 @@ export function turntableGeometry(r = 1, deep = 1) {
 // The car's middle, its V cradle and the members across it: what stays put
 // when its arms are spread out under a twin-float scout's floats.
 const CORE = 0.45;
+// How high its shoes and their frames stand over the rails.
+const SHOES = 0.22;
+
+/** How far apart the car's shoes run on the rails, as modelled. */
+export const CAR_GAUGE = 0.97;
 
 /**
- * The car, the rails' top at y = 0, about its own middle; its side arms
+ * The car, the rails' top at y = 0, about its own middle; drawn `wide` times
+ * as broad, to run on rails further apart than the Kongo's; and its side arms
  * spread `spread` metres further out each side, for a scout whose floats
  * stand either side of it (the members across it drawn out to reach them).
  */
-export function carGeometry(spread = 0) {
-  if (!(spread > 0)) return pieces().car;
-  const key = `c${spread.toFixed(3)}`;
+export function carGeometry(spread = 0, wide = 1) {
+  if (!(spread > 0)) {
+    if (wide === 1) return pieces().car;
+    const key = `c${wide.toFixed(3)}`;
+    if (!cache.has(key)) cache.set(key, scaled(pieces().car, wide, 1, 1));
+    return cache.get(key);
+  }
+  const key = `c${spread.toFixed(3)},${wide.toFixed(3)}`;
   if (!cache.has(key)) {
-    const g = pieces().car.clone();
+    const g = carGeometry(0, wide).clone();
     const p = g.attributes.position.array;
     for (let i = 0; i < p.length; i += 3) {
       const a = Math.abs(p[i]);
-      if (a > CORE) p[i] = Math.sign(p[i]) * (a + spread * Math.min(1, (a - CORE) / 0.25));
+      // Its shoes stay on the rails: only what stands over them goes out.
+      const up = Math.max(0, Math.min(1, (p[i + 1] - SHOES) / 0.1));
+      if (a > CORE * wide) p[i] = Math.sign(p[i]) * (a + up * spread * Math.min(1, (a - CORE * wide) / 0.25));
     }
     g.computeBoundingBox();
     g.computeBoundingSphere();
@@ -127,10 +140,10 @@ const tops = new Map();
  * each sampled across its area, so a long rail or a wide plate counts all
  * along, not only at its corners.
  */
-export function carTop(spread = 0) {
-  const key = spread > 0 ? spread.toFixed(3) : '0';
+export function carTop(spread = 0, wide = 1) {
+  const key = `${spread > 0 ? spread.toFixed(3) : 0},${wide.toFixed(3)}`;
   if (!tops.has(key)) {
-    const geo = carGeometry(spread);
+    const geo = carGeometry(spread, wide);
     const b = geo.boundingBox;
     const nx = Math.ceil((b.max.x - b.min.x) / CELL) + 1, nz = Math.ceil((b.max.z - b.min.z) / CELL) + 1;
     const h = new Float32Array(nx * nz).fill(-Infinity);
@@ -163,12 +176,12 @@ export function carTop(spread = 0) {
 /**
  * How high to set an aeroplane over the rails so she rests on the car:
  * `pts` her points (x, y, z, flat) about the car's middle, with y measured
- * from where she stands now, on the car spread by `spread`. The highest the
+ * from where she stands now, on the car `wide` and spread by `spread`. The highest the
  * car's top comes up into her anywhere over it, and never lower than to
  * clear the rails by `clear`.
  */
-export function restOnCar(pts, spread = 0, clear = 0.05) {
-  const at = carTop(spread);
+export function restOnCar(pts, spread = 0, wide = 1, clear = 0.05) {
+  const at = carTop(spread, wide);
   let lift = -Infinity, low = Infinity;
   for (let i = 0; i < pts.length; i += 3) {
     const x = pts[i], y = pts[i + 1], z = pts[i + 2];
@@ -184,7 +197,7 @@ export function restOnCar(pts, spread = 0, clear = 0.05) {
  * arms: her lowest points, if they lie outside the car, else 0. `pts` as
  * for restOnCar.
  */
-export function floatSpread(pts) {
+export function floatSpread(pts, wide = 1) {
   let low = Infinity;
   for (let i = 1; i < pts.length; i += 3) low = Math.min(low, pts[i]);
   // Her lowest points, within a hand of the lowest: a float's keel, both
@@ -195,5 +208,6 @@ export function floatSpread(pts) {
     sum += Math.abs(pts[i]); n++;
   }
   const out = n ? sum / n : 0;
-  return out > CAR_ARM + 0.3 ? +(out - CAR_ARM).toFixed(2) : 0;
+  const arm = CAR_ARM * wide;
+  return out > arm + 0.3 ? +(out - arm).toFixed(2) : 0;
 }

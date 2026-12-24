@@ -24,8 +24,9 @@ import { loadCorsair } from './corsairModel.js';
 import { loadVal } from './valModel.js';
 import { loadDevastator } from './devastatorModel.js';
 import { loadDauntless } from './dauntlessModel.js';
-import { fitSeaplanes } from './seaplaneFit.js';
+import { cutModel, fitSeaplanes } from './seaplaneFit.js';
 import { SEAPLANE_FITS } from './seaplaneFits.js';
+import { SEAPLANE_CUTS } from './seaplaneCuts.js';
 import { composeDesign, donorsOf } from './composite.js';
 
 /**
@@ -977,9 +978,11 @@ function armCatapults(built, classId) {
   const g = built.group;
   const fit = SEAPLANE_FITS[classId];
   const cls = SHIP_CLASSES[classId];
+  // One that builds a catapult of her own (the Soyuz) is only cleared for it.
+  if (!fit && SEAPLANE_CUTS[classId] && g.userData.deck) { cutModel(g, SEAPLANE_CUTS[classId]); return; }
   if (!fit || g.userData.deck || !cls || !cls.planes || !shipReady(classId)) return;
   const before = g.userData.step;
-  fitSeaplanes(g, fit, cls.planes.deckRun);
+  fitSeaplanes(g, fit, cls.planes.deckRun, SEAPLANE_CUTS[classId], built.turrets);
   const cats = g.userData.step;
   if (before) g.userData.step = (t) => { before(t); cats(t); };
   built.deckPlane = g.userData.deckPlane;
