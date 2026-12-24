@@ -35,7 +35,7 @@ const SHIP = carrier({
   ],
   // Her upper hangar, 458 ft by 62 under the flight deck; at 8.0 the upright
   // blades of what is stowed in it stood up through her runway.
-  hangar: { y: 7.65, z: [-82, 72], hw: 9.4 },
+  hangar: { y: 7.65, z: [-83.2, 72], hw: 9.4 },
   citadel: { z: [-76, 72], deck: 3.0, top: 3.4, foot: -3.2 },
 });
 

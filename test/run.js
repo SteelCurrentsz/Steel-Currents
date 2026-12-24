@@ -20140,16 +20140,26 @@ check('every ship has an inside, and it is inside her', () => {
       }
       return odd;
     };
-    // Nor abeam of the round front of a bridge, where the line goes by the
-    // plate she is standing just behind: that one is looked for ahead.
+    // Nor in a tower whose windows are open abeam: what has her plating close
+    // ahead, astern, over and under it is inside her.
     const shell = [];
     built.group.traverse((o) => { if (o.isMesh && o.userData.mergeKey !== 'in') shell.push(o); });
-    const ahead = new THREE.Raycaster();
+    const feel = new THREE.Raycaster();
+    // (Or just behind the round front of one, which the line abeam goes by.)
     const closeBehind = (x, y, z) => {
-      ahead.set(new THREE.Vector3(x, y, z + Math.sign(z) * 0.5), new THREE.Vector3(0, 0, -Math.sign(z)));
-      ahead.far = 0.45;
-      return ahead.intersectObjects(shell, false).length > 0;
+      feel.set(new THREE.Vector3(x, y, z + Math.sign(z) * 0.5), new THREE.Vector3(0, 0, -Math.sign(z)));
+      feel.far = 0.45;
+      return feel.intersectObjects(shell, false).length > 0;
     };
+    const shutIn = (x, y, z) => [[0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]].every((d) => {
+      // (From a far side back toward it: plates are drawn from outside only.)
+      const v = new THREE.Vector3(...d);
+      feel.set(new THREE.Vector3(x, y, z).addScaledVector(v, 3), v.clone().negate());
+      feel.far = 3;
+      if (feel.intersectObjects(shell, false).length) return true;
+      feel.set(new THREE.Vector3(x, y, z), v);
+      return feel.intersectObjects(shell, false).length > 0;
+    });
     let proud = 0;
     let sunkenProud = 0;
     let worst = 0;
@@ -20169,7 +20179,7 @@ check('every ship has an inside, and it is inside her', () => {
         // one a half-beam cannot see -- in clear air on the other side of the
         // ship from the structure it was supposed to be fitted inside.
         const over = Math.max(px - side.hi, side.lo - px);
-        if (over > 0.15 && closeBehind(px, py, pz)) continue;
+        if (over > 0.15 && (closeBehind(px, py, pz) || shutIn(px, py, pz))) continue;
         if (over > 0.15) { proud++; if (py < 0) sunkenProud++; }
         if (over > worst) { worst = over; mark = [px, py, pz]; }
       }
