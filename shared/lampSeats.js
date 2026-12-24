@@ -90,7 +90,7 @@ export const LAMP_SEATS = {
   missouri: [['sl_us12',2.32,19.31,23.31,1,'Bridge, port'],['sl_us12',-2.32,19.31,23.31,-1,'Bridge, starboard'],['sl_us12',7.27,18.44,-20.04,1,'Amidships, port'],['sl_us12',-7.42,18.44,-20.04,-1,'Amidships, starboard']],
   mogami: [['sl_jpn110',2.67,18.48,24.57,1,'Bridge, port'],['sl_jpn110',-2.72,18.46,24.57,-1,'Bridge, starboard'],['sl_jpn110',3.58,11.89,14.97,1,'Amidships, port'],['sl_jpn110',-3.62,11.89,14.97,-1,'Amidships, starboard']],
   monsterone: [],
-  montana: [['sl_us36',2.32,17.64,28.69,1,'Bridge, port'],['sl_us36',-2.32,17.64,28.69,-1,'Bridge, starboard'],['sl_us36',4.12,20.53,-39.71,1,'After platform, port'],['sl_us36',-4.12,20.53,-39.71,-1,'After platform, starboard']],
+  montana: [['sl_us36',5.3,17.54,15.36,1,'Pilothouse top, port'],['sl_us36',-5.3,17.54,15.36,-1,'Pilothouse top, starboard'],['sl_us36',6.83,17.54,10.18,1,'Searchlight platform, port'],['sl_us36',-6.83,17.54,10.18,-1,'Searchlight platform, starboard'],['sl_us36',3.66,20.43,-11.64,1,'After funnel, port'],['sl_us36',-3.66,20.43,-11.64,-1,'After funnel, starboard']],
   morosini: [['sl_eu120',5.27,9.71,22.19,1,'Bridge, port'],['sl_eu120',-5.23,9.72,22.19,-1,'Bridge, starboard'],['sl_eu75',5.87,17.34,-5.56,1,'Amidships, port'],['sl_eu75',-5.83,17.34,-5.56,-1,'Amidships, starboard']],
   musashi: [['sl_jpn110',3.88,37.27,-2.38,1,'Bridge, port'],['sl_jpn110',-3.93,37.27,-2.38,-1,'Bridge, starboard'],['sl_jpn110',5.68,19.81,-10.78,1,'Amidships, port'],['sl_jpn110',-5.72,19.81,-10.78,-1,'Amidships, starboard']],
   mutsu: [['sl_jpn110',4.47,14.86,37.69,1,'Bridge, port'],['sl_jpn110',-4.53,14.86,37.69,-1,'Bridge, starboard'],['sl_jpn110',9.43,15.63,-0.41,1,'Amidships, port'],['sl_jpn110',-9.48,15.63,-0.41,-1,'Amidships, starboard']],

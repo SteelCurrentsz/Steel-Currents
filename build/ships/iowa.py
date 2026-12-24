@@ -30,17 +30,13 @@ QF, QM = y(79.9), y(86.4)                                                       
 
 def O(half): return [(w*FT, Z(f)) for w, f in half]
 def M(half): return mirror(O(half))
-def rr(w0, w1, f0, f1, r=1.6, n=4):
-    """A rounded box on her port side: feet off, frames aft and forward, its corners' radius in feet."""
-    c = [((w1-r, f0-r/4), -pi/2), ((w1-r, f1+r/4), 0), ((w0+r, f1+r/4), pi/2), ((w0+r, f0-r/4), pi)]; return [((x+r*math.cos(a+pi/2*i/n))*FT, Z(f-r/4*math.sin(a+pi/2*i/n))) for (x, f), a in c for i in range(n+1)]
-def side(o, sg): return o if sg > 0 else [(-x, z) for x, z in reversed(o)]
+rr = lambda *a, **k: rr_(Z, *a, **k)
 def tr(z0, z1, w, **k): return tear(Z(z0), Z(z1), w*FT, **k)
 
 
 KINDS = {**{k: us.KINDS[k] for k in ('t406c3', 't406c3q', 's38t', 'aa4')}, 'aa1': light.KINDS['aa1']}
 TT = [(55.5, y(55.5)), (74.0, y(64.1)), (160.8, y(58.9))]
 LOW, UPP = [(43.9, 106.05, 0), (43.9, 126.65, pi)], [(31.3, 98.6, 0), (31.3, 113.4, 0), (31.3, 134.1, pi)]
-RING, PED = .38, .35                                                               # the ring under a five-inch, the pedestal under a quad
 QD = [(14.2, 34.4, None, .5), (39.5, 88.9, S1, 1.0), (16.5, 98.0, y(93.3), .8), (19.6, 119.1, QF, 1.1), (18.0, 124.2, QM, pi/2), (19.6, 128.4, QF, 2.1), (16.8, 142.3, S2, 2.3), (44.8, 146.05, None, 1.9), (15.4, 213.0, None, 2.7)]
 QR = [9.05, 9.3, 8.9, 8.7, 9.0, 8.7, 8.8, 9.3, 9.2]
 OE = [(6.0, -3.2, None, .3), (11.4, 27.3, None, .6), (45.3, 76.5, None, 1.3), (37.8, 73.7, None, .9), (31.6, 70.8, None, .7), (21.6, 105.6, PH, pi/2), (27.0, 108.0, FB, pi/2), (23.8, 105.2, FB, 1.2),
@@ -114,30 +110,6 @@ def sides(out):
 
 
 # ---- walls and what is on them ---------------------------------------------------------------------------------
-def dress(p, o, v, sg=(1, -1), every=2.55, r=.17, door=(), sill=None, skip=(), least=1.5, off=.5):
-    """Scuttles along a deckhouse's port wall `o` (aft to forward), and on the other side; `door`:
-    (wall, share of the way) of its doors. A wall in `skip` is left plain."""
-    for i, (a, b) in enumerate(zip(o, o[1:])):
-        l = math.dist(a, b); D_ = [t for k, t in door if k == i]
-        if D_: doors(p, a, b, sill, D_, .72, 1.62, sg)
-        if i in skip or l < least: continue
-        n = max(1, round(l/every)); ts = [(k+off)/n for k in range(n)]; ts = [t for t in ts if all(abs(t-d)*l > .75 for d in D_)]; ports(p, a, b, v, ts, r, sg)
-
-
-def ring_(p, x, v, z, r=2.32, h=RING): p.lathe([(r, -.02), (r, h-.1), (r-.1, h-.02), (r-.1, h), (0, h)], x, v, z, 'y', 48, 'grey')
-
-
-def seat4(p, x, v, z): p.lathe([(1.25, 0), (1.25, PED-.04), (1.17, PED+.04), (0, PED+.04)], x, v+.01, z, 'y', 32, 'grey')
-
-
-def light_shield(F, pts, v, h=1.16, closed=False):
-    """A light guns' screen standing on a deck (v a height, or how it lies)."""
-    up = (lambda a, b: v(a, b)+h) if callable(v) else v+h; lo = (lambda a, b: v(a, b)-.03) if callable(v) else v-.02; F.wall(pts, lo, up, .035, closed=closed); F.tube([(a, up(a, b) if callable(up) else up, b) for a, b in pts], .045, 6, 'grey', closed=closed); e = pts+[pts[0]] if closed else pts
-    for (ax, az), (bx, bz) in zip(e, e[1:]):
-        l = math.hypot(bx-ax, bz-az); n = int(l/1.5+.4); nx, nz = (bz-az)/max(l, 1e-6), -(bx-ax)/max(l, 1e-6)
-        for k in range(n): t = (k+.5)/n; x, z = lerp(ax, bx, t)-nx*.075, lerp(az, bz, t)-nz*.075; b = v(x, z) if callable(v) else v; F.beam((x, b, z), (x, b+h-.05, z), .045, .1, 'grey')
-
-
 # ---- her forecastle ---------------------------------------------------------------------------------------------
 def forecastle(out):
     F = P('Forecastle'); out.append(F); anchor(F, L, Z(-1.9), y(60.4), 1.25)
@@ -374,11 +346,6 @@ def funnels(out):
         for f, r in ((132.6, .13), (127.6, .1)): w = next(a for a, b in h if b >= Z(f)); C.tube([(sg*(w+r*.7), FB+.6, Z(f)), (sg*(w+r*.7), y(110.6), Z(f)), (sg*(w*.9), y(112.6), Z(f))], r, 9, 'grey'); [C.cube(.12, .06, r*2+.12, sg*(w+.04), y(e), Z(f), 'grey') for e in (82, 90, 98, 106)]
 
 
-def skirt(p, half, v, d):
-    """The lip of the plate her uptakes come up through, a rail round it."""
-    o = mirror([(x*1.06, z) for x, z in half]); p.tube([(x, v, z) for x, z in o], .06, 6, 'grey', closed=True)
-
-
 # ---- her masts -------------------------------------------------------------------------------------------------------------------
 YF, YA = y(160.9), y(151.6); ZF, ZA = Z(105.35), Z(134.75)
 
@@ -413,11 +380,6 @@ def after(out):
         lookout(B, sg*8.0*FT, FB, Z(148.6), sg*2.2); pelorus(B, sg*6.6*FT, FB, Z(151.2)); signal12(B, sg*7.8*FT, FB, Z(138.4), sg*pi/2); B.locker(sg*5.6*FT, FB, Z(136.6), 1.5, .95, .6, sg*pi/2, 'grey'); B.rungs(sg*7.9*FT, FB+.2, a3+.1, Z(141.5), 'x+' if sg > 0 else 'x-', .42, .33, .11)
         lines_on(B, [(sg*7.6*FT, Z(145.2)), (sg*7.6*FT, Z(141.2))], a3, every=1.2)
     five_drill(B, 0, FB, Z(138.6))
-
-
-def five_drill(p, x, v, z):
-    """The gunners' loading drill machine: a breech's dummy on a stand."""
-    p.box(1.5, .1, 2.2, x, v+.05, z, .02, 'grey'); [p.side([(z-.5, v+.1), (z+.5, v+.1), (z+.25, v+1.0), (z-.25, v+1.0)], .08, x+q*.45, mat='grey') for q in (-1, 1)]; p.box(.6, .6, 1.5, x, v+1.15, z, .05, 'grey'); p.cyl(.16, 1.1, x, v+1.2, z+1.2, 'z', 14, .02, 'dark'); p.box(.4, .1, .8, x+.6, v+.9, z-.3, .02, 'grey')
 
 
 # ---- the tubs of her other guns ------------------------------------------------------------------------------------------------------

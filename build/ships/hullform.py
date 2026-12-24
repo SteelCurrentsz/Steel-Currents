@@ -43,21 +43,47 @@ def fair(S, keel, deck, along=.6, up=2, n=30, hold=()):
     return {f: [(k(f)+t*(d(f)-k(f)), max(.02, float(X[i, j]))) for j, t in enumerate(T)] for i, f in enumerate(fr)}
 
 
+def batten(pts, lam=60, hold=()):
+    """One line along her, faired: (frame, half-breadth) points, each of which may give a little; `hold`: frames that may not."""
+    import numpy as np
+    pts = sorted(pts); x = [float(a) for a, _ in pts]; y = np.array([b for _, b in pts]); n = len(x); A = np.zeros((n, n)); R = np.zeros(n)
+    for i in range(n): w = 1e4 if i in (0, n-1) or x[i] in hold else 1.0; A[i, i] += w; R[i] += w*y[i]
+    for a in range(1, n-1):
+        p, q = x[a]-x[a-1], x[a+1]-x[a]; c = (2/(p*(p+q)), -2/(p*q), 2/(q*(p+q))); v = lam*((p+q)/2)
+        for i in range(3):
+            for j in range(3): A[a-1+i, a-1+j] += v*c[i]*c[j]
+    return [(a, float(b)) for a, b in zip(x, np.linalg.solve(A, R))]
+
+
 class Form:
     """sections {frame: [(height ft, half-breadth ft)]}, the last at her deck edge.
     keel(f), deck(f): the foot of a section and her deck edge, ft over her base line.
     stem(h), stern(h): the frame of her ends at a height. plan [(frames in from her
     stern, share of the breadth at the last section)]: how her stern rounds in.
-    space: metres a frame; z0: the frame z = 0; base: y of her base line."""
-    def __init__(s, sections, keel, deck, stem, stern, plan, space, f0, base, k0, bar=.16):
+    space: metres a frame; z0: the frame z = 0; base: y of her base line.
+    knots: [(share of the way up her side, its height along her)], lines her side is folded
+    along (the foot of an armour belt over a blister): a level is measured from knot to knot,
+    so that a fold stays one sharp line from end to end of her."""
+    def __init__(s, sections, keel, deck, stem, stern, plan, space, f0, base, k0, bar=.16, knots=()):
         s.space, s.f0, s.base = space, f0, base; s.k, s.d = table(keel), table(deck); s.stem, s.stern = table(stem), table(stern)
         s.fr = sorted(sections); s.last = s.fr[-1]; s.plan = table(plan); s.k0 = k0; s.bar = bar
-        s.sec = {}
+        s.sec = {}; s.knots = [(a, table(q)) for a, q in knots]
         for f, pts in sections.items():
-            k, d = s.k(f), s.d(f); s.sec[f] = table([((h-k)/(d-k), b) for h, b in pts])
+            k, d = s.k(f), s.d(f); s.sec[f] = table([(s.share(f, h, k), b) for h, b in pts])
+            if s.knots: q = table(pts); ts = sorted({round(t, 5) for t in [i/40 for i in range(41)]+[a for a, _ in s.knots]+[s.share(f, h, k) for h, _ in pts]}); s.sec[f] = table([(t, q(s.height(f, t, k))) for t in ts])      # smooth in feet, not in shares: a fold's narrow band would throw the curve
         s.cache = {}
         s.sheer = table([((s.f0-f)*space, s.y(h)) for f, h in reversed(deck)])
 
+    def marks(s, f, foot):
+        return [(0.0, foot)]+[(a, q(f)) for a, q in s.knots]+[(1.0, s.d(f))]
+    def height(s, f, t, foot):
+        """How high level t is at a frame where her side starts at `foot`."""
+        if not s.knots: return foot+t*(s.d(f)-foot)
+        m = s.marks(f, foot); i = next(i for i in range(len(m)-1) if t <= m[i+1][0]+1e-9); (a, u), (b, v) = m[i], m[i+1]; return u+(v-u)*(t-a)/(b-a)
+    def share(s, f, h, foot):
+        """Which level a height is at."""
+        if not s.knots: return (h-foot)/(s.d(f)-foot)
+        m = s.marks(f, foot); i = next((i for i in range(len(m)-1) if h <= m[i+1][1]), len(m)-2); (a, u), (b, v) = m[i], m[i+1]; return a+(b-a)*(h-u)/(v-u)
     def z(s, f): return (s.f0-f)*s.space
     def f(s, z): return s.f0-z/s.space
     def y(s, h): return h*FT+s.base
@@ -65,7 +91,7 @@ class Form:
         """(stem frame, its height), (stern frame, its height) at level t."""
         if ('e', t) in s.cache: return s.cache['e', t]
         a, b = 0.0, s.last+5
-        for _ in range(12): ha = s.k0[0]+t*(s.d(a)-s.k0[0]); a = s.stem(ha); hb = s.k0[1]+t*(s.d(b)-s.k0[1]); b = s.stern(hb)
+        for _ in range(12): ha = s.height(a, t, s.k0[0]); a = s.stem(ha); hb = s.height(b, t, s.k0[1]); b = s.stern(hb)
         s.cache['e', t] = r = (a, ha), (b, hb); return r
 
     def line(s, t):
@@ -87,8 +113,7 @@ class Form:
 
     def half(s, z, y):
         """Half-breadth in metres at a place on her side."""
-        f = s.f(z); h = (y-s.base)/FT; k, d = s.foot(f), s.d(f)
-        return s.b(f, min(1, max(0, (h-k)/(d-k))))*FT
+        f = s.f(z); return s.b(f, min(1, max(0, s.share(f, (y-s.base)/FT, s.foot(f)))))*FT
 
     def edge(s, z): return s.half(z, 99)
     def deck(s, x, z, camber=.046):
@@ -97,7 +122,10 @@ class Form:
     def shell(s, p, stations, sternin, rows=28, across=10, camber=.046, paint=None):
         """Her shell and her deck. stations: frames at her deck from her stem aft to her last
         section; sternin: how far in from her stern the columns after it stand."""
-        T_ = [(i/rows)**1.45 for i in range(rows+1)]
+        if s.knots:                                                     # rows shared out between her folds, close together at her bilge
+            a = [0]+[q[0] for q in s.knots]+[1]; n_ = [max(1, round(rows*(v-u))) for u, v in zip(a, a[1:])]; n_[0] = rows-sum(n_[1:]); T_ = [0.0]
+            for q, (u, v) in enumerate(zip(a, a[1:])): T_ += [u+(v-u)*((i/n_[q])**1.45 if not q else i/n_[q]) for i in range(1, n_[q]+1)]
+        else: T_ = [(i/rows)**1.45 for i in range(rows+1)]
         a1 = s.ends(1)[0][0]; W = []
         for q in stations: W.append(('f', q))
         for q in sternin: W.append(('s', q))
@@ -113,7 +141,7 @@ class Form:
             for c in W:
                 for t in T_:
                     f = F(c, t); (a, ha), (e, he) = s.ends(t)
-                    k = s.foot(f); h = k+t*(s.d(min(max(f, a1), 1e9))-k); f = max(f, a); V.append((sg*s.b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
+                    k = s.foot(f); h = s.height(max(f, a1), t, k); f = max(f, a); V.append((sg*s.b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
             for i in range(n-1):
                 for j in range(rows): q = (o+i*m+j, o+(i+1)*m+j, o+(i+1)*m+j+1, o+i*m+j+1); G.append(q if sg > 0 else q[::-1])
         # Her paint is cut at her waterline and at the top of her boot topping: a corner that all but lies on
