@@ -11,11 +11,12 @@ SIDES = {'z+': 0, 'z-': pi, 'x+': pi/2, 'x-': -pi/2}
 
 
 class P(ship.P):
+    port_seg = 16
     def port(s, x, y, z, side, r=.16):
         """A scuttle: its rim, standing off her plating, the glass well in, the rim's bolts."""
         with s.at(T(x, y, z) @ RY(SIDES[side] if isinstance(side, str) else side)):
-            s.lathe([(r+.055, -.03), (r+.055, .025), (r+.042, .035), (r, .035), (r, .008)], seg=16, mat='grey')
-            s.lathe([(r, .009), (0, .009)], seg=16, mat='glass')
+            s.lathe([(r+.055, -.03), (r+.055, .025), (r+.042, .035), (r, .035), (r, .008)], seg=s.port_seg, mat='grey')
+            s.lathe([(r, .009), (0, .009)], seg=s.port_seg, mat='glass')
 
     def door(s, x, y, z, side, w=.72, h=1.65, mat='grey'):
         """A watertight door on a wall: its frame, its round-cornered leaf, hinges, dogs and the stiffening pressed in it. y its sill."""
