@@ -19,6 +19,9 @@ import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew } f
 import { compartmentsOf, cellAt } from './bulkheads.js';
 import { STAND_OFF, harbourTurn, tracks, withRun, trackAt } from './docking.js';
 import { HIT_KINDS, COUNTED, LOG_CAP } from './hitlog.js';
+import {
+  blame, blameNow, noteBlow, noteLoss, stepBattleLog, whoIs, whoFired, whoShip, whoPlane, whoHeavy,
+} from './battlelog.js';
 import { slotAt, vicAt, formPoses, formDone, formRunwayTime } from './formation.js';
 import { NUKE, MAX_BURSTS, nukeFront, nukeBite, nukeWave, waveHeight, nukeScale, groundAcross } from './nuke.js';
 import { stepVector, wingTarget, wingLeader, heavyWingTarget, VECTOR_REACHED } from './groups.js';
@@ -31,7 +34,7 @@ import {
 } from './dogfight.js';
 import {
   freshAirframe, hitAirframe, stepAirframe, airframeState, flightState,
-  airframeHp, PARTS as AIR_PARTS, burnAirframe,
+  airframeHp, PARTS as AIR_PARTS, burnAirframe, CUT_BITS,
 } from './airframe.js';
 import { crashKind, startFall, fallWire, stepFall } from './crash.js';
 import { stepInfantry, blastInfantry, gunAtMan } from './infantry.js';
@@ -1416,7 +1419,11 @@ function touchBottom(state, ship, cls, h0, nx, nz, dt) {
   // the sand she is shoving aside takes her way off her the harder the
   // further on she is.
   if (was.pen > 0) {
-    if (!cls.beaches) damageShip(state, ship, null, ship.maxHp * 0.0045 * (deeper / T), 'grounding', where(now.at));
+    if (!cls.beaches) {
+      damageShip(state, ship, null, ship.maxHp * 0.0045 * (deeper / T), 'grounding', where(now.at));
+      noteBlow(state, 's', ship, { w: 'ground', by: null, cal: 0, k: '' }, { part: (ship.lastBlow || 0) / ship.maxHp, hp: ship.lastBlow || 0, slow: true });
+      ship.lastBlow = 0;
+    }
     const brake = dt * (0.45 + 1.7 * now.max / T);
     ship.speed = Math.sign(ship.speed) * Math.max(0, Math.abs(ship.speed) * Math.exp(-deeper / (T * 2.2)) - brake);
     // Way all but gone and still being pushed on: the ground has her. She
@@ -3897,7 +3904,7 @@ function deliverOrdnance(state, p, best, P) {
       id: eid(), owner: p.owner, team: p.team,
       x: ex, z: ez, heading: wrapAngle(base + off),
       speed: P.torpSpeed, range: P.torpRange, travelled: 0,
-      damage: P.torpDamage, detection: 900, arming: 200, flood: P.floodChance,
+      damage: P.torpDamage, detection: 900, arming: 200, flood: P.floodChance, flight: p.id,
       // Still in the air: neither running nor able to hurt anybody until it
       // is in the water.
       air: fall ? fall.t : 0,
@@ -3982,7 +3989,7 @@ function deliverOrdnance(state, p, best, P) {
     }
     // And nothing happens to her until it gets there (see stepBombsDown).
     (state.bombsDown || (state.bombsDown = [])).push({
-      at: state.t + drop, ship: best.id, owner: p.owner, P, x: on.x, z: on.z, up,
+      at: state.t + drop, ship: best.id, owner: p.owner, who: whoPlane(p), P, x: on.x, z: on.z, up,
     });
   }
 }
@@ -3999,6 +4006,7 @@ function stepBombsDown(state) {
     const cls = shipClass(ship);
     if (severed(ship, cls, b.z)) continue;
     const owner = state.ships.find((s) => s.id === b.owner) || null;
+    blame(state, ship, 'bomb', b.who || whoIs(state, b.owner));
     // Where on her it landed, so the burst breaks what it actually reached
     // rather than something at the other end of the ship.
     bombHit(state, ship, owner, sectionAt(b.z / (cls.hull.length * 0.5), 'deck'), b.x >= 0 ? 1 : -1, b.P,
@@ -4155,6 +4163,8 @@ export function bombHit(state, ship, owner, cell, side, P, at, delay = 0) {
     if (h && h.k === 'bombGun') {
       h.d += ship.toLog || 0; h.lv = level; h.of = plates.length;
       tallyHurt(ship, 'bomb', ship.toLog || 0);
+      noteBlow(state, 's', ship, { ...shipBlame(state, ship, owner ? owner.id : 0), w: 'bombGun', cal: Math.round(bore * 1000) },
+        { part: (ship.toLog || 0) / Math.max(1, ship.maxHp), hp: ship.toLog || 0, n: 0, sec: h.s });
       ship.toLog = 0;
       (ship.logAgain || (ship.logAgain = {}))[h.i] = 1;
     }
@@ -4703,9 +4713,11 @@ function stepBullets(state, dt) {
         hitQ.aimed = hitM.a;
         // What it goes through: off its calibre, where it says.
         at.pen = roundPen(b.cal);
+        blame(state, hitQ, 'guns', whoFired(state, b), b.cal);
         hurtBomber(state, hitQ, b.dmg, 'fighters', at);
       } else {
         at.a = hitM.a;
+        blame(state, hitQ, 'guns', whoFired(state, b), b.cal);
         hurtFlight(state, hitQ, b.dmg, 'fighters', at);
       }
       state.events.push({
@@ -4745,6 +4757,7 @@ function stepBullets(state, dt) {
       // And against a tank, next to nothing at all: rifle calibre and
       // half-inch rounds go off armour like hail off a roof.
       let hx = b.x, hy = b.y, hz = b.z;
+      blame(state, bat, 'strafe', whoFired(state, b), b.cal);
       if (bat.gp) {
         const hit = strikeGun(bat, { x: px, y: py, z: pz }, b);
         if (hit) { hx = lerp(px, b.x, hit.f); hy = lerp(py, b.y, hit.f); hz = lerp(pz, b.z, hit.f); }
@@ -4824,6 +4837,7 @@ function bulletIntoShip(state, b, s, cls, cx, cy, cz, at) {
   const l = worldToLocal(cx - s.x, cz - s.z, s.heading);
   const where = sectionAt(l.z / (cls.hull.length * 0.5),
     cy > 12 ? 'superstructure' : 'belt');
+  blame(state, s, 'strafe', whoFired(state, b), b.cal);
   damageShip(state, s, owner, b.hurt, 'he', where);
   hurtFlak(state, s, cls, { x: l.x, y: cy, z: l.z }, b.hurt);
   logHit(state, s, 'strafe', at, { cal: b.cal, by: b.owner, sec: where });
@@ -4989,6 +5003,7 @@ export function releasePlane(state, id, ship = null) {
 function bombBattery(state, p, bat, P) {
   const each = (P.bombDamage ?? 3000) * 0.5;
   let hit = 0;
+  blame(state, bat, 'bomb', whoPlane(p), (P.bombBore ?? 0.3) * 1000);
   for (let i = 0; i < (p.bomb || 1); i++) {
     if (state.rng() > bombOdds(P, p)) continue;
     // Down on her from overhead, on what of her is under it.
@@ -5759,6 +5774,7 @@ function batteryFlakBurst(state, sh) {
     if (near >= R) continue;
     const k = (1 - near / R) ** 1.5;
     const dmg = FLAK_BURST_HIT * k * Math.max(0.6, (sh.caliber || 88) / 88);
+    blame(state, q, 'flak', whoFired(state, sh), sh.caliber);
     if (heavy) hurtBomber(state, q, dmg * 0.08, 'flak');
     else { hurtFlight(state, q, dmg, 'flak'); q.flakAt = state.t; }
   }
@@ -6339,6 +6355,7 @@ function stepTank(state, bat, b, dt) {
       bat.aboard = 0;
       bat.alive = false;
       bat.hp = 0;
+      noteLoss(state, 'l', bat, 'aboard');
       state.events.push({ e: 'batterySilenced', x: bat.x, y: bat.y, z: bat.z, id: bat.id });
       return;
     }
@@ -6514,7 +6531,9 @@ function stepTankCrew(state, bat, b, dt) {
   // ammunition. An ammunition fire is not put out by anybody.
   if (tk.fire) {
     tk.fire.t += dt;
+    const eaten = Math.min(Math.max(0, bat.hp), 5 * dt);
     bat.hp -= 5 * dt;
+    noteBlow(state, 'l', bat, { w: 'fire', by: bat.blame?.by || null, cal: 0, k: '' }, { part: eaten / (bat.maxHp || 1), hp: eaten, slow: true });
     if (tk.fire.where !== 'ammo') {
       if (alive >= 1 && tk.fire.t > 2 && state.rng() < 0.12 * dt) tk.fire = null;
       else if (tk.fire.t > 35) { tk.fire = { where: 'ammo', t: 0 }; tk.cook = 1 + state.rng() * 3; }
@@ -6555,6 +6574,7 @@ function knockOutTank(state, bat, brewUp) {
   bat.hp = 0;
   const by = bat.lastHitBy ? findShooter(state, bat.lastHitBy) : null;
   if (by) by.kills++;
+  noteLoss(state, 'l', bat, brewUp ? 'brewUp' : bat.tk?.fire ? 'fire' : 'silenced');
   if (brewUp) state.events.push({ e: 'tankBrewUp', id: bat.id, x: r(bat.x), y: r(bat.y), z: r(bat.z) });
   state.events.push({ e: 'batterySilenced', x: bat.x, y: bat.y, z: bat.z, id: bat.id });
 }
@@ -6648,8 +6668,11 @@ function resolveTankHit(state, sh, bat, hit) {
   const shooter = shellOwner(state, sh);
   bat.hitT = state.t;
   if (shooter) { bat.lastHitBy = shooter.id; shooter.damageDealt += dmg; if (shooter.ribbons) shooter.ribbons.hits++; }
+  const struck = blame(state, bat, sh.rocket ? 'rocket' : sh.bomb ? 'bomb' : 'shell', whoFired(state, sh), cal);
+  const cost = Math.min(dmg, Math.max(0, bat.hp));
   bat.hp -= dmg;
   const broke = applyTankHarm(state, bat, harm, kind);
+  noteBlow(state, 'l', bat, { ...struck, k: kind }, { part: cost / (bat.maxHp || 1), hp: cost, br: broke });
   const w = { x: sh.x, y: sh.y, z: sh.z };
   state.events.push({
     e: 'hit', x: r(w.x), y: r(w.y), z: r(w.z), cal, kind, victim: bat.id, owner: sh.owner,
@@ -6718,11 +6741,14 @@ function tankNearMiss(state, sh, bat) {
   if (shock > 0) for (const k of CREW) if (state.rng() < shock) harm[k] = (harm[k] || 0) + 0.5 + state.rng() * 0.6;
   const dmg = sh.spec.damage * (he ? 0.06 : 0.02) * (cal / 75) * bite;
   if (!Object.keys(harm).length && dmg < 1) return;
+  const struck = blame(state, bat, 'near', whoFired(state, sh), cal);
+  const cost = Math.min(dmg, Math.max(0, bat.hp));
   bat.hp -= dmg;
   bat.hitT = state.t;
   const shooter = shellOwner(state, sh);
   if (shooter) { bat.lastHitBy = shooter.id; shooter.damageDealt += dmg; }
   const broke = applyTankHarm(state, bat, harm, 'blast');
+  noteBlow(state, 'l', bat, struck, { part: cost / (bat.maxHp || 1), hp: cost, br: broke });
   if (broke.length) state.events.push({ e: 'tankHarm', id: bat.id, br: broke });
   if (bat.alive && bat.hp <= 0) knockOutTank(state, bat, false);
 }
@@ -8337,6 +8363,7 @@ function nearMiss(state, sh) {
     const shooter = shellOwner(state, sh);
     if (shooter) shooter.damageDealt += dmg;
     const was = bat.alive;
+    blame(state, bat, 'near', whoFired(state, sh), sh.caliber);
     // What it throws out of the ground goes through whatever of her is near.
     gunBurst(state, bat, { x: sh.x, y: Math.max(sh.y, bat.y + 0.3), z: sh.z }, {
       bore: sh.caliber, k: sh.spec.type === 'he' ? 0.85 : 0.4, through: b.armour < sh.spec.pen || b.armour < 40,
@@ -8365,6 +8392,8 @@ function gunBurst(state, bat, p, { hit = null, bore, k = 1, through = true, bomb
   }
   const worse = burstOnGun(bat, own, { at, s, on: hit ? hit.part : -1, bore, through, k, rng: state.rng });
   bat.hurtT = state.t;
+  // What it broke, onto the blow it was part of (see hurtBattery).
+  if (worse.length) noteBlow(state, 'l', bat, blameNow(state, bat, 'shell'), { br: worse, n: 0 });
   if (!quiet || worse.length) {
     state.events.push({
       e: 'gunHit', id: bat.id, s, at: at.map(r2e), on: hit ? hit.part : -1, cal: Math.round(bore), th: through ? 1 : 0,
@@ -8389,8 +8418,13 @@ function gunCookOff(state, bat, s, i, own) {
   const m = partMiddle(bat.batteryId, i, s) || [0, 1, -2];
   const p = outOfGun(bat, s, m);
   state.events.push({ e: 'gunAmmo', id: bat.id, x: r2e(p.x), y: r2e(p.y), z: r2e(p.z), cal: own });
-  burstOnGun(bat, own, { at: m, s, on: -1, bore: clamp(own * 1.2, 110, 420), rng: state.rng });
+  const worse = burstOnGun(bat, own, { at: m, s, on: -1, bore: clamp(own * 1.2, 110, 420), rng: state.rng });
+  // Down to whoever set them off, as a blow of its own.
+  const was = bat.blame;
+  const up = blame(state, bat, 'cook', was ? was.by : null);
+  if (worse.length) noteBlow(state, 'l', bat, up, { br: worse, n: 0 });
   hurtBattery(state, bat, bat.maxHp * (0.3 + state.rng() * 0.3));
+  if (was && bat.alive) bat.blame = was;
 }
 
 /** A battery finished with: nothing of her is as it was. */
@@ -8398,6 +8432,8 @@ function silenceGun(state, bat) {
   if (!bat.alive) return;
   bat.alive = false;
   bat.hp = 0;
+  bat.goneT = state.t;
+  noteLoss(state, 'l', bat, 'silenced');
   if (bat.gp) {
     // Whatever did it, a gun that is done for looks it.
     for (let i = 0; i < bat.gp.length; i++) bat.gp[i] = Math.max(bat.gp[i], 0.35 + state.rng() * 0.75);
@@ -8479,6 +8515,7 @@ function resolveBatteryHit(state, sh, bat, into) {
     si: sh.id, tk: state.tick,
   });
   const was = bat.alive;
+  blame(state, bat, sh.rocket ? 'rocket' : sh.bomb ? 'bomb' : 'shell', whoFired(state, sh), sh.caliber, sh.bomb ? '' : through ? 'pen' : 'shatter');
   gunBurst(state, bat, into, {
     hit: into.hit, bore: sh.bomb ? (sh.bomb.bombBore || 0.3) * 1000 : sh.caliber, through, bomb: sh.bomb ? 1 : 0,
     // High explosive bursts on her; a piercing round goes a long way through
@@ -8637,6 +8674,7 @@ function settleBatteries(state, x, z, reach) {
       bat.gp = bat.gp.map((d, i) => (/^(mount|lay|crew)/.test(GUN_PARTS[bat.batteryId][i]) ? d + clamp(fell / 5, 0.1, 1) : d));
       bat.hurtT = state.t;
     }
+    blame(state, bat, 'fell');
     hurtBattery(state, bat, bat.maxHp * clamp(fell / 4, 0.12, 1));
   }
 }
@@ -8976,9 +9014,11 @@ function stepShells(state, dt) {
         // weapon goes through as well.
         const cell = sectionAt(clamp(l.z / (cls.hull.length * 0.5), -1, 1), 'deck');
         state.events.push({ e: 'bombhit', x: into.x, y: into.y, z: into.z, cal: sh.caliber, victim: target.id, ...onHer(l) });
+        blame(state, target, sh.rocket ? 'rocket' : 'bomb', whoFired(state, sh), sh.caliber);
         bombHit(state, target, sh.plane ? shellOwner(state, sh) : null, cell, l.x >= 0 ? 1 : -1, sh.bomb,
           { x: l.x, y: freeboardOf(cls), z: l.z, on: l });
       } else {
+        blame(state, target, 'shell', whoFired(state, sh), sh.caliber);
         resolveShellHit(state, sh, target, into.x, into.z, into.y, l);
       }
       continue;
@@ -9112,6 +9152,7 @@ function stepShells(state, dt) {
               const d = dist(sh.x, sh.z, bat.x, bat.z);
               if (d > reach) continue;
               const bite = Math.pow(1 - d / reach, 1.4);
+              blame(state, bat, sh.rocket ? 'rocketNear' : 'bombNear', whoFired(state, sh), sh.caliber);
               gunBurst(state, bat, { x: sh.x, y: Math.max(sh.y, bat.y + 0.3), z: sh.z }, {
                 bore: (sh.bomb.bombBore || 0.3) * 1000, k: 1.3, bomb: 1, through: (spec?.armour || 0) < 100,
               });
@@ -9477,6 +9518,7 @@ const MONSTER_WORKS = {
       if (!bat.alive || bat.aboard || bat.team === ship.team) continue;
       if (!pts.some((p) => dist2(p.x, p.z, bat.x, bat.z) < 15 * 15)) continue;
       const was = bat.alive;
+      blame(state, bat, 'monster', whoShip(ship));
       hurtBattery(state, bat, 60000 * dt);
       if (was && !bat.alive) ship.kills = (ship.kills || 0) + 1;
     }
@@ -9609,12 +9651,14 @@ function stepNukes(state, dt) {
       state.events.push({ e: 'nukeHit', ship: s.id, i: n.id, b: Math.round(bite * 100) / 100, ...(shatter ? { sh: 1 } : {}) });
     }
     // In the air.
+    const whose = whoFired(state, { owner: n.by || 0, bomber: n.from || 0, team: n.team });
     const air = (q) => Math.hypot(q.x - n.x, (q.y ?? 220) - n.y, q.z - n.z);
     const reachAir = NUKE.air * k * (n.land ? NUKE.landReach : 1);
     for (const q of state.planes) {
       if (q.dead) continue;
       const d = air(q);
       if (!crossed(d) || d > reachAir) continue;
+      blame(state, q, 'nuke', whose);
       if (d < reachAir * 0.45) killFlight(state, q, 'blast');
       else {
         hurtFlight(state, q, 900 * Math.pow(1 - d / reachAir, 1.5), 'blast');
@@ -9625,6 +9669,7 @@ function stepNukes(state, dt) {
       if (!bm.alive) continue;
       const d = air(bm);
       if (!crossed(d) || d > reachAir) continue;
+      blame(state, bm, 'nuke', whose);
       if (d < reachAir * 0.45) heavyGone(state, bm, 'blast');
       else hurtBomber(state, bm, 2400 * Math.pow(1 - d / reachAir, 2), 'blast');
     }
@@ -9633,6 +9678,7 @@ function stepNukes(state, dt) {
       const d = Math.hypot(bat.x - n.x, bat.z - n.z);
       if (!crossed(d)) continue;
       const bite = nukeBite(d, n.land, k) * nukeLee(state, n, bat.x, (bat.y || 0) + 4, bat.z, d);
+      if (bite > 0) blame(state, bat, 'nuke', whose);
       if (bite > 0 && bat.gp) { bat.gp = bat.gp.map((d) => Math.min(1.5, d + bite * (0.4 + state.rng()))); bat.hurtT = state.t; }
       if (bite > 0) hurtBattery(state, bat, batteryHp(BATTERIES[bat.batteryId]) * bite * 1.2);
     }
@@ -10735,7 +10781,7 @@ export function resolveShellHit(state, sh, target, cx, cz, cy, on = null) {
   // the strike in her own frame -- where on her and which way it was going.
   const lv = worldToLocal(sh.vx, sh.vz, target.heading);
   logHit(state, target, sh.rocket && HOLING.has(kind) ? 'rocket' : kind, { x: l.x, y: on ? l.y : cy + 1, z: l.z },
-    { cal: sh.caliber, by: sh.owner, sec: where });
+    { cal: sh.caliber, by: sh.owner, sec: where, mm: layers.reduce((m, L) => Math.max(m, L.t || 0), 0) });
   state.events.push({
     e: 'hit', kind, part: sec.part,
     x: cx, y: cy, z: cz, cal: sh.caliber,
@@ -11509,6 +11555,7 @@ function stepTorpedoes(state, dt) {
         // The room it makes runs a good way along her, and the bulkheads
         // either end of it are started or gone: two or three of her spaces
         // are open to the sea for one torpedo.
+        blame(state, target, 'torpedo', whoFired(state, tp));
         openHull(state, target, hole, gone, side, under, null, { z: lt.z, r: 2 + Math.sqrt(gone) });
         logHit(state, target, 'torpedo', { x: lt.x, y: 1 - Math.min(under, cls.hull.draft * 0.85), z: lt.z }, { cal: 533, by: tp.owner, sec: hole });
         if (owner) owner.ribbons.torps++;
@@ -11882,7 +11929,8 @@ function airTarget(state, k, id) {
     const v = Math.max(40, q.speed || 90);
     return {
       x: q.x, y, z: q.z, vx: Math.sin(q.heading || 0) * v, vy: 0, vz: Math.cos(q.heading || 0) * v,
-      kill: (why) => {
+      kill: (why, m) => {
+        if (m) blame(state, q, 'missile', whoFired(state, m), 0, m.kind);
         const live = flyingMachines(q, heavy);
         if (live.length) loseMachine(state, q, live[0].a, heavy, why);
         else if (heavy) heavyGone(state, q, why); else killFlight(state, q, why);
@@ -12362,12 +12410,12 @@ function fuse(state, m, K, t, px, py, pz, dt) {
     // A nuclear warhead does not need to be close, and takes everything
     // round it with it.
     if (K.nuclear && !t.decoy) {
-      t.kill('sam');
+      t.kill('sam', m);
       missileNuke(state, m, m.x, m.y, m.z);
       return true;
     }
     const hit = !t.decoy && state.rng() < (K.pk ?? 0.8);
-    if (hit) t.kill('sam');
+    if (hit) t.kill('sam', m);
     const owner = state.ships.find((s) => s.id === m.owner);
     if (hit && owner) owner.ribbons.hits++;
     state.events.push({ e: 'samBurst', x: r(m.x), y: r(m.y), z: r(m.z), k: m.kind, i: m.id, owner: m.owner, hit: hit ? 1 : 0, tk: m.tk });
@@ -12522,6 +12570,7 @@ function missileHit(state, m, K, t, cls, on) {
   const skims = SEA_SKIMMERS.has(m.kind);
   const armour = skims ? cls.armor.belt : cls.armor.deck;
   const cut = clamp(armour / 900, 0, 0.32);
+  blame(state, t, 'missile', whoFired(state, m), 0, m.kind);
   damageShip(state, t, owner, K.damage * (1 - cut), 'he', where);
   wreckContents(state, t, where, 0.53, 'bomb', { x: lt.x, y: m.y, z: lt.z });
   if (state.rng() < K.fire) startFire(state, t, where, 0.45);
@@ -12630,7 +12679,7 @@ function stepGroundMissile(state, m, K, dt) {
     if (near <= (K.nuclear ? K.fuze || 45 : 9)) {
       if (K.nuclear) return !missileNuke(state, m, m.x, m.y, m.z);
       const victim = 0, bat = b && b.alive ? b.id : undefined;
-      if (b && b.alive) { bombOnGun(state, b, { x: m.x, y: m.y, z: m.z }, clamp(90 + Math.sqrt(K.damage) * 3, 100, 450)); hurtBattery(state, b, K.damage); }
+      if (b && b.alive) { blame(state, b, 'missile', whoFired(state, m), 0, m.kind); bombOnGun(state, b, { x: m.x, y: m.y, z: m.z }, clamp(90 + Math.sqrt(K.damage) * 3, 100, 450)); hurtBattery(state, b, K.damage); }
       landStrike(state, m.gx, m.gz, 0.3, 'bomb', 1.2);
       const owner = state.ships.find((s) => s.id === m.owner);
       if (owner) owner.ribbons.hits++;
@@ -13454,6 +13503,7 @@ function aaRocketBurst(state, sh) {
     if (near >= reachR) continue;
     const k = (1 - near / reachR) ** 1.3;
     const dmg = B.hit * k;
+    blame(state, q, 'thermite', whoFired(state, sh), sh.caliber);
     if (heavy) hurtBomber(state, q, dmg * 0.1, 'flak');
     else { hurtFlight(state, q, dmg, 'flak'); q.flakAt = state.t; }
     // And burning: the thermite in her, wherever the pellets went in.
@@ -13503,6 +13553,7 @@ function stepAirMines(state, dt) {
     if (!caught) { out.push(mn); continue; }
     const { q, heavy, y } = caught;
     state.events.push({ e: 'upSnag', x: r(q.x), y: r(y), z: r(q.z), i: q.id });
+    blame(state, q, 'mine', whoIs(state, mn.owner));
     if (heavy) hurtBomber(state, q, mn.hit * 0.3, 'flak');
     else { hurtFlight(state, q, mn.hit, 'flak'); q.flakAt = state.t; }
   }
@@ -16549,6 +16600,12 @@ function turnOnAir(state, p) {
  * has stopped firing.
  */
 function hurtBattery(state, bat, damage) {
+  // Written down whatever comes of it: a gun this same blow has just silenced
+  // through her works took it all the same.
+  if (bat.alive || bat.goneT === state.t) {
+    const cost = Math.min(damage, bat.alive ? bat.hp : damage, bat.maxHp || damage);
+    noteBlow(state, 'l', bat, blameNow(state, bat, 'shell'), { part: cost / (bat.maxHp || 1), hp: cost });
+  }
   if (!bat.alive) return;
   bat.hp -= damage;
   if (bat.hp > 0) return;
@@ -16821,6 +16878,7 @@ function ramShip(state, p, s, cls) {
     }
   }
 
+  blame(state, s, 'crash', whoPlane(p));
   damageShip(state, s, owner, dmg, armed ? 'bomb' : 'he', where);
   s.sections[where].pens++;
   // Everything standing about where she came in. A burst this size on a boat
@@ -16894,6 +16952,7 @@ function ramBattery(state, p, bat) {
   // turret roof is most of the answer.
   dmg *= spec.armour > 150 ? 0.35 : spec.armour > 40 ? 0.6 : 1;
   const was = bat.alive;
+  blame(state, bat, 'crash', whoPlane(p));
   bombOnGun(state, bat, { x: p.x, y: p.y ?? bat.y + 2, z: p.z }, armed ? 380 : 220);
   hurtBattery(state, bat, dmg);
   if (owner) {
@@ -16938,6 +16997,7 @@ function wreckIntoShip(state, f, s, cls) {
   const speed = Math.max(30, Math.hypot(f.vx, f.vy, f.vz));
   const armed = f.load > 0;
   const dmg = f.mass * (speed / 110) * (speed / 110) * 0.7 + f.load;
+  blame(state, s, 'crash', f.heavy ? ['h', f.from, f.type || 0, f.team, 0] : ['p', f.from, f.type || f.role || 0, f.team, f.owner || 0]);
   damageShip(state, s, owner, dmg, armed ? 'bomb' : 'he', where);
   s.sections[where].pens++;
   wreckContents(state, s, y > 12 ? 'works' : where,
@@ -17184,7 +17244,7 @@ function stepHeavyRam(state, bm) {
     const L = heavyLoad(bm);
     const sp = Math.max(40, bm.speed || 80);
     wreckIntoShip(state, {
-      id: 0, from: bm.id, team: bm.team, owner: 0, heavy: true,
+      id: 0, from: bm.id, team: bm.team, owner: 0, heavy: true, type: bm.bomberId,
       x: at.x, y: at.y, z: at.z,
       vx: Math.sin(bm.heading) * sp, vy: 0, vz: Math.cos(bm.heading) * sp,
       mass: HEAVY_RAM, load: bm.loads > 0 ? L.bombDamage * 2.5 : 0,
@@ -17390,6 +17450,7 @@ export function takeOffWater(state, p) {
  */
 export function sinkAfloat(state, p, why, by = 0) {
   if (p.dead) return;
+  blame(state, p, why === 'rammed' ? 'runDown' : 'near', whoIs(state, by));
   state.events.push({ e: 'planeSunk', i: p.id, team: p.team, x: r(p.x), z: r(p.z), why, by: by || undefined });
   killFlight(state, p, 'sunk');
 }
@@ -17534,7 +17595,7 @@ function seaplanesNearBlow(state, x, z, size, by) {
     if (by != null && !mayHurt(state, by, p)) continue;
     const d = dist(p.x, p.z, x, z);
     if (d < lethal) sinkAfloat(state, p, 'shelled');
-    else if (d < lethal * 2) hurtFlight(state, p, Math.max(0, p.hp) * 0.6 * (1 - (d - lethal) / lethal), 'flak');
+    else if (d < lethal * 2) { blame(state, p, 'near'); hurtFlight(state, p, Math.max(0, p.hp) * 0.6 * (1 - (d - lethal) / lethal), 'flak'); }
   }
 }
 
@@ -17877,6 +17938,7 @@ function stepRearGunners(state, dt) {
       // He hits less the further out she is and the faster she is crossing.
       const reach = 1 - bestR / REAR_REACH;
       const bite = (FIGHTER_GUNS * REAR_BITE) * (p.count || 1) * (0.35 + 0.65 * reach) * dt;
+      blame(state, best, 'gunners', whoPlane(p));
       hurtFlight(state, best, bite, 'gunners');
       if (best.hp <= 0 && !best.dead) killFlight(state, best, 'gunners');
     }
@@ -18338,7 +18400,7 @@ export function dropAsw(state, p, best = null) {
       id: eid(), owner: p.owner, team: p.team,
       x: p.x, z: p.z, heading: h,
       speed: F.speed, range: F.range, travelled: 0, damage: F.damage, detection: 1400, arming: 0, flood: 0.3,
-      kind: F.kind, homing: { ...F.homing }, aerial: true, air: 2,
+      kind: F.kind, homing: { ...F.homing }, aerial: true, air: 2, flight: p.id,
     });
   }
   state.events.push({ e: 'airDrop', x: r(p.x), z: r(p.z), r: p.role, i: p.id, fish: n });
@@ -18515,6 +18577,7 @@ function atStation(p, m, st) {
 
 /** Away off its station `st`: at once off a rail, and out of a bay once its doors are open. */
 function offStation(state, p, m, st) {
+  m.flight = p.id;
   if (st && st[5]) {
     (p.bayMsl ||= []).push({ m, st, t: (p.bayUp || 0) > 0 ? 0.05 : BAY_OPEN });
     p.bayUp = 2;
@@ -18962,7 +19025,9 @@ function stepPlanes(state, dt) {
       const flak = scls.aa.dps * bear.share * dt * aaBite(d, scls.aa.range)
         * (1 - JINK_FLAK * (p.jinkAmp ?? 0)) * airFocus(s, 'plane', p.id);
       p.flakAt = state.t;
+      blame(state, p, 'aa', whoShip(s));
       if (screen) {
+        blame(state, screen, 'aa', whoShip(s));
         hurtFlight(state, screen, flak * SCREEN_SHARE);
         hurtFlight(state, p, flak * (1 - SCREEN_SHARE));
       } else {
@@ -19622,6 +19687,7 @@ function stepPlanes(state, dt) {
         // are worth is a good deal more than a torpedo bomber's two.
         const bite = (P.fighterGuns ?? FIGHTER_GUNS)
           * (p.role === 'fighter' ? 0.9 : 0.35);
+        blame(state, heavy, 'guns', whoPlane(p));
         hurtBomber(state, heavy, bite * p.count * dt, 'fighters');
         // The formation shoots back turret by turret, at whatever is in each
         // turret's arc -- see heavyGunners -- and not only at whoever is
@@ -19661,6 +19727,7 @@ function stepPlanes(state, dt) {
         if (p.bomb > 0) {
           bombBattery(state, p, bat, P);
         } else {
+          blame(state, bat, 'strafe', whoPlane(p));
           hurtBattery(state, bat, (P.strafeDamage ?? 260) * p.count * 0.25 * (bat.tank ? 0.04 : 1));
         }
         state.events.push({ e: 'airDrop', x: p.x, z: p.z, r: p.role });
@@ -19699,6 +19766,7 @@ function stepPlanes(state, dt) {
             + (p.z - foe.z) * vf.z) / (sf * Math.max(1, R));
           if (R < 520 && astern < -0.5) {
             const bite = P.fighterGuns ?? FIGHTER_GUNS;
+            blame(state, p, 'gunners', whoPlane(foe));
             hurtFlight(state, p, bite * 0.3 * (foe.count || 1) * dt, 'fighters');
             gunsSeen(state, foe, p.x, p.z, true);
           }
@@ -19713,6 +19781,8 @@ function stepPlanes(state, dt) {
         // better position does more of it. She wears them down rather than
         // deciding it in one pass.
         const bite = P.fighterGuns ?? FIGHTER_GUNS;
+        blame(state, foe, 'guns', whoPlane(p));
+        blame(state, p, foe.role === 'fighter' ? 'guns' : 'gunners', whoPlane(foe));
         hurtFlight(state, foe, bite * p.count * dt, 'fighters');
         hurtFlight(state, p,
           (foe.role === 'fighter' ? bite * 0.85 : bite * 0.3) * foe.count * dt, 'fighters');
@@ -20051,8 +20121,35 @@ function downWire(ev, a, f) {
   return ev;
 }
 
+/** What a hit on an aeroplane broke, for the log: her parts by name, the pieces of her by theirs. */
+function brokeIn(hit) {
+  const out = [];
+  if (hit.lit) out.push('fire');
+  if (hit.leaking) out.push('leak');
+  if (hit.knocked && hit.part) out.push(hit.part);
+  if (hit.lost) for (const k of Object.keys(CUT_BITS)) if (hit.lost & CUT_BITS[k]) out.push(k);
+  if (hit.stopped) out.push('armour');
+  return out;
+}
+
+/** A second of a damaged aeroplane's life (see stepAirframe), and what her fires cost her in it. */
+function burnOn(state, q, a, dt) {
+  const alight = a.fires && a.fires.length > 0 || a.fire > 0;
+  const had = alight ? airframeHp(a) : 0;
+  const end = stepAirframe(a, dt, state.rng());
+  if (alight) {
+    noteBlow(state, 'a', q, { w: 'fire', by: q.blame?.by || null, cal: 0, k: '' }, { part: Math.max(0, had - airframeHp(a)), slow: true });
+  }
+  return end;
+}
+
 export function hurtFlight(state, p, damage, why = 'flak', at = null) {
-  if (!p.machines || !p.machines.length) { p.hp -= damage; return; }
+  const b = blameNow(state, p, why === 'fighters' ? 'guns' : why === 'flak' ? 'aa' : why);
+  if (!p.machines || !p.machines.length) {
+    p.hp -= damage;
+    noteBlow(state, 'a', p, b, { part: damage / Math.max(1, p.perHp || 100) });
+    return;
+  }
   // What is shooting at her, so that when the last of her goes it is reported
   // as what actually did it rather than as flak by default.
   p.hurtBy = why;
@@ -20062,7 +20159,9 @@ export function hurtFlight(state, p, damage, why = 'flak', at = null) {
   if (!a) { a = live[Math.min(live.length - 1, Math.floor(state.rng() * live.length))]; }
   p.aimed = a;
   const aim = at ? aimOn(at, p.heading, (AERO[p.type] || AERO.avenger || {}).span || 12) : null;
+  const had = airframeHp(a);
   const hit = hitAirframe(a, damage, state.rng(), state.rng(), aim);
+  noteBlow(state, 'a', p, b, { part: Math.max(0, had - airframeHp(a)), br: brokeIn(hit) });
   if (hit.lit) {
     state.events.push({ e: 'planeFire', i: p.id, x: r(p.x), z: r(p.z), team: p.team });
   }
@@ -20103,6 +20202,7 @@ function losePlane(state, p, a, why) {
     e: 'planeDown', i: p.id, team: p.team, x: r(x), z: r(z),
     slot, h: r(p.heading), y: r(y), why, last: was <= 1 ? 1 : 0, tk: state.tick,
   };
+  noteLoss(state, 'a', p, why, { how: a.how || '', left: Math.max(0, was - 1) });
   // What is left of her, falling. Not when she has gone into something
   // already -- that is the end of her -- and not when she has blown up in the
   // air, which leaves nothing big enough to matter.
@@ -20193,7 +20293,7 @@ function fallFrom(state, p, x, y, z, why) {
   const P = owner ? shipClass(owner).planes : null;
   const armed = !p.dropped && ((p.bomb ?? 0) > 0 || (p.torp ?? 0) > 0);
   return addFaller(state, {
-    team: p.team, from: p.id, owner: p.owner, role: p.role, heavy: false,
+    team: p.team, from: p.id, owner: p.owner, role: p.role, type: p.type, heavy: false,
     x, y, z,
     vx: Math.sin(h) * sp, vz: Math.cos(h) * sp,
     vy: limp ? -3 - state.rng() * 3 : -5 - state.rng() * 9,
@@ -20223,7 +20323,7 @@ function stepFlightDamage(state, p, dt) {
   if (!p.machines || !p.machines.length) return;
   for (const a of p.machines) {
     if (!a.alive || a.left) continue;
-    const end = stepAirframe(a, dt, state.rng());
+    const end = burnOn(state, p, a, dt);
     if (end) losePlane(state, p, a, end);
   }
   // A machine that cannot keep station drops out of the formation and turns
@@ -20276,6 +20376,7 @@ function killFlight(state, p, why) {
   if (!(p.machines && p.machines.length) && why !== 'rammed' && why !== 'crashed' && why !== 'sunk') {
     const n = Math.min(3, Math.max(1, p.count || 1));
     for (let i = n - 1; i >= 0; i--) {
+      noteLoss(state, 'a', p, why, { left: i });
       const at = slotAt(i, p.heading || 0);
       const x = p.x + at.x, y = (p.y ?? 220) + at.y, z = p.z + at.z;
       const f = fallFrom(state, p, x, y, z, why);
@@ -20784,6 +20885,7 @@ export function highBattery(cls, slant) {
 
 function heavyFlak(state, bm, dt) {
   let taken = 0;
+  const shots = [];
   for (const s of state.ships) {
     if (!s.alive || s.team === bm.team || s.blown) continue;
     const cls = shipClass(s);
@@ -20810,6 +20912,7 @@ function heavyFlak(state, bm, dt) {
     // ship and expects to lose one of its three doing it, and is cut to pieces
     // over a fleet -- which is exactly the arithmetic that made everybody bomb
     // from twenty thousand instead.
+    const had = taken;
     taken += cls.aa.dps * share * 0.065 * aaBite(slant, cls.aa.range) * dt * airFocus(s, 'bomber', bm.id);
     // And a pair of hands on one mounting, laid on the formation. The same
     // thing a gunner is worth against a torpedo bomber coming in low: a man
@@ -20823,6 +20926,7 @@ function heavyFlak(state, bm, dt) {
         if (!s.manned.auto) s.aaFire = Math.min(s.aaFire, 0.02);
       }
     }
+    shots.push([s, taken - had]);
     // The tracer going up, on the gun's own rhythm rather than every tick.
     // Up at a heavy's height it is the dual-purpose mountings doing the
     // shooting, and they fire their own rounds (dpAirSalvo). Only a formation
@@ -20862,7 +20966,12 @@ function heavyFlak(state, bm, dt) {
     // here it is only marked as firing.
     bat.firingAt = state.t;
   }
-  if (taken > 0) hurtBomber(state, bm, taken, 'flak');
+  if (taken > 0) {
+    // Down to whoever put up the most of it, the rest named after her.
+    shots.sort((a, b) => b[1] - a[1]);
+    blame(state, bm, 'aa', whoShip(shots[0][0])).also = shots.slice(1).filter((q) => q[1] > 0).map((q) => whoShip(q[0]));
+    hurtBomber(state, bm, taken, 'flak');
+  }
 }
 
 /**
@@ -20880,7 +20989,7 @@ function heavyDamage(state, bm, dt) {
   if (!bm.machines || !bm.machines.length) return;
   for (const a of bm.machines) {
     if (!a.alive || a.left) continue;
-    const end = stepAirframe(a, dt, state.rng());
+    const end = burnOn(state, bm, a, dt);
     if (end) loseHeavy(state, bm, a, end);
   }
   for (;;) {
@@ -20942,6 +21051,7 @@ function loseHeavy(state, bm, a, why) {
     e: 'bomberDown', i: bm.id, tm: bm.team, x: r(x), y: r(y), z: r(z), h: r(bm.heading),
     slot, why, last: was <= 1 ? 1 : 0, tk: state.tick,
   };
+  noteLoss(state, 'a', bm, why, { how: a.bayBlown ? 'bay' : a.how || '', left: Math.max(0, was - 1) });
   if (why !== 'rammed' && why !== 'crashed') {
     const limp = LIMP.has(why);
     const sp = Math.max(40, (bm.speed || 80) * (limp ? 0.7 : 0.85));
@@ -20984,7 +21094,9 @@ function heavyBlast(state, bm, a) {
   for (const m of bm.machines) {
     if (m === a || !m.alive || m.left) continue;
     if (state.rng() > 0.6) continue;
+    const had = airframeHp(m);
     const hit = hitAirframe(m, bm.perHp * (0.05 + state.rng() * 0.12), state.rng(), state.rng());
+    noteBlow(state, 'a', bm, { w: 'bay', by: bm.blame?.by || null, cal: 0, k: '' }, { part: Math.max(0, had - airframeHp(m)), br: brokeIn(hit) });
     if (hit.lit) state.events.push({ e: 'planeFire', i: bm.id, x: r(bm.x), z: r(bm.z), team: bm.team });
     if (hit.down) loseHeavy(state, bm, m, 'shot');
   }
@@ -21219,6 +21331,7 @@ export function gunTurret(state, ship, id, yaw, arc, dt, post = '', pitch = null
     bestD = d;
   }
   if (!best) return true;
+  blame(state, best, 'gunners', whoHeavy(bm));
   hurtFlight(state, best, perTurret * 3.4 * burst, 'gunners');
   if (best.hp <= 0) killFlight(state, best, 'gunners');
   gunsSeen(state, bm, best.x, best.z, true);
@@ -21228,6 +21341,7 @@ export function gunTurret(state, ship, id, yaw, arc, dt, post = '', pitch = null
 /** A formation losing aeroplanes, one at a time, as it is shot about. */
 export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
   if (!bm.alive) return;
+  const by = blameNow(state, bm, why === 'fighters' ? 'guns' : why === 'flak' ? 'aa' : why);
   // Armour: an A-10's titanium tub and doubled controls, a gunship's plate
   // round her crew and her guns. Some of every hit stops in it.
   const arm = (BOMBERS[bm.bomberId] || {}).armoured;
@@ -21263,6 +21377,7 @@ export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
     if (g.hp <= 0) {
       g.hp = 0;
       g.on = 0;
+      noteBlow(state, 'a', bm, by, { br: ['turret'], n: 0 });
       state.events.push({ e: 'turretOut', i: bm.id, k: bm.posts.indexOf(g), tm: bm.team, why });
     }
   }
@@ -21279,7 +21394,9 @@ export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
     // Where it went in on her, when that is known: a fighter holding his
     // sight on her tail is shooting her tail, on her cockpit her pilots.
     const aim = at ? aimOn(at, bm.heading, (HEAVY_AERO[bm.bomberId] || HEAVY_AERO.lancaster).span) : null;
+    const had = airframeHp(a);
     const hit = hitAirframe(a, damage * HEAVY_SOAK, state.rng(), state.rng(), aim, at && at.pen);
+    noteBlow(state, 'a', bm, by, { part: Math.max(0, had - airframeHp(a)), br: brokeIn(hit) });
     bm.rang = hit.stopped;
     // Into her bomb bay with her bombs still in it.
     if (a.alive && !hit.stopped && damage > 0 && bombsAboard(bm, a) && intoBay(state, bm, at)
@@ -21302,6 +21419,7 @@ export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
     bm.hp = hp;
   } else {
     bm.hp -= damage;
+    noteBlow(state, 'a', bm, by, { part: damage / HEAVY_HP });
   }
   const left = (bm.machines || []).length
     ? bm.machines.filter((a) => a.alive && !a.left).length
@@ -21311,6 +21429,7 @@ export function hurtBomber(state, bm, damage, why = 'flak', at = null) {
     // at a time, in loseHeavy; one without is reported here.
     if (!(bm.machines || []).length) {
       for (let i = left; i < bm.count; i++) {
+        noteLoss(state, 'a', bm, why, { left: bm.count - 1 - (i - left) });
         state.events.push({
           e: 'bomberDown', i: bm.id, tm: bm.team, x: bm.x, y: bm.y, z: bm.z, why, tk: state.tick,
         });
@@ -21415,6 +21534,7 @@ function heavyGunners(state, bm, dt) {
     if ((g.t % 2.4) > 1.6) continue;
     const reach = 1 - bestR / HEAVY_GUN_REACH;
     const bite = per * bm.count * HEAVY_GUN_BITE * (0.4 + 0.6 * reach) * dt;
+    blame(state, best, 'gunners', whoHeavy(bm));
     if (heavy) hurtBomber(state, best, bite, 'gunners');
     else {
       hurtFlight(state, best, bite, 'gunners');
@@ -23616,6 +23736,13 @@ export function standsAbove(cls) {
  * and she is not out of it until she cannot fight or the sea has closed over
  * her (see stepSinking).
  */
+/** Whoever last did her real harm, for the log: a ship that burns or floods was set going by somebody. */
+function lastHand(ship) {
+  const log = ship.hitLog || [];
+  for (let i = log.length - 1; i >= 0; i--) if (log[i].b && log[i].d > 0 && log[i].b !== ship.id) return log[i].b;
+  return 0;
+}
+
 export function startSinking(state, ship, kind, by = 0) {
   if (!ship.alive || ship.sinking) return;
   // She dies of her hurts and nothing else (see monsterHurt).
@@ -23651,7 +23778,7 @@ export function startSinking(state, ship, kind, by = 0) {
     heel0: heel,
     roll: 0, way: Math.sign(heel || (state.rng() < 0.5 ? -1 : 1)),
   };
-  state.events.push({ e: 'sinking', ship: ship.id, x: r(ship.x), z: r(ship.z), kind, T: Math.round(T) });
+  state.events.push({ e: 'sinking', ship: ship.id, x: r(ship.x), z: r(ship.z), kind, T: Math.round(T), by: by || lastHand(ship) });
 }
 
 /**
@@ -24592,6 +24719,10 @@ export function logHit(state, ship, kind, at, more = {}) {
   const dmg = counted ? ship.lastBlow || 0 : ship.toLog || 0;
   if (counted) ship.lastBlow = 0;
   else { ship.toLog = 0; tallyHurt(ship, K.by, dmg); }
+  // (A rocket comes down on her by a bomb's rules, and is still a rocket.)
+  const from = shipBlame(state, ship, more.by);
+  noteBlow(state, 's', ship, { ...from, w: K.by === 'bomb' && from.w === 'rocket' ? 'rocket' : kind, cal: Math.round(more.cal || 0) },
+    { part: dmg / Math.max(1, ship.maxHp), hp: dmg, sec: more.sec || (at ? sectionAt(clamp(at.z / (cls.hull.length * 0.5), -1, 1)) : null), mm: more.mm || 0 });
   const log = ship.hitLog || (ship.hitLog = []);
   const p = at ? { x: r2(at.x), y: r2(at.y), z: r2(at.z) } : { x: null, y: null, z: null };
   if (RAKED.has(kind)) {
@@ -24623,6 +24754,16 @@ export function logHit(state, ship, kind, at, more = {}) {
   }
   state.events.push({ e: 'dmg', ship: ship.id, h: logRow(h) });
   return h;
+}
+
+/**
+ * Whose a blow on a ship was: the aeroplane or the missile that has just been
+ * said to be striking her, if it is this one's, or whoever `by` is.
+ */
+function shipBlame(state, ship, by) {
+  const b = ship.blame;
+  if (b && b.t === state.t && b.by && (!by || by === b.by[1] || by === b.by[4])) return b;
+  return { by: whoIs(state, by), k: '' };
 }
 
 /** The middle of one length of her at this height, for an explosion that is in it and nowhere nearer known. */
@@ -24659,7 +24800,15 @@ export function damageShip(state, ship, source, amount, kind, where = null, cont
   // her a little at a time; or held until the hit that did it is written up,
   // which says what it was (see logHit).
   const cost = Math.min(amount, Math.max(before, overwhelming ? amount : 0));
-  if (COUNTED[kind]) { tallyHurt(ship, COUNTED[kind], cost); ship.lastBlow = cost; }
+  if (COUNTED[kind]) {
+    tallyHurt(ship, COUNTED[kind], cost);
+    // Fire, the sea coming in, the bottom under her and the edge of the chart
+    // strike no blow: they are written down as they go on.
+    if (kind === 'fire' || kind === 'flood' || kind === 'border') {
+      noteBlow(state, 's', ship, { w: kind, by: null, cal: 0, k: '' }, { part: cost / Math.max(1, ship.maxHp), hp: cost, slow: true });
+    }
+    ship.lastBlow = cost;
+  }
   else ship.toLog = (ship.toLog || 0) + cost;
   // Into the compartment that took it. Fire, flooding, ramming and the ground
   // are not a hit in one place, so they are shared out over what is left of
@@ -26689,6 +26838,7 @@ function stepFields(state, dt) {
         bm.alive = false;
         bm.hp = 0;
         bm.count = 0;
+        noteLoss(state, 'a', bm, 'hangar');
         state.events.push({ e: 'bomberOut', i: bm.id, tm: bm.team, x: r(h.x), z: r(h.z), tk: state.tick, why: 'hangar' });
         continue;
       }
@@ -26820,7 +26970,9 @@ export function step(state, dt = DT) {
   stepMidAir(state);
   stepFallers(state, dt);
   // The soldiers ashore, and the ones coming off the landing craft.
-  stepInfantry(state, dt, { hurtBattery });
+  stepInfantry(state, dt, {
+    hurtBattery: (st, bat, dmg) => { blame(st, bat, 'grenade'); hurtBattery(st, bat, dmg); },
+  });
   // The town burning, and the surf at the walls.
   if (state.world?.works) stepWorks(state.world, dt, state.events, worksDice(state));
   if (state.tick % 3 === 0) stepDetection(state);
@@ -26828,6 +26980,7 @@ export function step(state, dt = DT) {
   if (!state.over && state.surviveFor && state.t >= state.surviveFor.t) {
     finish(state, state.surviveFor.team, 'survived');
   }
+  stepBattleLog(state);
   const ev = state.events;
   state.events = [];
   return ev;

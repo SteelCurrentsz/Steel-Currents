@@ -1168,6 +1168,20 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/storeshot.html?type=&loads=&bay=1&fired={"aim9":1}` (static server on
   :8765) lays every load side by side.
 
+## Event log: Sea, Air and Land (24 Dec 2026, owner's asking)
+
+- Three books by **what was hurt**: Sea is ships, Air aircraft, Land coast batteries and
+  tanks (not soldiers, barracks or the town). Missiles shot down are in none.
+- `shared/battlelog.js` keeps it in the simulation. **Anything new that hurts something calls
+  `blame(state, it, what, whose, cal)` first**; `hurtFlight`, `hurtBomber`, `hurtBattery`,
+  `gunBurst`, `damageShip` and `logHit` write the blow (`noteBlow`), and what ends one writes
+  `noteLoss`. Like blows are added up and sent as events `blow` and `lost` by `stepBattleLog`,
+  last thing in `step`. A test holds that they add up to the damage done and to every loss.
+- `client/js/eventlog.js` puts them in words. A new weapon needs its word in `WEAPON` (or
+  `HIT_KINDS` for ships). A barrage at one aeroplane is one line for 25 s; a full book
+  drops small news before losses.
+- `build/logshot.html` (static server on :8765), then `__log(events, ships)`, shows it.
+
 ## Every hit is seen (21 Dec 2026, owner's asking)
 
 - `ShipView.hitMark` (scene.js) follows the round's path (`lv`) back 40 m;
