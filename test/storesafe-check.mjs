@@ -45,7 +45,8 @@ const SHELL = `globalThis.Capacitor = { isNativePlatform: () => true, getPlatfor
   isPluginAvailable: () => true, nativePromise: async () => ({ canRequestAds: true }) };`;
 
 const LOOK = `(() => {
-  const go = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('active', s.id === 'screen-' + id); };
+  // The battle's chat line is only drawn while a captain is typing in it.
+  document.getElementById('mp-chat')?.classList.add('typing');
   // Shown if every box round it is, whichever of the screens is up.
   const seen = (q) => { const el = document.querySelector(q); if (!el) return null;
     for (let n = el; n && n !== document.body; n = n.parentElement) {
@@ -57,6 +58,8 @@ const LOOK = `(() => {
     lobbyChat: '#mpl-chat-form', battleChat: '#mp-chat-form', chatButton: '#mp-chat-open',
     design: '[data-mod-tab="design"]', mine: '[data-mod-tab="mine"]', saved: '[data-mod-tab="saved"]', market: '[data-mod-tab="market"]',
     ships: '[data-premium="ships"]', special: '[data-premium="special"]', monsterOption: '#opt-mo-ally' })) out[k] = seen(q);
+  document.getElementById('mp-chat')?.classList.remove('typing');
+  out.chatButton = seen('#mp-chat-open');
   out.note = document.getElementById('gate-note')?.textContent;
   out.errors = globalThis.__errs;
   return out; })()`;
