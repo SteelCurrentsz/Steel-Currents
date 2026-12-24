@@ -58,10 +58,12 @@ export const SEAPLANE_FITS = {
     // Clear of her quarterdeck (6.4-6.5 m there): cut lower, the deck went too.
     cut: [[3.4, 9.6, 6.8, 13, -84, -60], [-9.6, -3.4, 6.8, 13, -84, -60]],
   },
+  // The Fargo's pair on her quarterdeck, either side of her hangar's hatch, each on its
+  // turntable abaft the middle of its girder (build/ships/fargo.py): stowed pointing ahead
+  // and a little outboard, and trained out over her quarters.
   fargo: {
-    deep: 0.953, aero: 'kingfisher', pair: true, at: [6.29, 7.9, -70.17],
-    base: 0.075, out: 1.16, back: -5.6, front: 11.6, a: 1.5,
-    cut: [[3.6, 9, 6.6, 13, -90, -59], [-9, -3.6, 6.6, 13, -90, -59]],
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [6.33, 8.15, -72.63], base: 0.044,
+    rest: 0, out: 1.0, back: -10.6, front: 9.6, a: -1,
   },
   wichita: {
     deep: 0.7, aero: 'kingfisher', pair: true, at: [6.1, 8.1, -72.35],

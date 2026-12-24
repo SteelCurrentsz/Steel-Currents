@@ -61,6 +61,8 @@ import { TORPEDOES, torpedoDamage } from '../shared/torpedoes.js';
 import { HULL_TOUGHNESS, FLOOD_CHOKE, realismSpread, realismBias, UR_SETTLE } from '../shared/sim.js';
 import { troopsFor, BREAK_TRIM } from '../shared/sim.js';
 import { holeDeck } from '../shared/sim.js';
+import { EventLog } from '../client/js/eventlog.js';
+import { detonate } from '../shared/sim.js';
 import { setHitboxes, shapeOf, lineIntoShape } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 import {
@@ -5170,7 +5172,6 @@ const NOV26 = [
   { id: 'roma', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzRx', title: 'RN Roma', by: 'KojfDiscord' },
   { id: 'doria', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pzSsC', title: 'Andrea Doria', by: 'KojfDiscord' },
   { id: 'wichita', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pGVpu', title: 'USS Wichita', by: 'Jimphf' },
-  { id: 'fargo', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pFCKK', title: 'USS Fargo', by: 'Jimphf' },
   { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pvYqC', title: 'IJN Furutaka', by: 'KojfDiscord' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptTKo', title: 'Japanese Cruiser Kitakami', by: 'kriss50' },
   { id: 'tenryu', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptRpM', title: 'Japanese Cruiser Tatsuta', by: 'kriss50' },
@@ -6052,7 +6053,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -31713,6 +31714,9 @@ check('an American float plane with no crane left goes back to where her ship wa
   // her ship and closed on her, not that she got there.
   let goingIn = 0, turned = null, closest = Infinity;
   for (let i = 0; i < 500 / DT; i++) {
+    // Where she goes is what is asked, not whether the destroyer's guns let
+    // her by: once she has turned for home the destroyer lies well off her road.
+    if (turned !== null) foe.x = 9000;
     cl.spottedBy = [true, true]; foe.spottedBy = [true, true];
     for (const e of step(st, DT)) if (e.e === 'goingIn') goingIn += 1;
     for (const p of st.planes) {
@@ -39432,6 +39436,88 @@ check('the town has every surface and prop it is built of', () => {
   assert.ok(TOWN_LAYERS.length >= 38);
   const names = Object.keys(TOWN_PROPS);
   for (const n of names) if (!n.endsWith('_far')) assert.ok(names.length > 20, n);
+});
+
+check('every blow in a battle goes in one of the three books of the event log, and what they say adds up to what was lost', () => {
+  const room = new Room({ name: 'T', mode: 'deathmatch', mapId: 'islands', autoStart: false, seed: 7, arcade: true });
+  clearInterval(room.timer);
+  const player = { id: 'p1', name: 'You', send: () => {} };
+  crewBattle(room, {
+    allyClasses: ['iowa', 'fletcher'], enemyClasses: ['yamato', 'shimakaze'], allyGuns: ['longues', 'flak88'], enemyGuns: ['merville', 'tiger'],
+    allyBombers: ['a10', 'p51'], enemyBombers: ['me262', 'fortress'], botSkill: 'veteran',
+  }, (at) => { const r = room.join(player, { name: 'You', classId: 'fletcher', team: 0, at }); return r.error ? r : { team: 0 }; });
+  const blows = [], lost = [];
+  let down = 0;
+  const pass = room.dispatchEvents.bind(room);
+  room.dispatchEvents = (l) => {
+    for (const e of l) {
+      if (e.e === 'blow') blows.push(e);
+      if (e.e === 'lost') lost.push(e);
+      if (e.e === 'planeDown' || e.e === 'bomberDown') down++;
+    }
+    pass(l);
+  };
+  room.phase = 'battle';
+  for (let i = 0; i < 5 * 150 && !room.state.over; i++) { room.lastTick = Date.now() - 200; room.tick(); }
+  const { state } = room;
+  room.close();
+  for (const d of ['s', 'a', 'l']) assert.ok(blows.some((e) => e.d === d), `nothing in the ${d} book`);
+  // What has been added up and not sent yet counts as said.
+  const said = (id) => blows.filter((e) => e.v[1] === id).reduce((q, e) => q + e.hp, 0)
+    + [...(state.battleLog?.blows.values() || [])].filter((o) => o.id === id).reduce((q, o) => q + o.hp, 0);
+  for (const s of state.ships) {
+    const hurt = Object.values(s.hurtBy || {}).reduce((q, v) => q + v, 0);
+    assert.ok(Math.abs(said(s.id) - hurt) < 40 + hurt * 0.01, `${s.classId}: ${said(s.id)} written down of ${hurt}`);
+  }
+  for (const b of state.batteries) {
+    assert.ok(Math.abs(said(b.id) - (b.maxHp - b.hp)) < 25, `${b.batteryId}: ${said(b.id)} written down of ${b.maxHp - b.hp}`);
+    assert.equal(lost.filter((e) => e.v[1] === b.id).length, b.alive ? 0 : 1, `${b.batteryId} is gone and not written down once`);
+  }
+  assert.equal(lost.filter((e) => e.d === 'a').length, down, 'aeroplanes brought down and written down differ');
+});
+
+check('a magazine going up is in the event log whole, the lengths either side of it too', () => {
+  const { state, b } = duel('iowa', 'yamato', 6000);
+  detonate(state, b, 'fwd', null, { force: true });
+  const said = [...state.battleLog.blows.values()].filter((o) => o.id === b.id).reduce((q, o) => q + o.hp, 0);
+  assert.ok(b.hurtBy.magazine > 0 && Math.abs(said - b.hurtBy.magazine) < 1, `${said} written down of ${b.hurtBy.magazine}`);
+});
+
+check('the event log keeps ships, aircraft and guns ashore in books of their own', () => {
+  let now = 0;
+  const log = new EventLog({ team: 0, clock: () => now, who: (id) => (id === 1 ? { ship: 'Iowa', captain: 'Lee', team: 0 } : id === 2 ? { ship: 'Yamato', captain: 'Ariga', team: 1 } : null), planes: { zero: 'A6M Zero' } });
+  const iowa = ['s', 1, 'iowa', 0, 0], yamato = ['s', 2, 'yamato', 1, 0], zero = ['p', 9, 'zero', 1, 2], gun = ['b', 5, 'longues', 1, 0], tank = ['b', 6, 'tiger', 1, 0];
+  const last = (k) => log.books[k][log.books[k].length - 1].html.replace(/<[^>]*>/g, '');
+  const pen = { e: 'blow', d: 's', ship: 2, v: yamato, s: iowa, w: 'pen', cal: 406, sec: 'bow', p: 20, hp: 3000, n: 1, mm: 254, t: 60 };
+  log.note(pen);
+  assert.match(last('sea'), /^Iowa · 406 mm Penetration on Yamato · Bow · 3,000 dmg \(2\.0%\) · met 10\.0 in$/);
+  log.note(pen);
+  assert.equal(log.counts.sea, 1, 'the same thing again at once is on its own line');
+  assert.match(last('sea'), /×2 .*6,000 dmg/);
+  now = 60;
+  log.note(pen);
+  assert.equal(log.counts.sea, 2, 'a minute later it is on the old line still');
+  log.note({ e: 'blow', d: 's', ship: 2, v: yamato, s: 0, w: 'fire', p: 5, hp: 700, n: 1, c: 1, t: 61 });
+  assert.match(last('sea'), /^Yamato · Burning · 700 dmg/);
+  // A barrage: one line, with all it broke.
+  log.note({ e: 'blow', d: 'a', v: zero, s: iowa, o: 2, w: 'aa', p: 100, hp: 0, n: 90, br: ['leak'], t: 62 });
+  log.note({ e: 'blow', d: 'a', v: zero, s: iowa, w: 'aa', p: 300, hp: 0, n: 90, br: ['leak', 'fire'], t: 63 });
+  assert.equal(log.counts.air, 1);
+  assert.match(last('air'), /Anti-aircraft fire on A6M Zero \(Yamato\) · fuel tank holed, set on fire · 40% dmg/);
+  log.note({ e: 'lost', d: 'a', v: zero, s: iowa, w: 'aa', why: 'shot', how: 'wing', left: 3, t: 64 });
+  assert.match(last('air'), /^A6M Zero \(Yamato\) shot down by Iowa · Anti-aircraft fire · wing torn off · 3 still flying$/);
+  log.note({ e: 'blow', d: 'l', v: gun, s: iowa, w: 'shell', k: 'he', cal: 127, p: 1000, hp: 1700, n: 1, br: [[0, 3], [5, 3]], t: 65 });
+  assert.match(last('land'), /127 mm shell, high-explosive hit on Longues.* · barrel wrecked, .*100%/);
+  log.note({ e: 'lost', d: 'l', v: gun, s: iowa, w: 'shell', cal: 127, why: 'guns', t: 65 });
+  assert.match(last('land'), /silenced by Iowa/);
+  log.note({ e: 'lost', d: 'l', v: tank, s: iowa, w: 'rocket', why: 'brewUp', t: 65 });
+  assert.match(last('land'), /^Tiger I.* knocked out by Iowa · Rocket · ammunition exploded$/);
+  // Full, a book lets go of its small news and keeps its losses.
+  for (let i = 0; i < 900; i++) { now += 60; log.note({ e: 'blow', d: 'l', v: tank, s: iowa, w: 'near', p: 1, hp: 1, n: 1, t: now }); }
+  assert.ok(log.books.land.length <= 400);
+  assert.equal(log.books.land.filter((l) => /silenced|knocked out/.test(l.html)).length, 2, 'a loss was let go of');
+  // Every way a ship can be hit has its words, and every one is a line.
+  for (const w in HIT_KINDS) { now += 60; log.note({ ...pen, w }); assert.ok(!/undefined|NaN/.test(last('sea')), w); }
 });
 
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);

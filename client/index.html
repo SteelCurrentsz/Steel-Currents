@@ -1104,16 +1104,17 @@
     <div class="msl-air" id="msl-air"></div>
     <p class="msl-hint" id="msl-hint">Z Tomahawk &middot; V Harpoon &middot; N target &middot; J ride</p>
   </div>
-  <!-- The event log: who is sinking, whose rounds went into whom and where,
-       and which carrier's aircraft hit whom. Small in the top left corner (under
+  <!-- The event log, in three books: Sea (damage to ships), Air (to aircraft)
+       and Land (to coast batteries and tanks), or all of them. Small in the top left corner (under
        the missile radar when she has one); its title brings it up large in the
        middle of the screen, and the button there puts it back. -->
   <div class="event-log" id="event-log" hidden>
     <div class="ev-head">
       <button type="button" class="ev-title" id="ev-title" aria-expanded="false"
-              title="Show the whole log">EVENT LOG <span id="ev-count"></span></button>
+              title="Show the whole log">EVENT LOG</button>
       <button type="button" class="ev-shrink" id="ev-shrink" hidden>Minimise</button>
     </div>
+    <div class="ev-tabs" id="ev-tabs" role="tablist" aria-label="Event log"></div>
     <ol class="ev-list" id="ev-list"></ol>
   </div>
   </div>

@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset=utf8><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/client/css/style.css">
+<style>body{margin:0;background:#31485a}</style></head><body></body><script type="module">
+// The event log filled off a battle's events, for looking at:
+// window.__log(events, who) then __log.big(true), __log.tab('air').
+const page = new DOMParser().parseFromString(await (await fetch('/client/index.html')).text(), 'text/html');
+const box = page.getElementById('event-log');
+const hud = document.createElement('div'); hud.className = 'hud-stack'; hud.append(document.importNode(box, true)); document.body.append(hud);
+const { EventLog } = await import('/client/js/eventlog.js');
+window.__log = (evs, ships) => {
+  let t = 0;
+  const log = new EventLog({ team: 0, clock: () => t, who: (id) => ships[id] || null, planes: { hellcat: 'F6F Hellcat', dauntless: 'SBD Dauntless', avenger: 'TBF Avenger', val: 'Aichi D3A1 Val', b5n: 'Nakajima B5N', zero: 'A6M Zero', jake: 'Aichi E13A', arado: 'Arado 196', kingfisher: 'OS2U Kingfisher' } });
+  for (const e of evs) { t = e._t; log.update(0.1, t); log.note(e); }
+  log.render();
+  window.__l = log;
+};
+window.__ready = true;
+</script></html>
