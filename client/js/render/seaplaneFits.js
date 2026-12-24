@@ -90,12 +90,12 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'kingfisher', pair: true, at: [8.626, 7.95, -116.77], base: 0,
     rest: 0, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
-  // The Montana's, the Iowa's two where her fantail took them: as far out
-  // across her broader quarterdeck (121.2/108.2 of 9.4 m), and moved aft with
-  // it (shared/montanaLines.js).
+  // The Montana's pair, one on either quarter as her general arrangement lays them: each on
+  // its turntable, stowed along her side with its fore end out over her rail
+  // (build/ships/montana.py).
   montana: {
-    deep: 0.5, aero: 'kingfisher', pair: true, at: [10.53, null, -118.2], lift: 1.65, a: 5,
-    base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [8.169, 7.83, -126.13], base: 0,
+    rest: 0.32, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
   // One on her fantail: her plane on it, her two cranes either side.
   tennessee: {

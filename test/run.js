@@ -562,7 +562,6 @@ import { GUNS as PUERTORICO_GUNS, MOUNTS as PUERTORICO_MOUNTS } from '../client/
 import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
-import { BROAD as MONTANA_BROAD, CUTS as MONTANA_CUTS, montanaZ } from '../shared/montanaLines.js';
 import { Underwater, SEA_UNIFORMS, murk, sunInWater } from '../client/js/render/underwater.js';
 import * as THREE from '../vendor/three.module.js';
 import { EAST_X } from '../shared/coast.js';
@@ -5859,46 +5858,33 @@ check('the Iowa is the game\'s own model, every turret and mounting on the model
   for (const t of cls.turrets) assert.ok(IOWA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.8), `turret ${t.name} is not on the model's`);
 });
 
-await check('the Montana is the Iowa made broader and longer, every mounting on her model\'s own', async () => {
-  // Her hull is the Iowa's model, 121 ft 2 in in the beam for 108 ft 2 in and
-  // lengthened at two stations aft (shared/montanaLines.js). Her battery is the
-  // Iowa's for now, moved to where the stretch puts it.
+await check('the Montana is the game\'s own model at her own size, twelve 16-inch and ten twin 5-inch on its seats, her side whole over her belt and her blister', async () => {
   const cls = SHIP_CLASSES.montana;
   assert.equal(cls.hull.length, 280.8);
   assert.equal(cls.hull.beam, 36.9);
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [3, 3, 3, 3]);
   assert.equal(MONTANA_MOUNTS.main.length, cls.turrets.length);
+  assert.equal(cls.secondary.mounts.reduce((n, m) => n + m.guns, 0), 20);
   assert.equal(MONTANA_MOUNTS.sec.length, cls.secondary.mounts.length);
-  for (const t of cls.turrets) assert.ok(MONTANA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.8), `turret ${t.name} is not on the model's`);
-  for (const m of cls.secondary.mounts) assert.ok(MONTANA_MOUNTS.sec.some((q) => Math.hypot(q.x - m.x, q.z - m.z) < 1), `the 5-inch at ${m.x}, ${m.z} is not on the model's`);
-  assert.ok(/Montana/.test(readFileSync(new URL('../docs/CREDITS.html', import.meta.url), 'utf8')), 'her model is not credited');
+  for (const t of cls.turrets) assert.ok(MONTANA_MOUNTS.main.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `turret ${t.name} is not on the model's`);
+  for (const m of cls.secondary.mounts) assert.ok(MONTANA_MOUNTS.sec.some((q) => Math.hypot(q.x - m.x, q.z - m.z) < 0.05), `the 5-inch at ${m.x}, ${m.z} is not on the model's`);
 
   await loadShips(['montana']);
-  const ray = new THREE.Raycaster();
-  const meshesOf = (g) => { g.updateMatrixWorld(true); const a = []; g.traverse((o) => { if (o.isMesh) a.push(o); }); return a; };
-  const side = (meshes, z, y) => {
-    ray.set(new THREE.Vector3(80, y, z), new THREE.Vector3(-1, 0, 0));
-    const h = ray.intersectObjects(meshes, false)[0];
-    return h ? h.point.x : null;
+  const g = buildShip('montana').group, her = [], ray = new THREE.Raycaster();
+  g.updateMatrixWorld(true);
+  g.traverse((o) => { if (o.isMesh && o.userData.mergeKey !== 'in') her.push(o); });
+  const at = (s, y, z) => {
+    ray.set(new THREE.Vector3(80 * s, y, z), new THREE.Vector3(-s, 0, 0));
+    const h = ray.intersectObjects(her, false)[0];
+    return h ? h.point.x * s : 0;
   };
-  const her = meshesOf(buildShip('montana').group);
-  // Her beam.
-  // (The Iowa was 32.97 m; the model she is drawn off is a hand's breadth over.)
-  const wide = side(her, montanaZ(0), 0);
-  assert.ok(Math.abs((2 * wide) / 32.97 - MONTANA_BROAD) < 0.03, `she is ${(2 * wide).toFixed(2)} m in the beam`);
-  // Her side is whole through the lengths put in and either side of them.
+  // 121 ft 2 in over her belt's head; in under it to its foot, out again over her blister.
+  const head = at(1, 2.9, 0), foot = at(1, -2.6, 0), blister = at(1, -6, 0);
+  assert.ok(Math.abs(2 * head - 36.9) < 0.6, `she is ${(2 * head).toFixed(2)} m in the beam`);
+  assert.ok(head - foot > 1 && blister - foot > 1, `her side stands at ${head.toFixed(2)}, ${foot.toFixed(2)} and ${blister.toFixed(2)} m`);
   const holes = [];
-  for (const [c, d] of MONTANA_CUTS) {
-    const at = montanaZ(c + 0.01);
-    for (let z = at - 4; z <= at + d + 4; z += 0.25) {
-      // (Up to 4 m: her deck edge is at 4.26, and over it there are only rails.)
-      for (let y = -8; y <= 4; y += 0.5) {
-        for (const s of [1, -1]) {
-          ray.set(new THREE.Vector3(80 * s, y, z), new THREE.Vector3(-s, 0, 0));
-          const h = ray.intersectObjects(her, false)[0];
-          if (!h || Math.abs(h.point.x) < 10) holes.push(`${z.toFixed(2)}, ${y}, side ${s}`);
-        }
-      }
-    }
+  for (let z = -72; z <= 72; z += 6.1) {
+    for (let y = -9; y <= 5; y += 1.4) for (const s of [1, -1]) if (at(s, y, z) < 10) holes.push(`${z.toFixed(1)}, ${y.toFixed(1)}, side ${s}`);
   }
   assert.equal(holes.length, 0, `${holes.length} hole(s) in her side: ${holes.slice(0, 3).join('; ')}`);
 });
@@ -6052,7 +6038,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

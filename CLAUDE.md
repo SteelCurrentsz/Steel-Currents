@@ -2226,8 +2226,7 @@ other's corners on the packed centimetres, so no hairline is left.
 `build/holes.html?ship=` looks for sky from cameras inside her
 (`window.__holes`; `all=1` lists the cracks in `window.__cracks`): 0 on all
 four, 100 to 3,000 pixels before. Only HULL_B64, SURFACE and LINES were taken
-from the rebuilds (guns and mounts are as checked, and so is
-`shared/montanaSeats.js`, which the Montana's script rewrites: put it back).
+from the rebuilds (guns and mounts are as checked).
 
 No code-built gun geometry: a tube laid behind every barrel (`gunRoots.js`,
 Dec 2026) was taken out at the owner's asking; every gun is the model's own.
@@ -2783,40 +2782,11 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa is the game's own model (`build/ships/iowa.py`); her old one lives on only in
-the Montana below, until she is drawn afresh too: her guns are frozen in
-`shared/montanaGuns.js`, and that file, `iowa-config.mjs`, `iowa-camo.mjs`,
-`montana-reshape.mjs` and the old Missouri `.glb` go with her.
-The Montana (`montana`, Dec 2026) is the old Iowa's model made bigger by
-`build/prepare-montana-hull.mjs` (the Iowa's description is in
-`build/iowa-config.mjs`; `build/montana-reshape.mjs` does the work): 121.2 ft
-beam for 108.2 (`BROAD`), and 10.4 m longer, all of it between her after
-superstructure and Turret III (Iowa z −57.95; `CUTS` in
-`shared/montanaLines.js`), so her superstructure stands as far from her stem
-and Turret II as the Iowa's (a cut at the bridge front, z 27.45, was tried and
-put it 5.2 m aft). Her superstructure is the Iowa's, neither broader
-nor longer (`SUPER`, `share()` in the reshape: per vertex, by the deck edge's
-half-breadth at each station); her hull, main deck and deck-edge fittings are
-drawn out round it. Small pieces (boats, lockers) move whole. Turret III and everything
-on her quarterdeck abaft it to the hatches beyond the Oerlikons' screen
-(`SHIFT`, Iowa z −105 to −58 within 11 m of her centreline) move a further
-12.05 m aft as one group (`montanaMount` for their seats); Turret III is her
-No.4, and in the deck it left stands No.3's barbette (`BARBETTE3`, z −61.3,
-22.45 m before No.4 as Turret II is before Turret I), drawn in the reshape as
-Turret II's ring and collar up to his gunhouse floor, raised only 0.3 m
-(`rise`): everything on No.4's roof under No.3's barrels (quad Bofors,
-rangefinder hoods, roof box, posts) is taken off (`BARBETTE3.clear`, Iowa
-metres, only pieces moved with No.4). No.3 is Turret II's faces copied in the
-reshape (`turret2`), turned end for end and raised, less anything wholly
-below his floor (deck rails; `turret2.back` also takes whole any piece of
-his gunhouse that runs past the box);
-cut as the third of four `main` mountings (its box's `not` leaves No.4's roof
-to No.4); `SHIP_CLASSES.montana.turrets` is A, B, X, Y. The build writes
-her gun seats to `shared/montanaSeats.js`, which `SHIP_CLASSES.montana` reads
-for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and screws move whole to their
-new seats so they stay round. Her own dazzle (`dazzle()` in
-`iowa-camo.mjs`). Her guns are the Iowa's (16"/50, 5"/38 and AA) moved to her
-seats, plus No.3.
+The Iowa and the Montana are the game's own models (`build/ships/iowa.py`, `montana.py`).
+The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
+the foot of her belt over a blister, both folds held sharp end to end by `knots` in
+`hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
+Oerlikons, which it leaves out, as the Iowas had theirs.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

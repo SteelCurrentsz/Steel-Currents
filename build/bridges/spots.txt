@@ -93,7 +93,7 @@ tillman 15.2 45.4 c
 oregon 16.2 47.5 c
 louisiana 15.8 42.3 c
 maine 17.3 22 c
-montana 14.4 34 c
+montana 15.2 33.3 c
 iowa 14.4 27 c
 missouri 15.4 27.2 c
 northcarolina 14.0 19 c

@@ -17,6 +17,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Atlanta (24 Dec 2026)
 - [x] Fargo (24 Dec 2026)
 - [x] Iowa (24 Dec 2026)
+- [x] Montana (24 Dec 2026)
 
 ## To do: War Thunder (37 left of 43)
 
@@ -58,7 +59,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] Wasp
 - [ ] Yukikaze
 
-## To do: World of Warships (22 left of 23)
+## To do: World of Warships (21 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -71,7 +72,6 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] Leviathan
 - [ ] Louisiana
 - [ ] Mogami
-- [ ] Montana
 - [ ] Morosini
 - [ ] N3
 - [ ] Puerto Rico
@@ -90,7 +90,7 @@ An old model may only go once nothing else is drawn off it.
 - Off the list: HMS Implacable (the Renown's 4.5-inch), the Liberty ship (King George V's
   Oerlikons), Sōryū (the Mogami's 12.7 cm twins, the Suzuya's 25 mm twins).
 - On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's), Illustrious (Renown's),
-  Musashi and Montana (the Iowa's model), Tirpitz (the Bismarck's), King George V (the Lion's).
+  Tirpitz (the Bismarck's), King George V (the Lion's).
 - The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
   Sovremenny and Charles de Gaulle (`sternGearFits.js`).
 - King George V and Lion themselves borrow the Dido's guns; the Dido is not on the list.
