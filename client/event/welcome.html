@@ -1,0 +1,45 @@
+<!-- The Christmas event's welcome, put in front of the game by server/event.js. -->
+<div class="event-welcome" id="event-welcome" role="dialog" aria-modal="true" aria-labelledby="event-title">
+  <div class="event-card">
+    <h2 id="event-title">Merry Christmas, Captain</h2>
+    <p>Play Steel Currents: Naval Battles free until the event ends. <span id="event-left"></span></p>
+    <p>This game shows realistic war violence and blood. It's for players 18 and over.</p>
+    <p class="event-small">It plays best on a computer or a recent phone, on Wi-Fi. The first load can take a minute.</p>
+    <button class="btn" type="button" id="event-go">I'm 18 or over, play</button>
+  </div>
+</div>
+<script>
+(function () {
+  // When it ends, by this device's clock: set from the service's own count of
+  // what is left, so a clock that is wrong neither shuts it early nor late.
+  var end = null;
+  var box = document.getElementById('event-welcome');
+  var go = document.getElementById('event-go');
+  var said = document.getElementById('event-left');
+  function words(ms) {
+    var m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+    if (d) return d + (d === 1 ? ' day' : ' days') + (h ? ' ' + h + (h === 1 ? ' hour' : ' hours') : '');
+    if (h) return h + (h === 1 ? ' hour' : ' hours');
+    return m + (m === 1 ? ' minute' : ' minutes');
+  }
+  function tick() {
+    var left = end - Date.now();
+    if (left <= 0) { setTimeout(function () { location.reload(); }, 2000); return; }
+    // The welcome is gone once he has pressed Play; the note on the title stays.
+    if (said) said.textContent = 'It closes in ' + words(left) + '.';
+    document.getElementById('event-note').textContent = 'Christmas event · closes in ' + words(left);
+    setTimeout(tick, Math.min(30000, left + 1500));
+  }
+  function ask() {
+    fetch('/event.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (e) { var first = end === null; end = Date.now() + e.left; if (first) tick(); })
+      .catch(function () {})
+      .then(function () { setTimeout(ask, end === null ? 10000 : 300000); });
+  }
+  go.addEventListener('click', function () { box.remove(); });
+  // Keys pressed here are not orders to the game behind.
+  ['keydown', 'keyup', 'pointerdown', 'wheel'].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); });
+  go.focus();
+  ask();
+})();
+</script>

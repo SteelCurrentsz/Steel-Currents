@@ -1,0 +1,17 @@
+# Opens the Christmas event's site in a browser and checks it (test/event-check.mjs).
+name: Christmas event check
+on:
+  push:
+    branches: [christmas-event]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - run: node test/event-check.mjs

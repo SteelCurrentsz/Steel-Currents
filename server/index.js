@@ -18,6 +18,7 @@ import { OpusCommander, opusWanted } from './opus.js';
 import { poolDoctrine } from '../shared/infantry.js';
 import { createMultiplayer } from './mp.js';
 import { createMarket } from './market.js';
+import { handleEvent, eventPage, atTheEnd, isOver, ENDS } from './event.js';
 import { setHitboxes } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 
@@ -66,6 +67,7 @@ function safeResolve(urlPath) {
 const market = createMarket({ dir: process.env.DATA_DIR || path.join(ROOT, 'server', 'data') });
 
 const server = http.createServer((req, res) => {
+  if (handleEvent(req, res)) return;
   if (req.url.startsWith('/api/market') && market.handle(req, res)) return;
   // Hosting platforms poll this to decide whether the instance is live.
   if (req.url.startsWith('/healthz')) {
@@ -268,7 +270,8 @@ function serveWorker(req, res) {
   }, { data, gz: zlib.gzipSync(data, { level: 6 }) });
 }
 
-function withPreloads(html) {
+function withPreloads(page) {
+  const html = eventPage(page);
   const links = PRELOAD.map((href) => `<link rel="modulepreload" href="${href}" />`).join('\n');
   return html.replace('<script type="module" src="js/main.js"></script>',
     (tag) => `${links}\n${tag}`);
@@ -329,7 +332,7 @@ function contentTag(file, st) {
   return tag;
 }
 function tagOf(file, st) {
-  return `"${contentTag(file, st)}${file === INDEX ? `-${PRELOAD_TAG}` : ''}"`;
+  return `"${contentTag(file, st)}${file === INDEX ? `-${PRELOAD_TAG}-${ENDS.toString(36)}` : ''}"`;
 }
 
 function serveFile(req, res, file) {
@@ -518,6 +521,7 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (err) => { console.error('unhandled:', err); });
 
 wss.on('connection', (ws, req) => {
+  if (isOver()) { ws.close(1000, 'The event is over.'); return; }
   const player = {
     id: playerSeq++,
     ws,
@@ -625,12 +629,8 @@ function handle(player, msg) {
       broadcastLobby();
       break;
 
-    case 'chat': {
-      if (!player.room) break;
-      const text = String(msg.msg || '').slice(0, 140).trim();
-      if (text) player.room.broadcast({ t: 'chat', from: player.name, team: player.team, msg: text });
-      break;
-    }
+    // There is no chat in the event (server/event.js).
+    case 'chat': break;
 
     default:
       if (player.room) player.room.command(player, msg);
@@ -658,6 +658,12 @@ function joinRoom(player, room, msg, at = null) {
   broadcastLobby();
   return res;
 }
+
+// The event closes: every line is dropped, and with it every battle.
+atTheEnd(() => {
+  console.log('The event is over.');
+  for (const ws of wss.clients) { try { ws.close(1000, 'The event is over.'); } catch { /* going anyway */ } }
+});
 
 server.listen(PORT, HOST, () => {
   console.log(`\n  STEEL CURRENTS v1.25`);

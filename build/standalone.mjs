@@ -65,6 +65,8 @@ function packOne(f, src) {
   packedRaw += src.length; packedSent += module.length + (bytes ? bytes.length : 0);
   return { module, bin, bytes, h: bytes ? binTag(bytes) : null };
 }
+// STORE_SAFE=1: the Google Play test build (client/js/storesafe.js).
+const STORE_SAFE = process.env.STORE_SAFE === '1';
 const MP_SERVER = JSON.stringify(process.env.MP_SERVER || 'wss://steel-currents-naval-battles.onrender.com/ws');
 if (BUNDLE_DATA) {
   const esbuild = await import('esbuild');
@@ -72,7 +74,7 @@ if (BUNDLE_DATA) {
   await esbuild.build({
     entryPoints: ['client/js/main.js', 'client/js/simworker.js'],
     absWorkingDir: ROOT,
-    define: { __SIM_WORKER__: '"./simworker.js"', __MP_SERVER__: MP_SERVER },
+    define: { __SIM_WORKER__: '"./simworker.js"', __MP_SERVER__: MP_SERVER, __STORE_SAFE__: String(STORE_SAFE) },
     bundle: true, minify: process.env.MINIFY !== '0',
     format: 'esm', splitting: true, outdir: CHUNKS, chunkNames: 'chunk-[hash]',
     logLevel: 'warning',
@@ -98,6 +100,7 @@ if (BUNDLE_DATA) {
   // A standalone page is not served by the battle service, so its
   // Multiplayer button is sent to the public one (see multiplayer.js).
   `--define:__MP_SERVER__=${MP_SERVER}`,
+  `--define:__STORE_SAFE__=${STORE_SAFE}`,
   // MINIFY=0 leaves the names in, for a profile that can be read.
   '--bundle', ...(process.env.MINIFY === '0' ? [] : ['--minify']),
   ...(SPLIT
@@ -108,6 +111,14 @@ if (BUNDLE_DATA) {
 ], { cwd: ROOT, stdio: 'inherit' });
 
 let html = fs.readFileSync(path.join(ROOT, 'client/index.html'), 'utf8');
+if (STORE_SAFE) {
+  // What is left out is hidden by `.store-safe` in style.css; the credit for a
+  // model that is not in the package goes with it.
+  const was = html;
+  html = html.replace('<html lang="en">', '<html lang="en" class="store-safe">')
+    .replace(/\s*<p class="credit">Monster One is drawn from[\s\S]*?<\/p>/, '');
+  if (!html.includes('class="store-safe"') || html === was) throw new Error('STORE_SAFE: the page was not marked');
+}
 const css = fs.readFileSync(path.join(ROOT, 'client/css/style.css'), 'utf8');
 const js = fs.readFileSync(SPLIT ? path.join(CHUNKS, 'main.js') : out('bundle.js'), 'utf8');
 const chunks = SPLIT ? fs.readdirSync(CHUNKS).filter((f) => f.startsWith('chunk-')) : [];

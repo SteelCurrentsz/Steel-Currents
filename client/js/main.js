@@ -30,6 +30,7 @@ import { DeployMap } from './deploy.js';
 import { paintTitleChart } from './worldmap.js';
 import { audio } from './audio.js';
 import * as account from './account.js';
+import { STORE_SAFE, NO_MONSTER, EVENT } from './storesafe.js';
 import { getSettings, setSettings, currentQuality } from './settings.js';
 import { setCullPixels } from './render/pixelcull.js';
 import { setLodPx, forgetLods } from './render/lod.js';
@@ -786,6 +787,10 @@ for (const btn of document.querySelectorAll('.gate-ship')) {
 function gateNote() {
   const note = document.getElementById('gate-note');
   if (!note) return;
+  if (STORE_SAFE && account.persists()) {
+    note.textContent = 'Your captain is kept on this device, and you will not be asked again.';
+    return;
+  }
   note.textContent = account.persists()
     ? 'Apple and Google Play sign-in need a developer account and a server to '
       + 'verify the token they hand back; until those are wired in, all three '
@@ -879,7 +884,7 @@ const lockTag = (pass) => (pass && ADS_REQUIRED && !gateOpen(pass) ? ' <span cla
 /** Fleet VS Fleet's ship picker: every hull, the locked ones asking first. */
 function buildMpShipPicker(container, selectedId, onPick) {
   container.innerHTML = '';
-  for (const id of [...SHIP_ORDER, ...PREMIUM_ORDER, ...SPECIAL_ORDER]) {
+  for (const id of [...SHIP_ORDER, ...PREMIUM_ORDER, ...(NO_MONSTER ? [] : SPECIAL_ORDER)]) {
     const c = SHIP_CLASSES[id];
     if (!c) continue;
     const pass = shipPass(id);
@@ -3064,7 +3069,8 @@ async function offlineState() {
 }
 if (window.Capacitor || location.protocol === 'file:') sayOffline('Offline ready', true);
 
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.Capacitor) {
+// The Christmas event keeps nothing on the device (server/event.js).
+if (!EVENT && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.Capacitor) {
   // Once it has taken over, it is asked to keep the rest -- every hull --
   // behind the game, and asked again whenever the line comes back.
   const fill = () => navigator.serviceWorker.ready

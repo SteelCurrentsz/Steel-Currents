@@ -70,7 +70,10 @@ const SCULPTED = {
   morosini: () => import('./morosini.js').then((m) => { KRISS.morosini = m.buildMorosini; }),
   tillman: () => import('./tillman.js').then((m) => { KRISS.tillman = m.buildTillman; }),
   // Monster One, out of the Premium Equipment store's Special department.
-  monsterone: () => import('./monster.js').then((m) => { buildMonsterOne = m.buildMonsterOne; }),
+  // The Google Play test build has no model of her (see storesafe.js): the
+  // define is read here, not the constant, so the bundler drops the import.
+  monsterone: () => (typeof __STORE_SAFE__ !== 'undefined' && __STORE_SAFE__ ? Promise.resolve()
+    : import('./monster.js').then((m) => { buildMonsterOne = m.buildMonsterOne; })),
   missouri: () => import('./missouri.js').then((m) => { buildMissouri = m.buildMissouri; }),
   northcarolina: () => import('./northcarolina.js').then((m) => { KRISS.northcarolina = m.buildNorthCarolina; }),
   massachusetts: () => import('./massachusetts.js').then((m) => { KRISS.massachusetts = m.buildMassachusetts; }),
@@ -1091,6 +1094,7 @@ function buildModel(classId) {
 
   // Monster One: the owner's model of her, rigged, and everything that
   // drives it on her group (see monster.js).
+  if (cls.id === 'monsterone' && !buildMonsterOne) return buildGenerated(cls);
   if (cls.id === 'monsterone') {
     const built = buildMonsterOne();
     return {
