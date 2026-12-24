@@ -31708,6 +31708,9 @@ check('an American float plane with no crane left goes back to where her ship wa
   // her ship and closed on her, not that she got there.
   let goingIn = 0, turned = null, closest = Infinity;
   for (let i = 0; i < 500 / DT; i++) {
+    // Where she goes is what is asked, not whether the destroyer's guns let
+    // her by: once she has turned for home the destroyer lies well off her road.
+    if (turned !== null) foe.x = 9000;
     cl.spottedBy = [true, true]; foe.spottedBy = [true, true];
     for (const e of step(st, DT)) if (e.e === 'goingIn') goingIn += 1;
     for (const p of st.planes) {

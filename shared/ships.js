@@ -22547,7 +22547,7 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
     planes: null,
-    datasheet: { displacement: 11512, aircraft: 4, mainRounds: 1500, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: { caliber: 28, label: '1.1"', barrels: 16, rounds: 24000 } },
+    datasheet: { displacement: 11512, aircraft: 4, mainRounds: 1500, secondary: { caliber: 127, label: '5in', barrels: 8, rounds: 4000 }, tertiary: [{ caliber: 28, label: '1.1"', barrels: 16, rounds: 24000 }] },
   },
 
   neworleans: {
