@@ -83,12 +83,12 @@ export const SEAPLANE_FITS = {
     base: 0.12, out: 1.0, back: -7.7, front: 13.5,
     cut: [[2.5, 10, 5.4, 12, -103, -72], [-10, -2.5, 5.4, 12, -103, -72], [-6, 6, 5.4, 12, -95, -80]],
   },
-  // The Iowa's two on her fantail, forward of her crane, lying fore and aft
-  // and trained out over her quarters to shoot. Her model drew neither:
-  // both are drawn here, a Kingfisher on each.
+  // The Iowa's pair on her quarterdeck, either side of her crane, each on its turntable
+  // halfway along its girder (build/ships/iowa.py): stowed pointing ahead and trained
+  // out over her quarters.
   iowa: {
-    deep: 0.5, aero: 'kingfisher', pair: true, at: [9.4, null, -113], lift: 1.65, a: 5,
-    base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [8.626, 7.95, -116.77], base: 0,
+    rest: 0, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
   // The Montana's, the Iowa's two where her fantail took them: as far out
   // across her broader quarterdeck (121.2/108.2 of 9.4 m), and moved aft with

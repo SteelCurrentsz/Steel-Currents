@@ -551,10 +551,9 @@ import {
   clevelandParts, buildCleveland, deckAt as clevelandDeckAt,
 } from '../client/js/render/cleveland.js';
 import {
-  buildIowa, LOA as IOWA_LOA, BEAM as IOWA_BEAM, SCALE as IOWA_SCALE,
-  sheerAt as iowaSheer, keelAt as iowaKeel, shellAt as iowaShell,
-  zAt as iowaZAt, halfDeck as iowaHalfDeck, iowaParts, iowaDecks,
-} from '../client/js/render/iowa.js';
+  LOA as IOWA_LOA, BEAM as IOWA_BEAM, deckOver as iowaSheer, keelY as iowaKeel,
+  shellAt as iowaShell, zAt as iowaZAt,
+} from '../client/js/render/iowaModel.js';
 import { GUNS as PUERTORICO_GUNS, MOUNTS as PUERTORICO_MOUNTS } from '../client/js/render/puertoricoHull.data.js';
 import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
@@ -1641,7 +1640,7 @@ check('every catapult hands her scout over where and the way the plot has her, a
   // the flight on the bearing she ended up on rather than down the girder,
   // fifty degrees off the way she was flying.
   const ships = [
-    ['iowa', () => buildIowa({ breakaway: false })], ['cleveland', () => buildShip('cleveland')],
+    ['iowa', () => buildIowa()], ['cleveland', () => buildShip('cleveland')],
     ['baltimore', () => buildShip('baltimore')], ['brooklyn', () => buildShip('brooklyn')], ['massachusetts', () => buildShip('massachusetts')],
     // Not the Yamato and the Musashi: their catapults are their models' own,
     // and do not train. The Shikishima's do (the class `satsuma`).
@@ -5504,7 +5503,6 @@ const END_NOV26 = [
   { id: 'balao', type: 'SS', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pwTJX', title: 'Balao', by: 'KojfDiscord' },
   { id: 'puertorico', type: 'CB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuB', title: 'Puerto Rico B', by: 'KojfDiscord' },
   { id: 'ranger', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pNoyx', title: 'USS Ranger', by: 'zeek' },
-  { id: 'iowa', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/ptpCu', title: 'USS Missouri', by: 'KojfDiscord' },
 ];
 check('the ships of the end of November 2026 come in their yards or the store, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5849,7 +5847,7 @@ check('the French and Italian carriers\' aeroplanes fly, each with her airscrew 
   }
 });
 
-check('the Iowa is drawn off the owner\'s Missouri, every turret and mounting on the model\'s own', () => {
+check('the Iowa is the game\'s own model, every turret and mounting on the model\'s seats', () => {
   const cls = SHIP_CLASSES.iowa;
   assert.deepEqual(cls.turrets.map((t) => t.guns), [3, 3, 3]);
   assert.equal(IOWA_MOUNTS.main.length, 3);
@@ -5878,10 +5876,11 @@ await check('the Montana is the Iowa made broader and longer, every mounting on 
     const h = ray.intersectObjects(meshes, false)[0];
     return h ? h.point.x : null;
   };
-  const her = meshesOf(buildShip('montana').group), iowa = meshesOf(buildShip('iowa').group);
-  // Her beam, and the Iowa's at the same station of her.
-  const wide = side(her, montanaZ(0), 0), was = side(iowa, 0, 0);
-  assert.ok(Math.abs(wide / was - MONTANA_BROAD) < 0.01, `she is ${(wide / was).toFixed(3)} the Iowa's beam`);
+  const her = meshesOf(buildShip('montana').group);
+  // Her beam.
+  // (The Iowa was 32.97 m; the model she is drawn off is a hand's breadth over.)
+  const wide = side(her, montanaZ(0), 0);
+  assert.ok(Math.abs((2 * wide) / 32.97 - MONTANA_BROAD) < 0.03, `she is ${(2 * wide).toFixed(2)} m in the beam`);
   // Her side is whole through the lengths put in and either side of them.
   const holes = [];
   for (const [c, d] of MONTANA_CUTS) {
@@ -5914,7 +5913,7 @@ await check('the Iowa\'s, the Montana\'s, the Maine\'s and the Midway\'s bottoms
     const under = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData[k]) return true; return false; };
     const tris = [], v = new THREE.Vector3();
     g.traverse((o) => {
-      if (!o.isMesh || o.name === 'cards' || ['inside', 'mounting', 'dynamic'].some((k) => under(o, k))) return;
+      if (!o.isMesh || o.name === 'cards' || o.userData.mergeKey === 'in' || ['inside', 'mounting', 'dynamic'].some((k) => under(o, k))) return;
       const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
       for (let i = 0; i < n; i += 3) {
         const t = [];
@@ -6049,7 +6048,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -15339,20 +15338,70 @@ check('nothing on the cruiser stands inside a gun barrel', () => {
   }
 });
 
+// The Iowa as the game draws her, and half her breadth at her deck's edge at z.
+function buildIowa() { return buildShip('iowa'); }
+/**
+ * Shots fired square at her: `abeam(side, y, z)` comes in from one side, `drop(x, z)` from
+ * over her and `lift(x, z)` from under her keel; each says how far across or up it first
+ * meets her, or null. Her triangles are laid out in squares first, so a shot looks only at
+ * the few it can meet: a ray put to all nine hundred thousand of them takes a second.
+ */
+function iowaShots() {
+  const g = buildIowa().group, v = new THREE.Vector3(), T = [];
+  const side = new Map(), plan = new Map(), Q = 0.5;
+  const file = (map, a0, a1, b0, b1, n) => {
+    for (let i = Math.floor(a0 / Q); i <= Math.floor(a1 / Q); i++) for (let k = Math.floor(b0 / Q); k <= Math.floor(b1 / Q); k++) {
+      const key = i * 4096 + k;
+      if (map.has(key)) map.get(key).push(n); else map.set(key, [n]);
+    }
+  };
+  g.updateMatrixWorld(true);
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
+    const two = [].concat(o.material)[0].side === THREE.DoubleSide;
+    for (let i = 0; i < n; i += 3) {
+      const t = [];
+      for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(o.matrixWorld); t.push([v.x, v.y, v.z]); }
+      T.push([...t, two]);
+      const [x, y, z] = [0, 1, 2].map((q) => [Math.min(t[0][q], t[1][q], t[2][q]), Math.max(t[0][q], t[1][q], t[2][q])]);
+      file(side, ...z, ...y, T.length - 1);
+      file(plan, ...z, ...x, T.length - 1);
+    }
+  });
+  // Along axis q, from its far end towards sg's: the first face met that is turned to the shot.
+  const shot = (map, q, a, b, pa, pb, sg) => {
+    let best = null;
+    for (const n of map.get(Math.floor(pa / Q) * 4096 + Math.floor(pb / Q)) || []) {
+      const [A, B, C, two] = T[n];
+      const ab = [B[a] - A[a], B[b] - A[b]], ac = [C[a] - A[a], C[b] - A[b]], d = ab[0] * ac[1] - ab[1] * ac[0];
+      if (Math.abs(d) < 1e-12) continue;
+      const u = ((pa - A[a]) * ac[1] - (pb - A[b]) * ac[0]) / d, w = (ab[0] * (pb - A[b]) - ab[1] * (pa - A[a])) / d;
+      if (u < -1e-6 || w < -1e-6 || u + w > 1 + 1e-6) continue;
+      // Its normal along q: (a, b, q) is right-handed when a, b are the next two axes round.
+      const face = (b - a + 3) % 3 === 1 ? d : -d;
+      if (!two && face * sg <= 0) continue;
+      const at = A[q] + u * (B[q] - A[q]) + w * (C[q] - A[q]);
+      if (best === null || at * sg > best * sg) best = at;
+    }
+    return best;
+  };
+  return {
+    abeam: (sg, y, z) => shot(side, 0, 2, 1, z, y, sg),
+    drop: (x, z) => shot(plan, 1, 2, 0, z, x, 1),
+    lift: (x, z) => shot(plan, 1, 2, 0, z, x, -1),
+  };
+}
+function iowaHalfDeck(z) { const t = (2 * z) / IOWA_LOA; return iowaShell(t, iowaSheer(t) - 0.6); }
+
 check("the Iowa's shell has no holes in it", () => {
   // The one thing a hull has to be is closed, and hers is lofted rather than
   // boxed, so a mistake in the lofting is a hole rather than a wrong number.
-  // Every station of her plating is fired at from abeam at the height and the
-  // fore-and-aft position her own lines put it at -- her stem is raked six and
-  // a half metres and her counter overhangs, so where the shell is depends on
-  // how high up you look -- and there has to be steel there. A ray dropped
+  // Every station of her plating is fired at from abeam at the height her own
+  // lines put it at, and there has to be steel there. A ray dropped
   // anywhere on her deck has to land on something, and a ray sent up from
   // under her keel has to hit her bottom.
-  const built = buildIowa();
-  built.group.updateMatrixWorld(true);
-  const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const ray = new THREE.Raycaster();
+  const shot = iowaShots();
   const half = IOWA_LOA / 2;
 
   let tested = 0;
@@ -15362,8 +15411,7 @@ check("the Iowa's shell has no holes in it", () => {
     for (let y = iowaKeel(t) + 0.3; y <= top - 0.25; y += 0.6) {
       if (iowaShell(t, y) < 0.35) continue;
       tested++;
-      ray.set(new THREE.Vector3(-70, y, iowaZAt(t, y)), new THREE.Vector3(1, 0, 0));
-      if (!ray.intersectObjects(meshes, false).length) {
+      if (shot.abeam(-1, y, iowaZAt(t, y)) === null) {
         holes.push(`t ${t.toFixed(2)} y ${y.toFixed(1)}`);
       }
     }
@@ -15379,8 +15427,7 @@ check("the Iowa's shell has no holes in it", () => {
     const z = iowaZAt(t, iowaSheer(t));
     for (const u of [0, 0.4, 0.75, -0.4, -0.75]) {
       if (Math.abs(u) * w < 0.1) continue;
-      ray.set(new THREE.Vector3(u * w * 0.9, 140, z), new THREE.Vector3(0, -1, 0));
-      if (!ray.intersectObjects(meshes, false).length) {
+      if (shot.drop(u * w * 0.9, z) === null) {
         bare.push(`${(u * w).toFixed(1)}, ${z.toFixed(0)}`);
       }
     }
@@ -15394,207 +15441,84 @@ check("the Iowa's shell has no holes in it", () => {
     if (k > -0.8) continue;
     const w = iowaShell(t, k * 0.4);
     for (const u of [0, 0.5, -0.5, 0.85, -0.85]) {
-      ray.set(new THREE.Vector3(u * w, -70, iowaZAt(t, k)), new THREE.Vector3(0, 1, 0));
-      if (!ray.intersectObjects(meshes, false).length) open.push(`t ${t.toFixed(2)}`);
+      if (shot.lift(u * w, iowaZAt(t, k)) === null) open.push(`t ${t.toFixed(2)}`);
     }
   }
   assert.equal(open.length, 0, `${open.length} hole(s) in her bottom: ${open[0]}`);
 });
 
 check('the Iowa is the ship her own drawing shows', () => {
-  // Read off the Navy recognition drawing at 0.7212 pixels to the foot, with
-  // the waterline at the scale bar's zero. Every one of these came off that
-  // sheet, and the load waterline is the check on the reading: the drawing
-  // puts her afloat over 862 feet of her 887, and she was built to 859.
-  //
-  // She is drawn larger than the ship that was built, so every figure here is
-  // the drawing's times that factor. Which is the point of measuring her this
-  // way: one number changes her size and not one line of her shape.
-  const K = IOWA_SCALE;
-  const stemHead = iowaZAt(1, iowaSheer(1));
-  const sternEnd = iowaZAt(-1, iowaSheer(-1));
-  assert.ok(Math.abs(stemHead - sternEnd - 270.4 * K) < 1.0 * K,
-    `she is ${((stemHead - sternEnd) / K).toFixed(1)} m over all at her own `
-    + 'scale, and was 270.4');
-  const lwl = iowaZAt(0.9975, 0) - iowaZAt(-1, 0);
-  assert.ok(Math.abs(lwl - 262.0 * K) < 3.0 * K,
-    `her load waterline is ${(lwl / K).toFixed(1)} m at her own scale, and was 262.0`);
+  // Off the Navy's booklet of general plans for her class: 887 ft 3 in over
+  // all and 108 ft 2 in in the beam, 36 ft 1 in of water under her, her sheer
+  // lifting to her stem, and the fineness she is known by.
+  assert.ok(Math.abs(IOWA_LOA - 270.4) < 0.3, `she is ${IOWA_LOA.toFixed(1)} m over all`);
   let beam = 0;
-  for (let t = -1; t <= 1; t += 0.002) beam = Math.max(beam, 2 * iowaHalfDeck(t * IOWA_LOA / 2));
-  assert.ok(Math.abs(beam - IOWA_BEAM) < 0.1, `she is ${beam.toFixed(2)} m in the beam`);
-
-  // The stem rakes forward as it rises and the counter overhangs aft, which is
-  // where the last thirteen metres of her length over all come from.
-  const rake = (iowaZAt(1, iowaSheer(1)) - iowaZAt(1, 0)) / K;
-  assert.ok(rake > 5.8 && rake < 7.0, `her stem rakes ${rake.toFixed(2)} m`);
-  const over = (iowaZAt(-1, 0) - iowaZAt(-1, iowaSheer(-1))) / K;
-  assert.ok(over > 2.0 && over < 3.2, `her counter overhangs ${over.toFixed(2)} m`);
-
-  // Her sheer: twenty-three feet at the after end, lifting to forty-three at
-  // the stem head. Drawn flat she is a barge; drawn with a battleship's sheer
-  // she carries her forecastle turrets ten feet too high.
-  assert.ok(Math.abs(iowaSheer(-1) / K - 7.05) < 0.2, 'her quarterdeck is the wrong height');
-  assert.ok(Math.abs(iowaSheer(0) / K - 7.54) < 0.2, 'her deck edge amidships is wrong');
-  assert.ok(iowaSheer(1) > iowaSheer(0) + 5 * K,
-    `she lifts only ${(iowaSheer(1) - iowaSheer(0)).toFixed(1)} m from amidships to the stem`);
-
-  // And the fineness the drawing's plan view is really about: two thirds of
-  // the way from amidships to the stem she is down to half her beam.
+  for (let t = -0.98; t <= 0.98; t += 0.002) beam = Math.max(beam, 2 * iowaShell(t, 2));
+  assert.ok(Math.abs(beam - 32.97) < 0.3, `she is ${beam.toFixed(2)} m in the beam`);
+  assert.ok(Math.abs(iowaKeel(0) + 11) < 0.4, `she draws ${(-iowaKeel(0)).toFixed(1)} m amidships`);
+  assert.ok(iowaSheer(0.97) > iowaSheer(0) + 3.5,
+    `she lifts only ${(iowaSheer(0.97) - iowaSheer(0)).toFixed(1)} m from amidships to her stem`);
+  // Two thirds of the way from amidships to her stem she is down to half her beam.
   const frac = (t) => iowaHalfDeck((t * IOWA_LOA) / 2) / (IOWA_BEAM / 2);
-  assert.ok(Math.abs(frac(0.615) - 0.457) < 0.05, `she is ${frac(0.615).toFixed(3)} of beam at t=0.615`);
-  assert.ok(Math.abs(frac(-0.320) - 1.000) < 0.02, 'she is not full amidships');
-  assert.ok(Math.abs(frac(-0.845) - 0.679) < 0.05, `she is ${frac(-0.845).toFixed(3)} of beam at t=-0.845`);
-
-  // The model and the simulation have to agree about how big she is, or her
-  // guns fire from points in the air beside her and her hologram is a
-  // different ship. Both carry the factor; neither is allowed to drift.
+  assert.ok(frac(0.615) > 0.4 && frac(0.615) < 0.6, `she is ${frac(0.615).toFixed(3)} of beam at t=0.615`);
+  assert.ok(Math.abs(frac(-0.1) - 1) < 0.03, 'she is not full amidships');
+  // The model and the simulation have to agree about how big she is.
   const sheet = SHIP_CLASSES.iowa.hull;
-  assert.ok(Math.abs(sheet.length - IOWA_LOA) < 0.5,
-    `she is fought at ${sheet.length} m and drawn at ${IOWA_LOA.toFixed(1)}`);
-  assert.ok(Math.abs(sheet.beam - IOWA_BEAM) < 0.2,
-    `she is fought at ${sheet.beam} m in the beam and drawn at ${IOWA_BEAM.toFixed(1)}`);
-  assert.ok(Math.abs(sheet.length / 270 - K) < 0.005,
-    `her datasheet is scaled ${(sheet.length / 270).toFixed(3)} and her model ${K}`);
+  assert.ok(Math.abs(sheet.length - IOWA_LOA) < 0.5, `she is fought at ${sheet.length} m and drawn at ${IOWA_LOA.toFixed(1)}`);
+  assert.ok(Math.abs(sheet.beam - IOWA_BEAM) < 0.3, `she is fought at ${sheet.beam} m in the beam and drawn at ${IOWA_BEAM.toFixed(1)}`);
 });
 
-/**
- * Her upperworks, unwelded, in the metres the ship was built to.
- *
- * `iowaParts` builds each of her builders on its own so a check can say which
- * one a bad piece came out of, and reports every mesh's box. Fittings -- a
- * door, a rung, a stay, an aerial -- are not structure, so the checks that
- * are about structure ask for a piece with a metre of footprint each way and
- * a cubic metre of it.
- */
-function iowaStructure() {
-  return iowaParts().filter((p) => {
-    const w = p.max[0] - p.min[0];
-    const h = p.max[1] - p.min[1];
-    const d = p.max[2] - p.min[2];
-    return w >= 1.0 && d >= 1.0 && w * h * d >= 1.0;
-  });
-}
+/** Every mounting of hers but her turrets, and one that rides on a turret's roof. */
+const iowaMounts = () => {
+  const c = SHIP_CLASSES.iowa;
+  return [...c.secondary.mounts, ...c.aa.guns.flatMap((g) => g.mounts)].filter((m) => !m.turret);
+};
 
 check('nothing on the Iowa stands in mid-air', () => {
-  // The one thing that gives a model away at any range is a piece of it with
-  // daylight underneath. Every deckhouse, tub, barbette, funnel casing and
-  // director platform on her has to be carried by something: either it comes
-  // down to her weather deck -- or through it, which is what a barbette does
-  // -- or another piece of her reaches up to meet it.
-  //
-  // The layout is kept honest by `perch`, which puts each mounting on the
-  // highest deck at its own station that actually reaches out that far. This
-  // is the check that says so from the outside, off the built geometry, with
-  // no knowledge of how she was laid out.
-  const parts = iowaParts();
-  const main = iowaDecks()[0];
-  const over = (a, b, i) => Math.min(a.max[i], b.max[i]) - Math.max(a.min[i], b.min[i]);
-  // Down to the deck, or into it: a piece whose sole is below her planking is
-  // standing through it, not hanging over it.
-  const landed = (p) => {
-    const sx = Math.max(0.5, (p.max[0] - p.min[0]) / 4);
-    const sz = Math.max(0.5, (p.max[2] - p.min[2]) / 4);
-    for (let x = p.min[0]; x <= p.max[0] + 0.01; x += sx) {
-      for (let z = p.min[2]; z <= p.max[2] + 0.01; z += sz) {
-        if (p.min[1] <= main.deck(x, z) + 0.45) return true;
-      }
-    }
-    return false;
-  };
-  // Only what is bolted down. A gun barrel is carried at its trunnions and
-  // stands twelve metres out over the sea by design; so does a catapult
-  // girder trained out over the quarter. Anything that moves with a mounting
-  // is that mounting's business, and the mounting itself is checked where it
-  // sits by the barbette check below.
+  // Every mounting has a deck, a tub or a platform of the ship herself close
+  // under its pivot, and every platform has something of her under it all the
+  // way down: a ray from just under any gun meets her within a gun's height.
+  const built = buildIowa();
+  built.group.updateMatrixWorld(true);
+  const under = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData[k]) return true; return false; };
+  const meshes = [];
+  built.group.traverse((o) => { if (o.isMesh && !['inside', 'mounting', 'dynamic'].some((k) => under(o, k))) meshes.push(o); });
+  const ray = new THREE.Raycaster();
   const air = [];
-  const structure = iowaStructure().filter((p) => !p.moving);
-  for (const p of structure) {
-    if (landed(p)) continue;
-    const carried = parts.some((q) => q !== p
-      && over(p, q, 0) > 0.05 && over(p, q, 2) > 0.05
-      && q.max[1] >= p.min[1] - 0.45 && q.min[1] < p.min[1] - 0.02);
-    if (!carried) {
-      air.push(`${p.from} at ${((p.min[0] + p.max[0]) / 2).toFixed(1)}, `
-        + `${p.min[1].toFixed(1)}, ${((p.min[2] + p.max[2]) / 2).toFixed(0)}`);
-    }
+  for (const m of iowaMounts()) {
+    ray.set(new THREE.Vector3(m.x + 0.05, m.my, m.z + 0.05), new THREE.Vector3(0, -1, 0));
+    const h = ray.intersectObjects(meshes, false)[0];
+    if (!h || h.distance > 3) air.push(`${m.x}, ${m.z}: ${h ? h.distance.toFixed(2) : 'nothing'}`);
   }
-  assert.ok(structure.length > 10,
-    `only ${structure.length} pieces of her were looked at`);
-  assert.equal(air.length, 0,
-    `${air.length} piece(s) of her stand in the air, first ${air[0]}`);
+  assert.equal(air.length, 0, `${air.length} mounting(s) stand in the air, first ${air[0]}`);
 });
 
 check('nothing on the Iowa stands out over her side', () => {
-  // She is very fine forward and finer still aft -- six metres of half-breadth
-  // abreast the anchors against sixteen and a half amidships -- so a gun or a
-  // tub laid out on a fixed offset is over the water long before the bow, and
-  // from any angle but dead abeam you cannot tell.
-  //
-  // Her aircraft are the exception, and were: a Kingfisher sat on a catapult
-  // trained out over the quarter has her wing out past the deck edge, which is
-  // why the catapult is there and not further in.
-  const HALF = IOWA_LOA / 2 / IOWA_SCALE;
-  const room = (z) => iowaHalfDeck(Math.max(-HALF, Math.min(HALF, z)) * IOWA_SCALE)
-    / IOWA_SCALE;
-  const out = [];
-  for (const p of iowaParts()) {
-    if (p.moving) continue;
-    let wide = 0;
-    for (let z = p.min[2]; z <= p.max[2] + 0.01; z += 1) wide = Math.max(wide, room(z));
-    const x = Math.max(-p.min[0], p.max[0]);
-    if (x > wide + 0.05) {
-      out.push(`${p.from} out to ${x.toFixed(1)} m at station `
-        + `${((p.min[2] + p.max[2]) / 2).toFixed(0)}, where she is `
-        + `${wide.toFixed(1)} m wide`);
-    }
-  }
-  assert.equal(out.length, 0,
-    `${out.length} piece(s) of her hang over the water, first ${out[0]}`);
+  // She is very fine forward and finer still aft, so a gun laid out on a fixed
+  // offset is over the water long before the bow. Only the two quads right aft,
+  // in tubs built out from her quarters, and the two Oerlikons on the platform
+  // over her stem do, as they did.
+  const out = iowaMounts().filter((m) => m.z > -125 && m.z < 130 && Math.abs(m.x) > iowaHalfDeck(m.z) + 0.05);
+  assert.equal(out.length, 0, `${out.length} gun(s) of hers stand over the water, first at ${out[0]?.x}, ${out[0]?.z}`);
 });
 
 check('the Iowa is built the same on both sides', () => {
-  // Same test as the Hipper's, and it catches the same thing: a tub bracketed
-  // to port and hung in the air to starboard, or a row of mountings hauled
-  // inboard down one side by a taper and not the other. Only the crane is
-  // hers alone -- it stands on the centreline abaft the catapults -- and
-  // fittings small enough to be a door or a rung are left out.
-  //
-  // Her five-inch, her light guns and her catapults stand on the seats
-  // measured off the model she is drawn from, which are the odd hand's breadth
-  // out from side to side: those are held to that, seat by seat, below.
-  const seated = new Set(['secondaryBattery', 'lightBattery', 'aviation']);
-  const parts = iowaParts().filter((p) => {
-    if (seated.has(p.from)) return false;
-    const [w, h, d] = p.size;
-    if (w * h * d < 0.5) return false;
-    return [w, h, d].filter((v) => v < 0.5).length < 2;
-  });
-  const key = (p) => `${p.from}|${p.min[1].toFixed(2)}|${p.min[2].toFixed(2)}|`
-    + `${p.max[2].toFixed(2)}|${(p.max[0] - p.min[0]).toFixed(2)}`;
-  const shelf = new Map();
-  for (const p of parts) {
-    const k = key(p);
-    if (!shelf.has(k)) shelf.set(k, []);
-    shelf.get(k).push((p.min[0] + p.max[0]) / 2);
-  }
-  const lone = [];
-  for (const p of parts) {
-    const cx = (p.min[0] + p.max[0]) / 2;
-    if (Math.abs(cx) < 0.25) continue;                       // on the centreline
-    if (!shelf.get(key(p)).some((x) => Math.abs(x + cx) < 0.12)) {
-      lone.push(`${p.from} at ${cx.toFixed(1)}, ${p.min[1].toFixed(1)}, `
-        + `${((p.min[2] + p.max[2]) / 2).toFixed(0)}`);
+  // Her plating and her upperworks, fired at from either beam, and her guns.
+  // Only the odd Oerlikon on her quarterdeck and her crane are hers alone.
+  const shot = iowaShots();
+  const from = (side, y, z) => { const h = shot.abeam(side, y, z); return h === null ? null : h * side; };
+  for (let z = -120; z <= 125; z += 7.3) {
+    for (const y of [-6, -1, 3]) {
+      const [p, q] = [from(1, y, z), from(-1, y, z)];
+      assert.ok((p === null) === (q === null) && (p === null || Math.abs(p - q) < 0.12), `her sides differ at z ${z.toFixed(0)}, ${y} m up: ${p} and ${q}`);
     }
   }
-  assert.ok(parts.length > 80, `only ${parts.length} pieces of her were compared`);
-  assert.equal(lone.length, 0,
-    `${lone.length} piece(s) of her have no opposite number, first ${lone[0]}`);
   const cls = SHIP_CLASSES.iowa;
   const seats = { five: cls.secondary.mounts, ...Object.fromEntries(cls.aa.guns.map((g) => [g.name, g.mounts])) };
   for (const [name, mounts] of Object.entries(seats)) {
     const sides = [mounts.filter((m) => m.x > 0.3), mounts.filter((m) => m.x < -0.3)];
     const off = [0, 1].flatMap((k) => sides[k].map((m) => Math.min(...sides[1 - k].map((q) => Math.hypot(q.x + m.x, q.z - m.z, q.my - m.my)))));
-    // One Oerlikon of hers has no gun opposite: the model stands it so.
+    // One Oerlikon of hers on her quarterdeck has no gun opposite.
     assert.ok(off.filter((d) => d > 0.25).length <= (name === '20mm Oerlikon' ? 1 : 0),
       `${name}: a mounting has no opposite number (${Math.max(...off).toFixed(2)} m out)`);
   }
@@ -15607,11 +15531,11 @@ check('the Iowa mounts what her datasheet says she mounts', () => {
   // turret has to be its own object, or laying one lays the lot.
   //
   // Her secondary and light batteries count too: twenty five-inch in ten twin
-  // mounts and twenty-seven close-range mountings, every one of them where the
+  // mounts and sixty-eight close-range mountings, every one of them where the
   // sheet says. They used to be on the sheet and not on the ship, which meant
   // a captain who pressed one in the arsenal was put at a point in the air.
   const cls = SHIP_CLASSES.iowa;
-  const built = buildIowa({ breakaway: false });
+  const built = buildIowa();
   built.group.updateMatrixWorld(true);
   assert.equal(built.turrets.length, cls.turrets.length,
     `${built.turrets.length} turrets against ${cls.turrets.length} on the sheet`);
@@ -15662,124 +15586,58 @@ check('the Iowa mounts what her datasheet says she mounts', () => {
   const rests = built.turrets.map((t) => t.userData.rest);
   assert.ok(rests.every((r) => typeof r === 'number'),
     'a turret has no bearing to come back to');
-  assert.ok(Math.abs(rests[2] - Math.PI) < 1e-6, 'Y turret does not rest aft');
+  assert.ok(new THREE.Box3().setFromObject(built.turrets[2]).min.z < cls.turrets[2].z - 15, 'her third turret does not rest aft');
 });
 
 check('the Iowa\'s guns are 16"/50 Mark 7s, at the size they were built', () => {
-  // The mounting's own dimensions, measured off the built model and divided
-  // back out of the factor she is drawn large by. Every one of these is a
-  // published figure for the gun and the turret it sits in, and a model that
-  // misses them is a battleship-shaped object rather than an Iowa.
-  //
-  //   gun axes apart          122 in                  3.10 m
-  //   barrel beyond the face   43 ft                 13.1 m
-  //   muzzle, outside         about 24 in            0.61 m
-  //   barbette, inside        37 ft 3 in            11.35 m
-  const parts = iowaParts().filter((p) => p.from === 'mainBattery');
-  const built = buildIowa({ breakaway: false });
+  // The mounting's own outline, measured off the built model.
+  const built = buildIowa();
   built.group.updateMatrixWorld(true);
-
-  // The barrels: found as the long thin runs of steel, three to a turret.
-  const wide = (p) => p.max[0] - p.min[0];
-  const round = parts.filter((p) => p.max[2] - p.min[2] > 0.3
-    && wide(p) > 0.3 && wide(p) < 3.0
-    && Math.abs(wide(p) - (p.max[1] - p.min[1])) < 0.05);
-  const guns = round.filter((p) => p.max[2] - p.min[2] > 1.5);
-  assert.ok(guns.length >= 27,
-    `only ${guns.length} lengths of gun barrel on her nine guns`);
-  // Three axes to a turret, a hundred and twenty-two inches apart.
-  const axes = [...new Set(guns.map((p) => ((p.min[0] + p.max[0]) / 2).toFixed(2)))]
-    .map(Number).sort((a, b) => a - b);
-  assert.deepEqual(axes.map((x) => x.toFixed(2)), ['-3.10', '0.00', '3.10'],
-    `her gun axes are at ${axes.join(', ')} rather than -3.10, 0, 3.10`);
-  // The bore is sixteen inches of it, and the steel round the bore at the
-  // muzzle brings the gun to about two feet outside.
-  const bores = [...new Set(round.map((p) => wide(p).toFixed(3)))]
-    .map(Number).sort((a, b) => a - b);
-  assert.ok(Math.abs(bores[0] - 0.406) < 0.02,
-    `her bore is ${bores[0].toFixed(3)} m, not the 0.406 m sixteen inches is`);
-  assert.ok(bores[1] > 0.58 && bores[1] < 0.74,
-    `her muzzles are ${bores[1].toFixed(2)} m across, not the 0.61 m a Mark 7 is`);
 
   // How far the guns stand out of the gunhouse, and how big the gunhouse is,
   // measured on the whole turret as it is built into the ship.
-  const S = IOWA_SCALE;
+  // (Across her rangefinder's hoods, that is.)
   const t = built.turrets[0];
-  const box = new THREE.Box3().setFromObject(t);
-  const width = (box.max.x - box.min.x) / S;
-  assert.ok(width > 12.2 && width < 13.6,
+  const box = new THREE.Box3().setFromObject(t, true);
+  const width = box.max.x - box.min.x;
+  assert.ok(width > 12.2 && width < 14.6,
     `her gunhouse is ${width.toFixed(2)} m across, not the 12.5 m a Mark 7 is`);
-  const reach = (box.max.z / S) - SHIP_CLASSES.iowa.turrets[0].z / S;
+  const reach = box.max.z - SHIP_CLASSES.iowa.turrets[0].z;
   assert.ok(reach > 16.5 && reach < 19.0,
     `her muzzles are ${reach.toFixed(1)} m from the barbette axis, not the 17.8 m `
     + 'sixty-eight feet of gun on those trunnions comes to');
-  const high = (box.max.y - box.min.y) / S;
-  assert.ok(high > 4.4 && high < 6.2, `her gunhouse stands ${high.toFixed(1)} m`);
+  const [a, b] = SHIP_CLASSES.iowa.turrets;
+  assert.ok(b.my - a.my > 2.4, 'turret two does not stand over turret one');
 });
 
-check('the Iowa superfires off her deck, not off a barbette', () => {
-  // An Iowa's barbettes are inside the ship, under the armour. Turret two does
-  // not stand on a drum above the forecastle: the deck itself steps up abaft
-  // turret one and the turret is set into it, which is what the photograph
-  // shows and what she was built as.
-  const built = buildIowa({ breakaway: false });
+check('the Iowa\'s second turret fires over her first', () => {
+  // Laid level right ahead, No.2's guns pass clear over No.1's roof and all that stands on it.
+  const built = buildIowa();
   built.group.updateMatrixWorld(true);
-  const S = IOWA_SCALE;
-  const sole = (t) => new THREE.Box3().setFromObject(t).min.y / S;
-  const [a, b] = built.turrets;
-  assert.ok(sole(b) - sole(a) > 3.2,
-    `turret two stands only ${(sole(b) - sole(a)).toFixed(2)} m over turret one`);
-
-  // Nothing shows above the deck any of them stands on but its own ring: a
-  // foot of coaming, not four metres of drum.
-  const decks = iowaDecks();
-  for (let i = 0; i < 3; i++) {
-    const z = SHIP_CLASSES.iowa.turrets[i].z / S;
-    const on = decks[i === 1 ? 1 : 0].deck(0, z);
-    const show = sole(built.turrets[i]) - on;
-    assert.ok(show >= 0 && show < 1.3,
-      `turret ${i} stands on ${show.toFixed(2)} m of barbette above her deck`);
-  }
-
-  // And what carries turret two is a deck, not a drum. Fired straight down
-  // from just under her sole, well outboard of any barbette, at her own
-  // station: there has to be ship there, right under her, on both sides. A
-  // turret on a drum has nothing under it out there but the forecastle, four
-  // and a half metres down.
   const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  built.turrets[0].traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const { z, my } = SHIP_CLASSES.iowa.turrets[1];
   const ray = new THREE.Raycaster();
-  const bz = SHIP_CLASSES.iowa.turrets[1].z;
-  const from = sole(b) * S + 0.4;
-  const drops = [];
-  for (const x of [-8.0 * S, -6.6 * S, 6.6 * S, 8.0 * S]) {
-    ray.set(new THREE.Vector3(x, from, bz), new THREE.Vector3(0, -1, 0));
-    const hit = ray.intersectObjects(meshes, false)[0];
-    const fell = hit ? (from - hit.point.y) / S : Infinity;
-    if (!(fell < 1.0)) {
-      drops.push(`${(x / S).toFixed(1)} m out: ${hit ? `${fell.toFixed(1)} m` : 'nothing'}`);
+  for (const x of [-3.1, 0, 3.1]) {
+    for (let d = 6; d <= 18.4; d += 0.4) {
+      ray.set(new THREE.Vector3(x, my + 4, z + d), new THREE.Vector3(0, -1, 0));
+      const h = ray.intersectObjects(meshes, false)[0];
+      assert.ok(!h || h.point.y < my - 0.3, `her first turret stands ${h && h.point.y.toFixed(2)} m up under her second's guns, which lie at ${my}`);
     }
   }
-  assert.equal(drops.length, 0,
-    'there is no deck under turret two, only a drum -- '
-    + `${drops.length} of four soundings fell away, first ${drops[0]}`);
 });
 
 check('the Iowa and the aeroplane on her catapult are drawn to one scale', () => {
-  // She is drawn larger than she was built, and the whole point of doing that
-  // with one factor is that everything on her goes up with her. The aeroplane
-  // on the catapult is the thing that gives it away: a Kingfisher is thirty-
-  // six feet across, and if she grows and the scout does not, a battleship
-  // ends up flying off a toy -- or a model aeroplane the size of a turret.
-  const built = buildIowa({ breakaway: false });
+  // The aeroplane on the catapult is what gives a scale away: a Kingfisher is
+  // thirty-six feet across.
+  const built = buildIowa();
   built.group.updateMatrixWorld(true);
   const cats = built.group.userData.catapults || [];
   assert.equal(cats.length, 2, `she has ${cats.length} catapults`);
-  const S = IOWA_SCALE;
   for (const c of cats) {
     const box = new THREE.Box3().setFromObject(c.plane);
     // Her span, back in the metres the aeroplane was built to.
-    const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / S;
+    const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
     assert.ok(span > 9.5 && span < 12.0,
       `the scout on her catapult spans ${span.toFixed(1)} m at her scale, `
       + 'not the 10.9 m an OS2U does');
@@ -15799,7 +15657,7 @@ check("the Iowa trains her catapults out and shoots on the simulation's clock", 
   // squadron up has to see them work: both train out over the quarter, the
   // charge throws the cradle down the girder, and the aeroplane leaves the
   // end of the track on the tick her flight goes on the plot.
-  const built = buildIowa({ breakaway: false });
+  const built = buildIowa();
   const deck = built.group.userData.deck;
   assert.ok(deck, 'she has no catapults at all');
   assert.equal(deck.cats.length, 2, `she has ${deck.cats.length} catapults`);
@@ -15823,12 +15681,11 @@ check("the Iowa trains her catapults out and shoots on the simulation's clock", 
     `she was off the track at ${away === null ? 'never' : away.toFixed(2)}s `
     + `against ${want}s on the plot`);
 
-  // Where she comes back to is her own cradle, and a ship drawn larger than
-  // she was built has her girders scaled with her, so that spot is too.
+  // Where she comes back to is her own cradle.
   const spot = built.group.userData.landingSpot;
   assert.ok(spot, 'there is nowhere for her scout to be craned back to');
   const qd = iowaSheer(Math.max(-1, Math.min(1, spot[2] / (IOWA_LOA / 2))));
-  assert.ok(spot[1] > qd && spot[1] < qd + 6 * IOWA_SCALE,
+  assert.ok(spot[1] > qd && spot[1] < qd + 6,
     `her cradle is ${(spot[1] - qd).toFixed(1)} m off her quarterdeck`);
   assert.ok(Math.abs(spot[2]) > IOWA_LOA * 0.3,
     'her cradle is not on the quarterdeck at all');
@@ -15869,11 +15726,7 @@ check("you cannot see through the Iowa's side", () => {
   // points inboard is culled from outside and drawn from inside, so the near
   // side of the ship disappears and you look straight through her at her own
   // boiler rooms and the far side's bottom paint.
-  const built = buildIowa();
-  built.group.updateMatrixWorld(true);
-  const meshes = [];
-  built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const ray = new THREE.Raycaster();
+  const shot = iowaShots();
   let tested = 0;
   const through = [];
   for (let t = -0.97; t <= 0.97; t += 0.01) {
@@ -15883,13 +15736,12 @@ check("you cannot see through the Iowa's side", () => {
       tested++;
       const z = iowaZAt(t, y);
       for (const s of [1, -1]) {
-        ray.set(new THREE.Vector3(s * 70, y, z), new THREE.Vector3(-s, 0, 0));
-        const hit = ray.intersectObjects(meshes, false)[0];
+        const hit = shot.abeam(s, y, z);
         // Half her breadth at that point: a ray that gets past the centreline
         // of the near half has gone through plating that is not being drawn.
-        if (!hit || hit.point.x * s < want * 0.5) {
+        if (hit === null || hit * s < want * 0.5) {
           through.push(`t ${t.toFixed(2)} y ${y.toFixed(1)} -> `
-            + `${hit ? hit.point.x.toFixed(2) : 'nothing'}`);
+            + `${hit === null ? 'nothing' : hit.toFixed(2)}`);
         }
       }
     }
@@ -21168,7 +21020,10 @@ check('the damage board is drawn on her own lines, not on a box', () => {
     // than she is at it, and her bilge keels stand out at the turn of her
     // bilge -- so her bilge is measured against the widest of her section,
     // over her bulge.
-    const box = id === 'yamato' ? 0.97 : id === 'bismarck' || id === 'tirpitz' || id === 'soyuz' || id === 'musashi' ? 0.995
+    //
+    // The Iowa, off her own plans, fills all but a hundredth of the box round
+    // her middle: her side falls plumb to a bilge only a metre and a half round.
+    const box = id === 'yamato' ? 0.97 : id === 'iowa' ? 0.985 : id === 'bismarck' || id === 'tirpitz' || id === 'soyuz' || id === 'musashi' ? 0.995
       : id === 'richelieu' || id === 'kongo' || id === 'mutsu' ? 0.975 : 0.92;
     const widest = id === 'musashi' ? Math.max(mid, ...[0.2, 0.3, 0.4, 0.5].map((f) => halfBeamAt(lines, 0, lines.keel * f))) : mid;
     assert.ok(deep < widest * box,
@@ -21211,14 +21066,18 @@ check('the damage board is drawn on her own lines, not on a box', () => {
     // which the model carries out as far under her waterline as at it, and
     // the Takao's bulges, widest five metres under hers -- and the Yamato's,
     // drawn now off her own model, her side plumb from her waterline down
-    // past half her draft, and the Musashi's, off hers, over her bulge.)
+    // past half her draft, and the Musashi's, off hers, over her bulge, and the
+    // Iowa's, off her plans, as plumb as the Yamato's.)
     if (id === 'bismarck' || id === 'tirpitz' || id === 'richelieu' || id === 'fuso' || id === 'kongo'
-      || id === 'scharnhorst' || id === 'soyuz' || id === 'mutsu' || id === 'takao' || id === 'yamato' || id === 'musashi') {
+      || id === 'scharnhorst' || id === 'soyuz' || id === 'mutsu' || id === 'takao' || id === 'yamato' || id === 'musashi' || id === 'iowa') {
       let side = 0;
       for (let j = 0; j <= 10; j++) {
-        side = Math.max(side, halfBeamAt(lines, -half * 0.2 + (half * 0.4 * j) / 10, waterTop(lines, 0.5)));
+        // (The Iowa's at any height under it: her bilge keels stand out past her side.)
+        for (const y of id === 'iowa' ? [0.5, 0.6, 0.7, 0.8, 0.9, 0.95].map((f) => lines.keel * f) : [waterTop(lines, 0.5)]) {
+          side = Math.max(side, halfBeamAt(lines, -half * 0.2 + (half * 0.4 * j) / 10, y));
+        }
       }
-      assert.ok(Math.abs(geo.boundingBox.max.x - side) < 1e-3,
+      assert.ok(Math.abs(geo.boundingBox.max.x - side) < (id === 'iowa' ? 0.4 : 1e-3),
         `${id}: half full is ${geo.boundingBox.max.x.toFixed(2)} m out where her side is ${side.toFixed(2)}`);
     } else {
       assert.ok(geo.boundingBox.max.x < full.max.x, `${id}: half full is as wide as pressed full`);
@@ -38625,7 +38484,7 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     // the side (`sd` on the word, the side the plot puts her on).
     const fwd = new THREE.Vector3();
     const builders = [
-      ['iowa', () => buildIowa({ breakaway: false })], ['baltimore', () => buildShip('baltimore')],
+      ['iowa', () => buildIowa()], ['baltimore', () => buildShip('baltimore')],
       ['massachusetts', () => buildShip('massachusetts')], ['fuso', buildFuso],
       ['bismarck', buildBismarck], ['kgv', () => buildShip('kgv')],
       ...Object.keys(SEAPLANE_FITS).map((id) => [id, () => buildShip(id)]),

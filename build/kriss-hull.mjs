@@ -2844,47 +2844,49 @@ export async function prepare(cfg) {
         made.set(key, w);
         return w;
       };
-      const T2 = [], C2 = [], S2 = [];
-      for (let t = 0; t < T.length / 3; t++) {
+      // Only a face that lies across the station is looked at; what it is cut into
+      // takes its place, the rest of it at the end of her list.
+      const put = (t, list) => list.forEach((q, n) => {
+        if (!n) { T[t * 3] = q[0]; T[t * 3 + 1] = q[1]; T[t * 3 + 2] = q[2]; } else { T.push(...q); C.push(C[t]); S.push(S[t]); }
+      });
+      const beside = [];
+      for (let t = 0, nt = T.length / 3; t < nt; t++) {
+        const za = P[T[t * 3] * 3 + 2], zb = P[T[t * 3 + 1] * 3 + 2], zc = P[T[t * 3 + 2] * 3 + 2];
+        if (!((za > c || zb > c || zc > c) && (za < c || zb < c || zc < c))) continue;
         const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+        if (!v.some((i) => P[i * 3 + 1] < 0.5)) { beside.push(t); continue; }
         const sd = v.map((i) => Math.sign(P[i * 3 + 2] - c));
-        const low = v.some((i) => P[i * 3 + 1] < 0.5);
-        if (!low || !(sd.includes(1) && sd.includes(-1))) { T2.push(...v); C2.push(C[t]); S2.push(S[t]); continue; }
         cuts++;
-        const fore = [], aft = [];
+        const fore = [], aft = [], list = [];
         for (let k = 0; k < 3; k++) {
           const a = v[k], b = v[(k + 1) % 3];
           if (sd[k] >= 0) fore.push(a);
           if (sd[k] <= 0) aft.push(a);
           if (sd[k] * sd[(k + 1) % 3] < 0) { const w = cross(a, b); fore.push(w); aft.push(w); }
         }
-        for (const poly of [fore, aft]) for (let k = 1; k + 1 < poly.length; k++) { T2.push(poly[0], poly[k], poly[k + 1]); C2.push(C[t]); S2.push(S[t]); }
+        for (const poly of [fore, aft]) for (let k = 1; k + 1 < poly.length; k++) list.push([poly[0], poly[k], poly[k + 1]]);
+        put(t, list);
       }
       // `stationSeal`: a face above her underwater body that shares an edge
       // the cut split is split at the same point, so no point of the cut lies
       // on an edge it is not part of (packed, such a T left a slit of a few
       // millimetres along her side that the eye caught as sparkle).
-      if (cfg.stationSeal && made.size) {
-        const T3 = [], C3 = [], S3 = [];
-        for (let t = 0; t < T2.length / 3; t++) {
-          const v = [T2[t * 3], T2[t * 3 + 1], T2[t * 3 + 2]];
-          const poly = [];
-          let split = 0;
-          for (let k = 0; k < 3; k++) {
-            const a = v[k], b = v[(k + 1) % 3];
-            poly.push(a);
-            const m = made.get(a < b ? `${a},${b}` : `${b},${a}`);
-            if (m !== undefined && m !== a && m !== b) { poly.push(m); split++; }
-          }
-          if (!split) { T3.push(...v); C3.push(C2[t]); S3.push(S2[t]); continue; }
-          // Fanned from a point of the cut: the face is flat and convex.
-          const i0 = poly.findIndex((q) => !v.includes(q));
-          const ring = [...poly.slice(i0), ...poly.slice(0, i0)];
-          for (let k = 1; k + 1 < ring.length; k++) { T3.push(ring[0], ring[k], ring[k + 1]); C3.push(C2[t]); S3.push(S2[t]); }
-          sealed++;
+      if (!cfg.stationSeal || !made.size) continue;
+      for (const t of beside) {
+        const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]], poly = [];
+        for (let k = 0; k < 3; k++) {
+          const a = v[k], b = v[(k + 1) % 3];
+          poly.push(a);
+          const m = made.get(a < b ? `${a},${b}` : `${b},${a}`);
+          if (m !== undefined && m !== a && m !== b) poly.push(m);
         }
-        hull = { P, N, T: T3, C: C3, S: S3 };
-      } else hull = { P, N, T: T2, C: C2, S: S2 };
+        if (poly.length === 3) continue;
+        // Fanned from a point of the cut: the face is flat and convex.
+        const i0 = poly.findIndex((q) => !v.includes(q)), ring = [...poly.slice(i0), ...poly.slice(0, i0)], list = [];
+        for (let k = 1; k + 1 < ring.length; k++) list.push([ring[0], ring[k], ring[k + 1]]);
+        put(t, list);
+        sealed++;
+      }
     }
     console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m${cfg.stationSeal ? `, ${sealed} beside them split to meet them` : ''}`);
   }

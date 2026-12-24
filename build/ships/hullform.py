@@ -21,6 +21,28 @@ def spline(X, Y):
     return f
 
 
+def fair(S, keel, deck, along=.6, up=2, n=30, hold=()):
+    """Sections read off several drawings, faired into one another: each half-breadth may give
+    a little so that no line along her side, and no section, has a lump in it. along, up: how
+    stiff the batten is; hold: frames that keep their shape. Her deck edge stays as it was drawn."""
+    import numpy as np
+    k, d = table(keel), table(deck); fr = sorted(S); T = np.array([(j/n)**1.35 for j in range(n+1)]); B = []
+    for f in fr: q = table([((h-k(f))/(d(f)-k(f)), b) for h, b in S[f]]); B.append([q(t) for t in T])
+    B = np.array(B); m = len(fr); N = m*(n+1); at = lambda i, j: i*(n+1)+j; A = np.zeros((N, N)); R = np.zeros(N)
+    for i, f in enumerate(fr):
+        for j in range(n+1): w = 1e4 if j == n or i in (0, m-1) or f in hold else 1.0; A[at(i, j), at(i, j)] += w; R[at(i, j)] += w*B[i, j]
+    def bend(x, ids, lam, y0=None):
+        for a in range(1, len(x)-1):
+            p, q = x[a]-x[a-1], x[a+1]-x[a]; c = np.array([2/(p*(p+q)), -2/(p*q), 2/(q*(p+q))]); v = lam*((p+q)/2)
+            if y0 is not None: v /= (1+(sum(c*y0[a-1:a+2])/.035)**2)**2                   # the turn of her bilge is meant to turn
+            for r in range(3):
+                for s_ in range(3): A[ids[a-1+r], ids[a-1+s_]] += v*c[r]*c[s_]
+    for j in range(n): bend([float(f) for f in fr], [at(i, j) for i in range(m)], along*30)
+    for i, f in enumerate(fr): bend([t*(d(f)-k(f)) for t in T], [at(i, j) for j in range(n+1)], up*30, B[i])
+    X = np.linalg.solve(A, R).reshape(m, n+1)
+    return {f: [(k(f)+t*(d(f)-k(f)), max(.02, float(X[i, j]))) for j, t in enumerate(T)] for i, f in enumerate(fr)}
+
+
 class Form:
     """sections {frame: [(height ft, half-breadth ft)]}, the last at her deck edge.
     keel(f), deck(f): the foot of a section and her deck edge, ft over her base line.
@@ -94,6 +116,14 @@ class Form:
                     k = s.foot(f); h = k+t*(s.d(min(max(f, a1), 1e9))-k); f = max(f, a); V.append((sg*s.b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
             for i in range(n-1):
                 for j in range(rows): q = (o+i*m+j, o+(i+1)*m+j, o+(i+1)*m+j+1, o+i*m+j+1); G.append(q if sg > 0 else q[::-1])
+        # Her paint is cut at her waterline and at the top of her boot topping: a corner that all but lies on
+        # either is put on it, or the cut leaves slivers there that weld shut on one side of it only.
+        for i in range(2*n):
+            C = V[i*m:(i+1)*m]
+            for lv in (0.0, .6):
+                j = min(range(m), key=lambda j: abs(C[j][1]-lv)); d = lv-C[j][1]
+                if 0 < abs(d) < .13 and 0 < j < rows:
+                    e = C[j+(1 if d > 0 else -1)]; t = d/(e[1]-C[j][1]); V[i*m+j] = tuple(p+(q-p)*t for p, q in zip(C[j], e))
         o = n*m
         for j in range(rows): G.append((j, j+1, o+j+1, o+j))                               # the bar of her stem
         for i in range(n-1): G.append((i*m, o+i*m, o+(i+1)*m, (i+1)*m))                     # her flat keel
