@@ -22,7 +22,7 @@ const SHIP = carrier({
     { z: 30.0, hw: 5.2, hd: 6.4, ch: 0.3 },
     { z: -31.0, hw: 5.2, hd: 6.4, ch: 0.3 },
   ],
-  hangar: { y: 6.4, top: 13.5, z: [-57, 39], hw: 9.3, open: true, gallery: false },
+  hangar: { y: 6.4, under: 6.05, top: 13.5, z: [-57, 39], hw: 9.3, open: true, gallery: false },
   citadel: { z: [-36, 26], deck: 1.8, top: 2.1, foot: -4.4 },
 });
 

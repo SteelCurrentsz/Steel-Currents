@@ -2496,6 +2496,12 @@ The recipe, per ship:
   copy seats into ships.js, survey arcs, hitboxes.
 - `hangar.open: true` (carrier.js) cuts the hangar's deckhead away under the lifts, so
   they are seen going right down. Other carriers keep their lid.
+- 24 Dec 2026, the owner's "interior sticking out" at the Casablanca's front: both ships' shells came out of
+  Blender wound inside out (`faceOut` in `build/cve/prepare.mjs` turns them), and hairlines ran along every
+  Blender ship's waterline and station cuts (`edgeSeal` in both `prepare.mjs`, only up to 3.5 m: over the
+  whole of her it takes minutes). `hangar.under` keeps bulkheads below a deck lower than the hangar's
+  floor, and lift trunks stop under the flight deck (`TRUNK_HEAD`, `hangar.trunkHead`): level with it they flickered through.
+- `prepare-hitboxes.mjs` writes one file: give it every ship in one run, never two runs at once.
 - `build/brand.mjs` marks a model as the game's own **in its files only** (the
   owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
   tail bytes, `userData.brand`. `brand: true` in a kriss-hull config does it for the
