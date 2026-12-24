@@ -2654,3 +2654,23 @@ untouched.
   tapping a hit on her or in the list picks it out on both.
 - `build/boardshot.html?ship=&by=&secs=&bombs=&torp=1&spin=&tilt=&zoom=&pick=`
   (static server) fights a battle in the page and draws the panel.
+
+## Ships remade in Blender (24 Dec 2026, owner's asking)
+
+- The 66 ships off War Thunder / World of Warships models are to be drawn
+  afresh for the game, DONOTREDO or not (Yamato, Shikishima and Satsuma left
+  alone): `build/ships/PROGRESS.md` lists them, says which are done and who
+  borrows off the old models. **The owner approved the first (Fletcher, 24 Dec 2026)
+  and wants every other as fully detailed**: small batches, each ship pushed as it is finished.
+  Off drawings and photographs of the time only: never open, measure, trace or
+  convert the old meshes or pictures.
+- `build/ships/README.md` says how (`run.py` in Blender -> `build/brand.mjs` ->
+  `build/prepare-<ship>-hull.mjs` -> `krissShip`), and what of the Fletcher is
+  measured and what worked out. The Navy's guns and gear are in `usn.py`.
+- When a ship is done: the old `.glb` and its line in `docs/CREDITS.html` go,
+  her name comes off the credits list in `test/run.js` and goes on the
+  brand-mark check, her arcs, `lie`/`muzzle`, stern gear, bridge spots, lamp
+  seats, funnels, draught and hitboxes are measured off the new model.
+- Her throwers' and racks' places decide the anti-submarine fight (a pattern
+  laid too short is never slipped, or never hits): try moves with the check
+  "her own anti-submarine officer attacks".

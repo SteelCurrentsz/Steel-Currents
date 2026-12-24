@@ -1,0 +1,65 @@
+// Steel Currents: Naval Battles. Cuts for the game a ship made for it in Blender
+// (build/ships/). Each mounting's seat, bearing and trunnions come out of the
+// .glb itself, where run.py put them; build/kriss-hull.mjs does the rest.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { prepare } from '../kriss-hull.mjs';
+import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
+
+/** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
+const GUNS = {
+  dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
+  tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
+  aa2: { as: 'bofors', guns: 2, tris: 3600, barrelTris: 1800 },
+  aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
+};
+export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd };
+
+export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, ...more }) {
+  const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
+  const j = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
+  const mat = j.materials.map((m) => m.name), by = {};
+  j.nodes.forEach((n, i) => {
+    if (!n.extras || !n.extras.seat) return;
+    const g = GUNS[n.extras.kind], up = j.nodes.findIndex((q) => q.name === `${n.name}_Guns`);
+    (by[g.as] ||= { g, list: [] }).list.push({ set: up < 0 ? [i] : [i, up], up, seat: n.extras.seat, trunnion: n.extras.trunnion });
+  });
+  const kinds = {};
+  for (const [as, { g, list }] of Object.entries(by)) {
+    const { as: _, ...gun } = g, at = { pivots: list.map(({ seat: [x, y, z] }) => [x, z, y]), rests: list.map((m) => m.seat[3]) };
+    kinds[as] = {
+      auto: { sets: list.map((m) => m.set), ordered: true, regions: [{}], size: [0, 14], minFaces: 20, gap: 3 },
+      gun: { ...gun, ...at, ...(gun.tubes ? {} : { shared: true, lifts: { nodes: list.map((m) => m.up), trunnion: list[0].trunnion, pitch: 0 } }) },
+    };
+  }
+  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white' };
+  await prepare({
+    name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
+    loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught),
+    paints: PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT], deckFallback,
+    // By the model's own materials, in the Satsuma's colours; steel decks. Her bottom and her boot top by height.
+    paint: (f) => {
+      const m = mat[f.mat];
+      if ((m === 'hull' || (f.cy < BOOT && !f.kind)) && f.cy < BOOT) return f.cy < -5e-4 ? 'bottom' : 'boot';
+      return PAINT[m] || 'grey';
+    },
+    // Made for the game, face by face: nothing of her is thinned or taken off.
+    decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, rigging: { y: 99 },
+    kinds, ...more,
+  });
+}
+
+/** The model stays the size and at the depth it was made: the pipeline would size her by her tracks over her stern.
+ *  `loa` is over her hull alone, `draught` to the lowest of all that is hers. */
+function trueSize(model, j, loa, draught) {
+  const { P } = model, hull = j.nodes.findIndex((n) => n.name === 'Hull');
+  let z0 = Infinity, z1 = -Infinity, low = Infinity, x0 = Infinity, x1 = -Infinity;
+  for (let t = 0; t < model.T.length; t++) {
+    const v = model.T[t] * 3; low = Math.min(low, P[v + 1]);
+    if (model.L[Math.floor(t / 3)] !== hull) continue;
+    z0 = Math.min(z0, P[v + 2]); z1 = Math.max(z1, P[v + 2]); x0 = Math.min(x0, P[v]); x1 = Math.max(x1, P[v]);
+  }
+  const s = loa / (z1 - z0), mid = (z0 + z1) / 2, ctr = (x0 + x1) / 2;
+  for (let i = 0; i < P.length; i += 3) { P[i] = (P[i] - ctr) * s; P[i + 1] = (P[i + 1] - low) * s - draught; P[i + 2] = (P[i + 2] - mid) * s; }
+  console.log(`true size: x${s.toFixed(5)}`);
+}

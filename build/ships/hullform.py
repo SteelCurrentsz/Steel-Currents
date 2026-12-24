@@ -1,0 +1,139 @@
+"""Steel Currents: Naval Battles. A flush-decked hull faired through sections taken off
+her plans: at each level of her side one smooth line from her stem to her stern."""
+from kitship import *
+
+FT = .3048
+
+
+def spline(X, Y):
+    """The natural cubic through the points: curvature runs on from one span to the next."""
+    n = len(X); h = [X[i+1]-X[i] for i in range(n-1)]; a = [0]*n; c = [0]*n; d = [0]*n
+    for i in range(1, n-1):
+        A = h[i-1]; B = 2*(h[i-1]+h[i]); R = 6*((Y[i+1]-Y[i])/h[i]-(Y[i]-Y[i-1])/h[i-1]); m = B-A*c[i-1]; c[i] = h[i]/m; d[i] = (R-A*d[i-1])/m
+    M = [0]*n
+    for i in range(n-2, 0, -1): M[i] = d[i]-c[i]*M[i+1]
+
+    def f(x):
+        i = 0
+        while i < n-2 and x > X[i+1]: i += 1
+        a_, b_ = X[i+1]-x, x-X[i]; q = h[i]
+        return (M[i]*a_**3+M[i+1]*b_**3)/(6*q)+(Y[i]/q-M[i]*q/6)*a_+(Y[i+1]/q-M[i+1]*q/6)*b_
+    return f
+
+
+class Form:
+    """sections {frame: [(height ft, half-breadth ft)]}, the last at her deck edge.
+    keel(f), deck(f): the foot of a section and her deck edge, ft over her base line.
+    stem(h), stern(h): the frame of her ends at a height. plan [(frames in from her
+    stern, share of the breadth at the last section)]: how her stern rounds in.
+    space: metres a frame; z0: the frame z = 0; base: y of her base line."""
+    def __init__(s, sections, keel, deck, stem, stern, plan, space, f0, base, k0, bar=.16):
+        s.space, s.f0, s.base = space, f0, base; s.k, s.d = table(keel), table(deck); s.stem, s.stern = table(stem), table(stern)
+        s.fr = sorted(sections); s.last = s.fr[-1]; s.plan = table(plan); s.k0 = k0; s.bar = bar
+        s.sec = {}
+        for f, pts in sections.items():
+            k, d = s.k(f), s.d(f); s.sec[f] = table([((h-k)/(d-k), b) for h, b in pts])
+        s.cache = {}
+        s.sheer = table([((s.f0-f)*space, s.y(h)) for f, h in reversed(deck)])
+
+    def z(s, f): return (s.f0-f)*s.space
+    def f(s, z): return s.f0-z/s.space
+    def y(s, h): return h*FT+s.base
+    def ends(s, t):
+        """(stem frame, its height), (stern frame, its height) at level t."""
+        if ('e', t) in s.cache: return s.cache['e', t]
+        a, b = 0.0, s.last+5
+        for _ in range(12): ha = s.k0[0]+t*(s.d(a)-s.k0[0]); a = s.stem(ha); hb = s.k0[1]+t*(s.d(b)-s.k0[1]); b = s.stern(hb)
+        s.cache['e', t] = r = (a, ha), (b, hb); return r
+
+    def line(s, t):
+        t = round(t, 4)
+        if t not in s.cache: s.cache[t] = spline([s.ends(t)[0][0]]+s.fr, [s.bar*(.6+.4*t)]+[s.sec[f](t) for f in s.fr])
+        return s.cache[t]
+
+    def foot(s, f, t=None):
+        a, b = s.ends(0); return s.k0[0] if f <= a[0] else s.k0[1] if f >= b[0] else s.k(f)
+
+    def b(s, f, t):
+        """Half-breadth in feet at a frame and a level."""
+        (a, _), (e, _) = s.ends(t)
+        if f <= a: return s.bar*(.6+.4*t)
+        if f >= e: return 0.0
+        v = s.line(t)(min(f, s.last))
+        if f > s.last: v *= s.plan(e-f)/s.plan(e-s.last)
+        return max(0.0, v)
+
+    def half(s, z, y):
+        """Half-breadth in metres at a place on her side."""
+        f = s.f(z); h = (y-s.base)/FT; k, d = s.foot(f), s.d(f)
+        return s.b(f, min(1, max(0, (h-k)/(d-k))))*FT
+
+    def edge(s, z): return s.half(z, 99)
+    def deck(s, x, z, camber=.046):
+        w = s.edge(z) or .01; return s.sheer(z)+camber*w*max(0, 1-(x/w)**2)
+
+    def shell(s, p, stations, sternin, rows=28, across=10, camber=.046):
+        """Her shell and her deck. stations: frames at her deck from her stem aft to her last
+        section; sternin: how far in from her stern the columns after it stand."""
+        T_ = [(i/rows)**1.45 for i in range(rows+1)]
+        a1 = s.ends(1)[0][0]; W = []
+        for q in stations: W.append(('f', q))
+        for q in sternin: W.append(('s', q))
+        fade = lambda q: max(0, 1-(q-a1)/26)**1.5
+        def F(c, t):
+            (a, _), (e, _) = s.ends(t)
+            if c[0] == 's': return e-c[1]
+            q = c[1]; e1 = s.ends(1)[1][0]; w = max(0, 1-(s.last-q)/18) if s.last-q < 18 else 0
+            return q+(a-a1)*fade(q)+(e-e1)*w*w*(3-2*w)
+        V, G = [], []; n, m = len(W), rows+1
+        for sg in (1, -1):
+            o = len(V)
+            for c in W:
+                for t in T_:
+                    f = F(c, t); (a, ha), (e, he) = s.ends(t)
+                    k = s.foot(f); h = k+t*(s.d(min(max(f, a1), 1e9))-k); f = max(f, a); V.append((sg*s.b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
+            for i in range(n-1):
+                for j in range(rows): q = (o+i*m+j, o+(i+1)*m+j, o+(i+1)*m+j+1, o+i*m+j+1); G.append(q if sg > 0 else q[::-1])
+        o = n*m
+        for j in range(rows): G.append((j, j+1, o+j+1, o+j))                               # the bar of her stem
+        for i in range(n-1): G.append((i*m, o+i*m, o+(i+1)*m, (i+1)*m))                     # her flat keel
+        s.add(p, V, G, 'hull')
+        # her deck, cambered
+        top = [V[i*m+rows] for i in range(n)]; D_, G = [], []; w = across+1
+        for x, y, z in top:
+            for j in range(w): u = -1+2*j/across; D_.append((x*u, y+camber*x*(1-u*u), z))
+        for i in range(n-1):
+            for j in range(across): G.append((i*w+j, i*w+j+1, (i+1)*w+j+1, (i+1)*w+j))
+        s.add(p, D_, G, 'deck')
+        s.top = top; return top
+
+    def add(s, p, V, F, mat):
+        """Faces with no area left out, their doubled corners taken together."""
+        out = []
+        for f in F:
+            q = []
+            for i in f:
+                if not q or (Vector(V[i])-Vector(V[q[-1]])).length > 1e-5: q.append(i)
+            if len(q) > 1 and (Vector(V[q[0]])-Vector(V[q[-1]])).length < 1e-5: q.pop()
+            if len(q) > 2: out.append(tuple(q))
+        p.add(V, out, mat)
+
+
+NUM = {'4': [((0, 1), (0, .42)), ((0, .42), (1, .42)), ((.72, 1), (.72, 0))], '5': [((1, 1), (0, 1)), ((0, 1), (0, .55)), ((0, .55), (1, .55)), ((1, .55), (1, 0)), ((1, 0), (0, 0))],
+       '0': [((0, 0), (0, 1)), ((0, 1), (1, 1)), ((1, 1), (1, 0)), ((1, 0), (0, 0))], '1': [((.5, 0), (.5, 1))], '2': [((0, 1), (1, 1)), ((1, 1), (1, .5)), ((1, .5), (0, .5)), ((0, .5), (0, 0)), ((0, 0), (1, 0))],
+       '3': [((0, 1), (1, 1)), ((1, 1), (1, 0)), ((1, 0), (0, 0)), ((.2, .5), (1, .5))], '6': [((1, 1), (0, 1)), ((0, 1), (0, 0)), ((0, 0), (1, 0)), ((1, 0), (1, .52)), ((1, .52), (0, .52))],
+       '7': [((0, 1), (1, 1)), ((1, 1), (1, 0))], '8': [((0, 0), (0, 1)), ((0, 1), (1, 1)), ((1, 1), (1, 0)), ((1, 0), (0, 0)), ((0, .52), (1, .52))], '9': [((1, 0), (1, 1)), ((1, 1), (0, 1)), ((0, 1), (0, .48)), ((0, .48), (1, .48))]}
+
+
+def number(p, L, text, z, y, h, mat='white', lift=.012):
+    """Her number painted on both bows (or quarters), laid on her plating. z: its middle; y: its foot."""
+    w, s = h*.56, h*.15; gap = h*.24; tot = len(text)*w+(len(text)-1)*gap
+    for sg in (1, -1):
+        for k, ch in enumerate(text):
+            u0 = -tot/2+k*(w+gap)
+            for (a, b), (c, d) in NUM[ch]:
+                x0, x1 = min(a, c)*(w-s), max(a, c)*(w-s)+s; y0, y1 = min(b, d)*(h-s), max(b, d)*(h-s)+s
+                n, m = max(1, round((x1-x0)/.25)), max(1, round((y1-y0)/.2)); V = []
+                for i in range(n+1):
+                    for j in range(m+1): Z = z-sg*(u0+lerp(x0, x1, i/n)); Y = y+lerp(y0, y1, j/m); V.append((sg*(L.half(Z, Y)+lift), Y, Z))
+                M = m+1; p.add(V, [q if sg > 0 else q[::-1] for q in [(i*M+j, (i+1)*M+j, (i+1)*M+j+1, i*M+j+1) for i in range(n) for j in range(m)]], mat)

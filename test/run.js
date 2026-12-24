@@ -6045,7 +6045,6 @@ const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
   { id: 'yugumo', link: 'ptTA7', title: 'Japanese Destroyer Yūgumo', by: 'kriss50' },
-  { id: 'fletcher', link: 'pxJuz', title: 'USS Fletcher', by: 'KojfDiscord' },
   { id: 'victory', link: 'pt9CU', title: 'Victory Cargo', by: 'kriss50' },
   { id: 'dunkerque', link: 'ptKrU', title: 'French Battleship Dunkerque', by: 'kriss50' },
   { id: 'lexington', link: 'ptOWO', title: 'USS Lexington', by: 'kriss50' },
@@ -6132,7 +6131,7 @@ check('the Essex comes after the Enterprise with a hundred aircraft, the Lexingt
 });
 
 check('the new models build with every mounting their datasheets list', () => {
-  for (const { id } of NEW_MODELS) {
+  for (const { id } of [...NEW_MODELS, { id: 'fletcher' }]) {
     const cls = SHIP_CLASSES[id];
     const built = buildShip(id);
     assert.equal(built.group.userData.classId, id, `${id} was built as something else`);
@@ -6731,7 +6730,7 @@ check("the escort carriers' shells have no holes in them, and their screws turn 
 });
 
 check('the models made for the game carry its mark in their files, and not on themselves', () => {
-  for (const [id, glb] of [['casablanca', 'USS-Casablanca-blender'], ['bogue', 'USS-Bogue-blender'], ['deruyter', 'HNLMS_De_Ruyter_1935-high-quality-compressed']]) {
+  for (const [id, glb] of [['casablanca', 'USS-Casablanca-blender'], ['bogue', 'USS-Bogue-blender'], ['fletcher', 'USS-Fletcher-blender'], ['deruyter', 'HNLMS_De_Ruyter_1935-high-quality-compressed']]) {
     const data = readFileSync(new URL(`../client/js/render/${id}Hull.data.js`, import.meta.url), 'utf8');
     assert.ok(data.includes('export const BRAND') && data.slice(0, 600).includes('Steel Currents: Naval Battles'), `${id}'s hull data is not marked`);
     const b = readFileSync(new URL(`../assets/models/${glb}.glb`, import.meta.url));
@@ -14558,8 +14557,8 @@ check('the destroyer is one connected ship, with nothing left in mid-air', () =>
   const EPS = 0.1;
   const parts = fletcherParts();
   // Her hull, her bridge and her deckhouses are one mesh of her model's, in
-  // slices; her guns, her tubes and her gear are the pieces round it.
-  assert.ok(parts.length > 120, `she is built of only ${parts.length} pieces`);
+  // slices (62 of them); her guns, her tubes and her armour are the pieces round it.
+  assert.ok(parts.length > 80, `she is built of only ${parts.length} pieces`);
   const n = parts.length;
   const hits = (a, b) => {
     for (let i = 0; i < 3; i++) {
