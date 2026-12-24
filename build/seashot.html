@@ -11,6 +11,8 @@
 // camera stands `dist` metres off the first ship's middle, `az` degrees round
 // from her bow and `el` up. { eye: [x,y,z], at: [x,y,z] } puts it by hand, in
 // metres from her. window.__time(n) times n frames.
+// window.__uw({ kg, at: [x,y,z], t, eye, look }) sets a charge off under the
+// water and photographs it t seconds on; without `kg` the last one goes on to t.
 import * as THREE from '/vendor/three.module.js';
 window.__err = null;
 try {
@@ -90,6 +92,17 @@ try {
   window.__shot = (o) => {
     place(o);
     for (let i = 0; i < (o.warm ?? 3); i++) { step(1 / 30, true); place(o); wet(); sc.render(); }
+    return true;
+  };
+  let since = 0;
+  window.__uw = (o) => {
+    const cam = { eye: o.eye || [70, -22, 0], at: o.look || o.at || [0, -20, 0], fov: o.fov || 58, warm: 1 };
+    if (o.kg) { since = 0; place(cam); sc.effects.underwaterBlast(o.at[0], o.at[1], o.at[2], o.kg); }
+    for (; since < o.t - 1e-6; since += 1 / 60) {
+      step(1 / 60, true);
+    }
+    for (let i = 0; i < 40; i++) { place(cam); wet(); sc.water.thick = 0; if (i > 1) break; sc.render(); }
+    sc.render();
     return true;
   };
   window.__time = (n = 20) => {

@@ -4244,6 +4244,8 @@ export class BattleScene {
       this.nukes.fireOn(u.uNukeAt.value, u.uNukeTint.value);
     }
     this.water.begin();
+    // What has gone off under the sea, if the eye is down there to see it.
+    this.effects.underwater.prepare(this.renderer, this.camera, this.water);
     if (this.ultra) this.ultra.under = !!this.under;
     if (this.ultra) {
       // The sky the sea reflects, brought up to date twice a second.
@@ -4420,6 +4422,7 @@ export class BattleScene {
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    this.effects?.underwater?.dispose();
     if (this.water) { this.water.dispose(); this.water.on = false; }
     if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
     unbindWarm(this.scene);

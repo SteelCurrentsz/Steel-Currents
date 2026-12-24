@@ -38750,17 +38750,50 @@ check('a charge under the water makes the bubble its weight and depth give, whic
   // Each pulse smaller and shorter, smallest between; it climbs.
   const peak = (i) => {
     let t0 = 0;
-    for (let k = 0; k < i; k++) t0 += deep.period * 0.66 ** k;
-    return UW.bubbleAt(deep, t0 + deep.period * 0.66 ** i * 0.5);
+    for (let k = 0; k < i; k++) t0 += deep.period * UW.SHRINK ** k;
+    return UW.bubbleAt(deep, t0 + deep.period * UW.SHRINK ** i * 0.5);
   };
   const p0 = peak(0), p1 = peak(1), p2 = peak(2);
-  assert.ok(Math.abs(p0.r - 1) < 0.01 && p1.r < p0.r * 0.7 && p2.r < p1.r * 0.7, `pulses ${p0.r} ${p1.r} ${p2.r}`);
+  assert.ok(Math.abs(p0.r - 1) < 0.01 && p1.r < p0.r * 0.8 && p2.r < p1.r * 0.8, `pulses ${p0.r} ${p1.r} ${p2.r}`);
   assert.ok(UW.bubbleAt(deep, deep.period * 0.999).r < 0.2, 'it does not collapse between pulses');
   assert.ok(p2.rise > p1.rise && p1.rise > 0, 'it does not climb as it pulses');
   assert.ok(UW.bubbleAt(deep, deep.period * 3).done, 'it never pulses out');
   // Its cloud of bubbles comes out when it does.
   for (let i = 0; i < 120; i++) blasts.update(1 / 60, null);
   assert.ok(blasts.hi >= 0 || blasts.next > 100, 'no bubbles rose from it');
+});
+
+check('no part of a blast under the water ever jumps, its foam goes up and stays in the sea, and it is all gone in the end', () => {
+  for (const [y, kg] of [[-30, 136], [-90, 136], [-4, 300], [-3, 23], [-15, 16], [-22, 300]]) {
+    const blasts = new UW.UnderwaterBlasts(new THREE.Scene(), {});
+    blasts.blast(0, y, 0, kg);
+    const B = blasts.list[0], life = UW.cloudLife(B), dt = 1 / 240, at = `${kg} kg at ${-y} m`;
+    let was = null, seen = 0;
+    for (let t = dt; t < life; t += dt) {
+      const S = { ...UW.blastShape(B, t) };
+      for (const [k, v] of Object.entries(S)) if (k !== 'done') assert.ok(Number.isFinite(v), `${at}: ${k} is ${v} at ${t.toFixed(2)} s`);
+      assert.ok(S.foamY < 0 && S.foamR > 0 && S.foamH > 0, `${at}: the foam is at ${S.foamY} m`);
+      assert.ok(S.gone >= 0 && S.gone <= 1 && S.foam <= 1.001);
+      if (was && was.foam > 0) {
+        // (Under 150 m/s, which is what the gas itself does as it beats.)
+        for (const k of ['foamY', 'foamR', 'foamH']) assert.ok(Math.abs(S[k] - was[k]) < 150 * dt, `${at}: ${k} jumps ${was[k].toFixed(2)} to ${S[k].toFixed(2)} at ${t.toFixed(2)} s`);
+        assert.ok(Math.abs(S.foam - was.foam) < 0.13 && Math.abs(S.gone - was.gone) < 0.02, `${at}: the foam comes or goes at once`);
+      }
+      // Never a moment, once it has gone off, with neither gas nor foam to see.
+      if (S.skin > 0.05 || S.foam * (1 - S.gone) > 0.02) seen = t;
+      else assert.ok(t > life * 0.8, `${at}: nothing to see at ${t.toFixed(2)} s`);
+      was = S;
+    }
+    assert.ok(seen > 12, `${at}: seen for only ${seen} s`);
+    if (!B.vents) assert.ok(was.foamY > B.y + 6 || was.foamY > -12, `${at}: its foam only came up to ${was.foamY}`);
+    for (let i = 0; i < (life + 1) * 10; i++) blasts.update(0.1);
+    assert.equal(blasts.list.length, 0, `${at}: it is never let go of`);
+  }
+  // Out of the water none of it is drawn.
+  const blasts = new UW.UnderwaterBlasts(new THREE.Scene(), {});
+  blasts.blast(0, -20, 0, 136);
+  blasts.prepare(null, null, { on: false });
+  assert.ok(blasts.shown.every((m) => !m.visible));
 });
 
 check('the rockets, bombs and charges are each drawn as their own model, at their real length', () => {

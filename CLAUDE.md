@@ -562,13 +562,28 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   the four drawn as B's roof one (`copy: true`) on the model's seats.
 - Client: `render/thermite.js` (pellet trails, path solved in the vertex
   shader), `render/airmines.js` (canopy, canister, drogue, wire),
-  `render/uwblast.js` (gas bubble: Rmax/period from charge and depth,
-  three pulses, venting near the surface, bubble cloud; flash via the
-  effects' light pool). `fx.underwaterBlast(x, y, z, kg)` is called for
+  `render/uwblast.js` (see Blasts under the sea). `fx.underwaterBlast(x, y, z, kg)` is called for
   `torpHit`, `torpKill` and `dcBurst` (depth charges, Hedgehog, RBU).
 - `ROCKET_KINDS` in rockets.js (m13, rbu, aa12, up, hh), drawn at their real
   length; depthcharge.js draws Mk 6 drums, Hedgehog and RBU bombs (nose
   down, 'YXZ' order).
+
+## Blasts under the sea (24 Dec 2026, owner's asking: film and real reference, "amazing")
+
+- `render/uwblast.js` (`UnderwaterBlasts`): `blastShape(B, t)` (plain JS, metres) is the whole
+  story over time, off `bubbleOf`/`bubbleAt` (Rmax and period from charge and depth); a test holds
+  that no part of it jumps. Deep: a flash, a pale silver gas bubble that swells, is driven in, swells a
+  second time creased and trailing foam, and is torn to foam at its second collapse (off the photographs
+  in arXiv 2306.14720: frosted, brightest on top, never dark glass), a cloud that rolls into a ring as it climbs, then boils out under
+  the surface. Shallow (`vents`): foam comes off it as it swells, then hangs under the surface.
+- The gas is a real mirror and lens in the water's own light (`seaRound`: `seaGlow`, the round
+  window overhead, the sun): past 48.6 deg its skin throws all the light back. `gas` is opaque;
+  `going` is the same one fading under its foam. Never punch holes in it: that read as confetti.
+- The foam is ray-marched into a picture of a fixed size (`GRADES`), smaller when frames run slow
+  (`pace`), and laid in sheets by its depth so hulls stand in it. At most `CLOUDS` at once.
+- `prepare(renderer, camera, water)` runs inside the water's `begin()`/`end()`; out of the water
+  nothing is drawn. Compiled the first time the eye goes under.
+- `build/seashot.html`, then `__uw({ kg, at: [x,y,z], t, eye, look })` photographs one.
 
 ## Rockets and Hedgehog as fired (24 Dec 2026, owner's asking: real mechanics, small trails, the new fires' look)
 
