@@ -6,6 +6,9 @@
 //
 // AACEIL=deg: how high a light gun may be laid to be trained past something
 // (25 deg by default).
+// INNER=m: leave the first m metres of a barrel out (an embrasure's cheeks).
+// FREE=1: a mounting stowed against her steel is stowed on the nearest clear
+// bearing instead.
 // ONLY=turret|sec|aa|torp limits it to one battery and IDX=4-7 to some of its
 // mountings; SAVE=file.json keeps what was measured and FROM=a.json,b.json
 // works the arcs out from earlier runs instead of measuring -- so a ship can
@@ -85,6 +88,10 @@ function ladder(min, max, steps) {
   return out;
 }
 
+// INNER=m: a barrel is looked at from that far out of its trunnion, for a gun
+// in a casemate or behind a tub's lip whose own opening reads as in its way.
+const INNER = +process.env.INNER || 0;
+
 const KINDS = {
   // half: how far out from its bore a barrel is, with a hair to spare. beside:
   // the rays either side of the line of fire. ceiling: the most it will be
@@ -145,10 +152,11 @@ function surveyAll() {
   const tree = rayTree(allMeshes);
 
   function survey(e) {
-    const K = KINDS[e.kind];
+    // A destroyer's or a carrier's five-inch is no thicker than a secondary.
+    const K = e.kind === 'turret' && cls.gun.caliber < 160 ? { ...KINDS.turret, half: KINDS.sec.half, beside: KINDS.sec.beside } : KINDS[e.kind];
     const { m } = e;
     const node = m.userData.gunNode || m;
-    const rest = m.rotation.y;
+    let rest = m.rotation.y;
     const restEl = node === m ? 0 : -node.rotation.x;
     const muzzles = m.userData.muzzles || [V(0, 0, 1)];
     // Nor a light gun that rides on its roof (`ride`; see kgv.js), which goes
@@ -171,13 +179,16 @@ function surveyAll() {
     // its barrel goes out through the port, and from there on it has to clear
     // her like any other.
     const cm = m.userData.casemate || null;
+    // Its trunnion may stand out past her side already: the port is measured
+    // from the axis it trains about.
+    const axis = node === m ? 0 : node.position.z;
     function clearAt(b, el) {
       lay(b, el);
       for (const mz of muzzles) {
         if (mz.z < 0.3) continue;
         for (const [ox, oy] of [[0, 0], [K.half, 0], [-K.half, 0], [0, K.half], [0, -K.half]]) {
           tip.set(mz.x + ox, mz.y + oy, mz.z).applyMatrix4(node.matrixWorld);
-          from.set(mz.x + ox, mz.y + oy, 0).applyMatrix4(node.matrixWorld);
+          from.set(mz.x + ox, mz.y + oy, cm ? -axis : Math.min(INNER, mz.z * 0.5)).applyMatrix4(node.matrixWorld);
           if (cm) {
             const f = (cm.x - from.x) / (tip.x - from.x);
             if (!(f > 0 && f < 1)) return false;
@@ -224,7 +235,24 @@ function surveyAll() {
         if (clearAt(b, el)) { low[d] = el; break; }
       }
     }
-    const home = ((Math.round(rest / DEG) % 360) + 360) % 360;
+    let home = ((Math.round(rest / DEG) % 360) + 360) % 360;
+    if (process.env.FREE && low[home] === Infinity) {
+      // FREE=1: stowed against something, so stowed instead on the nearest
+      // clear bearing of its widest clear run (`rest` in what comes out).
+      let run = null;
+      for (let a = 0; a < 360; a++) {
+        if (low[a] === Infinity || low[(a + 359) % 360] !== Infinity) continue;
+        let w = 0;
+        while (w < 360 && low[(a + w) % 360] !== Infinity) w++;
+        if (!run || w > run.w) run = { a, w };
+      }
+      if (run && run.w > 8) {
+        const near = (d) => Math.abs(((d - home + 540) % 360) - 180);
+        const lo = (run.a + 3) % 360, hi = (run.a + run.w - 4) % 360;
+        home = near(lo) < near(hi) ? lo : hi;
+        rest = wrap(home * DEG);
+      }
+    }
     if (low[home] === Infinity) {
       // The model stows it there, so it goes there: whatever we think is in
       // the way of it is a hair's breadth too close, not a gun built into her.

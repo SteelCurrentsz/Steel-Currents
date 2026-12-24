@@ -3088,7 +3088,12 @@ export class Battle {
     const sx = Math.sin(this.gunYaw);
     const sz = Math.cos(this.gunYaw);
     EYE_UP.set(0, 1, 0);
-    const sill = Math.min(1.0, up);
+    // (And a superfiring turret's from over its own trunnions: its ring is deep
+    // in its barbette, and a metre up from there is still under the barbette's
+    // lid. The Atlanta's No.2 was laid from inside it.)
+    const cradle = m.userData.gunNode;
+    const bored = cradle && cradle !== m ? cradle.position.y : 0;
+    const sill = Math.min(k === 'main' ? Math.max(1.0, bored + 0.3) : 1.0, up);
     EYE_TOP.copy(GUN_EYE).addScaledVector(EYE_UP, sill);
     const over = this.structureAlong(v.group, m, EYE_TOP, EYE_UP, up - sill + 0.4);
     if (over < up - sill + 0.4) up = Math.max(sill, sill + over - 0.4);
@@ -3097,7 +3102,6 @@ export class Battle {
     // 5-inch, trunnions four metres over its seat) had his eye 2.4 m up,
     // under the barbette's lid and inside its shell. (Not a main gun: its eye
     // starts well up, and one in a casemate is kept under the deck over it.)
-    const cradle = m.userData.gunNode;
     if (k !== 'main' && cradle && cradle !== m) up = Math.max(up, cradle.position.y + (k === 'sec' ? 1.0 : 0.2));
     EYE_TOP.copy(GUN_EYE).addScaledVector(EYE_UP, up);
     EYE_BACK.set(-sx, 0, -sz);
@@ -3144,6 +3148,18 @@ export class Battle {
       if (sees || back <= 0) break;
       const there = rising(aft);
       if (there.sees) { ({ lift, sees } = there); back = aft; }
+    }
+    // Shut in whichever way he stands -- a gun behind an embrasure of the
+    // model's own, or one with a searchlight across its sight: he looks out
+    // from its muzzles, along the bore, where the gun itself sees out.
+    const mouths = cradle && cradle.userData.muzzles || m.userData.muzzles;
+    if (!sees && mouths && mouths.length) {
+      const out = (cradle && cradle !== m ? cradle.position.z : 0) + Math.max(...mouths.map((q) => q.z)) + 0.5;
+      const high = (bored || mouths[0].y) + 0.3;
+      EYE_TOP.copy(GUN_EYE).addScaledVector(EYE_UP, high);
+      EYE_TOP.x += sx * out;
+      EYE_TOP.z += sz * out;
+      if (clear(0)) { up = high; lift = 0; back = -out; }
     }
     const out = { up: up + lift, back, t: now };
     cache.set(key, out);

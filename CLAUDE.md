@@ -2427,6 +2427,22 @@ The recipe, per ship:
   own grey seaplane.
 - Carriers: `ends` and `lap` in carrier.js close a flight deck's round-downs on
   to her plating; lifts lowered by design read as openings in `deepscan`.
+- Tubs crushed or missing in the uploads are put up again round their own outline
+  (`raise-bulwark`: Akagi, Taihō, Sōryū, Nagato, Enterprise among them) and light
+  guns that hung in the air have a floor (Hornet, Implacable, Sōryū). After moving a
+  gun: `GAP=0.35 node build/seat-audit.mjs`. `mirror-gun.mjs <ship> <kind> <from>
+  <to>` makes one mounting its twin's mirror (the Warspite's No.7 6-inch had
+  slipped a metre into her casemate wall).
+- **Every ship's arcs are surveyed now** (24 Dec 2026): before, about 3,500 of 4,800
+  guns trained through her steel or fired into her, or had an arc nobody had
+  measured. `survey-arcs.mjs` takes seconds a ship (`ray-tree.mjs`), so run it
+  again whenever a gun or what stands round it moves. `INNER` for casemates and
+  close shields, `FREE` for one stowed against steel, `AACEIL=70` for light guns
+  in tubs. Light guns' sectors are written on nine heights only, to keep ships.js
+  small. The Montana's, Scheer's and Graf Spee's are in `shared/surveyedArcs.js`,
+  as their mountings are worked out off another ship's.
+- A turret starts a battle at its `rest` (it started at the middle of its arc).
+- krissShip's cards are cloned per ship: shared, one ship's hits cut the other's.
 - Left as they were: about 330 guns the models draw that are not in the
   ships' batteries (scenery), and main or secondary turrets whose model has
   another number of barrels than the class: Sevastopol, Condé, Napoli,
