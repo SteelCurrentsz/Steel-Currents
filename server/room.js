@@ -25,7 +25,7 @@ import { setGroup, fleetCourse, membersOf, vectorFlight } from '../shared/groups
 import { createBotBrain, stepBot, BOT_NAMES } from './bots.js';
 import { createStaff, stepStaff } from './command.js';
 import { createStage, stepStage, unitsOf, unitIds } from './stage.js';
-import { MONSTER_HOOKS, monsterOrder } from '../shared/sim.js';
+import { MONSTER_HOOKS, monsterOrder, drillMend, drillHurt } from '../shared/sim.js';
 
 // How hard a side fights, as a number. The same three words the briefing
 // offers, and the staff is as good as its captains are.
@@ -99,6 +99,9 @@ export class Room {
       friendlyFire: !!opts.friendlyFire,
       ultraRealism: !!opts.ultraRealism,
     });
+    // The tutorial's battle: nobody is lost, and nobody but the captain's own
+    // ship and the one he has taken the con of does anything. See drillMend.
+    this.state.drill = !!opts.drill;
     // Every weapon opens on an officer's word, a beat before it fires (see
     // orderGiven) -- and what a captain asked for himself is carried out
     // when the beat is up.
@@ -465,7 +468,7 @@ export class Room {
       const aiOff = this.aiMode !== 'on';
       const aiAll = this.aiMode === 'all';
       this.state.aiAll = aiAll;
-      if (!aiAll) for (const st of this.staff) stepStaff(this.state, st, DT);
+      if (!aiAll && !this.state.drill) for (const st of this.staff) stepStaff(this.state, st, DT);
       // The script, before any captain acts: a cue due this tick is an order
       // he is given this tick.
       if (this.stage) stepStage(this, this.stage);
@@ -481,10 +484,10 @@ export class Room {
         // And so is one steaming in company on a course given to her fleet.
         // And with AI Control off, every one of them is: nobody takes her helm
         // back off the course she was given.
-        const conned = !ship.isBot || !!ship.heldBy || this.staged || !!ship.fleetWay || aiOff;
+        const conned = !ship.isBot || !!ship.heldBy || this.staged || !!ship.fleetWay || aiOff || this.state.drill;
         // Off completely, a ship nobody has the con of does nothing at all:
         // her captain is not run, and her guns are silent (see mountOff).
-        ship.aiIdle = aiAll && ship.isBot && !ship.heldBy;
+        ship.aiIdle = (aiAll || this.state.drill) && ship.isBot && !ship.heldBy;
         // (One captain whose thinking goes wrong costs her that thought, not
         // everybody else theirs, and the battle its step.)
         if (brain && !ship.aiIdle) {
@@ -654,7 +657,7 @@ export class Room {
     // chart for her.
     // Unless she is steaming on a course her fleet was given.
     // With AI Control off she keeps it: nobody else is going to steer her.
-    if (ship.isBot && !ship.fleetWay && this.aiMode === 'on') { ship.wayX = null; ship.wayZ = null; }
+    if (ship.isBot && !ship.fleetWay && this.aiMode === 'on' && !this.state.drill) { ship.wayX = null; ship.wayZ = null; }
   }
 
   /** Whether AI Control may be switched off here: a battle of his own, not a multiplayer or campaign one. */
@@ -737,6 +740,12 @@ export class Room {
     }
     const ship = this.shipOf(player);
     if (!ship) return;
+    // The tutorial putting something aboard her to be mended, or mending it.
+    if (msg.t === 'drill') {
+      if (!this.state.drill) return;
+      if (msg.k === 'hurt') drillHurt(this.state, ship); else drillMend(ship);
+      return;
+    }
     // A Kaiten's pilot's hands, on one of the boat's he is conning (or his
     // own): left and right, up and down. Its pilot steers it in whatever has
     // become of the boat that let it go.

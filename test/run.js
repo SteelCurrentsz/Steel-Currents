@@ -42,7 +42,7 @@ import {
 } from '../shared/sim.js';
 import {
   createState, addShip, addBattery, step, fireGuns, fireTorpedoes, solveBallistic, orderGiven, ORDER_WINDUP,
-  useRepair, DT, damageShip, shipClearance, BATTERY_FOOTPRINT, batteryRise, RIPPLE_WINDUP,
+  useRepair, DT, damageShip, drillHurt, drillMend, breakHer as snapHer, founder as founderNow, detonate as blowUp, shipClearance, BATTERY_FOOTPRINT, batteryRise, RIPPLE_WINDUP,
   siteBattery, batteryPad, afloatAt, seabedRoom,
   commandBattery, pinBattery, layBattery, triggerBattery, readTrack, predictTrack, PLOT_WATCH,
   trainBattery, orderAttack, dualPurpose, embarkTank, driveTank, tankGround, TANK_MAX_GRADE, landHides,
@@ -34132,35 +34132,91 @@ check('the board\'s old ask for one town and one wall is still read, as a list o
 // The guns, the aeroplanes and everything else against the works, and the
 // walls themselves with no holes in them.
 
-await check('the lessons are short, in plain words, and point only at what is on the page', async () => {
-  const { LESSONS, wordsOf } = await import('../client/js/tutorial.js');
+await check('the tutorial takes one button at a time, in plain words, and points only at what is on the page', async () => {
+  const { TUTORIAL, TUTORIAL_REWARD, wordsOf, whyOf } = await import('../client/js/tutorial.js');
   const { TIMES, WEATHER } = await import('../shared/world.js');
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../client/css/style.css', import.meta.url), 'utf8');
   const hud = readFileSync(new URL('../client/js/hud.js', import.meta.url), 'utf8');
-  for (const l of LESSONS) {
-    assert.ok(TIMES.includes(l.fleet.time), `${l.id}: no such hour as ${l.fleet.time}, so she is fought in whatever light was last picked`);
-    assert.ok(WEATHER[l.fleet.weather], `${l.id}: no such weather`);
-    for (const id of [...l.fleet.allyFleet, ...l.fleet.enemyFleet]) assert.ok(SHIP_CLASSES[id], `${l.id}: no ship ${id}`);
-    assert.ok(l.steps.length <= 7, `${l.id} runs to ${l.steps.length} steps`);
-    assert.ok(l.end, `${l.id} ends without a word`);
-    for (const [i, st] of l.steps.entries()) {
-      const at = `${l.id} step ${i + 1}`;
+  assert.equal(TUTORIAL_REWARD, 50);
+  assert.ok(TIMES.includes(TUTORIAL.fleet.time), 'no such hour, so it is fought in whatever light was last picked');
+  assert.ok(WEATHER[TUTORIAL.fleet.weather], 'no such weather');
+  for (const id of [...TUTORIAL.fleet.allyFleet, ...TUTORIAL.fleet.enemyFleet]) assert.ok(SHIP_CLASSES[id], `no ship ${id}`);
+  assert.equal(TUTORIAL.extra.layout.allies.length, TUTORIAL.fleet.allyFleet.length, 'a ship with no place on the sea');
+  assert.ok(TUTORIAL.extra.drill, 'he can be sunk while he is still finding the buttons');
+  assert.ok(TUTORIAL.end);
+  const pointed = new Set();
+  for (const part of TUTORIAL.parts) {
+    assert.ok(part.title);
+    const ids = part.steps.map((q) => q.id).filter(Boolean);
+    assert.equal(new Set(ids).size, ids.length, `${part.title}: two steps of one name`);
+    for (const [i, st] of part.steps.entries()) {
+      const at = `${part.title} step ${i + 1}`;
+      assert.ok(st.name, `${at} does not say which button`);
       assert.equal(typeof st.done, 'function', `${at} only talks: every step is something to do`);
+      // Sent back only to a step before it, in its own part, or it goes round for good.
+      if (st.needs) assert.ok(part.steps.findIndex((q) => q.id === st.redo) >= 0 && part.steps.findIndex((q) => q.id === st.redo) <= i, `${at} sends him back to ${st.redo}`);
       for (const touch of [true, false]) {
-        const said = wordsOf(st, touch);
-        assert.ok(said.split(/\s+/).length <= 20, `${at} is ${said.split(/\s+/).length} words: "${said}"`);
-        assert.ok(!/\b(telegraph|notch|plot|con her|structure|fall of shot)\b/i.test(said), `${at} talks over a beginner's head: "${said}"`);
-        if (touch) assert.ok(!/\b(press|click|mouse|Esc|Space)\b/i.test(said), `${at} tells a phone to use a keyboard: "${said}"`);
+        for (const said of [wordsOf(st, touch), whyOf(st, touch)]) {
+          assert.ok(said && said.split(/\s+/).length <= 20, `${at} is ${said.split(/\s+/).length} words: "${said}"`);
+          assert.ok(!/\b(telegraph|notch|plot|con her|structure|fall of shot)\b/i.test(said), `${at} talks over a beginner's head: "${said}"`);
+          if (touch) assert.ok(!/\b(press|click|mouse|Esc|Space)\b/i.test(said), `${at} tells a phone to use a keyboard: "${said}"`);
+        }
       }
-      // Shut and open: a step points at a key, then at the panel it raised.
-      const targets = typeof st.target === 'string' ? [st.target] : [];
-      for (const q of targets) {
+      if (typeof st.target !== 'string') continue;
+      pointed.add(st.target.split(' ')[0]);
+      for (const q of st.target.split(' ')) {
         const name = q.slice(1);
         assert.ok(q[0] === '#' ? html.includes(`id="${name}"`) : html.includes(name) || hud.includes(name) || css.includes(name), `${at} points at ${q}, which is not there`);
       }
     }
   }
+  for (const id of ['plot-open', 'plot-in', 'plot-out', 'plot-fit', 'free-cam', 'time-warp', 'time-slow', 'shell-cam', 'attack-cease',
+    'gun-fire', 'gun-leave', 'key-dmg', 'lamp-switch', 'human-jump', 'key-dive', 'scope-power', 'fly-take', 'fly-guns', 'fly-drop',
+    'msl-next', 'group-form', 'group-split', 'ai-ctl', 'ev-title', 'btn-port']) assert.ok(pointed.has(`#${id}`), `#${id} is never taught`);
+});
+
+check('at a drill nobody is lost and the battle does not end, and a ship hurt for practice can be mended', () => {
+  const lay = (drill) => {
+    const world = generateWorld(89, 'open_ocean');
+    world.islands = [];
+    const st = createState(world, { mode: 'deathmatch' });
+    st.drill = drill;
+    const own = addShip(st, { name: 'O', classId: 'fletcher', team: 0, index: 0 });
+    const foe = addShip(st, { name: 'F', classId: 'baltimore', team: 1, index: 0 });
+    foe.x = 0; foe.z = 9000;
+    return { st, own, foe };
+  };
+  // Beaten in everywhere, her magazine set off, her back broken, and gone down.
+  const batter = ({ st: s, own, foe }) => {
+    for (const k of ['bow', 'fwd', 'mid', 'aft', 'stern', 'works']) damageShip(s, foe, own, 1e7, 'ap', k);
+    blowUp(s, foe, 'fwd', own, { force: true });
+    snapHer(s, foe, 0, 'mag');
+    founderNow(s, foe, 'flood');
+    for (let i = 0; i < 90; i++) step(s, DT);
+  };
+  const real = lay(false);
+  batter(real);
+  assert.ok(real.foe.sinking || !real.foe.alive, 'the blow used here does not sink her in a real battle');
+  const drill = lay(true);
+  batter(drill);
+  const { st, own, foe } = drill;
+  assert.ok(foe.alive && !foe.sinking && foe.hp > 0, 'a ship was sunk at a drill');
+  assert.ok(!st.over, 'the drill ended');
+  const whole = own.hp;
+  drillHurt(st, own);
+  step(st, DT);
+  assert.ok(own.hp < whole && own.fires > 0, 'nothing for him to put right');
+  for (let i = 0; i < 30 * 60; i++) step(st, DT);
+  assert.ok(own.alive && !own.sinking, 'a minute of not finding the button sank him');
+  drillMend(own);
+  assert.equal(own.fires, 0);
+  assert.equal(own.flooding, 0);
+  assert.ok(own.hp >= whole - 1, 'mended, and still hurt');
+  // And in a battle that is no drill the order does nothing.
+  const hp = real.own.hp;
+  drillHurt(real.st, real.own);
+  assert.equal(real.own.hp, hp);
 });
 
 check('no two controls on the page share an id, so a FIRE key is wired to the trigger it shows', () => {
