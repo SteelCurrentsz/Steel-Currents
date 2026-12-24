@@ -2109,7 +2109,7 @@ function zero(g, x, y, z, ry, folded = false, opts = {}) {
   // The owner's sculpt of her, wherever she is spread to fly or ranged on a
   // deck, and struck below with her wingtips stood up.
   if (!opts.primitive) {
-    const p = zeroModel({ lod: !!opts.lod, folded: folded && !!opts.lod });
+    const p = zeroModel({ lod: !!opts.lod, folded });
     p.position.set(x, y, z);
     p.rotation.y = ry;
     g.add(p);
@@ -2521,7 +2521,7 @@ const cxiw = (g, x, y, z, ry, opts = {}) => seated('cxiw', g, x, y, z, ry, opts)
  * `folded` is taken and ignored.
  */
 function val(g, x, y, z, ry, folded, opts = {}) {
-  const p = valModel({ lod: !!opts.lod });
+  const p = valModel({ lod: !!opts.lod, folded });
   p.position.set(x, y, z);
   p.rotation.y = ry;
   g.add(p);

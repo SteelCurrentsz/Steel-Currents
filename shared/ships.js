@@ -9938,7 +9938,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -10.8, 25]], length: 207.26, beam: 28.1, draft: 9.0, superstructure: 1.4 },
+      funnels: [[0, -10.8, 25]], length: 207.26, beam: 32.9, draft: 9.0, superstructure: 1.4 },
     hp: 66000,
     // Twenty-seven and a half knots, and a short hull that turned tighter than
     // anything else in the battle line.
@@ -11106,7 +11106,7 @@ export const SHIP_CLASSES = {
     typeName: 'Aircraft Carrier',
     nation: 'fra',
     blurb: 'Forty aircraft -- Rafale Ms, Hawkeyes and NH90 Caimans, armed as you choose -- with Aster 15 and Mistral to keep the sky clear over her. No guns.',
-    hull: { length: 261.5, beam: 36.3, draft: 9.4, superstructure: 0.5, flightDeck: true },
+    hull: { length: 261.5, beam: 32.5, draft: 9.4, superstructure: 0.5, flightDeck: true },
     hp: 46000,
     maxSpeed: 27 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -13779,7 +13779,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 11, 16.3], [0, -5, 15.3]], length: 200.6, beam: 23.8, draft: 6.3, superstructure: 1.2 },
+      funnels: [[0, 11, 16.3], [0, -5, 15.3]], length: 200.6, beam: 20.2, draft: 6.3, superstructure: 1.2 },
     hp: 27500,
     // Thirty-five knots off a hundred and fifty thousand horsepower.
     maxSpeed: 35 * KNOTS,
@@ -14141,7 +14141,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 3, 19.8]], length: 200.6, beam: 22.7, draft: 6.0, superstructure: 1.2 },
+      funnels: [[0, 3, 19.8]], length: 200.6, beam: 20.2, draft: 6.0, superstructure: 1.2 },
     hp: 31000,
     maxSpeed: 34.9 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -16073,7 +16073,7 @@ export const SHIP_CLASSES = {
       // or a torpedo.
       types: { fighter: 'zero', dive: 'b5n', torpedo: 'b5n' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 215.5, dive: 184.8, torpedo: 184.8 },
+      runOut: { fighter: 215.8, dive: 184.8, torpedo: 184.8 },
       runHeight: { fighter: 19.0, dive: 15.9, torpedo: 15.9 },
       rearm: 48, torpDamage: 9000, torpSpeed: 42 * KNOTS, torpRange: 3000,
       floodChance: 0.27, hp: 1100, dropSpread: 0.05,
@@ -16233,7 +16233,7 @@ export const SHIP_CLASSES = {
       types: { fighter: 'zero', dive: 'val', torpedo: 'b5n' },
       // Where her deck run hands each of her types over to the air, off the
       // integrated launch from her own deck (see carrier.js).
-      runOut: { fighter: 269.1, dive: 238.5, torpedo: 232.5 },
+      runOut: { fighter: 269.9, dive: 238.5, torpedo: 232.5 },
       runHeight: { fighter: 18.4, dive: 16.0, torpedo: 15.0 },
       rearm: 40, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1200, dropSpread: 0.05,
@@ -16797,7 +16797,7 @@ export const SHIP_CLASSES = {
       // Where her deck run leaves each of her three types, off the integrated
       // launch the model on her deck flies.
       // A Zero is off and away well ahead of a Kate with a fish under her.
-      runOut: { fighter: 286, dive: 277, torpedo: 248 },
+      runOut: { fighter: 284.7, dive: 277, torpedo: 248 },
       runHeight: { fighter: 20.6, dive: 20.1, torpedo: 17.0 },
       rearm: 40, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1300, dropSpread: 0.05,
@@ -16887,12 +16887,12 @@ export const SHIP_CLASSES = {
     // her own side, in the narrow arc of her ports; their arcs, and where her
     // own structure masks them, surveyed off her model.
     turrets: [
-      { id: 0, name: 'CS1', x: -12.007, z: -70.434, angle: -1.56, arc: 0.02, rest: -1.5638, guns: 1, my: 6.59, piece: 'main' },
-      { id: 1, name: 'CS2', x: -11.308, z: -79.797, angle: -1.55, arc: 1.0, rest: -1.5723, guns: 1, my: 6.59, piece: 'main' },
-      { id: 2, name: 'CS3', x: -10.006, z: -87.047, angle: -1.58, arc: 0.02, rest: -1.5791, guns: 1, my: 6.59, piece: 'main' },
-      { id: 3, name: 'CP1', x: 12.007, z: -70.395, angle: 1.57, arc: 0.02, rest: 1.5687, guns: 1, my: 6.59, piece: 'main' },
-      { id: 4, name: 'CP2', x: 11.308, z: -79.757, angle: 1.54, arc: 1.0, rest: 1.5806, guns: 1, my: 6.59, piece: 'main' },
-      { id: 5, name: 'CP3', x: 10.006, z: -87.126, angle: 1.57, arc: 0.02, rest: 1.565, guns: 1, my: 6.59, piece: 'main' },
+      { id: 0, name: 'CS1', x: -11.734, z: -70.434, angle: -1.56, arc: 0.02, rest: -1.5638, guns: 1, my: 6.59, piece: 'main' },
+      { id: 1, name: 'CS2', x: -11.073, z: -79.797, angle: -1.55, arc: 1.0, rest: -1.5723, guns: 1, my: 6.59, piece: 'main' },
+      { id: 2, name: 'CS3', x: -9.835, z: -87.047, angle: -1.58, arc: 0.02, rest: -1.5791, guns: 1, my: 6.59, piece: 'main' },
+      { id: 3, name: 'CP1', x: 11.734, z: -70.395, angle: 1.57, arc: 0.02, rest: 1.5687, guns: 1, my: 6.59, piece: 'main' },
+      { id: 4, name: 'CP2', x: 11.073, z: -79.757, angle: 1.54, arc: 1.0, rest: 1.5806, guns: 1, my: 6.59, piece: 'main' },
+      { id: 5, name: 'CP3', x: 9.835, z: -87.126, angle: 1.57, arc: 0.02, rest: 1.565, guns: 1, my: 6.59, piece: 'main' },
     ],
     gun: {
       name: '20 cm/50 3rd Year Type No.1', role: 'surface',
@@ -16980,8 +16980,8 @@ export const SHIP_CLASSES = {
       // What she flew in 1941 and 1942: the Zero, the Val with her 250 kg
       // bomb, and the Kate with a fish under her.
       types: { fighter: 'zero', dive: 'val', torpedo: 'b5n' },
-      runOut: { fighter: 293.4, dive: 260.5, torpedo: 253.8 },
-      runHeight: { fighter: 26.9, dive: 24.4, torpedo: 23.4 },
+      runOut: { fighter: 294.5, dive: 255.5, torpedo: 253.8 },
+      runHeight: { fighter: 26.9, dive: 24.2, torpedo: 23.4 },
       rearm: 42, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1200, dropSpread: 0.05,
       // A Val's 250 kg Type 99 No. 25, from a seventy-degree dive.
@@ -17131,7 +17131,7 @@ export const SHIP_CLASSES = {
       types: { fighter: 'zero', dive: 'suisei', torpedo: 'tenzan' },
       // Where her deck run hands each of her types over to the air, off the
       // integrated launch from her own deck (see carrier.js).
-      runOut: { fighter: 298.5, dive: 289.0, torpedo: 273.5 },
+      runOut: { fighter: 299.5, dive: 289.0, torpedo: 273.5 },
       runHeight: { fighter: 16.8, dive: 16.2, torpedo: 14.4 },
       rearm: 42, torpDamage: 9800, torpSpeed: 29 * KNOTS, torpRange: 3000,
       floodChance: 0.28, hp: 1350, dropSpread: 0.05,
@@ -17360,7 +17360,7 @@ export const SHIP_CLASSES = {
       // launch the model on her deck flies: off the round-up, through the sag
       // the bow leaves under her, and climbing away. A Zero is off and away
       // well ahead of a B5N with a fish under her.
-      runOut: { fighter: 296, dive: 286.5, torpedo: 256.8 },
+      runOut: { fighter: 297, dive: 286.5, torpedo: 256.8 },
       runHeight: { fighter: 20.3, dive: 19.7, torpedo: 16.7 },
       rearm: 40, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1300, dropSpread: 0.05,
@@ -18417,8 +18417,8 @@ export const SHIP_CLASSES = {
       touchdown: { z: -112, y: 16.9 },
       // Her air group at the Coral Sea: Wildcats, Dauntlesses and Devastators.
       types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'devastator' },
-      runOut: { fighter: 300, dive: 282.3, torpedo: 257.8 },
-      runHeight: { fighter: 22.4, dive: 20.3, torpedo: 17 },
+      runOut: { fighter: 300, dive: 265.5, torpedo: 257.8 },
+      runHeight: { fighter: 22.4, dive: 18.5, torpedo: 17 },
       rearm: 44, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1300, dropSpread: 0.05,
       bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
@@ -18633,8 +18633,8 @@ export const SHIP_CLASSES = {
         // Where her run leaves each of them in turn, and how high, measured
         // off the integrated launch the deck on her flies, from where each
         // starts her run (see hornet.js DECKLOAD).
-        runOut: [326.1, 322.8, 318.1, 317.1, 301.6, 303.3, 296.6, 292.1, 275.8, 279.3, 270.6, 270.8, 271.5, 271.2, 272.2, 272],
-        runHeight: [15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 16.3, 17, 16.8, 17.6, 17.4],
+        runOut: [325.6, 334.6, 325.6, 323.6, 320.6, 310.6, 305.6, 299.6, 292.6, 285.6, 276.6, 270.6, 270.8, 271, 271.9, 272.2],
+        runHeight: [15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 16.4, 16.7, 17.3, 17.5],
       },
     },
     datasheet: {
@@ -19487,7 +19487,8 @@ export const SHIP_CLASSES = {
     // She is drawn from the owner's model of her (see vehicles.js) -- "US
     // Marine Landing Craft Utility" by LM3D, under Creative Commons
     // Attribution 4.0, credited on the Credits screen -- at twenty-two
-    // metres overall.
+    // metres overall and, the model being far too broad for that, 6.4 across: an
+    // LCM(8)'s size (build/prepare-vehicles.mjs).
     id: 'lcm',
     name: 'Landing Craft Mechanized',
     fullName: 'Landing Craft Mechanized (LCM)',
@@ -19496,7 +19497,7 @@ export const SHIP_CLASSES = {
     typeName: 'Landing Craft',
     nation: 'usa',
     blurb: 'Two tanks nose to tail, and as many men as her well will hold round them. Run her up the beach, the ramp drops, and her load goes ashore. No guns, and no going back.',
-    hull: { funnels: [[3.6, -7.0, 6.0]], length: 22, beam: 9.5, draft: 1.6, superstructure: 0.5, heavePeriod: 2.6 },
+    hull: { funnels: [[2.457, -7.0, 6.0]], length: 22, beam: 6.4, draft: 1.6, superstructure: 0.5, heavePeriod: 2.6 },
     hp: 2600,
     maxSpeed: 9 * KNOTS,
     reverseSpeed: 4 * KNOTS,
@@ -19535,8 +19536,8 @@ export const SHIP_CLASSES = {
     // What she is for: tanks in her well, loaded on the order-of-battle
     // chart (see tankRoom in batteries.js), standing at [across, along] in
     // metres of her frame on her well deck `deck` metres up it. Her well is
-    // eighteen metres from her stern plate to her ramp and five and a half
-    // across between her side and her deckhouse, which is room for two
+    // eighteen metres from her stern plate to her ramp and three and
+    // three-quarters across between her side and her deckhouse, which is room for two
     // Shermans nose to tail with a little to spare -- the front one first
     // off. And as many soldiers as her captain embarks in the yard, standing
     // in what is left of it (`well`: the open floor of it as rectangles
@@ -19545,8 +19546,8 @@ export const SHIP_CLASSES = {
       troops: 150,
       adjustable: true,
       ready: false,
-      vehicles: { tons: 60, deck: 1.0, slots: [[-0.2, 3.6], [-0.9, -3.4]] },
-      well: { deck: 1.04, areas: [[-3.0, 2.0, -10.2, 3.4], [-2.3, 2.3, 3.4, 7.1]] },
+      vehicles: { tons: 60, deck: 1.0, slots: [[0.15, 3.6], [-0.445, -3.4]] },
+      well: { deck: 1.04, areas: [[-2.094, 1.375, -10.2, 3.4], [-1.635, 1.585, 3.4, 7.1]] },
     },
     planes: null,
     datasheet: {
@@ -23195,7 +23196,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,29,19],[0,-9,19]], length: 199, beam: 20.7, draft: 6.9, superstructure: 1.2 },
+      funnels: [[0,29,19],[0,-9,19]], length: 199, beam: 18.7, draft: 6.9, superstructure: 1.2 },
     hp: 30000,
     maxSpeed: 33.5 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -23779,7 +23780,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0,-15,13]], length: 166, beam: 22.6, draft: 7, superstructure: 1.15 },
+      funnels: [[0,-15,13]], length: 166, beam: 26.9, draft: 7, superstructure: 1.15 },
     hp: 52000,
     maxSpeed: 21.5 * KNOTS,
     reverseSpeed: 6 * KNOTS,
@@ -23812,18 +23813,18 @@ Object.assign(SHIP_CLASSES, {
       name: "138.6 mm/55 Model 1910", role: 'surface', elev: { min: -0.087, max: 0.26 }, caliber: 138, reload: 7, traverse: 0.25, range: 14000, sigma: 1.6, shells: shells(138, 2400, 1900, 120, 830, 0.09), piece: 'sec',
       reach: 2.54,
       mounts: [
-        { x: 8.846, z: 8.501, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.53 },
-        { x: -8.697, z: 8.501, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.64 },
-        { x: 8.846, z: 2.82, angle: 1.57, arc: 1.8, rest: 0.0013, guns: 1, my: 6.83 },
-        { x: -8.844, z: 2.82, angle: -1.57, arc: 1.8, rest: 0.007, guns: 1, my: 6.83 },
-        { x: 8.853, z: -1.727, angle: 1.57, arc: 1.8, rest: 0.0305, guns: 1, my: 7.57 },
-        { x: -8.862, z: -1.727, angle: -1.57, arc: 1.8, rest: 0.0229, guns: 1, my: 7.57 },
-        { x: 8.734, z: -16.173, angle: 1.57, arc: 1.8, rest: 3.1267, guns: 1, my: 7.59 },
-        { x: -8.737, z: -16.173, angle: -1.57, arc: 1.8, rest: -3.1398, guns: 1, my: 7.59 },
-        { x: 8.846, z: -20.71, angle: 1.57, arc: 1.8, rest: 3.1396, guns: 1, my: 6.83 },
-        { x: -8.844, z: -20.71, angle: -1.57, arc: 1.8, rest: -3.1386, guns: 1, my: 6.83 },
-        { x: 9.057, z: -26.209, angle: 1.57, arc: 1.8, rest: 0.9686, guns: 1, my: 4.76 },
-        { x: -9.06, z: -26.209, angle: -1.57, arc: 1.8, rest: -1.2106, guns: 1, my: 4.76 },
+        { x: 9.93, z: 8.501, angle: 1.57, arc: 1.8, rest: 1.57, guns: 1, my: 6.53 },
+        { x: -9.781, z: 8.501, angle: -1.57, arc: 1.8, rest: -1.57, guns: 1, my: 6.64 },
+        { x: 9.93, z: 2.82, angle: 1.57, arc: 1.8, rest: 0.0013, guns: 1, my: 6.83 },
+        { x: -9.928, z: 2.82, angle: -1.57, arc: 1.8, rest: 0.007, guns: 1, my: 6.83 },
+        { x: 9.937, z: -1.727, angle: 1.57, arc: 1.8, rest: 0.0305, guns: 1, my: 7.57 },
+        { x: -9.946, z: -1.727, angle: -1.57, arc: 1.8, rest: 0.0229, guns: 1, my: 7.57 },
+        { x: 9.818, z: -16.173, angle: 1.57, arc: 1.8, rest: 3.1267, guns: 1, my: 7.59 },
+        { x: -9.821, z: -16.173, angle: -1.57, arc: 1.8, rest: -3.1398, guns: 1, my: 7.59 },
+        { x: 9.93, z: -20.71, angle: 1.57, arc: 1.8, rest: 3.1396, guns: 1, my: 6.83 },
+        { x: -9.928, z: -20.71, angle: -1.57, arc: 1.8, rest: -3.1386, guns: 1, my: 6.83 },
+        { x: 10.141, z: -26.209, angle: 1.57, arc: 1.8, rest: 0.9686, guns: 1, my: 4.76 },
+        { x: -10.144, z: -26.209, angle: -1.57, arc: 1.8, rest: -1.2106, guns: 1, my: 4.76 },
       ],
     },
     aa: {
@@ -23839,26 +23840,26 @@ Object.assign(SHIP_CLASSES, {
         // Her twelve twin 37 mm along her decks.
         { name: "37 mm/50 Model 1933 twin", caliber: 37, role: 'aa', reload: 0.8, range: 3000, elev: { min: -0.17, max: 1.48 }, piece: 'aa2',
           mounts: [
-          { x: 8.489, z: 19.145, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 6.43 },
-          { x: -8.067, z: 19.145, angle: -1.57, arc: 1.8, rest: -1.5873, guns: 2, my: 7.01 },
-          { x: 5.735, z: 13.621, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 7.98 },
-          { x: -5.746, z: 13.621, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 7.98 },
-          { x: 9.306, z: -6.164, angle: 1.57, arc: 1.8, rest: 1.5667, guns: 2, my: 9.24 },
-          { x: -9.306, z: -6.164, angle: -1.57, arc: 1.8, rest: -1.5734, guns: 2, my: 9.24 },
-          { x: 9.306, z: -11.773, angle: 1.57, arc: 1.8, rest: 1.5645, guns: 2, my: 9.24 },
-          { x: -9.306, z: -11.773, angle: -1.57, arc: 1.8, rest: -1.5659, guns: 2, my: 9.24 },
+          { x: 9.42, z: 19.145, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 6.43 },
+          { x: -8.998, z: 19.145, angle: -1.57, arc: 1.8, rest: -1.5873, guns: 2, my: 7.01 },
+          { x: 5.871, z: 13.621, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 7.98 },
+          { x: -5.882, z: 13.621, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 7.98 },
+          { x: 10.682, z: -6.164, angle: 1.57, arc: 1.8, rest: 1.5667, guns: 2, my: 9.24 },
+          { x: -10.682, z: -6.164, angle: -1.57, arc: 1.8, rest: -1.5734, guns: 2, my: 9.24 },
+          { x: 10.682, z: -11.773, angle: 1.57, arc: 1.8, rest: 1.5645, guns: 2, my: 9.24 },
+          { x: -10.682, z: -11.773, angle: -1.57, arc: 1.8, rest: -1.5659, guns: 2, my: 9.24 },
           { x: 4.02, z: -31.61, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 7.84 },
           { x: -3.957, z: -31.61, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 7.84 },
-          { x: 8.893, z: -34.615, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 6.43 },
-          { x: -8.395, z: -34.615, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 6.18 },
+          { x: 9.824, z: -34.615, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 6.43 },
+          { x: -9.326, z: -34.615, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 6.18 },
           ] },
         // And her four quadruple 13.2 mm Hotchkiss about her tower.
         { name: "13.2 mm Hotchkiss quad", caliber: 13, role: 'aa', reload: 0.1, range: 1500, elev: { min: -0.17, max: 1.48 }, piece: 'aa3',
           mounts: [
-          { x: 5.479, z: 1.402, angle: 1.57, arc: 1.8, rest: 2.7995, guns: 4, my: 12.13 },
-          { x: -5.486, z: 1.402, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 12.13 },
-          { x: 4.61, z: -12.677, angle: 1.57, arc: 1.8, rest: 1.3592, guns: 4, my: 14.49 },
-          { x: -4.618, z: -12.677, angle: -1.57, arc: 1.8, rest: -1.7602, guns: 4, my: 14.49 },
+          { x: 5.582, z: 1.402, angle: 1.57, arc: 1.8, rest: 2.7995, guns: 4, my: 12.13 },
+          { x: -5.589, z: 1.402, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 12.13 },
+          { x: 4.613, z: -12.677, angle: 1.57, arc: 1.8, rest: 1.3592, guns: 4, my: 14.49 },
+          { x: -4.621, z: -12.677, angle: -1.57, arc: 1.8, rest: -1.7602, guns: 4, my: 14.49 },
           ] },
       ],
     },

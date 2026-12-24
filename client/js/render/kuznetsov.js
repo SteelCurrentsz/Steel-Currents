@@ -67,6 +67,9 @@ const SHIP = supercarrier({
   // Her forward lift (abreast her island's forward end) for a launch, her
   // after one for a recovery.
   prefer: { launch: [1, 0], heloLaunch: [0, 1], recover: [0, 1], heloRecover: [0, 1] },
+  // A Su-33 is 21.2 m long: she stands aslant on her after lift, the longer of
+  // the two, and goes in and out of her hangar nose first, as the MiG does.
+  long: { su33: { yaw: 0.55, lifts: [0, 1] }, mig29k: { yaw: 0 } },
   kinds: ['su33', 'mig29k', 'su25', 'ka27', 'ka52'],
   kindOf: { fighter: 'su33', dive: 'su25', torpedo: 'ka27' },
 });

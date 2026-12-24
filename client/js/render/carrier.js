@@ -31,7 +31,9 @@ import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
-import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair, d373, ln401, pl7, re2001, re2001g } from './planekit.js';
+import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, bf109, ju87c, ju87d } from './planekit.js';
+import { BF109 } from './bf109Model.js';
+import { JU87 } from './ju87Model.js';
 import { ZERO } from './zeroModel.js';
 import { KIT, kitLoadFor } from './kitPlane.js';
 import { SUISEI } from './suiseiModel.js';
@@ -54,6 +56,15 @@ function kit(build, kind, spread, folded, loads = null) {
   };
 }
 
+/** How long each type is, tail to nose, as [z of her tail, z of her nose] with her wings folded: a test measures them. */
+const ENDS = {
+  hellcat: [-5.59, 4.42], dauntless: [-5.75, 4.17], devastator: [-5.81, 4.77], corsair: [-5.31, 4.63],
+  zero: [-4.71, 4.30], val: [-5.37, 4.64], suisei: [-6.04, 4.02], bf109: [-4.75, 3.65], ju87: [-6.32, 5.18],
+  avenger: [-6.10, 6.16], wildcat: [-4.31, 4.57], seafire: [-4.54, 4.54], firefly: [-5.73, 5.73],
+  b5n: [-5.11, 5.05], tenzan: [-5.34, 5.34], a5m: [-3.82, 3.82], b4y: [-5.11, 5.09], d373: [-3.68, 3.68],
+  ln401: [-4.82, 4.82], pl7: [-7.15, 5.80], re2001: [-4.21, 4.21],
+};
+
 /**
  * Each type she can fly, as it is built: half its span spread and folded,
  * whether it folds, and where its exhaust is (off its own model, once the
@@ -65,18 +76,22 @@ const TYPES = {
   devastator: { spread: 7.62, folded: 4.1, build: (g, x, y, z, ry, f, o) => tbd(g, x, y, z, ry, f, false, o), exhaust: () => DEVASTATOR && DEVASTATOR.exhaust },
   // The Illustrious's Corsair, off the owner's model: her outer panels fold
   // up over her. Her exhausts are the stubs down either side under her cowling.
-  corsair: { spread: 6.25, folded: 3.4, build: (g, x, y, z, ry, f, o) => corsair(g, x, y, z, ry, f, o), exhaust: () => CORSAIR && CORSAIR.exhaust },
-  // The Zero, whose wingtips fold, and the Val and the Suisei, which do not
+  corsair: { spread: 6.25, folded: 3.23, build: (g, x, y, z, ry, f, o) => corsair(g, x, y, z, ry, f, o), exhaust: () => CORSAIR && CORSAIR.exhaust },
+  // The Zero and the Val, whose wingtips fold, and the Suisei, which does not
   // fold at all. The Val's exhausts are the stubs either side of her cowling.
   zero: { spread: 6.0, folded: 5.5, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
-  val: { spread: 7.18, folded: 7.18, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, false, o), exhaust: () => VAL && VAL.exhaust },
+  val: { spread: 7.18, folded: 5.45, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, f, o), exhaust: () => VAL && VAL.exhaust },
   suisei: { spread: 5.75, folded: 5.75, build: (g, x, y, z, ry, f, o) => suisei(g, x, y, z, ry, false, o), exhaust: () => SUISEI && SUISEI.exhaust },
+  // The Graf Zeppelin's: the Bf 109T, and the Stuka in both her forms.
+  bf109: { spread: 5.54, folded: 2.47, build: (g, x, y, z, ry, f, o) => bf109(g, x, y, z, ry, f, o), exhaust: () => BF109 && BF109.exhaust },
+  ju87c: { spread: 6.9, folded: 2.52, ends: 'ju87', build: (g, x, y, z, ry, f, o) => ju87c(g, x, y, z, ry, f, o), exhaust: () => JU87 && JU87.exhaust },
+  ju87d: { spread: 6.9, folded: 2.52, ends: 'ju87', build: (g, x, y, z, ry, f, o) => ju87d(g, x, y, z, ry, f, o), exhaust: () => JU87 && JU87.exhaust },
   // And the machines made with the kit in Blender (kitPlane.js). One with a
   // choice of loads is ranged with the one her flight went out with.
   avenger: { ...kit(tbf, 'avenger', 8.25, 3.2), build: (g, x, y, z, ry, f, o) => tbf(g, x, y, z, ry, f, false, o) },
   wildcat: kit(wildcat, 'wildcat', 5.8, 2.4),
   seafire: kit(seafire, 'seafire', 5.62, 2.7),
-  firefly: kit(firefly, 'firefly', 6.8, 2.6, ['bombs', 'rockets']),
+  firefly: kit(firefly, 'firefly', 6.8, 3.27, ['bombs', 'rockets']),
   b5n: kit(b5n, 'b5n', 7.77, 3.55, ['torpedo', 'bombs']),
   tenzan: kit(tenzan, 'tenzan', 7.45, 3.77, ['torpedo', 'bombs']),
   a5m: kit(a5m, 'a5m', 5.5, 5.5),
@@ -87,6 +102,23 @@ const TYPES = {
   re2001: kit(re2001, 're2001', 5.5, 5.5),
   re2001g: kit(re2001g, 're2001', 5.5, 5.5, ['bombs', 'torpedo']),
 };
+TYPES.re2001g.ends = 're2001';
+for (const [k, T] of Object.entries(TYPES)) [T.tail, T.nose] = ENDS[T.ends || k];
+
+/** Room left round an aeroplane on a lift, in metres. */
+const CLEAR = 0.06;
+/**
+ * Whether one of type `T`, folded, goes down lift `l` inside its edge: 'on' as
+ * she taxies, 'across' turned square to that, or null.
+ */
+export function liftFit(T, l) {
+  const long = (T.nose - T.tail) / 2 + CLEAR, wide = T.folded + CLEAR;
+  if (wide <= l.hw && long <= l.hd) return 'on';
+  if (long <= l.hw && wide <= l.hd) return 'across';
+  return null;
+}
+/** The types, for the tests: how big each is folded and which lift takes her. */
+export { TYPES as DECK_TYPES };
 
 /**
  * A carrier. `id` her class; `data` her hull data module; `lifts` her lifts,
@@ -334,7 +366,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       // A deck-edge lift runs on rails up the outside of her hull.
       if (l.x) for (const dz of [-l.hd + 1.0, l.hd - 1.0]) box(lift, M.steel, 0.5, 0.5, 0.5, -Math.sign(l.x) * (l.hw - 0.3), -0.3, dz);
       mergeStatic(lift);
-      return { group: lift, phase: i / LIFTS.length, edge: !!l.x, top, drop: top - HANGAR };
+      return { group: lift, phase: i / LIFTS.length, edge: !!l.x, top, drop: top - HANGAR, z: l.z, hw: l.hw, hd: l.hd, ch: l.ch };
     });
   }
   function hangarHalf(z, y0, y1) {
@@ -551,12 +583,16 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     };
     const N = 56;
     const [z0, z1] = CIT.z;
+    // `turns`: heights her side turns at between the belt's top and its foot
+    // (build/true-beam.mjs), which a plate straight across would stand out through.
+    const ROWS = [CIT.top, ...(CIT.turns || []), CIT.foot];
     const belt = strip();
     for (let i = 0; i < N; i++) {
       const za = z0 + ((z1 - z0) * i) / N, zb = z0 + ((z1 - z0) * (i + 1)) / N;
-      for (const sgn of [-1, 1]) {
-        belt.quad([sgn * at(za, CIT.top, 0.8), CIT.top, za], [sgn * at(za, CIT.foot, 0.8), CIT.foot, za],
-          [sgn * at(zb, CIT.foot, 0.8), CIT.foot, zb], [sgn * at(zb, CIT.top, 0.8), CIT.top, zb], [-sgn, 0, 0]);
+      for (const sgn of [-1, 1]) for (let j = 1; j < ROWS.length; j++) {
+        const t = ROWS[j - 1], f = ROWS[j];
+        belt.quad([sgn * at(za, t, 0.8), t, za], [sgn * at(za, f, 0.8), f, za],
+          [sgn * at(zb, f, 0.8), f, zb], [sgn * at(zb, t, 0.8), t, zb], [-sgn, 0, 0]);
       }
     }
     inside(belt.mesh(g, M.armour));
@@ -617,22 +653,50 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   const ON = 0.04;
   // Her deck's rise forward at a station, as an angle (none on a flat one).
   const slope = (z) => (PRO ? Math.atan2(deckAt(z + 1) - deckAt(z - 1), 2) : 0);
-  // The lift that works her aeroplanes: the after one on her centreline.
-  const workLift = (lifts) => { for (let i = lifts.length - 1; i >= 0; i--) if (!lifts[i].edge) return lifts[i]; return lifts[lifts.length - 1]; };
-  function below(deck, p, aft) {
+  /**
+   * The lift that works each of her aeroplanes, and how she stands on it: the
+   * aftmost on her centreline that she fits, straight if any will take her so
+   * and turned across it if not. A Val was struck down by the Akagi's midships
+   * lift, being too long for the after one.
+   */
+  const WORKS = {};
+  const FAR = 60;
+  for (const [role, kind] of Object.entries(KINDS)) {
+    const T = TYPES[kind] || TYPES.avenger;
+    const order = LIFTS.map((l, i) => i).filter((i) => !LIFTS[i].x).reverse();
+    const aft = order.length ? order[0] : LIFTS.length - 1;
+    const near = order.find((i) => i === aft && liftFit(T, LIFTS[i]))
+      ?? order.find((i) => liftFit(T, LIFTS[i]) === 'on') ?? order.find((i) => liftFit(T, LIFTS[i])) ?? aft;
+    const across = liftFit(T, LIFTS[near]) === 'across';
+    const mid = (T.nose + T.tail) / 2, home = LIFTS[near].z - mid;
+    // Off a lift well up the deck she comes up nose aft, taxies down to her
+    // spot and turns about on it, and her spot is no further off than FAR.
+    const spot = Math.max(SPOT, home - FAR), back = home - spot > 30;
+    WORKS[role] = { lift: near, yaw: across ? Math.PI / 2 : 0, mid, spot, back };
+  }
+  const spotOf = (role) => (WORKS[role] ? WORKS[role].spot : SPOT);
+  const workOf = (deck) => {
+    const w = WORKS[deck.plane && deck.plane.role] || WORKS.torpedo || Object.values(WORKS)[0];
+    return { ...w, lift: deck.lifts[w.lift] };
+  };
+  /** Where she stands on a lift: her middle on its middle, whichever way she is turned. */
+  const stand = (w, yaw) => [w.lift.group.position.x - w.mid * Math.sin(yaw), w.lift.group.position.z - w.mid * Math.cos(yaw)];
+  function below(deck, p, w = workOf(deck)) {
     if (deck.owner && p.parent !== deck.owner) return;
-    p.position.set(aft.group.position.x, HANGAR + ON, aft.group.position.z - 0.4);
-    p.rotation.set(0, 0.08, 0);
+    const [x, z] = stand(w, w.yaw);
+    p.position.set(x, HANGAR + ON, z);
+    p.rotation.set(0, w.yaw, 0);
   }
   /**
    * Her deck cycle, as the Hornet's (see hornet.js stepDeck): her lifts on
-   * their idle rounds, and a launch -- up the after lift, taxi to the spot,
-   * run up and fly off -- or a recovery when one is called for.
+   * their idle rounds, and a launch -- up the lift that takes her, taxi to
+   * the spot, run up and fly off -- or a recovery when one is called for.
    */
   function stepDeck(deck, t) {
     if (!deck) return;
     const { lifts, plane } = deck;
-    const aft = workLift(lifts);
+    const work = plane ? workOf(deck) : null;
+    const aft = work && work.lift;
     const pr = deck.profile;
     const FLOWN = pr ? pr.rows.length * pr.dt : 12;
     const LAUNCH = ROLL + FLOWN;
@@ -643,7 +707,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     deck.lastT = t;
     const ranging = run >= 0 && run < LAUNCH + 2;
     const FLUSH = 1.4;
-    deck.flush = clamp((deck.flush ?? 0) + (ranging ? dt / FLUSH : -dt / FLUSH), 0, 1);
+    deck.flush = clamp((deck.flush ?? 0) + (ranging || deck.landAt != null ? dt / FLUSH : -dt / FLUSH), 0, 1);
     const PERIOD = 42;
     const working = (run >= 0 && run < LAUNCH) || deck.landAt != null;
     for (const l of lifts) {
@@ -661,7 +725,11 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     if (!plane) return;
     const p = plane.group;
     if (deck.owner && p.parent !== deck.owner) return;
-    const AFT_Z = aft.group.position.z;
+    // Where she stands on it, and where that is up the deck once she is straight.
+    const upYaw = work.yaw || (work.back ? Math.PI : 0);
+    const [LX, LZ] = stand(work, upYaw);
+    const spot = work.spot, up = work.back ? 3.0 : UP, taxied = work.back ? 8.2 : TAXIED;
+    const HOME = stand(work, 0)[1];
     const wings = (out) => {
       const u = clamp(+out, 0, 1);
       if (plane.fold) { plane.fold(1 - u); return; }
@@ -676,25 +744,28 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       for (const h of plane.props || []) h.rotation.z += (Math.ceil(h.rotation.z / (Math.PI * 2) - 1e-6) * Math.PI * 2 - h.rotation.z) * share;
     };
     if (deck.landAt != null) {
-      const at = recoveryAt(t - deck.landAt, landZ(), AFT_Z - 0.4);
+      const at = recoveryAt(t - deck.landAt, landZ(), HOME);
       if (!at.done) {
         p.visible = true;
         wings(at.wings);
         const ly = aft.top - aft.drop * at.lift;
         aft.group.position.y = ly;
-        p.position.set(0, (at.lift > 0 ? ly : deckAt(at.z)) + ON, at.z);
-        p.rotation.set(at.lift > 0 ? 0 : -slope(at.z), 0, 0);
+        // Turned across the lift over the last of the way to it, her wings in by then.
+        const q = work.yaw * (at.lift > 0 ? 1 : ease(1 - (HOME - at.z) / 9));
+        const [qx, qz] = stand(work, q);
+        p.position.set(q ? qx : 0, (at.lift > 0 ? ly : deckAt(at.z)) + ON, q ? qz + (at.z - HOME) : at.z);
+        p.rotation.set(at.lift > 0 ? 0 : -slope(at.z), q, 0);
         if (at.lift > 0) stopProps(Math.min(1, at.lift * 4)); else turnProps(at.turning);
         return;
       }
       deck.landAt = null;
       deck.stowed = true;
       p.visible = false;
-      below(deck, p, aft);
+      below(deck, p, work);
       return;
     }
     if (run < 0 || deck.airborne) {
-      if (deck.stowed || deck.airborne) { p.visible = false; below(deck, p, aft); }
+      if (deck.stowed || deck.airborne) { p.visible = false; below(deck, p, work); }
       return;
     }
     if (run >= LAUNCH) {
@@ -702,49 +773,53 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       deck.airborne = true;
       p.visible = false;
       if (plane.gear) plane.gear(1);
-      below(deck, p, aft);
+      below(deck, p, work);
       return;
     }
     p.visible = true;
     let power = 0, speed = 0;
-    if (run < UP) {
+    if (run < up) {
       if (plane.gear) plane.gear(0);
-      const u = ease(run / UP);
+      const u = ease(run / up);
       aft.group.position.y = aft.top - aft.drop * (1 - u);
       // Folded all the way up the well, which is no wider than she is folded.
       wings(0);
       if (u < 0.05) stopProps(1);
-      p.position.set(0, aft.group.position.y + ON, AFT_Z - 0.4);
-      p.rotation.set(0, 0.08 * (1 - u), 0);
+      p.position.set(LX, aft.group.position.y + ON, LZ);
+      p.rotation.set(0, upYaw, 0);
     } else if (run < ROLL) {
       aft.group.position.y = aft.top;
       // Spread as she taxies up the deck.
-      wings(clamp((run - UP) / (TAXIED - UP) / 0.75, 0, 1));
+      wings(clamp((run - up) / (taxied - up) / 0.75, 0, 1));
       if (plane.gear) plane.gear(0);
-      if (run < TAXIED) {
-        const u = ease((run - UP) / (TAXIED - UP));
-        const z = AFT_Z - 0.4 + (SPOT - (AFT_Z - 0.4)) * u;
-        p.position.set(0, deckAt(z) + ON, z);
-        p.rotation.set(-slope(z), 0, 0.006 * Math.sin(run * 9));
+      if (run < taxied) {
+        const u = ease((run - up) / (taxied - up));
+        // Turned straight first if she came up across the lift; off a far one,
+        // nose aft all the way down and about at the spot.
+        const q = work.back ? Math.PI * (1 - ease(((run - up) / (taxied - up) - 0.8) / 0.2)) : work.yaw * (1 - ease(u / 0.35));
+        const [qx, qz] = q ? stand(work, q) : [0, HOME];
+        const z = qz + (spot - HOME) * (work.back ? ease((run - up) / (taxied - up) / 0.85) : u);
+        p.position.set(qx, deckAt(z) + ON, z);
+        p.rotation.set(-slope(z), q, 0.006 * Math.sin(run * 9));
         power = 0.22;
       } else {
-        power = 0.3 + 0.7 * Math.min(1, (run - TAXIED) / (ROLL - TAXIED));
-        p.position.set(0, deckAt(SPOT) + ON, SPOT);
-        p.rotation.set(-slope(SPOT) - 0.012 * Math.sin((run - TAXIED) * 22) * power, 0, 0);
+        power = 0.3 + 0.7 * Math.min(1, (run - taxied) / (ROLL - taxied));
+        p.position.set(0, deckAt(spot) + ON, spot);
+        p.rotation.set(-slope(spot) - 0.012 * Math.sin((run - taxied) * 22) * power, 0, 0);
       }
     } else {
       aft.group.position.y = aft.top;
       wings(true);
       power = 1;
       const i = Math.min(pr.rows.length - 1, Math.max(0, Math.round((run - ROLL) / pr.dt)));
-      const [s2, h, th, up] = pr.rows[i];
+      const [s2, h, th, legs] = pr.rows[i];
       speed = rowSpeed(pr, i);
       // On a sloping deck her run climbs it, the deck under her wheels
       // until she lifts off it.
-      p.position.set(0, deckAt(SPOT + s2) + ON + h, SPOT + s2);
-      p.rotation.set(-th - slope(SPOT + s2) * Math.max(0, 1 - h / 1.5), 0, 0);
+      p.position.set(0, deckAt(spot + s2) + ON + h, spot + s2);
+      p.rotation.set(-th - slope(spot + s2) * Math.max(0, 1 - h / 1.5), 0, 0);
       const off = pr.bow >= 0 ? (run - ROLL) - pr.bow : -1;
-      if (plane.gear) plane.gear(up && off > 0 ? Math.min(1, off / 2.6) : 0);
+      if (plane.gear) plane.gear(legs && off > 0 ? Math.min(1, off / 2.6) : 0);
     }
     const START = 1.6;
     const el = t - deck.launchAt;
@@ -788,11 +863,12 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     if (lift === false) g.userData.paintMean = 1;
     else if (typeof lift === 'number') g.userData.paintMean = lift;
     const deck = { lifts, plane, launchAt: null, landAt: null, stowed: true, owner: g, flush: 0, lastT: 0, airborne: false, pending: [], flightId: 0 };
-    deck.profiles = deckProfiles(KINDS, FD_FWD - SPOT);
+    deck.profiles = {};
+    for (const role of Object.keys(KINDS)) deck.profiles[role] = deckProfiles({ [role]: KINDS[role] }, FD_FWD - spotOf(role))[role];
     deck.endPoses = {};
     for (const [role, pr] of Object.entries(deck.profiles)) {
       const end = pr.rows[pr.rows.length - 1];
-      deck.endPoses[role] = { x: 0, y: deckAt(SPOT + end[0]) + end[1] + ON, z: SPOT + end[0], pitch: end[2] };
+      deck.endPoses[role] = { x: 0, y: deckAt(spotOf(role) + end[0]) + end[1] + ON, z: spotOf(role) + end[0], pitch: end[2] };
     }
     deck.profile = deck.profiles.torpedo;
     deck.endPose = deck.endPoses.torpedo;
@@ -816,7 +892,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     g.userData.stow = () => {
       deck.airborne = false; deck.launchAt = null; deck.landAt = null; deck.stowed = true;
       plane.group.visible = false;
-      below(deck, plane.group, workLift(lifts));
+      below(deck, plane.group);
     };
     g.userData.stow();
     dressShip(g);
@@ -847,6 +923,6 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   return {
     CLS, LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, LIFT_DROP, zAt, keelY, shellAt, fdY, surfaceY: surface.surfaceY, seatY: surface.seatY,
     LINES: { loa: LOA, sheer: () => HANGAR, keelY, shellAt, zAt }, MOUNT_SEATS: D.MOUNTS, ISLAND: D.ISLAND,
-    hangarSpots, stepDeck, build, parts, landZ,
+    hangarSpots, stepDeck, build, parts, landZ, WORKS,
   };
 }

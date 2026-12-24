@@ -48,6 +48,7 @@ const HELOS = new Set(['sh60', 'nh90', 'ka27', 'ka52']);
  *   liftDepth          how deep her lifts' slabs are
  *   cats, stroke       her bow catapults, { x, z } where each starts, and its stroke
  *   helo, land         her helicopter spot, and where her jets touch down
+ *   long               the types too long for her doors sideways: `yaw` on the lift, and `lifts`, those they fit
  *   prefer             which of her lifts each evolution would rather have
  *   kinds              the types she flies, and kindOf: which flies each role
  *   railPiece          which of her pieces each missile kind's launcher is drawn by
@@ -896,6 +897,12 @@ export function supercarrier(cfg) {
 
   /** Where an aeroplane stands in her hangar, waiting at the door of lift `l`. */
   const inHangar = (l) => ({ x: l.side * 12.5, z: l.door.z });
+  /**
+   * The types too long for her hangar doors sideways (`cfg.long`): they go
+   * through nose first, and stand on the lift turned `yaw` off her line, which
+   * is how the longest of them comes inside its edges.
+   */
+  const LONG = cfg.long || {};
 
   /**
    * An aeroplane of one of her three types, for the deck to use: taken from
@@ -972,6 +979,9 @@ export function supercarrier(cfg) {
     if (deck.actors) deck.actors = deck.actors.filter((a) => !a.done);
   }
 
+  /** Her airscrews or rotors turned by `a`, and how far they have gone since they were at rest. */
+  const wind = (p, a) => { p.userData.turn(a); p.userData.wound = (p.userData.wound || 0) + a; };
+
   /**
    * One aeroplane's evolution at time `t`. Called twice a frame: first only to
    * say what she wants of her lift (`plan`), and then, with the lift moved, to
@@ -1001,9 +1011,10 @@ export function supercarrier(cfg) {
       return;
     }
     const p = a.m.body;
-    const turn = (rate) => p.userData.turn(rate * deck.dt);
+    const turn = (rate) => wind(p, rate * deck.dt);
     const onLift = () => (mine ? L.y : FD) + ON;
-    const hold = inHangar(l);
+    const long = LONG[a.kind];
+    const hold = long ? { x: l.side * 2, z: l.door.z } : inHangar(l);
     p.userData.gear(0);
     // Her wings are folded below, on the lift and across the deck; spread on her way to the bow.
     if (p.userData.fold) {
@@ -1015,17 +1026,22 @@ export function supercarrier(cfg) {
     p.rotation.set(0, 0, 0);
     a.route ||= routeFor(a, l);
     if (a.plan === 'launch' || a.plan === 'heloLaunch') {
+      // Nose first out of the door, then swung round to the way she stands on the lift.
+      const stand = long ? l.side * long.yaw : 0;
       if (ph.name === 'down') {
         p.position.set(hold.x, HANGAR + ON, hold.z);
+        if (long) p.rotation.y = l.side * Math.PI / 2;
         return;
       }
       if (ph.name === 'out') {
-        const u = ease(ph.u);
+        const u = ease(long ? Math.min(1, ph.u / 0.65) : ph.u);
+        if (long) p.rotation.y = turnTo(l.side * Math.PI / 2, stand, ease(clamp((ph.u - 0.6) / 0.4, 0, 1)));
         p.position.set(hold.x + (l.x - hold.x) * u, onLift(), hold.z + (l.z - hold.z) * u);
         return;
       }
       if (ph.name === 'up') {
         p.position.set(l.x, onLift(), l.z);
+        p.rotation.y = stand;
         return;
       }
       if (ph.name === 'taxi' || ph.name === 'tow') {
@@ -1033,7 +1049,7 @@ export function supercarrier(cfg) {
         p.position.set(w.x, FD + ON, w.z);
         // A jet on her own power, nose down the taxiway; a Seahawk on her
         // tractor, nose forward.
-        p.rotation.y = helo ? 0 : w.yaw;
+        p.rotation.y = helo ? 0 : long ? turnTo(stand, w.yaw, ease(clamp(ph.u / 0.3, 0, 1))) : w.yaw;
         if (ph.u > 0.35) free();
         if (!helo) turn(6);
         return;
@@ -1072,7 +1088,7 @@ export function supercarrier(cfg) {
     }
     // Coming home. Nose aft on an after lift and forward on a forward one, so
     // she goes through the door sideways on her tractor, wings along it.
-    const park = helo ? 0 : (l.z < -60 ? Math.PI : 0);
+    const park = (helo ? 0 : (l.z < -60 ? Math.PI : 0)) + (long ? l.side * long.yaw : 0);
     if (ph.name === 'roll') {
       // Into the wires: a hundred metres from a hundred and thirty knots to
       // nothing in two seconds.
@@ -1092,6 +1108,13 @@ export function supercarrier(cfg) {
       p.position.set(w.x, FD + ON, w.z);
       p.rotation.y = helo ? 0 : ph.u < 0.8 ? w.yaw : turnTo(w.yaw, park, (ph.u - 0.8) / 0.2);
       if (!helo) turn(5);
+      else {
+        // Her rotor walked round to where its blades are clear of the lift's edges and the door.
+        const full = (2 * Math.PI) / Math.abs(p.userData.props[0].userData.rate);
+        a.woundTo ??= [p.userData.wound || 0, Math.ceil((p.userData.wound || 0) / full) * full];
+        const [from, to] = a.woundTo;
+        wind(p, from + (to - from) * ease(ph.u / 0.8) - (p.userData.wound || 0));
+      }
       return;
     }
     if (ph.name === 'down') {
@@ -1100,9 +1123,9 @@ export function supercarrier(cfg) {
       return;
     }
     if (ph.name === 'in') {
-      const u = ease(ph.u);
+      const u = ease(long ? clamp((ph.u - 0.35) / 0.65, 0, 1) : ph.u);
       p.position.set(l.x + (hold.x - l.x) * u, onLift(), l.z + (hold.z - l.z) * u);
-      p.rotation.y = park;
+      p.rotation.y = long ? turnTo(park, -l.side * Math.PI / 2, ease(clamp(ph.u / 0.4, 0, 1))) : park;
       return;
     }
     free();
@@ -1137,7 +1160,8 @@ export function supercarrier(cfg) {
   /** Start an evolution: `plan` is one of PLANS. */
   function begin(deck, t, plan, kind, role, dur) {
     const a = { plan, kind, role, t0: t, dur, m: machine(deck, kind), done: false, lift: null };
-    a.lift = claimLift(deck, PREFER[plan], a);
+    if (a.m.body.userData.wound) wind(a.m.body, -a.m.body.userData.wound);
+    a.lift = claimLift(deck, (LONG[kind] && LONG[kind].lifts) || PREFER[plan], a);
     a.spec = a.lift.spec;
     if (plan === 'launch') a.cat = deck.cat = (deck.cat + 1) % CATS.length;
     deck.actors.push(a);
