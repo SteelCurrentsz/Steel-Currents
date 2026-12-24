@@ -903,14 +903,46 @@ export class Effects {
   }
 
   /**
+   * What a rocket's motor drives back off its launcher as it lights: a gout
+   * of its smoke `w` metres across thrown out along (dx, dy, dz), and the dust
+   * off the ground at `ground`, if it stands on any. `w` 0 for the light alone.
+   */
+  rocketBlast(x, y, z, dx, dy, dz, w = 1, ground = null) {
+    if (!Number.isFinite(x + y + z + dx + dy + dz)) return;
+    this.bursts?.flash(x + dx * 0.4, y + dy * 0.4, z + dz * 0.4, 0.9 + 0.4 * w, { life: 0.08 });
+    if (!(w > 0)) return;
+    this.burstLight(x, y, z, 2.5);
+    const j = () => (Math.random() - 0.5) * 2;
+    this.bursts?.card({
+      kind: 'air', x, y, z, vx: dx * 13 + j(), vy: dy * 9 + j(), vz: dz * 13 + j(), drag: 2.6, w: w * (0.8 + 0.4 * Math.random()),
+      life: 3 + 1.5 * w, from: 0.25, fire: 0, tone: 1, thick: 0.38, rise: 0.5, rot: j() * 3,
+    });
+    if (ground === null) return;
+    this.bursts?.card({
+      kind: 'air', x: x + dx * 2 + j(), y: ground + 0.5, z: z + dz * 2 + j(), vx: dx * 7 + j() * 2, vy: 0.8, vz: dz * 7 + j() * 2, drag: 1.6,
+      w: w * (1.1 + 0.6 * Math.random()), life: 5 + 2 * w, from: 0.3, fire: 0, tone: 1, thick: 0.45, rise: 0.3, flat: 0.6,
+    });
+  }
+
+  /** One of a Hedgehog's spigots: the charge in the bomb's tail going off, on (dx, dy, dz). */
+  spigot(x, y, z, dx, dy, dz) {
+    if (!Number.isFinite(x + y + z)) return;
+    this.bursts?.flash(x, y, z, 0.8, { life: 0.06 });
+    this.bursts?.card({
+      kind: 'air', x, y, z, vx: dx * 5, vy: dy * 5, vz: dz * 5, drag: 3, w: 0.7 + 0.4 * Math.random(), life: 2.6,
+      from: 0.2, fire: 0, tone: 0.5, thick: 0.6, rise: 0.6, rot: Math.random() * 6,
+    });
+  }
+
+  /**
    * A thermite anti-aircraft rocket bursting (the Hyuga's 12 cm): a short
    * hard flash, a little white smoke where the case split, and its pellets
    * thrown on forward along its line, burning, each trailing white smoke.
    */
   thermite(x, y, z, dx, dy, dz, speed = 150) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
-    this.air.puff(x, y, z, 0, 0, 0, { life: 0.16, size: 2.6, grow: 14, burn: 0.99, tone: 0.1 });
-    this.air.puff(x, y, z, dx * 4, dy * 4 + 0.4, dz * 4, { life: 3.2, size: 2.2, grow: 3.2, burn: 0, tone: 0.92 });
+    this.bursts?.flash(x, y, z, 3.2, { life: 0.09 });
+    this.bursts?.card({ kind: 'air', x, y, z, vx: dx * 14, vy: dy * 14, vz: dz * 14, w: 2.6, life: 4, fire: 0.5, tone: 0.9, thick: 0.8 });
     this.thermiteBursts.burst(x, y, z, dx, dy, dz, speed, Math.round(16 * Math.min(1.4, this.intensity)));
   }
 

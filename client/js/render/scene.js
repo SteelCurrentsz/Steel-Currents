@@ -3529,7 +3529,8 @@ export class BattleScene {
     // that is not drawn is a salvo the spotter cannot see.
     this.shells = new Shells(this.scene, 900);
     // And the rockets, which are not shells: fins, a motor and a trail.
-    this.rockets = new Rockets(this.scene, this.effects.trails, 240);
+    this.rockets = new Rockets(this.scene, 240);
+    this.rockets.fire.wind = this.effects.wind || { x: 0, z: 0 };
     // And the guided missiles: a Tomahawk or a Harpoon, its flame and its trail.
     this.missiles = new Missiles(this.scene);
     this.missiles.onSplash = (x, z) => this.effects.splash(x, z, 90);

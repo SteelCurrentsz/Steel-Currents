@@ -80,6 +80,7 @@ import {
 import { MISSILE_SHAPES } from './render/missiles.js';
 import { launchOfKind } from '../../shared/launch.js';
 import { rocketKind } from './render/rockets.js';
+import { rippleAt } from '../../shared/rockets.js';
 import { EventLog } from './eventlog.js';
 
 /** What each missile code is called on the banner. */
@@ -4264,18 +4265,15 @@ export class Battle {
             r.node.updateMatrixWorld(true);
             const p = r.node.getWorldPosition(new THREE.Vector3());
             const back = new THREE.Vector3(0, 0, -1).transformDirection(r.node.matrixWorld);
+            // It starts from where it lay on its rail, and is seen to run up it.
+            this.scene.rockets.origin(p.x, p.y, p.z);
             p.addScaledVector(back, 0.7);
-            fx.blasts.fire(p.x, p.y, p.z, back, 95);
-            for (let k = 0; k < 2; k++) {
-              const s = Math.random() - 0.5;
-              fx.blasts.puff(p.x + back.x * (3 + k * 2) + s * 2, ev.y - 1, p.z + back.z * (3 + k * 2) + s * 2,
-                back.x * 6 + s * 3, 1.5, back.z * 6 + s * 3, 3 + Math.random() * 2, 10, [0.72, 0.66, 0.55], 0.5);
-            }
+            fx.rocketBlast(p.x, p.y, p.z, back.x, back.y, back.z, 1.5, ev.y - 2);
             at.x = p.x; at.y = p.y; at.z = p.z;
-            // The front of the rail, where the rocket's trail begins.
-            const tip = r.node.localToWorld(new THREE.Vector3(0, 0, L.railAhead(r)));
-            this.scene.rockets.origin(tip.x, tip.y, tip.z);
-          } else fx.muzzle(ev.x, ev.y, ev.z, ev.b, 90);
+          } else {
+            const c = Math.cos(ev.el || 0.4);
+            fx.rocketBlast(ev.x, ev.y, ev.z, -Math.sin(ev.b) * c, -Math.sin(ev.el || 0.4), -Math.cos(ev.b) * c, 1.5, ev.y - 2);
+          }
           audio.rocket(at);
           break;
         }
@@ -4968,16 +4966,35 @@ export class Battle {
             const p = view.rbuMounts?.[ev.m]?.getWorldPosition(new THREE.Vector3());
             if (p) { at.x = p.x; at.y = p.y + 1; at.z = p.z; }
           }
-          // A Hedgehog's twenty-four spigots going off together: a cough of
-          // smoke off her forecastle and the bombs arcing away ahead of her,
-          // with no rocket motor to light them up.
-          if (view?.cls?.rbu?.ring) {
-            fx.muzzle(at.x, at.y, at.z, ev.b, 70);
-            audio.gun(76, at, 2);
+          // A Hedgehog's spigots going off in pairs, a tenth of a second between
+          // them: a spit of flame and a cough of smoke at the foot of each bomb
+          // from the charge in its tail, and no motor to light it after that.
+          const R = view?.cls?.rbu;
+          if (R?.ring) {
+            const sb = Math.sin(ev.b), cb = Math.cos(ev.b), up = Math.sin(ev.el || 0.7), out = Math.cos(ev.el || 0.7);
+            for (let j = 0; j < R.tubes / 2; j++) {
+              fx.later(j * R.ripple, () => {
+                const p = view.rbuMounts?.[ev.m]?.getWorldPosition(new THREE.Vector3()) || at;
+                // Four cradles of six across the bed, worked from the front aft.
+                const f = (1 - Math.floor(j / 3)) * 0.35, w = 0.25 + (j % 3) * 0.32;
+                for (const q of [-w, w]) {
+                  const x = p.x + cb * q + sb * f, y = p.y + 0.9, z = p.z - sb * q + cb * f;
+                  this.scene.rockets.origin(x + sb * out * 0.6, y + up * 0.6, z + cb * out * 0.6);
+                  fx.spigot(x, y, z, sb * out, up, cb * out);
+                }
+                if (j % 2 === 0) audio.gun(47, at, 1);
+              });
+            }
             break;
           }
-          fx.muzzle(at.x, at.y, at.z, ev.b, 120);
-          this.scene.rockets.origin(at.x, at.y, at.z);
+          for (let j = 0; j < (R?.tubes || 5); j++) {
+            const c = Math.cos(ev.el || 0.4);
+            fx.later(j * (R?.ripple || 0.2), () => {
+              this.scene.rockets.origin(at.x, at.y, at.z);
+              fx.rocketBlast(at.x, at.y, at.z, -Math.sin(ev.b) * c, -Math.sin(ev.el || 0.4), -Math.cos(ev.b) * c, 1.2);
+              if (j) audio.rocket(at);
+            });
+          }
           audio.rocket(at);
           break;
         }
@@ -4990,26 +5007,23 @@ export class Battle {
           const view = this.scene.shipViews.get(ev.ship);
           const AR = view?.cls?.aaRockets;
           const mount = view?.rocketMounts?.[ev.m];
-          const p = mount?.getWorldPosition(new THREE.Vector3());
-          const at = p ? { x: p.x, y: p.y + 1.1, z: p.z } : { x: ev.x, y: ev.y, z: ev.z };
-          const cu = Math.cos(ev.up || 0.7);
-          const dx = Math.sin(ev.b) * cu, dy = Math.sin(ev.up || 0.7), dz = Math.cos(ev.b) * cu;
-          const reach = AR?.reach || 1;
-          const mx = at.x + dx * reach, my = at.y + dy * reach, mz = at.z + dz * reach;
-          const n = AR?.tubes || 20, gap = AR?.ripple || 0.06;
-          const cal = ev.k === 'up' ? 90 : 70;
-          fx.muzzle(mx, my, mz, ev.b, cal, { x: dx, y: dy, z: dz });
-          audio.rocket(at);
+          const place = () => {
+            const p = mount?.getWorldPosition(new THREE.Vector3());
+            return p ? { x: p.x, y: p.y + 1.1, z: p.z } : { x: ev.x, y: ev.y, z: ev.z };
+          };
+          const cu = Math.cos(ev.up || 0.7), su = Math.sin(ev.up || 0.7);
+          const sb = Math.sin(ev.b), cb = Math.cos(ev.b), dx = sb * cu, dy = su, dz = cb * cu;
+          const reach = AR?.reach || 1, cols = AR?.cols || 4, n = AR?.tubes || 20, pitch = AR?.pitch || 0.2;
           for (let j = 0; j < n; j++) {
-            fx.later(j * gap, () => {
-              this.scene.rockets.origin(mx, my, mz);
-              // The flame out of the tube's mouth and the blast out of its
-              // back: a short hot flash and a puff of white each.
-              fx.air.puff(mx, my, mz, dx * 6, dy * 6, dz * 6, { life: 0.12, size: 0.9, grow: 6, burn: 0.98, tone: 0.1 });
-              fx.air.puff(at.x - dx * reach, at.y - dy * reach, at.z - dz * reach,
-                -dx * 5 + (Math.random() - 0.5) * 2, -dy * 3 + 0.6, -dz * 5 + (Math.random() - 0.5) * 2,
-                { life: 3 + Math.random() * 2, size: 1.4, grow: 3.4, burn: 0.04, tone: 0.82 });
-              if (j % 7 === 3) audio.rocket(at);
+            fx.later(AR ? rippleAt(AR, j) : j * 0.06, () => {
+              // Out of its own tube, the box as it lies now with the ship under
+              // it: the flame out of the back of that tube, and a gout of smoke.
+              const at = place(), h = ((j % cols) - (cols - 1) / 2) * pitch;
+              const v = (Math.floor(j / cols) - (Math.ceil(n / cols) - 1) / 2) * pitch;
+              const x = at.x + cb * h - sb * su * v, y = at.y + cu * v, z = at.z - sb * h - cb * su * v;
+              this.scene.rockets.origin(x + dx * reach, y + dy * reach, z + dz * reach);
+              fx.rocketBlast(x - dx * reach, y - dy * reach, z - dz * reach, -dx, -dy, -dz, j % 3 ? 0 : 0.8);
+              if (j % 5 === 0) audio.rocket(at);
             });
           }
           break;
@@ -5023,8 +5037,8 @@ export class Battle {
         case 'upOpen':
           // The UP's head blown off at the top of its climb and the mine's
           // parachute out of it: a small puff, and the rocket's case falling.
-          fx.air.puff(ev.x, ev.y, ev.z, 0, 0, 0, { life: 0.1, size: 1.2, grow: 5, burn: 0.95, tone: 0.1 });
-          fx.air.puff(ev.x, ev.y, ev.z, 0, 0.3, 0, { life: 2.4, size: 1.4, grow: 2.2, burn: 0, tone: 0.8 });
+          fx.bursts?.flash(ev.x, ev.y, ev.z, 0.9, { life: 0.07 });
+          fx.bursts?.card({ kind: 'air', x: ev.x, y: ev.y, z: ev.z, w: 1.1, life: 2.6, fire: 0, tone: 0.8, thick: 0.6 });
           break;
         case 'upSnag':
           // An aeroplane caught on a mine's wire, and the mine dragged down
@@ -11751,7 +11765,7 @@ export class Battle {
     // her. That is her velocity to within a tick, which is near enough: a
     // shell does not change direction quickly.
     const rockets = this.scene.rockets;
-    rockets.begin(dt);
+    rockets.begin(dt, this.scene.camera);
     let nr = 0;
     const impacts = this.shellImpacts;
     const nowST = this.renderST;
@@ -11782,7 +11796,7 @@ export class Battle {
       let y = prev ? lerp(sh.y, prev.y, t) : sh.y;
       let z = prev ? lerp(sh.z, prev.z, t) : sh.z;
       let dx = prev ? prev.x - sh.x : Math.sin(sh.b || 0);
-      let dy = prev ? prev.y - sh.y : 0.2;
+      let dy = prev ? prev.y - sh.y : sh.up === undefined ? 0.2 : Math.tan(clamp(sh.up, -1.55, 1.55));
       let dz = prev ? prev.z - sh.z : Math.cos(sh.b || 0);
       // Gone by the next snapshot: it struck something in between. It used to
       // be held where the last snapshot had it -- short of her, by as far as a
@@ -11807,14 +11821,15 @@ export class Battle {
         // The atomic bomb, as the bomb it is: the shape that hung in her bay,
         // nosing over from level as it falls.
         bombsNow.push({ x, y, z, dx, dy, dz, len: 3.25, r: 0.76, shape: this.atomicShape() });
-      } else if (sh.bm) {
+      } else if (sh.bm && !sh.rk) {
         if (flownShift && sh.bm === this.flight.id) {
           const k = clamp(1 - (flownShift.top - y) / 150, 0, 1);
           x += flownShift.x * k; y += flownShift.y * k; z += flownShift.z * k;
         }
         const lb = Math.max(250, (sh.c - 180) / 0.10);
         bombsNow.push({ x, y, z, dx, dy, dz, len: Math.min(3.2, 1.1 + lb * 0.0006), r: Math.min(0.5, 0.12 + lb * 0.00008) });
-      } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh));
+      } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh),
+        sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
       else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap');
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
     } catch (e) { this.fault('a shell', e); }

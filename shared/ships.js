@@ -1068,9 +1068,10 @@ export const SHIP_CLASSES = {
       fixed: true, contact: true,
       // Loaded a spigot at a time by hand.
       reload: 75, traverse: 0, range: 210, minRange: 210,
-      // Thrown at forty-six metres a second, the twenty-four together in a
-      // second and a half, onto an ellipse 42 m across and 36 m along.
-      speed: 46, spread: 20, ripple: 0.065, ring: [21, 18],
+      // Thrown at about forty-six metres a second, two at a time, a pair every
+      // tenth of a second, the first highest so that all of them come down
+      // together, onto an ellipse 42 m across and 36 m along.
+      speed: 46, spread: 20, ripple: 0.1, pairs: true, ring: [21, 18],
       // Against a ship: thirty pounds of Torpex going off on her deck.
       shells: shells(178, 700, 700, 12, 46, 0.04),
       // In the water: seven metres a second down, and against a hull it
@@ -8436,13 +8437,13 @@ export const SHIP_CLASSES = {
     aaRockets: {
       name: '7" UP (Unrotated Projectile)', short: 'UP', kind: 'up', caliber: 178,
       tubes: 20, cols: 4, pitch: 0.26, piece: 'up',
-      // Twenty seconds to load again, tube by tube; a salvo in a second and a half.
-      reload: 20, ripple: 0.07,
+      // Twenty seconds to load again, tube by tube. Fired ten at a time.
+      reload: 20, ripple: 0.07, salvo: 10, pause: 1,
       traverse: 0.45, climb: 0.45, elev: { min: 0.35, max: 1.31 }, stow: 0.70,
       speed: 150, range: 1500, minRange: 250, scatter: 0.02, fuseError: 0.05, reach: 1.3,
-      // The mine: 400 ft of wire, coming down at twelve feet a second; laid
+      // The mine: 400 ft of wire, coming down at eighteen feet a second (16 to 23); laid
       // four seconds ahead of her and no higher than she could reach.
-      mine: { wire: 122, sink: 3.7, life: 70, hit: 1500, snag: 8, lead: 1.5, ceiling: 450 },
+      mine: { wire: 122, sink: 5.5, life: 70, hit: 1500, snag: 8, lead: 1.5, ceiling: 450 },
       shells: shells(178, 300, 300, 4, 150, 0.04),
       mounts: [
         { id: 0, x: 0.045, z: 56.23, angle: 0, arc: Math.PI, rest: 0, my: 18.62, turret: 'B' },

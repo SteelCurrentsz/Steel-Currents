@@ -510,6 +510,11 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // Which rocket, so each is drawn as itself: an RBU's bomb, the
       // Hyuga's 12 cm, the Hood's UP, or (1) the M-13 everything else fires.
       rk: sh.rocket ? (sh.rk || (sh.asw ? 'rbu' : 1)) : undefined,
+      // How long it has been going, while its motor or its smoke shows.
+      ra: (sh.rocket || sh.asw) && sh.life < 10 ? Math.round(sh.life * 100) / 100 : undefined,
+      // And the way it points, till the next snapshot tells.
+      b: (sh.rocket || sh.asw) ? Math.round(Math.atan2(sh.vx, sh.vz) * 100) / 100 : undefined,
+      up: (sh.rocket || sh.asw) ? Math.round(Math.atan2(sh.vy, Math.hypot(sh.vx, sh.vz)) * 100) / 100 : undefined,
       // A Hedgehog's bomb, thrown off its spigot: drawn as the bomb it is.
       hh: sh.asw && !sh.rocket ? 1 : undefined,
       // An atomic bomb: drawn as itself, and followed down by anyone watching.

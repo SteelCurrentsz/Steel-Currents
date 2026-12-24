@@ -38607,6 +38607,51 @@ check("the Hood's UP lays mines on parachutes across an air group's path, sinkin
   assert.equal(st.airMines.length, 0, 'a mine outlived its time');
 });
 
+const MOTOR_MOD = await import('../shared/rockets.js');
+
+check('a rocket comes off its launcher slowly and is driven up to speed along the same arc, and the UP goes in tens', () => {
+  const { MOTORS, arcTime, flightTime, motorLag, rippleAt } = MOTOR_MOD;
+  for (const [k, M] of Object.entries(MOTORS)) {
+    // Gathering way evenly: never jumping, never going back, whole speed at burn-out.
+    const pace = (t) => (arcTime(M, t + 1e-4) - arcTime(M, t)) / 1e-4;
+    assert.ok(Math.abs(pace(0) - M.from) < 0.01, `${k} leaves at ${pace(0)} of its speed`);
+    assert.ok(Math.abs(pace(M.burn + 0.1) - 1) < 1e-6, `${k} is not at full speed burnt out`);
+    for (let t = 0; t < 3; t += 0.05) {
+      assert.ok(pace(t + 0.05) >= pace(t) - 1e-6, `${k} slows while it burns`);
+      assert.ok(Math.abs(flightTime(M, arcTime(M, t)) - t) < 1e-6, `${k}: the two clocks do not agree at ${t}`);
+    }
+    assert.ok(Math.abs(5 - arcTime(M, 5) - motorLag(M)) < 1e-9);
+  }
+  // The M-13's published figures: about 70 m/s off the rail, 355 burnt out, in some 125 m.
+  assert.ok(Math.abs(355 * MOTORS.m13.from - 70) < 5);
+  const run = 355 * arcTime(MOTORS.m13, MOTORS.m13.burn);
+  assert.ok(run > 100 && run < 160, `an M-13 burns for ${run} m`);
+  const AR = SHIP_CLASSES.hood.aaRockets;
+  assert.ok(rippleAt(AR, 9) < 1 && rippleAt(AR, 10) - rippleAt(AR, 9) > 0.9, 'the UP does not fire ten and ten');
+});
+
+check("a Hedgehog's bombs go in pairs a tenth of a second apart and all come down together", () => {
+  const R = SHIP_CLASSES.evarts.rbu;
+  const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+  const e = addShip(state, { name: 'E', classId: 'evarts', team: 0, index: 0 });
+  addShip(state, { name: 'F', classId: 'fletcher', team: 1, index: 0 }).x = 14000;
+  e.x = e.z = e.heading = e.speed = 0;
+  e.rbuMounts[0].ripple = { left: R.tubes, next: 0, aim: { kind: 'sub', set: 30 } };
+  e.rbuMounts[0].cooldown = R.reload;
+  const seen = new Map();
+  for (let t = 0; t < 14; t += 1 / 60) {
+    step(state, 1 / 60);
+    e.speed = 0;
+    for (const sh of state.shells) if (sh.asw) seen.set(sh.id, { from: seen.get(sh.id)?.from ?? t, to: t });
+  }
+  const all = [...seen.values()];
+  assert.equal(all.length, 24);
+  const gone = Math.max(...all.map((q) => q.from)) - Math.min(...all.map((q) => q.from));
+  const down = Math.max(...all.map((q) => q.to)) - Math.min(...all.map((q) => q.to));
+  assert.ok(gone > 1 && gone < 1.25, `twelve pairs took ${gone} s to go`);
+  assert.ok(down < 0.4, `they came down over ${down} s`);
+});
+
 const UW = await import('../client/js/render/uwblast.js');
 const ROCKETS_MOD = await import('../client/js/render/rockets.js');
 const DC_MOD = await import('../client/js/render/depthcharge.js');

@@ -570,6 +570,24 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   length; depthcharge.js draws Mk 6 drums, Hedgehog and RBU bombs (nose
   down, 'YXZ' order).
 
+## Rockets and Hedgehog as fired (24 Dec 2026, owner's asking: real mechanics, small trails, the new fires' look)
+
+- `shared/rockets.js`: `MOTORS` (burn, and speed off the launcher as a share of
+  burnt-out). A rocket flies the arc its fire control laid, and its motor only says
+  how fast it goes along it (`arcTime`; `sh.motor` in `stepShells`), so aim is
+  untouched. Whatever leads a target or sets a fuse uses `flightTime`/`motorLag`.
+  M-13 and RP-3 are published figures; the UP's and the 12 cm's are worked out.
+- UP: ten tubes, `pause` 1 s, ten more (`rippleAt`); mines sink 5.5 m/s. Hedgehog
+  (`pairs`): twelve pairs 0.1 s apart, the first thrown highest, so all land together;
+  no motor, so no jet and no trail. Reloads are the game's, not real.
+- `render/rocketfire.js` (`RocketFire`): every rocket's jet and smoke, lit by the
+  fires' own law (`FIRE_LIGHT`). One unbroken cord no wider at first than the rocket.
+  Sizes are `jet`/`smoke` in `ROCKET_KINDS`, in real metres: don't make them wide
+  again. `effects.rocketBlast` (backblast) and `spigot` are cards of the film.
+- Wire, rockets and Hedgehog bombs: `ra` age, `b`/`up` the way each points. Without
+  `b`/`up` one with no later snapshot lay across its own smoke.
+- `build/rocketshot.html?kind=up|aa12|m13|rp3|rbu|hh&n=&t=&dist=&ahead=&az=&up=&night=1`.
+
 ## Aircraft trails and fire (`render/airfx.js`)
 
 - Contrails, wingtip vapour and fuel leaks are drawn as soft cloud puffs

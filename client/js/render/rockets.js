@@ -5,7 +5,7 @@
 // stabiliser fins round the nozzle, and it does not leave a muzzle at eight
 // hundred metres a second: it slides up a rail, gathering speed, for a fifth
 // of a second, and then flies under its own motor for half a second more,
-// dragging a tongue of flame and a thick white trail of smoke behind it. Then
+// a tongue of flame at its tail and a thin cord of smoke behind it. Then
 // the motor is out and it coasts the rest of the way like anything else. That
 // half-second of fire is what a Katyusha ripple looks like from anywhere: a
 // sheaf of bright streaks going up off a lorry into a cloud of its own smoke.
@@ -20,7 +20,8 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
-import { SmokeTrails } from './trails.js';
+import { MOTORS } from '../../../shared/rockets.js';
+import { RocketFire } from './rocketfire.js';
 
 /** The M-13 as built: 132 mm across, 1.41 m long, fins 300 mm tip to tip. */
 export const M13 = {
@@ -30,7 +31,7 @@ export const M13 = {
   finLen: 0.2,
   // How long the motor burns, in seconds, and how hard it pushes, m/s².
   burn: 0.7,
-  thrust: 470,
+  thrust: 500,
 };
 
 export const ROCKET_MAT = {
@@ -283,19 +284,45 @@ function hhPieces() {
 }
 
 /**
+ * A 3-inch RP-3 with its 60 lb head: a long thin motor tube with four square
+ * fins at the tail of it, and a blunt six-inch shell screwed on the front.
+ */
+function rp3Pieces() {
+  const out = [];
+  out.push([lathe([[-0.93, 0], [-0.93, 0.036], [-0.92, 0.0415], [0.42, 0.0415], [0.42, 0]], 14), paint(0x4f5548)]);
+  out.push([lathe([[0.38, 0], [0.38, 0.05], [0.42, 0.074], [0.45, 0.076], [0.72, 0.076], [0.80, 0.068], [0.87, 0.05], [0.915, 0.026], [0.93, 0]], 18), paint(0x5d6650)]);
+  out.push([tube(0.0775, 0.0775, 0.03, 0.66, 18), paint(0x8a2f24)]);
+  out.push([tube(0.02, 0.026, 0.02, -0.935, 10), paint(0x1a1b1c)]);
+  for (let i = 0; i < 4; i++) out.push([finGeometry(Math.PI / 4 + (i * Math.PI) / 2, 0.038, 0.16, 0.2, -0.79, 0.004), paint(0x454b3f)]);
+  return out;
+}
+
+/** A 70 mm rocket out of a pod: slim, its fins sprung out round the nozzle. */
+function hydPieces() {
+  const out = [];
+  out.push([lathe([[-0.70, 0], [-0.70, 0.030], [-0.68, 0.035], [0.40, 0.035], [0.40, 0]], 12), paint(0xb9bab4)]);
+  out.push([lathe([[0.40, 0], [0.40, 0.035], [0.58, 0.034], [0.66, 0.024], [0.70, 0]], 12), paint(0x4f5548)]);
+  for (let i = 0; i < 4; i++) out.push([finGeometry((i * Math.PI) / 2, 0.03, 0.09, 0.08, -0.64, 0.003), paint(0x8b8d88)]);
+  return out;
+}
+
+/**
  * What each kind of round off the wire is drawn as, and how: its pieces, its
- * real length, the length it is drawn at over the battlefield (exaggerated as
- * the shells are), how long its motor burns and how big its flame and smoke
- * are. A spun rocket turns about its axis as it goes.
+ * real length, how long its motor burns, and its fire, all in metres as they
+ * are: `jet` how long and how thick the flame is, `smoke` how thick the smoke
+ * is laid, how it spreads with the root of its age, how long it stands, how
+ * dense and how pale it is. A spun rocket turns about its axis as it goes.
  */
 export const ROCKET_KINDS = {
-  m13: { pieces: () => rocketPieces(0), len: M13.length, drawn: 5.6, burn: 1.3, flame: 1, smoke: 1 },
-  rbu: { pieces: rbuPieces, len: 1.83, drawn: 5.4, burn: 0.7, flame: 1.4, smoke: 1.1 },
-  aa12: { pieces: aa12Pieces, len: 0.92, drawn: 3.4, burn: 1.1, flame: 0.8, smoke: 0.75, spin: 14 },
-  up: { pieces: upPieces, len: 1.52, drawn: 4.8, burn: 0.8, flame: 0.7, smoke: 0.7 },
-  hh: { pieces: hhPieces, len: 1.18, drawn: 3.0, burn: 0, flame: 0, smoke: 0 },
+  m13: { pieces: () => rocketPieces(0), len: M13.length, burn: M13.burn, jet: [2.4, 0.15], smoke: { r0: 0.15, grow: 0.42, life: 6, dense: 2.6, tone: 0.72 } },
+  rp3: { pieces: rp3Pieces, len: 1.88, burn: MOTORS.rp3.burn, jet: [1.7, 0.10], smoke: { r0: 0.10, grow: 0.30, life: 4, dense: 1.9, tone: 0.72 } },
+  hyd: { pieces: hydPieces, len: 1.40, burn: 1.1, jet: [1.3, 0.07], smoke: { r0: 0.07, grow: 0.24, life: 3, dense: 1.7, tone: 0.8 } },
+  rbu: { pieces: rbuPieces, len: 1.83, burn: 0.7, jet: [1.9, 0.15], smoke: { r0: 0.14, grow: 0.38, life: 4.5, dense: 2.2, tone: 0.75 } },
+  aa12: { pieces: aa12Pieces, len: 0.92, burn: MOTORS.aa12.burn, jet: [1.0, 0.08], smoke: { r0: 0.08, grow: 0.27, life: 3.5, dense: 1.9, tone: 0.8 }, spin: 60 },
+  up: { pieces: upPieces, len: 1.52, burn: MOTORS.up.burn, jet: [1.2, 0.08], smoke: { r0: 0.08, grow: 0.26, life: 3.5, dense: 1.7, tone: 0.62 } },
+  hh: { pieces: hhPieces, len: 1.18, burn: 0 },
 };
-/** The kind a round off the wire is: `rk` (1, 'rbu', 'aa12', 'up') or a Hedgehog's bomb. */
+/** The kind a round off the wire is: `rk` (1, 'rp3', 'hyd', 'rbu', 'aa12', 'up') or a Hedgehog's bomb. */
 export const rocketKind = (rk, hh) => (hh ? 'hh' : ROCKET_KINDS[rk] ? rk : 'm13');
 
 /** A depth bomb's model for the water (see depthcharge.js): the Hedgehog's or an RBU's. */
@@ -303,66 +330,30 @@ export function asWeaponGeometry(kind) {
   return rocketGeometry((kind === 'rbu' ? rbuPieces : hhPieces)());
 }
 
-// ------------------------------------------------------------ the flame --
-
-/**
- * The exhaust: a cone of fire off the nozzle, pointing back down -Z from the
- * origin, one metre long. Two of them, an orange envelope and a white-hot core
- * inside it, are what a motor burning looks like from the side.
- */
-function flameGeometry(r = 0.3) {
-  const geo = new THREE.ConeGeometry(r, 1, 12, 1, true);
-  // Base on the origin and tip a metre up; then laid back along -Z.
-  geo.translate(0, 0.5, 0);
-  geo.rotateX(-Math.PI / 2);
-  return geo;
-}
-
-function flameMaterial(color, opacity) {
-  return new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity, blending: THREE.AdditiveBlending,
-    depthWrite: false, side: THREE.DoubleSide, fog: false,
-  });
-}
-
-/** A burning motor's flame for a single rocket in the gun park. */
-function flameFor() {
-  const g = new THREE.Group();
-  const outer = new THREE.Mesh(flameGeometry(0.11), flameMaterial(0xff8a2a, 0.75));
-  const core = new THREE.Mesh(flameGeometry(0.05), flameMaterial(0xfff1c8, 0.95));
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), flameMaterial(0xffc070, 0.55));
-  g.add(outer, core, glow);
-  g.userData = { outer, core, glow };
-  return g;
-}
-
 // ---------------------------------------------------- rockets in the air --
 
-/** How long a rocket is drawn on the battlefield, in metres. See shellLength. */
-export const ROCKET_DRAWN = 5.6;
+/**
+ * How many times its own size a rocket is drawn at a distance, metres: as it
+ * is near to, and out where it would be a speck, up to three times.
+ */
+export const rocketScale = (d) => Math.min(3, Math.max(1, d / 350));
 
 /**
- * The rockets in flight over the battlefield.
+ * The rockets in flight over the battlefield, each with its motor's flame and
+ * the trail it lays while that burns (rocketfire.js). The motor out, it leaves
+ * nothing: it is a piece of steel going through the air.
  *
- * Exaggerated the way the shells are (see ordnance.js), and by about as much,
- * so that a ripple seen from a ship eight miles off is a ripple and not a
- * rumour. Each one carries its motor's flame and lays its own trail for as
- * long as the motor burns, and a thinner one after -- the smoke a rocket
- * leaves is what a spotter actually follows across the sky.
- *
- * The simulation does not say how long a rocket has been flying, so the time
- * it was first seen stands in for when it was fired. A rocket a client only
+ * How long each has been flying comes off the wire, so one a client only
  * starts to see half-way along its flight is drawn without a flame, which is
  * what a rocket half-way along its flight looks like.
  */
 export class Rockets {
-  constructor(scene, trails, max = 240) {
+  constructor(scene, max = 240) {
     this.max = max;
-    this.trails = trails;
     this.time = 0;
+    this.fire = new RocketFire(scene, { jets: max });
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x15140f });
-    // One batch a kind: the M-13, the RBU's bomb, the 12 cm thermite rocket,
-    // the UP and the Hedgehog's bomb.
+    // One batch a kind.
     this.kinds = {};
     for (const [k, K] of Object.entries(ROCKET_KINDS)) {
       const mesh = new THREE.InstancedMesh(rocketGeometry(K.pieces()), this.mat, max);
@@ -374,124 +365,90 @@ export class Rockets {
       this.kinds[k] = { K, mesh, n: 0 };
     }
     this.mesh = this.kinds.m13.mesh;
-    this.outer = new THREE.InstancedMesh(flameGeometry(0.3), flameMaterial(0xff8a2a, 0.7), max);
-    this.core = new THREE.InstancedMesh(flameGeometry(0.14), flameMaterial(0xfff1c8, 0.9), max);
-    for (const m of [this.outer, this.core]) {
-      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      m.frustumCulled = false;
-      m.renderOrder = 9;
-      scene.add(m);
-    }
     this.seen = new Map();
     this.origins = [];
     this.dummy = new THREE.Object3D();
     this.dir = new THREE.Vector3();
     this.fwd = new THREE.Vector3(0, 0, 1);
     this.roll = new THREE.Quaternion();
-    this.flames = 0;
-    this.hideFrom(0);
+    this.eye = null;
+    this.live = new Set();
   }
 
-  /** A launcher has just fired from here: the next rocket seen near it is that one. */
+  /** One has just been fired from here, as it is drawn: the next new rocket near it is that one. */
   origin(x, y, z) {
     this.origins.push({ x, y, z, t: this.time });
     if (this.origins.length > 192) this.origins.shift();
   }
 
-  /** Call once a frame before the rockets are set. */
-  begin(dt) {
+  /** Call once a frame before the rockets are set, with the camera. */
+  begin(dt, camera = null) {
     this.time += dt;
-    this.flames = 0;
-    this.live = new Set();
+    this.eye = camera ? camera.position : null;
+    this.live.clear();
+    this.fire.begin(dt);
+    while (this.origins.length && this.time - this.origins[0].t > 0.6) this.origins.shift();
     for (const k in this.kinds) this.kinds[k].n = 0;
   }
 
   /**
    * Place one rocket. `dx/dy/dz` is the line it is flying, as for a shell;
-   * `kind` one of ROCKET_KINDS (see rocketKind). Returns the next free slot
-   * (a count of every rocket set this frame).
+   * `kind` one of ROCKET_KINDS (see rocketKind); `age` how long it has been
+   * going, seconds. Returns the next free slot (a count of every rocket set
+   * this frame).
    */
-  set(n, id, x, y, z, dx, dy, dz, kind = 'm13') {
+  set(n, id, x, y, z, dx, dy, dz, kind = 'm13', age = Infinity) {
     const B = this.kinds[kind] || this.kinds.m13;
     if (B.n >= this.max) return n;
     const K = B.K;
     this.live.add(id);
     let r = this.seen.get(id);
     if (!r) {
-      r = { t0: this.time, lx: x, ly: y, lz: z, seed: Math.random() * 6.28 };
-      // A rocket is first seen a snapshot after it left the rail -- a hundred
-      // metres up the arc. If a launcher near there has just fired, the trail
-      // starts from its rails instead, so it reaches back down to the lorry.
-      let best = -1, bestD = 600 * 600;
-      for (let i = 0; i < this.origins.length; i++) {
-        const o = this.origins[i];
-        const d2 = (o.x - x) ** 2 + (o.y - y) ** 2 + (o.z - z) ** 2;
-        if (this.time - o.t < 1.2 && d2 < bestD) { best = i; bestD = d2; }
-      }
-      if (best >= 0) {
-        const o = this.origins.splice(best, 1)[0];
-        r.lx = o.x; r.ly = o.y; r.lz = o.z;
-      }
+      r = { seed: Math.random() * 6.28, tied: false, ox: 0, oy: 0, oz: 0, trail: null };
       this.seen.set(id, r);
     }
-    const age = this.time - r.t0;
-    const d = this.dummy;
-    d.position.set(x, y, z);
     this.dir.set(dx, dy, dz);
     if (this.dir.lengthSq() > 1e-6) this.dir.normalize();
     else this.dir.set(0, 0.3, 1).normalize();
-    d.quaternion.setFromUnitVectors(this.fwd, this.dir);
+    // The launcher it left is drawn a little off where the simulation has it
+    // (the ship rolls under it, and it has tubes): it leaves the tube it is
+    // seen to leave, and is on its own line a third of a second later.
+    if (!r.tied && age < 0.25) {
+      let best = -1, bestD = 30 * 30;
+      for (let i = 0; i < this.origins.length; i++) {
+        const o = this.origins[i], d2 = (o.x - x) ** 2 + (o.y - y) ** 2 + (o.z - z) ** 2;
+        if (d2 < bestD) { best = i; bestD = d2; }
+      }
+      if (best >= 0) {
+        const o = this.origins.splice(best, 1)[0];
+        r.tied = true; r.ox = o.x - x; r.oy = o.y - y; r.oz = o.z - z; r.t = age;
+      }
+    }
+    if (r.tied && age < r.t + 0.35) {
+      const u = (age - r.t) / 0.35, k = 1 - u * u * (3 - 2 * u);
+      x += r.ox * k; y += r.oy * k; z += r.oz * k;
+    }
+    const D = this.dir, d = this.dummy;
+    d.position.set(x, y, z);
+    d.quaternion.setFromUnitVectors(this.fwd, D);
     // A spun rocket turns about its own axis as it goes.
     if (K.spin) d.quaternion.multiply(this.roll.setFromAxisAngle(this.fwd, r.seed + age * K.spin));
-    const k = K.drawn / K.len;
+    const k = this.eye ? rocketScale(this.eye.distanceTo(d.position)) : 1;
     d.scale.setScalar(k);
     d.updateMatrix();
     B.mesh.setMatrixAt(B.n++, d.matrix);
 
-    // The motor, while it burns: longer than real, the way the rocket is.
-    const BURN = K.burn;
-    if (age < BURN && this.flames < this.max) {
-      const f = this.flames++;
-      const flick = 0.85 + 0.3 * Math.sin(this.time * 61 + id * 1.7) * Math.sin(this.time * 23 + id);
-      const len = K.flame * (6 + 9 * Math.min(1, age / 0.2)) * flick * (age > BURN - 0.25 ? (BURN - age) / 0.25 : 1);
-      const back = K.drawn * 0.5;
-      const fw = k * (M13.radius / 0.066) * Math.max(0.6, K.flame);
-      d.position.set(x - this.dir.x * back, y - this.dir.y * back, z - this.dir.z * back);
-      d.scale.set(fw * 0.9, fw * 0.9, len);
-      d.updateMatrix();
-      this.outer.setMatrixAt(f, d.matrix);
-      d.scale.set(fw * 0.8, fw * 0.8, len * 0.55);
-      d.updateMatrix();
-      this.core.setMatrixAt(f, d.matrix);
-    }
-
-    // The trail: thick and burning while the motor is alight, a thin grey
-    // thread for a few seconds after, and nothing once it has gone out of
-    // sight up the arc. A Hedgehog's bomb has no motor and leaves none.
-    if (this.trails && K.smoke && age < 5) {
-      const burning = age < BURN;
-      const step = (burning ? 7 : 26) * Math.max(0.8, K.smoke);
-      const tx = x - this.dir.x * K.drawn * 0.55;
-      const ty = y - this.dir.y * K.drawn * 0.55;
-      const tz = z - this.dir.z * K.drawn * 0.55;
-      const gap = Math.hypot(tx - r.lx, ty - r.ly, tz - r.lz);
-      if (gap > 400) { r.lx = tx; r.ly = ty; r.lz = tz; }
-      else if (gap >= step) {
-        const m = Math.min(14, Math.floor(gap / step));
-        for (let i = 1; i <= m; i++) {
-          const u = i / m;
-          this.trails.puff(r.lx + (tx - r.lx) * u, r.ly + (ty - r.ly) * u, r.lz + (tz - r.lz) * u,
-            (Math.random() - 0.5) * 1.2, (Math.random() - 0.2) * 0.8, (Math.random() - 0.5) * 1.2, {
-              life: (burning ? 7 + Math.random() * 3 : 3.5 + Math.random() * 1.5) * Math.min(1, K.smoke + 0.15),
-              size: (burning ? 6 + Math.random() * 3 : 3 + Math.random()) * K.smoke,
-              grow: (burning ? 4.5 : 2) * K.smoke,
-              burn: burning ? 0.05 + 0.1 * (1 - age / BURN) : 0,
-              tone: 0.72,
-            });
-        }
-        r.lx = tx; r.ly = ty; r.lz = tz;
-      }
-    }
+    if (K.jet && age < K.burn) {
+      const back = K.len * 0.5 * k;
+      const tx = x - D.x * back, ty = y - D.y * back, tz = z - D.z * back;
+      // Up to its full length in a twentieth of a second, and dying down over
+      // the last of the grain.
+      const up = Math.min(1, 0.35 + age / 0.05), down = Math.min(1, (K.burn - age) / 0.12);
+      const flick = 0.9 + 0.2 * Math.random();
+      this.fire.burn(tx, ty, tz, -D.x, -D.y, -D.z, K.jet[0] * k * up * (0.4 + 0.6 * down) * flick, K.jet[1] * k, 0.5 + 0.5 * down, r.seed);
+      if (!r.trail) r.trail = this.fire.trail(K.smoke);
+      this.fire.lay(r.trail, tx, ty, tz);
+    } else if (r.trail) { this.fire.end(r.trail); r.trail = null; }
     return n + 1;
   }
 
@@ -502,17 +459,17 @@ export class Rockets {
       B.mesh.count = B.n;
       B.mesh.visible = B.n > 0;
     }
-    this.outer.count = this.core.count = this.flames;
-    this.outer.visible = this.core.visible = this.flames > 0;
     // Forget the rockets that have come down.
-    if (this.live) for (const id of this.seen.keys()) if (!this.live.has(id)) this.seen.delete(id);
+    for (const [id, r] of this.seen) {
+      if (this.live.has(id)) continue;
+      if (r.trail) this.fire.end(r.trail);
+      this.seen.delete(id);
+    }
   }
 
   flush() {
     for (const k in this.kinds) if (this.kinds[k].n) sendUsed(this.kinds[k].mesh.instanceMatrix, this.kinds[k].n);
-    if (!this.flames) return;
-    sendUsed(this.outer.instanceMatrix, this.flames);
-    sendUsed(this.core.instanceMatrix, this.flames);
+    this.fire.flush();
   }
 }
 
@@ -547,7 +504,7 @@ const _g = new THREE.Vector3(0, -9.81, 0);
  *   reload   the rockets put back on the rails one at a time, from the rear
  *
  * `blasts` is the gun smoke the rest of the gun park uses, so the backblast is
- * lit by the same sun; the trails are its own.
+ * lit by the same sun; the rockets' fire and trails are rocketfire.js's.
  */
 export class LauncherShow {
   constructor(scene, blasts, launcher, groundY = 0) {
@@ -555,7 +512,7 @@ export class LauncherShow {
     this.blasts = blasts;
     this.L = launcher;
     this.groundY = groundY;
-    this.trails = new SmokeTrails(scene, 5000, { maxPx: 900 });
+    this.fire = new RocketFire(scene, { max: 2500, jets: 16 });
     this.flying = [];
     this.flash = 0;
     this.elev = launcher.travel;
@@ -578,9 +535,7 @@ export class LauncherShow {
   dispose() {
     for (const f of this.flying) this.scene.remove(f.obj);
     this.flying.length = 0;
-    this.scene.remove(this.trails.points);
-    this.trails.geo.dispose();
-    this.trails.mat.dispose();
+    this.fire.dispose();
   }
 
   /** Advance the drill; returns how hard the scene should be lit by it, 0..1. */
@@ -639,8 +594,9 @@ export class LauncherShow {
       default: break;
     }
     L.pose(this.elev, this.shut);
+    this.fire.begin(dt);
     this.fly(dt);
-    this.trails.update(dt);
+    this.fire.flush();
     this.flash = Math.max(0, this.flash - dt * 3.2);
     return Math.min(1, this.flash);
   }
@@ -655,34 +611,26 @@ export class LauncherShow {
     const obj = new THREE.Group();
     const body = this.L.round ? this.L.round() : buildRocket(r.studs);
     obj.add(body);
-    const flame = flameFor();
-    flame.position.z = -M13.length / 2 - 0.03;
-    obj.add(flame);
     obj.position.copy(_p);
     obj.quaternion.copy(_q);
     this.scene.add(obj);
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(_q);
     this.flying.push({
-      obj, flame, axis, age: 0, rail: this.L.railAhead(r), run: 0,
+      obj, axis, trail: this.fire.trail(ROCKET_KINDS.m13.smoke), age: 0, rail: this.L.railAhead(r), run: 0,
       v: new THREE.Vector3(),
-      lx: _p.x, ly: _p.y, lz: _p.z,
     });
 
-    // The backblast: fire and smoke thrown back off the rear of the rail,
-    // and the ground behind the lorry torn up into a cloud of dust.
+    // The backblast: the jet's own smoke driven back off the rear of the rail,
+    // and the dust it lifts off the ground behind the lorry.
     _back.copy(axis).negate();
     const tail = _p.clone().addScaledVector(axis, -M13.length / 2);
-    this.blasts.fire(tail.x, tail.y, tail.z, _back, 95);
-    const gy = this.groundY;
-    for (let i = 0; i < 3; i++) {
-      const s = (Math.random() - 0.5) * 2;
-      this.blasts.puff(
-        tail.x + _back.x * (2 + i * 1.6) + s * 1.2, gy + 0.8 + Math.random(),
-        tail.z + _back.z * (2 + i * 1.6) + s * 1.2,
-        _back.x * 6 + s * 2.5, 1.2 + Math.random() * 1.5, _back.z * 6 + s * 2.5,
-        2.6 + Math.random() * 1.6, 9 + Math.random() * 5, DUST, 0.55,
-      );
+    for (let i = 0; i < 2; i++) {
+      this.blasts.puff(tail.x + _back.x * i, tail.y + _back.y * i, tail.z + _back.z * i,
+        _back.x * (11 + i * 5), _back.y * 6, _back.z * (11 + i * 5), 1.1 + Math.random() * 0.5, 2 + Math.random(), ROCKET_SMOKE, 0.35);
     }
+    const gy = this.groundY, s = (Math.random() - 0.5) * 2;
+    this.blasts.puff(tail.x + _back.x * 2.6 + s, gy + 0.4, tail.z + _back.z * 2.6 + s,
+      _back.x * 5 + s * 2, 0.8 + Math.random(), _back.z * 5 + s * 2, 1.7 + Math.random(), 4 + Math.random() * 2, DUST, 0.4);
     this.flash = Math.max(this.flash, 0.55);
   }
 
@@ -695,7 +643,7 @@ export class LauncherShow {
       if (burning) {
         // On the rail it can only go along the rail; once off it, gravity
         // has it too.
-        const a = f.run < f.rail ? 180 : M13.thrust;
+        const a = M13.thrust;
         f.v.addScaledVector(f.axis, a * dt);
       }
       if (f.run >= f.rail) f.v.addScaledVector(_g, dt);
@@ -707,52 +655,24 @@ export class LauncherShow {
         f.obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), _d);
         f.axis.copy(_d);
       }
-      // The flame, flickering, and out when the motor is.
-      const fl = f.flame.userData;
+      const back = M13.length / 2, p = f.obj.position;
       if (burning) {
-        const flick = 0.8 + 0.35 * Math.random();
-        const len = (0.8 + 2.6 * Math.min(1, f.age / 0.15)) * flick;
-        fl.outer.scale.set(1, 1, len);
-        fl.core.scale.set(1, 1, len * 0.6);
-        fl.glow.scale.setScalar(0.9 + 0.5 * flick);
+        const J = ROCKET_KINDS.m13.jet, tx = p.x - f.axis.x * back, ty = p.y - f.axis.y * back, tz = p.z - f.axis.z * back;
+        this.fire.burn(tx, ty, tz, -f.axis.x, -f.axis.y, -f.axis.z,
+          J[0] * Math.min(1, 0.35 + f.age / 0.05) * (0.9 + 0.2 * Math.random()), J[1], Math.min(1, 0.4 + (M13.burn - f.age) / 0.12), i);
+        this.fire.lay(f.trail, tx, ty, tz);
         this.flash = Math.max(this.flash, f.age < 0.3 ? 0.35 : 0.12);
-      } else f.flame.visible = false;
-
-      // Its trail, laid between where it was and where it is, so a rocket
-      // doing three hundred metres a second leaves a line and not beads.
-      const tx = f.obj.position.x - f.axis.x * 0.75;
-      const ty = f.obj.position.y - f.axis.y * 0.75;
-      const tz = f.obj.position.z - f.axis.z * 0.75;
-      if (f.age < M13.burn + 0.05) {
-        const gap = Math.hypot(tx - f.lx, ty - f.ly, tz - f.lz);
-        const spacing = 0.45 + f.age * 1.8;
-        if (gap >= spacing) {
-          const m = Math.min(24, Math.floor(gap / spacing));
-          for (let k = 1; k <= m; k++) {
-            const u = k / m;
-            const young = f.age < 0.25;
-            this.trails.puff(f.lx + (tx - f.lx) * u, f.ly + (ty - f.ly) * u, f.lz + (tz - f.lz) * u,
-              (Math.random() - 0.5) * 0.9, (Math.random() - 0.1) * 0.7, (Math.random() - 0.5) * 0.9, {
-                life: 6 + Math.random() * 4,
-                size: (young ? 1.3 : 0.9) + Math.random() * 0.5,
-                grow: young ? 3.4 : 2.4,
-                burn: 0.04 + 0.08 * (1 - f.age / M13.burn),
-                tone: 0.74,
-              });
-          }
-          f.lx = tx; f.ly = ty; f.lz = tz;
-        }
-      }
+      } else if (f.trail) { this.fire.end(f.trail); f.trail = null; }
       if (f.age > 6) {
         this.scene.remove(f.obj);
         this.flying.splice(i, 1);
       }
     }
     // What the ripple leaves round the lorry: it stands in its own smoke.
-    if (this.phase === 'ripple' && Math.random() < dt * 3) {
+    if (this.phase === 'ripple' && Math.random() < dt * 2) {
       const p = this.L.root.getWorldPosition(_p);
       this.blasts.puff(p.x + (Math.random() - 0.5) * 9, this.groundY + 1.5 + Math.random() * 2,
-        p.z + (Math.random() - 0.5) * 9, 0, 0.8, 0, 3.5 + Math.random() * 2, 12, ROCKET_SMOKE, 0.4);
+        p.z + (Math.random() - 0.5) * 9, 0, 0.5, 0, 2 + Math.random(), 6, ROCKET_SMOKE, 0.22);
     }
   }
 }

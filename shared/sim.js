@@ -2,6 +2,7 @@
 // broadcasts snapshots; the client runs the same code to predict its own hull
 // between snapshots, so steering feels immediate without desyncing.
 
+import { MOTORS, arcTime, flightTime, motorLag, rippleAt } from './rockets.js';
 import {
   clamp, lerp, wrapAngle, angleDelta, approachAngle, approach, dist, dist2,
   headingTo, localToWorld, worldToLocal, makeRng, gauss, TAU, KNOTS,
@@ -5092,14 +5093,18 @@ function fireRockets(state, p, P, t = null, count = 0) {
   if (n <= 0) return 0;
   const v = Math.max(40, p.speed || 90);
   const y0 = Math.max(4, (p.y ?? 200) - 1.2);
+  // It comes off the rail at her own speed and a little more, and its motor
+  // takes it on from there. The Firefly's are RP-3s; the jets' come from pods.
+  const rk = p.type === 'firefly' ? 'rp3' : 'hyd';
+  const motor = rk === 'rp3' ? { ...MOTORS.rp3, from: Math.min(0.9, (v + 15) / (v + ROCKET_SPEED)) } : null;
   // Down the line to her mark, or down her own flight path.
   let hx, hy, hz;
   if (t) {
     const vel = velocityOf(t);
     const d0 = Math.hypot(t.x - p.x, t.z - p.z, y0 - 2);
-    const tof = d0 / (ROCKET_SPEED + v);
+    const arc = d0 / (ROCKET_SPEED + v), tof = flightTime(motor, arc);
     const ax = t.x + vel.x * tof, az = t.z + vel.z * tof;
-    const ay = 2 + 0.5 * 9.81 * tof * tof;
+    const ay = 2 + 0.5 * 9.81 * arc * arc;
     const L = Math.hypot(ax - p.x, ay - y0, az - p.z) || 1;
     hx = (ax - p.x) / L; hy = (ay - y0) / L; hz = (az - p.z) / L;
   } else {
@@ -5124,7 +5129,7 @@ function fireRockets(state, p, P, t = null, count = 0) {
       x: p.x + ox, y: y0 - 0.3, z: p.z + oz,
       vx: (dx / l) * sp, vy: (dy / l) * sp, vz: (dz / l) * sp,
       g: 9.81,
-      caliber: 76, rocket: true,
+      caliber: 76, rocket: true, rk, motor,
       bomb: { bombDamage: P.rocketDamage ?? 900, bombPen: P.rocketPen ?? 70,
         bombBore: 0.076, bombFire: P.rocketFire ?? 0.12 },
       life: 0, type: 'he',
@@ -8037,7 +8042,7 @@ function fireRocket(state, bat, gun, target, s) {
   if (target) {
     const d = clamp(dist(bat.x, bat.z, target.x, target.z), 400, gun.range);
     const arc0 = { ...gun, range: Math.max(d / Math.max(0.08, Math.sin(2 * s.theta)), d * 1.02) };
-    const lead = Math.min(solveBallistic(arc0, d, bat.y).tof, 60);
+    const lead = Math.min(solveBallistic(arc0, d, bat.y).tof, 60) + motorLag(MOTORS.m13);
     const ax = target.x + Math.sin(target.heading || 0) * (target.speed || 0) * lead;
     const az = target.z + Math.cos(target.heading || 0) * (target.speed || 0) * lead;
     aimD = clamp(dist(bat.x, bat.z, ax, az), 400, gun.range);
@@ -8065,7 +8070,7 @@ function fireRocket(state, bat, gun, target, s) {
   const id = eid();
   fireShell(state, {
     id,
-    owner: bat.id, team: bat.team, fromBattery: true, rocket: true,
+    owner: bat.id, team: bat.team, fromBattery: true, rocket: true, motor: MOTORS.m13,
     x: bat.x + Math.sin(bb) * 4, z: bat.z + Math.cos(bb) * 4,
     y: bat.y + 3.5,
     vx: Math.sin(bb) * vh, vz: Math.cos(bb) * vh, vy: sol.v * Math.sin(sol.elev),
@@ -8765,15 +8770,17 @@ function stepShells(state, dt) {
   for (const sh of state.shells) {
     sh.life += dt;
     const px = sh.x, pz = sh.z, py = sh.y;
-    sh.x += sh.vx * dt;
-    sh.z += sh.vz * dt;
-    sh.vy -= sh.g * dt;
-    sh.y += sh.vy * dt;
+    // A rocket gathers way while its motor burns. See rockets.js.
+    const on = sh.motor ? arcTime(sh.motor, sh.life) - arcTime(sh.motor, sh.life - dt) : dt;
+    sh.x += sh.vx * on;
+    sh.z += sh.vz * on;
+    sh.vy -= sh.g * on;
+    sh.y += sh.vy * on;
     // A gale carries a shell off its line. See windPush.
     const wp = windPush(state, sh.caliber);
     if (wp) {
-      sh.vx += state.wind.x * wp * dt;
-      sh.vz += state.wind.z * wp * dt;
+      sh.vx += state.wind.x * wp * on;
+      sh.vz += state.wind.z * wp * on;
     }
     // A round fused for a time of flight goes off where it is when the fuse
     // runs out: the black burst in the sky that is nearly every round of
@@ -12801,6 +12808,9 @@ export function rbuFlight(R, d) {
   return { elev, tof: (2 * v * Math.sin(elev)) / G };
 }
 
+/** From a Hedgehog's first pair going to all of its bombs coming down, seconds. */
+const hedgehogFlight = (R) => rbuFlight(R, R.range).tof + ((R.tubes / 2 - 1) * R.ripple) / 2;
+
 /**
  * Her RBU-1200s at work: each trains onto what its fire control gives it and,
  * once it is laid and loaded, throws its five bombs in a ripple, one a
@@ -12947,7 +12957,8 @@ function stepRbuRipple(state, ship, cls, spec, m, i, dt) {
   while (r.left > 0 && r.next <= 0) {
     fireRbuBomb(state, ship, cls, spec, m, i, r.aim, R.tubes - r.left);
     r.left--;
-    r.next += R.ripple;
+    // A Hedgehog's go in pairs, one off either side of the bed.
+    if (!R.pairs || r.left % 2 === 0) r.next += R.ripple;
   }
   if (r.left <= 0) m.ripple = null;
 }
@@ -12985,7 +12996,7 @@ function fireRbuBomb(state, ship, cls, spec, m, i, aim0, k) {
     // A Hedgehog's spigots are angled so that its twenty-four bombs come down
     // spaced round an ellipse ahead of her, a little wider than it is long,
     // a metre or two off where each was meant to go.
-    const a = (k / R.tubes) * TAU;
+    const a = (Math.floor(k / 2) + 0.5) / (R.tubes / 2) * Math.PI * (k % 2 ? -1 : 1);
     const w = localToWorld(Math.sin(a) * R.ring[0], Math.cos(a) * R.ring[1], ship.heading);
     tx = aim.x + w.x + gauss(state.rng) * 1.5;
     tz = aim.z + w.z + gauss(state.rng) * 1.5;
@@ -12999,13 +13010,19 @@ function fireRbuBomb(state, ship, cls, spec, m, i, aim0, k) {
   const b = headingTo(at.x, at.z, tx, tz);
   const f = rbuFlight(R, d);
   // Thrown from her deck, and going her way as well as its own.
-  const vh = R.speed * Math.cos(f.elev);
+  let vh = R.speed * Math.cos(f.elev), vy = R.speed * Math.sin(f.elev);
+  if (R.pairs) {
+    // The first pairs are thrown highest and are longest in the air, the last
+    // flattest, so that all twenty-four go into the water together.
+    const T = hedgehogFlight(R) - Math.floor(k / 2) * R.ripple;
+    vh = d / T; vy = (G * T) / 2;
+  }
   fireShell(state, {
     // A Hedgehog's bombs are thrown off their spigots, not driven by a
     // motor: drawn as what they are, not as rockets.
     id: eid(), owner: ship.id, team: ship.team, rocket: !R.ring,
     x: at.x + Math.sin(b) * 1.2, z: at.z + Math.cos(b) * 1.2, y: y0,
-    vx: Math.sin(b) * vh, vz: Math.cos(b) * vh, vy: R.speed * Math.sin(f.elev),
+    vx: Math.sin(b) * vh, vz: Math.cos(b) * vh, vy,
     g: G, spec: R.shells.he, caliber: R.caliber, classId: cls.id, life: 0,
     asw: {
       set: aim.set, sink: R.sink, arming: R.arming, damage: R.damage,
@@ -13085,10 +13102,12 @@ function aaRocketSolution(AR, at, air, lead = 0, ship = null) {
     const b = headingTo(air.a.x, air.a.z, ship.x, ship.z);
     av = { vx: Math.sin(b) * sp, vy: av.vy, vz: Math.cos(b) * sp };
   }
-  const v = AR.speed;
+  const v = AR.speed, M = MOTORS[AR.kind === 'up' ? 'up' : 'aa12'];
   let tx = air.a.x, ty = air.y, tz = air.a.z, T = 0;
   for (let k = 0; k < 3; k++) {
     T = Math.hypot(tx - at.x, ty - at.y, tz - at.z) / v;
+    // (Its motor is some of that time getting it up to speed.)
+    T = flightTime(M, T);
     tx = air.a.x + av.vx * (T + lead);
     ty = air.y + av.vy * (T + lead);
     tz = air.a.z + av.vz * (T + lead);
@@ -13155,15 +13174,17 @@ function stepAaRockets(state, ship, dt) {
   ship.arMounts.forEach((m, i) => {
     const spec = AR.mounts[m.id];
     if (m.cooldown > 0) m.cooldown -= dt;
-    if (m.ripple) { stepAaRipple(state, ship, cls, spec, m, i, dt); return; }
+    // Its crew keep it laid on her while the tubes are going.
+    if (m.ripple) { m.want = m.ripple.air; stepAaRipple(state, ship, cls, spec, m, i, dt); }
     m.look = (m.look || 0) - dt;
-    if (m.look <= 0) {
+    if (m.look <= 0 && !m.ripple) {
       m.look = 0.3;
       m.want = mountOff(ship, 'ar', i) ? null : aaRocketTarget(state, ship, AR, spec);
     }
     const want = m.want && (m.want.a.dead || (m.want.a.alive === false)) ? null : m.want;
     const rest = spec.rest ?? spec.angle;
     if (!want) {
+      if (m.ripple) return;
       m.angle = trainWithin(m.angle, rest, AR.traverse * dt, spec);
       const e0 = m.elev ?? AR.stow;
       m.elev = e0 + clamp(AR.stow - e0, -AR.climb * dt, AR.climb * dt);
@@ -13178,7 +13199,7 @@ function stepAaRockets(state, ship, dt) {
     m.angle = trainWithin(m.angle, local, AR.traverse * dt, spec);
     const e0 = m.elev ?? AR.stow;
     m.elev = e0 + clamp(up - e0, -AR.climb * dt, AR.climb * dt);
-    if (m.cooldown > 0) return;
+    if (m.cooldown > 0 || m.ripple) return;
     if (Math.abs(angleDelta(m.angle, local)) > 0.04 || Math.abs(m.elev - up) > 0.04) return;
     if (!orderGiven(state, ship, 'aa')) return;
     m.ripple = { left: AR.tubes, next: 0, air: want };
@@ -13198,7 +13219,8 @@ function stepAaRipple(state, ship, cls, spec, m, i, dt) {
   while (rp.left > 0 && rp.next <= 0) {
     fireAaRocket(state, ship, cls, spec, m, AR.tubes - rp.left, rp.air);
     rp.left--;
-    rp.next += AR.ripple;
+    const k = AR.tubes - rp.left;
+    rp.next += rippleAt(AR, k) - rippleAt(AR, k - 1);
   }
   if (rp.left <= 0) m.ripple = null;
 }
@@ -13233,13 +13255,14 @@ function fireAaRocket(state, ship, cls, spec, m, k, air) {
   const live = air && !air.a.dead && air.a.alive !== false;
   const sol = live ? aaRocketSolution(AR, at, air, AR.mine ? AR.mine.lead : 0, ship) : null;
   const T = sol ? sol.T : AR.range / AR.speed;
+  const motor = MOTORS[AR.kind === 'up' ? 'up' : 'aa12'];
   const v = (sol ? Math.hypot(sol.vh, sol.vy) : AR.speed) * (1 + clamp(gauss(rng), -2, 2) * 0.015);
   fireShell(state, {
     id: eid(), owner: ship.id, team: ship.team, rocket: true, rk: AR.kind === 'up' ? 'up' : 'aa12',
     x: at.x, y: at.y, z: at.z,
     vx: Math.sin(bb) * Math.cos(ee) * v, vz: Math.cos(bb) * Math.cos(ee) * v, vy: Math.sin(ee) * v,
     g: G, spec: AR.shells.he, caliber: AR.caliber, classId: cls.id, life: 0,
-    fuse: T * (1 + clamp(gauss(rng), -2, 2) * (AR.fuseError ?? 0.04)),
+    motor, fuse: flightTime(motor, T * (1 + clamp(gauss(rng), -2, 2) * (AR.fuseError ?? 0.04))),
     aar: AR.kind,
   });
   ship.lastFiredAt = state.t;
@@ -13378,7 +13401,7 @@ function hedgehogTarget(state, ship, cls, spec) {
   const R = cls.rbu;
   if (sonarCond(ship) <= 0 || (R.sonarSpeed && Math.abs(ship.speed) > R.sonarSpeed)) return null;
   const aim = hedgehogAim(ship, R, spec, 'sub');
-  const tof = rbuFlight(R, R.range).tof;
+  const tof = R.pairs ? hedgehogFlight(R) : rbuFlight(R, R.range).tof;
   for (const boat of state.ships) {
     if (!boat.alive || boat.team === ship.team || !shipClass(boat).dive || !submerged(boat)) continue;
     if (dist(ship.x, ship.z, boat.x, boat.z) > R.sonar) continue;
@@ -21701,7 +21724,7 @@ function hogRockets(state, bm, mark, n = RKT_PASS) {
         id: eid(), owner: 0, bomber: bm.id, team: bm.team,
         x: x0 + ox, y: y0 - 0.2, z: z0 + oz,
         vx: (dx / l) * v, vy: (dy / l) * v, vz: (dz / l) * v,
-        g: 9.81, caliber: 70, rocket: true, bomb: { ...HYDRA }, life: 0, type: 'he',
+        g: 9.81, caliber: 70, rocket: true, rk: 'hyd', bomb: { ...HYDRA }, life: 0, type: 'he',
       });
     }
   }
