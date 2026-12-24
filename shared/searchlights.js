@@ -1,20 +1,30 @@
 // A ship's searchlights, as the battle knows them.
 //
-// Where each one stands on her is a matter of her model -- bridge wings and
-// the after superstructure, her island, a boat's tower -- and the renderer
-// finds that off the model itself (see client/js/render/searchlights.js).
+// Where each one stands on her was measured off her model -- her bridge, her
+// funnel and after platforms, her island, a boat's tower -- and is written
+// down in lampSeats.js (made by build/bridges/seats.py).
 // What the battle keeps is how many she has and what each is doing: on or
 // off, and where it is trained. That has to go over the wire, because a
 // searchlight is the one thing on a darkened ship that every other ship in the
 // action can see.
 
+import { LAMP_SEATS } from './lampSeats.js';
+
 /**
- * How many she carries: a pair on her bridge and a pair aft, one each side;
- * a carrier a pair on her island; a submarine one, on her tower.
+ * Her searchlights: [model, x, y, z, side (+1 port), name] each, y the plating
+ * it stands on. A design made in the yard has those of the ship whose
+ * upperworks she wears, in that ship's own frame.
  */
+export function seatsOf(cls) {
+  if (!cls) return null;
+  return LAMP_SEATS[cls.custom?.blueprint?.superstructure || cls.id] || null;
+}
+
+/** How many she carries. */
 export function lampCount(cls) {
   if (!cls) return 0;
-  // A class that says where hers are carries those and no others.
+  const seats = seatsOf(cls);
+  if (seats) return seats.length;
   if (cls.lampSpots) return cls.lampSpots.length;
   if (cls.type === 'SS') return 1;
   if (cls.type === 'CV') return 2;

@@ -5611,8 +5611,6 @@ export const SHIP_CLASSES = {
     repairCooldown: 70,
     repairHeal: 0.10,
     smokeCharges: 3,
-    // One searchlight, on her bridge: a destroyer's four would be most of her.
-    lampSpots: [{ x: 0, y: 4.35, z: 2.6, side: 0, name: 'Bridge' }],
     // Wood. The only armour aboard is the twelve millimetres of the
     // Kalottenbrücke over her wheelhouse.
     armor: { belt: 6, deck: 6, citadel: 6, bow: 4, superstructure: 12 },
@@ -5727,7 +5725,6 @@ export const SHIP_CLASSES = {
     repairCooldown: 70,
     repairHeal: 0.10,
     smokeCharges: 3,
-    lampSpots: [{ x: 0, y: 3.4, z: 2.6, side: 0, name: 'Cockpit' }],
     // Wood, all of her: a quarter-inch of plate round her cockpit at most.
     armor: { belt: 3, deck: 3, citadel: 3, bow: 2, superstructure: 6 },
     // The 20 mm Oerlikon on her stern: her heaviest gun.

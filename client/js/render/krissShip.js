@@ -66,11 +66,13 @@ const BUILDERS = {
  * turret's roof, `spec.turret`).
  * `floor` is how far over her keel line her insides start: a model whose
  * keel is a bar under a rounder bottom (the Surcouf's) wants them higher.
+ * `house` is her bridge structure's inside given by hand (houseInside in
+ * interior.js), for a ship the walk up her upperworks finds no room in.
  * `skin` is her model itself (see skin.js), drawn in place of the painted
  * hull, mountings and screws cut here: what is cut still stands for her in
  * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {}, holdBottom = false }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {}, holdBottom = false, house = null }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -784,7 +786,7 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (extra) extra(g, ctx);
     // Her insides kept under her decks as the model draws them: nothing of
     // them showing through where a deck steps down.
-    buildInterior(g, { loa: LOA, shellAt: holdBottom ? heldShellAt : shellAt, keelY: (t) => keelY(t) + floor, sheer: deckOver, zAt, roofAt: surface.surfaceY,
+    buildInterior(g, { loa: LOA, shellAt: holdBottom ? heldShellAt : shellAt, keelY: (t) => keelY(t) + floor, sheer: deckOver, zAt, roofAt: surface.surfaceY, house,
       openTop: (z) => deckOver((2 * z) / LOA) - 0.2,
       plating: skinning ? () => { const h = new THREE.Group(); STATIC.find(([n]) => n === 'hull')[1](h); return h; } : null });
     if (skinning) insideHer(g);

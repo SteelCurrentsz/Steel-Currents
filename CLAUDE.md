@@ -1239,6 +1239,28 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   speed, so she can catch one going her own way (`jetDash`), and eases back
   after.
 
+## Every ship's own bridge, searchlights and periscopes (23 Dec 2026, owner's asking)
+
+- **The bridge a man is stood on is that ship's own**, where hers is on her model:
+  `render/bridgeSpots.js` (deck height, outline, deckhead, doors, wings), measured
+  off her drawn plating by `build/bridges/` (README there). **A new ship, or a
+  bridge that moved, needs measuring again**, then `view.py` (nothing may stand
+  across her windows). Sisters off one model share a room; nobody else does (a test).
+- `render/bridgeroom.js` builds the room in that outline and fits it by navy, date
+  and kind (`fitHouse`, `fitModern`, `fitSub`, `fitCockpit`); the fittings are made in
+  Blender (`bridgeKit.data.js`, drawn by `bridgeKit.js`, one paint for all). Her own plating is
+  cut away round the room (`cutBridge` in game.js, looked over **every frame**: a hit gives
+  her new paints, and they stood across the windows).
+- **Searchlights stand where `shared/lampSeats.js` says**, on her own plating, never
+  guessed at: made by `seats.py`/`seatbake.py`, by hand in `seatfix.txt`. Server and
+  client read the one table (`seatsOf`). Eight lights made in Blender by navy and size
+  (`lampKit.data.js`), drawn by `ShipLamps` in searchlights.js: one merged mesh till one is
+  lit or trained, coarse past 260 m. A test holds each on her steel.
+- **Periscopes**: `render/scopemasts.js` (`SCOPES`: where each boat's are; masts that rise
+  outside) and `client/js/periscope.js` (up to one in the conning tower: 1.5x / 6x, bearing
+  ring, too deep below periscope depth). An eye down among the crests: the sea's fan starts
+  12 m behind it (`low` in `Ocean.aim`), or there is a gap in the sea before the glass.
+
 ## Sonar (22 Dec 2026, owner's asking)
 
 - `SONARS` in `shared/ships.js` fits a set to each class that carried one
@@ -1365,10 +1387,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - every ship is built out of pieces that can be found again
   - every ship with tubes is seen firing them: each fish fits its own tube and
     goes into the sea
-  - from outside her you never see her insides
   - her own white water meets her waterline, and none is made where the sea
     has fallen away from her
-  - her upperworks have an inside, with a bridge in it
   - nothing on the Iowa stands out over her side
   - the Hornet's runway is flat from end to end, with her B-25s ranged on it
     aft
@@ -1406,6 +1426,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Two processes at once, not three: three were killed for memory.
 - 23 Dec 2026, full suite after the modern aircraft were modelled (1,135 pass, 36 fail): nothing
   fails that is not listed above.
+- 24 Dec 2026, full suite after the bridges, searchlights and periscopes (1,146 pass, 35 fail):
+  nothing fails that is not listed above.
+- 24 Dec 2026, two put right and taken off the list. The Matsu's bridge structure
+  was hollow (the walk in `upperworks` steps by both her decks): `house` on her
+  krissShip gives its inside by hand (`houseInside` in interior.js). "from outside
+  her you never see her insides" had no hole to find on the Shōkaku: its line ran along
+  a plate edge at exactly her waterline, so a sight in now has to be there half a
+  millimetre over or under as well.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.

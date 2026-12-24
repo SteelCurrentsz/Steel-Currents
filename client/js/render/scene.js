@@ -44,6 +44,7 @@ import { Wreckage } from './wreckage.js';
 import { Breakers } from './breakers.js';
 import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
+import { SCOPES, ScopeMasts } from './scopemasts.js';
 import { ExplosionSystem, filmScale } from './explosion.js';
 import { cutMaterial, cutUniforms } from './sever.js';
 import { Severance } from './sever.js';
@@ -3829,6 +3830,8 @@ export class BattleScene {
         try { this.warmCuts([v]); } catch { /* compiled when first drawn */ }
       }
     }, () => {});
+    // A boat's periscopes, down in their wells till she wants them.
+    v.masts = v.cls && SCOPES[v.cls.id] ? new ScopeMasts(v) : null;
     return v;
   }
 
@@ -4104,6 +4107,8 @@ export class BattleScene {
       lit.length = 0;
       for (const v of this.shipViews.values()) {
         if (!v.lamps || !v.group.visible) continue;
+        v.lamps.range(v.group.position.distanceTo(this.camera.position));
+        v.masts?.update(v.depth || 0, dt);
         v.lamps.lamps.forEach((l, k) => { if (l.on) lit.push({ lamps: v.lamps, k }); });
       }
       this.lampLights.update(lit, this.camera);

@@ -1,11 +1,13 @@
 // Searchlights.
 //
-// Where they stand is found off the ship's own model rather than written down
-// class by class: she is drawn once from straight overhead into a small height
-// map, and the lamps go where a ship of her type carries them -- out on her
-// bridge wings and on her after superstructure, a pair each, one either side;
-// on a carrier's island, one each side of it; on a boat's tower. The same map
-// is the plan of her the searchlight panel shows (see Hud.buildLampPanel).
+// Where they stand is measured off each ship's own model and written down
+// (shared/lampSeats.js, made by build/bridges/seats.py): real platforms of
+// hers, big enough for the light and the man behind it, with a clear arc on
+// their own side and none of her guns in the way. The lights themselves are
+// models (lampKit.data.js, build/bridges/lights.py): each navy's own, on its
+// pedestal, trained and elevated in its yoke. She is also drawn once from
+// straight overhead into a small height map, which is the plan of her the
+// searchlight panel shows (see Hud.buildLampPanel) and the deck a man walks.
 //
 // What a lamp throws is three things. The beam itself, a long soft cone drawn
 // additively, which is what you see of a searchlight from anywhere but in
@@ -15,7 +17,8 @@
 // lamps nearest the eye a real spotlight, so a ship caught in one lights up.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { lampCount, LAMP_PITCH } from '../../../shared/searchlights.js';
+import { lampCount, seatsOf, LAMP_PITCH } from '../../../shared/searchlights.js';
+import { Assembly, kitMaterial, lampKitReady, loadLampKit, paintNear, palette, partOf, piece, superAtOf } from './bridgeKit.js';
 import { freeboardOf } from '../../../shared/sim.js';
 
 /** How far a beam is drawn, in metres. */
@@ -43,38 +46,29 @@ export function lampPlan(view, renderer = null) {
   const key = view.classId || cls?.id;
   if (PLANS.has(key)) return PLANS.get(key);
   let plan = null;
-  // A boat small enough that her one lamp is put where it stands by hand: on
-  // a hull this size the highest thing aboard is her mast, not her bridge.
-  if (cls && cls.lampSpots) {
-    plan = { lamps: cls.lampSpots.map((l) => ({ ...l })), map: null };
-    PLANS.set(key, plan);
-    return plan;
-  }
   if (renderer && view.group) {
     try { plan = measuredPlan(view, renderer); } catch { plan = null; }
   }
-  if (!plan) plan = guessedPlan(cls);
+  if (!plan) plan = { lamps: lampsOf(view), map: null };
   PLANS.set(key, plan);
   return plan;
 }
 
-function guessedPlan(cls) {
-  const L = cls.hull.length, B = cls.hull.beam;
-  const fb = freeboardOf(cls);
-  const up = fb + 4 + 6 * (cls.hull.superstructure || 1);
-  const n = lampCount(cls);
-  const lamps = [];
-  if (n === 1) lamps.push({ x: 0, y: fb + 5, z: 0.02 * L, side: 0, name: 'Tower' });
-  else if (n === 2) {
-    lamps.push({ x: -B * 0.18, y: up + 6, z: 0.05 * L, side: 1, name: 'Island, port side' });
-    lamps.push({ x: -B * 0.42, y: up + 6, z: 0.05 * L, side: -1, name: 'Island, starboard side' });
-  } else {
-    for (const [z, y, where] of [[0.2 * L, up, 'Bridge'], [-0.22 * L, up - 3, 'After superstructure']]) {
-      lamps.push({ x: B * 0.3, y, z, side: 1, name: `${where}, port` });
-      lamps.push({ x: -B * 0.3, y, z, side: -1, name: `${where}, starboard` });
-    }
+/** Her lamps, off the table: feet on her plating, in her own frame. */
+function lampsOf(view) {
+  const cls = view.cls;
+  const seats = seatsOf(cls) || [];
+  // A design made in the yard wears another ship's upperworks, and her lights with them.
+  const at = superAtOf(view.group);
+  if (seats.length || (cls && cls.lampSpots) || cls?.monster) {
+    return seats.map(([kind, x, y, z, side, name]) => (at
+      ? { kind, x: x * at.s, y: at.y(y, z), z: z * at.s, side, name } : { kind, x, y, z, side, name }));
   }
-  return { lamps, map: null };
+  // Nobody has measured her: as many as she is said to have, where a ship her size has them.
+  const L = cls.hull.length, B = cls.hull.beam, up = freeboardOf(cls) + 4;
+  return Array.from({ length: lampCount(cls) }, (_, k) => ({
+    kind: 'sl_modern', x: (k & 1 ? -1 : 1) * B * 0.25, y: up, z: (k < 2 ? 0.15 : -0.15) * L, side: k & 1 ? -1 : 1, name: k < 2 ? 'Bridge' : 'Aft',
+  }));
 }
 
 const HEIGHT_VERT = /* glsl */`
@@ -124,20 +118,20 @@ export function lampPlanAsync(view, renderer = null) {
   const key = view.classId || cls?.id;
   if (PLANS.has(key)) return Promise.resolve(PLANS.get(key));
   if (PENDING.has(key)) return PENDING.get(key);
-  if ((cls && cls.lampSpots) || !renderer || !view.group || !renderer.readRenderTargetPixelsAsync) {
+  if (!renderer || !view.group || !renderer.readRenderTargetPixelsAsync) {
     return Promise.resolve(lampPlan(view, renderer));
   }
   let drawn = null;
   try { drawn = drawPlan(view, renderer); } catch { drawn = null; }
   if (!drawn) return Promise.resolve(lampPlan(view, renderer));
   const job = renderer.readRenderTargetPixelsAsync(drawn.rt, 0, 0, drawn.w, drawn.h, drawn.buf)
-    .then(() => readPlan(cls, drawn), () => null)
+    .then(() => readPlan(view, drawn), () => null)
     .then((plan) => {
       drawn.rt.dispose();
       PENDING.delete(key);
       // Measured the slow way in the meantime, by something that could not wait.
       if (PLANS.has(key)) return PLANS.get(key);
-      const out = plan || guessedPlan(cls);
+      const out = plan || { lamps: lampsOf(view), map: null };
       PLANS.set(key, out);
       return out;
     });
@@ -153,7 +147,7 @@ function measuredPlan(view, renderer) {
   } finally {
     drawn.rt.dispose();
   }
-  return readPlan(view.cls, drawn);
+  return readPlan(view, drawn);
 }
 
 /** Her overhead picture, drawn into a target of its own and left there. */
@@ -257,7 +251,7 @@ function drawPlan(view, renderer) {
 }
 
 /** Her plan off the pixels of her overhead picture. */
-function readPlan(cls, { w, h, halfX, halfZ, buf }) {
+function readPlan(view, { w, h, halfX, halfZ, buf }) {
   // Heights, in metres; NaN where there is nothing of her.
   const heights = new Float32Array(w * h);
   const dark = new Uint8Array(w * h);
@@ -271,218 +265,12 @@ function readPlan(cls, { w, h, halfX, halfZ, buf }) {
   }
   if (any < 50) return null;
   const map = { w, h, halfX, halfZ, heights, dark };
-  const found = findLamps(cls, map);
-  // Her lamps where they were found, or where a ship her size would have
-  // them -- but the map either way: the human view walks her deck off it.
-  const lamps = found ? found.map((l) => ground(map, l)) : guessedPlan(cls).lamps;
-  return { lamps, map };
+  return { lamps: lampsOf(view), map };
 }
 
-// Pixel to her own frame, and back. Row 0 is the bottom of the picture --
-// her stern -- and column 0 its left, which is her port side.
-function colX(map, i) { return ((i + 0.5) / map.w * 2 - 1) * -map.halfX; }
-function rowZ(map, j) { return ((j + 0.5) / map.h * 2 - 1) * map.halfZ; }
 function at(map, i, j) {
   if (i < 0 || j < 0 || i >= map.w || j >= map.h) return NaN;
   return map.heights[j * map.w + i];
-}
-
-function findLamps(cls, map) {
-  const L = cls.hull.length;
-  // Her deck, off the picture itself: most of a ship seen from overhead is
-  // deck, so it is the low quarter of the heights in it.
-  const all = [];
-  for (const y of map.heights) if (Number.isFinite(y)) all.push(y);
-  all.sort((a, b) => a - b);
-  const deck = all.length ? all[Math.floor(all.length * 0.3)] : freeboardOf(cls);
-  const n = lampCount(cls);
-  const rows = (z0, z1) => {
-    const out = [];
-    for (let j = 0; j < map.h; j++) {
-      const z = rowZ(map, j);
-      if (z >= z0 * L && z <= z1 * L) out.push(j);
-    }
-    return out;
-  };
-  // The outermost point on one side of a row that stands well above her
-  // deck, and how high it is there. `s` is +1 for port (+x), -1 starboard.
-  const edge = (j, s, over) => {
-    const half = map.w / 2;
-    let best = null;
-    for (let k = 0; k < half; k++) {
-      // Walk in from the side toward the middle.
-      const i = s > 0 ? k : map.w - 1 - k;
-      const y = at(map, i, j);
-      if (Number.isFinite(y) && y > over) { best = { i, y }; break; }
-    }
-    if (!best) return null;
-    // The height a little in from the edge, which is the top of whatever the
-    // edge belongs to rather than the rim of it.
-    let top = best.y;
-    for (let d = 1; d <= 3; d++) {
-      const y = at(map, best.i - s * d, j);
-      if (Number.isFinite(y)) top = Math.max(top, y);
-    }
-    return { x: colX(map, best.i), y: top, i: best.i };
-  };
-
-  if (n === 1) {
-    // A boat: the top of her tower, at its forward edge.
-    let top = -Infinity, ti = 0, tj = 0;
-    for (let j = 0; j < map.h; j++) for (let i = 0; i < map.w; i++) {
-      const y = at(map, i, j);
-      if (Number.isFinite(y) && y > top && Math.abs(rowZ(map, j)) < 0.3 * L) { top = y; ti = i; tj = j; }
-    }
-    if (!Number.isFinite(top)) return null;
-    let fj = tj;
-    while (fj + 1 < map.h && at(map, ti, fj + 1) > top - 1.2) fj++;
-    return [{ x: colX(map, ti), y: at(map, ti, fj) + 0.7, z: rowZ(map, fj), side: 0, name: 'Tower' }];
-  }
-
-  if (n === 2) {
-    // A carrier: the island is the tall thing standing on her flight deck.
-    let top = -Infinity, tj = 0;
-    for (const j of rows(-0.4, 0.4)) for (let i = 0; i < map.w; i++) {
-      const y = at(map, i, j);
-      if (Number.isFinite(y) && y > top) { top = y; tj = j; }
-    }
-    if (!Number.isFinite(top)) return null;
-    // Down from its top to a level a searchlight platform stands at, and its
-    // two edges there.
-    const level = deck + (top - deck) * 0.55;
-    let best = null;
-    for (const j of rows(-0.4, 0.4)) {
-      const ins = [];
-      for (let i = 0; i < map.w; i++) {
-        const y = at(map, i, j);
-        if (Number.isFinite(y) && y > level) ins.push(i);
-      }
-      if (ins.length < 2) continue;
-      const span = ins[ins.length - 1] - ins[0];
-      const score = span + (Math.abs(j - tj) < map.h * 0.04 ? 6 : 0);
-      if (!best || score > best.score) best = { j, a: ins[0], b: ins[ins.length - 1], score };
-    }
-    if (!best) return null;
-    // On what is actually there at the island's edge, not on the level the
-    // edge was looked for at: a lamp stands on plating, not on a number.
-    const ya = at(map, best.a, best.j);
-    const yb = at(map, best.b, best.j);
-    return [
-      { x: colX(map, best.a), y: ya + 0.7, z: rowZ(map, best.j), side: 1, name: 'Island, port side' },
-      { x: colX(map, best.b), y: yb + 0.7, z: rowZ(map, best.j), side: -1, name: 'Island, starboard side' },
-    ];
-  }
-
-  // Everybody else: a pair on the bridge and a pair aft. For each, the row of
-  // her where the structure standing on her deck is tallest and broadest,
-  // and the two edges of it there.
-  // The top of her bridge and the top of her after superstructure -- the
-  // after fire-control and radar platform -- each the highest level in its
-  // half of her that has room on it for a lamp either side. A funnel's rim
-  // or a mast top is high and has no room; the platform under the radar does.
-  const pick = (z0, z1, minW, strict = 2, maxL = Infinity) => {
-    let best = null;
-    for (const j of rows(z0, z1)) {
-      const cols = [];
-      for (let i = 0; i < map.w; i++) {
-        const y = at(map, i, j);
-        if (Number.isFinite(y) && y > deck + 1.8) cols.push([i, y, map.dark ? map.dark[j * map.w + i] : 0]);
-      }
-      if (cols.length < 3) continue;
-      const levels = [...new Set(cols.map(([, y]) => Math.round(y * 2) / 2))].sort((a, b) => b - a);
-      for (const L of levels) {
-        if (L > maxL) continue;
-        // Only solid plating at that level: every pixel round it at it too.
-        // A stay or an aerial is a line a pixel wide across the picture, and
-        // a lamp stood on one floats in the air.
-        const solid = (i) => {
-          for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-            if (!(at(map, i + di, j + dj) >= L - 0.6)) return false;
-          }
-          return true;
-        };
-        const on = cols.filter(([i, y]) => y >= L - 0.45 && solid(i));
-        if (on.length < 2) continue;
-        // Nothing black up there: that level is the top of a funnel.
-        if (strict > 0 && on.some((c) => c[2])) continue;
-        // The two outermost pixels of that level: its two edges.
-        let lo = on[0], hi = on[0];
-        for (const c of on) { if (c[0] < lo[0]) lo = c; if (c[0] > hi[0]) hi = c; }
-        const width = Math.abs(colX(map, hi[0]) - colX(map, lo[0]));
-        if (width < minW) continue;
-        // And one piece of plating from edge to edge, more or less, not two
-        // things far apart at the same height.
-        if (strict > 1 && on.length < (hi[0] - lo[0] + 1) * 0.6) continue;
-        // A platform, not a rim or a yard: solid across its middle -- a
-        // funnel's top is a ring with the inside of the funnel in it -- and
-        // with deck under each edge for a metre or so fore and aft, which a
-        // yardarm or the lip of a funnel has not.
-        const mid = Math.round((lo[0] + hi[0]) / 2);
-        if (!(at(map, mid, j) >= L - 1.5)) continue;
-        const rowM = (2 * map.halfZ) / map.h;
-        const reach = Math.max(2, Math.round(0.9 / rowM));
-        const firm = (col) => {
-          let n = 0, ok = 0;
-          for (let d = -reach; d <= reach; d++) {
-            n++;
-            if (at(map, col, j + d) >= L - 0.6) ok++;
-          }
-          return ok / n >= 0.75;
-        };
-        const inA = lo[0] + 1, inB = hi[0] - 1;
-        if (strict > 0 && (!firm(inA) || !firm(inB))) continue;
-        const score = L + 0.05 * width;
-        if (!best || score > best.score) best = { j, lo, hi, L, score };
-        break;
-      }
-    }
-    return best;
-  };
-  const B = cls.hull.beam;
-  // As strictly as her model allows: a clean platform if she has one, and
-  // the best seat on solid plating there is if she has not.
-  const best = (z0, z1, w, maxL = Infinity) => pick(z0, z1, w, 2, maxL) || pick(z0, z1, w, 1, maxL)
-    || pick(z0, z1, w, 0, maxL) || pick(z0, z1, w * 0.6, 0, maxL);
-  const fwd = best(0.0, 0.42, Math.max(2.4, B * 0.28));
-  // Aft, no higher than the bridge: what stands higher than her bridge aft is
-  // her mainmast and its yards, and a lamp up there is not on a platform.
-  const aft = fwd && (best(-0.44, -0.04, Math.max(2.0, B * 0.2), fwd.L - 1)
-    || best(-0.44, -0.04, Math.max(2.0, B * 0.2)));
-  if (!fwd || !aft) return null;
-  const out = [];
-  // Stood on the plating at each edge, a little in from it, with the foot of
-  // its pedestal on that plating: the drum sits 0.7 m above what it stands on.
-  const seat = (b, c) => {
-    const s = c === b.lo ? 1 : -1;   // column 0 is her port side
-    const i = c[0] + s;              // one pixel in from the edge
-    // On the level it was found at, both of the pair: they stand on the
-    // same platform.
-    return { x: colX(map, i), y: b.L + 0.7 };
-  };
-  for (const [b, where] of [[fwd, 'Bridge'], [aft, 'After superstructure']]) {
-    const z = rowZ(map, b.j);
-    const p = seat(b, b.lo);
-    const q = seat(b, b.hi);
-    out.push({ x: p.x, y: p.y, z, side: 1, name: `${where}, port` });
-    out.push({ x: q.x, y: q.y, z, side: -1, name: `${where}, starboard` });
-  }
-  return out.map((l) => ground(map, l));
-}
-
-/**
- * Stood on whatever is under it. Whatever the search above settled on, the
- * foot of a lamp's pedestal goes on the plating at the place it stands --
- * the highest of the few pixels round it -- so no lamp is ever in the air.
- */
-function ground(map, l) {
-  const i = Math.round((((-l.x / map.halfX) + 1) / 2) * map.w - 0.5);
-  const j = Math.round((((l.z / map.halfZ) + 1) / 2) * map.h - 0.5);
-  let top = -Infinity;
-  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-    const y = at(map, i + di, j + dj);
-    if (Number.isFinite(y)) top = Math.max(top, y);
-  }
-  return Number.isFinite(top) ? { ...l, y: top + 0.7 } : l;
 }
 
 /**
@@ -559,97 +347,206 @@ void main() {
 }
 `;
 
-let BEAM_GEO = null;
-function beamGeometry() {
-  if (BEAM_GEO) return BEAM_GEO;
+const BEAM_GEO = new Map();
+/** The beam out of a lens `r` metres in radius. */
+function beamGeometry(r) {
+  if (BEAM_GEO.has(r)) return BEAM_GEO.get(r);
   const far = Math.tan(BEAM_HALF) * BEAM_LENGTH;
   // A cylinder's top is its +y end, and turned about x by a right angle +y
   // goes to +z -- so the wide end is the top, and goes out to the far end of
   // the beam, with the narrow one at the lamp.
-  const g = new THREE.CylinderGeometry(far, 0.45, BEAM_LENGTH, 20, 24, true);
+  const g = new THREE.CylinderGeometry(far + r, r, BEAM_LENGTH, 20, 24, true);
   // Along +z, starting at the lamp.
   g.rotateX(Math.PI / 2);
   g.translate(0, 0, BEAM_LENGTH / 2);
-  BEAM_GEO = g;
+  BEAM_GEO.set(r, g);
   return g;
 }
 
+let LENS = null, LENS_MAT = null;
+
+/** One part of a light in one ship's paint, shared by every light like it. */
+const PARTS = new Map();
+function partGeometry(kind, part, paint) {
+  const key = `${kind}/${part}/${paint}`;
+  if (!PARTS.has(key)) {
+    const a = new Assembly(palette({ paint }), false);
+    a.part(kind, part, new THREE.Matrix4());
+    const g = a.geometry();
+    g.userData.shared = true;
+    PARTS.set(key, g);
+  }
+  return PARTS.get(key);
+}
+
+/** The same light from a long way off: a pedestal, a drum and its dark mouth. */
+function farPart(a, at, turn, size, paint) {
+  const { D, H } = size, N = 8, R = D * 0.58;
+  const q = (x, y, z) => { const v = new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn); return [v.x + at.x, v.y + at.y, v.z + at.z]; };
+  for (let i = 0; i < N; i++) {
+    const b = i / N * Math.PI * 2, c = (i + 1) / N * Math.PI * 2, r = D * 0.3;
+    a.quad(q(Math.sin(b) * r, 0, Math.cos(b) * r), q(Math.sin(c) * r, 0, Math.cos(c) * r), q(Math.sin(c) * r, H - R, Math.cos(c) * r), q(Math.sin(b) * r, H - R, Math.cos(b) * r), 'paint');
+    const p = (t, z, k = R) => q(Math.cos(t) * k, H + Math.sin(t) * k, z);
+    a.quad(p(b, size.f), p(c, size.f), p(c, -size.f), p(b, -size.f), 'paint');
+    a.quad(q(0, H, size.f), q(0, H, size.f), p(b, size.f), p(c, size.f), 'trim');
+    a.quad(q(0, H, -size.f), q(0, H, -size.f), p(c, -size.f), p(b, -size.f), 'paint');
+  }
+  void paint;
+}
+
+/** Past this the plain ones are drawn, and past FAR_OUT none at all: a light is two metres high. */
+const FAR = 260, FAR_OUT = 3200;
+
 /**
- * The lamps on one ship's model: the drum on its pedestal, trained and
- * elevated, and the beam out of it when it is lit.
+ * The lamps on one ship's model. While they are all dark and stowed she
+ * carries them in one mesh; a lit one, or one being trained, is its own
+ * pedestal, yoke and barrel, and the beam out of it.
  */
 export class ShipLamps {
   constructor(view, plan, haze = 0.3) {
     this.view = view;
     this.plan = plan;
-    this.lamps = plan.lamps.map((p, k) => this.build(p, k, haze));
+    this.haze = haze;
+    this.held = -1;
+    this.group = new THREE.Group();
+    this.group.userData.lamp = -1;
+    this.group.userData.dynamic = true;
+    view.group.add(this.group);
+    this.lamps = plan.lamps.map((p, k) => this.build(p, k));
+    this.rest = null;
+    this.far = null;
+    this.dressed = false;
+    this.apart = null;
+    if (!plan.lamps.length) return;
+    if (lampKitReady()) this.dress();
+    else if (typeof window !== 'undefined') loadLampKit().then(() => { if (!this.gone) this.dress(); }, () => {});
   }
 
-  build(p, k, haze) {
+  build(p, k) {
+    const size = piece(p.kind)?.size || { D: 0.9, H: 1.7, f: 0.4 };
     const base = new THREE.Group();
     base.position.set(p.x, p.y, p.z);
     base.userData.lamp = k;
     const yaw = new THREE.Group();
     base.add(yaw);
     const tilt = new THREE.Group();
+    tilt.position.y = size.H;
     yaw.add(tilt);
-    // A pedestal and a drum: a metre and a half across, black, with the
-    // glass on the front of it.
-    const dark = new THREE.MeshStandardMaterial({ color: 0x2a3036, roughness: 0.6, metalness: 0.4 });
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.7, 10), dark);
-    ped.position.y = -0.35;
-    base.add(ped);
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.0, 16), dark);
-    drum.rotation.x = Math.PI / 2;
-    drum.position.y = 0.35;
-    tilt.add(drum);
-    const glassMat = new THREE.MeshBasicMaterial({ color: 0x3a4148 });
-    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.56, 18), glassMat);
-    glass.position.set(0, 0.35, 0.51);
-    tilt.add(glass);
-    const beam = new THREE.Mesh(beamGeometry(), new THREE.ShaderMaterial({
+    this.group.add(base);
+    // Stowed looking out over her side; one on her middle line aft, over her stern.
+    const cls = this.view.cls, rest = p.side ? p.side * Math.PI / 2 : cls.type === 'SS' || cls.hull.length < 45 ? 0 : Math.PI;
+    yaw.rotation.y = rest;
+    return { p, base, yaw, tilt, size, lens: null, beam: null, on: false, rest, yawNow: rest, pitchNow: 0 };
+  }
+
+  /** Her lights put on her, once the models are in. */
+  dress() {
+    this.dressed = true;
+    const paint = paintNear(this.view, this.plan.lamps);
+    this.paint = paint;
+    const near = new Assembly(palette({ paint }), false), far = new Assembly(palette({ paint }), false);
+    const m = new THREE.Matrix4(), t = new THREE.Matrix4();
+    for (const l of this.lamps) {
+      l.size = piece(l.p.kind).size;
+      l.tilt.position.y = l.size.H;
+      m.makeTranslation(l.p.x, l.p.y, l.p.z);
+      near.part(l.p.kind, 'body', m);
+      m.multiply(t.makeRotationY(l.rest));
+      for (const part of ['yaw', 'tilt']) near.part(l.p.kind, part, t.copy(m).multiply(new THREE.Matrix4().makeTranslation(...partOf(l.p.kind, part).at)));
+      farPart(far, l.p, l.rest, l.size);
+    }
+    this.rest = new THREE.Mesh(near.geometry(), kitMaterial());
+    this.far = new THREE.Mesh(far.geometry(), kitMaterial());
+    this.far.visible = false;
+    for (const q of [this.rest, this.far]) { q.userData.dynamic = true; q.castShadow = true; this.group.add(q); }
+  }
+
+  /** One lamp's own moving model and its beam, made the first time it is wanted. */
+  open(l) {
+    if (l.beam) return;
+    const lens = l.size.D / 2;
+    if (this.dressed) {
+      const mesh = (part, to) => {
+        const o = new THREE.Mesh(partGeometry(l.p.kind, part, this.paint), kitMaterial());
+        o.castShadow = true;
+        o.userData.dynamic = true;
+        to.add(o);
+        return o;
+      };
+      mesh('body', l.base);
+      const at = partOf(l.p.kind, 'yaw').at;
+      mesh('yaw', l.yaw).position.set(...at);
+      mesh('tilt', l.tilt);
+    }
+    l.lens = new THREE.Mesh(LENS ||= new THREE.CircleGeometry(1, 28), LENS_MAT ||= new THREE.MeshBasicMaterial({ color: 0xfff6e4 }));
+    l.lens.scale.setScalar(lens * 0.97);
+    l.lens.position.z = l.size.f + 0.012;
+    l.lens.visible = false;
+    l.tilt.add(l.lens);
+    l.beam = new THREE.Mesh(beamGeometry(lens), new THREE.ShaderMaterial({
       vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
       uniforms: {
         uColor: { value: LAMP_COLOR.clone() },
-        uStrength: { value: 0.8 + 1.3 * haze },
+        uStrength: { value: 0.8 + 1.3 * this.haze },
         uFogDensity: { value: 0 },
       },
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     }));
-    beam.position.set(0, 0.35, 0.55);
-    beam.visible = false;
-    beam.frustumCulled = false;
-    beam.renderOrder = 6;
-    tilt.add(beam);
-    this.view.group.add(base);
-    return { p, base, yaw, tilt, glass, glassMat, beam, on: false, yawNow: 0, pitchNow: -0.04 };
+    l.beam.position.z = l.size.f + 0.03;
+    l.beam.visible = false;
+    l.beam.frustumCulled = false;
+    l.beam.renderOrder = 6;
+    l.tilt.add(l.beam);
   }
 
   /**
    * Where each is trained and whether it is lit. `states` is [{ on, yaw,
-   * pitch }] by index, or null for all of them dark.
+   * pitch }] by index, or null for all of them dark. A dark one nobody stands
+   * behind (`held`) goes back to its stowed bearing.
    */
   set(states, dt = 0, fog = null) {
+    let still = true;
     this.lamps.forEach((l, k) => {
       const s = states && states[k];
       const on = !!(s && s.on);
-      if (s) {
-        // Trained round by hand, not snapped: eased toward where it is laid.
-        const kk = dt > 0 ? 1 - Math.exp(-dt / 0.12) : 1;
-        const d = Math.atan2(Math.sin(s.yaw - l.yawNow), Math.cos(s.yaw - l.yawNow));
-        l.yawNow += d * kk;
-        l.pitchNow += (s.pitch - l.pitchNow) * kk;
-      }
+      const mine = s && (on || k === this.held);
+      const yaw = mine ? s.yaw : l.rest, pitch = mine ? s.pitch : 0;
+      // Trained round by hand, not snapped: eased toward where it is laid.
+      const kk = dt > 0 ? 1 - Math.exp(-dt / (mine ? 0.12 : 0.6)) : 1;
+      const d = Math.atan2(Math.sin(yaw - l.yawNow), Math.cos(yaw - l.yawNow));
+      l.yawNow += d * kk;
+      l.pitchNow += (pitch - l.pitchNow) * kk;
+      if (mine || Math.abs(d) * (1 - kk) > 0.01 || Math.abs(l.pitchNow) > 0.01) still = false;
+      if (on) this.open(l);
       l.yaw.rotation.y = l.yawNow;
       // Up is a negative rotation about her x when +z is the way it faces.
       l.tilt.rotation.x = -Math.max(LAMP_PITCH.min, Math.min(LAMP_PITCH.max, l.pitchNow));
       if (on !== l.on) {
         l.on = on;
         l.beam.visible = on;
-        l.glassMat.color.set(on ? 0xfff6e4 : 0x3a4148);
+        l.lens.visible = on;
       }
-      if (fog) l.beam.material.uniforms.uFogDensity.value = fog.density || 0;
+      if (fog && l.beam) l.beam.material.uniforms.uFogDensity.value = fog.density || 0;
     });
+    this.show(!still);
+  }
+
+  /** Each light by itself, or all of them in one. */
+  show(apart) {
+    if (!this.dressed || this.apart === apart) return;
+    this.apart = apart;
+    if (apart) for (const l of this.lamps) this.open(l);
+    for (const l of this.lamps) l.base.visible = apart;
+    this.range(this.dist ?? 0);
+  }
+
+  /** How far off she is: the plain ones, or none, when the eye could not tell. */
+  range(d) {
+    this.dist = d;
+    if (!this.rest) return;
+    const near = d < FAR;
+    this.rest.visible = !this.apart && near;
+    this.far.visible = !this.apart && !near && d < FAR_OUT;
   }
 
   /** The lamp's glass and the way it faces, in the world. */
@@ -659,13 +556,17 @@ export class ShipLamps {
     // Up through her to the world and down through the lamp, so a lamp
     // trained this frame is read where it is trained.
     l.tilt.updateWorldMatrix(true, false);
-    out.pos.set(0, 0.35, 0.7).applyMatrix4(l.tilt.matrixWorld);
+    out.pos.set(0, 0, l.size.f + 0.05).applyMatrix4(l.tilt.matrixWorld);
     out.dir.set(0, 0, 1).transformDirection(l.tilt.matrixWorld);
+    out.size = l.size;
     return out;
   }
 
   dispose() {
-    for (const l of this.lamps) l.base.removeFromParent();
+    this.gone = true;
+    this.group.removeFromParent();
+    for (const m of [this.rest, this.far]) m?.geometry.dispose();
+    for (const l of this.lamps) l.beam?.material.dispose();
   }
 }
 

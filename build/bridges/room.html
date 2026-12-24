@@ -1,0 +1,72 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#9db3c2}canvas{display:block}</style>
+<script type="module">
+// One ship's bridge, by itself or in her: __room(id, { hull, at:[x,z], yaw, pitch, fov, up, night, w, h }).
+import * as THREE from '/vendor/three.module.js';
+import { SHIP_CLASSES } from '/shared/ships.js';
+import { buildBridge } from '/client/js/render/bridgeroom.js';
+import { loadBridgeKit, loadLampKit, KIT_UNIFORMS, paintNear, Assembly, palette, kitMaterial, piece, partOf, Faces, faceFrame, faceMaterial } from '/client/js/render/bridgeKit.js';
+import { lampPlan, ShipLamps } from '/client/js/render/searchlights.js';
+import { loadShips, buildShip } from '/client/js/render/ships.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.localClippingEnabled = true;
+const cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 4000);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bfcd);
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(40, 60, 50); scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xcfe0ee, 0x54626a, 1.5); scene.add(hemi);
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: 0x3b5a68 })); sea.rotation.x = -Math.PI / 2; sea.position.y = 1; scene.add(sea);
+await loadBridgeKit(); await loadLampKit();
+let now = null; const hulls = {};
+window.__room = async (id, o = {}) => {
+  if (now) { scene.remove(now.group); }
+  r.setSize(o.w || 900, o.h || 600); cam.aspect = (o.w || 900) / (o.h || 600); cam.fov = o.fov || 60;
+  const cls = SHIP_CLASSES[id], g = new THREE.Group(); scene.add(g);
+  const t0 = performance.now(), br = buildBridge(cls, null, o); const ms = performance.now() - t0;
+  br.group.visible = true; g.add(br.group); now = { group: g };
+  if (o.hull) {
+    if (!hulls[id]) { await loadShips([id]); hulls[id] = buildShip(id).group; }
+    const h = hulls[id]; g.add(h);
+    const pl = o.cut === false ? null : br.planes.map(([a, b, c, d]) => new THREE.Plane(new THREE.Vector3(a, b, c), d));
+    h.traverse((m) => { if (m.isMesh) for (const q of [].concat(m.material)) { q.clippingPlanes = pl; q.clipIntersection = true; q.needsUpdate = true; } });
+  }
+  br.set({ rudder: 0.1, throttle: 0.6, heading: 0.8, speed: 9, depth: 0 });
+  KIT_UNIFORMS.uKitNight.value = o.night || 0; sun.intensity = o.night ? 0.05 : 2.6; hemi.intensity = o.night ? 0.12 : 1.5; scene.background.set(o.night ? 0x0b1118 : 0xa9bfcd);
+  const s = br.stand, y = br.spot.floor;
+  if (o.up) { cam.position.set(br.spot.x0 + (o.ox || 0), y + o.up, br.spot.z - (o.ob ?? 0.01)); cam.up.set(0, 0, 1); cam.lookAt(br.spot.x0, y, br.spot.z); br.group.traverse((m) => { }); cam.near = o.near || 0.05; }
+  else { cam.near = 0.05; cam.up.set(0, 1, 0); const x = o.at ? o.at[0] : s.x, z = o.at ? o.at[1] : s.z; cam.position.set(x, y + (o.eye || 1.62), z); const a = o.yaw || 0, p = o.pitch || 0; cam.lookAt(x + Math.sin(a) * Math.cos(p), y + (o.eye || 1.62) + Math.sin(p), z + Math.cos(a) * Math.cos(p)); }
+  cam.updateProjectionMatrix(); r.info.autoReset = true; r.render(scene, cam);
+  return { ms: Math.round(ms), stand: s, items: br.items.map((i) => i.name).join(' '), doors: br.doors.length, calls: r.info.render.calls, tris: r.info.render.triangles };
+};
+/** One piece by itself. */
+window.__piece = (name, o = {}) => {
+  if (now) scene.remove(now.group);
+  r.setSize(o.w || 450, o.h || 450); cam.aspect = 1; cam.fov = 35; scene.background.set(0x8d979c);
+  const g = new THREE.Group(), pal = palette(o.pal || {}), a = new Assembly(pal, false), k = piece(name), f = new Faces();
+  for (const p in k.parts) a.part(name, p, new THREE.Matrix4().makeTranslation(...partOf(name, p).at));
+  for (const q of k.faces) { const m = faceFrame(q); if (q.p) m.premultiply(new THREE.Matrix4().makeTranslation(...partOf(name, q.p).at)); f.add(q, m); }
+  const m = new THREE.Mesh(a.geometry(), kitMaterial()); g.add(m, new THREE.Mesh(f.geometry(), faceMaterial(o.nation || 'usa'))); g.position.y = 100; scene.add(g); now = { group: g };
+  m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, c = b.getCenter(new THREE.Vector3()), R = b.getSize(new THREE.Vector3()).length() / 2;
+  const az = o.az ?? 3.7, el = o.el ?? 0.35, d = R / Math.sin(0.3) * (o.zoom || 1);
+  cam.near = 0.05; cam.up.set(0, 1, 0); cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, 100 + c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(c.x, 100 + c.y, c.z); cam.updateProjectionMatrix(); KIT_UNIFORMS.uKitNight.value = 0; sun.intensity = 2.6; hemi.intensity = 1.5; r.render(scene, cam);
+};
+/** Her searchlights, red to be found: { k } close to one, else all of her upperworks. */
+window.__lamps = async (id, o = {}) => {
+  if (now) scene.remove(now.group);
+  r.setSize(o.w || 500, o.h || 400); cam.aspect = (o.w || 500) / (o.h || 400); cam.fov = 30; scene.background.set(0xa9bfcd); KIT_UNIFORMS.uKitNight.value = 0; sun.intensity = 2.6; hemi.intensity = 1.5;
+  for (const k in hulls) if (k !== id) delete hulls[k];
+  if (!hulls[id]) { await loadShips([id]); hulls[id] = buildShip(id).group; }
+  const g = new THREE.Group(), h = hulls[id]; g.add(h); scene.add(g); now = { group: g };
+  h.traverse((m) => { if (m.isMesh) for (const q of [].concat(m.material)) if (q.clippingPlanes) { q.clippingPlanes = null; q.needsUpdate = true; } });
+  const view = { cls: SHIP_CLASSES[id], classId: o.red === false ? id : id + '!', group: g }, plan = lampPlan(view, null);
+  if (o.red !== false) { paintNear({ classId: id + '!', group: new THREE.Group() }, [], 0xe01810); }
+  const L = new ShipLamps(view, plan); L.set(null, 10); L.range(0);
+  if (!plan.lamps.length) return 'no lamps';
+  const c = new THREE.Vector3(), b = new THREE.Box3(); const list = o.k === undefined ? plan.lamps : [plan.lamps[o.k]];
+  for (const p of list) b.expandByPoint(c.set(p.x, p.y + 1, p.z)); b.getCenter(c);
+  const R = o.k === undefined ? Math.max(9, b.getSize(new THREE.Vector3()).length() / 2 + 5) : (o.R || 3.2);
+  const az = o.az ?? 0.9, el = o.el ?? 0.5, d = R / Math.sin(0.25);
+  cam.near = 0.5; cam.up.set(0, 1, 0); cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(c); cam.updateProjectionMatrix();
+  if (o.lit) { L.set(plan.lamps.map((p) => ({ on: true, yaw: p.side * 1.2, pitch: 0.05 })), 10); }
+  r.render(scene, cam); return null;
+};
+window.__ready = true;
+</script>
