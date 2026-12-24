@@ -2642,8 +2642,8 @@ untouched.
 - The 66 ships off War Thunder / World of Warships models are to be drawn
   afresh for the game, DONOTREDO or not (Yamato, Shikishima and Satsuma left
   alone): `build/ships/PROGRESS.md` lists them, says which are done and who
-  borrows off the old models. **The owner approves the first (Fletcher) before
-  any other is begun**; then small batches, each ship pushed as it is finished.
+  borrows off the old models. **The owner approved the first (Fletcher, 24 Dec 2026)
+  and wants every other as fully detailed**: small batches, each ship pushed as it is finished.
   Off drawings and photographs of the time only: never open, measure, trace or
   convert the old meshes or pictures.
 - `build/ships/README.md` says how (`run.py` in Blender -> `build/brand.mjs` ->

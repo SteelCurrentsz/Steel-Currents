@@ -10,7 +10,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 
 ## Done
 
-- [ ] Fletcher: drawn, checked, waiting for the owner's word
+- [x] Fletcher (24 Dec 2026, approved by the owner)
 
 ## To do: War Thunder (42 left of 43)
 
