@@ -218,7 +218,7 @@ export class Effects {
     // And an explosion under the water as it is seen there: the flash, the
     // shock front and the gas bubble pulsing. See uwblast.js.
     this.underwater = new UnderwaterBlasts(scene, {
-      cloud: Math.round(2048 + 2048 * Math.min(1.5, intensity)),
+      cloud: Math.round(2048 + 4096 * Math.min(1.5, intensity)), particles: intensity,
       flash: (x, y, z, p) => this.flash(x, y, z, p),
     });
     // And the sparks off steel struck by steel. See sparks.js.
@@ -1102,7 +1102,7 @@ export class Effects {
     this.pieces.groundAt = this.groundAt || null;
     this.pieces.update(dt);
     this.thermiteBursts.update(dt);
-    this.underwater.update(dt, this.scene.fog);
+    this.underwater.update(dt);
     this.sparks.update(dt);
     for (let i = this.active.length - 1; i >= 0; i--) {
       const p = this.active[i];

@@ -38733,6 +38733,39 @@ check('a charge under the water makes the bubble its weight and depth give, whic
   assert.ok(blasts.hi >= 0 || blasts.next > 100, 'no bubbles rose from it');
 });
 
+check('no part of a blast under the water ever jumps, its foam goes up and stays in the sea, and it is all gone in the end', () => {
+  for (const [y, kg] of [[-30, 136], [-90, 136], [-4, 300], [-3, 23], [-15, 16], [-22, 300]]) {
+    const blasts = new UW.UnderwaterBlasts(new THREE.Scene(), {});
+    blasts.blast(0, y, 0, kg);
+    const B = blasts.list[0], life = UW.cloudLife(B), dt = 1 / 240, at = `${kg} kg at ${-y} m`;
+    let was = null, seen = 0;
+    for (let t = dt; t < life; t += dt) {
+      const S = { ...UW.blastShape(B, t) };
+      for (const [k, v] of Object.entries(S)) if (k !== 'done') assert.ok(Number.isFinite(v), `${at}: ${k} is ${v} at ${t.toFixed(2)} s`);
+      assert.ok(S.foamY < 0 && S.foamR > 0 && S.foamH > 0, `${at}: the foam is at ${S.foamY} m`);
+      assert.ok(S.gone >= 0 && S.gone <= 1 && S.foam <= 1.001);
+      if (was && was.foam > 0) {
+        // (Under 150 m/s, which is what the gas itself does as it beats.)
+        for (const k of ['foamY', 'foamR', 'foamH']) assert.ok(Math.abs(S[k] - was[k]) < 150 * dt, `${at}: ${k} jumps ${was[k].toFixed(2)} to ${S[k].toFixed(2)} at ${t.toFixed(2)} s`);
+        assert.ok(Math.abs(S.foam - was.foam) < 0.13 && Math.abs(S.gone - was.gone) < 0.02, `${at}: the foam comes or goes at once`);
+      }
+      // Never a moment, once it has gone off, with neither gas nor foam to see.
+      if (S.skin > 0.05 || S.foam * (1 - S.gone) > 0.02) seen = t;
+      else assert.ok(t > life * 0.8, `${at}: nothing to see at ${t.toFixed(2)} s`);
+      was = S;
+    }
+    assert.ok(seen > 12, `${at}: seen for only ${seen} s`);
+    if (!B.vents) assert.ok(was.foamY > B.y + 6 || was.foamY > -12, `${at}: its foam only came up to ${was.foamY}`);
+    for (let i = 0; i < (life + 1) * 10; i++) blasts.update(0.1);
+    assert.equal(blasts.list.length, 0, `${at}: it is never let go of`);
+  }
+  // Out of the water none of it is drawn.
+  const blasts = new UW.UnderwaterBlasts(new THREE.Scene(), {});
+  blasts.blast(0, -20, 0, 136);
+  blasts.prepare(null, null, { on: false });
+  assert.ok(blasts.shown.every((m) => !m.visible));
+});
+
 check('the rockets, bombs and charges are each drawn as their own model, at their real length', () => {
   const lenOf = (geo) => { geo.computeBoundingBox(); return geo.boundingBox.max.z - geo.boundingBox.min.z; };
   for (const [k, K] of Object.entries(ROCKETS_MOD.ROCKET_KINDS)) {
