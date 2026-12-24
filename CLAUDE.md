@@ -383,14 +383,35 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   turn round the sight's point by herself (`steerAim`); the drag goes to the
   sight, and the cockpit's other controls are hidden (`.cockpit.gs-on`).
 
-## Tanks: Type 97 Chi-Ha and T-34-85
+## Docking (23 Dec 2026, owner's asking: she sails to the dock and stops, never glides and clicks in)
 
-- `ONLY=chiha` / `ONLY=t34 node build/prepare-vehicles.mjs` (`SPECS` near the
-  end; `PROBE=<glb>` lists a model's nodes) write `render/{chiha,t34}.data.js`;
-  `buildChiha`/`buildT34` in vehicles.js, `TANKS` in batteries.js, armour in
-  tankarmor.js. The Chi-Ha has four men (no loader seat; `crewRoles` counts a
-  missing seat as nobody). The T-34 model's duplicate tracks (`segment2`) are
-  dropped. Credits for both (and the Tiger I's) are on the Credits screen.
+- `stepDock` (sim.js) steams her in on her own screws and rudder along a track
+  (`shared/docking.js`: turn, straight, turn, checked for water under her), stops
+  her 14 m or more off the quay (`standOff`), then her lines go over and she is
+  hove in at about 1 m/s (`HEAVE_IN`). Never move a docking ship sideways or
+  faster than she steams: a test holds both. Casting off is the same backwards.
+- `dockState` on the wire (`dk`): 1 standing in, 4 hove in, 2 fast, 3 breasted off,
+  5 standing out; `dp` is her pace, twist (one screw ahead, one astern) and wheel for
+  the captain's own screen. Planning is spread over ticks. Only a ship that finds no
+  water, or gets nowhere (`d.idle`), is handed to the tugs (`TUG_SPEED`).
+- Lines: `render/moorings.js`. `build/dockshot.html?ship=&a=&r=` shoots a docking.
+
+## Tanks made in Blender (24 Dec 2026, owner's asking)
+
+- The Sherman, Tiger I, Chi-Ha Shinhoto and T-34-85 are models made for the game off
+  drawings and photographs: `build/tanks/` (README there: how to run it, what is
+  measured, what is worked out). The Sketchfab models they replaced, their data and
+  their makers' credits are gone. Glbs and what the game must know of each
+  (`<id>.json`: ring, trunnions, muzzle, wheels' seats, the track's line) are in
+  `assets/models/tanks/`; `prepare-batteries.mjs <id>` packs them into
+  `render/<id>Tank.data.js`, fetched and let go of as the coast guns are.
+- `render/tankModel.js` hangs her: hull, turret, cradle (lifts), gun (runs back), and one
+  wheel, sprocket, idler and link of each kind drawn everywhere it stands in one call.
+  `roll(left, right)` works the tracks; `workTank` (game.js) feeds it from how far she has
+  gone, lays her gun and runs it back. A test holds that the ground run lies still.
+- **Move a ring and `turret.pz` in tankarmor.js moves** (a test). `RELIEF` in the packed
+  data is how far the surface picture's red stands off her plate (cast skin, chips).
+- Crew: the Chi-Ha has four men (no loader seat; `crewRoles` counts a missing seat as nobody).
 
 ## Coast batteries made in Blender (22 Dec 2026, owner's asking)
 
@@ -1230,6 +1251,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Blender (`bridgeKit.data.js`, drawn by `bridgeKit.js`, one paint for all). Her own plating is
   cut away round the room (`cutBridge` in game.js, looked over **every frame**: a hit gives
   her new paints, and they stood across the windows).
+- **What a shell shows when it opens her bridge** (24 Dec 2026, owner's asking: an upright
+  wheel, "like an actual ship bridge") is `fitBridge` in interior.js: the same fittings by
+  navy, in the measured room of bridgeSpots.js, each stood on her own deck and clear of her
+  plating. They are light copies out of the kit (`bridgeInsides.data.js`, 210 KB): run
+  `node build/prepare-bridge-insides.mjs` after the kit changes. Thirteen or so models have
+  their own wheel or a tower in the room and get only what there is space for.
 - **Searchlights stand where `shared/lampSeats.js` says**, on her own plating, never
   guessed at: made by `seats.py`/`seatbake.py`, by hand in `seatfix.txt`. Server and
   client read the one table (`seatsOf`). Eight lights made in Blender by navy and size
@@ -1366,10 +1393,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - every ship is built out of pieces that can be found again
   - every ship with tubes is seen firing them: each fish fits its own tube and
     goes into the sea
-  - from outside her you never see her insides
   - her own white water meets her waterline, and none is made where the sea
     has fallen away from her
-  - her upperworks have an inside, with a bridge in it
   - nothing on the Iowa stands out over her side
   - the Hornet's runway is flat from end to end, with her B-25s ranged on it
     aft
@@ -1409,6 +1434,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   fails that is not listed above.
 - 24 Dec 2026, full suite after the bridges, searchlights and periscopes (1,146 pass, 35 fail):
   nothing fails that is not listed above.
+- 24 Dec 2026, two put right and taken off the list. The Matsu's bridge structure
+  was hollow (the walk in `upperworks` steps by both her decks): `house` on her
+  krissShip gives the deckhouse under her bridge by hand (`houseInside` in interior.js). "from outside
+  her you never see her insides" had no hole to find on the Shōkaku: its line ran along
+  a plate edge at exactly her waterline, so a sight in now has to be there half a
+  millimetre over or under as well.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.

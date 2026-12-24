@@ -22,10 +22,11 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { sectionAt } from '../../../shared/sim.js';
-import { SHIP_CLASSES } from '../../../shared/ships.js';
+import { MODERN_SHIPS, SHIP_CLASSES } from '../../../shared/ships.js';
 import { compartmentsOf } from '../../../shared/bulkheads.js';
 import { box, cyl, tubeZ, tubeX } from './shipkit.js';
 import { interiorModel } from './interiorModel.js';
+import { BRIDGES, SAME_BRIDGE } from './bridgeSpots.js';
 
 // The yard's own colours: painted bulkheads, dark deck plating, machinery in
 // oiled steel, and the red lead they primed everything with.
@@ -1166,6 +1167,251 @@ function platingTriangles(g) {
 }
 
 /**
+ * One of the bridge fittings on the deck at (x, y, z), as big as it is made --
+ * its middle there, turned `ry` -- or no higher than `most`.
+ */
+function stands(g, kind, x, y, z, ry = 0, most = Infinity) {
+  // For the checks: what was stood where.
+  globalThis.__BRIDGE_TRACE?.push([kind, x, y, z]);
+  const m = interiorModel(kind);
+  if (!m) return;
+  const o = new THREE.Mesh(m.geometry, painted());
+  o.scale.setScalar(Math.min(1, most / m.size[1]));
+  o.rotation.y = ry;
+  o.position.set(x, y, z);
+  g.add(o);
+}
+
+/** Which of them a navy fitted: the same as stand in the bridge a man walks into (bridgeroom.js). */
+function bridgeOf(cls) {
+  if (cls && MODERN_SHIPS.has(cls.id)) return { helm: 'helm_modern', bell: 'telegraph_modern', compass: 'pelorus', side: 'pelorus', chair: 'chair_modern' };
+  const own = {
+    usa: { helm: 'helm_us', bell: 'telegraph_twin', compass: 'pelorus' },
+    ger: { helm: 'helm_button' },
+    jpn: { helm: 'helm_wood', compass: 'binnacle_wood', side: 'bigbino' },
+  }[cls?.nation];
+  return { helm: 'helm_brass', bell: 'telegraph', compass: 'binnacle', side: 'pelorus', chair: 'chair', ...own };
+}
+
+/**
+ * What stands in a wheelhouse, about her wheel at (bx, bz) on a floor at `by`;
+ * `bw` its half breadth. For a ship whose bridge is not measured, or is an open
+ * one steered from the wheelhouse under it (fitBridge does the rest).
+ */
+function wheelhouse(inside, bx, by, bz, bw) {
+  const K = bridgeOf(SHIP_CLASSES[buildingClass]);
+  // The wheel, where the quartermaster stands behind it looking forward, and a
+  // telegraph to each hand.
+  stands(inside, K.helm, bx, by, bz);
+  const wing = Math.min(1.35, Math.max(0.95, bw * 0.6));
+  for (const sx of [-1, 1]) stands(inside, K.bell, bx + sx * wing, by, bz + 0.05);
+  // The compass right forward of it, and what a watch is kept with either
+  // side: a bearing sight, or a Japanese ship's great binoculars.
+  stands(inside, K.compass, bx, by, bz + 1.35);
+  for (const sx of [-1, 1]) stands(inside, K.side, bx + sx * Math.min(1.5, bw - 0.35), by, bz + 1.3);
+  // The chart table against the after bulkhead, and the captain's chair
+  // forward on the other side.
+  stands(inside, 'chart', bx + Math.min(1.6, bw - 0.7), by, bz - 1.85, Math.PI);
+  stands(inside, K.chair, bx - Math.min(1.6, bw - 0.4), by, bz - 0.75);
+}
+
+/** Her bridge as it was measured (bridgeSpots.js), if it is a shut room and not a boat's. */
+function measuredBridge(cls) {
+  const b = cls && BRIDGES[SAME_BRIDGE[cls.id] || cls.id];
+  return b && !b.o && !cls.dive ? b : null;
+}
+
+/**
+ * Her own bridge fitted out, where it really is: the room a man walks into
+ * (bridgeroom.js), as a shell that opens it shows it. Each thing goes to the
+ * first of its places that is inside the room's outline, clear of what else
+ * stands there and clear of her plating.
+ */
+function fitBridge(inside, tris, b) {
+  const K = bridgeOf(SHIP_CLASSES[buildingClass]);
+  const P = [];
+  for (let i = 0; i < b.p.length; i += 2) P.push([b.p[i], b.p[i + 1]]);
+  const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), back = Math.min(...zs), front = Math.max(...zs);
+  const cx = (x0 + x1) / 2, D = front - back, top = (b.r || b.f + 3.6) - 0.1;
+  let area = 0;
+  for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length]; area += (ax * bz - bx * az) / 2; }
+  area = Math.abs(area);
+  let floor = 0;
+  // Her plating in and about the room.
+  const near = [];
+  const room = new THREE.Box3(new THREE.Vector3(x0, b.f - 0.25, back), new THREE.Vector3(x1, top, front));
+  for (let i = 0; i < tris.length; i += 9) {
+    if (Math.min(tris[i], tris[i + 3], tris[i + 6]) > x1 || Math.max(tris[i], tris[i + 3], tris[i + 6]) < x0) continue;
+    if (Math.min(tris[i + 2], tris[i + 5], tris[i + 8]) > front || Math.max(tris[i + 2], tris[i + 5], tris[i + 8]) < back) continue;
+    const t = new THREE.Triangle(...[0, 3, 6].map((k) => new THREE.Vector3(tris[i + k], tris[i + k + 1], tris[i + k + 2])));
+    if (room.intersectsTriangle(t)) near.push(t);
+  }
+  // How far across the room reaches at a station, either side.
+  const across = (z) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length];
+      if (Math.min(az, bz) > z || Math.max(az, bz) < z || az === bz) continue;
+      const x = ax + ((bx - ax) * (z - az)) / (bz - az);
+      lo = Math.min(lo, x); hi = Math.max(hi, x);
+    }
+    return hi > lo ? [lo, hi] : null;
+  };
+  // The deck stood on: her model's flats at that height, or where they come to
+  // less than half the room, one laid under it all.
+  const nrm = new THREE.Vector3();
+  let flat = [], bare = false;
+  // Its height just there, or null where it does not reach.
+  const over = (x, z) => {
+    for (const { a, b: q, c } of flat) {
+      const d = (q.z - c.z) * (a.x - c.x) + (c.x - q.x) * (a.z - c.z);
+      const u = ((q.z - c.z) * (x - c.x) + (c.x - q.x) * (z - c.z)) / d;
+      const v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+      if (!(u >= 0 && v >= 0 && u + v <= 1)) continue;
+      const y = u * a.y + v * q.y + (1 - u - v) * c.y;
+      if (Math.abs(y - floor) < 0.12) return y;
+    }
+    return null;
+  };
+  const deckAt = (y) => {
+    floor = y;
+    flat = near.filter((t) => Math.abs(t.getNormal(nrm).y) > 0.95 && Math.abs(t.a.y - y) < 0.6);
+    let on = 0, n = 0;
+    for (let v = 0.5; v < 9; v++) {
+      const z = back + (D * v) / 9, e = across(z);
+      if (e) for (let u = 0.5; u < 7; u++) { n++; if (over(e[0] + ((e[1] - e[0]) * u) / 7, z) !== null) on++; }
+    }
+    bare = on < n * 0.5;
+  };
+  const under = (x, z) => (bare ? floor : over(x, z));
+  deckAt(b.f + 0.02);
+  const put = [];
+  const box3 = new THREE.Box3();
+  // The room it would take at (x, z), or null where it can't stand.
+  const fits = (m, x, z, ry, k) => {
+    const c = m.geometry.boundingBox, f = ry ? -1 : 1;
+    const a = [x + f * c.min.x * k, x + f * c.max.x * k].sort((u, v) => u - v);
+    const d = [z + f * c.min.z * k, z + f * c.max.z * k].sort((u, v) => u - v);
+    const ends = d.map(across);
+    if (d[0] < back + 0.08 || d[1] > front - 0.08 || ends.some((e) => !e || a[0] < e[0] + 0.1 || a[1] > e[1] - 0.1)) return null;
+    if (under(x, z) === null) return null;
+    if (put.some((q) => a[0] < q[1] && a[1] > q[0] && d[0] < q[3] && d[1] > q[2])) return null;
+    // From the shin up: a deck is never quite flat.
+    box3.min.set(a[0], floor + 0.2, d[0]);
+    box3.max.set(a[1], floor + m.size[1] * k, d[1]);
+    return near.some((t) => box3.intersectsTriangle(t)) ? null : [a[0] - 0.05, a[1] + 0.05, d[0] - 0.05, d[1] + 0.05];
+  };
+  // Each of `places` is one spot or more: it goes to the first where all of them will do.
+  const stand = (kind, places, ry = 0, most = Math.min(2.4, top - floor)) => {
+    const m = interiorModel(kind);
+    if (!m) return null;
+    const k = Math.min(1, most / m.size[1]);
+    for (const at of places) {
+      const spots = Array.isArray(at[0]) ? at : [at];
+      const rooms = spots.map(([x, z]) => fits(m, x, z, ry, k));
+      if (rooms.some((q) => !q)) continue;
+      put.push(...rooms);
+      for (const [x, z] of spots) stands(inside, kind, x, under(x, z), z, ry, most);
+      return spots[0];
+    }
+    return null;
+  };
+  // One either side of `mid`, or where the room is not alike both sides, one alone.
+  const pair = (kind, mid, places) => stand(kind, places.map(([x, z]) => [[mid + x, z], [mid - x, z]]))
+    || stand(kind, places.flatMap(([x, z]) => [[mid + x, z], [mid - x, z]]));
+  // The wheel far enough back to walk along under the windows before it.
+  const hz = front - Math.max(1.15, Math.min(2.1, D * 0.42));
+  const places = [];
+  for (let k = 0; k < 7; k++) for (const dz of k ? [-1, 1] : [1]) for (const dx of [0, 0.3, -0.3]) places.push([cx + dx, hz + dz * k * 0.15]);
+  // On the deck as it was measured, or on the one her model draws over it: the
+  // room was measured to the foot of its windows' wall, and some models lay a
+  // flat across it higher up.
+  let helm = stand(K.helm, places);
+  if (!helm) {
+    const flats = new Map();
+    const n = new THREE.Vector3();
+    for (const t of near) {
+      if (Math.abs(t.getNormal(n).y) < 0.95) continue;
+      const y = Math.round(Math.max(t.a.y, t.b.y, t.c.y) * 10) / 10;
+      flats.set(y, (flats.get(y) || 0) + Math.min(area, t.getArea()));
+    }
+    const decks = [...flats].filter(([y, a]) => a > area * 0.35 && y > b.f - 0.2 && y + interiorModel(K.helm).size[1] * 0.85 < top).sort((u, v) => u[0] - v[0]);
+    for (const [y] of decks) {
+      deckAt(y + 0.03);
+      helm = stand(K.helm, places);
+      if (helm) break;
+    }
+    // Nor there: the model has its own wheel and telegraphs in the room (the
+    // Suzuya's, the Yugumo's), or a tower through the middle of it. What there
+    // is still space for goes round them, on the widest deck there is.
+    if (!helm) {
+      const wide = decks.reduce((u, v) => (v[1] > (u ? u[1] : 0) * 1.2 ? v : u), null);
+      deckAt(wide ? wide[0] + 0.03 : b.f + 0.02);
+      helm = [cx, hz];
+    }
+  }
+  // A deck under it all, where her model draws none.
+  if (bare) {
+    const mx = cx, mz = (front + back) / 2;
+    const shape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(mx + (x - mx) * 0.96, -(mz + (z - mz) * 0.96))));
+    const deck = new THREE.Mesh(new THREE.ShapeGeometry(shape), M.deck);
+    deck.rotation.x = -Math.PI / 2;
+    deck.position.y = floor - 0.01;
+    inside.add(deck);
+  }
+  // Nothing where the quartermaster stands.
+  put.push([helm[0] - 0.32, helm[0] + 0.32, helm[1] - 1.1, helm[1] - 0.2]);
+  pair(K.bell, helm[0], [0.95, 0.8, 1.1, 1.25].flatMap((x) => [0.05, -0.2, -0.45, 0.25].map((z) => [x, helm[1] + z])));
+  stand(K.compass, [0.45, 0.55, 0.7, 0.85].flatMap((z) => [0, 0.4, -0.4].map((x) => [helm[0] + x, front - z])));
+  // Along the windows toward each side, and against the after end.
+  const toward = (sx, from, half) => {
+    const out = [];
+    for (let z = from; z > back + 0.3; z -= 0.2) {
+      const e = across(z);
+      if (e) for (let k = 0; k < 5; k++) out.push([sx > 0 ? e[1] - half - 0.14 - k * 0.15 : e[0] + half + 0.14 + k * 0.15, z]);
+    }
+    return out;
+  };
+  pair(K.side, cx, toward(1, front - 0.5, 0.22).map(([x, z]) => [x - cx, z]));
+  stand(K.chair, toward(-1, hz + 0.4, 0.32));
+  const aft = [];
+  for (let z = back + 0.55; z < hz - 0.4; z += 0.2) for (const x of [0.75, 1.0, 1.4]) for (const sx of [1, -1]) aft.push([sx > 0 ? x1 - x : x0 + x, z]);
+  if (!stand('chart', aft, Math.PI)) stand('plot', aft, 0, 0.8);
+}
+
+/**
+ * The inside of a bridge structure given by hand (`house`), for a ship whose
+ * decks fall between the flats the walk in upperworks tries: the Matsu's
+ * wheelhouse is a short one standing on a narrow deckhouse, and the walk went
+ * by both and left her hollow. Read off her drawn plating:
+ *   cabins   { z: [aft, fore], y: [deck, deckhead], half, bulkheads: [z, ...] }
+ *   pipes    { z, top }: her voice pipes and wiring, up to her bridge
+ * Her wheelhouse is her own (fitBridge).
+ */
+function houseInside(inside, { cabins: C, pipes: V }) {
+  const [y0, y1] = C.y;
+  const hgt = y1 - y0;
+  const ends = [C.z[0], ...C.bulkheads, C.z[1]];
+  for (const z of C.bulkheads) {
+    box(inside, M.bulkhead, C.half * 2, hgt, 0.12, 0, (y0 + y1) / 2, z);
+    // A door through it.
+    box(inside, M.frame, 0.7, hgt * 0.8, 0.17, C.half * 0.45, y0 + hgt * 0.42, z);
+  }
+  // Each space a cabin: a bunk down one side, a locker and a desk down the other.
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const zc = (ends[i] + ends[i + 1]) / 2;
+    const long = Math.min(2.0, ends[i + 1] - ends[i] - 0.5);
+    if (long < 1) continue;
+    fitted(inside, 'bunks', 0.75, hgt * 0.8, long, C.half - 0.42, y0 + 0.02, zc, { turn: 2, give: 0.6 });
+    box(inside, M.machine, 0.5, hgt * 0.75, 0.6, -C.half + 0.28, y0 + hgt * 0.375, zc - long * 0.32);
+    box(inside, M.frame, 0.6, 0.06, long * 0.5, -C.half + 0.33, y0 + 0.76, zc + long * 0.22);
+    box(inside, M.machine, 0.5, 0.73, long * 0.46, -C.half + 0.28, y0 + 0.365, zc + long * 0.22);
+  }
+  cyl(inside, M.frame, 0.3, 0.3, V.top - y0, 0, (y0 + V.top) / 2, V.z, 14);
+}
+
+/**
  * The inside of her upperworks.
  *
  * A ship's bridge tower was a hollow shell in this game: shoot the front off a
@@ -1183,7 +1429,7 @@ function platingTriangles(g) {
  * forward, which is where every ship in history put it -- the bridge itself,
  * with a wheel, a binnacle, a chart table and the telegraphs.
  */
-function upperworks(inside, hull) {
+function upperworks(inside, hull, bridged) {
   if (!hull.houseAt) return;
   const loa = hull.loa;
   const half = loa / 2;
@@ -1369,27 +1615,7 @@ function upperworks(inside, hull) {
   }
   if (!bridge) return;
   const by = bridge.y + 0.12;
-  // The wheel, amidships of the wheelhouse, where the quartermaster stands.
-  const wing = Math.min(1.6, bw * 0.6);
-  cyl(inside, M.frame, 0.52, 0.52, 0.1, bx, by + 1.15, bz, 14);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    cyl(inside, M.frame, 0.05, 0.05, 0.44,
-      bx + Math.cos(a) * 0.28, by + 1.15 + Math.sin(a) * 0.28, bz, 5);
-  }
-  cyl(inside, M.machine, 0.2, 0.28, 1.15, bx, by + 0.58, bz, 10);
-  // The binnacle, right forward of it, and the two telegraphs either side.
-  cyl(inside, M.machine, 0.26, 0.3, 1.25, bx, by + 0.62, bz + 1.5, 12);
-  cyl(inside, M.frame, 0.3, 0.3, 0.24, bx, by + 1.3, bz + 1.5, 12);
-  for (const sx of [-1, 1]) {
-    cyl(inside, M.machine, 0.2, 0.24, 1.1, bx + sx * wing, by + 0.55, bz + 1.1, 10);
-    cyl(inside, M.shell, 0.26, 0.26, 0.12, bx + sx * wing, by + 1.14, bz + 1.1, 12);
-  }
-  // The chart table, aft of the wheel against the after bulkhead, and the
-  // captain's chair in the corner.
-  box(inside, M.frame, Math.min(2.4, bw * 1.2), 0.1, 1.1, bx, by + 0.92, bz - 1.9);
-  box(inside, M.machine, 0.5, 0.85, 0.5,
-    bx + Math.min(1.9, bw * 0.7) * 0.5, by + 0.45, bz - 1.2);
+  if (!bridged) wheelhouse(inside, bx, by, bz, bw);
   // And the armoured conning tower under it: the one place on the bridge that
   // is not a shell, going down through the house to the deck.
   //
@@ -1499,7 +1725,7 @@ export function buildInterior(g, hull) {
   const cls = SHIP_CLASSES[buildingClass];
   const bulkheads = cls ? compartmentsOf(cls).heads.map((h) => h.z)
     : [0.87, 0.6, 0.4, 0.2, 0, -0.2, -0.41, -0.62, -0.92].map((t) => (t * hull.loa) / 2);
-  const key = globalThis.__INSIDE_TRACE ? null : `${insideKey(tris, hull)}:${bulkheads.map((z) => z.toFixed(1))}`;
+  const key = globalThis.__INSIDE_TRACE ? null : `${insideKey(tris, hull)}:${cls ? bridgeOf(cls).helm : ''}:${bulkheads.map((z) => z.toFixed(1))}`;
   const kept = key && INSIDES.get(key);
   if (kept) {
     const inside = copyInside(kept.inside);
@@ -1653,7 +1879,12 @@ export function buildInterior(g, hull) {
   // deck plates cutting up through the runway -- forty metres of accommodation
   // in the one part of the ship that is deliberately empty. A hull that models
   // that space itself says so with `hollow`.
-  if (!hull.hollow) upperworks(inside, hull);
+  // Her bridge itself is fitted out where it was measured, a carrier's in her
+  // island like anybody else's.
+  const own = measuredBridge(cls);
+  if (own) fitBridge(inside, tris, own);
+  if (hull.house) houseInside(inside, hull.house);
+  else if (!hull.hollow) upperworks(inside, hull, !!own);
 
   machinery(inside, hull, sole, machTop);
   // Magazines under where the turrets are: forward between the collision
