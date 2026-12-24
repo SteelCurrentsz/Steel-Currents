@@ -516,7 +516,7 @@ export function shikishimaShip({ id, data, skin: SKIN, armour, trueSize }) {
     return null;
   }
 
-  const SHIP = krissShip({
+  const SHIP = krissShip({ trueSize,
     id, data,
     paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
     armour,
