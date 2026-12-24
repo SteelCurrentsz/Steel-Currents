@@ -142,7 +142,10 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     // Each mounting as her model draws it, where it has its own piece.
     // `pieces`: a kind drawn off another model in place of what her model
     // drew on its seats (the owner's AK-630 on the Slava's).
-    const own = !pieces[kind] && ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    // A number there: drawn as that one, not written out twice.
+    const each = !pieces[kind] && ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each;
+    if (each && typeof each[ix] === 'number') ix = each[ix];
+    const own = each && each[ix];
     const key = own ? `${kind}#${ix}` : kind;
     if (!guns.has(key)) {
       const p = own || pieces[kind] || D.GUNS[kind];

@@ -485,10 +485,10 @@ def hosereel(p, x, y, z, yaw=0, r=.34, w=.5):
     with p.at(T(x, y, z) @ RY(yaw)):
         c = r+.2
         for q in (-1, 1):
-            p.lathe([(r, -.015), (r, .015), (r-.03, .015), (r-.03, -.015), (r, -.015)], q*w/2, c, 0, 'x', 18, 'grey')
+            p.lathe([(r, -.015), (r, .015), (r-.03, .015), (r-.03, -.015), (r, -.015)], q*w/2, c, 0, 'x', 16, 'grey')
             for k in range(3): a = pi*k/3; p.beam((q*w/2, c+(r-.02)*math.cos(a), (r-.02)*math.sin(a)), (q*w/2, c-(r-.02)*math.cos(a), -(r-.02)*math.sin(a)), .03, .02, 'grey')
             for e in (-1, 1): p.beam((q*(w/2+.05), 0, e*.24), (q*(w/2+.05), c, 0), .045, .045, 'grey')
-        for k in range(5): p.ring(r*.62, .055, (k-2)*w*.19, c, 0, 'x', 16, 5, 'canvas')
+        for k in range(4): p.ring(r*.62, .066, (k-1.5)*w*.235, c, 0, 'x', 14, 4, 'canvas')
         p.cyl(.05, w+.16, 0, c, 0, 'x', 10, .006, 'dark'); p.cyl(r*.56, w-.02, 0, c, 0, 'x', 16, .0, 'grey')
 
 

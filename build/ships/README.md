@@ -7,9 +7,14 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | file | what it holds |
 | --- | --- |
 | `kitship.py` | the toolkit: `build/cve/ship.py`'s with rounder doors and scuttles and a finer whaleboat |
-| `hullform.py` | a flush-decked hull faired through sections off a ship's plans; hull numbers |
+| `common.py` | what every ship is put together with: deckhouses, decks, shields and tubs, ports along a wall, her mountings stood on their seats |
+| `hullform.py` | a hull faired through sections off a ship's plans, flush-decked (`Form`) or with a break (`Broken`); hull numbers |
 | `usn.py` | the United States Navy's guns, tubes, depth charge gear, directors, radars and deck fittings |
+| `usn_cruiser.py` | what its cruisers carry beyond that: turrets, open five-inch, quadruple Bofors, directors, radars, cranes |
 | `fletcher_lines.py`, `fletcher.py` | USS Fletcher: her lines, and everything that stands on them |
+| `neworleans_lines.py`, `neworleans.py` | USS New Orleans, the same |
+| `pensacola_lines.py`, `pensacola.py` | USS Pensacola, the same |
+| `sheet.py` | writes a ship's mountings onto her datasheet off the seats she is modelled with, and the arcs measured there |
 | `run.py` | builds a ship and writes her `.glb`; draws her, or one mounting alone |
 | `prepare.mjs` | cuts a ship for the game (called by `build/prepare-<ship>-hull.mjs`) |
 
@@ -19,7 +24,9 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
     node build/brand.mjs assets/models/USS-Fletcher-blender.glb
     node --max-old-space-size=8000 build/prepare-fletcher-hull.mjs
 
-After that, as for any ship whose model changed (CLAUDE.md): `build/survey-arcs.mjs`,
+After that `python3 build/ships/sheet.py fletcher` (a ship with a `SHEET`), then as for any
+ship whose model changed (CLAUDE.md): `build/survey-arcs.mjs` (its `--json` lines go back to
+`sheet.py`),
 `sternGearFits.js`, `build/bridges/`, `lampSeats.js`, `hull.funnels`,
 `build/prepare-hitboxes.mjs`, her tests.
 
@@ -49,3 +56,38 @@ the after torpedo crane is stowed low, clear of mount 53's muzzle.
 
 258,000 faces with her mountings; 300,000 as the game builds her, her insides included
 (the model she replaces: 239,000).
+
+## USS New Orleans
+
+As Mare Island left her in March 1945: the cut-down bridge, two raked funnels, three triple
+8-inch, eight 5-inch/25, six quadruple Bofors, twenty-six Oerlikons, one catapult (starboard)
+and one crane (port).
+
+*Measured* off the Navy's Booklet of General Plans for her sister San Francisco (CA-38,
+October 1944), in frames of four feet and feet over the base line: the hull (twenty cross
+sections, stem, stern, both decks' sheer), every deck, platform and house, the funnels and
+masts, the seats of the guns, directors, boats, crane, silos and searchlights, shafts, struts
+and rudder. *Off the yard's photographs of her own* (8 March 1945): the round-fronted turrets,
+the catapult and the crane she had lost, the wind deflector of her open bridge, the rafts and
+nets. *Worked out*: her after radar dish, her deck fittings' exact places, her rigging. Her
+number is painted on, 32.
+
+428,000 faces with her mountings.
+
+## USS Pensacola
+
+As she fought in the autumn of 1942, from Midway to Tassafaronga: a twin 8-inch under a
+triple at each end, tall tripods, eight 5-inch/25, four quadruple 1.1-inch, eight
+Oerlikons, a catapult on its silo either side, the crane on its tripod.
+
+*Measured* off the Navy's Booklet of General Plans for her own self (August 1941), in frames
+of four feet and feet over the base line: the hull (its bulb, its full counter, the deadwood
+between her shafts) off the outlines of her hold, platforms and decks and her two profiles;
+every deck, platform and house, the tripods and funnels, the seats of the guns, directors,
+boats, silos, crane and searchlights, shafts, struts and rudder. *Off photographs of 28
+September and December 1942*: the cowl on her fore funnel, the drums of her foretop and
+director, the Mk 3 and Mk 4 radars, the CXAM, the shields' height, the big rafts under her
+sponsons. *Worked out*: the Oerlikons, put where the plan has her half-inch guns; the bilges
+between the outlines; her deck fittings' exact places; her rigging. Her number is painted on, 24.
+
+428,000 faces with her mountings.

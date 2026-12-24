@@ -11,8 +11,10 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 ## Done
 
 - [x] Fletcher (24 Dec 2026, approved by the owner)
+- [x] New Orleans (24 Dec 2026)
+- [x] Pensacola (24 Dec 2026)
 
-## To do: War Thunder (42 left of 43)
+## To do: War Thunder (40 left of 43)
 
 - [ ] Akagi
 - [ ] Akizuki
@@ -38,10 +40,8 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] Musashi
 - [ ] Nagato
 - [ ] Nevada
-- [ ] New Orleans
 - [ ] North Carolina
 - [ ] Ōyodo
-- [ ] Pensacola
 - [ ] Renown
 - [ ] Repulse
 - [ ] Rodney

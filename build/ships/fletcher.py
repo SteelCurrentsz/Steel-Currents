@@ -7,7 +7,7 @@ the Navy's photographs of her. Positions are read off the plans in frames (Z) an
 feet (FT). Her two 36-inch searchlights, on their platform before her forward stack,
 and the signal lights in her wings are the game's own, which train and light
 (shared/lampSeats.js)."""
-from usn import *
+from common import *
 from hullform import number, FT
 from fletcher_lines import L, STATIONS, STERN
 from parts import onside, anchor, bilge_keel, rudder, yard
@@ -50,43 +50,11 @@ def bow_round(half, aft, spring, fore, n=9, corner=0.0, m=4):
     out[-1] = (0.0, zf); return out
 
 
-def mirror(a): return a+[(-x, z) for x, z in reversed(a) if abs(x) > 1e-6]
-
-
-def house(p, out, y0, y1, mat='grey', top='deck', lip=.05, over=0.0):
-    """A deckhouse: its walls, its roof plate standing out by `lip`, a rubbing strake at its foot."""
-    p.prism(out, y0, y1, mat, bottom=False, top=False)
-    p.prism(out, y1, lambda x, z: (y1(x, z) if callable(y1) else y1)+.001, top, bottom=False)
-    ring = [(x, (y1(x, z) if callable(y1) else y1), z) for x, z in out]; p.tube(ring, .035, 5, 'grey', closed=True)
-
-
-def deck_plate(p, out, y, th=.08, mat='deck', edge=True, bottom='grey'):
-    """A deck standing out over what carries it: its plate, its edge angle."""
-    f = (lambda x, z: y(x, z)-th) if callable(y) else y-th
-    p.prism(out, f, y, bottom, top=False); p.prism(out, y, (lambda x, z: y(x, z)+.001) if callable(y) else y+.001, mat, bottom=False)
-    if edge: p.tube([(x, (y(x, z) if callable(y) else y)-.01, z) for x, z in out], .035, 5, 'grey', closed=True)
-
-
-def lines_on(p, pts, y, **k): stanchions(p, [(x, y(x, z) if callable(y) else y, z) for x, z in pts], **k)
-
-
 def build():
     out = []
     H = P('Hull'); L.shell(H, STATIONS, STERN); H.crease = 40; out.append(H)
     underwater(out); fittings(out); forward(out); bridge(out); aloft(out); midships(out); after(out); quarterdeck(out)
-    return out, stand(out)
-
-
-def stand(parts):
-    """Each mounting as two nodes on its seat, turned to its rest; drawn once a kind and copied."""
-    made = {}
-    for kind, name, x, y, z, rest in SEATS:
-        if kind not in made: b, g = P(kind), P(kind+'_g'); tr = KINDS[kind][0](b, g); turn_out(b); turn_out(g); made[kind] = (b, g, tr)
-        b, g, _ = made[kind]
-        for src, nm in ((b, name), (g, name+'_Guns')):
-            if not src.V: continue
-            q = P(nm); M = T(x, y, z) @ RY(rest); q.V = [tuple(M @ Vector(v)) for v in src.V]; q.F, q.M, q.mats, q.solid = src.F, src.M, src.mats, True; q.crease = 26 if kind == 'dp30' else 35; parts.append(q)
-    return {k: v[2] for k, v in made.items()}
+    return out, stand(out, SEATS, KINDS, crease_by={'dp30': 26})
 
 
 # ---- below her waterline ---------------------------------------------------------------------------
@@ -119,14 +87,6 @@ def underwater(out):
     # her rudder on its stock, the horn over it
     rudder(K, [(-4.55, Z(203.3)), (-3.2, Z(202.7)), (-1.33, Z(202.2))], [(-4.55, Z(207.6)), (-3.6, Z(208.7)), (-2.2, Z(208.95)), (-1.33, Z(208.7))], .42)
     K.lathe([(.3, -1.4), (.3, -.7)], 0, 0, Z(204.2), 'y', 20, 'hull')
-
-
-def foil(p, a, b, chord, th):
-    """A strut arm, streamlined, from a to b, its chord along her."""
-    prof = [(t, 1.4845*math.sqrt(t)-.63*t-1.758*t*t+1.4215*t**3-.5075*t**4) for t in (0, .04, .14, .3, .55, .8, 1)]
-    u = (b-a).normalized(); s = u.cross(Vector((0, 0, 1))).normalized(); rs = []
-    for c in (a, b): h = [(th*k, chord*(.4-t)) for t, k in prof]; rs.append([tuple(c+s*w+Vector((0, 0, q))) for w, q in h]+[tuple(c-s*w+Vector((0, 0, q))) for w, q in reversed(h[1:-1])])
-    p.loft(rs, 'hull')
 
 
 # ---- on her hull and her weather deck ------------------------------------------------------------------------
@@ -331,25 +291,6 @@ def bridge(out):
     Q_.door(0, y0+.2, z-1.47, 'z-', .6, 1.45); Q_.rungs(1.47, y0+.2, y1+.1, z, 'x+', .4, .3, .1)
     for k in range(12): a = 2*pi*k/12; Q_.side([(1.44, y0), (1.66, y0), (1.44, y0+.3)], .03, 0, mat='grey') if False else Q_.push(T(0, 0, z) @ RY(a+.13)) and Q_.side([(1.45, y0), (1.7, y0), (1.45, y0+.32)], .03, 0, mat='grey') or Q_.pop()
     mk37(Q_, 0, y1, z)
-
-
-def lookout(p, x, y, z, yaw):
-    """A sky lookout's chair: reclining seat, its arms and the glasses on their bracket."""
-    with p.at(T(x, y, z) @ RY(yaw)):
-        p.lathe([(.3, 0), (.3, .05), (.1, .1), (.09, .42), (0, .42)], ax='y', seg=16, mat='grey'); p.box(.52, .07, .5, 0, .46, 0, .02, 'grey'); p.box(.5, .9, .07, 0, .86, -.38, .02, 'grey', RX(-.45)); p.box(.42, .78, .05, 0, .87, -.33, .02, 'canvas', RX(-.45)); p.box(.42, .05, .42, 0, .52, .02, .02, 'canvas')
-        for q in (-1, 1): p.tube([(q*.28, .46, .18), (q*.28, .8, .16), (q*.28, .86, -.3)], .02, 6, 'grey')
-        p.tube([(.28, .82, .1), (.28, 1.12, .3), (0, 1.2, .3)], .022, 6, 'grey'); [p.cyl(.05, .3, q*.06, 1.2, .34, 'z', 12, .008, 'dark') for q in (-1, 1)]
-
-
-def flagbag(p, x, y, z, w):
-    """A signal flag bag: a sloping rack of pigeonholes, the hoists' toggles standing in it."""
-    p.side([(z+.32, y+.02), (z+.32, y+.95), (z-.05, y+.95), (z-.32, y+.35), (z-.32, y+.02)], w, x, mat='grey', c=.02)
-    n = 14
-    for i in range(n): X = x-w/2+w*(i+.5)/n; p.cube(w/n*.72, .03, .3, X, y+.96, z+.14, 'canvas' if i % 3 else 'dark'); p.cube(w/n*.6, .5, .03, X, y+.66, z-.2, 'canvas' if i % 2 else 'dark', RX(.42))
-
-
-def whip9(p, x, y, z, h):
-    p.box(.14, .3, .14, x, y, z, .02, 'dark'); p.lathe([(.035, .1), (.03, h*.35), (.018, h*.7), (.008, h), (0, h)], x, y, z, 'y', 7, 'grey')
 
 
 # ---- her mast ------------------------------------------------------------------------------------------------------------------

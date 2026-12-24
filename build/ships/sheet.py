@@ -1,0 +1,54 @@
+"""Steel Currents: Naval Battles. Writes a ship's mountings onto her datasheet
+(shared/ships.js) off the seats she is modelled with, so the two never differ.
+
+  python3 build/ships/sheet.py neworleans                 seats, every arc open: what survey-arcs.mjs starts from
+  python3 build/ships/sheet.py neworleans a.json b.json   the same, with the arcs it measured (its --json, one line each)
+
+The ship's module says what is what in SHEET: main and sec are lists of kinds;
+aa a list of (kind, name, calibre, reload, range, piece, elevation or None, comment)."""
+import sys, os, re, json, math, importlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import run  # noqa: F401  (Blender's modules first)
+from kitship import P
+
+name = sys.argv[1]; ship = importlib.import_module(name); arcs = {}
+for f in sys.argv[2:]:
+    for m in json.loads(open(f).read().strip().split('\n')[-1]): arcs[m['kind'] if m['kind'] != 'secondary' else 'sec', round(m['x'], 2), round(m['z'], 2)] = m
+TY = {k: fn(P('b'), P('g'))[0] for k, (fn, _) in ship.KINDS.items()}; pi = math.pi
+num = lambda v: f'{round(v, 3):g}' if round(v, 3) else '0'
+ang = lambda v: 'Math.PI' if abs(abs(v)-pi) < .012 else num(v)
+rows = lambda a: '['+', '.join('['+', '.join(f'{v:g}' for v in q)+']' for q in a)+']'
+
+
+def mount(kind, tag, s, pad, head=''):
+    _, nm, x, y, z, rest = s; g = ship.KINDS[kind][1]; m = arcs.get((tag, round(x, 2), round(z, 2))); ex = ''
+    a, arc = (m['angle'], m['arc']) if m else (rest, 3.1)
+    if tag == 'turret' and arc > ship.SHEET.get('train', 2.62): a, arc = rest, ship.SHEET.get('train', 2.62)     # her stops: 150 degrees a side
+    if abs(a) < .05: a = 0
+    if m and tag == 'aa': m = {**m, 'lift': [], 'mask': [q for q in m['mask'] if len(q) < 3 or q[2] > .2]}
+    if m:
+        for k in ('lift', 'mask'): ex += f",\n{pad}  {k}: {rows(m[k])}" if m.get(k) else ''
+    return f"{pad}{{ {head}x: {num(x)}, z: {num(z)}, angle: {ang(a)}, arc: {num(arc)}, rest: {ang(rest)}, guns: {g}, my: {round(y+TY[kind], 2):g}{ex} }},\n"
+
+
+of = lambda kinds: [(s[0], s) for s in ship.SEATS if s[0] in kinds]
+p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../shared/ships.js'); src = open(p).read()
+i = src.index(f'\n  {name}: {{\n'); j = src.index('\n  },\n', i); e = src[i:j]
+
+
+def swap(e, start, text):
+    """The list that opens at `start` in the entry, put anew."""
+    a = e.index(start)+len(start); d, k = 1, a
+    while d: d += {'[': 1, ']': -1}.get(e[k], 0); k += 1
+    return e[:a]+'\n'+text+e[e.rindex('\n', 0, k)+1:k-1].replace(e[e.rindex('\n', 0, k)+1:k-1].strip(), '')+e[k-1:]
+
+
+S = ship.SHEET
+if S.get('main'): e = swap(e, '    turrets: [', ''.join(mount(k, 'turret', s, '      ', f"id: {n}, name: '{(S.get('names') or [f'No.{q+1}' for q in range(99)])[n]}', ") for n, (k, s) in enumerate(of(S['main']))))
+if S.get('sec'): a = e.index('    secondary: {'); e = e[:a]+swap(e[a:], '      mounts: [', ''.join(mount(k, 'sec', s, '        ') for k, s in of(S['sec'])))
+if S.get('aa'):
+    t = ''
+    for kind, nm, cal, rl, rg, piece, elev, why in S['aa']:
+        t += ''.join(f'        // {w}\n' for w in why)+f"        {{ name: '{nm}', caliber: {cal}, role: 'aa', reload: {rl}, range: {rg}, piece: '{piece}',\n"+(f"          elev: {{ min: {elev[0]}, max: {elev[1]} }},\n" if elev else '')+'          mounts: [\n'+''.join(mount(k, 'aa', s, '            ') for k, s in of([kind]))+'          ] },\n'
+    a = e.index('    aa: {'); e = e[:a]+swap(e[a:], '      guns: [', t)
+open(p, 'w').write(src[:i]+e+src[j:]); print(name, 'seats written', 'with arcs' if arcs else '')
