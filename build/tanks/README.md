@@ -9,8 +9,8 @@ up and works her tracks.
 | id | tank | triangles | links a side |
 | --- | --- | --- | --- |
 | `sherman` | M4A2, late 1943: small hatches, M34A1 mount, VVSS bogies, steel chevron track | 146,900 | 79 |
-| `tiger` | Tiger I Ausf. E, 1943: drum cupola, Feifel air cleaners, interleaved wheels | 147,000 | 96 |
-| `chiha` | Type 97 Chi-Ha Shinhoto, 47 mm Type 1, 1942 | 113,000 | 96 |
+| `tiger` | Tiger I Ausf. E, 1943: drum cupola, Feifel air cleaners, interleaved wheels | 148,800 | 96 |
+| `chiha` | Type 97 Chi-Ha Shinhoto, 47 mm Type 1, 1942 | 113,700 | 96 |
 | `t34` | T-34-85, 1944: flattened turret, spoked wheels | 121,000 | 72, plain and horned by turns |
 
 ## Running it
