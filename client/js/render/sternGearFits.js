@@ -20,7 +20,7 @@
 //   shafts   [x, y, z, y, z, radius] shafts to draw, for a model without
 //   arms     [x, y, z, x, y, z, chord] and the brackets that carry them
 export const FITS = {
-  fletcher: { screws: [[2.52, -3.8, -50.7, 1.75, 3]], rudders: [[0, 0.45, -5, -1.44, -55.69, -52.14]] },
+  fletcher: { screws: [[2.62, -3.47, -50.9, 1.755, 3]], rudders: [[0, 0.44, -4.56, -1.32, -55.68, -52.04]] },
   z1: { screws: [[2.33, -3.53, -49.67, 1.29, 3]], rudders: [[0, 0.39, -4.41, -1.94, -54.75, -50.91]] },
   yukikaze: { screws: [[2.71, -2.17, -50.45, 1.72, 3, { reach: [1.15, 0.75] }]], rudders: [[0, 0.54, -2.76, 0.16, -56.46, -52.93]] },
   samidare: { screws: [[2.95, -2.16, -46.09, 1.35, 3]], rudders: [[0, 0.14, -3.14, -0.35, -51.26, -48.43]] },
