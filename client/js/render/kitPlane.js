@@ -8,7 +8,8 @@
 // and the wells they leave, her air brakes, and her crew (drawn in the air).
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, texturedMaterial, atlasTexture } from './sculptKit.js';
-import { fitBombTo } from './bombModel.js';
+import { bombOf, fitBomb } from './bombModel.js';
+import { loadOrdnance, meshOf, paintFor, paintOf } from './ordnanceKit.js';
 
 // Fetched by loadKitPlanes() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want them -- and not imported with the game.
@@ -59,10 +60,10 @@ const load = (kinds) => Promise.all(kinds.map((k) => SOURCES[k]().then((m) => {
   DATA[k] = { pieces: m.PIECES, texture: m.TEXTURE };
   KIT[k] = m.META;
 })));
-/** Every one of them, or only the `kinds` a tool asks for. */
+/** Every one of them, or only the `kinds` a tool asks for. Her bombs first: they are fitted to her as she is unpacked. */
 export function loadKitPlanes(kinds = null) {
-  if (kinds) return load(kinds);
-  loading ||= load(KIT_KINDS).catch((e) => { loading = null; throw e; });
+  if (kinds) return loadOrdnance(['ww2']).then(() => load(kinds));
+  loading ||= loadOrdnance(['ww2']).then(() => load(KIT_KINDS)).catch((e) => { loading = null; throw e; });
   return loading;
 }
 
@@ -86,8 +87,8 @@ export function kitGeometries(kind) {
   if (GEOS[kind]) return GEOS[kind];
   const raw = {};
   for (const [k, v] of Object.entries(DATA[kind].pieces)) raw[k] = decodePiece(v);
-  // Her bombs are the game's bomb (see bombModel.js), where hers hung.
-  for (const q of KIT[kind].parts) if (q.bomb) raw[q.name] = fitBombTo(raw[q.name]);
+  // Her bombs are the game's own of her navy's (see bombModel.js), where hers hung.
+  for (const q of KIT[kind].parts) if (q.bomb) raw[q.name] = fitBomb(raw[q.name], bombOf(kind));
   GEOS[kind] = raw;
   return raw;
 }
@@ -185,12 +186,45 @@ function stillGeometry(kind, load, store) {
   const m = new THREE.Matrix4(), at = new THREE.Vector3(), q4 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   for (const q of KIT[kind].parts) {
     if (q.kind === 'prop' || q.kind === 'brake') continue;
-    if (q.kind === 'store' && (!store || (q.load && q.load !== load))) continue;
+    if (q.kind === 'store' && (q.bomb || !store || (q.load && q.load !== load))) continue;   // bombs: stillBombs
     if (q.kind === 'well') { on.push(g[q.name]); continue; }
     on.push(g[q.name].clone().applyMatrix4(m.compose(at.fromArray(q.at), kitRest(kind, q, q4), one)));
   }
   STILL[key] = weldPieces(...on);
   return STILL[key];
+}
+
+/** The bombs of one standing still, welded into one mesh in their own paint. */
+function stillBombs(kind, load) {
+  const key = `${kind} ${load || ''} bombs`;
+  if (key in STILL) return STILL[key];
+  const g = kitGeometries(kind), m = new THREE.Matrix4(), at = new THREE.Vector3(), q4 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  const list = KIT[kind].parts.filter((q) => q.bomb && g[q.name].userData.round && (!q.load || q.load === load));
+  if (!list.length) return (STILL[key] = null);
+  const pos = [], nor = [], uv = [], idx = [], id = bombOf(kind);
+  for (const q of list) {
+    const b = g[q.name], P = b.attributes.position, N = b.attributes.normal, U = b.attributes.uv, base = pos.length / 3, seen = new Map();
+    m.compose(at.fromArray(q.at), kitRest(kind, q, q4), one);
+    const p = new THREE.Vector3(), [a, n] = b.userData.cuts[1];
+    for (let i = a; i < a + n; i++) {
+      const v = b.index.getX(i);
+      let k = seen.get(v);
+      if (k === undefined) {
+        seen.set(v, k = base + seen.size);
+        p.fromBufferAttribute(P, v).applyMatrix4(m); pos.push(p.x, p.y, p.z);
+        p.fromBufferAttribute(N, v).applyQuaternion(q4); nor.push(p.x, p.y, p.z);
+        uv.push(U.getX(v), U.getY(v));
+      }
+      idx.push(k);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  out.setIndex(idx);
+  out.computeBoundingSphere();
+  return (STILL[key] = { geo: out, mat: paintOf(id) });
 }
 
 /**
@@ -217,7 +251,7 @@ export function kitModel(kind, opts = {}) {
   p.userData.sculpt = true;
   p.userData.kind = kind;
   p.userData.span = K.span;
-  const mesh = (geo, name, to = p) => { const m = new THREE.Mesh(geo, mat); m.name = name; to.add(m); return m; };
+  const mesh = (geo, name, to = p) => { const m = meshOf(geo, mat); m.name = name; to.add(m); return m; };
   const swings = [], flips = [];      // flips: tailplanes and rotor blades that fold with her wings
   // An outer panel hangs on its fold, and swings back or up about it.
   const outer = (geo, name, side) => {
@@ -237,6 +271,8 @@ export function kitModel(kind, opts = {}) {
     if (K.fold) { outer(geos.lodOutL, 'wingOutL', -1); outer(geos.lodOutR, 'wingOutR', 1); }
   } else if (opts.still) {
     mesh(stillGeometry(kind, opts.load || kitLoads(kind)[0], opts.store !== false), 'body');
+    const bombs = opts.store !== false && stillBombs(kind, opts.load || kitLoads(kind)[0]);
+    if (bombs) { const m = new THREE.Mesh(bombs.geo, bombs.mat); m.name = 'bombs'; p.add(m); }
     p.userData.props = K.parts.filter((q) => q.kind === 'prop').map((q) => {
       const h = new THREE.Group();
       h.position.fromArray(q.at);
@@ -347,7 +383,7 @@ export function kitFlightParts(kind, disc, discMat) {
   const parts = [];
   for (const q of KIT[kind].parts) {
     const s = {
-      name: q.name, axis: 'z', open: 0, at: new THREE.Vector3().fromArray(q.at), rot: kitRest(kind, q), geo: geos[q.name], mats: [mat],
+      name: q.name, axis: 'z', open: 0, at: new THREE.Vector3().fromArray(q.at), rot: kitRest(kind, q), geo: geos[q.name], mats: [paintFor(geos[q.name], mat)],
     };
     if (q.axis) s.axisV = new THREE.Vector3().fromArray(q.axis).normalize();
     // A rotor's blades are seen going round: only an airscrew smears into a disc.

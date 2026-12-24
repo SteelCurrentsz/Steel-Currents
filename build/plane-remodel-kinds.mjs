@@ -1261,7 +1261,7 @@ function paintOut(data, size, [x0, y0, x1, y1]) {
 // panels; her 250 kg bomb drops off its trapeze, her dive brakes swing down
 // under her outer wing, and the gunner's Type 92 is laid aft on its pivot.
 // Her 60 kg wing bombs (the model hangs only their racks) are the game's
-// aerial bomb, hung under them at runtime. Her aerial wire is off.
+// own bomb of her navy's, hung under them at runtime. Her aerial wire is off.
 // ---------------------------------------------------------------------------
 {
   const cfg = {

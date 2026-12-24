@@ -16,6 +16,7 @@
 // It reads as a squadron rather than as a queue of markers, and it is what
 // makes a strike look like a strike coming in.
 
+import { cutBySight, paintFor } from './ordnanceKit.js';
 import { HungStores } from './airStores.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
@@ -157,7 +158,9 @@ export function weld(group, about = null) {
       } else b.nor.push(0, 1, 0);
     }
     const index = geo.getIndex();
-    if (index) for (let i = 0; i < index.count; i++) b.idx.push(base + index.getX(i));
+    // A round is in three cuts, one after another: welded, the middle one.
+    const [i0, ni] = geo.userData.cuts ? geo.userData.cuts[1] : [0, index ? index.count : 0];
+    if (index) for (let i = i0; i < i0 + ni; i++) b.idx.push(base + index.getX(i));
     else for (let i = 0; i < pos.count; i++) b.idx.push(base + i);
   });
 
@@ -777,7 +780,7 @@ function suiseiFlightModel() {
     });
   }
   parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('store'), rot: suiseiRest('store'),
-    geo: geos.store, mats: [mat] });
+    geo: geos.store, mats: [paintFor(geos.store, mat)] });
   parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: suiseiRest('gun'),
     geo: geos.gun, mats: [mat] });
   for (const k of ['gearL', 'gearR', 'gearT']) {
@@ -1002,9 +1005,9 @@ function ju87FlightModel(variant) {
   if (variant === 'c') {
     // The bomb under her belly first: it is the one the simulation's bomb is.
     parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('store'), rot: ju87Rest('store'),
-      geo: geos.store, mats: [mat] });
+      geo: geos.store, mats: [paintFor(geos.store, mat)] });
     for (const k of ['bombL', 'bombR']) {
-      parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: ju87Rest(k), geo: geos[k], mats: [mat] });
+      parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: ju87Rest(k), geo: geos[k], mats: [paintFor(geos[k], mat)] });
     }
   } else {
     parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('fish'), rot: ju87Rest('fish'),
@@ -1105,7 +1108,7 @@ function valFlightModel() {
     geo: withDisc(geos.prop, VAL.propR), mats: [mat, discMaterial()],
   }];
   for (const k of ['store', 'bombL', 'bombR']) {
-    parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: valRest(k), geo: geos[k], mats: [mat] });
+    parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: valRest(k), geo: geos[k], mats: [paintFor(geos[k], mat)] });
   }
   parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: valRest('gun'),
     geo: geos.gun, mats: [mat] });
@@ -1147,9 +1150,9 @@ function dauntlessFlightModel() {
     rot: dauntlessRest('trapeze'), geo: geos.trapeze, mats: [mat] });
   // The bomb on the yoke first: it is the one the simulation's bomb is.
   parts.push({ name: 'store', axis: 'x', open: DAUNTLESS.store.open, fall: true, at: at('store'),
-    rot: dauntlessRest('store'), geo: geos.store, mats: [mat] });
+    rot: dauntlessRest('store'), geo: geos.store, mats: [paintFor(geos.store, mat)] });
   for (const k of ['bombL', 'bombR']) {
-    parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: dauntlessRest(k), geo: geos[k], mats: [mat] });
+    parts.push({ name: k, axis: 'z', open: 0, fall: true, at: at(k), rot: dauntlessRest(k), geo: geos[k], mats: [paintFor(geos[k], mat)] });
   }
   parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: dauntlessRest('gun'),
     geo: geos.gun, mats: [mat] });
@@ -1185,7 +1188,7 @@ function devastatorFlightModel() {
     geo: withDisc(geos.prop, DEVASTATOR.propR), mats: [mat, discMaterial()],
   }];
   parts.push({ name: 'store', axis: 'z', open: 0, fall: true, at: at('store'), rot: devastatorRest('store'),
-    geo: geos.store, mats: [mat] });
+    geo: geos.store, mats: [paintFor(geos.store, mat)] });
   parts.push({ name: 'gun', axis: 'y', open: 0, turret: true, at: at('gun'), rot: devastatorRest('gun'),
     geo: geos.gun, mats: [mat] });
   for (const k of ['gearL', 'gearR']) {
@@ -1804,6 +1807,7 @@ export class Flights {
         mat = this.holes.material(mat);
       }
       const mesh = new THREE.InstancedMesh(geo, mat, max);
+      if (geo.userData.cuts) cutBySight(mesh);
       if (holed) mesh.userData.holeRow = holeRows(mesh, max);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;

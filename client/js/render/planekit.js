@@ -44,7 +44,7 @@ import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.
 import { airman } from './airman.js';
 import { buildInterior } from './bomberInterior.js';
 import { CREW_FITS, GUNNER_FITS } from './crewFits.js';
-import { bombMesh } from './bombModel.js';
+import { bombMesh, bombOf } from './bombModel.js';
 import { hangA10Stores } from './a10Stores.js';
 
 // ---------------------------------------------------------------------------
@@ -730,14 +730,11 @@ function torpedo(p, len = 4.2, r = 0.26) {
   return g;
 }
 
-/**
- * A bomb on its crutch: the game's bomb (see bombModel.js), `len` long and
- * `r` across its body, nose along +z.
- */
-function bomb(p, len = 1.9, r = 0.23, mat = P.bombBody) {
+/** A bomb on its crutch, nose along +z: a round of ordnanceKit's, no more than `len` long and `r` through. */
+function bomb(p, id, len, r) {
   const g = new THREE.Group();
   p.add(g);
-  g.add(bombMesh(len, r, mat));
+  g.add(bombMesh(id, len, r));
   return g;
 }
 
@@ -2080,7 +2077,7 @@ function dauntless(g, x, y, z, ry, folded = false, opts = {}) {
   const shell = new THREE.Group();
   shell.position.set(0, -0.82, 0.02);
   store.add(shell);
-  bomb(shell, 2.2, 0.24);
+  bomb(shell, 'us1000', 2.2, 0.24);
   animPart(p, 'store', store, { axis: 'x', open: -0.92, fall: true });
   if (opts.gear !== false) {
     // Inward, into the wing roots.
@@ -2261,7 +2258,7 @@ function suisei(g, x, y, z, ry, folded = false, opts = {}) {
   const store = new THREE.Group();
   store.position.set(0, belly + 0.27, 0.2);
   p.add(store);
-  bomb(store, 2.1, 0.21);
+  bomb(store, 'us500', 2.1, 0.21);
   animPart(p, 'store', store, { fall: true });
 
   const stowed = new THREE.Group();
@@ -3449,7 +3446,7 @@ function heavy(g, x, y, z, ry, s) {
         b.z - b.len * 0.42 + (b.len * 0.84) * (b.n === 1 ? 0.5 : i / (b.n - 1)),
       );
       p.add(cr);
-      bomb(cr, b.bombLen || 1.9, b.bombR || 0.23);
+      bomb(cr, bombOf(kind), b.bombLen || 1.9, b.bombR || 0.23);
       p.userData.rack.push(cr);
     }
   }
@@ -3467,7 +3464,7 @@ function heavy(g, x, y, z, ry, s) {
           sd * u.x, (over + CL + u.y + (u.r || 0.26)) * 0.5, u.z);
       }
       if (u.kind === 'torpedo') torpedo(cr, u.len || 5.2, u.r || 0.28);
-      else bomb(cr, u.len || 2.3, u.r || 0.27);
+      else bomb(cr, bombOf(kind, true), u.len || 2.3, u.r || 0.27);
       p.userData.stores.push(cr);
     }
   }
@@ -3998,7 +3995,7 @@ function b52Bomber() {
           const cr = new THREE.Group();
           cr.position.set(dx * bay.x * 0.6, bay.y + ty, zc + dz * (len - bl - 0.3) / 2);
           p.add(cr);
-          bomb(cr, bl, r);
+          bomb(cr, 'm117', bl, r);
           rack.push(cr);
         }
       }
@@ -4064,7 +4061,7 @@ function modelBomber(kind) {
         zc - len * 0.42 + len * 0.84 * (rows === 1 ? 0.5 : j / (rows - 1)),
       );
       p.add(cr);
-      bomb(cr, bl, Math.min(b.bombR || 0.23, bay.x * (cols === 2 ? 0.36 : 0.42)));
+      bomb(cr, bombOf(kind), bl, Math.min(b.bombR || 0.23, bay.x * (cols === 2 ? 0.36 : 0.42)));
       p.userData.rack.push(cr);
     }
   }
@@ -4087,7 +4084,7 @@ function modelBomber(kind) {
       cr.position.set(sd * u.x, u.y, u.z);
       p.add(cr);
       box(p, M.gunDark, 0.14, u.wing - u.y - u.r + 0.06, 0.5, sd * u.x, (u.wing + u.y + u.r) / 2, u.z);
-      bomb(cr, u.len, u.r);
+      bomb(cr, bombOf(kind, true), u.len, u.r);
       p.userData.stores.push(cr);
     }
   }

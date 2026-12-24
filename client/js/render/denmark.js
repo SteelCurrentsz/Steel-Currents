@@ -85,8 +85,7 @@ class Rounds {
   }
 
   dispose(scene) {
-    scene.remove(this.shells.mesh);
-    scene.remove(this.shells.stripe);
+    this.shells.dispose();
   }
 }
 

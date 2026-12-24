@@ -340,7 +340,7 @@ class Plane:
             for sy in (-1, 1): f(box((0, sy*h*.78, (z0+z1)/2-.03), (2*h, .022, (z0-z1)*.72)), 'wood', 38)
         s.move(name, kind='store', at=c.tolist(), level=True, len=long, r=r, load=load, loads=loads, tilt=incl)
     def bomb(s, at, long, r, name='store', load=None, loads=None, pair=False, incl=0.):
-        """A bomb: a stand-in the game's own (bombModel.js) is fitted to, its fat end the finned one."""
+        """A bomb: a stand-in the game's own of her navy (bombModel.js) is fitted to, its fat end the finned one."""
         c = A(at, float); L = long/2; S = s.H if pair else s.W; k = 12; s.put(S, lathe([(0, L), (r*.16, L), (r*.42, L*.81), (r*.79, L*.49), (r, L*.11), (r, -L*.49), (r*.79, -L*.78), (r*.42, -L*.94), (0, -L)], c, 'z', k), 12, name+('R' if pair else ''), 'misc:bomb', 60)
         s.move(name+('R' if pair else ''), kind='store', bomb=True, at=c.tolist(), level=True, len=long, r=r, load=load, loads=loads, pair=pair)
     def rack(s, at, w=.10, h=.10, long=.55, arms=(.16, -.16), r=.19, seg='body', half=False, sw='metal'):

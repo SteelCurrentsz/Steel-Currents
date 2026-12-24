@@ -355,8 +355,12 @@ import { seaSample as sampleSea, waveTerms as seaTerms } from '../shared/sea.js'
 import { Battle, airArsenal, poseBetween, recoilKick, blastScale, floatBetween, standInTown } from '../client/js/game.js';
 import { readSettings } from '../client/js/settings.js';
 import { ordnanceSheet } from '../client/js/battery.js';
-import { shellLength, bombGeometry, bombAim, bombStep } from '../client/js/render/ordnance.js';
-import { BOMB_MODEL } from '../client/js/render/bombModel.data.js';
+import { shellLength, bombAim, bombStep } from '../client/js/render/ordnance.js';
+import { bombOf, bombMesh } from '../client/js/render/bombModel.js';
+import { roundOf, roundIds, roundGeometry, roundJoined } from '../client/js/render/ordnanceKit.js';
+import { Shells, shellRound } from '../client/js/render/ordnance.js';
+import { MISSILE_SHAPES, buildMissile, hungMissile } from '../client/js/render/missiles.js';
+import { HungStores } from '../client/js/render/airStores.js';
 import {
   weld, flightModels, typeOf, Flights, gunsOf, storeOf, rearGunOf,
 } from '../client/js/render/planes.js';
@@ -32322,9 +32326,9 @@ check('a bomb leaves the rack it hung on, at her speed, and arrives where it was
   bombs.onHit = (x, y, z) => hits.push([x, z]);
   const rel = {
     p: new THREE.Vector3(10, 450, 20), v: new THREE.Vector3(0, -120, 45),
-    q: new THREE.Quaternion(), len: 1.9, r: 0.2,
+    q: new THREE.Quaternion(), round: 'us500',
   };
-  bombs.drop(10, 450, 20, 30, 200, true, null, 1.8, 108, rel);
+  bombs.drop(10, 450, 20, 30, 200, true, null, 108, rel);
   const b = bombs.live[0];
   assert.ok(Math.hypot(b.x - 10, b.y - 450, b.z - 20) < 1e-6, 'the bomb did not start in her bay');
   assert.ok(Math.hypot(b.vx, b.vy + 120, b.vz - 45) < 1e-6, 'the bomb did not leave at her speed');
@@ -33284,21 +33288,75 @@ check('the S-100 is in the yard after the Surcouf, a torpedo boat and no minelay
   assert.ok(!Object.values(SHIP_CLASSES).some((c) => c.mines), 'some ship still carries mines');
 });
 
-check('every bomb an aeroplane hangs or drops is the owner\'s bomb model, but the atomic bomb', () => {
-  const tris = BOMB_MODEL.index.length / 3;
-  assert.equal(bombGeometry().index.count / 3, tris, 'the falling bomb is not the model');
+check('every bomb an aeroplane hangs or drops is the game\'s own of her navy\'s', () => {
   flightModels();
-  for (const [kind, load] of [['dauntless'], ['ju87c'], ['suisei'], ['b4y', 'bombs'], ['val'], ['firefly', 'bombs'], ['mitchell']]) {
-    const st = storeOf(kind, load || null);
+  for (const [kind, load, id] of [['dauntless', null, 'us1000'], ['ju87c', null, 'sc500'], ['suisei', null, 'jp250'], ['b4y', 'bombs', 'jp60'],
+    ['val', null, 'jp250'], ['firefly', 'bombs', 'gb500'], ['mitchell', null, 'us500'], ['kingfisher', null, 'us100'], ['re2001g', null, 'it250'], ['ln401', null, 'fr225']]) {
+    const st = storeOf(kind, load);
     assert.ok(st && st.geo, `${kind} drops nothing`);
-    const n = st.geo.index ? st.geo.index.count / 3 : st.geo.attributes.position.count / 3;
-    // A Firefly's crutch is welded to her bomb.
-    assert.ok(n >= tris && n < tris + 40, `${kind}'s bomb is not the model (${n} triangles)`);
-    for (const x of st.extra || []) {
-      const m = x.geo.index ? x.geo.index.count / 3 : x.geo.attributes.position.count / 3;
-      assert.ok(m >= tris && m < tris + 40, `${kind}'s ${x.name} is not the model`);
+    assert.equal(st.geo.userData.round, id, `${kind}'s bomb is not hers`);
+    assert.equal(st.geo.userData.cuts.length, 3, `${kind}'s bomb is not in its three cuts`);
+    // Nose first: the fins are at the after end.
+    const p = st.geo.attributes.position, b = st.geo.boundingBox || (st.geo.computeBoundingBox(), st.geo.boundingBox);
+    let fore = 0, aft = 0;
+    const mid = b.getCenter(new THREE.Vector3()), len = b.max.z - b.min.z;
+    for (let k = 0; k < p.count; k++) {
+      const u = (p.getZ(k) - mid.z) / len, r = Math.hypot(p.getX(k) - mid.x, p.getY(k) - mid.y);
+      if (u > 0.42) fore = Math.max(fore, r); else if (u < -0.42) aft = Math.max(aft, r);
     }
+    assert.ok(aft > fore, `${kind}'s bomb hangs tail first`);
+    for (const x of st.extra || []) assert.ok(roundOf(x.geo.userData.round), `${kind}'s ${x.name} is not one of the game's bombs`);
   }
+  for (const kind of [...Object.keys(HEAVY_AERO), ...Object.keys(BOMBERS), 'silverplate', 'f18', 'su33']) assert.ok(roundOf(bombOf(kind)), `there is no ${bombOf(kind)} for ${kind}`);
+  // One goes into a bay it is too long for by being smaller, never stretched.
+  const m = bombMesh('us500', 1, 1);
+  assert.ok(Math.abs(m.geometry.userData.len - 1.03) < 1e-6);
+});
+
+check('every shell, bomb and missile is a model at its own size, in three cuts, each lighter than the last', () => {
+  const ids = roundIds();
+  assert.ok(ids.length > 65, `${ids.length} rounds`);
+  for (const id of ids) {
+    const R = roundOf(id), g = roundJoined(id);
+    const size = g.boundingBox.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.z - R.len) < R.len * 0.03, `${id} is ${size.z.toFixed(2)} m long, not ${R.len}`);
+    const n = g.userData.cuts.map((c) => c[1] / 3);
+    assert.ok(n.length === 3 && n[0] > n[1] && n[1] > n[2] && n[2] > 8, `${id}'s cuts are ${n}`);
+    assert.ok(n[0] < 9000 && n[2] < 700, `${id} is heavy: ${n}`);
+    for (const a of ['position', 'normal', 'uv']) assert.ok(g.attributes[a].array.every(Number.isFinite), `${id}'s ${a} is broken`);
+  }
+  for (const [k, S] of Object.entries(MISSILE_SHAPES)) {
+    assert.ok(roundOf(k), `${S.name} has no model`);
+    assert.ok(Math.abs(roundOf(k).len - S.len) < 0.011, `${S.name} is not her own length`);
+    const m = buildMissile(k), u = m.userData;
+    assert.ok(u.flame && u.wings.children.length && u.fins, `${S.name} is not all there`);
+    m.updateMatrixWorld(true);
+    m.remove(u.flame, u.core);
+    const z = new THREE.Box3().setFromObject(m);
+    assert.ok(Math.abs(z.max.z - S.len / 2) < 0.02 && Math.abs(z.min.z + S.len / 2) < 0.25, `${S.name} is not about her own middle`);
+    const hung = hungMissile(k);
+    if (u.swing) assert.ok(hung.boundingBox.getSize(new THREE.Vector3()).x < 1.4, `${S.name} hangs with her wings out`);
+  }
+});
+
+check('every navy\'s piercing and high explosive shells are its own, and an anti-aircraft round is left as it was', () => {
+  const nations = new Set(Object.values(SHIP_CLASSES).map((c) => c.nation));
+  for (const n of nations) for (const k of ['ap', 'he', 'sap', 'cpc', 'star']) assert.ok(roundOf(shellRound(k, n)), `${n} has no ${k}`);
+  assert.equal(shellRound('aa', 'usa'), null);
+  assert.notEqual(shellRound('ap', 'usa'), shellRound('ap', 'jpn'));
+  const scene = new THREE.Scene(), sh = new Shells(scene, 8);
+  let n = sh.set(0, 0, 100, 0, 0, 0, 10, 406, 'ap', 'usa');
+  n = sh.set(n, 5, 100, 0, 0, 0, 10, 406, 'ap', 'usa');
+  n = sh.set(n, 0, 100, 9, 0, 0, 10, 380, 'he', 'ger');
+  n = sh.set(n, 0, 100, 9, 0, 0, 10, 127, 'aa', 'usa');
+  sh.hideFrom(n); sh.flush();
+  assert.equal(n, 4);
+  assert.deepEqual([...sh.kinds].map(([k, b]) => [k, b.body.count, b.stripe.count]), [['us_ap', 2, 2], ['de_he', 1, 1], [null, 1, 1]]);
+  n = sh.set(0, 0, 100, 0, 0, 0, 10, 406, 'he', 'ger');
+  sh.hideFrom(n);
+  assert.deepEqual([...sh.kinds.values()].map((b) => b.body.count), [0, 1, 0], 'a shell that has landed is still drawn');
+  sh.dispose();
+  assert.equal(scene.children.length, 0);
 });
 
 check('a staged battle\'s clean screen keeps a faint X in the corner to bring the HUD back', () => {

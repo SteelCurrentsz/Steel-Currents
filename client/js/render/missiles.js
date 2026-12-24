@@ -11,7 +11,7 @@
 // its burnt booster; brings its wings out; and after that leaves what its
 // engine leaves, which for a turbine is nothing.
 //
-// One small group of meshes a missile, built from lathed profiles and plates,
+// One small group of meshes a missile, off the models of ordnanceKit.js,
 // and the smoke in a pool of its own (trails.js). Metres throughout; the
 // missile points down +Z.
 
@@ -19,20 +19,9 @@ import * as THREE from '../../../vendor/three.module.js';
 import { CODE_MISSILE } from '../../../shared/sim.js';
 import { burning, launchOfKind, dropOfKind } from '../../../shared/launch.js';
 import { SmokeTrails } from './trails.js';
+import { roundPart, roundOf, roundJoined, groupOf } from './ordnanceKit.js';
 
 const MAT = {
-  tomahawk: new THREE.MeshLambertMaterial({ color: 0xb9bdc2 }),
-  harpoon: new THREE.MeshLambertMaterial({ color: 0xd9dbdc }),
-  standard: new THREE.MeshLambertMaterial({ color: 0xeceeef }),
-  asroc: new THREE.MeshLambertMaterial({ color: 0x9da39a }),
-  moskit: new THREE.MeshLambertMaterial({ color: 0xa7ada3 }),
-  uragan: new THREE.MeshLambertMaterial({ color: 0xc9cdc4 }),
-  vulcan: new THREE.MeshLambertMaterial({ color: 0x9fa69b }),
-  fort: new THREE.MeshLambertMaterial({ color: 0xd6d9d2 }),
-  osa: new THREE.MeshLambertMaterial({ color: 0xc3c8bd }),
-  nose: new THREE.MeshLambertMaterial({ color: 0x3a3d40 }),
-  band: new THREE.MeshLambertMaterial({ color: 0xb08a2e }),
-  fin: new THREE.MeshLambertMaterial({ color: 0x8e9297 }),
   flame: new THREE.MeshBasicMaterial({
     color: 0xffb35a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending,
   }),
@@ -41,180 +30,139 @@ const MAT = {
   }),
 };
 
-/** Each missile as built, [length, radius, wing span, wing chord, fin span, where its wings are]. */
+/** Each missile: its name, and its length and radius in metres. Its shape is build/ordnance/missiles.py's. */
 export const MISSILE_SHAPES = {
-  t: { name: 'Tomahawk', len: 6.25, r: 0.26, span: 2.67, chord: 0.42, fin: 0.42, wingZ: 0.2, body: MAT.tomahawk },
-  h: { name: 'Harpoon', len: 4.63, r: 0.17, span: 0.91, chord: 0.5, fin: 0.36, wingZ: 0.1, body: MAT.harpoon },
+  t: { name: 'Tomahawk', len: 6.25, r: 0.26 },
+  h: { name: 'Harpoon', len: 4.63, r: 0.17 },
   // The Standards: long, slim and white, four long low strakes along the
   // body and four tail fins.
-  s: { name: 'SM-2MR', len: 4.72, r: 0.17, span: 0.62, chord: 1.6, fin: 0.36, wingZ: -0.2, body: MAT.standard },
-  e: { name: 'SM-2ER', len: 6.55, r: 0.17, span: 0.62, chord: 1.6, fin: 0.5, wingZ: 0.4, body: MAT.standard },
-  b: { name: 'SM-3', len: 6.55, r: 0.17, span: 0.6, chord: 1.4, fin: 0.5, wingZ: 0.6, body: MAT.standard },
+  s: { name: 'SM-2MR', len: 4.72, r: 0.17 },
+  e: { name: 'SM-2ER', len: 6.55, r: 0.17 },
+  b: { name: 'SM-3', len: 6.55, r: 0.17 },
   // ASROC: a rocket motor with a torpedo in front of it, a fat blunt body.
-  a: { name: 'ASROC', len: 4.9, r: 0.18, span: 0.7, chord: 0.3, fin: 0.42, wingZ: -0.6, body: MAT.asroc },
+  a: { name: 'ASROC', len: 4.9, r: 0.18 },
   // The Moskit: nearly ten metres of ramjet, fat and long, four short
   // cropped wings well aft and four fins behind them.
-  n: { name: 'Moskit', len: 9.75, r: 0.38, span: 2.1, chord: 0.9, fin: 0.5, wingZ: -1.6, body: MAT.moskit },
+  n: { name: 'Moskit', len: 9.75, r: 0.38 },
   // The 9M38 Uragan: long low strakes along its body and four tail fins.
-  g: { name: 'Uragan', len: 5.55, r: 0.2, span: 0.86, chord: 1.4, fin: 0.42, wingZ: -0.4, body: MAT.uragan },
+  g: { name: 'Uragan', len: 5.55, r: 0.2 },
   // The P-1000 Vulcan: nearly twelve metres of it, fat, with a pair of
   // swept wings that unfold off the tube and four fins at the tail.
-  v: { name: 'Vulcan', len: 11.7, r: 0.44, span: 2.6, chord: 1.3, fin: 0.6, wingZ: -1.2, body: MAT.vulcan },
+  v: { name: 'Vulcan', len: 11.7, r: 0.44 },
   // The S-300F: a long slim round with four small fins at its tail.
-  f: { name: 'S-300F', len: 7.25, r: 0.26, span: 0.5, chord: 0.5, fin: 0.55, wingZ: -2.9, body: MAT.fort },
+  f: { name: 'S-300F', len: 7.25, r: 0.26 },
   // The OSA-M: short and slim, its four wings well forward.
-  m: { name: 'OSA-M', len: 3.16, r: 0.105, span: 0.65, chord: 0.45, fin: 0.3, wingZ: 0.9, body: MAT.osa },
+  m: { name: 'OSA-M', len: 3.16, r: 0.105 },
   // The Nimitz's: the Sea Sparrow, slim and white with its wings amidships;
   // the RAM, smaller still, finned at the tail; and the two her aircraft fire
   // at ships -- the Harpoon without its booster, and the Penguin.
-  r: { name: 'Sea Sparrow', len: 3.66, r: 0.1, span: 0.8, chord: 0.5, fin: 0.42, wingZ: 0.4, body: MAT.standard },
-  x: { name: 'RAM', len: 2.79, r: 0.064, span: 0.3, chord: 0.2, fin: 0.22, wingZ: -1.1, body: MAT.standard },
-  q: { name: 'AGM-84', len: 3.84, r: 0.17, span: 0.91, chord: 0.5, fin: 0.36, wingZ: 0.1, body: MAT.harpoon },
-  p: { name: 'Penguin', len: 3.0, r: 0.14, span: 1.0, chord: 0.4, fin: 0.3, wingZ: 0.0, body: MAT.harpoon },
+  r: { name: 'Sea Sparrow', len: 3.66, r: 0.1 },
+  x: { name: 'RAM', len: 2.79, r: 0.064 },
+  q: { name: 'AGM-84', len: 3.84, r: 0.17 },
+  p: { name: 'Penguin', len: 3.0, r: 0.14 },
   // And what a Hornet's pilot locks on and fires: the Sidewinder, slim with
   // its canards right forward; the AMRAAM, longer, its wings amidships; and
   // the Maverick, short and fat, with long low wings along it.
-  w: { name: 'Sidewinder', len: 2.85, r: 0.064, span: 0.64, chord: 0.3, fin: 0.3, wingZ: 1.0, body: MAT.standard },
-  u: { name: 'AMRAAM', len: 3.65, r: 0.089, span: 0.53, chord: 0.4, fin: 0.3, wingZ: 0.1, body: MAT.standard },
-  k: { name: 'Maverick', len: 2.49, r: 0.15, span: 0.72, chord: 1.0, fin: 0.22, wingZ: -0.3, body: MAT.harpoon },
+  w: { name: 'Sidewinder', len: 2.85, r: 0.064 },
+  u: { name: 'AMRAAM', len: 3.65, r: 0.089 },
+  k: { name: 'Maverick', len: 2.49, r: 0.15 },
   // The B-52H's: the AGM-86B air-launched cruise missile, with a W80-1 in
   // its nose. A long, blunt, white body, a pair of swept wings folded out of
   // its belly once it is away, and a tail.
-  l: { name: 'AGM-86B ALCM', len: 6.32, r: 0.31, span: 3.66, chord: 0.55, fin: 0.5, wingZ: 0.3, body: MAT.harpoon },
+  l: { name: 'AGM-86B ALCM', len: 6.32, r: 0.31 },
   // The Charles de Gaulle's: her Aster 15, slim and white with long strakes
   // along it; her Mistral, small enough to carry; and her Rafales' and her
   // Caimans' -- the Meteor with its ramjet's intakes amidships, the two
   // MICAs with long low wings, the SCALP-EG flat and wide, the Hammer short
   // with its tail kit, the Exocet with its four cropped wings, and the Sea
   // Venom.
-  B: { name: 'Aster 15', len: 4.2, r: 0.09, span: 0.6, chord: 1.4, fin: 0.3, wingZ: -0.4, body: MAT.standard },
-  C: { name: 'Mistral', len: 1.86, r: 0.045, span: 0.2, chord: 0.15, fin: 0.14, wingZ: 0.6, body: MAT.standard },
-  d: { name: 'Meteor', len: 3.65, r: 0.089, span: 0.4, chord: 0.6, fin: 0.28, wingZ: -0.3, body: MAT.standard },
-  i: { name: 'MICA IR', len: 3.1, r: 0.08, span: 0.45, chord: 1.2, fin: 0.26, wingZ: -0.2, body: MAT.standard },
-  j: { name: 'MICA EM', len: 3.1, r: 0.08, span: 0.45, chord: 1.2, fin: 0.26, wingZ: -0.2, body: MAT.standard },
-  o: { name: 'SCALP-EG', len: 5.1, r: 0.3, span: 2.84, chord: 0.5, fin: 0.4, wingZ: 0.3, body: MAT.tomahawk },
-  A: { name: 'AASM Hammer', len: 3.1, r: 0.16, span: 0.7, chord: 0.5, fin: 0.3, wingZ: -0.8, body: MAT.harpoon },
-  y: { name: 'Exocet', len: 4.69, r: 0.175, span: 1.1, chord: 0.6, fin: 0.36, wingZ: -0.6, body: MAT.harpoon },
+  B: { name: 'Aster 15', len: 4.2, r: 0.09 },
+  C: { name: 'Mistral', len: 1.86, r: 0.045 },
+  d: { name: 'Meteor', len: 3.65, r: 0.089 },
+  i: { name: 'MICA IR', len: 3.1, r: 0.08 },
+  j: { name: 'MICA EM', len: 3.1, r: 0.08 },
+  o: { name: 'SCALP-EG', len: 5.1, r: 0.3 },
+  A: { name: 'AASM Hammer', len: 3.1, r: 0.16 },
+  y: { name: 'Exocet', len: 4.69, r: 0.175 },
   // The Admiral Kuznetsov's: her Granit, ten metres of it with a ring
   // intake in its nose; her Kinzhal, short and slim off its drum; and her
   // aircraft's -- the R-27s with their butterfly wings, the R-77 with its
   // lattice tail, the R-73 with canards in its nose, the R-60M and the
   // Igla-V, small; the Kh-31s and the Kh-35U, the Kh-29L and the Kh-38, and
   // the Vikhr and the Ataka, thin tubes with flick-out fins.
-  Q: { name: 'P-700 Granit', len: 10, r: 0.43, span: 2.6, chord: 1.0, fin: 0.6, wingZ: -2.0, body: MAT.vulcan },
-  R: { name: 'Kinzhal', len: 2.9, r: 0.1, span: 0.4, chord: 0.3, fin: 0.3, wingZ: 0.8, body: MAT.osa },
-  D: { name: 'R-27ER', len: 4.78, r: 0.13, span: 0.8, chord: 0.5, fin: 0.4, wingZ: 0.6, body: MAT.standard },
-  E: { name: 'R-27ET', len: 4.5, r: 0.13, span: 0.8, chord: 0.5, fin: 0.4, wingZ: 0.6, body: MAT.standard },
-  F: { name: 'R-73', len: 2.9, r: 0.085, span: 0.51, chord: 0.3, fin: 0.3, wingZ: 1.1, body: MAT.standard },
-  G: { name: 'R-77', len: 3.6, r: 0.1, span: 0.4, chord: 0.8, fin: 0.35, wingZ: 0.0, body: MAT.standard },
-  H: { name: 'R-60M', len: 2.09, r: 0.06, span: 0.39, chord: 0.2, fin: 0.2, wingZ: 0.7, body: MAT.standard },
-  I: { name: 'Igla-V', len: 1.57, r: 0.036, span: 0.15, chord: 0.1, fin: 0.12, wingZ: 0.5, body: MAT.standard },
-  J: { name: 'Kh-31A', len: 4.7, r: 0.18, span: 0.9, chord: 0.5, fin: 0.4, wingZ: 0.4, body: MAT.harpoon },
-  K: { name: 'Kh-35U', len: 3.85, r: 0.21, span: 1.3, chord: 0.45, fin: 0.4, wingZ: 0.1, body: MAT.harpoon },
-  L: { name: 'Kh-31P', len: 4.7, r: 0.18, span: 0.9, chord: 0.5, fin: 0.4, wingZ: 0.4, body: MAT.harpoon },
-  M: { name: 'Kh-29L', len: 3.9, r: 0.2, span: 1.1, chord: 0.4, fin: 0.3, wingZ: 1.2, body: MAT.harpoon },
-  N: { name: 'Vikhr', len: 2.75, r: 0.065, span: 0.4, chord: 0.15, fin: 0.2, wingZ: -0.9, body: MAT.harpoon },
-  O: { name: 'Ataka', len: 1.83, r: 0.065, span: 0.3, chord: 0.12, fin: 0.18, wingZ: -0.6, body: MAT.harpoon },
-  P: { name: 'Kh-38', len: 4.2, r: 0.16, span: 1.1, chord: 0.4, fin: 0.36, wingZ: 0.2, body: MAT.harpoon },
-  z: { name: 'Sea Venom', len: 2.5, r: 0.1, span: 0.7, chord: 0.3, fin: 0.24, wingZ: -0.2, body: MAT.harpoon },
+  Q: { name: 'P-700 Granit', len: 10, r: 0.43 },
+  R: { name: 'Kinzhal', len: 2.9, r: 0.1 },
+  D: { name: 'R-27ER', len: 4.78, r: 0.13 },
+  E: { name: 'R-27ET', len: 4.5, r: 0.13 },
+  F: { name: 'R-73', len: 2.9, r: 0.085 },
+  G: { name: 'R-77', len: 3.6, r: 0.1 },
+  H: { name: 'R-60M', len: 2.09, r: 0.06 },
+  I: { name: 'Igla-V', len: 1.57, r: 0.036 },
+  J: { name: 'Kh-31A', len: 4.7, r: 0.18 },
+  K: { name: 'Kh-35U', len: 3.85, r: 0.21 },
+  L: { name: 'Kh-31P', len: 4.7, r: 0.18 },
+  M: { name: 'Kh-29L', len: 3.9, r: 0.2 },
+  N: { name: 'Vikhr', len: 2.75, r: 0.065 },
+  O: { name: 'Ataka', len: 1.83, r: 0.065 },
+  c: { name: 'Kh-25ML', len: 3.75, r: 0.1375 },
+  P: { name: 'Kh-38', len: 4.2, r: 0.16 },
+  z: { name: 'Sea Venom', len: 2.5, r: 0.1 },
 };
 /** A missile code the client has no shape for is drawn as a Harpoon. */
 const shapeOf = (k) => (MISSILE_SHAPES[k] ? k : 'h');
 
-function lathe(profile, seg = 14) {
-  const geo = new THREE.LatheGeometry(profile.map(([z, r]) => new THREE.Vector2(r, z)), seg);
-  geo.rotateX(Math.PI / 2);
-  return geo;
-}
+/** How long the booster that comes off is, in the tail of the length given above. */
+const BOOSTERS = { t: 0.69, h: 0.79, e: 1.72, b: 1.72, B: 1.6, v: 1.1, Q: 1.1 };
+/** Those whose wings swing out on a hinge; everything else's stand off its body. */
+const SWING = new Set(['t', 'l', 'o']);
+/** Where a missile itself ends: at its booster's fore end, if it has one. */
+const aftOf = (k) => -MISSILE_SHAPES[k].len / 2 + (BOOSTERS[k] || 0);
+/** How far ahead of its middle its swinging wings are hinged. */
+const hingeOf = (k) => { const R = roundOf(k); return R && R.hinge !== undefined ? R.len / 2 - R.hinge : 0; };
 
-/** A plate standing off the body at `angle` round it: a wing or a fin. */
-function plate(angle, r0, span, chord, z, t = 0.03) {
-  const geo = new THREE.BoxGeometry(t, span, chord);
-  geo.translate(0, r0 + span / 2, z);
-  geo.rotateZ(angle);
-  return geo;
-}
-
-/**
- * The boosters that come off: [length, radius, its own fins' span], in the
- * tail of the length each shape is given above. What is left is the missile.
- */
-const BOOSTERS = {
-  t: [0.69, 0.255, 0], h: [0.79, 0.17, 0.32], e: [1.72, 0.265, 0], b: [1.72, 0.265, 0],
-  B: [1.6, 0.18, 0.3], v: [1.1, 0.42, 0], Q: [1.1, 0.42, 0],
-};
-
-const GEO = new Map();
-function geometryOf(k) {
+/** One with nothing burning and no booster, its swinging wings along its body: as it hangs under a wing. */
+export function hungMissile(k) {
   k = shapeOf(k);
-  if (GEO.has(k)) return GEO.get(k);
-  const S = MISSILE_SHAPES[k];
-  const L = S.len, R = S.r;
-  const B = BOOSTERS[k];
-  // Where the missile itself ends: at its booster's fore end, if it has one.
-  const aft = -L / 2 + (B ? B[0] : 0);
-  const body = lathe([
-    [aft, 0], [aft, R * 0.82], [aft + 0.12, R], [L / 2 - R * 3.2, R], [L / 2 - R * 1.6, R * 0.82],
-    [L / 2 - R * 0.5, R * 0.42], [L / 2, 0],
-  ]);
-  const nose = lathe([[L / 2 - R * 1.65, 0], [L / 2 - R * 1.65, R * 0.84], [L / 2 - R * 0.5, R * 0.43], [L / 2, 0]]);
-  const band = lathe([[L / 2 - R * 4.2, 0], [L / 2 - R * 4.2, R * 1.02], [L / 2 - R * 3.6, R * 1.02], [L / 2 - R * 3.6, 0]]);
-  // Its wings: a Tomahawk's pair, out flat either side; a Harpoon's four,
-  // cruciform. Its tail fins: four, in an X.
-  const swing = k === 't' || k === 'l' || k === 'o';
-  const wings = swing
-    ? [plate(Math.PI / 2, R * 0.6, S.span / 2, S.chord, 0, 0.04), plate(-Math.PI / 2, R * 0.6, S.span / 2, S.chord, 0, 0.04)]
-    : [0, 1, 2, 3].map((i) => plate(Math.PI / 4 + (i * Math.PI) / 2, R * 0.8, S.span / 2 - R, S.chord, S.wingZ));
-  const fins = [0, 1, 2, 3].map((i) => plate(Math.PI / 4 + (i * Math.PI) / 2, R * 0.7, S.fin, 0.34, aft + 0.3));
-  let booster = null;
-  if (B) {
-    const [bl, br, bf] = B;
-    booster = {
-      body: lathe([[-L / 2, 0], [-L / 2, br * 0.7], [-L / 2 + 0.08, br], [aft - 0.1, br], [aft + 0.02, R * 0.98], [aft + 0.02, 0]]),
-      fins: bf ? [0, 1, 2, 3].map((i) => plate(Math.PI / 4 + (i * Math.PI) / 2, br * 0.8, bf, Math.min(0.5, bl * 0.4), -L / 2 + Math.min(0.5, bl * 0.4) / 2 + 0.05)) : [],
-    };
-    for (const g of [booster.body, ...booster.fins]) g.translate(0, 0, -(-L / 2 + bl / 2));
-  }
-  // The flame out of its tail: a bright core inside a longer glow, both
-  // pointing aft; scaled each frame with how hard the motor is burning.
-  const flame = new THREE.ConeGeometry(1, 1, 10, 1, true);
-  flame.rotateX(-Math.PI / 2);
-  flame.translate(0, 0, -0.5);
-  const core = new THREE.ConeGeometry(0.62, 1, 8, 1, true);
-  core.rotateX(-Math.PI / 2);
-  core.translate(0, 0, -0.5);
-  const out = { body, nose, band, wings, fins, flame, core, booster, swing, aft };
-  GEO.set(k, out);
-  return out;
+  const R = roundOf(k);
+  if (!R) return null;
+  const turn = {};
+  [1.5, -1.5].forEach((a, i) => { turn[`wing${i}`] = new THREE.Matrix4().makeRotationY(a).setPosition(0, 0, hingeOf(k)); });
+  return roundJoined(k, { parts: Object.keys(R.parts).filter((p) => p !== 'booster'), turn, key: 'hung' });
 }
 
-/** A missile's body, wings, fins and booster, with nothing burning: what one hanging under a wing is too. */
+const flameGeo = (r, n) => new THREE.ConeGeometry(r, 1, n, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
+let FLAME = null;
+
+/** A missile: its body, wings, fins and booster (ordnanceKit.js), and the flame out of its tail unless told not. */
 export function buildMissile(k, { flame: lit = true } = {}) {
   k = shapeOf(k);
-  const S = MISSILE_SHAPES[k];
-  const G = geometryOf(k);
+  const S = MISSILE_SHAPES[k], swing = SWING.has(k);
+  const has = roundOf(k)?.parts;
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(G.body, S.body));
-  g.add(new THREE.Mesh(G.nose, MAT.nose));
-  g.add(new THREE.Mesh(G.band, MAT.band));
+  const add = (to, part) => { if (!has || has[part]) to.add(roundPart(k, part, groupOf(k))); };
+  add(g, 'body');
   // Its wings on their hinges, or in one frame that draws in to its body.
   const wings = new THREE.Group(), fins = new THREE.Group();
-  for (const w of G.wings) wings.add(new THREE.Mesh(w, MAT.fin));
-  if (G.swing) wings.position.z = S.wingZ;
-  for (const f of G.fins) fins.add(new THREE.Mesh(f, MAT.fin));
+  for (const p of swing ? ['wing0', 'wing1'] : ['wings']) add(wings, p);
+  if (swing) wings.position.z = hingeOf(k);
+  add(fins, 'fins');
   g.add(wings, fins);
   let booster = null;
-  if (G.booster) {
+  if (BOOSTERS[k]) {
+    // About its own middle, which it tumbles round when it is let go.
     booster = new THREE.Group();
-    booster.add(new THREE.Mesh(G.booster.body, S.body));
-    for (const f of G.booster.fins) booster.add(new THREE.Mesh(f, MAT.fin));
-    booster.position.z = -S.len / 2 + BOOSTERS[k][0] / 2;
+    booster.position.z = -S.len / 2 + BOOSTERS[k] / 2;
+    add(booster, 'booster');
+    for (const m of booster.children) m.position.z = -booster.position.z;
     g.add(booster);
   }
-  g.userData = { k, wings, fins, booster, swing: G.swing };
+  g.userData = { k, wings, fins, booster, swing };
   if (lit) {
-    const flame = new THREE.Mesh(G.flame, MAT.flame);
-    const core = new THREE.Mesh(G.core, MAT.core);
+    // A bright core inside a longer glow, both pointing aft; scaled each
+    // frame with how hard the motor is burning.
+    FLAME ||= [flameGeo(1, 10), flameGeo(0.62, 8)];
+    const flame = new THREE.Mesh(FLAME[0], MAT.flame);
+    const core = new THREE.Mesh(FLAME[1], MAT.core);
     flame.renderOrder = core.renderOrder = 3;
     g.add(flame, core);
     g.userData.flame = flame;
@@ -226,7 +174,7 @@ export function buildMissile(k, { flame: lit = true } = {}) {
 /** Its wings and tail out by `w` and `f`, nought folded away and one out. */
 export function unfold(g, w, f) {
   const u = g.userData;
-  if (u.swing) {
+  if (u.swing && u.wings.children.length > 1) {
     // Swung out of its belly from lying along it.
     u.wings.children[0].rotation.y = (1 - w) * 1.5;
     u.wings.children[1].rotation.y = -(1 - w) * 1.5;
@@ -296,7 +244,7 @@ export class Missiles {
       const ag = m.ag ?? 99;
       const air = !!m.ar;
       const P = air ? dropOfKind(e.kind) : launchOfKind(e.kind);
-      const S = MISSILE_SHAPES[e.k], G = geometryOf(e.k);
+      const S = MISSILE_SHAPES[e.k];
       const cp = Math.cos(m.p || 0), dx = Math.sin(m.h) * cp, dy = Math.sin(m.p || 0), dz = Math.cos(m.h) * cp;
       const vx = e.pos && dt > 0 ? (m.x - e.pos.x) / dt : 0, vy = e.pos && dt > 0 ? (m.y - e.pos.y) / dt : 0, vz = e.pos && dt > 0 ? (m.z - e.pos.z) / dt : 0;
       e.pos = { x: m.x, y: m.y, z: m.z };
@@ -317,7 +265,7 @@ export class Missiles {
         if (bo.visible && spent && e.fire === 1) this.shed(e, m, vx, vy, vz);
         bo.visible = !spent && !air;
       }
-      const tailZ = bo && bo.visible ? -S.len / 2 : G.aft;
+      const tailZ = bo && bo.visible ? -S.len / 2 : aftOf(e.k);
       const { flame, core } = g.userData;
       flame.visible = core.visible = fire === 1 || fire === 2;
       if (flame.visible) {

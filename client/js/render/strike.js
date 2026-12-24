@@ -673,8 +673,8 @@ export class Battle {
     const land = e.track.local(this.t + T, e.lx + (e.hit ? 0 : sr(-1, 1) > 0 ? 34 : -34), 0, e.lz + (e.hit ? 0 : sr(-30, 30)), new THREE.Vector3());
     const s = e.ship || this.yamato;
     const hero = e.hero;
-    bombs.drop(p.x, p.y, p.z, land.x, land.z, e.hit, effects, 1.6, v.length(), {
-      p: p.clone(), v: v.clone(), len: 1.6, r: 0.18,
+    bombs.drop(p.x, p.y, p.z, land.x, land.z, e.hit, effects, v.length(), {
+      p: p.clone(), v: v.clone(), round: 'us1000',
       land: (x, z) => {
         if (s.gone) return;
         if (e.hit) {
