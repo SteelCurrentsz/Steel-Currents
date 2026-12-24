@@ -4896,8 +4896,8 @@ check('the catapult seaplanes are made at their own size, sit on their floats or
           if (v.y < 0.5 && Math.abs(v.x) < 2.6) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
         }
       });
-      // A scout on a catapult is there all battle: herself, and her airscrew.
-      if (still) assert.equal(meshes, 2, `${what} is ${meshes} things to draw`);
+      // A scout on a catapult is there all battle: herself, her airscrew, and her bombs in their own paint.
+      if (still) assert.equal(meshes, 3, `${what} is ${meshes} things to draw`);
       assert.ok(hi - lo > len * 0.5, `${what} has only ${(hi - lo).toFixed(1)} m of float or hull under her`);
     }
     const far = new THREE.Box3().setFromObject(kitModel(kind, { lod: true }), true);

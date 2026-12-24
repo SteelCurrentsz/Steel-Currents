@@ -1137,7 +1137,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 ## Shells, bombs and missiles made in Blender (24 Dec 2026, owner's asking)
 
 - `build/ordnance/` (README there: how to run it, what is measured, what is worked out)
-  makes 72 or so rounds in five groups, `render/ordnance{Shell,Ww2,Us,Fr,Ru}.data.js`, drawn by
+  makes 75 rounds in five groups, `render/ordnance{Shell,Ww2,Us,Fr,Ru}.data.js`, drawn by
   `render/ordnanceKit.js`. Anti-aircraft shells are as they were (owner's asking); rockets,
   torpedoes and pods are not of it either.
 - A round's geometry holds its three cuts one after another (`userData.cuts`); the draw range is

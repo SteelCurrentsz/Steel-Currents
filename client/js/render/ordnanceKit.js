@@ -197,7 +197,7 @@ function open(group) {
 export function roundMaterial(group) {
   let s = sheets.get(group);
   if (!s) {
-    const mat = new THREE.MeshPhongMaterial({ map: blank('rgb(110,112,110)', true), specularMap: blank('rgb(128,150,0)', false), specular: 0xffffff, shininess: 30 });
+    const mat = new THREE.MeshPhongMaterial({ map: blank(group === 'ww2' || group === 'shell' ? 'rgb(110,112,110)' : 'rgb(165,168,167)', true), specularMap: blank('rgb(128,150,0)', false), specular: 0xffffff, shininess: 30 });
     mat.color.setScalar(1.45);
     mat.name = `ordnance-${group}`;
     mat.userData.textured = true;
