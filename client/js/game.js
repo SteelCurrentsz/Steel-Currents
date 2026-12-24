@@ -276,6 +276,74 @@ const EYE_RAY = new THREE.Raycaster();
 /** How wide the battery's sight is to begin with, in degrees. */
 const BAT_FOV = 30;
 const EYE_HITS = [];
+/**
+ * What a ray strikes of one mesh, as mesh.raycast finds it, without asking every
+ * triangle of a big one: its triangles are boxed once in runs of RUN, in the order they
+ * are drawn, and only the runs whose box the ray goes through are asked. A battleship's
+ * hull is three hundred thousand of them, and a layer's eye takes a dozen rays a degree.
+ */
+const RUN = 192;
+const RUN_BOX = new THREE.Box3();
+const RUN_AT = new THREE.Vector3();
+const RUN_RAY = new THREE.Ray();
+const RUN_INV = new THREE.Matrix4();
+const runBoxes = new WeakMap();
+function rayNear(mesh, rc, hits) {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  const count = geo.index ? geo.index.count : pos ? pos.count : 0;
+  if (count < 9000 || mesh.isInstancedMesh || mesh.isSkinnedMesh || geo.morphAttributes.position
+    || geo.drawRange.start !== 0 || geo.drawRange.count !== Infinity) { mesh.raycast(rc, hits); return; }
+  const stamp = `${pos.version || 0}:${geo.index ? geo.index.version : -1}:${count}`;
+  let kept = runBoxes.get(geo);
+  if (!kept || kept.stamp !== stamp || kept.pos !== pos) {
+    const runs = Math.ceil(count / 3 / RUN);
+    const box = new Float32Array(runs * 6);
+    for (let r = 0; r < runs; r++) {
+      RUN_BOX.makeEmpty();
+      for (let i = r * RUN * 3, end = Math.min(count, i + RUN * 3); i < end; i++) {
+        RUN_BOX.expandByPoint(RUN_AT.fromBufferAttribute(pos, geo.index ? geo.index.getX(i) : i));
+      }
+      box.set([RUN_BOX.min.x, RUN_BOX.min.y, RUN_BOX.min.z, RUN_BOX.max.x, RUN_BOX.max.y, RUN_BOX.max.z], r * 6);
+    }
+    kept = { stamp, pos, box, runs };
+    runBoxes.set(geo, kept);
+  }
+  // In the mesh's own frame, as far along as the ray is asked to look.
+  RUN_RAY.copy(rc.ray).applyMatrix4(RUN_INV.copy(mesh.matrixWorld).invert());
+  const { origin: o } = RUN_RAY;
+  const scale = mesh.matrixWorld.getMaxScaleOnAxis() || 1;
+  const { box, runs } = kept;
+  const d = [RUN_RAY.direction.x, RUN_RAY.direction.y, RUN_RAY.direction.z];
+  const at = [o.x, o.y, o.z];
+  const PAD = 0.02 / scale;
+  const far = rc.far / scale;
+  let from = -1;
+  for (let r = 0; r <= runs; r++) {
+    let through = r < runs;
+    if (through) {
+      let t0 = 0;
+      let t1 = far * 1.001 + PAD;
+      for (let k = 0; k < 3; k++) {
+        const lo = box[r * 6 + k] - PAD - at[k];
+        const hi = box[r * 6 + 3 + k] + PAD - at[k];
+        if (Math.abs(d[k]) < 1e-9) { if (lo > 0 || hi < 0) { through = false; break; } continue; }
+        const a = lo / d[k];
+        const b = hi / d[k];
+        t0 = Math.max(t0, Math.min(a, b));
+        t1 = Math.min(t1, Math.max(a, b));
+        if (t0 > t1) { through = false; break; }
+      }
+    }
+    if (through && from < 0) from = r;
+    if (!through && from >= 0) {
+      geo.setDrawRange(from * RUN * 3, (r - from) * RUN * 3);
+      mesh.raycast(rc, hits);
+      from = -1;
+    }
+  }
+  geo.setDrawRange(0, Infinity);
+}
 const INPUT_HZ = 20;
 
 const CAMERAS = ['chase', 'bridge', 'tactical'];
@@ -3224,7 +3292,7 @@ export class Battle {
       // Nor her railings, nets and wires, which are seen through (krissShip.js).
       if (o.isMesh && o.name !== 'cards') {
         EYE_HITS.length = 0;
-        o.raycast(EYE_RAY, EYE_HITS);
+        rayNear(o, EYE_RAY, EYE_HITS);
         for (const h of EYE_HITS) if (h.distance < best) best = h.distance;
       }
       for (const c of o.children) walk(c);

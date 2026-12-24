@@ -157,8 +157,9 @@ fittings of her walls. *Her guns* off ordnance figures, photographs of the class
 15 cm turret of the Gneisenau's that still stands in Denmark, and the 10.5 cm mounting's own
 instruction drawing: the forward four 10.5 cm are on the LC/31 mounting and the after four on
 the LC/37, and only her middle 15 cm turrets have a rangefinder. *Worked out*: her body
-between her known outlines, the lengths of some houses, her deck fittings, her rigging. She was
-set beside pictures of other people's models of her to judge the whole; no file of theirs was
-opened or used.
+between her known outlines, the lengths of some houses, her deck fittings, her rigging. At
+the owner's asking the shapes of her guns, tower and bridges were also drawn after the pictures of a
+KMS Bismarck shown on Sketchfab (kms-bismarck-battleship-b6e5641126a248f39e37a0bf60663fe0); its file
+was not downloaded, opened or used.
 
 946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.

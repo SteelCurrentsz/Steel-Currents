@@ -470,7 +470,7 @@ def funnel(out):
     fx = lambda z: FHW*math.sqrt(max(0, 1-(max(0, abs(z-FZ)-FHL*SQ)/(FHL*(1-SQ)))**2))
     for sg in (1, -1):
         X = 'x+' if sg > 0 else 'x-'
-        for z in (-2.0, -.6, 6.1, 7.7): bracket(A, (sg*(fx(z)-.05), z), (sg*(5.6 if z < 1 else 6.1), z), FL-.12, 2.0, .05)
+        for z in (-.5, .9, 6.1, 7.7): bracket(A, (sg*(fx(z)-.05), z), (sg*(5.6 if z < 0 else 4.2 if z < 1 else 6.1), z), FL-.12, 2.0, .05)
         for z in (2.4, 4.0): bracket(A, (sg*2.5, z), (sg*3.45, z), FL-.12, .8, .06)
         # the forward pair under their domes, in two halves that turn back; the after pair in the open
         x, z = sg*4.95, 6.95; R_ = 1.86; dm = [(R_*math.cos(t), 1.55+R_*math.sin(t)) for t in [pi/2*i/11 for i in range(12)]]; A.lathe([(R_+.1, 0), (R_+.1, .12), (R_, .2)]+dm[:-1]+[(0, 1.55+R_)], x, FL, z, 'y', 44, 'smooth'); [A.ring(R_+.02, .035, x, FL+v, z, 'y', 44, 5, 'grey') for v in (.35, 1.5)]
