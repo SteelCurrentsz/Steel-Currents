@@ -2885,6 +2885,10 @@ class HudBase {
     }
     entry.row.insertAdjacentElement('afterend', this.armsWrap);
     this.onArms?.(this.armsCanvas, entry.w.specs, entry.w);
+    // On a small screen she would open under the foot of the panel. Once she
+    // has been laid out: before that she has no height to bring into view.
+    const wrap = this.armsWrap;
+    setTimeout(() => { if (this.armsShown === entry) wrap.scrollIntoView?.({ block: 'nearest' }); }, 150);
   }
 
   /** Say who builds the arsenal hologram, so the HUD need not import one. */

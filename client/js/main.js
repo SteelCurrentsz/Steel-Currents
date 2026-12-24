@@ -3144,10 +3144,12 @@ function openTutorial() {
   const done = lessonsDone();
   document.getElementById('tut-reward').textContent = String(LESSON_REWARD);
   list.innerHTML = '';
+  // The first one not done yet is the one to do now, and says so.
+  const next = LESSONS.find((l) => !done[l.id]);
   LESSONS.forEach((lesson, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'premium-cat tut-lesson' + (done[lesson.id] ? ' done' : '');
+    b.className = 'premium-cat tut-lesson' + (done[lesson.id] ? ' done' : lesson === next ? ' next' : '');
     const n = document.createElement('i');
     n.textContent = String(i + 1);
     const t = document.createElement('b');
@@ -3183,6 +3185,10 @@ function startLesson(lesson) {
   coach.begin(lesson);
   net.send({
     ...req,
+    // Whichever battle the briefing was last set up for, this is a plain one,
+    // and both sides are on the map from the start.
+    staged: false,
+    arcade: true,
     roomName: `Tutorial: ${lesson.title}`,
     botSkill: 'rookie',
     ...(lesson.extra || {}),

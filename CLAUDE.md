@@ -1461,6 +1461,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   beside them. Back To Port is in the tray till the battle is decided (`portOut`).
 - Check any new control at 844x390 and 667x331: nothing off the screen, nothing over anything else.
 
+## Lessons (24 Dec 2026, owner's asking: simpler tutorials, for thirteen-year-olds)
+
+- `client/js/tutorial.js`: every step is one thing to do in at most 20 plain words, never a step that only
+  talks; `text` is `{ touch, keys }` where a finger and a keyboard differ (a phone is never told of a key). A test holds it.
+- A captain's crews choose their own target and lay on it; ATTACK is how he chooses for them. The crosshair doesn't.
+- `fleet.time` must be one of `TIMES`. Lessons are fought as arcade battles, so the enemy is on the map at once.
+- After changing a control a lesson points at, play that lesson with real taps at 844x390 and 667x331.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),
