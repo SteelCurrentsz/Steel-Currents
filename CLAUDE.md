@@ -2418,6 +2418,10 @@ The recipe, per ship:
 - `node build/catapult-audit.mjs [ids]` flies every scout off over her ship's plating and lists what it
   comes within 3 cm of; four tests do the same. `RUN=1` prints where the shot leaves her, for `run`.
 - `build/catshot.html?ship=&nofit=1&grid=1` (static server on :8765), then `__top`, `__side`, `__eye`.
+- The girder's own swing is held clear too, underside and all (owner's asking: railings go if they
+  are in its way): the audit lets it touch only what is under its turntable. Low deck strips are cleared
+  by a shallower girder (`deep`), railings are cut; `part` in `CLEAR` takes just the lengths of a long
+  wire that lie in a box, so none is left hanging.
 - **After moving a fit**: clear, audit, `run`, `deep`, then hitboxes.
 
 ## Models

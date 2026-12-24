@@ -15,11 +15,14 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from '../vendor/three.module.js';
+import { CATAPULT } from '../client/js/render/catapultModel.js';
 
 // The side of a block of the ship's steel as it is filed here, and how close
 // a sample of the aeroplane may come to steel in the same block.
 const CELL = 0.25;
 const NEAR = 0.03;
+// The turntable's radius, and a little: what is under a girder there carries it.
+const FOOT = CATAPULT.radius * 1.15;
 
 const key = (i, j, k) => (i + 2048) * 16777216 + (j + 1024) * 4096 + (k + 2048);
 
@@ -205,7 +208,7 @@ export function auditCatapults(g, { step = 0.12, dt = 0.04, wantPieces = false }
         }
       }
     }
-    return { plane, car: of(c.car, (o) => o === c.plane), girder: of(c.group, (o) => o === c.car) };
+    return { plane, car: of(c.car, (o) => o === c.plane), girder: of(c.group, (o) => o === c.car || o.name === 'catapult turntable') };
   };
   const all = new Map(deck.cats.map((c) => [c, parts(c)]));
   const hits = [];
@@ -237,8 +240,9 @@ export function auditCatapults(g, { step = 0.12, dt = 0.04, wantPieces = false }
         const sx = e[0] * x + e[4] * y + e[8] * z + e[12];
         const sy = e[1] * x + e[5] * y + e[9] * z + e[13];
         const sz = e[2] * x + e[6] * y + e[10] * z + e[14];
-        // Under the girder is what it stands on.
-        if (what === 'girder' && sy < railY - 0.35) continue;
+        // About its pivot, under the rails, is what it stands and turns on; the
+        // rest of it swings out over her deck, and a railing in its way counts.
+        if (what === 'girder' && sy < railY - 0.35 && x * x + z * z < FOOT * FOOT) continue;
         // And the car runs on its rails.
         if (what === 'car' && sy < railY + 0.12) continue;
         const t = steel.at(sx, sy, sz);
