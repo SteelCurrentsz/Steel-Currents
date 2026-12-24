@@ -24,11 +24,12 @@
 // What it looks like is what light does at its skin. From water into gas, light
 // that comes in at more than 49 degrees off square is thrown back whole, so the
 // outer third of a gas bubble is a mirror of the sea round it, bright on top
-// and dark below, and only its middle is seen into: grey-brown with the soot
-// of the explosive, and through it the far wall. The skin is smooth while it
-// swells; when the water drives it in again it wrinkles and spikes (Taylor's
-// instability), its floor comes up through it as a jet, and at its smallest it
-// is torn to foam. Foam is white because it is nothing but such mirrors, so
+// and dark below. The skin is rippled fine all over, so the mirror is a frosted
+// one: high-speed photographs (Li and others, arXiv 2306.14720) show a pale
+// silver ball, brightest on top. When the water drives it in again it wrinkles
+// and spikes (Taylor's instability) and its floor comes up through it as a jet.
+// It swells a second time, creased and dirty, a tail of torn foam under it, and
+// at the end of that is torn to foam altogether. Foam is white because it is nothing but such mirrors, so
 // from then on it is a cloud, dirty with soot, that rolls up into a ring as
 // it climbs, as hot air does, sheds small bubbles behind it, and boils out in a
 // sheet along the surface.
@@ -52,7 +53,7 @@ import { NOISE_FRAG } from './nukevolume.js';
 
 const ATM = 10;                 // metres of water the air above weighs
 const SHOCK = 1450;             // m/s, the shock front
-const SHRINK = 0.66;            // each pulse's size (and period) against the last
+export const SHRINK = 0.76;     // each pulse's size (and period) against the last
 const PULSES = 3;
 
 /** The bubble of W kg of TNT going off at depth D: its radius and period. */
@@ -106,9 +107,14 @@ const span = (a, b, x) => smooth((x - a) / (b - a));
  */
 export function blastShape(B, t, S = {}) {
   const g = bubbleAt(B, t), T = B.period, R0 = 0.50 * B.rmax;
-  // It breaks up at its first collapse; one that vents, as soon as it has.
-  const from = B.vents ? T * 0.09 : T * 0.93;
-  const tau = t - from;
+  // Its first collapse tears some foam off it, but it swells again as a bubble,
+  // creased and trailing a tail, and only the second breaks it up (Li and
+  // others' photographs, arXiv 2306.14720). One that vents goes at once.
+  const from = B.vents ? T * 0.09 : T * 0.80;
+  const shed = t - from, end = B.vents ? from : T * (1 + SHRINK * 0.93);
+  const tau = t - end, torn = B.vents ? 1 : span(-0.32 * SHRINK * T, 0, tau);
+  // Pinched small, it is all but hidden in what has been torn off it.
+  const pinch = B.vents ? 0 : span(0.80 * T, 0.99 * T, t) * (1 - span(1.02 * T, 1.30 * T, t));
   // A cloud of foam in water goes up as a warm one does in air: its lift is
   // what it holds and stays the same, so it slows as it takes in water and
   // spreads as it climbs.
@@ -117,7 +123,7 @@ export function blastShape(B, t, S = {}) {
   const k = Math.max(0, tau);
   const R = Math.sqrt(r0 * r0 + 2 * wide * v0 * r0 * k * (B.vents ? 0.35 : 1));
   const rise = (R - r0) / wide;
-  const first = B.y + B.climb * span(0.55, 1, t / T);
+  const first = B.y + (g.pulse > 1 ? B.climb * (1 + SHRINK) : g.rise);
   // What the column threw up comes down again, and drives the foam under with it.
   const plunge = B.vents ? 0.45 * B.rmax * span(0.5 * T, 2.2 * T, t) : 0;
   let y = first + rise - plunge;
@@ -125,16 +131,20 @@ export function blastShape(B, t, S = {}) {
   // The bubble.
   const falling = g.done ? 1 : span(0.6, 1, g.u);
   S.gasR = g.done ? 0 : g.r * B.rmax;
-  S.gasY = g.pulse === 0 ? first : y;
-  S.wrinkle = g.pulse === 0 ? 0.16 + 0.10 * span(0, 0.3, g.u) + 0.75 * falling : 1;
+  S.gasY = g.pulse < 2 ? first : y;
+  S.wrinkle = g.pulse === 0 ? 0.16 + 0.10 * span(0, 0.3, g.u) + 0.75 * falling : g.pulse === 1 ? 1.01 - 0.42 * span(0, 0.35, g.u) + 0.42 * falling : 1;
   if (B.vents) S.wrinkle += 0.4 * span(0.1, 0.5, g.u);
-  S.jet = B.vents ? 0 : g.pulse === 0 ? 0.9 * span(0.72, 0.98, g.u) : 0.5;
-  S.whole = g.pulse > 0 ? 0 : B.vents ? 1 - span(0.09, 0.26, g.u) : 1 - 0.25 * falling - 0.75 * span(0.90, 0.985, g.u);
+  S.jet = B.vents ? 0 : g.pulse === 0 ? 0.9 * span(0.72, 0.98, g.u) : g.pulse === 1 ? 0.9 - 0.75 * span(0, 0.3, g.u) + 0.6 * span(0.75, 0.98, g.u) : 0.5;
+  S.whole = B.vents ? (g.done ? 0 : 1 - span(0.09, 0.26, g.u))
+    : g.pulse === 0 ? 1 - 0.21 * span(0.75, 0.97, g.u) : g.pulse === 1 ? 0.79 * (1 - span(0.66, 0.97, g.u)) : 0;
+  S.whole *= 1 - 0.85 * pinch;
+  // (Kept under 0.8 in its second swell: drawn solid there, it came out of the
+  // foam in one frame.)
 
   // The cloud. Never smaller than the gas that is still beating in it.
   // (Off one that vents it comes thickening as that swells.)
   const come = B.vents ? span(0, 0.4 * T, tau) : 1;
-  let out = Math.max(R * (0.3 + 0.7 * come), S.gasR > 0 && tau > 0 ? S.gasR * (1.02 + (B.vents ? 0.26 : 0.14) * come) + 0.12 * B.rmax * come : 0), up = out;
+  let out = Math.max(R * (0.3 + 0.7 * come), S.gasR > 0 && shed > 0 ? S.gasR * (1.02 + (B.vents ? 0.26 : 0.14) * come) + 0.12 * B.rmax * come : 0), up = out;
   // Come to the surface it can go no higher: it flattens under it, and spreads.
   const over = Math.max(0, y + 0.62 * out) / out;
   out *= 1 + 0.42 * settle(over, 1.4);
@@ -145,19 +155,19 @@ export function blastShape(B, t, S = {}) {
   S.foamH = up;
   S.ring = B.vents ? 0.35 * span(1, 4, tau) : 0.92 * span(0.5, 2.6, tau);
   const life = cloudLife(B);
-  S.foam = tau <= 0 ? 0 : span(0, B.vents ? 0.14 : 0.07, tau) * Math.min(1, 0.30 + 0.70 * Math.pow(r0 / R, 0.8));
+  S.foam = shed <= 0 ? 0 : span(0, B.vents ? 0.14 : 0.2 * T, shed) * (0.10 + 0.90 * Math.max(torn, 0.7 * pinch)) * Math.min(1, 0.30 + 0.70 * Math.pow(r0 / R, 0.8));
   S.gone = span(life * 0.38, life, t);
   S.soot = 0.72 * Math.exp(-k / 2.6) + 0.10;
   // What it trails behind it, down to where it began.
   S.tail = Math.max(first - 0.4 * R0 + rise * 0.35, B.y - B.rmax);
-  S.tailD = B.vents ? 0 : 0.34 * span(0.4, 1.6, tau) * (1 - span(life * 0.3, life * 0.7, t));
+  S.tailD = B.vents ? 0 : 0.34 * span(0, 1.2, shed) * (1 - span(life * 0.3, life * 0.7, t));
 
   // Its light: white, then the gas still burning, and a glimmer more as it is
   // squeezed hot again.
   S.flash = Math.exp(-t / 0.045) + 0.30 * Math.exp(-t / 0.16);
   S.fire = Math.exp(-t / (0.03 + 0.014 * Math.cbrt(B.kg)));
-  if (!B.vents) S.flash += 0.05 * Math.exp(-(((t - T) / 0.05) ** 2));
-  // (Pulsing on, the gas is somewhere in the foam and is not seen.)
+  if (!B.vents) S.flash += 0.05 * Math.exp(-(((t - T) / 0.05) ** 2)) + 0.02 * Math.exp(-(((t - T * (1 + SHRINK)) / 0.05) ** 2));
+  // (Pulsing a third time, the gas is somewhere in the foam and is not seen.)
   S.skin = S.whole > 0.01 ? S.gasR : 0;
   S.done = t >= life;
   return S;
@@ -274,11 +284,23 @@ void main() {
     F = max(F, smoothstep(0.55, 1.0, s2) * 0.85);
   }
   vec3 col = mix(into, mirror, F);
+  // Seen from any way off it is not glass: the skin is all ripples and small
+  // bubbles, each a mirror to a different part of the sea, so it is frosted,
+  // pale silver, brightest on top. (So it is in the photographs.)
+  float grain = 0.80 + 0.9 * (r0.b * 0.5 + r0.r * 0.5 - 0.30);
+  float creased = smoothstep(0.0, -0.22, h0) * vLook.x;
+  float lie = smoothstep(-0.85, 0.95, n.y * 0.55 + n0.y * 0.45);
+  vec3 frost = top * (0.24 + 1.75 * lie * lie + 0.22 * smoothstep(0.6, 0.0, c)) * grain;
+  frost = mix(frost, frost * vec3(0.50, 0.47, 0.43), clamp(0.8 * creased + 0.5 * smoothstep(0.58, 0.8, r0.g) * vLook.x, 0.0, 0.7));
+  // And here and there a ripple lies just so, and shows the sky.
+  frost += (uSky + top) * 1.5 * smoothstep(0.80, 0.97, n.y + 0.55 * (r0.b - 0.4)) * smoothstep(0.35, 0.6, r0.r);
+  col = mix(col, frost, 0.78 * (1.0 - clamp(vLook.w * 1.6, 0.0, 0.9)));
   // The fire is seen square on; round the rim the skin only takes its light.
   col += burning(vLook.w * (0.2 + 1.5 * smoothstep(0.3, 0.75, r0.r))) * vLook.w * 0.9 * F;
   col += vec3(1.0, 0.86, 0.62) * 16.0 * pow(vLook.w, 4.5);
   // Foam, first in the creases of the skin and then over all of it.
-  float white = 1.0 - vLook.z;
+  // (Pinched, with its floor driven in, it is all but foam.)
+  float white = clamp(1.0 - vLook.z + 0.75 * smoothstep(0.35, 0.9, vLook.y), 0.0, 1.0);
   float net = r0.r * 0.55 + r0.b * 0.45;
   float foam = smoothstep(0.08, -0.10, net - 0.27 - white * 0.42);
   vec3 froth = top * (0.52 + 0.48 * smoothstep(-0.9, 0.8, n.y)) * (0.62 + 0.6 * r0.b);

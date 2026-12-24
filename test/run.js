@@ -38720,11 +38720,11 @@ check('a charge under the water makes the bubble its weight and depth give, whic
   // Each pulse smaller and shorter, smallest between; it climbs.
   const peak = (i) => {
     let t0 = 0;
-    for (let k = 0; k < i; k++) t0 += deep.period * 0.66 ** k;
-    return UW.bubbleAt(deep, t0 + deep.period * 0.66 ** i * 0.5);
+    for (let k = 0; k < i; k++) t0 += deep.period * UW.SHRINK ** k;
+    return UW.bubbleAt(deep, t0 + deep.period * UW.SHRINK ** i * 0.5);
   };
   const p0 = peak(0), p1 = peak(1), p2 = peak(2);
-  assert.ok(Math.abs(p0.r - 1) < 0.01 && p1.r < p0.r * 0.7 && p2.r < p1.r * 0.7, `pulses ${p0.r} ${p1.r} ${p2.r}`);
+  assert.ok(Math.abs(p0.r - 1) < 0.01 && p1.r < p0.r * 0.8 && p2.r < p1.r * 0.8, `pulses ${p0.r} ${p1.r} ${p2.r}`);
   assert.ok(UW.bubbleAt(deep, deep.period * 0.999).r < 0.2, 'it does not collapse between pulses');
   assert.ok(p2.rise > p1.rise && p1.rise > 0, 'it does not climb as it pulses');
   assert.ok(UW.bubbleAt(deep, deep.period * 3).done, 'it never pulses out');

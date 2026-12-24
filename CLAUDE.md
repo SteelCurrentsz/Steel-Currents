@@ -572,8 +572,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 - `render/uwblast.js` (`UnderwaterBlasts`): `blastShape(B, t)` (plain JS, metres) is the whole
   story over time, off `bubbleOf`/`bubbleAt` (Rmax and period from charge and depth); a test holds
-  that no part of it jumps. Deep: a flash, a gas bubble that swells, is driven in again and torn
-  to foam at its first collapse, a cloud that rolls into a ring as it climbs, then boils out under
+  that no part of it jumps. Deep: a flash, a pale silver gas bubble that swells, is driven in, swells a
+  second time creased and trailing foam, and is torn to foam at its second collapse (off the photographs
+  in arXiv 2306.14720: frosted, brightest on top, never dark glass), a cloud that rolls into a ring as it climbs, then boils out under
   the surface. Shallow (`vents`): foam comes off it as it swells, then hangs under the surface.
 - The gas is a real mirror and lens in the water's own light (`seaRound`: `seaGlow`, the round
   window overhead, the sun): past 48.6 deg its skin throws all the light back. `gas` is opaque;
