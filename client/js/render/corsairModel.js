@@ -10,7 +10,7 @@
 // white roundels on her wings and her sides (white bars either side of the
 // ones on her fuselage), where her meta's `marks` put them.
 import * as THREE from '../../../vendor/three.module.js';
-import { decodePiece, weldPieces, paintedMaterial, USN } from './sculptKit.js';
+import { decodePiece, weldPieces, paintedMaterial, USN, handOver } from './sculptKit.js';
 
 // Fetched by loadCorsair() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
@@ -54,6 +54,8 @@ export function corsairGeometries() {
   if (GEOS) return GEOS;
   GEOS = {};
   for (const [k, b64] of Object.entries(PIECES)) GEOS[k] = decodePiece(b64);
+  // The light on her port wing, which the cutter left with her body.
+  handOver(GEOS, 'body', 'wingOutR', (x) => x > 3.1);
   GEOS.lodDown = weldPieces(GEOS.lod, GEOS.lodGear);
   return GEOS;
 }
@@ -142,7 +144,7 @@ export function corsairSegOf(x, y, z) {
  * on the top of her wing, over past upright toward her canopy.
  */
 function foldQ(side) {
-  return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * 2.25);
+  return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * 2.0);
 }
 
 function foldable(p, geo, mat, spec, side) {
@@ -155,7 +157,7 @@ function foldable(p, geo, mat, spec, side) {
   m.position.copy(at).negate();
   swing.add(m);
   p.add(hinge);
-  return { swing, q: foldQ(side), mesh: m };
+  return { swing, q: foldQ(side), slide: -side * 0.36, mesh: m };
 }
 
 /**
@@ -225,7 +227,9 @@ export function corsairModel(opts = {}) {
   p.userData.fold = (u) => {
     const k = Math.max(0, Math.min(1, u));
     const e = k * k * (3 - 2 * k);
-    for (const o of outer) o.swing.quaternion.identity().slerp(o.q, e);
+    // Up on her hinges' links, in over her inner panels: 5 m high and narrow
+    // enough for the Illustrious's lifts.
+    for (const o of outer) { o.swing.quaternion.identity().slerp(o.q, e); o.swing.position.x = o.slide * e; }
     p.userData.folded = k > 0.5;
   };
   p.userData.fold(opts.folded ? 1 : 0);

@@ -15,6 +15,7 @@ const GUNS = {
   t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 },
   t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, t152c3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2300 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 }, m38t: { as: 'main', guns: 2, tris: 6500, barrelTris: 1700 }, m38r: { as: 'main', guns: 2, tris: 7600, barrelTris: 1700 },
   t406c3: { as: 'main', guns: 3, tris: 16000, barrelTris: 6000 }, t406c3q: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 }, t406c3f: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 },
+  t305c3: { as: 'main', guns: 3, tris: 13000, barrelTris: 4200 }, t406c2: { as: 'main', guns: 2, tris: 14000, barrelTris: 5000 }, dp76t: { as: 'dp', guns: 2, tris: 2600, barrelTris: 700 },
   s54t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 },
   t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
   aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },

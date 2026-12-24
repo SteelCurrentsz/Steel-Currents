@@ -38,7 +38,7 @@ const SHIP = carrier({
     // No.2, amidships.
     { z: -19.9, hw: 6.5, hd: 6.0, ch: 0.5 },
     // And No.3, aft: the one that works her launches and her recoveries.
-    { z: -75.0, hw: 5.4, hd: 6.0, ch: 0.5 },
+    { z: -75.0, hw: 5.9, hd: 5.25, ch: 0.5 },
   ],
   // Her upper hangar, under her flight deck, its deckhead the underside of it.
   hangar: { y: 7.5, top: 12.2, z: [-84, 88], hw: 8.6 },

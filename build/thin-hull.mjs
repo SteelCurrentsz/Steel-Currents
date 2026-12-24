@@ -17,7 +17,7 @@
 // they are, and so is the format: the game reads her exactly as before.
 //
 //   npm i --no-save meshoptimizer@0.22
-//   node build/thin-hull.mjs client/js/render/louisianaHull.data.js [--error 0.02]
+//   node build/thin-hull.mjs client/js/render/wichitaHull.data.js [--error 0.02]
 //
 // Run it again and it finds next to nothing more to do: what is left is what
 // cannot go without being seen.

@@ -7,7 +7,7 @@
 // into one atlas, which she wears. The shader paint below (blue-gray over
 // light gray, as at Midway) is kept for the old sculpt's data only.
 import * as THREE from '../../../vendor/three.module.js';
-import { decodePiece, weldPieces, paintedMaterial, texturedMaterial, atlasTexture, USN } from './sculptKit.js';
+import { decodePiece, weldPieces, paintedMaterial, texturedMaterial, atlasTexture, USN, handOver } from './sculptKit.js';
 
 // Fetched by loadDevastator() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
@@ -64,6 +64,8 @@ export function devastatorGeometries() {
     GEOS.body = weldPieces(raw.body, raw.crutch);
     GEOS.lod = weldPieces(raw.lod, raw.crutch);
   }
+  // The light on her starboard wing, which the cutter left with her body.
+  handOver(GEOS, 'body', 'wingOutL', (x) => x < -3.75);
   return GEOS;
 }
 
@@ -163,7 +165,7 @@ function foldable(p, geo, mat, spec, side) {
   swing.add(m);
   p.add(hinge);
   const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * 1.72);
-  return { swing, q, mesh: m };
+  return { swing, q, slide: -side * 0.35, mesh: m };
 }
 
 /**
@@ -237,7 +239,7 @@ export function devastatorModel(opts = {}) {
   p.userData.fold = (u) => {
     const k = Math.max(0, Math.min(1, u));
     const e = k * k * (3 - 2 * k);
-    for (const o of outer) o.swing.quaternion.identity().slerp(o.q, e);
+    for (const o of outer) { o.swing.quaternion.identity().slerp(o.q, e); o.swing.position.x = o.slide * e; }
     p.userData.folded = k > 0.5;
   };
   p.userData.fold(opts.folded ? 1 : 0);

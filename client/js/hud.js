@@ -1158,10 +1158,9 @@ class HudBase {
       }
       const depth = own.d || 0;
       const label = document.getElementById('dive-label');
-      // What she is doing, not what the next press will do: an order already
-      // given is the thing a captain is reading the key for.
+      // Under water, how deep she is; on the surface, the key's own name.
       if (label) {
-        label.textContent = depth < 0.6 ? 'SURFACE'
+        label.textContent = depth < 0.6 ? 'DIVE'
           : Math.abs(depth - D.periscope) < 1.5 ? 'SCOPE'
             : `${depth.toFixed(0)} M`;
       }

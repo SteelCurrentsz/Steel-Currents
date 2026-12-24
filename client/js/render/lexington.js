@@ -28,12 +28,12 @@ const SHIP = carrier({
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, the big one, ahead of her island.
-    { z: 84, hw: 5.5, hd: 4.6, ch: 0.4 },
+    { z: 84, hw: 6.9, hd: 5.5, ch: 0.4 },
     // And her small after lift, which works her launches.
-    { z: -86, hw: 5.2, hd: 2.5, ch: 0.3 },
+    { z: -86, hw: 5.5, hd: 4.6, ch: 0.3 },
   ],
   hangar: { y: 8.2, z: [-92, 92], hw: 11.0 },
-  citadel: { z: [-80, 80], deck: 3.0, top: 3.4, foot: -4.0 },
+  citadel: { z: [-80, 80], deck: 3.0, top: 3.4, foot: -4.0, turns: [1.0, -1.5] },
 });
 
 export const { LOA, BEAM, FD, HANGAR, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;

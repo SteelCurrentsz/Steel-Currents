@@ -12,6 +12,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, texturedMaterial, atlasTexture } from './sculptKit.js';
 import { bombOf, fitBomb } from './bombModel.js';
 import { loadOrdnance, meshOf, roundJoined, roundOf } from './ordnanceKit.js';
+import { foldTips } from './tipFold.js';
 
 // Fetched by loadVal() -- which loadShips (ships.js) waits on before a battle
 // or the shipyard can want her -- and not imported with the game.
@@ -96,6 +97,9 @@ export function valSegOf(x, y, z) {
   return 'body';
 }
 
+/** Where her wingtips folded, out from her centreline: 10.9 m across with them up. */
+const TIP_X = 5.45;
+
 /**
  * A whole Val as a scene-graph model, for a deck or anything else that draws
  * one aeroplane by herself.
@@ -103,8 +107,8 @@ export function valSegOf(x, y, z) {
  * `opts.lod` draws her coarse. Otherwise she is in her pieces, with her
  * airscrew on a hub (`userData.prop`) and the gunner's gun on its mounting
  * (`userData.gun`). Either way her 250 kg bomb is `userData.store` and her
- * 60 kg bombs `userData.wingStores`. She does not fold: `userData.fold` is
- * there for those who ask, and does nothing.
+ * 60 kg bombs `userData.wingStores`. Her wingtips fold, 1.7 m a
+ * side, as hers did: `userData.fold(u)`, and `opts.folded` has them stood up.
  */
 export function valModel(opts = {}) {
   const geos = valGeometries();
@@ -126,14 +130,16 @@ export function valModel(opts = {}) {
     p.add(h);
     return { h, turn, m };
   };
+  const outer = [];
   if (opts.lod) {
     p.add(new THREE.Mesh(geos.lod, mat));
-    for (const k of ['lodOutL', 'lodOutR']) p.add(new THREE.Mesh(geos[k], mat));
+    for (const k of ['lodOutL', 'lodOutR']) { const m = new THREE.Mesh(geos[k], mat); p.add(m); outer.push(m); }
   } else {
     for (const k of VAL_SEGS) {
       const m = new THREE.Mesh(k === 'wingOutL' ? geos.deckOutL : k === 'wingOutR' ? geos.deckOutR : geos[k], mat);
       m.name = k;
       p.add(m);
+      if (k === 'wingOutL' || k === 'wingOutR') outer.push(m);
     }
     p.userData.prop = hinged('prop').turn;
     const gun = hinged('gun');
@@ -143,8 +149,8 @@ export function valModel(opts = {}) {
   }
   p.userData.store = hinged('store').h;
   p.userData.wingStores = [hinged('bombL').h, hinged('bombR').h];
-  p.userData.fold = () => { p.userData.folded = false; };
-  p.userData.folded = false;
+  foldTips(p, outer, TIP_X);
+  if (opts.folded) p.userData.fold(1);
   for (const at of VAL.guns) {
     const o = new THREE.Object3D();
     o.position.fromArray(at);

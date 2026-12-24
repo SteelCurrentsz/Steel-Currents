@@ -50,7 +50,7 @@ leviathan o D 5
 liberty W 5.4 D 4.4
 lion D 3.2
 lorraine o D 5
-louisiana F 15.8 o D 6
+louisiana o D 6
 maine o D 5
 maryland F 19.5 Z 18 o D 5
 massachusetts o D 5.5
@@ -68,7 +68,7 @@ oregon o D 6
 owari o D 5.5
 oyodo o D 4.6
 pensacola D 4
-puertorico o D 5
+puertorico o D 6
 ranger o D 5
 revenge D 5
 richelieu Z 8.8 o D 5

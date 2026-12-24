@@ -321,10 +321,15 @@ if (!ONLY || ONLY === 'lcm') {
   // Her well is her bottom plating in the model, with no double bottom under
   // it: she is floated with it at the waterline, so the sea stays out of it.
   const DRAFT = 0;
+  // The model is drawn half as broad again as any craft of her length was: her
+  // breadth is brought to an LCM(8)'s 6.4 m, her well a little less than her
+  // sides and her deckhouse, so a tank still has room in it.
+  const [W0, W1, WELL, SIDE] = [-2.5, 3, 0.7, 0.637];
+  const narrow = (x) => 0.15 + (Math.min(W1, Math.max(W0, x)) - 0.25) * WELL + (Math.min(0, x - W0) + Math.max(0, x - W1)) * SIDE;
   const xf = (x, y, z) => {
     const p = [x, y, z];
     return [
-      (p[across] - xc) * scale * dir * (along === 2 ? 1 : -1),
+      narrow((p[across] - xc) * scale * dir * (along === 2 ? 1 : -1)),
       (p[1] - lo[1]) * scale - DRAFT + 1.0,
       (p[along] - zc) * scale * dir,
     ];
