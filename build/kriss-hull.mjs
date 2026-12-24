@@ -23,7 +23,7 @@
 //
 // Writes the ship's hull data module, which is committed, so a fresh clone
 // runs without any of this.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,6 +33,7 @@ import { measureLines } from './sculpt-parts.mjs';
 import { mirrorSides, sealFromOutside } from './seal.mjs';
 import { flatten } from './glb-flatten.mjs';
 import { stampData } from './brand.mjs';
+const RING_SEATS = JSON.parse(readFileSync(new URL('./ring-seats.json', import.meta.url), 'utf8'));
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(process.env.SCULPT_TOOLS ? path.join(process.env.SCULPT_TOOLS, 'index.js') : import.meta.url);
@@ -834,6 +835,8 @@ export async function prepare(cfg) {
       g.n += q.tris.length; g.runs++; g.nodes.add(q.node); g.tris.push(...q.tris);
       for (let c = 0; c < 3; c++) { g.lo[c] = Math.min(g.lo[c], q.lo[c]); g.hi[c] = Math.max(g.hi[c], q.hi[c]); }
     });
+    // FLOATDUMP=file: every loose run's faces, so a barrel that went with them can be put back (build/put-back.mjs).
+    if (say && process.env.FLOATDUMP) appendFileSync(process.env.FLOATDUMP, runs.filter((_, i) => !anchored.has(rfind(i))).map((q) => JSON.stringify({ script: process.argv[1].split('/').pop(), pass: say, node: q.node, lo: q.lo, hi: q.hi, f: q.tris.map((t) => [0, 1, 2].map((k) => { const v = T[t * 3 + k] * 3; return [P[v], P[v + 1], P[v + 2]].map((x) => +x.toFixed(4)); })) }) + '\n').join(''));
     if (say) for (const g of loose.values()) console.log(`  ${say}: ${g.n}t in ${g.runs} runs, nodes ${[...g.nodes].join('/')} x ${g.lo[0].toFixed(2)}..${g.hi[0].toFixed(2)} y ${g.lo[1].toFixed(2)}..${g.hi[1].toFixed(2)} z ${g.lo[2].toFixed(2)}..${g.hi[2].toFixed(2)}`);
     const out = new Set();
     for (let t = 0; t < nf; t++) if (runOf[t] >= 0 && loose.has(rfind(runOf[t]))) out.add(t);
@@ -1699,11 +1702,27 @@ export async function prepare(cfg) {
   // a mounting stays with the mounting, which trains.
   const CARDS = [];
   const CARD_WIRES = [];
+  // AUTOCARDS=1: every face whose own picture is mostly clear (a rail, a net,
+  // a grating painted on a strip) goes to her cards; CARDOUT=file writes the
+  // strips. build/cut-cards.mjs puts them into a hull already mended by hand.
+  const clearFace = new Set();
+  if (process.env.AUTOCARDS && !cfg.cards) {
+    const sharp = require('sharp'), pics = new Map();
+    const pic = async (mi) => { if (pics.has(mi)) return pics.get(mi); const mat = j.materials?.[mi] || {}; let a = null;
+      if (mat.alphaMode === 'BLEND' || mat.alphaMode === 'MASK') { const sg = (mat.extensions && mat.extensions.KHR_materials_pbrSpecularGlossiness) || {}, tx = (mat.pbrMetallicRoughness || {}).baseColorTexture || sg.diffuseTexture, fc = (sg.diffuseFactor || (mat.pbrMetallicRoughness || {}).baseColorFactor || [1, 1, 1, 1])[3] ?? 1;
+        if (tx && fc > 0.5) { const img = j.images[j.textures[tx.index].source]; const { data, info } = await sharp(Buffer.from(model.views[img.bufferView])).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); a = { data, w: info.width, h: info.height }; } }
+      pics.set(mi, a); return a; };
+    const by = {};
+    for (let t = 0; t < model.T.length / 3; t++) { const a = await pic(model.M[t]); if (!a || kindOf.has(t) || NOT_HERS.has(t)) continue; const U = model.UV, q = [0, 1, 2].map((k) => model.T[t * 3 + k] * 2); let on = 0, n = 0;
+      for (let i = 0; i <= 14; i++) for (let k = 0; k <= 14 - i; k++) { const w = [(i + 0.33) / 15, (k + 0.33) / 15]; w.push(1 - w[0] - w[1]); const u = w[0] * U[q[0]] + w[1] * U[q[1]] + w[2] * U[q[2]], v = w[0] * U[q[0] + 1] + w[1] * U[q[1] + 1] + w[2] * U[q[2] + 1]; const x = Math.floor((((u % 1) + 1) % 1) * a.w) % a.w, y = Math.floor((((v % 1) + 1) % 1) * a.h) % a.h; n++; if (a.data[(y * a.w + x) * 4 + 3] > 115) on++; }
+      const r = by[model.L[t]] || (by[model.L[t]] = [0, 0]); r[1]++; if (on / n < 0.75) { clearFace.add(t); r[0]++; } }
+    if (clearFace.size) { cfg.cards = { nodes: [] }; console.log('AUTOCARDS', clearFace.size, JSON.stringify(by)); }
+  }
   if (cfg.cards) {
     const want = new Set(cfg.cards.nodes);
     const byMat = new Map();
     for (let t = 0; t < model.T.length / 3; t++) {
-      if (!want.has(model.L[t]) || kindOf.has(t) || NOT_HERS.has(t)) continue;
+      if ((!want.has(model.L[t]) && !clearFace.has(t)) || kindOf.has(t) || NOT_HERS.has(t)) continue;
       const mat = model.M[t];
       let c = byMat.get(mat);
       if (!c) byMat.set(mat, c = { at: new Map(), P: [], UV: [], I: [] });
@@ -1724,7 +1743,7 @@ export async function prepare(cfg) {
     // runs long and high (an aerial) is a wire painted on a strip: seen from
     // anywhere but square on, a few dashes in the sky. It comes off the card
     // and is drawn as a wire, a tube along the strip's middle (tubeWires).
-    if (cfg.wireTubes || cfg.noWires) for (const c of byMat.values()) {
+    if ((cfg.wireTubes || cfg.noWires) && !clearFace.size) for (const c of byMat.values()) {
       const n = c.P.length / 3, up = new Int32Array(n).map((_, i) => i);
       const find = (x) => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
       for (let i = 0; i < c.I.length; i += 3) { up[find(c.I[i + 1])] = find(c.I[i]); up[find(c.I[i + 2])] = find(c.I[i]); }
@@ -1763,6 +1782,7 @@ export async function prepare(cfg) {
       if (drop.size) { const I = []; for (let i = 0; i < c.I.length; i += 3) if (!drop.has(i)) I.push(c.I[i], c.I[i + 1], c.I[i + 2]); c.I = I; }
     }
     if (CARD_WIRES.length) console.log(`cards: ${CARD_WIRES.length} wires painted on strips, drawn as wires`);
+    if (process.env.CARDOUT) { const st = []; for (const t of clearFace) for (let k = 0; k < 3; k++) { const v = model.T[t * 3 + k] * 3; st.push(+model.P[v].toFixed(3), +model.P[v + 1].toFixed(3), +model.P[v + 2].toFixed(3)); } require('fs').writeFileSync(process.env.CARDOUT, JSON.stringify({ strips: st, wires: CARD_WIRES })); }
     for (const [mat, c] of byMat) {
       const m = j.materials[mat] || {};
       const sg = m.extensions && m.extensions.KHR_materials_pbrSpecularGlossiness;
@@ -2283,7 +2303,7 @@ export async function prepare(cfg) {
   // pair the one that ranks lower (her deck's own paint, `cfg.deckPaints[0]`,
   // ranks first, then the bigger face) is given points of its own and stood
   // `lift` metres (2 cm: her points are kept to the centimetre) off it, up
-  // if it lies flat, else out along its face, once more for each face it lies on.
+  // if it lies flat, else out along its face.
   if (cfg.unfight) {
     const LIFT = cfg.unfight.lift ?? 0.02, TOL = cfg.unfight.tol ?? 0.006;
     const P = model.P, T = model.T, UV = model.UV, DECK_PI = PI[(cfg.deckPaints || [])[0]];
@@ -2356,7 +2376,7 @@ export async function prepare(cfg) {
       base.add(top === s ? t : s);
     }
     // A plate goes up whole: every face of it, joined corner to corner in its
-    // plane, by as much as the most any face of it needs (lifted alone, a
+    // plane, by one lift (lifted alone, a
     // face left a slit at its edge the deck under it showed through), but
     // never the faces it lies on.
     {
@@ -2377,7 +2397,11 @@ export async function prepare(cfg) {
             done.add(u); comp.push(u); stack.push(u);
           }
         }
-        const k = Math.max(...comp.map((t) => under.get(t) || 0));
+        // One lift, however many faces it lies on: by their number (as it was
+        // until 23 Dec 2026) the bare backs of the California's planked decks,
+        // one sheet over 145 small faces, went up 2.9 m and hung over her
+        // forecastle, through her turret.
+        const k = 1;
         for (const t of comp) under.set(t, k);
       }
     }
@@ -2480,7 +2504,7 @@ export async function prepare(cfg) {
   function reduce(m, target, error, flags = [], pinned = null) {
     const w = weldPainted(m);
     // Her model exactly as drawn: nothing thinned out of it unless a ship asks.
-    const ratio = cfg.decimate ? Math.min(1, target / (w.T.length / 3)) : 1;
+    const ratio = cfg.decimate && !(process.env.FINE && m.T.length / 3 > 40000) ? Math.min(1, target / (w.T.length / 3)) : 1;
     let lock = null;
     if (pinned || cfg.lockSeams) {
       lock = new Uint8Array(w.P.length / 3);
@@ -3494,7 +3518,9 @@ export async function prepare(cfg) {
   // towards its furthest point from its pivot, and a pivot moved to the middle
   // of its round base can make that the back of its gunhouse.
   const withPivots = (kind, spec) => {
-    const p = cfg.pivots && cfg.pivots[kind], r = cfg.rests && cfg.rests[kind];
+    // Over both: the middles of the rings build/ring-audit.mjs measured (build/ring-seats.json, by data file).
+    const rung = RING_SEATS[String(cfg.out).replace(/^.*\/|\.data\.js$/g, '')]?.[kind], given = cfg.pivots && cfg.pivots[kind];
+    const p = rung ? rung.map((v, i) => v || given?.[i] || null) : given, r = cfg.rests && cfg.rests[kind];
     if (!spec || (!p && !r)) return spec;
     const own = spec.pivots || [], ownR = spec.rests || [];
     return { ...spec, ...(p ? { pivots: p.map((v, i) => v || own[i] || null) } : {}),

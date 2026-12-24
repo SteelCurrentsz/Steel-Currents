@@ -26,6 +26,7 @@ import { MODERN_SHIPS, SHIP_CLASSES } from '../../../shared/ships.js';
 import { compartmentsOf } from '../../../shared/bulkheads.js';
 import { box, cyl, tubeZ, tubeX } from './shipkit.js';
 import { interiorModel } from './interiorModel.js';
+import { INSIDE_GAPS } from './insideGaps.js';
 import { BRIDGES, SAME_BRIDGE } from './bridgeSpots.js';
 
 // The yard's own colours: painted bulkheads, dark deck plating, machinery in
@@ -1118,9 +1119,10 @@ function enclosed(tris, x0, x1, ys, zs) {
  *
  * Everything already built is plating: this runs before her insides exist and
  * before her guns go on, so what is in the group is her hull, her decks and
- * her upperworks and nothing else.
+ * her upperworks and nothing else. (`shellOnly`: less her armour, her hangar
+ * and whatever else already in the group is inside her.)
  */
-function platingTriangles(g) {
+function platingTriangles(g, shellOnly = false) {
   g.updateMatrixWorld(true);
   const inv = g.matrixWorld.clone().invert();
   // Found first and counted, then written straight into one typed array: a
@@ -1131,6 +1133,7 @@ function platingTriangles(g) {
   let total = 0;
   const walk = (node) => {
     for (const child of node.children) {
+      if (shellOnly && child.userData.inside) continue;
       const geo = child.isMesh ? child.geometry : null;
       if (geo?.attributes?.position) {
         const idx = geo.index;
@@ -1615,7 +1618,14 @@ function upperworks(inside, hull, bridged) {
   }
   if (!bridge) return;
   const by = bridge.y + 0.12;
-  if (!bridged) wheelhouse(inside, bx, by, bz, bw);
+  // One set: if any of it would be looked at from outside, all of it goes
+  // (`clipToPlating`), not a binnacle sawn through and a wheel left standing.
+  if (!bridged) {
+    const fit = new THREE.Group();
+    fit.userData.fit = true;
+    inside.add(fit);
+    wheelhouse(fit, bx, by, bz, bw);
+  }
   // And the armoured conning tower under it: the one place on the bridge that
   // is not a shell, going down through the house to the deck.
   //
@@ -1646,6 +1656,238 @@ function upperworks(inside, hull, bridged) {
   cyl(inside, M.frame, ct, ct, by - base, cx, (base + by) / 2, bz + 0.4, 14);
   cyl(inside, M.machine, ct * 0.62, ct * 0.62, (by - base) * 0.9, cx,
     (base + by) / 2, bz + 0.4, 12);
+}
+
+// How finely her plating is felt over to keep her insides behind it (see
+// `behindPlating`), how far behind it they are kept, and how small a plate
+// that stands half out of her is cut before the part outside is left off.
+const FEEL = 0.25;
+const STEP = 4 * FEEL;
+const BEHIND = 0.08;
+const CUT_TO = 0.4;
+// The biggest thing taken for a fitting, and left off whole, where it shows.
+const FITTING = 4;
+// How much of a fitting may be in sight from outside before it goes.
+const MOSTLY = 0.4;
+
+/**
+ * Whether a point is inside her: with plating over it, under it, and to
+ * either side of it.
+ *
+ * Everything inside her is fitted to her lines, or to her breadth at one
+ * height and station, and neither knows a skeg from the water beside it, a
+ * tunnel stern from the hull over it, or how fast she fines away between two
+ * readings. This asks the steel itself, everywhere, in four directions, and
+ * is the last word (see `clipToPlating`).
+ *
+ * Her plating is drawn twice onto a grid, once from above and once from
+ * abeam, each node keeping the nearest and the farthest plate over it; a
+ * point is inside her when the four nodes round it say so, both ways. A
+ * shaft, a strut or a skeg under her is no bottom of hers, and is left out.
+ * `open`: a carrier, whose flight deck is laid after her insides are fitted, so
+ * that nothing is over them yet.
+ */
+function behindPlating(tris, open = false) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < tris.length; i += 3) {
+    const x = tris[i], y = tris[i + 1], z = tris[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+    if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const nz = Math.ceil((z1 - z0) / FEEL) + 2;
+  // One grid: across `u` (her breadth, or her height) by her length, keeping
+  // the least and the most of the third way.
+  const laid = (cu, cw, u0, u1, under = false) => {
+    const nu = Math.ceil((u1 - u0) / FEEL) + 2;
+    const lo = new Float32Array(nu * nz).fill(Infinity), hi = new Float32Array(nu * nz).fill(-Infinity);
+    for (let i = 0; i < tris.length; i += 9) {
+      const au = (tris[i + cu] - u0) / FEEL, az = (tris[i + 2] - z0) / FEEL, aw = tris[i + cw];
+      const bu = (tris[i + 3 + cu] - u0) / FEEL, bz = (tris[i + 5] - z0) / FEEL, bw = tris[i + 3 + cw];
+      const eu = (tris[i + 6 + cu] - u0) / FEEL, ez = (tris[i + 8] - z0) / FEEL, ew = tris[i + 6 + cw];
+      const d = (bz - ez) * (au - eu) + (eu - bu) * (az - ez);
+      if (d < 1e-9 && d > -1e-9) continue;
+      const k0 = Math.max(0, Math.ceil(Math.min(az, bz, ez) - 1e-3)), k1 = Math.min(nz - 1, Math.floor(Math.max(az, bz, ez) + 1e-3));
+      const j0 = Math.max(0, Math.ceil(Math.min(au, bu, eu) - 1e-3)), j1 = Math.min(nu - 1, Math.floor(Math.max(au, bu, eu) + 1e-3));
+      for (let k = k0; k <= k1; k++) {
+        for (let j = j0; j <= j1; j++) {
+          const p = ((bz - ez) * (j - eu) + (eu - bu) * (k - ez)) / d;
+          if (p < -1e-4) continue;
+          const q = ((ez - az) * (j - eu) + (au - eu) * (k - ez)) / d;
+          if (q < -1e-4 || p + q > 1.0001) continue;
+          const w = p * aw + q * bw + (1 - p - q) * ew, at = j * nz + k;
+          if (w < lo[at]) lo[at] = w;
+          if (w > hi[at]) hi[at] = w;
+        }
+      }
+    }
+    // A line of nodes that fell in a crack between two plates (the halves of a
+    // bottom, down her keel) reads what is far beyond it: it is the plate
+    // either side of it. Left so, her centreline bulkhead went, end to end.
+    for (const step of [nz, 1]) {
+      const wasLo = lo.slice(), wasHi = hi.slice();
+      for (let j = step === nz ? 1 : 0; j < (step === nz ? nu - 1 : nu); j++) {
+        for (let k = step === 1 ? 1 : 0; k < (step === 1 ? nz - 1 : nz); k++) {
+          const at = j * nz + k;
+          const l = Math.max(wasLo[at - step], wasLo[at + step]), h = Math.min(wasHi[at - step], wasHi[at + step]);
+          if (wasLo[at] > l + STEP) lo[at] = l;
+          if (wasHi[at] < h - STEP) hi[at] = h;
+        }
+      }
+    }
+    // What hangs under her in a strip narrower than a metre is no bottom of
+    // hers: raised to what is round it (the most of the nodes about each, and
+    // the least of those).
+    if (under) {
+      const row = new Float32Array(Math.max(nu, nz) + 4);
+      for (const most of [true, false]) {
+        for (const [lines, first, count, step] of [[nu, nz, nz, 1], [nz, 1, nu, nz]]) {
+          for (let l = 0; l < lines; l++) {
+            const at = l * first;
+            row.fill(Infinity, 0, count + 4);
+            for (let i = 0; i < count; i++) row[i + 2] = lo[at + i * step];
+            for (let i = 0; i < count; i++) {
+              const p = row[i], q = row[i + 1], r = row[i + 2], s = row[i + 3], t = row[i + 4];
+              lo[at + i * step] = most ? Math.max(p, q, r, s, t) : Math.min(p, q, r, s, t);
+            }
+          }
+        }
+      }
+    }
+    return (u, z, w) => {
+      const j = Math.floor((u - u0) / FEEL), k = Math.floor((z - z0) / FEEL);
+      if (j < 0 || j + 1 >= nu || k < 0 || k + 1 >= nz) return false;
+      // The plate itself between the four, not the worst of them: under a
+      // sloping bottom that took a strip of her a hand or more deep.
+      const fu = (u - u0) / FEEL - j, fz = (z - z0) / FEEL - k;
+      let least = 0, most = 0, deep = -Infinity, near = Infinity, low = Infinity, far = -Infinity;
+      for (let a = 0; a < 2; a++) {
+        for (let b = 0; b < 2; b++) {
+          const at = (j + a) * nz + k + b, of = (a ? fu : 1 - fu) * (b ? fz : 1 - fz);
+          // (No plate at all there. Not `hi < lo`: raised to what is round it,
+          // the only plate over a lift's well is a hair over itself.)
+          if (!Number.isFinite(hi[at]) || !Number.isFinite(lo[at])) return false;
+          least += lo[at] * of; most += hi[at] * of;
+          if (lo[at] > deep) deep = lo[at]; if (lo[at] < low) low = lo[at];
+          if (hi[at] < near) near = hi[at]; if (hi[at] > far) far = hi[at];
+        }
+      }
+      // But where she steps (a sponson's end, a counter), there is no plate
+      // between the four, and the worst of them it is.
+      if (deep - low > STEP) least = deep;
+      if (far - near > STEP) most = near;
+      return w > least + BEHIND && (w < most - BEHIND || (under && open));
+    };
+  };
+  const over = laid(0, 1, x0, x1, true), abeam = laid(1, 0, y0, y1);
+  globalThis.__why = (x, y, z) => (over(x, z, y) ? '' : 'over' + over.why) + (abeam(y, z, x) ? '' : ' abeam');
+  return (x, y, z) => over(x, z, y) && abeam(y, z, x);
+}
+
+/**
+ * Leave off every part of her insides that is not behind her plating (see
+ * `behindPlating`): a plate wholly outside her goes, one that stands half
+ * out of her is cut small and loses the half that does.
+ */
+function clipToPlating(g, list, behind, shown = null) {
+  let within = behind;
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  const gone = [];
+  // Whether a face is inside her all over: 1 all of it, -1 none, 0 some.
+  const asked = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    const far = Math.max((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2, (bx - cx) ** 2 + (by - cy) ** 2 + (bz - cz) ** 2, (cx - ax) ** 2 + (cy - ay) ** 2 + (cz - az) ** 2);
+    // A fitting's own small faces: asked at their middles.
+    if (far < 0.06) return within((ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3) ? 1 : -1;
+    const n = Math.max(1, Math.min(60, Math.ceil(Math.sqrt(far) / CUT_TO)));
+    let yes = false, no = false;
+    for (let i = 0; i <= n; i++) {
+      for (let j = 0; i + j <= n; j++) {
+        const p = i / n, q = j / n, r = 1 - p - q;
+        if (within(ax * p + bx * q + cx * r, ay * p + by * q + cy * r, az * p + bz * q + cz * r)) yes = true; else no = true;
+        if (yes && no) return 0;
+      }
+    }
+    return no ? -1 : 1;
+  };
+  const meshes = [];
+  for (const o of list) o.traverse((q) => { if (q.isMesh && !q.userData.ownRoom && q.geometry?.attributes?.position) meshes.push(q); });
+  // A fitting that stands for the most part where it would be looked at from
+  // outside through an opening of hers (`shown`): not drawn at all. One of
+  // which only a corner shows is what a man would see there, and stays whole.
+  const fittings = new Set();
+  if (shown) {
+    const seen = (o) => {
+      const pos = o.geometry.attributes.position, box = new THREE.Box3();
+      m.multiplyMatrices(inv, o.matrixWorld);
+      const at = [];
+      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m); box.expandByPoint(v); at.push(v.x, v.y, v.z); }
+      box.getSize(v);
+      if (Math.max(v.x, v.y, v.z) > FITTING) return false;
+      let on = 0, of = 0;
+      const idx = o.geometry.index, n = idx ? idx.count : pos.count;
+      for (let i = 0; i + 2 < n; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => 3 * (idx ? idx.getX(i + k) : i + k));
+        for (let j = 0; j <= 4; j++) for (let k = 0; j + k <= 4; k++) {
+          const p = j / 4, q = k / 4, r = 1 - p - q;
+          of++;
+          if (shown(at[a] * p + at[b] * q + at[c] * r, at[a + 1] * p + at[b + 1] * q + at[c + 1] * r, at[a + 2] * p + at[b + 2] * q + at[c + 2] * r)) on++;
+        }
+      }
+      fittings.add(o);
+      return on > of * MOSTLY;
+    };
+    const out = new Set();
+    for (const o of meshes) if (!out.has(o) && seen(o)) { const set = o.parent?.userData.fit ? o.parent.children : [o]; for (const q of set) out.add(q); }
+    for (const o of out) o.removeFromParent();
+    for (let i = meshes.length - 1; i >= 0; i--) if (out.has(meshes[i])) meshes.splice(i, 1);
+  }
+  for (const o of meshes) {
+    within = shown && !fittings.has(o) ? (x, y, z) => behind(x, y, z) && !shown(x, y, z) : behind;
+    const geo = o.geometry, idx = geo.index, pos = geo.attributes.position;
+    m.multiplyMatrices(inv, o.matrixWorld);
+    const P = new Float64Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(m).toArray(P, i * 3);
+    // For build/prune-gaps.mjs, which asks what of this could be seen.
+    globalThis.__insideCut?.(o, P, idx, behind, fittings.has(o) ? null : shown);
+    const n = idx ? idx.count : pos.count, says = new Int8Array(n / 3);
+    let whole = true;
+    for (let i = 0; i + 2 < n; i += 3) {
+      const a = 3 * (idx ? idx.getX(i) : i), b = 3 * (idx ? idx.getX(i + 1) : i + 1), c = 3 * (idx ? idx.getX(i + 2) : i + 2);
+      const is = asked(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]);
+      if (is < 1) whole = false;
+      says[i / 3] = is;
+    }
+    if (whole) continue;
+    const names = Object.keys(geo.attributes), A = names.map((k) => geo.attributes[k]), out = names.map(() => []);
+    const read = (i) => A.map((at) => { const r = []; for (let c = 0; c < at.itemSize; c++) r.push(at.array[i * at.itemSize + c]); return r; });
+    const lay = (t) => { for (const c of t) c[1].forEach((vals, k) => out[k].push(...vals)); };
+    const cut = (t, a) => {
+      if (a < 0) return;
+      if (a > 0) { lay(t); return; }
+      const e = [0, 1, 2].map((k) => t[k][0].distanceTo(t[(k + 1) % 3][0])), far = Math.max(...e);
+      if (far < CUT_TO) return;
+      const k = e.indexOf(far), p = t[k], q = t[(k + 1) % 3], r = t[(k + 2) % 3];
+      const mid = [p[0].clone().add(q[0]).multiplyScalar(0.5), p[1].map((vals, j) => vals.map((x, c) => (x + q[1][j][c]) / 2))];
+      for (const h of [[p, mid, r], [mid, q, r]]) cut(h, asked(...h[0][0].toArray(), ...h[1][0].toArray(), ...h[2][0].toArray()));
+    };
+    for (let i = 0; i + 2 < n; i += 3) {
+      if (says[i / 3] < 0) continue;
+      cut([0, 1, 2].map((k) => { const j = idx ? idx.getX(i + k) : i + k; return [new THREE.Vector3().fromArray(P, j * 3), read(j)]; }), says[i / 3]);
+    }
+    if (!out[0].length) { gone.push(o); continue; }
+    const made = new THREE.BufferGeometry();
+    names.forEach((k, j) => made.setAttribute(k, new THREE.BufferAttribute(new A[j].array.constructor(out[j]), A[j].itemSize, A[j].normalized)));
+    o.geometry = made;
+  }
+  for (const o of gone) o.removeFromParent();
+}
+
+/** Her armour, built before her insides were, that is to be kept behind her plating as they are. */
+function heldIn(g) {
+  const out = [];
+  g.traverse((o) => { if (o.isMesh && o.userData.held) out.push(o); });
+  return out;
 }
 
 /** The insides already worked out, by the plating they were fitted to. */
@@ -1725,12 +1967,13 @@ export function buildInterior(g, hull) {
   const cls = SHIP_CLASSES[buildingClass];
   const bulkheads = cls ? compartmentsOf(cls).heads.map((h) => h.z)
     : [0.87, 0.6, 0.4, 0.2, 0, -0.2, -0.41, -0.62, -0.92].map((t) => (t * hull.loa) / 2);
-  const key = globalThis.__INSIDE_TRACE ? null : `${insideKey(tris, hull)}:${cls ? bridgeOf(cls).helm : ''}:${bulkheads.map((z) => z.toFixed(1))}`;
+  const key = globalThis.__INSIDE_TRACE ? null : `${insideKey(tris, hull)}:${cls ? bridgeOf(cls).helm : ''}:${bulkheads.map((z) => z.toFixed(1))}${INSIDE_GAPS[buildingClass] ? buildingClass : ''}`;
   const kept = key && INSIDES.get(key);
   if (kept) {
     const inside = copyInside(kept.inside);
     g.add(inside);
     g.userData.lines = kept.lines;
+    heldIn(g).forEach((o, i) => { if (kept.held[i]) o.geometry = kept.held[i]; else o.removeFromParent(); });
     return inside;
   }
   hull = heldToPlating(g, hull, tris);
@@ -1882,7 +2125,15 @@ export function buildInterior(g, hull) {
   // Her bridge itself is fitted out where it was measured, a carrier's in her
   // island like anybody else's.
   const own = measuredBridge(cls);
-  if (own) fitBridge(inside, tris, own);
+  if (own) {
+    const n = inside.children.length;
+    fitBridge(inside, tris, own);
+    // Stood clear of her own steel in a room measured off it, so they need no
+    // clipping: her windows would have cost her the whole bridge. A bridge open
+    // to the sky is one with its gear in sight, but no modern ship has one: hers
+    // was measured on the roof (the Guangzhou's).
+    if (own.r || !MODERN_SHIPS.has(cls.id)) for (const o of inside.children.slice(n)) o.userData.ownRoom = true;
+  }
   if (hull.house) houseInside(inside, hull.house);
   else if (!hull.hollow) upperworks(inside, hull, !!own);
 
@@ -1924,9 +2175,17 @@ export function buildInterior(g, hull) {
       }
     }
   }
+  // And whatever of all that still stands out of her, left off: her insides
+  // are never seen from outside a hull that is whole.
+  const held = heldIn(g);
+  // Nor where she is open by design and they would be looked at (insideGaps.js).
+  const behind = behindPlating(platingTriangles(given.plating ? given.plating() : g, true), given.hollow);
+  const cells = INSIDE_GAPS[buildingClass] && new Set(INSIDE_GAPS[buildingClass].split(' '));
+  const shown = cells && ((x, y, z) => cells.has(`${Math.floor(x * 2)},${Math.floor(y * 2)},${Math.floor(z * 2)}`));
+  clipToPlating(g, [inside, ...held], behind, shown);
   hull.release?.();
   // Kept for the next of her class, before anything welds it into her.
-  if (key) INSIDES.set(key, { inside: copyInside(inside), lines: hull });
+  if (key) INSIDES.set(key, { inside: copyInside(inside), lines: hull, held: held.map((o) => (o.parent ? o.geometry : null)) });
   return inside;
 }
 

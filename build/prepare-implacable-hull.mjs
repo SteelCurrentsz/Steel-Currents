@@ -13,7 +13,7 @@
 //
 //   node build/prepare-implacable-hull.mjs
 import { prepare } from './kriss-hull.mjs';
-import { borrowGuns } from './borrow-guns.mjs';
+// import { borrowGuns } from './borrow-guns.mjs';
 import { SATSUMA_PAINTS, inSatsuma, rnPaint, BOOT } from './kriss-paints.mjs';
 
 await prepare({
@@ -62,4 +62,7 @@ await prepare({
 // the same mounting (her ten, cut and checked), in the Satsuma's paints:
 // their barrels cut free, they elevate. (The Dido's 5.25-inch stood in for
 // them from 13 to 18 Dec 2026; the owner asked for her own guns back.)
-await borrowGuns('client/js/render/implacableHull.data.js', { dp: ['renown', 'sec'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });
+// (Dec 2026) What the pieces above call her `dp` proved to be her sextuple Bofors and
+// radar twins; her 4.5-inch turrets are set by build/implacable-guns.mjs, which with
+// build/reaim.mjs (reaim-jobs.json) has to follow this script.
+// await borrowGuns('client/js/render/implacableHull.data.js', { dp: ['renown', 'sec'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]], retrain: false });

@@ -275,7 +275,7 @@ def bridge(out):
         k = max(2, round(math.dist(a, b)/.75))
         for i in range(k+1): B.beam((lerp(a[0], b[0], i/k), OB+1.22, lerp(a[1], b[1], i/k)), (lerp(e[0], g[0], i/k), OB+1.2, lerp(e[1], g[1], i/k)), .02, .2, 'grey')
     for sg in (1, -1):
-        x, z, r = sg*12.2*FT, Z(67.6), 4.3*FT; g = D(96); a0 = (-pi/2+g/2 if sg > 0 else pi/2+g/2); tub(B, x, OB+.005, z, r, 1.24, a0, a0+2*pi-g, 26, .12); mk51(B, x, OB, z, sg*pi/2); B.lathe([(r*.98, -.12), (.5, -.75), (0, -.78)], x, OB, z, 'y', 26, 'grey')
+        x, z, r = sg*12.2*FT, Z(67.6), 4.3*FT; g = D(96); a0 = (-pi/2+g/2 if sg > 0 else pi/2+g/2); tub(B, x, OB+.02, z, r, 1.24, a0, a0+2*pi-g, 26, .12); mk51(B, x, OB, z, sg*pi/2); B.lathe([(r*.98, -.12), (.5, -.75), (0, -.78)], x, OB, z, 'y', 26, 'grey')
         bracket(B, (sg*7.0*FT, Z(67.6)), (sg*12.4*FT, Z(67.6)), OB-.12, 1.0, .06); [bracket(B, (sg*7.1*FT, Z(f)), (sg*9.5*FT, Z(f)), OB-.12, .6, .05) for f in (72.4, 70.2, 65.3)]
         pelorus(B, sg*7.0*FT, OB, Z(63.0)); lookout(B, sg*7.6*FT, OB, Z(65.2), sg*1.0); bracket(B, (sg*4.6*FT, Z(62.8)), (sg*5.6*FT, Z(61.6)), OB-.12, .6)
     for X in (-1.3, 0, 1.3): B.box(.46, .42, .24, X, OB+.82, Z(61.3)-.22, .02, 'grey')

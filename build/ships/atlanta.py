@@ -218,7 +218,7 @@ def deckhouse(out):
 CPD = nose(11.7, 53.2, 59.8, 9)[::-1]+[(11.7, 38.2), (10.7, 36.6), (8.4, 35.5), (5.4, 34.9)]
 FRONT = [(11.4, 45.5), (10.2, 44.75), (8.2, 44.1), (5.7, 43.62), (2.9, 43.32)]                              # her bridge's face, one curve from the platform to her pilothouse's top
 H2 = nose(11.4, 53.2, 59.6, 9)[::-1]+FRONT
-NAV = [(0, 60.0), (3.2, 59.7), (7.3, 58.3), (15.6, 55.2), (15.6, 51.7), (13.2, 51.4), (13.2, 49.7), (15.6, 49.4), (15.6, 46.6), (13.6, 45.6), (11.4, 45.5)]
+NAV = [(0, 60.0), (3.2, 59.7), (7.3, 58.3), (15.6, 55.2), (15.6, 51.7), (13.2, 51.4), (13.2, 49.7), (15.6, 49.4), (15.6, 46.6), (13.6, 45.6), (11.4, 45.5)]+[(x*.997, f+.02) for x, f in FRONT[1:]]
 PIL = nose(5.9, 55.4, 60.2, 7)[::-1]+[(5.9, 49.0), (10.2, 48.3), (10.2, 44.75)]+FRONT[2:]
 TOP = [(0, 61.0), (3.4, 60.7), (5.6, 59.4), (6.2, 56.4), (6.2, 52.0), (10.6, 51.6), (10.6, 44.8), (8.5, 43.95), (5.9, 43.45), (3.0, 43.12)]
 
@@ -231,7 +231,7 @@ def bridge(out):
     for i in (3, 5, 7): openings(B, h[i], h[i+1], CP+.45, NB-.4, 1, 2)
     for sg in (1, -1):
         # the light guns' tubs before her bridge, let into the platform's edge
-        x, z = sg*11.6*FT, Z(43.1); tub(B, x, CP+.004, z, 1.62, 1.12, *((-pi/2+.62, 1.5*pi-.62) if sg > 0 else (pi/2+.62, 2.5*pi-.62)), 26, .1, .9); oerlikon_seat(B, x, CP, z); ready_box(B, sg*7.6*FT, CP, Z(42.6), 1.0, .75, .45, 0)
+        x, z = sg*11.6*FT, Z(43.1); tub(B, x, CP+.02, z, 1.62, 1.12, *((-pi/2+.62, 1.5*pi-.62) if sg > 0 else (pi/2+.62, 2.5*pi-.62)), 26, .1, .9); oerlikon_seat(B, x, CP, z); ready_box(B, sg*7.6*FT, CP, Z(42.6), 1.0, .75, .45, 0)
         # the 1.1-inch tubs abreast her bridge: floor, shield, the ready room they stand on
         x, z, r = sg*19.6*FT, Z(50.15), 7.4*FT; c = ring_of(x, z, r, n=40); B.prism(c, TUB-.12, TUB, 'grey', top=False); B.prism(c, TUB-.001, TUB+.001, 'deck', bottom=False); g = D(44); a0 = (-pi/2+g/2 if sg > 0 else pi/2+g/2); shield(B, ring_of(x, z, r, a0, a0+2*pi-g, 40), TUB-.42, TUB+1.16, every=1.4)
         B.lathe([(1.2, SD(6, z)-.05), (1.2, TUB-.72), (r-.12, TUB-.13)], x, 0, z, 'y', 32, 'grey'); B.tube([(x+1.21*math.sin(t), SD(6, z)+.03, z+1.21*math.cos(t)) for t in [2*pi*k/28 for k in range(28)]], .035, 5, 'grey', closed=True)
@@ -245,7 +245,7 @@ def bridge(out):
         for f, b_ in ((54.6, 15.0), (52.4, 15.2), (50.5, 13.0), (48.6, 15.2), (46.9, 15.2)): bracket(B, (sg*11.4*FT, Z(f)), (sg*b_*FT, Z(f)), NB-.1, .7, .05)
         s = sg*(15.6*FT+.12); [B.box(.24, .3, .5, s, NB+q, Z(50.5+(1 if q > .6 else 0)*0)-0*q, .02, 'dark') for q in ()]; B.box(.26, .42, .6, sg*(13.2*FT+.14), NB+.55, Z(50.55), .02, 'dark'); B.lathe([(.08, 0), (.08, .16), (0, .2)], sg*(13.2*FT+.17), NB+.48, Z(50.55)+.2, 'y', 12, 'glass')
         B.stairs((sg*8.2*FT, NB, Z(50.2)), (sg*8.2*FT, PT, Z(52.6)), .6); B.rungs(sg*11.4*FT, CP+.3, NB+.1, Z(52.6), 'x+' if sg > 0 else 'x-', .42, .33, .11)
-    nv = M(NAV); deck_plate(B, nv, NB, .1); shields(B, nv, NB-.1, NB+1.22, holes=[(0, Z(43.6), 13.0*FT), (0, Z(61.4), 11.0*FT)], every=1.35)
+    nv = M(NAV); deck_plate(B, nv, NB, .1); shields(B, nv, NB-.1, NB+1.22, holes=[(0, Z(43.6), 11.15*FT), (0, Z(61.4), 11.0*FT)], every=1.35)
     # her pilothouse: its face the same curve as the house under it, with round windows, and the chart house and uptakes behind
     k = len(PIL); w3 = O(PIL); B.prism(M(PIL), NB, PT-.1, 'grey', top=False, bottom=False); B.tube([(x*1.003, NB+.04, z) for x, z in M(PIL)], .035, 5, 'grey', closed=True); v = NB+1.62
     for i in range(k-3, k):
@@ -262,7 +262,7 @@ def bridge(out):
         for f in (51.2, 48.6, 45.8): bracket(B, (sg*(10.2 if f < 48.5 else 5.9)*FT, Z(f)), (sg*10.5*FT, Z(f)), PT-.1, .3 if f < 48.5 else .8, .05)
     B.box(1.6, 1.0, .7, 0, PT+.5, Z(46.2), .05, 'grey'); B.lathe([(.22, 0), (.22, .05), (.16, .1), (.15, .95), (.25, 1.05), (.27, 1.2), (.17, 1.38), (0, 1.42)], 0, PT, Z(55.5), 'y', 20, 'grey'); [B.lathe([(0, -.13), (.1, -.09), (.13, 0), (.1, .09), (0, .13)], s*.37, PT+1.12, Z(55.5), 'y', 12, 'dark') for s in (-1, 1)]
     drum(B, 50.35, PT, DF, 5.0*FT); mk37(B, 0, DF, Z(50.35))
-    for x, z in lamps: light_tub(B, x, PT, z, 1.32, 3.6*FT, 1.5)
+    for x, z in lamps: light_tub(B, x, PT+.014, z, 1.32, 3.6*FT, 1.5)
 
 
 def drum(p, f, v0, v1, r):
@@ -351,8 +351,8 @@ def waist(out):
             a = sg*(ME(z)-1.1); a = sg*15.0*FT; A.lathe([(.24, 0), (.24, .1), (.15, .3), (.14, .9), (0, .9)], a, MD(4.6, z+e), z+e, 'y', 14, 'grey'); A.tube([(a, MD(4.6, z+e)+.2, z+e), (a, v+1.5, z+e), (a+sg*.14, v+2.05, z+e), (a+sg*.5, v+2.45, z+e), (xb, v+2.6, z+e)], .095, 10, 'grey'); A.cube(.14, .26, .14, xb, v+2.44, z+e, 'dark'); [A.rod((xb+o_, v+2.4, z+e), (xb+o_, v+1.1, z+e), .014, 4, 'rail') for o_ in (-.05, .05)]
             A.beam((a, v+.1, z+e*.72), (xb+sg*.2, v-.04, z+e*.72), .12, .14, 'wood'); A.beam((a, MD(4.6, z), z+e*.72), (a, v+.16, z+e*.72), .1, .1, 'grey')
         # the light guns on her superstructure deck: a tub at the bay's after corner, one out on a bracket abreast her after uptakes
-        x, z = sg*14.8*FT, Z(60.3); v = SD(4, z); tub(A, x, v+.004, z, 1.4, 1.1, *((-pi/2+.55, 1.5*pi-.55) if sg > 0 else (pi/2+.55, 2.5*pi-.55)), 26, .1); oerlikon_seat(A, x, v, z)
-        x, z = sg*19.2*FT, Z(69.4); v = SD(5, z); tub(A, x, v+.004, z, 1.6, 1.12, *((-pi/2+.75, 1.5*pi-.75) if sg > 0 else (pi/2+.75, 2.5*pi-.75)), 28, .12); oerlikon_seat(A, x, v, z); [A.rod((x+sg*.7, v-.12, z+e), (sg*(16.4*FT), v-1.7, z+e*1.2), .055, 7, 'grey') for e in (-.8, .8)]; ready_box(A, sg*13.2*FT, v, z, 1.1, .8, .45, sg*pi/2)
+        x, z = sg*14.8*FT, Z(60.3); v = SD(4, z); tub(A, x, v+.02, z, 1.4, 1.1, *((-pi/2+.55, 1.5*pi-.55) if sg > 0 else (pi/2+.55, 2.5*pi-.55)), 26, .1); oerlikon_seat(A, x, v, z)
+        x, z = sg*19.2*FT, Z(69.4); v = SD(5, z); tub(A, x, v+.02, z, 1.6, 1.12, *((-pi/2+.75, 1.5*pi-.75) if sg > 0 else (pi/2+.75, 2.5*pi-.75)), 28, .12); oerlikon_seat(A, x, v, z); [A.rod((x+sg*.7, v-.12, z+e), (sg*(16.4*FT), v-1.7, z+e*1.2), .055, 7, 'grey') for e in (-.8, .8)]; ready_box(A, sg*13.2*FT, v, z, 1.1, .8, .45, sg*pi/2)
         for f, w in ((71.6, 13.8), (62.0, 5.2)): A.locker(sg*w*FT, SD(3, Z(f))+.42, Z(f), 1.4, .84, .55, pi/2, 'grey')
         mushroom(A, sg*6.0*FT, SD(2, Z(60.6)), Z(60.6), .34, .95); mushroom(A, sg*4.6*FT, SD(2, Z(64.2)), Z(64.2), .3, .8)
         # her passages on the main deck: lockers, vents, reels

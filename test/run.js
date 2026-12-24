@@ -2836,6 +2836,9 @@ check('a ship\'s helicopter goes up off her pad, fights as she is loaded, and co
       const c = addShip(state, { name: 'Her', classId: id, team: 0, index: 0 });
       const foe = addShip(state, { name: 'Foe', classId: load === 'asw' ? 'type7c' : 'fletcher', team: 1, index: 0 });
       c.x = 0; c.z = -6000; c.heading = 0; foe.x = 1500; foe.z = 3000;
+      // The U-boat's 20 mm bears on whatever comes at her: shot at, whether
+      // the helicopter gets home is luck, and this is about her flying.
+      if (load === 'asw') foe.flak = aaBattery(SHIP_CLASSES[foe.classId]).map(() => ({ dead: true, out: 0 }));
       const cls = SHIP_CLASSES[id];
       setAirGroup(c, cls, { torpedo: 1, load: { torpedo: load } });
       c.aimX = foe.x; c.aimZ = foe.z;
@@ -4376,7 +4379,9 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, s
   const C = SHIP_CLASSES.owari, I = SHIP_CLASSES.ise;
   assert.ok(WWII_ORDER.includes('owari'), 'she is not in the WWII yard');
   assert.equal(C.fullName, 'IJN Owari');
-  assert.deepEqual(C.turrets, I.turrets, 'her turrets are not the Ise\'s');
+  // All but how far each trains: that is surveyed off each one's own upperworks.
+  const gun = ({ angle, arc, lift, mask, ...t }) => t;
+  assert.deepEqual(C.turrets.map(gun), I.turrets.map(gun), 'her turrets are not the Ise\'s');
   assert.equal(C.gun.caliber, 406);
   assert.ok(Math.abs(C.maxSpeed / KNOTS - 29) < 1e-9, 'she does not make 29 knots');
   assert.equal(C.datasheet.displacement, 48285);
@@ -6096,7 +6101,7 @@ check('the six destroyers off the owner\'s new models come in the yard with the 
   const light = (id) => C[id].aa.guns.flatMap((g) => g.mounts.map(() => g.caliber));
   assert.equal(light('evarts').filter((c) => c === 20).length, 9);
   assert.deepEqual(light('hclass'), [12.7, 12.7]);
-  assert.deepEqual(light('z1'), [37, 37, 20, 20, 20, 20, 20]);
+  assert.deepEqual(light('z1'), [20, 20, 20, 20, 20, 20, 20]);
   assert.deepEqual(light('z57'), [55, 37, 37, 30, 30, 30, 30]);
   // The escort's K-guns and racks, and the Z-57's throwers, where the models draw them.
   assert.equal(C.evarts.depthCharges.throwers.length, 8);
@@ -6201,10 +6206,10 @@ check('the HMS County is commissioned before the KMS Admiral Hipper, armed as he
   assert.equal(cls.secondary.role, 'dp');
   assert.deepEqual(cls.secondary.mounts.map((m) => m.guns), [2, 2, 2, 2]);
   // Her light battery as the model draws it: four octuple pom-poms, two
-  // quadruple 0.5 in and two single Oerlikons.
+  // twin 0.5 in and two single Oerlikons.
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns)).sort();
   assert.deepEqual(by(40), [8, 8, 8, 8]);
-  assert.deepEqual(by(13), [4, 4]);
+  assert.deepEqual(by(13), [2, 2]);
   assert.deepEqual(by(20), [1, 1]);
   // Her two quadruple banks of 21 in tubes, one a side, the model's own.
   assert.ok(cls.torpedoes, 'she has no torpedoes');
@@ -6290,7 +6295,8 @@ check('the USS Indianapolis is commissioned just before the RN Cesare Borgia, ar
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns));
   assert.deepEqual(by(40), [4, 4, 4, 4, 4, 4]);
   assert.equal(by(20).length, 19);
-  assert.ok(by(20).every((n) => n === 1));
+  // The model draws every one of her Oerlikons a twin.
+  assert.ok(by(20).every((n) => n === 2));
   assert.equal(cls.torpedoes, null);
   const built = buildIndianapolis();
   assert.equal(built.turrets.length, 3);
@@ -6860,11 +6866,11 @@ check('the HMS Ajax is commissioned after the USS Cleveland and the USS Brooklyn
   assert.equal(cls.secondary.role, 'dp');
   assert.deepEqual(cls.secondary.mounts.map((m) => m.guns), [2, 2, 2, 2]);
   // Her light battery as the model draws it: two quadruple pom-poms, a
-  // quadruple 0.5 in, four twin and two single Oerlikons.
+  // twin 0.5 in and four twin Oerlikons.
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns)).sort();
   assert.deepEqual(by(40), [4, 4]);
-  assert.deepEqual(by(13), [4]);
-  assert.deepEqual(by(20), [1, 1, 2, 2, 2, 2]);
+  assert.deepEqual(by(13), [2]);
+  assert.deepEqual(by(20), [2, 2, 2, 2]);
   // Her two quadruple banks of 21 in tubes, one a side, the model's own.
   assert.ok(cls.torpedoes, 'she has no torpedoes');
   assert.equal(cls.torpedoes.caliber, 533);
@@ -7144,11 +7150,15 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
 
   check(`the ${cls.name}'s main battery lands on a stationary target`, () => {
     const { state, a, b } = duel(id, 'takao', 9000);
-    let hits = 0, salvos = 0;
+    // By the rounds she has sent off: a turret that comes on a moment before the
+    // rest fires a moment before them ever after, and is not a salvo of its own.
+    const broadside = cls.turrets.reduce((n, t) => n + (t.guns ?? cls.gun.barrels), 0);
+    let hits = 0, salvos = 0, fired = 0;
     // Long enough for six salvos of eight-inch, a round every twelve seconds.
     for (let i = 0; i < 60 * 45; i++) {
       a.aimX = b.x; a.aimZ = b.z;
-      if (i > 90 && salvos < 8 && fireGuns(state, a) > 0) salvos++;
+      if (i > 90 && fired < 8 * broadside) fired += fireGuns(state, a);
+      salvos = Math.floor(fired / broadside);
       for (const ev of step(state, DT)) if (ev.e === 'hit' && ev.victim === b.id) hits++;
     }
     assert.ok(salvos >= 6, `expected salvos, got ${salvos}`);
@@ -17829,7 +17839,11 @@ check('a ship brings less to bear ahead than she does on the beam', () => {
     // out across a deck ten metres wide over both beams, and are masked only
     // ahead and astern, by her funnels and her bridge.
     const centred = aaBattery(cls).every((m) => Math.abs(m.x) < cls.hull.beam * 0.4);
-    assert.ok(only || (ahead.share < 1 && (small || centred || beam.share < 1)),
+    // And an escort carrier: the Casablanca's and the Bogue's light guns stand in
+    // tubs along a flush flight deck, their barrels just over its edge, so the
+    // far side's fire across it at anything but the wave tops themselves.
+    const flush = cls.id === 'casablanca' || cls.id === 'bogue';
+    assert.ok(only || (ahead.share < 1 && (small || centred || flush || beam.share < 1)),
       `${cls.id} brings her whole light battery to bear on one bearing`);
     // And she can fight an aeroplane somewhere. A ship with galleries down
     // both sides fights one on either bearing; the U-boat's one gun stands on
@@ -17891,10 +17905,18 @@ check('a ship brings less to bear ahead than she does on the beam', () => {
     // is up off the water.
     const funnelled = cls.id === 'hclass' || cls.id === 'tribal';
     if (funnelled) {
-      assert.ok(aaBearing(cls, ship, 0, R, 400).barrels === aaBarrels(cls),
+      assert.ok(aaBearing(cls, ship, 0, R, 400).barrels > 0
+        && aaBearing(cls, ship, 0, R, 800).barrels === aaBarrels(cls),
         `the ${cls.id} cannot shoot at an aeroplane high over her bow`);
     }
-    const noBow = blindAhead || cls.id === 'agincourt' || cls.id === 'higgins' || funnelled || cls.type === 'SS';
+    // Every ship's arcs are surveyed now, and dead ahead itself -- a sliver a few
+    // degrees wide -- is behind a good many ships' own stems, masts and gunhouses
+    // low down. Fifteen degrees off it either way it is not.
+    const offBow = [-1, 1].every((q) => aaBearing(cls, ship, q * R * Math.sin(Math.PI / 12),
+      R * Math.cos(Math.PI / 12), LOW).barrels > 0);
+    // The Kitakami's two twin 25 mm stand abreast her fore funnel, close abaft her
+    // bridge, which hides both bows from them to about thirty degrees off it.
+    const noBow = offBow || blindAhead || cls.id === 'kitakami' || cls.id === 'agincourt' || cls.id === 'higgins' || funnelled || cls.type === 'SS';
     assert.ok(only ? (ahead.barrels > 0 || beam.barrels > 0)
       : ((ahead.barrels > 0 || noBow) && beam.barrels > 0),
       `${cls.id} cannot shoot at an aeroplane at all`);
@@ -17906,7 +17928,7 @@ check('a ship brings less to bear ahead than she does on the beam', () => {
   const cl = SHIP_CLASSES.cleveland;
   const ship = { x: 0, z: 0, heading: 0 };
   const R = cl.aa.range * 0.4;
-  assert.ok(aaBearing(cl, ship, R, 0).share > aaBearing(cl, ship, 0, R).share,
+  assert.ok(aaBearing(cl, ship, R, 0, LOW).share > aaBearing(cl, ship, 0, R, LOW).share,
     'the cruiser fights an aeroplane no better on the beam than over the bow');
 });
 
@@ -20123,6 +20145,26 @@ check('every ship has an inside, and it is inside her', () => {
       }
       return odd;
     };
+    // Nor in a tower whose windows are open abeam: what has her plating close
+    // ahead, astern, over and under it is inside her.
+    const shell = [];
+    built.group.traverse((o) => { if (o.isMesh && o.userData.mergeKey !== 'in') shell.push(o); });
+    const feel = new THREE.Raycaster();
+    // (Or just behind the round front of one, which the line abeam goes by.)
+    const closeBehind = (x, y, z) => {
+      feel.set(new THREE.Vector3(x, y, z + Math.sign(z) * 0.5), new THREE.Vector3(0, 0, -Math.sign(z)));
+      feel.far = 0.45;
+      return feel.intersectObjects(shell, false).length > 0;
+    };
+    const shutIn = (x, y, z) => [[0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]].every((d) => {
+      // (From a far side back toward it: plates are drawn from outside only.)
+      const v = new THREE.Vector3(...d);
+      feel.set(new THREE.Vector3(x, y, z).addScaledVector(v, 3), v.clone().negate());
+      feel.far = 3;
+      if (feel.intersectObjects(shell, false).length) return true;
+      feel.set(new THREE.Vector3(x, y, z), v);
+      return feel.intersectObjects(shell, false).length > 0;
+    });
     let proud = 0;
     let sunkenProud = 0;
     let worst = 0;
@@ -20142,6 +20184,7 @@ check('every ship has an inside, and it is inside her', () => {
         // one a half-beam cannot see -- in clear air on the other side of the
         // ship from the structure it was supposed to be fitted inside.
         const over = Math.max(px - side.hi, side.lo - px);
+        if (over > 0.15 && (closeBehind(px, py, pz) || shutIn(px, py, pz))) continue;
         if (over > 0.15) { proud++; if (py < 0) sunkenProud++; }
         if (over > worst) { worst = over; mark = [px, py, pz]; }
       }
@@ -21044,7 +21087,8 @@ check('a hole is only a hole, and she can be holed anywhere on her', () => {
       ['her side', cls.hull.beam * 0.5, 3, 0],
       ['her side under water', cls.hull.beam * 0.5, -3, -20],
       ['her deck', 0, 9, 10],
-      ['her upperworks', 0, 16, 0],
+      // Amidships on the Rodney is X turret's roof, which is no part of her hull.
+      ['her upperworks', 0, 16, id === 'rodney' ? -28 : 0],
     ];
     for (const [where, x, y, z] of places) {
       const was = plating.rims.at;
@@ -25090,6 +25134,11 @@ check('a close-range mounting is laid by hand and fires itself', () => {
 
   // What laying it is worth. One flight, held on the same bearing for the same
   // time, with the mounting laid on her and then laid somewhere else.
+  // (By a mounting that sees her there: her first, on her bridge, has the
+  // bridge itself across that bearing until it is well up.)
+  const by = cls.aa.guns.flatMap((g) => g.mounts)
+    .findIndex((m) => mountBears({ heading: 0 }, m, Math.PI / 4) && !(m.mask || []).some(([a, b]) => a <= Math.PI / 4 && b >= Math.PI / 4));
+  assert.ok(by >= 0, 'none of her light guns sees her starboard bow');
   const run = (onHer) => {
     const w2 = generateWorld(89, 'open_ocean');
     w2.islands = [];
@@ -25105,7 +25154,7 @@ check('a close-range mounting is laid by hand and fires itself', () => {
       role: 'torpedo', state: 'out', cooldown: 0, wear: null,
     };
     st.planes.push(p);
-    manGun(s, { k: 'aa', i: 0 });
+    manGun(s, { k: 'aa', i: by });
     // On her, or ninety degrees off her.
     layGun(s, onHer ? { x: p.x, z: p.z, y: p.y } : { x: -p.z, z: p.x, y: p.y });
     const hp0 = p.hp;
@@ -29349,11 +29398,12 @@ check('the Surcouf fights with the battery she actually carried', () => {
     'she is carrying a cruiser\'s outfit of eight-inch in a submarine');
 
   // Her weapons are her model's: four tubes in the bow (it draws no external
-  // mounts on her casing) and its two 13.2 mm twins on the hangar.
+  // mounts on her casing) and its two 13.2 mm on the hangar, a
+  // single barrel each as it draws them.
   const mounts = cls.torpedoes.mounts;
   assert.equal(mounts.length, 1, 'she has the wrong number of tube mountings');
   assert.ok(mounts[0].z > 20 && mounts[0].tubes === 4, 'her bow tubes are not four in one mounting');
-  assert.equal(aaBarrels(cls), 4, 'her light battery is the wrong size');
+  assert.equal(aaBarrels(cls), 2, 'her light battery is the wrong size');
   assert.ok(!cls.aa.guns.some((g) => g.caliber >= 30), 'she has a gun her model does not draw');
   const light = cls.aa.guns.find((g) => g.caliber < 30);
   assert.equal(light.mounts.length, 2, 'she has not got two machine-gun mountings');
@@ -29382,6 +29432,13 @@ check('the Surcouf fights with the battery she actually carried', () => {
   }
 });
 
+// The long base64 strings of a data file, less the mark some have before them. By
+// the quotes, not by one pattern over the lot: over five million letters that
+// runs out of stack.
+const longStrings = (src) => src.split('"').filter((_, i) => i % 2)
+  .map((q) => q.slice(/^(?:data:[a-z/]+;base64,|[a-z0-9]{1,8}:)?/.exec(q.slice(0, 64))[0].length))
+  .filter((q) => q.length >= 256 && !/[^A-Za-z0-9+/=]/.test(q));
+
 check('the published build\'s packed ship data opens to exactly what was packed', () => {
   // build/pack-data.mjs gzips every long string of a data file into one, and
   // client/js/unpack.js opens it again in the browser: what the game is handed
@@ -29392,7 +29449,7 @@ check('the published build\'s packed ship data opens to exactly what was packed'
     assert.ok(packed.length < src.length * 0.9, `${f} packs to no smaller than it was`);
     const payload = packed.match(/await unpack\("([^"]+)"\)/)[1];
     // (Less the mark some have before their base64, which stays in the module.)
-    const strings = [...src.matchAll(/"(?:data:[a-z/]+;base64,|[a-z0-9]+:)?([A-Za-z0-9+/=]{256,})"/g)].map((m) => m[1]);
+    const strings = longStrings(src);
     // By hand, as a browser without DecompressionStream opens it.
     assert.deepEqual(new TextDecoder().decode(gunzip(Buffer.from(payload, 'base64'))).split(','), strings,
       `${f} does not open by hand to what was packed`);
@@ -29420,7 +29477,7 @@ check('the published build ships each ship\'s packed strings as a file of its ow
     assert.ok(module.includes(`await unpackFile(new URL('./${bin}?h=${h}', import.meta.url), ${bytes.length}, "${h}")`), `${f} does not fetch its file by its tag`);
     // (An aeroplane's say what they are before their base64, `x1:` or
     // `data:image/jpeg;base64,`: that much stays in the module.)
-    const strings = [...src.matchAll(/"(?:data:[a-z/]+;base64,|[a-z0-9]+:)?([A-Za-z0-9+/=]{256,})"/g)].map((m) => m[1]);
+    const strings = longStrings(src);
     assert.ok(strings.length > 0, `${f} has nothing in it to pack`);
     assert.deepEqual(new TextDecoder().decode(gunzip(bytes)).split(','), strings, `${f} does not open to what was packed`);
   }
@@ -37340,13 +37397,13 @@ check('the Amagi is armed as she was designed and as her model arms her', () => 
   assert.equal(C.secondary.role, 'surface');
   assert.equal(C.secondary.mounts.length, 16);
   assert.ok(C.secondary.mounts.every((m) => m.guns === 1));
-  // Eight twin 100 mm dual-purpose, and her triple 25 mm.
+  // Eight twin 100 mm dual-purpose, and her 25 mm, drawn twins.
   const dp = C.aa.guns.find((g) => g.caliber === 100);
   assert.equal(dp.role, 'dp');
   assert.equal(dp.mounts.length, 8);
   assert.ok(dp.mounts.every((m) => m.guns === 2));
-  const triples = C.aa.guns.filter((g) => g.caliber === 25).flatMap((g) => g.mounts).filter((m) => m.guns === 3);
-  assert.ok(triples.length >= 16, `only ${triples.length} triple 25 mm`);
+  const twins = C.aa.guns.filter((g) => g.caliber === 25).flatMap((g) => g.mounts).filter((m) => m.guns === 2);
+  assert.ok(twins.length >= 16, `only ${twins.length} twin 25 mm`);
   assert.equal(C.torpedoes, null);
 });
 

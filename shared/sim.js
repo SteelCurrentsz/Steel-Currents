@@ -326,7 +326,8 @@ export function addShip(state, {
     // -- knocked out for a moment by a near miss or a shock. The two are
     // different things and a gunnery officer needs both.
     turrets: cls.turrets.map((t) => ({
-      id: t.id, angle: t.angle, elev: Math.max(0, layFloor(t.lift, t.angle)), cooldown: 0, disabled: 0, hurt: 0,
+      // Trained where she stows it, which is not always the middle of its arc.
+      id: t.id, angle: t.rest ?? t.angle, elev: Math.max(0, layFloor(t.lift, t.rest ?? t.angle)), cooldown: 0, disabled: 0, hurt: 0,
     })),
     torpMounts: cls.torpedoes ? cls.torpedoes.mounts.map((m) => ({ id: m.id, angle: m.angle, cooldown: 0 })) : [],
     // Her RBU-1200 launchers, if she has them: where each is trained, its

@@ -262,7 +262,7 @@ export const FD_AFT = (() => { let z = 0; while (planAt('port', z - 0.5) > 0) z 
  * flat from end to end; the round-downs are drawn here, a metre at the after
  * end, which is what a pilot coming aboard sees, and a hand at the forward lip.
  */
-const DROP = { aft: Math.max(1.0, HORNET_DECK.drop.aft), fwd: Math.max(0.25, HORNET_DECK.drop.fwd) };
+const DROP = { aft: 0.1, fwd: 0.13 };
 const FLAT = { aft: Math.max(HORNET_DECK.flat.aft, FD_AFT + 9), fwd: Math.min(HORNET_DECK.flat.fwd, FD_FWD - 4) };
 function rounded(d, len, drop) {
   if (d <= 0) return 0;

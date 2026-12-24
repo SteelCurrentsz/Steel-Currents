@@ -243,7 +243,7 @@ const BELT_FOOT = -5.0;
 const BARBETTE_R = 6.0;
 
 function armour(g) {
-  const inside = (o) => { o.userData.inside = true; return o; };
+  const inside = (o) => { o.userData.inside = o.userData.held = true; return o; };
   const at = (z, y, in_) => Math.max(0.4, shellAt((2 * z) / LOA, y) - in_);
   const N = 72;
   const [z0, z1] = CITADEL;

@@ -22,6 +22,7 @@
 // Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the
 // waterline.
 import * as THREE from '../../../vendor/three.module.js';
+import { cutCards } from './cards.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { dressShip, steelMap, woodMap, finish } from './textures.js';
 import { satsumaMaps } from './satsumaLook.js';
@@ -128,7 +129,7 @@ export { TYPES as DECK_TYPES };
  * them: the Satsuma's plating and teak, at full strength, and her paint not
  * lightened as a dark ship's is.
  */
-export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null }) {
+export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null, ends = {} }) {
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
   const BEAM = CLS.hull.beam;
@@ -140,6 +141,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   const MATS = {};
   const M = new Proxy({}, { get: (_, k) => { if (!MATS[k]) MATS[k] = new THREE.MeshLambertMaterial({ color: P[k] ?? P.steel }); return MATS[k]; } });
 
+  const cards = cutCards(D.CARDS, P);
   const surface = surfaceOf(D.SURFACE);
   let mats = null;
   function materials() {
@@ -218,9 +220,11 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   }
   const FD_FWD = D.DECK.flat.fwd;
   const FD_AFT = D.DECK.flat.aft;
-  // Her round-downs, drawn here: a metre at her after end, a hand forward.
+  // Her round-downs, drawn here: a metre at her after end, a hand forward,
+  // unless `ends` says where the model's own deck stands past hers (a deck
+  // drawn lower than that left a step there, with her beams up through it).
   const FLAT = { aft: FD_AFT + 9, fwd: FD_FWD - 4 };
-  const DROP = { aft: 1.0, fwd: 0.25 };
+  const DROP = { aft: 1.0, fwd: 0.25, ...ends };
   const rounded = (d, len, drop) => (d <= 0 ? 0 : drop * Math.min(1, d / len) ** 2);
   // A flight deck the model draws sloping -- the Hosho's, carried out over
   // her stern and running down to it -- is laid along the model's own
@@ -286,6 +290,17 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       quad(la, Math.max(la, Math.min(ra, x - ea)), za, lb, Math.max(lb, Math.min(rb, x - eb)), zb);
       quad(Math.min(ra, Math.max(la, x + ea)), ra, za, Math.min(rb, Math.max(lb, x + eb)), rb, zb);
     }
+    // Carried a little on under the model's own deck past her ends, where the
+    // two don't quite meet (`ends.lap`, metres).
+    const lap = (z, d) => {
+      const y = fdY(z) - 0.05, [l, r] = [-planAt('stbd', z), planAt('port', z)], n = pos.length / 3;
+      const [za, zb] = d < 0 ? [z + d, z + 0.02] : [z - 0.02, z + d];
+      pos.push(l, y, za, r, y, za, r, y, zb, l, y, zb);
+      uv.push(l, za, r, za, r, zb, l, zb);
+      idx.push(n, n + 2, n + 1, n, n + 3, n + 2);
+    };
+    if (ends.lap?.[0]) lap(FD_AFT, -ends.lap[0]);
+    if (ends.lap?.[1]) lap(FD_FWD, ends.lap[1]);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -294,7 +309,18 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const deck = new THREE.Mesh(geo, materials().deck);
     deck.userData.deck = true;
     g.add(deck);
+    // And its underside: drawn from above only, the sky showed through her
+    // deck's edges to anyone low down beside her.
+    const under = new THREE.Mesh(geo, underMat());
+    under.position.y = -0.03;
+    g.add(under);
     return deck;
+  }
+  let underCache = null;
+  /** Her flight deck from below: dark steel. */
+  function underMat() {
+    if (!underCache) underCache = new THREE.MeshLambertMaterial({ color: P.steelDark ?? 0x2b3036, side: THREE.BackSide });
+    return underCache;
   }
   /** A broken white centreline, and her arrester wires across her after end. */
   function deckMarks(g) {
@@ -369,12 +395,22 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       return { group: lift, phase: i / LIFTS.length, edge: !!l.x, top, drop: top - HANGAR, z: l.z, hw: l.hw, hd: l.hd, ch: l.ch };
     });
   }
+  // A reading that is the model's own girders or lift trunk inside her, not
+  // her side: far short of her breadth there, or within a lift's line where
+  // she is well broader. Taken for her side, it stood a bulkhead down the
+  // middle of a lift's well (the Ranger's, the Ryujo's).
+  const own = (z, y, w) => {
+    const s = shellAt((2 * z) / LOA, y);
+    if (w < 0.5 * s) return true;
+    const l = LIFTS.find((q) => !q.x && Math.abs(z - q.z) < q.hd + 3.5);
+    return !!l && w < l.hw + 1.5 && s > l.hw + 2;
+  };
   function hangarHalf(z, y0, y1) {
     let plating = Infinity;
     for (let dz = -3; dz <= 3; dz++) {
       for (let y = y0; y <= y1 + 1e-6; y += 0.5) {
         const w = platingAt(z + dz, y);
-        if (w > 0) plating = Math.min(plating, w);
+        if (w > 0 && !own(z + dz, y, w)) plating = Math.min(plating, w);
       }
     }
     return Math.max(0.5, Math.min(HANGAR_HW, plating - 1.2));
@@ -572,7 +608,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
 
   // ------------------------------------------------------ her armour ----
   function armour(g) {
-    const inside = (o) => { if (o) o.userData.inside = true; return o; };
+    const inside = (o) => { if (o) o.userData.inside = o.userData.held = true; return o; };
     // Inside the narrower of her two sides: her half-breadth is the wider
     // one's, and where a sponson or gallery makes her wider to one side (the
     // Shinano's port side amidships, 1.6 m) the belt came out through the
@@ -854,6 +890,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     const lifts = elevators(g);
     const plane = deckAircraft(g);
     mergeStatic(g, bySection(LOA));
+    cards(g);
     const turrets = mainBattery(g);
     mountings(g);
     mergeMoving(g);

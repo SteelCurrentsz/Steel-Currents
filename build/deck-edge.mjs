@@ -1,0 +1,5 @@
+// node build/deck-edge.mjs nameHull '[["stbd", z0, z1, x0, x1], ...]' : a carrier's runway (carrier.js lays it over DECK's outline) run out to x0 metres off her centreline at z0, x1 at z1, and straight between; her island's walls come up through it.
+// Where her runway stops short of her island and the model has no deck of its own there, she is open down to her bottom. Only ever widens.
+import fs from 'node:fs'; const [, , name, js] = process.argv, file = new URL(`../client/js/render/${name}.data.js`, import.meta.url).pathname, src = fs.readFileSync(file, 'utf8'), m = /export const DECK = (\{.*?\});?\n/.exec(src), D = JSON.parse(m[1]); let n = 0;
+for (const [side, z0, z1, x0, x1] of JSON.parse(js)) for (let k = 0; k < D.nz; k++) { const z = D.z0 + k * D.dz; if (z < z0 || z > z1) continue; const x = +(x0 + ((x1 - x0) * (z - z0)) / (z1 - z0)).toFixed(2); if (x > D[side][k]) { D[side][k] = x; n++; } }
+fs.writeFileSync(file, src.replace(m[1], () => JSON.stringify(D))); console.log(`${name}: ${n} stations widened`);

@@ -27,7 +27,7 @@ const ALL = [{ x: [-15, 15], y: [-8, 40], z: [-90, 90] }];
 /** Rests, bow first and starboard (-X) first, as kriss-hull orders a kind's mountings. */
 const order = (mounts) => [...mounts].sort((a, b) => (Math.abs(b.z - a.z) > 1 ? b.z - a.z : a.x - b.x));
 const rests = (mounts) => order(mounts).map((m) => m.rest ?? m.angle);
-const gun = (piece) => CLS.aa.guns.find((g) => g.piece === piece).mounts;
+const gun = (piece) => CLS.aa.guns.find((g) => g.piece === piece)?.mounts || [];
 
 await prepare({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
