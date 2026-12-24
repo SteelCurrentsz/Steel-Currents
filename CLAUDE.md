@@ -2805,6 +2805,9 @@ The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns an
 middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), each pair one battery
 in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
+Her paint is her own look, `client/js/render/germanLook.js` (tiles made by `build/ships/weather.py`, no photographs):
+plating, teak and one picture of the whole of her side (4096 x 512, two draws). `colours: GERMAN` in her build script keeps the
+model's own material names as paints, and `sidePaint` in `bismarck.js` must be GERMAN's `hull`: krissShip finds her side by it.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

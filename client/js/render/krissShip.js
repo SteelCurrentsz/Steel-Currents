@@ -69,11 +69,13 @@ const BUILDERS = {
  * keel is a bar under a rounder bottom (the Surcouf's) wants them higher.
  * `house` is her bridge structure's inside given by hand (houseInside in
  * interior.js), for a ship the walk up her upperworks finds no room in.
+ * `look` is the maps her steel and teak are drawn with, and `sidePaint` the colour her model
+ * paints her side, where that look has a picture of the whole of it (germanLook.js).
  * `skin` is her model itself (see skin.js), drawn in place of the painted
  * hull, mountings and screws cut here: what is cut still stands for her in
  * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {}, holdBottom = false, house = null }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, sidePaint = null, weathered = false, lift = true, pieces = {}, holdBottom = false, house = null }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -111,7 +113,8 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (mats) return mats;
     // `look: 'satsuma'`: the Satsuma's weathered plating and teak (see
     // satsumaLook.js), for a ship built afresh with no pictures of her own.
-    const L = look === 'satsuma' ? satsumaMaps({ weathered }) : null;
+    // A function there: the maps of a look of its own (germanLook.js).
+    const L = look === 'satsuma' ? satsumaMaps({ weathered }) : typeof look === 'function' ? look() : null;
     const plate = (L && L.steel) || steelMap();
     const planks = (L && L.wood) || woodMap();
     mats = {
@@ -119,6 +122,20 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       deck: new THREE.MeshPhongMaterial({ vertexColors: true, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5, side: THREE.DoubleSide }),
       sheet: new THREE.MeshPhongMaterial({ vertexColors: true, map: plate, specularMap: plate, specular: 0x3a4148, shininess: 30, side: THREE.DoubleSide }),
     };
+    // The streaks down her side, a picture of the whole of it to port and to starboard: her
+    // side's coordinates are metres along her and up her (merge.js), so the picture is laid
+    // by its own scale, and costs her two more draws.
+    if (L && L.side && sidePaint) for (const [k, up] of [['port', 0.5], ['starboard', 0]]) {
+      const { z: [z0, z1], y: [y0, y1] } = L.span;
+      const on = L.side.clone();
+      on.source = L.side.source;
+      (L.side.userData.laid ||= []).push(on);
+      on.repeat.set(1 / (z1 - z0), 0.5 / (y1 - y0));
+      on.offset.set(-z0 / (z1 - z0), up - (0.5 * y0) / (y1 - y0));
+      mats[k] = new THREE.MeshPhongMaterial({ vertexColors: true, map: on, specularMap: on, specular: 0x3a4148, shininess: 30, side: THREE.DoubleSide });
+      mats[k].userData.tag = 'P';
+      finish(mats[k]);
+    }
     // Tagged, so a look at her (build/shot.html) can say which a face is drawn with.
     mats.plating.userData.tag = 'P'; mats.deck.userData.tag = 'D'; mats.sheet.userData.tag = 'S';
     finish(mats.plating);
@@ -134,9 +151,43 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (!bottomCache) bottomCache = bottomHold(slices());
     return Math.min(shellAt(t, y), bottomCache(zAt(t), y));
   }
+  /** A piece of her as [what is not her side, her side to port, to starboard]: her side is what
+   *  her model paints `sidePaint`, a colour nothing else of hers has. */
+  function sides(geo) {
+    const P = geo.attributes.position, C = geo.attributes.color, I = geo.index;
+    const lin = new THREE.Color(sidePaint);
+    const want = [lin.r, lin.g, lin.b].map((v) => Math.round(v * 255));
+    const is = (i) => Math.abs(C.getX(i) * 255 - want[0]) < 1.6 && Math.abs(C.getY(i) * 255 - want[1]) < 1.6 && Math.abs(C.getZ(i) * 255 - want[2]) < 1.6;
+    const lists = [[], [], []];
+    for (let t = 0; t < I.count; t += 3) {
+      const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2);
+      const k = is(a) && is(b) && is(c) ? (P.getX(a) + P.getX(b) + P.getX(c) > 0 ? 1 : 2) : 0;
+      lists[k].push(a, b, c);
+    }
+    if (!lists[1].length && !lists[2].length) return [geo, null, null];
+    return lists.map((list) => {
+      if (!list.length) return null;
+      const at = new Map(), order = [];
+      const index = list.map((v) => { let q = at.get(v); if (q === undefined) { at.set(v, q = order.length); order.push(v); } return q; });
+      const out = new THREE.BufferGeometry();
+      for (const name of Object.keys(geo.attributes)) {
+        const A = geo.attributes[name], n = A.itemSize, arr = new A.array.constructor(order.length * n);
+        for (let i = 0; i < order.length; i++) for (let c = 0; c < n; c++) arr[i * n + c] = A.array[order[i] * n + c];
+        out.setAttribute(name, new THREE.BufferAttribute(arr, n, A.normalized));
+      }
+      out.setIndex(order.length > 65535 ? new THREE.Uint32BufferAttribute(index, 1) : new THREE.Uint16BufferAttribute(index, 1));
+      out.userData = { ...geo.userData };
+      return out;
+    });
+  }
   function hullModel(g) {
     const m = materials();
-    for (const geo of slices()) g.add(new THREE.Mesh(geo, [m.plating, m.deck, m.sheet][geo.userData.surface] || m.plating));
+    for (const geo of slices()) {
+      const on = [m.plating, m.deck, m.sheet][geo.userData.surface] || m.plating;
+      if (!m.port || on === m.deck) { g.add(new THREE.Mesh(geo, on)); continue; }
+      const [rest, port, starboard] = sides(geo);
+      for (const [part, mat] of [[rest, on], [port, m.port], [starboard, m.starboard]]) if (part) g.add(new THREE.Mesh(part, mat));
+    }
   }
   const guns = new Map();
   function gunPiece(kind, ix = -1) {
@@ -241,6 +292,8 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
       return sculpted(g, kind, s.x, s.y, s.z, stowed(t), CLS.gun.traverse, t.name, s.ix);
     });
     g.userData.turrets = turrets;
+    // Her searchlights wear her own steel (bridgeKit.js paintNear).
+    if (typeof look === 'function') g.userData.lampPaint = paints.steel;
     return turrets;
   }
   function offTheTub(g, a, ry) {
@@ -758,6 +811,8 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (own.turrets) {
       turrets = own.turrets(g, ctx);
       g.userData.turrets = turrets;
+    // Her searchlights wear her own steel (bridgeKit.js paintNear).
+    if (typeof look === 'function') g.userData.lampPaint = paints.steel;
     } else turrets = mainBattery(g);
     if (own.mountings) {
       const m = own.mountings(g, ctx);

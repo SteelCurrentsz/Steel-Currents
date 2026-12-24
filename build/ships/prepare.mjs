@@ -28,7 +28,12 @@ const GUNS = {
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd };
 
-export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, ...more }) {
+/** The German navy's in 1941: light upperworks over a darker side, and dark guns (kriegsmarine.py's 'slate'). */
+export const GERMAN = {
+  hull: 0x91989b, grey: 0xa4a7a9, smooth: 0xa4a7a9, rail: 0x9ba0a2, slate: 0x606a6e, dark: 0x52585d, deck: 0x5f6468, wood: 0x9a9082, canvas: 0xafaa9a, gun: 0x515557, black: 0x29292a, brass: 0x937c50, glass: 0x21292f, white: 0xced0d0,
+};
+
+export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, colours = null, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
   const j = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
   const mat = j.materials.map((m) => m.name), by = {};
@@ -52,12 +57,13 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
     loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught),
-    paints: PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT], deckFallback,
+    // `colours`: a navy's own, by the model's own names for its materials.
+    paints: { ...PAINTS, ...colours }, deckPaints: ['wood'], paintLines: [0, BOOT], deckFallback,
     // By the model's own materials, in the Satsuma's colours; steel decks. Her bottom and her boot top by height.
     paint: (f) => {
       const m = mat[f.mat];
       if ((m === 'hull' || (f.cy < BOOT && !f.kind)) && f.cy < BOOT) return f.cy < -5e-4 ? 'bottom' : 'boot';
-      return PAINT[m] || 'grey';
+      return colours && colours[m] !== undefined ? m : PAINT[m] || 'grey';
     },
     // Made for the game, face by face: nothing of her is thinned or taken off.
     decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true, rigging: { y: 99 },
