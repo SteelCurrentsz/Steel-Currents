@@ -2403,6 +2403,12 @@ The recipe, per ship:
   every mounting turned to look down its barrels and pivot on its ring, every
   light gun's barrels made to lift. **Rebuilding a hull from its script loses
   this**: run the tools below on her again, and compare with git first.
+- **Sixty-six ships are being given new models by another session** (24 Dec 2026,
+  owner's word) and are not to be scanned or mended here. What the scan had mended
+  on them was put back to the live game's (their classes, hulls, arcs and hit
+  shapes); it is in the history before `1f6171ce`. A note below about one of them
+  tells of that work: look at the ship before trusting it.
+- The Yumihari's 26 single 25 mm stand on her deck (they were sunk 0.3 m in it).
 - Tools, in order: `heal-hull` (cracks), `patch-hull` (what a scan saw
   through), `restick`, `strays`, `barrels-left`, `round-wires`/`slim-wires`,
   `afloat`, `seat-fittings`; for guns `regun`/`reaim` (their jobs are kept in

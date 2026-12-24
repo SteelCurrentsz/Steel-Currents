@@ -2828,6 +2828,9 @@ check('a ship\'s helicopter goes up off her pad, fights as she is loaded, and co
       const c = addShip(state, { name: 'Her', classId: id, team: 0, index: 0 });
       const foe = addShip(state, { name: 'Foe', classId: load === 'asw' ? 'type7c' : 'fletcher', team: 1, index: 0 });
       c.x = 0; c.z = -6000; c.heading = 0; foe.x = 1500; foe.z = 3000;
+      // The U-boat's 20 mm bears on whatever comes at her: shot at, whether
+      // the helicopter gets home is luck, and this is about her flying.
+      if (load === 'asw') foe.flak = aaBattery(SHIP_CLASSES[foe.classId]).map(() => ({ dead: true, out: 0 }));
       const cls = SHIP_CLASSES[id];
       setAirGroup(c, cls, { torpedo: 1, load: { torpedo: load } });
       c.aimX = foe.x; c.aimZ = foe.z;
@@ -4368,7 +4371,9 @@ check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, s
   const C = SHIP_CLASSES.owari, I = SHIP_CLASSES.ise;
   assert.ok(WWII_ORDER.includes('owari'), 'she is not in the WWII yard');
   assert.equal(C.fullName, 'IJN Owari');
-  assert.deepEqual(C.turrets, I.turrets, 'her turrets are not the Ise\'s');
+  // All but how far each trains: that is surveyed off each one's own upperworks.
+  const gun = ({ angle, arc, lift, mask, ...t }) => t;
+  assert.deepEqual(C.turrets.map(gun), I.turrets.map(gun), 'her turrets are not the Ise\'s');
   assert.equal(C.gun.caliber, 406);
   assert.ok(Math.abs(C.maxSpeed / KNOTS - 29) < 1e-9, 'she does not make 29 knots');
   assert.equal(C.datasheet.displacement, 48285);
@@ -20091,6 +20096,16 @@ check('every ship has an inside, and it is inside her', () => {
       }
       return odd;
     };
+    // Nor abeam of the round front of a bridge, where the line goes by the
+    // plate she is standing just behind: that one is looked for ahead.
+    const shell = [];
+    built.group.traverse((o) => { if (o.isMesh && o.userData.mergeKey !== 'in') shell.push(o); });
+    const ahead = new THREE.Raycaster();
+    const closeBehind = (x, y, z) => {
+      ahead.set(new THREE.Vector3(x, y, z + Math.sign(z) * 0.5), new THREE.Vector3(0, 0, -Math.sign(z)));
+      ahead.far = 0.45;
+      return ahead.intersectObjects(shell, false).length > 0;
+    };
     let proud = 0;
     let sunkenProud = 0;
     let worst = 0;
@@ -20110,6 +20125,7 @@ check('every ship has an inside, and it is inside her', () => {
         // one a half-beam cannot see -- in clear air on the other side of the
         // ship from the structure it was supposed to be fitted inside.
         const over = Math.max(px - side.hi, side.lo - px);
+        if (over > 0.15 && closeBehind(px, py, pz)) continue;
         if (over > 0.15) { proud++; if (py < 0) sunkenProud++; }
         if (over > worst) { worst = over; mark = [px, py, pz]; }
       }
@@ -25059,6 +25075,11 @@ check('a close-range mounting is laid by hand and fires itself', () => {
 
   // What laying it is worth. One flight, held on the same bearing for the same
   // time, with the mounting laid on her and then laid somewhere else.
+  // (By a mounting that sees her there: her first, on her bridge, has the
+  // bridge itself across that bearing until it is well up.)
+  const by = cls.aa.guns.flatMap((g) => g.mounts)
+    .findIndex((m) => mountBears({ heading: 0 }, m, Math.PI / 4) && !(m.mask || []).some(([a, b]) => a <= Math.PI / 4 && b >= Math.PI / 4));
+  assert.ok(by >= 0, 'none of her light guns sees her starboard bow');
   const run = (onHer) => {
     const w2 = generateWorld(89, 'open_ocean');
     w2.islands = [];
@@ -25074,7 +25095,7 @@ check('a close-range mounting is laid by hand and fires itself', () => {
       role: 'torpedo', state: 'out', cooldown: 0, wear: null,
     };
     st.planes.push(p);
-    manGun(s, { k: 'aa', i: 0 });
+    manGun(s, { k: 'aa', i: by });
     // On her, or ninety degrees off her.
     layGun(s, onHer ? { x: p.x, z: p.z, y: p.y } : { x: -p.z, z: p.x, y: p.y });
     const hp0 = p.hp;
