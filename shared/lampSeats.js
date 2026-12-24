@@ -15,7 +15,7 @@ export const LAMP_SEATS = {
   aoba: [['sl_jpn110',5.54,13.07,30.6,1,'Bridge, port'],['sl_jpn110',-5.55,13.07,30.6,-1,'Bridge, starboard'],['sl_modern',1.64,9.73,-12.15,1,'Amidships, port'],['sl_modern',-1.65,9.73,-12.15,-1,'Amidships, starboard']],
   aquila: [['sl_eu120',-12.37,25.41,9.12,-1,'Island, forward'],['sl_eu120',-17.17,16.71,-11.57,-1,'Island, after']],
   arkhangelsk: [['sl_eu120',4.72,15.35,10.61,1,'Bridge, port'],['sl_eu120',-4.73,15.35,10.61,-1,'Bridge, starboard'],['sl_modern',5.47,16.54,2.96,1,'Amidships, port'],['sl_modern',-5.48,16.54,2.96,-1,'Amidships, starboard']],
-  atlanta: [['sl_us36',2.47,14.65,7.71,1,'Fore funnel, port'],['sl_us36',-2.47,14.65,7.71,-1,'Fore funnel, starboard'],['sl_us36',2.62,14.384,-7.77,1,'After funnel, port'],['sl_us36',-2.62,14.384,-7.77,-1,'After funnel, starboard']],
+  atlanta: [['sl_us36',2.47,14.664,7.71,1,'Fore funnel, port'],['sl_us36',-2.47,14.664,7.71,-1,'Fore funnel, starboard'],['sl_us36',2.62,14.384,-7.77,1,'After funnel, port'],['sl_us36',-2.62,14.384,-7.77,-1,'After funnel, starboard']],
   b65: [['sl_jpn110',6.47,13.68,25.58,1,'Bridge, port'],['sl_jpn110',-6.43,13.68,25.58,-1,'Bridge, starboard'],['sl_jpn110',5.87,19.31,-39.83,1,'After platform, port'],['sl_jpn110',-5.82,19.31,-39.83,-1,'After platform, starboard']],
   balao: [['sl_us12',-0.03,9.57,8.72,0,'Conning tower']],
   baltimore: [['sl_us36',2.87,17.29,2.80,1,'Forward funnel, port'],['sl_us36',-2.87,17.29,2.80,-1,'Forward funnel, starboard'],['sl_us36',2.99,15.95,-15.42,1,'After funnel, port'],['sl_us36',-2.99,15.95,-15.42,-1,'After funnel, starboard']],

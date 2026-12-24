@@ -231,7 +231,7 @@ def bridge(out):
     ends = [(sg*8.2*FT, Z(42.3), 1.35) for sg in (1, -1)]+[(0, Z(39.8), 2.2)]
     shields(B, o, NAV-.12, NAV+1.22, holes=tubs+ends+[(0, Z(50.1), 1.7)])
     for sg in (1, -1):
-        x, z, r = sg*TUB[0], TUB[1], TUB[2]; g = D(70); m = D(205) if sg > 0 else D(155); tub(B, x, NAV+.006, z, r, 1.28, m+g/2, m+2*pi-g/2, 36, .16)
+        x, z, r = sg*TUB[0], TUB[1], TUB[2]; g = D(70); m = D(205) if sg > 0 else D(155); tub(B, x, NAV+.02, z, r, 1.28, m+g/2, m+2*pi-g/2, 36, .16)
         B.lathe([(r*.97, -.14), (1.5, -.9), (.8, -1.2), (0, -1.2)], x, NAV, z, 'y', 32, 'grey')
         for k in range(9): t = m+g/2+(k+.5)*(2*pi-g)/9; B.locker(x+(r-.22)*math.sin(t), NAV+.58, z-(r-.22)*math.cos(t), .66, .62, .2, math.atan2(-math.sin(t), math.cos(t)), 'grey')
         for f, w in ((49.8, 25.0), (47.6, 25.0), (49.8, 16.0)): pillar(B, sg*w*FT, COMM, NAV-.12, Z(f), .1)
