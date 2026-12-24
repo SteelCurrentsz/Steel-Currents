@@ -2789,7 +2789,7 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa, the Montana, the Louisiana, the Puerto Rico and the Nevada are the game's own models (`build/ships/`).
+The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada and the Wichita are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2805,6 +2805,9 @@ The Nevada (`nevada.py`) is her rebuilding of 1942 as she stood in 1944, off the
 general plans: her hull lofted to her main deck, her forecastle's side and deck set on it as a
 piece of their own (`foreside`, with the two steps where her casemates were), so what stands on
 her forecastle asks `UD` for its deck and what stands abaft the break asks `MD`.
+The Wichita (`wichita.py`) has the Brooklyns' hull, lofted off the Phoenix's booklet of plans; no plan
+of her own upperworks is to be had, so they stand by her photographs of 1940 to 1944 (its docstring
+says which), and she carries both her sorts of 5-inch in `sec` (`s38e` shut in, `s38o` open).
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

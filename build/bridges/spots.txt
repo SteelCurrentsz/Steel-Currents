@@ -107,7 +107,7 @@ texas 17.8 29.5 c
 desmoines 14.2 26.4 c
 baltimore 14.8 24.4 c
 indianapolis 17.4 32.3 c
-wichita 14.8 23.7 c
+wichita 15.71 18.49 c
 neworleans 15.1 29.5 c
 pensacola 16.4 36 c
 alaska 14.2 25 c

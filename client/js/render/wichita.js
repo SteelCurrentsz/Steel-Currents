@@ -1,17 +1,15 @@
-// DONOTREDO: the Wichita is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Wichita, drawn from the owner's model of her.
+// USS Wichita (CA-45) as she fought in the Pacific in 1944 and 1945: nine 8-inch in three
+// triples, eight 5-inch/38 in single mounts, four of them shut in and four open in her waist,
+// four quadruple Bofors, four twins and her Oerlikons, two round funnels, her catapults and
+// her hangar aft.
 //
-// A Brooklyn's hull with three triple 8-inch turrets on it: the treaty
-// cruiser that led on to the Baltimores.
-//
-// Her hull, her upperworks and her mountings are the model -- "USS Wichita" by Jimphf,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-wichita-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the Navy's
+// booklet of general plans of USS Phoenix, whose hull she shares, and her own photographs of
+// 1940 to 1944 (build/ships/), cut for the game by build/prepare-wichita-hull.mjs, and are
+// put together by krissShip.js with her armour and her insides.
 import * as D from './wichitaHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,9 +18,8 @@ const SHIP = krissShip({
   id: 'wichita', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-60, 58], deck: 5.8, foot: -2.8, inset: 0.5, barbette: 4.0 },
+  // Her belt over her machinery and her magazines, her armour deck over it, and her barbettes.
+  armour: { citadel: [-50, 48], deck: 2.4, foot: -1.6, inset: 0.6, barbette: 3.3 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
