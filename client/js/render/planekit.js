@@ -3446,7 +3446,7 @@ function heavy(g, x, y, z, ry, s) {
         b.z - b.len * 0.42 + (b.len * 0.84) * (b.n === 1 ? 0.5 : i / (b.n - 1)),
       );
       p.add(cr);
-      bomb(cr, bombOf(kind), b.bombLen || 1.9, b.bombR || 0.23);
+      bomb(cr, bombOf(s.id), b.bombLen || 1.9, b.bombR || 0.23);
       p.userData.rack.push(cr);
     }
   }
@@ -3464,7 +3464,7 @@ function heavy(g, x, y, z, ry, s) {
           sd * u.x, (over + CL + u.y + (u.r || 0.26)) * 0.5, u.z);
       }
       if (u.kind === 'torpedo') torpedo(cr, u.len || 5.2, u.r || 0.28);
-      else bomb(cr, bombOf(kind, true), u.len || 2.3, u.r || 0.27);
+      else bomb(cr, bombOf(s.id, true), u.len || 2.3, u.r || 0.27);
       p.userData.stores.push(cr);
     }
   }
