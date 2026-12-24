@@ -1666,6 +1666,8 @@ const BEHIND = 0.08;
 const CUT_TO = 0.4;
 // The biggest thing taken for a fitting, and left off whole, where it shows.
 const FITTING = 4;
+// How much of a fitting may be in sight from outside before it goes.
+const MOSTLY = 0.4;
 
 /**
  * Whether a point is inside her: with plating over it, under it, and to
@@ -1679,10 +1681,12 @@ const FITTING = 4;
  *
  * Her plating is drawn twice onto a grid, once from above and once from
  * abeam, each node keeping the nearest and the farthest plate over it; a
- * point is inside her when all four nodes round it say so, both ways. A
+ * point is inside her when the four nodes round it say so, both ways. A
  * shaft, a strut or a skeg under her is no bottom of hers, and is left out.
+ * `open`: a carrier, whose flight deck is laid after her insides are fitted, so
+ * that nothing is over them yet.
  */
-function behindPlating(tris) {
+function behindPlating(tris, open = false) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let i = 0; i < tris.length; i += 3) {
     const x = tris[i], y = tris[i + 1], z = tris[i + 2];
@@ -1738,13 +1742,18 @@ function behindPlating(tris) {
     return (u, z, w) => {
       const j = Math.floor((u - u0) / FEEL), k = Math.floor((z - z0) / FEEL);
       if (j < 0 || j + 1 >= nu || k < 0 || k + 1 >= nz) return false;
+      // The plate itself between the four, not the worst of them: under a
+      // sloping bottom that took a strip of her a hand or more deep.
+      const fu = (u - u0) / FEEL - j, fz = (z - z0) / FEEL - k;
+      let least = 0, most = 0;
       for (let a = 0; a < 2; a++) {
         for (let b = 0; b < 2; b++) {
-          const at = (j + a) * nz + k + b;
-          if (!(w > lo[at] + BEHIND && w < hi[at] - BEHIND)) return false;
+          const at = (j + a) * nz + k + b, of = (a ? fu : 1 - fu) * (b ? fz : 1 - fz);
+          if (hi[at] < lo[at] || !Number.isFinite(lo[at])) return false;
+          least += lo[at] * of; most += hi[at] * of;
         }
       }
-      return true;
+      return w > least + BEHIND && (w < most - BEHIND || (under && open));
     };
   };
   const over = laid(0, 1, x0, x1, true), abeam = laid(1, 0, y0, y1);
@@ -1756,7 +1765,8 @@ function behindPlating(tris) {
  * `behindPlating`): a plate wholly outside her goes, one that stands half
  * out of her is cut small and loses the half that does.
  */
-function clipToPlating(g, list, within, shown = null) {
+function clipToPlating(g, list, behind, shown = null) {
+  let within = behind;
   g.updateMatrixWorld(true);
   const inv = g.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
   const gone = [];
@@ -1777,9 +1787,11 @@ function clipToPlating(g, list, within, shown = null) {
     return no ? -1 : 1;
   };
   const meshes = [];
-  for (const o of list) o.traverse((q) => { if (q.isMesh && q.geometry?.attributes?.position) meshes.push(q); });
-  // A fitting, or the bridge's set of them, with any part of it where it would
-  // be seen from outside (`shown`): not drawn at all.
+  for (const o of list) o.traverse((q) => { if (q.isMesh && !q.userData.ownRoom && q.geometry?.attributes?.position) meshes.push(q); });
+  // A fitting that stands for the most part where it would be looked at from
+  // outside through an opening of hers (`shown`): not drawn at all. One of
+  // which only a corner shows is what a man would see there, and stays whole.
+  const fittings = new Set();
   if (shown) {
     const seen = (o) => {
       const pos = o.geometry.attributes.position, box = new THREE.Box3();
@@ -1788,15 +1800,18 @@ function clipToPlating(g, list, within, shown = null) {
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m); box.expandByPoint(v); at.push(v.x, v.y, v.z); }
       box.getSize(v);
       if (Math.max(v.x, v.y, v.z) > FITTING) return false;
+      let on = 0, of = 0;
       const idx = o.geometry.index, n = idx ? idx.count : pos.count;
       for (let i = 0; i + 2 < n; i += 3) {
         const [a, b, c] = [0, 1, 2].map((k) => 3 * (idx ? idx.getX(i + k) : i + k));
         for (let j = 0; j <= 4; j++) for (let k = 0; j + k <= 4; k++) {
           const p = j / 4, q = k / 4, r = 1 - p - q;
-          if (shown(at[a] * p + at[b] * q + at[c] * r, at[a + 1] * p + at[b + 1] * q + at[c + 1] * r, at[a + 2] * p + at[b + 2] * q + at[c + 2] * r)) return true;
+          of++;
+          if (shown(at[a] * p + at[b] * q + at[c] * r, at[a + 1] * p + at[b + 1] * q + at[c + 1] * r, at[a + 2] * p + at[b + 2] * q + at[c + 2] * r)) on++;
         }
       }
-      return false;
+      fittings.add(o);
+      return on > of * MOSTLY;
     };
     const out = new Set();
     for (const o of meshes) if (!out.has(o) && seen(o)) { const set = o.parent?.userData.fit ? o.parent.children : [o]; for (const q of set) out.add(q); }
@@ -1804,10 +1819,13 @@ function clipToPlating(g, list, within, shown = null) {
     for (let i = meshes.length - 1; i >= 0; i--) if (out.has(meshes[i])) meshes.splice(i, 1);
   }
   for (const o of meshes) {
+    within = shown && !fittings.has(o) ? (x, y, z) => behind(x, y, z) && !shown(x, y, z) : behind;
     const geo = o.geometry, idx = geo.index, pos = geo.attributes.position;
     m.multiplyMatrices(inv, o.matrixWorld);
     const P = new Float64Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(m).toArray(P, i * 3);
+    // For build/prune-gaps.mjs, which asks what of this could be seen.
+    globalThis.__insideCut?.(o, P, idx, behind, fittings.has(o) ? null : shown);
     const n = idx ? idx.count : pos.count, says = new Int8Array(n / 3);
     let whole = true;
     for (let i = 0; i + 2 < n; i += 3) {
@@ -2083,7 +2101,15 @@ export function buildInterior(g, hull) {
   // Her bridge itself is fitted out where it was measured, a carrier's in her
   // island like anybody else's.
   const own = measuredBridge(cls);
-  if (own) fitBridge(inside, tris, own);
+  if (own) {
+    const n = inside.children.length;
+    fitBridge(inside, tris, own);
+    // Stood clear of her own steel in a room measured off it, so they need no
+    // clipping: her windows would have cost her the whole bridge. A bridge open
+    // to the sky is one with its gear in sight, but no modern ship has one: hers
+    // was measured on the roof (the Guangzhou's).
+    if (own.r || !MODERN_SHIPS.has(cls.id)) for (const o of inside.children.slice(n)) o.userData.ownRoom = true;
+  }
   if (hull.house) houseInside(inside, hull.house);
   else if (!hull.hollow) upperworks(inside, hull, !!own);
 
@@ -2129,10 +2155,10 @@ export function buildInterior(g, hull) {
   // are never seen from outside a hull that is whole.
   const held = heldIn(g);
   // Nor where she is open by design and they would be looked at (insideGaps.js).
-  const behind = behindPlating(platingTriangles(given.plating ? given.plating() : g, true));
+  const behind = behindPlating(platingTriangles(given.plating ? given.plating() : g, true), given.hollow);
   const cells = INSIDE_GAPS[buildingClass] && new Set(INSIDE_GAPS[buildingClass].split(' '));
   const shown = cells && ((x, y, z) => cells.has(`${Math.floor(x * 2)},${Math.floor(y * 2)},${Math.floor(z * 2)}`));
-  clipToPlating(g, [inside, ...held], shown ? (x, y, z) => behind(x, y, z) && !shown(x, y, z) : behind, shown);
+  clipToPlating(g, [inside, ...held], behind, shown);
   hull.release?.();
   // Kept for the next of her class, before anything welds it into her.
   if (key) INSIDES.set(key, { inside: copyInside(inside), lines: hull, held: held.map((o) => (o.parent ? o.geometry : null)) });

@@ -2418,6 +2418,14 @@ The recipe, per ship:
   (a flat wall in several greys), `face-normals` (shading that does not go with
   a plate). Holes: `deck-holes`, `plate-hole` (its corners given), `cut-well`
   (what stands in a carrier's lift well). `refine-parts` carries new paint.
+- **Insides are left off only where they are a fault** (24 Dec 2026, owner's asking:
+  "don't let it strip too much ... I still want detail"). `clipToPlating` takes what
+  stands out through her plating, and slabs plainly seen through an opening
+  (`VIEW` in hide-insides). It had taken ten times that: a carrier's flight deck is
+  laid after her insides (`open` in `behindPlating`), and half a metre round every
+  sight was blanked. `prune-gaps.mjs` gives back what no eye could reach. A bridge
+  fitted in its measured room (`ownRoom`) is never clipped, and an open one is seen
+  with its gear; only a modern ship's with no roof is (the Guangzhou's).
 - `render/insideGaps.js` is filled: the cells where an opening of the model's
   own (a gallery, a casemate, a lattice, free-flooding holes) lets her insides
   be seen, and nothing of her insides is drawn there. After moving an inside
