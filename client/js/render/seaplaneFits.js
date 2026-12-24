@@ -69,14 +69,13 @@ export const SEAPLANE_FITS = {
     deep: 0.7, aero: 'kingfisher', pair: true, at: [6.1, 8.1, -72.35],
     base: 0, out: 1.16, back: -10.4, front: 10.4, a: 1.5,
   },
-  // Her two on the fantail, lying forward and a little outboard, and trained
-  // out abeam.
+  // Her two on her quarterdeck's edges, on her model's own turntables, as her sister's
+  // (build/ships/montana.py).
   louisiana: {
-    deep: 0.39, aero: 'kingfisher', pair: true, at: [8.9, 7.3, -121.3], a: -2.2,
-    base: 0.32, out: 1.2, back: -7.7, front: 12.5,
-    cut: [[4.8, 10.5, 6.4, 9.5, -134, -124], [7.2, 10.5, 6.4, 9.5, -124, -115],
-      [-10.5, -4.8, 6.4, 9.5, -134, -124], [-10.5, -7.2, 6.4, 9.5, -124, -115]],
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [8.169, 7.83, -126.13], base: 0,
+    rest: 0.32, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
+
   // Her two on the fantail with a Kingfisher on each, and two more on deck.
   northcarolina: {
     deep: 0.93, aero: 'kingfisher', pair: true, at: [8.3, 7.1, -89.25], a: 1.5,
@@ -325,7 +324,8 @@ export const SEAPLANE_FITS = {
   // the Walrus, as the Argentine Navy's cruisers flew.
   sanmartin: { deep: 0.801, aero: 'walrus', at: [6.29, 7.51, -82.2], base: 0.086, out: 1.15, back: -9.3, front: 9.65, a: -2 },
   desmoines: { deep: 0.851, aero: 'kingfisher', pair: true, at: [7.18, 9.82, -85.2], base: 0, out: 1.1, back: -10.5, front: 10.4, a: -2 },
-  puertorico: { deep: 0.8, aero: 'kingfisher', pair: true, at: [7.6, 6.34, -101.8], base: 0, out: 1.1, back: -7.1, front: 12.3, a: -2 },
+  // On her model's own turntables, toed in as her design sheet draws them (build/ships/puertorico.py).
+  puertorico: { deep: 0.55, aero: 'kingfisher', pair: true, at: [7.132, 7.76, -116.92], base: 0, rest: 0.23, out: 1.1, back: -7.1, front: 10.8, a: -1 },
   // On her starboard quarter abreast No.6's guns, lying out along her deck edge.
   ise: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },
   owari: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },

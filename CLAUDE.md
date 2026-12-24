@@ -1640,7 +1640,7 @@ before picking, and take only your own side's:
   Martín).
   Session B's done (each marked DONOTREDO): all of its list.
 - Session B also takes the rest of its nations' Sketchfab ships (claimed
-  9 Dec 2026): Louisiana, Oregon, Alaska, Brooklyn, Indianapolis, North
+  9 Dec 2026): Oregon, Alaska, Brooklyn, Indianapolis, North
   Carolina, Tillman, Ticonderoga, Hornet, Burke, Higgins, Liberty, Salem,
   Scheer, Hagen, Slava, Sovremenny, Kuznetsov, Guangzhou, Ford, Nimitz.
   The rest of Session A's nations' (Mogami, Suzuya, Yodo, Takao, Mutsu,
@@ -1654,8 +1654,7 @@ before picking, and take only your own side's:
   mounting the runs of other pieces in more boxes (rafts on a turret's roof).
   A light gun her datasheet has that the model doesn't draw takes `copy:
   true` (krissShip stands a copy of the model's own on her deck).
-  Done (DONOTREDO): Louisiana, Oregon, Alaska (the Puerto Rico rebuilt off
-  the Alaska's new guns; she borrows them at build time), Indianapolis, North
+  Done (DONOTREDO): Oregon, Alaska, Indianapolis, North
   Carolina (her 1945 Bofors and Oerlikons are the Alaska's, planted), Liberty (steel decks; her Oerlikons
   are the KGV's, borrowed, as a test asks for them), Brooklyn (her 5"/25s are
   the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
@@ -2757,11 +2756,18 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa and the Montana are the game's own models (`build/ships/iowa.py`, `montana.py`).
+The Iowa, the Montana, the Louisiana and the Puerto Rico are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
 Oerlikons, which it leaves out, as the Iowas had theirs.
+The Louisiana (`louisiana.py`) is her sister BB-71 as the end of the 1940s might have finished
+her: it loads its own copy of `montana.py` and puts what is hers over it (twin turrets and
+their barbettes, shielded 3-inch twins for the quads, the closed bridge, Mk 56 directors, the
+later radars, a tripod mainmast), so a change to the Montana's hull or decks is hers as well.
+The Puerto Rico (`puertorico.py`) is the General Board's preliminary design CA2-D of January 1940,
+the twelve 12-inch cruiser drawn before the Alaskas: 263.8 m by 31.9, bigger than the Alaska whose
+hull she had before; she no longer takes any gun of the Alaska's.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

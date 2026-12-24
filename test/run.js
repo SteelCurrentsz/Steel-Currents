@@ -5500,7 +5500,7 @@ const END_NOV26 = [
   { id: 'aki', type: 'BB', nation: 'jpn', era: 'premium', link: 'https://skfb.ly/psZAH', title: 'Japan Hybrid Warship Dewa(近江)', by: '全斗焕' },
   { id: 'dido', type: 'CL', nation: 'gbr', era: 'wwii', link: 'https://skfb.ly/oKuwP', title: 'British Navy CLAA Tier 6 SIRIUS', by: '全斗焕' },
   { id: 'balao', type: 'SS', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pwTJX', title: 'Balao', by: 'KojfDiscord' },
-  { id: 'puertorico', type: 'CB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuB', title: 'Puerto Rico B', by: 'KojfDiscord' },
+  { id: 'puertorico', type: 'CB', nation: 'usa', era: 'wwii' },
   { id: 'ranger', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pNoyx', title: 'USS Ranger', by: 'zeek' },
 ];
 check('the ships of the end of November 2026 come in their yards or the store, are credited, and build with every mounting their datasheets list', () => {
@@ -5518,11 +5518,14 @@ check('the ships of the end of November 2026 come in their yards or the store, a
       assert.ok(SHIP_ORDER.includes(m.id), `${m.id} is not in the yard`);
       assert.ok(WWII_ORDER.includes(m.id), `${m.id} is not in the Second World War's yard`);
     }
-    const at = screen.indexOf(`>${m.title}</a>`);
-    assert.ok(at >= 0, `${m.title} is not credited`);
-    const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-    assert.ok(credit.includes(m.link) && credit.includes(m.by)
-      && credit.includes('http://creativecommons.org/licenses/by/4.0/'), `${m.title}'s credit is not as its licence asks`);
+    // (The Puerto Rico is the game's own model, and nobody's to credit.)
+    if (m.title) {
+      const at = screen.indexOf(`>${m.title}</a>`);
+      assert.ok(at >= 0, `${m.title} is not credited`);
+      const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+      assert.ok(credit.includes(m.link) && credit.includes(m.by)
+        && credit.includes('http://creativecommons.org/licenses/by/4.0/'), `${m.title}'s credit is not as its licence asks`);
+    }
     const built = buildShip(m.id);
     assert.equal(built.group.userData.classId, m.id);
     assert.equal(built.turrets.length, cls.turrets.length, `${m.id}: turrets`);
@@ -5541,11 +5544,10 @@ check('the owner\'s new ships sail under the names the owner gave them', () => {
   assert.equal(SHIP_CLASSES.puertorico.fullName, 'USS Puerto Rico');
   assert.equal(SHIP_CLASSES.ranger.fullName, 'USS Ranger CV-4');
   assert.equal(SHIP_CLASSES.balao.fullName, 'USS Balao');
-  // Not the models' names: the Dewa is the Aki, the Sirius the Dido, and
-  // the Puerto Rico has no "B" to her.
+  // Not the models' names: the Dewa is the Aki, and the Sirius the Dido.
   for (const c of Object.values(SHIP_CLASSES)) {
     const names = `${c.id} ${c.name} ${c.fullName || ''}`;
-    assert.ok(!/\bdewa\b|sirius|puerto rico b\b/i.test(names), `${c.id} is still called ${names}`);
+    assert.ok(!/\bdewa\b|sirius/i.test(names), `${c.id} is still called ${names}`);
   }
 });
 
@@ -5709,24 +5711,22 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
   }
 });
 
-check('the Puerto Rico carries the Alaska\'s own turrets and the Alaska\'s quadruple Bofors', () => {
+check('the Puerto Rico is the game\'s own model at the size of her design sheet, four triple 12-inch and eight twin 5-inch on its seats', () => {
   const cls = SHIP_CLASSES.puertorico;
+  assert.equal(cls.hull.length, 263.8);
+  assert.equal(cls.hull.beam, 31.9);
   assert.deepEqual(cls.turrets.map((t) => t.guns), [3, 3, 3, 3]);
-  // The Alaska's 12"/50 and her shell.
+  // The Alaska's 12"/50.
   assert.equal(cls.gun.name, SHIP_CLASSES.alaska.gun.name);
   assert.equal(cls.gun.caliber, SHIP_CLASSES.alaska.gun.caliber);
-  // And the pieces themselves are the Alaska's, cut from the owner's model of
-  // her: the same shape, though painted in her own (the Satsuma's) colours.
-  const shape = (b64) => {
-    const b = Buffer.from(b64, 'base64'), nv = b.readUInt32LE(0) & 0x3fffffff;
-    if (b.readUInt32LE(0) & 0x80000000) b.fill(0, 8 + nv * 9, 8 + nv * 12);
-    return b.toString('base64');
-  };
-  assert.equal(shape(PUERTORICO_GUNS.main.house), shape(ALASKA_GUNS.main.house), 'her turrets are not the Alaska\'s');
-  assert.equal(shape(PUERTORICO_GUNS.aa4.house), shape(ALASKA_GUNS.quad.house), 'her quadruple Bofors are not the Alaska\'s');
+  for (const [list, on] of [[cls.turrets, PUERTORICO_MOUNTS.main], [cls.secondary.mounts, PUERTORICO_MOUNTS.sec]]) {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  }
+  assert.equal(cls.secondary.mounts.reduce((n, m) => n + m.guns, 0), 16);
   const quads = cls.aa.guns.find((g) => g.caliber === 40);
-  assert.ok(quads && quads.mounts.length >= 8 && quads.mounts.every((m) => m.guns === 4), 'she carries no quadruple Bofors');
-  for (const m of PUERTORICO_MOUNTS.main) assert.ok(m.y > 4 && m.y < 8, `a turret of hers stands at ${m.y} m, off her barbette`);
+  assert.ok(quads.mounts.length === 8 && quads.mounts.every((m) => m.guns === 4), 'she carries no quadruple Bofors');
+  assert.equal(PUERTORICO_GUNS.main.muzzles.length, 3);
 });
 
 check('the Ranger carries seventy aircraft', () => {
@@ -5885,13 +5885,13 @@ await check('the Montana is the game\'s own model at her own size, twelve 16-inc
   assert.equal(holes.length, 0, `${holes.length} hole(s) in her side: ${holes.slice(0, 3).join('; ')}`);
 });
 
-await check('the Iowa\'s, the Montana\'s, the Maine\'s and the Midway\'s bottoms are one skin joined to their sides: no plate\'s edge left open across them, no step in their keels', async () => {
+await check('the Iowa\'s, the Montana\'s, the Louisiana\'s, the Maine\'s and the Midway\'s bottoms are one skin joined to their sides: no plate\'s edge left open across them, no step in their keels', async () => {
   // Their models draw the hull in sections (the Midway's, a bottom and a side)
   // that don't meet; build/seal-bottom.mjs lays one skin under the waterline.
   // From inside her at each station, a ray every degree from her waterline
   // down and round must meet her plating.
   // (build/holes.html looks closer, a camera at a time.)
-  const SHIPS = { iowa: [-74, 99], montana: [-79, 104], maine: [-59, 104], midwaycv: [-71, 99] };
+  const SHIPS = { iowa: [-74, 99], montana: [-79, 104], louisiana: [-79, 104], maine: [-59, 104], midwaycv: [-71, 99] };
   await loadShips(Object.keys(SHIPS));
   for (const [id, [z0, z1]] of Object.entries(SHIPS)) {
     const g = buildShip(id).group;
@@ -6034,7 +6034,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -7208,15 +7208,14 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
   });
 }
 
-// The two American battleships off the owner's models: the Louisiana, in the
-// yard just after the Iowa, and the Oregon, a premium hull in the store just
-// after the Tillman.
+// Two more American battleships: the Louisiana, the game's own model, in the yard just
+// after the Iowa, and the Oregon, off the owner's, a premium hull in the store just after
+// the Tillman.
 const US_BATTLESHIPS = {
   louisiana: {
-    M: LOUISIANA_SHIP, GUNS: LOUISIANA_GUNS, fullName: 'USS Louisiana', after: 'iowa', premium: false,
+    M: LOUISIANA_SHIP, GUNS: LOUISIANA_GUNS, fullName: 'USS Louisiana (BB-71)', after: 'iowa', premium: false,
     main: 406, turrets: [2, 2, 2, 2], sec: 127, secMounts: 10, knots: 30,
     light: { 76: [18, [2]], 20: [40, [1]] }, kinds: ['main', 'sec', 'dp'],
-    model: 'US Battleship Louisiana', url: 'https://skfb.ly/o6Ant',
   },
   oregon: {
     M: OREGON_SHIP, GUNS: OREGON_GUNS, fullName: 'USS Oregon', after: 'tillman', premium: true,
@@ -7307,7 +7306,30 @@ for (const [id, J] of Object.entries(US_BATTLESHIPS)) {
     built.group.updateMatrixWorld(true);
     const meshes = [];
     built.group.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
-    const ray = new THREE.Raycaster();
+    // Her faces by where they lie along her, a metre at a time: a ray looks only at those abreast of it.
+    const near = new Map(), v = [0, 1, 2].map(() => new THREE.Vector3());
+    for (const m of meshes) {
+      const p = m.geometry.attributes.position, ix = m.geometry.index;
+      const both = [m.material].flat().some((q) => q.side === THREE.DoubleSide);
+      for (let i = 0, n = ix ? ix.count : p.count; i < n; i += 3) {
+        v.forEach((q, k) => q.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m.matrixWorld));
+        const f = v.flatMap((q) => [q.x, q.y, q.z]);
+        f.push(both ? 0 : (f[4] - f[1]) * (f[8] - f[2]) - (f[5] - f[2]) * (f[7] - f[1]));
+        for (let z = Math.floor(Math.min(f[2], f[5], f[8])); z <= Math.max(f[2], f[5], f[8]); z++) near.has(z) ? near.get(z).push(f) : near.set(z, [f]);
+      }
+    }
+    // How far out her side stands at a height and a place along her, looked at from one side.
+    const out = (side, y, z) => {
+      let far = -Infinity;
+      for (const [ax, ay, az, bx, by, bz, cx, cy, cz, face] of near.get(Math.floor(z)) || []) {
+        if (face * side < 0) continue;
+        const d = (by - cy) * (az - cz) + (cz - bz) * (ay - cy);
+        if (!d) continue;
+        const a = ((by - cy) * (z - cz) + (cz - bz) * (y - cy)) / d, b = ((cy - ay) * (z - cz) + (az - cz) * (y - cy)) / d;
+        if (a >= 0 && b >= 0 && a + b <= 1) far = Math.max(far, side * (a * ax + b * bx + (1 - a - b) * cx));
+      }
+      return far;
+    };
     let tested = 0;
     const holes = [];
     for (let t = -0.95; t <= 0.95; t += 0.01) {
@@ -7324,9 +7346,8 @@ for (const [id, J] of Object.entries(US_BATTLESHIPS)) {
           // between them by a rounding error; a hole is open a millimetre
           // either way too.
           const open = [0, 0.001].every((d) => {
-            ray.set(new THREE.Vector3(side * 80, y + d, zAt(t) + d), new THREE.Vector3(-side, 0, 0));
-            const hit = ray.intersectObjects(meshes, false)[0];
-            return !hit || (y > keelY(t) + 1.5 && side * hit.point.x < w - 1.5);
+            const x = out(side, y + d, zAt(t) + d);
+            return x === -Infinity || (y > keelY(t) + 1.5 && x < w - 1.5);
           });
           if (open) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
         }
@@ -7336,7 +7357,7 @@ for (const [id, J] of Object.entries(US_BATTLESHIPS)) {
     assert.equal(holes.length, 0, `${holes.length} hole(s) in her shell: ${holes[0]}`);
   });
 
-  check(`the Credits screen credits the model the ${cls.name} is drawn from`, () => {
+  if (J.model) check(`the Credits screen credits the model the ${cls.name} is drawn from`, () => {
     const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
     const screen = html.slice(html.indexOf('id="screen-credits"'));
     const at = screen.indexOf(`${J.model}</a>`);
