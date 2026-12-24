@@ -113,7 +113,7 @@ pensacola 16.4 36 c
 alaska 14.2 25 c
 puertorico 14.0 30 c
 cleveland 13.8 28.6 c
-fargo 16.5 19.7 c
+fargo 14.5 18.42 c
 rodney 24.2 -17.8 c
 nakhimov 22.0 13.4 c
 victory 11.6 6.9 c

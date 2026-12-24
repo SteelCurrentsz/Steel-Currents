@@ -1,16 +1,14 @@
-// DONOTREDO: the Fargo is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Fargo, drawn from the owner's model of her.
+// USS Fargo (CL-106), as she ran in May 1946. Twelve 6-inch in four triples and twelve
+// 5-inch/38 in six twins, six quadruple Bofors on towers down her sides, one trunked
+// funnel, two catapults and the crane at her stern.
 //
-// The Cleveland redrawn after the war's lessons: twelve 6-inch, twelve
-// 5-inch, a ring of Bofors and one trunked funnel.
-//
-// Her hull, her upperworks and her mountings are the model -- "USS Fargo" by Jimphf,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-fargo-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
+// Her hull, her upperworks and every gun of hers were modelled in Blender, her hull and
+// her decks off the Navy's own general plans of the Miami, built on the same lines, her
+// upperworks off photographs of her and of her sister Huntington (build/ships/), cut for
+// the game by build/prepare-fargo-hull.mjs, and are put together by krissShip.js with her
 // armour and her insides.
 import * as D from './fargoHull.data.js';
 import { krissShip } from './krissShip.js';
@@ -20,9 +18,11 @@ const SHIP = krissShip({
   id: 'fargo', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-62, 66], deck: 5.8, foot: -2.8, inset: 0.5, barbette: 3.8 },
+  // Her skeg stands down under her bottom where it rises aft: her insides are held inside her plating.
+  holdBottom: true,
+  // Her five-inch belt over her machinery and her magazines, her armour deck
+  // over it, and her barbettes.
+  armour: { citadel: [-52, 54], deck: 3.2, foot: -2.4, inset: 0.5, barbette: 3.2 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

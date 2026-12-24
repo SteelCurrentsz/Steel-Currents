@@ -1949,8 +1949,7 @@ before picking, and take only your own side's:
   wires, boats or anything else the owner asks off come off whole, with their
   davits, insulators, lead-ins and whatever they leave hanging.
   - Stalingrad is in the WW2 list now. The Wichita's transom is cut clean (`cutAll`,
-    `weldHalves`); the Fargo keeps only the rigging on her superstructure
-    round her radar.
+    `weldHalves`).
   - Enterprise: skeleton fins off her bow; `island.snug` (carrier.js) lays
     her runway close round her island, where it glitched and went off-colour.
   - kriss-hull `seams: { y: [a, b] }` closes hairline seams between hull
