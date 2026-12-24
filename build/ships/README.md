@@ -16,6 +16,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `pensacola_lines.py`, `pensacola.py` | USS Pensacola, the same |
 | `baltimore_lines.py`, `baltimore.py` | USS Baltimore, the same |
 | `atlanta_lines.py`, `atlanta.py` | USS Atlanta, the same |
+| `fargo_lines.py`, `fargo.py` | USS Fargo, the same: her upperworks off photographs, no plans of them being to be had |
+| `decks.py` | the deck fittings big ships share, laid on any hull: `Deck(lines, camber)` puts chocks, bitts, lifelines, barbettes, Bofors towers, boats at their davits and shafts on her |
 | `sheet.py` | writes a ship's mountings onto her datasheet off the seats she is modelled with, and the arcs measured there |
 | `run.py` | builds a ship and writes her `.glb`; draws her, or one mounting alone |
 | `prepare.mjs` | cuts a ship for the game (called by `build/prepare-<ship>-hull.mjs`) |
