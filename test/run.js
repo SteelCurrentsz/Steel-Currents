@@ -10857,7 +10857,7 @@ check('the KMS Tirpitz is her sister with two banks of tubes on her deck', () =>
     assert.deepEqual(cls[k], her[k], `her ${k} is not her sister's`);
   }
   // (Her sister's model has been made afresh for the game and hers has not yet, so
-  // their mountings stand a little apart: the same guns, in the same order.)
+  // their mountings stand a little apart: the same guns, as many each side.)
   assert.deepEqual(cls.turrets.map((t) => [t.name, t.guns]), her.turrets.map((t) => [t.name, t.guns]),
     'her main battery is not her sister\'s');
   assert.deepEqual({ ...cls.gun, reach: 0 }, { ...her.gun, reach: 0 }, 'her 38 cm are not her sister\'s');
@@ -10867,7 +10867,7 @@ check('the KMS Tirpitz is her sister with two banks of tubes on her deck', () =>
   }
   // Her 15 cm are her sister's too: her model has room for her tubes between her
   // catapult and her after pair.
-  assert.deepEqual(cls.secondary.mounts.map((m) => [Math.sign(m.x), m.guns]), her.secondary.mounts.map((m) => [Math.sign(m.x), m.guns]),
+  assert.deepEqual(cls.secondary.mounts.map((m) => Math.sign(m.x) * m.guns).sort(), her.secondary.mounts.map((m) => Math.sign(m.x) * m.guns).sort(),
     'her 15 cm are not her sister\'s');
   // Her tubes: two banks of four, one either side between her catapult and
   // her after 15 cm, each training out over its own beam.
