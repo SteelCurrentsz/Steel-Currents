@@ -967,8 +967,8 @@ export class Battle {
     }
     this.hud = new Hud({ team, world, onLeave: () => this.leave() });
     this.hud.buildFor(classId);
-    // The event log in the corner: sinkings, hits and air strikes, by name.
-    this.eventLog = new EventLog({ team, who: (id) => this.whoIs(id) });
+    // The event log in the corner: what is done to ships, aircraft and guns ashore.
+    this.eventLog = new EventLog({ team, who: (id) => this.whoIs(id), planes: PLANE_NAME, missiles: MISSILE_NAMES });
     this.hud.setSelected(shipId);
     // The damage board builds its own little renderer the first time the
     // wrench is pressed, and is fed her compartments every frame after.
@@ -4152,7 +4152,7 @@ export class Battle {
     return { captain: r.name, ship: SHIP_CLASSES[r.cls]?.name || r.cls, team: r.team, cls: r.cls };
   }
 
-  /** What fired from a gun position ashore, for the event log. */
+  /** What fired from a gun position ashore, for the damage book. */
   batteryName(id) {
     const snap = this.snapshots && this.snapshots[this.snapshots.length - 1];
     const g = snap && (snap.batteries || []).find((q) => q.i === id);
@@ -4187,6 +4187,8 @@ export class Battle {
     for (let ev of events) {
       // An entry in a ship's damage book: nothing to see or hear.
       if (ev.e === 'dmg') { this.hitBook.add(ev.ship, ev.h); continue; }
+      // Who hurt what, for the event log alone (see shared/battlelog.js).
+      if (ev.e === 'blow' || ev.e === 'lost') { this.eventLog?.note(ev); continue; }
       ev = this.strikeEvent(this.liftEvent(ev));
       // Where a round struck and when, for the round itself: it is flown on
       // to that point and put out there (see the shells in syncEntities).
@@ -4198,6 +4200,7 @@ export class Battle {
             on: ev.victim, l: Number.isFinite(ev.ly) ? ev : null });
       }
       if (!late && this.holdBack(ev)) continue;
+      this.eventLog?.note(ev);
       // Felt, close to the man or the tank in hand: see immersion.js.
       if (!late) this.feelEvent(ev);
       const d = this.distanceFade(ev.x, ev.z);
@@ -4962,7 +4965,6 @@ export class Battle {
             }
             break;
           }
-          this.eventLog?.impact(ev, this.batteryName(ev.owner));
           // A round that got into her goes off inside her: an explosion, as
           // big as the damage it did. One that did not get in is a flash and
           // a puff against her armour. Neither leaves a mark on the ship.
@@ -5164,7 +5166,6 @@ export class Battle {
           // And under the water, the gas of the warhead venting up her side.
           fx.underwaterBlast(ev.x, -4, ev.z, ev.kg || 300);
           audio.torpHit({ x: ev.x, y: -1, z: ev.z });
-          if (ev.air) this.eventLog?.air(ev.owner, 'torpedo', ev.victim);
           if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO HIT', 'cit');
           if (ev.victim === this.shipId) {
             this.hud.alert('Torpedo hit');
@@ -5210,7 +5211,6 @@ export class Battle {
           break;
         }
         case 'sinking': {
-          this.eventLog?.sinking(ev.ship);
           // She is going. Not gone: whatever is still above the water goes on
           // fighting, and she has as long as the sea gives her.
           const who = ev.ship === this.shipId ? 'We are' : `${this.names.get(ev.ship) || 'A ship'} is`;
@@ -5362,8 +5362,6 @@ export class Battle {
           // of her heaves the sea up white over her.
           this.sinkInfo = this.sinkInfo || new Map();
           this.sinkInfo.set(ev.ship, ev);
-          // Said once a ship: a sinking she was not seen to begin is said here.
-          this.eventLog?.sinking(ev.ship);
           fx.splash(ev.x, ev.z, 300, { kind: 'dc' });
           audio.founder({ x: ev.x, y: -1, z: ev.z });
           const victim = this.names.get(ev.ship) || 'A ship';
@@ -5801,12 +5799,6 @@ export class Battle {
           break;
         }
         case 'bomb': {
-          // On a ship, it goes in the event log as it lands, not as it leaves
-          // the rack.
-          if (ev.hit && ev.victim != null && this.whoIs(ev.victim)) {
-            const { owner, victim } = ev;
-            setTimeout(() => { if (!this.disposed) this.eventLog?.air(owner, 'bomb', victim); }, 2600);
-          }
           // One bomb away, and where she is going. The arc is flown by the
           // scene; whether she hits was settled the moment the pilot let go.
           const from = (this.planesNow || []).find((q) => q.i === ev.i);
@@ -11143,7 +11135,7 @@ export class Battle {
       if (this.troop) this.stepTroopCommand();
     }
     if (this.showScores) this.hud.showScoreboard(this.roster, this.shipId, true);
-    this.eventLog?.update(dt);
+    this.eventLog?.update(dt, Number.isFinite(this.renderST) ? this.renderST : null);
   }
 
   /**
