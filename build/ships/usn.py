@@ -98,19 +98,19 @@ def five38e(b, g):
 
 
 # ---- 21-inch quintuple tubes ------------------------------------------------------------------
-def quint(b, g, shield=False):
-    """The quintuple 21-inch trainable mount: five tubes side by side, spoons at their mouths,
+def quint(b, g, shield=False, tubes=5):
+    """The 21-inch trainable mount, five tubes (or `tubes` of them) side by side, spoons at their mouths,
     the captain's and the trainer's stations over them; `shield`: the hood over them that keeps
     off the blast of a gun close abaft."""
-    h, d, r = .98, .592, .284
+    h, d, r = .98, .592, .284; mid = (tubes-1)/2; w_ = (mid-2)*d
     b.lathe([(0, 0), (1.12, 0), (1.12, .08), (.98, .12), (.98, .3), (1.05, .34), (1.05, .42), (0, .42)], ax='y', seg=40, mat='grey'); b.bolts(24, 1.05, 0, .08, 0, r=.024)
     for z in (-.62, .62):                                                     # her saddles
-        b.front([(-1.56, h-.02), (-1.5, .62), (-.9, .4), (.9, .4), (1.5, .62), (1.56, h-.02)], .16, z, mat='grey')
-        b.front([(-1.56, h+.1), (-1.56, h-.04), (1.56, h-.04), (1.56, h+.1)], .1, z, mat='grey')
-    for q in (-1, 1): b.beam((q*1.02, .52, -2.6), (q*1.02, .56, 2.6), .1, .16, 'grey'); b.beam((q*1.02, .56, 2.6), (q*1.02, .72, 3.0), .09, .1, 'grey')
-    for z in (-2.5, -1.6, 1.5, 2.4): b.beam((-1.2, .62, z), (1.2, .62, z), .07, .09, 'grey')
-    for i in range(5):
-        x = (i-2)*d
+        b.front([(-1.56-w_, h-.02), (-1.5-w_, .62), (-.9, .4), (.9, .4), (1.5+w_, .62), (1.56+w_, h-.02)], .16, z, mat='grey')
+        b.front([(-1.56-w_, h+.1), (-1.56-w_, h-.04), (1.56+w_, h-.04), (1.56+w_, h+.1)], .1, z, mat='grey')
+    for q in (-1, 1): b.beam((q*(1.02+w_*.8), .52, -2.6), (q*(1.02+w_*.8), .56, 2.6), .1, .16, 'grey'); b.beam((q*(1.02+w_*.8), .56, 2.6), (q*(1.02+w_*.8), .72, 3.0), .09, .1, 'grey')
+    for z in (-2.5, -1.6, 1.5, 2.4): b.beam((-1.2-w_, .62, z), (1.2+w_, .62, z), .07, .09, 'grey')
+    for i in range(tubes):
+        x = (i-mid)*d
         # the tube in one piece, from her breech door to her mouth, hollow at the fore end
         b.lathe([(0, -3.2), (.12, -3.19), (.22, -3.13), (.27, -3.03), (.305, -3.0), (.305, -2.88), (r, -2.86), (r, -.72), (.3, -.7), (.3, -.6), (r, -.58), (r, .58), (.3, .6), (.3, .7), (r, .72), (r, 1.24), (.292, 1.26), (.292, 1.42), (r, 1.44),
                  (r-.004, 3.36), (.298, 3.38), (.298, 3.46), (.274, 3.46), (.27, 2.5), (.27, 1.4), (0, 1.4)], x, h, 0, 'z', 18, 'grey')
@@ -136,16 +136,16 @@ def quint(b, g, shield=False):
         b.tube([(x, h+.37, -2.6), (x, h+.4, -2.74), (x, h+.3, -2.84)], .03, 6, 'dark'); b.cube(.18, .08, .05, x, h+.3, -2.4, 'grey'); b.cube(.18, .08, .05, x, h+.3, -1.95, 'grey')
         # the stop and depth-setting covers, the peep over her middle
         b.box(.16, .07, .22, x, h+.3, .16, .012, 'grey'); b.cyl(.05, .05, x, h+.32, -.35, 'y', 10, .008, 'dark'); b.box(.12, .05, .3, x, h+.29, 2.2, .01, 'grey')
-        for z in (-.65, .65, 1.34): b.cube(.06, .06, .12, x+d/2 if i < 4 else x-d/2+.0, h+.2, z, 'dark')
+        for z in (-.65, .65, 1.34): b.cube(.06, .06, .12, x+d/2 if i < tubes-1 else x-d/2+.0, h+.2, z, 'dark')
     # straps across all five
     for z in (-.65, .65):
-        b.tube([(-2*d-.31, h, z)]+[(sum([(i-2)*d])+.31*math.cos(a), h+.31*math.sin(a), z) for i in range(5) for a in (D(125), D(90), D(55))]+[(2*d+.31, h, z)], .03, 5, 'grey')
+        b.tube([(-mid*d-.31, h, z)]+[(sum([(i-mid)*d])+.31*math.cos(a), h+.31*math.sin(a), z) for i in range(tubes) for a in (D(125), D(90), D(55))]+[(mid*d+.31, h, z)], .03, 5, 'grey')
     # the gyro-setting shafting along her front, its gear boxes
-    b.cyl(.035, 2.6, 0, h+.42, .16, 'x', 8, .005, 'dark')
+    b.cyl(.035, 2.6+2*w_, 0, h+.42, .16, 'x', 8, .005, 'dark')
     # the stations: the mount captain's and the trainer's seats abreast, their columns, sight and the footplate
     top = h+.34
-    b.cube(2.3, .035, 1.0, 0, top, -1.05, 'dark')
-    for x in (-1.1, 0, 1.1): b.beam((x, h+.2, -1.05), (x, top, -1.05), .06, .8, 'grey')
+    b.cube(2.3+w_, .035, 1.0, 0, top, -1.05, 'dark')
+    for x in (-1.1-w_*.5, 0, 1.1+w_*.5): b.beam((x, h+.2, -1.05), (x, top, -1.05), .06, .8, 'grey')
     for q in (-1, 1):
         b.lathe([(.17, 0), (.17, .04), (.1, .08), (.09, .5), (.14, .54), (.14, .66), (0, .68)], q*.55, top, -.72, 'y', 14, 'grey'); b.handwheel(.19, q*.55, top+.62, -.92, ax='z', mat='dark', knob=False)
         b.box(.3, .22, .24, q*.55, top+.78, -.68, .03, 'grey'); b.lathe([(.1, 0), (.1, .02), (0, .02)], q*.55, top+.9, -.68, 'y', 12, 'glass')
@@ -166,6 +166,9 @@ def quint(b, g, shield=False):
 
 
 def quint_shield(b, g): return quint(b, g, True)
+
+
+def quad(b, g): return quint(b, g, True, 4)
 
 
 # ---- anti-submarine gear --------------------------------------------------------------------------
@@ -521,4 +524,4 @@ def stanchions(p, pts, h=1.0, wires=3, every=1.75, brace=0):
         for j in range(n+(1 if i == len(q)-2 else 0)): s = a+(c-a)*(j/n); p.tube([s, s+Vector((0, h+.02, 0))], .021, 5, 'rail'); p.lathe([(.05, 0), (.022, .08)], *s, 'y', 5, 'rail')
 
 
-KINDS = {'dp30': (five38e, 1), 'tt5': (quint, 5), 'tt5s': (quint_shield, 5)}
+KINDS = {'dp30': (five38e, 1), 'tt5': (quint, 5), 'tt5s': (quint_shield, 5), 'tt4s': (quad, 4)}

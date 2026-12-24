@@ -1,15 +1,15 @@
-// DONOTREDO: the Baltimore is remade (Dec 2026 remake pass): her own model in
-// the Satsuma's colours and look, the model's game traces and strays taken
-// off, and checked (no holes, no misshapes, nothing extra; every mounting
-// trains about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Baltimore as she was in 1945, off KojfDiscord's model of her (CC BY
-// 4.0, credited on the Credits screen), cut by
-// build/prepare-baltimore2-hull.mjs: her three 8-inch triples, her six
-// 5-inch/38 twins, her twelve quadruple Bofors and her twenty-four Oerlikons
-// are the model's own. Her two catapults on her fantail are seaplaneFits.js's,
-// on the turntables the model stands them on, and their Kingfishers.
-import * as D from './baltimore2Hull.data.js';
+// USS Baltimore (CA-68), as she left Mare Island in October 1944. Nine 8-inch in three
+// triples and twelve 5-inch/38 in six twins, twelve quadruple Bofors, six of them up on
+// towers abreast her funnels, two catapults and a pair of cranes at her square stern.
+//
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the Navy's
+// own general plans of her and of her sister Saint Paul, and photographs of 1943 and 1944
+// (build/ships/), cut for the game by build/prepare-baltimore-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides.
+import * as D from './baltimoreHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
@@ -17,9 +17,11 @@ const SHIP = krissShip({
   id: 'baltimore', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // Her skeg stands down under her bottom where it rises aft: her insides are held inside her plating.
+  holdBottom: true,
   // Her six-inch belt from No.3's barbette to No.1's, her armour deck over
   // it, and the barbettes of her turrets.
-  armour: { citadel: [-60, 62], deck: 3.6, foot: -2.2, inset: 0.4, barbette: 3.4 },
+  armour: { citadel: [-60, 62], deck: 3.3, foot: -2.2, inset: 0.5, barbette: 3.4 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

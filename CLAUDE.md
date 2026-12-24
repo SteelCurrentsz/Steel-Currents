@@ -1134,6 +1134,24 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/launchshot.html?ship=&kind=&t=` and `build/hatchshot.html` (static
   server on :8765) lay a launch's moments side by side.
 
+## Shells, bombs and missiles made in Blender (24 Dec 2026, owner's asking)
+
+- `build/ordnance/` (README there: how to run it, what is measured, what is worked out)
+  makes 75 rounds in five groups, `render/ordnance{Shell,Ww2,Us,Fr,Ru}.data.js`, drawn by
+  `render/ordnanceKit.js`. Anti-aircraft shells are as they were (owner's asking); rockets,
+  torpedoes and pods are not of it either.
+- A round's geometry holds its three cuts one after another (`userData.cuts`); the draw range is
+  set as it is drawn (`cutBySight`), so whatever draws one must call that, or weld one cut alone
+  (`weld` in planes.js does). `meshOf(geo, mat)` and `paintFor(geo, mat)` do the right thing for a round or
+  for anything else.
+- A group's pictures are opened when its paint is first asked for, into textures that stay (copies of
+  the paint get them too), half size on the light presets.
+- Which bomb a type drops is `BOMBS` in `render/bombModel.js`; `fitBomb` lays it where her model's
+  stood, so **bombs must be in before an aeroplane is unpacked** (`loadOrdnance(['ww2'])` in her loader).
+- Shells are drawn by navy and by piercing or high explosive (`shellRound` in ordnance.js), a batch each,
+  their stripe in the ammunition's colour. A new missile needs a model under its wire letter (a test).
+- `build/ordshot.html?group=ww2` or `?ids=t,h&same=1&cut=1` (static server on :8765) photographs them.
+
 ## Missiles hung on aeroplanes (22 Dec 2026, owner's asking)
 
 - `shared/airstores.js` (`AIR_STORES`): where every missile, bomb, rocket pod
@@ -1391,6 +1409,33 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Each `bldghit` knocks the struck bay out (`knockOut`) and leaves a hole
   where it struck (`WorksView.scars`, chunk redrawn at most every 0.5 s).
 
+### Drawn afresh (24 Dec 2026, owner's asking: triple A, wartime, not laggy)
+
+- Surfaces and props are made in Blender: `build/town/` (README there). `render/townskin.js` is the
+  one material (38 surfaces in two texture arrays, `loadTown`, fetched before a battle beside
+  `loadLand`; until it is in, plain stand-ins). `works.js` lays every building's fronts, reveals,
+  roofs, gutted shells, broken walls and rubble in it. Never go back to painted boxes.
+- `Grades` in works.js deals near, middling and far drawings by distance: a close street is about 600,000
+  triangles in 150 calls (it was 474,000 in 190); from the air fewer than before. Keep it so.
+- `build/landshot.html?town=1` shows it (`&q=potato`, `&time=night&wx=snow`).
+
+## Damage to guns ashore (24 Dec 2026, owner's asking: actual physical damage)
+
+- `shared/gunparts.js`: every gun ashore but a tank has parts (`GUN_PARTS`: barrels, breech, shield, mounting,
+  laying gear, crew, ammunition; a Katyusha's rack, rockets, cab). A shell, bomb, rocket or bullet meets her own
+  steel (`strikeGun`, off `shared/gunshapes.js`), and its burst hurts what is near it (`burstOnGun`).
+  **After any change to a gun's model run `node build/prepare-gunshapes.mjs`.**
+- What is broken tells (`gunCan`): slower loading and training, wider shooting, a barrel gone, a jammed mounting,
+  elevation stuck. Her crew mend what can be mended; a wrecked barrel or breech stays so. Every barrel or the
+  breech gone, or `batteryHp` spent, and she is silenced. Ready ammunition can go up (`gunCookOff`).
+- Wire: `gd` on a battery (a figure 0-3 a part, nothing while whole); events `gunHit`, `gunAmmo`, `gunMended`;
+  `br` on a muzzle event says which barrels fired. `gunReport` is what her captain reads.
+- `render/gunwreck.js` (`GunWreck`, `view.wreck`): her own plate is cut finer, dished in and burst open in leaves,
+  barrels are shot off and lie where they fall, fittings are torn away, paint burnt, the bags and boards of her pit
+  thrown about, her tube droops. Nothing is added or taken away (a test). Worked in slices (`step`); the struck
+  piece gets its own copy, the rest stay shared. The scene keeps each gun's blows (`gunLogs`) for a view built again.
+- `build/gunhit.html?id=&hits=[{"az":60,"el":12,"at":[0,1.6,0.6],"cal":152}]&dead=1` photographs one.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),
@@ -1492,6 +1537,13 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   a plate edge at exactly her waterline, so a sight in now has to be there half a
   millimetre over or under as well.
 - 24 Dec 2026, full suite after the catapults (1,150 pass, 36 fail): nothing fails that is not listed above.
+- 24 Dec 2026, full suite after the town and the guns' damage: two fail that are not listed above, both the
+  same without that work: "a ship's funnels are on her datasheet..." (the Bismarck's) and "a hit crumples her own
+  plating..." (0.024 m2 left hanging by a second torpedo on the Fletcher).
+- `npm run build` finds `*.data.js` only in `client/js/render`: shared data takes another name (`shared/gunshapes.js`).
+- 24 Dec 2026, suite after the shells, bombs and missiles: two fail that are not listed above, both the same without
+  that work: "a ship's funnels are on her datasheet..." (the Bismarck's) and "a hit crumples her own plating..." (the new
+  Fletcher, 0.024 m2 left in the air). "a dive bomber whose target goes in under her..." fails or passes by which checks ran before it.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -1720,15 +1772,6 @@ before picking, and take only your own side's:
   A quick look for a turret's leftovers before a survey: train each turret
   ±20/45 deg at level and cast its barrels' rays (anything hit within a few
   metres of the trunnions is a piece her box missed).
-  Baltimore (KojfDiscord's "USS Baltimore (War Thunder)", 1945):
-  `prepare-baltimore2-hull.mjs`, `baltimore2Hull.data.js`; three 8-inch
-  triples, six 5"/38 twins (`sec`, pivots on the model's base-ring discs,
-  `faces` 2.0), twelve quad Bofors (`quad`) and twenty-four Oerlikons
-  (`oer`, one drawing). Her main deck is a node of its own, so her deck is
-  given by `deckRuns` (read with a column probe). Her flag, aerials (flat
-  bands sagging past the wire finder's len/30) and Kingfishers are
-  `removeFaces`; her catapults are seaplaneFits.js's, stowed pointing
-  ahead. The old sculpts' files (Baltimore, Massachusetts) are gone.
   Catapult `planes` are measured off the integrated shot (`launch` with
   `side`, then `deck.endMatrix`): runOut/runBearing/runHeading/runHeight.
   The Bismarck's two cars stand 5.75 m out (`a`) so their Arados don't
@@ -1802,7 +1845,7 @@ before picking, and take only your own side's:
   Kurfürst, Lorraine, Nevada, Ōyodo, Roma (152s), S-boat, Shimakaze, Soyuz,
   Stalingrad, Ticonderoga (No.1 back to 59.11), Trento, Ushakov, Wichita.
   Several first-pass "false rings" (Roma, Doria, Kirov) were real. Rodney
-  and Baltimore are measured by hand and were left. Donotredo, at the
+  is measured by hand and was left. Donotredo, at the
   owner's asking: the Yamato's main turrets stood 2.05 m abaft their
   barbettes (7.5 m round), now `ahead: 2.05` in yamato-config (grown for
   the Shikishima, `KZ` for the Satsuma); her 15.5 cm take `ahead` 0.77.
@@ -1872,8 +1915,6 @@ before picking, and take only your own side's:
     `roofAt: soyuzSurfaceY`, since a flat of her upperworks lay as a dark plate
     from her tower to the 152 mm barbette beside it.
   - Gato: the old guns are `remove`d (`hullToo`).
-  - Atlanta: her waist pair's box ends at z -20.6, so No.7/No.8 are drawn
-    once, at (±5.336, -23.25).
   - krissShip's armour `topAt` reads her breadth at three heights. Read only
     at `deck`, the New Orleans's armour stood through her quarterdeck as a
     tilted grey plate.
@@ -1907,10 +1948,9 @@ before picking, and take only your own side's:
 - Third fix list (18 Dec 2026, the owner's iPad shots). The rule for removals:
   wires, boats or anything else the owner asks off come off whole, with their
   davits, insulators, lead-ins and whatever they leave hanging.
-  - Stalingrad is in the WW2 list now. Atlanta's waist 5-inch turn on their
-    rings (`pivots`); the Wichita's transom is cut clean (`cutAll`,
+  - Stalingrad is in the WW2 list now. The Wichita's transom is cut clean (`cutAll`,
     `weldHalves`); the Fargo keeps only the rigging on her superstructure
-    round her radar; the Baltimore's boats abreast her fore funnel are off.
+    round her radar.
   - Enterprise: skeleton fins off her bow; `island.snug` (carrier.js) lays
     her runway close round her island, where it glitched and went off-colour.
   - kriss-hull `seams: { y: [a, b] }` closes hairline seams between hull
@@ -2723,10 +2763,8 @@ for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and scre
 new seats so they stay round. Her own dazzle (`dazzle()` in
 `iowa-camo.mjs`). Her guns are the Iowa's (16"/50, 5"/38 and AA) moved to her
 seats, plus No.3.
-Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
-owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
-cut off its display stand by `build/prepare-bomb.mjs` into
-`render/bombModel.data.js` and fitted by `render/bombModel.js`.
+Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
+Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 

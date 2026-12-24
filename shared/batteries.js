@@ -686,7 +686,10 @@ export function batteryArc(b) {
  * crew has over their heads.
  */
 export function batteryHp(b) {
-  return Math.round(600 + b.weight * 4 + b.armour * 6);
+  const hp = 600 + b.weight * 4 + b.armour * 6;
+  // A gun ashore is put out of action by what is broken in her (gunparts.js);
+  // this is only how much the whole position will stand.
+  return Math.round(b.tank ? hp : hp * 0.95 + Math.min(b.weight, 60) * 58);
 }
 
 /**

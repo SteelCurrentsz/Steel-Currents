@@ -18,7 +18,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
 import { SHELL_PROFILE } from './shellModel.data.js';
-import { bombModelGeometry } from './bombModel.js';
+import { roundBatch, roundGeometry, roundOf, roundJoined, paintOf, cutBySight } from './ordnanceKit.js';
 
 /** How long a shell of this bore is drawn, in metres. */
 export function shellLength(caliber) {
@@ -115,8 +115,16 @@ export function stripeGeometry() {
   return lathe(ring, 12);
 }
 
+/** Whose shells a navy's are drawn as: those with none of their own had a neighbour's. */
+const MAKERS = { usa: 'us', gbr: 'gb', ger: 'de', jpn: 'jp', fra: 'fr', ita: 'it', sov: 'su', chn: 'su', ned: 'gb', arg: 'gb' };
+/** The model a round is: by navy, piercing or high explosive; null for one with no model (anti-aircraft). */
+export function shellRound(kind, nation) {
+  if (kind === 'aa' || kind === 'other') return null;
+  return `${MAKERS[nation] || 'us'}_${kind === 'he' || kind === 'star' ? 'he' : 'ap'}`;
+}
+
 /**
- * The shells in the air, as one instanced batch.
+ * The shells in the air: an instanced batch for each kind of round.
  *
  * Each is laid along the line between where it was last snapshot and where it
  * is this one, which is its velocity to within the tick -- so a shell on the
@@ -125,42 +133,49 @@ export function stripeGeometry() {
  */
 export class Shells {
   constructor(scene, max = 500) {
+    this.scene = scene;
     this.max = max;
-    // Shell steel with a little heat left in the base from the bore. Not lit:
-    // a shell is a hundred metres away or ten thousand and it has to read the
-    // same at both.
-    this.mat = new THREE.MeshLambertMaterial({ color: 0x565d66, emissive: 0x241d16 });
-    this.mesh = new THREE.InstancedMesh(shellGeometry(), this.mat, max);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
-    scene.add(this.mesh);
-    // The stripe round each, in the colour of what it is (SHELL_STRIPES).
-    this.stripeMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x111111 });
-    this.stripe = new THREE.InstancedMesh(stripeGeometry(), this.stripeMat, max);
-    this.stripe.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.stripe.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
-    this.stripe.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    this.stripe.frustumCulled = false;
-    scene.add(this.stripe);
-    // There used to be a hot base drawn on every round as well -- an additive
-    // sphere set back down her line -- and from anywhere but square on it
-    // read as a yellow ball hanging under the shell rather than as tracer.
-    // The round is drawn on its own now.
+    this.kinds = new Map();
     this.dummy = new THREE.Object3D();
     this.dir = new THREE.Vector3();
     this.quat = new THREE.Quaternion();
     this.fwd = new THREE.Vector3(0, 0, 1);
-    // An instanced mesh is born with identity matrices, which is every shell
-    // it can hold stacked at the origin at full size. Park them first.
-    this.hideFrom(0);
+  }
+
+  /** The batch a round of this kind is drawn in: its body, and the stripe round it in the colour of what it is. */
+  batch(id) {
+    let b = this.kinds.get(id);
+    if (b) return b;
+    if (id) b = { body: roundBatch(id, 'body', 'shell', this.max), stripe: roundBatch(id, 'stripe', 'shell', this.max), n: 0 };
+    else {
+      // An anti-aircraft round: a lathed body with no picture on it.
+      const plain = (geo, mat) => {
+        const m = new THREE.InstancedMesh(geo, mat, this.max);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false;
+        m.count = 0;
+        m.visible = false;
+        return m;
+      };
+      b = { body: plain(shellGeometry(), new THREE.MeshLambertMaterial({ color: 0x565d66, emissive: 0x241d16 })),
+        stripe: plain(stripeGeometry(), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x111111 })), n: 0 };
+    }
+    b.stripe.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 3), 3);
+    b.stripe.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    this.scene.add(b.body, b.stripe);
+    this.kinds.set(id, b);
+    return b;
   }
 
   /**
-   * Place one shell. `dx/dy/dz` is where she has come from since the last
-   * snapshot -- the line she is flying, not a velocity in any unit.
+   * Place shell `n`, counting up from nought each frame. `dx/dy/dz` is where she
+   * has come from since the last snapshot -- the line she is flying, not a
+   * velocity in any unit; `nation` whose gun fired it.
    */
-  set(n, x, y, z, dx, dy, dz, caliber, kind = 'ap') {
+  set(n, x, y, z, dx, dy, dz, caliber, kind = 'ap', nation = null) {
+    if (n === 0) for (const b of this.kinds.values()) b.n = 0;
     if (n >= this.max) return n;
+    const b = this.batch(shellRound(kind, nation));
     const len = shellLength(caliber);
     const d = this.dummy;
     d.position.set(x, y, z);
@@ -169,41 +184,35 @@ export class Shells {
       this.dir.normalize();
       this.quat.setFromUnitVectors(this.fwd, this.dir);
       d.quaternion.copy(this.quat);
-    } else {
-      this.dir.set(0, 0, 1);
-      d.quaternion.identity();
-    }
+    } else d.quaternion.identity();
     // The model's own proportions, a shade fuller so a round far off still
     // reads as a round.
-    d.scale.set(len * 1.2, len * 1.2, len);
+    d.scale.set(len * 1.1, len * 1.1, len);
     d.updateMatrix();
-    this.mesh.setMatrixAt(n, d.matrix);
-    this.stripe.setMatrixAt(n, d.matrix);
-    this.stripe.setColorAt(n, stripeColour(kind));
+    b.body.setMatrixAt(b.n, d.matrix);
+    b.stripe.setMatrixAt(b.n, d.matrix);
+    b.stripe.setColorAt(b.n, stripeColour(kind));
+    b.n++;
     return n + 1;
   }
 
-  /** Park every instance from `from` on out of sight. */
-  /**
-   * Nothing beyond `from` is in the air. Stop drawing it.
-   *
-   * An instanced batch draws every instance it is told it has, whatever the
-   * matrix says -- so a pool built for five hundred rounds drew five hundred
-   * of them on a frame with two shells up, four hundred and ninety-eight of
-   * them parked twenty kilometres under the sea where nothing could cull them.
-   * `count` is the batch's own word for how many are real.
-   */
+  /** `from` shells are in the air this frame and no more: what is not is not drawn. */
   hideFrom(from) {
-    this.mesh.count = from;
-    this.stripe.count = from;
-    this.mesh.visible = from > 0;
-    this.stripe.visible = from > 0;
+    for (const b of this.kinds.values()) {
+      if (!from) b.n = 0;
+      for (const m of [b.body, b.stripe]) { m.count = b.n; m.visible = b.n > 0; }
+    }
   }
 
   flush() {
-    const n = this.mesh.count;
-    if (!n) return;
-    for (const at of [this.mesh.instanceMatrix, this.stripe.instanceMatrix, this.stripe.instanceColor]) sendUsed(at, n);
+    for (const b of this.kinds.values()) {
+      if (b.n) for (const at of [b.body.instanceMatrix, b.stripe.instanceMatrix, b.stripe.instanceColor]) sendUsed(at, b.n);
+    }
+  }
+
+  dispose() {
+    for (const b of this.kinds.values()) for (const m of [b.body, b.stripe]) { this.scene.remove(m); m.dispose(); }
+    this.kinds.clear();
   }
 }
 
@@ -430,16 +439,6 @@ export class Flak {
 
 // ---------------------------------------------------------------- the bombs --
 
-/**
- * A bomb: the game's bomb, off the owner's model of one (see bombModel.js).
- *
- * Built pointing down +Z, one long and 0.27 across its body, so an instance
- * can be scaled and laid along the line it is falling on.
- */
-export function bombGeometry() {
-  return bombModelGeometry(1, 0.27);
-}
-
 // Gravity, and how hard the air holds a bomb back.
 //
 // A thousand-pound bomb has a terminal velocity somewhere around three hundred
@@ -541,11 +540,6 @@ export class Bombs {
     // Bombs that are the simulation's own bodies -- a heavy's stick -- placed
     // each frame by whoever is reading them off the wire. See `carry`.
     this.carried = [];
-    this.mat = new THREE.MeshLambertMaterial({ color: 0x3c4149 });
-    this.mesh = new THREE.InstancedMesh(bombGeometry(), this.mat, max);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
-    scene.add(this.mesh);
     this.scene = scene;
     // A type whose own weapon is modelled drops that: the same geometry that
     // hung in her bay, rather than a generic one of a different size.
@@ -556,13 +550,13 @@ export class Bombs {
     this.aim = new THREE.Quaternion();
     this.fwd = new THREE.Vector3(0, 0, 1);
     this.eye = new THREE.Vector3();
-    this.park(0);
   }
 
   /** Drop this geometry and material for a type's bombs: see `drop`'s `shape`. */
   shape(key, geo, mat) {
     if (this.shapes.has(key)) return;
     const mesh = new THREE.InstancedMesh(geo, mat, this.max);
+    if (geo.userData.cuts) cutBySight(mesh);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
     mesh.count = 0;
@@ -571,10 +565,12 @@ export class Bombs {
     this.shapes.set(key, { mesh, n: 0 });
   }
 
-  park(from) {
-    this.mesh.count = from;
-    this.mesh.visible = from > 0;
-    if (from > 0) sendUsed(this.mesh.instanceMatrix, from);
+  /** The batch a bomb is drawn in: a type's own shape (`shape`), else one of ordnanceKit's rounds; null if neither is in. */
+  batch(shape, round) {
+    if (shape && this.shapes.has(shape)) return this.shapes.get(shape);
+    const id = roundOf(round) ? round : 'us500', key = `round ${id}`;
+    if (!this.shapes.has(key) && roundOf(id)) this.shape(key, roundJoined(id), paintOf(id));
+    return this.shapes.get(key) || null;
   }
 
   /**
@@ -583,7 +579,7 @@ export class Bombs {
    *
    * `rel`, when it is given, is the release itself: `p` where the bomb was on
    * her rack, `v` the aeroplane's velocity, `q` the way the bomb was lying,
-   * `len` and `r` its size and `shape` the key of a type's own bomb, and
+   * `shape` the key of a type's own bomb or `round` the name of one, and
    * `land`, if it is something other than a bomb -- a torpedo -- what to do
    * when it reaches the sea instead of a bomb's burst or column of water;
    * `quiet` a bomb that bursts but leaves the ship to the one beside it.
@@ -593,7 +589,7 @@ export class Bombs {
    * A null `tx` lets it fall where it falls, with nothing steering it to a
    * point: the second fish of a flight goes in off its own machine.
    */
-  drop(x, y, z, tx, tz, hit, effects, size = 1.8, speed = 108, rel = null, way = null) {
+  drop(x, y, z, tx, tz, hit, effects, speed = 108, rel = null, way = null) {
     if (this.live.length >= this.max) return;
     // Where it is landing on her, if that is known (`way.on`), else about her deck.
     const spot = way && way.on ? way.on() : null;
@@ -601,12 +597,11 @@ export class Bombs {
     const b = {
       x, y: Math.max(40, y), z, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0, on: (way && way.on) || null,
       x1: tx, z1: tz, y1, t: 0, fall: 0, hit, effects,
-      len: size, r: size * 0.11, shape: null, q: null, settle: 0, land: null,
+      round: (rel && rel.round) || (way && way.round) || null, shape: null, q: null, settle: 0, land: null,
     };
     if (rel) {
       b.x = rel.p.x; b.y = rel.p.y; b.z = rel.p.z;
       b.vx = rel.v.x; b.vy = rel.v.y; b.vz = rel.v.z;
-      b.len = rel.len || b.len; b.r = rel.r || b.r;
       b.shape = rel.shape && this.shapes.has(rel.shape) ? rel.shape : null;
       b.q = rel.q ? rel.q.clone() : null;
       b.land = rel.land || null;
@@ -652,27 +647,24 @@ export class Bombs {
 
   /**
    * The bombs the simulation is flying itself, this frame: each `{x, y, z,
-   * dx, dy, dz, len, r}`, the line it is falling along and its size. They are
+   * dx, dy, dz, round}`, the line it is falling along and which bomb it is. They are
    * drawn with the rest, at the same scale, so a heavy's stick is the same
    * kind of object as a dive bomber's bomb.
    */
   carry(list) { this.carried = list || []; }
 
-  place(mesh, n, x, y, z, q, len, r, real) {
+  place(b, x, y, z, q) {
+    if (!b || b.n >= this.max) return;
     const d = this.dummy;
     d.position.set(x, y, z);
     d.quaternion.copy(q);
-    const k = bombScale(this.eye.distanceTo(d.position));
-    // The generic body is one long; a type's own is already her size.
-    if (real) d.scale.setScalar(k);
-    else d.scale.set(k * r / 0.27, k * r / 0.27, k * len);
+    d.scale.setScalar(bombScale(this.eye.distanceTo(d.position)));
     d.updateMatrix();
-    mesh.setMatrixAt(n, d.matrix);
+    b.mesh.setMatrixAt(b.n++, d.matrix);
   }
 
   update(dt, camera = null) {
     if (camera) this.eye.setFromMatrixPosition(camera.matrixWorld);
-    let n = 0;
     for (const sh of this.shapes.values()) sh.n = 0;
     const STEP = 1 / 120;
     for (let i = this.live.length - 1; i >= 0; i--) {
@@ -724,26 +716,14 @@ export class Bombs {
         b.settle = Math.min(1, b.settle + dt * 1.6);
         this.quat.copy(b.q).slerp(this.aim, b.settle * b.settle);
       } else this.quat.copy(this.aim);
-      const sh = b.shape ? this.shapes.get(b.shape) : null;
-      if (sh) {
-        if (sh.n < this.max) this.place(sh.mesh, sh.n++, b.x, b.y, b.z, this.quat, b.len, b.r, true);
-      } else if (n < this.max) this.place(this.mesh, n++, b.x, b.y, b.z, this.quat, b.len, b.r, false);
+      this.place(this.batch(b.shape, b.round), b.x, b.y, b.z, this.quat);
     }
     for (const c of this.carried) {
       this.dir.set(c.dx, c.dy, c.dz);
       if (this.dir.lengthSq() > 1e-6) this.quat.setFromUnitVectors(this.fwd, this.dir.normalize());
       else this.quat.identity();
-      // A type's own weapon, where it has one: the atomic bomb is drawn as
-      // the bomb that hung in the bay, not as a generic body five feet across.
-      const sh = c.shape ? this.shapes.get(c.shape) : null;
-      if (sh) {
-        if (sh.n < this.max) this.place(sh.mesh, sh.n++, c.x, c.y, c.z, this.quat, c.len, c.r, true);
-        continue;
-      }
-      if (n >= this.max) break;
-      this.place(this.mesh, n++, c.x, c.y, c.z, this.quat, c.len, c.r, false);
+      this.place(this.batch(c.shape, c.round), c.x, c.y, c.z, this.quat);
     }
-    this.park(n);
     for (const sh of this.shapes.values()) {
       sh.mesh.count = sh.n;
       sh.mesh.visible = sh.n > 0;

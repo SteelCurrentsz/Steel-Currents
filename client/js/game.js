@@ -1,6 +1,7 @@
 // The battle client: prediction for your own hull, interpolation for everyone
 // else, camera rig, effects and the loop that ties them together.
 
+import { GUN_PARTS, GUN_PART_NAMES, gunReport } from '../../shared/gunparts.js';
 import * as THREE from '../../vendor/three.module.js';
 import { findSeats, holeSeats } from './render/fireseats.js';
 import { BattleScene } from './render/scene.js';
@@ -36,7 +37,7 @@ import { Gore } from './render/airman.js';
 // Scratch for the camera aboard a heavy.
 const CABIN_E = new THREE.Euler();
 const CABIN_Q = new THREE.Quaternion();
-import { b29Ready, b29Geometries, b29Materials } from './render/b29Model.js';
+import { bombOf } from './render/bombModel.js';
 import { BOMBERS } from '../../shared/bombers.js';
 import { GUNSHIP_ARC } from '../../shared/sim.js';
 import { audio } from './audio.js';
@@ -873,6 +874,17 @@ function tankBroke(br) {
     ammoL: 'Ammunition hit', ammoR: 'Ammunition hit',
   };
   return [...new Set(br.map((k) => (men[k] ? `${men[k]} killed` : parts[k] || k)))].join(' · ');
+}
+
+/** A part of a gun ashore, as her crew call it. */
+function gunPartName(id, k) {
+  const n = GUN_PART_NAMES[GUN_PARTS[id]?.[k]] || 'gun';
+  return n[0].toUpperCase() + n.slice(1);
+}
+/** The worst of what a hit on her broke, or null. */
+function gunSaid(id, br) {
+  const bad = (br || []).filter(([, l]) => l >= 2).sort((a, b) => b[1] - a[1])[0];
+  return bad ? `${gunPartName(id, bad[0])} ${bad[1] === 3 ? 'wrecked' : 'hit'}` : null;
 }
 
 /** What a tank's own crew report about it, off the snapshot's `td` (see tankReport in protocol.js). */
@@ -4237,7 +4249,10 @@ export class Battle {
           // A coast gun: out of the muzzles of its model, which run back.
           const shore = !lit && ev.battery ? this.scene.batteryViews.get(ev.battery) : null;
           if (shore && shore.guns?.length && !(this.commandBat?.tank && ev.battery === this.commandBat.id)) {
-            for (const gun of shore.guns) {
+            for (let gi = 0; gi < shore.guns.length; gi++) {
+              const gun = shore.guns[gi];
+              // Shot off, or split: that one says nothing any more.
+              if (gun.dead || (ev.br && !ev.br[gi])) continue;
               const bore = gun.mouth || gun.node;
               bore.updateWorldMatrix(true, false);
               const p = new THREE.Vector3(0, 0, gun.muzzleZ).applyMatrix4(bore.matrixWorld);
@@ -4880,8 +4895,37 @@ export class Battle {
           this.scene.removeBatteryView(ev.id);
           fx.debris(ev.x, ev.y + 4, ev.z, 14);
           break;
+        case 'gunHit': {
+          const id = this.scene.batteryViews.get(ev.id)?.batteryId || (this.snapshots[this.snapshots.length - 1]?.batteries || []).find((q) => q.i === ev.id)?.b;
+          if (id) this.scene.gunBlow(ev, id);
+          const V = this.scene.batteryViews.get(ev.id);
+          if (V?.wreck && ev.cal >= 30) {
+            const { p } = V.wreck.place(ev.s || 0, ev.at);
+            // Bits of her, not a cloud: more the harder she was hurt.
+            fx.wreckage(p.x, p.y + 0.4, p.z, Math.min(26, 5 + (ev.br?.length || 0) * 5), { speed: 24, size: Math.min(1, 0.35 + ev.cal / 500), up: 0.8 });
+          }
+          if (this.commandBat && ev.id === this.commandBat.id && ev.cal >= 30) {
+            this.shake = Math.max(this.shake, 0.5);
+            const said = gunSaid(this.commandBat.b, ev.br);
+            if (said) this.hud.ribbon(said, 'miss');
+          }
+          break;
+        }
+        case 'gunAmmo': {
+          const V = this.scene.batteryViews.get(ev.id);
+          if (V?.wreck) V.wreck.burn = Math.max(V.wreck.burn, 45);
+          fx.magazine(ev.x, ev.y + 0.5, ev.z, Math.min(0.5, 0.12 + ev.cal / 1500));
+          fx.wreckage(ev.x, ev.y + 1, ev.z, 18, { speed: 34, size: 0.6, up: 1 });
+          audio.explosion(2, { x: ev.x, y: ev.y, z: ev.z });
+          if (this.commandBat && ev.id === this.commandBat.id) this.hud.ribbon('Ready ammunition gone up', 'miss');
+          break;
+        }
+        case 'gunMended':
+          if (this.commandBat && ev.id === this.commandBat.id) this.hud.ribbon(`${gunPartName(this.commandBat.b, ev.p)} back in action`);
+          break;
         case 'batterySilenced':
-          fx.explosion(ev.x, (ev.y || 0) + 6, ev.z, 1.6);
+          fx.explosion(ev.x, (ev.y || 0) + 3, ev.z, 1.6);
+          if (this.scene.batteryViews.get(ev.id)?.wreck) this.scene.batteryViews.get(ev.id).wreck.burn = 70;
           audio.explosion(1.6, { x: ev.x, y: (ev.y || 0) + 6, z: ev.z });
           break;
         case 'tankBrewUp':
@@ -5631,7 +5675,7 @@ export class Battle {
             const from = (this.planesNow || []).find((q) => q.i === ev.i);
             const y = from ? this.planeHeight(from) : rel.p.y;
             this.scene.bombs.drop(rel.p.x, y, rel.p.z, k === 0 ? ev.x : null, k === 0 ? ev.z : null,
-              false, fx, 1.8, 108, rel);
+              false, fx, 108, rel);
             shown++;
           }
           if (shown) break;
@@ -5773,14 +5817,14 @@ export class Battle {
           // it land on, wherever she has got to by then; and in the battle's
           // own time, so what it does to her is seen as it lands.
           const spot = ev.hit && Number.isFinite(ev.by) ? { lx: ev.bx, ly: ev.by, lz: ev.bz } : null;
-          const way = { T: ev.T, on: spot ? () => this.pointOn(ev.victim, spot) : null };
-          this.scene.bombs.drop(ev.x, y, ev.z, ev.tx, ev.tz, !!ev.hit, fx, 1.8, 108, rel, way);
+          const way = { T: ev.T, round: this.bombOfPlane(ev.i), on: spot ? () => this.pointOn(ev.victim, spot) : null };
+          this.scene.bombs.drop(ev.x, y, ev.z, ev.tx, ev.tz, !!ev.hit, fx, 108, rel, way);
           // A Stuka's wing bombs go with it, and come down either side of it
           // -- bursting on her if the big one does, alongside if it does not.
           // The simulation's one bomb is the whole of the damage.
           for (const x of (rel && rel.extra) || []) {
             const ox = x.p.x - rel.p.x, oz = x.p.z - rel.p.z;
-            this.scene.bombs.drop(ev.x, y, ev.z, ev.tx + ox, ev.tz + oz, !!ev.hit, fx, 1.4, 108,
+            this.scene.bombs.drop(ev.x, y, ev.z, ev.tx + ox, ev.tz + oz, !!ev.hit, fx, 108,
               { ...x, quiet: true });
           }
           break;
@@ -8033,7 +8077,7 @@ export class Battle {
     if (!g) return;
     const b = BATTERIES[g.b] || {};
     this.commandBat = {
-      id: g.i, mortar: !!b.mortar, name: b.name || 'Battery', since: performance.now(), lastPinTap: 0,
+      id: g.i, b: g.b, mortar: !!b.mortar, name: b.name || 'Battery', since: performance.now(), lastPinTap: 0,
       // What the sight last laid it on, and when, so the aim goes to the
       // battle service as it changes and no oftener. See layFromSight.
       sent: null, sentAt: 0, held: false,
@@ -8380,6 +8424,7 @@ export class Battle {
         : `${Math.round(Math.abs(g.sp || 0) * 3.6)} km/h${(g.sp || 0) < -0.1 ? ' astern' : ''}`);
       parts.push(...tankState(g.td, g.fi, c.crew || 5));
     }
+    else parts.push(...gunReport(g.b, g.gd));
     if (g.cd > 0) parts.push(`Loading ${Math.ceil(g.cd)} s`);
     else parts.push('Loaded');
     const yd = (x, z) => Math.round(Math.hypot(x - g.x, z - g.z) / 0.9144 / 50) * 50;
@@ -9959,18 +10004,10 @@ export class Battle {
     }));
   }
 
-  /**
-   * The atomic bomb's own shape, handed to the bomb batch the first time one
-   * is in the air: the weapon off the B-29's model. Null until her model is
-   * in, when it falls as a generic body of its size.
-   */
-  atomicShape() {
-    if (this.atomicShaped) return 'atomic';
-    if (!b29Ready()) return null;
-    const g = b29Geometries();
-    this.scene.bombs.shape('atomic', g.bomb, b29Materials().bomb);
-    this.atomicShaped = true;
-    return 'atomic';
+  /** Which bomb an aeroplane of the battle drops, by her id. */
+  bombOfPlane(id, snap = null) {
+    const bm = snap && (snap.bombers || []).find((q) => q.i === id);
+    return bombOf(bm ? bm.k : this.planeDrawn.get(id)?.kind);
   }
 
   /** Keep where each machine of a flight was just drawn; see `releaseOf`. */
@@ -11741,6 +11778,7 @@ export class Battle {
         }
         if (home) view.fired = -1;
       }
+      this.scene.stepGun(view, g.i, dt, g.gd, !!g.al);
       // A launcher's rails come up for a ripple and go down again to be
       // loaded; and the rockets on
       // the rails are the ones the simulation says are still there.
@@ -11806,6 +11844,10 @@ export class Battle {
     if (impacts && impacts.size && Number.isFinite(nowST)) {
       for (const [id, q] of impacts) if (q.st < nowST - 3) impacts.delete(id);
     }
+    // Whose each round is: a navy's shells are painted as that navy painted them.
+    const nations = new Map();
+    for (const q of a.ships || []) nations.set(q.i, SHIP_CLASSES[q.c]?.nation);
+    for (const q of a.batteries || []) nations.set(q.i, q.b === 'drum' || q.b === 'townsley' ? 'usa' : 'ger');
     for (const sh of a.shells) try {
       const prev = b ? b.shells.find((x) => x.i === sh.i) : null;
       let x = prev ? lerp(sh.x, prev.x, t) : sh.x;
@@ -11836,17 +11878,16 @@ export class Battle {
       if (sh.nk) {
         // The atomic bomb, as the bomb it is: the shape that hung in her bay,
         // nosing over from level as it falls.
-        bombsNow.push({ x, y, z, dx, dy, dz, len: 3.25, r: 0.76, shape: this.atomicShape() });
+        bombsNow.push({ x, y, z, dx, dy, dz, round: 'fatman' });
       } else if (sh.bm && !sh.rk) {
         if (flownShift && sh.bm === this.flight.id) {
           const k = clamp(1 - (flownShift.top - y) / 150, 0, 1);
           x += flownShift.x * k; y += flownShift.y * k; z += flownShift.z * k;
         }
-        const lb = Math.max(250, (sh.c - 180) / 0.10);
-        bombsNow.push({ x, y, z, dx, dy, dz, len: Math.min(3.2, 1.1 + lb * 0.0006), r: Math.min(0.5, 0.12 + lb * 0.00008) });
+        bombsNow.push({ x, y, z, dx, dy, dz, round: this.bombOfPlane(sh.bm, a) });
       } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh),
         sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
-      else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap');
+      else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap', nations.get(sh.o));
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
     } catch (e) { this.fault('a shell', e); }
     this.scene.bombs.carry(bombsNow);

@@ -229,7 +229,8 @@ function sandbagArc(g, o) {
  */
 function buildFlak88(g, b) {
   const bore = b.caliber / 1000;
-  const { turn, gun } = buildFlak37(g, 0.45);
+  const { turn, arm, gun } = buildFlak37(g, 0.45);
+  gun.arm = arm;
   turn.rotation.y = 0.34;
   g.add(trains(g, turn));
   g.userData.guns.push(gun);
@@ -317,7 +318,7 @@ function standUp(g, id, { train = 0 } = {}) {
       run.add(gun);
     }
     const box_ = gun.children[0].geometry.boundingBox;
-    g.userData.guns.push({ node: run, mouth, muzzleZ: box_.max.z, bore, stroke: spec.stroke });
+    g.userData.guns.push({ node: run, mouth, arm, muzzleZ: box_.max.z, bore, stroke: spec.stroke });
   }
   return node;
 }

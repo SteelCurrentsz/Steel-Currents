@@ -105,7 +105,7 @@ pennsylvania 19.0 22.6 c
 nevada 18.7 19 c
 texas 17.8 29.5 c
 desmoines 14.2 26.4 c
-baltimore 15.0 26.6 c
+baltimore 14.8 24.4 c
 indianapolis 17.4 32.3 c
 wichita 14.8 23.7 c
 neworleans 15.1 29.5 c
@@ -120,7 +120,7 @@ victory 11.6 6.9 c
 liberty 8.1 5.4 c
 brooklyn 15.2 25.8 c
 ticonderoga 15.4 26.2 c
-atlanta 13.0 27.8 c
+atlanta 12.13 27.2 c
 burke 17.0 26 c
 fletcher 8.7 24.4 c
 evarts 8.9 20.6 c

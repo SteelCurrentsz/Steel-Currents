@@ -13,6 +13,7 @@
 // is not being shown.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { cutBySight } from './ordnanceKit.js';
 import { sendUsed } from './sent.js';
 import { heavyBomber, heavyIsReady } from './planekit.js';
 import {
@@ -125,9 +126,14 @@ export class Heavies {
         const at = new THREE.Vector3().setFromMatrixPosition(node.matrixWorld);
         const rot = new THREE.Quaternion().setFromRotationMatrix(node.matrixWorld);
         const base = new THREE.Matrix4().copy(node.matrixWorld).invert();
-        const { geo: tg, mats: tm } = weld(node, base);
+        // A bomb or a missile keeps its cuts for near and far; anything else is welded.
+        const all = [];
+        node.traverse((o) => { if (o.isMesh) all.push(o); });
+        const round = all.length === 1 && all[0].geometry.userData.cuts && all[0].matrixWorld.equals(node.matrixWorld) ? all[0] : null;
+        const { geo: tg, mats: tm } = round ? { geo: round.geometry, mats: round.material } : weld(node, base);
         node.parent.remove(node);
         const mesh = new THREE.InstancedMesh(tg, tm, this.max);
+        if (round) cutBySight(mesh);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;
         mesh.count = 0;

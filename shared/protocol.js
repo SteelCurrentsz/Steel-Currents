@@ -1,6 +1,7 @@
 // Wire format. Snapshots are fog-of-war filtered per team: you only ever
 // receive the enemies your side can actually see.
 
+import { gunWire } from './gunparts.js';
 import { soldierWire, barracksWire, squadWire } from './infantry.js';
 import { getClass } from './ships.js';
 import { compartmentsOf } from './bulkheads.js';
@@ -915,6 +916,8 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
     h: r3(b.heading), a: r3(b.angle),
     hp: Math.round(b.hp), mx: b.maxHp,
     al: b.alive ? 1 : 0,
+    // What is broken in her, a figure a part (gunparts.js): anybody can see that.
+    gd: gunWire(b),
     // A rocket launcher's rails: how many rockets are on them, and whether a
     // ripple is winding up (1) or going (2) -- which is what raises the rails
     // and drops the cab shutters on the model.

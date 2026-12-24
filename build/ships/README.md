@@ -14,6 +14,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `fletcher_lines.py`, `fletcher.py` | USS Fletcher: her lines, and everything that stands on them |
 | `neworleans_lines.py`, `neworleans.py` | USS New Orleans, the same |
 | `pensacola_lines.py`, `pensacola.py` | USS Pensacola, the same |
+| `baltimore_lines.py`, `baltimore.py` | USS Baltimore, the same |
+| `atlanta_lines.py`, `atlanta.py` | USS Atlanta, the same |
 | `sheet.py` | writes a ship's mountings onto her datasheet off the seats she is modelled with, and the arcs measured there |
 | `run.py` | builds a ship and writes her `.glb`; draws her, or one mounting alone |
 | `prepare.mjs` | cuts a ship for the game (called by `build/prepare-<ship>-hull.mjs`) |
@@ -91,3 +93,44 @@ sponsons. *Worked out*: the Oerlikons, put where the plan has her half-inch guns
 between the outlines; her deck fittings' exact places; her rigging. Her number is painted on, 24.
 
 428,000 faces with her mountings.
+
+## USS Baltimore
+
+As she left Mare Island in October 1944: three triple 8-inch, twelve 5-inch/38 in six twins,
+twelve quadruple Bofors, twenty-four Oerlikons, the SK's bedspring over her foretop, two
+catapults on her quarterdeck and the pair of cranes at her square stern.
+
+*Measured* off the Navy's Booklets of General Plans for her own self (CA-68, 1943: her
+bridges, hold and inner bottom) and for her sister Saint Paul (CA-73, the same yard: the
+profiles, decks and cross sections, without what was changed after the war), in frames of
+four feet and feet over the base line: the hull (nine cross sections, the outlines of her
+decks and platforms, both ends), every deck, bridge and house, the funnels, masts and
+directors, the seats of the guns, the hangar's hatch, crane, shafts, struts and rudder.
+*Off photographs of her own* (April, June and September 1943, October 1944): the light guns'
+towers and tubs, the drums and screens of her bridge, the Mk 34 and Mk 37 directors with
+their radars, the quad on her forecastle, the cranes' holed plates, the turrets' faces.
+*Worked out*: the Oerlikons' exact places, where the tubs in the photographs leave room for
+them; her after radar dish; her deck fittings; her rigging. Her number is painted on, 68.
+
+519,000 faces with her mountings; the model she replaces was as heavy.
+
+## USS Atlanta
+
+As she lay in the South Pacific in October 1942, three weeks before she was lost: sixteen
+5-inch/38 in eight twin mounts, two quadruple banks of 21-inch tubes, four quadruple
+1.1-inch and eight Oerlikons, a Mk 4 radar on each of her directors.
+
+*Measured* off the Navy's Booklet of General Plans for her class (Reno, CL-96, 1946: the
+outboard profile, the superstructure deck, the levels over it and the bridges), in frames of
+four feet and feet over the base line: her sheer, both her ends, her keel, skeg, shafts and
+rudder, every deck, house, funnel, mast, director and the seats of her centreline guns.
+*Off photographs* of her own (her launch, September 1941; trials, November 1941; May and
+October 1942) and of her sisters Juneau, San Juan and San Diego: her waist mounts, her tubes,
+the round windows of her pilothouse on one curve with the house under it, the 1.1-inch tubs,
+the boat crane stowed against her fore funnel, floats, the caps of her funnels, her yards.
+*Worked out*: her cross sections. The booklet has none, so the body is drawn through her
+beam, the breadth her houses and passages need and the shape in the launching photograph,
+and comes to 8,700 tons at 20 feet; the Oerlikons' places; her deck fittings; her rigging.
+Her number is painted on, 51.
+
+381,000 faces with her mountings.

@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>ordnance</title>
+<!-- The shells, bombs and missiles, as the game draws them (static server on :8765):
+     ?ids=us_ap,us_he  or  ?group=ww2 ; &yaw=&pitch=&gap=&cut=0|1|2&light=day|dusk&size=   window.__done when it is drawn. -->
+<style>body{margin:0;background:#8fa2ae}canvas{display:block}</style>
+<script type="module">
+import * as THREE from '../vendor/three.module.js';
+import * as K from '../client/js/render/ordnanceKit.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+await K.loadOrdnance();
+const ids = q.get('ids') ? q.get('ids').split(',') : K.roundIds(q.get('group') || 'shell');
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(q.get('light') === 'dusk' ? 0x59606c : 0x8fa2ae);
+s.add(new THREE.HemisphereLight(0xcfe0ee, 0x4a5a60, 1.5)); const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(5, 8, 6); s.add(sun);
+const cam = new THREE.PerspectiveCamera(20, innerWidth / innerHeight, 0.1, 500), cols = num('cols', 2), yaw = num('yaw', 62) * Math.PI / 180, pitch = num('pitch', 14) * Math.PI / 180;
+const L = Math.max(...ids.map((i) => K.roundOf(i).len)), rows = Math.ceil(ids.length / cols), gx = L * 1.08, gy = num('gap', 0.32) * L;
+ids.forEach((id, i) => { const g = K.roundNode(id, { size: q.has('same') ? L / K.roundOf(id).len : 1 }); if (q.has('cut')) g.traverse((o) => { if (o.isMesh) { o.onBeforeRender = () => {}; o.geometry.setDrawRange(...o.geometry.userData.cuts[num('cut', 0)]); } }); const h = K.roundOf(id).hinge; if (h !== undefined) g.children.forEach((c, j) => { if (Object.keys(K.roundOf(id).parts)[j].startsWith('wing')) c.position.z = K.roundOf(id).len / 2 - h; }); const t = new THREE.Group(); t.add(g); g.rotation.set(0, yaw, 0); t.rotation.x = pitch; t.position.set(((i % cols) - (cols - 1) / 2) * gx, -(Math.floor(i / cols) - (rows - 1) / 2) * gy, 0); s.add(t); });
+const wide = cols * gx * 1.02, high = rows * gy * 1.05, f = Math.tan(10 * Math.PI / 180) * 2; cam.position.z = Math.max(high / f, wide / f / cam.aspect) / num('zoom', 1); cam.position.x = num('x', 0); cam.position.y = num('y', 0);
+await Promise.all(['shell', 'ww2', 'us', 'fr', 'ru'].map((g) => K.pictured(g)));
+r.render(s, cam); window.__info = r.info.render.triangles; window.__done = 1;
+</script>

@@ -6,6 +6,9 @@ import { Ocean, OCEAN_PRESETS, WAVES } from './ocean.js';
 import { windAt } from '../../../shared/sea.js';
 import { Weather } from './weather.js';
 import { buildShip, shipReady } from './ships.js';
+import { GunWreck } from './gunwreck.js';
+import { GUN_PARTS, partMiddle } from '../../../shared/gunparts.js';
+import { BATTERIES } from '../../../shared/batteries.js';
 import { buildBattery } from './battery.js';
 import { batteryReady, loadBatteries, releaseBatteries } from './batteryModel.js';
 import { Effects } from './effects.js';
@@ -3465,7 +3468,8 @@ export class BattleScene {
     this.flames.effects = this.effects;
     // The town and the sea walls, if the battle has them. See works.js.
     this.worksView = world.works
-      ? new WorksView(this.scene, world, { effects: this.effects, flames: this.flames, time: this.time })
+      ? new WorksView(this.scene, world, { effects: this.effects, flames: this.flames, flora: this.flora, time: this.time,
+        grade: q.particles < 1 || q.oceanLite ? 'lite' : q.particles > 1.5 ? 'deep' : 'mid', wet: wx.fall === 'rain' ? 1 : 0, snow: wx.fall === 'snow' ? 1 : 0 })
       : null;
     // What a searchlight's beam has to light in the air: next to nothing on
     // a clear night, a great deal in rain, and a solid bar of light in fog.
@@ -4026,8 +4030,70 @@ export class BattleScene {
    */
   magazineBurst() {}
 
+  /**
+   * What has been done to a gun ashore, put on her (see gunwreck.js): a blow
+   * the battle has just told of, or, for one only now drawn, all she has had.
+   */
+  gunBlow(ev, batteryId) {
+    const logs = this.gunLogs ||= new Map();
+    let log = logs.get(ev.id);
+    if (!log) logs.set(ev.id, log = []);
+    ev.parts = GUN_PARTS[batteryId];
+    if (!ev.parts) return;
+    // Rifle fire only marks her paint, and enough of it is enough.
+    if (ev.cal >= 30 || log.length < 60) log.push(ev);
+    if (log.length > 90) log.splice(log.findIndex((q) => q.cal < 30) >= 0 ? log.findIndex((q) => q.cal < 30) : 0, 1);
+    const v = this.batteryViews.get(ev.id);
+    if (v && !v.pending && !v.tank) this.gunWreck(v, ev.id, false).hit(ev);
+  }
+
+  /** The keeper of her damage, made when there is some; and what she had before she was drawn put on her. */
+  gunWreck(v, id, past = true) {
+    if (!v.wreck) {
+      v.wreck = new GunWreck(v, {
+        scene: this.scene,
+        // Her pit's own floor, and the ground past it.
+        floor: (x, z) => (Math.hypot(x - v.group.position.x, z - v.group.position.z) < v.foot + 2
+          ? v.group.position.y + 0.05 : Math.max(0, drawnGround(this.world, x, z))),
+      });
+      const log = this.gunLogs?.get(id) || [];
+      for (const ev of past ? log : log.slice(0, -1)) v.wreck.hit(ev, true);
+    }
+    return v.wreck;
+  }
+
+  /** Her damage a frame on. `gd` is what the battle says is broken in her, `al` whether she still fights. */
+  stepGun(v, id, dt, gd, al) {
+    if (v.pending || v.tank) return;
+    if (!v.wreck) {
+      if (!gd && al) return;
+      // Hurt before anybody here was watching: something like what did it.
+      if (!this.gunLogs?.get(id)?.length && gd) {
+        const parts = GUN_PARTS[v.batteryId];
+        const log = [];
+        for (let i = 0; i < parts.length; i++) {
+          const l = +gd[i] || 0, m = partMiddle(v.batteryId, i, 0);
+          if (l < 2 || !m || /crew|ammo/.test(parts[i])) continue;
+          log.push({ id, s: 0, at: m, w: [0.5, -0.5, -0.7], on: i, cal: Math.min(203, BATTERIES[v.batteryId].caliber), th: 1, br: [[i, l]], parts });
+        }
+        (this.gunLogs ||= new Map()).set(id, log);
+      }
+      this.gunWreck(v, id);
+      if (!al) v.wreck.finish(true);
+    }
+    if (!al) v.wreck.finish();
+    // Her ready charges, paint and rubber burning a while after she is hard hit.
+    if (v.wreck.burn > 0) {
+      v.wreck.burn -= dt;
+      const { p } = v.wreck.place(0, [0, 0.4, -0.12 * Math.min(12, v.span)]);
+      this.flames.at(`gun:${id}`, p.x, p.y, p.z, Math.min(0.8, 0.15 + v.wreck.burn / 40), Math.min(6, 2.2 + v.span * 0.12));
+    }
+    v.wreck.update(dt, this.spare ? Math.min(4, Math.max(1.2, this.spare)) : 2);
+  }
+
   removeBatteryView(id) {
     const v = this.batteryViews.get(id);
+    v?.wreck?.dispose();
     if (v) { this.scene.remove(v.group); v.roll?.dispose(); this.batteryViews.delete(id); }
   }
 
@@ -4466,6 +4532,7 @@ export class BattleScene {
     this.shipViews.clear();
     this.parked?.clear();
     this.damageLogs?.clear();
+    this.gunLogs?.clear();
     letGoGrids();
     if (this.renderer.renderLists) this.renderer.renderLists.dispose();
     queueMicrotask(() => this.letGo());

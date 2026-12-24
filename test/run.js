@@ -355,8 +355,12 @@ import { seaSample as sampleSea, waveTerms as seaTerms } from '../shared/sea.js'
 import { Battle, airArsenal, poseBetween, recoilKick, blastScale, floatBetween, standInTown } from '../client/js/game.js';
 import { readSettings } from '../client/js/settings.js';
 import { ordnanceSheet } from '../client/js/battery.js';
-import { shellLength, bombGeometry, bombAim, bombStep } from '../client/js/render/ordnance.js';
-import { BOMB_MODEL } from '../client/js/render/bombModel.data.js';
+import { shellLength, bombAim, bombStep } from '../client/js/render/ordnance.js';
+import { bombOf, bombMesh } from '../client/js/render/bombModel.js';
+import { roundOf, roundIds, roundGeometry, roundJoined } from '../client/js/render/ordnanceKit.js';
+import { Shells, shellRound } from '../client/js/render/ordnance.js';
+import { MISSILE_SHAPES, buildMissile, hungMissile } from '../client/js/render/missiles.js';
+import { HungStores } from '../client/js/render/airStores.js';
 import {
   weld, flightModels, typeOf, Flights, gunsOf, storeOf, rearGunOf,
 } from '../client/js/render/planes.js';
@@ -1549,7 +1553,7 @@ check('a layer standing at a Baltimore gun looks out over it, round its arc and 
   }
 });
 
-check('the Baltimore carries the guns her model gives her in 1945, each on its seat', () => {
+check('the Baltimore carries the guns she had in October 1944, each on its seat', () => {
   const cls = SHIP_CLASSES.baltimore;
   assert.equal(cls.turrets.length, 3, 'she carries three 8-inch triples');
   assert.ok(cls.turrets.every((t) => t.guns === 3));
@@ -4897,8 +4901,8 @@ check('the catapult seaplanes are made at their own size, sit on their floats or
           if (v.y < 0.5 && Math.abs(v.x) < 2.6) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
         }
       });
-      // A scout on a catapult is there all battle: herself, and her airscrew.
-      if (still) assert.equal(meshes, 2, `${what} is ${meshes} things to draw`);
+      // A scout on a catapult is there all battle: herself, her airscrew, and her bombs in their own paint.
+      if (still) assert.equal(meshes, 3, `${what} is ${meshes} things to draw`);
       assert.ok(hi - lo > len * 0.5, `${what} has only ${(hi - lo).toFixed(1)} m of float or hull under her`);
     }
     const far = new THREE.Box3().setFromObject(kitModel(kind, { lod: true }), true);
@@ -5163,7 +5167,6 @@ const NOV26 = [
   { id: 'doria', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pzSsC', title: 'Andrea Doria', by: 'KojfDiscord' },
   { id: 'wichita', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pGVpu', title: 'USS Wichita', by: 'Jimphf' },
   { id: 'fargo', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pFCKK', title: 'USS Fargo', by: 'Jimphf' },
-  { id: 'atlanta', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuw', title: 'USS Atlanta', by: 'KojfDiscord' },
   { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pvYqC', title: 'IJN Furutaka', by: 'KojfDiscord' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptTKo', title: 'Japanese Cruiser Kitakami', by: 'kriss50' },
   { id: 'tenryu', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptRpM', title: 'Japanese Cruiser Tatsuta', by: 'kriss50' },
@@ -5695,7 +5698,7 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
     const r = readFileSync(new URL(f, dir), 'utf8');
     assert.ok(/look: 'satsuma'/.test(r) && /weathered: true/.test(r), `${id} is marked remade but not in the Satsuma's look`);
     // A ship remade off a newer model keeps her second script's name
-    // (prepare-baltimore2-hull.mjs), and a render file may carry it too.
+    // (prepare-yukikaze2-hull.mjs), and a render file may carry it too.
     const base = id.replace(/2$/, '');
     const script = [`prepare-${base}2-hull.mjs`, `prepare-${id}-hull.mjs`, `prepare-${base}-hull.mjs`]
       .map((n) => new URL(`../build/${n}`, import.meta.url)).find((u) => existsSync(u));
@@ -6045,7 +6048,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -18112,7 +18115,7 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
     // And the ships whose models draw them no light guns, or no deck gun, as
     // nothing is drawn on a ship that her model has not got.
-    const fewer = { atlanta: 2, tenryu: 2, oyodo: 2, balao: 1 };
+    const fewer = { tenryu: 2, oyodo: 2, balao: 1 };
     assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);
@@ -32424,9 +32427,9 @@ check('a bomb leaves the rack it hung on, at her speed, and arrives where it was
   bombs.onHit = (x, y, z) => hits.push([x, z]);
   const rel = {
     p: new THREE.Vector3(10, 450, 20), v: new THREE.Vector3(0, -120, 45),
-    q: new THREE.Quaternion(), len: 1.9, r: 0.2,
+    q: new THREE.Quaternion(), round: 'us500',
   };
-  bombs.drop(10, 450, 20, 30, 200, true, null, 1.8, 108, rel);
+  bombs.drop(10, 450, 20, 30, 200, true, null, 108, rel);
   const b = bombs.live[0];
   assert.ok(Math.hypot(b.x - 10, b.y - 450, b.z - 20) < 1e-6, 'the bomb did not start in her bay');
   assert.ok(Math.hypot(b.vx, b.vy + 120, b.vz - 45) < 1e-6, 'the bomb did not leave at her speed');
@@ -33386,21 +33389,75 @@ check('the S-100 is in the yard after the Surcouf, a torpedo boat and no minelay
   assert.ok(!Object.values(SHIP_CLASSES).some((c) => c.mines), 'some ship still carries mines');
 });
 
-check('every bomb an aeroplane hangs or drops is the owner\'s bomb model, but the atomic bomb', () => {
-  const tris = BOMB_MODEL.index.length / 3;
-  assert.equal(bombGeometry().index.count / 3, tris, 'the falling bomb is not the model');
+check('every bomb an aeroplane hangs or drops is the game\'s own of her navy\'s', () => {
   flightModels();
-  for (const [kind, load] of [['dauntless'], ['ju87c'], ['suisei'], ['b4y', 'bombs'], ['val'], ['firefly', 'bombs'], ['mitchell']]) {
-    const st = storeOf(kind, load || null);
+  for (const [kind, load, id] of [['dauntless', null, 'us1000'], ['ju87c', null, 'sc500'], ['suisei', null, 'jp250'], ['b4y', 'bombs', 'jp60'],
+    ['val', null, 'jp250'], ['firefly', 'bombs', 'gb500'], ['mitchell', null, 'us500'], ['kingfisher', null, 'us100'], ['re2001g', null, 'it250'], ['ln401', null, 'fr225']]) {
+    const st = storeOf(kind, load);
     assert.ok(st && st.geo, `${kind} drops nothing`);
-    const n = st.geo.index ? st.geo.index.count / 3 : st.geo.attributes.position.count / 3;
-    // A Firefly's crutch is welded to her bomb.
-    assert.ok(n >= tris && n < tris + 40, `${kind}'s bomb is not the model (${n} triangles)`);
-    for (const x of st.extra || []) {
-      const m = x.geo.index ? x.geo.index.count / 3 : x.geo.attributes.position.count / 3;
-      assert.ok(m >= tris && m < tris + 40, `${kind}'s ${x.name} is not the model`);
+    assert.equal(st.geo.userData.round, id, `${kind}'s bomb is not hers`);
+    assert.equal(st.geo.userData.cuts.length, 3, `${kind}'s bomb is not in its three cuts`);
+    // Nose first: the fins are at the after end.
+    const p = st.geo.attributes.position, b = st.geo.boundingBox || (st.geo.computeBoundingBox(), st.geo.boundingBox);
+    let fore = 0, aft = 0;
+    const mid = b.getCenter(new THREE.Vector3()), len = b.max.z - b.min.z;
+    for (let k = 0; k < p.count; k++) {
+      const u = (p.getZ(k) - mid.z) / len, r = Math.hypot(p.getX(k) - mid.x, p.getY(k) - mid.y);
+      if (u > 0.42) fore = Math.max(fore, r); else if (u < -0.42) aft = Math.max(aft, r);
     }
+    assert.ok(aft > fore, `${kind}'s bomb hangs tail first`);
+    for (const x of st.extra || []) assert.ok(roundOf(x.geo.userData.round), `${kind}'s ${x.name} is not one of the game's bombs`);
   }
+  for (const kind of [...Object.keys(HEAVY_AERO), ...Object.keys(BOMBERS), 'silverplate', 'f18', 'su33']) assert.ok(roundOf(bombOf(kind)), `there is no ${bombOf(kind)} for ${kind}`);
+  // One goes into a bay it is too long for by being smaller, never stretched.
+  const m = bombMesh('us500', 1, 1);
+  assert.ok(Math.abs(m.geometry.userData.len - 1.03) < 1e-6);
+});
+
+check('every shell, bomb and missile is a model at its own size, in three cuts, each lighter than the last', () => {
+  const ids = roundIds();
+  assert.ok(ids.length > 65, `${ids.length} rounds`);
+  for (const id of ids) {
+    const R = roundOf(id), g = roundJoined(id);
+    const size = g.boundingBox.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.z - R.len) < R.len * 0.03, `${id} is ${size.z.toFixed(2)} m long, not ${R.len}`);
+    const n = g.userData.cuts.map((c) => c[1] / 3);
+    assert.ok(n.length === 3 && n[0] > n[1] && n[1] > n[2] && n[2] > 8, `${id}'s cuts are ${n}`);
+    assert.ok(n[0] < 9000 && n[2] < 700, `${id} is heavy: ${n}`);
+    for (const a of ['position', 'normal', 'uv']) assert.ok(g.attributes[a].array.every(Number.isFinite), `${id}'s ${a} is broken`);
+  }
+  for (const [k, S] of Object.entries(MISSILE_SHAPES)) {
+    assert.ok(roundOf(k), `${S.name} has no model`);
+    assert.ok(Math.abs(roundOf(k).len - S.len) < 0.011, `${S.name} is not her own length`);
+    const m = buildMissile(k), u = m.userData;
+    assert.ok(u.flame && (u.wings.children.length || !roundOf(k).parts.wings) && u.fins.children.length, `${S.name} is not all there`);
+    m.updateMatrixWorld(true);
+    m.remove(u.flame, u.core);
+    const z = new THREE.Box3().setFromObject(m);
+    assert.ok(Math.abs(z.max.z - S.len / 2) < 0.25 && Math.abs(z.min.z + S.len / 2) < 0.25, `${S.name} is not about her own middle`);
+    const hung = hungMissile(k);
+    if (u.swing) assert.ok(hung.boundingBox.getSize(new THREE.Vector3()).x < 1.4, `${S.name} hangs with her wings out`);
+  }
+});
+
+check('every navy\'s piercing and high explosive shells are its own, and an anti-aircraft round is left as it was', () => {
+  const nations = new Set(Object.values(SHIP_CLASSES).map((c) => c.nation));
+  for (const n of nations) for (const k of ['ap', 'he', 'sap', 'cpc', 'star']) assert.ok(roundOf(shellRound(k, n)), `${n} has no ${k}`);
+  assert.equal(shellRound('aa', 'usa'), null);
+  assert.notEqual(shellRound('ap', 'usa'), shellRound('ap', 'jpn'));
+  const scene = new THREE.Scene(), sh = new Shells(scene, 8);
+  let n = sh.set(0, 0, 100, 0, 0, 0, 10, 406, 'ap', 'usa');
+  n = sh.set(n, 5, 100, 0, 0, 0, 10, 406, 'ap', 'usa');
+  n = sh.set(n, 0, 100, 9, 0, 0, 10, 380, 'he', 'ger');
+  n = sh.set(n, 0, 100, 9, 0, 0, 10, 127, 'aa', 'usa');
+  sh.hideFrom(n); sh.flush();
+  assert.equal(n, 4);
+  assert.deepEqual([...sh.kinds].map(([k, b]) => [k, b.body.count, b.stripe.count]), [['us_ap', 2, 2], ['de_he', 1, 1], [null, 1, 1]]);
+  n = sh.set(0, 0, 100, 0, 0, 0, 10, 406, 'he', 'ger');
+  sh.hideFrom(n);
+  assert.deepEqual([...sh.kinds.values()].map((b) => b.body.count), [0, 1, 0], 'a shell that has landed is still drawn');
+  sh.dispose();
+  assert.equal(scene.children.length, 0);
 });
 
 check('a staged battle\'s clean screen keeps a faint X in the corner to bring the HUD back', () => {
@@ -39137,6 +39194,134 @@ check('the shaders made ready for a ship go with her, but for those another ship
   S.dropWarm(b);
   assert.deepEqual(gone, ['hers cut', 'both cut']);
   assert.equal(S.cutWarm.mats.size, 0);
+});
+
+// ---------------------------------------------- guns ashore: what a hit breaks --
+
+import { GUN_PARTS, gunShape, strikeGun, burstOnGun, gunCan, gunDone, mendGun, gunWire, gunReport, freshGun, partMiddle } from '../shared/gunparts.js';
+import { GunWreck } from '../client/js/render/gunwreck.js';
+import { LAYERS as TOWN_LAYERS } from '../client/js/render/townLayers.js';
+import { PROPS as TOWN_PROPS } from '../client/js/render/townProps.data.js';
+
+const strikable = (id) => ({ batteryId: id, x: 100, y: 12, z: -40, heading: 0.4, angle: 0.3, gp: freshGun(id) });
+
+check('every gun ashore has a hit shape of her own steel, and a round meets it where it is drawn', () => {
+  for (const [id, b] of Object.entries(BATTERIES)) {
+    if (b.tank) continue;
+    assert.ok(GUN_PARTS[id], `${id} has no parts`);
+    assert.ok(gunShape(id), `${id} has no hit shape: run build/prepare-gunshapes.mjs`);
+    const bat = strikable(id);
+    let met = 0, wide = 0;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, R = 200;
+      const run = (y) => strikeGun(bat, { x: bat.x + Math.sin(a) * R, y: bat.y + y, z: bat.z + Math.cos(a) * R }, { x: bat.x - Math.sin(a) * R, y: bat.y + y, z: bat.z - Math.cos(a) * R });
+      const h = run(1.4);
+      if (h) { met++; assert.ok(h.part >= 0 && h.part < GUN_PARTS[id].length); assert.ok(Math.hypot(h.at[0], h.at[2]) < b.span + 6, `${id} struck off her own steel`); }
+      if (run(40)) wide++;
+    }
+    assert.ok(met >= 8, `${id}: only ${met} of 24 level rounds through her middle met her`);
+    assert.equal(wide, 0, `${id}: a round forty metres over her struck her`);
+  }
+});
+
+check('what a hit breaks in a gun ashore is what it does to her fighting', () => {
+  const at = (id, name, d) => { const bat = strikable(id); bat.gp[GUN_PARTS[id].indexOf(name)] = d; return bat; };
+  assert.equal(gunCan(strikable('longues')).fires, true);
+  assert.equal(gunCan(strikable('longues')).load, 1);
+  assert.equal(gunCan(at('longues', 'barrel0', 1)).fires, false, 'a gun with her barrel shot off fired');
+  const two = gunCan(at('drum', 'barrel0', 1));
+  assert.deepEqual([two.fires, two.barrels], [true, [false, true]], 'a twin fights on with the barrel she has');
+  assert.ok(gunCan(at('longues', 'crew', 0.7)).load > 1.05, 'half a crew loads slower');
+  assert.ok(gunCan(at('longues', 'mount', 0.7)).train < 0.95, 'a jammed ring trains slower');
+  assert.ok(gunCan(at('longues', 'lay', 0.7)).spread > 1.05, 'broken laying gear shoots wide');
+  assert.equal(gunDone(strikable('longues')), false);
+  // Mended, but a barrel shot off stays off.
+  const bat = at('longues', 'mount', 0.7);
+  bat.gp[0] = 1;
+  for (let i = 0; i < 30 * 400; i++) mendGun(bat, 1 / 30);
+  assert.ok(bat.gp[GUN_PARTS.longues.indexOf('mount')] < 0.55);
+  assert.ok(bat.gp[0] >= 1, 'a wrecked barrel was mended');
+});
+
+check('a big burst on a gun ashore breaks more than a small one, and a far one nothing', () => {
+  const hurt = (bore, off) => {
+    const bat = strikable('longues'), at = partMiddle('longues', 1, 0).map((v, i) => v + (i === 0 ? off : 0));
+    burstOnGun(bat, 150, { at, s: 0, bore, rng: () => 0.5 });
+    return bat.gp.reduce((a, b) => a + b, 0);
+  };
+  assert.ok(hurt(406, 1) > hurt(127, 1) && hurt(127, 1) > 0);
+  assert.equal(hurt(127, 40), 0);
+});
+
+check('a hurt gun ashore says so on the wire, and a whole one says nothing', () => {
+  const bat = strikable('drum');
+  assert.equal(gunWire(bat), undefined);
+  bat.gp[1] = 1.2; bat.gp[5] = 0.6;
+  assert.equal(gunWire(bat), '03000200');
+  assert.equal(gunReport('drum', gunWire(bat)).length > 0, true);
+  assert.equal(gunReport('drum', undefined).length, 0);
+});
+
+/** A gun of one plate and one tube, as the scene keeps one. */
+const plainGun = () => {
+  const mat = new THREE.MeshPhongMaterial(); mat.name = 'battery';
+  const root = new THREE.Group(), spin = new THREE.Group(), tube = new THREE.Group(), group = new THREE.Group();
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 0.1), mat); plate.position.set(0, 1.2, 1);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 6, 16, 4).rotateX(Math.PI / 2).translate(0, 0, 3), mat);
+  tube.position.set(0, 1.6, 0.5); tube.add(barrel); spin.add(plate, tube); root.add(spin); group.add(root);
+  return { view: { group, spin: [spin], guns: [{ node: tube, arm: tube, muzzleZ: 6, bore: 0.15 }], span: 8, foot: 4, batteryId: 'longues' }, plate, barrel };
+};
+const area = (g) => {
+  const p = g.attributes.position, i = g.index, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let sum = 0;
+  for (let k = 0; k < i.count; k += 3) sum += b.fromBufferAttribute(p, i.getX(k + 1)).sub(a.fromBufferAttribute(p, i.getX(k))).cross(c.fromBufferAttribute(p, i.getX(k + 2)).sub(a)).length() / 2;
+  return sum;
+};
+
+check('a round into a gun ashore bends and bursts her own plate: none of it is taken away', () => {
+  const { view, plate, barrel } = plainGun(), scene = new THREE.Group();
+  const shared = plate.geometry, before = area(shared), tube = barrel.geometry;
+  const w = new GunWreck(view, { scene, floor: () => 0 });
+  w.hit({ s: 0, at: [0.9, 1.2, 1.05], w: [0, 0, -1], on: 2, cal: 127, th: 1, br: [[2, 1]], parts: GUN_PARTS.longues });
+  while (w.jobs.length) w.step(50);
+  assert.notEqual(plate.geometry, shared, 'the plate every gun of her kind shares was bent');
+  assert.equal(area(shared), before);
+  const after = area(plate.geometry);
+  assert.ok(after > before * 0.97 && after < before * 1.6, `plate ${before.toFixed(2)} -> ${after.toFixed(2)} m2`);
+  plate.geometry.computeBoundingBox();
+  assert.ok(plate.geometry.boundingBox.min.z < -0.2, 'she was not driven in');
+  for (const v of plate.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
+  assert.equal(scene.children.length, 0);
+  assert.equal(view.guns[0].dead, undefined);
+  w.dispose();
+  assert.ok(tube);
+});
+
+check('a barrel shot off a gun ashore comes down by her, and lies still', () => {
+  const { view, barrel } = plainGun(), scene = new THREE.Group(), whole = area(barrel.geometry);
+  const w = new GunWreck(view, { scene, floor: () => 0 });
+  w.hit({ s: 0, at: [0.15, 1.6, 4], w: [-1, 0, 0], on: 0, cal: 152, th: 1, br: [[0, 3]], parts: GUN_PARTS.longues });
+  while (w.jobs.length) w.step(50);
+  assert.equal(view.guns[0].dead, true);
+  assert.equal(scene.children.length, 1, 'the end of her barrel is one piece');
+  barrel.geometry.computeBoundingBox();
+  const { min: b0, max: b1 } = barrel.geometry.boundingBox;
+  assert.ok(b1.z < 5.7 && b1.z > 2, `what is left of her runs from ${b0.z.toFixed(2)} to ${b1.z.toFixed(2)}`);
+  const both = area(barrel.geometry) + area(scene.children[0].geometry);
+  assert.ok(both > whole * 0.9 && both < whole * 1.6, `${whole} -> ${both}`);
+  for (let i = 0; i < 30 * 16; i++) w.update(1 / 30, 5);
+  const end = scene.children[0];
+  assert.ok(w.loose.every((b) => b.rest), 'it never came to rest');
+  assert.ok(end.position.y > 0 && end.position.y < 1, `it lies ${end.position.y.toFixed(2)} m up`);
+  w.dispose();
+  assert.equal(scene.children.length, 0, 'what fell off her outlived her');
+});
+
+check('the town has every surface and prop it is built of', () => {
+  assert.equal(new Set(TOWN_LAYERS).size, TOWN_LAYERS.length);
+  assert.ok(TOWN_LAYERS.length >= 38);
+  const names = Object.keys(TOWN_PROPS);
+  for (const n of names) if (!n.endsWith('_far')) assert.ok(names.length > 20, n);
 });
 
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);

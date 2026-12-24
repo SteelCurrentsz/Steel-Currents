@@ -19,46 +19,26 @@
 // burns. A sea wall chips, loses its parapet, and when a section is breached
 // it goes down in a slide of broken concrete into the sea.
 //
-// Drawn in chunks of the town, one mesh per material each, so the whole of it
-// is a few dozen draw calls and a building coming down rebuilds only the
-// chunk it stands in.
+// Drawn in chunks of the town, all of one material (see townskin.js: every
+// surface is a picture modelled in Blender), so the whole of it is a few dozen
+// draw calls and a building coming down rebuilds only the chunk it stands in.
 
 import * as THREE from '../../../vendor/three.module.js';
 import {
   cityPlans, buildingById, ruinOf, stageOf, STAGE, standingHeight, SURF, SURF_RISE, SURF_CELL, cityToWorld,
   wallSections, sectionSpan, WALL_WIDTH, PARAPET, worksFloor, wallAt,
 } from '../../../shared/works.js';
-import { groundHeight, rawGround } from '../../../shared/world.js';
+import { groundHeight, drawnGround, rawGround } from '../../../shared/world.js';
 import { Civilians } from './civilians.js';
 import { Collapse } from './collapse.js';
+import { sendUsed } from './sent.js';
+import { PROPS } from './townProps.data.js';
+import { FLAG, LAID, LAYER, TILE, loadTown, townLook, townMaterial } from './townskin.js';
 
-// ---------------------------------------------------------------------------
-// Textures, painted once
-// ---------------------------------------------------------------------------
-
-const TEX = {};
 /** How many blackened patches the paving keeps; the oldest goes first. */
 const SCORCH_MAX = 320;
-const SIZE = 128;
 
-function canvasTexture(key, paint, w = SIZE, h = SIZE) {
-  if (TEX[key]) return TEX[key];
-  if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const g = cv.getContext('2d');
-  paint(g, w, h);
-  const t = new THREE.CanvasTexture(cv);
-  t.wrapS = THREE.RepeatWrapping;
-  t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  TEX[key] = t;
-  return t;
-}
-
-// A small fixed-seed generator, so the textures come out the same each load.
+// A small fixed-seed generator, so everything comes out the same each load.
 function rngOf(seed) {
   let s = seed >>> 0 || 1;
   return () => {
@@ -68,210 +48,6 @@ function rngOf(seed) {
     return s / 4294967296;
   };
 }
-
-function grain(g, w, h, n, lo, hi, seed = 1) {
-  const r = rngOf(seed);
-  for (let i = 0; i < n; i++) {
-    const v = Math.floor(lo + r() * (hi - lo));
-    g.fillStyle = `rgba(${v},${v},${v},${0.06 + r() * 0.1})`;
-    g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2);
-  }
-}
-
-// One bay of one floor of each kind of facade, in light neutral tones: the
-// wall's own colour is laid over it by the vertex colours, so one painting
-// serves every brick building in the town whatever its brick.
-function sash(g, x, y, w, h, frame = '#eeeae0') {
-  g.fillStyle = frame;
-  g.fillRect(x - 3, y - 3, w + 6, h + 6);
-  g.fillStyle = '#1d2630';
-  g.fillRect(x, y, w, h);
-  // A reflection of the sky in the top of the glass.
-  const gr = g.createLinearGradient(0, y, 0, y + h);
-  gr.addColorStop(0, 'rgba(150,170,190,0.35)');
-  gr.addColorStop(1, 'rgba(20,30,40,0)');
-  g.fillStyle = gr;
-  g.fillRect(x, y, w, h);
-  g.fillStyle = frame;
-  g.fillRect(x, y + h / 2 - 1.5, w, 3);
-  g.fillRect(x + w / 2 - 1.5, y, 3, h);
-}
-
-const FACADE = {
-  brick: (g, w, h) => {
-    g.fillStyle = '#d8d0c8';
-    g.fillRect(0, 0, w, h);
-    const r = rngOf(7);
-    for (let y = 0; y < h; y += 6) {
-      for (let x = ((y / 6) % 2) * 7 - 7; x < w; x += 14) {
-        const v = 200 + Math.floor(r() * 40);
-        g.fillStyle = `rgb(${v},${v - 8},${v - 14})`;
-        g.fillRect(x + 1, y + 1, 12, 4);
-      }
-    }
-    sash(g, w * 0.28, h * 0.22, w * 0.44, h * 0.52);
-    g.fillStyle = '#ece6da';
-    g.fillRect(w * 0.24, h * 0.17, w * 0.52, 5);
-    g.fillRect(w * 0.24, h * 0.76, w * 0.52, 4);
-  },
-  stucco: (g, w, h) => {
-    g.fillStyle = '#f1ece2';
-    g.fillRect(0, 0, w, h);
-    grain(g, w, h, 900, 180, 255, 3);
-    sash(g, w * 0.3, h * 0.2, w * 0.4, h * 0.55, '#f8f5ee');
-    // Shutters.
-    g.fillStyle = '#9aa69a';
-    g.fillRect(w * 0.16, h * 0.18, w * 0.11, h * 0.59);
-    g.fillRect(w * 0.73, h * 0.18, w * 0.11, h * 0.59);
-  },
-  stone: (g, w, h) => {
-    g.fillStyle = '#ece6d8';
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(120,110,95,0.35)';
-    g.lineWidth = 1;
-    for (let y = 0; y < h; y += 16) {
-      g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); g.stroke();
-      for (let x = ((y / 16) % 2) * 20; x < w; x += 40) {
-        g.beginPath(); g.moveTo(x + 0.5, y); g.lineTo(x + 0.5, y + 16); g.stroke();
-      }
-    }
-    grain(g, w, h, 600, 150, 230, 5);
-    sash(g, w * 0.3, h * 0.2, w * 0.4, h * 0.6, '#f4efe4');
-    // A pediment over it.
-    g.fillStyle = '#f6f2e8';
-    g.beginPath();
-    g.moveTo(w * 0.24, h * 0.17); g.lineTo(w * 0.5, h * 0.07); g.lineTo(w * 0.76, h * 0.17);
-    g.closePath(); g.fill();
-  },
-  deco: (g, w, h) => {
-    g.fillStyle = '#f2ede2';
-    g.fillRect(0, 0, w, h);
-    grain(g, w, h, 500, 190, 255, 9);
-    // Piers running up the whole face, and a spandrel between the windows.
-    g.fillStyle = '#fbf8f0';
-    g.fillRect(0, 0, w * 0.14, h);
-    g.fillRect(w * 0.86, 0, w * 0.14, h);
-    g.fillStyle = 'rgba(0,0,0,0.12)';
-    g.fillRect(w * 0.14, 0, 2, h);
-    g.fillRect(w * 0.86 - 2, 0, 2, h);
-    g.fillStyle = '#1b232b';
-    g.fillRect(w * 0.2, h * 0.08, w * 0.6, h * 0.62);
-    g.fillStyle = 'rgba(160,180,200,0.25)';
-    g.fillRect(w * 0.2, h * 0.08, w * 0.6, h * 0.2);
-    g.fillStyle = '#d8d0c0';
-    for (let k = 1; k < 3; k++) g.fillRect(w * 0.2 + (w * 0.6 * k) / 3 - 1, h * 0.08, 2, h * 0.62);
-    g.fillStyle = '#c9c1ae';
-    g.fillRect(w * 0.2, h * 0.74, w * 0.6, h * 0.2);
-    g.fillStyle = '#b8af99';
-    for (let k = 0; k < 4; k++) g.fillRect(w * 0.24 + k * w * 0.14, h * 0.78, w * 0.08, h * 0.12);
-  },
-  wood: (g, w, h) => {
-    g.fillStyle = '#f2efe8';
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(80,70,60,0.28)';
-    for (let y = 3; y < h; y += 7) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); g.stroke(); }
-    sash(g, w * 0.3, h * 0.24, w * 0.4, h * 0.5, '#ffffff');
-    g.fillStyle = '#f8f8f4';
-    g.fillRect(0, 0, 5, h);
-    g.fillRect(w - 5, 0, 5, h);
-  },
-  shop: (g, w, h) => {
-    g.fillStyle = '#e8e2d6';
-    g.fillRect(0, 0, w, h);
-    // The fascia, the glass, a stallriser under it and a door to one side.
-    g.fillStyle = '#3b3a36';
-    g.fillRect(0, 0, w, h * 0.2);
-    g.fillStyle = '#e9d9a8';
-    g.fillRect(w * 0.12, h * 0.06, w * 0.76, h * 0.08);
-    g.fillStyle = '#26323c';
-    g.fillRect(w * 0.06, h * 0.26, w * 0.6, h * 0.5);
-    g.fillStyle = 'rgba(170,190,205,0.3)';
-    g.fillRect(w * 0.06, h * 0.26, w * 0.6, h * 0.16);
-    g.fillStyle = '#5a4030';
-    g.fillRect(w * 0.06, h * 0.76, w * 0.6, h * 0.2);
-    g.fillStyle = '#4a3428';
-    g.fillRect(w * 0.72, h * 0.3, w * 0.22, h * 0.7);
-    g.fillStyle = '#26323c';
-    g.fillRect(w * 0.76, h * 0.34, w * 0.14, h * 0.26);
-  },
-  warehouse: (g, w, h) => {
-    FACADE.brick(g, w, h);
-    g.fillStyle = '#d8d0c8';
-    g.fillRect(w * 0.2, h * 0.15, w * 0.6, h * 0.65);
-    g.fillStyle = '#4a3b30';
-    g.fillRect(w * 0.3, h * 0.35, w * 0.4, h * 0.65);
-    g.strokeStyle = 'rgba(0,0,0,0.4)';
-    for (let x = w * 0.3; x < w * 0.7; x += 8) { g.beginPath(); g.moveTo(x, h * 0.35); g.lineTo(x, h); g.stroke(); }
-    sash(g, w * 0.36, h * 0.12, w * 0.28, h * 0.14);
-  },
-};
-
-const GROUND = {
-  asphalt: (g, w, h) => {
-    g.fillStyle = '#7a7a76';
-    g.fillRect(0, 0, w, h);
-    grain(g, w, h, 2400, 40, 200, 11);
-  },
-  slab: (g, w, h) => {
-    g.fillStyle = '#c9c4b8';
-    g.fillRect(0, 0, w, h);
-    grain(g, w, h, 900, 120, 230, 13);
-    g.strokeStyle = 'rgba(70,65,55,0.45)';
-    for (let k = 0; k <= 2; k++) {
-      g.beginPath(); g.moveTo(0, k * h / 2 + 0.5); g.lineTo(w, k * h / 2 + 0.5); g.stroke();
-      g.beginPath(); g.moveTo(k * w / 2 + 0.5, 0); g.lineTo(k * w / 2 + 0.5, h); g.stroke();
-    }
-  },
-  grass: (g, w, h) => {
-    g.fillStyle = '#5f6838';
-    g.fillRect(0, 0, w, h);
-    const r = rngOf(17);
-    for (let i = 0; i < 2600; i++) {
-      const v = r();
-      g.fillStyle = `rgba(${62 + v * 62},${72 + v * 58},${34 + v * 34},0.5)`;
-      g.fillRect(r() * w, r() * h, 1, 2 + r() * 2);
-    }
-  },
-  setts: (g, w, h) => {
-    g.fillStyle = '#8e8a82';
-    g.fillRect(0, 0, w, h);
-    const r = rngOf(19);
-    for (let y = 0; y < h; y += 8) {
-      for (let x = ((y / 8) % 2) * 5; x < w; x += 10) {
-        const v = 150 + Math.floor(r() * 60);
-        g.fillStyle = `rgb(${v},${v - 4},${v - 10})`;
-        g.fillRect(x + 1, y + 1, 8, 6);
-      }
-    }
-  },
-  gravel: (g, w, h) => {
-    g.fillStyle = '#a49b88';
-    g.fillRect(0, 0, w, h);
-    grain(g, w, h, 3000, 70, 240, 23);
-  },
-  concrete: (g, w, h) => {
-    g.fillStyle = '#c6c2b8';
-    g.fillRect(0, 0, w, h);
-    grain(g, w, h, 1800, 110, 230, 29);
-    // The marks of the shuttering it was poured in.
-    g.strokeStyle = 'rgba(80,75,65,0.22)';
-    for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); g.stroke(); }
-    g.beginPath(); g.moveTo(0.5, 0); g.lineTo(0.5, h); g.stroke();
-  },
-  roof: (g, w, h) => {
-    g.fillStyle = '#e4e0da';
-    g.fillRect(0, 0, w, h);
-    const r = rngOf(31);
-    for (let y = 0; y < h; y += 10) {
-      g.fillStyle = 'rgba(0,0,0,0.25)';
-      g.fillRect(0, y, w, 2);
-      for (let x = ((y / 10) % 2) * 6; x < w; x += 12) {
-        g.fillStyle = `rgba(0,0,0,${0.05 + r() * 0.12})`;
-        g.fillRect(x, y + 2, 1.5, 8);
-      }
-    }
-  },
-};
 
 // ---------------------------------------------------------------------------
 // Palettes
@@ -286,13 +62,10 @@ const WALLS = [
   { k: 'wood', c: 0xf0ece0 }, { k: 'wood', c: 0xa8bba8 }, { k: 'wood', c: 0xd2bd92 },
 ];
 /** And the roofs: terracotta, dark slate, grey slate, weathered copper, tar. */
-const ROOFS = [0xa0503a, 0x464a52, 0x62666c, 0x6b9a84, 0x45443f];
+const ROOFS = [0x8f6550, 0x4d5159, 0x6a6c6e, 0x6d8c7c, 0x4a4843];
+/** What each is laid with. A house's fourth is mossed slate: only the great buildings had copper. */
+const ROOFING = ['clay', 'slate', 'slate', 'copper', 'felt'];
 const CHAR = [0.08, 0.07, 0.065];
-/** Whether the town is being drawn by night, with lights in its windows. */
-let LIT = false;
-/** The lamplight in a window: warm, and not all of it the same. */
-const WINDOW_LIGHT = [[1, 0.78, 0.42], [1, 0.86, 0.58], [0.95, 0.7, 0.38], [0.85, 0.82, 0.7]];
-
 // Vertex colours are read as linear light, and the palette above is written
 // the way paint is seen: brought into linear here, or every wall in the town
 // comes out pale and grey.
@@ -300,14 +73,44 @@ const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const col = (hex, k = 1) => [lin(((hex >> 16) & 255) / 255) * k, lin(((hex >> 8) & 255) / 255) * k, lin((hex & 255) / 255) * k];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+const lerp = (a, b, t) => a + (b - a) * t;
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // ---------------------------------------------------------------------------
 // Geometry, welded per material
 // ---------------------------------------------------------------------------
 
+/**
+ * Everything the town is built of: which layer of the pictures (townskin.js), how it is laid
+ * on, and which draw it goes in. `cut` ones have holes through them.
+ */
+const SKIN = {
+  brick: [LAYER.brick_a, LAID.bays], stucco: [LAYER.stucco_a, LAID.bays], stone: [LAYER.stone_a, LAID.bays],
+  deco: [LAYER.deco_a, LAID.bays], wood: [LAYER.wood_a, LAID.bays], warehouse: [LAYER.ware_a, LAID.bays],
+  shop: [LAYER.shop_a, LAID.shop],
+  plain: [0, LAID.paint],
+  clay: [LAYER.clay, LAID.flat | FLAG.roof], slate: [LAYER.slate, LAID.flat | FLAG.roof],
+  felt: [LAYER.felt, LAID.flat | FLAG.roof], copper: [LAYER.tin, LAID.flat | FLAG.roof], tin: [LAYER.tin, LAID.flat | FLAG.roof],
+  bricks: [LAYER.brick, LAID.flat], ashlar: [LAYER.stone, LAID.flat], render: [LAYER.plaster, LAID.flat],
+  boards: [LAYER.boards, LAID.flat], planks: [LAYER.planks, LAID.flat], concrete: [LAYER.concrete, LAID.flat],
+  heap: [LAYER.rubble_b, LAID.given], slabs: [LAYER.rubble_c, LAID.given],
+  road: [LAYER.tarmac, LAID.given], paving: [LAYER.flags, LAID.given], setts: [LAYER.setts, LAID.given],
+  turf: [LAYER.turf, LAID.given], earth: [LAYER.earth, LAID.given], pour: [LAYER.concrete, LAID.given],
+  hole: [LAYER.hole_a, LAID.cut, 'cut'], hole2: [LAYER.hole_b, LAID.cut, 'cut'],
+  scar: [0, LAID.paint, 'scar'], gouge: [LAYER.rubble_c, LAID.flat, 'scar'],
+  glow: [0, LAID.paint, 'glow'],
+};
+/** The wall behind each kind of facade, with no windows in it. */
+const BARE = { brick: 'bricks', stucco: 'render', stone: 'ashlar', deco: 'render', wood: 'boards', warehouse: 'bricks' };
+
+/** Triangles, as they are laid down. Several share one store, each with its own surface. */
 class Buf {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
+  constructor(store = null, tag = [0, LAID.paint, 0, 0]) {
+    const o = store || { p: [], n: [], u: [], c: [], t: [] };
+    this.o = o;
+    this.p = o.p; this.n = o.n; this.u = o.u; this.c = o.c; this.t = o.t;
+    this.tag = tag;
+  }
 
   tri(a, b, c, ua, ub, uc, ca, cb = ca, cc = ca) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
@@ -319,61 +122,92 @@ class Buf {
     nx /= l; ny /= l; nz /= l;
     this.p.push(...a, ...b, ...c);
     this.n.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    this.u.push(...(ua || [0, 0]), ...(ub || [0, 0]), ...(uc || [0, 0]));
+    this.lay(ua, a); this.lay(ub, b); this.lay(uc, c);
     this.c.push(...ca, ...cb, ...cc);
+    this.t.push(...this.tag, ...this.tag, ...this.tag);
   }
 
-  /**
-   * A face with a normal of its own at each corner -- unless that strays far
-   * from the face's own, at a hard edge the corner is shared across, when the
-   * face's is used: a smooth wall stays smooth and a corner stays sharp.
-   */
-  triN(a, b, c, ua, ub, uc, col, na, nb, nc) {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
-    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    let fx = uy * vz - uz * vy;
-    let fy = uz * vx - ux * vz;
-    let fz = ux * vy - uy * vx;
-    const l = Math.hypot(fx, fy, fz) || 1;
-    fx /= l; fy /= l; fz /= l;
+  /** Where in its picture a corner falls: what it was given, or for loose ground where it lies. */
+  lay(uv, p) {
+    if (uv) this.u.push(uv[0], uv[1]);
+    else if ((this.tag[1] & 7) === LAID.given) this.u.push((p[0] + p[1] * 0.35) / TILE, (p[2] + p[1] * 0.35) / TILE);
+    else this.u.push(0, 0);
+  }
+
+  /** A face with a normal of its own at each corner: a heap's, which has no hard edges. */
+  triN(a, b, c, col, na, nb, nc) {
     this.p.push(...a, ...b, ...c);
-    for (const nn of [na, nb, nc]) {
-      if (nn[0] * fx + nn[1] * fy + nn[2] * fz > 0.75) this.n.push(nn[0], nn[1], nn[2]);
-      else this.n.push(fx, fy, fz);
-    }
-    this.u.push(...ua, ...ub, ...uc);
+    this.n.push(...na, ...nb, ...nc);
+    this.lay(null, a); this.lay(null, b); this.lay(null, c);
     this.c.push(...col, ...col, ...col);
+    this.t.push(...this.tag, ...this.tag, ...this.tag);
   }
 
   /** A quad a-b-c-d, wound counter-clockwise as seen from the side it faces. */
   quad(a, b, c, d, uv = null, ca = [1, 1, 1], cb = ca, cc = cb, cd = cc) {
-    const q = uv || [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const q = uv || ((this.tag[1] & 7) === LAID.given ? [] : [[0, 0], [1, 0], [1, 1], [0, 1]]);
     this.tri(a, b, c, q[0], q[1], q[2], ca, cb, cc);
     this.tri(a, c, d, q[0], q[2], q[3], ca, cc, cd);
   }
 
   get empty() { return !this.p.length; }
 
-  geometry() {
+  /** Packed small: a corner is 32 bytes. `props` is drawn with three.js's own materials. */
+  geometry(props = false) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    const n = this.p.length / 3;
+    if (props) {
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    } else {
+      const nn = new Int8Array(n * 4), cc = new Uint8Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < 3; k++) {
+          nn[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127);
+          // Kept as roots: dark paint has as many steps to it as light.
+          cc[i * 4 + k] = Math.round(Math.sqrt(clamp(this.c[i * 3 + k], 0, 1)) * 255);
+        }
+      }
+      g.setAttribute('normal', new THREE.BufferAttribute(nn, 4, true));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+      g.setAttribute('aTint', new THREE.BufferAttribute(cc, 4, true));
+      g.setAttribute('aTag', new THREE.BufferAttribute(new Uint8Array(this.t), 4, false));
+    }
     g.computeBoundingSphere();
     return g;
   }
 }
 
 class Bufs {
-  constructor() { this.m = new Map(); }
-  get(k) { let b = this.m.get(k); if (!b) { b = new Buf(); this.m.set(k, b); } return b; }
+  constructor() { this.m = new Map(); this.as(); }
+
+  /** Whose walls these are from now on: how knocked about (0 to 1), their luck, and any flags. */
+  as(dmg = 0, seed = 0, flags = 0) {
+    this.look = [Math.round(clamp(dmg, 0, 1) * 255), seed & 255, flags];
+    this.held = new Map();
+    return this;
+  }
+
+  /** The buffer for one kind of surface. `open`: with its windows burned out of it. */
+  get(k, open = false) {
+    const id = open ? `${k}!` : k;
+    let b = this.held.get(id);
+    if (b) return b;
+    const [layer, laid, mesh = open ? 'cut' : 'town'] = SKIN[k];
+    let o = this.m.get(mesh);
+    if (!o) { o = new Buf(); this.m.set(mesh, o); }
+    b = new Buf(o.o, [layer, laid | this.look[2] | (open ? FLAG.gutted : 0), this.look[0], this.look[1]]);
+    this.held.set(id, b);
+    return b;
+  }
+
   /** Into a group, one mesh per material. */
   meshes(mats) {
     const g = new THREE.Group();
     for (const [k, b] of this.m) {
       if (b.empty) continue;
-      const mesh = new THREE.Mesh(b.geometry(), mats[k] || mats.plain);
+      const mesh = new THREE.Mesh(b.geometry(), mats[k]);
       mesh.matrixAutoUpdate = false;
       g.add(mesh);
     }
@@ -449,92 +283,151 @@ function bayOf(b) {
   return { bay, fh: Math.max(2.6, b.h / Math.max(1, b.floors)) };
 }
 
+/** Which bay of a face the pictures start from, so that a front of `n` bays has a door near its middle. */
+const doorAt = (n) => 2 - Math.floor(n / 2) + 5 * Math.ceil(Math.floor(n / 2) / 5);
+
 /**
  * One face of a building: from corner (a0, c0) to (a1, c1) in its frame,
- * facing outward, in bays -- each bay its own column, so a gutted building's
- * walls can stand to a ragged edge rather than a ruled line. `tops[k]` is how
- * high bay k stands.
+ * facing outward, in bays. `tops[k]` is how high bay k stands. Whole, a run
+ * of bays of one height is one quad. `ruin` ({ r, t, a, c }: its dice, the
+ * wall's thickness and the way inward) draws a wall burned out: both its
+ * faces, open at the windows, to a top broken course by course.
  */
-function faceInto(bufs, F, key, tint, a0, c0, a1, c1, y0, tops, fh, shopBand = 0, inner = null, lit = null) {
+function faceInto(bufs, F, key, tint, a0, c0, a1, c1, y0, tops, fh, { shop = 0, from = 3, ruin = null } = {}) {
   const n = tops.length;
-  // Outward from the face, for the lit windows to stand a hair proud of it.
-  const len = Math.hypot(a1 - a0, c1 - c0) || 1;
-  const oa = (-(c1 - c0) / len) * 0.06;
-  const oc = ((a1 - a0) / len) * 0.06;
-  for (let k = 0; k < n; k++) {
-    const f0 = k / n;
-    const f1 = (k + 1) / n;
-    const pa = a0 + (a1 - a0) * f0, pc = c0 + (c1 - c0) * f0;
-    const qa = a0 + (a1 - a0) * f1, qc = c0 + (c1 - c0) * f1;
-    const top = tops[k];
-    if (top <= y0 + 0.05) continue;
-    let y = y0;
-    if (shopBand > 0 && top > y0 + shopBand) {
-      bufs.get('shop').quad(F(pa, y, pc), F(qa, y, qc), F(qa, y + shopBand, qc), F(pa, y + shopBand, pc),
-        [[0, 0], [1, 0], [1, 1], [0, 1]].map(([s, t]) => [s, 1 - t]), tint.map((v) => Math.min(1, v * 1.15)));
-      y += shopBand;
-    }
-    const v0 = (y - y0) / fh;
-    const v1 = (top - y0) / fh;
-    // Painted rows run top-down in the canvas, so v is flipped.
-    bufs.get(key).quad(F(pa, y, pc), F(qa, y, qc), F(qa, top, qc), F(pa, top, pc),
-      [[0, -v0], [1, -v0], [1, -v1], [0, -v1]], tint);
-    // By night, a light on in some of the windows: a room here and there,
-    // more of them low down, where people are still up.
-    if (lit) {
-      const glow = bufs.get('lit');
-      for (let f = y; f + fh * 0.8 <= top + 0.01; f += fh) {
-        const storey = (f - y0) / fh;
-        if (lit() > 0.42 - Math.min(0.2, storey * 0.03)) continue;
-        const c = WINDOW_LIGHT[Math.floor(lit() * WINDOW_LIGHT.length)];
-        const k = 0.55 + lit() * 0.45;
-        const P = (s2, t2) => {
-          const u = pa + (qa - pa) * s2 + oa;
-          const w = pc + (qc - pc) * s2 + oc;
-          return F(u, f + fh * t2, w);
-        };
-        glow.quad(P(0.3, 0.27), P(0.7, 0.27), P(0.7, 0.74), P(0.3, 0.74), null, c.map((v) => v * k));
+  const at = (f) => [a0 + (a1 - a0) * f, c0 + (c1 - c0) * f];
+  if (ruin) {
+    const out = bufs.get(key, true), cap = bufs.get(BARE[key] || 'bricks');
+    const { r, t, a: ia, c: ic } = ruin;
+    const sooty = tint.map((v) => v * 0.45), broken = tint.map((v) => v * 0.8);
+    const per = 4;
+    let last = null;
+    for (let k = 0; k < n; k++) {
+      const next = tops[Math.min(n - 1, k + 1)];
+      for (let j = 0; j < per; j++) {
+        const f0 = (k + j / per) / n, f1 = (k + (j + 1) / per) / n;
+        const [pa, pc] = at(f0), [qa, qc] = at(f1);
+        // Down from this bay's height to the next one's, a few courses at a time.
+        const top = y0 + Math.max(0.3, Math.round((tops[k] + (next - tops[k]) * (j / per) - y0 - r() * r() * 1.1) / 0.225) * 0.225);
+        const v1 = (top - y0) / fh, u0 = from + k + j / per, u1 = from + k + (j + 1) / per;
+        const uv = [[u0, 0], [u1, 0], [u1, v1], [u0, v1]];
+        out.quad(F(pa, y0, pc), F(qa, y0, qc), F(qa, top, qc), F(pa, top, pc), uv, tint);
+        out.quad(F(qa + ia * t, y0, qc + ic * t), F(pa + ia * t, y0, pc + ic * t), F(pa + ia * t, top, pc + ic * t), F(qa + ia * t, top, qc + ic * t),
+          [uv[1], uv[0], uv[3], uv[2]], sooty);
+        cap.quad(F(pa, top, pc), F(qa, top, qc), F(qa + ia * t, top, qc + ic * t), F(pa + ia * t, top, pc + ic * t), null, broken);
+        // The step between one column and the next, whichever way it faces.
+        if (last !== null && Math.abs(last - top) > 0.05) {
+          const lo = Math.min(last, top), hi = Math.max(last, top);
+          const e = [F(pa, lo, pc), F(pa + ia * t, lo, pc + ic * t), F(pa + ia * t, hi, pc + ic * t), F(pa, hi, pc)];
+          if (last > top) cap.quad(e[0], e[1], e[2], e[3], null, broken);
+          else cap.quad(e[3], e[2], e[1], e[0], null, broken);
+        }
+        last = top;
       }
     }
-    // The inside of the same wall, burned black, where the roof has gone.
-    if (inner) {
-      bufs.get('plain').quad(F(qa + inner[0], y0, qc + inner[1]), F(pa + inner[0], y0, pc + inner[1]),
-        F(pa + inner[0], top, pc + inner[1]), F(qa + inner[0], top, qc + inner[1]), null, CHAR);
-      // And the top of the wall, where it was broken off.
-      bufs.get('plain').quad(F(pa, top, pc), F(qa, top, qc), F(qa + inner[0], top, qc + inner[1]),
-        F(pa + inner[0], top, pc + inner[1]), null, tint.map((v) => v * 0.55));
+    return;
+  }
+  let y = y0;
+  if (shop > 0) {
+    y += shop;
+    bufs.get('shop').quad(F(a0, y0, c0), F(a1, y0, c1), F(a1, y, c1), F(a0, y, c0), [[0, 0], [n, 0], [n, 1], [0, 1]], tint);
+  }
+  for (let k = 0; k < n;) {
+    let e = k + 1;
+    while (e < n && tops[e] === tops[k]) e++;
+    const [pa, pc] = at(k / n), [qa, qc] = at(e / n);
+    // Over a shop the first storey is not the ground's: no doors in it.
+    const v0 = shop ? 1 : 0, v1 = v0 + (tops[k] - y) / fh;
+    if (tops[k] > y + 0.05) {
+      bufs.get(key).quad(F(pa, y, pc), F(qa, y, qc), F(qa, tops[k], qc), F(pa, tops[k], pc),
+        [[from + k, v0], [from + e, v0], [from + e, v1], [from + k, v1]], tint);
     }
+    k = e;
   }
 }
 
-/** A heap of what a building was, over its footprint and spilling past it. */
-function heapInto(buf, F, w, d, H, tint, seed) {
+/** A length of timber or a slab from P to Q, `w` across and `h` deep. */
+function beamInto(buf, P, Q, w, h, color) {
+  const d = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], l = Math.hypot(...d) || 1;
+  const x = d.map((v) => v / l);
+  let sx = -x[2], sz = x[0];
+  const sl = Math.hypot(sx, sz) || 1;
+  sx /= sl; sz /= sl;
+  const s = [sx * w / 2, 0, sz * w / 2];
+  const u = [(-sz * x[1]) * h / 2, (sz * x[0] - sx * x[2]) * h / 2, (sx * x[1]) * h / 2];
+  const c = (e, a, b) => [e[0] + s[0] * a + u[0] * b, e[1] + s[1] * a + u[1] * b, e[2] + s[2] * a + u[2] * b];
+  const A = [c(P, -1, -1), c(P, 1, -1), c(P, 1, 1), c(P, -1, 1)], B = [c(Q, -1, -1), c(Q, 1, -1), c(Q, 1, 1), c(Q, -1, 1)];
+  const m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (P[2] + Q[2]) / 2];
+  const face = (a, b, e, f) => {
+    // Wound outward, whichever way round the frame came.
+    const n = [(b[1] - a[1]) * (e[2] - a[2]) - (b[2] - a[2]) * (e[1] - a[1]), (b[2] - a[2]) * (e[0] - a[0]) - (b[0] - a[0]) * (e[2] - a[2]),
+      (b[0] - a[0]) * (e[1] - a[1]) - (b[1] - a[1]) * (e[0] - a[0])];
+    if (n[0] * (a[0] + e[0] - 2 * m[0]) + n[1] * (a[1] + e[1] - 2 * m[1]) + n[2] * (a[2] + e[2] - 2 * m[2]) >= 0) buf.quad(a, b, e, f, null, color);
+    else buf.quad(f, e, b, a, null, color);
+  };
+  for (let k = 0; k < 4; k++) face(A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k]);
+  face(...A); face(...B);
+}
+
+/**
+ * A heap of what a building was, over its footprint and spilling past it:
+ * broken brick with its slabs, joists and girders sticking out of it.
+ */
+function heapInto(bufs, F, w, d, H, tint, seed, full = true) {
   const r = rngOf(seed);
-  const N = 7;
-  const M = 7;
-  const spill = 2.5 + H * 0.4;
+  const N = clamp(Math.round(w / 3.2) + 3, 6, 14), M = clamp(Math.round(d / 3.2) + 3, 6, 14);
+  const spill = 1.6 + H * 0.45;
   const pts = [];
+  // Two or three humps to it: where the floors went down, and where the party walls did.
+  const humps = Array.from({ length: 3 }, () => [(r() - 0.5) * 1.1, (r() - 0.5) * 1.1, 0.35 + r() * 0.5]);
   for (let j = 0; j <= M; j++) {
     const row = [];
     for (let i = 0; i <= N; i++) {
-      const fa = i / N * 2 - 1;
-      const fc = j / M * 2 - 1;
-      const edge = Math.max(Math.abs(fa), Math.abs(fc));
-      const a = fa * (w / 2 + spill);
-      const c = fc * (d / 2 + spill);
-      const h = edge >= 0.999 ? -0.15 : H * Math.pow(1 - edge, 0.7) * (0.65 + r() * 0.7);
-      row.push([a + (edge < 0.999 ? (r() - 0.5) * 1.5 : 0), h, c + (edge < 0.999 ? (r() - 0.5) * 1.5 : 0)]);
+      const fa = i / N * 2 - 1, fc = j / M * 2 - 1;
+      const edge = (Math.abs(fa) ** 3 + Math.abs(fc) ** 3) ** (1 / 3);
+      const rim = i === 0 || j === 0 || i === N || j === M;
+      let k = 0.5;
+      for (const [ha, hc, hr] of humps) k = Math.max(k, 1.05 - 0.55 * Math.hypot(fa - ha, fc - hc) / hr);
+      const h = rim ? -0.2 : H * Math.max(0, 1 - edge) ** 0.62 * k * (0.78 + r() * 0.44);
+      const j2 = rim ? 0.9 : 1.3;
+      row.push([fa * (w / 2 + spill) + (r() - 0.5) * j2, h, fc * (d / 2 + spill) + (r() - 0.5) * j2]);
     }
     pts.push(row);
   }
-  const dust = [0.58, 0.55, 0.5];
+  const P = pts.map((row) => row.map(([a, y, c]) => F(a, y, c)));
+  const nrm = P.map((row, j) => row.map((_, i) => {
+    const a = P[j][Math.max(0, i - 1)], b = P[j][Math.min(N, i + 1)], c = P[Math.max(0, j - 1)][i], e = P[Math.min(M, j + 1)][i];
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [e[0] - c[0], e[1] - c[1], e[2] - c[2]];
+    const n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]];
+    const l = Math.hypot(...n) || 1;
+    return n.map((q) => q / l);
+  }));
+  const buf = bufs.get('heap'), slab = bufs.get('slabs');
+  const cc = mixc(tint.map((v) => Math.min(1, v * 1.5)), [0.66, 0.63, 0.58], 0.6);
   for (let j = 0; j < M; j++) {
     for (let i = 0; i < N; i++) {
-      const p = [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]].map(([a, y, c]) => F(a, y, c));
-      const k = r();
-      const cc = mixc(tint, dust, 0.35 + k * 0.4).map((v) => v * (0.7 + r() * 0.3));
-      buf.quad(p[0], p[3], p[2], p[1], null, cc);
+      const b = r() < 0.72 ? buf : slab;
+      const q = [[j, i], [j + 1, i], [j + 1, i + 1], [j, i + 1]];
+      const T = (x, y, z) => b.triN(P[q[x][0]][q[x][1]], P[q[y][0]][q[y][1]], P[q[z][0]][q[z][1]], cc,
+        nrm[q[x][0]][q[x][1]], nrm[q[y][0]][q[y][1]], nrm[q[z][0]][q[z][1]]);
+      T(0, 1, 2); T(0, 2, 3);
     }
+  }
+  if (!full) return;
+  // What sticks out of it.
+  const on = () => {
+    const i = 1 + Math.floor(r() * (N - 1)), j = 1 + Math.floor(r() * (M - 1));
+    return pts[j][i];
+  };
+  const wood = bufs.get('planks'), con = bufs.get('concrete'), wall = bufs.get('bricks');
+  const n = clamp(Math.round((w * d) / 34), 4, 20);
+  for (let k = 0; k < n; k++) {
+    const [a, y, c] = on(), way = r() * Math.PI * 2, up = (r() - 0.25) * 1.0, l = 1.4 + r() * 3.4;
+    const P0 = F(a - Math.cos(way) * l * 0.35, y - Math.sin(up) * l * 0.35 - 0.1, c - Math.sin(way) * l * 0.35);
+    const P1 = F(a + Math.cos(way) * l * 0.65, y + Math.sin(up) * l * 0.65 + 0.15, c + Math.sin(way) * l * 0.65);
+    if (k % 5 < 3) beamInto(wood, P0, P1, 0.16 + r() * 0.1, 0.22, r() < 0.5 ? [0.05, 0.045, 0.04] : [0.42, 0.34, 0.26]);
+    else if (k % 5 === 3) beamInto(con, P0, P1, 1.0 + r() * 1.6, 0.18, [0.62, 0.60, 0.55]);
+    else beamInto(wall, P0, P1, 0.9 + r() * 1.1, 0.34, tint);
   }
 }
 
@@ -550,36 +443,27 @@ function farInto(bufs, b, L, ruin) {
   if (st === STAGE.cleared) {
     if (ruin?.fl) {
       const F = frameOf(b, L);
-      bufs.get('plain').quad(F(-b.w / 2 - 1.5, 0.1, b.d / 2 + 1.5), F(b.w / 2 + 1.5, 0.1, b.d / 2 + 1.5),
-        F(b.w / 2 + 1.5, 0.1, -b.d / 2 - 1.5), F(-b.w / 2 - 1.5, 0.1, -b.d / 2 - 1.5), null, [0.3, 0.28, 0.25]);
+      bufs.as(1, b.seed).get('slabs').quad(F(-b.w / 2 - 1.5, 0.1, b.d / 2 + 1.5), F(b.w / 2 + 1.5, 0.1, b.d / 2 + 1.5),
+        F(b.w / 2 + 1.5, 0.1, -b.d / 2 - 1.5), F(-b.w / 2 - 1.5, 0.1, -b.d / 2 - 1.5), null, [0.6, 0.57, 0.52]);
     }
     return;
   }
   const F = frameOf(b, L);
-  const r = rngOf(b.seed);
-  const pal = WALLS[b.wall] || WALLS[0];
-  const d = ruin?.d || 0;
-  const scorch = Math.min(0.7, d * 0.7) + (ruin?.f ? 0.1 : 0);
-  // The same shade as the building drawn close to: the same dice, in the same order.
-  const own = 0.88 + r() * 0.2;
-  const warm = (r() - 0.5) * 0.06;
-  const base = col(pal.c).map((v, k) => clamp(v * own * (1 + (k === 0 ? warm : k === 2 ? -warm : 0)), 0, 1));
-  const tint = mixc(base, CHAR, scorch);
+  const { key, tint, roofKey, roofTint } = lookOf(b, ruin);
+  bufs.as(ruin?.d || 0, b.seed, flagsOf(b, ruin));
   const hw = b.w / 2;
   const hd = b.d / 2;
   if (st === STAGE.rubble) {
-    boxInto(bufs.get('plain'), F, -hw - 1, hw + 1, 0, standingHeight(b, ruin) * 0.6, -hd - 1, hd + 1,
-      mixc(tint, [0.58, 0.55, 0.5], 0.5));
+    heapInto(bufs, F, b.w, b.d, standingHeight(b, ruin), tint, b.seed, false);
     return;
   }
-  const key = b.kind === 'warehouse' || b.kind === 'factory' ? 'warehouse' : pal.k;
   const { bay, fh } = bayOf(b);
   const top = st >= STAGE.falling ? b.h * 0.55 : b.h;
   const face = (a0, c0, a1, c1) => {
     const len = Math.hypot(a1 - a0, c1 - c0);
     const n = Math.max(1, Math.round(len / bay));
-    const v = top / fh;
-    bufs.get(key).quad(F(a0, 0, c0), F(a1, 0, c1), F(a1, top, c1), F(a0, top, c0), [[0, 0], [n, 0], [n, -v], [0, -v]], tint);
+    const v = top / fh, u = c0 === hd && c1 === hd ? doorAt(n) : 3;
+    bufs.get(key).quad(F(a0, 0, c0), F(a1, 0, c1), F(a1, top, c1), F(a0, top, c0), [[u, 0], [u + n, 0], [u + n, v], [u, v]], tint);
   };
   face(-hw, hd, hw, hd);
   face(hw, -hd, -hw, -hd);
@@ -589,24 +473,24 @@ function farInto(bufs, b, L, ruin) {
     bufs.get('plain').quad(F(-hw, top - 0.3, hd), F(hw, top - 0.3, hd), F(hw, top - 0.3, -hd), F(-hw, top - 0.3, -hd), null, CHAR);
     return;
   }
-  const rc = col(ROOFS[b.roofCol] ?? ROOFS[0], 1 - scorch * 0.6);
-  const pl = bufs.get('plain');
+  const rc = roofTint;
+  const pl = bufs.get(roofKey), wall = bufs.get(BARE[key]);
   const rise = b.roof === 'flat' || !(b.roofH > 0.3) ? 0 : b.roofH;
   if (!rise) {
-    pl.quad(F(-hw, top, hd), F(hw, top, hd), F(hw, top, -hd), F(-hw, top, -hd), null, b.roof === 'flat' ? col(0x5a5852, 1 - scorch * 0.5) : rc);
+    pl.quad(F(-hw, top, hd), F(hw, top, hd), F(hw, top, -hd), F(-hw, top, -hd), null, rc);
   } else {
     // A ridge along the longer side.
     const along = b.w >= b.d;
     if (along) {
       pl.quad(F(-hw, top, hd), F(hw, top, hd), F(hw, top + rise, 0), F(-hw, top + rise, 0), null, rc);
       pl.quad(F(hw, top, -hd), F(-hw, top, -hd), F(-hw, top + rise, 0), F(hw, top + rise, 0), null, rc);
-      pl.tri(F(hw, top, hd), F(hw, top, -hd), F(hw, top + rise, 0), null, null, null, tint);
-      pl.tri(F(-hw, top, -hd), F(-hw, top, hd), F(-hw, top + rise, 0), null, null, null, tint);
+      wall.tri(F(hw, top, hd), F(hw, top, -hd), F(hw, top + rise, 0), null, null, null, tint);
+      wall.tri(F(-hw, top, -hd), F(-hw, top, hd), F(-hw, top + rise, 0), null, null, null, tint);
     } else {
       pl.quad(F(hw, top, hd), F(hw, top, -hd), F(0, top + rise, -hd), F(0, top + rise, hd), null, rc);
       pl.quad(F(-hw, top, -hd), F(-hw, top, hd), F(0, top + rise, hd), F(0, top + rise, -hd), null, rc);
-      pl.tri(F(-hw, top, hd), F(hw, top, hd), F(0, top + rise, hd), null, null, null, tint);
-      pl.tri(F(hw, top, -hd), F(-hw, top, -hd), F(0, top + rise, -hd), null, null, null, tint);
+      wall.tri(F(-hw, top, hd), F(hw, top, hd), F(0, top + rise, hd), null, null, null, tint);
+      wall.tri(F(hw, top, -hd), F(-hw, top, -hd), F(0, top + rise, -hd), null, null, null, tint);
     }
   }
   // A spire or a tower above the roof line, as a plain block, so the
@@ -614,7 +498,7 @@ function farInto(bufs, b, L, ruin) {
   const tall = Number.isFinite(b.top) ? b.top - b.level : 0;
   if (tall > top + rise + 3) {
     const t = Math.min(hw, hd) * 0.35;
-    boxInto(pl, F, -t, t, top, tall * 0.8, -t, t, tint);
+    boxInto(wall, F, -t, t, top, tall * 0.8, -t, t, tint);
     cylInto(pl, F, 0, 0, t * 1.2, 0, tall * 0.8, tall, rc, 4, false);
   }
   if (b.tiers) {
@@ -638,98 +522,148 @@ function lookOf(b, ruin) {
   const r = rngOf(b.seed);
   const pal = WALLS[b.wall] || WALLS[0];
   const d = ruin?.d || 0;
-  const scorch = Math.min(0.7, d * 0.7) + (ruin?.f ? 0.1 : 0);
-  const own = 0.88 + r() * 0.2;
-  const warm = (r() - 0.5) * 0.06;
-  const base = col(pal.c).map((v, k) => clamp(v * own * (1 + (k === 0 ? warm : k === 2 ? -warm : 0)), 0, 1));
+  // Dusted over with its own soot as it is knocked about; where the smoke has
+  // come out of it is the surface's own affair (townskin.js).
+  const scorch = Math.min(0.32, d * 0.34) + (ruin?.f ? 0.08 : 0);
+  // No two buildings in a street quite the same colour: weathering, a newer
+  // coat of paint, a different kiln's bricks.
+  const own = 0.80 + r() * 0.24;
+  const warm = (r() - 0.5) * 0.08;
+  // And the smoke of its own chimneys over the lot: a wartime town was no fresh yellow.
+  const pc = col(pal.c), grey = pc[0] * 0.3 + pc[1] * 0.55 + pc[2] * 0.15;
+  const base = mixc(pc, [grey, grey * 0.98, grey * 0.93], pal.k === 'brick' ? 0.18 : 0.42)
+    .map((v, k) => clamp(v * own * (1 + (k === 0 ? warm : k === 2 ? -warm : 0)), 0, 1));
   const tint = mixc(base, CHAR, scorch);
   const key = b.kind === 'warehouse' || b.kind === 'factory' ? 'warehouse' : pal.k;
   const { bay, fh } = bayOf(b);
-  const roofTint = col(ROOFS[b.roofCol] ?? ROOFS[0], 1 - scorch * 0.6);
-  return { key, tint, bay, fh, roofTint };
+  const plain = b.kind === 'house' || b.kind === 'terrace' || b.kind === 'flats';
+  const flat = b.roof === 'flat', shed = b.roof === 'arch' || b.roof === 'saw';
+  const roofKey = flat ? 'felt' : shed ? 'tin' : plain && b.roofCol === 3 ? 'slate' : ROOFING[b.roofCol] || 'clay';
+  const roofTint = col(flat ? 0x605d57 : shed ? 0x6d6f6c : plain && b.roofCol === 3 ? 0x5d6459 : ROOFS[b.roofCol] ?? ROOFS[0],
+    (1 - scorch * 0.6) * (0.86 + ((b.seed >>> 5) & 31) / 110));
+  return { key, tint, bay, fh, roofKey, roofTint };
+}
+
+/** What the surface is told of a building besides its colour. */
+function flagsOf(b, ruin) {
+  const st = stageOf(ruin?.d || 0, !!ruin?.c);
+  return (st < STAGE.gutted && !ruin?.f && LIVED.has(b.kind) ? FLAG.lived : 0)
+    | (ruin?.f || st >= STAGE.gutted ? FLAG.burnt : 0);
 }
 
 /**
  * A heap shelled until there is nothing left of it higher than a kerb: the
  * plot strewn with broken brick, a low scatter over its footprint and past it.
  */
-function flattenedInto(buf, b, L) {
+function flattenedInto(bufs, b, L) {
   const F = frameOf(b, L);
   const r = rngOf(b.seed ^ 0x5eed);
   const { tint } = lookOf(b, { d: 1 });
-  const dust = [0.5, 0.48, 0.44];
-  const hw = b.w / 2 + 1.5;
-  const hd = b.d / 2 + 1.5;
-  buf.quad(F(-hw, 0.06, hd), F(hw, 0.06, hd), F(hw, 0.06, -hd), F(-hw, 0.06, -hd), null, mixc(tint, dust, 0.6).map((v) => v * 0.7));
-  const n = Math.min(24, 6 + Math.round((b.w * b.d) / 40));
+  const cc = mixc(tint.map((v) => Math.min(1, v * 1.5)), [0.72, 0.68, 0.6], 0.5);
+  const hw = b.w / 2 + 1.5, hd = b.d / 2 + 1.5;
+  // Broken brick and slab trodden into the plot, gently up and down, out to a ragged edge.
+  const N = clamp(Math.round(b.w / 5) + 2, 4, 9), M = clamp(Math.round(b.d / 5) + 2, 4, 9);
+  const P = [];
+  for (let j = 0; j <= M; j++) {
+    for (let i = 0; i <= N; i++) {
+      const rim = i === 0 || j === 0 || i === N || j === M;
+      P.push(F((i / N * 2 - 1) * hw + (r() - 0.5) * 1.6, rim ? -0.12 : 0.08 + r() * 0.42, (j / M * 2 - 1) * hd + (r() - 0.5) * 1.6));
+    }
+  }
+  for (let j = 0; j < M; j++) {
+    for (let i = 0; i < N; i++) {
+      const k = j * (N + 1) + i;
+      bufs.get(r() < 0.55 ? 'heap' : 'slabs').quad(P[k + N + 1], P[k + N + 2], P[k + 1], P[k], null, cc);
+    }
+  }
+  const n = Math.min(12, 3 + Math.round((b.w * b.d) / 80));
   for (let k = 0; k < n; k++) {
-    const a = (r() - 0.5) * b.w * 1.1;
-    const c = (r() - 0.5) * b.d * 1.1;
-    const sz = 0.4 + r() * 1.3;
-    blobInto(buf, F, a, 0.05, c, sz, 0.15 + r() * 0.35, sz * (0.6 + r() * 0.8),
-      mixc(tint, dust, 0.3 + r() * 0.5).map((v) => v * (0.6 + r() * 0.35)), k + 3);
+    const a = (r() - 0.5) * b.w, c = (r() - 0.5) * b.d, way = r() * 6.28, l = 0.6 + r() * 1.6;
+    beamInto(bufs.get(k % 3 ? 'concrete' : 'planks'), F(a - Math.cos(way) * l, 0.2, c - Math.sin(way) * l),
+      F(a + Math.cos(way) * l, 0.25 + r() * 0.5, c + Math.sin(way) * l), k % 3 ? 0.7 + r() : 0.2, 0.2, k % 3 ? [0.55, 0.53, 0.48] : [0.12, 0.10, 0.08]);
   }
 }
 
 /** Shell holes where shells actually struck a wall: `scars` is [[side, t, y, s], ...]. */
-function scarsInto(buf, b, F, scars) {
-  const hw = b.w / 2;
-  const hd = b.d / 2;
-  const o = 0.07;
+function scarsInto(bufs, b, F, scars) {
+  const { key, tint: own } = lookOf(b, null);
+  const tint = key === 'brick' || key === 'warehouse' ? mixc(own.map((v) => Math.min(1, v * 2.4)), [0.6, 0.55, 0.5], 0.4) : [0.55, 0.52, 0.48];
+  const hw = b.w / 2, hd = b.d / 2, o = 0.05;
   for (const [side, t, y, s] of scars) {
     const P = side === 0 ? (u, v) => F(t + u, y + v, hd + o)
       : side === 1 ? (u, v) => F(-t - u, y + v, -hd - o)
         : side === 2 ? (u, v) => F(hw + o, y + v, -t - u)
           : (u, v) => F(-hw - o, y + v, t + u);
-    const r = rngOf(((t * 1000) ^ (y * 7919)) >>> 0);
-    // Ragged: eight points round the hole, each in or out a little.
-    const pts = [];
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      const q = s * 0.5 * (0.6 + r() * 0.55);
-      pts.push(P(Math.cos(a) * q, Math.sin(a) * q));
+    // The picture's breach is half as broad as the picture. No two the same way up.
+    const k = (((t * 1000) ^ (y * 7919)) >>> 0) % 8, q = Math.min(s * 0.95, y + 0.4);
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => (k & 1 ? [1 - u, v] : [u, v])).map(([u, v]) => (k & 2 ? [u, 1 - v] : [u, v]));
+    bufs.get(k & 4 ? 'hole' : 'hole2').quad(P(-q, -q), P(q, -q), P(q, q), P(-q, q), uv, tint);
+  }
+}
+
+/** What is left of the inside of a building whose roof has gone: its floors broken off short, a wall across it. */
+function gutsInto(bufs, b, F, r, fh, tint, high) {
+  const hw = b.w / 2 - 0.4, hd = b.d / 2 - 0.4;
+  const timber = b.kind === 'house' || b.kind === 'terrace' || b.kind === 'warehouse' || b.kind === 'church';
+  const buf = bufs.get(timber ? 'planks' : 'concrete');
+  const dark = timber ? [0.07, 0.06, 0.05] : [0.30, 0.28, 0.25];
+  bufs.get('heap').quad(F(-hw, 0.1, hd), F(hw, 0.1, hd), F(hw, 0.1, -hd), F(-hw, 0.1, -hd), null, [0.42, 0.38, 0.34]);
+  for (let y = fh; y < high - fh * 0.5; y += fh) {
+    for (let side = 0; side < 4; side++) {
+      const half = side < 2 ? hw : hd, deep = side < 2 ? hd : hw;
+      const n = Math.max(2, Math.round(half * 2 / 4.5));
+      for (let k = 0; k < n; k++) {
+        if (r() < 0.42) continue;
+        const f = (k + 0.5) / n * 2 - 1, wd = (half * 2 / n) * (0.6 + r() * 0.4), out = Math.min(deep * 0.8, 0.5 + r() * r() * 4);
+        const sag = r() < 0.4 ? out * r() * 0.6 : 0;
+        const at = (q, h) => (side === 0 ? F(f * half, h, hd - q) : side === 1 ? F(f * half, h, -hd + q) : side === 2 ? F(hw - q, h, f * half) : F(-hw + q, h, f * half));
+        beamInto(buf, at(0, y), at(out, y - sag), wd, 0.24, dark);
+      }
     }
-    const mid = P(0, 0);
-    const hole = [0.04, 0.035, 0.03];
-    const rim = [0.12, 0.1, 0.085];
-    for (let k = 0; k < 8; k++) buf.tri(mid, pts[k], pts[(k + 1) % 8], null, null, null, hole, rim, rim);
+  }
+  if (b.w > 9 && b.d > 7) {
+    const c = b.w >= b.d ? 1 : 0, half = c ? hd : hw, at = (r() - 0.5) * (c ? hw : hd) * 0.5;
+    const n = Math.max(2, Math.round(half * 2 / 3.4));
+    const tops = Array.from({ length: n }, (_, k) => high * (0.35 + 0.6 * Math.abs(k / (n - 1) * 2 - 1)) * (0.7 + r() * 0.3));
+    const ruin = c ? { r, t: 0.28, a: -1, c: 0 } : { r, t: 0.28, a: 0, c: -1 };
+    if (c) faceInto(bufs, F, 'brick', tint.map((v) => v * 0.6), at, half, at, -half, 0, tops, fh, { from: 3, ruin });
+    else faceInto(bufs, F, 'brick', tint.map((v) => v * 0.6), -half, at, half, at, 0, tops, fh, { from: 3, ruin });
   }
 }
 
 function buildingInto(bufs, b, L, ruin, scars = null) {
   const st = stageOf(ruin?.d || 0, !!ruin?.c);
+  bufs.as(ruin?.d || 0, b.seed, flagsOf(b, ruin));
   if (st === STAGE.cleared) {
-    if (ruin?.fl) flattenedInto(bufs.get('plain'), b, L);
+    if (ruin?.fl) flattenedInto(bufs, b, L);
     return;
   }
   const F = frameOf(b, L);
   const r = rngOf(b.seed);
   const pal = WALLS[b.wall] || WALLS[0];
   const d = ruin?.d || 0;
-  // Smoke-blackened as it is knocked about, and black once it has burned.
-  const scorch = Math.min(0.7, d * 0.7) + (ruin?.f ? 0.1 : 0);
-  // No two buildings in a street quite the same colour: weathering, a newer
-  // coat of paint, a different kiln's bricks.
-  const own = 0.88 + r() * 0.2;
-  const warm = (r() - 0.5) * 0.06;
-  const base = col(pal.c).map((v, k) => clamp(v * own * (1 + (k === 0 ? warm : k === 2 ? -warm : 0)), 0, 1));
-  const tint = mixc(base, CHAR, scorch);
-  const key = b.kind === 'warehouse' || b.kind === 'factory' ? 'warehouse' : pal.k;
+  const { key, tint, bay, fh, roofKey, roofTint: rc } = lookOf(b, ruin);
   if (b.roof === 'drum') { drumInto(bufs, b, F, tint, st, r); return; }
-  const { bay, fh } = bayOf(b);
   const hw = b.w / 2;
   const hd = b.d / 2;
+  const bare = bufs.get(BARE[key]);
 
   if (st === STAGE.rubble) {
-    heapInto(bufs.get('plain'), F, b.w, b.d, standingHeight(b, ruin), tint, b.seed);
-    // A corner or two of it still standing out of the heap.
-    for (const [sa, sc] of [[-1, -1], [1, 1]]) {
-      if (r() < 0.4) continue;
+    heapInto(bufs, F, b.w, b.d, standingHeight(b, ruin), tint, b.seed);
+    // A corner or two of it still standing out of the heap, windows and all.
+    for (const [sa, sc] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) {
+      if (r() < 0.55) continue;
       const h = Math.min(b.h, 3 + r() * Math.min(9, b.h * 0.4));
-      const tops = [h, h * (0.4 + r() * 0.4)];
-      const a0 = sa * hw;
-      const c0 = sc * hd;
-      faceInto(bufs, F, key, tint, a0, c0, a0 - sa * Math.min(b.w * 0.35, 6), c0, 0, tops, fh, 0, [0, -sc * 0.35]);
+      const la = Math.min(b.w * 0.35, 6), lc = Math.min(b.d * 0.35, 6);
+      const wallTo = (A, C, tops) => {
+        // Each wound to face out of the building.
+        const fwd = A[0] !== C[0] ? (sc > 0) === (C[0] > A[0]) : (sa > 0) === (C[1] < A[1]);
+        const [P, Q] = fwd ? [A, C] : [C, A];
+        faceInto(bufs, F, key, tint, P[0], P[1], Q[0], Q[1], 0, fwd ? tops : tops.slice().reverse(), fh,
+          { ruin: { r, t: 0.35, a: A[0] !== C[0] ? 0 : -sa, c: A[0] !== C[0] ? -sc : 0 } });
+      };
+      wallTo([sa * hw, sc * hd], [sa * (hw - la), sc * hd], [h, h * (0.3 + r() * 0.4)]);
+      wallTo([sa * hw, sc * hd], [sa * hw, sc * (hd - lc)], [h, h * (0.3 + r() * 0.4)]);
     }
     return;
   }
@@ -743,81 +677,85 @@ function buildingInto(bufs, b, L, ruin, scars = null) {
     const out = [];
     for (let k = 0; k < n; k++) {
       if (st === STAGE.falling) out.push(b.h * (0.18 + r() * 0.42));
-      else if (st === STAGE.gutted) out.push(b.h - r() * fh * 1.4);
+      else if (st === STAGE.gutted) out.push(b.h - r() * r() * fh * 1.5);
       else out.push(wallTop);
     }
     return out;
   };
-  const shop = b.extra?.shops && st < STAGE.falling ? Math.min(4.2, fh * 1.25) : 0;
-  const inner = standing ? 0.35 : 0;
-  // Lights in it by night, while there is anybody left in it to put them on.
-  const lit = LIT && st < STAGE.gutted && !ruin?.f && LIVED.has(b.kind) ? rngOf(b.seed ^ 0x1197) : null;
+  const shop = b.extra?.shops && st < STAGE.gutted ? Math.min(4.2, fh * 1.25) : 0;
   // Front, back, right, left: each wound so it faces out.
-  faceInto(bufs, F, key, tint, -hw, hd, hw, hd, 0, topsFor(b.w), fh, shop, inner ? [0, -inner] : null, lit);
-  faceInto(bufs, F, key, tint, hw, -hd, -hw, -hd, 0, topsFor(b.w), fh, 0, inner ? [0, inner] : null, lit);
-  faceInto(bufs, F, key, tint, hw, hd, hw, -hd, 0, topsFor(b.d), fh, 0, inner ? [-inner, 0] : null, lit);
-  faceInto(bufs, F, key, tint, -hw, -hd, -hw, hd, 0, topsFor(b.d), fh, 0, inner ? [inner, 0] : null, lit);
+  const wall = (a0, c0, a1, c1, len, ia, ic, front) => {
+    const tops = topsFor(len);
+    faceInto(bufs, F, key, tint, a0, c0, a1, c1, 0, tops, fh,
+      { shop: front ? shop : 0, from: front ? doorAt(tops.length) : 3, ruin: standing ? { r, t: 0.36, a: ia, c: ic } : null });
+  };
+  wall(-hw, hd, hw, hd, b.w, 0, -1, true);
+  wall(hw, -hd, -hw, -hd, b.w, 0, 1);
+  wall(hw, hd, hw, -hd, b.d, -1, 0);
+  wall(-hw, -hd, -hw, hd, b.d, 1, 0);
+  const stone = mixc(tint, [0.62, 0.59, 0.52], pal.k === 'brick' ? 0.75 : 0.4);
   if (st < STAGE.falling) {
-    const pl = bufs.get('plain');
-    // A plinth of darker stone or engineering brick along its foot, and on a
+    // A plinth of darker stone along its foot, open where the doors are; and on a
     // building of any height a string course over its ground floor.
-    boxInto(pl, F, -hw - 0.07, hw + 0.07, 0, 0.65, -hd - 0.07, hd + 0.07, tint.map((v) => v * 0.62));
-    if (b.floors >= 3 && b.h > 9 && (pal.k === 'stone' || pal.k === 'deco' || pal.k === 'stucco')) {
+    const g = bufs.get('ashlar');
+    if (!shop) {
+      for (const [a0, a1, c0, c1] of [[-hw - 0.07, hw + 0.07, -hd - 0.07, -hd], [-hw - 0.07, -hw, -hd, hd], [hw, hw + 0.07, -hd, hd]]) {
+        boxInto(g, F, a0, a1, 0, 0.5, c0, c1, stone.map((v) => v * 0.62));
+      }
+    }
+    if (b.floors >= 3 && b.h > 9 && !standing && (pal.k !== 'wood')) {
       const y = shop || fh;
-      boxInto(pl, F, -hw - 0.1, hw + 0.1, y - 0.18, y + 0.18, -hd - 0.1, hd + 0.1, mixc(tint, [0.9, 0.88, 0.82], 0.35));
+      boxInto(g, F, -hw - 0.12, hw + 0.12, y - 0.16, y + 0.10, -hd - 0.12, hd + 0.12, stone);
+    }
+    // The rain's way down, at two of its corners.
+    if (!standing && b.h > 5) {
+      const pipe = [0.035, 0.036, 0.034], pl = bufs.get('plain');
+      boxInto(pl, F, hw - 0.32, hw - 0.21, 0, b.h, hd, hd + 0.11, pipe);
+      boxInto(pl, F, -hw + 0.21, -hw + 0.32, 0, b.h, -hd - 0.11, -hd, pipe);
     }
   }
 
-  // Holes the shells have made in it: black, and more of them the worse it is.
-  if (st >= STAGE.hit) {
-    const n = Math.round(d * 4 + (b.w + b.d) * d * 0.12);
+  // Holes the shells have made in it, and more of them the worse it is.
+  if (st >= STAGE.hit && st < STAGE.falling) {
+    const n = Math.round(d * 3 + (b.w + b.d) * d * 0.08);
+    const made = [];
     for (let k = 0; k < n; k++) {
       const side = Math.floor(r() * 4);
-      const s = 1.2 + r() * Math.min(4.5, b.h * 0.3);
-      const y = Math.min(b.h - s - 0.2, 0.5 + r() * b.h * 0.9);
-      if (y < 0.3) continue;
+      const s = 1.2 + r() * Math.min(3.2, b.h * 0.25);
+      const y = s * 0.5 + r() * Math.max(0, b.h - s - 0.6);
       const len = side < 2 ? b.w : b.d;
-      const t = (r() - 0.5) * (len - s - 1);
-      const o = 0.06;
-      const P = side === 0 ? (u, v) => F(t + u, y + v, hd + o)
-        : side === 1 ? (u, v) => F(-t - u, y + v, -hd - o)
-          : side === 2 ? (u, v) => F(hw + o, y + v, -t - u)
-            : (u, v) => F(-hw - o, y + v, t + u);
-      const j = () => (r() - 0.5) * s * 0.35;
-      bufs.get('plain').quad(P(-s / 2 + j(), j()), P(s / 2 + j(), j()), P(s / 2 + j(), s + j()), P(-s / 2 + j(), s + j()), null, [0.05, 0.045, 0.04]);
+      made.push([side, (r() - 0.5) * Math.max(0, len - s - 1), y, s]);
     }
+    scarsInto(bufs, b, F, made);
   }
   // And where the shells went in, as they went in.
-  if (scars?.length && st < STAGE.falling) scarsInto(bufs.get('plain'), b, F, scars);
+  if (scars?.length && st < STAGE.falling) scarsInto(bufs, b, F, scars);
 
   if (standing) {
-    // The floor of it, burned out, and in a building that has fallen in on
-    // itself the heap of its floors inside its walls.
-    bufs.get('plain').quad(F(-hw, 0.08, hd), F(hw, 0.08, hd), F(hw, 0.08, -hd), F(-hw, 0.08, -hd), null, CHAR);
-    if (st === STAGE.falling) heapInto(bufs.get('plain'), (a, y, c) => F(a * 0.8, y, c * 0.8), b.w, b.d, b.h * 0.22, tint, b.seed + 1);
+    if (st === STAGE.falling) heapInto(bufs, (a, y, c) => F(a * 0.8, y, c * 0.8), b.w, b.d, b.h * 0.22, tint, b.seed + 1);
+    gutsInto(bufs, b, F, r, fh, tint, st === STAGE.falling ? b.h * 0.4 : b.h);
     // A church's spire and a town hall's clock tower outlast the roof.
     if (st === STAGE.gutted) extrasInto(bufs, b, F, tint, r, true);
     return;
   }
 
   // ---- the roof
-  const rc = col(ROOFS[b.roofCol] ?? ROOFS[0], 1 - scorch * 0.6);
-  const roof = bufs.get('roof');
+  const roof = bufs.get(roofKey);
   const eave = b.h;
   const o = 0.35;
   if (flat) {
     const ins = 0.3;
     roof.quad(F(-hw + ins, eave, hd - ins), F(hw - ins, eave, hd - ins), F(hw - ins, eave, -hd + ins), F(-hw + ins, eave, -hd + ins),
-      [[0, 0], [b.w / 4, 0], [b.w / 4, b.d / 4], [0, b.d / 4]], col(0x5a5852, 1 - scorch * 0.5));
+      null, rc);
     // The inside of the parapet, and its coping.
-    const pl = bufs.get('plain');
-    const cap = mixc(tint, [0.85, 0.83, 0.78], 0.4);
+    const pl = bufs.get('ashlar');
+    const cap = stone;
     const P = [[-hw, hd], [hw, hd], [hw, -hd], [-hw, -hd]];
     const I = [[-hw + ins, hd - ins], [hw - ins, hd - ins], [hw - ins, -hd + ins], [-hw + ins, -hd + ins]];
     for (let k = 0; k < 4; k++) {
       const [a0, c0] = I[k];
       const [a1, c1] = I[(k + 1) % 4];
-      pl.quad(F(a1, eave, c1), F(a0, eave, c0), F(a0, wallTop, c0), F(a1, wallTop, c1), null, tint.map((v) => v * 0.8));
+      bare.quad(F(a1, eave, c1), F(a0, eave, c0), F(a0, wallTop, c0), F(a1, wallTop, c1), null, tint.map((v) => v * 0.8));
       const [p0, q0] = P[k];
       const [p1, q1] = P[(k + 1) % 4];
       pl.quad(F(p0, wallTop, q0), F(p1, wallTop, q1), F(a1, wallTop, c1), F(a0, wallTop, c0), null, cap);
@@ -825,22 +763,28 @@ function buildingInto(bufs, b, L, ruin, scars = null) {
     // A moulded cornice round the top, the way a building of the period
     // finished its parapet, on the ones that were built to be looked at.
     if (CORNICED.has(b.kind)) {
-      boxInto(pl, F, -hw - 0.4, hw + 0.4, wallTop - 0.55, wallTop - 0.05, -hd - 0.4, hd + 0.4, cap.map((v) => v * 0.95));
-      boxInto(pl, F, -hw - 0.25, hw + 0.25, wallTop - 0.85, wallTop - 0.55, -hd - 0.25, hd + 0.25, cap.map((v) => v * 0.8));
+      // Its mouldings out one over another, and the dentils under them along the front.
+      for (const [o1, y0, y1] of [[0.18, 1.0, 0.82], [0.34, 0.82, 0.6], [0.5, 0.6, 0.34]]) ringInto(pl, F, hw, hd, o1, wallTop - y0, wallTop - y1, cap);
+      const nd = Math.min(40, Math.round(b.w / 0.9));
+      for (let k = 0; k < nd; k++) {
+        const a = -hw + (k + 0.5) * b.w / nd;
+        boxInto(pl, F, a - 0.14, a + 0.14, wallTop - 1.22, wallTop - 1.0, hd, hd + 0.2, cap);
+      }
     }
     // What stands on a flat roof: the stair and lift housing, a ventilator
     // or two and the odd chimney pot.
     if (b.w * b.d > 180 && !b.tiers && b.kind !== 'stand') {
       const ha = (r() - 0.5) * (b.w - 6);
       const hc = (r() - 0.5) * (b.d - 6);
-      boxInto(pl, F, ha - 1.6, ha + 1.6, wallTop, wallTop + 2.6, hc - 2, hc + 2, tint.map((v) => v * 0.9));
-      boxInto(pl, F, ha - 1.8, ha + 1.8, wallTop + 2.6, wallTop + 2.8, hc - 2.2, hc + 2.2, [0.3, 0.3, 0.3]);
+      boxInto(bare, F, ha - 1.6, ha + 1.6, eave, wallTop + 2.3, hc - 2, hc + 2, tint.map((v) => v * 0.9));
+      boxInto(roof, F, ha - 1.8, ha + 1.8, wallTop + 2.3, wallTop + 2.5, hc - 2.2, hc + 2.2, rc);
+      const vent = bufs.get('plain');
       const nv = 1 + Math.floor(r() * 3);
       for (let k = 0; k < nv; k++) {
         const va = (r() - 0.5) * (b.w - 3);
         const vc = (r() - 0.5) * (b.d - 3);
-        cylInto(pl, F, va, vc, 0.35, 0.35, eave, eave + 1.4, [0.32, 0.33, 0.34], 6);
-        cylInto(pl, F, va, vc, 0.55, 0.1, eave + 1.4, eave + 1.9, [0.28, 0.29, 0.3], 6, false);
+        cylInto(vent, F, va, vc, 0.3, 0.3, eave, eave + 1.4, [0.16, 0.16, 0.15], 8);
+        cylInto(vent, F, va, vc, 0.5, 0.1, eave + 1.4, eave + 1.8, [0.13, 0.13, 0.12], 8, false);
       }
     }
     // Set back storeys, the way the zoning of the day made a tall building
@@ -856,7 +800,8 @@ function buildingInto(bufs, b, L, ruin, scars = null) {
         faceInto(bufs, F, key, tint, tw, -td, -tw, -td, prevH, n(tw * 2), fh);
         faceInto(bufs, F, key, tint, tw, td, tw, -td, prevH, n(td * 2), fh);
         faceInto(bufs, F, key, tint, -tw, -td, -tw, td, prevH, n(td * 2), fh);
-        roof.quad(F(-tw, t.h, td), F(tw, t.h, td), F(tw, t.h, -td), F(-tw, t.h, -td), null, col(0x5a5852));
+        roof.quad(F(-tw, t.h, td), F(tw, t.h, td), F(tw, t.h, -td), F(-tw, t.h, -td), null, rc);
+        ringInto(pl, F, tw, td, 0.2, t.h - 0.5, t.h - 0.1, cap);
         prevK = t.k;
         prevH = t.h;
       }
@@ -875,11 +820,11 @@ function buildingInto(bufs, b, L, ruin, scars = null) {
       const [a0, y0] = prof(k);
       const [a1, y1] = prof(k + 1);
       roof.quad(F(a0, y0, hd + o), F(a1, y1, hd + o), F(a1, y1, -hd - o), F(a0, y0, -hd - o),
-        [[0, 0], [1, 0], [1, b.d / 3], [0, b.d / 3]], rc);
+        null, rc);
       // Its underside, so it is not paper from inside the doors.
-      bufs.get('plain').quad(F(a0, y0, -hd - o), F(a1, y1, -hd - o), F(a1, y1, hd + o), F(a0, y0, hd + o), null, tint.map((v) => v * 0.45));
+      bufs.get('plain').quad(F(a0, y0, -hd - o), F(a1, y1, -hd - o), F(a1, y1, hd + o), F(a0, y0, hd + o), null, tint.map((v) => v * 0.25));
     }
-    const pl = bufs.get('plain');
+    const pl = bare;
     for (const [c, s] of [[hd, 1], [-hd, -1]]) {
       for (let k = 0; k < n; k++) {
         const [a0, y0] = prof(k);
@@ -895,14 +840,20 @@ function buildingInto(bufs, b, L, ruin, scars = null) {
     const n = Math.max(2, Math.round(b.w / 8));
     const tw = b.w / n;
     const H = b.roofH;
-    const glass = [0.16, 0.2, 0.24];
+    const glass = [0.022, 0.028, 0.032], frame = bufs.get('plain');
     for (let k = 0; k < n; k++) {
       const a0 = -hw + k * tw;
       const a1 = a0 + tw;
-      roof.quad(F(a0, eave, hd), F(a0, eave, -hd), F(a1, eave + H, -hd), F(a1, eave + H, hd), [[0, 0], [b.d / 3, 0], [b.d / 3, 2], [0, 2]], rc);
+      roof.quad(F(a0, eave, hd), F(a0, eave, -hd), F(a1, eave + H, -hd), F(a1, eave + H, hd), null, rc);
       bufs.get('plain').quad(F(a1, eave, -hd), F(a1, eave, hd), F(a1, eave + H, hd), F(a1, eave + H, -hd), null, glass);
-      bufs.get('plain').tri(F(a0, eave, hd), F(a1, eave, hd), F(a1, eave + H, hd), null, null, null, tint);
-      bufs.get('plain').tri(F(a1, eave, -hd), F(a0, eave, -hd), F(a1, eave + H, -hd), null, null, null, tint);
+      // Its glazing bars, a pane apart.
+      const bars = Math.min(30, Math.round(b.d / 1.6));
+      for (let q = 0; q <= bars; q++) {
+        const c = -hd + (b.d * q) / bars;
+        frame.quad(F(a1 + 0.04, eave, c - 0.05), F(a1 + 0.04, eave, c + 0.05), F(a1 + 0.04, eave + H, c + 0.05), F(a1 + 0.04, eave + H, c - 0.05), null, [0.20, 0.20, 0.18]);
+      }
+      bare.tri(F(a0, eave, hd), F(a1, eave, hd), F(a1, eave + H, hd), null, null, null, tint);
+      bare.tri(F(a1, eave, -hd), F(a0, eave, -hd), F(a1, eave + H, -hd), null, null, null, tint);
     }
   } else {
     // Gabled or hipped, the ridge along the longer side.
@@ -914,33 +865,52 @@ function buildingInto(bufs, b, L, ruin, scars = null) {
     // In the roof's own frame: x along the ridge, z across it.
     const R = along ? (x, y, z) => F(x, y, z) : (x, y, z) => F(z, y, -x);
     const ridge = eave + H;
-    const uvs = (len) => [[0, 0], [len / 3, 0], [len / 3, S1 / 1.2], [0, S1 / 1.2]];
     const drop = 0.25;
+    const trim = pal.k === 'brick' || pal.k === 'wood' ? [0.42, 0.40, 0.35] : [0.10, 0.08, 0.06];
     // The two long faces.
-    roof.quad(R(-L1, eave - drop, S1), R(L1, eave - drop, S1), R(L1 - hip, ridge, 0), R(-L1 + hip, ridge, 0), uvs(L1 * 2), rc);
-    roof.quad(R(L1, eave - drop, -S1), R(-L1, eave - drop, -S1), R(-L1 + hip, ridge, 0), R(L1 - hip, ridge, 0), uvs(L1 * 2), rc);
+    roof.quad(R(-L1, eave - drop, S1), R(L1, eave - drop, S1), R(L1 - hip, ridge, 0), R(-L1 + hip, ridge, 0), null, rc);
+    roof.quad(R(L1, eave - drop, -S1), R(-L1, eave - drop, -S1), R(-L1 + hip, ridge, 0), R(L1 - hip, ridge, 0), null, rc);
     if (hip > 0) {
-      roof.tri(R(L1, eave - drop, S1), R(L1, eave - drop, -S1), R(L1 - hip, ridge, 0), [0, 0], [S1 / 1.5, 0], [S1 / 3, S1 / 1.2], rc);
-      roof.tri(R(-L1, eave - drop, -S1), R(-L1, eave - drop, S1), R(-L1 + hip, ridge, 0), [0, 0], [S1 / 1.5, 0], [S1 / 3, S1 / 1.2], rc);
+      roof.tri(R(L1, eave - drop, S1), R(L1, eave - drop, -S1), R(L1 - hip, ridge, 0), null, null, null, rc);
+      roof.tri(R(-L1, eave - drop, -S1), R(-L1, eave - drop, S1), R(-L1 + hip, ridge, 0), null, null, null, rc);
     } else {
       // The gable ends, in the wall itself.
-      const g = bufs.get(key);
       const half = S1 - o;
-      const v0 = -(b.h / fh);
-      const v1 = -((b.h + H) / fh);
       const ends = [[L1 - o, 1], [-(L1 - o), -1]];
       for (const [x, sgn] of ends) {
         const a = R(x, eave, sgn * half);
         const c = R(x, eave, -sgn * half);
         const top = R(x, ridge - 0.15, 0);
-        g.tri(a, c, top, [0, v0], [half * 2 / bay, v0], [half / bay, v1], tint);
+        bare.tri(a, c, top, null, null, null, tint);
+        // Its bargeboards, up the slope of the roof and down.
+        for (const m of [1, -1]) {
+          const e = R(x + sgn * (o + 0.02), eave - drop - 0.08, m * S1), t = R(x + sgn * (o + 0.02), ridge - 0.08, 0);
+          beamInto(bufs.get('plain'), e, t, 0.07, 0.24, trim);
+        }
       }
     }
+    // Its ridge, bedded in mortar, and the gutters along the eaves.
+    beamInto(bufs.get(roofKey === 'copper' ? 'copper' : 'clay'), R(-L1 + hip, ridge + 0.02, 0), R(L1 - hip, ridge + 0.02, 0), 0.3, 0.16, rc.map((v) => v * 0.8));
+    for (const m of [1, -1]) beamInto(bufs.get('plain'), R(-L1, eave - drop - 0.05, m * (S1 + 0.05)), R(L1, eave - drop - 0.05, m * (S1 + 0.05)), 0.13, 0.12, [0.035, 0.036, 0.034]);
     // The underside of the eaves, so the roof is not paper from below.
     bufs.get('plain').quad(R(L1, eave - drop, S1), R(-L1, eave - drop, S1), R(-L1, eave, S1 - o), R(L1, eave, S1 - o), null, tint.map((v) => v * 0.6));
     bufs.get('plain').quad(R(-L1, eave - drop, -S1), R(L1, eave - drop, -S1), R(L1, eave, -S1 + o), R(-L1, eave, -S1 + o), null, tint.map((v) => v * 0.6));
   }
   extrasInto(bufs, b, F, tint, r, false);
+}
+
+/** A course of stone out round a building's four sides, standing `o` proud of them. */
+function ringInto(buf, F, hw, hd, o, y0, y1, color) {
+  boxInto(buf, F, -hw - o, hw + o, y0, y1, hd, hd + o, color);
+  boxInto(buf, F, -hw - o, hw + o, y0, y1, -hd - o, -hd, color);
+  boxInto(buf, F, hw, hw + o, y0, y1, -hd, hd, color);
+  boxInto(buf, F, -hw - o, -hw, y0, y1, -hd, hd, color);
+  // Its underside, seen from the street.
+  const u = color.map((v) => v * 0.6);
+  buf.quad(F(-hw - o, y0, hd), F(hw + o, y0, hd), F(hw + o, y0, hd + o), F(-hw - o, y0, hd + o), null, u);
+  buf.quad(F(-hw - o, y0, -hd - o), F(hw + o, y0, -hd - o), F(hw + o, y0, -hd), F(-hw - o, y0, -hd), null, u);
+  buf.quad(F(hw, y0, -hd), F(hw + o, y0, -hd), F(hw + o, y0, hd), F(hw, y0, hd), null, u);
+  buf.quad(F(-hw - o, y0, -hd), F(-hw, y0, -hd), F(-hw, y0, hd), F(-hw - o, y0, hd), null, u);
 }
 
 /** The kinds of building people live and work in, which show a light by night. */
@@ -956,19 +926,19 @@ const CORNICED = new Set(['office', 'flats', 'hall', 'hospital', 'cinema', 'fire
  */
 function drumInto(bufs, b, F, tint, st, r) {
   const R = b.w / 2;
-  const pl = bufs.get('plain');
+  const pl = bufs.get('plain'), sheet = bufs.get('tin');
   if (st === STAGE.rubble) {
-    heapInto(pl, F, b.w, b.d, Math.max(1.5, b.h * 0.12), [0.3, 0.32, 0.3], b.seed);
+    heapInto(bufs, F, b.w, b.d, Math.max(1.5, b.h * 0.12), [0.3, 0.32, 0.3], b.seed);
     return;
   }
   const lift = st >= STAGE.falling ? 0.35 : st >= STAGE.gutted ? 0.6 : 1;
   const H = b.h * lift;
   const shell = mixc([0.36, 0.42, 0.37], tint, 0.25);
   // The tank it rises out of, and the lift itself with its crown.
-  cylInto(pl, F, 0, 0, R + 0.4, R + 0.4, 0, 2.4, shell.map((v) => v * 0.8), 24);
-  cylInto(pl, F, 0, 0, R, R, 2.4, H, shell, 24, false);
+  cylInto(sheet, F, 0, 0, R + 0.4, R + 0.4, 0, 2.4, shell.map((v) => v * 0.8), 24);
+  cylInto(sheet, F, 0, 0, R, R, 2.4, H, shell, 24, false);
   for (let k = 1; k < 4; k++) cylInto(pl, F, 0, 0, R + 0.08, R + 0.08, (H * k) / 4 - 0.15, (H * k) / 4 + 0.15, shell.map((v) => v * 0.7), 24, false);
-  cylInto(pl, F, 0, 0, R, R * 0.25, H, H + R * 0.12, shell.map((v) => v * 0.92), 24);
+  cylInto(sheet, F, 0, 0, R, R * 0.25, H, H + R * 0.12, shell.map((v) => v * 0.92), 24);
   if (st >= STAGE.gutted) cylInto(pl, F, 0, 0, R * 0.24, 0.1, H + R * 0.12, H + R * 0.13, CHAR, 12);
   // The guide frame: a ring of lattice columns and the girder round their tops.
   const cage = [0.24, 0.27, 0.26];
@@ -997,26 +967,36 @@ function drumInto(bufs, b, F, tint, st, r) {
 
 /** Chimneys, towers, porticoes, signs and the rest of what makes a building the one it is. */
 function extrasInto(bufs, b, F, tint, r, ruined) {
+  const { night } = bufs;
   const pl = bufs.get('plain');
   const e = b.extra || {};
   const hw = b.w / 2;
   const hd = b.d / 2;
-  const stone = mixc(tint, [0.9, 0.88, 0.82], 0.3);
+  const stone = mixc(tint, [0.62, 0.59, 0.52], 0.5);
+  const ash = bufs.get('ashlar'), slate = bufs.get('slate'), copper = bufs.get('copper'), iron = bufs.get('tin');
   if (e.spire) {
     // The tower at the west end and its broach spire.
     const tc = hd - 3;
-    boxInto(bufs.get('stone'), F, -3, 3, 0, b.h + 9, tc - 3, tc + 3, stone, 0.25);
-    cylInto(bufs.get('roof'), F, 0, tc, 3.6, 0, b.h + 9, b.h + 9 + e.spire, col(ROOFS[2]), 8, false);
+    boxInto(ash, F, -3, 3, 0, b.h + 9, tc - 3, tc + 3, stone, 0.25);
+    cylInto(slate, F, 0, tc, 3.6, 0, b.h + 9, b.h + 9 + e.spire, col(ROOFS[2]), 8, false);
     pl.quad(F(-0.9, b.h + 3, tc + 3.05), F(0.9, b.h + 3, tc + 3.05), F(0.9, b.h + 6.5, tc + 3.05), F(-0.9, b.h + 6.5, tc + 3.05), null, [0.08, 0.08, 0.1]);
   }
   if (e.clock) {
     const top = b.h + e.clock;
-    boxInto(bufs.get('stone'), F, -3.2, 3.2, b.h - 0.5, top, -3.2, 3.2, stone, 0.25);
-    cylInto(bufs.get('roof'), F, 0, 0, 4.4, 0, top, top + 4.5, col(ROOFS[3]), 4, false);
+    boxInto(ash, F, -3.2, 3.2, b.h - 0.5, top, -3.2, 3.2, stone, 0.25);
+    cylInto(copper, F, 0, 0, 4.4, 0, top, top + 4.5, col(ROOFS[3]), 4, false);
     const fy = top - 3;
     for (const [fa, fc, ra, rcz] of [[0, 3.25, 1, 0], [0, -3.25, -1, 0], [3.25, 0, 0, -1], [-3.25, 0, 0, 1]]) {
       const P = (u, v) => F(fa + ra * u, fy + v, fc + rcz * u);
-      pl.quad(P(-1.5, -1.5), P(1.5, -1.5), P(1.5, 1.5), P(-1.5, 1.5), null, [0.92, 0.9, 0.82]);
+      pl.quad(P(-1.5, -1.5), P(1.5, -1.5), P(1.5, 1.5), P(-1.5, 1.5), null, [0.66, 0.64, 0.56]);
+      // The hands, and the hours.
+      const Q = (u, v) => F(fa * 1.01 + ra * u, fy + v, fc * 1.01 + rcz * u), ink = [0.03, 0.03, 0.03];
+      pl.quad(Q(-0.06, -0.2), Q(0.06, -0.2), Q(0.06, 1.2), Q(-0.06, 1.2), null, ink);
+      pl.quad(Q(-0.1, -0.07), Q(0.85, -0.07), Q(0.85, 0.07), Q(-0.1, 0.07), null, ink);
+      for (let h = 0; h < 12; h++) {
+        const s = Math.sin(h * Math.PI / 6) * 1.32, c = Math.cos(h * Math.PI / 6) * 1.32;
+        pl.quad(Q(s - 0.07, c - 0.07), Q(s + 0.07, c - 0.07), Q(s + 0.07, c + 0.07), Q(s - 0.07, c + 0.07), null, ink);
+      }
     }
   }
   if (ruined) return;
@@ -1024,32 +1004,33 @@ function extrasInto(bufs, b, F, tint, r, ruined) {
     // Six columns, an entablature and a pediment, up a flight of steps.
     const out = hd + 4.5;
     const H = Math.min(b.h * 0.8, 11);
-    boxInto(pl, F, -12, 12, 0, 1.2, hd, out + 1.5, mixc(stone, [0.7, 0.7, 0.7], 0.2));
-    for (let k = 0; k < 6; k++) cylInto(bufs.get('stone'), F, -10 + k * 4, out, 0.55, 0.5, 1.2, H, stone, 10);
-    boxInto(bufs.get('stone'), F, -11.5, 11.5, H, H + 1.6, hd - 0.2, out + 0.9, stone, 0.25);
-    const g = bufs.get('stone');
+    for (let k = 0; k < 4; k++) boxInto(ash, F, -12 - k * 0.1, 12 + k * 0.1, 0.9 - k * 0.3, 1.2 - k * 0.3, hd, out + 1.5 + k * 0.4, stone);
+    for (let k = 0; k < 6; k++) cylInto(ash, F, -10 + k * 4, out, 0.55, 0.5, 1.2, H, stone, 10);
+    boxInto(ash, F, -11.5, 11.5, H, H + 1.6, hd - 0.2, out + 0.9, stone, 0.25);
+    const g = ash;
     g.tri(F(-11.5, H + 1.6, out + 0.9), F(11.5, H + 1.6, out + 0.9), F(0, H + 5, out + 0.9), null, null, null, stone);
-    bufs.get('roof').quad(F(11.5, H + 1.6, out + 0.9), F(11.5, H + 1.6, hd - 0.2), F(0, H + 5, hd - 0.2), F(0, H + 5, out + 0.9), null, col(ROOFS[2]));
-    bufs.get('roof').quad(F(-11.5, H + 1.6, hd - 0.2), F(-11.5, H + 1.6, out + 0.9), F(0, H + 5, out + 0.9), F(0, H + 5, hd - 0.2), null, col(ROOFS[2]));
+    slate.quad(F(11.5, H + 1.6, out + 0.9), F(11.5, H + 1.6, hd - 0.2), F(0, H + 5, hd - 0.2), F(0, H + 5, out + 0.9), null, col(ROOFS[2]));
+    slate.quad(F(-11.5, H + 1.6, hd - 0.2), F(-11.5, H + 1.6, out + 0.9), F(0, H + 5, out + 0.9), F(0, H + 5, hd - 0.2), null, col(ROOFS[2]));
   }
   if (e.flag) {
     cylInto(pl, F, 0, 0, 0.08, 0.06, b.h + (e.clock || 0) + 4.5, b.h + (e.clock || 0) + 12, [0.85, 0.85, 0.85], 4);
   }
   if (e.marquee) {
     // The canopy over the doors, lit underneath, and the name up the corner.
-    boxInto(pl, F, -hw * 0.8, hw * 0.8, 3.6, 4.6, hd, hd + 3.2, [0.85, 0.75, 0.4]);
-    boxInto(bufs.get('glow'), F, hw - 2.2, hw - 0.6, 5, b.h + 4, hd + 0.1, hd + 1.0, [1, 0.35, 0.25]);
+    boxInto(pl, F, -hw * 0.8, hw * 0.8, 3.6, 4.6, hd, hd + 3.2, [0.38, 0.31, 0.17]);
+    boxInto(bufs.get(night ? 'glow' : 'plain'), F, hw - 2.2, hw - 0.6, 5, b.h + 4, hd + 0.1, hd + 1.0, night ? [1, 0.35, 0.25] : [0.33, 0.07, 0.05]);
   }
   if (e.awning) {
-    const stripes = [[0.75, 0.2, 0.18], [0.92, 0.9, 0.84], [0.2, 0.42, 0.3], [0.86, 0.66, 0.2]];
+    const stripes = [[0.26, 0.07, 0.055], [0.50, 0.46, 0.37], [0.07, 0.13, 0.09], [0.36, 0.26, 0.10]];
     const s = stripes[Math.floor(r() * stripes.length)];
     pl.quad(F(-hw + 0.5, 2.7, hd + 1.9), F(hw - 0.5, 2.7, hd + 1.9), F(hw - 0.5, 3.6, hd + 0.05), F(-hw + 0.5, 3.6, hd + 0.05), null, s);
     pl.quad(F(hw - 0.5, 2.7, hd + 1.9), F(-hw + 0.5, 2.7, hd + 1.9), F(-hw + 0.5, 3.6, hd + 0.05), F(hw - 0.5, 3.6, hd + 0.05), null, s.map((v) => v * 0.6));
   }
   if (e.porch) {
     const pa = (r() - 0.5) * (b.w - 4);
-    boxInto(pl, F, pa - 1.6, pa + 1.6, 2.6, 2.85, hd, hd + 2, [0.9, 0.9, 0.88]);
-    for (const s of [-1, 1]) boxInto(pl, F, pa + s * 1.4 - 0.1, pa + s * 1.4 + 0.1, 0, 2.6, hd + 1.7, hd + 1.9, [0.95, 0.95, 0.92]);
+    boxInto(pl, F, pa - 1.6, pa + 1.6, 2.6, 2.85, hd, hd + 2, [0.42, 0.40, 0.35]);
+    for (const s of [-1, 1]) boxInto(pl, F, pa + s * 1.4 - 0.08, pa + s * 1.4 + 0.08, 0, 2.6, hd + 1.7, hd + 1.86, [0.42, 0.40, 0.35]);
+    boxInto(ash, F, pa - 1.0, pa + 1.0, 0, 0.16, hd, hd + 1.2, stone);
   }
   if (e.stack) {
     // The works' chimney: round, tapering, banded near the top, and black
@@ -1057,26 +1038,28 @@ function extrasInto(bufs, b, F, tint, r, ruined) {
     const sa = hw - 3.2;
     const sc = -hd + 3.2;
     const brk = col(0x7c4434);
-    cylInto(pl, F, sa, sc, 2.3, 2.3, 0, 2, brk.map((v) => v * 0.8), 10);
-    cylInto(pl, F, sa, sc, 1.9, 1.15, 2, b.h + e.stack, brk, 10, false);
-    cylInto(pl, F, sa, sc, 1.32, 1.32, b.h + e.stack - 2.2, b.h + e.stack - 1.6, brk.map((v) => v * 0.7), 10, false);
+    const stackB = bufs.get('bricks');
+    boxInto(stackB, F, sa - 2.2, sa + 2.2, 0, 3, sc - 2.2, sc + 2.2, brk.map((v) => v * 0.85));
+    cylInto(stackB, F, sa, sc, 1.9, 1.15, 2, b.h + e.stack, brk, 16, false);
+    for (const y of [0.35, 0.6, 0.85]) cylInto(pl, F, sa, sc, 1.94 - 0.75 * y, 1.94 - 0.75 * y, 2 + (b.h + e.stack - 2) * y, 2.12 + (b.h + e.stack - 2) * y, [0.05, 0.05, 0.045], 16, false);
+    cylInto(stackB, F, sa, sc, 1.32, 1.32, b.h + e.stack - 2.2, b.h + e.stack - 1.6, brk.map((v) => v * 0.7), 10, false);
     cylInto(pl, F, sa, sc, 1.2, 1.2, b.h + e.stack - 0.9, b.h + e.stack, [0.08, 0.075, 0.07], 10, false);
   }
   if (e.cupola) {
     // A bell turret on the ridge.
     const y = b.h + b.roofH - 0.6;
-    const white = [0.9, 0.89, 0.84];
+    const white = [0.50, 0.48, 0.42];
     boxInto(pl, F, -1.1, 1.1, y, y + 2.4, -1.1, 1.1, white);
-    pl.quad(F(-0.5, y + 0.8, 1.12), F(0.5, y + 0.8, 1.12), F(0.5, y + 2, 1.12), F(-0.5, y + 2, 1.12), null, [0.12, 0.12, 0.14]);
-    cylInto(bufs.get('roof'), F, 0, 0, 1.7, 0, y + 2.4, y + 4.4, col(ROOFS[3]), 4, false);
+    pl.quad(F(-0.5, y + 0.8, 1.12), F(0.5, y + 0.8, 1.12), F(0.5, y + 2, 1.12), F(-0.5, y + 2, 1.12), null, [0.02, 0.02, 0.022]);
+    cylInto(copper, F, 0, 0, 1.7, 0, y + 2.4, y + 4.4, col(ROOFS[3]), 4, false);
     cylInto(pl, F, 0, 0, 0.05, 0.05, y + 4.4, y + 5.6, [0.3, 0.3, 0.3], 4);
   }
   if (e.cross) {
     // A red cross on white over the door.
     const y = b.h - 3.2;
     const P = (u, v) => F(u, y + v, hd + 0.09);
-    pl.quad(P(-2, -2), P(2, -2), P(2, 2), P(-2, 2), null, [0.92, 0.92, 0.9]);
-    const red = [0.7, 0.06, 0.05];
+    pl.quad(P(-2, -2), P(2, -2), P(2, 2), P(-2, 2), null, [0.66, 0.65, 0.60]);
+    const red = [0.42, 0.035, 0.03];
     const Q = (u, v) => F(u, y + v, hd + 0.12);
     pl.quad(Q(-1.5, -0.45), Q(1.5, -0.45), Q(1.5, 0.45), Q(-1.5, 0.45), null, red);
     pl.quad(Q(-0.45, -1.5), Q(0.45, -1.5), Q(0.45, 1.5), Q(-0.45, 1.5), null, red);
@@ -1088,26 +1071,26 @@ function extrasInto(bufs, b, F, tint, r, ruined) {
     for (let k = 0; k < n; k++) {
       const a0 = -span / 2 + (span * k) / n + 0.4;
       const a1 = -span / 2 + (span * (k + 1)) / n - 0.4;
-      pl.quad(F(a0, 0.05, hd + 0.08), F(a1, 0.05, hd + 0.08), F(a1, 4.2, hd + 0.08), F(a0, 4.2, hd + 0.08), null, [0.58, 0.07, 0.05]);
-      pl.quad(F(a0 + 0.3, 2.6, hd + 0.1), F(a1 - 0.3, 2.6, hd + 0.1), F(a1 - 0.3, 3.8, hd + 0.1), F(a0 + 0.3, 3.8, hd + 0.1), null, [0.15, 0.18, 0.22]);
+      pl.quad(F(a0, 0.05, hd + 0.08), F(a1, 0.05, hd + 0.08), F(a1, 4.2, hd + 0.08), F(a0, 4.2, hd + 0.08), null, [0.24, 0.035, 0.026]);
+      pl.quad(F(a0 + 0.3, 2.6, hd + 0.1), F(a1 - 0.3, 2.6, hd + 0.1), F(a1 - 0.3, 3.8, hd + 0.1), F(a0 + 0.3, 3.8, hd + 0.1), null, [0.02, 0.026, 0.03]);
     }
-    boxInto(pl, F, -span / 2, span / 2, 4.5, 5.3, hd, hd + 0.15, [0.85, 0.83, 0.76]);
+    boxInto(pl, F, -span / 2, span / 2, 4.5, 5.3, hd, hd + 0.15, [0.48, 0.45, 0.38]);
   }
   if (e.canopy) {
     // The forecourt's canopy on its iron columns, glazed down the middle.
     const span = b.w * 0.8;
     const out = 6;
     boxInto(pl, F, -span / 2, span / 2, 4.4, 4.75, hd, hd + out, [0.3, 0.32, 0.3]);
-    pl.quad(F(-span / 2 + 1, 4.77, hd + out * 0.3), F(span / 2 - 1, 4.77, hd + out * 0.3), F(span / 2 - 1, 4.77, hd + out * 0.7), F(-span / 2 + 1, 4.77, hd + out * 0.7), null, [0.35, 0.45, 0.5]);
+    pl.quad(F(-span / 2 + 1, 4.77, hd + out * 0.3), F(span / 2 - 1, 4.77, hd + out * 0.3), F(span / 2 - 1, 4.77, hd + out * 0.7), F(-span / 2 + 1, 4.77, hd + out * 0.7), null, [0.10, 0.13, 0.14]);
     for (let a = -span / 2 + 1; a <= span / 2 - 1; a += 7) cylInto(pl, F, a, hd + out - 0.6, 0.13, 0.11, 0, 4.4, [0.2, 0.24, 0.22], 6);
   }
   if (e.bigtank) {
     // A water tower's tank on top of its shaft, and the ladder up to it.
     const top = b.h;
-    const tk = [0.62, 0.62, 0.58];
-    cylInto(pl, F, 0, 0, 4.2, 5.4, top, top + 1.2, tk.map((v) => v * 0.85), 14);
-    cylInto(pl, F, 0, 0, 5.4, 5.4, top + 1.2, top + 7, tk, 14, false);
-    cylInto(bufs.get('roof'), F, 0, 0, 5.7, 0.4, top + 7, top + 8.6, col(ROOFS[2]), 14);
+    const tk = [0.40, 0.41, 0.38];
+    cylInto(iron, F, 0, 0, 4.2, 5.4, top, top + 1.2, tk.map((v) => v * 0.85), 14);
+    cylInto(iron, F, 0, 0, 5.4, 5.4, top + 1.2, top + 7, tk, 14, false);
+    cylInto(slate, F, 0, 0, 5.7, 0.4, top + 7, top + 8.6, col(ROOFS[2]), 14);
     boxInto(pl, F, -0.4, 0.4, 0, top + 1.2, hd + 0.05, hd + 0.25, [0.2, 0.2, 0.2]);
   }
   if (e.dormer && b.roof !== 'flat' && b.w >= b.d) {
@@ -1118,36 +1101,41 @@ function extrasInto(bufs, b, F, tint, r, ruined) {
     const y0 = b.h + H * 0.5 - 0.2;
     const y1 = y0 + 1.5;
     const da = (r() - 0.5) * Math.max(0, b.w - 4);
-    boxInto(pl, F, da - 0.9, da + 0.9, y0, y1, cf - 1.6, cf, tint);
-    pl.quad(F(da - 0.55, y0 + 0.3, cf + 0.02), F(da + 0.55, y0 + 0.3, cf + 0.02), F(da + 0.55, y1 - 0.25, cf + 0.02), F(da - 0.55, y1 - 0.25, cf + 0.02), null, [0.12, 0.14, 0.17]);
-    const rc = col(ROOFS[b.roofCol] ?? ROOFS[0]);
-    bufs.get('roof').quad(F(da + 1.05, y1, cf + 0.15), F(da + 1.05, y1, cf - 1.8), F(da, y1 + 0.75, cf - 1.8), F(da, y1 + 0.75, cf + 0.15), null, rc);
-    bufs.get('roof').quad(F(da, y1 + 0.75, cf + 0.15), F(da, y1 + 0.75, cf - 1.8), F(da - 1.05, y1, cf - 1.8), F(da - 1.05, y1, cf + 0.15), null, rc);
+    boxInto(bufs.get('boards'), F, da - 0.9, da + 0.9, y0, y1, cf - 1.6, cf, mixc(tint, [0.42, 0.40, 0.35], 0.5));
+    pl.quad(F(da - 0.55, y0 + 0.3, cf + 0.02), F(da + 0.55, y0 + 0.3, cf + 0.02), F(da + 0.55, y1 - 0.25, cf + 0.02), F(da - 0.55, y1 - 0.25, cf + 0.02), null, [0.02, 0.026, 0.03]);
+    const { roofKey, roofTint: rc } = lookOf(b, null), roof = bufs.get(roofKey);
+    roof.quad(F(da + 1.05, y1, cf + 0.15), F(da + 1.05, y1, cf - 1.8), F(da, y1 + 0.75, cf - 1.8), F(da, y1 + 0.75, cf + 0.15), null, rc);
+    roof.quad(F(da, y1 + 0.75, cf + 0.15), F(da, y1 + 0.75, cf - 1.8), F(da - 1.05, y1, cf - 1.8), F(da - 1.05, y1, cf + 0.15), null, rc);
   }
   if (e.stand) {
     // A grandstand's raked seating under its roof, open to the pitch.
     const rows = 6;
     for (let k = 0; k < rows; k++) {
-      boxInto(pl, F, -hw + 0.4, hw - 0.4, 0, 0.6 + (rows - 1 - k) * 0.7, hd + k * 1.05, hd + (k + 1) * 1.05, k % 2 ? [0.5, 0.48, 0.44] : [0.56, 0.54, 0.5]);
+      boxInto(bufs.get('concrete'), F, -hw + 0.4, hw - 0.4, 0, 0.6 + (rows - 1 - k) * 0.7, hd + k * 1.05, hd + (k + 1) * 1.05, k % 2 ? [0.42, 0.40, 0.36] : [0.48, 0.46, 0.42]);
     }
     boxInto(pl, F, -hw - 0.5, hw + 0.5, b.h - 0.3, b.h, -hd, hd + rows * 1.05 + 0.6, [0.34, 0.36, 0.38]);
     for (let a = -hw + 0.6; a <= hw - 0.5; a += 8) cylInto(pl, F, a, hd + rows * 1.05 + 0.3, 0.12, 0.12, 0, b.h - 0.3, [0.25, 0.27, 0.26], 6);
   }
-  const brick = col(0x8a4a38);
+  const brick = col(0x7a4636);
   if (e.chimney || e.chimneys) {
     const n = e.chimneys ? Math.max(1, Math.floor(b.w / 7)) : 1;
     for (let k = 0; k < n; k++) {
       const ca = n === 1 ? b.w * (r() - 0.5) * 0.5 : -hw + (k + 0.5) * (b.w / n);
-      boxInto(pl, F, ca - 0.4, ca + 0.4, b.h, b.h + b.roofH + 1.1, -0.4, 0.4, brick);
-      boxInto(pl, F, ca - 0.5, ca + 0.5, b.h + b.roofH + 1.1, b.h + b.roofH + 1.3, -0.5, 0.5, brick.map((v) => v * 0.8));
+      const stackB = bufs.get('bricks'), top = b.h + b.roofH + 1.1;
+      const along = b.w >= b.d, wa = along ? 0.36 : 0.75, wc = along ? 0.75 : 0.36;
+      boxInto(stackB, F, ca - wa, ca + wa, b.h, top, -wc, wc, brick);
+      boxInto(stackB, F, ca - wa - 0.06, ca + wa + 0.06, top - 0.22, top, -wc - 0.06, wc + 0.06, brick.map((v) => v * 0.8));
+      // Its pots, and the soot round them.
+      for (const q of [-0.45, 0, 0.45]) cylInto(pl, F, ca + (along ? 0 : q), along ? q : 0, 0.13, 0.10, top, top + 0.55, [0.27, 0.12, 0.075], 7);
     }
   }
   if (e.tank) {
     const ta = hw - 3;
     const tc = -hd + 3;
     for (const [sa, sc] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) boxInto(pl, F, ta + sa * 1 - 0.1, ta + sa * 1 + 0.1, b.h + 0.9, b.h + 3, tc + sc - 0.1, tc + sc + 0.1, [0.25, 0.22, 0.2]);
-    cylInto(pl, F, ta, tc, 1.5, 1.5, b.h + 3, b.h + 5.6, [0.45, 0.33, 0.24], 10);
-    cylInto(pl, F, ta, tc, 1.6, 0, b.h + 5.6, b.h + 6.6, [0.3, 0.25, 0.2], 10, false);
+    cylInto(bufs.get('planks'), F, ta, tc, 1.5, 1.5, b.h + 3, b.h + 5.6, [0.34, 0.26, 0.19], 14);
+    for (const y of [3.4, 4.3, 5.2]) cylInto(pl, F, ta, tc, 1.53, 1.53, b.h + y, b.h + y + 0.07, [0.05, 0.05, 0.045], 14, false);
+    cylInto(pl, F, ta, tc, 1.6, 0, b.h + 5.6, b.h + 6.6, [0.16, 0.13, 0.10], 14, false);
   }
   if (e.door) {
     // A hangar's doors: most of its front, steel, in leaves, shut.
@@ -1157,17 +1145,24 @@ function extrasInto(bufs, b, F, tint, r, ruined) {
     for (let k = 0; k < leaves; k++) {
       const a0 = -dw + (2 * dw * k) / leaves + 0.08;
       const a1 = -dw + (2 * dw * (k + 1)) / leaves - 0.08;
-      const shade = 0.34 + (k % 2) * 0.04;
-      pl.quad(F(a0, 0.05, hd + 0.08), F(a1, 0.05, hd + 0.08), F(a1, dh, hd + 0.08), F(a0, dh, hd + 0.08), null, [shade, shade + 0.02, shade + 0.03]);
+      const shade = 0.20 + (k % 2) * 0.03;
+      iron.quad(F(a0, 0.05, hd + 0.08), F(a1, 0.05, hd + 0.08), F(a1, dh, hd + 0.08), F(a0, dh, hd + 0.08), null, [shade, shade + 0.02, shade + 0.03]);
     }
     boxInto(pl, F, -dw - 0.3, dw + 0.3, dh, dh + 0.5, hd, hd + 0.3, [0.22, 0.24, 0.25]);
   }
   if (e.glass) {
     // A control tower's glazed cab, and the gallery round it.
     const g = Math.min(hw, hd) - 1;
-    boxInto(pl, F, -hw - 0.6, hw + 0.6, b.h - 0.2, b.h + 0.15, -hd - 0.6, hd + 0.6, [0.8, 0.8, 0.78]);
-    boxInto(pl, F, -g, g, b.h + 0.15, b.h + 3.2, -g, g, [0.18, 0.26, 0.32]);
-    boxInto(pl, F, -g - 0.3, g + 0.3, b.h + 3.2, b.h + 3.6, -g - 0.3, g + 0.3, [0.85, 0.85, 0.82]);
+    boxInto(pl, F, -hw - 0.6, hw + 0.6, b.h - 0.2, b.h + 0.15, -hd - 0.6, hd + 0.6, [0.45, 0.44, 0.40]);
+    boxInto(pl, F, -g, g, b.h + 0.15, b.h + 3.2, -g, g, [0.03, 0.04, 0.045]);
+    for (let k = 0; k <= 6; k++) {
+      const q = -g + (2 * g * k) / 6;
+      for (const m of [-1, 1]) {
+        boxInto(pl, F, q - 0.05, q + 0.05, b.h + 0.15, b.h + 3.2, m * g - 0.05, m * g + 0.05, [0.40, 0.40, 0.36]);
+        boxInto(pl, F, m * g - 0.05, m * g + 0.05, b.h + 0.15, b.h + 3.2, q - 0.05, q + 0.05, [0.40, 0.40, 0.36]);
+      }
+    }
+    boxInto(pl, F, -g - 0.3, g + 0.3, b.h + 3.2, b.h + 3.6, -g - 0.3, g + 0.3, [0.45, 0.44, 0.40]);
   }
   if (e.mast) {
     const top = b.tiers ? b.tiers[b.tiers.length - 1].h : b.h + (e.glass ? 3.6 : 0);
@@ -1179,234 +1174,19 @@ function extrasInto(bufs, b, F, tint, r, ruined) {
 // Street furniture
 // ---------------------------------------------------------------------------
 
-/** One prop's model, in its own frame with its foot at the origin, as a buffer. */
-function propModel(t) {
-  const b = new Buf();
-  const F = (a, y, c) => [a, y, c];
-  const iron = [0.12, 0.14, 0.13];
-  switch (t) {
-    case 'lamp':
-      // A cast-iron standard: fluted base, post, crook and lantern.
-      cylInto(b, F, 0, 0, 0.22, 0.14, 0, 1.0, iron, 8);
-      cylInto(b, F, 0, 0, 0.07, 0.06, 1.0, 4.4, iron, 6);
-      boxInto(b, F, -0.05, 0.05, 4.3, 4.4, 0, 0.55, iron);
-      cylInto(b, F, 0, 0.55, 0.2, 0.28, 3.95, 4.3, iron, 6);
-      break;
-    case 'lampglass':
-      cylInto(b, F, 0, 0.55, 0.16, 0.2, 3.6, 3.95, [1, 1, 1], 6);
-      break;
-    case 'tree':
-      cylInto(b, F, 0, 0, 0.2, 0.14, 0, 3.4, [0.3, 0.24, 0.18], 6);
-      blobInto(b, F, 0, 4.8, 0, 2.3, 2.1, 2.3, [0.150, 0.200, 0.075], 3);
-      blobInto(b, F, 0.8, 5.9, 0.4, 1.5, 1.4, 1.5, [0.180, 0.235, 0.085], 5);
-      break;
-    case 'bigtree':
-      cylInto(b, F, 0, 0, 0.32, 0.22, 0, 5, [0.32, 0.26, 0.19], 7);
-      blobInto(b, F, 0, 7.2, 0, 3.8, 3.2, 3.8, [0.140, 0.190, 0.070], 7);
-      blobInto(b, F, -1.4, 8.6, 0.8, 2.4, 2.1, 2.4, [0.170, 0.225, 0.080], 9);
-      blobInto(b, F, 1.5, 8.2, -0.9, 2.2, 2, 2.2, [0.130, 0.175, 0.065], 11);
-      break;
-    case 'bench':
-      boxInto(b, F, -0.9, 0.9, 0.42, 0.48, -0.22, 0.22, [0.45, 0.32, 0.2]);
-      boxInto(b, F, -0.9, 0.9, 0.48, 0.9, -0.24, -0.18, [0.45, 0.32, 0.2]);
-      for (const s of [-1, 1]) boxInto(b, F, s * 0.8 - 0.04, s * 0.8 + 0.04, 0, 0.45, -0.2, 0.2, iron);
-      break;
-    case 'car': {
-      // A saloon of the thirties: long bonnet, upright cabin, running boards
-      // and separate wings. White, to take the colour the instance is given.
-      const body = [0.92, 0.92, 0.92];
-      boxInto(b, F, -0.82, 0.82, 0.45, 1.05, -2.2, 2.2, body);
-      boxInto(b, F, -0.75, 0.75, 1.05, 1.62, -1.35, 0.55, body);
-      boxInto(b, F, -0.7, 0.7, 1.12, 1.52, -1.3, 0.5, [0.15, 0.18, 0.22]);
-      boxInto(b, F, -0.95, 0.95, 0.32, 0.4, -1.4, 1.4, [0.1, 0.1, 0.1]);
-      boxInto(b, F, -0.5, 0.5, 0.6, 1.0, 2.2, 2.32, [0.6, 0.6, 0.58]);
-      for (const [sa, sc] of [[-1, -1.45], [1, -1.45], [-1, 1.45], [1, 1.45]]) {
-        cylInto(b, (a, y, c) => [a, y, c], sa * 0.85, sc, 0.36, 0.36, 0, 0.0001, [0.05, 0.05, 0.05], 8, false);
-        boxInto(b, F, sa * 0.85 - 0.12, sa * 0.85 + 0.12, 0, 0.72, sc - 0.36, sc + 0.36, [0.06, 0.06, 0.06]);
-      }
-      break;
-    }
-    case 'phone':
-      boxInto(b, F, -0.5, 0.5, 0, 2.4, -0.5, 0.5, [0.72, 0.1, 0.08]);
-      boxInto(b, F, -0.42, 0.42, 0.9, 2.1, 0.5, 0.52, [0.2, 0.25, 0.3]);
-      cylInto(b, F, 0, 0, 0.62, 0.3, 2.4, 2.7, [0.72, 0.1, 0.08], 4, true);
-      break;
-    case 'pillar':
-      cylInto(b, F, 0, 0, 0.28, 0.28, 0, 1.45, [0.72, 0.1, 0.08], 10);
-      cylInto(b, F, 0, 0, 0.32, 0.1, 1.45, 1.7, [0.72, 0.1, 0.08], 10);
-      break;
-    case 'hydrant':
-      cylInto(b, F, 0, 0, 0.14, 0.12, 0, 0.75, [0.75, 0.15, 0.1], 8);
-      cylInto(b, F, 0, 0, 0.16, 0.02, 0.75, 0.9, [0.75, 0.15, 0.1], 8, false);
-      break;
-    case 'crane': {
-      // A travelling portal crane: four legs straddling its rails, the
-      // machinery house on the portal, and its jib out over the quay.
-      const paint = [0.62, 0.42, 0.16];
-      for (const [sa, sc] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        boxInto(b, F, sa * 4 - 0.4, sa * 4 + 0.4, 0, 11, sc * 4 - 0.4, sc * 4 + 0.4, paint);
-      }
-      boxInto(b, F, -4.6, 4.6, 11, 12.4, -4.6, 4.6, paint);
-      boxInto(b, F, -2.8, 2.8, 12.4, 17, -3.5, 2.5, [0.7, 0.68, 0.62]);
-      boxInto(b, F, -2.9, 2.9, 17, 17.4, -3.6, 2.6, [0.3, 0.3, 0.3]);
-      // The A-frame and the jib, raked up out over the water.
-      boxInto(b, F, -0.5, 0.5, 17.4, 22, 0, 1, paint);
-      const jib = (t) => [0, 15 + t * 14, 2.6 + t * 28];
-      for (let k = 0; k < 6; k++) {
-        const p0 = jib(k / 6);
-        const p1 = jib((k + 1) / 6);
-        boxInto(b, F, -0.45, 0.45, p0[1], p1[1] + 0.9, p0[2], p1[2], paint);
-      }
-      cylInto(b, F, 0, 30.4, 0.05, 0.05, 6, 29, [0.1, 0.1, 0.1], 3);
-      boxInto(b, F, -0.5, 0.5, 5.4, 6, 29.9, 30.9, [0.15, 0.15, 0.15]);
-      break;
-    }
-    case 'bollard':
-      cylInto(b, F, 0, 0, 0.3, 0.26, 0, 0.6, [0.15, 0.15, 0.15], 8);
-      cylInto(b, F, 0, 0, 0.38, 0.38, 0.6, 0.72, [0.15, 0.15, 0.15], 8);
-      break;
-    case 'kiosk':
-      boxInto(b, F, -1.4, 1.4, 0, 2.4, -1.1, 1.1, [0.22, 0.38, 0.28]);
-      boxInto(b, F, -1.2, 1.2, 1.0, 2.0, 1.1, 1.14, [0.85, 0.82, 0.7]);
-      cylInto(b, F, 0, 0, 2.3, 0.2, 2.4, 3.3, [0.22, 0.38, 0.28], 6, false);
-      break;
-    case 'fountain': {
-      const stone = [0.78, 0.75, 0.68];
-      for (let k = 0; k < 16; k++) {
-        const a0 = (k / 16) * Math.PI * 2;
-        const a1 = ((k + 1) / 16) * Math.PI * 2;
-        const R = 5.5;
-        const p = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
-        b.quad(p(a1, R, 0), p(a0, R, 0), p(a0, R, 0.7), p(a1, R, 0.7), null, stone);
-        b.quad(p(a1, R, 0.7), p(a0, R, 0.7), p(a0, R - 0.5, 0.7), p(a1, R - 0.5, 0.7), null, stone);
-        b.tri([0, 0.5, 0], p(a1, R - 0.5, 0.5), p(a0, R - 0.5, 0.5), null, null, null, [0.35, 0.5, 0.58]);
-      }
-      cylInto(b, F, 0, 0, 0.6, 0.45, 0, 2.2, stone, 10);
-      cylInto(b, F, 0, 0, 1.8, 0.4, 2.2, 2.6, stone, 12);
-      cylInto(b, F, 0, 0, 0.3, 0.1, 2.6, 3.6, [0.6, 0.75, 0.85], 8);
-      break;
-    }
-    case 'statue':
-      boxInto(b, F, -1.6, 1.6, 0, 0.6, -1.6, 1.6, [0.7, 0.68, 0.62]);
-      boxInto(b, F, -1.0, 1.0, 0.6, 3.6, -1.0, 1.0, [0.78, 0.75, 0.68]);
-      cylInto(b, F, 0, 0, 0.45, 0.35, 3.6, 5.4, [0.35, 0.45, 0.38], 8);
-      blobInto(b, F, 0, 5.75, 0, 0.32, 0.38, 0.32, [0.35, 0.45, 0.38], 2);
-      break;
-    case 'bandstand': {
-      const white = [0.92, 0.92, 0.88];
-      cylInto(b, F, 0, 0, 5, 5, 0, 1, [0.75, 0.72, 0.66], 8);
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        cylInto(b, F, Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0.12, 0.12, 1, 4.2, white, 6);
-      }
-      cylInto(b, F, 0, 0, 5.6, 0, 4.2, 6.6, [0.35, 0.55, 0.45], 8, false);
-      break;
-    }
-    case 'hedge':
-      blobInto(b, F, 0, 0.55, 0, 1.75, 0.6, 0.55, [0.2, 0.33, 0.16], 13);
-      break;
-    case 'busstop': {
-      // A shelter: a back panel, a roof on two posts, and the stop's flag.
-      const frame = [0.2, 0.3, 0.24];
-      for (const sa of [-1.5, 1.5]) boxInto(b, F, sa - 0.06, sa + 0.06, 0, 2.3, -0.7, -0.58, frame);
-      boxInto(b, F, -1.6, 1.6, 0.2, 2.2, -0.72, -0.66, [0.45, 0.55, 0.6]);
-      boxInto(b, F, -1.7, 1.7, 2.3, 2.42, -0.9, 0.5, frame);
-      boxInto(b, F, -1.2, 1.2, 0.45, 0.52, -0.6, -0.3, [0.45, 0.32, 0.2]);
-      cylInto(b, F, 2.2, 0.3, 0.05, 0.05, 0, 2.6, [0.6, 0.6, 0.6], 5);
-      boxInto(b, F, 2.0, 2.4, 2.25, 2.75, 0.28, 0.32, [0.75, 0.12, 0.1]);
-      break;
-    }
-    case 'hoarding':
-      // An advertising hoarding: a poster on a board on two legs. The poster
-      // takes the colour the instance is given.
-      for (const sa of [-2.2, 2.2]) boxInto(b, F, sa - 0.1, sa + 0.1, 0, 4.2, -0.15, 0.05, [0.4, 0.4, 0.38]);
-      boxInto(b, F, -3.2, 3.2, 1.2, 4.4, -0.1, 0.05, [0.92, 0.92, 0.92]);
-      boxInto(b, F, -2.9, 2.9, 1.4, 4.2, 0.05, 0.09, [0.95, 0.95, 0.95]);
-      break;
-    case 'bus': {
-      // A double-decker, scarlet, with a cream band and two decks of windows.
-      const red = [0.62, 0.08, 0.06];
-      boxInto(b, F, -1.25, 1.25, 0.35, 4.3, -4.6, 4.6, red);
-      boxInto(b, F, -1.27, 1.27, 1.25, 2.2, -4.3, 4.2, [0.15, 0.18, 0.22]);
-      boxInto(b, F, -1.27, 1.27, 2.9, 3.8, -4.4, 4.4, [0.15, 0.18, 0.22]);
-      boxInto(b, F, -1.28, 1.28, 2.45, 2.7, -4.62, 4.62, [0.86, 0.8, 0.62]);
-      for (const sc of [-3, 3]) for (const sa of [-1, 1]) boxInto(b, F, sa * 1.1 - 0.15, sa * 1.1 + 0.15, 0, 0.9, sc - 0.45, sc + 0.45, [0.06, 0.06, 0.06]);
-      break;
-    }
-    case 'lorry': {
-      // A lorry: the cab, the bonnet ahead of it and a flat bed under a
-      // sheeted load. White, to take the colour the instance is given.
-      const body = [0.9, 0.9, 0.9];
-      boxInto(b, F, -1.1, 1.1, 0.7, 2.6, 1.4, 3.0, body);
-      boxInto(b, F, -1.0, 1.0, 1.6, 2.4, 2.98, 3.02, [0.15, 0.18, 0.22]);
-      boxInto(b, F, -0.75, 0.75, 0.7, 1.7, 3.0, 4.2, body);
-      boxInto(b, F, -1.15, 1.15, 0.8, 1.05, -3.6, 1.4, [0.32, 0.28, 0.22]);
-      boxInto(b, F, -1.05, 1.05, 1.05, 2.4, -3.4, 1.2, [0.42, 0.44, 0.36]);
-      for (const sc of [-2.6, -1.4, 3.3]) for (const sa of [-1, 1]) boxInto(b, F, sa * 1.0 - 0.17, sa * 1.0 + 0.17, 0, 0.95, sc - 0.47, sc + 0.47, [0.06, 0.06, 0.06]);
-      break;
-    }
-    case 'ambulance': {
-      const cream = [0.88, 0.86, 0.78];
-      boxInto(b, F, -1.0, 1.0, 0.45, 2.5, -2.6, 1.6, cream);
-      boxInto(b, F, -0.85, 0.85, 0.45, 1.6, 1.6, 2.8, cream);
-      boxInto(b, F, -0.9, 0.9, 1.6, 2.3, 1.55, 1.65, [0.15, 0.18, 0.22]);
-      for (const sa of [-1, 1]) {
-        boxInto(b, F, sa * 1.0 - 0.02, sa * 1.0 + 0.02, 1.3, 2.1, -1.2, -0.4, [0.7, 0.06, 0.05]);
-        for (const sc of [-1.8, 1.9]) boxInto(b, F, sa * 0.9 - 0.15, sa * 0.9 + 0.15, 0, 0.75, sc - 0.38, sc + 0.38, [0.06, 0.06, 0.06]);
-      }
-      break;
-    }
-    case 'engine': {
-      // A fire engine, with its ladder on top and its bell.
-      const red = [0.66, 0.07, 0.05];
-      boxInto(b, F, -1.1, 1.1, 0.5, 2.3, -3.4, 2.2, red);
-      boxInto(b, F, -0.9, 0.9, 0.5, 1.7, 2.2, 3.4, red);
-      boxInto(b, F, -1.0, 1.0, 1.7, 2.4, 2.15, 2.25, [0.15, 0.18, 0.22]);
-      for (const sa of [-0.55, 0.55]) boxInto(b, F, sa - 0.06, sa + 0.06, 2.35, 2.5, -3.8, 2.0, [0.8, 0.78, 0.7]);
-      for (let k = 0; k < 10; k++) boxInto(b, F, -0.55, 0.55, 2.38, 2.46, -3.6 + k * 0.6, -3.55 + k * 0.6, [0.8, 0.78, 0.7]);
-      cylInto(b, F, 0.6, 2.6, 0.18, 0.08, 1.7, 2.0, [0.85, 0.7, 0.3], 8);
-      for (const sc of [-2.4, 2.6]) for (const sa of [-1, 1]) boxInto(b, F, sa * 1.0 - 0.17, sa * 1.0 + 0.17, 0, 0.95, sc - 0.47, sc + 0.47, [0.06, 0.06, 0.06]);
-      break;
-    }
-    case 'stall': {
-      // A market stall: trestles, a counter of produce and a striped awning
-      // that takes the instance's colour.
-      boxInto(b, F, -1.4, 1.4, 0.85, 0.95, -0.7, 0.7, [0.55, 0.42, 0.28]);
-      for (let k = 0; k < 6; k++) blobInto(b, F, -1.1 + k * 0.44, 1.05, 0.1, 0.2, 0.12, 0.25, k % 2 ? [0.7, 0.42, 0.15] : [0.35, 0.5, 0.18], k + 3);
-      for (const [sa, sc] of [[-1.3, -0.6], [1.3, -0.6], [-1.3, 0.6], [1.3, 0.6]]) boxInto(b, F, sa - 0.05, sa + 0.05, 0, sc < 0 ? 2.3 : 2.0, sc - 0.05, sc + 0.05, [0.35, 0.28, 0.2]);
-      b.quad(F(-1.5, 2.0, 0.85), F(1.5, 2.0, 0.85), F(1.5, 2.35, -0.75), F(-1.5, 2.35, -0.75), null, [0.95, 0.95, 0.95]);
-      b.quad(F(1.5, 2.0, 0.85), F(-1.5, 2.0, 0.85), F(-1.5, 2.35, -0.75), F(1.5, 2.35, -0.75), null, [0.7, 0.7, 0.7]);
-      break;
-    }
-    case 'goal': {
-      const white = [0.95, 0.95, 0.92];
-      for (const sa of [-3.66, 3.66]) boxInto(b, F, sa - 0.06, sa + 0.06, 0, 2.44, -0.06, 0.06, white);
-      boxInto(b, F, -3.7, 3.7, 2.38, 2.5, -0.06, 0.06, white);
-      b.quad(F(-3.66, 0, -1.8), F(3.66, 0, -1.8), F(3.66, 2.44, -0.05), F(-3.66, 2.44, -0.05), null, [0.75, 0.75, 0.72]);
-      break;
-    }
-    case 'flag':
-      cylInto(b, F, 0, 0, 0.03, 0.03, 0, 1.5, [0.9, 0.9, 0.9], 4);
-      b.quad(F(0, 1.1, 0), F(0, 1.1, 0.45), F(0, 1.45, 0.45), F(0, 1.45, 0), null, [0.85, 0.75, 0.1]);
-      b.quad(F(0, 1.1, 0.45), F(0, 1.1, 0), F(0, 1.45, 0), F(0, 1.45, 0.45), null, [0.85, 0.75, 0.1]);
-      break;
-    case 'crates':
-      boxInto(b, F, -0.8, 0.8, 0, 1.2, -0.6, 0.6, [0.5, 0.38, 0.24]);
-      boxInto(b, F, 0.85, 2.0, 0, 1.0, -0.5, 0.5, [0.45, 0.34, 0.22]);
-      boxInto(b, F, -0.5, 0.5, 1.2, 2.1, -0.45, 0.45, [0.55, 0.42, 0.27]);
-      cylInto(b, F, -1.5, 0.2, 0.35, 0.35, 0, 1.0, [0.25, 0.3, 0.28], 10);
-      break;
-    case 'clock':
-      // A street clock on its column, outside the station.
-      cylInto(b, F, 0, 0, 0.18, 0.12, 0, 3.4, [0.15, 0.18, 0.16], 8);
-      boxInto(b, F, -0.45, 0.45, 3.4, 4.3, -0.2, 0.2, [0.15, 0.18, 0.16]);
-      b.quad(F(-0.35, 3.5, 0.21), F(0.35, 3.5, 0.21), F(0.35, 4.2, 0.21), F(-0.35, 4.2, 0.21), null, [0.93, 0.92, 0.85]);
-      b.quad(F(0.35, 3.5, -0.21), F(-0.35, 3.5, -0.21), F(-0.35, 4.2, -0.21), F(0.35, 4.2, -0.21), null, [0.93, 0.92, 0.85]);
-      break;
-    default:
-      boxInto(b, F, -0.3, 0.3, 0, 1, -0.3, 0.3, [0.5, 0.5, 0.5]);
-  }
-  return b;
+/** One prop's model, in its own frame with its foot at the origin: made in Blender (build/town/props.py). */
+function propGeometry(t) {
+  const d = PROPS[t] || PROPS.crates;
+  const raw = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+  const p = new Int16Array(raw(d.p)), n = new Int8Array(raw(d.n)), c = new Uint8Array(raw(d.c));
+  const g = new THREE.BufferGeometry();
+  const P = new Float32Array(p.length), C = new Float32Array(c.length);
+  for (let i = 0; i < p.length; i++) { P[i] = p[i] / 500; C[i] = (c[i] / 255) ** 2; }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(d.f)), 1));
+  return g;
 }
 
 /** What goes on wheels, and burns and is thrown over by a burst rather than knocked down. */
@@ -1430,13 +1210,16 @@ const LOD_NEAR = 480;
 const LOD_GONE = 14000;
 /** How far either side of a line the switch is held, so it does not flicker. */
 const LOD_SLACK = 40;
-/** Street furniture is drawn inside this far of the edge of its patch of town. */
-const PROPS_NEAR = 520;
-/** The patches the heavy furniture -- trees, vehicles, hedges, lamps -- is drawn in, metres. */
-const PROP_CELL = 400;
-const HEAVY_PROPS = new Set(['tree', 'bigtree', 'car', 'lorry', 'bus', 'hedge', 'lamp', 'ambulance', 'engine', 'crane', 'stall']);
-/** Past this far from the edge of its patch, a tree or a vehicle is drawn as a stand-in (lowProp). */
-const PROP_LOW = 150;
+/** Street furniture is drawn inside this far of the eye, and the little things only inside this far. */
+const PROPS_NEAR = 520, SMALL_NEAR = 240;
+/** What is grown and not made: the land's own trees stand for these (Flora.plant in land.js). */
+const GROWS = new Set(['tree', 'bigtree', 'hedge']);
+/** Seen from a long way off: the rest are too small to make out. */
+const LARGE = new Set(['car', 'lorry', 'bus', 'lamp', 'ambulance', 'engine', 'crane', 'stall', 'kiosk', 'bandstand', 'statue', 'fountain', 'hoarding']);
+/** How near one is drawn whole; then with its small parts left out; then, a vehicle, as a box or two (lowProp). */
+const WHOLE = 40, PLAIN = 115;
+/** How far the eye goes before the furniture is dealt out again. */
+const DEAL = 7;
 /** Cars and buses on the move are drawn inside this far of the eye. */
 const TRAFFIC_NEAR = 700;
 const DEBRIS_MAX = 2000;
@@ -1448,9 +1231,57 @@ const tmpS = new THREE.Vector3();
 const tmpC = new THREE.Color();
 
 /**
- * A tree or a vehicle as it is drawn from a hundred and fifty metres and
- * more: its own size, as a couple of boxes or a trunk and a lump of crown,
- * a few dozen triangles where the model is eight or nine hundred.
+ * One kind of thing standing about a town, each as finely drawn as it is near:
+ * a mesh to a grade, the instances dealt out among them from their fronts, so
+ * nothing past its distance costs so much as a corner.
+ */
+class Grades {
+  constructor(group, t, room, mat, { painted = false, reach = PROPS_NEAR } = {}) {
+    const whole = propGeometry(t), far = PROPS[`${t}_far`] ? propGeometry(`${t}_far`) : null;
+    const big = t === 'crane' ? 6 : 1;
+    const steps = [[whole, far ? WHOLE * big : reach]];
+    if (far) steps.push([far, VEHICLES.has(t) ? PLAIN : reach]);
+    if (VEHICLES.has(t)) steps.push([lowProp(t, whole), TRAFFIC_NEAR]);
+    this.reach = reach;
+    this.steps = steps.map(([geo, end]) => {
+      const mesh = new THREE.InstancedMesh(geo, mat, room);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (painted) mesh.setColorAt(0, tmpC.setRGB(1, 1, 1));
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      mesh.visible = false;
+      mesh.name = `town ${t}`;
+      group.add(mesh);
+      return { mesh, end, n: 0 };
+    });
+  }
+
+  begin() { for (const s of this.steps) s.n = 0; }
+
+  add(m, d, c = null) {
+    if (d > this.reach) return;
+    const s = this.steps.find((g) => d < g.end);
+    if (!s) return;
+    s.mesh.instanceMatrix.array.set(m, s.n * 16);
+    if (c && s.mesh.instanceColor) s.mesh.instanceColor.array.set(c, s.n * 3);
+    s.n++;
+  }
+
+  end() {
+    for (const { mesh, n } of this.steps) {
+      mesh.count = n;
+      mesh.visible = n > 0;
+      if (!n) continue;
+      sendUsed(mesh.instanceMatrix, n);
+      sendUsed(mesh.instanceColor, n);
+    }
+  }
+}
+
+/**
+ * A vehicle as it is drawn from a hundred metres and
+ * more: its own size, as a couple of boxes, a few dozen
+ * triangles where the model is three thousand.
  */
 function lowProp(t, full) {
   full.computeBoundingBox();
@@ -1460,13 +1291,7 @@ function lowProp(t, full) {
   const [x0, y0, z0] = [bb.min.x, bb.min.y, bb.min.z];
   const [x1, y1, z1] = [bb.max.x, bb.max.y, bb.max.z];
   const H = y1 - y0;
-  if (t === 'tree' || t === 'bigtree') {
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    const rx = (x1 - x0) / 2, rz = (z1 - z0) / 2;
-    const tw = Math.max(0.15, Math.min(rx, rz) * 0.12);
-    boxInto(buf, F, cx - tw, cx + tw, y0, y0 + H * 0.45, cz - tw, cz + tw, [0.22, 0.16, 0.1]);
-    blobInto(buf, F, cx, y0 + H * 0.64, cz, rx * 0.95, H * 0.36, rz * 0.95, [0.120, 0.160, 0.058], 3);
-  } else {
+  {
     // A body, and a cab or a glasshouse on it: white, so the instance's own
     // paint comes through as it does on the model.
     const long = (z1 - z0) >= (x1 - x0);
@@ -1475,20 +1300,24 @@ function lowProp(t, full) {
     else boxInto(buf, F, x0 + (x1 - x0) * 0.25, x1 - (x1 - x0) * 0.3, y0 + H * 0.6, y1, z0 + (z1 - z0) * 0.08, z1 - (z1 - z0) * 0.08, [0.3, 0.32, 0.34]);
     boxInto(buf, F, x0 + 0.05, x1 - 0.05, y0, y0 + H * 0.14, z0 + 0.1, z1 - 0.1, [0.06, 0.06, 0.06]);
   }
-  return buf.geometry();
+  return buf.geometry(true);
 }
 
 export class WorksView {
   /**
    * `fx` is the battle's effects (dust, smoke, splashes); `flames` its fires.
    */
-  constructor(scene, world, { effects = null, flames = null, time = 'day' } = {}) {
+  constructor(scene, world, { effects = null, flames = null, flora = null, time = 'day', grade = 'mid', wet = 0, snow = 0 } = {}) {
     this.scene = scene;
     this.world = world;
     this.fx = effects;
     this.flames = flames;
     this.night = time === 'night' || time === 'dusk';
-    LIT = this.night;
+    this.grade = grade;
+    /** What grows in it (land.js): its street trees are planted there. */
+    this.flora = flora;
+    townLook({ night: this.night, wet, snow });
+    loadTown(grade === 'deep' ? 512 : 256);
     this.group = new THREE.Group();
     this.group.name = 'works';
     scene.add(this.group);
@@ -1547,37 +1376,20 @@ export class WorksView {
   }
 
   materials() {
-    const std = (map, extra = {}) => new THREE.MeshStandardMaterial({
-      map, vertexColors: true, roughness: 0.92, metalness: 0, ...extra,
-    });
-    const m = {};
-    // Painted at twice the ground's size: a facade is looked at from the
-    // street, close to, and at a hundred and twenty-eight pixels a bay its
-    // bricks and glazing bars went to mush.
-    for (const k of Object.keys(FACADE)) m[k] = std(canvasTexture(`f-${k}`, FACADE[k], 256, 256));
-    m.roof = std(canvasTexture('g-roof', GROUND.roof));
-    m.plain = std(null);
-    // The marks the battle leaves on the sea walls: laid over the faces they
-    // mark, seen from either side whichever way a run was traced.
-    m.scar = std(null, {
-      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-    });
-    m.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-    // A lit window: a hair in front of its wall, and drawn over it.
-    m.lit = new THREE.MeshBasicMaterial({
-      vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    });
-    const ground = (k) => std(canvasTexture(`g-${k}`, GROUND[k]), {
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    });
-    m.asphalt = ground('asphalt');
-    m.slab = ground('slab');
-    m.grass = ground('grass');
-    m.setts = ground('setts');
-    m.gravel = ground('gravel');
-    m.kerb = std(canvasTexture('g-slab', GROUND.slab));
-    m.concrete = std(canvasTexture('g-concrete', GROUND.concrete));
-    return m;
+    const { grade } = this;
+    const over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+    return {
+      town: townMaterial({ grade }),
+      cut: townMaterial({ grade, cut: true }),
+      ground: townMaterial({ grade: grade === 'deep' ? 'mid' : grade, ...over }),
+      // The marks the battle leaves on the sea walls: laid over the faces they
+      // mark, seen from either side whichever way a run was traced.
+      scar: townMaterial({ grade: 'lite', side: THREE.DoubleSide, ...over }),
+      piece: townMaterial({ grade: grade === 'deep' ? 'mid' : grade }),
+      glow: new THREE.MeshBasicMaterial({ color: 0xff6a4a }),
+      // Street furniture, painted in its own model.
+      prop: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
+    };
   }
 
   chunkOf(b) {
@@ -1593,7 +1405,7 @@ export class WorksView {
       ch.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     }
     const bufs = new Bufs();
-    LIT = this.night;
+    bufs.night = this.night;
     for (const b of ch.list) buildingInto(bufs, b, b.level, ruinOf(this.world, b.id), this.scars?.get(b.id));
     ch.group = bufs.meshes(this.mats);
     ch.group.visible = ch.near !== false;
@@ -1640,19 +1452,10 @@ export class WorksView {
       if (!near && !gone && !ch.far) this.buildFar(ch);
       if (ch.far) ch.far.visible = !near && !gone;
     }
-    for (const s of this.propLods || []) {
-      const d = Math.max(0, Math.hypot(s.x - eye.x, s.z - eye.z, (eye.y - (s.y ?? eye.y)) * 0.5) - s.r);
-      s.near = s.near ? d < PROPS_NEAR + LOD_SLACK : d < PROPS_NEAR - LOD_SLACK;
-      for (const m of s.meshes) {
-        m.visible = s.near;
-        // Close to, the model; further off, its stand-in.
-        const want = d > PROP_LOW && m.userData.low ? m.userData.low : m.userData.full;
-        if (want && m.geometry !== want) m.geometry = want;
-      }
-    }
+    this.deal(eye);
     // The traffic: on while any town is near enough for any of it to be seen.
     const anyNear = (this.sites || []).some((s) => Math.hypot(s.x - eye.x, s.z - eye.z) - s.r < TRAFFIC_NEAR);
-    for (const m of this.carMeshes || []) m.visible = anyNear;
+    if (!anyNear) for (const g of this.carGrades || []) { g.begin(); g.end(); }
     this.trafficOn = anyNear;
     this.eye = eye;
   }
@@ -1662,20 +1465,21 @@ export class WorksView {
   surface(plan) {
     const { nu, nv, surf, W, D, level: L, city } = plan;
     const KIND = {
-      [SURF.road]: 'asphalt', [SURF.walk]: 'slab', [SURF.lawn]: 'grass', [SURF.plaza]: 'setts',
-      [SURF.yard]: 'gravel', [SURF.path]: 'gravel', [SURF.median]: 'grass',
-      [SURF.runway]: 'slab', [SURF.mark]: 'slab',
+      [SURF.road]: 'road', [SURF.walk]: 'paving', [SURF.lawn]: 'turf', [SURF.plaza]: 'setts',
+      [SURF.yard]: 'earth', [SURF.path]: 'earth', [SURF.median]: 'turf',
+      [SURF.runway]: 'pour', [SURF.mark]: 'pour',
     };
-    const TILE = { asphalt: 6, slab: 3, grass: 5, setts: 2.5, gravel: 4 };
-    const bufs = new Bufs();
+    const COLOUR = {
+      [SURF.road]: [0.30, 0.295, 0.28], [SURF.walk]: [0.62, 0.60, 0.55], [SURF.plaza]: [0.66, 0.63, 0.57],
+      [SURF.runway]: [0.42, 0.41, 0.385], [SURF.mark]: [1, 1, 0.94],
+    };
+    const bufs = new Bufs().as(0, plan.city.index * 37);
     const P = (u, y, v) => {
       const w = cityToWorld(city, u, v);
       return [w.x, y, w.z];
     };
-    const uvAt = (u, v, k) => {
-      const w = cityToWorld(city, u, v);
-      return [w.x / TILE[k], w.z / TILE[k]];
-    };
+    // Laid square to the streets.
+    const uvAt = (u, v) => [u / TILE, -v / TILE];
     // Row by row, each run of one kind of surface as one quad.
     for (let j = 0; j < nv; j++) {
       let i = 0;
@@ -1690,8 +1494,7 @@ export class WorksView {
           const u1 = -W / 2 + e * SURF_CELL;
           const v0 = -D / 2 + j * SURF_CELL;
           const v1 = v0 + SURF_CELL;
-          const c = t === SURF.path ? [0.92, 0.86, 0.74] : t === SURF.median ? [0.95, 1, 0.95]
-            : t === SURF.runway ? [0.58, 0.58, 0.56] : t === SURF.mark ? [1, 1, 1] : [1, 1, 1];
+          const c = COLOUR[t] || [1, 1, 1];
           bufs.get(k).quad(P(u0, y, v1), P(u1, y, v1), P(u1, y, v0), P(u0, y, v0),
             [uvAt(u0, v1, k), uvAt(u1, v1, k), uvAt(u1, v0, k), uvAt(u0, v0, k)], c);
         }
@@ -1700,8 +1503,8 @@ export class WorksView {
     }
     // Kerbs: wherever two cells meet at different heights, the face between them.
     const rise = (i, j) => (i < 0 || j < 0 || i >= nu || j >= nv ? -1 : surf[j * nu + i] ? SURF_RISE[surf[j * nu + i]] : -1);
-    const kerb = bufs.get('kerb');
-    const stoneC = [0.82, 0.8, 0.76];
+    const kerb = bufs.get('ashlar');
+    const stoneC = [0.55, 0.53, 0.48];
     for (let j = 0; j < nv; j++) {
       for (let i = 0; i < nu; i++) {
         const h = rise(i, j);
@@ -1724,7 +1527,7 @@ export class WorksView {
         }
       }
     }
-    const g = bufs.meshes(this.mats);
+    const g = bufs.meshes({ town: this.mats.ground });
     g.traverse((o) => { if (o.isMesh) o.renderOrder = 1; });
     this.group.add(g);
   }
@@ -1733,96 +1536,43 @@ export class WorksView {
 
   props() {
     this.prop = [];
-    // Every town's furniture together, one instanced mesh to a kind of it,
-    // each piece with the town it stands in.
-    // One instanced mesh to a kind of it in each town, so a town off the
-    // screen or far away is not drawn at all (see lod).
-    const types = {};
-    const all = {};
+    this.trees = [];
+    const kinds = {};
+    const vehMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15 });
     for (const plan of this.plans) {
       for (const p of plan.props) {
         const t = p.t === 'tree' && p.big ? 'bigtree' : p.t;
-        const cell = HEAVY_PROPS.has(t) ? `${Math.floor(p.u / PROP_CELL)},${Math.floor(p.v / PROP_CELL)}` : 'all';
-        const key = `${t}|${this.plans.indexOf(plan)}|${cell}`;
-        (types[key] || (types[key] = [])).push({ p, plan });
-        (all[t] || (all[t] = [])).push({ p, plan });
-      }
-    }
-    const geos = {};
-    const mats = {};
-    const vehMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 });
-    this.inst = {};
-    this.lampMeshes = [];
-    for (const [key, list] of Object.entries(types)) {
-      const t = key.split('|')[0];
-      const site = Number(key.split('|')[1]);
-      const geo = geos[t] || (geos[t] = propModel(t).geometry());
-      const low = HEAVY_PROPS.has(t) && t !== 'lamp' && t !== 'hedge' && t !== 'stall'
-        ? (geos[`low:${t}`] || (geos[`low:${t}`] = lowProp(t, geo))) : null;
-      const mat = mats[t] || (mats[t] = VEHICLES.has(t) ? vehMat : this.mats.plain);
-      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-      mesh.userData.site = site;
-      mesh.userData.full = geo;
-      mesh.userData.low = low;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      const entries = list.map(({ p, plan }, k) => {
-        const rise = SURF_RISE[plan.surfAt(p.u, p.v)] || 0;
+        const y = plan.level + 0.04 + (SURF_RISE[plan.surfAt(p.u, p.v)] || 0);
+        if (GROWS.has(t)) {
+          this.trees.push({ t, x: p.x, y, z: p.z, luck: ((p.x * 12.9898 + p.z * 78.233) % 1 + 1) % 1 });
+          continue;
+        }
+        // The ones painted one at a time: each car and lorry its own colour,
+        // each poster and awning its own. The rest are painted in their model,
+        // and a vehicle of those starts white so a fire can blacken it.
+        const pal = t === 'car' ? CAR_COLOURS : t === 'lorry' ? LORRY_COLOURS
+          : t === 'hoarding' ? POSTERS : t === 'stall' ? AWNINGS : null;
+        const paint = pal ? tmpC.setHex(pal[(p.c || 0) % pal.length]).toArray() : VEHICLES.has(t) ? [1, 1, 1] : null;
         const e = {
-          p, t, k, mesh, x: p.x, y: plan.level + 0.04 + rise, z: p.z, yaw: p.yaw,
+          p, t, x: p.x, y, z: p.z, yaw: p.yaw, m: new Float32Array(16), paint,
           tilt: 0, tiltDir: 0, spin: 0, roll: 0, gone: false, burnt: false, fallMax: 0,
         };
+        (kinds[t] || (kinds[t] = [])).push(e);
         this.prop.push(e);
-        return e;
-      });
-      mesh.userData.entries = entries;
-      this.inst[key] = mesh;
-      if (t === 'lamp') this.lampMeshes.push(mesh);
-      // The ones painted one at a time: each car and lorry its own colour,
-      // each poster and awning its own. The rest of the vehicles are painted
-      // in their model, and start white so a fire can blacken them.
-      const pal = t === 'car' ? CAR_COLOURS : t === 'lorry' ? LORRY_COLOURS
-        : t === 'hoarding' ? POSTERS : t === 'stall' ? AWNINGS : null;
-      if (pal || VEHICLES.has(t)) {
-        entries.forEach((e) => {
-          if (pal) tmpC.setHex(pal[(e.p.c || 0) % pal.length]); else tmpC.setRGB(1, 1, 1);
-          mesh.setColorAt(e.k, tmpC);
-        });
-      }
-      entries.forEach((e) => this.place(e));
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      this.group.add(mesh);
-    }
-    // The lamps' glass: lit at dusk and through the night.
-    if (this.lampMeshes.length) {
-      const gGeo = propModel('lampglass').geometry();
-      const gMat = new THREE.MeshBasicMaterial({ color: this.night ? 0xffd890 : 0xb8c2c8 });
-      for (const lm of this.lampMeshes) {
-        const glass = new THREE.InstancedMesh(gGeo, gMat, lm.count);
-        glass.userData.site = lm.userData.site;
-        lm.userData.glass = glass;
-        lm.userData.entries.forEach((e) => this.place(e));
-        glass.instanceMatrix.needsUpdate = true;
-        glass.computeBoundingSphere();
-        this.group.add(glass);
+        this.place(e);
       }
     }
-    // Where each patch of furniture is, and how far it reaches, for drawing
-    // it only near the eye (see lod).
-    this.propLods = [];
-    for (const m of this.group.children) {
-      const entries = m.isInstancedMesh && m.userData.entries;
-      if (!entries?.length) continue;
-      let x = 0, z = 0;
-      for (const e of entries) { x += e.x; z += e.z; }
-      x /= entries.length; z /= entries.length;
-      let r = 0;
-      for (const e of entries) r = Math.max(r, Math.hypot(e.x - x, e.z - z));
-      const meshes = m.userData.glass ? [m, m.userData.glass] : [m];
-      this.propLods.push({ meshes, x, z, r: r + 6, near: true });
-    }
-    void all;
+    /** Each kind: what there is of it, and the grades it is drawn in. The lamps' glass goes with the lamps. */
+    this.kinds = Object.entries(kinds).map(([t, list]) => ({
+      list,
+      grades: new Grades(this.group, t, list.length, VEHICLES.has(t) ? vehMat : this.mats.prop,
+        { painted: !!list[0].paint, reach: LARGE.has(t) ? PROPS_NEAR : SMALL_NEAR }),
+      // Lit at dusk and through the night.
+      glass: t === 'lamp' ? new Grades(this.group, 'lampglass', list.length,
+        new THREE.MeshBasicMaterial({ color: this.night ? 0xffd890 : 0xb8c2c8 })) : null,
+    }));
+    this.dealt = null;
+    this.flora?.plant(this.trees);
     this.moving = new Set();
     // Anything standing where a building has already been cleared, or one is
     // already down, goes as it would have.
@@ -1867,35 +1617,20 @@ export class WorksView {
       }
     }
     if (!this.cars.length) return;
-    const mk = (t, list) => {
-      if (!list.length) return null;
-      const mesh = new THREE.InstancedMesh(propModel(t).geometry(),
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }), list.length);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      list.forEach((car, k) => {
-        car.mesh = mesh;
-        car.k = k;
-        if (t === 'car') tmpC.setHex(CAR_COLOURS[car.c]); else tmpC.setRGB(1, 1, 1);
-        mesh.setColorAt(k, tmpC);
-      });
-      mesh.frustumCulled = false;
-      this.group.add(mesh);
-      (this.carMeshes || (this.carMeshes = [])).push(mesh);
-      return mesh;
-    };
-    mk('car', this.cars.filter((c) => !c.bus));
-    mk('bus', this.cars.filter((c) => c.bus));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15 });
+    this.carGrades = ['car', 'bus'].map((t) => {
+      const list = this.cars.filter((c) => (t === 'bus') === c.bus);
+      const g = new Grades(this.group, t, Math.max(1, list.length), mat, { painted: true, reach: TRAFFIC_NEAR });
+      for (const car of list) { car.grades = g; car.paint = t === 'car' ? tmpC.setHex(CAR_COLOURS[car.c]).toArray() : [1, 1, 1]; }
+      return g;
+    });
     this.stepTraffic(0);
   }
 
   stepTraffic(dt) {
     if (!this.cars?.length) return;
-    const touched = new Set();
-    // Only the cars near the eye are drawn, packed into the front of their
-    // mesh: the rest cost nothing at all, not even a vertex.
     const eye = this.eye;
-    const slot = new Map();
-    for (const m of this.carMeshes || []) slot.set(m, 0);
+    for (const g of this.carGrades) g.begin();
     for (const car of this.cars) {
       const L = car.lane;
       if (!car.gone) {
@@ -1918,26 +1653,9 @@ export class WorksView {
         tmpQ.setFromEuler(tmpE);
         tmpM.compose(tmpV.set(w.x, plan.level + 0.04, w.z), tmpQ, tmpS.set(1, 1, 1));
       }
-      touched.add(car.mesh);
-      if (!on || (eye && Math.hypot(car.x - eye.x, car.z - eye.z) > TRAFFIC_NEAR)) continue;
-      const k = slot.get(car.mesh);
-      slot.set(car.mesh, k + 1);
-      car.mesh.setMatrixAt(k, tmpM);
-      // Its own colour in the slot, if somebody else's was there last.
-      const owner = car.mesh.userData.owner || (car.mesh.userData.owner = []);
-      if (owner[k] !== car) {
-        owner[k] = car;
-        if (car.mesh.instanceColor) {
-          if (!car.bus) tmpC.setHex(CAR_COLOURS[car.c]); else tmpC.setRGB(1, 1, 1);
-          car.mesh.setColorAt(k, tmpC);
-          car.mesh.instanceColor.needsUpdate = true;
-        }
-      }
+      if (on && eye) car.grades.add(tmpM.elements, Math.hypot(car.x - eye.x, plan.level - eye.y, car.z - eye.z), car.paint);
     }
-    for (const m of touched) {
-      m.count = slot.get(m) ?? m.count;
-      m.instanceMatrix.needsUpdate = true;
-    }
+    for (const g of this.carGrades) g.end();
   }
 
   /** Whether a heap of rubble lies across the street at a point of a town. */
@@ -1951,31 +1669,44 @@ export class WorksView {
 
   /** Put one prop's instance where and how it now is. */
   place(e) {
-    if (e.gone) {
-      tmpM.makeScale(0, 0, 0);
-    } else {
-      // Over on its side about its foot, toward `tiltDir`, then turned on its own axis.
-      tmpE.set(0, e.yaw + e.spin, 0);
-      tmpQ.setFromEuler(tmpE);
-      if (e.tilt || e.roll) {
-        const ax = tmpV.set(Math.cos(e.tiltDir), 0, -Math.sin(e.tiltDir));
-        const q2 = new THREE.Quaternion().setFromAxisAngle(ax, e.tilt + e.roll);
-        tmpQ.premultiply(q2);
-      }
-      tmpS.set(1, 1, 1);
-      tmpM.compose(tmpV.set(e.x, e.y, e.z), tmpQ, tmpS);
+    this.redeal = true;
+    if (e.gone) return;
+    // Over on its side about its foot, toward `tiltDir`, then turned on its own axis.
+    tmpE.set(0, e.yaw + e.spin, 0);
+    tmpQ.setFromEuler(tmpE);
+    if (e.tilt || e.roll) {
+      const ax = tmpV.set(Math.cos(e.tiltDir), 0, -Math.sin(e.tiltDir));
+      const q2 = new THREE.Quaternion().setFromAxisAngle(ax, e.tilt + e.roll);
+      tmpQ.premultiply(q2);
     }
-    e.mesh.setMatrixAt(e.k, tmpM);
-    e.mesh.instanceMatrix.needsUpdate = true;
-    const glass = e.mesh.userData.glass;
-    if (glass) {
-      glass.setMatrixAt(e.k, tmpM);
-      glass.instanceMatrix.needsUpdate = true;
+    tmpM.compose(tmpV.set(e.x, e.y, e.z), tmpQ, tmpS.set(1, 1, 1)).toArray(e.m);
+  }
+
+  /** Deal the furniture out among its grades: when the eye has moved on, or something has been knocked over. */
+  deal(eye) {
+    if (!this.kinds) return;
+    const D = this.dealt;
+    if (D && !this.redeal && Math.hypot(eye.x - D.x, eye.y - D.y, eye.z - D.z) < DEAL) return;
+    this.dealt = { x: eye.x, y: eye.y, z: eye.z };
+    this.redeal = false;
+    for (const { list, grades, glass } of this.kinds) {
+      grades.begin(); glass?.begin();
+      for (const e of list) {
+        if (e.gone) continue;
+        const dx = e.x - eye.x, dz = e.z - eye.z;
+        if (dx > PROPS_NEAR || dx < -PROPS_NEAR || dz > PROPS_NEAR || dz < -PROPS_NEAR) continue;
+        const d = Math.hypot(dx, dz, e.y - eye.y);
+        grades.add(e.m, d, e.paint);
+        // The glass goes when the post does.
+        if (!e.fallMax) glass?.add(e.m, d);
+      }
+      grades.end(); glass?.end();
     }
   }
 
   /** Hide whatever street furniture stands inside a circle: the ground has been cleared for a gun. */
   clearProps(x, z, r) {
+    this.flora?.uproot(x, z, r);
     if (!this.prop) return;
     for (const e of this.prop) {
       if (e.gone || Math.hypot(e.x - x, e.z - z) > r) continue;
@@ -1992,6 +1723,7 @@ export class WorksView {
     this.scorch(x, z, cal);
     if (!this.prop) return;
     const reach = 3 + cal / 22;
+    this.flora?.fell(x, z, reach);
     // The traffic stops for good once the shells are falling in the streets:
     // anything near enough is gone, and everything else in that town pulls
     // over and is left where it stopped.
@@ -2012,9 +1744,8 @@ export class WorksView {
       if (VEHICLES.has(e.t)) {
         if (!e.burnt) {
           e.burnt = true;
-          tmpC.setRGB(0.07, 0.06, 0.055);
-          e.mesh.setColorAt(e.k, tmpC);
-          e.mesh.instanceColor.needsUpdate = true;
+          e.paint = [0.07, 0.06, 0.055];
+          this.redeal = true;
         }
         if (near > 0.45 && !e.fallMax) {
           // Thrown: over on its side or its roof, and shoved along.
@@ -2025,7 +1756,7 @@ export class WorksView {
         }
         continue;
       }
-      if (['bench', 'hydrant', 'bollard', 'hedge', 'crates', 'stall', 'flag'].includes(e.t)
+      if (['bench', 'hydrant', 'bollard', 'crates', 'stall', 'flag'].includes(e.t)
         || (['fountain', 'statue', 'bandstand', 'kiosk', 'busstop'].includes(e.t) && near > 0.6)) {
         e.gone = true;
         this.place(e);
@@ -2034,8 +1765,8 @@ export class WorksView {
       }
       if (['fountain', 'statue', 'bandstand', 'kiosk', 'busstop', 'goal'].includes(e.t)) continue;
       if (e.fallMax) continue;
-      // Lamps, trees, telephone kiosks and pillar boxes go over.
-      e.fallMax = e.t === 'tree' || e.t === 'bigtree' ? 1.38 : 1.5;
+      // Lamps, telephone kiosks and pillar boxes go over.
+      e.fallMax = 1.5;
       e.tiltDir = away;
       e.omega = 0.4 + near * 1.6;
       this.moving.add(e);
@@ -2164,7 +1895,7 @@ export class WorksView {
           e.tilt = e.fallMax;
           // A little bounce, then still.
           if (e.omega > 1.2) e.omega = -e.omega * 0.18;
-          else { this.moving.delete(e); if (e.t !== 'tree' && e.t !== 'bigtree') this.spray(e.x + Math.sin(e.tiltDir) * 3, e.y + 0.3, e.z + Math.cos(e.tiltDir) * 3, 3, [0.3, 0.3, 0.3], 0.2); }
+          else { this.moving.delete(e); this.spray(e.x + Math.sin(e.tiltDir) * 3, e.y + 0.3, e.z + Math.cos(e.tiltDir) * 3, 3, [0.3, 0.3, 0.3], 0.2); }
         }
       }
       this.place(e);
@@ -2194,7 +1925,7 @@ export class WorksView {
     }
     const bufs = new Bufs();
     const conR = bufs.get('concrete');
-    const rubR = bufs.get('plain');
+    const rubR = bufs.get('slabs'), linR = bufs.get('plain');
     const pts = run.pts;
     const tops = this.wallTops[ri];
     const W2 = run.width / 2;
@@ -2237,7 +1968,7 @@ export class WorksView {
       // Each section poured on its own, a shade different from the next,
       // and blackened the more it has been hit.
       const shade = (0.9 + ((sec * 7919) % 13) / 130) * (1 - Math.min(0.55, d * 0.55));
-      const c = [shade, shade * 0.99, shade * 0.96];
+      const c = [0.60 * shade, 0.585 * shade, 0.55 * shade];
       const u = (s) => s / 4;
       if (d >= 1) {
         // Breached: a slide of broken concrete from the back of the wall out
@@ -2255,12 +1986,28 @@ export class WorksView {
         };
         const pa = prof(a);
         const pb = prof(b);
+        // Slabs and lumps, never a ramp: the slide is laid in small squares, each
+        // corner thrown up or down by where it stands, so neighbours still meet.
+        const lump = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h); };
+        const ways = Math.max(2, Math.round(len / 2.2));
+        const at = (m, f, w) => {
+          const o = lerp(lerp(pa[m][0], pa[m + 1][0], f), lerp(pb[m][0], pb[m + 1][0], f), w);
+          const y = lerp(lerp(pa[m][1], pa[m + 1][1], f), lerp(pb[m][1], pb[m + 1][1], f), w);
+          const p = P(a, o, y), q = P(b, o, y);
+          const x = lerp(p[0], q[0], w), z = lerp(p[2], q[2], w);
+          const h = lump(Math.round(x * 20) / 20, Math.round(z * 20) / 20);
+          // And over the raw earth the wall was holding up, which slid out with it.
+          return [x, Math.max(y + (h - 0.5) * 1.7, drawnGround(this.world, x, z) + 0.15 + h * 0.9), z];
+        };
+        const tone = mixc([0.55, 0.53, 0.5], c, 0.4);
         for (let m = 0; m < pa.length - 1; m++) {
-          // One shade for the slab, not one per channel: drawn per channel it
-          // came out pink and green.
-          const k = 0.75 + r() * 0.25;
-          const cc = mixc([0.55, 0.53, 0.5], c, 0.4).map((v) => v * k);
-          rub.quad(P(a, pa[m][0], pa[m][1]), P(a, pa[m + 1][0], pa[m + 1][1]), P(b, pb[m + 1][0], pb[m + 1][1]), P(b, pb[m][0], pb[m][1]), null, cc);
+          const deep = Math.max(1, Math.round(Math.hypot(pa[m + 1][0] - pa[m][0], pa[m + 1][1] - pa[m][1]) / 2.2));
+          for (let i = 0; i < deep; i++) for (let j = 0; j < ways; j++) {
+            const q = [at(m, i / deep, j / ways), at(m, (i + 1) / deep, j / ways), at(m, (i + 1) / deep, (j + 1) / ways), at(m, i / deep, (j + 1) / ways)];
+            const k = 0.7 + lump(q[0][0], q[0][2] + 3) * 0.3;
+            const U = s0 + (len * j) / ways, V = m * 5 + (i / deep) * 5;
+            rub.quad(...q, [[U / 4, V / 4], [U / 4, V / 4 + 0.5], [U / 4 + 0.5, V / 4 + 0.5], [U / 4 + 0.5, V / 4]], tone.map((v) => v * k));
+          }
         }
         // The faces of the sections either side, where they were broken off.
         const tx = b.x - a.x;
@@ -2287,7 +2034,7 @@ export class WorksView {
         [[u(s0), a.back / 4], [u(s0), a.T / 4], [u(s1), b.T / 4], [u(s1), b.back / 4]], c.map((v) => v * 0.85));
       // A dark line where one section's pour meets the next.
       if (k > 0 && secOf(k - 1) !== sec) {
-        rub.quad(P(a, -W2 - 0.02, a.T + 0.03), P(a, W2 + 0.02, a.T + 0.03), P(a, W2 + 0.02, a.T + 0.13), P(a, -W2 - 0.02, a.T + 0.13), null, [0.25, 0.25, 0.24]);
+        (left ? linR : turned(linR)).quad(P(a, -W2 - 0.02, a.T + 0.03), P(a, W2 + 0.02, a.T + 0.03), P(a, W2 + 0.02, a.T + 0.13), P(a, -W2 - 0.02, a.T + 0.13), null, [0.25, 0.25, 0.24]);
       }
       s0 = s1;
     }
@@ -2295,9 +2042,9 @@ export class WorksView {
     const e1 = cross[1];
     const z0 = cross[cross.length - 2];
     const z1 = cross[cross.length - 1];
-    if (dmg(0) < 1) this.wallEnd(conR, e0, W2, e0.x - e1.x, e0.z - e1.z, [0.85, 0.84, 0.8]);
-    if (dmg(n - 1) < 1) this.wallEnd(conR, z1, W2, z1.x - z0.x, z1.z - z0.z, [0.85, 0.84, 0.8]);
-    this.wallScars(bufs.get('scar'), ri, cross, W2, n, dmg, secOf);
+    if (dmg(0) < 1) this.wallEnd(conR, e0, W2, e0.x - e1.x, e0.z - e1.z, [0.52, 0.51, 0.48]);
+    if (dmg(n - 1) < 1) this.wallEnd(conR, z1, W2, z1.x - z0.x, z1.z - z0.z, [0.52, 0.51, 0.48]);
+    this.wallScars(bufs.get('scar'), bufs.get('gouge'), ri, cross, W2, n, dmg, secOf);
     const g = bufs.meshes(this.mats);
     this.walls[ri] = g;
     this.group.add(g);
@@ -2316,7 +2063,7 @@ export class WorksView {
    * steel. All of it is laid just over the faces it marks, so nothing has to
    * be cut out of the wall to draw it.
    */
-  wallScars(buf, ri, cross, W2, n, dmg, secOf) {
+  wallScars(buf, raws, ri, cross, W2, n, dmg, secOf) {
     const world = this.world;
     const run = world.works.walls[ri];
     const ruin = world.ruin?.w || {};
@@ -2348,7 +2095,7 @@ export class WorksView {
       const h = sz * (0.35 + rnd() * 0.5);
       const F = (a, y, cc) => [cx + c * a + s * cc, cy + y, cz - s * a + c * cc];
       const k = 0.8 + rnd() * 0.35;
-      boxInto(buf, F, -w / 2, w / 2, -h * 0.3, h, -d / 2, d / 2, color.map((v) => v * k));
+      boxInto(raws, F, -w / 2, w / 2, -h * 0.3, h, -d / 2, d / 2, color.map((v) => v * k));
     };
     for (let sec = 0; sec < n; sec++) {
       const d = dmg(sec);
@@ -2486,8 +2233,20 @@ export class WorksView {
   // ---- debris
 
   debrisField() {
-    const geo = new THREE.BoxGeometry(1, 1, 1);
-    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.95 }), DEBRIS_MAX);
+    // A lump broken off something: no side of it square to another, one or two of them the old face.
+    const geo = new THREE.BoxGeometry(1, 1, 1, 2, 1, 2).toNonIndexed();
+    const p = geo.attributes.position, c = new Float32Array(p.count * 3);
+    const knock = (x, y, z, k) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 19.3) * 43758.5453; return (h - Math.floor(h) - 0.5) * 0.42; };
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      const mid = y > 0 && x === 0 && z === 0 ? 0.12 : 0;
+      p.setXYZ(i, x + knock(x, y, z, 1), y + knock(x, y, z, 2) * 0.7 + mid, z + knock(x, y, z, 3));
+      const face = 0.62 + 0.38 * Math.abs(knock(Math.floor(i / 3), 1, 2, 4)) / 0.21;
+      c[i * 3] = face; c[i * 3 + 1] = face * 0.975; c[i * 3 + 2] = face * 0.94;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), DEBRIS_MAX);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count = 0;
     mesh.frustumCulled = false;
@@ -2512,7 +2271,9 @@ export class WorksView {
       }
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.3 + Math.random() * 0.9);
-      const s = size * (0.4 + Math.random() * 1.1);
+      // Mostly small, a few that are not; and all of it one dust.
+      const s = size * (0.22 + 1.2 * Math.random() ** 2.4);
+      const lit = 0.42 + Math.random() * 0.34, grey = (color[0] + color[1] + color[2]) / 3;
       // Driven downwind by a blast, when there is one: `push` is [ux, uz, v],
       // the way it is blowing and how hard.
       const pv = push ? push[2] * (0.45 + Math.random() * 0.9) : 0;
@@ -2522,7 +2283,7 @@ export class WorksView {
         rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6,
         wx: (Math.random() - 0.5) * 14, wy: (Math.random() - 0.5) * 14, wz: (Math.random() - 0.5) * 14,
         sx: s * (0.7 + Math.random() * 0.8), sy: s * (0.4 + Math.random() * 0.6), sz: s * (0.6 + Math.random() * 0.8),
-        c: color.map((cc) => cc * (0.75 + Math.random() * 0.4)),
+        c: color.map((cc) => (cc * 0.6 + grey * 0.4) * lit),
         rest: false, life: 70 + Math.random() * 50,
       });
     }
@@ -2781,7 +2542,7 @@ export class WorksView {
     }
     return this.collapser.bringDown({
       b, y0, y1, key: look.key, tint: look.tint, fh: look.fh, bay: look.bay,
-      roof: before >= STAGE.gutted ? null : b.roof === 'flat' ? 'flat' : 'pitched', roofTint: look.roofTint, dir,
+      roof: before >= STAGE.gutted ? null : b.roof === 'flat' ? 'flat' : 'pitched', roofKey: look.roofKey, roofTint: look.roofTint, dir,
     });
   }
 
@@ -2850,14 +2611,14 @@ export class WorksView {
     if (!this.prop) return;
     const R = Math.hypot(b.w, b.d) / 2 + 12;
     const dir = Math.atan2(ux, uz);
+    if (nk > 0.55) this.flora?.uproot(b.x, b.z, R); else this.flora?.fell(b.x, b.z, R, dir);
     for (const e of this.prop) {
       if (e.gone || Math.hypot(e.x - b.x, e.z - b.z) > R) continue;
       if (e.t === 'car') {
         if (!e.burnt) {
           e.burnt = true;
-          tmpC.setRGB(0.07, 0.06, 0.055);
-          e.mesh.setColorAt(e.k, tmpC);
-          e.mesh.instanceColor.needsUpdate = true;
+          e.paint = [0.07, 0.06, 0.055];
+          this.redeal = true;
         }
         const v = (12 + 40 * nk) * (0.6 + Math.random() * 0.7);
         e.fallMax = Math.PI;
@@ -2873,7 +2634,7 @@ export class WorksView {
         continue;
       }
       if (e.fallMax) continue;
-      e.fallMax = e.t === 'tree' || e.t === 'bigtree' ? 1.45 : 1.55;
+      e.fallMax = 1.55;
       e.tiltDir = dir;
       e.omega = 2 + 4 * nk;
       this.moving.add(e);
@@ -2954,9 +2715,10 @@ export class WorksView {
       const g0 = new Bufs();
       buildingInto(g0, b, 0, null);
       for (const [k, buf] of g0.m) {
-        const out = bufs.get(k);
+        let out = bufs.m.get(k);
+        if (!out) { out = new Buf(); bufs.m.set(k, out); }
         for (let i = 0; i < buf.p.length; i += 3) out.p.push(buf.p[i] - b.x, buf.p[i + 1] - hh, buf.p[i + 2] - b.z);
-        out.n.push(...buf.n); out.u.push(...buf.u); out.c.push(...buf.c);
+        out.n.push(...buf.n); out.u.push(...buf.u); out.c.push(...buf.c); out.t.push(...buf.t);
       }
       // The ground it came up out of, clinging under it.
       const s = Math.sin(b.rot), k = Math.cos(b.rot);
@@ -2969,7 +2731,7 @@ export class WorksView {
       }
     } else {
       const F = (a, y, c) => [a, y, c];
-      const pal = b ? col((WALLS[b.wall] || WALLS[0]).c) : [0.68, 0.66, 0.62];
+      const pal = b ? col((WALLS[b.wall] || WALLS[0]).c) : [0.42, 0.41, 0.38];
       const key = !b ? 'concrete' : b.kind === 'warehouse' || b.kind === 'factory' ? 'warehouse' : (WALLS[b.wall] || WALLS[0]).k;
       const face = bufs.get(key);
       const fh = 3.2;
@@ -2977,7 +2739,7 @@ export class WorksView {
       const tops = [0, 1, 2, 3].map(() => hh * (0.55 + r() * 0.45));
       const side = (a0, c0, a1, c1, t0, t1) => {
         const len = Math.hypot(a1 - a0, c1 - c0);
-        const uv = b ? [[0, 0], [len / 3.2, 0], [len / 3.2, -(t1 + hh) / fh], [0, -(t0 + hh) / fh]] : null;
+        const uv = b ? [[0, 1], [len / 3.2, 1], [len / 3.2, 1 + (t1 + hh) / fh], [0, 1 + (t0 + hh) / fh]] : null;
         face.quad(F(a0, -hh, c0), F(a1, -hh, c1), F(a1, t1, c1), F(a0, t0, c0), uv, pal);
       };
       side(-hw, hd, hw, hd, tops[0], tops[1]);
@@ -2985,7 +2747,7 @@ export class WorksView {
       side(hw, -hd, -hw, -hd, tops[2], tops[3]);
       side(-hw, -hd, -hw, hd, tops[3], tops[0]);
       // The broken top and bottom: floors and rubble, and torn concrete.
-      const broke = bufs.get('plain');
+      const broke = bufs.get('slabs');
       const dark = pal.map((v) => v * 0.55);
       broke.quad(F(-hw, tops[0], hd), F(hw, tops[1], hd), F(hw, tops[2], -hd), F(-hw, tops[3], -hd), null, dark);
       broke.quad(F(-hw, -hh, -hd), F(hw, -hh, -hd), F(hw, -hh, hd), F(-hw, -hh, hd), null, b ? earth : dark);

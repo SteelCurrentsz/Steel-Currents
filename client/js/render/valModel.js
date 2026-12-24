@@ -10,7 +10,8 @@
 // bombs are her 250 kg one (the game's bomb, see bombModel.js) drawn smaller.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, texturedMaterial, atlasTexture } from './sculptKit.js';
-import { fitBombTo } from './bombModel.js';
+import { bombOf, fitBomb } from './bombModel.js';
+import { loadOrdnance, meshOf, roundJoined, roundOf } from './ordnanceKit.js';
 
 // Fetched by loadVal() -- which loadShips (ships.js) waits on before a battle
 // or the shipyard can want her -- and not imported with the game.
@@ -21,7 +22,7 @@ export let VAL = null;
 let loading = null;
 
 export function loadVal() {
-  loading ||= import('./valModel.data.js').then((m) => {
+  loading ||= Promise.all([import('./valModel.data.js'), loadOrdnance(['ww2'])]).then(([m]) => {
     PIECES = m.VAL_PIECES;
     VAL = m.VAL_META;
     ATLAS = m.VAL_ATLAS || null;
@@ -63,13 +64,8 @@ export function valGeometries() {
   for (const [k, b64] of Object.entries(PIECES)) raw[k] = decodePiece(b64);
   // Her bomb is the game's bomb where hers hung (written about its middle),
   // and each 60 kg bomb the same, drawn to its size.
-  raw.store = fitBombTo(raw.store);
-  for (const k of ['bombL', 'bombR']) {
-    const s = VAL[k], big = VAL.store;
-    const g = raw.store.clone();
-    g.scale(s.r / big.r, s.r / big.r, s.len / big.len);
-    raw[k] = g;
-  }
+  raw.store = fitBomb(raw.store, bombOf('val'));
+  for (const k of ['bombL', 'bombR']) if (roundOf('jp60')) raw[k] = roundJoined('jp60', { size: VAL[k].len / roundOf('jp60').len });
   GEOS = { ...raw };
   // Drawn whole (on a deck), her outer panels carry their brakes; flown, the
   // brakes are parts of their own (see planes.js's valFlightModel).
@@ -124,7 +120,7 @@ export function valModel(opts = {}) {
     h.add(rest);
     const turn = new THREE.Group();
     rest.add(turn);
-    const m = new THREE.Mesh(geos[name], mat);
+    const m = meshOf(geos[name], mat);
     m.name = name;
     turn.add(m);
     p.add(h);

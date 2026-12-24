@@ -10,6 +10,7 @@ import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } fro
 import { paintGateHulls } from './gatehulls.js';
 import { batteryReady, loadBatteries } from './render/batteryModel.js';
 import { loadLand } from './render/land.js';
+import { loadTown } from './render/townskin.js';
 import { BatteryScene, mountingSheet, ordnanceSheet, tankSheet } from './battery.js';
 import { BomberScene } from './bomberyard.js';
 import { BATTERIES, BATTERY_ORDER, TANK_ORDER, TANKS, tankRoom } from '../../shared/batteries.js';
@@ -443,6 +444,7 @@ const PLANE_PATIENCE = 45000;
     const own = m.classId ? loadShips([m.classId]).catch(() => {}) : Promise.resolve();
     const ships = own.then(() => Promise.all([loadBatteries(shore).catch(() => {}),
       loadLand(currentQuality().particles < 1 ? 0.5 : 1),
+      loadTown(currentQuality().particles < 1 ? 256 : 512).catch((e) => { console.warn('Steel Currents: the town\'s surfaces would not load', e); }),
       loadShips(need, (n, of) => boot.say('Bringing up the fleet', 0.06 + 0.84 * (n / of)))]))
       .catch((e) => { console.warn('Steel Currents: some hulls would not load', e); });
     // The aircraft: no battle goes without them.

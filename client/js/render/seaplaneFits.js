@@ -108,17 +108,15 @@ export const SEAPLANE_FITS = {
     deep: 1, aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
     rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -1,
   },
-  // The Baltimore's pair on her fantail, either side of her centreline, each
-  // on the turntable halfway along its girder where the model stands it:
-  // stowed pointing ahead and trained out over her quarters. The model's
-  // girders and Kingfishers are left off her at build time
-  // (build/prepare-baltimore2-hull.mjs).
   // The Massachusetts's pair on her fantail, each turntable at its girder's
   // after end, the girder stowed running forward and a little outboard, as
   // the model lays them, and trained out over her quarter.
   massachusetts: { deep: 0.64, aero: 'kingfisher', pair: true, at: [6.97, 8.85, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
+  // The Baltimore's pair on her quarterdeck, either side of her hangar's hatch, each on
+  // its turntable halfway along its girder (build/ships/baltimore.py): stowed pointing
+  // ahead and trained out over her quarters.
   baltimore: {
-    deep: 0.55, aero: 'kingfisher', pair: true, at: [6.37, 8.68, -77.55], base: 0,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [6.52, 8.2, -77.72], base: 0,
     rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // The Tillman's pair on her quarterdeck either side abaft Y turret, each on
