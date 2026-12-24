@@ -1662,6 +1662,7 @@ function upperworks(inside, hull, bridged) {
 // `behindPlating`), how far behind it they are kept, and how small a plate
 // that stands half out of her is cut before the part outside is left off.
 const FEEL = 0.25;
+const STEP = 4 * FEEL;
 const BEHIND = 0.08;
 const CUT_TO = 0.4;
 // The biggest thing taken for a fitting, and left off whole, where it shows.
@@ -1720,6 +1721,20 @@ function behindPlating(tris, open = false) {
         }
       }
     }
+    // A line of nodes that fell in a crack between two plates (the halves of a
+    // bottom, down her keel) reads what is far beyond it: it is the plate
+    // either side of it. Left so, her centreline bulkhead went, end to end.
+    for (const step of [nz, 1]) {
+      const wasLo = lo.slice(), wasHi = hi.slice();
+      for (let j = step === nz ? 1 : 0; j < (step === nz ? nu - 1 : nu); j++) {
+        for (let k = step === 1 ? 1 : 0; k < (step === 1 ? nz - 1 : nz); k++) {
+          const at = j * nz + k;
+          const l = Math.max(wasLo[at - step], wasLo[at + step]), h = Math.min(wasHi[at - step], wasHi[at + step]);
+          if (wasLo[at] > l + STEP) lo[at] = l;
+          if (wasHi[at] < h - STEP) hi[at] = h;
+        }
+      }
+    }
     // What hangs under her in a strip narrower than a metre is no bottom of
     // hers: raised to what is round it (the most of the nodes about each, and
     // the least of those).
@@ -1745,18 +1760,27 @@ function behindPlating(tris, open = false) {
       // The plate itself between the four, not the worst of them: under a
       // sloping bottom that took a strip of her a hand or more deep.
       const fu = (u - u0) / FEEL - j, fz = (z - z0) / FEEL - k;
-      let least = 0, most = 0;
+      let least = 0, most = 0, deep = -Infinity, near = Infinity, low = Infinity, far = -Infinity;
       for (let a = 0; a < 2; a++) {
         for (let b = 0; b < 2; b++) {
           const at = (j + a) * nz + k + b, of = (a ? fu : 1 - fu) * (b ? fz : 1 - fz);
-          if (hi[at] < lo[at] || !Number.isFinite(lo[at])) return false;
+          // (No plate at all there. Not `hi < lo`: raised to what is round it,
+          // the only plate over a lift's well is a hair over itself.)
+          if (!Number.isFinite(hi[at]) || !Number.isFinite(lo[at])) return false;
           least += lo[at] * of; most += hi[at] * of;
+          if (lo[at] > deep) deep = lo[at]; if (lo[at] < low) low = lo[at];
+          if (hi[at] < near) near = hi[at]; if (hi[at] > far) far = hi[at];
         }
       }
+      // But where she steps (a sponson's end, a counter), there is no plate
+      // between the four, and the worst of them it is.
+      if (deep - low > STEP) least = deep;
+      if (far - near > STEP) most = near;
       return w > least + BEHIND && (w < most - BEHIND || (under && open));
     };
   };
   const over = laid(0, 1, x0, x1, true), abeam = laid(1, 0, y0, y1);
+  globalThis.__why = (x, y, z) => (over(x, z, y) ? '' : 'over' + over.why) + (abeam(y, z, x) ? '' : ' abeam');
   return (x, y, z) => over(x, z, y) && abeam(y, z, x);
 }
 

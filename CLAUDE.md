@@ -2465,6 +2465,11 @@ The recipe, per ship:
   sight was blanked. `prune-gaps.mjs` gives back what no eye could reach. A bridge
   fitted in its measured room (`ownRoom`) is never clipped, and an open one is seen
   with its gear; only a modern ship's with no roof is (the Guangzhou's).
+  Its grid (`laid`) smooths over a slope, never over a step (`STEP`), and a line
+  with one plate on it still has a bottom: read as none, carriers lost all that
+  lay under their lifts (the Hornet 2,300 m2). After a change there, count what is
+  cut on every ship; an id the game does not know (`midway` for `midwaycv`)
+  builds a made-up hull and says nothing.
 - `render/insideGaps.js` is filled: the cells where an opening of the model's
   own (a gallery, a casemate, a lattice, free-flooding holes) lets her insides
   be seen, and nothing of her insides is drawn there. After moving an inside
