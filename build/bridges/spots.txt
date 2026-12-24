@@ -1,0 +1,151 @@
+sanmartin 12.4 28.4 c
+guangzhou 12.7 30.2 c
+richelieu 16.5 6.8 c
+dunkerque 15.6 16.2 c
+lorraine 12.1 8 c
+conde 22.7 18 c
+algerie 13.4 37 c
+hood 23.2 40 c
+g3 21.5 25 c
+n3 26.6 19 c
+vanguard 19.5 34.5 c
+lion 21.4 26 c
+renown 22.0 39 c
+repulse 22.2 28 c
+kgv 19.9 24.6 c
+agincourt 19.2 42 o
+warspite 22.2 31.2 c
+revenge 22.5 18.8 o
+ironduke 21.2 23.5 o
+leviathan 20.4 36.7 c
+county 16.3 40.2 o
+fiji 18.0 36.1 o
+ajax 13.7 37.3 o
+dido 15.6 28 o
+tribal 9.9 23.5 o
+hclass 9.4 22.6 o
+kurfurst 16.2 29 c
+hannover 13.6 40 c
+hagen 12 30.3 c
+bismarck 15.7 35.5 c
+scharnhorst 12.8 30 c
+hildebrand 15.0 28 c
+frithjof 14.3 24 c
+beowulf 13.8 35 c
+hipper 13.0 39.5 c
+scheer 13.6 24.8 c
+z57 11.4 24.4 c
+z1 10.0 29.8 o
+sboat 2.6 6.6 o
+roma 17.5 17.5 c
+morosini 14.4 26.5 c
+doria 18.5 18.4 c
+napoli 12.5 28 c
+trento 13.0 38 c
+borgia 14.7 28 c
+soldati 7.9 29 c
+satsuma2 34.6 16.3 c
+satsuma 35.2 3.5 c
+musashi 31.0 4.2 c
+yamato 33.0 3.3 c
+aki 31.0 8 c
+amagi 24.0 43.5 c
+yumihari 22.2 38 c
+tosa 18.3 32.3 c
+nagato 18.9 41.5 c
+kongo 26.0 36.3 c
+hyuga 18.5 39.5 c
+ise 20.0 35.7 c
+mutsu 17.5 37.8 c
+owari 20.0 35.7 c
+fuso 18.7 34.4 c
+b65 20.2 31.5 c
+takao 16.9 31.6 c
+tone 18.2 19.4 c
+mogami 17.2 29.6 c
+aoba 15.7 30.8 c
+furutaka 15.2 34.7 c
+yodo 20.5 31.9 c
+suzuya 16.8 34.7 c
+oyodo 17.5 27.2 c
+agano 14.8 26.5 c
+kitakami 12.7 49 c
+tenryu 11.9 46.5 o
+yubari 11.7 23 c
+akizuki 11.2 26.6 c
+shimakaze 9.8 29.8 c
+yugumo 9.3 29.6 c
+yukikaze 9.8 29.5 c
+fubuki 10.8 32.2 c
+samidare 8.0 28.3 c
+matsu 7.2 22.6 c
+deruyter 10.7 38.8 c
+soyuz 23.4 10.7 c
+ushakov 17.9 10.1 c
+arkhangelsk 21.5 23.4 c
+stalingrad 19.2 24 c
+sevastopol 14.0 38.5 c
+slava 19.1 31.5 c
+chapayev 19.6 44.2 c
+kirov 13.5 45 c
+sovremenny 13.0 20.5 c
+tillman 15.2 45.4 c
+oregon 16.2 47.5 c
+louisiana 15.8 42.3 c
+maine 17.3 22 c
+montana 14.4 34 c
+iowa 14.4 27 c
+missouri 15.4 27.2 c
+northcarolina 14.0 19 c
+massachusetts 15.8 21.2 c
+tennessee 17.0 19.7 c
+newmexico 18.5 18.2 c
+maryland 17.4 18.1 c
+pennsylvania 19.0 22.6 c
+nevada 18.7 19 c
+texas 17.8 29.5 c
+desmoines 14.2 26.4 c
+baltimore 15.0 26.6 c
+indianapolis 17.4 32.3 c
+wichita 14.8 23.7 c
+neworleans 17.4 32.5 c
+pensacola 14.6 36 c
+alaska 14.2 25 c
+puertorico 14.0 30 c
+cleveland 13.8 28.6 c
+fargo 16.5 19.7 c
+rodney 24.2 -17.8 c
+nakhimov 22.0 13.4 c
+victory 11.6 6.9 c
+liberty 8.1 5.4 c
+brooklyn 15.2 25.8 c
+ticonderoga 15.4 26.2 c
+atlanta 13.0 27.8 c
+burke 17.0 26 c
+fletcher 8.8 24.5 c
+evarts 8.9 20.6 c
+bearn 20.0 41 c -14.6
+implacable 17.6 31.3 c -14
+illustrious 20.3 36.5 c -13.5
+shinano 21.5 11.3 c -22
+taiho 21.0 32.5 c -17
+soryu 17.0 39.8 c -13.6
+casablanca 15.3 36.5 c -14.6
+bogue 18.8 29.9 c -14.6
+cdg 29.6 51 c -15
+kuznetsov 25.4 3.3 c -25.5
+ford 28.7 -80 c -24.5
+nimitz 32.1 -39.2 c -28
+midwaycv 22.0 23.3 c -20.4
+lexington 26.0 41.8 c -15.5
+essex 24.6 29.2 c -12.7
+hornet 21.8 33 c -12
+enterprise 22.2 33 c -12
+ranger 24.2 4.4 c -13.2
+wasp 25.0 22.2 c -11.5
+grafzeppelin 17.8 47.5 c -13
+aquila 21.9 20.3 c -13
+akagi 27.0 12.6 c 15.8
+shokaku 20.4 44.9 c -14.3
+hosho 8.0 57.9 c 0
+ryujo 11.6 66.2 c 0

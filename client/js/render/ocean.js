@@ -1564,12 +1564,17 @@ export class Ocean {
     const e = camera.matrixWorld.elements;
     const swell = 1.2 + u.uCrest.value * 1.6;
     const h = Math.max(0, Math.abs(e[13]) - swell);
-    const { yaw, half, near } = fanOf(camera, h);
+    const { yaw, half: seen, near } = fanOf(camera, h);
+    // An eye down among the crests (a periscope's): the swell carries the mesh a
+    // few metres to and fro, so the fan starts that far behind the eye, or its
+    // point stands in the picture as a gap in the sea.
+    const low = h <= 0 && !u.uUnder.value && seen < Math.PI;
+    const back = low ? 12 : 0, half = low ? Math.max(seen, 0.4) : seen;
     // The first ring a little inside the nearest water in the picture.
     // (From under it, overhead is in the picture as often as not.)
     const inner = u.uUnder.value ? 1.5 : Math.min(4000, Math.max(1.5, near * 0.55 - 6));
     const outer = Math.min(this.reach, camera.far * 0.999);
-    u.uFan.value.set(e[12], e[14], yaw, half);
+    u.uFan.value.set(e[12] - Math.sin(yaw) * back, e[14] - Math.cos(yaw) * back, yaw, half);
     u.uRing.value.set(inner, Math.log(outer / inner), this.rings);
     u.uRim.value = outer;
     this.material.uniformsNeedUpdate = true;

@@ -983,18 +983,6 @@
       <p class="credit">"<a href="https://skfb.ly/p9vxQ" target="_blank" rel="noopener">USS Essex (CV-9)</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oAXAL" target="_blank" rel="noopener">M4A2 Sherman</a>"
-        by barking_dogo is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pqLs9" target="_blank" rel="noopener">Tiger I</a>"
-        by JUSTGAME is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pvu7o" target="_blank" rel="noopener">Type 97 Chi-Ha Shinhoto 47</a>"
-        by 42manako is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oDyBE" target="_blank" rel="noopener">T-34-85</a>"
-        by FlashPoint is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/owIX6" target="_blank" rel="noopener">US Marine Landing Craft Utility</a>"
         by LM3D is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -1540,7 +1528,18 @@
   <div class="human-sight" id="human-sight" hidden>
     <p class="lamp-name" id="human-where"></p>
     <button class="human-jump" id="human-jump" type="button">Jump</button>
+    <div class="scope-asks" id="scope-asks" hidden></div>
     <button class="gun-leave" id="human-leave" type="button">Leave human view</button>
+  </div>
+  <!-- At a boat's periscope: the glass, its wires, and the bearing under them. -->
+  <div class="human-sight scope-sight" id="scope-sight" hidden>
+    <div class="scope-glass" aria-hidden="true"></div>
+    <div class="scope-ring" aria-hidden="true"><b class="sv"></b><b class="sh"></b></div>
+    <div class="scope-tape" aria-hidden="true"><div id="scope-card"></div><u></u></div>
+    <p class="scope-read"><span id="scope-name"></span><strong id="scope-bearing">000</strong><span id="scope-true"></span></p>
+    <button class="human-jump" id="scope-power" type="button">1.5x</button>
+    <button class="human-jump scope-other" id="scope-other" type="button">Search</button>
+    <button class="gun-leave" id="scope-leave" type="button">Down periscope</button>
   </div>
   <!-- A soldier in hand: the stick walks him, the drag aims, and the keys
        fire, crouch, sprint, jump and reload. See troops.js. -->

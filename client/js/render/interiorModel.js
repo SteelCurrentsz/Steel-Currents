@@ -1,9 +1,11 @@
 // The machinery and fittings of a warship's inside -- her boilers, turbines,
 // turbo-generators, shell racks, steering gear and bunks -- made with Meshy
 // and packed by build/prepare-interior.mjs, as interior.js fits them into the
-// rooms each hull has for them.
+// rooms each hull has for them. And what stands on her bridge: light copies of
+// the fittings made in Blender (build/prepare-bridge-insides.mjs), in metres.
 import * as THREE from '../../../vendor/three.module.js';
 import { INTERIOR_MODELS } from './interiorModels.data.js';
+import { BRIDGE_INSIDES } from './bridgeInsides.data.js';
 
 // Colours are packed as paint is seen, and drawn as linear light.
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -22,7 +24,7 @@ const MODELS = new Map();
  */
 export function interiorModel(kind) {
   if (MODELS.has(kind)) return MODELS.get(kind);
-  const src = INTERIOR_MODELS[kind];
+  const src = INTERIOR_MODELS[kind] || BRIDGE_INSIDES[kind];
   if (!src) { MODELS.set(kind, null); return null; }
   const buf = bytesOf(src).buffer;
   const head = new Float32Array(buf, 0, 8);

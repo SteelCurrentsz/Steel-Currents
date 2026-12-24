@@ -22,6 +22,7 @@ import { DepthCharges } from './depthcharge.js';
 import { AirMines } from './airmines.js';
 import { Flights } from './planes.js';
 import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
+import { Moorings } from './moorings.js';
 import { SmokeScreens } from './smokescreen.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
@@ -43,6 +44,7 @@ import { Wreckage } from './wreckage.js';
 import { Breakers } from './breakers.js';
 import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
+import { SCOPES, ScopeMasts } from './scopemasts.js';
 import { ExplosionSystem, filmScale } from './explosion.js';
 import { cutMaterial, cutUniforms } from './sever.js';
 import { Severance } from './sever.js';
@@ -3527,7 +3529,8 @@ export class BattleScene {
     // that is not drawn is a salvo the spotter cannot see.
     this.shells = new Shells(this.scene, 900);
     // And the rockets, which are not shells: fins, a motor and a trail.
-    this.rockets = new Rockets(this.scene, this.effects.trails, 240);
+    this.rockets = new Rockets(this.scene, 240);
+    this.rockets.fire.wind = this.effects.wind || { x: 0, z: 0 };
     // And the guided missiles: a Tomahawk or a Harpoon, its flame and its trail.
     this.missiles = new Missiles(this.scene);
     this.missiles.onSplash = (x, z) => this.effects.splash(x, z, 90);
@@ -3563,6 +3566,8 @@ export class BattleScene {
     this.gunFlashes = new GunFlashes(this.scene);
     // And a burning aeroplane's fire, on her where she was hit.
     this.planeFires = new PlaneFires(this.scene);
+    // The lines of the ships lying at a harbour's quay.
+    this.moorings = new Moorings(this.scene, world);
     // And the heavy squadrons, which are nobody's carrier aircraft: their own
     // batch, their own models and their own spacing. See heavies.js.
     this.heavies = new Heavies(this.scene, 27);
@@ -3826,6 +3831,8 @@ export class BattleScene {
         try { this.warmCuts([v]); } catch { /* compiled when first drawn */ }
       }
     }, () => {});
+    // A boat's periscopes, down in their wells till she wants them.
+    v.masts = v.cls && SCOPES[v.cls.id] ? new ScopeMasts(v) : null;
     return v;
   }
 
@@ -3951,6 +3958,7 @@ export class BattleScene {
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,
         guns: built.guns,
+        roll: built.roll || null,
         fired: -1,
         tank: !!built.group.userData.tank,
         pending: !!built.pending,
@@ -4020,7 +4028,7 @@ export class BattleScene {
 
   removeBatteryView(id) {
     const v = this.batteryViews.get(id);
-    if (v) { this.scene.remove(v.group); this.batteryViews.delete(id); }
+    if (v) { this.scene.remove(v.group); v.roll?.dispose(); this.batteryViews.delete(id); }
   }
 
   resize(w, h) {
@@ -4100,6 +4108,8 @@ export class BattleScene {
       lit.length = 0;
       for (const v of this.shipViews.values()) {
         if (!v.lamps || !v.group.visible) continue;
+        v.lamps.range(v.group.position.distanceTo(this.camera.position));
+        v.masts?.update(v.depth || 0, dt);
         v.lamps.lamps.forEach((l, k) => { if (l.on) lit.push({ lamps: v.lamps, k }); });
       }
       this.lampLights.update(lit, this.camera);

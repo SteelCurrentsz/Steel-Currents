@@ -405,8 +405,17 @@ export function shipSnapshot(ship, full, state = null) {
     }
   }
   // Alongside a harbour's quay, or on her way in to it: anybody can see a
-  // ship lying at a quay. 1 on her way in, 2 made fast.
-  if (ship.dock) s.dk = dockState(ship);
+  // ship lying at a quay. 1 on her way in, 2 made fast, 3 being breasted off,
+  // 4 being hove in, 5 standing out (see dockState).
+  if (ship.dock) {
+    s.dk = dockState(ship);
+    // Under way in harbour her engines and her helm are the harbour's, and
+    // her captain's own screen has to work them the same way: the speed she is
+    // being worked to, her screws against each other, and her wheel.
+    if (full && Number.isFinite(ship.dock.pace)) {
+      s.dp = [Math.round(ship.dock.pace * 100) / 100, Math.round((ship.dock.twist || 0) * 1e5) / 1e5, r3(ship.rudderCmd)];
+    }
+  }
   return s;
 }
 
@@ -501,6 +510,11 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       // Which rocket, so each is drawn as itself: an RBU's bomb, the
       // Hyuga's 12 cm, the Hood's UP, or (1) the M-13 everything else fires.
       rk: sh.rocket ? (sh.rk || (sh.asw ? 'rbu' : 1)) : undefined,
+      // How long it has been going, while its motor or its smoke shows.
+      ra: (sh.rocket || sh.asw) && sh.life < 10 ? Math.round(sh.life * 100) / 100 : undefined,
+      // And the way it points, till the next snapshot tells.
+      b: (sh.rocket || sh.asw) ? Math.round(Math.atan2(sh.vx, sh.vz) * 100) / 100 : undefined,
+      up: (sh.rocket || sh.asw) ? Math.round(Math.atan2(sh.vy, Math.hypot(sh.vx, sh.vz)) * 100) / 100 : undefined,
       // A Hedgehog's bomb, thrown off its spigot: drawn as the bomb it is.
       hh: sh.asw && !sh.rocket ? 1 : undefined,
       // An atomic bomb: drawn as itself, and followed down by anyone watching.

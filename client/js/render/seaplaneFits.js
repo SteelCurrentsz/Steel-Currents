@@ -19,25 +19,25 @@ export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the Royal Navy ----
   // The fixed cross-deck D-type abaft her after funnel, with a Walrus on it.
   repulse: {
-    aero: 'walrus', cross: true, at: [0, 7.9, -29.5], a: 6.85, front: 10.8, draw: false,
+    aero: 'walrus', cross: true, at: [0, 7.28, -27.735], gauge: 1.275, a: 6.85, front: 10.8, draw: false,
     cut: [[-7.5, 7.5, 8.3, 14, -37, -21]],
   },
   // The King George V's, on the Lion's model: the model's cross-deck girder
   // between her funnels, a Walrus out either way along it.
   kgv: {
-    aero: 'walrus', cross: true, at: [0, 6.95, -10.8], front: 14.6, draw: false,
+    aero: 'walrus', cross: true, at: [0, 6.96, -10.8], gauge: 1.455, front: 14.6, draw: false,
   },
   // Her cross-deck catapult between the hangars and her funnel, the same.
   // One Walrus on her girder: her boat cranes' booms lie where a second one's
   // wings would be, and the two together lapped tails.
   warspite: {
-    aero: 'walrus', cross: true, one: true, at: [0, 7.4, -21.5], a: 3.83, front: 10.8, draw: false,
+    aero: 'walrus', cross: true, one: true, at: [0, 7.15, -20.61], gauge: 1.14, a: 3.83, front: 10.8, draw: false,
     cut: [[-7.5, 7.5, 7.8, 13.5, -29, -14]],
   },
   // A Leander: the girder on its turntable on her centreline between her
   // funnel and her mainmast, under the crane.
   ajax: {
-    deep: 0.953, aero: 'walrus', at: [0, 10.5, -19], rest: 0.25, a: 8, base: 0, back: -1.5, front: 17, out: 1.2,
+    deep: 0.959, aero: 'walrus', at: [0, 10.5, -17.3], rest: 0.25, a: 6.3, base: 0, back: -1.2, front: 15.3, out: 1.2,
     cut: [[-1.4, 1.4, 9.4, 11.4, -21.5, -0.5]],
   },
 
@@ -46,58 +46,58 @@ export const SEAPLANE_FITS = {
   // stowed fore and aft with a Fokker C.XI-W on it. (Her model's own is left
   // off her at build time: it is a piece of the model to itself.)
   deruyter: {
-    deep: 0.787, aero: 'cxiw', at: [0, 9.9, 0.7], base: 0, back: -9.5, front: 6.4, a: -1.5, out: 1.2,
+    deep: 0.722, aero: 'cxiw', at: [0, 10.6, 0.7], base: 0, back: -9.5, front: 6.4, a: -1.5, out: 1.2,
   },
 
   // ---------------------------------------------------- the US Navy ----
   // A Cleveland's quarterdeck: two catapults on their turntables either side
   // of the crane, stowed pointing forward and trained out over her quarters.
   cleveland: {
-    deep: 0.922, aero: 'kingfisher', pair: true, at: [6.2, 8.8, -79.3], a: 8,
-    base: 0, rest: 0.1, out: 1.16, back: -3, front: 18,
+    deep: 1, aero: 'kingfisher', pair: true, at: [6.18, 8.3, -71.66],
+    base: 0.075, out: 1.16, back: -10.6, front: 10.6, a: 1.5,
     // Clear of her quarterdeck (6.4-6.5 m there): cut lower, the deck went too.
     cut: [[3.4, 9.6, 6.8, 13, -84, -60], [-9.6, -3.4, 6.8, 13, -84, -60]],
   },
   fargo: {
-    deep: 0.507, aero: 'kingfisher', pair: true, at: [5.8, 7.4, -86.5], a: 8,
-    base: 0, rest: 0.1, out: 1.16, back: -3, front: 20,
-    cut: [[3.6, 9, 6.3, 13, -90, -62], [-9, -3.6, 6.3, 13, -90, -62]],
+    deep: 0.953, aero: 'kingfisher', pair: true, at: [6.29, 7.9, -70.17],
+    base: 0.075, out: 1.16, back: -5.6, front: 11.6, a: 1.5,
+    cut: [[3.6, 9, 6.6, 13, -90, -59], [-9, -3.6, 6.6, 13, -90, -59]],
   },
   wichita: {
-    deep: 0.3, aero: 'kingfisher', pair: true, at: [5.6, 8.6, -86], a: 6,
-    base: 0, rest: 0.1, out: 1.16, back: -3, front: 18,
+    deep: 0.752, aero: 'kingfisher', pair: true, at: [6.0, 8.1, -72.35],
+    base: 0, out: 1.16, back: -10.4, front: 10.4, a: 1.5,
   },
   // Her two on the fantail, lying forward and a little outboard, and trained
   // out abeam.
   louisiana: {
-    deep: 0.3, aero: 'kingfisher', pair: true, at: [5.6, 7.3, -133.5], a: 6,
-    base: 0.23, out: 1.3, back: -2, front: 17,
+    deep: 0.534, aero: 'kingfisher', pair: true, at: [8.9, 7.3, -121.3], a: -2.2,
+    base: 0.32, out: 1.2, back: -7.7, front: 12.5,
     cut: [[4.8, 10.5, 6.4, 9.5, -134, -124], [7.2, 10.5, 6.4, 9.5, -124, -115],
       [-10.5, -4.8, 6.4, 9.5, -134, -124], [-10.5, -7.2, 6.4, 9.5, -124, -115]],
   },
   // Her two on the fantail with a Kingfisher on each, and two more on deck.
   northcarolina: {
-    deep: 0.717, aero: 'kingfisher', pair: true, at: [8.8, 6.3, -93], a: 8,
-    base: 0, rest: 0.35, out: 1.0, back: -3, front: 19,
+    deep: 1, aero: 'kingfisher', pair: true, at: [8.3, 7.1, -89.25], a: 1.5,
+    base: 0.12, out: 1.0, back: -7.7, front: 13.5,
     cut: [[2.5, 10, 5.4, 12, -103, -72], [-10, -2.5, 5.4, 12, -103, -72], [-6, 6, 5.4, 12, -95, -80]],
   },
   // The Iowa's two on her fantail, forward of her crane, lying fore and aft
   // and trained out over her quarters to shoot. Her model drew neither:
   // both are drawn here, a Kingfisher on each.
   iowa: {
-    deep: 0.901, aero: 'kingfisher', pair: true, at: [9.4, null, -113], lift: 1.3, a: 5,
+    deep: 1, aero: 'kingfisher', pair: true, at: [9.4, null, -113], lift: 1.65, a: 5,
     base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
   },
   // The Montana's, the Iowa's two where her fantail took them: as far out
   // across her broader quarterdeck (121.2/108.2 of 9.4 m), and moved aft with
   // it (shared/montanaLines.js).
   montana: {
-    deep: 0.9, aero: 'kingfisher', pair: true, at: [10.53, null, -118.2], lift: 1.3, a: 5,
+    deep: 1, aero: 'kingfisher', pair: true, at: [10.53, null, -118.2], lift: 1.65, a: 5,
     base: 0, rest: 0.05, out: 1.2, back: -3.5, front: 17,
   },
   // One on her fantail: her plane on it, her two cranes either side.
   tennessee: {
-    deep: 0.752, aero: 'kingfisher', at: [0, 6.9, -84], a: -7.4, base: PI, back: -9, front: 11, out: 1.2,
+    deep: 0.723, aero: 'kingfisher', at: [0, 8.05, -84], a: -7.4, base: PI, back: -9, front: 11, out: 1.2,
     cut: [[-1.6, 1.6, 5.8, 9.5, -96, -72], [-4.5, 4.5, 6.6, 9.5, -88, -79]],
   },
   // The Brooklyn's pair on her fantail, either side of her crane, each on a
@@ -105,8 +105,8 @@ export const SEAPLANE_FITS = {
   // out over her quarters. The model's girders are left off her at build
   // time (build/prepare-brooklyn-hull.mjs).
   brooklyn: {
-    deep: 0.922, aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
-    rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -8.57,
+    deep: 1, aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
+    rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -1,
   },
   // The Baltimore's pair on her fantail, either side of her centreline, each
   // on the turntable halfway along its girder where the model stands it:
@@ -116,56 +116,59 @@ export const SEAPLANE_FITS = {
   // The Massachusetts's pair on her fantail, each turntable at its girder's
   // after end, the girder stowed running forward and a little outboard, as
   // the model lays them, and trained out over her quarter.
-  massachusetts: { deep: 0.667, aero: 'kingfisher', pair: true, at: [6.97, 8.85, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
+  massachusetts: { deep: 0.812, aero: 'kingfisher', pair: true, at: [6.97, 8.85, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
   baltimore: {
-    deep: 0.345, aero: 'kingfisher', pair: true, at: [6.37, 8.68, -77.55], base: 0,
-    rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -8.6,
+    deep: 0.638, aero: 'kingfisher', pair: true, at: [6.37, 8.68, -77.55], base: 0,
+    rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // The Tillman's pair on her quarterdeck either side abaft Y turret, each on
   // its pedestal halfway along its girder: stowed pointing ahead and trained
   // out over her quarters. The model's girders are left off her at build
   // time (build/prepare-tillman-hull.mjs).
   tillman: {
-    deep: 0.922, aero: 'kingfisher', pair: true, at: [9.2, 8.56, -127.11], base: 0,
-    rest: 0, out: 1.0, back: -11.51, front: 11.51, a: -9.31,
+    deep: 1, aero: 'kingfisher', pair: true, at: [9.2, 8.56, -127.11], base: 0,
+    rest: 0, out: 1.0, back: -11.51, front: 11.51, a: -3,
   },
   // Her pair amidships, out by her sides.
   alaska: {
-    deep: 0.406, aero: 'kingfisher', pair: true, at: [10.2, 10.4, -6], base: 0, back: -2, front: 15, out: 0.9,
+    deep: 0.61, aero: 'kingfisher', pair: true, at: [11.75, 10.4, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9,
     cut: [[8.8, 12, 9.0, 13, -10, 10], [-12, -8.8, 9.0, 13, -10, 10]],
   },
   // On the roof of her hangar between her funnels, trained out to starboard.
   indianapolis: {
-    deep: 0.924, aero: 'kingfisher', at: [-1, 13.2, -9.5], rest: -0.12, a: 2.5, base: -0.435, sgn: -1, back: -2.5, front: 15, out: 0.8,
-    cut: [[-8.5, 0.5, 12.0, 15, -10, 6]],
+    // Hers to port, on her model's own pedestal; to starboard is her crane.
+    deep: 0.908, aero: 'kingfisher', at: [7.7, 11.85, 3.14], base: 0, back: -10.5, front: 10.5, a: -2, out: 1.2,
   },
   // Her pair amidships, trained out over either beam.
   pensacola: {
-    deep: 0.3, aero: 'kingfisher', cross: true, at: [0, 12.0, 4], front: 12.5,
-    cut: [[2, 13.5, 8.5, 13.5, -2.5, 9.5], [-13.5, -2, 8.5, 13.5, -2.5, 9.5]],
+    // A pair, on their turntables either side between her funnels.
+    deep: 0.872, aero: 'kingfisher', pair: true, at: [7.24, 8.1, 8.66], base: 0, back: -10.3, front: 10.3, a: 1.5, out: 1.2,
+    cut: [[2, 13.5, 8.1, 13.5, -2.5, 9.5], [-13.5, -2, 8.1, 13.5, -2.5, 9.5]],
   },
   // The one the model drew, trained out to starboard over her waist.
   neworleans: {
-    deep: 0.838, aero: 'kingfisher', at: [-0.8, 12.2, -20.5], base: -PI / 2, sgn: -1, back: -2, front: 12,
-    cut: [[-12.5, -0.8, 11.0, 16, -27, -14]],
+    // Hers to starboard, high on her model's own pedestal.
+    deep: 0.807, aero: 'kingfisher', at: [-7.02, 10.4, -17.75], base: 0, sgn: -1, back: -10, front: 11, a: -1, out: 1.2,
+    cut: [[-12.5, -0.8, 10.4, 16, -27, -14]],
   },
 
   // ---------------------------------------------- the Imperial Navy ----
   // Her girder on her centreline abaft her funnel, the two Jakes on it.
   agano: {
-    deep: 0.686, aero: 'jake', at: [0, 10.0, -30], base: 0, back: -10, front: 11, out: 1.3,
+    deep: 1, aero: 'jake', at: [0, 10.0, -30], base: 0, back: -10, front: 11, out: 1.3,
     cut: [[-7.5, 7.5, 10.4, 15.5, -41, -12.5], [-1.6, 1.6, 8.9, 10.4, -41, -18]],
   },
   aoba: {
-    deep: 1, aero: 'jake', at: [0, 9.4, -30], rest: 0.3, a: 8.4, base: PI, back: -2, front: 16, out: -1.2,
+    // Over her torpedo reloads abaft the hangar, on her model's own ring.
+    deep: 0.993, aero: 'jake', at: [0, 9.45, -40], base: 0, a: 1.5, back: -7.1, front: 12.5, out: 1.2,
     cut: [[-1.6, 1.6, 8.3, 10.2, -47, -28.5]],
   },
   furutaka: {
-    deep: 0.4, aero: 'jake', at: [0, 9.2, -27.5], base: 0, back: -9, front: 11, out: 1.2,
+    deep: 0.528, aero: 'jake', at: [0, 9.36, -27.5], base: 0, back: -9, front: 11, out: 1.2,
     cut: [[-1.4, 1.4, 8.6, 9.6, -37, -14], [-7.5, 7.5, 9.6, 14, -34, -21]],
   },
   b65: {
-    deep: 0.311, aero: 'jake', at: [0, 9.6, -20], base: PI, back: -9, front: 8, out: -1.2,
+    deep: 0.97, aero: 'jake', at: [0, 9.6, -20], base: PI, back: -9, front: 8, out: -1.2,
     cut: [[-1.6, 2.6, 8.6, 10.4, -29, -10], [-7, 7, 9.6, 14.5, -9.5, 1.5]],
   },
   // The Kongo's: on her centreline between No.3 and No.4, its turntable at
@@ -177,10 +180,10 @@ export const SEAPLANE_FITS = {
   // model's lay, and trained out over her starboard quarter. The model's
   // girder is taken off her at build time (prepare-fuso-hull.mjs).
   fuso: {
-    deep: 0.922, aero: 'jake', at: [-7.15, 5.0, -73.0], base: 2.913, sgn: 1, back: -1.5, front: 16, out: 0.9,
+    deep: 1, aero: 'jake', at: [-7.15, 5.0, -73.0], base: 2.913, sgn: 1, back: -1.5, front: 16, out: 0.9,
   },
   kongo: {
-    deep: 0.922, aero: 'jake', at: [0, 7.7, -54.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
+    deep: 1, aero: 'jake', at: [0, 7.7, -54.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
   },
   // The Yumihari's: the Kongo's catapult, on her centreline on her upper
   // deck (6.2 m, as the Kongo's stands), its fore end stowed a little abaft
@@ -188,20 +191,20 @@ export const SEAPLANE_FITS = {
   // end, stowed pointing forward and trained out to starboard. Her after
   // superstructure stands abaft it.
   yumihari: {
-    deep: 0.524, aero: 'jake', at: [0, 7.7, -21.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
+    deep: 0.961, aero: 'jake', at: [0, 7.7, -21.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
   },
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
   mogami: {
-    deep: 0.599, aero: 'jake', pair: true, at: [7.3, 8.7, -25], rest: -0.05, a: 6.5, base: PI, out: -1.3, back: -3, front: 14,
+    deep: 0.887, aero: 'jake', pair: true, at: [8.43, 8.7, -25], rest: 0, a: 6, base: PI, out: -1.3, back: -1.9, front: 9.4,
     cut: [[-4.5, 4.5, 7.9, 13, -46, -38]],
   },
   suzuya: {
-    deep: 0.547, aero: 'jake', pair: true, at: [7.3, 8.5, -25.5], rest: -0.06, a: 8, base: PI, out: -1.3, back: -3, front: 14,
+    deep: 0.716, aero: 'jake', pair: true, at: [9.6, 8.7, -26], rest: 0, a: 5.6, base: PI, out: -1.3, back: -1.6, front: 9.5,
   },
   tone: {
-    deep: 0.556, aero: 'jake', pair: true, at: [7.3, 8.3, -36], rest: -0.12, a: 4.3, base: PI, out: -1.2, back: -3, front: 15,
+    deep: 0.767, aero: 'jake', pair: true, at: [8.78, 8.5, -36], rest: 0, a: 4.3, base: PI, out: -1.2, back: -3, front: 10.4,
   },
   // The Shikishima (the class `satsuma`), on the Yamato's model grown: a
   // catapult on each quarter, its turntable on a pedestal at her deck edge,
@@ -222,66 +225,68 @@ export const SEAPLANE_FITS = {
   },
   // Her great catapult on her quarterdeck, and the scout on it.
   oyodo: {
-    deep: 0.53, aero: 'jake', at: [0, 8.6, -70], base: 0, back: -14, front: 14, out: 1.2,
+    deep: 1, aero: 'jake', at: [0, 8.8, -70], base: 0, back: -14, front: 14, out: 1.2,
     cut: [[-1.6, 1.6, 7.4, 9.2, -86, -54.5], [-8, 8, 8.8, 13, -82, -68]],
   },
   yodo: {
-    deep: 0.938, aero: 'jake', pair: true, at: [7.2, 7.2, -100], rest: 0.08, a: 6, base: 0, out: 1.1, back: -3, front: 15,
-    cut: [[2, 6, 6.2, 9, -106, -84], [-7.5, -3.5, 6.2, 9, -106, -84]],
+    // One, to starboard, on the ring her model has there.
+    deep: 0.936, aero: 'jake', at: [-5.53, 7.2, -97.61], base: -0.04, sgn: -1, out: 1.1, back: -6.9, front: 11.7, a: 2,
+    cut: [[-7.5, -3.5, 6.2, 9, -106, -84]],
   },
 
   // ----------------------------------------------------- the others ----
   // The Littorio's: fixed on her quarterdeck, pointing aft, the scout thrown
   // off over her stern.
   roma: {
-    aero: 'ro43', at: [0, 7.0, -93], base: PI, back: 0, front: 23, draw: false,
+    aero: 'ro43', at: [0, 7.11, -93], gauge: 1.39, base: PI, back: 0, front: 23, draw: false,
     cut: [[-7, 7, 7.4, 12, -118, -103]],
   },
   // Fixed on her quarterdeck abaft Y, pointing aft.
   morosini: {
-    aero: 'ro43', at: [0, 5.05, -88], base: PI, back: -8, front: 10, a: -5.5, draw: false, cut: [],
+    aero: 'ro43', at: [0, 5.1, -88], gauge: 0.81, base: PI, back: -8, front: 7.6, a: -5.5, draw: false, cut: [],
   },
   borgia: {
-    aero: 'ro43', at: [0, 8.62, -88], base: PI, back: 0, front: 19, draw: false,
+    aero: 'ro43', at: [0, 8.47, -88], gauge: 1.08, base: PI, back: 0, front: 19, draw: false,
     cut: [[-6, 6, 8.95, 12.5, -101, -89]],
   },
   dunkerque: {
-    deep: 0.3, aero: 'loire', at: [0, 9.6, -91], base: PI, back: -11.5, front: 11.5, out: 1.0,
+    deep: 1, aero: 'loire', at: [0, 9.6, -91], base: PI, back: -11.5, front: 11.5, out: 1.0,
     cut: [[-2, 2, 8.4, 10.8, -104, -78]],
   },
   // Trained out over her port side, as the model stood it.
   algerie: {
-    deep: 0.967, aero: 'loire', at: [1, 11.2, 10.5], a: 6.6, rest: -0.12, base: PI / 2, back: -2, front: 15,
-    cut: [[1.6, 17, 9.0, 14.5, 4, 14]],
+    // Hers along her port side, on her model's own turntable.
+    deep: 1, aero: 'loire', at: [7.57, 10.2, 6.33], base: 0, back: -8.2, front: 13.5, a: -1, out: 1.2,
+    cut: [[1.6, 17, 10.2, 14.5, -4, 14]],
   },
   lorraine: {
     deep: 0.911, aero: 'loire', at: [0, 6.0, -68], base: PI, back: -3, front: 11, out: 0.9,
     cut: [[-4.6, 4.2, 5.0, 8.5, -71, -58]],
   },
   kirov: {
-    deep: 0.343, aero: 'kor1', at: [0, 10.6, -1], base: 0, back: -9.5, front: 9.5, out: 1.2,
+    deep: 1, aero: 'kor1', at: [0, 10.6, -1], base: 0, back: -9.5, front: 9.5, out: 1.2,
     cut: [[-1.4, 1.4, 9.9, 13, -11, 10]],
   },
   // Her catapult on its turntable abaft her funnel, stowed over her port
   // bow and trained out to eighty-one degrees off it to shoot. The model's
   // own is left off her at build time (build/prepare-scheer-hull.mjs).
   scheer: {
-    deep: 0.686, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
+    deep: 0.772, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
   },
   // Her sister the Graf Spee's, off the same model.
   spee: {
-    deep: 0.686, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
+    deep: 0.772, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
   },
   // Her fixed double catapult athwart her abaft her funnel, the model's own
   // girder, throwing her Arado off either beam (each car 5.75 m out, so the
   // two Arados stand tail to tail clear of each other); the model's Arado is left
   // off her at build time (build/prepare-bismarck2-hull.mjs).
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 11.3, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
   },
   // Her sister the Tirpitz's, off the same model.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.82, -8.85], front: 11.3, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
   },
   // The Aki's pair on her flight deck abaft her lift, one either side of her
   // centreline: her model carries no catapult (the lattice girders along her
@@ -295,8 +300,64 @@ export const SEAPLANE_FITS = {
   },
   // A cross-deck catapult between her funnels, bare.
   hannover: {
-    aero: 'arado', cross: true, at: [0, 9.5, -7.3], a: 6.35, front: 10.8, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.23, -9.14], gauge: 1.11, a: 6.35, front: 10.8, draw: false,
     // A locker a side, under the bow of an Arado's float.
     cut: [[9.6, 10.8, 9.25, 10.8, -9.7, -8.6], [-10.8, -9.6, 9.25, 10.8, -9.7, -8.6]],
   },
+  // ---- fitted in the scan of December 2026: ships whose models drew a
+  // catapult (some with a scout fixed to it) that did nothing, and those that
+  // flew scouts with none to be seen. Each was measured off the model's own
+  // girder and turntable (build/catapult-clear.mjs, LIST).
+  // The cross-deck D-type between her funnels, as the King George V's.
+  lion: { aero: 'walrus', cross: true, at: [0, 7.43, -11.525], gauge: 1.53, front: 14.9, a: 6.9, draw: false },
+  // Hers between her funnels, abaft her bridge.
+  fiji: { aero: 'walrus', cross: true, at: [0, 8.2, -1.01], front: 12.4, a: 6.7, draw: false },
+  // Flush across her quarterdeck, between her after deckhouses.
+  n3: { aero: 'walrus', cross: true, at: [0, 7.93, -74.75], gauge: 1.77, front: 12.9, a: 6.9, draw: false },
+  // One on her centreline on the fantail, her scout stowed facing her guns.
+  nevada: { deep: 0.823, aero: 'kingfisher', at: [0, 6.52, -71.5], base: 0, out: 1.45, back: -10.7, front: 8, a: -3 },
+  // The Standards' one on the fantail, stowed cornerwise across her.
+  pennsylvania: { deep: 0.827, aero: 'kingfisher', at: [0, 6.81, -75], base: 2.356, sgn: -1, out: 0.6, back: -10.4, front: 10.4, a: -5.2 },
+  maryland: { deep: 0.624, aero: 'kingfisher', at: [0, 6.02, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -3.6 },
+  newmexico: { deep: 0.872, aero: 'kingfisher', at: [0, 6.49, -78.7], base: -2.265, out: 0.5, back: -9.4, front: 8.6, a: -5.3 },
+  // On the roof of No.3 turret: it goes round with the turret, and is swung
+  // out abeam to shoot, whichever way her guns lie.
+  texas: { deep: 1, aero: 'kingfisher', on: 2, at: [-1.65, 10.86, -20.8], base: 0.155, sgn: -1, out: 1.5, back: -8.2, front: 8.2, a: -4.6 },
+  // On her port quarter; the ring to starboard never had its girder. Her scout is
+  // the Walrus, as the Argentine Navy's cruisers flew.
+  sanmartin: { deep: 0.801, aero: 'walrus', at: [6.29, 7.51, -82.2], base: 0.086, out: 1.15, back: -9.3, front: 9.65, a: -2 },
+  desmoines: { deep: 0.851, aero: 'kingfisher', pair: true, at: [7.18, 9.82, -85.2], base: 0, out: 1.1, back: -10.5, front: 10.4, a: -2 },
+  puertorico: { deep: 1, aero: 'kingfisher', pair: true, at: [7.6, 6.34, -101.8], base: 0, out: 1.1, back: -7.1, front: 12.3, a: -2 },
+  // On her starboard quarter abreast No.6's guns, lying out along her deck edge.
+  ise: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },
+  owari: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },
+  // Athwart her on the after deckhouse, thrown off to starboard.
+  mutsu: { deep: 0.979, aero: 'jake', at: [1.53, 11.83, -35.48], base: -PI / 2, sgn: -1, back: -6.9, front: 12.7, a: -3 },
+  // On her centreline between her mainmast and No.3.
+  nagato: { deep: 0.97, aero: 'jake', at: [0, 8.23, -34.5], base: 0, out: 1.45, back: -5.2, front: 8, a: 1.2 },
+  // On the roof of her hangar.
+  scharnhorst: { deep: 1, aero: 'arado', at: [0, 14.94, -28.2], base: 0, out: 1.45, back: -5.2, front: 7.4, a: 0.5 },
+  frithjof: { deep: 1, aero: 'arado', at: [0, 15.8, -29.3], base: 0, out: 1.45, back: -6.5, front: 7.2, a: 0.5 },
+  beowulf: { deep: 0.936, aero: 'arado', at: [1.2, 13.79, -14.25], base: 0, out: 1.45, back: -7.6, front: 6.95, a: -3 },
+  hipper: { deep: 0.993, aero: 'arado', at: [0, 14.5, -9], base: 0, out: 1.45, back: -6.4, front: 7.05, a: 0 },
+  // Flush across her between her funnels, under the boat deck's bridge.
+  hagen: { aero: 'arado', cross: true, at: [0, 6.17, -17.93], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
+  hildebrand: { aero: 'arado', cross: true, at: [0, 4.38, -10.13], gauge: 1.2, front: 11.7, a: 6.9, high: 0.25, draw: false },
+  kurfurst: { aero: 'arado', cross: true, at: [0, 7.5, -61.5], high: 1.35, front: 16.1, a: 10.3, draw: false },
+  sevastopol: { deep: 0.929, aero: 'kor1', at: [0, 14.19, -8.8], base: 0, out: 1.3, back: -10.3, front: 12.9, a: -5.5 },
+  // Either side of her hangar deck, each on a turntable at its after end.
+  napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.23, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },
+  // Her catapults went at her refit and her model has none: one drawn athwart
+  // her quarterdeck, forward of her Bofors.
+  richelieu: { deep: 0.986, aero: 'loire', at: [0, null, -91.6], lift: 1.42, base: PI / 2, back: -9.5, front: 10, a: -4 },
+  // A pair on sponsons at her deck edge, abreast her catapult deck.
+  takao: { deep: 0.801, aero: 'jake', pair: true, at: [9.9, 8.5, -24.6], base: 0, out: 1.2, back: -8.4, front: 11.6, a: -4 },
+  maya: { deep: 0.801, aero: 'jake', pair: true, at: [9.9, 8.5, -24.6], base: 0, out: 1.2, back: -8.4, front: 11.6, a: -4 },
+  // On her sponsons either side forward of her flight deck, a Suisei on each.
+  hyuga: { deep: 1, aero: 'suisei', pair: true, at: [13.2, 11.4, -32], base: 0, out: 1.0, back: -8.8, front: 16.4, a: -1 },
+  // On her quarters, lying along her deck edge and pointing aft.
+  musashi: { deep: 1, aero: 'jake', pair: true, astern: true, at: [10.1, 10.1, -110.6], base: -2.918, out: 0.8, back: -6.6, front: 12.2, a: -2 },
+  // The Yamato's the same (donotredo: her model is as it was; only the
+  // catapult is worked, as the Shikishima's and the Satsuma's are).
+  yamato: { deep: 0.91, aero: 'jake', pair: true, at: [10.35, 11.45, -114.5], base: 0.08, out: 0.9, back: -8.1, front: 11.3, a: -4 },
 };

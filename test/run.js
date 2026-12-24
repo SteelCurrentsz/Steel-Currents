@@ -19,7 +19,7 @@ import {
 import {
   seaOf, waveTerms, seaHeight, seaAttitude, windAt, WAVES as SEA_WAVES, SEA_AMP, SEA_HEADING,
 } from '../shared/sea.js';
-import { lampCount, setLamp, lampWire, freshLamps, LAMP_PITCH } from '../shared/searchlights.js';
+import { lampCount, seatsOf, setLamp, lampWire, freshLamps, LAMP_PITCH } from '../shared/searchlights.js';
 import { armourScheme, layersFor, walkLayers, LAYER_NAMES } from '../shared/armor.js';
 import { sectionAt as cutSection, extents as sectionExtents, halfAt as sectionHalf } from '../client/js/render/section.js';
 import { lampPlan as lampPlanOf, ShipLamps } from '../client/js/render/searchlights.js';
@@ -27,6 +27,10 @@ import {
   MAN, freshMan, stepDeck as walkDeck, stepWater, onPlan, roughPlan,
 } from '../client/js/walker.js';
 import { buildBridge } from '../client/js/render/bridgeroom.js';
+import { BRIDGES, SAME_BRIDGE } from '../client/js/render/bridgeSpots.js';
+import { SCOPES } from '../client/js/render/scopemasts.js';
+import { interiorModel } from '../client/js/render/interiorModel.js';
+import { loadBridgeKit, loadLampKit, piece } from '../client/js/render/bridgeKit.js';
 import {
   cutHer, hullSpan, severed, stemStrength, sideStrength, bridgeStation, cutLoses,
   assignMount, dpMounts, assignedAim, setMountOff, mountOff, undercut, mountFell,
@@ -91,6 +95,7 @@ import { callEscort, canCallEscort, escortStrength } from '../shared/sim.js';
 import { craneSpot, HOIST_TIME, HOIST_SPEED, HOIST_REACH, HOIST_WAIT, aloftFoe, shipClass as seaClass } from '../shared/sim.js';
 import { alightFault, vStallOf, unstickSpeed, SEAPLANES, waterTrim } from '../shared/alight.js';
 import { SEAPLANE_FITS } from '../client/js/render/seaplaneFits.js';
+import { auditCatapults } from '../build/catapult-audit.mjs';
 import { cutModel } from '../client/js/render/seaplaneFit.js';
 import { FITTED_SCOUTS, radarSet, sonarSet } from '../shared/ships.js';
 import { Pilot as SeaPilot, instruct as seaInstruct } from '../shared/pilot.js';
@@ -582,6 +587,7 @@ await loadShips();
 // The coast guns' models are fetched when one is wanted; the checks want them all.
 const MODEL_GUNS = ['merville', 'longues', 'oscarsborg', 'drum', 'todt', 'townsley', 'karl', 'katyusha'];
 await loadBatteries(MODEL_GUNS);
+await loadBatteries(['sherman', 'tiger', 'chiha', 't34']);
 
 
 /**
@@ -8180,7 +8186,6 @@ check('the Landing Craft Mechanized comes after the Higgins boat, carries two ta
   assert.equal(tankRoom(SHIP_CLASSES.fletcher, 'sherman'), 0, 'a destroyer carries a tank');
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   assert.match(html, /href="https:\/\/skfb\.ly\/owIX6"[^>]*>US Marine Landing Craft Utility<\/a>"\s*by LM3D is licensed under/);
-  assert.match(html, /href="https:\/\/skfb\.ly\/oAXAL"[^>]*>M4A2 Sherman<\/a>"\s*by barking_dogo is licensed under/);
 });
 
 check('a Sherman is a tank, not a coast battery: chosen from its own list, and driven where it is sent', () => {
@@ -8330,7 +8335,7 @@ function shootTank(st, bat, { brg, dy = 1.4, range = 500, spec, cal = 75, down =
   return ev.find((e) => e.e === 'hit' && e.victim === bat.id);
 }
 
-check('the Tiger I is a tank: chosen from the tank list, credited, built off her model, and too heavy for a Higgins boat', () => {
+check('the Tiger I is a tank: chosen from the tank list, and too heavy for a Higgins boat', () => {
   assert.ok(isTank('tiger') && TANK_ORDER.includes('tiger') && !BATTERY_ORDER.includes('tiger'));
   assert.ok(!Object.keys(BATTERIES).includes('tiger'), 'the Tiger is walked with the coast batteries');
   assert.equal(BATTERIES.tiger, TANKS.tiger);
@@ -8339,44 +8344,88 @@ check('the Tiger I is a tank: chosen from the tank list, credited, built off her
   assert.equal(T.calibers, 56);
   assert.match(T.piece, /8\.8 cm KwK 36/);
   assert.ok(T.tank.tons > TANKS.sherman.tank.tons, 'a Tiger is no heavier than a Sherman');
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  assert.match(html, /href="https:\/\/skfb\.ly\/pqLs9"[^>]*>Tiger I<\/a>"\s*by JUSTGAME is licensed under\s*<a href="http:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/);
-  // Built off her model, her turret on its own ring to train.
-  const parts = batteryParts('tiger');
-  let hi = 0, lo = Infinity;
-  for (const p of parts) { hi = Math.max(hi, p.max[1]); lo = Math.min(lo, p.min[1]); }
-  assert.ok(lo < 0.15 && Math.abs(hi - lo - T.tank.height) < 0.3, `she stands ${(hi - lo).toFixed(2)} m tall`);
   // Fifty-seven tons: too heavy for a Higgins boat, light enough for the LCT.
   assert.equal(tankRoom(SHIP_CLASSES.higgins, 'tiger'), 0);
   const craft = Object.values(SHIP_CLASSES).find((c) => c.cargo?.vehicles?.tons >= 57);
   assert.ok(craft && tankRoom(craft, 'tiger') > 0, 'nothing can carry a Tiger ashore');
 });
 
-for (const [id, piece, cal, link, title, by] of [
-  ['chiha', /Type 1 47 mm/, 47, 'pvu7o', 'Type 97 Chi-Ha Shinhoto 47', '42manako'],
-  ['t34', /85 mm ZiS-S-53/, 85, 'oDyBE', 'T-34-85', 'FlashPoint'],
+for (const [id, piece, cal] of [
+  ['sherman', /75 mm Gun M3/, 75], ['tiger', /8\.8 cm KwK 36/, 88], ['chiha', /Type 1 47 mm/, 47], ['t34', /85 mm ZiS-S-53/, 85],
 ]) {
-  check(`the ${TANKS[id].name} is a tank: chosen from the tank list, credited, and built off her model at her own size`, () => {
+  check(`the ${TANKS[id].name} is a tank of the game's own making, at her own size, her turret and gun where her armour has them`, () => {
     assert.ok(isTank(id) && TANK_ORDER.includes(id) && !BATTERY_ORDER.includes(id));
     assert.ok(!Object.keys(BATTERIES).includes(id), 'she is walked with the coast batteries');
     assert.equal(BATTERIES[id], TANKS[id]);
     const T = TANKS[id];
     assert.equal(T.caliber, cal);
     assert.match(T.piece, piece);
-    assert.ok(TANK_ARMOUR[id], 'she has no armour layout');
-    const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-    assert.match(html, new RegExp(`href="https://skfb\\.ly/${link}"[^>]*>${title}</a>"\\s*by ${by} is licensed under`));
+    const A = TANK_ARMOUR[id];
+    assert.ok(A, 'she has no armour layout');
     const parts = batteryParts(id);
-    let hi = 0, lo = Infinity, zlo = Infinity, zhi = -Infinity;
-    for (const p of parts) { hi = Math.max(hi, p.max[1]); lo = Math.min(lo, p.min[1]); zlo = Math.min(zlo, p.min[2]); zhi = Math.max(zhi, p.max[2]); }
-    // Her roof gun or her aerial may stand over her turret roof.
-    assert.ok(lo < 0.15 && hi - lo > T.tank.height - 0.2 && hi - lo < T.tank.height + 0.45, `she stands ${(hi - lo).toFixed(2)} m tall`);
-    assert.ok(zhi - zlo > T.tank.length - 0.1, `she is ${(zhi - zlo).toFixed(2)} m long`);
+    const of = (n) => parts.filter((p) => p.name === `${id}_${n}`);
+    const lo = Math.min(...parts.map((p) => p.min[1]));
+    assert.ok(Math.abs(lo) < 0.04, `she stands ${lo.toFixed(3)} m off the ground`);
+    // As long and as wide over her hull and tracks as she was, give or take
+    // the hooks and tools hung on her.
+    const own = parts.filter((p) => !/_(turret|cradle|gun)$/.test(p.name));
+    const over = (c) => Math.max(...own.map((p) => p.max[c])) - Math.min(...own.map((p) => p.min[c]));
+    assert.ok(Math.abs(over(2) - T.tank.length) < 0.35, `she is ${over(2).toFixed(2)} m long, not ${T.tank.length}`);
+    assert.ok(Math.abs(over(0) - T.tank.width) < 0.2, `she is ${over(0).toFixed(2)} m wide, not ${T.tank.width}`);
+    const built = buildBattery(id);
+    const [turret] = built.turn, [gun] = built.guns;
+    assert.ok(Math.abs(turret.position.z - A.turret.pz) < 0.05, `her ring is at ${turret.position.z}, her armour's at ${A.turret.pz}`);
+    assert.ok(Math.abs(turret.position.y - A.turret.y0) < 0.08, 'her turret is not on her deck');
+    // The gun lies in a cradle that lifts, in the turret that trains.
+    assert.ok(gun.cradle.parent === turret && gun.node.parent === gun.cradle, 'her gun is not hung in her turret');
+    const [tube] = of('gun');
+    built.group.updateMatrixWorld(true);
+    const muzzle = gun.node.localToWorld(new THREE.Vector3(0, 0, gun.muzzleZ));
+    assert.ok(Math.abs(muzzle.z - tube.max[2]) < 0.03, 'her shells do not leave her muzzle');
     const fresh = freshTankDamage(id);
     const { alive } = crewRoles(fresh.parts);
     assert.equal(alive, T.crew, `she has ${alive} men, not ${T.crew}`);
   });
+
+  check(`the ${TANKS[id].name}'s tracks lie still on the ground as she drives over them, each side by its own way`, () => {
+    const { group, roll } = buildBattery(id);
+    const links = [];
+    group.traverse((o) => { if (o.isInstancedMesh && /_(link|plate)$/.test(o.name)) links.push(o); });
+    const at = () => {
+      const m = new THREE.Matrix4(), out = [];
+      for (const l of links) for (let i = 0; i < l.count; i++) { l.getMatrixAt(i, m); out.push(new THREE.Vector3().setFromMatrixPosition(m)); }
+      return out;
+    };
+    roll(0, 0);
+    const a = at();
+    const floor = Math.min(...a.map((p) => p.y));
+    // Every link joined to the next: no gap, no two in one place.
+    const left = a.filter((p) => p.x > 0);
+    for (const p of left) {
+      const near = Math.min(...left.filter((q) => q !== p).map((q) => q.distanceTo(p)));
+      assert.ok(near > 0.09 && near < 0.2, `a link stands ${near.toFixed(3)} m from the next`);
+    }
+    // Ahead on the left track, standing on the right.
+    roll(0.05, 0);
+    const b = at();
+    let ran = 0;
+    a.forEach((p, i) => {
+      if (p.x < 0) { assert.ok(p.distanceTo(b[i]) < 1e-6, 'the right track ran with the left'); return; }
+      if (p.y > floor + 0.004 || b[i].y > floor + 0.004) return;
+      ran++;
+      assert.ok(Math.abs(b[i].z - p.z + 0.05) < 0.002, 'the ground run slides on the ground');
+    });
+    assert.ok(ran > 10, `only ${ran} links on the ground`);
+    // Right round, and she is as she was; and astern as well as ahead.
+    roll(-3.7, 40.2);
+    for (const p of at()) assert.ok(Number.isFinite(p.x + p.y + p.z));
+  });
 }
+
+check('no credit is given for the tank models that were replaced', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  for (const link of ['oAXAL', 'pqLs9', 'pvu7o', 'oDyBE']) assert.ok(!html.includes(link), `${link} is still credited`);
+});
 
 check("the T-34-85's 85 mm goes through a Tiger's front at five hundred metres more often than a Sherman's 75 does, and anything goes through a Chi-Ha", () => {
   const range = (id) => {
@@ -20031,6 +20080,19 @@ check('every ship has an inside, and it is inside her', () => {
     const L = built.group.userData.lines;
     assert.ok(L, `${id} does not carry the lines she was built to`);
     const outboard = shellRuler(built.group);
+    // On her bridge there is nothing to measure to: a line out through her
+    // windows meets no plating but whatever stands on her wings. What is
+    // inside the room's own outline is inside her.
+    const spot = BRIDGES[SAME_BRIDGE[id] || id];
+    const onBridge = (x, y, z) => {
+      if (!spot || spot.o || y < spot.f - 0.05 || y > (spot.r || spot.f + 3.6)) return false;
+      let odd = false;
+      for (let i = 0, j = spot.p.length - 2; i < spot.p.length; j = i, i += 2) {
+        const [ax, az, bx, bz] = [spot.p[i], spot.p[i + 1], spot.p[j], spot.p[j + 1]];
+        if ((az > z) !== (bz > z) && x < ax + ((bx - ax) * (z - az)) / (bz - az)) odd = !odd;
+      }
+      return odd;
+    };
     let proud = 0;
     let sunkenProud = 0;
     let worst = 0;
@@ -20043,6 +20105,7 @@ check('every ship has an inside, and it is inside her', () => {
         const py = pos.getY(i);
         const pz = pos.getZ(i);
         if (Math.abs(pz) > halfLen) continue;
+        if (onBridge(px, py, pz)) continue;
         const side = outboard(py, pz);
         if (!side) continue;                 // no plating at all on that line
         // Outside the plating either way: past her side, or -- which is the
@@ -29347,6 +29410,34 @@ check('the published build ships each ship\'s packed strings as a file of its ow
   assert.deepEqual(packDataFile('export const A = [1, 2, 3];\n', 'a.z'), { module: 'export const A = [1, 2, 3];\n', bytes: null });
 });
 
+await check('the bridge a shell opens is her own: an upright wheel on it, where a man stands to steer her', async () => {
+  // It was a wheel laid flat like a table, in whichever room of hers was highest:
+  // the Richelieu's in her fire control top, the Yukikaze's in her forecastle.
+  const helms = { fletcher: 'helm_us', cleveland: 'helm_us', richelieu: 'helm_brass', hood: 'helm_brass', takao: 'helm_wood',
+    bismarck: 'helm_button', shokaku: 'helm_wood', burke: 'helm_modern' };
+  await loadShips(Object.keys(helms));
+  for (const [id, want] of Object.entries(helms)) {
+    globalThis.__BRIDGE_TRACE = [];
+    globalThis.__INSIDE_TRACE = () => {};
+    let stood;
+    try { buildShip(id); stood = globalThis.__BRIDGE_TRACE; } finally { delete globalThis.__BRIDGE_TRACE; delete globalThis.__INSIDE_TRACE; }
+    const b = BRIDGES[SAME_BRIDGE[id] || id];
+    const helm = stood.filter((q) => q[0].startsWith('helm'));
+    assert.deepEqual(helm.map((q) => q[0]), [want], `the ${id}'s wheel`);
+    assert.ok(stood.length >= 4, `the ${id}'s bridge has only ${stood.length} things on it`);
+    const xs = b.p.filter((_, i) => !(i % 2)), zs = b.p.filter((_, i) => i % 2);
+    for (const [kind, x, y, z] of stood) {
+      assert.ok(x > Math.min(...xs) && x < Math.max(...xs) && z > Math.min(...zs) && z < Math.max(...zs)
+        && y > b.f - 0.15 && y < (b.r || b.f + 3.6) - 0.8, `the ${id}'s ${kind} is off her bridge, at ${[x, y, z].map((v) => v.toFixed(1))}`);
+    }
+  }
+  // Upright: as high as it is wide, and thin fore and aft.
+  for (const kind of ['helm_us', 'helm_brass', 'helm_wood']) {
+    const [w, h, d] = interiorModel(kind).size;
+    assert.ok(h > 1.3 && w > 0.7 && d < 0.8 && d < w * 0.9, `${kind} is ${[w, h, d].map((v) => v.toFixed(2))}`);
+  }
+});
+
 check('from outside her you never see her insides', () => {
   // The one thing a hull has to do. Everything about a ship's interior is
   // invisible if her plating is closed and glaring if it is not: a slab of
@@ -29378,10 +29469,18 @@ check('from outside her you never see her insides', () => {
       const sa = Math.sin(a);
       const ca = Math.cos(a);
       for (let y = bb.min.y + 0.4; y < Math.min(bb.min.y + 14, 3.2); y += 0.7) {
-        rc.set(new THREE.Vector3(sa * R, y, ca * R), new THREE.Vector3(-sa, 0, -ca));
-        rc.far = R * 2.2;
-        const h = rc.intersectObject(built.group, true)[0];
-        if (h && h.object.userData.mergeKey === 'in') {
+        const look = (dy) => {
+          rc.set(new THREE.Vector3(sa * R, y + dy, ca * R), new THREE.Vector3(-sa, 0, -ca));
+          rc.far = R * 2.2;
+          const h = rc.intersectObject(built.group, true)[0];
+          return h && h.object.userData.mergeKey === 'in' ? h : null;
+        };
+        // A line that runs along the very edge two plates share can be told
+        // by the arithmetic that it met neither: the Shokaku's is her
+        // waterline, at nought to the last bit. An opening has some breadth, so
+        // it is there half a millimetre over or under the line as well.
+        const h = look(0);
+        if (h && (look(0.0005) || look(-0.0005))) {
           seen.push(`${h.point.x.toFixed(1)},${h.point.y.toFixed(1)},${h.point.z.toFixed(1)}`);
         }
       }
@@ -30134,37 +30233,42 @@ check('every ship has her searchlights, and a lit one gives her away', () => {
   assert.equal(b.spottedBy[0], false);
 });
 
-check('the lamps stand where a ship of her type carries them', () => {
-  for (const id of ['fletcher', 'iowa', 'enterprise', 'type7c41']) {
+await check('the lamps stand on her own plating, none of them floats, and one trains and lights', async () => {
+  await loadLampKit();
+  assert.ok(SHIP_ORDER.every((id) => seatsOf(SHIP_CLASSES[id])), 'a ship whose searchlights nobody has placed');
+  for (const id of ['fletcher', 'iowa', 'casablanca', 'type7c41', 'pt', 'hipper', 'kongo']) {
     const cls = SHIP_CLASSES[id];
-    const plan = lampPlanOf({ cls, classId: id, group: null });
+    await loadShips([id]);
+    const group = buildShip(id).group;
+    group.updateMatrixWorld(true);
+    const plan = lampPlanOf({ cls, classId: id, group }, null);
     assert.equal(plan.lamps.length, lampCount(cls));
+    const solid = [];
+    group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) solid.push(o); });
+    const ray = new THREE.Raycaster();
     for (const l of plan.lamps) {
-      assert.ok(Math.abs(l.z) < cls.hull.length / 2 && Math.abs(l.x) < cls.hull.beam / 2, `${id}: ${l.name} is off her`);
-      assert.ok(l.y > 0, `${id}: ${l.name} is under the water`);
-    }
-    if (lampCount(cls) === 4) {
-      // A pair forward and a pair aft, one each side.
-      const [bp, bs, ap, as] = plan.lamps;
-      assert.ok(bp.z > 0 && bs.z > 0 && ap.z < 0 && as.z < 0, `${id}: the pairs are not forward and aft`);
-      assert.ok(bp.x > 0 && bs.x < 0 && ap.x > 0 && as.x < 0, `${id}: the pairs are not either side`);
+      assert.ok(piece(l.kind), `${id}: no such light as ${l.kind}`);
+      ray.set(new THREE.Vector3(l.x, l.y + 0.35, l.z), new THREE.Vector3(0, -1, 0));
+      ray.far = 0.8;
+      const hit = ray.intersectObjects(solid, false)[0];
+      assert.ok(hit, `${id}: ${l.name} stands on nothing`);
+      assert.ok(Math.abs(hit.point.y - l.y) < 0.16, `${id}: ${l.name} is ${(l.y - hit.point.y).toFixed(2)} m off her deck`);
     }
     // And a lamp on the model: trained and lit off the state, dark without it.
-    const group = new THREE.Group();
-    const lamps = new ShipLamps({ cls, group }, plan);
+    const lamps = new ShipLamps({ cls, group, classId: id }, plan);
     const st = freshLamps(cls);
+    assert.ok(lamps.rest.visible || lamps.apart === null);
     st[0].on = true; st[0].yaw = 1; st[0].pitch = 0.2;
     lamps.set(st);
     assert.equal(lamps.lamps[0].beam.visible, true);
-    assert.ok(lamps.lamps.slice(1).every((l) => !l.beam.visible));
+    assert.ok(lamps.lamps.slice(1).every((l) => !l.on));
     const e = lamps.eye(0);
     assert.ok(e.dir.y > 0.1 && e.dir.x > 0.5, 'the lamp is not looking where it was trained');
     lamps.set(null);
-    assert.ok(lamps.lamps.every((l) => !l.beam.visible));
+    assert.ok(lamps.lamps.every((l) => !l.on) && lamps.rest.visible, 'dark, she carries them in one');
+    lamps.dispose();
   }
 });
-
-
 
 check('her armour is the layers it is made of, and adds up to her datasheet', () => {
   for (const [id, cls] of Object.entries(SHIP_CLASSES)) {
@@ -30752,30 +30856,65 @@ check('human view: a man walks her deck, is stopped by a deck house and goes ove
   assert.ok(!man.swimming && man.grounded && Math.abs(man.y - 2) < 0.1);
 });
 
-check('human view: every ship has a bridge to stand in, and the wheelhouse opens onto its wings', () => {
+await check('human view: every ship has her own bridge to stand in, where hers is, and its doors open onto its wings', async () => {
+  await loadBridgeKit();
+  const seen = new Map();
   for (const id of SHIP_ORDER) {
     const cls = SHIP_CLASSES[id];
-    const br = buildBridge(cls, null);
+    const br = buildBridge(cls);
     const sp = br.spot;
+    assert.ok(Math.abs(sp.z) < cls.hull.length / 2 && Math.abs(sp.x0 || 0) < cls.hull.beam, `${id}: her bridge is off her`);
+    // Hers, and nobody else's.
+    const like = `${sp.floor.toFixed(2)}/${sp.z.toFixed(2)}/${sp.width.toFixed(2)}/${sp.depth.toFixed(2)}`;
+    seen.set(like, (seen.get(like) || 0) + 1);
     // Stood on her deck at the helm, inside the room, at a man's height under its deckhead.
     const man = freshMan(br.walk, br.stand.x, br.stand.z, 0);
     assert.ok(Math.abs(man.y - sp.floor) < 0.1, `${id}: he stands at ${man.y}, her floor is ${sp.floor}`);
-    assert.equal(br.where(man.x), 'house', id);
-    assert.ok(sp.width >= 2.3 && sp.depth >= 3.5, `${id}: a ${sp.width} by ${sp.depth} room`);
-    // Walls keep him in: straight ahead he stops short of the windows.
-    for (let t = 0; t < 8; t += 1 / 30) walkDeck(man, { fwd: 1 }, 1 / 30, br.walk);
-    assert.ok(man.z < sp.z + sp.depth / 2 - 0.2, `${id}: walked through her forward bulkhead`);
-    if (sp.kind === 'tower') continue;
-    // And out of the door on to the port wing.
-    const out = freshMan(br.walk, br.stand.x, br.stand.z, Math.PI / 2);
-    // Aft to the door first, then out through it.
-    const doorZ = br.door;
-    out.yaw = Math.PI;
-    for (let t = 0; t < 10 && out.z > doorZ; t += 1 / 30) walkDeck(out, { fwd: 1 }, 1 / 30, br.walk);
-    out.yaw = Math.PI / 2;
-    for (let t = 0; t < 10; t += 1 / 30) walkDeck(out, { fwd: 1 }, 1 / 30, br.walk);
-    assert.equal(br.where(out.x), 'port', `${id}: never got out on to the wing (at ${out.x.toFixed(1)}, ${out.z.toFixed(1)})`);
-    assert.ok(Math.abs(out.y - sp.floor) < 0.1, `${id}: the wing is not at the wheelhouse's level`);
+    assert.equal(br.where(man.x, man.z), 'house', id);
+    // Inside what is cut out of her hull, and so are the walls round him.
+    for (const [x, y, z, d] of br.planes) assert.ok(x * man.x + y * (man.y + 1.6) + z * man.z + d < 0, `${id}: her own plating is not cut away where he stands`);
+    // Walls keep him in, whichever way he walks from the wheel.
+    for (const yaw of [0, 1.57, -1.57, 3.14]) {
+      const m = freshMan(br.walk, br.stand.x, br.stand.z, yaw);
+      for (let t = 0; t < 8; t += 1 / 30) assert.notEqual(walkDeck(m, { fwd: 1 }, 1 / 30, br.walk), 'overboard', `${id}: walked out through her bulkhead`);
+      assert.ok(Math.abs(m.y - sp.floor) < 0.5, `${id}: off her bridge's deck`);
+    }
+    // Each door leads somewhere a man can get to from the wheel.
+    const W = br.walk, ok = (i, j) => i >= 0 && j >= 0 && i < W.w && j < W.h && Math.abs(W.heights[j * W.w + i] - sp.floor) < 0.5;
+    const cell = (x, z) => [Math.floor((1 - (x - W.cx) / W.halfX) / 2 * W.w), Math.floor(((z - W.cz) / W.halfZ + 1) / 2 * W.h)];
+    const got = new Set(), q = [cell(br.stand.x, br.stand.z)];
+    while (q.length) {
+      const [i, j] = q.pop(), k = j * W.w + i;
+      if (!ok(i, j) || got.has(k)) continue;
+      got.add(k);
+      q.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+    }
+    for (const d of br.doors) {
+      const [i, j] = cell(d.x, d.z);
+      let near = false;
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) near ||= got.has((j + b) * W.w + i + a);
+      assert.ok(near, `${id}: no way from the wheel to the door at ${d.x.toFixed(1)}, ${d.z.toFixed(1)}`);
+    }
+    br.set({ rudder: 0.5, throttle: 1, heading: 1, speed: 10, depth: 0 });
+    br.dispose();
+  }
+  // Sisters off one model share a bridge; nobody else does.
+  assert.ok([...seen.values()].every((n) => n <= 3), 'a bridge several ships have the same');
+  assert.ok(seen.size > SHIP_ORDER.length * 0.9, `only ${seen.size} different bridges`);
+});
+
+check('every boat has periscopes in her conning tower, and their masts come up out of her', () => {
+  for (const id of SHIP_ORDER.filter((q) => SHIP_CLASSES[q].type === 'SS')) {
+    const br = buildBridge(SHIP_CLASSES[id]);
+    assert.equal(br.kind, 'sub', id);
+    assert.ok(SCOPES[id]?.length && br.scopes.length === SCOPES[id].length, `${id}: no periscope`);
+    for (const s of br.scopes) {
+      assert.equal(br.where(s.x, s.z), 'house', `${id}: her ${s.kind} periscope is not in the room`);
+      // At periscope depth its glass is out of the water, and her tower is not.
+      const deep = SHIP_CLASSES[id].dive.periscope;
+      assert.ok(s.top - 1 - deep > -2.5 && s.top > br.spot.floor + 3, `${id}: her ${s.kind} periscope comes up to ${s.top}`);
+    }
+    br.dispose();
   }
 });
 
@@ -35923,8 +36062,24 @@ check('a ship ordered into harbour is taken alongside, made good there, and cast
   s.hp = s.maxHp * 0.5;
   s.notch = 5;
   assert.ok(dockShip(state, s), 'she was refused a berth');
-  for (let i = 0; i < Math.round(400 / DT) && dockState(s) !== 2; i++) step(state, DT);
+  // On her own engines all the way: she is never moved but by steaming, and
+  // stops abreast of her berth, until her lines heave her in the last of it.
+  let glide = 0, stopped = null, fastest = 0;
+  for (let i = 0; i < Math.round(500 / DT) && dockState(s) !== 2; i++) {
+    const x = s.x, z = s.z;
+    step(state, DT);
+    const v = Math.hypot(s.x - x, s.z - z) / DT;
+    if (dockState(s) === 1 && s.dock.track) glide = Math.max(glide, v - Math.abs(s.speed));
+    if (dockState(s) === 4) {
+      if (!stopped) stopped = { v: Math.abs(s.speed), off: Math.hypot(s.x - s.dock.x, s.z - s.dock.z), along: Math.abs(angleDelta(s.heading, s.dock.heading)) };
+      fastest = Math.max(fastest, v);
+    }
+  }
   assert.equal(dockState(s), 2, 'she was never made fast');
+  assert.ok(glide < 1.5, `she was carried ${glide.toFixed(2)} m/s faster than she was steaming`);
+  assert.ok(stopped && stopped.v < 0.6, 'she did not stop abreast of her berth');
+  assert.ok(stopped.off < 60 && stopped.along < 0.2, `she stopped ${stopped.off.toFixed(0)} m off, ${stopped.along.toFixed(2)} round from her berth`);
+  assert.ok(fastest < 1.5, `she was hove in at ${fastest.toFixed(2)} m/s`);
   assert.ok(Math.hypot(s.x - s.dock.x, s.z - s.dock.z) < 1, 'she is not at her berth');
   const hp = s.hp;
   // Her client still sending the telegraph it had before is not an order.
@@ -35935,15 +36090,14 @@ check('a ship ordered into harbour is taken alongside, made good there, and cast
   assert.ok(Math.abs(s.speed) < 0.01, 'she moved while made fast');
   applyInput(s, { notch: 1 });
   applyInput(s, { notch: 4 });
-  // The tugs pull her straight off, out to where she can be swung clear of
-  // the quay, swing her bow out to sea, and let her go.
+  // Breasted off, then ahead on her own engines and round to seaward.
   let freed = -1;
-  for (let i = 0; i < Math.round(150 / DT) && freed < 0; i++) {
+  for (let i = 0; i < Math.round(250 / DT) && freed < 0; i++) {
     step(state, DT);
     if (dockState(s) === 0) freed = i * DT;
   }
   assert.ok(freed >= 0, 'ringing up did not cast her off');
-  assert.ok(Math.abs(angleDelta(s.heading, h.rot)) < 0.05, 'she was not let go pointing out to sea');
+  assert.ok(Math.abs(angleDelta(s.heading, h.rot)) < 0.9, 'she was not let go pointing out to sea');
   for (let i = 0; i < Math.round(30 / DT); i++) step(state, DT);
   assert.ok(s.speed > 1, 'she did not get under way');
   assert.ok(!s.aground && !s.stranded, 'she went aground going out');
@@ -35967,9 +36121,8 @@ check('every class of ship is taken into harbour and out again without touching 
       s.notch = 4;
       let touched = false;
       assert.ok(dockShip(state, s), `the ${cls} was refused a berth`);
-      for (let i = 0; i < Math.round(500 / DT) && dockState(s) !== 2; i++) {
-        step(state, DT);
-        if (state.events.some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
+      for (let i = 0; i < Math.round(900 / DT) && dockState(s) !== 2; i++) {
+        if (step(state, DT).some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
       }
       assert.equal(dockState(s), 2, `the ${cls} was never made fast (${a})`);
       assert.ok(!touched, `the ${cls} touched the ground on her way in (${a})`);
@@ -35980,9 +36133,8 @@ check('every class of ship is taken into harbour and out again without touching 
         assert.equal(dockState(s), 3, `the ${cls} was let go at the quay`);
         s.notch = 3;
       }
-      for (let i = 0; i < Math.round(200 / DT); i++) {
-        step(state, DT);
-        if (state.events.some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
+      for (let i = 0; i < Math.round(420 / DT); i++) {
+        if (step(state, DT).some((e) => e.i === s.id && (e.e === 'ground' || e.e === 'stranded'))) touched = true;
       }
       assert.equal(dockState(s), 0, `the ${cls} was never let go (${a})`);
       assert.ok(!touched && !s.stranded, `the ${cls} went aground going out (${a})`);
@@ -38287,6 +38439,52 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
     }
   });
 
+  // A quarter of the ships at a time: each is flown off for true, over her own
+  // plating, stowed, trained out, down the rails and away.
+  for (let part = 0; part < 4; part++) {
+    check(`nothing stands in the way of a scout, her car or her catapult as she is shot off (${part + 1} of 4)`, () => {
+      [...Object.keys(SEAPLANE_FITS), 'soyuz'].forEach((id, i) => {
+        if (i % 4 !== part) return;
+        const { hits, shots } = auditCatapults(buildShip(id).group);
+        const met = hits.filter((h) => h.n > 2);
+        assert.equal(met.length, 0, `${id}: her ${met[0]?.what} meets ${met[0]?.note || 'something of hers'} ${met[0]?.when}, at ${met[0]?.box?.map((v) => v.toFixed(1))}`);
+        assert.ok(shots.length > 0, `${id} shot nothing off`);
+      });
+    });
+  }
+
+  check('a car on the model\'s own girder stands on its rails, a shoe on each', () => {
+    const ray = new THREE.Raycaster();
+    for (const [id, fit] of Object.entries(SEAPLANE_FITS)) {
+      if (fit.draw !== false) continue;
+      const g = buildShip(id).group;
+      g.updateMatrixWorld(true);
+      const { cats } = g.userData.deck;
+      const mine = new Set(cats.map((c) => c.group));
+      const steel = [];
+      const walk = (o) => {
+        if (mine.has(o)) return;
+        if (o.isMesh && o.visible) { steel.push(o); for (const m of [o.material].flat()) m.side = THREE.DoubleSide; }
+        o.children.forEach(walk);
+      };
+      walk(g);
+      for (const c of cats) {
+        for (const s of [-1, 1]) {
+          let top = -Infinity;
+          // Across the breadth of the shoe, as a rail may be a thin one.
+          for (let d = -0.09; d <= 0.09; d += 0.015) {
+            // The rails' top is a metre over the car's own frame.
+            const p = new THREE.Vector3(s * ((fit.gauge ?? 0.97) / 2 + d), 1.12, 0).applyMatrix4(c.car.matrixWorld);
+            ray.set(p, new THREE.Vector3(0, -1, 0));
+            const hit = ray.intersectObjects(steel, false)[0];
+            if (hit) top = Math.max(top, 0.12 - hit.distance);
+          }
+          assert.ok(top > -0.15 && top < 0.1, `${id}: a shoe of her car stands ${top.toFixed(2)} m off its rail`);
+        }
+      }
+    }
+  });
+
   check('a catapult throws her scout off the side the plot will put her on, nose up, and she is never gone', () => {
     // The model used to take its two girders turn and turn about on its own
     // count, which drifted from the simulation's: she went off one quarter
@@ -38484,6 +38682,51 @@ check("the Hood's UP lays mines on parachutes across an air group's path, sinkin
   assert.ok(Math.abs(st.airMines[0].y - (300 - 10 * AR.mine.sink)) < 2, `the mine came down to ${st.airMines[0].y}`);
   for (let t = 0; t < 30 * AR.mine.life; t++) step(st, 1 / 30);
   assert.equal(st.airMines.length, 0, 'a mine outlived its time');
+});
+
+const MOTOR_MOD = await import('../shared/rockets.js');
+
+check('a rocket comes off its launcher slowly and is driven up to speed along the same arc, and the UP goes in tens', () => {
+  const { MOTORS, arcTime, flightTime, motorLag, rippleAt } = MOTOR_MOD;
+  for (const [k, M] of Object.entries(MOTORS)) {
+    // Gathering way evenly: never jumping, never going back, whole speed at burn-out.
+    const pace = (t) => (arcTime(M, t + 1e-4) - arcTime(M, t)) / 1e-4;
+    assert.ok(Math.abs(pace(0) - M.from) < 0.01, `${k} leaves at ${pace(0)} of its speed`);
+    assert.ok(Math.abs(pace(M.burn + 0.1) - 1) < 1e-6, `${k} is not at full speed burnt out`);
+    for (let t = 0; t < 3; t += 0.05) {
+      assert.ok(pace(t + 0.05) >= pace(t) - 1e-6, `${k} slows while it burns`);
+      assert.ok(Math.abs(flightTime(M, arcTime(M, t)) - t) < 1e-6, `${k}: the two clocks do not agree at ${t}`);
+    }
+    assert.ok(Math.abs(5 - arcTime(M, 5) - motorLag(M)) < 1e-9);
+  }
+  // The M-13's published figures: about 70 m/s off the rail, 355 burnt out, in some 125 m.
+  assert.ok(Math.abs(355 * MOTORS.m13.from - 70) < 5);
+  const run = 355 * arcTime(MOTORS.m13, MOTORS.m13.burn);
+  assert.ok(run > 100 && run < 160, `an M-13 burns for ${run} m`);
+  const AR = SHIP_CLASSES.hood.aaRockets;
+  assert.ok(rippleAt(AR, 9) < 1 && rippleAt(AR, 10) - rippleAt(AR, 9) > 0.9, 'the UP does not fire ten and ten');
+});
+
+check("a Hedgehog's bombs go in pairs a tenth of a second apart and all come down together", () => {
+  const R = SHIP_CLASSES.evarts.rbu;
+  const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+  const e = addShip(state, { name: 'E', classId: 'evarts', team: 0, index: 0 });
+  addShip(state, { name: 'F', classId: 'fletcher', team: 1, index: 0 }).x = 14000;
+  e.x = e.z = e.heading = e.speed = 0;
+  e.rbuMounts[0].ripple = { left: R.tubes, next: 0, aim: { kind: 'sub', set: 30 } };
+  e.rbuMounts[0].cooldown = R.reload;
+  const seen = new Map();
+  for (let t = 0; t < 14; t += 1 / 60) {
+    step(state, 1 / 60);
+    e.speed = 0;
+    for (const sh of state.shells) if (sh.asw) seen.set(sh.id, { from: seen.get(sh.id)?.from ?? t, to: t });
+  }
+  const all = [...seen.values()];
+  assert.equal(all.length, 24);
+  const gone = Math.max(...all.map((q) => q.from)) - Math.min(...all.map((q) => q.from));
+  const down = Math.max(...all.map((q) => q.to)) - Math.min(...all.map((q) => q.to));
+  assert.ok(gone > 1 && gone < 1.25, `twelve pairs took ${gone} s to go`);
+  assert.ok(down < 0.4, `they came down over ${down} s`);
 });
 
 const UW = await import('../client/js/render/uwblast.js');

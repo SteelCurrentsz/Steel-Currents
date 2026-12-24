@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#222}</style></head>
+<body><script type="module">
+// Her bridge drawn flat -- from her port side, from ahead and from above -- with
+// a metre grid over it, to read where things stand on her (see README.md).
+//   __sheet(id, { z, y, half, views: ['side','front','top'], lamps, w, h })
+import * as THREE from '/vendor/three.module.js';
+import { loadShips, buildShip } from '/client/js/render/ships.js';
+import { SHIP_CLASSES } from '/shared/ships.js';
+import { bridgeStation } from '/shared/sim.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const keep = { id: null, built: null };
+window.__classes = () => Object.keys(SHIP_CLASSES);
+window.__sheet = async (id, o = {}) => {
+  if (keep.id !== id) { await loadShips([id]); keep.built = buildShip(id); keep.id = id; }
+  const cls = SHIP_CLASSES[id], L = cls.hull.length;
+  const w = o.w || 640, h = o.h || 520;
+  const views = o.views || ['side', 'front'];
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9db4c4);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x99a0a8, 3.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 3.2); scene.add(sun);
+  scene.add(keep.built.group);
+  const cv = document.createElement('canvas'); cv.width = w * views.length; cv.height = h;
+  const c = cv.getContext('2d');
+  const z0 = o.z ?? bridgeStation(cls) * L / 2, y0 = o.y ?? 14, x0 = o.x ?? 0;
+  views.forEach((v, n) => {
+    const half = Array.isArray(o.half) ? o.half[n] : (o.half || 14);
+    const hh = half * h / w;
+    const cam = new THREE.OrthographicCamera(-half, half, hh, -hh, 0.1, 900);
+    if (v === 'side') { cam.position.set(300, y0, z0); cam.lookAt(0, y0, z0); sun.position.set(80, 60, 50); }
+    // From ahead: only what stands no further forward than \`cutz\`, so a turret is not in the way.
+    if (v === 'front') { cam.position.set(x0, y0, o.cutz ?? 300); cam.lookAt(x0, y0, -300); sun.position.set(40, 60, 80); }
+    if (v === 'top') { cam.position.set(x0, o.cuty ?? 200, z0); cam.up.set(0, 0, 1); cam.lookAt(x0, 0, z0); sun.position.set(40, 90, 30); }
+    R.setSize(w, h, false); R.render(scene, cam);
+    c.drawImage(R.domElement, n * w, 0);
+    c.save(); c.beginPath(); c.rect(n * w, 0, w, h); c.clip();
+    const px = w / 2 / half, X = (a) => n * w + w / 2 + a * px, Y = (b) => h / 2 - b * px;
+    // across: side = z, drawn stern to the left?  the camera at +x looking to -x has +z on its LEFT.
+    const A = v === 'side' ? [z0, -1] : [x0, v === 'front' ? 1 : -1];
+    const B = v === 'top' ? z0 : y0;
+    const st = o.grid || (half > 30 ? 5 : half > 12 ? 2 : 1);
+    c.font = '11px sans-serif';
+    for (let a = Math.ceil((A[0] - half) / st) * st; a <= A[0] + half; a += st) {
+      const p = X((a - A[0]) * A[1]);
+      c.strokeStyle = a % (st * 5) ? 'rgba(0,0,60,.22)' : 'rgba(200,0,0,.55)'; c.beginPath(); c.moveTo(p, 0); c.lineTo(p, h); c.stroke();
+      c.fillStyle = '#a00'; c.fillText(a, p + 1, h - 3);
+    }
+    for (let b = Math.ceil((B - hh) / st) * st; b <= B + hh; b += st) {
+      const p = Y(b - B);
+      c.strokeStyle = b % (st * 5) ? 'rgba(0,0,60,.22)' : 'rgba(200,0,0,.55)'; c.beginPath(); c.moveTo(n * w, p); c.lineTo(n * w + w, p); c.stroke();
+      c.fillStyle = '#a00'; c.fillText(b, n * w + 2, p - 1);
+    }
+    c.fillStyle = '#000'; c.font = 'bold 15px sans-serif'; c.fillText(`${id} ${v}`, n * w + 30, 16);
+    for (const m of o.marks || []) { // [x,y,z,label,color]
+      const a = v === 'side' ? m[2] : m[0], b = v === 'top' ? m[2] : m[1];
+      const p = X((a - A[0]) * A[1]), q = Y(b - B);
+      c.strokeStyle = m[4] || '#f0f'; c.lineWidth = 2; c.beginPath(); c.arc(p, q, 5, 0, 7); c.stroke(); c.lineWidth = 1;
+      c.fillStyle = m[4] || '#f0f'; c.fillText(m[3] ?? '', p + 6, q - 4);
+    }
+    for (const r of o.lines || []) { // [view, a0,b0,a1,b1,color]
+      if (r[0] !== v) continue;
+      c.strokeStyle = r[5] || '#0f0'; c.lineWidth = 2; c.beginPath(); c.moveTo(X((r[1] - A[0]) * A[1]), Y(r[2] - B)); c.lineTo(X((r[3] - A[0]) * A[1]), Y(r[4] - B)); c.stroke(); c.lineWidth = 1;
+    }
+    c.restore();
+  });
+  return cv.toDataURL('image/jpeg', 0.85);
+};
+window.__ok = 1;
+</script></body></html>

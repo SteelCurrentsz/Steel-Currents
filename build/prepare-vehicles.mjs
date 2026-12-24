@@ -1,31 +1,25 @@
-// Turn the owner's models of the M4A2 Sherman and of the Landing Craft Mechanized
-// into what client/js/render/vehicles.js draws: each one a few meshes painted
-// a colour a point in the model's own paint, cut down to a size a battlefield
-// with a dozen of them on it can afford, and put at its real size.
+// Turn the owner's models of the Landing Craft Mechanized and of two guns into
+// what the game draws: each one a few meshes painted a colour a point in the
+// model's own paint, cut down to a size a battlefield with a dozen of them on it
+// can afford, and put at its real size. (The tanks are models made for the game:
+// see build/tanks/.)
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   SCULPT_TOOLS=<that node_modules> node build/prepare-vehicles.mjs
 //
-// Reads, as the owner uploaded them:
-//   assets/models/m4a2_sherman-maximum-compressed.glb -- "M4A2 Sherman"
-//     (https://skfb.ly/oAXAL) by barking_dogo, under Creative Commons
-//     Attribution 4.0;
+// Reads, as the owner uploaded it:
 //   assets/models/LandingCraftTank.glb -- "US Marine Landing Craft Utility"
 //     (https://skfb.ly/owIX6) by LM3D, under Creative Commons Attribution
-//     4.0, drawn in the game as the Landing Craft Mechanized.
-// Both credited on the game's Credits screen.
-//
-// The Sherman is cut in two: her hull and running gear, and her turret with
-// its gun and the .50 on its roof, which trains about its own ring.
+//     4.0, drawn in the game as the Landing Craft Mechanized, and credited on
+//     the game's Credits screen.
 //
 // Writes client/js/render/vehicles.data.js, which is committed, so a fresh
 // clone runs without this script.
 //
-// ONLY=tiger builds the Tiger I alone (client/js/render/tiger.data.js), and
-// ONLY=flak88 the 8.8 cm Flak 37 alone (client/js/render/flak88.data.js):
+// ONLY=flak88 builds the 8.8 cm Flak 37 alone (client/js/render/flak88.data.js):
 // "88mmFlak37" (https://skfb.ly/S8Ls) by Arkikon, CC BY 4.0, read from
-// assets/models/88mmflak37-balanced-compressed.glb. ONLY=chiha and ONLY=t34
-// build the Type 97 Chi-Ha and the T-34-85 (see SPECS, near the end).
+// assets/models/88mmflak37-balanced-compressed.glb; and ONLY=gustav Schwerer
+// Gustav (client/js/render/gustav.data.js).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -298,88 +292,10 @@ const out = [
   '// Do not hand-edit -- regenerate from the source assets instead.',
 ];
 
-// ---- the Sherman -------------------------------------------------------------------
-// ONLY=tiger builds the Tiger alone, into its own module, and leaves these be.
 const ONLY = process.env.ONLY || '';
-if (!ONLY || ONLY === 'sherman') {
-  const m = await flatten(path.join(ROOT, 'assets/models/m4a2_sherman-maximum-compressed.glb'));
-  console.log('sherman:', m.T.length / 3, 'faces; materials', m.mats.join(', '));
-  const all = Array.from({ length: m.T.length / 3 }, (_, i) => i);
-  const { lo, hi } = bounds(m.P, m.T);
-  console.log('  box', lo.map((v) => v.toFixed(2)), hi.map((v) => v.toFixed(2)));
-  // Her long axis is her length: the hull alone, without the gun out over
-  // her bow, is 5.92 m, and the gun is what the turret faces down.
-  const ext = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
-  const along = ext[0] > ext[2] ? 0 : 2;
-  const across = along === 0 ? 2 : 0;
-  // Her hull: everything that is not turret.
-  // Her turret is its own casting and its own material; the .50 on its roof
-  // and the rounds by it go with it, but not the .30 in her bow, which is
-  // hers and lower down.
-  const tower = new Set(m.mats.map((n, i) => (/Tower/.test(n) ? i : -1)).filter((i) => i >= 0));
-  const loose = new Set(m.mats.map((n, i) => (/MG_|Bullet/.test(n) ? i : -1)).filter((i) => i >= 0));
-  const towerTris = all.filter((t) => tower.has(m.TM[t]));
-  const towerLo = bounds(m.P, towerTris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]])).lo[1];
-  const high = (t) => (m.P[m.T[t * 3] * 3 + 1] + m.P[m.T[t * 3 + 1] * 3 + 1] + m.P[m.T[t * 3 + 2] * 3 + 1]) / 3 > towerLo;
-  const isTurret = (t) => tower.has(m.TM[t]) || (loose.has(m.TM[t]) && high(t));
-  const hullTris = all.filter((t) => !isTurret(t));
-  const turTris = all.filter(isTurret);
-  const hb = bounds(m.P, hullTris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]));
-  const scale = 2.62 / (hb.hi[across] - hb.lo[across]);
-  const tb = bounds(m.P, turTris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]));
-  // Which way is her bow: the gun reaches out past the hull that way.
-  const gunFwd = (tb.hi[along] - hb.hi[along]) > (hb.lo[along] - tb.lo[along]) ? 1 : -1;
-  const xc = (hb.lo[across] + hb.hi[across]) / 2;
-  const zc = (hb.lo[along] + hb.hi[along]) / 2;
-  const y0 = hb.lo[1];
-  // The turret ring: the middle of the turret casting, which is the turret's
-  // own box without the gun reaching forward of it.
-  const castTris = turTris.filter((t) => {
-    for (let k = 0; k < 3; k++) {
-      const v = m.T[t * 3 + k];
-      const a = m.P[v * 3 + along];
-      if (gunFwd > 0 ? a > tb.lo[along] + (tb.hi[along] - tb.lo[along]) * 0.62 : a < tb.hi[along] - (tb.hi[along] - tb.lo[along]) * 0.62) return false;
-    }
-    return true;
-  });
-  const cb = bounds(m.P, castTris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]));
-  const ringX = (cb.lo[across] + cb.hi[across]) / 2;
-  const ringZ = (cb.lo[along] + cb.hi[along]) / 2;
-  const ringY = tb.lo[1];
-  // +X to starboard, +Y up, +Z to her bow.
-  const frame = (ox, oy, oz) => (x, y, z) => {
-    const p = [x, y, z];
-    const sx = across === 0 ? 1 : -1;
-    return [
-      (p[across] - ox) * scale * gunFwd * sx * (along === 2 ? 1 : -1),
-      (p[1] - oy) * scale,
-      (p[along] - oz) * scale * gunFwd,
-    ];
-  };
-  const hullPart = part(m, hullTris, 9000, frame(xc, y0, zc));
-  const turPart = part(m, turTris, 4500, frame(ringX, ringY, ringZ));
-  const ring = frame(xc, y0, zc)(...(along === 2 ? [ringX, ringY, ringZ] : [ringZ, ringY, ringX]).map((v, i) => v));
-  const ringAt = (() => {
-    const p = [0, 0, 0];
-    p[across] = ringX; p[1] = ringY; p[along] = ringZ;
-    return frame(xc, y0, zc)(...p);
-  })();
-  console.log('  scale', scale.toFixed(4), 'length', ((hb.hi[along] - hb.lo[along]) * scale).toFixed(2),
-    'height', ((Math.max(hb.hi[1], tb.hi[1]) - y0) * scale).toFixed(2), 'ring', ringAt.map((v) => v.toFixed(2)), ring && '');
-  // The muzzle: the far end of the turret, in the turret's own frame.
-  const tp = turPart.P;
-  let mz = -Infinity;
-  for (let i = 2; i < tp.length; i += 3) mz = Math.max(mz, tp[i]);
-  console.log('  hull'); const H = pack(hullPart);
-  console.log('  turret'); const Tt = pack(turPart);
-  out.push(`export const SHERMAN_HULL = "${H}";`);
-  out.push(`export const SHERMAN_TURRET = "${Tt}";`);
-  out.push(`export const SHERMAN_RING = [${ringAt.map((v) => +v.toFixed(3)).join(', ')}];`);
-  out.push(`export const SHERMAN_MUZZLE = ${+mz.toFixed(3)};`);
-}
 
 // ---- the landing craft -------------------------------------------------------------
-if (!ONLY || ONLY === 'sherman') {
+if (!ONLY || ONLY === 'lcm') {
   const m = await flatten(path.join(ROOT, 'assets/models/LandingCraftTank.glb'));
   console.log('landing craft:', m.T.length / 3, 'faces');
   const all = Array.from({ length: m.T.length / 3 }, (_, i) => i);
@@ -434,88 +350,9 @@ if (!ONLY || ONLY === 'sherman') {
   out.push(`export const LCM_HINGE = [${HINGE.join(', ')}];`);
 }
 
-if (!ONLY || ONLY === 'sherman') {
+if (!ONLY || ONLY === 'lcm') {
   writeFileSync(OUT, out.join('\n') + '\n');
   console.log('wrote', path.relative(ROOT, OUT));
-}
-
-// ---- the Tiger ---------------------------------------------------------------------
-// "Tiger I" (https://skfb.ly/pqLs9) by JUSTGAME, under Creative Commons
-// Attribution 4.0. The model is drawn a part to a node -- chassis, wheels,
-// tracks, turret, gun -- so her turret is the turret and the gun together,
-// and everything else is her hull. She is put at her real size by her hull's
-// length, 6.316 m without the gun.
-if (!ONLY || ONLY === 'tiger') {
-  const m = await flatten(path.join(ROOT, 'assets/models/tiger_i-maximum-compressed.glb'));
-  console.log('tiger:', m.T.length / 3, 'faces; nodes', [...new Set(m.TN)].map((n) => m.names[n]).join(', '));
-  const all = Array.from({ length: m.T.length / 3 }, (_, i) => i);
-  const isTurret = (t) => /^(turret|gun)/.test(m.names[m.TN[t]]);
-  const hullTris = all.filter((t) => !isTurret(t));
-  const turTris = all.filter(isTurret);
-  const gunTris = all.filter((t) => /^gun/.test(m.names[m.TN[t]]));
-  const vs = (tris) => tris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]);
-  const hb = bounds(m.P, vs(hullTris));
-  const tb = bounds(m.P, vs(turTris.filter((t) => !/^gun/.test(m.names[m.TN[t]]))));
-  const gb = bounds(m.P, vs(gunTris));
-  console.log('  hull box', hb.lo.map((v) => v.toFixed(2)), hb.hi.map((v) => v.toFixed(2)));
-  console.log('  turret box', tb.lo.map((v) => v.toFixed(2)), tb.hi.map((v) => v.toFixed(2)));
-  console.log('  gun box', gb.lo.map((v) => v.toFixed(2)), gb.hi.map((v) => v.toFixed(2)));
-  const ext = [hb.hi[0] - hb.lo[0], hb.hi[1] - hb.lo[1], hb.hi[2] - hb.lo[2]];
-  const along = ext[0] > ext[2] ? 0 : 2;
-  const across = along === 0 ? 2 : 0;
-  const scale = 6.316 / ext[along];
-  // Her bow is the way her gun reaches out past her hull.
-  const gunFwd = (gb.hi[along] - hb.hi[along]) > (hb.lo[along] - gb.lo[along]) ? 1 : -1;
-  const xc = (hb.lo[across] + hb.hi[across]) / 2;
-  const zc = (hb.lo[along] + hb.hi[along]) / 2;
-  const y0 = hb.lo[1];
-  // The ring: under the middle of the turret's own casting, without its gun.
-  const ringX = (tb.lo[across] + tb.hi[across]) / 2;
-  const ringZ = (tb.lo[along] + tb.hi[along]) / 2;
-  const ringY = tb.lo[1];
-  const frame = (ox, oy, oz) => (x, y, z) => {
-    const p = [x, y, z];
-    const sx = across === 0 ? 1 : -1;
-    return [
-      (p[across] - ox) * scale * gunFwd * sx * (along === 2 ? 1 : -1),
-      (p[1] - oy) * scale,
-      (p[along] - oz) * scale * gunFwd,
-    ];
-  };
-  const hullPart = part(m, hullTris, 9000, frame(xc, y0, zc));
-  const turPart = part(m, turTris, 4500, frame(ringX, ringY, ringZ));
-  const ringAt = (() => {
-    const p = [0, 0, 0];
-    p[across] = ringX; p[1] = ringY; p[along] = ringZ;
-    return frame(xc, y0, zc)(...p);
-  })();
-  // The gun's trunnions: the back of the gun node, at the height of its bore.
-  const trun = (() => {
-    const p = [0, 0, 0];
-    p[across] = (gb.lo[across] + gb.hi[across]) / 2;
-    p[1] = (gb.lo[1] + gb.hi[1]) / 2;
-    p[along] = gunFwd > 0 ? gb.lo[along] : gb.hi[along];
-    return frame(ringX, ringY, ringZ)(...p);
-  })();
-  const tp = turPart.P;
-  let mz = -Infinity;
-  for (let i = 2; i < tp.length; i += 3) mz = Math.max(mz, tp[i]);
-  console.log('  scale', scale.toFixed(4), 'width', (ext[across] * scale).toFixed(2),
-    'height', ((Math.max(hb.hi[1], tb.hi[1]) - y0) * scale).toFixed(2), 'ring', ringAt.map((v) => v.toFixed(2)),
-    'trunnions', trun.map((v) => v.toFixed(2)), 'muzzle', mz.toFixed(2));
-  const o = [
-    '// Generated by build/prepare-vehicles.mjs (ONLY=tiger) from the owner\'s model:',
-    '// "Tiger I" (https://skfb.ly/pqLs9) by JUSTGAME, CC BY 4.0.',
-    '// Do not hand-edit -- regenerate from the source asset instead.',
-  ];
-  console.log('  hull'); o.push(`export const TIGER_HULL = "${pack(hullPart)}";`);
-  console.log('  turret'); o.push(`export const TIGER_TURRET = "${pack(turPart)}";`);
-  o.push(`export const TIGER_RING = [${ringAt.map((v) => +v.toFixed(3)).join(', ')}];`);
-  o.push(`export const TIGER_TRUNNIONS = [${trun.map((v) => +v.toFixed(3)).join(', ')}];`);
-  o.push(`export const TIGER_MUZZLE = ${+mz.toFixed(3)};`);
-  const TOUT = path.join(ROOT, 'client/js/render/tiger.data.js');
-  writeFileSync(TOUT, o.join('\n') + '\n');
-  console.log('wrote', path.relative(ROOT, TOUT));
 }
 
 // ---- the 8.8 cm Flak 37 --------------------------------------------------------------
@@ -699,104 +536,4 @@ if (ONLY === 'gustav') {
     writeFileSync(path.join(ROOT, 'client/js/render/gustav.data.js'), o.join('\n') + '\n');
     process.exit(0);
   }
-}
-
-// ---- the Type 97 Chi-Ha and the T-34-85 ----------------------------------------------
-// Built as the Tiger is: her hull, and her turret with its gun (and whatever
-// else rides on it) cut free to train about her ring.
-//
-// ONLY=chiha: "Type 97 Chi-Ha Shinhoto 47" (https://skfb.ly/pvu7o) by
-// 42manako, CC BY 4.0, read from
-// assets/models/type_97_chi-ha_shinhoto_47-balanced-compressed.glb. Drawn in
-// centimetres, her length along +x with her gun that way; she is put at her
-// real length, 5.55 m. Her turret group, the hatches and the gun's mantlet,
-// the gun, the Type 97 in the turret's back and the Type 99 on its roof
-// train together; the Type 97 in her bow stays with her hull.
-//
-// ONLY=t34: "T-34-85" (https://skfb.ly/oDyBE) by FlashPoint, CC BY 4.0, read
-// from assets/models/t-34-85-balanced-compressed.glb. Drawn in metres, her
-// gun down -z. Her turret is the Turret_02 node with gun_09; she turns about
-// the turret node's own origin, which is her ring. Each track is drawn twice
-// in the model (segment and segment2, the second a frame of its animation),
-// so the second is left out.
-const SPECS = {
-  chiha: {
-    file: 'type_97_chi-ha_shinhoto_47-balanced-compressed.glb',
-    name: 'CHIHA', credit: '"Type 97 Chi-Ha Shinhoto 47" (https://skfb.ly/pvu7o) by 42manako, CC BY 4.0.',
-    fwd: [1, 0, 0], length: 5.55,
-    drop: () => false,
-    turret: (p) => /\/(turret_|gun_|gun_rot_|cover0|mgun3_|type_99_lmg|detail7_)/.test(p),
-    gun: (p) => /\/gun_gun/.test(p),
-    ring: (p) => /\/turret_turret/.test(p),
-    hullWant: 7000, turWant: 3500,
-  },
-  t34: {
-    file: 't-34-85-balanced-compressed.glb',
-    name: 'T34', credit: '"T-34-85" (https://skfb.ly/oDyBE) by FlashPoint, CC BY 4.0.',
-    fwd: [0, 0, -1], length: 6.1,
-    drop: (p) => /\/segment2/.test(p),
-    turret: (p) => /\/(Turret_02|gun_09_Shape)/.test(p),
-    gun: (p) => /\/gun_09_Shape/.test(p),
-    // The turret node's own origin, in the model's metres.
-    pivot: [0, 1.5376, -0.6523],
-    hullWant: 10000, turWant: 5000,
-  },
-};
-if (SPECS[ONLY]) {
-  const S = SPECS[ONLY];
-  const m = await flatten(path.join(ROOT, 'assets/models', S.file));
-  const pathOf = (t) => m.paths[m.TN[t]] || '';
-  const all = Array.from({ length: m.T.length / 3 }, (_, i) => i).filter((t) => !S.drop(pathOf(t)));
-  const vs = (tris) => tris.flatMap((t) => [m.T[t * 3], m.T[t * 3 + 1], m.T[t * 3 + 2]]);
-  const turTris = all.filter((t) => S.turret(pathOf(t)));
-  const hullTris = all.filter((t) => !S.turret(pathOf(t)));
-  const gunTris = all.filter((t) => S.gun(pathOf(t)));
-  const f = S.fwd;
-  // Across: up x forward, so she is turned, never mirrored (+x her left).
-  const L = [1 * f[2] - 0 * f[1], 0 * f[0] - 0 * f[2], 0 * f[1] - 1 * f[0]];
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const hb = bounds(m.P, vs(hullTris));
-  const lo = [], hi = [];
-  for (let c = 0; c < 3; c++) { lo.push(hb.lo[c]); hi.push(hb.hi[c]); }
-  const longAx = f.findIndex((v) => v !== 0);
-  const scale = S.length / (hi[longAx] - lo[longAx]);
-  const mid = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
-  const frame = (o) => (x, y, z) => {
-    const p = [x - o[0], y - o[1], z - o[2]];
-    return [dot(p, L) * scale, p[1] * scale, dot(p, f) * scale];
-  };
-  let pivot = S.pivot;
-  if (!pivot) {
-    const rb = bounds(m.P, vs(all.filter((t) => S.ring(pathOf(t)))));
-    pivot = [(rb.lo[0] + rb.hi[0]) / 2, rb.lo[1], (rb.lo[2] + rb.hi[2]) / 2];
-  }
-  const hullPart = part(m, hullTris, S.hullWant, frame(mid));
-  const turPart = part(m, turTris, S.turWant, frame(pivot));
-  const ringAt = frame(mid)(...pivot);
-  // The gun's trunnions: the back of the gun, at the height of its bore.
-  const gb = bounds(m.P, vs(gunTris));
-  const g0 = [0, 1, 2].map((c) => (gb.lo[c] + gb.hi[c]) / 2);
-  g0[longAx] = f[longAx] > 0 ? gb.lo[longAx] : gb.hi[longAx];
-  const trun = frame(pivot)(...g0);
-  let mz = -Infinity;
-  for (let i = 2; i < turPart.P.length; i += 3) mz = Math.max(mz, turPart.P[i]);
-  let top = -Infinity;
-  for (let i = 1; i < hullPart.P.length; i += 3) top = Math.max(top, hullPart.P[i]);
-  for (let i = 1; i < turPart.P.length; i += 3) top = Math.max(top, turPart.P[i] + ringAt[1]);
-  const wide = (hb.hi[0] - hb.lo[0] + hb.hi[2] - hb.lo[2] - (hi[longAx] - lo[longAx])) * scale;
-  console.log(ONLY, 'scale', scale.toFixed(4), 'width', wide.toFixed(2), 'height', top.toFixed(2),
-    'ring', ringAt.map((v) => v.toFixed(2)), 'trunnions', trun.map((v) => v.toFixed(2)), 'muzzle', mz.toFixed(2));
-  const o = [
-    `// Generated by build/prepare-vehicles.mjs (ONLY=${ONLY}) from the model:`,
-    `// ${S.credit}`,
-    '// Do not hand-edit -- regenerate from the source asset instead.',
-  ];
-  console.log('  hull'); o.push(`export const ${S.name}_HULL = "${pack(hullPart)}";`);
-  console.log('  turret'); o.push(`export const ${S.name}_TURRET = "${pack(turPart)}";`);
-  o.push(`export const ${S.name}_RING = [${ringAt.map((v) => +v.toFixed(3)).join(', ')}];`);
-  o.push(`export const ${S.name}_TRUNNIONS = [${trun.map((v) => +v.toFixed(3)).join(', ')}];`);
-  o.push(`export const ${S.name}_MUZZLE = ${+mz.toFixed(3)};`);
-  const OUTF = path.join(ROOT, `client/js/render/${ONLY}.data.js`);
-  writeFileSync(OUTF, o.join('\n') + '\n');
-  console.log('wrote', path.relative(ROOT, OUTF), (o.join('\n').length / 1024).toFixed(0), 'KiB');
 }
