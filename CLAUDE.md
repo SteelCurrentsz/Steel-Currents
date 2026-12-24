@@ -2332,6 +2332,8 @@ The recipe, per ship:
   script sets the model's size and trim itself (`trueSize`: the leaning ensign
   staff made her read long) and takes off her flags, the model's own screws and (owner's asking) her bower
   anchors with their recesses (`weighAnchors`).
+- Her two gigs abreast Y turret, their davits and chocks are off (24 Dec 2026, owner's asking):
+  Y trains 142 deg either side of astern, where he had 94.
 - `lifts: { nodes, trunnion: [y, z], pitch }` on a kriss-hull gun spec: those
   nodes are what elevates, for a model that keeps its barrels as pieces of
   their own. A third number in a `pivots` entry is the height the mounting
