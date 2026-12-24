@@ -1666,7 +1666,7 @@ before picking, and take only your own side's:
   Implacable, Iron Duke, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
   Warspite, U-class).
 - Session B: every American, German, Soviet and Argentine ship (Balao,
-  Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, Nevada, New
+  Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
   Mexico, Pennsylvania, Puerto Rico, Ranger, Tennessee, Texas, Wasp, Beowulf,
   Frithjof, Hannover, Hildebrand, Kurfürst, S-boat, Type VIIC, Type VIIC/41,
   Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
@@ -2788,7 +2788,7 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa, the Montana, the Louisiana and the Puerto Rico are the game's own models (`build/ships/`).
+The Iowa, the Montana, the Louisiana, the Puerto Rico and the Nevada are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2800,6 +2800,10 @@ later radars, a tripod mainmast), so a change to the Montana's hull or decks is 
 The Puerto Rico (`puertorico.py`) is the General Board's preliminary design CA2-D of January 1940,
 the twelve 12-inch cruiser drawn before the Alaskas: 263.8 m by 31.9, bigger than the Alaska whose
 hull she had before; she no longer takes any gun of the Alaska's.
+The Nevada (`nevada.py`) is her rebuilding of 1942 as she stood in 1944, off the Navy's booklet of
+general plans: her hull lofted to her main deck, her forecastle's side and deck set on it as a
+piece of their own (`foreside`, with the two steps where her casemates were), so what stands on
+her forecastle asks `UD` for its deck and what stands abaft the break asks `MD`.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her 10.5 cm stand on two sorts of mounting (`dp105`, `dp105b`) and her
 middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), each pair one battery
@@ -2938,6 +2942,10 @@ untouched.
 - New Orleans is second (24 Dec 2026): `common.py` holds what every ship is put
   together with, `usn_cruiser.py` the American cruisers' guns, directors, radars and
   crane, `sheet.py` writes a ship's seats and surveyed arcs onto her datasheet.
+- **Bridges and upperworks in "ultra detail"** (24 Dec 2026, owner's asking, after the best models on
+  Sketchfab, looked at only): `fitout.py` hangs pipes, cables, hoses, lamps, lockers, seams, deck beams
+  and bridge instruments wherever a wall is bare and can be seen; a ship asks for it with `FIT`.
+  Every remade ship has it, and every later one must. README there.
 - The Iowa (24 Dec 2026) is the first battleship: `usn_battleship.py` holds the 16-inch turret, main
   battery director, towers and funnel caps her sisters share. A mounting on a turret's roof has
   `turret: 'No.3'` on the datasheet (`SHEET['on']`). `hullform.fair` smooths a plan's sections.

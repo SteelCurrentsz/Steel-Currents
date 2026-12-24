@@ -103,7 +103,7 @@ tennessee 17.0 19.7 c
 newmexico 18.5 18.2 c
 maryland 17.4 18.1 c
 pennsylvania 19.0 22.6 c
-nevada 18.7 19 c
+nevada 17.1 16.4 c
 texas 17.8 29.5 c
 desmoines 14.2 26.4 c
 baltimore 14.8 24.4 c

@@ -12,11 +12,38 @@ SIDES = {'z+': 0, 'z-': pi, 'x+': pi/2, 'x-': -pi/2}
 
 class P(ship.P):
     port_seg = 16; door_seg = 3                               # how round a scuttle is, and a door's corners
+    def __init__(s, *a, **k): super().__init__(*a, **k); s.rec = []
+
+    # every wall, deck and tub she is built with is noted where it stands, for her fitting out (fitout.py)
+    def note(s, kind, V, n, *more): w = [tuple(s.stack[-1] @ Vector(v)) for v in V]; s.rec.append((kind, w[:n], w[n:2*n], *more))
+
+    def prism(s, poly, y0, y1, mat=None, bottom=True, top=True):
+        super().prism(poly, y0, y1, mat, bottom, top); n = len(poly)
+        if n > 2: s.note('prism', s.ends(poly, y0, y1), n, mat or s.mat, top, bottom, None)
+
+    def ends(s, poly, y0, y1):
+        a = sum(p[0]*q[1]-q[0]*p[1] for p, q in zip(poly, poly[1:]+poly[:1])); poly = poly[::-1] if a > 0 else poly; f = lambda y, q: y(*q) if callable(y) else y
+        return [(x, f(y0, (x, z)), z) for x, z in poly]+[(x, f(y1, (x, z)), z) for x, z in poly]
+
+    def wall(s, pts, y0, y1, th=.05, mat=None, closed=False):
+        k = len(s.V); super().wall(pts, y0, y1, th, mat, closed); V = s.V[k:]; q = lambda j: [tuple(v) for v in V[j::4]]; s.rec.append(('wall', q(0), q(1), closed, q(3), q(2)))
+
+    def lathe(s, prof, x=0, y=0, z=0, ax='z', seg=32, mat=None, a0=0, a1=2*pi, r=None):
+        super().lathe(prof, x, y, z, ax, seg, mat, a0, a1, r)
+        if ax != 'y' or r is not None or (mat or s.mat) != 'grey' or abs(a1-a0-2*pi) > 1e-6: return
+        for (r0, u), (r1, v) in zip(prof, prof[1:]):
+            if min(r0, r1) > .7 and abs(r0-r1) < .02 and abs(u-v) > 1.0: R = max(r0, r1); c = [(x+R*math.cos(t), z+R*math.sin(t)) for t in [2*pi*i/24 for i in range(24)]]; s.note('tube', [(a, y+min(u, v), b) for a, b in c]+[(a, y+max(u, v), b) for a, b in c], 24)
+
     def port(s, x, y, z, side, r=.16):
         """A scuttle: its rim, standing off her plating, the glass well in, the rim's bolts."""
+        s.rec.append(('hole', tuple(s.stack[-1] @ Vector((x, y, z))), r+.14))
         with s.at(T(x, y, z) @ RY(SIDES[side] if isinstance(side, str) else side)):
             s.lathe([(r+.055, -.03), (r+.055, .025), (r+.042, .035), (r, .035), (r, .008)], seg=s.port_seg, mat='grey')
             s.lathe([(r, .009), (0, .009)], seg=s.port_seg, mat='glass')
+            if r < .13: return
+            a = [(-1+2*i/6)*1.15 for i in range(7)]; q = [((r+.075)*math.sin(t), (r+.075)*math.cos(t)) for t in a]; k = len(q)      # the rigol over it, and its cover's hinge and dogs
+            s.add([(u, v, .0) for u, v in q]+[(u*1.04, v*1.04-.012, .085) for u, v in q]+[(u*.955, v*.955, .0) for u, v in q]+[(u*1.0, v*1.0-.012, .085) for u, v in q], [f for i in range(k-1) for f in ((i, i+1, k+i+1, k+i), (3*k+i, 3*k+i+1, 2*k+i+1, 2*k+i), (k+i, k+i+1, 3*k+i+1, 3*k+i))]+[(0, k, 3*k, 2*k), (3*k-1, 4*k-1, 2*k-1, k-1)], 'grey')
+            for t in (2.2, -2.2): s.beam(((r+.02)*math.sin(t), (r+.02)*math.cos(t), .05), ((r+.085)*math.sin(t), (r+.085)*math.cos(t), .05), .03, .03, 'dark')
 
     def door(s, x, y, z, side, w=.72, h=1.65, mat='grey'):
         """A watertight door on a wall: its frame, its round-cornered leaf, hinges, dogs and the stiffening pressed in it. y its sill."""
@@ -27,6 +54,8 @@ class P(ship.P):
                 s.add(V, [(i+o, (i+1) % k+o, (i+1) % k+o+k, i+o+k) for o in (0, k) for i in range(k)]+[tuple(range(2*k, 3*k))], mat)
             leaf(.07, -.02, .045, .008); leaf(0, .03, .082, .014); leaf(-.1, .07, .096, .008)
             for k in (.16, .5, .84): s.cube(.13, .045, .035, w/2-.0, h*k, .092, 'dark')
+            s.cube(w+.2, .03, .12, 0, h+.13, .05, mat); s.cube(w*.9, .035, .16, 0, -.1, .06, mat)               # the drip strip over it, the step at its sill
+            for q in (-.3, .3): s.beam((w*q, h+.012, .08), (w*q, h-.07, .11), .022, .022, 'dark'); s.beam((w*q, -.012, .08), (w*q, .07, .11), .022, .022, 'dark')
             for k in (.2, .8): s.cube(.1, .06, .05, -w/2-.0, h*k, .08, mat); s.cube(.045, .11, .045, -w/2-.035, h*k, .075, 'dark')
             s.tube([(w*.22, h*.44, .09), (w*.22, h*.44, .135), (w*.22, h*.58, .135), (w*.22, h*.58, .09)], .011, 5, 'dark')
 

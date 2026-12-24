@@ -54,6 +54,7 @@ SEATS += [('aa1', 'Oerlikon_M', -17.8*FT, MD(17.8*FT, Z(177.3))+.03, Z(177.3), -
 SHEET = {'main': ['t406c3', 't406c3q'], 'sec': ['s38t'], 'names': ['No.1', 'No.2', 'No.3'], 'on': {'Bofors_T3': 'No.3'}, 'aa': [
     ('aa4', '40mm Bofors', 40, .24, 3600, 'quad', (-.26, 1.57), ['Her nineteen quads: nine a side, and one on No.3\'s roof, which goes round with it.']),
     ('aa1', '20mm Oerlikon', 20, .1, 1800, 'oer', None, ['Forty-nine single Oerlikons, from her eyes to her quarterdeck.'])]}
+FIT = dict(seed=61, dense=1.2, bridges=('Navigating_Bridge', 'Bridge', 'Tower', 'After_Control'))
 VIEWS = {'bow': ((92, 34, 196), (0, 8, 30), 32), 'quarter': ((-96, 38, -198), (0, 8, -28), 32), 'port': ((352, 22, 0), (0, 12, 0), 44), 'stbd': ((-352, 22, 0), (0, 12, 0), 44), 'top': ((0, 366, 0), (0, 0, .01), 43),
          'bridge': ((44, 34, 74), (0, 19, 16), 34), 'bridgeaft': ((-46, 40, -34), (0, 18, 6), 38), 'fcsl': ((26, 24, 134), (0, 8, 92), 40), 'waist': ((52, 26, -34), (0, 12, -10), 44), 'waist2': ((-50, 24, 34), (0, 12, 0), 44),
          'after': ((36, 30, -88), (0, 13, -42), 38), 'quarterdeck': ((-36, 34, -128), (0, 7, -86), 42), 'stern': ((28, 20, -166), (0, 6, -124), 38), 'under': ((46, -18, -162), (0, -5, -96), 34), 'mast': ((36, 44, 48), (0, 33, 4), 38),
@@ -324,6 +325,7 @@ def conning(out):
             x, z = w*FT*se(math.sin(a), .86), zc+l*FT*se(math.cos(a), .86); C.push(T(x, v0+1.55, z) @ RY(math.atan2(math.sin(a)/w, math.cos(a)/l))); C.box(.62, .22, .1, 0, 0, .02, .02, 'grey'); C.cube(.5, .1, .03, 0, 0, .075, 'black'); C.pop()
     v = y(97.7)
     for x, z, h, r in ((0, .1, 1.5, .2), (1.3, .5, .95, .15), (-1.3, .5, .95, .15), (1.2, -.7, .7, .13), (-1.2, -.7, .7, .13)): C.lathe([(r*1.7, 0), (r*1.7, .06), (r, .12), (r, h-.3), (r*1.3, h-.26), (r*1.3, h), (0, h+.02)], x, v, zc+z, 'y', 16, 'grey'); C.cube(r*1.3, .14, .03, x, v+h-.13, zc+z+r*1.29, 'glass')
+    bb.armour_dress(C, zc, [(q[0], q[1]*FT, q[2]*FT) for q in lv], (S1, S2, NB))
     C.box(.8, .1, .8, 0, v+.05, zc-1.3, .03, 'grey'); lines_on(C, [(8.0*FT*math.cos(t), zc+6.4*FT*math.sin(t)) for t in [2*pi*i/16 for i in range(17)]], v, h=.9, wires=2, every=1.5)
     zl = Z(88.9); C.lathe([(.9, 0), (.9, 1.0), (1.2, 1.55), (1.2, 1.62), (0, 1.62)], 0, PH, zl, 'y', 30, 'grey'); light36(C, 0, PH+1.62, zl, 0, .1)                    # the lamp behind it
 
