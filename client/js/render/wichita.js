@@ -22,7 +22,7 @@ const SHIP = krissShip({
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-60, 58], deck: 5.3, foot: -2.8, inset: 0.5, barbette: 4.0 },
+  armour: { citadel: [-60, 58], deck: 5.8, foot: -2.8, inset: 0.5, barbette: 4.0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

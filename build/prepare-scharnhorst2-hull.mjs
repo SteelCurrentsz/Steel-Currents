@@ -35,9 +35,7 @@ await prepare({
   paints: SATSUMA_PAINTS, deckPaints: ['wood'], paint, paintLines: [0, BOOT],
   deckFallback: 8, decimate: true, hullTris: 150000, mountTris: 8000, hullError: 0.004, amax: 2.0,
   weldHalves: true,
-  // Her rigging as the model draws it (beams a hand to half a metre across)
-  // comes off here; her stays are strung again as thin round wires by
-  // build/rig-ship.mjs (the owner's asking, 23 Dec 2026), in her hull data.
+  // No rigging at all (the owner's asking, 13 Dec 2026): every stay and aerial off her.
   noWires: {},
   // Her stays and shrouds are rods a hand across, some standing near upright.
   rigging: { faces: 64, across: 0.35, skin: 0.7, upright: true, flatBelow: 60 },
