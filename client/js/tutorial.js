@@ -8,6 +8,7 @@
 // mouse button) have no exact equivalent, and nobody should be stuck behind
 // a step they cannot do. The last step of every lesson pays its reward.
 
+import { whereIs } from './phonehud.js';
 import { awardScraps } from './premium.js';
 
 /** What finishing a lesson pays, in Steel Scraps. */
@@ -175,7 +176,7 @@ export const LESSONS = [
       },
       {
         text: 'Ring up speed (W) so she is not a sitting target, and wait to be hit.',
-        target: '#hud-left',
+        target: '.ship-plate',
         start: (b, m) => { m.hp = ownSnap(b)?.hp; },
         done: (b, m) => {
           const s = ownSnap(b);
@@ -603,7 +604,9 @@ export class TutorialCoach {
   }
 
   /** Put the arrow and the ring on an element, or take them away. */
-  point(el) {
+  point(at) {
+    // On a phone some of the keys are behind MORE.
+    const el = whereIs(at);
     const { ring, arrow } = this.el;
     const r = el && el.offsetParent !== null ? el.getBoundingClientRect() : null;
     if (!r || !(r.width > 0) || !(r.height > 0)) { ring.hidden = true; arrow.hidden = true; return; }

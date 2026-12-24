@@ -24,6 +24,7 @@ import { TouchControls, isTouchDevice } from './touch.js';
 import * as fullscreen from './fullscreen.js';
 import { Briefing, FLEET_MAX, BOMBER_MAX, ESCORT_MAX } from './briefing.js';
 import { LayoutMap } from './layout.js';
+import { phoneHud } from './phonehud.js';
 import { LoadoutPanel } from './loadouts.js';
 import { ScriptEditor } from './scripteditor.js';
 import { DeployMap } from './deploy.js';
@@ -3124,6 +3125,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
 // request, so it is built exactly as one would be -- and the coach lays its
 // card and its arrows over it. See tutorial.js.
 
+phoneHud();
 const coach = new TutorialCoach({
   getBattle: () => battle,
   net,

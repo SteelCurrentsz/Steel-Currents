@@ -3,6 +3,7 @@
 // here; what a captain works is her speed, her aircraft and her damage control,
 // and he lays her course off on the plot.
 
+import { portOut, showMore } from './phonehud.js';
 import { chartGrain } from './worldmap.js';
 import { SHIP_CLASSES, radarSet, sonarSet } from '../../shared/ships.js';
 import { MAP_HALF, islandRing, CHART_X, sightOf, radarWeatherOf } from '../../shared/world.js';
@@ -507,6 +508,7 @@ class HudBase {
     // The way home, in the corner from the first moment of the battle. Before
     // the battle is decided a press only asks again -- it is a small key in a
     // corner a thumb rests near -- and a second within a few seconds leaves.
+    portOut(false);
     this.el.port = $('btn-port');
     if (this.el.port) {
       const key = this.el.port;
@@ -1336,6 +1338,7 @@ class HudBase {
    */
   showPortKey(on) {
     this.portDone = !!on;
+    portOut(on);
     if (!this.el.port) return;
     this.el.port.hidden = false;
     if (on) {
@@ -1348,6 +1351,7 @@ class HudBase {
   /** Raise a panel, or lower the one that is up. */
   togglePanel(which) {
     this.panel = this.panel === which ? null : which;
+    if (this.panel) showMore(false);
     for (const [k, el] of Object.entries(this.keys || {})) {
       el.classList.toggle('on', k === this.panel);
     }

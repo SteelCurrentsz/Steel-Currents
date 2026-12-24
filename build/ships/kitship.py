@@ -11,7 +11,7 @@ SIDES = {'z+': 0, 'z-': pi, 'x+': pi/2, 'x-': -pi/2}
 
 
 class P(ship.P):
-    port_seg = 16
+    port_seg = 16; door_seg = 3                               # how round a scuttle is, and a door's corners
     def port(s, x, y, z, side, r=.16):
         """A scuttle: its rim, standing off her plating, the glass well in, the rim's bolts."""
         with s.at(T(x, y, z) @ RY(SIDES[side] if isinstance(side, str) else side)):
@@ -22,7 +22,7 @@ class P(ship.P):
         """A watertight door on a wall: its frame, its round-cornered leaf, hinges, dogs and the stiffening pressed in it. y its sill."""
         with s.at(T(x, y, z) @ RY(SIDES[side])):
             def leaf(r_, z0, z1, c):                      # its face, eased round its edge; nothing on its back, which is never seen
-                a = rrect(-w/2-r_, -r_, w/2+r_, h+r_, .15+r_, 3); k = len(a); cx, cy = 0, h/2; f = lambda q, d: (q[0]-d*(1 if q[0] > cx else -1), q[1]-d*(1 if q[1] > cy else -1))
+                a = rrect(-w/2-r_, -r_, w/2+r_, h+r_, .15+r_, s.door_seg); k = len(a); cx, cy = 0, h/2; f = lambda q, d: (q[0]-d*(1 if q[0] > cx else -1), q[1]-d*(1 if q[1] > cy else -1))
                 V = [(*q, z0) for q in a]+[(*q, z1-c) for q in a]+[(*f(q, c), z1) for q in a]
                 s.add(V, [(i+o, (i+1) % k+o, (i+1) % k+o+k, i+o+k) for o in (0, k) for i in range(k)]+[tuple(range(2*k, 3*k))], mat)
             leaf(.07, -.02, .045, .008); leaf(0, .03, .082, .014); leaf(-.1, .07, .096, .008)

@@ -65,7 +65,7 @@ export const LAMP_SEATS = {
   illustrious: [['sl_gb44',-10.88,21.62,32.38,-1,'Island, forward'],['sl_gb44',-15.68,19.49,5.07,-1,'Island, after']],
   implacable: [['sl_gb44',-11.38,12.28,38.73,-1,'Island, forward'],['sl_gb44',-14.22,23.94,23.43,-1,'Island, after']],
   indianapolis: [['sl_us36',6.38,11.6,31.35,1,'Bridge, port'],['sl_us36',-6.38,11.6,31.35,-1,'Bridge, starboard'],['sl_us12',1.28,25.71,22.2,1,'Amidships, port'],['sl_us12',-1.28,25.71,22.2,-1,'Amidships, starboard']],
-  iowa: [['sl_us36',2.47,17.64,23.16,1,'Bridge, port'],['sl_us36',-2.48,17.64,23.16,-1,'Bridge, starboard'],['sl_us12',2.77,20.53,-44.79,1,'After platform, port'],['sl_us12',-2.78,20.53,-44.79,-1,'After platform, starboard']],
+  iowa: [['sl_us36',6.71,16.73,-6.0,1,'Forward funnel, port'],['sl_us36',-6.71,16.73,-6.0,-1,'Forward funnel, starboard'],['sl_us36',3.54,22.06,-28.01,1,'After funnel, port'],['sl_us36',-3.54,22.06,-28.01,-1,'After funnel, starboard']],
   ironduke: [['sl_gb44',4.98,16.86,12.46,1,'Bridge, port'],['sl_gb44',-4.92,16.86,12.46,-1,'Bridge, starboard'],['sl_gb20',-0.43,13.41,-36.59,0,'After platform']],
   ise: [['sl_jpn110',6.12,23.63,25.39,1,'Bridge, port'],['sl_jpn110',-6.17,23.63,25.39,-1,'Bridge, starboard'],['sl_jpn110',5.07,19.51,3.49,1,'Amidships, port'],['sl_jpn110',-5.12,19.51,3.49,-1,'Amidships, starboard']],
   kgv: [['sl_modern',2.82,18.48,20.34,1,'Bridge, port'],['sl_modern',-2.88,18.48,20.34,-1,'Bridge, starboard'],['sl_gb44',10.48,14.65,-0.21,1,'Amidships, port'],['sl_gb44',-10.52,14.65,-0.21,-1,'Amidships, starboard']],

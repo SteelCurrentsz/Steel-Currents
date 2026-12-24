@@ -14,6 +14,7 @@ const GUNS = {
   aa2: { as: 'bofors', guns: 2, tris: 3600, barrelTris: 1800 },
   t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 },
   t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, t152c3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2300 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 }, m38t: { as: 'main', guns: 2, tris: 6500, barrelTris: 1700 }, m38r: { as: 'main', guns: 2, tris: 7600, barrelTris: 1700 },
+  t406c3: { as: 'main', guns: 3, tris: 16000, barrelTris: 6000 }, t406c3q: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 },
   t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
   aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
@@ -52,7 +53,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
       return PAINT[m] || 'grey';
     },
     // Made for the game, face by face: nothing of her is thinned or taken off.
-    decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, rigging: { y: 99 },
+    decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true, rigging: { y: 99 },
     kinds, ...more,
   });
 }
