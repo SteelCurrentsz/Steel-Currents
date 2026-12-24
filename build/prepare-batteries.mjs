@@ -5,6 +5,9 @@
 //   npm i --prefix <dir> meshoptimizer@1.3.0
 //   MESHOPT=<dir>/node_modules/meshoptimizer/index.js node build/prepare-batteries.mjs [id ...]
 //
+// and the tanks (build/tanks/), the same way: assets/models/tanks/<id>.glb, with
+// what the game must know of each beside it in <id>.json, -> <id>Tank.data.js.
+//
 // Each model is a handful of rigid pieces (what stands still, what trains, the
 // cradle, the gun) sharing one pair of pictures. Every piece keeps its own
 // faces; two coarser cuts of it follow them in the same index, drawn when the
@@ -30,6 +33,13 @@ const IDS = ['merville', 'longues', 'katyusha', 'oscarsborg', 'drum', 'todt', 't
 // How far each coarser cut may stand off the true faces, in metres.
 const CUTS = [0.012, 0.06];
 const COLOUR = 2048, SURFACE = 1024;
+// A tank is seen from nearer, and there are many of them.
+const TANK_CUTS = [0.004, 0.015, 0.06];
+const TANKS = ['sherman', 'tiger', 'chiha', 't34'];
+// How far a tank's surface picture stands off her plate from black to white, in metres.
+const RELIEF = 0.006;
+// How much brighter than its true colour her paint is printed (the game's film curve is dark).
+const LIFT = 2.3;
 
 function readGlb(file) {
   const d = fs.readFileSync(file);
@@ -83,7 +93,7 @@ function part(pos, idx, take) {
 const b64 = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.byteLength).toString('base64');
 
 /** One rigid piece, packed. */
-function pack(src, faces) {
+function pack(src, faces, errs = CUTS) {
   // Only the points these faces use.
   const map = new Map(), from = [];
   const idx = Uint32Array.from(faces, (v) => {
@@ -101,9 +111,14 @@ function pack(src, faces) {
     attr.set(uv.subarray(i * 2, i * 2 + 2), i * 5 + 3);
   }
   const cuts = [idx];
-  for (const err of CUTS) {
-    const [out] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.04, 0.04, 0.04, 0.2, 0.2],
-      null, 0, err / scale, ['Prune', 'Permissive']);
+  for (let err of errs) {
+    let out;
+    do {
+      [out] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.04, 0.04, 0.04, 0.2, 0.2],
+        null, 0, err / scale, ['Prune', 'Permissive']);
+      // Something small is not to go altogether: a track is made of small things.
+      err *= 0.7;
+    } while (out.length < 36 && idx.length >= 36);
     cuts.push(out);
   }
 
@@ -140,8 +155,10 @@ function pack(src, faces) {
   };
 }
 
-for (const id of process.argv.slice(2).length ? process.argv.slice(2) : IDS) {
-  const { j, view, array } = readGlb(path.join(ROOT, `assets/models/batteries/${id}.glb`));
+for (const id of process.argv.slice(2).length ? process.argv.slice(2) : [...IDS, ...TANKS]) {
+  const tank = TANKS.includes(id);
+  const from = `assets/models/${tank ? 'tanks' : 'batteries'}/${id}.glb`;
+  const { j, view, array } = readGlb(path.join(ROOT, from));
   const parent = {};
   j.nodes.forEach((n) => (n.children || []).forEach((c) => { parent[c] = n.name; }));
   const pieces = {}, seats = {};
@@ -161,7 +178,7 @@ for (const id of process.argv.slice(2).length ? process.argv.slice(2) : IDS) {
     };
     const idx = Uint32Array.from(array(g.indices));
     tris += idx.length / 3;
-    const put = (key, faces) => { pieces[key] = { at, in: parent[i] || null, ...pack(src, faces) }; };
+    const put = (key, faces) => { pieces[key] = { at, in: parent[i] || null, ...pack(src, faces, tank ? TANK_CUTS : CUTS) }; };
     if (/^drum_gun/.test(name)) {
       // Her barrel runs back; the buckler round her trunnions and the collar
       // it runs through stay where they are.
@@ -178,18 +195,27 @@ for (const id of process.argv.slice(2).length ? process.argv.slice(2) : IDS) {
     return sharp(view(im.bufferView)).resize(size, size, { kernel: 'lanczos3' }).webp({ quality, effort: 6 }).toBuffer();
   };
   const m = j.materials[0].pbrMetallicRoughness;
-  const colour = await picture(j.textures[m.baseColorTexture.index].source ?? 0, COLOUR, 84);
-  const surface = await picture(j.textures[m.metallicRoughnessTexture.index].source ?? 1, SURFACE, 78);
+  const colour = await picture(j.textures[m.baseColorTexture.index].source ?? 0, tank ? 3072 : COLOUR, 84);
+  const surface = await picture(j.textures[m.metallicRoughnessTexture.index].source ?? 1, tank ? 2048 : SURFACE, tank ? 84 : 78);
 
-  const out = path.join(ROOT, `client/js/render/${id}Battery.data.js`);
+  const out = path.join(ROOT, `client/js/render/${id}${tank ? 'Tank' : 'Battery'}.data.js`);
+  let extra = '';
+  if (tank) {
+    // Her ring, trunnions, gun and running gear; how big round each wheel is.
+    const t = JSON.parse(fs.readFileSync(path.join(ROOT, from.replace('.glb', '.json')), 'utf8'));
+    delete t.stage;
+    t.many = [...Object.keys(t.seats), ...t.track.links];
+    t.reach = Object.fromEntries(Object.keys(t.seats).map((k) => [k, pieces[k].hi[1]]));
+    extra = `export const TANK = ${JSON.stringify(t)};\nexport const RELIEF = ${RELIEF};\nexport const LIFT = ${LIFT};\n`;
+  }
   const uri = (b) => JSON.stringify(`data:image/webp;base64,${b.toString('base64')}`);
-  fs.writeFileSync(out, `// Generated by build/prepare-batteries.mjs from assets/models/batteries/${id}.glb
-// (modelled in Blender for this game, build/batteries/source/${id}.py).
+  fs.writeFileSync(out, `// Generated by build/prepare-batteries.mjs from ${from}
+// (modelled in Blender for this game, build/${tank ? 'tanks' : 'batteries'}/source/${id}.py).
 // Do not hand-edit -- regenerate instead.
 export const PIECES = ${JSON.stringify(pieces)};
 export const SEATS = ${JSON.stringify(seats)};
-export const CUTS = ${JSON.stringify([0, ...CUTS])};
-export const COLOUR = ${uri(colour)};
+export const CUTS = ${JSON.stringify([0, ...(tank ? TANK_CUTS : CUTS)])};
+${extra}export const COLOUR = ${uri(colour)};
 export const SURFACE = ${uri(surface)};
 `);
   console.log(id, tris, 'faces', Object.entries(pieces).map(([k, p]) => `${k} ${p.n.map((x) => x / 3).join('/')}`).join(', '),

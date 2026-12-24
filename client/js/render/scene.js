@@ -22,6 +22,7 @@ import { DepthCharges } from './depthcharge.js';
 import { AirMines } from './airmines.js';
 import { Flights } from './planes.js';
 import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
+import { Moorings } from './moorings.js';
 import { SmokeScreens } from './smokescreen.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
@@ -3564,6 +3565,8 @@ export class BattleScene {
     this.gunFlashes = new GunFlashes(this.scene);
     // And a burning aeroplane's fire, on her where she was hit.
     this.planeFires = new PlaneFires(this.scene);
+    // The lines of the ships lying at a harbour's quay.
+    this.moorings = new Moorings(this.scene, world);
     // And the heavy squadrons, which are nobody's carrier aircraft: their own
     // batch, their own models and their own spacing. See heavies.js.
     this.heavies = new Heavies(this.scene, 27);
@@ -3954,6 +3957,7 @@ export class BattleScene {
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,
         guns: built.guns,
+        roll: built.roll || null,
         fired: -1,
         tank: !!built.group.userData.tank,
         pending: !!built.pending,
@@ -4023,7 +4027,7 @@ export class BattleScene {
 
   removeBatteryView(id) {
     const v = this.batteryViews.get(id);
-    if (v) { this.scene.remove(v.group); this.batteryViews.delete(id); }
+    if (v) { this.scene.remove(v.group); v.roll?.dispose(); this.batteryViews.delete(id); }
   }
 
   resize(w, h) {

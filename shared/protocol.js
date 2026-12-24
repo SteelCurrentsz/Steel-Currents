@@ -405,8 +405,17 @@ export function shipSnapshot(ship, full, state = null) {
     }
   }
   // Alongside a harbour's quay, or on her way in to it: anybody can see a
-  // ship lying at a quay. 1 on her way in, 2 made fast.
-  if (ship.dock) s.dk = dockState(ship);
+  // ship lying at a quay. 1 on her way in, 2 made fast, 3 being breasted off,
+  // 4 being hove in, 5 standing out (see dockState).
+  if (ship.dock) {
+    s.dk = dockState(ship);
+    // Under way in harbour her engines and her helm are the harbour's, and
+    // her captain's own screen has to work them the same way: the speed she is
+    // being worked to, her screws against each other, and her wheel.
+    if (full && Number.isFinite(ship.dock.pace)) {
+      s.dp = [Math.round(ship.dock.pace * 100) / 100, Math.round((ship.dock.twist || 0) * 1e5) / 1e5, r3(ship.rudderCmd)];
+    }
+  }
   return s;
 }
 

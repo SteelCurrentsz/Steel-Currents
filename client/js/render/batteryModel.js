@@ -26,6 +26,11 @@ const FETCH = {
   todt: () => import('./todtBattery.data.js'),
   townsley: () => import('./townsleyBattery.data.js'),
   karl: () => import('./karlBattery.data.js'),
+  // The tanks (tankModel.js), out of build/tanks/ and packed the same way.
+  sherman: () => import('./shermanTank.data.js'),
+  tiger: () => import('./tigerTank.data.js'),
+  chiha: () => import('./chihaTank.data.js'),
+  t34: () => import('./t34Tank.data.js'),
 };
 
 const data = new Map();
@@ -128,7 +133,7 @@ const LIFT = 1.6;
  * bare its metal (blue): worn steel throws the sun back tight and bright,
  * weathered paint hardly at all.
  */
-function paint([colour, surface]) {
+function paint([colour, surface], relief = 0, lift = LIFT) {
   const by = GPU.level > 0 || currentQuality().floor === 0.9 ? 2 : 1;
   const mat = new THREE.MeshPhongMaterial({
     map: picture(colour, true, by),
@@ -138,8 +143,11 @@ function paint([colour, surface]) {
   });
   // The pictures are true colours; the game's film curve and flat sky light
   // draw them darker than they are, so they are printed up to match.
-  mat.color.setScalar(LIFT);
+  mat.color.setScalar(lift);
   mat.name = 'battery';
+  // How high each place stands (red, half of it the plate itself): cast
+  // steel's roughness, welds and rust pits, too fine to be faces.
+  const raised = relief && by === 1;
   mat.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader
       .replace('#include <specularmap_fragment>', `
@@ -149,8 +157,21 @@ function paint([colour, surface]) {
       .replace('#include <lights_phong_fragment>', `#include <lights_phong_fragment>
   material.specularShininess = exp2(1.0 + 7.0 * smoothness);
   material.specularColor = mix(vec3(1.0), diffuseColor.rgb * 1.6 + 0.2, worn.b);`);
+    if (raised) {
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `
+  {
+    vec2 du = dFdx(vSpecularMapUv), dv = dFdy(vSpecularMapUv);
+    float h0 = texture2D(specularMap, vSpecularMapUv).r;
+    vec2 dh = vec2(texture2D(specularMap, vSpecularMapUv + du).r - h0, texture2D(specularMap, vSpecularMapUv + dv).r - h0) * ${relief.toFixed(4)};
+    vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
+    vec3 r1 = cross(py, normal), r2 = cross(normal, px);
+    float det = dot(px, r1) * faceDirection;
+    vec3 lean = sign(det) * (dh.x * r1 + dh.y * r2);
+    normal = normalize(max(abs(det), 1e-9) * normal + lean);
+  }`);
+    }
   };
-  mat.customProgramCacheKey = () => 'battery';
+  mat.customProgramCacheKey = () => (raised ? 'battery-raised' : 'battery');
   return mat;
 }
 
@@ -161,9 +182,11 @@ const at = new THREE.Vector3(), eye = new THREE.Vector3(), scale = new THREE.Vec
 function choose(renderer, scene, camera, geo) {
   let k = 0;
   if (camera.isPerspectiveCamera) {
-    at.copy(geo.boundingSphere.center).applyMatrix4(this.matrixWorld);
+    // A batch by the whole of it: all its pieces are cut alike.
+    const ball = this.boundingSphere || geo.boundingSphere;
+    at.copy(ball.center).applyMatrix4(this.matrixWorld);
     eye.setFromMatrixPosition(camera.matrixWorld);
-    const d = Math.max(0.1, at.distanceTo(eye) - geo.boundingSphere.radius);
+    const d = Math.max(0.1, at.distanceTo(eye) - ball.radius);
     const px = renderer.domElement.height / (2 * Math.tan((camera.getEffectiveFOV() * Math.PI) / 360)) / d;
     const off = this.userData.off;
     while (k + 1 < off.length && off[k + 1] * px < PIXELS) k++;
@@ -171,7 +194,7 @@ function choose(renderer, scene, camera, geo) {
   geo.setDrawRange(...geo.userData.cuts[k]);
 }
 function shade(renderer, scene, camera, shadowCamera, geo) {
-  geo.setDrawRange(...geo.userData.cuts[1]);
+  geo.setDrawRange(...geo.userData.cuts[geo.userData.cuts.length - 2]);
 }
 
 const built = new Map();   // id -> { mat, geos }
@@ -185,10 +208,12 @@ const built = new Map();   // id -> { mat, geos }
  */
 export function batteryModel(id) {
   const m = data.get(id);
-  if (!built.has(id)) built.set(id, { mat: paint(pics.get(id)), geos: {} });
+  if (!built.has(id)) built.set(id, { mat: paint(pics.get(id), m.RELIEF || 0, m.LIFT), geos: {} });
   const own = built.get(id);
   const node = {}, roots = [];
   for (const [name, p] of Object.entries(m.PIECES)) {
+    // One there many times over is drawn in one go: see `many`.
+    if (m.TANK?.many.includes(name)) continue;
     const g = new THREE.Group();
     g.name = name;
     g.position.set(...p.at);
@@ -196,13 +221,23 @@ export function batteryModel(id) {
     node[name] = g;
   }
   for (const [name, p] of Object.entries(m.PIECES)) {
+    if (!node[name]) continue;
     if (p.in && node[p.in]) node[p.in].add(node[name]); else roots.push(node[name]);
   }
-  return { node, roots, seats: m.SEATS, copy: (name) => piece(m, own, name) };
+  return {
+    node, roots, seats: m.SEATS, tank: m.TANK, copy: (name) => piece(m, own, name),
+    many: (name, n) => {
+      const mesh = new THREE.InstancedMesh(own.geos[name] ||= unpack(m.PIECES[name]), own.mat, n);
+      return dress(mesh, m);
+    },
+  };
 }
 
 function piece(m, own, name) {
-  const mesh = new THREE.Mesh(own.geos[name] ||= unpack(m.PIECES[name]), own.mat);
+  return dress(new THREE.Mesh(own.geos[name] ||= unpack(m.PIECES[name]), own.mat), m);
+}
+
+function dress(mesh, m) {
   // Never folded into the welds that make one mesh of everything about it.
   mesh.userData.dynamic = true;
   mesh.userData.off = m.CUTS;
