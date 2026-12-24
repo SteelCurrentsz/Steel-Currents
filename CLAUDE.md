@@ -1461,13 +1461,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   beside them. Back To Port is in the tray till the battle is decided (`portOut`).
 - Check any new control at 844x390 and 667x331: nothing off the screen, nothing over anything else.
 
-## Lessons (24 Dec 2026, owner's asking: simpler tutorials, for thirteen-year-olds)
+## The tutorial (24 Dec 2026, owner's asking: every button in one tutorial, each used before the next, 50 Steel Scraps)
 
-- `client/js/tutorial.js`: every step is one thing to do in at most 20 plain words, never a step that only
-  talks; `text` is `{ touch, keys }` where a finger and a keyboard differ (a phone is never told of a key). A test holds it.
+- `client/js/tutorial.js`: one battle in nine parts, some ninety steps. A step names one button, says what it is for
+  (`why`) and what to do (`text`; `{ touch, keys }` where a finger and a keyboard differ), 20 plain words at most each, for a
+  thirteen-year-old; it goes on only when `done` sees he did it. `needs`/`redo` take him back when he has got out of
+  where a step is done; `only` passes over a button this device or ship has not got. Skip shows after a minute stuck.
+  **A new button in battle gets a step** (a test holds the main ones). A part he has reached is kept (`tutorial-all`).
+- The battle is a drill (`drill` on the request, `state.drill`): every ship but his own and the one he has the con of is quiet,
+  nobody can be lost (`drillMend`, `drillHurt` in sim.js) and it does not end. His other ships are an Essex (dive bombers
+  only: they have guns, brakes and a bomb), a Gato and a Burke, so one battle has every key.
+- Not taught, as they want a unit this battle has not got: soldiers, coast guns, heavies, gunships, jets' missiles and flares.
 - A captain's crews choose their own target and lay on it; ATTACK is how he chooses for them. The crosshair doesn't.
-- `fleet.time` must be one of `TIMES`. Lessons are fought as arcade battles, so the enemy is on the map at once.
-- After changing a control a lesson points at, play that lesson with real taps at 844x390 and 667x331.
+- `fleet.time` must be one of `TIMES`.
+- After changing a control it points at, play that part with real taps at 844x390 and 667x331
+  (`localStorage['steel-currents:tutorial-all'] = '{"part":3}'` starts at the fourth).
 
 ## Modding
 

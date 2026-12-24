@@ -238,6 +238,7 @@ export class LocalNet extends EventTarget {
           ar: !!msg.ar,
           arcade: !!msg.arcade,
           staged: !!msg.staged,
+          drill: !!msg.drill,
           seed: msg.seed,
           half: msg.half,
           lon: msg.lon,
@@ -292,6 +293,7 @@ export class LocalNet extends EventTarget {
       arcadeSpot: !!opts.as,
       arcadeRadar: !!opts.ar,
       staged: !!opts.staged,
+      drill: !!opts.drill,
       seed: Number.isFinite(opts.seed) ? (opts.seed >>> 0) : undefined,
       half: Number.isFinite(opts.half) ? opts.half : undefined,
       // Where on the earth this is being fought, which is what puts the real
