@@ -3370,7 +3370,9 @@ check('the Yukikaze carries the guns her model gives her in 1945, each on its se
   const [triples, singles] = cls.aa.guns;
   assert.equal(triples.mounts.length, 5, 'she carries five triple 25 mm');
   assert.equal(singles.mounts.length, 14, 'she carries fourteen single 25 mm');
-  assert.ok(singles.mounts.every((m) => m.guns === 1) && triples.mounts.every((m) => m.guns === 3));
+  assert.ok(singles.mounts.every((m) => m.guns === 1));
+  // The model draws the one before her bridge a twin, the rest triples.
+  assert.deepEqual(triples.mounts.map((m) => m.guns), [2, 3, 3, 3, 3]);
   // Her banks of tubes are on her centreline and train out on both beams.
   for (const bank of cls.torpedoes.mounts) {
     assert.equal(bank.x, 0, 'her tubes are not on her centreline');
@@ -6084,7 +6086,7 @@ check('the six destroyers off the owner\'s new models come in the yard with the 
   const light = (id) => C[id].aa.guns.flatMap((g) => g.mounts.map(() => g.caliber));
   assert.equal(light('evarts').filter((c) => c === 20).length, 9);
   assert.deepEqual(light('hclass'), [12.7, 12.7]);
-  assert.deepEqual(light('z1'), [37, 37, 20, 20, 20, 20, 20]);
+  assert.deepEqual(light('z1'), [20, 20, 20, 20, 20, 20, 20]);
   assert.deepEqual(light('z57'), [55, 37, 37, 30, 30, 30, 30]);
   // The escort's K-guns and racks, and the Z-57's throwers, where the models draw them.
   assert.equal(C.evarts.depthCharges.throwers.length, 8);
@@ -6189,10 +6191,10 @@ check('the HMS County is commissioned before the KMS Admiral Hipper, armed as he
   assert.equal(cls.secondary.role, 'dp');
   assert.deepEqual(cls.secondary.mounts.map((m) => m.guns), [2, 2, 2, 2]);
   // Her light battery as the model draws it: four octuple pom-poms, two
-  // quadruple 0.5 in and two single Oerlikons.
+  // twin 0.5 in and two single Oerlikons.
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns)).sort();
   assert.deepEqual(by(40), [8, 8, 8, 8]);
-  assert.deepEqual(by(13), [4, 4]);
+  assert.deepEqual(by(13), [2, 2]);
   assert.deepEqual(by(20), [1, 1]);
   // Her two quadruple banks of 21 in tubes, one a side, the model's own.
   assert.ok(cls.torpedoes, 'she has no torpedoes');
@@ -6278,7 +6280,8 @@ check('the USS Indianapolis is commissioned just before the RN Cesare Borgia, ar
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns));
   assert.deepEqual(by(40), [4, 4, 4, 4, 4, 4]);
   assert.equal(by(20).length, 19);
-  assert.ok(by(20).every((n) => n === 1));
+  // The model draws every one of her Oerlikons a twin.
+  assert.ok(by(20).every((n) => n === 2));
   assert.equal(cls.torpedoes, null);
   const built = buildIndianapolis();
   assert.equal(built.turrets.length, 3);
@@ -6848,11 +6851,11 @@ check('the HMS Ajax is commissioned after the USS Cleveland and the USS Brooklyn
   assert.equal(cls.secondary.role, 'dp');
   assert.deepEqual(cls.secondary.mounts.map((m) => m.guns), [2, 2, 2, 2]);
   // Her light battery as the model draws it: two quadruple pom-poms, a
-  // quadruple 0.5 in, four twin and two single Oerlikons.
+  // twin 0.5 in and four twin Oerlikons.
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns)).sort();
   assert.deepEqual(by(40), [4, 4]);
-  assert.deepEqual(by(13), [4]);
-  assert.deepEqual(by(20), [1, 1, 2, 2, 2, 2]);
+  assert.deepEqual(by(13), [2]);
+  assert.deepEqual(by(20), [2, 2, 2, 2]);
   // Her two quadruple banks of 21 in tubes, one a side, the model's own.
   assert.ok(cls.torpedoes, 'she has no torpedoes');
   assert.equal(cls.torpedoes.caliber, 533);
@@ -17997,7 +18000,7 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
     // And the ships whose models draw them no light guns, or no deck gun, as
     // nothing is drawn on a ship that her model has not got.
-    const fewer = { atlanta: 2, pensacola: 2, neworleans: 2, tenryu: 2, oyodo: 2, balao: 1 };
+    const fewer = { atlanta: 2, pensacola: 2, neworleans: 2, tenryu: 2, oyodo: 2, kitakami: 2, balao: 1 };
     assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);
@@ -20930,7 +20933,8 @@ check('a hole is only a hole, and she can be holed anywhere on her', () => {
       ['her side', cls.hull.beam * 0.5, 3, 0],
       ['her side under water', cls.hull.beam * 0.5, -3, -20],
       ['her deck', 0, 9, 10],
-      ['her upperworks', 0, 16, 0],
+      // Amidships on the Rodney is X turret's roof, which is no part of her hull.
+      ['her upperworks', 0, 16, id === 'rodney' ? -28 : 0],
     ];
     for (const [where, x, y, z] of places) {
       const was = plating.rims.at;
@@ -36977,13 +36981,13 @@ check('the Amagi is armed as she was designed and as her model arms her', () => 
   assert.equal(C.secondary.role, 'surface');
   assert.equal(C.secondary.mounts.length, 16);
   assert.ok(C.secondary.mounts.every((m) => m.guns === 1));
-  // Eight twin 100 mm dual-purpose, and her triple 25 mm.
+  // Eight twin 100 mm dual-purpose, and her 25 mm, drawn twins.
   const dp = C.aa.guns.find((g) => g.caliber === 100);
   assert.equal(dp.role, 'dp');
   assert.equal(dp.mounts.length, 8);
   assert.ok(dp.mounts.every((m) => m.guns === 2));
-  const triples = C.aa.guns.filter((g) => g.caliber === 25).flatMap((g) => g.mounts).filter((m) => m.guns === 3);
-  assert.ok(triples.length >= 16, `only ${triples.length} triple 25 mm`);
+  const twins = C.aa.guns.filter((g) => g.caliber === 25).flatMap((g) => g.mounts).filter((m) => m.guns === 2);
+  assert.ok(twins.length >= 16, `only ${twins.length} twin 25 mm`);
   assert.equal(C.torpedoes, null);
 });
 

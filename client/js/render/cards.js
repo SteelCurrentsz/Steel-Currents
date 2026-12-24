@@ -44,7 +44,8 @@ export function cutCards(list, P) {
       });
     }
     return cardGeo.map((geo, i) => {
-      const m = new THREE.Mesh(geo, cardMats[i]);
+      // Each ship her own copy: a hole torn in one ship's rail is not her sister's.
+      const m = new THREE.Mesh(geo.clone(), cardMats[i]);
       m.name = 'cards';
       g.add(m);
       return m;

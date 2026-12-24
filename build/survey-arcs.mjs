@@ -61,7 +61,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.js';
-import { fileMesh } from './file-mesh.mjs';
+import { rayTree } from './ray-tree.mjs';
 import { buildShip, loadShips } from '../client/js/render/ships.js';
 import { SHIP_CLASSES } from '../shared/ships.js';
 import { lightMounts, torpedoClear, gunLimits } from '../shared/sim.js';
@@ -140,34 +140,9 @@ function surveyAll() {
   for (const c of g.userData.catapults || []) {
     if (c.plane) c.plane.traverse((o) => { if (o.isMesh) planes.add(o); });
   }
-  // Her plating filed in blocks, so a ray asks only the ones it passes.
-  for (const o of allMeshes.splice(0)) {
-    if (owner.get(o)) { allMeshes.push(o); continue; }
-    for (const m of fileMesh(o)) {
-      if (planes.has(o)) planes.add(m);
-      if (barrel.has(o)) barrel.add(m);
-      allMeshes.push(m);
-    }
-  }
-  const sphereOf = new Map();
-  for (const o of allMeshes) {
-    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-    sphereOf.set(o, o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld));
-  }
-
-  const rc = new THREE.Raycaster();
-  const hits = [];
-  /** Does a ray from `o` along `dir` meet any of `list` inside `far`? */
-  function strikes(list, o, dir, far) {
-    rc.set(o, dir);
-    rc.far = far;
-    for (const t of list) {
-      hits.length = 0;
-      t.raycast(rc, hits);
-      if (hits.length) return true;
-    }
-    return false;
-  }
+  // All of her in one tree, as she stands: what moves in a survey is only the
+  // mounting asked about, and its own steel is never in its way.
+  const tree = rayTree(allMeshes);
 
   function survey(e) {
     const K = KINDS[e.kind];
@@ -176,16 +151,10 @@ function surveyAll() {
     const rest = m.rotation.y;
     const restEl = node === m ? 0 : -node.rotation.x;
     const muzzles = m.userData.muzzles || [V(0, 0, 1)];
-    const reach = Math.max(...muzzles.map((q) => q.length())) + 2;
-    const at = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld);
     // Nor a light gun that rides on its roof (`ride`; see kgv.js), which goes
     // round with it and is never where its barrels are.
     const rides = (o) => { const w = owner.get(o); return !!(w && w.userData.ride && w.userData.ride.turret === m); };
-    const targets = allMeshes.filter((o) => owner.get(o) !== m && !barrel.has(o) && !planes.has(o) && !rides(o));
-    const near = targets.filter((o) => {
-      const s = sphereOf.get(o);
-      return s.center.distanceTo(at) < s.radius + reach + 1;
-    });
+    const skip = Uint8Array.from(allMeshes, (o) => (owner.get(o) === m || barrel.has(o) || planes.has(o) || rides(o) ? 1 : 0));
     const E = e.kind === 'torp' ? [0] : ladder(e.stops.min, e.stops.max, K.steps);
     const lay = (b, el) => {
       m.rotation.y = b;
@@ -219,7 +188,7 @@ function surveyAll() {
           dir.copy(tip).sub(from);
           const len = dir.length();
           dir.normalize();
-          if (strikes(near, from, dir, len)) return false;
+          if (tree.meets(from, dir, len, skip)) return false;
         }
       }
       return true;
@@ -236,7 +205,7 @@ function surveyAll() {
         let n = 0;
         for (const s of [0, K.beside, -K.beside]) {
           o.copy(tip).addScaledVector(side, s);
-          if (strikes(targets, o, dir, K.far) && ++n >= 2) return false;
+          if (tree.meets(o, dir, K.far, skip) && ++n >= 2) return false;
         }
       }
       return true;

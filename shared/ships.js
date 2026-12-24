@@ -847,10 +847,10 @@ export const SHIP_CLASSES = {
           mounts: [
             { x: 3.711, z: 24.998, angle: 1.1, arc: 1.92, rest: 0, guns: 1, my: 7.54 },
             { x: -3.705, z: 25.258, angle: -1.1, arc: 1.92, rest: 0, guns: 1, my: 7.53 },
-            { x: 4.725, z: -14.01, angle: 1.57, arc: 1.83, rest: Math.PI / 2, guns: 1, my: 3.66 },
+            { x: 4.595, z: -14.01, angle: 1.57, arc: 1.83, rest: Math.PI / 2, guns: 1, my: 3.66 },
             { x: -4.478, z: -14.009, angle: -1.57, arc: 1.83, rest: -Math.PI / 2, guns: 1, my: 3.67 },
             { x: 4.428, z: -16.776, angle: 1.57, arc: 1.83, rest: Math.PI / 2, guns: 1, my: 3.56 },
-            { x: -4.708, z: -16.778, angle: -1.57, arc: 1.83, rest: -Math.PI / 2, guns: 1, my: 3.56 },
+            { x: -4.578, z: -16.778, angle: -1.57, arc: 1.83, rest: -Math.PI / 2, guns: 1, my: 3.56 },
           ] },
       ],
     },
@@ -6797,7 +6797,7 @@ export const SHIP_CLASSES = {
           mask: [[-0.38, -2.85]] },
         { id: 1, x: 12.253, z: -19.635, angle: -2.74, arc: 3.1, rest: 0, tubes: 3,
           mask: [[2.85, 0.38]], my: 5.734,
-          launch: { eject: 12, stagger: 0.35, lanes: [-0.67,0.01,0.68], lie: 0.64, muzzle: 4.14, height: 5.734 } },
+          launch: { eject: 12, stagger: 0.35, lanes: [-0.67,0.01,0.68], lie: 0.64, muzzle: 4.14, height: 5.25 } },
       ],
       // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'g7a',
@@ -7157,7 +7157,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -2, 25]], length: 251, beam: 36, draft: 9.3, superstructure: 1.45 },
+      funnels: [[0, -4.6, 24.7]], length: 251, beam: 36, draft: 9.3, superstructure: 1.45 },
     hp: 78400,
     // Thirty knots on her trials, out of three shafts; a broad hull that
     // rolled little and turned well for her size -- until her rudders jammed.
@@ -7389,7 +7389,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -2, 25]], length: 251, beam: 36, draft: 9.3, superstructure: 1.45 },
+      funnels: [[0, -4.6, 24.7]], length: 251, beam: 36, draft: 9.3, superstructure: 1.45 },
     hp: 78400,
     // Thirty knots on her trials, out of three shafts; a broad hull that
     // rolled little and turned well for her size -- until her rudders jammed.
@@ -9370,7 +9370,7 @@ export const SHIP_CLASSES = {
       // Two five-inch guns of one bore, each its own row.
       secondary: null,
       tertiary: [
-        { caliber: 127, label: '5"/51', barrels: 8, rounds: 1840 },
+        { caliber: 127, label: '5"/51', barrels: 12, rounds: 2760 },
         { caliber: 127, label: '5"/25', barrels: 8, rounds: 3200 },
         { caliber: 20, label: '20mm', barrels: 12, rounds: 28800 },
       ],
@@ -9677,7 +9677,7 @@ export const SHIP_CLASSES = {
       // Two five-inch guns of one bore, each its own row.
       secondary: null,
       tertiary: [
-        { caliber: 127, label: '5"/51', barrels: 8, rounds: 1840 },
+        { caliber: 127, label: '5"/51', barrels: 10, rounds: 2300 },
         { caliber: 127, label: '5"/25', barrels: 8, rounds: 3200 },
         { caliber: 40, label: '40mm', barrels: 16, rounds: 19200 },
         { caliber: 20, label: '20mm', barrels: 8, rounds: 19200 },
@@ -18741,7 +18741,7 @@ export const SHIP_CLASSES = {
       secondary: { caliber: 127, label: '5"', barrels: 8, rounds: 2400 },
       tertiary: [
         { caliber: 40, label: '40mm', barrels: 16, rounds: 19200 },
-        { caliber: 20, label: '20mm', barrels: 30, rounds: 72000 },
+        { caliber: 20, label: '20mm', barrels: 31, rounds: 74400 },
       ],
     },
   },

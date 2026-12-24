@@ -1236,6 +1236,9 @@ function* fasten(work) {
   let n = 0;
   const base = As.map((A) => { const o = n; n += A.nv - A.v0; return o; });
   if (!n) return 0;
+  // Which corners are her insides': a scrap of plating is tied to plating before a bulkhead.
+  const inner = new Uint8Array(n);
+  [...work.keys()].forEach((part, i) => { if (part.key === 'in') inner.fill(1, base[i], i + 1 < As.length ? base[i + 1] : n); });
   const X = new Float64Array(n * 3), R = new Float64Array(n * 3);
   As.forEach((A, i) => { X.set(A.attrs.find((q) => q.name === 'position').add, base[i] * 3); R.set(A.rest, base[i] * 3); });
   const J = new Int32Array(n), W = new Int32Array(n);
@@ -1306,7 +1309,7 @@ function* fasten(work) {
       left.push(k);
       if (!fa && !fb) continue;
       if (fa) { const h = a; a = b; b = h; }
-      const r = find(J, a), d = apart(a, b), had = best.get(r);
+      const r = find(J, a), d = apart(a, b) + (inner[b] && !inner[a] ? 0.5 : 0), had = best.get(r);
       if (!had || d < had[0]) best.set(r, [d, a, b]);
     }
     if (!best.size) break;
