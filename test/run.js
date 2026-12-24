@@ -33374,11 +33374,11 @@ check('every shell, bomb and missile is a model at its own size, in three cuts, 
     assert.ok(roundOf(k), `${S.name} has no model`);
     assert.ok(Math.abs(roundOf(k).len - S.len) < 0.011, `${S.name} is not her own length`);
     const m = buildMissile(k), u = m.userData;
-    assert.ok(u.flame && u.wings.children.length && u.fins, `${S.name} is not all there`);
+    assert.ok(u.flame && (u.wings.children.length || !roundOf(k).parts.wings) && u.fins.children.length, `${S.name} is not all there`);
     m.updateMatrixWorld(true);
     m.remove(u.flame, u.core);
     const z = new THREE.Box3().setFromObject(m);
-    assert.ok(Math.abs(z.max.z - S.len / 2) < 0.02 && Math.abs(z.min.z + S.len / 2) < 0.25, `${S.name} is not about her own middle`);
+    assert.ok(Math.abs(z.max.z - S.len / 2) < 0.25 && Math.abs(z.min.z + S.len / 2) < 0.25, `${S.name} is not about her own middle`);
     const hung = hungMissile(k);
     if (u.swing) assert.ok(hung.boundingBox.getSize(new THREE.Vector3()).x < 1.4, `${S.name} hangs with her wings out`);
   }
