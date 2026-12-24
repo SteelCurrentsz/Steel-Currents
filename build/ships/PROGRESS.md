@@ -16,6 +16,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Baltimore (24 Dec 2026)
 - [x] Atlanta (24 Dec 2026)
 - [x] Fargo (24 Dec 2026)
+- [x] Iowa (24 Dec 2026)
 
 ## To do: War Thunder (37 left of 43)
 
@@ -57,7 +58,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] Wasp
 - [ ] Yukikaze
 
-## To do: World of Warships (23)
+## To do: World of Warships (22 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -67,7 +68,6 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] G3
 - [ ] Großer Kurfürst
 - [ ] Hannover
-- [ ] Iowa
 - [ ] Leviathan
 - [ ] Louisiana
 - [ ] Mogami

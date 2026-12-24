@@ -30,10 +30,10 @@ import { sealBottom } from './seal-bottom.mjs';
 import { montanaReshape } from './montana-reshape.mjs';
 import { BROAD, LOA, SUPER, BARBETTE3, montanaZ, montanaMount } from '../shared/montanaLines.js';
 import { writeFileSync } from 'node:fs';
-import { SHIP_CLASSES } from '../shared/ships.js';
+import { MONTANA_GUNS } from '../shared/montanaGuns.js';
 
 const I = iowaConfig();
-const IOWA = SHIP_CLASSES.iowa;
+const IOWA = MONTANA_GUNS;
 
 // ---- her mountings' seats, on the Iowa -----------------------------------------
 const pieces = (name) => IOWA.aa.guns.filter((g) => g.piece === name).flatMap((g) => g.mounts);

@@ -55,8 +55,8 @@ def main():
 
 def gun(spec, d):
     mod, k = spec.split(':'); fn = importlib.import_module(mod).KINDS[k][0]; b, g = P('b'), P('g'); print(k, fn(b, g)); turn_out(b); turn_out(g); m = materials()
-    print('faces', place(b, m), place(g, m)); f = P('floor'); f.add([(-60, 0, -60), (60, 0, -60), (60, 0, 60), (-60, 0, 60)], [(3, 2, 1, 0)], 'deck'); place(f, m); scene()
-    look(d, k, {'a': ((6.5, 4.5, 8), (0, 1.4, .4), 30), 'b': ((-6.5, 5, -7.5), (0, 1.4, 0), 30), 'c': ((9.5, 1.8, .5), (0, 1.5, .5), 32)})
+    print('faces', place(b, m), place(g, m)); f = P('floor'); f.add([(-60, 0, -60), (60, 0, -60), (60, 0, 60), (-60, 0, 60)], [(3, 2, 1, 0)], 'deck'); place(f, m); scene(); s = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0     # stand back for a big one
+    look(d, k, {'a': ((6.5*s, 4.5*s, 8*s), (0, 1.4, .4*s), 30), 'b': ((-6.5*s, 5*s, -7.5*s), (0, 1.4, 0), 30), 'c': ((9.5*s, 1.8*s, .5*s), (0, 1.5, .5*s), 32)})
 
 
 def scene(bottom=False):

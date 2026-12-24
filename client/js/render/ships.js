@@ -145,11 +145,8 @@ const SCULPTED = {
   cleveland: () => import('./cleveland.js').then((m) => { KRISS.cleveland = m.buildCleveland; }),
   sboat: () => import('./sboat.js').then((m) => { KRISS.sboat = m.buildSboat; }),
   surcouf: () => import('./surcouf.js').then((m) => { KRISS.surcouf = m.buildSurcouf; }),
-  // The Iowa, off the owner's model of her sister the Missouri (see
-  // iowaModel.js); iowa.js, her hull lofted through her lines, is what she
-  // was drawn as before.
   iowa: () => import('./iowaModel.js').then((m) => { KRISS.iowa = m.buildIowaModel; }),
-  // The Montana, the Iowa's model lengthened and broadened to her (see
+  // The Montana, the old Iowa's model lengthened and broadened to her (see
   // montanaModel.js).
   montana: () => import('./montanaModel.js').then((m) => { KRISS.montana = m.buildMontanaModel; }),
   trento: () => import('./trento.js').then((m) => { KRISS.trento = m.buildTrento; }),

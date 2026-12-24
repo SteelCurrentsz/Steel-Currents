@@ -1491,10 +1491,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
     goes into the sea
   - her own white water meets her waterline, and none is made where the sea
     has fallen away from her
-  - nothing on the Iowa stands out over her side
   - the Hornet's runway is flat from end to end, with her B-25s ranged on it
     aft
-  - the Iowa superfires off her deck, not off a barbette
   - the Iowa's, the Montana's, the Maine's and the Midway's bottoms are one
     skin joined to their sides: no plate's edge left open across them, no step
     in their keels
@@ -2727,18 +2725,11 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa (remastered Dec 2026) is KojfDiscord's WoWs Missouri, the only
-Iowa-class model in the repo (`prepare-iowa-hull.mjs`): thinned to ~5 cm only,
-none of the model's pictures used (they carry her sister's "63"), its decal on
-Turret I's roof dropped, gratings as cards. Turrets turn on their barbettes
-(`pivots`; Turret II's ring measured, I and III matched to his gunhouse; his
-box takes in his back's hoods and his roof Bofors' barrels, which stayed put
-when he trained; `hide=mounts` in `build/yard.html` shows what is left) with
-barrels cut free, the model's own (`lathe`, which turned barrels round afresh, is no longer used on any ship, at the owner's asking); the 5"/38s
-likewise. She wears a Tillman-coloured dazzle (`build/iowa-camo.mjs`, edges cut
-by `cutPlanes`) and is lifted to Tillman's lightness (`lift: 0.12`, a number is
-taken as her paint's mean). Her catapults and Kingfishers are `seaplaneFits.js`'s.
-The Montana (`montana`, Dec 2026) is the Iowa's model made bigger by
+The Iowa is the game's own model (`build/ships/iowa.py`); her old one lives on only in
+the Montana below, until she is drawn afresh too: her guns are frozen in
+`shared/montanaGuns.js`, and that file, `iowa-config.mjs`, `iowa-camo.mjs`,
+`montana-reshape.mjs` and the old Missouri `.glb` go with her.
+The Montana (`montana`, Dec 2026) is the old Iowa's model made bigger by
 `build/prepare-montana-hull.mjs` (the Iowa's description is in
 `build/iowa-config.mjs`; `build/montana-reshape.mjs` does the work): 121.2 ft
 beam for 108.2 (`BROAD`), and 10.4 m longer, all of it between her after
@@ -2898,3 +2889,6 @@ untouched.
 - New Orleans is second (24 Dec 2026): `common.py` holds what every ship is put
   together with, `usn_cruiser.py` the American cruisers' guns, directors, radars and
   crane, `sheet.py` writes a ship's seats and surveyed arcs onto her datasheet.
+- The Iowa (24 Dec 2026) is the first battleship: `usn_battleship.py` holds the 16-inch turret, main
+  battery director, towers and funnel caps her sisters share. A mounting on a turret's roof has
+  `turret: 'No.3'` on the datasheet (`SHEET['on']`). `hullform.fair` smooths a plan's sections.

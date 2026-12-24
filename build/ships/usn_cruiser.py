@@ -585,9 +585,9 @@ def stern_crane(p, x, y, z, yaw=0.0, H=9.3, L=8.0, side=1):
                 for sx in xs: p.beam(tuple(P0+Vector((sx, 0, 0))), tuple(P1+Vector((sx, 0, 0))), .13, .05, 'grey')
                 for i in range(2*n): e, f_ = P0+(P1-P0)*(i/(2*n)), P0+(P1-P0)*((i+1)/(2*n)); s0 = xs[0] if i % 2 else xs[-1]; s1 = xs[-1] if i % 2 else xs[0]; p.rod(tuple(e+Vector((s0, 0, 0))), tuple(f_+Vector((s1, 0, 0))), .024, 4, 'grey')
         X = (-.42, .42)
-        holed((.05, .4), (1.55, H), 1.0, 1.0, X, .27, 7); holed((1.3, H+.02), (1.55+L, H+.95), 1.02, .55, X, .24, 7)
+        holed((.05, .4), (1.55, H), 1.0, 1.0, X, .27, 7); holed((1.3, H+.02), (1.55+L, H+.95), 1.02, .55, (-.38, .38), .24, 7)
         # its head and heel, the sheaves, the stay out to the bracket behind it
-        for q in X: p.side([(.9, H-.5), (1.2, H+.62), (2.0, H+.66), (2.1, H-.45)], .05, q, mat='grey')
+        for q in (-.446, .446): p.side([(.9, H-.5), (1.2, H+.62), (2.0, H+.66), (2.1, H-.45)], .05, q, mat='grey')
         for q in (-.2, .2): p.cyl(.3, .1, q, H+.72, 1.35, 'x', 20, .02, 'dark'); p.cyl(.24, .09, q, H+1.0, 1.55+L, 'x', 18, .02, 'dark'); p.rod((q, H+1.0, 1.35), (q, 3.1, -1.75), .016, 4, 'rail'); p.rod((q, H+1.02, 1.4), (q, H+1.24, 1.5+L), .014, 4, 'rail')
         for q in X: p.beam((q, .45, -.5), (q, 3.0, -1.75), .1, .16, 'grey'); p.beam((q, .42, .4), (q, 3.0, -1.75), .08, .12, 'grey') if False else p.beam((q, 1.3, .1), (q, 3.0, -1.75), .07, .1, 'grey')
         for t in (.25, .5, .75, 1): p.rod((X[0], lerp(.45, 3.0, t), lerp(-.5, -1.75, t)), (X[1], lerp(.45, 3.0, t), lerp(-.5, -1.75, t)), .03, 5, 'grey')
