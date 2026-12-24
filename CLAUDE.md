@@ -1134,6 +1134,24 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/launchshot.html?ship=&kind=&t=` and `build/hatchshot.html` (static
   server on :8765) lay a launch's moments side by side.
 
+## Shells, bombs and missiles made in Blender (24 Dec 2026, owner's asking)
+
+- `build/ordnance/` (README there: how to run it, what is measured, what is worked out)
+  makes 75 rounds in five groups, `render/ordnance{Shell,Ww2,Us,Fr,Ru}.data.js`, drawn by
+  `render/ordnanceKit.js`. Anti-aircraft shells are as they were (owner's asking); rockets,
+  torpedoes and pods are not of it either.
+- A round's geometry holds its three cuts one after another (`userData.cuts`); the draw range is
+  set as it is drawn (`cutBySight`), so whatever draws one must call that, or weld one cut alone
+  (`weld` in planes.js does). `meshOf(geo, mat)` and `paintFor(geo, mat)` do the right thing for a round or
+  for anything else.
+- A group's pictures are opened when its paint is first asked for, into textures that stay (copies of
+  the paint get them too), half size on the light presets.
+- Which bomb a type drops is `BOMBS` in `render/bombModel.js`; `fitBomb` lays it where her model's
+  stood, so **bombs must be in before an aeroplane is unpacked** (`loadOrdnance(['ww2'])` in her loader).
+- Shells are drawn by navy and by piercing or high explosive (`shellRound` in ordnance.js), a batch each,
+  their stripe in the ammunition's colour. A new missile needs a model under its wire letter (a test).
+- `build/ordshot.html?group=ww2` or `?ids=t,h&same=1&cut=1` (static server on :8765) photographs them.
+
 ## Missiles hung on aeroplanes (22 Dec 2026, owner's asking)
 
 - `shared/airstores.js` (`AIR_STORES`): where every missile, bomb, rocket pod
@@ -1523,6 +1541,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   same without that work: "a ship's funnels are on her datasheet..." (the Bismarck's) and "a hit crumples her own
   plating..." (0.024 m2 left hanging by a second torpedo on the Fletcher).
 - `npm run build` finds `*.data.js` only in `client/js/render`: shared data takes another name (`shared/gunshapes.js`).
+- 24 Dec 2026, suite after the shells, bombs and missiles: two fail that are not listed above, both the same without
+  that work: "a ship's funnels are on her datasheet..." (the Bismarck's) and "a hit crumples her own plating..." (the new
+  Fletcher, 0.024 m2 left in the air). "a dive bomber whose target goes in under her..." fails or passes by which checks ran before it.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -2576,10 +2597,8 @@ for her 5"/38s and AA. Turrets, gun mounts, tubs, the plates under them and scre
 new seats so they stay round. Her own dazzle (`dazzle()` in
 `iowa-camo.mjs`). Her guns are the Iowa's (16"/50, 5"/38 and AA) moved to her
 seats, plus No.3.
-Every bomb an aeroplane hangs or drops (all but the atomic bomb) is the
-owner's aerial bomb model (`assets/models/AerialBomb-balanced-compressed.glb`),
-cut off its display stand by `build/prepare-bomb.mjs` into
-`render/bombModel.data.js` and fitted by `render/bombModel.js`.
+Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
+Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 

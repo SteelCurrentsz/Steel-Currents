@@ -11,7 +11,8 @@
 // hinomaru above and below and on her sides, yellow inboard leading edges.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, texturedMaterial, atlasTexture } from './sculptKit.js';
-import { fitBombTo } from './bombModel.js';
+import { bombOf, fitBomb } from './bombModel.js';
+import { loadOrdnance, meshOf } from './ordnanceKit.js';
 
 // Fetched by loadSuisei() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
@@ -21,7 +22,7 @@ export let SUISEI = null;
 let loading = null;
 
 export function loadSuisei() {
-  loading ||= import('./suiseiModel.data.js').then((m) => {
+  loading ||= Promise.all([import('./suiseiModel.data.js'), loadOrdnance(['ww2'])]).then(([m]) => {
     PIECES = m.SUISEI_PIECES;
     ATLAS = m.SUISEI_ATLAS;
     TEXTURE = m.SUISEI_TEXTURE;
@@ -62,7 +63,7 @@ export function suiseiGeometries() {
   const raw = {};
   for (const [k, b64] of Object.entries(PIECES)) raw[k] = decodePiece(b64);
   // Her bomb is the game's bomb (see bombModel.js), where hers hung.
-  raw.store = fitBombTo(raw.store);
+  raw.store = fitBomb(raw.store, bombOf('suisei'));
   // Drawn whole (on a deck), her inner panels carry their brakes; flown, the
   // brakes are parts of their own (see planes.js's suiseiFlightModel).
   raw.deckInL = weldPieces(raw.wingInL, raw.brakeL);
@@ -123,7 +124,7 @@ export function suiseiModel(opts = {}) {
       h.add(rest);
       const turn = new THREE.Group();
       rest.add(turn);
-      const m = new THREE.Mesh(geos[name], mat);
+      const m = meshOf(geos[name], mat);
       m.name = name;
       turn.add(m);
       p.add(h);

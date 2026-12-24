@@ -11,6 +11,7 @@
 // panel the colour the alloy came out of the mill, and polished. The model's
 // own textures carry her panel lines and her markings, and the material puts
 // the shine back on them.
+import { bombMesh } from './bombModel.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
 
@@ -123,10 +124,10 @@ export function b29Model(arcs = []) {
   // The weapon, on the crutch it hangs from in the bay.
   const cr = new THREE.Group();
   cr.position.fromArray(B29.bomb.at);
-  cr.add(new THREE.Mesh(g.bomb, M.bomb));
+  cr.add(bombMesh('fatman'));
   p.add(cr);
   p.userData.rack = [cr];
-  p.userData.bomb = { geo: g.bomb, mat: M.bomb, len: B29.bomb.len, r: B29.bomb.r };
+  p.userData.bomb = { len: B29.bomb.len, r: B29.bomb.r };
   // Her guns, on their mountings. Each set of barrels is drawn pointing
   // forward in a ring turned round to point it aft, the way the model has
   // them stowed; and upside down in a ring that is turned over, so that the

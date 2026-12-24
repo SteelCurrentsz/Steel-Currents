@@ -37,7 +37,7 @@ try {
   const views = (JSON.parse(q.get('eyes') || 'null') || (walk ? (JSON.parse(q.get('walkz') || 'null')
     || [[walk.start[2], 0], [walk.start[2], Math.PI], [(walk.z0 + walk.z1) / 2 - 2, 0], [walk.z0 + 2, 0]])
     .map((v) => at(...v)) : null) || [[1, 0.3, 0.6], [0, -1, 0.001], [-1, 0.2, 0]]);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   // ?section=x: everything on the near side of that plane cut away, looked at
   // from the side -- her inside in profile.
   if (q.get('section') !== null) { renderer.localClippingEnabled = true; renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), +q.get('section'))]; }
@@ -49,7 +49,8 @@ try {
   g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(g);
   const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
-  views.forEach((v, i) => {
+  // Twice: a bomb's picture is fetched when it is first drawn.
+  const draw = () => views.forEach((v, i) => {
     const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 70), W / H, 0.03, 6000);
     if (walk || q.get('eyes')) {
       cam.rotation.order = 'YXZ';
@@ -64,6 +65,7 @@ try {
     renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H);
     renderer.render(scene, cam);
   });
+  draw(); await new Promise((r) => setTimeout(r, 1500)); draw();
   window.__done = true;
 } catch (e) { window.__err = String(e && e.stack || e); window.__done = true; }
 </script></body></html>

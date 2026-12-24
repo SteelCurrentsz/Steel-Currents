@@ -15,7 +15,8 @@
 // her keel. Both in Trägergruppe 186's 72 and 73 greens over 65 blue.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, paintedMaterial, LW } from './sculptKit.js';
-import { fitBombTo } from './bombModel.js';
+import { bombOf, fitBomb } from './bombModel.js';
+import { loadOrdnance, meshOf } from './ordnanceKit.js';
 
 // Her sculpt is half a megabyte, and nothing on the title screen flies her, so
 // it is fetched by loadJu87() -- which loadShips (ships.js) waits on before a
@@ -26,7 +27,7 @@ export let JU87 = null;
 let loading = null;
 
 export function loadJu87() {
-  loading ||= import('./ju87Model.data.js').then((m) => {
+  loading ||= Promise.all([import('./ju87Model.data.js'), loadOrdnance(['ww2'])]).then(([m]) => {
     PIECES = m.JU87_PIECES;
     JU87 = m.JU87_META;
   }, (e) => { loading = null; throw e; });
@@ -71,7 +72,7 @@ export function ju87Geometries(variant = 'c') {
     RAW = {};
     for (const [k, b64] of Object.entries(PIECES)) RAW[k] = decodePiece(b64);
     // The C's bombs are the game's bomb (see bombModel.js), where hers hung.
-    for (const k of ['store', 'bombL', 'bombR']) RAW[k] = fitBombTo(RAW[k]);
+    for (const k of ['store', 'bombL', 'bombR']) RAW[k] = fitBomb(RAW[k], bombOf('ju87', k !== 'store'));
   }
   const g = { ...RAW };
   // Drawn whole (on a deck), her outer panels carry their brake bars; flown,
@@ -189,7 +190,7 @@ function foldable(p, geo, mat, spec, side) {
   hinge.position.copy(at);
   const swing = new THREE.Group();
   hinge.add(swing);
-  const m = new THREE.Mesh(geo, mat);
+  const m = meshOf(geo, mat);
   m.position.copy(at).negate();
   swing.add(m);
   p.add(hinge);
@@ -222,7 +223,7 @@ export function ju87Model(opts = {}) {
     h.add(rest);
     const turn = new THREE.Group();
     rest.add(turn);
-    const m = new THREE.Mesh(geo, mat);
+    const m = meshOf(geo, mat);
     m.name = name;
     turn.add(m);
     p.add(h);

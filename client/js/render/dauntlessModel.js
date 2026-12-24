@@ -9,7 +9,8 @@
 // the Hellcat she flies with (see hellcatModel.js).
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, paintedMaterial, texturedMaterial, atlasTexture, USN } from './sculptKit.js';
-import { fitBombTo } from './bombModel.js';
+import { bombOf, fitBomb } from './bombModel.js';
+import { loadOrdnance, meshOf } from './ordnanceKit.js';
 
 // Fetched by loadDauntless() -- which loadShips (ships.js) waits on before a
 // battle or the shipyard can want her -- and not imported with the game.
@@ -20,7 +21,7 @@ export let DAUNTLESS = null;
 let loading = null;
 
 export function loadDauntless() {
-  loading ||= import('./dauntlessModel.data.js').then((m) => {
+  loading ||= Promise.all([import('./dauntlessModel.data.js'), loadOrdnance(['ww2'])]).then(([m]) => {
     PIECES = m.DAUNTLESS_PIECES;
     DAUNTLESS = m.DAUNTLESS_META;
     ATLAS = m.DAUNTLESS_ATLAS || null;
@@ -65,7 +66,7 @@ export function dauntlessGeometries() {
   const raw = {};
   for (const [k, b64] of Object.entries(PIECES)) raw[k] = decodePiece(b64);
   // Her bombs are the game's bomb (see bombModel.js), where hers hung.
-  for (const k of ['store', 'bombL', 'bombR']) raw[k] = fitBombTo(raw[k]);
+  for (const k of ['store', 'bombL', 'bombR']) raw[k] = fitBomb(raw[k], bombOf('dauntless', k !== 'store'));
   GEOS = { ...raw };
   // The sculpt's racks and lugs came as pieces of their own; her model has
   // them built into her wings and her belly already.
@@ -181,7 +182,7 @@ export function dauntlessModel(opts = {}) {
     h.add(rest);
     const turn = new THREE.Group();
     rest.add(turn);
-    const m = new THREE.Mesh(geos[name], mat);
+    const m = meshOf(geos[name], mat);
     m.name = name;
     turn.add(m);
     p.add(h);

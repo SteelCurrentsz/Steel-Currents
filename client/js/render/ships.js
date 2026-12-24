@@ -2,6 +2,7 @@
 // a Fletcher really is a third the length of an Iowa and the turrets sit where
 // the simulation says they do.
 
+import { loadOrdnance } from './ordnanceKit.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { buildInterior, bySection, insideOf } from './interior.js';
@@ -58,7 +59,7 @@ const SCULPTED = {
   // are too -- and they come first, ahead of the ships, when everything is
   // fetched behind the title screen.
   planes: () => Promise.all([loadZero(), loadSuisei(), loadKitPlanes(), loadBf109(), loadJu87(),
-    loadHellcat(), loadCorsair(), loadVal(), loadDauntless(), loadDevastator(), loadB29(), loadB52(), loadHeavies()]),
+    loadHellcat(), loadCorsair(), loadVal(), loadDauntless(), loadDevastator(), loadB29(), loadB52(), loadHeavies(), loadOrdnance()]),
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
   scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.

@@ -1,7 +1,8 @@
 // What hangs under the modern aeroplanes: missiles, bombs, rocket pods and
 // torpedoes, on the stations shared/airstores.js gives them.
 //
-// Each kind of store is one welded, painted geometry, drawn as one instanced
+// The missiles and bombs are ordnanceKit.js's; pods, tubes and torpedoes are built
+// here. Each kind of store is one welded geometry, drawn as one instanced
 // batch for every aeroplane in the sky, so a sky full of loaded Hornets is a
 // dozen draw calls. A round is left out as soon as the wire says it has gone,
 // and the missile in the air starts from that very station.
@@ -9,10 +10,11 @@ import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
 import { stationsOf } from '../../../shared/airstores.js';
 import { MISSILE_CODE } from '../../../shared/sim.js';
-import { MISSILE_SHAPES, buildMissile } from './missiles.js';
+import { MISSILE_SHAPES, hungMissile } from './missiles.js';
+import { meshOf, paintFor, cutBySight, roundJoined } from './ordnanceKit.js';
 
 const TUBES = new Set(['vikhr', 'ataka', 'iglav']);
-const GREY = [0.30, 0.31, 0.32], DARK = [0.03, 0.03, 0.035], OLIVE = [0.10, 0.115, 0.07], YELLOW = [0.6, 0.4, 0.05];
+const GREY = [0.30, 0.31, 0.32], DARK = [0.03, 0.03, 0.035], OLIVE = [0.10, 0.115, 0.07];
 
 let MAT = null;
 const material = () => {
@@ -56,15 +58,14 @@ const fins = (n, r, span, chord, z, a0 = Math.PI / 4) => Array.from({ length: n 
 });
 
 const GEO = new Map();
+const NOTHING = new THREE.BufferGeometry();
 /** A store's geometry about its own middle, nose +z. `gone` is what is left of a tube with its round away. */
 function geometryOf(kind) {
   let g = GEO.get(kind);
   if (g) return g;
   if (kind === 'pylon') g = weld([[new THREE.BoxGeometry(1, 1, 1), GREY]]);
-  else if (kind === 'bomb') {
-    g = weld([[lathe([[-1.1, 0.05], [-0.9, 0.09], [-0.45, 0.137], [0.35, 0.137], [0.75, 0.1], [1.0, 0.045], [1.1, 0]]), OLIVE],
-      [lathe([[0.62, 0.119], [0.66, 0.117], [0.7, 0.112]]), YELLOW], ...fins(4, 0.05, 0.2, 0.34, -0.88).map((f) => [f, OLIVE])]);
-  } else if (kind === 'pod') {
+  else if (kind === 'bomb' || kind === 'fab') g = roundJoined(kind === 'fab' ? 'fab250' : 'mk82');
+  else if (kind === 'pod') {
     g = weld([[lathe([[-1.35, 0], [-1.35, 0.11], [-1.0, 0.2], [1.1, 0.2], [1.22, 0.18], [1.22, 0]]), GREY],
       ...Array.from({ length: 13 }, (_, i) => {
         const c = new THREE.CircleGeometry(0.036, 8), a = (i * Math.PI) / 4;
@@ -81,16 +82,10 @@ function geometryOf(kind) {
     g = weld([[lathe([[-l, r * 0.8], [-l, r], [l, r], [l, r * 0.8]]), OLIVE],
       [lathe([[l - 0.03, r * 0.92], [l - 0.03, 0]]), kind.endsWith('*') ? DARK : [0.42, 0.40, 0.33]], [lathe([[-l + 0.03, 0], [-l + 0.03, r * 0.92]]), DARK]]);
   } else {
-    const m = buildMissile(MISSILE_CODE[kind] || 'h', { flame: false });
-    const { booster, wings, swing } = m.userData;
     // No booster under a wing, and swing wings lie along its belly.
-    if (booster) m.remove(booster);
-    if (swing) { wings.children[0].rotation.y = 1.5; wings.children[1].rotation.y = -1.5; }
-    m.updateMatrixWorld(true);
-    const list = [];
-    m.traverse((o) => { if (o.isMesh) list.push([o.geometry, o.material.color.toArray(), o.matrixWorld]); });
-    g = weld(list);
+    g = hungMissile(MISSILE_CODE[kind]);
   }
+  if (!g) return NOTHING;      // its model is not in yet
   GEO.set(kind, g);
   return g;
 }
@@ -116,7 +111,7 @@ export function planOf(type, load, standoff = null) {
       // Two ships' Kamovs call different missiles their anti-ship load.
       const kind = standoff && k0 === 'kh35' ? standoff : k0;
       const n = (count[kind] = (count[kind] ?? -1) + 1);
-      out.push({ kind, n, x, y, z, at: new THREE.Matrix4().makeTranslation(x, y, z) });
+      out.push({ kind, ...(kind === 'bomb' && RUSSIAN.has(type) ? { as: 'fab' } : {}), n, x, y, z, at: new THREE.Matrix4().makeTranslation(x, y, z) });
       if (!top) continue;
       const foot = y + thick(kind) * 0.8;
       if (top - foot > 0.02) {
@@ -137,12 +132,16 @@ export function planOf(type, load, standoff = null) {
 /** How far out a helicopter's side is where her arm leaves it. */
 const ARMS = { ka27: 0.85 };
 
+/** Those that carry the FAB-250 where the rest carry the Mk 82. */
+const RUSSIAN = new Set(['su33', 'mig29k', 'su25', 'ka27', 'ka52']);
+const drawn = (s) => s.as || s.kind;
+
 /** What is drawn at a station: the round, what is left of its tube, or nothing. */
 function shown(s, fired, dropped) {
   if (s.n < 0) return 'pylon';
   if (s.kind === 'pod') return 'pod';
   const gone = s.kind === 'bomb' || s.kind === 'fish' ? dropped : s.n < ((fired && fired[s.kind]) || 0);
-  if (!gone) return s.kind;
+  if (!gone) return drawn(s);
   return TUBES.has(s.kind) ? `${s.kind}*` : null;
 }
 
@@ -158,7 +157,8 @@ export class HungStores {
   batch(kind) {
     let b = this.batches[kind];
     if (!b) {
-      const mesh = new THREE.InstancedMesh(geometryOf(kind), material(), this.max);
+      const mesh = new THREE.InstancedMesh(geometryOf(kind), paintFor(geometryOf(kind), material()), this.max);
+      if (geometryOf(kind).userData.cuts) cutBySight(mesh);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.count = 0;
@@ -206,7 +206,7 @@ export function dressStores(p, type, load, standoff = null) {
   const g = new THREE.Group(), away = g.userData.away = [];
   g.userData.load = `${load}:${standoff}`;
   for (const s of plan) {
-    const m = new THREE.Mesh(geometryOf(s.kind), material());
+    const m = meshOf(geometryOf(drawn(s)), material());
     m.matrixAutoUpdate = false;
     m.matrix.copy(s.at);
     // Under a panel that folds, it folds with her wing.
