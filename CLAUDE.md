@@ -2701,3 +2701,6 @@ untouched.
 - Her throwers' and racks' places decide the anti-submarine fight (a pattern
   laid too short is never slipped, or never hits): try moves with the check
   "her own anti-submarine officer attacks".
+- New Orleans is second (24 Dec 2026): `common.py` holds what every ship is put
+  together with, `usn_cruiser.py` the American cruisers' guns, directors, radars and
+  crane, `sheet.py` writes a ship's seats and surveyed arcs onto her datasheet.

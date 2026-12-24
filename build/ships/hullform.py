@@ -119,6 +119,59 @@ class Form:
         p.add(V, out, mat)
 
 
+class Broken(Form):
+    """A hull with a break: her sections go up to her upper deck all along, and are plated up
+    to it only forward of frame `brk`; abaft it her side stops at her main deck.
+    main(f): her main deck's edge, ft over her base line. camber: metres a metre of half-breadth."""
+    def __init__(s, *a, main, brk, camber=.026, **k):
+        super().__init__(*a, **k); s.md = table(main); s.brk = brk; s.camber = camber; s.zb = s.z(brk)
+        s.main_y = table([((s.f0-f)*s.space, s.y(h)) for f, h in reversed(main)]); s.upper_y = s.sheer
+
+    def sheer_at(s, z): return s.upper_y(z) if z >= s.zb-1e-6 else s.main_y(z)
+    def edge(s, z, main=None): y = s.main_y(z) if (main if main is not None else z < s.zb-1e-6) else s.upper_y(z); return s.half(z, y)
+
+    def deck(s, x, z, main=None):
+        m = main if main is not None else z < s.zb-1e-6
+        w = s.edge(z, m) or .01; return (s.main_y(z) if m else s.upper_y(z))+s.camber*w*max(0, 1-(x/w)**2)
+
+    def shell(s, p, stations, sternin, rows=26, up=8, across=12, cut=()):
+        a1 = s.ends(1)[0][0]; W = [('f', q) for q in stations]+[('s', q) for q in sternin]
+        fade = lambda q: max(0, 1-(q-a1)/26)**1.5
+        def F(c, t):
+            (a, _), (e, _) = s.ends(t)
+            if c[0] == 's': return e-c[1]
+            q = c[1]; e1 = s.ends(1)[1][0]; w = max(0, 1-(s.last-q)/18) if s.last-q < 18 else 0
+            return q+(a-a1)*fade(q)+(e-e1)*w*w*(3-2*w)
+        def tm(c):                                          # the level of her main deck in a column
+            f = c[1] if c[0] == 'f' else s.ends(.8)[1][0]-c[1]; k = s.foot(f); return (s.md(f)-k)/(s.d(max(f, a1))-k)
+        V, G = [], []; m = rows+1; fw = [i for i, c in enumerate(W) if c[0] == 'f' and c[1] <= s.brk+1e-6]; idx = {}
+        def put(sg, i, j, t):
+            c = W[i]; f = F(c, t); (a, _), _e = s.ends(t); k = s.foot(f); h = k+t*(s.d(max(f, a1))-k); f = max(f, a)
+            idx[sg, i, j] = len(V); V.append((sg*s.b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
+        for sg in (1, -1):
+            for i, c in enumerate(W):
+                T = tm(c)
+                for j in range(m): put(sg, i, j, T*(j/rows)**1.4)
+                if i in fw:
+                    for j in range(1, up+1): put(sg, i, rows+j, T+(1-T)*j/up)
+            for i in range(len(W)-1):
+                for j in range(rows+(up if i+1 in fw else 0)):
+                    q = (idx[sg, i, j], idx[sg, i+1, j], idx[sg, i+1, j+1], idx[sg, i, j+1]); G.append(q if sg > 0 else q[::-1])
+        for j in range(rows+up): G.append((idx[1, 0, j], idx[1, 0, j+1], idx[-1, 0, j+1], idx[-1, 0, j]))
+        for i in range(len(W)-1): G.append((idx[1, i, 0], idx[-1, i, 0], idx[-1, i+1, 0], idx[1, i+1, 0]))
+        s.add(p, V, G, 'hull')
+        def deck_(top, mat_of, sub=across):
+            D_, w = [], sub+1; B = {}
+            for x, y, z in top:
+                for j in range(w): u = -1+2*j/sub; D_.append((x*u, y+s.camber*x*(1-u*u), z))
+            for i in range(len(top)-1):
+                g = B.setdefault(mat_of((top[i][2]+top[i+1][2])/2), [])
+                for j in range(sub): g.append((i*w+j, i*w+j+1, (i+1)*w+j+1, (i+1)*w+j))
+            for mt, g in B.items(): s.add(p, D_, g, mt)
+        s.top = [V[idx[1, i, rows+up]] for i in fw]; s.low = [V[idx[1, i, rows]] for i in range(len(W)) if W[i][0] == 's' or W[i][1] >= s.brk-1e-6]
+        return s.top, s.low, deck_
+
+
 NUM = {'4': [((0, 1), (0, .42)), ((0, .42), (1, .42)), ((.72, 1), (.72, 0))], '5': [((1, 1), (0, 1)), ((0, 1), (0, .55)), ((0, .55), (1, .55)), ((1, .55), (1, 0)), ((1, 0), (0, 0))],
        '0': [((0, 0), (0, 1)), ((0, 1), (1, 1)), ((1, 1), (1, 0)), ((1, 0), (0, 0))], '1': [((.5, 0), (.5, 1))], '2': [((0, 1), (1, 1)), ((1, 1), (1, .5)), ((1, .5), (0, .5)), ((0, .5), (0, 0)), ((0, 0), (1, 0))],
        '3': [((0, 1), (1, 1)), ((1, 1), (1, 0)), ((1, 0), (0, 0)), ((.2, .5), (1, .5))], '6': [((1, 1), (0, 1)), ((0, 1), (0, 0)), ((0, 0), (1, 0)), ((1, 0), (1, .52)), ((1, .52), (0, .52))],
