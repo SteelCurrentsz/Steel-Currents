@@ -91,7 +91,7 @@ kirov 13.5 45 c
 sovremenny 13.0 20.5 c
 tillman 15.2 45.4 c
 oregon 16.2 47.5 c
-louisiana 15.8 42.3 c
+louisiana 15.2 40.7 c
 maine 17.3 22 c
 montana 15.2 33.3 c
 iowa 14.4 27 c
@@ -111,7 +111,7 @@ wichita 14.8 23.7 c
 neworleans 15.1 29.5 c
 pensacola 16.4 36 c
 alaska 14.2 25 c
-puertorico 14.0 30 c
+puertorico 15.2 28.6 c
 cleveland 13.8 28.6 c
 fargo 14.5 18.42 c
 rodney 24.2 -17.8 c

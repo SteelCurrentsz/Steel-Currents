@@ -222,20 +222,22 @@
 </section>
 
 <!-- ============================ TUTORIAL ============================ -->
-<!-- One button for each part of the game. Each puts the captain into a small
-     battle set up to teach it, with a card that says what to do and an arrow
-     on the control that does it. See tutorial.js. -->
+<!-- One battle that goes through every button in the game, one at a time, with
+     a card that says what it is for and an arrow on it. See tutorial.js. -->
 <section id="screen-tutorial" class="screen panel-screen">
   <div class="panel">
     <header class="panel-head">
       <h2>Tutorial</h2>
-      <p>Short lessons, about a minute or two each. Just follow the arrows! Finish one for <b id="tut-reward">20</b> Steel Scraps.</p>
+      <p>Learn every button, one at a time, in one easy battle. Nobody can sink you! <b id="tut-reward"></b></p>
     </header>
     <div class="panel-body">
-      <div class="premium-cats tut-lessons" id="tut-lessons"></div>
+      <ol class="tut-parts" id="tut-parts"></ol>
+      <p class="tut-note">Stop whenever you like. You carry on from the part you reached.</p>
     </div>
     <footer class="panel-foot">
       <button class="btn ghost" data-action="back">Back</button>
+      <button class="btn ghost" id="tut-again" type="button" hidden>Start again</button>
+      <button class="btn" id="tut-go" type="button">Start</button>
     </footer>
   </div>
 </section>
@@ -740,9 +742,6 @@
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oHGQz" target="_blank" rel="noopener">US Super Battleship Rhodeisland</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o6Ant" target="_blank" rel="noopener">US Battleship Louisiana</a>"
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oHGQC" target="_blank" rel="noopener">US Super Battleship Oregon</a>"

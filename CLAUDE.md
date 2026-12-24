@@ -1461,13 +1461,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   beside them. Back To Port is in the tray till the battle is decided (`portOut`).
 - Check any new control at 844x390 and 667x331: nothing off the screen, nothing over anything else.
 
-## Lessons (24 Dec 2026, owner's asking: simpler tutorials, for thirteen-year-olds)
+## The tutorial (24 Dec 2026, owner's asking: every button in one tutorial, each used before the next, 50 Steel Scraps)
 
-- `client/js/tutorial.js`: every step is one thing to do in at most 20 plain words, never a step that only
-  talks; `text` is `{ touch, keys }` where a finger and a keyboard differ (a phone is never told of a key). A test holds it.
+- `client/js/tutorial.js`: one battle in nine parts, some ninety steps. A step names one button, says what it is for
+  (`why`) and what to do (`text`; `{ touch, keys }` where a finger and a keyboard differ), 20 plain words at most each, for a
+  thirteen-year-old; it goes on only when `done` sees he did it. `needs`/`redo` take him back when he has got out of
+  where a step is done; `only` passes over a button this device or ship has not got. Skip shows after a minute stuck.
+  **A new button in battle gets a step** (a test holds the main ones). A part he has reached is kept (`tutorial-all`).
+- The battle is a drill (`drill` on the request, `state.drill`): every ship but his own and the one he has the con of is quiet,
+  nobody can be lost (`drillMend`, `drillHurt` in sim.js) and it does not end. His other ships are an Essex (dive bombers
+  only: they have guns, brakes and a bomb), a Gato and a Burke, so one battle has every key.
+- Not taught, as they want a unit this battle has not got: soldiers, coast guns, heavies, gunships, jets' missiles and flares.
 - A captain's crews choose their own target and lay on it; ATTACK is how he chooses for them. The crosshair doesn't.
-- `fleet.time` must be one of `TIMES`. Lessons are fought as arcade battles, so the enemy is on the map at once.
-- After changing a control a lesson points at, play that lesson with real taps at 844x390 and 667x331.
+- `fleet.time` must be one of `TIMES`.
+- After changing a control it points at, play that part with real taps at 844x390 and 667x331
+  (`localStorage['steel-currents:tutorial-all'] = '{"part":3}'` starts at the fourth).
 
 ## Modding
 
@@ -1670,7 +1678,7 @@ before picking, and take only your own side's:
   Martín).
   Session B's done (each marked DONOTREDO): all of its list.
 - Session B also takes the rest of its nations' Sketchfab ships (claimed
-  9 Dec 2026): Louisiana, Oregon, Alaska, Brooklyn, Indianapolis, North
+  9 Dec 2026): Oregon, Alaska, Brooklyn, Indianapolis, North
   Carolina, Tillman, Ticonderoga, Hornet, Burke, Higgins, Liberty, Salem,
   Scheer, Hagen, Slava, Sovremenny, Kuznetsov, Guangzhou, Ford, Nimitz.
   The rest of Session A's nations' (Mogami, Suzuya, Yodo, Takao, Mutsu,
@@ -1684,8 +1692,7 @@ before picking, and take only your own side's:
   mounting the runs of other pieces in more boxes (rafts on a turret's roof).
   A light gun her datasheet has that the model doesn't draw takes `copy:
   true` (krissShip stands a copy of the model's own on her deck).
-  Done (DONOTREDO): Louisiana, Oregon, Alaska (the Puerto Rico rebuilt off
-  the Alaska's new guns; she borrows them at build time), Indianapolis, North
+  Done (DONOTREDO): Oregon, Alaska, Indianapolis, North
   Carolina (her 1945 Bofors and Oerlikons are the Alaska's, planted), Liberty (steel decks; her Oerlikons
   are the KGV's, borrowed, as a test asks for them), Brooklyn (her 5"/25s are
   the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
@@ -2787,11 +2794,18 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa and the Montana are the game's own models (`build/ships/iowa.py`, `montana.py`).
+The Iowa, the Montana, the Louisiana and the Puerto Rico are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
 Oerlikons, which it leaves out, as the Iowas had theirs.
+The Louisiana (`louisiana.py`) is her sister BB-71 as the end of the 1940s might have finished
+her: it loads its own copy of `montana.py` and puts what is hers over it (twin turrets and
+their barbettes, shielded 3-inch twins for the quads, the closed bridge, Mk 56 directors, the
+later radars, a tripod mainmast), so a change to the Montana's hull or decks is hers as well.
+The Puerto Rico (`puertorico.py`) is the General Board's preliminary design CA2-D of January 1940,
+the twelve 12-inch cruiser drawn before the Alaskas: 263.8 m by 31.9, bigger than the Alaska whose
+hull she had before; she no longer takes any gun of the Alaska's.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

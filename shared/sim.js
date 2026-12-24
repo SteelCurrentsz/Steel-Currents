@@ -2197,7 +2197,7 @@ function scrape(state, a, b, ca, cb, pa, pb, vrel, out) {
  * section, and she floods through it.
  */
 export function cutHer(state, ship, at, by = 0, why = 'ram') {
-  if (!ship.alive || ship.cut || ship.broke != null) return false;
+  if (!ship.alive || ship.cut || ship.broke != null || state.drill) return false;
   if (shipClass(ship).monster) return false;
   const cls = shipClass(ship);
   at = Math.round(clamp(at, -0.82, 0.82) * 1000) / 1000;
@@ -10098,6 +10098,7 @@ export function magazineFire(state, ship, where, owner, bore = 0) {
 }
 
 export function detonate(state, ship, where, owner, { force = false, bore = 0 } = {}) {
+  if (state.drill) return;
   const cls = shipClass(ship);
   if (cls.monster) return;
   const c = ship.sections[where];
@@ -23750,6 +23751,8 @@ function lastHand(ship) {
 
 export function startSinking(state, ship, kind, by = 0) {
   if (!ship.alive || ship.sinking) return;
+  // Nobody is lost at a drill.
+  if (state.drill) { drillMend(ship); return; }
   // She dies of her hurts and nothing else (see monsterHurt).
   if (shipClass(ship).monster) return;
   const cls = shipClass(ship);
@@ -23791,6 +23794,7 @@ export function startSinking(state, ship, kind, by = 0) {
  * she is a girder across the sea with nothing under the middle of it.
  */
 export function breakHer(state, ship, at, why) {
+  if (state.drill) return;
   if (shipClass(ship).monster) return;
   // A ship that has already had a piece cut off her has parted once, at the
   // cut: only standing on end breaks what is left of her.
@@ -24226,6 +24230,7 @@ export function breakStation(ship) {
  */
 export function founder(state, ship, kind) {
   if (!ship.alive) return;
+  if (state.drill) { drillMend(ship); return; }
   ship.alive = false;
   ship.speed = 0;
   const S = ship.sinking;
@@ -25751,7 +25756,41 @@ export function torpedoVisible(state, tp, team) {
 // in action because the clock ran out. It is a fleet action: it ends when one
 // fleet is on the bottom.
 
+// A drill: the tutorial's battle (see client/js/tutorial.js). Shot and shell
+// do what they always do, but no ship is lost and so the battle does not end
+// under a captain who is still finding the buttons.
+
+/** Pumped dry, fires out, and her plating made good to a sound ship's. */
+export function drillMend(ship) {
+  for (const s of SECTIONS) {
+    const c = ship.sections[s.k];
+    c.hp = c.max;
+    c.fire = 0; c.burnt = 0; c.deep = 0; c.smoulder = 0;
+    c.water = 0; c.wP = 0; c.wS = 0; c.wZ = null; c.wet = false;
+    c.holeP = 0; c.holeS = 0; c.inflow = 0; c.making = 0; c.holes = []; c.rents = []; c.deck = []; c.posArea = 0; c.rent0 = 0;
+  }
+  if (ship.cells) ship.cells.fill(0);
+  if (ship.bhd) ship.bhd.fill(0);
+  ship.sinking = null;
+  ship.dcStage = 0; ship.pumping = 0;
+  ship.hp = hullIntegrity(ship);
+  ship.fires = burningCount(ship);
+  ship.flooding = floodedCount(ship);
+}
+
+/** Set her alight and let a little of the sea in, for her captain to deal with. */
+export function drillHurt(state, ship) {
+  if (!state.drill || !ship.alive) return;
+  const cls = shipClass(ship);
+  ship.repairCd = 0;
+  damageShip(state, ship, null, cls.hp * 0.1, 'cook', 'works');
+  logHit(state, ship, 'cook', inLength(cls, 'mid', 1 + freeboardOf(cls)), { sec: 'works' });
+  startFire(state, ship, 'works', 0.45);
+  openHull(state, ship, 'bow', 0.12, 1, cls.hull.draft * 0.5);
+}
+
 function checkElimination(state) {
+  if (state.drill) return;
   const aliveByTeam = [0, 0];
   for (const s of state.ships) if (s.alive) aliveByTeam[s.team]++;
   if (aliveByTeam[0] === 0 && aliveByTeam[1] === 0) finish(state, -1, 'mutual');

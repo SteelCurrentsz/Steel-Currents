@@ -602,6 +602,17 @@ export class DamageBoard {
     return best;
   }
 
+  /** Where a marker stands on the screen, for whoever wants to point at it. */
+  pinAt(i) {
+    const m = this.mountPins && this.mountPins[i];
+    const r = this.canvas.getBoundingClientRect();
+    if (!m || !r.width || !r.height) return null;
+    this.camera.updateMatrixWorld();
+    this.rig.updateMatrixWorld(true);
+    const v = new THREE.Vector3().setFromMatrixPosition(m.pin.matrixWorld).project(this.camera);
+    return v.z > 1 ? null : { x: r.left + (v.x + 1) * r.width / 2, y: r.top + (1 - v.y) * r.height / 2 };
+  }
+
   /** Say who wants to know when a mounting is pointed at. */
   onPick(fn) { this.onMountPick = fn; }
 

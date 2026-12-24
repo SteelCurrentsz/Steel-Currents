@@ -39,7 +39,7 @@ import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
-import { LESSONS, LESSON_REWARD, TutorialCoach, lessonsDone } from './tutorial.js';
+import { TUTORIAL, TUTORIAL_REWARD, TutorialCoach, tutorialState } from './tutorial.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
@@ -2750,7 +2750,7 @@ net.on('countdown', (m) => { if (m.s > 0 && m.s <= 10) toast(`Battle begins in $
 
 function endBattle(result) {
   if (battle) { battle.dispose(); battle = null; }
-  // A lesson goes back to the lesson list, whichever way it ended: it is not
+  // The tutorial goes back to its own screen, whichever way it ended: it is not
   // a battle to be scored, replayed or counted towards the Steel Scraps.
   if (coach.active) {
     coach.end();
@@ -3120,17 +3120,15 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
 
 // -------------------------------------------------------------- tutorial --
 //
-// The lesson list, and each lesson's battle. A lesson is fought on this
-// device like any custom battle -- its fleets go through the briefing's own
-// request, so it is built exactly as one would be -- and the coach lays its
-// card and its arrows over it. See tutorial.js.
+// One battle, fought on this device like any custom one -- its fleets go
+// through the briefing's own request, so it is built exactly as one would be --
+// and the coach lays its card and its arrows over it. See tutorial.js.
 
 phoneHud();
 const coach = new TutorialCoach({
   getBattle: () => battle,
   net,
-  onFinish: () => {},
-  // Out of the lesson: the battle is left, and endBattle brings the list up.
+  // Out of it: the battle is left, and endBattle brings this screen up.
   onQuit: () => {
     audio.click();
     if (battle) battle.leave();
@@ -3140,58 +3138,50 @@ const coach = new TutorialCoach({
 window.__tutorial = coach;   // a handle for the console, like __battle
 
 function openTutorial() {
-  const list = document.getElementById('tut-lessons');
-  const done = lessonsDone();
-  document.getElementById('tut-reward').textContent = String(LESSON_REWARD);
+  const { part, done } = tutorialState();
+  document.getElementById('tut-reward').textContent = done ? 'You have earned the reward for this.' : `Finish it for ${TUTORIAL_REWARD} Steel Scraps.`;
+  // What it goes through, ticked as far as he has got.
+  const list = document.getElementById('tut-parts');
   list.innerHTML = '';
-  // The first one not done yet is the one to do now, and says so.
-  const next = LESSONS.find((l) => !done[l.id]);
-  LESSONS.forEach((lesson, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'premium-cat tut-lesson' + (done[lesson.id] ? ' done' : lesson === next ? ' next' : '');
-    const n = document.createElement('i');
-    n.textContent = String(i + 1);
-    const t = document.createElement('b');
-    t.textContent = lesson.title;
-    const d = document.createElement('span');
-    d.textContent = lesson.blurb;
-    const st = document.createElement('small');
-    st.className = 'gate-state';
-    st.textContent = done[lesson.id] ? 'Completed' : `+${LESSON_REWARD} Steel Scraps`;
-    b.append(n, t, d, st);
-    b.onclick = () => { audio.resume(); audio.click(); startLesson(lesson); };
-    list.appendChild(b);
+  TUTORIAL.parts.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = i < part || (done && !part) ? 'done' : i === part ? 'next' : '';
+    li.textContent = p.title;
+    list.appendChild(li);
   });
+  const go = document.getElementById('tut-go');
+  go.textContent = part ? `Continue: ${TUTORIAL.parts[part].title}` : done ? 'Play it again' : 'Start';
+  go.onclick = () => { audio.resume(); audio.click(); startTutorial(part); };
+  const again = document.getElementById('tut-again');
+  again.hidden = !part;
+  again.onclick = () => { audio.resume(); audio.click(); startTutorial(0); };
   show('tutorial');
 }
 
-// Every lesson is fought on open water, whatever the captain last picked on
-// his own briefing: a coastline is a lesson of its own.
+// Fought on open water, whatever the captain last picked on his own briefing.
 const TUTORIAL_SEA = {
   lon: -30, lat: 45, name: 'North Atlantic Ocean',
   km: 32.0, w: 32.0, h: 32.0, room: 64.0, pins: null,
 };
 
-function startLesson(lesson) {
-  // The briefing builds the request, so the lesson's battle is raised the
-  // same way a custom one is. The captain's own custom battle is put back
-  // as it was afterwards.
+function startTutorial(part) {
+  // The briefing builds the request, so this battle is raised the same way a
+  // custom one is. The captain's own custom battle is put back as it was
+  // afterwards.
   const keep = JSON.parse(JSON.stringify(briefing.state));
-  briefing.loadState({ ...lesson.fleet, deploy: TUTORIAL_SEA });
+  briefing.loadState({ ...TUTORIAL.fleet, deploy: TUTORIAL_SEA });
   const req = briefing.request();
   briefing.loadState(keep);
   fullscreen.enterBattleView(document.documentElement);
-  coach.begin(lesson);
+  coach.begin(part);
   net.send({
     ...req,
     // Whichever battle the briefing was last set up for, this is a plain one,
     // and both sides are on the map from the start.
     staged: false,
     arcade: true,
-    roomName: `Tutorial: ${lesson.title}`,
+    roomName: 'Tutorial',
     botSkill: 'rookie',
-    ...(lesson.extra || {}),
+    ...TUTORIAL.extra,
   });
-  toast(`Lesson: ${lesson.title}`);
 }
