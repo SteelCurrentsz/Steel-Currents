@@ -1,6 +1,7 @@
 // What has to go from each ship for her catapult to be clear, for
 // catapult-clear.mjs. `take`: boxes [x0, x1, y0, y1, z0, z1]; every piece of
-// the model wholly inside one goes. `keep`: boxes whose pieces stay. `most`:
+// the model wholly inside one goes. `keep`: boxes whose pieces stay. `part`:
+// boxes a long piece (a railing's wire) is cut away in, and only there. `most`:
 // how big a thing (metres corner to corner) met on the way may be and still be
 // taken off without being named (6). `auto: false`: only what is named.
 export const CLEAR = {
@@ -26,7 +27,7 @@ export const CLEAR = {
   hipper: { take: [[-4, 4, 12.95, 17, -15.6, -1.8]] },
   hagen: { take: [[-6, 6, 6.18, 11, -22, -13.5], [5.5, 8.9, 6.15, 9, -18.9, -17], [-8.9, -5.5, 6.15, 9, -18.9, -17]] },
   hildebrand: { take: [[5.2, 8.15, 4.1, 6.85, -10.95, -9.3], [-8.15, -5.2, 4.1, 6.85, -10.95, -9.3], [8, 11.1, 4.9, 9.6, -20, -16.9], [-11.1, -8, 4.9, 9.6, -20, -16.9]] },
-  sevastopol: { take: [[-6.2, 6.2, 12.6, 18.5, -20, 4.6]] },
+  sevastopol: { take: [[-0.8, -0.6, 12.1, 13.5, -19.3, 4.2], [-6.2, 6.2, 12.6, 18.5, -20, 4.6]] },
   napoli: { take: [[-4.8, -3.8, 5.1, 7.1, -12, -11.8], [3.8, 4.8, 5.1, 7.1, -12, -11.8], [4.4, 5.9, 5.85, 9, -14, 7], [-5.9, -4.4, 5.85, 9, -14, 7]] },
   takao: { take: [[8.4, 11.6, 6.9, 11, -33.5, -12.8], [-11.6, -8.4, 6.9, 11, -33.5, -12.8]] },
   maya: { take: [[8.4, 11.6, 6.9, 11, -33.5, -12.8], [-11.6, -8.4, 6.9, 11, -33.5, -12.8]] },
@@ -51,13 +52,13 @@ export const CLEAR = {
   // Her old girder, and the derrick boom over the scout's tail.
   aoba: { take: [[-0.85, 0.85, 7.95, 9.45, -47.2, -27.2], [-0.8, 0.8, 11.4, 21.1, -36.1, -18.9]] },
   // Two spare floats, and the derricks' booms over the scout with their lifts.
-  furutaka: { take: [[-0.2, 6.15, 13.1, 17.7, -44.35, -27.3], [-0.05, 2, 7.9, 9.3, -34.5, -21.3], [-2, 0.05, 7.9, 9.3, -34.5, -21.3], [-0.6, 5.2, 8.3, 12.4, -44.1, -30.4]] },
-  b65: { take: [[-2.2, 3, 8.2, 9.8, -31, -9.7]] },
+  furutaka: { take: [[-0.65, 0.65, 7.75, 8.95, -34.5, -15.3], [-0.2, 6.15, 13.1, 17.7, -44.35, -27.3], [-0.05, 2, 7.9, 9.3, -34.5, -21.3], [-2, 0.05, 7.9, 9.3, -34.5, -21.3], [-0.6, 5.2, 8.3, 12.4, -44.1, -30.4]] },
+  b65: { part: [[-7.3, -7.2, 8.3, 9.1, -20.7, -14.9]], take: [[-2.2, 3, 8.2, 9.8, -31, -9.7]] },
   mogami: { take: [[7.5, 9.6, 7.4, 9, -34.4, -14.3], [-9.6, -7.5, 7.4, 9, -34.4, -14.3]] },
   suzuya: { take: [[8.7, 11.1, 7.6, 9.1, -35.1, -15.3], [-11.1, -8.7, 7.6, 9.1, -35.1, -15.3]] },
   tone: { take: [[8.1, 9.5, 7.5, 9.1, -46.6, -26.9], [-9.5, -8.1, 7.5, 9.1, -46.6, -26.9]] },
   // Her old girder, and the floats stowed beside it.
-  oyodo: { take: [[-2.4, 2.4, 7.1, 8.45, -78.1, -59.8]] },
+  oyodo: { take: [[-5.4, -3.3, 7.4, 8.4, -81.7, -79.5], [-2.4, 2.4, 7.1, 8.45, -78.1, -59.8]] },
   // The crane lying across her stern.
   roma: { take: [[-10, 0.4, 7, 8.45, -116.3, -100.4], [-0.4, 0.4, 7, 7.45, -108.2, -87.2]] },
   // Her crane, her ensign staff, and the stops that caught the car.
@@ -82,4 +83,8 @@ export const CLEAR = {
   neworleans: { take: [[-9, -5.2, 9.25, 11.4, -28.4, -6.7]] },
   dunkerque: { take: [[-1.6, 1.6, 8.1, 9.7, -105, -77], [1.1, 2.55, 7.6, 8.9, -92.7, -89.7], [-2.6, 2.6, 9.4, 11.5, -99, -90]] },
   kirov: { take: [[-3.05, 3.05, 8.35, 10.1, -10.7, 13.2]] },
+  ajax: { take: [[-0.5, 0.6, 9, 9.85, -17.6, -3]] },
+  agano: { take: [[-0.65, 0.65, 8, 9.3, -39, -19]] },
+  aki: { take: [[14.4, 15.4, 15.4, 15.5, -99.8, -91.4], [-15.4, -14.4, 15.4, 15.5, -99.8, -91.4]] },
+  yumihari: { part: [[11.9, 13.5, 7, 7.1, -18.25, -8.7]], take: [[12, 13.5, 6.1, 7.2, -17, -9.9]] },
 };

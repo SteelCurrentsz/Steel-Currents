@@ -562,13 +562,28 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   the four drawn as B's roof one (`copy: true`) on the model's seats.
 - Client: `render/thermite.js` (pellet trails, path solved in the vertex
   shader), `render/airmines.js` (canopy, canister, drogue, wire),
-  `render/uwblast.js` (gas bubble: Rmax/period from charge and depth,
-  three pulses, venting near the surface, bubble cloud; flash via the
-  effects' light pool). `fx.underwaterBlast(x, y, z, kg)` is called for
+  `render/uwblast.js` (see Blasts under the sea). `fx.underwaterBlast(x, y, z, kg)` is called for
   `torpHit`, `torpKill` and `dcBurst` (depth charges, Hedgehog, RBU).
 - `ROCKET_KINDS` in rockets.js (m13, rbu, aa12, up, hh), drawn at their real
   length; depthcharge.js draws Mk 6 drums, Hedgehog and RBU bombs (nose
   down, 'YXZ' order).
+
+## Blasts under the sea (24 Dec 2026, owner's asking: film and real reference, "amazing")
+
+- `render/uwblast.js` (`UnderwaterBlasts`): `blastShape(B, t)` (plain JS, metres) is the whole
+  story over time, off `bubbleOf`/`bubbleAt` (Rmax and period from charge and depth); a test holds
+  that no part of it jumps. Deep: a flash, a pale silver gas bubble that swells, is driven in, swells a
+  second time creased and trailing foam, and is torn to foam at its second collapse (off the photographs
+  in arXiv 2306.14720: frosted, brightest on top, never dark glass), a cloud that rolls into a ring as it climbs, then boils out under
+  the surface. Shallow (`vents`): foam comes off it as it swells, then hangs under the surface.
+- The gas is a real mirror and lens in the water's own light (`seaRound`: `seaGlow`, the round
+  window overhead, the sun): past 48.6 deg its skin throws all the light back. `gas` is opaque;
+  `going` is the same one fading under its foam. Never punch holes in it: that read as confetti.
+- The foam is ray-marched into a picture of a fixed size (`GRADES`), smaller when frames run slow
+  (`pace`), and laid in sheets by its depth so hulls stand in it. At most `CLOUDS` at once.
+- `prepare(renderer, camera, water)` runs inside the water's `begin()`/`end()`; out of the water
+  nothing is drawn. Compiled the first time the eye goes under.
+- `build/seashot.html`, then `__uw({ kg, at: [x,y,z], t, eye, look })` photographs one.
 
 ## Rockets and Hedgehog as fired (24 Dec 2026, owner's asking: real mechanics, small trails, the new fires' look)
 
@@ -2332,6 +2347,8 @@ The recipe, per ship:
   script sets the model's size and trim itself (`trueSize`: the leaning ensign
   staff made her read long) and takes off her flags, the model's own screws and (owner's asking) her bower
   anchors with their recesses (`weighAnchors`).
+- Her two gigs abreast Y turret, their davits and chocks are off (24 Dec 2026, owner's asking):
+  Y trains 142 deg either side of astern, where he had 94.
 - `lifts: { nodes, trunnion: [y, z], pitch }` on a kriss-hull gun spec: those
   nodes are what elevates, for a model that keeps its barrels as pieces of
   their own. A third number in a `pivots` entry is the height the mounting
@@ -2401,6 +2418,10 @@ The recipe, per ship:
 - `node build/catapult-audit.mjs [ids]` flies every scout off over her ship's plating and lists what it
   comes within 3 cm of; four tests do the same. `RUN=1` prints where the shot leaves her, for `run`.
 - `build/catshot.html?ship=&nofit=1&grid=1` (static server on :8765), then `__top`, `__side`, `__eye`.
+- The girder's own swing is held clear too, underside and all (owner's asking: railings go if they
+  are in its way): the audit lets it touch only what is under its turntable. Low deck strips are cleared
+  by a shallower girder (`deep`), railings are cut; `part` in `CLEAR` takes just the lengths of a long
+  wire that lie in a box, so none is left hanging.
 - **After moving a fit**: clear, audit, `run`, `deep`, then hitboxes.
 
 ## Models
