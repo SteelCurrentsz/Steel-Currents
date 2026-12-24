@@ -10,6 +10,18 @@ import { packTextured } from './plane-sculpt.mjs';
 
 const [, , kind, dir] = process.argv;
 const { meta, pieces } = JSON.parse(readFileSync(`${dir}/${kind}-pieces.json`, 'utf8'));
+// `scale` in a kind's meta: her script is written smaller or larger than she is
+// (the B-25's at nine-tenths), and every length of hers is brought to life size here.
+if (meta.scale) {
+  const k = meta.scale, by = (v) => (Array.isArray(v) ? v.map(by) : typeof v === 'number' ? +(v * k).toFixed(4) : v);
+  const lengths = ['span', 'nose', 'guns', 'exhaust', 'eye', 'bay', 'tips', 'reach', 'cy', 'at', 'R', 'r', 'len', 'muzzle', 'slide', 'tuck'];
+  const grow = (o) => { for (const q of lengths) if (q in o) o[q] = by(o[q]); };
+  grow(meta);
+  for (const q of Object.keys(meta.breaks)) meta.breaks[q] = by(meta.breaks[q]);
+  meta.parts.forEach(grow);
+  for (const s of Object.values(pieces)) s.P = by(s.P);
+  delete meta.scale;
+}
 const out = {};
 let tris = 0, points = 0;
 for (const [name, s] of Object.entries(pieces)) {

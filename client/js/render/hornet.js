@@ -448,7 +448,7 @@ function elevators(g) {
       }
     }
     mergeStatic(lift);
-    lifts.push({ group: lift, phase: i / 3 });
+    lifts.push({ group: lift, phase: i / 3, top: FD, drop: FD - HANGAR, z: l.z, hw: l.hw, hd: l.hd, ch: l.ch });
   });
   return lifts;
 }
@@ -618,35 +618,35 @@ export const B25_COUNT = 16;
  * abaft her island to her round-down, the first already on the line with a
  * hundred and thirty metres of deck in front of her, the rest in two
  * staggered rows angled in under each other's wings the way the Doolittle
- * deckload was -- no two of them closer than half a metre anywhere, every
- * wheel on the deck.
+ * deckload was, every one of them at her full 20.6 m of span and every wheel
+ * on the deck.
  *
  * Each taxis under her own power, steered: straight on along the way she is
  * pointing for `s0` metres, then round in one S-bend onto the line, her nose
- * along her path all the way and never round tighter than a circle of six
- * and a half metres, to `spot`, where she runs up and goes. `l1` and `l2`
+ * along her path all the way and never round tighter than a circle of
+ * eight and a half metres, to `spot`, where she runs up and goes. `l1` and `l2`
  * are how far her bend reaches out of her heading at each end of it, as
  * fractions of the deck it covers. Packed off her own shape, aeroplane by
  * aeroplane, with what each sweeps on her taxi and her run kept clear of
  * every one ranged behind her by a third of a metre, and of her island.
  */
 export const DECKLOAD = [
-  { x: 2, z: -9.5, yaw: 0, spot: -9.5, s0: 0, l1: 0, l2: 0 },
-  { x: 1, z: -22.75, yaw: 0.6, spot: -12.75, s0: 0, l1: 0.4, l2: 0.25 },
-  { x: 8.5, z: -33.5, yaw: -0.4, spot: -17.5, s0: 1, l1: 0.5, l2: 0.25 },
-  { x: -9, z: -34.5, yaw: 0.6, spot: -18.5, s0: 0, l1: 0.3, l2: 0.45 },
-  { x: 3, z: -44, yaw: 0, spot: -34, s0: 0, l1: 0.3, l2: 0.25 },
-  { x: -9, z: -50.25, yaw: 0.6, spot: -32.25, s0: 8, l1: 0.5, l2: 0.35 },
-  { x: 8, z: -57, yaw: -0.05, spot: -39, s0: 0, l1: 0.3, l2: 0.35 },
-  { x: -5.5, z: -61.5, yaw: -0.1, spot: -43.5, s0: 0, l1: 0.4, l2: 0.35 },
-  { x: 4.5, z: -69.75, yaw: -0.3, spot: -59.75, s0: 3, l1: 0.5, l2: 0.25 },
-  { x: -8, z: -76.25, yaw: 0.15, spot: -56.25, s0: 0, l1: 0.3, l2: 0.35 },
-  { x: 7.5, z: -83, yaw: 0.3, spot: -65, s0: 0, l1: 0.4, l2: 0.35 },
-  { x: -5.5, z: -89, yaw: 0.3, spot: -73, s0: 0, l1: 0.3, l2: 0.35 },
-  { x: 5.5, z: -97.25, yaw: 0.3, spot: -83.25, s0: 0, l1: 0.4, l2: 0.35 },
-  { x: -7.5, z: -102, yaw: -0.4, spot: -80, s0: 0, l1: 0.4, l2: 0.35 },
-  { x: 8, z: -110, yaw: 0.15, spot: -94, s0: 0, l1: 0.4, l2: 0.35 },
-  { x: -7.5, z: -115, yaw: -0.45, spot: -91, s0: 0, l1: 0.4, l2: 0.35 },
+  { x: 2, z: -10, yaw: 0, spot: -10, s0: 0, l1: 0, l2: 0 },
+  { x: 11, z: -21, yaw: -0.1, spot: -1, s0: 0, l1: 0.4, l2: 0.45 },
+  { x: -5, z: -27.25, yaw: 0.7, spot: -10, s0: 0, l1: 0.4, l2: 0.75 },
+  { x: 9.5, z: -38, yaw: -0.1, spot: -12, s0: 0, l1: 0.4, l2: 0.45 },
+  { x: -8.5, z: -40.5, yaw: 0.5, spot: -15, s0: 0, l1: 0.3, l2: 0.45 },
+  { x: 2.5, z: -51, yaw: 0.3, spot: -25, s0: 0, l1: 0.4, l2: 0.35 },
+  { x: -9.5, z: -55.75, yaw: 0.7, spot: -30, s0: 5, l1: 0.4, l2: 0.35 },
+  { x: 10.5, z: -61.5, yaw: -0.5, spot: -36, s0: 0, l1: 0.3, l2: 0.45 },
+  { x: -7, z: -68.75, yaw: 0.2, spot: -43, s0: 0, l1: 0.4, l2: 0.45 },
+  { x: 8, z: -75.25, yaw: -0.1, spot: -50, s0: 0, l1: 0.4, l2: 0.45 },
+  { x: -5, z: -84.75, yaw: -0.3, spot: -59, s0: 0, l1: 0.4, l2: 0.35 },
+  { x: 8.5, z: -90.25, yaw: -0.5, spot: -65, s0: 0, l1: 0.4, l2: 0.35 },
+  { x: -7, z: -99, yaw: -0.2, spot: -73, s0: 0, l1: 0.5, l2: 0.45 },
+  { x: 9, z: -104.25, yaw: -0.5, spot: -79, s0: 0, l1: 0.4, l2: 0.35 },
+  { x: -4.5, z: -113.75, yaw: 0.1, spot: -88, s0: 3, l1: 0.4, l2: 0.45 },
+  { x: 10, z: -117.75, yaw: -0.4, spot: -92, s0: 0, l1: 0.7, l2: 0.25 },
 ];
 /** Where she starts her run from. */
 export const b25Spot = (i) => DECKLOAD[i].spot;
@@ -996,6 +996,8 @@ export function stepDeck(deck, t) {
   const p = plane.group;
   if (deck.owner && p.parent !== deck.owner) return;
   const AFT_Z = aft.group.position.z;
+  // On the lift she stands by her middle, not her origin, which lies forward of it.
+  const ON_LIFT = AFT_Z + 0.6;
   const wings = (out) => {
     const u = Math.max(0, Math.min(1, +out));
     if (plane.fold) { plane.fold(1 - u); return; }
@@ -1008,7 +1010,7 @@ export function stepDeck(deck, t) {
   // Coming home: she picks up a wire over the round-down, rolls up the deck to
   // the after lift and the lift takes her below.
   if (deck.landAt != null) {
-    const at = recoveryAt(t - deck.landAt, landZ(), AFT_Z - 0.4);
+    const at = recoveryAt(t - deck.landAt, landZ(), ON_LIFT);
     if (!at.done) {
       p.visible = true;
       wings(at.wings);
@@ -1078,16 +1080,17 @@ export function stepDeck(deck, t) {
     if (plane.gear) plane.gear(0);
     const u = ease(run / UP);
     aft.group.position.y = FD - LIFT_DROP * (1 - u);
-    wings(Math.min(1, Math.max(0, (u - 0.3) / 0.6)));
-    p.position.set(0, aft.group.position.y + ON, AFT_Z - 0.4);
-    p.rotation.set(0, 0.08 * (1 - u), 0);
+    // Folded all the way up the well, which is narrower than she is spread.
+    wings(0);
+    p.position.set(0, aft.group.position.y + ON, ON_LIFT);
+    p.rotation.set(0, 0, 0);
   } else if (run < ROLL) {
     aft.group.position.y = FD;
-    wings(true);
+    wings(clamp((run - UP) / (TAXIED - UP) / 0.75, 0, 1));
     if (plane.gear) plane.gear(0);
     if (run < TAXIED) {
       const u = ease((run - UP) / (TAXIED - UP));
-      p.position.set(0, FD + ON, AFT_Z - 0.4 + (spot - (AFT_Z - 0.4)) * u);
+      p.position.set(0, FD + ON, ON_LIFT + (spot - ON_LIFT) * u);
       p.rotation.set(0, 0, 0.006 * Math.sin(run * 9));
       power = 0.22;
     } else {

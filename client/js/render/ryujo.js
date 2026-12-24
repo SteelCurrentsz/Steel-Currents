@@ -28,7 +28,7 @@ const SHIP = carrier({
     // Her two lifts on her centreline: the forward one, and the after one,
     // which works her launches.
     { z: 36, hw: 5.6, hd: 6.0, ch: 0.5 },
-    { z: -50, hw: 5.0, hd: 5.4, ch: 0.5 },
+    { z: -50, hw: 5.6, hd: 5.4, ch: 0.5 },
   ],
   hangar: { y: 9.4, z: [-80, 60], hw: 8.5 },
   citadel: { z: [-55, 50], deck: 2.6, top: 3.0, foot: -2.6 },

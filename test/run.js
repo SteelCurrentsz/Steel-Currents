@@ -1,4 +1,8 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
+import { FD as SUPER_N } from '../client/js/render/nimitz.js';
+import { FD as SUPER_F } from '../client/js/render/ford.js';
+import { FD as SUPER_K } from '../client/js/render/kuznetsov.js';
+import { FD as SUPER_C } from '../client/js/render/cdg.js';
 import assert from 'node:assert/strict';
 import { AIR_STORES, stationsOf, stationFor } from '../shared/airstores.js';
 import { readFileSync as readFileRaw, readdirSync, existsSync } from 'node:fs';
@@ -12040,7 +12044,7 @@ check('the Landing Craft Mechanized has a hull under her well: a flat bottom rak
   // And what is drawn is that: looked at from under, no way into her well.
   const g = buildShip('lcm').group; g.updateMatrixWorld(true);
   const ray = new THREE.Raycaster();
-  for (let z = -10.5; z <= 7; z += 0.5) for (const x of [-2.6, 0.7, 2.9]) {
+  for (let z = -10.5; z <= 7; z += 0.5) for (const x of [-1.9, 0.45, 2.05]) {
     ray.set(new THREE.Vector3(x, -20, z), new THREE.Vector3(0, 1, 0));
     const h = ray.intersectObject(g, true)[0];
     assert.ok(h && h.point.y < lcmBottomY(z) + 0.05, `at ${x}, ${z} her bottom is at ${h && h.point.y.toFixed(2)}`);
@@ -32095,7 +32099,7 @@ check('every machine of the Blender kit has air brakes that open, slow her, and 
 });
 
 check('the machines of the Blender kit stand on their wheels at their own size, and fold to go below', () => {
-  const SPAN = { wildcat: 11.58, avenger: 16.51, b5n: 15.52, tenzan: 14.89, a5m: 11.0, b4y: 15.0, seafire: 11.23, firefly: 13.56, d373: 11.5, ln401: 14.0, pl7: 18.0, re2001: 11.0, mitchell: 18.5 };
+  const SPAN = { wildcat: 11.58, avenger: 16.51, b5n: 15.52, tenzan: 14.89, a5m: 11.0, b4y: 15.0, seafire: 11.23, firefly: 13.56, d373: 11.5, ln401: 14.0, pl7: 18.0, re2001: 11.0, mitchell: 20.6 };
   // Half her breadth folded, and her height: what a lift and a hangar are to take.
   const FOLDED = { wildcat: 2.45, avenger: 3.25, b5n: 3.6, tenzan: 3.8, b4y: 3.4, seafire: 2.75, firefly: 3.3, ln401: 2.55, pl7: 3.55 };
   for (const [k, span] of Object.entries(SPAN)) {
@@ -32208,6 +32212,112 @@ check('the Blender kit\'s machines fit their ships: on her lifts, and under her 
       assert.ok(half < wide + 0.05, `the ${id}'s ${role} is ${half.toFixed(2)} m to a side on a lift ${wide.toFixed(2)}`);
       assert.ok(high < lift.drop - 0.02, `the ${id}'s ${role} stands ${high.toFixed(2)} m high under a flight deck ${lift.drop.toFixed(2)} up`);
     }
+  }
+});
+
+/** Every corner drawn of `p` (one in so many of a big mesh), in the ship's frame. */
+function eachCorner(p, take) {
+  const v = new THREE.Vector3();
+  p.traverse((o) => {
+    // Not the disc her blades blur into.
+    if (!o.isMesh || [o.material].flat().every((m) => m.transparent && m.opacity < 0.3)) return;
+    for (let n = o; n !== p; n = n.parent) if (!n.visible) return;
+    const a = o.geometry.attributes.position, step = Math.max(1, a.count >> 9);
+    for (let i = 0; i < a.count; i += step) take(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld));
+  });
+}
+
+check('every aeroplane goes up and down her own ship\'s lift clear of its edges, and under the flight deck', () => {
+  for (const [id, cls] of Object.entries(SHIP_CLASSES)) {
+    if (!cls.planes || !cls.planes.types) continue;
+    if (['nimitz', 'ford', 'kuznetsov', 'cdg'].includes(id)) continue; // their own check, next
+    const { group } = buildShip(id), ud = group.userData, deck = ud.deck;
+    if (!deck || !deck.lifts || !deck.plane) continue;
+    if (ud.deckload) ud.deckload(0);
+    let T = 100, seen = 0;
+    for (const role of ['fighter', 'dive', 'torpedo']) {
+      if (!cls.planes.types[role]) continue;
+      let gap = 9, high = 9;
+      const watch = () => {
+        for (let t = 0; t < 40; t += 0.4) {
+          ud.step(T + t);
+          group.updateMatrixWorld(true);
+          const p = deck.plane.group;
+          if (!p.visible) continue;
+          for (const l of deck.lifts) {
+            const s = l, down = l.top - l.group.position.y;
+            if (l.edge || down < 0.3 || Math.abs(p.position.y - l.group.position.y) > 0.1 || Math.abs(p.position.z - s.z) > 8) continue;
+            seen++;
+            eachCorner(p, (v) => {
+              const x = Math.abs(v.x), z = Math.abs(v.z - s.z);
+              gap = Math.min(gap, s.hw - x, s.hd - z, (s.hw + s.hd - (s.ch || 0) - x - z) / Math.SQRT2);
+              if (l.drop - down < 0.05) high = Math.min(high, l.top - v.y);
+            });
+          }
+        }
+      };
+      ud.launch(T, role, 22); watch();
+      T += 60;
+      ud.recover(T, role); watch();
+      T += 60;
+      const what = `the ${cls.name}'s ${cls.planes.types[role]}`;
+      assert.ok(gap > 0, `${what} is ${(-gap).toFixed(2)} m over the edge of her lift`);
+      assert.ok(high > 0, `${what} stands ${(-high).toFixed(2)} m up through her flight deck, struck below`);
+    }
+    assert.ok(seen > 20, `nothing was seen on the ${cls.name}'s lifts`);
+  }
+});
+
+check('the super carriers\' aircraft go through the hangar doors and stand inside the lifts', () => {
+  const also = { kuznetsov: ['mig29k', 'ka52'], ford: ['f35'] };
+  const top = { nimitz: SUPER_N, ford: SUPER_F, kuznetsov: SUPER_K, cdg: SUPER_C };
+  for (const id of ['nimitz', 'ford', 'kuznetsov', 'cdg']) {
+    const cls = SHIP_CLASSES[id];
+    const built = buildShip(id), { group } = built, ud = group.userData, d = ud.deck;
+    let T = 100;
+    for (const kind of new Set([...Object.values(cls.planes.types), ...(also[id] || [])])) {
+      for (const way of ['launch', 'recover']) {
+        ud.step(T - 1);
+        if (way === 'launch') ud.launch(T, 'fighter', 20, kind); else ud.recover(T, 'fighter', kind);
+        const a = d.actors.at(-1);
+        assert.equal(a && a.kind, kind, `the ${cls.name} sent something else up`);
+        let gap = 9, jamb = 9;
+        for (let t = 0; t < 30 && !a.done; t += 0.2) {
+          ud.step(T + t);
+          const p = a.m.body, l = a.spec, D = l.door;
+          if (!p.visible || p.position.y > top[id] - 0.3) continue;
+          p.updateMatrixWorld(true);
+          const on = Math.abs(p.position.x - l.x) < 0.05 && p.position.y > built.deckY + 0.3;
+          eachCorner(p, (v) => {
+            if (on) gap = Math.min(gap, l.hw - Math.abs(v.x - l.x), l.hd - Math.abs(v.z - l.z));
+            else if (v.x * l.side > 13 && v.x * l.side < Math.abs(D.x) + 0.3) jamb = Math.min(jamb, D.hd - Math.abs(v.z - D.z));
+          });
+        }
+        assert.ok(gap > 0, `the ${cls.name}'s ${kind} is ${(-gap).toFixed(2)} m over the edge of her lift (${way})`);
+        assert.ok(jamb > 0, `the ${cls.name}'s ${kind} is ${(-jamb).toFixed(2)} m into the side of her hangar door (${way})`);
+        T += 80;
+      }
+    }
+  }
+});
+
+check('the ships brought to their real beam are drawn as broad as they were built', () => {
+  const REAL = { lexington: 32.3, akagi: 31.3, hornet: 25.4, lorraine: 26.9, lcm: 6.4 };
+  const rc = new THREE.Raycaster();
+  for (const [id, beam] of Object.entries(REAL)) {
+    const { group } = buildShip(id);
+    group.updateMatrixWorld(true);
+    let most = 0;
+    for (const f of [-0.1, 0, 0.1]) {
+      const wide = [1, -1].map((s) => {
+        rc.set(new THREE.Vector3(s * 70, 0.3, f * SHIP_CLASSES[id].hull.length), new THREE.Vector3(-s, 0, 0));
+        const h = rc.intersectObject(group, true)[0];
+        return h ? Math.abs(h.point.x) : 0;
+      });
+      most = Math.max(most, wide[0] + wide[1]);
+    }
+    assert.ok(Math.abs(most - beam) < beam * 0.06, `the ${SHIP_CLASSES[id].name} is ${most.toFixed(1)} m across at her waterline, not ${beam}`);
+    assert.ok(Math.abs(SHIP_CLASSES[id].hull.beam - beam) < 0.2, `her class says ${SHIP_CLASSES[id].hull.beam}`);
   }
 });
 

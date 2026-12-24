@@ -37,7 +37,7 @@ one (static server on :8765).
 - PL.7: off L'Aéronautique (March 1928) and a photograph of June 1928.
 - The rest: published dimensions, photographs, and for the Re.2001 and D.373
   mostly dimensions and general knowledge.
-- The B-25B is nine-tenths full size, as the Hornet's deck layout is.
+- The B-25B's script is written at nine-tenths and packed at full size (`scale` in her meta).
 - **Air brakes.** Only the Firefly's Youngman flaps and the LN.401's flaps
   slowed the real machine in this way. On the others they are her landing flaps,
   or on the biplanes, the PL.7, the A5M and the D.373 panels of our own, so that

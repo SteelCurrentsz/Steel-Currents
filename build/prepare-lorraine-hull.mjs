@@ -16,13 +16,15 @@
 //   node build/prepare-lorraine-hull.mjs
 import { prepare } from './kriss-hull.mjs';
 import { raised } from './raise-freeboard.mjs';
+import { broadened } from './broaden.mjs';
 import { SATSUMA_PAINTS, inSatsuma, mnPaint, BOOT } from './kriss-paints.mjs';
 
 /** A box round a mounting, as the model's plan of her measures it, with `p` metres to spare all round. */
 const box = (x0, x1, y0, y1, z0, z1, p = 0.3) => ({ x: [x0 - p, x1 + p], y: [y0 - p, y1 + p], z: [z0 - p, z1 + p], hullToo: true });
 const pair = (x0, x1, y0, y1, z0, z1, p) => [box(x0, x1, y0, y1, z0, z1, p), box(-x1, -x0, y0, y1, z0, z1, p)];
 
-await prepare(raised({
+// Her model is 22.6 m across the beam and she was 26.9: her sides are carried out to it.
+await prepare(raised(broadened({
   // Each turns on the middle of its ring in her hull (the ring survey, build/turn-audit.html):
   // seated at the middle of its foot, a gunhouse that overhangs aft swung off its ring.
   pivots: { main: [[0, 38.26], [0, 21.47], [0, -44.46]], dp: [null, [0.0, -28.47], [0.0, -34.73]] },
@@ -85,4 +87,4 @@ await prepare(raised({
       ...pair(3.18, 6.19, 9.92, 12.49, -14.21, -11.15, 0.2),
     ], gun: { whole: true, tris: 600, error: 0.01 } },
   },
-}, { by: 2.0, deck: 2.6 }));
+}, { from: 4.6, half: 11.3, by: 2.15 }), { by: 2.0, deck: 2.6 }));

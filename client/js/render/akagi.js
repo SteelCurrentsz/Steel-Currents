@@ -46,7 +46,7 @@ const SHIP = carrier({
   ],
   // Her upper hangar, under her flight deck.
   hangar: { y: 15.4, top: 20.2, z: [-96, 100], hw: 11.5 },
-  citadel: { z: [-70, 76], deck: 4.5, top: 4.9, foot: -3.5 },
+  citadel: { z: [-70, 76], deck: 4.5, top: 4.9, foot: -3.5, turns: [1.0, -1.5] },
 });
 
 export const { LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;

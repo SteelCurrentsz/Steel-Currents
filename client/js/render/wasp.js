@@ -25,8 +25,8 @@ const SHIP = carrier({
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   lifts: [
     // Her forward lift, and her after one, which works her launches.
-    { z: 50, hw: 6.4, hd: 6.4, ch: 0.5 },
-    { z: -44, hw: 6.4, hd: 6.4, ch: 0.5 },
+    { z: 50, hw: 6.7, hd: 6.7, ch: 0.5 },
+    { z: -44, hw: 6.7, hd: 6.7, ch: 0.5 },
     // And the first deck-edge lift, to port abreast her island.
     { x: 16.0, z: 4, hw: 4.6, hd: 6.6, ch: 0.3 },
   ],
