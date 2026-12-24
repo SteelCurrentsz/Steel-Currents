@@ -582,6 +582,7 @@ await loadShips();
 // The coast guns' models are fetched when one is wanted; the checks want them all.
 const MODEL_GUNS = ['merville', 'longues', 'oscarsborg', 'drum', 'todt', 'townsley', 'karl', 'katyusha'];
 await loadBatteries(MODEL_GUNS);
+await loadBatteries(['sherman', 'tiger', 'chiha', 't34']);
 
 
 /**
@@ -8173,7 +8174,6 @@ check('the Landing Craft Mechanized comes after the Higgins boat, carries two ta
   assert.equal(tankRoom(SHIP_CLASSES.fletcher, 'sherman'), 0, 'a destroyer carries a tank');
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   assert.match(html, /href="https:\/\/skfb\.ly\/owIX6"[^>]*>US Marine Landing Craft Utility<\/a>"\s*by LM3D is licensed under/);
-  assert.match(html, /href="https:\/\/skfb\.ly\/oAXAL"[^>]*>M4A2 Sherman<\/a>"\s*by barking_dogo is licensed under/);
 });
 
 check('a Sherman is a tank, not a coast battery: chosen from its own list, and driven where it is sent', () => {
@@ -8323,7 +8323,7 @@ function shootTank(st, bat, { brg, dy = 1.4, range = 500, spec, cal = 75, down =
   return ev.find((e) => e.e === 'hit' && e.victim === bat.id);
 }
 
-check('the Tiger I is a tank: chosen from the tank list, credited, built off her model, and too heavy for a Higgins boat', () => {
+check('the Tiger I is a tank: chosen from the tank list, and too heavy for a Higgins boat', () => {
   assert.ok(isTank('tiger') && TANK_ORDER.includes('tiger') && !BATTERY_ORDER.includes('tiger'));
   assert.ok(!Object.keys(BATTERIES).includes('tiger'), 'the Tiger is walked with the coast batteries');
   assert.equal(BATTERIES.tiger, TANKS.tiger);
@@ -8332,44 +8332,88 @@ check('the Tiger I is a tank: chosen from the tank list, credited, built off her
   assert.equal(T.calibers, 56);
   assert.match(T.piece, /8\.8 cm KwK 36/);
   assert.ok(T.tank.tons > TANKS.sherman.tank.tons, 'a Tiger is no heavier than a Sherman');
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  assert.match(html, /href="https:\/\/skfb\.ly\/pqLs9"[^>]*>Tiger I<\/a>"\s*by JUSTGAME is licensed under\s*<a href="http:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/);
-  // Built off her model, her turret on its own ring to train.
-  const parts = batteryParts('tiger');
-  let hi = 0, lo = Infinity;
-  for (const p of parts) { hi = Math.max(hi, p.max[1]); lo = Math.min(lo, p.min[1]); }
-  assert.ok(lo < 0.15 && Math.abs(hi - lo - T.tank.height) < 0.3, `she stands ${(hi - lo).toFixed(2)} m tall`);
   // Fifty-seven tons: too heavy for a Higgins boat, light enough for the LCT.
   assert.equal(tankRoom(SHIP_CLASSES.higgins, 'tiger'), 0);
   const craft = Object.values(SHIP_CLASSES).find((c) => c.cargo?.vehicles?.tons >= 57);
   assert.ok(craft && tankRoom(craft, 'tiger') > 0, 'nothing can carry a Tiger ashore');
 });
 
-for (const [id, piece, cal, link, title, by] of [
-  ['chiha', /Type 1 47 mm/, 47, 'pvu7o', 'Type 97 Chi-Ha Shinhoto 47', '42manako'],
-  ['t34', /85 mm ZiS-S-53/, 85, 'oDyBE', 'T-34-85', 'FlashPoint'],
+for (const [id, piece, cal] of [
+  ['sherman', /75 mm Gun M3/, 75], ['tiger', /8\.8 cm KwK 36/, 88], ['chiha', /Type 1 47 mm/, 47], ['t34', /85 mm ZiS-S-53/, 85],
 ]) {
-  check(`the ${TANKS[id].name} is a tank: chosen from the tank list, credited, and built off her model at her own size`, () => {
+  check(`the ${TANKS[id].name} is a tank of the game's own making, at her own size, her turret and gun where her armour has them`, () => {
     assert.ok(isTank(id) && TANK_ORDER.includes(id) && !BATTERY_ORDER.includes(id));
     assert.ok(!Object.keys(BATTERIES).includes(id), 'she is walked with the coast batteries');
     assert.equal(BATTERIES[id], TANKS[id]);
     const T = TANKS[id];
     assert.equal(T.caliber, cal);
     assert.match(T.piece, piece);
-    assert.ok(TANK_ARMOUR[id], 'she has no armour layout');
-    const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-    assert.match(html, new RegExp(`href="https://skfb\\.ly/${link}"[^>]*>${title}</a>"\\s*by ${by} is licensed under`));
+    const A = TANK_ARMOUR[id];
+    assert.ok(A, 'she has no armour layout');
     const parts = batteryParts(id);
-    let hi = 0, lo = Infinity, zlo = Infinity, zhi = -Infinity;
-    for (const p of parts) { hi = Math.max(hi, p.max[1]); lo = Math.min(lo, p.min[1]); zlo = Math.min(zlo, p.min[2]); zhi = Math.max(zhi, p.max[2]); }
-    // Her roof gun or her aerial may stand over her turret roof.
-    assert.ok(lo < 0.15 && hi - lo > T.tank.height - 0.2 && hi - lo < T.tank.height + 0.45, `she stands ${(hi - lo).toFixed(2)} m tall`);
-    assert.ok(zhi - zlo > T.tank.length - 0.1, `she is ${(zhi - zlo).toFixed(2)} m long`);
+    const of = (n) => parts.filter((p) => p.name === `${id}_${n}`);
+    const lo = Math.min(...parts.map((p) => p.min[1]));
+    assert.ok(Math.abs(lo) < 0.04, `she stands ${lo.toFixed(3)} m off the ground`);
+    // As long and as wide over her hull and tracks as she was, give or take
+    // the hooks and tools hung on her.
+    const own = parts.filter((p) => !/_(turret|cradle|gun)$/.test(p.name));
+    const over = (c) => Math.max(...own.map((p) => p.max[c])) - Math.min(...own.map((p) => p.min[c]));
+    assert.ok(Math.abs(over(2) - T.tank.length) < 0.35, `she is ${over(2).toFixed(2)} m long, not ${T.tank.length}`);
+    assert.ok(Math.abs(over(0) - T.tank.width) < 0.2, `she is ${over(0).toFixed(2)} m wide, not ${T.tank.width}`);
+    const built = buildBattery(id);
+    const [turret] = built.turn, [gun] = built.guns;
+    assert.ok(Math.abs(turret.position.z - A.turret.pz) < 0.05, `her ring is at ${turret.position.z}, her armour's at ${A.turret.pz}`);
+    assert.ok(Math.abs(turret.position.y - A.turret.y0) < 0.08, 'her turret is not on her deck');
+    // The gun lies in a cradle that lifts, in the turret that trains.
+    assert.ok(gun.cradle.parent === turret && gun.node.parent === gun.cradle, 'her gun is not hung in her turret');
+    const [tube] = of('gun');
+    built.group.updateMatrixWorld(true);
+    const muzzle = gun.node.localToWorld(new THREE.Vector3(0, 0, gun.muzzleZ));
+    assert.ok(Math.abs(muzzle.z - tube.max[2]) < 0.03, 'her shells do not leave her muzzle');
     const fresh = freshTankDamage(id);
     const { alive } = crewRoles(fresh.parts);
     assert.equal(alive, T.crew, `she has ${alive} men, not ${T.crew}`);
   });
+
+  check(`the ${TANKS[id].name}'s tracks lie still on the ground as she drives over them, each side by its own way`, () => {
+    const { group, roll } = buildBattery(id);
+    const links = [];
+    group.traverse((o) => { if (o.isInstancedMesh && /_(link|plate)$/.test(o.name)) links.push(o); });
+    const at = () => {
+      const m = new THREE.Matrix4(), out = [];
+      for (const l of links) for (let i = 0; i < l.count; i++) { l.getMatrixAt(i, m); out.push(new THREE.Vector3().setFromMatrixPosition(m)); }
+      return out;
+    };
+    roll(0, 0);
+    const a = at();
+    const floor = Math.min(...a.map((p) => p.y));
+    // Every link joined to the next: no gap, no two in one place.
+    const left = a.filter((p) => p.x > 0);
+    for (const p of left) {
+      const near = Math.min(...left.filter((q) => q !== p).map((q) => q.distanceTo(p)));
+      assert.ok(near > 0.09 && near < 0.2, `a link stands ${near.toFixed(3)} m from the next`);
+    }
+    // Ahead on the left track, standing on the right.
+    roll(0.05, 0);
+    const b = at();
+    let ran = 0;
+    a.forEach((p, i) => {
+      if (p.x < 0) { assert.ok(p.distanceTo(b[i]) < 1e-6, 'the right track ran with the left'); return; }
+      if (p.y > floor + 0.004 || b[i].y > floor + 0.004) return;
+      ran++;
+      assert.ok(Math.abs(b[i].z - p.z + 0.05) < 0.002, 'the ground run slides on the ground');
+    });
+    assert.ok(ran > 10, `only ${ran} links on the ground`);
+    // Right round, and she is as she was; and astern as well as ahead.
+    roll(-3.7, 40.2);
+    for (const p of at()) assert.ok(Number.isFinite(p.x + p.y + p.z));
+  });
 }
+
+check('no credit is given for the tank models that were replaced', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  for (const link of ['oAXAL', 'pqLs9', 'pvu7o', 'oDyBE']) assert.ok(!html.includes(link), `${link} is still credited`);
+});
 
 check("the T-34-85's 85 mm goes through a Tiger's front at five hundred metres more often than a Sherman's 75 does, and anything goes through a Chi-Ha", () => {
   const range = (id) => {

@@ -51,7 +51,7 @@ export const SHERMAN_ARMOUR = {
   turret: {
     // A cast turret: taken as an upright cylinder, which is near enough the
     // shape that a round into its front is met on a curve.
-    pz: 0.25, r: 0.95, y0: 1.88, y1: 2.74,
+    pz: 0, r: 0.95, y0: 1.88, y1: 2.74,
     mantlet: { t: 89, lay: 0, half: 14 * D },
     front: { t: 76, lay: 30 * D, half: 42 * D },
     side: { t: 51, lay: 5 * D },
@@ -78,7 +78,7 @@ export const SHERMAN_ARMOUR = {
     { k: 'breech', t: true, c: [0, 2.15, 0.55], h: [0.22, 0.2, 0.45], solid: true, tough: 2 },
     // The ring is a hoop of heavy steel round the edge of that: it takes a
     // hit right on it to jam it.
-    { k: 'ring', c: [0, 1.86, 0.25], h: [0.9, 0.08, 0.9], tough: 3 },
+    { k: 'ring', c: [0, 1.86, 0], h: [0.9, 0.08, 0.9], tough: 3 },
     { k: 'trackL', c: [1.12, 0.5, 0], h: [0.2, 0.5, 2.9], outside: true },
     { k: 'trackR', c: [-1.12, 0.5, 0], h: [0.2, 0.5, 2.9], outside: true },
   ],

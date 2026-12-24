@@ -4174,7 +4174,8 @@ export class Battle {
               fx.muzzle(p.x, p.y, p.z, ev.b, ev.cal, { x: Math.sin(ev.b) * c, y: Math.sin(up), z: Math.cos(ev.b) * c });
               heard ||= { x: p.x, y: p.y, z: p.z };
             }
-            if (!shore.tank) shore.fired = 0;
+            shore.fired = 0;
+            shore.laid = ev.up;
             lit = true;
           }
           // A mounting the scene has not built falls back on where the
@@ -4188,7 +4189,11 @@ export class Battle {
           } else if (!lit) fx.muzzle(ev.x, ev.y ?? 18, ev.z, ev.b, ev.cal);
           audio.gun(ev.cal, heard || { x: ev.x, y: ev.y ?? 18, z: ev.z }, ev.b || 1);
           if (ev.ship === this.shipId && getSettings().recoil) this.kick(ev.cal);
-          if (this.commandBat && this.commandBat.tank && ev.battery === this.commandBat.id && !late) this.tankFired(ev);
+          if (this.commandBat && this.commandBat.tank && ev.battery === this.commandBat.id && !late) {
+            this.tankFired(ev);
+            const own = this.scene.batteryViews.get(ev.battery);
+            if (own) own.fired = 0;
+          }
           break;
         }
         case 'rocket': {
@@ -7648,6 +7653,7 @@ export class Battle {
       if (T) this.tankDust(view, g, T);
     }
     if (g.al) for (const m of view.spin) m.rotation.y = ang;
+    this.workTank(view, g);
     // Burning and still fighting: smoke and flame off the engine deck. A
     // wreck burns where it stands (see the battery views in the snapshot loop).
     if (!g.ab && g.al && g.fi) {
@@ -7655,6 +7661,54 @@ export class Battle {
       const back = BATTERIES[g.b]?.tank?.length * 0.3 || 1.8;
       this.scene.flames.at(`tank:${g.i}`, p.x - Math.sin(g.h) * back, p.y + 1.7, p.z - Math.cos(g.h) * back, g.fi === 2 ? 0.6 : 0.25, 4);
     }
+  }
+
+  /**
+   * What of a tank moves on her own hull: her tracks go round by how far she
+   * has gone over the ground, each by its own side's share of a turn; her gun
+   * lies at the height it is laid or was last fired at, and runs back.
+   */
+  workTank(view, g) {
+    const now = performance.now(), dt = clamp((now - (view.workedAt ?? now)) / 1000, 0, 0.1);
+    view.workedAt = now;
+    const { position: p, rotation } = view.group;
+    if (view.roll) {
+      const h = rotation.y, was = view.stood;
+      view.gone ||= [0, 0];
+      // Not when she is carried: a landing craft's way is not hers.
+      if (was && !g.ab && !was.ab) {
+        const on = (p.x - was.x) * Math.sin(h) + (p.z - was.z) * Math.cos(h);
+        const swing = angleDelta(was.h, h) * view.roll.gauge;
+        // A jump (first seen, put somewhere else) is not a drive.
+        if (Math.abs(on) < 6 && g.al) { view.gone[0] += on - swing; view.gone[1] += on + swing; }
+      } else if (was && g.ab && was.ab) {
+        const out = (g.ox || 0) - was.ox;
+        if (out > 0 && out < 6) { view.gone[0] += out; view.gone[1] += out; }
+      }
+      view.stood = { x: p.x, z: p.z, h, ab: g.ab, ox: g.ox || 0 };
+      const cam = this.scene.camera.position;
+      // Past half a kilometre nobody sees a link move.
+      if (Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z) < 500) view.roll(view.gone[0], view.gone[1]);
+    }
+    if (!g.al) return;
+    // In hand, her gun lies on whatever the crosshair is on.
+    const mark = this.commandBat?.tank && this.commandBat.id === g.i ? this.batAim : null;
+    const mine = mark && Number.isFinite(mark.x) ? Math.atan2((this.scene.world ? Math.max(0, drawnGround(this.scene.world, mark.x, mark.z)) : 0) - p.y - 0.5, Math.max(20, Math.hypot(mark.x - p.x, mark.z - p.z))) : null;
+    if (view.fired >= 0) view.fired += dt;
+    let home = true;
+    for (const gun of view.guns) {
+      if (gun.cradle) {
+        // Off her own hull: nose up a bank, her gun is laid down to hold its mark.
+        const lean = rotation.x * Math.cos(view.spin[0].rotation.y) - rotation.z * Math.sin(view.spin[0].rotation.y);
+        const want = mine != null ? clamp(mine + lean, -0.14, 0.35) : view.fired >= 0 && view.laid != null ? clamp(view.laid + lean, -0.14, 0.35) : -gun.cradle.rotation.x;
+        gun.cradle.rotation.x += (-want - gun.cradle.rotation.x) * Math.min(1, dt * 5);
+      }
+      if (view.fired < 0) continue;
+      const out = 0.05 + gun.stroke * 0.08, back = 0.35 + gun.stroke * 0.9;
+      gun.node.position.z = -gun.stroke * recoilAt(view.fired, out, back);
+      if (view.fired < out + back) home = false;
+    }
+    if (home) view.fired = -1;
   }
 
   /**

@@ -3,7 +3,7 @@
 // There is no concrete here: what is on the screen is the gun and the mounting
 // it stands on. Every gun is a model: eight made for this game off photographs
 // and drawings (batteryModel.js), the eighty-eight and Schwerer Gustav off two
-// other makers' (flak88.js, gustav.js), and the tanks (vehicles.js). What is
+// other makers' (flak88.js, gustav.js), and the tanks (tankModel.js). What is
 // built here out of boxes is only the position round one: the boards a crew
 // stands on, the bags, the ready rounds and the spent brass.
 //
@@ -16,7 +16,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { BATTERIES } from '../../../shared/batteries.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { M13 } from './rockets.js';
-import { buildSherman, buildTiger, buildChiha, buildT34 } from './vehicles.js';
+import { buildTank } from './tankModel.js';
 import { buildGustavModel, GUSTAV_RAILS } from './gustav.js';
 import { buildFlak37 } from './flak88.js';
 import { batteryModel, batteryReady } from './batteryModel.js';
@@ -472,11 +472,11 @@ function buildKatyusha(g) {
 }
 
 const BUILDERS = {
-  // The tanks, off the owner's model (see vehicles.js).
-  sherman: buildSherman,
-  tiger: buildTiger,
-  chiha: buildChiha,
-  t34: buildT34,
+  // The tanks, made in Blender for the game (see tankModel.js).
+  sherman: buildTank('sherman'),
+  tiger: buildTank('tiger'),
+  chiha: buildTank('chiha'),
+  t34: buildTank('t34'),
   flak88: buildFlak88,
   merville: buildMerville,
   longues: buildLongues,
@@ -513,11 +513,18 @@ export function batteryParts(id) {
   group.traverse((o) => {
     if (!o.isMesh || !o.geometry) return;
     o.geometry.computeBoundingBox();
-    const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
-    parts.push({
-      min: [bb.min.x, bb.min.y, bb.min.z],
-      max: [bb.max.x, bb.max.y, bb.max.z],
-    });
+    // A tank's wheels and links are one mesh a kind, stood in many places.
+    const seat = new THREE.Matrix4();
+    for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) {
+      const bb = o.geometry.boundingBox.clone();
+      if (o.isInstancedMesh) { o.getMatrixAt(i, seat); bb.applyMatrix4(seat); }
+      bb.applyMatrix4(o.matrixWorld);
+      parts.push({
+        name: o.name || o.parent?.name || '',
+        min: [bb.min.x, bb.min.y, bb.min.z],
+        max: [bb.max.x, bb.max.y, bb.max.z],
+      });
+    }
   });
   return parts;
 }
@@ -585,6 +592,8 @@ export function buildBattery(id) {
     guns: group.userData.guns,
     // A rocket launcher's rails, rockets and shutters, or null.
     launcher: group.userData.launcher || null,
+    // A tank's tracks: how far each has gone, left and right, in metres.
+    roll: group.userData.roll || null,
     // The gun's real extent now that there is no concrete round it to inflate
     // the box: whichever of the declared span and the measured one is larger,
     // so a barrel that runs out further than expected is still in the frame.

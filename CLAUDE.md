@@ -396,14 +396,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   water, or gets nowhere (`d.idle`), is handed to the tugs (`TUG_SPEED`).
 - Lines: `render/moorings.js`. `build/dockshot.html?ship=&a=&r=` shoots a docking.
 
-## Tanks: Type 97 Chi-Ha and T-34-85
+## Tanks made in Blender (24 Dec 2026, owner's asking)
 
-- `ONLY=chiha` / `ONLY=t34 node build/prepare-vehicles.mjs` (`SPECS` near the
-  end; `PROBE=<glb>` lists a model's nodes) write `render/{chiha,t34}.data.js`;
-  `buildChiha`/`buildT34` in vehicles.js, `TANKS` in batteries.js, armour in
-  tankarmor.js. The Chi-Ha has four men (no loader seat; `crewRoles` counts a
-  missing seat as nobody). The T-34 model's duplicate tracks (`segment2`) are
-  dropped. Credits for both (and the Tiger I's) are on the Credits screen.
+- The Sherman, Tiger I, Chi-Ha Shinhoto and T-34-85 are models made for the game off
+  drawings and photographs: `build/tanks/` (README there: how to run it, what is
+  measured, what is worked out). The Sketchfab models they replaced, their data and
+  their makers' credits are gone. Glbs and what the game must know of each
+  (`<id>.json`: ring, trunnions, muzzle, wheels' seats, the track's line) are in
+  `assets/models/tanks/`; `prepare-batteries.mjs <id>` packs them into
+  `render/<id>Tank.data.js`, fetched and let go of as the coast guns are.
+- `render/tankModel.js` hangs her: hull, turret, cradle (lifts), gun (runs back), and one
+  wheel, sprocket, idler and link of each kind drawn everywhere it stands in one call.
+  `roll(left, right)` works the tracks; `workTank` (game.js) feeds it from how far she has
+  gone, lays her gun and runs it back. A test holds that the ground run lies still.
+- **Move a ring and `turret.pz` in tankarmor.js moves** (a test). `RELIEF` in the packed
+  data is how far the surface picture's red stands off her plate (cast skin, chips).
+- Crew: the Chi-Ha has four men (no loader seat; `crewRoles` counts a missing seat as nobody).
 
 ## Coast batteries made in Blender (22 Dec 2026, owner's asking)
 

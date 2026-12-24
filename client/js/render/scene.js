@@ -3954,6 +3954,7 @@ export class BattleScene {
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,
         guns: built.guns,
+        roll: built.roll || null,
         fired: -1,
         tank: !!built.group.userData.tank,
         pending: !!built.pending,
@@ -4023,7 +4024,7 @@ export class BattleScene {
 
   removeBatteryView(id) {
     const v = this.batteryViews.get(id);
-    if (v) { this.scene.remove(v.group); this.batteryViews.delete(id); }
+    if (v) { this.scene.remove(v.group); v.roll?.dispose(); this.batteryViews.delete(id); }
   }
 
   resize(w, h) {
