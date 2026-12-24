@@ -738,6 +738,8 @@ export class Flora {
     this.tiles = new Map();
     /** Ground kept clear: a gun's, chiefly. */
     this.clear = [];
+    /** What people have planted: a town's street trees and garden hedges, by the finest squares. See plant(). */
+    this.planted = new Map();
     this.pools = null;
     this.poolAt = null;
     this.rev = world.groundRev || 0;
@@ -783,7 +785,7 @@ export class Flora {
       g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(fromB64(d.uv)), 2, true));
       g.setAttribute('aTint', new THREE.BufferAttribute(new Uint8Array(fromB64(d.c)), 4, true));
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(fromB64(d.f)), 1));
-      const room = grass.includes(key) ? 2600 : NEAR_ROOM;
+      const room = grass.includes(key) ? 2600 : this.planted.size ? NEAR_ROOM * 2 : NEAR_ROOM;
       for (const a of ['iA', 'iB', 'iC']) {
         const at = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4);
         at.setUsage(THREE.DynamicDrawUsage);
@@ -813,6 +815,34 @@ export class Flora {
   /** The craters that touch a square of ground, kept for open() while it is planted. */
   craters(x, z, half) {
     this.near_ = (this.world.craters || []).filter((c) => Math.abs(c.x - x) < half + c.r * 3 && Math.abs(c.z - z) < half + c.r * 3);
+  }
+
+  /**
+   * Trees somebody planted: `list` of { x, y, z, t, luck }, t 'tree', 'bigtree' or
+   * 'hedge'. They stand where they are put, are drawn with the woods, and `gone`
+   * and `felled` (a heading) are kept on each, for a square planted afresh.
+   */
+  plant(list) {
+    const T = this.rings[0].tile;
+    for (const e of list) {
+      const l = e.luck;
+      e.key = e.t === 'hedge' ? (this.tropic ? 'scrubT' : 'hedge')
+        : this.tropic ? (l < 0.5 ? 'palm' : l < 0.75 ? 'palm2' : 'jungle2') : 'oak';
+      e.size = e.t === 'hedge' ? 0.36 + 0.06 * l : (e.t === 'bigtree' ? 0.76 : 0.50) + 0.16 * hash(Math.round(e.x), Math.round(e.z), 7);
+      const k = `${Math.floor(e.x / T)}|${Math.floor(e.z / T)}`;
+      if (!this.planted.has(k)) this.planted.set(k, []);
+      this.planted.get(k).push(e);
+    }
+  }
+
+  /** Every planted tree within `r` of a point. */
+  *plantedNear(x, z, r) {
+    const T = this.rings[0].tile;
+    for (let i = Math.floor((x - r) / T); i <= Math.floor((x + r) / T); i++) {
+      for (let j = Math.floor((z - r) / T); j <= Math.floor((z + r) / T); j++) {
+        for (const e of this.planted.get(`${i}|${j}`) || []) if ((e.x - x) ** 2 + (e.z - z) ** 2 < r * r) yield e;
+      }
+    }
   }
 
   /** Plant one square of ground. */
@@ -885,6 +915,18 @@ export class Flora {
         else if (r > 0.86 && noiseAt(x, z, MID, 2) > 0.86) put(luck > 0.5 ? 'rocks' : 'rock', x, y - 0.3, z, 0.5 + 0.8 * luck, luck, light);
       }
     }
+    if (level < 2 && this.planted.size) {
+      const T0 = this.rings[0].tile;
+      for (let a = Math.floor(x0 / T0); a <= Math.floor((x0 + T) / T0); a++) {
+        for (let b = Math.floor(z0 / T0); b <= Math.floor((z0 + T) / T0); b++) {
+          for (const e of this.planted.get(`${a}|${b}`) || []) {
+            if (e.gone || e.x < x0 || e.x >= x0 + T || e.z < z0 || e.z >= z0 + T || (level && e.t === 'hedge')) continue;
+            put(e.key, e.x, e.y - 0.06, e.z, e.size, e.luck, 0.78 + 0.3 * e.luck);
+            if (e.felled !== undefined) { C[C.length - 2] = 0.01; C[C.length - 1] = e.felled; }
+          }
+        }
+      }
+    }
     const t = { level, i, j, n: A.length / 4, used: this.frame, mesh: null, shadow: null, A: null, B: null, C: null };
     if (t.n) {
       const geo = farQuad();
@@ -931,6 +973,7 @@ export class Flora {
 
   /** Take away what stands within `r` of a point: a cleared field of fire, a shell hole. */
   uproot(x, z, r) {
+    for (const e of this.plantedNear(x, z, r)) e.gone = true;
     for (const t of this.touched(x, z, r)) {
       let hit = false;
       for (let k = 0; k < t.n; k++) {
@@ -943,10 +986,14 @@ export class Flora {
   }
 
   /** Have a round of ground planted afresh (an atomic burst's), a square at a time as the frames allow. */
-  replant(x, z, r) { for (const t of this.touched(x, z, r)) t.stale = true; }
+  replant(x, z, r) { 
+    for (const e of this.plantedNear(x, z, r)) e.gone = true;
+    for (const t of this.touched(x, z, r)) t.stale = true;
+  }
 
   /** Knock down what stands within `r` of a point: away from it, or `dir` (a heading) if given. */
   fell(x, z, r, dir = null) {
+    for (const e of this.plantedNear(x, z, r)) e.felled ??= dir ?? Math.atan2(e.x - x, e.z - z);
     if (!this.pools) return;
     const T = this.rings[0].tile;
     for (let i = Math.floor((x - r) / T); i <= Math.floor((x + r) / T); i++) {

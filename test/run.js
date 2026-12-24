@@ -39139,5 +39139,133 @@ check('the shaders made ready for a ship go with her, but for those another ship
   assert.equal(S.cutWarm.mats.size, 0);
 });
 
+// ---------------------------------------------- guns ashore: what a hit breaks --
+
+import { GUN_PARTS, gunShape, strikeGun, burstOnGun, gunCan, gunDone, mendGun, gunWire, gunReport, freshGun, partMiddle } from '../shared/gunparts.js';
+import { GunWreck } from '../client/js/render/gunwreck.js';
+import { LAYERS as TOWN_LAYERS } from '../client/js/render/townLayers.js';
+import { PROPS as TOWN_PROPS } from '../client/js/render/townProps.data.js';
+
+const strikable = (id) => ({ batteryId: id, x: 100, y: 12, z: -40, heading: 0.4, angle: 0.3, gp: freshGun(id) });
+
+check('every gun ashore has a hit shape of her own steel, and a round meets it where it is drawn', () => {
+  for (const [id, b] of Object.entries(BATTERIES)) {
+    if (b.tank) continue;
+    assert.ok(GUN_PARTS[id], `${id} has no parts`);
+    assert.ok(gunShape(id), `${id} has no hit shape: run build/prepare-gunshapes.mjs`);
+    const bat = strikable(id);
+    let met = 0, wide = 0;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, R = 200;
+      const run = (y) => strikeGun(bat, { x: bat.x + Math.sin(a) * R, y: bat.y + y, z: bat.z + Math.cos(a) * R }, { x: bat.x - Math.sin(a) * R, y: bat.y + y, z: bat.z - Math.cos(a) * R });
+      const h = run(1.4);
+      if (h) { met++; assert.ok(h.part >= 0 && h.part < GUN_PARTS[id].length); assert.ok(Math.hypot(h.at[0], h.at[2]) < b.span + 6, `${id} struck off her own steel`); }
+      if (run(40)) wide++;
+    }
+    assert.ok(met >= 8, `${id}: only ${met} of 24 level rounds through her middle met her`);
+    assert.equal(wide, 0, `${id}: a round forty metres over her struck her`);
+  }
+});
+
+check('what a hit breaks in a gun ashore is what it does to her fighting', () => {
+  const at = (id, name, d) => { const bat = strikable(id); bat.gp[GUN_PARTS[id].indexOf(name)] = d; return bat; };
+  assert.equal(gunCan(strikable('longues')).fires, true);
+  assert.equal(gunCan(strikable('longues')).load, 1);
+  assert.equal(gunCan(at('longues', 'barrel0', 1)).fires, false, 'a gun with her barrel shot off fired');
+  const two = gunCan(at('drum', 'barrel0', 1));
+  assert.deepEqual([two.fires, two.barrels], [true, [false, true]], 'a twin fights on with the barrel she has');
+  assert.ok(gunCan(at('longues', 'crew', 0.7)).load > 1.05, 'half a crew loads slower');
+  assert.ok(gunCan(at('longues', 'mount', 0.7)).train < 0.95, 'a jammed ring trains slower');
+  assert.ok(gunCan(at('longues', 'lay', 0.7)).spread > 1.05, 'broken laying gear shoots wide');
+  assert.equal(gunDone(strikable('longues')), false);
+  // Mended, but a barrel shot off stays off.
+  const bat = at('longues', 'mount', 0.7);
+  bat.gp[0] = 1;
+  for (let i = 0; i < 30 * 400; i++) mendGun(bat, 1 / 30);
+  assert.ok(bat.gp[GUN_PARTS.longues.indexOf('mount')] < 0.55);
+  assert.ok(bat.gp[0] >= 1, 'a wrecked barrel was mended');
+});
+
+check('a big burst on a gun ashore breaks more than a small one, and a far one nothing', () => {
+  const hurt = (bore, off) => {
+    const bat = strikable('longues'), at = partMiddle('longues', 1, 0).map((v, i) => v + (i === 0 ? off : 0));
+    burstOnGun(bat, 150, { at, s: 0, bore, rng: () => 0.5 });
+    return bat.gp.reduce((a, b) => a + b, 0);
+  };
+  assert.ok(hurt(406, 1) > hurt(127, 1) && hurt(127, 1) > 0);
+  assert.equal(hurt(127, 40), 0);
+});
+
+check('a hurt gun ashore says so on the wire, and a whole one says nothing', () => {
+  const bat = strikable('drum');
+  assert.equal(gunWire(bat), undefined);
+  bat.gp[1] = 1.2; bat.gp[5] = 0.6;
+  assert.equal(gunWire(bat), '03000200');
+  assert.equal(gunReport('drum', gunWire(bat)).length > 0, true);
+  assert.equal(gunReport('drum', undefined).length, 0);
+});
+
+/** A gun of one plate and one tube, as the scene keeps one. */
+const plainGun = () => {
+  const mat = new THREE.MeshPhongMaterial(); mat.name = 'battery';
+  const root = new THREE.Group(), spin = new THREE.Group(), tube = new THREE.Group(), group = new THREE.Group();
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 0.1), mat); plate.position.set(0, 1.2, 1);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 6, 16, 4).rotateX(Math.PI / 2).translate(0, 0, 3), mat);
+  tube.position.set(0, 1.6, 0.5); tube.add(barrel); spin.add(plate, tube); root.add(spin); group.add(root);
+  return { view: { group, spin: [spin], guns: [{ node: tube, arm: tube, muzzleZ: 6, bore: 0.15 }], span: 8, foot: 4, batteryId: 'longues' }, plate, barrel };
+};
+const area = (g) => {
+  const p = g.attributes.position, i = g.index, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let sum = 0;
+  for (let k = 0; k < i.count; k += 3) sum += b.fromBufferAttribute(p, i.getX(k + 1)).sub(a.fromBufferAttribute(p, i.getX(k))).cross(c.fromBufferAttribute(p, i.getX(k + 2)).sub(a)).length() / 2;
+  return sum;
+};
+
+check('a round into a gun ashore bends and bursts her own plate: none of it is taken away', () => {
+  const { view, plate, barrel } = plainGun(), scene = new THREE.Group();
+  const shared = plate.geometry, before = area(shared), tube = barrel.geometry;
+  const w = new GunWreck(view, { scene, floor: () => 0 });
+  w.hit({ s: 0, at: [0.9, 1.2, 1.05], w: [0, 0, -1], on: 2, cal: 127, th: 1, br: [[2, 1]], parts: GUN_PARTS.longues });
+  while (w.jobs.length) w.step(50);
+  assert.notEqual(plate.geometry, shared, 'the plate every gun of her kind shares was bent');
+  assert.equal(area(shared), before);
+  const after = area(plate.geometry);
+  assert.ok(after > before * 0.97 && after < before * 1.6, `plate ${before.toFixed(2)} -> ${after.toFixed(2)} m2`);
+  plate.geometry.computeBoundingBox();
+  assert.ok(plate.geometry.boundingBox.min.z < -0.2, 'she was not driven in');
+  for (const v of plate.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
+  assert.equal(scene.children.length, 0);
+  assert.equal(view.guns[0].dead, undefined);
+  w.dispose();
+  assert.ok(tube);
+});
+
+check('a barrel shot off a gun ashore comes down by her, and lies still', () => {
+  const { view, barrel } = plainGun(), scene = new THREE.Group(), whole = area(barrel.geometry);
+  const w = new GunWreck(view, { scene, floor: () => 0 });
+  w.hit({ s: 0, at: [0.15, 1.6, 4], w: [-1, 0, 0], on: 0, cal: 152, th: 1, br: [[0, 3]], parts: GUN_PARTS.longues });
+  while (w.jobs.length) w.step(50);
+  assert.equal(view.guns[0].dead, true);
+  assert.equal(scene.children.length, 1, 'the end of her barrel is one piece');
+  barrel.geometry.computeBoundingBox();
+  const { min: b0, max: b1 } = barrel.geometry.boundingBox;
+  assert.ok(b1.z < 5.7 && b1.z > 2, `what is left of her runs from ${b0.z.toFixed(2)} to ${b1.z.toFixed(2)}`);
+  const both = area(barrel.geometry) + area(scene.children[0].geometry);
+  assert.ok(both > whole * 0.9 && both < whole * 1.6, `${whole} -> ${both}`);
+  for (let i = 0; i < 30 * 16; i++) w.update(1 / 30, 5);
+  const end = scene.children[0];
+  assert.ok(w.loose.every((b) => b.rest), 'it never came to rest');
+  assert.ok(end.position.y > 0 && end.position.y < 1, `it lies ${end.position.y.toFixed(2)} m up`);
+  w.dispose();
+  assert.equal(scene.children.length, 0, 'what fell off her outlived her');
+});
+
+check('the town has every surface and prop it is built of', () => {
+  assert.equal(new Set(TOWN_LAYERS).size, TOWN_LAYERS.length);
+  assert.ok(TOWN_LAYERS.length >= 38);
+  const names = Object.keys(TOWN_PROPS);
+  for (const n of names) if (!n.endsWith('_far')) assert.ok(names.length > 20, n);
+});
+
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);
 process.exit(failures === 0 ? 0 : 1);

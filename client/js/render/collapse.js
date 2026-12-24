@@ -20,11 +20,14 @@
 // A shell into a wall knocks out the bay it hit: the piece goes the way the
 // burst threw it.
 //
-// All drawn as a handful of instanced meshes, one per facade material, the
-// facade textures scaled per piece so a piece shows its own windows.
+// All drawn as one instanced mesh in the town's own material (townskin.js),
+// each piece told which surface it is of and how many bays of it, so a piece
+// shows its own windows, and its broken edges the brick inside them.
 
 import * as THREE from '../../../vendor/three.module.js';
 import { groundHeight } from '../../../shared/world.js';
+import { LAID, LAYER } from './townskin.js';
+import { sendUsed } from './sent.js';
 import { worksFloor, buildingAt, ruinOf, standingHeight } from '../../../shared/works.js';
 
 /** Pieces in the air or on the ground at once, all buildings together. */
@@ -51,36 +54,24 @@ const tn = new THREE.Vector3();
 const tw = new THREE.Vector3();
 const tm = new THREE.Matrix4();
 const ts = new THREE.Vector3();
-const tc = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
 const CORNERS = [];
 for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) CORNERS.push(new THREE.Vector3(x, y, z));
 
-/** A unit box whose faces show one bay of facade a storey high, the right way up. */
+/** A unit box whose two broad faces show the facade, a bay to each unit of `iuv`; its edges are broken masonry. */
 function pieceGeometry() {
   const g = new THREE.BoxGeometry(1, 1, 1);
-  // The facades are painted top-down: their v runs from 0 at a storey's foot to -1 at its head.
-  const uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setY(i, -uv.getY(i));
+  const n = g.attributes.normal, edge = new Float32Array(n.count);
+  for (let i = 0; i < n.count; i++) edge[i] = Math.abs(n.getZ(i)) > 0.5 ? 0 : 1;
+  g.setAttribute('aEdge', new THREE.BufferAttribute(edge, 1));
   return g;
 }
 
-/**
- * A material for pieces: the facade's own texture, repeated per piece by the
- * instance's `iuv` -- bays across, storeys up -- and tinted by its colour.
- */
-function pieceMaterial(map) {
-  const m = new THREE.MeshStandardMaterial({ map: map || null, roughness: 0.93, metalness: 0 });
-  if (map) {
-    m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 iuv;')
-        .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = ( mapTransform * vec3( uv * iuv, 1 ) ).xy;\n#endif');
-    };
-    m.customProgramCacheKey = () => 'collapse-piece';
-  }
-  return m;
-}
+/** What each kind of piece is of. */
+const FACE = {
+  brick: LAYER.brick_a, stucco: LAYER.stucco_a, stone: LAYER.stone_a, deco: LAYER.deco_a, wood: LAYER.wood_a, warehouse: LAYER.ware_a,
+};
+const SOLID = { plain: LAYER.concrete, clay: LAYER.clay, slate: LAYER.slate, felt: LAYER.felt, copper: LAYER.tin, tin: LAYER.tin };
 
 export class Collapse {
   /**
@@ -92,33 +83,32 @@ export class Collapse {
     this.world = world;
     this.mats = mats;
     this.fx = fx;
-    this.geo = pieceGeometry();
-    this.meshes = new Map();
+    this.mesh = null;
     this.pieces = [];
     this.blocks = [];
     this.dustBudget = 0;
   }
 
-  meshFor(key) {
-    let m = this.meshes.get(key);
-    if (m) return m;
-    const src = this.mats[key] || this.mats.plain;
-    const mat = pieceMaterial(src?.map || null);
-    const mesh = new THREE.InstancedMesh(this.geo, mat, PIECES_MAX);
+  /** The one mesh they are all drawn in, made when the first is wanted. */
+  drawn() {
+    if (this.mesh) return this.mesh;
+    const geo = pieceGeometry();
+    this.per = {};
+    for (const [k, n, A] of [['iTag', 4, Uint8Array], ['iTint', 3, Uint8Array], ['iuv', 2, Float32Array]]) {
+      const a = new THREE.InstancedBufferAttribute(new A(PIECES_MAX * n), n, k === 'iTint');
+      a.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute(k, a);
+      this.per[k] = a;
+    }
+    const mesh = new THREE.InstancedMesh(geo, this.mats.piece, PIECES_MAX);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    const iuv = new THREE.InstancedBufferAttribute(new Float32Array(PIECES_MAX * 2).fill(1), 2);
-    iuv.setUsage(THREE.DynamicDrawUsage);
-    mesh.geometry = this.geo.clone();
-    mesh.geometry.setAttribute('iuv', iuv);
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    for (let k = 0; k < PIECES_MAX; k++) mesh.setColorAt(k, tc.setRGB(1, 1, 1));
     this.group.add(mesh);
-    m = { mesh, iuv };
-    this.meshes.set(key, m);
-    return m;
+    this.mesh = mesh;
+    return mesh;
   }
 
   /** Room for `n` more: the pieces lying longest make way, then none. */
@@ -144,7 +134,8 @@ export class Collapse {
     const m = sx * sy * sz;
     const ib = [12 / (m * (sy * sy + sz * sz)), 12 / (m * (sx * sx + sz * sz)), 12 / (m * (sx * sx + sy * sy))];
     return {
-      key, x, y, z, vx: 0, vy: 0, vz: 0,
+      tag: key in FACE ? [FACE[key], LAID.bays, 90, bid & 255] : [SOLID[key] ?? LAYER.brick, LAID.flat, 60, bid & 255],
+      x, y, z, vx: 0, vy: 0, vz: 0,
       q: q.clone(), w: new THREE.Vector3(),
       h: [sx / 2, sy / 2, sz / 2], im: 1 / m, ib, iu, iv, c, bid,
       st: 0, calm: 0, lie: LIE * (0.7 + Math.random() * 0.6), sink: 0,
@@ -239,7 +230,7 @@ export class Collapse {
           const [x, yy, z] = F(a, y, c);
           const shade = 0.85 + Math.random() * 0.25;
           list.push({
-            p: this.piece(roofed ? 'roof' : 'plain', x, yy, z, sa * 0.98, SLAB_T, sc * 0.98, tq,
+            p: this.piece(roofed ? spec.roofKey || 'felt' : 'plain', x, yy, z, sa * 0.98, SLAB_T, sc * 0.98, tq,
               roofed ? sa / 4 : 1, roofed ? sc / 4 : 1,
               (roofed ? spec.roofTint : concrete).map((v) => v * shade), b.id),
             j: j - 1, slab: true,
@@ -582,35 +573,32 @@ export class Collapse {
   }
 
   draw() {
-    for (const m of this.meshes.values()) m.n = 0;
+    const mesh = this.drawn(), { iTag, iTint, iuv } = this.per;
+    let i = 0;
     for (const p of this.pieces) {
-      const m = this.meshFor(p.key);
-      const i = m.n++;
+      if (i >= PIECES_MAX) break;
       const sink = p.sink * p.h[1] * 2.2;
       tm.compose(tv.set(p.x, p.y - sink, p.z), p.q, ts.set(p.h[0] * 2, p.h[1] * 2, p.h[2] * 2));
-      m.mesh.setMatrixAt(i, tm);
-      m.mesh.setColorAt(i, tc.setRGB(p.c[0], p.c[1], p.c[2]));
-      m.iuv.setXY(i, p.iu, p.iv);
+      mesh.setMatrixAt(i, tm);
+      iTag.array.set(p.tag, i * 4);
+      for (let k = 0; k < 3; k++) iTint.array[i * 3 + k] = Math.min(255, p.c[k] * 255);
+      iuv.setXY(i, p.iu, p.iv);
+      i++;
     }
-    for (const m of this.meshes.values()) {
-      m.mesh.count = m.n;
-      m.mesh.instanceMatrix.needsUpdate = true;
-      if (m.mesh.instanceColor) m.mesh.instanceColor.needsUpdate = true;
-      m.iuv.needsUpdate = true;
-    }
+    mesh.count = i;
+    mesh.visible = i > 0;
+    for (const a of [mesh.instanceMatrix, iTag, iTint, iuv]) sendUsed(a, i);
   }
 
   /** Whether anything is coming down or lying about. */
   get busy() { return this.pieces.length > 0; }
 
   dispose() {
-    for (const m of this.meshes.values()) {
-      this.group.remove(m.mesh);
-      m.mesh.geometry.dispose();
-      m.mesh.material.dispose();
+    if (this.mesh) {
+      this.group.remove(this.mesh);
+      this.mesh.geometry.dispose();
+      this.mesh = null;
     }
-    this.meshes.clear();
-    this.geo.dispose();
     this.pieces.length = 0;
     this.blocks.length = 0;
   }
