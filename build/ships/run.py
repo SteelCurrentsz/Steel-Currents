@@ -81,4 +81,4 @@ def look(d, kind, views):
         sc.camera = o; sc.render.filepath = os.path.join(d, f'{kind}-{v}.png'); bpy.ops.render.render(write_still=True)
 
 
-main()
+if __name__ == '__main__': main()

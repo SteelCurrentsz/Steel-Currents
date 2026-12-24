@@ -116,6 +116,19 @@ const inBox = (b, x, y, z, slack = 0) => (!b.x || (x >= b.x[0] - slack && x <= b
  *   brand                true: a model made for the game: its mark is put in her data module
  *   mountTris            the fewest faces a mounting is thinned to (its barrels a third of it)
  */
+/** Points across a mounting's muzzles sorted into `n` bunches: whatever lies nearer together than the bunches do. */
+function bunches(tips, n) {
+  for (let d = 0.5; d > 0.01; d *= 0.9) {
+    const of = tips.map((_, i) => i), top = (i) => { while (of[i] !== i) i = of[i]; return i; };
+    for (let i = 0; i < tips.length; i++) for (let k = 0; k < i; k++) if (Math.hypot(tips[i][0] - tips[k][0], tips[i][1] - tips[k][1]) < d) of[top(i)] = top(k);
+    const by = new Map();
+    tips.forEach((q, i) => { const r = top(i); if (!by.has(r)) by.set(r, []); by.get(r).push(q); });
+    if (by.size === n) return [...by.values()].sort((a, b) => a[0][0] - b[0][0] || b[0][1] - a[0][1]);
+    if (by.size > n) break;
+  }
+  throw new Error(`the muzzles do not fall into ${n}`);
+}
+
 export async function prepare(cfg) {
   const MeshoptSimplifier = await simplifier();
   MeshoptSimplifier.useExperimentalFeatures = true;
@@ -3730,8 +3743,10 @@ export async function prepare(cfg) {
       for (let i = 2; i < bar.P.length; i += 3) zMax = Math.max(zMax, bar.P[i]);
       const tips = [];
       for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05) tips.push([bar.P[i], bar.P[i + 1]]);
+      // Three guns or more: the tips fall into as many bunches, port to starboard, wherever they stand.
+      const lanes = guns < 3 ? null : bunches(tips, guns);
       const muzzles = [...Array(guns)].map((_, i) => {
-        const lane = tips.filter(([x]) => guns === 1 || (x > 0) === (i > 0));
+        const lane = lanes ? lanes[i] : tips.filter(([x]) => guns === 1 || (x > 0) === (i > 0));
         const mid = (k) => (Math.min(...lane.map((q) => q[k])) + Math.max(...lane.map((q) => q[k]))) / 2;
         return [+mid(0).toFixed(3), +mid(1).toFixed(3), +zMax.toFixed(3)];
       });
@@ -4146,7 +4161,7 @@ export async function prepare(cfg) {
     // `shared`: her mountings of the kind are one drawing, copied: each is
     // drawn as the one, and not written out again for every one of them.
     GUNS[kind].each = KINDS[kind].map((_, i) => {
-      if (i === tpl || spec.gun.shared) return null;
+      if (i === tpl || spec.gun.shared || (spec.gun.drawAs || {})[i] !== undefined) return null;
       // `per: { i: {...} }`: one mounting's own options over the kind's (a
       // mounting the model draws with no barrel stays `whole`).
       try { return gunKind(kind, { ...spec.gun, ...((spec.gun.per && spec.gun.per[i]) || {}), template: i }); } catch (e) {
@@ -4237,7 +4252,7 @@ export async function prepare(cfg) {
     + `export const SURFACE = ${JSON.stringify({ ...HM, b64: heightBytes(hm).toString('base64') })};\n`
     + `// One of each of her mountings as the model drew it, each in the frame of its own\n`
     + `// mounting: what trains, and the barrels about their trunnions.\n`
-    + `export const GUNS = ${JSON.stringify(GUNS)};\n`
+    + `export const GUNS = ${JSON.stringify(GUNS, (k, v) => (k === 'each' && Array.isArray(v) ? v.map((e, i) => (e && v.indexOf(e) < i ? v.indexOf(e) : e)) : v))};\n`
     + `// Where every one of her mountings stands, which way it faces, and its\n`
     + `// muzzles' reach and height stowed.\n`
     + `export const MOUNTS = ${JSON.stringify(MOUNTS)};\n`

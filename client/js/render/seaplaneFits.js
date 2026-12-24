@@ -141,15 +141,13 @@ export const SEAPLANE_FITS = {
   },
   // Her pair amidships, trained out over either beam.
   pensacola: {
-    // A pair, on their turntables either side between her funnels.
-    deep: 0.63, aero: 'kingfisher', pair: true, at: [7.24, 8.1, 8.66], base: 0, back: -10.3, front: 10.3, a: 1.5, out: 1.2,
-    cut: [[2, 13.5, 8.1, 13.5, -2.5, 9.5], [-13.5, -2, 8.1, 13.5, -2.5, 9.5]],
+    // A pair, each on the ring of its silo either side between her funnels.
+    deep: 0.624, aero: 'kingfisher', pair: true, at: [7.1, 8.41, 7.91], base: 0, back: -10.6, front: 10.5, a: 1.5, out: 1.2,
   },
-  // The one the model drew, trained out to starboard over her waist.
+  // Her one left, to starboard on its silo in her waist: Mare Island had taken
+  // the port one off her. The girder is the game's, over the model's own ring.
   neworleans: {
-    // Hers to starboard, high on her model's own pedestal.
-    deep: 0.807, aero: 'kingfisher', at: [-7.02, 10.4, -17.75], base: 0, sgn: -1, back: -10, front: 11, a: -1, out: 1.2,
-    cut: [[-12.5, -0.8, 10.4, 16, -27, -14]],
+    deep: 0.624, aero: 'kingfisher', at: [-7.13, 10.87, -17.5], base: 0, sgn: -1, back: -10.7, front: 10.6, a: -1, out: 1.2,
   },
 
   // ---------------------------------------------- the Imperial Navy ----
