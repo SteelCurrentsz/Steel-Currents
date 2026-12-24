@@ -153,7 +153,10 @@ function surveyAll() {
 
   function survey(e) {
     // A destroyer's or a carrier's five-inch is no thicker than a secondary.
-    const K = e.kind === 'turret' && cls.gun.caliber < 160 ? { ...KINDS.turret, half: KINDS.sec.half, beside: KINDS.sec.beside } : KINDS[e.kind];
+    const K = e.kind === 'turret' && cls.gun.caliber < 160 ? { ...KINDS.turret, half: KINDS.sec.half, beside: KINDS.sec.beside }
+      // And a three-inch is thinner than a six-inch.
+      : e.kind === 'sec' && cls.secondary.caliber <= 105 ? { ...KINDS.sec, half: 0.02 + cls.secondary.caliber / 1300, beside: 0.2 }
+      : KINDS[e.kind];
     const { m } = e;
     const node = m.userData.gunNode || m;
     let rest = m.rotation.y;

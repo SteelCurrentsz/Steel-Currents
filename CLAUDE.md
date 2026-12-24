@@ -2438,9 +2438,24 @@ The recipe, per ship:
   measured. `survey-arcs.mjs` takes seconds a ship (`ray-tree.mjs`), so run it
   again whenever a gun or what stands round it moves. `INNER` for casemates and
   close shields, `FREE` for one stowed against steel, `AACEIL=70` for light guns
-  in tubs. Light guns' sectors are written on nine heights only, to keep ships.js
-  small. The Montana's, Scheer's and Graf Spee's are in `shared/surveyedArcs.js`,
-  as their mountings are worked out off another ship's.
+  in tubs. The Montana's, Scheer's, Graf Spee's, Owari's and Yumihari's are in
+  `shared/surveyedArcs.js`, as their mountings are worked out off another ship's.
+  A gun's sector is also raised where its sight (`eyeOffsets`, game.js), not its
+  barrel, would look into her own steel.
+- **Patches strung between corners** (`heal-hull`, `patch-hull`) had left slanted
+  slivers across open spaces: boat cradles, cranes, galleries, deck breaks. After
+  patching a ship, compare every face that is on neither the git version's nor the
+  `FINE=1` build's surface, by eye; close a floor with one flat plate
+  (`plate-hole`).
+- `deck-spikes`: a carrier's runway outline (`DECK.port`, `stbd`) read a gun's
+  barrel or a post as deck, and the runway stood out over the gun as a dark
+  triangle on fifteen carriers. Run it on a new or rebuilt carrier.
+- `free-gun` cuts a gun the model draws as scenery out of the hull as a mounting.
+  The Kitakami's two twin 25 mm, beside her fore funnel, are that (the Aoba's cut,
+  in her own tubs); what she had for guns before were telescopes.
+- The San Martín's "twin Oerlikons" were gun directors; she has Bofors only.
+- The Implacable, Lexington, Ryūjō, Sōryū and Wasp stand 0.3-0.9 m off their
+  centreline, hull, deck and guns together. Left so.
 - A turret starts a battle at its `rest` (it started at the middle of its arc).
 - krissShip's cards are cloned per ship: shared, one ship's hits cut the other's.
 - Left as they were: about 330 guns the models draw that are not in the

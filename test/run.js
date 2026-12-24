@@ -17794,10 +17794,18 @@ check('a ship brings less to bear ahead than she does on the beam', () => {
     // is up off the water.
     const funnelled = cls.id === 'hclass' || cls.id === 'tribal';
     if (funnelled) {
-      assert.ok(aaBearing(cls, ship, 0, R, 400).barrels === aaBarrels(cls),
+      assert.ok(aaBearing(cls, ship, 0, R, 400).barrels > 0
+        && aaBearing(cls, ship, 0, R, 800).barrels === aaBarrels(cls),
         `the ${cls.id} cannot shoot at an aeroplane high over her bow`);
     }
-    const noBow = blindAhead || cls.id === 'agincourt' || cls.id === 'higgins' || funnelled || cls.type === 'SS';
+    // Every ship's arcs are surveyed now, and dead ahead itself -- a sliver a few
+    // degrees wide -- is behind a good many ships' own stems, masts and gunhouses
+    // low down. Fifteen degrees off it either way it is not.
+    const offBow = [-1, 1].every((q) => aaBearing(cls, ship, q * R * Math.sin(Math.PI / 12),
+      R * Math.cos(Math.PI / 12), LOW).barrels > 0);
+    // The Kitakami's two twin 25 mm stand abreast her fore funnel, close abaft her
+    // bridge, which hides both bows from them to about thirty degrees off it.
+    const noBow = offBow || blindAhead || cls.id === 'kitakami' || cls.id === 'agincourt' || cls.id === 'higgins' || funnelled || cls.type === 'SS';
     assert.ok(only ? (ahead.barrels > 0 || beam.barrels > 0)
       : ((ahead.barrels > 0 || noBow) && beam.barrels > 0),
       `${cls.id} cannot shoot at an aeroplane at all`);
@@ -18000,7 +18008,9 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
     // And the ships whose models draw them no light guns, or no deck gun, as
     // nothing is drawn on a ship that her model has not got.
-    const fewer = { atlanta: 2, pensacola: 2, neworleans: 2, tenryu: 2, oyodo: 2, kitakami: 2, balao: 1 };
+    const fewer = { atlanta: 2, pensacola: 2, neworleans: 2, tenryu: 2, oyodo: 2, balao: 1,
+      // (what were taken for twin Oerlikons on her model are gun directors)
+      sanmartin: 2 };
     assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);
