@@ -24,6 +24,7 @@ import { TouchControls, isTouchDevice } from './touch.js';
 import * as fullscreen from './fullscreen.js';
 import { Briefing, FLEET_MAX, BOMBER_MAX, ESCORT_MAX } from './briefing.js';
 import { LayoutMap } from './layout.js';
+import { phoneHud } from './phonehud.js';
 import { LoadoutPanel } from './loadouts.js';
 import { ScriptEditor } from './scripteditor.js';
 import { DeployMap } from './deploy.js';
@@ -3124,6 +3125,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
 // request, so it is built exactly as one would be -- and the coach lays its
 // card and its arrows over it. See tutorial.js.
 
+phoneHud();
 const coach = new TutorialCoach({
   getBattle: () => battle,
   net,
@@ -3142,10 +3144,12 @@ function openTutorial() {
   const done = lessonsDone();
   document.getElementById('tut-reward').textContent = String(LESSON_REWARD);
   list.innerHTML = '';
+  // The first one not done yet is the one to do now, and says so.
+  const next = LESSONS.find((l) => !done[l.id]);
   LESSONS.forEach((lesson, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'premium-cat tut-lesson' + (done[lesson.id] ? ' done' : '');
+    b.className = 'premium-cat tut-lesson' + (done[lesson.id] ? ' done' : lesson === next ? ' next' : '');
     const n = document.createElement('i');
     n.textContent = String(i + 1);
     const t = document.createElement('b');
@@ -3181,6 +3185,10 @@ function startLesson(lesson) {
   coach.begin(lesson);
   net.send({
     ...req,
+    // Whichever battle the briefing was last set up for, this is a plain one,
+    // and both sides are on the map from the start.
+    staged: false,
+    arcade: true,
     roomName: `Tutorial: ${lesson.title}`,
     botSkill: 'rookie',
     ...(lesson.extra || {}),

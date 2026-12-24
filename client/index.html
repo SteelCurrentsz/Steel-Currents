@@ -229,7 +229,7 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Tutorial</h2>
-      <p>Pick a lesson. Each one is a short battle with instructions and arrows to guide you. Finish one for <b id="tut-reward">20</b> Steel Scraps.</p>
+      <p>Short lessons, about a minute or two each. Just follow the arrows! Finish one for <b id="tut-reward">20</b> Steel Scraps.</p>
     </header>
     <div class="panel-body">
       <div class="premium-cats tut-lessons" id="tut-lessons"></div>
@@ -1313,7 +1313,7 @@
       <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
     </div>
     <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
-    <p class="fly-hint" id="fly-hint">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</p>
+    <p class="fly-hint" id="fly-hint"><span class="for-keys">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span><span class="for-touch">Drag to steer · hold a gun button to fire · two fingers to look around</span></p>
     <!-- Her name, and her condition along the bottom: which aeroplane this is
          and how much of her is left. -->
     <div class="fly-ident" id="fly-ident">
@@ -1480,6 +1480,15 @@
       <b class="warp-n">AI</b>
       <span id="ai-ctl-s">ON</span>
     </button>
+    <!-- On a phone: what is not wanted from moment to moment is put in the
+         tray this raises. See js/phonehud.js. -->
+    <button class="more-key" id="key-more" type="button" aria-label="More orders"
+            aria-expanded="false" aria-controls="more-tray">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor">
+        <circle cx="7" cy="16" r="3"/><circle cx="16" cy="16" r="3"/><circle cx="25" cy="16" r="3"/></g></svg>
+      <span>MORE</span>
+    </button>
+    <div class="more-tray" id="more-tray" hidden></div>
   </div>
 
   <!-- The big plot: the chart table, in the middle of the screen where a
