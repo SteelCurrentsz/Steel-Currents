@@ -52,6 +52,7 @@ SEATS += [('aa4', 'Bofors_F', 0, QFY[0]+.02, Z(21.1), 0), ('aa4', 'Bofors_A', QF
 SHEET = {'main': ['t203b3'], 'sec': ['s38t'], 'aa': [
     ('aa4', '40mm Bofors', 40, .26, 3400, 'quad', (-.26, 1.57), ['Twelve quads: one on her forecastle, one on her fantail, a pair abreast No.2,', 'three pairs up on towers abreast her funnels, a pair beside No.56.']),
     ('aa1', '20mm Oerlikon', 20, .12, 1800, 'oer', None, ['Twenty-four single Oerlikons, from her bow round her bridge and along', 'her waist to her quarterdeck.'])]}
+FIT = dict(seed=68, dense=1.4, bridges=('Bridge', 'Bridge_House', 'Fire_Control', 'After_Control'))
 VIEWS = {'bow': ((68, 26, 150), (0, 6, 25), 32), 'quarter': ((-70, 28, -150), (0, 6, -25), 32), 'port': ((262, 14, 0), (0, 9, 0), 44), 'stbd': ((-262, 14, 0), (0, 9, 0), 44), 'top': ((0, 272, 0), (0, 0, .01), 43),
          'bridge': ((30, 26, 56), (0, 13, 16), 34), 'bridgeaft': ((-32, 30, -16), (0, 14, 12), 38), 'fcsl': ((18, 17, 104), (0, 7, 72), 40), 'waist': ((32, 20, -34), (0, 8, -8), 44), 'waist2': ((-32, 20, 14), (0, 8, -8), 44),
          'after': ((28, 24, -62), (0, 11, -30), 38), 'quarterdeck': ((-26, 26, -88), (0, 6, -58), 42), 'stern': ((20, 16, -124), (0, 6, -92), 38), 'under': ((36, -14, -122), (0, -3, -72), 34), 'mast': ((28, 38, 40), (0, 28, 10), 38), 'no2': ((14, 14, 70), (0, 8, 46), 44),

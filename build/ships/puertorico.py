@@ -51,6 +51,7 @@ for sg, s in ((1, 'P'), (-1, 'S')):
 
 SHEET = {'main': ['t305c3'], 'sec': ['s38t'], 'names': ['A', 'B', 'C', 'D'], 'train': 2.5, 'aa': [
     ('aa4', '40mm Bofors quad', 40, .24, 3600, 'quad', (-.26, 1.57), ['Her eight quadruple Bofors: forecastle, bridge, after superstructure, quarterdeck.'])]}
+FIT = dict(seed=5, dense=1.2, bridges=('Bridge', 'Navigating_Bridge', 'Pilothouse_Top', 'After_Control'))
 VIEWS = {'bow': ((88, 34, 196), (0, 8, 34), 32), 'quarter': ((-94, 38, -200), (0, 8, -34), 32), 'port': ((352, 20, 0), (0, 11, 0), 44), 'stbd': ((-352, 20, 0), (0, 11, 0), 44), 'top': ((0, 366, 0), (0, 0, .01), 43),
          'bridge': ((42, 34, 76), (0, 17, 20), 34), 'bridgeaft': ((-42, 38, -26), (0, 17, 12), 38), 'fcsl': ((26, 22, 136), (0, 7, 96), 40), 'waist': ((52, 24, -30), (0, 10, -8), 44), 'waist2': ((-50, 22, 34), (0, 10, 4), 44),
          'after': ((36, 28, -84), (0, 12, -38), 38), 'quarterdeck': ((-36, 32, -126), (0, 6, -84), 42), 'stern': ((30, 20, -164), (0, 6, -120), 38), 'under': ((46, -18, -160), (0, -5, -94), 34), 'mast': ((34, 40, 50), (0, 30, 14), 38),
@@ -211,7 +212,7 @@ def bridge(out):
 
 
 def conning(out):
-    C = P('Conning_Tower'); out.append(C); zc = Z(80.4); oval_tower(C, zc, [(v, w*FT, l*FT) for v, w, l in ((S1-.05, 7.6, 6.2), (S2, 7.2, 5.9), (y(69), 6.8, 5.5), (S3, 6.4, 5.2), (S4+.03, 6.3, 5.1), (S4+.32, 6.0, 4.8), (S4+.42, 5.4, 4.3))], [(S3, 6.35*FT, 5.15*FT)], S4+.42, e=.94)
+    C = P('Conning_Tower'); out.append(C); zc = Z(80.4); oval_tower(C, zc, [(v, w*FT, l*FT) for v, w, l in ((S1-.05, 7.6, 6.2), (S2, 7.2, 5.9), (y(69), 6.8, 5.5), (S3, 6.4, 5.2), (S4+.03, 6.3, 5.1), (S4+.32, 6.0, 4.8), (S4+.42, 5.4, 4.3))], [(S3, 6.35*FT, 5.15*FT)], S4+.42, e=.94, decks=(S1, S2))
 
 
 def target(p, x, v, z, yaw):

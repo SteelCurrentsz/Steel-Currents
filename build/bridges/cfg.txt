@@ -58,6 +58,7 @@ midwaycv D 5
 missouri D 6
 mogami D 4.6
 montana o D 6
+nevada o D 6
 morosini F 11.85 Z 31 o D 3.6
 mutsu Z 36.6 D 4.6
 nagato D 3.4

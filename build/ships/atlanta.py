@@ -54,6 +54,7 @@ SEATS += [('aa11', 'Quad_A', 0, QA+.03, Z(88.3), pi), ('aa11', 'Quad_Q', 0, MD(0
 SHEET = {'main': ['m38r', 'm38t'], 'train': 2.62, 'names': ['No.1', 'No.2', 'No.3', 'No.4', 'No.5', 'No.6', 'No.7', 'No.8'], 'aa': [
     ('aa11', '1.1"/75 quad', 28, .4, 2800, 'quad', (-.26, 1.57), ['Four quads: a tub either side of her bridge, one over her after deckhouse,', 'one on her quarterdeck.']),
     ('aa1', '20mm Oerlikon', 20, .12, 1800, 'oer', None, ['Eight single Oerlikons: before her bridge, on her superstructure deck, on her quarterdeck.'])]}
+FIT = dict(seed=51, dense=1.4, bridges=('Bridge', 'Bridge_House'))
 VIEWS = {'bow': ((56, 22, 122), (0, 6, 20), 32), 'quarter': ((-58, 24, -122), (0, 6, -20), 32), 'port': ((214, 12, 0), (0, 9, 0), 43), 'stbd': ((-214, 12, 0), (0, 9, 0), 43), 'top': ((0, 224, 0), (0, 0, .01), 42),
          'bridge': ((26, 22, 58), (0, 13, 20), 34), 'bridgeaft': ((-30, 27, -10), (0, 13, 14), 38), 'fcsl': ((15, 14, 86), (0, 6, 58), 40), 'waist': ((26, 17, -20), (0, 7, -6), 46), 'waist2': ((-30, 18, 22), (0, 8, -4), 44),
          'after': ((24, 20, -52), (0, 9, -24), 38), 'quarterdeck': ((-20, 18, -74), (0, 5, -52), 42), 'stern': ((16, 11, -104), (0, 3, -76), 38), 'under': ((26, -12, -98), (0, -3, -62), 34), 'mast': ((24, 32, 36), (0, 24, 12), 38), 'no2': ((14, 13, 74), (0, 8, 46), 44),
