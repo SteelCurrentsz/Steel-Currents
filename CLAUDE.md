@@ -1445,6 +1445,30 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   is wiped on every deploy unless a persistent disk is mounted
   (`DATA_DIR=/var/data`).
 
+## Real sizes, and every aeroplane on her lift (24 Dec 2026, owner's asking)
+
+- **Every carrier type goes up and down her own ship's lift clear of its edges and under the flight deck**: two
+  tests work every carrier's lifts for every role, both ways. carrier.js picks each type's lift and way round (`WORKS`,
+  off `ENDS`: how long each is before and abaft her place, and her folded half breadth). A new type needs her `ENDS`
+  row; a type whose wings move needs it measured again. After a change to a lift, a fold or a wing in aero.js copy the deck's
+  `endPoses` into the class's `planes.runOut` and `runHeight` (tests).
+- The Zero's and the Val's tips fold (`render/tipFold.js`: 0.5 m a side on the Zero, as she was built); the
+  Corsair and the Devastator fold narrower. Lifts of the Lexington, Ranger, Wasp, Soryu and Ryujo are the real ones' or as
+  near as holds the type.
+- Super carriers: `long` in a ship's config (`kuznetsov.js`) is for a type too long to go through the hangar doors
+  sideways: nose first, stood at `yaw` on the lift, and only on `lifts`. A helicopter's rotors are walked round to
+  rest before she goes below.
+- The B-25 was drawn at 0.9; she is 20.6 m now (`scale` in `build/airkit/kinds/mitchell.py`, taken by
+  `airkit-pack.mjs`), sixteen of them ranged afresh on the Hornet, each taxiing out clear of the rest.
+- The game's Zero is an A6M2 (12.0 m).
+- The LCM is 6.4 m across (she was 9.5): `narrow()` in `build/prepare-vehicles.mjs`; the well still takes two Shermans.
+- **Beams**: the Lexington was drawn 43 m wide at the waterline, the Akagi 36, the Hornet 29; the Lorraine 22.6 for 26.9.
+  `build/true-beam.mjs <ship>` puts that right **in her hull data** (so the fleet scan's mending is kept) and marks the file:
+  run it again, once, on a hull cut afresh; but not on the Lorraine, whose script does the same to her model
+  (`build/broaden.mjs`). `turns` in a carrier's `citadel` lets her belt follow a side that turns out.
+- Checked and left: tanks, coast guns, heavies and men are within a few percent; some hulls are 1-3% short. The
+  Ticonderoga is a design never built, at her modeller's size.
+
 ## Tests
 
 - `npm test` takes well over an hour; run it in the background with output
