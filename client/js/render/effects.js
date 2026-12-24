@@ -185,7 +185,7 @@ export class Effects {
     });
     this.active = [];
 
-    // The water a round throws up is meshes, not sprites -- see splash.js.
+    // The water a round throws up is film of simulated water -- see splash.js.
     this.splashes = new Splashes(scene, intensity);
     // And what a gun leaves in the air is its own thing too -- see
     // muzzleblast.js.
@@ -344,17 +344,8 @@ export class Effects {
     entry.fade = 1e-12;
   }
 
-  /**
-   * A round in the water: the column, the collar and the swell running out.
-   *
-   * The mesh work is in splash.js. What is left here is the mist -- the torn
-   * top of the column, which is the one part of a splash that genuinely is a
-   * cloud and so is the one part a billboard tells the truth about.
-   */
+  /** A round in the water. All of it is in splash.js. */
   splash(x, z, caliber = 152, opts = {}) {
-    // All of it is water now, in splash.js -- surge, stem and the head the
-    // stem breaks into. No sprite mist over it: a billboard puff over a
-    // column of water reads as smoke.
     this.splashes.splash(x, z, caliber, opts);
     // Whoever is watching may be close enough to wear some of it.
     if (this.onSplash && !opts.child) this.onSplash(x, z, caliber, opts);
@@ -1093,7 +1084,7 @@ export class Effects {
       this.pending = this.pending.filter((q) => ((q.t -= dt) > 0 ? true : (due.push(q), false)));
       for (const q of due) q.fn();
     }
-    this.splashes.update(dt);
+    this.splashes.update(dt, camera);
     this.blasts.update(dt, camera);
     this.trails.update(dt);
     this.air.update(dt);

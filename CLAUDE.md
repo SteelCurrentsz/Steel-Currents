@@ -274,6 +274,24 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
 
+## Splashes (24 Dec 2026, owner's asking: real life, WW2)
+
+- Every splash (shells, bombs, near misses, depth charges, torpedoes, bullets, wreckage, wrecks)
+  is film of water simulated in 3D: `build/splash-sim.c` (it includes `explosion-sim.c` for its
+  air) throws millions of drops, jets and spray, `build/prepare-splashes.mjs` packs four films
+  into `render/splashFilm.data.js` (two shells, a bomb, a depth charge; each from the side and
+  from overhead). `RAW=<dir>` only packs what is there; the full bake is about 25 min on 4 cores.
+  Checked against photographs: Enterprise at Santa Cruz, Bunker Hill 1944, Fanshaw Bay 1944.
+- `render/splash.js` (`Splashes`): a splash is one card stood on its foot and one laid on the
+  sea (its skirt; seen from overhead it takes over). Its height is `splashSize`; it runs as the
+  root of its size, so a great one stands and falls slowly. Never go back to meshes of
+  columns and crowns, or to soft puffs. Only a ship's bow wave and slams still use puffs; loose
+  drops are thrown only when a hull is near to catch them.
+- What it leaves on the sea (`RING_FRAG` in wakefield.js) is a small torn patch of foam as broad as its
+  foot, gone in about a dozen seconds. No pale discs and no white rings.
+- `build/splashshot.html?time=&wx=&sea=&ships=` (static server on :8765), then
+  `__splash({ hits: [{ x, z, cal, kind, at }], t, eye, look })` photographs them.
+
 ## Cockpit weapons (aircraft flown by hand)
 
 - The release selector (`client/js/stores.js`, `fly-stores` in index.html)
