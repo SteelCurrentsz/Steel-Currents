@@ -17512,6 +17512,51 @@ check('a splash throws a ring into the sea, and it runs out and dies', () => {
   field.dispose();
 });
 
+await check('splashes are played from film: as tall as the round makes them, slow when great, and gone after', async () => {
+  const { Splashes, film } = await import('../client/js/render/splash.js');
+  const { FILM, SHEETS } = await import('../client/js/render/splashFilm.data.js');
+  assert.deepEqual(Object.keys(SHEETS), ['shells', 'blasts']);
+  for (const [k, m] of Object.entries(FILM.kinds)) {
+    assert.equal(m.half.length, FILM.frames, `${k} is short of frames`);
+    for (let i = 1; i < m.half.length; i++) assert.ok(m.half[i] >= m.half[i - 1], `${k}'s picture draws in at ${i}`);
+  }
+  const was = { meta: film.meta, ready: film.ready };
+  film.meta = FILM; film.ready = true;
+  try {
+    const scene = new THREE.Scene(), sp = new Splashes(scene, 1), low = { position: new THREE.Vector3(0, 12, 900) }, over = { position: new THREE.Vector3(0, 900, 1) };
+    sp.wind = { x: 6, z: 2 };
+    // How long one stands, and how high its picture comes.
+    const run = (go, eye) => {
+      go();
+      let t = 0, top = 0, last = -1, most = 0;
+      for (; sp.cards.length && t < 40; t += 1 / 30) {
+        sp.update(1 / 30, eye);
+        for (const c of sp.cards) { assert.ok(c.f >= last - 1e-6, 'its film ran backwards'); last = c.f; top = Math.max(top, c.up); }
+        for (const r of sp.reels) { most = Math.max(most, r.g.instanceCount); for (const a of r.at) for (let i = 0; i < r.g.instanceCount * a.itemSize; i++) assert.ok(Number.isFinite(a.array[i])); }
+      }
+      return { t, top, most };
+    };
+    const five = run(() => sp.splash(0, 0, 127), low), great = run(() => sp.splash(0, 0, 460), low), round = run(() => sp.spout(0, 0, 12.7), low);
+    assert.ok(five.t > 3 && five.t < 9, `a five-inch splash stood ${five.t.toFixed(1)} s`);
+    assert.ok(great.t > five.t * 1.6 && great.t < 16, `an eighteen-inch one ${great.t.toFixed(1)} s`);
+    assert.ok(great.top > five.top * 2.4, `they came ${five.top.toFixed(0)} and ${great.top.toFixed(0)} m high`);
+    assert.ok(round.t < 3.5 && round.top < 18, `a bullet's spout: ${round.t.toFixed(1)} s, ${round.top.toFixed(0)} m`);
+    assert.equal(sp.dropsLive.length, 0, 'loose drops were thrown with no ship to land on');
+    for (const r of sp.reels) assert.equal(r.g.instanceCount, 1, 'something was left standing');
+    // From right overhead it lies on the sea, and nothing stands on edge.
+    sp.splash(0, 0, 203); sp.update(1, over);
+    const [shells] = sp.reels;
+    assert.equal(shells.g.instanceCount, 1);
+    assert.equal(shells.at[3].array[0], 1, 'seen from overhead it is still stood up on edge');
+    // Any number of them: the pool holds, and a column is not lost to bullets.
+    for (let i = 0; i < 600; i++) sp.spout(i, 0);
+    sp.splash(5, 5, 406);
+    for (let i = 0; i < 600; i++) sp.spout(i, 9);
+    assert.ok(sp.cards.some((c) => c.h > 50), 'a burst of bullets took a shell splash away');
+    sp.update(1 / 30, low);
+  } finally { Object.assign(film, was); }
+});
+
 check('the sea never leaves the hull', () => {
   // The complaint this exists for: a carrier dipping in and out of the water
   // far enough to put her propellers in the air. Damping her heave caused it --
