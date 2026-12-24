@@ -1519,6 +1519,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   a plate edge at exactly her waterline, so a sight in now has to be there half a
   millimetre over or under as well.
 - 24 Dec 2026, full suite after the catapults (1,150 pass, 36 fail): nothing fails that is not listed above.
+- 24 Dec 2026, full suite after the town and the guns' damage: two fail that are not listed above, both the
+  same without that work: "a ship's funnels are on her datasheet..." (the Bismarck's) and "a hit crumples her own
+  plating..." (0.024 m2 left hanging by a second torpedo on the Fletcher).
+- `npm run build` finds `*.data.js` only in `client/js/render`: shared data takes another name (`shared/gunshapes.js`).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
