@@ -58,6 +58,7 @@ import { HULL_TOUGHNESS, FLOOD_CHOKE, realismSpread, realismBias, UR_SETTLE } fr
 import { troopsFor, BREAK_TRIM } from '../shared/sim.js';
 import { holeDeck } from '../shared/sim.js';
 import { EventLog } from '../client/js/eventlog.js';
+import { detonate } from '../shared/sim.js';
 import { setHitboxes, shapeOf, lineIntoShape } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 import {
@@ -39363,6 +39364,13 @@ check('every blow in a battle goes in one of the three books of the event log, a
     assert.equal(lost.filter((e) => e.v[1] === b.id).length, b.alive ? 0 : 1, `${b.batteryId} is gone and not written down once`);
   }
   assert.equal(lost.filter((e) => e.d === 'a').length, down, 'aeroplanes brought down and written down differ');
+});
+
+check('a magazine going up is in the event log whole, the lengths either side of it too', () => {
+  const { state, b } = duel('iowa', 'yamato', 6000);
+  detonate(state, b, 'fwd', null, { force: true });
+  const said = [...state.battleLog.blows.values()].filter((o) => o.id === b.id).reduce((q, o) => q + o.hp, 0);
+  assert.ok(b.hurtBy.magazine > 0 && Math.abs(said - b.hurtBy.magazine) < 1, `${said} written down of ${b.hurtBy.magazine}`);
 });
 
 check('the event log keeps ships, aircraft and guns ashore in books of their own', () => {

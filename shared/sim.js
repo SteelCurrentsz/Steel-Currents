@@ -10145,7 +10145,12 @@ export function detonate(state, ship, where, owner, { force = false, bore = 0 } 
   for (const j of [at - 1, at + 1]) {
     const n = SECTIONS[j];
     if (!n || n.from === null) continue;
+    ship.lastBlow = 0;
     damageShip(state, ship, owner, cls.hp * 0.09, 'magazine', n.k);
+    // What it did to the lengths either side of it, in the event log too.
+    noteBlow(state, 's', ship, { ...shipBlame(state, ship, owner ? owner.id : 0), w: 'magazine', cal: 0 },
+      { part: ship.lastBlow / Math.max(1, ship.maxHp), hp: ship.lastBlow, sec: n.k });
+    ship.lastBlow = 0;
     openHull(state, ship, n.k, open * 0.22, 1, cls.hull.draft * 0.6);
     startFire(state, ship, n.k, 0.7);
   }
