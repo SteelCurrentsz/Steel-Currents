@@ -58,7 +58,7 @@ import { fitTubes } from './tubes.js';
 import {
   buildBismarckHull, bismarckSeatY, bismarckSurfaceY, MOUNT_SEATS, SCULPT_LINES, bismarckMaterials, gunPiece,
 } from './bismarckHull.js';
-import { SCREWS } from './bismarckHull.data.js';
+import { SCREWS } from './bismarckSculptHull.data.js';
 
 const CLS = SHIP_CLASSES.bismarck;
 export const LOA = CLS.hull.length;

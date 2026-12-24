@@ -139,3 +139,24 @@ and comes to 8,700 tons at 20 feet; the Oerlikons' places; her deck fittings; he
 Her number is painted on, 51.
 
 381,000 faces with her mountings.
+
+## KMS Bismarck
+
+As she sailed in May 1941, when she sank the Hood: eight 38 cm in four twins, twelve 15 cm
+in six, sixteen 10.5 cm in eight, sixteen 3.7 cm in eight, twelve single 2 cm and the two
+fourfold ones she took aboard that spring; her Baltic stripes painted out.
+
+*Measured* off the plate of her class in the American navy's recognition book of August 1942
+(ONI 204) and her builders' figures: her length, beam and draft, her decks' heights, her
+turrets' and directors' places. *Off photographs* of her fitting out at Blohm & Voss and at
+Gotenhafen: her tower and its three platforms, the conning tower and open
+bridge, the funnel, its cap and lamp platform, the cranes, boats, hangars and catapult, the
+fittings of her walls. *Her guns* off ordnance figures, photographs of the class's turrets, a
+15 cm turret of the Gneisenau's that still stands in Denmark, and the 10.5 cm mounting's own
+instruction drawing: the forward four 10.5 cm are on the LC/31 mounting and the after four on
+the LC/37, and only her middle 15 cm turrets have a rangefinder. *Worked out*: her body
+between her known outlines, the lengths of some houses, her deck fittings, her rigging. She was
+set beside pictures of other people's models of her to judge the whole; no file of theirs was
+opened or used.
+
+946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.

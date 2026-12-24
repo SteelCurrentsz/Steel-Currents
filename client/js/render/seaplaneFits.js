@@ -275,14 +275,14 @@ export const SEAPLANE_FITS = {
   spee: {
     deep: 0.71, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
   },
-  // Her fixed double catapult athwart her abaft her funnel, the model's own
-  // girder, throwing her Arado off either beam (each car 5.75 m out, so the
-  // two Arados stand tail to tail clear of each other); the model's Arado is left
-  // off her at build time (build/prepare-bismarck2-hull.mjs).
+  // Her fixed double catapult athwart her abaft her funnel, from side to side of her,
+  // built into her model (build/ships/bismarck.py), throwing an Arado off either beam: her
+  // two stand on it tail to tail.
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
-  // Her sister the Tirpitz's, off the same model.
+  // The Tirpitz's, her model's own girder; the model's Arado is left off her at build time
+  // (build/prepare-tirpitz-hull.mjs).
   tirpitz: {
     aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
   },

@@ -1770,12 +1770,11 @@ before picking, and take only your own side's:
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
 - New models (12 Dec 2026, the owner's uploads for ships that had only the
-  old hand sculpts): Bismarck and Tirpitz (KojfDiscord's Bismarck, one data
-  file `bismarck2Hull.data.js` from `prepare-bismarck-hull.mjs`, two
-  krissShips in `render/bismarck.js`; the Tirpitz's quadruple banks are the
-  Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
-  15 cm; the Bismarck has no `tubes` in her class so they aren't drawn on
-  her). The old sculpts' data (`bismarckSculpt.js`, `scharnhorstSculpt.js`)
+  old hand sculpts): Tirpitz (KojfDiscord's Bismarck, `bismarck2Hull.data.js`
+  from `prepare-tirpitz-hull.mjs`, `render/tirpitz.js`; her quadruple banks are
+  the Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
+  15 cm); the Bismarck was on it too until her own model (below). The old sculpts'
+  data (`bismarckSculpt.js` on `bismarckSculptHull.data.js`, `scharnhorstSculpt.js`)
   stay only while the Graf Zeppelin's script reads their guns. Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
   Scharnhorst: KojfDiscord's model (`prepare-scharnhorst2-hull.mjs`,
@@ -2762,6 +2761,11 @@ The Montana is off the Navy's 1941 general arrangement of her class: her side le
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
 Oerlikons, which it leaves out, as the Iowas had theirs.
+The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
+`kriegsmarine.py`): her 10.5 cm stand on two sorts of mounting (`dp105`, `dp105b`) and her
+middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), each pair one battery
+in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
+`build/catapult-audit.mjs bismarck` if any of the three moves.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 
