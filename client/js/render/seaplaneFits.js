@@ -312,7 +312,7 @@ export const SEAPLANE_FITS = {
   // Flush across her quarterdeck, between her after deckhouses.
   n3: { aero: 'walrus', cross: true, at: [0, 7.93, -74.75], gauge: 1.77, front: 12.9, a: 6.9, draw: false },
   // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).
-  nevada: { deep: 0.55, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
+  nevada: { deep: 0.45, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
   // The Standards' one on the fantail, stowed cornerwise across her.
   pennsylvania: { deep: 0.827, aero: 'kingfisher', at: [0, 6.81, -75], base: 2.356, sgn: -1, out: 0.6, back: -10.4, front: 10.4, a: -5.2 },
   maryland: { deep: 0.624, aero: 'kingfisher', at: [0, 6.02, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -3.6 },

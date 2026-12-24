@@ -2501,6 +2501,8 @@ The recipe, per ship:
   Blender ship's waterline and station cuts (`edgeSeal` in both `prepare.mjs`, only up to 3.5 m: over the
   whole of her it takes minutes). `hangar.under` keeps bulkheads below a deck lower than the hangar's
   floor, and lift trunks stop under the flight deck (`TRUNK_HEAD`, `hangar.trunkHead`): level with it they flickered through.
+- The Nevada's stern crane is stowed out over her quarter (`stern_crane` in nevada.py): laid forward its jib
+  went through her scout's tail. After giving a ship made in Blender a crane or a catapult run `catapult-audit.mjs`.
 - `prepare-hitboxes.mjs` writes one file: give it every ship in one run, never two runs at once.
 - `build/brand.mjs` marks a model as the game's own **in its files only** (the
   owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
