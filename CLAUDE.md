@@ -1407,6 +1407,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Two processes at once, not three: three were killed for memory.
 - 23 Dec 2026, full suite after the modern aircraft were modelled (1,135 pass, 36 fail): nothing
   fails that is not listed above.
+- 24 Dec 2026, full suite after the bridges, searchlights and periscopes (1,146 pass, 35 fail):
+  nothing fails that is not listed above.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
