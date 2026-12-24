@@ -41,10 +41,11 @@ def lookout(p, x, y, z, yaw):
 
 
 def flagbag(p, x, y, z, w):
-    """A signal flag bag: a sloping rack of pigeonholes, the hoists' toggles standing in it."""
-    p.side([(z+.32, y+.02), (z+.32, y+.95), (z-.05, y+.95), (z-.32, y+.35), (z-.32, y+.02)], w, x, mat='grey', c=.02)
-    n = 14
-    for i in range(n): X = x-w/2+w*(i+.5)/n; p.cube(w/n*.72, .03, .3, X, y+.96, z+.14, 'canvas' if i % 3 else 'dark'); p.cube(w/n*.6, .5, .03, X, y+.66, z-.2, 'canvas' if i % 2 else 'dark', RX(.42))
+    """A signal flag bag: a sloping rack of pigeonholes, the rolled hoists standing in it, their toggles over the lip."""
+    p.side([(z+.32, y+.02), (z+.32, y+.95), (z-.05, y+.95), (z-.32, y+.35), (z-.32, y+.02)], w, x, mat='grey', c=.02); n = max(8, round(w/.11)); hue = ('white', 'blue', 'red', 'yellow', 'white', 'red', 'blue', 'canvas', 'yellow', 'blue', 'white', 'red')
+    for i in range(n):
+        X = x-w/2+w*(i+.5)/n; h = hue[(i*5+int(abs(z)*3)) % 12]; g = hue[(i*7+3) % 12]; p.cube(w/n*.72, .035, .3, X, y+.96, z+.14, h); p.cube(w/n*.62, .5, .035, X, y+.66, z-.2, g, RX(.42)); p.cube(.012, .02, .34, X-w/n/2, y+.965, z+.14, 'grey'); p.cube(w/n*.3, .03, .03, X, y+.99, z-.03, 'wood')
+    p.beam((x-w/2-.03, y+.97, z-.06), (x+w/2+.03, y+.97, z-.06), .03, .04, 'grey')
 
 
 def whip9(p, x, y, z, h):

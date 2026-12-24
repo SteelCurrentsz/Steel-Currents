@@ -39,6 +39,7 @@ for sg, s in ((1, 'P'), (-1, 'S')):
 SHEET = {'main': ['t203p2', 't203p3'], 'sec': ['s25'], 'aa': [
     ('aa11', '1.1"/75 quad', 28, .4, 2800, 'quad', (-.26, 1.57), ["Four quads: one in a tub on each of her bridge's wings, a pair on her fantail."]),
     ('aa1', '20mm Oerlikon', 20, .12, 1800, 'oer', None, ['Eight single Oerlikons in place of her half-inch machine guns: four half', 'way up her foremast, four round her after anti-aircraft director.'])]}
+FIT = dict(seed=24, dense=1.4, bridges=('Bridge', 'Fire_Control'))
 VIEWS = {'bow': ((60, 24, 135), (0, 6, 25), 32), 'quarter': ((-62, 26, -135), (0, 6, -25), 32), 'port': ((230, 14, 0), (0, 13, 0), 44), 'stbd': ((-230, 14, 0), (0, 13, 0), 44), 'top': ((0, 240, 0), (0, 0, .01), 43),
          'bridge': ((28, 28, 62), (0, 17, 27), 38), 'bridgeaft': ((-30, 30, 0), (0, 16, 25), 40), 'fcsl': ((16, 15, 92), (0, 7, 62), 40), 'waist': ((32, 22, 30), (0, 8, 4), 44), 'waist2': ((-32, 22, -36), (0, 8, -10), 44),
          'after': ((26, 26, -66), (0, 11, -38), 42), 'after2': ((-24, 24, -14), (0, 11, -36), 44), 'stern': ((20, 14, -108), (0, 3, -76), 38), 'under': ((34, -14, -112), (0, -3, -62), 34), 'mast': ((26, 38, 50), (0, 32, 28), 40), 'bowlow': ((30, 2.5, 112), (0, 4, 70), 34), 'bulb': ((26, -5, 106), (0, -1, 74), 34)}

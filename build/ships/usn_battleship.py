@@ -305,14 +305,39 @@ def wing_quad(A, x, z, v, R, gap, n=10, h=1.55, cone=0, seat=seat4):
     if cone: A.lathe([(R*.36, -cone), (R*.36, -cone*.92), (R-.05, -.12)], x, v, z, 'y', 44, 'grey')
 
 
-def oval_tower(C, zc, lv, slits, cap, e=.86, n=48):
+def oval_tower(C, zc, lv, slits, cap, e=.86, n=48, decks=()):
     """An armoured conning tower: `lv` its levels (height, half-breadth, half-length, metres), `slits` (floor, half-breadth, half-length) where its people look out, `cap` the height of its roof."""
+    if decks: armour_dress(C, zc, lv, decks, e)
     se = lambda t: math.copysign(abs(t)**e, t); R = [[(w*se(math.cos(2*pi*i/n)), v, zc+l*se(math.sin(2*pi*i/n))) for i in range(n)] for v, w, l in lv]; C.loft(R, 'grey'); [C.tube([(a*1.003, b, c+(c-zc)*.003) for a, b, c in R[k]], .035, 5, 'grey', closed=True) for k in range(1, len(R)-1)]
     for v0, w, l in slits:
         for a in [D(18*k) for k in range(-6, 7)]:
             x, z = w*se(math.sin(a)), zc+l*se(math.cos(a)); C.push(T(x, v0+1.55, z) @ RY(math.atan2(math.sin(a)/w, math.cos(a)/l))); C.box(.62, .22, .1, 0, 0, .02, .02, 'grey'); C.cube(.5, .1, .03, 0, 0, .075, 'black'); C.pop()
     for x, z, h, r in ((0, .1, 1.5, .2), (1.3, .5, .95, .15), (-1.3, .5, .95, .15), (1.2, -.7, .7, .13), (-1.2, -.7, .7, .13)): C.lathe([(r*1.7, 0), (r*1.7, .06), (r, .12), (r, h-.3), (r*1.3, h-.26), (r*1.3, h), (0, h+.02)], x, cap, zc+z, 'y', 16, 'grey'); C.cube(r*1.3, .14, .03, x, cap+h-.13, zc+z+r*1.29, 'glass')
     C.box(.8, .1, .8, 0, cap+.05, zc-1.3, .03, 'grey')
+
+
+def armour_dress(C, zc, lv, decks, e=.86, seams=(28, 76, 128, 180), rungs=(150,)):
+    """What hangs on an armoured conning tower: the bolted straps over its plates' butts, grab rods round it over each of `decks`,
+    a bank of pipes and rungs up its after side. `lv` its levels as `oval_tower` has them, half-breadths and lengths in metres."""
+    se = lambda t: math.copysign(abs(t)**e, t)
+    def at(v, a, o=0.0):
+        i = next((k for k in range(len(lv)-1) if v <= lv[k+1][0]), len(lv)-2); (v0, w0, l0), (v1, w1, l1) = lv[i], lv[i+1]; t = (v-v0)/(v1-v0); w, l = lerp(w0, w1, t)+o, lerp(l0, l1, t)+o; return Vector((w*se(math.sin(a)), v, zc+l*se(math.cos(a))))
+    top = lv[-3][0]; bot = lv[0][0]+.3; yaw = lambda v, a: (lambda d: math.atan2(-d.z, d.x))(at(v, a+.03)-at(v, a-.03))
+    for q in (1, -1):
+        for g in seams if q > 0 else seams[:-1]:
+            a = D(g)*q; n = max(2, round((top-bot)/1.2)); C.tube([at(lerp(bot, top, i/n), a, .006) for i in range(n+1)], 1, mat='grey', sq=(.026, .2))
+            for i in range(int((top-bot)/.42)):
+                v = bot+.2+.42*i
+                for u in (-.055, .055): C.push(T(*at(v, a, .018)) @ RY(yaw(v, a))); C.lathe([(.024, 0), (.02, .016), (0, .018)], u, 0, 0, 'z', 6, 'grey'); C.pop()
+        for d in decks:
+            for g0, g1 in ((34, 70), (82, 122)):
+                k = 7; P_ = [at(d+1.08, D(lerp(g0, g1, i/k))*q, .09) for i in range(k+1)]; C.tube([at(d+1.08, D(g0)*q)]+P_+[at(d+1.08, D(g1)*q)], .017, 5, 'rail'); [C.rod(at(d+1.08, D(lerp(g0, g1, i/k))*q), P_[i], .011, 4, 'rail') for i in (2, 5)]
+        for g in rungs:
+            v = bot+.2
+            while v < top-.2:
+                C.push(T(*at(v, D(g)*q)) @ RY(yaw(v, D(g)*q))); C.tube([(-.2, 0, -.03), (-.2, 0, .11), (.2, 0, .11), (.2, 0, -.03)], .016, 4, 'rail'); C.pop(); v += .34
+        n = max(2, round((top-bot)/1.2))
+        for i, R in enumerate((.045, .03, .03)): C.tube([at(lerp(bot-.3, top, j/n), D(162+3.2*i)*q, R+.03) for j in range(n+1)], R, 6, 'grey')
 
 
 def rangefinder(p, x, v, z, L=3.8, yaw=0.0, foot=.9):
