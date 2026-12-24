@@ -22,7 +22,7 @@ const DECK = 0, BRONZE = 23;
 const [GLASS, BLACK, CANVAS, RED, WHITE, WOOD, BLUE, TEAK, ORANGE, LENS] = [3, 6, 7, 10, 11, 12, 17, 18, 20, 21];
 const FLAG = new Set([RED, WHITE, BLUE, ORANGE]);
 const DEG = Math.PI / 180;
-const RIGGING = 79, DECK_FITTINGS = 63, HULL = 71, HULL_FITTINGS = 72;
+const BOAT_GEAR = 3, RIGGING = 79, DECK_FITTINGS = 63, HULL = 71, HULL_FITTINGS = 72;
 
 /**
  * The model at its own size: the pipeline brings what it reads to her length
@@ -119,7 +119,10 @@ await prepare({
   out: 'client/js/render/deruyterHull.data.js',
   credit: 'HNLMS De Ruyter (1935), made for Steel Currents', brand: true,
   loa: 170.9, draught: 4.92, bow: '+x',
-  drop: [/^Crew_/, /^Fokker_/, 'Catapult_Heinkel', /^Aircraft_Trolley/],
+  // Her two gigs abreast Y turret go with them, at the owner's asking (24 Dec
+  // 2026), and their davits and chocks: they stood in the way of his training.
+  drop: [/^Crew_/, /^Fokker_/, 'Catapult_Heinkel', /^Aircraft_Trolley/, /^Gig_/],
+  removeFaces: [{ node: BOAT_GEAR, z: [-56, -50] }],
   reshape: (model) => { trueSize(model); strikeFlags(model); weighAnchors(model); },
   paints: { ...SATSUMA_PAINTS, glass: 0x1d262d, canvas: 0x6f6d66 }, deckPaints: ['wood'],
   paint, paintLines: [0, BOOT],
