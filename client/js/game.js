@@ -6322,6 +6322,8 @@ export class Battle {
     }
     // Standing at a gun, Space is the trigger as well as the FIRE key.
     if (this.gun && code === 'Space') { this.pullTrigger(); return; }
+    // And Escape hands it back to its crew, not the whole battle.
+    if (this.gun && code === 'Escape') { this.manGun(null); audio.click(); return; }
     // A soldier in hand has his own keys. See troops.js.
     if (this.troop && this.troopKey(code)) return;
     // And at a battery ashore, the same; Escape hands its guns back.

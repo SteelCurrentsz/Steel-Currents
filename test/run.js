@@ -33998,6 +33998,37 @@ check('the board\'s old ask for one town and one wall is still read, as a list o
 // The guns, the aeroplanes and everything else against the works, and the
 // walls themselves with no holes in them.
 
+await check('the lessons are short, in plain words, and point only at what is on the page', async () => {
+  const { LESSONS, wordsOf } = await import('../client/js/tutorial.js');
+  const { TIMES, WEATHER } = await import('../shared/world.js');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../client/css/style.css', import.meta.url), 'utf8');
+  const hud = readFileSync(new URL('../client/js/hud.js', import.meta.url), 'utf8');
+  for (const l of LESSONS) {
+    assert.ok(TIMES.includes(l.fleet.time), `${l.id}: no such hour as ${l.fleet.time}, so she is fought in whatever light was last picked`);
+    assert.ok(WEATHER[l.fleet.weather], `${l.id}: no such weather`);
+    for (const id of [...l.fleet.allyFleet, ...l.fleet.enemyFleet]) assert.ok(SHIP_CLASSES[id], `${l.id}: no ship ${id}`);
+    assert.ok(l.steps.length <= 7, `${l.id} runs to ${l.steps.length} steps`);
+    assert.ok(l.end, `${l.id} ends without a word`);
+    for (const [i, st] of l.steps.entries()) {
+      const at = `${l.id} step ${i + 1}`;
+      assert.equal(typeof st.done, 'function', `${at} only talks: every step is something to do`);
+      for (const touch of [true, false]) {
+        const said = wordsOf(st, touch);
+        assert.ok(said.split(/\s+/).length <= 20, `${at} is ${said.split(/\s+/).length} words: "${said}"`);
+        assert.ok(!/\b(telegraph|notch|plot|con her|structure|fall of shot)\b/i.test(said), `${at} talks over a beginner's head: "${said}"`);
+        if (touch) assert.ok(!/\b(press|click|mouse|Esc|Space)\b/i.test(said), `${at} tells a phone to use a keyboard: "${said}"`);
+      }
+      // Shut and open: a step points at a key, then at the panel it raised.
+      const targets = typeof st.target === 'string' ? [st.target] : [];
+      for (const q of targets) {
+        const name = q.slice(1);
+        assert.ok(q[0] === '#' ? html.includes(`id="${name}"`) : html.includes(name) || hud.includes(name) || css.includes(name), `${at} points at ${q}, which is not there`);
+      }
+    }
+  }
+});
+
 check('no two controls on the page share an id, so a FIRE key is wired to the trigger it shows', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const seen = new Set();
