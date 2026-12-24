@@ -13,16 +13,16 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Fletcher (24 Dec 2026, approved by the owner)
 - [x] New Orleans (24 Dec 2026)
 - [x] Pensacola (24 Dec 2026)
+- [x] Baltimore (24 Dec 2026)
+- [x] Atlanta (24 Dec 2026)
 
-## To do: War Thunder (40 left of 43)
+## To do: War Thunder (38 left of 43)
 
 - [ ] Akagi
 - [ ] Akizuki
 - [ ] Algérie
 - [ ] Aoba
 - [ ] Arkhangelsk
-- [ ] Atlanta
-- [ ] Baltimore
 - [ ] Bismarck
 - [ ] Chapayev
 - [ ] Enterprise

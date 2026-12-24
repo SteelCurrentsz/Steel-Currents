@@ -444,6 +444,15 @@ def five38t(b, g):
     return ty, tz
 
 
+def five38r(b, g):
+    """The same mount with a Carley float slung on edge along each side of its house."""
+    t = five38t(b, g)
+    for q in (-1, 1):
+        carley(b, q*2.56, 1.5, -.62, RZ(q*pi/2), 1.42, 2.35, .17)
+        for z in (-1.35, .12): b.beam((q*2.3, .84, z), (q*2.62, .84, z), .06, .06, 'grey'); b.beam((q*2.3, 2.2, z), (q*2.6, 2.2, z), .05, .05, 'grey')
+    return t
+
+
 def mk34(p, x, y, z, fd=1):
     """The heavy guns' director: a flared cup on its roller path, the armoured house, the long rangefinder through it, the Mk 8's bank of rods on a railed roof."""
     with p.at(T(x, y, z) @ RY(0 if fd > 0 else pi)):
@@ -533,4 +542,4 @@ def sg_pole(p, x, v, z, h=6.6):
 def mirror_(a): return a+[(-x, z) for x, z in reversed(a) if abs(x) > 1e-6]
 
 
-KINDS.update({'t203b3': (turret8b, 3), 's38t': (five38t, 2), 't203p2': (turret8_2, 2), 't203p3': (turret8, 3), 'aa11': (quad11, 4), 't203r': (turret8r, 3), 's25': (five25, 1), 'aa4': (bofors4, 4)})
+KINDS.update({'t203b3': (turret8b, 3), 's38t': (five38t, 2), 'm38t': (five38t, 2), 'm38r': (five38r, 2), 't203p2': (turret8_2, 2), 't203p3': (turret8, 3), 'aa11': (quad11, 4), 't203r': (turret8r, 3), 's25': (five25, 1), 'aa4': (bofors4, 4)})

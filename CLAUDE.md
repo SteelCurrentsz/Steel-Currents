@@ -1720,15 +1720,6 @@ before picking, and take only your own side's:
   A quick look for a turret's leftovers before a survey: train each turret
   ±20/45 deg at level and cast its barrels' rays (anything hit within a few
   metres of the trunnions is a piece her box missed).
-  Baltimore (KojfDiscord's "USS Baltimore (War Thunder)", 1945):
-  `prepare-baltimore2-hull.mjs`, `baltimore2Hull.data.js`; three 8-inch
-  triples, six 5"/38 twins (`sec`, pivots on the model's base-ring discs,
-  `faces` 2.0), twelve quad Bofors (`quad`) and twenty-four Oerlikons
-  (`oer`, one drawing). Her main deck is a node of its own, so her deck is
-  given by `deckRuns` (read with a column probe). Her flag, aerials (flat
-  bands sagging past the wire finder's len/30) and Kingfishers are
-  `removeFaces`; her catapults are seaplaneFits.js's, stowed pointing
-  ahead. The old sculpts' files (Baltimore, Massachusetts) are gone.
   Catapult `planes` are measured off the integrated shot (`launch` with
   `side`, then `deck.endMatrix`): runOut/runBearing/runHeading/runHeight.
   The Bismarck's two cars stand 5.75 m out (`a`) so their Arados don't
@@ -1802,7 +1793,7 @@ before picking, and take only your own side's:
   Kurfürst, Lorraine, Nevada, Ōyodo, Roma (152s), S-boat, Shimakaze, Soyuz,
   Stalingrad, Ticonderoga (No.1 back to 59.11), Trento, Ushakov, Wichita.
   Several first-pass "false rings" (Roma, Doria, Kirov) were real. Rodney
-  and Baltimore are measured by hand and were left. Donotredo, at the
+  is measured by hand and was left. Donotredo, at the
   owner's asking: the Yamato's main turrets stood 2.05 m abaft their
   barbettes (7.5 m round), now `ahead: 2.05` in yamato-config (grown for
   the Shikishima, `KZ` for the Satsuma); her 15.5 cm take `ahead` 0.77.
@@ -1872,8 +1863,6 @@ before picking, and take only your own side's:
     `roofAt: soyuzSurfaceY`, since a flat of her upperworks lay as a dark plate
     from her tower to the 152 mm barbette beside it.
   - Gato: the old guns are `remove`d (`hullToo`).
-  - Atlanta: her waist pair's box ends at z -20.6, so No.7/No.8 are drawn
-    once, at (±5.336, -23.25).
   - krissShip's armour `topAt` reads her breadth at three heights. Read only
     at `deck`, the New Orleans's armour stood through her quarterdeck as a
     tilted grey plate.
@@ -1907,10 +1896,9 @@ before picking, and take only your own side's:
 - Third fix list (18 Dec 2026, the owner's iPad shots). The rule for removals:
   wires, boats or anything else the owner asks off come off whole, with their
   davits, insulators, lead-ins and whatever they leave hanging.
-  - Stalingrad is in the WW2 list now. Atlanta's waist 5-inch turn on their
-    rings (`pivots`); the Wichita's transom is cut clean (`cutAll`,
+  - Stalingrad is in the WW2 list now. The Wichita's transom is cut clean (`cutAll`,
     `weldHalves`); the Fargo keeps only the rigging on her superstructure
-    round her radar; the Baltimore's boats abreast her fore funnel are off.
+    round her radar.
   - Enterprise: skeleton fins off her bow; `island.snug` (carrier.js) lays
     her runway close round her island, where it glitched and went off-colour.
   - kriss-hull `seams: { y: [a, b] }` closes hairline seams between hull

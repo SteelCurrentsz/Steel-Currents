@@ -10,9 +10,10 @@ import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 const GUNS = {
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
+  tt4s: { as: 'tubes', tubes: 4, tris: 17000 },
   aa2: { as: 'bofors', guns: 2, tris: 3600, barrelTris: 1800 },
   t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 },
-  t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 },
+  t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 }, m38t: { as: 'main', guns: 2, tris: 6500, barrelTris: 1700 }, m38r: { as: 'main', guns: 2, tris: 7600, barrelTris: 1700 },
   t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
   aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
@@ -68,5 +69,5 @@ function trueSize(model, j, loa, draught) {
   }
   const s = loa / (z1 - z0), mid = (z0 + z1) / 2, ctr = (x0 + x1) / 2;
   for (let i = 0; i < P.length; i += 3) { P[i] = (P[i] - ctr) * s; P[i + 1] = (P[i + 1] - low) * s - draught; P[i + 2] = (P[i + 2] - mid) * s; }
-  console.log(`true size: x${s.toFixed(5)}`);
+  console.log(`true size: x${s.toFixed(5)} (${z0.toFixed(2)} to ${z1.toFixed(2)})`);
 }

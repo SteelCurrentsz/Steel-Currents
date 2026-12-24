@@ -1549,7 +1549,7 @@ check('a layer standing at a Baltimore gun looks out over it, round its arc and 
   }
 });
 
-check('the Baltimore carries the guns her model gives her in 1945, each on its seat', () => {
+check('the Baltimore carries the guns she had in October 1944, each on its seat', () => {
   const cls = SHIP_CLASSES.baltimore;
   assert.equal(cls.turrets.length, 3, 'she carries three 8-inch triples');
   assert.ok(cls.turrets.every((t) => t.guns === 3));
@@ -5158,7 +5158,6 @@ const NOV26 = [
   { id: 'doria', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pzSsC', title: 'Andrea Doria', by: 'KojfDiscord' },
   { id: 'wichita', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pGVpu', title: 'USS Wichita', by: 'Jimphf' },
   { id: 'fargo', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pFCKK', title: 'USS Fargo', by: 'Jimphf' },
-  { id: 'atlanta', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuw', title: 'USS Atlanta', by: 'KojfDiscord' },
   { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pvYqC', title: 'IJN Furutaka', by: 'KojfDiscord' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptTKo', title: 'Japanese Cruiser Kitakami', by: 'kriss50' },
   { id: 'tenryu', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptRpM', title: 'Japanese Cruiser Tatsuta', by: 'kriss50' },
@@ -5690,7 +5689,7 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
     const r = readFileSync(new URL(f, dir), 'utf8');
     assert.ok(/look: 'satsuma'/.test(r) && /weathered: true/.test(r), `${id} is marked remade but not in the Satsuma's look`);
     // A ship remade off a newer model keeps her second script's name
-    // (prepare-baltimore2-hull.mjs), and a render file may carry it too.
+    // (prepare-yukikaze2-hull.mjs), and a render file may carry it too.
     const base = id.replace(/2$/, '');
     const script = [`prepare-${base}2-hull.mjs`, `prepare-${id}-hull.mjs`, `prepare-${base}-hull.mjs`]
       .map((n) => new URL(`../build/${n}`, import.meta.url)).find((u) => existsSync(u));
@@ -6040,7 +6039,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -18090,7 +18089,7 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
     // And the ships whose models draw them no light guns, or no deck gun, as
     // nothing is drawn on a ship that her model has not got.
-    const fewer = { atlanta: 2, tenryu: 2, oyodo: 2, balao: 1 };
+    const fewer = { tenryu: 2, oyodo: 2, balao: 1 };
     assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);

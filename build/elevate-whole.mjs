@@ -939,7 +939,6 @@ export const SHIPS = {
   // casemates 4 and 13: barrels drawn 25 deg off and read from the breech
   nagato: { sec: { turn: { 4: -25, 13: 25 }, bad: [4, 13] } },
   // `bad`: mountings whose own reading took a rail for barrels
-  baltimore2: { quad: { bad: [1] } },
 };
 
 /** How many barrels her datasheet gives each kind of mounting, where its name says. */

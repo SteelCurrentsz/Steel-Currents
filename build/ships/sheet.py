@@ -21,11 +21,13 @@ rows = lambda a: '['+', '.join('['+', '.join(f'{v:g}' for v in q)+']' for q in a
 
 
 def mount(kind, tag, s, pad, head=''):
-    _, nm, x, y, z, rest = s; g = ship.KINDS[kind][1]; m = arcs.get((tag, round(x, 2), round(z, 2))); ex = ''
+    _, nm, x, y, z, rest = s; g = ship.KINDS[kind][1]; ex = ''
+    m = next((v for (t, a, b), v in arcs.items() if t == tag and math.hypot(a-x, b-z) < .03), None)
+    if arcs and not m: print('no arc measured for', nm)
     a, arc = (m['angle'], m['arc']) if m else (rest, 3.1)
     if tag == 'turret' and arc > ship.SHEET.get('train', 2.62): a, arc = rest, ship.SHEET.get('train', 2.62)     # her stops: 150 degrees a side
     if abs(a) < .05: a = 0
-    if m and tag == 'aa': m = {**m, 'lift': [], 'mask': [q for q in m['mask'] if len(q) < 3 or q[2] > .2]}
+    if m and tag == 'aa': m = {**m, 'lift': [], 'mask': [q for q in m['mask'] if len(q) < 3 or q[2] > .1]}
     if m:
         for k in ('lift', 'mask'): ex += f",\n{pad}  {k}: {rows(m[k])}" if m.get(k) else ''
     return f"{pad}{{ {head}x: {num(x)}, z: {num(z)}, angle: {ang(a)}, arc: {num(arc)}, rest: {ang(rest)}, guns: {g}, my: {round(y+TY[kind], 2):g}{ex} }},\n"
