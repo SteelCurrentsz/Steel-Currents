@@ -269,7 +269,7 @@ def bridge(out):
     tubs = [(sg*17.75*FT, Z(53.4), 10*FT) for sg in (1, -1)]; deck_plate(B, M(SIG_), SIG, .1)
     shields(B, M(SIG_), SIG-.1, SIG+1.12, holes=tubs+[(sg*11*FT, Z(52.4)-.2, 0.01) for sg in (1, -1)])
     for sg in (1, -1):
-        x, z, r = sg*17.75*FT, Z(53.4), 10*FT; g = D(62); a0 = (-pi/2+g/2) if sg > 0 else (pi/2+g/2); tub(B, x, SIG+.005, z, r, 1.12, a0, a0+2*pi-g, 36, .16)
+        x, z, r = sg*17.75*FT, Z(53.4), 10*FT; g = D(62); a0 = (-pi/2+g/2) if sg > 0 else (pi/2+g/2); tub(B, x, SIG+.02, z, r, 1.12, a0, a0+2*pi-g, 36, .16)
         B.lathe([(1.7, -.1), (1.05, -.62), (.95, -.7), (.95, -.72), (0, -.72)], x, SIG, z, 'y', 28, 'grey')
         for k in range(10): t = 2*pi*k/10; B.push(T(x, SIG-.14, z) @ RY(t)); B.side([(1.0, 0), (r-.06, 0), (r-.06, -.1), (1.0, -.52)], .05, 0, mat='grey'); B.pop()
         for f, X in ((55.2, 19.4), (51.8, 24.2)): pillar(B, sg*X*FT, COMM, SIG-.16, Z(f), .1)
@@ -547,7 +547,7 @@ def hangar(out):
     # the shield round this deck, broken for her tubs, her crane and the ladders
     tp, ts = (QP[0]*FT, Z(QP[1]), QP[3]*FT), (-QS[0]*FT, Z(QS[1]), QS[3]*FT); cr = (26*FT, Z(100.6), 1.32); lobe = (27.9*FT, Z(98.0), 1.6)
     ring = M(HD); shields(A, ring, HANG-.14, HANG+1.15, holes=[tp, ts, cr, lobe, (26.6*FT, z0, .5), (-26.6*FT, z0, .5)])
-    tub(A, tp[0], HANG+.004, tp[1], tp[2], 1.15, D(-10), D(265), 32, .2); tub(A, ts[0], HANG+.004, ts[1], ts[2], 1.15, D(105), D(400), 32, .2)
+    tub(A, tp[0], HANG+.02, tp[1], tp[2], 1.15, D(-10), D(265), 32, .2); tub(A, ts[0], HANG+.02, ts[1], ts[2], 1.15, D(105), D(400), 32, .2)
     c = ring_of(lobe[0], lobe[1], lobe[2], D(20), D(215), 14); A.prism(c+[(22*FT, lobe[1])], HANG-.15, HANG, 'grey', top=False); A.prism(c+[(22*FT, lobe[1])], HANG, HANG+.007, 'deck', bottom=False); shield(A, c, HANG-.14, HANG+1.15)
     # the cones of plating that carry the tubs out of her sides, the crane's under it
     X_, Z_, w = wallspot(q[1], q[2], .28); A.lathe([(tp[2]*.98, -.2), (1.0, -1.7), (.34, -2.1), (0, -2.1)], tp[0], HANG, tp[1], 'y', 36, 'grey'); A.lathe([(ts[2]*.98, -.2), (1.3, -1.5), (.5, -1.9), (0, -1.9)], ts[0], HANG, ts[1], 'y', 36, 'grey')
