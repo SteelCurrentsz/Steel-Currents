@@ -29350,10 +29350,18 @@ check('from outside her you never see her insides', () => {
       const sa = Math.sin(a);
       const ca = Math.cos(a);
       for (let y = bb.min.y + 0.4; y < Math.min(bb.min.y + 14, 3.2); y += 0.7) {
-        rc.set(new THREE.Vector3(sa * R, y, ca * R), new THREE.Vector3(-sa, 0, -ca));
-        rc.far = R * 2.2;
-        const h = rc.intersectObject(built.group, true)[0];
-        if (h && h.object.userData.mergeKey === 'in') {
+        const look = (dy) => {
+          rc.set(new THREE.Vector3(sa * R, y + dy, ca * R), new THREE.Vector3(-sa, 0, -ca));
+          rc.far = R * 2.2;
+          const h = rc.intersectObject(built.group, true)[0];
+          return h && h.object.userData.mergeKey === 'in' ? h : null;
+        };
+        // A line that runs along the very edge two plates share can be told
+        // by the arithmetic that it met neither: the Shokaku's is her
+        // waterline, at nought to the last bit. An opening has some breadth, so
+        // it is there half a millimetre over or under the line as well.
+        const h = look(0);
+        if (h && (look(0.0005) || look(-0.0005))) {
           seen.push(`${h.point.x.toFixed(1)},${h.point.y.toFixed(1)},${h.point.z.toFixed(1)}`);
         }
       }

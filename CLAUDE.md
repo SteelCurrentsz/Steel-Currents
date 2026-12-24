@@ -1366,10 +1366,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - every ship is built out of pieces that can be found again
   - every ship with tubes is seen firing them: each fish fits its own tube and
     goes into the sea
-  - from outside her you never see her insides
   - her own white water meets her waterline, and none is made where the sea
     has fallen away from her
-  - her upperworks have an inside, with a bridge in it
   - nothing on the Iowa stands out over her side
   - the Hornet's runway is flat from end to end, with her B-25s ranged on it
     aft
@@ -1409,6 +1407,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   fails that is not listed above.
 - 24 Dec 2026, full suite after the bridges, searchlights and periscopes (1,146 pass, 35 fail):
   nothing fails that is not listed above.
+- 24 Dec 2026, two put right and taken off the list. The Matsu's bridge structure
+  was hollow (the walk in `upperworks` steps by both her decks): `house` on her
+  krissShip gives its inside by hand (`houseInside` in interior.js). "from outside
+  her you never see her insides" had no hole to find on the Shōkaku: its line ran along
+  a plate edge at exactly her waterline, so a sight in now has to be there half a
+  millimetre over or under as well.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.

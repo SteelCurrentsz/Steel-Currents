@@ -1166,6 +1166,68 @@ function platingTriangles(g) {
 }
 
 /**
+ * What stands in a wheelhouse, about her wheel at (bx, bz) on a floor at `by`;
+ * `bw` its half breadth. `close` draws it together fore and aft for a short
+ * one: no captain's chair, and the chart table low, under the sills.
+ */
+function wheelhouse(inside, bx, by, bz, bw, close = 1) {
+  // The wheel, amidships of the wheelhouse, where the quartermaster stands.
+  const wing = Math.min(1.6, bw * 0.6);
+  cyl(inside, M.frame, 0.52, 0.52, 0.1, bx, by + 1.15, bz, 14);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    cyl(inside, M.frame, 0.05, 0.05, 0.44,
+      bx + Math.cos(a) * 0.28, by + 1.15 + Math.sin(a) * 0.28, bz, 5);
+  }
+  cyl(inside, M.machine, 0.2, 0.28, 1.15, bx, by + 0.58, bz, 10);
+  // The binnacle, right forward of it, and the two telegraphs either side.
+  cyl(inside, M.machine, 0.26, 0.3, 1.25, bx, by + 0.62, bz + 1.5 * close, 12);
+  cyl(inside, M.frame, 0.3, 0.3, 0.24, bx, by + 1.3, bz + 1.5 * close, 12);
+  for (const sx of [-1, 1]) {
+    cyl(inside, M.machine, 0.2, 0.24, 1.1, bx + sx * wing, by + 0.55, bz + 1.1 * close, 10);
+    cyl(inside, M.shell, 0.26, 0.26, 0.12, bx + sx * wing, by + 1.14, bz + 1.1 * close, 12);
+  }
+  // The chart table, aft of the wheel against the after bulkhead, and the
+  // captain's chair in the corner.
+  box(inside, M.frame, Math.min(2.4, bw * 1.2), 0.1, close < 1 ? 0.7 : 1.1, bx, by + (close < 1 ? 0.7 : 0.92), bz - 1.9 * close);
+  if (close === 1) box(inside, M.machine, 0.5, 0.85, 0.5,
+    bx + Math.min(1.9, bw * 0.7) * 0.5, by + 0.45, bz - 1.2);
+}
+
+/**
+ * The inside of a bridge structure given by hand (`house`), for a ship whose
+ * decks fall between the flats the walk in upperworks tries: the Matsu's
+ * wheelhouse is a short one standing on a narrow deckhouse, and the walk went
+ * by both and left her hollow. Read off her drawn plating:
+ *   cabins   { z: [aft, fore], y: [deck, deckhead], half, bulkheads: [z, ...] }
+ *   bridge   { z: her wheel's station, floor, half, close (see wheelhouse) }
+ */
+function houseInside(inside, { cabins: C, bridge: B }) {
+  const [y0, y1] = C.y;
+  const hgt = y1 - y0;
+  const ends = [C.z[0], ...C.bulkheads, C.z[1]];
+  for (const z of C.bulkheads) {
+    box(inside, M.bulkhead, C.half * 2, hgt, 0.12, 0, (y0 + y1) / 2, z);
+    // A door through it.
+    box(inside, M.frame, 0.7, hgt * 0.8, 0.17, C.half * 0.45, y0 + hgt * 0.42, z);
+  }
+  // Each space a cabin: a bunk down one side, a locker and a desk down the other.
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const zc = (ends[i] + ends[i + 1]) / 2;
+    const long = Math.min(2.0, ends[i + 1] - ends[i] - 0.5);
+    if (long < 1) continue;
+    fitted(inside, 'bunks', 0.75, hgt * 0.8, long, C.half - 0.42, y0 + 0.02, zc, { turn: 2, give: 0.6 });
+    box(inside, M.machine, 0.5, hgt * 0.75, 0.6, -C.half + 0.28, y0 + hgt * 0.375, zc - long * 0.32);
+    box(inside, M.frame, 0.6, 0.06, long * 0.5, -C.half + 0.33, y0 + 0.76, zc + long * 0.22);
+    box(inside, M.machine, 0.5, 0.73, long * 0.46, -C.half + 0.28, y0 + 0.365, zc + long * 0.22);
+  }
+  // Her voice pipes and wiring, up from the cabins to the wheelhouse, and the wheelhouse.
+  const by = B.floor + 0.02;
+  cyl(inside, M.frame, 0.3, 0.3, by - y0, 0, (y0 + by) / 2, B.z + 0.4, 14);
+  wheelhouse(inside, 0, by, B.z, B.half, B.close);
+}
+
+/**
  * The inside of her upperworks.
  *
  * A ship's bridge tower was a hollow shell in this game: shoot the front off a
@@ -1369,27 +1431,7 @@ function upperworks(inside, hull) {
   }
   if (!bridge) return;
   const by = bridge.y + 0.12;
-  // The wheel, amidships of the wheelhouse, where the quartermaster stands.
-  const wing = Math.min(1.6, bw * 0.6);
-  cyl(inside, M.frame, 0.52, 0.52, 0.1, bx, by + 1.15, bz, 14);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    cyl(inside, M.frame, 0.05, 0.05, 0.44,
-      bx + Math.cos(a) * 0.28, by + 1.15 + Math.sin(a) * 0.28, bz, 5);
-  }
-  cyl(inside, M.machine, 0.2, 0.28, 1.15, bx, by + 0.58, bz, 10);
-  // The binnacle, right forward of it, and the two telegraphs either side.
-  cyl(inside, M.machine, 0.26, 0.3, 1.25, bx, by + 0.62, bz + 1.5, 12);
-  cyl(inside, M.frame, 0.3, 0.3, 0.24, bx, by + 1.3, bz + 1.5, 12);
-  for (const sx of [-1, 1]) {
-    cyl(inside, M.machine, 0.2, 0.24, 1.1, bx + sx * wing, by + 0.55, bz + 1.1, 10);
-    cyl(inside, M.shell, 0.26, 0.26, 0.12, bx + sx * wing, by + 1.14, bz + 1.1, 12);
-  }
-  // The chart table, aft of the wheel against the after bulkhead, and the
-  // captain's chair in the corner.
-  box(inside, M.frame, Math.min(2.4, bw * 1.2), 0.1, 1.1, bx, by + 0.92, bz - 1.9);
-  box(inside, M.machine, 0.5, 0.85, 0.5,
-    bx + Math.min(1.9, bw * 0.7) * 0.5, by + 0.45, bz - 1.2);
+  wheelhouse(inside, bx, by, bz, bw);
   // And the armoured conning tower under it: the one place on the bridge that
   // is not a shell, going down through the house to the deck.
   //
@@ -1653,7 +1695,8 @@ export function buildInterior(g, hull) {
   // deck plates cutting up through the runway -- forty metres of accommodation
   // in the one part of the ship that is deliberately empty. A hull that models
   // that space itself says so with `hollow`.
-  if (!hull.hollow) upperworks(inside, hull);
+  if (hull.house) houseInside(inside, hull.house);
+  else if (!hull.hollow) upperworks(inside, hull);
 
   machinery(inside, hull, sole, machTop);
   // Magazines under where the turrets are: forward between the collision
