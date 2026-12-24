@@ -1458,6 +1458,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   her you never see her insides" had no hole to find on the Shōkaku: its line ran along
   a plate edge at exactly her waterline, so a sight in now has to be there half a
   millimetre over or under as well.
+- 24 Dec 2026, full suite after the catapults (1,150 pass, 36 fail): nothing fails that is not listed above.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -2376,6 +2377,31 @@ The recipe, per ship:
 - The plane is seated by contact: `restOnCar` drops her onto the car's top
   (a height grid); a twin-float plane's floats get the car's arms spread
   under them (`floatSpread`).
+
+### Every ship's catapult works, and nothing is in its way (24 Dec 2026, owner's asking)
+
+- 79 ships fly scouts off a catapult: every ship whose model draws one. None on the model, so none
+  given: the County, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
+  Trento, Renown, Hood, G3, Rodney, Revenge, Vanguard, Iron Duke, Agincourt, Andrea Doria, Arkhangelsk,
+  Ushakov, Nakhimov, Stalingrad, Amagi, Tosa, Maine, Missouri and Oregon (and destroyers and smaller).
+- A fit goes in `seaplaneFits.js` (all keys are told at the head of `seaplaneFit.js`), her aircraft and
+  `run` in `FITTED_SCOUTS` (shared/ships.js) unless her class has `planes` of its own. It stands on **the
+  model's own turntable**: read its middle off a plan view, not off her centreline.
+- `draw: false` (the model's girder carries the car): `at` is the middle and the top of **its rails**, and
+  `gauge` how far apart they are; the car is drawn that broad. `high` makes the car lower or taller (a deck
+  over the scout's fin, a trough's edges). Eleven of them had stood beside or over their rails, the
+  Hildebrand's by 1.8 m; a test looks under every shoe.
+- The car stands under each scout's weight (`WEIGHT`), and only what is above its shoes spreads out to a
+  twin-float scout's floats.
+- `on: n` stands a catapult on main turret n's roof (the Texas): it trains with the turret.
+- What was in the way is cut from the drawn ship by `render/seaplaneCuts.js`, **written by**
+  `node build/catapult-clear.mjs [ids]` off `CLEAR` in `build/catapult-clear-config.mjs` (`take`, `keep`).
+  Her hull data is not touched, so it goes for the donotredo ships too. It flies each scout off, takes what
+  she meets, and what that leaves hanging. A boom goes with its lifts and falls.
+- `node build/catapult-audit.mjs [ids]` flies every scout off over her ship's plating and lists what it
+  comes within 3 cm of; four tests do the same. `RUN=1` prints where the shot leaves her, for `run`.
+- `build/catshot.html?ship=&nofit=1&grid=1` (static server on :8765), then `__top`, `__side`, `__eye`.
+- **After moving a fit**: clear, audit, `run`, `deep`, then hitboxes.
 
 ## Models
 

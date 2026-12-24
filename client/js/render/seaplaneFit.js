@@ -25,12 +25,19 @@
 //           their own quarters
 //   cross   true for a single girder across the ship, shooting either way:
 //           two cars, one to each beam (the KGV's and the Bismarck's)
+//   on      stood on the roof of a main turret (its number in `turrets`): it
+//           trains with her guns, and swings out to its bearing off her bow
+//           to shoot whichever way they lie
 //   one     with `cross` or `pair`, a scout on the port side alone
 //   draw    false where the model's own girder is left to carry the car (one
 //           fixed to the deck, which never moves); otherwise the model's
 //           girder is cut away with the scout on it and one drawn here that
 //           trains: the Kongo's own, off her model (catapultModel.js), laid
 //           from `back` to `front`, its turntable on the pivot
+//   gauge   how far apart the rails of the model's own girder are, middle to
+//           middle: the car is drawn that broad, a shoe on each
+//   high    how high the car is drawn (1 as modelled): lower under a deck close
+//           over her scout's fin, taller to clear the edges of a sunk girder
 //   legacy  the old girder of boxes and its car (the Shikishima's and the
 //           Satsuma's, finished and checked as they are)
 //   deep    how deep that girder is drawn (1 as the Kongo's); left out, it is
@@ -44,7 +51,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { box, cyl } from './shipkit.js';
 import {
-  CATAPULT, girderGeometry, turntableGeometry, carGeometry, girderFoot, restOnCar, floatSpread,
+  CATAPULT, girderGeometry, turntableGeometry, carGeometry, girderFoot, restOnCar, floatSpread, CAR_GAUGE,
 } from './catapultModel.js';
 import { RIG, fitCatapults } from './catapult.js';
 import { arado, jake, kingfisher, walrus, loire, kor1, ro43, cxiw, suisei } from './planekit.js';
@@ -69,13 +76,22 @@ const SCOUT = {
   suisei: (car) => suisei(car, 0, 0, 0, 0, false, { spin: true }),
 };
 
+// How far ahead of each type's own middle her weight is (metres): the car
+// stands under that, just ahead of her floats' step, as a cradle does. Put
+// under her middle it had her nose hanging out over the rails.
+const WEIGHT = {
+  arado: 1.8, jake: 1.2, kingfisher: 0.6, walrus: 0.9, loire: 1.1, kor1: 0.9, ro43: 1.1, cxiw: 1.8, suisei: 0.9,
+};
+
 // The rails, how far over the catapult's own frame they stand: the frame the
 // evolution (catapult.js) moves the car and her scout in.
 const RAIL = 1.0;
 
 /** Her fixed structure: nothing that trains or elevates. */
-function fixedMeshes(g) {
+function fixedMeshes(g, roof = null) {
   const out = [];
+  // And a turret a catapult stands on, whose roof is cleared for it.
+  if (roof) roof.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) out.push(o); });
   g.traverse((o) => {
     if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
     for (let n = o; n && n !== g; n = n.parent) if (n.userData && n.userData.dynamic) return;
@@ -90,16 +106,18 @@ function fixedMeshes(g) {
  * touched. A geometry the model shares with another ship of her class is not
  * cut in place: she is given her own index into it.
  */
-export function cutModel(g, boxes) {
+export function cutModel(g, boxes, roof = null) {
   if (!boxes || !boxes.length) return 0;
   g.updateMatrixWorld(true);
   const toShip = new THREE.Matrix4().copy(g.matrixWorld).invert();
   const m = new THREE.Matrix4();
   const v = new THREE.Vector3();
-  const inside = (p) => boxes.some(([x0, x1, y0, y1, z0, z1]) => p.x >= x0 && p.x <= x1
+  const all = [0, 1, 2, 3, 4, 5].map((k) => Math[k % 2 ? 'max' : 'min'](...boxes.map((b) => b[k])));
+  const inside = (p) => p.x >= all[0] && p.x <= all[1] && p.y >= all[2] && p.y <= all[3]
+    && p.z >= all[4] && p.z <= all[5] && boxes.some(([x0, x1, y0, y1, z0, z1]) => p.x >= x0 && p.x <= x1
     && p.y >= y0 && p.y <= y1 && p.z >= z0 && p.z <= z1);
   let cut = 0;
-  for (const o of fixedMeshes(g)) {
+  for (const o of fixedMeshes(g, roof)) {
     const geo = o.geometry;
     const pos = geo.attributes.position;
     m.multiplyMatrices(toShip, o.matrixWorld);
@@ -260,13 +278,19 @@ function girder(g, cat, fit, { back, front, deep, x, z, railTop, turntable }) {
   }
 }
 
-/** The car on the rails, the Kongo's, and her scout in its cradle. */
-function carAndScout(cat, aero, a) {
+/**
+ * The car on the rails, the Kongo's, and her scout in its cradle. `high` is how
+ * high the car is drawn (1 as modelled);
+ * `gauge` how far apart the rails it runs on are, middle to middle.
+ */
+function carAndScout(cat, aero, a, high = 1, gauge = CAR_GAUGE) {
+  const wide = gauge / CAR_GAUGE;
   const car = new THREE.Group();
-  car.position.set(0, 0, a);
+  car.position.set(0, 0, a + WEIGHT[aero]);
   car.userData.dynamic = true;
   cat.add(car);
   const plane = SCOUT[aero](car);
+  plane.position.z -= WEIGHT[aero];
   // Sat down on the car, resting on it wherever it first comes up under her:
   // a float in its V cradle, a flying boat's keel, a twin-float scout's float
   // struts across its arms (her floats either side of it, clear of the
@@ -283,16 +307,17 @@ function carAndScout(cat, aero, a) {
     const pa = o.geometry.attributes.position;
     for (let i = 0; i < pa.count; i++) {
       v.fromBufferAttribute(pa, i).applyMatrix4(m);
-      pts.push(v.x, v.y - RAIL, v.z);
+      pts.push(v.x, (v.y - RAIL) / high, v.z);
     }
   });
   // A scout on two floats has the car's arms spread out under them.
-  const spread = floatSpread(pts);
-  const body = new THREE.Mesh(carGeometry(spread), M.gunDark);
+  const spread = floatSpread(pts, wide);
+  const body = new THREE.Mesh(carGeometry(spread, wide), M.gunDark);
   body.name = 'catapult car';
   body.position.y = RAIL;
+  body.scale.y = high;
   car.add(body);
-  plane.position.y += restOnCar(pts, spread);
+  plane.position.y += restOnCar(pts, spread, wide) * high;
   return { car, plane, planeY: plane.position.y, planeZ: plane.position.z };
 }
 
@@ -333,7 +358,7 @@ function legacyGirder(g, cat, x, z0, railTop, back, front, cross) {
 /** The old car on the rails, and her scout on it. */
 function legacyCarAndScout(cat, aero, a) {
   const car = new THREE.Group();
-  car.position.set(0, 0, a);
+  car.position.set(0, 0, a + WEIGHT[aero]);
   car.userData.dynamic = true;
   cat.add(car);
   box(car, M.gunDark, 1.5, 0.2, 2.8, 0, RAIL + 0.1, 0);
@@ -342,6 +367,7 @@ function legacyCarAndScout(cat, aero, a) {
     for (const sx of [-1, 1]) box(car, M.steelDark, 0.1, OLD_CRADLE - 0.2, 0.1, sx * 0.95, RAIL + 0.1 + (OLD_CRADLE - 0.2) / 2, dz);
   }
   const plane = SCOUT[aero](car);
+  plane.position.z -= WEIGHT[aero];
   car.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(plane);
   bb.applyMatrix4(new THREE.Matrix4().copy(car.matrixWorld).invert());
@@ -353,16 +379,19 @@ function legacyCarAndScout(cat, aero, a) {
  * Fit a ship with working catapults and their scouts, off her `fit`. Returns
  * the deck fitCatapults made, or null for a ship with no fit.
  */
-export function fitSeaplanes(g, fit, run) {
+export function fitSeaplanes(g, fit, run, clear = null, turrets = null) {
   if (!fit) return null;
-  cutModel(g, fit.cut);
+  const roof = fit.on == null ? null : (turrets && turrets[fit.on]) || null;
+  cutModel(g, [...(fit.cut || []), ...(clear || [])], roof);
   const [x0, atY, z0] = fit.at;
   // Rails at a height given, or stood on a pedestal over whatever deck is
   // under the turntable once the model's own catapult is out of the way.
   const railTop = atY ?? deckUnder(g, x0, z0, fit.probe ?? 30) + (fit.lift ?? 1.5);
   const front = fit.front;
   const back = fit.cross ? 0 : fit.back ?? -3;
+  // Where her middle is along it; the car is under her weight, ahead of that.
   const a = fit.a ?? (fit.cross ? front * 0.45 : back + 3.6);
+  const A = a + WEIGHT[fit.aero];
   const sides = (fit.pair || fit.cross) && !fit.one ? [1, -1] : [fit.sgn ?? 1];
   // How deep her girders are drawn: given (`deep`), or read off what is
   // under them.
@@ -384,20 +413,32 @@ export function fitSeaplanes(g, fit, run) {
     cat.rotation.y = base + sgn * (fit.rest ?? 0);
     cat.userData.dynamic = true;
     cat.userData.name = 'catapult';
-    g.add(cat);
+    cat.userData.deep = deep;
+    // On a turret's roof she is the turret's, laid where she stood with the
+    // turret as it was built.
+    if (roof) {
+      g.updateMatrixWorld(true);
+      const at = new THREE.Vector3(x, railTop - RAIL, z0).applyMatrix4(g.matrixWorld);
+      roof.updateWorldMatrix(true, false);
+      cat.position.copy(roof.worldToLocal(at));
+      roof.add(cat);
+    } else g.add(cat);
     if (fit.legacy) legacyGirder(g, cat, x, z0, railTop, back, front, fit.cross);
     else if (fit.draw !== false) {
       // A cross-deck girder's two arms meet over the one turntable.
       girder(g, cat, fit, { back, front, deep, x, z: z0, railTop, turntable: !fit.cross || side > 0 });
     }
-    const s = (fit.legacy ? legacyCarAndScout : carAndScout)(cat, fit.aero, a);
+    const s = (fit.legacy ? legacyCarAndScout : carAndScout)(cat, fit.aero, a, fit.high, fit.gauge);
     planeY = s.planeY;
     planeZ = s.planeZ;
-    cats.push({ group: cat, car: s.car, plane: s.plane, prop: s.plane.userData.prop, sgn, base });
+    cats.push({
+      group: cat, car: s.car, plane: s.plane, prop: s.plane.userData.prop, sgn, base, roof, laid: roof ? roof.rotation.y : 0,
+    });
+    if (roof) cat.rotation.y -= roof.rotation.y;
   }
   const rig = {
-    ...RIG, BACK: back, FRONT: front, A: a,
-    STROKE: +(front - 0.7 - a).toFixed(2),
+    ...RIG, BACK: back, FRONT: front, A,
+    STROKE: +(front - 0.7 - A).toFixed(2),
     REST: fit.rest ?? 0, OUT: fit.out ?? 0, PLANE_Y: planeY, PLANE_Z: planeZ,
   };
   return fitCatapults(g, {

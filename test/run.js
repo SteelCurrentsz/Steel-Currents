@@ -95,6 +95,7 @@ import { callEscort, canCallEscort, escortStrength } from '../shared/sim.js';
 import { craneSpot, HOIST_TIME, HOIST_SPEED, HOIST_REACH, HOIST_WAIT, aloftFoe, shipClass as seaClass } from '../shared/sim.js';
 import { alightFault, vStallOf, unstickSpeed, SEAPLANES, waterTrim } from '../shared/alight.js';
 import { SEAPLANE_FITS } from '../client/js/render/seaplaneFits.js';
+import { auditCatapults } from '../build/catapult-audit.mjs';
 import { cutModel } from '../client/js/render/seaplaneFit.js';
 import { FITTED_SCOUTS, radarSet, sonarSet } from '../shared/ships.js';
 import { Pilot as SeaPilot, instruct as seaInstruct } from '../shared/pilot.js';
@@ -38404,6 +38405,52 @@ check('the Credits screen credits the Amagi\'s model and the three boats\'', () 
         g.userData.recover();
         g.userData.step(t0 + 100);
         assert.ok(c.plane.visible, `${id}'s scout craned back aboard is not on her catapult`);
+      }
+    }
+  });
+
+  // A quarter of the ships at a time: each is flown off for true, over her own
+  // plating, stowed, trained out, down the rails and away.
+  for (let part = 0; part < 4; part++) {
+    check(`nothing stands in the way of a scout, her car or her catapult as she is shot off (${part + 1} of 4)`, () => {
+      [...Object.keys(SEAPLANE_FITS), 'soyuz'].forEach((id, i) => {
+        if (i % 4 !== part) return;
+        const { hits, shots } = auditCatapults(buildShip(id).group);
+        const met = hits.filter((h) => h.n > 2);
+        assert.equal(met.length, 0, `${id}: her ${met[0]?.what} meets ${met[0]?.note || 'something of hers'} ${met[0]?.when}, at ${met[0]?.box?.map((v) => v.toFixed(1))}`);
+        assert.ok(shots.length > 0, `${id} shot nothing off`);
+      });
+    });
+  }
+
+  check('a car on the model\'s own girder stands on its rails, a shoe on each', () => {
+    const ray = new THREE.Raycaster();
+    for (const [id, fit] of Object.entries(SEAPLANE_FITS)) {
+      if (fit.draw !== false) continue;
+      const g = buildShip(id).group;
+      g.updateMatrixWorld(true);
+      const { cats } = g.userData.deck;
+      const mine = new Set(cats.map((c) => c.group));
+      const steel = [];
+      const walk = (o) => {
+        if (mine.has(o)) return;
+        if (o.isMesh && o.visible) { steel.push(o); for (const m of [o.material].flat()) m.side = THREE.DoubleSide; }
+        o.children.forEach(walk);
+      };
+      walk(g);
+      for (const c of cats) {
+        for (const s of [-1, 1]) {
+          let top = -Infinity;
+          // Across the breadth of the shoe, as a rail may be a thin one.
+          for (let d = -0.09; d <= 0.09; d += 0.015) {
+            // The rails' top is a metre over the car's own frame.
+            const p = new THREE.Vector3(s * ((fit.gauge ?? 0.97) / 2 + d), 1.12, 0).applyMatrix4(c.car.matrixWorld);
+            ray.set(p, new THREE.Vector3(0, -1, 0));
+            const hit = ray.intersectObjects(steel, false)[0];
+            if (hit) top = Math.max(top, 0.12 - hit.distance);
+          }
+          assert.ok(top > -0.15 && top < 0.1, `${id}: a shoe of her car stands ${top.toFixed(2)} m off its rail`);
+        }
       }
     }
   });

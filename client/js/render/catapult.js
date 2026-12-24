@@ -110,7 +110,13 @@ export function stepCatapults(deck, t) {
     else out = 1 - smooth((run - R.RUNUP - shot) / R.HOME);
   }
   for (const c of deck.cats) {
-    c.group.rotation.y = (c.base || 0) + c.sgn * (R.REST + (R.OUT - R.REST) * out);
+    if (c.roof) {
+      // On a turret's roof: she lies as she was stowed on it however it has
+      // trained, and swings from there out to her own bearing off the bow.
+      const stow = (c.base || 0) + c.sgn * R.REST - c.laid;
+      const to = (c.base || 0) + c.sgn * R.OUT - c.roof.rotation.y - stow;
+      c.group.rotation.y = stow + out * Math.atan2(Math.sin(to), Math.cos(to));
+    } else c.group.rotation.y = (c.base || 0) + c.sgn * (R.REST + (R.OUT - R.REST) * out);
     if (deck.live !== c || run < 0) {
       // Sitting on her cradle with the engine ticking over, waiting her turn.
       c.car.position.z = R.A;
@@ -294,7 +300,7 @@ export function fitCatapults(g, {
     c.plane.rotation.set(0, 0, 0);
     c.plane.visible = true;
     c.car.position.z = rig.A;
-    c.group.rotation.y = (c.base || 0) + c.sgn * rig.REST;
+    c.group.rotation.y = (c.base || 0) + c.sgn * rig.REST - (c.roof ? c.laid : 0);
   };
   // A gun ship has no hangar and no lift: there is nowhere for a scout to go
   // but back on her cradle, so being struck below and being craned aboard are

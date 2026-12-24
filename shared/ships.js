@@ -371,8 +371,8 @@ const PANZER_PLANES = {
   bombDamage: 700, bombHit: 0.26, bombFire: 0.12, bombPen: 22, bombBore: 0.18,
   type: 'arado',
   catapult: true, deckRun: 9.4, deckCycle: 36,
-  runHeight: 31,
-  runOut: 125.5, runBearing: 1.528, runSide: 1, runHeading: 1.443, launchSpeed: 32,
+  runHeight: 31.3,
+  runOut: 122.8, runBearing: 1.53, runSide: 1, runHeading: 1.42, launchSpeed: 32,
   flight: { fighters: 0, dive: 2, torpedo: 0 },
 };
 
@@ -3645,11 +3645,11 @@ export const SHIP_CLASSES = {
       catapult: true, deckRun: 8.6, deckCycle: 30,
       // The height the catapult shot leaves her at, off the integrated
       // profile: a scout is thrown off level and climbs from there.
-      runHeight: 24.9,
+      runHeight: 24.8,
       // Where the shot leaves her: a hundred and forty metres out, on the
       // bearing the catapult was trained to, which is well round on the bow.
       // Measured off the integrated catapult shot, not guessed.
-      runOut: 133.1, runBearing: 1.76, runHeading: 1.16, launchSpeed: 32,
+      runOut: 130.6, runBearing: 1.798, runHeading: 1.235, launchSpeed: 32,
       // Nothing for a captain to balance -- she embarks scouts and that is all
       // there is aboard -- so there is no hangar to re-stow and no `group`.
       flight: { fighters: 0, dive: 2, torpedo: 0 },
@@ -4729,10 +4729,10 @@ export const SHIP_CLASSES = {
       type: 'arado',
       catapult: true, deckRun: 9.4, deckCycle: 34,
       runHeight: 34,
-      // Where the shot leaves her. Her catapult lies across the ship, so her
-      // scouts go off the beam, not off the bow -- measured off the same
-      // integrated shot the model on deck flies.
-      runOut: 136, runBearing: 1.955, runSide: 1, runHeading: 1.871, launchSpeed: 32,
+      // Where the shot leaves her, off the integrated shot from her own girder:
+      // along her hangar's roof, trained out abeam to port.
+      runHeight: 34.6,
+      runOut: 123.2, runBearing: 1.523, runSide: 1, runHeading: 1.45, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -6331,7 +6331,7 @@ export const SHIP_CLASSES = {
       runHeight: 24.8,
       // Where the shot leaves her: dead astern, off the end of her girder --
       // measured off the same integrated shot the model on her catapult flies.
-      runOut: 217.1, runBearing: Math.PI, runSide: 1, runHeading: Math.PI, launchSpeed: 30,
+      runOut: 212.8, runBearing: Math.PI, runSide: 1, runHeading: Math.PI, launchSpeed: 30,
       flight: { fighters: 0, dive: 3, torpedo: 0 },
     },
     datasheet: {
@@ -6717,9 +6717,9 @@ export const SHIP_CLASSES = {
       type: 'loire',
       catapult: true, deckRun: 9.0, deckCycle: 34,
       // Where the shot leaves her, off the integrated shot from her own
-      // girders: trained out over her quarters from turntables right aft.
-      runHeight: 19.8,
-      runOut: 213.5, runBearing: 2.557, runHeading: 2.222, launchSpeed: 32,
+      // girder: athwart her quarterdeck, thrown off to port.
+      runHeight: 20.3,
+      runOut: 156.7, runBearing: 2.195, runSide: 1, runHeading: 1.571, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -7364,11 +7364,11 @@ export const SHIP_CLASSES = {
       bombDamage: 700, bombHit: 0.28, bombFire: 0.12, bombPen: 22, bombBore: 0.18,
       type: 'arado',
       catapult: true, deckRun: 9.4, deckCycle: 34,
-      runHeight: 29.5,
+      runHeight: 30.1,
       // Where the shot leaves her: off whichever beam the car was thrown to,
       // a little abaft it because her catapult is abaft her middle --
       // measured off the same integrated shot the model on her catapult flies.
-      runOut: 130.0, runBearing: 1.639, runHeading: 1.571, launchSpeed: 32,
+      runOut: 128.5, runBearing: 1.64, runHeading: 1.571, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -7619,11 +7619,11 @@ export const SHIP_CLASSES = {
       bombDamage: 700, bombHit: 0.28, bombFire: 0.12, bombPen: 22, bombBore: 0.18,
       type: 'arado',
       catapult: true, deckRun: 9.4, deckCycle: 34,
-      runHeight: 29.5,
+      runHeight: 30.1,
       // Where the shot leaves her: off whichever beam the car was thrown to,
       // a little abaft it because her catapult is abaft her middle --
       // measured off the same integrated shot the model on her catapult flies.
-      runOut: 130.0, runBearing: 1.639, runHeading: 1.571, launchSpeed: 32,
+      runOut: 128.5, runBearing: 1.64, runHeading: 1.571, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -7791,10 +7791,10 @@ export const SHIP_CLASSES = {
       bombDamage: 620, bombHit: 0.26, bombFire: 0.1, bombPen: 20, bombBore: 0.17,
       type: 'kor1',
       catapult: true, deckRun: 9.4, deckCycle: 34,
-      runHeight: 25.2,
+      runHeight: 25.1,
       // Where the shot leaves her: dead astern, off the end of her girder --
       // measured off the same integrated shot the model on her catapult flies.
-      runOut: 251.7, runBearing: Math.PI, runSide: 1, runHeading: Math.PI, launchSpeed: 30,
+      runOut: 250.7, runBearing: Math.PI, runSide: 1, runHeading: Math.PI, launchSpeed: 30,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -8707,7 +8707,7 @@ export const SHIP_CLASSES = {
       // Where the shot leaves her: off whichever beam the car was thrown to,
       // a little abaft her middle because her catapult is -- measured off the
       // same integrated shot the model on her catapult flies.
-      runOut: 195.7, runBearing: 1.626, runHeading: 1.571, launchSpeed: 31,
+      runOut: 193.7, runBearing: 1.627, runHeading: 1.571, launchSpeed: 31,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -10186,7 +10186,7 @@ export const SHIP_CLASSES = {
       // catapults (seaplaneFits.js) trained out over her quarter: a hundred
       // and fifty metres out and abaft her beam, twenty-five metres up.
       runHeight: 25.1,
-      runOut: 151.6, runBearing: 1.956, runHeading: 1.307, launchSpeed: 32,
+      runOut: 150.2, runBearing: 1.963, runHeading: 1.307, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -10354,8 +10354,8 @@ export const SHIP_CLASSES = {
       catapult: true, deckRun: 8.6, deckCycle: 30,
       // Where the shot leaves her, off the integrated shot from her own
       // girders (seaplaneFits.js).
-      runHeight: 22.2,
-      runOut: 150.6, runBearing: 2.007, runHeading: 1.2, launchSpeed: 32,
+      runHeight: 22.3,
+      runOut: 149.3, runBearing: 2.016, runHeading: 1.2, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -12487,10 +12487,9 @@ export const SHIP_CLASSES = {
       type: 'suisei',
       types: { fighter: 'jake', dive: 'suisei', torpedo: 'suisei' },
       catapult: true, deckRun: 8.6, deckCycle: 34,
-      // Off the forward end of a catapult (±13.2 m out, 15.4 m abaft her
-      // middle, 12.6 m up), trained twenty-odd degrees out, and on ninety
-      // metres down her line of flight from there.
-      runHeight: 16, runOut: 83, runBearing: 0.62, runHeading: 0.4, launchSpeed: 34,
+      // Where the shot leaves her, off the integrated shot from her own
+      // girders at her deck's edges, trained out over her sides.
+      runHeight: 30.4, runOut: 131.9, runBearing: 1.261, runHeading: 1.0, launchSpeed: 34,
       flight: { fighters: 8, dive: 14, torpedo: 0 },
     },
     datasheet: {
@@ -13346,8 +13345,8 @@ export const SHIP_CLASSES = {
       catapult: true, deckRun: 8.6, deckCycle: 30,
       // Where the shot leaves her, off the integrated shot from her own
       // girders: trained out over her quarter from turntables right aft.
-      runHeight: 27,
-      runOut: 147.8, runBearing: 2.02, runHeading: 1.161, launchSpeed: 32,
+      runHeight: 27.5,
+      runOut: 232.9, runBearing: 2.79, runHeading: 2.565, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -15009,8 +15008,9 @@ export const SHIP_CLASSES = {
       bombDamage: 820, bombHit: 0.30, bombFire: 0.1, bombPen: 24, bombBore: 0.2,
       type: 'jake',
       catapult: true, deckRun: 8.0, deckCycle: 32,
-      runHeight: 18,
-      runOut: 120, runBearing: 1.20,
+      // Where the shot leaves her, off the integrated shot from her own girders.
+      runHeight: 25.8,
+      runOut: 131.0, runBearing: 1.404, runHeading: 1.2,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -15234,8 +15234,8 @@ export const SHIP_CLASSES = {
       // Where the shot leaves her, off the integrated shot from her own
       // girders: trained out over her quarter, a hundred and sixteen metres
       // out a little abaft the beam, twenty-five metres up.
-      runHeight: 25,
-      runOut: 115.9, runBearing: 1.635, runHeading: 1.0, launchSpeed: 32,
+      runHeight: 24.9,
+      runOut: 114.5, runBearing: 1.644, runHeading: 1.0, launchSpeed: 32,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: {
@@ -19983,6 +19983,8 @@ SHIP_CLASSES.yamato = {
               mask: [[0.49, 0.57, 0.175], [0.56, 0.61, 0.14], [0.6, 0.62, 0.07], [0.61, 0.64, 0.044], [2.55, 2.79, -0.008], [2.78, 2.88, 0.018], [2.87, 2.98, 0.035], [2.97, 3.05, 0.027], [3.04, 3.07, -0.008], [3.06, 3.12, 0.009], [3.11, 3.14, 0], [3.13, -3.09, 0.009], [-3.1, -3.08, 0], [-3.09, -3.04, 0.009], [-3.05, -2.87, 0.018], [-2.88, -2.76, 0.009], [-2.77, -2.55, -0.008], [-0.64, -0.61, 0.035], [-0.62, -0.6, 0.105], [-0.61, -0.56, 0.14], [-0.57, -0.51, 0.175]] },
   ],
   gun: { ...SHIP_CLASSES.musashi.gun, reach: 19.62 },
+  // Her own girders, and so her own shot (seaplaneFits.js).
+  planes: { ...SHIP_CLASSES.musashi.planes, runHeight: 28.9, runOut: 125, runBearing: 1.918, runHeading: 0.98 },
   secondary: {
     ...SHIP_CLASSES.musashi.secondary,
     reach: 9.81,
@@ -22090,7 +22092,7 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
     planes: null,
-    datasheet: { displacement: 13548, aircraft: 3, mainRounds: 1300, torpedoesCarried: 8, secondary: { caliber: 100, label: '100mm', barrels: 8, rounds: 2400 }, tertiary: null },
+    datasheet: { displacement: 13548, aircraft: 0, mainRounds: 1300, torpedoesCarried: 8, secondary: { caliber: 100, label: '100mm', barrels: 8, rounds: 2400 }, tertiary: null },
   },
 
   // DONOTREDO: the Nakhimov is remade (Dec 2026 remake pass): her own model in the
@@ -22302,7 +22304,7 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
     planes: null,
-    datasheet: { displacement: 70965, aircraft: 3, mainRounds: 1600, secondary: { caliber: 127, label: '5in/54', barrels: 20, rounds: 10000 }, tertiary: [{ caliber: 76, label: '3in', barrels: 12, rounds: 12000 }, { caliber: 20, label: '20mm', barrels: 12, rounds: 30000 }] },
+    datasheet: { displacement: 70965, aircraft: 0, mainRounds: 1600, secondary: { caliber: 127, label: '5in/54', barrels: 20, rounds: 10000 }, tertiary: [{ caliber: 76, label: '3in', barrels: 12, rounds: 12000 }, { caliber: 20, label: '20mm', barrels: 12, rounds: 30000 }] },
   },
 
   // DONOTREDO: the California is remade (Dec 2026 remake pass, again 19 Dec
@@ -24427,7 +24429,7 @@ Object.assign(SHIP_CLASSES, {
       // Where the shot leaves her, off the integrated shot from her own
       // girders (each turntable 7 m off her centreline, 104 m abaft her
       // middle, trained a radian out): on her beam, forward of her quarter.
-      runHeight: 35.7, runOut: 125.6, runBearing: 1.813, runHeading: 1.0, launchSpeed: 34,
+      runHeight: 35.1, runOut: 124.0, runBearing: 1.827, runHeading: 1.0, launchSpeed: 34,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: { displacement: 62000, aircraft: 22, mainRounds: 600, secondary: { caliber: 155, label: '15.5cm', barrels: 3, rounds: 450 }, tertiary: [{ caliber: 127, label: '12.7cm', barrels: 12, rounds: 4800 }, { caliber: 100, label: '10cm', barrels: 8, rounds: 3200 }, { caliber: 25, label: '25mm', barrels: 48, rounds: 96000 }] },
@@ -25949,42 +25951,66 @@ const SCOUT_TYPES = {
   cxiw: { ...SHIP_CLASSES.soyuz.planes, type: 'cxiw' },
 };
 export const FITTED_SCOUTS = {
-  repulse: { type: 'walrus', squadrons: 1, per: 2, run: [186.4, 1.730, 1.571, 18.3] },
-  warspite: { type: 'walrus', squadrons: 1, per: 2, run: [192.8, 1.683, 1.571, 17.8, 1] },
-  ajax: { type: 'walrus', squadrons: 1, per: 1, run: [191.8, 1.292, 1.2, 20.9, 1] },
-  fargo: { type: 'kingfisher', squadrons: 2, per: 2, run: [137.1, 1.798, 1.16, 23.9] },
-  wichita: { type: 'kingfisher', squadrons: 2, per: 2, run: [135.2, 1.803, 1.16, 25.1] },
-  louisiana: { type: 'kingfisher', squadrons: 2, per: 2, run: [190.9, 2.305, 1.53, 23.6] },
-  northcarolina: { type: 'kingfisher', squadrons: 2, per: 2, run: [126.4, 1.716, 1.0, 22.6] },
-  brooklyn: { type: 'kingfisher', squadrons: 2, per: 2, run: [176.5, 2.353, 1.982, 24.9] },
-  tillman: { type: 'kingfisher', squadrons: 2, per: 2, run: [131.7, 2.016, 1.018, 24.7] },
-  tennessee: { type: 'kingfisher', squadrons: 1, per: 2, run: [178.8, -2.395, -1.942, 23.4, 1] },
-  alaska: { type: 'kingfisher', squadrons: 2, per: 1, run: [138.9, 0.980, 0.9, 26.7] },
-  indianapolis: { type: 'kingfisher', squadrons: 2, per: 1, run: [132.3, -1.305, -1.235, 29.5, 1] },
-  pensacola: { type: 'kingfisher', squadrons: 2, per: 2, run: [131.7, 1.540, 1.571, 28.3] },
-  neworleans: { type: 'kingfisher', squadrons: 2, per: 2, run: [133.6, -1.725, -1.571, 28.8, 1] },
-  fuso: { type: 'jake', squadrons: 3, per: 1, run: [200.7, -2.67, -2.47, 22.4, 1] },
-  kongo: { type: 'jake', squadrons: 2, per: 1, run: [127.2, 1.611, 1.2, 25.3, 1] },
-  yumihari: { type: 'jake', squadrons: 2, per: 1, run: [130.1, 1.355, 1.2, 25.3, 1] },
-  agano: { type: 'jake', squadrons: 2, per: 1, run: [125.2, 1.533, 1.3, 27.6, 1] },
-  aoba: { type: 'jake', squadrons: 1, per: 1, run: [148.5, 2.131, 1.942, 27.2, 1] },
-  furutaka: { type: 'jake', squadrons: 1, per: 1, run: [122.6, 1.411, 1.2, 26.8, 1] },
-  b65: { type: 'jake', squadrons: 1, per: 3, run: [135.6, 2.080, 1.942, 27.3, 1] },
-  mogami: { type: 'jake', squadrons: 2, per: 2, run: [148.2, 1.991, 1.842, 26.3] },
-  suzuya: { type: 'jake', squadrons: 2, per: 2, run: [148.4, 1.995, 1.842, 26.2] },
-  tone: { type: 'jake', squadrons: 2, per: 2, run: [156.8, 2.140, 1.942, 25.9] },
-  oyodo: { type: 'jake', squadrons: 1, per: 2, run: [125.7, 1.746, 1.2, 26.2, 1] },
-  yodo: { type: 'jake', squadrons: 2, per: 2, run: [132.5, 1.872, 1.1, 24.8] },
-  roma: { type: 'ro43', squadrons: 1, per: 3, run: [235.1, Math.PI, Math.PI, 26.6, 1] },
-  borgia: { type: 'ro43', squadrons: 1, per: 3, run: [226.1, Math.PI, Math.PI, 28.2, 1] },
-  dunkerque: { type: 'loire', squadrons: 1, per: 2, run: [195.4, -2.544, -2.142, 22.5, 1] },
-  algerie: { type: 'loire', squadrons: 1, per: 2, run: [135.7, 1.493, 1.571, 24.3, 1] },
-  lorraine: { type: 'loire', squadrons: 1, per: 2, run: [180.5, -2.541, -2.242, 18.9, 1] },
-  deruyter: { type: 'cxiw', squadrons: 1, per: 2, run: [126.0, 1.195, 1.2, 29.9, 1] },
-  kirov: { type: 'kor1', squadrons: 1, per: 2, run: [128.4, 1.207, 1.2, 27.5, 1] },
-  hannover: { type: 'arado', squadrons: 1, per: 2, run: [130.4, 1.627, 1.571, 29.4] },
-  scheer: { type: 'arado', squadrons: 1, per: 2, run: [125.5, 1.528, 1.443, 31, 1] },
-  spee: { type: 'arado', squadrons: 1, per: 2, run: [125.5, 1.528, 1.443, 31, 1] },
+  repulse: { type: 'walrus', squadrons: 1, per: 2, run: [191.6, 1.716, 1.571, 17.7] },
+  warspite: { type: 'walrus', squadrons: 1, per: 2, run: [190.7, 1.679, 1.571, 17.5, 1] },
+  ajax: { type: 'walrus', squadrons: 1, per: 1, run: [188.5, 1.286, 1.2, 21.0, 1] },
+  fargo: { type: 'kingfisher', squadrons: 2, per: 2, run: [131.1, 1.783, 1.235, 24.1] },
+  wichita: { type: 'kingfisher', squadrons: 2, per: 2, run: [125.1, 1.742, 1.16, 24.3] },
+  louisiana: { type: 'kingfisher', squadrons: 2, per: 2, run: [180.0, 2.262, 1.52, 23.5] },
+  northcarolina: { type: 'kingfisher', squadrons: 2, per: 2, run: [130.3, 1.82, 1.12, 23.3] },
+  brooklyn: { type: 'kingfisher', squadrons: 2, per: 2, run: [174.9, 2.357, 1.982, 24.3] },
+  tillman: { type: 'kingfisher', squadrons: 2, per: 2, run: [131.1, 2.024, 1, 24.9] },
+  tennessee: { type: 'kingfisher', squadrons: 1, per: 2, run: [177.2, -2.399, -1.942, 24.2, 1] },
+  alaska: { type: 'kingfisher', squadrons: 2, per: 1, run: [136.0, 0.967, 0.9, 26.6] },
+  indianapolis: { type: 'kingfisher', squadrons: 2, per: 1, run: [136.3, 1.199, 1.2, 28.0, 1] },
+  pensacola: { type: 'kingfisher', squadrons: 2, per: 2, run: [137.8, 1.16, 1.2, 24.5] },
+  neworleans: { type: 'kingfisher', squadrons: 2, per: 2, run: [130.0, -1.347, -1.2, 26.6, 1] },
+  fuso: { type: 'jake', squadrons: 3, per: 1, run: [198.3, -2.672, -2.47, 22.4, 1] },
+  kongo: { type: 'jake', squadrons: 2, per: 1, run: [125.1, 1.618, 1.2, 25.1, 1] },
+  yumihari: { type: 'jake', squadrons: 2, per: 1, run: [127.9, 1.357, 1.2, 25.1, 1] },
+  agano: { type: 'jake', squadrons: 2, per: 1, run: [123.1, 1.537, 1.3, 27.5, 1] },
+  aoba: { type: 'jake', squadrons: 1, per: 1, run: [120.5, 1.514, 1.2, 26.8, 1] },
+  furutaka: { type: 'jake', squadrons: 1, per: 1, run: [120.4, 1.415, 1.2, 26.7, 1] },
+  b65: { type: 'jake', squadrons: 1, per: 3, run: [133.2, 2.082, 1.942, 27.0, 1] },
+  mogami: { type: 'jake', squadrons: 2, per: 2, run: [142.5, 1.995, 1.842, 26.6] },
+  suzuya: { type: 'jake', squadrons: 2, per: 2, run: [144.1, 1.998, 1.842, 26.4] },
+  tone: { type: 'jake', squadrons: 2, per: 2, run: [151.3, 2.144, 1.942, 25.9] },
+  oyodo: { type: 'jake', squadrons: 1, per: 2, run: [123.6, 1.756, 1.2, 26.1, 1] },
+  yodo: { type: 'jake', squadrons: 2, per: 2, run: [129.8, -1.917, -1.14, 24.6, 1] },
+  roma: { type: 'ro43', squadrons: 1, per: 3, run: [232.8, 3.142, 3.142, 26.7, 1] },
+  borgia: { type: 'ro43', squadrons: 1, per: 3, run: [224.2, 3.142, 3.142, 28.1, 1] },
+  dunkerque: { type: 'loire', squadrons: 1, per: 2, run: [193.3, -2.549, -2.142, 22.4, 1] },
+  algerie: { type: 'loire', squadrons: 1, per: 2, run: [140.0, 1.177, 1.2, 23.2, 1] },
+  lorraine: { type: 'loire', squadrons: 1, per: 2, run: [178.5, -2.545, -2.242, 18.9, 1] },
+  deruyter: { type: 'cxiw', squadrons: 1, per: 2, run: [123.4, 1.195, 1.2, 30.5, 1] },
+  kirov: { type: 'kor1', squadrons: 1, per: 2, run: [126.7, 1.207, 1.2, 27.5, 1] },
+  hannover: { type: 'arado', squadrons: 1, per: 2, run: [128.0, 1.642, 1.571, 29.3] },
+  scheer: { type: 'arado', squadrons: 1, per: 2, run: [122.8, 1.53, 1.42, 31.3, 1] },
+  spee: { type: 'arado', squadrons: 1, per: 2, run: [122.8, 1.53, 1.42, 31.3, 1] },
+  // And those whose models draw one that had stood idle (23 Dec 2026).
+  lion: { type: 'walrus', squadrons: 1, per: 2, run: [186.9, 1.633, 1.571, 17.8] },
+  fiji: { type: 'walrus', squadrons: 1, per: 2, run: [191.2, 1.576, 1.571, 18.7] },
+  n3: { type: 'walrus', squadrons: 1, per: 2, run: [205.7, 1.943, 1.571, 18.3] },
+  nevada: { type: 'kingfisher', squadrons: 1, per: 2, run: [136.8, 1.996, 1.45, 23.0, 1] },
+  pennsylvania: { type: 'kingfisher', squadrons: 1, per: 2, run: [159.9, 2.235, 1.756, 23.2, 1] },
+  maryland: { type: 'kingfisher', squadrons: 1, per: 2, run: [165.0, 2.311, 1.834, 22.4, 1] },
+  newmexico: { type: 'kingfisher', squadrons: 1, per: 2, run: [161.0, -2.265, -1.765, 22.7, 1] },
+  texas: { type: 'kingfisher', squadrons: 1, per: 2, run: [124.4, -1.512, -1.345, 27.1, 1] },
+  sanmartin: { type: 'walrus', squadrons: 1, per: 2, run: [185.4, 1.68, 1.236, 18.0, 1] },
+  desmoines: { type: 'kingfisher', squadrons: 2, per: 2, run: [124.2, 1.791, 1.1, 26.0] },
+  puertorico: { type: 'kingfisher', squadrons: 2, per: 2, run: [130.5, 1.906, 1.1, 22.5] },
+  ise: { type: 'jake', squadrons: 1, per: 3, run: [143.8, -2.007, -1.366, 24.4, 1] },
+  owari: { type: 'jake', squadrons: 1, per: 3, run: [143.8, -2.007, -1.366, 24.4, 1] },
+  mutsu: { type: 'jake', squadrons: 1, per: 3, run: [132.6, -1.842, -1.571, 29.2, 1] },
+  nagato: { type: 'jake', squadrons: 1, per: 3, run: [125.3, 1.727, 1.45, 25.7, 1] },
+  scharnhorst: { type: 'arado', squadrons: 1, per: 3, run: [124.1, 1.678, 1.45, 35.1, 1] },
+  frithjof: { type: 'arado', squadrons: 1, per: 2, run: [123.7, 1.687, 1.45, 35.9, 1] },
+  beowulf: { type: 'arado', squadrons: 1, per: 2, run: [123.8, 1.566, 1.45, 33.9, 1] },
+  hagen: { type: 'arado', squadrons: 1, per: 2, run: [129.8, 1.709, 1.571, 25.9] },
+  hildebrand: { type: 'arado', squadrons: 1, per: 2, run: [128.9, 1.649, 1.571, 23.7] },
+  kurfurst: { type: 'arado', squadrons: 2, per: 2, run: [146.4, 2.004, 1.571, 27.9] },
+  sevastopol: { type: 'kor1', squadrons: 1, per: 2, run: [128.4, 1.366, 1.3, 31.1, 1] },
+  napoli: { type: 'ro43', squadrons: 2, per: 2, run: [136.6, 1.295, 1.2, 26.8] },
 };
 for (const [id, s] of Object.entries(FITTED_SCOUTS)) {
   const cls = SHIP_CLASSES[id];
@@ -26075,7 +26101,7 @@ for (const c of Object.values(SHIP_CLASSES)) {
     secondary: { ...I.secondary, mounts: I.secondary.mounts.map(seat('sec')) },
     aa: { ...I.aa, guns: I.aa.guns.map((g) => ({ ...g, mounts: g.mounts.map(seat(g.piece)) })) },
     // Her catapults stand 12 m further aft than the Iowa's.
-    planes: { ...I.planes, runOut: 153.8, runBearing: 2.034 },
+    planes: { ...I.planes, runOut: 152.6, runBearing: 2.043 },
     datasheet: { ...I.datasheet, displacement: 70965, mainRounds: 1560 },
   };
 }
