@@ -5,12 +5,12 @@
 // depends on which of those it finds: a splinter through the training rack and
 // it can only fire where it is pointing; a hit on the tube and that barrel is
 // scrap whatever is left of the rest. Every round that reaches one is run
-// through her own shape (gunshape.data.js, cut from the model as it is drawn),
+// through her own shape (gunshapes.js, cut from the model as it is drawn),
 // so what is seen to be hit is what is hit.
 //
 // Used by the battle (sim.js), by the wire, and by the screen (gunwreck.js).
 
-import { GUN_SHAPES } from './gunshape.data.js';
+import { GUN_SHAPES } from './gunshapes.js';
 
 /**
  * The parts of each, in the order they go on the wire. Where two share a cell

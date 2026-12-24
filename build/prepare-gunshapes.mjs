@@ -1,7 +1,7 @@
 // The shape of every gun ashore as the battle knows it: her model, as it is
 // drawn, cut into small cells, each saying which part of her fills it.
 //
-//   node build/prepare-gunshapes.mjs        writes shared/gunshape.data.js
+//   node build/prepare-gunshapes.mjs        writes shared/gunshapes.js
 //
 // Run it again after a gun's model or its place in the pit changes. What each
 // cell is called is `partAt` below; what a part is worth and what losing it
@@ -140,5 +140,5 @@ for (const id of IDS) {
   out[id] = { grids, bores };
   console.log(id, grids.map((g) => `${g.n.join('x')} at ${g.cell} (${(g.d.length / 1024).toFixed(1)} KB) ${GUN_PARTS[id].map((q, k) => `${q}:${g.mids[k] || '-'}`).join('  ')}`).join('\n   '));
 }
-writeFileSync(new URL('../shared/gunshape.data.js', import.meta.url),
+writeFileSync(new URL('../shared/gunshapes.js', import.meta.url),
   `// Written by build/prepare-gunshapes.mjs off the guns' own models. Do not edit.\nexport const GUN_SHAPES = ${JSON.stringify(out)};\n`);

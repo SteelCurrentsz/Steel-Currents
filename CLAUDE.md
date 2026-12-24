@@ -1405,7 +1405,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 - `shared/gunparts.js`: every gun ashore but a tank has parts (`GUN_PARTS`: barrels, breech, shield, mounting,
   laying gear, crew, ammunition; a Katyusha's rack, rockets, cab). A shell, bomb, rocket or bullet meets her own
-  steel (`strikeGun`, off `shared/gunshape.data.js`), and its burst hurts what is near it (`burstOnGun`).
+  steel (`strikeGun`, off `shared/gunshapes.js`), and its burst hurts what is near it (`burstOnGun`).
   **After any change to a gun's model run `node build/prepare-gunshapes.mjs`.**
 - What is broken tells (`gunCan`): slower loading and training, wider shooting, a barrel gone, a jammed mounting,
   elevation stuck. Her crew mend what can be mended; a wrecked barrel or breech stays so. Every barrel or the
