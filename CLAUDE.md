@@ -1230,6 +1230,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Blender (`bridgeKit.data.js`, drawn by `bridgeKit.js`, one paint for all). Her own plating is
   cut away round the room (`cutBridge` in game.js, looked over **every frame**: a hit gives
   her new paints, and they stood across the windows).
+- **What a shell shows when it opens her bridge** (24 Dec 2026, owner's asking: an upright
+  wheel, "like an actual ship bridge") is `fitBridge` in interior.js: the same fittings by
+  navy, in the measured room of bridgeSpots.js, each stood on her own deck and clear of her
+  plating. They are light copies out of the kit (`bridgeInsides.data.js`, 210 KB): run
+  `node build/prepare-bridge-insides.mjs` after the kit changes. Thirteen or so models have
+  their own wheel or a tower in the room and get only what there is space for.
 - **Searchlights stand where `shared/lampSeats.js` says**, on her own plating, never
   guessed at: made by `seats.py`/`seatbake.py`, by hand in `seatfix.txt`. Server and
   client read the one table (`seatsOf`). Eight lights made in Blender by navy and size
@@ -1409,7 +1415,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   nothing fails that is not listed above.
 - 24 Dec 2026, two put right and taken off the list. The Matsu's bridge structure
   was hollow (the walk in `upperworks` steps by both her decks): `house` on her
-  krissShip gives its inside by hand (`houseInside` in interior.js). "from outside
+  krissShip gives the deckhouse under her bridge by hand (`houseInside` in interior.js). "from outside
   her you never see her insides" had no hole to find on the Shōkaku: its line ran along
   a plate edge at exactly her waterline, so a sight in now has to be there half a
   millimetre over or under as well.

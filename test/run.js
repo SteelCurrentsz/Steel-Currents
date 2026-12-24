@@ -27,7 +27,9 @@ import {
   MAN, freshMan, stepDeck as walkDeck, stepWater, onPlan, roughPlan,
 } from '../client/js/walker.js';
 import { buildBridge } from '../client/js/render/bridgeroom.js';
+import { BRIDGES, SAME_BRIDGE } from '../client/js/render/bridgeSpots.js';
 import { SCOPES } from '../client/js/render/scopemasts.js';
+import { interiorModel } from '../client/js/render/interiorModel.js';
 import { loadBridgeKit, loadLampKit, piece } from '../client/js/render/bridgeKit.js';
 import {
   cutHer, hullSpan, severed, stemStrength, sideStrength, bridgeStation, cutLoses,
@@ -20012,6 +20014,19 @@ check('every ship has an inside, and it is inside her', () => {
     const L = built.group.userData.lines;
     assert.ok(L, `${id} does not carry the lines she was built to`);
     const outboard = shellRuler(built.group);
+    // On her bridge there is nothing to measure to: a line out through her
+    // windows meets no plating but whatever stands on her wings. What is
+    // inside the room's own outline is inside her.
+    const spot = BRIDGES[SAME_BRIDGE[id] || id];
+    const onBridge = (x, y, z) => {
+      if (!spot || spot.o || y < spot.f - 0.05 || y > (spot.r || spot.f + 3.6)) return false;
+      let odd = false;
+      for (let i = 0, j = spot.p.length - 2; i < spot.p.length; j = i, i += 2) {
+        const [ax, az, bx, bz] = [spot.p[i], spot.p[i + 1], spot.p[j], spot.p[j + 1]];
+        if ((az > z) !== (bz > z) && x < ax + ((bx - ax) * (z - az)) / (bz - az)) odd = !odd;
+      }
+      return odd;
+    };
     let proud = 0;
     let sunkenProud = 0;
     let worst = 0;
@@ -20024,6 +20039,7 @@ check('every ship has an inside, and it is inside her', () => {
         const py = pos.getY(i);
         const pz = pos.getZ(i);
         if (Math.abs(pz) > halfLen) continue;
+        if (onBridge(px, py, pz)) continue;
         const side = outboard(py, pz);
         if (!side) continue;                 // no plating at all on that line
         // Outside the plating either way: past her side, or -- which is the
@@ -29317,6 +29333,34 @@ check('the published build ships each ship\'s packed strings as a file of its ow
   const made = packDataFile(`export const A = {"a":"x1:${long}","b":"data:image/jpeg;base64,${long}","c":"${long}"};\n`, 'a.z');
   assert.ok(made.module.includes('{"a":"x1:" + __z[0],"b":"data:image/jpeg;base64," + __z[1],"c":__z[2]}'), made.module.slice(-120));
   assert.deepEqual(packDataFile('export const A = [1, 2, 3];\n', 'a.z'), { module: 'export const A = [1, 2, 3];\n', bytes: null });
+});
+
+await check('the bridge a shell opens is her own: an upright wheel on it, where a man stands to steer her', async () => {
+  // It was a wheel laid flat like a table, in whichever room of hers was highest:
+  // the Richelieu's in her fire control top, the Yukikaze's in her forecastle.
+  const helms = { fletcher: 'helm_us', cleveland: 'helm_us', richelieu: 'helm_brass', hood: 'helm_brass', takao: 'helm_wood',
+    bismarck: 'helm_button', shokaku: 'helm_wood', burke: 'helm_modern' };
+  await loadShips(Object.keys(helms));
+  for (const [id, want] of Object.entries(helms)) {
+    globalThis.__BRIDGE_TRACE = [];
+    globalThis.__INSIDE_TRACE = () => {};
+    let stood;
+    try { buildShip(id); stood = globalThis.__BRIDGE_TRACE; } finally { delete globalThis.__BRIDGE_TRACE; delete globalThis.__INSIDE_TRACE; }
+    const b = BRIDGES[SAME_BRIDGE[id] || id];
+    const helm = stood.filter((q) => q[0].startsWith('helm'));
+    assert.deepEqual(helm.map((q) => q[0]), [want], `the ${id}'s wheel`);
+    assert.ok(stood.length >= 4, `the ${id}'s bridge has only ${stood.length} things on it`);
+    const xs = b.p.filter((_, i) => !(i % 2)), zs = b.p.filter((_, i) => i % 2);
+    for (const [kind, x, y, z] of stood) {
+      assert.ok(x > Math.min(...xs) && x < Math.max(...xs) && z > Math.min(...zs) && z < Math.max(...zs)
+        && y >= b.f && y < (b.r || b.f + 3.6) - 0.8, `the ${id}'s ${kind} is off her bridge, at ${[x, y, z].map((v) => v.toFixed(1))}`);
+    }
+  }
+  // Upright: as high as it is wide, and thin fore and aft.
+  for (const kind of ['helm_us', 'helm_brass', 'helm_wood']) {
+    const [w, h, d] = interiorModel(kind).size;
+    assert.ok(h > 1.3 && w > 0.7 && d < 0.8 && d < w * 0.9, `${kind} is ${[w, h, d].map((v) => v.toFixed(2))}`);
+  }
 });
 
 check('from outside her you never see her insides', () => {

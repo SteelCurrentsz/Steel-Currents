@@ -20,12 +20,10 @@ const MATSU = krissShip({
   gear: { model: true },
   // A destroyer's: no belt, a splinter deck over her machinery.
   armour: { citadel: [-20, 18], deck: 2.0, foot: -0.8, inset: 0.3 },
-  // Her bridge structure as her model draws it: a deckhouse on her forecastle
-  // deck, and the wheelhouse over it. Only the forward half of that is a shut
-  // room: abaft z 21 her sides are open over the sills.
+  // The deckhouse under her wheelhouse, on her forecastle deck, as her model draws it.
   house: {
     cabins: { z: [16.7, 25.3], y: [4.5, 6.76], half: 1.45, bulkheads: [19.4, 22.4] },
-    bridge: { z: 21.42, floor: 7.23, half: 1.8, close: 0.52 },
+    pipes: { z: 21.9, top: 7.2 },
   },
 });
 
