@@ -1588,6 +1588,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   times in 10). "every ship has an inside, and it is inside her" was the scan's own (the Shinano) and is mended.
   Since then "the arsenal lists every weapon aboard..." fails on the Pensacola, whose `datasheet.tertiary` is no list
   (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
+- 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
