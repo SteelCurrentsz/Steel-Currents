@@ -89,7 +89,9 @@ LAMPS = []
 
 
 def build():
-    out = []; H = P('Hull'); L.shell(H, STATIONS, STERN, rows=36, camber=CAM, across=12, paint=lambda z: 'wood'); H.crease = 40; out.append(H)
+    out = []; H = P('Hull')
+    # her main deck is teak abaft the break; ahead of it only the plated ledges show, where her side steps in
+    L.shell(H, STATIONS, STERN, rows=36, camber=CAM, across=12, paint=lambda z: 'grey' if z > Z(FE)+.6 else 'wood'); H.crease = 40; out.append(H)
     foreside(out); underwater(out); sides(out); forecastle(out); main_house(out); super_house(out); bridge(out); nav_bridge(out); control(out); funnel(out); masts(out)
     after_house(out); after(out); boats(out); waist(out); quarterdeck(out); rigging(out)
     return out, stand(out, SEATS, KINDS, crease_by={'t356c3': 30, 't356c2': 30, 's38t': 30})
