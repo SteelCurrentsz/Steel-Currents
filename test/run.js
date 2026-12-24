@@ -7135,11 +7135,15 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
 
   check(`the ${cls.name}'s main battery lands on a stationary target`, () => {
     const { state, a, b } = duel(id, 'takao', 9000);
-    let hits = 0, salvos = 0;
+    // By the rounds she has sent off: a turret that comes on a moment before the
+    // rest fires a moment before them ever after, and is not a salvo of its own.
+    const broadside = cls.turrets.reduce((n, t) => n + (t.guns ?? cls.gun.barrels), 0);
+    let hits = 0, salvos = 0, fired = 0;
     // Long enough for six salvos of eight-inch, a round every twelve seconds.
     for (let i = 0; i < 60 * 45; i++) {
       a.aimX = b.x; a.aimZ = b.z;
-      if (i > 90 && salvos < 8 && fireGuns(state, a) > 0) salvos++;
+      if (i > 90 && fired < 8 * broadside) fired += fireGuns(state, a);
+      salvos = Math.floor(fired / broadside);
       for (const ev of step(state, DT)) if (ev.e === 'hit' && ev.victim === b.id) hits++;
     }
     assert.ok(salvos >= 6, `expected salvos, got ${salvos}`);
@@ -17732,7 +17736,11 @@ check('a ship brings less to bear ahead than she does on the beam', () => {
     // out across a deck ten metres wide over both beams, and are masked only
     // ahead and astern, by her funnels and her bridge.
     const centred = aaBattery(cls).every((m) => Math.abs(m.x) < cls.hull.beam * 0.4);
-    assert.ok(only || (ahead.share < 1 && (small || centred || beam.share < 1)),
+    // And an escort carrier: the Casablanca's and the Bogue's light guns stand in
+    // tubs along a flush flight deck, their barrels just over its edge, so the
+    // far side's fire across it at anything but the wave tops themselves.
+    const flush = cls.id === 'casablanca' || cls.id === 'bogue';
+    assert.ok(only || (ahead.share < 1 && (small || centred || flush || beam.share < 1)),
       `${cls.id} brings her whole light battery to bear on one bearing`);
     // And she can fight an aeroplane somewhere. A ship with galleries down
     // both sides fights one on either bearing; the U-boat's one gun stands on
@@ -17817,7 +17825,7 @@ check('a ship brings less to bear ahead than she does on the beam', () => {
   const cl = SHIP_CLASSES.cleveland;
   const ship = { x: 0, z: 0, heading: 0 };
   const R = cl.aa.range * 0.4;
-  assert.ok(aaBearing(cl, ship, R, 0).share > aaBearing(cl, ship, 0, R).share,
+  assert.ok(aaBearing(cl, ship, R, 0, LOW).share > aaBearing(cl, ship, 0, R, LOW).share,
     'the cruiser fights an aeroplane no better on the beam than over the bow');
 });
 
@@ -29249,11 +29257,12 @@ check('the Surcouf fights with the battery she actually carried', () => {
     'she is carrying a cruiser\'s outfit of eight-inch in a submarine');
 
   // Her weapons are her model's: four tubes in the bow (it draws no external
-  // mounts on her casing) and its two 13.2 mm twins on the hangar.
+  // mounts on her casing) and its two 13.2 mm on the hangar, a
+  // single barrel each as it draws them.
   const mounts = cls.torpedoes.mounts;
   assert.equal(mounts.length, 1, 'she has the wrong number of tube mountings');
   assert.ok(mounts[0].z > 20 && mounts[0].tubes === 4, 'her bow tubes are not four in one mounting');
-  assert.equal(aaBarrels(cls), 4, 'her light battery is the wrong size');
+  assert.equal(aaBarrels(cls), 2, 'her light battery is the wrong size');
   assert.ok(!cls.aa.guns.some((g) => g.caliber >= 30), 'she has a gun her model does not draw');
   const light = cls.aa.guns.find((g) => g.caliber < 30);
   assert.equal(light.mounts.length, 2, 'she has not got two machine-gun mountings');
@@ -29282,6 +29291,13 @@ check('the Surcouf fights with the battery she actually carried', () => {
   }
 });
 
+// The long base64 strings of a data file, less the mark some have before them. By
+// the quotes, not by one pattern over the lot: over five million letters that
+// runs out of stack.
+const longStrings = (src) => src.split('"').filter((_, i) => i % 2)
+  .map((q) => q.slice(/^(?:data:[a-z/]+;base64,|[a-z0-9]{1,8}:)?/.exec(q.slice(0, 64))[0].length))
+  .filter((q) => q.length >= 256 && !/[^A-Za-z0-9+/=]/.test(q));
+
 check('the published build\'s packed ship data opens to exactly what was packed', () => {
   // build/pack-data.mjs gzips every long string of a data file into one, and
   // client/js/unpack.js opens it again in the browser: what the game is handed
@@ -29292,7 +29308,7 @@ check('the published build\'s packed ship data opens to exactly what was packed'
     assert.ok(packed.length < src.length * 0.9, `${f} packs to no smaller than it was`);
     const payload = packed.match(/await unpack\("([^"]+)"\)/)[1];
     // (Less the mark some have before their base64, which stays in the module.)
-    const strings = [...src.matchAll(/"(?:data:[a-z/]+;base64,|[a-z0-9]+:)?([A-Za-z0-9+/=]{256,})"/g)].map((m) => m[1]);
+    const strings = longStrings(src);
     // By hand, as a browser without DecompressionStream opens it.
     assert.deepEqual(new TextDecoder().decode(gunzip(Buffer.from(payload, 'base64'))).split(','), strings,
       `${f} does not open by hand to what was packed`);
@@ -29320,7 +29336,7 @@ check('the published build ships each ship\'s packed strings as a file of its ow
     assert.ok(module.includes(`await unpackFile(new URL('./${bin}?h=${h}', import.meta.url), ${bytes.length}, "${h}")`), `${f} does not fetch its file by its tag`);
     // (An aeroplane's say what they are before their base64, `x1:` or
     // `data:image/jpeg;base64,`: that much stays in the module.)
-    const strings = [...src.matchAll(/"(?:data:[a-z/]+;base64,|[a-z0-9]+:)?([A-Za-z0-9+/=]{256,})"/g)].map((m) => m[1]);
+    const strings = longStrings(src);
     assert.ok(strings.length > 0, `${f} has nothing in it to pack`);
     assert.deepEqual(new TextDecoder().decode(gunzip(bytes)).split(','), strings, `${f} does not open to what was packed`);
   }

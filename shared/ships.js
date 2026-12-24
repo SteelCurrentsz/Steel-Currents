@@ -5777,7 +5777,7 @@ export const SHIP_CLASSES = {
         { name: '13.2 mm Hotchkiss Mle 1929', caliber: 13, role: 'aa', reload: 0.2, range: 1500, piece: 'aa13',
           mounts: [
             { x: 0, z: -9.65, angle: Math.PI, arc: 2.10, rest: Math.PI, guns: 1, my: 6.31 },
-            { x: 0, z: -5.59, angle: -2.81, arc: 3.03, rest: 0, guns: 1, my: 6.29,
+            { x: 0, z: -5.59, angle: -2.81, arc: 3.03, rest: Math.PI, guns: 1, my: 6.29,
           mask: [[0.41,0.69,0.52], [3.05,3.1,-0.03], [3.1,-3.06,0.35], [-0.69,-0.64,0.06], [-0.64,-0.53,0.35], [-0.53,-0.22,0.79], [-0.22,0.25,0.52]] },
           ] },
       ],
