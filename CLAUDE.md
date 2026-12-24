@@ -1499,6 +1499,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `build/true-beam.mjs <ship>` puts that right **in her hull data** (so the fleet scan's mending is kept) and marks the file:
   run it again, once, on a hull cut afresh; but not on the Lorraine, whose script does the same to her model
   (`build/broaden.mjs`). `turns` in a carrier's `citadel` lets her belt follow a side that turns out.
+- **Yamato, Shikishima, Satsuma** (24 Dec 2026, owner's asking, though donotredo: size only). Bulges 38.9 m across (drawn 40.4;
+  `build/yamato-beam.mjs`, nothing over 3.5 m up moves), screws 5.0 m across (4.3 before), the outer shafts carried out and down to clear
+  them (`build/shaft-out.mjs`). Both are run on her Hull and Skin data and mark it: run them again, shafts first, on a hull cut afresh.
+  The two grown ships were never built, so their hulls are the design's size; what is a real gun on them is its own size: `trueSize`
+  (krissShip.js) for the 25 mm and the Shikishima's 15.5 cm, `slimBarrels` (satsuma.js) for the 100 mm. Arcs in surveyedArcs.js. A test holds all of it.
 - Checked and left: tanks, coast guns, heavies and men are within a few percent; some hulls are 1-3% short. The
   Ticonderoga is a design never built, at her modeller's size.
 

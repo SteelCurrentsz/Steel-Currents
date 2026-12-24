@@ -11576,6 +11576,55 @@ await check('the Satsuma is the Yamato grown, with three 51 cm twins whose barre
   }
 });
 
+await check("the Yamato, the Shikishima and the Satsuma are the size they were or were drawn up to be, and carry real guns and screws at their own size", async () => {
+  await loadShips(['yamato', 'satsuma', 'satsuma2']);
+  const v = new THREE.Vector3(), muzzles = {};
+  for (const [id, loa, beam, draught, screw] of [['yamato', 263, 38.9, 10.4, 2.5], ['satsuma', 283, 41.9, 11.2, 2.69], ['satsuma2', 308.2, 44, 11.4, 2.75]]) {
+    const built = buildShip(id), g = built.group;
+    g.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(g, true);
+    assert.ok(Math.abs(box.max.z - box.min.z - loa) < 1, `${id}: ${(box.max.z - box.min.z).toFixed(1)} m long`);
+    assert.ok(Math.abs(-box.min.y - draught) < 0.15, `${id}: ${(-box.min.y).toFixed(2)} m of draught`);
+    let half = 0;
+    const screws = [], plate = [];
+    g.traverse((o) => {
+      if (o.userData.screw) screws.push(o);
+      if (!o.isMesh || o.name !== 'skin:hull') return;
+      const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.5) half = Math.max(half, Math.abs(p.getX(i)));
+      plate.push(o);
+    });
+    assert.ok(Math.abs(half * 2 - beam) < beam * 0.025, `${id}: ${(half * 2).toFixed(1)} m in the beam`);
+    assert.equal(screws.length, 4);
+    const down = new THREE.Raycaster();
+    for (const s of screws) {
+      const at = s.getWorldPosition(new THREE.Vector3());
+      let r = 0;
+      s.traverse((o) => { if (o.isMesh) for (let i = 0, p = o.geometry.attributes.position; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); r = Math.max(r, Math.hypot(v.x - at.x, v.y - at.y)); } });
+      assert.ok(Math.abs(r - screw) < 0.05, `${id}: a screw of ${(r * 2).toFixed(2)} m`);
+      // Nothing of her plating in the round it turns in.
+      for (let k = 0; k < 72; k++) {
+        const a = (k * Math.PI) / 36;
+        v.set(Math.cos(a), Math.sin(a), 0);
+        down.set(at, v); down.far = r + 0.1; down.near = 0.7;
+        assert.equal(down.intersectObjects(plate, false).length, 0, `${id}: a screw at ${at.x.toFixed(1)}, ${at.z.toFixed(1)} meets her plating`);
+      }
+    }
+    // How far each kind of light gun's muzzle stands from its trunnions.
+    const L = lightMounts(SHIP_CLASSES[id]);
+    muzzles[id] = {};
+    let n = 0;
+    for (const b of SHIP_CLASSES[id].aa.guns) for (const m of b.mounts) { (muzzles[id][b.piece] ||= []).push(built.aaMounts[n].userData.muzzles[0].z); assert.equal(L[n++], m); }
+    muzzles[id].sec = built.secMounts.map((m) => m.userData.muzzles[0].z);
+  }
+  for (const id of ['satsuma', 'satsuma2']) {
+    for (const z of muzzles[id].aa2) assert.ok(Math.abs(z - muzzles.yamato.aa2[0]) < 0.06, `${id}: a 25 mm of ${z.toFixed(2)} m, the Yamato's ${muzzles.yamato.aa2[0].toFixed(2)}`);
+    // A 100 mm/65 is 6.73 m long: its breech behind the trunnions, the rest before them.
+    for (const z of [...muzzles[id].ha, ...muzzles[id].hb]) assert.ok(z > 4.5 && z < 5.2, `${id}: a 100 mm whose muzzle is ${z.toFixed(2)} m out`);
+  }
+  for (const z of muzzles.satsuma.sec) assert.ok(Math.abs(z - muzzles.yamato.sec[0]) < 0.03, `the Shikishima's 15.5 cm of ${z.toFixed(2)} m`);
+});
+
 await check('the Satsuma is the Shikishima lengthened aft, with four 51 cm twins, No.4 superfiring aft over No.3, and both her 15.5 cm', async () => {
   await loadShips(['satsuma', 'satsuma2']);
   const C = SHIP_CLASSES.satsuma2, K = SHIP_CLASSES.satsuma;

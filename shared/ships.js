@@ -21471,7 +21471,8 @@ SHIP_CLASSES.yamato = {
         he: { ...Y.gun.shells.he, caliber: 510, damage: 10100, pen: 85, velocity: 770, fireChance: 0.3 },
       },
     },
-    secondary: { ...Y.secondary, reach: +(Y.secondary.reach * GROW).toFixed(2), mounts: Y.secondary.mounts.map((m, i) => ({ ...at(m), ...SEC[i] })) },
+    // (Her 15.5 cm turrets are the Yamato's own, at their own size.)
+    secondary: { ...Y.secondary, mounts: Y.secondary.mounts.map((m, i) => ({ ...at(m), ...SEC[i] })) },
     // The Shikishima's: where the Yamato had twelve 12.7 cm twins, twelve
     // 100 mm/65 -- the Akizukis' gun, its reload bettered -- in destroyers'
     // gunhouses; where she had her shielded 25 mm triples, twin 40 mm in
@@ -21627,6 +21628,7 @@ SHIP_CLASSES.yamato = {
     // its shell, reaching further, a little slower to load.
     secondary: {
       ...K.secondary,
+      reach: +(K.secondary.reach * (283 / 263)).toFixed(2),
       name: '20.3 cm/50 Type 3 No.2',
       caliber: 203,
       reload: 10.5,
