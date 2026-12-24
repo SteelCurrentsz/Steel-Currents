@@ -47,12 +47,17 @@ const within = (b, q, slack = 0) => q[0] >= b[0] - slack && q[1] <= b[1] + slack
   && q[3] <= b[3] + slack && q[4] >= b[4] - slack && q[5] <= b[5] + slack;
 
 /** Her model's fixed pieces near her catapult: `{ tris, id, box, n }`. */
-function piecesOf(g, roof = null) {
+function piecesOf(g, roof = null, part = []) {
   g.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
   const own = new Set((g.userData.deck?.cats || []).map((c) => c.group));
   const { tris, from } = triangles(g, inv, (o) => own.has(o) || (o.userData?.dynamic && o !== roof && !(roof && roof.getObjectById(o.id))));
-  const run = pieces(tris);
+  // A railing's wire runs half her length: only its lengths in a box of `part`
+  // are taken for a piece of their own.
+  const joined = pieces(tris);
+  const cutOff = tris.map((q) => part.findIndex((b) => [0, 3, 6].every((k) => q[k] >= b[0] && q[k] <= b[1]
+    && q[k + 1] >= b[2] && q[k + 1] <= b[3] && q[k + 2] >= b[4] && q[k + 2] <= b[5])));
+  const run = (t) => (cutOff[t] < 0 ? joined(t) : `part ${cutOff[t]} of ${joined(t)}`);
   const all = new Map();
   tris.forEach((q, t) => {
     const id = run(t);
@@ -229,7 +234,7 @@ async function clear(id) {
   const g = built.group;
   const on = SEAPLANE_FITS[id]?.on;
   const roof = on == null ? null : built.turrets[on];
-  const { tris, all } = piecesOf(g, roof);
+  const { tris, all } = piecesOf(g, roof, c.part);
   if (process.env.LIST) {
     const b = process.env.LIST.split(',').map(Number);
     const min = +(process.env.MIN || 0);
@@ -242,7 +247,7 @@ async function clear(id) {
   const gone = new Set();
   // Whatever is named: every piece wholly in a box of `take`, less `keep`.
   const spared = (p) => (c.keep || []).some((b) => within(b, p.box));
-  for (const p of all.values()) if (!spared(p) && (c.take || []).some((b) => within(b, p.box))) gone.add(p.id);
+  for (const p of all.values()) if (!spared(p) && [...(c.take || []), ...(c.part || [])].some((b) => within(b, p.box))) gone.add(p.id);
   // And whatever small thing is met on the way.
   const most = c.most ?? 6;
   const left = [];
