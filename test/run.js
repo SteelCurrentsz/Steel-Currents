@@ -6050,7 +6050,6 @@ const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
   { id: 'yugumo', link: 'ptTA7', title: 'Japanese Destroyer Yūgumo', by: 'kriss50' },
-  { id: 'fletcher', link: 'pxJuz', title: 'USS Fletcher', by: 'KojfDiscord' },
   { id: 'victory', link: 'pt9CU', title: 'Victory Cargo', by: 'kriss50' },
   { id: 'dunkerque', link: 'ptKrU', title: 'French Battleship Dunkerque', by: 'kriss50' },
   { id: 'lexington', link: 'ptOWO', title: 'USS Lexington', by: 'kriss50' },
@@ -6137,7 +6136,7 @@ check('the Essex comes after the Enterprise with a hundred aircraft, the Lexingt
 });
 
 check('the new models build with every mounting their datasheets list', () => {
-  for (const { id } of NEW_MODELS) {
+  for (const { id } of [...NEW_MODELS, { id: 'fletcher' }]) {
     const cls = SHIP_CLASSES[id];
     const built = buildShip(id);
     assert.equal(built.group.userData.classId, id, `${id} was built as something else`);
@@ -6737,7 +6736,7 @@ check("the escort carriers' shells have no holes in them, and their screws turn 
 });
 
 check('the models made for the game carry its mark in their files, and not on themselves', () => {
-  for (const [id, glb] of [['casablanca', 'USS-Casablanca-blender'], ['bogue', 'USS-Bogue-blender'], ['deruyter', 'HNLMS_De_Ruyter_1935-high-quality-compressed']]) {
+  for (const [id, glb] of [['casablanca', 'USS-Casablanca-blender'], ['bogue', 'USS-Bogue-blender'], ['fletcher', 'USS-Fletcher-blender'], ['deruyter', 'HNLMS_De_Ruyter_1935-high-quality-compressed']]) {
     const data = readFileSync(new URL(`../client/js/render/${id}Hull.data.js`, import.meta.url), 'utf8');
     assert.ok(data.includes('export const BRAND') && data.slice(0, 600).includes('Steel Currents: Naval Battles'), `${id}'s hull data is not marked`);
     const b = readFileSync(new URL(`../assets/models/${glb}.glb`, import.meta.url));
@@ -14568,8 +14567,8 @@ check('the destroyer is one connected ship, with nothing left in mid-air', () =>
   const EPS = 0.1;
   const parts = fletcherParts();
   // Her hull, her bridge and her deckhouses are one mesh of her model's, in
-  // slices; her guns, her tubes and her gear are the pieces round it.
-  assert.ok(parts.length > 120, `she is built of only ${parts.length} pieces`);
+  // slices (62 of them); her guns, her tubes and her armour are the pieces round it.
+  assert.ok(parts.length > 80, `she is built of only ${parts.length} pieces`);
   const n = parts.length;
   const hits = (a, b) => {
     for (let i = 0; i < 3; i++) {
@@ -17520,6 +17519,51 @@ check('a splash throws a ring into the sea, and it runs out and dies', () => {
   rings.update(40);
   assert.equal(rings.mesh.count, 0, 'the big ring never died');
   field.dispose();
+});
+
+await check('splashes are played from film: as tall as the round makes them, slow when great, and gone after', async () => {
+  const { Splashes, film } = await import('../client/js/render/splash.js');
+  const { FILM, SHEETS } = await import('../client/js/render/splashFilm.data.js');
+  assert.deepEqual(Object.keys(SHEETS), ['shells', 'blasts']);
+  for (const [k, m] of Object.entries(FILM.kinds)) {
+    assert.equal(m.half.length, FILM.frames, `${k} is short of frames`);
+    for (let i = 1; i < m.half.length; i++) assert.ok(m.half[i] >= m.half[i - 1], `${k}'s picture draws in at ${i}`);
+  }
+  const was = { meta: film.meta, ready: film.ready };
+  film.meta = FILM; film.ready = true;
+  try {
+    const scene = new THREE.Scene(), sp = new Splashes(scene, 1), low = { position: new THREE.Vector3(0, 12, 900) }, over = { position: new THREE.Vector3(0, 900, 1) };
+    sp.wind = { x: 6, z: 2 };
+    // How long one stands, and how high its picture comes.
+    const run = (go, eye) => {
+      go();
+      let t = 0, top = 0, last = -1, most = 0;
+      for (; sp.cards.length && t < 40; t += 1 / 30) {
+        sp.update(1 / 30, eye);
+        for (const c of sp.cards) { assert.ok(c.f >= last - 1e-6, 'its film ran backwards'); last = c.f; top = Math.max(top, c.up); }
+        for (const r of sp.reels) { most = Math.max(most, r.g.instanceCount); for (const a of r.at) for (let i = 0; i < r.g.instanceCount * a.itemSize; i++) assert.ok(Number.isFinite(a.array[i])); }
+      }
+      return { t, top, most };
+    };
+    const five = run(() => sp.splash(0, 0, 127), low), great = run(() => sp.splash(0, 0, 460), low), round = run(() => sp.spout(0, 0, 12.7), low);
+    assert.ok(five.t > 3 && five.t < 9, `a five-inch splash stood ${five.t.toFixed(1)} s`);
+    assert.ok(great.t > five.t * 1.6 && great.t < 16, `an eighteen-inch one ${great.t.toFixed(1)} s`);
+    assert.ok(great.top > five.top * 2.4, `they came ${five.top.toFixed(0)} and ${great.top.toFixed(0)} m high`);
+    assert.ok(round.t < 3.5 && round.top < 18, `a bullet's spout: ${round.t.toFixed(1)} s, ${round.top.toFixed(0)} m`);
+    assert.equal(sp.dropsLive.length, 0, 'loose drops were thrown with no ship to land on');
+    for (const r of sp.reels) assert.equal(r.g.instanceCount, 1, 'something was left standing');
+    // From right overhead it lies on the sea, and nothing stands on edge.
+    sp.splash(0, 0, 203); sp.update(1, over);
+    const [shells] = sp.reels;
+    assert.equal(shells.g.instanceCount, 1);
+    assert.equal(shells.at[3].array[0], 1, 'seen from overhead it is still stood up on edge');
+    // Any number of them: the pool holds, and a column is not lost to bullets.
+    for (let i = 0; i < 600; i++) sp.spout(i, 0);
+    sp.splash(5, 5, 406);
+    for (let i = 0; i < 600; i++) sp.spout(i, 9);
+    assert.ok(sp.cards.some((c) => c.h > 50), 'a burst of bullets took a shell splash away');
+    sp.update(1 / 30, low);
+  } finally { Object.assign(film, was); }
 });
 
 check('the sea never leaves the hull', () => {

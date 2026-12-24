@@ -42,7 +42,7 @@ export const LAMP_SEATS = {
   evarts: [['sl_us24',3.12,12.34,19.09,1,'Bridge, port'],['sl_us24',-3.17,12.35,19.09,-1,'Bridge, starboard'],['sl_us12',0.72,10.24,10.09,0,'Amidships']],
   fargo: [['sl_us24',1.68,11.76,20.55,1,'Bridge, port'],['sl_us24',-1.62,11.76,20.55,-1,'Bridge, starboard'],['sl_us24',1.53,13.05,-11.85,1,'Amidships, port'],['sl_us24',-1.47,13.05,-11.85,-1,'Amidships, starboard']],
   fiji: [['sl_gb44',1.58,19.87,29.71,1,'Bridge, port'],['sl_gb44',-1.57,19.87,29.71,-1,'Bridge, starboard'],['sl_gb44',3.08,12.67,-47.99,1,'After platform, port'],['sl_gb44',-3.07,12.67,-47.99,-1,'After platform, starboard']],
-  fletcher: [['sl_us24',1.28,11.31,22.35,1,'Bridge, port'],['sl_us24',-1.28,11.31,22.35,-1,'Bridge, starboard'],['sl_us12',1.42,9.33,-3.0,1,'Amidships, port'],['sl_us12',-1.42,9.33,-3.0,-1,'Amidships, starboard']],
+  fletcher: [['sl_us36',2.3,9.72,11.7,1,'Searchlight platform, port'],['sl_us36',-2.3,9.72,11.7,-1,'Searchlight platform, starboard'],['sl_us12',3.55,8.7,19.4,1,'Bridge wing, port'],['sl_us12',-3.55,8.7,19.4,-1,'Bridge wing, starboard']],
   ford: [['sl_us12',-23.53,39.95,-90.73,-1,'Island, after'],['sl_us12',-30.28,39.95,-89.83,-1,'Island, forward']],
   frithjof: [['sl_ger150',2.22,15.72,32.62,1,'Bridge, port'],['sl_ger150',-2.28,15.72,32.62,-1,'Bridge, starboard'],['sl_ger60',1.62,14.53,-28.58,1,'After platform, port'],['sl_ger60',-1.68,14.53,-28.58,-1,'After platform, starboard']],
   fubuki: [['sl_jpn60',1.49,14.71,28.16,1,'Bridge, port'],['sl_jpn60',-1.5,14.71,28.16,-1,'Bridge, starboard'],['sl_jpn110',-0.0,8.01,11.36,0,'Amidships']],

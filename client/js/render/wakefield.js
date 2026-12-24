@@ -814,12 +814,16 @@ void main() {
   // heaving the water in the middle up and down for a few seconds.
   float core = exp(-(rr * rr) / (lam * lam * 1.4));
   h += vRing.w * 1.2 * core * exp(-age * 0.9) * cos(age * 3.1);
-  // No foam and no aeration. The white on its leading crest ran out across
-  // the sea as a pale shockwave, and the churned, aerated water it left where
-  // it went in lay on the sea for half a minute as a flat pale disc a couple
-  // of hundred metres across -- beside a ship's bow, or under her in a storm.
-  // The white water a splash leaves is its own (see Splashes), and it goes.
-  gl_FragColor = vec4(max(h, 0.0) / uScale, max(-h, 0.0) / uScale, 0.0, 0.0);
+  // No white on the crest: it ran out across the sea as a pale shockwave. But
+  // the water that went up comes down again where it went in, and leaves the
+  // sea torn white there: no wider than the splash's own foot, ragged, let
+  // through the sea's own foam, and gone in a dozen seconds or so. (Once it lay
+  // half a minute as a flat pale disc a couple of hundred metres across.)
+  float R = (lam - 3.0) * (0.75 + 0.55 * (1.0 - exp(-age * 0.5)));
+  float torn = r / max(R, 0.5) + 0.9 * (noise(d / (R * 0.35 + 0.8) + seed) - 0.5) + 0.5 * (noise(d / (R * 0.12 + 0.6) - seed) - 0.5);
+  float foam = vShape.w * (1.0 - smoothstep(0.35, 1.05, torn)) * smoothstep(0.0, 0.5, age)
+    * exp(-age / (3.0 + 0.16 * R)) * (1.0 - smoothstep(life * 0.7, life, age));
+  gl_FragColor = vec4(max(h, 0.0) / uScale, max(-h, 0.0) / uScale, foam * 0.85, foam * 0.25);
 }
 `;
 

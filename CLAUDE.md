@@ -274,6 +274,24 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
 
+## Splashes (24 Dec 2026, owner's asking: real life, WW2)
+
+- Every splash (shells, bombs, near misses, depth charges, torpedoes, bullets, wreckage, wrecks)
+  is film of water simulated in 3D: `build/splash-sim.c` (it includes `explosion-sim.c` for its
+  air) throws millions of drops, jets and spray, `build/prepare-splashes.mjs` packs four films
+  into `render/splashFilm.data.js` (two shells, a bomb, a depth charge; each from the side and
+  from overhead). `RAW=<dir>` only packs what is there; the full bake is about 25 min on 4 cores.
+  Checked against photographs: Enterprise at Santa Cruz, Bunker Hill 1944, Fanshaw Bay 1944.
+- `render/splash.js` (`Splashes`): a splash is one card stood on its foot and one laid on the
+  sea (its skirt; seen from overhead it takes over). Its height is `splashSize`; it runs as the
+  root of its size, so a great one stands and falls slowly. Never go back to meshes of
+  columns and crowns, or to soft puffs. Only a ship's bow wave and slams still use puffs; loose
+  drops are thrown only when a hull is near to catch them.
+- What it leaves on the sea (`RING_FRAG` in wakefield.js) is a small torn patch of foam as broad as its
+  foot, gone in about a dozen seconds. No pale discs and no white rings.
+- `build/splashshot.html?time=&wx=&sea=&ships=` (static server on :8765), then
+  `__splash({ hits: [{ x, z, cal, kind, at }], t, eye, look })` photographs them.
+
 ## Cockpit weapons (aircraft flown by hand)
 
 - The release selector (`client/js/stores.js`, `fly-stores` in index.html)
@@ -2809,3 +2827,23 @@ untouched.
   tapping a hit on her or in the list picks it out on both.
 - `build/boardshot.html?ship=&by=&secs=&bombs=&torp=1&spin=&tilt=&zoom=&pick=`
   (static server) fights a battle in the page and draws the panel.
+
+## Ships remade in Blender (24 Dec 2026, owner's asking)
+
+- The 66 ships off War Thunder / World of Warships models are to be drawn
+  afresh for the game, DONOTREDO or not (Yamato, Shikishima and Satsuma left
+  alone): `build/ships/PROGRESS.md` lists them, says which are done and who
+  borrows off the old models. **The owner approved the first (Fletcher, 24 Dec 2026)
+  and wants every other as fully detailed**: small batches, each ship pushed as it is finished.
+  Off drawings and photographs of the time only: never open, measure, trace or
+  convert the old meshes or pictures.
+- `build/ships/README.md` says how (`run.py` in Blender -> `build/brand.mjs` ->
+  `build/prepare-<ship>-hull.mjs` -> `krissShip`), and what of the Fletcher is
+  measured and what worked out. The Navy's guns and gear are in `usn.py`.
+- When a ship is done: the old `.glb` and its line in `docs/CREDITS.html` go,
+  her name comes off the credits list in `test/run.js` and goes on the
+  brand-mark check, her arcs, `lie`/`muzzle`, stern gear, bridge spots, lamp
+  seats, funnels, draught and hitboxes are measured off the new model.
+- Her throwers' and racks' places decide the anti-submarine fight (a pattern
+  laid too short is never slipped, or never hits): try moves with the check
+  "her own anti-submarine officer attacks".

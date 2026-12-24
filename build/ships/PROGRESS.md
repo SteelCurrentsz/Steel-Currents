@@ -1,0 +1,96 @@
+# Ships remade in Blender: how far it has got
+
+The owner asked (24 Dec 2026) for the 66 ships that stand on War Thunder or World of
+Warships models to be drawn afresh for the game, off historical drawings and photographs
+(design papers for the fictional and unbuilt). Nothing is traced, measured or taken from
+the old meshes or pictures. One ship first, shown to the owner; the rest only once they
+say go on, in small batches, each pushed as it is finished. The README says how.
+
+**Leave alone:** Yamato, Shikishima (`satsuma`), Satsuma (`satsuma2`).
+
+## Done
+
+- [x] Fletcher (24 Dec 2026, approved by the owner)
+
+## To do: War Thunder (42 left of 43)
+
+- [ ] Akagi
+- [ ] Akizuki
+- [ ] Algérie
+- [ ] Aoba
+- [ ] Arkhangelsk
+- [ ] Atlanta
+- [ ] Baltimore
+- [ ] Bismarck
+- [ ] Chapayev
+- [ ] Enterprise
+- [ ] Fargo
+- [ ] Fiji
+- [ ] Furutaka
+- [ ] Fuso
+- [ ] Hood
+- [ ] Illustrious
+- [ ] Iron Duke
+- [ ] King George V
+- [ ] Kuznetsov
+- [ ] Lion
+- [ ] Matsu
+- [ ] Musashi
+- [ ] Nagato
+- [ ] Nevada
+- [ ] New Orleans
+- [ ] North Carolina
+- [ ] Ōyodo
+- [ ] Pensacola
+- [ ] Renown
+- [ ] Repulse
+- [ ] Rodney
+- [ ] Roma
+- [ ] Ryujo
+- [ ] S-100
+- [ ] Scharnhorst
+- [ ] Sevastopol
+- [ ] Tirpitz
+- [ ] Tone
+- [ ] Trento
+- [ ] Warspite
+- [ ] Wasp
+- [ ] Yukikaze
+
+## To do: World of Warships (23)
+
+- [ ] Andrea Doria
+- [ ] Aquila
+- [ ] Balao
+- [ ] Béarn
+- [ ] Cesare Borgia
+- [ ] G3
+- [ ] Großer Kurfürst
+- [ ] Hannover
+- [ ] Iowa
+- [ ] Leviathan
+- [ ] Louisiana
+- [ ] Mogami
+- [ ] Montana
+- [ ] Morosini
+- [ ] N3
+- [ ] Puerto Rico
+- [ ] Ranger
+- [ ] San Martín
+- [ ] Shinano
+- [ ] Suzuya
+- [ ] Vanguard
+- [ ] Wichita
+- [ ] Yodo
+
+## Who borrows from the old models
+
+An old model may only go once nothing else is drawn off it.
+
+- Off the list: HMS Implacable (the Renown's 4.5-inch), the Liberty ship (King George V's
+  Oerlikons), Sōryū (the Mogami's 12.7 cm twins, the Suzuya's 25 mm twins).
+- On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's), Illustrious (Renown's),
+  Musashi and Montana (the Iowa's model), Tirpitz (the Bismarck's), King George V (the Lion's).
+- The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
+  Sovremenny and Charles de Gaulle (`sternGearFits.js`).
+- King George V and Lion themselves borrow the Dido's guns; the Dido is not on the list.

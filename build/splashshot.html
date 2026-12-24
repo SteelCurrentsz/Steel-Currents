@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// Splashes in the battle's own sea and light (splash.js), stepped to a moment
+// and photographed. Static server on :8765.
+//   ?time=day|dawn|dusk|night &wx=sunny|cloudy|rough_seas... &sea=0..6
+//   &q=low|medium|high|ultra|potato &ships=fletcher
+// Then __splash({ hits: [{ x, z, cal, kind, at, heading }], t, eye, look, fov })
+// throws them up (`at` seconds in) and draws them `t` seconds on; without
+// `hits` the last lot goes on to `t`. Metres, from the first ship's middle.
+// { what: 'spout' | 'skim' } in a hit for bullets, or a wing in the water.
+// __time(n) times n frames; __timeSplash(n) only the splashes' own update.
+import * as THREE from '/vendor/three.module.js';
+window.__err = null;
+try {
+  const q = new URL(location).searchParams;
+  const { BattleScene } = await import('/client/js/render/scene.js');
+  const ships = await import('/client/js/render/ships.js');
+  const { generateWorld } = await import('/shared/world.js');
+  const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const ids = (q.get('ships') || '').split(',').filter(Boolean);
+  await ships.loadShips(ids.length ? ids : ['fletcher']);
+  const world = generateWorld(4242, 'open_ocean', q.get('time') || 'day', 16000, null);
+  world.time = q.get('time') || 'day'; world.weather = q.get('wx') || 'sunny'; world.sea = parseFloat(q.get('sea') || '2');
+  world.islands = []; world.land = [];
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(parseFloat(q.get('pr') || '1'));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04;
+  document.body.appendChild(renderer.domElement);
+  const sc = new BattleScene(renderer, world, q.get('q') || 'medium');
+  sc.resize(innerWidth, innerHeight);
+  window.__sc = sc; window.__THREE = THREE;
+  let clock = 100;
+  const list = ids.map((id, i) => {
+    const v = sc.makeShipView(id, 0, i === 0); sc.shipViews.set(i, v);
+    if (v.marker) v.marker.visible = false;
+    return { v, x: 0, z: i * 260, cls: SHIP_CLASSES[id] };
+  });
+  let due = [], since = 0, seed = 5;
+  const rnd = Math.random;
+  window.__seed = (n) => { seed = n; Math.random = n ? () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; } : rnd; };
+  const step = (dt) => {
+    clock += dt; sc.ocean.clock = clock; sc.ocean.setTime(clock);
+    for (const s of list) {
+      const a = sc.ocean.attitude(s.x, s.z, 0, s.cls.hull.length, s.cls.hull.beam), g = s.v.group;
+      g.position.set(s.x, a.heave - 1, s.z); g.rotation.order = 'YXZ'; g.rotation.set(a.pitch * 0.5, 0, a.roll * 0.4);
+    }
+    since += dt;
+    due = due.filter((h) => {
+      if (h.what === 'skim' && since >= (h.at || 0)) { sc.effects.skim(h.x + (since - h.at) * 95, h.z, 95, 0, h.depth || 0.4, dt); return since < (h.at || 0) + (h.for || 1.2); }
+      if ((h.at || 0) > since) return true;
+      if (h.what === 'spout') sc.effects.spout(h.x, h.z, h.cal || 12.7); else sc.effects.splash(h.x, h.z, h.cal || 152, { kind: h.kind, heading: h.heading });
+      return false;
+    });
+    sc.update(dt);
+  };
+  const place = (o) => {
+    const c = sc.camera; c.fov = o.fov || 45;
+    c.position.set(...o.eye); c.lookAt(...o.look); c.updateProjectionMatrix(); c.updateMatrixWorld(true);
+  };
+  window.__splash = (o) => {
+    if (o.hits) { __seed(o.seed || 5); since = 0; due = o.hits.slice(); }
+    place(o);
+    for (; since < o.t - 1e-6;) step(Math.min(1 / 30, o.t - since));
+    place(o); sc.render(); return true;
+  };
+  window.__time = (n = 20) => {
+    const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now();
+    for (let i = 0; i < n; i++) { step(1 / 60); sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    return (performance.now() - t0) / n;
+  };
+  window.__timeSplash = (n = 200) => { const t0 = performance.now(); for (let i = 0; i < n; i++) sc.effects.splashes.update(1 / 600, sc.camera); return (performance.now() - t0) / n; };
+  // The film has to come first, a sheet a frame.
+  for (let i = 0; i < 60; i++) { place({ eye: [0, 12, 200], look: [0, 10, 0] }); step(1 / 60); if (i % 10 === 0) sc.render(); await new Promise((r) => setTimeout(r, 40)); }
+  window.__ready = true;
+} catch (e) { window.__err = String(e && e.stack || e); window.__ready = true; }
+</script></body></html>

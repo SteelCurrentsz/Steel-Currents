@@ -742,20 +742,13 @@ function shipHelo({ type, label, pad, cruise, loadouts }) {
 }
 
 export const SHIP_CLASSES = {
-  // DONOTREDO: the Fletcher is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and this file as they are.
-  //
   fletcher: {
     // Five single 5"/38 dual-purpose mounts, quick-training and unobstructed on a
     // flush deck: `arc` is the half-angle either side of a mount's rest bearing,
     // so PI is a gun that trains right round. These are the ones that do.
     //
-    // She is drawn from the owner's model of her (see fletcher.js and
-    // build/prepare-fletcher-hull.mjs) -- "USS Fletcher" by
-    // KojfDiscord, under Creative Commons Attribution 4.0, credited on the
-    // Credits screen -- at her 114.8 m, floated at 4.0 m, in Measure 22.
+    // She is drawn from the model made of her for the game (see fletcher.js and
+    // build/ships/), at her 114.8 m, her keel four metres down.
     id: 'fletcher',
     fullName: 'USS Fletcher',
     className: 'Fletcher',
@@ -767,7 +760,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 9.0, 14.0], [0, -4.2, 13.5]], length: 114.8, beam: 12.0, draft: 5.4, superstructure: 0.9 },
+      funnels: [[0, 9.2, 13.2], [0, -5.1, 12.4]], length: 114.8, beam: 12.0, draft: 4.9, superstructure: 0.9 },
     hp: 15600,
     maxSpeed: 36.5 * KNOTS,
     reverseSpeed: 9 * KNOTS,
@@ -782,33 +775,40 @@ export const SHIP_CLASSES = {
     repairHeal: 0.11,
     smokeCharges: 3,
     armor: { belt: 19, deck: 13, citadel: 19, bow: 13, superstructure: 13 },
-    // Where the owner's model stands them (see build/prepare-fletcher-hull.mjs):
+    // Where her plans stand them (see build/ships/fletcher.py):
     // 51 and 52 forward, 52 superfiring; 53 on her after deckhouse facing
     // forward; 54 superfiring over 55 on her quarterdeck, both laid astern.
     turrets: [
-      { id: 0, name: '51', x: 0, z: 38.46, angle: 0, arc: 2.46, rest: 0, guns: 1, my: 6.84 },
-      { id: 1, name: '52', x: 0, z: 30.1, angle: 0, arc: 2.39, rest: 0, guns: 1, my: 8.19 },
-      { id: 2, name: '53', x: 0, z: -19.3, angle: 0, arc: 2.2, rest: 0, guns: 1, my: 6.09 },
-      { id: 3, name: '54', x: 0, z: -31.74, angle: Math.PI, arc: 2.36, rest: Math.PI, guns: 1, my: 7.12 },
-      { id: 4, name: '55', x: 0, z: -39.61, angle: Math.PI, arc: 2.27, rest: Math.PI, guns: 1, my: 4.52 },
+      { id: 0, name: '51', x: 0, z: 38.325, angle: 0, arc: 2.98, rest: 0, guns: 1, my: 6.94,
+        lift: [[-3, -2.92, 0.123], [-2.93, -2.83, 0.088], [2.83, 2.93, 0.105], [2.92, 3, 0.123]],
+        mask: [[-3, -2.94, 0.437], [-2.95, -2.9, 0.35], [-2.91, -2.88, 0.262], [-2.89, -2.87, 0.21], [-2.88, -2.81, 0.14], [-2.82, -2.78, 0.088], [2.78, 2.82, 0.088], [2.81, 2.88, 0.14], [2.87, 2.89, 0.21], [2.88, 2.91, 0.262], [2.9, 2.95, 0.35], [2.94, 3, 0.437]] },
+      { id: 1, name: '52', x: 0, z: 30.948, angle: 0, arc: 2.84, rest: 0, guns: 1, my: 8.73,
+        mask: [[-2.86, -2.78, 0.21], [2.78, 2.86, 0.21]] },
+      { id: 2, name: '53', x: 0, z: -19.389, angle: 0, arc: 2.53, rest: 0, guns: 1, my: 6.91,
+        lift: [[-2.54, -2.46, 0.14], [-2.47, -2.45, 0.053], [-2.46, -2.39, 0.044], [-1.03, -0.54, 0.009], [2.39, 2.46, 0.044], [2.45, 2.47, 0.053], [2.46, 2.54, 0.14]],
+        mask: [[-2.54, -2.48, 0.14], [-2.49, -2.46, 0.053], [-2.47, -2.41, 0.044], [-1.01, -0.56, 0.009], [-0.22, -0.18, -0.017], [-0.19, -0.16, 0.123], [-0.17, -0.14, 0.14], [-0.15, -0.11, 0.175], [-0.12, 0.12, 0.437], [0.11, 0.15, 0.175], [0.14, 0.17, 0.14], [0.16, 0.19, 0.123], [0.18, 0.22, -0.017], [2.41, 2.47, 0.044], [2.46, 2.49, 0.053], [2.48, 2.54, 0.14]] },
+      { id: 3, name: '54', x: 0, z: -31.727, angle: Math.PI, arc: 2.68, rest: Math.PI, guns: 1, my: 6.91 },
+      { id: 4, name: '55', x: 0, z: -39.685, angle: Math.PI, arc: 2.68, rest: Math.PI, guns: 1, my: 4.62 },
     ],
     gun: {
       name: '5"/38 Mk 30', role: 'dp',
-      reach: 5.51,
+      reach: 4.54,
       caliber: 127, reload: 3.4, traverse: 0.52, range: 11800, sigma: 1.9,
       shells: shells(127, 2100, 1800, 80, 792, 0.08),
     },
     torpedoes: {
       mounts: [
-        { id: 0, x: 0.017, z: 3.011, angle: 0, arc: 2.44, rest: 0, tubes: 5, my: 6.15,
-          launch: { eject: 12, stagger: 0.35, lanes: [-1.339, -0.714, -0.024, 0.678, 1.357], lie: -0.371, muzzle: 3.129, fish: { len: 7, r: 0.267, kind: 'mk15' } } },
-        { id: 1, x: -0.013, z: -10.492, angle: 0, arc: 2.44, rest: 0, tubes: 5, my: 5.67,
-          launch: { eject: 12, stagger: 0.35, lanes: [-1.346, -0.662, 0.018, 0.719, 1.399], lie: -0.058, muzzle: 3.442, fish: { len: 7, r: 0.267, kind: 'mk15' } } },
+        { id: 0, x: 0, z: 2.059, angle: 0, arc: 2.54, rest: 0, tubes: 5, my: 6.56,
+          mask: [[-0.8, 0.8]],
+          launch: { eject: 12, stagger: 0.35, lanes: [-1.184, -0.592, 0, 0.592, 1.184], lie: 0.14, muzzle: 3.46, fish: { len: 6.6, r: 0.267, kind: 'mk15' } } },
+        { id: 1, x: 0, z: -11.201, angle: 0, arc: 2.53, rest: 0, tubes: 5, my: 6.28,
+          mask: [[-2.51, -2.33], [-0.55, 0.55]],
+          launch: { eject: 12, stagger: 0.35, lanes: [-1.184, -0.592, 0, 0.592, 1.184], lie: 0.14, muzzle: 3.46, fish: { len: 6.6, r: 0.267, kind: 'mk15' } } },
       ],
       // The mk15: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk15',
       name: 'Mk 15 torpedo', role: 'surface', caliber: 533,
-      reach: 4.2,
+      reach: 3.56,
       // How fast the bank comes round on its training gear. A quintuple mount
       // is fifteen tons of tubes and it does not swing quickly.
       traverse: 0.30,
@@ -817,12 +817,12 @@ export const SHIP_CLASSES = {
       // Each fish blown out of its tube along the bank, a third of a second
       // apart, and over her side: five tubes, `lanes` across the bank, the
       // fish's middle `lie` and the muzzle door `muzzle` ahead of the training
-      // ring, off the model's own tubes (fletcher.js). A Mk 15 is seven and a
-      // third metres long; drawn, seven, so it lies inside the sculpt's
+      // ring, off the model's own tubes (build/ships/usn.py). A Mk 15 is seven and a
+      // third metres long; drawn, six point six, so it lies inside the model's
       // tubes. Each bank drops it from its own height (`my`).
       launch: {
-        eject: 12, stagger: 0.35, lanes: [-2.416, -1.472, -0.908, -0.223, 0.932], lie: 0.4, muzzle: 3.97,
-        fish: { len: 7.0, r: 0.267, kind: 'mk15' },
+        eject: 12, stagger: 0.35, lanes: [-1.184, -0.592, 0, 0.592, 1.184], lie: 0.14, muzzle: 3.46,
+        fish: { len: 6.6, r: 0.267, kind: 'mk15' },
       },
     },
     // Her own five-inch is the anti-aircraft battery -- a Fletcher's main
@@ -834,24 +834,31 @@ export const SHIP_CLASSES = {
     aa: {
       range: 3500, dps: 15,
       guns: [
-        // One twin Bofors, as the model has it: in the tub on her after
-        // deckhouse between 53 and 54, cut from the model.
+        // One twin Bofors, in the tub on her after
+        // deckhouse between 53 and 54.
         { name: '40mm Bofors', caliber: 40, role: 'aa', reload: 0.28, range: 3200, piece: 'bofors',
           mounts: [
-            { x: 0, z: -25.772, angle: 3.1416, arc: 2.27, rest: 3.1322, guns: 2, my: 10.86 },
+            { x: 0, z: -26.67, angle: -3.09, arc: 3.08, rest: Math.PI, guns: 2, my: 8.18,
+              mask: [[0.09, 0.14, 0.437], [0.13, 0.35, 0.35], [-0.38, -0.13, 0.35], [-0.14, 0.01, 0.437]] },
           ] },
-        // Six single Oerlikons, as the model has them: a pair on her bridge
-        // wings and two pairs at her deck edges abreast her after bank of
-        // tubes. Written one mounting to a gun, because that is how she
+        // Six single Oerlikons, as she had them at first: a pair on her
+        // superstructure deck abreast her bridge's front and two pairs in the
+        // waist, abreast her after bank of tubes. Written one mounting to a gun, because that is how she
         // carried them and how a captain picks one out of the arsenal.
         { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
           mounts: [
-            { x: 3.691, z: 25.128, angle: 1.1, arc: 1.92, rest: 0, guns: 1, my: 7.97 },
-            { x: -3.696, z: 25.128, angle: -1.1, arc: 1.92, rest: 0, guns: 1, my: 7.96 },
-            { x: 4.595, z: -14.02, angle: 1.57, arc: 1.83, rest: Math.PI / 2, guns: 1, my: 3.98 },
-            { x: -4.578, z: -14.019, angle: -1.57, arc: 1.83, rest: -Math.PI / 2, guns: 1, my: 4.07 },
-            { x: 4.578, z: -16.766, angle: 1.57, arc: 1.83, rest: Math.PI / 2, guns: 1, my: 3.98 },
-            { x: -4.578, z: -16.768, angle: -1.57, arc: 1.83, rest: -Math.PI / 2, guns: 1, my: 3.98 },
+            { x: 3.12, z: 25.5, angle: 0.73, arc: 2.6, rest: 0.7, guns: 1, my: 7.92,
+              mask: [[-0.99, -0.82, 0.437], [-0.83, -0.41, 0.524], [-0.42, -0.3, 0.437], [-0.31, -0.27, 0.35], [-0.28, -0.25, 0.262], [-3.14, -3.08, 0.96], [-3.09, -2.94, 1.048]] },
+            { x: -3.12, z: 25.5, angle: -0.73, arc: 2.6, rest: -0.7, guns: 1, my: 7.92,
+              mask: [[2.94, 3.09, 1.048], [3.08, 3.14, 0.96], [0.25, 0.28, 0.262], [0.27, 0.31, 0.35], [0.3, 0.42, 0.437], [0.41, 0.83, 0.524], [0.82, 0.99, 0.437]] },
+            { x: 4.36, z: -11.64, angle: 1.43, arc: 2.86, rest: Math.PI / 2, guns: 1, my: 4.21,
+              mask: [[-1.44, -1.1, 0.786], [-1.11, -0.93, 0.699], [-0.94, -0.88, 0.786], [-0.89, -0.81, 0.699], [-0.82, -0.77, 0.611], [-0.78, -0.42, 1.048], [-0.43, -0.35, 0.96], [-0.36, -0.32, 0.611], [-0.33, -0.18, 0.524], [-0.19, -0.13, 0.611], [-0.14, -0.09, 0.524], [-0.1, -0.06, 0.437], [-0.07, 0.01, 0.35], [0, 0.03, 0.262], [0.02, 0.05, 0.21], [-3.03, -2.88, 0.35], [-2.89, -2.85, 0.437], [-2.86, -2.76, 0.524], [-2.77, -2.73, 0.611], [-2.74, -2.67, 0.699], [-2.68, -2.41, 0.437], [-2.42, -2.38, 0.35], [-2.39, -2.24, 0.437], [-2.25, -2.1, 0.699], [-2.11, -2.03, 0.786], [-2.04, -1.98, 0.873]] },
+            { x: -4.36, z: -11.64, angle: -1.43, arc: 2.86, rest: -Math.PI / 2, guns: 1, my: 4.21,
+              mask: [[1.98, 2.04, 0.873], [2.03, 2.11, 0.786], [2.1, 2.25, 0.699], [2.24, 2.39, 0.437], [2.38, 2.42, 0.35], [2.41, 2.68, 0.437], [2.67, 2.74, 0.699], [2.73, 2.77, 0.611], [2.76, 2.86, 0.524], [2.85, 2.89, 0.437], [2.88, 3.03, 0.35], [-0.05, -0.02, 0.21], [-0.03, 0, 0.262], [-0.01, 0.07, 0.35], [0.06, 0.1, 0.437], [0.09, 0.14, 0.524], [0.13, 0.19, 0.611], [0.18, 0.33, 0.524], [0.32, 0.36, 0.611], [0.35, 0.43, 0.96], [0.42, 0.78, 1.048], [0.77, 0.82, 0.611], [0.81, 0.89, 0.699], [0.88, 0.94, 0.786], [0.93, 1.11, 0.699], [1.1, 1.44, 0.786]] },
+            { x: 4.36, z: -14.09, angle: 1.97, arc: 2.89, rest: Math.PI / 2, guns: 1, my: 4.15,
+              mask: [[-0.94, -0.89, 0.786], [-0.9, -0.74, 0.699], [-0.75, -0.72, 0.611], [-0.73, -0.6, 0.524], [-0.61, -0.27, 0.873], [-0.28, -0.25, 0.524], [-0.26, -0.06, 0.437], [-0.07, 0.01, 0.35], [0, 0.03, 0.262], [0.16, 0.22, 0.262], [3.01, 3.14, 0.21], [-3.02, -2.81, 0.437], [-2.82, -2.73, 0.524], [-2.74, -2.71, 0.611], [-2.72, -2.64, 0.699], [-2.65, -2.57, 0.786], [-2.58, -2.43, 0.611], [-2.44, -2.38, 0.873], [-2.39, -2.24, 0.96], [-2.25, -2.2, 0.524], [-2.18, -2.1, 0.35], [-1.86, -1.77, 0.437], [-1.78, -1.66, 0.524], [-1.67, -1.4, 0.786]] },
+            { x: -4.36, z: -14.09, angle: -1.97, arc: 2.89, rest: -Math.PI / 2, guns: 1, my: 4.15,
+              mask: [[1.4, 1.67, 0.786], [1.66, 1.78, 0.524], [1.77, 1.86, 0.437], [2.1, 2.18, 0.35], [2.2, 2.25, 0.524], [2.24, 2.39, 0.96], [2.38, 2.44, 0.873], [2.43, 2.58, 0.611], [2.57, 2.65, 0.786], [2.64, 2.72, 0.699], [2.71, 2.74, 0.611], [2.73, 2.82, 0.524], [2.81, 3.02, 0.437], [-3.14, -3.01, 0.21], [-0.22, -0.16, 0.262], [-0.03, 0, 0.262], [-0.01, 0.07, 0.35], [0.06, 0.26, 0.437], [0.25, 0.28, 0.524], [0.27, 0.61, 0.873], [0.6, 0.73, 0.524], [0.72, 0.75, 0.611], [0.74, 0.9, 0.699], [0.89, 0.94, 0.786]] },
           ] },
       ],
     },
@@ -915,19 +922,18 @@ export const SHIP_CLASSES = {
       // stations and there is a check that walks both and compares, the same
       // way her guns and her tubes are held to her datasheet.
       racks: [
-        { id: 0, x: -1.5, z: -56.0, my: 2.9, angle: Math.PI, arc: 0.45 },
-        { id: 1, x: 1.5, z: -56.0, my: 2.9, angle: Math.PI, arc: 0.45 },
+        { id: 0, x: -2.2, z: -56.0, my: 2.95, angle: Math.PI, arc: 0.45 },
+        { id: 1, x: 2.2, z: -56.0, my: 2.95, angle: Math.PI, arc: 0.45 },
       ],
-      // Her K-guns where the model has them at her quarterdeck edges, the
-      // after pair stood a little further aft so that the pattern they lay
-      // keeps its length: a boat that turns hard under it can still slip it.
+      // Her K-guns at her deck edges abreast her after deckhouse, three a side,
+      // spread so that a boat that turns hard under the pattern can still slip it.
       throwers: [
-        { id: 0, x: -4.4, z: -25.2, my: 3.1, angle: -Math.PI / 2, arc: 0.45, throw: 82 },
-        { id: 1, x: 4.4, z: -25.2, my: 3.1, angle: Math.PI / 2, arc: 0.45, throw: 82 },
-        { id: 2, x: -4.4, z: -28.9, my: 3.1, angle: -Math.PI / 2, arc: 0.45, throw: 58 },
-        { id: 3, x: 4.4, z: -28.9, my: 3.1, angle: Math.PI / 2, arc: 0.45, throw: 58 },
-        { id: 4, x: -4.4, z: -32.5, my: 3.1, angle: -Math.PI / 2, arc: 0.45, throw: 34 },
-        { id: 5, x: 4.4, z: -32.5, my: 3.1, angle: Math.PI / 2, arc: 0.45, throw: 34 },
+        { id: 0, x: -4.5, z: -24.6, my: 3.4, angle: -Math.PI / 2, arc: 0.45, throw: 82 },
+        { id: 1, x: 4.5, z: -24.6, my: 3.4, angle: Math.PI / 2, arc: 0.45, throw: 82 },
+        { id: 2, x: -4.5, z: -28.2, my: 3.4, angle: -Math.PI / 2, arc: 0.45, throw: 58 },
+        { id: 3, x: 4.5, z: -28.2, my: 3.4, angle: Math.PI / 2, arc: 0.45, throw: 58 },
+        { id: 4, x: -4.5, z: -31.8, my: 3.4, angle: -Math.PI / 2, arc: 0.45, throw: 34 },
+        { id: 5, x: 4.5, z: -31.8, my: 3.4, angle: Math.PI / 2, arc: 0.45, throw: 34 },
       ],
     },
     secondary: null,

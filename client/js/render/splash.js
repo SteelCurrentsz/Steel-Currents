@@ -1,20 +1,31 @@
-// Shell and bomb splashes: the column of water a round throws up when it
-// misses, and the swell that runs out from it.
+// Shell and bomb splashes: the water a round throws up when it misses, and the
+// swell that runs out from it.
 //
-// These are meshes rather than billboards. A splash is the one effect in a
-// naval action that a captain reads for *information* -- how far off the salvo
-// fell, and whether it was straddling -- so it has to sit in the world
-// convincingly from any angle, including from a masthead looking straight down
-// at it. A sprite column is a painted flat that turns to face you; a real cone
-// of water stays where the shell landed.
+// Played from film, as the explosions are (explosion.js). Each kind was
+// simulated once as water (build/splash-sim.c): a few million drops thrown out
+// of the sea, held back by the air and dragging it with them, so a column goes
+// up in ropes, hangs, sheds its veils and falls back into the sea because that
+// is what the water did, and a small one is quick and a great one slow because
+// time runs as the root of the height. The film says how thick the water is at
+// every point and how it takes the light from each side, and it is lit here by
+// whatever sun the battle has.
+//
+//   shell   a crown flung out low, then a sheaf of jets nearly straight up
+//   bomb    burst just under: a fan of tongues, narrow at its foot
+//   charge  the sea domes up white, and the gas breaks through it in plumes
+//
+// It is the one effect in a naval action a captain reads for *information* --
+// how far off the salvo fell, and whether it was straddling -- so it stands
+// upright in the world where the round went in, and from an aeroplane or a
+// masthead it is the same splash filmed from overhead, laid on the sea.
 //
 // Everything here is driven off one number: the bore of the gun that fired.
 //
-//   bore     column      swell        who fires it
-//   127 mm    ~20 m      ~110 m       a destroyer's 5-inch
-//   203 mm    ~35 m      ~190 m       a heavy cruiser's 8-inch
-//   356 mm    ~63 m      ~350 m       a King George V's 14-inch
-//   460 mm    ~83 m      ~460 m       Yamato
+//   bore     column      who fires it
+//   127 mm    ~20 m      a destroyer's 5-inch
+//   203 mm    ~35 m      a heavy cruiser's 8-inch
+//   356 mm    ~63 m      a King George V's 14-inch
+//   460 mm    ~83 m      Yamato
 //
 // Which is about right: a 5-inch splash is a spout you can lose in the swell
 // and an 18-inch splash is taller than the ship that fired it, which is what
@@ -22,6 +33,13 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { noiseTexture, SKIES, SPRAY_TINT } from './muzzleblast.js';
+import { filmScale, filmUniforms, litBy } from './explosion.js';
+
+const G = 9.81;
+// Splashes standing at once: a fleet action's salvoes and a strafing run's spouts.
+const CARDS = 420;
+const PUFFS = 700;
+const DROPS = 1400;
 
 /** The reference bore all the scaling hangs off: a 5-inch destroyer gun. */
 const REF_BORE = 127;
@@ -45,429 +63,225 @@ export function splashSize(bore = REF_BORE) {
   };
 }
 
-/** A soft vertical gradient: dense at the foot of the column, mist at the head. */
-function columnTexture() {
-  const c = document.createElement('canvas');
-  c.width = 16; c.height = 128;
-  const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 128, 0, 0);
-  g.addColorStop(0.00, 'rgba(255,255,255,0.00)'); // the very base, hidden in the sea
-  g.addColorStop(0.07, 'rgba(255,255,255,0.95)');
-  g.addColorStop(0.30, 'rgba(245,251,255,0.74)');
-  g.addColorStop(0.55, 'rgba(238,248,255,0.44)');
-  g.addColorStop(0.78, 'rgba(232,245,255,0.18)');
-  g.addColorStop(1.00, 'rgba(226,242,255,0.00)'); // torn to nothing at the top
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 16, 128);
-  // A little streaking across the column, so it is water and not a cone.
-  ctx.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 90; i++) {
-    // Long and thin, and thinning towards the top: the water leaves the sea in
-    // ropes, and it is the gaps between them that make a column look like it is
-    // going somewhere rather than just sitting there.
-    const y = Math.random() * 128;
-    ctx.fillStyle = `rgba(0,0,0,${(0.08 + Math.random() * 0.3) * (0.35 + y / 128)})`;
-    ctx.fillRect(Math.random() * 16, y, 0.8 + Math.random() * 2, 12 + Math.random() * 48);
+// ---- the film, fetched once and shared by every scene ----------------------
+
+// The two shells are on one set of sheets, side by side, and the bomb and the
+// depth charge on another, so all that is up is two draws.
+const REELS = ['shells', 'blasts'];
+const REEL_OF = { shellA: [0, 0], shellB: [0, 1], bomb: [1, 0], charge: [1, 1] };
+export const film = { u: null, meta: null, ready: false, loading: false, queue: [] };
+
+function reelUniforms() {
+  if (film.u) return film.u;
+  const blank = (v) => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; };
+  film.u = REELS.map(() => ({ uA: { value: blank(0) }, uB: { value: blank(128) }, uT: { value: blank(0) }, uM: { value: blank(128) } }));
+  return film.u;
+}
+
+/** Fetch it, `scale` of its detail. The first scene to ask decides; see loadFilm in explosion.js. */
+function loadReels(scale) {
+  if (film.loading || typeof Image === 'undefined' || typeof document === 'undefined') return;
+  film.loading = true;
+  import('./splashFilm.data.js').then(async ({ FILM, SHEETS }) => {
+    const u = reelUniforms();
+    await Promise.all(REELS.flatMap((r, i) => ['a', 'b', 't', 'm'].map(async (s) => {
+      const img = new Image();
+      img.src = SHEETS[r][s];
+      await img.decode();
+      let src = img;
+      if (scale < 1 && s !== 'm') {
+        src = document.createElement('canvas');
+        src.width = Math.round(img.width * scale);
+        src.height = Math.round(img.height * scale);
+        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
+      }
+      const t = new THREE.Texture(src);
+      t.colorSpace = THREE.NoColorSpace;
+      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = s !== 'm';
+      t.needsUpdate = true;
+      film.queue.push([u[i][`u${s.toUpperCase()}`], t]);
+    })));
+    film.meta = FILM;
+    film.queue.push(null);
+  }).catch((e) => { console.warn('splash film', e); });
+}
+
+/** Hand the graphics card the next sheet, one a frame, so no shot waits for them. */
+function pump() {
+  if (!film.queue.length) return;
+  const q = film.queue.shift();
+  if (q === null) { film.ready = true; return; }
+  q[0].value.dispose();
+  q[0].value = q[1];
+}
+
+const REEL_VERT = /* glsl */`
+attribute vec4 iP;   // where it stands on the sea, and the frame it is on
+attribute vec4 iA;   // half its width, its height, how solid, which film on the sheet (and its sign: mirrored)
+attribute vec4 iB;   // how far its top leans (x, z), seed, age over life
+attribute vec2 iC;   // 1 seen from overhead, laid on the sea; how much of the burst's smoke is in it
+uniform vec3 uSunDir;
+varying vec2 vUv;
+flat varying vec4 vA;   // frame, column of the sheet, how solid, lying
+flat varying vec4 vB;   // seed, age, dirt, height
+flat varying vec3 vSun; // along its right, up, and out of it at the eye
+#include <common>
+#include <fog_pars_vertex>
+#include <logdepthbuf_pars_vertex>
+void main() {
+  float side = sign(iA.w);
+  vec2 q = vec2(position.x * 2.0, position.y + 0.5);
+  vec3 p = iP.xyz;
+  if (iC.x > 0.5) {
+    // Its lit side to the sun, and turned off that by its seed so no two lie alike.
+    float turn = atan(uSunDir.z, uSunDir.x) + (side < 0.0 ? 3.14159 : 0.0) + (fract(iB.z * 7.31) - 0.5) * 1.3;
+    float c = cos(turn), s = sin(turn);
+    vec2 r = vec2(q.x, position.y * 2.0);
+    p.xz += vec2(c * r.x * side + s * r.y, s * r.x * side - c * r.y) * iA.x;
+    p.xz += iB.xy * 0.3;
+    vUv = vec2(q.x * 0.5 + 0.5, q.y);
+    vSun = vec3((c * uSunDir.x + s * uSunDir.z) * side, uSunDir.y, 0.0);
+  } else {
+    // Upright, and turned about its own foot to face the eye.
+    vec2 to = cameraPosition.xz - iP.xz;
+    to /= max(length(to), 1e-3);
+    vec2 rt = vec2(to.y, -to.x);
+    p.xz += rt * q.x * iA.x;
+    p.y += q.y * iA.y;
+    p.xz += iB.xy * q.y * sqrt(q.y);
+    vUv = vec2(q.x * side * 0.5 + 0.5, q.y);
+    vSun = vec3(dot(uSunDir.xz, rt) * side, uSunDir.y, dot(uSunDir.xz, to));
   }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping;
-  return t;
-}
+  vec4 mvPosition = viewMatrix * vec4(p, 1.0);
+  // Toward the eye along the line of sight, so the waves it stands among do
+  // not rule a line across it; the same place on the screen.
+  float cd = length(mvPosition.xyz);
+  mvPosition.xyz *= 1.0 - min(iA.x * 0.22 + 0.6, cd * 0.4) / max(cd, 1e-3);
+  vA = vec4(iP.w, abs(iA.w) - 1.0, iA.z * smoothstep(0.15, 0.9, cd / max(iA.x, 1.0)), iC.x);
+  vB = vec4(iB.z, iB.w, iC.y, iA.y);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+  #include <fog_vertex>
+}`;
 
-/**
- * One splash's worth of geometry, built once and shared.
- *
- * The column is an open cone standing on the water, drawn from both sides so
- * you can see the far wall of it through the near one -- which is what stops
- * it reading as a solid traffic cone.
- */
-/**
- * The billowing profile of the column, as a multiple of its base radius.
- *
- * Water thrown up by a shell does not taper away like a cone. It leaves the sea
- * as a wide skirt, boils *outwards* as it rises -- the mass is widest around a
- * third of the way up, where it has had time to spread and has not yet run out
- * of momentum -- and only then tears apart into a head of spray. That shape,
- * more than anything else, is what makes a splash read as tons of water rather
- * than as a plume of smoke.
- */
-function billow(t) {
-  if (t < 0.16) return 1.06 - t * 0.9;                  // the skirt at the sea
-  if (t < 0.48) return 0.92 + (t - 0.16) * 1.25;        // boiling outward
-  if (t < 0.78) return 1.32 - (t - 0.48) * 0.5;         // the shoulder of it
-  return 1.17 - (t - 0.78) * 3.4;                       // torn away at the head
+const REEL_FRAG = /* glsl */`
+uniform sampler2D uA, uB, uT, uM, uCurl;
+uniform vec3 uSun, uSky, uGround;   // on a white wall, over pi
+uniform vec4 uFilm;                 // columns and rows of a film on its sheet, frames, furthest move
+varying vec2 vUv;
+flat varying vec4 vA;
+flat varying vec4 vB;
+flat varying vec3 vSun;
+#include <common>
+#include <fog_pars_fragment>
+#include <logdepthbuf_pars_fragment>
+vec2 cell(float f, vec2 uv) {
+  float row = floor(f / uFilm.x + 0.001);
+  uv = clamp(uv, 0.006, 0.994);
+  return vec2((f - row * uFilm.x + uv.x + vA.y * uFilm.x) / (uFilm.x * 2.0), 1.0 - (row + 1.0 - uv.y) / uFilm.y);
 }
-
-function makeGeometry() {
-  const column = new THREE.CylinderGeometry(1, 1, 1, 28, 16, true);
-  column.translate(0, 0.5, 0);
-  // Water does not come up as a cone. On top of the billowing profile the wall
-  // is pushed in and out around the circumference and up the height, in three
-  // frequencies, so the silhouette is lumpy from every bearing -- and since
-  // each splash is turned to a random heading, the same shape never reads as
-  // the same shape twice.
-  const p = column.attributes.position;
-  const col = [];
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i); const y = p.getY(i); const z = p.getZ(i);
-    const a = Math.atan2(x, z);
-    const wob = billow(y) * (1
-      + 0.19 * Math.sin(a * 3 + y * 6.4)
-      + 0.13 * Math.sin(a * 5 - y * 9.1)
-      + 0.09 * Math.sin(a * 8 + y * 14.3)
-      + 0.11 * Math.sin(y * 12.0 + a));
-    p.setX(i, x * wob);
-    p.setZ(i, z * wob);
-    // What comes up out of the sea is sea. The foot of the column carries the
-    // water's own colour and only the top of the throw -- where it has been
-    // torn apart and is more air than water -- goes white. A column that is
-    // white all the way down reads as a sheet of paper standing on the swell.
-    const up = Math.min(1, y * 1.35);
-    col.push(
-      0.62 + 0.38 * up,
-      0.76 + 0.24 * up,
-      0.84 + 0.16 * up,
-    );
+void main() {
+  #include <logdepthbuf_fragment>
+  vec2 uv = vUv;
+  float f0 = floor(vA.x), k = vA.x - f0, f1 = min(f0 + 1.0, uFilm.z - 1.0);
+  vec2 per = vec2(1.0 / (uFilm.x * 2.0), 1.0 / uFilm.y);
+  vec2 dx = dFdx(uv) * per, dy = dFdy(uv) * per;
+  vec3 n1 = texture2D(uCurl, uv * vec2(1.7, 1.1) + vB.x * 7.0).rgb;
+  vec3 n2 = texture2D(uCurl, uv * vec2(6.1, 3.7) + n1.xy * 0.1 - vB.x * 3.0).rgb;
+  vec3 A;
+  float lit, sky, heavy;
+  if (vA.w > 0.5) {
+    A = mix(textureGrad(uT, cell(f0, uv), dx, dy).rgb, textureGrad(uT, cell(f1, uv), dx, dy).rgb, k);
+    A.yz *= A.yz;
+    // The light straight down it takes alike all over; what shows its heaps
+    // and the hollows between is the light across it.
+    sky = 0.75 * A.z; heavy = 0.5;
+    lit = mix(A.z, 0.35 + 0.65 * A.z, max(vSun.y, 0.0)) * 0.72;
+  } else {
+    uv += (n2.xy - 0.5) * vec2(0.012, 0.007);
+    // Between one frame and the next everything is carried along the way it was going.
+    vec2 mv = (textureGrad(uM, cell(f0, uv), dx, dy).xy - 0.50196) * 2.0 * uFilm.w;
+    vec2 c0 = cell(f0, uv - mv * k), c1 = cell(f1, uv + mv * (1.0 - k));
+    A = mix(textureGrad(uA, c0, dx, dy).rgb, textureGrad(uA, c1, dx, dy).rgb, k);
+    if (A.r < 0.01) discard;
+    vec3 B = mix(textureGrad(uB, c0, dx, dy).rgb, textureGrad(uB, c1, dx, dy).rgb, k);
+    A.yz *= A.yz; B.xy *= B.xy;
+    sky = A.y; heavy = B.z;
+    // Off whichever side the sun is on; and from behind it the thin of the
+    // spray is brighter than any of it, as water throws light on ahead.
+    vec3 w = vSun * vSun;
+    lit = w.x * (vSun.x > 0.0 ? B.r : B.g) + w.y * (vSun.y > 0.0 ? A.y : 0.0)
+        + w.z * (vSun.z > 0.0 ? A.z : 0.14 + 1.15 * pow(1.0 - A.r, 1.3));
   }
-  column.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  column.computeVertexNormals();
-  // The crown: the collar of water thrown out sideways at the moment of impact,
-  // leaning outwards. Short, wide, and gone in under a second.
-  const crown = new THREE.CylinderGeometry(2.6, 0.8, 1, 24, 1, true);
-  crown.translate(0, 0.5, 0);
-  return { column, crown };
-}
-
-/**
- * The swell: a band of water with a raised crest that runs outward.
- *
- * Built by hand rather than taken from `RingGeometry` because that is flat, and
- * a flat ring seen from a bridge is an invisible ring. Three rings of vertices
- * -- trough, crest, trough -- give it a section, so it catches the light and
- * reads as water moving rather than a decal on it. Scaled wide in x and z and
- * separately in y, so the wave can spread without the crest growing taller.
- */
-function makeSwellGeometry(seg = 108) {
-  const pos = [];
-  const uv = [];
-  const idx = [];
-  // Trough behind, crest, and a short steep face in front: a wave running
-  // outward is not symmetrical, and the steep side is the side it is going.
-  const bands = [[0.62, 0], [0.86, 0.55], [1.0, 1], [1.07, 0.5], [1.13, 0]];
-  for (let b = 0; b < bands.length; b++) {
-    const [r, y] = bands[b];
-    for (let i = 0; i <= seg; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      // Nor is it a circle. The ring is pushed in and out around its
-      // circumference so it spreads unevenly, the way water does when it is
-      // running out across a sea that already has a swell on it.
-      const wob = 1
-        + 0.034 * Math.sin(a * 2 + 0.7)
-        + 0.021 * Math.sin(a * 3 - 1.9);
-      pos.push(Math.sin(a) * r * wob, y, Math.cos(a) * r * wob);
-      uv.push(i / seg, b / (bands.length - 1));
-    }
+  if (A.r < 0.01) discard;
+  // Its edges are drops and not a skin: the thin of it is broken up finer than the film has it.
+  float edge = 4.0 * A.r * (1.0 - A.r), n = n1.r * 0.4 + n2.g * 0.6;
+  float a = clamp(A.r + (n - 0.5) * 0.85 * edge, 0.0, 1.0);
+  // At the last it goes thin places first, never as one pale shape.
+  float gone = smoothstep(0.62, 1.0, vB.y), tau = -log(1.0 - min(a, 0.992));
+  a = 1.0 - exp(-tau * exp(-4.5 * gone * (0.5 + 1.1 * (1.0 - n))) * (1.0 - smoothstep(0.9, 1.0, vB.y)));
+  if (vA.w < 0.5) {
+    // Its foot is round and torn: higher at the sides than in the middle, as
+    // a ring of broken water stands, and never ruled along the sea. And it
+    // is through before the picture's own edge.
+    float out1 = abs(uv.x * 2.0 - 1.0), foot = uv.y * vB.w;
+    float base = min(0.075 * vB.w, 7.0) * (out1 * out1 * 0.75 + (n1.r - 0.42) * 1.3 + (n2.g - 0.5) * 0.3);
+    a *= smoothstep(base - 0.022 * vB.w, base + 0.03 * vB.w, foot);
+    a *= 1.0 - smoothstep(0.80, 0.99, out1 + (n - 0.5) * 0.3);
+  } else {
+    a *= 1.0 - smoothstep(0.78, 0.98, length(uv * 2.0 - 1.0) + (n - 0.5) * 0.3);
   }
-  const row = seg + 1;
-  for (let b = 0; b < bands.length - 1; b++) {
-    for (let i = 0; i < seg; i++) {
-      const a = b * row + i;
-      idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
+  a *= vA.z;
+  if (a < 0.004) discard;
+  float relief = 0.86 + 0.28 * (n1.b * 0.4 + n2.b * 0.6);
+  vec3 light = uSun * (0.08 + 0.95 * lit) * relief + uSky * (0.40 + 0.46 * sky + 0.14 * A.z) * relief + uGround * 0.35 * (1.0 - sky);
+  // White water; where it is thick and low still a little of the sea's own
+  // green in its shade, and a bomb's is fouled with its smoke.
+  vec3 body = mix(vec3(0.90, 0.92, 0.93), vec3(0.76, 0.85, 0.87), heavy * (1.0 - lit) * 0.7);
+  body *= mix(vec3(1.0), vec3(0.50, 0.48, 0.46), vB.z * smoothstep(0.35, 0.75, n1.g * 0.6 + n2.r * 0.4) * A.r);
+  // Under a low red sun white water is pale and not sand, as the crests round
+  // it are; and by night it is a grey shape and no lamp.
+  float lum = dot(light, vec3(0.3, 0.55, 0.15));
+  light = mix(vec3(lum), light, 0.35) * mix(0.55, 1.0, smoothstep(0.15, 0.68, dot(uSun, vec3(0.3, 0.55, 0.15)) + max(uSun.r - uSun.b, 0.0)));
+  gl_FragColor = vec4(body * light, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a);
+}`;
 
-/** Foam along the crest and nothing at the troughs. */
-function swellTexture() {
-  const c = document.createElement('canvas');
-  c.width = 8; c.height = 128;
-  const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0.00, 'rgba(255,255,255,0)');
-  g.addColorStop(0.20, 'rgba(244,251,255,0.14)');
-  g.addColorStop(0.40, 'rgba(248,253,255,0.42)');
-  g.addColorStop(0.53, 'rgba(255,255,255,0.66)');
-  g.addColorStop(0.68, 'rgba(242,250,255,0.34)');
-  g.addColorStop(0.86, 'rgba(232,245,255,0.10)');
-  g.addColorStop(1.00, 'rgba(226,240,252,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 8, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.minFilter = THREE.LinearFilter;
-  return t;
-}
-
-// A full salvo from a battleship is nine shells and a fleet action has several
-// ships firing at once, so the pool has to take a couple of straddles at a time
-// without a splash going missing. They are cheap: one shared geometry, one draw
-// call each, and culled when they are over the horizon.
-/**
- * The patch of churned water a splash leaves behind: torn foam, not a ring.
- *
- * Drawn as blobs rather than a gradient because foam is lumpy, and a soft
- * circle on the sea reads as a lens flare rather than as water.
- */
-function foamTexture() {
-  const size = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d');
-  for (let i = 0; i < 90; i++) {
-    const a = Math.random() * Math.PI * 2;
-    // Packed towards the middle, thinning out to nothing at the rim.
-    const rr = Math.pow(Math.random(), 0.6) * 0.46;
-    const x = size / 2 + Math.cos(a) * rr * size;
-    const y = size / 2 + Math.sin(a) * rr * size;
-    const r = (2 + Math.random() * 9) * (1 - rr);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(1.5, r));
-    const alpha = 0.5 * (1 - rr / 0.46);
-    g.addColorStop(0, `rgba(255,255,255,${alpha.toFixed(3)})`);
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, Math.max(1.5, r), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  return new THREE.CanvasTexture(c);
-}
-
-const COLUMNS = 30;
-const SWELLS = 72;
-// The spires that come up round the main mass, every one its own size and lean.
-const JETS = 420;
-// The water that comes back down out of them, and the little splashes it makes.
-const DROPS = 2600;
-const G = 9.81;
-
-/** Value noise in three dimensions, for knobbling a plume. */
-function vnoise(x, y, z) {
-  const h = (a, b, c) => {
-    const n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
-    return n - Math.floor(n);
-  };
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-  const xf = x - xi, yf = y - yi, zf = z - zi;
-  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
-  const l = (a, b, t) => a + (b - a) * t;
-  return l(
-    l(l(h(xi, yi, zi), h(xi + 1, yi, zi), u), l(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), u), v),
-    l(l(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), u), l(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), u), v),
-    w,
-  );
-}
-
-/**
- * One plume of water.
- *
- * A heavy shell does not throw up a sheet. It throws up a handful of plumes
- * standing close together -- each a column of white water as thick as a house,
- * swelling into a knobbled head of spray where it runs out of push, some twice
- * the height of the others -- and that is the shape every photograph of a fall
- * of shot has. Closed at the top and lumpy all over, so it is a body of water
- * from every side and from above, not a surface you can see through.
- */
-function makePlumeGeometry() {
-  // The profile, foot to head: a waist low down, swelling to the head, and a
-  // rounded top. Radius over height, both out of one.
-  // Not a stalk with a ball on it. In every photograph of a fall of shot the
-  // column is one broad mass of white water straight up out of the sea --
-  // as wide at its foot as anywhere, a little drawn in up its body, and
-  // feathered off into spray and mist at its top rather than swelling into
-  // a head.
-  // And open at the top: no cap. A closed, rounded top is what made every
-  // column a finger; the top of a real one is not a surface at all but the
-  // water thinning out into spray, which the material draws by fading.
-  const prof = [
-    [0.66, 0], [0.72, 0.03], [0.64, 0.1], [0.57, 0.24], [0.53, 0.4], [0.52, 0.56],
-    [0.54, 0.7], [0.56, 0.82], [0.58, 0.92], [0.6, 1],
-  ].map(([r, y]) => new THREE.Vector2(r, y));
-  const g = new THREE.LatheGeometry(prof, 22);
-  const p = g.attributes.position;
-  const col = [];
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i); const y = p.getY(i); const z = p.getZ(i);
-    const r = Math.hypot(x, z);
-    // Knobbled: big lumps and little ones, more of both up in the head, where
-    // the water is breaking up.
-    const n = (vnoise(x * 2.4, y * 5.0, z * 2.4) - 0.5) * 0.5
-      + (vnoise(x * 6.0 + 9, y * 13.0, z * 6.0 + 4) - 0.5) * 0.35
-      + (vnoise(x * 14.0 - 3, y * 28.0, z * 14.0 + 7) - 0.5) * 0.22;
-    const k = 1 + n * (0.5 + y * 1.1);
-    if (r > 1e-4) { p.setX(i, x * k); p.setZ(i, z * k); }
-    p.setY(i, y + n * 0.04 * y);
-    // White water at the head, the sea's own colour coming up through it low
-    // down, where it is still more water than air -- and darker in the folds,
-    // which is what gives a heap of foam its shape.
-    const up = Math.min(1, y * 1.15);
-    const fold = 0.82 + 0.36 * Math.max(-0.5, Math.min(0.5, n));
-    col.push((0.8 + 0.2 * up) * fold, (0.86 + 0.14 * up) * fold, (0.9 + 0.1 * up) * fold);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * Lit, opaque water, that fades instance by instance by breaking up rather
- * than by going see-through: a plume coming down is torn into spray, and a
- * hashed alpha draws that, where a translucent one draws a pane of glass.
- */
-/** Foam, streaked up the plume the way the water is going. */
-function foamStreakTexture() {
-  // Soft heaps and hollows of white water. It was streaks drawn up the
-  // column, and streaks up a column are what made it a pole.
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 128, 256);
-  for (let i = 0; i < 140; i++) {
-    const x = Math.random() * 128;
-    const y = Math.random() * 256;
-    const r = 6 + Math.random() * 18;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    const v = 200 + Math.random() * 30;
-    g.addColorStop(0, `rgba(${v - 14},${v - 5},${v},${0.18 + Math.random() * 0.22})`);
-    g.addColorStop(1, `rgba(${v - 14},${v - 5},${v},0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(2, 1);
-  return t;
-}
-
-const PLUME_NOISE = /* glsl */`
-varying vec3 vObj;
-float ph(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float pn(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  vec3 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(ph(i), ph(i + vec3(1, 0, 0)), u.x), mix(ph(i + vec3(0, 1, 0)), ph(i + vec3(1, 1, 0)), u.x), u.y),
-             mix(mix(ph(i + vec3(0, 0, 1)), ph(i + vec3(1, 0, 1)), u.x), mix(ph(i + vec3(0, 1, 1)), ph(i + vec3(1, 1, 1)), u.x), u.y), u.z);
-}
-`;
-
-/**
- * Lit, opaque water, that fades instance by instance by breaking up rather
- * than by going see-through: a plume coming down is torn into spray, and a
- * hashed alpha draws that, where a translucent one draws a pane of glass.
- *
- * And it is frayed where water is frayed -- at its head, where it is breaking
- * up into spray, and round its silhouette, where the eye is looking through
- * the thinnest of it -- so its edge is spray and not a skin.
- */
-function plumeMaterial(map) {
-  const m = new THREE.MeshLambertMaterial({
-    vertexColors: true, color: 0xf8fbfd, map,
-    // Spray is bright: it scatters the sky's light back as well as the sun's,
-    // and is white against the sea even in a poor light.
-    emissive: 0x5a6670,
-    // Dense in its body and soft only at its edges (see below), so it is a
-    // body of water and not a pane -- but soft where it frays, which a hashed
-    // alpha draws as a screen door.
-    transparent: true,
-    depthWrite: false,
+/** One reel's pool: every splash of its two films in one draw, furthest first. */
+function reelMesh(scene, uniforms) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const at = [['iP', 4], ['iA', 4], ['iB', 4], ['iC', 2]].map(([n, w]) => {
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(CARDS * 2 * w), w);
+    a.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute(n, a);
+    return a;
   });
-  m.userData.time = { value: 0 };
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uFlowT = m.userData.time;
-    sh.vertexShader = 'attribute float aFade;\nvarying float vFade;\nvarying vec3 vObj;\n'
-      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFade = aFade;\n  vObj = position;');
-    sh.fragmentShader = 'varying float vFade;\nuniform float uFlowT;\n' + PLUME_NOISE
-      + sh.fragmentShader.replace('#include <alphahash_fragment>', `
-  {
-    float nz = pn(vObj * vec3(7.0, 13.0, 7.0)) * 0.65 + pn(vObj * vec3(19.0, 31.0, 19.0)) * 0.35;
-    float top = smoothstep(0.6, 1.0, vObj.y);
-    float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-    // And roped up its length: water driven up out of the sea goes up in
-    // strands, and it is the gaps between them at its edges that stop a
-    // column reading as a smooth glass tube.
-    // And the water is going somewhere: up. The ropes and the knots in them
-    // stream up the column, so its middle is water pouring skyward and not a
-    // painted surface standing still.
-    float flow = uFlowT * 1.6;
-    // Billows, not strands: water thrown up in a mass rolls over itself in
-    // round heaps, and drawn as vertical ropes it read as a bundle of poles.
-    float rope = pn(vObj * vec3(6.0, 7.0, 6.0) + vec3(0.0, 5.0 - flow * 0.9, 0.0));
-    float rope2 = pn(vObj * vec3(11.0, 12.0, 11.0) + vec3(4.0, -flow * 1.4, 2.0));
-    float sheet = pn(vObj * vec3(5.0, 5.5, 5.0) + vec3(1.0, -flow * 1.1, 7.0));
-    // Spray, not a solid: dense through its middle low down, thinning into
-    // nothing over its upper half, its outline the ragged edge of a cloud of
-    // water rather than a skin, and gaps up it between the ropes of water.
-    float fadeUp = 1.0 - smoothstep(0.35, 1.0, vObj.y + (nz - 0.5) * 0.35);
-    float keep = fadeUp
-               - rim * rim * 1.5 * (0.5 + nz)
-               - (0.2 + 0.45 * rim) * smoothstep(0.45, 0.8, rope);
-    // Through its middle too, not only at its edge: water going up in ropes
-    // with the light and the sea showing between them. Solid white only
-    // where the ropes are; between them it is thin, and takes the sea's
-    // blue-grey from behind.
-    float dense = smoothstep(0.3, 0.75, rope2 * 0.55 + sheet * 0.45);
-    keep -= (1.0 - dense) * 0.3 * (1.0 - rim);
-    // Lumps lit on top and shadowed under, the way a heap of white water is.
-    diffuseColor.rgb *= mix(vec3(0.8, 0.87, 0.91), vec3(1.04), dense) * (0.88 + 0.2 * sheet);
-    diffuseColor.a *= vFade * clamp(keep, 0.0, 1.0) * 0.82;
-  }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  {
-    // Glints: light caught on the wet surfaces of the water streaming up,
-    // flickering as they go -- what makes moving water read as water.
-    float gl = pn(vObj * vec3(30.0, 30.0, 30.0) + vec3(0.0, -uFlowT * 3.0, 3.0));
-    totalEmissiveRadiance += vec3(0.32, 0.36, 0.4) * smoothstep(0.78, 0.95, gl) * (1.0 - smoothstep(0.5, 0.9, vObj.y));
-  }`);
-  };
-  return m;
+  // One of no size is always drawn, so the film and its shader are on the
+  // graphics card before the first round falls.
+  at[1].array[3] = 1;
+  g.instanceCount = 1;
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: REEL_VERT, fragmentShader: REEL_FRAG, uniforms,
+    fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.renderOrder = 3;
+  mesh.userData.alwaysDraw = true;
+  scene.add(mesh);
+  return { g, at, mat, mesh, live: [] };
 }
-
-/**
- * A puff of torn water: a lumpy ball, knobbled all over, for the surge round the
- * foot of a splash and the head it breaks into at the top. The same material as
- * the plumes, so it is lit, opaque in its body and frayed at its edge.
- */
-function makePuffGeometry() {
-  const g = new THREE.IcosahedronGeometry(1, 3);
-  const p = g.attributes.position;
-  const col = [];
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i); const y = p.getY(i); const z = p.getZ(i);
-    // Billows, not shards: big soft lumps and only a little knobbling on them.
-    const n = (vnoise(x * 1.6 + 3, y * 1.6, z * 1.6 - 2) - 0.5) * 0.5
-      + (vnoise(x * 3.6, y * 3.6 + 5, z * 3.6) - 0.5) * 0.16;
-    const k = 1 + n;
-    p.setXYZ(i, x * k, y * k, z * k);
-    const shade = 0.82 + 0.3 * Math.max(-0.5, Math.min(0.5, n)) + 0.08 * y;
-    col.push(0.93 * shade, 0.96 * shade, 0.99 * shade);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  // The icosahedron comes with every face's corners its own, which shades it
-  // flat -- a heap of facets, which reads as ice. The corners that are the same
-  // point are given the same normal, so it shades as the soft billow it is.
-  const nrm = g.attributes.normal;
-  const sum = new Map();
-  const key = (i) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
-  for (let i = 0; i < p.count; i++) {
-    const k = key(i);
-    const v = sum.get(k) || [0, 0, 0];
-    v[0] += nrm.getX(i); v[1] += nrm.getY(i); v[2] += nrm.getZ(i);
-    sum.set(k, v);
-  }
-  for (let i = 0; i < p.count; i++) {
-    const v = sum.get(key(i));
-    const l = Math.hypot(v[0], v[1], v[2]) || 1;
-    nrm.setXYZ(i, v[0] / l, v[1] / l, v[2] / l);
-  }
-  return g;
-}
-
-const PUFFS = 1100;
 
 /**
  * Spray and white water, as cards that face the eye.
@@ -639,40 +453,30 @@ function flush(c, n) {
 }
 
 /**
- * How each kind of thing that goes into the sea throws it up.
+ * How each kind of thing that goes into the sea throws it up: which film of
+ * it, how tall and wide against what a shell of the same bore throws, the
+ * tallest there is of it, how much comes down on a ship beside it (`drops`),
+ * and how foul with smoke it is (`dirt`).
  *
- * Every one of them is the same three things, which is what a photograph of
- * any of them shows (see the notes on Splashes): a base surge of churned white
- * water spreading low across the sea, a stem driven up out of the middle of it,
- * and a head the stem breaks into at the top of its throw, raining back down
- * round its own edge. What changes is the proportions.
- *
- *   shell  a tall narrow stem and a head no wider than a few of it
- *   bomb   a thicker stem, a bigger head, a heavier surge
- *   dc     the sea heaving up white first, then a thick stem bursting up out of
- *          it into a broad head, over a wide surge
+ *   shell  a tall narrow sheaf of jets over a low crown
+ *   bomb   a fan of tongues
+ *   dc     the sea heaving up white first, then plumes bursting up out of it
  *   torp   a tall column standing against a ship's side
  *   drop   a torpedo going in off a low run: low, and thrown forward
- *
- * `stem` is the stem's radius over the splash's, `side` how many thinner jets
- * stand round it, `head` how many puffs its head is made of and `bloom` how
- * wide they open out over the stem, `surge` how many puffs the base surge is
- * and `reach` how far out it runs.
  */
 const KINDS = {
-  shell: { tall: 1, wide: 1, stem: 0.78, side: [0, 2], head: 10, bloom: 1.5, surge: 18, reach: 1.7, drops: 1, delay: 0 },
-  bomb: { tall: 0.85, wide: 1.2, stem: 0.86, side: [1, 3], head: 12, bloom: 1.8, surge: 22, reach: 2.0, drops: 1.4, delay: 0, maxH: 70 },
-  dc: { tall: 0.6, wide: 1.15, stem: 0.5, side: [2, 3], head: 13, bloom: 1.6, surge: 24, reach: 2.0, drops: 1.8, delay: 0.32, maxH: 45 },
-  torp: { tall: 1, wide: 1, stem: 0.82, side: [2, 3], head: 13, bloom: 1.25, surge: 18, reach: 1.8, drops: 1.2, delay: 0, maxH: 70 },
-  drop: { tall: 0.5, wide: 0.8, stem: 0.4, side: [0, 1], head: 4, bloom: 1.2, surge: 9, reach: 1.4, drops: 0.6, delay: 0, maxH: 25 },
+  shell: { film: 'shell', tall: 1, wide: 1, drops: 1, dirt: 0.05 },
+  bomb: { film: 'bomb', tall: 0.85, wide: 1.2, drops: 1.4, maxH: 70, dirt: 0.42 },
+  dc: { film: 'charge', tall: 0.6, wide: 1.15, drops: 1.8, maxH: 45, dirt: 0.12 },
+  torp: { film: 'bomb', tall: 1, wide: 1, narrow: 0.72, drops: 1.2, maxH: 70, dirt: 0.3 },
+  drop: { film: 'shell', tall: 0.5, wide: 0.8, broad: 1.3, throw: 0.35, drops: 0.6, maxH: 25, dirt: 0 },
   // A sea broken against her bow: low and wide, thrown out and back along her
-  // side rather than up, with no column in the middle of it.
-  // No spires: a sea is not a column, and thin plumes stood up beside her
-  // stem read as sticks. It goes up as torn sheets of white water (see sheet).
-  bow: { tall: 0.5, wide: 1.6, stem: 0.12, side: [3, 5], head: 0, bloom: 2.0, surge: 0, reach: 0.7, drops: 2.2, delay: 0, maxH: 22, ring: 0, puffs: 0, sheets: 14 },
+  // side rather than up, with no column in the middle of it. It goes up as
+  // torn sheets of white water (see sheet).
+  bow: { tall: 0.5, wide: 1.6, drops: 0, maxH: 22, ring: 0, sheets: 14 },
   // Her bow coming down out of the air onto the back of a sea: a slab of
   // water flung out on both sides of her, wider than it is high.
-  slam: { tall: 0.42, wide: 2.1, stem: 0.1, side: [4, 6], head: 0, bloom: 2.3, surge: 0, reach: 0.8, drops: 2.6, delay: 0, maxH: 18, ring: 0, puffs: 0, sheets: 18 },
+  slam: { tall: 0.42, wide: 2.1, drops: 0, maxH: 18, ring: 0, sheets: 18 },
 };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -680,87 +484,35 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export class Splashes {
   /**
    * `intensity` is the graphics quality dial the rest of the effects use: it
-   * thins the spray and the little splashes on a slow machine, never the
-   * column, because the column is the part that carries the information.
+   * thins the spray on a slow machine and picks how fine the film is, never
+   * whether a splash is drawn, because the column carries the information.
    */
   constructor(scene, intensity = 1) {
     this.scene = scene;
     this.intensity = intensity;
     // The waves a splash throws, when there is a sea to write them into (see
-    // SplashRings in wakefield.js). Without one it falls back to the swell
-    // meshes below.
+    // SplashRings in wakefield.js).
     this.waves = null;
-    const geo = makeGeometry();
-    this.colTex = columnTexture();
-    this.swellTex = swellTexture();
-    this.foamTex = foamTexture();
-    this.swellGeo = makeSwellGeometry();
-    this.foamGeo = new THREE.PlaneGeometry(2, 2);
 
-    const colMat = new THREE.MeshBasicMaterial({
-      map: this.colTex, transparent: true, depthWrite: false,
-      side: THREE.DoubleSide, color: 0xf2f8ff, vertexColors: true,
-    });
-    const swellMat = new THREE.MeshBasicMaterial({
-      map: this.swellTex, transparent: true, depthWrite: false,
-      side: THREE.DoubleSide, color: 0xe8f3ff,
-    });
-    const crownMat = new THREE.MeshBasicMaterial({
-      map: this.colTex, transparent: true, depthWrite: false,
-      side: THREE.DoubleSide, color: 0xdcecfa,
-    });
-    const foamMat = new THREE.MeshBasicMaterial({
-      map: this.foamTex, transparent: true, depthWrite: false,
-      side: THREE.DoubleSide, color: 0xeef6ff,
-    });
+    // The splashes themselves.
+    this.lamps = null;
+    this.lit = {
+      uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() },
+      uSun: { value: new THREE.Color(0.7, 0.65, 0.58) },
+      uSky: { value: new THREE.Color(0.35, 0.39, 0.43) },
+      uGround: { value: new THREE.Color(0.08, 0.10, 0.11) },
+      uFilm: { value: new THREE.Vector4(8, 6, 48, 0.15) },
+      uCurl: filmUniforms().uCurl,
+    };
+    // What litBy reads (explosion.js).
+    this.mat = { uniforms: this.lit };
+    const reels = reelUniforms();
+    this.reels = REELS.map((_, i) => reelMesh(scene, { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...this.lit, ...reels[i] }));
+    this.cards = [];
+    loadReels(filmScale({ particles: intensity }));
 
-    this.colPool = [];
-    this.corePool = [];
-    this.crownPool = [];
-    this.swellPool = [];
-    this.foamPool = [];
-    for (let i = 0; i < COLUMNS; i++) {
-      const m = new THREE.Mesh(geo.column, colMat.clone());
-      m.visible = false; m.renderOrder = 3;
-      scene.add(m); this.colPool.push(m);
-      // The same wall again, inside and turned the other way. Where the two
-      // overlap -- the middle of the mass -- the water is opaque; at the edges
-      // only one of them is in the way, and it feathers.
-      const core = new THREE.Mesh(geo.column, colMat.clone());
-      core.visible = false; core.renderOrder = 3;
-      scene.add(core); this.corePool.push(core);
-      const c = new THREE.Mesh(geo.crown, crownMat.clone());
-      c.visible = false; c.renderOrder = 3;
-      scene.add(c); this.crownPool.push(c);
-      const f = new THREE.Mesh(this.foamGeo, foamMat.clone());
-      f.visible = false; f.renderOrder = 1; f.rotation.x = -Math.PI / 2;
-      scene.add(f); this.foamPool.push(f);
-    }
-    for (let i = 0; i < SWELLS; i++) {
-      const m = new THREE.Mesh(this.swellGeo, swellMat.clone());
-      m.visible = false; m.renderOrder = 2;
-      scene.add(m); this.swellPool.push(m);
-    }
-    this.columns = [];
-    this.swells = [];
-    this.foams = [];
-
-    // The spires: one draw call for all of them, each fading on its own.
-    const jetGeo = makePlumeGeometry();
-    this.jetFade = new THREE.InstancedBufferAttribute(new Float32Array(JETS), 1);
-    this.jetFade.setUsage(THREE.DynamicDrawUsage);
-    jetGeo.setAttribute('aFade', this.jetFade);
-    this.jetMesh = new THREE.InstancedMesh(jetGeo, plumeMaterial(foamStreakTexture()), JETS);
-    this.jetMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.jetMesh.frustumCulled = false;
-    this.jetMesh.renderOrder = 3;
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let i = 0; i < JETS; i++) this.jetMesh.setMatrixAt(i, zero);
-    scene.add(this.jetMesh);
-
-    // The puffs -- the base surge, the head, and white water thrown off a
-    // ship -- and the spray: cards, one draw call each, lit by the sky (see
-    // setAtmosphere).
+    // White water thrown off a ship, and the water that comes down on her
+    // deck: cards, one draw call each, lit by the sky (see setAtmosphere).
     this.noise = noiseTexture();
     this.fogColor = new THREE.Color(0, 0, 0);
     this.cardU = {
@@ -779,15 +531,6 @@ export class Splashes {
     for (let i = PUFFS - 1; i >= 0; i--) this.puffFree.push(i);
     this.puffs = [];
 
-    this.jetFree = [];
-    for (let i = JETS - 1; i >= 0; i--) this.jetFree.push(i);
-    this.jets = [];
-    this._m = new THREE.Matrix4();
-    this._q = new THREE.Quaternion();
-    this._e = new THREE.Euler(0, 0, 0, 'YXZ');
-    this._p = new THREE.Vector3();
-    this._s = new THREE.Vector3();
-
     // The spray: it is falling water, drawn as the streaks it makes.
     this.dropPos = new Float32Array(DROPS * 3);
     this.dropSize = new Float32Array(DROPS);
@@ -796,8 +539,6 @@ export class Splashes {
     this.dropBase = new Float32Array(DROPS);
     this.dropVel = new Float32Array(DROPS * 3);
     this.dropLife = new Float32Array(DROPS);
-    // What landing does: 0 nothing, or the bore of the little splash it makes.
-    this.dropKick = new Float32Array(DROPS);
     this.dropFree = [];
     for (let i = DROPS - 1; i >= 0; i--) this.dropFree.push(i);
     this.dropsLive = [];
@@ -947,22 +688,28 @@ export class Splashes {
         delay: 0, ttl: rnd(0.9, 1.5), peak: 0.85, spread: 0.6, deck: y,
       });
     }
-    // (No droplets thrown back up off the deck: they read as specks.)
-    for (let i = 0; i < 0; i++) {
-      const d = this.dropFree.pop();
-      if (d === undefined) break;
-      const a = Math.random() * Math.PI * 2;
-      const up = rnd(2, 5) * Math.sqrt(size);
-      this.dropPos[d * 3] = x; this.dropPos[d * 3 + 1] = y + 0.3; this.dropPos[d * 3 + 2] = z;
-      this.dropVel[d * 3] = Math.sin(a) * up * 0.8;
-      this.dropVel[d * 3 + 1] = up;
-      this.dropVel[d * 3 + 2] = Math.cos(a) * up * 0.8;
-      this.dropSize[d] = size * rnd(0.3, 0.6);
-      this.dropAlpha[d] = 0;
-      this.dropLife[d] = 0;
-      this.dropKick[d] = 0;
-      this.dropsLive.push(d);
-    }
+  }
+
+  /**
+   * One splash of the film, standing `h` metres at its highest.
+   * @param o.film  'shell', 'bomb' or 'charge'
+   * @param o.broad its width against the film's own
+   * @param o.lx,lz which way its top leans, metres
+   */
+  card(o) {
+    if (!Number.isFinite(o.x) || !Number.isFinite(o.z) || !(o.h > 0)) return;
+    const name = o.film === 'shell' ? (Math.random() < 0.5 ? 'shellA' : 'shellB') : o.film;
+    const c = {
+      ...o, name, floats: o.y == null, y: o.y ?? this.seaY(o.x, o.z), age: 0, delay: o.delay || 0, broad: o.broad || 1, dirt: o.dirt || 0,
+      lx: o.lx || 0, lz: o.lz || 0, side: Math.random() < 0.5 ? -1 : 1, seed: Math.random(), pace: rnd(0.94, 1.06),
+    };
+    // Full, a bullet's spout makes way before a shell's column.
+    if (this.cards.length >= CARDS) {
+      let k = 0;
+      this.cards.forEach((q, i) => { if (q.h < this.cards[k].h) k = i; });
+      if (this.cards[k].h > c.h) return;
+      this.cards[k] = c;
+    } else this.cards.push(c);
   }
 
   /**
@@ -994,149 +741,50 @@ export class Splashes {
     }
     const height = base.height * kind.tall;
     const radius = base.radius * kind.wide;
-    // Which way it came in, which is the way it throws: a shell arrives on a
-    // slant and the water goes on the way it was going.
-    // Downwind, when there is a wind: every column of a salvo leans the same
-    // way and trails its mist the same way, as they do in every photograph.
+    // Which way it goes over: on the way the round was going, or downwind,
+    // where every column of a salvo leans the same way.
     const lean = Number.isFinite(opts.heading) ? opts.heading
       : this.wind && Math.hypot(this.wind.x, this.wind.z) > 0.3
         ? Math.atan2(this.wind.x, this.wind.z) + rnd(-0.35, 0.35)
         : Math.random() * Math.PI * 2;
-    // A little splash thrown up by the spray off a big one is spires, foam and
-    // a ring: the columns are kept for the rounds that carry the information.
-    // The plumes are the splash now (see spires). The old translucent column
-    // is only drawn where there is no plume system (a scene built without
-    // one). Its collar -- a flat skirt laid on the sea round the foot -- is
-    // gone: it read as a white oval floating on the water.
-    const col = opts.child || this.jetMesh ? null : this.colPool.pop();
-    if (col) {
-      const crown = this.crownPool.pop();
-      const core = this.corePool.pop();
-      col.position.set(x, 0, z);
-      col.rotation.y = Math.random() * Math.PI * 2;
-      col.material.opacity = 1;
-      col.visible = true;
-      if (core) {
-        core.position.set(x, 0, z);
-        core.rotation.y = col.rotation.y + 1.9 + Math.random();
-        core.visible = true;
-      }
-      // Leaned off the vertical, the way it came in, and squashed on one axis.
-      const tilt = rnd(0.03, 0.14);
-      col.rotation.z = Math.sin(lean) * tilt;
-      col.rotation.x = Math.cos(lean) * tilt;
-      if (crown) {
-        crown.position.set(x, 0, z);
-        crown.rotation.y = Math.random() * Math.PI * 2;
-        crown.material.opacity = 0.6;
-        crown.visible = true;
-      }
-      // A tall column takes longer to go up and much longer to come down: an
-      // 18-inch splash stands for the better part of four seconds, which is
-      // what makes it possible to spot a straddle at twenty thousand yards.
-      const rise = (0.22 + height * 0.006) * (opts.kind === 'dc' ? 1.8 : 1);
-      this.columns.push({
-        col, core, crown, x, z, h: height, r: radius,
-        squash: opts.kind === 'drop' ? 0.5 : 0.7 + Math.random() * 0.5,
-        life: 0, rise, ttl: rise + 1.3 + height * 0.022,
-      });
-    }
     // Held to what each of them actually throws: a torpedo against a ship's
     // side or a bomb stands sixty or seventy metres, whatever weight of water
-    // the shell table would give it, and a column scaled past that is a
-    // spindle, not a splash.
-    const h = Math.min(base.height * kind.tall, kind.maxH || Infinity);
-    // And the bigger it is, the thicker it is for its height: a heavy splash
-    // is a mass of water, not a taller thin one.
-    // As wide as its height makes it and no wider: a column held to seventy
-    // metres is not as broad as the shell table's weight of water would be.
-    const r = Math.min(radius, h * 0.22);
-    this.thick = Math.min(1.6, 1 + 0.2 * Math.max(0, h / 23 - 1));
+    // the shell table would give it.
+    const h = Math.min(height, kind.maxH || Infinity);
     // Everything below stands on the water that is actually there.
     this.base = this.seaY(x, z);
-    if (kind.sheets) {
-      // A sea broken against a ship: sheets of white water, no column.
-      this.sheet(x, z, h, r, kind, lean);
-    } else {
-      this.spires(x, z, h, r, kind, lean, bore);
-      this.surge(x, z, h, r, kind, opts.child);
-      this.crest(x, z, h, r, kind, lean, opts.child);
-      // The crown: water thrown up and out round the foot in torn sheets, which
-      // is what the edge of a real splash is -- not a ring of round heaps.
-      if (kind.surge > 0) this.crown(x, z, h, r, kind, opts.child);
-    }
-    // And the water coming back down out of the head, in clots, round the
-    // stem and out past it.
-    if (!opts.child) this.spray(x, z, h, r, kind, bore, lean);
-    // The patch of churned water underneath it, which is what actually marks
-    // where the round went in. With a sea to write into it is written there,
-    // torn up, by the ring (see SplashRings); without one it is two patches
-    // laid on the water, turned and stretched differently.
-    for (let k = 0; k < (this.waves ? 0 : opts.child ? 1 : 2); k++) {
-      const foam = this.foamPool.pop();
-      if (!foam) break;
-      foam.position.set(x + rnd(-0.4, 0.4) * radius, 0.28 + k * 0.02, z + rnd(-0.4, 0.4) * radius);
-      foam.rotation.z = Math.random() * Math.PI * 2;
-      foam.material.opacity = 0;
-      foam.visible = true;
-      this.foams.push({
-        m: foam, r0: radius * (1.3 + k * 0.4), r1: radius * (3.6 + k * 1.4),
-        stretch: rnd(0.55, 1.0), life: 0, ttl: 3.4 + height * 0.05, peak: k ? 0.4 : 0.6,
+    if (kind.sheets) this.sheet(x, z, h, Math.min(radius, h * 0.22), kind, lean);
+    else {
+      const over = h * (kind.throw || rnd(0, 0.10));
+      this.card({
+        film: kind.film, x, z, h: h * rnd(0.92, 1.08), dirt: kind.dirt,
+        broad: (kind.broad || kind.narrow || 1) * rnd(0.92, 1.12), lx: Math.sin(lean) * over, lz: Math.cos(lean) * over,
       });
+      if (!opts.child) this.spray(x, z, h, Math.min(radius, h * 0.22), kind, bore);
     }
-    // And the wave that runs out from it: into the sea itself if there is one
-    // to write to, or as the swell meshes if there is not.
-    if (this.waves) {
-      // A sea breaking on a ship's bow throws spray, not a wave: the water in
-      // it was the wave already, and it leaves no ring of white running out
-      // over the sea. See `ring` in KINDS.
-      if (kind.ring === undefined) this.waves.add(x, z, height, radius, opts.kind === 'dc' ? 1.4 : 1);
-    } else {
-      const rings = Math.max(1, Math.round(3 * this.intensity));
-      for (let i = 0; i < rings; i++) this.swell(x, z, radius, height, i);
-    }
+    // And the wave that runs out from it, into the sea itself, with the white
+    // water it leaves where it went in. A sea breaking on a ship's bow leaves
+    // none: the water in it was the wave already. See `ring` in KINDS.
+    if (this.waves && kind.ring === undefined) this.waves.add(x, z, height, radius, opts.kind === 'dc' ? 1.4 : 1);
   }
 
   /**
    * A small thing into the sea: an aircraft's round, or a stream of them.
    *
-   * Not a shell splash scaled down -- a rifle bullet does not throw a column,
-   * it throws a thin white spout a few metres high that is gone in a second,
-   * and a stream of them walks a line of those across the water, which is how
-   * a pilot sees where his burst went. `bore` is the round's calibre in
-   * millimetres: a twenty-millimetre shell throws a good deal more than a
-   * thirty.
+   * Not a shell splash scaled down -- a rifle bullet throws a thin white spout
+   * a few metres high that is gone in a second or two, and a stream of them
+   * walks a line of those across the water, which is how a pilot sees where
+   * his burst went. `bore` is the round's calibre in millimetres: a
+   * twenty-millimetre shell throws a good deal more than a thirty.
    */
   spout(x, z, bore = 12.7) {
-    this.base = this.seaY(x, z);
     const k = Math.max(0.6, Math.min(2, bore / 12.7));
-    const h = rnd(3.2, 5) * k;
-    const w = rnd(0.4, 0.58) * Math.sqrt(k);
-    // The spout, and now and then a thinner one leaning off it.
-    for (let i = 0; i < (Math.random() < 0.4 ? 2 : 1); i++) {
-      const slot = this.jetFree.pop();
-      if (slot === undefined) break;
-      const a = Math.random() * Math.PI * 2;
-      const hh = h * (i ? rnd(0.5, 0.75) : 1);
-      const rise = 0.12 + hh * 0.02;
-      this.jets.push({
-        y0: this.base || 0, slot, x: x + (i ? Math.sin(a) * w * 0.6 : 0), z: z + (i ? Math.cos(a) * w * 0.6 : 0),
-        a, tilt: i ? rnd(0.1, 0.25) : rnd(0, 0.08),
-        w: w * (i ? 0.6 : 1), h: hh, delay: 0, rise, ttl: rise + 0.55 + hh * 0.05, life: 0,
-      });
-    }
-    // A puff of white water at its foot.
-    this.puff({
-      x, z, y: 0.2, dx: 0, dz: 0, dy: 0.2,
-      s0: w * 1.2, s1: w * 3, squash: 0.75,
-      delay: 0, ttl: rnd(0.7, 1.1), peak: 0.6, spread: 0.4, low: true,
-    });
+    const h = rnd(3.2, 5) * k, a = Math.random() * Math.PI * 2, over = h * rnd(0, 0.16);
+    this.card({ film: 'shell', x, z, h, broad: rnd(0.6, 0.85), lx: Math.sin(a) * over, lz: Math.cos(a) * over });
     // And a little ring off it, while the sea has room for one: the rings off
     // the shell splashes are the ones that matter, and a burst of a hundred
     // rounds must not push them out.
-    if (this.waves && this.waves.live.length < 48 && Math.random() < 0.35) {
-      this.waves.add(x, z, h * 0.6, w * 2, 0.5);
-    }
+    if (this.waves && this.waves.live.length < 48 && Math.random() < 0.35) this.waves.add(x, z, h * 0.6, rnd(0.8, 1.2) * k, 0.5);
   }
 
   /**
@@ -1173,7 +821,6 @@ export class Splashes {
       this.dropSize[s] = rnd(0.5, 1.3) * (0.7 + d * 0.6);
       this.dropAlpha[s] = 0;
       this.dropLife[s] = 0;
-      this.dropKick[s] = 0;
       this.dropsLive.push(s);
     }
     // The white water torn up where it went through, left lying on the sea.
@@ -1188,15 +835,8 @@ export class Splashes {
     });
     // A rooster tail of it off a deep cut.
     if (d > 0.5) {
-      const slot = this.jetFree.pop();
-      if (slot !== undefined) {
-        const h = rnd(2, 4) * d;
-        const rise = 0.15 + h * 0.02;
-        this.jets.push({
-          y0: this.base || 0, slot, x: x - ux * 2, z: z - uz * 2, a: Math.atan2(-ux, -uz), tilt: rnd(0.3, 0.5),
-          w: 0.5 + d * 0.4, h, delay: 0, rise, ttl: rise + 0.6, life: 0,
-        });
-      }
+      const h = rnd(3, 6) * d;
+      this.card({ film: 'shell', x: x - ux * 2, z: z - uz * 2, h, broad: 1.2, lx: ux * h * 0.5, lz: uz * h * 0.5 });
     }
     // And a ripple running out from it, every so often.
     this.skimRing = (this.skimRing || 0) - 0.05;
@@ -1206,65 +846,7 @@ export class Splashes {
     }
   }
 
-  /**
-   * The crown: a ring of thin sheets of water leaning out from the foot of the
-   * splash, short and ragged, thrown up in the first instant and falling away
-   * outward. Drawn with the same torn plumes as the stem, laid over.
-   */
-  crown(x, z, height, radius, kind, child) {
-    const n = Math.round((child ? 4 : 10 + Math.min(8, height / 10)) * Math.max(0.6, this.intensity));
-    for (let i = 0; i < n; i++) {
-      const slot = this.jetFree.pop();
-      if (slot === undefined) return;
-      const a = (i / n) * Math.PI * 2 + rnd(-0.3, 0.3);
-      const off = radius * rnd(0.35, 0.6);
-      const h = height * rnd(0.07, 0.17) * (kind.tall < 0.7 ? 1.3 : 1);
-      const rise = 0.12 + h * 0.008;
-      this.jets.push({
-        y0: this.base || 0, slot, x: x + Math.sin(a) * off, z: z + Math.cos(a) * off,
-        // Leaning well out, the way it is thrown.
-        a, tilt: rnd(0.3, 0.7),
-        w: radius * rnd(0.14, 0.24), h,
-        delay: kind.delay + rnd(0, 0.05), rise, ttl: rise + 0.7 + h * 0.02, life: 0,
-      });
-    }
-  }
-
-  /**
-   * The stem: one narrow, rough column driven straight up out of the middle,
-   * the full height of the splash -- the thing a spotter reads -- and a jet or
-   * two thinner than it standing close in against it, so its edge is torn
-   * rather than smooth.
-   */
-  spires(x, z, height, radius, kind, lean, bore) {
-    const sides = Math.round(rnd(kind.side[0], kind.side[1] + 0.99) * Math.min(1, 0.5 + bore / 400));
-    for (let i = 0; i <= sides; i++) {
-      const slot = this.jetFree.pop();
-      if (slot === undefined) return;
-      const stem = i === 0;
-      const a = lean + (Math.random() - 0.5) * Math.PI * 2;
-      const off = stem ? radius * rnd(0, 0.08) : radius * rnd(0.12, 0.26);
-      // Shoulders of water bulging off the column, not spires beside it.
-      const h = height * (stem ? rnd(0.96, 1.04) : rnd(0.42, 0.65));
-      // Up over a second or more on a heavy shell, not a flick: a column of
-      // water eighty metres high is a great many tons being driven up.
-      const rise = (0.25 + h * 0.011) * (stem ? 1 : rnd(0.9, 1.15));
-      this.jets.push({
-        y0: this.base || 0, slot, x: x + Math.sin(a) * off, z: z + Math.cos(a) * off,
-        // Near vertical: what drives it up is under it.
-        a, tilt: stem ? rnd(0, 0.04) : rnd(0.03, 0.1),
-        w: radius * kind.stem * (this.thick || 1) * (stem ? rnd(0.95, 1.1) : rnd(0.7, 0.9)), h,
-        delay: kind.delay + (stem ? 0 : rnd(0.02, 0.12)), rise,
-        // And it comes down as its water does: as long as a body takes to
-        // fall from the top of it, so the column and the head it threw collapse
-        // together rather than the head being left hanging over empty sea.
-        ttl: rise + 0.5 + Math.sqrt((2 * h) / G) * 1.05,
-        life: 0,
-      });
-    }
-  }
-
-  /** One puff, of the surge or of the head. */
+  /** One puff, of white water thrown. */
   puff(p) {
     const slot = this.puffFree.pop();
     if (slot === undefined) return;
@@ -1274,68 +856,6 @@ export class Splashes {
     // Off the sea where it was thrown, unless it was put on a deck.
     p.base = p.deck === undefined ? (this.base ?? this.seaY(p.x, p.z)) : 0;
     this.puffs.push(p);
-  }
-
-  /**
-   * The base surge: a ring of churned white water and mist thrown out low
-   * across the sea from the foot of the splash in the first instant, dense and
-   * turbulent, spreading fast and then hanging, wider than the stem ever is.
-   */
-  surge(x, z, height, radius, kind, child) {
-    const n = Math.round(kind.surge * 1.4 * (child ? 0.4 : 1) * Math.max(0.6, this.intensity));
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd(-0.4, 0.4);
-      // Small, many and torn, rather than a few round heaps: flattened
-      // heaps on the water read as a ring of white ovals.
-      const size = radius * rnd(0.16, 0.28);
-      const out = radius * kind.reach * rnd(0.5, 1.1);
-      const ttl = 1.8 + height * 0.025;
-      this.puff({
-        x: x + Math.sin(a) * radius * 0.3, z: z + Math.cos(a) * radius * 0.3, y: size * 0.5,
-        // Out fast and then hung up: it is thrown, and the air stops it.
-        dx: Math.sin(a) * out, dz: Math.cos(a) * out, dy: size * rnd(0.6, 1.4),
-        s0: size * 0.5, s1: size * 1.3, squash: rnd(0.7, 0.95),
-        delay: kind.delay * 0.4 + rnd(0, 0.08), ttl: ttl * rnd(0.75, 1.15),
-        peak: rnd(0.55, 0.8), spread: 0.4, low: true,
-      });
-    }
-  }
-
-  /**
-   * The crest: where the stem runs out of push it breaks into a head of spray,
-   * puff over puff, wider the higher they are -- the mushroom every photograph
-   * of a fall of shot has over each column -- softer and thinner than the stem,
-   * opening out as it hangs and drifting off downwind.
-   */
-  crest(x, z, height, radius, kind, lean, child) {
-    // Spray standing all the way up the column, not a head on top of it: the
-    // water torn off its sides as it goes up, softening its outline into the
-    // misty edge every photograph shows, and at its top a cloud of the finest
-    // of it that the wind takes off downwind and leans the whole thing over.
-    const n = Math.round(kind.head * 2.0 * (child ? 0.35 : 1) * Math.max(0.6, this.intensity));
-    const w = radius * kind.stem * (this.thick || 1);
-    const rise = 0.25 + height * 0.011;
-    const fall = Math.sqrt((2 * height) / G);
-    const dx = Math.sin(lean), dz = Math.cos(lean);
-    for (let i = 0; i < n; i++) {
-      const u = 0.06 + 0.98 * Math.pow(Math.random(), 1.1);
-      const a = Math.random() * Math.PI * 2;
-      const top = Math.max(0, (u - 0.7) / 0.35);
-      const off = w * rnd(0.12, 0.34) * (1 + top * 0.4);
-      const size = w * rnd(0.62, 0.9) * (1 + top * 0.45);
-      // The higher it is, the further the wind carries it, and the longer it
-      // hangs: the mist off the top outlasts the column it came off.
-      const drift = w * (0.2 + 1.1 * top) * rnd(0.6, 1.2);
-      this.puff({
-        x: x + Math.sin(a) * off, z: z + Math.cos(a) * off, y: height * Math.min(1, u) * 0.94,
-        dx: dx * drift + Math.sin(a) * w * 0.3, dz: dz * drift + Math.cos(a) * w * 0.3,
-        dy: -height * u * rnd(0.35, 0.55) * (1 - 0.3 * top),
-        s0: size * 0.6, s1: size * (1.2 + 0.5 * top), squash: rnd(1.2, 1.6) - top * 0.35,
-        delay: kind.delay + rise * Math.min(1, u) * rnd(0.8, 1.0),
-        ttl: (rise + fall) * rnd(0.8, 1.0) * (1 + top * 0.2),
-        peak: rnd(0.4, 0.58) * (1 - top * 0.35), spread: 0.25,
-      });
-    }
   }
 
   /**
@@ -1362,62 +882,37 @@ export class Splashes {
     }
   }
 
-  /** The water thrown up out of it, which has to come down again somewhere. */
-  spray(x, z, height, radius, kind, bore, lean) {
+  /**
+   * The water that comes down on a ship beside it. What falls back in the sea
+   * is in the film; these are the drops of it that find a deck, so they are
+   * thrown only where there is one to find (see stepDrops).
+   */
+  spray(x, z, height, radius, kind, bore) {
+    if (!this.hullAt(x, z, height * 0.45)) return;
     const k = Math.max(0.35, bore / REF_BORE);
     const n = Math.round(Math.min(160, 12 * Math.pow(k, 1.2) * kind.drops) * this.intensity);
-    // A big splash's spray makes splashes of its own where it lands; a small
-    // one's is gone into the sea without a mark.
-    let kids = 0;
     for (let i = 0; i < n; i++) {
       const s = this.dropFree.pop();
       if (s === undefined) return;
-      const a = lean + (Math.random() - 0.5) * Math.PI * 2.2;
-      const u = rnd(0.25, 0.95);
-      const v = Math.sqrt(2 * G * height * u);
-      // Up the stem with it, and out of its head: so it falls round the edge
-      // of the head and down past the stem, like rain off it.
+      const a = Math.random() * Math.PI * 2;
+      const v = Math.sqrt(2 * G * height * rnd(0.25, 0.95));
       const out = rnd(0.07, 0.24) * v + rnd(0, 0.4) * Math.sqrt(G * radius);
-      this.dropPos[s * 3] = x + Math.sin(a) * radius * kind.stem * rnd(0.2, 1.0);
+      this.dropPos[s * 3] = x + Math.sin(a) * radius * rnd(0.2, 0.8);
       this.dropPos[s * 3 + 1] = (this.base || 0) + rnd(0.5, 2.5);
       this.dropBase[s] = this.base || 0;
-      this.dropPos[s * 3 + 2] = z + Math.cos(a) * radius * kind.stem * rnd(0.2, 1.0);
+      this.dropPos[s * 3 + 2] = z + Math.cos(a) * radius * rnd(0.2, 0.8);
       this.dropVel[s * 3] = Math.sin(a) * out;
       this.dropVel[s * 3 + 1] = v * rnd(0.55, 0.95);
       this.dropVel[s * 3 + 2] = Math.cos(a) * out;
-      this.dropSize[s] = rnd(0.25, 0.7) * (0.7 + k * 0.35);
+      this.dropSize[s] = rnd(0.2, 0.45) * (0.7 + k * 0.2);
       this.dropAlpha[s] = 0;
-      this.dropLife[s] = -(kind.delay + rnd(0, 0.25));
-      let kick = 0;
-      if (kids > 0 && Math.random() < 0.35) { kids--; kick = Math.min(150, bore * rnd(0.12, 0.22)); }
-      this.dropKick[s] = kick;
+      this.dropLife[s] = -rnd(0, 0.25);
       this.dropsLive.push(s);
     }
   }
 
-  swell(x, z, radius, height, i) {
-    const m = this.swellPool.pop();
-    if (!m) return;
-    m.position.set(x, 0.35, z);
-    m.rotation.y = Math.random() * Math.PI * 2;
-    m.visible = true;
-    m.material.opacity = 0;
-    this.swells.push({
-      m, x, z,
-      delay: i * 0.16,
-      r0: radius * (1.15 + i * 0.5),
-      // Deep-water waves run at a speed set by their length, and a bigger
-      // splash makes a longer wave; this is that, flattened into something a
-      // battle can be read through.
-      speed: 9 + height * 0.16 - i * 1.1,
-      crest: Math.max(0.2, height * 0.038) * (1 - i * 0.22),
-      peak: 0.34 - i * 0.075,
-      life: 0,
-      ttl: 1.9 + height * 0.032 + i * 0.25,
-    });
-  }
-
-  update(dt) {
+  /** `camera` is what they are sorted against, and says which are seen from overhead. */
+  update(dt, camera = null) {
     const fog = this.scene.fog;
     if (fog && fog.isFogExp2) {
       // Fog colours live in linear space; these shaders write display colours.
@@ -1432,144 +927,80 @@ export class Splashes {
     // How many deck splashes a frame may start: a straddle lands a great deal
     // of water on a ship at once, and every drop of it does not need a splash.
     this.deckBudget = 8;
-    for (let i = this.columns.length - 1; i >= 0; i--) {
-      const c = this.columns[i];
-      c.life += dt;
-      const k = c.life / c.ttl;
-      if (k >= 1) {
-        if (c.col) { c.col.visible = false; this.colPool.push(c.col); }
-        if (c.core) { c.core.visible = false; this.corePool.push(c.core); }
-        if (c.crown) { c.crown.visible = false; this.crownPool.push(c.crown); }
-        this.columns.splice(i, 1);
-        continue;
-      }
-      // Up fast, easing off at the top of its throw; then it sags back into the
-      // sea rather than shrinking, which is the difference between water
-      // falling and a cone being scaled down.
-      let f;
-      let spread;
-      if (c.life < c.rise) {
-        const u = c.life / c.rise;
-        f = Math.sin(u * Math.PI * 0.5);
-        spread = 0.55 + u * 0.45;
-      } else {
-        const u = (c.life - c.rise) / (c.ttl - c.rise);
-        f = (1 - u) * (1 - u * u * 0.3);
-        spread = 1 + u * 0.34;
-        // And it goes back where it came from: the foot of the column settles
-        // under the surface as it falls, so what is left at the end is a patch
-        // of disturbed water rather than a slab standing on it.
-        if (c.col) c.col.position.y = -c.h * 0.05 * u;
-      }
-      if (c.col) {
-        c.col.scale.set(c.r * spread, Math.max(0.6, c.h * f), c.r * spread * c.squash);
-        c.col.material.opacity = 0.9 * (1 - k) * (1 - k * k);
-      }
-      if (c.core && c.col) {
-        c.core.position.y = c.col.position.y;
-        c.core.scale.set(c.r * spread * 0.74, Math.max(0.5, c.h * f * 0.88), c.r * spread * 0.74 * c.squash);
-        c.core.rotation.z = c.col.rotation.z * 0.6;
-        c.core.rotation.x = c.col.rotation.x * 0.6;
-        c.core.material.opacity = c.col.material.opacity * 0.85;
-      }
-      if (c.crown) {
-        // The collar is thrown out in the first fifth of a second and is gone
-        // before the column has finished rising.
-        const u = Math.min(1, c.life / (c.rise * 1.6));
-        c.crown.scale.set(c.r * (1 + u * 2.6), c.h * 0.16 * (1 - u * 0.5), c.r * (1 + u * 2.6));
-        c.crown.material.opacity = 0.6 * (1 - u) * (1 - u);
-        if (u >= 1 && c.crown.visible) { c.crown.visible = false; this.crownPool.push(c.crown); c.crown = null; }
-      }
-    }
-
-    this.stepJets(dt);
+    this.stepCards(dt, camera);
     this.stepPuffs(dt);
     this.stepDrops(dt);
-
-    for (let i = this.foams.length - 1; i >= 0; i--) {
-      const f = this.foams[i];
-      f.life += dt;
-      const k = f.life / f.ttl;
-      if (k >= 1) {
-        f.m.visible = false; this.foamPool.push(f.m);
-        this.foams.splice(i, 1);
-        continue;
-      }
-      // Spreads quickly at first and then drifts, the way a patch of aerated
-      // water does before the sea closes over it again.
-      const r = f.r0 + (f.r1 - f.r0) * Math.pow(k, 0.45);
-      f.m.scale.set(r, r * (f.stretch || 1), 1);
-      f.m.material.opacity = f.peak * Math.min(1, f.life * 5) * (1 - k) * (1 - k);
-    }
-
-    for (let i = this.swells.length - 1; i >= 0; i--) {
-      const s = this.swells[i];
-      s.life += dt;
-      if (s.life < s.delay) continue;
-      const t = s.life - s.delay;
-      const k = t / s.ttl;
-      if (k >= 1) {
-        s.m.visible = false; this.swellPool.push(s.m);
-        this.swells.splice(i, 1);
-        continue;
-      }
-      const r = s.r0 + s.speed * t * (1 - 0.28 * k);
-      const decay = s.r0 / r;
-      s.m.scale.set(r, s.crest * Math.max(0.15, Math.pow(decay, 0.6)), r);
-      const rise = Math.min(1, t * 3.5);
-      const fade = (1 - k) * (1 - k) * (1 - k * 0.4);
-      s.m.material.opacity = s.peak * rise * rise * (3 - 2 * rise) * fade;
-    }
   }
 
-  stepJets(dt) {
-    if (!this.jets.length) return;
-    const m = this._m;
-    for (let i = this.jets.length - 1; i >= 0; i--) {
-      const j = this.jets[i];
-      j.life += dt;
-      const t = j.life - j.delay;
-      if (t >= j.ttl) {
-        this.jetMesh.setMatrixAt(j.slot, m.makeScale(0, 0, 0));
-        this.jetFade.setX(j.slot, 0);
-        this.jetFree.push(j.slot);
-        this.jets.splice(i, 1);
+  stepCards(dt, camera) {
+    pump();
+    litBy(this);
+    const meta = film.meta;
+    if (meta) this.lit.uFilm.value.set(meta.gx, meta.gy, meta.frames, meta.mv);
+    for (const r of this.reels) r.live.length = 0;
+    const eye = camera ? camera.position : null, W = this.wind;
+    for (let i = this.cards.length - 1; i >= 0; i--) {
+      const c = this.cards[i];
+      c.age += dt;
+      const t = c.age - c.delay;
+      if (t < 0) continue;
+      if (!meta || !film.ready) { if (t > 3) this.cards.splice(i, 1); continue; }
+      const m = meta.kinds[c.name], k = c.h / m.high;
+      // Water falls as fast whatever threw it, so a small splash is over in a
+      // moment and a great one hangs: time runs as the root of the height.
+      const s = t * c.pace / Math.sqrt(k);
+      if (s >= m.tend) {
+        const last = this.cards.pop();
+        if (last !== c) this.cards[i] = last;
         continue;
       }
-      if (t < 0) {
-        this.jetMesh.setMatrixAt(j.slot, m.makeScale(0, 0, 0));
-        this.jetFade.setX(j.slot, 0);
-        continue;
-      }
-      let f;
-      let spread;
-      let droop = 0;
-      if (t < j.rise) {
-        const u = t / j.rise;
-        f = Math.sin(u * Math.PI * 0.5);
-        spread = 0.5 + u * 0.5;
-      } else {
-        const u = (t - j.rise) / (j.ttl - j.rise);
-        f = (1 - u) * (1 - u * u * 0.25);
-        spread = 1 + u * 0.6;
-        // A spire that has run out of push does not shrink: its head falls
-        // away outward, and it bends over as it comes down.
-        droop = u * 0.5;
-      }
-      const k = t / j.ttl;
-      this._e.set(Math.cos(j.a) * (j.tilt + droop), 0, -Math.sin(j.a) * (j.tilt + droop));
-      this._q.setFromEuler(this._e);
-      this._p.set(j.x, (j.y0 || 0) - j.h * 0.04 * Math.max(0, k - 0.4), j.z);
-      this._s.set(j.w * spread, Math.max(0.3, j.h * f), j.w * spread);
-      m.compose(this._p, this._q, this._s);
-      this.jetMesh.setMatrixAt(j.slot, m);
-      // Whole while it stands; torn up into spray as it comes down.
-      const tear = k < 0.5 ? 0 : (k - 0.5) / 0.5;
-      this.jetFade.setX(j.slot, Math.min(1, t * 10) * (1 - tear * tear * (3 - 2 * tear)));
+      const n = meta.frames - 1, f = Math.min(n, Math.max(0, meta.frames * Math.pow(s / m.tend, 1 / m.pow) - 0.6));
+      const i0 = Math.floor(f), i1 = Math.min(n, i0 + 1), u = f - i0;
+      c.f = f; c.life = s / m.tend;
+      c.up = k * (m.half[i0] * (1 - u) + m.half[i1] * u);
+      c.e = c.up * c.broad;
+      c.up *= 2 * m.tall;
+      // The wind has the spray by degrees, and the top of it most; as far as
+      // it takes the highest of it, held to what still reads as standing up.
+      // It rides the swell it stands in.
+      if (this.sea && c.h > 8 && c.floats) c.y = this.sea.heightAt(c.x, c.z);
+      const top = c.up / (c.h * 1.05), going = Math.min(1, t / 0.6);
+      c.wx = c.lx * going * top; c.wz = c.lz * going * top;
+      if (W) { const w = Math.min(t * 0.30, 0.42 * c.h / (Math.hypot(W.x, W.z) + 0.1)); c.wx += W.x * w * top; c.wz += W.z * w * top; }
+      // How far overhead the eye is.
+      c.over = 0; c.low = 0; c.d = 0;
+      if (eye) { const dx = eye.x - c.x, dy = eye.y - c.y - c.h * 0.3, dz = eye.z - c.z; c.d = Math.hypot(dx, dy, dz); c.over = Math.max(0, dy) / (c.d || 1); c.low = Math.max(0, eye.y - c.y) / (c.d || 1); }
+      this.reels[REEL_OF[c.name][0]].live.push(c);
     }
-    this.jetMesh.instanceMatrix.needsUpdate = true;
-    if (this.jetMesh.material.userData.time) this.jetMesh.material.userData.time.value += dt;
-    this.jetFade.needsUpdate = true;
+    for (const r of this.reels) {
+      const live = r.live;
+      if (live.length > 1) live.sort((a, b) => b.d - a.d);
+      const [P, A, B, C] = r.at.map((a) => a.array);
+      let n = 0;
+      const put = (c, lying, solid) => {
+        const j = n * 4;
+        P[j] = c.x; P[j + 1] = c.y + (lying ? 0.4 + c.h * 0.02 : -0.012 * c.up); P[j + 2] = c.z; P[j + 3] = c.f;
+        A[j] = c.e; A[j + 1] = c.up; A[j + 2] = solid; A[j + 3] = (REEL_OF[c.name][1] + 1) * c.side;
+        B[j] = c.wx; B[j + 1] = c.wz; B[j + 2] = c.seed; B[j + 3] = c.life;
+        C[n * 2] = lying ? 1 : 0; C[n * 2 + 1] = c.dirt;
+        n++;
+      };
+      for (const c of live) {
+        const o = c.over, high = Math.min(1, Math.max(0, (o - 0.70) / 0.22));
+        // Low down, the picture from above is the skirt of white water round
+        // its foot; from overhead it is all there is.
+        const skirt = Math.min(1, Math.max(0, (c.low - 0.02) / 0.07)) * 0.85;
+        if (skirt > 0.02) put(c, true, Math.max(skirt, high));
+        if (high < 0.98) put(c, false, 1 - high);
+      }
+      if (!n) { A[0] = A[1] = A[2] = 0; A[3] = 1; }
+      r.g.instanceCount = Math.max(1, n);
+      for (const a of r.at) {
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, Math.max(1, n) * a.itemSize);
+        a.needsUpdate = true;
+      }
+    }
   }
 
   stepPuffs(dt) {
@@ -1669,11 +1100,7 @@ export class Splashes {
         }
       }
       if (P[s * 3 + 1] <= this.dropBase[s] && V[s * 3 + 1] < 0) {
-        // Back in the sea. A big enough clot of it makes a splash of its own,
-        // and a ring of its own -- which is what the water round a heavy fall of
-        // shot is doing for seconds after the columns have gone.
-        const kick = this.dropKick[s];
-        if (kick > 0) this.splash(P[s * 3], P[s * 3 + 2], kick, { kind: 'drop', child: true });
+        // Back in the sea.
         this.dropAlpha[s] = 0;
         this.dropSize[s] = 0;
         this.dropFree.push(s);
