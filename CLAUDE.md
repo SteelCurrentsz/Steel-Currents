@@ -1440,6 +1440,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   her you never see her insides" had no hole to find on the Shōkaku: its line ran along
   a plate edge at exactly her waterline, so a sight in now has to be there half a
   millimetre over or under as well.
+- 24 Dec 2026, full suite after the catapults (1,150 pass, 36 fail): nothing fails that is not listed above.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
