@@ -5159,7 +5159,6 @@ const NOV26 = [
   { id: 'wichita', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pGVpu', title: 'USS Wichita', by: 'Jimphf' },
   { id: 'fargo', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pFCKK', title: 'USS Fargo', by: 'Jimphf' },
   { id: 'atlanta', type: 'CL', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuw', title: 'USS Atlanta', by: 'KojfDiscord' },
-  { id: 'pensacola', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pLHuu', title: 'USS Pensacola', by: 'KojfDiscord' },
   { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pvYqC', title: 'IJN Furutaka', by: 'KojfDiscord' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptTKo', title: 'Japanese Cruiser Kitakami', by: 'kriss50' },
   { id: 'tenryu', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptRpM', title: 'Japanese Cruiser Tatsuta', by: 'kriss50' },
@@ -6041,7 +6040,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -18091,7 +18090,7 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
     // And the ships whose models draw them no light guns, or no deck gun, as
     // nothing is drawn on a ship that her model has not got.
-    const fewer = { atlanta: 2, pensacola: 2, tenryu: 2, oyodo: 2, balao: 1 };
+    const fewer = { atlanta: 2, tenryu: 2, oyodo: 2, balao: 1 };
     assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);

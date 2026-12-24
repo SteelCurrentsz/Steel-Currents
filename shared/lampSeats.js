@@ -107,7 +107,7 @@ export const LAMP_SEATS = {
   owari: [['sl_jpn110',6.12,23.63,25.39,1,'Bridge, port'],['sl_jpn110',-6.17,23.63,25.39,-1,'Bridge, starboard'],['sl_jpn60',3.28,19.03,-45.41,1,'After platform, port'],['sl_jpn60',-3.17,19.04,-45.41,-1,'After platform, starboard']],
   oyodo: [['sl_jpn60',4.67,11.99,27.39,1,'Bridge, port'],['sl_jpn60',-4.63,11.99,27.39,-1,'Bridge, starboard'],['sl_jpn110',5.27,11.71,-26.91,1,'After platform, port'],['sl_jpn110',-5.23,11.71,-26.91,-1,'After platform, starboard']],
   pennsylvania: [['sl_us36',6.52,24.92,11.76,1,'Bridge, port'],['sl_us36',-6.53,24.92,11.76,-1,'Bridge, starboard'],['sl_us36',6.38,14.39,8.16,1,'Amidships, port'],['sl_us36',-6.38,14.39,8.16,-1,'Amidships, starboard']],
-  pensacola: [['sl_us36',5.73,16.79,28.56,1,'Bridge, port'],['sl_us36',-5.67,16.79,28.56,-1,'Bridge, starboard'],['sl_us36',9.02,12.05,3.66,1,'Amidships, port'],['sl_us36',-8.97,12.05,3.66,-1,'Amidships, starboard']],
+  pensacola: [['sl_us36',3.44,14.38,-22.57,1,'Searchlight platform, after, port'],['sl_us36',-3.44,14.38,-22.57,-1,'Searchlight platform, after, starboard'],['sl_us36',2.8,14.38,-15.62,1,'Searchlight platform, forward, port'],['sl_us36',-2.8,14.38,-15.62,-1,'Searchlight platform, forward, starboard']],
   pt: [['sl_us12',0.07,2.76,1.95,0,'Bridge']],
   puertorico: [['sl_us36',2.72,15.6,23.49,1,'Bridge, port'],['sl_us36',-2.68,15.6,23.49,-1,'Bridge, starboard'],['sl_us36',4.52,17.52,11.64,1,'Amidships, port'],['sl_us36',-4.47,17.52,11.64,-1,'Amidships, starboard']],
   ranger: [['sl_us24',-9.23,24.26,-9.07,-1,'Island, after'],['sl_us24',-15.08,24.26,-9.07,-1,'Island, after']],

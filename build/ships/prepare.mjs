@@ -12,7 +12,9 @@ const GUNS = {
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
   aa2: { as: 'bofors', guns: 2, tris: 3600, barrelTris: 1800 },
   t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 },
-  aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
+  t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 },
+  t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
+  aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd };
@@ -24,14 +26,17 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
   j.nodes.forEach((n, i) => {
     if (!n.extras || !n.extras.seat) return;
     const g = GUNS[n.extras.kind], up = j.nodes.findIndex((q) => q.name === `${n.name}_Guns`);
-    (by[g.as] ||= { g, list: [] }).list.push({ set: up < 0 ? [i] : [i, up], up, seat: n.extras.seat, trunnion: n.extras.trunnion });
+    (by[g.as] ||= { g, list: [] }).list.push({ kind: n.extras.kind, set: up < 0 ? [i] : [i, up], up, seat: n.extras.seat, trunnion: n.extras.trunnion });
   });
   const kinds = {};
   for (const [as, { g, list }] of Object.entries(by)) {
     const { as: _, ...gun } = g, at = { pivots: list.map(({ seat: [x, y, z] }) => [x, z, y]), rests: list.map((m) => m.seat[3]) };
+    // One drawing for all of them, or, where the kind takes in more than one sort (a twin turret and a triple), one of each sort.
+    const first = list.map((m) => list.findIndex((q) => q.kind === m.kind));
+    const one = first.every((i) => !i) ? { shared: true } : { guns: list.map((m) => GUNS[m.kind].guns), drawAs: Object.fromEntries(first.map((j, i) => [i, j]).filter(([i, j]) => i !== j)) };
     kinds[as] = {
       auto: { sets: list.map((m) => m.set), ordered: true, regions: [{}], size: [0, 40], minFaces: 20, gap: 3 },
-      gun: { ...gun, ...at, ...(gun.tubes ? {} : { shared: true, lifts: { nodes: list.map((m) => m.up), trunnion: list[0].trunnion, pitch: 0 } }) },
+      gun: { ...gun, ...at, ...(gun.tubes ? {} : { ...one, lifts: { nodes: list.map((m) => m.up), trunnion: list.map((m) => m.trunnion), pitch: 0 } }) },
     };
   }
   const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white' };

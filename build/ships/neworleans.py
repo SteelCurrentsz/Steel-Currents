@@ -328,31 +328,6 @@ def tower(out):
 
 
 # ---- her masts -----------------------------------------------------------------------------------------------------------------------
-def pole(p, a, b, r, n=18):
-    """A mast from a to b: r is a table over its height."""
-    A, B = Vector(a), Vector(b); at = lambda v: A+(B-A)*((v-A.y)/(B.y-A.y)); k = max(2, round((B.y-A.y)/2.5))
-    p.loft([[tuple(at(v)+Vector((r(v)*math.cos(2*pi*j/n), 0, r(v)*math.sin(2*pi*j/n)))) for j in range(n)] for v in [lerp(A.y, B.y, i/k) for i in range(k+1)]], 'grey'); return at
-
-
-def yard_on(p, v, z, hy, r=.075, drops=(.3, .46, .62, .78)):
-    p.tube([(-hy, v+.05, z), (-hy*.5, v+.02, z), (0, v, z), (hy*.5, v+.02, z), (hy, v+.05, z)], r, 9, 'grey')
-    for q in (-1, 1):
-        p.tube([(q*.2, v-.08, z), (q*.4, v-.55, z-.05), (q*hy*.6, v-.48, z-.05), (q*hy*.96, v+.02, z)], .012, 4, 'rail'); [p.rod((q*hy*t, v+.03, z), (q*hy*t, v-.5+.4*max(0, t-.6)*2, z-.05), .009, 3, 'rail') for t in (.25, .45, .65, .85)]
-        p.lathe([(.08, 0), (.08, .05), (.06, .06), (.06, .24), (.08, .25), (.08, .29), (0, .33)], q*hy*.96, v+.1, z, 'y', 12, 'glass'); p.lathe([(.09, -.03), (.09, .05), (0, .05)], q*hy*.96, v+.1, z, 'y', 12, 'grey')
-        for t in drops: p.box(.06, .14, .06, q*hy*t, v-.12, z, .01, 'dark')
-
-
-def sg_pole(p, x, v, z, h=6.6):
-    """The surface search set on its pole, stayed to the platform's corners, the truck light's cage under it."""
-    pole(p, (x, v, z), (x, v+h, z), table([(v, .13), (v+h, .1)]), 12); [p.rod((x+a*.02, v+h-1.2, z+b*.02), (x+a*.75, v+.05, z+b*.75), .014, 4, 'rail') for a in (-1, 1) for b in (-1, 1)]
-    for k in range(int((h-1.6)/.36)): p.tube([(x-.16, v+.3+.36*k, z-.06), (x-.16, v+.3+.36*k, z-.2), (x+.16, v+.3+.36*k, z-.2), (x+.16, v+.3+.36*k, z-.06)], .012, 4, 'rail')
-    w = v+h-1.1; o0 = [(x+.42*math.cos(t), z+.42*math.sin(t)) for t in [2*pi*k/8 for k in range(8)]]; p.prism(o0, w-.04, w, 'dark')
-    for vv, s in ((w+.02, 1), (w+.45, 1.12), (w+.88, 1.22)): p.tube([(x+(a-x)*s, vv, z+(b-z)*s) for a, b in o0], .016, 5, 'grey', closed=True)
-    for a, b in o0: p.rod((a, w, b), (x+(a-x)*1.22, w+.88, z+(b-z)*1.22), .014, 4, 'grey')
-    for q in (-1, 1): p.lathe([(.07, 0), (.07, .16), (0, .2)], x+q*.32, w+.03, z, 'y', 10, 'glass')
-    radar_sg(p, x, v+h, z, .3)
-
-
 def foremast(out):
     M_ = P('Foremast'); out.append(M_); f = lambda h: 53.4+(h-62)*(1.16/12)/4; h1 = 118.0; a, b = (0, SIG, Z(f(62.2))), (0, y(h1), Z(f(h1))); r = table([(SIG, .3), (y(100), .27), (y(h1), .2)]); at = pole(M_, a, b, r)
     c = at(y(h1)); Y = y(h1)
@@ -533,7 +508,7 @@ def waist(out):
     for q in (-2.7, 2.7):
         for e in (-.42, .42): zz = [lerp(Z(83.6), Z(95.4), i/8) for i in range(9)]; W.tube([(q+e, MD(q, z)+.035, z) for z in zz], .04, 5, 'dark')
         for k in range(12): z = lerp(Z(83.8), Z(95.2), k/11); W.cube(1.1, .03, .12, q, MD(q, z)+.02, z, 'dark')
-    hatch(W, 0, MD(0, Z(84.6)), Z(84.8), 1.2, 1.7); hatch(W, 0, MD(0, Z(91)), Z(91), 1.6, 2.2); [mushroom(W, sg*4.7, MD(4.7, Z(88.4)), Z(88.4), .28, .9) for sg in (1, -1)]; [W.locker(sg*7.6, MD(7.6, Z(92.6))+.42, Z(92.6), 2.0, .85, .6, sg*pi/2) for sg in (1, -1)]
+    hatch(W, 0, MD(0, Z(84.6)), Z(84.8), 1.2, 1.7); hatch(W, 0, MD(0, Z(91)), Z(91), 1.6, 2.2); [mushroom(W, sg*4.7, MD(4.7, Z(88.4)), Z(88.4), .28, .9) for sg in (1, -1)]; [W.locker(sg*7.6, MD(7.6, Z(92.6))+.01, Z(92.6), 2.0, .85, .6, sg*pi/2) for sg in (1, -1)]
     [bitt(W, sg*(ME(Z(91.0))-.6), MD(8, Z(91.0)), Z(91.6), 0, .17, .62, .85) for sg in (1, -1)]
 
 
@@ -634,7 +609,7 @@ def fantail(out):
         st = [(L.half(Z(f), 99)*0+ME(Z(f))-.09, Z(f)) for f in (143.0, 143.8, 144.4, 144.8, 145.02)]; lines_on(F, [(sg*max(0, a), b) for a, b in st], lambda a, b: MD(a, b)-.01, every=1.4)
         # smoke generators at her stern on their rack
         F.box(1.0, .1, 1.0, sg*1.45, MD(1.4, Z(142.8))+.06, Z(142.8), .02, 'grey'); [F.lathe([(.26, 0), (.26, 1.05), (.18, 1.16), (0, 1.18)], sg*(1.45+.29*k), MD(1.4, Z(142.8))+.1, Z(142.8), 'y', 16, 'grey') for k in (-1, 1)]
-        F.lathe([(.62, 0), (.62, .05), (.5, .1), (.42, .3), (.4, .7), (.52, .8), (.52, .92), (.44, 1.0), (0, 1.02)], sg*1.3, MD(1.5, Z(140.6)), Z(140.6), 'y', 24, 'grey') if sg > 0 else F.locker(sg*1.5, MD(1.5, Z(140.4))+.45, Z(140.2), 1.6, .9, .7, 0)
+        F.lathe([(.62, 0), (.62, .05), (.5, .1), (.42, .3), (.4, .7), (.52, .8), (.52, .92), (.44, 1.0), (0, 1.02)], sg*1.3, MD(1.5, Z(140.6)), Z(140.6), 'y', 24, 'grey') if sg > 0 else F.locker(sg*1.5, MD(1.5, Z(140.4))+.01, Z(140.2), 1.6, .9, .7, 0)
     lines_on(F, [(a, Z(145.05)+.0) for a in (-1.35, 0, 1.35)], lambda a, b: MD(a, b)-.01, every=1.3)
     hatch(F, 0, MD(0, Z(130.8)), Z(131.6), 1.3, 1.8); hatch(F, 0, MD(0, Z(137.8)), Z(137.6), 1.1, 1.5); hatch(F, 0, MD(0, Z(124.8)), Z(125.0), 1.2, 1.6)
     F.tube([(0, MD(0, Z(144.7))-.02, Z(144.5)), (0, MD(0, Z(144.7))+4.4, Z(145.6))], .05, 8, 'grey'); F.lathe([(.07, 0), (.07, .07), (0, .11)], 0, MD(0, Z(144.7))+4.4, Z(145.6), 'y', 10, 'grey'); [F.rod((s*.7, MD(.7, Z(144.3)), Z(144.2)), (0, MD(0, Z(144.7))+1.9, Z(144.98)), .025, 5, 'grey') for s in (-1, 1)]

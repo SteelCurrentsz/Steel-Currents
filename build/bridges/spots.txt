@@ -109,7 +109,7 @@ baltimore 15.0 26.6 c
 indianapolis 17.4 32.3 c
 wichita 14.8 23.7 c
 neworleans 15.1 29.5 c
-pensacola 14.6 36 c
+pensacola 16.4 36 c
 alaska 14.2 25 c
 puertorico 14.0 30 c
 cleveland 13.8 28.6 c

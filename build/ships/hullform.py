@@ -72,7 +72,7 @@ class Form:
     def deck(s, x, z, camber=.046):
         w = s.edge(z) or .01; return s.sheer(z)+camber*w*max(0, 1-(x/w)**2)
 
-    def shell(s, p, stations, sternin, rows=28, across=10, camber=.046):
+    def shell(s, p, stations, sternin, rows=28, across=10, camber=.046, paint=None):
         """Her shell and her deck. stations: frames at her deck from her stem aft to her last
         section; sternin: how far in from her stern the columns after it stand."""
         T_ = [(i/rows)**1.45 for i in range(rows+1)]
@@ -104,7 +104,11 @@ class Form:
             for j in range(w): u = -1+2*j/across; D_.append((x*u, y+camber*x*(1-u*u), z))
         for i in range(n-1):
             for j in range(across): G.append((i*w+j, i*w+j+1, (i+1)*w+j+1, (i+1)*w+j))
-        s.add(p, D_, G, 'deck')
+        if not paint: s.add(p, D_, G, 'deck')
+        else:                                                     # paint(z): what her deck is laid with there
+            by = {}
+            for g in G: by.setdefault(paint(sum(D_[i][2] for i in g)/4), []).append(g)
+            for m_, g in by.items(): s.add(p, D_, g, m_)
         s.top = top; return top
 
     def add(s, p, V, F, mat):
