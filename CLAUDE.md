@@ -1544,6 +1544,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 24 Dec 2026, suite after the shells, bombs and missiles: two fail that are not listed above, both the same without
   that work: "a ship's funnels are on her datasheet..." (the Bismarck's) and "a hit crumples her own plating..." (the new
   Fletcher, 0.024 m2 left in the air). "a dive bomber whose target goes in under her..." fails or passes by which checks ran before it.
+- 24 Dec 2026, full suite after the fleet scan (1,160 pass, 38 fail; 24 slices): four fail that are not listed above. Three
+  are the same without that work: "a ship's funnels are on her datasheet..." (the Bismarck's and the Tirpitz's), "a hit
+  crumples her own plating..." and "an American float plane with no crane left..." (the new Fletcher shoots her down, 8
+  times in 10). "every ship has an inside, and it is inside her" was the scan's own (the Shinano) and is mended.
+  Since then "the arsenal lists every weapon aboard..." fails on the Pensacola, whose `datasheet.tertiary` is no list
+  (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -2451,6 +2457,184 @@ The recipe, per ship:
 - The plane is seated by contact: `restOnCar` drops her onto the car's top
   (a height grid); a twin-float plane's floats get the car's arms spread
   under them (`floatSpread`).
+
+## Fleet scan (Dec 2026, owner's asking: every ship checked before release)
+
+- Every ship but the donotredo three was scanned from outside and inside, and
+  mended **in her hull data** (`<name>Hull.data.js`), not in her build script:
+  holes plated, insides held in, stray and floating bits seated or dropped,
+  every mounting turned to look down its barrels and pivot on its ring, every
+  light gun's barrels made to lift. **Rebuilding a hull from its script loses
+  this**: run the tools below on her again, and compare with git first.
+- **Sixty-six ships are being given new models by another session** (24 Dec 2026,
+  owner's word) and are not to be scanned or mended here. What the scan had mended
+  on them was put back to the live game's (their classes, hulls, arcs and hit
+  shapes); it is in the history before `1f6171ce`. A note below about one of them
+  tells of that work: look at the ship before trusting it.
+- The Yumihari's 26 single 25 mm stand on her deck (they were sunk 0.3 m in it).
+- Tools, in order: `heal-hull` (cracks), `patch-hull` (what a scan saw
+  through), `restick`, `strays`, `barrels-left`, `round-wires`/`slim-wires`,
+  `afloat`, `seat-fittings`; for guns `regun`/`reaim` (their jobs are kept in
+  `build/regun-jobs.json`, `build/reaim-jobs.json`), `mend-gun`, `reseat`,
+  `lift-cut`, `close-gap`, `settle-feet`, `muzzle-ends`, `thin-barrels`,
+  `knit-seams` (a plate torn between gun and hull goes whole to one),
+  `implacable-guns`; then `class-sync` (ships.js follows the model's seats and
+  barrel counts), `muzzle-reach`, `tube-class`, `hide-insides`
+  (`render/insideGaps.js`) and `prepare-hitboxes`. Each says how at its head.
+- Checks: `node build/deepscan.mjs <dir> [k/n] [ship]` (`in` her insides seen
+  from outside, `sky` daylight seen from inside, `cull` plates facing the
+  wrong way, `deep` steel seen well inside her); `gunlook.mjs` (a gun: blue
+  trains, green lifts, grey is hull, red muzzles), `looks.mjs` (lit shots),
+  `ring-audit`, `bore-audit`, `seams-audit`, `stuck-audit`, `muzzle-audit`.
+- `build/ring-seats.json` holds the seats moved, read by kriss-hull.
+- `refine-parts` puts back what thinning folded (the Hood's conning tower, 150
+  or so runs a ship on the worst): build the ship with `FINE=1` (kriss-hull
+  then thins no big mesh) in another worktree, and only the pieces standing a
+  hand or more off that build are swapped in.
+- `restore-lost` puts back whole small parts thinning ate (a mast's lattice, a
+  funnel's pipes), off the same `FINE=1` build; rigging stays off. A piece
+  welded to her main deck is one run with it and past `refine-parts`: swap it
+  by its box (the Missouri's after deckhouse was). The Missouri, Soyuz,
+  Nimitz, Ford and CdG have their own thinning, done the same way.
+- Deck paint: `deck-sheets` (what is teak and what is steel, by sheet;
+  `FIX=down`), `deck-paint`/`paint-deck`, `deck-edge`, `recolour` (one paint to
+  another in a box), `one-paint` (a dome in two paints made one), `wall-greys`
+  (a flat wall in several greys), `face-normals` (shading that does not go with
+  a plate). Holes: `deck-holes`, `plate-hole` (its corners given), `cut-well`
+  (what stands in a carrier's lift well). `refine-parts` carries new paint.
+- **Insides are left off only where they are a fault** (24 Dec 2026, owner's asking:
+  "don't let it strip too much ... I still want detail"). `clipToPlating` takes what
+  stands out through her plating, and slabs plainly seen through an opening
+  (`VIEW` in hide-insides). It had taken ten times that: a carrier's flight deck is
+  laid after her insides (`open` in `behindPlating`), and half a metre round every
+  sight was blanked. `prune-gaps.mjs` gives back what no eye could reach. A bridge
+  fitted in its measured room (`ownRoom`) is never clipped, and an open one is seen
+  with its gear; only a modern ship's with no roof is (the Guangzhou's).
+  Its grid (`laid`) smooths over a slope, never over a step (`STEP`), and a line
+  with one plate on it still has a bottom: read as none, carriers lost all that
+  lay under their lifts (the Hornet 2,300 m2). After a change there, count what is
+  cut on every ship; an id the game does not know (`midway` for `midwaycv`)
+  builds a made-up hull and says nothing.
+- `render/insideGaps.js` is filled: the cells where an opening of the model's
+  own (a gallery, a casemate, a lattice, free-flooding holes) lets her insides
+  be seen, and nothing of her insides is drawn there. After moving an inside
+  or an opening run `deepscan` and `hide-insides` on her again. Small fittings
+  (wheel, binnacle, chart table) go whole, the bridge set as one
+  (`clipToPlating` in interior.js).
+- carrier.js `hangarHalf` reads her side past the model's own girders and lift
+  trunks (`own`): the Ranger's and Wasp's after wells had a bulkhead down the
+  middle.
+- An armour deck (`armour.deck`) above her weather deck lies on her planking as
+  a grey sheet (the Wichita's, 5.8 for 5.3).
+- California (23 Dec 2026): `unfight` (kriss-hull) lifted a plate 2 cm for
+  every face it lay on, so the bare backs of her planked decks (the model's
+  default material, one sheet over 145 faces) went up to 2.9 m: a grey sheet
+  hung over her starboard forecastle, through No.1, and her port deck was grey
+  over its teak. One lift a plate now; the backs lying on planking are out of
+  her data, every other plate is back at 2 cm. Her bulges' missing top plates
+  are in her data and the `lining` that hid them is gone from tennessee.js.
+- Scharnhorst (23 Dec 2026, owner's asking): rigged. The thick beams, crumpled
+  yards and loose ends the model's rigging had left are out of her data, and
+  `build/rig-ship.mjs` strung her own stays as 2.5 cm round wires, each end on
+  steel. Its lines come from a build of her with `wireTubes` for `noWires`
+  and TUBEDUMP=1. This replaces the 13 Dec "no rigging" on her.
+- `restore-lost` leaves out dense specks (`DENSE`: insulators, chain links).
+- `add-post` stands a post the model leaves out: the King George V's and the
+  Lion's lower mainmasts (their topmasts hung in the air), the Nagato's.
+  `drop-bits` also moves a run (three more numbers); `mend-gun` takes `runs`.
+- Torpedo banks: a tube's mouth is its spoon end, away from the breech gear.
+  Fourteen ships' banks fired from their breeches until they were turned.
+  A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
+- Barrel counts follow the model. Guns borrowed where the model draws none:
+  Vanguard (Dido 5.25-inch), Fiji and Warspite (Hood 4-inch), Repulse (H-class
+  .50), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
+  (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
+  rafts, the Kitakami's telescopes) were given back to the hull.
+- Railings, nets and gratings a model paints on see-through strips were built
+  as solid steel bands on some forty ships. `AUTOCARDS=1 FINE=1 CARDOUT=<json>`
+  on a prepare script builds the ship with them as `CARDS`, and
+  `build/cut-cards.mjs` puts them into a hull already mended by hand: the solid
+  strips off, plain lines strung as 2 cm wires (`lines`), the rest cut out by
+  the picture's own alpha (white, none of the game's paint), and the rail's
+  posts back. `render/cards.js` draws them, for krissShip and carrier.js alike.
+- `teak-bits` paints planking off lids, slats, capstans and narrow strakes;
+  `wall-feet` carries a wall that stops short of the deck down to it (the
+  Hannover); `rig-ship` strings a list of lines as wires (the Scharnhorst).
+- `paintline` reads the outermost paint along her side at set heights and lists
+  stretches in the wrong paint (`FIX=1 LINES=0,0.6` cuts the plates along the
+  lines and repaints): fifteen ships' ragged boot toppings were mended by it.
+- `deck-lip` runs a deck's inner edges on to the walls that stand on it: the
+  Hannover's decks stopped a hand short of her deckhouses all round.
+- The Implacable's hangar floor is at 7.65: at 8.0 her stowed aircraft's
+  airscrews stood up through her runway.
+- The Mutsu's `deepscan` shows sky through her bottom: a fault of the software
+  renderer (rays all meet plating). Her waist casemates have a backing plate.
+- The Illustrious's two port pom-pom tubs had lost their bulwarks in the
+  model's own compression; they are built again round the platform's edge.
+- Guns, second pass: `off-centre` (barrels to one side of the pivot),
+  `left-housing` (a dome or foot left in the hull), `roof-audit` (fittings that
+  must turn with their turret), `barbette-round`/`round-drum` (a crushed ring
+  made a plain round drum), `sound-barrels`/`bore-round`/`bore-gaps`/`true-bore`
+  (barrels crushed in the model), `tub-audit`, `raise-bulwark` (a crushed tub's
+  bulwark put up again along its outline) and `chord-plates` (plates folded
+  across a tub; `LOOSE=1` by the number of the gun, look after). After a seat
+  moves: copy her data first, then `SINCE=<dir> node build/reseat.mjs`.
+- Crushed barrels, tubs and gun blocks on the Enterprise, Iowa, Montana,
+  Tillman, Oregon, G3 and N3 are in their `maximum`/`balanced-compressed`
+  uploads, not our thinning; a `high-quality-compressed` export would give them
+  back. Borrowed meanwhile: the Tillman's and Oregon's Bofors are the Alaska's
+  quads, the Iowa's and Montana's 5"/38 tubes the Tillman's, the Aoba's tubes the
+  Furutaka's, some of the Scharnhorst's the Bismarck's and Scheer's.
+- The Enterprise's Oerlikons are one sound cut of her own, thirty-one of them
+  (one more than before: the model draws it). The Roma's twelve 90 mm carry their
+  domes and stand on round platforms.
+- The Missouri's steel decks and turret roofs are one grey a sheet; what lay on
+  Turret I's roof (the model's number) is off, and his two hatch caps are in the
+  gunhouse, so all three turrets carry them.
+- After closing cracks near a stern run `stern-audit` and compare with git: the
+  welds had joined the County's and Implacable's rudders to the hull (parted
+  again in their data) and brought the Pensacola's and Scharnhorst's old blades
+  back beside the new screws.
+- The game's grey aeroplanes and flags the models carried are off (the Fiji's,
+  Nevada's, Missouri's drones, Lion, Warspite, California); the Nagato keeps her
+  own grey seaplane.
+- Carriers: `ends` and `lap` in carrier.js close a flight deck's round-downs on
+  to her plating; lifts lowered by design read as openings in `deepscan`.
+- Tubs crushed or missing in the uploads are put up again round their own outline
+  (`raise-bulwark`: Akagi, Taihō, Sōryū, Nagato, Enterprise among them) and light
+  guns that hung in the air have a floor (Hornet, Implacable, Sōryū). After moving a
+  gun: `GAP=0.35 node build/seat-audit.mjs`. `mirror-gun.mjs <ship> <kind> <from>
+  <to>` makes one mounting its twin's mirror (the Warspite's No.7 6-inch had
+  slipped a metre into her casemate wall).
+- **Every ship's arcs are surveyed now** (24 Dec 2026): before, about 3,500 of 4,800
+  guns trained through her steel or fired into her, or had an arc nobody had
+  measured. `survey-arcs.mjs` takes seconds a ship (`ray-tree.mjs`), so run it
+  again whenever a gun or what stands round it moves. `INNER` for casemates and
+  close shields, `FREE` for one stowed against steel, `AACEIL=70` for light guns
+  in tubs. The Montana's, Scheer's, Graf Spee's, Owari's and Yumihari's are in
+  `shared/surveyedArcs.js`, as their mountings are worked out off another ship's.
+  A gun's sector is also raised where its sight (`eyeOffsets`, game.js), not its
+  barrel, would look into her own steel.
+- **Patches strung between corners** (`heal-hull`, `patch-hull`) had left slanted
+  slivers across open spaces: boat cradles, cranes, galleries, deck breaks. After
+  patching a ship, compare every face that is on neither the git version's nor the
+  `FINE=1` build's surface, by eye; close a floor with one flat plate
+  (`plate-hole`).
+- `deck-spikes`: a carrier's runway outline (`DECK.port`, `stbd`) read a gun's
+  barrel or a post as deck, and the runway stood out over the gun as a dark
+  triangle on fifteen carriers. Run it on a new or rebuilt carrier.
+- `free-gun` cuts a gun the model draws as scenery out of the hull as a mounting.
+  The Kitakami's two twin 25 mm, beside her fore funnel, are that (the Aoba's cut,
+  in her own tubs); what she had for guns before were telescopes.
+- The San Martín's "twin Oerlikons" were gun directors; she has Bofors only.
+- The Implacable, Lexington, Ryūjō, Sōryū and Wasp stand 0.3-0.9 m off their
+  centreline, hull, deck and guns together. Left so.
+- A turret starts a battle at its `rest` (it started at the middle of its arc).
+- krissShip's cards are cloned per ship: shared, one ship's hits cut the other's.
+- Left as they were: about 330 guns the models draw that are not in the
+  ships' batteries (scenery), and main or secondary turrets whose model has
+  another number of barrels than the class: Sevastopol, Condé, Napoli,
+  Lorraine, Ushakov.
 
 ### Every ship's catapult works, and nothing is in its way (24 Dec 2026, owner's asking)
 

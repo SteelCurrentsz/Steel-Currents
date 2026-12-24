@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  Many looks at one ship, loaded once: window.look({ at: [x, y, z], az, el, r, flat, w, h })
+  draws a square r metres either way about a point, from a bearing and a height,
+  and gives back a jpeg. flat: 1 paints her insides red, mountings blue, inner
+  faces yellow. sea: 1 lays the sea. from: metres off (a camera in close,
+  under an overhang). hide: 'mounts' | 'in'. train: every
+  mounting laid that many degrees off where she stows it, elev: and raised. persp: degrees of view, from `from`.
+-->
+<html><body><script type="module">
+import * as THREE from '../vendor/three.module.js';
+import { buildShip, loadShips } from '../client/js/render/ships.js';
+const id = new URLSearchParams(location.search).get('ship');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.appendChild(renderer.domElement);
+await loadShips([id]);
+const g = buildShip(id).group; if (g.userData.step) g.userData.step(3); g.updateMatrixWorld(true);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xff00ff); scene.add(g);
+const sun = new THREE.DirectionalLight(0xffffff, 2.0); scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshBasicMaterial({ color: 0x2a6c90, side: 2 })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
+const under = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData[k]) return true; return false; };
+const V = 'varying vec3 w; void main() { vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\n p = instanceMatrix * p;\n#endif\n p = modelMatrix * p; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }';
+const F = (c, two) => new THREE.ShaderMaterial({ side: two, uniforms: { D: { value: sun.position } }, vertexShader: V, fragmentShader: `uniform vec3 D; varying vec3 w; void main() { vec3 n = normalize(cross(dFdx(w), dFdy(w))); float l = 0.45 + 0.55 * abs(dot(n, normalize(D))); gl_FragColor = vec4((gl_FrontFacing ? vec3(${c}) : vec3(${c === '1.0,0.0,0.0' ? c : '0.9,0.8,0.1'})) * l, 1.0); }` });
+const parts = []; g.traverse((o) => { if (o.isMesh) { const k = o.userData.mergeKey === 'in' || under(o, 'inside') ? 'in' : under(o, 'mounting') ? 'mount' : 'hull'; parts.push([o, o.material, F(k === 'in' ? '1.0,0.0,0.0' : k === 'mount' ? '0.3,0.5,1.0' : '0.7,0.7,0.7', Array.isArray(o.material) ? 2 : o.material.side), k, o.visible]); } });
+const mounts = []; g.traverse((o) => { if (o.userData.mounting && !under(o.parent, 'mounting')) mounts.push([o, o.rotation.y, o.children.filter((c) => c.userData.elevates || c.isGroup).map((c) => [c, c.rotation.x])]); });
+window.lines = g.userData.lines; window.THREE = THREE; window.group = g;
+window.look = (q) => {
+  const w = q.w || 700, h = q.h || 500; renderer.setSize(w, h, false);
+  const a = (q.az || 0) * Math.PI / 180, e = (q.el || 0) * Math.PI / 180, r = q.r || 10, at = new THREE.Vector3(...q.at), d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  const from = q.from || 500, cam = q.persp ? new THREE.PerspectiveCamera(q.persp, w / h, 0.05, 3000) : new THREE.OrthographicCamera(-r, r, r * h / w, -r * h / w, 0.05, from + 400);
+  cam.position.copy(at).addScaledVector(d, from); cam.up.set(0, 1, 0.0001); cam.lookAt(at);
+  sun.position.copy(d).add(new THREE.Vector3(0.3, 0.7, 0.4)); sea.visible = !!q.sea;
+  for (const [o, m, f, k, vis] of parts) { o.material = q.flat ? f : m; o.visible = vis && !(q.flat && o.name === 'cards') && !(q.hide === 'mounts' && k === 'mount') && !(q.hide === 'in' && k === 'in'); }
+  for (const [o, y, cs] of mounts) { o.rotation.y = y + (q.train || 0) * Math.PI / 180; for (const [c, x] of cs) c.rotation.x = x - (q.elev || 0) * Math.PI / 180; }
+  // (A gun on a turret's roof goes round with it, as scene.js has it.)
+  for (const [o, y] of mounts) { const R = o.userData.ride; if (!R) continue; const t = R.turret, c = Math.cos(t.rotation.y), s = Math.sin(t.rotation.y); o.position.set(t.position.x + R.x * c + R.z * s, t.position.y + R.y, t.position.z - R.x * s + R.z * c); o.rotation.y = y + (q.train || 0) * Math.PI / 180; }
+  renderer.render(scene, cam); return renderer.domElement.toDataURL('image/jpeg', 0.85);
+};
+window.__ready = true;
+</script></body></html>

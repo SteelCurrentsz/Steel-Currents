@@ -1,0 +1,22 @@
+// node build/wall-feet.mjs nameHull [max 0.6] : carries walls that stop short of the deck down to it.
+//
+// A wall's foot is an open, level edge of an upright face. Where the deck under
+// (a face 25 cm high at least: a rail wire is none) both its ends lies between 1.5 cm and `max` metres lower, the wall is run on
+// down to it (3 mm into it) in its own paint, two-sided. BOX=x0,y0,z0,x1,y1,z1 keeps to a box; DRY=1 only lists.
+import fs from 'node:fs'; import { readHull, writeHull, tidy } from './heal-hull.mjs';
+const [, , name, mx] = process.argv, MAX = Number(mx || 0.6) * 100, B = process.env.BOX && process.env.BOX.split(',').map((v) => v * 100);
+if (/^(yamato|satsuma2?)Hull$/.test(name)) throw new Error('finished: left alone');
+const file = new URL(`../client/js/render/${name}.data.js`, import.meta.url).pathname, src = fs.readFileSync(file, 'utf8'), m = /HULL_B64 = ["'`]([A-Za-z0-9+/=]+)/.exec(src), H = readHull(m[1]);
+const pt = (s, v) => [s.P[v * 3], s.P[v * 3 + 1], s.P[v * 3 + 2]], E = new Map(), G = new Map(), C = 100;
+const nrm = (a, b, c) => { const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; return n.map((v) => v / l); };
+for (const s of H.slices) for (let t = 0; t < s.T.length; t += 3) { const f = [0, 1, 2].map((k) => pt(s, s.T[t + k])), n = nrm(...f), key = f.map((p) => p.join());
+  for (let k = 0; k < 3; k++) { const a = key[k], b = key[(k + 1) % 3]; if (a === b) continue; const q = a < b ? a + '|' + b : b + '|' + a, o = E.get(q); if (o) o.n++; else E.set(q, { n: 1, a: f[k], b: f[(k + 1) % 3], c: f[(k + 2) % 3], N: n, s, v: s.T[t + k] }); }
+  if (Math.abs(n[1]) > 0.6) for (let i = Math.floor(Math.min(f[0][0], f[1][0], f[2][0]) / C); i <= Math.floor(Math.max(f[0][0], f[1][0], f[2][0]) / C); i++) for (let j = Math.floor(Math.min(f[0][2], f[1][2], f[2][2]) / C); j <= Math.floor(Math.max(f[0][2], f[1][2], f[2][2]) / C); j++) { const g = i * 1e5 + j; (G.get(g) || G.set(g, []).get(g)).push(f); } }
+/** The highest deck under (x, z), no more than 1.5 cm over y. */
+const under = (x, y, z) => { let best = -1e9; for (const [a, b, c] of G.get(Math.floor(x / C) * 1e5 + Math.floor(z / C)) || []) { const d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]); if (!d) continue; const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d; if (u < -0.01 || v < -0.01 || u + v > 1.01) continue; const h = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]); if (h <= y + 1.5 && h > best) best = h; } return best; };
+const news = []; let len = 0; for (const e of E.values()) { if (e.n !== 1 || Math.abs(e.N[1]) > 0.35) continue; const { a, b, c } = e, L = Math.hypot(a[0] - b[0], a[2] - b[2]); if (L < 5 || Math.abs(a[1] - b[1]) > L * 0.3 || c[1] < Math.max(a[1], b[1]) + 25 || Math.max(a[1], b[1]) < 200) continue; if (B && [a, b].some((p) => p.some((v, i) => v < B[i] || v > B[i + 3]))) continue;
+  // looked at just off the wall's own ends, on either side of it: a wall on a deck's edge finds it on one only
+  const at = (t) => { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t; return [y, Math.max(...[-6, 6].map((o) => under(x + e.N[0] * o, y, z + e.N[2] * o)))]; };
+  const K = [0.04, 0.35, 0.65, 0.96].map(at), gap = K.map(([y, h]) => y - h); if (gap.some((g) => g > MAX) || Math.max(...gap) < 1.5) continue;
+  const lo = (p, [, h]) => [p[0], Math.round(Math.min(p[1], h) - 0.3), p[2]], q = [a, b, lo(b, K[3]), lo(a, K[0])], n = e.N.map((v) => Math.round(v * 127)), col = [e.s.C[e.v * 3], e.s.C[e.v * 3 + 1], e.s.C[e.v * 3 + 2]]; let s = news.find((o) => o.surface === 2); if (!s) news.push(s = { P: [], N: [], C: [], T: [], surface: 2 }); const o = s.P.length / 3; for (const p of q) { s.P.push(...p); s.N.push(...n); s.C.push(...col); } s.T.push(o, o + 2, o + 1, o, o + 3, o + 2); len += L; if (process.env.DRY) console.log(a.map((v) => v / 100).join(), b.map((v) => v / 100).join(), Math.max(...gap).toFixed(0) + ' cm'); }
+console.log(`${name}: ${news.reduce((n, s) => n + s.T.length / 6, 0)} feet carried down, ${(len / 100).toFixed(1)} m of wall`); if (!process.env.DRY && news.length) { H.slices = tidy([...H.slices, ...news]); fs.writeFileSync(file, src.replace(m[1], () => writeHull(H))); }

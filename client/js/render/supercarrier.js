@@ -108,11 +108,15 @@ export function supercarrier(cfg) {
     const plate = (SL && SL.steel) || steelMap();
     const planks = (SL && SL.wood) || woodMap();
     mats = {
+      // Every plate is seen from both sides, as on krissShip's ships: drawn from
+      // the front only, a plate went missing whenever it was seen from behind.
       plating: new THREE.MeshPhongMaterial({
         vertexColors: true, map: plate, specularMap: plate, specular: 0x3a4148, shininess: 30,
+        side: THREE.DoubleSide,
       }),
       deck: new THREE.MeshPhongMaterial({
         vertexColors: true, map: planks, specularMap: planks, specular: 0x16181c, shininess: 5,
+        side: THREE.DoubleSide,
       }),
       // Her lifts: the model's slab, its top her flight deck and its underside
       // seen from below whenever one is up and an aeroplane is not on it.
@@ -493,7 +497,7 @@ export function supercarrier(cfg) {
   const BELT_FOOT = cfg.citadel.beltFoot;
 
   function armour(g) {
-    const inside = (o) => { if (o) o.userData.inside = true; return o; };
+    const inside = (o) => { if (o) o.userData.inside = o.userData.held = true; return o; };
     const at = (z, y, in_) => Math.max(0.4, shellAt((2 * z) / LOA, y) - in_);
     const N = 64;
     const [z0, z1] = CITADEL;
