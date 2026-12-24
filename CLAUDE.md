@@ -1450,6 +1450,17 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   piece gets its own copy, the rest stay shared. The scene keeps each gun's blows (`gunLogs`) for a view built again.
 - `build/gunhit.html?id=&hits=[{"az":60,"el":12,"at":[0,1.6,0.6],"cal":152}]&dead=1` photographs one.
 
+## The bridge on a phone (24 Dec 2026, owner's asking: everything fits, the sea keeps the screen)
+
+- A phone is `(max-width: 760px), (max-height: 500px)`: `PHONE` in `client/js/phonehud.js` and the
+  "bridge on a phone" part at the end of `style.css` must agree. Desktop and tablets are untouched.
+- Along the foot only what fights the ship; the rest is moved (the elements themselves, put back if
+  the screen changes) into the tray MORE raises (`TRAY`). A new key goes in one or the other. The
+  tutorial points at MORE for a control in the shut tray (`whereIs`).
+- Ship plate and one line of the log top left, plot top right, panels at the left so the ship is seen
+  beside them. Back To Port is in the tray till the battle is decided (`portOut`).
+- Check any new control at 844x390 and 667x331: nothing off the screen, nothing over anything else.
+
 ## Modding
 
 - Rules in `shared/modding.js` (weight budget, speed, stability, part locks),

@@ -4842,3 +4842,233 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .conn-panel.dmg .board-wrap { aspect-ratio: 16 / 10; }
   .conn-panel.dmg .br-hits { max-height: none; overflow: visible; }
 }
+
+/* =====================================================================
+   The bridge on a phone (see js/phonehud.js).
+
+   The ship plate, slim, in the top left corner with the last line of the log
+   under it; the plot in the top right with Attack under it; the keys that
+   fight the ship along the foot, and MORE for the rest. The middle is the
+   sea's, and a panel stands at the left so the ship is in view beside it.
+   ===================================================================== */
+.more-key { display: none; }
+.more-tray[hidden] { display: none; }
+.for-touch { display: none; }
+@media (pointer: coarse) {
+  .for-keys { display: none; }
+  .for-touch { display: inline; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+  .battle {
+    --edge-l: max(0.5rem, env(safe-area-inset-left));
+    --edge-r: max(0.5rem, env(safe-area-inset-right));
+    --foot: max(0.3rem, env(safe-area-inset-bottom));
+  }
+
+  /* The keys along the foot. */
+  .conn-keys { gap: 5px; bottom: var(--foot); padding: 0 var(--edge-r) 0 var(--edge-l); }
+  .conn-keys > .conn-key, .more-key {
+    flex: 1 1 0; max-width: 62px; min-width: 0; min-height: 44px;
+    padding: 0.2rem 0.1rem; font-size: 0.58rem; letter-spacing: 0.02em; line-height: 1.05;
+    background: rgba(8, 19, 31, 0.7);
+  }
+  .conn-keys > .conn-key svg, .more-key svg { width: 20px; height: 20px; }
+  .conn-keys > .target-plate { min-height: 44px; max-width: 8.5rem; }
+  .target-plate .target-label { font-size: 0.55rem; letter-spacing: 0.12em; }
+  .target-plate .target-line { font-size: 0.6rem; letter-spacing: 0.02em; }
+  .more-key {
+    pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 1px solid var(--panel-line); color: var(--steel); font-family: var(--ui); cursor: pointer;
+  }
+  .more-key.on { color: var(--sand); border-color: var(--sand); }
+  /* Something in the tray is on, and is not to be forgotten there. */
+  .conn-keys:has(.more-tray [aria-pressed="true"]:not(#ai-ctl)) .more-key,
+  .conn-keys:has(#ai-ctl[data-mode="ships"], #ai-ctl[data-mode="all"]) .more-key { border-color: #ffc94a; color: #ffc94a; }
+
+  /* The tray. */
+  .more-tray {
+    position: absolute; right: var(--edge-r); bottom: calc(100% + 6px); z-index: 9;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    width: min(290px, 80vw); padding: 7px; pointer-events: auto;
+    background: rgba(6, 16, 28, 0.95); border: 1px solid var(--panel-line);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+  }
+  .more-tray > button[hidden] { display: none; }
+  .more-tray > .conn-key, .more-tray > .free-cam-key, .more-tray > .port-key {
+    position: static; width: auto !important; max-width: none; min-height: 44px; margin: 0; padding: 0.2rem 0.3rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font: 600 0.62rem/1.1 var(--ui); letter-spacing: 0.03em; text-align: center; text-transform: uppercase;
+    box-shadow: none; animation: none;
+  }
+  .more-tray > .conn-key svg { width: 18px; height: 18px; }
+  .more-tray > .port-key { grid-column: 1 / -1; min-height: 38px; }
+
+  /* The ship plate: her name, and her three bars each on a line. */
+  .hud-stack {
+    left: var(--edge-l); top: max(0.35rem, env(safe-area-inset-top)); gap: 4px;
+    max-height: calc(100dvh - 60px);
+  }
+  .hud-stack > .ship-plate { width: 156px; padding: 0.25rem 0.45rem 0.3rem; pointer-events: none; }
+  .hud-stack > .spec-plate { width: 156px; margin: 0; pointer-events: none; }
+  .hud-stack > .ship-plate .name {
+    font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hud-stack .cond-row { display: none; }
+  .hud-stack .integrity { margin-top: 0.1rem; }
+  .hud-stack .ig-row { position: relative; height: 12px; }
+  .hud-stack .ig-row + .ig-row { margin-top: 0; }
+  .hud-stack .integrity-head { height: 12px; align-items: center; }
+  .hud-stack .integrity-head span { font-size: 0; letter-spacing: 0; }
+  .hud-stack .integrity-head span::before { font-size: 0.56rem; letter-spacing: 0.04em; }
+  .hud-stack #ig-structural .integrity-head span::before { content: 'HULL'; }
+  .hud-stack #ig-flooding .integrity-head span::before { content: 'FLOOD'; }
+  .hud-stack #ig-internal .integrity-head span::before { content: 'INSIDE'; }
+  .hud-stack .integrity-head b { font-size: 0.6rem; letter-spacing: 0; }
+  .hud-stack .integrity-track { position: absolute; left: 38px; right: 36px; top: 4px; height: 5px; margin: 0; }
+  .hud-stack .status-row { margin-top: 0.15rem; flex-wrap: nowrap; }
+  .hud-stack .status-row:empty { display: none; }
+
+  /* The log: the newest line, whole. A touch anywhere on it opens the book. */
+  .event-log:not(.big) { width: 156px; padding: 2px 5px 3px; font-size: 10px; background: rgba(6, 16, 28, 0.55); }
+  .event-log:not(.big) .ev-tabs { display: none; }
+  .event-log:not(.big) .ev-title { font-size: 9px; }
+  .event-log:not(.big) .ev-title::after { content: ''; position: absolute; inset: 0; }
+  .event-log:not(.big) .ev-list { margin-top: 1px; }
+  .event-log:not(.big) .ev-list li:nth-child(n+2), .event-log:not(.big) .ev-list .ev-none { display: none; }
+  .event-log:not(.big) .ev-list li > div {
+    white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  }
+
+  /* The missile radar on its side: the scope, and her missiles beside it. */
+  .msl-radar:not([hidden]) {
+    left: 0; width: 236px; padding: 4px 5px; display: grid; grid-template-columns: 84px 1fr; column-gap: 6px; row-gap: 3px;
+    grid-template-rows: auto auto 1fr; background: rgba(6, 16, 28, 0.6);
+  }
+  .msl-radar .msl-head { display: none; }
+  .msl-radar canvas { grid-column: 1; grid-row: 1 / 4; width: 84px; height: 84px; }
+  .msl-radar .msl-target { grid-column: 2; margin: 0; min-width: 0; }
+  .msl-radar .msl-target b { min-width: 0; }
+  .msl-radar .msl-fire, .msl-radar .msl-fire.many { grid-column: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; align-content: start; }
+  .msl-radar .msl-fire button { min-height: 28px; font-size: 9px; padding: 3px 5px; align-items: center; }
+  .msl-radar .msl-air { grid-column: 1 / -1; margin: 0; max-height: 26px; }
+  .msl-radar .msl-air:empty { display: none; }
+
+  /* The plot, and Attack under it. */
+  .hud-right { right: var(--edge-r); top: max(0.35rem, env(safe-area-inset-top)); }
+  .minimap-wrap { width: min(30vw, 34vh, 200px); height: min(30vw, 34vh, 200px); margin-left: auto; }
+  .plot-zoom-key { width: 32px; height: 32px; }
+  .minimap-hint { display: none; }
+  .group-row { margin-top: 4px; }
+  .group-row .free-cam-key { min-height: 34px; padding: 5px 14px; font-size: 11px; letter-spacing: 0.1em; }
+  .group-bar { min-width: 0; max-width: 180px; }
+  .group-what { font-size: 0.62rem; letter-spacing: 0.02em; }
+  /* At a gun, on foot or in a tank the right thumb has that edge. */
+  .battle:is(.human, .tank) .group-row,
+  .battle:has(.gun-sight:not([hidden]), .lamp-sight:not([hidden])) .group-row { display: none; }
+  .watch-banner { top: calc(100% + 4px); gap: 0.35rem; padding: 0.25rem 0.4rem; }
+  .watch-what { max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.7rem; letter-spacing: 0.03em; }
+  .watch-back { padding: 0.2rem 0.5rem; }
+
+  /* A panel, at the left under the ship plate. */
+  .conn-panel { --cp-bottom: calc(var(--foot) + 50px); }
+  .conn-panel:not(.in-cockpit) {
+    --cp-top: calc(max(0.35rem, env(safe-area-inset-top)) + 4.4rem);
+    left: var(--edge-l); transform: none; width: min(290px, 60vw);
+  }
+  .conn-panel.wide:not(.in-cockpit) { width: min(350px, 70vw); }
+  .conn-panel.wide.dmg:not(.in-cockpit) { width: min(500px, calc(100vw - 170px)); }
+  .conn-panel-head { padding: 0.3rem 0.6rem; }
+  .lamp-ship { height: min(46vh, 340px, calc(100dvh - 13.5rem)); }
+  .battle:has(.conn-panel:not([hidden])) .hud-stack > :not(.ship-plate, .big) { display: none; }
+
+  /* A lesson's card, between the plate and the plot. */
+  .tut-card {
+    top: calc(max(0.35rem, env(safe-area-inset-top)) + 2rem); padding: 0.35rem 0.6rem 0.4rem;
+    width: min(440px, calc(100vw - 2 * max(0.5rem, env(safe-area-inset-right)) - 2 * min(30vw, 34vh, 200px) - 92px));
+  }
+  .tut-text { font-size: 0.82rem; line-height: 1.25; }
+  .tut-title, .tut-count { font-size: 0.68rem; }
+  .tut-key { display: none; }
+
+  /* The way home stands out on the screen once the battle is decided. */
+  .battle > .port-key {
+    left: 50%; transform: translateX(-50%); bottom: calc(var(--foot) + 56px);
+    min-height: 40px; padding: 0.3rem 1.4rem; font-size: 0.8rem; animation: none;
+  }
+
+  /* On foot or driving a tank, the stick has the bottom left. */
+  .hud-left { left: var(--edge-l); width: auto; bottom: calc(var(--foot) + 50px); }
+
+  /* Nothing in the log yet: no box for it. */
+  .event-log:not(.big):has(.ev-none) { display: none; }
+
+  /* At a gun: the way off it sits on the keys, clear of the range. */
+  .gun-read { transform: translate(-50%, 50px); }
+  .gun-leave { bottom: calc(var(--foot) + 50px); min-height: 36px; padding: 0.3rem 1rem; }
+
+  /* The cockpit: nothing of the bridge's over a pilot's sky, his speed and
+     height beside the plot, and what he is told at the top, clear of the
+     triggers under his thumbs. */
+  .battle:has(.cockpit:not([hidden])) .hud-stack > :not(.big) { display: none; }
+  body:has(.cockpit:not([hidden])) .fs-toggle { display: none; }
+  .fly-leave { top: max(0.35rem, env(safe-area-inset-top)); min-height: 36px; letter-spacing: 0.1em; }
+  .fly-ident { left: var(--edge-l); top: max(0.35rem, env(safe-area-inset-top)); max-width: 26vw; }
+  .fly-ident-type { font-size: 0.85rem; letter-spacing: 0.06em; }
+  .fly-ident-sub { font-size: 0.56rem; letter-spacing: 0.08em; }
+  .fly-readout {
+    top: max(0.4rem, env(safe-area-inset-top)); transform: none; gap: 0;
+    right: calc(var(--edge-r) + min(28vw, 28vh, 180px) + 0.6rem);
+  }
+  .fly-readout b { min-width: 2.2rem; }
+  .fly-hint {
+    top: calc(max(0.35rem, env(safe-area-inset-top)) + 46px); bottom: auto;
+    width: 30vw; white-space: normal; text-align: center;
+    font-size: 0.7rem; line-height: 1.35; letter-spacing: 0.02em; color: #fff;
+  }
+  .fly-far { bottom: auto; top: 34%; }
+  .cockpit .fly-btn { letter-spacing: 0; padding: 0; }
+  /* Four keys up the edge stop short of the plot over them. */
+  .hud-right.flying .minimap-wrap { width: min(28vw, 28vh, 180px); height: min(28vw, 28vh, 180px); }
+  .fly-actions { gap: 5px; bottom: calc(var(--foot) + 0.4rem); }
+  .fly-actions .fly-btn { width: 46px; height: 46px; }
+  .bomb-sight-hint { top: calc(max(0.35rem, env(safe-area-inset-top)) + 46px); width: 30vw; white-space: normal; text-align: center; letter-spacing: 0.02em; }
+  .cockpit:has(.bomb-sight-hint:not([hidden])) .fly-hint { display: none; }
+  .cockpit .fly-btn.arms { font-size: 0.5rem; }
+  /* Missiles, lock, chaff and the hover hold: a row beside the throttle. Up
+     over it they stood across the plot. */
+  .fly-missiles {
+    flex-direction: row; align-items: center; gap: 0.3rem;
+    right: calc(max(4.2rem, calc(env(safe-area-inset-right) + 3.8rem)) + 100px); bottom: calc(var(--foot) + 0.4rem);
+  }
+  .fly-missiles .fly-btn { width: 46px; height: 46px; font-size: 0.5rem; }
+  .fly-damage { left: 35%; width: min(150px, 16vw); bottom: var(--foot); }
+  /* Only what is hurt is worth a word at this size. */
+  .fly-damage-parts { font-size: 0.6rem; letter-spacing: 0.04em; }
+  .fly-damage-parts span:not(.hurt, .gone, .fire) { display: none; }
+  .cockpit .fly-stores { left: var(--edge-l); top: calc(max(0.35rem, env(safe-area-inset-top)) + 2.4rem); }
+  .cockpit .fly-stores-list { max-height: calc(100dvh - 15rem); }
+  .cockpit:has(.fly-stores:not([hidden])) .fly-round.zoom { top: calc(max(0.35rem, env(safe-area-inset-top)) + 2.4rem); }
+}
+
+/* Battle set-up on a phone: what each row of pictures is for, between the two
+   sides', and the chart behind them quiet enough to read them over. */
+@media (max-height: 500px) and (min-width: 621px) {
+  #screen-custom .force-gap { display: flex; align-items: center; justify-content: center; }
+  #screen-custom .force-gap::after {
+    padding: 0.3rem 0.7rem; background: rgba(8, 16, 24, 0.6); border-radius: 3px;
+    font: 600 0.72rem/1 var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sand-bright);
+    text-shadow: 0 1px 3px #000, 0 0 6px #000; white-space: nowrap;
+  }
+  #screen-custom .force-row:nth-of-type(3) .force-gap::after { content: 'Add ships'; }
+  #screen-custom .turret-row .force-gap::after { content: 'Shore guns'; }
+  #screen-custom .bomber-row .force-gap::after { content: 'Aircraft'; }
+  #screen-custom .bomber-row + .force-row .force-gap::after { content: 'Remove a ship'; }
+  #screen-custom #custom-map-canvas { opacity: 0.45; }
+  #screen-custom .briefing-body { gap: 0.15rem; }
+  #screen-custom .force-row:not(.turret-row, .bomber-row) .sil { height: clamp(24px, 8.5vh, 34px); }
+  #screen-custom .bomber-btn .bomber-art { width: 46px; }
+  #screen-custom .force-row .count { font-size: 0.85rem; margin-top: -0.1rem; line-height: 1.1; }
+  /* Sortie stays where it is, whether or not there is a note beside it. */
+  #screen-custom .briefing-actions { margin-left: auto; }
+}
