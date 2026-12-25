@@ -1356,6 +1356,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ring, too deep below periscope depth). An eye down among the crests: the sea's fan starts
   12 m behind it (`low` in `Ocean.aim`), or there is a gap in the sea before the glass.
 
+- **Aboard any ship, on foot or at her gun, `conned()` is that ship** (25 Dec 2026): her plate and keys, her dive
+  key too. A key pressed while a thumb may be on the stick goes through `onTap` (`client/js/tap.js`), not `click`:
+  Safari makes no click of a second finger. The scope's keys show from the moment it is asked for (`.rising`).
+
 ## Sonar (22 Dec 2026, owner's asking)
 
 - `SONARS` in `shared/ships.js` fits a set to each class that carried one
@@ -1513,6 +1517,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `build/true-beam.mjs <ship>` puts that right **in her hull data** (so the fleet scan's mending is kept) and marks the file:
   run it again, once, on a hull cut afresh; but not on the Lorraine, whose script does the same to her model
   (`build/broaden.mjs`). `turns` in a carrier's `citadel` lets her belt follow a side that turns out.
+- **Yamato, Shikishima, Satsuma** (24 Dec 2026, owner's asking, though donotredo: size only). Bulges 38.9 m across (drawn 40.4;
+  `build/yamato-beam.mjs`, nothing over 3.5 m up moves), screws 5.0 m across (4.3 before), the outer shafts carried out and down to clear
+  them (`build/shaft-out.mjs`). Both are run on her Hull and Skin data and mark it: run them again, shafts first, on a hull cut afresh.
+  The two grown ships were never built, so their hulls are the design's size; what is a real gun on them is its own size: `trueSize`
+  (krissShip.js) for the 25 mm and the Shikishima's 15.5 cm, `slimBarrels` (satsuma.js) for the 100 mm. Arcs in surveyedArcs.js. A test holds all of it.
 - Checked and left: tanks, coast guns, heavies and men are within a few percent; some hulls are 1-3% short. The
   Ticonderoga is a design never built, at her modeller's size.
 
@@ -1620,6 +1629,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Since then "the arsenal lists every weapon aboard..." fails on the Pensacola, whose `datasheet.tertiary` is no list
   (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
 - 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
+- 25 Dec 2026, full suite after the Yamato, Shikishima and Satsuma were put to size: one fails that is not listed above, "a
+  helicopter drops her homing torpedoes by hand..." (passes run by itself).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
