@@ -2967,7 +2967,7 @@ export async function prepare(cfg) {
             if (L < 0.03 || !inY(a) || !inY(b)) continue;
             let best = null, bs = 2;
             for (const q of near(G, p.map((x, c) => Math.min(x, x + d[c]) - TOL), p.map((x, c) => Math.max(x, x + d[c]) + TOL))) {
-              const j = q.join(); if (K.includes(j)) continue;
+              const j = q.join(); if (K.includes(j) || v.used?.includes(j)) continue;
               const s = q.reduce((u, x, c) => u + (x - p[c]) * d[c], 0) / (L * L);
               if (s * L < 0.01 || (1 - s) * L < 0.01) continue;
               if (Math.hypot(...q.map((x, c) => x - p[c] - d[c] * s)) > TOL) continue;
@@ -2982,6 +2982,9 @@ export async function prepare(cfg) {
           // [a, w, o] is done along a-w (the nearest corner was taken); [w, b, o] goes on along w-b.
           const one = [hit.a, w, hit.o], two = [w, hit.b, hit.o];
           one.fresh = [false, false, isOpen((hit.k + 2) % 3)]; two.fresh = [true, isOpen((hit.k + 1) % 3), false];
+          // Never the same corner twice: on an edge a few centimetres long two corners
+          // either side of it could go on taking turns for ever.
+          one.used = two.used = [...(v.used || []), hit.q.join()];
           todo.push(one, two);
         }
       }

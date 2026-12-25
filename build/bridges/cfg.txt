@@ -22,7 +22,7 @@ enterprise o D 6
 essex o D 4.6
 evarts Z 20.6 W 1.9 D 4
 ford o D 6.5
-fuso D 4.2
+fuso o D 4
 furutaka o D 5.5
 g3 D 5.5
 grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
@@ -61,7 +61,7 @@ montana o D 6
 nevada o D 6
 morosini F 11.85 Z 31 o D 3.6
 mutsu Z 36.6 D 4.6
-nagato D 3.4
+nagato o D 4
 nakhimov o D 6
 nimitz o D 6 W 4.2
 northcarolina o D 6
@@ -107,7 +107,7 @@ z57 o D 4
 frithjof F 12.4 Z 36.2 o D 5
 hood F 18.1 Z 38.95 o D 5.5
 aki D 3
-musashi D 3
+musashi o D 4
 yamato D 3.6
 satsuma D 4
 fubuki D 3.4

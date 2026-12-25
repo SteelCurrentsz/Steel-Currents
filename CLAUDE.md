@@ -407,6 +407,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   turn round the sight's point by herself (`steerAim`); the drag goes to the
   sight, and the cockpit's other controls are hidden (`.cockpit.gs-on`).
 
+## Where a battle may be fought (25 Dec 2026, owner's asking: any or all of the four pins on land)
+
+- `DeployMap.checkPins` (client/js/deploy.js) raises the battlefield the box makes and asks `hasSeaRoom` (shared/world.js):
+  one place, `SHIP_ROOM` (375 m) off every shore, where any ship in the game floats. No other rule on the pins. A box without it goes red and
+  is not handed to the briefing (the last good one stands).
+- `mainWater(world)` is the one body of water both fleets form up on (`spawnPoint`, `LayoutMap.float`, by `nearestSea` when the line is
+  miles inland), never one either side of an isthmus or on top of each other. **A longer or deeper hull may need a bigger `SHIP_ROOM`** (a test).
+- The Caspian is the one inland water in the world's data; no other lake is in it, so those are refused.
+
 ## Docking (23 Dec 2026, owner's asking: she sails to the dock and stops, never glides and clicks in)
 
 - `stepDock` (sim.js) steams her in on her own screws and rudder along a track
@@ -1630,6 +1639,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
 - 25 Dec 2026, full suite after the Yamato, Shikishima and Satsuma were put to size: one fails that is not listed above, "a
   helicopter drops her homing torpedoes by hand..." (passes run by itself).
+- 25 Dec 2026, full suite after the pins on land: five fail that are not listed above, all the same without that work:
+  "a gun shoots between its own stops...", "a heavy's turrets fire at the fighters...", "a fighter cannot reach a formation...",
+  "every aeroplane goes up and down her own ship's lift..." (the Enterprise's Dauntless, 1.85 m over the edge of her lift), and
+  "a squadron always comes back..." (by which checks ran before it).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -2748,7 +2761,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie and the Béarn are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso and the Musashi are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2788,6 +2801,13 @@ The Béarn (`bearn.py`) is measured off the photograph of her at Le Havre in Jul
 sizes; her flight deck is level amidships and slopes 4.5 degrees down to each end (`FDY(z)`, and `carrier.profile` in
 `prepare-bearn-hull.mjs`: keep the two the same). Her side is carried up over her upper deck by `W(z)`, and her island stands out
 to starboard on the chamber `cham(f, y)`. She carries eight 155 mm, as she did; the model she had before had six.
+The Nagato (`nagato.py`, her guns and gear in `ijn.py`) is measured off the US Navy's plate of her class: her shell stops at the
+ledge over her bulge (`Broken`), her two rows of casemates stand inboard of it along `W1` and `W2`, one bay to a gun, and the decks
+over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her tower is a `flat()`. What is told of the old model
+of her elsewhere in this file is history.
+The Fuso (`fuso.py`) is built the same way, with one row of casemates.
+The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with

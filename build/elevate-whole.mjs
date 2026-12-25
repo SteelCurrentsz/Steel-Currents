@@ -935,7 +935,6 @@ export const SHIPS = {
   kirov: { sec: { turn: { '-1': -11.5, 1: 5.4 }, bad: [-1, 1] } },
   yukikaze2: { aa3: { skip: true } },
   // casemates 4 and 13: barrels drawn 25 deg off and read from the breech
-  nagato: { sec: { turn: { 4: -25, 13: 25 }, bad: [4, 13] } },
   // `bad`: mountings whose own reading took a rail for barrels
 };
 

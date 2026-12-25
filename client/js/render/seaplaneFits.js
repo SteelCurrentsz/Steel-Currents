@@ -172,12 +172,10 @@ export const SEAPLANE_FITS = {
   // its after end, stowed pointing forward and trained out to starboard.
   // The model's girder and its cradles are bare; build/prepare-kongo-hull.mjs
   // leaves them off her, and one is drawn here, a Jake on the car.
-  // The Fuso's on her starboard quarter: the turntable at its fore end
-  // abreast No.6, the girder stowed pointing aft and a little inboard, as the
-  // model's lay, and trained out over her starboard quarter. The model's
-  // girder is taken off her at build time (prepare-fuso-hull.mjs).
+  // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
+  // edge pointing ahead and trained out over her starboard side.
   fuso: {
-    deep: 0.6, aero: 'jake', at: [-7.15, 5.55, -73.0], base: 2.913, sgn: 1, back: -1.5, front: 16, out: 0.9,
+    deep: 0.55, aero: 'jake', at: [-4.4, 6.10, -90.0], base: -0.27, back: -6.5, front: 9.5, a: -1, out: -1.45,
   },
   kongo: {
     deep: 0.72, aero: 'jake', at: [0, 7.7, -54.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
@@ -326,8 +324,9 @@ export const SEAPLANE_FITS = {
   owari: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },
   // Athwart her on the after deckhouse, thrown off to starboard.
   mutsu: { deep: 0.979, aero: 'jake', at: [1.53, 11.83, -35.48], base: -PI / 2, sgn: -1, back: -6.9, front: 12.7, a: -3 },
-  // On her centreline between her mainmast and No.3.
-  nagato: { deep: 0.97, aero: 'jake', at: [0, 8.23, -34.5], base: 0, out: 1.45, back: -5.2, front: 8, a: 1.2 },
+  // Hers to port between her after tower and No.3, on its column (build/ships/nagato.py), stowed
+  // pointing ahead and trained out over her port beam.
+  nagato: { deep: 0.55, aero: 'jake', at: [5.5, 9.90, -32.4], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
   // On the turntable on her hangar's roof (build/ships/scharnhorst.py).
   scharnhorst: { deep: 0.55, aero: 'arado', at: [0, 15.25, -28.5], base: 0, out: 1.45, back: -7.0, front: 7.4, a: 0.5 },
   frithjof: { deep: 0.72, aero: 'arado', at: [0, 15.8, -29.3], base: 0, out: 1.45, back: -6.5, front: 7.2, a: 0.5 },
@@ -349,8 +348,11 @@ export const SEAPLANE_FITS = {
   maya: { deep: 0.633, aero: 'jake', pair: true, at: [9.9, 8.5, -24.6], base: 0, out: 1.2, back: -8.4, front: 11.6, a: -4 },
   // On her sponsons either side forward of her flight deck, a Suisei on each.
   hyuga: { deep: 1, aero: 'suisei', pair: true, at: [13.2, 11.4, -32], base: 0, out: 1.0, back: -8.8, front: 16.4, a: -1 },
-  // On her quarters, lying along her deck edge and pointing aft.
-  musashi: { deep: 0.93, aero: 'jake', pair: true, astern: true, at: [10.1, 10.1, -110.6], base: -2.918, out: 0.8, back: -6.6, front: 12.2, a: -2 },
+  // Hers on their columns at either edge of her aircraft deck (build/ships/musashi.py),
+  // stowed along the edge and pointing aft.
+  musashi: {
+    deep: 0.93, aero: 'jake', pair: true, astern: true, at: [10.6, 11, -106.4], base: -2.96, out: 0.8, back: -6.6, front: 12.2, a: -2,
+  },
   // The Yamato's the same (donotredo: her model is as it was; only the
   // catapult is worked, as the Shikishima's and the Satsuma's are).
   yamato: { deep: 0.91, aero: 'jake', pair: true, at: [10.35, 11.45, -114.5], base: 0.08, out: 0.9, back: -8.1, front: 11.3, a: -4 },

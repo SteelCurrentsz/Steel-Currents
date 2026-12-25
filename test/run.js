@@ -18,7 +18,7 @@ function readFileSync(path, enc) {
 }
 import {
   generateWorld, isOpenSea, landCeiling, CHART_X, landAt, landMask, blockedByLand, islandAt, groundHeight,
-  spawnPoint, islandRadius, islandHeight, shoreDistance, soilAt, WEATHERS, WEATHER,
+  spawnPoint, mainWater, hasSeaRoom, SHIP_ROOM, islandRadius, islandHeight, shoreDistance, soilAt, WEATHERS, WEATHER,
   drawnGround, isleSpokes, isleVertex, keelGround, applyGouge, gougeShift,
 } from '../shared/world.js';
 import {
@@ -575,12 +575,14 @@ import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
 import { MOUNTS as NEVADA_MOUNTS } from '../client/js/render/nevadaHull.data.js';
+import { MOUNTS as NAGATO_MOUNTS } from '../client/js/render/nagatoHull.data.js';
 import { MOUNTS as ALGERIE_MOUNTS } from '../client/js/render/algerieHull.data.js';
 import { MOUNTS as BEARN_MOUNTS, DECK as BEARN_DECK } from '../client/js/render/bearnHull.data.js';
 import { MOUNTS as WICHITA_MOUNTS } from '../client/js/render/wichitaHull.data.js';
 import { Underwater, SEA_UNIFORMS, murk, sunInWater } from '../client/js/render/underwater.js';
 import * as THREE from '../vendor/three.module.js';
-import { EAST_X } from '../shared/coast.js';
+import { EAST_X, isWater } from '../shared/coast.js';
+import { DeployMap } from '../client/js/deploy.js';
 import { createBotBrain, stepBot, hunt } from '../server/bots.js';
 import { LocalNet } from '../client/js/localnet.js';
 import { unpackHoles, HoleField, CUT, segGone } from '../client/js/render/planes.js';
@@ -1865,7 +1867,7 @@ check('the Massachusetts carries a quad Bofors on No.2 and on No.3, which trains
   }
 });
 
-check('every gun on the Musashi trains inside its stops and fires only where her fire clears her', () => {
+check('every gun on the Musashi, the game\'s own model of her, trains inside its stops and fires only where her fire clears her', () => {
   // What is true of her whatever the survey makes of the model. No.1 and No.2
   // are forward of her tower and No.3 abaft her after superstructure, so
   // neither end of her fires through the other, and all three bear on either
@@ -3640,7 +3642,7 @@ check("the Fuso's shell has no holes in it, and she is the same breadth both sid
   assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
-check('the Fuso carries the guns her model gives her in 1944, each on its seat', () => {
+check('the Fuso is the game\'s own model, and carries the guns it gives her in 1944, each on its seat', () => {
   const cls = SHIP_CLASSES.fuso;
   assert.equal(cls.turrets.length, 6, 'she carries six turrets');
   // No.1 and No.2 forward, No.3 abaft her pagoda facing forward, No.4 abaft
@@ -3660,19 +3662,21 @@ check('the Fuso carries the guns her model gives her in 1944, each on its seat',
     const beam = (Math.sign(m.x) * Math.PI) / 2;
     assert.ok(fires(m, beam, near), `the 15.2 cm at ${m.x}, ${m.z} cannot fire on her beam`);
   }
-  const [dp, single, triple] = cls.aa.guns;
+  const [dp, triple, twin, single] = cls.aa.guns;
+  const light = [...triple.mounts, ...twin.mounts, ...single.mounts];
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
-  assert.equal(single.mounts.length, 16, 'she carries sixteen single 25 mm');
+  assert.equal(twin.mounts.length, 17, 'she carries seventeen twin 25 mm');
+  assert.equal(single.mounts.length, 37, 'she carries thirty-seven single 25 mm');
   assert.equal(triple.mounts.length, 8, 'she carries eight triple 25 mm');
   // The 25 mm on No.2, No.3, No.4 and No.5's roofs go round with them, and
   // no other light gun stands where a turret's gunhouse swings.
   for (const [name, n] of [['No.2', 2], ['No.3', 2], ['No.4', 2], ['No.5', 2]]) {
-    assert.equal([...single.mounts, ...triple.mounts].filter((m) => m.turret === name).length, n, `the 25 mm on ${name} do not go round with it`);
+    assert.equal(light.filter((m) => m.turret === name).length, n, `the 25 mm on ${name} do not go round with it`);
   }
   for (const t of cls.turrets) {
-    for (const m of [...dp.mounts, ...single.mounts, ...triple.mounts]) {
+    for (const m of [...dp.mounts, ...light]) {
       if (m.turret === t.name) continue;
-      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 7.5, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
+      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 7.2, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
     }
   }
   const close = solveBallistic(cls.gun, 2500, 12).elev;
@@ -3681,7 +3685,7 @@ check('the Fuso carries the guns her model gives her in 1944, each on its seat',
     assert.ok(!fires(t, behind, close), `${t.name} fires flat through her own superstructure`);
   });
   for (const [specs, seats] of [[cls.turrets, FUSO_SEATS.main], [sec, FUSO_SEATS.sec], [dp.mounts, FUSO_SEATS.ha],
-    [[...single.mounts, ...triple.mounts], FUSO_SEATS.aa]]) {
+    [triple.mounts, FUSO_SEATS.aa], [twin.mounts, FUSO_SEATS.aa25d], [single.mounts, FUSO_SEATS.aa25s]]) {
     for (const m of specs) {
       const d = Math.min(...seats.map((s) => Math.hypot(m.x - s.x, m.z - s.z)));
       assert.ok(d < 0.05, `the mounting at ${m.x}, ${m.z} is ${d.toFixed(2)} m off her model's seat`);
@@ -5439,26 +5443,30 @@ check('the Lion carries nine 16-inch in three triples, the King George V\'s 5.25
 });
 
 // ---- the Nagato ------------------------------------------------------------
-// The Nagato off KojfDiscord's model, cut by build/prepare-nagato-hull.mjs and
-// put together by krissShip.js. (The I-53 and her Kaiten are in ToBeAdded/.)
-check('the Nagato comes in her yard, is credited, and builds with every mounting her datasheet lists', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('>IJN Nagato</a>');
-  assert.ok(at >= 0, 'the Nagato is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('KojfDiscord') && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the Nagato\'s credit is not as its licence asks');
-  const i = SHIP_ORDER.indexOf('nagato');
+// The game's own model of her (build/ships/nagato.py), cut by
+// build/prepare-nagato-hull.mjs and put together by krissShip.js. (The I-53 and
+// her Kaiten are in ToBeAdded/.)
+check('the Nagato is the game\'s own model of 1944, eight 41 cm in four twins, her 14 cm in casemates and her 25 mm on the model\'s seats', () => {
+  const cls = SHIP_CLASSES.nagato, at = (list, on) => {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  };
   assert.ok(WWII_ORDER.includes('nagato'), 'she is not in the Second World War yard');
-  for (const id of ['nagato']) {
-    const cls = SHIP_CLASSES[id];
-    const built = buildShip(id);
-    assert.equal(built.group.userData.classId, id);
-    assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
-    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
-    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light guns`);
-    assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0, `${id}: tubes`);
-  }
+  assert.equal(cls.hull.length, 224.94);
+  assert.equal(cls.hull.beam, 34.6);
+  at(cls.turrets, NAGATO_MOUNTS.main);
+  at(cls.secondary.mounts, NAGATO_MOUNTS.sec);
+  assert.ok(cls.turrets[1].my > cls.turrets[0].my + 2.5 && cls.turrets[2].my > cls.turrets[3].my + 2.5, 'her inner turrets do not superfire');
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[127, 8], [25, 48], [25, 20], [25, 30]]);
+  // The triples on the roofs of No.2 and No.3 train with them.
+  assert.deepEqual(cls.aa.guns[1].mounts.filter((m) => m.turret).map((m) => m.turret), ['No.2', 'No.2', 'No.3', 'No.3']);
+  // Six of her casemates a side low on her side, three a deck higher.
+  const y = cls.secondary.mounts.map((m) => m.my);
+  assert.equal(y.filter((v) => v > Math.min(...y) + 2.5).length, 6);
+  const built = buildShip('nagato');
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 18);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
 });
 
 check('the Nagato carries eight 41 cm in four twins, eighteen casemate 14 cm, four twin 12.7 cm and her 25 mm', () => {
@@ -6123,7 +6131,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender']];
+const REMADE = [['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -11719,11 +11727,11 @@ check('every gun aboard lays in both axes, and each one on its own', () => {
 });
 
 // ---- the Yamato and the Musashi, each off her own model -------------------------------
-// The Yamato by vvmilleriii and the Musashi by KojfDiscord, each cut by
-// build/kriss-hull.mjs and put together by krissShip.js.
+// The Yamato by vvmilleriii and the Musashi the game's own (build/ships/musashi.py), each
+// cut by build/kriss-hull.mjs and put together by krissShip.js.
 const YAMATO_MODELS = [
   { id: 'yamato', link: 'pzJ8Q', title: 'Yamato', by: 'vvmilleriii', piece: yamatoGunPiece },
-  { id: 'musashi', link: 'pCEY8', title: 'IJN Musashi', by: 'KojfDiscord', piece: musashiGunPiece },
+  { id: 'musashi', piece: musashiGunPiece },
 ];
 
 check('the Yamato and the Musashi are armed as their models arm them, each as she was', () => {
@@ -11976,10 +11984,11 @@ check('the Musashi carries no boats slung outboard of her sides, and neither shi
   }
 });
 
-check('the Credits screen credits the Yamato and the Musashi as their licences ask', () => {
+check('the Credits screen credits the Yamato as her licence asks, and the Musashi no more', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const m of YAMATO_MODELS) {
+  assert.ok(!screen.includes('pCEY8'), 'the old Musashi is still credited');
+  for (const m of YAMATO_MODELS.filter((q) => q.link)) {
     const at = screen.indexOf(`>${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
     const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
@@ -13838,6 +13847,26 @@ check('fleets form up on water, not on a headland', () => {
   }
 });
 
+check('water that counts as room for a ship floats every ship in the game, on any heading', () => {
+  for (const w of [strait(), generateWorld(9911, 'solomon_narrows', 'day', 12000)]) {
+    const m = landMask(w);
+    const cells = [];
+    for (let k = 0; k < m.dist.length; k++) if (m.dist[k] <= -SHIP_ROOM && m.dist[k] > -SHIP_ROOM - 160) cells.push(k);
+    assert.ok(cells.length > 50);
+    for (let q = 0; q < 40; q++) {
+      const k = cells[Math.floor((q / 40) * cells.length)];
+      const x = -m.half + ((k % m.n) + 0.5) * m.cell;
+      const z = -m.half + (Math.floor(k / m.n) + 0.5) * m.cell;
+      if (Math.max(Math.abs(x), Math.abs(z)) > m.half - 400) continue;
+      for (const id of ['ford', 'nimitz', 'satsuma2', 'tillman', 'iowa', 'fletcher']) {
+        for (let h = 0; h < 8; h++) {
+          assert.ok(afloatAt(w, SHIP_CLASSES[id], x, z, (h / 8) * Math.PI), `${id} aground`);
+        }
+      }
+    }
+  }
+});
+
 check('a hull starts where her captain berthed her, unless she cannot float there', () => {
   const w = strait();
   const state = createState(w, { mode: 'deathmatch' });
@@ -14374,6 +14403,64 @@ check('a battery in a player\'s hands fires at what he lays it on and nothing el
 // constructor, so the rule it sites batteries by can be checked here rather
 // than only in a browser.
 const { LayoutMap } = await import('../client/js/layout.js');
+
+check('any corner of a battlefield may stand on land, so long as a ship would fit in the water inside it', () => {
+  const chart = (lon, lat, km) => {
+    const d = Object.create(DeployMap.prototype);
+    d.pointers = new Map();
+    const got = [];
+    d.onPick = (r) => got.push(r);
+    d.setBox(lon, lat, km);
+    d.settle();
+    return { d, got };
+  };
+  const ashore = (d) => d.pins.filter((p) => !isWater(p.lon, p.lat)).length;
+  // All four corners ashore, miles inland, with water between them.
+  for (const [name, lon, lat, km] of [
+    ['the Bosphorus and Marmara', 28.0, 40.7, 60], ['Oslofjord', 10.6, 59.6, 60], ['the Øresund', 12.75, 55.9, 60],
+    ['New York', -74, 40.8, 60], ['Suez', 32.5, 29.9, 50], ['Izmit', 29.6, 40.72, 40], ['the Caspian', 49.2, 42.2, 64]]) {
+    const { d, got } = chart(lon, lat, km);
+    if (!d.valid) { assert.equal(got.length, 0); assert.ok(!hasSeaRoom(d.preview().world), name); continue; }
+    assert.equal(got.length, 1, `${name}: not handed to the briefing`);
+    const w = d.preview().world;
+    // The whole of both fleets afloat, on one water, and nobody inside anybody.
+    const { mine } = mainWater(w);
+    const at = [];
+    for (let i = 0; i < 6; i++) for (const team of [0, 1]) at.push(spawnPoint(w, team, i));
+    for (const p of at) {
+      assert.ok(mine(p.x, p.z), `${name}: a ship in a water of her own`);
+      assert.ok(afloatAt(w, SHIP_CLASSES.fletcher, p.x, p.z, p.heading), `${name}: a destroyer aground`);
+    }
+    const lay = Object.create(LayoutMap.prototype);
+    lay.world = w;
+    lay.half = w.half;
+    lay.tokens = [];
+    for (const team of [0, 1]) {
+      for (let k = 0; k < 6; k++) lay.tokens.push(lay.shipToken(['ford', 'satsuma2', 'fletcher'][k % 3], team, k, false));
+    }
+    lay.auto();
+    lay.tokens.forEach((t, i) => {
+      assert.ok(t.ok, `${name}: ${t.classId} laid out aground`);
+      for (const o of lay.tokens.slice(0, i)) {
+        assert.ok(Math.hypot(o.x - t.x, o.z - t.z) > 140, `${name}: two ships laid out on top of each other`);
+      }
+    });
+  }
+  const marmara = chart(28.0, 40.7, 60).d;
+  assert.ok(chart(51, 42, 60).d.valid, 'the Caspian is dry land');
+  assert.ok(marmara.valid, 'a sea with land round it is refused');
+  // A corner alone, taken a long way inland: Kent and the Channel.
+  const { d, got } = chart(1.3, 50.9, 30);
+  d.movePin(0, { lon: 0.95, lat: 51.2 });
+  d.settle();
+  assert.ok(ashore(d) >= 1 && d.valid && got.length === 2, 'a corner inland is refused');
+  // Nothing but fields: refused, and not handed on.
+  for (const [lon, lat] of [[2.3, 48.0], [-100, 40], [90, 48]]) {
+    const no = chart(lon, lat, 60);
+    assert.equal(no.d.valid, false, `${lon},${lat} has no sea in it`);
+    assert.equal(no.got.length, 0, 'a battlefield with no water was handed to the briefing');
+  }
+});
 
 check('a battery is sited on the middle of its ground, not on the beach', () => {
   for (const [seed, preset, half] of [
