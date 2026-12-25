@@ -212,8 +212,9 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
   // description puts it (`hangar.top`).
   const HANGAR_TOP = H.top ?? FD - 2.6;
   // `hangar.under`: how high her bulkheads and frames go, where the deck outside her hangar
-  // lies lower than its floor and they would come up through it (her fantail, her forecastle).
-  const INSIDE_TOP = H.under ?? HANGAR;
+  // lies lower than its floor and they would come up through it (her fantail, her forecastle);
+  // a function of the place along her where that is so only past its ends (the Akagi's).
+  const insideTop = typeof H.under === 'function' ? H.under : () => H.under ?? HANGAR;
   const HANGAR_Z = H.z;
   const HANGAR_HW = H.hw;
   function planAt(side, z) {
@@ -902,7 +903,7 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
       const d = Math.max(0, ...inset.filter(([a, b]) => z >= a && z <= b).map(([, , m]) => m));
       return Math.max(0, shellAt(t, y) - d);
     } : shellAt;
-    buildInterior(g, { loa: LOA, shellAt: insideShell, keelY: (t) => keelY(t) + 0.15, sheer: () => INSIDE_TOP, zAt, hollow: true });
+    buildInterior(g, { loa: LOA, shellAt: insideShell, keelY: (t) => keelY(t) + 0.15, sheer: (t) => insideTop(zAt(t)), zAt, hollow: true });
     const lifts = elevators(g);
     const plane = deckAircraft(g);
     mergeStatic(g, bySection(LOA));
