@@ -32688,7 +32688,8 @@ check('every aeroplane goes up and down her own ship\'s lift clear of its edges,
             if (l.edge || down < 0.3 || Math.abs(p.position.y - l.group.position.y) > 0.1 || Math.abs(p.position.z - s.z) > 8) continue;
             seen++;
             eachCorner(p, (v) => {
-              const x = Math.abs(v.x), z = Math.abs(v.z - s.z);
+              // About the lift's own middle: the Enterprise's and the Ranger's stand to starboard of hers.
+              const x = Math.abs(v.x - l.group.position.x), z = Math.abs(v.z - s.z);
               gap = Math.min(gap, s.hw - x, s.hd - z, (s.hw + s.hd - (s.ch || 0) - x - z) / Math.SQRT2);
               if (l.drop - down < 0.05) high = Math.min(high, l.top - v.y);
             });
