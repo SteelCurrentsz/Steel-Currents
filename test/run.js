@@ -4117,8 +4117,6 @@ check('the HMS Leviathan is commissioned after the USS Ticonderoga, armed as the
   for (const [kind, list] of Object.entries(LEVIATHAN_SEATS)) {
     for (const st of list) {
       const top = leviathanSurfaceY(st.x, st.z);
-      // Her tubes stand in bays under her upper deck: what they stand on is
-      // the floor of the bay, under them.
       const deck = top > st.y + 3 || kind === 'tubes' ? under(st.x, st.y, st.z) : top;
       assert.ok(Math.abs(deck - st.y) < 1.5 || deck < st.y + 0.05,
         `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up over a deck at ${deck}`);
@@ -4140,10 +4138,6 @@ check("the Leviathan's shell has no holes in it", () => {
       const w = leviathanShellAt(t, y);
       if (w < 0.35) continue;
       if (leviathanZAt(t) < -70 && y < -3) continue;
-      // Her propeller guards, the model's bars out over her screws at her
-      // waterline: her lines are measured out to them, a metre and a half
-      // outboard of the plating a ray meets there.
-      if (leviathanZAt(t) < -76 && leviathanZAt(t) > -86 && y < 2) continue;
       tested++;
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, leviathanZAt(t)), new THREE.Vector3(-side, 0, 0));
@@ -4154,17 +4148,6 @@ check("the Leviathan's shell has no holes in it", () => {
   }
   assert.ok(tested > 1200, `only ${tested} stations of plating were tested`);
   assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-});
-
-check('the Credits screen credits the model the Leviathan is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('British Super Heavy Cruiser Leviathan</a>');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/pwCxw') && credit.includes('全斗焕')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
-    'the credit is not as its licence asks');
 });
 
 check('the USS Brooklyn is commissioned after the USS Cleveland, armed as she was in 1945', () => {
@@ -6139,7 +6122,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender']];
+const REMADE = [['leviathan', 'HMS-Leviathan-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

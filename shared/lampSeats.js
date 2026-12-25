@@ -75,7 +75,7 @@ export const LAMP_SEATS = {
   kurfurst: [['sl_ger150',6.7,19.82,2.1,1,'Forward funnel, forward, port'],['sl_ger150',-6.7,19.82,2.1,-1,'Forward funnel, forward, starboard'],['sl_ger150',6.7,19.82,-4.8,1,'Forward funnel, after, port'],['sl_ger150',-6.7,19.82,-4.8,-1,'Forward funnel, after, starboard'],['sl_ger150',6.7,20.02,-24.6,1,'After funnel, port'],['sl_ger150',-6.7,20.02,-24.6,-1,'After funnel, starboard']],
   kuznetsov: [['sl_modern',-21.0,27.8,-1.0,-1,'Island, after'],['sl_modern',-30.5,27.8,-1.0,-1,'Island, after']],
   lcm: [],
-  leviathan: [['sl_modern',6.27,21.73,27.82,1,'Bridge, port'],['sl_modern',-6.17,21.73,27.82,-1,'Bridge, starboard'],['sl_modern',8.52,14.05,16.88,1,'Amidships, port'],['sl_modern',-8.57,14.05,16.88,-1,'Amidships, starboard']],
+  leviathan: [['sl_gb44',5.35,17.25,14.1,1,'Bridge tower, port'],['sl_gb44',-5.35,17.25,14.1,-1,'Bridge tower, starboard']],
   lexington: [['sl_us36',-16.62,37.14,32.42,-1,'Island, after'],['sl_us36',-15.87,33.44,39.92,-1,'Island, forward']],
   liberty: [['sl_us24',4.57,10.61,-1.99,1,'Bridge, port'],['sl_us24',-4.57,10.6,-1.99,-1,'Bridge, starboard'],['sl_us24',-0.07,16.97,-34.54,0,'After platform']],
   lion: [['sl_gb44',2.5,18.37,-5.6,1,'Fore funnel, port'],['sl_gb44',-2.5,18.37,-5.6,-1,'Fore funnel, starboard'],['sl_gb44',3.15,18.97,-25.85,1,'After funnel, port'],['sl_gb44',-3.15,18.97,-25.85,-1,'After funnel, starboard']],

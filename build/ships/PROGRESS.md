@@ -53,6 +53,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Lion (25 Dec 2026)
 - [x] G3 (25 Dec 2026)
 - [x] N3 (25 Dec 2026)
+- [x] Leviathan (25 Dec 2026)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
@@ -74,12 +75,11 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Tone
 - [ ] Trento
 
-## To do: World of Warships (10 left of 23)
+## To do: World of Warships (9 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
 - [ ] Cesare Borgia
-- [ ] Leviathan
 - [ ] Mogami
 - [ ] Morosini
 - [ ] San Martín

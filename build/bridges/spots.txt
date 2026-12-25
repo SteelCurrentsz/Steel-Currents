@@ -17,7 +17,7 @@ agincourt 19.2 42 o
 warspite 23.0 28.3 o
 revenge 22.5 18.8 o
 ironduke 21.8 22.5 o
-leviathan 20.4 36.7 c
+leviathan 20.0 34.4 o
 county 16.3 40.2 o
 fiji 18.4 36.0 o
 ajax 13.7 37.3 o

@@ -69,6 +69,8 @@ const GUNS = {
   tt3b: { as: 'tubes', tubes: 3, tris: 13000 },
   bl16l: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16x: { as: 'main', guns: 3, tris: 20000, barrelTris: 6500 },
   bl18: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl18x: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
+  bl8q: { as: 'main', guns: 4, tris: 17000, barrelTris: 5200 }, qf6dp: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 },
+  qf3e: { as: 'dp', guns: 1, tris: 4500, barrelTris: 1300 }, tt4b: { as: 'tubes', tubes: 4, tris: 17000 },
   bl15v: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 }, bof6: { as: 'aa2', guns: 6, tris: 9000, barrelTris: 11000 },
   staag: { as: 'aa3', guns: 2, tris: 7000, barrelTris: 5000 }, bof1: { as: 'aa1', guns: 1, tris: 4500, barrelTris: 2500 },
   bl16: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16t: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
