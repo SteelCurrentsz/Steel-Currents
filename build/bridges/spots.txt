@@ -14,7 +14,7 @@ renown 20.8 37.2 c
 repulse 22.3 27.6 c
 kgv 22.4 27.2 c
 agincourt 19.2 42 o
-warspite 22.2 31.2 c
+warspite 23.0 28.3 o
 revenge 22.5 18.8 o
 ironduke 21.8 22.5 o
 leviathan 20.4 36.7 c
@@ -73,7 +73,7 @@ agano 14.8 26.5 c
 kitakami 12.7 49 c
 tenryu 11.9 46.5 o
 yubari 11.7 23 c
-akizuki 11.2 26.6 c
+akizuki 10.1 26.7 c
 shimakaze 9.8 29.8 c
 yugumo 9.3 29.6 c
 yukikaze 9.35 32.5 c

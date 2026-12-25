@@ -21,7 +21,6 @@
 {"hull":"wichitaHull","kind":"sec","of":[0],"n":1,"L":[2,4],"up":[1.4,2.3],"back":4.5,"drop":1.8,"trunnion":0.3,"body":[[-2,-0.1,-3,2,3.3,2]],"az":[-60,240]},
 {"hull":"chapayevHull","kind":"sec","n":2,"L":[3,3.6],"up":[1.8,2.1],"az":[140,220],"back":4.7,"drop":1.95,"trunnion":0.3,"low":-0.5,"split":true,"body":[[-2.7,-0.6,-4.8,2.7,4.2,3.0]]},
 {"hull":"oyodoHull","kind":"sec","n":2,"L":[4,6],"up":[1.8,2.2],"az":[-180,360],"back":6.0,"drop":1.98,"trunnion":0.5,"low":-0.5,"split":true,"body":[[-3.4,-0.75,-3.4,3.4,4,3.4]]},
-{"hull":"warspiteHull","kind":"sec","of":[6,7],"n":1,"L":[1.4,2.6],"up":[1.2,1.35],"fat":[0.05,0.2],"back":4.9,"drop":1.05,"trunnion":0.4,"low":-0.3,"body":[[-1.3,-0.3,-1.3,1.3,2.3,1.3]]},
 {"hull":"neworleansHull","kind":"sec","of":[0,1],"n":1,"L":[1.5,3.5],"up":[3.3,3.8],"back":3.06,"drop":1.45,"trunnion":0.0,"low":-0.2,"body":[[-1.8,-0.3,-2,1.8,3,1.5]]},
 {"hull":"doriaHull","kind":"dp","of":[8],"n":1,"L":[2,4],"up":[1.6,2],"az":[-20,20],"back":3.1,"drop":1.75,"trunnion":0.4,"low":-0.3,"split":true,"body":[[-2.6,-0.65,-2.7,2.6,2.8,2.6]]},
 {"hull":"yubariHull","kind":"sec","of":[0],"n":1,"L":[1.4,4.5],"up":[1.7,1.95],"az":[-20,20],"back":4.8,"drop":1.8,"trunnion":0.3,"low":-0.1,"body":[[-2.3,-0.2,-3.3,2.3,3.4,1.95]],"split":true},

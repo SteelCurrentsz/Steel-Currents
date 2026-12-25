@@ -1677,12 +1677,12 @@ The owner asked for every ship off a Sketchfab model to be remade off that
 model, in the Satsuma's textures, free of War Thunder / World of Warships
 traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
-Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
+Fletcher, Tone, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
-Richelieu, Lorraine, Surcouf, Warspite, Revenge, Vanguard, Lion,
+Richelieu, Lorraine, Surcouf, Revenge, Vanguard, Lion,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
@@ -2581,7 +2581,7 @@ The recipe, per ship:
   Fourteen ships' banks fired from their breeches until they were turned.
   A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
 - Barrel counts follow the model. Guns borrowed where the model draws none:
-  Vanguard (Dido 5.25-inch), Warspite (Hood 4-inch), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
+  Vanguard (Dido 5.25-inch), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
   (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
   rafts, the Kitakami's telescopes) were given back to the hull.
 - Railings, nets and gratings a model paints on see-through strips were built
@@ -2760,7 +2760,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi and the Yukikaze are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze and the Akizuki are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2867,6 +2867,11 @@ of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and wh
 (`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
 `P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
 `tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
+
+The Warspite (`build/ships/warspite.py`, `render/warspite.js`) is as in 1943, off ONI 201 and a 1:350 kit's plans of her. No body plan
+of her turned up, so `warspite_lines.py` opens out the Iron Duke's sections to her size and lays her bulge over them: change
+`ironduke_lines.py` and rebuild both. `S` is her shelter deck, `BD1` the deck round her hangar, `PF` her fore pom-poms' platforms, `BK` her
+boat deck, `HP`, `AB` and `CP` her bridge's platforms, `AD` the roof of her after house. Every gun of hers is another ship's kind.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 

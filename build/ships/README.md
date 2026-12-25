@@ -31,6 +31,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `fuso_lines.py`, `fuso.py` | The Fusō as she was in 1944: off the US Navy's recognition plate of her class (ONI 41-42), its intelligence drawing of 1938 and her published sizes, her photographs of 1933 and 1938 looked at for shapes. In metres; her sections are filled out to her displacement |
 | `musashi_lines.py`, `musashi.py` | The Musashi as she joined the fleet in 1942: her plans were burnt, so what stands where is worked out from two photographs of the Yamato on trials in October 1941, the slant of each allowed for, with her own photographs of 1942 and the class's published sizes. In metres |
 | `yukikaze_lines.py`, `yukikaze.py` | The Yukikaze as she came through 1945, off the US Army's photographs of her at her berth in 1947 and the navy's of her sister Shiranui in dry dock in 1942. Her data file is `yukikaze2Hull.data.js`: `yukikazeHull.*` is an older sculpt whose twin the Satsuma carries. |
+| `akizuki_lines.py`, `akizuki.py` | The Akizuki as she was fitted out by the autumn of 1944, off the US Navy's 1943 plate of her class and photographs of her sisters Harutsuki and Hanazuki in 1945 and 1947. |
 | `northcarolina_lines.py`, `northcarolina.py` | USS North Carolina as she was in September 1944: off the Navy's outboard profile of her class, a plan of her in 1942 and the yard's photographs; her sections are worked out from the Montana's, between her own keel, belt and deck |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |
@@ -375,3 +376,16 @@ rudder. *Worked out*: the fittings of her walls, and the depth of her houses whe
 
 Her triple 4-inch (`tri4`), her high-angle 4-inch (`ha4`) and her half-inch Vickers (`vick05`) are new, and the navy's other
 ships can carry them. Her searchlights are the game's own, on her after funnel's platform and her mainmast's.
+
+## HMS Warspite
+
+As she was in 1943, six years after she was rebuilt: eight 15-inch in four twins, eight 6-inch in the ports of her battery,
+four twin 4-inch, four eight-barrelled pom-poms, twenty-five Oerlikons.
+
+*Measured* off the Office of Naval Intelligence's side view and plan of her (ONI 201, to scale) and the side view, the plan of her
+midships and the plan of her bridge in the sheets of a 1:350 kit of her (Academy, 2011). *Looked at*: that kit's building
+stages, for how her houses stand on each other. *Worked out*: her sections, for which no drawing was found: they are the Iron
+Duke's, off that ship's own yard plans, opened out to her length, breadth and depth with her bulges laid over them (she weighs 34,000
+tons at this draught); and the fittings of her walls. Her cranes stand with their jibs raised, clear of her aeroplane.
+
+Her guns are kinds the navy's other ships here carry (`royalnavy.py`). Her two 44-inch searchlights are the game's own, on her funnel.

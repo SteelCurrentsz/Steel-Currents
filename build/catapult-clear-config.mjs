@@ -30,7 +30,6 @@ export const CLEAR = {
   yamato: { take: [[8.9, 12.1, 10.1, 11.9, -122.9, -102.9], [-12.1, -8.9, 9.6, 11.9, -122.9, -102.9]] },
   texas: { take: [[-4, 1, 8.2, 13, -29.5, -7]] },
   // Her old scout's hull, and her boat cranes' booms, swung in over the new.
-  warspite: { take: [[-6.5, 3.7, 7.35, 9.4, -21.6, -19.5], [4, 9.9, 11.6, 14.8, -29.4, -11.1], [-9.9, -4, 11.6, 14.8, -29.4, -11.1]] },
   fargo: { take: [[4.8, 7.8, 6.6, 7.7, -81, -59.6], [-7.8, -4.8, 6.6, 7.7, -81, -59.6]] },
   // Her stern crane stood in the wing's way as the scout went.
   tennessee: { take: [[-0.4, 0.5, 6, 15.2, -91.2, -80.8]] },

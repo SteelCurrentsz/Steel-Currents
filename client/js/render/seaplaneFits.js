@@ -26,12 +26,10 @@ export const SEAPLANE_FITS = {
   kgv: {
     aero: 'walrus', cross: true, at: [0, 6.42, -11.3], gauge: 2.0, front: 15, draw: false,
   },
-  // Her cross-deck catapult between the hangars and her funnel, the same.
-  // One Walrus on her girder: her boat cranes' booms lie where a second one's
-  // wings would be, and the two together lapped tails.
+  // The Warspite's across the well abaft her hangar, built into her model (build/ships/warspite.py). One Walrus on it:
+  // her boat cranes' jibs stand up where a second one's wings would be.
   warspite: {
-    aero: 'walrus', cross: true, one: true, at: [0, 7.15, -20.61], gauge: 1.14, a: 3.83, front: 10.8, draw: false,
-    cut: [[-7.5, 7.5, 7.8, 13.5, -29, -14]],
+    aero: 'walrus', cross: true, one: true, at: [0, 7.81, -20.3], gauge: 2.0, front: 13.7, draw: false,
   },
   // A Leander: the girder on its turntable on her centreline between her
   // funnel and her mainmast, under the crane.
