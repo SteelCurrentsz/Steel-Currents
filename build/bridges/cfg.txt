@@ -79,7 +79,7 @@ ryujo o W 6 D 5
 samidare D 4
 sanmartin o D 4
 scharnhorst F 11.5 Z 36.2 o D 5.5
-sevastopol F 12.5 Z 38.8 o D 5
+sevastopol o D 4
 shimakaze D 3.4
 slava o D 4.8
 soldati D 4

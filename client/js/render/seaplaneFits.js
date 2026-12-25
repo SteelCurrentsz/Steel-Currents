@@ -350,7 +350,8 @@ export const SEAPLANE_FITS = {
   hagen: { aero: 'arado', cross: true, at: [0, 6.17, -17.93], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
   hildebrand: { aero: 'arado', cross: true, at: [0, 4.38, -10.13], gauge: 1.2, front: 11.7, a: 6.9, high: 0.25, draw: false },
   kurfurst: { aero: 'arado', cross: true, at: [0, 7.5, -61.5], high: 1.35, front: 16.1, a: 10.3, draw: false },
-  sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 14.19, -8.8], base: 0, out: 1.3, back: -10.3, front: 12.9, a: -5.5 },
+  // On the turntable on its house between her funnels (build/ships/sevastopol.py).
+  sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
   // Either side of her hangar deck, each on a turntable at its after end.
   napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.23, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },
   // Her catapults went at her refit and her model has none: one drawn athwart
