@@ -66,8 +66,8 @@ export const SEAPLANE_FITS = {
     rest: 0, out: 1.0, back: -10.6, front: 9.6, a: -1,
   },
   wichita: {
-    deep: 0.7, aero: 'kingfisher', pair: true, at: [6.1, 8.1, -72.35],
-    base: 0, out: 1.16, back: -10.4, front: 10.4, a: 1.5,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.933], base: 0,
+    rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // Her two on her quarterdeck's edges, on her model's own turntables, as her sister's
   // (build/ships/montana.py).
@@ -311,8 +311,8 @@ export const SEAPLANE_FITS = {
   fiji: { aero: 'walrus', cross: true, at: [0, 8.2, -1.01], front: 12.4, a: 6.7, draw: false },
   // Flush across her quarterdeck, between her after deckhouses.
   n3: { aero: 'walrus', cross: true, at: [0, 7.93, -74.75], gauge: 1.77, front: 12.9, a: 6.9, draw: false },
-  // One on her centreline on the fantail, her scout stowed facing her guns.
-  nevada: { deep: 0.7, aero: 'kingfisher', at: [0, 6.52, -71.5], base: 0, out: 1.45, back: -10.7, front: 8, a: -3 },
+  // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).
+  nevada: { deep: 0.55, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
   // The Standards' one on the fantail, stowed cornerwise across her.
   pennsylvania: { deep: 0.827, aero: 'kingfisher', at: [0, 6.81, -75], base: 2.356, sgn: -1, out: 0.6, back: -10.4, front: 10.4, a: -5.2 },
   maryland: { deep: 0.624, aero: 'kingfisher', at: [0, 6.02, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -3.6 },

@@ -47,6 +47,7 @@ SEATS += [('aa4', 'Bofors_P3', QP[0]*FT, HANG+.02, Z(QP[1]), 1.7), ('aa4', 'Bofo
 SHEET = {'main': ['t203r'], 'sec': ['s25'], 'aa': [
     ('aa4', '40mm Bofors', 40, .26, 3400, 'quad', (-.26, 1.57), ['Six quads: a pair in tubs on her signal bridge, a pair on her quarterdeck,', "one either side over her hangar, the port one abaft the other."]),
     ('aa1', '20mm Oerlikon', 20, .12, 1800, 'oer', None, ['Twenty-six single Oerlikons, from her bow round her bridge, her funnels', 'and her after director to beside No.3.'])]}
+FIT = dict(seed=32, dense=1.4, bridges=('Bridge', 'Fire_Control', 'After_Bridge'))
 VIEWS = {'bow': ((60, 24, 135), (0, 6, 25), 32), 'quarter': ((-62, 26, -135), (0, 6, -25), 32), 'port': ((230, 14, 0), (0, 9, 0), 44), 'stbd': ((-230, 14, 0), (0, 9, 0), 44), 'top': ((0, 240, 0), (0, 0, .01), 43),
          'bridge': ((26, 24, 62), (0, 14, 25), 34), 'bridgeaft': ((-28, 28, 0), (0, 14, 22), 38), 'fcsl': ((16, 15, 88), (0, 7, 60), 40), 'waist': ((30, 20, -20), (0, 8, 2), 44), 'waist2': ((-30, 20, 26), (0, 8, 0), 44),
          'hangar': ((26, 24, -12), (0, 9, -34), 44), 'after': ((-26, 24, -76), (0, 9, -44), 40), 'stern': ((20, 14, -104), (0, 4, -74), 38), 'under': ((34, -14, -110), (0, -3, -58), 34), 'mast': ((26, 36, 44), (0, 27, 22), 38), 'bowlow': ((30, 2.5, 110), (0, 4, 66), 34)}

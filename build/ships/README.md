@@ -19,9 +19,13 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `fargo_lines.py`, `fargo.py` | USS Fargo, the same: her upperworks off photographs, no plans of them being to be had |
 | `iowa_lines.py`, `iowa.py` | USS Iowa, off the booklet of plans of her sister Missouri |
 | `montana_lines.py`, `montana.py` | USS Montana, off the Navy's general arrangement of her class, 1941 |
+| `nevada_lines.py`, `nevada.py`, `usn_old.py` | USS Nevada as rebuilt, off the Navy's booklet of plans of her, 1942 to 1946; the older battleships' 14-inch turrets and round control tops |
+| `wichita_lines.py`, `wichita.py` | USS Wichita as she was in 1944 and 1945: her hull off the booklet of plans of USS Phoenix, her sister in it, her upperworks off her own photographs |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |
 | `usn_battleship.py` | the American fast battleships' shared fittings: the triple 16-inch turret, the main battery's director, their towers, tapered casings and funnel caps |
+| `fitout.py` | what a yard hangs on her once her plates are up: cable runs, pipes, vent trunks, storm rails, hose racks, lamps, lockers, the seams of her plating, the beams under every platform, and the instruments and teak gratings of an open bridge. `run.py` calls it for a ship with a `FIT` |
+| `stands.py` | after a refit: takes the ground under those instruments out of where a man can walk on her bridge wings (`bridgeSpots.js`) |
 | `decks.py` | the deck fittings big ships share, laid on any hull: `Deck(lines, camber)` puts chocks, bitts, lifelines, barbettes, Bofors towers, boats at their davits and shafts on her |
 | `sheet.py` | writes a ship's mountings onto her datasheet off the seats she is modelled with, and the arcs measured there |
 | `run.py` | builds a ship and writes her `.glb`; draws her, or one mounting alone |
@@ -38,6 +42,18 @@ ship whose model changed (CLAUDE.md): `build/survey-arcs.mjs` (its `--json` line
 `sheet.py`),
 `sternGearFits.js`, `build/bridges/`, `lampSeats.js`, `hull.funnels`,
 `build/prepare-hitboxes.mjs`, her tests.
+
+**Her bridge and upperworks (24 Dec 2026, owner's asking: "ultra detail", as the best models show).**
+Every ship carries `FIT = dict(seed=her number, dense=1.2 to 1.6, bridges=(the pieces her watch
+stands on))`. `fitout.fit` looks over each wall, screen and deck she was built with (`P.prism`,
+`P.wall` and upright `P.lathe`s note themselves), finds by rays where it is bare and where someone
+outside can see it, and fits it out; doors, scuttles, ladders and a gun's swing are left clear, and
+an instrument leaves 0.9 m to walk by. What it hangs there is off the Navy's close photographs
+(USS Alabama's forward superstructure, December 1942, 80-G-K-495, shows nearly all of it). A wall
+drawn with `loft` is not seen by it: fit that by hand. It adds a sixth to a third to her triangles
+(Fletcher 263,000 to 310,000 in her model, Iowa 740,000 to 1.0 million); the game's coarser copies
+drop them again a few hundred metres off. Then `stands.py`, hitboxes, her tests. By hand besides:
+window frames, flag bags with their coloured hoists, lookouts' chairs, lamps, halyards, radars.
 
 **Rules.** Drawings and photographs of the time only; for a ship never built, her design
 papers. The old meshes and pictures are never opened, measured or traced. Steel decks on

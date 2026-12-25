@@ -14,6 +14,7 @@ import functools, importlib.util, os, sys
 _s = importlib.util.spec_from_file_location('louisiana_class', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'montana.py')); M_ = importlib.util.module_from_spec(_s); _s.loader.exec_module(M_)
 globals().update({k: v for k, v in vars(M_).items() if not k.startswith('__')})
 
+FIT = dict(seed=71, dense=1.2, bridges=('Bridge', 'Navigating_Bridge', 'Pilothouse_Top', 'After_Control'))
 KINDS = {'t406c2': bb.KINDS['t406c2'], 's54t': us.KINDS['s54t'], 'dp76t': bb.KINDS['dp76t'], 'aa1': light.KINDS['aa1']}
 UP76 = .5                                                                                # how high her three-inch stand over their tubs' floors
 SEATS = [('t406c2', *q[1:]) if q[0].startswith('t406') else ('dp76t', q[1].replace('Bofors', 'Three'), q[2], q[3]-PED+UP76, *q[4:]) if q[0] == 'aa4' else q for q in SEATS]
@@ -68,7 +69,7 @@ def nav_bridge(out):
 
 
 def conning(out):
-    C = P('Conning_Tower'); out.append(C); zc = Z(78.4); oval_tower(C, zc, [(v, w*FT, l*FT) for v, w, l in ((S1-.05, 11.8, 8.7), (S2, 11.4, 8.4), (y(75.0), 10.8, 8.0), (FB, 9.2, 7.2), (NB+.03, 9.0, 7.0))], [(FB, 9.05*FT, 7.05*FT)], PH, e=.94)       # its upper level is inside her bridge, its periscopes out through the roof
+    C = P('Conning_Tower'); out.append(C); zc = Z(78.4); oval_tower(C, zc, [(v, w*FT, l*FT) for v, w, l in ((S1-.05, 11.8, 8.7), (S2, 11.4, 8.4), (y(75.0), 10.8, 8.0), (FB, 9.2, 7.2), (NB+.03, 9.0, 7.0))], [(FB, 9.05*FT, 7.05*FT)], PH, e=.94, decks=(S1, S2))       # its upper level is inside her bridge, its periscopes out through the roof
 
 
 def pilot_top(out):

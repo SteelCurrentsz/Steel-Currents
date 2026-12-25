@@ -563,6 +563,8 @@ import { GUNS as PUERTORICO_GUNS, MOUNTS as PUERTORICO_MOUNTS } from '../client/
 import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
+import { MOUNTS as NEVADA_MOUNTS } from '../client/js/render/nevadaHull.data.js';
+import { MOUNTS as WICHITA_MOUNTS } from '../client/js/render/wichitaHull.data.js';
 import { Underwater, SEA_UNIFORMS, murk, sunInWater } from '../client/js/render/underwater.js';
 import * as THREE from '../vendor/three.module.js';
 import { EAST_X } from '../shared/coast.js';
@@ -5170,7 +5172,6 @@ const NOV26 = [
   { id: 'revenge', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://skfb.ly/oTGEQ', title: 'HMS Revenge 1915', by: 'martyn169' },
   { id: 'roma', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzRx', title: 'RN Roma', by: 'KojfDiscord' },
   { id: 'doria', type: 'BB', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pzSsC', title: 'Andrea Doria', by: 'KojfDiscord' },
-  { id: 'wichita', type: 'CA', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pGVpu', title: 'USS Wichita', by: 'Jimphf' },
   { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pvYqC', title: 'IJN Furutaka', by: 'KojfDiscord' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptTKo', title: 'Japanese Cruiser Kitakami', by: 'kriss50' },
   { id: 'tenryu', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptRpM', title: 'Japanese Cruiser Tatsuta', by: 'kriss50' },
@@ -5734,6 +5735,39 @@ check('the Puerto Rico is the game\'s own model at the size of her design sheet,
   assert.equal(PUERTORICO_GUNS.main.muzzles.length, 3);
 });
 
+check('the Wichita is the game\'s own model of 1944, nine 8-inch in three triples and eight single 5-inch on its seats', () => {
+  const cls = SHIP_CLASSES.wichita;
+  assert.equal(cls.hull.length, 185.4);
+  assert.equal(cls.hull.beam, 18.8);
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [3, 3, 3]);
+  assert.ok(cls.turrets[1].my > cls.turrets[0].my + 2, 'her No.2 does not superfire');
+  for (const [list, on] of [[cls.turrets, WICHITA_MOUNTS.main], [cls.secondary.mounts, WICHITA_MOUNTS.sec]]) {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  }
+  // Her 5-inch: four shut in, fore and aft on her centreline and abreast her bridge, and four open in her waist.
+  assert.ok(cls.secondary.mounts.length === 8 && cls.secondary.mounts.every((m) => m.guns === 1), 'she does not carry eight single 5-inch');
+  const forty = cls.aa.guns.filter((g) => g.caliber === 40);
+  assert.deepEqual(forty.map((g) => g.mounts.reduce((n, m) => n + m.guns, 0)), [16, 8]);
+  assert.equal(cls.aa.guns.find((g) => g.caliber === 20).mounts.length, 18);
+});
+check('the Nevada is the game\'s own model of 1944, ten 14-inch in two triples and two twins and sixteen 5-inch on its seats', () => {
+  const cls = SHIP_CLASSES.nevada;
+  assert.equal(cls.hull.length, 177.7);
+  assert.equal(cls.hull.beam, 32.9);
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [3, 2, 2, 3]);
+  // Her two twins stand over her two triples, and look over them.
+  assert.ok(cls.turrets[1].my > cls.turrets[0].my + 2 && cls.turrets[2].my > cls.turrets[3].my + 2, 'her twins do not superfire');
+  for (const [list, on] of [[cls.turrets, NEVADA_MOUNTS.main], [cls.secondary.mounts, NEVADA_MOUNTS.sec]]) {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  }
+  assert.equal(cls.secondary.mounts.reduce((n, m) => n + m.guns, 0), 16);
+  const quads = cls.aa.guns.find((g) => g.caliber === 40);
+  assert.ok(quads.mounts.length === 8 && quads.mounts.every((m) => m.guns === 4), 'she does not carry eight quadruple Bofors');
+  assert.equal(cls.aa.guns.find((g) => g.caliber === 20).mounts.length, 40);
+});
+
 check('the Ranger carries seventy aircraft', () => {
   const P = SHIP_CLASSES.ranger.planes;
   assert.equal(P.group.total, 70);
@@ -5753,7 +5787,6 @@ check('the Ranger carries seventy aircraft', () => {
 // carrier.js. The Elco PT boat, the N3 and the G3 have checks of their own
 // below.
 const DEC26 = [
-  { id: 'nevada', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-nevada-war-thunder-5da2b73f8e1c44218999666ccb9530c3', title: 'USS Nevada', by: 'KojfDiscord' },
   { id: 'ironduke', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f', title: 'HMS Iron Duke', by: 'KojfDiscord' },
   { id: 'wasp', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/cv-7-uss-wasp-war-thunder-ac6b5efada80485ea8d109e485051545', title: 'CV-7 USS Wasp', by: 'KojfDiscord' },
   { id: 'ryujo', type: 'CV', nation: 'jpn', era: 'wwii', link: 'https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782', title: 'CVL IJN Ryujo', by: 'KojfDiscord' },
@@ -6039,7 +6072,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

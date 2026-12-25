@@ -58,6 +58,7 @@ midwaycv D 5
 missouri D 6
 mogami D 4.6
 montana o D 6
+nevada o D 6
 morosini F 11.85 Z 31 o D 3.6
 mutsu Z 36.6 D 4.6
 nagato D 3.4
@@ -95,7 +96,7 @@ ushakov o D 5
 vanguard Z 34.3 D 4.4
 victory F 11.6 Z 5.7 W 2.9 D 4.4
 wasp o W 3.2 D 5
-wichita o D 5
+wichita o D 6
 yubari o D 5.4
 yugumo D 2.8
 yukikaze D 3.2
