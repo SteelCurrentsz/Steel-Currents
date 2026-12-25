@@ -50,6 +50,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `aquila_lines.py`, `aquila.py` | the carrier Aquila, off the photographs of her from 1943 to 1951 |
 | `morosini_lines.py`, `morosini.py` | the battleship Francesco Morosini, finished and rebuilt as she never was, on the Caracciolos' published sizes |
 | `sanmartin_lines.py`, `sanmartin.py` | ARA San Martín, never built: the Fargo's hull grown to 200 m, upperworks laid out for the game with two funnels |
+| `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
 | `northcarolina_lines.py`, `northcarolina.py` | USS North Carolina as she was in September 1944: off the Navy's outboard profile of her class, a plan of her in 1942 and the yard's photographs; her sections are worked out from the Montana's, between her own keel, belt and deck |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |

@@ -87,7 +87,7 @@ arkhangelsk 21.5 23.4 c
 stalingrad 19.2 24 c
 sevastopol 14.0 38.5 c
 slava 19.1 31.5 c
-chapayev 19.6 44.2 c
+chapayev 13.92 40.6 c
 kirov 13.5 45 c
 sovremenny 13.0 20.5 c
 tillman 15.2 45.4 c
