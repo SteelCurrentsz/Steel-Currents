@@ -185,18 +185,14 @@ function renderDesign(body) {
     <div class="mod-form">
       <label class="field"><span>Name</span><input id="md-name" maxlength="32" value="${esc(bp.name)}"></label>
       <fieldset class="mod-set"><legend>Hull</legend>
-        <select id="md-hull">${byType(cat.hulls, bp.hull, (h) => `${h.name}, ${fmt(h.displacement)} t`)}</select>
-        <small class="mod-note">Her plating, decks and barbettes. Choosing one starts from that ship as she was built.</small></fieldset>
+        <select id="md-hull">${byType(cat.hulls, bp.hull, (h) => `${h.name}, ${fmt(h.displacement)} t`)}</select></fieldset>
       <fieldset class="mod-set"><legend>Superstructure</legend>
-        <select data-k="superstructure">${byType(cat.superstructures, bp.superstructure, (b) => `${b.name}, radar ${(b.radar / 1000).toFixed(1)} km`)}</select>
-        <small class="mod-note">Bridge, fire control, funnels and masts off another ship, scaled to fit. A bigger one sees further and lays the guns better, but it is heavy, carried high, and easy to spot.</small></fieldset>
+        <select data-k="superstructure">${byType(cat.superstructures, bp.superstructure, (b) => `${b.name}, radar ${(b.radar / 1000).toFixed(1)} km`)}</select></fieldset>
       <fieldset class="mod-set"><legend>Machinery</legend>
-        <select data-k="plant">${byType(cat.plants, bp.plant, (p) => `${p.name}, ${fmt(p.power)} shp, ${fmt(p.weight)} t`)}</select>
-        <small class="mod-note">Boilers and turbines off another ship. More power is more weight.</small></fieldset>
+        <select data-k="plant">${byType(cat.plants, bp.plant, (p) => `${p.name}, ${fmt(p.power)} shp, ${fmt(p.weight)} t`)}</select></fieldset>
       <fieldset class="mod-set"><legend>Main battery</legend>
         <select data-k="main">${gunOpts(cat.main, bp.main.gun, false)}</select>
         <div class="mod-slots">${slots}</div>
-        <small class="mod-note">Turrets come as their ship carried them. Each stands on one of this hull's barbettes.</small>
       </fieldset>
       <fieldset class="mod-set"><legend>Secondary battery</legend>
         <div class="mod-row"><select data-k="sec">${gunOpts(cat.secondary, bp.sec.gun, true)}</select>
@@ -530,7 +526,7 @@ function renderMarket(body) {
         ${option('new', 'Newest', market.sort === 'new')}${option('top', 'Most saved', market.sort === 'top')}</select></label>
       <button class="btn ghost" type="button" id="md-refresh">Refresh</button>
     </div>
-    <p class="mod-note">See a design on the water before you get it. Designs built with Premium or Modern parts need that pass open to get.</p>
+    
     ${market.loading ? '<p class="mod-note">Loading the market…</p>' : ''}
     ${market.error ? `<p class="mod-bad">${esc(market.error)}</p>` : ''}
     ${!market.loading && !market.error && !items.length ? '<p class="mod-note">Nobody has published a design yet. Be the first: Publish one from My designs.</p>' : ''}
