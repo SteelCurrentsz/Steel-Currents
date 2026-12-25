@@ -82,14 +82,14 @@ const sea = () => page.evaluate(() => {
   for (let y = innerHeight * 0.3; y < innerHeight * 0.85; y += 8) for (let x = innerWidth * 0.12; x < innerWidth * 0.86; x += 14) {
     const ok = (a, c) => { const e = document.elementFromPoint(a, c); return e && (e.id === 'tc-look' || e.tagName === 'CANVAS' && e.id === 'stage' || e.id === 'fly-swipe'); };
     // Clear all round it: a browser gives a finger near a button to the button.
-    if ([0, 40, 80, 120].every((d) => [-26, 0, 26].every((h) => ok(x + d, y + h)))) return { x, y };
+    if ([-30, 0, 40, 80, 120].every((d) => [-26, 0, 26].every((h) => ok(x + d, y + h)))) return { x, y };
   }
   return { x: innerWidth / 2, y: innerHeight / 2 };
 });
 const open = () => page.evaluate(() => { const r = document.getElementById('minimap').getBoundingClientRect(); return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.42 }; });
 const mid = (r) => [r.x + r.w / 2, r.y + r.h / 2];
 
-let crashed = false; let last = ''; let since = Date.now(); let tries = 0; const report = []; const bad = [];
+let told = 0; let crashed = false; let last = ''; let since = Date.now(); let tries = 0; const report = []; const bad = [];
 const t0 = Date.now(); const LIMIT = Number(process.env.LIMIT || 1500) * 1000;
 for (;;) {
   if (Date.now() - t0 > LIMIT) { bad.push(`out of time at ${last}`); break; }
@@ -105,6 +105,13 @@ for (;;) {
   }
   if (s.at === 'won' || (s.at === 'part' && s.p + 1 >= to)) break;
   if (s.at === 'part') { await page.evaluate(() => globalThis.__tutorial.el.next.click()); await wait(300); continue; }
+  if (Date.now() - since > 30000 && Date.now() - told > 15000) {
+    told = Date.now();
+    console.log(`   ${Math.round((told - since) / 1000)}s here:`, s.text, await page.evaluate(() => {
+      const b = globalThis.__battle; const snap = b.snapshots?.[b.snapshots.length - 1];
+      return JSON.stringify({ lost: globalThis.__tutorial.lost, flight: b.flight?.id, watching: b.watching, can: b.canTake(), planes: (snap?.planes || []).filter((p) => p.tm === b.team).map((p) => [p.i, Math.round(p.y), p.r, p.pi, p.d, p.tq, p.bm]) });
+    }));
+  }
   if (s.lost) { await wait(500); if (Date.now() - since > 200000) { bad.push(`${key}: no other plane came`); await page.evaluate(() => globalThis.__tutorial.el.skip.click()); } continue; }
   // Out of the plane in the middle of the flying: he has to be given another.
   if (!crashed && s.fly && /fire/i.test(s.act)) {
@@ -123,6 +130,7 @@ for (;;) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${key}-stuck.png`, timeout: 90000 }).catch(() => {});
     await page.evaluate(() => globalThis.__tutorial.assist()); await wait(1500); continue;
   }
+  if (/slide the throttle|hold fire|drag the model/i.test(s.act) && !s.ring) { await wait(300); continue; }
   const a = s.act.toLowerCase();
   if (/look around\.|across the sea|to steer/.test(a) && !/walk/.test(a)) { const q = await sea(); if (!PHONE) await page.mouse.click(q.x, q.y); await drag(q.x, q.y, q.x + 130, q.y + 10, 12); }
   else if (/wheel/.test(a)) { const q = await sea(); await page.mouse.move(q.x, q.y); await page.mouse.wheel(0, 300); }
