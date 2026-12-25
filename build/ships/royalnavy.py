@@ -523,6 +523,71 @@ def turret45bd(b, g):
     slate(b, g); return ty, tz
 
 
+# ---- the 15-inch twin, Mark I, as it was altered to elevate to thirty degrees --------------------------------------------
+# The house of all her navy's 15-inch ships but the Hood. Its plan and the slope of its roof off the Office of Naval
+# Intelligence's scaled sheet of the Renown and off photographs of her: round cheeks to its widest at the training centre,
+# sides that draw in behind, a roof that climbs from its face to its rear, hooded gun ports let up into the roof.
+B15M = [(1.95, 4.95), (2.75, 4.35), (3.5, 3.55), (4.15, 2.6), (4.62, 1.5), (4.86, .3), (4.86, -.7), (4.6, -2.0), (4.15, -3.4), (3.75, -5.0), (3.5, -6.3), (2.55, -7.15)]
+R15M = [(1.8, 3.35), (2.5, 2.85), (3.1, 2.2), (3.66, 1.45), (4.08, .6), (4.3, -.25), (4.32, -1.0), (4.14, -2.1), (3.78, -3.4), (3.45, -4.95), (3.24, -6.1), (2.42, -6.85)]
+
+
+def turret15m(b, g, wide=False):
+    ty, tz, L = 1.28, 2.2, 12.3; n = len(B15M); m = 2*n; C_ = table([(-7, 3.02), (-5, 2.98), (-1, 2.78), (1.5, 2.55), (3.4, 2.3)]); E_ = [C_(z)-.05-.09*min(1, abs(x)/4) for x, z in R15M]
+    V = shell_(b, B15M, R15M, .1, E_, bead=.028, bolts=.36); r = R15M; wr = table([(z_, x_) for x_, z_ in r[::-1]])
+    b.lathe([(0, -.16), (4.75, -.16), (4.75, -.04), (4.6, .0), (4.6, .14), (0, .14)], ax='y', seg=72, mat='grey'); b.bolts(56, 4.68, 0, -.04, 0, r=.034)
+    c = [(0, C_(z), z) for x, z in r]; U = [(x, h, z) for (x, z), h in zip(r, E_)]+[(-x, h, z) for (x, z), h in zip(r, E_)]+c
+    b.add(U, [(k, k+1, 2*n+k+1, 2*n+k) for k in range(n-1)]+[(n+k, 2*n+k, 2*n+k+1, n+k+1) for k in range(n-1)]+[(0, 2*n, n)], 'grey')
+    top = lambda x, z: C_(z)-(.05+.09*min(1, wr(z)/4))*min(1, abs(x)/max(wr(z), .1))
+    # her roof's plates: straps across it and down its middle, bolts either side of them
+    for z in (1.1, -1.4, -3.9):
+        w = wr(z)-.12
+        for q in (1, -1): b.beam((q*.03, top(.03, z)+.012, z), (q*w, top(w, z)+.012, z), .2, .03, 'grey'); [b.lathe([(.03, 0), (.027, .02), (0, .024)], q*lerp(.2, w-.1, i/12), top(lerp(.2, w-.1, i/12), z)+.026, z+e, 'y', 6, 'grey') for i in range(13) for e in (-.065, .065)]
+    for z0, z1 in ((1.0, -1.3), (-1.5, -3.8)): b.beam((0, C_(z0)+.012, z0), (0, C_(z1)+.012, z1), .2, .03, 'grey')
+    # the ports' hoods: a boss of plate raised over each gun, running back into the roof, so that it can elevate
+    for x in (-1.143, 1.143):
+        y0, y1 = 2.0, 2.72; S_ = [(3.75, y0, y1-.1, .72), (3.3, y0, y1+.04, .74), (1.9, y0, y1+.1, .74), (.9, y0, C_(.9)-.03, .72)]
+        b.loft([[(x+u, v, z) for u, v in rrect(-w, a, w, h, min(.2, (h-a)*.4), 4)] for z, a, h, w in S_], 'grey'); [b.tube([(x+q*w*.98, h-.08, z) for z, a, h, w in S_[:3]], .02, 5, 'grey') for q in (1, -1)]; [b.bolt(x+u, y1+.06, z, .026, ax='y', mat='grey') for u in (-.5, 0, .5) for z in (2.2, 2.9)]
+    for q in (1, -1):
+        at_ = lambda i, u, v: onface(V, i if q > 0 else m-2-i, m, u if q > 0 else 1-u, v)
+        with b.at(at_(1, .5, .6)): b.box(.6, .34, .1, 0, 0, .03, .03, 'grey'); b.cube(.42, .16, .02, 0, 0, .085, 'black'); b.box(.7, .05, .22, 0, .2, .09, .015, 'grey')
+        with b.at(at_(3, .5, .62)): b.box(.44, .3, .08, 0, 0, .03, .025, 'grey'); b.cube(.3, .13, .02, 0, 0, .075, 'black'); b.box(.52, .045, .18, 0, .18, .08, .012, 'grey')
+        for v in range(8):
+            with b.at(at_(8, .5, .08+.115*v)): b.tube([(-.2, 0, -.02), (-.2, 0, .13), (.2, 0, .13), (.2, 0, -.02)], .016, 5, 'rail')
+        for i in (6, 7, 8, 9):                                             # a grab rail along her side, its plates' straps
+            with b.at(at_(i, .5, .72)): l = (Vector(V[(i if q > 0 else m-2-i)])-Vector(V[(i if q > 0 else m-2-i)+1])).length*.42; b.tube([(-l, 0, 0), (-l+.06, 0, .1), (l-.06, 0, .1), (l, 0, 0)], .018, 5, 'rail'); [b.rod((e, 0, 0), (e, 0, .1), .014, 4, 'rail') for e in (-l*.4, l*.4)]
+        for i in (2, 4, 7, 9): a, c_ = [at_(i, .99, v).to_translation() for v in (.02, .98)]; b.beam(tuple(a+Vector((q*.012, 0, 0))), tuple(c_+Vector((q*.012, 0, 0))), .03, .16, 'grey')
+        with b.at(at_(9, .55, .06)): b.door(0, 0, .0, 'z+', .7, 1.35)
+        with b.at(at_(10, .5, .55)): b.box(.6, .7, .08, 0, 0, .02, .04, 'grey'); [b.bolt(a, c_, .06, .024, ax='z', mat='grey') for a in (-.22, .22) for c_ in (-.26, .26)]
+        for i in (6, 8):                                                   # carley floats lashed to its side
+            with b.at(at_(7, .5, .42) @ T(0, 0, .2)) if i == 6 else b.at(at_(5, .5, .42) @ T(0, 0, .0)): (b.tube([(x, y, 0) for x, y in rrect(-.62, -.5, .62, .5, .4, 5)], .13, 9, 'canvas', closed=True), [b.beam((e, -.46, .0), (e, .46, .0), .08, .04, 'wood') for e in (-.4, -.13, .13, .4)]) if i == 6 else b.box(.5, .4, .06, 0, 0, .02, .03, 'grey')
+        for z in (.6, -4.4): b.ring(.08, .024, q*(wr(z)-.35), top(wr(z)-.35, z)+.07, z, 'x', 12, 5, 'dark')
+        x, z = q*1.9, -2.6; b.push(T(x, top(x, z), z)); b.box(.86, .09, .86, 0, .04, 0, .03, 'grey'); b.box(.7, .06, .7, 0, .1, 0, .02, 'grey'); [b.cyl(.03, .18, .38, .11, e, 'z', 8, .005, 'dark') for e in (-.2, .2)]; b.tube([(-.16, .12, .2), (-.16, .18, .2), (.16, .18, .2), (.16, .12, .2)], .013, 4, 'dark'); b.pop()
+        b.lathe([(.15, -.05), (.15, .2), (.27, .24), (.27, .36), (.17, .43), (0, .45)], q*3.0, top(3.0, -2.6), -2.6, 'y', 16, 'grey')
+        b.rail([(q*3.0, top(3.0, -5.6)-.02, -5.6), (q*4.1, top(4.1, -1.1)-.02, -1.1), (q*3.85, top(3.85, .6)-.02, .6), (q*2.7, top(2.7, 2.2)-.02, 2.2)], .62, 2, 1.25)
+    # the rangefinder across her rear: fifteen feet under a low hood, or on B thirty feet in an armoured box with its arms out over her sides
+    zc = -5.7; y0 = C_(zc)-.12; hw, hh = (3.0, .95) if wide else (1.75, .72)
+    b.loft([[(x, y, zc+z) for z, y in rrect(-.72, y0, .72, y0+hh, .22, 5)] for x in (-hw, hw)], 'grey'); [b.tube([(x, y, zc+z) for z, y in rrect(-.74, y0, .74, y0+hh+.02, .22, 5)], .024, 5, 'grey', closed=True) for x in (-hw, hw)]
+    for x in ((-1.9, -.6, .6, 1.9) if wide else (-1.0, 0, 1.0)): b.push(T(x, y0+hh*.62, zc+.72)); b.box(.52, .24, .06, 0, 0, 0, .03, 'grey'); b.cube(.36, .1, .02, 0, 0, .035, 'black'); b.box(.56, .04, .14, 0, .15, .04, .01, 'grey'); b.pop()
+    for q in (1, -1):
+        if wide:
+            R = [[(q*x, y, zc+z) for z, y in rrect(-e, y0+h0, e, y0+h1, min(.2, e*.5), 5)] for x, e, h0, h1 in ((2.98, .5, .08, .84), (4.9, .5, .08, .84), (5.0, .42, .14, .78), (5.04, .3, .24, .68))]; b.loft(R if q > 0 else [k[::-1] for k in R], 'grey'); [b.tube([(q*x, y, zc+z) for z, y in rrect(-.52, y0+.06, .52, y0+.86, .2, 5)], .022, 5, 'grey', closed=True) for x in (3.5, 4.2)]
+            b.push(T(q*4.6, y0+.46, zc+.5)); b.box(.46, .4, .07, 0, 0, .0, .03, 'grey'); b.box(.3, .26, .05, 0, 0, .035, .02, 'glass'); b.box(.5, .05, .14, 0, .23, .05, .012, 'grey'); b.pop(); b.beam((q*3.5, 2.3, zc), (q*4.4, y0+.08, zc), .1, .14, 'grey')
+        else: b.push(T(q*1.42, y0+.4, zc+.73)); b.box(.36, .32, .05, 0, 0, .0, .03, 'grey'); b.box(.22, .2, .04, 0, 0, .03, .02, 'glass'); b.pop()
+        b.box(.6, .06, .6, q*.8, y0+hh+.02, zc, .02, 'grey'); [b.cyl(.03, .14, q*.8+e, y0+hh+.05, zc-.3, 'x', 8, .005, 'dark') for e in (-.16, .16)]
+    # her guns: each in its tall port, a canvas bag gathered from the port's edge on to the chase
+    fz = lambda y: lerp(4.95, 3.35, (y-.1)/(E_[0]-.1)); k_ = .8
+    for x in (-1.143, 1.143):
+        o = rrect(x-.7, .34, x+.7, 2.3, .4, 6); b.add([(u, v, fz(v)+.03) for u, v in o], [tuple(range(len(o)))], 'dark'); b.tube([(u, v, fz(v)+.04) for u, v in o], .045, 6, 'grey', closed=True)
+        [b.cube(.05, .05, .05, u, v, fz(v)+.07, 'grey') for u, v in rrect(x-.76, .28, x+.76, 2.36, .44, 4)]
+        boot(g, x, ty, fz(ty)+.06, 6.7, .5, [(0, .66, .98, .7), (.16, .69, 1.0, .74), (.36, .65, .86, .71), (.56, .6, .7, .64), (.74, .55, .58, .57), (.88, .525, .53, .53), (1, .515, .515, .515)], beads=(.14, .32, .5, .68, .84))
+        barrel(g, x, ty, tz, [(.52, .6), (.52, 4.5), (.5, 4.95), (.47, 5.05), (.455, 7.0), (.435, 7.08), (.4, 9.2), (.385, 9.26), (.335, 11.9)], .19, L, 36)
+        for v, r_ in ((5.0, .505), (7.04, .462), (9.23, .408)): g.ring(r_, .014, x, ty, tz+v, 'z', 28, 4, 'grey')
+    slate(b, g); return ty, tz
+
+
+def turret15mu(b, g): return turret15m(b, g, True)
+
+
 # ---- the 13.5-inch twin, Mark II, of the Iron Duke -----------------------------------------------------------------------
 # Off her own yard's profile, decks and sections of her as fitted: a face that leans well back between round cheeks, sides
 # drawing in to a blunt point behind, a roof pitched like a shed's, three sighting hoods at its fore end and the
@@ -612,7 +677,7 @@ def ha3(b, g):
     slate(b, g); return ty, tz
 
 
-KINDS = {'bl135': (turret135, 2), 'bl6c': (bl6c, 1), 'ha3': (ha3, 1), 'qf45': (turret45bd, 2), 'tt3b': (tubes21, 3), 'bl6t': (turret6t, 3), 'bl6x': (turret6x, 3), 'bl15': (turret15, 2), 'bl15u': (turret15u, 2), 'qf4': (dp4, 2), 'pom8': (pom8, 8), 'up20': (up20, 20), 'bl14q': (turret14q, 4), 'bl14': (turret14, 2), 'qf525': (qf525, 2), 'bl16': (turret16, 3), 'bl16t': (turret16t, 3), 'bl6': (twin6, 2), 'ha47': (ha47, 1)}
+KINDS = {'bl15m': (turret15m, 2), 'bl15mu': (turret15mu, 2), 'bl135': (turret135, 2), 'bl6c': (bl6c, 1), 'ha3': (ha3, 1), 'qf45': (turret45bd, 2), 'tt3b': (tubes21, 3), 'bl6t': (turret6t, 3), 'bl6x': (turret6x, 3), 'bl15': (turret15, 2), 'bl15u': (turret15u, 2), 'qf4': (dp4, 2), 'pom8': (pom8, 8), 'up20': (up20, 20), 'bl14q': (turret14q, 4), 'bl14': (turret14, 2), 'qf525': (qf525, 2), 'bl16': (turret16, 3), 'bl16t': (turret16t, 3), 'bl6': (twin6, 2), 'ha47': (ha47, 1)}
 
 
 # ---- what stands about her decks -------------------------------------------------------------------------------------

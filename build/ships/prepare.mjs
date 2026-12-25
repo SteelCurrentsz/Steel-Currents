@@ -59,6 +59,7 @@ const GUNS = {
   bl14q: { as: 'main', guns: 4, tris: 20000, barrelTris: 8000 }, bl14: { as: 'main', guns: 2, tris: 15000, barrelTris: 5000 },
   qf525: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 },
   qf45: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2500 },
+  bl15m: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl15mu: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 },
   bl135: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl6c: { as: 'sec', guns: 1, tris: 4500, barrelTris: 1600 }, ha3: { as: 'aa', guns: 1, tris: 4500, barrelTris: 1600 },
   bl6t: { as: 'main', guns: 3, stagger: 0.8, tris: 9000, barrelTris: 3500 }, bl6x: { as: 'main', guns: 3, stagger: 0.8, tris: 10000, barrelTris: 3500 },
   tt3b: { as: 'tubes', tubes: 3, tris: 13000 },
@@ -72,13 +73,13 @@ const GUNS = {
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e };
 
-export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, ...more }) {
+export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, as = {}, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
   const j = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
   const mat = j.materials.map((m) => m.name), by = {};
   j.nodes.forEach((n, i) => {
     if (!n.extras || !n.extras.seat) return;
-    const g = GUNS[n.extras.kind], up = j.nodes.findIndex((q) => q.name === `${n.name}_Guns`);
+    const k = n.extras.kind, g = as[k] ? { ...GUNS[k], as: as[k] } : GUNS[k], up = j.nodes.findIndex((q) => q.name === `${n.name}_Guns`);
     (by[g.as] ||= { g, list: [] }).list.push({ kind: n.extras.kind, set: up < 0 ? [i] : [i, up], up, seat: n.extras.seat, trunnion: n.extras.trunnion });
   });
   const kinds = {};

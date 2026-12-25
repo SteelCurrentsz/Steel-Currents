@@ -1682,7 +1682,7 @@ Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
-Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
+Richelieu, Lorraine, Surcouf, Warspite, Repulse, Revenge, Vanguard, Lion,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
@@ -1692,7 +1692,7 @@ before picking, and take only your own side's:
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
   Hōshō, Musashi, Nagato, Ryūjō, Shinano, Sōryū, Taihō, Tosa, Aquila, Napoli,
   Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf,
-  Implacable, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
+  Implacable, Lion, Repulse, Revenge, Vanguard, Victory,
   Warspite, U-class).
 - Session B: every American, German, Soviet and Argentine ship (Balao,
   Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
@@ -2337,7 +2337,7 @@ The recipe, per ship:
   Ajax, Akizuki, Aoba, Arkhangelsk, Borgia, Brooklyn, Burke, County,
   Dunkerque, Essex, G3, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
   Kongō, Leviathan, Lexington, Maryland, Musashi, N3, Nagato, Oregon,
-  Renown, Repulse, Richelieu, Roma, Scheer, Sovremenny, Surcouf,
+  Repulse, Richelieu, Roma, Scheer, Sovremenny, Surcouf,
   Ticonderoga, Tillman, Warspite; Essex and Indianapolis given `bagsUp`)
   was rebuilt the same way, guns only, and each kind looked at raised 30
   deg beside the old. `bagRims: false` on a gun spec turns the rule off
@@ -2673,7 +2673,7 @@ The recipe, per ship:
 
 - 79 ships fly scouts off a catapult: every ship whose model draws one. None on the model, so none
   given: the County, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
-  Trento, Renown, Hood, G3, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
+  Trento, Hood, G3, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
   Ushakov, Nakhimov, Stalingrad, Amagi, Tosa, Maine, Missouri and Oregon (and destroyers and smaller).
 - A fit goes in `seaplaneFits.js` (all keys are told at the head of `seaplaneFit.js`), her aircraft and
   `run` in `FITTED_SCOUTS` (shared/ships.js) unless her class has `planes` of its own. It stands on **the
@@ -2856,6 +2856,12 @@ off her yard's plans as fitted. `a` in her files is feet abaft her fore perpendi
 to her upper deck and is cut off at her main deck abaft `STEP` (`trim()`), where a narrower quarterdeck stands on it; her
 forecastle's side with the five ports a side is `forward()`, `fc()` her forecastle deck, `qd()` her upper deck. Her 13.5-inch
 twin is `bl135`, her 6-inch `bl6c`, her 3-inch `ha3`. She is not on her model's own middle: `asMade` in her cut keeps her frame.
+
+The Renown (`build/ships/renown.py`, lines in `renown_lines.py`, `render/renown.js`) is as in 1942, off ONI 201's scaled side
+view and plan and her rig drawing of October 1939. `S` is her shelter deck, `BD` her boat deck, `SG` her signal deck, `CP`
+her compass platform; `RL.FIN` is her after deadwood, a blade under a body that rises early. Her turret is the Mark I the
+navy's other 15-inch ships carry, `bl15m`, and `bl15mu` with the thirty-foot rangefinder (the Hood alone has `bl15`). Her
+4.5-inch are `qf45`, the Illustrious's: `as: { qf45: 'sec' }` in her cut makes them her secondary guns.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 

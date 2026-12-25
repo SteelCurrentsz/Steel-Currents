@@ -346,3 +346,18 @@ Her sections come to 25,009 tons at 28 ft 6 in; her design weight was 25,000.
 
 Her two foremost 6-inch a side stand 0.5 and 1.2 m further inboard than on the plans, so that their houses turn clear of
 the ports. Her searchlights are the game's own, on the platforms the plans give them.
+
+## HMS Renown
+
+As she was in 1942: six 15-inch in three twins, twenty 4.5-inch in ten between-deck twins, three eight-barrelled pom-poms,
+twenty Oerlikons, eight fixed 21-inch tubes behind doors in her side.
+
+*Measured* off the Office of Naval Intelligence's side view and plan of her (ONI 201, to scale) and the official drawing of
+her rig, October 1939 (National Maritime Museum, Greenwich); her bow, the cut-up of her keel and her stern off her sister's
+profile as fitted, 1916. *From photographs and a plan and side view in colour*: her tower's galleries, how her boats are
+stowed, her deck's fittings. *Worked out*: her sections, for no body plan of her is among the sources (they come to about
+32,700 tons at 8.2 m; she was 30,750 standard and 36,080 deep), and the fittings of her walls.
+
+Her turret (`bl15m`, `bl15mu`) is the Mark I as altered to elevate to thirty degrees: round cheeks, a roof that climbs to the
+rear, a hood raised over each gun. The Hood's (`bl15`) is another mark and hers alone. Her datasheet gives her no aeroplanes,
+so her catapult lies bare. Her searchlights are the game's own, on their platforms.
