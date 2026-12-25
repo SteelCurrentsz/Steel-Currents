@@ -2,6 +2,7 @@
 uclass3 sl_modern 0 4.24 0 0            # on the lip of her bridge
 surcouf sl_modern 0 7.1 -2.75 0         # the after end of her tower
 gato sl_us12 0 5.3 12.6 0
+balao sl_us12 -.62 5.97 9.13 -1        # its bracket abaft her bridge
 sboat sl_modern 0 3.68 3.72 0           # behind her Kalottenbrücke
 matsu sl_jpn60 1.15 9.2 20.9 1          # her bridge's roof
 matsu sl_jpn60 -1.15 9.2 20.9 -1

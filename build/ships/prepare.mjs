@@ -15,7 +15,7 @@ const GUNS = {
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
   tt4s: { as: 'tubes', tubes: 4, tris: 17000 },
   aa2: { as: 'bofors', guns: 2, tris: 3600, barrelTris: 1800 },
-  t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 },
+  t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 }, s25w: { as: 'sec', guns: 1, tris: 6000, barrelTris: 1700 },
   t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, t152c3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2300 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 }, m38t: { as: 'main', guns: 2, tris: 6500, barrelTris: 1700 }, m38r: { as: 'main', guns: 2, tris: 7600, barrelTris: 1700 },
   t406c3: { as: 'main', guns: 3, tris: 16000, barrelTris: 6000 }, t406c3q: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 }, t406c3f: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 },
   t406c45: { as: 'main', guns: 3, tris: 16000, barrelTris: 6000 }, t406c45q: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 },
@@ -33,7 +33,7 @@ const GUNS = {
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e };
 
-export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, ...more }) {
+export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
   const j = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
   const mat = j.materials.map((m) => m.name), by = {};
@@ -53,7 +53,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
       gun: { ...gun, ...at, ...(gun.tubes ? {} : { ...one, lifts: { nodes: list.map((m) => m.up), trunnion: list.map((m) => m.trunnion), pitch: 0 } }) },
     };
   }
-  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue' };
+  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue', ...mats };      // `mats`: a material of hers in a paint of its own
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
     loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught, asMade),

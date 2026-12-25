@@ -2041,7 +2041,7 @@ before picking, and take only your own side's:
   - Ford: `build/deck-clean.mjs` (`cleanDeck`) takes what lay over her
     flight deck picture, so her runway lines show; her greys map as the
     Nimitz's (`fordAs`).
-  - Balao and Gato: their tube doors and bores sit inside her bow and stern
+  - Balao and Gato: their tube doors and bores sit inside their bows and sterns
     (`my`, `bores`, `lie`, `muzzle` on her tube mounts in ships.js).
   - KGV: B's barbette rim is raised 0.2 m to meet his gunhouse (reshape,
     `y >= 9.6`); his seat is pinned (`MOUNTS.main[1].y = 10.163`), as
@@ -2803,7 +2803,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp and the Ranger are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger and the Balao are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2833,6 +2833,9 @@ The Wasp (`wasp.py`) is drawn the same way; her two sides differ (`L.on(sg)`, `W
 of hers may be mirrored blindly. `ends.lap` carries the planking on under a deck's rolled-down ends.
 The Ranger (`ranger.py`) has three lifts in wells, the two amidships hard against her hangar's side (`hangar.inset`); her
 funnels stand up through steps in her flight deck's edge, and all of her outboard of her walls hangs off `W(sg, f)`.
+The Balao (`balao.py`) is a submarine: `balao_lines.py` writes her side out as a function of height and place, her casing over her
+round hull. Her sides are in the Satsuma's greys and her deck near black (`mats` in `prepare.mjs` gives a material a paint of its
+own); `edgeSeal` stops at y 1.2, short of her planking, or cutting her takes minutes. Her periscopes rise out of her two shears.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with

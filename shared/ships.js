@@ -24796,7 +24796,7 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
     planes: null,
-    datasheet: { displacement: 34000, aircraft: 0, mainRounds: 1000, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 32, rounds: 64000 }, { caliber: 20, label: '20mm', barrels: 39, rounds: 97500 }] },
+    datasheet: { displacement: 34000, aircraft: 0, mainRounds: 1000, secondary: { caliber: 127, label: '5in', barrels: 16, rounds: 8000 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 32, rounds: 64000 }, { caliber: 20, label: '20mm', barrels: 40, rounds: 100000 }] },
   },
 
   // ---- the ships of late November 2026 ------------------------------------
@@ -27221,21 +27221,15 @@ Object.assign(SHIP_CLASSES, {
     planes: null,
     datasheet: { displacement: 34000, aircraft: 0, mainRounds: 1200, secondary: { caliber: 127, label: '5"', barrels: 16, rounds: 6400 }, tertiary: [{ caliber: 40, label: '40mm', barrels: 32, rounds: 38400 }] },
   },
-  // DONOTREDO: the Balao is remade (Dec 2026 remake pass): her own model, on
-  // the Satsuma's plating and teak in her own paint (right for her), the
-  // model's strays taken off, and checked (no holes, no misshapes, nothing
-  // extra; every mounting trains about its own seat). Leave her model and
-  // her files as they are.
   balao: {
     // USS Balao (SS-285), the name boat of the largest class of American
     // submarines: ninety-five metres, a pressure hull of high-tensile steel
     // good for four hundred feet, six tubes forward and four aft, and the
     // patrols that emptied Japan's sea lanes in 1944 and 1945.
     //
-    // She is drawn from the owner's model of her (see balao.js and
-    // build/prepare-balao-hull.mjs) -- "Balao" by
-    // KojfDiscord, https://skfb.ly/pwTJX, CC BY 4.0 -- credited on the
-    // Credits screen. The model draws her with no deck gun.
+    // She is drawn as she came home from her patrols early in 1945, the game's own model off
+    // the Navy's plans of her class and her own photographs (build/ships/balao.py): her
+    // fairwater cut down, a 5-inch on her casing forward of it, an Oerlikon at each end.
     id: 'balao',
     name: 'Balao',
     fullName: 'USS Balao',
@@ -27243,7 +27237,7 @@ Object.assign(SHIP_CLASSES, {
     type: 'SS',
     typeName: 'Submarine',
     nation: 'usa',
-    blurb: 'The fleet boat: ten tubes, twenty-four torpedoes, and four hundred feet of test depth to hide in.',
+    blurb: 'The fleet boat: ten tubes, twenty-four torpedoes, a 5-inch on her deck and four hundred feet of test depth to hide in.',
     hull: { length: 95, beam: 8.3, draft: 5.1, superstructure: 0.8 },
     hp: 9600,
     // Twenty and a quarter knots on the surface on her diesels; under it,
@@ -27268,6 +27262,7 @@ Object.assign(SHIP_CLASSES, {
       speed: 8.75 * KNOTS,
       concealment: 1300,
     },
+    // Her deck gun is a mounting on her deck, not a turret: see `secondary`.
     turrets: [],
     gun: {
       name: 'None', role: 'surface',
@@ -27281,12 +27276,12 @@ Object.assign(SHIP_CLASSES, {
     // magnetic exploder that could be trusted to work.
     torpedoes: {
       mounts: [
-        { id: 0, x: 0, z: 44.0, angle: 0, arc: 0.30, tubes: 6, my: -1.4,
-          bores: [[-0.55, 0.8, -4.5], [0.55, 0.8, -4.5], [-0.55, 0, -3.15], [0.55, 0, -3.15], [-0.55, -0.8, -4.2], [0.55, -0.8, -4.2]],
+        { id: 0, x: 0, z: 44.0, angle: 0, arc: 0.30, tubes: 6, my: -1.41,
+          bores: [[-0.55, 0.85, -2.24], [0.55, 0.85, -2.24], [-0.55, 0, -3.02], [0.55, 0, -3.02], [-0.55, -0.92, -4.19], [0.55, -0.92, -4.19]],
           launch: { eject: 9, stagger: 0.5, lanes: [-0.55, 0.55, -0.55, 0.55, -0.55, 0.55], lie: -7.56, muzzle: -3.95, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
         { id: 1, x: 0, z: -43.0, angle: Math.PI, arc: 0.30, tubes: 4, my: -1,
-          bores: [[-0.55, 0.4, 2], [0.55, 0.4, 2], [-0.55, -0.4, -1.1], [0.55, -0.4, -1.1]],
+          bores: [[-0.55, 0.96, 2.04], [0.55, 0.96, 2.04], [-0.55, 0.01, 1.75], [0.55, 0.01, 1.75]],
           launch: { eject: 9, stagger: 0.5, lanes: [-0.55, 0.55, -0.55, 0.55], lie: -3.16, muzzle: 0.45, wet: true, clear: 4.2,
             fish: { len: 6.25, r: 0.267, kind: 'mk15' } } },
       ],
@@ -27299,15 +27294,42 @@ Object.assign(SHIP_CLASSES, {
       reload: 100,
       detection: 1100, arming: 300, spread: 0.035, floodChance: 0.4,
     },
-    secondary: null,
-    aa: { range: 0, dps: 0, guns: [] },
+    // Her deck gun: the 5"/25 wet mount the fleet boats were given from 1944, on her casing
+    // forward of her fairwater. It drowns with the boat.
+    secondary: {
+      name: '5"/25 Mk 17 wet mount', role: 'surface', piece: 'sec',
+      elev: { min: -0.17, max: 0.7 },
+      // The Gato's gun and her shell.
+      caliber: 127, reload: 4.0, traverse: 0.25, range: 7400, sigma: 1.4,
+      shells: shells(127, 1900, 1650, 64, 657, 0.07),
+      mounts: [
+        { x: 0, z: 19.381, angle: 0, arc: 2.83, rest: 0, guns: 1, my: 3.87 },
+      ],
+    },
+    // Two 20 mm Oerlikons, one on each of the round platforms at the ends of her bridge; how
+    // far each trains is measured off her own model (build/survey-arcs.mjs).
+    aa: {
+      range: 1800, dps: 14,
+      guns: [
+        { name: '20mm Oerlikon', caliber: 20, role: 'aa', reload: 0.12, range: 1800, piece: 'oer',
+          elev: { min: -0.17, max: 1.48 },
+          mounts: [
+            { x: 0, z: 14.656, angle: 0, arc: 2.86, rest: 0, guns: 1, my: 5.29,
+              mask: [[-2.86, -2.83, 0.123], [-2.84, -2.71, 0.105], [2.71, 2.84, 0.105], [2.83, 2.86, 0.123]] },
+            { x: 0, z: 6.122, angle: Math.PI, arc: 3, rest: Math.PI, guns: 1, my: 5.29 },
+          ] },
+      ],
+    },
     planes: null,
     datasheet: {
       displacement: 1526,
       aircraft: 0,
       mainRounds: 0,
       torpedoesCarried: 24,
-      tertiary: [],
+      secondary: { caliber: 127, label: '5"/25', barrels: 1, rounds: 140 },
+      tertiary: [
+        { caliber: 20, label: '20mm', barrels: 2, rounds: 3000 },
+      ],
     },
   },
   // DONOTREDO: the Gato is remade (Dec 2026 remake pass): her own model, on
