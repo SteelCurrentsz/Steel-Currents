@@ -496,7 +496,34 @@ def tubes21(b, g):
     return h, 0.0
 
 
-KINDS = {'tt3b': (tubes21, 3), 'bl6t': (turret6t, 3), 'bl6x': (turret6x, 3), 'bl15': (turret15, 2), 'bl15u': (turret15u, 2), 'qf4': (dp4, 2), 'pom8': (pom8, 8), 'up20': (up20, 20), 'bl14q': (turret14q, 4), 'bl14': (turret14, 2), 'qf525': (qf525, 2), 'bl16': (turret16, 3), 'bl16t': (turret16t, 3), 'bl6': (twin6, 2), 'ha47': (ha47, 1)}
+def turret45bd(b, g):
+    """The twin 4.5-inch in its between-deck mounting, Mark II (the Illustrious, the Renown): a low round house whose roof falls away
+    in facets to all sides, most of it below the deck beside it, two barrels well apart in slots that run up over the roof."""
+    ty, tz, L = .56, .15, 5.06; R, R1, h0, h1 = 2.13, 1.62, .92, 1.5; q = [(.86, 1.98), (1.56, 1.47), (2.1, .56), (2.1, -.56), (1.5, -1.5), (.6, -2.05)]; o = q+[(-x, z) for x, z in q[::-1]]; n = len(o)
+    rg = lambda r, y: [(x*r/R, y, z*r/R) for x, z in o]
+    b.lathe([(0, -.5), (2.28, -.5), (2.28, .0), (2.2, .05), (0, .05)], ax='y', seg=56, mat='grey'); b.bolts(36, 2.24, 0, .02, 0, r=.02)
+    V = rg(R, .04)+rg(R, h0)+rg(R1, h1); F = [(k*n+i, k*n+(i+1) % n, (k+1)*n+(i+1) % n, (k+1)*n+i) for k in (0, 1) for i in range(n)]+[tuple(range(2*n, 3*n))]; b.add(V, F, 'grey')
+    [b.tube([(x, y+.004, z) for x, y, z in r], .02, 5, 'grey', closed=True) for r in (rg(R, h0), rg(R1, h1), rg(R+.01, .1))]
+    for i in range(n): p, q = V[i], V[n+i]; b.beam((p[0]*1.004, p[1], p[2]*1.004), (q[0]*1.004, q[1], q[2]*1.004), .05, .02, 'grey'); p, q = V[n+i], V[2*n+i]; b.beam((p[0]*1.004, p[1]+.01, p[2]*1.004), (q[0]*1.004, q[1]+.01, q[2]*1.004), .05, .02, 'grey')
+    zf = 1.98; zr = zf*R1/R
+    for x in (-.5, .5):
+        w = .24; q = [(zf+.012, .34), (zf+.012, h0), (zr+.012, h1+.012), (.1, h1+.012)]
+        for (za, ya), (zb, yb) in zip(q, q[1:]): b.add([(x-w, ya, za), (x+w, ya, za), (x+w, yb, zb), (x-w, yb, zb)], [(0, 1, 2, 3)], 'black')
+        for s in (1, -1): b.tube([(x+s*(w+.02), y, z) for z, y in q], 1, mat='grey', sq=(.05, .1))
+        b.beam((x-w, .33, zf+.03), (x+w, .33, zf+.03), .06, .08, 'grey'); b.beam((x-w, h1+.03, .08), (x+w, h1+.03, .08), .06, .06, 'grey')
+        g.cyl(.3, .4, x, ty, 1.35, 'x', 28, .02, 'dark'); g.lathe([(0, 1.3), (.2, 1.3), (.2, 1.78), (.16, 1.9), (0, 1.9)], x, ty, tz, 'z', 22, 'dark')
+        barrel(g, x, ty, tz, [(.165, 1.75), (.16, 2.3), (.135, 2.36), (.125, 3.1), (.098, 3.2), (.082, L-.12), (.09, L-.05)], .0565, L, 24)
+    # sighting hoods in its shoulders, the hatches and the vents in its roof, the doors behind
+    for s in (1, -1):
+        with b.at(T(s*1.63, h0+.27, .9) @ RY(s*1.03) @ RX(-.62)): b.box(.52, .3, .3, 0, 0, 0, .04, 'grey'); b.cube(.38, .1, .03, 0, .02, .16, 'black')
+        b.box(.55, .05, .6, s*.95, h1+.02, -.35, .02, 'grey'); [b.cyl(.03, .1, s*.95+e, h1+.05, -.62, 'x', 8, .005, 'dark') for e in (-.18, .18)]; b.lathe([(.14, 0), (.14, .1), (.24, .13), (.24, .2), (.18, .25), (0, .26)], s*.62, h1, -.98, 'y', 20, 'grey')
+        with b.at(RY(pi-s*.546)): b.box(.6, .72, .05, 0, .5, 2.04, .03, 'grey'); [b.cyl(.025, .12, -.31, .5+e, 2.07, 'y', 8, .005, 'dark') for e in (-.2, .2)]; b.box(.12, .04, .05, .18, .5, 2.09, .01, 'dark')
+        b.tube([(s*1.0, h1+.02, .5), (s*1.0, h1+.16, .5), (s*1.0, h1+.16, .1), (s*1.0, h1+.02, .1)], .02, 6, 'rail')
+    b.box(.9, .04, .5, 0, h1+.018, -.1, .015, 'grey')
+    slate(b, g); return ty, tz
+
+
+KINDS = {'qf45': (turret45bd, 2), 'tt3b': (tubes21, 3), 'bl6t': (turret6t, 3), 'bl6x': (turret6x, 3), 'bl15': (turret15, 2), 'bl15u': (turret15u, 2), 'qf4': (dp4, 2), 'pom8': (pom8, 8), 'up20': (up20, 20), 'bl14q': (turret14q, 4), 'bl14': (turret14, 2), 'qf525': (qf525, 2), 'bl16': (turret16, 3), 'bl16t': (turret16t, 3), 'bl6': (twin6, 2), 'ha47': (ha47, 1)}
 
 
 # ---- what stands about her decks -------------------------------------------------------------------------------------

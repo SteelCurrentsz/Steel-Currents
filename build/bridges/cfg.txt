@@ -112,3 +112,4 @@ yamato D 3.6
 satsuma D 4
 fubuki D 3.4
 rodney F 23.6 Z -16.42 o D 4.2
+fiji F 16.77 Z 37.7 o D 6

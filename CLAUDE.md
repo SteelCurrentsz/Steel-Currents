@@ -1654,7 +1654,7 @@ model, in the Satsuma's textures, free of War Thunder / World of Warships
 traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
 Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
-Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
+Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
@@ -2260,7 +2260,7 @@ The recipe, per ship:
   for stays standing near upright, `faces: 64` for long aerials;
   `RIGDUMP=1` lists every candidate run's `across` and `skin/len`, and
   `TUBEDUMP=1` every tube's radius.
-- Rigging drawn as flat strips (the Fiji's node 35): `remove` boxes with
+- Rigging drawn as flat strips: `remove` boxes with
   `nodes`, `minSize` (long runs) and `minRise` (runs that climb: stays,
   shrouds, lead-ins) take them, leaving the level yards; `wires: true` takes
   what the rigging pass had already claimed as wires in the box.
@@ -2557,7 +2557,7 @@ The recipe, per ship:
   Fourteen ships' banks fired from their breeches until they were turned.
   A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
 - Barrel counts follow the model. Guns borrowed where the model draws none:
-  Vanguard (Dido 5.25-inch), Fiji and Warspite (Hood 4-inch), Repulse (H-class
+  Vanguard (Dido 5.25-inch), Warspite (Hood 4-inch), Repulse (H-class
   .50), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
   (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
   rafts, the Kitakami's telescopes) were given back to the hull.
@@ -2606,7 +2606,7 @@ The recipe, per ship:
   welds had joined the County's and Implacable's rudders to the hull (parted
   again in their data) and brought the Pensacola's and Scharnhorst's old blades
   back beside the new screws.
-- The game's grey aeroplanes and flags the models carried are off (the Fiji's,
+- The game's grey aeroplanes and flags the models carried are off (the
   Nevada's, Missouri's drones, Lion, Warspite, California); the Nagato keeps her
   own grey seaplane.
 - Carriers: `ends` and `lap` in carrier.js close a flight deck's round-downs on
@@ -2795,6 +2795,10 @@ Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch
 The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
 and a wartime plate of all her sides. Her 16-inch triples are `bl16` (A and X) and `bl16t` (B, with a pom-pom's seat on its
 roof), her 6-inch twin `bl6`, her open 4.7-inch `ha47`. Her bow tubes stay on her sheet, under the water: no model of them.
+The Fiji (`build/ships/fiji.py`, lines in `fiji_lines.py`, `render/fiji.js`) is as in the spring of 1941, off the yard's
+plans of every deck. Her triple 6-inch are `bl6t` and `bl6x` (X, with the control cabinet on its roof), her triple tubes
+`tt3b`. Her tubes stand on her upper deck under the overhang of her forecastle deck: `on()` in her file is the higher
+deck, `UP()` the lower.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

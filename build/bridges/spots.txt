@@ -19,7 +19,7 @@ revenge 22.5 18.8 o
 ironduke 21.2 23.5 o
 leviathan 20.4 36.7 c
 county 16.3 40.2 o
-fiji 18.0 36.1 o
+fiji 18.4 36.0 o
 ajax 13.7 37.3 o
 dido 15.6 28 o
 tribal 9.9 23.5 o

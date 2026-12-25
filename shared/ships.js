@@ -27664,11 +27664,6 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
-  // DONOTREDO: the Fiji is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and this file as they are.
-  //
   fiji: {
     // HMS Fiji, the name ship of the Colony class: the Southamptons' twelve
     // 6-inch in four triple turrets on a hull cut down to the London Treaty's
@@ -27677,10 +27672,9 @@ Object.assign(SHIP_CLASSES, {
     // bombed and sunk off Crete on 22 May 1941, having fired every round of
     // her high-angle ammunition at the aircraft that sank her.
     //
-    // She is drawn from the owner's model of her (see fiji.js and
-    // build/prepare-fiji-hull.mjs) -- "HMS Fiji (War Thunder) Line Of
-    // Contact" by KojfDiscord, https://skfb.ly/pEsIV, CC BY 4.0 -- credited
-    // on the Credits screen. Her Walrus is drawn on her catapult.
+    // She is as she was in the spring of 1941, made for the game in Blender off
+    // her yard's own plans of her as fitted (build/ships/fiji.py, fiji.js). Her
+    // Walrus is drawn on her catapult.
     id: 'fiji',
     name: 'Fiji',
     fullName: 'HMS Fiji',
@@ -27691,7 +27685,7 @@ Object.assign(SHIP_CLASSES, {
     blurb: 'Twelve 6-inch guns on the treaty\'s eight and a half thousand tons: the Colony-class cruiser lost fighting the Luftwaffe off Crete.',
     hull: {
       // Where her two funnels come out, [across, along, up].
-      funnels: [[0, 13.5, 21.5], [0, -13.0, 20.0]], length: 169.3, beam: 18.9, draft: 5.0, superstructure: 1.0 },
+      funnels: [[0, 14.6, 21.4], [0, -9.9, 19.0]], length: 169.3, beam: 18.9, draft: 5.42, superstructure: 1.0 },
     hp: 26000,
     // Thirty-two and a quarter knots on four shafts and eighty thousand
     // horsepower.
@@ -27714,64 +27708,74 @@ Object.assign(SHIP_CLASSES, {
     turrets: [
       // A on her forecastle and B superfiring over it, trained ahead; X
       // superfiring over Y aft, both trained astern.
-      { id: 0, name: 'A', x: 0, z: 53.94, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 10.02 },
-      { id: 1, name: 'B', x: 0, z: 44.25, angle: 0, arc: 2.6, rest: 0, guns: 3, my: 12.42 },
-      { id: 2, name: 'X', x: 0, z: -49.34, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 3, my: 9.98 },
-      { id: 3, name: 'Y', x: 0, z: -58.86, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 3, my: 7.56 },
+      { id: 0, name: 'A', x: 0, z: 55.4, angle: 0, arc: 2.62, rest: 0, guns: 3, my: 9.19,
+        lift: [[-2.7, -2.48, 0.088], [2.48, 2.7, 0.088]],
+        mask: [[-2.7, -2.6], [-2.61, -2.59, 0.105], [-2.6, -2.48, 0.088], [-0.35, -0.28, -0.008], [-0.29, -0.23, 0], [-0.24, -0.16, -0.008], [-0.17, -0.14, 0], [-0.15, -0.02, 0.018], [-0.03, 0.03, 0.027], [0.02, 0.15, 0.018], [0.14, 0.17, 0], [0.16, 0.24, -0.008], [0.23, 0.29, 0], [0.28, 0.35, -0.008], [2.48, 2.6, 0.088], [2.59, 2.61, 0.105], [2.6, 2.7]] },
+      { id: 1, name: 'B', x: 0, z: 44.75, angle: 0, arc: 2.62, rest: 0, guns: 3, my: 11.66,
+        mask: [[-2.72, -2.66], [-2.67, -2.64, 0.437], [-2.65, -2.62, 0.35], [-2.63, -2.57, 0.262], [-2.58, -2.55, 0.21], [2.55, 2.58, 0.21], [2.57, 2.63, 0.262], [2.62, 2.65, 0.35], [2.64, 2.67, 0.437], [2.66, 2.72]] },
+      { id: 2, name: 'X', x: 0, z: -48.6, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 3, my: 9.41,
+        lift: [[0.41, 0.52, 0.018], [-0.52, -0.41, 0.018]],
+        mask: [[0.41, 0.48, 0.35], [0.47, 0.5, 0.088], [0.49, 0.52, 0.053], [0.51, 0.54, 0.07], [0.53, 0.59, 0.175], [0.58, 0.61, 0.009], [0.6, 0.66, 0.07], [0.65, 0.69, 0.027], [-0.69, -0.65, 0.027], [-0.66, -0.6, 0.07], [-0.61, -0.58, 0.009], [-0.59, -0.53, 0.175], [-0.54, -0.51, 0.07], [-0.52, -0.49, 0.053], [-0.5, -0.46, 0.088], [-0.47, -0.41, 0.35]] },
+      { id: 3, name: 'Y', x: 0, z: -58.4, angle: Math.PI, arc: 2.58, rest: Math.PI, guns: 3, my: 7.03,
+        mask: [[0.54, 0.59], [0.58, 0.61, 0.088], [0.6, 0.62, 0.018], [0.61, 0.68, 0.009], [-0.68, -0.61, 0.009], [-0.62, -0.6, 0.018], [-0.61, -0.58, 0.088], [-0.59, -0.54]] },
     ],
     gun: {
       name: '6"/50 BL Mk XXIII', role: 'surface',
       // The Mk XXII triple: five below the horizontal to forty-five up.
       elev: { min: -0.087, max: 0.785 },
-      reach: 7.51,
+      reach: 7.02,
       caliber: 152, reload: 7.5, traverse: 0.17, range: 15000, sigma: 1.6,
       shells: shells(152, 3200, 2300, 150, 841, 0.11),
     },
-    // Her two triple banks of 21-inch tubes on her upper deck, one a side
-    // abaft her after funnel, stowed fore and aft and trained out on the beam.
+    // Her two triple banks of 21-inch tubes on her upper deck, one a side under
+    // the overhang of her forecastle deck, stowed fore and aft with their mouths
+    // aft and trained out on the beam between its pillars.
     torpedoes: {
       mounts: [
-        { id: 0, x: 7.241, z: -22.557, angle: 1.57, arc: 0.8, rest: 0, tubes: 3, my: 6.25,
-          launch: { eject: 12, stagger: 0.35, lanes: [-0.704, 0.013, 0.726], lie: 0.18, muzzle: 3.781, height: 6.25,
+        { id: 0, x: 6.55, z: -18.06, angle: 1.87, arc: 0.7, rest: Math.PI, tubes: 3, my: 5.88,
+          launch: { eject: 12, stagger: 0.35, lanes: [-0.663, -0.002, 0.658], lie: 0.18, muzzle: 5.025, height: 5.88,
             fish: { len: 7.2, r: 0.267, kind: 'mk1' } } },
-        { id: 1, x: -7.242, z: -22.557, angle: -1.57, arc: 0.8, rest: 0, tubes: 3, my: 6.25,
-          launch: { eject: 12, stagger: 0.35, lanes: [-0.726, -0.013, 0.704], lie: 0.18, muzzle: 3.781, height: 6.25,
+        { id: 1, x: -6.55, z: -18.06, angle: -1.87, arc: 0.7, rest: Math.PI, tubes: 3, my: 5.88,
+          launch: { eject: 12, stagger: 0.35, lanes: [-0.658, 0.002, 0.663], lie: 0.18, muzzle: 5.025, height: 5.88,
             fish: { len: 7.2, r: 0.267, kind: 'mk1' } } },
       ],
       // The mk9: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk9',
       name: '21 in Mk IX torpedo', role: 'surface', caliber: 533,
-      reach: 3.83,
+      reach: 5.05,
       traverse: 0.22,
       reload: 90,
       detection: 1300, arming: 400, spread: 0.07, floodChance: 0.35,
     },
-    // Her four twin 4-inch Mk XVI HA on her after shelter deck, two a side.
+    // Her four twin 4-inch Mk XVI on her forecastle deck, two a side abaft her after funnel.
     secondary: {
-      name: '4"/45 QF Mk XVI', role: 'dp', piece: 'dp',
+      name: '4"/45 QF Mk XVI', role: 'dp', piece: 'sec',
       elev: { min: -0.175, max: 1.396 },
-      reach: 0.72,
+      reach: 3.76,
       caliber: 102, reload: 3.6, traverse: 0.4, range: 7600, sigma: 1.1,
       shells: shells(102, 1300, 1150, 50, 811, 0.06),
       mounts: [
-        { x: 6.756, z: -17.201, angle: 1.57, arc: 2.6, rest: -3.1416, guns: 2, my: 10.17 },
-        { x: -6.756, z: -17.201, angle: -1.57, arc: 2.6, rest: 3.1416, guns: 2, my: 10.17 },
-        { x: 6.104, z: -31.06, angle: 1.57, arc: 2.6, rest: 0, guns: 2, my: 10.17 },
-        { x: -6.105, z: -31.06, angle: -1.57, arc: 2.6, rest: 0, guns: 2, my: 10.17 },
+        { x: 6.9, z: -14.1, angle: -2.76, arc: 2.58, rest: Math.PI, guns: 2, my: 8.8,
+          mask: [[2.87, 3, 0.018], [2.99, 3.02, 0.027], [3.01, -3.13, 0.053], [-3.14, -3.01, 0.07], [-3.02, -2.99, 0.105], [-3, -2.94, 0.123], [-2.95, -2.85, 0.262], [-2.86, -2.83, 0.35], [-2.84, -2.81, 0.611], [-2.82, -2.73, 0.786], [-2.74, -2.6, 0.35], [-2.61, -2.24, 0.437], [-2.25, -2.2, 0.35], [-2.21, -2.19, 0], [-2.2, -2.13, 0.009], [-2.14, -2.08, 0.018], [-2.09, -1.85, 0.009], [-1.86, -1.71, -0.017], [-1.72, -1.7, 0], [-1.71, -1.68, 0.018], [-1.69, -1.66, 0.035], [-1.67, -1.64, 0.053], [-1.65, -1.49, 0.07], [-1.5, -1.43, 0.524], [-1.44, -1.4, 0.786], [-1.41, -1.35, 1.048], [-1.36, -0.88, 1.222], [-0.89, -0.74, 1.048], [-0.75, -0.58, 0.009], [-0.59, -0.51, 0.35], [-0.52, -0.49, 0.437], [-0.5, -0.35, 0.524], [-0.36, -0.3, 1.222], [-0.31, -0.28, 0.524], [-0.29, -0.23, 1.222], [-0.24, -0.2, 0.611], [-0.21, -0.16, 0.699]] },
+        { x: 6.75, z: -27.3, angle: 0.73, arc: 2.65, rest: 0, guns: 2, my: 8.66,
+          mask: [[-1.93, -1.87, 0.786], [-1.88, -0.95, 0.699], [-0.96, -0.84, 0.611], [-0.85, -0.61, 0.524], [-0.62, -0.56, 0.611], [-0.57, -0.51, 0.699], [-0.52, -0.49, 0.437], [-0.5, -0.47, 0.21], [-0.48, -0.25, 0.611], [-0.26, -0.21, 0.21], [-0.22, -0.16, 0.35], [-0.17, -0.09, 0.437], [-0.1, -0.04, 0.699], [-0.05, 0.08, 0.175], [0.07, 0.12, 0.07], [0.11, 0.17, 0.105], [0.16, 0.24, 0.07], [0.23, 0.29, 0.053], [0.28, 0.31, 0.044], [-3.07, -3.02, 0], [-3.03, -2.99, 0.123], [-3, -2.92, 0.175], [-2.93, -2.88, 0.21]] },
+        { x: -6.9, z: -14.1, angle: 2.76, arc: 2.58, rest: Math.PI, guns: 2, my: 8.8,
+          mask: [[0.16, 0.21, 0.699], [0.2, 0.24, 0.611], [0.23, 0.29, 1.222], [0.28, 0.31, 0.699], [0.3, 0.36, 1.222], [0.35, 0.5, 0.524], [0.49, 0.52, 0.437], [0.51, 0.59, 0.35], [0.58, 0.75, 0.009], [0.74, 0.89, 1.048], [0.88, 1.36, 1.222], [1.35, 1.41, 1.048], [1.4, 1.44, 0.786], [1.43, 1.5, 0.524], [1.49, 1.65, 0.07], [1.64, 1.67, 0.053], [1.66, 1.69, 0.035], [1.68, 1.71, 0.027], [1.7, 1.86, 0], [1.85, 1.97, 0.009], [1.96, 2.07, 0.018], [2.06, 2.2, 0.009], [2.2, 2.25, 0.35], [2.24, 2.61, 0.437], [2.6, 2.72, 0.35], [2.71, 2.74, 0.699], [2.73, 2.82, 0.786], [2.81, 2.84, 0.611], [2.83, 2.86, 0.35], [2.85, 2.95, 0.262], [2.94, 3, 0.123], [2.99, 3.02, 0.105], [3.01, 3.14, 0.07], [3.13, -3.01, 0.053], [-3.02, -2.99, 0.027], [-3, -2.85, 0.018]] },
+        { x: -6.75, z: -27.3, angle: -0.73, arc: 2.65, rest: 0, guns: 2, my: 8.66,
+          mask: [[2.88, 2.93, 0.21], [2.92, 2.96, 0.175], [2.95, 3, 0.14], [2.99, 3.03, 0.123], [3.02, 3.05, 0], [3.04, 3.07, -0.008], [-0.31, -0.28, 0.044], [-0.29, -0.23, 0.053], [-0.24, -0.16, 0.07], [-0.17, -0.11, 0.105], [-0.12, -0.07, 0.07], [-0.08, 0.05, 0.175], [0.04, 0.1, 0.699], [0.09, 0.17, 0.437], [0.16, 0.22, 0.35], [0.21, 0.26, 0.21], [0.25, 0.48, 0.611], [0.47, 0.5, 0.21], [0.49, 0.52, 0.437], [0.51, 0.57, 0.699], [0.56, 0.62, 0.611], [0.61, 0.85, 0.524], [0.84, 0.96, 0.611], [0.95, 1.88, 0.699], [1.87, 1.93, 0.786]] },
       ],
     },
     aa: {
       range: 3600, dps: 30,
       guns: [
-        // Her two eight-barrelled 2-pounders, on platforms either side of her
-        // bridge abreast her fore funnel: each looks out over its own beam,
-        // from twenty degrees off her bow round to her quarter, and her
-        // bridge masks it ahead.
-        { name: '2-pdr Mk VIII octuple', caliber: 40, role: 'aa', reload: 0.35, range: 3600, piece: 'pom',
-          elev: { min: -0.17, max: 1.40 },
+        // Her two eight-barrelled pom-poms, on her hangars' roofs either side of her fore funnel.
+        { name: '2-pdr Mk VIII octuple', caliber: 40, role: 'aa', reload: 0.35, range: 3600, piece: 'pompom',
+          elev: { min: -0.17, max: 1.4 },
           mounts: [
-            { x: 6.335, z: 12.251, angle: 1.75, arc: 1.4, rest: 1.1519, guns: 8, my: 16.34 },
-            { x: -6.337, z: 12.187, angle: -1.75, arc: 1.4, rest: -1.9199, guns: 8, my: 16.3 },
+            { x: 6.45, z: 14.3, angle: 2.4, arc: 2.99, rest: 0, guns: 8, my: 14.95,
+              mask: [[-0.61, -0.58, 0.524], [-0.59, -0.41, 0.611], [-0.42, -0.35, 0.699], [-0.36, -0.32, 0.611], [-0.33, -0.25, 0.524], [-0.26, -0.21, 0.437], [-0.22, -0.09, 0.35], [-0.1, 0.14, 0.262], [0.13, 0.19, 0.21], [0.18, 0.33, 0.044], [0.32, 0.38, 0.009], [3.11, -3.13, -0.026], [-3.14, -3.11, 0.088], [-3.12, -3.08, 0.123], [-3.09, -3.04, 0.35], [-3.05, -2.97, 0.437], [-2.98, -2.95, 0.262], [-2.96, -2.81, 0.21], [-2.82, -2.78, 0.175], [-2.7, -2.67, 0.35], [-2.68, -2.62, 0.437], [-2.63, -2.57, 0.123], [-1.99, -1.82, 0.96], [-1.83, -1.16, 1.048], [-1.17, -1.07, 0.96], [-1.08, -1.03, 0.611], [-1.04, -0.95, 0.873], [-0.96, -0.88, 0.96]] },
+            { x: -6.45, z: 14.3, angle: -2.41, arc: 3, rest: 0, guns: 8, my: 14.95,
+              mask: [[0.86, 0.9, 1.048], [0.89, 0.96, 0.96], [0.95, 1.04, 0.873], [1.03, 1.08, 0.611], [1.07, 1.17, 0.96], [1.16, 1.81, 1.048], [1.8, 1.99, 0.96], [2.57, 2.6, 0.123], [2.59, 2.65, 0.524], [2.64, 2.7, 0.35], [2.78, 2.82, 0.175], [2.81, 2.96, 0.21], [2.95, 2.98, 0.262], [2.97, 3.03, 0.437], [3.02, 3.1, 0.35], [3.09, 3.12, 0.175], [3.11, 3.14, 0.088], [3.13, -3.11, -0.026], [-0.38, -0.32, 0.009], [-0.33, -0.3, 0.027], [-0.31, -0.18, 0.044], [-0.19, -0.13, 0.21], [-0.14, 0.1, 0.262], [0.09, 0.22, 0.35], [0.21, 0.26, 0.437], [0.25, 0.33, 0.524], [0.32, 0.36, 0.611], [0.35, 0.42, 0.699], [0.41, 0.45, 0.611], [0.44, 0.5, 0.699], [0.49, 0.59, 0.611], [0.58, 0.61, 0.524]] },
           ] },
       ],
     },

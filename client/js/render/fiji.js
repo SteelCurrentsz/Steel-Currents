@@ -1,33 +1,30 @@
-// DONOTREDO: the Fiji is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// HMS Fiji, drawn from the owner's model of her.
+// HMS Fiji as she was in the spring of 1941, the name ship of the Colony class: twelve
+// 6-inch in four triples, eight 4-inch in four twins, two eight-barrelled pom-poms on her
+// hangars' roofs, six 21-inch tubes under the overhang of her forecastle deck, and her
+// Walruses. The Luftwaffe sank her off Crete that May.
 //
-// The name ship of the Royal Navy's Colony-class light cruisers: twelve
-// 6-inch in four triple turrets on eight thousand five hundred tons, the
-// Southamptons' battery on a smaller hull, completed in 1940 and sunk by the
-// Luftwaffe off Crete in May 1941.
-//
-// Her hull, her upperworks and her mountings are the model -- "HMS Fiji (War
-// Thunder) Line Of Contact" by KojfDiscord, under Creative Commons
-// Attribution 4.0 -- cut by build/prepare-fiji-hull.mjs (see
-// build/kriss-hull.mjs), and put together by krissShip.js with her armour and
-// her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender for the game
+// (build/ships/fiji.py), cut for it by build/prepare-fiji-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides.
 import * as D from './fijiHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'fiji', data: D,
-  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // Her rudder and shafts stand down where her bottom rises aft: her insides are held
+  // inside her plating.
+  holdBottom: true,
   // Her belt over her machinery and her magazines, her armour deck over it.
-  armour: { citadel: [-52, 50], deck: 4.2, foot: -1.5, inset: 0.4, barbette: 3.0 },
+  armour: { citadel: [-52, 50], deck: 2.6, foot: -1.5, inset: 0.4, barbette: 3.0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
 export const fijiSurfaceY = SHIP.surfaceY;
 export const buildFiji = () => SHIP.build();
-export const fijiParts = SHIP.parts;
+/** Every piece of her and where it sits, for the tests. */
+export const fijiParts = () => SHIP.parts();

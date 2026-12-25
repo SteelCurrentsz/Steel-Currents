@@ -294,3 +294,18 @@ houses, her directors, screens and light guns). *From photographs*: her turrets'
 Her sections come to 37,900 tonnes at 9.45 m, within half a per cent of what she weighed.
 
 833,670 faces with her mountings.
+
+## HMS Fiji
+
+As she was in the spring of 1941: twelve 6-inch in four triples, eight 4-inch in four twins, two eight-barrelled pom-poms,
+two fourfold half-inch (drawn, not on her sheet), six 21-inch tubes in two triples, her Walruses.
+
+*Measured* off her yard's plans of her as fitted (John Brown, September 1940): the profile, the forecastle deck, the
+superstructure decks, the hangars' roof, the chart house flat, both bridges and the lamps' platform; where her machine guns
+went in July 1940 is marked on them in red. *From photographs*: her turrets, the face of her bridge. *Worked out*: her
+sections, the fittings of her walls.
+
+Her sections come to 9,240 tonnes at 5.42 m, between her standard weight (8,530 tons) and her deep load.
+
+Two things stand otherwise than on the plans, for the Walrus the game keeps on her catapult: her cranes' jibs are luffed up
+(the plans lay them forward across it), and her whalers hang 3.4 m further aft.
