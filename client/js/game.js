@@ -11036,7 +11036,8 @@ export class Battle {
       this.net.send({ t: 'input', notch: ls.notch });
     }
 
-    this.stepFlight(dt, sdt);
+    // (Nor may the cockpit: it comes before every ship and shell is placed.)
+    try { this.stepFlight(dt, sdt); } catch (e) { this.fault('the cockpit', e); }
     // (The camera, the helm and the guns go on, whatever would not be drawn.)
     try { this.syncEntities(sdt); } catch (e) { this.fault('the battle', e); }
     // After the entities, because the camera rides an interpolated round and

@@ -3,6 +3,7 @@ import { FD as SUPER_N } from '../client/js/render/nimitz.js';
 import { FD as SUPER_F } from '../client/js/render/ford.js';
 import { FD as SUPER_K } from '../client/js/render/kuznetsov.js';
 import { FD as SUPER_C } from '../client/js/render/cdg.js';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { AIR_STORES, stationsOf, stationFor } from '../shared/airstores.js';
 import { readFileSync as readFileRaw, readdirSync, existsSync } from 'node:fs';
@@ -21992,6 +21993,23 @@ check('the first bomber in the catalogue is the Lancaster, and every one of them
     assert.ok(Math.abs(HEAVY[id].span - b.span) < 0.02,
       `the ${id} is drawn ${HEAVY[id].span} m across and her sheet says ${b.span}`);
   }
+});
+
+check('a heavy whose model is not in yet is drawn as her stand-in, not left out of the sky', () => {
+  // In a process of its own: here the models have been loaded, and a stand-in
+  // is never built. One of them threw (24 Dec 2026), so no heavy was drawn at
+  // the start of a battle until her model landed.
+  const src = `
+    const { heavyBomber, heavyIsReady, HEAVY_KINDS } = await import('./client/js/render/planekit.js');
+    for (const k of HEAVY_KINDS) {
+      if (heavyIsReady(k)) throw new Error(k + ' is loaded already, so this checks nothing');
+      let n = 0;
+      heavyBomber(k).traverse((o) => { if (o.isMesh) n++; });
+      console.log(k, n);
+    }`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim().split('\n').length, HEAVY_KINDS.length);
 });
 
 check('nothing on a bomber is hanging in the air on its own', () => {
