@@ -548,7 +548,6 @@ export class Faces {
 const PAINTS = new Map();
 export function paintNear(view, places, fallback = 0x6f787e) {
   const key = view.classId || view.cls?.id;
-  if (view.group.userData.lampPaint !== undefined) return view.group.userData.lampPaint;
   if (key && PAINTS.has(key)) return PAINTS.get(key);
   const got = [], v = new THREE.Vector3(), m = new THREE.Matrix4(), inv = new THREE.Matrix4();
   view.group.updateWorldMatrix(true, false);

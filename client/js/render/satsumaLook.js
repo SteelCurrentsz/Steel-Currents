@@ -22,15 +22,15 @@ export const SATSUMA_GEAR = { steel: 0x6b6d73, steelDark: 0x4e5055, gun: 0x6b6d7
 
 const made = new Map();
 
-export function tile({ src, metres }, knee, wrap = THREE.MirroredRepeatWrapping) {
+function tile({ src, metres }, knee) {
   const c = document.createElement('canvas');
   c.width = 4; c.height = 4;
   const g = c.getContext('2d');
   g.fillStyle = '#e8e8e8';
   g.fillRect(0, 0, 4, 4);
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = wrap;
-  t.wrapT = wrap;
+  t.wrapS = THREE.MirroredRepeatWrapping;
+  t.wrapT = THREE.MirroredRepeatWrapping;
   t.repeat.set(1 / metres[0], 1 / metres[1]);
   t.anisotropy = 4;
   const img = new Image();
@@ -46,8 +46,6 @@ export function tile({ src, metres }, knee, wrap = THREE.MirroredRepeatWrapping)
     t.dispose();
     t.source = new THREE.Source(full);
     t.needsUpdate = true;
-    // And any laid from this one at another scale (krissShip.js).
-    for (const on of t.userData.laid || []) { on.dispose(); on.source = t.source; on.needsUpdate = true; }
   };
   img.src = src;
   return t;

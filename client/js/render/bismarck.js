@@ -12,12 +12,12 @@
 // catapult athwart her abaft her funnel (seaplaneFits.js).
 import * as D from './bismarckHull.data.js';
 import { krissShip } from './krissShip.js';
-import { GERMAN_GEAR, germanMaps } from './germanLook.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'bismarck', data: D,
-  // Weathered plating and teak, and the streaks down her side (germanLook.js).
-  paints: GERMAN_GEAR, look: germanMaps, sidePaint: 0x91989b, weathered: true, lift: false,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her rudders and shafts stand down where her bottom rises aft: her insides are held
   // inside her plating.
   holdBottom: true,
