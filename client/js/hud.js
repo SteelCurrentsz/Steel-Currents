@@ -674,7 +674,9 @@ class HudBase {
     // Marks are plotted in the box's own pixels, so a tap needs no conversion.
     const px = e.clientX - r.left;
     const py = e.clientY - r.top;
-    const reach = Math.max(18, r.width * 0.055);
+    // (Told by the tutorial to tap open water, he gets it unless he is right
+    // on a mark: on a phone the marks' reach covers half the plot.)
+    const reach = this.wantPick === 'sea' ? 7 : Math.max(18, r.width * 0.055);
     // A division in line abreast is a few pixels wide on this plot and your own
     // hull is in the middle of it, so a straight nearest-mark pick keeps
     // landing on yourself — which is the one answer that does nothing. Ranked

@@ -70,6 +70,12 @@ const consort = (b, cls) => (lastSnap(b)?.ships || []).find((s) => s.tm === b.te
 const lookingAt = (b, cls) => { const s = consort(b, cls); return !!s && b.watching?.kind === 'ship' && b.watching.id === s.i; };
 const goAboard = (b, cls) => { const s = consort(b, cls); if (s && !lookingAt(b, cls)) b.workPlot({ kind: 'ship', id: s.i, name: s.n, team: s.tm }, null); };
 
+/** One of our planes in the air, with a bomb or a torpedo on her if `armed`. */
+const loaded = (p) => !p.d && (p.tq > 0 || p.bm > 0 || p.rp > 0);
+const aloft = (b, armed) => (lastSnap(b)?.planes || []).find((p) => p.tm === b.team && (p.y || 0) > 15 && (!p.pi || p.pi === b.shipId) && (!armed || loaded(p))) || null;
+/** The camera on that plane, ready to be taken. */
+const ride = (b, p) => { if (p && !(b.watching?.kind === 'plane' && b.watching.id === p.i)) b.lookAt({ kind: 'plane', id: p.i, name: loaded(p) ? 'your bomber' : 'your plane', team: p.tm }); };
+
 /** Where a ship's mark is on the plot, for the ring to go round. */
 function mark(b, id) {
   if (b.hud) b.hud.wantPick = id;   // see hitPlot in hud.js
@@ -133,6 +139,9 @@ function tidy(b) {
 //   on        the class of consort he has to be aboard for it. A second tap on
 //             her mark takes him home again, so he may not be: he is sent
 //             back to her before the step goes on.
+//   fly       needs him at the controls of a plane: one who has lost his is
+//             given another before the step goes on
+//   sea       wants a tap on open water, so marks near it do not take the tap
 //   when      (battle) => whether the step has anything to teach here
 //   key       the keyboard's way of doing it
 
@@ -187,6 +196,7 @@ export const PARTS = [
       },
       {
         text: 'This is your map. You steer with it: your ship turns and sails to the spot you pick.',
+        sea: true,
         act: 'Tap open water on the map.',
         target: '#minimap-wrap',
         key: 'Esc frees the mouse. Q cancels the course.',
@@ -432,6 +442,7 @@ export const PARTS = [
       {
         text: 'You are on the carrier now, and every button works for the carrier instead of your own ship.',
         on: 'wasp',
+        sea: true,
         act: 'Tap open water on the map to send the carrier there.',
         target: '#minimap-wrap',
         done: (b, m, sent) => sent.some((x) => x.t === 'goto' && x.ship != null && x.ship !== b.shipId && x.x != null),
@@ -528,9 +539,10 @@ export const PARTS = [
         help: (b) => { b.net.send({ t: 'strike', ship: b.conned() }); },
       },
       {
-        text: 'The planes take off one after another. This moves on by itself when the first one is in the air.',
+        text: 'The planes take off one after another. This moves on by itself when a bomber is in the air.',
         wait: true,
-        done: (b) => (lastSnap(b)?.planes || []).some((p) => p.tm === b.team && (p.y || 0) > 15),
+        start: (b, m) => { m.t0 = performance.now(); },
+        done: (b, m) => !!aloft(b, true) || (performance.now() - m.t0 > 60000 && !!aloft(b, false)),
       },
       {
         text: 'PILOT VIEW follows one of your planes. It is on the AIR board.',
@@ -546,10 +558,12 @@ export const PARTS = [
         act: 'Tap CONTROL.',
         target: '#fly-take',
         done: (b) => !!b.flight,
-        start: (b) => panel(b, null),
-        help: (b) => b.takeFlight(),
+        // One with something to drop, so the last button has its turn too.
+        start: (b) => { panel(b, null); ride(b, aloft(b, true)); },
+        help: (b) => { if (!b.canTake()) ride(b, aloft(b, true) || aloft(b, false)); b.takeFlight(); },
       },
       {
+        fly: true,
         text: 'You are flying! The plane goes where you look.',
         act: 'Move the mouse to steer.',
         touch: 'Drag anywhere on the screen to steer.',
@@ -563,14 +577,21 @@ export const PARTS = [
         },
       },
       {
+        fly: true,
         text: 'This is the throttle. Up is faster and down is slower. If STALL shows, you are too slow, so push it up.',
         act: 'Press S to slow down, then W to speed up.',
         touch: 'Slide the throttle down, then up.',
         target: '#fly-throttle',
-        start: (b, m) => { m.thr = b.hud?.fly?.throttle; },
-        done: (b, m) => !b.flight || Math.abs((b.hud?.fly?.throttle ?? 1) - (m.thr ?? 1)) > 0.15,
+        // Down and up again: left low, she would stall and go in.
+        done: (b, m) => {
+          const t = b.hud?.fly?.throttle ?? 1;
+          if (t < 0.75) m.low = true;
+          return !!m.low && t > 0.85;
+        },
+        help: (b) => b.hud?.setThrottle?.(1),
       },
       {
+        fly: true,
         text: 'FIRE shoots the guns. The number is how many rounds are left.',
         act: 'Hold Space.',
         touch: 'Hold FIRE for a moment.',
@@ -585,6 +606,7 @@ export const PARTS = [
         },
       },
       {
+        fly: true,
         text: 'The binoculars zoom in for a long shot. Tap them again to zoom out.',
         act: 'Tap the binoculars.',
         target: '#fly-zoom',
@@ -594,6 +616,7 @@ export const PARTS = [
         help: () => press('#fly-zoom'),
       },
       {
+        fly: true,
         text: 'DIVE BRAKES slow you down in a steep dive, so you can aim better. Tap it again to put them away.',
         act: 'Tap DIVE BRAKES.',
         target: '#fly-brakes',
@@ -605,6 +628,7 @@ export const PARTS = [
         help: (b) => b.toggleBrakes(),
       },
       {
+        fly: true,
         text: 'Some planes have a gunner. TURRETS puts you in his seat, and tapping it again brings you back.',
         act: 'Tap TURRETS.',
         target: '#fly-arms',
@@ -614,6 +638,7 @@ export const PARTS = [
         done: (b, m) => !b.flight || !!m.hit,
       },
       {
+        fly: true,
         text: 'This lets go of the bomb or torpedo. In a real attack, fly low and point at the enemy first.',
         act: 'Press G.',
         touch: 'Tap the drop button.',
@@ -994,6 +1019,7 @@ export class TutorialCoach {
     const b = this.getBattle();
     const st = this.step();
     if (!st || !b || b.building || !b.ownSnap) return true;
+    if (st.fly && !b.flight) return true;   // not until he has a plane: see another()
     this.started = true;
     // Nothing here to teach it on: a fighter has no gunner's seat.
     let has = true;
@@ -1093,7 +1119,9 @@ export class TutorialCoach {
       if (b.grouping) b.toggleGrouping(false);
       if (b.attacking) b.toggleAttack(false);
     }
-    if (this.at !== 'step') { this.settle(null); return; }
+    if (this.at !== 'step') { if (b.hud) b.hud.wantPick = null; this.settle(null); return; }
+    if (this.step()?.fly && !b.flight) { this.another(b); return; }
+    if (this.lost) { this.lost = null; this.endStep(); this.fresh(); }
     if (!this.started && !this.startStep()) return;
     const st = this.step();
     if (!st) return;
@@ -1109,7 +1137,7 @@ export class TutorialCoach {
       if (this.el.act.textContent !== t) this.el.act.textContent = t;
     }
     let to = null;
-    if (b.hud) b.hud.wantPick = null;
+    if (b.hud) b.hud.wantPick = st.sea && !away ? 'sea' : null;
     try { to = away ? mark(b, consort(b, st.on).i) : typeof st.target === 'function' ? st.target(b, this.memo) : st.target; } catch { to = null; }
     this.point(typeof to === 'string' ? document.querySelector(to) : to);
     if (st.done) {
@@ -1119,6 +1147,24 @@ export class TutorialCoach {
       if (ok) this.good();
       if (this.memo.__okAt && performance.now() - this.memo.__okAt > DONE_WAIT) this.advance();
     }
+  }
+
+  /** His plane went in, or he climbed out of it early: another one, and on. */
+  another(b) {
+    const now = performance.now();
+    if (!this.lost) {
+      this.lost = { t: now, sent: now };
+      this.el.text.textContent = 'You are out of your plane. No problem, another one is on its way to you.';
+      this.el.act.hidden = true;
+      this.el.key.hidden = true;
+      this.point(null);
+    }
+    if (this.memo.__okAt) { if (now - this.memo.__okAt > DONE_WAIT) { this.lost = null; this.advance(); } return; }
+    if (now - this.lost.t < 1800) return;
+    const p = aloft(b, true) || aloft(b, false);
+    if (p) { ride(b, p); b.takeFlight(); return; }
+    const from = consort(b, 'wasp');
+    if (from && now - this.lost.sent > 5000) { this.lost.sent = now + 15000; b.net.send({ t: 'strike', ship: from.i }); }
   }
 
   /**

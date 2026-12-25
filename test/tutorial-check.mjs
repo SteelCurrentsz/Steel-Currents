@@ -54,7 +54,7 @@ const look = async () => page.evaluate(() => {
   const ring = c.el.ring.hidden ? null : box(c.el.ring);
   const card = box(c.el.card);
   const hidden = ring ? (() => { const x = ring.x + ring.w / 2, y = ring.y + ring.h / 2; const e = document.elementFromPoint(x, y); return e ? (e.closest('.tut-card') ? 'the card' : `${e.tagName}#${e.id}.${String(e.className?.baseVal ?? e.className).slice(0, 40)}`) : 'nothing'; })() : null;
-  return { up: true, at: c.at, p: c.p, i: c.i, ok: !!c.memo.__okAt, ring, card, on: hidden, wait: !!st?.wait, done: !!st?.done,
+  return { up: true, at: c.at, p: c.p, i: c.i, ok: !!c.memo.__okAt, lost: !!c.lost, ring, card, on: hidden, wait: !!st?.wait, done: !!st?.done,
     act: c.el.act.hidden ? '' : c.el.act.textContent, text: c.el.text.textContent, W: innerWidth, H: innerHeight, fly: !!b?.flight, t: b?.renderST };
 });
 const tap = async (x, y) => { if (PHONE) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
@@ -89,7 +89,7 @@ const sea = () => page.evaluate(() => {
 const open = () => page.evaluate(() => { const r = document.getElementById('minimap').getBoundingClientRect(); return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.42 }; });
 const mid = (r) => [r.x + r.w / 2, r.y + r.h / 2];
 
-let last = ''; let since = Date.now(); let tries = 0; const report = []; const bad = [];
+let crashed = false; let last = ''; let since = Date.now(); let tries = 0; const report = []; const bad = [];
 const t0 = Date.now(); const LIMIT = Number(process.env.LIMIT || 1500) * 1000;
 for (;;) {
   if (Date.now() - t0 > LIMIT) { bad.push(`out of time at ${last}`); break; }
@@ -105,6 +105,13 @@ for (;;) {
   }
   if (s.at === 'won' || (s.at === 'part' && s.p + 1 >= to)) break;
   if (s.at === 'part') { await page.evaluate(() => globalThis.__tutorial.el.next.click()); await wait(300); continue; }
+  if (s.lost) { await wait(500); if (Date.now() - since > 200000) { bad.push(`${key}: no other plane came`); await page.evaluate(() => globalThis.__tutorial.el.skip.click()); } continue; }
+  // Out of the plane in the middle of the flying: he has to be given another.
+  if (!crashed && s.fly && /fire/i.test(s.act)) {
+    crashed = true;
+    await page.evaluate(() => globalThis.__battle.leaveFlight());
+    await wait(400); console.log('   out of the plane on purpose:', (await look()).text); continue;
+  }
   if (s.ok) { await wait(250); continue; }
   if (s.wait && !process.env.HELP) { if (Date.now() - since > 240000) { bad.push(`${key}: nothing came`); await page.evaluate(() => globalThis.__tutorial.assist()); } await wait(1000); continue; }
   if (process.env.HELP && s.done) { await page.evaluate(() => globalThis.__tutorial.el.skip.click()); await wait(900); continue; }
@@ -133,8 +140,8 @@ for (;;) {
     else for (let u = 0.12; u < 0.9 && !(await page.evaluate(() => !!globalThis.__battle.gun)); u += 0.05) for (const v of [0.42, 0.5, 0.58]) await tap(x + w * u, y + h * v);
   } else if (/click to fire/.test(a)) { const q = await sea(); await page.mouse.move(q.x + 40, q.y - 10); await page.keyboard.press('Space'); await page.mouse.click(q.x, q.y); }
   else if (/drag the model/.test(a)) { const [x, y] = mid(s.ring); await drag(x - 50, y, x + 50, y + 5, 14); }
-  else if (/slide the throttle/.test(a)) { const r = s.ring; await drag(r.x + r.w / 2, r.y + r.h * 0.2, r.x + r.w / 2, r.y + r.h * 0.75, 10, 300); }
-  else if (/press s to/.test(a)) { await page.keyboard.down('KeyS'); await wait(900); await page.keyboard.up('KeyS'); await page.keyboard.down('KeyW'); await wait(500); await page.keyboard.up('KeyW'); }
+  else if (/slide the throttle/.test(a)) { const r = s.ring; await drag(r.x + r.w / 2, r.y + r.h * 0.2, r.x + r.w / 2, r.y + r.h * 0.75, 10, 300); await wait(300); await drag(r.x + r.w / 2, r.y + r.h * 0.75, r.x + r.w / 2, r.y + r.h * 0.08, 10, 300); }
+  else if (/press s to/.test(a)) { await page.keyboard.down('KeyS'); await wait(900); await page.keyboard.up('KeyS'); await page.keyboard.down('KeyW'); await wait(1600); await page.keyboard.up('KeyW'); }
   else if (/hold space/.test(a)) { await page.keyboard.down('Space'); await wait(1800); await page.keyboard.up('Space'); }
   else if (/hold fire/.test(a)) { const [x, y] = mid(s.ring); await drag(x, y, x + 1, y, 1, 1800); }
   else if (/press g/.test(a)) await page.keyboard.press('KeyG');
