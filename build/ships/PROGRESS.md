@@ -28,6 +28,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Ranger (25 Dec 2026)
 - [x] Balao (25 Dec 2026)
 - [x] Algérie (25 Dec 2026)
+- [x] Béarn (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 - [x] Tirpitz (25 Dec 2026)
 - [x] Scharnhorst (25 Dec 2026)
@@ -70,11 +71,10 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Warspite
 - [ ] Yukikaze
 
-## To do: World of Warships (14 left of 23)
+## To do: World of Warships (13 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
-- [ ] Béarn
 - [ ] Cesare Borgia
 - [ ] G3
 - [ ] Leviathan

@@ -2750,7 +2750,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao and the Algérie are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie and the Béarn are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2786,6 +2786,10 @@ own); `edgeSeal` stops at y 1.2, short of her planking, or cutting her takes min
 The Algérie (`algerie.py`, the French guns and directors in `marine.py`) is off the US Navy's recognition plate of October 1942
 and her published sizes; no body plan of her is to be had, so `algerie_lines.py` fills out her sections to her displacement. Frames
 there are metres. Her tubes stand on her main deck under the gallery her after 100 mm stand on.
+The Béarn (`bearn.py`) is measured off the photograph of her at Le Havre in July 1928 and her side in 1935, by her published
+sizes; her flight deck is level amidships and slopes 4.5 degrees down to each end (`FDY(z)`, and `carrier.profile` in
+`prepare-bearn-hull.mjs`: keep the two the same). Her side is carried up over her upper deck by `W(z)`, and her island stands out
+to starboard on the chamber `cham(f, y)`. She carries eight 155 mm, as she did; the model she had before had six.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with

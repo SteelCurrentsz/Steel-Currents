@@ -19032,11 +19032,6 @@ export const SHIP_CLASSES = {
       ],
     },
   },
-  // DONOTREDO: the Béarn is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and this file as they are.
-  //
   bearn: {
     // Béarn: France's only aircraft carrier of the war, laid down as the
     // fifth Normandie-class battleship and finished in 1927 as a carrier
@@ -19045,11 +19040,10 @@ export const SHIP_CLASSES = {
     // She was carrying American aircraft home from Halifax in June 1940 when
     // France fell, and sat at Martinique for the rest of the war's fighting.
     //
-    // She is drawn from the owner's model of her (see bearn.js and
-    // build/prepare-bearn-hull.mjs) -- "Béarn" by
-    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
-    // the model arms her: six 155 mm in shields at her deck edge, eight 75 mm
-    // high-angle singles, six 37 mm twins and four quadruple 13.2 mm.
+    // She is drawn as she was in the winter of 1939-40, the game's own model off the
+    // photographs of her and her published sizes (build/ships/bearn.py): eight 155 mm in
+    // drums at her corners, six 75 mm high-angle singles, eight single 37 mm and six twin
+    // 13.2 mm.
     id: 'bearn',
     name: 'Béarn',
     fullName: 'Béarn',
@@ -19074,15 +19068,24 @@ export const SHIP_CLASSES = {
     smokeCharges: 0,
     // What was left of a battleship's: an 83 mm belt and a 25 mm deck.
     armor: { belt: 83, deck: 25, citadel: 70, bow: 20, superstructure: 13 },
-    // Her six 155 mm/50 Modèle 1920, in shields on sponsons at the edge of
-    // her flight deck: two pairs forward, a pair aft.
+    // Her eight 155 mm/50 Modèle 1920, each in a drum of a shield: two a side on a shelf
+    // forward, two a side on her quarterdeck; how far each trains is measured off her own
+    // model (build/survey-arcs.mjs).
     turrets: [
-      { id: 0, name: 'S1', x: -11.535, z: 52.874, angle: -1.57, arc: 1.8, rest: -0.9063, guns: 1, my: 13.61, piece: 'main' },
-      { id: 1, name: 'P1', x: 11.325, z: 53.042, angle: 1.57, arc: 1.8, rest: 1.3554, guns: 1, my: 13.61, piece: 'main' },
-      { id: 2, name: 'S2', x: -12.097, z: 47.049, angle: -1.57, arc: 1.8, rest: -0.9056, guns: 1, my: 13.61, piece: 'main' },
-      { id: 3, name: 'P2', x: 11.888, z: 47.221, angle: 1.57, arc: 1.8, rest: 1.3571, guns: 1, my: 13.61, piece: 'main' },
-      { id: 4, name: 'P3', x: 11.603, z: -64.413, angle: 1.57, arc: 1.8, rest: 1.9872, guns: 1, my: 14.39, piece: 'main' },
-      { id: 5, name: 'S3', x: -11.406, z: -64.625, angle: -1.57, arc: 1.8, rest: -1.8796, guns: 1, my: 14.39, piece: 'main' },
+      { id: 0, name: 'P1', x: 8.4, z: 56, angle: 1.06, arc: 1.61, rest: 0.25, guns: 1, my: 10.3, piece: 'main',
+        mask: [[-0.54, -0.46], [-0.42, -0.35], [-0.26, -0.04]] },
+      { id: 1, name: 'P2', x: 9.5, z: 48.6, angle: 1.38, arc: 1.19, rest: 0.25, guns: 1, my: 10.3, piece: 'main' },
+      { id: 2, name: 'P3', x: 5.55, z: -74.1, angle: 1.98, arc: 1.14, rest: 2.6, guns: 1, my: 6.05, piece: 'main' },
+      { id: 3, name: 'P4', x: 3.4, z: -81.7, angle: 2.47, arc: 1.87, rest: 2.9, guns: 1, my: 6.05, piece: 'main',
+        lift: [[-2.63, -2.6, -0.008], [-2.61, -2.52, 0.035], [-2.37, -2.34, -0.008], [-2.35, -2.03, 0.009], [-2.04, -2.01, 0]],
+        mask: [[-2.61, -2.59, -0.008], [-2.6, -2.53, 0.035], [-2.35, -2.33, -0.008], [-2.34, -2.05, 0.009], [-2.06, -2.03, 0]] },
+      { id: 4, name: 'S1', x: -8.4, z: 56, angle: -1.06, arc: 1.61, rest: -0.25, guns: 1, my: 10.3, piece: 'main',
+        mask: [[0.04, 0.26], [0.35, 0.42], [0.46, 0.54]] },
+      { id: 5, name: 'S2', x: -9.5, z: 48.6, angle: -1.38, arc: 1.19, rest: -0.25, guns: 1, my: 10.3, piece: 'main' },
+      { id: 6, name: 'S3', x: -5.55, z: -74.1, angle: -1.98, arc: 1.14, rest: -2.6, guns: 1, my: 6.05, piece: 'main' },
+      { id: 7, name: 'S4', x: -3.4, z: -81.7, angle: -2.47, arc: 1.87, rest: -2.9, guns: 1, my: 6.05, piece: 'main',
+        lift: [[2.01, 2.04, 0], [2.03, 2.35, 0.009], [2.34, 2.37, -0.008], [2.52, 2.61, 0.035], [2.6, 2.63, -0.008]],
+        mask: [[2.03, 2.06, 0], [2.05, 2.34, 0.009], [2.33, 2.35, -0.008], [2.53, 2.6, 0.035], [2.59, 2.61, -0.008]] },
     ],
     gun: {
       name: '155 mm/50 Modèle 1920', role: 'surface',
@@ -19092,7 +19095,7 @@ export const SHIP_CLASSES = {
       shells: shells(155, 2700, 2100, 57, 850, 0.1),
     },
     torpedoes: null,
-    // Her eight 75 mm/50 Modèle 1924 high-angle singles, four at either end.
+    // Her six 75 mm/50 Modèle 1924 high-angle singles, two a side forward and one aft.
     secondary: {
       name: '75 mm/50 Modèle 1924', role: 'dp',
       elev: { min: -0.175, max: 1.571 },
@@ -19101,50 +19104,68 @@ export const SHIP_CLASSES = {
       shells: shells(75, 800, 650, 6, 850, 0.04),
       piece: 'dp',
       mounts: [
-        { x: -14.038, z: 43.512, angle: -1.57, arc: 1.8, rest: -1.6973, guns: 1, my: 14.48 },
-        { x: 14.019, z: 43.202, angle: 1.57, arc: 1.8, rest: 0.2392, guns: 1, my: 12.46 },
-        { x: -15.593, z: 40.8, angle: -1.57, arc: 1.8, rest: -1.7169, guns: 1, my: 14.48 },
-        { x: 14.097, z: 39.8, angle: 1.57, arc: 1.8, rest: 0.1872, guns: 1, my: 12.44 },
-        { x: 13.765, z: -55.788, angle: 1.57, arc: 1.8, rest: 0.89, guns: 1, my: 13.34 },
-        { x: -13.771, z: -55.788, angle: -1.57, arc: 1.8, rest: 2.9742, guns: 1, my: 13.33 },
-        { x: 13.538, z: -59.674, angle: 1.57, arc: 1.8, rest: 0.8708, guns: 1, my: 13.33 },
-        { x: -13.542, z: -59.674, angle: -1.57, arc: 1.8, rest: 2.9754, guns: 1, my: 13.33 },
+        { x: 12.35, z: 39.1, angle: 1.57, arc: 2.05, rest: 1.2, guns: 1, my: 13.45,
+          mask: [[-0.54, -0.42, 0.699], [-0.43, -0.3, 0.611], [-0.26, -0.14, 0.35], [3.02, 3.09, 0.105], [3.08, -2.92, 0.35], [-2.93, -2.9, 0.437], [-2.91, -2.8, 0.524], [-2.81, -2.71, 0.611], [-2.72, -2.6, 0.699]] },
+        { x: 12.45, z: 32.5, angle: 1.57, arc: 2.05, rest: 1.2, guns: 1, my: 13.45,
+          mask: [[-0.57, -0.44, 0.699], [-0.45, -0.32, 0.611], [-0.33, -0.27, 0.524], [-0.28, -0.23, 0.437], [-0.22, -0.14, 0.35], [-0.15, -0.13, 0.262], [-0.14, -0.11, 0.21], [-0.1, -0.07, 0.009], [-0.08, -0.06, 0.027], [-0.07, 0, 0.035], [-0.01, 0.07, 0.044], [0.06, 0.08, -0.008], [2.9, 3.05, 0.21], [3.04, -2.62, 0.699]] },
+        { x: 11.85, z: -73.7, angle: 1.9, arc: 1.8, rest: 1.9, guns: 1, my: 14.05,
+          mask: [[0.06, 0.12, 0.088], [0.16, 0.22, -0.017]] },
+        { x: -12.35, z: 39.1, angle: -1.57, arc: 2.05, rest: -1.2, guns: 1, my: 13.45,
+          mask: [[2.6, 2.72, 0.699], [2.71, 2.81, 0.611], [2.8, 2.91, 0.524], [2.9, 2.93, 0.437], [2.92, -3.11, 0.35], [-3.12, -3.09, 0.524], [-3.1, -3.08, 0.611], [-3.09, -3.01, 0.699], [-3.02, -2.9, 0.786], [-2.91, -2.85, 1.048], [-2.86, -2.73, 0.786], [-2.74, -2.69, 0.699], [0.14, 0.26, 0.35], [0.3, 0.43, 0.611], [0.42, 0.54, 0.699]] },
+        { x: -12.45, z: 32.5, angle: -1.57, arc: 2.05, rest: -1.2, guns: 1, my: 13.45,
+          mask: [[2.62, -3.09, 0.699], [-3.1, -3.08, 0.786], [-3.09, -2.97, 0.96], [-2.98, -2.81, 1.048], [-2.82, -2.8, 1.222], [-2.81, -2.74, 1.397], [-2.75, -2.67, 1.222], [-2.68, -2.64, 1.048], [-2.65, -2.55, 1.222], [-2.56, -2.5, 1.048], [-0.08, -0.06, -0.008], [-0.07, 0.01, 0.044], [0, 0.07, 0.035], [0.06, 0.08, 0.027], [0.07, 0.1, 0.009], [0.11, 0.14, 0.21], [0.13, 0.15, 0.262], [0.14, 0.22, 0.35], [0.23, 0.28, 0.437], [0.27, 0.33, 0.524], [0.32, 0.45, 0.611], [0.44, 0.57, 0.699]] },
+        { x: -11.85, z: -73.7, angle: -1.9, arc: 1.8, rest: -1.9, guns: 1, my: 14.05,
+          mask: [[-0.22, -0.16, -0.017]] },
       ],
     },
     aa: {
-      range: 3400, dps: 55,
+      range: 3400, dps: 36,
       guns: [
-        // Her 37 mm Modèle 1933 twins in the galleries aft.
-        { name: '37 mm/50 Modèle 1933 twin', caliber: 37, role: 'aa', reload: 0.6, range: 3000, piece: 'aa2',
-          elev: { min: -0.17, max: 1.40 },
+        // Her eight single 37 mm, in tubs along her galleries.
+        { name: '37 mm/50 Modèle 1925', caliber: 37, role: 'aa', reload: 0.8, range: 3000, piece: 'aa37',
+          elev: { min: -0.26, max: 1.4 },
           mounts: [
-          { x: -14.23, z: -34.366, angle: -1.57, arc: 1.8, rest: -1.6005, guns: 2, my: 15.16 },
-          { x: 14.226, z: -34.444, angle: 1.57, arc: 1.8, rest: 1.5398, guns: 2, my: 15.16 },
-          { x: -14.23, z: -37.305, angle: -1.57, arc: 1.8, rest: -1.6011, guns: 2, my: 15.16 },
-          { x: 14.226, z: -37.381, angle: 1.57, arc: 1.8, rest: 1.5403, guns: 2, my: 15.16 },
-          { x: -13.966, z: -44.101, angle: -1.57, arc: 1.8, rest: -1.6005, guns: 2, my: 15.16 },
-          { x: 13.961, z: -44.177, angle: 1.57, arc: 1.8, rest: 1.5444, guns: 2, my: 15.16 },
+            { x: 16.27, z: -20, angle: 1.57, arc: 1.85, rest: 1.57, guns: 1, my: 16.32 },
+            { x: 16.099, z: -29.1, angle: 1.57, arc: 1.85, rest: 1.57, guns: 1, my: 16.32 },
+            { x: 15.443, z: -41.5, angle: 1.57, arc: 1.85, rest: 1.57, guns: 1, my: 16.32,
+          mask: [[0.14, 0.21, 0.123], [0.2, 0.29, 0.105]] },
+            { x: 14.82, z: -57.5, angle: 1.57, arc: 1.85, rest: 1.57, guns: 1, my: 16.32 },
+            { x: -16.27, z: -20, angle: -1.57, arc: 1.85, rest: -1.57, guns: 1, my: 16.32,
+          mask: [[0.06, 0.1, 0.262], [0.09, 0.17, 0.105], [-3.1, -3.08, 0.105], [-3.09, -2.9, 0.123], [-0.33, -0.21, 0.123], [-0.22, -0.2, 0.175], [-0.21, -0.18, 0.262], [-0.19, -0.14, 0.611]] },
+            { x: -16.099, z: -29.1, angle: -1.57, arc: 1.85, rest: -1.57, guns: 1, my: 16.32,
+          mask: [[-0.01, 0.05, 0.524], [0.04, 0.07, 0.262], [0.06, 0.08, 0.21], [-0.28, -0.25, 0.105], [-0.26, -0.14, 0.123], [-0.15, -0.13, 0.262], [-0.14, -0.06, 0.524]] },
+            { x: -15.443, z: -41.5, angle: -1.57, arc: 1.85, rest: -1.57, guns: 1, my: 16.32,
+          mask: [[0.02, 0.07, 0.14], [-0.29, -0.2, 0.105], [-0.21, -0.11, 0.123]] },
+            { x: -14.82, z: -57.5, angle: -1.57, arc: 1.85, rest: -1.57, guns: 1, my: 16.32,
+          mask: [[-0.01, 0.03, 0.14], [0.02, 0.05, 0.123], [-0.12, -0.09, 0.14], [-0.1, -0.06, 0.35]] },
           ] },
-        // And her quadruple 13.2 mm Hotchkiss, by her island and aft.
-        { name: '13.2 mm Hotchkiss quad', caliber: 13, role: 'aa', reload: 0.12, range: 1500, piece: 'mg',
-          elev: { min: -0.17, max: 1.48 },
+        // Six twin 13.2 mm Hotchkiss: along her galleries, abaft her island and at her quarters.
+        { name: '13.2 mm Hotchkiss twin', caliber: 13.2, role: 'aa', reload: 0.12, range: 1500, piece: 'aa13',
+          elev: { min: -0.17, max: 1.5 },
           mounts: [
-          { x: -14.404, z: 35.418, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 27.83 },
-          { x: 14.581, z: 34.99, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4, my: 14.32 },
-          { x: -14.422, z: -49.654, angle: -1.57, arc: 1.8, rest: -1.57, guns: 4, my: 14.25 },
-          { x: 14.417, z: -49.654, angle: 1.57, arc: 1.8, rest: 1.57, guns: 4, my: 14.25 },
+            { x: 16.249, z: 18.5, angle: 1.57, arc: 1.85, rest: 1.4, guns: 2, my: 16.36,
+          mask: [[0.02, 0.24, 0.105]] },
+            { x: 16.278, z: -11.5, angle: 1.57, arc: 1.85, rest: 1.6, guns: 2, my: 16.36 },
+            { x: 12.95, z: -67.5, angle: 1.8, arc: 1.7, rest: 1.7, guns: 2, my: 13.81,
+          mask: [[-3.07, -2.94, 0.105]] },
+            { x: -20.45, z: -6.4, angle: -1.57, arc: 1.85, rest: -1.9, guns: 2, my: 17.83,
+          mask: [[-0.15, -0.09, 0.14], [-0.1, 0, 0.437], [-0.01, 0.01, 0.873], [0, 0.07, 0.96], [0.06, 0.14, 1.048], [0.13, 0.24, 1.222], [0.23, 0.33, 1.048]] },
+            { x: -16.283, z: -13.5, angle: -1.57, arc: 1.85, rest: -1.6, guns: 2, my: 16.36,
+          mask: [[0.04, 0.08, 0.786], [0.07, 0.14, 0.35], [0.13, 0.19, 0.437], [0.18, 0.29, 0.14], [-0.59, -0.47, 0.262], [-0.48, -0.34, 0.175], [-0.35, -0.3, 0.262], [-0.31, -0.25, 0.96], [-0.26, -0.21, 0.873], [-0.22, -0.2, 0.786]] },
+            { x: -12.95, z: -67.5, angle: -1.8, arc: 1.7, rest: -1.7, guns: 2, my: 13.81,
+          mask: [[2.94, 3.07, 0.105]] },
           ] },
       ],
     },
     planes: {
       squadrons: 2, perSquadron: 20, cruiseSpeed: 62, strikeRange: 11000,
-      touchdown: { z: -56, y: 17.0 },
+      touchdown: { z: -56, y: 16.4 },
       // Her air group of 1939-40: Dewoitine D.373 fighters, Loire-Nieuport
       // LN.401 dive bombers and Levasseur PL.7 torpedo bombers.
       types: { fighter: 'd373', dive: 'ln401', torpedo: 'pl7' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 224.1, dive: 202.4, torpedo: 261.3 },
-      runHeight: { fighter: 19.4, dive: 17.4, torpedo: 14.7 },
+      runOut: { fighter: 243.0, dive: 219.1, torpedo: 240.3 },
+      runHeight: { fighter: 19.8, dive: 17.7, torpedo: 14.3 },
       rearm: 52, torpDamage: 8000, torpSpeed: 35 * KNOTS, torpRange: 3000,
       floodChance: 0.24, hp: 1000, dropSpread: 0.06,
       bombDamage: 3800, bombHit: 0.4, bombFire: 0.3, bombPen: 80, bombBore: 0.32,
@@ -19160,11 +19181,11 @@ export const SHIP_CLASSES = {
     datasheet: {
       displacement: 22146,
       aircraft: 0,
-      mainRounds: 1200,
-      secondary: { caliber: 75, label: '75mm', barrels: 8, rounds: 2400 },
+      mainRounds: 2000,
+      secondary: { caliber: 75, label: '75mm', barrels: 6, rounds: 2700 },
       tertiary: [
-        { caliber: 37, label: '37mm', barrels: 12, rounds: 18000 },
-        { caliber: 13, label: '13mm', barrels: 16, rounds: 38400 },
+        { caliber: 37, label: '37mm', barrels: 8, rounds: 3000 },
+        { caliber: 13.2, label: '13.2mm', barrels: 12, rounds: 28800 },
       ],
     },
   },
