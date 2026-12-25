@@ -540,6 +540,9 @@ import {
   FD as CV7_FD, waspSurfaceY, MOUNT_SEATS as CV7_SEATS, LIFTS as CV7_LIFTS, FD_FWD as CV7_FWD, FD_AFT as CV7_AFT, shellAt as CV7_SHELL,
 } from '../client/js/render/wasp.js';
 import {
+  FD as CV4_FD, rangerSurfaceY, MOUNT_SEATS as CV4_SEATS, LIFTS as CV4_LIFTS, FD_FWD as CV4_FWD, FD_AFT as CV4_AFT,
+} from '../client/js/render/ranger.js';
+import {
   HANGAR as NZ_HANGAR, FD as NZ_FD, HELO as NZ_HELO, HELO_RISE as NZ_RISE, LIFTS as NZ_LIFTS,
 } from '../client/js/render/nimitz.js';
 import {
@@ -5515,7 +5518,7 @@ const END_NOV26 = [
   { id: 'dido', type: 'CL', nation: 'gbr', era: 'wwii', link: 'https://skfb.ly/oKuwP', title: 'British Navy CLAA Tier 6 SIRIUS', by: '全斗焕' },
   { id: 'balao', type: 'SS', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pwTJX', title: 'Balao', by: 'KojfDiscord' },
   { id: 'puertorico', type: 'CB', nation: 'usa', era: 'wwii' },
-  { id: 'ranger', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pNoyx', title: 'USS Ranger', by: 'zeek' },
+  { id: 'ranger', type: 'CV', nation: 'usa', era: 'wwii' },
 ];
 check('the ships of the end of November 2026 come in their yards or the store, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5532,7 +5535,7 @@ check('the ships of the end of November 2026 come in their yards or the store, a
       assert.ok(SHIP_ORDER.includes(m.id), `${m.id} is not in the yard`);
       assert.ok(WWII_ORDER.includes(m.id), `${m.id} is not in the Second World War's yard`);
     }
-    // (The Puerto Rico is the game's own model, and nobody's to credit.)
+    // (The Puerto Rico and the Ranger are the game's own models, and nobody's to credit.)
     if (m.title) {
       const at = screen.indexOf(`>${m.title}</a>`);
       assert.ok(at >= 0, `${m.title} is not credited`);
@@ -6079,7 +6082,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender']];
+const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender'], ['ranger', 'USS-Ranger-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -6604,6 +6607,54 @@ check('the USS North Carolina is commissioned just before the USS Massachusetts,
     const top = northCarolinaSurfaceY(m.x, m.z);
     assert.ok(top > 3 && m.my - top > 1 && m.my - top < 2.2,
       `her light gun at ${m.x}, ${m.z} lays its barrels ${(m.my - top).toFixed(2)} m over a deck at ${top}`);
+  }
+});
+
+check('the USS Ranger is the game\'s own model of her as she was in the winter of 1943-44', () => {
+  const cls = SHIP_CLASSES.ranger;
+  assert.ok(Math.abs(cls.hull.length - 234.4) < 0.1 && cls.hull.draft === 6.27);
+  // Eight open 5-inch singles, four at either end of her flight deck and as many a side.
+  assert.equal(cls.turrets.length, 8);
+  assert.ok(cls.turrets.every((t) => t.guns === 1));
+  assert.equal(cls.turrets.filter((t) => t.x > 0).length, 4);
+  assert.equal(cls.turrets.filter((t) => t.z > 0).length, 4);
+  // Six quadruple Bofors, two of them on her middle line, and forty-six Oerlikons.
+  const of = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts);
+  assert.deepEqual(of(40).map((m) => m.guns), [4, 4, 4, 4, 4, 4]);
+  assert.equal(of(40).filter((m) => !m.x).length, 2);
+  assert.equal(of(20).length, 46);
+  for (const [c, n] of [[40, 24], [20, 46]]) assert.equal(cls.datasheet.tertiary.find((t) => t.caliber === c).barrels, n);
+  const built = buildShip('ranger');
+  assert.equal(built.turrets.length, 8);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
+  let screws = 0;
+  built.group.traverse((o) => { if (o.userData.screw) screws++; });
+  assert.equal(screws, 2, 'she does not have two screws');
+  // Three lifts in wells through her deck, the two amidships to starboard of her middle.
+  assert.equal(built.lifts.length, 3);
+  assert.ok(built.lifts.every((l) => !l.edge), 'a lift of hers runs up the outside of her');
+  assert.ok(CV4_LIFTS[0].x < -3 && CV4_LIFTS[1].x < -3 && !CV4_LIFTS[2].x);
+  // Her six funnels stand up through the cut-outs along her deck's edges, three a side.
+  for (const z of [-67.1, -59.0, -51.0]) {
+    for (const x of [11.9, -11.9]) assert.ok(rangerSurfaceY(x, z) > CV4_FD + 3, `no funnel stands at ${x}, ${z}`);
+  }
+  // Every one of her mountings stands on a deck, not in the air over it.
+  for (const [kind, list] of Object.entries(CV4_SEATS)) {
+    for (const st of list) {
+      // Those on her forecastle, on her fantail and under the edge of her flight deck stand under what is over them.
+      if (st.y < 13) continue;
+      const top = rangerSurfaceY(st.x, st.z);
+      assert.ok(top > st.y - 1.0, `her ${kind} at ${st.x}, ${st.z} stands ${(st.y - top).toFixed(2)} m over what is under it`);
+      assert.ok(Math.abs(top - st.y) < 1.5, `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up under a deck at ${top}`);
+    }
+  }
+  // Nothing of hers stands in the way of an aeroplane's wings from her round-down to her bow;
+  // her bridge's walk and the boxes on it stand out over it, clear above them.
+  for (let z = CV4_AFT + 1; z < CV4_FWD - 1; z += 1) {
+    for (let x = -9.6; x <= 9.6; x += 0.7) {
+      const top = rangerSurfaceY(x, z);
+      assert.ok(!(top > CV4_FD + 0.3) || (x < -6 && top > CV4_FD + 4), `something stands ${(top - CV4_FD).toFixed(2)} m over her flight deck at ${x.toFixed(1)}, ${z}`);
+    }
   }
 });
 

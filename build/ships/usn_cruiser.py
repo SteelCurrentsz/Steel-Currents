@@ -459,13 +459,13 @@ def radar_sk2(p, x, y, z, r=2.6, yaw=0.0):
     with p.at(T(x, y, z) @ RY(yaw)):
         p.lathe([(.42, 0), (.42, .1), (.26, .16), (.22, .8), (.3, .86), (.3, 1.05), (0, 1.07)], ax='y', seg=20, mat='grey')
         with p.at(T(0, 1.05+r*.92, -.1)):
-            d = lambda q: .34*(q/r)**2*r*.62
-            p.box(.7, 1.5, .5, 0, 0, -.42, .05, 'grey'); p.beam((0, -r*.92, -.1), (0, -.6, -.45), .22, .26, 'grey')
+            d = lambda q: .34*(q/r)**2*r*.62; k_ = r/2.6
+            p.box(.7*k_, 1.5*k_, .5*k_, 0, 0, -.42*k_, .05, 'grey'); p.beam((0, -r*.92, -.1), (0, -.6*k_, -.45*k_), .22*k_, .26*k_, 'grey')
             for i in range(1, 8): q = r*i/7; p.ring(q, .024 if i == 7 else .013, 0, 0, d(q), 'z', 40, 4, 'grey' if i == 7 else 'rail')
-            for k in range(28): t = 2*pi*k/28; p.tube([(q*math.cos(t), q*math.sin(t), d(q)) for q in ((.35, .9, 1.5, 2.1, r) if k % 2 == 0 else (1.1, 1.6, 2.1, r))], .012, 4, 'rail')
-            for k in range(8): t = 2*pi*(k+.5)/8; c, s_ = math.cos(t), math.sin(t); p.tube([(q*c, q*s_, d(q)-.05-.2*(1-q/r)) for q in (.3, 1.0, 1.8, r)], .032, 5, 'grey')
-            for q in (-1, 1): p.rod((q*.9, 0, d(.9)), (0, 0, 1.15), .025, 5, 'grey'); p.rod((0, q*.9, d(.9)), (0, 0, 1.15), .025, 5, 'grey')
-            p.box(.5, .5, .12, 0, 0, 1.18, .03, 'dark'); [p.lathe([(.03, 0), (.03, .16), (0, .17)], a, b_, 1.12, '-z', 7, 'dark') for a in (-.15, .15) for b_ in (-.15, .15)]
+            for k in range(28): t = 2*pi*k/28; p.tube([(q*math.cos(t), q*math.sin(t), d(q)) for q in ((.35*k_, .9*k_, 1.5*k_, 2.1*k_, r) if k % 2 == 0 else (1.1*k_, 1.6*k_, 2.1*k_, r))], .012, 4, 'rail')
+            for k in range(8): t = 2*pi*(k+.5)/8; c, s_ = math.cos(t), math.sin(t); p.tube([(q*c, q*s_, d(q)-.05-.2*(1-q/r)) for q in (.3*k_, k_, 1.8*k_, r)], .032, 5, 'grey')
+            for q in (-1, 1): p.rod((q*.9*k_, 0, d(.9*k_)), (0, 0, 1.15*k_), .025, 5, 'grey'); p.rod((0, q*.9*k_, d(.9*k_)), (0, 0, 1.15*k_), .025, 5, 'grey')
+            p.box(.5*k_, .5*k_, .12*k_, 0, 0, 1.18*k_, .03*k_, 'dark'); [p.lathe([(.03, 0), (.03, .16*k_), (0, .17*k_)], a*k_, b_*k_, 1.12*k_, '-z', 7, 'dark') for a in (-.15, .15) for b_ in (-.15, .15)]
 
 
 def lattice_crane(p, x, y, z, yaw=0.0, H=9.4, L=10.6, lean=1.7):

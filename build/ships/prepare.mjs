@@ -9,6 +9,7 @@ import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 /** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
 const GUNS = {
   s38e: { as: 'sec', guns: 1, tris: 6500, barrelTris: 2600 }, s38o: { as: 'sec', guns: 1, tris: 6500, barrelTris: 1700 },
+  dp25: { as: 'dp', guns: 1, tris: 6000, barrelTris: 1700 },
   dp38o: { as: 'dp', guns: 1, tris: 6500, barrelTris: 1700 },
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
