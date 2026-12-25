@@ -13939,25 +13939,20 @@ export const SHIP_CLASSES = {
       ],
     },
   },
-  // DONOTREDO: the Iron Duke is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and this file as they are.
-  //
   ironduke: {
     // HMS Iron Duke, the name ship of the last class of British dreadnought
     // to carry 13.5-inch guns: ten of them in five twin turrets on the
-    // centreline -- A and B forward, Q between her funnels and her mainmast,
-    // X and Y aft -- twelve 6-inch in casemates in her side, two 3-inch
-    // high-angle guns, the first a British battleship was given, and four
-    // submerged 21-inch tubes. Completed in March 1914, she was Jellicoe's
-    // flagship at Jutland, where she put seven of her shells into the
-    // Konig in a few minutes of firing. She was a gunnery training ship after
-    // the London Treaty, bombed at Scapa Flow in 1939, and scrapped in 1946.
+    // centreline -- A and B forward, Q abaft her funnels, X and Y aft --
+    // twelve 6-inch, ten in ports under her forecastle deck and two on it,
+    // two 3-inch high-angle guns, the first a British battleship was given,
+    // and four submerged 21-inch tubes. Completed in March 1914, she was
+    // Jellicoe's flagship at Jutland, where she put seven of her shells into
+    // the Konig in a few minutes of firing. She was a gunnery training ship
+    // after the London Treaty, bombed at Scapa Flow in 1939, and scrapped in 1946.
     //
-    // She is drawn from the owner's model of her (see ironduke.js and
-    // build/prepare-ironduke-hull.mjs) -- "HMS Iron Duke" by
-    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen.
+    // She is as she was at the end of the war. Her model was made for the game
+    // in Blender, off her own yard's plans of her as fitted, 1914, corrected
+    // to 1921 (build/ships/ironduke.py).
     id: 'ironduke',
     name: 'Iron Duke',
     fullName: 'HMS Iron Duke',
@@ -13969,7 +13964,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 9.4, 24.6], [0, -5.2, 24.2]], length: 189.8, beam: 27.4, draft: 9.0, superstructure: 1.3 },
+      funnels: [[0, 10.52, 24.0], [0, -4.54, 24.0]], length: 189.4, beam: 27.4, draft: 8.69, superstructure: 1.3 },
     hp: 46000,
     // Twenty-one knots designed for, on four shafts.
     maxSpeed: 21.25 * KNOTS,
@@ -13989,21 +13984,26 @@ export const SHIP_CLASSES = {
     // barbettes, and two and a half inches of deck at most.
     armor: { belt: 305, deck: 64, citadel: 305, bow: 102, superstructure: 25 },
     turrets: [
-      // A on her forecastle and B superfiring over it, trained ahead; Q
-      // abaft her funnels and X and Y on her quarterdeck, trained astern;
-      // each where the model stood it.
-      { id: 0, name: 'A', x: 0, z: 48.344, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 8.81 },
-      { id: 1, name: 'B', x: 0, z: 37.137, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 11.88 },
-      { id: 2, name: 'Q', x: 0, z: -14.962, angle: 3.14, arc: 2.2, rest: -3.1416, guns: 2, my: 7.06 },
-      { id: 3, name: 'X', x: 0, z: -45.95, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 7.76 },
-      { id: 4, name: 'Y', x: 0, z: -59.505, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 6.59 },
+      { id: 0, name: 'A', x: 0, z: 48.006, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 8.93,
+        lift: [[-0.54, 0.54, -0.008]],
+        mask: [[-0.52, -0.44, -0.008], [-0.43, -0.3, -0.008], [-0.31, -0.09, 0.009], [-0.1, 0.1, 0.018], [0.09, 0.12, 0], [0.11, 0.22, 0.009], [0.21, 0.43, -0.008], [0.44, 0.52, -0.008]] },
+      { id: 1, name: 'B', x: 0, z: 34.656, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 11.79,
+        lift: [[-2.46, -2.36, 0.175], [-2.25, -2.15, 0.14], [2.15, 2.25, 0.14], [2.36, 2.46, 0.175]],
+        mask: [[-2.49, -2.45, 0], [-2.46, -2.43, 0.07], [-2.44, -2.38, 0.175], [-2.39, -2.36, 0.14], [-2.37, -2.34, 0.123], [-2.35, -2.22, 0], [-2.23, -2.17, 0.14], [2.17, 2.23, 0.14], [2.22, 2.28, 0.123], [2.27, 2.35, 0], [2.34, 2.37, 0.105], [2.36, 2.39, 0.123], [2.38, 2.44, 0.175], [2.43, 2.46, 0.14], [2.45, 2.49, 0]] },
+      { id: 2, name: 'Q', x: 0, z: -15.057, angle: Math.PI, arc: 2.4, rest: Math.PI, guns: 2, my: 6.89,
+        lift: [[1.09, 1.18, 0.035], [1.3, 1.39, 0.009], [1.66, 1.76, 0.009], [1.85, 1.95, 0.009], [-1.95, -1.85, 0.009], [-1.76, -1.66, 0.009], [-1.39, -1.3, 0.009], [-1.18, -1.09, 0.035]],
+        mask: [[1.1, 1.17, 0.035], [1.31, 1.38, 0.009], [1.68, 1.74, 0.009], [1.87, 1.93, 0.009], [2.67, 2.72, 0.105], [2.71, -2.71], [-2.72, -2.67, 0.105], [-1.93, -1.87, 0.009], [-1.74, -1.68, 0.009], [-1.38, -1.31, 0.009], [-1.17, -1.1, 0.035]] },
+      { id: 3, name: 'X', x: 0, z: -46.086, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 9.51 },
+      { id: 4, name: 'Y', x: 0, z: -59.497, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 6.7,
+        lift: [[0.46, 0.52, 0.018], [2.9, 2.95, 0.009], [2.94, 3.12, 0.018], [3.11, 3.14, 0.009], [3.13, -3.13, 0], [-3.14, -3.11, 0.009], [-3.12, -2.94, 0.018], [-2.95, -2.9, 0.009], [-0.52, -0.46, 0.018]],
+        mask: [[0.46, 0.5, 0.053], [2.92, 2.96, 0.009], [2.95, 3.1, 0.018], [3.09, 3.12, 0.009], [3.11, 3.14, 0], [-3.14, -3.11, 0], [-3.12, -3.09, 0.009], [-3.1, -2.95, 0.018], [-2.96, -2.92, 0.009], [-0.5, -0.46, 0.053]] },
     ],
     gun: {
       name: '13.5"/45 Mk V', role: 'surface',
       // Five below the horizontal to twenty up in her Mk II turrets.
       elev: { min: -0.087, max: 0.349 },
-      // Pivot to muzzle on the model's turret.
-      reach: 13.31,
+      // From her trunnions to the muzzle, and they are 1.3 m before her turret's middle.
+      reach: 13.65,
       caliber: 343, reload: 30, traverse: 0.05, range: 21000, sigma: 1.45,
       // The 1,400 lb heavy shell: 760 m/s.
       shells: shells(343, 10500, 4900, 470, 760, 0.2),
@@ -14011,12 +14011,12 @@ export const SHIP_CLASSES = {
     torpedoes: {
       // Her four submerged 21-inch tubes, two a side: a pair forward of A's
       // barbette and a pair abaft Y's, each to a sluice door in her side
-      // three metres under the water (`bores`: the door, off the middle of her).
+      // nearly four metres under the water (`bores`: the door, off the middle of her).
       mounts: [
-        { id: 0, x: 1.5, z: 78, angle: Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
-        { id: 1, x: -1.5, z: 78, angle: -Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
-        { id: 2, x: 1.5, z: -74, angle: Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
-        { id: 3, x: -1.5, z: -74, angle: -Math.PI / 2, arc: 0.3, tubes: 1, my: -3, bores: [[0, -3, 7.5]] },
+        { id: 0, x: 1.5, z: 58.00, angle: Math.PI / 2, arc: 0.3, tubes: 1, my: -3.75, bores: [[0, -3.75, 6.19]] },
+        { id: 1, x: -1.5, z: 58.00, angle: -Math.PI / 2, arc: 0.3, tubes: 1, my: -3.75, bores: [[0, -3.75, 6.19]] },
+        { id: 2, x: 1.5, z: -71.54, angle: Math.PI / 2, arc: 0.3, tubes: 1, my: -3.75, bores: [[0, -3.75, 4.83]] },
+        { id: 3, x: -1.5, z: -71.54, angle: -Math.PI / 2, arc: 0.3, tubes: 1, my: -3.75, bores: [[0, -3.75, 4.83]] },
       ],
       // The mk2: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk2',
@@ -14034,39 +14034,44 @@ export const SHIP_CLASSES = {
     },
     // Twelve 6-inch/45 Mk VII singles, six a side in casemates: five along
     // her upper deck abreast her forward turrets and bridge, and one a deck
-    // up at the after end of the battery. The model's own.
+    // up at the after end of the battery.
     secondary: {
       name: '6"/45 BL Mk VII', role: 'surface',
       elev: { min: -0.122, max: 0.262 },
-      reach: 1.34,
+      reach: 4.95,
       caliber: 152, reload: 7.5, traverse: 0.14, range: 12000, sigma: 1.5,
       shells: shells(152, 3300, 2500, 150, 773, 0.12),
       piece: 'sec',
       mounts: [
-        { x: 11.562, z: 16.143, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 8.23 },
-        { x: 12.023, z: 19.071, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.91 },
-        { x: 11.673, z: 27.432, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.92 },
-        { x: 11.071, z: 35.07, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.92 },
-        { x: 9.965, z: 42.29, angle: 1.5, arc: 0.95, rest: 1.5, guns: 1, my: 5.93 },
-        { x: 8.8, z: 50.326, angle: 1.3, arc: 0.95, rest: 1.3, guns: 1, my: 6.2 },
-        { x: -11.562, z: 16.143, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 8.23 },
-        { x: -12.023, z: 19.071, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.91 },
-        { x: -11.673, z: 27.432, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.92 },
-        { x: -11.071, z: 35.07, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.92 },
-        { x: -9.965, z: 42.29, angle: -1.5, arc: 0.95, rest: -1.5, guns: 1, my: 5.93 },
-        { x: -8.8, z: 50.326, angle: -1.3, arc: 0.95, rest: -1.3, guns: 1, my: 6.2 },
+        { x: 7.559, z: 49.896, angle: 1.35, arc: 1.02, rest: 1.25, guns: 1, my: 6.23 },
+        { x: 9.114, z: 42.032, angle: 1.29, arc: 0.97, rest: 1.571, guns: 1, my: 6.19 },
+        { x: 10.424, z: 34.656, angle: 1.52, arc: 0.92, rest: 1.571, guns: 1, my: 6.15 },
+        { x: 10.973, z: 26.67, angle: 1.53, arc: 0.93, rest: 1.571, guns: 1, my: 6.14 },
+        { x: 11.4, z: 18.501, angle: 1.71, arc: 1.08, rest: 1.571, guns: 1, my: 6.13 },
+        { x: 11.156, z: 15.758, angle: 1.57, arc: 1.58, rest: 1.571, guns: 1, my: 8.51,
+          mask: [[-0.03, 0.03, 0], [0.02, 0.07, -0.008]] },
+        { x: -7.559, z: 49.896, angle: -1.35, arc: 1.02, rest: -1.25, guns: 1, my: 6.23 },
+        { x: -9.114, z: 42.032, angle: -1.29, arc: 0.97, rest: -1.571, guns: 1, my: 6.19 },
+        { x: -10.424, z: 34.656, angle: -1.52, arc: 0.92, rest: -1.571, guns: 1, my: 6.15 },
+        { x: -10.973, z: 26.67, angle: -1.53, arc: 0.93, rest: -1.571, guns: 1, my: 6.14 },
+        { x: -11.4, z: 18.501, angle: -1.71, arc: 1.08, rest: -1.571, guns: 1, my: 6.13 },
+        { x: -11.156, z: 15.758, angle: -1.57, arc: 1.58, rest: -1.571, guns: 1, my: 8.51,
+          mask: [[-0.07, -0.02, -0.008], [-0.03, 0.03, 0]] },
       ],
     },
     aa: {
       range: 5000, dps: 12,
       guns: [
-        // Her two QF 3-inch 20 cwt high-angle guns, the model's own, one a
-        // side on her after superstructure.
+        // Her two 3-inch high-angle guns, side by side on her after superstructure.
         { name: 'QF 3" 20 cwt', caliber: 76, role: 'dp', reload: 3.0, range: 5000, piece: 'aa',
-          elev: { min: -0.175, max: 1.57 },
+          elev: { min: -0.087, max: 1.4 },
           mounts: [
-          { x: 2.58, z: -31.965, angle: 1.57, arc: 2.6, rest: 1.5708, guns: 1, my: 12.95 },
-          { x: -2.729, z: -31.984, angle: -1.57, arc: 2.6, rest: -1.5708, guns: 1, my: 12.89 },
+            { x: 2.743, z: -32.736, angle: 2.05, arc: 3.02, rest: 1.571, guns: 1, my: 12.79,
+              lift: [[1.21, 1.31, 0.027], [1.3, 1.34, 0.009], [2.19, 2.34, 0.07], [-2.79, -2.76, 0.123], [-2.77, -2.74, 0.262], [-2.75, -2.62, 0.35], [-2.63, -2.29, 0.437], [-2.3, -2.15, 0.35], [-2.16, -2.13, 0.175]],
+              mask: [[-0.31, -0.27, 0.009], [-0.28, -0.21, 0.175], [-0.22, -0.18, -0.026], [-0.19, 0, 0.524], [-0.01, 0.01, 0.35], [0, 0.05, 0.21], [0.04, 0.08, 0.175], [0.07, 0.21, -0.026], [1.23, 1.29, 0.027], [1.28, 1.32, 0.009], [2.2, 2.32, 0.07], [3.11, 3.14, 0.044], [3.13, -2.92, 0.07], [-2.82, -2.8, 0.262], [-2.81, -2.66, 0.35], [-2.67, -2.6, 0.437], [-2.61, -2.31, 0.524], [-2.32, -2.26, 0.437], [-2.27, -2.12, 0.35], [-2.13, -2.1, 0.262], [-1.72, -1.19, -0.026]] },
+            { x: -2.743, z: -32.736, angle: -2.05, arc: 3.02, rest: -1.571, guns: 1, my: 12.79,
+              lift: [[2.13, 2.16, 0.175], [2.15, 2.3, 0.35], [2.29, 2.63, 0.437], [2.62, 2.75, 0.35], [2.74, 2.77, 0.262], [2.76, 2.79, 0.123], [-2.34, -2.19, 0.07], [-1.34, -1.3, 0.009], [-1.31, -1.21, 0.027]],
+              mask: [[1.19, 1.72, -0.026], [2.1, 2.13, 0.262], [2.12, 2.27, 0.35], [2.26, 2.32, 0.437], [2.31, 2.61, 0.524], [2.6, 2.67, 0.437], [2.66, 2.81, 0.35], [2.8, 2.82, 0.262], [2.92, -3.13, 0.07], [-3.14, -3.11, 0.044], [-2.32, -2.2, 0.07], [-1.32, -1.28, 0.009], [-1.29, -1.23, 0.027], [-0.21, -0.07, -0.026], [-0.08, -0.04, 0.175], [-0.05, 0, 0.21], [-0.01, 0.01, 0.35], [0, 0.19, 0.524], [0.18, 0.22, -0.026], [0.21, 0.28, 0.175], [0.27, 0.31, 0.009]] },
           ] },
       ],
     },

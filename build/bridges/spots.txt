@@ -16,7 +16,7 @@ kgv 22.4 27.2 c
 agincourt 19.2 42 o
 warspite 22.2 31.2 c
 revenge 22.5 18.8 o
-ironduke 21.2 23.5 o
+ironduke 21.8 22.5 o
 leviathan 20.4 36.7 c
 county 16.3 40.2 o
 fiji 18.4 36.0 o

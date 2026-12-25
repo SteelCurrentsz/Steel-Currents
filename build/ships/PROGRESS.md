@@ -40,12 +40,13 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Rodney (25 Dec 2026)
 - [x] Fiji (25 Dec 2026)
 - [x] Illustrious (25 Dec 2026)
+- [x] Iron Duke (25 Dec 2026)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (23 left of 43)
+## To do: War Thunder (22 left of 43)
 
 - [ ] Akagi
 - [ ] Akizuki
@@ -54,7 +55,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Chapayev
 - [ ] Furutaka
 - [ ] Fuso
-- [ ] Iron Duke
 - [ ] Kuznetsov
 - [ ] Lion
 - [ ] Matsu

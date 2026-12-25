@@ -328,3 +328,18 @@ Her sections come to 28,400 tons at 28 ft, within one per cent of her design wei
 
 Her flight deck's plates are a piece of their own (`Flight_Deck`), as the Enterprise's are; the strip of steel beside her
 island is `Island_Deck` and stays.
+
+## HMS Iron Duke
+
+As she was at the end of the Great War, 1918: ten 13.5-inch in five twins, twelve 6-inch singles (ten in ports under her
+forecastle deck, two on it), two 3-inch high-angle guns, four submerged 21-inch tubes.
+
+*Measured* off her own yard's plans of her as fitted (Portsmouth, a quarter of an inch to the foot), drawn in 1914 and
+corrected in red to 1921: the profile, the forecastle, shelter and upper decks, every platform of her bridges, and the twelve
+sections her hull's lines are drawn through. What was added in green in the 1920s is left out, her torpedo nets too. *From
+photographs*: her foretop, the faces of her turrets. *Worked out*: the fittings of her walls.
+
+Her sections come to 25,009 tons at 28 ft 6 in; her design weight was 25,000.
+
+Her two foremost 6-inch a side stand 0.5 and 1.2 m further inboard than on the plans, so that their houses turn clear of
+the ports. Her searchlights are the game's own, on the platforms the plans give them.

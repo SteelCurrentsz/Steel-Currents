@@ -1670,7 +1670,7 @@ Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
-Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
+Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
 (Session A's list is all done). Two sessions share the rest; fetch and merge
@@ -1679,7 +1679,7 @@ before picking, and take only your own side's:
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
   Hōshō, Musashi, Nagato, Ryūjō, Shinano, Sōryū, Taihō, Tosa, Aquila, Napoli,
   Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf,
-  Implacable, Iron Duke, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
+  Implacable, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
   Warspite, U-class).
 - Session B: every American, German, Soviet and Argentine ship (Balao,
   Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
@@ -2660,7 +2660,7 @@ The recipe, per ship:
 
 - 79 ships fly scouts off a catapult: every ship whose model draws one. None on the model, so none
   given: the County, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
-  Trento, Renown, Hood, G3, Rodney, Revenge, Vanguard, Iron Duke, Agincourt, Andrea Doria, Arkhangelsk,
+  Trento, Renown, Hood, G3, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
   Ushakov, Nakhimov, Stalingrad, Amagi, Tosa, Maine, Missouri and Oregon (and destroyers and smaller).
 - A fit goes in `seaplaneFits.js` (all keys are told at the head of `seaplaneFit.js`), her aircraft and
   `run` in `FITTED_SCOUTS` (shared/ships.js) unless her class has `planes` of its own. It stands on **the
@@ -2830,6 +2830,12 @@ The Illustrious (`build/ships/illustrious.py`, lines in `illustrious_lines.py`, 
 her side at a height over her hangar deck, `OPEN` what is cut out of it, `E(sg, a)` the edge of her flight deck, `a` always
 feet abaft her fore perpendicular and heights feet over her keel. Her 4.5-inch (`qf45`) is cut as `dp`, carrier.js's kind for a
 carrier's turrets.
+
+The Iron Duke (`build/ships/ironduke.py`, lines in `ironduke_lines.py`, `render/ironduke.js`) is as at the end of the Great War,
+off her yard's plans as fitted. `a` in her files is feet abaft her fore perpendicular, `h` feet over her keel. Her hull goes up
+to her upper deck and is cut off at her main deck abaft `STEP` (`trim()`), where a narrower quarterdeck stands on it; her
+forecastle's side with the five ports a side is `forward()`, `fc()` her forecastle deck, `qd()` her upper deck. Her 13.5-inch
+twin is `bl135`, her 6-inch `bl6c`, her 3-inch `ha3`. She is not on her model's own middle: `asMade` in her cut keeps her frame.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
