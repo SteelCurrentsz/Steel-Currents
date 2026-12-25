@@ -73,7 +73,7 @@ const BUILDERS = {
  * hull, mountings and screws cut here: what is cut still stands for her in
  * everything the game reckons with, and in her tests.
  */
-export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {}, holdBottom = false, house = null }) {
+export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes', armour: arm0 = {}, gear = {}, own = {}, floor = 0.12, skin = null, look = null, weathered = false, lift = true, pieces = {}, trueSize = {}, holdBottom = false, house = null }) {
   const D = data;
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
@@ -139,6 +139,16 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     for (const geo of slices()) g.add(new THREE.Mesh(geo, [m.plating, m.deck, m.sheet][geo.userData.surface] || m.plating));
   }
   const guns = new Map();
+  // `trueSize: { kind: [across, up, along] }`: a kind of mounting of a ship drawn
+  // bigger than her model that is a real one of its own size, brought back to it
+  // about its seat. Its house, its cradle and its muzzles, and her skin over them.
+  function toSize(p, k) {
+    const s = trueSize[k];
+    if (!s) return p;
+    const fit = (geo) => (geo ? geo.clone().scale(...s) : geo);
+    return { ...p, house: fit(p.house), guns: fit(p.guns), roof: p.roof && p.roof * s[1],
+      trunnion: p.trunnion.map((v, i) => v * s[i]), muzzles: p.muzzles.map((m) => m.map((v, i) => v * s[i])) };
+  }
   function gunPiece(kind, ix = -1) {
     // Each mounting as her model draws it, where it has its own piece.
     // `pieces`: a kind drawn off another model in place of what her model
@@ -151,13 +161,13 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
     if (!guns.has(key)) {
       const p = own || pieces[kind] || D.GUNS[kind];
       if (!p) throw new Error(`${id} has no ${kind} cut from her model`);
-      guns.set(key, {
+      guns.set(key, toSize({
         house: decodePiece(p.house), guns: p.guns ? decodePiece(p.guns) : null,
         trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch, roof: p.roof,
         // `yaw`: the bearing the model drew its barrels on before the piece
         // was turned to look along +Z (build/elevate-whole.mjs).
         yaw: p.yaw || 0, yaws: p.yaws || null,
-      });
+      }, kind));
     }
     return guns.get(key);
   }
@@ -619,13 +629,16 @@ export function krissShip({ id, data, paints = {}, main = 'main', tubes = 'tubes
         const dx = at.seat.x * k - seat.x, dz = at.seat.z * k - seat.z, c = Math.cos(-seat.rest), sn = Math.sin(-seat.rest);
         off.set(dx * c + dz * sn, at.seat.y * k - seat.y, -dx * sn + dz * c);
       }
-      for (const m of sk.meshes(key)) { m.position.copy(off); o.add(m); }
+      const size = !o.userData.skin && trueSize[kind];
+      if (size) off.multiply(new THREE.Vector3(...size));
+      const sized = (m) => { if (size) m.scale.set(...size); return m; };
+      for (const m of sk.meshes(key)) { sized(m).position.copy(off); o.add(m); }
       const cradle = o.userData.gunNode;
       const gat = sk.frame(`${key}/guns`);
       if (cradle && cradle !== o) {
         const d = new THREE.Vector3();
-        if (gat && gat.trunnion) d.set(off.x, gat.trunnion[1] * k - cradle.position.y + off.y, gat.trunnion[2] * k - cradle.position.z + off.z);
-        for (const m of sk.meshes(`${key}/guns`)) { m.position.copy(d); cradle.add(m); }
+        if (gat && gat.trunnion) d.set(off.x, gat.trunnion[1] * k * (size ? size[1] : 1) - cradle.position.y + off.y, gat.trunnion[2] * k * (size ? size[2] : 1) - cradle.position.z + off.z);
+        for (const m of sk.meshes(`${key}/guns`)) { sized(m).position.copy(d); cradle.add(m); }
       }
     });
   }

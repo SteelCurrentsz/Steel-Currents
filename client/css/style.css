@@ -3186,6 +3186,7 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
 /* The glass: black but for the round of it, its edge soft, with the wires across. */
 .scope-sight { --glass: min(43vh, 43vw); z-index: 1; }
 body.at-scope #human-sight { display: none; }
+.scope-sight.rising > :not(button) { display: none; }
 /* Its keys must be over the layer a finger drags the glass on, or no tap reaches them. */
 body.at-scope .touch-controls { z-index: 0; }
 .scope-glass {
@@ -3236,6 +3237,11 @@ body.at-scope .touch-controls { z-index: 0; }
 }
 .scope-read strong { font-size: 1.15rem; letter-spacing: 0.1em; }
 .scope-other { bottom: calc(16vh + 96px); }
+/* A small phone: both clear of the plot over them. */
+@media (max-height: 360px) {
+  .human-jump { width: 62px; height: 62px; font-size: 0.6rem; letter-spacing: 0.08em; }
+  .scope-other { bottom: calc(16vh + 70px); }
+}
 
 /* The prompt to turn a phone or tablet on its side. Never seen otherwise: it
    is at the foot of the page, and with nothing over it -- a battle whose
@@ -5041,6 +5047,10 @@ select { max-width: 100%; text-overflow: ellipsis; }
   /* At a gun: the way off it sits on the keys, clear of the range. */
   .gun-read { transform: translate(-50%, 50px); }
   .gun-leave { bottom: calc(var(--foot) + 50px); min-height: 36px; padding: 0.3rem 1rem; }
+  /* A periscope's bearing, over the way down from it and not under. */
+  .scope-read, .scope-asks { top: auto; bottom: calc(var(--foot) + 92px); }
+  /* Aboard a boat, clear of the air gauge over her dive key. */
+  .battle:has(#key-dive:not([hidden])) .gun-leave { left: calc(50% - 30px); transform: none; }
 
   /* The cockpit: nothing of the bridge's over a pilot's sky, his speed and
      height beside the plot, and what he is told at the top, clear of the
