@@ -1866,7 +1866,7 @@ check('the Massachusetts carries a quad Bofors on No.2 and on No.3, which trains
   }
 });
 
-check('every gun on the Musashi trains inside its stops and fires only where her fire clears her', () => {
+check('every gun on the Musashi, the game\'s own model of her, trains inside its stops and fires only where her fire clears her', () => {
   // What is true of her whatever the survey makes of the model. No.1 and No.2
   // are forward of her tower and No.3 abaft her after superstructure, so
   // neither end of her fires through the other, and all three bear on either
@@ -6122,7 +6122,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -11722,11 +11722,11 @@ check('every gun aboard lays in both axes, and each one on its own', () => {
 });
 
 // ---- the Yamato and the Musashi, each off her own model -------------------------------
-// The Yamato by vvmilleriii and the Musashi by KojfDiscord, each cut by
-// build/kriss-hull.mjs and put together by krissShip.js.
+// The Yamato by vvmilleriii and the Musashi the game's own (build/ships/musashi.py), each
+// cut by build/kriss-hull.mjs and put together by krissShip.js.
 const YAMATO_MODELS = [
   { id: 'yamato', link: 'pzJ8Q', title: 'Yamato', by: 'vvmilleriii', piece: yamatoGunPiece },
-  { id: 'musashi', link: 'pCEY8', title: 'IJN Musashi', by: 'KojfDiscord', piece: musashiGunPiece },
+  { id: 'musashi', piece: musashiGunPiece },
 ];
 
 check('the Yamato and the Musashi are armed as their models arm them, each as she was', () => {
@@ -11979,10 +11979,11 @@ check('the Musashi carries no boats slung outboard of her sides, and neither shi
   }
 });
 
-check('the Credits screen credits the Yamato and the Musashi as their licences ask', () => {
+check('the Credits screen credits the Yamato as her licence asks, and the Musashi no more', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const m of YAMATO_MODELS) {
+  assert.ok(!screen.includes('pCEY8'), 'the old Musashi is still credited');
+  for (const m of YAMATO_MODELS.filter((q) => q.link)) {
     const at = screen.indexOf(`>${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
     const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));

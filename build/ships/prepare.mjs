@@ -42,6 +42,10 @@ const GUNS = {
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   c15: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },
+  t46: { as: 'main', guns: 3, tris: 24000, barrelTris: 4800 },
+  t155: { as: 'sec', guns: 3, tris: 11000, barrelTris: 3000 },
+  h127s: { as: 'ha', guns: 2, tris: 6500, barrelTris: 1800 },
+  aa25ts: { as: 'aa', guns: 3, tris: 5200, barrelTris: 2400 },
   // The German navy's (kriegsmarine.py).
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },

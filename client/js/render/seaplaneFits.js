@@ -352,8 +352,11 @@ export const SEAPLANE_FITS = {
   maya: { deep: 0.633, aero: 'jake', pair: true, at: [9.9, 8.5, -24.6], base: 0, out: 1.2, back: -8.4, front: 11.6, a: -4 },
   // On her sponsons either side forward of her flight deck, a Suisei on each.
   hyuga: { deep: 1, aero: 'suisei', pair: true, at: [13.2, 11.4, -32], base: 0, out: 1.0, back: -8.8, front: 16.4, a: -1 },
-  // On her quarters, lying along her deck edge and pointing aft.
-  musashi: { deep: 0.93, aero: 'jake', pair: true, astern: true, at: [10.1, 10.1, -110.6], base: -2.918, out: 0.8, back: -6.6, front: 12.2, a: -2 },
+  // Hers on their columns at either edge of her aircraft deck (build/ships/musashi.py),
+  // stowed along the edge and pointing aft.
+  musashi: {
+    deep: 0.93, aero: 'jake', pair: true, astern: true, at: [10.6, 11, -106.4], base: -2.96, out: 0.8, back: -6.6, front: 12.2, a: -2,
+  },
   // The Yamato's the same (donotredo: her model is as it was; only the
   // catapult is worked, as the Shikishima's and the Satsuma's are).
   yamato: { deep: 0.91, aero: 'jake', pair: true, at: [10.35, 11.45, -114.5], base: 0.08, out: 0.9, back: -8.1, front: 11.3, a: -4 },

@@ -107,7 +107,7 @@ z57 o D 4
 frithjof F 12.4 Z 36.2 o D 5
 hood D 3.6
 aki D 3
-musashi D 3
+musashi o D 4
 yamato D 3.6
 satsuma D 4
 fubuki D 3.4

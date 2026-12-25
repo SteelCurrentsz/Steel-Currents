@@ -291,7 +291,7 @@ def lower_bridge(out):
 
 def compass_bridge(out):
     """Her compass bridge: shut in forward, a row of square windows round its head; the open deck behind it runs right aft over the struts."""
-    B = P('Compass_Bridge'); out.append(B); w = W2B; o = whole(w); B.prism(mirror(w), B2, B3-.1, 'grey', top=False, bottom=False); windows(B, o, B2+1.86, .7, .56, .6, .2); B.tube([(x*1.004, B2+1.36, TZ+(z-TZ)*1.004) for x, z in o], .03, 5, 'grey'); lit(B, w[0], w[1], B2+.8, 1.5, .13)
+    B = P('Compass_Bridge'); out.append(B); w = W2B; o = whole(w); B.prism(mirror(w), B2, B3-.1, 'grey', top=False, bottom=False); B.prism([(x*.996, TZ+(z-TZ)*.996) for x, z in mirror(w)], B3-.24, B3-.12, 'grey'); windows(B, o, B2+1.86, .7, .56, .6, .2); B.tube([(x*1.004, B2+1.36, TZ+(z-TZ)*1.004) for x, z in o], .03, 5, 'grey'); lit(B, w[0], w[1], B2+.8, 1.5, .13)
     for x in (-3.6, 3.6): B.push(T(x, B2+.12, 26.0) @ RY(pi)); B.door(0, 0, 0, 'z+', .7, 1.62); B.pop()
     c = [(2.3, 21.6), (3.0, 22.2), (3.0, 26.05)]; B.prism(mirror(c), B2, B3-.1, 'grey', top=False, bottom=False); doors(B, c[1], c[2], B2+.12, (.3,), .66, 1.6); lit(B, c[1], c[2], B2+1.5, 1.3, skip=(0,)); plated(B, o, B2+.1, B2+1.34, 1.5); wall_gear(B, c[1], c[2], B2+.1, B3-.3, [(.3, .1)], random.Random(14))
     [(B.push(T(x, B2+1.5, 21.6) @ RY(pi)), B.port(0, 0, 0, 'z+', .15), B.pop()) for x in (-1.4, 1.4)]; x, v, z = A2G[1][:3]; [B.lathe([(.8, 0), (.8, .04), (.7, .05)], sg*x, v-.0, z, 'y', 26, 'grey') for sg in (1, -1)]
@@ -303,15 +303,6 @@ def compass_bridge(out):
         x, z = 6.55, 19.0; B.lathe([(.5, -2.2), (1.0, -1.3), (1.55, -.3), (1.62, -.1), (1.62, .95), (0, .95)], sg*x, B3, z, 'y', 40, 'grey'); [B.ring(1.635, .026, sg*x, B3+v, z, 'y', 40, 5, 'grey') for v in (-.05, .9)]; ha_director(B, sg*x, B3+.95, z, sg*2.4); B.beam((sg*3.8, B3-.3, 19.2), (sg*5.4, B3-.4, 19.1), .24, .3, 'grey')
         x, z = 6.15, 25.4; B.lathe([(.3, -1.5), (.9, -.5), (1.1, -.1), (1.1, 1.15), (1.2, 1.2), (1.2, 1.28), (0, 1.28)], sg*x, B3, z, 'y', 30, 'grey'); sight95(B, sg*x, B3+1.28, z, sg*1.3)
         voicepipes(B, sg*.9, B3, 31.0, 0, 3, 1.0); B.rungs(sg*3.0, B2+.1, B3, 24.8, 'x+' if sg > 0 else 'x-', .4, .33, .1); glasses(B, sg*5.1, B2, 24.0, sg*1.7); glasses(B, sg*4.4, B2, 20.8 if False else 20.0+.7, sg*2.6) if False else None; stand_box(B, sg*4.2, B2, 24.6, sg*pi/2, 1)
-
-
-def ladderway(p, x, z0, y0, z1, y1, w=.62):
-    """A steep ship's ladder between two of her open decks: two stringers, its treads, a rail either side, the coaming of the hatch it goes up through."""
-    n = max(4, round((y1-y0)/.29))
-    for q in (-1, 1):
-        a, b = (x+q*w/2, y0, z0), (x+q*w/2, y1, z1); p.beam(a, b, .035, .16, 'grey'); u = lambda t, h=.86: (x+q*w/2, lerp(y0, y1, t)+h, lerp(z0, z1, t))
-        p.tube([(a[0], y0+.05, z0-(.12 if z1 > z0 else -.12)), u(.04), u(.62)], .02, 5, 'rail'); [p.rod((x+q*w/2, lerp(y0, y1, t), lerp(z0, z1, t)), u(t), .016, 4, 'rail') for t in (.2, .5)]
-    for i in range(1, n): t = i/n; p.box(w-.04, .03, .17, x, lerp(y0, y1, t), lerp(z0, z1, t), .008, 'dark')
 
 
 def balcony(B, o, y, scr, wall, **k):
