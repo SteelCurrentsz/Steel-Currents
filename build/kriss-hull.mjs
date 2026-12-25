@@ -914,6 +914,10 @@ export async function prepare(cfg) {
       // `half`: no plate further out than this off her centreline is her
       // flight deck -- the Ryujo's wireless masts, hinged down level with it
       // and reaching far out over her side, are not.
+      // `only`: the nodes her flight deck's plates are drawn in, where the model says
+      // which those are (one made for the game): nothing else at its height is
+      // taken for it, and nothing is carved off it.
+      if (C.only && !C.only.has(model.L[t])) continue;
       if (C.half && [0, 1, 2].some((k) => Math.abs(P[T[t * 3 + k] * 3]) > C.half)) continue;
       onDeck.add(t);
     }
@@ -1013,7 +1017,7 @@ export async function prepare(cfg) {
       // deck is inside its outline, and is hers to keep.
       if (GUN_NODES.has(model.L[t])) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]); continue; }
       let carve = onDeck.has(t);
-      if (!carve && !inIsland(cx, cz) && cz > FD_AFT - 0.5 && cz < FD_FWD + 0.5 && cy > deckAt(cz) - 0.35) {
+      if (!carve && !C.only && !inIsland(cx, cz) && cz > FD_AFT - 0.5 && cz < FD_FWD + 0.5 && cy > deckAt(cz) - 0.35) {
         const out = cx > 0 ? planAt('port', cz) : planAt('stbd', cz);
         carve = out > BAND && Math.abs(cx) < out - BAND;
       }

@@ -534,7 +534,7 @@ import { torpedoGeometry, TORPEDO_KINDS, Torpedoes } from '../client/js/render/t
 import { Seakeeping, rollPeriod, rollHeed, pitchPeriod, pitchHeed, heaveHeed }
   from '../client/js/render/seakeeping.js';
 import {
-  enterpriseParts, buildEnterprise, stepDeck, FD, HANGAR,
+  enterpriseParts, buildEnterprise, WORKS, stepDeck, FD, HANGAR, enterpriseSurfaceY, MOUNT_SEATS as CV6_SEATS, LIFTS as CV6_LIFTS, FD_FWD as CV6_FWD, FD_AFT as CV6_AFT,
 } from '../client/js/render/enterprise.js';
 import {
   HANGAR as NZ_HANGAR, FD as NZ_FD, HELO as NZ_HELO, HELO_RISE as NZ_RISE, LIFTS as NZ_LIFTS,
@@ -5134,9 +5134,8 @@ const OWN_TO_MODEL = [
   { id: 'cleveland', link: 'https://skfb.ly/oouFu', title: 'USS Cleveland (CL-55)', by: 'bsterling', type: 'CL', nation: 'usa' },
   { id: 'surcouf', link: 'https://skfb.ly/osU9D', title: 'French Submarine Cruiser Surcouf', by: 'martyn169', type: 'SS', nation: 'fra' },
   { id: 'shinano', link: 'https://skfb.ly/pv9CJ', title: 'IJN Shinano', by: 'KojfDiscord', type: 'CV', nation: 'jpn' },
-  { id: 'enterprise', link: 'https://skfb.ly/pGuss', title: 'CV-6 USS Enterprise', by: 'KojfDiscord', type: 'CV', nation: 'usa' },
 ];
-check('the Samidare, S-100, Cleveland, Surcouf, Shinano and Enterprise are off the owner\'s models, credited, and build with every mounting their datasheets list', () => {
+check('the Samidare, S-100, Cleveland, Surcouf and Shinano are off the owner\'s models, credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   for (const m of OWN_TO_MODEL) {
@@ -6076,7 +6075,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -6601,6 +6600,50 @@ check('the USS North Carolina is commissioned just before the USS Massachusetts,
     const top = northCarolinaSurfaceY(m.x, m.z);
     assert.ok(top > 3 && m.my - top > 1 && m.my - top < 2.2,
       `her light gun at ${m.x}, ${m.z} lays its barrels ${(m.my - top).toFixed(2)} m over a deck at ${top}`);
+  }
+});
+
+check('the USS Enterprise is the game\'s own model of her as she was in the spring of 1944', () => {
+  const cls = SHIP_CLASSES.enterprise;
+  assert.ok(Math.abs(cls.hull.length - 251.4) < 0.1 && cls.hull.draft === 8.35);
+  // Eight open 5-inch singles, four at either end of her flight deck and as many a side.
+  assert.equal(cls.turrets.length, 8);
+  assert.ok(cls.turrets.every((t) => t.guns === 1));
+  assert.equal(cls.turrets.filter((t) => t.x > 0).length, 4);
+  assert.equal(cls.turrets.filter((t) => t.z > 0).length, 4);
+  // Six quadruple and eight twin Bofors, fifty single Oerlikons.
+  const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns));
+  assert.equal(by(40).filter((n) => n === 4).length, 6);
+  assert.equal(by(40).filter((n) => n === 2).length, 8);
+  assert.equal(by(20).length, 50);
+  assert.ok(by(20).every((n) => n === 1), 'her Oerlikons are not all single');
+  assert.equal(cls.datasheet.tertiary.find((t) => t.caliber === 40).barrels, 40);
+  assert.equal(cls.datasheet.tertiary.find((t) => t.caliber === 20).barrels, 50);
+  const built = buildShip('enterprise');
+  assert.equal(built.turrets.length, 8);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
+  let screws = 0;
+  built.group.traverse((o) => { if (o.userData.screw) screws++; });
+  assert.equal(screws, 4, 'she does not have four screws');
+  // Three lifts, the middle one to starboard of her centreline, in wells through her deck.
+  assert.equal(built.lifts.length, 3);
+  assert.ok(built.lifts.every((l) => !l.edge), 'a lift of hers runs up the outside of her');
+  assert.ok(CV6_LIFTS[1].x < -2 && !CV6_LIFTS[0].x && !CV6_LIFTS[2].x);
+  // Every one of her mountings stands on a deck, not in the air over it.
+  for (const [kind, list] of Object.entries(CV6_SEATS)) {
+    for (const st of list) {
+      const top = enterpriseSurfaceY(st.x, st.z);
+      assert.ok(top > st.y - 1.0, `her ${kind} at ${st.x}, ${st.z} stands ${(st.y - top).toFixed(2)} m over what is under it`);
+      assert.ok(Math.abs(top - st.y) < 1.5, `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up under a deck at ${top}`);
+    }
+  }
+  // Nothing of hers stands in the way of an aeroplane's wings from her round-down to her bow.
+  for (let z = CV6_AFT + 1; z < CV6_FWD - 1; z += 1) {
+    // (Her pilot house and primary fly control overhang the starboard edge of it, high up.)
+    for (let x = -6.5; x <= 9.4; x += 0.7) {
+      const top = enterpriseSurfaceY(x, z);
+      assert.ok(!(top > FD + 0.3), `something stands ${(top - FD).toFixed(2)} m over her flight deck at ${x.toFixed(1)}, ${z}`);
+    }
   }
 });
 
@@ -16397,12 +16440,12 @@ check("a flight's bay opens when she asks for the drop and shuts afterwards", ()
 check('the whole flight deck is flush while she is launching', () => {
   // A lift down the well is a hole in the flight deck the width of the deck,
   // and an aeroplane taking off across one is an aeroplane in the hangar. The
-  // after lift is the evolution -- she rides it down and up again -- but the
+  // lift she works on is the evolution -- she rides it down and up again -- but the
   // other two have to be at the deck for the whole of it, and they were on
   // their own idle cycle, a third of which is spent below.
   const built = buildEnterprise();
   const lifts = built.lifts;
-  const aft = lifts[lifts.length - 1];
+  const aft = lifts[WORKS.torpedo.lift];
   const others = lifts.filter((l) => l !== aft);
   assert.ok(others.length >= 2, 'she has fewer lifts than she is supposed to');
 
@@ -16485,7 +16528,8 @@ check('she lands back aboard and is struck below on the lift', () => {
   // well into the hangar the next launch fetches her out of.
   const built = buildEnterprise();
   const deck = built.group.userData.deck;
-  const aft = built.lifts[built.lifts.length - 1];
+  // The lift she works on: her after one, or the Enterprise's amidships.
+  const aft = built.lifts[WORKS.torpedo.lift];
   const p = built.deckPlane;
 
   // Between sorties she is below, not on the flight deck.

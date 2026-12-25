@@ -18,7 +18,7 @@ desmoines o D 5
 dido D 4.2
 doria D 2.2
 dunkerque o D 4.5
-enterprise D 3.4
+enterprise o D 6
 essex o D 4.6
 evarts Z 20.6 W 1.9 D 4
 ford o D 6.5
