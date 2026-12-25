@@ -52,6 +52,45 @@ const NO_WORKER = `self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).then(() => self.registration.unregister())));`;
 
+// Who has the game open, for the owner. Every open page asks for the time left
+// once a minute with a number of its own, made up each time it is opened; the
+// numbers are held here for as long as the page goes on asking, and nowhere
+// else. The count is on /players, opened with the owner's key: only the key's
+// hash is here, because this code is public.
+const KEY_HASH = Buffer.from('dd0af8e1dd7759361f541ec2d6a4f72eb5a83df658a26c3b3e19a17829472065', 'hex');
+const open = new Map();
+const sha = (t) => crypto.createHash('sha256').update(t).digest();
+const since = Date.now();
+let opened = 0;
+
+function sweep() { const now = Date.now(); for (const [id, till] of open) if (till < now) open.delete(id); }
+setInterval(sweep, 30000).unref();
+
+function noteOpen(req) {
+  const q = new URL(req.url, 'http://x').searchParams;
+  let id = q.get('v') || '';
+  if (/^[a-z0-9]{8,24}$/.test(id)) {
+    if (q.has('bye')) { open.delete(id); return; }
+  } else {
+    // A page opened before it had a number asks only every five minutes.
+    id = `old:${sha(`${req.headers['x-forwarded-for'] || req.socket.remoteAddress} ${req.headers['user-agent']}`).toString('hex').slice(0, 16)}`;
+  }
+  if (!open.has(id)) { if (open.size >= 50000) return; opened += 1; }
+  open.set(id, Date.now() + (id.startsWith('old:') ? 330000 : 150000));
+}
+
+/** The owner's page, or null for anyone without the key. */
+function playersPage(req) {
+  const key = new URL(req.url, 'http://x').searchParams.get('key') || '';
+  if (!crypto.timingSafeEqual(sha(key), KEY_HASH)) return null;
+  sweep();
+  const from = new Date(since).toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /><meta http-equiv="refresh" content="30" /><title>Players</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#0b2a1e;color:#fff;font-family:system-ui,sans-serif}b{display:block;font-size:min(38vw,11rem);line-height:1}p{margin:.6rem 1rem;font-size:1.2rem}small{color:#b9d3c6;font-size:1rem}</style></head>
+<body><b id="now">${open.size}</b><p>${open.size === 1 ? 'person has' : 'people have'} the game open now</p><small>Opened ${opened} ${opened === 1 ? 'time' : 'times'} since ${from}</small></body></html>`;
+}
+
 /**
  * Answer what the event answers itself; true if it did. Called before the
  * game's own files are looked at, so once it is over there is no way round.
@@ -64,6 +103,11 @@ export function handleEvent(req, res) {
     return true;
   };
   if (at === '/healthz') return false;
+  if (at === '/players') {
+    const page = playersPage(req);
+    return page ? send(200, 'text/html; charset=utf-8', page) : send(404, 'text/plain; charset=utf-8', 'Not found');
+  }
+  if (at === '/event.json') noteOpen(req);
   if (at === '/event.json') return send(200, 'application/json; charset=utf-8', JSON.stringify({ left: msLeft() }));
   if (at === '/sw.js') return send(200, 'text/javascript; charset=utf-8', NO_WORKER);
   if (isOver()) {

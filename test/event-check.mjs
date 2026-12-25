@@ -82,6 +82,8 @@ try {
   await wait(15000);
   const after = a.mb(); console.log('sailed:', sailed, 'MB down after Monster One:', JSON.stringify(before), 'and a battle:', JSON.stringify(after));
   assert.ok(sailed, 'a battle can be fought');
+  assert.equal((await fetch('http://127.0.0.1:8102/players')).status, 404, 'the player count is not for anyone who asks');
+  assert.equal((await fetch('http://127.0.0.1:8102/players?key=guess')).status, 404, 'nor for a guess');
   const errs = await a.run('__errs'); console.log('errors:', JSON.stringify(errs)); assert.deepEqual(errs, []);
   a.close();
   const tall = await tab('http://127.0.0.1:8102/', { width: 390, height: 780 });

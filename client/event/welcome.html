@@ -51,12 +51,18 @@
     document.getElementById('event-note').textContent = 'Christmas event · closes in ' + words(left);
     setTimeout(tick, Math.min(30000, left + 1500));
   }
+  // A number for this page while it is open, so the open pages can be counted.
+  var me = Array.from(crypto.getRandomValues(new Uint8Array(8)), function (b) { return (b + 256).toString(16).slice(1); }).join('');
+  var next = 0;
   function ask() {
-    fetch('/event.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+    clearTimeout(next);
+    fetch('/event.json?v=' + me, { cache: 'no-store' }).then(function (r) { return r.json(); })
       .then(function (e) { var first = end === null; end = Date.now() + e.left; if (first) tick(); })
       .catch(function () {})
-      .then(function () { setTimeout(ask, end === null ? 10000 : 300000); });
+      .then(function () { clearTimeout(next); next = setTimeout(ask, end === null ? 10000 : 60000); });
   }
+  addEventListener('pagehide', function () { try { navigator.sendBeacon('/event.json?v=' + me + '&bye=1'); } catch (e) { /* it lapses */ } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ask(); });
   go.addEventListener('click', function () { box.remove(); });
   // Keys pressed here are not orders to the game behind.
   ['keydown', 'keyup', 'pointerdown', 'wheel'].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); });
