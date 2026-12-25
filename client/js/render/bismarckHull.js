@@ -19,7 +19,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import {
   BISMARCK_HULL_B64, BISMARCK_SURFACE, BISMARCK_GUNS, BISMARCK_MOUNTS, BISMARCK_LINES,
-} from './bismarckHull.data.js';
+} from './bismarckSculptHull.data.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { steelMap, woodMap, finish } from './textures.js';
 

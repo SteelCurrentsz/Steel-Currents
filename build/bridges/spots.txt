@@ -27,7 +27,8 @@ hclass 9.4 22.6 o
 kurfurst 16.2 29 c
 hannover 13.6 40 c
 hagen 12 30.3 c
-bismarck 15.7 35.5 c
+bismarck 16.0 36.3 c
+tirpitz 15.7 35.5 c
 scharnhorst 12.8 30 c
 hildebrand 15.0 28 c
 frithjof 14.3 24 c

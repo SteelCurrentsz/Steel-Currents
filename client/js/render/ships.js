@@ -192,8 +192,8 @@ const SCULPTED = {
   enterprise: () => import('./enterprise.js').then((m) => { CARRIERS.enterprise = m.buildEnterprise; }),
   shinano: () => import('./shinano.js').then((m) => { CARRIERS.shinano = m.buildShinano; }),
   victory: () => import('./victory.js').then((m) => { KRISS.victory = m.buildVictory; }),
-  // The Bismarck and her sister the Tirpitz, both off the model of the Bismarck.
-  bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; KRISS.tirpitz = m.buildTirpitz; }),
+  bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; }),
+  tirpitz: () => import('./tirpitz.js').then((m) => { KRISS.tirpitz = m.buildTirpitz; }),
   scharnhorst: () => import('./scharnhorst.js').then((m) => { KRISS.scharnhorst = m.buildScharnhorst; }),
   hood: () => import('./hood.js').then((m) => { KRISS.hood = m.buildHood; }),
   rodney: () => import('./rodney.js').then((m) => { KRISS.rodney = m.buildRodney; }),
@@ -234,7 +234,7 @@ const SCULPTED = {
   lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
 };
 // The module each class is drawn by, where it is not her own name.
-const SCULPT_OF = { tirpitz: 'bismarck', spee: 'scheer', maya: 'takao' };
+const SCULPT_OF = { spee: 'scheer', maya: 'takao' };
 const fetched = new Map();
 const ready = new Set();
 // When each fetch last failed. With no signal every ask fails at once, and

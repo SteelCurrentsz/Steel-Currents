@@ -9,6 +9,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Work on `claude/quirky-sagan-3od3en`.
 - Render deploys from `claude/steel-currents-warship-game-ddpcli` (set in the
   Render dashboard, not in the repo).
+- **Render's download of that branch timed out** (25 Dec 2026: 1.9 GB packed, "Operation too slow", "Unable to
+  clone"). `.github/workflows/render-branch.yml` (`build/render-branch.sh`) keeps `render-live`, only what the
+  server needs (~530 MB), in step with it on every push. Once the owner has set it in the dashboard (Settings >
+  Build & Deploy > Branch) Render deploys from `render-live`. Never push to `render-live` by hand; go on pushing
+  to the branch above. A new top folder the server reads goes in `KEEP` in the script.
 - **Push every change to the Render branch, every time** (the owner's standing
   instruction). The owner's other accounts push there too, so first bring
   their work in, then push to both branches:
@@ -1802,12 +1807,11 @@ before picking, and take only your own side's:
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
 - New models (12 Dec 2026, the owner's uploads for ships that had only the
-  old hand sculpts): Bismarck and Tirpitz (KojfDiscord's Bismarck, one data
-  file `bismarck2Hull.data.js` from `prepare-bismarck-hull.mjs`, two
-  krissShips in `render/bismarck.js`; the Tirpitz's quadruple banks are the
-  Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
-  15 cm; the Bismarck has no `tubes` in her class so they aren't drawn on
-  her). The old sculpts' data (`bismarckSculpt.js`, `scharnhorstSculpt.js`)
+  old hand sculpts): Tirpitz (KojfDiscord's Bismarck, `bismarck2Hull.data.js`
+  from `prepare-tirpitz-hull.mjs`, `render/tirpitz.js`; her quadruple banks are
+  the Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
+  15 cm); the Bismarck was on it too until her own model (below). The old sculpts'
+  data (`bismarckSculpt.js` on `bismarckSculptHull.data.js`, `scharnhorstSculpt.js`)
   stay only while the Graf Zeppelin's script reads their guns. Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
   Scharnhorst: KojfDiscord's model (`prepare-scharnhorst2-hull.mjs`,
@@ -2496,6 +2500,14 @@ The recipe, per ship:
   copy seats into ships.js, survey arcs, hitboxes.
 - `hangar.open: true` (carrier.js) cuts the hangar's deckhead away under the lifts, so
   they are seen going right down. Other carriers keep their lid.
+- 24 Dec 2026, the owner's "interior sticking out" at the Casablanca's front: both ships' shells came out of
+  Blender wound inside out (`faceOut` in `build/cve/prepare.mjs` turns them), and hairlines ran along every
+  Blender ship's waterline and station cuts (`edgeSeal` in both `prepare.mjs`, only up to 3.5 m: over the
+  whole of her it takes minutes). `hangar.under` keeps bulkheads below a deck lower than the hangar's
+  floor, and lift trunks stop under the flight deck (`TRUNK_HEAD`, `hangar.trunkHead`): level with it they flickered through.
+- The Nevada's stern crane is stowed out over her quarter (`stern_crane` in nevada.py): laid forward its jib
+  went through her scout's tail. After giving a ship made in Blender a crane or a catapult run `catapult-audit.mjs`.
+- `prepare-hitboxes.mjs` writes one file: give it every ship in one run, never two runs at once.
 - `build/brand.mjs` marks a model as the game's own **in its files only** (the
   owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
   tail bytes, `userData.brand`. `brand: true` in a kriss-hull config does it for the
@@ -2812,6 +2824,11 @@ says which), and she carries both her sorts of 5-inch in `sec` (`s38e` shut in, 
 The North Carolina (`northcarolina.py`) is off the Navy's 1937 profile of her class and the yard's
 photographs of September 1944; no body plan of her is to be had, so her sections are the Montana's
 taken in to her own keel, belt and deck. Her fifteenth quad stands on No.3's roof and goes round with it.
+The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
+`kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
+and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
+them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
+`build/catapult-audit.mjs bismarck` if any of the three moves.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

@@ -66,7 +66,7 @@ export const SEAPLANE_FITS = {
     rest: 0, out: 1.0, back: -10.6, front: 9.6, a: -1,
   },
   wichita: {
-    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.933], base: 0,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.663], base: 0,
     rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // Her two on her quarterdeck's edges, on her model's own turntables, as her sister's
@@ -79,7 +79,7 @@ export const SEAPLANE_FITS = {
   // Her two on her quarterdeck, either side of her crane, stowed along her sides
   // (build/ships/northcarolina.py).
   northcarolina: {
-    deep: 0.55, aero: 'kingfisher', pair: true, at: [7.803, 7.47, -90.721], base: 0,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [7.803, 7.47, -90.321], base: 0,
     rest: 0.14, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
   // The Iowa's pair on her quarterdeck, either side of her crane, each on its turntable
@@ -274,14 +274,14 @@ export const SEAPLANE_FITS = {
   spee: {
     deep: 0.71, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
   },
-  // Her fixed double catapult athwart her abaft her funnel, the model's own
-  // girder, throwing her Arado off either beam (each car 5.75 m out, so the
-  // two Arados stand tail to tail clear of each other); the model's Arado is left
-  // off her at build time (build/prepare-bismarck2-hull.mjs).
+  // Her fixed double catapult athwart her abaft her funnel, from side to side of her,
+  // built into her model (build/ships/bismarck.py), throwing an Arado off either beam: her
+  // two stand on it tail to tail.
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
-  // Her sister the Tirpitz's, off the same model.
+  // The Tirpitz's, her model's own girder; the model's Arado is left off her at build time
+  // (build/prepare-tirpitz-hull.mjs).
   tirpitz: {
     aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
   },
@@ -312,7 +312,7 @@ export const SEAPLANE_FITS = {
   // Flush across her quarterdeck, between her after deckhouses.
   n3: { aero: 'walrus', cross: true, at: [0, 7.93, -74.75], gauge: 1.77, front: 12.9, a: 6.9, draw: false },
   // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).
-  nevada: { deep: 0.55, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
+  nevada: { deep: 0.45, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
   // The Standards' one on the fantail, stowed cornerwise across her.
   pennsylvania: { deep: 0.827, aero: 'kingfisher', at: [0, 6.81, -75], base: 2.356, sgn: -1, out: 0.6, back: -10.4, front: 10.4, a: -5.2 },
   maryland: { deep: 0.624, aero: 'kingfisher', at: [0, 6.02, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -3.6 },

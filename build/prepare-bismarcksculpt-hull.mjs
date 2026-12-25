@@ -37,7 +37,7 @@
 //   node build/prepare-bismarcksculpt-hull.mjs
 //
 // Reads assets/models/bismarck-*.glb (made by build/bismarck-source.mjs),
-// writes client/js/render/bismarckHull.data.js. Re-run it whenever an asset or
+// writes client/js/render/bismarckSculptHull.data.js. Re-run it whenever an asset or
 // anything below changes; the data file is committed, so a fresh clone runs
 // without this script.
 import { writeFileSync } from 'node:fs';
@@ -52,7 +52,7 @@ import { subMesh, dropLoose, turnInward, thinFaces, creased, measureLines } from
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASSET = (name) => path.join(ROOT, 'assets/models', name);
-const OUT_DATA = process.argv[2] || path.join(ROOT, 'client/js/render/bismarckHull.data.js');
+const OUT_DATA = process.argv[2] || path.join(ROOT, 'client/js/render/bismarckSculptHull.data.js');
 
 const REAL_LOA = 251;
 const DRAFT = 9.3;

@@ -23,6 +23,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Nevada (24 Dec 2026)
 - [x] Wichita (24 Dec 2026)
 - [x] North Carolina (24 Dec 2026)
+- [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
@@ -35,7 +36,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Algérie
 - [ ] Aoba
 - [ ] Arkhangelsk
-- [ ] Bismarck
 - [ ] Chapayev
 - [ ] Enterprise
 - [ ] Fiji
@@ -94,7 +94,8 @@ An old model may only go once nothing else is drawn off it.
 - Off the list: HMS Implacable (the Renown's 4.5-inch), the Liberty ship (King George V's
   Oerlikons), Sōryū (the Mogami's 12.7 cm twins, the Suzuya's 25 mm twins).
 - On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's), Illustrious (Renown's),
-  Tirpitz (the Bismarck's), King George V (the Lion's).
+  King George V (the Lion's). The Tirpitz stays on the old model of the Bismarck, by herself
+  (`render/tirpitz.js`), until her own is made.
 - The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
   Sovremenny and Charles de Gaulle (`sternGearFits.js`).
 - King George V and Lion themselves borrow the Dido's guns; the Dido is not on the list.
