@@ -43,7 +43,7 @@ morosini 14.4 26.5 c
 doria 17.02 18.9 c
 napoli 12.5 28 c
 trento 12.12 37.1 c
-borgia 14.7 28 c
+borgia 16.52 28.8 c
 soldati 7.9 29 c
 satsuma2 34.6 16.3 c
 satsuma 35.2 3.5 c

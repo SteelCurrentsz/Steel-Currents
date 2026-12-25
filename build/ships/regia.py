@@ -527,6 +527,70 @@ def tubes533q(b, g):
     return tubes550(b, g, 4)
 
 
-KINDS = {'t152m': (turret152m, 3), 's75r': (house75, 1), 's75p': (shield75, 1), 'tt4i': (tubes533q, 4), 't381': (turret381, 3), 't381f': (turret381f, 3), 't381t': (turret381t, 3), 't152i': (turret152, 3), 'h90': (house90, 1), 'aa37i': (twin37, 2), 'aa37is': (single37, 1), 'aa20i': (twin20, 2),
+# ---- the Aquila's: the 135 mm single behind its shield, the 65 mm high-angle single, the 20 mm in sixes ---------------------------------------
+def single135(b, g):
+    """One 135 mm gun behind a tall shield of flat plates: a face laid back, cheeks turned aft, a roof falling ahead, open behind over the loaders' platform."""
+    ty, tz = 1.42, .35; c0 = (0, 1.2, -.6)
+    b.lathe([(0, -.16), (1.9, -.16), (2.02, -.1), (2.02, .02), (1.94, .08), (0, .08)], ax='y', seg=52, mat='grey'); b.bolts(28, 1.92, 0, .06, 0, r=.024); b.lathe([(.75, .06), (.62, .7), (0, .7)], ax='y', seg=28, mat='dark')
+    F = [Vector(v) for v in ((.95, .1, 2.0), (1.52, .1, 1.45), (1.72, .1, .2), (1.72, .1, -1.75))]; H = [Vector(v) for v in ((.8, 2.0, 1.28), (1.3, 2.12, .85), (1.5, 2.46, -.1), (1.5, 2.52, -1.6))]; mx = lambda v: Vector((-v.x, v.y, v.z))
+    for q in (0, 1):
+        f, h = ([mx(v) for v in o] for o in (F, H)) if q else (F, H)
+        for i in range(3):
+            facet(b, [f[i], f[i+1], h[i+1], h[i]], n=c0); e = [(v+(Vector((0, 1.2, -.6))-v).normalized()*.035) for v in (f[i], f[i+1], h[i+1], h[i])]; facet(b, e, n=tuple(sum(e, Vector())/4*2-Vector(c0)))
+    facet(b, [F[0], H[0], mx(H[0]), mx(F[0])], n=c0); [facet(b, [H[i], H[i+1], mx(H[i+1]), mx(H[i])], n=(0, -9, 0)) for i in range(3)]; [facet(b, [H[i]-Vector((0, .04, 0)), H[i+1]-Vector((0, .04, 0)), mx(H[i+1])-Vector((0, .04, 0)), mx(H[i])-Vector((0, .04, 0))], n=(0, 9, 0)) for i in range(3)]
+    for q in (-1, 1):
+        s = lambda v: (q*v.x, v.y, v.z); b.tube([s(v) for v in H], .028, 5, 'grey'); b.tube([s(v) for v in F], .03, 5, 'grey'); [b.tube([s(F[i]), s(H[i])], .024, 5, 'grey') for i in range(4)]; X = 'x' if q > 0 else '-x'
+        rivets_(b, s(F[2]+Vector((.012, .14, -.05))), s(F[3]+Vector((.012, .14, .08))), 9, X, .018); rivets_(b, s(H[2]+Vector((.014, -.1, -.05))), s(H[3]+Vector((.014, -.1, .08))), 8, X, .016)
+        M_ = Matrix.Scale(q, 4, (1, 0, 0)) @ on_plate(F[1], F[2], H[1], H[2], .45, .66); c = M_ @ Vector((0, 0, 0)); v = (M_ @ Vector((0, 0, 1)))-c
+        with b.at(T(*c) @ RY(math.atan2(v.x, v.z)) @ RX(-math.asin(v.y))): b.box(.48, .38, .16, 0, 0, .03, .03, 'grey'); b.cube(.32, .16, .03, 0, 0, .12, 'black'); b.cube(.58, .04, .24, 0, .22, .1, 'grey')
+        for k in range(5): y = .45+.36*k; b.tube([(q*lerp(1.72, 1.5, (y-.1)/2.4)-q*.01, y, -.95), (q*(lerp(1.72, 1.5, (y-.1)/2.4)+.12), y, -.95), (q*(lerp(1.72, 1.5, (y-.1)/2.4)+.12), y, -1.25), (q*lerp(1.72, 1.5, (y-.1)/2.4)-q*.01, y, -1.25)], .014, 4, 'rail')
+        b.box(.28, .5, .36, q*1.2, 1.0, .3, .03, 'grey'); b.handwheel(.17, q*1.2, 1.1, .02, ax='z', mat='dark', knob=True); b.rod((q*1.2, .1, -.5), (q*1.2, .62, -.5), .035, 8, 'grey'); b.box(.34, .06, .32, q*1.2, .66, -.5, .02, 'canvas'); b.side([(-.5, .1), (.75, .1), (.45, ty+.16), (.05, ty+.16)], .07, q*.44, mat='grey'); b.cyl(.15, .1, q*.5, ty, tz, 'x', 20, .015, 'grey')
+        b.tube([(q*1.6, .08, -1.8), (q*1.6, .95, -1.8), (q*.5, .95, -2.05), (q*.5, .08, -2.05)], .02, 5, 'rail'); b.box(.6, .6, .4, q*1.1, .4, -1.5, .03, 'grey')
+    A, B_ = F[0], H[0]; l = math.hypot(A.z-B_.z, B_.y-A.y); a_ = math.atan2(A.z-B_.z, B_.y-A.y); Q = lambda x, v, o=0.0: (x, A.y+v*math.cos(a_)+o*math.sin(a_), A.z-v*math.sin(a_)+o*math.cos(a_)); w, v0, v1 = .36, .75, l-.08
+    b.tube([Q(-w, v0, .02), Q(-w, v1, .02), Q(w, v1, .02), Q(w, v0, .02)], .036, 5, 'grey', closed=True); b.add([Q(-w, v0, .012), Q(w, v0, .012), Q(w, v1, .012), Q(-w, v1, .012)], [(0, 1, 2, 3)], 'black')
+    n, m = 12, 10; rows = []
+    for j in range(n+1): t = j/n; y_ = math.sin(pi*t)**.55; rows.append([Q(x*(w-.02), lerp(v0+.02, v1-.02, t), .04+.32*y_*(1-abs(x)**2.6)**.8*(1+.05*math.cos(9*pi*t)*(t < .5))) for x in [2*i/m-1 for i in range(m+1)]])
+    b.add([p for r_ in rows for p in r_], [(j*(m+1)+i, j*(m+1)+i+1, (j+1)*(m+1)+i+1, (j+1)*(m+1)+i) for j in range(n) for i in range(m)], 'dark')
+    g.box(.62, .5, 1.2, 0, ty, tz-.5, .05, 'grey'); g.lathe([(.12, 0), (.12, .05), (0, .05)], 0, ty, tz-1.1, '-z', 14, 'brass'); g.lathe([(.28, 1.2), (.3, 1.5), (.26, 1.68), (.2, 1.74)], 0, ty, tz, 'z', 18, 'dark'); g.lathe([(0, .1), (.21, .1), (.21, 2.1), (.18, 2.16), (.165, 3.2), (.13, 4.6), (.12, 5.0), (.145, 5.08), (.145, 5.25), (.13, 5.3), (.07, 5.3), (.068, 5.0), (0, 5.0)], 0, ty, tz, 'z', 20, 'grey'); return ty, tz
+
+
+def single65(b, g):
+    """The 65 mm: the 75's pedestal and shield a size down."""
+    k = .9
+    with b.at(Matrix.Scale(k, 4)):
+        with g.at(Matrix.Scale(k, 4)): ty, tz = shield75(b, g)
+    return ty*k, tz*k
+
+
+def sextuple20(b, g):
+    """Six 20 mm in two rows of three on a stabilised cradle: a round turntable, two cheeks, the men either side behind a low bent shield, drums over the breeches."""
+    ty, tz = 1.3, -.05
+    b.lathe([(0, 0), (1.02, 0), (1.02, .07), (.92, .12), (.78, .16), (.74, .34), (.82, .4), (.82, .5), (0, .5)], ax='y', seg=36, mat='grey'); b.bolts(18, .96, 0, .07, 0, r=.018)
+    for q in (-1, 1):
+        b.side([(-.42, .48), (.46, .48), (.24, ty+.14), (-.24, ty+.14)], .06, q*.62, mat='grey'); b.cyl(.12, .1, q*.68, ty, tz, 'x', 18, .015, 'grey'); b.box(.22, .34, .3, q*.84, .92, .1, .03, 'grey'); b.handwheel(.14, q*.9, .98, -.16, ax='z', mat='dark', knob=True); b.rod((q*.9, .98, .08), (q*.9, .98, -.16), .018, 6, 'dark')
+        b.beam((q*.7, .46, -.25), (q*.95, .4, -.8), .06, .08, 'grey'); b.box(.32, .05, .3, q*.95, .62, -.82, .02, 'canvas'); b.rod((q*.95, .4, -.8), (q*.95, .6, -.82), .03, 6, 'grey'); b.box(.3, .24, .04, q*.95, .8, -.97, .015, 'canvas'); b.beam((q*.95, .28, -.45), (q*.95, .28, .1), .2, .03, 'dark'); b.rod((q*.95, .28, -.2), (q*.6, .46, -.05), .024, 6, 'grey')
+        o = [(.72, .92), (1.08, .74), (1.24, .3), (1.24, -.2)]; m = len(o)
+        for e in (0, .025): V = [(q*(x*(1-.06*j)-e), y, z-(.1 if z > .5 else .02)*j-e*(z > .5)) for j, y in enumerate((.42, 1.0, 1.42)) for x, z in o]; f = [(j*m+i, j*m+i+1, (j+1)*m+i+1, (j+1)*m+i) for j in range(2) for i in range(m-1)]; b.add(V, [k[::-1] if (q > 0) == (e > 0) else k for k in f], 'grey')
+        for j, y in ((0, .42), (2, 1.42)): b.tube([(q*x*(1-.06*j), y, z-(.1 if z > .5 else .02)*j) for x, z in o], .02, 5, 'grey')
+        b.rod((q*1.2, .75, .1), (q*.72, .7, .05), .022, 5, 'grey'); b.rod((q*.86, .7, .7), (q*.66, .6, .3), .022, 5, 'grey'); b.rod((q*.7, ty+.1, -.05), (q*.92, 1.72, .18), .018, 5, 'dark'); b.ring(.12, .01, q*.92, 1.78, .2, 'z', 16, 4, 'dark'); [b.rod((q*.92-.12*c, 1.78-.12*s_, .2), (q*.92+.12*c, 1.78+.12*s_, .2), .006, 3, 'dark') for c, s_ in ((1, 0), (0, 1))]
+    g.box(1.12, .52, .7, 0, ty, tz-.02, .04, 'grey'); g.cube(1.0, .4, .3, 0, ty, tz-.5, 'dark')
+    for x in (-.36, 0, .36):
+        for y in (-.14, .14):
+            g.lathe([(0, .3), (.05, .3), (.05, .62), (.036, .66), (.032, 1.2), (.026, 1.72), (.04, 1.76), (.04, 1.92), (.03, 1.94), (.014, 1.94), (.013, 1.8), (0, 1.8)], x, ty+y, tz, 'z', 12, 'gun'); g.box(.12, .1, .3, x, ty+y, tz-.74, .015, 'dark')
+        g.box(.2, .2, .3, x, ty+.34, tz-.1, .03, 'grey'); [g.cube(.14, .012, .24, x, ty+.45+.0*k, tz-.1, 'brass') for k in (0,)]
+    return ty, tz
+
+
+def gufo(B, x, y, z, yaw=0.0):
+    """The EC.3 ter "Gufo" set's aerial: a turning post, two boxes side by side, each with a horn's square mouth."""
+    with B.at(T(x, y, z) @ RY(yaw)):
+        B.lathe([(.62, 0), (.62, .12), (.42, .2), (.36, .7), (.46, .76), (.46, .92), (0, .92)], ax='y', seg=26, mat='grey'); B.box(2.5, .1, .5, 0, .98, 0, .02, 'grey')
+        for x_ in (-.66, .66):
+            G = [[(x_+sx*w/2, 1.62+sy*h/2, z_) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z_, w, h in ((-.62, .34, .34), (-.2, .42, .42), (.62, 1.12, 1.12), (.68, 1.16, 1.16))]; B.loft(G, 'grey', caps=False); B.add(G[0], [(3, 2, 1, 0)], 'grey'); B.tube(G[3], .03, 5, 'grey', closed=True); B.add([(x_+sx*.42, 1.62+sy*.42, .24) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 2, 3)], 'black')
+            for t in (-.28, 0, .28): B.rod((x_+t, 1.08, .66), (x_+t, 2.16, .66), .014, 4, 'rail'); B.rod((x_-.54, 1.62+t, .66), (x_+.54, 1.62+t, .66), .014, 4, 'rail')
+            B.box(.4, .36, .3, x_, 1.62, -.72, .03, 'dark'); [B.beam((x_+q*.3, 1.02, 0), (x_+q*.24, 1.36, 0), .06, .1, 'grey') for q in (-1, 1)]
+
+
+KINDS = {'s135i': (single135, 1), 's65i': (single65, 1), 'aa20x': (sextuple20, 6), 't152m': (turret152m, 3), 's75r': (house75, 1), 's75p': (shield75, 1), 'tt4i': (tubes533q, 4), 't381': (turret381, 3), 't381f': (turret381f, 3), 't381t': (turret381t, 3), 't152i': (turret152, 3), 'h90': (house90, 1), 'aa37i': (twin37, 2), 'aa37is': (single37, 1), 'aa20i': (twin20, 2),
          't203i': (turret203i, 2), 's100i': (twin100i, 2), 'aa13i': (twin13i, 2),
          't320t': (turret320t, 3), 't320w': (turret320w, 2), 't320x': (turret320x, 2), 't135i': (turret135, 3)}

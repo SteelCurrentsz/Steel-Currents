@@ -6131,7 +6131,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['doria', 'RN-Andrea-Doria-blender.glb'], ['trento', 'RN-Trento-blender.glb'], ['roma', 'RN-Roma-blender.glb'], ['shinano', 'IJN-Shinano-blender.glb'], ['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['borgia', 'RN-Cesare-Borgia-blender.glb'], ['doria', 'RN-Andrea-Doria-blender.glb'], ['trento', 'RN-Trento-blender.glb'], ['roma', 'RN-Roma-blender.glb'], ['shinano', 'IJN-Shinano-blender.glb'], ['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -7269,6 +7269,9 @@ check("the Borgia's shell has no holes in it", () => {
       // Her shafts, their bossings and their brackets under her quarter, which
       // her lines read as her side.
       if (borgiaZAt(t) < -68 && y < -2) continue;
+      // Where her forecastle deck steps down abreast her after funnel her lines read a height
+      // between her two decks, and a ray there passes over the lower one.
+      if (Math.abs(borgiaZAt(t) + 9) < 1 && y > 4.6) continue;
       tested++;
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, borgiaZAt(t)), new THREE.Vector3(-side, 0, 0));
@@ -7279,17 +7282,6 @@ check("the Borgia's shell has no holes in it", () => {
   }
   assert.ok(tested > 1000, `only ${tested} stations of plating were tested`);
   assert.equal(holes.length, 0, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-});
-
-check('the Credits screen credits the model the Cesare Borgia is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('Cesare Borgia(Plan B) –T10</a>');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/prA87') && credit.includes('全斗焕')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
-    'the credit is not as its licence asks');
 });
 
 // Three Japanese cruisers armed as the owner asked, the game's own models (build/ships/): the
