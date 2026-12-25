@@ -410,3 +410,43 @@ her walls. The kits and the drawing do not put her fore funnel in quite the same
 
 New here and in `royalnavy.py`: the sextuple Bofors Mark VI, the STAAG twin, the single Mark VII, the 15-inch house with the twin's
 stand on it. Her two 44-inch searchlights are the game's own, on brackets off her bridge tower.
+
+## HMS Lion
+
+As she was laid down in 1939 and never finished: nine 16-inch in three triples, sixteen 5.25-inch in eight twins, six
+eight-barrelled pom-poms, two hangars and a catapult.
+
+*Measured* off the Admiralty's sheer drawing of her class (December 1938; National Maritime Museum, Greenwich): her body plan, her
+deck's breadth, where her turrets, her 5.25-inch, her funnels and her houses stand. She comes to 41,900 tons at thirty feet. *Off a
+side view and a plan* of the 1939 design (Dr Dan Saranga's): her bridge, her masts, her pom-poms, her cranes, her boats. *Carried
+over* from the King George V, whose bridge, hangars and directors the design kept: their detail. *Worked out*: the house of her
+16-inch, from its outline on those two drawings and the King George V's own; the fittings of her walls.
+
+Her four 44-inch searchlights are the game's own, on her funnels.
+
+## HMS G3
+
+The battlecruiser ordered in October 1921 and cancelled at Washington, as she would have looked in 1944: nine 16-inch in three
+triples, sixteen 6-inch in eight twins, six 4.7-inch, nine eight-barrelled pom-poms, forty-nine Oerlikons.
+
+*Measured* off the Admiralty's sheet "1921-22 Capital Ships, Armour and Protection" (National Maritime Museum, Greenwich): her profile,
+her deck's plan, her barbettes, conning tower, 6-inch turrets, uptakes, funnels, mainmast and after superstructure. *Off a side view of
+the design* (Darth Panda's): how high her funnels and masts reach, her boats, her directors. *Carried over*: her sections from the
+Lion's (that sheet has no body plan), her guns, conning tower and tower from the Rodney, which was drawn from her the year after.
+*Worked out*: her wartime pom-poms, Oerlikons and radar, on the pattern of the Rodney's refits; the fittings of her walls. She comes to
+49,900 tons at 32 ft 6 in; the design was 49,200.
+
+Her four 44-inch searchlights are the game's own: two on her after funnel's platform, two on her mainmast.
+
+## HMS N3
+
+The 18-inch battleship the Admiralty drew beside the G3 in 1921 and never ordered, as she might have stood after a modernisation:
+nine 18-inch in three triples, sixteen 5.25-inch in eight twins, eight eight-barrelled pom-poms, thirty-eight Oerlikons, one Walrus.
+
+*Off a side view and a deck plan* of the design modernised (Tzoli's, 1938): her outline, her turrets, tower, funnel, tripods, 5.25-inch,
+pom-poms, cranes and houses. *Carried over*: her sections from the Lion and the G3, her tower and directors from the King George V, her
+funnel, tripods and conning tower from the Rodney. *Worked out*: her 18-inch turret, which is the Rodney's 16-inch brought up to size,
+for no drawing of it was to be had; her catapult, on the roof of X turret as the Nelson carried hers; the fittings of her walls. She
+comes to 51,300 tonnes at 33 ft; the design was 48,500 tons normal.
+
+Her four 44-inch searchlights are the game's own: two on her funnel's platform, two on her fore tripod.

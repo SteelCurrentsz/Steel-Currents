@@ -6,10 +6,10 @@ lorraine 12.1 8 c
 conde 22.7 18 c
 algerie 14.52 35.21 c
 hood 18.1 37.6 c
-g3 21.5 25 c
-n3 26.6 19 c
+g3 22.3 22.5 c
+n3 22.4 10.4 c
 vanguard 22.5 31.9 o
-lion 21.4 26 c
+lion 22.4 23.6 c
 renown 20.8 37.2 c
 repulse 22.3 27.6 c
 kgv 22.4 27.2 c

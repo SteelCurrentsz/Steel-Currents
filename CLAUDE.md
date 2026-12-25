@@ -1682,7 +1682,7 @@ Fletcher, Tone, Atlanta, Aoba, Furutaka,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
-Richelieu, Lorraine, Surcouf, Revenge, Lion,
+Richelieu, Lorraine, Surcouf, Revenge,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
@@ -1871,15 +1871,6 @@ before picking, and take only your own side's:
   10.5 cm twins (`dp`), eleven 3.7 cm twins (`aa37`) and seven 2 cm
   Vierlinge (`aa20`), all the model's own. Her old sculpt module and data
   are gone.
-- G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
-  Warships kitbashes, remade in the look (`warspitePaint`, as their decks
-  are wound either way up; `deckRuns` where X's barbette and the G3's
-  shelter deck were read as her deck; grilles dropped, and the N3's game
-  wind vane, `Wind_Direction`). Their 16- and 18-inch and their 6-inch and
-  5.25-inch now elevate on their trunnions (barrels split off the
-  gunhouse); the N3's 18-inch barrels were left in her hull before (her
-  turret boxes ended short of their muzzles). Seats were copied from the
-  build log into ships.js.
 - PT boat (12 Dec 2026): ThomasBeerens' Elco in the look, her deck planked.
   `cutAll` (her flared sides stand inside her deck edge, so her side faces
   weren't cut along the paint lines and her boot topping came out as a black
@@ -2331,8 +2322,8 @@ The recipe, per ship:
   skins' hull groups are the old ones (`main`/`sec` skin groups spliced
   in). Then (12 Dec 2026) every other ship a scan found rim faces on (35:
   Ajax, Akizuki, Aoba, Arkhangelsk, Borgia, Brooklyn, Burke, County,
-  Dunkerque, Essex, G3, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
-  Kongō, Leviathan, Lexington, Maryland, Musashi, N3, Nagato, Oregon,
+  Dunkerque, Essex, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
+  Kongō, Leviathan, Lexington, Maryland, Musashi, Nagato, Oregon,
   Richelieu, Roma, Scheer, Sovremenny, Surcouf,
   Ticonderoga, Tillman, Warspite; Essex and Indianapolis given `bagsUp`)
   was rebuilt the same way, guns only, and each kind looked at raised 30
@@ -2608,7 +2599,7 @@ The recipe, per ship:
   across a tub; `LOOSE=1` by the number of the gun, look after). After a seat
   moves: copy her data first, then `SINCE=<dir> node build/reseat.mjs`.
 - Crushed barrels, tubs and gun blocks on the Enterprise, Iowa, Montana,
-  Tillman, Oregon, G3 and N3 are in their `maximum`/`balanced-compressed`
+  Tillman and Oregon are in their `maximum`/`balanced-compressed`
   uploads, not our thinning; a `high-quality-compressed` export would give them
   back. Borrowed meanwhile: the Tillman's and Oregon's Bofors are the Alaska's
   quads, the Iowa's and Montana's 5"/38 tubes the Tillman's, the Aoba's tubes the
@@ -2668,7 +2659,7 @@ The recipe, per ship:
 
 - 79 ships fly scouts off a catapult: every ship whose model draws one. None on the model, so none
   given: the County, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
-  Trento, Hood, G3, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
+  Trento, Hood, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
   Ushakov, Nakhimov, Stalingrad, Amagi, Tosa, Maine, Missouri and Oregon (and destroyers and smaller).
 - A fit goes in `seaplaneFits.js` (all keys are told at the head of `seaplaneFit.js`), her aircraft and
   `run` in `FITTED_SCOUTS` (shared/ships.js) unless her class has `planes` of its own. It stands on **the
@@ -2863,6 +2854,21 @@ of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and wh
 (`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
 `P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
 `tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
+
+The N3 (`build/ships/n3.py`, `render/n3.js`) is a might-have-been off a drawing of her modernised: `n3_lines.py` has her outline and deck off it,
+her sections the Lion's and the G3's. Her tower is the King George V's, her funnel and tripods the Rodney's, moved in one piece (`Q_`, `KT`).
+Her 18-inch (`bl18`) is the Rodney's 16-inch turret scaled by `K18`; X's (`bl18x`) carries the turntable of the game's catapult on its roof
+(`on: 2` in `seaplaneFits.js`), so nothing else may stand there.
+
+The G3 (`build/ships/g3.py`, `render/g3.js`) is a might-have-been of 1944 off the Admiralty's armour sheet of 1921: `g3_lines.py` has her
+outline and deck off it, her sections the Lion's fitted between (change `lion_lines.py` and rebuild both). Her guns are the Rodney's. Her
+conning tower, tower, directors, funnels, mast and after director are drawn at the Rodney's own places and levels and moved in one piece
+(`Q_(name, dz, dy)`: `DT`, `DY`), the tower shortened aft so X turret trains clear, so a z or y inside those parts is not the ship's own.
+
+The Lion (`build/ships/lion.py`, `render/lion.js`) is as laid down in 1939, off the Admiralty's sheer drawing of 1938: `lion_lines.py` is that
+body plan, its fore sections the King George V's corrected (change `kgv_lines.py` and rebuild both). What the design kept of the King
+George V is drawn at that ship's places and moved in one piece (`Q_(name, dz)`: `FWD`, `AFT`, `QD`), so a z inside those parts is not
+the ship's own. Her triple is `bl16l` in `royalnavy.py`; X, with the emergency director on it, is `bl16x`.
 
 The Vanguard (`build/ships/vanguard.py`, `render/vanguard.js`) is as completed in 1946, off three views of her with her body plan. She brought
 `bof6` (the sextuple Bofors), `staag` (the self-aiming twin) and `bof1` (the power-worked single) to `royalnavy.py`; her B turret is `bl15v`, the

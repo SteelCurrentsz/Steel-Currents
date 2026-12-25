@@ -58,32 +58,32 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Repulse (25 Dec 2026)
 - [x] Warspite (25 Dec 2026)
 - [x] Vanguard (25 Dec 2026)
+- [x] Lion (25 Dec 2026)
+- [x] G3 (25 Dec 2026)
+- [x] N3 (25 Dec 2026)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (9 left of 43)
+## To do: War Thunder (8 left of 43)
 
 - [ ] Akagi
 - [ ] Arkhangelsk
 - [ ] Chapayev
 - [ ] Kuznetsov
-- [ ] Lion
 - [ ] Roma
 - [ ] Ryujo
 - [ ] Sevastopol
 - [ ] Trento
 
-## To do: World of Warships (9 left of 23)
+## To do: World of Warships (7 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
 - [ ] Cesare Borgia
-- [ ] G3
 - [ ] Leviathan
 - [ ] Morosini
-- [ ] N3
 - [ ] San Martín
 - [ ] Shinano
 
@@ -96,4 +96,3 @@ An old model may only go once nothing else is drawn off it.
 - On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's).
 - The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
   Sovremenny and Charles de Gaulle (`sternGearFits.js`).
-- The Lion herself borrows the Dido's guns; the Dido is not on the list.

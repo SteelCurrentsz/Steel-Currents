@@ -341,8 +341,8 @@ def turret16(b, g, tub=False):
         with b.at(at_(2, .5, .06)): b.door(0, 0, .0, 'z+', .72, 1.45)
         for z in (1.2, -2.4, -6.2): b.ring(.1, .028, q*(wide(z)-.35), top(z)+.09, z, 'x', 12, 5, 'dark')
         x, z = 3.9, -2.4; b.push(T(q*x, top(z), z)); b.box(.95, .09, .95, 0, .04, 0, .03, 'grey'); b.box(.78, .06, .78, 0, .1, 0, .02, 'grey'); [b.cyl(.03, .18, .42, .11, e, 'z', 8, .005, 'dark') for e in (-.2, .2)]; b.tube([(-.16, .12, .22), (-.16, .19, .22), (.16, .19, .22), (.16, .12, .22)], .013, 4, 'dark'); b.pop()
-        for x, z in ((2.1, .6), (4.4, .2), (4.5, -5.0)) if not tub else ((2.1, .6), (4.4, .2)): b.lathe([(.16, 0), (.16, .2), (.3, .24), (.3, .37), (.19, .44), (0, .46)], q*x, top(z), z, 'y', 18, 'grey')
-        b.rail([(q*(wide(z)-.14), top(z), z) for z in (1.6, -.9, -3.7, -6.7)], .5, 2, 1.2)
+        for x, z in ((2.1, .6), (4.4, .2), (4.5, -5.0)) if not tub else () if tub == 'bare' else ((2.1, .6), (4.4, .2)): b.lathe([(.16, 0), (.16, .2), (.3, .24), (.3, .37), (.19, .44), (0, .46)], q*x, top(z), z, 'y', 18, 'grey')
+        b.rail([(q*(wide(z)-.14), top(z), z) for z in (1.6, -.9, -3.7, -6.7)], .5, 2, 1.2) if tub != 'bare' else None
         # a carley float laid either hand of her roof
         if not tub:
             b.push(T(q*2.4, top(-5.4)+.24, -5.4)); b.tube([(x, 0, z) for x, z in rrect(-.75, -1.35, .75, 1.35, .62, 5)], .2, 10, 'canvas', closed=True); [b.beam((-.7, -.06, e), (.7, -.06, e), .1, .05, 'wood') for e in (-1.0, -.6, -.2, .2, .6, 1.0)]; [b.tube([(e_*.95, -.2, e), (e_*.95, .06, e), (e_*.72, .21, e), (e_*.5, .06, e)], .02, 4, 'dark') for e in (-.8, .8) for e_ in (-1, 1)]; b.pop()
@@ -360,7 +360,7 @@ def turret16(b, g, tub=False):
         g.lathe([(0, 4.35), (.62, 4.35), (.62, 4.62), (.55, 4.7), (0, 4.7)], x, ty, 0, 'z', 32, 'dark'); [g.bolt(x+.57*math.cos(a), ty+.57*math.sin(a), 4.62, .028, ax='z', mat='dark') for a in [2*pi*k/14 for k in range(14)]]
         barrel(g, x, ty, tz, [(.56, 4.5), (.55, 7.0), (.545, 7.05), (.49, 7.2), (.48, 9.6), (.47, 9.7), (.43, 9.85), (.33, 15.4), (.33, 15.7), (.355, 15.95)], .203, L, 40)
         for v, r in ((7.0, .562), (9.62, .492)): g.ring(r, .014, x, ty, tz+v, 'z', 28, 4, 'grey')
-    if tub:                                                # the round screen for B's pom-pom on her roof, its lockers
+    if tub and tub != 'bare':                              # the round screen for B's pom-pom on her roof, its lockers
         z = -3.55; b.lathe([(2.5, 2.6), (2.5, 2.98), (0, 2.98)], 0, 0, z, 'y', 56, 'grey'); r_ = 2.75; b.lathe([(r_-.05, 2.6), (r_, 2.6), (r_, 3.95), (r_-.05, 3.95), (r_-.05, 2.98)], 0, 0, z, 'y', 64, 'grey'); b.ring(r_, .035, 0, 3.95, z, 'y', 64, 6, 'grey'); [b.beam(((r_+.02)*math.cos(a), 2.66, z+(r_+.02)*math.sin(a)), ((r_+.02)*math.cos(a), 3.9, z+(r_+.02)*math.sin(a)), .05, .05, 'grey') for a in [2*pi*(k+.5)/18 for k in range(18)]]
         b.box(3.0, 1.15, 1.35, 0, 3.27, -7.2, .05, 'grey'); [b.box(1.3, 1.0, .05, e, 3.25, -7.89, .02, 'grey') for e in (-.75, .75)]; b.box(3.1, .05, 1.45, 0, 3.86, -7.2, .015, 'grey')
         for q in (1, -1): b.rungs(q*2.75, 2.75, 3.9, z, 'x+' if q > 0 else 'x-', .4, .3, .1)
@@ -433,11 +433,11 @@ def ha47(b, g):
 # From the Fiji's own profile and forecastle deck (an eighth of an inch to the foot) and photographs of the Belfast's: a
 # flat house with a leaning face, three deep slots cut up through it into her roof, the middle gun set two and a half feet
 # back, her sides swelling to a corner a yard abaft the face and drawing in to a many-sided back.
-B6T = [(2.52, 3.52), (3.52, 1.05), (3.62, .1), (3.62, -1.2), (3.1, -3.75), (1.75, -4.5), (.62, -4.7)]
-R6T = [(2.36, 2.5), (3.24, .7), (3.36, 0), (3.38, -1.2), (2.92, -3.6), (1.66, -4.3), (.6, -4.5)]
+B6T_ = [(2.52, 3.52), (3.52, 1.05), (3.62, .1), (3.62, -1.2), (3.1, -3.75), (1.75, -4.5), (.62, -4.7)]
+R6T_ = [(2.36, 2.5), (3.24, .7), (3.36, 0), (3.38, -1.2), (2.92, -3.6), (1.66, -4.3), (.6, -4.5)]
 T6T = [2.34, 2.38, 2.4, 2.42, 2.3, 2.24, 2.22]
-def turret6t(b, g, cabin=False):
-    ty, tz, L = 1.33, .55, 6.5; n = len(B6T); m = 2*n; V = shell_(b, B6T, R6T, .05, T6T, bead=.022, bolts=.3); rb = 3.3
+def turret6t(b, g, cabin=False, quad=False):
+    ty, tz, L = 1.33, .55, 7.4 if quad else 6.5; w_ = .62 if quad else 0; B6T, R6T = ([(x+w_, z) for x, z in o] for o in (B6T_, R6T_)); n = len(B6T); m = 2*n; V = shell_(b, B6T, R6T, .05, T6T, bead=.022, bolts=.3); rb = 3.3+w_*.6
     b.lathe([(0, -.62), (rb-.12, -.62), (rb-.12, -.1), (rb, -.08), (rb, .0), (rb-.08, .06), (0, .06)], ax='y', seg=64, mat='grey'); b.bolts(48, rb-.04, 0, .0, 0, r=.02)
     H = [(z, h) for (x, z), h in zip(R6T, T6T)]; top = lambda z: next((lerp(h0, h1, (z0-z)/(z0-z1)) for (z0, h0), (z1, h1) in zip(H, H[1:]) if z1 <= z <= z0), T6T[-1] if z < 0 else T6T[0])
     wide = lambda z: next((lerp(x0, x1, (z0-z)/(z0-z1)) for (x0, z0), (x1, z1) in zip(R6T, R6T[1:]) if z1 <= z <= z0), 1.6)
@@ -445,7 +445,7 @@ def turret6t(b, g, cabin=False):
         x = wide(z)-.1; b.box(2*x, .024, .17, 0, top(z)+.009, z, .006, 'grey'); k = int(2*x/.22); [b.lathe([(.023, 0), (.019, .014), (0, .017)], lerp(-x+.1, x-.1, i/(k-1)), top(z)+.018, z+e, 'y', 6, 'grey') for i in range(k) for e in (-.055, .055)]
     f0, f1 = Vector((0, .05, 3.52)), Vector((0, T6T[0], 2.5)); up = (f1-f0).normalized(); nf = Vector((0, -up.z, up.y)); hh = (f1-f0).length; tilt = -math.atan2(nf.y, nf.z); w = .39
     face = lambda x, h, o=0.0: tuple(f0+up*h+nf*o+Vector((x, 0, 0)))
-    for x, back in ((-1.99, 0), (0, .76), (1.99, 0)):
+    for x, back in ((-2.58, 0), (-.86, 0), (.86, 0), (2.58, 0)) if quad else ((-1.99, 0), (0, .76), (1.99, 0)):
         zc = 1.98-back*.9; lo = [(x+w*math.cos(t), .62-.36*math.sin(t)) for t in [pi*k/12 for k in range(13)]]; arc = [(x-w*math.cos(t), top(zc-.35*math.sin(t)), zc-.35*math.sin(t)) for t in [pi*k/12 for k in range(13)]]
         # the slot: black within, a coaming round it that stands well proud of the face, its flat cheeks
         b.add([face(x-w, .62, .03), face(x-w, hh+.01, .03), face(x+w, hh+.01, .03), face(x+w, .62, .03)], [(0, 1, 2, 3)], 'black'); b.add([face(a, h, .03) for a, h in lo], [tuple(range(13))[::-1]], 'black')
@@ -455,10 +455,10 @@ def turret6t(b, g, cabin=False):
             e = x+s*(w+.03); P_ = [face(0, .5, 0), face(0, hh+.02, 0), (0, top(zc)+.0, zc), (0, top(zc)+.16, zc+.1), face(0, hh+.16, .02), face(0, hh-.05, .24), face(0, .75, .2), face(0, .5, .06)]
             b.side([(z, y) for _, y, z in P_], .05, e, mat='grey'); [b.lathe([(.022, 0), (.018, .016), (0, .019)], 0, 0, 0, 'z', 6, 'grey', r=T(*face(x+s*(w+.15), .55+.24*k, .0)) @ RX(tilt)) for k in range(8)]
         gz = tz-back; g.cyl(.7, 2*w-.06, x, ty, gz+1.15, 'x', 36, .03, 'dark'); g.lathe([(0, 1.7), (.33, 1.7), (.33, 1.98), (.28, 2.05), (0, 2.05)], x, ty, gz, 'z', 26, 'dark')
-        barrel(g, x, ty, tz-back, [(.25, 1.9), (.245, 3.0), (.23, 3.06), (.215, 3.9), (.195, 3.98), (.138, L-.4), (.132, L-.28), (.148, L-.14)], .076, L, 28)
+        barrel(g, x, ty, tz-back, [(.25, 1.9), (.245, 3.0), (.23, 3.06), (.215, 3.9), (.195, 3.98), (.138, L-.4), (.132, L-.28), (.148, L-.14)], .085 if quad else .076, L, 28)
         for v, r in ((3.02, .25), (3.94, .22)): g.ring(r, .009, x, ty, gz+v, 'z', 24, 4, 'grey')
     # between the slots: the little hatches with their handles, high on her face
-    for x in (-1.0, 1.0):
+    for x in (-1.72, 0, 1.72) if quad else (-1.0, 1.0):
         with b.at(T(*face(x, 1.72, .012)) @ RX(tilt)): b.box(.62, .34, .05, 0, 0, 0, .025, 'grey'); [b.box(.2, .06, .07, e, .1, .04, .012, 'grey') for e in (-.17, .17)]; [b.tube([(e-.07, -.05, .02), (e-.07, -.05, .09), (e+.07, -.05, .09), (e+.07, -.05, .02)], .012, 5, 'dark') for e in (-.17, .17)]
     for q in (1, -1):
         at_ = lambda i, u, v: onface(V, i if q > 0 else m-2-i, m, u if q > 0 else 1-u, v)
@@ -474,9 +474,9 @@ def turret6t(b, g, cabin=False):
         with b.at(at_(2, .45, .9)): b.tube([(-.5, 0, 0), (-.45, 0, .08), (.45, 0, .08), (.5, 0, 0)], .014, 5, 'rail')
         with b.at(at_(4, .5, .55)): b.box(.8, .95, .05, 0, 0, 0, .03, 'grey'); [b.bolt(a, c, .03, .02, ax='z', mat='grey') for a in (-.32, 0, .32) for c in (-.4, .4)]
         # her roof: a vent, a hatch, eyes to lift the plates by, a float laid across the after corner
-        b.lathe([(.11, 0), (.11, .15), (.21, .18), (.21, .27), (.13, .32), (0, .34)], q*2.75, top(-.35), -.35, 'y', 16, 'grey'); b.lathe([(.09, 0), (.09, .12), (.17, .14), (.17, .22), (0, .27)], q*.95, top(.1), .1, 'y', 14, 'grey')
-        b.push(T(q*2.45, top(-1.75), -1.75)); b.box(.72, .07, .72, 0, .03, 0, .025, 'grey'); b.box(.58, .05, .58, 0, .08, 0, .015, 'grey'); b.tube([(-.12, .1, .17), (-.12, .155, .17), (.12, .155, .17), (.12, .1, .17)], .011, 4, 'dark'); [b.cyl(.024, .14, .33, .085, e, 'z', 8, .004, 'dark') for e in (-.17, .17)]; b.pop()
-        for x, z in ((3.0, .3), (2.95, -2.6), (1.3, -4.0)): b.ring(.065, .018, q*x, top(z)+.055, z, 'x', 12, 5, 'dark')
+        b.lathe([(.11, 0), (.11, .15), (.21, .18), (.21, .27), (.13, .32), (0, .34)], q*(2.75+w_), top(-.35), -.35, 'y', 16, 'grey'); b.lathe([(.09, 0), (.09, .12), (.17, .14), (.17, .22), (0, .27)], q*.95, top(.1), .1, 'y', 14, 'grey')
+        b.push(T(q*(2.45+w_), top(-1.75), -1.75)); b.box(.72, .07, .72, 0, .03, 0, .025, 'grey'); b.box(.58, .05, .58, 0, .08, 0, .015, 'grey'); b.tube([(-.12, .1, .17), (-.12, .155, .17), (.12, .155, .17), (.12, .1, .17)], .011, 4, 'dark'); [b.cyl(.024, .14, .33, .085, e, 'z', 8, .004, 'dark') for e in (-.17, .17)]; b.pop()
+        for x, z in ((3.0+w_, .3), (2.95+w_, -2.6), (1.3+w_, -4.0)): b.ring(.065, .018, q*x, top(z)+.055, z, 'x', 12, 5, 'dark')
         if not cabin:
             b.push(T(q*1.75, top(-3.3)+.2, -3.15) @ RY(-q*.62)); b.tube([(x, 0, z) for x, z in rrect(-.55, -1.0, .55, 1.0, .48, 5)], .16, 10, 'canvas', closed=True); [b.beam((-.5, -.05, e), (.5, -.05, e), .08, .04, 'wood') for e in (-.7, -.35, 0, .35, .7)]; [b.tube([(e_*.72, -.16, e), (e_*.72, .05, e), (e_*.55, .17, e), (e_*.38, .05, e)], .015, 4, 'dark') for e in (-.55, .55) for e_ in (-1, 1)]; b.pop()
     if cabin:                                              # the after control's cabinet on her roof, its scuttles and the periscope's box
