@@ -1062,7 +1062,7 @@ input[type="range"] { accent-color: var(--red); }
 .arms-row.manned { border-color: rgba(230, 207, 156, 0.8); }
 /* A turret that has been shot out: still listed, plainly not working. */
 .arms-row.out { opacity: 0.45; border-color: rgba(226, 86, 79, 0.7); }
-.arms-row.out .arms-name::after { content: ' — knocked out'; color: #ff9d96; }
+.arms-row.out .arms-name::after { content: ', knocked out'; color: #ff9d96; }
 .arms-row.manned .arms-name { color: var(--sand); }
 
 .fly-btn.arms:active, .fly-btn.arms.on {
@@ -4125,7 +4125,7 @@ body.cc-sight .cc-vig { display: none; }
   font: 500 10px/1.3 var(--ui); color: #dfe6ec; pointer-events: auto; cursor: pointer;
   display: flex; flex-direction: column; justify-content: flex-end;
 }
-.mp-chat-log:empty::before { content: 'Chat — tap to talk'; color: var(--steel); opacity: 0.7; }
+.mp-chat-log:empty::before { content: 'Tap to chat'; color: var(--steel); opacity: 0.7; }
 .mp-chat-log p { font-size: 10px; margin: 0; line-height: 1.3; flex: none; }
 .mp-chat-log .sys { font-style: normal; }
 .mp-chat.fresh .mp-chat-log { border-color: rgba(230, 207, 156, 0.6); }
@@ -4219,10 +4219,10 @@ body:not(.in-battle) .mp-chat { display: none; }
   position: relative; margin: 0.45rem 0 0.5rem; padding: 0.4rem 0.6rem 0.4rem 1.7rem;
   background: rgba(230, 207, 156, 0.13); color: var(--sand-bright); font-size: 1.06rem; font-weight: 700; line-height: 1.3;
 }
-.tut-act::before { content: '\25b6'; position: absolute; left: 0.6rem; top: 0.5rem; font-size: 0.72rem; line-height: 1.5; color: var(--sand); }
+.tut-act::before { content: ''; position: absolute; left: 0.62rem; top: 0.72rem; width: 0.55rem; height: 0.65rem; clip-path: polygon(0 0, 100% 50%, 0 100%); background: var(--sand); }
 .tut-act[hidden] { display: none; }
 .tut-card.ok .tut-act { background: rgba(111, 211, 160, 0.2); color: var(--ally); }
-.tut-card.ok .tut-act::before { content: '\2713'; color: var(--ally); font-size: 1rem; line-height: 1.1; }
+.tut-card.ok .tut-act::before { background: var(--ally); clip-path: polygon(0 55%, 18% 38%, 38% 62%, 82% 5%, 100% 22%, 40% 98%); width: 0.75rem; height: 0.7rem; }
 .tut-card.won .tut-text { color: var(--ally); font-weight: 700; font-size: 1.15rem; }
 .tut-key { margin: 0 0 0.35rem; font-size: 0.82rem; color: var(--steel); letter-spacing: 0.04em; }
 .tut-key[hidden] { display: none; }
