@@ -2810,7 +2810,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise and the Wasp are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp and the Ranger are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2838,6 +2838,8 @@ piece alone (`carrier.deck`), and a lift with `well: true` runs in a well throug
 stands off her centreline (her middle one). Her island's places are feet from its own middle line (`I`).
 The Wasp (`wasp.py`) is drawn the same way; her two sides differ (`L.on(sg)`, `W(sg, f)`), so nothing
 of hers may be mirrored blindly. `ends.lap` carries the planking on under a deck's rolled-down ends.
+The Ranger (`ranger.py`) has three lifts in wells, the two amidships hard against her hangar's side (`hangar.inset`); her
+funnels stand up through steps in her flight deck's edge, and all of her outboard of her walls hangs off `W(sg, f)`.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
