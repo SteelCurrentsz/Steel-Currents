@@ -32,13 +32,14 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Nagato (25 Dec 2026)
 - [x] Fuso (25 Dec 2026)
 - [x] Musashi (25 Dec 2026)
+- [x] Yukikaze (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (28 left of 43)
+## To do: War Thunder (27 left of 43)
 
 - [ ] Akagi
 - [ ] Akizuki
@@ -67,7 +68,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Tone
 - [ ] Trento
 - [ ] Warspite
-- [ ] Yukikaze
 
 ## To do: World of Warships (17 left of 23)
 

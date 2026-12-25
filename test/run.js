@@ -3393,7 +3393,7 @@ check("the Yukikaze's shell has no holes in it", () => {
   assert.ok(box.min.y > -SHIP_CLASSES.yukikaze.hull.draft - 0.3, `something of hers reaches ${box.min.y.toFixed(2)} m under her waterline amidships`);
 });
 
-check('the Yukikaze carries the guns her model gives her in 1945, each on its seat', () => {
+check('the Yukikaze, the game\'s own model of her, carries the guns she had in 1945, each on its seat', () => {
   const cls = SHIP_CLASSES.yukikaze;
   assert.equal(cls.turrets.length, 2, 'she carries two 12.7 cm twins');
   cls.turrets.forEach((t, i) => {
@@ -3427,8 +3427,8 @@ check('the Yukikaze carries the guns her model gives her in 1945, each on its se
   assert.ok(fires(cls.turrets[1], Math.PI, close), 'No.3 cannot fire over her stern');
   assert.ok(!fires(cls.turrets[0], Math.PI, close), 'No.1 fires flat through her own bridge');
   assert.ok(!fires(cls.turrets[1], 0, close), 'No.3 fires flat through her own superstructure');
-  for (const [specs, seats] of [[cls.turrets, YUKIKAZE_SEATS.main], [triples.mounts, YUKIKAZE_SEATS.aa3],
-    [singles.mounts, YUKIKAZE_SEATS.aa1], [cls.torpedoes.mounts, YUKIKAZE_SEATS.tubes]]) {
+  for (const [specs, seats] of [[cls.turrets, YUKIKAZE_SEATS.main], [triples.mounts, YUKIKAZE_SEATS.aa],
+    [singles.mounts, YUKIKAZE_SEATS.aa25s], [cls.torpedoes.mounts, YUKIKAZE_SEATS.tubes]]) {
     for (const m of specs) {
       const d = Math.min(...seats.map((q) => Math.hypot(m.x - q.x, m.z - q.z)));
       assert.ok(d < 0.05, `the mounting at ${m.x}, ${m.z} is ${d.toFixed(2)} m off her model's seat`);
@@ -6122,7 +6122,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -6976,7 +6976,7 @@ check("the escort carriers' shells have no holes in them, and their screws turn 
 
 check('the models made for the game carry its mark in their files, and not on themselves', () => {
   for (const [id, glb] of [['casablanca', 'USS-Casablanca-blender'], ['bogue', 'USS-Bogue-blender'], ...REMADE, ['deruyter', 'HNLMS_De_Ruyter_1935-high-quality-compressed']]) {
-    const data = readFileSync(new URL(`../client/js/render/${id}Hull.data.js`, import.meta.url), 'utf8');
+    const data = readFileSync(new URL(`../client/js/render/${id === 'yukikaze' ? 'yukikaze2' : id}Hull.data.js`, import.meta.url), 'utf8');
     assert.ok(data.includes('export const BRAND') && data.slice(0, 600).includes('Steel Currents: Naval Battles'), `${id}'s hull data is not marked`);
     const b = readFileSync(new URL(`../assets/models/${glb}.glb`, import.meta.url));
     const j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));

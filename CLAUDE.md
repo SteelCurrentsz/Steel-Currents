@@ -1861,8 +1861,8 @@ before picking, and take only your own side's:
   starts at 1.3 m, as her gunhouse and barbette are one run reaching down
   to 1.75 m (above that it stayed in her hull). Matsu (KojfDiscord's): her No.1 is a single
   5-inch, No.2 a twin, so her class's turret carries `piece: 'main1'`
-  (krissShip reads `t.piece` before her main kind). Yukikaze (KojfDiscord's
-  "Leviathans", 1945): `prepare-yukikaze2-hull.mjs`,
+  (krissShip reads `t.piece` before her main kind). Yukikaze (the game's own,
+  `build/ships/yukikaze.py`): `prepare-yukikaze2-hull.mjs`,
   `yukikaze2Hull.data.js`; the old `yukikazeHull.*` and its source stay, as
   the Satsuma (donotredo) borrows her twin 12.7 cm from them. Model-drawn
   tube banks are fitted by `buildShip`, so tube tests build through it and
@@ -2827,7 +2827,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso and the Musashi are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi and the Yukikaze are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

@@ -76,7 +76,7 @@ yubari 11.7 23 c
 akizuki 11.2 26.6 c
 shimakaze 9.8 29.8 c
 yugumo 9.3 29.6 c
-yukikaze 9.8 29.5 c
+yukikaze 9.35 32.5 c
 fubuki 10.8 32.2 c
 samidare 8.0 28.3 c
 matsu 7.2 22.6 c
