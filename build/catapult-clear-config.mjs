@@ -19,7 +19,6 @@ export const CLEAR = {
   // (And the derrick boom that lay across hers.)
   mutsu: { take: [[-11.5, 9, 9.2, 14, -37.5, -33.5], [-5, 0.6, 10, 29, -44.2, -26.3]] },
   nagato: { take: [[-7.5, 7.5, 6.9, 13, -41, -25.5]] },
-  scharnhorst: { take: [[-4.1, 4.1, 13.2, 17, -34.5, -20.5]] },
   frithjof: { take: [[-4.4, 4.4, 14.05, 18, -36.2, -21.8]] },
   beowulf: { take: [[-2.4, 4.8, 12.3, 16.5, -22, -7]] },
   hipper: { take: [[-4, 4, 12.95, 17, -15.6, -1.8]] },

@@ -8,7 +8,7 @@
 //
 // Her hull, her bridge and front superstructure and her mid and aft
 // superstructure are the sculpts (see scharnhorstHull.js and
-// build/prepare-scharnhorst-hull.mjs), and so are her 28 cm turret and her
+// build/prepare-scharnhorst-sculpt.mjs), and so are her 28 cm turret and her
 // 15 cm single; her 15 cm twin turret, her 10.5 cm twin and her tubes are the
 // sculpts the Bismarck and the Tirpitz were drawn with (see bismarckHull.js).
 // Built here:
@@ -47,7 +47,7 @@ import {
   buildScharnhorstHull, scharnhorstSeatY, scharnhorstSurfaceY, MOUNT_SEATS, SCULPT_LINES, scharnhorstMaterials,
   scharnhorstGun,
 } from './scharnhorstHull.js';
-import { SCREWS } from './scharnhorstHull.data.js';
+import { SCREWS } from './scharnhorstSculptHull.data.js';
 
 const CLS = SHIP_CLASSES.scharnhorst;
 export const LOA = CLS.hull.length;
@@ -492,7 +492,7 @@ function armour(g) {
 // --------------------------------------------------------------- screws --
 
 // Her three screws, on the ends of her shafts where the sculpt drew them (see
-// prepare-scharnhorst-hull.mjs): three-bladed, four metres across, the wing
+// prepare-scharnhorst-sculpt.mjs): three-bladed, four metres across, the wing
 // shafts handed against each other.
 function screws(g) {
   SCREWS.forEach((s, i) => {

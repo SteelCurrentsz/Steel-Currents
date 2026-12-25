@@ -197,3 +197,20 @@ certain, those on her upper deck and hangar less so), the insides of the tubes' 
 are all on the LC/31 mounting like her sister's, at the owner's asking.
 
 1,053,000 faces with her mountings.
+
+## KMS Scharnhorst
+
+As she was in the autumn of 1943, with her Atlantic bow and tripod mainmast: nine 28 cm in three triples,
+twelve 15 cm in four twins and four shielded singles, fourteen 10.5 cm, sixteen 3.7 cm, seven fourfold
+2 cm and ten single, and a triple bank of 53.3 cm tubes either side.
+
+*Measured* off Alexpl's three-view drawing of her in 1943 (Wikimedia Commons, CC BY 2.5): her deck's
+outline and sheer, the places of her guns, houses, directors, masts, cranes and boats, the heights of
+her decks; checked against the American navy's recognition profile (NH 42204, with its scale). *Off
+photographs*: her turrets (NH 101571, NH 97538), the wind-bracketed bridge wings, the tower, the cap
+(NH 97504, NH 101558, NH 71392). *Off the published sizes of the guns*: the lengths of her 28 cm, 15 cm
+and 10.5 cm. *Worked out*: her body below water (34,700 cubic metres at 9.1 m), the places of her screws
+across her, the fittings of her walls, and the pair of fourfold 2 cm on her quarterdeck. Her 15 cm single
+and the triple bank of tubes are new in kriegsmarine.py, with her 28 cm triple.
+
+906,000 faces with her mountings.

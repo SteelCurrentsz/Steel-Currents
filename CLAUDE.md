@@ -1535,7 +1535,6 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - `build/pack-data.mjs` packs strings with a mark before their base64
     (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
   - Fighters too broad to stand two abreast in a hangar stand in line down it.
-  - The Scharnhorst's port bank has its own `launch`, off the model.
 - Still failing after that (33, full suite 22 Dec 2026; every one failed the same
   before it, none looked into):
   - a bomb can be followed down the way a salvo can
@@ -1812,10 +1811,8 @@ before picking, and take only your own side's:
   data (`bismarckSculpt.js` on `bismarckSculptHull.data.js`, `scharnhorstSculpt.js`)
   stay only while the Graf Zeppelin's script reads their guns. Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
-  Scharnhorst: KojfDiscord's model (`prepare-scharnhorst2-hull.mjs`,
-  `scharnhorst2Hull.data.js`, `render/scharnhorst.js`); her roof 3.7 cm
-  ride her forward 15 cm turrets (`turret: 'sec N'` on a light mount,
-  krissShip's `secMounts`). Hood: KojfDiscord's "HMS Hood (War Thunder)" as
+  Scharnhorst: her own model now (below). A light mount rides a turret of the
+  secondary battery by `turret: 'sec N'` (krissShip's `secMounts`). Hood: KojfDiscord's "HMS Hood (War Thunder)" as
   she was in May 1941 (`prepare-hood-hull.mjs`): four 15-inch twins, seven
   twin 4-inch (one drawing, `shared`), three octuple pom-poms, `secondary:
   null`; her bow tubes' mouths 0.2-0.6 m inside her plating (a test). Rodney:
@@ -2605,11 +2602,9 @@ The recipe, per ship:
   over its teak. One lift a plate now; the backs lying on planking are out of
   her data, every other plate is back at 2 cm. Her bulges' missing top plates
   are in her data and the `lining` that hid them is gone from tennessee.js.
-- Scharnhorst (23 Dec 2026, owner's asking): rigged. The thick beams, crumpled
-  yards and loose ends the model's rigging had left are out of her data, and
-  `build/rig-ship.mjs` strung her own stays as 2.5 cm round wires, each end on
-  steel. Its lines come from a build of her with `wireTubes` for `noWires`
-  and TUBEDUMP=1. This replaces the 13 Dec "no rigging" on her.
+- Scharnhorst (23 Dec 2026, owner's asking): rigged, which replaces the 13 Dec
+  "no rigging" on her. Her own model (25 Dec) carries its rigging. `build/rig-ship.mjs`
+  strings a ship's stays as 2.5 cm round wires, each end on steel.
 - `restore-lost` leaves out dense specks (`DENSE`: insulators, chain links).
 - `add-post` stands a post the model leaves out: the King George V's and the
   Lion's lower mainmasts (their topmasts hung in the air), the Nagato's.
@@ -2826,6 +2821,9 @@ them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seap
 The Tirpitz (`build/ships/tirpitz.py`, `render/tirpitz.js`) is built on her: it imports bismarck.py and draws
 anew what differed on her, so a change to the Bismarck's hull or houses is a change to both (run both). Two of
 her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
+The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, `render/scharnhorst.js` on
+`scharnhorstHull.data.js`) borrows bismarck.py's helpers for walls, screens and platforms and sets `bk.on` to
+her own deck. Her catapult's girder is the game's (it trains); her model carries the turntable.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

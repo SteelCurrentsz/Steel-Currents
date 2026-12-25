@@ -4,7 +4,7 @@
 //
 // The sculpt of the whole of her came with her upperworks as soft lumps, so
 // build/scharnhorst-source.mjs paints her -- red, black boot topping, light
-// grey -- and takes her down to her hull; build/prepare-scharnhorst-hull.mjs
+// grey -- and takes her down to her hull; build/prepare-scharnhorst-sculpt.mjs
 // seals her, draws her topsides afresh off her own faired sections from just
 // over her waterline to her gunwale, joined to her underwater body point for
 // point, lays her teak deck across them on the same points, and stands on it
@@ -21,7 +21,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import {
   SCHARNHORST_HULL_B64, SCHARNHORST_SURFACE, SCHARNHORST_GUNS, SCHARNHORST_MOUNTS, SCHARNHORST_LINES,
-} from './scharnhorstHull.data.js';
+} from './scharnhorstSculptHull.data.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { steelMap, woodMap, finish } from './textures.js';
 
@@ -38,7 +38,7 @@ export const scharnhorstSurfaceY = surface.surfaceY;
 /** Where a mounting stands, at (x, z): the median of her surface round it. */
 export const scharnhorstSeatY = surface.seatY;
 
-/** Where her turrets, her 15 cm, her 10.5 cm and the light guns cut out of her stand: see prepare-scharnhorst-hull.mjs. */
+/** Where her turrets, her 15 cm, her 10.5 cm and the light guns cut out of her stand: see prepare-scharnhorst-sculpt.mjs. */
 export const MOUNT_SEATS = SCHARNHORST_MOUNTS;
 
 /** Her lines, as the sculpt has them: what her interior and armour are fitted under. */
