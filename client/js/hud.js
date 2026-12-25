@@ -682,7 +682,9 @@ class HudBase {
     // nearest inside each rank.
     // A pin of the player's own comes before everything: it is what a double
     // tap is for, and it is usually sitting on top of the ship it is laid on.
-    const rank = (m) => (m.kind === 'pin' ? -1 : m.kind === 'battery' || m.kind === 'plane'
+    // In the tutorial, the ship he has been told to tap comes before a torpedo
+    // or a plane that happens to be crossing her.
+    const rank = (m) => (m.kind === 'pin' ? -1 : m.kind === 'ship' && m.id === this.wantPick ? -0.5 : m.kind === 'battery' || m.kind === 'plane'
       || m.kind === 'bomber' || m.kind === 'torp' ? 0
       // A rifleman under the finger before the hull he is near -- there are
       // a great many of them and each is a speck -- but after a gun or a tank.

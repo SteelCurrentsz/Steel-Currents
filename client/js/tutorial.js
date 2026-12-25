@@ -72,6 +72,7 @@ const goAboard = (b, cls) => { const s = consort(b, cls); if (s && !lookingAt(b,
 
 /** Where a ship's mark is on the plot, for the ring to go round. */
 function mark(b, id) {
+  if (b.hud) b.hud.wantPick = id;   // see hitPlot in hud.js
   const plot = b.hud?.plots?.[b.mapBig ? 1 : 0];
   const m = plot?.marks?.find((k) => k.kind === 'ship' && k.id === id);
   const cv = plot?.cv;
@@ -1108,6 +1109,7 @@ export class TutorialCoach {
       if (this.el.act.textContent !== t) this.el.act.textContent = t;
     }
     let to = null;
+    if (b.hud) b.hud.wantPick = null;
     try { to = away ? mark(b, consort(b, st.on).i) : typeof st.target === 'function' ? st.target(b, this.memo) : st.target; } catch { to = null; }
     this.point(typeof to === 'string' ? document.querySelector(to) : to);
     if (st.done) {

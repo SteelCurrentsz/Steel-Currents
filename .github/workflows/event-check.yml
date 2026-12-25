@@ -17,7 +17,7 @@ jobs:
       - run: node test/event-check.mjs
 
   # The whole tutorial, each step done with a real tap, drag or key: with a
-  # mouse, on a phone's screen both ways up, and by "Do it for me" alone.
+  # mouse, on a phone, on an iPad, and by "Do it for me" alone.
   tutorial:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -27,12 +27,12 @@ jobs:
         include:
           - { as: mouse }
           - { as: phone, PHONE: 1 }
-          - { as: upright phone, PHONE: 1, TALL: 1 }
+          - { as: iPad, PHONE: 1, PAD: 1 }
           - { as: do it for me, HELP: 1 }
     name: tutorial (${{ matrix.as }})
     env:
       PHONE: ${{ matrix.PHONE }}
-      TALL: ${{ matrix.TALL }}
+      PAD: ${{ matrix.PAD }}
       HELP: ${{ matrix.HELP }}
       SHOTS: shots
     steps:

@@ -2,7 +2,7 @@
 // every step done with a real tap, drag or key on the thing it points at.
 //   npm i --no-save playwright-core
 // HELP=1 presses "Do it for me" on every step instead.
-//   PHONE=1 CHROME=/usr/bin/google-chrome node test/tutorial-check.mjs [first part] [last part]
+//   PHONE=1 [PAD=1] CHROME=/usr/bin/google-chrome node test/tutorial-check.mjs [first part] [last part]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -19,7 +19,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true,
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
-const size = PHONE ? (process.env.TALL ? { width: 390, height: 780 } : { width: 800, height: 370 }) : { width: 1100, height: 640 };
+const size = PHONE ? (process.env.PAD ? { width: 1180, height: 735 } : { width: 800, height: 370 }) : { width: 1100, height: 640 };
 const ctx = await browser.newContext({ viewport: size, hasTouch: PHONE, isMobile: PHONE, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 page.setDefaultTimeout(180000);
@@ -79,9 +79,10 @@ const pinch = async (x, y) => {
 };
 // A spot of open sea on the screen: nothing over the look pad or the canvas.
 const sea = () => page.evaluate(() => {
-  for (let y = innerHeight * 0.3; y < innerHeight * 0.8; y += 14) for (let x = innerWidth * 0.12; x < innerWidth * 0.86; x += 14) {
+  for (let y = innerHeight * 0.3; y < innerHeight * 0.85; y += 8) for (let x = innerWidth * 0.12; x < innerWidth * 0.86; x += 14) {
     const ok = (a, c) => { const e = document.elementFromPoint(a, c); return e && (e.id === 'tc-look' || e.tagName === 'CANVAS' && e.id === 'stage' || e.id === 'fly-swipe'); };
-    if (ok(x, y) && ok(x + 60, y) && ok(x + 120, y)) return { x, y };
+    // Clear all round it: a browser gives a finger near a button to the button.
+    if ([0, 40, 80, 120].every((d) => [-26, 0, 26].every((h) => ok(x + d, y + h)))) return { x, y };
   }
   return { x: innerWidth / 2, y: innerHeight / 2 };
 });
