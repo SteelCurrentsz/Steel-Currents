@@ -280,3 +280,17 @@ stands on her decks off a coloured side and deck plan. *From photographs*: her t
 bridge's front. *Worked out*: her walls' fittings, the insides of her bridge.
 
 Her sections come to 41,400 cubic metres at 9.9 m, within half a per cent of her sheet's weight.
+
+## HMS Rodney
+
+As she was in 1942: nine 16-inch in three triples, all before her tower, twelve 6-inch in six twins, six open 4.7-inch,
+six eight-barrelled pom-poms, forty-three Oerlikons, two submerged 24.5-inch tubes in her bow.
+
+*Measured* off the yard's profile as fitted, 1928 (every height, her turrets, tower, funnel, masts, boats, screws and
+rudder), and off a coloured plate of 1942 with both her sides, her plan and her ends (her deck line, the widths of her
+houses, her directors, screens and light guns). *From photographs*: her turrets' faces and roofs, the front of her tower.
+*Worked out*: her sections (the King George V's of the same yard and years, brought to her outline), her walls' fittings.
+
+Her sections come to 37,900 tonnes at 9.45 m, within half a per cent of what she weighed.
+
+833,670 faces with her mountings.

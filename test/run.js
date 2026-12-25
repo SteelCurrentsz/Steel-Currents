@@ -1448,7 +1448,7 @@ check("the Rodney's shell has no holes in it, and she is the same breadth both s
   assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
-check('the Rodney carries the guns her model gives her in 1944-45, each on its seat', () => {
+check('the Rodney carries the guns she had in 1942, each on its seat', () => {
   const cls = SHIP_CLASSES.rodney;
   // Three triples, all forward of her tower, B superfiring over A and X.
   assert.equal(cls.turrets.length, 3);
@@ -1461,10 +1461,11 @@ check('the Rodney carries the guns her model gives her in 1944-45, each on its s
   for (const sgn of [-1, 1]) assert.equal(cls.secondary.mounts.filter((m) => Math.sign(m.x) === sgn).length, 3, 'three 6-inch a side');
   const [ha, pom, oer] = cls.aa.guns;
   assert.equal(ha.caliber, 120); assert.equal(ha.mounts.length, 6, 'she carries six 4.7-inch');
-  assert.equal(pom.mounts.length, 5, 'she carries five pom-poms');
+  assert.equal(pom.mounts.length, 6, 'she carries six pom-poms');
+  assert.ok(pom.mounts.every((m) => m.guns === 8), 'a pom-pom of hers is not eight-barrelled');
   assert.ok(pom.mounts.some((m) => m.turret === 'B'), 'her pom-pom on B does not go round with B');
-  assert.equal(oer.mounts.length, 59, 'she carries fifty-nine Oerlikons');
-  assert.equal(oer.mounts.filter((m) => m.turret === 'X').length, 6, 'six Oerlikons on X go round with X');
+  assert.equal(oer.mounts.length, 43, 'she carries forty-three Oerlikons');
+  assert.equal(oer.mounts.filter((m) => m.turret === 'X').length, 2, 'two Oerlikons on X go round with X');
   // Her bow tubes under the water, their mouths inside her plating.
   for (const m of cls.torpedoes.mounts) {
     assert.ok(m.my < -2, `the tube at ${m.x}, ${m.z} is not under the water`);
@@ -1474,7 +1475,7 @@ check('the Rodney carries the guns her model gives her in 1944-45, each on its s
     assert.ok(Math.abs(x) < w && Math.abs(x) > w - 0.6, `the tube's mouth is ${Math.abs(x).toFixed(2)} m out where her side is at ${w.toFixed(2)}`);
   }
   for (const [specs, seats] of [[cls.turrets, RODNEY_SEATS.main], [cls.secondary.mounts, RODNEY_SEATS.sec],
-    [ha.mounts, RODNEY_SEATS.ha], [pom.mounts, RODNEY_SEATS.pom], [oer.mounts, RODNEY_SEATS.oer]]) {
+    [ha.mounts, RODNEY_SEATS.ha], [pom.mounts, RODNEY_SEATS.pompom], [oer.mounts, RODNEY_SEATS.oer]]) {
     specs.forEach((m, i) => assert.ok(Math.hypot(m.x - seats[i].x, m.z - seats[i].z) < 0.05, `the mounting at ${m.x}, ${m.z} is off her model's seat`));
   }
   surveyedArcsHold('rodney');
@@ -6077,7 +6078,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender']];
+const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

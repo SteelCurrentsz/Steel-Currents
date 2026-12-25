@@ -1813,15 +1813,7 @@ before picking, and take only your own side's:
   on the barbettes the ring survey found (`pivots` in each script).
   Scharnhorst: her own model now (below). A light mount rides a turret of the
   secondary battery by `turret: 'sec N'` (krissShip's `secMounts`). Hood: her own model
-  now (below). Rodney:
-  KojfDiscord's "HMS Nelson (War Thunder) Tusk Force", the class in 1944-45
-  (`prepare-rodney-hull.mjs`): turrets and 6-inch on the rings the model
-  draws (node 59), six 4.7-inch, five quad pom-poms (one on B's roof,
-  `turret: 'B'`), fifty-nine Oerlikons (one drawing; the six on X's roof
-  ride X and their tubs are X's own). Her aerials and backstays are bars
-  half a metre through in the model, made wires by `rigging: { faces: 64,
-  across: 0.55, skin: 2.1 }` with a `not` box under 19.5 m so no gun barrel
-  is taken for one. Her old sculpt files and glbs are gone.
+  now (below). Rodney: her own model now (below).
   Fusō (`prepare-fuso-hull.mjs`, KojfDiscord's, as in 1944): No.6's box
   starts at 1.3 m, as her gunhouse and barbette are one run reaching down
   to 1.75 m (above that it stayed in her hull). Matsu (KojfDiscord's): her No.1 is a single
@@ -1900,8 +1892,7 @@ before picking, and take only your own side's:
   County, Doria, Dunkerque, Fargo, Fletcher, Furutaka, Hyuga, Kirov,
   Kurfürst, Lorraine, Nevada, Ōyodo, Roma (152s), S-boat, Shimakaze, Soyuz,
   Stalingrad, Ticonderoga (No.1 back to 59.11), Trento, Ushakov, Wichita.
-  Several first-pass "false rings" (Roma, Doria, Kirov) were real. Rodney
-  is measured by hand and was left. Donotredo, at the
+  Several first-pass "false rings" (Roma, Doria, Kirov) were real. Donotredo, at the
   owner's asking: the Yamato's main turrets stood 2.05 m abaft their
   barbettes (7.5 m round), now `ahead: 2.05` in yamato-config (grown for
   the Shikishima, `KZ` for the Satsuma); her 15.5 cm take `ahead` 0.77.
@@ -2801,6 +2792,9 @@ so the deck helpers' own `MD` is set to hers.
 The King George V (`build/ships/kgv.py`, lines in `kgv_lines.py`, `render/kgv.js`) is as in 1943, off the yard's plans.
 Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch twin is `qf525`; her directors are
 `dct` and `hacs4` in her own file. The ledge over her belt is a fold in her sections (`hullform.Form(knots=)`).
+The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
+and a wartime plate of all her sides. Her 16-inch triples are `bl16` (A and X) and `bl16t` (B, with a pom-pom's seat on its
+roof), her 6-inch twin `bl6`, her open 4.7-inch `ha47`. Her bow tubes stay on her sheet, under the water: no model of them.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 
