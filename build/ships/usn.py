@@ -416,7 +416,7 @@ def louvre(p, x, y, z, side, w, h, n=9, d=.1):
     """A louvred air intake let into a wall."""
     a = {'z+': 0, 'z-': pi, 'x+': pi/2, 'x-': -pi/2}[side] if isinstance(side, str) else side
     with p.at(T(x, y, z) @ RY(a)):
-        for (cx, cy, ww, hh) in ((0, h/2, w+.1, .07), (0, -h/2, w+.1, .07), (w/2, 0, .07, h), (-w/2, 0, .07, h)): p.cube(ww, hh, d+.04, cx, cy, d/2, 'grey')
+        for (cx, cy, ww, hh) in ((0, h/2, w+.1, .07), (0, -h/2, w+.1, .07), (w/2, 0, .07, h-.07), (-w/2, 0, .07, h-.07)): p.cube(ww, hh, d+.04, cx, cy, d/2, 'grey')
         p.cube(w, h, .02, 0, 0, .01, 'black')
         for k in range(n): p.cube(w-.05, .015, d*1.1, 0, -h/2+h*(k+.5)/n, d*.55, 'grey', RX(.7))
 

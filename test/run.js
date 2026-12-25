@@ -542,6 +542,7 @@ import {
 import {
   FD as CV4_FD, rangerSurfaceY, MOUNT_SEATS as CV4_SEATS, LIFTS as CV4_LIFTS, FD_FWD as CV4_FWD, FD_AFT as CV4_AFT,
 } from '../client/js/render/ranger.js';
+import { balaoSurfaceY, MOUNT_SEATS as SS285_SEATS } from '../client/js/render/balao.js';
 import {
   HANGAR as NZ_HANGAR, FD as NZ_FD, HELO as NZ_HELO, HELO_RISE as NZ_RISE, LIFTS as NZ_LIFTS,
 } from '../client/js/render/nimitz.js';
@@ -5516,7 +5517,7 @@ const END_NOV26 = [
   { id: 'beowulf', type: 'CA', nation: 'ger', era: 'wwii', link: 'https://skfb.ly/oHuvu', title: 'The Third Reich Navy large cruiser BEOWULF', by: '全斗焕' },
   { id: 'aki', type: 'BB', nation: 'jpn', era: 'premium', link: 'https://skfb.ly/psZAH', title: 'Japan Hybrid Warship Dewa(近江)', by: '全斗焕' },
   { id: 'dido', type: 'CL', nation: 'gbr', era: 'wwii', link: 'https://skfb.ly/oKuwP', title: 'British Navy CLAA Tier 6 SIRIUS', by: '全斗焕' },
-  { id: 'balao', type: 'SS', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pwTJX', title: 'Balao', by: 'KojfDiscord' },
+  { id: 'balao', type: 'SS', nation: 'usa', era: 'wwii' },
   { id: 'puertorico', type: 'CB', nation: 'usa', era: 'wwii' },
   { id: 'ranger', type: 'CV', nation: 'usa', era: 'wwii' },
 ];
@@ -5535,7 +5536,7 @@ check('the ships of the end of November 2026 come in their yards or the store, a
       assert.ok(SHIP_ORDER.includes(m.id), `${m.id} is not in the yard`);
       assert.ok(WWII_ORDER.includes(m.id), `${m.id} is not in the Second World War's yard`);
     }
-    // (The Puerto Rico and the Ranger are the game's own models, and nobody's to credit.)
+    // (The Puerto Rico, the Ranger and the Balao are the game's own models, and nobody's to credit.)
     if (m.title) {
       const at = screen.indexOf(`>${m.title}</a>`);
       assert.ok(at >= 0, `${m.title} is not credited`);
@@ -6082,7 +6083,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender'], ['ranger', 'USS-Ranger-blender'], ['kgv', 'HMS-King-George-V-blender']];
+const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender'], ['ranger', 'USS-Ranger-blender'], ['kgv', 'HMS-King-George-V-blender'], ['balao', 'USS-Balao-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -6607,6 +6608,32 @@ check('the USS North Carolina is commissioned just before the USS Massachusetts,
     const top = northCarolinaSurfaceY(m.x, m.z);
     assert.ok(top > 3 && m.my - top > 1 && m.my - top < 2.2,
       `her light gun at ${m.x}, ${m.z} lays its barrels ${(m.my - top).toFixed(2)} m over a deck at ${top}`);
+  }
+});
+
+check('the USS Balao is the game\'s own model of her as she came home early in 1945', () => {
+  const cls = SHIP_CLASSES.balao;
+  assert.ok(Math.abs(cls.hull.length - 95) < 0.1 && cls.hull.draft === 5.1);
+  // A 5-inch on her casing forward of her fairwater, an Oerlikon at either end of her bridge, ten tubes.
+  assert.equal(cls.secondary.caliber, 127);
+  assert.equal(cls.secondary.mounts.length, 1);
+  assert.ok(cls.secondary.mounts[0].z > 15);
+  assert.deepEqual(lightMounts(cls).map((m) => m.z > 10), [true, false]);
+  assert.deepEqual(cls.torpedoes.mounts.map((m) => m.tubes), [6, 4]);
+  const built = buildShip('balao');
+  assert.equal(built.secMounts.length, 1);
+  assert.equal(built.aaMounts.length, 2);
+  let screws = 0;
+  built.group.traverse((o) => { if (o.userData.screw) screws++; });
+  assert.equal(screws, 2, 'she does not have two screws');
+  // Every gun stands on a deck, not in the air over it.
+  for (const [kind, list] of Object.entries(SS285_SEATS)) {
+    for (const st of list) assert.ok(Math.abs(balaoSurfaceY(st.x, st.z) - st.y) < 1, `her ${kind} at ${st.x}, ${st.z} stands off her deck`);
+  }
+  // Her periscopes come up through her bridge's roof, and stand hidden in her shears when they are down.
+  for (const s of SCOPES.balao) {
+    assert.ok(balaoSurfaceY(s.x, s.z) > 5, `no bridge stands at ${s.z}`);
+    assert.ok(s.rest < 9.3 && s.top > s.rest + 3, `her ${s.kind} periscope is seen when it is down, or not when it is up`);
   }
 });
 
@@ -18207,7 +18234,7 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
     // And the ships whose models draw them no light guns, or no deck gun, as
     // nothing is drawn on a ship that her model has not got.
-    const fewer = { tenryu: 2, oyodo: 2, balao: 1 };
+    const fewer = { tenryu: 2, oyodo: 2 };
     assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);
