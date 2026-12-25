@@ -331,7 +331,9 @@ export const SEAPLANE_FITS = {
   // Athwart her on the after deckhouse, thrown off to starboard.
   mutsu: { deep: 0.979, aero: 'jake', at: [1.53, 11.83, -35.48], base: -PI / 2, sgn: -1, back: -6.9, front: 12.7, a: -3 },
   // On her centreline between her mainmast and No.3.
-  nagato: { deep: 0.97, aero: 'jake', at: [0, 8.23, -34.5], base: 0, out: 1.45, back: -5.2, front: 8, a: 1.2 },
+  // Hers to port between her after tower and No.3, on its column (build/ships/nagato.py), stowed
+  // pointing ahead and trained out over her port beam.
+  nagato: { deep: 0.55, aero: 'jake', at: [5.5, 9.90, -32.4], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
   // On the roof of her hangar.
   scharnhorst: { deep: 0.86, aero: 'arado', at: [0, 14.94, -28.2], base: 0, out: 1.45, back: -5.2, front: 7.4, a: 0.5 },
   frithjof: { deep: 0.72, aero: 'arado', at: [0, 15.8, -29.3], base: 0, out: 1.45, back: -6.5, front: 7.2, a: 0.5 },

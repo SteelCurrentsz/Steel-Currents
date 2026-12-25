@@ -28,6 +28,7 @@ def mount(kind, tag, s, pad, head=''):
     if tag == 'turret' and arc > ship.SHEET.get('train', 2.62): a, arc = rest, ship.SHEET.get('train', 2.62)     # her stops: 150 degrees a side
     if abs(a) < .05: a, arc = 0, round(arc-abs(a), 3)                                    # squared up, and nothing past what was measured
     if m and tag == 'aa': m = {**m, 'lift': [], 'mask': [q for q in m['mask'] if len(q) < 3 or q[2] > .1]}
+    if tag == 'turret' and ship.SHEET.get('piece'): ex += f", piece: '{ship.SHEET['piece']}'"         # a carrier's main battery that is not her dual-purpose guns
     if nm in ship.SHEET.get('on', {}): ex += f", turret: '{ship.SHEET['on'][nm]}'"        # one that rides on a turret's roof
     if m:
         for k in ('lift', 'mask'): ex += f",\n{pad}  {k}: {rows(m[k])}" if m.get(k) else ''

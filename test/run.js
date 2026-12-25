@@ -575,7 +575,9 @@ import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
 import { MOUNTS as NEVADA_MOUNTS } from '../client/js/render/nevadaHull.data.js';
+import { MOUNTS as NAGATO_MOUNTS } from '../client/js/render/nagatoHull.data.js';
 import { MOUNTS as ALGERIE_MOUNTS } from '../client/js/render/algerieHull.data.js';
+import { MOUNTS as BEARN_MOUNTS, DECK as BEARN_DECK } from '../client/js/render/bearnHull.data.js';
 import { MOUNTS as WICHITA_MOUNTS } from '../client/js/render/wichitaHull.data.js';
 import { Underwater, SEA_UNIFORMS, murk, sunInWater } from '../client/js/render/underwater.js';
 import * as THREE from '../vendor/three.module.js';
@@ -5432,26 +5434,30 @@ check('the Lion carries nine 16-inch in three triples, the King George V\'s 5.25
 });
 
 // ---- the Nagato ------------------------------------------------------------
-// The Nagato off KojfDiscord's model, cut by build/prepare-nagato-hull.mjs and
-// put together by krissShip.js. (The I-53 and her Kaiten are in ToBeAdded/.)
-check('the Nagato comes in her yard, is credited, and builds with every mounting her datasheet lists', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('>IJN Nagato</a>');
-  assert.ok(at >= 0, 'the Nagato is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('KojfDiscord') && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the Nagato\'s credit is not as its licence asks');
-  const i = SHIP_ORDER.indexOf('nagato');
+// The game's own model of her (build/ships/nagato.py), cut by
+// build/prepare-nagato-hull.mjs and put together by krissShip.js. (The I-53 and
+// her Kaiten are in ToBeAdded/.)
+check('the Nagato is the game\'s own model of 1944, eight 41 cm in four twins, her 14 cm in casemates and her 25 mm on the model\'s seats', () => {
+  const cls = SHIP_CLASSES.nagato, at = (list, on) => {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  };
   assert.ok(WWII_ORDER.includes('nagato'), 'she is not in the Second World War yard');
-  for (const id of ['nagato']) {
-    const cls = SHIP_CLASSES[id];
-    const built = buildShip(id);
-    assert.equal(built.group.userData.classId, id);
-    assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
-    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
-    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light guns`);
-    assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0, `${id}: tubes`);
-  }
+  assert.equal(cls.hull.length, 224.94);
+  assert.equal(cls.hull.beam, 34.6);
+  at(cls.turrets, NAGATO_MOUNTS.main);
+  at(cls.secondary.mounts, NAGATO_MOUNTS.sec);
+  assert.ok(cls.turrets[1].my > cls.turrets[0].my + 2.5 && cls.turrets[2].my > cls.turrets[3].my + 2.5, 'her inner turrets do not superfire');
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[127, 8], [25, 48], [25, 20], [25, 30]]);
+  // The triples on the roofs of No.2 and No.3 train with them.
+  assert.deepEqual(cls.aa.guns[1].mounts.filter((m) => m.turret).map((m) => m.turret), ['No.2', 'No.2', 'No.3', 'No.3']);
+  // Six of her casemates a side low on her side, three a deck higher.
+  const y = cls.secondary.mounts.map((m) => m.my);
+  assert.equal(y.filter((v) => v > Math.min(...y) + 2.5).length, 6);
+  const built = buildShip('nagato');
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 18);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
 });
 
 check('the Nagato carries eight 41 cm in four twins, eighteen casemate 14 cm, four twin 12.7 cm and her 25 mm', () => {
@@ -5777,6 +5783,24 @@ check('the Algérie is the game\'s own model of 1941, eight 203 mm in four twins
   for (const t of cls.torpedoes.mounts) assert.ok(!t.port && t.tubes === 3 && t.my < cls.secondary.mounts[0].my - 3, 'her tubes are not under her gallery');
   assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[37, 8], [13.2, 16]]);
 });
+check('the Béarn is the game\'s own model of 1939, eight 155 mm in drums at her corners, six 75 mm, and a flight deck sloping down at both ends', () => {
+  const cls = SHIP_CLASSES.bearn;
+  assert.equal(cls.hull.length, 182.6);
+  assert.equal(cls.turrets.length, 8);
+  for (const [list, on] of [[cls.turrets, BEARN_MOUNTS.main], [cls.secondary.mounts, BEARN_MOUNTS.dp]]) {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(t.guns === 1 && on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  }
+  assert.equal(cls.secondary.mounts.length, 6);
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[37, 8], [13.2, 12]]);
+  // Her forward guns stand on a shelf well over her quarterdeck's.
+  const y = cls.turrets.map((t) => t.my);
+  assert.ok(Math.max(...y) > Math.min(...y) + 4, 'her forward guns do not stand over her after ones');
+  // Level amidships, and four and a half degrees down to either end.
+  const P = BEARN_DECK.profile;
+  assert.equal(P.length, 4);
+  for (const [a, b] of [[P[1], P[0]], [P[2], P[3]]]) assert.ok(Math.abs((a[1] - b[1]) / Math.abs(a[0] - b[0]) - Math.tan(4.5 * Math.PI / 180)) < 0.002, 'her deck does not slope as hers did');
+});
 check('the Nevada is the game\'s own model of 1944, ten 14-inch in two triples and two twins and sixteen 5-inch on its seats', () => {
   const cls = SHIP_CLASSES.nevada;
   assert.equal(cls.hull.length, 177.7);
@@ -5816,7 +5840,6 @@ const DEC26 = [
   { id: 'ironduke', type: 'BB', nation: 'gbr', era: 'wwi', link: 'https://sketchfab.com/3d-models/hms-iron-duke-war-thunder-bf758ab2aab041d5aa83e0ca367b944f', title: 'HMS Iron Duke', by: 'KojfDiscord' },
   { id: 'ryujo', type: 'CV', nation: 'jpn', era: 'wwii', link: 'https://sketchfab.com/3d-models/cvl-ijn-ryujo-war-thunder-93004dd46cc5453f85966d0b03e1b782', title: 'CVL IJN Ryujo', by: 'KojfDiscord' },
   { id: 'midwaycv', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-midway-6925890e1e8b43e6a0f2816becba0d00', title: 'USS Midway', by: 'shangus930' },
-  { id: 'bearn', type: 'CV', nation: 'fra', era: 'wwii', link: 'https://sketchfab.com/3d-models/bearn-world-of-warships-c761167e76af4478b4b87f46e636b25d', title: 'Béarn', by: 'KojfDiscord' },
   { id: 'aquila', type: 'CV', nation: 'ita', era: 'wwii', link: 'https://sketchfab.com/3d-models/aquila-world-of-warships-60c17de24241480984abc30d62e83c0e', title: 'Aquila', by: 'KojfDiscord' },
 ];
 check('the ships of early December 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
@@ -6097,7 +6120,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

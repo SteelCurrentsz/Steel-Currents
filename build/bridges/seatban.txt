@@ -1,5 +1,5 @@
 # Where no searchlight goes, whatever it measures: ship x0 x1 z0 z1 (boats, mostly)
-bearn -20 -12 -4 14
+bearn -20.5 -14.5 -8 17.2
 scheer 2.6 9 8 20
 scheer -9 -2.6 8 20
 spee 2.6 9 8 20

@@ -1,38 +1,39 @@
-// DONOTREDO: the Béarn is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// Béarn, drawn from the owner's model of her.
+// Béarn, France's only carrier of the war: laid down as the fifth Normandie-class battleship
+// and finished in 1927 with a flight deck, her island standing out over her starboard side on
+// the great rounded chamber where her funnel's smoke was cooled before it was let go.
+// She is drawn as she was in the winter of 1939-40: eight 155 mm in drums at her corners,
+// six 75 mm high-angle guns, eight single 37 mm and six twin 13.2 mm.
 //
-// France's only carrier of the war: a Normandie-class battleship finished as
-// a flat-top in 1927, her island and funnels to starboard.
-//
-// Her hull, her island and her guns are the model -- "Béarn (World of
-// Warships)" by KojfDiscord, under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-bearn-hull.mjs (see build/kriss-hull.mjs), and put together
-// by carrier.js with her runway, her lifts, her hangar and her air group, and
-// her deck evolution.
+// Her hull, her island and every gun of hers were modelled in Blender off the photographs
+// taken of her from 1928 to 1940 and her published sizes (build/ships/bearn.py), cut for the
+// game by build/prepare-bearn-hull.mjs, and are put together by carrier.js with her planking,
+// her lifts, her hangar and her air group, and her deck evolution.
 import * as D from './bearnHull.data.js';
 import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'bearn', data: D,
-  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
-  // her flight deck planked, in the Satsuma's teak.
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js); her flight
+  // deck planked, in the Satsuma's teak.
   paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
+  // For her fighters forward, for her scouts amidships, for her torpedo aeroplanes aft.
   lifts: [
-    // Her three lifts on her centreline, forward, amidships and aft.
-    { z: 38, hw: 7.0, hd: 7.5, ch: 0.5 },
-    { z: -6, hw: 7.0, hd: 7.5, ch: 0.5 },
-    { z: -46, hw: 7.0, hd: 7.5, ch: 0.5 },
+    { z: 38.90, hw: 6.00, hd: 4.00, ch: 0.3 },
+    { z: -7.00, hw: 7.50, hd: 5.00, ch: 0.3 },
+    { z: -51.50, hw: 7.50, hd: 7.50, ch: 0.3 },
   ],
-  hangar: { y: 8.0, z: [-62, 60], hw: 10 },
-  citadel: { z: [-50, 50], deck: 3.0, top: 3.4, foot: -3.0 },
+  // The upper of her two hangars, under her flight deck.
+  hangar: { y: 9.2, top: 15.2, z: [-70.1, 43.6], hw: 9.15 },
+  citadel: { z: [-56, 56], deck: 3.0, top: 3.4, foot: -3.6 },
+  // Her deck is rounded over at both ends by her own plating, and carried on under it to meet it.
+  ends: { aft: 0, fwd: 0, lap: [0.1, 0.1] },
 });
 
-export const { LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;
+export const { WORKS, LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;
 export const bearnSurfaceY = SHIP.surfaceY;
 export const buildBearn = () => SHIP.build();
 export const bearnParts = SHIP.parts;

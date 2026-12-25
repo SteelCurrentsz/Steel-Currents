@@ -53,7 +53,7 @@ aki 31.0 8 c
 amagi 24.0 43.5 c
 yumihari 22.2 38 c
 tosa 18.3 32.3 c
-nagato 18.9 41.5 c
+nagato 19.32 41.0 c
 kongo 26.0 36.3 c
 hyuga 18.5 39.5 c
 ise 20.0 35.7 c
@@ -125,7 +125,7 @@ atlanta 12.13 27.2 c
 burke 17.0 26 c
 fletcher 8.7 24.4 c
 evarts 8.9 20.6 c
-bearn 20.0 41 c -14.6
+bearn 21.02 23.30 c -17.55
 implacable 17.6 31.3 c -14
 illustrious 20.3 36.5 c -13.5
 shinano 21.5 11.3 c -22
