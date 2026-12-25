@@ -30,8 +30,8 @@ const SHIP = carrier({
   strike: 1,
   hangar: { y: 7.65, top: 13.11, z: [-106.5, 91.4], hw: 9.6, open: true, gallery: false, under: 7.35 },
   citadel: { z: [-73, 69], deck: 3.0, top: 3.4, foot: -3.2 },
-  // Her deck is rolled down at both ends by her own plating.
-  ends: { aft: 0, fwd: 0 },
+  // Her deck is rolled down at both ends by her own plating, and carried on under it to meet it.
+  ends: { aft: 0, fwd: 0, lap: [0.25, 0.32] },
 });
 
 export const { WORKS, LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;
