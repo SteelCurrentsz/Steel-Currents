@@ -582,8 +582,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ('aa12'|'up'|'rbu'|1) and `hh`, charges `k`, snapshot `am` (mines).
 - Launchers are the models' own: kriss-hull's `elevate` gun option splits a
   launcher into house (trains) and tubes (elevate on a trunnion). The Hood's
-  four shelter-deck UPs are coarse in the model, so all five are cut out and
-  the four drawn as B's roof one (`copy: true`) on the model's seats.
+  five UPs are one drawing (`up20` in royalnavy.py), the four on her shelter
+  deck copies (`copy: true`) on the model's seats; B's stands first.
 - Client: `render/thermite.js` (pellet trails, path solved in the vertex
   shader), `render/airmines.js` (canopy, canister, drogue, wire),
   `render/uwblast.js` (see Blasts under the sea). `fx.underwaterBlast(x, y, z, kg)` is called for
@@ -1812,10 +1812,8 @@ before picking, and take only your own side's:
   stay only while the Graf Zeppelin's script reads their guns. Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
   Scharnhorst: her own model now (below). A light mount rides a turret of the
-  secondary battery by `turret: 'sec N'` (krissShip's `secMounts`). Hood: KojfDiscord's "HMS Hood (War Thunder)" as
-  she was in May 1941 (`prepare-hood-hull.mjs`): four 15-inch twins, seven
-  twin 4-inch (one drawing, `shared`), three octuple pom-poms, `secondary:
-  null`; her bow tubes' mouths 0.2-0.6 m inside her plating (a test). Rodney:
+  secondary battery by `turret: 'sec N'` (krissShip's `secMounts`). Hood: her own model
+  now (below). Rodney:
   KojfDiscord's "HMS Nelson (War Thunder) Tusk Force", the class in 1944-45
   (`prepare-rodney-hull.mjs`): turrets and 6-inch on the rings the model
   draws (node 59), six 4.7-inch, five quad pom-poms (one on B's roof,
@@ -1823,10 +1821,7 @@ before picking, and take only your own side's:
   ride X and their tubs are X's own). Her aerials and backstays are bars
   half a metre through in the model, made wires by `rigging: { faces: 64,
   across: 0.55, skin: 2.1 }` with a `not` box under 19.5 m so no gun barrel
-  is taken for one. Her old sculpt files and glbs are gone. The Hood's
-  barrel collars at her gunhouse faces are a node of their own (69), in
-  her `MAIN`: left in her hull they hung in the air when a turret trained
-  and blocked its barrels (her first survey gave A 2-8 deg).
+  is taken for one. Her old sculpt files and glbs are gone.
   Fusō (`prepare-fuso-hull.mjs`, KojfDiscord's, as in 1944): No.6's box
   starts at 1.3 m, as her gunhouse and barbette are one run reaching down
   to 1.75 m (above that it stayed in her hull). Matsu (KojfDiscord's): her No.1 is a single
@@ -2017,8 +2012,7 @@ before picking, and take only your own side's:
     `heldShellAt`; krissShip's `holdBottom: true`, on the San Martín).
   - Illustrious and Implacable now carry the Renown's 4.5-inch Mk III BD
     twins (`sec`, reach 4.64), not the Dido's 5.25-inch as first done.
-  - Hood: node 114 (A's and Y's muzzles) is in their `also`, so no barrel is
-    left levitating when they train. CdG: her six deck tractors are off.
+  - CdG: her six deck tractors are off.
   - Ford: `build/deck-clean.mjs` (`cleanDeck`) takes what lay over her
     flight deck picture, so her runway lines show; her greys map as the
     Nimitz's (`fordAs`).
@@ -2815,6 +2809,10 @@ The Hannover (`build/ships/hannover.py`, lines in `hannover_lines.py`, `render/h
 draft for the H class: one funnel, her mainmast on a trunk aft. Her sides, forecastle and funnel are drawn by
 kurfurst.py's functions, set to her hull by `hers()`: a change to those is a change to both (run both). Her
 50.8 cm (`t508`) is the 38 cm turret carried up a seventh.
+The Hood (`build/ships/hood.py`, lines in `hood_lines.py`, `render/hood.js`) is the first of the Royal Navy's. The
+navy's guns are in `royalnavy.py`: the 15-inch Mk II twin (`bl15`, and `bl15u` with the UP's platform on its
+roof), the twin 4-inch Mk XIX, the eight-barrelled pom-pom and the UP. Her hull has a break (`hullform.Broken`),
+so the deck helpers' own `MD` is set to hers.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

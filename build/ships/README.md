@@ -256,3 +256,15 @@ where her guns stand. *Worked out*: her 50.8 cm turrets, the 12.8 cm in the plac
 cubic metres at 10.5 m), the fittings of her walls.
 
 990,000 faces with her mountings.
+
+## HMS Hood
+
+As she sailed in May 1941: eight 15-inch in four twins, seven twin 4-inch, three eight-barrelled pom-poms, five
+UP mountings, two submerged 21-inch tubes. `royalnavy.py` holds the navy's guns, hers the first.
+
+*Measured* off the yard's sheer drawing (her lines, the break of her forecastle, her sections) and her general
+arrangement as corrected to 1931 (conning tower, bridge, funnels, after control, mainmast, boats), with her fit of
+1941 off a side view and plan of that year: the 4-inch twins on her shelter deck, the UPs, the after pom-pom's
+platform, the lowered topmast, the lamps. *Worked out*: her walls' fittings, the insides of her bridge.
+
+Her sections come to 42,300 cubic metres at 9.0 m, 1.6 per cent over her sheet's weight.

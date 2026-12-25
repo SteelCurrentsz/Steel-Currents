@@ -105,7 +105,7 @@ yumihari D 2.4
 z1 D 5
 z57 o D 4
 frithjof F 12.4 Z 36.2 o D 5
-hood D 3.6
+hood F 18.1 Z 38.95 o D 5.5
 aki D 3
 musashi D 3
 yamato D 3.6

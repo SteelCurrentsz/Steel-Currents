@@ -58,7 +58,7 @@ export const LAMP_SEATS = {
   higgins: [],
   hildebrand: [['sl_ger150',2.33,16.67,28.19,1,'Bridge, port'],['sl_ger150',-2.32,16.67,28.19,-1,'Bridge, starboard'],['sl_ger60',1.72,14.8,-36.76,1,'After platform, port'],['sl_ger60',-1.72,14.8,-36.76,-1,'After platform, starboard']],
   hipper: [['sl_ger60',1.72,15.18,37.42,1,'Bridge, port'],['sl_ger60',-1.73,15.18,37.42,-1,'Bridge, starboard'],['sl_ger150',4.12,13.0,3.52,1,'Amidships, port'],['sl_ger150',-4.12,13.0,3.52,-1,'Amidships, starboard']],
-  hood: [['sl_gb20',2.52,24.2,36.31,1,'Bridge, port'],['sl_gb20',-2.43,24.2,36.31,-1,'Bridge, starboard'],['sl_gb20',1.77,14.84,-4.94,1,'Amidships, port'],['sl_gb20',-1.68,14.84,-4.94,-1,'Amidships, starboard']],
+  hood: [['sl_gb44',7.25,13.37,-3.3,1,'Amidships, port'],['sl_gb44',-7.25,13.37,-3.3,-1,'Amidships, starboard'],['sl_gb44',3.35,18.42,-37.2,1,'After control, port'],['sl_gb44',-3.35,18.42,-37.2,-1,'After control, starboard'],['sl_gb44',5.6,15.37,-35.4,1,'After platform, port'],['sl_gb44',-5.6,15.37,-35.4,-1,'After platform, starboard']],
   hornet: [['sl_us36',-8.28,24.37,27.73,-1,'Island, after'],['sl_us36',-14.43,18.42,36.73,-1,'Island, forward']],
   hosho: [['sl_jpn110',9.68,9.77,48.5,1,'Gallery, port'],['sl_jpn60',-9.53,9.77,51.65,-1,'Gallery, starboard']],
   hyuga: [['sl_modern',2.68,14.31,38.94,1,'Bridge, port'],['sl_modern',-2.72,14.31,38.49,-1,'Bridge, starboard'],['sl_jpn110',2.53,17.42,-40.86,1,'After platform, port'],['sl_jpn110',-2.42,17.37,-40.86,-1,'After platform, starboard']],
