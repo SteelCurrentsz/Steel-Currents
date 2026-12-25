@@ -40,7 +40,7 @@ implacable o D 5
 iowa o D 6
 ironduke o W 2.2 D 3.6
 ise o D 5.5
-kgv D 3.2
+kgv F 22.4 Z 28.55 o D 5.2
 kirov o D 5.5
 kitakami D 4
 kongo Z 34.8 D 5

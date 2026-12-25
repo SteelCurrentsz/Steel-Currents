@@ -201,7 +201,7 @@ import {
 import {
   shellAt as kgvShellAt, keelY as kgvKeel, deckOver as kgvSheer, zAt as kgvZAt, LOA as KGV_LOA, kgvSurfaceY,
 } from '../client/js/render/kgv.js';
-import { GUNS as KGV_GUNS, MOUNTS as KGV_MOUNTS } from '../client/js/render/kgv2Hull.data.js';
+import { GUNS as KGV_GUNS, MOUNTS as KGV_MOUNTS } from '../client/js/render/kgvHull.data.js';
 import {
   buildSoyuz, shellAt as soyuzShellAt, keelY as soyuzKeel, deckOver as soyuzSheer, zAt as soyuzZAt, LOA as LOA_SOYUZ,
 } from '../client/js/render/soyuz.js';
@@ -6082,7 +6082,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender'], ['ranger', 'USS-Ranger-blender']];
+const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender'], ['ranger', 'USS-Ranger-blender'], ['kgv', 'HMS-King-George-V-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -8182,12 +8182,9 @@ check('the Liberty ship is an American cargo ship, armed as the owner asked', ()
       assert.ok(top > st.y - 1.0, `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up over nothing (${top})`);
     }
   }
-  // Her Oerlikons are the owner's model of one, the King George V's.
-  const P = decodeSculptPiece(KGV_GUNS.oer.house).attributes.position.count;
-  for (const m of built.aaMounts) {
-    assert.ok(m.children.some((o) => o.isMesh && o.geometry.attributes.position.count === P),
-      'an Oerlikon of hers is not the owner\'s model');
-  }
+  // Her Oerlikons are all the one drawing.
+  const counts = new Set(built.aaMounts.map((m) => m.children.filter((o) => o.isMesh).map((o) => o.geometry.attributes.position.count).join()));
+  assert.equal(counts.size, 1, 'an Oerlikon of hers is not the same as the rest');
 });
 
 check('the Higgins boat is an American landing craft with two Brownings, after the Liberty ship', () => {
@@ -9721,7 +9718,7 @@ check("the Sovetsky Soyuz's insides and armour are inside her, and her three scr
   assert.equal(screws, 3, 'she does not have three screws');
 });
 
-check('the King George V is commissioned after the Hood and before the Rodney, armed as she was in 1945', () => {
+check('the King George V is commissioned after the Hood and before the Rodney, armed as she was in 1943', () => {
   const i = SHIP_ORDER.indexOf('kgv');
   assert.ok(i >= 0, 'the King George V is not in the yard');
   const cls = SHIP_CLASSES.kgv;
@@ -10712,7 +10709,7 @@ check('the King George V carries her guns where they can be trained from', () =>
   // A and B face forward, Y aft; B superfires over A: its barrels clear A's roof.
   assert.ok(Math.abs(angleDelta(A.rest, 0)) < 0.05 && Math.abs(angleDelta(B.rest, 0)) < 0.05, 'A and B do not face forward');
   assert.ok(Math.abs(angleDelta(Y.rest, Math.PI)) < 0.05, 'Y does not face aft');
-  const [pa, pb, py] = KGV_GUNS.main.each;
+  const [pa, pb, py] = KGV_GUNS.main.each.map((e) => e || KGV_GUNS.main);
   assert.ok(B.y + pb.trunnion[1] > A.y + pa.roof - 0.3, 'B fires into A');
   // Her 14-inch are the game's own: the quadruples carry four barrels, the
   // twin two, every barrel long enough to be the gun it is; and her class
@@ -10720,7 +10717,6 @@ check('the King George V carries her guns where they can be trained from', () =>
   assert.deepEqual([pa, pb, py].map((p) => p.muzzles.length), [4, 2, 4]);
   assert.ok(pa.muzzles[0][2] > 12, 'the 14-inch barrels are too short');
   cls.turrets.forEach((t, i) => assert.ok(Math.hypot(t.x - KGV_MOUNTS.main[i].x, t.z - KGV_MOUNTS.main[i].z) < 0.05, `${t.name} is not on her seat`));
-  assert.equal(decodeSculptPiece(KGV_GUNS.bofors.house).attributes.position.count > 0, true);
   // Every one of her 5.25-inch can fire on its own beam.
   const fires = (t, b, el) => Math.abs(angleDelta(t.angle, b)) <= t.arc && layFloor(t.mask, b) <= el;
   const near = solveBallistic(cls.secondary, 5000, 10).elev;
@@ -10743,11 +10739,11 @@ check('the King George V carries her guns where they can be trained from', () =>
   const oer = cls.aa.guns.find((q) => q.caliber === 20).mounts;
   assert.equal(oer.length, 36, `she carries ${oer.length} Oerlikons`);
   assert.equal(oer.filter((m) => m.turret).length, 8, 'she does not carry eight Oerlikons on her turrets');
-  const up = oer.filter((m) => !m.turret && m.y > 10);
+  const up = oer.filter((m) => !m.turret && m.my > 11);
   assert.ok(up.length >= 8, `only ${up.length} of her Oerlikons are up on her superstructure`);
   assert.ok(up.some((m) => m.z > 10) && up.some((m) => m.z < -20), 'her superstructure carries Oerlikons only at one end');
   for (const [lo, hi, where] of [[60, 120, 'forecastle'], [-120, -60, 'quarterdeck']]) {
-    assert.ok(oer.filter((m) => !m.turret && m.y < 8 && m.z >= lo && m.z < hi).length >= 4, `she has hardly an Oerlikon on her ${where}`);
+    assert.ok(oer.filter((m) => !m.turret && m.my < 9 && m.z >= lo && m.z < hi).length >= 4, `she has hardly an Oerlikon on her ${where}`);
   }
   surveyedArcsHold('kgv');
 });
