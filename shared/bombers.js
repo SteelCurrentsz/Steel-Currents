@@ -329,7 +329,7 @@ export const BOMBERS = {
     bayAt: [1.74, 2.10],
     guns: 5,
     calibre: '13 mm MG 131, 7.92 mm MG 81',
-    arcs: 'Dorsal 110°, gondola 70° — hand-held',
+    arcs: 'Dorsal 110°, gondola 70°, hand-held',
     blurb: 'Fast enough that the fighters sent up could not catch her.',
   },
 
@@ -408,7 +408,7 @@ export const BOMBERS = {
     // A machine her size takes a great deal more stopping than a Fortress.
     tough: 2.5,
     turrets: 0,
-    stations: 'None — tail guns removed 1991',
+    stations: 'None, tail guns removed 1991',
     // No gun position aboard: what she has instead is her electronic
     // countermeasures, her chaff and her flares, and her distance.
     posts: [],

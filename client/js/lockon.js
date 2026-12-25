@@ -153,7 +153,7 @@ export function lockLabel(lock) {
   const km = (lock.at.d / 1000).toFixed(1);
   if (!lock.locked) return `LOCKING ${lock.at.name} ${km} km`;
   const K = lock.kind ? AIR_MISSILES[lock.kind] : null;
-  return K ? `LOCK ${K.short} ${km} km` : `LOCK ${lock.at.name} — NO MISSILE IN REACH`;
+  return K ? `LOCK ${K.short} ${km} km` : `LOCK ${lock.at.name}, NO MISSILE IN REACH`;
 }
 
 /** Her rails, as the missile key reads: `AIM-120 2 · AIM-9 2`. */
