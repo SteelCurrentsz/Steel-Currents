@@ -372,7 +372,7 @@ def gallery(out):
 
 def cup(p, sg, x, v, z, R, depth, wall, r0=.35, n=30):
     """The underside of a round tub at her deck's edge: a cone drawn in toward her side, a rib under it."""
-    p.lathe([(r0, -depth), (r0+.1, -depth+.12), (R-.12, -.34), (R, -.26), (R, 0), (0, 0)], sg*x, v, z, 'y', n, 'grey'); p.lathe([(R-.04, .004), (0, .004)], sg*x, v, z, 'y', n, 'deck')
+    p.lathe([(r0, -depth), (r0+.1, -depth+.12), (R-.12, -.34), (R, -.26), (R, 0), (R-.05, 0), (R-.05, -.02)], sg*x, v, z, 'y', n, 'grey'); p.lathe([(R-.05, -.03), (R-.05, .006), (0, .006)], sg*x, v, z, 'y', n, 'deck')          # its floor, inside the rim
     for e in (-.55, .55): p.side([(0, 0)], .01, 0) if False else p.front([(sg*(wall-.05), v-.3), (sg*(x+R*.35), v-.3), (sg*(x+R*.35), v-.5), (sg*x, v-depth*.75), (sg*(wall-.05), v-depth-1.0)][::sg], .07, z+e, mat='grey')
 
 
@@ -384,7 +384,7 @@ def tubs(out):
             q = [(sg*(x+R*math.cos(a)), z+R*math.sin(a)) for a in [lerp(-pi+gap, pi-gap, i/24) for i in range(25)]]; q = q if sg > 0 else q[::-1]; shield(C, q, v-.05, v+(1.02 if not k else 1.2), every=.95)
             for a in (-1.9, 1.9, -1.2, 1.2) if not k else (-1.7,): C.locker(sg*(x+(R-.2)*math.cos(a)), v+.04, z+(R-.2)*math.sin(a), .6, .5, .26, math.atan2(-sg*math.cos(a), -math.sin(a)), 'grey')
             if k: sight95(C, sg*x, v, z, sg*pi/2)
-            else: C.lathe([(.95, 0), (.95, .012), (0, .012)], sg*x, v, z, 'y', 28, 'grey')
+            else: C.lathe([(.95, 0), (.95, .024), (0, .024)], sg*x, v, z, 'y', 28, 'grey')
         for s, z in LAMPED:                                                          # her searchlights at her deck's edge, sunk in their wells
             if s != sg: continue
             x = E(sg, z)+1.5; v = FDY(z)-2.55; cup(C, sg, x, v, z, 1.7, 1.5, XW(z, 16)); q = ring_of(sg*x, z, 1.7, *((-2.2, 2.2) if False else (0, 2*pi)), 28)

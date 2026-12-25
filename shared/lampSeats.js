@@ -117,7 +117,7 @@ export const LAMP_SEATS = {
   richelieu: [['sl_eu120',2.32,20.98,3.83,1,'Bridge, port'],['sl_eu120',-2.33,20.98,3.98,-1,'Bridge, starboard'],['sl_eu120',5.93,14.59,-12.22,1,'Amidships, port'],['sl_eu120',-5.93,14.59,-12.22,-1,'Amidships, starboard']],
   rodney: [['sl_gb20',2.82,29.28,-26.76,1,'Bridge, port'],['sl_gb20',-2.88,29.28,-26.76,-1,'Bridge, starboard'],['sl_gb20',6.43,14.04,-37.26,1,'After platform, port'],['sl_gb20',-6.32,14.03,-37.26,-1,'After platform, starboard']],
   roma: [['sl_eu120',6.73,18.47,15.23,1,'Bridge, port'],['sl_eu120',-6.78,18.47,15.23,-1,'Bridge, starboard'],['sl_eu120',8.07,17.62,-8.32,1,'Amidships, port'],['sl_eu120',-8.12,17.62,-8.32,-1,'Amidships, starboard']],
-  ryujo: [['sl_jpn60',11.57,11.87,47.62,1,'Gallery, port'],['sl_jpn60',-11.53,11.56,-56.48,-1,'Gallery, starboard']],
+  ryujo: [['sl_jpn110',13.45,11.37,45.20,1,'Gallery, port'],['sl_jpn110',12.64,12.17,-34.00,1,'Gallery, port'],['sl_jpn110',-13.44,11.37,46.00,-1,'Gallery, starboard']],
   samidare: [['sl_jpn60',1.58,7.75,19.96,1,'Bridge, port'],['sl_jpn60',-1.58,7.75,19.96,-1,'Bridge, starboard'],['sl_jpn60',2.17,7.18,0.31,1,'Amidships, port'],['sl_jpn60',-2.18,7.18,0.31,-1,'Amidships, starboard']],
   sanmartin: [['sl_modern',2.07,16.8,19.58,1,'Bridge, port'],['sl_modern',-2.12,16.8,19.58,-1,'Bridge, starboard'],['sl_modern',1.62,14.69,10.27,1,'Amidships, port'],['sl_modern',-1.68,14.69,10.27,-1,'Amidships, starboard']],
   satsuma: [['sl_jpn60',2.68,43.6,-2.54,1,'Bridge, port'],['sl_jpn60',-2.57,43.6,-2.54,-1,'Bridge, starboard'],['sl_jpn60',5.38,25.3,-40.64,1,'After platform, port'],['sl_jpn60',-5.27,25.3,-40.64,-1,'After platform, starboard']],

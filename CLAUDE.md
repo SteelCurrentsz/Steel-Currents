@@ -2145,7 +2145,7 @@ before picking, and take only your own side's:
   Illustrious's bow, where her anchors made her plating read wide).
   Illustrious and Implacable: the model's 4.5-inch are ~1,000-face blocks,
   so they carry the Renown's 4.5-inch twins (borrowed, repainted; the
-  Dido's 5.25-inch were tried first). Ryūjō: the old Mogami's Type 89 twin. The Sōryū has the
+  Dido's 5.25-inch were tried first). The Sōryū has the
   game's own (`build/ships/ijn.py`): the Tone's Type 89 twin and the Suzuya's 25 mm twin.
   KGV: B's barbette was the Lion's, wider than her twin's gunhouse; a
   `reshape` draws it in to 4.9 m (only above y 6.0, under that her deck).
@@ -2722,7 +2722,7 @@ The recipe, per ship:
   The Kitakami's two twin 25 mm, beside her fore funnel, are that (the Aoba's cut,
   in her own tubs); what she had for guns before were telescopes.
 - The San Martín's "twin Oerlikons" were gun directors; she has Bofors only.
-- The Implacable, Lexington, Ryūjō and Sōryū stand 0.3-0.9 m off their
+- The Implacable, Lexington and Sōryū stand 0.3-0.9 m off their
   centreline, hull, deck and guns together. Left so.
 - A turret starts a battle at its `rest` (it started at the middle of its arc).
 - krissShip's cards are cloned per ship: shared, one ship's hits cut the other's.
@@ -2823,7 +2823,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Ōyodo and the Akagi are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Ōyodo, the Akagi and the Ryujo are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

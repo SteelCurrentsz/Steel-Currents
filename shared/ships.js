@@ -17509,11 +17509,6 @@ export const SHIP_CLASSES = {
       ],
     },
   },
-  // DONOTREDO: the Ryujo is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and this file as they are.
-  //
   ryujo: {
     // IJN Ryujo: a light carrier built to slip under the Washington Treaty's
     // ten thousand tons, and given a second hangar on top of the first while
@@ -17523,11 +17518,10 @@ export const SHIP_CLASSES = {
     // in Malaya and the Philippines, raided the Aleutians, and was sunk by
     // the Saratoga's aircraft at the Eastern Solomons on 24 August 1942.
     //
-    // She is drawn from the owner's model of her (see ryujo.js and
-    // build/prepare-ryujo-hull.mjs) -- "CVL IJN Ryujo" by
-    // KojfDiscord, CC BY 4.0 -- credited on the Credits screen, and armed as
-    // the model arms her: four twin 12.7 cm/40 in sponsons under the edges of
-    // her flight deck, and her light guns.
+    // She is drawn as she sailed for the Eastern Solomons, the game's own model off the United
+    // States Navy's drawing of her of 1935 and photographs of her from 1933 to 1938
+    // (build/ships/ryujo.py), and armed as she was then: four 12.7 cm/40 twins on their
+    // platforms, two a side, and the twenty-two 25 mm guns she was given that spring.
     id: 'ryujo',
     name: 'Ryujo',
     fullName: 'IJN Ryujo',
@@ -17536,7 +17530,7 @@ export const SHIP_CLASSES = {
     typeName: 'Light Carrier',
     nation: 'jpn',
     blurb: 'A treaty light carrier with two hangars on a cruiser\'s hull: Zeros and Kates, sunk at the Eastern Solomons.',
-    hull: { length: 180.0, beam: 20.8, draft: 7.1, superstructure: 0.5, flightDeck: true },
+    hull: { length: 179.9, beam: 20.78, draft: 7.08, superstructure: 0.5, flightDeck: true },
     hp: 30000,
     maxSpeed: 29 * KNOTS,
     reverseSpeed: 7 * KNOTS,
@@ -17555,15 +17549,19 @@ export const SHIP_CLASSES = {
     armor: { belt: 25, deck: 25, citadel: 25, bow: 10, superstructure: 10 },
     // Her four twin 12.7 cm/40 Type 89, two a side in sponsons.
     turrets: [
-      { id: 0, name: 'S1', x: -13.528, z: 10.092, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 2, my: 13.78, piece: 'dp' },
-      { id: 1, name: 'S2', x: -13.435, z: 24.106, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 2, my: 13.78, piece: 'dp' },
-      { id: 2, name: 'P1', x: 14.411, z: 2.717, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 2, my: 13.78, piece: 'dp' },
-      { id: 3, name: 'P2', x: 14.51, z: 23.353, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 2, my: 13.78, piece: 'dp' },
+      { id: 0, name: 'P1', x: 13.5, z: 31.9, angle: 1.57, arc: 2.3, rest: 1.571, guns: 2, my: 13.3, piece: 'main',
+        mask: [[-0.75, -0.61], [-0.62, -0.49, 0.437], [-0.5, -0.35, 0.35], [-0.36, -0.32, 0.262], [-0.33, -0.27, 0.21], [-0.28, -0.21, 0.175], [-0.22, -0.2, 0.14], [-0.21, -0.18, 0.123], [-0.19, -0.16, 0.105], [-0.17, -0.14, 0.088], [-0.15, 0, 0.053], [-0.01, 0.03, 0.044], [0.02, 0.07, 0.035], [0.06, 0.08, 0.027], [3.01, 3.03, -0.008], [3.02, 3.07, 0.044], [3.06, -3.08, 0.053], [-3.09, -3.04, 0.07], [-3.05, -3.02, 0.088], [-3.03, -2.99, 0.105], [-3, -2.97, 0.123], [-2.98, -2.94, 0.14], [-2.95, -2.88, 0.175], [-2.89, -2.81, 0.21], [-2.82, -2.78, 0.262], [-2.79, -2.64, 0.35], [-2.65, -2.52, 0.437], [-2.53, -2.39]] },
+      { id: 1, name: 'P2', x: 13.5, z: 10.7, angle: 1.57, arc: 2.3, rest: 1.571, guns: 2, my: 13.3, piece: 'main',
+        mask: [[-0.75, -0.61], [-0.62, -0.49, 0.437], [-0.5, -0.35, 0.35], [-0.36, -0.32, 0.262], [-0.33, -0.25, 0.21], [-0.26, -0.2, 0.175], [-0.21, -0.14, 0.14], [-0.15, -0.11, 0.123], [-0.12, -0.09, 0.088], [-0.1, -0.06, 0.07], [-0.07, 0.08, 0.053], [0.07, 0.12, 0.044], [0.11, 0.14, 0], [3.11, 3.14, 0.009], [3.13, -3.11, 0.027], [-3.12, -3.09, 0.044], [-3.1, -3.08, 0.053], [-3.09, -3.04, 0.07], [-3.05, -3.02, 0.088], [-3.03, -2.97, 0.123], [-2.98, -2.94, 0.14], [-2.95, -2.88, 0.175], [-2.89, -2.81, 0.21], [-2.82, -2.78, 0.262], [-2.79, -2.64, 0.35], [-2.65, -2.52, 0.437], [-2.53, -2.39]] },
+      { id: 2, name: 'S1', x: -13.5, z: 32.4, angle: -1.56, arc: 2.29, rest: -1.571, guns: 2, my: 13.3, piece: 'main',
+        mask: [[2.41, 2.53], [2.52, 2.65, 0.437], [2.64, 2.79, 0.35], [2.78, 2.84, 0.262], [2.83, 2.89, 0.21], [2.88, 2.95, 0.175], [2.94, 3, 0.14], [2.99, 3.03, 0.105], [3.02, -3.01, 0.088], [-3.02, -2.97, 0.07], [-2.98, -2.95, 0.035], [-0.1, -0.07, 0], [-0.08, -0.06, 0.027], [-0.07, -0.04, 0.035], [-0.05, 0.15, 0.07], [0.14, 0.17, 0.088], [0.16, 0.19, 0.105], [0.18, 0.21, 0.123], [0.2, 0.22, 0.14], [0.21, 0.28, 0.175], [0.27, 0.33, 0.21], [0.32, 0.36, 0.262], [0.35, 0.5, 0.35], [0.49, 0.62, 0.437], [0.61, 0.75]] },
+      { id: 3, name: 'S2', x: -13.5, z: 18.9, angle: -1.57, arc: 2.3, rest: -1.571, guns: 2, my: 13.3, piece: 'main',
+        mask: [[2.39, 2.53], [2.52, 2.65, 0.437], [2.64, 2.79, 0.35], [2.78, 2.82, 0.262], [2.81, 2.89, 0.21], [2.88, 2.95, 0.175], [2.94, 3, 0.14], [2.99, 3.03, 0.123], [3.02, 3.05, 0.088], [3.04, 3.09, 0.07], [3.08, 3.1, 0.053], [3.09, 3.12, 0.044], [3.11, -3.13, 0.027], [-3.14, -3.09, 0.018], [-0.19, -0.16, 0.035], [-0.17, -0.13, 0.07], [-0.14, 0.12, 0.088], [0.11, 0.15, 0.123], [0.14, 0.21, 0.14], [0.2, 0.26, 0.175], [0.25, 0.33, 0.21], [0.32, 0.36, 0.262], [0.35, 0.5, 0.35], [0.49, 0.62, 0.437], [0.61, 0.75]] },
     ],
     gun: {
       name: '12.7 cm/40 Type 89', role: 'dp',
       elev: { min: -0.140, max: 1.571 },
-      reach: 3.64,
+      reach: 4.57,
       caliber: 127, reload: 4.0, traverse: 0.28, range: 8000, sigma: 2.1,
       shells: shells(127, 1900, 1600, 60, 720, 0.07),
     },
@@ -17572,37 +17570,44 @@ export const SHIP_CLASSES = {
     aa: {
       range: 3600, dps: 60,
       guns: [
-        // Her 25 mm Type 96 triples, the model's own.
-        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, elev: { min: -0.17, max: 1.40 }, piece: 'aa3',
+        // Her six Type 96 25 mm triples, put aboard in the spring of 1942: one a side in the walk
+        // abreast her bridge, two a side at the edge of her deck aft.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
+          elev: { min: -0.175, max: 1.396 },
           mounts: [
-          { x: -11.922, z: -9.381, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.99 },
-          { x: -12.02, z: -52.708, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.71 },
-          { x: -12.02, z: -66.428, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 3, my: 12.71 },
-          { x: 13.803, z: -15.495, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 11.73 },
-          { x: 13.101, z: -56.568, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 12.71 },
-          { x: 13.101, z: -66.428, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 3, my: 12.71 },
+            { x: 11.026, z: 60.6, angle: 1.57, arc: 2.6, rest: 1.57, guns: 3, my: 12.85,
+              mask: [[-1.04, -0.74, 0.524], [-0.75, -0.53, 0.437], [2.8, 2.82, 0.105], [2.81, 3, 0.175], [2.99, 3.07, 0.21], [3.06, 3.14, 0.14], [3.13, -3.13, 0.123], [-3.14, -3.11, 0.175], [-3.12, -3.06, 0.21], [-3.07, -2.99, 0.262], [-3, -2.94, 0.35], [-2.95, -2.92, 0.262], [-2.93, -2.62, 0.35], [-2.63, -2.41, 0.437], [-2.42, -2.1, 0.524]] },
+            { x: 12.868, z: -47.1, angle: 1.57, arc: 2.47, rest: 1.57, guns: 3, my: 13.65,
+              mask: [[-0.92, -0.7, 0.524], [-0.71, -0.51, 0.437], [-0.52, -0.34, 0.35], [-0.35, -0.27, 0.262], [-0.28, -0.25, 0.21], [-0.26, -0.16, 0.175], [-0.17, -0.11, 0.14], [-3.02, -2.99, 0.105], [-3, -2.95, 0.123], [-2.96, -2.94, 0.14], [-2.95, -2.88, 0.175], [-2.89, -2.85, 0.21], [-2.86, -2.78, 0.262], [-2.79, -2.62, 0.35], [-2.63, -2.43, 0.437], [-2.44, -2.22, 0.524]] },
+            { x: 12.549, z: -62.8, angle: 1.6, arc: 2.46, rest: 1.57, guns: 3, my: 13.65,
+              mask: [[-0.89, -0.68, 0.524], [-0.69, -0.47, 0.437], [-0.48, -0.32, 0.35], [-0.33, -0.25, 0.262], [-0.26, -0.21, 0.21], [-0.22, -0.16, 0.175], [-0.17, -0.13, 0.14], [-0.14, -0.11, 0.123], [-0.12, -0.07, 0.105], [-2.93, -2.87, 0.175], [-2.88, -2.81, 0.262], [-2.65, -2.6, 0.35], [-2.61, -2.39, 0.437], [-2.4, -2.2, 0.524]] },
+            { x: -11.026, z: 60.6, angle: -1.57, arc: 2.6, rest: -1.57, guns: 3, my: 12.85,
+              mask: [[2.1, 2.42, 0.524], [2.41, 2.63, 0.437], [2.62, 2.93, 0.35], [2.92, 3.03, 0.262], [3.02, 3.07, 0.21], [3.06, 3.12, 0.175], [3.11, 3.14, 0.14], [3.13, -3.08, 0.123], [-3.09, -3.06, 0.14], [-3.07, -2.94, 0.175], [-2.95, -2.87, 0.123], [-2.88, -2.81, 0.14], [-2.82, -2.78, 0.123], [0.53, 0.75, 0.437], [0.74, 1.04, 0.524]] },
+            { x: -12.868, z: -47.1, angle: -1.58, arc: 2.46, rest: -1.57, guns: 3, my: 13.65,
+              mask: [[2.22, 2.44, 0.524], [2.43, 2.63, 0.437], [2.62, 2.79, 0.35], [2.78, 2.86, 0.262], [2.85, 2.89, 0.21], [2.88, 2.95, 0.175], [2.94, 2.96, 0.14], [2.95, 3, 0.123], [2.99, 3.02, 0.105], [0.09, 0.14, 0.105], [0.13, 0.26, 0.175], [0.25, 0.28, 0.21], [0.27, 0.35, 0.262], [0.34, 0.52, 0.35], [0.51, 0.71, 0.437], [0.7, 0.9, 0.524]] },
+            { x: -12.549, z: -62.8, angle: -1.6, arc: 2.46, rest: -1.57, guns: 3, my: 13.65,
+              mask: [[2.2, 2.4, 0.524], [2.39, 2.61, 0.437], [2.6, 2.65, 0.35], [2.81, 2.88, 0.262], [2.87, 2.93, 0.175], [0.07, 0.12, 0.105], [0.11, 0.14, 0.123], [0.13, 0.17, 0.14], [0.16, 0.22, 0.175], [0.21, 0.26, 0.21], [0.25, 0.33, 0.262], [0.32, 0.48, 0.35], [0.47, 0.69, 0.437], [0.68, 0.89, 0.524]] },
           ] },
-        // And her 13.2 mm Type 93 machine guns, the model's own.
-        { name: '13.2 mm Type 93', caliber: 13, role: 'aa', reload: 0.12, range: 1500, elev: { min: -0.17, max: 1.48 }, piece: 'mg',
+        // Her two twins, where her third pair of 12.7 cm had stood till 1936.
+        { name: '25 mm Type 96 twin', caliber: 25, role: 'aa', reload: 0.24, range: 3000, piece: 'aa25d',
+          elev: { min: -0.17, max: 1.4 },
           mounts: [
-          { x: -9.689, z: 56.498, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.68 },
-          { x: 10.872, z: 56.498, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.68 },
-          { x: -11.463, z: -71.292, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.69 },
-          { x: 13.033, z: -71.292, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.69 },
-          { x: -11.463, z: -76.534, angle: -1.57, arc: 1.8, rest: -1.5708, guns: 1, my: 13.69 },
-          { x: 13.033, z: -76.539, angle: 1.57, arc: 1.8, rest: 1.5708, guns: 1, my: 13.69 },
+            { x: 12.87, z: -10.7, angle: 1.57, arc: 2.25, rest: 1.57, guns: 2, my: 12.81,
+              mask: [[-0.69, -0.54, 0.786], [-0.55, -0.44, 0.699], [-0.45, -0.39, 0.611], [-0.4, -0.3, 0.524], [-0.31, -0.23, 0.437], [-0.24, -0.14, 0.35], [-0.15, -0.11, 0.262], [-0.12, -0.07, 0.175], [-0.08, -0.06, 0.14], [-0.07, -0.04, 0.105], [-3.14, -3.02, 0.175], [-3.03, -2.99, 0.262], [-3, -2.9, 0.35], [-2.91, -2.83, 0.437], [-2.84, -2.74, 0.524], [-2.75, -2.69, 0.611], [-2.7, -2.59, 0.699], [-2.6, -2.45, 0.786]] },
+            { x: -12.87, z: 1.9, angle: -1.57, arc: 2.25, rest: -1.57, guns: 2, my: 12.81,
+              mask: [[2.45, 2.6, 0.786], [2.59, 2.7, 0.699], [2.69, 2.75, 0.611], [2.74, 2.84, 0.524], [2.83, 2.91, 0.437], [2.9, 3, 0.35], [2.99, 3.03, 0.262], [3.02, 3.07, 0.175], [3.06, 3.09, 0.14], [3.08, 3.12, 0.123], [-0.15, 0.05, 0.105], [0.04, 0.07, 0.123], [0.06, 0.12, 0.175], [0.11, 0.15, 0.262], [0.14, 0.24, 0.35], [0.23, 0.31, 0.437], [0.3, 0.4, 0.524], [0.39, 0.45, 0.611], [0.44, 0.55, 0.699], [0.54, 0.69, 0.786]] },
           ] },
       ],
     },
     planes: {
       squadrons: 2, perSquadron: 18, cruiseSpeed: 64, strikeRange: 11500,
-      touchdown: { z: -76, y: 16.5 },
+      touchdown: { z: -76, y: 14.45 },
       // Her air group at the Eastern Solomons: Zeros, and Kates with bombs
       // or a torpedo.
       types: { fighter: 'zero', dive: 'b5n', torpedo: 'b5n' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 215.8, dive: 184.8, torpedo: 184.8 },
-      runHeight: { fighter: 19.0, dive: 15.9, torpedo: 15.9 },
+      runOut: { fighter: 208.0, dive: 188.2, torpedo: 188.2 },
+      runHeight: { fighter: 19.1, dive: 16.4, torpedo: 16.4 },
       rearm: 48, torpDamage: 9000, torpSpeed: 42 * KNOTS, torpRange: 3000,
       floodChance: 0.27, hp: 1100, dropSpread: 0.05,
       bombDamage: 4000, bombHit: 0.4, bombFire: 0.34, bombPen: 88, bombBore: 0.34,
@@ -17621,8 +17626,7 @@ export const SHIP_CLASSES = {
       mainRounds: 2400,
       secondary: null,
       tertiary: [
-        { caliber: 25, label: '25mm', barrels: 18, rounds: 36000 },
-        { caliber: 13, label: '13mm', barrels: 6, rounds: 14400 },
+        { caliber: 25, label: '25mm', barrels: 22, rounds: 44000 },
       ],
     },
   },

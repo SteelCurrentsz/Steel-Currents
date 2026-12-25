@@ -149,4 +149,4 @@ aquila 21.9 20.3 c -13
 akagi 26.99 25.4 c 14.85
 shokaku 20.4 44.9 c -14.3
 hosho 8.0 57.9 c 0
-ryujo 11.6 66.2 c 0
+ryujo 11.32 68.7 c 0
