@@ -35,7 +35,6 @@ export const CLEAR = {
   texas: { take: [[-4, 1, 8.2, 13, -29.5, -7]] },
   // Her old scout's hull, and her boat cranes' booms, swung in over the new.
   warspite: { take: [[-6.5, 3.7, 7.35, 9.4, -21.6, -19.5], [4, 9.9, 11.6, 14.8, -29.4, -11.1], [-9.9, -4, 11.6, 14.8, -29.4, -11.1]] },
-  wichita: { take: [[4.6, 7.4, 6.9, 8.4, -83, -61.8], [-7.1, -6.3, 7.2, 8.4, -85.6, -72]] },
   fargo: { take: [[4.8, 7.8, 6.6, 7.7, -81, -59.6], [-7.8, -4.8, 6.6, 7.7, -81, -59.6]] },
   northcarolina: { take: [[-1.5, 1.7, 5.5, 6.6, -82.8, -79.5], [6, 11, 5.9, 7.1, -97, -75.6], [-11, -6, 5.9, 7.1, -97, -75.6],
     // (And a wing and a float of the model's own scouts, left hanging.)

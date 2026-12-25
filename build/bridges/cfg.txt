@@ -97,7 +97,7 @@ ushakov o D 5
 vanguard Z 34.3 D 4.4
 victory F 11.6 Z 5.7 W 2.9 D 4.4
 wasp o W 3.2 D 5
-wichita o D 5
+wichita o D 6
 yubari o D 5.4
 yugumo D 2.8
 yukikaze D 3.2

@@ -80,9 +80,9 @@ def turret16(b, g, L=18.35, tub_=False, guns=3):
     return ty, tz
 
 
-def turret16q(b, g):
+def turret16q(b, g, L=18.35):
     """The same with a quadruple Bofors' tub on the after end of her roof."""
-    t = turret16(b, g, tub_=True); H, z, r = 2.99, -7.45, 2.72; v = H+.42
+    t = turret16(b, g, L, tub_=True); H, z, r = 2.99, -7.45, 2.72; v = H+.42
     q = [(r*math.cos(a), z+r*math.sin(a)) for a in [pi*i/14 for i in range(15)]]; o = [(2.72, -9.3), (2.72, z)]+q[1:-1]+[(-2.72, z), (-2.72, -9.3), (-1.9, -10.1), (1.9, -10.1)]; o = o[::-1] if False else o
     b.prism(o, H-.02, v, 'grey', top=False); b.prism(o, v-.001, v+.002, 'deck', bottom=False); shield(b, o, H+.3, v+1.5, closed=True, every=1.3); b.lathe([(1.2, 0), (1.2, .3), (1.12, .35), (0, .35)], 0, v, z, 'y', 32, 'grey')
     b.lathe([(.62, 0), (.62, 1.02), (.7, 1.06), (.7, 1.14), (0, 1.14)], 0, H, -3.2, 'y', 26, 'grey'); mk51(b, 0, H+1.14, -3.2)

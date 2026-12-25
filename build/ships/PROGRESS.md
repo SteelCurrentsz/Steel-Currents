@@ -21,6 +21,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Louisiana (24 Dec 2026)
 - [x] Puerto Rico (24 Dec 2026)
 - [x] Nevada (24 Dec 2026)
+- [x] Wichita (24 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
@@ -65,7 +66,7 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Wasp
 - [ ] Yukikaze
 
-## To do: World of Warships (19 left of 23)
+## To do: World of Warships (18 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -84,7 +85,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Shinano
 - [ ] Suzuya
 - [ ] Vanguard
-- [ ] Wichita
 - [ ] Yodo
 
 ## Who borrows from the old models

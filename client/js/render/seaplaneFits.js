@@ -66,8 +66,8 @@ export const SEAPLANE_FITS = {
     rest: 0, out: 1.0, back: -10.6, front: 9.6, a: -1,
   },
   wichita: {
-    deep: 0.7, aero: 'kingfisher', pair: true, at: [6.1, 8.1, -72.35],
-    base: 0, out: 1.16, back: -10.4, front: 10.4, a: 1.5,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.933], base: 0,
+    rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // Her two on her quarterdeck's edges, on her model's own turntables, as her sister's
   // (build/ships/montana.py).
