@@ -19,7 +19,7 @@ export const LAMP_SEATS = {
   b65: [['sl_jpn110',6.47,13.68,25.58,1,'Bridge, port'],['sl_jpn110',-6.43,13.68,25.58,-1,'Bridge, starboard'],['sl_jpn110',5.87,19.31,-39.83,1,'After platform, port'],['sl_jpn110',-5.82,19.31,-39.83,-1,'After platform, starboard']],
   balao: [['sl_us12',-0.62,5.97,9.13,-1,'Bridge, starboard']],
   baltimore: [['sl_us36',2.87,17.29,2.80,1,'Forward funnel, port'],['sl_us36',-2.87,17.29,2.80,-1,'Forward funnel, starboard'],['sl_us36',2.99,15.95,-15.42,1,'After funnel, port'],['sl_us36',-2.99,15.95,-15.42,-1,'After funnel, starboard']],
-  bearn: [['sl_eu120',-14.98,18.75,19.22,-1,'Island, after'],['sl_modern',-16.78,18.77,23.87,-1,'Island, forward']],
+  bearn: [['sl_eu120',15.20,14.83,-62.50,1,'After gallery, port'],['sl_eu120',-15.20,14.83,-62.50,-1,'After gallery, starboard'],['sl_eu120',-17.55,27.75,18.30,0,'Funnel']],
   beowulf: [['sl_ger150',3.12,16.62,35.11,1,'Bridge, port'],['sl_ger150',-3.18,16.61,35.11,-1,'Bridge, starboard'],['sl_ger150',5.08,14.6,9.17,1,'Amidships, port'],['sl_ger150',-5.12,14.6,9.17,-1,'Amidships, starboard']],
   bismarck: [['sl_ger150',0,25.32,23.6,0,'Foretop'],['sl_ger150',4.5,19.62,-3.8,1,'Funnel, port'],['sl_ger150',-4.5,19.62,-3.8,-1,'Funnel, starboard'],['sl_ger150',2.75,18.62,-17.3,1,'Mainmast, port'],['sl_ger150',-2.75,18.62,-17.3,-1,'Mainmast, starboard']],
   bogue: [['sl_us36',-14.97,28.4,22.32,-1,'Island, after'],['sl_us36',-15.42,21.06,23.67,-1,'Island, forward']],
