@@ -1792,6 +1792,8 @@ function linePoint(world, team, index) {
 
 /** Spawn line for a team: team 0 starts south (-Z), team 1 north (+Z). */
 export function spawnPoint(world, team, index) {
+  // A hull berthed by hand is told no place in the line: hers is the first.
+  index = Math.max(0, Math.floor(index) || 0);
   const { x, z } = linePoint(world, team, index);
   const heading = team === 0 ? 0 : Math.PI;
   if (!world || !landMask(world).any) return { x, z, heading };
